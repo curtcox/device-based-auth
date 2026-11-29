@@ -7,6 +7,7 @@
  * "<ns>:session" means "may sign in to the site's web UI".
  */
 export const DBA_SCOPES = Object.freeze({
+  'joined:read': 'Read balances across the sites joined to this DBA account.',
   'account:read': 'Read the account balance and monthly spend.',
   'transactions:read': 'Read the account ledger and audit trail.',
   'credentials:read': 'List and read devices, credentials and decisions.',
@@ -22,12 +23,14 @@ export const DBA_SCOPES = Object.freeze({
   'approvals:answer': 'Answer gate requests as a DBA device gate (devices only: a device answers for the gates that name it).'
 });
 
-const catalog = (ns, entries) => Object.entries(entries).map(([action, description]) => ({ action: `${ns}:${action}`, description }));
+const SERVICE_ACTIONS = new Set(['hashbin:balance:read', 'hashbin:transactions:read', 'cronly:account:read', 'subetha:account:read']);
+const catalog = (ns, entries) => Object.entries(entries).map(([action, description]) => ({ action: `${ns}:${action}`, description, ...(SERVICE_ACTIONS.has(`${ns}:${action}`) ? { service: true } : {}) }));
 
 export const FIRST_PARTY = Object.freeze([
   {
     name: 'devicebasedauth.org', namespace: 'dba', description: 'devicebasedauth.org itself: manage devices, credentials and audiences.',
     catalog: catalog('dba', { session: 'Sign in to the devicebasedauth.org dashboard with this device.', ...DBA_SCOPES }),
+    summary_url: 'https://devicebasedauth.org/api/v1/account',
     redirect_uris: []
   },
   {
@@ -49,28 +52,33 @@ export const FIRST_PARTY = Object.freeze([
       'suppliers:read': 'List your alternate suppliers.',
       'suppliers:write': 'Register, change and remove alternate suppliers.'
     }),
+    summary_url: 'https://hashbin.org/api/dba/summary',
     redirect_uris: ['https://hashbin.org/auth/dba/callback', 'https://hashbin.org/oauth/dba/callback']
   },
   {
     name: 'cronly.org', namespace: 'cronly', description: 'cronly: named HTTP and JavaScript actions on a schedule, paid per run.',
     catalog: catalog('cronly', {
       session: 'Sign in to cronly.org.',
+      'account:read': 'Read balance, holds, spending and caps without jobs or runs.',
       read: 'Read jobs, runs, costs and configuration.',
       run: 'Run jobs and test actions, paid from your cronly balance.',
       change: 'Change actions, variables, jobs, triggers and keys.',
       prose: 'Translate prose to and from cron, paid from your cronly balance.',
       'secrets:write': 'Set and rotate secrets.'
     }),
+    summary_url: 'https://cronly.org/api/dba/summary',
     redirect_uris: ['https://cronly.org/auth/dba/callback']
   },
   {
     name: 'subetha.us', namespace: 'subetha', description: 'SubEtha: send and receive messages between any devices over any transport, paid per message.',
     catalog: catalog('subetha', {
       session: 'Sign in to subetha.us.',
+      'account:read': 'Read balance, reservations, caps, account status and usage totals.',
       publish: 'Publish messages to topics (resources: topic names or "@handle/*"), paid from your subetha balance.',
       subscribe: 'Receive messages from topics (resources: topic names or "@handle/*").',
       notify: 'Register Web Push endpoints owned by this device and subscribe them to topics (resources: topic names or patterns such as "@me/pages_*", as for subetha:subscribe; each topic must pass both). Deleted when the device\'s credential is revoked.'
     }),
+    summary_url: 'https://subetha.us/v1/dba/summary',
     // The linking callback in production and staging, and Clerk's callback for DBA as a custom
     // OpenID Connect provider in subetha's Clerk application (sign-in, Stage A).
     redirect_uris: ['https://subetha.us/auth/dba/callback', 'https://staging.subetha.us/auth/dba/callback', 'https://clerk.subetha.us/v1/oauth_callback']

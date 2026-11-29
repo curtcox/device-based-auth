@@ -11,6 +11,8 @@ await check('OpenID configuration', async () => { const c = await json('/.well-k
 for (const expected of FIRST_PARTY) await check(`audience ${expected.name}`, async () => {
   const audience = await json(`/api/v1/audiences/${expected.name}`);
   if (!audience.first_party || audience.namespace !== expected.namespace) throw new Error('wrong first-party namespace');
+  if (audience.summary_url !== expected.summary_url) throw new Error('wrong summary_url');
+  for (const entry of expected.catalog.filter(e => e.service)) if (!audience.catalog?.some(e => e.action === entry.action && e.service === true)) throw new Error(`service flag missing for ${entry.action}`);
   const actions = new Set(audience.catalog?.map(entry => entry.action));
   for (const entry of expected.catalog) if (!actions.has(entry.action)) throw new Error(`missing action ${entry.action}`);
   for (const uri of expected.redirect_uris) if (!audience.redirect_uris?.includes(uri)) throw new Error(`missing redirect ${uri}`);

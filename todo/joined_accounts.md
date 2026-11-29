@@ -1,6 +1,6 @@
 # Joined accounts and composite solutions — plan
 
-Status: **not started** (STATUS B11; decisions D19, D20). Written 2026-11-29 to be picked up
+Status: **in progress** (STATUS B11; decisions D19, D20). Written 2026-11-29 to be picked up
 cold. It spans four repos: this one (devicebasedauth.org, "DBA"), `hashbin.org`, `cronly` and
 `subetha`, all checked out side by side under the same parent directory. Each sibling keeps its
 own plan/STATUS rows for its part; this file is the shared design and the order of work.
@@ -427,7 +427,7 @@ sibling's own STATUS (hashbin, cronly) or PLAN.md (subetha).
   hashbin's currently forbid transfers and refunds), the refundability rule, the deposit hold
   window, limits, chargebacks after a transfer, how each site books it, and what happens if the
   sites ever have different operators (D8). Until decided, J4 is not built.
-- **D20 — prices.** `joined_read` (DBA's own cost: up to 3 sibling subrequests, token signing,
+- **D20 — prices (owner approved 2026-11-29).** Joined reads use the lowest integer µ$ price that passes the cost-floor test; service issuance/renewal reuse existing prices; siblings charge their normal read prices. Transfer pricing remains pending D19. Cost counts must be measured before shipping. Original scope: `joined_read` (DBA's own cost: up to 3 sibling subrequests, token signing,
   cache writes), `transfer` (three signed calls, retries, ledger rows), the service credential's
   issue/renew, and whether siblings waive reads by service tokens. All must pass the price-floor
   test; counts go into `OPERATIONS` and `src/cost-counts.test.js`.
@@ -445,3 +445,7 @@ sibling's own STATUS (hashbin, cronly) or PLAN.md (subetha).
 - **Shared status page** for the four services, so a composite app can tell which part is down.
 - **Teams/shared accounts** remain out of scope on every site (cronly master plan lists them as
   deliberately left out); joined accounts are one person's.
+
+## Implementation progress
+
+- DBA J1 catalog: registry seed v5 adds balance-only scopes, explicit service flags and summary URLs, preserving operator policies. J1 sibling endpoints remain to be implemented.

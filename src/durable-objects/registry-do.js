@@ -4,8 +4,8 @@ import { FIRST_PARTY } from '../services/first-party.js';
 export const AUDIENCE_NAME = /^(?=.{1,253}$)(?:[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\.)+[a-z]{2,63}$|^localhost(?::\d{1,5})?$|^[a-z0-9-]+\.localhost(?::\d{1,5})?$/;
 export const NAMESPACE = /^[a-z0-9-]{1,32}$/;
 // Bump when FIRST_PARTY gains an audience or action (v3: dba:networks:read/write; v4:
-// subetha:notify, STATUS S16).
-const SEED_VERSION = 'seeded:v4';
+// subetha:notify, STATUS S16; v5: joined accounts, STATUS B11).
+const SEED_VERSION = 'seeded:v5';
 const RESERVED = new Set(['dba', 'hashbin', 'cronly', 'subetha', 'admin', 'system', 'test', 'example']);
 
 /**
@@ -30,7 +30,9 @@ export class RegistryDO {
         if (current.first_party && current.owner === (this.env.OPERATOR_ACCOUNT || 'operator') && current.namespace === audience.namespace && namespaceOwner === audience.name) {
           const actions = new Set(current.catalog.map(entry => entry.action));
           const added = audience.catalog.filter(entry => !actions.has(entry.action));
-          if (added.length) await tx.put(`aud:${audience.name}`, { ...current, catalog: [...current.catalog, ...added] });
+          const serviceActions = new Set(audience.catalog.filter(entry => entry.service).map(entry => entry.action));
+          const catalog = current.catalog.map(entry => serviceActions.has(entry.action) ? { ...entry, service: true } : entry);
+          await tx.put(`aud:${audience.name}`, { ...current, summary_url: audience.summary_url, catalog: [...catalog, ...added] });
         }
         continue;
       }

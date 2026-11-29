@@ -57,13 +57,35 @@ describe('first-party audience seeding', () => {
   it('adds subetha:notify to a subetha.us catalog seeded at v3, keeping its gate policies and settings (STATUS S16)', async () => {
     const storage = new MemoryStorage();
     const audience = FIRST_PARTY.find(a => a.name === 'subetha.us');
-    expect(audience.catalog.map(entry => entry.action)).toEqual(['subetha:session', 'subetha:publish', 'subetha:subscribe', 'subetha:notify']);
+    expect(audience.catalog.map(entry => entry.action)).toEqual(['subetha:session', 'subetha:account:read', 'subetha:publish', 'subetha:subscribe', 'subetha:notify']);
     const current = { ...audience, catalog: audience.catalog.filter(entry => entry.action !== 'subetha:notify').map(entry => entry.action === 'subetha:publish' ? { ...entry, gates: { require: true, fail_open: false } } : entry), owner: 'acct_operator', first_party: true, revocation_webhook: 'https://subetha.us/hooks/dba', redirect_uris: ['https://subetha.us/auth/dba/callback'] };
     await storage.put('aud:subetha.us', current);
     await storage.put('ns:subetha', 'subetha.us');
     await storage.put('seeded:v3', true);
     const upgraded = await ask(make(storage), { op: 'get', name: 'subetha.us' });
     expect(upgraded).toEqual({ ...current, catalog: [...current.catalog, audience.catalog.find(entry => entry.action === 'subetha:notify')] });
+  });
+
+  it('migrates v4 summary URLs and service flags without losing operator policies (B11)', async () => {
+    const storage = new MemoryStorage();
+    for (const audience of FIRST_PARTY) {
+      const { summary_url: _url, ...old } = audience;
+      const current = { ...old, owner: 'acct_operator', first_party: true,
+        catalog: old.catalog.filter(e => !['dba:joined:read', 'cronly:account:read', 'subetha:account:read'].includes(e.action))
+          .map(({ service: _service, ...entry }) => ({ ...entry, gates: { require: true } })) };
+      await storage.put(`aud:${audience.name}`, current);
+      await storage.put(`ns:${audience.namespace}`, audience.name);
+    }
+    await storage.put('seeded:v4', true);
+    const registry = make(storage);
+    for (const expected of FIRST_PARTY) {
+      const actual = await ask(registry, { op: 'get', name: expected.name });
+      expect(actual.summary_url).toBe(expected.summary_url);
+      for (const entry of expected.catalog) {
+        expect(actual.catalog).toContainEqual(expect.objectContaining(entry));
+        if (entry.action === 'hashbin:balance:read') expect(actual.catalog.find(e => e.action === entry.action).gates).toEqual({ require: true });
+      }
+    }
   });
 
   it.each([
