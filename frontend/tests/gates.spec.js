@@ -118,7 +118,10 @@ test('a sign-in waits for its gate: inline with an authenticator code, and throu
   const approver = await browser.newPage();
   await approver.goto(link);
   await expect(approver.locator('#gate-summary')).toContainText('sign in to cronly.org');
-  await expect(approver.locator('#gate-summary')).not.toContainText(number);
+  // The approver must not be shown the number. Match it only as its own text: the summary's
+  // "Asked" timestamp can contain the same two digits (11/29/2026 contains "26").
+  await expect(approver.locator('#gate-number')).toHaveCount(0);
+  await expect(approver.locator('#gate-root').getByText(number, { exact: true })).toHaveCount(0);
   await approver.getByLabel('Number shown on the sign-in page').fill(number);
   await approver.getByLabel('Code from Tablet app').fill(await code(tablet.secret, 1));
   await approver.locator('form.gate-totp', { has: approver.getByLabel('Code from Tablet app') }).getByRole('button', { name: 'Approve', exact: true }).click();
