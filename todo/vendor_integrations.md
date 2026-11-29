@@ -505,5 +505,17 @@ Pass-through: Google Workspace Scaled Tier per-call charges, only on routes that
   `commands/workload.js`): GitHub Actions, Google metadata server or `DBA_SUBJECT_TOKEN` sources;
   the key stays in the job. The `setup-dba` Action wraps it in the separate `devicebasedauth/actions`
   repository (not started).
-- **Next**: `setup-dba` in its own repository; VX6 connector records and confidential clients; then the sibling-repo pieces (VX8 catalogs, VX4(b)
-  ingest, VX11 `webhook` mode) and the wave-0 proof sample.
+- **2026-11-29, siblings.** subetha `eca3481`: VX4(b) ingest framework (`workers/api/src/ingest.ts`;
+  `/v1/ingest-sources`, `/v1/ingest/<provider>/<id>`; Standard Webhooks for `standard`,
+  `anthropic`, `openai` using the vendored `standard-webhooks.js`, GitHub HMAC; thin events on the
+  owner's topic, once per delivery id; Event Grid and Pub/Sub verifiers still to add) and VX11
+  `webhook` mode as a `format` on webhook endpoints (`teams`, `google_chat`; URL host checked,
+  never shown, mentions and links neutralised; priced as a webhook, not a new `chat_delivery`).
+  cronly `3b7e521`: GitHub-verified triggers; the secret is derived from the trigger's identity
+  rather than being a job secret (customer secrets are decrypted only in the executor), and the
+  summary is flat `input.github_*` because templates are one level deep. VX8: each site annotates
+  its tools and publishes a `dba-tools/1` catalog (cronly `3f3db6a`, hashbin `ad0f370`, subetha
+  `8b9aa97`); DBA vendors them in `spec/tools/` (`scripts/sync-tool-catalogs.mjs`) and generates
+  its own (`src/services/tool-catalog.js`).
+- **Next**: `setup-dba` in its own repository; VX6 connector records and confidential clients; then the connector pass on each site and the wave-0
+  proof sample.

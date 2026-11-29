@@ -1,0 +1,433 @@
+{
+  "format": "dba-tools/1",
+  "site": "devicebasedauth.org",
+  "mcp_url": "https://devicebasedauth.org/mcp",
+  "tools": [
+    {
+      "name": "whoami",
+      "title": "Who am I",
+      "description": "Describe the credential this agent is using.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {},
+        "required": [],
+        "additionalProperties": false
+      },
+      "annotations": {
+        "readOnlyHint": true,
+        "destructiveHint": false,
+        "idempotentHint": true,
+        "openWorldHint": false
+      },
+      "securitySchemes": [
+        {
+          "type": "oauth2"
+        }
+      ],
+      "third_party_content": []
+    },
+    {
+      "name": "joined_balances",
+      "title": "Joined balances",
+      "description": "Read balances across joined sites (joined:read). Charged joined_read; fresh=true bypasses the 60-second cache.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "fresh": {
+            "type": "boolean"
+          }
+        },
+        "required": [],
+        "additionalProperties": false
+      },
+      "annotations": {
+        "readOnlyHint": true,
+        "destructiveHint": false,
+        "idempotentHint": true,
+        "openWorldHint": false
+      },
+      "securitySchemes": [
+        {
+          "type": "oauth2",
+          "scopes": [
+            "joined:read"
+          ]
+        }
+      ],
+      "third_party_content": []
+    },
+    {
+      "name": "balance",
+      "title": "Balance",
+      "description": "Read the prepaid balance and this month's spend.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {},
+        "required": [],
+        "additionalProperties": false
+      },
+      "annotations": {
+        "readOnlyHint": true,
+        "destructiveHint": false,
+        "idempotentHint": true,
+        "openWorldHint": false
+      },
+      "securitySchemes": [
+        {
+          "type": "oauth2",
+          "scopes": [
+            "account:read"
+          ]
+        }
+      ],
+      "third_party_content": []
+    },
+    {
+      "name": "list_credentials",
+      "title": "List credentials",
+      "description": "List issued credentials (filters: status active|expired|revoked, audience, device).",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "status": {
+            "type": "string"
+          },
+          "audience": {
+            "type": "string"
+          },
+          "device": {
+            "type": "string"
+          }
+        },
+        "required": [],
+        "additionalProperties": false
+      },
+      "annotations": {
+        "readOnlyHint": true,
+        "destructiveHint": false,
+        "idempotentHint": true,
+        "openWorldHint": false
+      },
+      "securitySchemes": [
+        {
+          "type": "oauth2",
+          "scopes": [
+            "credentials:read"
+          ]
+        }
+      ],
+      "third_party_content": [
+        "items[].device.name"
+      ]
+    },
+    {
+      "name": "get_credential",
+      "title": "Get credential",
+      "description": "Read one credential with its grants in plain English and its history.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "cid": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "cid"
+        ],
+        "additionalProperties": false
+      },
+      "annotations": {
+        "readOnlyHint": true,
+        "destructiveHint": false,
+        "idempotentHint": true,
+        "openWorldHint": false
+      },
+      "securitySchemes": [
+        {
+          "type": "oauth2",
+          "scopes": [
+            "credentials:read"
+          ]
+        }
+      ],
+      "third_party_content": [
+        "device.name"
+      ]
+    },
+    {
+      "name": "request_enrollment",
+      "title": "Request enrollment",
+      "description": "Submit a device enrollment request (a JWS of typ dba-enroll+jwt signed by the new device key; the `dba enroll --print-request` CLI makes one). Returns an approval_url a human must open to approve it. Nothing is charged until a human approves.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "request": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "request"
+        ],
+        "additionalProperties": false
+      },
+      "annotations": {
+        "readOnlyHint": false,
+        "destructiveHint": false,
+        "idempotentHint": false,
+        "openWorldHint": false
+      },
+      "securitySchemes": [
+        {
+          "type": "oauth2"
+        }
+      ],
+      "third_party_content": [
+        "device.name"
+      ]
+    },
+    {
+      "name": "revoke_credential",
+      "title": "Revoke credential",
+      "description": "Revoke a credential immediately (free).",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "cid": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "cid"
+        ],
+        "additionalProperties": false
+      },
+      "annotations": {
+        "readOnlyHint": false,
+        "destructiveHint": true,
+        "idempotentHint": true,
+        "openWorldHint": false
+      },
+      "securitySchemes": [
+        {
+          "type": "oauth2",
+          "scopes": [
+            "credentials:revoke"
+          ]
+        }
+      ],
+      "third_party_content": []
+    },
+    {
+      "name": "quote",
+      "title": "Quote a price",
+      "description": "Price of an operation in micro-dollars (issue, renew, decision, read, token, login, audience, gate, gate_webhook, gate_vendor, confirm, notice, address_list, address_list_day).",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "op": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "op"
+        ],
+        "additionalProperties": false
+      },
+      "annotations": {
+        "readOnlyHint": true,
+        "destructiveHint": false,
+        "idempotentHint": true,
+        "openWorldHint": false
+      },
+      "securitySchemes": [
+        {
+          "type": "oauth2"
+        }
+      ],
+      "third_party_content": []
+    },
+    {
+      "name": "inspect_credential",
+      "title": "Inspect credential",
+      "description": "Decode and verify a credential; optionally check an action.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "credential": {
+            "type": "string"
+          },
+          "action": {
+            "type": "string"
+          },
+          "resource": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "credential"
+        ],
+        "additionalProperties": false
+      },
+      "annotations": {
+        "readOnlyHint": true,
+        "destructiveHint": false,
+        "idempotentHint": true,
+        "openWorldHint": false
+      },
+      "securitySchemes": [
+        {
+          "type": "oauth2"
+        }
+      ],
+      "third_party_content": [
+        "payload",
+        "problems"
+      ]
+    },
+    {
+      "name": "list_gates",
+      "title": "List gates",
+      "description": "List the account's gates (the owner, devices, authenticator apps, security keys, approval services, Duo, Okta Verify) with their ids for require.gates.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {},
+        "required": [],
+        "additionalProperties": false
+      },
+      "annotations": {
+        "readOnlyHint": true,
+        "destructiveHint": false,
+        "idempotentHint": true,
+        "openWorldHint": false
+      },
+      "securitySchemes": [
+        {
+          "type": "oauth2",
+          "scopes": [
+            "gates:read"
+          ]
+        }
+      ],
+      "third_party_content": [
+        "items[].label"
+      ]
+    },
+    {
+      "name": "list_gate_requests",
+      "title": "List gate requests",
+      "description": "Gate requests waiting for this device to answer, with answer_as: [{ entry, gate }]. Only for a device credential holding dba:approvals:answer; API keys cannot see or answer gate requests.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {},
+        "required": [],
+        "additionalProperties": false
+      },
+      "annotations": {
+        "readOnlyHint": true,
+        "destructiveHint": false,
+        "idempotentHint": true,
+        "openWorldHint": false
+      },
+      "securitySchemes": [
+        {
+          "type": "oauth2"
+        }
+      ],
+      "third_party_content": [
+        "items[].what",
+        "items[].requester"
+      ]
+    },
+    {
+      "name": "answer_gate_request",
+      "title": "Answer gate request",
+      "description": "Answer a gate request as this device's own gate: decision \"allow\" or \"deny\", with an entry and gate from answer_as. Sign-ins hide their number: pass the two-digit number shown where the sign-in waits. Only a device credential holding dba:approvals:answer may answer.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "decision": {
+            "type": "string"
+          },
+          "gate": {
+            "type": "string"
+          },
+          "entry": {
+            "type": "integer"
+          },
+          "number": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "decision",
+          "gate"
+        ],
+        "additionalProperties": false
+      },
+      "annotations": {
+        "readOnlyHint": false,
+        "destructiveHint": false,
+        "idempotentHint": false,
+        "openWorldHint": false
+      },
+      "securitySchemes": [
+        {
+          "type": "oauth2"
+        }
+      ],
+      "third_party_content": []
+    },
+    {
+      "name": "evaluate_grants",
+      "title": "Evaluate grants",
+      "description": "Evaluate grants (JSON array) for an action at a time and location (and, for require.attestation, the credential's device.attestation), offline and free. Same evaluator verifiers use.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "grants": {
+            "type": "string"
+          },
+          "action": {
+            "type": "string"
+          },
+          "resource": {
+            "type": "string"
+          },
+          "now": {
+            "type": "integer"
+          },
+          "location": {
+            "type": "object"
+          },
+          "attestation": {
+            "type": "object"
+          }
+        },
+        "required": [
+          "grants",
+          "action"
+        ],
+        "additionalProperties": false
+      },
+      "annotations": {
+        "readOnlyHint": true,
+        "destructiveHint": false,
+        "idempotentHint": true,
+        "openWorldHint": false
+      },
+      "securitySchemes": [
+        {
+          "type": "oauth2"
+        }
+      ],
+      "third_party_content": [
+        "descriptions"
+      ]
+    }
+  ],
+  "removed": []
+}

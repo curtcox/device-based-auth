@@ -1,0 +1,33 @@
+{
+  "format": "dba-tools/1",
+  "site": "hashbin.org",
+  "mcp_url": "https://hashbin.org/mcp",
+  "tools": [
+    {
+      "name": "balance",
+      "title": "Balance",
+      "description": "Read your Hashbin balance in cents and integer micro-dollars. Requires balance:read.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {},
+        "additionalProperties": false
+      },
+      "annotations": {
+        "readOnlyHint": true,
+        "destructiveHint": false,
+        "idempotentHint": true,
+        "openWorldHint": false
+      },
+      "securitySchemes": [
+        {
+          "type": "oauth2",
+          "scopes": [
+            "balance:read"
+          ]
+        }
+      ],
+      "third_party_content": []
+    }
+  ],
+  "removed": []
+}
