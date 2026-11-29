@@ -33,8 +33,12 @@ describe('workload token sources', () => {
     expect(headers['Metadata-Flavor']).toBe('Google');
   });
 
-  it('checks the policy id', () => {
+  it('checks the policy id; --audience only with --bearer', () => {
     expect(() => workloadExchangeBody({ policy: 'nope' })).toThrow(/wtp_/);
+    expect(() => workloadExchangeBody({ policy: 'wtp_0123456789ABCDEF', audience: 'hashbin.org' })).toThrow(/--bearer/);
+    const body = workloadExchangeBody({ policy: 'wtp_0123456789ABCDEF', subjectToken: 'jwt', bearer: true, audience: 'hashbin.org' });
+    expect(body).toMatchObject({ requested_token_type: 'urn:ietf:params:oauth:token-type:access_token', audience: 'hashbin.org' });
+    expect(body.public_jwk).toBeUndefined();
   });
 });
 
@@ -58,5 +62,14 @@ describe('dba workload token against the Worker', () => {
     expect(payload.device.kind).toBe('workload');
     const who = await client.request('GET', '/api/v1/whoami', { device: { key, credential: result.credential } });
     expect(who.account).toBe('alice');
+  });
+
+  it('the bearer form: an access token for one site, no key', async () => {
+    const policy = (await call(env, 'POST', '/api/v1/workload/trust-policies', { auth: 'alice', body: { kind: 'github', name: 'curl step', match: { repository_id: 5, repository_owner_id: 6, ref: ['refs/heads/main'] }, aud: ['hashbin.org'], grants: [{ actions: ['hashbin:content:write'] }], bearer_allowed: true } })).body;
+    const client = createClient({ origin: ORIGIN, fetch: (url, init) => worker.fetch(new Request(url, init), env) });
+    const subjectToken = await actions.token({ aud: ORIGIN, repository_id: '5', repository_owner_id: '6', ref: 'refs/heads/main', event_name: 'push', run_id: '8' });
+    const result = await client.request('POST', '/api/v1/workload/token', { body: workloadExchangeBody({ policy: policy.id, subjectToken, bearer: true }) });
+    expect(result).toMatchObject({ token_type: 'Bearer', audience: 'hashbin.org' });
+    expect(inspectCredential(result.access_token).header.typ).toBe('dba-access+jwt');
   });
 });

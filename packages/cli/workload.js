@@ -8,6 +8,7 @@ import { UsageError } from './errors.js';
 
 export const TOKEN_EXCHANGE = 'urn:ietf:params:oauth:grant-type:token-exchange';
 export const JWT_TOKEN_TYPE = 'urn:ietf:params:oauth:token-type:jwt';
+export const ACCESS_TOKEN_TYPE = 'urn:ietf:params:oauth:token-type:access_token';
 const POLICY = /^wtp_[0-9A-Z]{16}$/;
 const GOOGLE_METADATA = 'http://metadata.google.internal/computeMetadata/v1/instance/service-accounts/default/identity';
 
@@ -49,8 +50,14 @@ export async function workloadOidcToken(source, { audience, env, fetch }) {
   return (await response.text()).trim();
 }
 
-/** The exchange request body. */
-export function workloadExchangeBody({ policy, subjectToken, publicJwk, lifetime }) {
+/**
+ * The exchange request body. With `bearer`, the bearer form (spec/credential.md §6c): no key, an
+ * access token for one `audience` (needed when the policy names several), at most five minutes.
+ */
+export function workloadExchangeBody({ policy, subjectToken, publicJwk, lifetime, bearer = false, audience }) {
   if (!POLICY.test(String(policy ?? ''))) throw new UsageError('--policy must be a trust policy id (wtp_…; the dashboard or GET /api/v1/workload/trust-policies shows it)');
-  return { grant_type: TOKEN_EXCHANGE, subject_token_type: JWT_TOKEN_TYPE, subject_token: subjectToken, policy, public_jwk: publicJwk, ...(lifetime ? { lifetime_seconds: lifetime } : {}) };
+  if (audience !== undefined && !bearer) throw new UsageError('--audience goes with --bearer (a workload credential has every audience of its policy)');
+  const base = { grant_type: TOKEN_EXCHANGE, subject_token_type: JWT_TOKEN_TYPE, subject_token: subjectToken, policy };
+  if (bearer) return { ...base, requested_token_type: ACCESS_TOKEN_TYPE, ...(audience ? { audience } : {}) };
+  return { ...base, public_jwk: publicJwk, ...(lifetime ? { lifetime_seconds: lifetime } : {}) };
 }

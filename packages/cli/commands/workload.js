@@ -12,9 +12,17 @@ import { out, note, writePrivate, ensureDir } from './profile.js';
  * Later steps use it like any device: `dba curl`, `dba token --aud …`, `dba headers`.
  */
 export async function workloadToken(profile, { options, positionals }) {
-  if (positionals[0] !== 'token') { note('Usage: dba workload token --policy wtp_… [--source github|google|env] [--lifetime SECONDS]'); process.exitCode = 1; return; }
+  if (positionals[0] !== 'token') { note('Usage: dba workload token --policy wtp_… [--source github|google|env] [--lifetime SECONDS] [--bearer [--audience SITE]]'); process.exitCode = 1; return; }
   const source = tokenSource(options.source, process.env);
   const subjectToken = await workloadOidcToken(source, { audience: new URL(profile.origin).origin, env: process.env, fetch: globalThis.fetch });
+  if (options.bearer) {
+    // The bearer form (policies with bearer_allowed): nothing is saved; the token goes to stdout
+    // for a curl in the same step, e.g. -H "Authorization: Bearer $(dba workload token --bearer …)".
+    const result = await profile.client.request('POST', '/api/v1/workload/token', { body: workloadExchangeBody({ policy: options.policy, subjectToken, bearer: true, audience: options.audience }) });
+    note(`Bearer token for ${result.audience}, valid ${result.expires_in} s (cost ${result.cost_microdollars} µ$, charged to the policy owner).`);
+    out(result.access_token);
+    return;
+  }
   const key = await newDeviceKey();
   const body = workloadExchangeBody({ policy: options.policy, subjectToken, publicJwk: key.publicJwk, lifetime: secondsOption(options.lifetime, 'lifetime') });
   const result = await profile.client.request('POST', '/api/v1/workload/token', { body });

@@ -35,7 +35,7 @@ const COMMANDS = {
   confirm: { values: ['wait'] },
   approvals: { values: ['entry', 'number'], booleans: ['watch', 'json'] },
   gates: { values: ['kind', 'label', 'device', 'url', 'public-jwk'], booleans: ['json'] },
-  workload: { values: ['policy', 'source', 'lifetime'], booleans: ['print'] },
+  workload: { values: ['policy', 'source', 'lifetime', 'audience'], booleans: ['print', 'bearer'] },
   help: {}
 };
 const GLOBAL = { values: ['profile', 'origin'], booleans: ['help', 'no-renew'] };

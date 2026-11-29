@@ -62,6 +62,8 @@ Use the credential:
     [--source github|google|env]            (GitHub Actions with id-token: write, the Google metadata
     [--lifetime SECONDS] [--print]          server, or DBA_SUBJECT_TOKEN) for a short-lived credential
                                             under a trust policy; then dba curl / token as usual.
+    [--bearer [--audience SITE]]            --bearer: print a five-minute bearer token for one site
+                                            instead (policies with bearer_allowed; nothing saved).
 
 Gates and confirmation:
   dba confirm [--wait SECONDS]              Ask this credential's gates to confirm it is still trusted

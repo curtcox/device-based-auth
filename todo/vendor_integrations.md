@@ -562,6 +562,6 @@ Pass-through: Google Workspace Scaled Tier per-call charges, only on routes that
   carrying the record's cid and the `wl` claim (spec §6c). Deleting the policy revokes the record.
   Decisions: no record per bearer token (they are five-minute tokens; the policy's bit revokes them
   all); the record lasts a year and is extended when used within its last 30 days; same
-  `workload_exchange` price. Not yet: `dba workload token --bearer`.
+  `workload_exchange` price. `dba workload token --bearer [--audience SITE]` prints one.
 - **Next**: a live round trip with Claude; `setup-dba` in its own repository; the wave-0 proof
   sample.
