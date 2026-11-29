@@ -21,7 +21,7 @@ export async function sitesView(options = {}) {
       h('a', { href: site.link_url, target: '_blank', rel: 'noopener' }, 'Open site to link your DBA account'));
     return card;
   });
-  form.append(...cards, h('p', { class: 'muted small' }, `Enabling or changing sharing costs ${money(state.config.prices.issue)}; automatic renewal costs ${money(state.config.prices.renew)} every 30 days while recently used. Each joined read costs ${money(state.config.prices.joined_read)}, including this page; Hashbin charges 1¢ per refresh; other siblings charge their normal read prices. Their summaries are cached for 60 seconds.`),
+  form.append(...cards, h('p', { class: 'muted small' }, `Enabling or changing sharing costs ${money(state.config.prices.issue)}; automatic renewal costs ${money(state.config.prices.renew)} at two-thirds of its 30-day lifetime (about every 20 days) while recently used. Each joined read costs ${money(state.config.prices.joined_read)}, including this page; Hashbin charges 1¢ per refresh; other siblings charge their normal read prices. Their summaries are cached for 60 seconds.`),
     h('div', { class: 'actions' }, h('button', { type: 'submit' }, 'Save balance sharing'),
       h('button', { type: 'button', class: 'secondary', onclick: async event => {
         await busy(event.currentTarget.parentNode, async () => {
