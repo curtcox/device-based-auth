@@ -442,6 +442,9 @@ sibling's own STATUS (hashbin, cronly) or PLAN.md (subetha).
 - **Split checkout**: one Stripe payment that tops up several site balances (all four share a
   Stripe account). Transfers cover the need; this saves a step and a card fee per site.
 - **Shared status page** for the four services, so a composite app can tell which part is down.
+- **GitHub** as a fifth party (App-brokered access, Actions OIDC, GitHub events, provenance,
+  org/team requirements) is planned separately in [github_integration.md](github_integration.md)
+  (STATUS B12); it reuses J2 service credentials, J6 job credentials and the J7 envelope.
 - **Teams/shared accounts** remain out of scope on every site (cronly master plan lists them as
   deliberately left out); joined accounts are one person's.
 
