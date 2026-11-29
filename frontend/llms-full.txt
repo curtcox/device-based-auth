@@ -709,6 +709,17 @@ confirmation. Renewal and rotation need one too. Access tokens (§6) and X.509 c
 never outlive it, and tokens carry the grants without `require.confirmation` (they have no device
 key to bind a confirmation to). Credentials with `dba:*` grants cannot carry `confirm`.
 
+
+### First-party broker revocation observers
+
+An interactively approved server credential may carry `revocation_observers`, containing the
+requesting Cronly or Subetha broker. It receives the existing signed revocation webhook when
+configured, without gaining an audience or any action grant. Audiences and observers together
+remain bounded to eight sites. Requests may also pin `requested_account` to the DBA account
+already linked to the broker; approval by another signed-in account is refused before charging.
+These are explicit enrollment metadata, not proof of website ownership. Fleet redemption and
+recovery cannot add them. The approval page shows the pinned account and notification recipient.
+
 ---
 
 <!-- Grant evaluation: from spec/evaluation.md -->
@@ -1031,7 +1042,7 @@ Re-count `OPERATIONS` whenever a handler adds a Durable Object call or a storage
 
 Joined reads and opt-in hourly cache-only alert checks use `joined_read` (14 µ$). Sibling summary refreshes are charged separately: Hashbin 1¢ per refresh (owner-approved 2026-11-29); Cronly/Subetha normal read prices. Failed refresh attempts are also cached for 60 seconds so polling cannot multiply sibling charges.
 
-Combined app budget checks use `app_budget_check` (22 µ$, the minimum integer floor under D20).
+Combined app budget checks use `app_budget_check` (30 µ$, the minimum integer floor under D20).
 Issuance charges the normal 89 µ$ plus the first check; later checks prepay before any sibling
 request. The owner chooses daily (default, owner approved 2026-11-29) or hourly checks. Hashbin’s
 1¢ per check adds about $0.30 or $7.20 per 30 days respectively. These monitoring charges sit

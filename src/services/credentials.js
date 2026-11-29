@@ -147,13 +147,14 @@ export async function requireFunds(env, account, amount) {
  * Issue a credential: validate, check funds, allocate a status index, sign, then charge and store
  * atomically in the account. Returns { credential, cid, payload, charged }.
  */
-export async function issueCredential(env, account, request, { source, chargeId, parentGrants, parentAud, maxExp, parentCid, enrollmentToken, attestation, app, appBudget, reinstate = false, free = false, now = Date.now() }) {
+export async function issueCredential(env, account, request, { source, chargeId, parentGrants, parentAud, maxExp, parentCid, enrollmentToken, attestation, app, appBudget, observers = [], reinstate = false, free = false, now = Date.now() }) {
   const jwk = cleanJwk(request.public_jwk);
   // `attestation` comes only from a verified key attestation (services/attestation.js), never
   // from a request body: cleanDevice drops anything else the caller put in device.
   const device = withAttestation(cleanDevice(request.device), attestation, Math.floor(now / 1000));
   const validated = await validateIssue(env, request);
   const { aud, lifetime, gatePolicies, confirm } = validated;
+  assert(Array.isArray(observers) && observers.length <= 1 && observers.every(name => ['cronly.org', 'subetha.us'].includes(name)) && new Set([...aud, ...observers]).size <= 8, 'invalid_observer', 'Invalid first-party revocation observer');
   // A confirm block makes every grant need a current confirmation, so verifiers that do not know
   // confirmations deny the credential instead of ignoring the block (spec/credential.md §3).
   const grants = confirm ? validated.grants.map(g => ({ ...g, require: { ...g.require, confirmation: true } })) : validated.grants;
@@ -170,13 +171,13 @@ export async function issueCredential(env, account, request, { source, chargeId,
   const iat = Math.floor(now / 1000);
   const exp = Math.min(iat + lifetime, maxExp ?? Infinity);
   assert(exp > iat + 60, 'parent_expiring', 'The delegating credential expires too soon to issue from', 409);
-  const payload = { iss: issuerName(env), sub: deviceId, acct: account, aud, cid, jti: `${cid}.1`, iat, nbf: iat, exp, cnf: { jkt }, device, grants, status: { status_list: { idx: status.idx, uri: status.uri } }, ver: grantsNeedVersion2(grants) ? 2 : 1, ...(app ? { app: { ...app, budget_usd_per_month: appBudget.limit_microdollars / 1e6 } } : {}), ...(confirm ? { confirm } : {}) };
+  const payload = { iss: issuerName(env), sub: deviceId, acct: account, aud, cid, jti: `${cid}.1`, iat, nbf: iat, exp, cnf: { jkt }, device, grants, status: { status_list: { idx: status.idx, uri: status.uri } }, ver: grantsNeedVersion2(grants) ? 2 : 1, ...(observers.length ? { revocation_observers: observers } : {}), ...(app ? { app: { ...app, budget_usd_per_month: appBudget.limit_microdollars / 1e6 } } : {}), ...(confirm ? { confirm } : {}) };
   const credential = await signCredential(payload, await activeSigner(env));
   const usageFrom = parentGrants ? sharedUsage(grants, parentGrants) : undefined;
-  const record = { cid, jti: payload.jti, version: 1, device_id: deviceId, jkt, aud, grants, lifetime, device, iat, exp, status, jws: credential, source, ...(app ? { app, app_budget: { ...appBudget, prepaid: true, state: 'pending', next_check_at: now + 1000 } } : {}), ...(confirm ? { confirm, confirmed_until: null } : {}), ...(maxExp ? { max_exp: maxExp } : {}), ...(parentCid ? { parent_cid: parentCid } : {}), ...(usageFrom ? { usage_from: usageFrom } : {}) };
+  const record = { cid, jti: payload.jti, version: 1, device_id: deviceId, jkt, aud, grants, lifetime, device, iat, exp, status, jws: credential, source, ...(observers.length ? { revocation_observers: observers } : {}), ...(app ? { app, app_budget: { ...appBudget, prepaid: true, state: 'pending', next_check_at: now + 1000 } } : {}), ...(confirm ? { confirm, confirmed_until: null } : {}), ...(maxExp ? { max_exp: maxExp } : {}), ...(parentCid ? { parent_cid: parentCid } : {}), ...(usageFrom ? { usage_from: usageFrom } : {}) };
   // With a caller's charge id (Idempotency-Key, an enrollment's id) a retry gets the first
   // credential back; the fingerprint tells a retry from a different request reusing the key.
-  const fingerprint = chargeId ? await sha256b64u(JSON.stringify({ jkt, aud, grants, lifetime, device: cleanDevice(request.device), parentCid: parentCid ?? null, ...(app ? { app, appBudget } : {}) })) : undefined;
+  const fingerprint = chargeId ? await sha256b64u(JSON.stringify({ jkt, aud, grants, lifetime, device: cleanDevice(request.device), parentCid: parentCid ?? null, ...(observers.length ? { observers } : {}), ...(app ? { app, appBudget } : {}) })) : undefined;
   const stored = await rpc(env.ACCOUNTS, account, 'store-credential', { record, extra_gates: confirm ? confirm.gates.flatMap(e => e.any) : [], gate_policies: gatePolicies, device: { id: deviceId, jkt, public_jwk: jwk, ...device }, price: amount, charge_id: chargeId || `issue-${cid}`, fingerprint, reinstate, source, ...(enrollmentToken ? { enrollment_token: enrollmentToken } : {}), now });
   if (stored.duplicate) return { credential: stored.jws, cid: stored.cid, device_id: stored.device_id, payload: inspectCredential(stored.jws).payload, charged: 0, balance_microdollars: stored.balance_microdollars, replay: true };
   return { credential, cid, device_id: deviceId, payload, charged: stored.charged, balance_microdollars: stored.balance_microdollars };

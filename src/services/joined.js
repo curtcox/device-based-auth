@@ -80,7 +80,7 @@ export async function requireServiceOptIn(env, site, signal, { credentialSpend =
     if (!response.ok) { await response.body?.cancel(); assert(false, 'service_not_enabled', 'Discovery unavailable', 409); }
     const metadata = await boundedJson(response, 8192);
     assert(metadata.name === site.name && metadata.summary_url === site.summary_url && Array.isArray(metadata.service_tokens) && metadata.service_tokens.includes('joined-view'), 'service_not_enabled', 'Service opt-in missing', 409);
-    assert(!credentialSpend || metadata.credential_spend_version === 1, 'service_not_enabled', 'Credential spend reporting is not deployed', 409);
+    assert(!credentialSpend || (metadata.credential_spend_version === 1 && metadata.credential_spend_covers_recurring === true), 'service_not_enabled', 'Complete credential spend reporting is not deployed', 409);
   } catch {
     assert(false, 'service_not_enabled', `${site.name} has not deployed joined-view service support or its discovery is unavailable`, 409);
   }

@@ -4,6 +4,7 @@ import { inspectCredential } from '../packages/verify/src/credential.js';
 import { price, floorPrice } from './utils/pricing.js';
 import { joinedSummary } from '../test-utils/joined.js';
 import { gateHelpers } from '../test-utils/gates.js';
+import { OPERATIONS } from './utils/cost-policy.js';
 
 const origin = 'https://doorbell.example';
 const manifest = () => ({ dba_app: 1, name: 'Doorbell log', origins: [origin], purpose: 'Publish rings and notify the owner.',
@@ -34,6 +35,32 @@ beforeEach(async () => {
 afterEach(() => { vi.restoreAllMocks(); vi.useRealTimers(); });
 
 describe('composite app enrollment and soft budgets (B11 J5)', () => {
+  it('prepays retention of actual worst-case app metadata, its signed copy and the monitor index', async () => {
+    await call(env, 'POST', '/api/v1/joined', { auth: 'alice', body: { sites: ['hashbin.org', 'cronly.org', 'subetha.us'] } });
+    const value = manifest(); value.name = '界'.repeat(100); value.origins = [`https://${'a'.repeat(288)}.com`];
+    value.grants.push({ aud: 'cronly.org', actions: ['cronly:run'], budget_usd_per_month: 1 });
+    const began = await start(value, { requested_by: value.origins[0] });
+    const result = await approve(began.body.request); expect(result.status).toBe(200);
+    let removed = false;
+    fetcher.mockImplementation(async () => {
+      if (!removed) { removed = true; await call(env, 'DELETE', '/api/v1/joined', { auth: 'alice' }); }
+      return Response.json({});
+    });
+    expect((await check(result.body.cid)).body.errors).toHaveLength(4);
+    await call(env, 'POST', '/api/v1/joined', { auth: 'alice', body: { sites: ['hashbin.org', 'cronly.org', 'subetha.us'] } });
+    const balance = await storage().get('balance'); await storage().put('balance', { ...balance, balance_microdollars: 0 });
+    expect((await check(result.body.cid)).status).toBe(402);
+    const record = await storage().get(`cred:${result.body.cid}`);
+    // Use actual stored fields so new metadata enlarges this measurement. Upscale numbers
+    // to the largest JSON integer representation and include the alternate month-stop field.
+    const largestNumbers = value => JSON.parse(JSON.stringify(value, (_, item) => typeof item === 'number' ? Number.MAX_SAFE_INTEGER : item));
+    const budget = largestNumbers({ ...record.app_budget, next_check_at: Number.MAX_SAFE_INTEGER, exceeded_month: '2026-11' });
+    const signedApp = largestNumbers(inspectCredential(record.jws).payload.app);
+    const bytes = value => new TextEncoder().encode(JSON.stringify(value)).length;
+    const retained = bytes({ app: record.app, app_budget: budget }) + Math.ceil(bytes({ app: signedApp }) / 3) * 4 + bytes({ [record.cid]: Number.MAX_SAFE_INTEGER });
+    expect(retained).toBeLessThanOrEqual(3 * 1024);
+    expect(OPERATIONS.app_budget_check.storageKBMonths).toBeGreaterThanOrEqual(Math.ceil(retained / 1024) * 13);
+  });
   it('describes one consent, issues one multi-site app credential, and prepays its first check', async () => {
     const began = await start(); expect(began.status).toBe(200);
     const described = await call(env, 'POST', '/api/v1/enrollments/describe', { body: { request: began.body.request } });
@@ -65,6 +92,16 @@ describe('composite app enrollment and soft budgets (B11 J5)', () => {
     expect((await approve(began.body.request)).body.code).toBe('app_sharing_required');
     await call(env, 'POST', '/api/v1/dev/deposit', { auth: 'bob', body: { amount_microdollars: 1000 } });
     expect((await approve(began.body.request, {}, 'bob')).body.code).toBe('app_sharing_required');
+    expect((await storage().list({ prefix: 'cred:' })).size).toBe(1);
+  });
+  it('requires deployed recurring-spend coverage before approving an app', async () => {
+    const began = await start(); env.JOINED_STUBS = 'false'; delete env.JOINED_FETCH;
+    env.JOINED_DISCOVERY_FETCH = async url => {
+      const site = new URL(url).hostname;
+      return Response.json({ name: site, summary_url: `https://${site}/${site === 'subetha.us' ? 'v1' : 'api'}/dba/summary`, service_tokens: ['joined-view'], credential_spend_version: 1 });
+    };
+    expect((await approve(began.body.request)).body.code).toBe('service_not_enabled');
+    expect(fetcher).not.toHaveBeenCalled();
     expect((await storage().list({ prefix: 'cred:' })).size).toBe(1);
   });
   it('revokes on combined spend, including a known lower bound when another site is unavailable', async () => {

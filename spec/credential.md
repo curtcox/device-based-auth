@@ -428,3 +428,14 @@ should ask again at about two thirds of `every_s`, early enough for the gates' t
 confirmation. Renewal and rotation need one too. Access tokens (§6) and X.509 certificates (§6a)
 never outlive it, and tokens carry the grants without `require.confirmation` (they have no device
 key to bind a confirmation to). Credentials with `dba:*` grants cannot carry `confirm`.
+
+
+### First-party broker revocation observers
+
+An interactively approved server credential may carry `revocation_observers`, containing the
+requesting Cronly or Subetha broker. It receives the existing signed revocation webhook when
+configured, without gaining an audience or any action grant. Audiences and observers together
+remain bounded to eight sites. Requests may also pin `requested_account` to the DBA account
+already linked to the broker; approval by another signed-in account is refused before charging.
+These are explicit enrollment metadata, not proof of website ownership. Fleet redemption and
+recovery cannot add them. The approval page shows the pinned account and notification recipient.

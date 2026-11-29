@@ -272,21 +272,20 @@ browser tests run the embedding code published on the "Static web apps" docs pag
 A change that an existing embedder could notice is a new major (`/frame/v2/`), served alongside
 v1. v1 releases are immutable. `ready.release` names the exact release.
 
-+
-+## Protocol v1.1 extension: composite manifests (B11 J5)
-+
-+Release 1.1 keeps the v1 binding handshake and adds optional inline `manifest` to `connect`.
-+Send either `grants` or `manifest`, never both. The manifest format is in `app-manifest.md`.
-+The frame validates its origins against the bound parent origin, applies the same forbidden-action
-+policy, and signs the manifest into interactive enrollment with `requested_by` from that parent.
-+The panel shows the app name and purpose before opening the approval popup. Keys and credentials
-+still never cross the MessagePort. Remote well-known manifests can be used with the SDK/enrollment
-+API; embedders pass the resulting inline object to the frame.
-+
-+A stored credential is reused for a manifest only when its app name, origin and combined budget
-+match as well as covering the requested site grants. Changing app identity or the combined limit
-+requires approval again. `invalid_manifest` has fixed text and never echoes untrusted data.
-+The owner chooses daily (default) or hourly paid budget checks on the approval page; each site’s
-+hard cap applies independently. Shared-origin warnings and the one-device-per-origin rule remain.
-+The new `app-manifest.js` dependency participates in the frame release fingerprint.
-+
+
+## Protocol v1.1 extension: composite manifests (B11 J5)
+
+Release 1.1 keeps the v1 binding handshake and adds optional inline `manifest` to `connect`.
+Send either `grants` or `manifest`, never both. The manifest format is in `app-manifest.md`.
+The frame validates its origins against the bound parent origin, applies the same forbidden-action
+policy, and signs the manifest into interactive enrollment with `requested_by` from that parent.
+The panel shows the app name and purpose before opening the approval popup. Keys and credentials
+still never cross the MessagePort. Remote well-known manifests can be used with the SDK/enrollment
+API; embedders pass the resulting inline object to the frame.
+
+A stored credential is reused for a manifest only when its app name, origin and combined budget
+match as well as covering the requested site grants. Changing app identity or the combined limit
+requires approval again. `invalid_manifest` has fixed text and never echoes untrusted data.
+The owner chooses daily (default) or hourly paid budget checks on the approval page; each site’s
+hard cap applies independently. Shared-origin warnings and the one-device-per-origin rule remain.
+The new `app-manifest.js` dependency participates in the frame release fingerprint.

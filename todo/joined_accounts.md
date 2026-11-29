@@ -474,12 +474,12 @@ sibling's own STATUS (hashbin, cronly) or PLAN.md (subetha).
 
 ### Current checkpoint (2026-11-29)
 
-- DBA: `6520594` deployed with CI green; 831 tests after the deployed-service gate; full 46-test browser suite plus final service-record/refresh checks; Python and Go conformance; local joined/CLI sample.
-- Cronly: `768a983`, 1,095 tests, discovery and summary reads avoid job scans on success and failure.
-- Hashbin: `f528127`, 1,123 tests, generated agent reference guarded against route drift.
-- Subetha: `d4b4319` plus the spend-limited attachment guard; repository-wide tests/type checks pass.
+- DBA: `d130f15` deployed with CI green; J5 cost/readiness and broker safety follow-up in this commit. 857 tests, 48 browser checks and executed local samples.
+- Cronly: `340e547`, 1,096 tests, bounded per-credential summaries; scheduled creator attribution remains below.
+- Hashbin: `9628604`, 1,125 unit tests, full local shell/integration checks, retained monthly counters and recurring-spender readiness.
+- Subetha: `989111b`, attachment budget/expiry migration and bounded per-credential summaries; full workspace tests/type checks pass. Rent attribution remains below.
 - **J1 attachment gap resolved:** Subetha `fca8980` persists the approving credential’s monthly cap and expiry on attached keys. Migration 0020 requires legacy attachments to reapprove; no key or data is deleted. Direct DBA and attached-key reads share one atomic credential/month counter (cross-path regression passes). All workspace tests and type checks pass.
-- **Still unimplemented:** J4 (explicitly blocked on D19); J6 job credentials; J7 event fabric; remaining J8 convergence and J9 real local stack. J5 Fragment Kit integration is in verification. Original remaining list: J6 job credentials; J7 event fabric; the remaining J8 aliases/idempotency/account-lifecycle convergence; J9 real four-site stack. Do not move this plan to done.
+- **Still unimplemented:** J4 (explicitly blocked on D19); J6 job credentials; J7 event fabric; remaining J8 convergence and J9 real local stack. J5 core and Fragment Kit integration are built; recurring-charge attribution on Cronly/Subetha still needs hardening before enabling their composite consent. Do not move this plan to done.
 - Deployment safety: public sibling discovery must explicitly advertise `service_tokens: ["joined-view"]` before DBA issues consent or sends a bearer token. Cronly production is currently deployment-gated; Subetha main targets staging. Read-only code is pushed, but those production rollouts still need their existing release process.
 - Service renewal timing is explicitly shown in Sites: two-thirds of its 30-day lifetime (about every 20 days while recently used), matching the renewal alarm; each renewal charges the existing renew price.
 
@@ -496,7 +496,7 @@ sibling's own STATUS (hashbin, cronly) or PLAN.md (subetha).
   redemption/recovery cannot bypass app approval. Owners may only narrow requested grants
   and budgets. One credential carries all audiences and its app name/origin/budget.
 - A maximum of 32 monitored credentials per account, one per alarm; setup prepays the first
-  check. Further checks charge before signing/fetching. The 22 µ$ check price is the minimum
+  check. Further checks charge before signing/fetching. The 30 µ$ check price is the minimum
   cost floor, including setup, rollovers, retained metadata and a later pause. Siblings charge
   normally. Daily default is owner-approved; hourly is optional at approval. Hashbin monitoring
   costs about $0.30/30 days daily or $7.20 hourly, outside the app allowance. UI discloses this.
@@ -507,12 +507,33 @@ sibling's own STATUS (hashbin, cronly) or PLAN.md (subetha).
 - Dashboard groups exact app name+origin and revokes all matching credential pages. The
   approval page offers per-site budgets/balances/links, combined limit, cadence and stop action.
   SDK v1.6.0 and immutable frame v1.1 support manifests; old releases are unchanged.
-- Validation: 850 passing tests, 5 skipped; 48 Chromium browser tests, including phone light/
+- Validation: 857 passing tests, 5 skipped; 48 Chromium browser tests, including phone light/
   dark consent and grouped revocation; executed local composite-app sample; lint/file limits.
   `spec/app-manifest.md` documents monitoring delays, fees, pauses and partial totals.
 - Fragment Kit runtime and contract now use manifests with modern frame v1.1; explicit legacy
   v1 URLs retain their behavior. Its unreleased 0.6.0 demo is regenerated, 350 unit tests and
-  static/integrity checks pass; full browser validation is running on isolated fixture ports.
+  static/integrity checks pass; 178 browser contracts pass (2 skipped) in Chromium, WebKit,
+  Pixel 7 and iPhone 14 on isolated fixture ports. Committed/pushed as `b3d209c`; no release tag was moved.
 - Production consent requires every selected sibling’s live discovery to advertise
-  `credential_spend_version: 1`. Cronly’s production flag and Subetha’s production tag process
+  `credential_spend_version: 1` plus complete recurring-charge coverage. Cronly’s production flag and Subetha’s production tag process
   still apply; main/staging code pushes do not claim those production rollouts happened.
+
+
+### Recurring charges and broker safety (2026-11-29)
+
+- A final storage audit measures actual maximal UTF-8 app/monitor metadata, its duplicated
+  signed claim, the monitor index and 13-month retention. The bound is 3 KiB; 40 KB-months
+  makes the minimum cost-floor check price 30 µ$. Normal issue/renew/read prices are unchanged.
+- Composite approval and every filtered monitor fetch require live discovery to advertise
+  `credential_spend_covers_recurring: true`, in addition to spend schema v1. Hashbin is ready:
+  later alias/offer charges retain and revalidate the stored spender and monthly counter.
+- **Remaining J5 accounting gaps discovered during J6:** Cronly jobs created by delegated
+  credentials must retain that creator for scheduled/retry budget checks and spend attribution.
+  Subetha’s daily device/endpoint rent is currently an account-only charge; DBA-owned recurring
+  resources need credential attribution and cap handling. Do not advertise complete coverage or
+  enable composite consent on those two sites until this is fixed. Joined balance reads still work.
+- J6 foundation: signed interactive requests can pin `requested_account` to the service’s existing
+  DBA link (a different owner cannot approve or incur charges), and ask to notify the requesting
+  Cronly/Subetha broker on revocation without adding it to `aud` or granting it actions. The
+  owner sees both fields. At most eight audiences/observers combined preserves prepaid webhook
+  bounds; arbitrary destinations, extra observers and fleet/recovery bypasses are refused.

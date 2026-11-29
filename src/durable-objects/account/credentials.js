@@ -178,7 +178,7 @@ export class AccountCredentials {
     await tx.put(`cred:${cred.cid}`, cred);
     // One outbox entry carries both jobs: publish the status bit, and tell each audience that has a
     // revocation webhook (B1). Sharing the entry keeps the success path free of extra writes.
-    await tx.put(`outbox:${cred.cid}`, { shard: cred.status.shard, idx: cred.status.idx, at: now, cid: cred.cid, jti: cred.jti, exp: cred.exp, uri: cred.status.uri, hooks: [...cred.aud] });
+    await tx.put(`outbox:${cred.cid}`, { shard: cred.status.shard, idx: cred.status.idx, at: now, cid: cred.cid, jti: cred.jti, exp: cred.exp, uri: cred.status.uri, hooks: [...new Set([...cred.aud, ...(cred.revocation_observers || [])])] });
     await this.audit(tx, now, 'credential.revoked', { cid: cred.cid, reason });
     return true;
   }

@@ -40,6 +40,8 @@ function describe() {
     h('h2', {}, info.device?.name || 'Unnamed device', ' ', badge(info.status)),
     requestedBy(),
     dl([
+      info.requested_account ? ['Requested DBA account', info.requested_account] : null,
+      info.revocation_observers?.length ? ['Also notify on revocation', info.revocation_observers.join(', ')] : null,
       ['Kind', info.device?.kind || 'other'],
       ['Key', describeKey(info.device)],
       ['Key thumbprint', h('span', { class: 'mono small' }, info.jkt)],

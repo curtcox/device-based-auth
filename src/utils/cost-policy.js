@@ -74,7 +74,9 @@ export const OPERATIONS = Object.freeze({
   // result, day/month rollovers, alarm, and a later insufficient-funds pause. Revocation's
   // status/outbox work is prepaid by issue, as for an owner revocation. Initial setup and the
   // first check are paid together at issuance; at most 32 app credentials are indexed.
-  app_budget_check: withNonceChallenge({ workerRequests: 1, doRequests: 2, rowWrites: 8, cpuMs: 30, storageKBMonths: 16, r2ClassA: 0 }),
+  // Forty KB-months covers up to 3 KiB of extra app/monitor/index metadata retained for
+  // 13 months, including UTF-8 names and the app claim duplicated in the signed JWS.
+  app_budget_check: withNonceChallenge({ workerRequests: 1, doRequests: 2, rowWrites: 8, cpuMs: 30, storageKBMonths: 40, r2ClassA: 0 }),
   read: withNonceChallenge({ workerRequests: 1, doRequests: 4, rowWrites: 3, cpuMs: 3, storageKBMonths: 0, r2ClassA: 0 }),
   // Credential status (auth, with the rate limit), registry, charge. An X.509 certificate (B3) costs the
   // same: no registry read, one DER build and signature well inside the CPU allowance.

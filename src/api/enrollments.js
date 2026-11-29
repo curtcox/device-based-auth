@@ -12,6 +12,7 @@ import { requireRecentSignIn, hasDbaAction, reinstatingIssue } from '../auth/rev
 import { parseAppOrigin, isSharedOrigin } from '../../packages/browser-sdk/frame/origins.js';
 import { resolveAppManifest, readAppManifest, approveManifest, DEFAULT_APP_BUDGET_INTERVAL_SECONDS } from '../services/app-manifest.js';
 import { JOINED_SITES, requireServiceOptIn } from '../services/joined.js';
+import { enrollmentObservers, requestedAccount } from '../services/enrollment-observers.js';
 
 export const ENROLL_TYP = 'dba-enroll+jwt';
 const ENROLLMENT_SECONDS = 900;
@@ -55,9 +56,12 @@ export async function readEnrollRequest(jws, { defaults, env, allowManifest = fa
   };
   const returnOrigin = origin('return_origin', 'invalid_return_origin');
   const requestedBy = origin('requested_by', 'invalid_requested_by');
+  assert(allowManifest || (payload.revocation_observers === undefined && payload.requested_account === undefined), 'invalid_request', 'Broker account binding and revocation observers require interactive enrollment');
+  const observers = enrollmentObservers(payload.revocation_observers, requestedBy, payload.aud);
+  const account = requestedAccount(payload.requested_account);
   // Key attestation (optional): verified here so the result can travel in the signed ticket.
   const attestation = payload.attestation === undefined ? null : await verifyAttestation(payload.attestation, jwk, env);
-  return { jwk, payload, lifetime, returnOrigin, requestedBy, attestation, lifetimeRequested: payload.lifetime_seconds !== undefined };
+  return { jwk, payload, lifetime, returnOrigin, requestedBy, observers, account, attestation, lifetimeRequested: payload.lifetime_seconds !== undefined };
 }
 
 /**
@@ -67,11 +71,11 @@ export async function readEnrollRequest(jws, { defaults, env, allowManifest = fa
  */
 export async function startEnrollment(request, env) {
   const body = await readJson(request, 32768);
-  const { jwk, payload, lifetime, returnOrigin, requestedBy, attestation } = await readEnrollRequest(body.request, { env, allowManifest: true });
+  const { jwk, payload, lifetime, returnOrigin, requestedBy, observers, account, attestation } = await readEnrollRequest(body.request, { env, allowManifest: true });
   const now = Math.floor(Date.now() / 1000);
   const id = randomId('enr');
   const exp = now + ENROLLMENT_SECONDS;
-  const ticket = await signToken('enr_', { id, jwk, jkt: await jwkThumbprint(jwk), aud: payload.aud, grants: payload.grants, ...(payload.manifest ? { manifest: payload.manifest } : {}), device: cleanDevice(payload.device), attestation, lifetime, return_origin: returnOrigin, ...(requestedBy ? { requested_by: requestedBy } : {}), exp }, env.TOKEN_SIGNING_KEY);
+  const ticket = await signToken('enr_', { id, jwk, jkt: await jwkThumbprint(jwk), aud: payload.aud, grants: payload.grants, ...(observers.length ? { revocation_observers: observers } : {}), ...(account ? { requested_account: account } : {}), ...(payload.manifest ? { manifest: payload.manifest } : {}), device: cleanDevice(payload.device), attestation, lifetime, return_origin: returnOrigin, ...(requestedBy ? { requested_by: requestedBy } : {}), exp }, env.TOKEN_SIGNING_KEY);
   const poll = await signToken('enp_', { id, exp: exp + 3600 }, env.TOKEN_SIGNING_KEY);
   return { enrollment_id: id, approval_url: `${env.APP_ORIGIN}/approve.html#${ticket}`, request: ticket, poll_url: `${env.APP_ORIGIN}/api/v1/enrollments/${id}?poll_token=${encodeURIComponent(poll)}`, poll_token: poll, interval: POLL_INTERVAL, expires_in: ENROLLMENT_SECONDS };
 }
@@ -121,6 +125,7 @@ export async function describeEnrollment(request, env) {
     enrollment_id: data.id, device: withAttestation(data.device, data.attestation, Math.floor(Date.now() / 1000)), jkt: data.jkt, aud: data.aud, audiences: known, unknown_audiences: audiences.error ? audiences.error.message : null,
     grants: data.grants, descriptions: data.grants.map(describeGrant), lifetime_seconds: data.lifetime, return_origin: data.return_origin, expires_at: data.exp,
     requested_by: data.requested_by ?? null, shared_origin: data.requested_by ? isSharedOrigin(data.requested_by) : false,
+    revocation_observers: data.revocation_observers || [], requested_account: data.requested_account || null,
     ...(data.manifest ? { manifest: data.manifest, app: readAppManifest(data.manifest, data.requested_by).app, budget_check_price_microdollars: price('app_budget_check'), joined_read_price_microdollars: price('joined_read'), budget_check_interval_seconds: DEFAULT_APP_BUDGET_INTERVAL_SECONDS } : {}),
     status: decision.status, price_microdollars: price('issue') + (data.manifest ? price('app_budget_check') : 0)
   };
@@ -132,6 +137,7 @@ export async function approveEnrollment(request, env, auth) {
   const data = await readTicket(env, body.request);
   const prior = await rpc(env.ENROLLMENTS, data.id, 'get');
   assert(prior.status === 'pending', 'already_decided', `This enrollment was already ${prior.status}`, 409);
+  assert(!data.requested_account || data.requested_account === auth.account, 'account_mismatch', 'Sign in to the DBA account already linked to the requesting service', 409);
   let appOptions = {};
   if (data.manifest) {
     requireRecentSignIn(auth, 'approve an app with paid background budget monitoring');
@@ -148,7 +154,7 @@ export async function approveEnrollment(request, env, auth) {
   const issued = await reinstatingIssue(auth, reinstate => issueCredential(env, auth.account, {
     public_jwk: data.jwk, device: { ...data.device, ...(body.device_name ? { name: body.device_name } : {}) },
     aud: body.aud ?? data.aud, grants: body.grants ?? data.grants, lifetime_seconds: body.lifetime_seconds ?? data.lifetime, ...(body.confirm ? { confirm: body.confirm } : {})
-  }, { source: 'enrollment', chargeId: `enroll-${data.id}`, attestation: data.attestation, reinstate, ...appOptions }));
+  }, { source: 'enrollment', chargeId: `enroll-${data.id}`, attestation: data.attestation, reinstate, observers: data.revocation_observers, ...appOptions }));
   await rpc(env.ENROLLMENTS, data.id, 'put', { result: { status: 'approved', credential: issued.credential, cid: issued.cid, device_id: issued.device_id, account: auth.account } });
   return { status: 'approved', credential: issued.credential, cid: issued.cid, device_id: issued.device_id, return_origin: data.return_origin, ...(data.requested_by ? { requested_by: data.requested_by } : {}), enrollment_id: data.id, cost_microdollars: issued.charged, balance_microdollars: issued.balance_microdollars };
 }

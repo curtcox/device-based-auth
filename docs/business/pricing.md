@@ -27,7 +27,7 @@ Re-count `OPERATIONS` whenever a handler adds a Durable Object call or a storage
 
 Joined reads and opt-in hourly cache-only alert checks use `joined_read` (14 µ$). Sibling summary refreshes are charged separately: Hashbin 1¢ per refresh (owner-approved 2026-11-29); Cronly/Subetha normal read prices. Failed refresh attempts are also cached for 60 seconds so polling cannot multiply sibling charges.
 
-Combined app budget checks use `app_budget_check` (22 µ$, the minimum integer floor under D20).
+Combined app budget checks use `app_budget_check` (30 µ$, the minimum integer floor under D20).
 Issuance charges the normal 89 µ$ plus the first check; later checks prepay before any sibling
 request. The owner chooses daily (default, owner approved 2026-11-29) or hourly checks. Hashbin’s
 1¢ per check adds about $0.30 or $7.20 per 30 days respectively. These monitoring charges sit

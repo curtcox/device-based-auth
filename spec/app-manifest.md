@@ -33,22 +33,23 @@ The frame supplies `requested_by` from its bound parent origin, overriding app-p
 A remotely fetched manifest must be at `/.well-known/dba-app.json` on that exact origin, with
 no redirects. Display the origin alongside the name, including the shared-origin warning.
 
-+
-+Approvals require active joined sharing for every app site, a recent owner sign-in, and live
-+discovery advertising `credential_spend_version: 1`. Monitoring supports hourly (3,600 seconds)
-+and daily (86,400 seconds) schedules, chosen by the owner; daily is the default. It uses filtered, current-month
-+`spent_month_by_credential` counters; stale or missing counters are errors, never zero.
-+Each check costs the minimum cost-floor `app_budget_check` price (22 µ$), plus normal sibling
-+reads. Hashbin charges 1¢ each ($0.30 per 30 days daily, $7.20 hourly). Monitoring costs sit
-+outside the app's own grant allowance. Issuance charges its normal price plus the first check;
-+later checks prepay before any token is signed or summary fetched.
-+
-+At most 32 monitored app credentials are indexed per account. Alarms process one app at a time.
-+A known partial total that reaches the limit is sufficient to stop the app; a partial lower
-+total reports `unavailable`. Reaching the limit revokes the credential, or ends its confirmation
-+and blocks further confirmations until the next UTC month. Old offline confirmations last until
-+their expiry. Revoked credentials stay revoked. Expiry, missing funds or missing sharing stops
-+monitoring. After fixing funds/sharing, an owner explicitly resumes with
-+`GET /api/v1/credentials/:cid/budget`. Revoking an app with `POST /api/v1/revoke-app` matches
-+both its exact name and origin and covers all credential pages.
-+
+
+Approvals require active joined sharing for every app site, a recent owner sign-in, and live
+discovery advertising `credential_spend_version: 1` and `credential_spend_covers_recurring: true`.
+The latter covers background charges caused by the credential, such as scheduled jobs and
+auto-renewals. Foreground-only spend maps cannot enable composite budget consent. Monitoring supports hourly (3,600 seconds)
+and daily (86,400 seconds) schedules, chosen by the owner; daily is the default. It uses filtered, current-month
+`spent_month_by_credential` counters; stale or missing counters are errors, never zero.
+Each check costs the minimum cost-floor `app_budget_check` price (30 µ$), plus normal sibling
+reads. Hashbin charges 1¢ each ($0.30 per 30 days daily, $7.20 hourly). Monitoring costs sit
+outside the app's own grant allowance. Issuance charges its normal price plus the first check;
+later checks prepay before any token is signed or summary fetched.
+
+At most 32 monitored app credentials are indexed per account. Alarms process one app at a time.
+A known partial total that reaches the limit is sufficient to stop the app; a partial lower
+total reports `unavailable`. Reaching the limit revokes the credential, or ends its confirmation
+and blocks further confirmations until the next UTC month. Old offline confirmations last until
+their expiry. Revoked credentials stay revoked. Expiry, missing funds or missing sharing stops
+monitoring. After fixing funds/sharing, an owner explicitly resumes with
+`GET /api/v1/credentials/:cid/budget`. Revoking an app with `POST /api/v1/revoke-app` matches
+both its exact name and origin and covers all credential pages.
