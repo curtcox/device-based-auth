@@ -73,31 +73,44 @@ async function boundedJson(response, limit) {
 }
 
 /** No service token goes to an old deployment that might enroll and charge a synthetic device. */
-export async function requireServiceOptIn(env, site, signal) {
+export async function requireServiceOptIn(env, site, signal, { credentialSpend = false } = {}) {
   if (env.ENVIRONMENT === 'local' && (env.JOINED_STUBS === 'true' || env.JOINED_FETCH)) return;
   try {
     const response = await (env.JOINED_DISCOVERY_FETCH || fetch)(`https://${site.name}/.well-known/dba-site.json`, { redirect: 'error', signal });
     if (!response.ok) { await response.body?.cancel(); assert(false, 'service_not_enabled', 'Discovery unavailable', 409); }
     const metadata = await boundedJson(response, 8192);
     assert(metadata.name === site.name && metadata.summary_url === site.summary_url && Array.isArray(metadata.service_tokens) && metadata.service_tokens.includes('joined-view'), 'service_not_enabled', 'Service opt-in missing', 409);
+    assert(!credentialSpend || metadata.credential_spend_version === 1, 'service_not_enabled', 'Credential spend reporting is not deployed', 409);
   } catch {
     assert(false, 'service_not_enabled', `${site.name} has not deployed joined-view service support or its discovery is unavailable`, 409);
   }
 }
 
 /** Fetch one summary, with bounded body, no redirects and a three-second total timeout. */
-export async function fetchJoinedSummary(env, account, record, site, now) {
+export async function fetchJoinedSummary(env, account, record, site, now, { credentials = [] } = {}) {
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(), 3000);
   try {
-    await requireServiceOptIn(env, site, controller.signal);
+    await requireServiceOptIn(env, site, controller.signal, { credentialSpend: credentials.length > 0 });
     const token = await joinedToken(env, account, record, site.name, now);
     const fetcher = env.JOINED_FETCH || (env.ENVIRONMENT === 'local' && env.JOINED_STUBS === 'true' ? url => localJoinedSummary(account, url) : fetch);
-    const response = await fetcher(site.summary_url, { headers: { Authorization: `Bearer ${token}` }, redirect: 'error', signal: controller.signal });
+    const url = new URL(site.summary_url);
+    if (credentials.length) url.searchParams.set('credentials', credentials.join(','));
+    const response = await fetcher(url.href, { headers: { Authorization: `Bearer ${token}` }, redirect: 'error', signal: controller.signal });
     const body = await boundedJson(response, 32768);
     if (response.status === 403 && body.code === 'account_not_linked') return { site: site.name, joined: false, reason: 'account_not_linked', link_url: siteDiscovery(site).link_url, fetched_at: now };
     assert(response.ok, 'upstream_error', 'Sibling summary unavailable', 502);
-    return { ...cleanSummary(body, site.name), joined: true, fetched_at: now };
+    const summary = cleanSummary(body, site.name);
+    if (credentials.length) {
+      assert(credentials.length <= 32 && credentials.every(cid => /^crd_[A-Za-z0-9_-]{1,100}$/.test(cid)), 'invalid_summary', 'Invalid credential filter', 502);
+      assert(body.credential_spend_version === 1 && body.credential_spend_month === new Date(now).toISOString().slice(0, 7) && Date.parse(body.as_of) >= now - 300000 && Date.parse(body.as_of) <= now + 60000, 'invalid_summary', 'Current credential spend is unavailable', 502);
+      summary.spent_month_by_credential = Object.fromEntries(credentials.map(cid => {
+        const spent = body.spent_month_by_credential?.[cid];
+        assert(Number.isSafeInteger(spent) && spent >= 0, 'invalid_summary', 'Missing or invalid credential spend', 502);
+        return [cid, spent];
+      }));
+    }
+    return { ...summary, joined: true, fetched_at: now };
   } catch (error) {
     return { site: site.name, error: controller.signal.aborted ? 'upstream_timeout' : error.code === 'service_not_enabled' ? 'service_not_enabled' : error.code === 'invalid_summary' || error instanceof SyntaxError ? 'invalid_summary' : 'upstream_error' };
   } finally { clearTimeout(timer); }

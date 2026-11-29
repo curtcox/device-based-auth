@@ -8,6 +8,7 @@ import { CONFIRMATION_TYP } from '../../packages/verify/src/credential.js';
 import { price } from '../utils/pricing.js';
 import { canAccess, SESSION } from '../auth/scopes.js';
 import { requireRecentSignIn, hasDbaAction, reinstatingIssue, requireDbaActionsWithinScopes } from '../auth/reverify.js';
+import { parseAppOrigin } from '../../packages/browser-sdk/frame/origins.js';
 
 /** Issue by API (fleets, CI, agents provisioned by a trusted device). */
 export async function createCredential(request, env, auth) {
@@ -52,6 +53,10 @@ export async function revoke(route, request, env, auth) {
   const reason = typeof body.reason === 'string' ? body.reason.slice(0, 200) : undefined;
   if (route.handler === 'revoke-credential') return rpc(env.ACCOUNTS, auth.account, 'revoke', { cid: route.params.cid, reason });
   if (route.handler === 'revoke-device') return rpc(env.ACCOUNTS, auth.account, 'revoke', { device_id: route.params.id, reason });
+  if (route.handler === 'revoke-app') {
+    assert(typeof body.name === 'string' && body.name.length > 0 && body.name.length <= 100 && parseAppOrigin(body.origin)?.origin === body.origin, 'invalid_app', 'Name an app and its exact origin');
+    return rpc(env.ACCOUNTS, auth.account, 'revoke', { app: { name: body.name, origin: body.origin }, reason: reason || 'app revoked by owner' });
+  }
   assert(body.confirm === 'revoke-all', 'confirm_required', 'Send {"confirm":"revoke-all"} to revoke every credential');
   return rpc(env.ACCOUNTS, auth.account, 'revoke', { all: true, audience: body.audience, reason: reason || 'revoke all' });
 }

@@ -9,7 +9,7 @@ import { checkBinding } from './policy.js';
 import { createPanel } from './panel.js';
 
 /** This release's name, as `ready.release` reports it. Bump it (and release) for any change. */
-export const RELEASE = '1.0';
+export const RELEASE = '1.1';
 
 let bound = false;
 

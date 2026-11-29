@@ -8,6 +8,7 @@ import { nextNotice, noticeText } from '../../services/push.js';
 import { hasDbaAction } from '../../auth/reverify.js';
 import { checkGatesForIssue } from '../gates.js';
 import { PAGE, scheduleCompaction, enrollmentTokenState, dashboardState } from './shared.js';
+import { price as operationPrice } from '../../utils/pricing.js';
 
 const EVENTS_KEPT = 50;
 const OUTBOX_RETRY_MS = 60000;
@@ -47,6 +48,21 @@ export class AccountCredentials {
       // The same charge id again (an Idempotency-Key retry, two approvals of one enrollment racing):
       // hand back what the first request issued. Storing this one would be a credential nobody paid for.
       if (paid.duplicate) return this.issuedBefore(tx, paid, fingerprint, now);
+      let monitorPrice = 0;
+      if (record.app_budget) {
+        await this.checkAppBudgetConsent(tx, record.aud, now);
+        const balance = await readBalance(tx, now, { flush: false });
+        const monitors = { ...balance.app_budgets };
+        // A bounded index keeps alarm work independent of the account's entire credential list.
+        for (const cid of Object.keys(monitors)) {
+          const previous = await tx.get(`cred:${cid}`);
+          if (!previous || previous.revoked_at || previous.exp * 1000 <= now) delete monitors[cid];
+        }
+        assert(Object.keys(monitors).length < 32, 'app_limit', 'At most 32 monitored app credentials per account', 409);
+        monitorPrice = operationPrice('app_budget_check');
+        await charge(tx, { kind: 'app_budget_check', amount: monitorPrice, aggregate: true, annotate: state => { state.app_budgets = { ...monitors, [record.cid]: record.app_budget.next_check_at }; } }, now);
+        await this.scheduleWake(tx, record.app_budget.next_check_at);
+      }
       // Count the token use in the same transaction that stores the credential, so a token can never
       // issue more than max_uses even under concurrent redemptions. A throw below undoes the charge.
       if (token) {
@@ -68,7 +84,7 @@ export class AccountCredentials {
       await this.audit(tx, now, 'credential.issued', { cid: record.cid, device_id: device.id, aud: record.aud, source, ...(record.enrollment_token ? { token_id: record.enrollment_token } : {}) });
       if (existing?.revoked_at) { reinstated = true; await this.audit(tx, now, 'device.reinstated', { device_id: device.id, cid: record.cid }); }
       await scheduleCompaction(tx, now);
-      return { cid: record.cid, charged: price, balance_microdollars: paid.balance_microdollars };
+      return { cid: record.cid, charged: price + monitorPrice, balance_microdollars: paid.balance_microdollars - monitorPrice };
     });
     const what = `${noticeText(device.name) || 'a device'} for ${noticeText(record.aud.join(', '), 120)}`;
     const notice = {
@@ -168,12 +184,12 @@ export class AccountCredentials {
   }
 
   /** Revoke one credential, every credential of a device, or every credential (optionally for one audience). */
-  async op_revoke({ cid, device_id, all, audience, reason = 'revoked by owner' }, now) {
+  async op_revoke({ cid, device_id, all, audience, app, reason = 'revoked by owner' }, now) {
     const revoked = await this.tx(async tx => {
       const targets = [];
       if (cid) { const cred = await tx.get(`cred:${cid}`); assert(cred, 'not_found', 'Credential not found', 404); targets.push(cred); }
       else {
-        assert(device_id || all, 'invalid_request', 'Name a credential, a device, or all');
+        assert(device_id || all || app, 'invalid_request', 'Name a credential, a device, an app, or all');
         if (device_id) {
           const device = await tx.get(`device:${device_id}`); assert(device, 'not_found', 'Device not found', 404);
           if (!device.revoked_at) { device.revoked_at = now; await tx.put(`device:${device_id}`, device); }
@@ -181,6 +197,7 @@ export class AccountCredentials {
         for (const cred of (await tx.list({ prefix: 'cred:' })).values()) {
           if (device_id && cred.device_id !== device_id) continue;
           if (audience && !cred.aud.includes(audience)) continue;
+          if (app && (cred.app?.origin !== app.origin || cred.app?.name !== app.name)) continue;
           targets.push(cred);
         }
       }

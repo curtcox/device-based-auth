@@ -3,6 +3,7 @@
  * the panic button that revokes everything at once.
  */
 import { api } from './api.js';
+import { appGroups, appBudgetPanel } from './dashboard-apps.js';
 import { authMode } from './auth.js';
 import { h, replace, date, relative, duration, jsonBlock, copyButton, badge, notice, table, dl, field, describeKey } from './html.js';
 import { inspectCredential, evaluateGrants } from '/lib/verify/index.js';
@@ -93,7 +94,7 @@ export async function credentials() {
       body.append(more);
     }
   }
-  return [h('h1', {}, 'Credentials'), h('p', { class: 'muted' }, 'Every credential this account issued. Select one to read it, see its history, or revoke it.'), filter, data.items.length ? exportButtons(query) : null, body];
+  return [h('h1', {}, 'Credentials'), h('p', { class: 'muted' }, 'Every credential this account issued. Select one to read it, see its history, or revoke it.'), filter, appGroups(data.items, { confirmButton, flash, render }), data.items.length ? exportButtons(query) : null, body];
 }
 
 const EVENT_LABELS = { issued: 'Issued', renewed: 'Renewed', rotated: 'Rotated to a new key', recovered: 'Renewed after an issuer key was withdrawn (free)', revoked: 'Revoked' };
@@ -160,6 +161,7 @@ export async function credential(cid) {
   return [
     h('p', {}, h('a', { href: '#credentials' }, '← All credentials')),
     h('h1', {}, name, ' ', badge(cred.state)),
+    appBudgetPanel(cred, { flash, render, checkPrice: state.config.prices.app_budget_check }),
     dl([
       ['Credential id', h('span', { class: 'mono' }, cred.cid)],
       ['Version', `${cred.version ?? 1} (${cred.jti})`],

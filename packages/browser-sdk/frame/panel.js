@@ -23,6 +23,7 @@ const VIEWS = {
   consent: view => [
     el('h1', {}, 'Connect to devicebasedauth.org?'),
     el('p', { class: 'origin' }, el('strong', {}, view.origin), view.label ? el('span', { class: 'muted' }, ` (calls itself “${view.label}”)`) : null),
+    view.purpose ? el('p', {}, view.purpose) : null,
     el('p', {}, `asks for a device of its own on ${view.aud.join(', ')} that may:`),
     el('ul', {}, view.grants.map(grant => el('li', {}, describeGrant(grant)))),
     sharedWarning(view), storageNote(view),

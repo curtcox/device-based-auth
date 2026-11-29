@@ -1,7 +1,7 @@
 /**
  * devicebasedauth.org browser SDK.
  *
- *   import { DBA } from 'https://devicebasedauth.org/sdk/v1.5.0/dba.js';
+ *   import { DBA } from 'https://devicebasedauth.org/sdk/v1.6.0/dba.js';
  *   const dba = new DBA();
  *   if (!await dba.ready()) await dba.enroll({ aud: ['example.com'], grants: [{ actions: ['example:read'] }] });
  *   const response = await dba.fetch('https://example.com/api/things');
@@ -16,7 +16,7 @@ import { generateKeyPair, exportPublicJwk, signJws } from '../verify/src/jose.js
 import { createProof, inspectCredential } from '../verify/src/credential.js';
 import { describeGrant, evaluateGrants } from '../verify/src/grants.js';
 
-export const VERSION = '1.5.0';
+export const VERSION = '1.6.0';
 const DB = 'devicebasedauth';
 const STORE = 'devices';
 
@@ -190,7 +190,7 @@ export class DBA {
   async enrollmentRequest(request = {}) {
     const { privateKey, publicJwk } = await this.key();
     const device = { name: defaultDeviceName(), kind: 'browser', ...request.device, key_protection: 'webcrypto-nonextractable' };
-    return signJws({ typ: 'dba-enroll+jwt', jwk: publicJwk }, { iat: Math.floor(Date.now() / 1000), ...(request.aud ? { aud: request.aud } : {}), ...(request.grants ? { grants: request.grants } : {}), device, ...(request.lifetime_seconds ? { lifetime_seconds: request.lifetime_seconds } : {}), return_origin: location.origin }, privateKey);
+    return signJws({ typ: 'dba-enroll+jwt', jwk: publicJwk }, { iat: Math.floor(Date.now() / 1000), ...(request.aud ? { aud: request.aud } : {}), ...(request.grants ? { grants: request.grants } : {}), ...(request.manifest ? { manifest: request.manifest, requested_by: location.origin } : {}), device, ...(request.lifetime_seconds ? { lifetime_seconds: request.lifetime_seconds } : {}), return_origin: location.origin }, privateKey);
   }
 
   /** A fresh key for a new identity, refusing to drop a credential that still works. */

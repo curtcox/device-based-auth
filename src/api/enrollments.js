@@ -10,6 +10,8 @@ import { verifyAttestation, createChallenge, checkChallenge, tpmEkAnchorsFor } f
 import { startTpmActivation, tpmActivationResponse, ACTIVATION_PREFIX } from '../services/tpm-activation.js';
 import { requireRecentSignIn, hasDbaAction, reinstatingIssue } from '../auth/reverify.js';
 import { parseAppOrigin, isSharedOrigin } from '../../packages/browser-sdk/frame/origins.js';
+import { resolveAppManifest, readAppManifest, approveManifest, DEFAULT_APP_BUDGET_INTERVAL_SECONDS } from '../services/app-manifest.js';
+import { JOINED_SITES, requireServiceOptIn } from '../services/joined.js';
 
 export const ENROLL_TYP = 'dba-enroll+jwt';
 const ENROLLMENT_SECONDS = 900;
@@ -21,7 +23,7 @@ const POLL_INTERVAL = 3;
  * lifetimeRequested }. return_origin and requested_by (the web page that asked through the
  * embeddable frame, spec/frame.md §8) are each an https origin, or http on a loopback host.
  */
-export async function readEnrollRequest(jws, { defaults, env } = {}) {
+export async function readEnrollRequest(jws, { defaults, env, allowManifest = false } = {}) {
   let decoded;
   try { decoded = decodeJws(jws); } catch { assert(false, 'invalid_request', 'request must be a compact JWS signed by the device key'); }
   const { header } = decoded;
@@ -32,6 +34,14 @@ export async function readEnrollRequest(jws, { defaults, env } = {}) {
   assert(await verifyJws(jws, jwk), 'invalid_request', 'request signature does not verify with its jwk');
   const now = Math.floor(Date.now() / 1000);
   assert(Number.isSafeInteger(payload.iat) && Math.abs(payload.iat - now) <= 600, 'invalid_request', 'request iat must be within 10 minutes');
+  if (payload.manifest !== undefined) {
+    assert(allowManifest, 'invalid_manifest', 'App manifests require interactive enrollment approval');
+    const requestedBy = parseAppOrigin(payload.requested_by)?.origin;
+    assert(requestedBy, 'invalid_manifest', 'Manifest enrollment requires requested_by');
+    const parsed = await resolveAppManifest(payload.manifest, requestedBy, env);
+    assert((payload.aud === undefined || JSON.stringify(payload.aud) === JSON.stringify(parsed.aud)) && (payload.grants === undefined || JSON.stringify(payload.grants) === JSON.stringify(parsed.grants)), 'invalid_manifest', 'Manifest audiences and grants cannot be overridden');
+    Object.assign(payload, { manifest: parsed.manifest, aud: parsed.aud, grants: parsed.grants });
+  }
   assert(Array.isArray(payload.aud) && payload.aud.length >= 1 && payload.aud.length <= 8 && payload.aud.every(a => typeof a === 'string' && a.length <= 253), 'invalid_audience', 'aud must list 1–8 audiences');
   const problems = validateGrants(payload.grants);
   assert(!problems.length, 'invalid_grants', problems.join('; '));
@@ -57,11 +67,11 @@ export async function readEnrollRequest(jws, { defaults, env } = {}) {
  */
 export async function startEnrollment(request, env) {
   const body = await readJson(request, 32768);
-  const { jwk, payload, lifetime, returnOrigin, requestedBy, attestation } = await readEnrollRequest(body.request, { env });
+  const { jwk, payload, lifetime, returnOrigin, requestedBy, attestation } = await readEnrollRequest(body.request, { env, allowManifest: true });
   const now = Math.floor(Date.now() / 1000);
   const id = randomId('enr');
   const exp = now + ENROLLMENT_SECONDS;
-  const ticket = await signToken('enr_', { id, jwk, jkt: await jwkThumbprint(jwk), aud: payload.aud, grants: payload.grants, device: cleanDevice(payload.device), attestation, lifetime, return_origin: returnOrigin, ...(requestedBy ? { requested_by: requestedBy } : {}), exp }, env.TOKEN_SIGNING_KEY);
+  const ticket = await signToken('enr_', { id, jwk, jkt: await jwkThumbprint(jwk), aud: payload.aud, grants: payload.grants, ...(payload.manifest ? { manifest: payload.manifest } : {}), device: cleanDevice(payload.device), attestation, lifetime, return_origin: returnOrigin, ...(requestedBy ? { requested_by: requestedBy } : {}), exp }, env.TOKEN_SIGNING_KEY);
   const poll = await signToken('enp_', { id, exp: exp + 3600 }, env.TOKEN_SIGNING_KEY);
   return { enrollment_id: id, approval_url: `${env.APP_ORIGIN}/approve.html#${ticket}`, request: ticket, poll_url: `${env.APP_ORIGIN}/api/v1/enrollments/${id}?poll_token=${encodeURIComponent(poll)}`, poll_token: poll, interval: POLL_INTERVAL, expires_in: ENROLLMENT_SECONDS };
 }
@@ -70,6 +80,13 @@ async function readTicket(env, ticket) {
   const data = await verifyToken(ticket, 'enr_', env.TOKEN_SIGNING_KEY);
   assert(data, 'invalid_enrollment', 'Enrollment request is invalid or expired', 400);
   return data;
+}
+
+/** A signed manifest ticket includes the first paid budget check in its approval quote. */
+export async function enrollmentPrice(request, env) {
+  const body = await readJson(request.clone(), 65536).catch(() => ({}));
+  const data = typeof body.request === 'string' ? await verifyToken(body.request, 'enr_', env.TOKEN_SIGNING_KEY) : null;
+  return price('issue') + (data?.manifest ? price('app_budget_check') : 0);
 }
 
 /**
@@ -104,7 +121,8 @@ export async function describeEnrollment(request, env) {
     enrollment_id: data.id, device: withAttestation(data.device, data.attestation, Math.floor(Date.now() / 1000)), jkt: data.jkt, aud: data.aud, audiences: known, unknown_audiences: audiences.error ? audiences.error.message : null,
     grants: data.grants, descriptions: data.grants.map(describeGrant), lifetime_seconds: data.lifetime, return_origin: data.return_origin, expires_at: data.exp,
     requested_by: data.requested_by ?? null, shared_origin: data.requested_by ? isSharedOrigin(data.requested_by) : false,
-    status: decision.status, price_microdollars: price('issue')
+    ...(data.manifest ? { manifest: data.manifest, app: readAppManifest(data.manifest, data.requested_by).app, budget_check_price_microdollars: price('app_budget_check'), joined_read_price_microdollars: price('joined_read'), budget_check_interval_seconds: DEFAULT_APP_BUDGET_INTERVAL_SECONDS } : {}),
+    status: decision.status, price_microdollars: price('issue') + (data.manifest ? price('app_budget_check') : 0)
   };
 }
 
@@ -114,11 +132,23 @@ export async function approveEnrollment(request, env, auth) {
   const data = await readTicket(env, body.request);
   const prior = await rpc(env.ENROLLMENTS, data.id, 'get');
   assert(prior.status === 'pending', 'already_decided', `This enrollment was already ${prior.status}`, 409);
+  let appOptions = {};
+  if (data.manifest) {
+    requireRecentSignIn(auth, 'approve an app with paid background budget monitoring');
+    const approved = approveManifest(data.manifest, data.requested_by, body);
+    const action = body.app_budget_action ?? 'revoke';
+    assert(action === 'revoke' || (action === 'unconfirm' && body.confirm), 'invalid_manifest', 'Choose revoke, or unconfirm with a confirmation gate');
+    await rpc(env.ACCOUNTS, auth.account, 'app-budget-consent', { aud: approved.aud });
+    await Promise.all(approved.aud.map(name => requireServiceOptIn(env, JOINED_SITES.find(site => site.name === name), AbortSignal.timeout(3000), { credentialSpend: true })));
+    const interval = body.app_budget_interval_seconds ?? DEFAULT_APP_BUDGET_INTERVAL_SECONDS;
+    assert([3600, 86400].includes(interval), 'invalid_manifest', 'Choose hourly or daily budget checks');
+    appOptions = { app: approved.app, appBudget: { limit_microdollars: approved.budget_microdollars, action, interval_seconds: interval } };
+  }
   if (hasDbaAction(body.grants ?? data.grants)) requireRecentSignIn(auth, 'approve a device with permissions on devicebasedauth.org itself (dba:*)');
   const issued = await reinstatingIssue(auth, reinstate => issueCredential(env, auth.account, {
     public_jwk: data.jwk, device: { ...data.device, ...(body.device_name ? { name: body.device_name } : {}) },
     aud: body.aud ?? data.aud, grants: body.grants ?? data.grants, lifetime_seconds: body.lifetime_seconds ?? data.lifetime, ...(body.confirm ? { confirm: body.confirm } : {})
-  }, { source: 'enrollment', chargeId: `enroll-${data.id}`, attestation: data.attestation, reinstate }));
+  }, { source: 'enrollment', chargeId: `enroll-${data.id}`, attestation: data.attestation, reinstate, ...appOptions }));
   await rpc(env.ENROLLMENTS, data.id, 'put', { result: { status: 'approved', credential: issued.credential, cid: issued.cid, device_id: issued.device_id, account: auth.account } });
   return { status: 'approved', credential: issued.credential, cid: issued.cid, device_id: issued.device_id, return_origin: data.return_origin, ...(data.requested_by ? { requested_by: data.requested_by } : {}), enrollment_id: data.id, cost_microdollars: issued.charged, balance_microdollars: issued.balance_microdollars };
 }

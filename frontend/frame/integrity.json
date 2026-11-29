@@ -5,5 +5,12 @@
     "forget.html": "sha384-rqugFNu/0GJ48wvLJq22peQilNcTt9hrPtog6vovWccKCICksX16UGIVpGlDjyMB",
     "forget.js": "sha384-i7KYFQBOzDYwu6FwwnDa8OZJarld5MfT6spOsa1OxYGunF7M5w18U35CFrdtBeY6",
     "style.css": "sha384-alHJdCGW/S5QAM4XunodGOetcUaLjqoNnZHGUTlEVFK9SNOsaAC+zu7JuE84t3ko"
+  },
+  "v1.1": {
+    "frame.js": "sha384-/YHF1h8K4Sh3k57L4QaZkRoLiQ1PzLvlBdTaii4OMfQsw8t1aR1LkWFqMDjA6RZQ",
+    "index.html": "sha384-iFkRvRyTmleJdI8So3Io2TfZEqbp0Y7iHmzYKuurzUih28i0AJKAnoahKXmCbvr5",
+    "forget.html": "sha384-rqugFNu/0GJ48wvLJq22peQilNcTt9hrPtog6vovWccKCICksX16UGIVpGlDjyMB",
+    "forget.js": "sha384-i7KYFQBOzDYwu6FwwnDa8OZJarld5MfT6spOsa1OxYGunF7M5w18U35CFrdtBeY6",
+    "style.css": "sha384-alHJdCGW/S5QAM4XunodGOetcUaLjqoNnZHGUTlEVFK9SNOsaAC+zu7JuE84t3ko"
   }
 }

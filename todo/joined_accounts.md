@@ -479,8 +479,40 @@ sibling's own STATUS (hashbin, cronly) or PLAN.md (subetha).
 - Hashbin: `f528127`, 1,123 tests, generated agent reference guarded against route drift.
 - Subetha: `d4b4319` plus the spend-limited attachment guard; repository-wide tests/type checks pass.
 - **J1 attachment gap resolved:** Subetha `fca8980` persists the approving credential’s monthly cap and expiry on attached keys. Migration 0020 requires legacy attachments to reapprove; no key or data is deleted. Direct DBA and attached-key reads share one atomic credential/month counter (cross-path regression passes). All workspace tests and type checks pass.
-- **Still unimplemented:** J4 (explicitly blocked on D19); J5 enrollment/shared budgets and per-credential spend summaries; J6 job credentials; J7 event fabric; the remaining J8 aliases/idempotency/account-lifecycle convergence; J9 real four-site stack. Do not move this plan to done.
+- **Still unimplemented:** J4 (explicitly blocked on D19); J6 job credentials; J7 event fabric; remaining J8 convergence and J9 real local stack. J5 Fragment Kit integration is in verification. Original remaining list: J6 job credentials; J7 event fabric; the remaining J8 aliases/idempotency/account-lifecycle convergence; J9 real four-site stack. Do not move this plan to done.
 - Deployment safety: public sibling discovery must explicitly advertise `service_tokens: ["joined-view"]` before DBA issues consent or sends a bearer token. Cronly production is currently deployment-gated; Subetha main targets staging. Read-only code is pushed, but those production rollouts still need their existing release process.
 - Service renewal timing is explicitly shown in Sites: two-thirds of its 30-day lifetime (about every 20 days while recently used), matching the renewal alarm; each renewal charges the existing renew price.
 
 - J5 foundation: `packages/browser-sdk/app-manifest.js` validates exact app origins, explicit sibling permissions and integer micro-dollar budgets; approval may only narrow permissions and budgets. This commit does not yet enable manifest enrollment or claim shared-budget monitoring. See `spec/app-manifest.md`.
+
+
+### J5 implementation checkpoint (2026-11-29)
+
+- Sibling filtered per-credential UTC-month summaries: Cronly `340e547` (1,096 tests),
+  Subetha `989111b` (full workspace tests/type checks), Hashbin `ac10e34` (1,125 unit tests
+  plus the complete shell/local integration command). Hashbin current-month counters cannot
+  be evicted to reset an allowance (`5c46cbd`). Its deployment and smoke checks are green.
+- DBA accepts inline or exact-origin well-known manifests in interactive enrollment; fleet
+  redemption/recovery cannot bypass app approval. Owners may only narrow requested grants
+  and budgets. One credential carries all audiences and its app name/origin/budget.
+- A maximum of 32 monitored credentials per account, one per alarm; setup prepays the first
+  check. Further checks charge before signing/fetching. The 22 µ$ check price is the minimum
+  cost floor, including setup, rollovers, retained metadata and a later pause. Siblings charge
+  normally. Daily default is owner-approved; hourly is optional at approval. Hashbin monitoring
+  costs about $0.30/30 days daily or $7.20 hourly, outside the app allowance. UI discloses this.
+- A current known total reaching the combined limit revokes or unconfirms (owner choice).
+  Confirmation stays blocked for that UTC month; old offline confirmations last to expiry.
+  Missing/stale counters are unavailable, never zero. Funds/consent loss pauses checks and
+  alerts the owner; explicit owner action resumes. Revocation during a fetch is preserved.
+- Dashboard groups exact app name+origin and revokes all matching credential pages. The
+  approval page offers per-site budgets/balances/links, combined limit, cadence and stop action.
+  SDK v1.6.0 and immutable frame v1.1 support manifests; old releases are unchanged.
+- Validation: 850 passing tests, 5 skipped; 48 Chromium browser tests, including phone light/
+  dark consent and grouped revocation; executed local composite-app sample; lint/file limits.
+  `spec/app-manifest.md` documents monitoring delays, fees, pauses and partial totals.
+- Fragment Kit runtime and contract now use manifests with modern frame v1.1; explicit legacy
+  v1 URLs retain their behavior. Its unreleased 0.6.0 demo is regenerated, 350 unit tests and
+  static/integrity checks pass; full browser validation is running on isolated fixture ports.
+- Production consent requires every selected sibling’s live discovery to advertise
+  `credential_spend_version: 1`. Cronly’s production flag and Subetha’s production tag process
+  still apply; main/staging code pushes do not claim those production rollouts happened.

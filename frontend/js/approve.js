@@ -5,6 +5,7 @@
  * or denying needs the account owner's session.
  */
 import { api } from './api.js';
+import { appApproval, readAppApproval } from './approve-app.js';
 import { initAuth, renderSignIn, signedInLabel } from './auth.js';
 import { h, $, replace, usd, money, date, relative, pretty, badge, notice, dl, field, describeKey } from './html.js';
 import { validateGrants, describeGrant } from '/lib/verify/index.js';
@@ -67,7 +68,7 @@ function requestedBy() {
   return h('section', { id: 'requested-by', class: 'panel' },
     h('p', { class: 'small muted' }, 'Requested by the web page at'),
     h('p', { class: 'requested-origin' }, h('strong', { class: 'mono' }, info.requested_by)),
-    h('p', {}, 'It asks for a device of its own. devicebasedauth.org keeps the key and credential and makes requests for the page; the page never sees them. ',
+    h('p', {}, 'It asks for a credential bound to the requesting device key. Approve only if you trust the app at this origin. ',
       h('strong', {}, `Approving costs ${money(info.price_microdollars)}, paid from your devicebasedauth.org account`), ' (the account you sign in with below), and so does anything the grants allow it to spend.'),
     info.shared_origin ? notice('warn', h('p', { id: 'shared-origin-warning' }, h('strong', {}, 'Shared address. '),
       `Many different apps can be served from ${info.requested_by}. Every app on that address can use this device, not only the one you are looking at. Approve only if you trust them all, and keep the grants narrow.`)) : null);
@@ -89,6 +90,7 @@ function approvalForm() {
     h('details', {}, h('summary', {}, 'Edit the grants (narrow them, add limits)'),
       h('p', { class: 'hint' }, 'You can remove actions or add constraints such as time windows, places or a spend cap. The ', h('a', { href: '/tools/builder.html', target: '_blank', rel: 'noopener' }, 'grant builder'), ' writes them for you.'),
       h('textarea', { name: 'grants', rows: 10, spellcheck: 'false', value: grantsText }), problems, preview),
+    appApproval(info),
     privacy,
     confirmSection(),
     h('p', { class: 'small muted' }, 'The credential is readable by every site it is shown to, including the device name and any places in its grants.'),
@@ -135,6 +137,7 @@ function approvalForm() {
     if (lifetime !== info.lifetime_seconds) body.lifetime_seconds = lifetime;
     const confirm = readConfirm(form);
     if (confirm) body.confirm = confirm;
+    try { Object.assign(body, readAppApproval(form, info, grants)); } catch (error) { replace(out, notice('error', error.message)); return; }
     for (const b of form.querySelectorAll('button')) b.disabled = true;
     try { finish('approved', await api('/api/v1/enrollments/approve', { method: 'POST', body })); }
     catch (err) { replace(out, failure(err)); for (const b of form.querySelectorAll('button')) b.disabled = false; }

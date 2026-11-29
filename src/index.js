@@ -8,7 +8,7 @@ import { accountEmail, verifyEmail } from './api/email-address.js';
 import { clerkLink } from './api/clerk-link.js';
 import { joined } from './api/joined.js';
 import { keys } from './api/keys.js';
-import { startEnrollment, describeEnrollment, approveEnrollment, denyEnrollment, pollEnrollment, attestationChallenge, tpmActivation } from './api/enrollments.js';
+import { startEnrollment, describeEnrollment, enrollmentPrice, approveEnrollment, denyEnrollment, pollEnrollment, attestationChallenge, tpmActivation } from './api/enrollments.js';
 import { enrollmentTokens, redeemEnrollmentToken } from './api/enrollment-tokens.js';
 import { caBundle, deviceCertificateFor } from './api/certificates.js';
 import { createCredential, listCredentials, getCredential, credentialDecisions, revoke, revokeSelf, renew, token, whoami, confirmCredential, unconfirmCredential } from './api/credentials.js';
@@ -86,6 +86,7 @@ export const API_ROUTES = [
   { method: 'POST', path: `${V1}/credentials`, access: 'credentials:issue', handler: 'credentials-create', billable: 'issue', idempotent: true },
   { method: 'GET', path: `${V1}/credentials/:cid`, access: 'credentials:read', handler: 'credentials-get' },
   { method: 'DELETE', path: `${V1}/credentials/:cid`, access: 'credentials:revoke', handler: 'revoke-credential' },
+  { method: 'GET', path: `${V1}/credentials/:cid/budget`, access: SESSION, handler: 'app-budget-check', billable: 'app_budget_check' },
   { method: 'GET', path: `${V1}/credentials/:cid/decisions`, access: 'credentials:read', handler: 'credentials-decisions' },
   { method: 'POST', path: `${V1}/credentials/:cid/renew`, access: DEVICE, handler: 'renew', billable: 'renew' },
   { method: 'POST', path: `${V1}/credentials/:cid/confirm`, access: DEVICE, handler: 'confirm', billable: 'confirm' },
@@ -93,6 +94,7 @@ export const API_ROUTES = [
   { method: 'GET', path: `${V1}/devices`, access: 'credentials:read', handler: 'devices-list' },
   { method: 'GET', path: `${V1}/devices/:id`, access: 'credentials:read', handler: 'devices-get' },
   { method: 'POST', path: `${V1}/devices/:id/revoke`, access: 'credentials:revoke', handler: 'revoke-device' },
+  { method: 'POST', path: `${V1}/revoke-app`, access: 'credentials:revoke', handler: 'revoke-app' },
   { method: 'POST', path: `${V1}/revoke-all`, access: 'credentials:revoke', handler: 'revoke-all' },
   { method: 'POST', path: `${V1}/self/revoke`, access: DEVICE, handler: 'revoke-self' },
   { method: 'POST', path: `${V1}/token`, access: DEVICE, handler: 'token', billable: 'token' },
@@ -185,7 +187,8 @@ const CORS = { 'Access-Control-Allow-Origin': '*', 'Access-Control-Allow-Methods
  * The price a dry run quotes. A renewal with new_key_proof rotates (the issue price); a recovery
  * renewal (withdrawn issuer key, no rotation) is free.
  */
-async function dryRunPrice(route, request, auth) {
+async function dryRunPrice(route, request, auth, env) {
+  if (route.handler === 'enroll-approve') return { op: 'issue', price: await enrollmentPrice(request, env) };
   if (route.handler !== 'renew') return { op: route.billable, price: price(route.billable) };
   const body = await request.clone().json().catch(() => ({}));
   if (body?.new_key_proof) return { op: 'issue', price: price('issue') };
@@ -205,6 +208,7 @@ async function handle(route, request, env, auth) {
     case 'site-discovery': return siteDiscovery(FIRST_PARTY[0]);
     case 'sites-discovery': return sitesDiscovery();
     case 'joined': return joined(request, env, auth);
+    case 'app-budget-check': return rpc(env.ACCOUNTS, auth.account, 'app-budget-check', { cid: route.params.cid });
     case 'health': return { status: 'ok', environment: env.ENVIRONMENT, git_sha: env.GIT_SHA || 'local' };
     case 'jwks': return new Response(JSON.stringify(jwks(env)), { headers: { 'Content-Type': 'application/json', 'Cache-Control': 'public, max-age=3600', ...CORS } });
     case 'status-list': return statusList(route, env);
@@ -235,7 +239,8 @@ async function handle(route, request, env, auth) {
     case 'credentials-decisions': return credentialDecisions(route, env, auth);
     case 'devices-list': return rpc(env.ACCOUNTS, auth.account, 'list-devices', { cursor: url.searchParams.get('cursor') || undefined });
     case 'devices-get': return rpc(env.ACCOUNTS, auth.account, 'get-device', { id: route.params.id });
-    case 'revoke-credential': case 'revoke-device': case 'revoke-all': return revoke(route, request, env, auth);
+    case 'revoke-credential': case 'revoke-device': case 'revoke-app':
+    case 'revoke-all': return revoke(route, request, env, auth);
     case 'revoke-self': return revokeSelf(env, auth);
     case 'renew': return renew(route, request, env, auth);
     case 'confirm': return confirmCredential(route, env, auth);
@@ -351,7 +356,7 @@ const worker = {
       if (route.billable && url.searchParams.get('dry_run') === '1') {
         // Quote only: nothing is validated, reserved or charged. Reading the balance is a read, and
         // costs what a read costs this caller (free from the dashboard).
-        const quote = await dryRunPrice(route, request, auth);
+        const quote = await dryRunPrice(route, request, auth, env);
         const data = { dry_run: true, op: quote.op, operation: quote.op, price_microdollars: quote.price };
         if (seesBalance(auth)) {
           if (paysForReads(auth)) ({ charged: cost, balance_microdollars: balance } = await rpc(env.ACCOUNTS, auth.account, 'charge', { kind: 'read', amount: price('read'), aggregate: true }));
@@ -360,7 +365,7 @@ const worker = {
         }
         return Response.json({ ...data, cost_microdollars: cost }, { headers: { ...CORS, 'X-DBA-Cost-Microdollars': String(cost), 'X-Cost-Microdollars': String(cost), ...(balance === undefined ? {} : { 'X-DBA-Balance-Microdollars': String(balance), 'X-Balance-Microdollars': String(balance) }) } });
       }
-      if (meteredRead(request, auth) && route.handler !== 'joined') ({ charged: cost, balance_microdollars: balance } = await rpc(env.ACCOUNTS, auth.account, 'charge', { kind: 'read', amount: price('read'), aggregate: true }));
+      if (meteredRead(request, auth) && !['joined', 'app-budget-check'].includes(route.handler)) ({ charged: cost, balance_microdollars: balance } = await rpc(env.ACCOUNTS, auth.account, 'charge', { kind: 'read', amount: price('read'), aggregate: true }));
       const data = await handle(route, request, env, auth);
       if (data instanceof Response) return data;
       const total = cost + (data?.cost_microdollars ?? 0);

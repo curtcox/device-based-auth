@@ -10,7 +10,7 @@ import { pathToFileURL } from 'node:url';
 
 export const SOURCE_DIR = 'packages/browser-sdk/frame';
 export const COPIED = ['index.html', 'forget.html', 'forget.js', 'style.css'];
-const OWN_SOURCES = ['main.js', 'session.js', 'policy.js', 'store.js', 'panel.js', 'origins.js', ...COPIED];
+const OWN_SOURCES = ['../app-manifest.js', 'main.js', 'session.js', 'policy.js', 'store.js', 'panel.js', 'origins.js', ...COPIED];
 
 export const sha384 = bytes => `sha384-${createHash('sha384').update(bytes).digest('base64')}`;
 export const releaseOf = () => readFileSync(`${SOURCE_DIR}/main.js`, 'utf8').match(/export const RELEASE = '(\d+\.\d+)'/)[1];

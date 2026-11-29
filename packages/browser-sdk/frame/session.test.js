@@ -74,6 +74,28 @@ const secrets = f => {
   return { text, jws: /eyJ[\w-]+\.eyJ[\w-]+\.[\w-]+/.test(text) };
 };
 
+describe('manifest connect (frame v1.1, B11 J5)', () => {
+  it('binds one manifest to the actual embedder and retains its app budget in the frame', async () => {
+    const f = frame();
+    await call(env, 'POST', '/api/v1/joined', { auth: 'alice', body: { sites: ['cronly.org'] } });
+    const manifest = { dba_app: 1, name: 'Nightly app', origins: [f.origin], purpose: 'Run the app job each night.', grants: [{ aud: 'cronly.org', actions: ['cronly:run'], resources: ['job:nightly--*'], budget_usd_per_month: 1 }], budget_usd_per_month: 0.5 };
+    const done = f.send({ type: 'connect', manifest });
+    const consent = await waitFor(() => f.shows.find(s => s.reason === 'consent'));
+    consent.view.review();
+    const request = new URL(f.popups.at(-1).url).hash.slice(1);
+    const described = await call(env, 'POST', '/api/v1/enrollments/describe', { body: { request } });
+    expect(described.body).toMatchObject({ manifest, requested_by: f.origin });
+    expect((await call(env, 'POST', '/api/v1/enrollments/approve', { auth: 'alice', body: { request } })).status).toBe(200);
+    await done;
+    expect(f.session.dba.payload.app).toMatchObject({ name: 'Nightly app', origin: f.origin, budget_usd_per_month: 0.5 });
+    expect(secrets(f).jws).toBe(false);
+    const before = f.shows.length;
+    await f.send({ type: 'connect', manifest }); expect(f.shows).toHaveLength(before);
+    await f.send({ type: 'connect', manifest: { ...manifest, origins: ['https://other.example'] } });
+    expect(f.last('error').code).toBe('invalid_manifest');
+  });
+});
+
 describe('frame session (spec/frame.md)', () => {
   it('answers hello and status, refuses unknown types and oversized messages', async () => {
     const f = frame();

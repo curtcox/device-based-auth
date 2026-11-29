@@ -5,6 +5,7 @@
  * is tested without a browser.
  */
 import { LIMITS, REQUEST_ID, frameError, messageSize, checkConnect, covers, checkRequest, filterResponseHeaders } from './policy.js';
+import { appManifest } from '../app-manifest.js';
 
 const FORGET_PATH = 'forget.html';
 
@@ -118,8 +119,15 @@ export class FrameSession {
   // --- connect (§6, §8) ---------------------------------------------------------------------
 
   async connect(data) {
-    const wanted = checkConnect(data.grants, { selfAudience: this.selfAudience });
+    let manifest;
+    if (data.manifest !== undefined) {
+      if (data.grants !== undefined) return this.error('invalid_manifest');
+      try { manifest = appManifest(data.manifest, this.embedder.origin); } catch { return this.error('invalid_manifest'); }
+    }
+    const requested = manifest ? manifest.manifest.grants.map(g => ({ audience: g.aud, actions: g.actions, ...(g.resources ? { resources: g.resources } : {}), limits: { spend_usd_per_month: g.budget_usd_per_month } })) : data.grants;
+    const wanted = checkConnect(requested, { selfAudience: this.selfAudience });
     if (wanted.code) return this.error(wanted.code);
+    if (manifest) Object.assign(wanted, { manifest: manifest.manifest, app: manifest.app });
     if (this.busy) return this.error('limit_exceeded');
     if (this.state === 'none' || this.state === 'revoked') { if (await this.dba.ready().catch(() => false)) this.state = 'active'; }
     if ((this.state === 'active' || this.state === 'gate_pending') && covers(this.dba.payload, wanted)) return this.connected();
@@ -155,8 +163,8 @@ export class FrameSession {
     const cancelled = new Promise((_, reject) => { cancel = code => reject(code || 'consent_declined'); });
     this.cancelPending = code => cancel(code);
     let popup = null;
-    const view = { origin: this.embedder.origin, label: appLabel, shared: this.embedder.shared, storage: this.storage, grants: wanted.grants, aud: wanted.aud };
-    const enrolled = next.enroll({ aud: wanted.aud, grants: wanted.grants, device: { name: this.label, kind: 'browser' } }, {
+    const view = { origin: this.embedder.origin, label: wanted.manifest?.name || appLabel, purpose: wanted.manifest?.purpose, shared: this.embedder.shared, storage: this.storage, grants: wanted.grants, aud: wanted.aud };
+    const enrolled = next.enroll({ aud: wanted.aud, grants: wanted.grants, ...(wanted.manifest ? { manifest: wanted.manifest } : {}), device: { name: this.label, kind: 'browser' } }, {
       popup: false,
       onApprovalUrl: url => {
         const review = () => {

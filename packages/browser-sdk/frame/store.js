@@ -36,7 +36,7 @@ export class FrameDBA extends DBA {
   async enrollmentRequest(request = {}) {
     const { privateKey, publicJwk } = await this.key();
     const device = { kind: 'browser', ...request.device, key_protection: 'webcrypto-nonextractable' };
-    return signJws({ typ: 'dba-enroll+jwt', jwk: publicJwk }, { iat: Math.floor(Date.now() / 1000), aud: request.aud, grants: request.grants, device, requested_by: this.requestedBy, return_origin: location.origin }, privateKey);
+    return signJws({ typ: 'dba-enroll+jwt', jwk: publicJwk }, { iat: Math.floor(Date.now() / 1000), aud: request.aud, grants: request.grants, ...(request.manifest ? { manifest: request.manifest } : {}), device, requested_by: this.requestedBy, return_origin: location.origin }, privateKey);
   }
 }
 

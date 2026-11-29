@@ -27,6 +27,7 @@ export const ERRORS = Object.freeze({
   forbidden_destination: 'The frame does not send requests there.',
   forbidden_header: 'That request header is not allowed.',
   forbidden_action: 'The frame does not ask for that permission.',
+  invalid_manifest: 'The app manifest does not match this origin or permission policy.',
   consent_declined: 'The person declined.',
   enrollment_expired: 'The approval request expired.',
   gate_denied: 'A gate refused the request.',
@@ -123,6 +124,7 @@ export function checkConnect(requested, { selfAudience = 'devicebasedauth.org' }
  */
 export function covers(payload, wanted, nowSeconds = Math.floor(Date.now() / 1000)) {
   if (!payload || !(payload.exp > nowSeconds) || !wanted.aud.every(a => payload.aud?.includes(a))) return false;
+  if (wanted.manifest && (payload.app?.name !== wanted.app.name || payload.app?.origin !== wanted.app.origin || payload.app?.budget_usd_per_month !== wanted.manifest.budget_usd_per_month)) return false;
   return wanted.grants.every(want => (payload.grants || []).some(have => {
     if (!isNarrowing({ actions: want.actions, resources: want.resources }, { actions: have.actions, resources: have.resources })) return false;
     const haveSpend = have.limits?.spend_usd_per_month; const wantSpend = want.limits?.spend_usd_per_month;

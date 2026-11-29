@@ -160,6 +160,7 @@ Access: PUBLIC needs nothing; SESSION is the dashboard (Clerk session or a DBA b
 - `POST /api/v1/credentials` (credentials:issue): Issue a credential for a public key you hold (API keys, sessions, or devices delegating narrower grants). Charges the issue price.
 - `GET /api/v1/credentials/{cid}` (credentials:read): One credential: payload fields, grants in plain English, current JWS and history.
 - `DELETE /api/v1/credentials/{cid}` (credentials:revoke): Revoke a credential (free, immediate online; status lists within a minute).
+- `GET /api/v1/credentials/{cid}/budget` (session): Check one app credential’s combined monthly budget (SESSION), or resume its paused monitoring. Charges app_budget_check before sibling reads; setup prepays the first check. Missing funds or sharing pauses checks. Per-site limits remain hard caps; this combined check is delayed.
 - `GET /api/v1/credentials/{cid}/decisions` (credentials:read): Online authorization decisions for a credential (kept 90 days).
 - `POST /api/v1/credentials/{cid}/renew` (device): Renew the presented credential (same key), or rotate to a new key with new_key_proof. Device credential + DPoP. Also accepts a credential signed by a withdrawn issuer key if it is exactly the one stored; that renewal is free and answers recovered: true.
 - `POST /api/v1/credentials/{cid}/confirm` (device): Confirm a credential that carries confirm: { gates, every_s } (spec/credential.md §9), from its own device: opens (or reads) a gate request for its confirm gates; once they pass, answers { status: "confirmed", confirmation } — a dba-confirmation+jwt to send as the DBA-Confirmation header, valid every_s seconds. Ask again every retry_after seconds while it waits. Charges the confirmation price when one is issued.
@@ -167,6 +168,7 @@ Access: PUBLIC needs nothing; SESSION is the dashboard (Clerk session or a DBA b
 - `GET /api/v1/devices` (credentials:read): Devices with their credentials.
 - `GET /api/v1/devices/{id}` (credentials:read): One device.
 - `POST /api/v1/devices/{id}/revoke` (credentials:revoke): Revoke every credential of a device.
+- `POST /api/v1/revoke-app` (credentials:revoke): Revoke every credential for an exact app name and origin, including credentials on other list pages. Revocation is prepaid by issuance.
 - `POST /api/v1/revoke-all` (credentials:revoke): Revoke everything (optionally one audience). Body {"confirm":"revoke-all"}.
 - `POST /api/v1/self/revoke` (device): A device revokes the credential it presents.
 - `POST /api/v1/token` (device): Exchange the presented device credential for a ≤10-minute bearer access token for one audience. Charges the token price.
@@ -1028,6 +1030,14 @@ Re-count `OPERATIONS` whenever a handler adds a Durable Object call or a storage
   Included Cloudflare allowances are ignored.
 
 Joined reads and opt-in hourly cache-only alert checks use `joined_read` (14 µ$). Sibling summary refreshes are charged separately: Hashbin 1¢ per refresh (owner-approved 2026-11-29); Cronly/Subetha normal read prices. Failed refresh attempts are also cached for 60 seconds so polling cannot multiply sibling charges.
+
+Combined app budget checks use `app_budget_check` (22 µ$, the minimum integer floor under D20).
+Issuance charges the normal 89 µ$ plus the first check; later checks prepay before any sibling
+request. The owner chooses daily (default, owner approved 2026-11-29) or hourly checks. Hashbin’s
+1¢ per check adds about $0.30 or $7.20 per 30 days respectively. These monitoring charges sit
+outside the app’s own grant allowance. Each site still enforces its hard monthly cap between
+combined checks; the combined limit can be exceeded during the interval or upstream failures.
+Missing DBA funds or joined consent pauses monitoring until an explicit owner resume.
 
 ## Unit rates (µ$)
 

@@ -42,6 +42,7 @@ let tpmCaDir = null;
  * output that shows it worked. Output patterns are checked against stdout + stderr.
  */
 const SAMPLES = [
+  { name: 'app-manifest.mjs', command: ['node', 'docs/samples/app-manifest.mjs'], expect: [/^ok composite app consent, budget checks and grouped revocation$/m] },
   { name: 'joined.mjs', command: ['node', 'docs/samples/joined.mjs'], expect: [/^ok joined balances, scoped read and revocation$/m] },
   {
     name: 'enroll-and-call.sh', command: ['bash', 'docs/samples/enroll-and-call.sh'],

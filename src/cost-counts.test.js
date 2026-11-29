@@ -56,6 +56,28 @@ describe.each([15, 31])('cost policy matches the code (starting January %i)', da
     within('joined_read', got);
   });
 
+  it('app budget setup and checks fit their paid counts, including a later funding pause (B11 J5)', async () => {
+    env.JOINED_FETCH = async url => {
+      const u = new URL(url); const ids = u.searchParams.get('credentials')?.split(',') || [];
+      return Response.json({ ...joinedSummary(u.hostname), credential_spend_version: 1, credential_spend_month: new Date(t).toISOString().slice(0, 7), spent_month_by_credential: Object.fromEntries(ids.map(cid => [cid, 0])) });
+    };
+    await call(env, 'POST', '/api/v1/joined', { auth: 'alice', body: { sites: ['hashbin.org', 'cronly.org', 'subetha.us'] } });
+    const device = await newDevice();
+    const manifest = { dba_app: 1, name: 'Cost probe', purpose: 'Measure bounded combined app budget checks.', origins: ['https://app.example'], grants: [
+      { aud: 'hashbin.org', actions: ['hashbin:content:write'], budget_usd_per_month: 1 },
+      { aud: 'cronly.org', actions: ['cronly:run'], budget_usd_per_month: 1 },
+      { aud: 'subetha.us', actions: ['subetha:publish'], budget_usd_per_month: 1 }], budget_usd_per_month: 2 };
+    const started = await call(env, 'POST', '/api/v1/enrollments', { body: { request: await device.enrollRequest({ manifest, requested_by: 'https://app.example' }) } });
+    m.reset();
+    const issued = await call(env, 'POST', '/api/v1/enrollments/approve', { auth: 'alice', body: { request: started.body.request } });
+    expect(issued.status, JSON.stringify(issued.body)).toBe(200);
+    withinSum(['issue', 'app_budget_check'], m.read());
+    const path = `/api/v1/credentials/${issued.body.cid}/budget`;
+    const got = await measured(() => call(env, 'GET', path, { auth: 'alice' }));
+    expect(got.result.body.state).toBe('active');
+    within('app_budget_check', got, later(0, 2));
+  });
+
   it('joined low-balance monitoring charges before checking its cache, within joined_read counts', async () => {
     env.JOINED_FETCH = async url => Response.json(joinedSummary(new URL(url).hostname));
     await call(env, 'POST', '/api/v1/joined', { auth: 'alice', body: { sites: ['hashbin.org'] } });

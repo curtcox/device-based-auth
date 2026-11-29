@@ -36,10 +36,10 @@ export async function signIn(page, name) {
 }
 
 /** Start an enrollment for a new (Node-side) device. Returns the start response body. */
-export async function startEnrollment(request, { aud = ['hashbin.org'], grants = [{ actions: ['hashbin:content:write'] }], name = 'Test device', kind = 'server' } = {}) {
+export async function startEnrollment(request, { aud = ['hashbin.org'], grants = [{ actions: ['hashbin:content:write'] }], manifest, name = 'Test device', kind = 'server' } = {}) {
   const pair = await generateKeyPair(false);
   const jwk = await exportPublicJwk(pair.publicKey);
-  const signed = await signJws({ typ: 'dba-enroll+jwt', jwk }, { iat: Math.floor(Date.now() / 1000), aud, grants, device: { name, kind } }, pair.privateKey);
+  const signed = await signJws({ typ: 'dba-enroll+jwt', jwk }, { iat: Math.floor(Date.now() / 1000), ...(manifest ? { manifest, requested_by: manifest.origins[0] } : { aud, grants }), device: { name, kind } }, pair.privateKey);
   const response = await request.post('/api/v1/enrollments', { data: { request: signed } });
   expect(response.ok()).toBeTruthy();
   return { ...await response.json(), device: { privateKey: pair.privateKey, publicJwk: jwk } };
