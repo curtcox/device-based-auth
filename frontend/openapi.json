@@ -8060,7 +8060,7 @@
 			},
 			"post": {
 				"operationId": "post_oauth_authorize",
-				"summary": "Consent page submission.",
+				"summary": "Consent page submission. For a connector (resource = a first-party site's MCP URL), also: [site names] connects those sites too with their read-only defaults, and only_if_granted: true answers { consent_required: true } unless an earlier consent already grants every action asked for (spec/credential.md §6d).",
 				"x-access": "session",
 				"security": [
 					{

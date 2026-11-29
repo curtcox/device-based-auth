@@ -2,13 +2,13 @@ import { assert, readJson, readText, ApiError } from '../utils/errors.js';
 import { rpc } from '../utils/rpc.js';
 import { randomId } from '../utils/ids.js';
 import { price } from '../utils/pricing.js';
-import { signToken, verifyToken } from '../auth/tokens.js';
+import { signToken, verifyToken, digest } from '../auth/tokens.js';
 import { sha256b64u, signJws, decodeJws, verifyJws } from '../../packages/verify/src/jose.js';
 import { activeSigner, issuerName, jwks } from '../services/issuer.js';
 import { USER_SCOPES } from '../auth/scopes.js';
 import { requireRecentSignIn } from '../auth/reverify.js';
 import { mcpClient, mcpResource, mcpScopes, issueMcpTokens, refreshMcpTokens, clientRedirectAllowed } from './mcp-oauth.js';
-import { connectorSite, connectorActions } from '../services/connectors.js';
+import { connectorSite, connectorActions, connectorAlso } from '../services/connectors.js';
 import { ACR } from '../durable-objects/gates.js';
 
 const CODE_SECONDS = 60;
@@ -94,15 +94,24 @@ export async function oidcAuthorize(request, env, auth) {
  * recent sign-in as creating an API key (STATUS S8).
  */
 async function mcpAuthorize(env, auth, app, body, redirect) {
-  requireRecentSignIn(auth, 'connect an app to your account');
   const resource = body.resource ?? mcpResource(env);
   // DBA's own MCP server, or a first-party site's: a connector record (STATUS B17 VX6).
   const site = resource === mcpResource(env) ? null : connectorSite(resource);
   assert(resource === mcpResource(env) || site, 'invalid_target', `resource must be ${mcpResource(env)} or a first-party site's MCP URL`);
   const scopes = site ? connectorActions(site, body.scope) : mcpScopes(body.scope);
+  // The other sites the owner ticked on the same screen get their read-only defaults (one consent
+  // for many audiences); each client still fetches that site's tokens with its own authorization.
+  const also = site ? connectorAlso(site, body.also) : [];
+  const silent = site && body.only_if_granted === true;
+  if (silent) {
+    // The consent page asks first whether an earlier consent already covers this request. It
+    // grants nothing new, so it needs no recent sign-in; anything wider goes to the screen.
+    const found = await rpc(env.ACCOUNTS, auth.account, 'connector-find', { client: await digest(app.client_id), actions: scopes });
+    if (!found.covers) return { consent_required: true };
+  } else requireRecentSignIn(auth, 'connect an app to your account');
   const id = randomId('code', 12);
   const now = Date.now();
-  await rpc(env.ACCOUNTS, auth.account, 'put-code', { id, code: { kind: 'mcp', client_id: app.client_id, client_name: app.client_name, redirect_uri: body.redirect_uri, code_challenge: body.code_challenge, scope: scopes.join(' '), resource, ...(site ? { site: site.name } : {}), expires_at: now + CODE_SECONDS * 1000 } });
+  await rpc(env.ACCOUNTS, auth.account, 'put-code', { id, code: { kind: 'mcp', client_id: app.client_id, client_name: app.client_name, redirect_uri: body.redirect_uri, code_challenge: body.code_challenge, scope: scopes.join(' '), resource, ...(site ? { site: site.name } : {}), ...(also.length ? { also } : {}), ...(silent ? { keep: true } : {}), expires_at: now + CODE_SECONDS * 1000 } });
   const code = await signToken('dbac_', { account: auth.account, id, exp: Math.floor(now / 1000) + CODE_SECONDS }, env.TOKEN_SIGNING_KEY);
   redirect.searchParams.set('code', code);
   redirect.searchParams.set('iss', issuerName(env));

@@ -1,5 +1,6 @@
 import { test, expect } from '@playwright/test';
-import { separateVisitors, signIn, uniqueName } from './helpers.js';
+import { createHash } from 'node:crypto';
+import { separateVisitors, signIn, uniqueName, fund } from './helpers.js';
 
 separateVisitors();
 
@@ -88,4 +89,31 @@ test('an AI client connecting to a site sees that site\'s actions and one connec
   await page.getByRole('button', { name: /^Allow / }).click();
   await page.waitForURL(url => url.hostname === 'agent.example');
   expect(new URL(page.url()).searchParams.get('code')).toMatch(/^dbac_/);
+});
+
+test('one consent connects the other sites too; the next site returns without a screen (B17 VX6)', async ({ page }) => {
+  const owner = uniqueName('conn2');
+  await fund(page.request, owner);
+  const redirect = 'https://agent.example/oauth/callback';
+  const verifier = 'v'.repeat(50);
+  const pkce = createHash('sha256').update(verifier).digest('base64url');
+  const registered = await (await page.request.post('/oauth/register', { data: { client_name: 'Multi Agent', redirect_uris: [redirect] } })).json();
+  await page.route('https://agent.example/**', route => route.fulfill({ status: 200, contentType: 'text/plain', body: 'back at the agent' }));
+  const ask = resource => new URLSearchParams({ client_id: registered.client_id, redirect_uri: redirect, response_type: 'code', state: 'st-m', code_challenge: pkce, code_challenge_method: 'S256', resource });
+  await page.goto(`/oauth/authorize?${ask('https://hashbin.org/mcp')}`);
+  await page.getByLabel('Local account name').fill(owner);
+  await page.getByRole('button', { name: 'Use local account' }).click();
+  await expect(page.locator('#connector-others li')).toHaveCount(2);
+  await page.getByRole('checkbox', { name: /subetha\.us/ }).uncheck();
+  await page.getByRole('button', { name: /^Allow / }).click();
+  await page.waitForURL(url => url.hostname === 'agent.example');
+  const code = new URL(page.url()).searchParams.get('code');
+  const tokens = await page.request.post('/oauth/token', { form: { grant_type: 'authorization_code', code, client_id: registered.client_id, redirect_uri: redirect, code_verifier: verifier } });
+  expect(tokens.status()).toBe(200);
+  // cronly was ticked: no screen. subetha was not: the screen asks.
+  await page.goto(`/oauth/authorize?${ask('https://cronly.org/mcp')}`);
+  await page.waitForURL(url => url.hostname === 'agent.example');
+  expect(new URL(page.url()).searchParams.get('code')).toMatch(/^dbac_/);
+  await page.goto(`/oauth/authorize?${ask('https://subetha.us/mcp')}`);
+  await expect(page.getByRole('button', { name: /^Allow / })).toBeVisible();
 });

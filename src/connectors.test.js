@@ -116,6 +116,37 @@ describe('connector records', () => {
     expect(await site('cronly.org', 'cronly', ['read', 'run']).authenticate(bearer(again.body.access_token, 'https://cronly.org/mcp'))).toMatchObject({ ok: false, code: 'revoked' });
   });
 
+  it('one consent connects several sites; the next site needs no second screen', async () => {
+    const described = (await call(env, 'GET', `/oauth/client?client_id=${encodeURIComponent(CLAUDE)}&resource=${encodeURIComponent('https://hashbin.org/mcp')}`)).body.connector;
+    expect(described.others.map(o => o.site)).toEqual(['cronly.org', 'subetha.us']);
+    expect(Object.keys(described.others[0].default_actions)).toContain('read');
+    const ask = (resource, extra) => call(env, 'POST', '/oauth/authorize', { auth: 'alice', body: { client_id: CLAUDE, redirect_uri: CLAUDE_CB, response_type: 'code', code_challenge: challenge, code_challenge_method: 'S256', resource, approve: true, ...extra } });
+    // Nothing granted yet: the page has to ask.
+    expect((await ask('https://cronly.org/mcp', { only_if_granted: true })).body).toMatchObject({ consent_required: true });
+    expect((await ask('https://hashbin.org/mcp', { also: ['nope.example'] })).body.code).toBe('invalid_request');
+
+    const approved = await ask('https://hashbin.org/mcp', { scope: 'balance:read content:write', also: ['cronly.org', 'subetha.us', 'hashbin.org'] });
+    const code = new URL(approved.body.redirect).searchParams.get('code');
+    const first = await form({ grant_type: 'authorization_code', code, client_id: CLAUDE, redirect_uri: CLAUDE_CB, code_verifier: verifier });
+    expect(first.body.scope).toBe('hashbin:balance:read hashbin:content:write');
+    const { cid } = decodeJws(first.body.access_token).payload;
+    const listed = (await call(env, 'GET', '/api/v1/credentials', { auth: 'alice' })).body.items.find(c => c.cid === cid);
+    expect(listed.aud).toEqual(['hashbin.org', 'cronly.org', 'subetha.us']);
+
+    // Claude then authorizes cronly on its own: an earlier consent covers it, so no screen, and
+    // a narrower request does not take away what was allowed.
+    const silent = await ask('https://cronly.org/mcp', { only_if_granted: true });
+    expect(silent.body.redirect).toMatch(/code=/);
+    const cronly = await form({ grant_type: 'authorization_code', code: new URL(silent.body.redirect).searchParams.get('code'), client_id: CLAUDE, redirect_uri: CLAUDE_CB, code_verifier: verifier });
+    expect(decodeJws(cronly.body.access_token).payload).toMatchObject({ cid, aud: ['cronly.org'] });
+    expect((await ask('https://hashbin.org/mcp', { only_if_granted: true, scope: 'balance:read' })).body.redirect).toMatch(/code=/);
+    // Wider than before: back to the screen.
+    expect((await ask('https://cronly.org/mcp', { only_if_granted: true, scope: 'read run' })).body).toMatchObject({ consent_required: true });
+    // Another client gets nothing from Claude's consent.
+    const other = await call(env, 'POST', '/oauth/authorize', { auth: 'alice', body: { client_id: CHATGPT, redirect_uri: CHATGPT_CB, response_type: 'code', code_challenge: challenge, code_challenge_method: 'S256', resource: 'https://cronly.org/mcp', approve: true, only_if_granted: true } });
+    expect(other.body).toMatchObject({ consent_required: true });
+  });
+
   it('the consent page learns the site and its actions', async () => {
     const described = await call(env, 'GET', `/oauth/client?client_id=${encodeURIComponent(CLAUDE)}&resource=${encodeURIComponent('https://hashbin.org/mcp')}`);
     expect(described.body).toMatchObject({ resource: 'https://hashbin.org/mcp', connector: { site: 'hashbin.org', default_actions: ['balance:read', 'transactions:read'] } });

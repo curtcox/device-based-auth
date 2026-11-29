@@ -69,20 +69,37 @@ function inlineFactor(gateRequest, entry, gate) {
   return h('div', {}, h('button', { type: 'button', onclick: key }, `Approve with “${gate.label || 'security key'}”`), status);
 }
 
+/** Never follow anything but a web address, whatever the server says (a javascript: URL would run on this origin). */
+function follow(redirect) {
+  const next = new URL(redirect);
+  if (next.protocol !== 'https:' && next.protocol !== 'http:') throw Object.assign(new Error('The app\'s return address is not a web address'), { code: 'invalid_redirect_uri' });
+  location.assign(next.href);
+}
+
+/**
+ * A connector the owner already allowed (perhaps on another site's screen, STATUS B17 VX6): the
+ * server answers with the redirect at once, or says the screen is needed. Any failure shows it.
+ */
+async function alreadyAllowed() {
+  try {
+    const result = await api('/oauth/authorize', { method: 'POST', body: { ...request, approve: true, only_if_granted: true } });
+    if (!result.redirect) return false;
+    replace(root, notice('info', 'You allowed this before; returning to the app…'));
+    follow(result.redirect);
+    return true;
+  } catch { return false; }
+}
+
 /** Allow or deny, then follow the redirect the server returns. */
-function decider(out) {
+function decider(out, extra = () => ({})) {
   const decide = async (approve, again = false) => {
     if (!again) for (const b of root.querySelectorAll('button')) b.disabled = true;
     try {
-      const result = await api('/oauth/authorize', { method: 'POST', body: { ...request, approve } });
+      const result = await api('/oauth/authorize', { method: 'POST', body: { ...request, ...(approve ? extra() : {}), approve } });
       if (result.pending) { showWaiting(result.gate_request, out, decide); return; }
       clearTimeout(waiting);
       replace(out, notice('info', approve ? (result.denied ? 'Not approved; returning to the app…' : 'Returning to the app…') : 'Returning without access…'));
-      // Never follow anything but a web address, whatever the server says (a javascript: URL
-      // would run on this origin).
-      const next = new URL(result.redirect);
-      if (next.protocol !== 'https:' && next.protocol !== 'http:') throw Object.assign(new Error('The app\'s return address is not a web address'), { code: 'invalid_redirect_uri' });
-      location.assign(next.href);
+      follow(result.redirect);
     } catch (error) {
       const again = error.code === 'reverification_required' && authMode() === 'clerk'
         ? h('button', { type: 'button', class: 'link', onclick: () => reauthenticate() }, 'Sign in again') : null;
@@ -115,9 +132,12 @@ async function appConsent() {
   const asked = (request.scope || '').split(' ').filter(s => s && s !== 'openid' && s !== 'offline_access').map(bare);
   const scopes = asked.length ? asked : site ? site.default_actions : client.default_scopes;
   const unknown = scopes.filter(s => !known[s]);
+  if (site && !unknown.length && await alreadyAllowed()) return;
+  // The other sites can be connected on this same screen, each with its read-only defaults.
+  const others = (site?.others || []).map(o => ({ ...o, box: h('input', { type: 'checkbox', name: 'also', value: o.site, checked: true }) }));
   const target = site ? `your ${site.site} account through its MCP server` : 'your devicebasedauth.org account through the MCP server, the way an API key would';
   const out = h('div', {});
-  const decide = decider(out);
+  const decide = decider(out, () => (others.length ? { also: others.filter(o => o.box.checked).map(o => o.site) } : {}));
   replace(root,
     h('div', { class: 'panel' },
       h('h2', { id: 'client-name' }, client.client_name),
@@ -128,6 +148,11 @@ async function appConsent() {
       h('h3', {}, 'It will be able to'),
       h('ul', { id: 'app-scopes' }, scopes.map(s => h('li', {}, h('code', {}, s), ` — ${known[s] || 'unknown permission (the request will be refused)'}`))),
       unknown.length ? notice('error', 'This request names permissions that do not exist and will be refused.') : null,
+      others.length ? [
+        h('h3', {}, 'Also connect, read-only'),
+        h('ul', { id: 'connector-others', class: 'plain' }, others.map(o => h('li', {}, h('label', {}, o.box, ' ', h('strong', {}, o.site), ` — ${Object.values(o.default_actions).join('; ')}`)))),
+        h('p', { class: 'small muted' }, `When ${client.client_name} later asks for a site you ticked, it connects without asking you again.`)
+      ] : null,
       site
         ? h('p', { class: 'small muted', id: 'connector-note' }, `Connecting is paid from your devicebasedauth.org balance as an issuance, and each hourly refresh as a token. ${client.client_name} gets one connection for all the sites you allow; it appears under Credentials, where one Revoke ends it everywhere within minutes.`)
         : h('p', { class: 'small muted' }, 'Reads it makes are paid from your balance like an API key’s. It appears under API keys in the dashboard, where you can revoke it at any time; it stops working at once.'),

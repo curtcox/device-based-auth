@@ -355,6 +355,14 @@ with a status-list bit, a synthetic `dev_…` subject, no device key, and one gr
 owner allowed. A consent for another site's MCP URL extends the same record; revoking it (one
 Revoke under Credentials, or a refresh token presented twice) ends every site.
 
+One consent can cover several sites: the consent screen offers the other first-party sites, and
+those the owner keeps ticked (`also` in `POST /oauth/authorize`, site names) are added to the
+record with their read-only default actions, never narrowing what a site already had. When the
+client later authorizes one of those sites, the consent page first posts the request with
+`only_if_granted: true`; if the client's live record already grants every action asked for, the
+answer is the redirect with a code (no screen, no recent sign-in, and nothing the record had is
+taken away), otherwise `{ consent_required: true }` and the screen is shown.
+
 The client receives, per site, a bearer token with header `typ: "at+jwt"` and the payload of an
 access token (§6) plus:
 
@@ -370,7 +378,8 @@ its latest consent.
 Sites opt in: `createVerifier({ …, acceptConnectorTokens: true })` (or `createSiteAuth`) claims
 `Authorization: Bearer` tokens whose header is `at+jwt` and whose payload says
 `svc: "connector"`, verifies them like access tokens (signature, issuer, audience, time, status
-list) and reports `kind: "connector"`. Without the option they are refused with
+list) and reports `kind: "connector"`; the Python (`accept_connector_tokens=True`) and Go
+(`AcceptConnectorTokens`) verifiers do the same and pass the same vectors. Without the option they are refused with
 `connector_tokens_not_accepted`; `typ: "any"` never includes them. Sites SHOULD accept them only
 on their MCP endpoint unless they decide otherwise, and MUST still enforce the grant's actions
 and spend caps.

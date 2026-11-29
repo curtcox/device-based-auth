@@ -14,19 +14,28 @@ const refreshKey = (cid, site) => `${cid}|${site}`;
  * (keys.js), so an hourly refresh costs no row of its own.
  */
 export class AccountConnectors {
-  /** The client's live record, if any (a read; tells the caller whether to allocate a status index). */
-  async op_connector_find({ client }, now) {
+  /**
+   * The client's live record, if any (a read; tells the caller whether to allocate a status
+   * index). With `actions`, also whether the record already grants all of them (a consent the
+   * owner gave before, perhaps for several sites at once, needs no second screen).
+   */
+  async op_connector_find({ client, actions }, now) {
     const cid = await this.storage.get(`connector:${client}`);
     const record = cid ? await this.storage.get(`cred:${cid}`) : null;
-    return { cid: record && !record.revoked_at && record.exp * 1000 > now ? record.cid : null };
+    const live = record && !record.revoked_at && record.exp * 1000 > now;
+    const granted = new Set(live ? record.grants.flatMap(g => g.actions) : []);
+    return { cid: live ? record.cid : null, ...(actions ? { covers: live && actions.length > 0 && actions.every(a => granted.has(a)) } : {}) };
   }
 
   /**
    * A consent's code was redeemed: create the client's record or extend it with this site, set
    * the site's refresh digest, and charge an issuance (every consent changes the record's grants;
-   * a new record also takes a status index). Refreshes are charged as tokens.
+   * a new record also takes a status index). Refreshes are charged as tokens. `also` lists other
+   * sites the owner allowed on the same screen ([{ site, actions }]): their actions are added to
+   * what the record grants there (never narrowed), and their refresh tokens come when the client
+   * asks for that site. `keep` is a code an earlier consent answered for: nothing is narrowed.
    */
-  async op_connector_connect({ client, client_id, client_name, site, actions, hash, status, price }, now) {
+  async op_connector_connect({ client, client_id, client_name, site, actions, also = [], keep = false, hash, status, price }, now) {
     const outcome = await this.tx(async tx => {
       const pointer = await tx.get(`connector:${client}`);
       let record = pointer ? await tx.get(`cred:${pointer}`) : null;
@@ -43,21 +52,31 @@ export class AccountConnectors {
           aud: [], grants: [], status, device: { name: `${client_name} (connector)`, kind: 'connector' }, source: 'connector', created_at: now,
           events: [{ at: now, type: 'issued', source: 'connector' }] };
       }
-      const ns = actions[0].split(':')[0];
-      const before = record.grants.find(g => g.actions.every(a => a.startsWith(`${ns}:`)));
       const iat = Math.floor(now / 1000);
-      record = { ...record, client_name, aud: [...new Set([...record.aud, site])], grants: [...record.grants.filter(g => g !== before), { actions }], iat, exp: iat + CONNECTOR_LIFETIME,
-        events: created ? record.events : [...record.events, { at: now, type: 'connected', site }].slice(-20) };
+      const grantFor = ns => record.grants.find(g => g.actions.every(a => a.startsWith(`${ns}:`)));
+      let widened = false;
+      for (const [i, entry] of [{ site, actions }, ...also].entries()) {
+        const before = grantFor(entry.actions[0].split(':')[0]);
+        // The site the client asked for gets exactly what was consented (unless an earlier consent
+        // answered for it: `keep`); the others only gain.
+        const next = i === 0 && !keep ? entry.actions : [...new Set([...(before?.actions || []), ...entry.actions])];
+        widened ||= !before || next.some(a => !before.actions.includes(a));
+        record = { ...record, aud: [...new Set([...record.aud, entry.site])], grants: [...record.grants.filter(g => g !== before), { actions: next }] };
+      }
+      const sites = [site, ...also.map(a => a.site)];
+      record = { ...record, client_name, iat, exp: iat + CONNECTOR_LIFETIME,
+        events: created ? record.events : [...record.events, ...sites.map(s => ({ at: now, type: 'connected', site: s }))].slice(-20) };
       const paid = await charge(tx, { id: `issue-${record.cid}-${record.events.length}-${now}`, kind: 'issue', amount: price,
         annotate: state => { (state.refresh ||= {})[refreshKey(record.cid, site)] = { hash, at: now }; } }, now);
       await tx.put(`cred:${record.cid}`, record);
       if (created) await tx.put(`connector:${client}`, record.cid);
-      await this.audit(tx, now, created ? 'connector.created' : 'connector.extended', { cid: record.cid, client: client_name, site, actions });
+      await this.audit(tx, now, created ? 'connector.created' : 'connector.extended', { cid: record.cid, client: client_name, site, actions, ...(also.length ? { also } : {}) });
       await scheduleCompaction(tx, now);
-      return { record, created, widened: !before || actions.some(a => !before.actions.includes(a)), charged: paid.charged };
+      return { record, created, widened, sites, charged: paid.charged };
     });
     if (outcome.need_status) return outcome;
-    if (outcome.widened) await this.alert({ title: `${noticeText(client_name)} connected to ${site}`, body: `“${noticeText(client_name)}” can now use ${site} for your account (${actions.join(', ')}). Revoke it under Credentials.`, path: '#credentials', tag: `connector-${outcome.record.cid}` }, now);
+    const all = [actions, ...also.map(a => a.actions)].flat();
+    if (outcome.widened) await this.alert({ title: `${noticeText(client_name)} connected to ${outcome.sites.join(', ')}`, body: `“${noticeText(client_name)}” can now use ${outcome.sites.join(', ')} for your account (${all.join(', ')}). Revoke it under Credentials.`, path: '#credentials', tag: `connector-${outcome.record.cid}` }, now);
     return { record: outcome.record, created: outcome.created, charged: outcome.charged };
   }
 

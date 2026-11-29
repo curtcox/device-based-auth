@@ -543,5 +543,12 @@ Pass-through: Google Workspace Scaled Tier per-call charges, only on routes that
   `spec/vectors/credentials.json` (valid; refused as `any`, with two audiences, without `svc` or
   `client_id`, an access token presented as one); the Python and Go verifiers pass them and take
   connector tokens only when asked (`accept_connector_tokens=True`, `AcceptConnectorTokens`).
+- **2026-11-29, one consent for many sites (VX6).** The connector consent screen offers the other
+  sites (ticked by default, read-only defaults, `also` in `POST /oauth/authorize`); a later
+  authorization for a ticked site posts `only_if_granted: true` first and returns at once when the
+  client's live record already grants what it asks (spec §6d, `src/connectors.test.js`,
+  `frontend/tests/authorize.spec.js`). Decisions: the silent path needs no recent sign-in because it
+  grants nothing new, and it never narrows the record (a client asking for less keeps what the
+  owner allowed); the other sites get only their defaults, never writes.
 - **Next**: a live round trip with Claude; `setup-dba` in its own repository; the wave-0 proof
   sample.

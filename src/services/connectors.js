@@ -60,12 +60,31 @@ export function connectorActions(site, scope) {
   return [...new Set(full)];
 }
 
+/**
+ * The other sites an owner allowed on one consent screen (`also`: site names), each with its
+ * read-only default actions: [{ site, actions }].
+ */
+export function connectorAlso(site, also) {
+  if (also === undefined || also === null) return [];
+  assert(Array.isArray(also) && also.length <= CONNECTOR_SITES.length && also.every(n => typeof n === 'string'), 'invalid_request', 'also must be a list of site names');
+  return [...new Set(also)].filter(n => n !== site.name).map(name => {
+    const other = CONNECTOR_SITES.find(s => s.site.name === name)?.site;
+    assert(other, 'invalid_request', `also may only name ${CONNECTOR_SITES.map(s => s.site.name).join(', ')}`);
+    return { site: other.name, actions: defaultConnectorActions(other) };
+  });
+}
+
 /** What the consent page shows for a site resource. */
 export function describeConnectorSite(site) {
   return {
     site: site.name, description: site.description,
     actions: Object.fromEntries(site.catalog.filter(e => e.action !== `${site.namespace}:session`).map(e => [e.action.slice(site.namespace.length + 1), e.description])),
-    default_actions: defaultConnectorActions(site).map(a => a.slice(site.namespace.length + 1))
+    default_actions: defaultConnectorActions(site).map(a => a.slice(site.namespace.length + 1)),
+    // The other sites the same screen can connect at once, with what they would get.
+    others: CONNECTOR_SITES.filter(s => s.site !== site).map(({ site: other }) => ({
+      site: other.name, description: other.description,
+      default_actions: Object.fromEntries(defaultConnectorActions(other).map(a => [a.slice(other.namespace.length + 1), other.catalog.find(e => e.action === a)?.description ?? a]))
+    }))
   };
 }
 
