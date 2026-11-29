@@ -20,6 +20,9 @@ import (
 const (
 	CredentialTyp = "dba-device+jwt"
 	AccessTyp     = "dba-access+jwt"
+	// ConnectorTyp is a connector token (spec/credential.md §6d): bearer, one audience, for an MCP
+	// client the owner connected.
+	ConnectorTyp  = "at+jwt"
 	ProofTyp      = "dpop+jwt"
 	StatusListTyp = "statuslist+jwt"
 	DefaultIssuer = "https://devicebasedauth.org"
@@ -129,6 +132,17 @@ func ValidateCredentialPayload(payload *Object, typ string) []string {
 			errs = append(errs, "cnf.jkt is required")
 		}
 	}
+	if typ == ConnectorTyp {
+		if svc, _ := payload.Get("svc"); !strictEqual(svc, "connector") {
+			errs = append(errs, "svc must be connector")
+		}
+		if client, _ := payload.Get("client_id"); func() bool { c, ok := client.(string); return !ok || c == "" || len(c) > 512 }() {
+			errs = append(errs, "client_id is missing or malformed")
+		}
+		if ok && len(audList) != 1 {
+			errs = append(errs, "aud must name exactly one audience")
+		}
+	}
 	grants, _ := payload.Get("grants")
 	return append(errs, ValidateGrants(grants)...)
 }
@@ -148,13 +162,15 @@ type Claims struct {
 	StatusIndex  int64    `json:"status_idx"`
 	StatusURI    string   `json:"status_uri"`
 	Grants       []any    `json:"grants"`
-	Device       *Object  `json:"device,omitempty"` // self-reported {name, kind, key_protection}
+	Device       *Object  `json:"device,omitempty"`    // self-reported {name, kind, key_protection}
+	Service      string   `json:"svc,omitempty"`       // issuer-managed purpose: "joined-view", "connector"
+	ClientID     string   `json:"client_id,omitempty"` // connector tokens: the MCP client's id
 }
 
 func claimsFrom(p *Object) Claims {
 	s := func(k string) string { v, _ := p.Get(k); str, _ := v.(string); return str }
 	n := func(v any) int64 { f, _ := v.(float64); return int64(f) }
-	c := Claims{Issuer: s("iss"), Subject: s("sub"), Account: s("acct"), CredentialID: s("cid"), JTI: s("jti")}
+	c := Claims{Issuer: s("iss"), Subject: s("sub"), Account: s("acct"), CredentialID: s("cid"), JTI: s("jti"), Service: s("svc"), ClientID: s("client_id")}
 	aud, _ := p.Get("aud")
 	for _, a := range aud.([]any) {
 		c.Audience = append(c.Audience, a.(string))
@@ -228,7 +244,7 @@ type CredentialOptions struct {
 	Issuer   string // default DefaultIssuer
 	Audience string // your audience name; "" skips the audience check
 	Now      int64  // seconds; 0 means the current time
-	Typ      string // "device" (default), "access" or "any"
+	Typ      string // "device" (default), "access", "connector" or "any" (device or access, never connector)
 }
 
 func nowOr(now int64) int64 {
@@ -256,6 +272,8 @@ func VerifyCredential(jws string, opts CredentialOptions) (*Credential, error) {
 		allowed = []string{CredentialTyp, AccessTyp}
 	case "access":
 		allowed = []string{AccessTyp}
+	case "connector":
+		allowed = []string{ConnectorTyp}
 	}
 	typ, _ := decoded.Header.Get("typ")
 	if !contains(allowed, typ) {

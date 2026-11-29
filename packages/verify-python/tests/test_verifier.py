@@ -111,6 +111,14 @@ class VerifierTest(unittest.TestCase):
         strict = create_verifier("hashbin.org", fetch=self.issuer.fetch, now=self.clock, accept_access_tokens=False)
         self.assertEqual(strict.verify_request(request, action="hashbin:content:write")["code"], "access_tokens_not_accepted")
 
+    def test_connector_tokens(self):
+        request = Request("GET", URL, {"Authorization": f"Bearer {self.issuer.connector_token()}"})
+        self.assertEqual(self.verifier.verify_request(request, action="hashbin:content:write")["code"], "connector_tokens_not_accepted")
+        accepting = create_verifier("hashbin.org", fetch=self.issuer.fetch, now=self.clock, accept_connector_tokens=True)
+        result = accepting.verify_request(request, action="hashbin:content:write")
+        self.assertTrue(result["allow"])
+        self.assertEqual(accepting.authenticate_request(request)["kind"], "connector")
+
     def test_wrong_audience(self):
         other = create_verifier("cronly.org", fetch=self.issuer.fetch, now=self.clock)
         self.assertEqual(other.verify_request(self.request(), action="hashbin:content:write")["code"], "wrong_audience")

@@ -76,6 +76,13 @@ class FakeIssuer:
         del payload["cnf"]
         return sign_access_token(payload, self.signer)
 
+    def connector_token(self, **kw):
+        from devicebasedauth_verify import sign_connector_token
+        payload = self.payload(**kw)
+        del payload["cnf"]
+        payload.update(svc="connector", client_id="https://claude.ai/oauth/claude-code-client-metadata")
+        return sign_connector_token(payload, self.signer)
+
     def proof(self, method, url, credential, **kw):
         from devicebasedauth_verify import create_proof
         return create_proof(private_key=self.device_key, method=method, url=url, credential=credential, now=self.now(), **kw)

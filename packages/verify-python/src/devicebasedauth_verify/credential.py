@@ -19,6 +19,8 @@ from .jose import b64u, decode_jws, export_public_jwk, jwk_thumbprint, public_jw
 
 CREDENTIAL_TYP = "dba-device+jwt"
 ACCESS_TYP = "dba-access+jwt"
+#: Connector tokens (spec/credential.md §6d): bearer, one audience, for an MCP client the owner connected.
+CONNECTOR_TYP = "at+jwt"
 PROOF_TYP = "dpop+jwt"
 STATUS_LIST_TYP = "statuslist+jwt"
 CONFIRMATION_TYP = "dba-confirmation+jwt"
@@ -91,6 +93,14 @@ def validate_credential_payload(payload: dict, typ: str = CREDENTIAL_TYP) -> lis
         errors.append("status.status_list must have idx (0 to 2^31-1) and uri")
     if typ == CREDENTIAL_TYP and not isinstance(get(get(payload, "cnf"), "jkt"), str):
         errors.append("cnf.jkt is required")
+    if typ == CONNECTOR_TYP:
+        if not _js.strict_eq(get(payload, "svc"), "connector"):
+            errors.append("svc must be connector")
+        client = get(payload, "client_id")
+        if not isinstance(client, str) or not client or len(client) > 512:
+            errors.append("client_id is missing or malformed")
+        if isinstance(aud, list) and len(aud) != 1:
+            errors.append("aud must name exactly one audience")
     errors.extend(validate_grants(get(payload, "grants")))
     return errors
 
@@ -104,7 +114,7 @@ def verify_credential(jws, *, jwks, issuer: str = DEFAULT_ISSUER, audience: str 
     """
     Verify a credential or access token signature and claims; returns {header, payload}.
 
-    typ is 'device', 'access' or 'any'. audience None skips the audience check (a relying party
+    typ is 'device', 'access', 'connector' or 'any' ('any' is device or access, never connector). audience None skips the audience check (a relying party
     must always pass its own). Revocation is checked separately (status lists, or online).
     Raises VerificationError with the JS codes: invalid_format, wrong_type, unknown_kid,
     invalid_signature, wrong_issuer, invalid_claims, wrong_audience, not_yet_valid, expired.
@@ -115,7 +125,8 @@ def verify_credential(jws, *, jwks, issuer: str = DEFAULT_ISSUER, audience: str 
     except ValueError:
         raise VerificationError("invalid_format", "Not a compact JWS") from None
     header, payload = decoded["header"], decoded["payload"]
-    allowed = [CREDENTIAL_TYP, ACCESS_TYP] if typ == "any" else [ACCESS_TYP if typ == "access" else CREDENTIAL_TYP]
+    allowed = ([CREDENTIAL_TYP, ACCESS_TYP] if typ == "any" else
+               [{"access": ACCESS_TYP, "connector": CONNECTOR_TYP}.get(typ, CREDENTIAL_TYP)])
     header_typ = get(header, "typ")
     if not _js.includes(allowed, header_typ):
         raise VerificationError("wrong_type", f"Expected typ {' or '.join(allowed)}")

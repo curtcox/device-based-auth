@@ -41,6 +41,10 @@ Fetching is injectable — `create_verifier(audience, fetch=my_fetch, now=my_clo
 
 Other things to know:
 
+- **MCP clients.** `create_verifier(audience, accept_connector_tokens=True)` takes connector tokens
+  (spec/credential.md §6d), the bearer tokens DBA gives an MCP client (Claude, ChatGPT, …) its owner
+  connected to your site; `authenticate_request` reports `kind: "connector"` and the payload's
+  `client_id` names the client. Refused (`connector_tokens_not_accepted`) by default.
 - **Where a request came from.** By default the network location (for `where` and `net` grants)
   is read from Cloudflare's `request.cf` and the `CF-Connecting-IP` header, which a client can set
   itself when you are not behind Cloudflare. Elsewhere, pass

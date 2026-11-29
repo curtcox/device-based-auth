@@ -122,6 +122,10 @@ func (e *testEnv) credential(grants string, idx int64, typ string) string {
 	if typ == CredentialTyp {
 		payload.Set("cnf", NewObject("jkt", e.jkt))
 	}
+	if typ == ConnectorTyp {
+		payload.Set("svc", "connector")
+		payload.Set("client_id", "https://claude.ai/oauth/claude-code-client-metadata")
+	}
 	jws, err := SignCredential(payload, e.signer, typ)
 	if err != nil {
 		e.t.Fatal(err)
@@ -413,6 +417,33 @@ func TestAccessTokens(t *testing.T) {
 	r.Header.Set("Authorization", "Bearer sk_live_123")
 	if CredentialFromRequest(r) != nil {
 		t.Error("claimed a foreign bearer token")
+	}
+}
+
+func TestConnectorTokens(t *testing.T) {
+	env := newTestEnv(t)
+	token := env.credential(writeGrant, 4, ConnectorTyp)
+	request := func() *http.Request {
+		r := httptest.NewRequest("GET", testURL, nil)
+		r.Header.Set("Authorization", "Bearer "+token)
+		return r
+	}
+	if d := mustDecide(t, env.verifier(nil), request(), Check{Action: "hashbin:content:write"}); d.Allow || d.Code != "connector_tokens_not_accepted" {
+		t.Fatalf("refused by default: %+v", d)
+	}
+	d := mustDecide(t, env.verifier(func(o *Options) { o.AcceptConnectorTokens = true }), request(), Check{Action: "hashbin:content:write"})
+	if !d.Allow || d.Kind != "connector" {
+		t.Fatalf("accepted: %+v", d)
+	}
+	// Some other issuer's at+jwt (no svc "connector") belongs to the site.
+	other, err := SignJWS(NewObject("typ", ConnectorTyp, "kid", "theirs"), NewObject("iss", "https://elsewhere.example", "sub", "x"), env.signer.Key)
+	if err != nil {
+		t.Fatal(err)
+	}
+	r := httptest.NewRequest("GET", testURL, nil)
+	r.Header.Set("Authorization", "Bearer "+other)
+	if CredentialFromRequest(r) != nil {
+		t.Error("claimed a foreign at+jwt")
 	}
 }
 

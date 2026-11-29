@@ -9,7 +9,7 @@ from __future__ import annotations
 
 import time
 
-from .credential import ACCESS_TYP, CREDENTIAL_TYP, STATUS_LIST_TYP, validate_credential_payload
+from .credential import ACCESS_TYP, CONNECTOR_TYP, CREDENTIAL_TYP, STATUS_LIST_TYP, validate_credential_payload
 from .jose import import_private_key, public_jwk, sign_jws
 from .status_list import encode_status_list
 
@@ -35,6 +35,11 @@ def sign_credential(payload: dict, signer: dict, typ: str = CREDENTIAL_TYP) -> s
 def sign_access_token(payload: dict, signer: dict) -> str:
     """Sign a short-lived access token (bearer; carries the same grants, no cnf)."""
     return sign_credential(payload, signer, ACCESS_TYP)
+
+
+def sign_connector_token(payload: dict, signer: dict) -> str:
+    """Sign a connector token (an MCP client's bearer token for one site, spec/credential.md §6d)."""
+    return sign_credential(payload, signer, CONNECTOR_TYP)
 
 
 def sign_status_list(*, uri: str, data: bytes, issuer: str, signer: dict, ttl: int = 60,

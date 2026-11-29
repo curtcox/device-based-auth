@@ -49,6 +49,10 @@ type Options struct {
 	DisableReplay bool
 	// RejectAccessTokens refuses "Bearer" access tokens (audiences MAY refuse them).
 	RejectAccessTokens bool
+	// AcceptConnectorTokens takes connector tokens (spec/credential.md §6d): bearer tokens DBA
+	// gives an MCP client (Claude, ChatGPT, …) the owner connected to your site. They carry grants
+	// like an access token, with Kind "connector". Refused by default.
+	AcceptConnectorTokens bool
 	// Now is the clock in Unix seconds; default time.Now.
 	Now func() int64
 	// PublicOrigin, e.g. "https://hashbin.org", is how clients reach this server. DPoP proofs
@@ -320,7 +324,7 @@ func (v *Verifier) IsRevoked(ctx context.Context, claims Claims) (bool, error) {
 }
 
 // Verify verifies a credential's signature, claims and revocation. typ is "device" (default),
-// "access" or "any".
+// "access", "connector" or "any".
 func (v *Verifier) Verify(ctx context.Context, credential, typ string) (*Credential, error) {
 	// Reject malformed input before any network fetch.
 	if _, err := DecodeJWS(credential); err != nil {
@@ -355,7 +359,7 @@ func (v *Verifier) Verify(ctx context.Context, credential, typ string) (*Credent
 
 // Presented is a credential found in request headers.
 type Presented struct {
-	Kind       string // "device" (Authorization: DBA, with a DPoP proof) or "access" (Bearer)
+	Kind       string // "device" (Authorization: DBA, with a DPoP proof), "access" or "connector" (Bearer)
 	Credential string
 	Proof      string // the DPoP header; empty when absent
 }
@@ -380,22 +384,33 @@ func CredentialFromRequest(r *http.Request) *Presented {
 	case "dba":
 		return &Presented{Kind: "device", Credential: value, Proof: headerValue(r, "DPoP")}
 	case "bearer":
-		// Only DBA access tokens are claimed here.
-		segment, _, _ := strings.Cut(value, ".")
-		segment = strings.NewReplacer("-", "+", "_", "/").Replace(strings.TrimRight(segment, "="))
-		raw, err := base64.RawStdEncoding.DecodeString(segment)
-		if err != nil {
-			return nil
-		}
-		header, err := ParseJSON(raw)
-		if err != nil {
-			return nil
-		}
+		// Only DBA access tokens are claimed here; other bearer tokens belong to the site.
+		parts := strings.Split(value, ".")
+		header := peekSegment(parts[0])
 		if typ, _ := get(header, "typ"); strictEqual(typ, AccessTyp) {
 			return &Presented{Kind: "access", Credential: value}
+		} else if strictEqual(typ, ConnectorTyp) && len(parts) > 1 {
+			// at+jwt is a common type; only DBA's connector tokens (svc "connector") are claimed.
+			if svc, _ := get(peekSegment(parts[1]), "svc"); strictEqual(svc, "connector") {
+				return &Presented{Kind: "connector", Credential: value}
+			}
 		}
 	}
 	return nil
+}
+
+// peekSegment parses one base64url JSON segment of a presented token (padding tolerated), or nil.
+func peekSegment(segment string) any {
+	segment = strings.NewReplacer("-", "+", "_", "/").Replace(strings.TrimRight(segment, "="))
+	raw, err := base64.RawStdEncoding.DecodeString(segment)
+	if err != nil {
+		return nil
+	}
+	parsed, err := ParseJSON(raw)
+	if err != nil {
+		return nil
+	}
+	return parsed
 }
 
 // requestURL is the absolute URL the client used, which DPoP proofs sign.
@@ -420,9 +435,9 @@ func (v *Verifier) requestURL(r *http.Request) string {
 type AuthResult struct {
 	OK         bool
 	Status     int    // HTTP status to send when !OK (401, or 503 when the issuer is unreachable)
-	Code       string // "credential_required", "proof_required", "access_tokens_not_accepted" or a VerificationError code
+	Code       string // "credential_required", "proof_required", "access_tokens_not_accepted", "connector_tokens_not_accepted" or a VerificationError code
 	Message    string
-	Kind       string // "device" or "access"
+	Kind       string // "device", "access" or "connector"
 	Credential *Credential
 	Proof      *Proof // nil for access tokens
 	Token      string // the presented credential string
@@ -441,6 +456,9 @@ func (v *Verifier) AuthenticateRequest(r *http.Request) (*AuthResult, error) {
 	}
 	if found.Kind == "access" && v.opts.RejectAccessTokens {
 		return &AuthResult{Status: 401, Code: "access_tokens_not_accepted"}, nil
+	}
+	if found.Kind == "connector" && !v.opts.AcceptConnectorTokens {
+		return &AuthResult{Status: 401, Code: "connector_tokens_not_accepted"}, nil
 	}
 	result, err := v.authenticate(r, found)
 	var ve *VerificationError

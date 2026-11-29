@@ -75,6 +75,25 @@ if (!frozen.credentials.some(c => c.name === 'joined-view service access token')
   added++;
 }
 
+// Connector tokens (spec/credential.md §6d): typ at+jwt, svc "connector", one audience, a client_id.
+// A verifier takes them only when asked (typ "connector"); "any" means device or access.
+if (!frozen.credentials.some(c => c.name === 'connector token')) {
+  const { cnf: _key, ...base } = validPayload;
+  const payload = { ...base, aud: ['hashbin.org'], jti: 'ctk_vector0001', exp: base.iat + 3600, svc: 'connector', client_id: 'https://claude.ai/oauth/claude-code-client-metadata', device: { name: 'Claude', kind: 'connector' }, grants: [{ actions: ['hashbin:pastes:read'] }] };
+  const sign = (p, typ = 'at+jwt') => signJws({ typ, kid: appendSigner.kid }, p, appendSigner.key);
+  const { client_id: _client, ...noClient } = payload;
+  const at = { audience: 'hashbin.org', now: base.iat + 10 };
+  frozen.credentials.push(
+    { name: 'connector token', typ: 'connector', jws: await sign(payload), ...at, expected: { valid: true } },
+    { name: 'connector token refused as any', typ: 'any', jws: await sign(payload), ...at, expected: { valid: false, code: 'wrong_type' } },
+    { name: 'connector token with two audiences', typ: 'connector', jws: await sign({ ...payload, aud: ['hashbin.org', 'cronly.org'] }), ...at, expected: { valid: false, code: 'invalid_claims' } },
+    { name: 'connector token without svc connector', typ: 'connector', jws: await sign({ ...payload, svc: 'joined-view' }), ...at, expected: { valid: false, code: 'invalid_claims' } },
+    { name: 'connector token without client_id', typ: 'connector', jws: await sign(noClient), ...at, expected: { valid: false, code: 'invalid_claims' } },
+    { name: 'access token presented as connector', typ: 'connector', jws: await sign(payload, 'dba-access+jwt'), ...at, expected: { valid: false, code: 'wrong_type' } }
+  );
+  added += 6;
+}
+
 // Confirmations (spec/credential.md §9) for the valid credential. Checked against that credential's
 // payload; time is the evaluator's job (evaluation vectors), so these test only signature and binding.
 if (!frozen.confirmations) {

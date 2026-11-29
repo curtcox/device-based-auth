@@ -102,7 +102,7 @@ def network_location(request) -> Optional[dict]:
 
 def credential_from_request(request) -> Optional[dict]:
     """
-    Pull the credential and proof out of request headers: {kind: 'device'|'access', credential,
+    Pull the credential and proof out of request headers: {kind: 'device'|'access'|'connector', credential,
     proof}. Returns None for requests without a DBA credential, including other bearer tokens,
     which belong to the site's own auth.
     """
@@ -115,8 +115,13 @@ def credential_from_request(request) -> Optional[dict]:
         return {"kind": "device", "credential": value, "proof": header(request, "DPoP") or None}
     if scheme == "bearer":
         try:
-            if _js.strict_eq(_js.get(unb64u_json(value.split(".")[0]), "typ"), "dba-access+jwt"):
+            parts = value.split(".")
+            typ = _js.get(unb64u_json(parts[0]), "typ")
+            if _js.strict_eq(typ, "dba-access+jwt"):
                 return {"kind": "access", "credential": value}
+            # at+jwt is a common type; only DBA's connector tokens (svc "connector") are claimed.
+            if _js.strict_eq(typ, "at+jwt") and _js.strict_eq(_js.get(unb64u_json(parts[1]), "svc"), "connector"):
+                return {"kind": "connector", "credential": value}
         except Exception:
             pass  # not ours
     return None
@@ -152,6 +157,7 @@ class Verifier:
     def __init__(self, audience: str, *, issuer: str = DEFAULT_ISSUER, fetch: Optional[Callable[..., FetchResponse]] = None,
                  now: Optional[Callable[[], int]] = None, jwks_ttl: int = 3600, status_ttl: int = 300, replay=None,
                  failure_backoff: int = 30, jwks_cooldown: int = 30, accept_access_tokens: bool = True,
+                 accept_connector_tokens: bool = False,
                  online_api_key: Optional[str] = None, catalog: Optional[list] = None):
         if not audience:
             raise ValueError("Verifier needs an audience")
@@ -164,6 +170,9 @@ class Verifier:
         self.jwks_cooldown = jwks_cooldown
         self.replay = None if replay is False else (replay or ReplayCache())
         self.accept_access_tokens = accept_access_tokens
+        # Connector tokens (spec/credential.md §6d) are bearer tokens DBA gives an MCP client the
+        # owner connected to this site; refused unless the site asks for them.
+        self.accept_connector_tokens = accept_connector_tokens
         self.online_api_key = online_api_key
         # Your action catalog's gate policies ([{action, gates: {require, kinds, fail_open}}],
         # spec/evaluation.md §3.8): gated actions become online only. Without it, an audience's
@@ -282,6 +291,8 @@ class Verifier:
         try:
             if found["kind"] == "access" and self.accept_access_tokens is False:
                 return {"ok": False, "status": 401, "code": "access_tokens_not_accepted"}
+            if found["kind"] == "connector" and self.accept_connector_tokens is not True:
+                return {"ok": False, "status": 401, "code": "connector_tokens_not_accepted"}
             payload = self.verify(found["credential"], typ=found["kind"])["payload"]
             proof = None
             if found["kind"] == "device":

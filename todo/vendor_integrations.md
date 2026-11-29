@@ -539,5 +539,9 @@ Pass-through: Google Workspace Scaled Tier per-call charges, only on routes that
   need a `topics` action DBA's catalog lacks; staging subetha (`staging.subetha.us/mcp`) is not a
   DBA connector resource; cronly's production deploy is off (`CRONLY_DEPLOY_ENABLED`); no live
   round trip with a real client yet.
+- **2026-11-29, connector tokens in the ports.** Six connector vectors in
+  `spec/vectors/credentials.json` (valid; refused as `any`, with two audiences, without `svc` or
+  `client_id`, an access token presented as one); the Python and Go verifiers pass them and take
+  connector tokens only when asked (`accept_connector_tokens=True`, `AcceptConnectorTokens`).
 - **Next**: a live round trip with Claude; `setup-dba` in its own repository; the wave-0 proof
   sample.

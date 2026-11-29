@@ -68,6 +68,10 @@ Options worth knowing:
   across your fleet.
 - `Catalog`: your action catalog's gate policies by action (spec/evaluation.md §3.8), applied
   offline; without it an audience's policy is enforced only online.
+- `AcceptConnectorTokens`: take connector tokens (spec/credential.md §6d), the bearer tokens DBA
+  gives an MCP client (Claude, ChatGPT, …) its owner connected to your site; `Kind` is
+  `"connector"` and `Claims.ClientID` names the client. Refused (`connector_tokens_not_accepted`)
+  by default.
 - `OnlineAPIKey`: enables `VerifyOnline` (`POST /api/v1/authorize`, metered, billed to your
   audience's account).
 
