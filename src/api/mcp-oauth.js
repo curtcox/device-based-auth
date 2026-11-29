@@ -21,7 +21,9 @@ import { DBA_SCOPES } from '../services/first-party.js';
 import { signJws, decodeJws, verifyJws } from '../../packages/verify/src/jose.js';
 import { activeSigner, issuerName, jwks } from '../services/issuer.js';
 import { cimdClient, isCimdClientId } from '../auth/cimd.js';
-import { redirectMatches, isLoopback } from '../auth/known-clients.js';
+import { redirectMatches, isLoopback, knownClientByCimd } from '../auth/known-clients.js';
+import { allocateStatus } from '../services/credentials.js';
+import { CONNECTOR_TOKEN_SECONDS, connectorSite, connectorToken, connectorScope, describeConnectorSite } from '../services/connectors.js';
 
 export const MCP_CLIENT_PREFIX = 'dbamcp_';
 export const REFRESH_PREFIX = 'dbar_';
@@ -101,11 +103,14 @@ export async function mcpClient(env, clientId) {
 
 /** GET /oauth/client?client_id=… — what the consent page shows about an MCP client. Free. */
 export async function describeClient(request, env) {
-  const client = await mcpClient(env, new URL(request.url).searchParams.get('client_id'));
+  const query = new URL(request.url).searchParams;
+  const client = await mcpClient(env, query.get('client_id'));
   assert(client, 'invalid_client', 'Unknown or invalid client_id', 404);
+  // A connector for a first-party site (VX6): the consent page shows that site's actions.
+  const site = query.get('resource') ? connectorSite(query.get('resource')) : null;
   // The consent page shows where the code goes, and warns when only this computer can receive it.
   const loopbackOnly = client.redirect_uris.every(r => isLoopback(new URL(r)));
-  return { kind: 'mcp', client_name: client.client_name, redirect_uris: client.redirect_uris, redirect_hosts: [...new Set(client.redirect_uris.map(r => new URL(r).host))], loopback_only: loopbackOnly, registration: client.cimd ? 'cimd' : 'dcr', known: client.known ?? null, resource: mcpResource(env), scopes: Object.fromEntries(USER_SCOPES.map(s => [s, DBA_SCOPES[s]])), default_scopes: MCP_DEFAULT_SCOPES };
+  return { kind: 'mcp', client_name: client.client_name, redirect_uris: client.redirect_uris, redirect_hosts: [...new Set(client.redirect_uris.map(r => new URL(r).host))], loopback_only: loopbackOnly, registration: client.cimd ? 'cimd' : 'dcr', known: client.known ?? null, resource: mcpResource(env), scopes: Object.fromEntries(USER_SCOPES.map(s => [s, DBA_SCOPES[s]])), default_scopes: MCP_DEFAULT_SCOPES, ...(site ? { resource: query.get('resource'), connector: describeConnectorSite(site) } : {}) };
 }
 
 /** The scopes an MCP authorization asks for: DBA scopes only; none means read-only defaults. */
@@ -123,6 +128,7 @@ const clientDigest = clientId => digest(clientId);
  * code: { client_id, client_name, scope, resource }.
  */
 export async function issueMcpTokens(env, account, code) {
+  if (code.site) return issueConnectorTokens(env, account, code);
   const id = randomId('key', 12);
   const refresh = await signToken(REFRESH_PREFIX, { account, id, n: randomId('r', 12) }, env.TOKEN_SIGNING_KEY);
   const scopes = code.scope.split(' ');
@@ -133,6 +139,7 @@ export async function issueMcpTokens(env, account, code) {
 /** grant_type=refresh_token: rotate the refresh token; a reused one revokes the connection. */
 export async function refreshMcpTokens(env, params) {
   const data = await verifyToken(params.refresh_token || '', REFRESH_PREFIX, env.TOKEN_SIGNING_KEY, 4096);
+  if (data?.account && data.c && data.s) return refreshConnectorTokens(env, params, data);
   if (!data?.account || !data.id) return null;
   const refresh = await signToken(REFRESH_PREFIX, { account: data.account, id: data.id, n: randomId('r', 12) }, env.TOKEN_SIGNING_KEY);
   let key;
@@ -174,4 +181,48 @@ export async function authenticateMcpToken(token, env) {
   const key = await rpc(env.ACCOUNTS, p.sub, 'authenticate-oauth-key', { id: p.key_id, rate: { id: p.key_id, limit: 120 } });
   const scopes = String(p.scope || '').split(' ').filter(s => key.scopes.includes(s));
   return { account: p.sub, key_id: p.key_id, scopes, session: false, kind: 'key', oauth: true, rated: true };
+}
+
+// ---- Connector records (STATUS B17 VX6, src/services/connectors.js) -----------------------------
+
+/** A stable refresh token (ChatGPT) is kept across refreshes; every other client's rotates. */
+const stableRefresh = clientId => knownClientByCimd(clientId)?.refresh === 'stable';
+
+/**
+ * A consent for a first-party site's MCP URL was redeemed: create or extend the client's connector
+ * record, then sign that site's first token. The refresh token names the record and the site; its
+ * random part's digest is what the record checks, so the record id can come back from the account.
+ */
+async function issueConnectorTokens(env, account, code) {
+  const client = await clientDigest(code.client_id);
+  const n = randomId('r', 16);
+  const args = { client, client_id: code.client_id.slice(0, 512), client_name: code.client_name, site: code.site, actions: code.scope.split(' '), hash: await digest(n), price: price('issue') };
+  const found = await rpc(env.ACCOUNTS, account, 'connector-find', { client });
+  let result = await rpc(env.ACCOUNTS, account, 'connector-connect', { ...args, status: found.cid ? null : await allocateStatus(env) });
+  // The record ended between the two calls: connect again with a status index of its own.
+  if (result.need_status) result = await rpc(env.ACCOUNTS, account, 'connector-connect', { ...args, status: await allocateStatus(env) });
+  const refresh = await signToken(REFRESH_PREFIX, { account, c: result.record.cid, s: code.site, n }, env.TOKEN_SIGNING_KEY);
+  return connectorResponse(env, account, result.record, code.site, refresh);
+}
+
+async function refreshConnectorTokens(env, params, data) {
+  if (params.resource !== undefined && connectorSite(params.resource)?.name !== data.s) return null;
+  const stable = stableRefresh(params.client_id);
+  const n = stable ? data.n : randomId('r', 16);
+  let result;
+  try {
+    result = await rpc(env.ACCOUNTS, data.account, 'connector-refresh', { cid: data.c, site: data.s, client: await clientDigest(params.client_id || ''), hash: await digest(String(data.n)), new_hash: await digest(n), price: price('token') });
+  } catch (error) {
+    if (error instanceof ApiError && error.status === 402) return { unavailable: true };
+    if (error instanceof ApiError && error.status < 500) return null;
+    throw error;
+  }
+  const refresh = stable ? params.refresh_token : await signToken(REFRESH_PREFIX, { account: data.account, c: data.c, s: data.s, n }, env.TOKEN_SIGNING_KEY);
+  return connectorResponse(env, data.account, result.record, data.s, refresh);
+}
+
+async function connectorResponse(env, account, record, site, refresh) {
+  const token = await connectorToken(env, account, record, site);
+  const scope = connectorScope(record, site);
+  return { access_token: token, token_type: 'Bearer', expires_in: CONNECTOR_TOKEN_SECONDS, refresh_token: refresh, scope };
 }

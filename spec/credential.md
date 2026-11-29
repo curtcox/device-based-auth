@@ -39,11 +39,11 @@ base64url-decoding its middle segment.
 | `jti` | yes | Unique id of this version, `<cid>.<version>` (a random `tok_…` id on access tokens, §6). |
 | `iat`, `nbf`, `exp` | yes | NumericDate seconds. `exp > nbf`. Verifiers allow 60 s clock skew. |
 | `cnf.jkt` | yes (device) | RFC 7638 SHA-256 thumbprint of the device public key. Absent on access tokens. |
-| `device` | no | `{ name, kind, key_protection }` for display (devicebasedauth.org always includes it; `name` is plain text of at most 100 characters). `kind` ∈ `browser`, `phone`, `desktop`, `server`, `cli`, `agent`, `iot`, `workload` (a workload credential, §6c), `other`, `service` (issuer-managed service record, §6b). `key_protection` ∈ `webcrypto-nonextractable`, `secure-enclave`, `android-keystore`, `tpm`, `os-keychain`, `software`. Self-reported unless `device.attestation` is present (§3a). |
+| `device` | no | `{ name, kind, key_protection }` for display (devicebasedauth.org always includes it; `name` is plain text of at most 100 characters). `kind` ∈ `browser`, `phone`, `desktop`, `server`, `cli`, `agent`, `iot`, `workload` (a workload credential, §6c), `other`, `service` (issuer-managed service record, §6b), `connector` (an MCP client's connector token, §6d). `key_protection` ∈ `webcrypto-nonextractable`, `secure-enclave`, `android-keystore`, `tpm`, `os-keychain`, `software`. Self-reported unless `device.attestation` is present (§3a). |
 | `grants` | yes | 1–32 grants; see [evaluation.md](evaluation.md). |
 | `status.status_list` | yes | `{ idx, uri }` — the credential's bit in an IETF OAuth Token Status List. |
 | `ver` | yes | Grant vocabulary version: `1`, or `2` when any grant has `net` (evaluation.md §3.10; a credential with `net` and `ver` 1 is invalid). Issuers use `1` whenever they can, so older verifiers keep accepting those credentials. |
-| `svc` | no | Issuer-managed service purpose (`joined-view`, §6b); only on short-lived access tokens. No device key exists for a service record. |
+| `svc` | no | Issuer-managed service purpose (`joined-view`, §6b; `connector`, §6d); only on short-lived tokens. No device key exists for a service record. |
 | `confirm` | no | `{ gates, every_s }`: the credential authenticates only while the device holds a confirmation (§9) issued within the last `every_s` seconds (300–604 800). `gates` lists the gate entries that confirm it ([evaluation.md](evaluation.md) §3.6). When present, every grant also carries `require.confirmation: true`, so verifiers that predate confirmations deny the credential instead of ignoring this claim. |
 
 Unknown top-level claims MUST be ignored. Unknown **grant** members MUST make that grant deny.
@@ -345,6 +345,35 @@ workload's own OIDC token, under a **trust policy** the account owner created
 
 Verifiers treat it like any device credential (`cnf`, DPoP, status list). Sites MAY show `wl` in
 audit logs and MAY refuse workload credentials for actions they reserve for people.
+
+## 6d. Connector tokens
+
+A connector record (STATUS B17 VX6) is what an owner creates by connecting an MCP client (Claude,
+ChatGPT, Claude Code, …) to a first-party site's MCP server with DBA as the authorization server.
+There is one record per client: a service credential (`kind: "service"`, `purpose: "connector"`)
+with a status-list bit, a synthetic `dev_…` subject, no device key, and one grant per site the
+owner allowed. A consent for another site's MCP URL extends the same record; revoking it (one
+Revoke under Credentials, or a refresh token presented twice) ends every site.
+
+The client receives, per site, a bearer token with header `typ: "at+jwt"` and the payload of an
+access token (§6) plus:
+
+- `svc: "connector"` and `client_id` (the client's CIMD URL or `dbamcp_` id, at most 512 characters);
+- `aud` naming exactly one site (`hashbin.org`), and only that site's grant;
+- `device: { "name": "<client> (connector)", "kind": "connector" }`;
+- a lifetime of at most 3,600 seconds and no `cnf`.
+
+The client renews it with a refresh token for that site, which rotates on every use (ChatGPT's
+stays the same: its known-client entry asks for stable refresh tokens). A record lasts a year from
+its latest consent.
+
+Sites opt in: `createVerifier({ …, acceptConnectorTokens: true })` (or `createSiteAuth`) claims
+`Authorization: Bearer` tokens whose header is `at+jwt` and whose payload says
+`svc: "connector"`, verifies them like access tokens (signature, issuer, audience, time, status
+list) and reports `kind: "connector"`. Without the option they are refused with
+`connector_tokens_not_accepted`; `typ: "any"` never includes them. Sites SHOULD accept them only
+on their MCP endpoint unless they decide otherwise, and MUST still enforce the grant's actions
+and spend caps.
 
 ## 7. Status lists
 

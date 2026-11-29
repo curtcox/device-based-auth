@@ -8,6 +8,7 @@ import { activeSigner, issuerName, jwks } from '../services/issuer.js';
 import { USER_SCOPES } from '../auth/scopes.js';
 import { requireRecentSignIn } from '../auth/reverify.js';
 import { mcpClient, mcpResource, mcpScopes, issueMcpTokens, refreshMcpTokens, clientRedirectAllowed } from './mcp-oauth.js';
+import { connectorSite, connectorActions } from '../services/connectors.js';
 import { ACR } from '../durable-objects/gates.js';
 
 const CODE_SECONDS = 60;
@@ -95,11 +96,13 @@ export async function oidcAuthorize(request, env, auth) {
 async function mcpAuthorize(env, auth, app, body, redirect) {
   requireRecentSignIn(auth, 'connect an app to your account');
   const resource = body.resource ?? mcpResource(env);
-  assert(resource === mcpResource(env), 'invalid_target', `resource must be ${mcpResource(env)}`);
-  const scopes = mcpScopes(body.scope);
+  // DBA's own MCP server, or a first-party site's: a connector record (STATUS B17 VX6).
+  const site = resource === mcpResource(env) ? null : connectorSite(resource);
+  assert(resource === mcpResource(env) || site, 'invalid_target', `resource must be ${mcpResource(env)} or a first-party site's MCP URL`);
+  const scopes = site ? connectorActions(site, body.scope) : mcpScopes(body.scope);
   const id = randomId('code', 12);
   const now = Date.now();
-  await rpc(env.ACCOUNTS, auth.account, 'put-code', { id, code: { kind: 'mcp', client_id: app.client_id, client_name: app.client_name, redirect_uri: body.redirect_uri, code_challenge: body.code_challenge, scope: scopes.join(' '), resource, expires_at: now + CODE_SECONDS * 1000 } });
+  await rpc(env.ACCOUNTS, auth.account, 'put-code', { id, code: { kind: 'mcp', client_id: app.client_id, client_name: app.client_name, redirect_uri: body.redirect_uri, code_challenge: body.code_challenge, scope: scopes.join(' '), resource, ...(site ? { site: site.name } : {}), expires_at: now + CODE_SECONDS * 1000 } });
   const code = await signToken('dbac_', { account: auth.account, id, exp: Math.floor(now / 1000) + CODE_SECONDS }, env.TOKEN_SIGNING_KEY);
   redirect.searchParams.set('code', code);
   redirect.searchParams.set('iss', issuerName(env));
@@ -149,8 +152,9 @@ export async function oidcUserinfo(request, env) {
   const token = header.startsWith('Bearer ') ? header.slice(7) : '';
   let decoded = null;
   try { const { header: h } = decodeJws(token); const key = jwks(env).keys.find(k => k.kid === h.kid); if (h.typ === 'at+jwt' && key) decoded = await verifyJws(token, key); } catch { decoded = null; }
-  // Sign-in access tokens only: an MCP app's token (aud /mcp, key_id) is for the MCP server.
-  if (!decoded || decoded.payload.iss !== issuerName(env) || decoded.payload.exp < Math.floor(Date.now() / 1000) || decoded.payload.key_id !== undefined || decoded.payload.aud === mcpResource(env)) return oauthError('invalid_token', 'Access token is invalid or expired', 401);
+  // Sign-in access tokens only: an MCP app's token (aud /mcp, key_id) is for the MCP server, and a
+  // connector token (svc) for one site's.
+  if (!decoded || decoded.payload.iss !== issuerName(env) || decoded.payload.exp < Math.floor(Date.now() / 1000) || decoded.payload.key_id !== undefined || decoded.payload.svc !== undefined || decoded.payload.aud === mcpResource(env)) return oauthError('invalid_token', 'Access token is invalid or expired', 401);
   const { sub, acct, dev, cid, device_name } = decoded.payload;
   return new Response(JSON.stringify({ sub, acct, ...(dev ? { dev, cid, device_name } : {}) }), { headers: { 'Content-Type': 'application/json', 'Access-Control-Allow-Origin': '*' } });
 }

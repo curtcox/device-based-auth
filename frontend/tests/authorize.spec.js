@@ -71,3 +71,21 @@ test('a local MCP client registered on one loopback port returns on another, aft
   await page.waitForURL(url => url.port === '53111');
   expect(new URL(page.url()).searchParams.get('code')).toMatch(/^dbac_/);
 });
+
+test('an AI client connecting to a site sees that site\'s actions and one connection for all sites (B17 VX6)', async ({ page }) => {
+  const owner = uniqueName('conn');
+  const redirect = 'https://agent.example/oauth/callback';
+  const registered = await (await page.request.post('/oauth/register', { data: { client_name: 'Site Agent', redirect_uris: [redirect] } })).json();
+  await page.route('https://agent.example/**', route => route.fulfill({ status: 200, contentType: 'text/plain', body: 'back at the agent' }));
+  const app = new URLSearchParams({ client_id: registered.client_id, redirect_uri: redirect, response_type: 'code', scope: 'hashbin:content:write balance:read offline_access', state: 'st-c', code_challenge: challenge, code_challenge_method: 'S256', resource: 'https://hashbin.org/mcp' });
+  await page.goto(`/oauth/authorize?${app}`);
+  await page.getByLabel('Local account name').fill(owner);
+  await page.getByRole('button', { name: 'Use local account' }).click();
+  await expect(page.locator('#authorize-root')).toContainText('your hashbin.org account through its MCP server');
+  await expect(page.locator('#app-scopes li')).toHaveCount(2);
+  await expect(page.locator('#app-scopes')).toContainText('Publish content');
+  await expect(page.locator('#connector-note')).toContainText('one Revoke ends it everywhere');
+  await page.getByRole('button', { name: /^Allow / }).click();
+  await page.waitForURL(url => url.hostname === 'agent.example');
+  expect(new URL(page.url()).searchParams.get('code')).toMatch(/^dbac_/);
+});

@@ -1,0 +1,90 @@
+/**
+ * Connector records (STATUS B17 VX6, todo/vendor_integrations.md §4 VX6, todo/anthropic_integration.md
+ * §5.2). An MCP client the owner connects (Claude, ChatGPT, Claude Code, …) gets one record per
+ * client in the owner's account: grants per site, one status-list bit and one Revoke. Each consent
+ * for another site's MCP URL extends the same record. Sites verify the record's tokens offline
+ * with @devicebasedauth/verify (`acceptConnectorTokens: true`); the token has no device key, so it
+ * is a bearer token with compensations: one audience, an hour, revocation through the status list,
+ * rotating refresh tokens with reuse detection.
+ *
+ * The record is a credential record of kind "service", purpose "connector" (like the joined view,
+ * spec/credential.md §6b), so revoking it uses the ordinary status-list and webhook path.
+ */
+import { assert } from '../utils/errors.js';
+import { randomId } from '../utils/ids.js';
+import { FIRST_PARTY } from './first-party.js';
+import { siteDiscovery } from './site-discovery.js';
+import { activeSigner, issuerName } from './issuer.js';
+import { signConnectorToken } from '../../packages/verify/src/issuer.js';
+
+/** Connector access tokens last an hour (AN §5.2). */
+export const CONNECTOR_TOKEN_SECONDS = 3600;
+/** A record lasts a year from its latest consent; after that the client connects again. */
+export const CONNECTOR_LIFETIME = 365 * 86400;
+/** At most this many live connector records per account. */
+export const MAX_CONNECTORS = 25;
+
+// subetha answers MCP on its own host and on mcp.subetha.us (subetha workers/api/src/mcp.ts).
+const EXTRA_RESOURCES = { 'subetha.us': ['https://mcp.subetha.us/mcp'] };
+
+/** The sites an MCP client can connect to through DBA, with the MCP URLs that name them. */
+export const CONNECTOR_SITES = Object.freeze(FIRST_PARTY.filter(s => s.namespace !== 'dba').map(site => ({
+  site, resources: [siteDiscovery(site).mcp_url, ...(EXTRA_RESOURCES[site.name] || [])]
+})));
+
+/** The first-party site whose MCP URL this is, or null. */
+export function connectorSite(resource) {
+  return CONNECTOR_SITES.find(s => s.resources.includes(resource))?.site ?? null;
+}
+
+/** Read-only actions a client gets when it asks for none: the site's service reads. */
+export function defaultConnectorActions(site) {
+  return site.catalog.filter(e => e.service === true).map(e => e.action);
+}
+
+/**
+ * The site actions an authorization asks for. Scope values may be full actions
+ * ("hashbin:content:write") or the site's own names ("content:write"); `openid` and
+ * `offline_access` are ignored, and none means the read-only default. Sign-in is never granted.
+ */
+export function connectorActions(site, scope) {
+  const asked = String(scope ?? '').split(' ').filter(s => s && s !== 'openid' && s !== 'offline_access');
+  if (!asked.length) return defaultConnectorActions(site);
+  const full = asked.map(s => s.startsWith(`${site.namespace}:`) ? s : `${site.namespace}:${s}`);
+  const allowed = new Set(site.catalog.map(e => e.action).filter(a => a !== `${site.namespace}:session`));
+  assert(full.every(a => allowed.has(a)), 'invalid_scope', `scope may only list ${site.name} actions: ${[...allowed].map(a => a.slice(site.namespace.length + 1)).join(', ')}`);
+  return [...new Set(full)];
+}
+
+/** What the consent page shows for a site resource. */
+export function describeConnectorSite(site) {
+  return {
+    site: site.name, description: site.description,
+    actions: Object.fromEntries(site.catalog.filter(e => e.action !== `${site.namespace}:session`).map(e => [e.action.slice(site.namespace.length + 1), e.description])),
+    default_actions: defaultConnectorActions(site).map(a => a.slice(site.namespace.length + 1))
+  };
+}
+
+/** The record's actions on one site, space-separated (the token response's `scope`). */
+export function connectorScope(record, siteName) {
+  const ns = FIRST_PARTY.find(s => s.name === siteName)?.namespace;
+  return record.grants.flatMap(g => g.actions).filter(a => a.startsWith(`${ns}:`)).join(' ');
+}
+
+/**
+ * Sign an hour's token for one site from a live record. The token carries only that site's
+ * grant, the record's status entry and the client that holds it.
+ */
+export async function connectorToken(env, account, record, siteName, now = Date.now()) {
+  assert(record.kind === 'service' && record.purpose === 'connector' && !record.revoked_at && record.exp * 1000 > now && record.aud.includes(siteName), 'invalid_grant', 'This connection was revoked or has expired', 400);
+  const site = FIRST_PARTY.find(s => s.name === siteName);
+  const grants = record.grants.filter(g => g.actions.every(a => a.startsWith(`${site.namespace}:`)));
+  assert(grants.length, 'invalid_grant', 'This connection has no grant for that site', 400);
+  const iat = Math.floor(now / 1000);
+  return signConnectorToken({
+    iss: issuerName(env), sub: record.device_id, acct: account, aud: [siteName], cid: record.cid, jti: randomId('ctk'),
+    iat, nbf: iat, exp: Math.min(record.exp, iat + CONNECTOR_TOKEN_SECONDS), ver: 1,
+    svc: 'connector', client_id: record.client_id, device: { name: record.device.name, kind: 'connector' }, grants,
+    status: { status_list: { uri: record.status.uri, idx: record.status.idx } }
+  }, await activeSigner(env));
+}

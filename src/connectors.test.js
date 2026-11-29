@@ -1,0 +1,138 @@
+import { describe, it, expect, beforeEach } from 'vitest';
+import { testEnv, call, worker, meter, ORIGIN } from '../test-utils/env.js';
+import { sha256b64u, createVerifier, createSiteAuth, decodeJws } from '../packages/verify/src/index.js';
+import { clearCimdCache } from './auth/cimd.js';
+import { price } from './utils/pricing.js';
+import { OPERATIONS } from './utils/cost-policy.js';
+
+// STATUS B17 VX6 (todo/vendor_integrations.md §4, todo/anthropic_integration.md §5.2): connector
+// records. One record per MCP client, grants per first-party site, one status bit, one Revoke.
+
+const verifier = 'v'.repeat(50);
+const CLAUDE = 'https://claude.ai/oauth/mcp-oauth-client-metadata';
+const CLAUDE_CB = 'https://claude.ai/api/mcp/auth_callback';
+const CHATGPT = 'https://chatgpt.com/oauth/client.json';
+const CHATGPT_CB = 'https://chatgpt.com/connector_platform_oauth_redirect';
+let env; let challenge;
+const fetcher = (url, init) => worker.fetch(new Request(url, init), env);
+beforeEach(async () => {
+  clearCimdCache();
+  env = await testEnv(); challenge = await sha256b64u(verifier);
+  const docs = new Map([[CLAUDE, { client_id: CLAUDE, redirect_uris: [CLAUDE_CB] }], [CHATGPT, { client_id: CHATGPT, redirect_uris: [CHATGPT_CB] }]]);
+  env.CIMD_FETCH = async url => { const doc = docs.get(String(url)); return doc ? new Response(JSON.stringify(doc), { headers: { 'Content-Type': 'application/json' } }) : new Response('nope', { status: 404 }); };
+  await call(env, 'POST', '/api/v1/dev/deposit', { auth: 'alice', body: { amount_microdollars: 1_000_000 } });
+});
+
+const form = params => worker.fetch(new Request(`${ORIGIN}/oauth/token`, { method: 'POST', headers: { 'Content-Type': 'application/x-www-form-urlencoded' }, body: new URLSearchParams(params) }), env).then(async r => ({ status: r.status, body: await r.json() }));
+async function connect(resource, scope, client_id = CLAUDE, redirect_uri = CLAUDE_CB, before = () => {}) {
+  const approved = await call(env, 'POST', '/oauth/authorize', { auth: 'alice', body: { client_id, redirect_uri, response_type: 'code', code_challenge: challenge, code_challenge_method: 'S256', state: 's', resource, approve: true, ...(scope ? { scope } : {}) } });
+  if (approved.status !== 200) return approved;
+  const code = new URL(approved.body.redirect).searchParams.get('code');
+  before();
+  return form({ grant_type: 'authorization_code', code, client_id, redirect_uri, code_verifier: verifier, resource });
+}
+const balance = async () => (await call(env, 'GET', '/api/v1/account', { auth: 'alice' })).body.balance_microdollars;
+const site = (audience, namespace, scopes) => createSiteAuth({ issuer: ORIGIN, audience, namespace, scopes, linkedUser: async acct => `${namespace}-${acct}`, fetch: fetcher, acceptConnectorTokens: true });
+const bearer = (token, url = 'https://hashbin.org/mcp') => new Request(url, { method: 'POST', headers: { Authorization: `Bearer ${token}` } });
+
+describe('connector records', () => {
+  it('Claude connects to hashbin: a one-site, one-hour bearer token the site verifies offline', async () => {
+    const before = await balance();
+    const tokens = await connect('https://hashbin.org/mcp', 'balance:read content:write offline_access');
+    expect(tokens.status).toBe(200);
+    expect(await balance()).toBe(before - price('issue'));
+    expect(tokens.body).toMatchObject({ token_type: 'Bearer', expires_in: 3600, scope: 'hashbin:balance:read hashbin:content:write' });
+    expect(tokens.body.refresh_token).toMatch(/^dbar_/);
+    const { header, payload } = decodeJws(tokens.body.access_token);
+    expect(header.typ).toBe('at+jwt');
+    expect(payload).toMatchObject({ aud: ['hashbin.org'], acct: 'alice', svc: 'connector', client_id: CLAUDE, device: { kind: 'connector', name: 'Claude (connector)' }, grants: [{ actions: ['hashbin:balance:read', 'hashbin:content:write'] }] });
+    expect(payload.exp - payload.iat).toBe(3600);
+    expect(payload.cnf).toBeUndefined();
+    // It is not a sign-in token.
+    const userinfo = await worker.fetch(new Request(`${ORIGIN}/oauth/userinfo`, { headers: { Authorization: `Bearer ${tokens.body.access_token}` } }), env);
+    expect(userinfo.status).toBe(401);
+
+    const hashbin = site('hashbin.org', 'hashbin', ['balance:read', 'content:write', 'content:delete']);
+    const result = await hashbin.authenticate(bearer(tokens.body.access_token));
+    expect(result).toMatchObject({ ok: true, kind: 'connector', userId: 'hashbin-alice', scopes: ['balance:read', 'content:write'], session: false });
+    expect(hashbin.allows(result, 'content:delete')).toBe(false);
+    // A site that has not opted in refuses them; another site's audience check refuses too.
+    const plain = createVerifier({ issuer: ORIGIN, audience: 'hashbin.org', fetch: fetcher });
+    expect(await plain.authenticateRequest(bearer(tokens.body.access_token))).toMatchObject({ ok: false, code: 'connector_tokens_not_accepted' });
+    expect(await site('cronly.org', 'cronly', ['read']).authenticate(bearer(tokens.body.access_token))).toMatchObject({ ok: false, code: 'wrong_audience' });
+  });
+
+  it('a second site extends the same record; the default is read-only; sign-in is never granted', async () => {
+    const first = await connect('https://hashbin.org/mcp');
+    expect(first.body.scope).toBe('hashbin:balance:read hashbin:transactions:read');
+    const before = await balance();
+    const second = await connect('https://mcp.subetha.us/mcp', 'account:read');
+    expect(second.status).toBe(200);
+    expect(await balance()).toBe(before - price('issue'));
+    const a = decodeJws(first.body.access_token).payload; const b = decodeJws(second.body.access_token).payload;
+    expect(b.cid).toBe(a.cid);
+    expect(b).toMatchObject({ aud: ['subetha.us'], grants: [{ actions: ['subetha:account:read'] }] });
+    const listed = (await call(env, 'GET', '/api/v1/credentials', { auth: 'alice' })).body.items.find(c => c.cid === a.cid);
+    expect(listed).toMatchObject({ kind: 'service', purpose: 'connector', aud: ['hashbin.org', 'subetha.us'] });
+    expect((await connect('https://cronly.org/mcp', 'session')).body.code).toBe('invalid_scope');
+    expect((await connect('https://evil.example/mcp')).body.code).toBe('invalid_target');
+    // DBA's own MCP server still makes an API-key style connection, not a connector record.
+    const own = await connect(`${ORIGIN}/mcp`);
+    expect(decodeJws(own.body.access_token).payload.svc).toBeUndefined();
+  });
+
+  it('refresh rotates; an old refresh token revokes the whole record, which sites see in the status list', async () => {
+    const tokens = await connect('https://hashbin.org/mcp', 'balance:read');
+    await connect('https://cronly.org/mcp', 'read');
+    const before = await balance();
+    const refreshed = await form({ grant_type: 'refresh_token', refresh_token: tokens.body.refresh_token, client_id: CLAUDE, resource: 'https://hashbin.org/mcp' });
+    expect(refreshed.status).toBe(200);
+    expect(await balance()).toBe(before - price('token'));
+    expect(refreshed.body.refresh_token).not.toBe(tokens.body.refresh_token);
+    expect(decodeJws(refreshed.body.access_token).payload.aud).toEqual(['hashbin.org']);
+    // The wrong client, or another site's resource, is refused without harming the record.
+    expect((await form({ grant_type: 'refresh_token', refresh_token: refreshed.body.refresh_token, client_id: CHATGPT })).body.error).toBe('invalid_grant');
+    expect((await form({ grant_type: 'refresh_token', refresh_token: refreshed.body.refresh_token, client_id: CLAUDE, resource: 'https://cronly.org/mcp' })).body.error).toBe('invalid_grant');
+    // Reuse of the first refresh token: everything stops.
+    expect((await form({ grant_type: 'refresh_token', refresh_token: tokens.body.refresh_token, client_id: CLAUDE })).body.error).toBe('invalid_grant');
+    expect((await form({ grant_type: 'refresh_token', refresh_token: refreshed.body.refresh_token, client_id: CLAUDE })).body.error).toBe('invalid_grant');
+    expect(await site('hashbin.org', 'hashbin', ['balance:read']).authenticate(bearer(refreshed.body.access_token))).toMatchObject({ ok: false, code: 'revoked' });
+    // Connecting again makes a new record.
+    const again = await connect('https://hashbin.org/mcp');
+    expect(decodeJws(again.body.access_token).payload.cid).not.toBe(decodeJws(tokens.body.access_token).payload.cid);
+  });
+
+  it('one Revoke in the dashboard ends every site; ChatGPT keeps a stable refresh token', async () => {
+    const tokens = await connect('https://cronly.org/mcp', 'read run', CHATGPT, CHATGPT_CB);
+    expect(tokens.status).toBe(200);
+    const again = await form({ grant_type: 'refresh_token', refresh_token: tokens.body.refresh_token, client_id: CHATGPT });
+    expect(again.body.refresh_token).toBe(tokens.body.refresh_token);
+    expect((await form({ grant_type: 'refresh_token', refresh_token: tokens.body.refresh_token, client_id: CHATGPT })).status).toBe(200);
+    const { cid } = decodeJws(tokens.body.access_token).payload;
+    expect((await call(env, 'DELETE', `/api/v1/credentials/${cid}`, { auth: 'alice' })).status).toBe(200);
+    expect((await form({ grant_type: 'refresh_token', refresh_token: tokens.body.refresh_token, client_id: CHATGPT })).body.error).toBe('invalid_grant');
+    expect(await site('cronly.org', 'cronly', ['read', 'run']).authenticate(bearer(again.body.access_token, 'https://cronly.org/mcp'))).toMatchObject({ ok: false, code: 'revoked' });
+  });
+
+  it('the consent page learns the site and its actions', async () => {
+    const described = await call(env, 'GET', `/oauth/client?client_id=${encodeURIComponent(CLAUDE)}&resource=${encodeURIComponent('https://hashbin.org/mcp')}`);
+    expect(described.body).toMatchObject({ resource: 'https://hashbin.org/mcp', connector: { site: 'hashbin.org', default_actions: ['balance:read', 'transactions:read'] } });
+    expect(described.body.connector.actions['content:write']).toMatch(/Publish/);
+    expect(described.body.connector.actions.session).toBeUndefined();
+  });
+
+  it('costs: each consent is an issuance, a refresh is a token', async () => {
+    const m = meter(env);
+    const within = (op, got) => {
+      expect(got.doRequests, `${op} DO requests: ${got.ops.join(' ')}`).toBeLessThanOrEqual(OPERATIONS[op].doRequests);
+      expect(got.rowWrites, `${op} rows written`).toBeLessThanOrEqual(OPERATIONS[op].rowWrites);
+    };
+    const first = await connect('https://hashbin.org/mcp', undefined, CLAUDE, CLAUDE_CB, () => m.reset());
+    within('issue', m.read());
+    await connect('https://cronly.org/mcp', undefined, CLAUDE, CLAUDE_CB, () => m.reset());
+    within('issue', m.read());
+    m.reset();
+    expect((await form({ grant_type: 'refresh_token', refresh_token: first.body.refresh_token, client_id: CLAUDE })).status).toBe(200);
+    within('token', m.read());
+  });
+});

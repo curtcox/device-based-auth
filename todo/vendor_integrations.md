@@ -517,5 +517,16 @@ Pass-through: Google Workspace Scaled Tier per-call charges, only on routes that
   its tools and publishes a `dba-tools/1` catalog (cronly `3f3db6a`, hashbin `ad0f370`, subetha
   `8b9aa97`); DBA vendors them in `spec/tools/` (`scripts/sync-tool-catalogs.mjs`) and generates
   its own (`src/services/tool-catalog.js`).
-- **Next**: `setup-dba` in its own repository; VX6 connector records and confidential clients; then the connector pass on each site and the wave-0
-  proof sample.
+- **2026-11-29, connector records (VX6).** `src/services/connectors.js`,
+  `src/durable-objects/account/connectors.js`, spec §6d, `src/connectors.test.js`. `/oauth/authorize`
+  takes a first-party site's MCP URL as `resource` (scope: that site's actions, default its service
+  reads); the record is a service credential (`purpose: "connector"`) per client, so Revoke and the
+  status list work as for any credential; refresh tokens are per site, rotate (stable for ChatGPT)
+  and revoke the record on reuse. `@devicebasedauth/verify` takes them with
+  `acceptConnectorTokens: true`. Decisions: `aud` is the site name (what the verifier and grants
+  already use), not the MCP URL; every consent is charged `issue` and every refresh `token` (no new
+  price); a record lasts a year from its latest consent; DBA's own `/mcp` stays an API-key style
+  connection. Not yet: the consent screen offering the other sites at once, the Python and Go
+  verifiers, confidential clients, inbound assertions.
+- **Next**: the connector pass on each site (accept connector tokens on `/mcp`, metadata naming
+  DBA); `setup-dba` in its own repository; the wave-0 proof sample.

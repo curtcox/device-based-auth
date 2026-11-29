@@ -104,25 +104,33 @@ function redirectMatches(registered, presented) {
 
 /** An MCP client asks to act for the account with some of its API scopes. */
 async function appConsent() {
-  const client = await api(`/oauth/client?client_id=${encodeURIComponent(request.client_id)}`, { auth: false }).catch(error => ({ error }));
+  const query = `client_id=${encodeURIComponent(request.client_id)}${request.resource ? `&resource=${encodeURIComponent(request.resource)}` : ''}`;
+  const client = await api(`/oauth/client?${query}`, { auth: false }).catch(error => ({ error }));
   if (client.error) { replace(root, notice('error', 'This app registration is not valid. Ask the app to connect again.')); return; }
   if (!client.redirect_uris.some(r => redirectMatches(r, request.redirect_uri))) { replace(root, notice('error', `The return address ${request.redirect_uri} is not one this app registered. For your safety you will not be sent there.`)); return; }
-  const asked = (request.scope || '').split(' ').filter(s => s && s !== 'openid' && s !== 'offline_access');
-  const scopes = asked.length ? asked : client.default_scopes;
-  const unknown = scopes.filter(s => !client.scopes[s]);
+  // A connector for one of the sites (hashbin, cronly, subetha): its own actions, not DBA's scopes.
+  const site = client.connector;
+  const known = site ? site.actions : client.scopes;
+  const bare = s => site && s.startsWith(`${site.site.split('.')[0]}:`) ? s.slice(s.indexOf(':') + 1) : s;
+  const asked = (request.scope || '').split(' ').filter(s => s && s !== 'openid' && s !== 'offline_access').map(bare);
+  const scopes = asked.length ? asked : site ? site.default_actions : client.default_scopes;
+  const unknown = scopes.filter(s => !known[s]);
+  const target = site ? `your ${site.site} account through its MCP server` : 'your devicebasedauth.org account through the MCP server, the way an API key would';
   const out = h('div', {});
   const decide = decider(out);
   replace(root,
     h('div', { class: 'panel' },
       h('h2', { id: 'client-name' }, client.client_name),
       client.known
-        ? h('p', { id: 'known-client' }, h('strong', {}, `${client.client_name} by ${client.known.vendor}`), ` — ${client.known.consent} It wants to use your devicebasedauth.org account through the MCP server, the way an API key would.`)
-        : h('p', {}, 'An app that calls itself ', h('strong', {}, client.client_name), ' wants to use your devicebasedauth.org account through the MCP server, the way an API key would. The name is the app’s own claim; check the return address below.'),
+        ? h('p', { id: 'known-client' }, h('strong', {}, `${client.client_name} by ${client.known.vendor}`), ` — ${client.known.consent} It wants to use ${target}.`)
+        : h('p', {}, 'An app that calls itself ', h('strong', {}, client.client_name), ` wants to use ${target}. The name is the app’s own claim; check the return address below.`),
       client.loopback_only ? notice('warn', 'This app can only receive the answer on this computer (a local address). Allow it only if you just started it yourself, here.') : null,
       h('h3', {}, 'It will be able to'),
-      h('ul', { id: 'app-scopes' }, scopes.map(s => h('li', {}, h('code', {}, s), ` — ${client.scopes[s] || 'unknown permission (the request will be refused)'}`))),
+      h('ul', { id: 'app-scopes' }, scopes.map(s => h('li', {}, h('code', {}, s), ` — ${known[s] || 'unknown permission (the request will be refused)'}`))),
       unknown.length ? notice('error', 'This request names permissions that do not exist and will be refused.') : null,
-      h('p', { class: 'small muted' }, 'Reads it makes are paid from your balance like an API key’s. It appears under API keys in the dashboard, where you can revoke it at any time; it stops working at once.'),
+      site
+        ? h('p', { class: 'small muted', id: 'connector-note' }, `Connecting is paid from your devicebasedauth.org balance as an issuance, and each hourly refresh as a token. ${client.client_name} gets one connection for all the sites you allow; it appears under Credentials, where one Revoke ends it everywhere within minutes.`)
+        : h('p', { class: 'small muted' }, 'Reads it makes are paid from your balance like an API key’s. It appears under API keys in the dashboard, where you can revoke it at any time; it stops working at once.'),
       h('p', { class: 'small muted' }, 'Signed in as ', signedInLabel(), '. You will return to ', h('span', { class: 'mono', id: 'return-origin' }, new URL(request.redirect_uri).origin), '.'),
       h('div', { class: 'actions' },
         h('button', { type: 'button', id: 'allow', onclick: () => decide(true) }, `Allow ${client.client_name}`),
