@@ -498,6 +498,8 @@ Pass-through: Google Workspace Scaled Tier per-call charges, only on routes that
   ambiguous; link verification and probes are free (bounded operator costs); vendor access tokens
   are cached only in the account object's memory; Google `workspace` (delegation) links and the
   exchange's bearer form are not offered yet; the link monthly cap is left to the broker (VX10).
-- **Next**: Python/Go ports of `standard-webhooks.json`; `dba workload token` and `setup-dba`;
-  VX6 (CIMD, known clients, connector records); then the sibling-repo pieces (VX8 catalogs, VX4(b)
+- **2026-11-29, later.** Python and Go ports of the Standard Webhooks verifier. VX6 first part:
+  `src/auth/known-clients.js`, `src/auth/cimd.js`, loopback redirects on any port, discovery
+  additions, consent page for CIMD and known clients.
+- **Next**: `dba workload token` and `setup-dba`; VX6 connector records and confidential clients; then the sibling-repo pieces (VX8 catalogs, VX4(b)
   ingest, VX11 `webhook` mode) and the wave-0 proof sample.

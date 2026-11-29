@@ -1,0 +1,79 @@
+/**
+ * Client ID Metadata Documents (STATUS B17 VX6; draft-ietf-oauth-client-id-metadata-document, the
+ * MCP authorization spec's preferred registration): an `https` URL is the client_id, and DBA
+ * fetches the JSON document there for the client's name and redirect URIs. Safeguards: https on
+ * port 443 only, no IP-literal or local host names, no redirects, 5-second timeout, 16 KiB cap,
+ * `client_id` in the document must equal its URL, public clients only. Documents are cached per
+ * isolate by their max-age (60 s to 1 h). Only the authorization step fetches; the token endpoint
+ * never does (it compares the client_id stored with the code).
+ */
+import { cleanRedirectUri } from '../api/mcp-oauth.js';
+import { knownClientByCimd, redirectsAllowedFor } from './known-clients.js';
+
+const MAX_BYTES = 16384;
+const TIMEOUT_MS = 5000;
+const cache = new Map();
+
+/** Is this client_id a CIMD URL we would fetch? (Cheap shape check; no fetch.) */
+export function isCimdClientId(value) {
+  if (typeof value !== 'string' || value.length > 512 || !value.startsWith('https://')) return false;
+  let url;
+  try { url = new URL(value); } catch { return false; }
+  const host = url.hostname;
+  // IP literals and single-label or local names could point inside a network; refuse them.
+  if (/^[\d.]+$/.test(host) || host.startsWith('[') || !host.includes('.') || /\.(local|localhost|internal|lan|home|corp|test|invalid)$/.test(host) || host === 'localhost') return false;
+  return url.port === '' && !url.username && !url.password && !url.hash && url.pathname !== '/';
+}
+
+async function readCapped(response) {
+  const reader = response.body?.getReader();
+  if (!reader) return '';
+  const chunks = []; let size = 0;
+  while (true) {
+    const { value, done } = await reader.read();
+    if (done) break;
+    size += value.length;
+    if (size > MAX_BYTES) { await reader.cancel(); throw new Error('too large'); }
+    chunks.push(value);
+  }
+  const bytes = new Uint8Array(size); let offset = 0;
+  for (const c of chunks) { bytes.set(c, offset); offset += c.length; }
+  return new TextDecoder().decode(bytes);
+}
+
+/**
+ * Resolve a CIMD client: { client_id, client_name, redirect_uris, known? } or null when the URL is
+ * not acceptable, the document cannot be fetched or does not describe itself.
+ * @param {object} env
+ * @param {string} clientId
+ * @param {{ now?: number }} [options]
+ */
+export async function cimdClient(env, clientId, { now = Date.now() } = {}) {
+  if (!isCimdClientId(clientId)) return null;
+  const hit = cache.get(clientId);
+  if (hit && hit.until > now) return hit.client;
+  let doc; let ttl;
+  try {
+    const response = await (env.CIMD_FETCH || fetch)(clientId, { redirect: 'manual', headers: { Accept: 'application/json', 'User-Agent': 'devicebasedauth.org-oauth/1' }, signal: AbortSignal.timeout(TIMEOUT_MS) });
+    if (response.status !== 200) return null;
+    doc = JSON.parse(await readCapped(response));
+    const maxAge = Number((response.headers.get('Cache-Control') || '').match(/max-age=(\d+)/)?.[1] ?? 300);
+    ttl = Math.min(Math.max(maxAge, 60), 3600) * 1000;
+  } catch { return null; }
+  if (!doc || typeof doc !== 'object' || doc.client_id !== clientId) return null;
+  if ((doc.token_endpoint_auth_method ?? 'none') !== 'none') return null;
+  let redirects;
+  try {
+    if (!Array.isArray(doc.redirect_uris) || doc.redirect_uris.length < 1 || doc.redirect_uris.length > 10) return null;
+    redirects = [...new Set(doc.redirect_uris.map(cleanRedirectUri))];
+  } catch { return null; }
+  const known = knownClientByCimd(clientId);
+  if (known && !redirectsAllowedFor(known, redirects)) return null;
+  const name = known?.name ?? (String(doc.client_name ?? new URL(clientId).hostname).replace(/[\p{Cc}\p{Cf}]/gu, '').trim().slice(0, 80) || new URL(clientId).hostname);
+  const client = { client_id: clientId, client_name: name, redirect_uris: redirects, cimd: true, ...(known ? { known: { id: known.id, vendor: known.vendor, consent: known.consent } } : {}) };
+  cache.set(clientId, { client, until: now + ttl });
+  return client;
+}
+
+/** Tests: forget cached documents. */
+export function clearCimdCache() { cache.clear(); }

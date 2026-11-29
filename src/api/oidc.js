@@ -7,7 +7,7 @@ import { sha256b64u, signJws, decodeJws, verifyJws } from '../../packages/verify
 import { activeSigner, issuerName, jwks } from '../services/issuer.js';
 import { USER_SCOPES } from '../auth/scopes.js';
 import { requireRecentSignIn } from '../auth/reverify.js';
-import { mcpClient, mcpResource, mcpScopes, issueMcpTokens, refreshMcpTokens } from './mcp-oauth.js';
+import { mcpClient, mcpResource, mcpScopes, issueMcpTokens, refreshMcpTokens, clientRedirectAllowed } from './mcp-oauth.js';
 import { ACR } from '../durable-objects/gates.js';
 
 const CODE_SECONDS = 60;
@@ -25,7 +25,8 @@ export function oidcConfiguration(env) {
     userinfo_endpoint: `${env.APP_ORIGIN}/oauth/userinfo`, jwks_uri: `${env.APP_ORIGIN}/.well-known/jwks.json`, registration_endpoint: `${env.APP_ORIGIN}/oauth/register`,
     response_types_supported: ['code'], response_modes_supported: ['query'], grant_types_supported: ['authorization_code', 'refresh_token'],
     subject_types_supported: ['public'], id_token_signing_alg_values_supported: ['ES256'], code_challenge_methods_supported: ['S256'],
-    token_endpoint_auth_methods_supported: ['none'], scopes_supported: [...SCOPES, ...USER_SCOPES], authorization_response_iss_parameter_supported: true,
+    token_endpoint_auth_methods_supported: ['none'], scopes_supported: [...SCOPES, 'offline_access', ...USER_SCOPES], authorization_response_iss_parameter_supported: true,
+    client_id_metadata_document_supported: true,
     claims_supported: ['iss', 'sub', 'aud', 'exp', 'iat', 'auth_time', 'nonce', 'amr', 'acr', 'dba_gates', 'acct', 'dev', 'cid', 'device_name'],
     acr_values_supported: [ACR.gated, ACR.gatedTimeout, ACR.session], claims_parameter_supported: false
   }), { headers: { 'Content-Type': 'application/json', 'Cache-Control': 'public, max-age=3600', 'Access-Control-Allow-Origin': '*' } });
@@ -51,7 +52,7 @@ async function client(env, clientId, redirectUri) {
 export async function oidcAuthorize(request, env, auth) {
   const body = await readJson(request);
   const app = await mcpClient(env, body.client_id);
-  if (app) assert(app.redirect_uris.includes(body.redirect_uri), 'invalid_redirect_uri', 'redirect_uri is not registered for this client', 400);
+  if (app) assert(typeof body.redirect_uri === 'string' && clientRedirectAllowed(app, body.redirect_uri), 'invalid_redirect_uri', 'redirect_uri is not registered for this client', 400);
   const audience = app ? null : await client(env, body.client_id, body.redirect_uri);
   const redirect = new URL(body.redirect_uri);
   // Registration refuses other schemes; this also covers records stored before it did.

@@ -57,3 +57,17 @@ test('an MCP app registers, the owner sees its permissions and return address, a
   expect(back.searchParams.get('code')).toMatch(/^dbac_/);
   expect(back.searchParams.get('state')).toBe('st-9');
 });
+
+test('a local MCP client registered on one loopback port returns on another, after a warning (B17 VX6)', async ({ page }) => {
+  const owner = uniqueName('loop');
+  const registered = await (await page.request.post('/oauth/register', { data: { client_name: 'Claude Code', redirect_uris: ['http://localhost:7777/callback'] } })).json();
+  await page.route('http://127.0.0.1:53111/**', route => route.fulfill({ status: 200, contentType: 'text/plain', body: 'back in the CLI' }));
+  const app = new URLSearchParams({ client_id: registered.client_id, redirect_uri: 'http://127.0.0.1:53111/callback', response_type: 'code', state: 'st-l', code_challenge: challenge, code_challenge_method: 'S256', resource: 'http://localhost:8787/mcp' });
+  await page.goto(`/oauth/authorize?${app}`);
+  await page.getByLabel('Local account name').fill(owner);
+  await page.getByRole('button', { name: 'Use local account' }).click();
+  await expect(page.locator('#authorize-root')).toContainText('only receive the answer on this computer');
+  await page.getByRole('button', { name: /^Allow / }).click();
+  await page.waitForURL(url => url.port === '53111');
+  expect(new URL(page.url()).searchParams.get('code')).toMatch(/^dbac_/);
+});

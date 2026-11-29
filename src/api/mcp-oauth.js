@@ -20,10 +20,14 @@ import { USER_SCOPES } from '../auth/scopes.js';
 import { DBA_SCOPES } from '../services/first-party.js';
 import { signJws, decodeJws, verifyJws } from '../../packages/verify/src/jose.js';
 import { activeSigner, issuerName, jwks } from '../services/issuer.js';
+import { cimdClient, isCimdClientId } from '../auth/cimd.js';
+import { redirectMatches, isLoopback } from '../auth/known-clients.js';
 
 export const MCP_CLIENT_PREFIX = 'dbamcp_';
 export const REFRESH_PREFIX = 'dbar_';
 export const MCP_ACCESS_SECONDS = 3600;
+/** Does a client accept this redirect (exact, or loopback with any port)? */
+export const clientRedirectAllowed = (client, redirectUri) => client.redirect_uris.some(r => redirectMatches(r, redirectUri));
 /** Read-only scopes, granted when a client asks for none. */
 export const MCP_DEFAULT_SCOPES = Object.freeze(['account:read', 'credentials:read', 'transactions:read']);
 const MAX_REDIRECTS = 5;
@@ -83,8 +87,12 @@ export async function registerClient(request, env) {
   }
 }
 
-/** Decode a registered MCP client id; null when it is not one or the signature fails. */
+/**
+ * Decode a registered MCP client id, or resolve a Client ID Metadata Document URL (VX6); null
+ * when it is neither or does not check out.
+ */
 export async function mcpClient(env, clientId) {
+  if (isCimdClientId(clientId)) return cimdClient(env, clientId);
   if (typeof clientId !== 'string' || !clientId.startsWith(MCP_CLIENT_PREFIX)) return null;
   const data = await verifyToken(clientId, MCP_CLIENT_PREFIX, env.TOKEN_SIGNING_KEY, 8192);
   if (!data || typeof data.n !== 'string' || !Array.isArray(data.r)) return null;
@@ -95,7 +103,9 @@ export async function mcpClient(env, clientId) {
 export async function describeClient(request, env) {
   const client = await mcpClient(env, new URL(request.url).searchParams.get('client_id'));
   assert(client, 'invalid_client', 'Unknown or invalid client_id', 404);
-  return { kind: 'mcp', client_name: client.client_name, redirect_uris: client.redirect_uris, resource: mcpResource(env), scopes: Object.fromEntries(USER_SCOPES.map(s => [s, DBA_SCOPES[s]])), default_scopes: MCP_DEFAULT_SCOPES };
+  // The consent page shows where the code goes, and warns when only this computer can receive it.
+  const loopbackOnly = client.redirect_uris.every(r => isLoopback(new URL(r)));
+  return { kind: 'mcp', client_name: client.client_name, redirect_uris: client.redirect_uris, redirect_hosts: [...new Set(client.redirect_uris.map(r => new URL(r).host))], loopback_only: loopbackOnly, registration: client.cimd ? 'cimd' : 'dcr', known: client.known ?? null, resource: mcpResource(env), scopes: Object.fromEntries(USER_SCOPES.map(s => [s, DBA_SCOPES[s]])), default_scopes: MCP_DEFAULT_SCOPES };
 }
 
 /** The scopes an MCP authorization asks for: DBA scopes only; none means read-only defaults. */

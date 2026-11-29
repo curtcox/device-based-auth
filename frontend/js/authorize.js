@@ -93,11 +93,20 @@ function decider(out) {
   return decide;
 }
 
+/** Exact, or both on a loopback address with the same path (any port): the server's own rule. */
+function redirectMatches(registered, presented) {
+  if (registered === presented) return true;
+  try {
+    const a = new URL(registered); const b = new URL(presented); const loop = u => u.protocol === 'http:' && ['localhost', '127.0.0.1', '[::1]'].includes(u.hostname);
+    return loop(a) && loop(b) && a.pathname === b.pathname && a.search === b.search && !b.hash;
+  } catch { return false; }
+}
+
 /** An MCP client asks to act for the account with some of its API scopes. */
 async function appConsent() {
   const client = await api(`/oauth/client?client_id=${encodeURIComponent(request.client_id)}`, { auth: false }).catch(error => ({ error }));
   if (client.error) { replace(root, notice('error', 'This app registration is not valid. Ask the app to connect again.')); return; }
-  if (!client.redirect_uris.includes(request.redirect_uri)) { replace(root, notice('error', `The return address ${request.redirect_uri} is not one this app registered. For your safety you will not be sent there.`)); return; }
+  if (!client.redirect_uris.some(r => redirectMatches(r, request.redirect_uri))) { replace(root, notice('error', `The return address ${request.redirect_uri} is not one this app registered. For your safety you will not be sent there.`)); return; }
   const asked = (request.scope || '').split(' ').filter(s => s && s !== 'openid' && s !== 'offline_access');
   const scopes = asked.length ? asked : client.default_scopes;
   const unknown = scopes.filter(s => !client.scopes[s]);
@@ -106,7 +115,10 @@ async function appConsent() {
   replace(root,
     h('div', { class: 'panel' },
       h('h2', { id: 'client-name' }, client.client_name),
-      h('p', {}, 'An app that calls itself ', h('strong', {}, client.client_name), ' wants to use your devicebasedauth.org account through the MCP server, the way an API key would. The name is the app’s own claim; check the return address below.'),
+      client.known
+        ? h('p', { id: 'known-client' }, h('strong', {}, `${client.client_name} by ${client.known.vendor}`), ` — ${client.known.consent} It wants to use your devicebasedauth.org account through the MCP server, the way an API key would.`)
+        : h('p', {}, 'An app that calls itself ', h('strong', {}, client.client_name), ' wants to use your devicebasedauth.org account through the MCP server, the way an API key would. The name is the app’s own claim; check the return address below.'),
+      client.loopback_only ? notice('warn', 'This app can only receive the answer on this computer (a local address). Allow it only if you just started it yourself, here.') : null,
       h('h3', {}, 'It will be able to'),
       h('ul', { id: 'app-scopes' }, scopes.map(s => h('li', {}, h('code', {}, s), ` — ${client.scopes[s] || 'unknown permission (the request will be refused)'}`))),
       unknown.length ? notice('error', 'This request names permissions that do not exist and will be refused.') : null,
@@ -119,7 +131,8 @@ async function appConsent() {
 }
 
 async function consent() {
-  if (request.client_id.startsWith(MCP_PREFIX)) return appConsent();
+  // MCP apps: a registered dbamcp_ client, or a Client ID Metadata Document URL (audiences are bare domain names).
+  if (request.client_id.startsWith(MCP_PREFIX) || request.client_id.startsWith('https://')) return appConsent();
   const [client, me] = await Promise.all([
     api(`/api/v1/audiences/${encodeURIComponent(request.client_id)}`, { auth: false }).catch(error => ({ error })),
     api('/api/v1/whoami')
