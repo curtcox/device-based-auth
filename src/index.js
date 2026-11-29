@@ -6,6 +6,7 @@ import { startSignup, completeSignup, devSignupPaid } from './api/signup.js';
 import { recoverAccount, completeRecovery, confirmEmailRecovery, accountRecovery } from './api/recovery.js';
 import { accountEmail, verifyEmail } from './api/email-address.js';
 import { clerkLink } from './api/clerk-link.js';
+import { joined } from './api/joined.js';
 import { keys } from './api/keys.js';
 import { startEnrollment, describeEnrollment, approveEnrollment, denyEnrollment, pollEnrollment, attestationChallenge, tpmActivation } from './api/enrollments.js';
 import { enrollmentTokens, redeemEnrollmentToken } from './api/enrollment-tokens.js';
@@ -21,6 +22,8 @@ import { emailConfigured } from './services/email.js';
 import { statusList, republishStatusLists, alertStatusCapacity } from './api/status.js';
 import { addressLists, publishedAddressList } from './api/address-lists.js';
 import { inspect } from './api/inspect.js';
+import { sitesDiscovery, siteDiscovery } from './services/site-discovery.js';
+import { FIRST_PARTY } from './services/first-party.js';
 import { frameAsset } from './api/frame.js';
 import { oidcConfiguration, oidcAuthorize, oidcToken, oidcUserinfo } from './api/oidc.js';
 import { mcp } from './api/mcp.js';
@@ -44,6 +47,8 @@ const V1 = '/api/v1';
 // `idempotent: true` marks routes that honour an Idempotency-Key: a retry with the same key
 // returns what the first request made (src/idempotency.test.js).
 export const API_ROUTES = [
+  { method: 'GET', path: '/.well-known/dba-site.json', access: PUBLIC, handler: 'site-discovery' },
+  { method: 'GET', path: '/.well-known/dba-sites.json', access: PUBLIC, handler: 'sites-discovery' },
   { method: 'GET', path: '/health', access: PUBLIC, handler: 'health' },
   { method: 'GET', path: '/.well-known/jwks.json', access: PUBLIC, handler: 'jwks' },
   { method: 'GET', path: '/.well-known/openid-configuration', access: PUBLIC, handler: 'oidc-configuration' },
@@ -65,6 +70,9 @@ export const API_ROUTES = [
   { method: 'POST', path: `${V1}/enrollment-tokens`, access: 'credentials:issue', handler: 'enrollment-tokens' },
   { method: 'DELETE', path: `${V1}/enrollment-tokens/:id`, access: 'credentials:issue', handler: 'enrollment-tokens' },
   { method: 'GET', path: `${V1}/whoami`, access: AUTHENTICATED, handler: 'whoami' },
+  { method: 'GET', path: `${V1}/joined`, access: 'joined:read', handler: 'joined', billable: 'joined_read' },
+  { method: 'POST', path: `${V1}/joined`, access: SESSION, handler: 'joined', billable: 'issue' },
+  { method: 'DELETE', path: `${V1}/joined`, access: SESSION, handler: 'joined' },
   { method: 'GET', path: `${V1}/account`, access: 'account:read', handler: 'account' },
   { method: 'GET', path: `${V1}/account/settings`, access: SESSION, handler: 'account-settings' },
   { method: 'PATCH', path: `${V1}/account/settings`, access: SESSION, handler: 'account-settings' },
@@ -170,7 +178,7 @@ export function matchRoute(method, path) {
 }
 
 const WORKER_PATHS = ['/api/', '/status/', '/.well-known/', '/oauth/', '/webhooks/'];
-const CORS = { 'Access-Control-Allow-Origin': '*', 'Access-Control-Allow-Methods': 'GET, POST, PUT, PATCH, DELETE, OPTIONS', 'Access-Control-Allow-Headers': 'Authorization, DPoP, Content-Type, Idempotency-Key', 'Access-Control-Expose-Headers': 'X-DBA-Cost-Microdollars, X-DBA-Balance-Microdollars, DPoP-Nonce', 'Access-Control-Max-Age': '86400' };
+const CORS = { 'Access-Control-Allow-Origin': '*', 'Access-Control-Allow-Methods': 'GET, POST, PUT, PATCH, DELETE, OPTIONS', 'Access-Control-Allow-Headers': 'Authorization, DPoP, Content-Type, Idempotency-Key', 'Access-Control-Expose-Headers': 'X-DBA-Cost-Microdollars, X-DBA-Balance-Microdollars, X-Cost-Microdollars, X-Balance-Microdollars, DPoP-Nonce', 'Access-Control-Max-Age': '86400' };
 
 /**
  * The price a dry run quotes. A renewal with new_key_proof rotates (the issue price); a recovery
@@ -193,6 +201,9 @@ async function handle(route, request, env, auth) {
   const url = new URL(request.url);
   const dryRun = url.searchParams.get('dry_run') === '1';
   switch (route.handler) {
+    case 'site-discovery': return siteDiscovery(FIRST_PARTY[0]);
+    case 'sites-discovery': return sitesDiscovery();
+    case 'joined': return joined(request, env, auth);
     case 'health': return { status: 'ok', environment: env.ENVIRONMENT, git_sha: env.GIT_SHA || 'local' };
     case 'jwks': return new Response(JSON.stringify(jwks(env)), { headers: { 'Content-Type': 'application/json', 'Cache-Control': 'public, max-age=3600', ...CORS } });
     case 'status-list': return statusList(route, env);
@@ -340,22 +351,22 @@ const worker = {
         // Quote only: nothing is validated, reserved or charged. Reading the balance is a read, and
         // costs what a read costs this caller (free from the dashboard).
         const quote = await dryRunPrice(route, request, auth);
-        const data = { dry_run: true, op: quote.op, price_microdollars: quote.price };
+        const data = { dry_run: true, op: quote.op, operation: quote.op, price_microdollars: quote.price };
         if (seesBalance(auth)) {
           if (paysForReads(auth)) ({ charged: cost, balance_microdollars: balance } = await rpc(env.ACCOUNTS, auth.account, 'charge', { kind: 'read', amount: price('read'), aggregate: true }));
           else balance = (await rpc(env.ACCOUNTS, auth.account, 'account')).balance_microdollars;
           Object.assign(data, { balance_microdollars: balance, sufficient: balance >= quote.price });
         }
-        return Response.json({ ...data, cost_microdollars: cost }, { headers: { ...CORS, 'X-DBA-Cost-Microdollars': String(cost), ...(balance === undefined ? {} : { 'X-DBA-Balance-Microdollars': String(balance) }) } });
+        return Response.json({ ...data, cost_microdollars: cost }, { headers: { ...CORS, 'X-DBA-Cost-Microdollars': String(cost), 'X-Cost-Microdollars': String(cost), ...(balance === undefined ? {} : { 'X-DBA-Balance-Microdollars': String(balance), 'X-Balance-Microdollars': String(balance) }) } });
       }
-      if (meteredRead(request, auth)) ({ charged: cost, balance_microdollars: balance } = await rpc(env.ACCOUNTS, auth.account, 'charge', { kind: 'read', amount: price('read'), aggregate: true }));
+      if (meteredRead(request, auth) && route.handler !== 'joined') ({ charged: cost, balance_microdollars: balance } = await rpc(env.ACCOUNTS, auth.account, 'charge', { kind: 'read', amount: price('read'), aggregate: true }));
       const data = await handle(route, request, env, auth);
       if (data instanceof Response) return data;
       const total = cost + (data?.cost_microdollars ?? 0);
       const { balance_microdollars: reported, ...rest } = data ?? {};
       balance = reported ?? balance;
       const shown = balance !== undefined && seesBalance(auth);
-      return Response.json({ ...rest, ...(shown ? { balance_microdollars: balance } : {}), cost_microdollars: total }, { headers: { ...CORS, 'X-DBA-Cost-Microdollars': String(total), ...(shown ? { 'X-DBA-Balance-Microdollars': String(balance) } : {}) } });
+      return Response.json({ ...rest, ...(shown ? { balance_microdollars: balance } : {}), cost_microdollars: total }, { headers: { ...CORS, 'X-DBA-Cost-Microdollars': String(total), 'X-Cost-Microdollars': String(total), ...(shown ? { 'X-DBA-Balance-Microdollars': String(balance), 'X-Balance-Microdollars': String(balance) } : {}) } });
     } catch (error) {
       const response = errorResponse(error);
       for (const [k, v] of Object.entries(CORS)) response.headers.set(k, v);

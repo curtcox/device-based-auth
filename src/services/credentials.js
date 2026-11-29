@@ -104,7 +104,8 @@ export async function validateIssue(env, { aud, grants, lifetime_seconds, confir
 // it is skipped for good instead of costing every later issuance an extra DO request.
 const fullShards = new Set();
 
-async function allocate(env) {
+/** Allocate a never-reused revocation index for a credential. */
+export async function allocateStatus(env) {
   const shards = SHARDS(env); const first = Math.floor(Math.random() * shards);
   for (let i = 0; i < shards; i++) {
     const shard = (first + i) % shards;
@@ -163,7 +164,7 @@ export async function issueCredential(env, account, request, { source, chargeId,
   // `free`: a recovery onto a new device (api/recovery.js), so an empty balance never locks anyone out.
   const amount = free ? 0 : price('issue');
   if (amount) await requireFunds(env, account, amount);
-  const status = await allocate(env);
+  const status = await allocateStatus(env);
   const jkt = await jwkThumbprint(jwk);
   const cid = randomId('crd'); const deviceId = await derivedId('dev', account, jkt);
   const iat = Math.floor(now / 1000);
@@ -209,7 +210,7 @@ export async function renewCredential(env, device, body, now = Date.now()) {
     jkt = await jwkThumbprint(newJwk);
     assert(jkt !== record.jkt, 'invalid_key_proof', 'The new key must differ from the current key');
     deviceId = await derivedId('dev', account, jkt);
-    status = await allocate(env);
+    status = await allocateStatus(env);
     // The attestation vouched for the old key only.
     rotation = { device: { ...withoutAttestation(record.device), id: deviceId, jkt, public_jwk: newJwk } };
   }

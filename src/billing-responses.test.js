@@ -18,7 +18,7 @@ describe('dry runs', () => {
     const before = await balance(env, 'alice');
     const quote = await call(env, 'POST', '/api/v1/credentials?dry_run=1', { auth: 'alice', body: { nonsense: true } });
     expect(quote.status).toBe(200);
-    expect(quote.body).toEqual({ dry_run: true, op: 'issue', price_microdollars: price('issue'), balance_microdollars: before, sufficient: true, cost_microdollars: 0 });
+    expect(quote.body).toEqual({ dry_run: true, op: 'issue', operation: 'issue', price_microdollars: price('issue'), balance_microdollars: before, sufficient: true, cost_microdollars: 0 });
     expect(quote.headers.get('X-DBA-Balance-Microdollars')).toBe(String(before));
     expect(await balance(env, 'alice')).toBe(before);
     expect((await call(env, 'GET', '/api/v1/credentials', { auth: 'alice' })).body.items).toHaveLength(0);
@@ -41,7 +41,7 @@ describe('dry runs', () => {
     const { cid } = inspectCredential(credential).payload;
     const path = `/api/v1/credentials/${cid}/renew`;
     const renew = await call(env, 'POST', `${path}?dry_run=1`, { headers: await device.headers('POST', path, credential), body: {} });
-    expect(renew.body).toEqual({ dry_run: true, op: 'renew', price_microdollars: 25, cost_microdollars: 0 });
+    expect(renew.body).toEqual({ dry_run: true, op: 'renew', operation: 'renew', price_microdollars: 25, cost_microdollars: 0 });
     const keyProof = await signJws({ typ: 'dba-rotate+jwt', jwk: next.publicJwk }, { cid, iat: Math.floor(Date.now() / 1000) }, next.privateKey);
     const rotate = await call(env, 'POST', `${path}?dry_run=1`, { headers: await device.headers('POST', path, credential), body: { new_key_proof: keyProof } });
     expect(rotate.body).toMatchObject({ op: 'issue', price_microdollars: price('issue') });
@@ -53,7 +53,7 @@ describe('dry runs', () => {
 
   it('quotes the public enrollment-token redemption with the price only', async () => {
     const quote = await call(env, 'POST', '/api/v1/enrollments/redeem?dry_run=1', { body: {} });
-    expect(quote.body).toEqual({ dry_run: true, op: 'issue', price_microdollars: price('issue'), cost_microdollars: 0 });
+    expect(quote.body).toEqual({ dry_run: true, op: 'issue', operation: 'issue', price_microdollars: price('issue'), cost_microdollars: 0 });
   });
 });
 
@@ -85,6 +85,6 @@ describe('balance after billable calls', () => {
     await fund(env, 'alice');
     const created = await call(env, 'POST', '/api/v1/keys', { auth: 'alice', body: { name: 'issuer', scopes: ['credentials:issue', 'account:read'] } });
     const quote = await call(env, 'POST', '/api/v1/credentials?dry_run=1', { auth: `ApiKey ${created.body.secret}`, body: {} });
-    expect(quote.body).toEqual({ dry_run: true, op: 'issue', price_microdollars: price('issue'), balance_microdollars: 1_000_000 - price('read'), sufficient: true, cost_microdollars: price('read') });
+    expect(quote.body).toEqual({ dry_run: true, op: 'issue', operation: 'issue', price_microdollars: price('issue'), balance_microdollars: 1_000_000 - price('read'), sufficient: true, cost_microdollars: price('read') });
   });
 });

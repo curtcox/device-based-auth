@@ -11,6 +11,124 @@
 		}
 	],
 	"paths": {
+		"/.well-known/dba-site.json": {
+			"get": {
+				"operationId": "get_well_known_dba_site_json",
+				"summary": "DBA site discovery metadata.",
+				"x-access": "public",
+				"security": [],
+				"parameters": [],
+				"responses": {
+					"200": {
+						"description": "Success. Every JSON response includes cost_microdollars.",
+						"content": {
+							"application/json": {
+								"schema": {
+									"type": "object",
+									"properties": {
+										"cost_microdollars": {
+											"type": "integer",
+											"minimum": 0,
+											"description": "Integer micro-dollars (1 USD = 1,000,000)."
+										}
+									}
+								}
+							}
+						}
+					},
+					"400": {
+						"description": "Invalid request",
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/Error"
+								}
+							}
+						}
+					},
+					"401": {
+						"description": "Missing or invalid credential"
+					},
+					"402": {
+						"description": "Insufficient balance"
+					},
+					"403": {
+						"description": "Not allowed"
+					},
+					"404": {
+						"description": "Not found"
+					},
+					"409": {
+						"description": "Conflict (already decided, superseded)"
+					},
+					"429": {
+						"description": "Rate limited"
+					},
+					"503": {
+						"description": "Cost-safety brake or dependency unavailable"
+					}
+				}
+			}
+		},
+		"/.well-known/dba-sites.json": {
+			"get": {
+				"operationId": "get_well_known_dba_sites_json",
+				"summary": "Discovery metadata for all four first-party sites.",
+				"x-access": "public",
+				"security": [],
+				"parameters": [],
+				"responses": {
+					"200": {
+						"description": "Success. Every JSON response includes cost_microdollars.",
+						"content": {
+							"application/json": {
+								"schema": {
+									"type": "object",
+									"properties": {
+										"cost_microdollars": {
+											"type": "integer",
+											"minimum": 0,
+											"description": "Integer micro-dollars (1 USD = 1,000,000)."
+										}
+									}
+								}
+							}
+						}
+					},
+					"400": {
+						"description": "Invalid request",
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/Error"
+								}
+							}
+						}
+					},
+					"401": {
+						"description": "Missing or invalid credential"
+					},
+					"402": {
+						"description": "Insufficient balance"
+					},
+					"403": {
+						"description": "Not allowed"
+					},
+					"404": {
+						"description": "Not found"
+					},
+					"409": {
+						"description": "Conflict (already decided, superseded)"
+					},
+					"429": {
+						"description": "Rate limited"
+					},
+					"503": {
+						"description": "Cost-safety brake or dependency unavailable"
+					}
+				}
+			}
+		},
 		"/health": {
 			"get": {
 				"operationId": "get_health",
@@ -1560,6 +1678,300 @@
 					},
 					{
 						"ApiKey": []
+					},
+					{
+						"DeviceCredential": []
+					}
+				],
+				"parameters": [],
+				"responses": {
+					"200": {
+						"description": "Success. Every JSON response includes cost_microdollars.",
+						"content": {
+							"application/json": {
+								"schema": {
+									"type": "object",
+									"properties": {
+										"cost_microdollars": {
+											"type": "integer",
+											"minimum": 0,
+											"description": "Integer micro-dollars (1 USD = 1,000,000)."
+										}
+									}
+								}
+							}
+						}
+					},
+					"400": {
+						"description": "Invalid request",
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/Error"
+								}
+							}
+						}
+					},
+					"401": {
+						"description": "Missing or invalid credential"
+					},
+					"402": {
+						"description": "Insufficient balance"
+					},
+					"403": {
+						"description": "Not allowed"
+					},
+					"404": {
+						"description": "Not found"
+					},
+					"409": {
+						"description": "Conflict (already decided, superseded)"
+					},
+					"429": {
+						"description": "Rate limited"
+					},
+					"503": {
+						"description": "Cost-safety brake or dependency unavailable"
+					}
+				}
+			}
+		},
+		"/api/v1/joined": {
+			"get": {
+				"operationId": "get_api_v1_joined",
+				"summary": "Read joined balances (joined:read, 60-second cache, fresh=1 to refresh), enable read-only service consent (POST sites; recent dashboard sign-in) or stop sharing (DELETE). No device key is stored; sibling tokens expire in five minutes.",
+				"x-access": "joined:read",
+				"security": [
+					{
+						"ApiKey": []
+					},
+					{
+						"Session": []
+					},
+					{
+						"DeviceCredential": []
+					}
+				],
+				"parameters": [
+					{
+						"name": "dry_run",
+						"in": "query",
+						"schema": {
+							"enum": [
+								"1"
+							]
+						},
+						"description": "1: only quote the price (op joined_read) and, for callers with account:read, the balance and whether it suffices. Nothing else happens."
+					},
+					{
+						"name": "fresh",
+						"in": "query",
+						"schema": {
+							"enum": [
+								"1"
+							]
+						},
+						"description": "Skip the 60-second sibling cache."
+					}
+				],
+				"responses": {
+					"200": {
+						"description": "Success. Every JSON response includes cost_microdollars.",
+						"content": {
+							"application/json": {
+								"schema": {
+									"type": "object",
+									"properties": {
+										"cost_microdollars": {
+											"type": "integer",
+											"minimum": 0,
+											"description": "Integer micro-dollars (1 USD = 1,000,000)."
+										}
+									}
+								}
+							}
+						},
+						"headers": {
+							"X-DBA-Cost-Microdollars": {
+								"schema": {
+									"type": "integer",
+									"minimum": 0,
+									"description": "Integer micro-dollars (1 USD = 1,000,000)."
+								}
+							},
+							"X-DBA-Balance-Microdollars": {
+								"schema": {
+									"type": "integer",
+									"minimum": 0,
+									"description": "Integer micro-dollars (1 USD = 1,000,000)."
+								},
+								"description": "Remaining balance; only for callers with account:read."
+							}
+						}
+					},
+					"400": {
+						"description": "Invalid request",
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/Error"
+								}
+							}
+						}
+					},
+					"401": {
+						"description": "Missing or invalid credential"
+					},
+					"402": {
+						"description": "Insufficient balance"
+					},
+					"403": {
+						"description": "Not allowed"
+					},
+					"404": {
+						"description": "Not found"
+					},
+					"409": {
+						"description": "Conflict (already decided, superseded)"
+					},
+					"429": {
+						"description": "Rate limited"
+					},
+					"503": {
+						"description": "Cost-safety brake or dependency unavailable"
+					}
+				},
+				"description": "Requires scope `joined:read` (API key), a signed-in session, or a device credential with `dba:joined:read`.",
+				"x-billable": "joined_read"
+			},
+			"post": {
+				"operationId": "post_api_v1_joined",
+				"summary": "Read joined balances (joined:read, 60-second cache, fresh=1 to refresh), enable read-only service consent (POST sites; recent dashboard sign-in) or stop sharing (DELETE). No device key is stored; sibling tokens expire in five minutes.",
+				"x-access": "session",
+				"security": [
+					{
+						"Session": []
+					},
+					{
+						"DeviceCredential": []
+					}
+				],
+				"parameters": [
+					{
+						"name": "dry_run",
+						"in": "query",
+						"schema": {
+							"enum": [
+								"1"
+							]
+						},
+						"description": "1: only quote the price (op issue) and, for callers with account:read, the balance and whether it suffices. Nothing else happens."
+					}
+				],
+				"responses": {
+					"200": {
+						"description": "Success. Every JSON response includes cost_microdollars.",
+						"content": {
+							"application/json": {
+								"schema": {
+									"type": "object",
+									"properties": {
+										"cost_microdollars": {
+											"type": "integer",
+											"minimum": 0,
+											"description": "Integer micro-dollars (1 USD = 1,000,000)."
+										}
+									}
+								}
+							}
+						},
+						"headers": {
+							"X-DBA-Cost-Microdollars": {
+								"schema": {
+									"type": "integer",
+									"minimum": 0,
+									"description": "Integer micro-dollars (1 USD = 1,000,000)."
+								}
+							},
+							"X-DBA-Balance-Microdollars": {
+								"schema": {
+									"type": "integer",
+									"minimum": 0,
+									"description": "Integer micro-dollars (1 USD = 1,000,000)."
+								},
+								"description": "Remaining balance; only for callers with account:read."
+							}
+						}
+					},
+					"400": {
+						"description": "Invalid request",
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/Error"
+								}
+							}
+						}
+					},
+					"401": {
+						"description": "Missing or invalid credential"
+					},
+					"402": {
+						"description": "Insufficient balance"
+					},
+					"403": {
+						"description": "Not allowed"
+					},
+					"404": {
+						"description": "Not found"
+					},
+					"409": {
+						"description": "Conflict (already decided, superseded)"
+					},
+					"429": {
+						"description": "Rate limited"
+					},
+					"503": {
+						"description": "Cost-safety brake or dependency unavailable"
+					}
+				},
+				"requestBody": {
+					"required": true,
+					"content": {
+						"application/json": {
+							"schema": {
+								"type": "object",
+								"required": [
+									"sites"
+								],
+								"properties": {
+									"sites": {
+										"type": "array",
+										"minItems": 1,
+										"maxItems": 3,
+										"uniqueItems": true,
+										"items": {
+											"enum": [
+												"hashbin.org",
+												"cronly.org",
+												"subetha.us"
+											]
+										}
+									}
+								}
+							}
+						}
+					}
+				},
+				"x-billable": "issue"
+			},
+			"delete": {
+				"operationId": "delete_api_v1_joined",
+				"summary": "Read joined balances (joined:read, 60-second cache, fresh=1 to refresh), enable read-only service consent (POST sites; recent dashboard sign-in) or stop sharing (DELETE). No device key is stored; sibling tokens expire in five minutes.",
+				"x-access": "session",
+				"security": [
+					{
+						"Session": []
 					},
 					{
 						"DeviceCredential": []

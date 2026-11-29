@@ -56,6 +56,7 @@ export async function charge(tx, { id, kind, amount, aggregate = false, detail, 
   assert(state.balance_microdollars >= amount, 'insufficient_balance', 'Insufficient balance', 402, { needed_microdollars: amount - state.balance_microdollars, price_microdollars: amount });
   state.balance_microdollars -= amount;
   state.month.spent_microdollars += amount;
+  state.day.spent_microdollars = (state.day.spent_microdollars || 0) + amount;
   state.month.by_kind[kind] = (state.month.by_kind[kind] || 0) + amount;
   state.month.counts[kind] = (state.month.counts[kind] || 0) + 1;
   // Today's counts per kind back the per-account daily issuance limit at no extra write.

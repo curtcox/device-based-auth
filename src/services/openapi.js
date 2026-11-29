@@ -4,6 +4,8 @@ const money = { type: 'integer', minimum: 0, description: 'Integer micro-dollars
 const jws = { type: 'string', description: 'Compact JWS (ES256).' };
 const grant = { $ref: '#/components/schemas/Grant' };
 const SUMMARIES = {
+  joined: 'Read joined balances (joined:read, 60-second cache, fresh=1 to refresh), enable read-only service consent (POST sites; recent dashboard sign-in) or stop sharing (DELETE). No device key is stored; sibling tokens expire in five minutes.',
+  'site-discovery': 'DBA site discovery metadata.', 'sites-discovery': 'Discovery metadata for all four first-party sites.',
   health: 'Service health and deployed commit.', jwks: 'Issuer public keys (JWKS).', 'oidc-configuration': 'OpenID Connect discovery document; also OAuth authorization-server metadata (RFC 8414) for MCP clients.', 'oauth-resource': 'OAuth protected-resource metadata (RFC 9728) for the MCP server at /mcp.', 'oauth-register': 'Register an MCP client (RFC 7591; public clients with PKCE). Stateless and free: the client_id is signed, nothing is stored.', 'oauth-client': 'Describe a registered MCP client (name, redirect URIs) for the consent page.',
   'status-list': 'A signed status list (IETF Token Status List). Bit idx = 1 means revoked.', 'published-address-list': 'A published named address list: a signed dba-addresses+jwt { iss, sub (this URI), id, ver, iat, exp, cidrs } (or a tombstone with deleted: true, which matches nothing). Verifiers cache it at most 60 s and never accept a lower ver than one seen.',
   'address-lists': 'Named address lists for net.client.addresses.lists (spec/credential.md §7a): GET lists the account\'s lists (or one, with its cidrs); POST { name, cidrs } creates one (up to 10,000 ranges, 50 lists per account) and publishes it at its uri within a minute; PUT { name?, cidrs } replaces its ranges; DELETE publishes a tombstone, so every grant naming it stops matching. A create or replace charges the address_list price per started 1,000 ranges plus address_list_day for each day it extends the list\'s published life to 13 months from now (cost_microdollars in the answer). Replace and delete need a recent sign-in. Lists are public to anyone holding their URI.', 'public-config': 'Public configuration and prices.',
@@ -43,6 +45,7 @@ const SUMMARIES = {
   'oidc-userinfo': 'OpenID Connect userinfo.', mcp: 'Model Context Protocol (Streamable HTTP, JSON-RPC).', 'clerk-webhook': 'Clerk webhook (signed).', 'stripe-webhook': 'Stripe webhook (signed).'
 };
 const BODIES = {
+  joined: { type: 'object', required: ['sites'], properties: { sites: { type: 'array', minItems: 1, maxItems: 3, uniqueItems: true, items: { enum: ['hashbin.org', 'cronly.org', 'subetha.us'] } } } },
   'enroll-start': { type: 'object', required: ['request'], properties: { request: { ...jws, description: 'JWS, header {typ:"dba-enroll+jwt", alg:"ES256", jwk}, payload {iat, aud[], grants[], device{name,kind,key_protection}, lifetime_seconds?, return_origin?, requested_by? (the web page origin that asked through the embeddable frame; shown on the approval page), attestation?{format:"android-key", challenge, x5c[] (base64 DER, leaf first)} or {format:"apple-appattest", challenge, app_id:"TEAMID.bundle.id", key_id (base64), object (base64 attestation object; clientDataHash = SHA-256("<challenge>.<JWK thumbprint>"))}}.' } } },
   'enroll-describe': { type: 'object', required: ['request'], properties: { request: { type: 'string', description: 'The enr_… ticket from the approval URL fragment.' } } },
   'enroll-approve': { type: 'object', required: ['request'], properties: { request: { type: 'string' }, device_name: { type: 'string' }, aud: { type: 'array', items: { type: 'string' } }, grants: { type: 'array', items: grant }, lifetime_seconds: { type: 'integer' } } },
@@ -101,6 +104,7 @@ export function openapi(routes) {
       operation['x-billable'] = route.billable;
       operation.responses[200].headers = { 'X-DBA-Cost-Microdollars': { schema: money }, 'X-DBA-Balance-Microdollars': { schema: money, description: 'Remaining balance; only for callers with account:read.' } };
     }
+    if (route.handler === 'joined' && route.method === 'GET') operation.parameters.push({ name: 'fresh', in: 'query', schema: { enum: ['1'] }, description: 'Skip the 60-second sibling cache.' });
     if (route.handler === 'quote') operation.parameters.push({ name: 'op', in: 'query', required: true, schema: { type: 'string' } });
     if (route.handler === 'credentials-list') for (const name of ['status', 'audience', 'device', 'cursor']) operation.parameters.push({ name, in: 'query', schema: { type: 'string' } });
     if (route.handler === 'enroll-poll') operation.parameters.push({ name: 'poll_token', in: 'query', required: true, schema: { type: 'string' } });

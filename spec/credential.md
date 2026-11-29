@@ -39,10 +39,11 @@ base64url-decoding its middle segment.
 | `jti` | yes | Unique id of this version, `<cid>.<version>` (a random `tok_…` id on access tokens, §6). |
 | `iat`, `nbf`, `exp` | yes | NumericDate seconds. `exp > nbf`. Verifiers allow 60 s clock skew. |
 | `cnf.jkt` | yes (device) | RFC 7638 SHA-256 thumbprint of the device public key. Absent on access tokens. |
-| `device` | no | `{ name, kind, key_protection }` for display (devicebasedauth.org always includes it; `name` is plain text of at most 100 characters). `kind` ∈ `browser`, `phone`, `desktop`, `server`, `cli`, `agent`, `iot`, `other`. `key_protection` ∈ `webcrypto-nonextractable`, `secure-enclave`, `android-keystore`, `tpm`, `os-keychain`, `software`. Self-reported unless `device.attestation` is present (§3a). |
+| `device` | no | `{ name, kind, key_protection }` for display (devicebasedauth.org always includes it; `name` is plain text of at most 100 characters). `kind` ∈ `browser`, `phone`, `desktop`, `server`, `cli`, `agent`, `iot`, `other`, `service` (issuer-managed service record, §6b). `key_protection` ∈ `webcrypto-nonextractable`, `secure-enclave`, `android-keystore`, `tpm`, `os-keychain`, `software`. Self-reported unless `device.attestation` is present (§3a). |
 | `grants` | yes | 1–32 grants; see [evaluation.md](evaluation.md). |
 | `status.status_list` | yes | `{ idx, uri }` — the credential's bit in an IETF OAuth Token Status List. |
 | `ver` | yes | Grant vocabulary version: `1`, or `2` when any grant has `net` (evaluation.md §3.10; a credential with `net` and `ver` 1 is invalid). Issuers use `1` whenever they can, so older verifiers keep accepting those credentials. |
+| `svc` | no | Issuer-managed service purpose (`joined-view`, §6b); only on short-lived access tokens. No device key exists for a service record. |
 | `confirm` | no | `{ gates, every_s }`: the credential authenticates only while the device holds a confirmation (§9) issued within the last `every_s` seconds (300–604 800). `gates` lists the gate entries that confirm it ([evaluation.md](evaluation.md) §3.6). When present, every grant also carries `require.confirmation: true`, so verifiers that predate confirmations deny the credential instead of ignoring this claim. |
 
 Unknown top-level claims MUST be ignored. Unknown **grant** members MUST make that grant deny.
@@ -303,6 +304,26 @@ A certificate carries **no grants** and mTLS cannot see revocation: it only prov
 holds a device key that devicebasedauth.org vouched for within the last day. Relying parties look up
 the credential named in the subjectAltName (or require the credential as well) to decide actions,
 and keep certificate lifetimes short.
+
+## 6b. Issuer-managed service credentials
+
+A joined-view service credential is an explicit, revocable record in the consenting owner's
+account, with `kind: "service"`, `purpose: "joined-view"`, selected audiences and only actions
+flagged `service: true` in those audiences' catalogs. It has a status-list bit but no device key,
+`cnf`, exported credential, or device row. It cannot publish, run, spend, or sign in.
+
+DBA mints `dba-access+jwt` tokens from it with exactly one audience, a lifetime of at most
+300 seconds (never past the service record's expiry), `svc: "joined-view"`, and
+`device: { name: "devicebasedauth.org joined view", kind: "service" }`. `sub` is a synthetic
+`dev_…` identity for compatibility; it does not identify a device or a public key. The token
+carries only that audience's read grants and the service record's status entry. Revocation uses
+the normal status list and revocation webhook protocol. Tokens never leave DBA except in the
+Authorization header of its server-to-server summary request.
+
+Relying parties opt in explicitly. A service read MUST NOT create a device row, incur device
+rent, grant a session, or appear in a user's devices. Its audit actor is
+"devicebasedauth.org joined view". Older verifiers ignore `svc` as an unknown claim; read-only
+grants preserve their authorization behavior. Services MUST still enforce the token's actions.
 
 ## 7. Status lists
 

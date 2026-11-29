@@ -1,0 +1,134 @@
+import { beforeEach, afterEach, describe, it, expect, vi } from 'vitest';
+import { testEnv, call, newDevice, enroll, ORIGIN, meter, runAlarms } from '../test-utils/env.js';
+import { joinedSummary } from '../test-utils/joined.js';
+import { verifyCredential } from '../packages/verify/src/credential.js';
+import { jwks } from './services/issuer.js';
+import { joinedGrants, joinedToken } from './services/joined.js';
+import { FIRST_PARTY } from './services/first-party.js';
+import { OPERATIONS } from './utils/cost-policy.js';
+import { price, floorPrice } from './utils/pricing.js';
+
+let env, fetcher;
+beforeEach(async () => {
+  fetcher = vi.fn(async url => Response.json(joinedSummary(new URL(url).hostname)));
+  env = await testEnv({ JOINED_FETCH: fetcher });
+  await call(env, 'POST', '/api/v1/dev/deposit', { auth: 'alice', body: { amount_microdollars: 1000000 } });
+});
+afterEach(() => vi.restoreAllMocks());
+const enable = (sites = ['hashbin.org', 'cronly.org', 'subetha.us']) => call(env, 'POST', '/api/v1/joined', { auth: 'alice', body: { sites } });
+const read = (query = '') => call(env, 'GET', `/api/v1/joined${query}`, { auth: 'alice' });
+const storage = () => env.ACCOUNTS.objects.get('alice').storage;
+
+describe('joined balances (B11 J2/J3)', () => {
+  it('issues a visible, paid service record with no device or private key and single-site 5m tokens', async () => {
+    const consent = await enable();
+    expect(consent.status).toBe(200); expect(consent.body.cost_microdollars).toBe(price('issue'));
+    const record = await storage().get(`cred:${consent.body.cid}`);
+    expect(record).toMatchObject({ kind: 'service', purpose: 'joined-view' });
+    expect(record).not.toHaveProperty('jws'); expect(record).not.toHaveProperty('jkt');
+    expect((await call(env, 'GET', '/api/v1/devices', { auth: 'alice' })).body.items).toEqual([]);
+    const result = await read(); expect(result.status).toBe(200); expect(result.body.sites.filter(s => s.joined)).toHaveLength(4);
+    for (const [url, options] of fetcher.mock.calls) {
+      const token = options.headers.Authorization.slice(7);
+      const { payload } = await verifyCredential(token, { jwks: jwks(env), issuer: ORIGIN, audience: new URL(url).hostname, typ: 'access' });
+      expect(payload.aud).toEqual([new URL(url).hostname]); expect(payload.exp - payload.iat).toBeLessThanOrEqual(300);
+      expect(payload.svc).toBe('joined-view'); expect(payload.device.kind).toBe('service'); expect(payload.cnf).toBeUndefined();
+      expect(payload.grants.flatMap(g => g.actions).every(a => a.endsWith(':read'))).toBe(true);
+    }
+    expect(JSON.stringify(result.body)).not.toContain('Bearer');
+  });
+
+  it('caches for 60 seconds, fresh bypasses, and reads are charged once at the minimum floor', async () => {
+    await enable();
+    const first = await read(); const second = await read();
+    expect(first.body.cached).toBe(false); expect(second.body.cached).toBe(true); expect(fetcher).toHaveBeenCalledTimes(3);
+    expect(second.body.cost_microdollars).toBe(price('joined_read')); expect(price('joined_read')).toBe(floorPrice('joined_read'));
+    await read('?fresh=1'); expect(fetcher).toHaveBeenCalledTimes(6);
+    expect(first.headers.get('X-Cost-Microdollars')).toBe(String(price('joined_read')));
+    expect(first.body.total_balance_microdollars).toBe(first.body.sites.reduce((n, s) => n + s.balance_microdollars, 0));
+  });
+
+  it('isolates unlinked sites, network failures and malformed summaries with stale fallback', async () => {
+    await enable(); await read();
+    fetcher.mockImplementation(async url => {
+      const site = new URL(url).hostname;
+      if (site === 'hashbin.org') return Response.json({ code: 'account_not_linked' }, { status: 403 });
+      if (site === 'cronly.org') throw new Error('unavailable');
+      return Response.json({ ...joinedSummary(site), balance_microdollars: 1.1 });
+    });
+    const result = await read('?fresh=1'); expect(result.status).toBe(200);
+    expect(result.body.sites[1]).toMatchObject({ joined: false, reason: 'account_not_linked' });
+    expect(result.body.sites[2]).toMatchObject({ joined: true, stale: true });
+    expect(result.body.errors).toEqual(expect.arrayContaining([{ site: 'cronly.org', code: 'upstream_error' }, { site: 'subetha.us', code: 'invalid_summary' }]));
+  });
+
+  it('refuses unknown, duplicate, empty and non-first-party sites and any widening of service actions', async () => {
+    for (const sites of [[], ['evil.example'], ['hashbin.org', 'hashbin.org'], ['devicebasedauth.org']]) expect((await enable(sites)).status).toBe(400);
+    expect(fetcher).not.toHaveBeenCalled();
+    const audiences = Object.fromEntries(FIRST_PARTY.map(s => [s.name, { ...s, first_party: true, accept_access_tokens: true }]));
+    audiences['hashbin.org'].catalog = audiences['hashbin.org'].catalog.filter(e => !e.service);
+    expect(() => joinedGrants(['hashbin.org'], audiences)).toThrow();
+    const enabled = await enable(['hashbin.org']);
+    const record = await storage().get(`cred:${enabled.body.cid}`);
+    record.grants = [{ actions: ['hashbin:*'] }];
+    await expect(joinedToken(env, 'alice', record, 'hashbin.org')).rejects.toThrow();
+  });
+
+  it('requires dashboard consent and recent re-verification, with a separate joined read scope', async () => {
+    const key = (await call(env, 'POST', '/api/v1/keys', { auth: 'alice', body: { scopes: ['account:read'] } })).body.secret;
+    expect((await call(env, 'GET', '/api/v1/joined', { auth: `ApiKey ${key}` })).status).toBe(403);
+    expect((await call(env, 'POST', '/api/v1/joined', { auth: `ApiKey ${key}`, body: { sites: ['hashbin.org'] } })).status).toBe(403);
+    const device = await newDevice(); const credential = (await enroll(env, 'alice', device, { aud: ['devicebasedauth.org'], grants: [{ actions: ['dba:session'] }] })).approve.body.credential;
+    const headers = await device.headers('POST', '/api/v1/joined', credential);
+    const challenge = await call(env, 'POST', '/api/v1/joined', { headers, body: { sites: ['hashbin.org'] } });
+    const result = challenge.body.code === 'use_dpop_nonce' ? await call(env, 'POST', '/api/v1/joined', { headers: await device.headers('POST', '/api/v1/joined', credential, challenge.body.dpop_nonce), body: { sites: ['hashbin.org'] } }) : challenge;
+    expect(result.body.code).toBe('reverification_required');
+  });
+
+  it('dry runs neither issue nor fetch; insufficient funds do no upstream work', async () => {
+    await enable();
+    fetcher.mockClear();
+    expect((await read('?dry_run=1')).body.price_microdollars).toBe(price('joined_read'));
+    expect(fetcher).not.toHaveBeenCalled();
+    await storage().put('balance', { balance_microdollars: 0 });
+    expect((await read()).status).toBe(402); expect(fetcher).not.toHaveBeenCalled();
+    expect((await enable()).status).toBe(402);
+  });
+
+  it('revokes the previous status when changing or disabling consent, including generic revocation', async () => {
+    const first = await enable(['hashbin.org']); const old = await storage().get(`cred:${first.body.cid}`);
+    const second = await enable(['cronly.org']);
+    expect((await storage().get(`cred:${old.cid}`)).revoked_at).toBeTruthy();
+    expect((await storage().get(`cred:${second.body.cid}`)).revoked_at).toBeUndefined();
+    await call(env, 'DELETE', '/api/v1/joined', { auth: 'alice' });
+    expect((await storage().get(`cred:${second.body.cid}`)).revoked_at).toBeTruthy();
+    fetcher.mockClear(); expect((await read()).body.state).toBe('off'); expect(fetcher).not.toHaveBeenCalled();
+    const third = await enable();
+    await call(env, 'DELETE', `/api/v1/credentials/${third.body.cid}`, { auth: 'alice' });
+    expect((await read()).body.state).toBe('paused');
+  });
+
+  it('renews at two-thirds while recently read and paid; idle, expired and unfunded services pause', async () => {
+    const start = Date.now(); const { body } = await enable(); const object = env.ACCOUNTS.objects.get('alice');
+    const now = start + 21 * 86400000;
+    vi.spyOn(Date, 'now').mockReturnValue(now);
+    await runAlarms(env);
+    const record = await storage().get(`cred:${body.cid}`);
+    expect(record.version).toBe(2); expect(record.exp * 1000).toBeGreaterThan(now + 29 * 86400000);
+    vi.spyOn(Date, 'now').mockReturnValue(now + 31 * 86400000);
+    await object.renewJoined(Date.now());
+    expect(await storage().get('joined')).toBeUndefined();
+    expect((await read()).body.state).toBe('off');
+  });
+
+  it('fits prepaid issuance and joined-read operation counts on a month boundary', async () => {
+    vi.spyOn(Date, 'now').mockReturnValue(Date.UTC(2026, 0, 31));
+    const m = meter(env); m.reset(); const enabled = await enable(); expect(enabled.status).toBe(200);
+    expect(m.read().rowWrites).toBeLessThanOrEqual(OPERATIONS.issue.rowWrites);
+    const now = Date.now(); vi.spyOn(Date, 'now').mockReturnValue(now);
+    await read(); vi.spyOn(Date, 'now').mockReturnValue(Date.UTC(2026, 1, 1));
+    m.reset(); const result = await read('?fresh=1'); expect(result.status).toBe(200);
+    expect(m.read().doRequests).toBeLessThanOrEqual(OPERATIONS.joined_read.doRequests);
+    expect(m.read().rowWrites).toBeLessThanOrEqual(OPERATIONS.joined_read.rowWrites);
+  });
+});

@@ -2,6 +2,7 @@ import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
 import { testEnv, call, newDevice, enroll, meter, ORIGIN, runAlarms } from '../test-utils/env.js';
 import { inspectCredential, createProof, signJws, sha256b64u, b64u } from '../packages/verify/src/index.js';
 import { OPERATIONS } from './utils/cost-policy.js';
+import { joinedSummary } from '../test-utils/joined.js';
 import { hotp } from './services/totp.js';
 
 // The worst cases in src/utils/cost-policy.js are what prices are floored on (AGENTS.md: every
@@ -44,6 +45,16 @@ describe.each([15, 31])('cost policy matches the code (starting January %i)', da
     expect(got.doRequests + after.doRequests, `${ops.join('+')} DO requests: ${got.ops.join(' ')}`).toBeLessThanOrEqual(sum('doRequests'));
     expect(got.rowWrites + after.rowWrites, `${ops.join('+')} rows written`).toBeLessThanOrEqual(sum('rowWrites'));
   };
+
+  it('joined read: three signed sibling reads, cache writes and month/day rollover (B11)', async () => {
+    env.JOINED_FETCH = async url => Response.json(joinedSummary(new URL(url).hostname));
+    const enabled = await call(env, 'POST', '/api/v1/joined', { auth: 'alice', body: { sites: ['hashbin.org', 'cronly.org', 'subetha.us'] } });
+    expect(enabled.status).toBe(200);
+    const key = (await call(env, 'POST', '/api/v1/keys', { auth: 'alice', body: { scopes: ['joined:read'] } })).body.secret;
+    const got = await measured(() => call(env, 'GET', '/api/v1/joined?fresh=1', { auth: `ApiKey ${key}` }));
+    expect(got.result.body.sites.filter(s => s.joined)).toHaveLength(4);
+    within('joined_read', got);
+  });
 
   it('metered read (worst case: two handler calls), also through MCP', async () => {
     const { approve } = await enroll(env, 'alice', await newDevice());

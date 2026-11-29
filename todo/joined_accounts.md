@@ -449,3 +449,5 @@ sibling's own STATUS (hashbin, cronly) or PLAN.md (subetha).
 ## Implementation progress
 
 - DBA J1 catalog: registry seed v5 adds balance-only scopes, explicit service flags and summary URLs, preserving operator policies. J1 sibling endpoints remain to be implemented.
+- J8 DBA: public discovery endpoints and cost/balance aliases; target contract in `spec/conventions.md`. Missing sibling interfaces are explicitly null.
+- J2/J3 DBA backend: explicit recent-sign-in consent, status-list revocation, 30-day paid service records, renewal alarms, 5-minute single-audience read tokens, scoped joined API, bounded 60-second cache and stale fallback. Price 14 µ$ (D20), measured across day/month rollover. Sibling opt-in and user-facing surfaces remain.

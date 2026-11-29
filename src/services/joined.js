@@ -1,0 +1,84 @@
+import { assert } from '../utils/errors.js';
+import { FIRST_PARTY } from './first-party.js';
+import { siteDiscovery } from './site-discovery.js';
+import { activeSigner, issuerName } from './issuer.js';
+import { signAccessToken } from '../../packages/verify/src/issuer.js';
+import { randomId } from '../utils/ids.js';
+
+export const JOINED_SITES = FIRST_PARTY.filter(s => s.namespace !== 'dba');
+export const JOINED_LIFETIME = 30 * 86400;
+export const JOINED_CACHE_MS = 60000;
+
+/** Explicit, first-party, read-only service grants; no wildcard or caller-supplied grants. */
+export function joinedGrants(sites, audiences) {
+  assert(Array.isArray(sites) && sites.length >= 1 && sites.length <= 3 && new Set(sites).size === sites.length, 'invalid_sites', 'sites must list 1–3 different first-party sites');
+  return sites.map(name => {
+    const trusted = JOINED_SITES.find(s => s.name === name);
+    assert(trusted, 'invalid_sites', 'Only hashbin.org, cronly.org and subetha.us may be joined');
+    const actions = trusted.catalog.filter(e => e.service === true).map(e => e.action);
+    const current = audiences[name];
+    assert(current?.first_party && current.accept_access_tokens && actions.every(action => current.catalog.some(e => e.action === action && e.service === true && !e.gates?.require)), 'service_unavailable', `${name} has not enabled read-only service credentials`, 409);
+    return { actions };
+  });
+}
+
+/** Mint a bearer token for a single sibling; never exposed by a public API. */
+export async function joinedToken(env, account, record, audience, now = Date.now()) {
+  assert(record.kind === 'service' && record.purpose === 'joined-view' && !record.revoked_at && record.exp * 1000 > now && record.aud.includes(audience), 'joined_paused', 'Enable balance sharing again', 409);
+  const site = JOINED_SITES.find(s => s.name === audience);
+  const iat = Math.floor(now / 1000);
+  const grants = record.grants.map(g => ({ actions: g.actions.filter(a => a.startsWith(`${site.namespace}:`)) })).filter(g => g.actions.length);
+  assert(grants.length && grants.every(g => g.actions.every(a => site.catalog.some(e => e.action === a && e.service === true))), 'invalid_service_grants', 'Service grants must be explicit read-only catalog actions', 403);
+  return signAccessToken({ iss: issuerName(env), sub: record.device_id, acct: account, aud: [audience], cid: record.cid, jti: randomId('svc'), iat, nbf: iat, exp: Math.min(record.exp, iat + 300), ver: 1,
+    svc: 'joined-view', device: { name: 'devicebasedauth.org joined view', kind: 'service' }, grants,
+    status: { status_list: { uri: record.status.uri, idx: record.status.idx } } }, await activeSigner(env));
+}
+
+/** Only documented, bounded fields enter the cache; sibling data is untrusted. */
+export function cleanSummary(body, site) {
+  const integer = (n, signed = false) => Number.isSafeInteger(n) && (signed || n >= 0);
+  assert(body?.site === site && typeof body.account === 'string' && body.account.length <= 128 && ['active', 'paused', 'frozen', 'closed'].includes(body.status), 'invalid_summary', 'Invalid account summary', 502);
+  const result = { site, account: body.account, handle: typeof body.handle === 'string' ? body.handle.slice(0, 100) : null, status: body.status };
+  for (const field of ['balance_microdollars', 'held_microdollars', 'spent_today_microdollars', 'spent_month_microdollars']) {
+    assert(integer(body[field], field === 'balance_microdollars'), 'invalid_summary', `Invalid ${field}`, 502); result[field] = body[field];
+  }
+  result.caps = {};
+  for (const field of ['daily_microdollars', 'monthly_microdollars']) {
+    const n = body.caps?.[field]; assert(n === null || integer(n), 'invalid_summary', 'Invalid caps', 502); result.caps[field] = n;
+  }
+  assert(typeof body.refundable === 'boolean' && typeof body.as_of === 'string' && body.as_of.length <= 40 && Number.isFinite(Date.parse(body.as_of)), 'invalid_summary', 'Invalid summary metadata', 502);
+  result.refundable = body.refundable; result.as_of = body.as_of;
+  // Use operator-controlled links; upstreams cannot inject scripts or cross-site deposit links.
+  const metadata = siteDiscovery(JOINED_SITES.find(s => s.name === site));
+  result.links = { dashboard: metadata.link_url, deposit: metadata.deposit_url };
+  return result;
+}
+
+/** Fetch one summary, with bounded body, no redirects and a three-second total timeout. */
+export async function fetchJoinedSummary(env, account, record, site, now) {
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), 3000);
+  try {
+    const token = await joinedToken(env, account, record, site.name, now);
+    const response = await (env.JOINED_FETCH || fetch)(site.summary_url, { headers: { Authorization: `Bearer ${token}` }, redirect: 'error', signal: controller.signal });
+    const reader = response.body?.getReader();
+    let text = ''; let size = 0;
+    if (reader) {
+      const decoder = new TextDecoder();
+      try {
+        for (;;) {
+          const { done, value } = await reader.read(); if (done) break;
+          size += value.byteLength; assert(size <= 32768, 'invalid_summary', 'Summary exceeds 32 KiB', 502);
+          text += decoder.decode(value, { stream: true });
+        }
+        text += decoder.decode();
+      } finally { await reader.cancel().catch(() => {}); }
+    }
+    const body = JSON.parse(text);
+    if (response.status === 403 && body.code === 'account_not_linked') return { site: site.name, joined: false, reason: 'account_not_linked', link_url: siteDiscovery(site).link_url, fetched_at: now };
+    assert(response.ok, 'upstream_error', 'Sibling summary unavailable', 502);
+    return { ...cleanSummary(body, site.name), joined: true, fetched_at: now };
+  } catch (error) {
+    return { site: site.name, error: controller.signal.aborted ? 'upstream_timeout' : error.code === 'invalid_summary' || error instanceof SyntaxError ? 'invalid_summary' : 'upstream_error' };
+  } finally { clearTimeout(timer); }
+}
