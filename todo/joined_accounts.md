@@ -452,6 +452,10 @@ sibling's own STATUS (hashbin, cronly) or PLAN.md (subetha).
 - **OpenAI, ChatGPT and Codex** (a shared ChatGPT/Codex plugin on the gateway, OpenAI links by
   workload identity, the shared broker, MCP Events from the sites, ChatGPT identity links) are
   planned in [openai_integration.md](openai_integration.md) (STATUS B14), reusing B13's pieces.
+- **Microsoft 365, Teams, SharePoint, Copilot and Azure** (an operator Entra app and keyless
+  tenant links, Graph grants and events, a Teams transport, Copilot and Power Platform connectors,
+  Office add-ins, a Foundry broker adapter, Entra identity) are planned in
+  [microsoft_integration.md](microsoft_integration.md) (STATUS B15), reusing B12–B14's pieces.
 - **Teams/shared accounts** remain out of scope on every site (cronly master plan lists them as
   deliberately left out); joined accounts are one person's.
 

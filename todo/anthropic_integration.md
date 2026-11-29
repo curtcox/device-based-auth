@@ -8,7 +8,8 @@ its own STATUS/PLAN; this file is the shared design and order. It builds on B11'
 service credentials (J2), app manifests (J5), job credentials (J6), the site event fabric (J7) and
 conventions (J8), and on S12 (DBA's OAuth-protected MCP server). It changes none of their
 decisions. [openai_integration.md](openai_integration.md) (B14) reuses most of this plan; its §5
-lists the shared pieces, which are built provider-neutral.
+lists the shared pieces, which are built provider-neutral. So does
+[microsoft_integration.md](microsoft_integration.md) (B15, its §5).
 
 Facts about Anthropic products below were checked against Anthropic's documentation on
 2026-11-29 (platform.claude.com, claude.com/docs, code.claude.com/docs, support.claude.com).
@@ -87,7 +88,8 @@ id_tokens carry `aud` = a registered audience name chosen by audience owners —
 | **Artifacts**: connector calls from the page (viewer's own connection), personal/shared storage, AI-powered pages billed to the viewer's plan, file downloads, comments, templates (Claude Docs, Sheets, Design), Compliance API listing and export | §12 | AN11 |
 | Claude Tag (Slack): org connectors, personal connectors in channels, routines, spend limits, federated access to an authorization server | Works through the same connectors; add a guide | AN4 |
 | Claude Code: `claude mcp add`, plugins, hooks, scheduled tasks/routines, GitHub Action, headless `-p` | Docs and skills; the CLI device path for headless runs (§8.3) | AN4, AN5 |
-| Claude in Chrome, Claude for Microsoft 365, Claude Science | Nothing specific: they use connectors where supported | — |
+| Claude in Chrome, Claude Science | Nothing specific: they use connectors where supported | — |
+| Claude for Microsoft 365; Claude models inside Microsoft 365 Copilot and Copilot Studio | Claude reads M365 data through Anthropic's own connector; the sites act on M365 through B15's grants and reach Copilot through B15's app package (B15 §10) | B15 |
 
 ### 4.2 Claude Platform (API)
 
@@ -123,7 +125,8 @@ id_tokens carry `aud` = a registered audience name chosen by audience owners —
 | **Workload Identity Federation** (any OIDC issuer; federation issuers and rules; service accounts; SDKs exchange automatically) | (a) DBA authenticates its OAuth app; (b) a user's organization trusts DBA to act for their DBA account, with no stored Anthropic key (§9) | AN6 |
 | Admin API, service accounts, spend limits, workspaces | Documented setup for (b); spend limits as the Anthropic-side cap | AN6 |
 | API keys; `ant auth login` (developer OAuth into the Console) | Never stored by DBA; the CLI may use the user's own `ant` sign-in on their machine to finish setup steps (§9.3) | AN6 |
-| Bedrock, Vertex AI, Foundry, Claude Platform on AWS | Out of scope for v1 (Linked billing and WIF trust are first-party); the broker keys everything by provider so they can be added | later |
+| Microsoft Foundry | Claude billed to the user's Azure subscription through an Azure link (B15 §16) | B15 MS11 |
+| Bedrock, Vertex AI, Claude Platform on AWS | Out of scope for v1 (Linked billing and WIF trust are first-party); the broker keys everything by provider so they can be added | later |
 
 ### 4.5 Claude Agent SDK
 
@@ -151,7 +154,9 @@ S12 already has discovery, DCR, PKCE and resource binding. For Claude's client:
   `token_endpoint_auth_methods_supported`. Accept an `https` URL as `client_id`: fetch the
   document (size cap, 5 s timeout, cache by HTTP headers, private addresses refused like cronly's
   destination blocklist), require `client_id` in it to equal its URL, and use its `redirect_uris`.
-  Keep DCR for clients without CIMD. Advertise `private_key_jwt` only when the confidential
+  Keep DCR for clients without CIMD; DCR also issues a hashed, rotatable `client_secret` when
+  asked, and users may register confidential clients by hand (Microsoft clients need both, B15
+  §10.1). Advertise `private_key_jwt` only when the confidential
   document path is implemented.
 - **Redirects**: allow `https://claude.ai/api/mcp/auth_callback`; match loopback redirects for
   both `localhost` and `127.0.0.1` with the port ignored (Claude Code). The consent page shows the
@@ -247,7 +252,7 @@ One plugin `devicebasedauth` in a public repository (and Anthropic's plugin dire
   cronly*; *notify with subetha*; *give an agent access* (§8); *link my Anthropic account* (§9,
   §11); *enhance and republish an artifact* (§12); *read my balances and spend*.
 - No hooks, so the same source also builds the ChatGPT/Codex plugin (B14 §7.2), whose directory
-  refuses plugins with hooks.
+  refuses plugins with hooks, and the Microsoft 365 app package (B15 §10.1).
 - The same `SKILL.md` sources are uploaded to the Agent Skills API by a script
   (`scripts/publish-skills.mjs`, run by the user with their own credentials) for Messages and
   Managed Agents use. One source of truth; a test fails when the plugin copy drifts.
@@ -311,7 +316,8 @@ whose `aud` audience owners choose, and access tokens whose `sub` users influenc
 Anthropic trusts may be signed under it. Add a dedicated issuer:
 
 - `https://devicebasedauth.org/workload` with its own discovery document (`issuer`, `jwks_uri`)
-  and its own ES256 keys (each with `kid`), never used for credentials, id_tokens or access tokens,
+  and its own ES256 keys (plus RS256 keys for audiences that need them: Entra, B15 §7.1) (each
+  with `kid`), never used for credentials, id_tokens or access tokens,
   rotated like issuer keys (S9) with two keys published during rotation.
 - It signs only what DBA's own code decides to sign: client assertions for DBA's OAuth app (§11.1)
   and per-account workload tokens (§9.2). `sub` is always DBA-generated
@@ -373,7 +379,7 @@ receive only the short-lived Anthropic access token, scoped by the link).
   lifetime bounds lingering access, so connector tokens obtained by EMA are 15 minutes.
 - **Limits.** Claude assertions carry no groups, and DBA accounts are one person's (teams are out
   of scope, B11). This gives auto-connect and an organization-membership condition, not team
-  roles.
+  roles; group and role conditions come from the IdP itself (Entra: B15's `require.entra`).
 
 ## 11. Sites call Claude: the Claude broker (AN7, AN8)
 
@@ -405,7 +411,7 @@ device/job credential (J6) holding the new audience `claude` and actions:
 
 | Action | Grant fields |
 |--------|--------------|
-| `claude:messages` | `models` allow-list, `max_tokens`, `tools` allow-list (server tools off by default), `billing: ["linked", "link", "balance"]` in preference order (`link` = an Anthropic link, §9), `limits.spend_usd_per_month` |
+| `claude:messages` | `models` allow-list, `max_tokens`, `tools` allow-list (server tools off by default), `billing: ["linked", "link", "balance"]` in preference order (`link` = an Anthropic link, §9, or an Azure link to Claude in Foundry, B15 §16), `limits.spend_usd_per_month` |
 | `claude:sessions` | Anthropic link id (§9), allowed agent ids, session budget |
 | `claude:batches` | Anthropic link id or `balance`, `limits` |
 | `claude:usage:read` | Anthropic link id |
@@ -592,7 +598,7 @@ watches it.
   connector, Managed Agents and file transfers are beta. Each sits behind a feature flag and a
   fallback (µ$ payment, OAuth consent, API agents) so a change on Anthropic's side degrades rather
   than breaks a solution.
-- Later: Bedrock/Vertex/Foundry/Claude Platform on AWS behind the broker; per-customer Linked
+- Later: Bedrock/Vertex/Claude Platform on AWS behind the broker (Foundry is B15); per-customer Linked
   billing tokens instead of the operator service account; an artifact runtime shim if Anthropic
   documents the interface; OpenTelemetry trace context passed from the broker to the sites;
   answering DBA gates from Claude Tag; a combined Claude activity panel once events exist; the

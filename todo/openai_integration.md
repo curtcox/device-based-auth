@@ -113,7 +113,7 @@ No site uses ChatGPT, Codex, OpenAI webhooks, WIF or Sign in with ChatGPT.
 | Projects, service accounts, custom roles, restricted keys, project spend limits (hard limit → `429`), key-lifetime policy | Documented least-privilege setup for a link (§10.2) | OA6 |
 | **Sign in with ChatGPT** β (OIDC, issuer `https://auth.openai.com`, PKCE, `oaiapp_` client ids, `openid profile email`; limited trial for commercial partners; "Continue with ChatGPT" nests inside a plugin's own OAuth) | Linking a ChatGPT identity (§13.1) | OA10 |
 | Sign in with ChatGPT **plan usage** β (`offline_access resource.invoke chatgpt.tokens.use.direct`; Responses API against the user's plan; `store:false` and streaming required; terms: local, user-controlled token storage, no pooling) | Local tools only (D27, §14.4) | OA11 |
-| Azure OpenAI / Microsoft Foundry (Entra ID workload identity) | Out of scope for v1; the broker keys by provider so it can be added | later |
+| Azure OpenAI / Microsoft Foundry (Entra ID workload identity) | An Azure link as a payer for `openai:*` (B15 §16) | B15 MS11 |
 
 ### 4.4 Commerce and agent traffic
 
@@ -318,7 +318,7 @@ The workload issuer is AN6's `https://devicebasedauth.org/workload` (separate ke
 monthly cap }`. The workload JWT has `sub` = `dba:acct:<account>:link:<link id>`, `aud` =
 `https://devicebasedauth.org/workload/openai` (never shared with another provider), and no
 user-supplied value in any claim. If OpenAI does not accept ES256, the issuer publishes an RS256
-key for this audience only (each with its own `kid`).
+key for this audience only (each with its own `kid`), as it must for Entra (B15 §7.1).
 
 ### 10.2 Setting up a link
 
@@ -576,7 +576,7 @@ are B13's (D25) and serve both providers:
   Sites, WIF custom issuers and mTLS validation on Workers are each behind a feature flag with a
   fallback (OAuth without mTLS binding, µ$ instead of a link, cronly instead of event-triggered
   tasks), so a change on OpenAI's side degrades rather than breaks a solution.
-- Later: Azure OpenAI/Foundry behind the broker (Entra workload identity); ChatKit for hashbin
+- Later: ChatKit for hashbin
   apps if a JavaScript server path appears; embeddings-based hashbin search; subetha voice calls
   through Realtime SIP; gpt-oss on Workers AI as a cheaper µ$ fallback (check current
   availability); a Codex `@codex review` rule pack for repositories that use the sites.
