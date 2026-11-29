@@ -4,6 +4,7 @@ import { joinedSummary } from '../test-utils/joined.js';
 import { verifyCredential } from '../packages/verify/src/credential.js';
 import { jwks } from './services/issuer.js';
 import { joinedGrants, joinedToken } from './services/joined.js';
+import { siteDiscovery } from './services/site-discovery.js';
 import { FIRST_PARTY } from './services/first-party.js';
 import { OPERATIONS } from './utils/cost-policy.js';
 import { price, floorPrice } from './utils/pricing.js';
@@ -82,6 +83,21 @@ describe('joined balances (B11 J2/J3)', () => {
     expect(result.status).toBe(200);
     expect(result.body.errors).toContainEqual({ site: 'hashbin.org', code: 'upstream_timeout' });
     expect(result.body.sites.filter(s => s.joined)).toHaveLength(3);
+  });
+
+  it('requires deployed service opt-in before issuance or sending any bearer token', async () => {
+    env.JOINED_STUBS = 'false';
+    const summaryFetch = fetcher; delete env.JOINED_FETCH;
+    const discovery = vi.fn(async () => Response.json({ name: 'hashbin.org', summary_url: 'https://hashbin.org/api/dba/summary' }));
+    env.JOINED_DISCOVERY_FETCH = discovery;
+    const refused = await enable(['hashbin.org']); expect(refused.body.code).toBe('service_not_enabled');
+    expect((await storage().list({ prefix: 'cred:' })).size).toBe(0);
+    discovery.mockImplementation(async () => Response.json(siteDiscovery(FIRST_PARTY.find(s => s.name === 'hashbin.org'))));
+    expect((await enable(['hashbin.org'])).status).toBe(200);
+    env.JOINED_FETCH = summaryFetch; env.ENVIRONMENT = 'production';
+    discovery.mockImplementation(async () => Response.json({ name: 'hashbin.org' }));
+    const result = await env.ACCOUNTS.objects.get('alice').op_joined_read({}, Date.now()); expect(result.errors).toContainEqual({ site: 'hashbin.org', code: 'service_not_enabled' });
+    expect(summaryFetch).not.toHaveBeenCalled();
   });
 
   it('refuses unknown, duplicate, empty and non-first-party sites and any widening of service actions', async () => {

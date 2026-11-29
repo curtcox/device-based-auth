@@ -26,3 +26,7 @@ Implementation progress lives in each repository's status file (DBA B11).
   HTTP 403 `account_not_linked`. Service tokens perform no device enrollment or device rent.
 - Account export and deletion cover the caller's own data; link removal and closure emit
   signed account events when the event fabric is implemented.
+
+A sibling advertises `service_tokens: ["joined-view"]` only in a deployment that handles
+service tokens without device enrollment or rent. DBA checks that site's own discovery document
+before consent issuance and each summary refresh, before sending any bearer token.

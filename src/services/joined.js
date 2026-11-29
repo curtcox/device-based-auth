@@ -55,32 +55,50 @@ export function cleanSummary(body, site) {
   return result;
 }
 
+/** Parse a bounded response body, including streamed/chunked bodies. */
+async function boundedJson(response, limit) {
+  const reader = response.body?.getReader(); let text = ''; let size = 0;
+  if (reader) {
+    const decoder = new TextDecoder();
+    try {
+      for (;;) {
+        const { done, value } = await reader.read(); if (done) break;
+        size += value.byteLength; assert(size <= limit, 'invalid_summary', 'Sibling response exceeds its size limit', 502);
+        text += decoder.decode(value, { stream: true });
+      }
+      text += decoder.decode();
+    } finally { await reader.cancel().catch(() => {}); }
+  }
+  return JSON.parse(text);
+}
+
+/** No service token goes to an old deployment that might enroll and charge a synthetic device. */
+export async function requireServiceOptIn(env, site, signal) {
+  if (env.ENVIRONMENT === 'local' && (env.JOINED_STUBS === 'true' || env.JOINED_FETCH)) return;
+  try {
+    const response = await (env.JOINED_DISCOVERY_FETCH || fetch)(`https://${site.name}/.well-known/dba-site.json`, { redirect: 'error', signal });
+    if (!response.ok) { await response.body?.cancel(); assert(false, 'service_not_enabled', 'Discovery unavailable', 409); }
+    const metadata = await boundedJson(response, 8192);
+    assert(metadata.name === site.name && metadata.summary_url === site.summary_url && Array.isArray(metadata.service_tokens) && metadata.service_tokens.includes('joined-view'), 'service_not_enabled', 'Service opt-in missing', 409);
+  } catch {
+    assert(false, 'service_not_enabled', `${site.name} has not deployed joined-view service support or its discovery is unavailable`, 409);
+  }
+}
+
 /** Fetch one summary, with bounded body, no redirects and a three-second total timeout. */
 export async function fetchJoinedSummary(env, account, record, site, now) {
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(), 3000);
   try {
+    await requireServiceOptIn(env, site, controller.signal);
     const token = await joinedToken(env, account, record, site.name, now);
     const fetcher = env.JOINED_FETCH || (env.ENVIRONMENT === 'local' && env.JOINED_STUBS === 'true' ? url => localJoinedSummary(account, url) : fetch);
     const response = await fetcher(site.summary_url, { headers: { Authorization: `Bearer ${token}` }, redirect: 'error', signal: controller.signal });
-    const reader = response.body?.getReader();
-    let text = ''; let size = 0;
-    if (reader) {
-      const decoder = new TextDecoder();
-      try {
-        for (;;) {
-          const { done, value } = await reader.read(); if (done) break;
-          size += value.byteLength; assert(size <= 32768, 'invalid_summary', 'Summary exceeds 32 KiB', 502);
-          text += decoder.decode(value, { stream: true });
-        }
-        text += decoder.decode();
-      } finally { await reader.cancel().catch(() => {}); }
-    }
-    const body = JSON.parse(text);
+    const body = await boundedJson(response, 32768);
     if (response.status === 403 && body.code === 'account_not_linked') return { site: site.name, joined: false, reason: 'account_not_linked', link_url: siteDiscovery(site).link_url, fetched_at: now };
     assert(response.ok, 'upstream_error', 'Sibling summary unavailable', 502);
     return { ...cleanSummary(body, site.name), joined: true, fetched_at: now };
   } catch (error) {
-    return { site: site.name, error: controller.signal.aborted ? 'upstream_timeout' : error.code === 'invalid_summary' || error instanceof SyntaxError ? 'invalid_summary' : 'upstream_error' };
+    return { site: site.name, error: controller.signal.aborted ? 'upstream_timeout' : error.code === 'service_not_enabled' ? 'service_not_enabled' : error.code === 'invalid_summary' || error instanceof SyntaxError ? 'invalid_summary' : 'upstream_error' };
   } finally { clearTimeout(timer); }
 }

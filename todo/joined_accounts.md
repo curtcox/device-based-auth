@@ -457,3 +457,13 @@ sibling's own STATUS (hashbin, cronly) or PLAN.md (subetha).
 - J3 low-balance alerts: opt-in hourly cache-only checks, charged at joined_read; notices use existing push/email policy. Insufficient balance stops checks until the owner saves thresholds again.
 - J2 service access/evaluation vectors pass JS, Python and Go. J3 docs and CI local sample cover scoped reads, cache, CLI and revocation. Local fixture summaries are explicitly fictional; this does not finish J9's real four-site stack.
 - J8: all siblings publish site discovery. Hashbin now has generated OpenAPI/llms.txt and a scoped MCP balance tool; its regex routes are explicitly listed as route patterns. SDK v1.5.0 is released immutably with joined() and the previously unversioned timed-nonce support.
+
+### Current checkpoint (2026-11-29)
+
+- DBA: `6520594` deployed with CI green; 831 tests after the deployed-service gate; full 46-test browser suite plus final service-record/refresh checks; Python and Go conformance; local joined/CLI sample.
+- Cronly: `768a983`, 1,095 tests, discovery and summary reads avoid job scans on success and failure.
+- Hashbin: `f528127`, 1,123 tests, generated agent reference guarded against route drift.
+- Subetha: `d4b4319` plus the spend-limited attachment guard; repository-wide tests/type checks pass.
+- **Remaining J1 security gap:** legacy Ed25519 keys attached before this rollout store credential/status metadata without the original spend budget. New bounded grants cannot attach an unrestricted key; direct DBA calls enforce their budget atomically. Legacy attachment budget migration/re-approval is still required before claiming all credential forms enforce the caveat.
+- **Still unimplemented:** J4 (explicitly blocked on D19); J5 app manifests/shared budgets and per-credential spend summaries; J6 job credentials; J7 event fabric; the remaining J8 aliases/idempotency/account-lifecycle convergence; J9 real four-site stack. Do not move this plan to done.
+- Deployment safety: public sibling discovery must explicitly advertise `service_tokens: ["joined-view"]` before DBA issues consent or sends a bearer token. Cronly production is currently deployment-gated; Subetha main targets staging. Read-only code is pushed, but those production rollouts still need their existing release process.

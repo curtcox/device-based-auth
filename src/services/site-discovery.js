@@ -5,6 +5,7 @@ export function siteDiscovery(site) {
   const origin = `https://${site.name}`;
   const dba = site.namespace === 'dba';
   return {
+    service_tokens: dba ? [] : ['joined-view'],
     name: site.name, namespace: site.namespace, origin,
     openapi_url: `${origin}/openapi.json`,
     llms_url: `${origin}/llms.txt`,

@@ -66,10 +66,10 @@ export const OPERATIONS = Object.freeze({
   // Authentication (which also checks the rate limit), charge (aggregated on the balance row), and
   // the read itself: at most two calls (a credential's decisions; an audience's usage).
   // These counts include archiving the previous month's summary on a month-boundary charge.
-  // Joined read: authentication, account operation, three signed sibling subrequests (charged
+  // Joined read: authentication, account operation, three public deployment opt-in checks and three signed sibling subrequests (charged
   // by each sibling), balance + day/month rollovers, last-read and one bounded cache row.
   // Six KB-months covers summaries retained until the 30-day service expiry.
-  joined_read: withNonceChallenge({ workerRequests: 1, doRequests: 2, rowWrites: 5, cpuMs: 12, storageKBMonths: 6, r2ClassA: 0 }),
+  joined_read: withNonceChallenge({ workerRequests: 1, doRequests: 2, rowWrites: 5, cpuMs: 15, storageKBMonths: 6, r2ClassA: 0 }),
   read: withNonceChallenge({ workerRequests: 1, doRequests: 4, rowWrites: 3, cpuMs: 3, storageKBMonths: 0, r2ClassA: 0 }),
   // Credential status (auth, with the rate limit), registry, charge. An X.509 certificate (B3) costs the
   // same: no registry read, one DER build and signature well inside the CPU allowance.
