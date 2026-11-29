@@ -503,8 +503,7 @@ Pass-through: Google Workspace Scaled Tier per-call charges, only on routes that
   additions, consent page for CIMD and known clients.
 - **2026-11-29, later.** `dba workload token --policy wtp_…` (`packages/cli/workload.js`,
   `commands/workload.js`): GitHub Actions, Google metadata server or `DBA_SUBJECT_TOKEN` sources;
-  the key stays in the job. The `setup-dba` Action wraps it in the separate `devicebasedauth/actions`
-  repository (not started).
+  the key stays in the job. The `setup-dba` Action wraps it in the separate repository (see below).
 - **2026-11-29, siblings.** subetha `eca3481`: VX4(b) ingest framework (`workers/api/src/ingest.ts`;
   `/v1/ingest-sources`, `/v1/ingest/<provider>/<id>`; Standard Webhooks for `standard`,
   `anthropic`, `openai` using the vendored `standard-webhooks.js`, GitHub HMAC; thin events on the
@@ -563,5 +562,15 @@ Pass-through: Google Workspace Scaled Tier per-call charges, only on routes that
   Decisions: no record per bearer token (they are five-minute tokens; the policy's bit revokes them
   all); the record lasts a year and is extended when used within its last 30 days; same
   `workload_exchange` price. `dba workload token --bearer [--audience SITE]` prints one.
-- **Next**: a live round trip with Claude; `setup-dba` in its own repository; the wave-0 proof
+- **2026-11-29, `setup-dba` (VX5, GH3).** Public repository
+  [curtcox/dba-actions](https://github.com/curtcox/dba-actions) (`aead15b`), not
+  `devicebasedauth/actions`: there is no `devicebasedauth` GitHub organization yet, and a
+  transferred repository keeps redirecting. A composite Action: it installs `dba` from a pinned
+  commit of this repository (sparse `packages/cli` + `packages/verify`, until the CLI is on npm),
+  keeps the profile in `$RUNNER_TEMP` with `DBA_AUTO_RENEW=0`, runs `dba workload token` (or
+  `--bearer`, masked `token` output) and writes a job summary with the cost. Its CI runs
+  shellcheck, a stub-`dba` test of the exchange script and a real install. Not yet: a live run
+  against production with a real policy; Marketplace listing and release tags (VX15); bumping
+  `dba-ref` when the CLI changes.
+- **Next**: a live round trip with Claude; a live `setup-dba` run; the wave-0 proof
   sample.

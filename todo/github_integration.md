@@ -246,7 +246,7 @@ or an empty balance (402 before any work). Tests cover each.
 
 ### 7.4 Actions
 
-A public repository `devicebasedauth/actions` (Marketplace-listed, versioned with immutable tags;
+A public repository `devicebasedauth/actions`, for now [curtcox/dba-actions](https://github.com/curtcox/dba-actions) (Marketplace-listed, versioned with immutable tags;
 docs tell users to pin by commit SHA):
 
 - `setup-dba` — exchanges the OIDC token, keeps the ephemeral key in the runner's memory/temp dir,
@@ -464,7 +464,7 @@ enrolling. Push protection then blocks commits of these keys for everyone. Costs
 |----|-------|-------|------------|
 | GH1 | App registration, `GitHubDO`, installations, `github.com` audience and grant resources, token handout and proxy, rate limits, fake GitHub (§5, §6, §14) | DBA | D23 (ops), D22 prices |
 | GH2 | GitHub identity linking; joined view `github`; `dba:identity:read`; optional `sub_github` (§11.1) | DBA, then siblings show it | GH1, J3 |
-| GH3 | Actions OIDC trust policies, workload credentials, `setup-dba` (§7) | DBA, `devicebasedauth/actions` | — (does not need the App) |
+| GH3 | Actions OIDC trust policies, workload credentials, `setup-dba` (§7) | DBA, `curtcox/dba-actions` | — (does not need the App) |
 | GH4 | Webhook ingestion, event routes, site events to subetha/cronly; direct-webhook verification in cronly and subetha (§8) | all four | GH1; J7 envelope; §8.2 has no dependency |
 | GH5 | hashbin import/publish with provenance, sync routes, attestations, Pages guidance (§9) | hashbin, DBA docs | GH3 (Actions path), GH1 (import path) |
 | GH6 | cronly `github` action, subetha GitHub transport, hashbin deployments/statuses (§10) | cronly, subetha, hashbin | GH1, J6 |
