@@ -119,6 +119,13 @@ describe('frame session (spec/frame.md)', () => {
     expect(text).not.toContain('nonce-1');
   });
 
+  it('issues the kit\'s subetha.us grant: publish, subscribe and notify on @me/<ns>_* topics', async () => {
+    const f = frame();
+    const subetha = [{ audience: 'subetha.us', actions: ['subetha:publish', 'subetha:subscribe', 'subetha:notify'], resources: ['@me/pages_*'], limits: { spend_usd_per_month: 1 } }];
+    await connectAndApprove(f, subetha);
+    expect(f.last('connected')).toMatchObject({ audiences: ['subetha.us'], grants: [{ actions: ['subetha:publish', 'subetha:subscribe', 'subetha:notify'], resources: ['@me/pages_*'], limits: { spend_usd_per_month: 1 } }] });
+  });
+
   it('answers a nonce challenge by sending again with a fresh proof', async () => {
     const f = frame();
     await connectAndApprove(f);
