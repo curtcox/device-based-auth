@@ -37,9 +37,13 @@ export function connectorSite(resource) {
   return CONNECTOR_SITES.find(s => s.resources.includes(resource))?.site ?? null;
 }
 
-/** Read-only actions a client gets when it asks for none: the site's service reads. */
+// Beyond the service reads, the read each site's MCP tools need to be useful: cronly's jobs and
+// runs, subetha's messages (its tools publish or poll; account:read alone serves none of them).
+const DEFAULT_READS = { cronly: ['cronly:read'], subetha: ['subetha:subscribe'] };
+
+/** Read-only actions a client gets when it asks for none: the site's service reads and its plain read. */
 export function defaultConnectorActions(site) {
-  return site.catalog.filter(e => e.service === true).map(e => e.action);
+  return [...site.catalog.filter(e => e.service === true).map(e => e.action), ...(DEFAULT_READS[site.namespace] || [])];
 }
 
 /**

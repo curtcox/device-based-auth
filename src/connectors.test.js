@@ -66,6 +66,8 @@ describe('connector records', () => {
     const first = await connect('https://hashbin.org/mcp');
     expect(first.body.scope).toBe('hashbin:balance:read hashbin:transactions:read');
     const before = await balance();
+    const defaults = (await call(env, 'GET', `/oauth/client?client_id=${encodeURIComponent(CLAUDE)}&resource=${encodeURIComponent('https://subetha.us/mcp')}`)).body.connector.default_actions;
+    expect(defaults).toEqual(['account:read', 'subscribe']);
     const second = await connect('https://mcp.subetha.us/mcp', 'account:read');
     expect(second.status).toBe(200);
     expect(await balance()).toBe(before - price('issue'));

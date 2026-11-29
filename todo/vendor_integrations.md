@@ -528,5 +528,16 @@ Pass-through: Google Workspace Scaled Tier per-call charges, only on routes that
   price); a record lasts a year from its latest consent; DBA's own `/mcp` stays an API-key style
   connection. Not yet: the consent screen offering the other sites at once, the Python and Go
   verifiers, confidential clients, inbound assertions.
-- **Next**: the connector pass on each site (accept connector tokens on `/mcp`, metadata naming
-  DBA); `setup-dba` in its own repository; the wave-0 proof sample.
+- **2026-11-29, connector pass (AN2).** hashbin `e91726f`, cronly `c51c98e`, subetha `5a12e34`
+  vendor verify at `f49baad`, accept connector tokens on `/mcp` only (refused elsewhere), map
+  grants as for DBA access tokens with the account link and spend caps, never open a session or
+  write a device row, and serve RFC 9728 metadata naming DBA (hashbin keeps its own server second;
+  subetha drops Clerk; cronly's is new). subetha also caps each connector per day with its
+  `oauth_daily_cap_micros`. DBA's default grant now adds `cronly:read` and `subetha:subscribe`, so a
+  client that asks for nothing can use the tools. Open: cronly jobs saved through a connector stop
+  when its tokens stop (the job binding follows the credential's expiry); subetha's topic tools
+  need a `topics` action DBA's catalog lacks; staging subetha (`staging.subetha.us/mcp`) is not a
+  DBA connector resource; cronly's production deploy is off (`CRONLY_DEPLOY_ENABLED`); no live
+  round trip with a real client yet.
+- **Next**: a live round trip with Claude; `setup-dba` in its own repository; the wave-0 proof
+  sample.
