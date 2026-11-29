@@ -346,6 +346,15 @@ workload's own OIDC token, under a **trust policy** the account owner created
 Verifiers treat it like any device credential (`cnf`, DPoP, status list). Sites MAY show `wl` in
 audit logs and MAY refuse workload credentials for actions they reserve for people.
 
+**Bearer form.** A policy created with `bearer_allowed: true` also answers an exchange that sends
+`requested_token_type: "urn:ietf:params:oauth:token-type:access_token"` (and `audience`, unless
+the policy has one) instead of `public_jwk`, for steps that cannot keep a key (a `curl` in a
+workflow). The answer is an access token (§6, `dba-access+jwt`, no `cnf`) for that one audience
+with the policy's grants in its namespace, the `wl` claim, and a lifetime of at most 300 seconds.
+Its `cid` and status entry are the policy's own service record (`purpose: "workload-bearer"`,
+listed under Credentials): deleting the policy, or revoking that record, ends every bearer token it
+issued. Sites that refuse access tokens refuse these too.
+
 ## 6d. Connector tokens
 
 A connector record (STATUS B17 VX6) is what an owner creates by connecting an MCP client (Claude,

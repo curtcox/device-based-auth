@@ -5,12 +5,17 @@ import { price } from '../utils/pricing.js';
 import { requireRecentSignIn } from '../auth/reverify.js';
 import { trustAdapter, TRUST_ADAPTERS } from '../providers/trust/index.js';
 import { issuerJwks } from '../services/oidc-keys.js';
-import { issueCredential, validateIssue } from '../services/credentials.js';
-import { issuerName } from '../services/issuer.js';
+import { issueCredential, validateIssue, allocateStatus } from '../services/credentials.js';
+import { signAccessToken } from '../../packages/verify/src/issuer.js';
+import { actionNamespace } from '../../packages/verify/src/grants.js';
+import { issuerName, activeSigner } from '../services/issuer.js';
 import { decodeJws, sha256b64u } from '../../packages/verify/src/jose.js';
 import { verifyJwt } from '../../packages/verify/src/jwt.js';
 
 export const WORKLOAD_LIFETIME = Object.freeze({ min: 300, max: 3600, default: 900 });
+/** The bearer form (curl-only steps, Apps Script): one audience, at most five minutes, no key. */
+export const BEARER_SECONDS = 300;
+const ACCESS_TOKEN_TYPE = 'urn:ietf:params:oauth:token-type:access_token';
 const POLICY_ID = /^wtp_[0-9A-Z]{16}$/;
 const TOKEN_EXCHANGE = 'urn:ietf:params:oauth:grant-type:token-exchange';
 const JWT_TYPES = ['urn:ietf:params:oauth:token-type:jwt', 'urn:ietf:params:oauth:token-type:id_token'];
@@ -33,8 +38,11 @@ export async function trustPolicies(route, request, env, auth) {
   requireRecentSignIn(auth, 'add a trust policy');
   const input = await cleanPolicy(env, await readJson(request, 64 * 1024));
   const policyId = randomId('wtp');
+  // A policy that allows the bearer form gets one service record with a status bit: its tokens
+  // carry that record's cid, so deleting the policy (or revoking the record) ends them all.
+  const status = input.bearer_allowed ? await allocateStatus(env) : null;
   await rpc(env.REGISTRY, 'global', 'trust-policy-index', { id: policyId, account: auth.account });
-  try { return await rpc(env.ACCOUNTS, auth.account, 'create-trust-policy', { input, id: policyId, price: price('trust_change') }); }
+  try { return await rpc(env.ACCOUNTS, auth.account, 'create-trust-policy', { input, id: policyId, status, price: price('trust_change') }); }
   catch (error) { await rpc(env.REGISTRY, 'global', 'trust-policy-unindex', { id: policyId, account: auth.account }); throw error; }
 }
 
@@ -49,7 +57,8 @@ async function cleanPolicy(env, body) {
   // its owner could have been told now. dba:* actions are not offered to workloads.
   const { aud, grants } = await validateIssue(env, { aud: body.aud, grants: body.grants, lifetime_seconds: lifetime });
   assert(grants.every(g => g.actions.every(a => a !== '*' && !a.startsWith('dba:'))), 'invalid_policy', 'Workloads cannot be granted devicebasedauth.org (dba:) actions');
-  return { kind: adapter.kind, name, match: adapter.cleanMatch(body, { grants }), aud, grants, token_lifetime_s: lifetime };
+  assert(body.bearer_allowed === undefined || typeof body.bearer_allowed === 'boolean', 'invalid_policy', 'bearer_allowed must be true or false');
+  return { kind: adapter.kind, name, match: adapter.cleanMatch(body, { grants }), aud, grants, token_lifetime_s: lifetime, bearer_allowed: body.bearer_allowed === true };
 }
 
 /**
@@ -80,7 +89,29 @@ export async function workloadToken(request, env) {
   const lifetime = Math.min(policy.token_lifetime_s, Number.isSafeInteger(body.lifetime_seconds) ? Math.max(body.lifetime_seconds, WORKLOAD_LIFETIME.min) : Infinity);
   const { wl, name } = adapter.describe(claims);
   const replayKey = await sha256b64u(`${claims.iss}\n${claims.jti ?? `${claims.sub}:${claims.iat}`}`);
+  if (body.requested_token_type === ACCESS_TOKEN_TYPE) return bearerToken(env, account, policy, body, { replayKey, claims, wl });
+  assert(body.requested_token_type === undefined, 'invalid_request', `requested_token_type must be ${ACCESS_TOKEN_TYPE} (the bearer form) or absent`);
   await rpc(env.ACCOUNTS, account, 'claim-workload-jti', { key: replayKey, expires_at: claims.exp * 1000, policy: policy.id });
   const issued = await issueCredential(env, account, { public_jwk: body.public_jwk, aud: policy.aud, grants: policy.grants, lifetime_seconds: lifetime, device: { name, kind: 'workload', key_protection: 'software' } }, { source: 'workload', chargeId: `workload-${replayKey}`, op: 'workload_exchange', workload: { [policy.kind]: wl, policy: policy.id } });
   return { access_token: issued.credential, issued_token_type: 'urn:devicebasedauth:params:token-type:credential', token_type: 'DPoP', expires_in: issued.payload.exp - issued.payload.iat, credential: issued.credential, cid: issued.cid, policy: policy.id, cost_microdollars: issued.charged };
+}
+
+/**
+ * The bearer form (VX5): a `dba-access+jwt` for one of the policy's audiences, at most five
+ * minutes, with that audience's grants and the policy's service record as its cid and status
+ * entry. Only where the policy allows it, for steps that cannot keep a key (a curl in a workflow).
+ */
+async function bearerToken(env, account, policy, body, { replayKey, claims, wl }) {
+  assert(policy.bearer_allowed && policy.bearer_cid, 'bearer_not_allowed', 'This trust policy does not allow bearer tokens; send public_jwk for a workload credential', 403);
+  const audience = body.audience ?? (policy.aud.length === 1 ? policy.aud[0] : undefined);
+  assert(typeof audience === 'string' && policy.aud.includes(audience), 'invalid_target', `audience must be one of ${policy.aud.join(', ')}`);
+  const registered = await rpc(env.REGISTRY, 'global', 'get', { name: audience });
+  assert(registered.accept_access_tokens !== false, 'access_tokens_refused', `${audience} does not accept access tokens`, 403);
+  const grants = policy.grants.map(g => ({ ...g, actions: g.actions.filter(a => actionNamespace(a) === registered.namespace) })).filter(g => g.actions.length);
+  assert(grants.length, 'no_grants', `The policy has no grants for ${audience}`);
+  const { record, charged } = await rpc(env.ACCOUNTS, account, 'claim-workload-jti', { key: replayKey, expires_at: claims.exp * 1000, policy: policy.id, bearer: true, price: price('workload_exchange') });
+  const iat = Math.floor(Date.now() / 1000);
+  const exp = Math.min(iat + BEARER_SECONDS, iat + policy.token_lifetime_s, record.exp);
+  const token = { iss: issuerName(env), sub: record.device_id, acct: account, aud: [audience], cid: record.cid, jti: randomId('wlb'), iat, nbf: iat, exp, device: record.device, grants, status: { status_list: { idx: record.status.idx, uri: record.status.uri } }, ver: 1, wl: { [policy.kind]: wl, policy: policy.id } };
+  return { access_token: await signAccessToken(token, await activeSigner(env)), issued_token_type: ACCESS_TOKEN_TYPE, token_type: 'Bearer', expires_in: exp - iat, audience, policy: policy.id, cost_microdollars: charged };
 }

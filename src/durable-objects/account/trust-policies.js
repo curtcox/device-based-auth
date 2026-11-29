@@ -1,6 +1,10 @@
 import { assert } from '../../utils/errors.js';
 import { charge } from '../ledger.js';
 import { scheduleCompaction } from './shared.js';
+import { randomId } from '../../utils/ids.js';
+
+/** A bearer-form service record lasts a year and is extended while the policy is used. */
+const BEARER_RECORD_SECONDS = 365 * 86400;
 
 export const MAX_TRUST_POLICIES = 50;
 const policyKey = id => `wtp:${id}`;
@@ -13,7 +17,7 @@ const policyKey = id => `wtp:${id}`;
  */
 export class AccountTrustPolicies {
   visiblePolicy(p) {
-    return { id: p.id, kind: p.kind, name: p.name, match: p.match, aud: p.aud, grants: p.grants, token_lifetime_s: p.token_lifetime_s, created_at: p.created_at, last_used_at: p.last_used_at ?? null, uses: p.uses ?? 0 };
+    return { id: p.id, kind: p.kind, name: p.name, match: p.match, aud: p.aud, grants: p.grants, token_lifetime_s: p.token_lifetime_s, bearer_allowed: p.bearer_allowed === true, ...(p.bearer_cid ? { bearer_cid: p.bearer_cid } : {}), created_at: p.created_at, last_used_at: p.last_used_at ?? null, uses: p.uses ?? 0 };
   }
 
   async op_list_trust_policies() {
@@ -27,11 +31,20 @@ export class AccountTrustPolicies {
   }
 
   /** Create a policy (cleaned and validated by api/workload.js), charging `price` (trust_change). */
-  async op_create_trust_policy({ input, id, price }, now) {
+  async op_create_trust_policy({ input, id, status, price }, now) {
     const policy = { id, ...input, created_at: now };
     const paid = await this.tx(async tx => {
       assert((await tx.list({ prefix: 'wtp:' })).size < MAX_TRUST_POLICIES, 'too_many_policies', `An account can have at most ${MAX_TRUST_POLICIES} trust policies`, 409);
       const paid = await charge(tx, { id: `policy-${id}`, kind: 'trust_change', amount: price, detail: { policy: id, kind: policy.kind } }, now);
+      if (policy.bearer_allowed) {
+        // The bearer form's tokens have no key and no record of their own: they carry this one's
+        // cid and status bit, listed under Credentials with one Revoke.
+        assert(status, 'invalid_request', 'A status index is required for the bearer form', 500);
+        const cid = randomId('crd'); const iat = Math.floor(now / 1000);
+        await tx.put(`cred:${cid}`, { cid, jti: `${cid}.1`, version: 1, kind: 'service', purpose: 'workload-bearer', policy: id, device_id: randomId('dev'), aud: policy.aud, grants: policy.grants,
+          status, device: { name: `${policy.name} (bearer)`, kind: 'workload' }, source: 'workload', created_at: now, iat, exp: iat + BEARER_RECORD_SECONDS, events: [{ at: now, type: 'issued', source: 'workload' }] });
+        policy.bearer_cid = cid;
+      }
       await tx.put(policyKey(id), policy);
       await this.audit(tx, now, 'trust_policy.created', { policy: id, kind: policy.kind, match: policy.match, aud: policy.aud });
       await scheduleCompaction(tx, now);
@@ -43,13 +56,17 @@ export class AccountTrustPolicies {
   }
 
   async op_delete_trust_policy({ id }, now) {
-    return this.tx(async tx => {
+    const result = await this.tx(async tx => {
       const policy = await tx.get(policyKey(id));
       assert(policy, 'not_found', 'Trust policy not found', 404);
       await tx.delete(policyKey(id));
+      const record = policy.bearer_cid ? await tx.get(`cred:${policy.bearer_cid}`) : null;
+      const revoked = record ? await this.revokeOne(tx, record, now, 'trust policy deleted') : false;
       await this.audit(tx, now, 'trust_policy.deleted', { policy: id, kind: policy.kind });
-      return { deleted: true, id };
+      return { deleted: true, id, revoked };
     });
+    if (result.revoked) await this.deliverOutbox(now, { send: false });
+    return { deleted: true, id };
   }
 
   /** The stored policy for the exchange (internal). */
@@ -61,16 +78,26 @@ export class AccountTrustPolicies {
 
   /**
    * Claim an exchanged token's id once (`key` is a hash of issuer and jti). Kept until the token
-   * expires, then pruned by the alarm. Refuses a replay with 409 token_replayed.
+   * expires, then pruned by the alarm. Refuses a replay with 409 token_replayed. The bearer form
+   * (`bearer`) also charges `price` here and returns the policy's live service record, extending
+   * it while the policy is in use.
    */
-  async op_claim_workload_jti({ key, expires_at, policy }, now) {
+  async op_claim_workload_jti({ key, expires_at, policy, bearer = false, price = 0 }, now) {
     return this.tx(async tx => {
       assert(!(await tx.get(`wljti:${key}`)), 'token_replayed', 'This token was already exchanged', 409);
+      const p = await tx.get(policyKey(policy));
+      let record = null; let charged = 0;
+      if (bearer) {
+        record = p?.bearer_cid ? await tx.get(`cred:${p.bearer_cid}`) : null;
+        assert(record && !record.revoked_at && record.exp * 1000 > now, 'bearer_revoked', 'This policy\'s bearer tokens were revoked; create the policy again to allow them', 403);
+        const iat = Math.floor(now / 1000);
+        if (record.exp - iat < 30 * 86400) { record = { ...record, iat, exp: iat + BEARER_RECORD_SECONDS }; await tx.put(`cred:${record.cid}`, record); }
+        charged = (await charge(tx, { id: `workload-${key}`, kind: 'workload_exchange', amount: price, detail: { policy, bearer: true } }, now)).charged;
+      }
       await tx.put(`wljti:${key}`, { expires_at: Math.max(expires_at, now + 60000) });
       await this.scheduleWake(tx, Math.max(expires_at, now + 60000));
-      const p = await tx.get(policyKey(policy));
       if (p) await tx.put(policyKey(policy), { ...p, last_used_at: now, uses: (p.uses ?? 0) + 1 });
-      return { claimed: true };
+      return bearer ? { claimed: true, record: { cid: record.cid, device_id: record.device_id, device: record.device, status: record.status, exp: record.exp }, charged } : { claimed: true };
     });
   }
 }

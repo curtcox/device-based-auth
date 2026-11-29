@@ -1,7 +1,7 @@
 import { describe, it, expect, beforeEach, afterEach } from 'vitest';
-import { testEnv, call, newDevice, ORIGIN } from '../test-utils/env.js';
+import { testEnv, call, newDevice, worker, ORIGIN } from '../test-utils/env.js';
 import { fakeOidcIssuer, combineFetchers } from '../test-utils/fakes/oidc-issuer.js';
-import { inspectCredential } from '../packages/verify/src/index.js';
+import { inspectCredential, createVerifier } from '../packages/verify/src/index.js';
 import { clearIssuerKeys } from './services/oidc-keys.js';
 import { price } from './utils/pricing.js';
 
@@ -115,6 +115,47 @@ describe('workload trust policies', () => {
     expect(inspectCredential(ok.body.credential).payload.wl).toMatchObject({ google: { sub: '104857600000000000001' } });
     const other = await exchange(policy.id, await google.token({ aud: ORIGIN, sub: '104857600000000000002', email: 'nightly-job@my-project.iam.gserviceaccount.com' }), await newDevice());
     expect(other.body.code).toBe('policy_mismatch');
+  });
+
+  it('the bearer form: one audience, five minutes, no key, only where the policy allows it, ended by deleting the policy', async () => {
+    const bearerExchange = (policy, subjectToken, audience) => call(env, 'POST', '/api/v1/workload/token', { body: { grant_type: 'urn:ietf:params:oauth:grant-type:token-exchange', subject_token_type: 'urn:ietf:params:oauth:token-type:jwt', subject_token: subjectToken, policy, requested_token_type: 'urn:ietf:params:oauth:token-type:access_token', ...(audience ? { audience } : {}) } });
+    const keyed = (await addPolicy()).body;
+    expect(keyed.bearer_allowed).toBe(false);
+    expect((await bearerExchange(keyed.id, await actions.token(runClaims()), 'hashbin.org')).body.code).toBe('bearer_not_allowed');
+    expect((await addPolicy({ ...githubPolicy, bearer_allowed: 'yes' })).body.code).toBe('invalid_policy');
+
+    const policy = (await addPolicy({ ...githubPolicy, bearer_allowed: true })).body;
+    expect(policy.bearer_cid).toMatch(/^crd_/);
+    // Two audiences: the request has to name one.
+    expect((await bearerExchange(policy.id, await actions.token(runClaims()))).body.code).toBe('invalid_target');
+    const before = (await call(env, 'GET', '/api/v1/account', { auth: 'alice' })).body.balance_microdollars;
+    const r = await bearerExchange(policy.id, await actions.token(runClaims()), 'subetha.us');
+    expect(r.status).toBe(200);
+    expect(r.body).toMatchObject({ token_type: 'Bearer', issued_token_type: 'urn:ietf:params:oauth:token-type:access_token', audience: 'subetha.us', expires_in: 300, cost_microdollars: price('workload_exchange') });
+    expect((await call(env, 'GET', '/api/v1/account', { auth: 'alice' })).body.balance_microdollars).toBe(before - price('workload_exchange'));
+    const { header, payload } = inspectCredential(r.body.access_token);
+    expect(header.typ).toBe('dba-access+jwt');
+    expect(payload).toMatchObject({ aud: ['subetha.us'], cid: policy.bearer_cid, grants: [{ actions: ['subetha:publish'], resources: ['@alice/releases'] }], wl: { policy: policy.id, github: { run_id: '42' } } });
+    expect(payload.cnf).toBeUndefined();
+    const fetcher = (url, init) => worker.fetch(new Request(url, init), env);
+    const subetha = () => createVerifier({ issuer: ORIGIN, audience: 'subetha.us', fetch: fetcher });
+    const request = new Request('https://subetha.us/v1/publish', { method: 'POST', headers: { Authorization: `Bearer ${r.body.access_token}` } });
+    expect(await subetha().verifyRequest(request, { action: 'subetha:publish', resource: '@alice/releases' })).toMatchObject({ allow: true });
+    // Still single-use per subject token.
+    const jwt = await actions.token(runClaims({ run_id: '43' }));
+    expect((await bearerExchange(policy.id, jwt, 'hashbin.org')).status).toBe(200);
+    expect((await bearerExchange(policy.id, jwt, 'hashbin.org')).body.code).toBe('token_replayed');
+
+    expect((await call(env, 'DELETE', `/api/v1/workload/trust-policies/${policy.id}`, { auth: 'alice' })).body.deleted).toBe(true);
+    expect((await call(env, 'GET', `/api/v1/credentials/${policy.bearer_cid}`, { auth: 'alice' })).body.state).toBe('revoked');
+    // Sites see the record's status bit once their cached status list expires.
+  });
+
+  it('a bearer policy whose record was revoked under Credentials stops issuing', async () => {
+    const policy = (await addPolicy({ ...githubPolicy, aud: ['hashbin.org'], grants: [{ actions: ['hashbin:content:write'] }], bearer_allowed: true })).body;
+    expect((await call(env, 'DELETE', `/api/v1/credentials/${policy.bearer_cid}`, { auth: 'alice' })).status).toBe(200);
+    const r = await call(env, 'POST', '/api/v1/workload/token', { body: { grant_type: 'urn:ietf:params:oauth:grant-type:token-exchange', subject_token_type: 'urn:ietf:params:oauth:token-type:jwt', subject_token: await actions.token(runClaims()), policy: policy.id, requested_token_type: 'urn:ietf:params:oauth:token-type:access_token' } });
+    expect(r.body.code).toBe('bearer_revoked');
   });
 
   it('keeps policies to their account and needs settled prices outside local mode', async () => {

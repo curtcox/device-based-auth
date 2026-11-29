@@ -496,8 +496,8 @@ Pass-through: Google Workspace Scaled Tier per-call charges, only on routes that
 - **Decisions made while building** (change them here if they turn out wrong): the exchange
   request names its policy (`policy: "wtp_…"`) so one account's policies never make another's
   ambiguous; link verification and probes are free (bounded operator costs); vendor access tokens
-  are cached only in the account object's memory; Google `workspace` (delegation) links and the
-  exchange's bearer form are not offered yet; the link monthly cap is left to the broker (VX10).
+  are cached only in the account object's memory; Google `workspace` (delegation) links are not offered yet (the
+  exchange's bearer form came later the same day); the link monthly cap is left to the broker (VX10).
 - **2026-11-29, later.** Python and Go ports of the Standard Webhooks verifier. VX6 first part:
   `src/auth/known-clients.js`, `src/auth/cimd.js`, loopback redirects on any port, discovery
   additions, consent page for CIMD and known clients.
@@ -556,5 +556,12 @@ Pass-through: Google Workspace Scaled Tier per-call charges, only on routes that
   every connector site: one consent, the other sites without a screen, offline verification at each
   site and refusal at the others, refresh, and a replayed refresh token. Not yet: running the same
   driver against the sibling sites in the J9 local stack (needs them running).
+- **2026-11-29, bearer form (VX5).** A policy with `bearer_allowed: true` gets one service record
+  (`purpose: "workload-bearer"`, a status bit, listed under Credentials); an exchange asking for
+  `…:token-type:access_token` with an `audience` gets a `dba-access+jwt` for that audience, ≤ 300 s,
+  carrying the record's cid and the `wl` claim (spec §6c). Deleting the policy revokes the record.
+  Decisions: no record per bearer token (they are five-minute tokens; the policy's bit revokes them
+  all); the record lasts a year and is extended when used within its last 30 days; same
+  `workload_exchange` price. Not yet: `dba workload token --bearer`.
 - **Next**: a live round trip with Claude; `setup-dba` in its own repository; the wave-0 proof
   sample.
