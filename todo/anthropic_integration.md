@@ -254,7 +254,7 @@ One plugin `devicebasedauth` in a public repository (and Anthropic's plugin dire
   cronly*; *notify with subetha*; *give an agent access* (§8); *link my Anthropic account* (§9,
   §11); *enhance and republish an artifact* (§12); *read my balances and spend*.
 - No hooks, so the same source also builds the ChatGPT/Codex plugin (B14 §7.2), whose directory
-  refuses plugins with hooks, the Microsoft 365 app package (B15 §10.1) and the Gemini CLI extension (B16 §11.1).
+  refuses plugins with hooks, the Microsoft 365 app package (B15 §10.1) and the Antigravity plugin and Gemini CLI extension (B16 §11.1).
 - The same `SKILL.md` sources are uploaded to the Agent Skills API by a script
   (`scripts/publish-skills.mjs`, run by the user with their own credentials) for Messages and
   Managed Agents use. One source of truth; a test fails when the plugin copy drifts.

@@ -458,7 +458,7 @@ sibling's own STATUS (hashbin, cronly) or PLAN.md (subetha).
   [microsoft_integration.md](microsoft_integration.md) (STATUS B15), reusing B12–B14's pieces.
 - **Google Workspace, Gemini, Google Cloud, Android and Chrome** (an operator OAuth client
   without restricted scopes and keyless Google links with domain-wide delegation, Workspace grants
-  and Pub/Sub events, a Google Chat transport, a Gemini CLI extension, a Workspace add-on and
+  and Pub/Sub events, a Google Chat transport, an Antigravity/Gemini CLI plugin, a Workspace add-on and
   low-code connectors, a Vertex broker adapter, Google identity with a shared SSF receiver, device-
   bound Chrome sessions and digital-ID gates) are planned in
   [google_integration.md](google_integration.md) (STATUS B16), reusing B12–B15's pieces.
