@@ -1,0 +1,277 @@
+/**
+ * One embedder's session with the frame (spec/frame.md §3–§8): the messages on its MessagePort,
+ * the credential it may use, consent through a top-level popup, and signed requests. Everything
+ * the browser provides (the port, the SDK slot, the panel, popups) is passed in, so the protocol
+ * is tested without a browser.
+ */
+import { LIMITS, REQUEST_ID, frameError, messageSize, checkConnect, covers, checkRequest, filterResponseHeaders } from './policy.js';
+
+const FORGET_PATH = 'forget.html';
+
+/**
+ * Send a body to the embedder as chunks of at most `size` bytes, reading the next piece from the
+ * network only after `post` has finished with the last one: the frame never holds more than one
+ * chunk per stream, so a slow embedder slows the network read instead of filling memory (§5.3).
+ */
+export async function pump(reader, post, size = LIMITS.chunk) {
+  for (;;) {
+    const { done, value } = await reader.read();
+    if (done) return;
+    for (let offset = 0; offset < value.byteLength; offset += size) await post(value.slice(offset, offset + size));
+  }
+}
+
+/** Read a whole body, failing past `limit` bytes. Returns a Uint8Array or null when too large. */
+export async function readLimited(reader, limit = LIMITS.responseBody) {
+  const parts = []; let length = 0;
+  for (;;) {
+    const { done, value } = await reader.read();
+    if (done) break;
+    length += value.byteLength;
+    if (length > limit) { await reader.cancel().catch(() => {}); return null; }
+    parts.push(value);
+  }
+  const out = new Uint8Array(length); let at = 0;
+  for (const part of parts) { out.set(part, at); at += part.byteLength; }
+  return out;
+}
+
+// Lets the port deliver what was posted before the next chunk is read (see pump).
+const yieldTask = () => new Promise(resolve => setTimeout(resolve, 0));
+
+export class FrameSession {
+  /**
+   * @param {object} options
+   * @param {{ postMessage: Function, close?: Function }} options.port
+   * @param {{ origin: string, development: boolean, shared: boolean }} options.embedder
+   * @param {(slot: string) => object} options.slot FrameDBA for this embedder ('' main, 'next' a pending enrollment)
+   * @param {object} options.panel { show(reason, view) → height, hide() }
+   * @param {(url: string, name: string) => object|null} options.openPopup window.open, called from a click
+   * @param {(handler: Function) => Function} options.listen window 'message' listener; returns an unlisten
+   * @param {string} options.release e.g. "1.0"
+   * @param {'persistent'|'session'} options.storage
+   * @param {string} options.selfOrigin the frame's own origin
+   * @param {string} options.label  device label (embedder origin and browser)
+   */
+  constructor({ port, embedder, slot, panel, openPopup, listen, release, storage, selfOrigin, selfAudience = 'devicebasedauth.org', label, base }) {
+    Object.assign(this, { port, embedder, slot, panel, openPopup, listen, release, storage, selfOrigin, selfAudience, label, base: base || `${selfOrigin}/frame/v1/` });
+    this.dba = slot('');
+    this.state = 'none';
+    this.open = new Map();
+    this.busy = null;
+    this.closed = false;
+  }
+
+  /** Load a stored credential for this embedder. */
+  async start() {
+    if (await this.dba.ready().catch(() => false)) { this.state = 'active'; this.dba.autoRenew?.(); }
+  }
+
+  post(message, transfer = []) { if (!this.closed) this.port.postMessage(message, transfer); }
+  error(code, id) { this.post(frameError(code, id)); }
+
+  statusMessage() {
+    const p = this.state === 'active' || this.state === 'gate_pending' ? this.dba.payload : null;
+    return { type: 'status', state: this.state, audiences: p?.aud ?? [], grants: p?.grants ?? [], expires_at: p?.exp ?? null, shared_origin: this.embedder.shared };
+  }
+
+  show(reason, view) { this.shown = reason; this.height = this.panel.show(reason, view); this.post({ type: 'show', reason, height: this.height }); }
+  hide() { this.shown = null; this.panel.hide(); this.post({ type: 'hide' }); }
+  /** The panel's content changed height (the embedder made the iframe wider or narrower). */
+  resized(height) { if (this.shown && height !== this.height) { this.height = height; this.post({ type: 'show', reason: this.shown, height }); } }
+
+  /** Handle one message from the port. */
+  async handle(data) {
+    if (this.closed) return;
+    const id = typeof data?.id === 'string' && REQUEST_ID.test(data.id) ? data.id : undefined;
+    if (messageSize(data) > LIMITS.message) return this.error('limit_exceeded', id);
+    if (!data || typeof data !== 'object' || typeof data.type !== 'string') return this.error('unknown_type');
+    switch (data.type) {
+      case 'hello': return this.post({ type: 'ready', v: 1, release: this.release, embedder: this.embedder.origin, storage: this.storage });
+      case 'status': return this.post(this.statusMessage());
+      case 'connect': return this.connect(data);
+      case 'request': return this.request(data);
+      case 'abort': return this.open.get(data.id)?.abort(true);
+      case 'disconnect': return this.disconnect();
+      case 'forget': return this.forget();
+      default: return this.error('unknown_type');
+    }
+  }
+
+  /** The port closed or the page is going away: abort everything, tell nobody (§3, §5.4). */
+  close() {
+    for (const entry of this.open.values()) entry.abort(false);
+    this.closed = true;
+    clearTimeout(this.dba.renewTimer);
+    this.cancelPending?.();
+  }
+
+  disconnect() {
+    for (const entry of this.open.values()) entry.abort(true);
+    this.cancelPending?.('consent_declined');
+    clearTimeout(this.dba.renewTimer);
+    this.dba.state = null;
+    this.state = 'none';
+    this.post(this.statusMessage());
+  }
+
+  // --- connect (§6, §8) ---------------------------------------------------------------------
+
+  async connect(data) {
+    const wanted = checkConnect(data.grants, { selfAudience: this.selfAudience });
+    if (wanted.code) return this.error(wanted.code);
+    if (this.busy) return this.error('limit_exceeded');
+    if (this.state === 'none' || this.state === 'revoked') { if (await this.dba.ready().catch(() => false)) this.state = 'active'; }
+    if ((this.state === 'active' || this.state === 'gate_pending') && covers(this.dba.payload, wanted)) return this.connected();
+    const before = this.state;
+    this.state = 'pending';
+    this.post(this.statusMessage());
+    this.busy = this.enroll(wanted, typeof data.label === 'string' ? data.label.slice(0, 60) : '')
+      .then(() => this.connected(), code => {
+        // The credential held before (if any) still works; a declined wider request changes nothing.
+        this.state = this.dba.credential && this.dba.expiresIn() > 0 ? 'active' : before === 'revoked' ? 'revoked' : 'none';
+        this.hide(); this.error(code); this.post(this.statusMessage());
+      })
+      .finally(() => { this.busy = null; });
+    return this.busy;
+  }
+
+  connected() {
+    const p = this.dba.payload;
+    this.state = 'active';
+    this.post({ type: 'connected', audiences: p.aud, grants: p.grants, expires_at: p.exp });
+    this.post(this.statusMessage());
+  }
+
+  /**
+   * A new enrollment in a separate slot, so the current credential keeps working until the person
+   * approves; then the old one is revoked and the new one takes its place (§6.2). Rejects with an
+   * error code.
+   */
+  async enroll(wanted, appLabel) {
+    const next = this.slot('next');
+    await next.forget().catch(() => {});
+    let cancel;
+    const cancelled = new Promise((_, reject) => { cancel = code => reject(code || 'consent_declined'); });
+    this.cancelPending = code => cancel(code);
+    let popup = null;
+    const view = { origin: this.embedder.origin, label: appLabel, shared: this.embedder.shared, storage: this.storage, grants: wanted.grants, aud: wanted.aud };
+    const enrolled = next.enroll({ aud: wanted.aud, grants: wanted.grants, device: { name: this.label, kind: 'browser' } }, {
+      popup: false,
+      onApprovalUrl: url => {
+        const review = () => {
+          // Called from the click on the panel's own button, so the browser allows the popup.
+          popup = this.openPopup(url, 'devicebasedauth-approve');
+          if (popup) this.show('approve', { ...view, review, cancel: () => cancel('consent_declined') });
+        };
+        this.show('consent', { ...view, review, cancel: () => cancel('consent_declined') });
+      }
+    }).catch(error => { throw error?.code === 'denied' ? 'consent_declined' : error?.code === 'expired' ? 'enrollment_expired' : error?.code === 'storage_unavailable' ? 'storage_unavailable' : 'network_error'; });
+    try {
+      await Promise.race([enrolled, cancelled]);
+    } catch (code) {
+      try { popup?.close(); } catch { /* already closed */ }
+      // An approval that lands after the person cancelled is revoked, not left working unseen.
+      enrolled.then(() => next.revoke(), () => next.forget()).catch(() => {});
+      throw code;
+    } finally { this.cancelPending = null; }
+    if (this.dba.credential) await this.dba.revoke().catch(() => this.dba.forget());
+    this.dba.state = next.state;
+    await this.dba.save();
+    next.state = null;
+    await next.forget().catch(() => {});
+    this.hide();
+    this.dba.autoRenew?.();
+  }
+
+  // --- forget (§8) --------------------------------------------------------------------------
+
+  async forget() {
+    if (this.busy) return this.error('limit_exceeded');
+    const nonce = crypto.randomUUID();
+    let popup = null;
+    this.busy = new Promise((resolve, reject) => {
+      const unlisten = this.listen(event => {
+        if (event.origin !== this.selfOrigin || !popup || event.source !== popup || event.data?.source !== 'devicebasedauth-frame' || event.data.nonce !== nonce) return;
+        unlisten(); this.cancelPending = null;
+        if (event.data.confirmed === true) resolve(); else reject('consent_declined');
+      });
+      this.cancelPending = code => { unlisten(); reject(code || 'consent_declined'); };
+      const review = () => {
+        popup = this.openPopup(`${this.base}${FORGET_PATH}#${encodeURIComponent(JSON.stringify({ nonce, origin: this.embedder.origin }))}`, 'devicebasedauth-forget');
+      };
+      this.show('confirm_forget', { origin: this.embedder.origin, shared: this.embedder.shared, review, cancel: () => this.cancelPending?.('consent_declined') });
+    }).then(async () => {
+      for (const entry of this.open.values()) entry.abort(true);
+      if (!this.dba.state) await this.dba.ready().catch(() => false);
+      // Revoking needs the network; the key is deleted even when that fails.
+      if (this.dba.credential) await this.dba.revoke().catch(() => this.dba.forget());
+      else await this.dba.forget();
+      this.state = 'revoked';
+      this.hide();
+      this.post(this.statusMessage());
+    }, code => { this.hide(); this.error(code); })
+      .finally(() => { this.busy = null; try { popup?.close(); } catch { /* closed */ } });
+    return this.busy;
+  }
+
+  // --- requests (§5) ------------------------------------------------------------------------
+
+  async request(data) {
+    const id = data.id;
+    if (typeof id !== 'string' || !REQUEST_ID.test(id) || this.open.has(id)) return this.error('limit_exceeded', typeof id === 'string' && REQUEST_ID.test(id) ? id : undefined);
+    const streaming = data.stream === true;
+    if (this.open.size >= LIMITS.openRequests || (streaming && [...this.open.values()].filter(e => e.streaming).length >= LIMITS.openStreams)) return this.error('limit_exceeded', id);
+    if (this.state === 'revoked') return this.error('revoked', id);
+    if (this.state !== 'active' && this.state !== 'gate_pending') return this.error('not_connected', id);
+    const checked = checkRequest(data, { payload: this.dba.payload, development: this.embedder.development, selfOrigin: this.selfOrigin, selfAudience: this.selfAudience });
+    if (checked.code) return this.error(checked.code, id);
+    const controller = new AbortController();
+    let told = false;
+    const entry = { streaming, abort: tell => { if (controller.signal.aborted) return; told = tell; controller.abort(); } };
+    this.open.set(id, entry);
+    let gated = false;
+    const onPending = () => {
+      if (gated) return;
+      gated = true; this.state = 'gate_pending';
+      this.post(this.statusMessage());
+      this.show('gate', { origin: this.embedder.origin });
+    };
+    const endGate = () => { if (!gated) return; gated = false; if (this.state === 'gate_pending') this.state = 'active'; this.hide(); this.post(this.statusMessage()); };
+    try {
+      if (this.dba.payload?.confirm && !this.dba.confirmation) {
+        try { await this.dba.confirm({ onPending }); }
+        catch (error) { endGate(); return this.error(error?.code === 'gate_denied' ? 'gate_denied' : error?.code === 'confirmation_timeout' ? 'gate_timeout' : 'network_error', id); }
+      }
+      const init = { method: checked.method, headers: checked.headers, body: checked.body, credentials: 'omit', redirect: 'error', referrerPolicy: 'no-referrer', cache: 'no-store', signal: controller.signal };
+      const response = await this.dba.fetchWithGates(checked.url, init, { onPending });
+      if (gated && response.status === 403) {
+        const code = (await response.clone().json().catch(() => null))?.code;
+        if (code === 'gate_pending') { endGate(); await response.body?.cancel().catch(() => {}); return this.error('gate_timeout', id); }
+        if (code === 'gate_denied' || code === 'step_up_denied') { endGate(); await response.body?.cancel().catch(() => {}); return this.error('gate_denied', id); }
+      }
+      endGate();
+      const head = { type: 'head', id, status: response.status, headers: filterResponseHeaders(response.headers) };
+      const reader = response.body?.getReader();
+      if (streaming) {
+        this.post(head);
+        if (reader) await pump(reader, async bytes => { if (controller.signal.aborted) throw new DOMException('aborted', 'AbortError'); this.post({ type: 'chunk', id, bytes }, [bytes.buffer]); await yieldTask(); });
+      } else {
+        const declared = Number(response.headers.get('content-length'));
+        if (declared > LIMITS.responseBody) { await reader?.cancel().catch(() => {}); return this.error('response_too_large', id); }
+        const bytes = reader ? await readLimited(reader) : new Uint8Array(0);
+        if (!bytes) return this.error('response_too_large', id);
+        this.post(head);
+        this.post({ type: 'chunk', id, bytes }, [bytes.buffer]);
+      }
+      if (controller.signal.aborted) throw new DOMException('aborted', 'AbortError');
+      this.post({ type: 'end', id });
+    } catch (error) {
+      endGate();
+      if (controller.signal.aborted || error?.name === 'AbortError') { if (told) this.error('aborted', id); }
+      else this.error(error?.code === 'no_credential' ? 'not_connected' : 'network_error', id);
+    } finally {
+      this.open.delete(id);
+    }
+  }
+}

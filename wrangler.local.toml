@@ -7,7 +7,7 @@ workers_dev = true
 [assets]
 directory = "./frontend"
 binding = "ASSETS"
-run_worker_first = ["/api/*", "/status/*", "/.well-known/*", "/oauth/*", "/webhooks/*", "/mcp", "/health"]
+run_worker_first = ["/api/*", "/status/*", "/.well-known/*", "/oauth/*", "/webhooks/*", "/mcp", "/health", "/frame/*"]
 
 [vars]
 ENVIRONMENT = "local"

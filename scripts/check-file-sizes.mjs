@@ -26,9 +26,11 @@ const UPDATE_HINT = 'npm run check:file-sizes -- --update-baseline';
 
 /**
  * Paths never checked (regular expressions over the repository path). Released SDKs are
- * immutable copies of frontend/sdk/dba.js, which is checked; pinned SRI hashes forbid editing them.
+ * immutable copies of frontend/sdk/dba.js, which is checked; released frames are immutable bundles
+ * of packages/browser-sdk/frame and the SDK, whose sources are checked. Pinned SRI hashes
+ * (frontend/sdk/integrity.json, frontend/frame/integrity.json) forbid editing either.
  */
-export const EXCLUDED = [/^frontend\/sdk\/v\d+\.\d+\.\d+\//];
+export const EXCLUDED = [/^frontend\/sdk\/v\d+\.\d+\.\d+\//, /^frontend\/frame\/v\d+(?:\.\d+)?\//];
 
 /**
  * First matching rule wins. `paths` match the whole repository path, `pattern` is a regular

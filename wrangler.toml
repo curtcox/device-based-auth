@@ -13,7 +13,7 @@ routes = [
 directory = "./frontend"
 binding = "ASSETS"
 # Static pages, SDK and docs are served without invoking the Worker (and cost nothing).
-run_worker_first = ["/api/*", "/status/*", "/.well-known/*", "/oauth/*", "/webhooks/*", "/mcp", "/health"]
+run_worker_first = ["/api/*", "/status/*", "/.well-known/*", "/oauth/*", "/webhooks/*", "/mcp", "/health", "/frame/*"]
 
 [vars]
 ENVIRONMENT = "production"

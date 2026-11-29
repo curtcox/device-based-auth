@@ -21,6 +21,7 @@ import { emailConfigured } from './services/email.js';
 import { statusList, republishStatusLists, alertStatusCapacity } from './api/status.js';
 import { addressLists, publishedAddressList } from './api/address-lists.js';
 import { inspect } from './api/inspect.js';
+import { frameAsset } from './api/frame.js';
 import { oidcConfiguration, oidcAuthorize, oidcToken, oidcUserinfo } from './api/oidc.js';
 import { mcp } from './api/mcp.js';
 import { protectedResourceMetadata, registerClient, describeClient, resourceMetadataUrl } from './api/mcp-oauth.js';
@@ -321,6 +322,8 @@ const worker = {
       }
       const idempotency = request.headers.get('Idempotency-Key');
       assert(!idempotency || idempotency.length <= 128, 'invalid_idempotency_key', 'Idempotency-Key must be at most 128 characters');
+      // The embeddable frame's static files (spec/frame.md §2): only its document may be framed.
+      if (path.startsWith('/frame/') && (request.method === 'GET' || request.method === 'HEAD') && env.ASSETS) return frameAsset(request, env);
       const route = matchRoute(request.method, path);
       if (!route && env.ASSETS && request.method === 'GET' && !path.startsWith('/api/')) return env.ASSETS.fetch(request);
       assert(route, 'not_found', 'Not found', 404);
