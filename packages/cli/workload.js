@@ -1,0 +1,56 @@
+/**
+ * Workload credentials from the CLI (STATUS B17 VX5): `dba workload token` gets the environment's
+ * own OIDC token (GitHub Actions, a Google Cloud metadata server, or one handed in), makes a fresh
+ * key, and exchanges both at POST /api/v1/workload/token under a trust policy. Pure parts only;
+ * commands/workload.js does the files.
+ */
+import { UsageError } from './errors.js';
+
+export const TOKEN_EXCHANGE = 'urn:ietf:params:oauth:grant-type:token-exchange';
+export const JWT_TOKEN_TYPE = 'urn:ietf:params:oauth:token-type:jwt';
+const POLICY = /^wtp_[0-9A-Z]{16}$/;
+const GOOGLE_METADATA = 'http://metadata.google.internal/computeMetadata/v1/instance/service-accounts/default/identity';
+
+/** Where the workload's OIDC token comes from: an explicit --source, else what the environment has. */
+export function tokenSource(option, env) {
+  if (option !== undefined) {
+    if (!['github', 'google', 'env'].includes(option)) throw new UsageError('--source must be github, google or env');
+    return option;
+  }
+  if (env.DBA_SUBJECT_TOKEN) return 'env';
+  if (env.ACTIONS_ID_TOKEN_REQUEST_URL && env.ACTIONS_ID_TOKEN_REQUEST_TOKEN) return 'github';
+  throw new UsageError('No workload token here: run in GitHub Actions with `permissions: id-token: write`, pass --source google on Google Cloud, or set DBA_SUBJECT_TOKEN');
+}
+
+/**
+ * Fetch the workload's OIDC token for `audience` (devicebasedauth.org's origin).
+ * @param {'github'|'google'|'env'} source
+ * @param {{ audience: string, env: object, fetch: Function }} options
+ */
+export async function workloadOidcToken(source, { audience, env, fetch }) {
+  if (source === 'env') {
+    const token = String(env.DBA_SUBJECT_TOKEN ?? '').trim();
+    if (!token) throw new UsageError('DBA_SUBJECT_TOKEN is empty');
+    return token;
+  }
+  if (source === 'github') {
+    if (!env.ACTIONS_ID_TOKEN_REQUEST_URL || !env.ACTIONS_ID_TOKEN_REQUEST_TOKEN) throw new UsageError('GitHub Actions did not provide an OIDC token: add `permissions: id-token: write` to the job');
+    const url = new URL(env.ACTIONS_ID_TOKEN_REQUEST_URL);
+    url.searchParams.set('audience', audience);
+    const response = await fetch(url.toString(), { headers: { Authorization: `Bearer ${env.ACTIONS_ID_TOKEN_REQUEST_TOKEN}`, Accept: 'application/json' } });
+    if (!response.ok) throw new UsageError(`GitHub refused the OIDC token request (${response.status})`);
+    const value = (await response.json()).value;
+    if (typeof value !== 'string') throw new UsageError('GitHub answered without a token');
+    return value;
+  }
+  const url = `${GOOGLE_METADATA}?audience=${encodeURIComponent(audience)}&format=full`;
+  const response = await fetch(url, { headers: { 'Metadata-Flavor': 'Google' } }).catch(() => null);
+  if (!response?.ok) throw new UsageError('The Google Cloud metadata server did not give an identity token (is this running on Google Cloud with a service account?)');
+  return (await response.text()).trim();
+}
+
+/** The exchange request body. */
+export function workloadExchangeBody({ policy, subjectToken, publicJwk, lifetime }) {
+  if (!POLICY.test(String(policy ?? ''))) throw new UsageError('--policy must be a trust policy id (wtp_…; the dashboard or GET /api/v1/workload/trust-policies shows it)');
+  return { grant_type: TOKEN_EXCHANGE, subject_token_type: JWT_TOKEN_TYPE, subject_token: subjectToken, policy, public_jwk: publicJwk, ...(lifetime ? { lifetime_seconds: lifetime } : {}) };
+}

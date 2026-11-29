@@ -23,6 +23,12 @@ Other commands: `signup` and `recover` (an account with no password or sign-in p
 `renew`, `certificate` (an X.509 client certificate for mTLS), `confirm`, `approvals` and `gates`
 (gates and periodic confirmation), `list`, `inspect` and `import`. `dba --help` describes each.
 
+In CI and cloud jobs, `dba workload token --policy wtp_…` needs no stored secret: it exchanges the
+job's own OIDC token (GitHub Actions with `permissions: id-token: write`, a Google Cloud metadata
+server with `--source google`, or `DBA_SUBJECT_TOKEN`) for a short-lived credential bound to a key
+made in the job, under a trust policy the account owner created (`POST
+/api/v1/workload/trust-policies`). Later steps use `dba curl` and `dba token` as on any device.
+
 Profiles live in `$DBA_HOME/<profile>/` (default `$XDG_CONFIG_HOME/dba/<profile>/`, else
 `~/.config/dba/<profile>/`); `--profile NAME` keeps several devices apart and `--origin URL` (or `DBA_ORIGIN`) picks the server.
 `headers`, `sign`, `curl`, `token`, `certificate` and `status --online` renew the credential once

@@ -58,6 +58,10 @@ Use the credential:
                                             --if-due: only once 2/3 of its lifetime has passed,
                                             for a daily cron job on rarely used devices).
   dba revoke                                Revoke this device's credential and delete its files.
+  dba workload token --policy wtp_…         In CI or a cloud job: exchange the job's own OIDC token
+    [--source github|google|env]            (GitHub Actions with id-token: write, the Google metadata
+    [--lifetime SECONDS] [--print]          server, or DBA_SUBJECT_TOKEN) for a short-lived credential
+                                            under a trust policy; then dba curl / token as usual.
 
 Gates and confirmation:
   dba confirm [--wait SECONDS]              Ask this credential's gates to confirm it is still trusted

@@ -501,5 +501,9 @@ Pass-through: Google Workspace Scaled Tier per-call charges, only on routes that
 - **2026-11-29, later.** Python and Go ports of the Standard Webhooks verifier. VX6 first part:
   `src/auth/known-clients.js`, `src/auth/cimd.js`, loopback redirects on any port, discovery
   additions, consent page for CIMD and known clients.
-- **Next**: `dba workload token` and `setup-dba`; VX6 connector records and confidential clients; then the sibling-repo pieces (VX8 catalogs, VX4(b)
+- **2026-11-29, later.** `dba workload token --policy wtp_…` (`packages/cli/workload.js`,
+  `commands/workload.js`): GitHub Actions, Google metadata server or `DBA_SUBJECT_TOKEN` sources;
+  the key stays in the job. The `setup-dba` Action wraps it in the separate `devicebasedauth/actions`
+  repository (not started).
+- **Next**: `setup-dba` in its own repository; VX6 connector records and confidential clients; then the sibling-repo pieces (VX8 catalogs, VX4(b)
   ingest, VX11 `webhook` mode) and the wave-0 proof sample.

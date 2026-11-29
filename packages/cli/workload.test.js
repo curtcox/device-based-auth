@@ -1,0 +1,62 @@
+import { describe, it, expect, beforeEach } from 'vitest';
+import { testEnv, call, worker, ORIGIN } from '../../test-utils/env.js';
+import { fakeOidcIssuer, combineFetchers } from '../../test-utils/fakes/oidc-issuer.js';
+import { clearIssuerKeys } from '../../src/services/oidc-keys.js';
+import { inspectCredential } from '../verify/src/index.js';
+import { tokenSource, workloadOidcToken, workloadExchangeBody, createClient, newDeviceKey } from './lib.js';
+
+// `dba workload token` (STATUS B17 VX5): getting the job's own OIDC token and exchanging it.
+
+describe('workload token sources', () => {
+  it('picks the environment\'s source and refuses when there is none', () => {
+    expect(tokenSource(undefined, { ACTIONS_ID_TOKEN_REQUEST_URL: 'https://x', ACTIONS_ID_TOKEN_REQUEST_TOKEN: 't' })).toBe('github');
+    expect(tokenSource(undefined, { DBA_SUBJECT_TOKEN: 'jwt' })).toBe('env');
+    expect(tokenSource('google', {})).toBe('google');
+    expect(() => tokenSource(undefined, {})).toThrow(/id-token: write/);
+    expect(() => tokenSource('gitlab', {})).toThrow(/--source/);
+  });
+
+  it('asks GitHub Actions for a token with DBA as the audience', async () => {
+    let asked;
+    const fetch = async (url, init) => { asked = { url, auth: init.headers.Authorization }; return Response.json({ value: 'gh.jwt' }); };
+    const token = await workloadOidcToken('github', { audience: 'https://devicebasedauth.org', env: { ACTIONS_ID_TOKEN_REQUEST_URL: 'https://pipelines.example/idtoken?api-version=2.0', ACTIONS_ID_TOKEN_REQUEST_TOKEN: 'req' }, fetch });
+    expect(token).toBe('gh.jwt');
+    expect(new URL(asked.url).searchParams.get('audience')).toBe('https://devicebasedauth.org');
+    expect(new URL(asked.url).searchParams.get('api-version')).toBe('2.0');
+    expect(asked.auth).toBe('Bearer req');
+  });
+
+  it('asks the Google metadata server with its flavor header', async () => {
+    let headers;
+    const token = await workloadOidcToken('google', { audience: 'https://devicebasedauth.org', env: {}, fetch: async (url, init) => { headers = init.headers; return new Response('g.jwt\n'); } });
+    expect(token).toBe('g.jwt');
+    expect(headers['Metadata-Flavor']).toBe('Google');
+  });
+
+  it('checks the policy id', () => {
+    expect(() => workloadExchangeBody({ policy: 'nope' })).toThrow(/wtp_/);
+  });
+});
+
+describe('dba workload token against the Worker', () => {
+  let env; let actions;
+  beforeEach(async () => {
+    clearIssuerKeys();
+    env = await testEnv();
+    actions = await fakeOidcIssuer({ issuer: 'https://token.actions.githubusercontent.com' });
+    env.PROVIDER_FETCH = combineFetchers(actions.fetcher);
+    await call(env, 'POST', '/api/v1/dev/deposit', { auth: 'alice', body: { amount_microdollars: 1_000_000 } });
+  });
+
+  it('exchanges a GitHub Actions token for a credential the new key can use', async () => {
+    const policy = (await call(env, 'POST', '/api/v1/workload/trust-policies', { auth: 'alice', body: { kind: 'github', name: 'ci', match: { repository_id: 5, repository_owner_id: 6, ref: ['refs/heads/main'] }, aud: ['hashbin.org'], grants: [{ actions: ['hashbin:content:write'] }] } })).body;
+    const client = createClient({ origin: ORIGIN, fetch: (url, init) => worker.fetch(new Request(url, init), env) });
+    const key = await newDeviceKey();
+    const subjectToken = await actions.token({ aud: ORIGIN, repository_id: '5', repository_owner_id: '6', ref: 'refs/heads/main', event_name: 'push', run_id: '7' });
+    const result = await client.request('POST', '/api/v1/workload/token', { body: workloadExchangeBody({ policy: policy.id, subjectToken, publicJwk: key.publicJwk }) });
+    const { payload } = inspectCredential(result.credential);
+    expect(payload.device.kind).toBe('workload');
+    const who = await client.request('GET', '/api/v1/whoami', { device: { key, credential: result.credential } });
+    expect(who.account).toBe('alice');
+  });
+});

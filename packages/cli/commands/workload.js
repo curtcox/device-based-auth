@@ -1,0 +1,29 @@
+/** `dba workload token`: a workload credential for CI and cloud jobs, with no stored secret (STATUS B17 VX5). */
+import { inspectCredential } from '@devicebasedauth/verify';
+import { secondsOption } from '../args.js';
+import { newDeviceKey, saveDeviceKey } from '../device-key.js';
+import { describeCredential } from '../credentials.js';
+import { tokenSource, workloadOidcToken, workloadExchangeBody } from '../workload.js';
+import { out, note, writePrivate, ensureDir } from './profile.js';
+
+/**
+ * Exchange this environment's OIDC token for a credential bound to a fresh key, kept in the
+ * profile (key in a 0600 file: a CI runner has no keychain, and the key dies with the runner).
+ * Later steps use it like any device: `dba curl`, `dba token --aud …`, `dba headers`.
+ */
+export async function workloadToken(profile, { options, positionals }) {
+  if (positionals[0] !== 'token') { note('Usage: dba workload token --policy wtp_… [--source github|google|env] [--lifetime SECONDS]'); process.exitCode = 1; return; }
+  const source = tokenSource(options.source, process.env);
+  const subjectToken = await workloadOidcToken(source, { audience: new URL(profile.origin).origin, env: process.env, fetch: globalThis.fetch });
+  const key = await newDeviceKey();
+  const body = workloadExchangeBody({ policy: options.policy, subjectToken, publicJwk: key.publicJwk, lifetime: secondsOption(options.lifetime, 'lifetime') });
+  const result = await profile.client.request('POST', '/api/v1/workload/token', { body });
+  const saved = await saveDeviceKey(key, { mode: 'file' });
+  await ensureDir(profile.paths.dir);
+  await writePrivate(profile.paths.key, `${JSON.stringify(saved.file, null, 2)}\n`);
+  await writePrivate(profile.paths.credential, `${result.credential}\n`);
+  await writePrivate(profile.paths.config, `${JSON.stringify({ ...profile.config, origin: profile.origin }, null, 2)}\n`);
+  for (const line of describeCredential(inspectCredential(result.credential).payload)) note(line);
+  note(`Workload credential saved in ${profile.paths.dir} (cost ${result.cost_microdollars} µ$, charged to the policy owner).`);
+  if (options.print) out(result.credential);
+}
