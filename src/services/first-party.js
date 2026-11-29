@@ -68,7 +68,8 @@ export const FIRST_PARTY = Object.freeze([
     catalog: catalog('subetha', {
       session: 'Sign in to subetha.us.',
       publish: 'Publish messages to topics (resources: topic names or "@handle/*"), paid from your subetha balance.',
-      subscribe: 'Receive messages from topics (resources: topic names or "@handle/*").'
+      subscribe: 'Receive messages from topics (resources: topic names or "@handle/*").',
+      notify: 'Register Web Push endpoints owned by this device and subscribe them to topics within its subetha:subscribe resources; deleted when the device\'s credential is revoked.'
     }),
     // The linking callback in production and staging, and Clerk's callback for DBA as a custom
     // OpenID Connect provider in subetha's Clerk application (sign-in, Stage A).

@@ -96,4 +96,4 @@ Create keys in the dashboard or with `POST /api/v1/keys {name, scopes}` (signed-
 
 ## First-party audiences
 
-`devicebasedauth.org` (namespace `dba`), `hashbin.org` (`hashbin:*`, mirrors hashbin's API key scopes, e.g. `hashbin:content:write`), `cronly.org` (`cronly:read`, `cronly:run`, `cronly:change`, `cronly:prose`, `cronly:secrets:write`), `subetha.us` (`subetha:publish`, `subetha:subscribe`; resources are topic names or `@handle/*`). `<ns>:session` means "may sign in to that site". `GET /api/v1/audiences` lists every catalog.
+`devicebasedauth.org` (namespace `dba`), `hashbin.org` (`hashbin:*`, mirrors hashbin's API key scopes, e.g. `hashbin:content:write`), `cronly.org` (`cronly:read`, `cronly:run`, `cronly:change`, `cronly:prose`, `cronly:secrets:write`), `subetha.us` (`subetha:publish`, `subetha:subscribe`, `subetha:notify` (device-owned Web Push endpoints); resources are topic names or `@handle/*`). `<ns>:session` means "may sign in to that site". `GET /api/v1/audiences` lists every catalog.

@@ -54,6 +54,18 @@ describe('first-party audience seeding', () => {
     expect((await ask(make(storage), { op: 'get', name: audience.name })).catalog).toEqual(current.catalog);
   });
 
+  it('adds subetha:notify to a subetha.us catalog seeded at v3, keeping its gate policies and settings (STATUS S16)', async () => {
+    const storage = new MemoryStorage();
+    const audience = FIRST_PARTY.find(a => a.name === 'subetha.us');
+    expect(audience.catalog.map(entry => entry.action)).toEqual(['subetha:session', 'subetha:publish', 'subetha:subscribe', 'subetha:notify']);
+    const current = { ...audience, catalog: audience.catalog.filter(entry => entry.action !== 'subetha:notify').map(entry => entry.action === 'subetha:publish' ? { ...entry, gates: { require: true, fail_open: false } } : entry), owner: 'acct_operator', first_party: true, revocation_webhook: 'https://subetha.us/hooks/dba', redirect_uris: ['https://subetha.us/auth/dba/callback'] };
+    await storage.put('aud:subetha.us', current);
+    await storage.put('ns:subetha', 'subetha.us');
+    await storage.put('seeded:v3', true);
+    const upgraded = await ask(make(storage), { op: 'get', name: 'subetha.us' });
+    expect(upgraded).toEqual({ ...current, catalog: [...current.catalog, audience.catalog.find(entry => entry.action === 'subetha:notify')] });
+  });
+
   it.each([
     { first_party: false, owner: 'acct_operator', namespace: 'dba', namespaceOwner: 'devicebasedauth.org' },
     { first_party: true, owner: 'acct_customer', namespace: 'dba', namespaceOwner: 'devicebasedauth.org' },
