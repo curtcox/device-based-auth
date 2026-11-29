@@ -8,8 +8,9 @@ its own STATUS/PLAN; this file is the shared design and order. It builds on B11'
 service credentials (J2), app manifests (J5), job credentials (J6), the site event fabric (J7) and
 conventions (J8), and on S12 (DBA's OAuth-protected MCP server). It changes none of their
 decisions. [openai_integration.md](openai_integration.md) (B14) reuses most of this plan; its §5
-lists the shared pieces, which are built provider-neutral. So does
-[microsoft_integration.md](microsoft_integration.md) (B15, its §5).
+lists the shared pieces, which are built provider-neutral. So do
+[microsoft_integration.md](microsoft_integration.md) (B15, its §5) and
+[google_integration.md](google_integration.md) (B16, its §5).
 
 Facts about Anthropic products below were checked against Anthropic's documentation on
 2026-11-29 (platform.claude.com, claude.com/docs, code.claude.com/docs, support.claude.com).
@@ -126,7 +127,8 @@ id_tokens carry `aud` = a registered audience name chosen by audience owners —
 | Admin API, service accounts, spend limits, workspaces | Documented setup for (b); spend limits as the Anthropic-side cap | AN6 |
 | API keys; `ant auth login` (developer OAuth into the Console) | Never stored by DBA; the CLI may use the user's own `ant` sign-in on their machine to finish setup steps (§9.3) | AN6 |
 | Microsoft Foundry | Claude billed to the user's Azure subscription through an Azure link (B15 §16) | B15 MS11 |
-| Bedrock, Vertex AI, Claude Platform on AWS | Out of scope for v1 (Linked billing and WIF trust are first-party); the broker keys everything by provider so they can be added | later |
+| Vertex AI | Claude billed to the user's Google Cloud project through a Google link (B16 §17) | B16 GO13 |
+| Bedrock, Claude Platform on AWS | Out of scope for v1 (Linked billing and WIF trust are first-party); the broker keys everything by provider so they can be added | later |
 
 ### 4.5 Claude Agent SDK
 
@@ -252,7 +254,7 @@ One plugin `devicebasedauth` in a public repository (and Anthropic's plugin dire
   cronly*; *notify with subetha*; *give an agent access* (§8); *link my Anthropic account* (§9,
   §11); *enhance and republish an artifact* (§12); *read my balances and spend*.
 - No hooks, so the same source also builds the ChatGPT/Codex plugin (B14 §7.2), whose directory
-  refuses plugins with hooks, and the Microsoft 365 app package (B15 §10.1).
+  refuses plugins with hooks, the Microsoft 365 app package (B15 §10.1) and the Gemini CLI extension (B16 §11.1).
 - The same `SKILL.md` sources are uploaded to the Agent Skills API by a script
   (`scripts/publish-skills.mjs`, run by the user with their own credentials) for Messages and
   Managed Agents use. One source of truth; a test fails when the plugin copy drifts.
@@ -389,7 +391,8 @@ receive only the short-lived Anthropic access token, scoped by the link).
   prepaid or invoiced) registers one OAuth app "devicebasedauth.org", a default workspace for
   connection tokens, the operator service account, redirect `https://devicebasedauth.org/claude/
   linked`, and client authentication by WIF with issuer `https://devicebasedauth.org/workload` and a
-  subject pattern matching only `dba:operator:oauth-app`. Accepting the Linked Billing Beta Terms
+  subject pattern matching only `dba:operator:anthropic` (named like `dba:operator:openai`,
+  `dba:operator:entra` and `dba:operator:google`). Accepting the Linked Billing Beta Terms
   is an owner step.
 - **Linking.** "Link your Claude organization" on the Sites page: DBA creates (once) a user profile
   for the DBA account, sends a PAR with `billing:attribution offline_access`,
@@ -411,7 +414,7 @@ device/job credential (J6) holding the new audience `claude` and actions:
 
 | Action | Grant fields |
 |--------|--------------|
-| `claude:messages` | `models` allow-list, `max_tokens`, `tools` allow-list (server tools off by default), `billing: ["linked", "link", "balance"]` in preference order (`link` = an Anthropic link, §9, or an Azure link to Claude in Foundry, B15 §16), `limits.spend_usd_per_month` |
+| `claude:messages` | `models` allow-list, `max_tokens`, `tools` allow-list (server tools off by default), `billing: ["linked", "link", "balance"]` in preference order (`link` = an Anthropic link, §9, an Azure link to Claude in Foundry, B15 §16, or a Google link to Claude on Vertex AI, B16 §17), `link` (the link id; required when more than one of the account's links can serve the model), `limits.spend_usd_per_month` |
 | `claude:sessions` | Anthropic link id (§9), allowed agent ids, session budget |
 | `claude:batches` | Anthropic link id or `balance`, `limits` |
 | `claude:usage:read` | Anthropic link id |
@@ -598,7 +601,7 @@ watches it.
   connector, Managed Agents and file transfers are beta. Each sits behind a feature flag and a
   fallback (µ$ payment, OAuth consent, API agents) so a change on Anthropic's side degrades rather
   than breaks a solution.
-- Later: Bedrock/Vertex/Claude Platform on AWS behind the broker (Foundry is B15); per-customer Linked
+- Later: Bedrock/Claude Platform on AWS behind the broker (Foundry is B15, Vertex B16); per-customer Linked
   billing tokens instead of the operator service account; an artifact runtime shim if Anthropic
   documents the interface; OpenTelemetry trace context passed from the broker to the sites;
   answering DBA gates from Claude Tag; a combined Claude activity panel once events exist; the

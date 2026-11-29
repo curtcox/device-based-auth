@@ -456,6 +456,12 @@ sibling's own STATUS (hashbin, cronly) or PLAN.md (subetha).
   tenant links, Graph grants and events, a Teams transport, Copilot and Power Platform connectors,
   Office add-ins, a Foundry broker adapter, Entra identity) are planned in
   [microsoft_integration.md](microsoft_integration.md) (STATUS B15), reusing B12–B14's pieces.
+- **Google Workspace, Gemini, Google Cloud, Android and Chrome** (an operator OAuth client
+  without restricted scopes and keyless Google links with domain-wide delegation, Workspace grants
+  and Pub/Sub events, a Google Chat transport, a Gemini CLI extension, a Workspace add-on and
+  low-code connectors, a Vertex broker adapter, Google identity with a shared SSF receiver, device-
+  bound Chrome sessions and digital-ID gates) are planned in
+  [google_integration.md](google_integration.md) (STATUS B16), reusing B12–B15's pieces.
 - **Teams/shared accounts** remain out of scope on every site (cronly master plan lists them as
   deliberately left out); joined accounts are one person's.
 

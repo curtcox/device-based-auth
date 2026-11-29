@@ -11,6 +11,8 @@ platform** (like GitHub: an operator app, grants, a proxy, events, identity) and
 model host** (like Anthropic and OpenAI: connectors, a plugin build, workload links, the broker).
 So this plan reuses B12's App pattern and B13/B14's shared pieces (§5), and changes none of their
 decisions; §5 lists the small changes it asks of B13 and B14.
+[google_integration.md](google_integration.md) (B16) mirrors this plan section by section and
+shares its data-platform core and an SSF receiver with it (§5).
 
 Facts about Microsoft products were checked against Microsoft Learn, the Microsoft 365 developer
 blog, Tech Community and Message Center on 2026-11-29. Many are **preview** (β) or
@@ -194,7 +196,7 @@ Access custom controls (2026-09-30); Azure AD B2C sales (2025-05-01); Fluid Rela
 
 | Piece | Built in | Microsoft adds |
 |-------|----------|----------------|
-| Operator app, audience, token handout and grant-enforcing proxy | GH1 (pattern) | `graph.microsoft.com` audience, `MicrosoftDO` per tenant (§6–7) |
+| Operator app, audience, token handout and grant-enforcing proxy | GH1 (pattern) | `graph.microsoft.com` audience, `MicrosoftDO` per tenant (§6–7), on the provider-neutral data-platform core (token store, proxy checks, routes, event queue, renewals) shared with B16's GO1 |
 | Authorization server for AI clients, connector records | AN1/OA1 | **Confidential clients**: DCR that returns a client secret when asked (declarative agents), and manually registered clients (Copilot Studio manual, Teams Developer Portal, Power Platform); Microsoft redirects (§10.1) |
 | Site MCP servers, annotations, gates on writes | AN2/OA2 | Nothing new; Copilot Studio needs Streamable HTTP only |
 | Gateway `/mcp/all`, plugin source, MCP Apps | AN3/AN4/OA3 | A third build: a Microsoft 365 app package (§10.1) |
@@ -202,7 +204,7 @@ Access custom controls (2026-09-30); Azure AD B2C sales (2025-05-01); Fluid Rela
 | Workload issuer and provider links | AN6/OA6 | `provider: "azure"`, **RS256 key** for the Entra audience, FIC limits (§7) |
 | Broker core | AN7/OA7 | Foundry adapter; an Azure link as a payer for `claude:*` and `openai:*` (§16) |
 | Event routes (GitHub App webhook at DBA) and Standard Webhooks ingest (subetha) | GH4/AN9 | Graph notifications at DBA (it owns the subscriptions); Event Grid CloudEvents through subetha's ingest (§8) |
-| Identity links and `require.*` | GH2/GH7, AN10, OA10 | `require.entra` with groups and app roles, Entra group gate, External MFA (§12) |
+| Identity links and `require.*` | GH2/GH7, AN10, OA10, B16 GO3 | `require.entra` with groups and app roles, Entra group gate, External MFA (§12); B16's shared SSF receiver if Entra transmits (§12.3) |
 | Workload trust policies | GH3 | Entra-issued tokens from managed and agent identities (§13.1) |
 | Provenance statements | GH5/AN11/OA11 | OneDrive/SharePoint source kinds (§15) |
 | Sensitive actions refused to agent browsers | OA10 | Applies to Copilot and Copilot Studio browsing agents too |
@@ -441,8 +443,9 @@ The joined view gains `microsoft: { kind, tid, upn }`, readable by siblings with
 
 - `require.entra: { tid, group_id?, app_role? }`: holds while the linked identity is in the
   tenant (and group or role), checked online and by periodic confirmation (B7 `confirm`) from a
-  membership cache in `MicrosoftDO`. Same object shape as `require.github`; joins
-  `require.claude_org`, `require.openai_org` in the spec, vectors and three verifiers.
+  membership cache in `MicrosoftDO`. Same form as `require.github` and `require.google`
+  (an organization id, optionally narrowed by ids); joins them, `require.claude_org` and
+  `require.openai_org` in the spec, vectors and three verifiers.
 - **Entra group gate** (B7): "any n members of group X approve", approvers answering on DBA with
   their linked identity, as GH7's team gate.
 
@@ -452,7 +455,8 @@ Without SSF/CAEP from Entra, a group- or tenant-scoped requirement creates Graph
 the group's members and on the user (`accountEnabled`, deletion) through the operator app or a
 tenant link; a removal or disablement revokes or un-confirms dependent credentials and notifies
 the chosen subetha topic. Admin consent for `GroupMember.Read.All`/`User.Read.All` is a
-prerequisite, stated in the setup.
+prerequisite, stated in the setup. If Entra ever transmits SSF/CAEP events, they go to the shared
+SSF receiver (B16 §13.3) and these subscriptions become the fallback.
 
 ### 12.4 DBA as an Entra External MFA provider (MS12)
 
@@ -470,7 +474,7 @@ The `dba` CLI ships through winget; `dba mcp` registers with the Windows On-devi
 when that is generally available, so Windows agents reach the sites with the TPM-held device key
 (S13), the strongest path, as the MCPB extension is for Claude Desktop.
 
-## 13. Workloads and agents (MS10)
+## 13. Workloads, agents and Power Platform (MS8, MS10)
 
 ### 13.1 Azure workloads → the four sites (Entra trust policies)
 
@@ -532,7 +536,7 @@ confidential client); self-hosted Foundry workers hold a device key (AN5 §8.3).
 An Azure link of kind `foundry` (§7.2) names the user's Foundry resource and deployments. The
 shared broker core (AN7/OA7) gains a **Foundry adapter**:
 
-- `claude:messages` with `billing` containing `link` and a link whose provider is `azure` sends the
+- `claude:messages` with `billing` containing `link` and a `link` naming an Azure link sends the
   request to `https://<res>.services.ai.azure.com/anthropic/v1/messages` with the link's Entra token
   (scope `https://ai.azure.com/.default`), mapping the grant's `models` to the user's deployment
   names. Usage bills the user's Azure subscription (Claude through its Marketplace subscription).
