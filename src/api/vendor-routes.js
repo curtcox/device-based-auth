@@ -1,0 +1,52 @@
+import { PUBLIC } from '../auth/scopes.js';
+import { assert } from '../utils/errors.js';
+import { flagEnabled, providerStatus } from '../providers/registry.js';
+import { workloadDiscovery, workloadJwks } from '../services/workload-issuer.js';
+import { links } from './links.js';
+import { trustPolicies, workloadToken } from './workload.js';
+
+const V1 = '/api/v1';
+
+/**
+ * The vendor-integration routes (STATUS B17, todo/vendor_integrations.md), declared literally here
+ * and spread into API_ROUTES (src/index.js), which stays the only dispatch table. `d37: true`
+ * marks routes priced by the D37 family prices: until the owner settles them (flag d37_prices)
+ * they answer 503 prices_pending outside local mode, dry runs included.
+ */
+export const VENDOR_ROUTES = [
+  { method: 'GET', path: '/workload/.well-known/openid-configuration', access: PUBLIC, handler: 'workload-discovery' },
+  { method: 'GET', path: '/workload/jwks.json', access: PUBLIC, handler: 'workload-jwks' },
+  { method: 'GET', path: `${V1}/providers`, access: PUBLIC, handler: 'providers' },
+  { method: 'GET', path: `${V1}/links`, access: 'links:read', handler: 'links' },
+  { method: 'POST', path: `${V1}/links`, access: 'links:write', handler: 'links', billable: 'trust_change', d37: true },
+  { method: 'GET', path: `${V1}/links/:id`, access: 'links:read', handler: 'links' },
+  { method: 'DELETE', path: `${V1}/links/:id`, access: 'links:write', handler: 'links' },
+  { method: 'POST', path: `${V1}/links/:id/verify`, access: 'links:write', handler: 'links' },
+  { method: 'POST', path: `${V1}/links/:id/token`, access: 'links:token', handler: 'links', billable: 'link_token', d37: true },
+  { method: 'GET', path: `${V1}/workload/trust-policies`, access: 'workload:read', handler: 'trust-policies' },
+  { method: 'POST', path: `${V1}/workload/trust-policies`, access: 'workload:write', handler: 'trust-policies', billable: 'trust_change', d37: true },
+  { method: 'GET', path: `${V1}/workload/trust-policies/:id`, access: 'workload:read', handler: 'trust-policies' },
+  { method: 'DELETE', path: `${V1}/workload/trust-policies/:id`, access: 'workload:write', handler: 'trust-policies' },
+  { method: 'POST', path: `${V1}/workload/token`, access: PUBLIC, handler: 'workload-token', billable: 'workload_exchange', d37: true }
+];
+
+export const VENDOR_HANDLERS = new Set(VENDOR_ROUTES.map(r => r.handler));
+
+/** Refuse a D37-priced route while those prices are pending (before any work or quote). */
+export function requireSettledPrices(route, env) {
+  assert(!route.d37 || flagEnabled(env, 'd37_prices'), 'prices_pending', 'This operation is built but its price (D37) is not settled yet', 503);
+}
+
+/** Dispatch one vendor route (already authenticated and access-checked). */
+export async function handleVendor(route, request, env, auth) {
+  requireSettledPrices(route, env);
+  switch (route.handler) {
+    case 'workload-discovery': return Response.json(workloadDiscovery(env), { headers: { 'Cache-Control': 'public, max-age=3600', 'Access-Control-Allow-Origin': '*' } });
+    case 'workload-jwks': return Response.json(await workloadJwks(env), { headers: { 'Cache-Control': 'public, max-age=300', 'Access-Control-Allow-Origin': '*' } });
+    case 'providers': return providerStatus(env);
+    case 'links': return links(route, request, env, auth);
+    case 'trust-policies': return trustPolicies(route, request, env, auth);
+    case 'workload-token': return workloadToken(request, env);
+  }
+  assert(false, 'not_found', 'Not found', 404);
+}

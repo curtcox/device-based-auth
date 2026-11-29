@@ -34,6 +34,7 @@ import { money } from './durable-objects/ledger.js';
 import { errorResponse, assert, readJson } from './utils/errors.js';
 import { rpc } from './utils/rpc.js';
 import { price, priceTable, PRICES, MINIMUM_DEPOSIT_CENTS } from './utils/pricing.js';
+import { VENDOR_ROUTES, VENDOR_HANDLERS, handleVendor, requireSettledPrices } from './api/vendor-routes.js';
 export { AccountDO } from './durable-objects/account-do.js';
 export { StatusListDO } from './durable-objects/status-list-do.js';
 export { RegistryDO } from './durable-objects/registry-do.js';
@@ -163,7 +164,8 @@ export const API_ROUTES = [
   { method: 'GET', path: '/oauth/userinfo', access: PUBLIC, handler: 'oidc-userinfo' },
   { method: 'POST', path: '/mcp', access: AUTHENTICATED, handler: 'mcp' },
   { method: 'POST', path: '/webhooks/clerk', access: PUBLIC, handler: 'clerk-webhook' },
-  { method: 'POST', path: '/webhooks/stripe', access: PUBLIC, handler: 'stripe-webhook' }
+  { method: 'POST', path: '/webhooks/stripe', access: PUBLIC, handler: 'stripe-webhook' },
+  ...VENDOR_ROUTES
 ];
 
 /** Match declared routes with named segments only. */
@@ -180,7 +182,7 @@ export function matchRoute(method, path) {
   return null;
 }
 
-const WORKER_PATHS = ['/api/', '/status/', '/.well-known/', '/oauth/', '/webhooks/'];
+const WORKER_PATHS = ['/api/', '/status/', '/.well-known/', '/oauth/', '/webhooks/', '/workload/'];
 const CORS = { 'Access-Control-Allow-Origin': '*', 'Access-Control-Allow-Methods': 'GET, POST, PUT, PATCH, DELETE, OPTIONS', 'Access-Control-Allow-Headers': 'Authorization, DPoP, Content-Type, Idempotency-Key', 'Access-Control-Expose-Headers': 'X-DBA-Cost-Microdollars, X-DBA-Balance-Microdollars, X-Cost-Microdollars, X-Balance-Microdollars, DPoP-Nonce', 'Access-Control-Max-Age': '86400' };
 
 /**
@@ -204,6 +206,7 @@ const seesBalance = auth => !!auth && canAccess(auth, 'account:read');
 async function handle(route, request, env, auth) {
   const url = new URL(request.url);
   const dryRun = url.searchParams.get('dry_run') === '1';
+  if (VENDOR_HANDLERS.has(route.handler)) return handleVendor(route, request, env, auth);
   switch (route.handler) {
     case 'site-discovery': return siteDiscovery(FIRST_PARTY[0]);
     case 'sites-discovery': return sitesDiscovery();
@@ -354,6 +357,7 @@ const worker = {
       // Authentication normally checks the caller's request limit in the same call (auth.rated).
       if (auth && !auth.rated) await rpc(env.ACCOUNTS, auth.account, 'rate-limit', { id: auth.key_id || auth.device?.payload.cid || 'session', limit: auth.session ? 300 : 120 });
       if (route.billable && url.searchParams.get('dry_run') === '1') {
+        requireSettledPrices(route, env);
         // Quote only: nothing is validated, reserved or charged. Reading the balance is a read, and
         // costs what a read costs this caller (free from the dashboard).
         const quote = await dryRunPrice(route, request, auth, env);

@@ -1,0 +1,106 @@
+/**
+ * Provider registry (STATUS B17, todo/vendor_integrations.md VX1): one data descriptor per vendor,
+ * read by every shared foundation (links, trust policies, handout, proxy, events, broker), plus
+ * the one table of feature flags for betas and unverified items. Adding a vendor means adding a
+ * descriptor here and an adapter per foundation it uses.
+ */
+import github from './github.js';
+import anthropic from './anthropic.js';
+import openai from './openai.js';
+import microsoft from './microsoft.js';
+import google from './google.js';
+
+export const PROVIDERS = Object.freeze(Object.fromEntries([github, anthropic, openai, microsoft, google].map(d => [d.id, Object.freeze(d)])));
+
+/**
+ * Flags shared by every provider. `d37_prices` holds back every route priced by the D37 family
+ * prices (todo/vendor_integrations.md §6) until the owner settles them: they answer 503
+ * prices_pending in production and work in local mode, where nothing is charged for real.
+ */
+const SHARED_FLAGS = [
+  { id: 'd37_prices', description: 'Family prices for vendor operations (D37) are settled.', default: false, local: true, fallback: 'Routes priced by D37 answer 503 prices_pending.' }
+];
+
+export const FLAGS = Object.freeze([...SHARED_FLAGS, ...Object.values(PROVIDERS).flatMap(p => p.flags.map(f => ({ ...f, provider: p.id })))]);
+
+function overrides(env) {
+  try { const value = JSON.parse(env.PROVIDER_FLAGS || '{}'); return value && typeof value === 'object' && !Array.isArray(value) ? value : {}; } catch { return {}; }
+}
+
+/**
+ * Is a flag on? The PROVIDER_FLAGS variable (JSON {id: boolean}) overrides; otherwise the flag's
+ * default, or its `local` default in local mode.
+ * @param {object} env Worker environment
+ * @param {string} id flag id
+ */
+export function flagEnabled(env, id) {
+  const flag = FLAGS.find(f => f.id === id);
+  if (!flag) throw new Error(`unknown flag ${id}`);
+  const set = overrides(env);
+  if (typeof set[id] === 'boolean') return set[id];
+  return env.ENVIRONMENT === 'local' && flag.local !== undefined ? flag.local : flag.default;
+}
+
+/** A provider's descriptor, or undefined. */
+export function provider(id) { return Object.hasOwn(PROVIDERS, id) ? PROVIDERS[id] : undefined; }
+
+const PART = { int: '\\d{1,20}', email: '[^\\s@/]{1,64}@[^\\s@/]{1,255}', glob: '[^\\s]{1,400}', range: '[^\\s/]{1,100}', default: '[A-Za-z0-9_.!~@=+-]{1,256}' };
+const compiled = new Map();
+function compile(template) {
+  if (!compiled.has(template)) {
+    const names = [];
+    const source = template.replace(/[.*+?^$()|[\]\\]/g, '\\$&').replace(/\{(\w+)(?::(\w+))?\}/g, (_, name, type) => { names.push(name); return `(${PART[type] || PART[name] || PART.default})`; });
+    compiled.set(template, { names, regex: new RegExp(`^${source}$`) });
+  }
+  return compiled.get(template);
+}
+
+/**
+ * Parse a grant resource against a provider audience's resource templates
+ * (`repo:{id:int}`, `drive:{id}/path:{glob}`, …). Returns { kind, template, parts } or null.
+ * @param {string} providerId
+ * @param {string} resource
+ */
+export function parseResource(providerId, resource) {
+  const resources = provider(providerId)?.audience?.resources;
+  if (!resources || typeof resource !== 'string') return null;
+  for (const [kind, templates] of Object.entries(resources)) for (const template of templates) {
+    const { names, regex } = compile(template);
+    const match = resource.match(regex);
+    if (match) return { kind, template, parts: Object.fromEntries(names.map((n, i) => [n, match[i + 1]])) };
+  }
+  return null;
+}
+
+/**
+ * The vendor permission an action needs, and whether a resource is allowed for it.
+ * Returns { permission, resources } or null for an action not in the table.
+ */
+export function actionFor(providerId, action) {
+  const audience = provider(providerId)?.audience;
+  if (!audience || typeof action !== 'string' || !action.startsWith(`${audience.namespace}:`)) return null;
+  return audience.actions[action.slice(audience.namespace.length + 1)] ?? null;
+}
+
+/**
+ * A vendor error in the shared shape `{ error, code: "<vendor>_<status>", <vendor>: {…} }`.
+ * @param {string} providerId
+ * @param {number} status the vendor's HTTP status
+ * @param {object} [detail] the vendor's own code and message, already trimmed
+ */
+export function providerError(providerId, status, detail = {}) {
+  const name = provider(providerId)?.name ?? providerId;
+  return { error: `${name} answered ${status}`, code: `${providerId}_${status}`, [providerId]: detail };
+}
+
+/** The public status view (GET /api/v1/providers): descriptors without internals, and flags. */
+export function providerStatus(env) {
+  return {
+    providers: Object.values(PROVIDERS).map(p => ({
+      id: p.id, name: p.name, instance: { key: p.instance.key, values: p.instance.values },
+      audience: p.audience ? { name: p.audience.name, namespace: p.audience.namespace, actions: Object.keys(p.audience.actions).map(a => `${p.audience.namespace}:${a}`) } : null,
+      models: p.models, link_kinds: p.links.map(l => l.kind), trust_kinds: p.trust.kinds
+    })),
+    flags: FLAGS.map(f => ({ id: f.id, provider: f.provider ?? null, enabled: flagEnabled(env, f.id), description: f.description, fallback: f.fallback }))
+  };
+}

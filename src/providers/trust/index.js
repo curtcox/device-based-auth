@@ -1,0 +1,12 @@
+/**
+ * Workload issuer adapters for trust policies (STATUS B17, VX5). Each fills one contract:
+ * { kind, cleanMatch(body, { grants }), issuers(match), mismatch(claims, match), describe(claims) }.
+ * Later kinds (Entra, GitLab, Azure DevOps, Cloud Build) are additions here.
+ */
+import github from './github.js';
+import google from './google.js';
+
+export const TRUST_ADAPTERS = Object.freeze({ github, google });
+
+/** The adapter for a trust kind, or undefined. */
+export function trustAdapter(kind) { return Object.hasOwn(TRUST_ADAPTERS, kind) ? TRUST_ADAPTERS[kind] : undefined; }

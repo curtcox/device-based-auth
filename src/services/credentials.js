@@ -9,7 +9,7 @@ import { signCredential, signAccessToken } from '../../packages/verify/src/issue
 import { CREDENTIAL_TYP, inspectCredential } from '../../packages/verify/src/credential.js';
 import { activeSigner, issuerName, statusUri } from './issuer.js';
 
-export const DEVICE_KINDS = ['browser', 'phone', 'desktop', 'server', 'cli', 'agent', 'iot', 'other'];
+export const DEVICE_KINDS = ['browser', 'phone', 'desktop', 'server', 'cli', 'agent', 'iot', 'workload', 'other'];
 export const KEY_PROTECTION = ['webcrypto-nonextractable', 'secure-enclave', 'android-keystore', 'tpm', 'os-keychain', 'software'];
 export const LIFETIME = Object.freeze({ min: 300, max: 400 * 86400, default: 30 * 86400 });
 export const ACCESS_TOKEN_SECONDS = 600;
@@ -147,7 +147,7 @@ export async function requireFunds(env, account, amount) {
  * Issue a credential: validate, check funds, allocate a status index, sign, then charge and store
  * atomically in the account. Returns { credential, cid, payload, charged }.
  */
-export async function issueCredential(env, account, request, { source, chargeId, parentGrants, parentAud, maxExp, parentCid, enrollmentToken, attestation, app, appBudget, observers = [], reinstate = false, free = false, now = Date.now() }) {
+export async function issueCredential(env, account, request, { source, chargeId, parentGrants, parentAud, maxExp, parentCid, enrollmentToken, attestation, app, appBudget, observers = [], reinstate = false, free = false, op = 'issue', workload, now = Date.now() }) {
   const jwk = cleanJwk(request.public_jwk);
   // `attestation` comes only from a verified key attestation (services/attestation.js), never
   // from a request body: cleanDevice drops anything else the caller put in device.
@@ -163,7 +163,8 @@ export async function issueCredential(env, account, request, { source, chargeId,
   if (parentAud) assert(aud.every(a => parentAud.includes(a)), 'not_narrower', `aud must be within the delegating credential's audiences (${parentAud.join(', ')})`, 403);
   if (parentGrants) assert(grantsNarrow(grants, parentGrants), 'not_narrower', 'A device can only issue credentials whose grants are narrower than its own (same constraints, covered actions and resources)', 403);
   // `free`: a recovery onto a new device (api/recovery.js), so an empty balance never locks anyone out.
-  const amount = free ? 0 : price('issue');
+  // `op`: the price issuing charges (a workload exchange, VX5, has a price of its own).
+  const amount = free ? 0 : price(op);
   if (amount) await requireFunds(env, account, amount + (appBudget ? price('app_budget_check') : 0));
   const status = await allocateStatus(env);
   const jkt = await jwkThumbprint(jwk);
@@ -171,7 +172,7 @@ export async function issueCredential(env, account, request, { source, chargeId,
   const iat = Math.floor(now / 1000);
   const exp = Math.min(iat + lifetime, maxExp ?? Infinity);
   assert(exp > iat + 60, 'parent_expiring', 'The delegating credential expires too soon to issue from', 409);
-  const payload = { iss: issuerName(env), sub: deviceId, acct: account, aud, cid, jti: `${cid}.1`, iat, nbf: iat, exp, cnf: { jkt }, device, grants, status: { status_list: { idx: status.idx, uri: status.uri } }, ver: grantsNeedVersion2(grants) ? 2 : 1, ...(observers.length ? { revocation_observers: observers } : {}), ...(app ? { app: { ...app, budget_usd_per_month: appBudget.limit_microdollars / 1e6 } } : {}), ...(confirm ? { confirm } : {}) };
+  const payload = { iss: issuerName(env), sub: deviceId, acct: account, aud, cid, jti: `${cid}.1`, iat, nbf: iat, exp, cnf: { jkt }, device, grants, status: { status_list: { idx: status.idx, uri: status.uri } }, ver: grantsNeedVersion2(grants) ? 2 : 1, ...(observers.length ? { revocation_observers: observers } : {}), ...(app ? { app: { ...app, budget_usd_per_month: appBudget.limit_microdollars / 1e6 } } : {}), ...(confirm ? { confirm } : {}), ...(workload ? { wl: workload } : {}) };
   const credential = await signCredential(payload, await activeSigner(env));
   const usageFrom = parentGrants ? sharedUsage(grants, parentGrants) : undefined;
   const record = { cid, jti: payload.jti, version: 1, device_id: deviceId, jkt, aud, grants, lifetime, device, iat, exp, status, jws: credential, source, ...(observers.length ? { revocation_observers: observers } : {}), ...(app ? { app, app_budget: { ...appBudget, prepaid: true, state: 'pending', next_check_at: now + 1000 } } : {}), ...(confirm ? { confirm, confirmed_until: null } : {}), ...(maxExp ? { max_exp: maxExp } : {}), ...(parentCid ? { parent_cid: parentCid } : {}), ...(usageFrom ? { usage_from: usageFrom } : {}) };

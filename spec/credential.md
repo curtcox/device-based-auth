@@ -39,7 +39,7 @@ base64url-decoding its middle segment.
 | `jti` | yes | Unique id of this version, `<cid>.<version>` (a random `tok_…` id on access tokens, §6). |
 | `iat`, `nbf`, `exp` | yes | NumericDate seconds. `exp > nbf`. Verifiers allow 60 s clock skew. |
 | `cnf.jkt` | yes (device) | RFC 7638 SHA-256 thumbprint of the device public key. Absent on access tokens. |
-| `device` | no | `{ name, kind, key_protection }` for display (devicebasedauth.org always includes it; `name` is plain text of at most 100 characters). `kind` ∈ `browser`, `phone`, `desktop`, `server`, `cli`, `agent`, `iot`, `other`, `service` (issuer-managed service record, §6b). `key_protection` ∈ `webcrypto-nonextractable`, `secure-enclave`, `android-keystore`, `tpm`, `os-keychain`, `software`. Self-reported unless `device.attestation` is present (§3a). |
+| `device` | no | `{ name, kind, key_protection }` for display (devicebasedauth.org always includes it; `name` is plain text of at most 100 characters). `kind` ∈ `browser`, `phone`, `desktop`, `server`, `cli`, `agent`, `iot`, `workload` (a workload credential, §6c), `other`, `service` (issuer-managed service record, §6b). `key_protection` ∈ `webcrypto-nonextractable`, `secure-enclave`, `android-keystore`, `tpm`, `os-keychain`, `software`. Self-reported unless `device.attestation` is present (§3a). |
 | `grants` | yes | 1–32 grants; see [evaluation.md](evaluation.md). |
 | `status.status_list` | yes | `{ idx, uri }` — the credential's bit in an IETF OAuth Token Status List. |
 | `ver` | yes | Grant vocabulary version: `1`, or `2` when any grant has `net` (evaluation.md §3.10; a credential with `net` and `ver` 1 is invalid). Issuers use `1` whenever they can, so older verifiers keep accepting those credentials. |
@@ -324,6 +324,27 @@ Relying parties opt in explicitly. A service read MUST NOT create a device row, 
 rent, grant a session, or appear in a user's devices. Its audit actor is
 "devicebasedauth.org joined view". Older verifiers ignore `svc` as an unknown claim; read-only
 grants preserve their authorization behavior. Services MUST still enforce the token's actions.
+
+## 6c. Workload credentials
+
+A workload credential (STATUS B17 VX5) is an ordinary device credential issued to a key a workload
+generated for itself (a GitHub Actions runner, a Google service account's job) in exchange for the
+workload's own OIDC token, under a **trust policy** the account owner created
+(`POST /api/v1/workload/trust-policies`, then `POST /api/v1/workload/token`). It differs only in:
+
+- `device.kind` is `workload` and `device.name` says where it ran ("GitHub Actions acme/site run 42").
+- A `wl` claim records what the workload proved, by immutable id, plus the policy:
+  `{ "policy": "wtp_…", "github": { "repository_id", "repository_owner_id", "repository", "ref",
+  "sha", "run_id", "run_attempt", "workflow_ref", "job_workflow_ref"?, "environment"?,
+  "event_name", "actor_id", "runner_environment" } }` or
+  `{ "policy": "wtp_…", "google": { "sub", "email"? } }`. Values are the issuer's strings, each at
+  most 300 characters. Names (`repository`, `email`) are for audit display only.
+- Its lifetime is the policy's `token_lifetime_s` (300 to 3,600 seconds) or less, and it is never
+  renewed: the workload exchanges a fresh token instead.
+- Its grants are exactly the policy's; a policy cannot grant `dba:` actions.
+
+Verifiers treat it like any device credential (`cnf`, DPoP, status list). Sites MAY show `wl` in
+audit logs and MAY refuse workload credentials for actions they reserve for people.
 
 ## 7. Status lists
 

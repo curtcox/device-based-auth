@@ -143,7 +143,30 @@ export const OPERATIONS = Object.freeze({
   // a day, each an alarm wake-up of the account (1 DO request), reading its chunks and signing up
   // to 600 KB (~5 ms), the row update and the next alarm (2 rows) and one R2 put.
   address_list_day: { workerRequests: 0, doRequests: 1.2, rowWrites: 2.4, cpuMs: 6, storageKBMonths: 0, r2ClassA: 1.2 },
-  audience: withNonceChallenge({ workerRequests: 1, doRequests: 4, rowWrites: 8, cpuMs: 5, storageKBMonths: 4 * 13, r2ClassA: 0 })
+  audience: withNonceChallenge({ workerRequests: 1, doRequests: 4, rowWrites: 8, cpuMs: 5, storageKBMonths: 4 * 13, r2ClassA: 0 }),
+  // Vendor operation families (STATUS B17, D37 proposed; todo/vendor_integrations.md §6).
+  // trust_change: creating a provider link or a workload trust policy. Authentication (with the
+  // rate limit), the registry (a policy's grants are validated against the catalog, and its id is
+  // indexed for the public exchange, then unindexed if the account refuses it: 3 DO requests), the
+  // account's create (1): rows are the record, its charge (balance, ledger, receipt), audit row and
+  // compaction schedule, plus compaction's later deletes of ledger, receipt and audit (9), and the
+  // registry index row and its delete (2); a policy also sends a security notice (Web Push to up to
+  // 5 browsers, 10 ms). 4 KB of record kept 13 months. Verifying a link and the weekly negative
+  // probe are free and counted as bounded operator costs (cost monitor), not here.
+  trust_change: withNonceChallenge({ workerRequests: 1, doRequests: 5, rowWrites: 11, cpuMs: 18, storageKBMonths: 4 * 13, r2ClassA: 0 }),
+  // link_token: authentication (with the rate limit), the account's operation, the charge on the
+  // balance row and the day's aggregate (with the month summary archive): 3 rows. A cache miss signs
+  // a workload JWT (RS256 for Entra, ~2 ms) and makes up to two vendor subrequests (Google STS, then
+  // IAM Credentials; not billed per call), parsing their answers (~4 ms); a refusal also saves the
+  // link's state and an audit row (2 rows) and sends a notice (10 ms). Members: anthropic_, openai_,
+  // azure_ and google_link_token, all this worst case (Google's two subrequests).
+  link_token: withNonceChallenge({ workerRequests: 1, doRequests: 2, rowWrites: 5, cpuMs: 18, storageKBMonths: 0, r2ClassA: 0 }),
+  // workload_exchange: an issue (the workload credential, its status index, records kept 13 months)
+  // plus the public request's own lookups: the registry's policy index and the policy (2 DO
+  // requests), the token's single-use row with its later prune and the policy's use counter (3
+  // rows), fetching the issuer's keys on a cache miss (two subrequests) and an RS256 verify (~5 ms).
+  // Members: workload_issue (GitHub), google_exchange, entra_exchange.
+  workload_exchange: { workerRequests: 4, doRequests: 23, rowWrites: 30, cpuMs: 98, storageKBMonths: 6 * 13, r2ClassA: 1 }
 });
 
 /** Worst-case marginal cost of one operation in micro-dollars (not rounded). */

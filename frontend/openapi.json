@@ -37,35 +37,28 @@
 						}
 					},
 					"400": {
-						"description": "Invalid request",
-						"content": {
-							"application/json": {
-								"schema": {
-									"$ref": "#/components/schemas/Error"
-								}
-							}
-						}
+						"$ref": "#/components/responses/E400"
 					},
 					"401": {
-						"description": "Missing or invalid credential"
+						"$ref": "#/components/responses/E401"
 					},
 					"402": {
-						"description": "Insufficient balance"
+						"$ref": "#/components/responses/E402"
 					},
 					"403": {
-						"description": "Not allowed"
+						"$ref": "#/components/responses/E403"
 					},
 					"404": {
-						"description": "Not found"
+						"$ref": "#/components/responses/E404"
 					},
 					"409": {
-						"description": "Conflict (already decided, superseded)"
+						"$ref": "#/components/responses/E409"
 					},
 					"429": {
-						"description": "Rate limited"
+						"$ref": "#/components/responses/E429"
 					},
 					"503": {
-						"description": "Cost-safety brake or dependency unavailable"
+						"$ref": "#/components/responses/E503"
 					}
 				}
 			}
@@ -96,35 +89,28 @@
 						}
 					},
 					"400": {
-						"description": "Invalid request",
-						"content": {
-							"application/json": {
-								"schema": {
-									"$ref": "#/components/schemas/Error"
-								}
-							}
-						}
+						"$ref": "#/components/responses/E400"
 					},
 					"401": {
-						"description": "Missing or invalid credential"
+						"$ref": "#/components/responses/E401"
 					},
 					"402": {
-						"description": "Insufficient balance"
+						"$ref": "#/components/responses/E402"
 					},
 					"403": {
-						"description": "Not allowed"
+						"$ref": "#/components/responses/E403"
 					},
 					"404": {
-						"description": "Not found"
+						"$ref": "#/components/responses/E404"
 					},
 					"409": {
-						"description": "Conflict (already decided, superseded)"
+						"$ref": "#/components/responses/E409"
 					},
 					"429": {
-						"description": "Rate limited"
+						"$ref": "#/components/responses/E429"
 					},
 					"503": {
-						"description": "Cost-safety brake or dependency unavailable"
+						"$ref": "#/components/responses/E503"
 					}
 				}
 			}
@@ -155,35 +141,28 @@
 						}
 					},
 					"400": {
-						"description": "Invalid request",
-						"content": {
-							"application/json": {
-								"schema": {
-									"$ref": "#/components/schemas/Error"
-								}
-							}
-						}
+						"$ref": "#/components/responses/E400"
 					},
 					"401": {
-						"description": "Missing or invalid credential"
+						"$ref": "#/components/responses/E401"
 					},
 					"402": {
-						"description": "Insufficient balance"
+						"$ref": "#/components/responses/E402"
 					},
 					"403": {
-						"description": "Not allowed"
+						"$ref": "#/components/responses/E403"
 					},
 					"404": {
-						"description": "Not found"
+						"$ref": "#/components/responses/E404"
 					},
 					"409": {
-						"description": "Conflict (already decided, superseded)"
+						"$ref": "#/components/responses/E409"
 					},
 					"429": {
-						"description": "Rate limited"
+						"$ref": "#/components/responses/E429"
 					},
 					"503": {
-						"description": "Cost-safety brake or dependency unavailable"
+						"$ref": "#/components/responses/E503"
 					}
 				}
 			}
@@ -214,35 +193,28 @@
 						}
 					},
 					"400": {
-						"description": "Invalid request",
-						"content": {
-							"application/json": {
-								"schema": {
-									"$ref": "#/components/schemas/Error"
-								}
-							}
-						}
+						"$ref": "#/components/responses/E400"
 					},
 					"401": {
-						"description": "Missing or invalid credential"
+						"$ref": "#/components/responses/E401"
 					},
 					"402": {
-						"description": "Insufficient balance"
+						"$ref": "#/components/responses/E402"
 					},
 					"403": {
-						"description": "Not allowed"
+						"$ref": "#/components/responses/E403"
 					},
 					"404": {
-						"description": "Not found"
+						"$ref": "#/components/responses/E404"
 					},
 					"409": {
-						"description": "Conflict (already decided, superseded)"
+						"$ref": "#/components/responses/E409"
 					},
 					"429": {
-						"description": "Rate limited"
+						"$ref": "#/components/responses/E429"
 					},
 					"503": {
-						"description": "Cost-safety brake or dependency unavailable"
+						"$ref": "#/components/responses/E503"
 					}
 				}
 			}
@@ -273,35 +245,28 @@
 						}
 					},
 					"400": {
-						"description": "Invalid request",
-						"content": {
-							"application/json": {
-								"schema": {
-									"$ref": "#/components/schemas/Error"
-								}
-							}
-						}
+						"$ref": "#/components/responses/E400"
 					},
 					"401": {
-						"description": "Missing or invalid credential"
+						"$ref": "#/components/responses/E401"
 					},
 					"402": {
-						"description": "Insufficient balance"
+						"$ref": "#/components/responses/E402"
 					},
 					"403": {
-						"description": "Not allowed"
+						"$ref": "#/components/responses/E403"
 					},
 					"404": {
-						"description": "Not found"
+						"$ref": "#/components/responses/E404"
 					},
 					"409": {
-						"description": "Conflict (already decided, superseded)"
+						"$ref": "#/components/responses/E409"
 					},
 					"429": {
-						"description": "Rate limited"
+						"$ref": "#/components/responses/E429"
 					},
 					"503": {
-						"description": "Cost-safety brake or dependency unavailable"
+						"$ref": "#/components/responses/E503"
 					}
 				}
 			}
@@ -332,35 +297,28 @@
 						}
 					},
 					"400": {
-						"description": "Invalid request",
-						"content": {
-							"application/json": {
-								"schema": {
-									"$ref": "#/components/schemas/Error"
-								}
-							}
-						}
+						"$ref": "#/components/responses/E400"
 					},
 					"401": {
-						"description": "Missing or invalid credential"
+						"$ref": "#/components/responses/E401"
 					},
 					"402": {
-						"description": "Insufficient balance"
+						"$ref": "#/components/responses/E402"
 					},
 					"403": {
-						"description": "Not allowed"
+						"$ref": "#/components/responses/E403"
 					},
 					"404": {
-						"description": "Not found"
+						"$ref": "#/components/responses/E404"
 					},
 					"409": {
-						"description": "Conflict (already decided, superseded)"
+						"$ref": "#/components/responses/E409"
 					},
 					"429": {
-						"description": "Rate limited"
+						"$ref": "#/components/responses/E429"
 					},
 					"503": {
-						"description": "Cost-safety brake or dependency unavailable"
+						"$ref": "#/components/responses/E503"
 					}
 				}
 			}
@@ -400,35 +358,28 @@
 						}
 					},
 					"400": {
-						"description": "Invalid request",
-						"content": {
-							"application/json": {
-								"schema": {
-									"$ref": "#/components/schemas/Error"
-								}
-							}
-						}
+						"$ref": "#/components/responses/E400"
 					},
 					"401": {
-						"description": "Missing or invalid credential"
+						"$ref": "#/components/responses/E401"
 					},
 					"402": {
-						"description": "Insufficient balance"
+						"$ref": "#/components/responses/E402"
 					},
 					"403": {
-						"description": "Not allowed"
+						"$ref": "#/components/responses/E403"
 					},
 					"404": {
-						"description": "Not found"
+						"$ref": "#/components/responses/E404"
 					},
 					"409": {
-						"description": "Conflict (already decided, superseded)"
+						"$ref": "#/components/responses/E409"
 					},
 					"429": {
-						"description": "Rate limited"
+						"$ref": "#/components/responses/E429"
 					},
 					"503": {
-						"description": "Cost-safety brake or dependency unavailable"
+						"$ref": "#/components/responses/E503"
 					}
 				}
 			}
@@ -468,35 +419,28 @@
 						}
 					},
 					"400": {
-						"description": "Invalid request",
-						"content": {
-							"application/json": {
-								"schema": {
-									"$ref": "#/components/schemas/Error"
-								}
-							}
-						}
+						"$ref": "#/components/responses/E400"
 					},
 					"401": {
-						"description": "Missing or invalid credential"
+						"$ref": "#/components/responses/E401"
 					},
 					"402": {
-						"description": "Insufficient balance"
+						"$ref": "#/components/responses/E402"
 					},
 					"403": {
-						"description": "Not allowed"
+						"$ref": "#/components/responses/E403"
 					},
 					"404": {
-						"description": "Not found"
+						"$ref": "#/components/responses/E404"
 					},
 					"409": {
-						"description": "Conflict (already decided, superseded)"
+						"$ref": "#/components/responses/E409"
 					},
 					"429": {
-						"description": "Rate limited"
+						"$ref": "#/components/responses/E429"
 					},
 					"503": {
-						"description": "Cost-safety brake or dependency unavailable"
+						"$ref": "#/components/responses/E503"
 					}
 				}
 			}
@@ -527,35 +471,28 @@
 						}
 					},
 					"400": {
-						"description": "Invalid request",
-						"content": {
-							"application/json": {
-								"schema": {
-									"$ref": "#/components/schemas/Error"
-								}
-							}
-						}
+						"$ref": "#/components/responses/E400"
 					},
 					"401": {
-						"description": "Missing or invalid credential"
+						"$ref": "#/components/responses/E401"
 					},
 					"402": {
-						"description": "Insufficient balance"
+						"$ref": "#/components/responses/E402"
 					},
 					"403": {
-						"description": "Not allowed"
+						"$ref": "#/components/responses/E403"
 					},
 					"404": {
-						"description": "Not found"
+						"$ref": "#/components/responses/E404"
 					},
 					"409": {
-						"description": "Conflict (already decided, superseded)"
+						"$ref": "#/components/responses/E409"
 					},
 					"429": {
-						"description": "Rate limited"
+						"$ref": "#/components/responses/E429"
 					},
 					"503": {
-						"description": "Cost-safety brake or dependency unavailable"
+						"$ref": "#/components/responses/E503"
 					}
 				}
 			}
@@ -563,7 +500,7 @@
 		"/api/v1/quote": {
 			"get": {
 				"operationId": "get_api_v1_quote",
-				"summary": "Price of an operation (op = issue, renew, decision, read, token, login, audience, gate, gate_webhook, gate_vendor, confirm, notice, address_list, address_list_day).",
+				"summary": "Price of an operation (op = issue, renew, decision, read, token, login, audience, gate, gate_webhook, gate_vendor, confirm, notice, address_list, address_list_day, trust_change, link_token, workload_exchange; the last three are D37 proposals).",
 				"x-access": "public",
 				"security": [],
 				"parameters": [
@@ -595,35 +532,28 @@
 						}
 					},
 					"400": {
-						"description": "Invalid request",
-						"content": {
-							"application/json": {
-								"schema": {
-									"$ref": "#/components/schemas/Error"
-								}
-							}
-						}
+						"$ref": "#/components/responses/E400"
 					},
 					"401": {
-						"description": "Missing or invalid credential"
+						"$ref": "#/components/responses/E401"
 					},
 					"402": {
-						"description": "Insufficient balance"
+						"$ref": "#/components/responses/E402"
 					},
 					"403": {
-						"description": "Not allowed"
+						"$ref": "#/components/responses/E403"
 					},
 					"404": {
-						"description": "Not found"
+						"$ref": "#/components/responses/E404"
 					},
 					"409": {
-						"description": "Conflict (already decided, superseded)"
+						"$ref": "#/components/responses/E409"
 					},
 					"429": {
-						"description": "Rate limited"
+						"$ref": "#/components/responses/E429"
 					},
 					"503": {
-						"description": "Cost-safety brake or dependency unavailable"
+						"$ref": "#/components/responses/E503"
 					}
 				}
 			}
@@ -654,35 +584,28 @@
 						}
 					},
 					"400": {
-						"description": "Invalid request",
-						"content": {
-							"application/json": {
-								"schema": {
-									"$ref": "#/components/schemas/Error"
-								}
-							}
-						}
+						"$ref": "#/components/responses/E400"
 					},
 					"401": {
-						"description": "Missing or invalid credential"
+						"$ref": "#/components/responses/E401"
 					},
 					"402": {
-						"description": "Insufficient balance"
+						"$ref": "#/components/responses/E402"
 					},
 					"403": {
-						"description": "Not allowed"
+						"$ref": "#/components/responses/E403"
 					},
 					"404": {
-						"description": "Not found"
+						"$ref": "#/components/responses/E404"
 					},
 					"409": {
-						"description": "Conflict (already decided, superseded)"
+						"$ref": "#/components/responses/E409"
 					},
 					"429": {
-						"description": "Rate limited"
+						"$ref": "#/components/responses/E429"
 					},
 					"503": {
-						"description": "Cost-safety brake or dependency unavailable"
+						"$ref": "#/components/responses/E503"
 					}
 				},
 				"requestBody": {
@@ -755,35 +678,28 @@
 						}
 					},
 					"400": {
-						"description": "Invalid request",
-						"content": {
-							"application/json": {
-								"schema": {
-									"$ref": "#/components/schemas/Error"
-								}
-							}
-						}
+						"$ref": "#/components/responses/E400"
 					},
 					"401": {
-						"description": "Missing or invalid credential"
+						"$ref": "#/components/responses/E401"
 					},
 					"402": {
-						"description": "Insufficient balance"
+						"$ref": "#/components/responses/E402"
 					},
 					"403": {
-						"description": "Not allowed"
+						"$ref": "#/components/responses/E403"
 					},
 					"404": {
-						"description": "Not found"
+						"$ref": "#/components/responses/E404"
 					},
 					"409": {
-						"description": "Conflict (already decided, superseded)"
+						"$ref": "#/components/responses/E409"
 					},
 					"429": {
-						"description": "Rate limited"
+						"$ref": "#/components/responses/E429"
 					},
 					"503": {
-						"description": "Cost-safety brake or dependency unavailable"
+						"$ref": "#/components/responses/E503"
 					}
 				},
 				"requestBody": {
@@ -833,35 +749,28 @@
 						}
 					},
 					"400": {
-						"description": "Invalid request",
-						"content": {
-							"application/json": {
-								"schema": {
-									"$ref": "#/components/schemas/Error"
-								}
-							}
-						}
+						"$ref": "#/components/responses/E400"
 					},
 					"401": {
-						"description": "Missing or invalid credential"
+						"$ref": "#/components/responses/E401"
 					},
 					"402": {
-						"description": "Insufficient balance"
+						"$ref": "#/components/responses/E402"
 					},
 					"403": {
-						"description": "Not allowed"
+						"$ref": "#/components/responses/E403"
 					},
 					"404": {
-						"description": "Not found"
+						"$ref": "#/components/responses/E404"
 					},
 					"409": {
-						"description": "Conflict (already decided, superseded)"
+						"$ref": "#/components/responses/E409"
 					},
 					"429": {
-						"description": "Rate limited"
+						"$ref": "#/components/responses/E429"
 					},
 					"503": {
-						"description": "Cost-safety brake or dependency unavailable"
+						"$ref": "#/components/responses/E503"
 					}
 				},
 				"requestBody": {
@@ -911,35 +820,28 @@
 						}
 					},
 					"400": {
-						"description": "Invalid request",
-						"content": {
-							"application/json": {
-								"schema": {
-									"$ref": "#/components/schemas/Error"
-								}
-							}
-						}
+						"$ref": "#/components/responses/E400"
 					},
 					"401": {
-						"description": "Missing or invalid credential"
+						"$ref": "#/components/responses/E401"
 					},
 					"402": {
-						"description": "Insufficient balance"
+						"$ref": "#/components/responses/E402"
 					},
 					"403": {
-						"description": "Not allowed"
+						"$ref": "#/components/responses/E403"
 					},
 					"404": {
-						"description": "Not found"
+						"$ref": "#/components/responses/E404"
 					},
 					"409": {
-						"description": "Conflict (already decided, superseded)"
+						"$ref": "#/components/responses/E409"
 					},
 					"429": {
-						"description": "Rate limited"
+						"$ref": "#/components/responses/E429"
 					},
 					"503": {
-						"description": "Cost-safety brake or dependency unavailable"
+						"$ref": "#/components/responses/E503"
 					}
 				}
 			}
@@ -970,35 +872,28 @@
 						}
 					},
 					"400": {
-						"description": "Invalid request",
-						"content": {
-							"application/json": {
-								"schema": {
-									"$ref": "#/components/schemas/Error"
-								}
-							}
-						}
+						"$ref": "#/components/responses/E400"
 					},
 					"401": {
-						"description": "Missing or invalid credential"
+						"$ref": "#/components/responses/E401"
 					},
 					"402": {
-						"description": "Insufficient balance"
+						"$ref": "#/components/responses/E402"
 					},
 					"403": {
-						"description": "Not allowed"
+						"$ref": "#/components/responses/E403"
 					},
 					"404": {
-						"description": "Not found"
+						"$ref": "#/components/responses/E404"
 					},
 					"409": {
-						"description": "Conflict (already decided, superseded)"
+						"$ref": "#/components/responses/E409"
 					},
 					"429": {
-						"description": "Rate limited"
+						"$ref": "#/components/responses/E429"
 					},
 					"503": {
-						"description": "Cost-safety brake or dependency unavailable"
+						"$ref": "#/components/responses/E503"
 					}
 				}
 			}
@@ -1046,35 +941,28 @@
 						}
 					},
 					"400": {
-						"description": "Invalid request",
-						"content": {
-							"application/json": {
-								"schema": {
-									"$ref": "#/components/schemas/Error"
-								}
-							}
-						}
+						"$ref": "#/components/responses/E400"
 					},
 					"401": {
-						"description": "Missing or invalid credential"
+						"$ref": "#/components/responses/E401"
 					},
 					"402": {
-						"description": "Insufficient balance"
+						"$ref": "#/components/responses/E402"
 					},
 					"403": {
-						"description": "Not allowed"
+						"$ref": "#/components/responses/E403"
 					},
 					"404": {
-						"description": "Not found"
+						"$ref": "#/components/responses/E404"
 					},
 					"409": {
-						"description": "Conflict (already decided, superseded)"
+						"$ref": "#/components/responses/E409"
 					},
 					"429": {
-						"description": "Rate limited"
+						"$ref": "#/components/responses/E429"
 					},
 					"503": {
-						"description": "Cost-safety brake or dependency unavailable"
+						"$ref": "#/components/responses/E503"
 					}
 				}
 			}
@@ -1140,35 +1028,28 @@
 						}
 					},
 					"400": {
-						"description": "Invalid request",
-						"content": {
-							"application/json": {
-								"schema": {
-									"$ref": "#/components/schemas/Error"
-								}
-							}
-						}
+						"$ref": "#/components/responses/E400"
 					},
 					"401": {
-						"description": "Missing or invalid credential"
+						"$ref": "#/components/responses/E401"
 					},
 					"402": {
-						"description": "Insufficient balance"
+						"$ref": "#/components/responses/E402"
 					},
 					"403": {
-						"description": "Not allowed"
+						"$ref": "#/components/responses/E403"
 					},
 					"404": {
-						"description": "Not found"
+						"$ref": "#/components/responses/E404"
 					},
 					"409": {
-						"description": "Conflict (already decided, superseded)"
+						"$ref": "#/components/responses/E409"
 					},
 					"429": {
-						"description": "Rate limited"
+						"$ref": "#/components/responses/E429"
 					},
 					"503": {
-						"description": "Cost-safety brake or dependency unavailable"
+						"$ref": "#/components/responses/E503"
 					}
 				},
 				"requestBody": {
@@ -1259,35 +1140,28 @@
 						}
 					},
 					"400": {
-						"description": "Invalid request",
-						"content": {
-							"application/json": {
-								"schema": {
-									"$ref": "#/components/schemas/Error"
-								}
-							}
-						}
+						"$ref": "#/components/responses/E400"
 					},
 					"401": {
-						"description": "Missing or invalid credential"
+						"$ref": "#/components/responses/E401"
 					},
 					"402": {
-						"description": "Insufficient balance"
+						"$ref": "#/components/responses/E402"
 					},
 					"403": {
-						"description": "Not allowed"
+						"$ref": "#/components/responses/E403"
 					},
 					"404": {
-						"description": "Not found"
+						"$ref": "#/components/responses/E404"
 					},
 					"409": {
-						"description": "Conflict (already decided, superseded)"
+						"$ref": "#/components/responses/E409"
 					},
 					"429": {
-						"description": "Rate limited"
+						"$ref": "#/components/responses/E429"
 					},
 					"503": {
-						"description": "Cost-safety brake or dependency unavailable"
+						"$ref": "#/components/responses/E503"
 					}
 				},
 				"requestBody": {
@@ -1364,35 +1238,28 @@
 						}
 					},
 					"400": {
-						"description": "Invalid request",
-						"content": {
-							"application/json": {
-								"schema": {
-									"$ref": "#/components/schemas/Error"
-								}
-							}
-						}
+						"$ref": "#/components/responses/E400"
 					},
 					"401": {
-						"description": "Missing or invalid credential"
+						"$ref": "#/components/responses/E401"
 					},
 					"402": {
-						"description": "Insufficient balance"
+						"$ref": "#/components/responses/E402"
 					},
 					"403": {
-						"description": "Not allowed"
+						"$ref": "#/components/responses/E403"
 					},
 					"404": {
-						"description": "Not found"
+						"$ref": "#/components/responses/E404"
 					},
 					"409": {
-						"description": "Conflict (already decided, superseded)"
+						"$ref": "#/components/responses/E409"
 					},
 					"429": {
-						"description": "Rate limited"
+						"$ref": "#/components/responses/E429"
 					},
 					"503": {
-						"description": "Cost-safety brake or dependency unavailable"
+						"$ref": "#/components/responses/E503"
 					}
 				},
 				"requestBody": {
@@ -1458,35 +1325,28 @@
 						}
 					},
 					"400": {
-						"description": "Invalid request",
-						"content": {
-							"application/json": {
-								"schema": {
-									"$ref": "#/components/schemas/Error"
-								}
-							}
-						}
+						"$ref": "#/components/responses/E400"
 					},
 					"401": {
-						"description": "Missing or invalid credential"
+						"$ref": "#/components/responses/E401"
 					},
 					"402": {
-						"description": "Insufficient balance"
+						"$ref": "#/components/responses/E402"
 					},
 					"403": {
-						"description": "Not allowed"
+						"$ref": "#/components/responses/E403"
 					},
 					"404": {
-						"description": "Not found"
+						"$ref": "#/components/responses/E404"
 					},
 					"409": {
-						"description": "Conflict (already decided, superseded)"
+						"$ref": "#/components/responses/E409"
 					},
 					"429": {
-						"description": "Rate limited"
+						"$ref": "#/components/responses/E429"
 					},
 					"503": {
-						"description": "Cost-safety brake or dependency unavailable"
+						"$ref": "#/components/responses/E503"
 					}
 				},
 				"description": "Requires scope `credentials:issue` (API key), a signed-in session, or a device credential with `dba:credentials:issue`."
@@ -1526,35 +1386,28 @@
 						}
 					},
 					"400": {
-						"description": "Invalid request",
-						"content": {
-							"application/json": {
-								"schema": {
-									"$ref": "#/components/schemas/Error"
-								}
-							}
-						}
+						"$ref": "#/components/responses/E400"
 					},
 					"401": {
-						"description": "Missing or invalid credential"
+						"$ref": "#/components/responses/E401"
 					},
 					"402": {
-						"description": "Insufficient balance"
+						"$ref": "#/components/responses/E402"
 					},
 					"403": {
-						"description": "Not allowed"
+						"$ref": "#/components/responses/E403"
 					},
 					"404": {
-						"description": "Not found"
+						"$ref": "#/components/responses/E404"
 					},
 					"409": {
-						"description": "Conflict (already decided, superseded)"
+						"$ref": "#/components/responses/E409"
 					},
 					"429": {
-						"description": "Rate limited"
+						"$ref": "#/components/responses/E429"
 					},
 					"503": {
-						"description": "Cost-safety brake or dependency unavailable"
+						"$ref": "#/components/responses/E503"
 					}
 				},
 				"description": "Requires scope `credentials:issue` (API key), a signed-in session, or a device credential with `dba:credentials:issue`.",
@@ -1649,35 +1502,28 @@
 						}
 					},
 					"400": {
-						"description": "Invalid request",
-						"content": {
-							"application/json": {
-								"schema": {
-									"$ref": "#/components/schemas/Error"
-								}
-							}
-						}
+						"$ref": "#/components/responses/E400"
 					},
 					"401": {
-						"description": "Missing or invalid credential"
+						"$ref": "#/components/responses/E401"
 					},
 					"402": {
-						"description": "Insufficient balance"
+						"$ref": "#/components/responses/E402"
 					},
 					"403": {
-						"description": "Not allowed"
+						"$ref": "#/components/responses/E403"
 					},
 					"404": {
-						"description": "Not found"
+						"$ref": "#/components/responses/E404"
 					},
 					"409": {
-						"description": "Conflict (already decided, superseded)"
+						"$ref": "#/components/responses/E409"
 					},
 					"429": {
-						"description": "Rate limited"
+						"$ref": "#/components/responses/E429"
 					},
 					"503": {
-						"description": "Cost-safety brake or dependency unavailable"
+						"$ref": "#/components/responses/E503"
 					}
 				},
 				"description": "Requires scope `credentials:issue` (API key), a signed-in session, or a device credential with `dba:credentials:issue`."
@@ -1719,35 +1565,28 @@
 						}
 					},
 					"400": {
-						"description": "Invalid request",
-						"content": {
-							"application/json": {
-								"schema": {
-									"$ref": "#/components/schemas/Error"
-								}
-							}
-						}
+						"$ref": "#/components/responses/E400"
 					},
 					"401": {
-						"description": "Missing or invalid credential"
+						"$ref": "#/components/responses/E401"
 					},
 					"402": {
-						"description": "Insufficient balance"
+						"$ref": "#/components/responses/E402"
 					},
 					"403": {
-						"description": "Not allowed"
+						"$ref": "#/components/responses/E403"
 					},
 					"404": {
-						"description": "Not found"
+						"$ref": "#/components/responses/E404"
 					},
 					"409": {
-						"description": "Conflict (already decided, superseded)"
+						"$ref": "#/components/responses/E409"
 					},
 					"429": {
-						"description": "Rate limited"
+						"$ref": "#/components/responses/E429"
 					},
 					"503": {
-						"description": "Cost-safety brake or dependency unavailable"
+						"$ref": "#/components/responses/E503"
 					}
 				}
 			}
@@ -1826,35 +1665,28 @@
 						}
 					},
 					"400": {
-						"description": "Invalid request",
-						"content": {
-							"application/json": {
-								"schema": {
-									"$ref": "#/components/schemas/Error"
-								}
-							}
-						}
+						"$ref": "#/components/responses/E400"
 					},
 					"401": {
-						"description": "Missing or invalid credential"
+						"$ref": "#/components/responses/E401"
 					},
 					"402": {
-						"description": "Insufficient balance"
+						"$ref": "#/components/responses/E402"
 					},
 					"403": {
-						"description": "Not allowed"
+						"$ref": "#/components/responses/E403"
 					},
 					"404": {
-						"description": "Not found"
+						"$ref": "#/components/responses/E404"
 					},
 					"409": {
-						"description": "Conflict (already decided, superseded)"
+						"$ref": "#/components/responses/E409"
 					},
 					"429": {
-						"description": "Rate limited"
+						"$ref": "#/components/responses/E429"
 					},
 					"503": {
-						"description": "Cost-safety brake or dependency unavailable"
+						"$ref": "#/components/responses/E503"
 					}
 				},
 				"description": "Requires scope `joined:read` (API key), a signed-in session, or a device credential with `dba:joined:read`.",
@@ -1920,35 +1752,28 @@
 						}
 					},
 					"400": {
-						"description": "Invalid request",
-						"content": {
-							"application/json": {
-								"schema": {
-									"$ref": "#/components/schemas/Error"
-								}
-							}
-						}
+						"$ref": "#/components/responses/E400"
 					},
 					"401": {
-						"description": "Missing or invalid credential"
+						"$ref": "#/components/responses/E401"
 					},
 					"402": {
-						"description": "Insufficient balance"
+						"$ref": "#/components/responses/E402"
 					},
 					"403": {
-						"description": "Not allowed"
+						"$ref": "#/components/responses/E403"
 					},
 					"404": {
-						"description": "Not found"
+						"$ref": "#/components/responses/E404"
 					},
 					"409": {
-						"description": "Conflict (already decided, superseded)"
+						"$ref": "#/components/responses/E409"
 					},
 					"429": {
-						"description": "Rate limited"
+						"$ref": "#/components/responses/E429"
 					},
 					"503": {
-						"description": "Cost-safety brake or dependency unavailable"
+						"$ref": "#/components/responses/E503"
 					}
 				},
 				"requestBody": {
@@ -2018,35 +1843,28 @@
 						}
 					},
 					"400": {
-						"description": "Invalid request",
-						"content": {
-							"application/json": {
-								"schema": {
-									"$ref": "#/components/schemas/Error"
-								}
-							}
-						}
+						"$ref": "#/components/responses/E400"
 					},
 					"401": {
-						"description": "Missing or invalid credential"
+						"$ref": "#/components/responses/E401"
 					},
 					"402": {
-						"description": "Insufficient balance"
+						"$ref": "#/components/responses/E402"
 					},
 					"403": {
-						"description": "Not allowed"
+						"$ref": "#/components/responses/E403"
 					},
 					"404": {
-						"description": "Not found"
+						"$ref": "#/components/responses/E404"
 					},
 					"409": {
-						"description": "Conflict (already decided, superseded)"
+						"$ref": "#/components/responses/E409"
 					},
 					"429": {
-						"description": "Rate limited"
+						"$ref": "#/components/responses/E429"
 					},
 					"503": {
-						"description": "Cost-safety brake or dependency unavailable"
+						"$ref": "#/components/responses/E503"
 					}
 				},
 				"requestBody": {
@@ -2115,35 +1933,28 @@
 						}
 					},
 					"400": {
-						"description": "Invalid request",
-						"content": {
-							"application/json": {
-								"schema": {
-									"$ref": "#/components/schemas/Error"
-								}
-							}
-						}
+						"$ref": "#/components/responses/E400"
 					},
 					"401": {
-						"description": "Missing or invalid credential"
+						"$ref": "#/components/responses/E401"
 					},
 					"402": {
-						"description": "Insufficient balance"
+						"$ref": "#/components/responses/E402"
 					},
 					"403": {
-						"description": "Not allowed"
+						"$ref": "#/components/responses/E403"
 					},
 					"404": {
-						"description": "Not found"
+						"$ref": "#/components/responses/E404"
 					},
 					"409": {
-						"description": "Conflict (already decided, superseded)"
+						"$ref": "#/components/responses/E409"
 					},
 					"429": {
-						"description": "Rate limited"
+						"$ref": "#/components/responses/E429"
 					},
 					"503": {
-						"description": "Cost-safety brake or dependency unavailable"
+						"$ref": "#/components/responses/E503"
 					}
 				}
 			}
@@ -2184,35 +1995,28 @@
 						}
 					},
 					"400": {
-						"description": "Invalid request",
-						"content": {
-							"application/json": {
-								"schema": {
-									"$ref": "#/components/schemas/Error"
-								}
-							}
-						}
+						"$ref": "#/components/responses/E400"
 					},
 					"401": {
-						"description": "Missing or invalid credential"
+						"$ref": "#/components/responses/E401"
 					},
 					"402": {
-						"description": "Insufficient balance"
+						"$ref": "#/components/responses/E402"
 					},
 					"403": {
-						"description": "Not allowed"
+						"$ref": "#/components/responses/E403"
 					},
 					"404": {
-						"description": "Not found"
+						"$ref": "#/components/responses/E404"
 					},
 					"409": {
-						"description": "Conflict (already decided, superseded)"
+						"$ref": "#/components/responses/E409"
 					},
 					"429": {
-						"description": "Rate limited"
+						"$ref": "#/components/responses/E429"
 					},
 					"503": {
-						"description": "Cost-safety brake or dependency unavailable"
+						"$ref": "#/components/responses/E503"
 					}
 				},
 				"description": "Requires scope `account:read` (API key), a signed-in session, or a device credential with `dba:account:read`."
@@ -2251,35 +2055,28 @@
 						}
 					},
 					"400": {
-						"description": "Invalid request",
-						"content": {
-							"application/json": {
-								"schema": {
-									"$ref": "#/components/schemas/Error"
-								}
-							}
-						}
+						"$ref": "#/components/responses/E400"
 					},
 					"401": {
-						"description": "Missing or invalid credential"
+						"$ref": "#/components/responses/E401"
 					},
 					"402": {
-						"description": "Insufficient balance"
+						"$ref": "#/components/responses/E402"
 					},
 					"403": {
-						"description": "Not allowed"
+						"$ref": "#/components/responses/E403"
 					},
 					"404": {
-						"description": "Not found"
+						"$ref": "#/components/responses/E404"
 					},
 					"409": {
-						"description": "Conflict (already decided, superseded)"
+						"$ref": "#/components/responses/E409"
 					},
 					"429": {
-						"description": "Rate limited"
+						"$ref": "#/components/responses/E429"
 					},
 					"503": {
-						"description": "Cost-safety brake or dependency unavailable"
+						"$ref": "#/components/responses/E503"
 					}
 				}
 			},
@@ -2315,35 +2112,28 @@
 						}
 					},
 					"400": {
-						"description": "Invalid request",
-						"content": {
-							"application/json": {
-								"schema": {
-									"$ref": "#/components/schemas/Error"
-								}
-							}
-						}
+						"$ref": "#/components/responses/E400"
 					},
 					"401": {
-						"description": "Missing or invalid credential"
+						"$ref": "#/components/responses/E401"
 					},
 					"402": {
-						"description": "Insufficient balance"
+						"$ref": "#/components/responses/E402"
 					},
 					"403": {
-						"description": "Not allowed"
+						"$ref": "#/components/responses/E403"
 					},
 					"404": {
-						"description": "Not found"
+						"$ref": "#/components/responses/E404"
 					},
 					"409": {
-						"description": "Conflict (already decided, superseded)"
+						"$ref": "#/components/responses/E409"
 					},
 					"429": {
-						"description": "Rate limited"
+						"$ref": "#/components/responses/E429"
 					},
 					"503": {
-						"description": "Cost-safety brake or dependency unavailable"
+						"$ref": "#/components/responses/E503"
 					}
 				},
 				"requestBody": {
@@ -2414,35 +2204,28 @@
 						}
 					},
 					"400": {
-						"description": "Invalid request",
-						"content": {
-							"application/json": {
-								"schema": {
-									"$ref": "#/components/schemas/Error"
-								}
-							}
-						}
+						"$ref": "#/components/responses/E400"
 					},
 					"401": {
-						"description": "Missing or invalid credential"
+						"$ref": "#/components/responses/E401"
 					},
 					"402": {
-						"description": "Insufficient balance"
+						"$ref": "#/components/responses/E402"
 					},
 					"403": {
-						"description": "Not allowed"
+						"$ref": "#/components/responses/E403"
 					},
 					"404": {
-						"description": "Not found"
+						"$ref": "#/components/responses/E404"
 					},
 					"409": {
-						"description": "Conflict (already decided, superseded)"
+						"$ref": "#/components/responses/E409"
 					},
 					"429": {
-						"description": "Rate limited"
+						"$ref": "#/components/responses/E429"
 					},
 					"503": {
-						"description": "Cost-safety brake or dependency unavailable"
+						"$ref": "#/components/responses/E503"
 					}
 				}
 			},
@@ -2478,35 +2261,28 @@
 						}
 					},
 					"400": {
-						"description": "Invalid request",
-						"content": {
-							"application/json": {
-								"schema": {
-									"$ref": "#/components/schemas/Error"
-								}
-							}
-						}
+						"$ref": "#/components/responses/E400"
 					},
 					"401": {
-						"description": "Missing or invalid credential"
+						"$ref": "#/components/responses/E401"
 					},
 					"402": {
-						"description": "Insufficient balance"
+						"$ref": "#/components/responses/E402"
 					},
 					"403": {
-						"description": "Not allowed"
+						"$ref": "#/components/responses/E403"
 					},
 					"404": {
-						"description": "Not found"
+						"$ref": "#/components/responses/E404"
 					},
 					"409": {
-						"description": "Conflict (already decided, superseded)"
+						"$ref": "#/components/responses/E409"
 					},
 					"429": {
-						"description": "Rate limited"
+						"$ref": "#/components/responses/E429"
 					},
 					"503": {
-						"description": "Cost-safety brake or dependency unavailable"
+						"$ref": "#/components/responses/E503"
 					}
 				},
 				"requestBody": {
@@ -2601,35 +2377,28 @@
 						}
 					},
 					"400": {
-						"description": "Invalid request",
-						"content": {
-							"application/json": {
-								"schema": {
-									"$ref": "#/components/schemas/Error"
-								}
-							}
-						}
+						"$ref": "#/components/responses/E400"
 					},
 					"401": {
-						"description": "Missing or invalid credential"
+						"$ref": "#/components/responses/E401"
 					},
 					"402": {
-						"description": "Insufficient balance"
+						"$ref": "#/components/responses/E402"
 					},
 					"403": {
-						"description": "Not allowed"
+						"$ref": "#/components/responses/E403"
 					},
 					"404": {
-						"description": "Not found"
+						"$ref": "#/components/responses/E404"
 					},
 					"409": {
-						"description": "Conflict (already decided, superseded)"
+						"$ref": "#/components/responses/E409"
 					},
 					"429": {
-						"description": "Rate limited"
+						"$ref": "#/components/responses/E429"
 					},
 					"503": {
-						"description": "Cost-safety brake or dependency unavailable"
+						"$ref": "#/components/responses/E503"
 					}
 				}
 			}
@@ -2670,35 +2439,28 @@
 						}
 					},
 					"400": {
-						"description": "Invalid request",
-						"content": {
-							"application/json": {
-								"schema": {
-									"$ref": "#/components/schemas/Error"
-								}
-							}
-						}
+						"$ref": "#/components/responses/E400"
 					},
 					"401": {
-						"description": "Missing or invalid credential"
+						"$ref": "#/components/responses/E401"
 					},
 					"402": {
-						"description": "Insufficient balance"
+						"$ref": "#/components/responses/E402"
 					},
 					"403": {
-						"description": "Not allowed"
+						"$ref": "#/components/responses/E403"
 					},
 					"404": {
-						"description": "Not found"
+						"$ref": "#/components/responses/E404"
 					},
 					"409": {
-						"description": "Conflict (already decided, superseded)"
+						"$ref": "#/components/responses/E409"
 					},
 					"429": {
-						"description": "Rate limited"
+						"$ref": "#/components/responses/E429"
 					},
 					"503": {
-						"description": "Cost-safety brake or dependency unavailable"
+						"$ref": "#/components/responses/E503"
 					}
 				},
 				"description": "Requires scope `transactions:read` (API key), a signed-in session, or a device credential with `dba:transactions:read`."
@@ -2740,35 +2502,28 @@
 						}
 					},
 					"400": {
-						"description": "Invalid request",
-						"content": {
-							"application/json": {
-								"schema": {
-									"$ref": "#/components/schemas/Error"
-								}
-							}
-						}
+						"$ref": "#/components/responses/E400"
 					},
 					"401": {
-						"description": "Missing or invalid credential"
+						"$ref": "#/components/responses/E401"
 					},
 					"402": {
-						"description": "Insufficient balance"
+						"$ref": "#/components/responses/E402"
 					},
 					"403": {
-						"description": "Not allowed"
+						"$ref": "#/components/responses/E403"
 					},
 					"404": {
-						"description": "Not found"
+						"$ref": "#/components/responses/E404"
 					},
 					"409": {
-						"description": "Conflict (already decided, superseded)"
+						"$ref": "#/components/responses/E409"
 					},
 					"429": {
-						"description": "Rate limited"
+						"$ref": "#/components/responses/E429"
 					},
 					"503": {
-						"description": "Cost-safety brake or dependency unavailable"
+						"$ref": "#/components/responses/E503"
 					}
 				},
 				"description": "Requires scope `transactions:read` (API key), a signed-in session, or a device credential with `dba:transactions:read`."
@@ -2839,35 +2594,28 @@
 						}
 					},
 					"400": {
-						"description": "Invalid request",
-						"content": {
-							"application/json": {
-								"schema": {
-									"$ref": "#/components/schemas/Error"
-								}
-							}
-						}
+						"$ref": "#/components/responses/E400"
 					},
 					"401": {
-						"description": "Missing or invalid credential"
+						"$ref": "#/components/responses/E401"
 					},
 					"402": {
-						"description": "Insufficient balance"
+						"$ref": "#/components/responses/E402"
 					},
 					"403": {
-						"description": "Not allowed"
+						"$ref": "#/components/responses/E403"
 					},
 					"404": {
-						"description": "Not found"
+						"$ref": "#/components/responses/E404"
 					},
 					"409": {
-						"description": "Conflict (already decided, superseded)"
+						"$ref": "#/components/responses/E409"
 					},
 					"429": {
-						"description": "Rate limited"
+						"$ref": "#/components/responses/E429"
 					},
 					"503": {
-						"description": "Cost-safety brake or dependency unavailable"
+						"$ref": "#/components/responses/E503"
 					}
 				},
 				"description": "Requires scope `credentials:read` (API key), a signed-in session, or a device credential with `dba:credentials:read`."
@@ -2946,35 +2694,28 @@
 						}
 					},
 					"400": {
-						"description": "Invalid request",
-						"content": {
-							"application/json": {
-								"schema": {
-									"$ref": "#/components/schemas/Error"
-								}
-							}
-						}
+						"$ref": "#/components/responses/E400"
 					},
 					"401": {
-						"description": "Missing or invalid credential"
+						"$ref": "#/components/responses/E401"
 					},
 					"402": {
-						"description": "Insufficient balance"
+						"$ref": "#/components/responses/E402"
 					},
 					"403": {
-						"description": "Not allowed"
+						"$ref": "#/components/responses/E403"
 					},
 					"404": {
-						"description": "Not found"
+						"$ref": "#/components/responses/E404"
 					},
 					"409": {
-						"description": "Conflict (already decided, superseded)"
+						"$ref": "#/components/responses/E409"
 					},
 					"429": {
-						"description": "Rate limited"
+						"$ref": "#/components/responses/E429"
 					},
 					"503": {
-						"description": "Cost-safety brake or dependency unavailable"
+						"$ref": "#/components/responses/E503"
 					}
 				},
 				"description": "Requires scope `credentials:issue` (API key), a signed-in session, or a device credential with `dba:credentials:issue`.",
@@ -3078,35 +2819,28 @@
 						}
 					},
 					"400": {
-						"description": "Invalid request",
-						"content": {
-							"application/json": {
-								"schema": {
-									"$ref": "#/components/schemas/Error"
-								}
-							}
-						}
+						"$ref": "#/components/responses/E400"
 					},
 					"401": {
-						"description": "Missing or invalid credential"
+						"$ref": "#/components/responses/E401"
 					},
 					"402": {
-						"description": "Insufficient balance"
+						"$ref": "#/components/responses/E402"
 					},
 					"403": {
-						"description": "Not allowed"
+						"$ref": "#/components/responses/E403"
 					},
 					"404": {
-						"description": "Not found"
+						"$ref": "#/components/responses/E404"
 					},
 					"409": {
-						"description": "Conflict (already decided, superseded)"
+						"$ref": "#/components/responses/E409"
 					},
 					"429": {
-						"description": "Rate limited"
+						"$ref": "#/components/responses/E429"
 					},
 					"503": {
-						"description": "Cost-safety brake or dependency unavailable"
+						"$ref": "#/components/responses/E503"
 					}
 				},
 				"description": "Requires scope `credentials:read` (API key), a signed-in session, or a device credential with `dba:credentials:read`."
@@ -3155,35 +2889,28 @@
 						}
 					},
 					"400": {
-						"description": "Invalid request",
-						"content": {
-							"application/json": {
-								"schema": {
-									"$ref": "#/components/schemas/Error"
-								}
-							}
-						}
+						"$ref": "#/components/responses/E400"
 					},
 					"401": {
-						"description": "Missing or invalid credential"
+						"$ref": "#/components/responses/E401"
 					},
 					"402": {
-						"description": "Insufficient balance"
+						"$ref": "#/components/responses/E402"
 					},
 					"403": {
-						"description": "Not allowed"
+						"$ref": "#/components/responses/E403"
 					},
 					"404": {
-						"description": "Not found"
+						"$ref": "#/components/responses/E404"
 					},
 					"409": {
-						"description": "Conflict (already decided, superseded)"
+						"$ref": "#/components/responses/E409"
 					},
 					"429": {
-						"description": "Rate limited"
+						"$ref": "#/components/responses/E429"
 					},
 					"503": {
-						"description": "Cost-safety brake or dependency unavailable"
+						"$ref": "#/components/responses/E503"
 					}
 				},
 				"description": "Requires scope `credentials:revoke` (API key), a signed-in session, or a device credential with `dba:credentials:revoke`."
@@ -3258,35 +2985,28 @@
 						}
 					},
 					"400": {
-						"description": "Invalid request",
-						"content": {
-							"application/json": {
-								"schema": {
-									"$ref": "#/components/schemas/Error"
-								}
-							}
-						}
+						"$ref": "#/components/responses/E400"
 					},
 					"401": {
-						"description": "Missing or invalid credential"
+						"$ref": "#/components/responses/E401"
 					},
 					"402": {
-						"description": "Insufficient balance"
+						"$ref": "#/components/responses/E402"
 					},
 					"403": {
-						"description": "Not allowed"
+						"$ref": "#/components/responses/E403"
 					},
 					"404": {
-						"description": "Not found"
+						"$ref": "#/components/responses/E404"
 					},
 					"409": {
-						"description": "Conflict (already decided, superseded)"
+						"$ref": "#/components/responses/E409"
 					},
 					"429": {
-						"description": "Rate limited"
+						"$ref": "#/components/responses/E429"
 					},
 					"503": {
-						"description": "Cost-safety brake or dependency unavailable"
+						"$ref": "#/components/responses/E503"
 					}
 				},
 				"x-billable": "app_budget_check"
@@ -3337,35 +3057,28 @@
 						}
 					},
 					"400": {
-						"description": "Invalid request",
-						"content": {
-							"application/json": {
-								"schema": {
-									"$ref": "#/components/schemas/Error"
-								}
-							}
-						}
+						"$ref": "#/components/responses/E400"
 					},
 					"401": {
-						"description": "Missing or invalid credential"
+						"$ref": "#/components/responses/E401"
 					},
 					"402": {
-						"description": "Insufficient balance"
+						"$ref": "#/components/responses/E402"
 					},
 					"403": {
-						"description": "Not allowed"
+						"$ref": "#/components/responses/E403"
 					},
 					"404": {
-						"description": "Not found"
+						"$ref": "#/components/responses/E404"
 					},
 					"409": {
-						"description": "Conflict (already decided, superseded)"
+						"$ref": "#/components/responses/E409"
 					},
 					"429": {
-						"description": "Rate limited"
+						"$ref": "#/components/responses/E429"
 					},
 					"503": {
-						"description": "Cost-safety brake or dependency unavailable"
+						"$ref": "#/components/responses/E503"
 					}
 				},
 				"description": "Requires scope `credentials:read` (API key), a signed-in session, or a device credential with `dba:credentials:read`."
@@ -3437,35 +3150,28 @@
 						}
 					},
 					"400": {
-						"description": "Invalid request",
-						"content": {
-							"application/json": {
-								"schema": {
-									"$ref": "#/components/schemas/Error"
-								}
-							}
-						}
+						"$ref": "#/components/responses/E400"
 					},
 					"401": {
-						"description": "Missing or invalid credential"
+						"$ref": "#/components/responses/E401"
 					},
 					"402": {
-						"description": "Insufficient balance"
+						"$ref": "#/components/responses/E402"
 					},
 					"403": {
-						"description": "Not allowed"
+						"$ref": "#/components/responses/E403"
 					},
 					"404": {
-						"description": "Not found"
+						"$ref": "#/components/responses/E404"
 					},
 					"409": {
-						"description": "Conflict (already decided, superseded)"
+						"$ref": "#/components/responses/E409"
 					},
 					"429": {
-						"description": "Rate limited"
+						"$ref": "#/components/responses/E429"
 					},
 					"503": {
-						"description": "Cost-safety brake or dependency unavailable"
+						"$ref": "#/components/responses/E503"
 					}
 				},
 				"requestBody": {
@@ -3553,35 +3259,28 @@
 						}
 					},
 					"400": {
-						"description": "Invalid request",
-						"content": {
-							"application/json": {
-								"schema": {
-									"$ref": "#/components/schemas/Error"
-								}
-							}
-						}
+						"$ref": "#/components/responses/E400"
 					},
 					"401": {
-						"description": "Missing or invalid credential"
+						"$ref": "#/components/responses/E401"
 					},
 					"402": {
-						"description": "Insufficient balance"
+						"$ref": "#/components/responses/E402"
 					},
 					"403": {
-						"description": "Not allowed"
+						"$ref": "#/components/responses/E403"
 					},
 					"404": {
-						"description": "Not found"
+						"$ref": "#/components/responses/E404"
 					},
 					"409": {
-						"description": "Conflict (already decided, superseded)"
+						"$ref": "#/components/responses/E409"
 					},
 					"429": {
-						"description": "Rate limited"
+						"$ref": "#/components/responses/E429"
 					},
 					"503": {
-						"description": "Cost-safety brake or dependency unavailable"
+						"$ref": "#/components/responses/E503"
 					}
 				},
 				"x-billable": "confirm"
@@ -3632,35 +3331,28 @@
 						}
 					},
 					"400": {
-						"description": "Invalid request",
-						"content": {
-							"application/json": {
-								"schema": {
-									"$ref": "#/components/schemas/Error"
-								}
-							}
-						}
+						"$ref": "#/components/responses/E400"
 					},
 					"401": {
-						"description": "Missing or invalid credential"
+						"$ref": "#/components/responses/E401"
 					},
 					"402": {
-						"description": "Insufficient balance"
+						"$ref": "#/components/responses/E402"
 					},
 					"403": {
-						"description": "Not allowed"
+						"$ref": "#/components/responses/E403"
 					},
 					"404": {
-						"description": "Not found"
+						"$ref": "#/components/responses/E404"
 					},
 					"409": {
-						"description": "Conflict (already decided, superseded)"
+						"$ref": "#/components/responses/E409"
 					},
 					"429": {
-						"description": "Rate limited"
+						"$ref": "#/components/responses/E429"
 					},
 					"503": {
-						"description": "Cost-safety brake or dependency unavailable"
+						"$ref": "#/components/responses/E503"
 					}
 				},
 				"description": "Requires scope `credentials:revoke` (API key), a signed-in session, or a device credential with `dba:credentials:revoke`."
@@ -3702,35 +3394,28 @@
 						}
 					},
 					"400": {
-						"description": "Invalid request",
-						"content": {
-							"application/json": {
-								"schema": {
-									"$ref": "#/components/schemas/Error"
-								}
-							}
-						}
+						"$ref": "#/components/responses/E400"
 					},
 					"401": {
-						"description": "Missing or invalid credential"
+						"$ref": "#/components/responses/E401"
 					},
 					"402": {
-						"description": "Insufficient balance"
+						"$ref": "#/components/responses/E402"
 					},
 					"403": {
-						"description": "Not allowed"
+						"$ref": "#/components/responses/E403"
 					},
 					"404": {
-						"description": "Not found"
+						"$ref": "#/components/responses/E404"
 					},
 					"409": {
-						"description": "Conflict (already decided, superseded)"
+						"$ref": "#/components/responses/E409"
 					},
 					"429": {
-						"description": "Rate limited"
+						"$ref": "#/components/responses/E429"
 					},
 					"503": {
-						"description": "Cost-safety brake or dependency unavailable"
+						"$ref": "#/components/responses/E503"
 					}
 				},
 				"description": "Requires scope `credentials:read` (API key), a signed-in session, or a device credential with `dba:credentials:read`."
@@ -3781,35 +3466,28 @@
 						}
 					},
 					"400": {
-						"description": "Invalid request",
-						"content": {
-							"application/json": {
-								"schema": {
-									"$ref": "#/components/schemas/Error"
-								}
-							}
-						}
+						"$ref": "#/components/responses/E400"
 					},
 					"401": {
-						"description": "Missing or invalid credential"
+						"$ref": "#/components/responses/E401"
 					},
 					"402": {
-						"description": "Insufficient balance"
+						"$ref": "#/components/responses/E402"
 					},
 					"403": {
-						"description": "Not allowed"
+						"$ref": "#/components/responses/E403"
 					},
 					"404": {
-						"description": "Not found"
+						"$ref": "#/components/responses/E404"
 					},
 					"409": {
-						"description": "Conflict (already decided, superseded)"
+						"$ref": "#/components/responses/E409"
 					},
 					"429": {
-						"description": "Rate limited"
+						"$ref": "#/components/responses/E429"
 					},
 					"503": {
-						"description": "Cost-safety brake or dependency unavailable"
+						"$ref": "#/components/responses/E503"
 					}
 				},
 				"description": "Requires scope `credentials:read` (API key), a signed-in session, or a device credential with `dba:credentials:read`."
@@ -3860,35 +3538,28 @@
 						}
 					},
 					"400": {
-						"description": "Invalid request",
-						"content": {
-							"application/json": {
-								"schema": {
-									"$ref": "#/components/schemas/Error"
-								}
-							}
-						}
+						"$ref": "#/components/responses/E400"
 					},
 					"401": {
-						"description": "Missing or invalid credential"
+						"$ref": "#/components/responses/E401"
 					},
 					"402": {
-						"description": "Insufficient balance"
+						"$ref": "#/components/responses/E402"
 					},
 					"403": {
-						"description": "Not allowed"
+						"$ref": "#/components/responses/E403"
 					},
 					"404": {
-						"description": "Not found"
+						"$ref": "#/components/responses/E404"
 					},
 					"409": {
-						"description": "Conflict (already decided, superseded)"
+						"$ref": "#/components/responses/E409"
 					},
 					"429": {
-						"description": "Rate limited"
+						"$ref": "#/components/responses/E429"
 					},
 					"503": {
-						"description": "Cost-safety brake or dependency unavailable"
+						"$ref": "#/components/responses/E503"
 					}
 				},
 				"description": "Requires scope `credentials:revoke` (API key), a signed-in session, or a device credential with `dba:credentials:revoke`."
@@ -3930,35 +3601,28 @@
 						}
 					},
 					"400": {
-						"description": "Invalid request",
-						"content": {
-							"application/json": {
-								"schema": {
-									"$ref": "#/components/schemas/Error"
-								}
-							}
-						}
+						"$ref": "#/components/responses/E400"
 					},
 					"401": {
-						"description": "Missing or invalid credential"
+						"$ref": "#/components/responses/E401"
 					},
 					"402": {
-						"description": "Insufficient balance"
+						"$ref": "#/components/responses/E402"
 					},
 					"403": {
-						"description": "Not allowed"
+						"$ref": "#/components/responses/E403"
 					},
 					"404": {
-						"description": "Not found"
+						"$ref": "#/components/responses/E404"
 					},
 					"409": {
-						"description": "Conflict (already decided, superseded)"
+						"$ref": "#/components/responses/E409"
 					},
 					"429": {
-						"description": "Rate limited"
+						"$ref": "#/components/responses/E429"
 					},
 					"503": {
-						"description": "Cost-safety brake or dependency unavailable"
+						"$ref": "#/components/responses/E503"
 					}
 				},
 				"description": "Requires scope `credentials:revoke` (API key), a signed-in session, or a device credential with `dba:credentials:revoke`.",
@@ -4027,35 +3691,28 @@
 						}
 					},
 					"400": {
-						"description": "Invalid request",
-						"content": {
-							"application/json": {
-								"schema": {
-									"$ref": "#/components/schemas/Error"
-								}
-							}
-						}
+						"$ref": "#/components/responses/E400"
 					},
 					"401": {
-						"description": "Missing or invalid credential"
+						"$ref": "#/components/responses/E401"
 					},
 					"402": {
-						"description": "Insufficient balance"
+						"$ref": "#/components/responses/E402"
 					},
 					"403": {
-						"description": "Not allowed"
+						"$ref": "#/components/responses/E403"
 					},
 					"404": {
-						"description": "Not found"
+						"$ref": "#/components/responses/E404"
 					},
 					"409": {
-						"description": "Conflict (already decided, superseded)"
+						"$ref": "#/components/responses/E409"
 					},
 					"429": {
-						"description": "Rate limited"
+						"$ref": "#/components/responses/E429"
 					},
 					"503": {
-						"description": "Cost-safety brake or dependency unavailable"
+						"$ref": "#/components/responses/E503"
 					}
 				},
 				"description": "Requires scope `credentials:revoke` (API key), a signed-in session, or a device credential with `dba:credentials:revoke`.",
@@ -4115,35 +3772,28 @@
 						}
 					},
 					"400": {
-						"description": "Invalid request",
-						"content": {
-							"application/json": {
-								"schema": {
-									"$ref": "#/components/schemas/Error"
-								}
-							}
-						}
+						"$ref": "#/components/responses/E400"
 					},
 					"401": {
-						"description": "Missing or invalid credential"
+						"$ref": "#/components/responses/E401"
 					},
 					"402": {
-						"description": "Insufficient balance"
+						"$ref": "#/components/responses/E402"
 					},
 					"403": {
-						"description": "Not allowed"
+						"$ref": "#/components/responses/E403"
 					},
 					"404": {
-						"description": "Not found"
+						"$ref": "#/components/responses/E404"
 					},
 					"409": {
-						"description": "Conflict (already decided, superseded)"
+						"$ref": "#/components/responses/E409"
 					},
 					"429": {
-						"description": "Rate limited"
+						"$ref": "#/components/responses/E429"
 					},
 					"503": {
-						"description": "Cost-safety brake or dependency unavailable"
+						"$ref": "#/components/responses/E503"
 					}
 				}
 			}
@@ -4206,35 +3856,28 @@
 						}
 					},
 					"400": {
-						"description": "Invalid request",
-						"content": {
-							"application/json": {
-								"schema": {
-									"$ref": "#/components/schemas/Error"
-								}
-							}
-						}
+						"$ref": "#/components/responses/E400"
 					},
 					"401": {
-						"description": "Missing or invalid credential"
+						"$ref": "#/components/responses/E401"
 					},
 					"402": {
-						"description": "Insufficient balance"
+						"$ref": "#/components/responses/E402"
 					},
 					"403": {
-						"description": "Not allowed"
+						"$ref": "#/components/responses/E403"
 					},
 					"404": {
-						"description": "Not found"
+						"$ref": "#/components/responses/E404"
 					},
 					"409": {
-						"description": "Conflict (already decided, superseded)"
+						"$ref": "#/components/responses/E409"
 					},
 					"429": {
-						"description": "Rate limited"
+						"$ref": "#/components/responses/E429"
 					},
 					"503": {
-						"description": "Cost-safety brake or dependency unavailable"
+						"$ref": "#/components/responses/E503"
 					}
 				},
 				"requestBody": {
@@ -4288,35 +3931,28 @@
 						}
 					},
 					"400": {
-						"description": "Invalid request",
-						"content": {
-							"application/json": {
-								"schema": {
-									"$ref": "#/components/schemas/Error"
-								}
-							}
-						}
+						"$ref": "#/components/responses/E400"
 					},
 					"401": {
-						"description": "Missing or invalid credential"
+						"$ref": "#/components/responses/E401"
 					},
 					"402": {
-						"description": "Insufficient balance"
+						"$ref": "#/components/responses/E402"
 					},
 					"403": {
-						"description": "Not allowed"
+						"$ref": "#/components/responses/E403"
 					},
 					"404": {
-						"description": "Not found"
+						"$ref": "#/components/responses/E404"
 					},
 					"409": {
-						"description": "Conflict (already decided, superseded)"
+						"$ref": "#/components/responses/E409"
 					},
 					"429": {
-						"description": "Rate limited"
+						"$ref": "#/components/responses/E429"
 					},
 					"503": {
-						"description": "Cost-safety brake or dependency unavailable"
+						"$ref": "#/components/responses/E503"
 					}
 				}
 			}
@@ -4379,35 +4015,28 @@
 						}
 					},
 					"400": {
-						"description": "Invalid request",
-						"content": {
-							"application/json": {
-								"schema": {
-									"$ref": "#/components/schemas/Error"
-								}
-							}
-						}
+						"$ref": "#/components/responses/E400"
 					},
 					"401": {
-						"description": "Missing or invalid credential"
+						"$ref": "#/components/responses/E401"
 					},
 					"402": {
-						"description": "Insufficient balance"
+						"$ref": "#/components/responses/E402"
 					},
 					"403": {
-						"description": "Not allowed"
+						"$ref": "#/components/responses/E403"
 					},
 					"404": {
-						"description": "Not found"
+						"$ref": "#/components/responses/E404"
 					},
 					"409": {
-						"description": "Conflict (already decided, superseded)"
+						"$ref": "#/components/responses/E409"
 					},
 					"429": {
-						"description": "Rate limited"
+						"$ref": "#/components/responses/E429"
 					},
 					"503": {
-						"description": "Cost-safety brake or dependency unavailable"
+						"$ref": "#/components/responses/E503"
 					}
 				},
 				"requestBody": {
@@ -4494,35 +4123,28 @@
 						}
 					},
 					"400": {
-						"description": "Invalid request",
-						"content": {
-							"application/json": {
-								"schema": {
-									"$ref": "#/components/schemas/Error"
-								}
-							}
-						}
+						"$ref": "#/components/responses/E400"
 					},
 					"401": {
-						"description": "Missing or invalid credential"
+						"$ref": "#/components/responses/E401"
 					},
 					"402": {
-						"description": "Insufficient balance"
+						"$ref": "#/components/responses/E402"
 					},
 					"403": {
-						"description": "Not allowed"
+						"$ref": "#/components/responses/E403"
 					},
 					"404": {
-						"description": "Not found"
+						"$ref": "#/components/responses/E404"
 					},
 					"409": {
-						"description": "Conflict (already decided, superseded)"
+						"$ref": "#/components/responses/E409"
 					},
 					"429": {
-						"description": "Rate limited"
+						"$ref": "#/components/responses/E429"
 					},
 					"503": {
-						"description": "Cost-safety brake or dependency unavailable"
+						"$ref": "#/components/responses/E503"
 					}
 				},
 				"description": "Requires scope `authorize` (API key), a signed-in session, or a device credential with `dba:authorize`.",
@@ -4632,35 +4254,28 @@
 						}
 					},
 					"400": {
-						"description": "Invalid request",
-						"content": {
-							"application/json": {
-								"schema": {
-									"$ref": "#/components/schemas/Error"
-								}
-							}
-						}
+						"$ref": "#/components/responses/E400"
 					},
 					"401": {
-						"description": "Missing or invalid credential"
+						"$ref": "#/components/responses/E401"
 					},
 					"402": {
-						"description": "Insufficient balance"
+						"$ref": "#/components/responses/E402"
 					},
 					"403": {
-						"description": "Not allowed"
+						"$ref": "#/components/responses/E403"
 					},
 					"404": {
-						"description": "Not found"
+						"$ref": "#/components/responses/E404"
 					},
 					"409": {
-						"description": "Conflict (already decided, superseded)"
+						"$ref": "#/components/responses/E409"
 					},
 					"429": {
-						"description": "Rate limited"
+						"$ref": "#/components/responses/E429"
 					},
 					"503": {
-						"description": "Cost-safety brake or dependency unavailable"
+						"$ref": "#/components/responses/E503"
 					}
 				}
 			}
@@ -4707,35 +4322,28 @@
 						}
 					},
 					"400": {
-						"description": "Invalid request",
-						"content": {
-							"application/json": {
-								"schema": {
-									"$ref": "#/components/schemas/Error"
-								}
-							}
-						}
+						"$ref": "#/components/responses/E400"
 					},
 					"401": {
-						"description": "Missing or invalid credential"
+						"$ref": "#/components/responses/E401"
 					},
 					"402": {
-						"description": "Insufficient balance"
+						"$ref": "#/components/responses/E402"
 					},
 					"403": {
-						"description": "Not allowed"
+						"$ref": "#/components/responses/E403"
 					},
 					"404": {
-						"description": "Not found"
+						"$ref": "#/components/responses/E404"
 					},
 					"409": {
-						"description": "Conflict (already decided, superseded)"
+						"$ref": "#/components/responses/E409"
 					},
 					"429": {
-						"description": "Rate limited"
+						"$ref": "#/components/responses/E429"
 					},
 					"503": {
-						"description": "Cost-safety brake or dependency unavailable"
+						"$ref": "#/components/responses/E503"
 					}
 				}
 			}
@@ -4782,35 +4390,28 @@
 						}
 					},
 					"400": {
-						"description": "Invalid request",
-						"content": {
-							"application/json": {
-								"schema": {
-									"$ref": "#/components/schemas/Error"
-								}
-							}
-						}
+						"$ref": "#/components/responses/E400"
 					},
 					"401": {
-						"description": "Missing or invalid credential"
+						"$ref": "#/components/responses/E401"
 					},
 					"402": {
-						"description": "Insufficient balance"
+						"$ref": "#/components/responses/E402"
 					},
 					"403": {
-						"description": "Not allowed"
+						"$ref": "#/components/responses/E403"
 					},
 					"404": {
-						"description": "Not found"
+						"$ref": "#/components/responses/E404"
 					},
 					"409": {
-						"description": "Conflict (already decided, superseded)"
+						"$ref": "#/components/responses/E409"
 					},
 					"429": {
-						"description": "Rate limited"
+						"$ref": "#/components/responses/E429"
 					},
 					"503": {
-						"description": "Cost-safety brake or dependency unavailable"
+						"$ref": "#/components/responses/E503"
 					}
 				}
 			}
@@ -4851,35 +4452,28 @@
 						}
 					},
 					"400": {
-						"description": "Invalid request",
-						"content": {
-							"application/json": {
-								"schema": {
-									"$ref": "#/components/schemas/Error"
-								}
-							}
-						}
+						"$ref": "#/components/responses/E400"
 					},
 					"401": {
-						"description": "Missing or invalid credential"
+						"$ref": "#/components/responses/E401"
 					},
 					"402": {
-						"description": "Insufficient balance"
+						"$ref": "#/components/responses/E402"
 					},
 					"403": {
-						"description": "Not allowed"
+						"$ref": "#/components/responses/E403"
 					},
 					"404": {
-						"description": "Not found"
+						"$ref": "#/components/responses/E404"
 					},
 					"409": {
-						"description": "Conflict (already decided, superseded)"
+						"$ref": "#/components/responses/E409"
 					},
 					"429": {
-						"description": "Rate limited"
+						"$ref": "#/components/responses/E429"
 					},
 					"503": {
-						"description": "Cost-safety brake or dependency unavailable"
+						"$ref": "#/components/responses/E503"
 					}
 				},
 				"description": "Requires scope `networks:read` (API key), a signed-in session, or a device credential with `dba:networks:read`."
@@ -4919,35 +4513,28 @@
 						}
 					},
 					"400": {
-						"description": "Invalid request",
-						"content": {
-							"application/json": {
-								"schema": {
-									"$ref": "#/components/schemas/Error"
-								}
-							}
-						}
+						"$ref": "#/components/responses/E400"
 					},
 					"401": {
-						"description": "Missing or invalid credential"
+						"$ref": "#/components/responses/E401"
 					},
 					"402": {
-						"description": "Insufficient balance"
+						"$ref": "#/components/responses/E402"
 					},
 					"403": {
-						"description": "Not allowed"
+						"$ref": "#/components/responses/E403"
 					},
 					"404": {
-						"description": "Not found"
+						"$ref": "#/components/responses/E404"
 					},
 					"409": {
-						"description": "Conflict (already decided, superseded)"
+						"$ref": "#/components/responses/E409"
 					},
 					"429": {
-						"description": "Rate limited"
+						"$ref": "#/components/responses/E429"
 					},
 					"503": {
-						"description": "Cost-safety brake or dependency unavailable"
+						"$ref": "#/components/responses/E503"
 					}
 				},
 				"description": "Requires scope `networks:write` (API key), a signed-in session, or a device credential with `dba:networks:write`."
@@ -4998,35 +4585,28 @@
 						}
 					},
 					"400": {
-						"description": "Invalid request",
-						"content": {
-							"application/json": {
-								"schema": {
-									"$ref": "#/components/schemas/Error"
-								}
-							}
-						}
+						"$ref": "#/components/responses/E400"
 					},
 					"401": {
-						"description": "Missing or invalid credential"
+						"$ref": "#/components/responses/E401"
 					},
 					"402": {
-						"description": "Insufficient balance"
+						"$ref": "#/components/responses/E402"
 					},
 					"403": {
-						"description": "Not allowed"
+						"$ref": "#/components/responses/E403"
 					},
 					"404": {
-						"description": "Not found"
+						"$ref": "#/components/responses/E404"
 					},
 					"409": {
-						"description": "Conflict (already decided, superseded)"
+						"$ref": "#/components/responses/E409"
 					},
 					"429": {
-						"description": "Rate limited"
+						"$ref": "#/components/responses/E429"
 					},
 					"503": {
-						"description": "Cost-safety brake or dependency unavailable"
+						"$ref": "#/components/responses/E503"
 					}
 				},
 				"description": "Requires scope `networks:read` (API key), a signed-in session, or a device credential with `dba:networks:read`."
@@ -5075,35 +4655,28 @@
 						}
 					},
 					"400": {
-						"description": "Invalid request",
-						"content": {
-							"application/json": {
-								"schema": {
-									"$ref": "#/components/schemas/Error"
-								}
-							}
-						}
+						"$ref": "#/components/responses/E400"
 					},
 					"401": {
-						"description": "Missing or invalid credential"
+						"$ref": "#/components/responses/E401"
 					},
 					"402": {
-						"description": "Insufficient balance"
+						"$ref": "#/components/responses/E402"
 					},
 					"403": {
-						"description": "Not allowed"
+						"$ref": "#/components/responses/E403"
 					},
 					"404": {
-						"description": "Not found"
+						"$ref": "#/components/responses/E404"
 					},
 					"409": {
-						"description": "Conflict (already decided, superseded)"
+						"$ref": "#/components/responses/E409"
 					},
 					"429": {
-						"description": "Rate limited"
+						"$ref": "#/components/responses/E429"
 					},
 					"503": {
-						"description": "Cost-safety brake or dependency unavailable"
+						"$ref": "#/components/responses/E503"
 					}
 				},
 				"description": "Requires scope `networks:write` (API key), a signed-in session, or a device credential with `dba:networks:write`."
@@ -5152,35 +4725,28 @@
 						}
 					},
 					"400": {
-						"description": "Invalid request",
-						"content": {
-							"application/json": {
-								"schema": {
-									"$ref": "#/components/schemas/Error"
-								}
-							}
-						}
+						"$ref": "#/components/responses/E400"
 					},
 					"401": {
-						"description": "Missing or invalid credential"
+						"$ref": "#/components/responses/E401"
 					},
 					"402": {
-						"description": "Insufficient balance"
+						"$ref": "#/components/responses/E402"
 					},
 					"403": {
-						"description": "Not allowed"
+						"$ref": "#/components/responses/E403"
 					},
 					"404": {
-						"description": "Not found"
+						"$ref": "#/components/responses/E404"
 					},
 					"409": {
-						"description": "Conflict (already decided, superseded)"
+						"$ref": "#/components/responses/E409"
 					},
 					"429": {
-						"description": "Rate limited"
+						"$ref": "#/components/responses/E429"
 					},
 					"503": {
-						"description": "Cost-safety brake or dependency unavailable"
+						"$ref": "#/components/responses/E503"
 					}
 				},
 				"description": "Requires scope `networks:write` (API key), a signed-in session, or a device credential with `dba:networks:write`."
@@ -5222,35 +4788,28 @@
 						}
 					},
 					"400": {
-						"description": "Invalid request",
-						"content": {
-							"application/json": {
-								"schema": {
-									"$ref": "#/components/schemas/Error"
-								}
-							}
-						}
+						"$ref": "#/components/responses/E400"
 					},
 					"401": {
-						"description": "Missing or invalid credential"
+						"$ref": "#/components/responses/E401"
 					},
 					"402": {
-						"description": "Insufficient balance"
+						"$ref": "#/components/responses/E402"
 					},
 					"403": {
-						"description": "Not allowed"
+						"$ref": "#/components/responses/E403"
 					},
 					"404": {
-						"description": "Not found"
+						"$ref": "#/components/responses/E404"
 					},
 					"409": {
-						"description": "Conflict (already decided, superseded)"
+						"$ref": "#/components/responses/E409"
 					},
 					"429": {
-						"description": "Rate limited"
+						"$ref": "#/components/responses/E429"
 					},
 					"503": {
-						"description": "Cost-safety brake or dependency unavailable"
+						"$ref": "#/components/responses/E503"
 					}
 				},
 				"description": "Requires scope `gates:read` (API key), a signed-in session, or a device credential with `dba:gates:read`."
@@ -5290,35 +4849,28 @@
 						}
 					},
 					"400": {
-						"description": "Invalid request",
-						"content": {
-							"application/json": {
-								"schema": {
-									"$ref": "#/components/schemas/Error"
-								}
-							}
-						}
+						"$ref": "#/components/responses/E400"
 					},
 					"401": {
-						"description": "Missing or invalid credential"
+						"$ref": "#/components/responses/E401"
 					},
 					"402": {
-						"description": "Insufficient balance"
+						"$ref": "#/components/responses/E402"
 					},
 					"403": {
-						"description": "Not allowed"
+						"$ref": "#/components/responses/E403"
 					},
 					"404": {
-						"description": "Not found"
+						"$ref": "#/components/responses/E404"
 					},
 					"409": {
-						"description": "Conflict (already decided, superseded)"
+						"$ref": "#/components/responses/E409"
 					},
 					"429": {
-						"description": "Rate limited"
+						"$ref": "#/components/responses/E429"
 					},
 					"503": {
-						"description": "Cost-safety brake or dependency unavailable"
+						"$ref": "#/components/responses/E503"
 					}
 				},
 				"description": "Requires scope `gates:write` (API key), a signed-in session, or a device credential with `dba:gates:write`."
@@ -5369,35 +4921,28 @@
 						}
 					},
 					"400": {
-						"description": "Invalid request",
-						"content": {
-							"application/json": {
-								"schema": {
-									"$ref": "#/components/schemas/Error"
-								}
-							}
-						}
+						"$ref": "#/components/responses/E400"
 					},
 					"401": {
-						"description": "Missing or invalid credential"
+						"$ref": "#/components/responses/E401"
 					},
 					"402": {
-						"description": "Insufficient balance"
+						"$ref": "#/components/responses/E402"
 					},
 					"403": {
-						"description": "Not allowed"
+						"$ref": "#/components/responses/E403"
 					},
 					"404": {
-						"description": "Not found"
+						"$ref": "#/components/responses/E404"
 					},
 					"409": {
-						"description": "Conflict (already decided, superseded)"
+						"$ref": "#/components/responses/E409"
 					},
 					"429": {
-						"description": "Rate limited"
+						"$ref": "#/components/responses/E429"
 					},
 					"503": {
-						"description": "Cost-safety brake or dependency unavailable"
+						"$ref": "#/components/responses/E503"
 					}
 				},
 				"description": "Requires scope `gates:write` (API key), a signed-in session, or a device credential with `dba:gates:write`."
@@ -5448,35 +4993,28 @@
 						}
 					},
 					"400": {
-						"description": "Invalid request",
-						"content": {
-							"application/json": {
-								"schema": {
-									"$ref": "#/components/schemas/Error"
-								}
-							}
-						}
+						"$ref": "#/components/responses/E400"
 					},
 					"401": {
-						"description": "Missing or invalid credential"
+						"$ref": "#/components/responses/E401"
 					},
 					"402": {
-						"description": "Insufficient balance"
+						"$ref": "#/components/responses/E402"
 					},
 					"403": {
-						"description": "Not allowed"
+						"$ref": "#/components/responses/E403"
 					},
 					"404": {
-						"description": "Not found"
+						"$ref": "#/components/responses/E404"
 					},
 					"409": {
-						"description": "Conflict (already decided, superseded)"
+						"$ref": "#/components/responses/E409"
 					},
 					"429": {
-						"description": "Rate limited"
+						"$ref": "#/components/responses/E429"
 					},
 					"503": {
-						"description": "Cost-safety brake or dependency unavailable"
+						"$ref": "#/components/responses/E503"
 					}
 				},
 				"description": "Requires scope `gates:write` (API key), a signed-in session, or a device credential with `dba:gates:write`."
@@ -5527,35 +5065,28 @@
 						}
 					},
 					"400": {
-						"description": "Invalid request",
-						"content": {
-							"application/json": {
-								"schema": {
-									"$ref": "#/components/schemas/Error"
-								}
-							}
-						}
+						"$ref": "#/components/responses/E400"
 					},
 					"401": {
-						"description": "Missing or invalid credential"
+						"$ref": "#/components/responses/E401"
 					},
 					"402": {
-						"description": "Insufficient balance"
+						"$ref": "#/components/responses/E402"
 					},
 					"403": {
-						"description": "Not allowed"
+						"$ref": "#/components/responses/E403"
 					},
 					"404": {
-						"description": "Not found"
+						"$ref": "#/components/responses/E404"
 					},
 					"409": {
-						"description": "Conflict (already decided, superseded)"
+						"$ref": "#/components/responses/E409"
 					},
 					"429": {
-						"description": "Rate limited"
+						"$ref": "#/components/responses/E429"
 					},
 					"503": {
-						"description": "Cost-safety brake or dependency unavailable"
+						"$ref": "#/components/responses/E503"
 					}
 				},
 				"description": "Requires scope `gates:write` (API key), a signed-in session, or a device credential with `dba:gates:write`."
@@ -5596,35 +5127,28 @@
 						}
 					},
 					"400": {
-						"description": "Invalid request",
-						"content": {
-							"application/json": {
-								"schema": {
-									"$ref": "#/components/schemas/Error"
-								}
-							}
-						}
+						"$ref": "#/components/responses/E400"
 					},
 					"401": {
-						"description": "Missing or invalid credential"
+						"$ref": "#/components/responses/E401"
 					},
 					"402": {
-						"description": "Insufficient balance"
+						"$ref": "#/components/responses/E402"
 					},
 					"403": {
-						"description": "Not allowed"
+						"$ref": "#/components/responses/E403"
 					},
 					"404": {
-						"description": "Not found"
+						"$ref": "#/components/responses/E404"
 					},
 					"409": {
-						"description": "Conflict (already decided, superseded)"
+						"$ref": "#/components/responses/E409"
 					},
 					"429": {
-						"description": "Rate limited"
+						"$ref": "#/components/responses/E429"
 					},
 					"503": {
-						"description": "Cost-safety brake or dependency unavailable"
+						"$ref": "#/components/responses/E503"
 					}
 				}
 			}
@@ -5664,35 +5188,28 @@
 						}
 					},
 					"400": {
-						"description": "Invalid request",
-						"content": {
-							"application/json": {
-								"schema": {
-									"$ref": "#/components/schemas/Error"
-								}
-							}
-						}
+						"$ref": "#/components/responses/E400"
 					},
 					"401": {
-						"description": "Missing or invalid credential"
+						"$ref": "#/components/responses/E401"
 					},
 					"402": {
-						"description": "Insufficient balance"
+						"$ref": "#/components/responses/E402"
 					},
 					"403": {
-						"description": "Not allowed"
+						"$ref": "#/components/responses/E403"
 					},
 					"404": {
-						"description": "Not found"
+						"$ref": "#/components/responses/E404"
 					},
 					"409": {
-						"description": "Conflict (already decided, superseded)"
+						"$ref": "#/components/responses/E409"
 					},
 					"429": {
-						"description": "Rate limited"
+						"$ref": "#/components/responses/E429"
 					},
 					"503": {
-						"description": "Cost-safety brake or dependency unavailable"
+						"$ref": "#/components/responses/E503"
 					}
 				}
 			}
@@ -5732,35 +5249,28 @@
 						}
 					},
 					"400": {
-						"description": "Invalid request",
-						"content": {
-							"application/json": {
-								"schema": {
-									"$ref": "#/components/schemas/Error"
-								}
-							}
-						}
+						"$ref": "#/components/responses/E400"
 					},
 					"401": {
-						"description": "Missing or invalid credential"
+						"$ref": "#/components/responses/E401"
 					},
 					"402": {
-						"description": "Insufficient balance"
+						"$ref": "#/components/responses/E402"
 					},
 					"403": {
-						"description": "Not allowed"
+						"$ref": "#/components/responses/E403"
 					},
 					"404": {
-						"description": "Not found"
+						"$ref": "#/components/responses/E404"
 					},
 					"409": {
-						"description": "Conflict (already decided, superseded)"
+						"$ref": "#/components/responses/E409"
 					},
 					"429": {
-						"description": "Rate limited"
+						"$ref": "#/components/responses/E429"
 					},
 					"503": {
-						"description": "Cost-safety brake or dependency unavailable"
+						"$ref": "#/components/responses/E503"
 					}
 				}
 			}
@@ -5798,35 +5308,28 @@
 						}
 					},
 					"400": {
-						"description": "Invalid request",
-						"content": {
-							"application/json": {
-								"schema": {
-									"$ref": "#/components/schemas/Error"
-								}
-							}
-						}
+						"$ref": "#/components/responses/E400"
 					},
 					"401": {
-						"description": "Missing or invalid credential"
+						"$ref": "#/components/responses/E401"
 					},
 					"402": {
-						"description": "Insufficient balance"
+						"$ref": "#/components/responses/E402"
 					},
 					"403": {
-						"description": "Not allowed"
+						"$ref": "#/components/responses/E403"
 					},
 					"404": {
-						"description": "Not found"
+						"$ref": "#/components/responses/E404"
 					},
 					"409": {
-						"description": "Conflict (already decided, superseded)"
+						"$ref": "#/components/responses/E409"
 					},
 					"429": {
-						"description": "Rate limited"
+						"$ref": "#/components/responses/E429"
 					},
 					"503": {
-						"description": "Cost-safety brake or dependency unavailable"
+						"$ref": "#/components/responses/E503"
 					}
 				}
 			}
@@ -5864,35 +5367,28 @@
 						}
 					},
 					"400": {
-						"description": "Invalid request",
-						"content": {
-							"application/json": {
-								"schema": {
-									"$ref": "#/components/schemas/Error"
-								}
-							}
-						}
+						"$ref": "#/components/responses/E400"
 					},
 					"401": {
-						"description": "Missing or invalid credential"
+						"$ref": "#/components/responses/E401"
 					},
 					"402": {
-						"description": "Insufficient balance"
+						"$ref": "#/components/responses/E402"
 					},
 					"403": {
-						"description": "Not allowed"
+						"$ref": "#/components/responses/E403"
 					},
 					"404": {
-						"description": "Not found"
+						"$ref": "#/components/responses/E404"
 					},
 					"409": {
-						"description": "Conflict (already decided, superseded)"
+						"$ref": "#/components/responses/E409"
 					},
 					"429": {
-						"description": "Rate limited"
+						"$ref": "#/components/responses/E429"
 					},
 					"503": {
-						"description": "Cost-safety brake or dependency unavailable"
+						"$ref": "#/components/responses/E503"
 					}
 				}
 			}
@@ -5930,35 +5426,28 @@
 						}
 					},
 					"400": {
-						"description": "Invalid request",
-						"content": {
-							"application/json": {
-								"schema": {
-									"$ref": "#/components/schemas/Error"
-								}
-							}
-						}
+						"$ref": "#/components/responses/E400"
 					},
 					"401": {
-						"description": "Missing or invalid credential"
+						"$ref": "#/components/responses/E401"
 					},
 					"402": {
-						"description": "Insufficient balance"
+						"$ref": "#/components/responses/E402"
 					},
 					"403": {
-						"description": "Not allowed"
+						"$ref": "#/components/responses/E403"
 					},
 					"404": {
-						"description": "Not found"
+						"$ref": "#/components/responses/E404"
 					},
 					"409": {
-						"description": "Conflict (already decided, superseded)"
+						"$ref": "#/components/responses/E409"
 					},
 					"429": {
-						"description": "Rate limited"
+						"$ref": "#/components/responses/E429"
 					},
 					"503": {
-						"description": "Cost-safety brake or dependency unavailable"
+						"$ref": "#/components/responses/E503"
 					}
 				}
 			}
@@ -5996,35 +5485,28 @@
 						}
 					},
 					"400": {
-						"description": "Invalid request",
-						"content": {
-							"application/json": {
-								"schema": {
-									"$ref": "#/components/schemas/Error"
-								}
-							}
-						}
+						"$ref": "#/components/responses/E400"
 					},
 					"401": {
-						"description": "Missing or invalid credential"
+						"$ref": "#/components/responses/E401"
 					},
 					"402": {
-						"description": "Insufficient balance"
+						"$ref": "#/components/responses/E402"
 					},
 					"403": {
-						"description": "Not allowed"
+						"$ref": "#/components/responses/E403"
 					},
 					"404": {
-						"description": "Not found"
+						"$ref": "#/components/responses/E404"
 					},
 					"409": {
-						"description": "Conflict (already decided, superseded)"
+						"$ref": "#/components/responses/E409"
 					},
 					"429": {
-						"description": "Rate limited"
+						"$ref": "#/components/responses/E429"
 					},
 					"503": {
-						"description": "Cost-safety brake or dependency unavailable"
+						"$ref": "#/components/responses/E503"
 					}
 				},
 				"requestBody": {
@@ -6092,35 +5574,28 @@
 						}
 					},
 					"400": {
-						"description": "Invalid request",
-						"content": {
-							"application/json": {
-								"schema": {
-									"$ref": "#/components/schemas/Error"
-								}
-							}
-						}
+						"$ref": "#/components/responses/E400"
 					},
 					"401": {
-						"description": "Missing or invalid credential"
+						"$ref": "#/components/responses/E401"
 					},
 					"402": {
-						"description": "Insufficient balance"
+						"$ref": "#/components/responses/E402"
 					},
 					"403": {
-						"description": "Not allowed"
+						"$ref": "#/components/responses/E403"
 					},
 					"404": {
-						"description": "Not found"
+						"$ref": "#/components/responses/E404"
 					},
 					"409": {
-						"description": "Conflict (already decided, superseded)"
+						"$ref": "#/components/responses/E409"
 					},
 					"429": {
-						"description": "Rate limited"
+						"$ref": "#/components/responses/E429"
 					},
 					"503": {
-						"description": "Cost-safety brake or dependency unavailable"
+						"$ref": "#/components/responses/E503"
 					}
 				}
 			}
@@ -6161,35 +5636,28 @@
 						}
 					},
 					"400": {
-						"description": "Invalid request",
-						"content": {
-							"application/json": {
-								"schema": {
-									"$ref": "#/components/schemas/Error"
-								}
-							}
-						}
+						"$ref": "#/components/responses/E400"
 					},
 					"401": {
-						"description": "Missing or invalid credential"
+						"$ref": "#/components/responses/E401"
 					},
 					"402": {
-						"description": "Insufficient balance"
+						"$ref": "#/components/responses/E402"
 					},
 					"403": {
-						"description": "Not allowed"
+						"$ref": "#/components/responses/E403"
 					},
 					"404": {
-						"description": "Not found"
+						"$ref": "#/components/responses/E404"
 					},
 					"409": {
-						"description": "Conflict (already decided, superseded)"
+						"$ref": "#/components/responses/E409"
 					},
 					"429": {
-						"description": "Rate limited"
+						"$ref": "#/components/responses/E429"
 					},
 					"503": {
-						"description": "Cost-safety brake or dependency unavailable"
+						"$ref": "#/components/responses/E503"
 					}
 				},
 				"description": "Requires scope `gates:read` (API key), a signed-in session, or a device credential with `dba:gates:read`."
@@ -6229,35 +5697,28 @@
 						}
 					},
 					"400": {
-						"description": "Invalid request",
-						"content": {
-							"application/json": {
-								"schema": {
-									"$ref": "#/components/schemas/Error"
-								}
-							}
-						}
+						"$ref": "#/components/responses/E400"
 					},
 					"401": {
-						"description": "Missing or invalid credential"
+						"$ref": "#/components/responses/E401"
 					},
 					"402": {
-						"description": "Insufficient balance"
+						"$ref": "#/components/responses/E402"
 					},
 					"403": {
-						"description": "Not allowed"
+						"$ref": "#/components/responses/E403"
 					},
 					"404": {
-						"description": "Not found"
+						"$ref": "#/components/responses/E404"
 					},
 					"409": {
-						"description": "Conflict (already decided, superseded)"
+						"$ref": "#/components/responses/E409"
 					},
 					"429": {
-						"description": "Rate limited"
+						"$ref": "#/components/responses/E429"
 					},
 					"503": {
-						"description": "Cost-safety brake or dependency unavailable"
+						"$ref": "#/components/responses/E503"
 					}
 				},
 				"description": "Requires scope `gates:write` (API key), a signed-in session, or a device credential with `dba:gates:write`."
@@ -6299,35 +5760,28 @@
 						}
 					},
 					"400": {
-						"description": "Invalid request",
-						"content": {
-							"application/json": {
-								"schema": {
-									"$ref": "#/components/schemas/Error"
-								}
-							}
-						}
+						"$ref": "#/components/responses/E400"
 					},
 					"401": {
-						"description": "Missing or invalid credential"
+						"$ref": "#/components/responses/E401"
 					},
 					"402": {
-						"description": "Insufficient balance"
+						"$ref": "#/components/responses/E402"
 					},
 					"403": {
-						"description": "Not allowed"
+						"$ref": "#/components/responses/E403"
 					},
 					"404": {
-						"description": "Not found"
+						"$ref": "#/components/responses/E404"
 					},
 					"409": {
-						"description": "Conflict (already decided, superseded)"
+						"$ref": "#/components/responses/E409"
 					},
 					"429": {
-						"description": "Rate limited"
+						"$ref": "#/components/responses/E429"
 					},
 					"503": {
-						"description": "Cost-safety brake or dependency unavailable"
+						"$ref": "#/components/responses/E503"
 					}
 				}
 			}
@@ -6377,35 +5831,28 @@
 						}
 					},
 					"400": {
-						"description": "Invalid request",
-						"content": {
-							"application/json": {
-								"schema": {
-									"$ref": "#/components/schemas/Error"
-								}
-							}
-						}
+						"$ref": "#/components/responses/E400"
 					},
 					"401": {
-						"description": "Missing or invalid credential"
+						"$ref": "#/components/responses/E401"
 					},
 					"402": {
-						"description": "Insufficient balance"
+						"$ref": "#/components/responses/E402"
 					},
 					"403": {
-						"description": "Not allowed"
+						"$ref": "#/components/responses/E403"
 					},
 					"404": {
-						"description": "Not found"
+						"$ref": "#/components/responses/E404"
 					},
 					"409": {
-						"description": "Conflict (already decided, superseded)"
+						"$ref": "#/components/responses/E409"
 					},
 					"429": {
-						"description": "Rate limited"
+						"$ref": "#/components/responses/E429"
 					},
 					"503": {
-						"description": "Cost-safety brake or dependency unavailable"
+						"$ref": "#/components/responses/E503"
 					}
 				}
 			}
@@ -6455,35 +5902,28 @@
 						}
 					},
 					"400": {
-						"description": "Invalid request",
-						"content": {
-							"application/json": {
-								"schema": {
-									"$ref": "#/components/schemas/Error"
-								}
-							}
-						}
+						"$ref": "#/components/responses/E400"
 					},
 					"401": {
-						"description": "Missing or invalid credential"
+						"$ref": "#/components/responses/E401"
 					},
 					"402": {
-						"description": "Insufficient balance"
+						"$ref": "#/components/responses/E402"
 					},
 					"403": {
-						"description": "Not allowed"
+						"$ref": "#/components/responses/E403"
 					},
 					"404": {
-						"description": "Not found"
+						"$ref": "#/components/responses/E404"
 					},
 					"409": {
-						"description": "Conflict (already decided, superseded)"
+						"$ref": "#/components/responses/E409"
 					},
 					"429": {
-						"description": "Rate limited"
+						"$ref": "#/components/responses/E429"
 					},
 					"503": {
-						"description": "Cost-safety brake or dependency unavailable"
+						"$ref": "#/components/responses/E503"
 					}
 				}
 			}
@@ -6514,35 +5954,28 @@
 						}
 					},
 					"400": {
-						"description": "Invalid request",
-						"content": {
-							"application/json": {
-								"schema": {
-									"$ref": "#/components/schemas/Error"
-								}
-							}
-						}
+						"$ref": "#/components/responses/E400"
 					},
 					"401": {
-						"description": "Missing or invalid credential"
+						"$ref": "#/components/responses/E401"
 					},
 					"402": {
-						"description": "Insufficient balance"
+						"$ref": "#/components/responses/E402"
 					},
 					"403": {
-						"description": "Not allowed"
+						"$ref": "#/components/responses/E403"
 					},
 					"404": {
-						"description": "Not found"
+						"$ref": "#/components/responses/E404"
 					},
 					"409": {
-						"description": "Conflict (already decided, superseded)"
+						"$ref": "#/components/responses/E409"
 					},
 					"429": {
-						"description": "Rate limited"
+						"$ref": "#/components/responses/E429"
 					},
 					"503": {
-						"description": "Cost-safety brake or dependency unavailable"
+						"$ref": "#/components/responses/E503"
 					}
 				}
 			},
@@ -6609,35 +6042,28 @@
 						}
 					},
 					"400": {
-						"description": "Invalid request",
-						"content": {
-							"application/json": {
-								"schema": {
-									"$ref": "#/components/schemas/Error"
-								}
-							}
-						}
+						"$ref": "#/components/responses/E400"
 					},
 					"401": {
-						"description": "Missing or invalid credential"
+						"$ref": "#/components/responses/E401"
 					},
 					"402": {
-						"description": "Insufficient balance"
+						"$ref": "#/components/responses/E402"
 					},
 					"403": {
-						"description": "Not allowed"
+						"$ref": "#/components/responses/E403"
 					},
 					"404": {
-						"description": "Not found"
+						"$ref": "#/components/responses/E404"
 					},
 					"409": {
-						"description": "Conflict (already decided, superseded)"
+						"$ref": "#/components/responses/E409"
 					},
 					"429": {
-						"description": "Rate limited"
+						"$ref": "#/components/responses/E429"
 					},
 					"503": {
-						"description": "Cost-safety brake or dependency unavailable"
+						"$ref": "#/components/responses/E503"
 					}
 				},
 				"description": "Requires scope `audiences:write` (API key), a signed-in session, or a device credential with `dba:audiences:write`.",
@@ -6679,35 +6105,28 @@
 						}
 					},
 					"400": {
-						"description": "Invalid request",
-						"content": {
-							"application/json": {
-								"schema": {
-									"$ref": "#/components/schemas/Error"
-								}
-							}
-						}
+						"$ref": "#/components/responses/E400"
 					},
 					"401": {
-						"description": "Missing or invalid credential"
+						"$ref": "#/components/responses/E401"
 					},
 					"402": {
-						"description": "Insufficient balance"
+						"$ref": "#/components/responses/E402"
 					},
 					"403": {
-						"description": "Not allowed"
+						"$ref": "#/components/responses/E403"
 					},
 					"404": {
-						"description": "Not found"
+						"$ref": "#/components/responses/E404"
 					},
 					"409": {
-						"description": "Conflict (already decided, superseded)"
+						"$ref": "#/components/responses/E409"
 					},
 					"429": {
-						"description": "Rate limited"
+						"$ref": "#/components/responses/E429"
 					},
 					"503": {
-						"description": "Cost-safety brake or dependency unavailable"
+						"$ref": "#/components/responses/E503"
 					}
 				}
 			},
@@ -6782,35 +6201,28 @@
 						}
 					},
 					"400": {
-						"description": "Invalid request",
-						"content": {
-							"application/json": {
-								"schema": {
-									"$ref": "#/components/schemas/Error"
-								}
-							}
-						}
+						"$ref": "#/components/responses/E400"
 					},
 					"401": {
-						"description": "Missing or invalid credential"
+						"$ref": "#/components/responses/E401"
 					},
 					"402": {
-						"description": "Insufficient balance"
+						"$ref": "#/components/responses/E402"
 					},
 					"403": {
-						"description": "Not allowed"
+						"$ref": "#/components/responses/E403"
 					},
 					"404": {
-						"description": "Not found"
+						"$ref": "#/components/responses/E404"
 					},
 					"409": {
-						"description": "Conflict (already decided, superseded)"
+						"$ref": "#/components/responses/E409"
 					},
 					"429": {
-						"description": "Rate limited"
+						"$ref": "#/components/responses/E429"
 					},
 					"503": {
-						"description": "Cost-safety brake or dependency unavailable"
+						"$ref": "#/components/responses/E503"
 					}
 				},
 				"description": "Requires scope `audiences:write` (API key), a signed-in session, or a device credential with `dba:audiences:write`.",
@@ -6862,35 +6274,28 @@
 						}
 					},
 					"400": {
-						"description": "Invalid request",
-						"content": {
-							"application/json": {
-								"schema": {
-									"$ref": "#/components/schemas/Error"
-								}
-							}
-						}
+						"$ref": "#/components/responses/E400"
 					},
 					"401": {
-						"description": "Missing or invalid credential"
+						"$ref": "#/components/responses/E401"
 					},
 					"402": {
-						"description": "Insufficient balance"
+						"$ref": "#/components/responses/E402"
 					},
 					"403": {
-						"description": "Not allowed"
+						"$ref": "#/components/responses/E403"
 					},
 					"404": {
-						"description": "Not found"
+						"$ref": "#/components/responses/E404"
 					},
 					"409": {
-						"description": "Conflict (already decided, superseded)"
+						"$ref": "#/components/responses/E409"
 					},
 					"429": {
-						"description": "Rate limited"
+						"$ref": "#/components/responses/E429"
 					},
 					"503": {
-						"description": "Cost-safety brake or dependency unavailable"
+						"$ref": "#/components/responses/E503"
 					}
 				},
 				"description": "Requires scope `audiences:read` (API key), a signed-in session, or a device credential with `dba:audiences:read`."
@@ -6941,35 +6346,28 @@
 						}
 					},
 					"400": {
-						"description": "Invalid request",
-						"content": {
-							"application/json": {
-								"schema": {
-									"$ref": "#/components/schemas/Error"
-								}
-							}
-						}
+						"$ref": "#/components/responses/E400"
 					},
 					"401": {
-						"description": "Missing or invalid credential"
+						"$ref": "#/components/responses/E401"
 					},
 					"402": {
-						"description": "Insufficient balance"
+						"$ref": "#/components/responses/E402"
 					},
 					"403": {
-						"description": "Not allowed"
+						"$ref": "#/components/responses/E403"
 					},
 					"404": {
-						"description": "Not found"
+						"$ref": "#/components/responses/E404"
 					},
 					"409": {
-						"description": "Conflict (already decided, superseded)"
+						"$ref": "#/components/responses/E409"
 					},
 					"429": {
-						"description": "Rate limited"
+						"$ref": "#/components/responses/E429"
 					},
 					"503": {
-						"description": "Cost-safety brake or dependency unavailable"
+						"$ref": "#/components/responses/E503"
 					}
 				},
 				"description": "Requires scope `audiences:write` (API key), a signed-in session, or a device credential with `dba:audiences:write`."
@@ -7008,35 +6406,28 @@
 						}
 					},
 					"400": {
-						"description": "Invalid request",
-						"content": {
-							"application/json": {
-								"schema": {
-									"$ref": "#/components/schemas/Error"
-								}
-							}
-						}
+						"$ref": "#/components/responses/E400"
 					},
 					"401": {
-						"description": "Missing or invalid credential"
+						"$ref": "#/components/responses/E401"
 					},
 					"402": {
-						"description": "Insufficient balance"
+						"$ref": "#/components/responses/E402"
 					},
 					"403": {
-						"description": "Not allowed"
+						"$ref": "#/components/responses/E403"
 					},
 					"404": {
-						"description": "Not found"
+						"$ref": "#/components/responses/E404"
 					},
 					"409": {
-						"description": "Conflict (already decided, superseded)"
+						"$ref": "#/components/responses/E409"
 					},
 					"429": {
-						"description": "Rate limited"
+						"$ref": "#/components/responses/E429"
 					},
 					"503": {
-						"description": "Cost-safety brake or dependency unavailable"
+						"$ref": "#/components/responses/E503"
 					}
 				}
 			},
@@ -7072,35 +6463,28 @@
 						}
 					},
 					"400": {
-						"description": "Invalid request",
-						"content": {
-							"application/json": {
-								"schema": {
-									"$ref": "#/components/schemas/Error"
-								}
-							}
-						}
+						"$ref": "#/components/responses/E400"
 					},
 					"401": {
-						"description": "Missing or invalid credential"
+						"$ref": "#/components/responses/E401"
 					},
 					"402": {
-						"description": "Insufficient balance"
+						"$ref": "#/components/responses/E402"
 					},
 					"403": {
-						"description": "Not allowed"
+						"$ref": "#/components/responses/E403"
 					},
 					"404": {
-						"description": "Not found"
+						"$ref": "#/components/responses/E404"
 					},
 					"409": {
-						"description": "Conflict (already decided, superseded)"
+						"$ref": "#/components/responses/E409"
 					},
 					"429": {
-						"description": "Rate limited"
+						"$ref": "#/components/responses/E429"
 					},
 					"503": {
-						"description": "Cost-safety brake or dependency unavailable"
+						"$ref": "#/components/responses/E503"
 					}
 				},
 				"requestBody": {
@@ -7171,35 +6555,28 @@
 						}
 					},
 					"400": {
-						"description": "Invalid request",
-						"content": {
-							"application/json": {
-								"schema": {
-									"$ref": "#/components/schemas/Error"
-								}
-							}
-						}
+						"$ref": "#/components/responses/E400"
 					},
 					"401": {
-						"description": "Missing or invalid credential"
+						"$ref": "#/components/responses/E401"
 					},
 					"402": {
-						"description": "Insufficient balance"
+						"$ref": "#/components/responses/E402"
 					},
 					"403": {
-						"description": "Not allowed"
+						"$ref": "#/components/responses/E403"
 					},
 					"404": {
-						"description": "Not found"
+						"$ref": "#/components/responses/E404"
 					},
 					"409": {
-						"description": "Conflict (already decided, superseded)"
+						"$ref": "#/components/responses/E409"
 					},
 					"429": {
-						"description": "Rate limited"
+						"$ref": "#/components/responses/E429"
 					},
 					"503": {
-						"description": "Cost-safety brake or dependency unavailable"
+						"$ref": "#/components/responses/E503"
 					}
 				}
 			}
@@ -7249,35 +6626,28 @@
 						}
 					},
 					"400": {
-						"description": "Invalid request",
-						"content": {
-							"application/json": {
-								"schema": {
-									"$ref": "#/components/schemas/Error"
-								}
-							}
-						}
+						"$ref": "#/components/responses/E400"
 					},
 					"401": {
-						"description": "Missing or invalid credential"
+						"$ref": "#/components/responses/E401"
 					},
 					"402": {
-						"description": "Insufficient balance"
+						"$ref": "#/components/responses/E402"
 					},
 					"403": {
-						"description": "Not allowed"
+						"$ref": "#/components/responses/E403"
 					},
 					"404": {
-						"description": "Not found"
+						"$ref": "#/components/responses/E404"
 					},
 					"409": {
-						"description": "Conflict (already decided, superseded)"
+						"$ref": "#/components/responses/E409"
 					},
 					"429": {
-						"description": "Rate limited"
+						"$ref": "#/components/responses/E429"
 					},
 					"503": {
-						"description": "Cost-safety brake or dependency unavailable"
+						"$ref": "#/components/responses/E503"
 					}
 				},
 				"requestBody": {
@@ -7335,35 +6705,28 @@
 						}
 					},
 					"400": {
-						"description": "Invalid request",
-						"content": {
-							"application/json": {
-								"schema": {
-									"$ref": "#/components/schemas/Error"
-								}
-							}
-						}
+						"$ref": "#/components/responses/E400"
 					},
 					"401": {
-						"description": "Missing or invalid credential"
+						"$ref": "#/components/responses/E401"
 					},
 					"402": {
-						"description": "Insufficient balance"
+						"$ref": "#/components/responses/E402"
 					},
 					"403": {
-						"description": "Not allowed"
+						"$ref": "#/components/responses/E403"
 					},
 					"404": {
-						"description": "Not found"
+						"$ref": "#/components/responses/E404"
 					},
 					"409": {
-						"description": "Conflict (already decided, superseded)"
+						"$ref": "#/components/responses/E409"
 					},
 					"429": {
-						"description": "Rate limited"
+						"$ref": "#/components/responses/E429"
 					},
 					"503": {
-						"description": "Cost-safety brake or dependency unavailable"
+						"$ref": "#/components/responses/E503"
 					}
 				}
 			}
@@ -7401,35 +6764,28 @@
 						}
 					},
 					"400": {
-						"description": "Invalid request",
-						"content": {
-							"application/json": {
-								"schema": {
-									"$ref": "#/components/schemas/Error"
-								}
-							}
-						}
+						"$ref": "#/components/responses/E400"
 					},
 					"401": {
-						"description": "Missing or invalid credential"
+						"$ref": "#/components/responses/E401"
 					},
 					"402": {
-						"description": "Insufficient balance"
+						"$ref": "#/components/responses/E402"
 					},
 					"403": {
-						"description": "Not allowed"
+						"$ref": "#/components/responses/E403"
 					},
 					"404": {
-						"description": "Not found"
+						"$ref": "#/components/responses/E404"
 					},
 					"409": {
-						"description": "Conflict (already decided, superseded)"
+						"$ref": "#/components/responses/E409"
 					},
 					"429": {
-						"description": "Rate limited"
+						"$ref": "#/components/responses/E429"
 					},
 					"503": {
-						"description": "Cost-safety brake or dependency unavailable"
+						"$ref": "#/components/responses/E503"
 					}
 				}
 			}
@@ -7460,35 +6816,28 @@
 						}
 					},
 					"400": {
-						"description": "Invalid request",
-						"content": {
-							"application/json": {
-								"schema": {
-									"$ref": "#/components/schemas/Error"
-								}
-							}
-						}
+						"$ref": "#/components/responses/E400"
 					},
 					"401": {
-						"description": "Missing or invalid credential"
+						"$ref": "#/components/responses/E401"
 					},
 					"402": {
-						"description": "Insufficient balance"
+						"$ref": "#/components/responses/E402"
 					},
 					"403": {
-						"description": "Not allowed"
+						"$ref": "#/components/responses/E403"
 					},
 					"404": {
-						"description": "Not found"
+						"$ref": "#/components/responses/E404"
 					},
 					"409": {
-						"description": "Conflict (already decided, superseded)"
+						"$ref": "#/components/responses/E409"
 					},
 					"429": {
-						"description": "Rate limited"
+						"$ref": "#/components/responses/E429"
 					},
 					"503": {
-						"description": "Cost-safety brake or dependency unavailable"
+						"$ref": "#/components/responses/E503"
 					}
 				},
 				"requestBody": {
@@ -7578,35 +6927,28 @@
 						}
 					},
 					"400": {
-						"description": "Invalid request",
-						"content": {
-							"application/json": {
-								"schema": {
-									"$ref": "#/components/schemas/Error"
-								}
-							}
-						}
+						"$ref": "#/components/responses/E400"
 					},
 					"401": {
-						"description": "Missing or invalid credential"
+						"$ref": "#/components/responses/E401"
 					},
 					"402": {
-						"description": "Insufficient balance"
+						"$ref": "#/components/responses/E402"
 					},
 					"403": {
-						"description": "Not allowed"
+						"$ref": "#/components/responses/E403"
 					},
 					"404": {
-						"description": "Not found"
+						"$ref": "#/components/responses/E404"
 					},
 					"409": {
-						"description": "Conflict (already decided, superseded)"
+						"$ref": "#/components/responses/E409"
 					},
 					"429": {
-						"description": "Rate limited"
+						"$ref": "#/components/responses/E429"
 					},
 					"503": {
-						"description": "Cost-safety brake or dependency unavailable"
+						"$ref": "#/components/responses/E503"
 					}
 				},
 				"requestBody": {
@@ -7657,35 +6999,28 @@
 						}
 					},
 					"400": {
-						"description": "Invalid request",
-						"content": {
-							"application/json": {
-								"schema": {
-									"$ref": "#/components/schemas/Error"
-								}
-							}
-						}
+						"$ref": "#/components/responses/E400"
 					},
 					"401": {
-						"description": "Missing or invalid credential"
+						"$ref": "#/components/responses/E401"
 					},
 					"402": {
-						"description": "Insufficient balance"
+						"$ref": "#/components/responses/E402"
 					},
 					"403": {
-						"description": "Not allowed"
+						"$ref": "#/components/responses/E403"
 					},
 					"404": {
-						"description": "Not found"
+						"$ref": "#/components/responses/E404"
 					},
 					"409": {
-						"description": "Conflict (already decided, superseded)"
+						"$ref": "#/components/responses/E409"
 					},
 					"429": {
-						"description": "Rate limited"
+						"$ref": "#/components/responses/E429"
 					},
 					"503": {
-						"description": "Cost-safety brake or dependency unavailable"
+						"$ref": "#/components/responses/E503"
 					}
 				},
 				"requestBody": {
@@ -7734,35 +7069,28 @@
 						}
 					},
 					"400": {
-						"description": "Invalid request",
-						"content": {
-							"application/json": {
-								"schema": {
-									"$ref": "#/components/schemas/Error"
-								}
-							}
-						}
+						"$ref": "#/components/responses/E400"
 					},
 					"401": {
-						"description": "Missing or invalid credential"
+						"$ref": "#/components/responses/E401"
 					},
 					"402": {
-						"description": "Insufficient balance"
+						"$ref": "#/components/responses/E402"
 					},
 					"403": {
-						"description": "Not allowed"
+						"$ref": "#/components/responses/E403"
 					},
 					"404": {
-						"description": "Not found"
+						"$ref": "#/components/responses/E404"
 					},
 					"409": {
-						"description": "Conflict (already decided, superseded)"
+						"$ref": "#/components/responses/E409"
 					},
 					"429": {
-						"description": "Rate limited"
+						"$ref": "#/components/responses/E429"
 					},
 					"503": {
-						"description": "Cost-safety brake or dependency unavailable"
+						"$ref": "#/components/responses/E503"
 					}
 				},
 				"requestBody": {
@@ -7830,35 +7158,28 @@
 						}
 					},
 					"400": {
-						"description": "Invalid request",
-						"content": {
-							"application/json": {
-								"schema": {
-									"$ref": "#/components/schemas/Error"
-								}
-							}
-						}
+						"$ref": "#/components/responses/E400"
 					},
 					"401": {
-						"description": "Missing or invalid credential"
+						"$ref": "#/components/responses/E401"
 					},
 					"402": {
-						"description": "Insufficient balance"
+						"$ref": "#/components/responses/E402"
 					},
 					"403": {
-						"description": "Not allowed"
+						"$ref": "#/components/responses/E403"
 					},
 					"404": {
-						"description": "Not found"
+						"$ref": "#/components/responses/E404"
 					},
 					"409": {
-						"description": "Conflict (already decided, superseded)"
+						"$ref": "#/components/responses/E409"
 					},
 					"429": {
-						"description": "Rate limited"
+						"$ref": "#/components/responses/E429"
 					},
 					"503": {
-						"description": "Cost-safety brake or dependency unavailable"
+						"$ref": "#/components/responses/E503"
 					}
 				},
 				"requestBody": {
@@ -7908,35 +7229,28 @@
 						}
 					},
 					"400": {
-						"description": "Invalid request",
-						"content": {
-							"application/json": {
-								"schema": {
-									"$ref": "#/components/schemas/Error"
-								}
-							}
-						}
+						"$ref": "#/components/responses/E400"
 					},
 					"401": {
-						"description": "Missing or invalid credential"
+						"$ref": "#/components/responses/E401"
 					},
 					"402": {
-						"description": "Insufficient balance"
+						"$ref": "#/components/responses/E402"
 					},
 					"403": {
-						"description": "Not allowed"
+						"$ref": "#/components/responses/E403"
 					},
 					"404": {
-						"description": "Not found"
+						"$ref": "#/components/responses/E404"
 					},
 					"409": {
-						"description": "Conflict (already decided, superseded)"
+						"$ref": "#/components/responses/E409"
 					},
 					"429": {
-						"description": "Rate limited"
+						"$ref": "#/components/responses/E429"
 					},
 					"503": {
-						"description": "Cost-safety brake or dependency unavailable"
+						"$ref": "#/components/responses/E503"
 					}
 				},
 				"requestBody": {
@@ -7992,35 +7306,28 @@
 						}
 					},
 					"400": {
-						"description": "Invalid request",
-						"content": {
-							"application/json": {
-								"schema": {
-									"$ref": "#/components/schemas/Error"
-								}
-							}
-						}
+						"$ref": "#/components/responses/E400"
 					},
 					"401": {
-						"description": "Missing or invalid credential"
+						"$ref": "#/components/responses/E401"
 					},
 					"402": {
-						"description": "Insufficient balance"
+						"$ref": "#/components/responses/E402"
 					},
 					"403": {
-						"description": "Not allowed"
+						"$ref": "#/components/responses/E403"
 					},
 					"404": {
-						"description": "Not found"
+						"$ref": "#/components/responses/E404"
 					},
 					"409": {
-						"description": "Conflict (already decided, superseded)"
+						"$ref": "#/components/responses/E409"
 					},
 					"429": {
-						"description": "Rate limited"
+						"$ref": "#/components/responses/E429"
 					},
 					"503": {
-						"description": "Cost-safety brake or dependency unavailable"
+						"$ref": "#/components/responses/E503"
 					}
 				},
 				"requestBody": {
@@ -8075,35 +7382,28 @@
 						}
 					},
 					"400": {
-						"description": "Invalid request",
-						"content": {
-							"application/json": {
-								"schema": {
-									"$ref": "#/components/schemas/Error"
-								}
-							}
-						}
+						"$ref": "#/components/responses/E400"
 					},
 					"401": {
-						"description": "Missing or invalid credential"
+						"$ref": "#/components/responses/E401"
 					},
 					"402": {
-						"description": "Insufficient balance"
+						"$ref": "#/components/responses/E402"
 					},
 					"403": {
-						"description": "Not allowed"
+						"$ref": "#/components/responses/E403"
 					},
 					"404": {
-						"description": "Not found"
+						"$ref": "#/components/responses/E404"
 					},
 					"409": {
-						"description": "Conflict (already decided, superseded)"
+						"$ref": "#/components/responses/E409"
 					},
 					"429": {
-						"description": "Rate limited"
+						"$ref": "#/components/responses/E429"
 					},
 					"503": {
-						"description": "Cost-safety brake or dependency unavailable"
+						"$ref": "#/components/responses/E503"
 					}
 				}
 			}
@@ -8134,35 +7434,28 @@
 						}
 					},
 					"400": {
-						"description": "Invalid request",
-						"content": {
-							"application/json": {
-								"schema": {
-									"$ref": "#/components/schemas/Error"
-								}
-							}
-						}
+						"$ref": "#/components/responses/E400"
 					},
 					"401": {
-						"description": "Missing or invalid credential"
+						"$ref": "#/components/responses/E401"
 					},
 					"402": {
-						"description": "Insufficient balance"
+						"$ref": "#/components/responses/E402"
 					},
 					"403": {
-						"description": "Not allowed"
+						"$ref": "#/components/responses/E403"
 					},
 					"404": {
-						"description": "Not found"
+						"$ref": "#/components/responses/E404"
 					},
 					"409": {
-						"description": "Conflict (already decided, superseded)"
+						"$ref": "#/components/responses/E409"
 					},
 					"429": {
-						"description": "Rate limited"
+						"$ref": "#/components/responses/E429"
 					},
 					"503": {
-						"description": "Cost-safety brake or dependency unavailable"
+						"$ref": "#/components/responses/E503"
 					}
 				},
 				"requestBody": {
@@ -8218,35 +7511,28 @@
 						}
 					},
 					"400": {
-						"description": "Invalid request",
-						"content": {
-							"application/json": {
-								"schema": {
-									"$ref": "#/components/schemas/Error"
-								}
-							}
-						}
+						"$ref": "#/components/responses/E400"
 					},
 					"401": {
-						"description": "Missing or invalid credential"
+						"$ref": "#/components/responses/E401"
 					},
 					"402": {
-						"description": "Insufficient balance"
+						"$ref": "#/components/responses/E402"
 					},
 					"403": {
-						"description": "Not allowed"
+						"$ref": "#/components/responses/E403"
 					},
 					"404": {
-						"description": "Not found"
+						"$ref": "#/components/responses/E404"
 					},
 					"409": {
-						"description": "Conflict (already decided, superseded)"
+						"$ref": "#/components/responses/E409"
 					},
 					"429": {
-						"description": "Rate limited"
+						"$ref": "#/components/responses/E429"
 					},
 					"503": {
-						"description": "Cost-safety brake or dependency unavailable"
+						"$ref": "#/components/responses/E503"
 					}
 				},
 				"requestBody": {
@@ -8301,35 +7587,28 @@
 						}
 					},
 					"400": {
-						"description": "Invalid request",
-						"content": {
-							"application/json": {
-								"schema": {
-									"$ref": "#/components/schemas/Error"
-								}
-							}
-						}
+						"$ref": "#/components/responses/E400"
 					},
 					"401": {
-						"description": "Missing or invalid credential"
+						"$ref": "#/components/responses/E401"
 					},
 					"402": {
-						"description": "Insufficient balance"
+						"$ref": "#/components/responses/E402"
 					},
 					"403": {
-						"description": "Not allowed"
+						"$ref": "#/components/responses/E403"
 					},
 					"404": {
-						"description": "Not found"
+						"$ref": "#/components/responses/E404"
 					},
 					"409": {
-						"description": "Conflict (already decided, superseded)"
+						"$ref": "#/components/responses/E409"
 					},
 					"429": {
-						"description": "Rate limited"
+						"$ref": "#/components/responses/E429"
 					},
 					"503": {
-						"description": "Cost-safety brake or dependency unavailable"
+						"$ref": "#/components/responses/E503"
 					}
 				}
 			}
@@ -8367,35 +7646,28 @@
 						}
 					},
 					"400": {
-						"description": "Invalid request",
-						"content": {
-							"application/json": {
-								"schema": {
-									"$ref": "#/components/schemas/Error"
-								}
-							}
-						}
+						"$ref": "#/components/responses/E400"
 					},
 					"401": {
-						"description": "Missing or invalid credential"
+						"$ref": "#/components/responses/E401"
 					},
 					"402": {
-						"description": "Insufficient balance"
+						"$ref": "#/components/responses/E402"
 					},
 					"403": {
-						"description": "Not allowed"
+						"$ref": "#/components/responses/E403"
 					},
 					"404": {
-						"description": "Not found"
+						"$ref": "#/components/responses/E404"
 					},
 					"409": {
-						"description": "Conflict (already decided, superseded)"
+						"$ref": "#/components/responses/E409"
 					},
 					"429": {
-						"description": "Rate limited"
+						"$ref": "#/components/responses/E429"
 					},
 					"503": {
-						"description": "Cost-safety brake or dependency unavailable"
+						"$ref": "#/components/responses/E503"
 					}
 				}
 			},
@@ -8431,35 +7703,28 @@
 						}
 					},
 					"400": {
-						"description": "Invalid request",
-						"content": {
-							"application/json": {
-								"schema": {
-									"$ref": "#/components/schemas/Error"
-								}
-							}
-						}
+						"$ref": "#/components/responses/E400"
 					},
 					"401": {
-						"description": "Missing or invalid credential"
+						"$ref": "#/components/responses/E401"
 					},
 					"402": {
-						"description": "Insufficient balance"
+						"$ref": "#/components/responses/E402"
 					},
 					"403": {
-						"description": "Not allowed"
+						"$ref": "#/components/responses/E403"
 					},
 					"404": {
-						"description": "Not found"
+						"$ref": "#/components/responses/E404"
 					},
 					"409": {
-						"description": "Conflict (already decided, superseded)"
+						"$ref": "#/components/responses/E409"
 					},
 					"429": {
-						"description": "Rate limited"
+						"$ref": "#/components/responses/E429"
 					},
 					"503": {
-						"description": "Cost-safety brake or dependency unavailable"
+						"$ref": "#/components/responses/E503"
 					}
 				},
 				"requestBody": {
@@ -8508,35 +7773,28 @@
 						}
 					},
 					"400": {
-						"description": "Invalid request",
-						"content": {
-							"application/json": {
-								"schema": {
-									"$ref": "#/components/schemas/Error"
-								}
-							}
-						}
+						"$ref": "#/components/responses/E400"
 					},
 					"401": {
-						"description": "Missing or invalid credential"
+						"$ref": "#/components/responses/E401"
 					},
 					"402": {
-						"description": "Insufficient balance"
+						"$ref": "#/components/responses/E402"
 					},
 					"403": {
-						"description": "Not allowed"
+						"$ref": "#/components/responses/E403"
 					},
 					"404": {
-						"description": "Not found"
+						"$ref": "#/components/responses/E404"
 					},
 					"409": {
-						"description": "Conflict (already decided, superseded)"
+						"$ref": "#/components/responses/E409"
 					},
 					"429": {
-						"description": "Rate limited"
+						"$ref": "#/components/responses/E429"
 					},
 					"503": {
-						"description": "Cost-safety brake or dependency unavailable"
+						"$ref": "#/components/responses/E503"
 					}
 				}
 			}
@@ -8567,35 +7825,28 @@
 						}
 					},
 					"400": {
-						"description": "Invalid request",
-						"content": {
-							"application/json": {
-								"schema": {
-									"$ref": "#/components/schemas/Error"
-								}
-							}
-						}
+						"$ref": "#/components/responses/E400"
 					},
 					"401": {
-						"description": "Missing or invalid credential"
+						"$ref": "#/components/responses/E401"
 					},
 					"402": {
-						"description": "Insufficient balance"
+						"$ref": "#/components/responses/E402"
 					},
 					"403": {
-						"description": "Not allowed"
+						"$ref": "#/components/responses/E403"
 					},
 					"404": {
-						"description": "Not found"
+						"$ref": "#/components/responses/E404"
 					},
 					"409": {
-						"description": "Conflict (already decided, superseded)"
+						"$ref": "#/components/responses/E409"
 					},
 					"429": {
-						"description": "Rate limited"
+						"$ref": "#/components/responses/E429"
 					},
 					"503": {
-						"description": "Cost-safety brake or dependency unavailable"
+						"$ref": "#/components/responses/E503"
 					}
 				}
 			}
@@ -8626,35 +7877,28 @@
 						}
 					},
 					"400": {
-						"description": "Invalid request",
-						"content": {
-							"application/json": {
-								"schema": {
-									"$ref": "#/components/schemas/Error"
-								}
-							}
-						}
+						"$ref": "#/components/responses/E400"
 					},
 					"401": {
-						"description": "Missing or invalid credential"
+						"$ref": "#/components/responses/E401"
 					},
 					"402": {
-						"description": "Insufficient balance"
+						"$ref": "#/components/responses/E402"
 					},
 					"403": {
-						"description": "Not allowed"
+						"$ref": "#/components/responses/E403"
 					},
 					"404": {
-						"description": "Not found"
+						"$ref": "#/components/responses/E404"
 					},
 					"409": {
-						"description": "Conflict (already decided, superseded)"
+						"$ref": "#/components/responses/E409"
 					},
 					"429": {
-						"description": "Rate limited"
+						"$ref": "#/components/responses/E429"
 					},
 					"503": {
-						"description": "Cost-safety brake or dependency unavailable"
+						"$ref": "#/components/responses/E503"
 					}
 				}
 			}
@@ -8685,35 +7929,28 @@
 						}
 					},
 					"400": {
-						"description": "Invalid request",
-						"content": {
-							"application/json": {
-								"schema": {
-									"$ref": "#/components/schemas/Error"
-								}
-							}
-						}
+						"$ref": "#/components/responses/E400"
 					},
 					"401": {
-						"description": "Missing or invalid credential"
+						"$ref": "#/components/responses/E401"
 					},
 					"402": {
-						"description": "Insufficient balance"
+						"$ref": "#/components/responses/E402"
 					},
 					"403": {
-						"description": "Not allowed"
+						"$ref": "#/components/responses/E403"
 					},
 					"404": {
-						"description": "Not found"
+						"$ref": "#/components/responses/E404"
 					},
 					"409": {
-						"description": "Conflict (already decided, superseded)"
+						"$ref": "#/components/responses/E409"
 					},
 					"429": {
-						"description": "Rate limited"
+						"$ref": "#/components/responses/E429"
 					},
 					"503": {
-						"description": "Cost-safety brake or dependency unavailable"
+						"$ref": "#/components/responses/E503"
 					}
 				}
 			}
@@ -8744,35 +7981,28 @@
 						}
 					},
 					"400": {
-						"description": "Invalid request",
-						"content": {
-							"application/json": {
-								"schema": {
-									"$ref": "#/components/schemas/Error"
-								}
-							}
-						}
+						"$ref": "#/components/responses/E400"
 					},
 					"401": {
-						"description": "Missing or invalid credential"
+						"$ref": "#/components/responses/E401"
 					},
 					"402": {
-						"description": "Insufficient balance"
+						"$ref": "#/components/responses/E402"
 					},
 					"403": {
-						"description": "Not allowed"
+						"$ref": "#/components/responses/E403"
 					},
 					"404": {
-						"description": "Not found"
+						"$ref": "#/components/responses/E404"
 					},
 					"409": {
-						"description": "Conflict (already decided, superseded)"
+						"$ref": "#/components/responses/E409"
 					},
 					"429": {
-						"description": "Rate limited"
+						"$ref": "#/components/responses/E429"
 					},
 					"503": {
-						"description": "Cost-safety brake or dependency unavailable"
+						"$ref": "#/components/responses/E503"
 					}
 				}
 			}
@@ -8803,35 +8033,28 @@
 						}
 					},
 					"400": {
-						"description": "Invalid request",
-						"content": {
-							"application/json": {
-								"schema": {
-									"$ref": "#/components/schemas/Error"
-								}
-							}
-						}
+						"$ref": "#/components/responses/E400"
 					},
 					"401": {
-						"description": "Missing or invalid credential"
+						"$ref": "#/components/responses/E401"
 					},
 					"402": {
-						"description": "Insufficient balance"
+						"$ref": "#/components/responses/E402"
 					},
 					"403": {
-						"description": "Not allowed"
+						"$ref": "#/components/responses/E403"
 					},
 					"404": {
-						"description": "Not found"
+						"$ref": "#/components/responses/E404"
 					},
 					"409": {
-						"description": "Conflict (already decided, superseded)"
+						"$ref": "#/components/responses/E409"
 					},
 					"429": {
-						"description": "Rate limited"
+						"$ref": "#/components/responses/E429"
 					},
 					"503": {
-						"description": "Cost-safety brake or dependency unavailable"
+						"$ref": "#/components/responses/E503"
 					}
 				}
 			},
@@ -8867,35 +8090,28 @@
 						}
 					},
 					"400": {
-						"description": "Invalid request",
-						"content": {
-							"application/json": {
-								"schema": {
-									"$ref": "#/components/schemas/Error"
-								}
-							}
-						}
+						"$ref": "#/components/responses/E400"
 					},
 					"401": {
-						"description": "Missing or invalid credential"
+						"$ref": "#/components/responses/E401"
 					},
 					"402": {
-						"description": "Insufficient balance"
+						"$ref": "#/components/responses/E402"
 					},
 					"403": {
-						"description": "Not allowed"
+						"$ref": "#/components/responses/E403"
 					},
 					"404": {
-						"description": "Not found"
+						"$ref": "#/components/responses/E404"
 					},
 					"409": {
-						"description": "Conflict (already decided, superseded)"
+						"$ref": "#/components/responses/E409"
 					},
 					"429": {
-						"description": "Rate limited"
+						"$ref": "#/components/responses/E429"
 					},
 					"503": {
-						"description": "Cost-safety brake or dependency unavailable"
+						"$ref": "#/components/responses/E503"
 					}
 				}
 			}
@@ -8926,35 +8142,28 @@
 						}
 					},
 					"400": {
-						"description": "Invalid request",
-						"content": {
-							"application/json": {
-								"schema": {
-									"$ref": "#/components/schemas/Error"
-								}
-							}
-						}
+						"$ref": "#/components/responses/E400"
 					},
 					"401": {
-						"description": "Missing or invalid credential"
+						"$ref": "#/components/responses/E401"
 					},
 					"402": {
-						"description": "Insufficient balance"
+						"$ref": "#/components/responses/E402"
 					},
 					"403": {
-						"description": "Not allowed"
+						"$ref": "#/components/responses/E403"
 					},
 					"404": {
-						"description": "Not found"
+						"$ref": "#/components/responses/E404"
 					},
 					"409": {
-						"description": "Conflict (already decided, superseded)"
+						"$ref": "#/components/responses/E409"
 					},
 					"429": {
-						"description": "Rate limited"
+						"$ref": "#/components/responses/E429"
 					},
 					"503": {
-						"description": "Cost-safety brake or dependency unavailable"
+						"$ref": "#/components/responses/E503"
 					}
 				}
 			}
@@ -8985,35 +8194,28 @@
 						}
 					},
 					"400": {
-						"description": "Invalid request",
-						"content": {
-							"application/json": {
-								"schema": {
-									"$ref": "#/components/schemas/Error"
-								}
-							}
-						}
+						"$ref": "#/components/responses/E400"
 					},
 					"401": {
-						"description": "Missing or invalid credential"
+						"$ref": "#/components/responses/E401"
 					},
 					"402": {
-						"description": "Insufficient balance"
+						"$ref": "#/components/responses/E402"
 					},
 					"403": {
-						"description": "Not allowed"
+						"$ref": "#/components/responses/E403"
 					},
 					"404": {
-						"description": "Not found"
+						"$ref": "#/components/responses/E404"
 					},
 					"409": {
-						"description": "Conflict (already decided, superseded)"
+						"$ref": "#/components/responses/E409"
 					},
 					"429": {
-						"description": "Rate limited"
+						"$ref": "#/components/responses/E429"
 					},
 					"503": {
-						"description": "Cost-safety brake or dependency unavailable"
+						"$ref": "#/components/responses/E503"
 					}
 				}
 			}
@@ -9054,41 +8256,1288 @@
 						}
 					},
 					"400": {
-						"description": "Invalid request",
+						"$ref": "#/components/responses/E400"
+					},
+					"401": {
+						"$ref": "#/components/responses/E401"
+					},
+					"402": {
+						"$ref": "#/components/responses/E402"
+					},
+					"403": {
+						"$ref": "#/components/responses/E403"
+					},
+					"404": {
+						"$ref": "#/components/responses/E404"
+					},
+					"409": {
+						"$ref": "#/components/responses/E409"
+					},
+					"429": {
+						"$ref": "#/components/responses/E429"
+					},
+					"503": {
+						"$ref": "#/components/responses/E503"
+					}
+				}
+			}
+		},
+		"/workload/.well-known/openid-configuration": {
+			"get": {
+				"operationId": "get_workload_well_known_openid_configuration",
+				"summary": "OpenID Connect discovery for the workload issuer (<issuer>/workload), which vendors (Google Workload Identity Federation, Entra federated credentials, Anthropic and OpenAI workload identity) trust for provider links. It signs only DBA-made subjects (dba:acct:<account>:link:<id>), one audience per vendor, for at most five minutes.",
+				"x-access": "public",
+				"security": [],
+				"parameters": [],
+				"responses": {
+					"200": {
+						"description": "Success. Every JSON response includes cost_microdollars.",
 						"content": {
 							"application/json": {
 								"schema": {
-									"$ref": "#/components/schemas/Error"
+									"type": "object",
+									"properties": {
+										"cost_microdollars": {
+											"type": "integer",
+											"minimum": 0,
+											"description": "Integer micro-dollars (1 USD = 1,000,000)."
+										}
+									}
 								}
 							}
 						}
 					},
+					"400": {
+						"$ref": "#/components/responses/E400"
+					},
 					"401": {
-						"description": "Missing or invalid credential"
+						"$ref": "#/components/responses/E401"
 					},
 					"402": {
-						"description": "Insufficient balance"
+						"$ref": "#/components/responses/E402"
 					},
 					"403": {
-						"description": "Not allowed"
+						"$ref": "#/components/responses/E403"
 					},
 					"404": {
-						"description": "Not found"
+						"$ref": "#/components/responses/E404"
 					},
 					"409": {
-						"description": "Conflict (already decided, superseded)"
+						"$ref": "#/components/responses/E409"
 					},
 					"429": {
-						"description": "Rate limited"
+						"$ref": "#/components/responses/E429"
 					},
 					"503": {
-						"description": "Cost-safety brake or dependency unavailable"
+						"$ref": "#/components/responses/E503"
 					}
 				}
+			}
+		},
+		"/workload/jwks.json": {
+			"get": {
+				"operationId": "get_workload_jwks_json",
+				"summary": "The workload issuer's public keys (ES256, and RS256 for Entra), separate from the credential issuer's.",
+				"x-access": "public",
+				"security": [],
+				"parameters": [],
+				"responses": {
+					"200": {
+						"description": "Success. Every JSON response includes cost_microdollars.",
+						"content": {
+							"application/json": {
+								"schema": {
+									"type": "object",
+									"properties": {
+										"cost_microdollars": {
+											"type": "integer",
+											"minimum": 0,
+											"description": "Integer micro-dollars (1 USD = 1,000,000)."
+										}
+									}
+								}
+							}
+						}
+					},
+					"400": {
+						"$ref": "#/components/responses/E400"
+					},
+					"401": {
+						"$ref": "#/components/responses/E401"
+					},
+					"402": {
+						"$ref": "#/components/responses/E402"
+					},
+					"403": {
+						"$ref": "#/components/responses/E403"
+					},
+					"404": {
+						"$ref": "#/components/responses/E404"
+					},
+					"409": {
+						"$ref": "#/components/responses/E409"
+					},
+					"429": {
+						"$ref": "#/components/responses/E429"
+					},
+					"503": {
+						"$ref": "#/components/responses/E503"
+					}
+				}
+			}
+		},
+		"/api/v1/providers": {
+			"get": {
+				"operationId": "get_api_v1_providers",
+				"summary": "The provider registry (VX1): the vendors DBA integrates with, their first-party audiences and actions, model families, link and trust kinds, and the feature flags that hold back betas and unsettled prices.",
+				"x-access": "public",
+				"security": [],
+				"parameters": [],
+				"responses": {
+					"200": {
+						"description": "Success. Every JSON response includes cost_microdollars.",
+						"content": {
+							"application/json": {
+								"schema": {
+									"type": "object",
+									"properties": {
+										"cost_microdollars": {
+											"type": "integer",
+											"minimum": 0,
+											"description": "Integer micro-dollars (1 USD = 1,000,000)."
+										}
+									}
+								}
+							}
+						}
+					},
+					"400": {
+						"$ref": "#/components/responses/E400"
+					},
+					"401": {
+						"$ref": "#/components/responses/E401"
+					},
+					"402": {
+						"$ref": "#/components/responses/E402"
+					},
+					"403": {
+						"$ref": "#/components/responses/E403"
+					},
+					"404": {
+						"$ref": "#/components/responses/E404"
+					},
+					"409": {
+						"$ref": "#/components/responses/E409"
+					},
+					"429": {
+						"$ref": "#/components/responses/E429"
+					},
+					"503": {
+						"$ref": "#/components/responses/E503"
+					}
+				}
+			}
+		},
+		"/api/v1/links": {
+			"get": {
+				"operationId": "get_api_v1_links",
+				"summary": "Provider links (VX2): your Google project, Azure tenant, Anthropic or OpenAI organization trusting DBA's workload issuer for one exact subject, so sites can get short-lived vendor tokens without any stored key. GET lists links (or one, with setup.issuer, setup.subject, setup.audience and ready setup.snippets); POST { provider: google|microsoft|anthropic|openai, name, kinds?, operations?, target } creates one (recent sign-in; trust_change price); POST …/verify exchanges a token, makes a harmless vendor call and runs the negative probe (a random subject must be refused, else the link is refused), free; POST …/token { operation } returns { access_token, expires_in } for an operation the link allows (link_token price, cached for the token's life); DELETE stops minting at once. Anthropic and OpenAI links are behind flags until their live checks. Prices are D37 proposals: outside local mode these routes answer 503 prices_pending until settled.",
+				"x-access": "links:read",
+				"security": [
+					{
+						"ApiKey": []
+					},
+					{
+						"Session": []
+					},
+					{
+						"DeviceCredential": []
+					}
+				],
+				"parameters": [],
+				"responses": {
+					"200": {
+						"description": "Success. Every JSON response includes cost_microdollars.",
+						"content": {
+							"application/json": {
+								"schema": {
+									"type": "object",
+									"properties": {
+										"cost_microdollars": {
+											"type": "integer",
+											"minimum": 0,
+											"description": "Integer micro-dollars (1 USD = 1,000,000)."
+										}
+									}
+								}
+							}
+						}
+					},
+					"400": {
+						"$ref": "#/components/responses/E400"
+					},
+					"401": {
+						"$ref": "#/components/responses/E401"
+					},
+					"402": {
+						"$ref": "#/components/responses/E402"
+					},
+					"403": {
+						"$ref": "#/components/responses/E403"
+					},
+					"404": {
+						"$ref": "#/components/responses/E404"
+					},
+					"409": {
+						"$ref": "#/components/responses/E409"
+					},
+					"429": {
+						"$ref": "#/components/responses/E429"
+					},
+					"503": {
+						"$ref": "#/components/responses/E503"
+					}
+				},
+				"description": "Requires scope `links:read` (API key), a signed-in session, or a device credential with `dba:links:read`."
+			},
+			"post": {
+				"operationId": "post_api_v1_links",
+				"summary": "Provider links (VX2): your Google project, Azure tenant, Anthropic or OpenAI organization trusting DBA's workload issuer for one exact subject, so sites can get short-lived vendor tokens without any stored key. GET lists links (or one, with setup.issuer, setup.subject, setup.audience and ready setup.snippets); POST { provider: google|microsoft|anthropic|openai, name, kinds?, operations?, target } creates one (recent sign-in; trust_change price); POST …/verify exchanges a token, makes a harmless vendor call and runs the negative probe (a random subject must be refused, else the link is refused), free; POST …/token { operation } returns { access_token, expires_in } for an operation the link allows (link_token price, cached for the token's life); DELETE stops minting at once. Anthropic and OpenAI links are behind flags until their live checks. Prices are D37 proposals: outside local mode these routes answer 503 prices_pending until settled.",
+				"x-access": "links:write",
+				"security": [
+					{
+						"ApiKey": []
+					},
+					{
+						"Session": []
+					},
+					{
+						"DeviceCredential": []
+					}
+				],
+				"parameters": [
+					{
+						"name": "dry_run",
+						"in": "query",
+						"schema": {
+							"enum": [
+								"1"
+							]
+						},
+						"description": "1: only quote the price (op trust_change) and, for callers with account:read, the balance and whether it suffices. Nothing else happens."
+					}
+				],
+				"responses": {
+					"200": {
+						"description": "Success. Every JSON response includes cost_microdollars.",
+						"content": {
+							"application/json": {
+								"schema": {
+									"type": "object",
+									"properties": {
+										"cost_microdollars": {
+											"type": "integer",
+											"minimum": 0,
+											"description": "Integer micro-dollars (1 USD = 1,000,000)."
+										}
+									}
+								}
+							}
+						},
+						"headers": {
+							"X-DBA-Cost-Microdollars": {
+								"schema": {
+									"type": "integer",
+									"minimum": 0,
+									"description": "Integer micro-dollars (1 USD = 1,000,000)."
+								}
+							},
+							"X-DBA-Balance-Microdollars": {
+								"schema": {
+									"type": "integer",
+									"minimum": 0,
+									"description": "Integer micro-dollars (1 USD = 1,000,000)."
+								},
+								"description": "Remaining balance; only for callers with account:read."
+							}
+						}
+					},
+					"400": {
+						"$ref": "#/components/responses/E400"
+					},
+					"401": {
+						"$ref": "#/components/responses/E401"
+					},
+					"402": {
+						"$ref": "#/components/responses/E402"
+					},
+					"403": {
+						"$ref": "#/components/responses/E403"
+					},
+					"404": {
+						"$ref": "#/components/responses/E404"
+					},
+					"409": {
+						"$ref": "#/components/responses/E409"
+					},
+					"429": {
+						"$ref": "#/components/responses/E429"
+					},
+					"503": {
+						"$ref": "#/components/responses/E503"
+					}
+				},
+				"description": "Requires scope `links:write` (API key), a signed-in session, or a device credential with `dba:links:write`.",
+				"requestBody": {
+					"required": true,
+					"content": {
+						"application/json": {
+							"schema": {
+								"type": "object",
+								"properties": {
+									"provider": {
+										"enum": [
+											"google",
+											"microsoft",
+											"anthropic",
+											"openai"
+										]
+									},
+									"name": {
+										"type": "string",
+										"maxLength": 100
+									},
+									"kinds": {
+										"type": "array",
+										"items": {
+											"type": "string"
+										}
+									},
+									"operations": {
+										"type": "array",
+										"items": {
+											"type": "string"
+										}
+									},
+									"target": {
+										"type": "object",
+										"description": "google: { project_number, pool_id, provider_id, service_account?, project_id?, region? }; microsoft: { tenant_id, client_id, subscription_id? }; anthropic: { organization_id, workspace_id? }; openai: { identity_provider_id, service_account_id }."
+									},
+									"operation": {
+										"type": "string",
+										"description": "POST …/token: the operation to get a token for."
+									}
+								}
+							}
+						}
+					}
+				},
+				"x-billable": "trust_change"
+			}
+		},
+		"/api/v1/links/{id}": {
+			"get": {
+				"operationId": "get_api_v1_links_id",
+				"summary": "Provider links (VX2): your Google project, Azure tenant, Anthropic or OpenAI organization trusting DBA's workload issuer for one exact subject, so sites can get short-lived vendor tokens without any stored key. GET lists links (or one, with setup.issuer, setup.subject, setup.audience and ready setup.snippets); POST { provider: google|microsoft|anthropic|openai, name, kinds?, operations?, target } creates one (recent sign-in; trust_change price); POST …/verify exchanges a token, makes a harmless vendor call and runs the negative probe (a random subject must be refused, else the link is refused), free; POST …/token { operation } returns { access_token, expires_in } for an operation the link allows (link_token price, cached for the token's life); DELETE stops minting at once. Anthropic and OpenAI links are behind flags until their live checks. Prices are D37 proposals: outside local mode these routes answer 503 prices_pending until settled.",
+				"x-access": "links:read",
+				"security": [
+					{
+						"ApiKey": []
+					},
+					{
+						"Session": []
+					},
+					{
+						"DeviceCredential": []
+					}
+				],
+				"parameters": [
+					{
+						"name": "id",
+						"in": "path",
+						"required": true,
+						"schema": {
+							"type": "string"
+						}
+					}
+				],
+				"responses": {
+					"200": {
+						"description": "Success. Every JSON response includes cost_microdollars.",
+						"content": {
+							"application/json": {
+								"schema": {
+									"type": "object",
+									"properties": {
+										"cost_microdollars": {
+											"type": "integer",
+											"minimum": 0,
+											"description": "Integer micro-dollars (1 USD = 1,000,000)."
+										}
+									}
+								}
+							}
+						}
+					},
+					"400": {
+						"$ref": "#/components/responses/E400"
+					},
+					"401": {
+						"$ref": "#/components/responses/E401"
+					},
+					"402": {
+						"$ref": "#/components/responses/E402"
+					},
+					"403": {
+						"$ref": "#/components/responses/E403"
+					},
+					"404": {
+						"$ref": "#/components/responses/E404"
+					},
+					"409": {
+						"$ref": "#/components/responses/E409"
+					},
+					"429": {
+						"$ref": "#/components/responses/E429"
+					},
+					"503": {
+						"$ref": "#/components/responses/E503"
+					}
+				},
+				"description": "Requires scope `links:read` (API key), a signed-in session, or a device credential with `dba:links:read`."
+			},
+			"delete": {
+				"operationId": "delete_api_v1_links_id",
+				"summary": "Provider links (VX2): your Google project, Azure tenant, Anthropic or OpenAI organization trusting DBA's workload issuer for one exact subject, so sites can get short-lived vendor tokens without any stored key. GET lists links (or one, with setup.issuer, setup.subject, setup.audience and ready setup.snippets); POST { provider: google|microsoft|anthropic|openai, name, kinds?, operations?, target } creates one (recent sign-in; trust_change price); POST …/verify exchanges a token, makes a harmless vendor call and runs the negative probe (a random subject must be refused, else the link is refused), free; POST …/token { operation } returns { access_token, expires_in } for an operation the link allows (link_token price, cached for the token's life); DELETE stops minting at once. Anthropic and OpenAI links are behind flags until their live checks. Prices are D37 proposals: outside local mode these routes answer 503 prices_pending until settled.",
+				"x-access": "links:write",
+				"security": [
+					{
+						"ApiKey": []
+					},
+					{
+						"Session": []
+					},
+					{
+						"DeviceCredential": []
+					}
+				],
+				"parameters": [
+					{
+						"name": "id",
+						"in": "path",
+						"required": true,
+						"schema": {
+							"type": "string"
+						}
+					}
+				],
+				"responses": {
+					"200": {
+						"description": "Success. Every JSON response includes cost_microdollars.",
+						"content": {
+							"application/json": {
+								"schema": {
+									"type": "object",
+									"properties": {
+										"cost_microdollars": {
+											"type": "integer",
+											"minimum": 0,
+											"description": "Integer micro-dollars (1 USD = 1,000,000)."
+										}
+									}
+								}
+							}
+						}
+					},
+					"400": {
+						"$ref": "#/components/responses/E400"
+					},
+					"401": {
+						"$ref": "#/components/responses/E401"
+					},
+					"402": {
+						"$ref": "#/components/responses/E402"
+					},
+					"403": {
+						"$ref": "#/components/responses/E403"
+					},
+					"404": {
+						"$ref": "#/components/responses/E404"
+					},
+					"409": {
+						"$ref": "#/components/responses/E409"
+					},
+					"429": {
+						"$ref": "#/components/responses/E429"
+					},
+					"503": {
+						"$ref": "#/components/responses/E503"
+					}
+				},
+				"description": "Requires scope `links:write` (API key), a signed-in session, or a device credential with `dba:links:write`."
+			}
+		},
+		"/api/v1/links/{id}/verify": {
+			"post": {
+				"operationId": "post_api_v1_links_id_verify",
+				"summary": "Provider links (VX2): your Google project, Azure tenant, Anthropic or OpenAI organization trusting DBA's workload issuer for one exact subject, so sites can get short-lived vendor tokens without any stored key. GET lists links (or one, with setup.issuer, setup.subject, setup.audience and ready setup.snippets); POST { provider: google|microsoft|anthropic|openai, name, kinds?, operations?, target } creates one (recent sign-in; trust_change price); POST …/verify exchanges a token, makes a harmless vendor call and runs the negative probe (a random subject must be refused, else the link is refused), free; POST …/token { operation } returns { access_token, expires_in } for an operation the link allows (link_token price, cached for the token's life); DELETE stops minting at once. Anthropic and OpenAI links are behind flags until their live checks. Prices are D37 proposals: outside local mode these routes answer 503 prices_pending until settled.",
+				"x-access": "links:write",
+				"security": [
+					{
+						"ApiKey": []
+					},
+					{
+						"Session": []
+					},
+					{
+						"DeviceCredential": []
+					}
+				],
+				"parameters": [
+					{
+						"name": "id",
+						"in": "path",
+						"required": true,
+						"schema": {
+							"type": "string"
+						}
+					}
+				],
+				"responses": {
+					"200": {
+						"description": "Success. Every JSON response includes cost_microdollars.",
+						"content": {
+							"application/json": {
+								"schema": {
+									"type": "object",
+									"properties": {
+										"cost_microdollars": {
+											"type": "integer",
+											"minimum": 0,
+											"description": "Integer micro-dollars (1 USD = 1,000,000)."
+										}
+									}
+								}
+							}
+						}
+					},
+					"400": {
+						"$ref": "#/components/responses/E400"
+					},
+					"401": {
+						"$ref": "#/components/responses/E401"
+					},
+					"402": {
+						"$ref": "#/components/responses/E402"
+					},
+					"403": {
+						"$ref": "#/components/responses/E403"
+					},
+					"404": {
+						"$ref": "#/components/responses/E404"
+					},
+					"409": {
+						"$ref": "#/components/responses/E409"
+					},
+					"429": {
+						"$ref": "#/components/responses/E429"
+					},
+					"503": {
+						"$ref": "#/components/responses/E503"
+					}
+				},
+				"description": "Requires scope `links:write` (API key), a signed-in session, or a device credential with `dba:links:write`.",
+				"requestBody": {
+					"required": true,
+					"content": {
+						"application/json": {
+							"schema": {
+								"type": "object",
+								"properties": {
+									"provider": {
+										"enum": [
+											"google",
+											"microsoft",
+											"anthropic",
+											"openai"
+										]
+									},
+									"name": {
+										"type": "string",
+										"maxLength": 100
+									},
+									"kinds": {
+										"type": "array",
+										"items": {
+											"type": "string"
+										}
+									},
+									"operations": {
+										"type": "array",
+										"items": {
+											"type": "string"
+										}
+									},
+									"target": {
+										"type": "object",
+										"description": "google: { project_number, pool_id, provider_id, service_account?, project_id?, region? }; microsoft: { tenant_id, client_id, subscription_id? }; anthropic: { organization_id, workspace_id? }; openai: { identity_provider_id, service_account_id }."
+									},
+									"operation": {
+										"type": "string",
+										"description": "POST …/token: the operation to get a token for."
+									}
+								}
+							}
+						}
+					}
+				}
+			}
+		},
+		"/api/v1/links/{id}/token": {
+			"post": {
+				"operationId": "post_api_v1_links_id_token",
+				"summary": "Provider links (VX2): your Google project, Azure tenant, Anthropic or OpenAI organization trusting DBA's workload issuer for one exact subject, so sites can get short-lived vendor tokens without any stored key. GET lists links (or one, with setup.issuer, setup.subject, setup.audience and ready setup.snippets); POST { provider: google|microsoft|anthropic|openai, name, kinds?, operations?, target } creates one (recent sign-in; trust_change price); POST …/verify exchanges a token, makes a harmless vendor call and runs the negative probe (a random subject must be refused, else the link is refused), free; POST …/token { operation } returns { access_token, expires_in } for an operation the link allows (link_token price, cached for the token's life); DELETE stops minting at once. Anthropic and OpenAI links are behind flags until their live checks. Prices are D37 proposals: outside local mode these routes answer 503 prices_pending until settled.",
+				"x-access": "links:token",
+				"security": [
+					{
+						"ApiKey": []
+					},
+					{
+						"Session": []
+					},
+					{
+						"DeviceCredential": []
+					}
+				],
+				"parameters": [
+					{
+						"name": "id",
+						"in": "path",
+						"required": true,
+						"schema": {
+							"type": "string"
+						}
+					},
+					{
+						"name": "dry_run",
+						"in": "query",
+						"schema": {
+							"enum": [
+								"1"
+							]
+						},
+						"description": "1: only quote the price (op link_token) and, for callers with account:read, the balance and whether it suffices. Nothing else happens."
+					}
+				],
+				"responses": {
+					"200": {
+						"description": "Success. Every JSON response includes cost_microdollars.",
+						"content": {
+							"application/json": {
+								"schema": {
+									"type": "object",
+									"properties": {
+										"cost_microdollars": {
+											"type": "integer",
+											"minimum": 0,
+											"description": "Integer micro-dollars (1 USD = 1,000,000)."
+										}
+									}
+								}
+							}
+						},
+						"headers": {
+							"X-DBA-Cost-Microdollars": {
+								"schema": {
+									"type": "integer",
+									"minimum": 0,
+									"description": "Integer micro-dollars (1 USD = 1,000,000)."
+								}
+							},
+							"X-DBA-Balance-Microdollars": {
+								"schema": {
+									"type": "integer",
+									"minimum": 0,
+									"description": "Integer micro-dollars (1 USD = 1,000,000)."
+								},
+								"description": "Remaining balance; only for callers with account:read."
+							}
+						}
+					},
+					"400": {
+						"$ref": "#/components/responses/E400"
+					},
+					"401": {
+						"$ref": "#/components/responses/E401"
+					},
+					"402": {
+						"$ref": "#/components/responses/E402"
+					},
+					"403": {
+						"$ref": "#/components/responses/E403"
+					},
+					"404": {
+						"$ref": "#/components/responses/E404"
+					},
+					"409": {
+						"$ref": "#/components/responses/E409"
+					},
+					"429": {
+						"$ref": "#/components/responses/E429"
+					},
+					"503": {
+						"$ref": "#/components/responses/E503"
+					}
+				},
+				"description": "Requires scope `links:token` (API key), a signed-in session, or a device credential with `dba:links:token`.",
+				"requestBody": {
+					"required": true,
+					"content": {
+						"application/json": {
+							"schema": {
+								"type": "object",
+								"properties": {
+									"provider": {
+										"enum": [
+											"google",
+											"microsoft",
+											"anthropic",
+											"openai"
+										]
+									},
+									"name": {
+										"type": "string",
+										"maxLength": 100
+									},
+									"kinds": {
+										"type": "array",
+										"items": {
+											"type": "string"
+										}
+									},
+									"operations": {
+										"type": "array",
+										"items": {
+											"type": "string"
+										}
+									},
+									"target": {
+										"type": "object",
+										"description": "google: { project_number, pool_id, provider_id, service_account?, project_id?, region? }; microsoft: { tenant_id, client_id, subscription_id? }; anthropic: { organization_id, workspace_id? }; openai: { identity_provider_id, service_account_id }."
+									},
+									"operation": {
+										"type": "string",
+										"description": "POST …/token: the operation to get a token for."
+									}
+								}
+							}
+						}
+					}
+				},
+				"x-billable": "link_token"
+			}
+		},
+		"/api/v1/workload/trust-policies": {
+			"get": {
+				"operationId": "get_api_v1_workload_trust_policies",
+				"summary": "Workload trust policies (VX5): which workloads may exchange their own OIDC tokens for a workload credential on this account. POST { kind: github|google, name, match, aud, grants, token_lifetime_s? (300–3600, default 900) } (recent sign-in; security notice; trust_change price). github match: { repository_id, repository_owner_id (numeric ids), ref: [\"refs/heads/main\", \"refs/tags/v*\"], environment?, workflow_ref?, job_workflow_ref?, event_name?, runner_environment?, issuer? (an enterprise's customised issuer) }; pull_request events are refused unless listed, and then grants must be read-only. google match: { service_account_id (unique id), email? }. dba: actions cannot be granted. GET lists or reads; DELETE removes one.",
+				"x-access": "workload:read",
+				"security": [
+					{
+						"ApiKey": []
+					},
+					{
+						"Session": []
+					},
+					{
+						"DeviceCredential": []
+					}
+				],
+				"parameters": [],
+				"responses": {
+					"200": {
+						"description": "Success. Every JSON response includes cost_microdollars.",
+						"content": {
+							"application/json": {
+								"schema": {
+									"type": "object",
+									"properties": {
+										"cost_microdollars": {
+											"type": "integer",
+											"minimum": 0,
+											"description": "Integer micro-dollars (1 USD = 1,000,000)."
+										}
+									}
+								}
+							}
+						}
+					},
+					"400": {
+						"$ref": "#/components/responses/E400"
+					},
+					"401": {
+						"$ref": "#/components/responses/E401"
+					},
+					"402": {
+						"$ref": "#/components/responses/E402"
+					},
+					"403": {
+						"$ref": "#/components/responses/E403"
+					},
+					"404": {
+						"$ref": "#/components/responses/E404"
+					},
+					"409": {
+						"$ref": "#/components/responses/E409"
+					},
+					"429": {
+						"$ref": "#/components/responses/E429"
+					},
+					"503": {
+						"$ref": "#/components/responses/E503"
+					}
+				},
+				"description": "Requires scope `workload:read` (API key), a signed-in session, or a device credential with `dba:workload:read`."
+			},
+			"post": {
+				"operationId": "post_api_v1_workload_trust_policies",
+				"summary": "Workload trust policies (VX5): which workloads may exchange their own OIDC tokens for a workload credential on this account. POST { kind: github|google, name, match, aud, grants, token_lifetime_s? (300–3600, default 900) } (recent sign-in; security notice; trust_change price). github match: { repository_id, repository_owner_id (numeric ids), ref: [\"refs/heads/main\", \"refs/tags/v*\"], environment?, workflow_ref?, job_workflow_ref?, event_name?, runner_environment?, issuer? (an enterprise's customised issuer) }; pull_request events are refused unless listed, and then grants must be read-only. google match: { service_account_id (unique id), email? }. dba: actions cannot be granted. GET lists or reads; DELETE removes one.",
+				"x-access": "workload:write",
+				"security": [
+					{
+						"ApiKey": []
+					},
+					{
+						"Session": []
+					},
+					{
+						"DeviceCredential": []
+					}
+				],
+				"parameters": [
+					{
+						"name": "dry_run",
+						"in": "query",
+						"schema": {
+							"enum": [
+								"1"
+							]
+						},
+						"description": "1: only quote the price (op trust_change) and, for callers with account:read, the balance and whether it suffices. Nothing else happens."
+					}
+				],
+				"responses": {
+					"200": {
+						"description": "Success. Every JSON response includes cost_microdollars.",
+						"content": {
+							"application/json": {
+								"schema": {
+									"type": "object",
+									"properties": {
+										"cost_microdollars": {
+											"type": "integer",
+											"minimum": 0,
+											"description": "Integer micro-dollars (1 USD = 1,000,000)."
+										}
+									}
+								}
+							}
+						},
+						"headers": {
+							"X-DBA-Cost-Microdollars": {
+								"schema": {
+									"type": "integer",
+									"minimum": 0,
+									"description": "Integer micro-dollars (1 USD = 1,000,000)."
+								}
+							},
+							"X-DBA-Balance-Microdollars": {
+								"schema": {
+									"type": "integer",
+									"minimum": 0,
+									"description": "Integer micro-dollars (1 USD = 1,000,000)."
+								},
+								"description": "Remaining balance; only for callers with account:read."
+							}
+						}
+					},
+					"400": {
+						"$ref": "#/components/responses/E400"
+					},
+					"401": {
+						"$ref": "#/components/responses/E401"
+					},
+					"402": {
+						"$ref": "#/components/responses/E402"
+					},
+					"403": {
+						"$ref": "#/components/responses/E403"
+					},
+					"404": {
+						"$ref": "#/components/responses/E404"
+					},
+					"409": {
+						"$ref": "#/components/responses/E409"
+					},
+					"429": {
+						"$ref": "#/components/responses/E429"
+					},
+					"503": {
+						"$ref": "#/components/responses/E503"
+					}
+				},
+				"description": "Requires scope `workload:write` (API key), a signed-in session, or a device credential with `dba:workload:write`.",
+				"requestBody": {
+					"required": true,
+					"content": {
+						"application/json": {
+							"schema": {
+								"type": "object",
+								"required": [
+									"kind",
+									"name",
+									"match",
+									"aud",
+									"grants"
+								],
+								"properties": {
+									"kind": {
+										"enum": [
+											"github",
+											"google"
+										]
+									},
+									"name": {
+										"type": "string",
+										"maxLength": 100
+									},
+									"match": {
+										"type": "object"
+									},
+									"aud": {
+										"type": "array",
+										"items": {
+											"type": "string"
+										}
+									},
+									"grants": {
+										"type": "array",
+										"items": {
+											"$ref": "#/components/schemas/Grant"
+										}
+									},
+									"token_lifetime_s": {
+										"type": "integer",
+										"minimum": 300,
+										"maximum": 3600
+									}
+								}
+							}
+						}
+					}
+				},
+				"x-billable": "trust_change"
+			}
+		},
+		"/api/v1/workload/trust-policies/{id}": {
+			"get": {
+				"operationId": "get_api_v1_workload_trust_policies_id",
+				"summary": "Workload trust policies (VX5): which workloads may exchange their own OIDC tokens for a workload credential on this account. POST { kind: github|google, name, match, aud, grants, token_lifetime_s? (300–3600, default 900) } (recent sign-in; security notice; trust_change price). github match: { repository_id, repository_owner_id (numeric ids), ref: [\"refs/heads/main\", \"refs/tags/v*\"], environment?, workflow_ref?, job_workflow_ref?, event_name?, runner_environment?, issuer? (an enterprise's customised issuer) }; pull_request events are refused unless listed, and then grants must be read-only. google match: { service_account_id (unique id), email? }. dba: actions cannot be granted. GET lists or reads; DELETE removes one.",
+				"x-access": "workload:read",
+				"security": [
+					{
+						"ApiKey": []
+					},
+					{
+						"Session": []
+					},
+					{
+						"DeviceCredential": []
+					}
+				],
+				"parameters": [
+					{
+						"name": "id",
+						"in": "path",
+						"required": true,
+						"schema": {
+							"type": "string"
+						}
+					}
+				],
+				"responses": {
+					"200": {
+						"description": "Success. Every JSON response includes cost_microdollars.",
+						"content": {
+							"application/json": {
+								"schema": {
+									"type": "object",
+									"properties": {
+										"cost_microdollars": {
+											"type": "integer",
+											"minimum": 0,
+											"description": "Integer micro-dollars (1 USD = 1,000,000)."
+										}
+									}
+								}
+							}
+						}
+					},
+					"400": {
+						"$ref": "#/components/responses/E400"
+					},
+					"401": {
+						"$ref": "#/components/responses/E401"
+					},
+					"402": {
+						"$ref": "#/components/responses/E402"
+					},
+					"403": {
+						"$ref": "#/components/responses/E403"
+					},
+					"404": {
+						"$ref": "#/components/responses/E404"
+					},
+					"409": {
+						"$ref": "#/components/responses/E409"
+					},
+					"429": {
+						"$ref": "#/components/responses/E429"
+					},
+					"503": {
+						"$ref": "#/components/responses/E503"
+					}
+				},
+				"description": "Requires scope `workload:read` (API key), a signed-in session, or a device credential with `dba:workload:read`."
+			},
+			"delete": {
+				"operationId": "delete_api_v1_workload_trust_policies_id",
+				"summary": "Workload trust policies (VX5): which workloads may exchange their own OIDC tokens for a workload credential on this account. POST { kind: github|google, name, match, aud, grants, token_lifetime_s? (300–3600, default 900) } (recent sign-in; security notice; trust_change price). github match: { repository_id, repository_owner_id (numeric ids), ref: [\"refs/heads/main\", \"refs/tags/v*\"], environment?, workflow_ref?, job_workflow_ref?, event_name?, runner_environment?, issuer? (an enterprise's customised issuer) }; pull_request events are refused unless listed, and then grants must be read-only. google match: { service_account_id (unique id), email? }. dba: actions cannot be granted. GET lists or reads; DELETE removes one.",
+				"x-access": "workload:write",
+				"security": [
+					{
+						"ApiKey": []
+					},
+					{
+						"Session": []
+					},
+					{
+						"DeviceCredential": []
+					}
+				],
+				"parameters": [
+					{
+						"name": "id",
+						"in": "path",
+						"required": true,
+						"schema": {
+							"type": "string"
+						}
+					}
+				],
+				"responses": {
+					"200": {
+						"description": "Success. Every JSON response includes cost_microdollars.",
+						"content": {
+							"application/json": {
+								"schema": {
+									"type": "object",
+									"properties": {
+										"cost_microdollars": {
+											"type": "integer",
+											"minimum": 0,
+											"description": "Integer micro-dollars (1 USD = 1,000,000)."
+										}
+									}
+								}
+							}
+						}
+					},
+					"400": {
+						"$ref": "#/components/responses/E400"
+					},
+					"401": {
+						"$ref": "#/components/responses/E401"
+					},
+					"402": {
+						"$ref": "#/components/responses/E402"
+					},
+					"403": {
+						"$ref": "#/components/responses/E403"
+					},
+					"404": {
+						"$ref": "#/components/responses/E404"
+					},
+					"409": {
+						"$ref": "#/components/responses/E409"
+					},
+					"429": {
+						"$ref": "#/components/responses/E429"
+					},
+					"503": {
+						"$ref": "#/components/responses/E503"
+					}
+				},
+				"description": "Requires scope `workload:write` (API key), a signed-in session, or a device credential with `dba:workload:write`."
+			}
+		},
+		"/api/v1/workload/token": {
+			"post": {
+				"operationId": "post_api_v1_workload_token",
+				"summary": "Exchange a workload's own OIDC token (RFC 8693: grant_type token-exchange, subject_token_type …:jwt, subject_token with aud = this issuer, policy: wtp_…, public_jwk: a fresh P-256 key generated in the workload) for a workload credential bound to that key: device.kind \"workload\", wl: { <kind>: {…ids}, policy }, the policy's audiences and grants, lifetime ≤ the policy's. Checks the issuer before fetching keys, then signature, audience, time, single use and every match field by id. Charged to the policy owner (workload_exchange; a D37 proposal).",
+				"x-access": "public",
+				"security": [],
+				"parameters": [
+					{
+						"name": "dry_run",
+						"in": "query",
+						"schema": {
+							"enum": [
+								"1"
+							]
+						},
+						"description": "1: only quote the price (op workload_exchange) and, for callers with account:read, the balance and whether it suffices. Nothing else happens."
+					}
+				],
+				"responses": {
+					"200": {
+						"description": "Success. Every JSON response includes cost_microdollars.",
+						"content": {
+							"application/json": {
+								"schema": {
+									"type": "object",
+									"properties": {
+										"cost_microdollars": {
+											"type": "integer",
+											"minimum": 0,
+											"description": "Integer micro-dollars (1 USD = 1,000,000)."
+										}
+									}
+								}
+							}
+						},
+						"headers": {
+							"X-DBA-Cost-Microdollars": {
+								"schema": {
+									"type": "integer",
+									"minimum": 0,
+									"description": "Integer micro-dollars (1 USD = 1,000,000)."
+								}
+							},
+							"X-DBA-Balance-Microdollars": {
+								"schema": {
+									"type": "integer",
+									"minimum": 0,
+									"description": "Integer micro-dollars (1 USD = 1,000,000)."
+								},
+								"description": "Remaining balance; only for callers with account:read."
+							}
+						}
+					},
+					"400": {
+						"$ref": "#/components/responses/E400"
+					},
+					"401": {
+						"$ref": "#/components/responses/E401"
+					},
+					"402": {
+						"$ref": "#/components/responses/E402"
+					},
+					"403": {
+						"$ref": "#/components/responses/E403"
+					},
+					"404": {
+						"$ref": "#/components/responses/E404"
+					},
+					"409": {
+						"$ref": "#/components/responses/E409"
+					},
+					"429": {
+						"$ref": "#/components/responses/E429"
+					},
+					"503": {
+						"$ref": "#/components/responses/E503"
+					}
+				},
+				"requestBody": {
+					"required": true,
+					"content": {
+						"application/json": {
+							"schema": {
+								"type": "object",
+								"required": [
+									"grant_type",
+									"subject_token_type",
+									"subject_token",
+									"policy",
+									"public_jwk"
+								],
+								"properties": {
+									"grant_type": {
+										"const": "urn:ietf:params:oauth:grant-type:token-exchange"
+									},
+									"subject_token_type": {
+										"const": "urn:ietf:params:oauth:token-type:jwt"
+									},
+									"subject_token": {
+										"type": "string"
+									},
+									"policy": {
+										"type": "string",
+										"pattern": "^wtp_[0-9A-Z]{16}$"
+									},
+									"public_jwk": {
+										"type": "object",
+										"description": "P-256 public JWK of a key generated in the workload."
+									},
+									"lifetime_seconds": {
+										"type": "integer",
+										"minimum": 300,
+										"maximum": 3600
+									}
+								}
+							}
+						}
+					}
+				},
+				"x-billable": "workload_exchange"
 			}
 		}
 	},
 	"components": {
+		"responses": {
+			"E400": {
+				"description": "Invalid request",
+				"content": {
+					"application/json": {
+						"schema": {
+							"$ref": "#/components/schemas/Error"
+						}
+					}
+				}
+			},
+			"E401": {
+				"description": "Missing or invalid credential"
+			},
+			"E402": {
+				"description": "Insufficient balance"
+			},
+			"E403": {
+				"description": "Not allowed"
+			},
+			"E404": {
+				"description": "Not found"
+			},
+			"E409": {
+				"description": "Conflict (already decided, superseded)"
+			},
+			"E429": {
+				"description": "Rate limited"
+			},
+			"E503": {
+				"description": "Cost-safety brake or dependency unavailable"
+			}
+		},
 		"securitySchemes": {
 			"ApiKey": {
 				"type": "apiKey",

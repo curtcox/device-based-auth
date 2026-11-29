@@ -1,0 +1,212 @@
+{
+  "description": "Standard Webhooks signing and verification vectors (STATUS B17, VX4(c)). Secrets are TEST-ONLY. Signatures are HMAC-SHA256 over \"<webhook-id>.<webhook-timestamp>.<body>\" with the base64-decoded secret after \"whsec_\"; the tolerance is 300 seconds either way.",
+  "tolerance_s": 300,
+  "sign": [
+    {
+      "note": "The example from the Standard Webhooks specification",
+      "secret": "whsec_MfKQ9r8GKYqrTwjUPD8ILPZIo2LaLaSw",
+      "id": "msg_p5jXN8AQM9LWM0D4loKWxJek",
+      "timestamp": 1614265330,
+      "body": "{\"test\": 2432232314}",
+      "signature": "v1,g0hM9SsE+OTPJTGt/tmIKtSyZlE3uFJELVlNIOLJ1OE="
+    },
+    {
+      "secret": "whsec_MfKQ9r8GKYqrTwjUPD8ILPZIo2LaLaSw",
+      "id": "msg_2KWPBgLlAfxdpx2AI54pPJ85f4W",
+      "timestamp": 1798500000,
+      "body": "{\"type\":\"message.created\",\"data\":{\"topic\":\"@alice/doorbell\",\"id\":\"msg_1\"}}",
+      "signature": "v1,+JBc6ZRSaHflbNgnVGQolQndREKj4hvRbu8OhvKiabw="
+    },
+    {
+      "secret": "whsec_dGVzdC1vbmx5LW9sZC1zZWNyZXQtMDEyMzQ1Njc4OWFi",
+      "id": "msg_rot",
+      "timestamp": 1798500000,
+      "body": "{\"type\":\"message.created\",\"data\":{\"topic\":\"@alice/doorbell\",\"id\":\"msg_1\"}}",
+      "signature": "v1,PivWvEsS8SYcYrFmVyC/kh37M7s+e4iORB7iPir3uHM="
+    }
+  ],
+  "verify": [
+    {
+      "name": "valid signature",
+      "headers": {
+        "webhook-id": "msg_2KWPBgLlAfxdpx2AI54pPJ85f4W",
+        "webhook-timestamp": "1798500000",
+        "webhook-signature": "v1,+JBc6ZRSaHflbNgnVGQolQndREKj4hvRbu8OhvKiabw="
+      },
+      "body": "{\"type\":\"message.created\",\"data\":{\"topic\":\"@alice/doorbell\",\"id\":\"msg_1\"}}",
+      "secrets": [
+        "whsec_MfKQ9r8GKYqrTwjUPD8ILPZIo2LaLaSw"
+      ],
+      "now": 1798500000,
+      "expected": {
+        "ok": true
+      }
+    },
+    {
+      "name": "valid within tolerance (old)",
+      "headers": {
+        "webhook-id": "msg_2KWPBgLlAfxdpx2AI54pPJ85f4W",
+        "webhook-timestamp": "1798500000",
+        "webhook-signature": "v1,+JBc6ZRSaHflbNgnVGQolQndREKj4hvRbu8OhvKiabw="
+      },
+      "body": "{\"type\":\"message.created\",\"data\":{\"topic\":\"@alice/doorbell\",\"id\":\"msg_1\"}}",
+      "secrets": [
+        "whsec_MfKQ9r8GKYqrTwjUPD8ILPZIo2LaLaSw"
+      ],
+      "now": 1798500300,
+      "expected": {
+        "ok": true
+      }
+    },
+    {
+      "name": "stale timestamp",
+      "headers": {
+        "webhook-id": "msg_2KWPBgLlAfxdpx2AI54pPJ85f4W",
+        "webhook-timestamp": "1798500000",
+        "webhook-signature": "v1,+JBc6ZRSaHflbNgnVGQolQndREKj4hvRbu8OhvKiabw="
+      },
+      "body": "{\"type\":\"message.created\",\"data\":{\"topic\":\"@alice/doorbell\",\"id\":\"msg_1\"}}",
+      "secrets": [
+        "whsec_MfKQ9r8GKYqrTwjUPD8ILPZIo2LaLaSw"
+      ],
+      "now": 1798500301,
+      "expected": {
+        "ok": false,
+        "reason": "stale"
+      }
+    },
+    {
+      "name": "timestamp in the future",
+      "headers": {
+        "webhook-id": "msg_2KWPBgLlAfxdpx2AI54pPJ85f4W",
+        "webhook-timestamp": "1798500000",
+        "webhook-signature": "v1,+JBc6ZRSaHflbNgnVGQolQndREKj4hvRbu8OhvKiabw="
+      },
+      "body": "{\"type\":\"message.created\",\"data\":{\"topic\":\"@alice/doorbell\",\"id\":\"msg_1\"}}",
+      "secrets": [
+        "whsec_MfKQ9r8GKYqrTwjUPD8ILPZIo2LaLaSw"
+      ],
+      "now": 1798499699,
+      "expected": {
+        "ok": false,
+        "reason": "stale"
+      }
+    },
+    {
+      "name": "body changed",
+      "headers": {
+        "webhook-id": "msg_2KWPBgLlAfxdpx2AI54pPJ85f4W",
+        "webhook-timestamp": "1798500000",
+        "webhook-signature": "v1,+JBc6ZRSaHflbNgnVGQolQndREKj4hvRbu8OhvKiabw="
+      },
+      "body": "{\"type\":\"message.created\",\"data\":{\"topic\":\"@alice/doorbell\",\"id\":\"msg_2\"}}",
+      "secrets": [
+        "whsec_MfKQ9r8GKYqrTwjUPD8ILPZIo2LaLaSw"
+      ],
+      "now": 1798500000,
+      "expected": {
+        "ok": false,
+        "reason": "bad_signature"
+      }
+    },
+    {
+      "name": "id changed",
+      "headers": {
+        "webhook-id": "msg_other",
+        "webhook-timestamp": "1798500000",
+        "webhook-signature": "v1,+JBc6ZRSaHflbNgnVGQolQndREKj4hvRbu8OhvKiabw="
+      },
+      "body": "{\"type\":\"message.created\",\"data\":{\"topic\":\"@alice/doorbell\",\"id\":\"msg_1\"}}",
+      "secrets": [
+        "whsec_MfKQ9r8GKYqrTwjUPD8ILPZIo2LaLaSw"
+      ],
+      "now": 1798500000,
+      "expected": {
+        "ok": false,
+        "reason": "bad_signature"
+      }
+    },
+    {
+      "name": "wrong secret",
+      "headers": {
+        "webhook-id": "msg_2KWPBgLlAfxdpx2AI54pPJ85f4W",
+        "webhook-timestamp": "1798500000",
+        "webhook-signature": "v1,+JBc6ZRSaHflbNgnVGQolQndREKj4hvRbu8OhvKiabw="
+      },
+      "body": "{\"type\":\"message.created\",\"data\":{\"topic\":\"@alice/doorbell\",\"id\":\"msg_1\"}}",
+      "secrets": [
+        "whsec_dGVzdC1vbmx5LW9sZC1zZWNyZXQtMDEyMzQ1Njc4OWFi"
+      ],
+      "now": 1798500000,
+      "expected": {
+        "ok": false,
+        "reason": "bad_signature"
+      }
+    },
+    {
+      "name": "rotation: any of several secrets",
+      "headers": {
+        "webhook-id": "msg_rot",
+        "webhook-timestamp": "1798500000",
+        "webhook-signature": "v1,PivWvEsS8SYcYrFmVyC/kh37M7s+e4iORB7iPir3uHM="
+      },
+      "body": "{\"type\":\"message.created\",\"data\":{\"topic\":\"@alice/doorbell\",\"id\":\"msg_1\"}}",
+      "secrets": [
+        "whsec_MfKQ9r8GKYqrTwjUPD8ILPZIo2LaLaSw",
+        "whsec_dGVzdC1vbmx5LW9sZC1zZWNyZXQtMDEyMzQ1Njc4OWFi"
+      ],
+      "now": 1798500000,
+      "expected": {
+        "ok": true
+      }
+    },
+    {
+      "name": "rotation: several signatures in one header",
+      "headers": {
+        "webhook-id": "msg_2KWPBgLlAfxdpx2AI54pPJ85f4W",
+        "webhook-timestamp": "1798500000",
+        "webhook-signature": "v1,AAAA v1,+JBc6ZRSaHflbNgnVGQolQndREKj4hvRbu8OhvKiabw="
+      },
+      "body": "{\"type\":\"message.created\",\"data\":{\"topic\":\"@alice/doorbell\",\"id\":\"msg_1\"}}",
+      "secrets": [
+        "whsec_MfKQ9r8GKYqrTwjUPD8ILPZIo2LaLaSw"
+      ],
+      "now": 1798500000,
+      "expected": {
+        "ok": true
+      }
+    },
+    {
+      "name": "unknown signature version ignored",
+      "headers": {
+        "webhook-id": "msg_2KWPBgLlAfxdpx2AI54pPJ85f4W",
+        "webhook-timestamp": "1798500000",
+        "webhook-signature": "v1a,+JBc6ZRSaHflbNgnVGQolQndREKj4hvRbu8OhvKiabw="
+      },
+      "body": "{\"type\":\"message.created\",\"data\":{\"topic\":\"@alice/doorbell\",\"id\":\"msg_1\"}}",
+      "secrets": [
+        "whsec_MfKQ9r8GKYqrTwjUPD8ILPZIo2LaLaSw"
+      ],
+      "now": 1798500000,
+      "expected": {
+        "ok": false,
+        "reason": "bad_signature"
+      }
+    },
+    {
+      "name": "missing headers",
+      "headers": {
+        "webhook-id": "msg_2KWPBgLlAfxdpx2AI54pPJ85f4W"
+      },
+      "body": "{\"type\":\"message.created\",\"data\":{\"topic\":\"@alice/doorbell\",\"id\":\"msg_1\"}}",
+      "secrets": [
+        "whsec_MfKQ9r8GKYqrTwjUPD8ILPZIo2LaLaSw"
+      ],
+      "now": 1798500000,
+      "expected": {
+        "ok": false,
+        "reason": "missing_headers"
+      }
+    }
+  ]
+}

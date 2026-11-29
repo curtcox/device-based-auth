@@ -32,6 +32,8 @@ jobs:
       ALERT_WEBHOOK_URL: ${{ secrets.ALERT_WEBHOOK_URL }}
       PUSH_VAPID_KEY: ${{ secrets.DBA_PUSH_VAPID_KEY }}
       GATE_SEALING_KEYS: ${{ secrets.DBA_GATE_SEALING_KEYS }}
+      WORKLOAD_KEYS: ${{ secrets.DBA_WORKLOAD_KEYS }}
+      PROVIDER_FLAGS: ${{ vars.DBA_PROVIDER_FLAGS }}
       EMAIL_PROVIDER: ${{ vars.DBA_EMAIL_PROVIDER }}
       SES_REGION: ${{ vars.DBA_SES_REGION }}
       EMAIL_FROM: ${{ vars.DBA_EMAIL_FROM }}

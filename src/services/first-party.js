@@ -18,6 +18,11 @@ export const DBA_SCOPES = Object.freeze({
   'authorize': 'Ask for online authorization decisions for audiences you own (paid from the balance).',
   'networks:read': 'List and read the account\'s named address lists.',
   'networks:write': 'Create, replace and delete named address lists (replacing and deleting need a recent sign-in).',
+  'links:read': 'List and read the account\'s provider links (Google, Azure, Anthropic, OpenAI) and their setup.',
+  'links:write': 'Create, verify and delete provider links (creating needs a recent sign-in).',
+  'links:token': 'Get a short-lived vendor access token through a live provider link, for an operation it allows (paid from the balance).',
+  'workload:read': 'List and read workload trust policies (GitHub Actions, Google service accounts).',
+  'workload:write': 'Add and remove workload trust policies (needs a recent sign-in).',
   'gates:read': 'List the account\'s gates (devices and services that approve requests).',
   'gates:write': 'Add and remove gates (needs a recent sign-in).',
   'approvals:answer': 'Answer gate requests as a DBA device gate (devices only: a device answers for the gates that name it).'

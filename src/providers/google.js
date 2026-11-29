@@ -1,0 +1,36 @@
+/** Google Workspace, Cloud and Gemini (STATUS B16, todo/google_integration.md §6.4, §7). Data only. */
+export default {
+  id: 'google', name: 'Google',
+  instance: { key: 'region', default: 'global', values: ['global'] },
+  audience: {
+    name: 'googleapis.com', namespace: 'google',
+    actions: {
+      'gmail:send': { permission: 'https://www.googleapis.com/auth/gmail.send', resources: ['mailbox'] },
+      'gmail:read': { permission: 'delegated link', resources: ['mailbox'] },
+      'calendar:read': { permission: 'https://www.googleapis.com/auth/calendar.events.readonly', resources: ['calendar'] },
+      'calendar:write': { permission: 'https://www.googleapis.com/auth/calendar.events', resources: ['calendar'] },
+      'drive:read': { permission: 'https://www.googleapis.com/auth/drive.file', resources: ['file', 'folder'] },
+      'drive:write': { permission: 'https://www.googleapis.com/auth/drive.file', resources: ['file', 'folder'] },
+      'sheets:write': { permission: 'https://www.googleapis.com/auth/spreadsheets', resources: ['sheet', 'file'] },
+      'docs:write': { permission: 'https://www.googleapis.com/auth/documents', resources: ['file'] },
+      'slides:write': { permission: 'https://www.googleapis.com/auth/presentations', resources: ['file'] },
+      'tasks:write': { permission: 'https://www.googleapis.com/auth/tasks', resources: ['tasklist'] },
+      'forms:read': { permission: 'https://www.googleapis.com/auth/forms.responses.readonly', resources: ['form'] },
+      'chat:send': { permission: 'https://www.googleapis.com/auth/chat.messages.create', resources: ['space'] },
+      'directory:read': { permission: 'delegated link', resources: ['group'] }
+    },
+    resources: {
+      mailbox: ['mailbox:me', 'mailbox:{email}'], calendar: ['calendar:{id}'], file: ['file:{id}'], folder: ['folder:{id}'],
+      sheet: ['sheet:{id}/range:{range}'], tasklist: ['tasklist:{id}'], form: ['form:{id}'], space: ['space:{id}'], group: ['group:{id}']
+    },
+    narrowable: ['mailbox', 'calendar'],
+    hosts: ['www.googleapis.com', 'gmail.googleapis.com', 'sheets.googleapis.com', 'docs.googleapis.com', 'slides.googleapis.com', 'tasks.googleapis.com', 'forms.googleapis.com', 'chat.googleapis.com']
+  },
+  models: ['gemini', 'claude'],
+  links: [{ kind: 'vertex', description: 'Gemini and Claude on Vertex billed to your project' }, { kind: 'pubsub', description: 'Pub/Sub subscriptions you name' }, { kind: 'fcm', description: 'Firebase Cloud Messaging without a key' }, { kind: 'workspace', description: 'Workspace APIs by domain-wide delegation' }],
+  trust: { kinds: ['google'] },
+  flags: [
+    { id: 'google_operator_client', description: 'The operator Google OAuth client (GO1); needs D35 verification.', default: false, fallback: 'Google links (Workload Identity Federation) only.' },
+    { id: 'google_workspace_scaled_tier', description: 'Workspace API Scaled Tier pass-through charges (from 2027-04-01).', default: false, fallback: 'Routes stay within the free tier.' }
+  ]
+};

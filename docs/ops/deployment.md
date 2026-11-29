@@ -30,6 +30,8 @@ GitHub name → Worker name (S = secret, V = variable; **required** ones are che
 | S `DBA_TOKEN_SIGNING_KEY` (**required**) | `TOKEN_SIGNING_KEY` | §2 |
 | S `DBA_PUSH_VAPID_KEY` | `PUSH_VAPID_KEY` | §2 |
 | S `DBA_GATE_SEALING_KEYS` | `GATE_SEALING_KEYS` | §2 |
+| S `DBA_WORKLOAD_KEYS` | `WORKLOAD_KEYS` (the workload issuer, B17) | §2 |
+| V `DBA_PROVIDER_FLAGS` | `PROVIDER_FLAGS` (JSON `{flag: true}`; GET /api/v1/providers lists flags) | §2 |
 | S `DBA_CLERK_SECRET_KEY`, `DBA_CLERK_PUBLISHABLE_KEY`, `DBA_CLERK_WEBHOOK_SECRET` (**required**) | `CLERK_SECRET_KEY`, `CLERK_PUBLISHABLE_KEY`, `CLERK_WEBHOOK_SECRET` | §3 |
 | V `DBA_OPERATOR_ACCOUNT` (**required**) | `OPERATOR_ACCOUNT` | §3 |
 | V `DBA_EMAIL_PROVIDER`, `DBA_SES_REGION`, `DBA_EMAIL_FROM`; S `DBA_SES_ACCESS_KEY_ID`, `DBA_SES_SECRET_ACCESS_KEY` (all or none) | `EMAIL_PROVIDER`, `SES_REGION`, `EMAIL_FROM`, `SES_ACCESS_KEY_ID`, `SES_SECRET_ACCESS_KEY` | §3a |
@@ -96,6 +98,22 @@ To rotate, put a new key **first** (it seals; every listed key still opens) and 
 until no gate uses it. A leaked sealing key together with a copy of the Durable Object storage
 exposes every TOTP seed: delete and re-add every TOTP gate after rotating. Without the secret the
 dashboard cannot add TOTP gates (other gates work).
+
+The workload issuer (`https://devicebasedauth.org/workload`, STATUS B17 VX2) signs the short-lived
+JWTs that users' Google projects, Azure tenants and Anthropic/OpenAI organizations trust for
+provider links. It has keys of its own, never the credential issuer's: store the output of
+`node scripts/generate-workload-keys.mjs wl-YYYY-MM` (an ES256 and an RS256 key) as
+`DBA_WORKLOAD_KEYS`. Without it `/workload/*` and the link routes answer 503
+`workload_issuer_unconfigured`. To rotate, put new entries **first** and mark the old ones
+`"retired": true` (they stay in the JWKS so vendors that cached it keep verifying); remove them a
+day later. Vendors trust whatever this issuer signs for a matching subject, so a leaked workload
+key means: rotate at once (put new keys first, **remove** the leaked ones rather than retiring
+them) and tell link owners to check their vendor audit logs.
+
+`DBA_PROVIDER_FLAGS` turns on vendor features held back by the registry (VX1), for example
+`{"d37_prices":true}` once the owner settles the D37 family prices; until then the vendor routes
+priced by D37 answer 503 `prices_pending` in production. The current state of every flag is public
+at `GET /api/v1/providers`.
 
 ## 3. Clerk
 

@@ -4,8 +4,8 @@ import { FIRST_PARTY } from '../services/first-party.js';
 export const AUDIENCE_NAME = /^(?=.{1,253}$)(?:[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\.)+[a-z]{2,63}$|^localhost(?::\d{1,5})?$|^[a-z0-9-]+\.localhost(?::\d{1,5})?$/;
 export const NAMESPACE = /^[a-z0-9-]{1,32}$/;
 // Bump when FIRST_PARTY gains an audience or action (v3: dba:networks:read/write; v4:
-// subetha:notify, STATUS S16; v5: joined accounts, STATUS B11).
-const SEED_VERSION = 'seeded:v5';
+// subetha:notify, STATUS S16; v5: joined accounts, STATUS B11; v6: dba:links:* and dba:workload:*, B17).
+const SEED_VERSION = 'seeded:v6';
 const RESERVED = new Set(['dba', 'hashbin', 'cronly', 'subetha', 'admin', 'system', 'test', 'example']);
 
 /**
@@ -94,6 +94,22 @@ export class RegistryDO {
           }
           case 'email-release': {
             if ((await tx.get(`email:${args.hash}`)) === args.account) await tx.delete(`email:${args.hash}`);
+            return { ok: true };
+          }
+          // Workload trust policy ids to the account that owns them (STATUS B17 VX5), so the public
+          // exchange finds a policy from its id alone.
+          case 'trust-policy-index': {
+            assert(!(await tx.get(`wtp:${args.id}`)), 'policy_exists', 'Trust policy id already in use', 409);
+            await tx.put(`wtp:${args.id}`, args.account);
+            return { ok: true };
+          }
+          case 'trust-policy-account': {
+            const account = await tx.get(`wtp:${args.id}`);
+            assert(account, 'unknown_policy', 'No such trust policy', 404);
+            return { account };
+          }
+          case 'trust-policy-unindex': {
+            if ((await tx.get(`wtp:${args.id}`)) === args.account) await tx.delete(`wtp:${args.id}`);
             return { ok: true };
           }
           default: assert(false, 'unknown_operation', 'Unknown registry operation', 500);

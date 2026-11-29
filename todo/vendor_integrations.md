@@ -1,6 +1,6 @@
 # Vendor integrations: shared foundations and combined order (plan)
 
-Status: **not started** (STATUS B17; decision D36, prices D37). Written 2026-11-29 to be picked up
+Status: **wave 0 in progress** (STATUS B17; decision D36, prices D37; progress in §9). Written 2026-11-29 to be picked up
 cold. It combines the five vendor plans into one programme:
 [github_integration.md](github_integration.md) (B12, GH1–GH9),
 [anthropic_integration.md](anthropic_integration.md) (B13, AN1–AN12),
@@ -478,3 +478,26 @@ Pass-through: Google Workspace Scaled Tier per-call charges, only on routes that
 - Later: a sixth vendor as the test of §1 (GitLab trust policies and webhooks, or Slack beyond
   subetha's transport); Bedrock as a fourth `claude` route; GHES and sovereign clouds as second
   instances in VX1.
+
+## 9. Progress
+
+- **2026-11-29, wave 0 in DBA.** VX1 registry (`src/providers/registry.js` and one descriptor per
+  vendor; flags with `PROVIDER_FLAGS` overrides, public at `GET /api/v1/providers`). VX2 workload
+  issuer (`src/services/workload-issuer.js`), links (`src/durable-objects/account/links.js`,
+  `src/api/links.js`) and adapters (`src/providers/links/`: Google, Microsoft/Azure, Anthropic and
+  OpenAI behind `anthropic_wif`/`openai_wif`). VX5 trust policies
+  (`src/durable-objects/account/trust-policies.js`, `src/api/workload.js`, adapters in
+  `src/providers/trust/`: `github`, `google`; registry index `wtp:` → account). VX4(c)
+  `packages/verify/src/standard-webhooks.js` with vectors; `packages/verify/src/jwt.js` for
+  RS256/ES256 tokens of outside issuers. VX14 `test-utils/fakes/` (OIDC issuer, STS). Routes in
+  `src/api/vendor-routes.js`, spread into `API_ROUTES`. Proposed D37 prices `trust_change`,
+  `link_token`, `workload_exchange` (`src/utils/pricing.js`), refused in production until
+  `d37_prices` is on.
+- **Decisions made while building** (change them here if they turn out wrong): the exchange
+  request names its policy (`policy: "wtp_…"`) so one account's policies never make another's
+  ambiguous; link verification and probes are free (bounded operator costs); vendor access tokens
+  are cached only in the account object's memory; Google `workspace` (delegation) links and the
+  exchange's bearer form are not offered yet; the link monthly cap is left to the broker (VX10).
+- **Next**: Python/Go ports of `standard-webhooks.json`; `dba workload token` and `setup-dba`;
+  VX6 (CIMD, known clients, connector records); then the sibling-repo pieces (VX8 catalogs, VX4(b)
+  ingest, VX11 `webhook` mode) and the wave-0 proof sample.

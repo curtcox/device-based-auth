@@ -34,11 +34,19 @@ const BODIES = {
   recover: { type: 'object', required: ['request'], properties: { account: { type: 'string' }, email: { type: 'string', format: 'email' }, via: { enum: ['code', 'gate', 'email'] }, code: { type: 'string', maxLength: 40 }, request: jws } },
   'recover-complete': { type: 'object', required: ['ticket'], properties: { ticket: { type: 'string', description: 'The rcv_… ticket from POST /api/v1/recover with via gate.' } } },
   'account-recovery': { type: 'object', properties: { acknowledge_no_recovery: { const: true }, cancel_email_recovery: { type: 'string' } } },
+  links: { type: 'object', properties: { provider: { enum: ['google', 'microsoft', 'anthropic', 'openai'] }, name: { type: 'string', maxLength: 100 }, kinds: { type: 'array', items: { type: 'string' } }, operations: { type: 'array', items: { type: 'string' } }, target: { type: 'object', description: 'google: { project_number, pool_id, provider_id, service_account?, project_id?, region? }; microsoft: { tenant_id, client_id, subscription_id? }; anthropic: { organization_id, workspace_id? }; openai: { identity_provider_id, service_account_id }.' }, operation: { type: 'string', description: 'POST …/token: the operation to get a token for.' } } },
+  'trust-policies': { type: 'object', required: ['kind', 'name', 'match', 'aud', 'grants'], properties: { kind: { enum: ['github', 'google'] }, name: { type: 'string', maxLength: 100 }, match: { type: 'object' }, aud: { type: 'array', items: { type: 'string' } }, grants: { type: 'array', items: grant }, token_lifetime_s: { type: 'integer', minimum: 300, maximum: 3600 } } },
+  'workload-token': { type: 'object', required: ['grant_type', 'subject_token_type', 'subject_token', 'policy', 'public_jwk'], properties: { grant_type: { const: 'urn:ietf:params:oauth:grant-type:token-exchange' }, subject_token_type: { const: 'urn:ietf:params:oauth:token-type:jwt' }, subject_token: { type: 'string' }, policy: { type: 'string', pattern: '^wtp_[0-9A-Z]{16}$' }, public_jwk: { type: 'object', description: 'P-256 public JWK of a key generated in the workload.' }, lifetime_seconds: { type: 'integer', minimum: 300, maximum: 3600 } } },
   'session-reverify': { type: 'object', properties: { gate: { type: 'string' }, entry: { type: 'integer', minimum: 0 }, totp: { type: 'object', properties: { code: { type: 'string' } } }, webauthn: { type: 'object' } } }
 };
 const SECURITY = {
   [PUBLIC]: [], [SESSION]: [{ Session: [] }, { DeviceCredential: [] }], [DEVICE]: [{ DeviceCredential: [] }],
   [AUTHENTICATED]: [{ Session: [] }, { ApiKey: [] }, { DeviceCredential: [] }]
+};
+
+const ERROR_RESPONSES = {
+  400: { description: 'Invalid request', content: { 'application/json': { schema: { $ref: '#/components/schemas/Error' } } } },
+  401: { description: 'Missing or invalid credential' }, 402: { description: 'Insufficient balance' }, 403: { description: 'Not allowed' }, 404: { description: 'Not found' }, 409: { description: 'Conflict (already decided, superseded)' }, 429: { description: 'Rate limited' }, 503: { description: 'Cost-safety brake or dependency unavailable' }
 };
 
 /** OpenAPI 3.1 generated from the only dispatch table (frontend/openapi.json is checked for drift). */
@@ -53,8 +61,8 @@ export function openapi(routes) {
       parameters: [...route.path.matchAll(/:([a-z_]+)/g)].map(([, name]) => ({ name, in: 'path', required: true, schema: { type: 'string' } })),
       responses: {
         200: { description: 'Success. Every JSON response includes cost_microdollars.', content: { 'application/json': { schema: { type: 'object', properties: { cost_microdollars: money } } } } },
-        400: { description: 'Invalid request', content: { 'application/json': { schema: { $ref: '#/components/schemas/Error' } } } },
-        401: { description: 'Missing or invalid credential' }, 402: { description: 'Insufficient balance' }, 403: { description: 'Not allowed' }, 404: { description: 'Not found' }, 409: { description: 'Conflict (already decided, superseded)' }, 429: { description: 'Rate limited' }, 503: { description: 'Cost-safety brake or dependency unavailable' }
+        // The error answers are the same everywhere: shared components keep the file small.
+        ...Object.fromEntries(Object.keys(ERROR_RESPONSES).map(status => [status, { $ref: `#/components/responses/E${status}` }]))
       }
     };
     if (route.access !== PUBLIC && !SECURITY[route.access]) operation.description = `Requires scope \`${route.access}\` (API key), a signed-in session, or a device credential with \`dba:${route.access}\`.`;
@@ -76,6 +84,7 @@ export function openapi(routes) {
     info: { title: 'devicebasedauth.org API', version: '1.0.0', description: 'Revocable, device-bound credentials. Prepaid, no subscription; prices in integer micro-dollars. Credential format: https://github.com/curtcox/device-based-auth/blob/main/spec/credential.md' },
     servers: [{ url: 'https://devicebasedauth.org' }], paths,
     components: {
+      responses: Object.fromEntries(Object.entries(ERROR_RESPONSES).map(([status, response]) => [`E${status}`, response])),
       securitySchemes: {
         ApiKey: { type: 'apiKey', in: 'header', name: 'Authorization', description: '"ApiKey dbak_…" — scoped account key.' },
         Session: { type: 'http', scheme: 'bearer', bearerFormat: 'Clerk session JWT (the dashboard).' },

@@ -1,0 +1,196 @@
+import { assert } from '../../utils/errors.js';
+import { randomId } from '../../utils/ids.js';
+import { charge, readBalance } from '../ledger.js';
+import { scheduleCompaction } from './shared.js';
+import { linkAdapter } from '../../providers/links/index.js';
+import { VendorError } from '../../providers/links/http.js';
+import { flagEnabled } from '../../providers/registry.js';
+import { mintWorkloadJwt, workloadIssuer, linkSubject, probeSubject, MAX_SUBJECT_BYTES } from '../../services/workload-issuer.js';
+
+export const MAX_LINKS = 50;
+export const PROBE_INTERVAL_MS = 7 * 86400000;
+// A vendor token is handed out only while it has at least this long left.
+const TOKEN_MARGIN_S = 60;
+const linkKey = id => `lnk:${id}`;
+
+/**
+ * Provider links (STATUS B17 VX2, todo/vendor_integrations.md §4): the account's links to its own
+ * Google project, Azure tenant, Anthropic or OpenAI organization, each trusting DBA's workload
+ * issuer for one exact subject. One state machine for every vendor:
+ * verifying → live (exchange, a harmless call, and a negative probe passed) → needs_attention
+ * (a later exchange or probe failed) or refused (a probe subject was accepted: the rule is too
+ * broad). Vendor access tokens live only in this object's memory, never in storage.
+ * Mixed into AccountDO (account-do.js): `this` is the account's object.
+ */
+export class AccountLinks {
+  linkTokens() { return (this.cachedLinkTokens ||= new Map()); }
+
+  visibleLink(link) {
+    const adapter = linkAdapter(link.provider);
+    const setup = { issuer: workloadIssuer(this.env), subject: link.subject, audience: link.audience, alg: adapter.alg };
+    return { id: link.id, provider: link.provider, name: link.name, kinds: link.kinds, operations: link.operations, target: link.target, status: link.status, created_at: link.created_at, verified_at: link.verified_at ?? null, probed_at: link.probed_at ?? null, probe_due_at: link.probe_due_at ?? null, last_error: link.last_error ?? null, setup: { ...setup, snippets: adapter.setupSnippets(link, setup) } };
+  }
+
+  async op_list_links() {
+    const rows = await this.storage.list({ prefix: 'lnk:' });
+    return { items: [...rows.values()].map(l => this.visibleLink(l)) };
+  }
+
+  async op_get_link({ id }) {
+    const link = await this.storage.get(linkKey(id));
+    assert(link, 'not_found', 'Link not found', 404);
+    return this.visibleLink(link);
+  }
+
+  /** Create a link (input cleaned by api/links.js), charging `price` (trust_change). */
+  async op_create_link({ input, price }, now) {
+    const adapter = linkAdapter(input.provider);
+    const id = randomId('lnk');
+    const subject = linkSubject((await this.storage.get('profile'))?.account ?? 'unknown', id);
+    assert(new TextEncoder().encode(subject).length <= MAX_SUBJECT_BYTES, 'account_id_too_long', 'This account id is too long for a vendor subject (127 bytes)', 400);
+    const link = { id, provider: input.provider, name: input.name, kinds: input.kinds, operations: input.operations, target: input.target, subject, audience: adapter.audience({ target: input.target, kinds: input.kinds }, this.env), status: 'verifying', created_at: now };
+    const paid = await this.tx(async tx => {
+      assert((await tx.list({ prefix: 'lnk:' })).size < MAX_LINKS, 'too_many_links', `An account can have at most ${MAX_LINKS} links`, 409);
+      const paid = await charge(tx, { id: `link-${id}`, kind: 'trust_change', amount: price, detail: { link: id, provider: link.provider } }, now);
+      await tx.put(linkKey(id), link);
+      await this.audit(tx, now, 'link.created', { link: id, provider: link.provider, kinds: link.kinds, operations: link.operations });
+      await scheduleCompaction(tx, now);
+      return paid;
+    });
+    return { ...this.visibleLink(link), cost_microdollars: paid.charged, balance_microdollars: paid.balance_microdollars };
+  }
+
+  /** Delete a link: minting stops at once; the vendor-side rule is the owner's to remove. */
+  async op_delete_link({ id }, now) {
+    await this.tx(async tx => {
+      const link = await tx.get(linkKey(id));
+      assert(link, 'not_found', 'Link not found', 404);
+      await tx.delete(linkKey(id));
+      await this.audit(tx, now, 'link.deleted', { link: id, provider: link.provider });
+    });
+    for (const key of this.linkTokens().keys()) if (key.startsWith(`${id}:`)) this.linkTokens().delete(key);
+    return { deleted: true, id };
+  }
+
+  /** Mint a workload JWT for `sub` and exchange it at the vendor. Throws VendorError. */
+  async exchangeFor(link, sub, scope, now) {
+    const adapter = linkAdapter(link.provider);
+    const jwt = await mintWorkloadJwt(this.env, { sub, aud: link.audience, alg: adapter.alg, now });
+    return adapter.exchange(jwt, link, { fetcher: this.env.PROVIDER_FETCH || fetch, scope, now });
+  }
+
+  /**
+   * The negative probe: a fresh random subject for the same rule target must be refused.
+   * Returns 'refused' (good), 'accepted' (the rule is too broad) or 'inconclusive'.
+   */
+  async probe(link, now) {
+    const scope = linkAdapter(link.provider).operations[link.operations[0]]?.scope;
+    try { await this.exchangeFor(link, probeSubject(), scope, now); return 'accepted'; }
+    catch (error) {
+      if (error instanceof VendorError && error.status >= 400 && error.status < 500) return 'refused';
+      return 'inconclusive';
+    }
+  }
+
+  /** Save what a verification or probe found, if the link still exists. */
+  async saveLink(id, changes, now, auditType) {
+    return this.tx(async tx => {
+      const link = await tx.get(linkKey(id));
+      if (!link) return null;
+      const next = { ...link, ...changes };
+      for (const [k, v] of Object.entries(changes)) if (v === undefined) delete next[k];
+      await tx.put(linkKey(id), next);
+      if (auditType) await this.audit(tx, now, auditType, { link: id, provider: link.provider, status: next.status, ...(next.last_error ? { error: next.last_error.code } : {}) });
+      if (next.probe_due_at) await this.scheduleWake(tx, next.probe_due_at);
+      return next;
+    });
+  }
+
+  /**
+   * Verify a link: exchange for its own subject, make the adapter's harmless call, then run the
+   * negative probe. Free (bounded operator cost); rate-limited by the caller's request limit.
+   */
+  async op_verify_link({ id }, now) {
+    const link = await this.storage.get(linkKey(id));
+    assert(link, 'not_found', 'Link not found', 404);
+    const adapter = linkAdapter(link.provider);
+    assert(!adapter.flag || flagEnabled(this.env, adapter.flag), 'provider_disabled', `${link.provider} links are not enabled yet (flag ${adapter.flag})`, 503);
+    assert(link.status !== 'refused', 'link_refused', 'This link was refused because its rule also accepted another subject; delete it and create a new one with an exact-subject rule', 409);
+    const scope = adapter.operations[link.operations[0]]?.scope;
+    let token;
+    try {
+      token = await this.exchangeFor(link, link.subject, scope, now);
+      await adapter.verifyCall(token, link, { fetcher: this.env.PROVIDER_FETCH || fetch });
+    } catch (error) {
+      if (!(error instanceof VendorError)) throw error;
+      const waiting = adapter.retryable?.(error) && now - link.created_at < adapter.retryWindowMs;
+      const last_error = { code: waiting ? 'propagating' : `${link.provider}_${error.status || 'unreachable'}`, message: error.message, at: now };
+      const saved = await this.saveLink(id, { status: link.status === 'live' ? 'needs_attention' : 'verifying', last_error }, now, waiting ? null : 'link.verify_failed');
+      return { ...this.visibleLink(saved ?? link), verified: false, ...(waiting ? { retry_after_s: 60 } : {}) };
+    }
+    const outcome = await this.probe(link, now);
+    if (outcome === 'accepted') {
+      const saved = await this.saveLink(id, { status: 'refused', probed_at: now, probe_due_at: undefined, last_error: { code: 'rule_too_broad', message: 'The vendor also accepted a random subject: make the rule match exactly this link\'s subject', at: now } }, now, 'link.refused');
+      return { ...this.visibleLink(saved ?? link), verified: false };
+    }
+    if (outcome === 'inconclusive') {
+      const saved = await this.saveLink(id, { last_error: { code: 'probe_inconclusive', message: 'The negative probe could not reach the vendor; try again', at: now } }, now, null);
+      return { ...this.visibleLink(saved ?? link), verified: false, retry_after_s: 60 };
+    }
+    this.linkTokens().set(`${id}:${scope ?? ''}`, { access_token: token.access_token, until: now + token.expires_in * 1000 });
+    const saved = await this.saveLink(id, { status: 'live', verified_at: now, probed_at: now, probe_due_at: adapter.probePolicy.weekly ? now + PROBE_INTERVAL_MS : undefined, last_error: undefined }, now, 'link.verified');
+    return { ...this.visibleLink(saved ?? link), verified: true };
+  }
+
+  /**
+   * The link token service: a vendor access token for one operation the link allows, minted,
+   * exchanged and cached for the token's lifetime. Charges `price` (link_token) on success only.
+   */
+  async op_link_token({ id, operation, price }, now) {
+    const link = await this.storage.get(linkKey(id));
+    assert(link, 'not_found', 'Link not found', 404);
+    const adapter = linkAdapter(link.provider);
+    assert(!adapter.flag || flagEnabled(this.env, adapter.flag), 'provider_disabled', `${link.provider} links are not enabled yet (flag ${adapter.flag})`, 503);
+    assert(link.status === 'live', 'link_not_live', `This link is ${link.status}; verify it first (POST /api/v1/links/${id}/verify)`, 409, { status: link.status });
+    assert(link.operations.includes(operation), 'operation_not_allowed', `This link allows only: ${link.operations.join(', ')}`, 403);
+    const state = await readBalance(this.storage, now, { flush: false });
+    assert(state.balance_microdollars >= price, 'insufficient_balance', 'Insufficient balance', 402, { needed_microdollars: price - state.balance_microdollars, price_microdollars: price });
+    const scope = adapter.operations[operation].scope;
+    const cacheKey = `${id}:${scope ?? ''}`;
+    let cached = this.linkTokens().get(cacheKey);
+    if (!cached || cached.until - TOKEN_MARGIN_S * 1000 <= now) {
+      let token;
+      try { token = await this.exchangeFor(link, link.subject, scope, now); }
+      catch (error) {
+        if (!(error instanceof VendorError)) throw error;
+        await this.saveLink(id, { status: 'needs_attention', last_error: { code: `${link.provider}_${error.status || 'unreachable'}`, message: error.message, at: now } }, now, 'link.failed');
+        await this.alert({ title: 'A provider link stopped working', body: `Your ${link.provider} link "${link.name}" was refused by ${link.provider}; sites using it get errors until you fix and verify it.`, path: '#links', tag: `link-${id}` }, now);
+        assert(false, 'link_exchange_failed', `${link.provider} refused the exchange; the link needs attention`, 502, { provider: link.provider, vendor_status: error.status });
+      }
+      cached = { access_token: token.access_token, until: now + token.expires_in * 1000 };
+      this.linkTokens().set(cacheKey, cached);
+    }
+    const paid = await this.tx(tx => charge(tx, { kind: 'link_token', amount: price, aggregate: true }, now));
+    return { access_token: cached.access_token, token_type: 'Bearer', expires_in: Math.floor((cached.until - now) / 1000), provider: link.provider, operation, link: id, cost_microdollars: paid.charged, balance_microdollars: paid.balance_microdollars };
+  }
+
+  /** Alarm: run weekly negative probes that are due. Returns the next due time, or null. */
+  async probeDueLinks(now) {
+    let next = null;
+    for (const link of (await this.storage.list({ prefix: 'lnk:' })).values()) {
+      if (!link.probe_due_at || link.status !== 'live') continue;
+      if (link.probe_due_at > now) { next = Math.min(next ?? Infinity, link.probe_due_at); continue; }
+      const outcome = await this.probe(link, now);
+      if (outcome === 'accepted') {
+        await this.saveLink(link.id, { status: 'refused', probed_at: now, probe_due_at: undefined, last_error: { code: 'rule_too_broad', message: 'The weekly probe found that the vendor also accepts a random subject', at: now } }, now, 'link.refused');
+        for (const key of this.linkTokens().keys()) if (key.startsWith(`${link.id}:`)) this.linkTokens().delete(key);
+        await this.alert({ title: 'A provider link was refused', body: `Your ${link.provider} link "${link.name}" now accepts subjects other than its own, so devicebasedauth.org stopped using it. Make the rule match exactly its subject, then create a new link.`, path: '#links', tag: `link-${link.id}` }, now);
+        continue;
+      }
+      const due = outcome === 'refused' ? now + PROBE_INTERVAL_MS : now + 3600000;
+      await this.saveLink(link.id, { probe_due_at: due, ...(outcome === 'refused' ? { probed_at: now } : {}) }, now, null);
+      next = Math.min(next ?? Infinity, due);
+    }
+    return next;
+  }
+}
