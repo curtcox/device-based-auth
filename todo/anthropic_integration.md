@@ -7,7 +7,8 @@ It spans the same four repos as [joined_accounts.md](joined_accounts.md) (B11) a
 its own STATUS/PLAN; this file is the shared design and order. It builds on B11's hub model,
 service credentials (J2), app manifests (J5), job credentials (J6), the site event fabric (J7) and
 conventions (J8), and on S12 (DBA's OAuth-protected MCP server). It changes none of their
-decisions.
+decisions. [openai_integration.md](openai_integration.md) (B14) reuses most of this plan; its §5
+lists the shared pieces, which are built provider-neutral.
 
 Facts about Anthropic products below were checked against Anthropic's documentation on
 2026-11-29 (platform.claude.com, claude.com/docs, code.claude.com/docs, support.claude.com).
@@ -245,6 +246,8 @@ One plugin `devicebasedauth` in a public repository (and Anthropic's plugin dire
   (choose sites, write the J5 app manifest, quote, consent); *publish to hashbin*; *schedule with
   cronly*; *notify with subetha*; *give an agent access* (§8); *link my Anthropic account* (§9,
   §11); *enhance and republish an artifact* (§12); *read my balances and spend*.
+- No hooks, so the same source also builds the ChatGPT/Codex plugin (B14 §7.2), whose directory
+  refuses plugins with hooks.
 - The same `SKILL.md` sources are uploaded to the Agent Skills API by a script
   (`scripts/publish-skills.mjs`, run by the user with their own credentials) for Messages and
   Managed Agents use. One source of truth; a test fails when the plugin copy drifts.
@@ -327,7 +330,10 @@ read their usage) without ever holding an API key:
    login --admin` on their machine), they create a service account with the least role that works,
    a federation issuer for `https://devicebasedauth.org/workload`, and a rule whose subject match
    is **exact** (`dba:acct:<account>:link:<link id>`) targeting that service account and workspace.
-3. DBA verifies the link by exchanging a token and calling a harmless endpoint (Models API).
+3. DBA verifies the link by exchanging a token and calling a harmless endpoint (Models API),
+   then runs a **negative probe**: a token with a fresh random subject for the same rule target
+   must be refused, or the rule is too broad and the link is refused (repeated weekly). Links are
+   provider-keyed records (`provider: "anthropic"`) with a per-provider `aud` (B14 §10).
 4. From then on, sites ask DBA (with a J2-style service token) for an Anthropic access token for
    that link; DBA mints the workload JWT, exchanges it at `/v1/oauth/token`, caches the result for
    its lifetime, and returns it to the calling site only for the operations the link allows. The
@@ -399,7 +405,7 @@ device/job credential (J6) holding the new audience `claude` and actions:
 
 | Action | Grant fields |
 |--------|--------------|
-| `claude:messages` | `models` allow-list, `max_tokens`, `tools` allow-list (server tools off by default), `billing: ["linked", "balance"]` in preference order, `limits.spend_usd_per_month` |
+| `claude:messages` | `models` allow-list, `max_tokens`, `tools` allow-list (server tools off by default), `billing: ["linked", "link", "balance"]` in preference order (`link` = an Anthropic link, §9), `limits.spend_usd_per_month` |
 | `claude:sessions` | Anthropic link id (§9), allowed agent ids, session budget |
 | `claude:batches` | Anthropic link id or `balance`, `limits` |
 | `claude:usage:read` | Anthropic link id |
@@ -407,17 +413,20 @@ device/job credential (J6) holding the new audience `claude` and actions:
 For each call the broker: checks the grant; computes the maximum cost from `max_tokens` and
 `count_tokens`; picks the first payer the grant allows that is usable now (a live linked
 connection → `anthropic-user-profile-id` + `billing_policy: {bill_to: "user_profile"}` with the
-beta header; otherwise reserve the maximum in µ$ and call as the operator); refuses with 402 if
+beta header; an Anthropic link → its WIF access token, in the user's own organization; otherwise
+reserve the maximum in µ$ and call as the operator); refuses with 402 if
 neither is possible; never moves a refused linked request to µ$ unless `balance` is in the grant;
 records tokens, payer and price on the ledger row (the site's own µ$ fee is charged regardless,
 §16). Requests are forwarded with `fallbacks: "default"` for models that support it, no prompt or
-output is logged or stored, and responses stream through.
+output is logged or stored, and responses stream through. Grant checks, payer choice,
+reservation, ledger and refusals are a provider-neutral core that B14's OpenAI adapter shares.
 
 ### 11.3 Site features on the broker (AN8)
 
 - **cronly**: prose features move from the operator key to the broker (fixing today's 503); a new
-  `claude` action (prompt template, input from the previous step, structured output schema, model,
-  max tokens) whose result feeds later steps and can be published or sent; a
+  provider-neutral `ai` action (provider, prompt template, input from the previous step,
+  structured output schema, model, max tokens) whose result feeds later steps and can be published
+  or sent; a
   `claude_session` action (start a Managed Agent session through an Anthropic link, wait or not,
   map the outcome to the run's result).
 - **subetha**: an optional per-topic transform (summarise, classify, route, translate) before
@@ -427,7 +436,8 @@ output is logged or stored, and responses stream through.
 
 ### 11.4 Safety and data
 
-The broker refuses Linked billing for accounts marked "needs ZDR/HIPAA"; site content inside
+The broker refuses Linked billing for accounts marked "needs ZDR/HIPAA" and offers an Anthropic
+link instead, whose requests run in their own organization under its terms; site content inside
 prompts is untrusted and passed as data blocks, with tools off unless the grant lists them;
 outputs that trigger actions (cronly) must match a structured-output schema. Terms and Privacy
 on all four sites name Anthropic as a processor for these features (L11).
@@ -486,7 +496,7 @@ schedules, push notifications, device-bound access and composite billing. The fa
 ### 12.3 Files Claude generates
 
 Documents from pre-built skills (`.docx`, `.pptx`, `.xlsx`, `.pdf`) via the Files API publish to
-hashbin with the same provenance, and cronly can do it on a schedule (a `claude` action using
+hashbin with the same provenance, and cronly can do it on a schedule (an `ai` action using Claude
 skills and code execution — operator-paid only, since code execution cannot be linked-billed).
 
 ## 13. Events to and from Claude (AN9)
@@ -502,8 +512,9 @@ deployment for plain fixed-schedule agents.
 
 ### 13.2 Anthropic notifications into the fabric
 
-Managed Agents webhook endpoints are registered by hand in the user's Console, so subetha offers an
-ingest URL per user (`/v1/ingest/anthropic/<id>`) with the `whsec_` secret entered in subetha
+Managed Agents webhook endpoints are registered by hand in the user's Console, so subetha offers a
+provider-neutral Standard Webhooks ingest URL per user (`/v1/ingest/<provider>/<id>`, here
+`anthropic`; B14 adds `openai`) with the `whsec_` secret entered in subetha
 (write-only, like push credentials). subetha verifies the `webhook-id`/`webhook-timestamp`/
 `webhook-signature` headers (Standard Webhooks; rejects old timestamps and replays), and republishes
 thin events as site events (`claude.session.idle`, `claude.session.terminated`, `claude.vault.*`)
@@ -575,7 +586,8 @@ watches it.
   subject pattern) and the Linked Billing Beta Terms; Connectors Directory and plugin directory
   submissions (review criteria, test account), Enterprise Managed Auth marking; Terms/Privacy on
   all four sites for Anthropic as processor, Claude org links, emails matched for EMA, encrypted
-  connection refresh tokens, artifact provenance (L11).
+  connection refresh tokens, artifact provenance (L11); and whether the operator-paid broker is
+  allowed reselling under Anthropic's commercial terms (B14 D29 asks the same of OpenAI).
 - **Beta exposure.** Claude Platform OAuth, Linked billing, Claude-issued assertions, the MCP
   connector, Managed Agents and file transfers are beta. Each sits behind a feature flag and a
   fallback (µ$ payment, OAuth consent, API agents) so a change on Anthropic's side degrades rather
@@ -583,4 +595,6 @@ watches it.
 - Later: Bedrock/Vertex/Foundry/Claude Platform on AWS behind the broker; per-customer Linked
   billing tokens instead of the operator service account; an artifact runtime shim if Anthropic
   documents the interface; OpenTelemetry trace context passed from the broker to the sites;
-  answering DBA gates from Claude Tag; a combined Claude activity panel once events exist.
+  answering DBA gates from Claude Tag; a combined Claude activity panel once events exist; the
+  MCP Events adapter (B14 OA4) for Claude once it subscribes to server events; mTLS-bound
+  connector tokens (B14 §6.3) if Anthropic presents a client certificate.

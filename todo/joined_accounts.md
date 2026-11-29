@@ -449,6 +449,9 @@ sibling's own STATUS (hashbin, cronly) or PLAN.md (subetha).
   with Linked billing, Anthropic links by workload identity, artifacts republished on hashbin) are
   planned in [anthropic_integration.md](anthropic_integration.md) (STATUS B13); they reuse J2, J5,
   J6 and J7.
+- **OpenAI, ChatGPT and Codex** (a shared ChatGPT/Codex plugin on the gateway, OpenAI links by
+  workload identity, the shared broker, MCP Events from the sites, ChatGPT identity links) are
+  planned in [openai_integration.md](openai_integration.md) (STATUS B14), reusing B13's pieces.
 - **Teams/shared accounts** remain out of scope on every site (cronly master plan lists them as
   deliberately left out); joined accounts are one person's.
 
