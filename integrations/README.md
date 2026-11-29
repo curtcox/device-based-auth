@@ -39,15 +39,26 @@ deployed direct browser sign-in and the page transport, with unit and browser re
 Live enrollment, device-only account access across reloads, revocation refusal, and restored regular
 Clerk/Google sign-in passed. The one-day test credential was revoked; checks spent about 315 µ$
 of prepaid DBA credit, within the approved $0.01 limit.
-SubEtha's existing console session and DBA account association were also verified. The owner
-chose `curtcox`, now set. Funding was requested, but its minimum $5 checkout returned
-`provider_unavailable: Stripe is not configured`; no charge was made. Production needs its
-Stripe key and webhook before funding and device/message acceptance can proceed.
+SubEtha live acceptance passed on 2026-11-28 for `@curtcox`. The approved $5 checkout credited
+$4.425 before usage, after the $0.575 fee, exactly once. Its dedicated restricted Stripe key and
+five-event webhook are configured; both payment events returned HTTP 200; auto-recharge is off.
+[Subetha PR #1](https://github.com/curtcox/subetha/pull/1) (`8ba419e`, deployed) ignores sibling-site
+top-ups in the shared merchant account without creating balance objects or payment rows.
+
+The scoped device published and read its test message; other topics and account administration
+returned 403. An unrestricted device attached an Ed25519 signing key that published and read a
+message; repeated DPoP proofs returned 401. After revoking both DBA credentials, both direct
+device paths and the attached key returned 401 after status refresh. A scoped browser credential
+also correctly refused to create an unrestricted attached key. All three test credentials and
+their local SubEtha device records are revoked, so the devices accrue no further daily rent;
+temporary private keys were removed. A fresh ordinary DBA OIDC console sign-in still worked.
+These DBA issuances and the final sign-in spent 282 µ$ of prepaid credit, within the approved
+$0.01 limit. Cronly signed-in acceptance remains explicitly deferred.
 
 ## Live acceptance
 
-Use the existing accounts and stay within the owner's approved prepaid-credit limit. No new
-card payment is needed for the currently funded operator account. Keep a normal Clerk session
+Use the existing accounts and stay within the owner's approved prepaid-credit limit. The DBA
+operator and SubEtha balances are now funded; no further card payment is needed. Keep a normal Clerk session
 available while testing device sign-in. Only revoke test credentials created for this check.
 
 For cronly and hashbin:
