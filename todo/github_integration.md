@@ -7,6 +7,11 @@ Each sibling records its part in its own STATUS/PLAN; this file is the shared de
 It builds on B11's hub model, service credentials (J2), delegated job credentials (J6), the site
 event fabric (J7) and conventions (J8), and changes none of their decisions.
 
+**Shared pieces** are designed and ordered in [vendor_integrations.md](vendor_integrations.md) (B17,
+D36), which wins where the two differ (its §7 lists the names it changed). Here: GH1 → VX3, GH2 and
+GH7 → VX7, GH3 → VX5, GH4 → VX4, GH5 → VX12, GH6 → VX11, GH9 → VX8 and VX9; GH8 and Sigstore are
+GitHub-only.
+
 ## 1. Goal
 
 Someone who keeps their code on GitHub should be able to build one solution out of GitHub and the
@@ -211,7 +216,7 @@ the ids from the public API once.
 
 1. The workflow requests an OIDC token with `audience: https://devicebasedauth.org` (needs
    `permissions: id-token: write`).
-2. It generates an **ephemeral P-256 key in the runner** and calls `POST /api/v1/github/oidc`
+2. It generates an **ephemeral P-256 key in the runner** and calls `POST /api/v1/workload/token`
    (PUBLIC; RFC 8693 token-exchange shape) with the OIDC token and the public key.
 3. DBA verifies the token against GitHub's JWKS (cached, issuer `https://token.actions.githubusercontent.com`
    or an enterprise's customised issuer listed in the policy), checks `aud`, `exp`, `iat` skew,
@@ -291,7 +296,8 @@ For people who do not install the App, or for events from repositories they do n
   extracted from the payload (the same trimmed summary as §8.1 plus `{{input.github.payload_ref}}`,
   never the whole body in templates). The secret is a job secret.
 - **subetha**: an inbound **GitHub transport** (beside its Slack inbound) at
-  `/in/github/<token>` that verifies the signature, trims the payload and publishes to a topic.
+  `/v1/ingest/github/<id>` (the shared ingest, VX4) that verifies the signature, trims the payload
+  and publishes to a topic.
 - Both document the setup with a screenshot-free checklist and a tested sample.
 
 ### 8.3 Triggering cronly from DBA
@@ -396,7 +402,8 @@ visible on DBA and revocable in one place.
   unless a fresh confirmation token is presented, as for `confirm` today.
 - **Offboarding**: when a member is removed, DBA revokes (or un-confirms, per policy) every
   credential with that requirement for that user, and notifies the org's chosen subetha topic.
-- New gate kind **GitHub team** (B7): "any 1 (or n) members of team X approve". Approvers sign in to
+- Gate kind **`group`** with provider `github` (B7; one kind for GitHub teams and Entra and
+  Google groups, VX7): "any 1 (or n) members of team X approve". Approvers sign in to
   DBA with their linked GitHub identity and answer on the Approvals page, CLI or MCP as for other
   gates. Audiences' catalog policies may require it.
 - Org-level trust policies (§7) may be created by an org admin for the org's repositories and
@@ -461,7 +468,7 @@ enrolling. Push protection then blocks commits of these keys for everyone. Costs
 | GH4 | Webhook ingestion, event routes, site events to subetha/cronly; direct-webhook verification in cronly and subetha (§8) | all four | GH1; J7 envelope; §8.2 has no dependency |
 | GH5 | hashbin import/publish with provenance, sync routes, attestations, Pages guidance (§9) | hashbin, DBA docs | GH3 (Actions path), GH1 (import path) |
 | GH6 | cronly `github` action, subetha GitHub transport, hashbin deployments/statuses (§10) | cronly, subetha, hashbin | GH1, J6 |
-| GH7 | Org/team requirements, offboarding, GitHub team gate (§11.2) | DBA | GH2 |
+| GH7 | Org/team requirements, offboarding, `group` gate (§11.2) | DBA | GH2 |
 | GH8 | Secret scanning partner endpoint and per-site leaked-key routes (§12) | all four | D23 enrolment |
 | GH9 | Dev container feature, agent configuration, template repositories, docs, discovery, Marketplace listings (§13) | DBA, actions repo | GH3–GH6 |
 
@@ -483,7 +490,8 @@ installations. GitHub's API itself is free, so prices cover only Workers, DO and
 
 ## 17. Open decisions and later ideas
 
-- **D22 — prices** for §16 (owner/code). Nothing billable ships before it.
+- **D22 — prices** for §16 (owner/code), folded into **D37**: one price per operation family
+  ([vendor_integrations.md](vendor_integrations.md) §6). Nothing billable ships before it.
 - **D23 — App and programme enrolment, Terms and Privacy** (ops/legal): App name and owning org;
   the permission set; Marketplace listing (free) and its developer agreement; secret scanning
   partner enrolment; Terms/Privacy text for storing GitHub ids, logins, membership caches and

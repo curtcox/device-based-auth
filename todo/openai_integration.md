@@ -17,6 +17,10 @@ the Codex docs redirect to; help.openai.com; openai.com/policies). OpenAI reorga
 surface during 2026 and several items are **beta** (β) or **unverified** (marked); re-check each
 before building the phase that uses it.
 
+**Shared pieces** are designed and ordered in [vendor_integrations.md](vendor_integrations.md) (B17,
+D36), which wins where the two differ (its §7 lists the names it changed). Here, the §5 table
+names the combined ID for each shared row.
+
 ## 1. Goal
 
 Someone with an OpenAI account (a ChatGPT plan, an OpenAI API organization, or both) should be able
@@ -143,19 +147,19 @@ No site uses ChatGPT, Codex, OpenAI webhooks, WIF or Sign in with ChatGPT.
 The two plans describe one design with two providers. Build each shared piece once, provider-
 neutral, in the earlier of the two phases that needs it:
 
-| Piece | Built in | OpenAI adds |
+| Piece | Built in → combined ID | OpenAI adds |
 |-------|----------|-------------|
-| Authorization server for AI clients: CIMD, client callbacks, `offline_access`, multiple resources, RFC 9207 | AN1 | ChatGPT and Codex clients, mTLS-bound tokens (§6) |
-| Connector records (one consent, many audiences, one Revoke) | AN1 | Client display names "ChatGPT", "Codex"; workspace id (§6.2) |
-| Site MCP servers protected by DBA; annotations; gates on writes | AN2 | Explicit three hints, `securitySchemes`, `_meta["mcp/www_authenticate"]` (§7.1) |
-| Gateway connector `/mcp/all` | AN3 | Nothing new; it is the ChatGPT plugin's one server |
-| Plugin, skills, MCP Apps | AN4 | A ChatGPT/Codex build of the same source (§7.2) |
-| Agent keys `dbag_` | AN5 | Codex cloud network secrets (§9.4) |
-| Workload issuer and provider links | AN6 | `provider: "openai"`, per-provider `aud`, a negative probe (§10) |
-| Broker core: payer choice, reservation, ledger, refusal codes, no logging | AN7 | An OpenAI adapter and `openai:*` grants (§11) |
-| Standard Webhooks ingest in subetha | AN9 | `/v1/ingest/openai/<id>`, registration by API (§12.1) |
-| Provenance statements on hashbin | AN11 (and GH5) | "made with ChatGPT" source kinds (§14) |
-| Fakes and vectors | AN12 | OpenAI fakes (§15) |
+| Authorization server for AI clients: CIMD, client callbacks, `offline_access`, multiple resources, RFC 9207 | AN1 → VX6 | ChatGPT and Codex clients, mTLS-bound tokens (§6) |
+| Connector records (one consent, many audiences, one Revoke) | AN1 → VX6 | Client display names "ChatGPT", "Codex"; workspace id (§6.2) |
+| Site MCP servers protected by DBA; annotations; gates on writes | AN2 → VX8 | Explicit three hints, `securitySchemes`, `_meta["mcp/www_authenticate"]` (§7.1) |
+| Gateway connector `/mcp/all` | AN3 → VX8 | Nothing new; it is the ChatGPT plugin's one server |
+| Plugin, skills, MCP Apps | AN4 → VX8 | A ChatGPT/Codex build of the same source (§7.2) |
+| Agent keys `dbag_` | AN5 → VX9 | Codex cloud network secrets (§9.4) |
+| Workload issuer and provider links | AN6 → VX2 | `provider: "openai"`, per-provider `aud`, a negative probe (§10) |
+| Broker core: payer choice, reservation, ledger, refusal codes, no logging | AN7 → VX10 | An OpenAI adapter and `openai:*` grants (§11) |
+| Standard Webhooks ingest in subetha | AN9 → VX4 | `/v1/ingest/openai/<id>`, registration by API (§12.1) |
+| Provenance statements on hashbin | AN11 (and GH5) → VX12 | "made with ChatGPT" source kinds (§14) |
+| Fakes and vectors | AN12 → VX14 | OpenAI fakes (§15) |
 
 Changes this asks of B13 (made in `anthropic_integration.md` in the same commit as this plan):
 links are keyed by provider and verified with a negative probe; the broker core is shared and also
@@ -399,8 +403,8 @@ outputs that drive actions must match a structured-output schema; no prompt or o
 - **cronly**: the provider-neutral `ai` action (B13's `claude` action generalised: provider,
   model, prompt template, input, output schema, max tokens); long runs use background mode on a
   link and finish on the `response.completed` webhook (§12.1) instead of holding a Worker; an
-  `openai_session` action starts an Agents API session through a link (mirrors
-  `claude_session`); Batch for bulk work on a link or µ$.
+  `agent_session` action with `provider: openai` (VX10) starts an Agents API session
+  through a link; Batch for bulk work on a link or µ$.
 - **subetha**: per-topic transforms choose a provider; optional moderation screening of published
   messages (operator-paid, priced per message); voice-note transcription with `gpt-transcribe`.
 - **hashbin**: publish-time steps (alt text, summaries, translations, generated images) choose a
@@ -562,7 +566,8 @@ are B13's (D25) and serve both providers:
 
 ## 18. Open decisions and later ideas
 
-- **D28 — prices** for §17 (owner/code). Nothing billable ships before it.
+- **D28 — prices** for §17 (owner/code), folded into **D37**: one price per operation family
+  ([vendor_integrations.md](vendor_integrations.md) §6). Nothing billable ships before it.
 - **D29 — OpenAI registrations and terms** (ops/legal): the operator's OpenAI organization and a
   project with a hard spend limit; WIF enablement of `https://devicebasedauth.org/workload` as a
   custom issuer (support request; confirm ES256 or add RS256); Plugin Directory submission

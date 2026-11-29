@@ -21,6 +21,10 @@ here), Agent Engine is **Agent Runtime**, Gemini CLI gave way to **Antigravity C
 plans, Looker Studio is **Data Studio**, and Jules shuts down on 2026-12-31. Re-check each fact
 before building the phase that uses it.
 
+**Shared pieces** are designed and ordered in [vendor_integrations.md](vendor_integrations.md) (B17,
+D36), which wins where the two differ (its §7 lists the names it changed). Here, the §5 table
+names the combined ID for each shared row.
+
 ## 1. Goal
 
 Someone with a Google account — a personal Gmail account or a Google Workspace account — should be
@@ -85,23 +89,23 @@ retired or ending — each with its use and phase, is in
 
 ## 5. Shared with B12–B15
 
-| Piece | Built in | Google adds |
+| Piece | Built in → combined ID | Google adds |
 |-------|----------|-------------|
-| Operator app, audience, token handout and grant-enforcing proxy | GH1/MS1 | `googleapis.com` audience, `GoogleDO` (§6). Token store, proxy checks, route records, event queue and subscription renewal are one provider-neutral **data-platform core**, built in whichever of GH1/MS1/GO1 comes first |
-| Authorization server, connector records, confidential and registered clients | AN1/OA1/MS7 | Antigravity's CIMD client and redirect; Gemini CLI loopback DCR; DCR-required Connected Apps redirects with **non-rotating refresh tokens** per client; registered confidential clients for Gemini Enterprise, Data Studio and Firebase (§11, §12, §15.4) |
-| Site MCP servers, gateway, plugin source, MCP Apps | AN2–AN4/OA3/MS7 | A fourth build: an Antigravity plugin with a Gemini CLI extension manifest (§11.1) |
-| Agent keys `dbag_` | AN5 | AppSheet webhooks |
-| Workload issuer and provider links | AN6/OA6/MS2 | `provider: "google"`, `aud` = the WIF provider name, a **weekly** negative probe (Google conditions are editable CEL, §7.2) |
-| Broker core | AN7/OA7/MS11 | Vertex adapter, `gemini:*` grants, a Google link as a payer for `claude:*`, keyless operator payer (§17) |
-| Event routes at DBA and webhook ingest at subetha | GH4/AN9/MS4 | Pub/Sub push at DBA; `/v1/ingest/google/<id>` at subetha (§8) |
-| Identity links, `require.*`, group gates | GH2/GH7, AN10, OA10, MS3 | `require.google`, Google group gate, and a **shared SSF receiver** (new, §13.3) |
-| Workload trust policies | GH3/MS10 | `google` kind for Google-signed ID tokens, incl. Agent Identity (§14.1) |
-| Chat transport modes | MS6 (Teams) | Google Chat `webhook`, `app`, `as_me` (§10) |
-| Office add-in, Excel functions, Power Platform | MS8/MS9 | Workspace add-on, Workspace Studio, Sheets functions, Apps Script, AppSheet, Data Studio (§12) |
-| Shared origins in the frame | GH (`github.io`), MS9 (`*.sharepoint.com`) | `*.googleusercontent.com` (Apps Script HTML) (§12.2) |
-| Provenance statements | GH5/AN11/OA11/MS13 | Google source kinds, AI Studio and Canvas (§16) |
-| Agent-browser rules (Web Bot Auth) | OA10 | `Google-Agent` signatures (§15.3) |
-| Fakes and vectors | AN12/OA12/MS14 | Google fakes (§19) |
+| Operator app, audience, token handout and grant-enforcing proxy | GH1/MS1 → VX3 | `googleapis.com` audience, `GoogleDO` (§6). Token store, proxy checks, route records, event queue and subscription renewal are one provider-neutral **data-platform core**, built in whichever of GH1/MS1/GO1 comes first |
+| Authorization server, connector records, confidential and registered clients | AN1/OA1/MS7 → VX6 | Antigravity's CIMD client and redirect; Gemini CLI loopback DCR; DCR-required Connected Apps redirects with **non-rotating refresh tokens** per client; registered confidential clients for Gemini Enterprise, Data Studio and Firebase (§11, §12, §15.4) |
+| Site MCP servers, gateway, plugin source, MCP Apps | AN2–AN4/OA3/MS7 → VX8 | A fourth build: an Antigravity plugin with a Gemini CLI extension manifest (§11.1) |
+| Agent keys `dbag_` | AN5 → VX9 | AppSheet webhooks |
+| Workload issuer and provider links | AN6/OA6/MS2 → VX2 | `provider: "google"`, `aud` = the WIF provider name, a **weekly** negative probe (Google conditions are editable CEL, §7.2) |
+| Broker core | AN7/OA7/MS11 → VX10 | Vertex adapter, `gemini:*` grants, a Google link as a payer for `claude:*`, keyless operator payer (§17) |
+| Event routes at DBA and webhook ingest at subetha | GH4/AN9/MS4 → VX4 | Pub/Sub push at DBA; `/v1/ingest/google/<id>` at subetha (§8) |
+| Identity links, `require.*`, group gates | GH2/GH7, AN10, OA10, MS3 → VX7 | `require.google`, Google group gate, and a **shared SSF receiver** (new, §13.3) |
+| Workload trust policies | GH3/MS10 → VX5 | `google` kind for Google-signed ID tokens, incl. Agent Identity (§14.1) |
+| Chat transport modes | MS6 (Teams) → VX11 | Google Chat `webhook`, `app`, `as_me` (§10) |
+| Office add-in, Excel functions, Power Platform | MS8/MS9 → VX8 | Workspace add-on, Workspace Studio, Sheets functions, Apps Script, AppSheet, Data Studio (§12) |
+| Shared origins in the frame | GH (`github.io`), MS9 (`*.sharepoint.com`) → VX13 | `*.googleusercontent.com` (Apps Script HTML) (§12.2) |
+| Provenance statements | GH5/AN11/OA11/MS13 → VX12 | Google source kinds, AI Studio and Canvas (§16) |
+| Agent-browser rules (Web Bot Auth) | OA10 → VX13 | `Google-Agent` signatures (§15.3) |
+| Fakes and vectors | AN12/OA12/MS14 → VX14 | Google fakes (§19) |
 
 Changes this asks of the other plans (made in the same commit): B13 — the broker's `link` payer may
 be a Google link (Claude on Vertex) and grants name the `link` when several could pay; Vertex moves
@@ -393,8 +397,8 @@ only; after it DBA offers "Link this account". The joined view gains `google: { 
   delegated link (Groups Reader role; nested groups only within one domain) or Cloud Identity
   `checkTransitiveMembership` where the edition offers it. Same form as `require.github` and
   `require.entra`; joins them in the spec, vectors and three verifiers.
-- **Google group gate** (B7): "any n members of group X approve", answered on DBA by linked
-  identities, as GH7's team gate and MS3's Entra group gate.
+- **Google group gate** (B7 kind `group`, VX7): "any n members of group X approve", answered on DBA
+  by linked identities, as GH7's team gate and MS3's Entra group gate.
 
 ### 13.3 Security signals: a shared SSF receiver
 
@@ -579,7 +583,8 @@ monitor). No Google-specific surcharge.
 
 ## 21. Open decisions and later ideas
 
-- **D34 — prices** for §20 (owner/code). Nothing billable ships before it.
+- **D34 — prices** for §20 (owner/code), folded into **D37**: one price per operation family
+  ([vendor_integrations.md](vendor_integrations.md) §6). Nothing billable ships before it.
 - **D35 — Google registrations and terms** (ops/legal): the operator's Workspace account, Google
   Cloud organization and projects (OAuth client, Chat app, Pub/Sub, Vertex with budget
   notifications and quotas); brand and sensitive-scope verification; RISC receiver registration;

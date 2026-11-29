@@ -19,6 +19,10 @@ blog, Tech Community and Message Center on 2026-11-29. Many are **preview** (β)
 **unverified** (marked); re-check each before building the phase that uses it. Microsoft renamed
 and retired a great deal in 2025–2026 (§4.11).
 
+**Shared pieces** are designed and ordered in [vendor_integrations.md](vendor_integrations.md) (B17,
+D36), which wins where the two differ (its §7 lists the names it changed). Here, the §5 table
+names the combined ID for each shared row.
+
 ## 1. Goal
 
 Someone with a Microsoft account — a work or school account in an Entra ID tenant, or a personal
@@ -194,21 +198,21 @@ Access custom controls (2026-09-30); Azure AD B2C sales (2025-05-01); Fluid Rela
 
 ## 5. Shared with B12, B13 and B14
 
-| Piece | Built in | Microsoft adds |
+| Piece | Built in → combined ID | Microsoft adds |
 |-------|----------|----------------|
-| Operator app, audience, token handout and grant-enforcing proxy | GH1 (pattern) | `graph.microsoft.com` audience, `MicrosoftDO` per tenant (§6–7), on the provider-neutral data-platform core (token store, proxy checks, routes, event queue, renewals) shared with B16's GO1 |
-| Authorization server for AI clients, connector records | AN1/OA1 | **Confidential clients**: DCR that returns a client secret when asked (declarative agents), and manually registered clients (Copilot Studio manual, Teams Developer Portal, Power Platform); Microsoft redirects (§10.1) |
-| Site MCP servers, annotations, gates on writes | AN2/OA2 | Nothing new; Copilot Studio needs Streamable HTTP only |
-| Gateway `/mcp/all`, plugin source, MCP Apps | AN3/AN4/OA3 | A third build: a Microsoft 365 app package (§10.1) |
-| Agent keys `dbag_` | AN5 | Azure Key Vault/app settings guidance where a workload cannot use §13.1 |
-| Workload issuer and provider links | AN6/OA6 | `provider: "azure"`, **RS256 key** for the Entra audience, FIC limits (§7) |
-| Broker core | AN7/OA7 | Foundry adapter; an Azure link as a payer for `claude:*` and `openai:*` (§16) |
-| Event routes (GitHub App webhook at DBA) and Standard Webhooks ingest (subetha) | GH4/AN9 | Graph notifications at DBA (it owns the subscriptions); Event Grid CloudEvents through subetha's ingest (§8) |
-| Identity links and `require.*` | GH2/GH7, AN10, OA10, B16 GO3 | `require.entra` with groups and app roles, Entra group gate, External MFA (§12); B16's shared SSF receiver if Entra transmits (§12.3) |
-| Workload trust policies | GH3 | Entra-issued tokens from managed and agent identities (§13.1) |
-| Provenance statements | GH5/AN11/OA11 | OneDrive/SharePoint source kinds (§15) |
-| Sensitive actions refused to agent browsers | OA10 | Applies to Copilot and Copilot Studio browsing agents too |
-| Fakes and vectors | AN12/OA12 | Entra, Graph, Bot Connector, Foundry fakes (§18) |
+| Operator app, audience, token handout and grant-enforcing proxy | GH1 (pattern) → VX3 | `graph.microsoft.com` audience, `MicrosoftDO` per tenant (§6–7), on the provider-neutral data-platform core (token store, proxy checks, routes, event queue, renewals) shared with B16's GO1 |
+| Authorization server for AI clients, connector records | AN1/OA1 → VX6 | **Confidential clients**: DCR that returns a client secret when asked (declarative agents), and manually registered clients (Copilot Studio manual, Teams Developer Portal, Power Platform); Microsoft redirects (§10.1) |
+| Site MCP servers, annotations, gates on writes | AN2/OA2 → VX8 | Nothing new; Copilot Studio needs Streamable HTTP only |
+| Gateway `/mcp/all`, plugin source, MCP Apps | AN3/AN4/OA3 → VX8 | A third build: a Microsoft 365 app package (§10.1) |
+| Agent keys `dbag_` | AN5 → VX9 | Azure Key Vault/app settings guidance where a workload cannot use §13.1 |
+| Workload issuer and provider links | AN6/OA6 → VX2 | `provider: "azure"`, **RS256 key** for the Entra audience, FIC limits (§7) |
+| Broker core | AN7/OA7 → VX10 | Foundry adapter; an Azure link as a payer for `claude:*` and `openai:*` (§16) |
+| Event routes (GitHub App webhook at DBA) and Standard Webhooks ingest (subetha) | GH4/AN9 → VX4 | Graph notifications at DBA (it owns the subscriptions); Event Grid CloudEvents through subetha's ingest (§8) |
+| Identity links and `require.*` | GH2/GH7, AN10, OA10, B16 GO3 → VX7 | `require.entra` with groups and app roles, Entra group gate, External MFA (§12); B16's shared SSF receiver if Entra transmits (§12.3) |
+| Workload trust policies | GH3 → VX5 | Entra-issued tokens from managed and agent identities (§13.1) |
+| Provenance statements | GH5/AN11/OA11 → VX12 | OneDrive/SharePoint source kinds (§15) |
+| Sensitive actions refused to agent browsers | OA10 → VX13 | Applies to Copilot and Copilot Studio browsing agents too |
+| Fakes and vectors | AN12/OA12 → VX14 | Entra, Graph, Bot Connector, Foundry fakes (§18) |
 
 Changes this asks of B13 and B14 (made in their plans in the same commit as this one): AN1 adds
 confidential and manually registered clients; AN4's one source gains a Microsoft 365 build; AN6's
@@ -446,8 +450,8 @@ The joined view gains `microsoft: { kind, tid, upn }`, readable by siblings with
   membership cache in `MicrosoftDO`. Same form as `require.github` and `require.google`
   (an organization id, optionally narrowed by ids); joins them, `require.claude_org` and
   `require.openai_org` in the spec, vectors and three verifiers.
-- **Entra group gate** (B7): "any n members of group X approve", approvers answering on DBA with
-  their linked identity, as GH7's team gate.
+- **Entra group gate** (B7 kind `group`, VX7): "any n members of group X approve", approvers
+  answering on DBA with their linked identity, as GH7's team gate.
 
 ### 12.3 Offboarding
 
@@ -611,7 +615,8 @@ and Microsoft registrations are fixed operator costs (L10 monitor). No Microsoft
 
 ## 20. Open decisions and later ideas
 
-- **D31 — prices** for §19 (owner/code). Nothing billable ships before it.
+- **D31 — prices** for §19 (owner/code), folded into **D37**: one price per operation family
+  ([vendor_integrations.md](vendor_integrations.md) §6). Nothing billable ships before it.
 - **D32 — Microsoft registrations and terms** (ops/legal): the operator Entra tenant and app;
   Microsoft AI Cloud Partner Program enrolment and **publisher verification** (Partner One ID,
   DNS-verified domain); Microsoft 365 App Compliance **Publisher Attestation**; Teams store,

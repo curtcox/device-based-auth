@@ -16,6 +16,11 @@ Facts about Anthropic products below were checked against Anthropic's documentat
 2026-11-29 (platform.claude.com, claude.com/docs, code.claude.com/docs, support.claude.com).
 Several of them are **beta** (marked); re-check each before building the phase that uses it.
 
+**Shared pieces** are designed and ordered in [vendor_integrations.md](vendor_integrations.md) (B17,
+D36), which wins where the two differ (its §7 lists the names it changed). Here: AN1 → VX6, AN2–AN4 →
+VX8, AN5 → VX9, AN6 → VX2, AN7 and AN8 → VX10, AN9 → VX4 and VX10, AN10 → VX6 and VX7, AN11 → VX12,
+AN12 → VX14.
+
 ## 1. Goal
 
 Someone with an Anthropic account (a claude.ai plan, a Claude Console organization, or both)
@@ -435,9 +440,9 @@ reservation, ledger and refusals are a provider-neutral core that B14's OpenAI a
 - **cronly**: prose features move from the operator key to the broker (fixing today's 503); a new
   provider-neutral `ai` action (provider, prompt template, input from the previous step,
   structured output schema, model, max tokens) whose result feeds later steps and can be published
-  or sent; a
-  `claude_session` action (start a Managed Agent session through an Anthropic link, wait or not,
-  map the outcome to the run's result).
+  or sent; an
+  `agent_session` action with `provider: anthropic` (VX10; start a Managed Agent session through
+  an Anthropic link, wait or not, map the outcome to the run's result).
 - **subetha**: an optional per-topic transform (summarise, classify, route, translate) before
   delivery, and an agent-facing `ask` tool that answers from a topic's recent messages.
 - **hashbin**: publish-time steps (alt text, summaries, translations, metadata) the publisher opts
@@ -512,7 +517,7 @@ skills and code execution — operator-paid only, since code execution cannot be
 
 ### 13.1 Site events start agent sessions
 
-A J7 site event routed through subetha can trigger cronly, whose `claude_session` action (§11.3)
+A J7 site event routed through subetha can trigger cronly, whose `agent_session` action (§11.3)
 starts a session of a named agent in the user's organization through the Anthropic link (§9),
 passing the event as the first user message (as data) and, optionally, a define-outcome rubric.
 Use cronly rather than a Managed Agents scheduled deployment when the trigger is a site event,
@@ -589,7 +594,8 @@ watches it.
 
 ## 17. Open decisions and later ideas
 
-- **D25 — prices** for §16 (owner/code). Nothing billable ships before it.
+- **D25 — prices** for §16 (owner/code), folded into **D37**: one price per operation family
+  ([vendor_integrations.md](vendor_integrations.md) §6). Nothing billable ships before it.
 - **D26 — Anthropic registrations and terms** (ops/legal): the operator's Claude organization on
   direct billing; the OAuth app (name, logo, redirects, default workspace, service account, WIF
   subject pattern) and the Linked Billing Beta Terms; Connectors Directory and plugin directory
