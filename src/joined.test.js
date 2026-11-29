@@ -117,8 +117,8 @@ describe('joined balances (B11 J2/J3)', () => {
     expect(record.version).toBe(2); expect(record.exp * 1000).toBeGreaterThan(now + 29 * 86400000);
     vi.spyOn(Date, 'now').mockReturnValue(now + 31 * 86400000);
     await object.renewJoined(Date.now());
-    expect(await storage().get('joined')).toBeUndefined();
-    expect((await read()).body.state).toBe('off');
+    expect((await storage().get('joined')).cache).toEqual({});
+    expect((await read()).body.state).toBe('paused');
   });
 
   it('fits prepaid issuance and joined-read operation counts on a month boundary', async () => {

@@ -12,6 +12,7 @@ import { out, note, loadProfile } from './commands/profile.js';
 import { enroll, importCredential, renew, revoke } from './commands/enroll.js';
 import { status, inspect, headers, sign, curl, token, certificate, list } from './commands/credential.js';
 import { confirm, gatesCommand, approvals } from './commands/gates.js';
+import { balances } from './commands/balances.js';
 import { signup, recover } from './commands/account.js';
 
 const COMMANDS = {
@@ -28,6 +29,7 @@ const COMMANDS = {
   certificate: { values: ['lifetime'] },
   renew: { booleans: ['rotate', 'if-due'] },
   revoke: {},
+  balances: { booleans: ['json', 'fresh'] },
   list: { values: ['status', 'audience', 'device'], booleans: ['all', 'json'] },
   confirm: { values: ['wait'] },
   approvals: { values: ['entry', 'number'], booleans: ['watch', 'json'] },
@@ -39,7 +41,7 @@ const GLOBAL = { values: ['profile', 'origin'], booleans: ['help', 'no-renew'] }
 // `dba status | head -2` closes the pipe early; that is the reader's choice, not an error.
 process.stdout.on('error', error => { if (error.code === 'EPIPE') process.exit(process.exitCode ?? 0); else throw error; });
 
-const HANDLERS = { list, confirm, approvals, gates: gatesCommand, enroll, signup, recover, status, whoami: status, inspect, import: importCredential, headers, sign, token, certificate, renew, revoke };
+const HANDLERS = { balances, list, confirm, approvals, gates: gatesCommand, enroll, signup, recover, status, whoami: status, inspect, import: importCredential, headers, sign, token, certificate, renew, revoke };
 
 async function main(argv) {
   const { globals, command, rest } = splitCommand(argv);

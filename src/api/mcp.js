@@ -7,6 +7,7 @@ const string = { type: 'string' };
 /** MCP tools: each one calls the ordinary API with the caller's own credential. */
 export const MCP_TOOLS = [
   { name: 'whoami', description: 'Describe the credential this agent is using.', inputSchema: object(), path: '/api/v1/whoami' },
+  { name: 'joined_balances', description: 'Read balances across joined sites (joined:read). Charged joined_read; fresh=true bypasses the 60-second cache.', inputSchema: object({ fresh: { type: 'boolean' } }), path: '/api/v1/joined' },
   { name: 'balance', description: 'Read the prepaid balance and this month\'s spend.', inputSchema: object(), path: '/api/v1/account' },
   { name: 'list_credentials', description: 'List issued credentials (filters: status active|expired|revoked, audience, device).', inputSchema: object({ status: string, audience: string, device: string }), path: '/api/v1/credentials' },
   { name: 'get_credential', description: 'Read one credential with its grants in plain English and its history.', inputSchema: object({ cid: string }, ['cid']), path: '/api/v1/credentials/:cid' },
@@ -48,7 +49,7 @@ export async function mcp(request, env, auth, invoke) {
     }
     let path = tool.path.replace(/:([a-z_]+)/g, (_, key) => encodeURIComponent(args[key]));
     const method = tool.method || 'GET';
-    if (method === 'GET') { const query = new URLSearchParams(Object.entries(args).filter(([k]) => !tool.path.includes(`:${k}`))); if (query.size) path += `?${query}`; }
+    if (method === 'GET') { const query = new URLSearchParams(Object.entries(args).filter(([k]) => !tool.path.includes(`:${k}`))); if (query.has('fresh')) { if (args.fresh) query.set('fresh', '1'); else query.delete('fresh'); } if (query.size) path += `?${query}`; }
     const body = method === 'GET' || method === 'DELETE' ? undefined : tool.body ? tool.body(args) : args;
     const response = await invoke(path, method, body);
     return text(await response.json(), !response.ok);

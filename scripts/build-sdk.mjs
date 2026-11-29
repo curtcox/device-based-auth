@@ -5,7 +5,7 @@ import { readFileSync, writeFileSync, mkdirSync, existsSync } from 'node:fs';
 import { createHash } from 'node:crypto';
 
 const VERSION = readFileSync('packages/browser-sdk/dba.js', 'utf8').match(/export const VERSION = '([\d.]+)'/)[1];
-const result = await build({ entryPoints: ['packages/browser-sdk/dba.js'], bundle: true, format: 'esm', target: 'es2022', write: false, legalComments: 'none', banner: { js: `// devicebasedauth.org browser SDK v${VERSION}. Built by scripts/build-sdk.mjs from packages/browser-sdk and packages/verify. MIT.` } });
+const result = await build({ entryPoints: ['packages/browser-sdk/dba.js'], bundle: true, format: 'esm', target: 'es2022', write: false, minifyWhitespace: true, legalComments: 'none', banner: { js: `// devicebasedauth.org browser SDK v${VERSION}. Built by scripts/build-sdk.mjs from packages/browser-sdk and packages/verify. MIT.` } });
 const code = result.outputFiles[0].text;
 mkdirSync('frontend/sdk', { recursive: true });
 writeFileSync('frontend/sdk/dba.js', code);

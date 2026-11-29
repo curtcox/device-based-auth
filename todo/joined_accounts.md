@@ -431,8 +431,7 @@ sibling's own STATUS (hashbin, cronly) or PLAN.md (subetha).
   cache writes), `transfer` (three signed calls, retries, ledger rows), the service credential's
   issue/renew, and whether siblings waive reads by service tokens. All must pass the price-floor
   test; counts go into `OPERATIONS` and `src/cost-counts.test.js`.
-- Whether the joined view shows each site's history or only links to it (history proxying is
-  more upstream reads per page; it is listed in J3 but can be cut).
+- **History (owner decided 2026-11-29):** link to each site's account/history page. The normalized history proxy is cut from this rollout; account-only consent must not silently gain broader history permissions.
 - Whether to allow grouping several DBA accounts later (declined for now, §2).
 
 ## 15. Further suggestions (not phased)
@@ -451,3 +450,5 @@ sibling's own STATUS (hashbin, cronly) or PLAN.md (subetha).
 - DBA J1 catalog: registry seed v5 adds balance-only scopes, explicit service flags and summary URLs, preserving operator policies. J1 sibling endpoints remain to be implemented.
 - J8 DBA: public discovery endpoints and cost/balance aliases; target contract in `spec/conventions.md`. Missing sibling interfaces are explicitly null.
 - J2/J3 DBA backend: explicit recent-sign-in consent, status-list revocation, 30-day paid service records, renewal alarms, 5-minute single-audience read tokens, scoped joined API, bounded 60-second cache and stale fallback. Price 14 µ$ (D20), measured across day/month rollover. Sibling opt-in and user-facing surfaces remain.
+- J3 surfaces: Sites dashboard, CLI `balances --json --fresh`, MCP `joined_balances`, SDK `joined()`. Sites browser checks pass at 390 px in light/dark. SDK whitespace minification restores room under its bundle limit. Owner chose history links.
+- Cronly J1 committed/pushed as `a31c45f`; 1,094 tests, lint and file sizes pass.

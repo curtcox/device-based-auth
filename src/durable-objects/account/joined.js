@@ -67,7 +67,8 @@ export class AccountJoined {
       const cred = state?.cid ? await tx.get(`cred:${state.cid}`) : null;
       if (!cred || cred.revoked_at || cred.exp * 1000 <= now) {
         // Cache lifetime is paid by issuance. Drop it when the consent ends.
-        if (state) await tx.delete('joined');
+        if (state && !cred) await tx.delete('joined');
+        else if (state && (!state.paused || Object.keys(state.cache || {}).length)) await tx.put('joined', { ...state, cache: {}, paused: true });
         return null;
       }
       const due = (cred.iat + cred.lifetime * 2 / 3) * 1000;

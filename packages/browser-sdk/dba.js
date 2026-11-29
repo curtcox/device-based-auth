@@ -410,6 +410,9 @@ export class DBA {
   }
 
   /** A short-lived bearer token for one audience (for code that cannot sign each request). */
+  /** Joined balances; this device needs dba:joined:read or a dashboard session. */
+  async joined({ fresh = false } = {}) { return this.api(`/api/v1/joined${fresh ? '?fresh=1' : ''}`, { auth: true }); }
+
   async token(audience) { return (await this.api('/api/v1/token', { method: 'POST', body: { audience }, auth: true, confirm: false })).access_token; }
 
   /** Revoke this device's credential everywhere and forget the key. */

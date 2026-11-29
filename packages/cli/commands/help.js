@@ -81,6 +81,7 @@ Gates and confirmation:
                                             Duo and Okta Verify are set up on the dashboard's Gates page.
 
 The account:
+  dba balances [--json] [--fresh]   Joined balances (joined:read).
   dba list [--status active|expired|revoked] [--audience SITE] [--device ID] [--all] [--json]
       Every credential on the account, 50 at a time (--all: every page). Uses DBA_API_KEY (an
       API key with credentials:read) when set, else this device's credential, which then needs
