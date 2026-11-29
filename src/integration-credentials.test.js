@@ -109,6 +109,23 @@ describe('enrollment and offline verification', () => {
     for (const origin of ['https://app.example', 'http://localhost:9000']) expect((await start(origin)).status, origin).toBe(200);
   });
 
+  it('records requested_by (the embeddable frame\'s embedder), validated like return_origin, for the approval page (STATUS S16)', async () => {
+    await fund(env, 'carol');
+    const device = await newDevice();
+    const start = async extra => call(env, 'POST', '/api/v1/enrollments', { body: { request: await device.enrollRequest({ aud: ['hashbin.org'], grants: [{ actions: ['hashbin:content:write'] }], return_origin: 'http://localhost:8787', ...extra }) } });
+    for (const origin of ['null', 'ws://localhost:9000', 'http://app.example', 'https://app.example/path', 'https://user:pw@app.example', 42]) expect((await start({ requested_by: origin })).body.code, String(origin)).toBe('invalid_requested_by');
+    for (const origin of ['http://127.0.0.1:8789', 'http://[::1]:3000']) expect((await start({ requested_by: origin })).status, origin).toBe(200);
+    const plain = await start({});
+    expect((await call(env, 'POST', '/api/v1/enrollments/describe', { body: { request: plain.body.request } })).body).toMatchObject({ requested_by: null, shared_origin: false });
+    const shared = await start({ requested_by: 'https://someone.github.io' });
+    const described = await call(env, 'POST', '/api/v1/enrollments/describe', { body: { request: shared.body.request } });
+    expect(described.body).toMatchObject({ requested_by: 'https://someone.github.io', shared_origin: true, return_origin: 'http://localhost:8787', price_microdollars: price('issue') });
+    const app = await start({ requested_by: 'https://app.example' });
+    expect((await call(env, 'POST', '/api/v1/enrollments/describe', { body: { request: app.body.request } })).body).toMatchObject({ requested_by: 'https://app.example', shared_origin: false });
+    const approved = await call(env, 'POST', '/api/v1/enrollments/approve', { auth: 'carol', body: { request: app.body.request } });
+    expect(approved.body).toMatchObject({ status: 'approved', requested_by: 'https://app.example', cost_microdollars: price('issue') });
+  });
+
   it('enrolls a device, charges the issue price and verifies offline', async () => {
     await fund(env, 'alice');
     const device = await newDevice();

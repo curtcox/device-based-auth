@@ -37,6 +37,7 @@ function describe() {
   const [unit, amount] = bestUnit(info.lifetime_seconds);
   return h('div', { id: 'request-summary' },
     h('h2', {}, info.device?.name || 'Unnamed device', ' ', badge(info.status)),
+    requestedBy(),
     dl([
       ['Kind', info.device?.kind || 'other'],
       ['Key', describeKey(info.device)],
@@ -44,7 +45,7 @@ function describe() {
       ['Lifetime', `${amount} ${unit} (renewable)`],
       ['Price', h('strong', { id: 'price' }, money(info.price_microdollars))],
       ['Request expires', `${date(info.expires_at, true)} (${relative(info.expires_at)})`],
-      info.return_origin ? ['Requested by', h('span', { class: 'mono' }, info.return_origin)] : null
+      info.return_origin ? [info.requested_by ? 'Answer goes to' : 'Requested by', h('span', { class: 'mono' }, info.return_origin)] : null
     ]),
     h('h3', {}, 'For these sites'),
     info.audiences
@@ -55,6 +56,21 @@ function describe() {
       info.descriptions[i],
       h('ul', { class: 'small' }, grant.actions.map(action => h('li', {}, h('code', {}, action), catalog.get(action) ? ` — ${catalog.get(action)}` : action.endsWith(':*') ? ' — every action in this namespace' : '')))))),
     h('details', {}, h('summary', {}, 'Requested grants as JSON'), h('pre', { class: 'code' }, pretty(info.grants))));
+}
+
+/**
+ * A web page asking through the embeddable frame (spec/frame.md §8): its origin comes first, with
+ * the price and who pays, and a warning when that origin serves many apps (*.github.io).
+ */
+function requestedBy() {
+  if (!info.requested_by) return null;
+  return h('section', { id: 'requested-by', class: 'panel' },
+    h('p', { class: 'small muted' }, 'Requested by the web page at'),
+    h('p', { class: 'requested-origin' }, h('strong', { class: 'mono' }, info.requested_by)),
+    h('p', {}, 'It asks for a device of its own. devicebasedauth.org keeps the key and credential and makes requests for the page; the page never sees them. ',
+      h('strong', {}, `Approving costs ${money(info.price_microdollars)}, paid from your devicebasedauth.org account`), ' (the account you sign in with below), and so does anything the grants allow it to spend.'),
+    info.shared_origin ? notice('warn', h('p', { id: 'shared-origin-warning' }, h('strong', {}, 'Shared address. '),
+      `Many different apps can be served from ${info.requested_by}. Every app on that address can use this device, not only the one you are looking at. Approve only if you trust them all, and keep the grants narrow.`)) : null);
 }
 
 function approvalForm() {

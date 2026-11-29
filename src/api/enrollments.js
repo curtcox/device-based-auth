@@ -9,6 +9,7 @@ import { cleanDevice, cleanJwk, issueCredential, withAttestation, LIFETIME } fro
 import { verifyAttestation, createChallenge, checkChallenge, tpmEkAnchorsFor } from '../services/attestation.js';
 import { startTpmActivation, tpmActivationResponse, ACTIVATION_PREFIX } from '../services/tpm-activation.js';
 import { requireRecentSignIn, hasDbaAction, reinstatingIssue } from '../auth/reverify.js';
+import { parseAppOrigin, isSharedOrigin } from '../../packages/browser-sdk/frame/origins.js';
 
 export const ENROLL_TYP = 'dba-enroll+jwt';
 const ENROLLMENT_SECONDS = 900;
@@ -16,7 +17,9 @@ const POLL_INTERVAL = 3;
 
 /**
  * Check a device's enrollment request: a JWS (typ dba-enroll+jwt) signed by the new key, whose
- * public JWK is in the header. Returns { jwk, payload, lifetime, returnOrigin, lifetimeRequested }.
+ * public JWK is in the header. Returns { jwk, payload, lifetime, returnOrigin, requestedBy,
+ * lifetimeRequested }. return_origin and requested_by (the web page that asked through the
+ * embeddable frame, spec/frame.md §8) are each an https origin, or http on a loopback host.
  */
 export async function readEnrollRequest(jws, { defaults, env } = {}) {
   let decoded;
@@ -34,14 +37,17 @@ export async function readEnrollRequest(jws, { defaults, env } = {}) {
   assert(!problems.length, 'invalid_grants', problems.join('; '));
   const lifetime = payload.lifetime_seconds ?? LIFETIME.default;
   assert(Number.isSafeInteger(lifetime) && lifetime >= LIFETIME.min && lifetime <= LIFETIME.max, 'invalid_lifetime', 'lifetime_seconds out of range');
-  let returnOrigin = null;
-  if (payload.return_origin !== undefined) {
-    try { const u = new URL(payload.return_origin); assert(u.origin === payload.return_origin && (u.protocol === 'https:' || (u.protocol === 'http:' && u.hostname === 'localhost')), 'x', 'x'); returnOrigin = u.origin; }
-    catch { assert(false, 'invalid_return_origin', 'return_origin must be an https origin'); }
-  }
+  const origin = (name, code) => {
+    if (payload[name] === undefined) return null;
+    const parsed = parseAppOrigin(payload[name]);
+    assert(parsed, code, `${name} must be an https origin (or http on localhost)`);
+    return parsed.origin;
+  };
+  const returnOrigin = origin('return_origin', 'invalid_return_origin');
+  const requestedBy = origin('requested_by', 'invalid_requested_by');
   // Key attestation (optional): verified here so the result can travel in the signed ticket.
   const attestation = payload.attestation === undefined ? null : await verifyAttestation(payload.attestation, jwk, env);
-  return { jwk, payload, lifetime, returnOrigin, attestation, lifetimeRequested: payload.lifetime_seconds !== undefined };
+  return { jwk, payload, lifetime, returnOrigin, requestedBy, attestation, lifetimeRequested: payload.lifetime_seconds !== undefined };
 }
 
 /**
@@ -51,11 +57,11 @@ export async function readEnrollRequest(jws, { defaults, env } = {}) {
  */
 export async function startEnrollment(request, env) {
   const body = await readJson(request, 32768);
-  const { jwk, payload, lifetime, returnOrigin, attestation } = await readEnrollRequest(body.request, { env });
+  const { jwk, payload, lifetime, returnOrigin, requestedBy, attestation } = await readEnrollRequest(body.request, { env });
   const now = Math.floor(Date.now() / 1000);
   const id = randomId('enr');
   const exp = now + ENROLLMENT_SECONDS;
-  const ticket = await signToken('enr_', { id, jwk, jkt: await jwkThumbprint(jwk), aud: payload.aud, grants: payload.grants, device: cleanDevice(payload.device), attestation, lifetime, return_origin: returnOrigin, exp }, env.TOKEN_SIGNING_KEY);
+  const ticket = await signToken('enr_', { id, jwk, jkt: await jwkThumbprint(jwk), aud: payload.aud, grants: payload.grants, device: cleanDevice(payload.device), attestation, lifetime, return_origin: returnOrigin, ...(requestedBy ? { requested_by: requestedBy } : {}), exp }, env.TOKEN_SIGNING_KEY);
   const poll = await signToken('enp_', { id, exp: exp + 3600 }, env.TOKEN_SIGNING_KEY);
   return { enrollment_id: id, approval_url: `${env.APP_ORIGIN}/approve.html#${ticket}`, request: ticket, poll_url: `${env.APP_ORIGIN}/api/v1/enrollments/${id}?poll_token=${encodeURIComponent(poll)}`, poll_token: poll, interval: POLL_INTERVAL, expires_in: ENROLLMENT_SECONDS };
 }
@@ -97,6 +103,7 @@ export async function describeEnrollment(request, env) {
   return {
     enrollment_id: data.id, device: withAttestation(data.device, data.attestation, Math.floor(Date.now() / 1000)), jkt: data.jkt, aud: data.aud, audiences: known, unknown_audiences: audiences.error ? audiences.error.message : null,
     grants: data.grants, descriptions: data.grants.map(describeGrant), lifetime_seconds: data.lifetime, return_origin: data.return_origin, expires_at: data.exp,
+    requested_by: data.requested_by ?? null, shared_origin: data.requested_by ? isSharedOrigin(data.requested_by) : false,
     status: decision.status, price_microdollars: price('issue')
   };
 }
@@ -113,7 +120,7 @@ export async function approveEnrollment(request, env, auth) {
     aud: body.aud ?? data.aud, grants: body.grants ?? data.grants, lifetime_seconds: body.lifetime_seconds ?? data.lifetime, ...(body.confirm ? { confirm: body.confirm } : {})
   }, { source: 'enrollment', chargeId: `enroll-${data.id}`, attestation: data.attestation, reinstate }));
   await rpc(env.ENROLLMENTS, data.id, 'put', { result: { status: 'approved', credential: issued.credential, cid: issued.cid, device_id: issued.device_id, account: auth.account } });
-  return { status: 'approved', credential: issued.credential, cid: issued.cid, device_id: issued.device_id, return_origin: data.return_origin, enrollment_id: data.id, cost_microdollars: issued.charged, balance_microdollars: issued.balance_microdollars };
+  return { status: 'approved', credential: issued.credential, cid: issued.cid, device_id: issued.device_id, return_origin: data.return_origin, ...(data.requested_by ? { requested_by: data.requested_by } : {}), enrollment_id: data.id, cost_microdollars: issued.charged, balance_microdollars: issued.balance_microdollars };
 }
 
 export async function denyEnrollment(request, env) {
