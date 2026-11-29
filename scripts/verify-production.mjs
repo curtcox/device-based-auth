@@ -19,4 +19,20 @@ await check('quote', async () => { const q = await json('/api/v1/quote?op=issue'
 await check('status list', async () => { const r = await fetch(`${origin}/status/v1/lists/0`); if (!r.ok || !(await r.text()).startsWith('ey')) throw new Error(String(r.status)); });
 await check('local auth refused', async () => { const r = await fetch(`${origin}/api/v1/account`, { headers: { Authorization: 'LocalDev x' } }); if (r.status !== 401) throw new Error(String(r.status)); });
 await check('home page', async () => { const r = await fetch(origin); if (!r.ok) throw new Error(String(r.status)); });
+await check('only the frame document may be framed (spec/frame.md §2)', async () => {
+  const home = await fetch(origin);
+  if (!home.headers.get('content-security-policy')?.includes("frame-ancestors 'none'") || home.headers.get('x-frame-options') !== 'DENY') throw new Error('home page is frameable');
+  const frame = await fetch(`${origin}/frame/v1/`);
+  const csp = frame.headers.get('content-security-policy') || '';
+  if (!frame.ok || !csp.includes('frame-ancestors *') || frame.headers.get('x-frame-options')) throw new Error('frame document headers');
+  for (const audience of ['https://cronly.org', 'https://subetha.us']) if (!csp.includes(audience)) throw new Error(`connect-src lacks ${audience}`);
+});
+await check('frame files match frame/integrity.json', async () => {
+  const integrity = await json('/frame/integrity.json');
+  for (const [release, files] of Object.entries(integrity)) for (const [name, hash] of Object.entries(files)) {
+    const bytes = await (await fetch(`${origin}/frame/${release}/${name}`)).arrayBuffer();
+    const digest = `sha384-${Buffer.from(await crypto.subtle.digest('SHA-384', bytes)).toString('base64')}`;
+    if (digest !== hash) throw new Error(`${release}/${name}`);
+  }
+});
 if (failures.length) process.exit(1);

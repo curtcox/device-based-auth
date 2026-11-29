@@ -34,7 +34,8 @@ src/                 Worker: index.js (API_ROUTES, the only dispatch table), api
 packages/verify/     @devicebasedauth/verify: JOSE, grants, net constraints, DPoP, status lists,
                      address lists, DNS, round-trip timing, events, verifier, site helpers, ReplayCacheDO
 packages/verify-python/ packages/verify-go/   Ports of the verifier; pass the same vectors
-packages/browser-sdk/ Browser SDK source (bundled to frontend/sdk/dba.js by scripts/build-sdk.mjs)
+packages/browser-sdk/ Browser SDK source (bundled to frontend/sdk/dba.js by scripts/build-sdk.mjs);
+                     frame/ is the embeddable frame (spec/frame.md), released to frontend/frame/vN/
 packages/cli/        dba CLI: lib.js re-exports the testable modules beside it; commands/ does the I/O
 spec/                Credential format, evaluation rules, events, conformance vectors
 frontend/            Static site (no build step). frontend/lib/verify/, frontend/sdk/dba.js,
@@ -65,6 +66,7 @@ Node 22+. `npm install` (an `.npmrc` sets `legacy-peer-deps`).
 | `npm run test:e2e` | Playwright browser tests (starts the local server). |
 | `npm run docs:generate` | Regenerate openapi.json, llms-full.txt, the browser copy of verify, and the SDK bundle. Tests fail on drift. |
 | `node scripts/build-sdk.mjs --release` | Cut an immutable `frontend/sdk/vX.Y.Z/` release (bump `VERSION` in `packages/browser-sdk/dba.js` first). |
+| `node scripts/build-frame.mjs --release` | Release the embeddable frame to an immutable `frontend/frame/v<release>/` (bump `RELEASE` in `packages/browser-sdk/frame/main.js` first; a test fails when the frame's sources changed since their release). |
 | `npm run vectors:generate` | Rewrite evaluation vectors (signature vectors only with `--resign`). |
 | `npm run status` | List the STATUS.md rows that are not done. |
 

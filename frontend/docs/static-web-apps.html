@@ -1,0 +1,137 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Static web apps — devicebasedauth.org</title>
+<meta name="description" content="Let a static web app on any origin call cronly.org, subetha.us and other registered audiences through the devicebasedauth.org frame, without ever holding a key or credential.">
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="/css/site.css">
+<script type="module" src="/js/docs.js"></script>
+</head>
+<body>
+<a class="skip-link" href="#main">Skip to content</a>
+<header class="site-header"><div class="bar"><a class="brand" href="/"><img src="/favicon.svg" alt="" width="26" height="26">devicebasedauth.org</a><nav class="site-nav" aria-label="Site"><a href="/docs/" aria-current="page">Docs</a><a href="/tools/">Tools</a><a href="/pricing.html">Pricing</a><a class="button small" href="/app.html">Dashboard</a></nav></div></header>
+<main id="main">
+<h1>Static web apps</h1>
+<p class="lead">A static page (on GitHub Pages, your own domain, anywhere) can call <code>cronly.org</code>, <code>subetha.us</code> and other registered audiences through the devicebasedauth.org <strong>frame</strong>. The frame holds the device key and the credential on devicebasedauth.org, signs each request, and hands your page only the response. Your page never sees a key, a credential or a proof. The normative rules are <a href="https://github.com/curtcox/device-based-auth/blob/main/spec/frame.md">spec/frame.md</a> (protocol v1).</p>
+<div class="docs-layout">
+<nav class="docs-toc" aria-label="On this page"><ol>
+<li><a href="#embed">Embed the frame</a></li>
+<li><a href="#connect">Connect</a></li>
+<li><a href="#requests">Make requests</a></li>
+<li><a href="#limits">Rules and limits</a></li>
+<li><a href="#keys">Keys, storage and shared origins</a></li>
+<li><a href="#forget">Disconnect and forget</a></li>
+<li><a href="#errors">Errors</a></li>
+<li><a href="#versions">Versions and integrity</a></li>
+</ol></nav>
+<div class="docs-body">
+<section id="embed">
+<h2>Embed the frame</h2>
+<p>Any origin may embed <code>https://devicebasedauth.org/frame/v1/</code>. Your page talks to it over a <code>MessagePort</code>: wait for the iframe's <code>load</code>, transfer one end of a channel with <code>{ dba: "frame", v: 1 }</code>, and send everything else on the port. The frame binds to the origin of that first message; it refuses opaque origins (sandboxed frames, <code>data:</code>) and any <code>http</code> origin other than <code>localhost</code>, <code>127.0.0.1</code> and <code>[::1]</code>, which count as development.</p>
+<pre class="code" id="embed-sample"><code>&lt;iframe id=&quot;dba&quot; src=&quot;https://devicebasedauth.org/frame/v1/&quot; title=&quot;devicebasedauth.org&quot;
+        style=&quot;display:none;width:100%;border:0&quot;&gt;&lt;/iframe&gt;
+&lt;script&gt;
+  const FRAME_ORIGIN = &#x27;https://devicebasedauth.org&#x27;;
+  const iframe = document.getElementById(&#x27;dba&#x27;);
+  const port = new Promise(resolve =&gt; iframe.addEventListener(&#x27;load&#x27;, () =&gt; {
+    const channel = new MessageChannel();
+    channel.port1.onmessage = event =&gt; {
+      const message = event.data;
+      // The frame asks to be seen while the person must act (consent, a gate, forget).
+      if (message.type === &#x27;show&#x27;) { iframe.style.display = &#x27;block&#x27;; iframe.style.height = `${message.height}px`; }
+      if (message.type === &#x27;hide&#x27;) iframe.style.display = &#x27;none&#x27;;
+      handle(message);  // your code: ready, status, connected, head, chunk, end, error
+    };
+    iframe.contentWindow.postMessage({ dba: &#x27;frame&#x27;, v: 1 }, FRAME_ORIGIN, [channel.port2]);
+    resolve(channel.port1);
+  }));
+  const send = async message =&gt; (await port).postMessage(message);
+&lt;/script&gt;</code></pre>
+<p>This exact code is the embedder in the frame's browser tests. Send <code>{ type: 'hello' }</code> to get <code>{ type: 'ready', v: 1, release, embedder, storage }</code>, and <code>{ type: 'status' }</code> for the state (<code>none</code>, <code>pending</code>, <code>active</code>, <code>gate_pending</code>, <code>revoked</code>) with the audiences, grants and expiry. Keep the iframe in the page while you use it; removing it ends the session and aborts its requests.</p>
+</section>
+
+<section id="connect">
+<h2>Connect</h2>
+<p>Call <code>connect</code> from a user action with the grants your app needs: 1–16 grants of <code>{ audience, actions, resources?, limits }</code>. Every grant needs <code>limits.spend_usd_per_month</code>. Time, place, network and gate rules are not yours to ask for; the person may add them when approving.</p>
+<pre class="code"><code>send({ type: &#x27;connect&#x27;, label: &#x27;Pages&#x27;, grants: [
+  { audience: &#x27;cronly.org&#x27;, actions: [&#x27;cronly:read&#x27;, &#x27;cronly:run&#x27;, &#x27;cronly:change&#x27;],
+    resources: [&#x27;job:pages--*&#x27;], limits: { spend_usd_per_month: 2 } },
+  { audience: &#x27;subetha.us&#x27;, actions: [&#x27;subetha:publish&#x27;, &#x27;subetha:subscribe&#x27;, &#x27;subetha:notify&#x27;],
+    resources: [&#x27;@me/pages_*&#x27;], limits: { spend_usd_per_month: 1 } }
+] });
+// → { type: &#x27;connected&#x27;, audiences, grants, expires_at } once approved (or at once when the
+//   stored credential already covers these grants), or { type: &#x27;error&#x27;, code: &#x27;consent_declined&#x27; }</code></pre>
+<p>If the credential the frame already holds for your origin covers the request, <code>connected</code> comes back at once. Otherwise the frame sends <code>show</code>: make the iframe visible at least <code>height</code> pixels tall. Its panel names your origin and what you asked for, and its button opens a <strong>top-level devicebasedauth.org window</strong>, where the person signs in, sees your origin first (with a warning on shared origins, below), may narrow the grants, and approves. Nothing is approved inside the iframe, so a page that hides or covers it can at most open a window the person sees.</p>
+<p><strong>Who pays:</strong> the person's devicebasedauth.org account. Each app origin enrolls its own device, so approving costs the issue price and each automatic renewal (at two thirds of the credential's lifetime, while your page is open) the renew price; see <a href="/pricing.html">Pricing</a>. Requests to cronly and subetha are paid on those sites as usual, within each grant's monthly cap.</p>
+<p>A wider request later is a new enrollment: the old credential keeps working until the person approves the new one, and is then revoked.</p>
+</section>
+
+<section id="requests">
+<h2>Make requests</h2>
+<p>Each <code>request</code> names an <code>id</code> (<code>[A-Za-z0-9_-]{1,64}</code>, unique among your open requests), a method, an absolute URL, optional headers and an optional body (a string, <code>ArrayBuffer</code> or typed array). The frame adds <code>Authorization: DBA</code>, a DPoP proof and, where the credential needs one, a confirmation; answers DPoP nonce challenges; and waits while a gate decides (its panel says so).</p>
+<pre class="code"><code>send({ type: &#x27;request&#x27;, id: &#x27;run-1&#x27;, method: &#x27;POST&#x27;,
+       url: &#x27;https://cronly.org/api/jobs/pages--nightly/run&#x27;,
+       headers: { &#x27;Content-Type&#x27;: &#x27;application/json&#x27;, &#x27;Idempotency-Key&#x27;: &#x27;run-1&#x27; },
+       body: JSON.stringify({ input: {} }) });
+// → { type: &#x27;head&#x27;, id: &#x27;run-1&#x27;, status: 200, headers: { &#x27;content-type&#x27;: … } }
+// → { type: &#x27;chunk&#x27;, id: &#x27;run-1&#x27;, bytes: Uint8Array }   (stream: true sends many, as they arrive)
+// → { type: &#x27;end&#x27;, id: &#x27;run-1&#x27; }                        or { type: &#x27;error&#x27;, id, code }
+send({ type: &#x27;abort&#x27;, id: &#x27;run-1&#x27; });                    // → { type: &#x27;error&#x27;, id, code: &#x27;aborted&#x27; }</code></pre>
+<p>Without <code>stream</code> the frame buffers the body (up to 4 MiB) and sends one <code>chunk</code>. With <code>stream: true</code> it sends chunks of at most 64 KiB as they arrive (for subetha's NDJSON subscriptions, for example), reading the next piece from the network only after posting the last one. HTTP errors from the audience are not frame errors: they arrive as <code>head</code> with their status. Response headers are those the browser lets the frame see (the CORS-safelisted ones and those the audience exposes, such as subetha's <code>x-cost-micros</code>), without <code>DPoP-Nonce</code>, <code>WWW-Authenticate</code> or <code>Set-Cookie</code>.</p>
+</section>
+
+<section id="limits">
+<h2>Rules and limits</h2>
+<table><thead><tr><th>Rule</th><th>Value</th></tr></thead><tbody>
+<tr><td>Destinations</td><td>The registered origin of an audience in the credential (<code>https://cronly.org</code>, <code>https://subetha.us</code>); development embedders may also reach audiences registered on <code>localhost</code>. Never devicebasedauth.org itself, and nothing else.</td></tr>
+<tr><td>Methods</td><td><code>GET</code>, <code>POST</code>, <code>PUT</code>, <code>PATCH</code>, <code>DELETE</code></td></tr>
+<tr><td>Request headers</td><td><code>Accept</code>, <code>Content-Type</code>, <code>Idempotency-Key</code>, <code>If-None-Match</code>, <code>Last-Event-ID</code>, <code>X-Dry-Run</code></td></tr>
+<tr><td>Actions never granted</td><td>Any <code>*:session</code> (signing in to a site), <code>cronly:secrets:write</code>, any <code>dba:</code> action, and wildcards</td></tr>
+<tr><td>Message from your page</td><td>1 MiB</td></tr>
+<tr><td>Open requests</td><td>16, of which 4 streaming</td></tr>
+<tr><td>Request body / buffered response</td><td>1 MiB / 4 MiB</td></tr>
+<tr><td>Chunk (streaming)</td><td>64 KiB</td></tr>
+</tbody></table>
+<p>Requests go out with <code>credentials: "omit"</code>, <code>redirect: "error"</code> and no referrer. An audience must allow <code>https://devicebasedauth.org</code> in CORS, with the headers <code>Authorization</code>, <code>DPoP</code> and <code>DBA-Confirmation</code>.</p>
+</section>
+
+<section id="keys">
+<h2>Keys, storage and shared origins</h2>
+<p>The frame runs the <a href="/docs/#browser">browser SDK</a> with one slot per embedder origin (<code>new DBA({ name: yourOrigin })</code>), so every app origin has its own non-extractable key and credential, and revoking one leaves the others alone. The dashboard labels the device with your origin and the browser. Browsers also partition the frame's storage by the top-level site, so the same app embedded under two sites gets two devices. Where the browser gives the frame no IndexedDB (some private windows), the key lives in memory, <code>ready.storage</code> is <code>"session"</code>, and the panel says the device lasts only while the tab is open.</p>
+<p><strong>Shared origins.</strong> Many apps can be served from one origin, such as <code>https://you.github.io</code>. The frame cannot tell them apart, so <code>status.shared_origin</code> is <code>true</code> there and the approval page warns that every app on that origin can use the device. Prefer an origin of your own.</p>
+</section>
+
+<section id="forget">
+<h2>Disconnect and forget</h2>
+<p><code>disconnect</code> aborts your open requests (each reports <code>aborted</code>) and drops the credential from memory; it stays stored, so the next <code>connect</code> with the same grants needs no approval. <code>forget</code> shows the panel with a button that opens a devicebasedauth.org window; when the person confirms there, the frame revokes the credential everywhere (<code>POST /api/v1/self/revoke</code>), deletes the key and reports <code>status</code> <code>revoked</code>. The person can also revoke your app's device from their dashboard at any time.</p>
+</section>
+
+<section id="errors">
+<h2>Errors</h2>
+<p><code>{ type: 'error', id?, code, message }</code>; <code>message</code> is fixed text per code and never contains a credential, proof, URL query or response body.</p>
+<table><thead><tr><th>Code</th><th>Meaning</th></tr></thead><tbody>
+<tr><td><code>unknown_type</code></td><td>The message type is not part of protocol v1.</td></tr>
+<tr><td><code>limit_exceeded</code></td><td>A limit above, a bad or duplicate request id, or a second <code>connect</code> or <code>forget</code> while one is open.</td></tr>
+<tr><td><code>not_connected</code></td><td>No usable credential yet: send <code>connect</code>.</td></tr>
+<tr><td><code>forbidden_destination</code>, <code>forbidden_header</code></td><td>The URL, method or body, or a header, is outside the rules.</td></tr>
+<tr><td><code>forbidden_action</code></td><td>A grant the frame never asks for, or a grant without a spend cap.</td></tr>
+<tr><td><code>consent_declined</code>, <code>enrollment_expired</code></td><td>The person declined, or did not decide within 15 minutes.</td></tr>
+<tr><td><code>gate_denied</code>, <code>gate_timeout</code></td><td>A gate refused the request, or did not decide in time.</td></tr>
+<tr><td><code>revoked</code></td><td>The device was forgotten; <code>connect</code> again to enroll a new one.</td></tr>
+<tr><td><code>storage_unavailable</code>, <code>network_error</code></td><td>The frame could not keep or use the key, or the request failed before a response.</td></tr>
+<tr><td><code>response_too_large</code>, <code>aborted</code></td><td>A buffered response over 4 MiB, or a request you aborted (or disconnected).</td></tr>
+</tbody></table>
+</section>
+
+<section id="versions">
+<h2>Versions and integrity</h2>
+<p><code>/frame/v1/</code> never changes once released; fixes ship as <code>/frame/v1.1/</code>, … and <code>ready.release</code> names the exact release. The SHA-384 of every file of every release is published at <a href="/frame/integrity.json"><code>/frame/integrity.json</code></a>. A change an embedder could notice would be a new protocol, <code>/frame/v2/</code>, served beside v1.</p>
+</section>
+</div>
+</div>
+</main>
+<footer class="site-footer"><div class="bar"><span>devicebasedauth.org</span><a href="/docs/">Docs</a><a href="/tools/">Developer tools</a><a href="/pricing.html">Pricing</a><a href="/app.html">Dashboard</a><a href="/openapi.json">OpenAPI</a><a href="/llms.txt">llms.txt</a><a href="/terms.html">Terms</a><a href="/privacy.html">Privacy</a><a href="/sitemap.html">Site map</a><a href="https://github.com/curtcox/device-based-auth">Source</a></div></footer>
+</body>
+</html>

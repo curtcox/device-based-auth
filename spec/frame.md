@@ -1,7 +1,7 @@
 # Embeddable frame, protocol version 1
 
-Status: **draft, not implemented** (STATUS S16). Nothing below is served yet; the site still sends
-`frame-ancestors 'none'` on every page. The first consumer is Fragment Kit's `src/connect/`
+Status: **implemented, release 1.0** at `/frame/v1/` (STATUS S16); not yet deployed. Source:
+`packages/browser-sdk/frame/`; release with `node scripts/build-frame.mjs --release`. The first consumer is Fragment Kit's `src/connect/`
 (its `docs/contracts.md`, "Services"), which uses the frame to reach cronly.org and subetha.us.
 
 The key words MUST, MUST NOT, SHOULD and MAY are used as in RFC 2119.
@@ -23,10 +23,17 @@ receives a credential, a DPoP proof or a key.
 - `/frame/v1/` (`index.html` and the scripts it loads) is immutable once released, like
   `/sdk/vX.Y.Z/`. Fixes ship as `/frame/v1.N/`; `/frame/v1/` stays byte-identical. The SHA-384 of
   each release's files is published in `frontend/frame/integrity.json`.
-- Responses under `/frame/` MUST send `Content-Security-Policy` with `frame-ancestors *` and
-  otherwise the site's policy, with `connect-src` limited to `'self'` and the registered origins
-  of first-party and registered audiences (§6). Every other path keeps `frame-ancestors 'none'`
-  and `X-Frame-Options: DENY`; a test MUST check both.
+- The frame document (`/frame/vN/` and `/frame/vN/index.html`) MUST send
+  `Content-Security-Policy` with `frame-ancestors *` and no `X-Frame-Options`. Its policy is the
+  site's narrowed to what the frame needs: `default-src 'none'; script-src 'self'; style-src
+  'self'; img-src 'self' data:; connect-src 'self' <origins>; frame-ancestors *; base-uri 'none';
+  form-action 'none'; object-src 'none'`, where `<origins>` are the registered origins (§5.1) of
+  every registered audience except devicebasedauth.org. The Worker computes the list from the
+  registry (`/frame/*` runs the Worker first) and caches it for five minutes, so a newly
+  registered audience becomes reachable within that time. Above 300 audiences it lists `https:`
+  and the loopback hosts instead; the destination lock (§5.1) remains the control.
+- Every other path keeps `frame-ancestors 'none'` and `X-Frame-Options: DENY`, including the
+  top-level forget confirmation `/frame/vN/forget.html` (§8); a test MUST check both.
 - The frame uses no cookies and sends `Referrer-Policy: no-referrer`.
 - Any origin MAY embed the frame (decision recorded in Fragment Kit's services plan, D1).
   Per-origin keys (§7) and per-origin consent (§8) are the controls, not an embedder allowlist.
@@ -39,17 +46,27 @@ receives a credential, a DPoP proof or a key.
 2. The frame accepts the **first** such message only, and only when `event.source ===
    window.parent`. It records `event.origin` as the **embedder origin**. It MUST refuse an
    opaque origin (`"null"`) and any scheme other than `https`, except `http://localhost`,
-   `http://127.0.0.1` and `http://[::1]` with any port, which it marks as development.
+   `http://127.0.0.1` and `http://[::1]` with any port, which it marks as development. It
+   refuses by closing the transferred port without a reply; a refused handshake still uses up
+   the first message, so the frame stays inert.
 3. Where `location.ancestorOrigins` exists, its first entry MUST equal the embedder origin.
-4. All further messages travel on the port. The frame ignores `window` messages after the first.
+4. All further messages travel on the port. The frame ignores `window` messages from the
+   embedder after the first. The only other `window` messages it acts on come from its own
+   top-level popups on devicebasedauth.org: the approval page's result (as the SDK's `enroll`
+   hears it, checked by origin and enrollment id) and the forget confirmation (§8, checked by
+   origin, popup window and a fresh id).
 
-The session ends when either side closes the port or the embedder removes the iframe. The frame
-then aborts every request (§5.4).
+The session ends when the embedder removes the iframe (the frame document unloads), when it
+sends `disconnect`, or when the port's `close` event fires in browsers that fire one (no current
+browser does, so an embedder that closes its port without `disconnect` leaves open requests
+running until the iframe goes away). The frame then aborts every request (§5.4).
 
 ## 4. Messages
 
 Every message is a structured-clone object `{ "type": <string>, ... }`. Unknown types get
-`{ "type": "error", "code": "unknown_type" }`. Limits, each refused with `limit_exceeded`:
+`{ "type": "error", "code": "unknown_type" }`. Limits, each refused with `limit_exceeded`
+(sizes count strings as UTF-8 and binary values by `byteLength`; nesting deeper than 16 levels is
+refused too):
 
 | Limit | Value |
 | --- | --- |
@@ -58,7 +75,9 @@ Every message is a structured-clone object `{ "type": <string>, ... }`. Unknown 
 | Open requests per session | 16, of which at most 4 streaming (§5.3) |
 | Request body | 1 MiB |
 | Non-streaming response body | 4 MiB, else the request fails with `response_too_large` |
-| Chunk sent to the embedder | 64 KiB |
+| Chunk sent to the embedder (streaming; a buffered body is one chunk) | 64 KiB |
+| Headers in a request | 16 |
+| `connect` or `forget` in progress | 1 (a second one is refused) |
 
 ### 4.1 Embedder → frame
 
@@ -78,7 +97,7 @@ Every message is a structured-clone object `{ "type": <string>, ... }`. Unknown 
 | --- | --- |
 | `ready` | `v: 1`, `release` (e.g. `"1.0"`), `embedder` (the recorded origin), `storage`: `"persistent"` or `"session"` (§7) |
 | `status` | `state`: `none`, `pending`, `active`, `gate_pending`, `revoked`; `audiences`; `grants` (as issued, without the credential); `expires_at`; `shared_origin` (§8) |
-| `show` | `reason`: `consent`, `enroll`, `approve`, `gate`, `confirm_forget`; `height` (CSS px). The embedder MUST make the iframe visible and at least that tall until `hide` |
+| `show` | `reason`: `consent`, `enroll`, `approve`, `gate`, `confirm_forget`; `height` (CSS px). The embedder MUST make the iframe visible and at least that tall until `hide`. Sent again with a new `height` when the panel's height changes while shown (release 1.0 does not use `enroll`) |
 | `hide` | — |
 | `connected` | `audiences`, `grants`, `expires_at` |
 | `head` | `id`, `status`, `headers` (filtered, §5.2) |
@@ -90,17 +109,20 @@ Every message is a structured-clone object `{ "type": <string>, ... }`. Unknown 
 
 ### 5.1 Policy
 
-The frame MUST refuse a `request` (code `forbidden_destination`) unless all of these hold:
+The frame MUST refuse a `request` unless all of these hold:
 
-- the session is `active`;
+- the session is `active` or `gate_pending` (else `not_connected`, or `revoked` after `forget`);
 - `url` parses, uses `https`, has no credentials, and its origin is exactly the registered origin
   of an audience in the credential's `aud` (for example `https://cronly.org` for `cronly.org`,
-  `https://subetha.us` for `subetha.us`). Development embedders MAY also reach audiences
-  registered with a loopback origin;
-- `method` is `GET`, `POST`, `PUT`, `PATCH` or `DELETE`;
-- every header name in `headers` is on the allowlist `Accept`, `Content-Type`, `Idempotency-Key`,
-  `If-None-Match`, `Last-Event-ID`, `X-Dry-Run`. The embedder MUST NOT set `Authorization`, `DPoP`,
-  `DBA-Confirmation`, `Cookie` or any other header.
+  `https://subetha.us` for `subetha.us`); the registered origin of a loopback audience name
+  (`localhost:8790`, `app.localhost`) is `http://<name>`, which only development embedders MAY
+  reach. Never devicebasedauth.org's own origin (else `forbidden_destination`);
+- `method` is `GET`, `POST`, `PUT`, `PATCH` or `DELETE`, and `body` is absent, a string, an
+  `ArrayBuffer` or a typed array, with no body on `GET` (else `forbidden_destination`);
+- `headers` is a plain object whose every name is on the allowlist `Accept`, `Content-Type`,
+  `Idempotency-Key`, `If-None-Match`, `Last-Event-ID`, `X-Dry-Run`, with string values (else
+  `forbidden_header`). The embedder MUST NOT set `Authorization`, `DPoP`, `DBA-Confirmation`,
+  `Cookie` or any other header.
 
 The frame calls `fetch` with `credentials: "omit"`, `redirect: "error"`, `referrerPolicy:
 "no-referrer"` and the embedder's `AbortSignal` equivalent.
@@ -111,25 +133,33 @@ The frame adds `Authorization: DBA <credential>`, a DPoP proof for the method an
 confirmation where a grant requires one, exactly as the SDK's `fetchWithGates` does. It answers
 `401 use_dpop_nonce` by retrying with the nonce (bounded by the grant's `samples`). On
 `gate_pending` it posts `status` with `gate_pending` and `show { reason: "gate" }`, waits as the SDK
-does, and either continues or ends the request with `gate_denied` or `gate_timeout`.
+does, and either continues or ends the request with `gate_denied` (the audience answered
+`gate_denied` or `step_up_denied`) or `gate_timeout` (still `gate_pending` after the SDK's five
+minutes); a credential issued with `confirm` waits for its confirmation the same way.
 
-Response headers passed to the embedder are limited to `Content-Type`, `Content-Length`, `ETag`,
-`Retry-After`, and the headers the audience exposes to other origins through
-`Access-Control-Expose-Headers` (for example subetha's `x-cost-micros` and `x-message-id`). `DPoP-Nonce`,
-`WWW-Authenticate` and `Set-Cookie` are never passed. Bodies are passed unchanged; the frame does
-not parse them.
+Response headers passed to the embedder are those the browser lets the frame read: the
+CORS-safelisted response headers (`Content-Type`, `Content-Length`, …) and the headers the
+audience exposes to other origins through `Access-Control-Expose-Headers` (`ETag`, `Retry-After`,
+subetha's `x-cost-micros` and `x-message-id`, …). `DPoP-Nonce`, `WWW-Authenticate` and
+`Set-Cookie` are never passed. Names are lower-case. Bodies are passed unchanged; the frame does
+not parse them (it reads a 403 body only after a gate wait, to tell denial from timeout).
 
 ### 5.3 Streaming
 
 With `stream: true` the frame sends `head`, then `chunk` messages as bytes arrive, then `end`.
 Streams have no total size limit but count against the 4-stream limit, and the frame MUST apply
-backpressure by reading no faster than the port drains. Without `stream`, the frame buffers the
-body (4 MiB limit) and sends one `chunk` and `end`.
+backpressure: it holds at most one network read per stream, and reads the next one only after
+posting every chunk of the last (transferring the bytes) and yielding a task, so a slow network
+or a busy frame slows the upstream read through flow control. A port's queue on the embedder's
+side cannot be observed, so an embedder that cannot keep up SHOULD `abort`. Without `stream`, the
+frame buffers the body (4 MiB limit, checked against `Content-Length` first) and sends `head`,
+one `chunk` (possibly empty) and `end` only once the whole body has arrived.
 
 ### 5.4 Abort
 
-`abort { id }`, closing the port, or `disconnect` aborts the fetch. The frame sends
-`error { id, code: "aborted" }` for each request it aborts at the embedder's request.
+`abort { id }`, `disconnect`, the end of the session (§3) or `forget` aborts the fetch. The frame
+sends `error { id, code: "aborted" }` for each request it aborts at the embedder's request
+(`abort`, `disconnect`, `forget`). An `abort` for an unknown id is ignored.
 
 ## 6. Grants
 
@@ -141,20 +171,29 @@ body (4 MiB limit) and sends one `chunk` and `end`.
   (`cronly:read`, `subetha:publish`, …);
 - `resources` follow `spec/evaluation.md` §3.2 and the audience's own syntax (cronly
   `job:<prefix>*`, subetha topics such as `@me/<prefix>_*`);
-- `limits.spend_usd_per_month` is REQUIRED for any audience with billable actions;
-- `when`, `where`, `net` and `require` are not accepted from the embedder in v1. The user MAY add
-  them on the approval page.
+- `limits.spend_usd_per_month` is REQUIRED for any audience with billable actions. The frame
+  cannot tell which audiences have them, so in v1 every grant MUST carry it; `limits.uses` is
+  also accepted;
+- `when`, `where`, `net` and `require` are not accepted from the embedder in v1 (refused with
+  `forbidden_action`). The user MAY add them on the approval page;
+- the grants name at most 8 audiences (the credential's limit).
 
 Session actions (`cronly:session`, `subetha:session`, any `*:session`) and secret-writing actions
 (`cronly:secrets:write`) MUST be refused with `forbidden_action`: an embedded app never manages the
-account or stores secrets through the frame.
+account or stores secrets through the frame. So are devicebasedauth.org's own actions (`dba:*`) and
+audience (§10), wildcard actions, and grants that fail `spec/evaluation.md` validation.
 
 ### 6.2 Reuse
 
-If the stored credential for this embedder covers every requested grant (same or narrower
-actions, resources and limits) and is not revoked, `connect` returns `connected` without asking.
+If the stored credential for this embedder covers every requested grant and has not expired,
+`connect` returns `connected` without asking. A requested grant is covered by one stored grant
+with the same or wider actions and resources, a `spend_usd_per_month` at least as high (or none),
+and the same `limits.uses`; `when`, `where`, `net` and `require` the person added on approval stay
+as they are. A credential found stored makes the session `active` when the frame starts.
 Otherwise the frame starts consent (§8). A credential never widens in place; a wider request is a
-new enrollment that replaces the old one after approval, and the old credential is revoked.
+new enrollment, with a new key in a separate SDK slot, that replaces the old one after approval,
+and the old credential is revoked. Declining keeps the old credential; an approval that arrives
+after the person cancelled in the panel is revoked at once.
 
 ## 7. Keys and storage
 
@@ -164,9 +203,11 @@ new enrollment that replaces the old one after approval, and the old credential 
   embedder origin). Apps on one site (for example `*.hashbin.page`) still get separate keys
   because the name differs.
 - The frame MAY call `document.requestStorageAccess({ indexedDB: true })` from a click in its own
-  panel where supported. Where IndexedDB is unavailable it keeps a session-only key in memory,
-  reports `storage: "session"` and says on its panel that the device lasts only for this tab.
-- The device label on the dashboard is the embedder origin and the browser name.
+  panel where supported; release 1.0 does not, and uses the partitioned storage it is given.
+  Where IndexedDB cannot be opened it keeps a session-only key in memory, reports
+  `storage: "session"` and says on its panel that the device lasts only for this tab.
+- The device label on the dashboard is the embedder origin and the browser name, as
+  `https://app.example (Chrome on macOS)`.
 
 ## 8. Consent, enrollment and approval
 
@@ -175,14 +216,22 @@ new enrollment that replaces the old one after approval, and the old credential 
   approval popup. A page that hides or overlays the iframe can therefore at most open a popup the
   user sees. The panel MUST NOT approve, spend or revoke on a click inside the iframe alone.
 - The enrollment request carries a new field **`requested_by`** (the embedder origin; validated
-  like `return_origin`). `return_origin` stays `https://devicebasedauth.org`. The approval page
+  like `return_origin`: `https`, or `http` on `localhost`, `127.0.0.1` or `[::1]`, which both now
+  accept). `return_origin` stays `https://devicebasedauth.org`. The approval page
   shows `requested_by` prominently above the grants, the price of the enrollment, and that the
   user's account pays it (Fragment Kit services plan, D6).
 - **Shared origins.** When the embedder's host is on the frame's list of hosts that serve many
-  apps from one origin (at least `*.github.io`), `status.shared_origin` is `true` and the approval
-  page warns that every app on that origin can use this device.
-- `forget` shows `confirm_forget`; after the user confirms in the popup, the frame revokes the
-  credential (`POST /api/v1/self/revoke`, as the SDK's `revoke`) and deletes the key.
+  apps from one origin (release 1.0: `github.io`, `gitlab.io`, `codeberg.page`, `bitbucket.io`,
+  `srht.site` and their subdomains), `status.shared_origin` is `true`, the panel says so, and the
+  approval page warns that every app on that origin can use this device. The enrollment
+  description (`POST /api/v1/enrollments/describe`) returns `requested_by` and `shared_origin`.
+- `forget` shows `confirm_forget`; the panel's button opens the top-level page
+  `/frame/vN/forget.html` (with a fresh id and the embedder origin in its fragment). When the user
+  confirms there, it posts `{ source: "devicebasedauth-frame", type: "forget", nonce, confirmed }`
+  to its opener; the frame then revokes the credential (`POST /api/v1/self/revoke`, as the SDK's
+  `revoke`), deletes the key, and posts `status` with `revoked`. Declining ends with
+  `error { code: "consent_declined" }`. Declining consent in the panel does the same for
+  `connect`.
 
 ## 9. Errors
 
@@ -211,9 +260,12 @@ or response body. HTTP error responses from an audience are not frame errors: th
 The test suite (Vitest for the protocol, Playwright with a second loopback origin as embedder)
 MUST cover: header policy on `/frame/` and elsewhere; first-message binding, opaque and
 non-HTTPS refusal; every limit in §4; destination, method and header refusals; session and
-secret actions refused; reuse and replacement in §6.2; no secret in any message; abort on port
-close; streaming backpressure; `requested_by` on the approval page; the shared-origin warning;
-`forget` revoking the credential.
+secret actions refused; reuse and replacement in §6.2; no secret in any message; abort on the end
+of the session (`disconnect` and removing the iframe in browsers; the port's `close` in unit
+tests); streaming backpressure; `requested_by` on the approval page; the shared-origin warning;
+`forget` revoking the credential. They live in `packages/browser-sdk/frame/*.test.js`,
+`src/frame-headers.test.js`, `scripts/build-frame.test.js` and `frontend/tests/frame.spec.js`; the
+browser tests run the embedding code published on the "Static web apps" docs page.
 
 ## 12. Versions
 

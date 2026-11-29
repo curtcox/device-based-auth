@@ -4,7 +4,7 @@ import { separateVisitors, signIn, uniqueName, usd } from './helpers.js';
 
 separateVisitors();
 
-const PAGES = ['/', '/app.html', '/approve.html', '/authorize.html', '/pricing.html', '/docs/', '/tools/', '/tools/inspector.html', '/tools/playground.html', '/tools/builder.html', '/tools/signer.html', '/tools/explorer.html', '/terms.html', '/privacy.html', '/sitemap.html'];
+const PAGES = ['/', '/app.html', '/approve.html', '/authorize.html', '/pricing.html', '/docs/', '/docs/static-web-apps.html', '/tools/', '/tools/inspector.html', '/tools/playground.html', '/tools/builder.html', '/tools/signer.html', '/tools/explorer.html', '/terms.html', '/privacy.html', '/sitemap.html'];
 
 test('serves every page with security headers', async ({ request }) => {
   for (const path of PAGES) {
@@ -52,7 +52,7 @@ test('pricing page lists live prices and the calculator follows the inputs', asy
 
 test('pages fit a phone screen without horizontal scrolling', async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
-  for (const path of ['/', '/pricing.html', '/docs/', '/docs/devices.html', '/tools/', '/tools/inspector.html', '/tools/playground.html', '/tools/builder.html', '/tools/signer.html', '/terms.html']) {
+  for (const path of ['/', '/pricing.html', '/docs/', '/docs/devices.html', '/docs/static-web-apps.html', '/tools/', '/tools/inspector.html', '/tools/playground.html', '/tools/builder.html', '/tools/signer.html', '/terms.html']) {
     await page.goto(path);
     await page.waitForLoadState('networkidle');
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth), path).toBe(true);

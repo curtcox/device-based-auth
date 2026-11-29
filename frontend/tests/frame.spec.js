@@ -17,33 +17,35 @@ const seen = []; const streams = [];
 
 const listen = server => new Promise(resolve => server.listen(0, () => resolve(server.address().port)));
 
-/** The embedder page: a minimal client of protocol v1 that records every message. */
+/**
+ * The embedder page: the embedding code from the "Static web apps" docs page (so the published
+ * sample is what these tests run), pointed at the local frame, plus a recorder of every message
+ * and a second handshake that the frame must ignore.
+ */
+let sample = '';
 const embedderPage = ({ sandboxed = false } = {}) => `<!doctype html><meta charset="utf-8"><title>Embedder</title>
 <h1>Embedder</h1>
-${sandboxed ? `<iframe id="inner" sandbox="allow-scripts" srcdoc="${clientScript().replace(/"/g, '&quot;')}"></iframe>` : clientScript()}`;
-const clientScript = () => `<iframe id="dba" src="${FRAME}" title="devicebasedauth.org" style="display:none;width:100%;border:0"></iframe>
+${sandboxed ? `<iframe id="inner" sandbox="allow-scripts" srcdoc="${clientScript().replace(/&/g, '&amp;').replace(/"/g, '&quot;')}"></iframe>` : clientScript()}`;
+const clientScript = () => `<script>window.log = []; window.handle = m => window.log.push(m);</script>
+${sample}
 <script>
-window.log = [];
-const iframe = document.getElementById('dba');
-iframe.addEventListener('load', () => {
-  const channel = new MessageChannel();
-  window.port = channel.port1;
-  channel.port1.onmessage = event => {
-    const m = event.data; window.log.push(m);
-    if (m.type === 'show') { iframe.style.display = 'block'; iframe.style.height = m.height + 'px'; }
-    if (m.type === 'hide') iframe.style.display = 'none';
-  };
-  iframe.contentWindow.postMessage({ dba: 'frame', v: 1 }, 'http://localhost:8787', [channel.port2]);
-  // A second handshake is ignored.
+window.send = send;
+port.then(p => {
+  window.port = p;
   const second = new MessageChannel(); window.second = []; second.port1.onmessage = e => window.second.push(e.data);
-  iframe.contentWindow.postMessage({ dba: 'frame', v: 1 }, 'http://localhost:8787', [second.port2]);
+  iframe.contentWindow.postMessage({ dba: 'frame', v: 1 }, FRAME_ORIGIN, [second.port2]);
   second.port1.postMessage({ type: 'hello' });
-  channel.port1.postMessage({ type: 'hello' });
+  send({ type: 'hello' });
 });
-window.send = m => window.port.postMessage(m);
 </script>`;
 
 test.beforeAll(async ({ request }) => {
+  const docs = await (await request.get('/docs/static-web-apps.html')).text();
+  const code = docs.match(/<pre class="code" id="embed-sample"><code>([\s\S]*?)<\/code><\/pre>/)[1];
+  sample = code.replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&quot;/g, '"').replace(/&#x27;/g, "'").replace(/&amp;/g, '&')
+    .replace("'https://devicebasedauth.org'", "'http://localhost:8787'").replace('https://devicebasedauth.org/frame/v1/', FRAME);
+  expect(sample).toContain(FRAME);
+  expect(sample).toContain("'http://localhost:8787'");
   embedder = createServer((req, res) => {
     res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8' });
     res.end(embedderPage({ sandboxed: req.url.startsWith('/sandboxed') }));
@@ -98,7 +100,7 @@ test('serves the frame document frameable by any origin and nothing else', async
   expect(frame.headers()['content-security-policy']).toContain(`http://localhost:${audiencePort}`);
   expect(frame.headers()['x-frame-options']).toBeUndefined();
   expect(frame.headers()['referrer-policy']).toBe('no-referrer');
-  for (const path of ['/frame/v1/forget.html', '/', '/approve.html']) {
+  for (const path of ['/frame/v1/forget.html', '/', '/approve.html', '/docs/static-web-apps.html']) {
     const response = await request.get(path);
     expect(response.headers()['content-security-policy'], path).toContain("frame-ancestors 'none'");
     expect(response.headers()['x-frame-options'], path).toBe('DENY');
