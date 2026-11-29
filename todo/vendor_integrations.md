@@ -550,5 +550,11 @@ Pass-through: Google Workspace Scaled Tier per-call charges, only on routes that
   `frontend/tests/authorize.spec.js`). Decisions: the silent path needs no recent sign-in because it
   grants nothing new, and it never narrows the record (a client asking for less keeps what the
   owner allowed); the other sites get only their defaults, never writes.
+- **2026-11-29, fake MCP client (VX14).** `test-utils/fakes/mcp-client.js` drives any
+  known-client profile (CIMD or dynamic registration, loopback on a new port, PKCE, RFC 9207 `iss`,
+  rotating or stable refresh); `src/fake-clients.test.js` runs every `KNOWN_CLIENTS` row against
+  every connector site: one consent, the other sites without a screen, offline verification at each
+  site and refusal at the others, refresh, and a replayed refresh token. Not yet: running the same
+  driver against the sibling sites in the J9 local stack (needs them running).
 - **Next**: a live round trip with Claude; `setup-dba` in its own repository; the wave-0 proof
   sample.
