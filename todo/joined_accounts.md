@@ -445,6 +445,10 @@ sibling's own STATUS (hashbin, cronly) or PLAN.md (subetha).
 - **GitHub** as a fifth party (App-brokered access, Actions OIDC, GitHub events, provenance,
   org/team requirements) is planned separately in [github_integration.md](github_integration.md)
   (STATUS B12); it reuses J2 service credentials, J6 job credentials and the J7 envelope.
+- **Anthropic and Claude** (connectors with DBA as authorization server, agents, a Claude broker
+  with Linked billing, Anthropic links by workload identity, artifacts republished on hashbin) are
+  planned in [anthropic_integration.md](anthropic_integration.md) (STATUS B13); they reuse J2, J5,
+  J6 and J7.
 - **Teams/shared accounts** remain out of scope on every site (cronly master plan lists them as
   deliberately left out); joined accounts are one person's.
 
