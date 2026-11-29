@@ -7,6 +7,7 @@ import { API_ROUTES } from '../src/index.js';
 import { openapi } from '../src/services/openapi.js';
 
 const SOURCES = [
+  ['spec/conventions.md', 'Building across sites: shared conventions'],
   ['spec/credential.md', 'Credential format'],
   ['spec/evaluation.md', 'Grant evaluation'],
   ['docs/business/pricing.md', 'Prices and why']

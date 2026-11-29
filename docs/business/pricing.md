@@ -25,6 +25,8 @@ Re-count `OPERATIONS` whenever a handler adds a Durable Object call or a storage
   after refunds/disputes; 1.5 = minimum margin), so the floor is `ceil(1.5 × ceil(cost) / 0.92)`.
   Included Cloudflare allowances are ignored.
 
+Joined reads and opt-in hourly cache-only alert checks use `joined_read` (14 µ$). Sibling summary refreshes are charged separately: Hashbin 1¢ per refresh (owner-approved 2026-11-29); Cronly/Subetha normal read prices. Failed refresh attempts are also cached for 60 seconds so polling cannot multiply sibling charges.
+
 ## Unit rates (µ$)
 
 | Resource | µ$ |

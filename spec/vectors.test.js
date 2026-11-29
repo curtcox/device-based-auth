@@ -14,7 +14,7 @@ describe('evaluation vectors', () => {
 
 describe('credential vectors', () => {
   for (const c of credentials.credentials) it(c.name, async () => {
-    const outcome = await verifyCredential(c.jws, { jwks: credentials.jwks, issuer: credentials.issuer, audience: c.audience, now: c.now }).then(() => ({ valid: true }), e => ({ valid: false, code: e.code }));
+    const outcome = await verifyCredential(c.jws, { jwks: credentials.jwks, issuer: credentials.issuer, audience: c.audience, now: c.now, typ: c.typ || 'device' }).then(() => ({ valid: true }), e => ({ valid: false, code: e.code }));
     expect(outcome).toEqual(c.expected);
   });
   for (const c of credentials.proofs) it(`proof: ${c.name}`, async () => {

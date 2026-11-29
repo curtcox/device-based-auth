@@ -1,10 +1,10 @@
 import { api } from './api.js';
 import { h, money, notice, replace, date } from './html.js';
-import { state, errorBox, busy, render, flash } from './dashboard.js';
+import { state, view, errorBox, busy, render, flash } from './dashboard.js';
 
 /** Joined sites: all upstream text is rendered through text nodes, never HTML. */
-export async function sitesView() {
-  const data = await api('/api/v1/joined');
+export async function sitesView(options = {}) {
+  const data = await api(`/api/v1/joined${options.fresh ? '?fresh=1' : ''}`);
   const chosen = new Set(data.service_credential?.sites || []);
   const feedback = h('div', { role: 'status' });
   const form = h('form', { class: 'stack', id: 'joined-consent' });
@@ -21,7 +21,7 @@ export async function sitesView() {
       h('a', { href: site.link_url, target: '_blank', rel: 'noopener' }, 'Open site to link your DBA account'));
     return card;
   });
-  form.append(...cards, h('p', { class: 'muted small' }, `Enabling or changing sharing costs ${money(state.config.prices.issue)}; automatic renewal costs ${money(state.config.prices.renew)} every 30 days while recently used. Each joined read costs ${money(state.config.prices.joined_read)}, including this page; siblings charge their normal read prices on refresh. Their summaries are cached for 60 seconds.`),
+  form.append(...cards, h('p', { class: 'muted small' }, `Enabling or changing sharing costs ${money(state.config.prices.issue)}; automatic renewal costs ${money(state.config.prices.renew)} every 30 days while recently used. Each joined read costs ${money(state.config.prices.joined_read)}, including this page; Hashbin charges 1¢ per refresh; other siblings charge their normal read prices. Their summaries are cached for 60 seconds.`),
     h('div', { class: 'actions' }, h('button', { type: 'submit' }, 'Save balance sharing'),
       h('button', { type: 'button', class: 'secondary', onclick: async event => {
         await busy(event.currentTarget.parentNode, async () => {
@@ -38,13 +38,32 @@ export async function sitesView() {
       } catch (error) { replace(feedback, errorBox(error)); }
     });
   });
-  return h('div', { class: 'stack' }, h('h1', {}, 'Sites'),
+  return h('div', { class: 'stack' }, h('h1', {}, 'Sites'), data.local_stub ? notice('warn', 'Local simulation: sibling balances are fictional. No sibling account is read or charged.') : null,
     h('p', {}, 'Total reported balance: ', h('strong', { id: 'joined-total' }, money(data.total_balance_microdollars))),
     h('p', { class: 'muted' }, `Sharing is ${data.state}. A missing site is excluded from the total; stale balances may have changed.`),
     ...data.errors.map(e => notice('warn', `${e.site}: ${e.code}. Last available data is shown when possible.`)), form, feedback,
     h('button', { type: 'button', class: 'secondary', onclick: async event => {
       await busy(event.currentTarget.parentNode, async () => {
-        try { await api('/api/v1/joined?fresh=1'); await render(); } catch (error) { replace(feedback, errorBox(error)); }
+        try { replace(view, await sitesView({ fresh: true })); } catch (error) { replace(feedback, errorBox(error)); }
       });
-    } }, 'Refresh site balances'));
+    } }, 'Refresh site balances'), data.state === 'active' ? thresholdsForm(data, feedback) : null);
+}
+
+
+/** Thresholds explicitly opt into metered monitoring; cache checks never fetch a sibling. */
+function thresholdsForm(data, feedback) {
+  const inputs = data.sites.map(site => h('label', {}, site.site, h('input', { name: site.site, type: 'number', min: 0, step: 1, placeholder: 'Off', value: data.thresholds?.[site.site] ?? '' })));
+  const form = h('form', { class: 'card stack', id: 'joined-thresholds' }, h('h2', {}, 'Low-balance alerts'),
+    h('p', { class: 'muted small' }, `Each hourly cache check costs ${money(state.config.prices.joined_read)}; email notices cost ${money(state.config.prices.notice)} when enabled. No sibling is refreshed. Leave a threshold empty to turn it off. Checks pause when the DBA balance cannot pay or sharing expires.`),
+    data.alerts_paused ? notice('warn', 'Alert checks paused for insufficient balance. Add credit and save the thresholds to resume.') : null,
+    ...inputs, h('button', { type: 'submit' }, 'Save alert thresholds (µ$)'));
+  form.addEventListener('submit', event => {
+    event.preventDefault();
+    busy(form, async () => {
+      const thresholds = {};
+      for (const input of form.querySelectorAll('input')) if (input.value !== '') thresholds[input.name] = Number(input.value);
+      try { await api('/api/v1/joined', { method: 'PATCH', body: { thresholds } }); flash('success', 'Low-balance alert thresholds saved.'); } catch (error) { replace(feedback, errorBox(error)); }
+    });
+  });
+  return form;
 }

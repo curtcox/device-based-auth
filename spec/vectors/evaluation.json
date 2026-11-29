@@ -2,6 +2,54 @@
   "description": "Grant evaluation conformance vectors. context.now is in seconds; reasons are listed per grant.",
   "cases": [
     {
+      "name": "joined-view service read allows",
+      "grants": [
+        {
+          "actions": [
+            "hashbin:balance:read"
+          ]
+        }
+      ],
+      "context": {
+        "now": 1795014000,
+        "action": "hashbin:balance:read",
+        "resource": "doc-1",
+        "svc": "joined-view"
+      },
+      "expected": {
+        "allow": true,
+        "grant_index": 0,
+        "reasons": [
+          []
+        ]
+      }
+    },
+    {
+      "name": "joined-view service cannot publish",
+      "grants": [
+        {
+          "actions": [
+            "hashbin:balance:read"
+          ]
+        }
+      ],
+      "context": {
+        "now": 1795014000,
+        "action": "hashbin:content:write",
+        "resource": "doc-1",
+        "svc": "joined-view"
+      },
+      "expected": {
+        "allow": false,
+        "grant_index": null,
+        "reasons": [
+          [
+            "action_not_granted"
+          ]
+        ]
+      }
+    },
+    {
       "name": "empty grant list denies",
       "grants": [],
       "context": {

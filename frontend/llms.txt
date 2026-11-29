@@ -92,8 +92,25 @@ Instant offline revocation: set `revocation_webhook` (https on your audience's d
 
 ## API keys and scopes
 
-Create keys in the dashboard or with `POST /api/v1/keys {name, scopes}` (signed-in owner, recent sign-in; the `dbak_…` `secret` is shown once); `GET /api/v1/keys` lists keys and connected apps, `DELETE /api/v1/keys/{id}` revokes one. Scopes: `account:read`, `transactions:read`, `credentials:read`, `credentials:issue`, `credentials:revoke`, `audiences:read`, `audiences:write`, `authorize`, `networks:read`, `networks:write`, `gates:read`, `gates:write` (`approvals:answer` is for devices only). Send `Authorization: ApiKey dbak_…`. Key reads are metered (read price, 7 µ$); dashboard reads are free.
+Create keys in the dashboard or with `POST /api/v1/keys {name, scopes}` (signed-in owner, recent sign-in; the `dbak_…` `secret` is shown once); `GET /api/v1/keys` lists keys and connected apps, `DELETE /api/v1/keys/{id}` revokes one. Scopes: `joined:read`, `account:read`, `transactions:read`, `credentials:read`, `credentials:issue`, `credentials:revoke`, `audiences:read`, `audiences:write`, `authorize`, `networks:read`, `networks:write`, `gates:read`, `gates:write` (`approvals:answer` is for devices only). Send `Authorization: ApiKey dbak_…`. Key reads are metered (read price from /api/public/config); dashboard reads are free except joined reads, which are always metered.
 
 ## First-party audiences
 
 `devicebasedauth.org` (namespace `dba`), `hashbin.org` (`hashbin:*`, mirrors hashbin's API key scopes, e.g. `hashbin:content:write`), `cronly.org` (`cronly:read`, `cronly:run`, `cronly:change`, `cronly:prose`, `cronly:secrets:write`), `subetha.us` (`subetha:publish`, `subetha:subscribe`, `subetha:notify` (device-owned Web Push endpoints); resources are topic names or `@handle/*`). `<ns>:session` means "may sign in to that site". `GET /api/v1/audiences` lists every catalog.
+
+## Building across sites
+
+DBA is the hub for separately linked hashbin.org, cronly.org and subetha.us accounts.
+`GET /api/v1/joined` needs `joined:read` (or `dba:joined:read`), separate from `account:read`;
+14 µ$ per read, including the dashboard, plus sibling read fees on cache misses. Hashbin costs
+1¢ per refresh; other siblings use their normal read price. Summaries cache for 60 seconds;
+`?fresh=1` refreshes them. Partial failures include errors and stale last-good summaries.
+Dashboard Sites enables sharing with `POST /api/v1/joined {sites:[...]}` (recent sign-in; issue
+price); DELETE stops it by revoking the service credential. No device key is stored. Automatic
+renewal uses the renew price only while read in the last 30 days. CLI: `dba balances --json
+--fresh`; MCP: `joined_balances`; browser SDK: `dba.joined({fresh:true})`.
+Discovery: `/.well-known/dba-site.json` and `/.well-known/dba-sites.json`; absent interfaces
+are null. Account/history links stay on each site. Transfers await legal/accounting D19.
+Guide: https://devicebasedauth.org/docs/joined.html
+
+PATCH /api/v1/joined {thresholds:{"hashbin.org":100000}} opts into cache-only hourly alerts (14 µ$ per check, plus normal notice email price); empty thresholds disable them.

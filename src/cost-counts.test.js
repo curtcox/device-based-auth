@@ -56,6 +56,16 @@ describe.each([15, 31])('cost policy matches the code (starting January %i)', da
     within('joined_read', got);
   });
 
+  it('joined low-balance monitoring charges before checking its cache, within joined_read counts', async () => {
+    env.JOINED_FETCH = async url => Response.json(joinedSummary(new URL(url).hostname));
+    await call(env, 'POST', '/api/v1/joined', { auth: 'alice', body: { sites: ['hashbin.org'] } });
+    await call(env, 'GET', '/api/v1/joined', { auth: 'alice' });
+    await call(env, 'PATCH', '/api/v1/joined', { auth: 'alice', body: { thresholds: { 'hashbin.org': 1 } } });
+    t += DAY; m.reset();
+    await env.ACCOUNTS.objects.get('alice').alertJoinedBalances(t);
+    within('joined_read', m.read(), later(0, 1)); // the alarm saves its next wake-up
+  });
+
   it('metered read (worst case: two handler calls), also through MCP', async () => {
     const { approve } = await enroll(env, 'alice', await newDevice());
     const cid = inspectCredential(approve.body.credential).payload.cid;

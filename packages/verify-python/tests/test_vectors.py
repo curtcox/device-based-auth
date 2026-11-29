@@ -52,7 +52,7 @@ def _evaluation_test(case):
 def _credential_test(case):
     def test(self):
         result = outcome(lambda: verify_credential(case["jws"], jwks=CREDENTIALS["jwks"], issuer=CREDENTIALS["issuer"],
-                                                   audience=case.get("audience"), now=case["now"]))
+                                                   audience=case.get("audience"), now=case["now"], typ=case.get("typ", "device")))
         self.assertEqual(result, case["expected"])
     return test
 

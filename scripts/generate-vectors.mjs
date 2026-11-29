@@ -67,6 +67,14 @@ for (const [name, payload, expected] of appended) {
   added++;
 }
 
+// A service record has no device key; old verifiers still apply its read-only grants.
+if (!frozen.credentials.some(c => c.name === 'joined-view service access token')) {
+  const { cnf: _key, ...base } = validPayload;
+  const payload = { ...base, exp: base.iat + 300, svc: 'joined-view', device: { name: 'devicebasedauth.org joined view', kind: 'service' }, grants: [{ actions: ['hashbin:balance:read'] }] };
+  frozen.credentials.push({ name: 'joined-view service access token', typ: 'access', jws: await signJws({ typ: 'dba-access+jwt', kid: appendSigner.kid }, payload, appendSigner.key), audience: 'hashbin.org', now: base.iat + 10, expected: { valid: true } });
+  added++;
+}
+
 // Confirmations (spec/credential.md §9) for the valid credential. Checked against that credential's
 // payload; time is the evaluator's job (evaluation vectors), so these test only signature and binding.
 if (!frozen.confirmations) {

@@ -42,6 +42,7 @@ let tpmCaDir = null;
  * output that shows it worked. Output patterns are checked against stdout + stderr.
  */
 const SAMPLES = [
+  { name: 'joined.mjs', command: ['node', 'docs/samples/joined.mjs'], expect: [/^ok joined balances, scoped read and revocation$/m] },
   {
     name: 'enroll-and-call.sh', command: ['bash', 'docs/samples/enroll-and-call.sh'],
     expect: [/^Approved\. Saved the credential\./m, /^Authorization: DBA ey[\w-]+\.[\w-]+\.[\w-]+$/m, /^DPoP: ey[\w-]+\.[\w-]+\.[\w-]+$/m, /"kind":"device"/, /^Type: +dba-access\+jwt$/m, /^Verdict: +valid$/m]

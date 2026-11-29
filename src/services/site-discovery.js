@@ -6,12 +6,12 @@ export function siteDiscovery(site) {
   const dba = site.namespace === 'dba';
   return {
     name: site.name, namespace: site.namespace, origin,
-    openapi_url: site.namespace === 'hashbin' ? null : `${origin}/openapi.json`,
-    llms_url: site.namespace === 'hashbin' ? null : `${origin}/llms.txt`,
-    mcp_url: site.namespace === 'hashbin' ? null : `${origin}/mcp`,
+    openapi_url: `${origin}/openapi.json`,
+    llms_url: `${origin}/llms.txt`,
+    mcp_url: `${origin}/mcp`,
     summary_url: site.summary_url,
-    link_url: dba ? `${origin}/app.html#sites` : site.namespace === 'subetha' ? `${origin}/console/#devices` : `${origin}/app.html#devices`,
-    deposit_url: site.namespace === 'subetha' ? `${origin}/console/#billing` : `${origin}/app.html#billing`,
+    link_url: site.namespace === 'hashbin' ? `${origin}/account#dba` : site.namespace === 'cronly' ? `${origin}/app.html#account` : dba ? `${origin}/app.html#sites` : site.namespace === 'subetha' ? `${origin}/console/#tab=devices` : `${origin}/app.html#devices`,
+    deposit_url: site.namespace === 'hashbin' ? `${origin}/deposit.html` : site.namespace === 'cronly' ? `${origin}/app.html#account` : site.namespace === 'subetha' ? `${origin}/console/#tab=billing` : `${origin}/app.html#billing`,
     events_jwks_url: dba ? `${origin}/.well-known/jwks.json` : null
   };
 }

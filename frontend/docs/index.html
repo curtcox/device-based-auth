@@ -114,7 +114,7 @@ DPoP: &lt;proof: {&quot;typ&quot;:&quot;dpop+jwt&quot;,&quot;alg&quot;:&quot;ES2
 
 <section id="browser">
 <h2>Quick start: browser SDK</h2>
-<p>The SDK makes a non-extractable P-256 key with WebCrypto and keeps it in IndexedDB: scripts on your origin can sign with it, but nothing can read it out. Enrollment opens the approval page in a popup, so call it from a click handler. Pin a versioned copy with Subresource Integrity in production (<code>/sdk/v1.4.0/dba.js</code>; versions before v1.4.0 do not answer DPoP nonce challenges, so their first requests after an idle spell can fail; hashes in <a href="/sdk/integrity.json">/sdk/integrity.json</a>). The unversioned <code>/sdk/dba.js</code> also answers the timed challenges of <a href="/docs/networks.html#latency">round-trip rules</a>, which no pinned release does yet. Do not use v1.0.0: its <code>autoRenew()</code> renews in a loop for credentials living longer than about 37 days.</p>
+<p>The SDK makes a non-extractable P-256 key with WebCrypto and keeps it in IndexedDB: scripts on your origin can sign with it, but nothing can read it out. Enrollment opens the approval page in a popup, so call it from a click handler. Pin a versioned copy with Subresource Integrity in production (<code>/sdk/v1.5.0/dba.js</code>; versions before v1.4.0 do not answer DPoP nonce challenges, so their first requests after an idle spell can fail; hashes in <a href="/sdk/integrity.json">/sdk/integrity.json</a>). Version 1.5.0 and the unversioned <code>/sdk/dba.js</code> also answer the timed challenges of <a href="/docs/networks.html#latency">round-trip rules</a>. Do not use v1.0.0: its <code>autoRenew()</code> renews in a loop for credentials living longer than about 37 days.</p>
 <pre class="code"><code>&lt;script type=&quot;module&quot;&gt;
   import { DBA } from &#39;https://devicebasedauth.org/sdk/dba.js&#39;;
 
@@ -137,6 +137,7 @@ DPoP: &lt;proof: {&quot;typ&quot;:&quot;dpop+jwt&quot;,&quot;alg&quot;:&quot;ES2
 <tr><td><code>ready()</code></td><td>Loads the stored key and credential; true when an unexpired credential exists.</td></tr>
 <tr><td><code>enroll(request, { popup, onApprovalUrl, timeoutMs, enrollmentToken })</code></td><td>Signs an enrollment request with a new key, opens the approval page and resolves with the credential (by <code>postMessage</code>, or by polling when approved elsewhere). With an <a href="#fleets">enrollment token</a> it is issued at once, with no popup.</td></tr>
 <tr><td><code>fetch(input, init)</code></td><td><code>fetch()</code> with the credential and a fresh proof attached. When the server answers with a DPoP nonce challenge (<code>401 use_dpop_nonce</code> and a <code>DPoP-Nonce</code> header, RFC 9449 §8) it sends the request once more with the nonce; <code>api()</code> and <code>fetchWithGates()</code> do the same. (v1.4.0)</td></tr>
+<tr><td><code>joined({fresh})</code></td><td>Read joined balances with <code>dba:joined:read</code> or a dashboard session; 60-second cache, paid at the joined-read price. <a href="/docs/joined.html">Joined accounts</a>. (v1.5.0)</td></tr>
 <tr><td><code>nonceChallenge(url, response)</code></td><td>For your own fetch code with <code>headers()</code>: keeps the nonce a response hands out for later proofs to that origin, and is true when the response is a nonce challenge, so send the request again with new headers. (v1.4.0)</td></tr>
 <tr><td><code>headers(method, url, { location })</code></td><td>Just the <code>Authorization</code> and <code>DPoP</code> headers for one request (and <code>DBA-Confirmation</code> for a credential issued with <code>confirm</code>). <code>location</code> (<code>{ lat, lon, acc_m, t }</code>) goes into the proof as <code>loc</code>, for grants with <code>where.source: "device"</code>; <code>fetch()</code> takes it as <code>init.dba.location</code>.</td></tr>
 <tr><td><code>fetchWithGates(input, init, { timeoutMs, onPending })</code></td><td>Like <code>fetch()</code>, but while the site answers <code>403 gate_pending</code> (its online check waits for the grant's gates) it sends the request again with a fresh proof every <code>retry_after</code> seconds. <code>onPending(gate_request)</code> is called once, to tell the user who must approve. (v1.2.0)</td></tr>
@@ -404,6 +405,7 @@ curl --cert ~/.config/dba/default/client.crt --key ~/.config/dba/default/client.
 
 <section id="reference">
 <h2>Machine-readable reference</h2>
+<p><a href="/docs/joined.html">Joined accounts and building across sites</a></p>
 <ul>
 <li><a href="/openapi.json"><code>/openapi.json</code></a> — OpenAPI 3.1 for every route.</li>
 <li><a href="/llms.txt"><code>/llms.txt</code></a> — a summary for language models and agents.</li>

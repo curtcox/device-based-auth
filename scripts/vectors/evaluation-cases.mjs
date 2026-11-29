@@ -18,6 +18,8 @@ const KINDS = { [PHONE]: 'dba-device', [KEY]: 'webauthn', gate_TOTPAPP01: 'totp'
 const DROID = { format: 'android-key', security_level: 'strongbox', verified_boot: 'verified', device_locked: true, app_id: DROID_APP };
 
 export const cases = [
+  ['joined-view service read allows', [{ actions: ['hashbin:balance:read'] }], ctx({ action: 'hashbin:balance:read', svc: 'joined-view' }), true, 0, [[]]],
+  ['joined-view service cannot publish', [{ actions: ['hashbin:balance:read'] }], ctx({ svc: 'joined-view' }), false, null, [['action_not_granted']]],
   ['empty grant list denies', [], ctx(), false, null, []],
   ['exact action allows', [{ actions: W }], ctx(), true, 0, [[]]],
   ['other action denies', [{ actions: ['hashbin:uploads:read'] }], ctx(), false, null, [['action_not_granted']]],

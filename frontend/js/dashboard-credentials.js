@@ -115,6 +115,16 @@ export async function credential(cid) {
       await render();
     }, { confirmLabel: 'Yes, revoke it' }));
 
+  if (cred.kind === 'service') return [
+    h('p', {}, h('a', { href: '#credentials' }, '← All credentials'), ' · ', h('a', { href: '#sites' }, 'Manage balance sharing')),
+    h('h1', {}, name, ' ', badge(cred.state)),
+    notice('info', 'This is a read-only service record. It has no device key or exported credential. devicebasedauth.org mints five-minute balance-read tokens from it; revoking it stops balance sharing.'),
+    dl([['Credential id', cred.cid], ['Purpose', cred.purpose], ['Audiences', cred.aud.join(', ')], ['Expires', date(cred.exp, true)], ['Status list', `${cred.status.uri} #${cred.status.idx}`]]),
+    revoke, h('h2', {}, 'What it allows'),
+    h('ul', { class: 'english', id: 'grant-descriptions' }, (cred.descriptions || []).map(text => h('li', {}, text))),
+    h('h2', {}, 'History'), table(['When', 'Event', 'Detail'], (cred.events || []).slice().reverse().map(e => [date(e.at), EVENT_LABELS[e.type] || e.type, e.reason || e.source || e.jti || '']))
+  ];
+
   // Periodic confirmation (STATUS B7): when it was last confirmed, and "stop trusting now".
   const confirmedUntil = cred.confirmed_until ? cred.confirmed_until / 1000 : 0;
   const confirmation = cred.confirm && cred.state === 'active'

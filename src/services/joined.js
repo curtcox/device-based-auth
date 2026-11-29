@@ -1,3 +1,4 @@
+import { localJoinedSummary } from './joined-local.js';
 import { assert } from '../utils/errors.js';
 import { FIRST_PARTY } from './first-party.js';
 import { siteDiscovery } from './site-discovery.js';
@@ -60,7 +61,8 @@ export async function fetchJoinedSummary(env, account, record, site, now) {
   const timer = setTimeout(() => controller.abort(), 3000);
   try {
     const token = await joinedToken(env, account, record, site.name, now);
-    const response = await (env.JOINED_FETCH || fetch)(site.summary_url, { headers: { Authorization: `Bearer ${token}` }, redirect: 'error', signal: controller.signal });
+    const fetcher = env.JOINED_FETCH || (env.ENVIRONMENT === 'local' && env.JOINED_STUBS === 'true' ? url => localJoinedSummary(account, url) : fetch);
+    const response = await fetcher(site.summary_url, { headers: { Authorization: `Bearer ${token}` }, redirect: 'error', signal: controller.signal });
     const reader = response.body?.getReader();
     let text = ''; let size = 0;
     if (reader) {

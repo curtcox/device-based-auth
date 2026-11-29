@@ -11,6 +11,7 @@ run_worker_first = ["/api/*", "/status/*", "/.well-known/*", "/oauth/*", "/webho
 
 [vars]
 ENVIRONMENT = "local"
+JOINED_STUBS = "true" # Fictional sibling summaries for local development and samples
 APP_ORIGIN = "http://localhost:8787"
 ISSUER = "http://localhost:8787"
 STATUS_ORIGIN = "http://localhost:8787/status"

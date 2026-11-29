@@ -9,6 +9,7 @@ import { price } from '../utils/pricing.js';
 /** Manage explicit dashboard consent, or read the joined view with its separate scope. */
 export async function joined(request, env, auth) {
   if (request.method === 'GET') return rpc(env.ACCOUNTS, auth.account, 'joined-read', { fresh: new URL(request.url).searchParams.get('fresh') === '1' });
+  if (request.method === 'PATCH') { const { thresholds } = await readJson(request, 4096); return rpc(env.ACCOUNTS, auth.account, 'joined-thresholds', { thresholds }); }
   if (request.method === 'DELETE') return rpc(env.ACCOUNTS, auth.account, 'joined-disable', {});
   requireRecentSignIn(auth, 'share linked balances with devicebasedauth.org');
   const { sites } = await readJson(request, 4096);

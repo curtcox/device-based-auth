@@ -62,6 +62,28 @@ describe('joined balances (B11 J2/J3)', () => {
     expect(result.body.errors).toEqual(expect.arrayContaining([{ site: 'cronly.org', code: 'upstream_error' }, { site: 'subetha.us', code: 'invalid_summary' }]));
   });
 
+  it('caches failed refresh attempts so polling cannot multiply paid sibling reads', async () => {
+    await enable(); await read();
+    fetcher.mockRejectedValue(new Error('down'));
+    const stale = await read('?fresh=1'); expect(stale.body.errors).toHaveLength(3);
+    fetcher.mockClear();
+    const cached = await read(); expect(cached.body.cached).toBe(true); expect(cached.body.errors).toHaveLength(3);
+    expect(cached.body.sites[1].stale).toBe(true); expect(fetcher).not.toHaveBeenCalled();
+    expect(cached.body.sites[1]).not.toHaveProperty('last_error');
+  });
+
+  it('bounds a sibling timeout to three seconds and keeps other summaries', async () => {
+    await enable();
+    fetcher.mockImplementation(async (url, init) => {
+      if (new URL(url).hostname === 'hashbin.org') return new Promise((_, reject) => init.signal.addEventListener('abort', () => reject(new Error('aborted')), { once: true }));
+      return Response.json(joinedSummary(new URL(url).hostname));
+    });
+    const result = await read();
+    expect(result.status).toBe(200);
+    expect(result.body.errors).toContainEqual({ site: 'hashbin.org', code: 'upstream_timeout' });
+    expect(result.body.sites.filter(s => s.joined)).toHaveLength(3);
+  });
+
   it('refuses unknown, duplicate, empty and non-first-party sites and any widening of service actions', async () => {
     for (const sites of [[], ['evil.example'], ['hashbin.org', 'hashbin.org'], ['devicebasedauth.org']]) expect((await enable(sites)).status).toBe(400);
     expect(fetcher).not.toHaveBeenCalled();
@@ -72,6 +94,17 @@ describe('joined balances (B11 J2/J3)', () => {
     const record = await storage().get(`cred:${enabled.body.cid}`);
     record.grants = [{ actions: ['hashbin:*'] }];
     await expect(joinedToken(env, 'alice', record, 'hashbin.org')).rejects.toThrow();
+  });
+
+  it('MCP joined_balances uses the separate scope and propagates fresh correctly', async () => {
+    await enable(); await read(); fetcher.mockClear();
+    const secret = (await call(env, 'POST', '/api/v1/keys', { auth: 'alice', body: { scopes: ['joined:read'] } })).body.secret;
+    const ask = fresh => call(env, 'POST', '/mcp', { auth: `ApiKey ${secret}`, body: { jsonrpc: '2.0', id: 1, method: 'tools/call', params: { name: 'joined_balances', arguments: { fresh } } } });
+    const response = await ask(true); expect(response.status).toBe(200);
+    expect(response.body.result.isError).toBe(false);
+    expect(JSON.parse(response.body.result.content[0].text).cost_microdollars).toBe(price('joined_read'));
+    expect(fetcher).toHaveBeenCalledTimes(3);
+    await ask(false); expect(fetcher).toHaveBeenCalledTimes(3);
   });
 
   it('requires dashboard consent and recent re-verification, with a separate joined read scope', async () => {
@@ -119,6 +152,30 @@ describe('joined balances (B11 J2/J3)', () => {
     await object.renewJoined(Date.now());
     expect((await storage().get('joined')).cache).toEqual({});
     expect((await read()).body.state).toBe('paused');
+  });
+
+  it('meters hourly cache-only alerts once per low-balance crossing and stops when unfunded', async () => {
+    await enable(); await read();
+    const object = env.ACCOUNTS.objects.get('alice'); const alert = vi.spyOn(object, 'alert').mockResolvedValue();
+    const saved = await call(env, 'PATCH', '/api/v1/joined', { auth: 'alice', body: { thresholds: { 'hashbin.org': 2000000 } } });
+    expect(saved.status).toBe(200);
+    const before = (await storage().get('balance')).balance_microdollars; const now = Date.now() + 3600001;
+    vi.spyOn(Date, 'now').mockReturnValue(now);
+    fetcher.mockClear(); await object.alarm();
+    expect(fetcher).not.toHaveBeenCalled(); expect(alert).toHaveBeenCalledTimes(1);
+    expect((await storage().get('balance')).balance_microdollars).toBe(before - price('joined_read'));
+    vi.spyOn(Date, 'now').mockReturnValue(now + 3600001); await object.alarm(); expect(alert).toHaveBeenCalledTimes(1);
+    await storage().put('balance', { balance_microdollars: 0 });
+    vi.spyOn(Date, 'now').mockReturnValue(now + 7200002); await object.alarm();
+    expect((await storage().get('joined')).alerts_paused).toBe(true);
+    expect((await storage().get('joined')).next_alert_at).toBeNull();
+    expect(fetcher).not.toHaveBeenCalled();
+  });
+
+  it('does not fan out concurrent cache reads more than once', async () => {
+    await enable();
+    await Promise.all([read(), read(), read()]);
+    expect(fetcher).toHaveBeenCalledTimes(3);
   });
 
   it('fits prepaid issuance and joined-read operation counts on a month boundary', async () => {

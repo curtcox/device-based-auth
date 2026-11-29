@@ -17,6 +17,17 @@ for (const colorScheme of ['light', 'dark']) test(`Sites page at 390px (${colorS
   await expect(page.getByText('Sharing is active.', { exact: false })).toBeVisible();
   await expect(page.locator('input[value="hashbin.org"]')).toBeChecked();
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+  await page.getByRole('link', { name: 'Credentials', exact: true }).click();
+  await page.getByRole('link', { name: 'devicebasedauth.org joined view', exact: true }).click();
+  await expect(page.getByText('This is a read-only service record.', { exact: false })).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Copy credential', exact: true })).toHaveCount(0);
+  await page.getByRole('link', { name: 'Sites', exact: true }).click();
+  await expect(page.locator('#joined-total')).toBeVisible();
+  let joinedReads = 0;
+  page.on('request', req => { if (req.method() === 'GET' && new URL(req.url()).pathname === '/api/v1/joined') joinedReads++; });
+  await Promise.all([page.waitForResponse(r => r.url().includes('/api/v1/joined?fresh=1')), page.getByRole('button', { name: 'Refresh site balances', exact: true }).click()]);
+  await expect(page.getByRole('button', { name: 'Refresh site balances', exact: true })).toBeEnabled();
+  expect(joinedReads).toBe(1);
   await page.getByRole('button', { name: 'Stop sharing', exact: true }).click();
   await expect(page.getByText('Sharing is off.', { exact: false })).toBeVisible();
 });

@@ -1739,7 +1739,7 @@
 		"/api/v1/joined": {
 			"get": {
 				"operationId": "get_api_v1_joined",
-				"summary": "Read joined balances (joined:read, 60-second cache, fresh=1 to refresh), enable read-only service consent (POST sites; recent dashboard sign-in) or stop sharing (DELETE). No device key is stored; sibling tokens expire in five minutes.",
+				"summary": "Read joined balances (joined:read, 60-second cache, fresh=1 to refresh), enable read-only service consent (POST sites; recent dashboard sign-in) or stop sharing (DELETE); PATCH thresholds opts into hourly cache-only alerts at joined_read price, plus normal email notices. No device key is stored; sibling tokens expire in five minutes.",
 				"x-access": "joined:read",
 				"security": [
 					{
@@ -1846,7 +1846,7 @@
 			},
 			"post": {
 				"operationId": "post_api_v1_joined",
-				"summary": "Read joined balances (joined:read, 60-second cache, fresh=1 to refresh), enable read-only service consent (POST sites; recent dashboard sign-in) or stop sharing (DELETE). No device key is stored; sibling tokens expire in five minutes.",
+				"summary": "Read joined balances (joined:read, 60-second cache, fresh=1 to refresh), enable read-only service consent (POST sites; recent dashboard sign-in) or stop sharing (DELETE); PATCH thresholds opts into hourly cache-only alerts at joined_read price, plus normal email notices. No device key is stored; sibling tokens expire in five minutes.",
 				"x-access": "session",
 				"security": [
 					{
@@ -1941,10 +1941,15 @@
 						"application/json": {
 							"schema": {
 								"type": "object",
-								"required": [
-									"sites"
-								],
 								"properties": {
+									"thresholds": {
+										"type": "object",
+										"additionalProperties": {
+											"type": "integer",
+											"minimum": 0
+										},
+										"description": "PATCH: per-site low balance thresholds (µ$); empty disables alerts."
+									},
 									"sites": {
 										"type": "array",
 										"minItems": 1,
@@ -1965,9 +1970,106 @@
 				},
 				"x-billable": "issue"
 			},
+			"patch": {
+				"operationId": "patch_api_v1_joined",
+				"summary": "Read joined balances (joined:read, 60-second cache, fresh=1 to refresh), enable read-only service consent (POST sites; recent dashboard sign-in) or stop sharing (DELETE); PATCH thresholds opts into hourly cache-only alerts at joined_read price, plus normal email notices. No device key is stored; sibling tokens expire in five minutes.",
+				"x-access": "session",
+				"security": [
+					{
+						"Session": []
+					},
+					{
+						"DeviceCredential": []
+					}
+				],
+				"parameters": [],
+				"responses": {
+					"200": {
+						"description": "Success. Every JSON response includes cost_microdollars.",
+						"content": {
+							"application/json": {
+								"schema": {
+									"type": "object",
+									"properties": {
+										"cost_microdollars": {
+											"type": "integer",
+											"minimum": 0,
+											"description": "Integer micro-dollars (1 USD = 1,000,000)."
+										}
+									}
+								}
+							}
+						}
+					},
+					"400": {
+						"description": "Invalid request",
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/Error"
+								}
+							}
+						}
+					},
+					"401": {
+						"description": "Missing or invalid credential"
+					},
+					"402": {
+						"description": "Insufficient balance"
+					},
+					"403": {
+						"description": "Not allowed"
+					},
+					"404": {
+						"description": "Not found"
+					},
+					"409": {
+						"description": "Conflict (already decided, superseded)"
+					},
+					"429": {
+						"description": "Rate limited"
+					},
+					"503": {
+						"description": "Cost-safety brake or dependency unavailable"
+					}
+				},
+				"requestBody": {
+					"required": true,
+					"content": {
+						"application/json": {
+							"schema": {
+								"type": "object",
+								"properties": {
+									"thresholds": {
+										"type": "object",
+										"additionalProperties": {
+											"type": "integer",
+											"minimum": 0
+										},
+										"description": "PATCH: per-site low balance thresholds (µ$); empty disables alerts."
+									},
+									"sites": {
+										"type": "array",
+										"minItems": 1,
+										"maxItems": 3,
+										"uniqueItems": true,
+										"items": {
+											"enum": [
+												"hashbin.org",
+												"cronly.org",
+												"subetha.us"
+											]
+										}
+									}
+								}
+							}
+						}
+					}
+				}
+			},
 			"delete": {
 				"operationId": "delete_api_v1_joined",
-				"summary": "Read joined balances (joined:read, 60-second cache, fresh=1 to refresh), enable read-only service consent (POST sites; recent dashboard sign-in) or stop sharing (DELETE). No device key is stored; sibling tokens expire in five minutes.",
+				"summary": "Read joined balances (joined:read, 60-second cache, fresh=1 to refresh), enable read-only service consent (POST sites; recent dashboard sign-in) or stop sharing (DELETE); PATCH thresholds opts into hourly cache-only alerts at joined_read price, plus normal email notices. No device key is stored; sibling tokens expire in five minutes.",
 				"x-access": "session",
 				"security": [
 					{

@@ -92,11 +92,28 @@ Instant offline revocation: set `revocation_webhook` (https on your audience's d
 
 ## API keys and scopes
 
-Create keys in the dashboard or with `POST /api/v1/keys {name, scopes}` (signed-in owner, recent sign-in; the `dbak_…` `secret` is shown once); `GET /api/v1/keys` lists keys and connected apps, `DELETE /api/v1/keys/{id}` revokes one. Scopes: `account:read`, `transactions:read`, `credentials:read`, `credentials:issue`, `credentials:revoke`, `audiences:read`, `audiences:write`, `authorize`, `networks:read`, `networks:write`, `gates:read`, `gates:write` (`approvals:answer` is for devices only). Send `Authorization: ApiKey dbak_…`. Key reads are metered (read price, 7 µ$); dashboard reads are free.
+Create keys in the dashboard or with `POST /api/v1/keys {name, scopes}` (signed-in owner, recent sign-in; the `dbak_…` `secret` is shown once); `GET /api/v1/keys` lists keys and connected apps, `DELETE /api/v1/keys/{id}` revokes one. Scopes: `joined:read`, `account:read`, `transactions:read`, `credentials:read`, `credentials:issue`, `credentials:revoke`, `audiences:read`, `audiences:write`, `authorize`, `networks:read`, `networks:write`, `gates:read`, `gates:write` (`approvals:answer` is for devices only). Send `Authorization: ApiKey dbak_…`. Key reads are metered (read price from /api/public/config); dashboard reads are free except joined reads, which are always metered.
 
 ## First-party audiences
 
 `devicebasedauth.org` (namespace `dba`), `hashbin.org` (`hashbin:*`, mirrors hashbin's API key scopes, e.g. `hashbin:content:write`), `cronly.org` (`cronly:read`, `cronly:run`, `cronly:change`, `cronly:prose`, `cronly:secrets:write`), `subetha.us` (`subetha:publish`, `subetha:subscribe`, `subetha:notify` (device-owned Web Push endpoints); resources are topic names or `@handle/*`). `<ns>:session` means "may sign in to that site". `GET /api/v1/audiences` lists every catalog.
+
+## Building across sites
+
+DBA is the hub for separately linked hashbin.org, cronly.org and subetha.us accounts.
+`GET /api/v1/joined` needs `joined:read` (or `dba:joined:read`), separate from `account:read`;
+14 µ$ per read, including the dashboard, plus sibling read fees on cache misses. Hashbin costs
+1¢ per refresh; other siblings use their normal read price. Summaries cache for 60 seconds;
+`?fresh=1` refreshes them. Partial failures include errors and stale last-good summaries.
+Dashboard Sites enables sharing with `POST /api/v1/joined {sites:[...]}` (recent sign-in; issue
+price); DELETE stops it by revoking the service credential. No device key is stored. Automatic
+renewal uses the renew price only while read in the last 30 days. CLI: `dba balances --json
+--fresh`; MCP: `joined_balances`; browser SDK: `dba.joined({fresh:true})`.
+Discovery: `/.well-known/dba-site.json` and `/.well-known/dba-sites.json`; absent interfaces
+are null. Account/history links stay on each site. Transfers await legal/accounting D19.
+Guide: https://devicebasedauth.org/docs/joined.html
+
+PATCH /api/v1/joined {thresholds:{"hashbin.org":100000}} opts into cache-only hourly alerts (14 µ$ per check, plus normal notice email price); empty thresholds disable them.
 
 ---
 
@@ -127,9 +144,10 @@ Access: PUBLIC needs nothing; SESSION is the dashboard (Clerk session or a DBA b
 - `POST /api/v1/enrollment-tokens` (credentials:issue): Enrollment tokens (dbae_…): a pre-approved template (aud, grants, lifetime_seconds) for up to max_uses devices (1–10000) until expires_in_days (default 7, ≤ 90). The secret is shown once. Not available to delegating devices.
 - `DELETE /api/v1/enrollment-tokens/{id}` (credentials:issue): Enrollment tokens (dbae_…): a pre-approved template (aud, grants, lifetime_seconds) for up to max_uses devices (1–10000) until expires_in_days (default 7, ≤ 90). The secret is shown once. Not available to delegating devices.
 - `GET /api/v1/whoami` (authenticated): Who is calling: account, credential kind and (for devices) the grants in plain English.
-- `GET /api/v1/joined` (joined:read): Read joined balances (joined:read, 60-second cache, fresh=1 to refresh), enable read-only service consent (POST sites; recent dashboard sign-in) or stop sharing (DELETE). No device key is stored; sibling tokens expire in five minutes.
-- `POST /api/v1/joined` (session): Read joined balances (joined:read, 60-second cache, fresh=1 to refresh), enable read-only service consent (POST sites; recent dashboard sign-in) or stop sharing (DELETE). No device key is stored; sibling tokens expire in five minutes.
-- `DELETE /api/v1/joined` (session): Read joined balances (joined:read, 60-second cache, fresh=1 to refresh), enable read-only service consent (POST sites; recent dashboard sign-in) or stop sharing (DELETE). No device key is stored; sibling tokens expire in five minutes.
+- `GET /api/v1/joined` (joined:read): Read joined balances (joined:read, 60-second cache, fresh=1 to refresh), enable read-only service consent (POST sites; recent dashboard sign-in) or stop sharing (DELETE); PATCH thresholds opts into hourly cache-only alerts at joined_read price, plus normal email notices. No device key is stored; sibling tokens expire in five minutes.
+- `POST /api/v1/joined` (session): Read joined balances (joined:read, 60-second cache, fresh=1 to refresh), enable read-only service consent (POST sites; recent dashboard sign-in) or stop sharing (DELETE); PATCH thresholds opts into hourly cache-only alerts at joined_read price, plus normal email notices. No device key is stored; sibling tokens expire in five minutes.
+- `PATCH /api/v1/joined` (session): Read joined balances (joined:read, 60-second cache, fresh=1 to refresh), enable read-only service consent (POST sites; recent dashboard sign-in) or stop sharing (DELETE); PATCH thresholds opts into hourly cache-only alerts at joined_read price, plus normal email notices. No device key is stored; sibling tokens expire in five minutes.
+- `DELETE /api/v1/joined` (session): Read joined balances (joined:read, 60-second cache, fresh=1 to refresh), enable read-only service consent (POST sites; recent dashboard sign-in) or stop sharing (DELETE); PATCH thresholds opts into hourly cache-only alerts at joined_read price, plus normal email notices. No device key is stored; sibling tokens expire in five minutes.
 - `GET /api/v1/account` (account:read): Balance, this month's spend and today's aggregated charges.
 - `GET /api/v1/account/settings` (session): Budget guards: max_issues_per_day (default 500) and max_renewals_per_credential_per_month (default null, no cap); security_email: all (default), sensitive (takeover-sensitive events only, no hourly digest of other issuances) or off, each email charged the notice price when queued (only when the server sends email: security_email in /api/public/config, and the account has a verified address: security_email_address in /api/v1/account). PATCH changes the members given; raising a limit or turning security_email down needs a recent sign-in. Dashboard only.
 - `PATCH /api/v1/account/settings` (session): Budget guards: max_issues_per_day (default 500) and max_renewals_per_credential_per_month (default null, no cap); security_email: all (default), sensitive (takeover-sensitive events only, no hourly digest of other issuances) or off, each email charged the notice price when queued (only when the server sends email: security_email in /api/public/config, and the account has a verified address: security_email_address in /api/v1/account). PATCH changes the members given; raising a limit or turning security_email down needs a recent sign-in. Dashboard only.
@@ -216,6 +234,39 @@ Access: PUBLIC needs nothing; SESSION is the dashboard (Clerk session or a DBA b
 - `POST /oauth/token` (public): OpenID Connect token endpoint (authorization_code + PKCE S256).
 - `GET /oauth/userinfo` (public): OpenID Connect userinfo.
 - `POST /mcp` (authenticated): Model Context Protocol (Streamable HTTP, JSON-RPC).
+
+---
+
+<!-- Building across sites: shared conventions: from spec/conventions.md -->
+
+# Cross-site API conventions
+
+DBA, hashbin.org, cronly.org and subetha.us converge on these interfaces with backwards
+compatible aliases. This is the target contract, not a claim that every site implements it.
+Implementation progress lives in each repository's status file (DBA B11).
+
+- Money is a safe integer number of micro-dollars in `*_microdollars` fields. Hashbin keeps
+  cents fields and converts cents to micro-dollars by multiplying by 10,000 at API boundaries.
+- `?dry_run=1` quotes a billable operation without side effects:
+  `{ operation, price_microdollars, balance_microdollars?, sufficient? }`. Subetha also keeps
+  `X-Dry-Run: 1`.
+- Billable responses expose `X-Cost-Microdollars` and, when the caller may read it,
+  `X-Balance-Microdollars` through CORS. Existing site-specific headers remain aliases.
+- Errors are JSON `{ error, code, ... }`. Balance refusals use HTTP 402 with
+  `required_microdollars` and a deposit link.
+- Lists use opaque `cursor` and `next_cursor`. Existing offset/sequence inputs remain aliases.
+- Billable POSTs honor `Idempotency-Key`; repeating the same request has one ledger effect.
+  Reusing a key with another body is refused.
+- `<namespace>:account:read` permits account summaries, never content, jobs or topics.
+  Hashbin retains `hashbin:balance:read` as an alias.
+- `/.well-known/dba-site.json` describes name, namespace, origin, OpenAPI, llms.txt, MCP,
+  summary, link, deposit and event-JWKS URLs. Absent interfaces are `null`.
+  DBA's `/.well-known/dba-sites.json` lists the four sites. Discovery is metadata, not a
+  health check; clients must handle unavailable interfaces independently.
+- Summaries use the shape in `todo/joined_accounts.md` §5.2; an unlinked DBA account gets
+  HTTP 403 `account_not_linked`. Service tokens perform no device enrollment or device rent.
+- Account export and deletion cover the caller's own data; link removal and closure emit
+  signed account events when the event fabric is implemented.
 
 ---
 
@@ -971,6 +1022,8 @@ Re-count `OPERATIONS` whenever a handler adds a Durable Object call or a storage
 - **Price-floor test:** `price × 0.92 ≥ 1.5 × ceil(worst-case marginal cost)` (0.92 = revenue kept
   after refunds/disputes; 1.5 = minimum margin), so the floor is `ceil(1.5 × ceil(cost) / 0.92)`.
   Included Cloudflare allowances are ignored.
+
+Joined reads and opt-in hourly cache-only alert checks use `joined_read` (14 µ$). Sibling summary refreshes are charged separately: Hashbin 1¢ per refresh (owner-approved 2026-11-29); Cronly/Subetha normal read prices. Failed refresh attempts are also cached for 60 seconds so polling cannot multiply sibling charges.
 
 ## Unit rates (µ$)
 

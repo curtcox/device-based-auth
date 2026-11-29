@@ -72,6 +72,7 @@ export const API_ROUTES = [
   { method: 'GET', path: `${V1}/whoami`, access: AUTHENTICATED, handler: 'whoami' },
   { method: 'GET', path: `${V1}/joined`, access: 'joined:read', handler: 'joined', billable: 'joined_read' },
   { method: 'POST', path: `${V1}/joined`, access: SESSION, handler: 'joined', billable: 'issue' },
+  { method: 'PATCH', path: `${V1}/joined`, access: SESSION, handler: 'joined' },
   { method: 'DELETE', path: `${V1}/joined`, access: SESSION, handler: 'joined' },
   { method: 'GET', path: `${V1}/account`, access: 'account:read', handler: 'account' },
   { method: 'GET', path: `${V1}/account/settings`, access: SESSION, handler: 'account-settings' },

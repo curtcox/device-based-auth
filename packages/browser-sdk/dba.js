@@ -1,7 +1,7 @@
 /**
  * devicebasedauth.org browser SDK.
  *
- *   import { DBA } from 'https://devicebasedauth.org/sdk/v1.4.0/dba.js';
+ *   import { DBA } from 'https://devicebasedauth.org/sdk/v1.5.0/dba.js';
  *   const dba = new DBA();
  *   if (!await dba.ready()) await dba.enroll({ aud: ['example.com'], grants: [{ actions: ['example:read'] }] });
  *   const response = await dba.fetch('https://example.com/api/things');
@@ -16,7 +16,7 @@ import { generateKeyPair, exportPublicJwk, signJws } from '../verify/src/jose.js
 import { createProof, inspectCredential } from '../verify/src/credential.js';
 import { describeGrant, evaluateGrants } from '../verify/src/grants.js';
 
-export const VERSION = '1.4.0';
+export const VERSION = '1.5.0';
 const DB = 'devicebasedauth';
 const STORE = 'devices';
 
