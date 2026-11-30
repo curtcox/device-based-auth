@@ -1,0 +1,7 @@
+{
+  "mcpServers": {
+    "devicebasedauth": {
+      "serverUrl": "https://devicebasedauth.org/mcp/all"
+    }
+  }
+}

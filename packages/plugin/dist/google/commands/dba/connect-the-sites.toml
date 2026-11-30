@@ -1,0 +1,2 @@
+description = "Plan a task that uses hashbin.org, cronly.org or subetha.us, check what this connection can already do, and ask the owner for anything missing before spending."
+prompt = "Follow the \"Skill: connect-the-sites\" section of GEMINI.md for this request: {{args}}"

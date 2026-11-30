@@ -1,0 +1,8 @@
+{
+  "mcpServers": {
+    "devicebasedauth": {
+      "type": "streamable-http",
+      "url": "https://devicebasedauth.org/mcp/all"
+    }
+  }
+}

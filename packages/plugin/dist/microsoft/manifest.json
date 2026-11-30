@@ -1,0 +1,36 @@
+{
+  "$schema": "https://developer.microsoft.com/json-schemas/teams/v1.30/MicrosoftTeams.schema.json",
+  "manifestVersion": "1.30",
+  "version": "0.1.0",
+  "id": "6f1c2d4e-8a3b-4c5d-9e7f-0a1b2c3d4e5f",
+  "developer": {
+    "name": "devicebasedauth.org",
+    "websiteUrl": "https://devicebasedauth.org",
+    "privacyUrl": "https://devicebasedauth.org/privacy.html",
+    "termsOfUseUrl": "https://devicebasedauth.org/terms.html"
+  },
+  "name": {
+    "short": "devicebasedauth.org sites",
+    "full": "devicebasedauth.org sites"
+  },
+  "description": {
+    "short": "Use hashbin.org, cronly.org and subetha.us from your AI client through one…",
+    "full": "Use hashbin.org, cronly.org and subetha.us from your AI client through one devicebasedauth.org connection: schedule jobs, send notifications and check balances, paid from your prepaid balances, with every permission revocable in one place."
+  },
+  "icons": {
+    "color": "color.png",
+    "outline": "outline.png"
+  },
+  "accentColor": "#1F4E79",
+  "copilotAgents": {
+    "declarativeAgents": [
+      {
+        "id": "devicebasedauth",
+        "file": "declarativeAgent.json"
+      }
+    ]
+  },
+  "validDomains": [
+    "devicebasedauth.org"
+  ]
+}

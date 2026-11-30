@@ -1,0 +1,2 @@
+description = "Explain to the owner how to give an unattended agent (a sandbox, CI job or scheduled task) narrow, revocable access to the sites, and which permission policy to use."
+prompt = "Follow the \"Skill: give-an-agent-access\" section of GEMINI.md for this request: {{args}}"

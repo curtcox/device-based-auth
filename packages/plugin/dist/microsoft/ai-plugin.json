@@ -1,0 +1,22 @@
+{
+  "$schema": "https://developer.microsoft.com/json-schemas/copilot/plugin/v2.4/schema.json",
+  "schema_version": "v2.4",
+  "name_for_human": "devicebasedauth.org sites",
+  "namespace": "devicebasedauth",
+  "description_for_human": "Use hashbin.org, cronly.org and subetha.us from your AI client through one devicebasedauth.org connection: schedule jobs, send notifications and check balances, paid from your prepaid balances, with every permission revocable in one place.",
+  "logo_url": "https://devicebasedauth.org/favicon.svg",
+  "legal_info_url": "https://devicebasedauth.org/terms.html",
+  "privacy_policy_url": "https://devicebasedauth.org/privacy.html",
+  "runtimes": [
+    {
+      "type": "RemoteMCPServer",
+      "auth": {
+        "type": "OAuthPluginVault",
+        "reference_id": "DEVICEBASEDAUTH_OAUTH_REGISTRATION_ID"
+      },
+      "spec": {
+        "url": "https://devicebasedauth.org/mcp/all"
+      }
+    }
+  ]
+}

@@ -1,0 +1,11 @@
+{
+  "name": "devicebasedauth",
+  "version": "0.1.0",
+  "description": "Use hashbin.org, cronly.org and subetha.us from your AI client through one devicebasedauth.org connection: schedule jobs, send notifications and check balances, paid from your prepaid balances, with every permission revocable in one place.",
+  "mcpServers": {
+    "devicebasedauth": {
+      "httpUrl": "https://devicebasedauth.org/mcp/all"
+    }
+  },
+  "contextFileName": "GEMINI.md"
+}

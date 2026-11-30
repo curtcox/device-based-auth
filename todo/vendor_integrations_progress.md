@@ -245,7 +245,27 @@ decisions made while building (change them there if they turn out wrong).
   so the sites taking them directly is a sibling pass (introspection or exchange) still to
   design. Not yet: `quote_plan` and `joined_balances` composites, MCP tasks for long calls, the
   four plugin builds, vault and Codex network-secret recipes (docs samples), CLI `dba agent-key`.
+- **2026-11-30, plugin builds (VX8, AN4/OA3/MS7/GO7).** Source in `packages/plugin/`
+  (`plugin.json`, five host-neutral skills: connect-the-sites, balances-and-spend,
+  schedule-with-cronly, notify-with-subetha, give-an-agent-access); `scripts/build-plugins.mjs`
+  (in docs:generate) writes `packages/plugin/dist/{claude,openai,microsoft,google}`;
+  `scripts/plugin-builds.test.js` checks drift, skill names and descriptions, that every tool a
+  skill names exists in the gateway's list, no hooks, and the server URLs. Claude: the gateway and
+  each site's own server. ChatGPT/Codex: only the gateway (one remote server per plugin).
+  Microsoft 365: unified manifest 1.30, declarative agent v1.6 (instructions: the first skill in
+  full, the others by name, ≤ 8,000 characters), plugin manifest v2.4 with the gateway as a
+  `RemoteMCPServer` action, generated icons (stored-deflate PNGs so the bytes never depend on the
+  zlib version). Google: Antigravity `mcp_config.json` and a Gemini CLI extension (`GEMINI.md` from
+  the skills, one TOML command per skill). Antigravity added as a known CIMD client. Decisions:
+  skills carry no code samples (the docs-samples rule would need them executed) and describe tools
+  by their gateway names with a host note for the unprefixed site names; hashbin is described only
+  through its balance tool, since its catalog has nothing else yet; the vendor manifests follow
+  the plans' field names but have not been through the vendors' validators (README says so);
+  `agentSkills` in the Microsoft manifest is left out until its shape is checked. Not yet:
+  publishing (a public plugin repository, the marketplaces and directories: VX15),
+  `scripts/publish-skills.mjs`, the Teams OAuth registration id, the MCPB desktop extension, MCP
+  Apps, a dashboard form for agent keys.
 - **Next (VX7)**: G6 roster adapters (wave 2). **Next (VX6/AN10, VX8)**: live round trips with
-  Claude (EMA, the gateway).
+  Claude (EMA, the gateway); validating the plugin builds with each vendor's tools.
 - **Next (other)**: a live round trip with Claude; a live `setup-dba` run; the sibling half of the
   wave-0 proof once J9 exists.

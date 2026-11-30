@@ -1,0 +1,2 @@
+description = "Read, explain, price and run scheduled jobs on cronly.org; turn plain language into a cron schedule and apply a stored change only after quoting it."
+prompt = "Follow the \"Skill: schedule-with-cronly\" section of GEMINI.md for this request: {{args}}"

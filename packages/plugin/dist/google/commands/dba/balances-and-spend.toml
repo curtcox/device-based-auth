@@ -1,0 +1,2 @@
+description = "Read the owner's prepaid balances on hashbin.org and cronly.org and explain what this connection can spend, before a task that costs money."
+prompt = "Follow the \"Skill: balances-and-spend\" section of GEMINI.md for this request: {{args}}"

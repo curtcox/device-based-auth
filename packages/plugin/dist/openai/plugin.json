@@ -1,0 +1,31 @@
+{
+  "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
+  "name": "devicebasedauth",
+  "version": "0.1.0",
+  "description": "Use hashbin.org, cronly.org and subetha.us from your AI client through one devicebasedauth.org connection: schedule jobs, send notifications and check balances, paid from your prepaid balances, with every permission revocable in one place.",
+  "author": {
+    "name": "devicebasedauth.org",
+    "url": "https://devicebasedauth.org"
+  },
+  "homepage": "https://devicebasedauth.org/docs/#agents",
+  "repository": "https://github.com/curtcox/device-based-auth",
+  "license": "MIT",
+  "keywords": [
+    "devicebasedauth",
+    "hashbin",
+    "cronly",
+    "subetha",
+    "mcp",
+    "oauth"
+  ],
+  "skills": "./skills",
+  "mcpServers": "./mcp.json",
+  "extensions": {
+    "com.openai": {
+      "display_name": "devicebasedauth.org sites",
+      "privacy_policy_url": "https://devicebasedauth.org/privacy.html",
+      "terms_of_service_url": "https://devicebasedauth.org/terms.html",
+      "support_url": "https://github.com/curtcox/device-based-auth/issues"
+    }
+  }
+}
