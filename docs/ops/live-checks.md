@@ -25,6 +25,12 @@ These routes are not priced by D37, so they work in production today.
 - **Settles:** S12 (no live client check yet), CIMD and callback handling for Claude's real
   clients.
 
+- **Also:** connect with a narrow scope (only `account:read`), then ask for something needing more
+  (revoke a credential through `/mcp`, run a cronly job through `/mcp/all`). **Expect:** the 403
+  step-up challenge sends you back to consent for just the missing scope. **Settles:** which
+  clients handle MCP step-up; one that treats the 403 as a broken connection needs the old tool
+  error back for it (by known client).
+
 ### 1.2 Agent browsers and sensitive actions (VX13, OA §13.3, GO §15.3)
 
 - **Do:** with ChatGPT agent, sign in to the dashboard (you type the password yourself) and ask it

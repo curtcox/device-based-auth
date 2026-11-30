@@ -498,7 +498,19 @@ decisions made while building (change them there if they turn out wrong).
   local clients), its code from the CI-executed `docs/samples/agent-key.sh` (key with a cap, Codex
   config, `?host=codex` policy, the gateway call, the refusal at the cap). Not yet: a live Codex
   cloud run (the network-secret details are from OpenAI's documentation as read on 2026-11-29).
- (wave 2). **Next (VX6/AN10, VX8)**: live round trips with
+- **2026-11-30, step-up scope challenges (VX6, MCP "scope challenge handling").** `/mcp`: an
+  OAuth client calling a tool whose route scope it lacks gets 403 `WWW-Authenticate: Bearer
+  error="insufficient_scope", scope="<granted> <needed>", resource_metadata=…` before any work
+  (`src/auth/step-up.js`; `toolScope` shared with the catalog); API keys keep the tool error, since
+  they cannot re-authorize. The gateway checks a site tool's actions against the connector record
+  inside `op_connector_gateway`, before the charge (it used to charge and let the site refuse):
+  OAuth clients get the same challenge for the gateway resource; agent keys a tool error naming
+  `missing`; an action no connection can hold (subetha's `topics`, which needs a SubEtha API token)
+  a tool error saying so. Found and fixed on the way: the gateway catalog doubled subetha's
+  namespace (`subetha:subetha:publish`) because subetha's own catalog already prefixes it
+  (`scripts/gateway-tools.mjs`). Not yet: whether Claude, ChatGPT and Codex act on the challenge
+  (live-checks §1.1).
+- **Next (VX7)**: G6 roster adapters (wave 2). **Next (VX6/AN10, VX8)**: live round trips with
   Claude (EMA, the gateway); validating the plugin builds with each vendor's tools.
 - **Next (other)**: a live round trip with Claude; a live `setup-dba` run; the sibling half of the
   wave-0 proof once J9 exists.
