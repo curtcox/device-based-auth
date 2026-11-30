@@ -90,6 +90,27 @@ export const FAMILIES = Object.freeze({
         headers: token => ({ Authorization: `Bearer ${token}` })
       }
     }
+  },
+  // Gemini on Vertex AI in the user's own Google project (B16 GO13): generateContent with the
+  // model and stream choice in the URL; `model` and `stream` are the broker's own members.
+  gemini: {
+    vendor: 'google',
+    forbidden: ['tools', 'toolConfig', 'cachedContent', 'labels'],
+    maxTokens: body => body.generationConfig?.maxOutputTokens,
+    tokenField: 'generationConfig.maxOutputTokens',
+    routes: {
+      google: {
+        operation: 'vertex',
+        serves: link => Boolean(link.target?.project_id && link.target?.region),
+        url: (link, body) => {
+          const { project_id: project, region } = link.target;
+          const host = region === 'global' ? 'aiplatform.googleapis.com' : `${region}-aiplatform.googleapis.com`;
+          return `https://${host}/v1/projects/${project}/locations/${region}/publishers/google/models/${encodeURIComponent(body.model)}:${body.stream ? 'streamGenerateContent?alt=sse' : 'generateContent'}`;
+        },
+        body: ({ model: _model, stream: _stream, ...rest }) => rest,
+        headers: token => ({ Authorization: `Bearer ${token}` })
+      }
+    }
   }
 });
 

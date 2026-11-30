@@ -19,7 +19,7 @@ beforeEach(async () => {
   vendorAnswer = body => Response.json({ id: 'msg_1', type: 'message', model: body.model, content: [{ type: 'text', text: 'hi' }], usage: { input_tokens: 3, output_tokens: 1 } });
   const messages = async (url, init) => {
     const u = String(url);
-    if (!['https://api.anthropic.com/v1/messages', 'https://api.openai.com/v1/responses'].includes(u) && !u.includes('/publishers/anthropic/models/') && !u.includes('.azure.com/')) return null;
+    if (!['https://api.anthropic.com/v1/messages', 'https://api.openai.com/v1/responses'].includes(u) && !u.includes('/publishers/') && !u.includes('.azure.com/')) return null;
     const body = JSON.parse(init.body); vendorCalls.push({ url: String(url), headers: init.headers, body });
     return vendorAnswer(body);
   };
@@ -69,6 +69,12 @@ describe('model broker (VX10)', () => {
     expect(answer.headers.get('DBA-Link')).toBe(link.id);
     expect(vendorCalls[0].url).toBe('https://us-east5-aiplatform.googleapis.com/v1/projects/my-project/locations/us-east5/publishers/anthropic/models/claude-haiku-4-5%4020251001:streamRawPredict');
     expect(vendorCalls[0].body).toEqual({ anthropic_version: 'vertex-2023-10-16', max_tokens: 100, messages: message.messages, stream: true });
+    // The same link serves Gemini: model and stream move into the URL.
+    const gemini = await call(env, 'POST', '/api/v1/gemini/generate', { auth: 'alice', body: { model: 'gemini-2.5-flash', stream: true, contents: [{ role: 'user', parts: [{ text: 'hi' }] }], generationConfig: { maxOutputTokens: 100 } } });
+    expect(gemini.status).toBe(200);
+    expect(vendorCalls[1].url).toBe('https://us-east5-aiplatform.googleapis.com/v1/projects/my-project/locations/us-east5/publishers/google/models/gemini-2.5-flash:streamGenerateContent?alt=sse');
+    expect(vendorCalls[1].body).toEqual({ contents: [{ role: 'user', parts: [{ text: 'hi' }] }], generationConfig: { maxOutputTokens: 100 } });
+    expect((await call(env, 'POST', '/api/v1/gemini/generate', { auth: 'alice', body: { model: 'gemini-2.5-flash', contents: [] } })).body.error).toMatch(/generationConfig.maxOutputTokens/);
     // Without a project id and region the link cannot serve Claude.
     const bare = (await call(env, 'POST', '/api/v1/links', { auth: 'bob', body: { ...vertex, target: { ...vertex.target, project_id: undefined, region: undefined } } })).body;
     expect((await ask({ ...message, link: bare.id }, 'bob')).body.code).toBe('link_cannot_serve');

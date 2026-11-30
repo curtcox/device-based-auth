@@ -323,8 +323,15 @@ decisions made while building (change them there if they turn out wrong).
   `<resource>.openai.azure.com/openai/v1/responses` (`model` is the deployment name; errors
   `microsoft_<status>`). The `foundry` token scope is now `https://ai.azure.com/.default`
   (MS §16.1; unverified until the live check). Same `broker_fee`. Families gained `prepare` and
-  `tokenField`. Not yet: Gemini on Vertex (`generateContent` shape), background responses on
+  `tokenField`. Not yet: background responses on
   links (needs the retrieve/cancel routes), the operator and Linked-billing payers.
+- **2026-11-30, Gemini in the broker (VX10, GO13 link part).** `POST /api/v1/gemini/generate`:
+  Vertex AI's `generateContent` body plus the broker's own `model` and `stream`, which move into
+  the URL (`:generateContent` or `:streamGenerateContent?alt=sse`) through a Google link naming
+  `project_id` and `region`; `generationConfig.maxOutputTokens` 1–64,000 is required; `tools`,
+  `toolConfig`, `cachedContent` and `labels` are refused. All three families (claude, openai,
+  gemini) now have a link route; the operator (`balance`) and Linked-billing payers wait on D37
+  and the registrations (wave 2).
 - **Next (VX7)**: G6 roster adapters (wave 2). **Next (VX6/AN10, VX8)**: live round trips with
   Claude (EMA, the gateway); validating the plugin builds with each vendor's tools.
 - **Next (other)**: a live round trip with Claude; a live `setup-dba` run; the sibling half of the
