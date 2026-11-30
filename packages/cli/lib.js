@@ -16,3 +16,4 @@ export * from './gates.js';
 export * from './curl.js';
 export * from './account.js';
 export * from './workload.js';
+export * from './vault.js';

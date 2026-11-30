@@ -64,6 +64,11 @@ Use the credential:
                                             under a trust policy; then dba curl / token as usual.
     [--bearer [--audience SITE]]            --bearer: print a five-minute bearer token for one site
                                             instead (policies with bearer_allowed; nothing saved).
+  dba claude vault add --vault vlt_…       Connect a Claude Managed Agents vault: approve in the
+    [--resource gateway|MCP-URL]            browser, then the tokens go into the vault as an
+    [--scope "ACTIONS"] [--print]           mcp_oauth credential Anthropic refreshes (needs
+                                            @anthropic-ai/sdk and your Anthropic login; --print
+                                            writes the credential to stdout instead).
 
 Gates and confirmation:
   dba confirm [--wait SECONDS]              Ask this credential's gates to confirm it is still trusted

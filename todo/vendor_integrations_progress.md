@@ -473,6 +473,19 @@ decisions made while building (change them there if they turn out wrong).
   connection for the client; forgetting it leaves the client working, and a lost secret is
   replaced by registering again. Not yet: the live checks; the Power Platform connector
   definitions themselves (MS8) and the Microsoft 365 app package naming a registered client.
+- **2026-11-30, `dba claude vault add` (VX9, AN5 §8.1).** The Managed Agents vault recipe as a
+  CLI command (`packages/cli/vault.js`, `commands/claude.js`, `vault.test.js`). Decision: each
+  vault registers its own public DCR client ("Managed Agents vault vlt_…", loopback redirect)
+  rather than using the dba CLI's CIMD client, because connector records are one per client: a
+  shared client would merge every vault (and the CLI's other uses) into one record, so none could
+  be revoked alone. The command opens the consent page, takes the code on 127.0.0.1 (state and
+  RFC 9207 `iss` checked), redeems it, and creates an `mcp_oauth` credential with
+  `client.beta.vaults.credentials.create` from `@anthropic-ai/sdk` 1.15 (now an optional
+  dependency of the CLI, so the lockfile has it; the owner's own Anthropic login, never sent to
+  DBA): refresh at DBA's token endpoint with `token_endpoint_auth: none`, `resource` and the
+  granted `scope` (DBA rotates the refresh token; tested as Anthropic sends it). `--print` writes
+  the credential instead. Smoke-tested against `dev:local` with `--print`. Not yet: a live run
+  with a real vault and session (live-checks §2.5 now names it); the Codex network-secret guide.
 - **Next (VX7)**: G6 roster adapters (wave 2). **Next (VX6/AN10, VX8)**: live round trips with
   Claude (EMA, the gateway); validating the plugin builds with each vendor's tools.
 - **Next (other)**: a live round trip with Claude; a live `setup-dba` run; the sibling half of the

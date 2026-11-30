@@ -32,6 +32,16 @@ For a step that only runs `curl`, a policy with `bearer_allowed: true` also answ
 `dba workload token --policy wtp_… --bearer [--audience SITE]`, which prints a five-minute bearer
 token for one site and saves nothing.
 
+For a Claude Managed Agents session, `dba claude vault add --vault vlt_… [--resource
+gateway|MCP-URL] [--scope "hashbin:balance:read cronly:read"]` connects a vault to the gateway
+(`/mcp/all`, the default) or one site's MCP server: it registers a public client named after the
+vault, opens DBA's consent page, receives the code on `127.0.0.1`, and stores the tokens in the
+vault as an `mcp_oauth` credential (with DBA's token endpoint, the client, `resource` and scope)
+that Anthropic refreshes from then on. Storing uses the Anthropic SDK (an optional dependency) with
+your own `ant auth login` profile or `ANTHROPIC_API_KEY`, never sent to DBA; `--print` writes the
+credential to stdout instead. Each vault is its own connector record on the Credentials page,
+revoked alone. Attach the vault with `vault_ids` and list the same URL in the agent's `mcp_servers`.
+
 Profiles live in `$DBA_HOME/<profile>/` (default `$XDG_CONFIG_HOME/dba/<profile>/`, else
 `~/.config/dba/<profile>/`); `--profile NAME` keeps several devices apart and `--origin URL` (or `DBA_ORIGIN`) picks the server.
 `headers`, `sign`, `curl`, `token`, `certificate` and `status --online` renew the credential once

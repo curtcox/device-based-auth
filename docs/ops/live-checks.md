@@ -121,6 +121,10 @@ then these routes answer 503 `prices_pending` in production.
   `https://devicebasedauth.org/mcp/all`, and call one tool on each site.
 - **Expect:** one consent covers hashbin, cronly and subetha; each call costs `gateway_call`; an
   ID-JAG from the issuer gets a 15-minute connector token without a consent screen.
+- **Also:** `dba claude vault add --vault vlt_…` for a Managed Agents vault, then a session with
+  that vault and the gateway in the agent's `mcp_servers`, left idle past the hour so Anthropic
+  refreshes. **Settles:** that Anthropic's refresh sends `resource` (DBA needs it) and keeps the
+  rotated refresh token.
 
 ## 3. Owner-only and later
 
