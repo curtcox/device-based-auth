@@ -85,11 +85,13 @@ describe('security notices', () => {
     await enroll(env, 'alice', await newDevice(), { aud: ['devicebasedauth.org'], grants: [{ actions: ['dba:session'] }], name: 'Laptop' });
     await call(env, 'POST', '/api/v1/keys', { auth: 'alice', body: { name: 'CI', scopes: ['credentials:read'] } });
     await call(env, 'POST', '/api/v1/enrollment-tokens', { auth: 'alice', body: { name: 'Fleet', aud: ['hashbin.org'], grants: [{ actions: ['hashbin:content:write'] }], max_uses: 10 } });
+    // Notices go out in background tasks, so they may arrive in any order.
     const got = await notices();
-    expect(got.map(n => n.title)).toEqual(['Security notices are on', 'Credential issued', 'Credential with account access issued', 'API key created', 'Enrollment token created']);
-    expect(got[2].body).toBe('Laptop for devicebasedauth.org can now act on your devicebasedauth.org account.');
-    expect(got[3].body).toContain('“CI”');
-    expect(got[4].body).toBe('“Fleet” lets up to 10 devices enroll for hashbin.org without approval.');
+    const titled = title => got.find(n => n.title === title);
+    expect(got.map(n => n.title).sort()).toEqual(['API key created', 'Credential issued', 'Credential with account access issued', 'Enrollment token created', 'Security notices are on']);
+    expect(titled('Credential with account access issued').body).toBe('Laptop for devicebasedauth.org can now act on your devicebasedauth.org account.');
+    expect(titled('API key created').body).toContain('“CI”');
+    expect(titled('Enrollment token created').body).toBe('“Fleet” lets up to 10 devices enroll for hashbin.org without approval.');
   });
 
   it('announces a key rotation like an issuance', async () => {
