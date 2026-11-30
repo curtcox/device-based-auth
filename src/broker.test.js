@@ -13,12 +13,13 @@ import { chooseLink, cleanBrokerRequest } from './services/broker.js';
 let env; let sts; let vendorCalls; let vendorAnswer;
 beforeEach(async () => {
   env = await testEnv();
-  env.PROVIDER_FLAGS = '{"anthropic_wif":true}';
+  env.PROVIDER_FLAGS = '{"anthropic_wif":true,"openai_wif":true}';
   sts = fakeSts({ issuer: `${ORIGIN}/workload`, jwks: async () => (await call(env, 'GET', '/workload/jwks.json')).body });
   vendorCalls = [];
   vendorAnswer = body => Response.json({ id: 'msg_1', type: 'message', model: body.model, content: [{ type: 'text', text: 'hi' }], usage: { input_tokens: 3, output_tokens: 1 } });
   const messages = async (url, init) => {
-    if (String(url) !== 'https://api.anthropic.com/v1/messages' && !String(url).includes('/publishers/anthropic/models/')) return null;
+    const u = String(url);
+    if (!['https://api.anthropic.com/v1/messages', 'https://api.openai.com/v1/responses'].includes(u) && !u.includes('/publishers/anthropic/models/') && !u.includes('.azure.com/')) return null;
     const body = JSON.parse(init.body); vendorCalls.push({ url: String(url), headers: init.headers, body });
     return vendorAnswer(body);
   };
@@ -71,6 +72,41 @@ describe('model broker (VX10)', () => {
     // Without a project id and region the link cannot serve Claude.
     const bare = (await call(env, 'POST', '/api/v1/links', { auth: 'bob', body: { ...vertex, target: { ...vertex.target, project_id: undefined, region: undefined } } })).body;
     expect((await ask({ ...message, link: bare.id }, 'bob')).body.code).toBe('link_cannot_serve');
+  });
+
+  it('serves OpenAI\'s Responses API through an OpenAI link: never stored, one safety id per account', async () => {
+    const link = (await call(env, 'POST', '/api/v1/links', { auth: 'alice', body: { provider: 'openai', name: 'OpenAI', target: { identity_provider_id: 'idp_abcd', service_account_id: 'svc_abcd' } } })).body;
+    sts.rules.push({ provider: 'openai', exact: link.setup.subject });
+    expect((await call(env, 'POST', `/api/v1/links/${link.id}/verify`, { auth: 'alice' })).body.status).toBe('live');
+    const respond = (body, auth = 'alice') => call(env, 'POST', '/api/v1/openai/responses', { auth, body });
+    const input = { model: 'gpt-5-mini', max_output_tokens: 200, input: 'Say hi' };
+    expect((await respond(input)).status).toBe(200);
+    expect(vendorCalls[0].url).toBe('https://api.openai.com/v1/responses');
+    expect(vendorCalls[0].headers.Authorization).toMatch(/^Bearer openai-token-/);
+    expect(vendorCalls[0].body).toMatchObject({ ...input, store: false, safety_identifier: expect.stringMatching(/^dba_[0-9a-f]{32}$/) });
+    expect(vendorCalls[0].body.safety_identifier).not.toContain('alice');
+    await respond(input);
+    expect(vendorCalls[1].body.safety_identifier).toBe(vendorCalls[0].body.safety_identifier);
+    expect((await respond({ ...input, store: true })).body.code).toBe('store_not_allowed');
+    expect((await respond({ ...input, previous_response_id: 'resp_1' })).body.code).toBe('tools_not_allowed');
+    expect((await respond({ ...input, max_output_tokens: undefined })).body.error).toMatch(/max_output_tokens/);
+    // A Claude call cannot use the OpenAI link.
+    expect((await ask(message)).body.code).toBe('no_payer');
+  });
+
+  it('serves Claude and Azure OpenAI in Foundry through an Azure link naming its resource', async () => {
+    const azure = { provider: 'microsoft', name: 'Foundry', kinds: ['foundry'], target: { tenant_id: '11111111-2222-3333-4444-555555555555', client_id: 'aaaaaaaa-bbbb-cccc-dddd-eeeeeeeeeeee', foundry_resource: 'my-foundry' } };
+    const link = (await call(env, 'POST', '/api/v1/links', { auth: 'alice', body: azure })).body;
+    expect(link.target.foundry_resource).toBe('my-foundry');
+    sts.rules.push({ provider: 'microsoft', tenant: azure.target.tenant_id, client_id: azure.target.client_id, exact: link.setup.subject });
+    expect((await call(env, 'POST', `/api/v1/links/${link.id}/verify`, { auth: 'alice' })).body.status).toBe('live');
+    expect((await ask({ ...message, model: 'my-claude-deployment' })).status).toBe(200);
+    expect(vendorCalls[0].url).toBe('https://my-foundry.services.ai.azure.com/anthropic/v1/messages');
+    expect(vendorCalls[0].headers['anthropic-version']).toBe('2023-06-01');
+    expect((await call(env, 'POST', '/api/v1/openai/responses', { auth: 'alice', body: { model: 'my-gpt', max_output_tokens: 50, input: 'hi' } })).status).toBe(200);
+    expect(vendorCalls[1].url).toBe('https://my-foundry.openai.azure.com/openai/v1/responses');
+    expect(vendorCalls[1].body.store).toBe(false);
+    expect((await call(env, 'POST', '/api/v1/links', { auth: 'bob', body: { ...azure, target: { ...azure.target, foundry_resource: 'Bad_Name' } } })).body.code).toBe('invalid_link');
   });
 
   it('streams the vendor\'s answer through', async () => {

@@ -3,7 +3,7 @@ import { rpc } from '../utils/rpc.js';
 import { price } from '../utils/pricing.js';
 import { canAccess } from '../auth/scopes.js';
 import { evaluateGrants } from '../../packages/verify/src/index.js';
-import { BROKER_MAX_BODY, BROKER_SCOPE, FAMILIES, brokerResource, cleanBrokerRequest, vendorError } from '../services/broker.js';
+import { BROKER_MAX_BODY, BROKER_SCOPE, FAMILIES, brokerResource, cleanBrokerRequest, vendorError, vendorUserId } from '../services/broker.js';
 
 const VENDOR_TIMEOUT_MS = 10 * 60_000;
 
@@ -23,8 +23,8 @@ function requireModelGrant(auth, family, model) {
 }
 
 /**
- * POST /api/v1/claude/messages (STATUS B17 VX10, AN7 link part): the Anthropic Messages API
- * through the account's Anthropic link, or Claude on Vertex AI through a Google link. The body is Anthropic's, plus an optional `link`; the
+ * POST /api/v1/claude/messages and /api/v1/openai/responses (STATUS B17 VX10; AN7, OA7, MS11,
+ * GO13 link parts): a model family's own API through one of the account's provider links. The body is Anthropic's, plus an optional `link`; the
  * answer is Anthropic's, streamed through when `stream` is true, with the payer and DBA's fee in
  * DBA-* headers. Refusals before the vendor is called cost nothing; once the fee is charged it
  * stands, whatever the vendor answers (as gateway_call).
@@ -38,9 +38,11 @@ export async function brokerCall(route, request, env, auth) {
   requireModelGrant(auth, family, model);
   const paid = await rpc(env.ACCOUNTS, auth.account, 'broker-token', { family, link, price: price('broker_fee') });
   const spec = FAMILIES[family].routes[paid.provider];
+  const prepare = FAMILIES[family].prepare;
+  const sent = prepare ? prepare(body, { safetyIdentifier: await vendorUserId(env.TOKEN_SIGNING_KEY, FAMILIES[family].vendor, auth.account) }) : body;
   let response;
   try {
-    response = await (env.PROVIDER_FETCH || fetch)(spec.url(paid, body), { method: 'POST', redirect: 'manual', signal: AbortSignal.timeout(VENDOR_TIMEOUT_MS), headers: { ...spec.headers(paid.access_token, request), 'Content-Type': 'application/json' }, body: JSON.stringify(spec.body(body)) });
+    response = await (env.PROVIDER_FETCH || fetch)(spec.url(paid, sent), { method: 'POST', redirect: 'manual', signal: AbortSignal.timeout(VENDOR_TIMEOUT_MS), headers: { ...spec.headers(paid.access_token, request), 'Content-Type': 'application/json' }, body: JSON.stringify(spec.body(sent)) });
   } catch {
     assert(false, `${paid.provider}_unreachable`, `${paid.provider} could not be reached`, 502);
   }

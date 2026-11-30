@@ -62,6 +62,7 @@ export const VENDOR_ROUTES = [
   // The model broker (VX10): a model family's API through the account's own provider link. Access
   // is the scope models:invoke, checked by the handler against the request's model (api/broker.js).
   { method: 'POST', path: `${V1}/claude/messages`, access: AUTHENTICATED, handler: 'broker', family: 'claude', billable: 'broker_fee', d37: true },
+  { method: 'POST', path: `${V1}/openai/responses`, access: AUTHENTICATED, handler: 'broker', family: 'openai', billable: 'broker_fee', d37: true },
   // RFC 8935 push delivery of Security Event Tokens (VX7). Free: a bounded operator cost.
   { method: 'POST', path: `${V1}/ssf/:provider`, access: PUBLIC, handler: 'ssf', free: true }
 ];

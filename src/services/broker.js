@@ -5,7 +5,8 @@
  * is logged or stored.
  *
  * Wave 1 serves the `link` payer only: the account's own provider link (VX2) whose adapter can
- * serve the family (Claude: an Anthropic link, or a Google link to Claude on Vertex AI), so the vendor bills the user's own organization and DBA charges only
+ * serve the family (Claude: an Anthropic link, a Google link to Vertex AI or an Azure link to
+ * Foundry; OpenAI: an OpenAI link or an Azure link to Azure OpenAI), so the vendor bills the user's own organization and DBA charges only
  * `broker_fee`. Linked billing (AN7) and the operator-paid `balance` payer are wave 2 (D26, D29,
  * D35). Families and routes are data here, so OpenAI and Gemini, and Claude through Foundry or
  * Vertex, are additions to FAMILIES rather than new handlers.
@@ -51,6 +52,42 @@ export const FAMILIES = Object.freeze({
         },
         body: ({ model: _model, ...rest }) => ({ anthropic_version: 'vertex-2023-10-16', ...rest }),
         headers: token => ({ Authorization: `Bearer ${token}` })
+      },
+      // Claude in Microsoft Foundry (B15 §16): the Anthropic API on the user's Foundry resource,
+      // billed to their Azure subscription; `model` is their deployment name.
+      microsoft: {
+        operation: 'foundry',
+        serves: link => Boolean(link.target?.foundry_resource),
+        url: link => `https://${link.target.foundry_resource}.services.ai.azure.com/anthropic/v1/messages`,
+        body: body => body,
+        headers: (token, request) => ({ Authorization: `Bearer ${token}`, 'anthropic-version': versionHeader(request) })
+      }
+    }
+  },
+  // OpenAI's Responses API (B14 §11): nothing is stored at OpenAI (store is forced false, so
+  // conversations and previous responses are refused), and each DBA account has its own stable
+  // safety_identifier, so a block hits one account rather than the link's whole project.
+  openai: {
+    vendor: 'openai',
+    forbidden: ['tools', 'tool_choice', 'background', 'conversation', 'previous_response_id', 'prompt', 'safety_identifier', 'user'],
+    maxTokens: body => body.max_output_tokens,
+    tokenField: 'max_output_tokens',
+    prepare: (body, { safetyIdentifier }) => ({ ...body, store: false, safety_identifier: safetyIdentifier }),
+    routes: {
+      openai: {
+        operation: 'responses',
+        serves: () => true,
+        url: () => 'https://api.openai.com/v1/responses',
+        body: body => body,
+        headers: token => ({ Authorization: `Bearer ${token}` })
+      },
+      // Azure OpenAI in the user's Foundry resource (v1 API); `model` is their deployment name.
+      microsoft: {
+        operation: 'foundry',
+        serves: link => Boolean(link.target?.foundry_resource),
+        url: link => `https://${link.target.foundry_resource}.openai.azure.com/openai/v1/responses`,
+        body: body => body,
+        headers: token => ({ Authorization: `Bearer ${token}` })
       }
     }
   }
@@ -72,9 +109,11 @@ export function cleanBrokerRequest(family, input) {
   const spec = FAMILIES[family];
   assert(input && typeof input === 'object' && !Array.isArray(input), 'invalid_request', 'The body must be a JSON object');
   const { link, ...body } = input;
-  assert(typeof body.model === 'string' && MODEL.test(body.model), 'invalid_model', 'model must name a model, e.g. claude-sonnet-4-5');
+  assert(typeof body.model === 'string' && MODEL.test(body.model), 'invalid_model', 'model must name a model or deployment, e.g. claude-sonnet-4-5 or gpt-5-mini');
   const max = spec.maxTokens(body);
-  assert(Number.isSafeInteger(max) && max >= 1 && max <= BROKER_MAX_TOKENS, 'invalid_max_tokens', `max_tokens must be a whole number from 1 to ${BROKER_MAX_TOKENS}`);
+  const field = spec.tokenField ?? 'max_tokens';
+  assert(Number.isSafeInteger(max) && max >= 1 && max <= BROKER_MAX_TOKENS, 'invalid_max_tokens', `${field} must be a whole number from 1 to ${BROKER_MAX_TOKENS}`);
+  assert(family !== 'openai' || body.store === undefined || body.store === false, 'store_not_allowed', 'The broker forces store: false, so responses are never kept at OpenAI');
   const forbidden = spec.forbidden.filter(k => body[k] !== undefined);
   assert(!forbidden.length, 'tools_not_allowed', `The broker does not forward ${forbidden.join(', ')} yet: tools and server-side features are off until a grant can allow them`, 400, { members: forbidden });
   assert(body.stream === undefined || typeof body.stream === 'boolean', 'invalid_request', 'stream must be true or false');
@@ -111,4 +150,15 @@ export function vendorError(vendor, status, text) {
   try { detail = JSON.parse(text); } catch { detail = { message: String(text).slice(0, 500) }; }
   const message = detail?.error?.message ?? detail?.message ?? `${vendor} answered HTTP ${status}`;
   return { status: status === 401 || status === 403 ? 502 : status, body: { error: String(message).slice(0, 500), code: `${vendor}_${status}`, [vendor]: detail } };
+}
+
+/**
+ * The stable, opaque end-user id a vendor sees for one DBA account (OpenAI's safety_identifier):
+ * an HMAC of the account under a per-provider label, so vendors cannot link accounts across
+ * providers and nobody can reverse it to the account id.
+ */
+export async function vendorUserId(secret, provider, account) {
+  const key = await crypto.subtle.importKey('raw', new TextEncoder().encode(secret), { name: 'HMAC', hash: 'SHA-256' }, false, ['sign']);
+  const tag = new Uint8Array(await crypto.subtle.sign('HMAC', key, new TextEncoder().encode(`vendor-user:${provider}:${account}`)));
+  return `dba_${[...tag.slice(0, 16)].map(b => b.toString(16).padStart(2, '0')).join('')}`;
 }

@@ -311,6 +311,20 @@ decisions made while building (change them there if they turn out wrong).
   vertex-2023-10-16` into the body); vendor errors are `google_<status>`. Routes gained
   `serves(link)`, `url(paid, body)` and `body(body)`. Not yet: Foundry (Azure link), whose
   endpoint is per resource and needs a target field the Azure link does not have yet.
+- **2026-11-30, OpenAI family and Foundry in the broker (VX10; OA7, MS11 link parts).**
+  `POST /api/v1/openai/responses`: OpenAI's Responses body through an OpenAI link (flag
+  `openai_wif`) or an Azure link; `max_output_tokens` 1–64,000; `store` forced false (an explicit
+  `store: true` is refused, and so are `conversation`, `previous_response_id`, `background`,
+  `prompt`, `tools`, `tool_choice`, `user` and a caller's own `safety_identifier`);
+  `safety_identifier` is `vendorUserId` (HMAC of the account under `TOKEN_SIGNING_KEY`, label per
+  provider), stable per account and unlinkable across providers. Azure links gain an optional
+  `target.foundry_resource`; with it, `foundry` links serve Claude at
+  `<resource>.services.ai.azure.com/anthropic/v1/messages` and Azure OpenAI at
+  `<resource>.openai.azure.com/openai/v1/responses` (`model` is the deployment name; errors
+  `microsoft_<status>`). The `foundry` token scope is now `https://ai.azure.com/.default`
+  (MS §16.1; unverified until the live check). Same `broker_fee`. Families gained `prepare` and
+  `tokenField`. Not yet: Gemini on Vertex (`generateContent` shape), background responses on
+  links (needs the retrieve/cancel routes), the operator and Linked-billing payers.
 - **Next (VX7)**: G6 roster adapters (wave 2). **Next (VX6/AN10, VX8)**: live round trips with
   Claude (EMA, the gateway); validating the plugin builds with each vendor's tools.
 - **Next (other)**: a live round trip with Claude; a live `setup-dba` run; the sibling half of the
