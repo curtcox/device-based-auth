@@ -1,0 +1,394 @@
+{
+  "description": "Web Bot Auth (RFC 9421, the IETF web-bot-auth profile) verification vectors (STATUS B17, VX13/VX14). Keys are TEST-ONLY. Each case verifies `request` with `directories` at `now` against the known agents https://chatgpt.com and https://agent.bot.goog; https://stranger.example has a directory but is not a known agent.",
+  "max_validity_s": 86400,
+  "skew_s": 60,
+  "keyids": {
+    "chatgpt": "aKUGqTdHc79Mli2dwWtU-QUT5yO6dzgN4_PqhkWgJsk",
+    "google": "yQK96Nbjf-LYqGaTKckqs7ZjHc9WifsramxMQmWWLPo"
+  },
+  "directories": {
+    "https://chatgpt.com": {
+      "keys": [
+        {
+          "kty": "OKP",
+          "crv": "Ed25519",
+          "x": "cBqJJjnpeNgpcbtvnVjgkhyqYZeN_4B8btSldT8ZTnk"
+        }
+      ]
+    },
+    "https://agent.bot.goog": {
+      "keys": [
+        {
+          "kty": "OKP",
+          "crv": "Ed25519",
+          "x": "yTqsTUXqQ_Od-JznEFuOTddYLYJrfXu7U6PrECyP-L0"
+        }
+      ]
+    },
+    "https://stranger.example": {
+      "keys": [
+        {
+          "kty": "OKP",
+          "crv": "Ed25519",
+          "x": "MF-280PKCRKAaDp2bxeuWfvYcjNpH0RyZmyUjVkM6SI"
+        }
+      ]
+    }
+  },
+  "verify": [
+    {
+      "name": "ChatGPT agent, @authority and signature-agent",
+      "request": {
+        "method": "GET",
+        "url": "https://hashbin.org/@alice/notes",
+        "headers": {
+          "Signature-Input": "sig1=(\"@authority\" \"signature-agent\");created=1798499990;expires=1798500290;keyid=\"aKUGqTdHc79Mli2dwWtU-QUT5yO6dzgN4_PqhkWgJsk\";alg=\"ed25519\";nonce=\"bm9uY2UtMDAx\";tag=\"web-bot-auth\"",
+          "Signature": "sig1=:HJKMRFSHoENDod215rgJr/42nP2WcweZHmN4fx5ZCa/xPnpeFujPt21IwAy87k1PF9hek06rqyN0At72jo07CA==:",
+          "Signature-Agent": "\"https://chatgpt.com\""
+        }
+      },
+      "now": 1798500000,
+      "expected": {
+        "ok": true,
+        "agent": "https://chatgpt.com",
+        "keyid": "aKUGqTdHc79Mli2dwWtU-QUT5yO6dzgN4_PqhkWgJsk",
+        "label": "sig1",
+        "nonce": "bm9uY2UtMDAx"
+      }
+    },
+    {
+      "name": "POST with method, path, query, port and a covered header",
+      "request": {
+        "method": "POST",
+        "url": "https://devicebasedauth.org:8443/api/v1/quote?op=issue&n=2",
+        "headers": {
+          "content-type": "application/json",
+          "Signature-Input": "sig1=(\"@method\" \"@authority\" \"@path\" \"@query\" \"content-type\" \"signature-agent\");created=1798499990;expires=1798500290;keyid=\"aKUGqTdHc79Mli2dwWtU-QUT5yO6dzgN4_PqhkWgJsk\";alg=\"ed25519\";nonce=\"bm9uY2UtMDAx\";tag=\"web-bot-auth\"",
+          "Signature": "sig1=:ZPz70ifFOZ1BKZm0mpHx5ptEtsZX8gQUAuctdah3ZW8jMyzyKyMzTLzFBLkn5/xyvCGN/lHZ/XV39uKxzZF2AA==:",
+          "Signature-Agent": "\"https://chatgpt.com\""
+        }
+      },
+      "now": 1798500000,
+      "expected": {
+        "ok": true,
+        "agent": "https://chatgpt.com",
+        "keyid": "aKUGqTdHc79Mli2dwWtU-QUT5yO6dzgN4_PqhkWgJsk",
+        "label": "sig1",
+        "nonce": "bm9uY2UtMDAx"
+      }
+    },
+    {
+      "name": "Google agent",
+      "request": {
+        "method": "GET",
+        "url": "https://hashbin.org/@alice/notes",
+        "headers": {
+          "Signature-Input": "sig1=(\"@authority\" \"signature-agent\");created=1798499990;expires=1798500290;keyid=\"yQK96Nbjf-LYqGaTKckqs7ZjHc9WifsramxMQmWWLPo\";alg=\"ed25519\";tag=\"web-bot-auth\"",
+          "Signature": "sig1=:oYUF/1KPk+/MRGpNAsfWu73LYVHhBtHc741qcWz9DMigq5dvAgCWY5xbezJlPFdmJ5kv+NkgqdyazDCdvgspBQ==:",
+          "Signature-Agent": "\"https://agent.bot.goog\""
+        }
+      },
+      "now": 1798500000,
+      "expected": {
+        "ok": true,
+        "agent": "https://agent.bot.goog",
+        "keyid": "yQK96Nbjf-LYqGaTKckqs7ZjHc9WifsramxMQmWWLPo",
+        "label": "sig1",
+        "nonce": null
+      }
+    },
+    {
+      "name": "no signature headers",
+      "request": {
+        "method": "GET",
+        "url": "https://hashbin.org/@alice/notes",
+        "headers": {
+          "user-agent": "Mozilla/5.0"
+        }
+      },
+      "now": 1798500000,
+      "expected": {
+        "ok": false,
+        "reason": "missing_headers"
+      }
+    },
+    {
+      "name": "signed for another host",
+      "request": {
+        "method": "GET",
+        "url": "https://cronly.org/@alice/notes",
+        "headers": {
+          "Signature-Input": "sig1=(\"@authority\" \"signature-agent\");created=1798499990;expires=1798500290;keyid=\"aKUGqTdHc79Mli2dwWtU-QUT5yO6dzgN4_PqhkWgJsk\";alg=\"ed25519\";nonce=\"bm9uY2UtMDAx\";tag=\"web-bot-auth\"",
+          "Signature": "sig1=:HJKMRFSHoENDod215rgJr/42nP2WcweZHmN4fx5ZCa/xPnpeFujPt21IwAy87k1PF9hek06rqyN0At72jo07CA==:",
+          "Signature-Agent": "\"https://chatgpt.com\""
+        }
+      },
+      "now": 1798500000,
+      "expected": {
+        "ok": false,
+        "reason": "bad_signature"
+      }
+    },
+    {
+      "name": "expired",
+      "request": {
+        "method": "GET",
+        "url": "https://hashbin.org/@alice/notes",
+        "headers": {
+          "Signature-Input": "sig1=(\"@authority\" \"signature-agent\");created=1798499400;expires=1798499999;keyid=\"aKUGqTdHc79Mli2dwWtU-QUT5yO6dzgN4_PqhkWgJsk\";alg=\"ed25519\";nonce=\"bm9uY2UtMDAx\";tag=\"web-bot-auth\"",
+          "Signature": "sig1=:3rLMDCpOVhtHJ223psWFK2B/O8JYXf3AUwaAynpHQoNBepqpqnY1waX0Pg9+kGy1tvPgQNgUglIqbFFpw924Dw==:",
+          "Signature-Agent": "\"https://chatgpt.com\""
+        }
+      },
+      "now": 1798500000,
+      "expected": {
+        "ok": false,
+        "reason": "expired"
+      }
+    },
+    {
+      "name": "created too far in the future",
+      "request": {
+        "method": "GET",
+        "url": "https://hashbin.org/@alice/notes",
+        "headers": {
+          "Signature-Input": "sig1=(\"@authority\" \"signature-agent\");created=1798500061;expires=1798500300;keyid=\"aKUGqTdHc79Mli2dwWtU-QUT5yO6dzgN4_PqhkWgJsk\";alg=\"ed25519\";nonce=\"bm9uY2UtMDAx\";tag=\"web-bot-auth\"",
+          "Signature": "sig1=:qA720KZxDOO3CimLSkMEpjObHBPd7zZmv2WylN4pfFhBpCJpwmvF6Qigd8nAp2A7rLBZYFtPbNY24a+vxFM0BA==:",
+          "Signature-Agent": "\"https://chatgpt.com\""
+        }
+      },
+      "now": 1798500000,
+      "expected": {
+        "ok": false,
+        "reason": "not_yet_valid"
+      }
+    },
+    {
+      "name": "valid for more than a day",
+      "request": {
+        "method": "GET",
+        "url": "https://hashbin.org/@alice/notes",
+        "headers": {
+          "Signature-Input": "sig1=(\"@authority\" \"signature-agent\");created=1798499990;expires=1798586391;keyid=\"aKUGqTdHc79Mli2dwWtU-QUT5yO6dzgN4_PqhkWgJsk\";alg=\"ed25519\";nonce=\"bm9uY2UtMDAx\";tag=\"web-bot-auth\"",
+          "Signature": "sig1=:cHx9T+WgbcS9JZh31AmEAKtgvoZFfcQoeoBeAhe4HEJ1zLV4nTR/1MTWUpcRW+QcOdH58xhOaRr5TJHqNH3DCQ==:",
+          "Signature-Agent": "\"https://chatgpt.com\""
+        }
+      },
+      "now": 1798500000,
+      "expected": {
+        "ok": false,
+        "reason": "validity_too_long"
+      }
+    },
+    {
+      "name": "an agent not on the known list",
+      "request": {
+        "method": "GET",
+        "url": "https://hashbin.org/@alice/notes",
+        "headers": {
+          "Signature-Input": "sig1=(\"@authority\" \"signature-agent\");created=1798499990;expires=1798500290;keyid=\"23Kuk_CkxiUY8Mxq5AnuT0314MpSM-Z9dVQrOhISqjk\";alg=\"ed25519\";nonce=\"bm9uY2UtMDAx\";tag=\"web-bot-auth\"",
+          "Signature": "sig1=:tm4UfX4yPt68lbNqE4eF9iZIQJ0uoIvaEmCdb4Cf0MessTZVHVr02wRURiswpCwg0gapSjjnxCobas/FvoKuBQ==:",
+          "Signature-Agent": "\"https://stranger.example\""
+        }
+      },
+      "now": 1798500000,
+      "expected": {
+        "ok": false,
+        "reason": "unknown_agent"
+      }
+    },
+    {
+      "name": "a key not in the agent's directory",
+      "request": {
+        "method": "GET",
+        "url": "https://hashbin.org/@alice/notes",
+        "headers": {
+          "Signature-Input": "sig1=(\"@authority\" \"signature-agent\");created=1798499990;expires=1798500290;keyid=\"yQK96Nbjf-LYqGaTKckqs7ZjHc9WifsramxMQmWWLPo\";alg=\"ed25519\";nonce=\"bm9uY2UtMDAx\";tag=\"web-bot-auth\"",
+          "Signature": "sig1=:Yu7pJi5cAyjUYVN1dIUY0l89N20CDrEv3ccenpgk/L91Hii3ze47wbFTzXi/ihv9yjcw0SJwfSzilWfInX2XBA==:",
+          "Signature-Agent": "\"https://chatgpt.com\""
+        }
+      },
+      "now": 1798500000,
+      "expected": {
+        "ok": false,
+        "reason": "unknown_key"
+      }
+    },
+    {
+      "name": "a signature without the web-bot-auth tag",
+      "request": {
+        "method": "GET",
+        "url": "https://hashbin.org/@alice/notes",
+        "headers": {
+          "Signature-Input": "sig1=(\"@authority\" \"signature-agent\");created=1798499990;expires=1798500290;keyid=\"aKUGqTdHc79Mli2dwWtU-QUT5yO6dzgN4_PqhkWgJsk\";alg=\"ed25519\";nonce=\"bm9uY2UtMDAx\";tag=\"other\"",
+          "Signature": "sig1=:HJKMRFSHoENDod215rgJr/42nP2WcweZHmN4fx5ZCa/xPnpeFujPt21IwAy87k1PF9hek06rqyN0At72jo07CA==:",
+          "Signature-Agent": "\"https://chatgpt.com\""
+        }
+      },
+      "now": 1798500000,
+      "expected": {
+        "ok": false,
+        "reason": "not_web_bot_auth"
+      }
+    },
+    {
+      "name": "another algorithm",
+      "request": {
+        "method": "GET",
+        "url": "https://hashbin.org/@alice/notes",
+        "headers": {
+          "Signature-Input": "sig1=(\"@authority\" \"signature-agent\");created=1798499990;expires=1798500290;keyid=\"aKUGqTdHc79Mli2dwWtU-QUT5yO6dzgN4_PqhkWgJsk\";alg=\"rsa-pss-sha512\";nonce=\"bm9uY2UtMDAx\";tag=\"web-bot-auth\"",
+          "Signature": "sig1=:HJKMRFSHoENDod215rgJr/42nP2WcweZHmN4fx5ZCa/xPnpeFujPt21IwAy87k1PF9hek06rqyN0At72jo07CA==:",
+          "Signature-Agent": "\"https://chatgpt.com\""
+        }
+      },
+      "now": 1798500000,
+      "expected": {
+        "ok": false,
+        "reason": "unsupported_alg"
+      }
+    },
+    {
+      "name": "signature-agent sent but not covered",
+      "request": {
+        "method": "GET",
+        "url": "https://hashbin.org/@alice/notes",
+        "headers": {
+          "Signature-Input": "sig1=(\"@authority\");created=1798499990;expires=1798500290;keyid=\"aKUGqTdHc79Mli2dwWtU-QUT5yO6dzgN4_PqhkWgJsk\";alg=\"ed25519\";nonce=\"bm9uY2UtMDAx\";tag=\"web-bot-auth\"",
+          "Signature": "sig1=:HHBSx/R1bjHRhrd7N9ljfpjeeqOSBsw2g0GaeqDMSqc2lUCxfL2ot1og5+whoq67fRBlRLvQuQ8ntyCtJ1kJCg==:",
+          "Signature-Agent": "\"https://chatgpt.com\""
+        }
+      },
+      "now": 1798500000,
+      "expected": {
+        "ok": false,
+        "reason": "missing_component"
+      }
+    },
+    {
+      "name": "malformed Signature-Input",
+      "request": {
+        "method": "GET",
+        "url": "https://hashbin.org/@alice/notes",
+        "headers": {
+          "Signature-Input": "sig1=(\"@authority\" \"signature-agent\";created=1",
+          "Signature": "sig1=:HJKMRFSHoENDod215rgJr/42nP2WcweZHmN4fx5ZCa/xPnpeFujPt21IwAy87k1PF9hek06rqyN0At72jo07CA==:",
+          "Signature-Agent": "\"https://chatgpt.com\""
+        }
+      },
+      "now": 1798500000,
+      "expected": {
+        "ok": false,
+        "reason": "malformed"
+      }
+    },
+    {
+      "name": "no keyid",
+      "request": {
+        "method": "GET",
+        "url": "https://hashbin.org/@alice/notes",
+        "headers": {
+          "Signature-Input": "sig1=(\"@authority\" \"signature-agent\");created=1798499990;expires=1798500290;alg=\"ed25519\";nonce=\"bm9uY2UtMDAx\";tag=\"web-bot-auth\"",
+          "Signature": "sig1=:HJKMRFSHoENDod215rgJr/42nP2WcweZHmN4fx5ZCa/xPnpeFujPt21IwAy87k1PF9hek06rqyN0At72jo07CA==:",
+          "Signature-Agent": "\"https://chatgpt.com\""
+        }
+      },
+      "now": 1798500000,
+      "expected": {
+        "ok": false,
+        "reason": "missing_param"
+      }
+    },
+    {
+      "name": "a covered header missing from the request",
+      "request": {
+        "method": "GET",
+        "url": "https://hashbin.org/@alice/notes",
+        "headers": {
+          "Signature-Input": "sig1=(\"@authority\" \"content-type\" \"signature-agent\");created=1798499990;expires=1798500290;keyid=\"aKUGqTdHc79Mli2dwWtU-QUT5yO6dzgN4_PqhkWgJsk\";alg=\"ed25519\";nonce=\"bm9uY2UtMDAx\";tag=\"web-bot-auth\"",
+          "Signature": "sig1=:sAN4tBMjVDfNd3ctQdy/tYktMa/AsobPdRk6S+Krydji2PADENHFiQhvkf3yDraSvG1SZBRbtHq8r6W/OodfAQ==:",
+          "Signature-Agent": "\"https://chatgpt.com\""
+        }
+      },
+      "now": 1798500000,
+      "expected": {
+        "ok": false,
+        "reason": "missing_component"
+      }
+    },
+    {
+      "name": "a second signature carries the web-bot-auth tag",
+      "request": {
+        "method": "GET",
+        "url": "https://hashbin.org/@alice/notes",
+        "headers": {
+          "Signature-Input": "sig1=(\"@authority\");created=1798500000;keyid=\"other\";tag=\"site\", wba=(\"@authority\" \"signature-agent\");created=1798499990;expires=1798500290;keyid=\"aKUGqTdHc79Mli2dwWtU-QUT5yO6dzgN4_PqhkWgJsk\";alg=\"ed25519\";nonce=\"bm9uY2UtMDAx\";tag=\"web-bot-auth\"",
+          "Signature": "sig1=:AAAA:, wba=:HJKMRFSHoENDod215rgJr/42nP2WcweZHmN4fx5ZCa/xPnpeFujPt21IwAy87k1PF9hek06rqyN0At72jo07CA==:",
+          "Signature-Agent": "\"https://chatgpt.com\""
+        }
+      },
+      "now": 1798500000,
+      "expected": {
+        "ok": true,
+        "agent": "https://chatgpt.com",
+        "keyid": "aKUGqTdHc79Mli2dwWtU-QUT5yO6dzgN4_PqhkWgJsk",
+        "label": "wba",
+        "nonce": "bm9uY2UtMDAx"
+      }
+    },
+    {
+      "name": "tampered signature",
+      "request": {
+        "method": "GET",
+        "url": "https://hashbin.org/@alice/notes",
+        "headers": {
+          "Signature-Input": "sig1=(\"@authority\" \"signature-agent\");created=1798499990;expires=1798500290;keyid=\"aKUGqTdHc79Mli2dwWtU-QUT5yO6dzgN4_PqhkWgJsk\";alg=\"ed25519\";nonce=\"bm9uY2UtMDAx\";tag=\"web-bot-auth\"",
+          "Signature": "sig1=:AJKMRFSHoENDod215rgJr/42nP2WcweZHmN4fx5ZCa/xPnpeFujPt21IwAy87k1PF9hek06rqyN0At72jo07CA==:",
+          "Signature-Agent": "\"https://chatgpt.com\""
+        }
+      },
+      "now": 1798500000,
+      "expected": {
+        "ok": false,
+        "reason": "bad_signature"
+      }
+    },
+    {
+      "name": "Signature-Agent swapped after signing",
+      "request": {
+        "method": "GET",
+        "url": "https://hashbin.org/@alice/notes",
+        "headers": {
+          "Signature-Input": "sig1=(\"@authority\" \"signature-agent\");created=1798499990;expires=1798500290;keyid=\"aKUGqTdHc79Mli2dwWtU-QUT5yO6dzgN4_PqhkWgJsk\";alg=\"ed25519\";nonce=\"bm9uY2UtMDAx\";tag=\"web-bot-auth\"",
+          "Signature": "sig1=:HJKMRFSHoENDod215rgJr/42nP2WcweZHmN4fx5ZCa/xPnpeFujPt21IwAy87k1PF9hek06rqyN0At72jo07CA==:",
+          "Signature-Agent": "\"https://agent.bot.goog\""
+        }
+      },
+      "now": 1798500000,
+      "expected": {
+        "ok": false,
+        "reason": "unknown_key"
+      }
+    }
+  ],
+  "test_only_private_keys": {
+    "chatgpt": {
+      "kty": "OKP",
+      "crv": "Ed25519",
+      "x": "cBqJJjnpeNgpcbtvnVjgkhyqYZeN_4B8btSldT8ZTnk",
+      "d": "aMgd6k0tW6-6kADDCLzDdijLu3aLsgEa-wUplKyAHFo"
+    },
+    "google": {
+      "kty": "OKP",
+      "crv": "Ed25519",
+      "x": "yTqsTUXqQ_Od-JznEFuOTddYLYJrfXu7U6PrECyP-L0",
+      "d": "hJ0A_lUQj1EuX8WYP-YnleQieBHoK_ED2Ee9JhY4f_Y"
+    },
+    "stranger": {
+      "kty": "OKP",
+      "crv": "Ed25519",
+      "x": "MF-280PKCRKAaDp2bxeuWfvYcjNpH0RyZmyUjVkM6SI",
+      "d": "yJyf6FROgjz60C6WD4sTlyCwwXJQxXcwtcDSAGpvb6w"
+    }
+  }
+}

@@ -3,9 +3,19 @@ import { FIRST_PARTY } from '../src/services/first-party.js';
 
 const origin = process.env.DBA_ORIGIN || 'https://devicebasedauth.org';
 const failures = [];
-const check = async (name, fn) => { try { await fn(); console.log(`ok   ${name}`); } catch (error) { failures.push(name); console.error(`FAIL ${name}: ${error.message}`); } };
+const sleep = ms => new Promise(resolve => setTimeout(resolve, ms));
+// Right after `wrangler deploy` the edge can still serve the previous version for a while, so the
+// checks that see a new deploy's bytes (its commit, new frame files) retry before failing.
+const check = async (name, fn, { tries = 1 } = {}) => {
+  for (let attempt = 1; ; attempt++) {
+    try { await fn(); console.log(`ok   ${name}`); return; } catch (error) {
+      if (attempt < tries) { await sleep(10_000); continue; }
+      failures.push(name); console.error(`FAIL ${name}: ${error.message}`); return;
+    }
+  }
+};
 const json = async path => { const r = await fetch(`${origin}${path}`); if (!r.ok) throw new Error(`${path} → ${r.status}`); return r.json(); };
-await check('health and deployed commit', async () => { const h = await json('/health'); if (process.env.EXPECTED_GIT_SHA && h.git_sha !== process.env.EXPECTED_GIT_SHA) throw new Error(`git_sha ${h.git_sha}`); });
+await check('health and deployed commit', async () => { const h = await json('/health'); if (process.env.EXPECTED_GIT_SHA && h.git_sha !== process.env.EXPECTED_GIT_SHA) throw new Error(`git_sha ${h.git_sha}`); }, { tries: 12 });
 await check('JWKS publishes only public keys', async () => { const j = await json('/.well-known/jwks.json'); if (!j.keys?.length || j.keys.some(k => k.d)) throw new Error('bad JWKS'); });
 await check('OpenID configuration', async () => { const c = await json('/.well-known/openid-configuration'); if (c.issuer !== origin) throw new Error(c.issuer); });
 for (const expected of FIRST_PARTY) await check(`audience ${expected.name}`, async () => {
@@ -36,5 +46,5 @@ await check('frame files match frame/integrity.json', async () => {
     const digest = `sha384-${Buffer.from(await crypto.subtle.digest('SHA-384', bytes)).toString('base64')}`;
     if (digest !== hash) throw new Error(`${release}/${name}`);
   }
-});
+}, { tries: 6 });
 if (failures.length) process.exit(1);

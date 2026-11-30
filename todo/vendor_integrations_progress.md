@@ -339,6 +339,22 @@ decisions made while building (change them there if they turn out wrong).
   `github.io` was already there. Claude and ChatGPT artifact/app sandbox hosts are not listed
   yet: whether they can embed the frame at all is unchecked (live check), and approvals stay on
   devicebasedauth.org either way (VX13's rule). Not yet: VX13's Web Bot Auth verifier and sensitive-action list (wave 3).
+- **2026-11-30, Web Bot Auth verifier (VX13, VX14 vectors).** `verifyWebBotAuth` in
+  `packages/verify` (`web-bot-auth.js`), `verify_web_bot_auth` in Python and `VerifyWebBotAuth` in
+  Go pass `spec/vectors/web-bot-auth.json` (19 cases, written by
+  `scripts/generate-web-bot-auth-vectors.mjs` from the JS reference with TEST-ONLY Ed25519 keys).
+  RFC 9421 with the web-bot-auth profile: label tagged `web-bot-auth`, Ed25519 only, `created` and
+  `expires` at most a day apart (60 s skew), `@authority` always covered and `signature-agent`
+  covered when sent, `keyid` the RFC 7638 thumbprint of a key in the agent's directory. Covered
+  components: `@method`, `@authority`, `@scheme`, `@path`, `@query` and header fields (no
+  component parameters, no `@target-uri`); only the item form of `Signature-Agent` is read.
+  Directories are data (fetching and caching them is the caller's job); known agents are
+  `https://chatgpt.com` and `https://agent.bot.goog`, the latter from the Google plan and not yet
+  checked against a live request. Nonce replay is the caller's (the nonce is returned). Also:
+  `scripts/verify-production.mjs` now retries the deployed-commit check (2 minutes) and the frame
+  integrity check, which failed three deploys while the edge still served the previous version.
+  Not yet: the sensitive-action list, refusing those actions to agents on the four sites, audit
+  rows naming the agent, the agent-deposit cap.
 - **Next (VX7)**: G6 roster adapters (wave 2). **Next (VX6/AN10, VX8)**: live round trips with
   Claude (EMA, the gateway); validating the plugin builds with each vendor's tools.
 - **Next (other)**: a live round trip with Claude; a live `setup-dba` run; the sibling half of the
