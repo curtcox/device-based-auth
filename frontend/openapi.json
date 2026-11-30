@@ -8540,7 +8540,7 @@
 		"/api/v1/openai/responses/{id}": {
 			"get": {
 				"operationId": "get_api_v1_openai_responses_id",
-				"summary": "A background OpenAI response made through the broker (VX10): GET /openai/responses/{id} retrieves it, POST …/{id}/cancel cancels it, DELETE …/{id} deletes it at the vendor and here. Only responses this account made in the last 30 days, through the same link, under the same model grant (models:invoke). Each call charges broker_fee; vendor errors as openai_<status>. D37 price: 503 prices_pending outside local mode until settled.",
+				"summary": "A background OpenAI response made through the broker (VX10): GET /openai/responses/{id} retrieves it (?stream=true&starting_after=N resumes its events as a stream), POST …/{id}/cancel cancels it, DELETE …/{id} deletes it at the vendor and here. Only responses this account made in the last 30 days, through the same link, under the same model grant (models:invoke). Each call charges broker_fee; vendor errors as openai_<status>. D37 price: 503 prices_pending outside local mode until settled.",
 				"x-access": "authenticated",
 				"security": [
 					{
@@ -8606,7 +8606,7 @@
 			},
 			"delete": {
 				"operationId": "delete_api_v1_openai_responses_id",
-				"summary": "A background OpenAI response made through the broker (VX10): GET /openai/responses/{id} retrieves it, POST …/{id}/cancel cancels it, DELETE …/{id} deletes it at the vendor and here. Only responses this account made in the last 30 days, through the same link, under the same model grant (models:invoke). Each call charges broker_fee; vendor errors as openai_<status>. D37 price: 503 prices_pending outside local mode until settled.",
+				"summary": "A background OpenAI response made through the broker (VX10): GET /openai/responses/{id} retrieves it (?stream=true&starting_after=N resumes its events as a stream), POST …/{id}/cancel cancels it, DELETE …/{id} deletes it at the vendor and here. Only responses this account made in the last 30 days, through the same link, under the same model grant (models:invoke). Each call charges broker_fee; vendor errors as openai_<status>. D37 price: 503 prices_pending outside local mode until settled.",
 				"x-access": "authenticated",
 				"security": [
 					{
@@ -8674,7 +8674,7 @@
 		"/api/v1/openai/responses/{id}/cancel": {
 			"post": {
 				"operationId": "post_api_v1_openai_responses_id_cancel",
-				"summary": "A background OpenAI response made through the broker (VX10): GET /openai/responses/{id} retrieves it, POST …/{id}/cancel cancels it, DELETE …/{id} deletes it at the vendor and here. Only responses this account made in the last 30 days, through the same link, under the same model grant (models:invoke). Each call charges broker_fee; vendor errors as openai_<status>. D37 price: 503 prices_pending outside local mode until settled.",
+				"summary": "A background OpenAI response made through the broker (VX10): GET /openai/responses/{id} retrieves it (?stream=true&starting_after=N resumes its events as a stream), POST …/{id}/cancel cancels it, DELETE …/{id} deletes it at the vendor and here. Only responses this account made in the last 30 days, through the same link, under the same model grant (models:invoke). Each call charges broker_fee; vendor errors as openai_<status>. D37 price: 503 prices_pending outside local mode until settled.",
 				"x-access": "authenticated",
 				"security": [
 					{

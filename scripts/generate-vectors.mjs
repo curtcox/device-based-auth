@@ -110,6 +110,12 @@ if (!frozen.credentials.some(c => c.name === 'workload credential (GitHub Action
   added += 3;
 }
 
+if (!frozen.credentials.some(c => c.name === 'workload credential (Google service account)')) {
+  const wl = { policy: 'wtp_VECTOR000000002', google: { sub: '108234567890123456789', email: 'publisher@acme-prod.iam.gserviceaccount.com' } };
+  frozen.credentials.push({ name: 'workload credential (Google service account)', jws: await signJws({ typ: CREDENTIAL_TYP, kid: appendSigner.kid }, { ...validPayload, device: { name: 'Google Cloud publisher@acme-prod', kind: 'workload', key_protection: 'software' }, wl }, appendSigner.key), audience: 'hashbin.org', now: validPayload.nbf + 10, expected: { valid: true }, workload: true });
+  added += 1;
+}
+
 // Subject claims (spec/credential.md §3b): present if and only if a grant asks with require.subject.
 if (!frozen.credentials.some(c => c.name === 'subject claim asked for')) {
   const asking = { ...validPayload, grants: [{ actions: ['hashbin:content:write'], require: { subject: ['github'] } }] };

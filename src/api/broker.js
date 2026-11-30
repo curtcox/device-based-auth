@@ -71,6 +71,21 @@ async function rememberBackground(env, auth, made, response, dba) {
   return new Response(text, { status: response.status, headers: { ...dba, 'Content-Type': 'application/json' } });
 }
 
+/**
+ * Resuming a background response as a stream (OpenAI: GET …?stream=true&starting_after=N replays
+ * its events after sequence number N). Only these two parameters are forwarded; checked before
+ * anything is charged.
+ */
+function resumeQuery(params) {
+  const keys = [...params.keys()];
+  assert(keys.every(k => k === 'stream' || k === 'starting_after'), 'invalid_request', 'Only stream=true and starting_after=<sequence number> are allowed here');
+  if (!params.has('stream')) { assert(!params.has('starting_after'), 'invalid_request', 'starting_after needs stream=true'); return ''; }
+  assert(params.get('stream') === 'true', 'invalid_request', 'stream must be true');
+  const after = params.get('starting_after');
+  assert(after === null || /^\d{1,9}$/.test(after), 'invalid_request', 'starting_after must be a sequence number');
+  return `?stream=true${after === null ? '' : `&starting_after=${after}`}`;
+}
+
 const FOLLOW_UPS = { GET: { method: 'GET', suffix: '' }, POST: { method: 'POST', suffix: '/cancel' }, DELETE: { method: 'DELETE', suffix: '' } };
 
 /**
@@ -81,6 +96,7 @@ const FOLLOW_UPS = { GET: { method: 'GET', suffix: '' }, POST: { method: 'POST',
 export async function brokerFollowUp(route, request, env, auth) {
   const id = route.params.id;
   assert(RESPONSE_ID.test(id), 'invalid_response_id', 'id must be a background response id (resp_…)');
+  const query = route.method === 'GET' ? resumeQuery(new URL(request.url).searchParams) : '';
   const made = await rpc(env.ACCOUNTS, auth.account, 'broker-response-get', { id });
   requireModelGrant(auth, made.family, made.model);
   const paid = await rpc(env.ACCOUNTS, auth.account, 'broker-token', { family: made.family, link: made.link, price: price('broker_fee') });
@@ -88,11 +104,12 @@ export async function brokerFollowUp(route, request, env, auth) {
   const step = FOLLOW_UPS[route.method];
   let response;
   try {
-    response = await (env.PROVIDER_FETCH || fetch)(spec.followUp(paid, id) + step.suffix, { method: step.method, redirect: 'manual', signal: AbortSignal.timeout(60_000), headers: spec.headers(paid.access_token, request) });
+    response = await (env.PROVIDER_FETCH || fetch)(spec.followUp(paid, id) + step.suffix + query, { method: step.method, redirect: 'manual', signal: AbortSignal.timeout(60_000), headers: spec.headers(paid.access_token, request) });
   } catch {
     assert(false, `${paid.provider}_unreachable`, `${paid.provider} could not be reached`, 502);
   }
   const dba = { 'DBA-Payer': 'link', 'DBA-Link': paid.link, 'DBA-Cost-Microdollars': String(paid.cost_microdollars), 'Cache-Control': 'no-store', 'Content-Type': 'application/json' };
+  if (response.ok && query) dba['Content-Type'] = response.headers.get('Content-Type') || 'text/event-stream';
   if (route.method === 'DELETE' && (response.ok || response.status === 404)) await rpc(env.ACCOUNTS, auth.account, 'broker-response-forget', { id });
   if (!response.ok) {
     const error = vendorError(paid.provider, response.status, (await response.text()).slice(0, 8192));

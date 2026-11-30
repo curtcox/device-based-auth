@@ -404,8 +404,8 @@ decisions made while building (change them there if they turn out wrong).
   …/:id` go through that link under the same model grant (`model_not_granted` otherwise), each
   one `broker_fee`; an unknown, other account's or expired id is 404 `response_not_found` before
   any charge, and a delete forgets the row. `broker_fee` counts rose to cover the extra
-  operations (floor 12 → 16, still under the 20 µ$ proposal). Not yet: resuming a background
-  stream (`GET …?stream=true`), live checks against OpenAI and Azure.
+  operations (floor 12 → 16, still under the 20 µ$ proposal). Not yet: live checks against
+  OpenAI and Azure.
 - **2026-11-30, Provider links page and spend rows (VX2 UI, VX10 spend rows).** The dashboard
   had no page for links, though link alerts point at `#links`: `frontend/js/dashboard-links.js`
   lists each link (status, vendor target, errors, verified and next-check times, setup snippets
@@ -435,6 +435,11 @@ decisions made while building (change them there if they turn out wrong).
   and Foundry (including the refused probe, the `foundry` scope and Azure background responses),
   Anthropic and OpenAI links once their flags can be on, `setup-dba` with workload provenance,
   EMA and the gateway. None has been run yet.
+- **2026-11-30, resuming background streams (VX10) and a Google workload vector (VX14).**
+  `GET /api/v1/openai/responses/:id?stream=true&starting_after=N` forwards just those two
+  parameters (checked before any charge) and passes the vendor's event stream through; one
+  `broker_fee`. A `wl.google` workload credential joins the credential vectors (`workload: true`
+  in all three runners).
 - **Next (VX7)**: G6 roster adapters (wave 2). **Next (VX6/AN10, VX8)**: live round trips with
   Claude (EMA, the gateway); validating the plugin builds with each vendor's tools.
 - **Next (other)**: a live round trip with Claude; a live `setup-dba` run; the sibling half of the

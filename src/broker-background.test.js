@@ -30,6 +30,7 @@ beforeEach(async () => {
     const found = kept.get(id);
     if (!found) return Response.json({ error: { message: 'No response found' } }, { status: 404 });
     if (init.method === 'DELETE') { kept.delete(id); return Response.json({ id, object: 'response.deleted', deleted: true }); }
+    if (u.searchParams.get('stream') === 'true') return new Response(`event: response.completed\ndata: {"sequence_number":${Number(u.searchParams.get('starting_after') ?? 0) + 1}}\n\n`, { headers: { 'Content-Type': 'text/event-stream' } });
     if (action === 'cancel') found.status = 'cancelled';
     return Response.json(found);
   };
@@ -78,6 +79,19 @@ describe('broker background responses (VX10)', () => {
     expect(await balance()).toBe(before - 4 * price('broker_fee'));
     const spend = (await call(env, 'GET', '/api/v1/links', { auth: 'alice' })).body.items[0].spend_month;
     expect(spend).toMatchObject({ microdollars: 4 * price('broker_fee'), calls: 4, broker_fee: 4, link_token: 0 });
+  });
+
+  it('resumes a background response as a stream, forwarding only stream and starting_after', async () => {
+    await respond({ ...input, background: true });
+    const before = await balance();
+    const resumed = await call(env, 'GET', '/api/v1/openai/responses/resp_1?stream=true&starting_after=7', { auth: 'alice' });
+    expect(resumed.headers.get('Content-Type')).toBe('text/event-stream');
+    expect(resumed.body).toContain('"sequence_number":8');
+    expect(vendorCalls.at(-1).url).toBe('https://api.openai.com/v1/responses/resp_1?stream=true&starting_after=7');
+    for (const bad of ['?stream=false', '?starting_after=3', '?stream=true&starting_after=-1', '?stream=true&include=x']) {
+      expect((await call(env, 'GET', `/api/v1/openai/responses/resp_1${bad}`, { auth: 'alice' })).body.code).toBe('invalid_request');
+    }
+    expect(await balance()).toBe(before - price('broker_fee'));
   });
 
   it('keeps store false except for background responses, and does not stream them', async () => {
