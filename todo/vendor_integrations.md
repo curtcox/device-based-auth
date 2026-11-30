@@ -604,8 +604,19 @@ Pass-through: Google Workspace Scaled Tier per-call charges, only on routes that
   an organisation requirement needs an organisation record, a team record alone does not count.
   DBA has no memberships yet, so such grants are issued but never allow, and no confirmation
   carries `orgs`.
-- **Next (VX7)**: identity link records and the joined view's `identities` with
-  `dba:identity:read`; the membership cache (records, `context.memberships` at `/authorize`,
+- **2026-11-29, linked identities (VX7).** `src/services/identities.js`,
+  `src/durable-objects/account/identities.js`, `src/api/identities.js`, `src/identities.test.js`:
+  records `{ provider, instance, subject, display, kind, linked_at }` for the VX1 provider ids
+  (github, microsoft, google, anthropic, openai), a registry index `idn:` keeping one identity on
+  one account (another account gets 409 `identity_linked_elsewhere`), `GET /api/v1/identities`
+  (`identity:read`, so `dba:identity:read` for siblings), `DELETE …/:id` (`identity:write`, recent
+  sign-in), a security notice on link and unlink, and `identities` in the joined view. Linking is
+  reached only from vendor sign-in adapters (wave 2) and, locally, `POST /api/v1/dev/identities`.
+  Decisions: the scope is `identity:read` (singular, as the plan's `dba:identity:read`); the same
+  login under another GitHub instance is another identity; the display is refreshed on relink by
+  the same account. Also: `frontend/openapi.json` shares its success responses as components
+  (`OK`, `Billed`), 254 → 204 KiB. Not yet: `sub_<vendor>` claims (`require.subject`).
+- **Next (VX7)**: the membership cache (records, `context.memberships` at `/authorize`,
   `orgs: true` on confirmations, offboarding on loss); the `group` gate; the SSF receiver.
 - **Next (other)**: a live round trip with Claude; a live `setup-dba` run; the sibling half of the
   wave-0 proof once J9 exists.

@@ -23,6 +23,8 @@ export const DBA_SCOPES = Object.freeze({
   'links:token': 'Get a short-lived vendor access token through a live provider link, for an operation it allows (paid from the balance).',
   'workload:read': 'List and read workload trust policies (GitHub Actions, Google service accounts).',
   'workload:write': 'Add and remove workload trust policies (needs a recent sign-in).',
+  'identity:read': 'List the vendor accounts (GitHub, Microsoft, Google, Claude, OpenAI) linked to this account, by their immutable ids.',
+  'identity:write': 'Unlink vendor accounts from this account (needs a recent sign-in).',
   'gates:read': 'List the account\'s gates (devices and services that approve requests).',
   'gates:write': 'Add and remove gates (needs a recent sign-in).',
   'approvals:answer': 'Answer gate requests as a DBA device gate (devices only: a device answers for the gates that name it).'

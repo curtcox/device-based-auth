@@ -49,6 +49,8 @@ const ERROR_RESPONSES = {
   401: { description: 'Missing or invalid credential' }, 402: { description: 'Insufficient balance' }, 403: { description: 'Not allowed' }, 404: { description: 'Not found' }, 409: { description: 'Conflict (already decided, superseded)' }, 429: { description: 'Rate limited' }, 503: { description: 'Cost-safety brake or dependency unavailable' }
 };
 
+const SUCCESS = { description: 'Success. Every JSON response includes cost_microdollars.', content: { 'application/json': { schema: { type: 'object', properties: { cost_microdollars: money } } } } };
+
 /** OpenAPI 3.1 generated from the only dispatch table (frontend/openapi.json is checked for drift). */
 export function openapi(routes) {
   const paths = {};
@@ -60,8 +62,8 @@ export function openapi(routes) {
       'x-access': route.access, security: SECURITY[route.access] ?? [{ ApiKey: [] }, { Session: [] }, { DeviceCredential: [] }],
       parameters: [...route.path.matchAll(/:([a-z_]+)/g)].map(([, name]) => ({ name, in: 'path', required: true, schema: { type: 'string' } })),
       responses: {
-        200: { description: 'Success. Every JSON response includes cost_microdollars.', content: { 'application/json': { schema: { type: 'object', properties: { cost_microdollars: money } } } } },
-        // The error answers are the same everywhere: shared components keep the file small.
+        // The success and error answers are the same everywhere: shared components keep the file small.
+        200: { $ref: `#/components/responses/${route.billable ? 'Billed' : 'OK'}` },
         ...Object.fromEntries(Object.keys(ERROR_RESPONSES).map(status => [status, { $ref: `#/components/responses/E${status}` }]))
       }
     };
@@ -71,7 +73,6 @@ export function openapi(routes) {
     if (route.billable) {
       operation.parameters.push({ name: 'dry_run', in: 'query', schema: { enum: ['1'] }, description: `1: only quote the price (op ${route.billable}) and, for callers with account:read, the balance and whether it suffices. Nothing else happens.` });
       operation['x-billable'] = route.billable;
-      operation.responses[200].headers = { 'X-DBA-Cost-Microdollars': { schema: money }, 'X-DBA-Balance-Microdollars': { schema: money, description: 'Remaining balance; only for callers with account:read.' } };
     }
     if (route.handler === 'joined' && route.method === 'GET') operation.parameters.push({ name: 'fresh', in: 'query', schema: { enum: ['1'] }, description: 'Skip the 60-second sibling cache.' });
     if (route.handler === 'quote') operation.parameters.push({ name: 'op', in: 'query', required: true, schema: { type: 'string' } });
@@ -84,7 +85,11 @@ export function openapi(routes) {
     info: { title: 'devicebasedauth.org API', version: '1.0.0', description: 'Revocable, device-bound credentials. Prepaid, no subscription; prices in integer micro-dollars. Credential format: https://github.com/curtcox/device-based-auth/blob/main/spec/credential.md' },
     servers: [{ url: 'https://devicebasedauth.org' }], paths,
     components: {
-      responses: Object.fromEntries(Object.entries(ERROR_RESPONSES).map(([status, response]) => [`E${status}`, response])),
+      responses: {
+        OK: SUCCESS,
+        Billed: { ...SUCCESS, headers: { 'X-DBA-Cost-Microdollars': { schema: money }, 'X-DBA-Balance-Microdollars': { schema: money, description: 'Remaining balance; only for callers with account:read.' } } },
+        ...Object.fromEntries(Object.entries(ERROR_RESPONSES).map(([status, response]) => [`E${status}`, response]))
+      },
       securitySchemes: {
         ApiKey: { type: 'apiKey', in: 'header', name: 'Authorization', description: '"ApiKey dbak_…" — scoped account key.' },
         Session: { type: 'http', scheme: 'bearer', bearerFormat: 'Clerk session JWT (the dashboard).' },

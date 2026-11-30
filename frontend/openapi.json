@@ -20,21 +20,7 @@
 				"parameters": [],
 				"responses": {
 					"200": {
-						"description": "Success. Every JSON response includes cost_microdollars.",
-						"content": {
-							"application/json": {
-								"schema": {
-									"type": "object",
-									"properties": {
-										"cost_microdollars": {
-											"type": "integer",
-											"minimum": 0,
-											"description": "Integer micro-dollars (1 USD = 1,000,000)."
-										}
-									}
-								}
-							}
-						}
+						"$ref": "#/components/responses/OK"
 					},
 					"400": {
 						"$ref": "#/components/responses/E400"
@@ -72,21 +58,7 @@
 				"parameters": [],
 				"responses": {
 					"200": {
-						"description": "Success. Every JSON response includes cost_microdollars.",
-						"content": {
-							"application/json": {
-								"schema": {
-									"type": "object",
-									"properties": {
-										"cost_microdollars": {
-											"type": "integer",
-											"minimum": 0,
-											"description": "Integer micro-dollars (1 USD = 1,000,000)."
-										}
-									}
-								}
-							}
-						}
+						"$ref": "#/components/responses/OK"
 					},
 					"400": {
 						"$ref": "#/components/responses/E400"
@@ -124,21 +96,7 @@
 				"parameters": [],
 				"responses": {
 					"200": {
-						"description": "Success. Every JSON response includes cost_microdollars.",
-						"content": {
-							"application/json": {
-								"schema": {
-									"type": "object",
-									"properties": {
-										"cost_microdollars": {
-											"type": "integer",
-											"minimum": 0,
-											"description": "Integer micro-dollars (1 USD = 1,000,000)."
-										}
-									}
-								}
-							}
-						}
+						"$ref": "#/components/responses/OK"
 					},
 					"400": {
 						"$ref": "#/components/responses/E400"
@@ -176,21 +134,7 @@
 				"parameters": [],
 				"responses": {
 					"200": {
-						"description": "Success. Every JSON response includes cost_microdollars.",
-						"content": {
-							"application/json": {
-								"schema": {
-									"type": "object",
-									"properties": {
-										"cost_microdollars": {
-											"type": "integer",
-											"minimum": 0,
-											"description": "Integer micro-dollars (1 USD = 1,000,000)."
-										}
-									}
-								}
-							}
-						}
+						"$ref": "#/components/responses/OK"
 					},
 					"400": {
 						"$ref": "#/components/responses/E400"
@@ -228,21 +172,7 @@
 				"parameters": [],
 				"responses": {
 					"200": {
-						"description": "Success. Every JSON response includes cost_microdollars.",
-						"content": {
-							"application/json": {
-								"schema": {
-									"type": "object",
-									"properties": {
-										"cost_microdollars": {
-											"type": "integer",
-											"minimum": 0,
-											"description": "Integer micro-dollars (1 USD = 1,000,000)."
-										}
-									}
-								}
-							}
-						}
+						"$ref": "#/components/responses/OK"
 					},
 					"400": {
 						"$ref": "#/components/responses/E400"
@@ -280,21 +210,7 @@
 				"parameters": [],
 				"responses": {
 					"200": {
-						"description": "Success. Every JSON response includes cost_microdollars.",
-						"content": {
-							"application/json": {
-								"schema": {
-									"type": "object",
-									"properties": {
-										"cost_microdollars": {
-											"type": "integer",
-											"minimum": 0,
-											"description": "Integer micro-dollars (1 USD = 1,000,000)."
-										}
-									}
-								}
-							}
-						}
+						"$ref": "#/components/responses/OK"
 					},
 					"400": {
 						"$ref": "#/components/responses/E400"
@@ -341,21 +257,7 @@
 				],
 				"responses": {
 					"200": {
-						"description": "Success. Every JSON response includes cost_microdollars.",
-						"content": {
-							"application/json": {
-								"schema": {
-									"type": "object",
-									"properties": {
-										"cost_microdollars": {
-											"type": "integer",
-											"minimum": 0,
-											"description": "Integer micro-dollars (1 USD = 1,000,000)."
-										}
-									}
-								}
-							}
-						}
+						"$ref": "#/components/responses/OK"
 					},
 					"400": {
 						"$ref": "#/components/responses/E400"
@@ -402,21 +304,7 @@
 				],
 				"responses": {
 					"200": {
-						"description": "Success. Every JSON response includes cost_microdollars.",
-						"content": {
-							"application/json": {
-								"schema": {
-									"type": "object",
-									"properties": {
-										"cost_microdollars": {
-											"type": "integer",
-											"minimum": 0,
-											"description": "Integer micro-dollars (1 USD = 1,000,000)."
-										}
-									}
-								}
-							}
-						}
+						"$ref": "#/components/responses/OK"
 					},
 					"400": {
 						"$ref": "#/components/responses/E400"
@@ -454,21 +342,7 @@
 				"parameters": [],
 				"responses": {
 					"200": {
-						"description": "Success. Every JSON response includes cost_microdollars.",
-						"content": {
-							"application/json": {
-								"schema": {
-									"type": "object",
-									"properties": {
-										"cost_microdollars": {
-											"type": "integer",
-											"minimum": 0,
-											"description": "Integer micro-dollars (1 USD = 1,000,000)."
-										}
-									}
-								}
-							}
-						}
+						"$ref": "#/components/responses/OK"
 					},
 					"400": {
 						"$ref": "#/components/responses/E400"
@@ -515,21 +389,7 @@
 				],
 				"responses": {
 					"200": {
-						"description": "Success. Every JSON response includes cost_microdollars.",
-						"content": {
-							"application/json": {
-								"schema": {
-									"type": "object",
-									"properties": {
-										"cost_microdollars": {
-											"type": "integer",
-											"minimum": 0,
-											"description": "Integer micro-dollars (1 USD = 1,000,000)."
-										}
-									}
-								}
-							}
-						}
+						"$ref": "#/components/responses/OK"
 					},
 					"400": {
 						"$ref": "#/components/responses/E400"
@@ -567,21 +427,7 @@
 				"parameters": [],
 				"responses": {
 					"200": {
-						"description": "Success. Every JSON response includes cost_microdollars.",
-						"content": {
-							"application/json": {
-								"schema": {
-									"type": "object",
-									"properties": {
-										"cost_microdollars": {
-											"type": "integer",
-											"minimum": 0,
-											"description": "Integer micro-dollars (1 USD = 1,000,000)."
-										}
-									}
-								}
-							}
-						}
+						"$ref": "#/components/responses/OK"
 					},
 					"400": {
 						"$ref": "#/components/responses/E400"
@@ -661,21 +507,7 @@
 				"parameters": [],
 				"responses": {
 					"200": {
-						"description": "Success. Every JSON response includes cost_microdollars.",
-						"content": {
-							"application/json": {
-								"schema": {
-									"type": "object",
-									"properties": {
-										"cost_microdollars": {
-											"type": "integer",
-											"minimum": 0,
-											"description": "Integer micro-dollars (1 USD = 1,000,000)."
-										}
-									}
-								}
-							}
-						}
+						"$ref": "#/components/responses/OK"
 					},
 					"400": {
 						"$ref": "#/components/responses/E400"
@@ -732,21 +564,7 @@
 				"parameters": [],
 				"responses": {
 					"200": {
-						"description": "Success. Every JSON response includes cost_microdollars.",
-						"content": {
-							"application/json": {
-								"schema": {
-									"type": "object",
-									"properties": {
-										"cost_microdollars": {
-											"type": "integer",
-											"minimum": 0,
-											"description": "Integer micro-dollars (1 USD = 1,000,000)."
-										}
-									}
-								}
-							}
-						}
+						"$ref": "#/components/responses/OK"
 					},
 					"400": {
 						"$ref": "#/components/responses/E400"
@@ -803,21 +621,7 @@
 				"parameters": [],
 				"responses": {
 					"200": {
-						"description": "Success. Every JSON response includes cost_microdollars.",
-						"content": {
-							"application/json": {
-								"schema": {
-									"type": "object",
-									"properties": {
-										"cost_microdollars": {
-											"type": "integer",
-											"minimum": 0,
-											"description": "Integer micro-dollars (1 USD = 1,000,000)."
-										}
-									}
-								}
-							}
-						}
+						"$ref": "#/components/responses/OK"
 					},
 					"400": {
 						"$ref": "#/components/responses/E400"
@@ -855,21 +659,7 @@
 				"parameters": [],
 				"responses": {
 					"200": {
-						"description": "Success. Every JSON response includes cost_microdollars.",
-						"content": {
-							"application/json": {
-								"schema": {
-									"type": "object",
-									"properties": {
-										"cost_microdollars": {
-											"type": "integer",
-											"minimum": 0,
-											"description": "Integer micro-dollars (1 USD = 1,000,000)."
-										}
-									}
-								}
-							}
-						}
+						"$ref": "#/components/responses/OK"
 					},
 					"400": {
 						"$ref": "#/components/responses/E400"
@@ -924,21 +714,7 @@
 				],
 				"responses": {
 					"200": {
-						"description": "Success. Every JSON response includes cost_microdollars.",
-						"content": {
-							"application/json": {
-								"schema": {
-									"type": "object",
-									"properties": {
-										"cost_microdollars": {
-											"type": "integer",
-											"minimum": 0,
-											"description": "Integer micro-dollars (1 USD = 1,000,000)."
-										}
-									}
-								}
-							}
-						}
+						"$ref": "#/components/responses/OK"
 					},
 					"400": {
 						"$ref": "#/components/responses/E400"
@@ -994,38 +770,7 @@
 				],
 				"responses": {
 					"200": {
-						"description": "Success. Every JSON response includes cost_microdollars.",
-						"content": {
-							"application/json": {
-								"schema": {
-									"type": "object",
-									"properties": {
-										"cost_microdollars": {
-											"type": "integer",
-											"minimum": 0,
-											"description": "Integer micro-dollars (1 USD = 1,000,000)."
-										}
-									}
-								}
-							}
-						},
-						"headers": {
-							"X-DBA-Cost-Microdollars": {
-								"schema": {
-									"type": "integer",
-									"minimum": 0,
-									"description": "Integer micro-dollars (1 USD = 1,000,000)."
-								}
-							},
-							"X-DBA-Balance-Microdollars": {
-								"schema": {
-									"type": "integer",
-									"minimum": 0,
-									"description": "Integer micro-dollars (1 USD = 1,000,000)."
-								},
-								"description": "Remaining balance; only for callers with account:read."
-							}
-						}
+						"$ref": "#/components/responses/Billed"
 					},
 					"400": {
 						"$ref": "#/components/responses/E400"
@@ -1123,21 +868,7 @@
 				"parameters": [],
 				"responses": {
 					"200": {
-						"description": "Success. Every JSON response includes cost_microdollars.",
-						"content": {
-							"application/json": {
-								"schema": {
-									"type": "object",
-									"properties": {
-										"cost_microdollars": {
-											"type": "integer",
-											"minimum": 0,
-											"description": "Integer micro-dollars (1 USD = 1,000,000)."
-										}
-									}
-								}
-							}
-						}
+						"$ref": "#/components/responses/OK"
 					},
 					"400": {
 						"$ref": "#/components/responses/E400"
@@ -1204,38 +935,7 @@
 				],
 				"responses": {
 					"200": {
-						"description": "Success. Every JSON response includes cost_microdollars.",
-						"content": {
-							"application/json": {
-								"schema": {
-									"type": "object",
-									"properties": {
-										"cost_microdollars": {
-											"type": "integer",
-											"minimum": 0,
-											"description": "Integer micro-dollars (1 USD = 1,000,000)."
-										}
-									}
-								}
-							}
-						},
-						"headers": {
-							"X-DBA-Cost-Microdollars": {
-								"schema": {
-									"type": "integer",
-									"minimum": 0,
-									"description": "Integer micro-dollars (1 USD = 1,000,000)."
-								}
-							},
-							"X-DBA-Balance-Microdollars": {
-								"schema": {
-									"type": "integer",
-									"minimum": 0,
-									"description": "Integer micro-dollars (1 USD = 1,000,000)."
-								},
-								"description": "Remaining balance; only for callers with account:read."
-							}
-						}
+						"$ref": "#/components/responses/Billed"
 					},
 					"400": {
 						"$ref": "#/components/responses/E400"
@@ -1308,21 +1008,7 @@
 				"parameters": [],
 				"responses": {
 					"200": {
-						"description": "Success. Every JSON response includes cost_microdollars.",
-						"content": {
-							"application/json": {
-								"schema": {
-									"type": "object",
-									"properties": {
-										"cost_microdollars": {
-											"type": "integer",
-											"minimum": 0,
-											"description": "Integer micro-dollars (1 USD = 1,000,000)."
-										}
-									}
-								}
-							}
-						}
+						"$ref": "#/components/responses/OK"
 					},
 					"400": {
 						"$ref": "#/components/responses/E400"
@@ -1369,21 +1055,7 @@
 				"parameters": [],
 				"responses": {
 					"200": {
-						"description": "Success. Every JSON response includes cost_microdollars.",
-						"content": {
-							"application/json": {
-								"schema": {
-									"type": "object",
-									"properties": {
-										"cost_microdollars": {
-											"type": "integer",
-											"minimum": 0,
-											"description": "Integer micro-dollars (1 USD = 1,000,000)."
-										}
-									}
-								}
-							}
-						}
+						"$ref": "#/components/responses/OK"
 					},
 					"400": {
 						"$ref": "#/components/responses/E400"
@@ -1485,21 +1157,7 @@
 				],
 				"responses": {
 					"200": {
-						"description": "Success. Every JSON response includes cost_microdollars.",
-						"content": {
-							"application/json": {
-								"schema": {
-									"type": "object",
-									"properties": {
-										"cost_microdollars": {
-											"type": "integer",
-											"minimum": 0,
-											"description": "Integer micro-dollars (1 USD = 1,000,000)."
-										}
-									}
-								}
-							}
-						}
+						"$ref": "#/components/responses/OK"
 					},
 					"400": {
 						"$ref": "#/components/responses/E400"
@@ -1548,21 +1206,7 @@
 				"parameters": [],
 				"responses": {
 					"200": {
-						"description": "Success. Every JSON response includes cost_microdollars.",
-						"content": {
-							"application/json": {
-								"schema": {
-									"type": "object",
-									"properties": {
-										"cost_microdollars": {
-											"type": "integer",
-											"minimum": 0,
-											"description": "Integer micro-dollars (1 USD = 1,000,000)."
-										}
-									}
-								}
-							}
-						}
+						"$ref": "#/components/responses/OK"
 					},
 					"400": {
 						"$ref": "#/components/responses/E400"
@@ -1631,38 +1275,7 @@
 				],
 				"responses": {
 					"200": {
-						"description": "Success. Every JSON response includes cost_microdollars.",
-						"content": {
-							"application/json": {
-								"schema": {
-									"type": "object",
-									"properties": {
-										"cost_microdollars": {
-											"type": "integer",
-											"minimum": 0,
-											"description": "Integer micro-dollars (1 USD = 1,000,000)."
-										}
-									}
-								}
-							}
-						},
-						"headers": {
-							"X-DBA-Cost-Microdollars": {
-								"schema": {
-									"type": "integer",
-									"minimum": 0,
-									"description": "Integer micro-dollars (1 USD = 1,000,000)."
-								}
-							},
-							"X-DBA-Balance-Microdollars": {
-								"schema": {
-									"type": "integer",
-									"minimum": 0,
-									"description": "Integer micro-dollars (1 USD = 1,000,000)."
-								},
-								"description": "Remaining balance; only for callers with account:read."
-							}
-						}
+						"$ref": "#/components/responses/Billed"
 					},
 					"400": {
 						"$ref": "#/components/responses/E400"
@@ -1718,38 +1331,7 @@
 				],
 				"responses": {
 					"200": {
-						"description": "Success. Every JSON response includes cost_microdollars.",
-						"content": {
-							"application/json": {
-								"schema": {
-									"type": "object",
-									"properties": {
-										"cost_microdollars": {
-											"type": "integer",
-											"minimum": 0,
-											"description": "Integer micro-dollars (1 USD = 1,000,000)."
-										}
-									}
-								}
-							}
-						},
-						"headers": {
-							"X-DBA-Cost-Microdollars": {
-								"schema": {
-									"type": "integer",
-									"minimum": 0,
-									"description": "Integer micro-dollars (1 USD = 1,000,000)."
-								}
-							},
-							"X-DBA-Balance-Microdollars": {
-								"schema": {
-									"type": "integer",
-									"minimum": 0,
-									"description": "Integer micro-dollars (1 USD = 1,000,000)."
-								},
-								"description": "Remaining balance; only for callers with account:read."
-							}
-						}
+						"$ref": "#/components/responses/Billed"
 					},
 					"400": {
 						"$ref": "#/components/responses/E400"
@@ -1826,21 +1408,7 @@
 				"parameters": [],
 				"responses": {
 					"200": {
-						"description": "Success. Every JSON response includes cost_microdollars.",
-						"content": {
-							"application/json": {
-								"schema": {
-									"type": "object",
-									"properties": {
-										"cost_microdollars": {
-											"type": "integer",
-											"minimum": 0,
-											"description": "Integer micro-dollars (1 USD = 1,000,000)."
-										}
-									}
-								}
-							}
-						}
+						"$ref": "#/components/responses/OK"
 					},
 					"400": {
 						"$ref": "#/components/responses/E400"
@@ -1916,21 +1484,7 @@
 				"parameters": [],
 				"responses": {
 					"200": {
-						"description": "Success. Every JSON response includes cost_microdollars.",
-						"content": {
-							"application/json": {
-								"schema": {
-									"type": "object",
-									"properties": {
-										"cost_microdollars": {
-											"type": "integer",
-											"minimum": 0,
-											"description": "Integer micro-dollars (1 USD = 1,000,000)."
-										}
-									}
-								}
-							}
-						}
+						"$ref": "#/components/responses/OK"
 					},
 					"400": {
 						"$ref": "#/components/responses/E400"
@@ -1978,21 +1532,7 @@
 				"parameters": [],
 				"responses": {
 					"200": {
-						"description": "Success. Every JSON response includes cost_microdollars.",
-						"content": {
-							"application/json": {
-								"schema": {
-									"type": "object",
-									"properties": {
-										"cost_microdollars": {
-											"type": "integer",
-											"minimum": 0,
-											"description": "Integer micro-dollars (1 USD = 1,000,000)."
-										}
-									}
-								}
-							}
-						}
+						"$ref": "#/components/responses/OK"
 					},
 					"400": {
 						"$ref": "#/components/responses/E400"
@@ -2038,21 +1578,7 @@
 				"parameters": [],
 				"responses": {
 					"200": {
-						"description": "Success. Every JSON response includes cost_microdollars.",
-						"content": {
-							"application/json": {
-								"schema": {
-									"type": "object",
-									"properties": {
-										"cost_microdollars": {
-											"type": "integer",
-											"minimum": 0,
-											"description": "Integer micro-dollars (1 USD = 1,000,000)."
-										}
-									}
-								}
-							}
-						}
+						"$ref": "#/components/responses/OK"
 					},
 					"400": {
 						"$ref": "#/components/responses/E400"
@@ -2095,21 +1621,7 @@
 				"parameters": [],
 				"responses": {
 					"200": {
-						"description": "Success. Every JSON response includes cost_microdollars.",
-						"content": {
-							"application/json": {
-								"schema": {
-									"type": "object",
-									"properties": {
-										"cost_microdollars": {
-											"type": "integer",
-											"minimum": 0,
-											"description": "Integer micro-dollars (1 USD = 1,000,000)."
-										}
-									}
-								}
-							}
-						}
+						"$ref": "#/components/responses/OK"
 					},
 					"400": {
 						"$ref": "#/components/responses/E400"
@@ -2187,21 +1699,7 @@
 				"parameters": [],
 				"responses": {
 					"200": {
-						"description": "Success. Every JSON response includes cost_microdollars.",
-						"content": {
-							"application/json": {
-								"schema": {
-									"type": "object",
-									"properties": {
-										"cost_microdollars": {
-											"type": "integer",
-											"minimum": 0,
-											"description": "Integer micro-dollars (1 USD = 1,000,000)."
-										}
-									}
-								}
-							}
-						}
+						"$ref": "#/components/responses/OK"
 					},
 					"400": {
 						"$ref": "#/components/responses/E400"
@@ -2244,21 +1742,7 @@
 				"parameters": [],
 				"responses": {
 					"200": {
-						"description": "Success. Every JSON response includes cost_microdollars.",
-						"content": {
-							"application/json": {
-								"schema": {
-									"type": "object",
-									"properties": {
-										"cost_microdollars": {
-											"type": "integer",
-											"minimum": 0,
-											"description": "Integer micro-dollars (1 USD = 1,000,000)."
-										}
-									}
-								}
-							}
-						}
+						"$ref": "#/components/responses/OK"
 					},
 					"400": {
 						"$ref": "#/components/responses/E400"
@@ -2360,21 +1844,7 @@
 				],
 				"responses": {
 					"200": {
-						"description": "Success. Every JSON response includes cost_microdollars.",
-						"content": {
-							"application/json": {
-								"schema": {
-									"type": "object",
-									"properties": {
-										"cost_microdollars": {
-											"type": "integer",
-											"minimum": 0,
-											"description": "Integer micro-dollars (1 USD = 1,000,000)."
-										}
-									}
-								}
-							}
-						}
+						"$ref": "#/components/responses/OK"
 					},
 					"400": {
 						"$ref": "#/components/responses/E400"
@@ -2422,21 +1892,7 @@
 				"parameters": [],
 				"responses": {
 					"200": {
-						"description": "Success. Every JSON response includes cost_microdollars.",
-						"content": {
-							"application/json": {
-								"schema": {
-									"type": "object",
-									"properties": {
-										"cost_microdollars": {
-											"type": "integer",
-											"minimum": 0,
-											"description": "Integer micro-dollars (1 USD = 1,000,000)."
-										}
-									}
-								}
-							}
-						}
+						"$ref": "#/components/responses/OK"
 					},
 					"400": {
 						"$ref": "#/components/responses/E400"
@@ -2485,21 +1941,7 @@
 				"parameters": [],
 				"responses": {
 					"200": {
-						"description": "Success. Every JSON response includes cost_microdollars.",
-						"content": {
-							"application/json": {
-								"schema": {
-									"type": "object",
-									"properties": {
-										"cost_microdollars": {
-											"type": "integer",
-											"minimum": 0,
-											"description": "Integer micro-dollars (1 USD = 1,000,000)."
-										}
-									}
-								}
-							}
-						}
+						"$ref": "#/components/responses/OK"
 					},
 					"400": {
 						"$ref": "#/components/responses/E400"
@@ -2577,21 +2019,7 @@
 				],
 				"responses": {
 					"200": {
-						"description": "Success. Every JSON response includes cost_microdollars.",
-						"content": {
-							"application/json": {
-								"schema": {
-									"type": "object",
-									"properties": {
-										"cost_microdollars": {
-											"type": "integer",
-											"minimum": 0,
-											"description": "Integer micro-dollars (1 USD = 1,000,000)."
-										}
-									}
-								}
-							}
-						}
+						"$ref": "#/components/responses/OK"
 					},
 					"400": {
 						"$ref": "#/components/responses/E400"
@@ -2660,38 +2088,7 @@
 				],
 				"responses": {
 					"200": {
-						"description": "Success. Every JSON response includes cost_microdollars.",
-						"content": {
-							"application/json": {
-								"schema": {
-									"type": "object",
-									"properties": {
-										"cost_microdollars": {
-											"type": "integer",
-											"minimum": 0,
-											"description": "Integer micro-dollars (1 USD = 1,000,000)."
-										}
-									}
-								}
-							}
-						},
-						"headers": {
-							"X-DBA-Cost-Microdollars": {
-								"schema": {
-									"type": "integer",
-									"minimum": 0,
-									"description": "Integer micro-dollars (1 USD = 1,000,000)."
-								}
-							},
-							"X-DBA-Balance-Microdollars": {
-								"schema": {
-									"type": "integer",
-									"minimum": 0,
-									"description": "Integer micro-dollars (1 USD = 1,000,000)."
-								},
-								"description": "Remaining balance; only for callers with account:read."
-							}
-						}
+						"$ref": "#/components/responses/Billed"
 					},
 					"400": {
 						"$ref": "#/components/responses/E400"
@@ -2802,21 +2199,7 @@
 				],
 				"responses": {
 					"200": {
-						"description": "Success. Every JSON response includes cost_microdollars.",
-						"content": {
-							"application/json": {
-								"schema": {
-									"type": "object",
-									"properties": {
-										"cost_microdollars": {
-											"type": "integer",
-											"minimum": 0,
-											"description": "Integer micro-dollars (1 USD = 1,000,000)."
-										}
-									}
-								}
-							}
-						}
+						"$ref": "#/components/responses/OK"
 					},
 					"400": {
 						"$ref": "#/components/responses/E400"
@@ -2872,21 +2255,7 @@
 				],
 				"responses": {
 					"200": {
-						"description": "Success. Every JSON response includes cost_microdollars.",
-						"content": {
-							"application/json": {
-								"schema": {
-									"type": "object",
-									"properties": {
-										"cost_microdollars": {
-											"type": "integer",
-											"minimum": 0,
-											"description": "Integer micro-dollars (1 USD = 1,000,000)."
-										}
-									}
-								}
-							}
-						}
+						"$ref": "#/components/responses/OK"
 					},
 					"400": {
 						"$ref": "#/components/responses/E400"
@@ -2951,38 +2320,7 @@
 				],
 				"responses": {
 					"200": {
-						"description": "Success. Every JSON response includes cost_microdollars.",
-						"content": {
-							"application/json": {
-								"schema": {
-									"type": "object",
-									"properties": {
-										"cost_microdollars": {
-											"type": "integer",
-											"minimum": 0,
-											"description": "Integer micro-dollars (1 USD = 1,000,000)."
-										}
-									}
-								}
-							}
-						},
-						"headers": {
-							"X-DBA-Cost-Microdollars": {
-								"schema": {
-									"type": "integer",
-									"minimum": 0,
-									"description": "Integer micro-dollars (1 USD = 1,000,000)."
-								}
-							},
-							"X-DBA-Balance-Microdollars": {
-								"schema": {
-									"type": "integer",
-									"minimum": 0,
-									"description": "Integer micro-dollars (1 USD = 1,000,000)."
-								},
-								"description": "Remaining balance; only for callers with account:read."
-							}
-						}
+						"$ref": "#/components/responses/Billed"
 					},
 					"400": {
 						"$ref": "#/components/responses/E400"
@@ -3040,21 +2378,7 @@
 				],
 				"responses": {
 					"200": {
-						"description": "Success. Every JSON response includes cost_microdollars.",
-						"content": {
-							"application/json": {
-								"schema": {
-									"type": "object",
-									"properties": {
-										"cost_microdollars": {
-											"type": "integer",
-											"minimum": 0,
-											"description": "Integer micro-dollars (1 USD = 1,000,000)."
-										}
-									}
-								}
-							}
-						}
+						"$ref": "#/components/responses/OK"
 					},
 					"400": {
 						"$ref": "#/components/responses/E400"
@@ -3116,38 +2440,7 @@
 				],
 				"responses": {
 					"200": {
-						"description": "Success. Every JSON response includes cost_microdollars.",
-						"content": {
-							"application/json": {
-								"schema": {
-									"type": "object",
-									"properties": {
-										"cost_microdollars": {
-											"type": "integer",
-											"minimum": 0,
-											"description": "Integer micro-dollars (1 USD = 1,000,000)."
-										}
-									}
-								}
-							}
-						},
-						"headers": {
-							"X-DBA-Cost-Microdollars": {
-								"schema": {
-									"type": "integer",
-									"minimum": 0,
-									"description": "Integer micro-dollars (1 USD = 1,000,000)."
-								}
-							},
-							"X-DBA-Balance-Microdollars": {
-								"schema": {
-									"type": "integer",
-									"minimum": 0,
-									"description": "Integer micro-dollars (1 USD = 1,000,000)."
-								},
-								"description": "Remaining balance; only for callers with account:read."
-							}
-						}
+						"$ref": "#/components/responses/Billed"
 					},
 					"400": {
 						"$ref": "#/components/responses/E400"
@@ -3225,38 +2518,7 @@
 				],
 				"responses": {
 					"200": {
-						"description": "Success. Every JSON response includes cost_microdollars.",
-						"content": {
-							"application/json": {
-								"schema": {
-									"type": "object",
-									"properties": {
-										"cost_microdollars": {
-											"type": "integer",
-											"minimum": 0,
-											"description": "Integer micro-dollars (1 USD = 1,000,000)."
-										}
-									}
-								}
-							}
-						},
-						"headers": {
-							"X-DBA-Cost-Microdollars": {
-								"schema": {
-									"type": "integer",
-									"minimum": 0,
-									"description": "Integer micro-dollars (1 USD = 1,000,000)."
-								}
-							},
-							"X-DBA-Balance-Microdollars": {
-								"schema": {
-									"type": "integer",
-									"minimum": 0,
-									"description": "Integer micro-dollars (1 USD = 1,000,000)."
-								},
-								"description": "Remaining balance; only for callers with account:read."
-							}
-						}
+						"$ref": "#/components/responses/Billed"
 					},
 					"400": {
 						"$ref": "#/components/responses/E400"
@@ -3314,21 +2576,7 @@
 				],
 				"responses": {
 					"200": {
-						"description": "Success. Every JSON response includes cost_microdollars.",
-						"content": {
-							"application/json": {
-								"schema": {
-									"type": "object",
-									"properties": {
-										"cost_microdollars": {
-											"type": "integer",
-											"minimum": 0,
-											"description": "Integer micro-dollars (1 USD = 1,000,000)."
-										}
-									}
-								}
-							}
-						}
+						"$ref": "#/components/responses/OK"
 					},
 					"400": {
 						"$ref": "#/components/responses/E400"
@@ -3377,21 +2625,7 @@
 				"parameters": [],
 				"responses": {
 					"200": {
-						"description": "Success. Every JSON response includes cost_microdollars.",
-						"content": {
-							"application/json": {
-								"schema": {
-									"type": "object",
-									"properties": {
-										"cost_microdollars": {
-											"type": "integer",
-											"minimum": 0,
-											"description": "Integer micro-dollars (1 USD = 1,000,000)."
-										}
-									}
-								}
-							}
-						}
+						"$ref": "#/components/responses/OK"
 					},
 					"400": {
 						"$ref": "#/components/responses/E400"
@@ -3449,21 +2683,7 @@
 				],
 				"responses": {
 					"200": {
-						"description": "Success. Every JSON response includes cost_microdollars.",
-						"content": {
-							"application/json": {
-								"schema": {
-									"type": "object",
-									"properties": {
-										"cost_microdollars": {
-											"type": "integer",
-											"minimum": 0,
-											"description": "Integer micro-dollars (1 USD = 1,000,000)."
-										}
-									}
-								}
-							}
-						}
+						"$ref": "#/components/responses/OK"
 					},
 					"400": {
 						"$ref": "#/components/responses/E400"
@@ -3521,21 +2741,7 @@
 				],
 				"responses": {
 					"200": {
-						"description": "Success. Every JSON response includes cost_microdollars.",
-						"content": {
-							"application/json": {
-								"schema": {
-									"type": "object",
-									"properties": {
-										"cost_microdollars": {
-											"type": "integer",
-											"minimum": 0,
-											"description": "Integer micro-dollars (1 USD = 1,000,000)."
-										}
-									}
-								}
-							}
-						}
+						"$ref": "#/components/responses/OK"
 					},
 					"400": {
 						"$ref": "#/components/responses/E400"
@@ -3584,21 +2790,7 @@
 				"parameters": [],
 				"responses": {
 					"200": {
-						"description": "Success. Every JSON response includes cost_microdollars.",
-						"content": {
-							"application/json": {
-								"schema": {
-									"type": "object",
-									"properties": {
-										"cost_microdollars": {
-											"type": "integer",
-											"minimum": 0,
-											"description": "Integer micro-dollars (1 USD = 1,000,000)."
-										}
-									}
-								}
-							}
-						}
+						"$ref": "#/components/responses/OK"
 					},
 					"400": {
 						"$ref": "#/components/responses/E400"
@@ -3674,21 +2866,7 @@
 				"parameters": [],
 				"responses": {
 					"200": {
-						"description": "Success. Every JSON response includes cost_microdollars.",
-						"content": {
-							"application/json": {
-								"schema": {
-									"type": "object",
-									"properties": {
-										"cost_microdollars": {
-											"type": "integer",
-											"minimum": 0,
-											"description": "Integer micro-dollars (1 USD = 1,000,000)."
-										}
-									}
-								}
-							}
-						}
+						"$ref": "#/components/responses/OK"
 					},
 					"400": {
 						"$ref": "#/components/responses/E400"
@@ -3755,21 +2933,7 @@
 				"parameters": [],
 				"responses": {
 					"200": {
-						"description": "Success. Every JSON response includes cost_microdollars.",
-						"content": {
-							"application/json": {
-								"schema": {
-									"type": "object",
-									"properties": {
-										"cost_microdollars": {
-											"type": "integer",
-											"minimum": 0,
-											"description": "Integer micro-dollars (1 USD = 1,000,000)."
-										}
-									}
-								}
-							}
-						}
+						"$ref": "#/components/responses/OK"
 					},
 					"400": {
 						"$ref": "#/components/responses/E400"
@@ -3822,38 +2986,7 @@
 				],
 				"responses": {
 					"200": {
-						"description": "Success. Every JSON response includes cost_microdollars.",
-						"content": {
-							"application/json": {
-								"schema": {
-									"type": "object",
-									"properties": {
-										"cost_microdollars": {
-											"type": "integer",
-											"minimum": 0,
-											"description": "Integer micro-dollars (1 USD = 1,000,000)."
-										}
-									}
-								}
-							}
-						},
-						"headers": {
-							"X-DBA-Cost-Microdollars": {
-								"schema": {
-									"type": "integer",
-									"minimum": 0,
-									"description": "Integer micro-dollars (1 USD = 1,000,000)."
-								}
-							},
-							"X-DBA-Balance-Microdollars": {
-								"schema": {
-									"type": "integer",
-									"minimum": 0,
-									"description": "Integer micro-dollars (1 USD = 1,000,000)."
-								},
-								"description": "Remaining balance; only for callers with account:read."
-							}
-						}
+						"$ref": "#/components/responses/Billed"
 					},
 					"400": {
 						"$ref": "#/components/responses/E400"
@@ -3914,21 +3047,7 @@
 				"parameters": [],
 				"responses": {
 					"200": {
-						"description": "Success. Every JSON response includes cost_microdollars.",
-						"content": {
-							"application/json": {
-								"schema": {
-									"type": "object",
-									"properties": {
-										"cost_microdollars": {
-											"type": "integer",
-											"minimum": 0,
-											"description": "Integer micro-dollars (1 USD = 1,000,000)."
-										}
-									}
-								}
-							}
-						}
+						"$ref": "#/components/responses/OK"
 					},
 					"400": {
 						"$ref": "#/components/responses/E400"
@@ -3981,38 +3100,7 @@
 				],
 				"responses": {
 					"200": {
-						"description": "Success. Every JSON response includes cost_microdollars.",
-						"content": {
-							"application/json": {
-								"schema": {
-									"type": "object",
-									"properties": {
-										"cost_microdollars": {
-											"type": "integer",
-											"minimum": 0,
-											"description": "Integer micro-dollars (1 USD = 1,000,000)."
-										}
-									}
-								}
-							}
-						},
-						"headers": {
-							"X-DBA-Cost-Microdollars": {
-								"schema": {
-									"type": "integer",
-									"minimum": 0,
-									"description": "Integer micro-dollars (1 USD = 1,000,000)."
-								}
-							},
-							"X-DBA-Balance-Microdollars": {
-								"schema": {
-									"type": "integer",
-									"minimum": 0,
-									"description": "Integer micro-dollars (1 USD = 1,000,000)."
-								},
-								"description": "Remaining balance; only for callers with account:read."
-							}
-						}
+						"$ref": "#/components/responses/Billed"
 					},
 					"400": {
 						"$ref": "#/components/responses/E400"
@@ -4089,38 +3177,7 @@
 				],
 				"responses": {
 					"200": {
-						"description": "Success. Every JSON response includes cost_microdollars.",
-						"content": {
-							"application/json": {
-								"schema": {
-									"type": "object",
-									"properties": {
-										"cost_microdollars": {
-											"type": "integer",
-											"minimum": 0,
-											"description": "Integer micro-dollars (1 USD = 1,000,000)."
-										}
-									}
-								}
-							}
-						},
-						"headers": {
-							"X-DBA-Cost-Microdollars": {
-								"schema": {
-									"type": "integer",
-									"minimum": 0,
-									"description": "Integer micro-dollars (1 USD = 1,000,000)."
-								}
-							},
-							"X-DBA-Balance-Microdollars": {
-								"schema": {
-									"type": "integer",
-									"minimum": 0,
-									"description": "Integer micro-dollars (1 USD = 1,000,000)."
-								},
-								"description": "Remaining balance; only for callers with account:read."
-							}
-						}
+						"$ref": "#/components/responses/Billed"
 					},
 					"400": {
 						"$ref": "#/components/responses/E400"
@@ -4237,21 +3294,7 @@
 				"parameters": [],
 				"responses": {
 					"200": {
-						"description": "Success. Every JSON response includes cost_microdollars.",
-						"content": {
-							"application/json": {
-								"schema": {
-									"type": "object",
-									"properties": {
-										"cost_microdollars": {
-											"type": "integer",
-											"minimum": 0,
-											"description": "Integer micro-dollars (1 USD = 1,000,000)."
-										}
-									}
-								}
-							}
-						}
+						"$ref": "#/components/responses/OK"
 					},
 					"400": {
 						"$ref": "#/components/responses/E400"
@@ -4305,21 +3348,7 @@
 				],
 				"responses": {
 					"200": {
-						"description": "Success. Every JSON response includes cost_microdollars.",
-						"content": {
-							"application/json": {
-								"schema": {
-									"type": "object",
-									"properties": {
-										"cost_microdollars": {
-											"type": "integer",
-											"minimum": 0,
-											"description": "Integer micro-dollars (1 USD = 1,000,000)."
-										}
-									}
-								}
-							}
-						}
+						"$ref": "#/components/responses/OK"
 					},
 					"400": {
 						"$ref": "#/components/responses/E400"
@@ -4373,21 +3402,7 @@
 				],
 				"responses": {
 					"200": {
-						"description": "Success. Every JSON response includes cost_microdollars.",
-						"content": {
-							"application/json": {
-								"schema": {
-									"type": "object",
-									"properties": {
-										"cost_microdollars": {
-											"type": "integer",
-											"minimum": 0,
-											"description": "Integer micro-dollars (1 USD = 1,000,000)."
-										}
-									}
-								}
-							}
-						}
+						"$ref": "#/components/responses/OK"
 					},
 					"400": {
 						"$ref": "#/components/responses/E400"
@@ -4435,21 +3450,7 @@
 				"parameters": [],
 				"responses": {
 					"200": {
-						"description": "Success. Every JSON response includes cost_microdollars.",
-						"content": {
-							"application/json": {
-								"schema": {
-									"type": "object",
-									"properties": {
-										"cost_microdollars": {
-											"type": "integer",
-											"minimum": 0,
-											"description": "Integer micro-dollars (1 USD = 1,000,000)."
-										}
-									}
-								}
-							}
-						}
+						"$ref": "#/components/responses/OK"
 					},
 					"400": {
 						"$ref": "#/components/responses/E400"
@@ -4496,21 +3497,7 @@
 				"parameters": [],
 				"responses": {
 					"200": {
-						"description": "Success. Every JSON response includes cost_microdollars.",
-						"content": {
-							"application/json": {
-								"schema": {
-									"type": "object",
-									"properties": {
-										"cost_microdollars": {
-											"type": "integer",
-											"minimum": 0,
-											"description": "Integer micro-dollars (1 USD = 1,000,000)."
-										}
-									}
-								}
-							}
-						}
+						"$ref": "#/components/responses/OK"
 					},
 					"400": {
 						"$ref": "#/components/responses/E400"
@@ -4568,21 +3555,7 @@
 				],
 				"responses": {
 					"200": {
-						"description": "Success. Every JSON response includes cost_microdollars.",
-						"content": {
-							"application/json": {
-								"schema": {
-									"type": "object",
-									"properties": {
-										"cost_microdollars": {
-											"type": "integer",
-											"minimum": 0,
-											"description": "Integer micro-dollars (1 USD = 1,000,000)."
-										}
-									}
-								}
-							}
-						}
+						"$ref": "#/components/responses/OK"
 					},
 					"400": {
 						"$ref": "#/components/responses/E400"
@@ -4638,21 +3611,7 @@
 				],
 				"responses": {
 					"200": {
-						"description": "Success. Every JSON response includes cost_microdollars.",
-						"content": {
-							"application/json": {
-								"schema": {
-									"type": "object",
-									"properties": {
-										"cost_microdollars": {
-											"type": "integer",
-											"minimum": 0,
-											"description": "Integer micro-dollars (1 USD = 1,000,000)."
-										}
-									}
-								}
-							}
-						}
+						"$ref": "#/components/responses/OK"
 					},
 					"400": {
 						"$ref": "#/components/responses/E400"
@@ -4708,21 +3667,7 @@
 				],
 				"responses": {
 					"200": {
-						"description": "Success. Every JSON response includes cost_microdollars.",
-						"content": {
-							"application/json": {
-								"schema": {
-									"type": "object",
-									"properties": {
-										"cost_microdollars": {
-											"type": "integer",
-											"minimum": 0,
-											"description": "Integer micro-dollars (1 USD = 1,000,000)."
-										}
-									}
-								}
-							}
-						}
+						"$ref": "#/components/responses/OK"
 					},
 					"400": {
 						"$ref": "#/components/responses/E400"
@@ -4771,21 +3716,7 @@
 				"parameters": [],
 				"responses": {
 					"200": {
-						"description": "Success. Every JSON response includes cost_microdollars.",
-						"content": {
-							"application/json": {
-								"schema": {
-									"type": "object",
-									"properties": {
-										"cost_microdollars": {
-											"type": "integer",
-											"minimum": 0,
-											"description": "Integer micro-dollars (1 USD = 1,000,000)."
-										}
-									}
-								}
-							}
-						}
+						"$ref": "#/components/responses/OK"
 					},
 					"400": {
 						"$ref": "#/components/responses/E400"
@@ -4832,21 +3763,7 @@
 				"parameters": [],
 				"responses": {
 					"200": {
-						"description": "Success. Every JSON response includes cost_microdollars.",
-						"content": {
-							"application/json": {
-								"schema": {
-									"type": "object",
-									"properties": {
-										"cost_microdollars": {
-											"type": "integer",
-											"minimum": 0,
-											"description": "Integer micro-dollars (1 USD = 1,000,000)."
-										}
-									}
-								}
-							}
-						}
+						"$ref": "#/components/responses/OK"
 					},
 					"400": {
 						"$ref": "#/components/responses/E400"
@@ -4904,21 +3821,7 @@
 				],
 				"responses": {
 					"200": {
-						"description": "Success. Every JSON response includes cost_microdollars.",
-						"content": {
-							"application/json": {
-								"schema": {
-									"type": "object",
-									"properties": {
-										"cost_microdollars": {
-											"type": "integer",
-											"minimum": 0,
-											"description": "Integer micro-dollars (1 USD = 1,000,000)."
-										}
-									}
-								}
-							}
-						}
+						"$ref": "#/components/responses/OK"
 					},
 					"400": {
 						"$ref": "#/components/responses/E400"
@@ -4976,21 +3879,7 @@
 				],
 				"responses": {
 					"200": {
-						"description": "Success. Every JSON response includes cost_microdollars.",
-						"content": {
-							"application/json": {
-								"schema": {
-									"type": "object",
-									"properties": {
-										"cost_microdollars": {
-											"type": "integer",
-											"minimum": 0,
-											"description": "Integer micro-dollars (1 USD = 1,000,000)."
-										}
-									}
-								}
-							}
-						}
+						"$ref": "#/components/responses/OK"
 					},
 					"400": {
 						"$ref": "#/components/responses/E400"
@@ -5048,21 +3937,7 @@
 				],
 				"responses": {
 					"200": {
-						"description": "Success. Every JSON response includes cost_microdollars.",
-						"content": {
-							"application/json": {
-								"schema": {
-									"type": "object",
-									"properties": {
-										"cost_microdollars": {
-											"type": "integer",
-											"minimum": 0,
-											"description": "Integer micro-dollars (1 USD = 1,000,000)."
-										}
-									}
-								}
-							}
-						}
+						"$ref": "#/components/responses/OK"
 					},
 					"400": {
 						"$ref": "#/components/responses/E400"
@@ -5110,21 +3985,7 @@
 				],
 				"responses": {
 					"200": {
-						"description": "Success. Every JSON response includes cost_microdollars.",
-						"content": {
-							"application/json": {
-								"schema": {
-									"type": "object",
-									"properties": {
-										"cost_microdollars": {
-											"type": "integer",
-											"minimum": 0,
-											"description": "Integer micro-dollars (1 USD = 1,000,000)."
-										}
-									}
-								}
-							}
-						}
+						"$ref": "#/components/responses/OK"
 					},
 					"400": {
 						"$ref": "#/components/responses/E400"
@@ -5171,21 +4032,7 @@
 				],
 				"responses": {
 					"200": {
-						"description": "Success. Every JSON response includes cost_microdollars.",
-						"content": {
-							"application/json": {
-								"schema": {
-									"type": "object",
-									"properties": {
-										"cost_microdollars": {
-											"type": "integer",
-											"minimum": 0,
-											"description": "Integer micro-dollars (1 USD = 1,000,000)."
-										}
-									}
-								}
-							}
-						}
+						"$ref": "#/components/responses/OK"
 					},
 					"400": {
 						"$ref": "#/components/responses/E400"
@@ -5232,21 +4079,7 @@
 				],
 				"responses": {
 					"200": {
-						"description": "Success. Every JSON response includes cost_microdollars.",
-						"content": {
-							"application/json": {
-								"schema": {
-									"type": "object",
-									"properties": {
-										"cost_microdollars": {
-											"type": "integer",
-											"minimum": 0,
-											"description": "Integer micro-dollars (1 USD = 1,000,000)."
-										}
-									}
-								}
-							}
-						}
+						"$ref": "#/components/responses/OK"
 					},
 					"400": {
 						"$ref": "#/components/responses/E400"
@@ -5291,21 +4124,7 @@
 				"parameters": [],
 				"responses": {
 					"200": {
-						"description": "Success. Every JSON response includes cost_microdollars.",
-						"content": {
-							"application/json": {
-								"schema": {
-									"type": "object",
-									"properties": {
-										"cost_microdollars": {
-											"type": "integer",
-											"minimum": 0,
-											"description": "Integer micro-dollars (1 USD = 1,000,000)."
-										}
-									}
-								}
-							}
-						}
+						"$ref": "#/components/responses/OK"
 					},
 					"400": {
 						"$ref": "#/components/responses/E400"
@@ -5350,21 +4169,7 @@
 				"parameters": [],
 				"responses": {
 					"200": {
-						"description": "Success. Every JSON response includes cost_microdollars.",
-						"content": {
-							"application/json": {
-								"schema": {
-									"type": "object",
-									"properties": {
-										"cost_microdollars": {
-											"type": "integer",
-											"minimum": 0,
-											"description": "Integer micro-dollars (1 USD = 1,000,000)."
-										}
-									}
-								}
-							}
-						}
+						"$ref": "#/components/responses/OK"
 					},
 					"400": {
 						"$ref": "#/components/responses/E400"
@@ -5409,21 +4214,7 @@
 				"parameters": [],
 				"responses": {
 					"200": {
-						"description": "Success. Every JSON response includes cost_microdollars.",
-						"content": {
-							"application/json": {
-								"schema": {
-									"type": "object",
-									"properties": {
-										"cost_microdollars": {
-											"type": "integer",
-											"minimum": 0,
-											"description": "Integer micro-dollars (1 USD = 1,000,000)."
-										}
-									}
-								}
-							}
-						}
+						"$ref": "#/components/responses/OK"
 					},
 					"400": {
 						"$ref": "#/components/responses/E400"
@@ -5468,21 +4259,7 @@
 				"parameters": [],
 				"responses": {
 					"200": {
-						"description": "Success. Every JSON response includes cost_microdollars.",
-						"content": {
-							"application/json": {
-								"schema": {
-									"type": "object",
-									"properties": {
-										"cost_microdollars": {
-											"type": "integer",
-											"minimum": 0,
-											"description": "Integer micro-dollars (1 USD = 1,000,000)."
-										}
-									}
-								}
-							}
-						}
+						"$ref": "#/components/responses/OK"
 					},
 					"400": {
 						"$ref": "#/components/responses/E400"
@@ -5557,21 +4334,7 @@
 				"parameters": [],
 				"responses": {
 					"200": {
-						"description": "Success. Every JSON response includes cost_microdollars.",
-						"content": {
-							"application/json": {
-								"schema": {
-									"type": "object",
-									"properties": {
-										"cost_microdollars": {
-											"type": "integer",
-											"minimum": 0,
-											"description": "Integer micro-dollars (1 USD = 1,000,000)."
-										}
-									}
-								}
-							}
-						}
+						"$ref": "#/components/responses/OK"
 					},
 					"400": {
 						"$ref": "#/components/responses/E400"
@@ -5619,21 +4382,7 @@
 				"parameters": [],
 				"responses": {
 					"200": {
-						"description": "Success. Every JSON response includes cost_microdollars.",
-						"content": {
-							"application/json": {
-								"schema": {
-									"type": "object",
-									"properties": {
-										"cost_microdollars": {
-											"type": "integer",
-											"minimum": 0,
-											"description": "Integer micro-dollars (1 USD = 1,000,000)."
-										}
-									}
-								}
-							}
-						}
+						"$ref": "#/components/responses/OK"
 					},
 					"400": {
 						"$ref": "#/components/responses/E400"
@@ -5680,21 +4429,7 @@
 				"parameters": [],
 				"responses": {
 					"200": {
-						"description": "Success. Every JSON response includes cost_microdollars.",
-						"content": {
-							"application/json": {
-								"schema": {
-									"type": "object",
-									"properties": {
-										"cost_microdollars": {
-											"type": "integer",
-											"minimum": 0,
-											"description": "Integer micro-dollars (1 USD = 1,000,000)."
-										}
-									}
-								}
-							}
-						}
+						"$ref": "#/components/responses/OK"
 					},
 					"400": {
 						"$ref": "#/components/responses/E400"
@@ -5743,21 +4478,7 @@
 				"parameters": [],
 				"responses": {
 					"200": {
-						"description": "Success. Every JSON response includes cost_microdollars.",
-						"content": {
-							"application/json": {
-								"schema": {
-									"type": "object",
-									"properties": {
-										"cost_microdollars": {
-											"type": "integer",
-											"minimum": 0,
-											"description": "Integer micro-dollars (1 USD = 1,000,000)."
-										}
-									}
-								}
-							}
-						}
+						"$ref": "#/components/responses/OK"
 					},
 					"400": {
 						"$ref": "#/components/responses/E400"
@@ -5814,21 +4535,7 @@
 				],
 				"responses": {
 					"200": {
-						"description": "Success. Every JSON response includes cost_microdollars.",
-						"content": {
-							"application/json": {
-								"schema": {
-									"type": "object",
-									"properties": {
-										"cost_microdollars": {
-											"type": "integer",
-											"minimum": 0,
-											"description": "Integer micro-dollars (1 USD = 1,000,000)."
-										}
-									}
-								}
-							}
-						}
+						"$ref": "#/components/responses/OK"
 					},
 					"400": {
 						"$ref": "#/components/responses/E400"
@@ -5885,21 +4592,7 @@
 				],
 				"responses": {
 					"200": {
-						"description": "Success. Every JSON response includes cost_microdollars.",
-						"content": {
-							"application/json": {
-								"schema": {
-									"type": "object",
-									"properties": {
-										"cost_microdollars": {
-											"type": "integer",
-											"minimum": 0,
-											"description": "Integer micro-dollars (1 USD = 1,000,000)."
-										}
-									}
-								}
-							}
-						}
+						"$ref": "#/components/responses/OK"
 					},
 					"400": {
 						"$ref": "#/components/responses/E400"
@@ -5937,21 +4630,7 @@
 				"parameters": [],
 				"responses": {
 					"200": {
-						"description": "Success. Every JSON response includes cost_microdollars.",
-						"content": {
-							"application/json": {
-								"schema": {
-									"type": "object",
-									"properties": {
-										"cost_microdollars": {
-											"type": "integer",
-											"minimum": 0,
-											"description": "Integer micro-dollars (1 USD = 1,000,000)."
-										}
-									}
-								}
-							}
-						}
+						"$ref": "#/components/responses/OK"
 					},
 					"400": {
 						"$ref": "#/components/responses/E400"
@@ -6008,38 +4687,7 @@
 				],
 				"responses": {
 					"200": {
-						"description": "Success. Every JSON response includes cost_microdollars.",
-						"content": {
-							"application/json": {
-								"schema": {
-									"type": "object",
-									"properties": {
-										"cost_microdollars": {
-											"type": "integer",
-											"minimum": 0,
-											"description": "Integer micro-dollars (1 USD = 1,000,000)."
-										}
-									}
-								}
-							}
-						},
-						"headers": {
-							"X-DBA-Cost-Microdollars": {
-								"schema": {
-									"type": "integer",
-									"minimum": 0,
-									"description": "Integer micro-dollars (1 USD = 1,000,000)."
-								}
-							},
-							"X-DBA-Balance-Microdollars": {
-								"schema": {
-									"type": "integer",
-									"minimum": 0,
-									"description": "Integer micro-dollars (1 USD = 1,000,000)."
-								},
-								"description": "Remaining balance; only for callers with account:read."
-							}
-						}
+						"$ref": "#/components/responses/Billed"
 					},
 					"400": {
 						"$ref": "#/components/responses/E400"
@@ -6088,21 +4736,7 @@
 				],
 				"responses": {
 					"200": {
-						"description": "Success. Every JSON response includes cost_microdollars.",
-						"content": {
-							"application/json": {
-								"schema": {
-									"type": "object",
-									"properties": {
-										"cost_microdollars": {
-											"type": "integer",
-											"minimum": 0,
-											"description": "Integer micro-dollars (1 USD = 1,000,000)."
-										}
-									}
-								}
-							}
-						}
+						"$ref": "#/components/responses/OK"
 					},
 					"400": {
 						"$ref": "#/components/responses/E400"
@@ -6167,38 +4801,7 @@
 				],
 				"responses": {
 					"200": {
-						"description": "Success. Every JSON response includes cost_microdollars.",
-						"content": {
-							"application/json": {
-								"schema": {
-									"type": "object",
-									"properties": {
-										"cost_microdollars": {
-											"type": "integer",
-											"minimum": 0,
-											"description": "Integer micro-dollars (1 USD = 1,000,000)."
-										}
-									}
-								}
-							}
-						},
-						"headers": {
-							"X-DBA-Cost-Microdollars": {
-								"schema": {
-									"type": "integer",
-									"minimum": 0,
-									"description": "Integer micro-dollars (1 USD = 1,000,000)."
-								}
-							},
-							"X-DBA-Balance-Microdollars": {
-								"schema": {
-									"type": "integer",
-									"minimum": 0,
-									"description": "Integer micro-dollars (1 USD = 1,000,000)."
-								},
-								"description": "Remaining balance; only for callers with account:read."
-							}
-						}
+						"$ref": "#/components/responses/Billed"
 					},
 					"400": {
 						"$ref": "#/components/responses/E400"
@@ -6257,21 +4860,7 @@
 				],
 				"responses": {
 					"200": {
-						"description": "Success. Every JSON response includes cost_microdollars.",
-						"content": {
-							"application/json": {
-								"schema": {
-									"type": "object",
-									"properties": {
-										"cost_microdollars": {
-											"type": "integer",
-											"minimum": 0,
-											"description": "Integer micro-dollars (1 USD = 1,000,000)."
-										}
-									}
-								}
-							}
-						}
+						"$ref": "#/components/responses/OK"
 					},
 					"400": {
 						"$ref": "#/components/responses/E400"
@@ -6329,21 +4918,7 @@
 				],
 				"responses": {
 					"200": {
-						"description": "Success. Every JSON response includes cost_microdollars.",
-						"content": {
-							"application/json": {
-								"schema": {
-									"type": "object",
-									"properties": {
-										"cost_microdollars": {
-											"type": "integer",
-											"minimum": 0,
-											"description": "Integer micro-dollars (1 USD = 1,000,000)."
-										}
-									}
-								}
-							}
-						}
+						"$ref": "#/components/responses/OK"
 					},
 					"400": {
 						"$ref": "#/components/responses/E400"
@@ -6389,21 +4964,7 @@
 				"parameters": [],
 				"responses": {
 					"200": {
-						"description": "Success. Every JSON response includes cost_microdollars.",
-						"content": {
-							"application/json": {
-								"schema": {
-									"type": "object",
-									"properties": {
-										"cost_microdollars": {
-											"type": "integer",
-											"minimum": 0,
-											"description": "Integer micro-dollars (1 USD = 1,000,000)."
-										}
-									}
-								}
-							}
-						}
+						"$ref": "#/components/responses/OK"
 					},
 					"400": {
 						"$ref": "#/components/responses/E400"
@@ -6446,21 +5007,7 @@
 				"parameters": [],
 				"responses": {
 					"200": {
-						"description": "Success. Every JSON response includes cost_microdollars.",
-						"content": {
-							"application/json": {
-								"schema": {
-									"type": "object",
-									"properties": {
-										"cost_microdollars": {
-											"type": "integer",
-											"minimum": 0,
-											"description": "Integer micro-dollars (1 USD = 1,000,000)."
-										}
-									}
-								}
-							}
-						}
+						"$ref": "#/components/responses/OK"
 					},
 					"400": {
 						"$ref": "#/components/responses/E400"
@@ -6538,21 +5085,7 @@
 				],
 				"responses": {
 					"200": {
-						"description": "Success. Every JSON response includes cost_microdollars.",
-						"content": {
-							"application/json": {
-								"schema": {
-									"type": "object",
-									"properties": {
-										"cost_microdollars": {
-											"type": "integer",
-											"minimum": 0,
-											"description": "Integer micro-dollars (1 USD = 1,000,000)."
-										}
-									}
-								}
-							}
-						}
+						"$ref": "#/components/responses/OK"
 					},
 					"400": {
 						"$ref": "#/components/responses/E400"
@@ -6609,21 +5142,7 @@
 				],
 				"responses": {
 					"200": {
-						"description": "Success. Every JSON response includes cost_microdollars.",
-						"content": {
-							"application/json": {
-								"schema": {
-									"type": "object",
-									"properties": {
-										"cost_microdollars": {
-											"type": "integer",
-											"minimum": 0,
-											"description": "Integer micro-dollars (1 USD = 1,000,000)."
-										}
-									}
-								}
-							}
-						}
+						"$ref": "#/components/responses/OK"
 					},
 					"400": {
 						"$ref": "#/components/responses/E400"
@@ -6688,21 +5207,7 @@
 				"parameters": [],
 				"responses": {
 					"200": {
-						"description": "Success. Every JSON response includes cost_microdollars.",
-						"content": {
-							"application/json": {
-								"schema": {
-									"type": "object",
-									"properties": {
-										"cost_microdollars": {
-											"type": "integer",
-											"minimum": 0,
-											"description": "Integer micro-dollars (1 USD = 1,000,000)."
-										}
-									}
-								}
-							}
-						}
+						"$ref": "#/components/responses/OK"
 					},
 					"400": {
 						"$ref": "#/components/responses/E400"
@@ -6747,21 +5252,7 @@
 				"parameters": [],
 				"responses": {
 					"200": {
-						"description": "Success. Every JSON response includes cost_microdollars.",
-						"content": {
-							"application/json": {
-								"schema": {
-									"type": "object",
-									"properties": {
-										"cost_microdollars": {
-											"type": "integer",
-											"minimum": 0,
-											"description": "Integer micro-dollars (1 USD = 1,000,000)."
-										}
-									}
-								}
-							}
-						}
+						"$ref": "#/components/responses/OK"
 					},
 					"400": {
 						"$ref": "#/components/responses/E400"
@@ -6799,21 +5290,7 @@
 				"parameters": [],
 				"responses": {
 					"200": {
-						"description": "Success. Every JSON response includes cost_microdollars.",
-						"content": {
-							"application/json": {
-								"schema": {
-									"type": "object",
-									"properties": {
-										"cost_microdollars": {
-											"type": "integer",
-											"minimum": 0,
-											"description": "Integer micro-dollars (1 USD = 1,000,000)."
-										}
-									}
-								}
-							}
-						}
+						"$ref": "#/components/responses/OK"
 					},
 					"400": {
 						"$ref": "#/components/responses/E400"
@@ -6893,38 +5370,7 @@
 				],
 				"responses": {
 					"200": {
-						"description": "Success. Every JSON response includes cost_microdollars.",
-						"content": {
-							"application/json": {
-								"schema": {
-									"type": "object",
-									"properties": {
-										"cost_microdollars": {
-											"type": "integer",
-											"minimum": 0,
-											"description": "Integer micro-dollars (1 USD = 1,000,000)."
-										}
-									}
-								}
-							}
-						},
-						"headers": {
-							"X-DBA-Cost-Microdollars": {
-								"schema": {
-									"type": "integer",
-									"minimum": 0,
-									"description": "Integer micro-dollars (1 USD = 1,000,000)."
-								}
-							},
-							"X-DBA-Balance-Microdollars": {
-								"schema": {
-									"type": "integer",
-									"minimum": 0,
-									"description": "Integer micro-dollars (1 USD = 1,000,000)."
-								},
-								"description": "Remaining balance; only for callers with account:read."
-							}
-						}
+						"$ref": "#/components/responses/Billed"
 					},
 					"400": {
 						"$ref": "#/components/responses/E400"
@@ -6982,21 +5428,7 @@
 				"parameters": [],
 				"responses": {
 					"200": {
-						"description": "Success. Every JSON response includes cost_microdollars.",
-						"content": {
-							"application/json": {
-								"schema": {
-									"type": "object",
-									"properties": {
-										"cost_microdollars": {
-											"type": "integer",
-											"minimum": 0,
-											"description": "Integer micro-dollars (1 USD = 1,000,000)."
-										}
-									}
-								}
-							}
-						}
+						"$ref": "#/components/responses/OK"
 					},
 					"400": {
 						"$ref": "#/components/responses/E400"
@@ -7052,21 +5484,7 @@
 				"parameters": [],
 				"responses": {
 					"200": {
-						"description": "Success. Every JSON response includes cost_microdollars.",
-						"content": {
-							"application/json": {
-								"schema": {
-									"type": "object",
-									"properties": {
-										"cost_microdollars": {
-											"type": "integer",
-											"minimum": 0,
-											"description": "Integer micro-dollars (1 USD = 1,000,000)."
-										}
-									}
-								}
-							}
-						}
+						"$ref": "#/components/responses/OK"
 					},
 					"400": {
 						"$ref": "#/components/responses/E400"
@@ -7141,21 +5559,7 @@
 				"parameters": [],
 				"responses": {
 					"200": {
-						"description": "Success. Every JSON response includes cost_microdollars.",
-						"content": {
-							"application/json": {
-								"schema": {
-									"type": "object",
-									"properties": {
-										"cost_microdollars": {
-											"type": "integer",
-											"minimum": 0,
-											"description": "Integer micro-dollars (1 USD = 1,000,000)."
-										}
-									}
-								}
-							}
-						}
+						"$ref": "#/components/responses/OK"
 					},
 					"400": {
 						"$ref": "#/components/responses/E400"
@@ -7212,21 +5616,7 @@
 				"parameters": [],
 				"responses": {
 					"200": {
-						"description": "Success. Every JSON response includes cost_microdollars.",
-						"content": {
-							"application/json": {
-								"schema": {
-									"type": "object",
-									"properties": {
-										"cost_microdollars": {
-											"type": "integer",
-											"minimum": 0,
-											"description": "Integer micro-dollars (1 USD = 1,000,000)."
-										}
-									}
-								}
-							}
-						}
+						"$ref": "#/components/responses/OK"
 					},
 					"400": {
 						"$ref": "#/components/responses/E400"
@@ -7289,21 +5679,7 @@
 				"parameters": [],
 				"responses": {
 					"200": {
-						"description": "Success. Every JSON response includes cost_microdollars.",
-						"content": {
-							"application/json": {
-								"schema": {
-									"type": "object",
-									"properties": {
-										"cost_microdollars": {
-											"type": "integer",
-											"minimum": 0,
-											"description": "Integer micro-dollars (1 USD = 1,000,000)."
-										}
-									}
-								}
-							}
-						}
+						"$ref": "#/components/responses/OK"
 					},
 					"400": {
 						"$ref": "#/components/responses/E400"
@@ -7365,21 +5741,7 @@
 				"parameters": [],
 				"responses": {
 					"200": {
-						"description": "Success. Every JSON response includes cost_microdollars.",
-						"content": {
-							"application/json": {
-								"schema": {
-									"type": "object",
-									"properties": {
-										"cost_microdollars": {
-											"type": "integer",
-											"minimum": 0,
-											"description": "Integer micro-dollars (1 USD = 1,000,000)."
-										}
-									}
-								}
-							}
-						}
+						"$ref": "#/components/responses/OK"
 					},
 					"400": {
 						"$ref": "#/components/responses/E400"
@@ -7417,21 +5779,7 @@
 				"parameters": [],
 				"responses": {
 					"200": {
-						"description": "Success. Every JSON response includes cost_microdollars.",
-						"content": {
-							"application/json": {
-								"schema": {
-									"type": "object",
-									"properties": {
-										"cost_microdollars": {
-											"type": "integer",
-											"minimum": 0,
-											"description": "Integer micro-dollars (1 USD = 1,000,000)."
-										}
-									}
-								}
-							}
-						}
+						"$ref": "#/components/responses/OK"
 					},
 					"400": {
 						"$ref": "#/components/responses/E400"
@@ -7494,21 +5842,7 @@
 				"parameters": [],
 				"responses": {
 					"200": {
-						"description": "Success. Every JSON response includes cost_microdollars.",
-						"content": {
-							"application/json": {
-								"schema": {
-									"type": "object",
-									"properties": {
-										"cost_microdollars": {
-											"type": "integer",
-											"minimum": 0,
-											"description": "Integer micro-dollars (1 USD = 1,000,000)."
-										}
-									}
-								}
-							}
-						}
+						"$ref": "#/components/responses/OK"
 					},
 					"400": {
 						"$ref": "#/components/responses/E400"
@@ -7570,21 +5904,7 @@
 				"parameters": [],
 				"responses": {
 					"200": {
-						"description": "Success. Every JSON response includes cost_microdollars.",
-						"content": {
-							"application/json": {
-								"schema": {
-									"type": "object",
-									"properties": {
-										"cost_microdollars": {
-											"type": "integer",
-											"minimum": 0,
-											"description": "Integer micro-dollars (1 USD = 1,000,000)."
-										}
-									}
-								}
-							}
-						}
+						"$ref": "#/components/responses/OK"
 					},
 					"400": {
 						"$ref": "#/components/responses/E400"
@@ -7629,21 +5949,7 @@
 				"parameters": [],
 				"responses": {
 					"200": {
-						"description": "Success. Every JSON response includes cost_microdollars.",
-						"content": {
-							"application/json": {
-								"schema": {
-									"type": "object",
-									"properties": {
-										"cost_microdollars": {
-											"type": "integer",
-											"minimum": 0,
-											"description": "Integer micro-dollars (1 USD = 1,000,000)."
-										}
-									}
-								}
-							}
-						}
+						"$ref": "#/components/responses/OK"
 					},
 					"400": {
 						"$ref": "#/components/responses/E400"
@@ -7686,21 +5992,7 @@
 				"parameters": [],
 				"responses": {
 					"200": {
-						"description": "Success. Every JSON response includes cost_microdollars.",
-						"content": {
-							"application/json": {
-								"schema": {
-									"type": "object",
-									"properties": {
-										"cost_microdollars": {
-											"type": "integer",
-											"minimum": 0,
-											"description": "Integer micro-dollars (1 USD = 1,000,000)."
-										}
-									}
-								}
-							}
-						}
+						"$ref": "#/components/responses/OK"
 					},
 					"400": {
 						"$ref": "#/components/responses/E400"
@@ -7756,21 +6048,7 @@
 				"parameters": [],
 				"responses": {
 					"200": {
-						"description": "Success. Every JSON response includes cost_microdollars.",
-						"content": {
-							"application/json": {
-								"schema": {
-									"type": "object",
-									"properties": {
-										"cost_microdollars": {
-											"type": "integer",
-											"minimum": 0,
-											"description": "Integer micro-dollars (1 USD = 1,000,000)."
-										}
-									}
-								}
-							}
-						}
+						"$ref": "#/components/responses/OK"
 					},
 					"400": {
 						"$ref": "#/components/responses/E400"
@@ -7808,21 +6086,7 @@
 				"parameters": [],
 				"responses": {
 					"200": {
-						"description": "Success. Every JSON response includes cost_microdollars.",
-						"content": {
-							"application/json": {
-								"schema": {
-									"type": "object",
-									"properties": {
-										"cost_microdollars": {
-											"type": "integer",
-											"minimum": 0,
-											"description": "Integer micro-dollars (1 USD = 1,000,000)."
-										}
-									}
-								}
-							}
-						}
+						"$ref": "#/components/responses/OK"
 					},
 					"400": {
 						"$ref": "#/components/responses/E400"
@@ -7860,21 +6124,7 @@
 				"parameters": [],
 				"responses": {
 					"200": {
-						"description": "Success. Every JSON response includes cost_microdollars.",
-						"content": {
-							"application/json": {
-								"schema": {
-									"type": "object",
-									"properties": {
-										"cost_microdollars": {
-											"type": "integer",
-											"minimum": 0,
-											"description": "Integer micro-dollars (1 USD = 1,000,000)."
-										}
-									}
-								}
-							}
-						}
+						"$ref": "#/components/responses/OK"
 					},
 					"400": {
 						"$ref": "#/components/responses/E400"
@@ -7912,21 +6162,7 @@
 				"parameters": [],
 				"responses": {
 					"200": {
-						"description": "Success. Every JSON response includes cost_microdollars.",
-						"content": {
-							"application/json": {
-								"schema": {
-									"type": "object",
-									"properties": {
-										"cost_microdollars": {
-											"type": "integer",
-											"minimum": 0,
-											"description": "Integer micro-dollars (1 USD = 1,000,000)."
-										}
-									}
-								}
-							}
-						}
+						"$ref": "#/components/responses/OK"
 					},
 					"400": {
 						"$ref": "#/components/responses/E400"
@@ -7964,21 +6200,7 @@
 				"parameters": [],
 				"responses": {
 					"200": {
-						"description": "Success. Every JSON response includes cost_microdollars.",
-						"content": {
-							"application/json": {
-								"schema": {
-									"type": "object",
-									"properties": {
-										"cost_microdollars": {
-											"type": "integer",
-											"minimum": 0,
-											"description": "Integer micro-dollars (1 USD = 1,000,000)."
-										}
-									}
-								}
-							}
-						}
+						"$ref": "#/components/responses/OK"
 					},
 					"400": {
 						"$ref": "#/components/responses/E400"
@@ -8016,21 +6238,7 @@
 				"parameters": [],
 				"responses": {
 					"200": {
-						"description": "Success. Every JSON response includes cost_microdollars.",
-						"content": {
-							"application/json": {
-								"schema": {
-									"type": "object",
-									"properties": {
-										"cost_microdollars": {
-											"type": "integer",
-											"minimum": 0,
-											"description": "Integer micro-dollars (1 USD = 1,000,000)."
-										}
-									}
-								}
-							}
-						}
+						"$ref": "#/components/responses/OK"
 					},
 					"400": {
 						"$ref": "#/components/responses/E400"
@@ -8073,21 +6281,7 @@
 				"parameters": [],
 				"responses": {
 					"200": {
-						"description": "Success. Every JSON response includes cost_microdollars.",
-						"content": {
-							"application/json": {
-								"schema": {
-									"type": "object",
-									"properties": {
-										"cost_microdollars": {
-											"type": "integer",
-											"minimum": 0,
-											"description": "Integer micro-dollars (1 USD = 1,000,000)."
-										}
-									}
-								}
-							}
-						}
+						"$ref": "#/components/responses/OK"
 					},
 					"400": {
 						"$ref": "#/components/responses/E400"
@@ -8125,21 +6319,7 @@
 				"parameters": [],
 				"responses": {
 					"200": {
-						"description": "Success. Every JSON response includes cost_microdollars.",
-						"content": {
-							"application/json": {
-								"schema": {
-									"type": "object",
-									"properties": {
-										"cost_microdollars": {
-											"type": "integer",
-											"minimum": 0,
-											"description": "Integer micro-dollars (1 USD = 1,000,000)."
-										}
-									}
-								}
-							}
-						}
+						"$ref": "#/components/responses/OK"
 					},
 					"400": {
 						"$ref": "#/components/responses/E400"
@@ -8177,21 +6357,7 @@
 				"parameters": [],
 				"responses": {
 					"200": {
-						"description": "Success. Every JSON response includes cost_microdollars.",
-						"content": {
-							"application/json": {
-								"schema": {
-									"type": "object",
-									"properties": {
-										"cost_microdollars": {
-											"type": "integer",
-											"minimum": 0,
-											"description": "Integer micro-dollars (1 USD = 1,000,000)."
-										}
-									}
-								}
-							}
-						}
+						"$ref": "#/components/responses/OK"
 					},
 					"400": {
 						"$ref": "#/components/responses/E400"
@@ -8239,21 +6405,7 @@
 				"parameters": [],
 				"responses": {
 					"200": {
-						"description": "Success. Every JSON response includes cost_microdollars.",
-						"content": {
-							"application/json": {
-								"schema": {
-									"type": "object",
-									"properties": {
-										"cost_microdollars": {
-											"type": "integer",
-											"minimum": 0,
-											"description": "Integer micro-dollars (1 USD = 1,000,000)."
-										}
-									}
-								}
-							}
-						}
+						"$ref": "#/components/responses/OK"
 					},
 					"400": {
 						"$ref": "#/components/responses/E400"
@@ -8291,21 +6443,7 @@
 				"parameters": [],
 				"responses": {
 					"200": {
-						"description": "Success. Every JSON response includes cost_microdollars.",
-						"content": {
-							"application/json": {
-								"schema": {
-									"type": "object",
-									"properties": {
-										"cost_microdollars": {
-											"type": "integer",
-											"minimum": 0,
-											"description": "Integer micro-dollars (1 USD = 1,000,000)."
-										}
-									}
-								}
-							}
-						}
+						"$ref": "#/components/responses/OK"
 					},
 					"400": {
 						"$ref": "#/components/responses/E400"
@@ -8343,21 +6481,7 @@
 				"parameters": [],
 				"responses": {
 					"200": {
-						"description": "Success. Every JSON response includes cost_microdollars.",
-						"content": {
-							"application/json": {
-								"schema": {
-									"type": "object",
-									"properties": {
-										"cost_microdollars": {
-											"type": "integer",
-											"minimum": 0,
-											"description": "Integer micro-dollars (1 USD = 1,000,000)."
-										}
-									}
-								}
-							}
-						}
+						"$ref": "#/components/responses/OK"
 					},
 					"400": {
 						"$ref": "#/components/responses/E400"
@@ -8395,21 +6519,7 @@
 				"parameters": [],
 				"responses": {
 					"200": {
-						"description": "Success. Every JSON response includes cost_microdollars.",
-						"content": {
-							"application/json": {
-								"schema": {
-									"type": "object",
-									"properties": {
-										"cost_microdollars": {
-											"type": "integer",
-											"minimum": 0,
-											"description": "Integer micro-dollars (1 USD = 1,000,000)."
-										}
-									}
-								}
-							}
-						}
+						"$ref": "#/components/responses/OK"
 					},
 					"400": {
 						"$ref": "#/components/responses/E400"
@@ -8457,21 +6567,7 @@
 				"parameters": [],
 				"responses": {
 					"200": {
-						"description": "Success. Every JSON response includes cost_microdollars.",
-						"content": {
-							"application/json": {
-								"schema": {
-									"type": "object",
-									"properties": {
-										"cost_microdollars": {
-											"type": "integer",
-											"minimum": 0,
-											"description": "Integer micro-dollars (1 USD = 1,000,000)."
-										}
-									}
-								}
-							}
-						}
+						"$ref": "#/components/responses/OK"
 					},
 					"400": {
 						"$ref": "#/components/responses/E400"
@@ -8529,38 +6625,7 @@
 				],
 				"responses": {
 					"200": {
-						"description": "Success. Every JSON response includes cost_microdollars.",
-						"content": {
-							"application/json": {
-								"schema": {
-									"type": "object",
-									"properties": {
-										"cost_microdollars": {
-											"type": "integer",
-											"minimum": 0,
-											"description": "Integer micro-dollars (1 USD = 1,000,000)."
-										}
-									}
-								}
-							}
-						},
-						"headers": {
-							"X-DBA-Cost-Microdollars": {
-								"schema": {
-									"type": "integer",
-									"minimum": 0,
-									"description": "Integer micro-dollars (1 USD = 1,000,000)."
-								}
-							},
-							"X-DBA-Balance-Microdollars": {
-								"schema": {
-									"type": "integer",
-									"minimum": 0,
-									"description": "Integer micro-dollars (1 USD = 1,000,000)."
-								},
-								"description": "Remaining balance; only for callers with account:read."
-							}
-						}
+						"$ref": "#/components/responses/Billed"
 					},
 					"400": {
 						"$ref": "#/components/responses/E400"
@@ -8663,21 +6728,7 @@
 				],
 				"responses": {
 					"200": {
-						"description": "Success. Every JSON response includes cost_microdollars.",
-						"content": {
-							"application/json": {
-								"schema": {
-									"type": "object",
-									"properties": {
-										"cost_microdollars": {
-											"type": "integer",
-											"minimum": 0,
-											"description": "Integer micro-dollars (1 USD = 1,000,000)."
-										}
-									}
-								}
-							}
-						}
+						"$ref": "#/components/responses/OK"
 					},
 					"400": {
 						"$ref": "#/components/responses/E400"
@@ -8733,21 +6784,7 @@
 				],
 				"responses": {
 					"200": {
-						"description": "Success. Every JSON response includes cost_microdollars.",
-						"content": {
-							"application/json": {
-								"schema": {
-									"type": "object",
-									"properties": {
-										"cost_microdollars": {
-											"type": "integer",
-											"minimum": 0,
-											"description": "Integer micro-dollars (1 USD = 1,000,000)."
-										}
-									}
-								}
-							}
-						}
+						"$ref": "#/components/responses/OK"
 					},
 					"400": {
 						"$ref": "#/components/responses/E400"
@@ -8805,21 +6842,7 @@
 				],
 				"responses": {
 					"200": {
-						"description": "Success. Every JSON response includes cost_microdollars.",
-						"content": {
-							"application/json": {
-								"schema": {
-									"type": "object",
-									"properties": {
-										"cost_microdollars": {
-											"type": "integer",
-											"minimum": 0,
-											"description": "Integer micro-dollars (1 USD = 1,000,000)."
-										}
-									}
-								}
-							}
-						}
+						"$ref": "#/components/responses/OK"
 					},
 					"400": {
 						"$ref": "#/components/responses/E400"
@@ -8931,38 +6954,7 @@
 				],
 				"responses": {
 					"200": {
-						"description": "Success. Every JSON response includes cost_microdollars.",
-						"content": {
-							"application/json": {
-								"schema": {
-									"type": "object",
-									"properties": {
-										"cost_microdollars": {
-											"type": "integer",
-											"minimum": 0,
-											"description": "Integer micro-dollars (1 USD = 1,000,000)."
-										}
-									}
-								}
-							}
-						},
-						"headers": {
-							"X-DBA-Cost-Microdollars": {
-								"schema": {
-									"type": "integer",
-									"minimum": 0,
-									"description": "Integer micro-dollars (1 USD = 1,000,000)."
-								}
-							},
-							"X-DBA-Balance-Microdollars": {
-								"schema": {
-									"type": "integer",
-									"minimum": 0,
-									"description": "Integer micro-dollars (1 USD = 1,000,000)."
-								},
-								"description": "Remaining balance; only for callers with account:read."
-							}
-						}
+						"$ref": "#/components/responses/Billed"
 					},
 					"400": {
 						"$ref": "#/components/responses/E400"
@@ -9056,21 +7048,7 @@
 				"parameters": [],
 				"responses": {
 					"200": {
-						"description": "Success. Every JSON response includes cost_microdollars.",
-						"content": {
-							"application/json": {
-								"schema": {
-									"type": "object",
-									"properties": {
-										"cost_microdollars": {
-											"type": "integer",
-											"minimum": 0,
-											"description": "Integer micro-dollars (1 USD = 1,000,000)."
-										}
-									}
-								}
-							}
-						}
+						"$ref": "#/components/responses/OK"
 					},
 					"400": {
 						"$ref": "#/components/responses/E400"
@@ -9128,38 +7106,7 @@
 				],
 				"responses": {
 					"200": {
-						"description": "Success. Every JSON response includes cost_microdollars.",
-						"content": {
-							"application/json": {
-								"schema": {
-									"type": "object",
-									"properties": {
-										"cost_microdollars": {
-											"type": "integer",
-											"minimum": 0,
-											"description": "Integer micro-dollars (1 USD = 1,000,000)."
-										}
-									}
-								}
-							}
-						},
-						"headers": {
-							"X-DBA-Cost-Microdollars": {
-								"schema": {
-									"type": "integer",
-									"minimum": 0,
-									"description": "Integer micro-dollars (1 USD = 1,000,000)."
-								}
-							},
-							"X-DBA-Balance-Microdollars": {
-								"schema": {
-									"type": "integer",
-									"minimum": 0,
-									"description": "Integer micro-dollars (1 USD = 1,000,000)."
-								},
-								"description": "Remaining balance; only for callers with account:read."
-							}
-						}
+						"$ref": "#/components/responses/Billed"
 					},
 					"400": {
 						"$ref": "#/components/responses/E400"
@@ -9267,21 +7214,7 @@
 				],
 				"responses": {
 					"200": {
-						"description": "Success. Every JSON response includes cost_microdollars.",
-						"content": {
-							"application/json": {
-								"schema": {
-									"type": "object",
-									"properties": {
-										"cost_microdollars": {
-											"type": "integer",
-											"minimum": 0,
-											"description": "Integer micro-dollars (1 USD = 1,000,000)."
-										}
-									}
-								}
-							}
-						}
+						"$ref": "#/components/responses/OK"
 					},
 					"400": {
 						"$ref": "#/components/responses/E400"
@@ -9337,21 +7270,7 @@
 				],
 				"responses": {
 					"200": {
-						"description": "Success. Every JSON response includes cost_microdollars.",
-						"content": {
-							"application/json": {
-								"schema": {
-									"type": "object",
-									"properties": {
-										"cost_microdollars": {
-											"type": "integer",
-											"minimum": 0,
-											"description": "Integer micro-dollars (1 USD = 1,000,000)."
-										}
-									}
-								}
-							}
-						}
+						"$ref": "#/components/responses/OK"
 					},
 					"400": {
 						"$ref": "#/components/responses/E400"
@@ -9401,38 +7320,7 @@
 				],
 				"responses": {
 					"200": {
-						"description": "Success. Every JSON response includes cost_microdollars.",
-						"content": {
-							"application/json": {
-								"schema": {
-									"type": "object",
-									"properties": {
-										"cost_microdollars": {
-											"type": "integer",
-											"minimum": 0,
-											"description": "Integer micro-dollars (1 USD = 1,000,000)."
-										}
-									}
-								}
-							}
-						},
-						"headers": {
-							"X-DBA-Cost-Microdollars": {
-								"schema": {
-									"type": "integer",
-									"minimum": 0,
-									"description": "Integer micro-dollars (1 USD = 1,000,000)."
-								}
-							},
-							"X-DBA-Balance-Microdollars": {
-								"schema": {
-									"type": "integer",
-									"minimum": 0,
-									"description": "Integer micro-dollars (1 USD = 1,000,000)."
-								},
-								"description": "Remaining balance; only for callers with account:read."
-							}
-						}
+						"$ref": "#/components/responses/Billed"
 					},
 					"400": {
 						"$ref": "#/components/responses/E400"
@@ -9502,10 +7390,213 @@
 				},
 				"x-billable": "workload_exchange"
 			}
+		},
+		"/api/v1/identities": {
+			"get": {
+				"operationId": "get_api_v1_identities",
+				"summary": "Linked vendor identities (VX7): GitHub, Microsoft Entra, Google, Claude and OpenAI accounts proven by their vendor's sign-in, by immutable id (display names only to show); one identity links to at most one account. GET lists them (identity:read; also in the joined view); DELETE unlinks one (identity:write, recent sign-in, security notice).",
+				"x-access": "identity:read",
+				"security": [
+					{
+						"ApiKey": []
+					},
+					{
+						"Session": []
+					},
+					{
+						"DeviceCredential": []
+					}
+				],
+				"parameters": [],
+				"responses": {
+					"200": {
+						"$ref": "#/components/responses/OK"
+					},
+					"400": {
+						"$ref": "#/components/responses/E400"
+					},
+					"401": {
+						"$ref": "#/components/responses/E401"
+					},
+					"402": {
+						"$ref": "#/components/responses/E402"
+					},
+					"403": {
+						"$ref": "#/components/responses/E403"
+					},
+					"404": {
+						"$ref": "#/components/responses/E404"
+					},
+					"409": {
+						"$ref": "#/components/responses/E409"
+					},
+					"429": {
+						"$ref": "#/components/responses/E429"
+					},
+					"503": {
+						"$ref": "#/components/responses/E503"
+					}
+				},
+				"description": "Requires scope `identity:read` (API key), a signed-in session, or a device credential with `dba:identity:read`."
+			}
+		},
+		"/api/v1/identities/{id}": {
+			"delete": {
+				"operationId": "delete_api_v1_identities_id",
+				"summary": "Linked vendor identities (VX7): GitHub, Microsoft Entra, Google, Claude and OpenAI accounts proven by their vendor's sign-in, by immutable id (display names only to show); one identity links to at most one account. GET lists them (identity:read; also in the joined view); DELETE unlinks one (identity:write, recent sign-in, security notice).",
+				"x-access": "identity:write",
+				"security": [
+					{
+						"ApiKey": []
+					},
+					{
+						"Session": []
+					},
+					{
+						"DeviceCredential": []
+					}
+				],
+				"parameters": [
+					{
+						"name": "id",
+						"in": "path",
+						"required": true,
+						"schema": {
+							"type": "string"
+						}
+					}
+				],
+				"responses": {
+					"200": {
+						"$ref": "#/components/responses/OK"
+					},
+					"400": {
+						"$ref": "#/components/responses/E400"
+					},
+					"401": {
+						"$ref": "#/components/responses/E401"
+					},
+					"402": {
+						"$ref": "#/components/responses/E402"
+					},
+					"403": {
+						"$ref": "#/components/responses/E403"
+					},
+					"404": {
+						"$ref": "#/components/responses/E404"
+					},
+					"409": {
+						"$ref": "#/components/responses/E409"
+					},
+					"429": {
+						"$ref": "#/components/responses/E429"
+					},
+					"503": {
+						"$ref": "#/components/responses/E503"
+					}
+				},
+				"description": "Requires scope `identity:write` (API key), a signed-in session, or a device credential with `dba:identity:write`."
+			}
+		},
+		"/api/v1/dev/identities": {
+			"post": {
+				"operationId": "post_api_v1_dev_identities",
+				"summary": "Local development only: link a vendor identity as if its vendor had proven it ({ provider, instance?, subject, display }).",
+				"x-access": "session",
+				"security": [
+					{
+						"Session": []
+					},
+					{
+						"DeviceCredential": []
+					}
+				],
+				"parameters": [],
+				"responses": {
+					"200": {
+						"$ref": "#/components/responses/OK"
+					},
+					"400": {
+						"$ref": "#/components/responses/E400"
+					},
+					"401": {
+						"$ref": "#/components/responses/E401"
+					},
+					"402": {
+						"$ref": "#/components/responses/E402"
+					},
+					"403": {
+						"$ref": "#/components/responses/E403"
+					},
+					"404": {
+						"$ref": "#/components/responses/E404"
+					},
+					"409": {
+						"$ref": "#/components/responses/E409"
+					},
+					"429": {
+						"$ref": "#/components/responses/E429"
+					},
+					"503": {
+						"$ref": "#/components/responses/E503"
+					}
+				}
+			}
 		}
 	},
 	"components": {
 		"responses": {
+			"OK": {
+				"description": "Success. Every JSON response includes cost_microdollars.",
+				"content": {
+					"application/json": {
+						"schema": {
+							"type": "object",
+							"properties": {
+								"cost_microdollars": {
+									"type": "integer",
+									"minimum": 0,
+									"description": "Integer micro-dollars (1 USD = 1,000,000)."
+								}
+							}
+						}
+					}
+				}
+			},
+			"Billed": {
+				"description": "Success. Every JSON response includes cost_microdollars.",
+				"content": {
+					"application/json": {
+						"schema": {
+							"type": "object",
+							"properties": {
+								"cost_microdollars": {
+									"type": "integer",
+									"minimum": 0,
+									"description": "Integer micro-dollars (1 USD = 1,000,000)."
+								}
+							}
+						}
+					}
+				},
+				"headers": {
+					"X-DBA-Cost-Microdollars": {
+						"schema": {
+							"type": "integer",
+							"minimum": 0,
+							"description": "Integer micro-dollars (1 USD = 1,000,000)."
+						}
+					},
+					"X-DBA-Balance-Microdollars": {
+						"schema": {
+							"type": "integer",
+							"minimum": 0,
+							"description": "Integer micro-dollars (1 USD = 1,000,000)."
+						},
+						"description": "Remaining balance; only for callers with account:read."
+					}
+				}
+			},
 			"E400": {
 				"description": "Invalid request",
 				"content": {

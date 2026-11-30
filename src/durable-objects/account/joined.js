@@ -190,6 +190,6 @@ export class AccountJoined {
     const total = sites.filter(s => s.joined).reduce((n, s) => n + s.balance_microdollars, 0);
     assert(Number.isSafeInteger(total), 'balance_overflow', 'Combined balance exceeds safe integer range', 502);
     return { thresholds: state?.thresholds || {}, alerts_paused: !!state?.alerts_paused, local_stub: this.env.ENVIRONMENT === 'local' && this.env.JOINED_STUBS === 'true', dba_account: account, state: active ? 'active' : record ? 'paused' : 'off', service_credential: active ? { cid: record.cid, sites: record.aud, expires_at: record.exp } : null,
-      total_balance_microdollars: total, sites, errors, cached, as_of: new Date(now).toISOString(), cost_microdollars: paid.charged, balance_microdollars: paid.balance_microdollars };
+      total_balance_microdollars: total, sites, errors, cached, identities: (await this.op_list_identities()).items, as_of: new Date(now).toISOString(), cost_microdollars: paid.charged, balance_microdollars: paid.balance_microdollars };
   }
 }

@@ -112,6 +112,18 @@ export class RegistryDO {
             if ((await tx.get(`wtp:${args.id}`)) === args.account) await tx.delete(`wtp:${args.id}`);
             return { ok: true };
           }
+          // Linked vendor identities to their one account (STATUS B17 VX7).
+          case 'identity-claim': {
+            const holder = await tx.get(`idn:${args.key}`);
+            assert(!holder || holder === args.account, 'identity_linked_elsewhere', 'This vendor account is linked to another devicebasedauth.org account; unlink it there first', 409);
+            if (!holder) await tx.put(`idn:${args.key}`, args.account);
+            return { created: !holder };
+          }
+          case 'identity-account': return { account: (await tx.get(`idn:${args.key}`)) ?? null };
+          case 'identity-release': {
+            if ((await tx.get(`idn:${args.key}`)) === args.account) await tx.delete(`idn:${args.key}`);
+            return { ok: true };
+          }
           default: assert(false, 'unknown_operation', 'Unknown registry operation', 500);
         }
       }));
