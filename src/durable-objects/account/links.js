@@ -1,4 +1,5 @@
 import { assert } from '../../utils/errors.js';
+import { vendorFetch } from '../../utils/vendor-fetch.js';
 import { randomId } from '../../utils/ids.js';
 import { charge, readBalance } from '../ledger.js';
 import { scheduleCompaction } from './shared.js';
@@ -76,7 +77,7 @@ export class AccountLinks {
   async exchangeFor(link, sub, scope, now) {
     const adapter = linkAdapter(link.provider);
     const jwt = await mintWorkloadJwt(this.env, { sub, aud: link.audience, alg: adapter.alg, now });
-    return adapter.exchange(jwt, link, { fetcher: this.env.PROVIDER_FETCH || fetch, scope, now });
+    return adapter.exchange(jwt, link, { fetcher: vendorFetch(this.env), scope, now });
   }
 
   /**
@@ -120,7 +121,7 @@ export class AccountLinks {
     let token;
     try {
       token = await this.exchangeFor(link, link.subject, scope, now);
-      await adapter.verifyCall(token, link, { fetcher: this.env.PROVIDER_FETCH || fetch });
+      await adapter.verifyCall(token, link, { fetcher: vendorFetch(this.env) });
     } catch (error) {
       if (!(error instanceof VendorError)) throw error;
       const waiting = adapter.retryable?.(error) && now - link.created_at < adapter.retryWindowMs;

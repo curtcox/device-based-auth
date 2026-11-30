@@ -1,4 +1,5 @@
 import { assert, readJson } from '../utils/errors.js';
+import { vendorFetch } from '../utils/vendor-fetch.js';
 import { rpc } from '../utils/rpc.js';
 import { randomId } from '../utils/ids.js';
 import { price } from '../utils/pricing.js';
@@ -79,7 +80,7 @@ export async function workloadToken(request, env) {
   let header; let unverified;
   try { ({ header, payload: unverified } = decodeJws(body.subject_token, 16384)); } catch { assert(false, 'invalid_grant', 'subject_token is not a JWT'); }
   assert(typeof unverified.iss === 'string' && adapter.issuers(policy.match).includes(unverified.iss), 'invalid_grant', 'The token\'s issuer is not the one this policy trusts');
-  const jwks = await issuerJwks(unverified.iss, { fetcher: env.PROVIDER_FETCH || fetch, kid: header.kid });
+  const jwks = await issuerJwks(unverified.iss, { fetcher: vendorFetch(env), kid: header.kid });
   let claims;
   try { ({ payload: claims } = await verifyJwt(body.subject_token, jwks, { issuer: unverified.iss, audience: issuerName(env), algs: ['RS256', 'ES256'], maxLifetime: 3600 })); }
   catch (error) { assert(false, 'invalid_grant', `The token was refused (${error.message})`); }

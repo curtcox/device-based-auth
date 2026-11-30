@@ -583,5 +583,14 @@ Pass-through: Google Workspace Scaled Tier per-call charges, only on routes that
   client can break. Not yet: a Clients page for hand-registered clients (Copilot Studio, Teams
   developer portal) — today an admin registers with one `curl`. Inbound assertions wait on VX7
   linked identities (wave 1), since they may only map to an existing one.
-- **Next**: a live round trip with Claude; a live `setup-dba` run; the wave-0 proof
-  sample.
+- **2026-11-29, wave-0 proof, DBA part.** `docs/samples/workload.mjs`, run by
+  `npm run test:samples` (so in CI): a GitHub trust policy, `dba workload token` in a job given a
+  runner's environment, and a Google and an Azure link that each go live only after the probe
+  subject is refused, then hand out a token. The harness's fake vendors
+  (`scripts/sample-vendors.mjs`, from `test-utils/fakes/`) are reached through
+  `LOCAL_VENDOR_ORIGIN` (`src/utils/vendor-fetch.js`, read only when `ENVIRONMENT` is `local`).
+  Still to prove: publishing to hashbin, scheduling a cronly check and notifying through subetha
+  from that job, and the fake Claude/ChatGPT clients against the four running sites — all need
+  the J9 four-site local stack (B11); in-process, the client part is `src/fake-clients.test.js`.
+- **Next**: a live round trip with Claude; a live `setup-dba` run; the sibling half of the
+  wave-0 proof once J9 exists.

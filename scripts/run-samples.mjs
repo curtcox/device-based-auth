@@ -21,6 +21,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { enrollDevice, signedRequest } from '../docs/samples/device.mjs';
+import { startSampleVendors } from './sample-vendors.mjs';
 
 const ROOT = fileURLToPath(new URL('..', import.meta.url));
 const PORT = Number(process.env.DBA_SAMPLES_PORT || 8788);
@@ -36,6 +37,8 @@ const has = (command, args) => spawnSync(command, args, { stdio: 'ignore' }).sta
 const TPM_TOOLS = ['swtpm', 'swtpm_setup', 'swtpm_localca', 'tpm2_createek', 'tpm2_activatecredential', 'jq', 'openssl'];
 const hasTpmTools = () => TPM_TOOLS.every(tool => has('sh', ['-c', `command -v ${tool}`]));
 let tpmCaDir = null;
+/** Fake GitHub, Google and Microsoft endpoints (scripts/sample-vendors.mjs); the server reaches them through LOCAL_VENDOR_ORIGIN. */
+let vendors = null;
 
 /**
  * Each sample: a command to run (or an in-process function), the toolchain it needs, and the
@@ -56,6 +59,12 @@ const SAMPLES = [
   {
     name: 'verify-request.mjs', command: ['node', 'docs/samples/verify-request.mjs'],
     expect: [/^ALLOW publish: hashbin:content:write by account sample-owner/m, /^DENY {2}replayed request: 401 replayed_proof/m, /^DENY {2}delete: 403 forbidden \[\["action_not_granted"\]\]/m, /^DENY {2}anonymous: 401 credential_required/m]
+  },
+  {
+    // A CI job with no stored secret, and Google and Azure links (STATUS B17 wave 0). The job gets
+    // the environment a GitHub runner sets; the harness adds the vendor rules the sample prints.
+    name: 'workload.mjs', command: ['node', 'docs/samples/workload.mjs'], env: () => vendors.runnerEnv, watch: output => vendors.apply(output),
+    expect: [/^ok workload credential for sample-org\/site on refs\/heads\/main, no stored secret$/m, /^ok google link live \(a random subject was refused\), vertex token for \d+ s$/m, /^ok microsoft link live \(a random subject was refused\), foundry token for \d+ s$/m]
   },
   { name: 'worker-middleware.mjs', run: workerMiddleware },
   { name: 'gate-webhook.mjs', run: gateWebhook },
@@ -169,6 +178,7 @@ function runCommand(sample, env) {
     const approveTicket = async ticket => api('POST', '/api/v1/enrollments/approve', { request: ticket, ...await sample.approveWith?.(approved.size - 1) });
     const watch = data => {
       output += data;
+      sample.watch?.(output);
       for (const [, ticket] of output.matchAll(APPROVAL_LINK)) {
         if (approved.has(ticket)) continue;
         approved.add(ticket);
@@ -308,8 +318,10 @@ async function main() {
     const ca = await makeTpmCa(dir);
     if (ca) { tpmCaDir = dir; extraVars.TPM_EK_TEST_CA = ca; }
   }
+  vendors = await startSampleVendors({ dbaOrigin: ORIGIN });
+  extraVars.LOCAL_VENDOR_ORIGIN = vendors.origin;
   const server = startServer(persistDir, extraVars);
-  const stopAll = () => { server.stop(); };
+  const stopAll = () => { server.stop(); vendors.close(); };
   process.on('SIGINT', () => { stopAll(); process.exit(130); });
   const failures = []; const skipped = [];
   try {

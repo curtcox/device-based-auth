@@ -1,0 +1,70 @@
+// Fake vendors for the docs samples (STATUS B17, VX14): one HTTP server that stands in for GitHub
+// Actions' OIDC issuer and token request endpoint, Google STS and IAM Credentials, and Entra's
+// token endpoint, built from the in-process fakes in test-utils/fakes/.
+//
+// The local server reaches it through LOCAL_VENDOR_ORIGIN (src/utils/vendor-fetch.js): a call to
+// https://<host>/<path> arrives here as /<host>/<path>. A sample's job gets the GitHub Actions
+// environment a real runner would set (ACTIONS_ID_TOKEN_REQUEST_URL and _TOKEN, GITHUB_REPOSITORY_ID,
+// …), and the vendor rules a person would create in a console are added with `apply(output)` from
+// the setup snippets the sample prints, the way the harness approves enrollment links it prints.
+import { createServer } from 'node:http';
+import { fakeOidcIssuer, combineFetchers } from '../test-utils/fakes/oidc-issuer.js';
+import { fakeSts } from '../test-utils/fakes/sts.js';
+
+const GITHUB_ISSUER = 'https://token.actions.githubusercontent.com';
+/** The repository the fake runner runs in (numeric ids, as GitHub's default environment has them). */
+export const SAMPLE_REPOSITORY = { id: '712345678', owner_id: '1234567', name: 'sample-org/site', ref: 'refs/heads/main' };
+
+/**
+ * Start the fake vendors. dbaOrigin: the local DBA server, whose workload JWKS the fake STS trusts.
+ * Returns { origin, runnerEnv, apply(output), close() }.
+ */
+export async function startSampleVendors({ dbaOrigin }) {
+  const github = await fakeOidcIssuer({ issuer: GITHUB_ISSUER });
+  const sts = fakeSts({ issuer: `${dbaOrigin}/workload`, jwks: async () => (await fetch(`${dbaOrigin}/workload/jwks.json`)).json() });
+  const vendors = combineFetchers(github.fetcher, sts.fetcher);
+  const runnerToken = crypto.randomUUID();
+  let runs = 0;
+
+  const server = createServer(async (req, res) => {
+    try {
+      const url = new URL(req.url, 'http://fake');
+      const chunks = []; for await (const chunk of req) chunks.push(chunk);
+      // The runner's token request endpoint (what ACTIONS_ID_TOKEN_REQUEST_URL points at).
+      if (url.pathname === '/actions/id-token') {
+        if (req.headers.authorization !== `Bearer ${runnerToken}`) return send(res, 401, { message: 'bad runner token' });
+        const run = String(++runs);
+        const value = await github.token({ aud: url.searchParams.get('audience') || 'https://github.com/sample-org', sub: `repo:${SAMPLE_REPOSITORY.name}:ref:${SAMPLE_REPOSITORY.ref}`, repository: SAMPLE_REPOSITORY.name, repository_id: SAMPLE_REPOSITORY.id, repository_owner_id: SAMPLE_REPOSITORY.owner_id, ref: SAMPLE_REPOSITORY.ref, sha: 'a'.repeat(40), workflow_ref: `${SAMPLE_REPOSITORY.name}/.github/workflows/publish.yml@${SAMPLE_REPOSITORY.ref}`, event_name: 'push', run_id: run, run_attempt: '1', runner_environment: 'github-hosted' }, { alg: 'RS256' });
+        return send(res, 200, { value });
+      }
+      // Anything else is a vendor call the local server redirected: /<host>/<path>.
+      const [, host, ...rest] = url.pathname.split('/');
+      const headers = {};
+      for (let i = 0; i < req.rawHeaders.length; i += 2) headers[req.rawHeaders[i]] = req.rawHeaders[i + 1];
+      const answer = await vendors(`https://${host}/${rest.join('/')}${url.search}`, { method: req.method, headers, body: chunks.length ? Buffer.concat(chunks).toString('utf8') : undefined });
+      res.writeHead(answer.status, { 'Content-Type': answer.headers.get('Content-Type') || 'application/json' }).end(Buffer.from(await answer.arrayBuffer()));
+    } catch (error) { send(res, 500, { message: error.message }); }
+  });
+  await new Promise(resolve => server.listen(0, '127.0.0.1', resolve));
+  const origin = `http://localhost:${server.address().port}`;
+  const applied = new Set();
+  return {
+    origin,
+    /** What a GitHub-hosted runner sets for a job with `permissions: id-token: write`. */
+    runnerEnv: { GITHUB_ACTIONS: 'true', ACTIONS_ID_TOKEN_REQUEST_URL: `${origin}/actions/id-token`, ACTIONS_ID_TOKEN_REQUEST_TOKEN: runnerToken, GITHUB_REPOSITORY: SAMPLE_REPOSITORY.name, GITHUB_REPOSITORY_ID: SAMPLE_REPOSITORY.id, GITHUB_REPOSITORY_OWNER_ID: SAMPLE_REPOSITORY.owner_id, GITHUB_REF: SAMPLE_REPOSITORY.ref },
+    /** Do what the printed gcloud / az setup snippets say: one exact rule per subject. */
+    apply(output) {
+      for (const [line, subject] of output.matchAll(/^gcloud iam workload-identity-pools .*assertion\.sub == "([^"]+)".*$/gm)) {
+        if (applied.has(line)) continue;
+        applied.add(line); sts.rules.push({ provider: 'google', exact: subject });
+      }
+      for (const [line, clientId, json] of output.matchAll(/^az ad app federated-credential create --id (\S+) --parameters '(\{.*\})'$/gm)) {
+        if (applied.has(line)) continue;
+        applied.add(line); sts.rules.push({ provider: 'microsoft', client_id: clientId, exact: JSON.parse(json).subject });
+      }
+    },
+    close: () => new Promise(resolve => server.close(resolve))
+  };
+}
+
+function send(res, status, body) { res.writeHead(status, { 'Content-Type': 'application/json' }).end(JSON.stringify(body)); }
