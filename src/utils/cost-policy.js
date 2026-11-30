@@ -175,8 +175,9 @@ export const OPERATIONS = Object.freeze({
   // a workload JWT (RS256 for Entra, ~2 ms) and makes up to two vendor subrequests (Google STS, then
   // IAM Credentials; not billed per call), parsing their answers (~4 ms); a refusal also saves the
   // link's state and an audit row (2 rows) and sends a notice (10 ms). Members: anthropic_, openai_,
-  // azure_ and google_link_token, all this worst case (Google's two subrequests).
-  link_token: withNonceChallenge({ workerRequests: 1, doRequests: 2, rowWrites: 5, cpuMs: 18, storageKBMonths: 0, r2ClassA: 0 }),
+  // azure_ and google_link_token, all this worst case (Google's two subrequests). A paid token
+  // also adds to the link's month spend row (VX10 spend rows).
+  link_token: withNonceChallenge({ workerRequests: 1, doRequests: 2, rowWrites: 6, cpuMs: 18, storageKBMonths: 0, r2ClassA: 0 }),
   // workload_exchange: an issue (the workload credential, its status index, records kept 13 months)
   // plus the public request's own lookups: the registry's policy index and the policy (2 DO
   // requests), the token's single-use row with its later prune and the policy's use counter (3
@@ -205,7 +206,7 @@ export const OPERATIONS = Object.freeze({
   // An OpenAI background response adds one operation remembering its link and model (a row, at
   // most one expired row dropped, kept 30 days: ~0.2 KB-month); retrieving, cancelling or
   // deleting one adds reading that row and, on delete, forgetting it (two more operations).
-  broker_fee: withNonceChallenge({ workerRequests: 2, doRequests: 4, rowWrites: 7, cpuMs: 28, storageKBMonths: 1, r2ClassA: 0 }),
+  broker_fee: withNonceChallenge({ workerRequests: 2, doRequests: 4, rowWrites: 8, cpuMs: 28, storageKBMonths: 1, r2ClassA: 0 }),
   // provenance_sign (VX12, one statement): authentication (with the rate limit), the charge on the
   // balance row and the day's aggregate (with the month summary archive on a new day: 3 rows),
   // validating the payload and one ES256 signature (~4 ms). Nothing is stored.

@@ -406,6 +406,18 @@ decisions made while building (change them there if they turn out wrong).
   any charge, and a delete forgets the row. `broker_fee` counts rose to cover the extra
   operations (floor 12 → 16, still under the 20 µ$ proposal). Not yet: resuming a background
   stream (`GET …?stream=true`), live checks against OpenAI and Azure.
+- **2026-11-30, Provider links page and spend rows (VX2 UI, VX10 spend rows).** The dashboard
+  had no page for links, though link alerts point at `#links`: `frontend/js/dashboard-links.js`
+  lists each link (status, vendor target, errors, verified and next-check times, setup snippets
+  with copy buttons), verifies and deletes it, and creates one from a per-provider form (Google
+  Cloud, Azure, Anthropic, OpenAI; kinds and target fields). AccountDO keeps one `lspend:<link>`
+  row per link (UTC month, µ$, calls, link_token and broker_fee counts), written in the same
+  transaction as each paid token, and `GET /api/v1/links` returns it as `spend_month`; the page
+  shows it per link and in total. It is DBA's fees only: the vendor bills its usage to the
+  owner's organization, and vendor-side cost (Anthropic usage API, Azure Cost Management, Google
+  budgets) is not read yet. `link_token` and `broker_fee` counts gained the row (floors 13 and
+  18, under the 20 µ$ proposals). Playwright: `frontend/tests/links.spec.js`. Not yet: proxy and
+  event spend (no VX3 proxy yet), vendor-side cost, consent status for operator apps (wave 2).
 - **Next (VX7)**: G6 roster adapters (wave 2). **Next (VX6/AN10, VX8)**: live round trips with
   Claude (EMA, the gateway); validating the plugin builds with each vendor's tools.
 - **Next (other)**: a live round trip with Claude; a live `setup-dba` run; the sibling half of the

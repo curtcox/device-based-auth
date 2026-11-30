@@ -76,6 +76,8 @@ describe('broker background responses (VX10)', () => {
     expect((await call(env, 'GET', '/api/v1/openai/responses/resp_1', { auth: 'alice' })).body.code).toBe('response_not_found');
     expect(vendorCalls).toHaveLength(4);
     expect(await balance()).toBe(before - 4 * price('broker_fee'));
+    const spend = (await call(env, 'GET', '/api/v1/links', { auth: 'alice' })).body.items[0].spend_month;
+    expect(spend).toMatchObject({ microdollars: 4 * price('broker_fee'), calls: 4, broker_fee: 4, link_token: 0 });
   });
 
   it('keeps store false except for background responses, and does not stream them', async () => {

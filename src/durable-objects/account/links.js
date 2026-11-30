@@ -24,6 +24,19 @@ const linkKey = id => `lnk:${id}`;
  * broad). Vendor access tokens live only in this object's memory, never in storage.
  * Mixed into AccountDO (account-do.js): `this` is the account's object.
  */
+/** The UTC month of a time: "2026-11". */
+const monthOf = now => new Date(now).toISOString().slice(0, 7);
+
+/**
+ * What a link cost this month in DBA's own fees (link_token and broker_fee, VX10 spend rows); the
+ * vendor bills its own usage to the link owner's organization, which DBA does not see.
+ */
+function monthSpend(row, now) {
+  const month = monthOf(now);
+  if (row?.month !== month) return { month, microdollars: 0, calls: 0, link_token: 0, broker_fee: 0 };
+  return { month, microdollars: row.microdollars, calls: row.calls, link_token: row.link_token ?? 0, broker_fee: row.broker_fee ?? 0 };
+}
+
 export class AccountLinks {
   linkTokens() { return (this.cachedLinkTokens ||= new Map()); }
 
@@ -33,15 +46,15 @@ export class AccountLinks {
     return { id: link.id, provider: link.provider, name: link.name, kinds: link.kinds, operations: link.operations, target: link.target, status: link.status, created_at: link.created_at, verified_at: link.verified_at ?? null, probed_at: link.probed_at ?? null, probe_due_at: link.probe_due_at ?? null, last_error: link.last_error ?? null, setup: { ...setup, snippets: adapter.setupSnippets(link, setup) } };
   }
 
-  async op_list_links() {
-    const rows = await this.storage.list({ prefix: 'lnk:' });
-    return { items: [...rows.values()].map(l => this.visibleLink(l)) };
+  async op_list_links(_args, now = Date.now()) {
+    const [rows, spend] = await Promise.all([this.storage.list({ prefix: 'lnk:' }), this.storage.list({ prefix: 'lspend:' })]);
+    return { items: [...rows.values()].map(l => ({ ...this.visibleLink(l), spend_month: monthSpend(spend.get(`lspend:${l.id}`), now) })) };
   }
 
-  async op_get_link({ id }) {
+  async op_get_link({ id }, now = Date.now()) {
     const link = await this.storage.get(linkKey(id));
     assert(link, 'not_found', 'Link not found', 404);
-    return this.visibleLink(link);
+    return { ...this.visibleLink(link), spend_month: monthSpend(await this.storage.get(`lspend:${id}`), now) };
   }
 
   /** Create a link (input cleaned by api/links.js), charging `price` (trust_change). */
@@ -67,7 +80,7 @@ export class AccountLinks {
     await this.tx(async tx => {
       const link = await tx.get(linkKey(id));
       assert(link, 'not_found', 'Link not found', 404);
-      await tx.delete(linkKey(id));
+      await tx.delete([linkKey(id), `lspend:${id}`]);
       await this.audit(tx, now, 'link.deleted', { link: id, provider: link.provider });
     });
     for (const key of this.linkTokens().keys()) if (key.startsWith(`${id}:`)) this.linkTokens().delete(key);
@@ -207,7 +220,13 @@ export class AccountLinks {
       cached = { access_token: token.access_token, until: now + token.expires_in * 1000 };
       this.linkTokens().set(cacheKey, cached);
     }
-    const paid = await this.tx(tx => charge(tx, { kind, amount: price, aggregate: true }, now));
+    const paid = await this.tx(async tx => {
+      const charged = await charge(tx, { kind, amount: price, aggregate: true }, now);
+      const month = monthOf(now); const row = await tx.get(`lspend:${id}`);
+      const so = row?.month === month ? row : { month, microdollars: 0, calls: 0 };
+      await tx.put(`lspend:${id}`, { month, microdollars: so.microdollars + charged.charged, calls: so.calls + 1, [kind]: (so[kind] ?? 0) + 1 });
+      return charged;
+    });
     return { access_token: cached.access_token, token_type: 'Bearer', expires_in: Math.floor((cached.until - now) / 1000), provider: link.provider, operation, link: id, cost_microdollars: paid.charged, balance_microdollars: paid.balance_microdollars };
   }
 
