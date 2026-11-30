@@ -109,6 +109,18 @@ export const OPERATIONS = Object.freeze({
   // wake-up of the account (1 DO request, ~2 ms incl. unsealing the vendor secret); poll times are
   // kept in memory, so a poll writes nothing until the answer arrives (already counted).
   gate_vendor: withNonceChallenge({ workerRequests: 1, doRequests: 3 + 24, rowWrites: 10, cpuMs: 28 + 48, storageKBMonths: 0.5 * 13, r2ClassA: 0 }),
+  // One member invited by a group gate's request (STATUS B17 VX7, todo/group_gate.md §7), billed
+  // to the asking account on top of the gate itself. The invite: the asking account's call to the
+  // member's account (1 DO request), its invite row and rate row (2 rows), a push to up to 5
+  // browsers (10 ms), and the invite's later delete by the settle notice (1 DO request) or by
+  // pruning (1 row). Worst case the member answers, from a device (the nonce challenge): Worker
+  // request, authentication, the invite read, the registry and roster re-checks, the asking
+  // account's count (request row + audit row) and the invite marked answered (+ audit row): 6 DO
+  // requests, 4 rows, the two audit rows kept 13 months then deleted by compaction (2 rows), ~5 ms.
+  // Per request, charged in full to each invite (one invite is the worst case): the roster's
+  // member list and the registry's identity → account lookup (2 DO requests), the charge (balance
+  // and the day's aggregate rows) and the request row recording the invitees (3 rows).
+  group_invite: withNonceChallenge({ workerRequests: 1, doRequests: 1 + 1 + 6 + 2, rowWrites: 2 + 1 + 4 + 2 + 3, cpuMs: 10 + 5, storageKBMonths: 2 * 0.5 * 13, r2ClassA: 0 }),
   // Issuing a confirmation (its gates are charged as gate requests): the device's request
   // (credential status with the rate limit, the account's confirm), the credential row's
   // confirmed_until, the charge on the balance row and the day's aggregate, an audit row (and its

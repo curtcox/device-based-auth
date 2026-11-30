@@ -27,7 +27,7 @@ export const DBA_SCOPES = Object.freeze({
   'identity:write': 'Unlink vendor accounts from this account (needs a recent sign-in).',
   'gates:read': 'List the account\'s gates (devices and services that approve requests).',
   'gates:write': 'Add and remove gates (needs a recent sign-in).',
-  'approvals:answer': 'Answer gate requests as a DBA device gate (devices only: a device answers for the gates that name it).'
+  'approvals:answer': 'Answer gate requests as a DBA device gate (devices only: a device answers for the gates that name it), and the account\'s group gate invites from other accounts.'
 });
 
 const SERVICE_ACTIONS = new Set(['hashbin:balance:read', 'hashbin:transactions:read', 'cronly:account:read', 'subetha:account:read']);

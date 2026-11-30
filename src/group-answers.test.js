@@ -16,7 +16,7 @@ const answer = async (who, decision = 'allow', invite) => {
   await settle(env);
   return result;
 };
-const { asker, audit } = gateHelpers(() => env);
+const { asker, audit, phoneGate } = gateHelpers(() => env);
 
 beforeEach(async () => {
   env = await testEnv();
@@ -80,6 +80,18 @@ describe('group gate answers (G4)', () => {
     expect((await call(env, 'POST', `/api/v1/gate-requests/${first.gate_request.id}/answer`, { auth: 'alice', body: { gate, decision: 'allow' } })).body.code).toBe('not_the_gate');
     expect((await call(env, 'POST', '/api/v1/group-invites/ginv_nosuchinvite00/answer', { auth: 'bob', body: { decision: 'allow' } })).status).toBe(404);
     expect((await call(env, 'POST', `/api/v1/group-invites/${(await invites('bob'))[0].id}/answer`, { auth: 'bob', body: { decision: 'maybe' } })).body.code).toBe('invalid_answer');
+  });
+
+  it('a device holding dba:approvals:answer lists and answers invites; an API key cannot', async () => {
+    const { as } = await phoneGate('bob', 'Bob phone');
+    const { ask } = await teamGate({ n: 1 });
+    await ask();
+    const listed = await as('GET', '/api/v1/group-invites');
+    expect(listed.body.items).toHaveLength(1);
+    expect((await as('POST', `/api/v1/group-invites/${listed.body.items[0].id}/mute`)).status).toBe(403);
+    expect((await as('POST', `/api/v1/group-invites/${listed.body.items[0].id}/answer`, { decision: 'allow' })).body.status).toBe('allowed');
+    const key = (await call(env, 'POST', '/api/v1/keys', { auth: 'carol', body: { name: 'k', scopes: ['approvals:answer'] } }));
+    if (key.status === 200) expect((await call(env, 'GET', '/api/v1/group-invites', { auth: `ApiKey ${key.body.secret}` })).status).toBe(403);
   });
 
   it('with exclude_owner false the owner is invited and counts as one', async () => {

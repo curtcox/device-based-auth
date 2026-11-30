@@ -339,6 +339,72 @@
       ]
     },
     {
+      "name": "list_group_invites",
+      "title": "List group invites",
+      "description": "Requests from other devicebasedauth.org accounts whose group gates name a vendor group this account's linked identity is in (todo/group_gate.md): who asks (their vendor identity), the gate label, how many members must approve (n), and what for. Owner or a device credential holding dba:approvals:answer.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {},
+        "required": [],
+        "additionalProperties": false
+      },
+      "annotations": {
+        "readOnlyHint": true,
+        "destructiveHint": false,
+        "idempotentHint": true,
+        "openWorldHint": false
+      },
+      "securitySchemes": [
+        {
+          "type": "oauth2"
+        }
+      ],
+      "third_party_content": [
+        "items[].asker",
+        "items[].label",
+        "items[].action",
+        "items[].resource",
+        "items[].audience",
+        "items[].device_name"
+      ]
+    },
+    {
+      "name": "answer_group_invite",
+      "title": "Answer group invite",
+      "description": "Approve or deny a group invite as a member of the group: decision \"allow\" or \"deny\" (any deny refuses the request; n approvals allow it). Sign-ins hide their number: pass the two-digit number shown where the sign-in waits.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "decision": {
+            "type": "string"
+          },
+          "number": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "decision"
+        ],
+        "additionalProperties": false
+      },
+      "annotations": {
+        "readOnlyHint": false,
+        "destructiveHint": false,
+        "idempotentHint": false,
+        "openWorldHint": false
+      },
+      "securitySchemes": [
+        {
+          "type": "oauth2"
+        }
+      ],
+      "third_party_content": []
+    },
+    {
       "name": "answer_gate_request",
       "title": "Answer gate request",
       "description": "Answer a gate request as this device's own gate: decision \"allow\" or \"deny\", with an entry and gate from answer_as. Sign-ins hide their number: pass the two-digit number shown where the sign-in waits. Only a device credential holding dba:approvals:answer may answer.",

@@ -71,7 +71,8 @@ Gates and confirmation:
                                             saves confirmation.jwt; 14 µ$. headers and curl send it as
                                             DBA-Confirmation and ask for a new one when it is due
                                             (DBA_AUTO_CONFIRM=0: never ask on their own).
-  dba approvals [--watch] [--json]          Gate requests this device can answer as a dba-device gate
+  dba approvals [--watch] [--json]          Gate requests this device can answer as a dba-device gate,
+                                            and group invites (ginv_…) from other accounts' group gates
                                             (its credential needs dba:approvals:answer). --watch keeps
                                             listing new ones every 5 s until Ctrl-C.
   dba approvals allow|deny REQUEST [--entry N] [--number NN]

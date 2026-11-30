@@ -59,8 +59,9 @@ describe('group gates (G2)', () => {
     for (const n of [0, 6, 1.5, '2']) expect(code({ n })[0]).toBe('invalid_gate');
     expect(code({ exclude_owner: 'yes' })[0]).toBe('invalid_gate');
     expect(code({ provider: 'entra', org: '11111111-2222-3333-4444-555555555555', group: 'bbbbbbbb-bbbb-cccc-dddd-eeeeeeeeeeee' })).toBeNull();
-    // Not on production until G5 prices its invites.
+    // Off in production until the owner turns the group_gates flag on (the group_invite price approved).
     expect(code({}, { ENVIRONMENT: 'production' })[0]).toBe('gate_kind_not_available');
+    expect(code({}, { ENVIRONMENT: 'production', PROVIDER_FLAGS: '{"group_gates":true}' })).toBeNull();
     expect(visibleGate({ id: 'gate_x', kind: 'group', label: 'x', provider: 'github', org: '9919', n: 1, exclude_owner: true, created_at: 1 })).not.toHaveProperty('group');
   });
 

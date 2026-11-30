@@ -15,10 +15,11 @@ import { creationOptions, verifyRegistration, rpIdFor, WebAuthnError } from '../
 import { activeSigner, issuerName } from '../services/issuer.js';
 import { cleanVendorInput } from '../services/vendors.js';
 import { ORG_REQUIREMENTS, validateOrgRequirements } from '../../packages/verify/src/org-requirements.js';
+import { flagEnabled } from '../providers/registry.js';
 
 /** Gates an account may register (the built-in `owner` gate is not stored). */
 export const MAX_GATES = 20;
-/** Kinds an account can register (`group`: local only until its invites are priced, G5). */
+/** Kinds an account can register (`group`: behind the group_gates flag). */
 export const STORED_KINDS = Object.freeze(['dba-device', 'totp', 'webauthn', 'webhook', 'duo', 'okta-verify', 'group']);
 /**
  * Group gates (STATUS B17 VX7, todo/group_gate.md): approvals by n members of a vendor group,
@@ -26,8 +27,8 @@ export const STORED_KINDS = Object.freeze(['dba-device', 'totp', 'webauthn', 'we
  */
 export const GROUP_PROVIDERS = Object.freeze(['github', 'entra', 'google']);
 export const GROUP_MAX_N = 5;
-/** Until the owner approves the `group_invite` price (G5), group gates exist only on a local server. */
-export const groupGatesAvailable = env => env.ENVIRONMENT === 'local';
+/** Group gates exist where the group_gates flag is on (local by default; production once the owner approves the group_invite price). */
+export const groupGatesAvailable = env => flagEnabled(env, 'group_gates');
 /** Push MFA vendors: DBA starts a push and polls for the answer. */
 export const VENDOR_KINDS = Object.freeze(['duo', 'okta-verify']);
 /** typ of the signed gate request DBA posts to a webhook gate (spec/events.md §6). */

@@ -1,16 +1,19 @@
 import { assert, readJson } from '../utils/errors.js';
 import { rpc } from '../utils/rpc.js';
+import { canAccess, SESSION } from '../auth/scopes.js';
 import { rosterName } from '../services/rosters.js';
 
 /**
  * Group gate invites on the invited account (STATUS B17 VX7, todo/group_gate.md §4.2): GET lists
  * the waiting invites with the setting and the muted askers; POST …/settings { enabled } turns
  * invites on or off; POST …/:id/mute mutes the account that sent an invite; DELETE
- * …/mutes/:id unmutes; POST …/:id/answer { decision, number? } answers (G4). Signed-in owner only
- * for now (device, CLI and MCP: G5).
+ * …/mutes/:id unmutes; POST …/:id/answer { decision, number? } answers (G4). Listing and answering
+ * are for the owner or a device holding dba:approvals:answer (CLI `dba approvals`, MCP); settings and
+ * mutes for the signed-in owner. API keys never: an approver is a person, not a script.
  */
 export async function groupInvites(route, request, env, auth) {
   const path = new URL(request.url).pathname;
+  assert(auth.kind !== 'key' && (canAccess(auth, SESSION) || (auth.device && canAccess(auth, 'approvals:answer'))), 'insufficient_scope', 'Group invites are seen and answered by the account owner or by a device holding dba:approvals:answer', 403);
   if (request.method === 'GET') return rpc(env.ACCOUNTS, auth.account, 'list-group-invites');
   if (request.method === 'DELETE') return rpc(env.ACCOUNTS, auth.account, 'unmute-group-invites', { id: route.params.id });
   if (path.endsWith('/answer')) return answerInvite(route, request, env, auth);

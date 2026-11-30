@@ -1,4 +1,4 @@
-import { PUBLIC, SESSION } from '../auth/scopes.js';
+import { AUTHENTICATED, PUBLIC, SESSION } from '../auth/scopes.js';
 import { assert } from '../utils/errors.js';
 import { rpc } from '../utils/rpc.js';
 import { flagEnabled, providerStatus } from '../providers/registry.js';
@@ -36,10 +36,10 @@ export const VENDOR_ROUTES = [
   { method: 'POST', path: `${V1}/dev/identities`, access: SESSION, handler: 'dev-identities' },
   { method: 'GET', path: `${V1}/memberships`, access: 'identity:read', handler: 'memberships' },
   { method: 'POST', path: `${V1}/dev/roster`, access: SESSION, handler: 'dev-roster' },
-  { method: 'GET', path: `${V1}/group-invites`, access: SESSION, handler: 'group-invites' },
+  { method: 'GET', path: `${V1}/group-invites`, access: AUTHENTICATED, handler: 'group-invites' },
   { method: 'POST', path: `${V1}/group-invites/settings`, access: SESSION, handler: 'group-invites' },
   { method: 'POST', path: `${V1}/group-invites/:id/mute`, access: SESSION, handler: 'group-invites' },
-  { method: 'POST', path: `${V1}/group-invites/:id/answer`, access: SESSION, handler: 'group-invites' },
+  { method: 'POST', path: `${V1}/group-invites/:id/answer`, access: AUTHENTICATED, handler: 'group-invites' },
   { method: 'DELETE', path: `${V1}/group-invites/mutes/:id`, access: SESSION, handler: 'group-invites' }
 ];
 

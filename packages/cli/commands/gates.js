@@ -101,6 +101,13 @@ export async function approvals(profile, { options, positionals }) {
   const device = await usableDevice(profile);
   if (sub === 'allow' || sub === 'deny') {
     if (!id) throw new UsageError(`Usage: dba approvals ${sub} REQUEST`);
+    if (id.startsWith('ginv_')) {
+      // A group invite: this account answers as a member of the asker's group (todo/group_gate.md).
+      const result = await profile.client.request('POST', `/api/v1/group-invites/${encodeURIComponent(id)}/answer`, { device, body: { decision: sub, ...(options.number !== undefined ? { number: String(options.number) } : {}) } });
+      if (options.json) { out(JSON.stringify(result, null, 2)); return; }
+      out(`${sub === 'allow' ? 'Allowed' : 'Denied'} ${id}: the request is now ${result.status}.`);
+      return;
+    }
     const entry = options.entry === undefined ? undefined : Number(options.entry);
     if (entry !== undefined && !(Number.isSafeInteger(entry) && entry >= 0 && entry < 3)) throw new UsageError('--entry must be 0, 1 or 2');
     const path = `/api/v1/gate-requests/${encodeURIComponent(id)}`;
@@ -115,18 +122,32 @@ export async function approvals(profile, { options, positionals }) {
   const seen = new Set();
   for (;;) {
     const { items } = await profile.client.request('GET', '/api/v1/gate-requests', { device });
+    const invites = (await profile.client.request('GET', '/api/v1/group-invites', { device })).items.filter(i => !i.answered);
     const waiting = items.filter(r => r.status === 'pending' && r.answer_as?.length);
-    if (options.json) out(JSON.stringify(options.watch ? waiting.filter(r => !seen.has(r.id)) : { items }, null, options.watch ? 0 : 2));
+    if (options.json) out(JSON.stringify(options.watch ? [...waiting, ...invites].filter(r => !seen.has(r.id)) : { items, invites }, null, options.watch ? 0 : 2));
     else {
-      if (!options.watch && !waiting.length) out('Nothing is waiting for this device.');
+      if (!options.watch && !waiting.length && !invites.length) out('Nothing is waiting for this device.');
+      for (const invite of invites) {
+        if (seen.has(invite.id)) continue;
+        for (const line of describeInvite(invite)) out(line);
+      }
       for (const req of waiting) {
         if (seen.has(req.id)) continue;
         for (const line of describeGateRequest(req)) out(line);
         out(`  Answer: dba approvals allow ${req.id}${req.number ? '' : ' --number NN'}   (or deny)`);
       }
     }
-    for (const req of waiting) seen.add(req.id);
+    for (const req of [...waiting, ...invites]) seen.add(req.id);
     if (!options.watch) return;
     await new Promise(resolve => setTimeout(resolve, 5000));
   }
+}
+
+/** A group invite as `dba approvals` prints it (every field is another account's text: shown plainly). */
+function describeInvite(i) {
+  const who = `${i.asker?.provider} ${i.asker?.display?.login ?? i.asker?.display?.upn ?? i.asker?.display?.email ?? i.asker?.subject}`;
+  return [
+    `${i.id}  ${who} asks "${i.label}" (${i.n} must approve) to allow ${i.action}${i.resource ? ` on ${i.resource}` : ''} at ${i.audience}`,
+    `  Answer: dba approvals allow ${i.id}${['sign_in', 'dashboard', 'settings', 'reverify', 'recover'].includes(i.purpose) ? ' --number NN' : ''}   (or deny)`
+  ];
 }

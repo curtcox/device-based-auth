@@ -272,4 +272,21 @@ and `dave` are the team), the same way the membership cache is.
   `approvers: [{ provider, subject }]` (credential.md §9). Tests: `src/group-answers.test.js`.
   **Changed from G2's note**: group gates stay local only until G5, because fanning out invites
   in production unpriced would cost more than the `gate` price covers.
-- **Next**: G5, the `group_invite` price (owner approves), docs, dashboard, CLI and MCP.
+- **2026-11-29, G5.** Operation `group_invite` (src/utils/cost-policy.js; measured in
+  `src/group-costs.test.js`, which also meters `ROSTERS` now): worst case 18 µ$ per invite, floor
+  and **proposed price 30 µ$** (§7's estimate of 8 µ$ left out the rows of a member's answer,
+  which dominate). Charged per invite before fan-out (`chargeInvites`): a balance short of all of
+  them sends as many as it pays for, and none marks the gate `failed` (reason `unpaid`).
+  Production is held by the shared flag **`group_gates`** (default off, on locally); turning it on
+  (`PROVIDER_FLAGS`) is the owner's approval of the price (§10 question 4). Listing and answering
+  invites are open to a device holding `dba:approvals:answer` (its description now says so; the
+  registry keeps the old text until its next action change, as seeding adds actions only);
+  settings and mutes stay with the signed-in owner. MCP tools `list_group_invites` and
+  `answer_group_invite`; `dba approvals` lists invites and answers `ginv_…` ids; dashboard:
+  a Group invites section on Approvals (approve, deny, mute, number prompt for sign-ins, on/off)
+  and a "Members of a group" gate form on Gates that picks from the account's own memberships
+  (`frontend/js/dashboard-group-gates.js`), checked in the browser against `dev:local`.
+  Not done: email notices for invites; spec/events.md events (`gate.group_invite`,
+  `gate.group_settled`); the "can approve with DBA" count on the gate (shows known members only).
+- **Next**: turn on `group_gates` once the price is approved; G6, the roster adapters, waits on
+  each vendor's operator app (GH1, MS1, GO1).

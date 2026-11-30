@@ -2,6 +2,8 @@ import { assert } from '../../utils/errors.js';
 import { randomId } from '../../utils/ids.js';
 import { rpc } from '../../utils/rpc.js';
 import { noticeText } from '../../services/push.js';
+import { price } from '../../utils/pricing.js';
+import { charge, readBalance } from '../ledger.js';
 import { gateKey } from '../gates.js';
 import { answerRequest, requestKey, requestUntil, visibleRequest } from '../gate-requests.js';
 
@@ -48,7 +50,12 @@ export class AccountGroupInvites {
       // Someone who has left the organisation cannot keep asking its people (decision 4).
       const asker = await this.groupAsker(gate, now);
       if (!asker) { results.push({ entry, gate: gateId, invitees: [], reason: 'not_a_member' }); continue; }
-      const chosen = sample(await this.groupEligible(gate, account), GROUP_INVITE_LIMITS.fanout);
+      const eligible = sample(await this.groupEligible(gate, account), GROUP_INVITE_LIMITS.fanout);
+      // Each invite is paid for before it is sent (group_invite); a balance short of all of them
+      // sends as many as it pays for, and none leaves the entry to its timeout (todo/group_gate.md §7).
+      const paid = eligible.length ? await this.chargeInvites(eligible.length, gate.id, req.id) : 0;
+      if (eligible.length && !paid) { results.push({ entry, gate: gateId, invitees: [], reason: 'unpaid' }); continue; }
+      const chosen = eligible.slice(0, paid);
       const e = req.entries[entry];
       const invite = {
         from_account: account, request: req.id, entry, gate: gateId, asker, label: gate.label, provider: gate.provider, org: gate.org, ...(gate.group ? { group: gate.group } : {}), n: gate.n,
@@ -71,6 +78,18 @@ export class AccountGroupInvites {
         if (!r.invitees.length) { g.state = 'failed'; g.reason = r.reason; }
       }
       await tx.put(requestKey(id), fresh);
+    });
+  }
+
+  /** Charge for up to `count` invites; returns how many were paid for. */
+  async chargeInvites(count, gate, request) {
+    const each = price('group_invite');
+    return this.tx(async tx => {
+      const now = Date.now();
+      const affordable = Math.min(count, Math.floor((await readBalance(tx, now)).balance_microdollars / each));
+      if (affordable <= 0) return 0;
+      await charge(tx, { kind: 'group_invite', amount: affordable * each, aggregate: true, detail: { gate, request, invites: affordable } }, now);
+      return affordable;
     });
   }
 

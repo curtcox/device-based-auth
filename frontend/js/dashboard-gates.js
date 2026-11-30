@@ -6,6 +6,7 @@ import { api } from './api.js';
 import { h, replace, usd, relative, copyButton, badge, notice, table, field } from './html.js';
 import { b64u, unb64u } from '/lib/verify/index.js';
 import { qrSvg } from './qr.js';
+import { groupInvitesSection, groupGateForm } from './dashboard-group-gates.js';
 import { state, enc, flash, errorBox, confirmButton, busy, refreshStrip, render } from './dashboard.js';
 
 // ---------------------------------------------------------------------------------------------
@@ -65,12 +66,15 @@ export async function approvals(_arg, current) {
     await load();
   };
   try { labels = new Map((await api('/api/v1/gates')).items.map(g => [g.id, g.label])); } catch { /* ids are shown instead */ }
-  await load();
-  state.pollTimer = setInterval(() => { if (current()) load(); }, 10000);
+  const invites = groupInvitesSection(current);
+  await Promise.all([load(), invites.load()]);
+  state.pollTimer = setInterval(() => { if (current()) { load(); invites.load(); } }, 10000);
   return [
     h('h1', {}, 'Approvals'),
     h('p', { class: 'muted' }, 'Requests waiting for your gates: grants with require.gates or require.step_up, periodic confirmations, and sign-ins with sign-in gates. Approve those that name you; codes and security keys answer on their approval page; devices and services answer on their own. This list refreshes every 10 seconds.'),
-    list
+    list,
+    h('h2', {}, 'Group invites'),
+    invites.box
   ];
 }
 
@@ -100,7 +104,7 @@ export async function gatesView(_arg, current) {
   const [gates, devices] = await Promise.all([api('/api/v1/gates'), api('/api/v1/devices')]);
   const setup = h('div', { id: 'gate-setup' });
   const rows = gates.items.map(g => [
-    [h('strong', {}, g.label), h('div', { class: 'small muted' }, GATE_KINDS[g.kind] || g.kind)],
+    [h('strong', {}, g.label), h('div', { class: 'small muted' }, GATE_KINDS[g.kind] || g.kind, g.kind === 'group' ? ` · ${g.n} of ${g.members} known member${g.members === 1 ? '' : 's'}${g.exclude_owner ? '' : ', you included'}` : '')],
     h('span', { class: 'mono small' }, g.id),
     g.builtin ? badge('active', 'built in') : badge(g.state === 'active' ? 'active' : 'pending', g.state),
     g.builtin ? '' : [g.kind === 'webhook' ? testGateButton(g) : null, confirmButton('Delete', `Delete gate “${g.label}”? Grants that name only this gate will deny.`, async () => {
@@ -208,6 +212,7 @@ export async function gatesView(_arg, current) {
     input('User id', 'user_id', { placeholder: '00u…' }),
     input('Okta Verify push factor id', 'factor_id', { placeholder: 'opf…' })
   ], 'okta-verify', 'Add Okta Verify');
+  const groupForm = await groupGateForm();
   const signIn = await api('/api/v1/settings/sign-in-gates');
   const settingsBox = h('textarea', { name: 'settings', rows: 8, spellcheck: 'false', value: JSON.stringify({ default: signIn.default, audiences: signIn.audiences, dashboard: signIn.dashboard }, null, 2) });
   const settingsForm = h('form', { class: 'stack', id: 'sign-in-gates-form' },
@@ -240,7 +245,7 @@ export async function gatesView(_arg, current) {
     table(['Gate', 'Id', 'State', ''], rows, { id: 'gate-list' }),
     setup,
     h('h2', {}, 'Add a gate'),
-    h('div', { class: 'grid' }, deviceForm, totpForm, keyForm, hookForm, duoForm, oktaForm),
+    h('div', { class: 'grid' }, deviceForm, totpForm, keyForm, hookForm, duoForm, oktaForm, groupForm),
     h('h2', {}, 'Sign-in gates'),
     settingsForm,
     h('h3', {}, 'Recovery codes'),

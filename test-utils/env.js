@@ -81,7 +81,7 @@ export { worker };
  */
 export function meter(env) {
   const counts = { doRequests: 0, rowWrites: 0, byOp: [] };
-  for (const name of ['ACCOUNTS', 'STATUS', 'REGISTRY', 'ENROLLMENTS', 'SAFETY']) {
+  for (const name of ['ACCOUNTS', 'STATUS', 'REGISTRY', 'ENROLLMENTS', 'SAFETY', 'ROSTERS']) {
     const ns = env[name]; const get = ns.get.bind(ns);
     ns.get = id => {
       const object = get(id);
