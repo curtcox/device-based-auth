@@ -77,6 +77,20 @@ test('devices, API keys, audiences and the panic button', async ({ page, request
   const read = await request.get('/api/v1/credentials', { headers: { Authorization: `ApiKey ${secret}` } });
   expect(read.status()).toBe(200);
 
+  // Agent keys (B17 VX9): created on the same page, shown once, usable only at the gateway.
+  await page.getByLabel('Agent key name').fill('managed agent');
+  await page.getByRole('button', { name: /^Create agent key for/ }).click();
+  await expect(page.locator('#agent-key-secret')).toContainText('dbag_');
+  const agentKey = await page.locator('#agent-key-secret').textContent();
+  expect((await request.get('/api/v1/credentials', { headers: { Authorization: `Bearer ${agentKey}` } })).status()).toBe(401);
+  await expect(page.locator('#view')).toContainText('hashbin:balance:read');
+  await page.getByRole('button', { name: /^Renew/ }).click();
+  await expect(page.locator('#flash')).toContainText('Renewed managed agent');
+  await page.getByRole('button', { name: 'Revoke' }).last().click();
+  await page.getByRole('button', { name: 'Yes, revoke' }).click();
+  await expect(page.locator('#flash')).toContainText('Revoked managed agent');
+  await expect(page.locator('#view')).toContainText('revoked');
+
   await page.getByRole('link', { name: 'Audiences', exact: true }).click();
   await expect(page.locator('#view')).toContainText('cronly.org');
   await expect(page.locator('#view')).toContainText('You have not registered an audience.');

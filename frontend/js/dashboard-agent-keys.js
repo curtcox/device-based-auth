@@ -1,0 +1,60 @@
+/**
+ * The Agent keys section of the API keys page (STATUS B17 VX9, AN5/OA5): dbag_ keys that let a
+ * hosted agent (Claude Managed Agents, the Responses API, Codex cloud) use the gateway connector
+ * /mcp/all with the site actions chosen here. Creating one needs a recent sign-in, so only the
+ * dashboard can; revoking one is revoking its credential.
+ */
+import { api } from './api.js';
+import { h, $, replace, usd, date, copyButton, badge, notice, table, field } from './html.js';
+import { state, enc, flash, errorBox, confirmButton, busy, render, refreshStrip } from './dashboard.js';
+
+/** Sites an agent key can reach: the first-party sites behind the gateway. */
+const SITES = ['hashbin.org', 'cronly.org', 'subetha.us'];
+
+/** The section: the list (renew, revoke) and the create form, the new key shown once. */
+export async function agentKeysSection() {
+  const [data, ...sites] = await Promise.all([api('/api/v1/agent-keys'), ...SITES.map(name => api(`/api/v1/audiences/${enc(name)}`, { auth: false }))]);
+  const created = h('div', { id: 'new-agent-key' });
+  const form = h('form', { class: 'stack', id: 'agent-key-form' },
+    h('label', {}, 'Agent key name', h('input', { name: 'name', value: 'Hosted agent', maxlength: 80, required: true })),
+    sites.map(site => h('fieldset', {}, h('legend', {}, site.name),
+      (site.catalog || []).filter(e => !e.action.endsWith(':session')).map(e =>
+        h('label', { class: 'check', title: e.description || '' }, h('input', { type: 'checkbox', name: 'action', value: e.action, checked: e.service === true }), h('code', {}, e.action))))),
+    h('label', {}, 'Valid for (days)', h('input', { name: 'days', type: 'number', min: 1, max: 90, step: 1, value: 30, required: true })),
+    h('div', { class: 'actions' }, h('button', { type: 'submit' }, `Create agent key for ${usd(state.config.prices.issue)}`),
+      h('span', { class: 'muted small' }, `Each renewal costs ${usd(state.config.prices.renew)}; each gateway call is paid from your balance.`)));
+  form.addEventListener('submit', event => {
+    event.preventDefault();
+    busy(form, async () => {
+      const actions = [...form.querySelectorAll('input[name="action"]:checked')].map(i => i.value);
+      if (!actions.length) { replace(created, notice('error', 'Choose at least one action.')); return; }
+      try {
+        const key = await api('/api/v1/agent-keys', { method: 'POST', body: { name: field(form, 'name'), actions, days: Number(field(form, 'days')) } });
+        await render();
+        refreshStrip();
+        replace($('#new-agent-key'), notice('warn', h('p', {}, h('strong', {}, 'Copy this agent key now. '), 'It is shown once and only its digest is stored.'),
+          h('div', { class: 'secret', id: 'agent-key-secret' }, key.key), h('div', { class: 'actions' }, copyButton('Copy agent key', () => key.key)),
+          h('p', { class: 'small' }, 'Give it to the agent as ', h('code', {}, 'Authorization: Bearer <key>'), ' for the MCP server ', h('code', {}, key.gateway), '. It works only there.')));
+      } catch (error) { replace(created, errorBox(error)); }
+    });
+  });
+  const rows = data.items.map(k => [
+    h('strong', {}, k.name), h('span', { class: 'mono small' }, k.actions.join(' ')), date(k.expires_at, true),
+    k.revoked_at ? badge('revoked') : !k.live ? badge('expired') : h('div', { class: 'actions' },
+      h('button', { type: 'button', class: 'secondary small', onclick: async () => {
+        try { await api(`/api/v1/agent-keys/${enc(k.cid)}/renew`, { method: 'POST', body: {} }); flash('success', `Renewed ${k.name} for 30 days.`); } catch (error) { flash('error', error.message); }
+        await render();
+      } }, `Renew (${usd(state.config.prices.renew)})`),
+      confirmButton('Revoke', `Revoke agent key “${k.name}”? Agents using it stop within minutes.`, async () => {
+        await api(`/api/v1/credentials/${enc(k.cid)}`, { method: 'DELETE' });
+        flash('success', `Revoked ${k.name}.`); await render();
+      }))
+  ]);
+  return [
+    h('h2', { id: 'agent-keys' }, 'Agent keys'),
+    h('p', { class: 'muted' }, 'Keys for hosted agents that cannot hold a device key or go through an OAuth sign-in. An agent key works only at the gateway connector, only for the site actions you choose, and expires unless renewed.'),
+    created,
+    rows.length ? table(['Name', 'Actions', 'Expires', ''], rows) : h('p', { class: 'muted' }, 'No agent keys yet.'),
+    h('h3', {}, 'Create an agent key'), form
+  ];
+}

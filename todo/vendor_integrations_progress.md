@@ -266,6 +266,13 @@ decisions made while building (change them there if they turn out wrong).
   publishing (a public plugin repository, the marketplaces and directories: VX15),
   `scripts/publish-skills.mjs`, the Teams OAuth registration id, the MCPB desktop extension, MCP
   Apps, a dashboard form for agent keys.
+- **2026-11-30, agent keys in the dashboard (VX9).** The API keys page gains an Agent keys
+  section (`frontend/js/dashboard-agent-keys.js`): pick site actions from each site's catalog
+  (service reads preselected, sign-in never offered), 1–90 days, the key shown once with the
+  gateway URL; renew and revoke per key (revoke is the credential's DELETE). E2E in
+  `frontend/tests/dashboard.spec.js` checks the key is refused as a bearer at the API.
+  Decision: no `dba agent-key` CLI command, since creating one needs a recent dashboard sign-in
+  and listing is already `GET /api/v1/agent-keys`.
 - **Next (VX7)**: G6 roster adapters (wave 2). **Next (VX6/AN10, VX8)**: live round trips with
   Claude (EMA, the gateway); validating the plugin builds with each vendor's tools.
 - **Next (other)**: a live round trip with Claude; a live `setup-dba` run; the sibling half of the
