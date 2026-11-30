@@ -355,8 +355,21 @@ decisions made while building (change them there if they turn out wrong).
   checked against a live request. Nonce replay is the caller's (the nonce is returned). Also:
   `scripts/verify-production.mjs` now retries the deployed-commit check (2 minutes) and the frame
   integrity check, which failed three deploys while the edge still served the previous version.
-  Not yet: the sensitive-action list, refusing those actions to agents on the four sites, audit
-  rows naming the agent, the agent-deposit cap.
+- **2026-11-30, agent traffic on DBA (VX13, OA §13.3, GO §15.3).** `src/services/agent-traffic.js`:
+  `SENSITIVE_ROUTES` (approving enrollments, step-ups, gate requests and links, group answers and
+  sign-ins; OAuth consent; issuing credentials, joined credentials and enrollment tokens; API and
+  agent keys; links, trust policies, assertion issuers, EMA; audiences; gates and sign-in gates;
+  recovery, recovery codes, email, Clerk link, account settings, push subscriptions) answer 403
+  `agent_not_allowed` ("do it yourself on your own device") to any request with Web Bot Auth
+  headers (`Signature-Agent`, or a `Signature-Input` tagged `web-bot-auth`) or a Cloudflare
+  `verifiedBotCategory`, whether or not the signature verifies, so refusing fetches nothing.
+  `POST /api/v1/payments/checkout` from an agent: at most $50 started per 24 hours (the OA §13.3
+  proposal; abandoned checkouts count), audit row `deposit.agent_started` naming the claimed agent
+  (known agents only), a push notice at once, and `metadata.agent` on the Stripe session.
+  Unsigned agent browsers look like any browser and are not caught. Not yet: audit rows naming
+  the agent on the actions agents may take (needs the agent carried into each DO operation); the
+  same rule on hashbin, cronly and subetha (their repos); whether ChatGPT's cloud browser signs
+  the page's own fetch() calls as well as navigations (live check).
 - **Next (VX7)**: G6 roster adapters (wave 2). **Next (VX6/AN10, VX8)**: live round trips with
   Claude (EMA, the gateway); validating the plugin builds with each vendor's tools.
 - **Next (other)**: a live round trip with Claude; a live `setup-dba` run; the sibling half of the

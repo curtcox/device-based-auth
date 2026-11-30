@@ -1,5 +1,6 @@
 import { PUBLIC, SESSION, DEVICE, AUTHENTICATED, canAccess, paysForReads, isDashboardSession, UNLOCKED_WHILE_GATED } from './auth/scopes.js';
 import { authenticate } from './auth/middleware.js';
+import { refuseSensitiveToAgents } from './services/agent-traffic.js';
 import { clerkWebhook } from './auth/clerk-webhook.js';
 import { checkout, stripeWebhook } from './api/payments.js';
 import { startSignup, completeSignup, devSignupPaid } from './api/signup.js';
@@ -348,6 +349,7 @@ const worker = {
       const route = matchRoute(request.method, path);
       if (!route && env.ASSETS && request.method === 'GET' && !path.startsWith('/api/')) return env.ASSETS.fetch(request);
       assert(route, 'not_found', 'Not found', 404);
+      refuseSensitiveToAgents(route, request);
       if (route.free) assert(!(await brakeActive(env)), 'cost_brake', 'This free endpoint is paused by the cost-safety brake; paid endpoints keep working', 503);
       const auth = route.access === PUBLIC ? null : authenticated.get(request) ?? await authenticate(request, env, { anyAudience: route.access === DEVICE || route.access === AUTHENTICATED, recovery: route.handler === 'renew' });
       assert(canAccess(auth, route.access), 'insufficient_scope', 'Credential does not allow this operation', 403);

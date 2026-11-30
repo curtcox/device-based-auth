@@ -3,6 +3,7 @@ import { assert, readJson, readText } from '../utils/errors.js';
 import { rpc } from '../utils/rpc.js';
 import { grossUp, COST_POLICY } from '../utils/cost-policy.js';
 import { MINIMUM_DEPOSIT_CENTS, MAXIMUM_DEPOSIT_CENTS } from '../utils/pricing.js';
+import { agentOf } from '../services/agent-traffic.js';
 
 const PRODUCT = 'devicebasedauth';
 const WEEK_MS = 7 * 86400000;
@@ -55,7 +56,11 @@ export async function checkout(request, env, auth, dryRun) {
   const account = await rpc(env.ACCOUNTS, auth.account, 'account');
   const quote = quoteDeposit(credit, { newAccount: Date.now() - account.created_at < WEEK_MS });
   if (dryRun) return quote;
-  return openCheckout(env, { account: auth.account, credit, returnPath: '/app.html#account', idempotencyKey: `dba:${auth.account}:${request.headers.get('Idempotency-Key') || crypto.randomUUID()}` });
+  // A deposit an agent browser starts (e.g. a ChatGPT dot paying with ChatGPT Wallet) is the
+  // user's own money, so it is allowed, but capped per day and announced at once (OA §13.3).
+  const agent = agentOf(request);
+  if (agent) await rpc(env.ACCOUNTS, auth.account, 'agent-checkout', { agent: agent.agent, name: agent.name, credit_cents: credit });
+  return openCheckout(env, { account: auth.account, credit, ...(agent ? { metadata: { agent: agent.agent || 'unknown' } } : {}), returnPath: '/app.html#account', idempotencyKey: `dba:${auth.account}:${request.headers.get('Idempotency-Key') || crypto.randomUUID()}` });
 }
 
 /**
