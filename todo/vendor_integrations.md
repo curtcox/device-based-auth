@@ -632,6 +632,7 @@ Pass-through: Google Workspace Scaled Tier per-call charges, only on routes that
   confirmation's `every_s` bounds that window); the per-account "un-confirm instead" policy and
   notifying a subetha topic wait until there is a topic to notify. Not yet: the adapters that feed
   it (wave 2, each vendor's registration).
-- **Next (VX7)**: the `group` gate; the SSF receiver; `require.subject` claims.
+- **Next (VX7)**: the `group` gate, designed in [group_gate.md](group_gate.md) (rosters,
+  cross-account invites, n-of-m with veto; G1–G6); the SSF receiver; `require.subject` claims.
 - **Next (other)**: a live round trip with Claude; a live `setup-dba` run; the sibling half of the
   wave-0 proof once J9 exists.
