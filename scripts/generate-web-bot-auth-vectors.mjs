@@ -28,7 +28,10 @@ const add = (name, request, now = NOW) => cases.push({ name, request, now });
 add('ChatGPT agent, @authority and signature-agent', req(await sign()));
 const post = { method: 'POST', url: 'https://devicebasedauth.org:8443/api/v1/quote?op=issue&n=2', headers: { 'content-type': 'application/json' } };
 add('POST with method, path, query, port and a covered header', { ...post, headers: { ...post.headers, ...await sign({ ...post, components: ['@method', '@authority', '@path', '@query', 'content-type', 'signature-agent'] }) } });
-add('Google agent', req(await sign({ agent: 'https://agent.bot.goog', privateJwk: keys.google, nonce: undefined })));
+add('Google agent, Signature-Agent as a dictionary', req(await sign({ agent: 'https://agent.bot.goog', agentKey: 'g', privateJwk: keys.google, nonce: undefined })));
+add('Google agent, dictionary member not covered', req({ ...await sign({ agent: 'https://agent.bot.goog', agentKey: 'g', privateJwk: keys.google, components: ['@authority'] }), 'Signature-Agent': 'g="https://agent.bot.goog"' }));
+{ const h = await sign({ agent: 'https://agent.bot.goog', agentKey: 'g', privateJwk: keys.google }); add('Google agent, covered member removed', req({ ...h, 'Signature-Agent': 'h="https://agent.bot.goog"' })); }
+{ const h = await sign({ agent: 'https://agent.bot.goog', agentKey: 'g', privateJwk: keys.google }); add('Google agent, a second member added', req({ ...h, 'Signature-Agent': 'g="https://agent.bot.goog", o="https://chatgpt.com"' })); }
 add('no signature headers', req({ 'user-agent': 'Mozilla/5.0' }));
 add('signed for another host', req(await sign(), { url: 'https://cronly.org/@alice/notes' }));
 add('expired', req(await sign({ created: NOW - 600, expires: NOW - 1 })));

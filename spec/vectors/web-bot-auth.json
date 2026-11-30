@@ -78,14 +78,14 @@
       }
     },
     {
-      "name": "Google agent",
+      "name": "Google agent, Signature-Agent as a dictionary",
       "request": {
         "method": "GET",
         "url": "https://hashbin.org/@alice/notes",
         "headers": {
-          "Signature-Input": "sig1=(\"@authority\" \"signature-agent\");created=1798499990;expires=1798500290;keyid=\"yQK96Nbjf-LYqGaTKckqs7ZjHc9WifsramxMQmWWLPo\";alg=\"ed25519\";tag=\"web-bot-auth\"",
-          "Signature": "sig1=:oYUF/1KPk+/MRGpNAsfWu73LYVHhBtHc741qcWz9DMigq5dvAgCWY5xbezJlPFdmJ5kv+NkgqdyazDCdvgspBQ==:",
-          "Signature-Agent": "\"https://agent.bot.goog\""
+          "Signature-Input": "sig1=(\"@authority\" \"signature-agent\";key=\"g\");created=1798499990;expires=1798500290;keyid=\"yQK96Nbjf-LYqGaTKckqs7ZjHc9WifsramxMQmWWLPo\";alg=\"ed25519\";tag=\"web-bot-auth\"",
+          "Signature": "sig1=:MhcSXRDwiT4kyoSLSn+AbePhk2rAvAIsskAgoWA39nyzrbpstk/sT/wae1EneLV73JCCsewvyk2U9TsK8SJ4Dg==:",
+          "Signature-Agent": "g=\"https://agent.bot.goog\""
         }
       },
       "now": 1798500000,
@@ -95,6 +95,60 @@
         "keyid": "yQK96Nbjf-LYqGaTKckqs7ZjHc9WifsramxMQmWWLPo",
         "label": "sig1",
         "nonce": null
+      }
+    },
+    {
+      "name": "Google agent, dictionary member not covered",
+      "request": {
+        "method": "GET",
+        "url": "https://hashbin.org/@alice/notes",
+        "headers": {
+          "Signature-Input": "sig1=(\"@authority\");created=1798499990;expires=1798500290;keyid=\"yQK96Nbjf-LYqGaTKckqs7ZjHc9WifsramxMQmWWLPo\";alg=\"ed25519\";nonce=\"bm9uY2UtMDAx\";tag=\"web-bot-auth\"",
+          "Signature": "sig1=:bn40l1174u/Cy4c4tn2gBxOq6CE2TvpQ0hrT4oTHMLS2l3N6aY4hDalScdakYVZ860bs2FXqMIylCOBiAzLrBA==:",
+          "Signature-Agent": "g=\"https://agent.bot.goog\""
+        }
+      },
+      "now": 1798500000,
+      "expected": {
+        "ok": false,
+        "reason": "missing_component"
+      }
+    },
+    {
+      "name": "Google agent, covered member removed",
+      "request": {
+        "method": "GET",
+        "url": "https://hashbin.org/@alice/notes",
+        "headers": {
+          "Signature-Input": "sig1=(\"@authority\" \"signature-agent\";key=\"g\");created=1798499990;expires=1798500290;keyid=\"yQK96Nbjf-LYqGaTKckqs7ZjHc9WifsramxMQmWWLPo\";alg=\"ed25519\";nonce=\"bm9uY2UtMDAx\";tag=\"web-bot-auth\"",
+          "Signature": "sig1=:zpI6OgL2R0LscgJDRzkLdsvJjbii1VQdDQmVI4jsJb+qyz+h+8/xiRY5OHNeOJlUSV5Qzlqivv68VKGgUVcOBw==:",
+          "Signature-Agent": "h=\"https://agent.bot.goog\""
+        }
+      },
+      "now": 1798500000,
+      "expected": {
+        "ok": false,
+        "reason": "missing_component"
+      }
+    },
+    {
+      "name": "Google agent, a second member added",
+      "request": {
+        "method": "GET",
+        "url": "https://hashbin.org/@alice/notes",
+        "headers": {
+          "Signature-Input": "sig1=(\"@authority\" \"signature-agent\";key=\"g\");created=1798499990;expires=1798500290;keyid=\"yQK96Nbjf-LYqGaTKckqs7ZjHc9WifsramxMQmWWLPo\";alg=\"ed25519\";nonce=\"bm9uY2UtMDAx\";tag=\"web-bot-auth\"",
+          "Signature": "sig1=:zpI6OgL2R0LscgJDRzkLdsvJjbii1VQdDQmVI4jsJb+qyz+h+8/xiRY5OHNeOJlUSV5Qzlqivv68VKGgUVcOBw==:",
+          "Signature-Agent": "g=\"https://agent.bot.goog\", o=\"https://chatgpt.com\""
+        }
+      },
+      "now": 1798500000,
+      "expected": {
+        "ok": true,
+        "agent": "https://agent.bot.goog",
+        "keyid": "yQK96Nbjf-LYqGaTKckqs7ZjHc9WifsramxMQmWWLPo",
+        "label": "sig1",
+        "nonce": "bm9uY2UtMDAx"
       }
     },
     {

@@ -4,7 +4,9 @@ port of packages/verify/src/web-bot-auth.js that passes spec/vectors/web-bot-aut
 An agent browser signs "@authority" (and "signature-agent" when it sends that header) with
 Ed25519, tag "web-bot-auth", created/expires at most a day apart, and keyid the RFC 7638
 thumbprint of a key in its directory. Directories are passed in as data; fetching and caching them
-is the caller's job. A good signature proves which agent sent the request, not which person it
+is the caller's job. Signature-Agent may be an item ("https://chatgpt.com", covered as
+"signature-agent") or a dictionary (g="https://agent.bot.goog", covered as
+"signature-agent";key="g"). A good signature proves which agent sent the request, not which person it
 acts for."""
 import base64
 import hashlib
@@ -201,7 +203,19 @@ class _MissingComponent(Exception):
     pass
 
 
+def _serialize_id(c):
+    return f"{_quote(c[0])};key={_quote(c[1])}" if isinstance(c, tuple) else _quote(c)
+
+
 def _component(name, method, url, headers):
+    if isinstance(name, tuple):  # "signature-agent";key="<k>": that dictionary member, serialized
+        try:
+            member = _Reader(_header(headers, "signature-agent") or "").dictionary().get(name[1])
+        except _Malformed as error:
+            raise _MissingComponent() from error
+        if member is None or isinstance(member[0], list):
+            raise _MissingComponent()
+        return _serialize_value(member[0]) + _serialize_params(member[1])
     if name == "@method":
         return str(method).upper()
     if name == "@authority":
@@ -222,8 +236,8 @@ def _component(name, method, url, headers):
 
 def _signature_base(method, url, headers, components, params):
     parsed = urlsplit(url)
-    lines = [f"{_quote(c)}: {_component(c, method, parsed, headers)}" for c in components]
-    lines.append('"@signature-params": (' + " ".join(_quote(c) for c in components) + ")" + _serialize_params(params))
+    lines = [f"{_serialize_id(c)}: {_component(c, method, parsed, headers)}" for c in components]
+    lines.append('"@signature-params": (' + " ".join(_serialize_id(c) for c in components) + ")" + _serialize_params(params))
     return "\n".join(lines)
 
 
@@ -252,14 +266,17 @@ def verify_web_bot_auth(method, url, headers, directories, now=None, agents=None
     raw_input, raw_sigs = _header(headers, "signature-input"), _header(headers, "signature")
     if not raw_input or not raw_sigs:
         return _refuse("missing_headers")
-    agent = None
+    agent_item = agent_dict = None
     try:
         inputs = _Reader(raw_input).dictionary()
         signatures = _Reader(raw_sigs).dictionary()
         raw_agent = _header(headers, "signature-agent")
         if raw_agent is not None:
-            agent = _Reader(raw_agent).item()[0]
-            if type(agent) is not str:  # pylint: disable=unidiomatic-typecheck
+            try:
+                agent_item = _Reader(raw_agent).item()[0]
+            except _Malformed:
+                agent_dict = _Reader(raw_agent).dictionary()
+            if agent_dict is None and type(agent_item) is not str:  # pylint: disable=unidiomatic-typecheck
                 raise _Malformed()
     except _Malformed:
         return _refuse("malformed")
@@ -268,10 +285,19 @@ def verify_web_bot_auth(method, url, headers, directories, now=None, agents=None
         return _refuse("not_web_bot_auth")
     items, params = inputs[label]
     signature = signatures.get(label, (None, {}))[0]
-    if not isinstance(items, list) or not all(type(v) is str and not p for v, p in items) or not isinstance(signature, _Bytes):  # pylint: disable=unidiomatic-typecheck
+    if not isinstance(items, list) or not isinstance(signature, _Bytes):
         return _refuse("malformed")
-    components = [v for v, _ in items]
-    if any((c not in _COMPONENTS) if c.startswith("@") else not _HEADER_NAME.match(c) for c in components) or len(set(components)) != len(components):
+    components = []
+    for name, p in items:
+        if type(name) is not str or ((name not in _COMPONENTS) if name.startswith("@") else not _HEADER_NAME.match(name)):  # pylint: disable=unidiomatic-typecheck
+            return _refuse("malformed")
+        if not p:
+            components.append(name)
+        elif name == "signature-agent" and list(p) == ["key"] and type(p["key"]) is str:  # pylint: disable=unidiomatic-typecheck
+            components.append((name, p["key"]))
+        else:
+            return _refuse("malformed")
+    if len({_serialize_id(c) for c in components}) != len(components):
         return _refuse("malformed")
     alg = params.get("alg")
     if alg is not None and (type(alg) is not str or alg != "ed25519"):  # pylint: disable=unidiomatic-typecheck
@@ -285,7 +311,19 @@ def verify_web_bot_auth(method, url, headers, directories, now=None, agents=None
         return _refuse("expired")
     if created > now + WEB_BOT_AUTH_SKEW_S:
         return _refuse("not_yet_valid")
-    if "@authority" not in components or (agent is not None and "signature-agent" not in components):
+    # The agent is the Signature-Agent value the signature covers: the item, or the dictionary
+    # member named by the first covered "signature-agent";key=.
+    keyed = next((c for c in components if isinstance(c, tuple)), None)
+    agent, uncovered = None, False
+    if agent_item is not None:
+        agent, uncovered = (agent_item, False) if "signature-agent" in components else (None, True)
+    elif agent_dict is not None:
+        member = agent_dict.get(keyed[1]) if keyed else None
+        if member is not None and type(member[0]) is str:  # pylint: disable=unidiomatic-typecheck
+            agent = member[0]
+        else:
+            uncovered = True
+    if "@authority" not in components or uncovered:
         return _refuse("missing_component")
     if agent is None or agent not in agents:
         return _refuse("unknown_agent")

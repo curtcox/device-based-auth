@@ -6,8 +6,10 @@ package dbaverify
 // An agent browser signs "@authority" (and "signature-agent" when it sends that header) with
 // Ed25519, tag "web-bot-auth", created/expires at most a day apart, and keyid the RFC 7638
 // thumbprint of a key in its directory. Directories are passed in as data; fetching and caching
-// them is the caller's job. A good signature proves which agent sent the request, not which person
-// it acts for.
+// them is the caller's job. Signature-Agent may be an item ("https://chatgpt.com", covered as
+// "signature-agent") or a dictionary (g="https://agent.bot.goog", covered as
+// "signature-agent";key="g"). A good signature proves which agent sent the request, not which
+// person it acts for.
 
 import (
 	"crypto/ed25519"
@@ -318,7 +320,45 @@ func Ed25519Thumbprint(jwk Ed25519JWK) (string, error) {
 	return B64U(sum[:]), nil
 }
 
-func wbaComponent(name, method string, u *url.URL, header func(string) (string, bool)) (string, bool) {
+type wbaComp struct {
+	name, key string
+	keyed     bool
+}
+
+func (c wbaComp) id() string {
+	if c.keyed {
+		return sfQuote(c.name) + ";key=" + sfQuote(c.key)
+	}
+	return sfQuote(c.name)
+}
+
+func serializeParams(ps []sfParam) string {
+	var b strings.Builder
+	for _, p := range ps {
+		if p.value == true {
+			b.WriteString(";" + p.key)
+		} else {
+			b.WriteString(";" + p.key + "=" + sfSerialize(p.value))
+		}
+	}
+	return b.String()
+}
+
+func wbaComponent(c wbaComp, method string, u *url.URL, header func(string) (string, bool)) (string, bool) {
+	if c.keyed { // "signature-agent";key="<k>": that dictionary member, serialized
+		raw, _ := header("signature-agent")
+		dict, err := (&sfReader{t: raw}).dictionary()
+		if err != nil {
+			return "", false
+		}
+		for _, m := range dict {
+			if m.label == c.key && !m.isList {
+				return sfSerialize(m.value) + serializeParams(m.params), true
+			}
+		}
+		return "", false
+	}
+	name := c.name
 	switch name {
 	case "@method":
 		return strings.ToUpper(method), true
@@ -363,20 +403,28 @@ func VerifyWebBotAuth(method, rawURL string, header func(string) (string, bool),
 	if err != nil {
 		return refuse("malformed")
 	}
-	agent, hasAgent := "", false
+	agentItem, hasItem := "", false
+	var agentDict []*sfMember
 	if raw, ok := header("signature-agent"); ok {
 		r := &sfReader{t: raw}
 		r.ws()
 		var m sfMember
-		if err := r.member(&m); err != nil {
-			return refuse("malformed")
-		}
+		err := r.member(&m)
 		r.ws()
-		s, isStr := m.value.(string)
-		if r.i != len(r.t) || m.isList || !isStr {
-			return refuse("malformed")
+		if err != nil || r.i != len(r.t) {
+			if agentDict, err = (&sfReader{t: raw}).dictionary(); err != nil {
+				return refuse("malformed")
+			}
+			if agentDict == nil {
+				agentDict = []*sfMember{}
+			}
+		} else {
+			s, isStr := m.value.(string)
+			if m.isList || !isStr {
+				return refuse("malformed")
+			}
+			agentItem, hasItem = s, true
 		}
-		agent, hasAgent = s, true
 	}
 	var chosen *sfMember
 	for _, m := range inputs {
@@ -397,18 +445,26 @@ func VerifyWebBotAuth(method, rawURL string, header func(string) (string, bool),
 	if !chosen.isList || signature == "" {
 		return refuse("malformed")
 	}
-	components := make([]string, 0, len(chosen.inner))
+	components := make([]wbaComp, 0, len(chosen.inner))
 	seen := map[string]bool{}
 	for _, it := range chosen.inner {
 		c, ok := it.value.(string)
-		if !ok || len(it.params) > 0 || seen[c] {
+		if !ok || strings.HasPrefix(c, "@") && !wbaDerived[c] || !strings.HasPrefix(c, "@") && !headerName.MatchString(c) {
 			return refuse("malformed")
 		}
-		if strings.HasPrefix(c, "@") && !wbaDerived[c] || !strings.HasPrefix(c, "@") && !headerName.MatchString(c) {
+		comp := wbaComp{name: c}
+		if len(it.params) > 0 {
+			k, isStr := it.params[0].value.(string)
+			if c != "signature-agent" || len(it.params) != 1 || it.params[0].key != "key" || !isStr {
+				return refuse("malformed")
+			}
+			comp = wbaComp{name: c, key: k, keyed: true}
+		}
+		if seen[comp.id()] {
 			return refuse("malformed")
 		}
-		seen[c] = true
-		components = append(components, c)
+		seen[comp.id()] = true
+		components = append(components, comp)
 	}
 	if alg, ok := paramOf(chosen.params, "alg"); ok && alg != "ed25519" {
 		return refuse("unsupported_alg")
@@ -431,7 +487,25 @@ func VerifyWebBotAuth(method, rawURL string, header func(string) (string, bool),
 	if created > now+WebBotAuthSkewS {
 		return refuse("not_yet_valid")
 	}
-	if !seen["@authority"] || (hasAgent && !seen["signature-agent"]) {
+	// The agent is the Signature-Agent value the signature covers: the item, or the dictionary
+	// member named by the first covered "signature-agent";key=.
+	agent, hasAgent, uncovered := "", false, false
+	if hasItem {
+		agent, hasAgent, uncovered = agentItem, seen[`"signature-agent"`], !seen[`"signature-agent"`]
+	} else if agentDict != nil {
+		uncovered = true
+		for _, c := range components {
+			if c.keyed {
+				for _, m := range agentDict {
+					if s, isStr := m.value.(string); m.label == c.key && !m.isList && isStr {
+						agent, hasAgent, uncovered = s, true, false
+					}
+				}
+				break
+			}
+		}
+	}
+	if !seen[`"@authority"`] || uncovered {
 		return refuse("missing_component")
 	}
 	info, known := agents[agent]
@@ -459,18 +533,10 @@ func VerifyWebBotAuth(method, rawURL string, header func(string) (string, bool),
 		if !ok {
 			return refuse("missing_component")
 		}
-		lines = append(lines, sfQuote(c)+": "+v)
-		quoted[i] = sfQuote(c)
+		lines = append(lines, c.id()+": "+v)
+		quoted[i] = c.id()
 	}
-	var params strings.Builder
-	for _, p := range chosen.params {
-		if p.value == true {
-			params.WriteString(";" + p.key)
-		} else {
-			params.WriteString(";" + p.key + "=" + sfSerialize(p.value))
-		}
-	}
-	lines = append(lines, `"@signature-params": (`+strings.Join(quoted, " ")+")"+params.String())
+	lines = append(lines, `"@signature-params": (`+strings.Join(quoted, " ")+")"+serializeParams(chosen.params))
 	sig, err := base64.StdEncoding.DecodeString(string(signature))
 	if err != nil || len(key) != ed25519.PublicKeySize || !ed25519.Verify(ed25519.PublicKey(key), []byte(strings.Join(lines, "\n")), sig) {
 		return refuse("bad_signature")

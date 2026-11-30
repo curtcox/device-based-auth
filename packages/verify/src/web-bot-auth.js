@@ -8,8 +8,9 @@
  * thumbprint of a key in its directory (https://<agent>/.well-known/http-message-signatures-directory).
  * Fetching and caching directories is the caller's job: verification takes them as data, so it is
  * deterministic and the Python and Go ports pass the same vectors (spec/vectors/web-bot-auth.json).
- * Only the item form of Signature-Agent (`"https://chatgpt.com"`) is read. A good signature proves
- * which agent sent the request, never which person it acts for.
+ * Signature-Agent may be an item (`"https://chatgpt.com"`, covered as "signature-agent") or a
+ * dictionary (`g="https://agent.bot.goog"`, covered as "signature-agent";key="g"). A good
+ * signature proves which agent sent the request, never which person it acts for.
  */
 import { sha256b64u } from './jose.js';
 
@@ -90,9 +91,14 @@ function reader(text) {
 
 const quote = s => `"${s.replaceAll('\\', '\\\\').replaceAll('"', '\\"')}"`;
 const serializeValue = v => typeof v === 'string' ? quote(v) : typeof v === 'number' ? String(v) : typeof v === 'boolean' ? (v ? '?1' : '?0') : v.token;
+const serializeId = id => typeof id === 'object' ? `${quote(id.name)};key=${quote(id.key)}` : quote(id);
 const serializeParams = params => Object.entries(params).map(([k, v]) => v === true ? `;${k}` : `;${k}=${serializeValue(v)}`).join('');
 
 function componentValue(id, url, headers) {
+  if (typeof id === 'object') { // "signature-agent";key="<k>": that dictionary member, serialized
+    const member = reader(header(headers, 'signature-agent') ?? '').dictionary().get(id.key);
+    return member === undefined || Array.isArray(member.value) ? undefined : `${serializeValue(member.value)}${serializeParams(member.params)}`;
+  }
   switch (id) {
     case '@method': return null; // filled by the caller, who has the method
     case '@authority': return url.host.toLowerCase();
@@ -108,10 +114,10 @@ function signatureBase({ method, url, headers }, components, params) {
   const target = new URL(url);
   const lines = components.map(id => {
     const value = id === '@method' ? String(method).toUpperCase() : componentValue(id, target, headers);
-    if (value === undefined) throw Object.assign(new Error(`missing ${id}`), { reason: 'missing_component' });
-    return `${quote(id)}: ${value}`;
+    if (value === undefined) throw Object.assign(new Error('missing component'), { reason: 'missing_component' });
+    return `${serializeId(id)}: ${value}`;
   });
-  const signatureParams = `(${components.map(quote).join(' ')})${serializeParams(params)}`;
+  const signatureParams = `(${components.map(serializeId).join(' ')})${serializeParams(params)}`;
   return [...lines, `"@signature-params": ${signatureParams}`].join('\n');
 }
 
@@ -123,18 +129,20 @@ export async function ed25519Thumbprint(jwk) {
 
 /**
  * Sign a request as an agent (tests, fakes and the vectors): returns the Signature-Agent,
- * Signature-Input and Signature headers to add. `privateJwk` is an Ed25519 JWK with `d`.
+ * Signature-Input and Signature headers to add. `privateJwk` is an Ed25519 JWK with `d`; with
+ * `agentKey`, Signature-Agent is sent in the dictionary form under that key.
  */
-export async function signWebBotAuth({ method = 'GET', url, headers = {}, agent, privateJwk, created, expires, nonce, label = 'sig1', components }) {
+export async function signWebBotAuth({ method = 'GET', url, headers = {}, agent, agentKey, privateJwk, created, expires, nonce, label = 'sig1', components }) {
   const signed = { ...headers };
-  if (agent) signed['signature-agent'] = quote(agent);
-  const ids = components ?? ['@authority', ...(agent ? ['signature-agent'] : [])];
+  const agentValue = agent && (agentKey ? `${agentKey}=${quote(agent)}` : quote(agent));
+  if (agent) signed['signature-agent'] = agentValue;
+  const ids = components ?? ['@authority', ...(agent ? [agentKey ? { name: 'signature-agent', key: agentKey } : 'signature-agent'] : [])];
   const params = { created, expires, keyid: await ed25519Thumbprint(privateJwk), alg: 'ed25519', ...(nonce ? { nonce } : {}), tag: WEB_BOT_AUTH_TAG };
   const base = signatureBase({ method, url, headers: signed }, ids, params);
   const key = await crypto.subtle.importKey('jwk', { kty: 'OKP', crv: 'Ed25519', x: privateJwk.x, d: privateJwk.d }, { name: 'Ed25519' }, false, ['sign']);
   const signature = new Uint8Array(await crypto.subtle.sign('Ed25519', key, encoder.encode(base)));
-  const out = { 'Signature-Input': `${label}=(${ids.map(quote).join(' ')})${serializeParams(params)}`, Signature: `${label}=:${btoa(String.fromCharCode(...signature))}:` };
-  if (agent) out['Signature-Agent'] = quote(agent);
+  const out = { 'Signature-Input': `${label}=(${ids.map(serializeId).join(' ')})${serializeParams(params)}`, Signature: `${label}=:${btoa(String.fromCharCode(...signature))}:` };
+  if (agent) out['Signature-Agent'] = agentValue;
   return out;
 }
 
@@ -153,27 +161,45 @@ export async function verifyWebBotAuth(request, { directories = {}, now = Math.f
   const input = header(headers, 'signature-input');
   const sigs = header(headers, 'signature');
   if (!input || !sigs) return refuse('missing_headers');
-  let inputs, signatures, agentHeader;
+  let inputs, signatures, agentItem, agentDict;
+  const rawAgent = header(headers, 'signature-agent');
   try {
     inputs = reader(input).dictionary();
     signatures = reader(sigs).dictionary();
-    const raw = header(headers, 'signature-agent');
-    if (raw != null) { agentHeader = reader(raw).item().value; if (typeof agentHeader !== 'string') throw new Error('not a string'); }
   } catch { return refuse('malformed'); }
+  if (rawAgent != null) {
+    try { agentItem = reader(rawAgent).item().value; } catch {
+      try { agentDict = reader(rawAgent).dictionary(); } catch { return refuse('malformed'); }
+    }
+    if (agentItem !== undefined && typeof agentItem !== 'string') return refuse('malformed');
+  }
   const label = [...inputs.keys()].find(k => inputs.get(k).params.tag === WEB_BOT_AUTH_TAG);
   if (!label) return refuse('not_web_bot_auth');
   const { value: items, params } = inputs.get(label);
   const signature = signatures.get(label)?.value;
-  if (!Array.isArray(items) || !items.every(c => typeof c.value === 'string' && !Object.keys(c.params).length) || !signature?.bytes) return refuse('malformed');
-  const components = items.map(c => c.value);
-  if (components.some(c => c.startsWith('@') ? !COMPONENTS.has(c) : !/^[a-z0-9!#$%&'*+\-.^_`|~]+$/.test(c)) || new Set(components).size !== components.length) return refuse('malformed');
+  if (!Array.isArray(items) || !signature?.bytes) return refuse('malformed');
+  const components = [];
+  for (const { value: name, params: p } of items) {
+    const keys = Object.keys(p);
+    if (typeof name !== 'string' || (name.startsWith('@') ? !COMPONENTS.has(name) : !/^[a-z0-9!#$%&'*+\-.^_`|~]+$/.test(name))) return refuse('malformed');
+    if (!keys.length) components.push(name);
+    else if (name === 'signature-agent' && keys.length === 1 && typeof p.key === 'string') components.push({ name, key: p.key });
+    else return refuse('malformed');
+  }
+  if (new Set(components.map(serializeId)).size !== components.length) return refuse('malformed');
   if (params.alg !== undefined && params.alg !== 'ed25519') return refuse('unsupported_alg');
   const { created, expires, keyid } = params;
   if (!Number.isSafeInteger(created) || !Number.isSafeInteger(expires) || typeof keyid !== 'string') return refuse('missing_param');
   if (expires <= created || expires - created > WEB_BOT_AUTH_MAX_VALIDITY_S) return refuse('validity_too_long');
   if (now >= expires) return refuse('expired');
   if (created > now + WEB_BOT_AUTH_SKEW_S) return refuse('not_yet_valid');
-  if (!components.includes('@authority') || (agentHeader !== undefined && !components.includes('signature-agent'))) return refuse('missing_component');
+  // The agent is the Signature-Agent value the signature covers: the item, or the dictionary
+  // member named by the first covered "signature-agent";key=.
+  const keyed = components.find(c => typeof c === 'object');
+  let agentHeader;
+  if (agentItem !== undefined) agentHeader = components.includes('signature-agent') ? agentItem : null;
+  else if (agentDict) { const member = keyed && agentDict.get(keyed.key); agentHeader = member && typeof member.value === 'string' ? member.value : null; }
+  if (!components.includes('@authority') || agentHeader === null) return refuse('missing_component');
   if (agentHeader === undefined || !Object.hasOwn(agents, agentHeader)) return refuse('unknown_agent');
   let jwk;
   for (const k of directories[agentHeader]?.keys ?? []) {
