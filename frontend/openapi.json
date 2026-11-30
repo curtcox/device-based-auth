@@ -8597,6 +8597,67 @@
 				"x-billable": "broker_fee"
 			}
 		},
+		"/api/v1/provenance": {
+			"post": {
+				"operationId": "post_api_v1_provenance",
+				"summary": "A provenance statement (VX12, spec/provenance.md): POST { site, content: { sha256, size?, media_type? }, source: { kind, …members } } returns { statement, payload }, a dba-provenance+jwt signed by the issuer naming this account as publisher, asserted_by publisher (DBA checks the format, not the source). Needs provenance:sign; charges provenance_sign. Verify with verifyProvenance. D37 price: 503 prices_pending outside local mode until settled.",
+				"x-access": "provenance:sign",
+				"security": [
+					{
+						"ApiKey": []
+					},
+					{
+						"Session": []
+					},
+					{
+						"DeviceCredential": []
+					}
+				],
+				"parameters": [
+					{
+						"name": "dry_run",
+						"in": "query",
+						"schema": {
+							"enum": [
+								"1"
+							]
+						},
+						"description": "1: only quote the price (op provenance_sign) and, for callers with account:read, the balance and whether it suffices. Nothing else happens."
+					}
+				],
+				"responses": {
+					"200": {
+						"$ref": "#/components/responses/Billed"
+					},
+					"400": {
+						"$ref": "#/components/responses/E400"
+					},
+					"401": {
+						"$ref": "#/components/responses/E401"
+					},
+					"402": {
+						"$ref": "#/components/responses/E402"
+					},
+					"403": {
+						"$ref": "#/components/responses/E403"
+					},
+					"404": {
+						"$ref": "#/components/responses/E404"
+					},
+					"409": {
+						"$ref": "#/components/responses/E409"
+					},
+					"429": {
+						"$ref": "#/components/responses/E429"
+					},
+					"503": {
+						"$ref": "#/components/responses/E503"
+					}
+				},
+				"description": "Requires scope `provenance:sign` (API key), a signed-in session, or a device credential with `dba:provenance:sign`.",
+				"x-billable": "provenance_sign"
+			}
+		},
 		"/api/v1/ssf/{provider}": {
 			"post": {
 				"operationId": "post_api_v1_ssf_provider",

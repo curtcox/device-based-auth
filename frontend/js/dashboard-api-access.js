@@ -18,6 +18,7 @@ const SCOPES = {
   'audiences:read': 'Read registered audiences.',
   'audiences:write': 'Register and change audiences you own.',
   authorize: 'Ask for online authorization decisions for audiences you own (paid from the balance).',
+  'provenance:sign': 'Get signed provenance statements for content you publish.',
   'models:invoke': 'Call AI models through your provider links (the broker fee is paid from the balance).'
 };
 

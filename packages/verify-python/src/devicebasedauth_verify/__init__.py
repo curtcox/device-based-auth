@@ -17,6 +17,8 @@ from .jose import (b64u, decode_jws, export_public_jwk, generate_key_pair, impor
                    jwk_thumbprint, public_jwk, sha256_b64u, sign_jws, unb64u, unb64u_json, verify_jws)
 from .standard_webhooks import (STANDARD_WEBHOOK_TOLERANCE_S, new_webhook_secret, sign_standard_webhook,
                                 verify_standard_webhook)
+from .provenance import (PROVENANCE_ASSERTED_BY, PROVENANCE_KINDS, PROVENANCE_TYP, provenance_made_with,
+                         validate_provenance_payload, verify_provenance)
 from .web_bot_auth import (KNOWN_AGENTS, WEB_BOT_AUTH_DIRECTORY_PATH, WEB_BOT_AUTH_MAX_VALIDITY_S, WEB_BOT_AUTH_SKEW_S,
                            WEB_BOT_AUTH_TAG, ed25519_thumbprint, verify_web_bot_auth)
 from .subjects import SUBJECT_PROVIDERS, requested_subjects, subject_claims
@@ -120,4 +122,10 @@ __all__ = [
     "WEB_BOT_AUTH_TAG",
     "ed25519_thumbprint",
     "verify_web_bot_auth",
+    "PROVENANCE_ASSERTED_BY",
+    "PROVENANCE_KINDS",
+    "PROVENANCE_TYP",
+    "provenance_made_with",
+    "validate_provenance_payload",
+    "verify_provenance",
 ]

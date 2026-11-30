@@ -370,6 +370,21 @@ decisions made while building (change them there if they turn out wrong).
   the agent on the actions agents may take (needs the agent carried into each DO operation); the
   same rule on hashbin, cronly and subetha (their repos); whether ChatGPT's cloud browser signs
   the page's own fetch() calls as well as navigations (live check).
+- **2026-11-30, provenance statements (VX12, VX14 vectors).** `spec/provenance.md`: a
+  `dba-provenance+jwt` JWS by the issuer key with `aud` (the site), `sub` (the publishing account),
+  `jti` (`prv_…`), `iat` (no expiry), `content` (`sha256`, optional `size` and `media_type`) and
+  `source` (`kind`, `asserted_by` publisher|workload|proxy, and the kind's members; nothing else
+  allowed). Kinds: `upload`, `github.commit|release|gist|actions`, `claude.artifact|file`,
+  `chatgpt.work|site`, `codex`, `microsoft.onedrive|sharepoint|word|excel|powerpoint`,
+  `google.drive|docs|sheets|slides|photos`, `google.ai_studio`, `gemini.canvas`, each with what
+  made it ("Made with Claude"). `verifyProvenance` / `verify_provenance` / `VerifyProvenance` pass
+  `spec/vectors/provenance.json` (25 cases, signed once by `scripts/generate-provenance-vectors.mjs`
+  with the TEST-ONLY issuer key of credentials.json). `POST /api/v1/provenance` (scope
+  `provenance:sign`, new first-party action, seed v9) signs publisher-asserted statements;
+  `provenance_sign` 10 µ$ (floor 7), D37 proposal, so 503 `prices_pending` in production. Not yet:
+  `proxy` statements (wait on the GH1 proxy and the vendor import paths), `workload` statements
+  from the Actions path (`hashbin-publish`), hashbin showing and storing them (its repo), the
+  source adapters, sync, living documents and enhance.
 - **Next (VX7)**: G6 roster adapters (wave 2). **Next (VX6/AN10, VX8)**: live round trips with
   Claude (EMA, the gateway); validating the plugin builds with each vendor's tools.
 - **Next (other)**: a live round trip with Claude; a live `setup-dba` run; the sibling half of the

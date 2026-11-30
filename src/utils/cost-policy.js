@@ -203,6 +203,10 @@ export const OPERATIONS = Object.freeze({
   // answer passed through (no CPU per byte beyond the copy, ~2 ms). Tokens are the link owner's
   // own vendor bill. Members: claude_broker (Anthropic link); later openai_broker, foundry, gemini.
   broker_fee: withNonceChallenge({ workerRequests: 2, doRequests: 2, rowWrites: 5, cpuMs: 28, storageKBMonths: 0, r2ClassA: 0 }),
+  // provenance_sign (VX12, one statement): authentication (with the rate limit), the charge on the
+  // balance row and the day's aggregate (with the month summary archive on a new day: 3 rows),
+  // validating the payload and one ES256 signature (~4 ms). Nothing is stored.
+  provenance_sign: withNonceChallenge({ workerRequests: 1, doRequests: 1, rowWrites: 3, cpuMs: 8, storageKBMonths: 0, r2ClassA: 0 }),
   workload_exchange: { workerRequests: 4, doRequests: 23, rowWrites: 30, cpuMs: 98, storageKBMonths: 6 * 13, r2ClassA: 1 }
 });
 
