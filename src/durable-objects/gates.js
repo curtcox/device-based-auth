@@ -14,11 +14,20 @@ import { matchStep, otpauthUri, base32 } from '../services/totp.js';
 import { creationOptions, verifyRegistration, rpIdFor, WebAuthnError } from '../services/webauthn.js';
 import { activeSigner, issuerName } from '../services/issuer.js';
 import { cleanVendorInput } from '../services/vendors.js';
+import { ORG_REQUIREMENTS, validateOrgRequirements } from '../../packages/verify/src/org-requirements.js';
 
 /** Gates an account may register (the built-in `owner` gate is not stored). */
 export const MAX_GATES = 20;
-/** Kinds that can be registered today; G5–G8 add webhook, duo and okta-verify. */
-export const STORED_KINDS = Object.freeze(['dba-device', 'totp', 'webauthn', 'webhook', 'duo', 'okta-verify']);
+/** Kinds an account can register (`group`: local only until its answers are counted, G4). */
+export const STORED_KINDS = Object.freeze(['dba-device', 'totp', 'webauthn', 'webhook', 'duo', 'okta-verify', 'group']);
+/**
+ * Group gates (STATUS B17 VX7, todo/group_gate.md): approvals by n members of a vendor group,
+ * through their own accounts. Providers with groups and rosters; at most this many approvers.
+ */
+export const GROUP_PROVIDERS = Object.freeze(['github', 'entra', 'google']);
+export const GROUP_MAX_N = 5;
+/** Until G4 counts members' answers, group gates exist only on a local server. */
+export const groupGatesAvailable = env => env.ENVIRONMENT === 'local';
 /** Push MFA vendors: DBA starts a push and polls for the answer. */
 export const VENDOR_KINDS = Object.freeze(['duo', 'okta-verify']);
 /** typ of the signed gate request DBA posts to a webhook gate (spec/events.md §6). */
@@ -66,6 +75,7 @@ export function visibleGate(gate) {
     ...(gate.kind === 'webhook' ? { url: gate.url, public_jwk: gate.public_jwk } : {}),
     ...(gate.kind === 'duo' ? { api_host: gate.api_host, integration_key: gate.integration_key, username: gate.username } : {}),
     ...(gate.kind === 'okta-verify' ? { org_url: gate.org_url, user_id: gate.user_id, factor_id: gate.factor_id } : {}),
+    ...(gate.kind === 'group' ? { provider: gate.provider, org: gate.org, ...(gate.group ? { group: gate.group } : {}), n: gate.n, exclude_owner: gate.exclude_owner } : {}),
     created_at: gate.created_at, ...(gate.activated_at ? { activated_at: gate.activated_at } : {})
   };
 }
@@ -98,6 +108,7 @@ export function cleanGateInput(body, env = {}) {
     return { kind: body.kind, label, device_id: body.device_id };
   }
   if (VENDOR_KINDS.includes(body.kind)) return { kind: body.kind, label, ...cleanVendorInput(body) };
+  if (body.kind === 'group') return { kind: body.kind, label, ...cleanGroupGate(body, env) };
   if (body.kind === 'webhook') {
     let key;
     try { key = publicJwk(body.public_jwk); } catch { assert(false, 'invalid_gate', 'public_jwk must be the P-256 public key (JWK) your service signs late answers with'); }
@@ -108,6 +119,22 @@ export function cleanGateInput(body, env = {}) {
     return { kind: body.kind, label, user_verification: body.user_verification ?? 'preferred' };
   }
   return { kind: body.kind, label };
+}
+
+/**
+ * A group gate's target: { provider, org, group?, n, exclude_owner }. org and group use the id
+ * forms of `require.<provider>` (spec/evaluation.md §3.6a); no group means any member of the org.
+ */
+export function cleanGroupGate(body, env = {}) {
+  assert(groupGatesAvailable(env), 'gate_kind_not_available', 'Group gates are not available yet on this server', 400);
+  assert(GROUP_PROVIDERS.includes(body.provider), 'invalid_gate', `provider must be one of ${GROUP_PROVIDERS.join(', ')}`);
+  const spec = ORG_REQUIREMENTS[body.provider];
+  const errors = [];
+  validateOrgRequirements({ [body.provider]: { [spec.org[0]]: body.org, ...(body.group !== undefined ? { [spec.group[0]]: body.group } : {}) } }, 'gate', errors);
+  assert(!errors.length, 'invalid_gate', errors[0]?.replace(`gate.${body.provider}.${spec.org[0]}`, 'org').replace(`gate.${body.provider}.${spec.group[0]}`, 'group'));
+  assert(Number.isSafeInteger(body.n ?? 1) && (body.n ?? 1) >= 1 && (body.n ?? 1) <= GROUP_MAX_N, 'invalid_gate', `n must be 1–${GROUP_MAX_N} (how many members must approve)`);
+  assert(body.exclude_owner === undefined || typeof body.exclude_owner === 'boolean', 'invalid_gate', 'exclude_owner must be true or false');
+  return { provider: body.provider, org: body.org, ...(body.group !== undefined ? { group: body.group } : {}), n: body.n ?? 1, exclude_owner: body.exclude_owner ?? true };
 }
 
 /**
@@ -126,6 +153,12 @@ export async function createGate(tx, input, now, { env, account }) {
     gate.device_id = input.device_id; gate.state = 'active';
   } else if (input.kind === 'webhook') {
     gate.url = input.url; gate.public_jwk = input.public_jwk; gate.state = 'active';
+  } else if (input.kind === 'group') {
+    // Only a member may point a gate at an organisation's people (todo/group_gate.md decision 4):
+    // one of this account's linked identities holds a live membership record of the org.
+    const member = [...(await tx.list({ prefix: 'mbr:' })).values()].some(r => r.provider === input.provider && r.org === input.org && r.group === undefined && r.member && r.expires_at > now);
+    assert(member, 'not_a_member', `None of your linked ${input.provider} identities is a member of that organisation; link one that is first`, 403);
+    Object.assign(gate, { provider: input.provider, org: input.org, ...(input.group !== undefined ? { group: input.group } : {}), n: input.n, exclude_owner: input.exclude_owner, state: 'active' });
   } else if (VENDOR_KINDS.includes(input.kind)) {
     // The vendor's secret (Duo secret key, Okta API token) is sealed and never returned (plan §7).
     assert(env.GATE_SEALING_KEYS, 'gate_kind_unavailable', 'Duo and Okta gates are not available on this server (no sealing key configured)', 503);

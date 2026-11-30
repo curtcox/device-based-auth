@@ -5,6 +5,7 @@ import { requireRecentSignIn } from '../auth/reverify.js';
 import { cleanGateInput, signGateTest, postGateEvent } from '../durable-objects/gates.js';
 import { price } from '../utils/pricing.js';
 import { verifyToken } from '../auth/tokens.js';
+import { rosterName } from '../services/rosters.js';
 
 /**
  * The account's gates (STATUS B7): GET lists them (with the built-in owner gate), POST adds one,
@@ -12,13 +13,42 @@ import { verifyToken } from '../auth/tokens.js';
  * be able to swap a phone's gate for its own device.
  */
 export async function gates(route, request, env, auth) {
-  if (request.method === 'GET') return rpc(env.ACCOUNTS, auth.account, 'list-gates');
+  if (request.method === 'GET') return withRosterCounts(env, await rpc(env.ACCOUNTS, auth.account, 'list-gates'));
   if (new URL(request.url).pathname.endsWith('/test')) return testGate(route, env, auth);
   requireRecentSignIn(auth, 'change your gates');
   if (request.method === 'DELETE') return rpc(env.ACCOUNTS, auth.account, 'delete-gate', { id: route.params.id });
   if (route.params.id) return rpc(env.ACCOUNTS, auth.account, 'activate-gate', { id: route.params.id, body: await readJson(request, 16384), account: auth.account });
   const input = cleanGateInput(await readJson(request, 8192), env);
+  if (input.kind === 'group') await checkRoster(env, input);
   return rpc(env.ACCOUNTS, auth.account, 'create-gate', { input, account: auth.account });
+}
+
+/**
+ * A group gate needs the organisation's roster (todo/group_gate.md decision 5): DBA knows an
+ * organisation's people only once its admin let DBA read them, and a group no one is known to
+ * be in could never approve anything.
+ */
+async function checkRoster(env, input) {
+  const counts = await rpc(env.ROSTERS, rosterName(input.provider, input.org), 'roster-counts', { group: input.group ?? '' });
+  assert(counts.identities > 0, 'roster_unavailable', ROSTER_CONSENT[input.provider], 409);
+  assert(counts.members > 0, 'unknown_group', 'DBA knows no members of that group; check its id', 409);
+}
+
+const ROSTER_CONSENT = {
+  github: 'DBA cannot see that organisation\'s members yet: an organisation owner has to install the devicebasedauth.org GitHub App with members read access',
+  entra: 'DBA cannot see that tenant\'s groups yet: a tenant administrator has to grant devicebasedauth.org admin consent to read groups',
+  google: 'DBA cannot see that Workspace\'s groups yet: a Workspace administrator has to give devicebasedauth.org read access to groups'
+};
+
+/** Group gates show how many members their roster knows (counts only: no route lists names). */
+async function withRosterCounts(env, list) {
+  const items = [];
+  for (const gate of list.items) {
+    if (gate.kind !== 'group') { items.push(gate); continue; }
+    const counts = await rpc(env.ROSTERS, rosterName(gate.provider, gate.org), 'roster-counts', { group: gate.group ?? '' });
+    items.push({ ...gate, members: counts.members });
+  }
+  return { ...list, items };
 }
 
 /**

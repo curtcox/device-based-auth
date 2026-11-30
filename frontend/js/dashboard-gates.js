@@ -77,7 +77,7 @@ export async function approvals(_arg, current) {
 // ---------------------------------------------------------------------------------------------
 // Gates (STATUS B7): devices and factors that approve requests named in require.gates
 
-const GATE_KINDS = { owner: 'Account owner', 'dba-device': 'Device', totp: 'Authenticator app (TOTP)', webauthn: 'Security key or passkey', webhook: 'Approval service (webhook)', duo: 'Duo Push', 'okta-verify': 'Okta Verify push' };
+const GATE_KINDS = { owner: 'Account owner', 'dba-device': 'Device', totp: 'Authenticator app (TOTP)', webauthn: 'Security key or passkey', webhook: 'Approval service (webhook)', duo: 'Duo Push', 'okta-verify': 'Okta Verify push', group: 'Members of a vendor group' };
 
 /** Send a webhook gate a signed gate.test message and say what its service answered. */
 function testGateButton(gate) {

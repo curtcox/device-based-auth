@@ -35,6 +35,9 @@ export class RosterDO {
             const row = await tx.get(memberKey(args.group ?? '', args.identity));
             return row && row.expires_at > now ? { member: true, ...row } : { member: false };
           }
+          case 'roster-counts':
+            // How many identities the roster knows, and rows of one group (for group gates).
+            return { identities: (await tx.get('identities')) ?? 0, members: (await tx.get(`g:${args.group ?? ''}`)) ?? 0 };
           case 'roster-members': {
             // Live members of one group, at most `listed` of them (G3's eligible approvers).
             const prefix = `m:${args.group ?? ''}|`;

@@ -60,7 +60,7 @@ var (
 var GateLimits = struct{ Entries, Gates, MinTimeout, MaxTimeout, DefaultTimeout, MaxReuse int }{3, 5, 10, 86400, 300, 3600}
 
 // GateKinds are the gate kinds an audience policy can name; "owner" is the built-in step-up approver.
-var GateKinds = []string{"owner", "dba-device", "totp", "webauthn", "webhook", "duo", "okta-verify"}
+var GateKinds = []string{"owner", "dba-device", "totp", "webauthn", "webhook", "duo", "okta-verify", "group"}
 
 // GateEntry is one entry of require.gates with defaults filled in: one allow from any of its
 // gates satisfies it; with no answer by TimeoutS it settles as OnTimeout.

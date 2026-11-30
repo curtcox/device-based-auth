@@ -230,6 +230,10 @@ export async function answerRequest(tx, req, { entry: entryIndex, gate: gateId, 
     // The factor is the authentication: whoever holds the authenticator app or the security key
     // answers, signed in or not (plan §4.3). Each wrong try counts against the gate.
     await checkFactor(tx, gate, req, index, decision, proof, now, factors);
+  } else {
+    // A group gate is answered by its members through their own accounts (todo/group_gate.md
+    // G4); until then, and for any kind this engine does not know, nobody answers it here.
+    assert(false, 'not_the_gate', `Gate ${gate.id} (${gate.kind}) cannot be answered this way`, 403);
   }
   if (SIGN_IN_LIKE.has(req.purpose)) {
     // Allow-on-timeout entries are never answered by the person signing in (plan §2): there,

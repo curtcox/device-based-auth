@@ -136,7 +136,7 @@ export class AccountGates {
   async op_create_gate({ input, account }, now) {
     const { gate, setup } = await this.tx(async tx => {
       const created = await createGate(tx, input, now, { env: this.env, account });
-      await this.audit(tx, now, 'gate.created', { id: created.gate.id, kind: created.gate.kind, ...(created.gate.device_id ? { device_id: created.gate.device_id } : {}), ...(created.gate.url ? { url: created.gate.url } : {}) });
+      await this.audit(tx, now, 'gate.created', { id: created.gate.id, kind: created.gate.kind, ...(created.gate.device_id ? { device_id: created.gate.device_id } : {}), ...(created.gate.url ? { url: created.gate.url } : {}), ...(created.gate.kind === 'group' ? { provider: created.gate.provider, org: created.gate.org, group: created.gate.group, n: created.gate.n } : {}) });
       return created;
     });
     if (gate.state === 'active') await this.announceGate(gate, now);

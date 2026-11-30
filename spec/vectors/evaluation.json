@@ -3444,7 +3444,8 @@
         "gate_kinds": {
           "gate_PHONE0001": "dba-device",
           "gate_YUBIKEY01": "webauthn",
-          "gate_TOTPAPP01": "totp"
+          "gate_TOTPAPP01": "totp",
+          "gate_RELEASE01": "group"
         }
       },
       "expected": {
@@ -3493,7 +3494,8 @@
         "gate_kinds": {
           "gate_PHONE0001": "dba-device",
           "gate_YUBIKEY01": "webauthn",
-          "gate_TOTPAPP01": "totp"
+          "gate_TOTPAPP01": "totp",
+          "gate_RELEASE01": "group"
         }
       },
       "expected": {
@@ -3540,7 +3542,8 @@
         "gate_kinds": {
           "gate_PHONE0001": "dba-device",
           "gate_YUBIKEY01": "webauthn",
-          "gate_TOTPAPP01": "totp"
+          "gate_TOTPAPP01": "totp",
+          "gate_RELEASE01": "group"
         }
       },
       "expected": {
@@ -3593,7 +3596,8 @@
         "gate_kinds": {
           "gate_PHONE0001": "dba-device",
           "gate_YUBIKEY01": "webauthn",
-          "gate_TOTPAPP01": "totp"
+          "gate_TOTPAPP01": "totp",
+          "gate_RELEASE01": "group"
         }
       },
       "expected": {
@@ -3669,7 +3673,8 @@
         "gate_kinds": {
           "gate_PHONE0001": "dba-device",
           "gate_YUBIKEY01": "webauthn",
-          "gate_TOTPAPP01": "totp"
+          "gate_TOTPAPP01": "totp",
+          "gate_RELEASE01": "group"
         }
       },
       "expected": {
@@ -3711,7 +3716,151 @@
         "gate_kinds": {
           "gate_PHONE0001": "dba-device",
           "gate_YUBIKEY01": "webauthn",
-          "gate_TOTPAPP01": "totp"
+          "gate_TOTPAPP01": "totp",
+          "gate_RELEASE01": "group"
+        }
+      },
+      "expected": {
+        "allow": false,
+        "grant_index": null,
+        "reasons": [
+          [
+            "gate_required"
+          ]
+        ]
+      }
+    },
+    {
+      "name": "an audience can accept only group gates",
+      "grants": [
+        {
+          "actions": [
+            "hashbin:content:write"
+          ],
+          "require": {
+            "gates": [
+              {
+                "any": [
+                  "gate_RELEASE01"
+                ]
+              }
+            ]
+          }
+        }
+      ],
+      "context": {
+        "now": 1795014000,
+        "action": "hashbin:content:write",
+        "resource": "doc-1",
+        "online": true,
+        "policy": {
+          "gates": {
+            "require": true,
+            "kinds": [
+              "group"
+            ]
+          }
+        },
+        "gate_kinds": {
+          "gate_PHONE0001": "dba-device",
+          "gate_YUBIKEY01": "webauthn",
+          "gate_TOTPAPP01": "totp",
+          "gate_RELEASE01": "group"
+        }
+      },
+      "expected": {
+        "allow": true,
+        "grant_index": 0,
+        "reasons": [
+          []
+        ]
+      }
+    },
+    {
+      "name": "a group-only audience refuses another kind of gate",
+      "grants": [
+        {
+          "actions": [
+            "hashbin:content:write"
+          ],
+          "require": {
+            "gates": [
+              {
+                "any": [
+                  "gate_YUBIKEY01"
+                ]
+              }
+            ]
+          }
+        }
+      ],
+      "context": {
+        "now": 1795014000,
+        "action": "hashbin:content:write",
+        "resource": "doc-1",
+        "online": true,
+        "policy": {
+          "gates": {
+            "require": true,
+            "kinds": [
+              "group"
+            ]
+          }
+        },
+        "gate_kinds": {
+          "gate_PHONE0001": "dba-device",
+          "gate_YUBIKEY01": "webauthn",
+          "gate_TOTPAPP01": "totp",
+          "gate_RELEASE01": "group"
+        }
+      },
+      "expected": {
+        "allow": false,
+        "grant_index": null,
+        "reasons": [
+          [
+            "gate_required"
+          ]
+        ]
+      }
+    },
+    {
+      "name": "a group-only audience refuses an entry mixing a group gate with another kind",
+      "grants": [
+        {
+          "actions": [
+            "hashbin:content:write"
+          ],
+          "require": {
+            "gates": [
+              {
+                "any": [
+                  "gate_RELEASE01",
+                  "owner"
+                ]
+              }
+            ]
+          }
+        }
+      ],
+      "context": {
+        "now": 1795014000,
+        "action": "hashbin:content:write",
+        "resource": "doc-1",
+        "online": true,
+        "policy": {
+          "gates": {
+            "require": true,
+            "kinds": [
+              "group"
+            ]
+          }
+        },
+        "gate_kinds": {
+          "gate_PHONE0001": "dba-device",
+          "gate_YUBIKEY01": "webauthn",
+          "gate_TOTPAPP01": "totp",
+          "gate_RELEASE01": "group"
         }
       },
       "expected": {

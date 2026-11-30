@@ -232,4 +232,16 @@ and `dave` are the team), the same way the membership cache is.
   identity's own tenant; rosters are not pruned by an alarm (expired rows are ignored when read
   and replaced when written; the bounds count them until then). **Ops**: add the `RosterDO`
   namespace id to `COST_SAFETY_DO_NAMESPACES` once the deploy has created it.
-- **Next**: G2, the `group` gate kind.
+- **2026-11-29, G2.** `group` is in `GATE_KINDS` in the three verifiers, with vectors for an
+  audience that accepts only group gates. `cleanGroupGate` and `createGate` in
+  `src/durable-objects/gates.js` (provider github/entra/google, org and group in the
+  `require.<provider>` id forms, `n` 1–5 default 1, `exclude_owner` default true); the route
+  (`src/api/gates.js`) refuses `roster_unavailable` (409, naming the consent the org admin gives)
+  and `unknown_group` (409, a group with no known member), and the account refuses
+  `not_a_member` (403) unless one of its live membership records is of that org. `GET
+  /api/v1/gates` adds each group gate's roster `members` count (unbilled, like the rest of the
+  route: at most 20 roster reads). `answerRequest` now refuses any kind it has no branch for, so a
+  group gate cannot be answered by the owner or anyone else before G4. **Group gates are
+  creatable only where `ENVIRONMENT` is `local`** (`groupGatesAvailable`) until G4 counts
+  members' answers; G4 removes that. Tests: `src/group-gates.test.js`.
+- **Next**: G3, invites.

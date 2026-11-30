@@ -15,7 +15,8 @@ const DROID_APP = `android:io.example.app:${'ab'.repeat(32)}`;
 const PHONE = 'gate_PHONE0001'; const KEY = 'gate_YUBIKEY01';
 const CONFIRMED = { iat: WED_1500Z - 3600, exp: WED_1500Z + 3600, by_timeout: false };
 const GATED = { gates: { require: true, kinds: ['webauthn', 'dba-device'] } };
-const KINDS = { [PHONE]: 'dba-device', [KEY]: 'webauthn', gate_TOTPAPP01: 'totp' };
+const KINDS = { [PHONE]: 'dba-device', [KEY]: 'webauthn', gate_TOTPAPP01: 'totp', gate_RELEASE01: 'group' };
+const TEAM_ONLY = { gates: { require: true, kinds: ['group'] } };
 const DROID = { format: 'android-key', security_level: 'strongbox', verified_boot: 'verified', device_locked: true, app_id: DROID_APP };
 
 export const cases = [
@@ -132,6 +133,9 @@ export const cases = [
   ['step-up counts as an owner gate for audience policy', [{ actions: W, require: { step_up: true } }], ctx({ online: true, policy: { gates: { require: true, kinds: ['owner'] } } }), true, 0, [[]]],
   ['an audience policy without kinds accepts any gate', [{ actions: W, require: { gates: [{ any: ['gate_TOTPAPP01'] }] } }], ctx({ online: true, policy: { gates: { require: true } }, gate_kinds: KINDS }), true, 0, [[]]],
   ['a gate of unknown kind does not satisfy an audience policy', [{ actions: W, require: { gates: [{ any: ['gate_UNKNOWN01'] }] } }], ctx({ online: true, policy: { gates: { require: true } }, gate_kinds: KINDS }), false, null, [['gate_required']]],
+  ['an audience can accept only group gates', [{ actions: W, require: { gates: [{ any: ['gate_RELEASE01'] }] } }], ctx({ online: true, policy: TEAM_ONLY, gate_kinds: KINDS }), true, 0, [[]]],
+  ['a group-only audience refuses another kind of gate', [{ actions: W, require: { gates: [{ any: [KEY] }] } }], ctx({ online: true, policy: TEAM_ONLY, gate_kinds: KINDS }), false, null, [['gate_required']]],
+  ['a group-only audience refuses an entry mixing a group gate with another kind', [{ actions: W, require: { gates: [{ any: ['gate_RELEASE01', 'owner'] }] } }], ctx({ online: true, policy: TEAM_ONLY, gate_kinds: KINDS }), false, null, [['gate_required']]],
   ['all failing reasons are reported', [{ actions: ['x:y'], resources: ['other'] }], ctx(), false, null, [['action_not_granted', 'resource_not_granted']]],
   ...netCases,
   ...orgCases
