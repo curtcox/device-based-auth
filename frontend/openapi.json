@@ -8417,6 +8417,148 @@
 				"x-billable": "renew"
 			}
 		},
+		"/api/v1/oauth-clients": {
+			"get": {
+				"operationId": "get_api_v1_oauth_clients",
+				"summary": "Registered clients (VX6), dashboard only: confidential OAuth clients for products that ask an admin for a client id and secret. GET lists this account's memos (never the secret), each with this account's live connection for it, plus presets (teams-developer-portal, copilot-studio, power-platform, gemini-enterprise, looker-studio, other) and the endpoints to paste; POST { name, preset, redirect_uris? (a preset's own, or ones fitting its pattern; any https under other), token_endpoint_auth_method? (client_secret_post | client_secret_basic) } returns the same signed client /oauth/register gives, with client_secret once (free); DELETE …/{id} forgets the memo (the client keeps working; revoke connections under /credentials).",
+				"x-access": "session",
+				"security": [
+					{
+						"Session": []
+					},
+					{
+						"DeviceCredential": []
+					}
+				],
+				"parameters": [],
+				"responses": {
+					"200": {
+						"$ref": "#/components/responses/OK"
+					},
+					"400": {
+						"$ref": "#/components/responses/E400"
+					},
+					"401": {
+						"$ref": "#/components/responses/E401"
+					},
+					"402": {
+						"$ref": "#/components/responses/E402"
+					},
+					"403": {
+						"$ref": "#/components/responses/E403"
+					},
+					"404": {
+						"$ref": "#/components/responses/E404"
+					},
+					"409": {
+						"$ref": "#/components/responses/E409"
+					},
+					"429": {
+						"$ref": "#/components/responses/E429"
+					},
+					"503": {
+						"$ref": "#/components/responses/E503"
+					}
+				}
+			},
+			"post": {
+				"operationId": "post_api_v1_oauth_clients",
+				"summary": "Registered clients (VX6), dashboard only: confidential OAuth clients for products that ask an admin for a client id and secret. GET lists this account's memos (never the secret), each with this account's live connection for it, plus presets (teams-developer-portal, copilot-studio, power-platform, gemini-enterprise, looker-studio, other) and the endpoints to paste; POST { name, preset, redirect_uris? (a preset's own, or ones fitting its pattern; any https under other), token_endpoint_auth_method? (client_secret_post | client_secret_basic) } returns the same signed client /oauth/register gives, with client_secret once (free); DELETE …/{id} forgets the memo (the client keeps working; revoke connections under /credentials).",
+				"x-access": "session",
+				"security": [
+					{
+						"Session": []
+					},
+					{
+						"DeviceCredential": []
+					}
+				],
+				"parameters": [],
+				"responses": {
+					"200": {
+						"$ref": "#/components/responses/OK"
+					},
+					"400": {
+						"$ref": "#/components/responses/E400"
+					},
+					"401": {
+						"$ref": "#/components/responses/E401"
+					},
+					"402": {
+						"$ref": "#/components/responses/E402"
+					},
+					"403": {
+						"$ref": "#/components/responses/E403"
+					},
+					"404": {
+						"$ref": "#/components/responses/E404"
+					},
+					"409": {
+						"$ref": "#/components/responses/E409"
+					},
+					"429": {
+						"$ref": "#/components/responses/E429"
+					},
+					"503": {
+						"$ref": "#/components/responses/E503"
+					}
+				}
+			}
+		},
+		"/api/v1/oauth-clients/{id}": {
+			"delete": {
+				"operationId": "delete_api_v1_oauth_clients_id",
+				"summary": "Registered clients (VX6), dashboard only: confidential OAuth clients for products that ask an admin for a client id and secret. GET lists this account's memos (never the secret), each with this account's live connection for it, plus presets (teams-developer-portal, copilot-studio, power-platform, gemini-enterprise, looker-studio, other) and the endpoints to paste; POST { name, preset, redirect_uris? (a preset's own, or ones fitting its pattern; any https under other), token_endpoint_auth_method? (client_secret_post | client_secret_basic) } returns the same signed client /oauth/register gives, with client_secret once (free); DELETE …/{id} forgets the memo (the client keeps working; revoke connections under /credentials).",
+				"x-access": "session",
+				"security": [
+					{
+						"Session": []
+					},
+					{
+						"DeviceCredential": []
+					}
+				],
+				"parameters": [
+					{
+						"name": "id",
+						"in": "path",
+						"required": true,
+						"schema": {
+							"type": "string"
+						}
+					}
+				],
+				"responses": {
+					"200": {
+						"$ref": "#/components/responses/OK"
+					},
+					"400": {
+						"$ref": "#/components/responses/E400"
+					},
+					"401": {
+						"$ref": "#/components/responses/E401"
+					},
+					"402": {
+						"$ref": "#/components/responses/E402"
+					},
+					"403": {
+						"$ref": "#/components/responses/E403"
+					},
+					"404": {
+						"$ref": "#/components/responses/E404"
+					},
+					"409": {
+						"$ref": "#/components/responses/E409"
+					},
+					"429": {
+						"$ref": "#/components/responses/E429"
+					},
+					"503": {
+						"$ref": "#/components/responses/E503"
+					}
+				}
+			}
+		},
 		"/api/v1/claude/messages": {
 			"post": {
 				"operationId": "post_api_v1_claude_messages",

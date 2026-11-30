@@ -7,6 +7,7 @@ import { h, $, replace, usd, money, num, date, pretty, copyButton, badge, notice
 import { validateGrants } from '/lib/verify/index.js';
 import { state, view, enc, flash, errorBox, confirmButton, busy, refreshStrip, render } from './dashboard.js';
 import { agentKeysSection } from './dashboard-agent-keys.js';
+import { oauthClientsSection } from './dashboard-oauth-clients.js';
 
 /** Account API-key scopes (src/services/first-party.js DBA_SCOPES). */
 const SCOPES = {
@@ -75,7 +76,8 @@ export async function issue() {
 
 /** Page #keys: create and revoke account API keys. */
 export async function keys() {
-  const [data, agentKeys] = await Promise.all([api('/api/v1/keys'), agentKeysSection().catch(error => [h('h2', {}, 'Agent keys'), errorBox(error)])]);
+  const [data, agentKeys, oauthClients] = await Promise.all([api('/api/v1/keys'), agentKeysSection().catch(error => [h('h2', {}, 'Agent keys'), errorBox(error)]),
+    oauthClientsSection().catch(error => [h('h2', {}, 'Registered clients'), errorBox(error)])]);
   const created = h('div', { id: 'new-key' });
   const form = h('form', { class: 'stack', id: 'key-form' },
     h('label', {}, 'Name', h('input', { name: 'name', value: 'API key', maxlength: 64, required: true })),
@@ -110,7 +112,8 @@ export async function keys() {
     created,
     rows.length ? table(['Name', 'Scopes', 'Created', ''], rows) : h('p', { class: 'muted' }, 'No API keys yet.'),
     h('h2', {}, 'Create an API key'), form,
-    agentKeys
+    agentKeys,
+    oauthClients
   ];
 }
 

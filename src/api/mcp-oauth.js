@@ -34,7 +34,7 @@ export const MCP_ACCESS_SECONDS = 3600;
 export const clientRedirectAllowed = (client, redirectUri) => client.redirect_uris.some(r => redirectMatches(r, redirectUri));
 /** Read-only scopes, granted when a client asks for none. */
 export const MCP_DEFAULT_SCOPES = Object.freeze(['account:read', 'credentials:read', 'transactions:read']);
-const MAX_REDIRECTS = 5;
+export const MAX_REDIRECTS = 5;
 
 /** The protected resource: the MCP endpoint's own URL. */
 export const mcpResource = env => `${env.APP_ORIGIN}/mcp`;
@@ -81,19 +81,29 @@ export async function registerClient(request, env) {
     const grants = body.grant_types ?? ['authorization_code', 'refresh_token'];
     assert(Array.isArray(grants) && grants.includes('authorization_code') && grants.every(g => ['authorization_code', 'refresh_token'].includes(g)), 'invalid_client_metadata', 'grant_types may be authorization_code and refresh_token');
     assert(body.response_types === undefined || (Array.isArray(body.response_types) && body.response_types.every(t => t === 'code')), 'invalid_client_metadata', 'response_types may only be code');
-    const name = String(body.client_name ?? 'Unnamed app').replace(/[\p{Cc}\p{Cf}]/gu, '').trim().slice(0, 80) || 'Unnamed app';
-    const iat = Math.floor(Date.now() / 1000);
-    const secret = method === 'none' ? null : await newClientSecret();
-    const clientId = await signToken(MCP_CLIENT_PREFIX, { n: name, r: redirects, iat, ...(secret ? { m: method, h: secret.hash } : {}) }, env.TOKEN_SIGNING_KEY);
-    return new Response(JSON.stringify({
-      client_id: clientId, client_id_issued_at: iat, client_name: name, redirect_uris: redirects,
-      ...(secret ? { client_secret: secret.secret, client_secret_expires_at: 0 } : {}),
-      token_endpoint_auth_method: method, grant_types: grants, response_types: ['code']
-    }), { status: 201, headers: { 'Content-Type': 'application/json', 'Cache-Control': 'no-store', 'Access-Control-Allow-Origin': '*' } });
+    const issued = await issueClient(env, { name: body.client_name, redirects, method, grants });
+    return new Response(JSON.stringify(issued), { status: 201, headers: { 'Content-Type': 'application/json', 'Cache-Control': 'no-store', 'Access-Control-Allow-Origin': '*' } });
   } catch (error) {
     if (error instanceof ApiError) return registrationError(error.code === 'invalid_redirect_uri' ? 'invalid_redirect_uri' : 'invalid_client_metadata', error.message);
     throw error;
   }
+}
+
+/**
+ * Sign a new client id (and make its secret, for a confidential method) from checked redirects;
+ * the RFC 7591 registration response. Shared by /oauth/register and the dashboard's registered
+ * clients (src/api/oauth-clients.js), so both give the same kind of client.
+ */
+export async function issueClient(env, { name, redirects, method = 'none', grants = ['authorization_code', 'refresh_token'] }) {
+  const clean = String(name ?? 'Unnamed app').replace(/[\p{Cc}\p{Cf}]/gu, '').trim().slice(0, 80) || 'Unnamed app';
+  const iat = Math.floor(Date.now() / 1000);
+  const secret = method === 'none' ? null : await newClientSecret();
+  const clientId = await signToken(MCP_CLIENT_PREFIX, { n: clean, r: redirects, iat, ...(secret ? { m: method, h: secret.hash } : {}) }, env.TOKEN_SIGNING_KEY);
+  return {
+    client_id: clientId, client_id_issued_at: iat, client_name: clean, redirect_uris: redirects,
+    ...(secret ? { client_secret: secret.secret, client_secret_expires_at: 0 } : {}),
+    token_endpoint_auth_method: method, grant_types: grants, response_types: ['code']
+  };
 }
 
 /**

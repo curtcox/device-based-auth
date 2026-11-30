@@ -91,6 +91,22 @@ test('devices, API keys, audiences and the panic button', async ({ page, request
   await expect(page.locator('#flash')).toContainText('Revoked managed agent');
   await expect(page.locator('#view')).toContainText('revoked');
 
+  // Registered clients (B17 VX6): a confidential client for a product, its secret shown once.
+  await page.getByLabel('Product').selectOption('teams-developer-portal');
+  await expect(page.getByLabel('Redirect URLs')).toHaveValue('https://teams.microsoft.com/api/platform/v1.0/oAuthRedirect');
+  await page.getByLabel('Name shown on the consent screen').fill('Teams <i>agent</i>');
+  await page.getByRole('button', { name: 'Register client' }).click();
+  await expect(page.locator('#oauth-client-secret')).toContainText('dbacs_');
+  await expect(page.locator('#view')).toContainText('Teams <i>agent</i>');
+  await expect(page.locator('#view')).toContainText('not connected by you');
+  await page.getByLabel('Product').selectOption('copilot-studio');
+  await page.getByLabel('Redirect URLs').fill('https://example.com/redirect/x');
+  await page.getByRole('button', { name: 'Register client' }).click();
+  await expect(page.locator('#new-oauth-client')).toContainText('not a Copilot Studio (manual) redirect');
+  await page.getByRole('button', { name: 'Forget' }).click();
+  await page.getByRole('button', { name: 'Yes, forget' }).click();
+  await expect(page.locator('#flash')).toContainText('Forgot Teams <i>agent</i>');
+
   await page.getByRole('link', { name: 'Audiences', exact: true }).click();
   await expect(page.locator('#view')).toContainText('cronly.org');
   await expect(page.locator('#view')).toContainText('You have not registered an audience.');

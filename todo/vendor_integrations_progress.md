@@ -459,6 +459,20 @@ decisions made while building (change them there if they turn out wrong).
   shared-origin entry is needed for them. Not checked yet: the signed-in
   half (consent, token, tools) with a real client, and verifying ChatGPT's `private_key_jwt`
   assertion against its JWKS, which would prove the token request is ChatGPT's.
+- **2026-11-30, registered clients (VX6; MS §10.1, GO §11–§12).** The Clients page the
+  confidential-clients entry left open, as a section of the dashboard's API keys page
+  (`frontend/js/dashboard-oauth-clients.js`): pick a product (Teams Developer Portal, Copilot
+  Studio manual, Power Platform connector, Gemini Enterprise, Looker Studio connector, or Other),
+  and DBA registers a confidential client and shows its id, secret (once) and the endpoints and
+  resources to paste. `src/auth/client-presets.js` holds each product's redirect (exact, or a
+  prefix ending in the product's own id), all `verified: false` until live-checks §1.4 runs;
+  Other takes any https redirect, as DCR does. `GET/POST/DELETE /api/v1/oauth-clients` (SESSION,
+  free; `src/api/oauth-clients.js`, `src/oauth-clients.test.js`) call the same `issueClient` as
+  `/oauth/register`, so the stateless-client decision holds: the account keeps a memo (`ocl:<id>`,
+  at most 20; never the secret or its digest) that the list shows with this account's live
+  connection for the client; forgetting it leaves the client working, and a lost secret is
+  replaced by registering again. Not yet: the live checks; the Power Platform connector
+  definitions themselves (MS8) and the Microsoft 365 app package naming a registered client.
 - **Next (VX7)**: G6 roster adapters (wave 2). **Next (VX6/AN10, VX8)**: live round trips with
   Claude (EMA, the gateway); validating the plugin builds with each vendor's tools.
 - **Next (other)**: a live round trip with Claude; a live `setup-dba` run; the sibling half of the

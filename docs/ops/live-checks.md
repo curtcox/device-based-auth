@@ -50,6 +50,19 @@ These routes are not priced by D37, so they work in production today.
   devicebasedauth.org.
 - **Settles:** whether Claude's and ChatGPT's sandbox hosts belong in `SHARED_ORIGIN_SUFFIXES`.
 
+### 1.4 Registered clients in Microsoft and Google products (VX6; MS §10.1, GO §11–§12)
+
+- **Do:** on the dashboard's API keys page, register a client for each product under Registered
+  clients and paste its id, secret and endpoints into the product: a Teams Developer Portal OAuth
+  client registration, a Copilot Studio agent's MCP tool in manual mode, a Power Platform custom
+  connector (OAuth 2.0 generic provider), a Gemini Enterprise custom connector and a Looker Studio
+  community connector (Apps Script OAuth2 library). Connect each to `/mcp/all` or one site's `/mcp`.
+- **Expect:** the consent screen names the client; the product receives a code at the preset's
+  redirect, redeems it with the secret (body or Basic, as chosen) and PKCE, and refreshes.
+- **Settles:** every redirect in `src/auth/client-presets.js` is marked `verified: false`; mark
+  each one that works, fix any that differ (Power Platform's per-connector redirect form, Copilot
+  Studio's), and find whether each product sends PKCE and `resource` (DBA requires PKCE).
+
 ## 2. After D37 is settled
 
 Settling D37 means setting `DBA_PROVIDER_FLAGS` to include `{"d37_prices":true}`, which turns on every
