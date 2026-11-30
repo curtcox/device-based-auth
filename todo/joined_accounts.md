@@ -574,9 +574,11 @@ sibling's own STATUS (hashbin, cronly) or PLAN.md (subetha).
 - Still left: J5 audit/readiness; J6 delegated job keys; J7 shared events; remaining J8 convergence
   and gated production rollout. Extend J9 with those scenarios as they land. J4 still needs D19.
 
-J6 follow-up: Cronly `06c63fb` and `4d4ba47` add isolated encrypted job keys, bounded issuer
-clients and atomically prepaid private enrollment state. All 1,127 Cronly tests pass. Public
-coordinator/routes, revocation watches, retention/retirement, queue renewal, templates and UI
-remain; the cold-pickup implementation notes are in `joined_jobs.md`. J9's pinned CI scenario,
-main CI and production deployment for `4b8dcd0` passed; public post-deploy checks passed too.
-Real local account/deposit/link URLs now follow the configured loopback origins.
+J6 follow-up: Cronly `06c63fb` / `4d4ba47` add encrypted keys and prepaid private state;
+`7b28fd6` adds revocation watches; `f17112c` coordinates issuer I/O outside DO turns;
+`d8c5936` bounds key retention; `3a733f1` adds at most five prepaid retirement attempts,
+nonce-bound self-revocation and recovery after unlink/deletion. `12786f9` adds HTTP templates, exact-audience proofs and redaction. All 1,162 Cronly tests pass;
+lint and file limits pass. No public broker routes yet. Automatic renewal/retirement, public routes and
+UI and the real J9 job scenario remain. See `joined_jobs.md` for the current checkpoint.
+DBA `c8759ec` passed main CI, production deployment and public post-deploy checks. Real local
+account/deposit/link URLs follow the configured loopback origins.

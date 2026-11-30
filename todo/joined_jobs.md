@@ -5,29 +5,46 @@ not a substitute for finishing J6. Work on main, keep production gates and commi
 
 ## Built
 
-- DBA: interactive signed enrollments can pin `requested_account` and name Cronly as a
-  revocation observer without granting a Cronly audience/action. See enrollment-observers.js.
-- Cronly `06c63fb`: executor/job-identity.js generates P-256 keys, seals them with the existing
-  versioned AES-GCM/HKDF keyring and account/job-specific AAD, and imports non-extractable
-  signing keys on use. Its public enrollment is signed, account-pinned, names a server device,
-  requests explicit bounded sibling grants and finite monthly caps, and has no return_origin.
-  Master rotation preserves the device identity. Five tests cover encryption, isolation,
-  signed enrollment, rotation and policy bounds. Full suite: 1,116 passed.
-- Cronly `4d4ba47`: executor/job-issuer.js: bounded, manual-redirect issuer enrollment and
-  one-shot polling; real signature/status verification followed by exact key/account checks,
-  narrowed audiences/actions/resources/budgets and stable renewal identity. Four tests plus
-  the identity tests pass. Full Cronly suite: 1,127 passed; lint/size checks pass. Not publicly exposed.
-- Cronly `4d4ba47`: durable-objects/job-credentials.js: private AccountDO state and key
-  creation share a transaction with prepayment. Poll tokens/credentials are encrypted; retries
-  are bounded; quotes are immutable; sealing failures roll back money. Job/key caps apply to
-  setup/completion/rotation. Verified approvals wait
-  for revocation-watch registration before activation. Tests include the existing ledger guard
-  against unreserved run work and immutable previews. Complete suite: 1,127 passed. No public routes.
-  Internal `dba_job` fixed-price operations reuse change's 100 µ$ plus normal incoming DBA
-  verification fees. The 61 µ$ cost bound includes bounded cleanup; enforce the 20 KiB record
-  limit and <=30-day key retention/retirement before exposing setup.
-- J9 four-Worker local stack is built (`4b8dcd0`); its CI, main CI and production deployment
-  are green, as are public production checks. Extend the real scenario to cover job access.
+- DBA interactive signed enrollments pin `requested_account` and name Cronly as a revocation
+  observer without granting a Cronly audience/action. See enrollment-observers.js.
+- Cronly `06c63fb`: executor/job-identity.js creates per-job P-256 keys, sealed using the
+  versioned AES-GCM/HKDF keyring and account/job AAD. Signing keys import non-extractably;
+  public signed enrollment requests carry the account pin, bounded grants/budgets and a
+  server device name. Rotation preserves the identity.
+- Cronly `4d4ba47`: executor/job-issuer.js bounds issuer HTTP, rejects redirects, validates
+  URLs, verifies real signatures/status and checks account/key, narrowed approval and stable
+  renewal identity. durable-objects/job-credentials.js shares prepayment/key creation in one
+  AccountDO transaction. Private encrypted state and matching billing receipts bound retries.
+- Cronly `7b28fd6`: global cid-to-job revocation watches install before activation, report
+  preexisting revocations, retain sticky revocation across renewals and return 503 on failed
+  account notification. Duplicate callbacks avoid rewrites; expiry pruning is transactional.
+- Cronly `f17112c`: executor/job-coordinator.js starts/completes/rotates using issuer I/O
+  outside AccountDO transactions, confirms both account link halves and the configured issuer,
+  refuses Cronly self-call grants and selects public response fields. Completion verifies the
+  credential and watches before activation. Retry after watch failure reuses the saved approval.
+- Cronly `d8c5936`: job-retention.js indexes encrypted keys until the last possible credential
+  expiry (requested lifetime plus bounded issuer ticket/start window and clock skew). Alarms
+  prune at most 25 rows per turn, preserve run holds/receipts, and do not postpone earlier work.
+  Unknown/expired/denied enrollment results retain their key; new setup cannot discard it.
+- Cronly `3a733f1`: job-retirement.js stops locally first, then makes at most five prepaid
+  cleanup attempts. Self-revoke proofs bind the issuer URL and answer nonce challenges. A
+  pending approval may be collected solely for revocation; it is never activated. Cleanup
+  works after job deletion/unlink. Signed revocation confirms cleanup. Ambiguous ticket expiry
+  and exhausted attempts retain keys with needs_attention until safe expiry; a confirmed
+  single-ticket retirement releases its key. Full suite: 1,151 tests; lint and sizes pass.
+- Cronly `12786f9`: HTTP templates are confined to whole Authorization headers. A claimed
+  prepaid run signs at most six exact-audience requests with fresh proofs, including nonce
+  retries and same-origin redirects. Cross-origin redirects are refused. Account/global links,
+  signed watches, enabled job and authorizing key are checked; the key is bound to the hold.
+  Broker material never enters customer secret context; echoed tokens/proofs are scrubbed.
+  The measured six writes/18 private calls fit the minimum 20 µ$ signing surcharge, reserved
+  before work. Full suite: 1,162 tests; lint and size checks pass. Actual loopback transport
+  mapping for these HTTP jobs is still needed for the real J9 scenario.
+- J9: four real Workers, actual OIDC linking and paid joined reads (`4b8dcd0`, `c8759ec`).
+  Pinned CI, production deployment and public checks pass. Local navigation stays on loopback.
+
+No public broker routes are exposed yet. The private operations above are called only by the
+trusted Worker coordinator. Do not forward public JSON into their RPC arguments.
 
 ## State and billing
 
@@ -86,8 +103,16 @@ the upstream decision race while preserving issue's approved 89 µ$ price and co
 
 ## Left
 
-Wire the paid private state machine, Worker coordinator, routes/access/dry-run/OpenAPI, queue
-renewal, template/proof execution, revocation watches, safe retirement and master-key rotation.
-Then add UI and actual four-site enrollment/run/renew/revoke checks. Keep J5 recurring coverage
-gated until Cronly legacy attribution and Subetha lease/retention/pricing audits are complete.
-J4 remains blocked solely on the owner's D19 legal/accounting decision.
+Wire automatic paid renewal at two-thirds lifetime and bounded retirement queue delivery. Add public routes/access/dry-run,
+OpenAPI, master rotation API/script integration and UI. Deleting/disabling/unlinking must stop
+renewal and schedule safe cleanup; no background work may continue billing an empty wallet or
+expired/revoked creator. Retirement attempt counts must also bound duplicate queue delivery.
+
+The private retention deadline currently covers the requested lifetime plus 71 minutes for an
+unknown start/ticket/clock skew. A paid renewal must extend that deadline/index atomically.
+Retried unknown starts keep their key even after the known credential is revoked. Surface
+needs_attention and retained_until clearly rather than claiming upstream cleanup succeeded.
+
+Extend the actual four-site J9 scenario with enrollment/approval, real sibling HTTP, nonce,
+renewal, revocation and removal. Keep J5 recurring coverage gated until Cronly legacy
+attribution and Subetha lease/retention/pricing audits are complete. J4 still needs owner D19.
