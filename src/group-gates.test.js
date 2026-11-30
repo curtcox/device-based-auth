@@ -4,7 +4,7 @@ import { gateHelpers } from '../test-utils/gates.js';
 import { cleanGateInput, visibleGate } from './durable-objects/gates.js';
 
 // todo/group_gate.md §5 (G2): the `group` gate kind. Creating one needs a live membership of the
-// organisation through a linked identity and a roster for it; nobody answers it until G4.
+// organisation through a linked identity and a roster for it; only invited members answer it.
 
 let env;
 beforeEach(async () => {
@@ -59,12 +59,12 @@ describe('group gates (G2)', () => {
     for (const n of [0, 6, 1.5, '2']) expect(code({ n })[0]).toBe('invalid_gate');
     expect(code({ exclude_owner: 'yes' })[0]).toBe('invalid_gate');
     expect(code({ provider: 'entra', org: '11111111-2222-3333-4444-555555555555', group: 'bbbbbbbb-bbbb-cccc-dddd-eeeeeeeeeeee' })).toBeNull();
-    // Not on production until G4 counts members' answers.
+    // Not on production until G5 prices its invites.
     expect(code({}, { ENVIRONMENT: 'production' })[0]).toBe('gate_kind_not_available');
     expect(visibleGate({ id: 'gate_x', kind: 'group', label: 'x', provider: 'github', org: '9919', n: 1, exclude_owner: true, created_at: 1 })).not.toHaveProperty('group');
   });
 
-  it('a grant may name one, and nobody can answer it yet', async () => {
+  it('a grant may name one, and its owner cannot answer it as owner', async () => {
     await call(env, 'POST', '/api/v1/dev/identities', { auth: 'alice', body: ALICE });
     await fact(ALICE, {});
     const gate = (await create({ kind: 'group', label: 'Acme', provider: 'github', org: '9919' })).body.id;

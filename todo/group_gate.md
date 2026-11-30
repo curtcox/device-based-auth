@@ -259,4 +259,17 @@ and `dave` are the team), the same way the membership cache is.
   Decision 6 is applied: a group gate cannot be in the dashboard's own sign-in gate (`invalid_gates`).
   The fan-out is not charged beyond the `gate` price until G5's `group_invite` price; group gates
   stay local only. Email notices for invites are left for G5.
-- **Next**: G4, counting answers.
+- **2026-11-29, G4.** `POST /api/v1/group-invites/:id/answer { decision, number? }` on the
+  invited account: the Worker re-checks the identity is still linked to that account (registry)
+  and still a live member of the group (roster), then relays it to the asking account
+  (`group-answer`), whose `answerRequest` branch (`answerAsMember` in gate-requests.js) checks the
+  member was invited, has not answered, and is not the owner when `exclude_owner`. Any deny
+  settles the entry (veto, decision 1 as proposed); `n` distinct approvals allow it. Sign-in-like
+  requests need the number, as for other approvers. Once settled, every invitee's invite is
+  deleted (best effort; invites also end at the deadline); a request settled another way leaves
+  invites until the deadline, and answering one then gets `request_settled`. A sees approvals by
+  vendor identity on the request; decisions, ID tokens (`dba_gates`) and confirmations carry
+  `approvers: [{ provider, subject }]` (credential.md §9). Tests: `src/group-answers.test.js`.
+  **Changed from G2's note**: group gates stay local only until G5, because fanning out invites
+  in production unpriced would cost more than the `gate` price covers.
+- **Next**: G5, the `group_invite` price (owner approves), docs, dashboard, CLI and MCP.

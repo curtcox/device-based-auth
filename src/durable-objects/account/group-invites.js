@@ -3,7 +3,7 @@ import { randomId } from '../../utils/ids.js';
 import { rpc } from '../../utils/rpc.js';
 import { noticeText } from '../../services/push.js';
 import { gateKey } from '../gates.js';
-import { requestKey } from '../gate-requests.js';
+import { answerRequest, requestKey, requestUntil, visibleRequest } from '../gate-requests.js';
 
 /**
  * Group gate invites (STATUS B17 VX7, todo/group_gate.md §4.1–§4.2, G3). Both halves are mixed
@@ -17,7 +17,11 @@ import { requestKey } from '../gate-requests.js';
  * - **An invited account (B)**: accept or drop the invite (invites off, the asker muted, per-
  *   approver rate limits), store it until its deadline and tell B's browsers.
  *
- * A never learns who was invited (only who answers, G4); B never learns who else was.
+ * - **Answers (G4)**: B's answer reaches A through the Worker (src/api/group-invites.js), which
+ *   re-checks the identity first; A counts it (gate-requests.js answerAsMember) and, once the
+ *   request settles, tells every invitee to drop its invite.
+ *
+ * A never learns who was invited, only who answered; B never learns who else was.
  */
 export const GROUP_INVITE_LIMITS = Object.freeze({ fanout: 25, perHour: 30, perHourFromOne: 10, live: 200, mutes: 100 });
 const HOUR = 3600000;
@@ -96,7 +100,64 @@ export class AccountGroupInvites {
     return [...seen.values()];
   }
 
+  /**
+   * A member's answer, relayed by the Worker from their account (POST /api/v1/group-invites/:id/
+   * answer) once it checked the identity is still theirs and still a member. Returns the status
+   * and, once settled, tells the other invitees (best effort; invites also end at the deadline).
+   */
+  async op_group_answer({ request: id, entry, gate, decision, proof, answerer, account }, now) {
+    const byTimeout = [];
+    const req = await this.tx(async tx => {
+      byTimeout.length = 0;
+      const found = await tx.get(requestKey(id));
+      assert(found && requestUntil(found) > now, 'not_found', 'Gate request not found or expired', 404);
+      await answerRequest(tx, found, { entry, gate, decision, proof, answerer: { ...answerer, owner: answerer.account === account } }, now);
+      await this.audit(tx, now, decision === 'allow' ? 'gate.approved' : 'gate.refused', { id, gate, cid: found.cid, action: found.action, audience: found.audience, by: 'member', member: { provider: answerer.provider, subject: answerer.subject } });
+      if (found.outcome === 'allow' && found.by_timeout) await this.auditSettled(tx, found, now, byTimeout);
+      return found;
+    });
+    this.announceTimeouts(byTimeout, now);
+    if (req.outcome) this.background(this.settleGroupInvites(req, account));
+    const visible = visibleRequest(req, now);
+    return { status: visible.status, entry: visible.entries[entry ?? 0] ? { outcome: visible.entries[entry ?? 0].outcome } : null };
+  }
+
+  /** Tell every invitee of a settled request to drop its invite. */
+  async settleGroupInvites(req, account) {
+    const invitees = req.entries.flatMap(e => e.gates.flatMap(g => g.invites?.invitees ?? []));
+    await Promise.all(invitees.map(i => rpc(this.env.ACCOUNTS, i.account, 'group-invite-settled', { from_account: account, request: req.id, outcome: req.outcome }).catch(() => null)));
+  }
+
   // ---- An invited account ------------------------------------------------------
+
+  /** What the Worker needs to relay an answer to an invite: the invite and the identity it names. */
+  async op_group_invite_for_answer({ id }, now) {
+    const invite = await this.storage.get(inviteKey(id));
+    assert(invite && invite.deadline > now, 'not_found', 'Invite not found or expired', 404);
+    const identity = [...(await this.storage.list({ prefix: 'idn:' })).values()].find(i => i.key === invite.identity);
+    assert(identity, 'identity_not_linked', 'The identity this invite was for is no longer linked to your account', 403);
+    return { invite, identity: { key: identity.key, provider: identity.provider, subject: identity.subject, display: identity.display ?? {} } };
+  }
+
+  /** Record this account's answer on its invite (it stays listed, marked, until settled). */
+  async op_group_invite_answered({ id, decision }, now) {
+    return this.tx(async tx => {
+      const invite = await tx.get(inviteKey(id));
+      if (!invite) return { ok: false };
+      await tx.put(inviteKey(id), { ...invite, answered: { decision, at: now } });
+      await this.audit(tx, now, decision === 'allow' ? 'group_invite.approved' : 'group_invite.refused', { invite: id, asker: invite.asker, action: invite.action, audience: invite.audience });
+      return { ok: true };
+    });
+  }
+
+  /** The asking account says a request settled: its invites here go. */
+  async op_group_invite_settled({ from_account, request }) {
+    return this.tx(async tx => {
+      let removed = 0;
+      for (const [key, row] of await tx.list({ prefix: 'ginv:' })) if (row.from_account === from_account && row.request === request) { await tx.delete(key); removed++; }
+      return { removed };
+    });
+  }
 
   /** Accept (store and announce) or drop an invite from another account. */
   async op_group_invite(invite, now) {
@@ -187,7 +248,8 @@ function cleanInvite(i) {
 /** What B sees: who asks (their vendor identity), for what, until when. Not A's account id. */
 const visibleInvite = r => ({
   id: r.id, asker: r.asker, label: r.label, provider: r.provider, org: r.org, ...(r.group ? { group: r.group } : {}), n: r.n,
-  purpose: r.purpose, action: r.action, resource: r.resource, audience: r.audience, device_name: r.device_name, created_at: r.created_at, deadline: r.deadline
+  purpose: r.purpose, action: r.action, resource: r.resource, audience: r.audience, device_name: r.device_name, created_at: r.created_at, deadline: r.deadline,
+  ...(r.answered ? { answered: r.answered } : {})
 });
 
 const providerName = p => ({ github: 'GitHub', microsoft: 'Microsoft', google: 'Google' })[p] ?? p;

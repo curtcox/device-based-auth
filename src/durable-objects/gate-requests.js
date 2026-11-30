@@ -168,7 +168,11 @@ export function contactedGates(req) {
 
 /** How a settled allow passed, for decisions and tokens: [{ kind, by }] per entry. */
 export function howPassed(req) {
-  return req.entries.map(e => ({ kind: e.answer ? (e.gates.find(g => g.id === e.answer.gate)?.kind ?? 'owner') : null, by: e.by === 'timeout' ? 'timeout' : 'answer' }));
+  return req.entries.map(e => ({
+    kind: e.answer ? (e.gates.find(g => g.id === e.answer.gate)?.kind ?? 'owner') : null, by: e.by === 'timeout' ? 'timeout' : 'answer',
+    // Who approved a group gate, by immutable vendor id, so a site can audit it (decision 9).
+    ...(e.answer?.approvers ? { approvers: e.answer.approvers.map(a => ({ provider: a.provider, subject: a.subject })) } : {})
+  }));
 }
 
 /** A request as clients see it. */
@@ -182,8 +186,8 @@ export function visibleRequest(req, now) {
     by_timeout: req.by_timeout ?? false,
     entries: req.entries.map(e => ({
       any: e.any, timeout_s: e.timeout_s, on_timeout: e.on_timeout, deadline: e.deadline, expires_in: Math.max(0, Math.ceil((e.deadline - now) / 1000)),
-      gates: e.gates.map(g => ({ id: g.id, kind: g.kind, delivery: g.state })), outcome: e.outcome, by: e.by ?? null,
-      answer: e.answer ? { gate: e.answer.gate, decision: e.answer.decision, at: e.answer.at } : null
+      gates: e.gates.map(g => ({ id: g.id, kind: g.kind, delivery: g.state, ...(g.approvals ? { approvals: g.approvals.map(publicMember) } : {}) })), outcome: e.outcome, by: e.by ?? null,
+      answer: e.answer ? { gate: e.answer.gate, decision: e.answer.decision, at: e.answer.at, ...(e.answer.member ? { member: e.answer.member } : {}), ...(e.answer.approvers ? { approvers: e.answer.approvers } : {}) } : null
     }))
   };
 }
@@ -230,9 +234,9 @@ export async function answerRequest(tx, req, { entry: entryIndex, gate: gateId, 
     // The factor is the authentication: whoever holds the authenticator app or the security key
     // answers, signed in or not (plan §4.3). Each wrong try counts against the gate.
     await checkFactor(tx, gate, req, index, decision, proof, now, factors);
+  } else if (gate.kind === 'group') {
+    assert(answerer.kind === 'member', 'not_the_gate', `Gate ${gate.id} is answered by members of its group, from their own accounts`, 403);
   } else {
-    // A group gate is answered by its members through their own accounts (todo/group_gate.md
-    // G4); until then, and for any kind this engine does not know, nobody answers it here.
     assert(false, 'not_the_gate', `Gate ${gate.id} (${gate.kind}) cannot be answered this way`, 403);
   }
   if (SIGN_IN_LIKE.has(req.purpose)) {
@@ -242,6 +246,7 @@ export async function answerRequest(tx, req, { entry: entryIndex, gate: gateId, 
     // Number matching against push fatigue: an approver elsewhere types the number the sign-in page shows.
     assert(decision === 'deny' || answerer.kind === 'owner' || answerer.kind === 'webhook' || String(proof?.number ?? '') === req.number, 'wrong_number', 'Enter the two-digit number shown on the sign-in page', 403);
   }
+  if (gate.kind === 'group') return answerAsMember(tx, req, e, gate, decision, answerer, now);
   // A device that asked may refuse its own request but never approve it.
   assert(decision === 'deny' || !answerer.device_id || answerer.device_id !== req.device_id, 'self_approval', 'A device cannot approve its own request; approve it from another device or a signed-in browser', 403);
   e.answer = { gate: gateId, decision, at: now, by: answerer.device_id ?? 'session' };
@@ -249,6 +254,31 @@ export async function answerRequest(tx, req, { entry: entryIndex, gate: gateId, 
   await tx.put(requestKey(req.id), req);
   return req;
 }
+
+/**
+ * A member's answer to a group gate (todo/group_gate.md §4.3, G4). The Worker has checked that the
+ * identity is linked to the answering account and is a live member of the group now; here: they
+ * were invited, have not answered yet, and are not the owner when the gate excludes the owner.
+ * Any deny settles the entry (a veto); n distinct approvals allow it.
+ */
+async function answerAsMember(tx, req, e, gate, decision, answerer, now) {
+  const slot = e.gates.find(g => g.id === gate.id);
+  assert(slot?.invites?.invitees.some(i => i.account === answerer.account && i.identity === answerer.identity), 'not_invited', 'You were not asked to approve this request', 403);
+  assert(!gate.exclude_owner || !answerer.owner, 'not_the_gate', 'The account that asks cannot approve its own group gate', 403);
+  assert(!slot.approvals.some(a => a.identity === answerer.identity), 'already_answered', 'You have already approved this request', 409);
+  const member = { identity: answerer.identity, provider: answerer.provider, subject: answerer.subject, display: answerer.display ?? {}, at: now };
+  if (decision === 'deny') e.answer = { gate: gate.id, decision, at: now, by: 'member', member: publicMember(member) };
+  else {
+    slot.approvals.push(member);
+    if (slot.approvals.length >= gate.n) e.answer = { gate: gate.id, decision, at: now, by: 'member', approvers: slot.approvals.map(publicMember) };
+  }
+  await refreshRequest(tx, req, now);
+  await tx.put(requestKey(req.id), req);
+  return req;
+}
+
+/** A member as the asking account and audiences see them: the vendor identity, never an account id. */
+const publicMember = m => ({ provider: m.provider, subject: m.subject, ...(m.display && Object.keys(m.display).length ? { display: m.display } : {}), at: m.at });
 
 /** Check a TOTP code or a security-key assertion for one answer, and remember what it used. */
 async function checkFactor(tx, gate, req, index, decision, proof, now, { env, account, failures }) {

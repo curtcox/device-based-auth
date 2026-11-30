@@ -39,6 +39,7 @@ export const VENDOR_ROUTES = [
   { method: 'GET', path: `${V1}/group-invites`, access: SESSION, handler: 'group-invites' },
   { method: 'POST', path: `${V1}/group-invites/settings`, access: SESSION, handler: 'group-invites' },
   { method: 'POST', path: `${V1}/group-invites/:id/mute`, access: SESSION, handler: 'group-invites' },
+  { method: 'POST', path: `${V1}/group-invites/:id/answer`, access: SESSION, handler: 'group-invites' },
   { method: 'DELETE', path: `${V1}/group-invites/mutes/:id`, access: SESSION, handler: 'group-invites' }
 ];
 

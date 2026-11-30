@@ -7640,7 +7640,7 @@
 		"/api/v1/group-invites": {
 			"get": {
 				"operationId": "get_api_v1_group_invites",
-				"summary": "Group gate invites (VX7): requests from other accounts whose group gates name a group you are in, through your linked identity. GET lists the waiting ones ({ items: [{ id, asker: { provider, subject, display }, label, n, action, resource, audience, device_name, deadline }], enabled, muted }); POST …/settings { enabled } turns invites on or off; POST …/:id/mute stops invites from that asker; DELETE …/mutes/:id undoes it. Answering comes later. Signed-in dashboard only.",
+				"summary": "Group gate invites (VX7): requests from other accounts whose group gates name a group you are in, through your linked identity. GET lists the waiting ones ({ items: [{ id, asker: { provider, subject, display }, label, n, action, resource, audience, device_name, deadline }], enabled, muted }); POST …/settings { enabled } turns invites on or off; POST …/:id/answer { decision: \"allow\"|\"deny\", number? } answers one (re-checked: your identity must still be linked and still a member; a sign-in needs the number shown where it waits; any deny refuses, n approvals allow); POST …/:id/mute stops invites from that asker; DELETE …/mutes/:id undoes it. Signed-in dashboard only.",
 				"x-access": "session",
 				"security": [
 					{
@@ -7685,7 +7685,7 @@
 		"/api/v1/group-invites/settings": {
 			"post": {
 				"operationId": "post_api_v1_group_invites_settings",
-				"summary": "Group gate invites (VX7): requests from other accounts whose group gates name a group you are in, through your linked identity. GET lists the waiting ones ({ items: [{ id, asker: { provider, subject, display }, label, n, action, resource, audience, device_name, deadline }], enabled, muted }); POST …/settings { enabled } turns invites on or off; POST …/:id/mute stops invites from that asker; DELETE …/mutes/:id undoes it. Answering comes later. Signed-in dashboard only.",
+				"summary": "Group gate invites (VX7): requests from other accounts whose group gates name a group you are in, through your linked identity. GET lists the waiting ones ({ items: [{ id, asker: { provider, subject, display }, label, n, action, resource, audience, device_name, deadline }], enabled, muted }); POST …/settings { enabled } turns invites on or off; POST …/:id/answer { decision: \"allow\"|\"deny\", number? } answers one (re-checked: your identity must still be linked and still a member; a sign-in needs the number shown where it waits; any deny refuses, n approvals allow); POST …/:id/mute stops invites from that asker; DELETE …/mutes/:id undoes it. Signed-in dashboard only.",
 				"x-access": "session",
 				"security": [
 					{
@@ -7730,7 +7730,61 @@
 		"/api/v1/group-invites/{id}/mute": {
 			"post": {
 				"operationId": "post_api_v1_group_invites_id_mute",
-				"summary": "Group gate invites (VX7): requests from other accounts whose group gates name a group you are in, through your linked identity. GET lists the waiting ones ({ items: [{ id, asker: { provider, subject, display }, label, n, action, resource, audience, device_name, deadline }], enabled, muted }); POST …/settings { enabled } turns invites on or off; POST …/:id/mute stops invites from that asker; DELETE …/mutes/:id undoes it. Answering comes later. Signed-in dashboard only.",
+				"summary": "Group gate invites (VX7): requests from other accounts whose group gates name a group you are in, through your linked identity. GET lists the waiting ones ({ items: [{ id, asker: { provider, subject, display }, label, n, action, resource, audience, device_name, deadline }], enabled, muted }); POST …/settings { enabled } turns invites on or off; POST …/:id/answer { decision: \"allow\"|\"deny\", number? } answers one (re-checked: your identity must still be linked and still a member; a sign-in needs the number shown where it waits; any deny refuses, n approvals allow); POST …/:id/mute stops invites from that asker; DELETE …/mutes/:id undoes it. Signed-in dashboard only.",
+				"x-access": "session",
+				"security": [
+					{
+						"Session": []
+					},
+					{
+						"DeviceCredential": []
+					}
+				],
+				"parameters": [
+					{
+						"name": "id",
+						"in": "path",
+						"required": true,
+						"schema": {
+							"type": "string"
+						}
+					}
+				],
+				"responses": {
+					"200": {
+						"$ref": "#/components/responses/OK"
+					},
+					"400": {
+						"$ref": "#/components/responses/E400"
+					},
+					"401": {
+						"$ref": "#/components/responses/E401"
+					},
+					"402": {
+						"$ref": "#/components/responses/E402"
+					},
+					"403": {
+						"$ref": "#/components/responses/E403"
+					},
+					"404": {
+						"$ref": "#/components/responses/E404"
+					},
+					"409": {
+						"$ref": "#/components/responses/E409"
+					},
+					"429": {
+						"$ref": "#/components/responses/E429"
+					},
+					"503": {
+						"$ref": "#/components/responses/E503"
+					}
+				}
+			}
+		},
+		"/api/v1/group-invites/{id}/answer": {
+			"post": {
+				"operationId": "post_api_v1_group_invites_id_answer",
+				"summary": "Group gate invites (VX7): requests from other accounts whose group gates name a group you are in, through your linked identity. GET lists the waiting ones ({ items: [{ id, asker: { provider, subject, display }, label, n, action, resource, audience, device_name, deadline }], enabled, muted }); POST …/settings { enabled } turns invites on or off; POST …/:id/answer { decision: \"allow\"|\"deny\", number? } answers one (re-checked: your identity must still be linked and still a member; a sign-in needs the number shown where it waits; any deny refuses, n approvals allow); POST …/:id/mute stops invites from that asker; DELETE …/mutes/:id undoes it. Signed-in dashboard only.",
 				"x-access": "session",
 				"security": [
 					{
@@ -7784,7 +7838,7 @@
 		"/api/v1/group-invites/mutes/{id}": {
 			"delete": {
 				"operationId": "delete_api_v1_group_invites_mutes_id",
-				"summary": "Group gate invites (VX7): requests from other accounts whose group gates name a group you are in, through your linked identity. GET lists the waiting ones ({ items: [{ id, asker: { provider, subject, display }, label, n, action, resource, audience, device_name, deadline }], enabled, muted }); POST …/settings { enabled } turns invites on or off; POST …/:id/mute stops invites from that asker; DELETE …/mutes/:id undoes it. Answering comes later. Signed-in dashboard only.",
+				"summary": "Group gate invites (VX7): requests from other accounts whose group gates name a group you are in, through your linked identity. GET lists the waiting ones ({ items: [{ id, asker: { provider, subject, display }, label, n, action, resource, audience, device_name, deadline }], enabled, muted }); POST …/settings { enabled } turns invites on or off; POST …/:id/answer { decision: \"allow\"|\"deny\", number? } answers one (re-checked: your identity must still be linked and still a member; a sign-in needs the number shown where it waits; any deny refuses, n approvals allow); POST …/:id/mute stops invites from that asker; DELETE …/mutes/:id undoes it. Signed-in dashboard only.",
 				"x-access": "session",
 				"security": [
 					{

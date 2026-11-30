@@ -18,7 +18,7 @@ import { ORG_REQUIREMENTS, validateOrgRequirements } from '../../packages/verify
 
 /** Gates an account may register (the built-in `owner` gate is not stored). */
 export const MAX_GATES = 20;
-/** Kinds an account can register (`group`: local only until its answers are counted, G4). */
+/** Kinds an account can register (`group`: local only until its invites are priced, G5). */
 export const STORED_KINDS = Object.freeze(['dba-device', 'totp', 'webauthn', 'webhook', 'duo', 'okta-verify', 'group']);
 /**
  * Group gates (STATUS B17 VX7, todo/group_gate.md): approvals by n members of a vendor group,
@@ -26,7 +26,7 @@ export const STORED_KINDS = Object.freeze(['dba-device', 'totp', 'webauthn', 'we
  */
 export const GROUP_PROVIDERS = Object.freeze(['github', 'entra', 'google']);
 export const GROUP_MAX_N = 5;
-/** Until G4 counts members' answers, group gates exist only on a local server. */
+/** Until the owner approves the `group_invite` price (G5), group gates exist only on a local server. */
 export const groupGatesAvailable = env => env.ENVIRONMENT === 'local';
 /** Push MFA vendors: DBA starts a push and polls for the answer. */
 export const VENDOR_KINDS = Object.freeze(['duo', 'okta-verify']);
