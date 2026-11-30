@@ -53,6 +53,9 @@ type Options struct {
 	// gives an MCP client (Claude, ChatGPT, …) the owner connected to your site. They carry grants
 	// like an access token, with Kind "connector". Refused by default.
 	AcceptConnectorTokens bool
+	// RefuseWorkloads refuses workload credentials (spec/credential.md §6c, IsWorkload) with 403
+	// workload_not_accepted, for sites that reserve their actions for people.
+	RefuseWorkloads bool
 	// Now is the clock in Unix seconds; default time.Now.
 	Now func() int64
 	// PublicOrigin, e.g. "https://hashbin.org", is how clients reach this server. DPoP proofs
@@ -435,7 +438,7 @@ func (v *Verifier) requestURL(r *http.Request) string {
 type AuthResult struct {
 	OK         bool
 	Status     int    // HTTP status to send when !OK (401, or 503 when the issuer is unreachable)
-	Code       string // "credential_required", "proof_required", "access_tokens_not_accepted", "connector_tokens_not_accepted" or a VerificationError code
+	Code       string // "credential_required", "proof_required", "access_tokens_not_accepted", "connector_tokens_not_accepted", "workload_not_accepted" or a VerificationError code
 	Message    string
 	Kind       string // "device", "access" or "connector"
 	Credential *Credential
@@ -464,6 +467,9 @@ func (v *Verifier) AuthenticateRequest(r *http.Request) (*AuthResult, error) {
 	var ve *VerificationError
 	if errors.As(err, &ve) {
 		return &AuthResult{Status: ve.HTTPStatus(), Code: ve.Code, Message: ve.Message}, nil
+	}
+	if err == nil && result.OK && v.opts.RefuseWorkloads && IsWorkload(result.Credential.Payload) {
+		return &AuthResult{Status: 403, Code: "workload_not_accepted"}, nil
 	}
 	return result, err
 }

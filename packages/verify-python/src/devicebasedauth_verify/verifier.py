@@ -143,6 +143,15 @@ def _kid_of(jws: str):
         return _js.MISSING
 
 
+def is_workload(payload) -> bool:
+    """Whether a verified credential is a workload's (spec/credential.md §6c): a `wl` claim, or
+    device kind `workload`."""
+    if not isinstance(payload, dict):
+        return False
+    device = payload.get("device")
+    return isinstance(payload.get("wl"), dict) or (isinstance(device, dict) and device.get("kind") == "workload")
+
+
 class Verifier:
     """
     Verify devicebasedauth.org credentials for one audience (your site's audience name).
@@ -157,7 +166,7 @@ class Verifier:
     def __init__(self, audience: str, *, issuer: str = DEFAULT_ISSUER, fetch: Optional[Callable[..., FetchResponse]] = None,
                  now: Optional[Callable[[], int]] = None, jwks_ttl: int = 3600, status_ttl: int = 300, replay=None,
                  failure_backoff: int = 30, jwks_cooldown: int = 30, accept_access_tokens: bool = True,
-                 accept_connector_tokens: bool = False,
+                 accept_connector_tokens: bool = False, refuse_workloads: bool = False,
                  online_api_key: Optional[str] = None, catalog: Optional[list] = None):
         if not audience:
             raise ValueError("Verifier needs an audience")
@@ -173,6 +182,9 @@ class Verifier:
         # Connector tokens (spec/credential.md §6d) are bearer tokens DBA gives an MCP client the
         # owner connected to this site; refused unless the site asks for them.
         self.accept_connector_tokens = accept_connector_tokens
+        # Workload credentials (spec/credential.md §6c, a `wl` claim) are refused with 403
+        # workload_not_accepted when the site reserves its actions for people.
+        self.refuse_workloads = refuse_workloads
         self.online_api_key = online_api_key
         # Your action catalog's gate policies ([{action, gates: {require, kinds, fail_open}}],
         # spec/evaluation.md §3.8): gated actions become online only. Without it, an audience's
@@ -294,6 +306,8 @@ class Verifier:
             if found["kind"] == "connector" and self.accept_connector_tokens is not True:
                 return {"ok": False, "status": 401, "code": "connector_tokens_not_accepted"}
             payload = self.verify(found["credential"], typ=found["kind"])["payload"]
+            if self.refuse_workloads is True and is_workload(payload):
+                return {"ok": False, "status": 403, "code": "workload_not_accepted"}
             proof = None
             if found["kind"] == "device":
                 if not found["proof"]:

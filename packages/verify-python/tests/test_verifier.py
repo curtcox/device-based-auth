@@ -119,6 +119,15 @@ class VerifierTest(unittest.TestCase):
         self.assertTrue(result["allow"])
         self.assertEqual(accepting.authenticate_request(request)["kind"], "connector")
 
+    def test_refuse_workloads(self):
+        wl = {"policy": "wtp_PYTEST000000001", "github": {"repository": "acme/site"}}
+        token = self.issuer.access_token(wl=wl, device={"name": "GitHub Actions", "kind": "workload"})
+        request = Request("GET", URL, {"Authorization": f"Bearer {token}"})
+        self.assertTrue(self.verifier.verify_request(request, action="hashbin:content:write")["allow"])
+        strict = create_verifier("hashbin.org", fetch=self.issuer.fetch, now=self.clock, refuse_workloads=True)
+        result = strict.verify_request(request, action="hashbin:content:write")
+        self.assertEqual((result["code"], result["status"]), ("workload_not_accepted", 403))
+
     def test_wrong_audience(self):
         other = create_verifier("cronly.org", fetch=self.issuer.fetch, now=self.clock)
         self.assertEqual(other.verify_request(self.request(), action="hashbin:content:write")["code"], "wrong_audience")

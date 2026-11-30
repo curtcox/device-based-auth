@@ -24,7 +24,7 @@ from .web_bot_auth import (KNOWN_AGENTS, WEB_BOT_AUTH_DIRECTORY_PATH, WEB_BOT_AU
 from .subjects import SUBJECT_PROVIDERS, requested_subjects, subject_claims
 from .status_list import decode_status_list, encode_status_list, get_bit, inflate, set_bit
 from .verifier import (FetchResponse, Request, Verifier, create_verifier, credential_from_request, default_fetch,
-                       network_location)
+                       is_workload, network_location)
 
 __version__ = "0.1.0"
 
@@ -59,6 +59,7 @@ __all__ = [
     "b64u",
     "create_proof",
     "create_verifier",
+    "is_workload",
     "credential_from_request",
     "decode_jws",
     "decode_status_list",

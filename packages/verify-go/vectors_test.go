@@ -129,9 +129,12 @@ func TestCredentialVectors(t *testing.T) {
 	creds, _ := vectors.Get("credentials")
 	for _, c := range creds.([]any) {
 		t.Run(str(c, "name"), func(t *testing.T) {
-			_, err := VerifyCredential(str(c, "jws"), CredentialOptions{JWKS: jwks, Issuer: issuer.(string), Audience: str(c, "audience"), Typ: str(c, "typ"), Now: int64(*num(c, "now"))})
+			cred, err := VerifyCredential(str(c, "jws"), CredentialOptions{JWKS: jwks, Issuer: issuer.(string), Audience: str(c, "audience"), Typ: str(c, "typ"), Now: int64(*num(c, "now"))})
 			if got, want := outcome(err), expectedOutcome(c); !reflect.DeepEqual(got, want) {
 				t.Errorf("got %v (%v), want %v", got, err, want)
+			}
+			if want, has := get(c, "workload"); has && err == nil && IsWorkload(cred.Payload) != want {
+				t.Errorf("IsWorkload = %v, want %v", !want.(bool), want)
 			}
 		})
 	}

@@ -7,7 +7,7 @@ except ImportError:  # run with the tests directory as the top level
     import support
 
 from devicebasedauth_verify import (VerificationError, decode_jws, decode_status_list, evaluate_grants, get_bit,
-                                    verify_confirmation, verify_credential, verify_jws, verify_proof)
+                                    is_workload, verify_confirmation, verify_credential, verify_jws, verify_proof)
 
 EVALUATION = support.load_vectors("evaluation.json")
 CREDENTIALS = support.load_vectors("credentials.json")
@@ -54,6 +54,8 @@ def _credential_test(case):
         result = outcome(lambda: verify_credential(case["jws"], jwks=CREDENTIALS["jwks"], issuer=CREDENTIALS["issuer"],
                                                    audience=case.get("audience"), now=case["now"], typ=case.get("typ", "device")))
         self.assertEqual(result, case["expected"])
+        if "workload" in case:
+            self.assertEqual(is_workload(decode_jws(case["jws"])["payload"]), case["workload"])
     return test
 
 

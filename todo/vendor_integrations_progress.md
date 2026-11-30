@@ -418,6 +418,15 @@ decisions made while building (change them there if they turn out wrong).
   budgets) is not read yet. `link_token` and `broker_fee` counts gained the row (floors 13 and
   18, under the 20 µ$ proposals). Playwright: `frontend/tests/links.spec.js`. Not yet: proxy and
   event spend (no VX3 proxy yet), vendor-side cost, consent status for operator apps (wave 2).
+- **2026-11-30, workload credentials in the verifiers (VX5, VX14 vectors).** `isWorkload` /
+  `is_workload` / `IsWorkload` (a verified credential with a `wl` claim or device kind
+  `workload`) and a verifier option `refuseWorkloads` / `refuse_workloads` / `RefuseWorkloads`
+  that refuses them with 403 `workload_not_accepted`, for sites that reserve their actions for
+  people (credential.md §6c's "MAY refuse"); `createSiteAuth` passes it through. Three credential
+  vectors (a GitHub Actions workload credential, its bearer access-token form, and an ordinary
+  device credential) carry a `workload` answer every runner checks. Tested against a real bearer
+  exchange in `src/workload-trust.test.js`. Google-kind (`wl.google`) vectors wait on a Google
+  exchange case worth freezing.
 - **Next (VX7)**: G6 roster adapters (wave 2). **Next (VX6/AN10, VX8)**: live round trips with
   Claude (EMA, the gateway); validating the plugin builds with each vendor's tools.
 - **Next (other)**: a live round trip with Claude; a live `setup-dba` run; the sibling half of the

@@ -695,7 +695,12 @@ workload's own OIDC token, under a **trust policy** the account owner created
 - Its grants are exactly the policy's; a policy cannot grant `dba:` actions.
 
 Verifiers treat it like any device credential (`cnf`, DPoP, status list). Sites MAY show `wl` in
-audit logs and MAY refuse workload credentials for actions they reserve for people.
+audit logs and MAY refuse workload credentials for actions they reserve for people. A site that
+reserves all its actions for people sets `createVerifier({ …, refuseWorkloads: true })` (Python
+`refuse_workloads=True`, Go `RefuseWorkloads`): a verified credential with a `wl` claim or device
+kind `workload` (`isWorkload` / `is_workload` / `IsWorkload`) is then refused with 403
+`workload_not_accepted`; a site that refuses only some actions checks `isWorkload(result.payload)`
+itself. The credential vectors mark these cases with `workload`.
 
 **Bearer form.** A policy created with `bearer_allowed: true` also answers an exchange that sends
 `requested_token_type: "urn:ietf:params:oauth:token-type:access_token"` (and `audience`, unless

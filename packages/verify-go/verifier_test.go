@@ -70,6 +70,7 @@ type testEnv struct {
 	jkt     string
 	fetcher *fakeFetcher
 	now     int64
+	extra   *Object // claims added to every credential this env signs
 }
 
 func newTestEnv(t *testing.T) *testEnv {
@@ -121,6 +122,12 @@ func (e *testEnv) credential(grants string, idx int64, typ string) string {
 		"grants", parsed, "status", NewObject("status_list", NewObject("idx", idx, "uri", testStatusURI)), "ver", 1)
 	if typ == CredentialTyp {
 		payload.Set("cnf", NewObject("jkt", e.jkt))
+	}
+	if e.extra != nil {
+		for _, k := range e.extra.Keys() {
+			v, _ := e.extra.Get(k)
+			payload.Set(k, v)
+		}
 	}
 	if typ == ConnectorTyp {
 		payload.Set("svc", "connector")
@@ -417,6 +424,24 @@ func TestAccessTokens(t *testing.T) {
 	r.Header.Set("Authorization", "Bearer sk_live_123")
 	if CredentialFromRequest(r) != nil {
 		t.Error("claimed a foreign bearer token")
+	}
+}
+
+func TestRefuseWorkloads(t *testing.T) {
+	env := newTestEnv(t)
+	env.extra = NewObject("wl", NewObject("policy", "wtp_GOTEST000000001", "github", NewObject("repository", "acme/site")), "device", NewObject("name", "GitHub Actions", "kind", "workload"))
+	token := env.credential(writeGrant, 4, AccessTyp)
+	request := func() *http.Request {
+		r := httptest.NewRequest("GET", testURL, nil)
+		r.Header.Set("Authorization", "Bearer "+token)
+		return r
+	}
+	if d := mustDecide(t, env.verifier(nil), request(), Check{Action: "hashbin:content:write"}); !d.Allow {
+		t.Fatalf("accepted by default: %+v", d)
+	}
+	d := mustDecide(t, env.verifier(func(o *Options) { o.RefuseWorkloads = true }), request(), Check{Action: "hashbin:content:write"})
+	if d.Allow || d.Code != "workload_not_accepted" || d.Status != 403 {
+		t.Fatalf("refused: %+v", d)
 	}
 }
 

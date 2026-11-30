@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import { readFileSync } from 'node:fs';
-import { evaluateGrants, verifyCredential, verifyConfirmation, decodeJws, verifyProof, verifyJws, decodeStatusList, getBit } from '../packages/verify/src/index.js';
+import { evaluateGrants, verifyCredential, verifyConfirmation, decodeJws, verifyProof, verifyJws, decodeStatusList, getBit, isWorkload } from '../packages/verify/src/index.js';
 
 const evaluation = JSON.parse(readFileSync(new URL('./vectors/evaluation.json', import.meta.url)));
 const credentials = JSON.parse(readFileSync(new URL('./vectors/credentials.json', import.meta.url)));
@@ -16,6 +16,7 @@ describe('credential vectors', () => {
   for (const c of credentials.credentials) it(c.name, async () => {
     const outcome = await verifyCredential(c.jws, { jwks: credentials.jwks, issuer: credentials.issuer, audience: c.audience, now: c.now, typ: c.typ || 'device' }).then(() => ({ valid: true }), e => ({ valid: false, code: e.code }));
     expect(outcome).toEqual(c.expected);
+    if (c.workload !== undefined) expect(isWorkload(decodeJws(c.jws).payload)).toBe(c.workload);
   });
   for (const c of credentials.proofs) it(`proof: ${c.name}`, async () => {
     const outcome = await verifyProof(c.proof, c).then(() => ({ valid: true }), e => ({ valid: false, code: e.code }));

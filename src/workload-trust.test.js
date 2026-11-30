@@ -1,7 +1,7 @@
 import { describe, it, expect, beforeEach, afterEach } from 'vitest';
 import { testEnv, call, newDevice, worker, ORIGIN } from '../test-utils/env.js';
 import { fakeOidcIssuer, combineFetchers } from '../test-utils/fakes/oidc-issuer.js';
-import { inspectCredential, createVerifier } from '../packages/verify/src/index.js';
+import { inspectCredential, createVerifier, isWorkload } from '../packages/verify/src/index.js';
 import { clearIssuerKeys } from './services/oidc-keys.js';
 import { price } from './utils/pricing.js';
 
@@ -141,6 +141,10 @@ describe('workload trust policies', () => {
     const subetha = () => createVerifier({ issuer: ORIGIN, audience: 'subetha.us', fetch: fetcher });
     const request = new Request('https://subetha.us/v1/publish', { method: 'POST', headers: { Authorization: `Bearer ${r.body.access_token}` } });
     expect(await subetha().verifyRequest(request, { action: 'subetha:publish', resource: '@alice/releases' })).toMatchObject({ allow: true });
+    // A site that reserves an action for people refuses workload credentials (credential.md §6c).
+    expect(isWorkload(payload)).toBe(true);
+    const peopleOnly = createVerifier({ issuer: ORIGIN, audience: 'subetha.us', fetch: fetcher, refuseWorkloads: true });
+    expect(await peopleOnly.verifyRequest(request.clone(), { action: 'subetha:publish', resource: '@alice/releases' })).toMatchObject({ allow: false, status: 403, code: 'workload_not_accepted' });
     // Still single-use per subject token.
     const jwt = await actions.token(runClaims({ run_id: '43' }));
     expect((await bearerExchange(policy.id, jwt, 'hashbin.org')).status).toBe(200);

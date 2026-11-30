@@ -94,6 +94,22 @@ if (!frozen.credentials.some(c => c.name === 'connector token')) {
   added += 6;
 }
 
+// Workload credentials (spec/credential.md §6c): ordinary credentials whose `wl` claim records what
+// a GitHub Actions run proved; `workload` is what isWorkload / is_workload / IsWorkload answer
+// (sites may refuse them for actions they reserve for people).
+if (!frozen.credentials.some(c => c.name === 'workload credential (GitHub Actions)')) {
+  const wl = { policy: 'wtp_VECTOR000000001', github: { repository_id: '123456', repository_owner_id: '654321', repository: 'acme/site', ref: 'refs/heads/main', sha: 'a94a8fe5ccb19ba61c4c0873d391e987982fbbd3', run_id: '42', run_attempt: '1', workflow_ref: 'acme/site/.github/workflows/publish.yml@refs/heads/main', event_name: 'push', actor_id: '583231', runner_environment: 'github-hosted' } };
+  const device = { name: 'GitHub Actions acme/site run 42', kind: 'workload', key_protection: 'software' };
+  const { cnf: _key, ...bearer } = validPayload;
+  const at = { audience: 'hashbin.org', now: validPayload.nbf + 10 };
+  frozen.credentials.push(
+    { name: 'workload credential (GitHub Actions)', jws: await signJws({ typ: CREDENTIAL_TYP, kid: appendSigner.kid }, { ...validPayload, device, wl }, appendSigner.key), ...at, expected: { valid: true }, workload: true },
+    { name: 'workload bearer access token', typ: 'access', jws: await signJws({ typ: 'dba-access+jwt', kid: appendSigner.kid }, { ...bearer, exp: bearer.iat + 300, device, wl }, appendSigner.key), ...at, expected: { valid: true }, workload: true },
+    { name: 'a device credential is not a workload', jws: frozen.credentials.find(c => c.name === 'valid credential').jws, ...at, now: frozen.credentials.find(c => c.name === 'valid credential').now, expected: { valid: true }, workload: false }
+  );
+  added += 3;
+}
+
 // Subject claims (spec/credential.md §3b): present if and only if a grant asks with require.subject.
 if (!frozen.credentials.some(c => c.name === 'subject claim asked for')) {
   const asking = { ...validPayload, grants: [{ actions: ['hashbin:content:write'], require: { subject: ['github'] } }] };
