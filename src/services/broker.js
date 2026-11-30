@@ -5,7 +5,7 @@
  * is logged or stored.
  *
  * Wave 1 serves the `link` payer only: the account's own provider link (VX2) whose adapter can
- * serve the family, so the vendor bills the user's own organization and DBA charges only
+ * serve the family (Claude: an Anthropic link, or a Google link to Claude on Vertex AI), so the vendor bills the user's own organization and DBA charges only
  * `broker_fee`. Linked billing (AN7) and the operator-paid `balance` payer are wave 2 (D26, D29,
  * D35). Families and routes are data here, so OpenAI and Gemini, and Claude through Foundry or
  * Vertex, are additions to FAMILIES rather than new handlers.
@@ -34,8 +34,23 @@ export const FAMILIES = Object.freeze({
     routes: {
       anthropic: {
         operation: 'messages',
+        serves: () => true,
         url: () => 'https://api.anthropic.com/v1/messages',
+        body: body => body,
         headers: (token, request) => ({ Authorization: `Bearer ${token}`, 'anthropic-version': versionHeader(request) })
+      },
+      // Claude on Vertex AI in the user's own Google project (B16 §17): the model goes in the URL,
+      // the API version in the body; the link must name the project id and a region.
+      google: {
+        operation: 'vertex',
+        serves: link => Boolean(link.target?.project_id && link.target?.region),
+        url: (link, body) => {
+          const { project_id: project, region } = link.target;
+          const host = region === 'global' ? 'aiplatform.googleapis.com' : `${region}-aiplatform.googleapis.com`;
+          return `https://${host}/v1/projects/${project}/locations/${region}/publishers/anthropic/models/${encodeURIComponent(body.model)}:${body.stream ? 'streamRawPredict' : 'rawPredict'}`;
+        },
+        body: ({ model: _model, ...rest }) => ({ anthropic_version: 'vertex-2023-10-16', ...rest }),
+        headers: token => ({ Authorization: `Bearer ${token}` })
       }
     }
   }
@@ -72,11 +87,12 @@ export function cleanBrokerRequest(family, input) {
  * `links` is the account's list (GET /api/v1/links items).
  */
 export function chooseLink(family, links, asked) {
-  const serving = links.filter(l => Object.hasOwn(FAMILIES[family].routes, l.provider) && l.operations.includes(FAMILIES[family].routes[l.provider].operation));
+  const routes = FAMILIES[family].routes;
+  const serving = links.filter(l => Object.hasOwn(routes, l.provider) && l.operations.includes(routes[l.provider].operation) && routes[l.provider].serves(l));
   if (asked) {
     const link = links.find(l => l.id === asked);
     assert(link, 'link_not_found', 'No link with that id on this account', 404);
-    assert(serving.includes(link), 'link_cannot_serve', `That link cannot serve ${family} models (it is a ${link.provider} link for ${link.operations.join(', ')})`, 409);
+    assert(serving.includes(link), 'link_cannot_serve', `That link cannot serve ${family} models (it is a ${link.provider} link for ${link.operations.join(', ')}${link.provider === 'google' ? '; Claude on Vertex AI also needs the link\'s project_id and region' : ''})`, 409);
     return link;
   }
   const live = serving.filter(l => l.status === 'live');

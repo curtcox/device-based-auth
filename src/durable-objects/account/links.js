@@ -155,7 +155,7 @@ export class AccountLinks {
   async op_broker_token({ family, link, price }, now) {
     const chosen = chooseLink(family, (await this.op_list_links()).items, link);
     const answer = await this.op_link_token({ id: chosen.id, operation: FAMILIES[family].routes[chosen.provider].operation, price, kind: 'broker_fee' }, now);
-    return { ...answer, provider: chosen.provider };
+    return { ...answer, provider: chosen.provider, target: chosen.target };
   }
 
   async op_link_token({ id, operation, price, kind = 'link_token' }, now) {

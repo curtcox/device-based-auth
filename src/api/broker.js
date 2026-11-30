@@ -24,7 +24,7 @@ function requireModelGrant(auth, family, model) {
 
 /**
  * POST /api/v1/claude/messages (STATUS B17 VX10, AN7 link part): the Anthropic Messages API
- * through the account's Anthropic link. The body is Anthropic's, plus an optional `link`; the
+ * through the account's Anthropic link, or Claude on Vertex AI through a Google link. The body is Anthropic's, plus an optional `link`; the
  * answer is Anthropic's, streamed through when `stream` is true, with the payer and DBA's fee in
  * DBA-* headers. Refusals before the vendor is called cost nothing; once the fee is charged it
  * stands, whatever the vendor answers (as gateway_call).
@@ -40,7 +40,7 @@ export async function brokerCall(route, request, env, auth) {
   const spec = FAMILIES[family].routes[paid.provider];
   let response;
   try {
-    response = await (env.PROVIDER_FETCH || fetch)(spec.url(), { method: 'POST', redirect: 'manual', signal: AbortSignal.timeout(VENDOR_TIMEOUT_MS), headers: { ...spec.headers(paid.access_token, request), 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
+    response = await (env.PROVIDER_FETCH || fetch)(spec.url(paid, body), { method: 'POST', redirect: 'manual', signal: AbortSignal.timeout(VENDOR_TIMEOUT_MS), headers: { ...spec.headers(paid.access_token, request), 'Content-Type': 'application/json' }, body: JSON.stringify(spec.body(body)) });
   } catch {
     assert(false, `${paid.provider}_unreachable`, `${paid.provider} could not be reached`, 502);
   }

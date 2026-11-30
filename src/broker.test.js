@@ -18,11 +18,11 @@ beforeEach(async () => {
   vendorCalls = [];
   vendorAnswer = body => Response.json({ id: 'msg_1', type: 'message', model: body.model, content: [{ type: 'text', text: 'hi' }], usage: { input_tokens: 3, output_tokens: 1 } });
   const messages = async (url, init) => {
-    if (String(url) !== 'https://api.anthropic.com/v1/messages') return null;
-    const body = JSON.parse(init.body); vendorCalls.push({ headers: init.headers, body });
+    if (String(url) !== 'https://api.anthropic.com/v1/messages' && !String(url).includes('/publishers/anthropic/models/')) return null;
+    const body = JSON.parse(init.body); vendorCalls.push({ url: String(url), headers: init.headers, body });
     return vendorAnswer(body);
   };
-  env.PROVIDER_FETCH = combineFetchers(sts.fetcher, messages);
+  env.PROVIDER_FETCH = combineFetchers(messages, sts.fetcher);
   for (const who of ['alice', 'bob']) await call(env, 'POST', '/api/v1/dev/deposit', { auth: who, body: { amount_microdollars: 1_000_000 } });
 });
 
@@ -56,6 +56,21 @@ describe('model broker (VX10)', () => {
     expect(vendorCalls[0].body).toEqual(message);
     // With one live link the link may be left out.
     expect((await ask(message)).status).toBe(200);
+  });
+
+  it('serves Claude on Vertex AI through a Google link that names its project and region', async () => {
+    const vertex = { provider: 'google', name: 'Vertex', kinds: ['vertex'], target: { project_number: '123456789012', pool_id: 'dba-pool', provider_id: 'dba-provider', project_id: 'my-project', region: 'us-east5' } };
+    const link = (await call(env, 'POST', '/api/v1/links', { auth: 'alice', body: vertex })).body;
+    sts.rules.push({ provider: 'google', exact: link.setup.subject });
+    expect((await call(env, 'POST', `/api/v1/links/${link.id}/verify`, { auth: 'alice' })).body.status).toBe('live');
+    const answer = await ask({ ...message, model: 'claude-haiku-4-5@20251001', stream: true });
+    expect(answer.status).toBe(200);
+    expect(answer.headers.get('DBA-Link')).toBe(link.id);
+    expect(vendorCalls[0].url).toBe('https://us-east5-aiplatform.googleapis.com/v1/projects/my-project/locations/us-east5/publishers/anthropic/models/claude-haiku-4-5%4020251001:streamRawPredict');
+    expect(vendorCalls[0].body).toEqual({ anthropic_version: 'vertex-2023-10-16', max_tokens: 100, messages: message.messages, stream: true });
+    // Without a project id and region the link cannot serve Claude.
+    const bare = (await call(env, 'POST', '/api/v1/links', { auth: 'bob', body: { ...vertex, target: { ...vertex.target, project_id: undefined, region: undefined } } })).body;
+    expect((await ask({ ...message, link: bare.id }, 'bob')).body.code).toBe('link_cannot_serve');
   });
 
   it('streams the vendor\'s answer through', async () => {

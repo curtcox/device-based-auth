@@ -304,6 +304,13 @@ decisions made while building (change them there if they turn out wrong).
   (operator-paid only), Foundry and Vertex routes, the OpenAI and Gemini families, the broker
   ledger's token counts (the vendor bills the user's own organization on a link), cronly `ai`
   and `agent_session`, spend rows.
+- **2026-11-30, Claude on Vertex AI in the broker (VX10, GO13 link part).** A second route in
+  `FAMILIES.claude`: a Google link with the `vertex` operation and `target.project_id` and
+  `region` serves Claude (`rawPredict`/`streamRawPredict` at `<region>-aiplatform.googleapis.com`,
+  `global` at `aiplatform.googleapis.com`; the model moves into the URL and `anthropic_version:
+  vertex-2023-10-16` into the body); vendor errors are `google_<status>`. Routes gained
+  `serves(link)`, `url(paid, body)` and `body(body)`. Not yet: Foundry (Azure link), whose
+  endpoint is per resource and needs a target field the Azure link does not have yet.
 - **Next (VX7)**: G6 roster adapters (wave 2). **Next (VX6/AN10, VX8)**: live round trips with
   Claude (EMA, the gateway); validating the plugin builds with each vendor's tools.
 - **Next (other)**: a live round trip with Claude; a live `setup-dba` run; the sibling half of the

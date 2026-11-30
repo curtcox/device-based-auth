@@ -8420,7 +8420,7 @@
 		"/api/v1/claude/messages": {
 			"post": {
 				"operationId": "post_api_v1_claude_messages",
-				"summary": "The model broker (VX10): Anthropic's Messages API through this account's live Anthropic link, which pays Anthropic. The body is Anthropic's plus optional link (lnk_…; required when several links can serve). Needs models:invoke; a device grant for dba:models:invoke may name models as resources (claude/claude-haiku-*). tools, tool_choice, mcp_servers, container and metadata are refused; max_tokens 1–64,000. Charges broker_fee (also when Anthropic then refuses); the answer is Anthropic's (streamed when stream is true), with DBA-Payer, DBA-Link and DBA-Cost-Microdollars headers; vendor errors as { error, code: anthropic_<status>, anthropic }. D37 price: 503 prices_pending outside local mode until settled.",
+				"summary": "The model broker (VX10): Anthropic's Messages API through this account's live Anthropic link, which pays Anthropic, or Claude on Vertex AI through a Google link naming project_id and region (vertex operation), which pays Google. The body is Anthropic's plus optional link (lnk_…; required when several links can serve). Needs models:invoke; a device grant for dba:models:invoke may name models as resources (claude/claude-haiku-*). tools, tool_choice, mcp_servers, container and metadata are refused; max_tokens 1–64,000. Charges broker_fee (also when Anthropic then refuses); the answer is Anthropic's (streamed when stream is true), with DBA-Payer, DBA-Link and DBA-Cost-Microdollars headers; vendor errors as { error, code: anthropic_<status>, anthropic }. D37 price: 503 prices_pending outside local mode until settled.",
 				"x-access": "authenticated",
 				"security": [
 					{
