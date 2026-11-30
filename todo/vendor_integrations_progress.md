@@ -332,6 +332,13 @@ decisions made while building (change them there if they turn out wrong).
   `toolConfig`, `cachedContent` and `labels` are refused. All three families (claude, openai,
   gemini) now have a link route; the operator (`balance`) and Linked-billing payers wait on D37
   and the registrations (wave 2).
+- **2026-11-30, shared origins for vendor hosts (VX13).** `SHARED_ORIGIN_SUFFIXES` gains
+  `sharepoint.com` (SPFx web parts share the tenant's origin, MS9) and `googleusercontent.com`
+  (Apps Script HTML, GO8); frame release 1.2 (`frontend/frame/v1.2/`) carries the list, and the
+  approval page, which imports the Worker's copy, warns for them at once on every release.
+  `github.io` was already there. Decision: Claude and ChatGPT artifact/app sandboxes are not
+  listed, since they cannot embed the frame (approvals never happen inside a model-scriptable
+  surface, VX13's rule). Not yet: VX13's Web Bot Auth verifier and sensitive-action list (wave 3).
 - **Next (VX7)**: G6 roster adapters (wave 2). **Next (VX6/AN10, VX8)**: live round trips with
   Claude (EMA, the gateway); validating the plugin builds with each vendor's tools.
 - **Next (other)**: a live round trip with Claude; a live `setup-dba` run; the sibling half of the

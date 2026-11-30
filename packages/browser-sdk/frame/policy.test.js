@@ -14,6 +14,9 @@ describe('frame origins (spec/frame.md §3, §8)', () => {
   it('marks hosts that serve many apps from one origin as shared', () => {
     expect(isSharedOrigin('https://curtcox.github.io')).toBe(true);
     expect(isSharedOrigin('https://someone.gitlab.io')).toBe(true);
+    expect(isSharedOrigin('https://contoso.sharepoint.com')).toBe(true);
+    expect(isSharedOrigin('https://n-abc123-0lu-script.googleusercontent.com')).toBe(true);
+    expect(isSharedOrigin('https://sharepoint.com.example')).toBe(false);
     expect(isSharedOrigin('https://github.io.example.com')).toBe(false);
     expect(isSharedOrigin('https://app.example')).toBe(false);
   });

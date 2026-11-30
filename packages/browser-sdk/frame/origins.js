@@ -6,7 +6,9 @@
  */
 
 /** Hosts whose subdomains serve many unrelated apps from one origin (spec/frame.md §8). */
-export const SHARED_ORIGIN_SUFFIXES = Object.freeze(['github.io', 'gitlab.io', 'codeberg.page', 'bitbucket.io', 'srht.site']);
+// Release 1.2 adds the vendor hosts of B17 VX13: SharePoint web parts run on the tenant's shared
+// *.sharepoint.com origin (MS9), Apps Script HTML on *.googleusercontent.com (GO8).
+export const SHARED_ORIGIN_SUFFIXES = Object.freeze(['github.io', 'gitlab.io', 'codeberg.page', 'bitbucket.io', 'srht.site', 'sharepoint.com', 'googleusercontent.com']);
 
 const LOOPBACK = new Set(['localhost', '127.0.0.1', '[::1]']);
 

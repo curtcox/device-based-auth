@@ -222,7 +222,8 @@ after the person cancelled in the panel is revoked at once.
   user's account pays it (Fragment Kit services plan, D6).
 - **Shared origins.** When the embedder's host is on the frame's list of hosts that serve many
   apps from one origin (release 1.0: `github.io`, `gitlab.io`, `codeberg.page`, `bitbucket.io`,
-  `srht.site` and their subdomains), `status.shared_origin` is `true`, the panel says so, and the
+  `srht.site`; release 1.2 adds `sharepoint.com` and `googleusercontent.com`; each with its
+  subdomains), `status.shared_origin` is `true`, the panel says so, and the
   approval page warns that every app on that origin can use this device. The enrollment
   description (`POST /api/v1/enrollments/describe`) returns `requested_by` and `shared_origin`.
 - `forget` shows `confirm_forget`; the panel's button opens the top-level page
