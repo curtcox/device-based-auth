@@ -427,6 +427,14 @@ decisions made while building (change them there if they turn out wrong).
   device credential) carry a `workload` answer every runner checks. Tested against a real bearer
   exchange in `src/workload-trust.test.js`. Google-kind (`wl.google`) vectors wait on a Google
   exchange case worth freezing.
+- **2026-11-30, live-check runbook (VX14).** `docs/ops/live-checks.md` turns the vendor plans'
+  owner checks into ordered steps with expected results and the open question each settles.
+  Runnable now (not D37-priced): Claude connecting to `/mcp`, agent browsers against the
+  sensitive-action rule (does ChatGPT sign the page's `fetch()` calls; is Google's agent
+  `agent.bot.goog`), the frame in vendor sandboxes. After D37: Google and Azure links with Vertex
+  and Foundry (including the refused probe, the `foundry` scope and Azure background responses),
+  Anthropic and OpenAI links once their flags can be on, `setup-dba` with workload provenance,
+  EMA and the gateway. None has been run yet.
 - **Next (VX7)**: G6 roster adapters (wave 2). **Next (VX6/AN10, VX8)**: live round trips with
   Claude (EMA, the gateway); validating the plugin builds with each vendor's tools.
 - **Next (other)**: a live round trip with Claude; a live `setup-dba` run; the sibling half of the
