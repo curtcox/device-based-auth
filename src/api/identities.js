@@ -1,7 +1,8 @@
 import { assert, readJson } from '../utils/errors.js';
 import { rpc } from '../utils/rpc.js';
 import { requireRecentSignIn } from '../auth/reverify.js';
-import { linkIdentity, unlinkIdentity, recordMembership } from '../services/identities.js';
+import { linkIdentity, unlinkIdentity } from '../services/identities.js';
+import { recordMembership } from '../services/rosters.js';
 
 const IDENTITY_ID = /^idl_[0-9A-Z]{16}$/;
 
@@ -29,7 +30,7 @@ export async function devLinkIdentity(request, env, auth) {
 }
 
 /**
- * POST /api/v1/dev/memberships (local only): record a membership fact as a vendor adapter would
+ * POST /api/v1/dev/roster (local only): record a membership fact in a roster as a vendor adapter would
  * ({ identity: { provider, instance?, subject }, provider, org, group?, role?, member, ttl_s? }).
  */
 export async function devMembership(request, env) {

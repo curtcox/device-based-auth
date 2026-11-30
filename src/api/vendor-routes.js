@@ -34,7 +34,7 @@ export const VENDOR_ROUTES = [
   { method: 'DELETE', path: `${V1}/identities/:id`, access: 'identity:write', handler: 'identities' },
   { method: 'POST', path: `${V1}/dev/identities`, access: SESSION, handler: 'dev-identities' },
   { method: 'GET', path: `${V1}/memberships`, access: 'identity:read', handler: 'memberships' },
-  { method: 'POST', path: `${V1}/dev/memberships`, access: SESSION, handler: 'dev-memberships' }
+  { method: 'POST', path: `${V1}/dev/roster`, access: SESSION, handler: 'dev-roster' }
 ];
 
 export const VENDOR_HANDLERS = new Set(VENDOR_ROUTES.map(r => r.handler));
@@ -57,7 +57,7 @@ export async function handleVendor(route, request, env, auth) {
     case 'identities': return identities(route, request, env, auth);
     case 'dev-identities': return devLinkIdentity(request, env, auth);
     case 'memberships': return rpc(env.ACCOUNTS, auth.account, 'list-memberships');
-    case 'dev-memberships': return devMembership(request, env);
+    case 'dev-roster': return devMembership(request, env);
   }
   assert(false, 'not_found', 'Not found', 404);
 }

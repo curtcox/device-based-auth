@@ -4,6 +4,7 @@ import { StatusListDO } from '../src/durable-objects/status-list-do.js';
 import { RegistryDO } from '../src/durable-objects/registry-do.js';
 import { EnrollmentDO } from '../src/durable-objects/enrollment-do.js';
 import { SafetyDO } from '../src/durable-objects/safety-do.js';
+import { RosterDO } from '../src/durable-objects/roster-do.js';
 import worker from '../src/index.js';
 import { generateKeyPair, exportPublicJwk, jwkThumbprint, signJws, createProof } from '../packages/verify/src/index.js';
 
@@ -23,7 +24,7 @@ export async function testEnv(overrides = {}) {
     issuerKeysJson = JSON.stringify([{ kid: 'test-1', jwk: await crypto.subtle.exportKey('jwk', pair.privateKey) }]);
   }
   const env = { ENVIRONMENT: 'local', APP_ORIGIN: ORIGIN, ISSUER: ORIGIN, STATUS_ORIGIN: `${ORIGIN}/status`, STATUS_SHARDS: '2', TOKEN_SIGNING_KEY: 'test-token-key', GATE_SEALING_KEYS: JSON.stringify([{ kid: 'test-sealing-1', key: btoa(String.fromCharCode(...new Uint8Array(32).fill(7))) }]), ISSUER_KEYS: issuerKeysJson, OPERATOR_ACCOUNT: 'operator', JOINED_STUBS: 'true', STATUS_BUCKET: memoryBucket(), ...overrides };
-  env.ACCOUNTS = namespace(AccountDO, env); env.STATUS = namespace(StatusListDO, env); env.REGISTRY = namespace(RegistryDO, env); env.ENROLLMENTS = namespace(EnrollmentDO, env); env.SAFETY = namespace(SafetyDO, env);
+  env.ACCOUNTS = namespace(AccountDO, env); env.STATUS = namespace(StatusListDO, env); env.REGISTRY = namespace(RegistryDO, env); env.ENROLLMENTS = namespace(EnrollmentDO, env); env.SAFETY = namespace(SafetyDO, env); env.ROSTERS = namespace(RosterDO, env);
   return env;
 }
 

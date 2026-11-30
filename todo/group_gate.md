@@ -217,3 +217,19 @@ and `dave` are the team), the same way the membership cache is.
    `approver_gated: true`)? Proposed: later, as an option.
 6. Should a group gate be allowed in the account's own sign-in gates (A cannot sign in to DBA
    without a teammate)? Proposed: no at first; it risks locking A out when the team is away.
+
+## 11. Progress
+
+- **2026-11-29, G1.** `src/durable-objects/roster-do.js` (binding `ROSTERS`, migration `v2`),
+  `src/services/rosters.js`, tests `src/durable-objects/roster-do.test.js` and
+  `src/rosters.test.js`. Every membership fact now goes through the organisation's roster
+  (`recordMembership` moved to `src/services/rosters.js`); a linked member's account gets its
+  record from there, the registry keeps identity → rosters (`idr:`), and linking an identity seeds
+  its records from the rosters that already know it. A role change replaces the record under the
+  old role and counts as a loss for offboarding. The local feed is `POST /api/v1/dev/roster`
+  (it replaces `/api/v1/dev/memberships`). Decisions: Claude and OpenAI organisations get rosters
+  too (group `""` only), so there is one path for every provider; an Entra fact must name the
+  identity's own tenant; rosters are not pruned by an alarm (expired rows are ignored when read
+  and replaced when written; the bounds count them until then). **Ops**: add the `RosterDO`
+  namespace id to `COST_SAFETY_DO_NAMESPACES` once the deploy has created it.
+- **Next**: G2, the `group` gate kind.

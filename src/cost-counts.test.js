@@ -271,7 +271,7 @@ describe.each([15, 31])('cost policy matches the code (starting January %i)', da
     const key = (await call(env, 'POST', '/api/v1/keys', { auth: 'operator', body: { name: 'v', scopes: ['authorize'] } })).body.secret;
     const gh = { provider: 'github', subject: '583231' };
     await call(env, 'POST', '/api/v1/dev/identities', { auth: 'alice', body: gh });
-    await call(env, 'POST', '/api/v1/dev/memberships', { auth: 'alice', body: { identity: gh, provider: 'github', org: '9919', member: true } });
+    await call(env, 'POST', '/api/v1/dev/roster', { auth: 'alice', body: { identity: gh, provider: 'github', org: '9919', member: true } });
     const device = await newDevice();
     const credential = (await enroll(env, 'alice', device, { grants: [{ actions: ['hashbin:content:write'], limits: { uses: { count: 5, per: 'day' } }, require: { github: { org_id: '9919' } } }] })).approve.body.credential;
     const url = 'https://hashbin.org/api/content';

@@ -7592,10 +7592,10 @@
 				"description": "Requires scope `identity:read` (API key), a signed-in session, or a device credential with `dba:identity:read`."
 			}
 		},
-		"/api/v1/dev/memberships": {
+		"/api/v1/dev/roster": {
 			"post": {
-				"operationId": "post_api_v1_dev_memberships",
-				"summary": "Local development only: record a membership as a vendor adapter would ({ identity: { provider, subject }, provider, org, group?, role?, member, ttl_s? }); losing one offboards.",
+				"operationId": "post_api_v1_dev_roster",
+				"summary": "Local development only: record a membership fact in an organisation roster as a vendor adapter would ({ identity: { provider, subject }, provider, org, group?, role?, member, ttl_s? }); losing one offboards.",
 				"x-access": "session",
 				"security": [
 					{

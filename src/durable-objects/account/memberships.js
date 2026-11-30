@@ -38,10 +38,14 @@ export class AccountMemberships {
       assert(identity.requirement === record.provider, 'invalid_membership', `A ${identity.provider} identity cannot hold ${record.provider} memberships`);
       const ttl = record.ttl_s ?? MEMBERSHIP_LIMITS.defaultTtlS;
       const stored = { provider: record.provider, org: record.org, ...(record.group ? { group: record.group } : {}), ...(record.role ? { role: record.role } : {}), member: record.member, identity: identity.id, source: record.source, as_of: now, expires_at: now + ttl * 1000 };
-      const previous = await tx.get(recordKey(stored));
-      if (!previous) assert((await tx.list({ prefix: 'mbr:' })).size < MEMBERSHIP_LIMITS.records, 'too_many_memberships', 'Membership cache is full', 409);
+      // One record per identity and group: a role change replaces the record under the old role.
+      const all = await tx.list({ prefix: 'mbr:' });
+      const [oldKey, previous] = [...all].find(([, r]) => r.identity === identity.id && r.provider === stored.provider && r.org === stored.org && (r.group ?? null) === (stored.group ?? null)) ?? [];
+      if (!previous) assert(all.size < MEMBERSHIP_LIMITS.records, 'too_many_memberships', 'Membership cache is full', 409);
+      if (oldKey && oldKey !== recordKey(stored)) await tx.delete(oldKey);
       await tx.put(recordKey(stored), stored);
-      if (previous?.member && !stored.member) {
+      const lost = previous?.member && previous.expires_at > now && (!stored.member || (previous.role !== undefined && previous.role !== stored.role));
+      if (lost) {
         await this.audit(tx, now, 'membership.lost', { provider: stored.provider, org: stored.org, group: stored.group, role: stored.role, source: stored.source });
         return this.offboard(tx, now);
       }

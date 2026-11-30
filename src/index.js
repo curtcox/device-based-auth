@@ -40,6 +40,7 @@ export { StatusListDO } from './durable-objects/status-list-do.js';
 export { RegistryDO } from './durable-objects/registry-do.js';
 export { EnrollmentDO } from './durable-objects/enrollment-do.js';
 export { SafetyDO } from './durable-objects/safety-do.js';
+export { RosterDO } from './durable-objects/roster-do.js';
 
 const V1 = '/api/v1';
 // The route table is the only dispatch source: an undeclared endpoint cannot execute.

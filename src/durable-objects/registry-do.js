@@ -123,6 +123,18 @@ export class RegistryDO {
             return { created: !holder };
           }
           case 'identity-account': return { account: (await tx.get(`idn:${args.key}`)) ?? null };
+          // Identity → the rosters (RosterDO names) holding a fact about it, to seed a later link.
+          case 'identity-roster-add': {
+            const rosters = (await tx.get(`idr:${args.key}`)) ?? [];
+            if (!rosters.includes(args.roster) && rosters.length < 200) await tx.put(`idr:${args.key}`, [...rosters, args.roster]);
+            return { ok: true };
+          }
+          case 'identity-roster-remove': {
+            const rosters = ((await tx.get(`idr:${args.key}`)) ?? []).filter(r => r !== args.roster);
+            if (rosters.length) await tx.put(`idr:${args.key}`, rosters); else await tx.delete(`idr:${args.key}`);
+            return { ok: true };
+          }
+          case 'identity-rosters': return { rosters: (await tx.get(`idr:${args.key}`)) ?? [] };
           case 'identity-release': {
             if ((await tx.get(`idn:${args.key}`)) === args.account) await tx.delete(`idn:${args.key}`);
             return { ok: true };

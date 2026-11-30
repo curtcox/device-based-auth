@@ -61,9 +61,18 @@ class_name = "EnrollmentDO"
 name = "SAFETY"
 class_name = "SafetyDO"
 
+# Vendor organisation rosters (STATUS B17 VX7, todo/group_gate.md §3)
+[[durable_objects.bindings]]
+name = "ROSTERS"
+class_name = "RosterDO"
+
 [[migrations]]
 tag = "v1"
 new_sqlite_classes = ["AccountDO", "StatusListDO", "RegistryDO", "EnrollmentDO", "SafetyDO"]
+
+[[migrations]]
+tag = "v2"
+new_sqlite_classes = ["RosterDO"]
 
 [[r2_buckets]]
 binding = "STATUS_BUCKET"

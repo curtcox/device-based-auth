@@ -6,8 +6,7 @@
  */
 import { assert, ApiError } from '../utils/errors.js';
 import { rpc } from '../utils/rpc.js';
-import { ORG_REQUIREMENTS, validateOrgRequirements } from '../../packages/verify/src/org-requirements.js';
-import { MEMBERSHIP_LIMITS } from '../durable-objects/account/memberships.js';
+import { seedMemberships } from './rosters.js';
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
 const EMAIL = /^[^\s@<>"\p{Cc}]{1,64}@[A-Za-z0-9.-]{1,189}$/u;
@@ -50,11 +49,15 @@ export async function linkIdentity(env, account, input) {
   const identity = cleanIdentity(input);
   const key = identityIndexKey(identity);
   const claim = await rpc(env.REGISTRY, 'global', 'identity-claim', { key, account });
-  try { return await rpc(env.ACCOUNTS, account, 'link-identity', { identity, key }); }
+  let linked;
+  try { linked = await rpc(env.ACCOUNTS, account, 'link-identity', { identity, key }); }
   catch (error) {
     if (claim.created) await rpc(env.REGISTRY, 'global', 'identity-release', { key, account });
     throw error;
   }
+  // Rosters that already know this identity give the account its membership records now.
+  if (linked.created) await seedMemberships(env, account, key);
+  return linked;
 }
 
 /** Unlink one of an account's identities and release its index entry. */
@@ -68,31 +71,4 @@ export async function unlinkIdentity(env, account, id) {
 export async function identityAccount(env, input) {
   try { return (await rpc(env.REGISTRY, 'global', 'identity-account', { key: identityIndexKey(cleanIdentity(input)) })).account; }
   catch (error) { if (error instanceof ApiError && error.status < 500) return null; throw error; }
-}
-
-/**
- * Record a membership fact for a vendor identity, as an adapter learned it: `{ provider (the
- * requirement name: github, entra, google, claude_org, openai_org), org, group?, role?, member,
- * ttl_s?, source }`. Returns { linked: false } when no account has that identity.
- */
-export async function recordMembership(env, identityInput, input) {
-  const record = cleanMembership(input);
-  const identity = cleanIdentity(identityInput);
-  const account = await identityAccount(env, identity);
-  if (!account) return { linked: false };
-  return { linked: true, ...await rpc(env.ACCOUNTS, account, 'membership-set', { identity_key: identityIndexKey(identity), record }) };
-}
-
-function cleanMembership(input) {
-  const spec = ORG_REQUIREMENTS[input?.provider];
-  assert(spec, 'invalid_membership', `provider must be one of ${Object.keys(ORG_REQUIREMENTS).join(', ')}`);
-  const value = { [spec.org[0]]: input.org, ...(input.group !== undefined && spec.group ? { [spec.group[0]]: input.group } : {}), ...(input.role !== undefined && spec.role ? { [spec.role[0]]: input.role } : {}) };
-  const errors = [];
-  validateOrgRequirements({ [input.provider]: value }, 'membership', errors);
-  assert(!errors.length && (input.group === undefined || spec.group) && (input.role === undefined || spec.role), 'invalid_membership', errors[0] ?? 'This provider has no groups or roles');
-  assert(typeof input.member === 'boolean', 'invalid_membership', 'member must be true or false');
-  const ttl = input.ttl_s ?? MEMBERSHIP_LIMITS.defaultTtlS;
-  assert(Number.isSafeInteger(ttl) && ttl >= 60 && ttl <= MEMBERSHIP_LIMITS.maxTtlS, 'invalid_membership', `ttl_s must be 60–${MEMBERSHIP_LIMITS.maxTtlS}`);
-  assert(typeof input.source === 'string' && /^[a-z0-9_.:-]{1,64}$/.test(input.source), 'invalid_membership', 'source names the adapter that learned it');
-  return { provider: input.provider, org: input.org, ...(input.group !== undefined ? { group: input.group } : {}), ...(input.role !== undefined ? { role: input.role } : {}), member: input.member, ttl_s: ttl, source: input.source };
 }

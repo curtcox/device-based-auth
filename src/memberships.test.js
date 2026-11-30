@@ -18,16 +18,16 @@ const { phoneGate, asker } = gateHelpers(() => env);
 
 const GH = { provider: 'github', subject: '583231', display: { login: 'octocat' } };
 const ORG_GRANT = { actions: ['hashbin:content:write'], require: { github: { org_id: '9919' } } };
-const member = (member, extra = {}) => call(env, 'POST', '/api/v1/dev/memberships', { auth: 'alice', body: { identity: GH, provider: 'github', org: '9919', member, ...extra } });
+const member = (member, extra = {}) => call(env, 'POST', '/api/v1/dev/roster', { auth: 'alice', body: { identity: GH, provider: 'github', org: '9919', member, ...extra } });
 
 describe('membership cache (VX7)', () => {
   it('needs a linked identity of the right vendor', async () => {
     expect((await member(true)).body).toMatchObject({ linked: false });
     await call(env, 'POST', '/api/v1/dev/identities', { auth: 'alice', body: GH });
-    expect((await call(env, 'POST', '/api/v1/dev/memberships', { auth: 'alice', body: { identity: GH, provider: 'entra', org: '11111111-2222-3333-4444-555555555555', member: true } })).body.code).toBe('invalid_membership');
+    expect((await call(env, 'POST', '/api/v1/dev/roster', { auth: 'alice', body: { identity: GH, provider: 'entra', org: '11111111-2222-3333-4444-555555555555', member: true } })).body.code).toBe('invalid_membership');
     expect((await member(true, { org: 'acme' })).body.code).toBe('invalid_membership');
     expect((await member(true, { ttl_s: 10 })).body.code).toBe('invalid_membership');
-    expect((await member(true)).body).toMatchObject({ linked: true, recorded: true });
+    expect((await member(true)).body).toMatchObject({ linked: true, roster: { was: true, is: true }, revoked: [] });
     expect((await call(env, 'GET', '/api/v1/memberships', { auth: 'alice' })).body.items).toMatchObject([{ provider: 'github', org: '9919', member: true, source: 'dev', live: true }]);
   });
 
