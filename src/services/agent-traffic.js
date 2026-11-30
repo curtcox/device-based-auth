@@ -11,6 +11,7 @@
  */
 import { assert } from '../utils/errors.js';
 import { KNOWN_AGENTS } from '../../packages/verify/src/web-bot-auth.js';
+import { runVia } from '../utils/request-context.js';
 
 const V1 = '/api/v1';
 
@@ -51,6 +52,9 @@ export function agentOf(request) {
   const agent = claimed && Object.hasOwn(KNOWN_AGENTS, claimed) ? claimed : null;
   return { agent, name: agent ? KNOWN_AGENTS[agent].name : 'an agent browser' };
 }
+
+/** Run a request's handling with the agent's name as `via`, so audit rows record it. */
+export const withAgent = (request, fn) => runVia(agentOf(request)?.name, fn);
 
 /** Refuse a sensitive route to agent traffic: 403 agent_not_allowed. */
 export function refuseSensitiveToAgents(route, request) {

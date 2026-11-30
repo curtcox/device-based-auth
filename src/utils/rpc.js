@@ -1,8 +1,10 @@
 import { ApiError } from './errors.js';
+import { currentVia } from './request-context.js';
 /** Invoke an internal DO operation through its private namespace binding. */
 export async function rpc(namespace, id, op, args = {}) {
+  const via = currentVia();
   const response = await namespace.get(namespace.idFromName(id)).fetch(new Request('https://internal/', {
-    method: 'POST', body: JSON.stringify({ ...args, op })
+    method: 'POST', body: JSON.stringify({ ...args, op }), ...(via ? { headers: { 'DBA-Via': via } } : {})
   }));
   const data = await response.json();
   if (!response.ok) {

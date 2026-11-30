@@ -75,5 +75,15 @@ describe('agent traffic', () => {
     expect(stripe.requests[3].get('metadata[agent]')).toBeNull();
     const audit = (await call(env, 'GET', '/api/v1/audit', { auth: 'alice' })).body.items;
     expect(audit.filter(a => a.type === 'deposit.agent_started').map(a => a.credit_cents).sort()).toEqual([1000, 2000, 2000]);
+    expect(audit.filter(a => a.type === 'deposit.agent_started').every(a => a.via === 'ChatGPT agent')).toBe(true);
+  });
+
+  it('records the agent on the audit rows of what it may do, and nothing for the person', async () => {
+    const created = (await call(env, 'POST', '/api/v1/keys', { auth: 'alice', body: { name: 'old', scopes: ['account:read'] } })).body;
+    const id = created.id ?? created.key_id;
+    expect((await call(env, 'DELETE', `/api/v1/keys/${id}`, { auth: 'alice', headers: { 'Signature-Agent': 'g="https://agent.bot.goog"' } })).status).toBe(200);
+    const audit = (await call(env, 'GET', '/api/v1/audit', { auth: 'alice' })).body.items;
+    expect(audit.find(a => a.type === 'key.revoked')).toMatchObject({ key_id: id, via: 'Google agent' });
+    expect(audit.find(a => a.type === 'key.created')).not.toHaveProperty('via');
   });
 });

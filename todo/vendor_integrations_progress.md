@@ -366,8 +366,7 @@ decisions made while building (change them there if they turn out wrong).
   `POST /api/v1/payments/checkout` from an agent: at most $50 started per 24 hours (the OA §13.3
   proposal; abandoned checkouts count), audit row `deposit.agent_started` naming the claimed agent
   (known agents only), a push notice at once, and `metadata.agent` on the Stripe session.
-  Unsigned agent browsers look like any browser and are not caught. Not yet: audit rows naming
-  the agent on the actions agents may take (needs the agent carried into each DO operation); the
+  Unsigned agent browsers look like any browser and are not caught. Not yet: the
   same rule on hashbin, cronly and subetha (their repos); whether ChatGPT's cloud browser signs
   the page's own fetch() calls as well as navigations (live check).
 - **2026-11-30, provenance statements (VX12, VX14 vectors).** `spec/provenance.md`: a
@@ -390,6 +389,11 @@ decisions made while building (change them there if they turn out wrong).
   claim, for one of its audiences (`wrong_audience` otherwise), charged to the policy owner. The
   route is now `AUTHENTICATED` with the scope check in the handler. Not yet: `hashbin-publish`
   asking for it (dba-actions repo) and hashbin storing it.
+- **2026-11-30, audit rows name the agent (VX13).** `src/utils/request-context.js`
+  (AsyncLocalStorage): the Worker runs an agent's request with its name as `via`, `rpc()` sends it
+  as `DBA-Via`, AccountDO runs the operation in that context and `audit()` adds `via` ("ChatGPT
+  agent", "Google agent", "an agent browser") to every row the operation writes. The dashboard's
+  audit trail shows it with the other details. Other Durable Objects keep no audit rows.
 - **Next (VX7)**: G6 roster adapters (wave 2). **Next (VX6/AN10, VX8)**: live round trips with
   Claude (EMA, the gateway); validating the plugin builds with each vendor's tools.
 - **Next (other)**: a live round trip with Claude; a live `setup-dba` run; the sibling half of the

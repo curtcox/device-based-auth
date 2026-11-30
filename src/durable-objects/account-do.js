@@ -1,6 +1,7 @@
 import { assert, errorResponse, ApiError } from '../utils/errors.js';
 import { charge, deposit, readBalance, money } from './ledger.js';
 import { randomId } from '../utils/ids.js';
+import { runVia, currentVia } from '../utils/request-context.js';
 import { requestUntil } from './gate-requests.js';
 import { PAGE, scheduleCompaction, dashboardState } from './account/shared.js';
 import { AccountJoined } from './account/joined.js';
@@ -83,7 +84,7 @@ export class AccountDO {
       const args = await request.json();
       const handler = this[`op_${args.op.replaceAll('-', '_')}`];
       assert(typeof handler === 'function', 'unknown_operation', 'Unknown account operation', 500);
-      return Response.json(await handler.call(this, args, args.now ?? Date.now()));
+      return Response.json(await runVia(request.headers.get('DBA-Via'), () => handler.call(this, args, args.now ?? Date.now())));
     } catch (error) { return errorResponse(error); }
   }
 
@@ -91,7 +92,8 @@ export class AccountDO {
 
   async audit(tx, now, type, detail = {}) {
     const id = randomId('evt', 10);
-    await tx.put(`audit:${new Date(now).toISOString()}:${id}`, { id, type, at: now, ...detail });
+    const via = currentVia();
+    await tx.put(`audit:${new Date(now).toISOString()}:${id}`, { id, type, at: now, ...detail, ...(via ? { via } : {}) });
   }
 
   async settings(tx) { return { ...SETTINGS_DEFAULTS, ...((await tx.get('settings')) || {}) }; }

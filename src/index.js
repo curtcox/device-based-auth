@@ -1,6 +1,6 @@
 import { PUBLIC, SESSION, DEVICE, AUTHENTICATED, canAccess, paysForReads, isDashboardSession, UNLOCKED_WHILE_GATED } from './auth/scopes.js';
 import { authenticate } from './auth/middleware.js';
-import { refuseSensitiveToAgents } from './services/agent-traffic.js';
+import { refuseSensitiveToAgents, withAgent } from './services/agent-traffic.js';
 import { clerkWebhook } from './auth/clerk-webhook.js';
 import { checkout, stripeWebhook } from './api/payments.js';
 import { startSignup, completeSignup, devSignupPaid } from './api/signup.js';
@@ -373,7 +373,7 @@ const worker = {
         return Response.json({ ...data, cost_microdollars: cost }, { headers: { ...CORS, 'X-DBA-Cost-Microdollars': String(cost), 'X-Cost-Microdollars': String(cost), ...(balance === undefined ? {} : { 'X-DBA-Balance-Microdollars': String(balance), 'X-Balance-Microdollars': String(balance) }) } });
       }
       if (meteredRead(request, auth) && !['joined', 'app-budget-check'].includes(route.handler)) ({ charged: cost, balance_microdollars: balance } = await rpc(env.ACCOUNTS, auth.account, 'charge', { kind: 'read', amount: price('read'), aggregate: true }));
-      const data = await handle(route, request, env, auth);
+      const data = await withAgent(request, () => handle(route, request, env, auth));
       if (data instanceof Response) return data;
       const total = cost + (data?.cost_microdollars ?? 0);
       const { balance_microdollars: reported, ...rest } = data ?? {};
