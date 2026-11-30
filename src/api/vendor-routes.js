@@ -1,4 +1,4 @@
-import { AUTHENTICATED, PUBLIC, SESSION } from '../auth/scopes.js';
+import { AUTHENTICATED, PUBLIC, SESSION, EMA_SCOPE } from '../auth/scopes.js';
 import { assert, readText } from '../utils/errors.js';
 import { rpc } from '../utils/rpc.js';
 import { flagEnabled, providerStatus } from '../providers/registry.js';
@@ -8,7 +8,7 @@ import { trustPolicies, workloadToken } from './workload.js';
 import { identities, devLinkIdentity, devMembership } from './identities.js';
 import { groupInvites } from './group-invites.js';
 import { receiveSecurityEvent } from '../services/ssf.js';
-import { assertionIssuers } from './assertion-issuers.js';
+import { assertionIssuers, emaSetup } from './assertion-issuers.js';
 
 const V1 = '/api/v1';
 
@@ -46,6 +46,8 @@ export const VENDOR_ROUTES = [
   { method: 'GET', path: `${V1}/assertion-issuers`, access: 'identity:read', handler: 'assertion-issuers' },
   { method: 'POST', path: `${V1}/assertion-issuers`, access: 'identity:write', handler: 'assertion-issuers', billable: 'trust_change', d37: true },
   { method: 'DELETE', path: `${V1}/assertion-issuers/:id`, access: 'identity:write', handler: 'assertion-issuers' },
+  // EMA express setup (AN10): only a token Claude's client got with ema_issuer:manage.
+  { method: 'PUT', path: `${V1}/ema/issuer`, access: EMA_SCOPE, handler: 'ema-setup', billable: 'trust_change', d37: true },
   // RFC 8935 push delivery of Security Event Tokens (VX7). Free: a bounded operator cost.
   { method: 'POST', path: `${V1}/ssf/:provider`, access: PUBLIC, handler: 'ssf', free: true }
 ];
@@ -73,6 +75,7 @@ export async function handleVendor(route, request, env, auth) {
     case 'dev-roster': return devMembership(request, env);
     case 'group-invites': return groupInvites(route, request, env, auth);
     case 'assertion-issuers': return assertionIssuers(route, request, env, auth);
+    case 'ema-setup': return emaSetup(request, env, auth);
     case 'ssf': {
       // RFC 8935: 202 with no body, whether or not any event was about a linked identity.
       await receiveSecurityEvent(env, route.params.provider, (await readText(request, 16384)).trim());

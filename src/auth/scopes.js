@@ -8,6 +8,13 @@ export const DEVICE = 'device';
 /** Any authenticated caller (session, API key or device). */
 export const AUTHENTICATED = 'authenticated';
 export const USER_SCOPES = Object.freeze(Object.keys(DBA_SCOPES));
+/**
+ * Enterprise Managed Auth express setup (STATUS B17 VX6, AN10): granted only to Claude's own
+ * client at its exact redirect, never to API keys, devices or other apps, and good only for
+ * PUT /api/v1/ema/issuer. It is not a USER_SCOPE, so no key or credential can name it.
+ */
+export const EMA_SCOPE = 'ema_issuer:manage';
+export const EMA_SCOPE_TEXT = 'Let Claude register your Claude organization as a trusted sign-in issuer (Enterprise Managed Auth), so Claude can reconnect the AI clients you already connected without asking you each time.';
 
 /** Parse and deduplicate known scopes; null when any is unknown. */
 export function parseScopes(input) {
@@ -45,6 +52,7 @@ export function canAccess(auth, access) {
   if (access === DEVICE) return !!auth.device;
   if (access === AUTHENTICATED) return true;
   if (access === SESSION) return auth.session === true || deviceAllows(auth, 'dba:session');
+  if (access === EMA_SCOPE) return auth.oauth === true && !!auth.scopes?.includes(EMA_SCOPE);
   if (!USER_SCOPES.includes(access)) return false;
   return auth.session === true || !!auth.scopes?.includes(access) || deviceAllows(auth, `dba:${access}`) || deviceAllows(auth, 'dba:session');
 }

@@ -210,7 +210,22 @@ decisions made while building (change them there if they turn out wrong).
   `kind` `claude` for `identity.anthropic.com/issuers/…`, otherwise `idp`; both match by email
   (AN10) rather than a linked identity, since EMA setup is the link. Not yet: the express admin
   setup (`ema_issuer:manage` scope for Claude's client, `ema_setup_endpoint`). Note:
-  `frontend/llms-full.txt` is at 159.6 of 160 KiB; the next addition needs it split.
-- **Next (VX7)**: G6 roster adapters (wave 2). **Next (VX6)**: EMA express setup (AN10).
+  `frontend/llms-full.txt` is at 159.6 of 160 KiB; the next addition needs it split (done
+  2026-11-30).
+- **2026-11-30, EMA express setup (VX6, AN10).** Scope `ema_issuer:manage` (`EMA_SCOPE` in
+  `src/auth/scopes.js`; not a USER_SCOPE, so no API key, device grant or other client can hold it):
+  `mcpScopes` accepts it only for Claude's known CIMD client at its exact pinned redirect, on DBA's
+  own `/mcp` resource (never a connector site); the consent page describes it only to Claude.
+  `PUT /api/v1/ema/issuer { ema_issuer }` (access `EMA_SCOPE`: an OAuth token carrying it;
+  `trust_change`, D37) registers a Claude issuer (`identity.anthropic.com/issuers/…`) exactly as
+  `POST /assertion-issuers` does (one account per issuer, 409 `issuer_registered_elsewhere`,
+  security notice); discovery advertises `ema_setup_endpoint` and the scope
+  (`src/ema-setup.test.js`). Decisions: no recent-sign-in check at the PUT, since the consent that
+  granted the scope required one; only Claude issuers here (a customer IdP goes through the
+  dashboard); idempotent and free when the issuer is already this account's. Also:
+  `frontend/llms-full.txt` reached its limit, so the pricing sheet moved to its own generated
+  `frontend/llms-pricing.txt` (llms-full links to it), 160 → 139 KiB.
+- **Next (VX7)**: G6 roster adapters (wave 2). **Next (VX6/AN10)**: a live EMA round trip with
+  Claude.
 - **Next (other)**: a live round trip with Claude; a live `setup-dba` run; the sibling half of the
   wave-0 proof once J9 exists.

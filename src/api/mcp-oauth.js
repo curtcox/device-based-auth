@@ -16,7 +16,7 @@ import { assert, ApiError } from '../utils/errors.js';
 import { rpc } from '../utils/rpc.js';
 import { randomId } from '../utils/ids.js';
 import { signToken, verifyToken, digest } from '../auth/tokens.js';
-import { USER_SCOPES } from '../auth/scopes.js';
+import { USER_SCOPES, EMA_SCOPE, EMA_SCOPE_TEXT } from '../auth/scopes.js';
 import { DBA_SCOPES } from '../services/first-party.js';
 import { signJws, decodeJws, verifyJws } from '../../packages/verify/src/jose.js';
 import { activeSigner, issuerName, jwks } from '../services/issuer.js';
@@ -132,14 +132,27 @@ export async function describeClient(request, env) {
   const site = query.get('resource') ? connectorSite(query.get('resource')) : null;
   // The consent page shows where the code goes, and warns when only this computer can receive it.
   const loopbackOnly = client.redirect_uris.every(r => isLoopback(new URL(r)));
-  return { kind: 'mcp', client_name: client.client_name, redirect_uris: client.redirect_uris, redirect_hosts: [...new Set(client.redirect_uris.map(r => new URL(r).host))], loopback_only: loopbackOnly, registration: client.cimd ? 'cimd' : 'dcr', confidential: Boolean(client.secret_hash), known: client.known ?? null, resource: mcpResource(env), scopes: Object.fromEntries(USER_SCOPES.map(s => [s, DBA_SCOPES[s]])), default_scopes: MCP_DEFAULT_SCOPES, ...(site ? { resource: query.get('resource'), connector: describeConnectorSite(site) } : {}) };
+  return { kind: 'mcp', client_name: client.client_name, redirect_uris: client.redirect_uris, redirect_hosts: [...new Set(client.redirect_uris.map(r => new URL(r).host))], loopback_only: loopbackOnly, registration: client.cimd ? 'cimd' : 'dcr', confidential: Boolean(client.secret_hash), known: client.known ?? null, resource: mcpResource(env), scopes: { ...Object.fromEntries(USER_SCOPES.map(s => [s, DBA_SCOPES[s]])), ...(client.known?.id === 'claude' && !site ? { [EMA_SCOPE]: EMA_SCOPE_TEXT } : {}) }, default_scopes: MCP_DEFAULT_SCOPES, ...(site ? { resource: query.get('resource'), connector: describeConnectorSite(site) } : {}) };
 }
 
-/** The scopes an MCP authorization asks for: DBA scopes only; none means read-only defaults. */
-export function mcpScopes(scope) {
+/**
+ * May this client, sending the code to this redirect, be granted ema_issuer:manage? Only Claude's
+ * own client (its known CIMD document) at its exact pinned redirect (AN10).
+ */
+export function emaClient(client, redirectUri) {
+  const known = client?.known?.id === 'claude' ? knownClientByCimd(client.client_id) : null;
+  return Boolean(known && known.redirects.includes(redirectUri));
+}
+
+/**
+ * The scopes an MCP authorization asks for: DBA scopes only; none means read-only defaults.
+ * `ema`: the client may also ask for ema_issuer:manage (emaClient; refreshes, which can only
+ * narrow what was approved).
+ */
+export function mcpScopes(scope, { ema = false } = {}) {
   const asked = String(scope ?? '').split(' ').filter(s => s && s !== 'openid' && s !== 'offline_access');
   if (!asked.length) return [...MCP_DEFAULT_SCOPES];
-  assert(asked.every(s => USER_SCOPES.includes(s)), 'invalid_scope', `scope may only list ${USER_SCOPES.join(', ')}`);
+  assert(asked.every(s => USER_SCOPES.includes(s) || (ema && s === EMA_SCOPE)), 'invalid_scope', `scope may only list ${USER_SCOPES.join(', ')}`);
   return [...new Set(asked)];
 }
 
@@ -166,7 +179,7 @@ export async function refreshMcpTokens(env, params) {
   const refresh = await signToken(REFRESH_PREFIX, { account: data.account, id: data.id, n: randomId('r', 12) }, env.TOKEN_SIGNING_KEY);
   let key;
   try {
-    key = await rpc(env.ACCOUNTS, data.account, 'rotate-oauth-key', { id: data.id, hash: await digest(params.refresh_token), client: await clientDigest(params.client_id || ''), new_hash: await digest(refresh), scopes: params.scope ? mcpScopes(params.scope) : undefined, price: price('token') });
+    key = await rpc(env.ACCOUNTS, data.account, 'rotate-oauth-key', { id: data.id, hash: await digest(params.refresh_token), client: await clientDigest(params.client_id || ''), new_hash: await digest(refresh), scopes: params.scope ? mcpScopes(params.scope, { ema: true }) : undefined, price: price('token') });
   } catch (error) {
     // An empty balance leaves the refresh token as it was, so the app can try again after a deposit.
     if (error instanceof ApiError && error.status === 402) return { unavailable: true };

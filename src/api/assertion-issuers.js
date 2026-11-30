@@ -21,11 +21,26 @@ export async function assertionIssuers(route, request, env, auth) {
     return result;
   }
   requireRecentSignIn(auth, 'trust a sign-in issuer');
-  const { issuer, kind } = cleanAssertionIssuer((await readJson(request, 4096)).issuer);
-  const claim = await rpc(env.REGISTRY, 'global', 'assertion-issuer-claim', { issuer, account: auth.account });
-  try { return await rpc(env.ACCOUNTS, auth.account, 'add-assertion-issuer', { issuer, kind, price: price('trust_change') }); }
+  return trustIssuer(env, auth.account, cleanAssertionIssuer((await readJson(request, 4096)).issuer));
+}
+
+/**
+ * PUT /api/v1/ema/issuer { ema_issuer } (Enterprise Managed Auth express setup, AN10): Claude,
+ * holding ema_issuer:manage from a consent its admin gave on DBA's own page (which needed a recent
+ * sign-in), registers the organization's Claude issuer. Only Claude issuers; a customer IdP is
+ * added in the dashboard. Idempotent: the same issuer again is answered without a charge.
+ */
+export async function emaSetup(request, env, auth) {
+  const cleaned = cleanAssertionIssuer((await readJson(request, 4096)).ema_issuer);
+  assert(cleaned.kind === 'claude', 'invalid_issuer', 'ema_issuer must be a Claude issuer (https://identity.anthropic.com/issuers/…); add other issuers in the dashboard', 400);
+  return trustIssuer(env, auth.account, cleaned);
+}
+
+async function trustIssuer(env, account, { issuer, kind }) {
+  const claim = await rpc(env.REGISTRY, 'global', 'assertion-issuer-claim', { issuer, account });
+  try { return await rpc(env.ACCOUNTS, account, 'add-assertion-issuer', { issuer, kind, price: price('trust_change') }); }
   catch (error) {
-    if (claim.created) await rpc(env.REGISTRY, 'global', 'assertion-issuer-release', { issuer, account: auth.account });
+    if (claim.created) await rpc(env.REGISTRY, 'global', 'assertion-issuer-release', { issuer, account });
     throw error;
   }
 }

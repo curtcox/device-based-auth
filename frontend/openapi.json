@@ -8061,6 +8061,67 @@
 				"description": "Requires scope `identity:write` (API key), a signed-in session, or a device credential with `dba:identity:write`."
 			}
 		},
+		"/api/v1/ema/issuer": {
+			"put": {
+				"operationId": "put_api_v1_ema_issuer",
+				"summary": "EMA express setup (AN10): PUT { ema_issuer } registers a Claude issuer (identity.anthropic.com/issuers/…) on this account, as POST /assertion-issuers does. Only a token Claude's client got with ema_issuer:manage (its exact redirect; DBA's own resource); discovery names it ema_setup_endpoint. Idempotent; trust_change.",
+				"x-access": "ema_issuer:manage",
+				"security": [
+					{
+						"ApiKey": []
+					},
+					{
+						"Session": []
+					},
+					{
+						"DeviceCredential": []
+					}
+				],
+				"parameters": [
+					{
+						"name": "dry_run",
+						"in": "query",
+						"schema": {
+							"enum": [
+								"1"
+							]
+						},
+						"description": "1: only quote the price (op trust_change) and, for callers with account:read, the balance and whether it suffices. Nothing else happens."
+					}
+				],
+				"responses": {
+					"200": {
+						"$ref": "#/components/responses/Billed"
+					},
+					"400": {
+						"$ref": "#/components/responses/E400"
+					},
+					"401": {
+						"$ref": "#/components/responses/E401"
+					},
+					"402": {
+						"$ref": "#/components/responses/E402"
+					},
+					"403": {
+						"$ref": "#/components/responses/E403"
+					},
+					"404": {
+						"$ref": "#/components/responses/E404"
+					},
+					"409": {
+						"$ref": "#/components/responses/E409"
+					},
+					"429": {
+						"$ref": "#/components/responses/E429"
+					},
+					"503": {
+						"$ref": "#/components/responses/E503"
+					}
+				},
+				"description": "Requires scope `ema_issuer:manage` (API key), a signed-in session, or a device credential with `dba:ema_issuer:manage`.",
+				"x-billable": "trust_change"
+			}
+		},
 		"/api/v1/ssf/{provider}": {
 			"post": {
 				"operationId": "post_api_v1_ssf_provider",

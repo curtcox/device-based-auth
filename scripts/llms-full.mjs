@@ -1,5 +1,6 @@
-// Builds frontend/llms-full.txt: llms.txt plus every API route, the credential format, the
-// evaluation rules and the pricing sheet, in one plain-text file an agent can read in one fetch.
+// Builds frontend/llms-full.txt: llms.txt plus every API route, the conventions, the credential
+// format and the evaluation rules, in one plain-text file an agent can read in one fetch; and
+// frontend/llms-pricing.txt, the pricing sheet, split off so the route list has room to grow.
 // Everything comes from files that are already the source of truth, so it cannot say anything
 // they do not. scripts/llms-full.test.js fails on drift; `npm run docs:generate` rewrites it.
 import { readFileSync } from 'node:fs';
@@ -9,9 +10,9 @@ import { openapi } from '../src/services/openapi.js';
 const SOURCES = [
   ['spec/conventions.md', 'Building across sites: shared conventions'],
   ['spec/credential.md', 'Credential format'],
-  ['spec/evaluation.md', 'Grant evaluation'],
-  ['docs/business/pricing.md', 'Prices and why']
+  ['spec/evaluation.md', 'Grant evaluation']
 ];
+const PRICING = 'docs/business/pricing.md';
 
 /** Every route as "METHOD /path — access — summary", grouped in route-table order. */
 function routeList() {
@@ -49,5 +50,11 @@ export function buildLlmsFull(read = path => readFileSync(path, 'utf8')) {
   for (const [file, title] of SOURCES) {
     parts.push('', '---', '', `<!-- ${title}: from ${file} -->`, '', absoluteLinks(read(file).trimEnd(), file));
   }
+  parts.push('', '---', '', 'Prices, worst-case costs and why: https://devicebasedauth.org/llms-pricing.txt');
   return `${parts.join('\n')}\n`;
+}
+
+/** frontend/llms-pricing.txt: the pricing sheet with absolute links. */
+export function buildLlmsPricing(read = path => readFileSync(path, 'utf8')) {
+  return `<!-- Prices and why: from ${PRICING} -->\n\n${absoluteLinks(read(PRICING).trimEnd(), PRICING)}\n`;
 }

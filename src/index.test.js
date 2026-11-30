@@ -1,11 +1,11 @@
 import { it, expect } from 'vitest';
 import { readFileSync } from 'node:fs';
 import { API_ROUTES, matchRoute } from './index.js';
-import { PUBLIC, SESSION, DEVICE, AUTHENTICATED, USER_SCOPES } from './auth/scopes.js';
+import { PUBLIC, SESSION, DEVICE, AUTHENTICATED, USER_SCOPES, EMA_SCOPE } from './auth/scopes.js';
 
 it('declares valid access for every route', () => {
   for (const route of API_ROUTES) {
-    const ok = [PUBLIC, SESSION, DEVICE, AUTHENTICATED].includes(route.access) || USER_SCOPES.includes(route.access);
+    const ok = [PUBLIC, SESSION, DEVICE, AUTHENTICATED].includes(route.access) || USER_SCOPES.includes(route.access) || route.access === EMA_SCOPE;
     expect(ok, `${route.method} ${route.path}`).toBe(true);
   }
 });
