@@ -470,6 +470,7 @@ A credential with a `confirm` claim authenticates only while its device holds a 
 | `iat`, `exp` | When it was issued, and `iat + confirm.every_s`. |
 | `gates` | How each gate entry passed: `{ kind, by: "answer" \| "timeout" }`. Informational. |
 | `by_timeout` | `true` when any entry passed because nobody answered before its timeout (an allow-on-timeout entry). Audiences can refuse those (evaluation.md §3.8). |
+| `orgs` | Optional. `true` when devicebasedauth.org checked, just before signing, that the owner's linked identities meet every organisation requirement of the credential's grants (evaluation.md §3.6a); such a confirmation lets those grants pass offline until it expires. Absent otherwise. |
 
 The device sends it with the credential and proof as `DBA-Confirmation: <jws>`. A verifier checks
 the signature with the issuer's JWKS, `typ`, `iss`, that `cid`, `sub` and `cnf.jkt` equal the

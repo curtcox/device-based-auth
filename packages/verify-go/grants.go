@@ -148,6 +148,9 @@ type Context struct {
 	Policy any
 	// GateKinds maps gate ids to kinds ({gate id: kind}); only devicebasedauth.org knows them (online).
 	GateKinds any
+	// Memberships lists the account's organisation memberships ([{provider, org, group?, role?,
+	// member}]); only devicebasedauth.org knows them (online).
+	Memberships any
 
 	// What the verifier resolved for the net constraint (spec/evaluation.md §3.10), as parsed
 	// JSON. The observed round-trip time is Location.Network.RttMs.
@@ -169,11 +172,13 @@ type Online struct {
 	GatePolicy bool        `json:"gate_policy,omitempty"`   // the audience requires gates on this action
 	// AddressWebhook is the net.client address webhook gate that alone could still allow the address.
 	AddressWebhook string `json:"address_webhook,omitempty"`
+	// Orgs are the organisation requirements devicebasedauth.org must check (spec/evaluation.md §3.6a).
+	Orgs []OrgRequirement `json:"orgs,omitempty"`
 }
 
 // IsEmpty reports whether the grant needs no online checks.
 func (o Online) IsEmpty() bool {
-	return o.Uses == nil && !o.StepUp && !o.Required && o.Gates == nil && !o.GatePolicy && o.AddressWebhook == ""
+	return o.Uses == nil && !o.StepUp && !o.Required && o.Gates == nil && !o.GatePolicy && o.AddressWebhook == "" && o.Orgs == nil
 }
 
 // GrantResult is the outcome for one grant.
@@ -384,6 +389,7 @@ func EvaluateGrant(grant any, ctx Context) GrantResult {
 			reasons = append(reasons, "confirmation_by_timeout_refused")
 		}
 	}
+	online.Orgs = checkOrgRequirements(require, ctx, &reasons)
 	gates := GrantGates(grant)
 	if requireGates, _ := get(policy, "require"); strictEqual(requireGates, true) {
 		// Only DBA knows each gate's kind, so a policy that requires gates is checked online;
@@ -450,6 +456,7 @@ func EvaluateGrants(grants any, ctx Context) Result {
 		return Result{Reasons: [][]string{{"invalid_grants"}}, Results: []GrantResult{}}
 	}
 	ctx.Confirmation, ctx.Policy, ctx.GateKinds = normalizeGo(ctx.Confirmation), normalizeGo(ctx.Policy), normalizeGo(ctx.GateKinds)
+	ctx.Memberships = normalizeDeep(ctx.Memberships)
 	ctx.Route, ctx.RouteError, ctx.AddressLists = normalizeDeep(ctx.Route), normalizeDeep(ctx.RouteError), normalizeDeep(ctx.AddressLists)
 	ctx.DNS, ctx.AddressWebhook = normalizeDeep(ctx.DNS), normalizeDeep(ctx.AddressWebhook)
 	results := make([]GrantResult, len(list))

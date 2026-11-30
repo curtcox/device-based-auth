@@ -71,6 +71,7 @@ export function explainReason(code) {
     confirmation_required: 'The credential needs a current confirmation (DBA-Confirmation) and the device sent none.',
     confirmation_expired: 'The device\'s confirmation has run out: its gates must confirm it again.',
     confirmation_by_timeout_refused: 'The confirmation passed only because nobody answered, and this action\'s policy refuses that.',
+    org_membership_required: 'The owner\'s linked account is not (or is no longer) a member of the organisation, group or role this grant names.',
     gate_required: 'The site requires gates for this action and the grant names none (of an accepted kind).',
     unknown_constraint: `Unknown constraint "${code.slice(19)}": fails closed.`,
     invalid_grant: 'The grant is invalid, so it allows nothing.',

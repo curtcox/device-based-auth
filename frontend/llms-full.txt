@@ -764,6 +764,7 @@ A credential with a `confirm` claim authenticates only while its device holds a 
 | `iat`, `exp` | When it was issued, and `iat + confirm.every_s`. |
 | `gates` | How each gate entry passed: `{ kind, by: "answer" \| "timeout" }`. Informational. |
 | `by_timeout` | `true` when any entry passed because nobody answered before its timeout (an allow-on-timeout entry). Audiences can refuse those (evaluation.md §3.8). |
+| `orgs` | Optional. `true` when devicebasedauth.org checked, just before signing, that the owner's linked identities meet every organisation requirement of the credential's grants (evaluation.md §3.6a); such a confirmation lets those grants pass offline until it expires. Absent otherwise. |
 
 The device sends it with the credential and proof as `DBA-Confirmation: <jws>`. A verifier checks
 the signature with the issuer's JWKS, `typ`, `iss`, that `cid`, `sub` and `cnf.jkt` equal the
@@ -825,11 +826,13 @@ in `context` yields `expected.allow`, `expected.grant_index`, and per-grant `exp
 - `location.device` — the `loc` claim from the verified DPoP proof: `{ lat, lon, acc_m, t }`.
 - `online` — true only when devicebasedauth.org itself is evaluating (it can enforce counters).
 - `attestation` — the presented credential's `device.attestation`, if any (credential.md §3a).
-- `confirmation` — `{ iat, exp, by_timeout }` of the confirmation presented with the credential
+- `confirmation` — `{ iat, exp, by_timeout, orgs? }` of the confirmation presented with the credential
   and verified by the verifier (credential.md §9); online, devicebasedauth.org's own record.
 - `policy` — the audience's action catalog entry for `action`, if any (§3.8).
 - `gate_kinds` — `{ <gate id>: <kind> }` for the issuing account's gates. Only
   devicebasedauth.org knows them, so only online evaluations have it.
+- `memberships` — `[{ provider, org, group?, role?, member }]`: the issuing account's organisation
+  memberships through its linked identities (§3.6a). Online only.
 - `location.network.rtt_ms`, `address_lists`, `dns`, `address_webhook`, `route`, `route_error` —
   what the verifier resolved for the `net` constraint before evaluating (§3.10).
 
@@ -966,10 +969,38 @@ signed credential.
 
   `false` requires nothing.
 
+### 3.6a Organisation requirements
+
+A grant may require that the account owner's linked identity at a vendor belongs to an
+organisation, and optionally to a group in it or holds a role. Each is a `require` member holding
+an object; every member is a string matching the pattern given, and any other member, a missing
+organisation member, or a value that is not such a string makes the grant `invalid_grant`.
+
+| Member | Organisation | Group (optional) | Role (optional) |
+|--------|--------------|------------------|-----------------|
+| `github` | `org_id`: GitHub organisation id, 1–20 digits without a leading zero | `team_id`: team id, same form | `role`: `"admin"` |
+| `entra` | `tenant_id`: lowercase GUID | `group_id`: group object id, lowercase GUID | `role`: app role value, 1–100 of `A–Z a–z 0–9 . _ -` |
+| `google` | `customer_id`: `C` + 5–20 of `0–9 a–z` | `group_id`: 6–40 of `0–9 a–z` | — |
+| `claude_org` | `org_id`: lowercase UUID | — | — |
+| `openai_org` | `org_id`: `org-` + 8–64 letters and digits | — | — |
+
+Ids are immutable ids, never names or slugs. Each present member is one requirement
+`{ provider, org, group?, role? }` (provider is the member name); all of them must hold.
+
+- If `context.confirmation` is an object with `orgs: true`, integer `iat` and `exp`,
+  `now + 60 ≥ iat` and `now − 60 < exp`, the requirements hold (devicebasedauth.org checked them
+  when it signed the confirmation, credential.md §9).
+- Otherwise the grant is online-only (§3.7). Online, a requirement holds when `context.memberships`
+  has a record with `member: true` and the same `provider` and `org`, the same `group` (a record
+  without `group` for a requirement without one), and, when the requirement names a `role`, the
+  same `role`. A requirement without a role accepts a record with one. If any requirement does not
+  hold → `org_membership_required` (once).
+
 ### 3.7 Online-only constraints
 
 If a grant would otherwise pass but has `limits.uses`, `require.online: true`,
-`require.step_up: true` or `require.gates`, or the action's policy requires gates (§3.8), or only
+`require.step_up: true`, `require.gates` or an organisation requirement not covered by a
+confirmation (§3.6a), or the action's policy requires gates (§3.8), or only
 its `net.client.addresses.webhook` could still allow the address (§3.10), and the evaluation is
 not online, it fails with `online_required` (and the overall result reports
 `online_required: true` when that is the only reason any grant failed).
@@ -1002,7 +1033,7 @@ Account owners can add gates but never remove an audience's requirement.
 
 Reasons are reported in the order of this document, except that the `net` reasons of §3.10 come
 right after those of `where` (§3.4) and before `limits`; `confirmation_*` come after
-`verified_boot_required`, then `gate_required`, then `online_required`.
+`verified_boot_required`, then `org_membership_required`, then `gate_required`, then `online_required`.
 
 ### 3.10 `net` (vocabulary 2)
 

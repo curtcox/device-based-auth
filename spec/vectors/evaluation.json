@@ -5884,6 +5884,1045 @@
           ]
         ]
       }
+    },
+    {
+      "name": "org requirement offline is online-only",
+      "grants": [
+        {
+          "actions": [
+            "hashbin:content:write"
+          ],
+          "require": {
+            "github": {
+              "org_id": "9919"
+            }
+          }
+        }
+      ],
+      "context": {
+        "now": 1795017600,
+        "action": "hashbin:content:write"
+      },
+      "expected": {
+        "allow": false,
+        "grant_index": null,
+        "reasons": [
+          [
+            "online_required"
+          ]
+        ]
+      }
+    },
+    {
+      "name": "org requirement offline passes with a confirmation that checked orgs",
+      "grants": [
+        {
+          "actions": [
+            "hashbin:content:write"
+          ],
+          "require": {
+            "github": {
+              "org_id": "9919"
+            }
+          }
+        }
+      ],
+      "context": {
+        "now": 1795017600,
+        "action": "hashbin:content:write",
+        "confirmation": {
+          "iat": 1795017000,
+          "exp": 1795018200,
+          "by_timeout": false,
+          "orgs": true
+        }
+      },
+      "expected": {
+        "allow": true,
+        "grant_index": 0,
+        "reasons": [
+          []
+        ]
+      }
+    },
+    {
+      "name": "a confirmation without orgs does not cover org requirements",
+      "grants": [
+        {
+          "actions": [
+            "hashbin:content:write"
+          ],
+          "require": {
+            "github": {
+              "org_id": "9919"
+            }
+          }
+        }
+      ],
+      "context": {
+        "now": 1795017600,
+        "action": "hashbin:content:write",
+        "confirmation": {
+          "iat": 1795017000,
+          "exp": 1795018200,
+          "by_timeout": false
+        }
+      },
+      "expected": {
+        "allow": false,
+        "grant_index": null,
+        "reasons": [
+          [
+            "online_required"
+          ]
+        ]
+      }
+    },
+    {
+      "name": "orgs must be exactly true",
+      "grants": [
+        {
+          "actions": [
+            "hashbin:content:write"
+          ],
+          "require": {
+            "github": {
+              "org_id": "9919"
+            }
+          }
+        }
+      ],
+      "context": {
+        "now": 1795017600,
+        "action": "hashbin:content:write",
+        "confirmation": {
+          "iat": 1795017000,
+          "exp": 1795018200,
+          "by_timeout": false,
+          "orgs": "true"
+        }
+      },
+      "expected": {
+        "allow": false,
+        "grant_index": null,
+        "reasons": [
+          [
+            "online_required"
+          ]
+        ]
+      }
+    },
+    {
+      "name": "an expired orgs confirmation does not cover org requirements",
+      "grants": [
+        {
+          "actions": [
+            "hashbin:content:write"
+          ],
+          "require": {
+            "github": {
+              "org_id": "9919"
+            }
+          }
+        }
+      ],
+      "context": {
+        "now": 1795017600,
+        "action": "hashbin:content:write",
+        "confirmation": {
+          "iat": 1795010400,
+          "exp": 1795017539,
+          "by_timeout": false,
+          "orgs": true
+        }
+      },
+      "expected": {
+        "allow": false,
+        "grant_index": null,
+        "reasons": [
+          [
+            "online_required"
+          ]
+        ]
+      }
+    },
+    {
+      "name": "an orgs confirmation within clock skew after exp still covers",
+      "grants": [
+        {
+          "actions": [
+            "hashbin:content:write"
+          ],
+          "require": {
+            "github": {
+              "org_id": "9919"
+            }
+          }
+        }
+      ],
+      "context": {
+        "now": 1795017600,
+        "action": "hashbin:content:write",
+        "confirmation": {
+          "iat": 1795010400,
+          "exp": 1795017541,
+          "by_timeout": false,
+          "orgs": true
+        }
+      },
+      "expected": {
+        "allow": true,
+        "grant_index": 0,
+        "reasons": [
+          []
+        ]
+      }
+    },
+    {
+      "name": "an orgs confirmation from the future does not cover",
+      "grants": [
+        {
+          "actions": [
+            "hashbin:content:write"
+          ],
+          "require": {
+            "github": {
+              "org_id": "9919"
+            }
+          }
+        }
+      ],
+      "context": {
+        "now": 1795017600,
+        "action": "hashbin:content:write",
+        "confirmation": {
+          "iat": 1795017661,
+          "exp": 1795024800,
+          "by_timeout": false,
+          "orgs": true
+        }
+      },
+      "expected": {
+        "allow": false,
+        "grant_index": null,
+        "reasons": [
+          [
+            "online_required"
+          ]
+        ]
+      }
+    },
+    {
+      "name": "online, a matching membership allows",
+      "grants": [
+        {
+          "actions": [
+            "hashbin:content:write"
+          ],
+          "require": {
+            "github": {
+              "org_id": "9919"
+            }
+          }
+        }
+      ],
+      "context": {
+        "now": 1795017600,
+        "action": "hashbin:content:write",
+        "online": true,
+        "memberships": [
+          {
+            "provider": "github",
+            "org": "9919",
+            "member": true
+          }
+        ]
+      },
+      "expected": {
+        "allow": true,
+        "grant_index": 0,
+        "reasons": [
+          []
+        ]
+      }
+    },
+    {
+      "name": "online, no membership denies",
+      "grants": [
+        {
+          "actions": [
+            "hashbin:content:write"
+          ],
+          "require": {
+            "github": {
+              "org_id": "9919"
+            }
+          }
+        }
+      ],
+      "context": {
+        "now": 1795017600,
+        "action": "hashbin:content:write",
+        "online": true
+      },
+      "expected": {
+        "allow": false,
+        "grant_index": null,
+        "reasons": [
+          [
+            "org_membership_required"
+          ]
+        ]
+      }
+    },
+    {
+      "name": "online, member false denies",
+      "grants": [
+        {
+          "actions": [
+            "hashbin:content:write"
+          ],
+          "require": {
+            "github": {
+              "org_id": "9919"
+            }
+          }
+        }
+      ],
+      "context": {
+        "now": 1795017600,
+        "action": "hashbin:content:write",
+        "online": true,
+        "memberships": [
+          {
+            "provider": "github",
+            "org": "9919",
+            "member": false
+          }
+        ]
+      },
+      "expected": {
+        "allow": false,
+        "grant_index": null,
+        "reasons": [
+          [
+            "org_membership_required"
+          ]
+        ]
+      }
+    },
+    {
+      "name": "online, another organisation does not count",
+      "grants": [
+        {
+          "actions": [
+            "hashbin:content:write"
+          ],
+          "require": {
+            "github": {
+              "org_id": "9919"
+            }
+          }
+        }
+      ],
+      "context": {
+        "now": 1795017600,
+        "action": "hashbin:content:write",
+        "online": true,
+        "memberships": [
+          {
+            "provider": "github",
+            "org": "9920",
+            "member": true
+          }
+        ]
+      },
+      "expected": {
+        "allow": false,
+        "grant_index": null,
+        "reasons": [
+          [
+            "org_membership_required"
+          ]
+        ]
+      }
+    },
+    {
+      "name": "online, another provider does not count",
+      "grants": [
+        {
+          "actions": [
+            "hashbin:content:write"
+          ],
+          "require": {
+            "github": {
+              "org_id": "9919"
+            }
+          }
+        }
+      ],
+      "context": {
+        "now": 1795017600,
+        "action": "hashbin:content:write",
+        "online": true,
+        "memberships": [
+          {
+            "provider": "entra",
+            "org": "9919",
+            "member": true
+          }
+        ]
+      },
+      "expected": {
+        "allow": false,
+        "grant_index": null,
+        "reasons": [
+          [
+            "org_membership_required"
+          ]
+        ]
+      }
+    },
+    {
+      "name": "online, a team requirement needs that team",
+      "grants": [
+        {
+          "actions": [
+            "hashbin:content:write"
+          ],
+          "require": {
+            "github": {
+              "org_id": "9919",
+              "team_id": "4242"
+            }
+          }
+        }
+      ],
+      "context": {
+        "now": 1795017600,
+        "action": "hashbin:content:write",
+        "online": true,
+        "memberships": [
+          {
+            "provider": "github",
+            "org": "9919",
+            "member": true
+          }
+        ]
+      },
+      "expected": {
+        "allow": false,
+        "grant_index": null,
+        "reasons": [
+          [
+            "org_membership_required"
+          ]
+        ]
+      }
+    },
+    {
+      "name": "online, a team membership satisfies the team requirement",
+      "grants": [
+        {
+          "actions": [
+            "hashbin:content:write"
+          ],
+          "require": {
+            "github": {
+              "org_id": "9919",
+              "team_id": "4242"
+            }
+          }
+        }
+      ],
+      "context": {
+        "now": 1795017600,
+        "action": "hashbin:content:write",
+        "online": true,
+        "memberships": [
+          {
+            "provider": "github",
+            "org": "9919",
+            "member": true
+          },
+          {
+            "provider": "github",
+            "org": "9919",
+            "member": true,
+            "group": "4242"
+          }
+        ]
+      },
+      "expected": {
+        "allow": true,
+        "grant_index": 0,
+        "reasons": [
+          []
+        ]
+      }
+    },
+    {
+      "name": "online, an organisation requirement needs an organisation record, not a team one",
+      "grants": [
+        {
+          "actions": [
+            "hashbin:content:write"
+          ],
+          "require": {
+            "github": {
+              "org_id": "9919"
+            }
+          }
+        }
+      ],
+      "context": {
+        "now": 1795017600,
+        "action": "hashbin:content:write",
+        "online": true,
+        "memberships": [
+          {
+            "provider": "github",
+            "org": "9919",
+            "member": true,
+            "group": "4242"
+          }
+        ]
+      },
+      "expected": {
+        "allow": false,
+        "grant_index": null,
+        "reasons": [
+          [
+            "org_membership_required"
+          ]
+        ]
+      }
+    },
+    {
+      "name": "online, a role requirement needs that role",
+      "grants": [
+        {
+          "actions": [
+            "hashbin:content:write"
+          ],
+          "require": {
+            "github": {
+              "org_id": "9919",
+              "role": "admin"
+            }
+          }
+        }
+      ],
+      "context": {
+        "now": 1795017600,
+        "action": "hashbin:content:write",
+        "online": true,
+        "memberships": [
+          {
+            "provider": "github",
+            "org": "9919",
+            "member": true
+          }
+        ]
+      },
+      "expected": {
+        "allow": false,
+        "grant_index": null,
+        "reasons": [
+          [
+            "org_membership_required"
+          ]
+        ]
+      }
+    },
+    {
+      "name": "online, the role satisfies a role requirement",
+      "grants": [
+        {
+          "actions": [
+            "hashbin:content:write"
+          ],
+          "require": {
+            "github": {
+              "org_id": "9919",
+              "role": "admin"
+            }
+          }
+        }
+      ],
+      "context": {
+        "now": 1795017600,
+        "action": "hashbin:content:write",
+        "online": true,
+        "memberships": [
+          {
+            "provider": "github",
+            "org": "9919",
+            "member": true,
+            "role": "admin"
+          }
+        ]
+      },
+      "expected": {
+        "allow": true,
+        "grant_index": 0,
+        "reasons": [
+          []
+        ]
+      }
+    },
+    {
+      "name": "online, a record with a role satisfies a requirement without one",
+      "grants": [
+        {
+          "actions": [
+            "hashbin:content:write"
+          ],
+          "require": {
+            "github": {
+              "org_id": "9919"
+            }
+          }
+        }
+      ],
+      "context": {
+        "now": 1795017600,
+        "action": "hashbin:content:write",
+        "online": true,
+        "memberships": [
+          {
+            "provider": "github",
+            "org": "9919",
+            "member": true,
+            "role": "admin"
+          }
+        ]
+      },
+      "expected": {
+        "allow": true,
+        "grant_index": 0,
+        "reasons": [
+          []
+        ]
+      }
+    },
+    {
+      "name": "online, every organisation requirement must hold",
+      "grants": [
+        {
+          "actions": [
+            "hashbin:content:write"
+          ],
+          "require": {
+            "github": {
+              "org_id": "9919"
+            },
+            "entra": {
+              "tenant_id": "11111111-2222-3333-4444-555555555555",
+              "group_id": "aaaaaaaa-bbbb-cccc-dddd-eeeeeeeeeeee"
+            }
+          }
+        }
+      ],
+      "context": {
+        "now": 1795017600,
+        "action": "hashbin:content:write",
+        "online": true,
+        "memberships": [
+          {
+            "provider": "github",
+            "org": "9919",
+            "member": true
+          }
+        ]
+      },
+      "expected": {
+        "allow": false,
+        "grant_index": null,
+        "reasons": [
+          [
+            "org_membership_required"
+          ]
+        ]
+      }
+    },
+    {
+      "name": "online, entra group and github org together",
+      "grants": [
+        {
+          "actions": [
+            "hashbin:content:write"
+          ],
+          "require": {
+            "github": {
+              "org_id": "9919"
+            },
+            "entra": {
+              "tenant_id": "11111111-2222-3333-4444-555555555555",
+              "group_id": "aaaaaaaa-bbbb-cccc-dddd-eeeeeeeeeeee"
+            }
+          }
+        }
+      ],
+      "context": {
+        "now": 1795017600,
+        "action": "hashbin:content:write",
+        "online": true,
+        "memberships": [
+          {
+            "provider": "github",
+            "org": "9919",
+            "member": true
+          },
+          {
+            "provider": "entra",
+            "org": "11111111-2222-3333-4444-555555555555",
+            "group": "aaaaaaaa-bbbb-cccc-dddd-eeeeeeeeeeee",
+            "member": true
+          }
+        ]
+      },
+      "expected": {
+        "allow": true,
+        "grant_index": 0,
+        "reasons": [
+          []
+        ]
+      }
+    },
+    {
+      "name": "online, google, claude and openai organisations",
+      "grants": [
+        {
+          "actions": [
+            "hashbin:content:write"
+          ],
+          "require": {
+            "google": {
+              "customer_id": "C01abc234"
+            },
+            "claude_org": {
+              "org_id": "0b6f8e2a-1c3d-4e5f-8a9b-0c1d2e3f4a5b"
+            },
+            "openai_org": {
+              "org_id": "org-AbCdEf123456"
+            }
+          }
+        }
+      ],
+      "context": {
+        "now": 1795017600,
+        "action": "hashbin:content:write",
+        "online": true,
+        "memberships": [
+          {
+            "provider": "google",
+            "org": "C01abc234",
+            "member": true
+          },
+          {
+            "provider": "claude_org",
+            "org": "0b6f8e2a-1c3d-4e5f-8a9b-0c1d2e3f4a5b",
+            "member": true
+          },
+          {
+            "provider": "openai_org",
+            "org": "org-AbCdEf123456",
+            "member": true
+          }
+        ]
+      },
+      "expected": {
+        "allow": true,
+        "grant_index": 0,
+        "reasons": [
+          []
+        ]
+      }
+    },
+    {
+      "name": "org reasons come after confirmation reasons",
+      "grants": [
+        {
+          "actions": [
+            "hashbin:content:write"
+          ],
+          "require": {
+            "confirmation": true,
+            "github": {
+              "org_id": "9919"
+            }
+          }
+        }
+      ],
+      "context": {
+        "now": 1795017600,
+        "action": "hashbin:content:write",
+        "online": true
+      },
+      "expected": {
+        "allow": false,
+        "grant_index": null,
+        "reasons": [
+          [
+            "confirmation_required",
+            "org_membership_required"
+          ]
+        ]
+      }
+    },
+    {
+      "name": "another grant still allows",
+      "grants": [
+        {
+          "actions": [
+            "hashbin:content:write"
+          ],
+          "require": {
+            "github": {
+              "org_id": "9919"
+            }
+          }
+        },
+        {
+          "actions": [
+            "hashbin:content:write"
+          ]
+        }
+      ],
+      "context": {
+        "now": 1795017600,
+        "action": "hashbin:content:write",
+        "online": true
+      },
+      "expected": {
+        "allow": true,
+        "grant_index": 1,
+        "reasons": [
+          [
+            "org_membership_required"
+          ],
+          []
+        ]
+      }
+    },
+    {
+      "name": "a numeric org id is invalid",
+      "grants": [
+        {
+          "actions": [
+            "hashbin:content:write"
+          ],
+          "require": {
+            "github": {
+              "org_id": 9919
+            }
+          }
+        }
+      ],
+      "context": {
+        "now": 1795017600,
+        "action": "hashbin:content:write",
+        "online": true
+      },
+      "expected": {
+        "allow": false,
+        "grant_index": null,
+        "reasons": [
+          [
+            "invalid_grant"
+          ]
+        ]
+      }
+    },
+    {
+      "name": "a missing org id is invalid",
+      "grants": [
+        {
+          "actions": [
+            "hashbin:content:write"
+          ],
+          "require": {
+            "github": {
+              "team_id": "4242"
+            }
+          }
+        }
+      ],
+      "context": {
+        "now": 1795017600,
+        "action": "hashbin:content:write",
+        "online": true
+      },
+      "expected": {
+        "allow": false,
+        "grant_index": null,
+        "reasons": [
+          [
+            "invalid_grant"
+          ]
+        ]
+      }
+    },
+    {
+      "name": "an unknown requirement member is invalid",
+      "grants": [
+        {
+          "actions": [
+            "hashbin:content:write"
+          ],
+          "require": {
+            "github": {
+              "org_id": "9919",
+              "team_slug": "ops"
+            }
+          }
+        }
+      ],
+      "context": {
+        "now": 1795017600,
+        "action": "hashbin:content:write",
+        "online": true,
+        "memberships": [
+          {
+            "provider": "github",
+            "org": "9919",
+            "member": true
+          }
+        ]
+      },
+      "expected": {
+        "allow": false,
+        "grant_index": null,
+        "reasons": [
+          [
+            "invalid_grant"
+          ]
+        ]
+      }
+    },
+    {
+      "name": "an uppercase tenant id is invalid",
+      "grants": [
+        {
+          "actions": [
+            "hashbin:content:write"
+          ],
+          "require": {
+            "entra": {
+              "tenant_id": "AAAAAAAA-BBBB-CCCC-DDDD-EEEEEEEEEEEE"
+            }
+          }
+        }
+      ],
+      "context": {
+        "now": 1795017600,
+        "action": "hashbin:content:write",
+        "online": true
+      },
+      "expected": {
+        "allow": false,
+        "grant_index": null,
+        "reasons": [
+          [
+            "invalid_grant"
+          ]
+        ]
+      }
+    },
+    {
+      "name": "google has no role member",
+      "grants": [
+        {
+          "actions": [
+            "hashbin:content:write"
+          ],
+          "require": {
+            "google": {
+              "customer_id": "C01abc234",
+              "role": "admin"
+            }
+          }
+        }
+      ],
+      "context": {
+        "now": 1795017600,
+        "action": "hashbin:content:write",
+        "online": true
+      },
+      "expected": {
+        "allow": false,
+        "grant_index": null,
+        "reasons": [
+          [
+            "invalid_grant"
+          ]
+        ]
+      }
+    },
+    {
+      "name": "a github role other than admin is invalid",
+      "grants": [
+        {
+          "actions": [
+            "hashbin:content:write"
+          ],
+          "require": {
+            "github": {
+              "org_id": "9919",
+              "role": "member"
+            }
+          }
+        }
+      ],
+      "context": {
+        "now": 1795017600,
+        "action": "hashbin:content:write",
+        "online": true,
+        "memberships": [
+          {
+            "provider": "github",
+            "org": "9919",
+            "member": true
+          }
+        ]
+      },
+      "expected": {
+        "allow": false,
+        "grant_index": null,
+        "reasons": [
+          [
+            "invalid_grant"
+          ]
+        ]
+      }
+    },
+    {
+      "name": "an org requirement that is not an object is invalid",
+      "grants": [
+        {
+          "actions": [
+            "hashbin:content:write"
+          ],
+          "require": {
+            "github": "9919"
+          }
+        }
+      ],
+      "context": {
+        "now": 1795017600,
+        "action": "hashbin:content:write",
+        "online": true
+      },
+      "expected": {
+        "allow": false,
+        "grant_index": null,
+        "reasons": [
+          [
+            "invalid_grant"
+          ]
+        ]
+      }
     }
   ]
 }

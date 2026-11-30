@@ -592,5 +592,20 @@ Pass-through: Google Workspace Scaled Tier per-call charges, only on routes that
   Still to prove: publishing to hashbin, scheduling a cronly check and notifying through subetha
   from that job, and the fake Claude/ChatGPT clients against the four running sites — all need
   the J9 four-site local stack (B11); in-process, the client part is `src/fake-clients.test.js`.
-- **Next**: a live round trip with Claude; a live `setup-dba` run; the sibling half of the
+- **2026-11-29, org requirements (VX7, wave 1).** `require.github`, `require.entra`,
+  `require.google`, `require.claude_org`, `require.openai_org` with one evaluator
+  (`packages/verify/src/org-requirements.js`, `grants_org.go`, `org_requirements.py`; spec
+  evaluation.md §3.6a, credential.md §9 `orgs`). Online they read `context.memberships`; offline the
+  grant is online-only unless a current confirmation says `orgs: true`. Decisions: the cases live
+  in `scripts/vectors/org-cases.mjs` but are written into `evaluation.json` (so every port's
+  existing vector runner checks them) rather than a separate `org-requirements.json`; GitHub teams
+  are matched by numeric `team_id`, not the `team_slug` GH §11.2 named (slugs change on rename);
+  the only GitHub role is `admin` (every member already satisfies a requirement without a role);
+  an organisation requirement needs an organisation record, a team record alone does not count.
+  DBA has no memberships yet, so such grants are issued but never allow, and no confirmation
+  carries `orgs`.
+- **Next (VX7)**: identity link records and the joined view's `identities` with
+  `dba:identity:read`; the membership cache (records, `context.memberships` at `/authorize`,
+  `orgs: true` on confirmations, offboarding on loss); the `group` gate; the SSF receiver.
+- **Next (other)**: a live round trip with Claude; a live `setup-dba` run; the sibling half of the
   wave-0 proof once J9 exists.
