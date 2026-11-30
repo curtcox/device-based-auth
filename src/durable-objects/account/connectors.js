@@ -137,7 +137,20 @@ export class AccountGateway {
     return this.tx(async tx => {
       const record = await tx.get(`cred:${cid}`);
       assert(usable(record, { client, key_hash }, now), 'invalid_token', 'This connection was revoked or has expired', 401);
+      // An agent key's monthly cap (UTC month, µ$): checked and counted with the charge, so two
+      // concurrent calls cannot both slip under it.
+      const cap = record.agent_key?.cap ?? null;
+      let spend = null;
+      if (cap !== null && price) {
+        const month = new Date(now).toISOString().slice(0, 7);
+        spend = record.agent_key.spend?.month === month ? record.agent_key.spend : { month, microdollars: 0 };
+        assert(spend.microdollars + price <= cap, 'agent_key_cap_reached', `This agent key has spent ${spend.microdollars} of its ${cap} µ$ cap for ${month}; raise the cap or wait for next month`, 402);
+      }
       const paid = price ? await charge(tx, { kind, amount: price, aggregate: true }, now) : { charged: 0 };
+      if (spend && paid.charged) {
+        record.agent_key = { ...record.agent_key, spend: { month: spend.month, microdollars: spend.microdollars + paid.charged } };
+        await tx.put(`cred:${cid}`, record);
+      }
       return { record, charged: paid.charged };
     });
   }
@@ -146,7 +159,7 @@ export class AccountGateway {
    * A new agent key (VX9): its own connector record with the sites and actions the owner chose,
    * `days` to live, a status index, and the digest of the key. Charged as an issuance.
    */
-  async op_agent_key_create({ name, grants, aud, days, hash, status, cid, price }, now) {
+  async op_agent_key_create({ name, grants, aud, days, hash, status, cid, cap = null, price }, now) {
     const outcome = await this.tx(async tx => {
       const live = [...(await tx.list({ prefix: 'agentkey:' })).keys()];
       let count = 0;
@@ -154,11 +167,11 @@ export class AccountGateway {
       assert(count < MAX_CONNECTORS, 'too_many_agent_keys', `At most ${MAX_CONNECTORS} live agent keys; revoke one under Credentials`, 409);
       const iat = Math.floor(now / 1000);
       const record = { cid, jti: `${cid}.1`, version: 1, kind: 'service', purpose: 'connector', device_id: randomId('dev'), client: null, client_id: `agent-key:${cid}`,
-        client_name: name, aud, grants, status, agent_key: { hash }, device: { name: `${name} (agent key)`, kind: 'connector' }, source: 'agent_key',
+        client_name: name, aud, grants, status, agent_key: { hash, cap }, device: { name: `${name} (agent key)`, kind: 'connector' }, source: 'agent_key',
         created_at: now, iat, exp: iat + days * 86400, events: [{ at: now, type: 'issued', source: 'agent_key' }] };
       const paid = await charge(tx, { id: `issue-${cid}`, kind: 'issue', amount: price }, now);
       await tx.put(`cred:${cid}`, record); await tx.put(`agentkey:${cid}`, now);
-      await this.audit(tx, now, 'agent_key.created', { cid, name, actions: grants.flatMap(g => g.actions), days });
+      await this.audit(tx, now, 'agent_key.created', { cid, name, actions: grants.flatMap(g => g.actions), days, cap_microdollars: cap });
       await scheduleCompaction(tx, now);
       return { record, charged: paid.charged };
     });
@@ -170,27 +183,33 @@ export class AccountGateway {
     const items = [];
     for (const key of (await this.storage.list({ prefix: 'agentkey:' })).keys()) {
       const record = await this.storage.get(`cred:${key.slice(9)}`);
-      if (record) items.push({ ...visibleAgentKey(record), live: !record.revoked_at && record.exp * 1000 > now });
+      if (record) items.push({ ...visibleAgentKey(record, now), live: !record.revoked_at && record.exp * 1000 > now });
     }
     return { items };
   }
 
   /** Extend a live agent key by `days` from now (the key itself is unchanged). Charged as a renewal. */
-  async op_agent_key_renew({ cid, days, price }, now) {
+  async op_agent_key_renew({ cid, days, cap, price }, now) {
     return this.tx(async tx => {
       const record = await tx.get(`cred:${cid}`);
       assert(record?.agent_key && !record.revoked_at && record.exp * 1000 > now, 'not_found', 'No live agent key with that id (an expired or revoked key cannot be renewed; create a new one)', 404);
       const paid = await charge(tx, { kind: 'renew', amount: price, aggregate: true }, now);
       record.exp = Math.floor(now / 1000) + days * 86400;
+      if (cap !== undefined) record.agent_key = { ...record.agent_key, cap };
       record.events = [...record.events, { at: now, type: 'renewed', source: 'agent_key' }].slice(-20);
       await tx.put(`cred:${cid}`, record);
-      await this.audit(tx, now, 'agent_key.renewed', { cid, days });
-      return { ...visibleAgentKey(record), cost_microdollars: paid.charged };
+      await this.audit(tx, now, 'agent_key.renewed', { cid, days, ...(cap !== undefined ? { cap_microdollars: cap } : {}) });
+      return { ...visibleAgentKey(record, now), cost_microdollars: paid.charged };
     });
   }
 }
 
-const visibleAgentKey = r => ({ cid: r.cid, name: r.client_name, sites: r.aud, actions: r.grants.flatMap(g => g.actions), created_at: r.created_at, expires_at: r.exp, revoked_at: r.revoked_at ?? null });
+const visibleAgentKey = (r, now = Date.now()) => {
+  const month = new Date(now).toISOString().slice(0, 7);
+  const spent = r.agent_key?.spend?.month === month ? r.agent_key.spend.microdollars : 0;
+  return { cid: r.cid, name: r.client_name, sites: r.aud, actions: r.grants.flatMap(g => g.actions), created_at: r.created_at, expires_at: r.exp, revoked_at: r.revoked_at ?? null,
+    cap_microdollars: r.agent_key?.cap ?? null, spent_this_month_microdollars: spent };
+};
 
 /** Drop a revoked record's refresh digests from the balance row. */
 export async function forgetConnectorRefresh(tx, cid, now) {

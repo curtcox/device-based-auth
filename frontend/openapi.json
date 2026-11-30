@@ -8251,7 +8251,7 @@
 		"/api/v1/agent-keys": {
 			"get": {
 				"operationId": "get_api_v1_agent_keys",
-				"summary": "Agent keys (VX9) for sandboxes and CI where neither OAuth nor DPoP works: GET lists (never the key); POST { name, actions: [site actions such as cronly:run], days? (1–90, default 30) } creates one (recent sign-in, issue price) and returns key dbag_… once, for Authorization: Bearer at /mcp/all; POST …/{cid}/renew { days? } extends it (renew price). Revoke with DELETE /api/v1/credentials/{cid}.",
+				"summary": "Agent keys (VX9) for sandboxes and CI where neither OAuth nor DPoP works: GET lists (never the key); POST { name, actions: [site actions such as cronly:run], days? (1–90, default 30), monthly_cap_microdollars? (1–1,000,000,000; null or absent: none) } creates one (recent sign-in, issue price) and returns key dbag_… once, for Authorization: Bearer at /mcp/all; POST …/{cid}/renew { days?, monthly_cap_microdollars? } extends it and may change the cap (renew price). The cap counts every gateway charge the key makes in the UTC month; at the cap, tool calls answer agent_key_cap_reached (402) as a tool error. GET shows cap_microdollars and spent_this_month_microdollars. Revoke with DELETE /api/v1/credentials/{cid}.",
 				"x-access": "credentials:read",
 				"security": [
 					{
@@ -8298,7 +8298,7 @@
 			},
 			"post": {
 				"operationId": "post_api_v1_agent_keys",
-				"summary": "Agent keys (VX9) for sandboxes and CI where neither OAuth nor DPoP works: GET lists (never the key); POST { name, actions: [site actions such as cronly:run], days? (1–90, default 30) } creates one (recent sign-in, issue price) and returns key dbag_… once, for Authorization: Bearer at /mcp/all; POST …/{cid}/renew { days? } extends it (renew price). Revoke with DELETE /api/v1/credentials/{cid}.",
+				"summary": "Agent keys (VX9) for sandboxes and CI where neither OAuth nor DPoP works: GET lists (never the key); POST { name, actions: [site actions such as cronly:run], days? (1–90, default 30), monthly_cap_microdollars? (1–1,000,000,000; null or absent: none) } creates one (recent sign-in, issue price) and returns key dbag_… once, for Authorization: Bearer at /mcp/all; POST …/{cid}/renew { days?, monthly_cap_microdollars? } extends it and may change the cap (renew price). The cap counts every gateway charge the key makes in the UTC month; at the cap, tool calls answer agent_key_cap_reached (402) as a tool error. GET shows cap_microdollars and spent_this_month_microdollars. Revoke with DELETE /api/v1/credentials/{cid}.",
 				"x-access": "session",
 				"security": [
 					{
@@ -8355,7 +8355,7 @@
 		"/api/v1/agent-keys/{cid}/renew": {
 			"post": {
 				"operationId": "post_api_v1_agent_keys_cid_renew",
-				"summary": "Agent keys (VX9) for sandboxes and CI where neither OAuth nor DPoP works: GET lists (never the key); POST { name, actions: [site actions such as cronly:run], days? (1–90, default 30) } creates one (recent sign-in, issue price) and returns key dbag_… once, for Authorization: Bearer at /mcp/all; POST …/{cid}/renew { days? } extends it (renew price). Revoke with DELETE /api/v1/credentials/{cid}.",
+				"summary": "Agent keys (VX9) for sandboxes and CI where neither OAuth nor DPoP works: GET lists (never the key); POST { name, actions: [site actions such as cronly:run], days? (1–90, default 30), monthly_cap_microdollars? (1–1,000,000,000; null or absent: none) } creates one (recent sign-in, issue price) and returns key dbag_… once, for Authorization: Bearer at /mcp/all; POST …/{cid}/renew { days?, monthly_cap_microdollars? } extends it and may change the cap (renew price). The cap counts every gateway charge the key makes in the UTC month; at the cap, tool calls answer agent_key_cap_reached (402) as a tool error. GET shows cap_microdollars and spent_this_month_microdollars. Revoke with DELETE /api/v1/credentials/{cid}.",
 				"x-access": "session",
 				"security": [
 					{

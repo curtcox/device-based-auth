@@ -486,7 +486,19 @@ decisions made while building (change them there if they turn out wrong).
   granted `scope` (DBA rotates the refresh token; tested as Anthropic sends it). `--print` writes
   the credential instead. Smoke-tested against `dev:local` with `--print`. Not yet: a live run
   with a real vault and session (live-checks §2.5 now names it); the Codex network-secret guide.
-- **Next (VX7)**: G6 roster adapters (wave 2). **Next (VX6/AN10, VX8)**: live round trips with
+- **2026-11-30, agent-key caps and the hosted-agents guide (VX9; AN5 §8.1, OA §9.4).** Agent
+  keys take `monthly_cap_microdollars` (create, or change on renewal; null: none): every gateway
+  charge the key causes in a UTC month counts, checked and counted in the same transaction as the
+  charge (`op_connector_gateway`; `joined_balances`' per-site charge now goes through it too), and
+  at the cap tools answer `agent_key_cap_reached` (402) as a tool error, tools/list as a JSON-RPC
+  error, with nothing charged. The dashboard sets the cap in dollars and shows each key's month
+  spend. A capped call writes the record (one row, within `gateway_call`'s counts). New page
+  `frontend/docs/agents.html`: which way each host connects (Managed Agents vault via `dba claude
+  vault add`; Codex cloud network secret `DBA_AGENT_KEY` with `bearer_token_env_var`; OAuth for
+  local clients), its code from the CI-executed `docs/samples/agent-key.sh` (key with a cap, Codex
+  config, `?host=codex` policy, the gateway call, the refusal at the cap). Not yet: a live Codex
+  cloud run (the network-secret details are from OpenAI's documentation as read on 2026-11-29).
+ (wave 2). **Next (VX6/AN10, VX8)**: live round trips with
   Claude (EMA, the gateway); validating the plugin builds with each vendor's tools.
 - **Next (other)**: a live round trip with Claude; a live `setup-dba` run; the sibling half of the
   wave-0 proof once J9 exists.

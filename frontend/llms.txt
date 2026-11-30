@@ -6,7 +6,7 @@ Machine-readable API: https://devicebasedauth.org/openapi.json
 Credential format: https://github.com/curtcox/device-based-auth/blob/main/spec/credential.md
 Grant evaluation rules and test vectors: https://github.com/curtcox/device-based-auth/blob/main/spec/evaluation.md
 Revocation webhook events: https://github.com/curtcox/device-based-auth/blob/main/spec/events.md
-Docs: https://devicebasedauth.org/docs/ (accounts without a password: https://devicebasedauth.org/docs/accounts.html; Android, iOS and TPM devices: https://devicebasedauth.org/docs/devices.html; network rules and address lists: https://devicebasedauth.org/docs/networks.html; static web apps through the embeddable frame: https://devicebasedauth.org/docs/static-web-apps.html)
+Docs: https://devicebasedauth.org/docs/ (accounts without a password: https://devicebasedauth.org/docs/accounts.html; Android, iOS and TPM devices: https://devicebasedauth.org/docs/devices.html; network rules and address lists: https://devicebasedauth.org/docs/networks.html; static web apps through the embeddable frame: https://devicebasedauth.org/docs/static-web-apps.html; hosted agents (Managed Agents vaults, agent keys for Codex cloud): https://devicebasedauth.org/docs/agents.html)
 Everything in one file (this summary, every route, the credential spec and evaluation rules): https://devicebasedauth.org/llms-full.txt; prices and worst-case costs: https://devicebasedauth.org/llms-pricing.txt
 MCP endpoint: POST https://devicebasedauth.org/mcp (Streamable HTTP; Authorization: ApiKey dbak_…, a device credential, or an OAuth access token: MCP clients discover /.well-known/oauth-protected-resource/mcp, register at /oauth/register, and the owner approves the scopes)
 

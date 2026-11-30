@@ -174,5 +174,32 @@ describe('agent keys (VX9)', () => {
     const forged = created.body.key.slice(0, -2) + (created.body.key.endsWith('AA') ? 'BB' : 'AA');
     expect((await rpc(forged, 'tools/list')).status).toBe(401);
     expect((await call(env, 'POST', `/api/v1/agent-keys/${created.body.cid}/renew`, { auth: 'bob', body: {} })).status).toBe(404);
+    expect((await create({ name: 'x', actions: ['cronly:read'], monthly_cap_microdollars: 0 })).body.code).toBe('invalid_cap');
+    expect((await create({ name: 'x', actions: ['cronly:read'], monthly_cap_microdollars: 1.5 })).body.code).toBe('invalid_cap');
+  });
+
+  it('a monthly cap stops site calls (and joined balances) once reached, and can be raised on renewal', async () => {
+    const gc = price('gateway_call'); const read = price('read');
+    // Room for the listing and two site calls, not a third.
+    const created = await create({ name: 'Codex cloud', actions: ['cronly:read', 'cronly:run', 'hashbin:balance:read'], monthly_cap_microdollars: read + 2 * gc + 1 });
+    expect(created.body).toMatchObject({ cap_microdollars: read + 2 * gc + 1, spent_this_month_microdollars: 0 });
+    const key = created.body.key;
+    expect((await rpc(key, 'tools/list')).status).toBe(200);
+    expect((await callTool(key, 'cronly_run_job', { job: 'j1' })).isError).toBe(false);
+    expect((await callTool(key, 'cronly_run_job', { job: 'j2' })).isError).toBe(false);
+    const before = (await call(env, 'GET', '/api/v1/account', { auth: 'alice' })).body.balance_microdollars;
+    const refused = await callTool(key, 'cronly_run_job', { job: 'j3' });
+    expect(refused.isError).toBe(true);
+    expect(JSON.parse(refused.content[0].text).code).toBe('agent_key_cap_reached');
+    expect((await callTool(key, 'joined_balances')).isError).toBe(true);
+    expect(siteCalls).toHaveLength(2);
+    expect((await call(env, 'GET', '/api/v1/account', { auth: 'alice' })).body.balance_microdollars).toBe(before);
+    let listed = (await call(env, 'GET', '/api/v1/agent-keys', { auth: 'alice' })).body.items[0];
+    expect(listed).toMatchObject({ spent_this_month_microdollars: read + 2 * gc });
+    // Raising the cap on renewal lets calls through again; null removes it.
+    await call(env, 'POST', `/api/v1/agent-keys/${created.body.cid}/renew`, { auth: 'alice', body: { monthly_cap_microdollars: null } });
+    expect((await callTool(key, 'cronly_run_job', { job: 'j3' })).isError).toBe(false);
+    listed = (await call(env, 'GET', '/api/v1/agent-keys', { auth: 'alice' })).body.items[0];
+    expect(listed.cap_microdollars).toBeNull();
   });
 });

@@ -48,16 +48,18 @@ export async function gateway(request, env) {
     found = await rpc(env.ACCOUNTS, caller.account, 'connector-gateway', { cid: caller.cid, ...(caller.key ? { key_hash: await digest(caller.key) } : { client: await digest(caller.client) }), kind: op, price: price(op) });
   } catch (error) {
     if (error instanceof ApiError && error.status === 401) return unauthorized(env, true);
-    if (error instanceof ApiError && error.status === 402 && siteTool) return rpcReply(message.id, { content: [{ type: 'text', text: JSON.stringify({ error: error.message, code: error.code }) }], isError: true });
+    if (error instanceof ApiError && error.status === 402 && message.method === 'tools/list') return rpcError(message.id, -32000, error.message);
+    if (error instanceof ApiError && error.status === 402) return rpcReply(message.id, { content: [{ type: 'text', text: JSON.stringify({ error: error.message, code: error.code }) }], isError: true });
     throw error;
   }
   const { record } = found;
   if (message.method === 'tools/list') return rpcReply(message.id, { tools: gatewayTools(record) });
   if (name === 'joined_balances') {
-    // One gateway_call per site asked, charged together before any site is called.
+    // One gateway_call per site asked, charged together before any site is called (and counted
+    // against an agent key's cap, like any site call).
     const tools = balanceTools(record);
     if (tools.length) {
-      try { await rpc(env.ACCOUNTS, caller.account, 'charge', { kind: 'gateway_call', amount: price('gateway_call') * tools.length, aggregate: true }); } catch (error) {
+      try { await rpc(env.ACCOUNTS, caller.account, 'connector-gateway', { cid: caller.cid, ...(caller.key ? { key_hash: await digest(caller.key) } : { client: await digest(caller.client) }), kind: 'gateway_call', price: price('gateway_call') * tools.length }); } catch (error) {
         if (error instanceof ApiError && error.status === 402) return rpcReply(message.id, { content: [{ type: 'text', text: JSON.stringify({ error: error.message, code: error.code }) }], isError: true });
         throw error;
       }
@@ -81,6 +83,13 @@ export function gatewayPolicyRoute(request) {
 }
 
 const MAX_DAYS = 90; const DEFAULT_DAYS = 30;
+/** An agent key's monthly cap in µ$ (null: none), at most $1,000. */
+const MAX_CAP = 1_000_000_000;
+const cap = value => {
+  if (value === undefined || value === null) return null;
+  assert(Number.isInteger(value) && value >= 1 && value <= MAX_CAP, 'invalid_cap', `monthly_cap_microdollars must be a whole number from 1 to ${MAX_CAP}, or null`);
+  return value;
+};
 const days = value => {
   if (value === undefined) return DEFAULT_DAYS;
   assert(Number.isInteger(value) && value >= 1 && value <= MAX_DAYS, 'invalid_days', `days must be a whole number from 1 to ${MAX_DAYS}`);
@@ -89,7 +98,7 @@ const days = value => {
 
 /**
  * Agent keys (STATUS B17 VX9, AN5/OA5): GET lists; POST { name, actions: ["hashbin:content:write",
- * …], days? } creates one (recent sign-in; issue price) and returns the key once; POST
+ * …], days?, monthly_cap_microdollars? } creates one (recent sign-in; issue price) and returns the key once; POST
  * …/:cid/renew { days? } extends it (renew price). Revoke with DELETE /api/v1/credentials/:cid.
  */
 export async function agentKeys(route, request, env, auth) {
@@ -97,7 +106,7 @@ export async function agentKeys(route, request, env, auth) {
   const body = await readJson(request, 8192);
   if (route.params.cid) {
     assert(/^crd_[0-9A-Za-z]{8,32}$/.test(route.params.cid), 'not_found', 'Agent key not found', 404);
-    return rpc(env.ACCOUNTS, auth.account, 'agent-key-renew', { cid: route.params.cid, days: days(body.days), price: price('renew') });
+    return rpc(env.ACCOUNTS, auth.account, 'agent-key-renew', { cid: route.params.cid, days: days(body.days), ...('monthly_cap_microdollars' in body ? { cap: cap(body.monthly_cap_microdollars) } : {}), price: price('renew') });
   }
   requireRecentSignIn(auth, 'create an agent key');
   const name = String(body.name ?? '').replace(/[\p{Cc}\p{Cf}]/gu, '').trim().slice(0, 80);
@@ -110,6 +119,6 @@ export async function agentKeys(route, request, env, auth) {
   assert(entries.flatMap(e => e.actions).length === new Set(body.actions).size, 'invalid_actions', `actions must be actions of ${CONNECTOR_SITES.map(s => s.site.name).join(', ')}`);
   const cid = randomId('crd');
   const key = await signToken(AGENT_KEY_PREFIX, { a: auth.account, c: cid, n: randomId('k', 16) }, env.TOKEN_SIGNING_KEY);
-  const created = await rpc(env.ACCOUNTS, auth.account, 'agent-key-create', { cid, name, aud: entries.map(e => e.site), grants: entries.map(e => ({ actions: e.actions })), days: days(body.days), hash: await digest(key), status: await allocateStatus(env), price: price('issue') });
+  const created = await rpc(env.ACCOUNTS, auth.account, 'agent-key-create', { cid, name, aud: entries.map(e => e.site), grants: entries.map(e => ({ actions: e.actions })), days: days(body.days), cap: cap(body.monthly_cap_microdollars), hash: await digest(key), status: await allocateStatus(env), price: price('issue') });
   return { ...created, key, gateway: gatewayResource(env) };
 }

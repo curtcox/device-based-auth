@@ -1,0 +1,49 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Hosted agents — devicebasedauth.org</title>
+<meta name="description" content="Give Claude Managed Agents, Codex cloud and other hosted agents narrow, capped, revocable access to Hashbin, Cronly and Subetha through the gateway.">
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="/css/site.css">
+<script type="module" src="/js/docs.js"></script>
+</head>
+<body>
+<a class="skip-link" href="#main">Skip to content</a>
+<header class="site-header"><div class="bar"><a class="brand" href="/"><img src="/favicon.svg" alt="" width="26" height="26">devicebasedauth.org</a><nav class="site-nav" aria-label="Site"><a href="/docs/" aria-current="page">Docs</a><a href="/tools/">Tools</a><a href="/pricing.html">Pricing</a><a class="button small" href="/app.html">Dashboard</a></nav></div></header>
+<main id="main">
+<h1>Hosted agents</h1>
+<p class="lead">Let an agent that runs on someone else's computer use Hashbin, Cronly and Subetha for you, with only the actions you choose, a spending limit, and one place to cut it off.</p>
+<p>Hosted agents reach the sites through the <strong>gateway</strong>, <code>https://devicebasedauth.org/mcp/all</code>: one MCP server whose tools are the sites' own (<code>cronly_run_job</code>, <code>hashbin_balance</code>, <code>subetha_publish</code>…). Each site call is paid from your DBA balance at the <code>gateway_call</code> price and reaches the site with a five-minute token for that site only. Agents that run on your own machines or in CI should hold a device key instead (<code>dba enroll</code>, or <code>dba workload token</code> in CI); see the <a href="/docs/#cli">CLI quick start</a>.</p>
+<p>Which way to connect depends on what the host can hold:</p>
+<table><thead><tr><th>Host</th><th>Holds</th><th>Use</th></tr></thead><tbody>
+<tr><td>Claude Managed Agents</td><td>An OAuth credential in a vault, refreshed by Anthropic</td><td><a href="#managed-agents"><code>dba claude vault add</code></a></td></tr>
+<tr><td>Codex cloud</td><td>A network secret, substituted only on requests to hosts you allow</td><td><a href="#codex">An agent key</a></td></tr>
+<tr><td>Claude, ChatGPT, Codex CLI, Gemini CLI on your computer</td><td>Their own OAuth sign-in</td><td>Add the gateway URL as a remote MCP server and approve the consent screen</td></tr>
+<tr><td>Any other sandbox that can only send a header</td><td>An environment variable</td><td><a href="#codex">An agent key</a>, as for Codex</td></tr>
+</tbody></table>
+
+<h2 id="managed-agents">Claude Managed Agents</h2>
+<p>Run this on your own computer, signed in to Anthropic (<code>ant auth login</code> or <code>ANTHROPIC_API_KEY</code>) and with the <a href="/docs/#cli">dba CLI</a>:</p>
+<pre class="code">dba claude vault add --vault vlt_… --scope "cronly:read cronly:run"</pre>
+<p>It opens DBA's consent page; after you approve, it stores an <code>mcp_oauth</code> credential for the gateway in the vault. Anthropic refreshes it from then on, and your Anthropic credentials never reach DBA. List <code>https://devicebasedauth.org/mcp/all</code> in the agent's <code>mcp_servers</code> and attach the vault to sessions with <code>vault_ids</code>. Each vault is its own connection on the dashboard's Credentials page, named after the vault; revoke it there to cut that vault off. <code>--resource https://hashbin.org/mcp</code> connects one site's own MCP server instead, and <code>--print</code> writes the credential to stdout for the Console. This has not yet been checked against a live vault.</p>
+
+<h2 id="codex">Codex cloud and other sandboxes: agent keys</h2>
+<p>An <strong>agent key</strong> (<code>dbag_…</code>) works only at the gateway, only for the actions you chose, until it expires (30 days by default, at most 90, renewable) or reaches its <strong>monthly spending cap</strong>. Create one on the dashboard's <a href="/app.html#keys">API keys page</a>; the key is shown once.</p>
+<p>In Codex cloud, store it as a network secret named <code>DBA_AGENT_KEY</code> allowed only for <code>devicebasedauth.org</code>, so the sandbox sees a placeholder and the real key is substituted only on requests to the gateway, never stored as a plain environment variable. Then point Codex at the gateway:</p>
+<pre class="code" data-sample="agent-key.sh">[mcp_servers.dba]
+url = "https://devicebasedauth.org/mcp/all"
+bearer_token_env_var = "DBA_AGENT_KEY"</pre>
+<p><code>GET /api/v1/gateway/policy?host=codex</code> lists the tools to put in <code>enabled_tools</code> (reads and writes; destructive tools are left out until you add them). The agent's MCP client then sends the key as a bearer token:</p>
+<pre class="code" data-sample="agent-key.sh">mcp() { curl -sS -X POST "$DBA_ORIGIN/mcp/all" -H "Authorization: Bearer $DBA_AGENT_KEY" -H 'Content-Type: application/json' -d "$1"; }
+mcp '{"jsonrpc":"2.0","id":1,"method":"tools/list"}' | json '.result.tools.map(t=>t.name).join(" ")' | sed 's/^/Tools: /'</pre>
+<p>Every gateway charge the key causes in a UTC month counts toward its cap. At the cap, each tool answers a tool error with code <code>agent_key_cap_reached</code> and nothing is charged, until next month or until you raise or remove the cap when renewing the key. The Codex network-secret setup itself has not yet been checked live.</p>
+<p><a href="https://github.com/curtcox/device-based-auth/blob/main/docs/samples/agent-key.sh">The executable agent-key sample</a> runs in CI against local mode: it creates a key with a tiny cap, writes the Codex configuration, lists the tools and shows the refusal at the cap. Run it with <code>bash docs/samples/agent-key.sh</code> while <code>npm run dev:local</code> is running.</p>
+
+<h2>Cutting an agent off</h2>
+<p>Revoke the connection (a vault) or the key on the dashboard's Credentials page. The gateway refuses it on the next call; tokens it already handed a site last at most five minutes.</p>
+</main>
+<footer class="site-footer"><div class="bar"><span>devicebasedauth.org</span><a href="/docs/">Docs</a><a href="/tools/">Developer tools</a><a href="/pricing.html">Pricing</a><a href="/app.html">Dashboard</a><a href="/openapi.json">OpenAPI</a><a href="/llms.txt">llms.txt</a><a href="/terms.html">Terms</a><a href="/privacy.html">Privacy</a><a href="/sitemap.html">Site map</a><a href="https://github.com/curtcox/device-based-auth">Source</a></div></footer>
+</body>
+</html>

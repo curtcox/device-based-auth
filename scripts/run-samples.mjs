@@ -57,6 +57,11 @@ const SAMPLES = [
     expect: [/^Account acct_[0-9A-Z]{26} created; this machine is its first device\./m, /^Recovery sheet for account acct_[0-9A-Z]{26}/m, /"account":"acct_[0-9A-Z]{26}"/, /"balance_microdollars":\d+/, /^Recovered account acct_[0-9A-Z]{26} onto this machine \(9 recovery codes left\)/m, /"kind":"device"/]
   },
   {
+    // A hosted agent with an agent key: 30 days, a monthly cap, the gateway only (STATUS B17 VX9).
+    name: 'agent-key.sh', command: ['bash', 'docs/samples/agent-key.sh'],
+    expect: [/^Agent key for http:\/\/localhost:\d+\/mcp\/all, cap \d+ µ\$ a month$/m, /^Tools enabled for Codex: \d+$/m, /^Tools: explain_setup .*cronly_run_job/m, /^Refused: .*"code":"agent_key_cap_reached"/m]
+  },
+  {
     name: 'verify-request.mjs', command: ['node', 'docs/samples/verify-request.mjs'],
     expect: [/^ALLOW publish: hashbin:content:write by account sample-owner/m, /^DENY {2}replayed request: 401 replayed_proof/m, /^DENY {2}delete: 403 forbidden \[\["action_not_granted"\]\]/m, /^DENY {2}anonymous: 401 credential_required/m]
   },
