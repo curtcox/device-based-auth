@@ -229,7 +229,7 @@ Access: PUBLIC needs nothing; SESSION is the dashboard (Clerk session or a DBA b
 - `GET /.well-known/oauth-authorization-server` (public): OpenID Connect discovery document; also OAuth authorization-server metadata (RFC 8414) for MCP clients.
 - `GET /.well-known/oauth-protected-resource` (public): OAuth protected-resource metadata (RFC 9728) for the MCP server at /mcp.
 - `GET /.well-known/oauth-protected-resource/mcp` (public): OAuth protected-resource metadata (RFC 9728) for the MCP server at /mcp.
-- `POST /oauth/register` (public): Register an MCP client (RFC 7591; public clients with PKCE). Stateless and free: the client_id is signed, nothing is stored.
+- `POST /oauth/register` (public): Register an MCP client (RFC 7591; public clients with PKCE, or confidential ones given a client_secret once). Stateless and free: the client_id is signed, nothing is stored.
 - `GET /oauth/client` (public): Describe a registered MCP client (name, redirect URIs) for the consent page.
 - `GET /oauth/authorize` (public): OpenID Connect authorization endpoint (redirects to the consent page).
 - `POST /oauth/authorize` (session): Consent page submission. For a connector (resource = a first-party site's MCP URL), also: [site names] connects those sites too with their read-only defaults, and only_if_granted: true answers { consent_required: true } unless an earlier consent already grants every action asked for (spec/credential.md §6d).

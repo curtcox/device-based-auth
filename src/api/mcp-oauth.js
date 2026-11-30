@@ -23,6 +23,7 @@ import { activeSigner, issuerName, jwks } from '../services/issuer.js';
 import { cimdClient, isCimdClientId } from '../auth/cimd.js';
 import { redirectMatches, isLoopback, knownClientByCimd } from '../auth/known-clients.js';
 import { allocateStatus } from '../services/credentials.js';
+import { SECRET_METHODS, newClientSecret, presentedClientAuth, clientSecretValid } from '../auth/client-secrets.js';
 import { CONNECTOR_TOKEN_SECONDS, connectorSite, connectorToken, connectorScope, describeConnectorSite } from '../services/connectors.js';
 
 export const MCP_CLIENT_PREFIX = 'dbamcp_';
@@ -64,7 +65,10 @@ function registrationError(error, description) {
   return new Response(JSON.stringify({ error, error_description: description }), { status: 400, headers: { 'Content-Type': 'application/json', 'Cache-Control': 'no-store', 'Access-Control-Allow-Origin': '*' } });
 }
 
-/** POST /oauth/register (RFC 7591). Public clients only; nothing is stored. */
+/**
+ * POST /oauth/register (RFC 7591). Public clients (PKCE), or confidential ones with a client
+ * secret (src/auth/client-secrets.js); nothing is stored either way.
+ */
 export async function registerClient(request, env) {
   let body;
   try { body = await request.json(); } catch { return registrationError('invalid_client_metadata', 'Body must be JSON'); }
@@ -72,16 +76,18 @@ export async function registerClient(request, env) {
     assert(Array.isArray(body?.redirect_uris) && body.redirect_uris.length >= 1 && body.redirect_uris.length <= MAX_REDIRECTS, 'invalid_redirect_uri', `redirect_uris must list 1–${MAX_REDIRECTS} URLs`);
     const redirects = [...new Set(body.redirect_uris.map(cleanRedirectUri))];
     const method = body.token_endpoint_auth_method ?? 'none';
-    assert(method === 'none', 'invalid_client_metadata', 'Only public clients (token_endpoint_auth_method "none", with PKCE) are supported');
+    assert(method === 'none' || SECRET_METHODS.includes(method), 'invalid_client_metadata', `token_endpoint_auth_method may be none, ${SECRET_METHODS.join(' or ')} (PKCE is required either way)`);
     const grants = body.grant_types ?? ['authorization_code', 'refresh_token'];
     assert(Array.isArray(grants) && grants.includes('authorization_code') && grants.every(g => ['authorization_code', 'refresh_token'].includes(g)), 'invalid_client_metadata', 'grant_types may be authorization_code and refresh_token');
     assert(body.response_types === undefined || (Array.isArray(body.response_types) && body.response_types.every(t => t === 'code')), 'invalid_client_metadata', 'response_types may only be code');
     const name = String(body.client_name ?? 'Unnamed app').replace(/[\p{Cc}\p{Cf}]/gu, '').trim().slice(0, 80) || 'Unnamed app';
     const iat = Math.floor(Date.now() / 1000);
-    const clientId = await signToken(MCP_CLIENT_PREFIX, { n: name, r: redirects, iat }, env.TOKEN_SIGNING_KEY);
+    const secret = method === 'none' ? null : await newClientSecret();
+    const clientId = await signToken(MCP_CLIENT_PREFIX, { n: name, r: redirects, iat, ...(secret ? { m: method, h: secret.hash } : {}) }, env.TOKEN_SIGNING_KEY);
     return new Response(JSON.stringify({
       client_id: clientId, client_id_issued_at: iat, client_name: name, redirect_uris: redirects,
-      token_endpoint_auth_method: 'none', grant_types: grants, response_types: ['code']
+      ...(secret ? { client_secret: secret.secret, client_secret_expires_at: 0 } : {}),
+      token_endpoint_auth_method: method, grant_types: grants, response_types: ['code']
     }), { status: 201, headers: { 'Content-Type': 'application/json', 'Cache-Control': 'no-store', 'Access-Control-Allow-Origin': '*' } });
   } catch (error) {
     if (error instanceof ApiError) return registrationError(error.code === 'invalid_redirect_uri' ? 'invalid_redirect_uri' : 'invalid_client_metadata', error.message);
@@ -98,7 +104,23 @@ export async function mcpClient(env, clientId) {
   if (typeof clientId !== 'string' || !clientId.startsWith(MCP_CLIENT_PREFIX)) return null;
   const data = await verifyToken(clientId, MCP_CLIENT_PREFIX, env.TOKEN_SIGNING_KEY, 8192);
   if (!data || typeof data.n !== 'string' || !Array.isArray(data.r)) return null;
-  return { client_id: clientId, client_name: data.n, redirect_uris: data.r };
+  return { client_id: clientId, client_name: data.n, redirect_uris: data.r, ...(typeof data.h === 'string' ? { auth_method: data.m, secret_hash: data.h } : {}) };
+}
+
+/**
+ * Client authentication at the token endpoint: fills params.client_id from Basic credentials and
+ * returns null when the request may go on, or the refusal (401 invalid_client). A registered
+ * confidential client must present its secret; for public clients (sign-in audiences, CIMD and
+ * public registrations) a presented secret proves nothing and is ignored, PKCE being what binds them.
+ */
+export async function authenticateTokenClient(request, env, params) {
+  const presented = presentedClientAuth(request, params);
+  const refuse = description => new Response(JSON.stringify({ error: 'invalid_client', error_description: description }), { status: 401, headers: { 'Content-Type': 'application/json', 'Cache-Control': 'no-store', 'Access-Control-Allow-Origin': '*', ...(presented.basic ? { 'WWW-Authenticate': 'Basic realm="oauth"' } : {}) } });
+  if (presented.error) return refuse(presented.error);
+  params.client_id = presented.client_id;
+  const registered = typeof params.client_id === 'string' && params.client_id.startsWith(MCP_CLIENT_PREFIX) ? await mcpClient(env, params.client_id) : null;
+  if (!registered?.secret_hash) return null;
+  return await clientSecretValid(registered, presented) ? null : refuse('Client authentication failed');
 }
 
 /** GET /oauth/client?client_id=… — what the consent page shows about an MCP client. Free. */
@@ -110,7 +132,7 @@ export async function describeClient(request, env) {
   const site = query.get('resource') ? connectorSite(query.get('resource')) : null;
   // The consent page shows where the code goes, and warns when only this computer can receive it.
   const loopbackOnly = client.redirect_uris.every(r => isLoopback(new URL(r)));
-  return { kind: 'mcp', client_name: client.client_name, redirect_uris: client.redirect_uris, redirect_hosts: [...new Set(client.redirect_uris.map(r => new URL(r).host))], loopback_only: loopbackOnly, registration: client.cimd ? 'cimd' : 'dcr', known: client.known ?? null, resource: mcpResource(env), scopes: Object.fromEntries(USER_SCOPES.map(s => [s, DBA_SCOPES[s]])), default_scopes: MCP_DEFAULT_SCOPES, ...(site ? { resource: query.get('resource'), connector: describeConnectorSite(site) } : {}) };
+  return { kind: 'mcp', client_name: client.client_name, redirect_uris: client.redirect_uris, redirect_hosts: [...new Set(client.redirect_uris.map(r => new URL(r).host))], loopback_only: loopbackOnly, registration: client.cimd ? 'cimd' : 'dcr', confidential: Boolean(client.secret_hash), known: client.known ?? null, resource: mcpResource(env), scopes: Object.fromEntries(USER_SCOPES.map(s => [s, DBA_SCOPES[s]])), default_scopes: MCP_DEFAULT_SCOPES, ...(site ? { resource: query.get('resource'), connector: describeConnectorSite(site) } : {}) };
 }
 
 /** The scopes an MCP authorization asks for: DBA scopes only; none means read-only defaults. */

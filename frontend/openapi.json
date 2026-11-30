@@ -7906,7 +7906,7 @@
 		"/oauth/register": {
 			"post": {
 				"operationId": "post_oauth_register",
-				"summary": "Register an MCP client (RFC 7591; public clients with PKCE). Stateless and free: the client_id is signed, nothing is stored.",
+				"summary": "Register an MCP client (RFC 7591; public clients with PKCE, or confidential ones given a client_secret once). Stateless and free: the client_id is signed, nothing is stored.",
 				"x-access": "public",
 				"security": [],
 				"parameters": [],

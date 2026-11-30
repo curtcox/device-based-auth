@@ -572,5 +572,16 @@ Pass-through: Google Workspace Scaled Tier per-call charges, only on routes that
   shellcheck, a stub-`dba` test of the exchange script and a real install. Not yet: a live run
   against production with a real policy; Marketplace listing and release tags (VX15); bumping
   `dba-ref` when the CLI changes.
+- **2026-11-29, confidential clients (VX6).** `POST /oauth/register` takes
+  `token_endpoint_auth_method` `client_secret_post` or `client_secret_basic` and returns a
+  `client_secret` once (`src/auth/client-secrets.js`, `src/client-secrets.test.js`); the token
+  endpoint requires it (body or Basic) for both grants and for connector consents, and discovery
+  lists both methods. Decisions: registration stays stateless (the signed client_id carries the
+  method and the secret's SHA-256), so rotating a secret means registering again (a new client_id,
+  connector record and consent); either method is accepted whichever was registered; PKCE is still
+  required; a secret presented by a public client is ignored, not refused, so no existing sign-in
+  client can break. Not yet: a Clients page for hand-registered clients (Copilot Studio, Teams
+  developer portal) — today an admin registers with one `curl`. Inbound assertions wait on VX7
+  linked identities (wave 1), since they may only map to an existing one.
 - **Next**: a live round trip with Claude; a live `setup-dba` run; the wave-0 proof
   sample.

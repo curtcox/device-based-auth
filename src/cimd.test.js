@@ -26,7 +26,7 @@ const authorize = (client_id, redirect_uri, extra = {}) => call(env, 'POST', '/o
 describe('Client ID Metadata Documents', () => {
   it('discovery advertises CIMD and offline_access', async () => {
     const server = (await call(env, 'GET', '/.well-known/oauth-authorization-server')).body;
-    expect(server).toMatchObject({ client_id_metadata_document_supported: true, authorization_response_iss_parameter_supported: true, token_endpoint_auth_methods_supported: ['none'] });
+    expect(server).toMatchObject({ client_id_metadata_document_supported: true, authorization_response_iss_parameter_supported: true, token_endpoint_auth_methods_supported: ['none', 'client_secret_post', 'client_secret_basic'] });
     expect(server.scopes_supported).toContain('offline_access');
     expect(server.scopes_supported).not.toContain('email');
   });

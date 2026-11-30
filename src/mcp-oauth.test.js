@@ -43,7 +43,7 @@ describe('MCP OAuth discovery and registration', () => {
     expect(resource).toMatchObject({ resource: `${ORIGIN}/mcp`, authorization_servers: [ORIGIN] });
     expect(resource.scopes_supported).toContain('credentials:read');
     const server = (await call(env, 'GET', '/.well-known/oauth-authorization-server')).body;
-    expect(server).toMatchObject({ issuer: ORIGIN, registration_endpoint: `${ORIGIN}/oauth/register`, code_challenge_methods_supported: ['S256'], token_endpoint_auth_methods_supported: ['none'] });
+    expect(server).toMatchObject({ issuer: ORIGIN, registration_endpoint: `${ORIGIN}/oauth/register`, code_challenge_methods_supported: ['S256'], token_endpoint_auth_methods_supported: ['none', 'client_secret_post', 'client_secret_basic'] });
     expect(server.grant_types_supported).toContain('refresh_token');
   });
 
@@ -59,7 +59,7 @@ describe('MCP OAuth discovery and registration', () => {
       expect(bad.status, JSON.stringify(redirect_uris)).toBe(400);
       expect(['invalid_redirect_uri', 'invalid_client_metadata']).toContain(bad.body.error);
     }
-    expect((await register({ redirect_uris: [REDIRECT], token_endpoint_auth_method: 'client_secret_basic' })).body.error).toBe('invalid_client_metadata');
+    expect((await register({ redirect_uris: [REDIRECT], token_endpoint_auth_method: 'private_key_jwt' })).body.error).toBe('invalid_client_metadata');
     // A client id cannot be forged or edited.
     const forged = ok.body.client_id.replace(/.$/, c => (c === 'A' ? 'B' : 'A'));
     expect((await call(env, 'GET', `/oauth/client?client_id=${encodeURIComponent(forged)}`)).status).toBe(404);
