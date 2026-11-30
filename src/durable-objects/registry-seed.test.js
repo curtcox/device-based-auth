@@ -102,3 +102,13 @@ describe('first-party audience seeding', () => {
     expect(await ask(make(storage), { op: 'get', name: current.name })).toEqual(current);
   });
 });
+
+describe('seed version', () => {
+  it('is bumped whenever a first-party action is added (production keeps the old catalog otherwise)', async () => {
+    const { FIRST_PARTY } = await import('../services/first-party.js');
+    const { SEEDED_ACTIONS_DIGEST } = await import('./registry-do.js');
+    const actions = FIRST_PARTY.flatMap(s => s.catalog.map(c => c.action)).sort().join('\n');
+    const digest = [...new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(actions)))].map(b => b.toString(16).padStart(2, '0')).join('').slice(0, 12);
+    expect(digest, 'FIRST_PARTY actions changed: bump SEED_VERSION in registry-do.js and set SEEDED_ACTIONS_DIGEST to this digest').toBe(SEEDED_ACTIONS_DIGEST);
+  });
+});

@@ -4,8 +4,11 @@ import { FIRST_PARTY } from '../services/first-party.js';
 export const AUDIENCE_NAME = /^(?=.{1,253}$)(?:[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\.)+[a-z]{2,63}$|^localhost(?::\d{1,5})?$|^[a-z0-9-]+\.localhost(?::\d{1,5})?$/;
 export const NAMESPACE = /^[a-z0-9-]{1,32}$/;
 // Bump when FIRST_PARTY gains an audience or action (v3: dba:networks:read/write; v4:
-// subetha:notify, STATUS S16; v5: joined accounts, STATUS B11; v6: dba:links:* and dba:workload:*, B17).
-const SEED_VERSION = 'seeded:v6';
+// subetha:notify, STATUS S16; v5: joined accounts, STATUS B11; v6: dba:links:* and dba:workload:*, B17;
+// v7: dba:identity:read/write, B17 VX7).
+const SEED_VERSION = 'seeded:v7';
+/** Digest of every first-party action seeded at SEED_VERSION; a test fails when FIRST_PARTY changes without a bump. */
+export const SEEDED_ACTIONS_DIGEST = '00b3c8207f57';
 const RESERVED = new Set(['dba', 'hashbin', 'cronly', 'subetha', 'admin', 'system', 'test', 'example']);
 
 /**
