@@ -1,4 +1,5 @@
 import { describe, it, expect, beforeEach } from 'vitest';
+import { readFileSync } from 'node:fs';
 import { testEnv, call, worker, ORIGIN } from '../test-utils/env.js';
 import { sha256b64u } from '../packages/verify/src/index.js';
 import { clearCimdCache, isCimdClientId } from './auth/cimd.js';
@@ -47,6 +48,31 @@ describe('Client ID Metadata Documents', () => {
     const refreshed = await form({ grant_type: 'refresh_token', refresh_token: tokens.body.refresh_token, client_id: CLAUDE });
     expect(refreshed.status).toBe(200);
     expect(fetches.length).toBe(before);
+  });
+
+  // The documents the vendors served on 2026-11-30 (live check, docs/ops/live-checks.md §1.1).
+  it('accepts the vendors\' live documents: ChatGPT (private_key_jwt with none), Claude Code (loopback), the dba CLI', async () => {
+    docs.set(CHATGPT, { client_id: CHATGPT, client_uri: 'https://chatgpt.com/', redirect_uris: ['https://chatgpt.com/connector_platform_oauth_redirect'], token_endpoint_auth_method: 'private_key_jwt', token_endpoint_auth_methods_supported: ['none', 'private_key_jwt'], grant_types: ['authorization_code', 'refresh_token', 'urn:ietf:params:oauth:grant-type:jwt-bearer'], response_types: ['code'], client_name: 'ChatGPT', token_endpoint_auth_signing_alg: 'RS256', jwks_uri: 'https://chatgpt.com/oauth/jwks.json' });
+    expect((await call(env, 'GET', `/oauth/client?client_id=${encodeURIComponent(CHATGPT)}`)).body).toMatchObject({ client_name: 'ChatGPT', registration: 'cimd', known: { id: 'chatgpt' }, confidential: false });
+    const redirect = 'https://chatgpt.com/connector_platform_oauth_redirect';
+    const code = new URL((await authorize(CHATGPT, redirect)).body.redirect).searchParams.get('code');
+    // Its client assertion proves nothing to a public client and is ignored; PKCE binds the code.
+    const tokens = await form({ grant_type: 'authorization_code', code, client_id: CHATGPT, redirect_uri: redirect, code_verifier: verifier, resource: `${ORIGIN}/mcp`, client_assertion_type: 'urn:ietf:params:oauth:client-assertion-type:jwt-bearer', client_assertion: 'e30.e30.sig' });
+    expect(tokens.status, JSON.stringify(tokens.body)).toBe(200);
+
+    const claudeCode = 'https://claude.ai/oauth/claude-code-client-metadata';
+    docs.set(claudeCode, { client_id: claudeCode, client_name: 'Claude Code', redirect_uris: ['http://localhost/callback', 'http://127.0.0.1/callback'], grant_types: ['authorization_code', 'refresh_token'], token_endpoint_auth_method: 'none' });
+    expect((await call(env, 'GET', `/oauth/client?client_id=${encodeURIComponent(claudeCode)}`)).body).toMatchObject({ client_name: 'Claude Code', known: { id: 'claude-code' }, loopback_only: true });
+    expect((await authorize(claudeCode, 'http://localhost:51234/callback')).status).toBe(200);
+    expect((await authorize(claudeCode, 'http://evil.example:51234/callback')).status).toBe(400);
+
+    const cli = 'https://devicebasedauth.org/clients/dba-cli.json';
+    docs.set(cli, JSON.parse(readFileSync(new URL('../frontend/clients/dba-cli.json', import.meta.url))));
+    expect((await call(env, 'GET', `/oauth/client?client_id=${encodeURIComponent(cli)}`)).body).toMatchObject({ client_name: 'dba CLI', known: { id: 'dba-cli' }, loopback_only: true });
+    // A document that names only another method is still refused.
+    const other = 'https://agent.example/oauth/client.json';
+    docs.set(other, { client_id: other, redirect_uris: ['https://agent.example/cb'], token_endpoint_auth_method: 'private_key_jwt', token_endpoint_auth_methods_supported: ['private_key_jwt'] });
+    expect((await call(env, 'GET', `/oauth/client?client_id=${encodeURIComponent(other)}`)).body.code).toBe('invalid_client');
   });
 
   it('caches documents by max-age', async () => {

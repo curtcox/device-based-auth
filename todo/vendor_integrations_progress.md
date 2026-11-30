@@ -440,6 +440,20 @@ decisions made while building (change them there if they turn out wrong).
   parameters (checked before any charge) and passes the vendor's event stream through; one
   `broker_fee`. A `wl.google` workload credential joins the credential vectors (`workload: true`
   in all three runners).
+- **2026-11-30, live checks of client registration (VX6, live-checks §1.1, protocol part).**
+  Against production: the 401 on `/mcp` names its resource metadata, the authorization server
+  advertises CIMD, DCR and S256, and DCR registers a loopback public client. The vendors' live
+  documents found three problems, fixed: **ChatGPT's** (`https://chatgpt.com/oauth/client.json`)
+  names `token_endpoint_auth_method: private_key_jwt` (RS256, `jwks_uri`) with `none` also
+  supported, and DBA refused it (`invalid_client`), so ChatGPT could not connect at all; a document
+  listing `none` among its supported methods is now a public client (its assertion is ignored,
+  PKCE binds the code). **Claude Code** now has a document
+  (`https://claude.ai/oauth/claude-code-client-metadata`, loopback redirects) and was shown as an
+  unknown app; the known client pins it. **The dba CLI's** document
+  (`/clients/dba-cli.json`), named by its known-client entry, was a 404; it is now published.
+  Claude's (`mcp-oauth-client-metadata`) and Antigravity's matched. Not checked yet: the signed-in
+  half (consent, token, tools) with a real client, and verifying ChatGPT's `private_key_jwt`
+  assertion against its JWKS, which would prove the token request is ChatGPT's.
 - **Next (VX7)**: G6 roster adapters (wave 2). **Next (VX6/AN10, VX8)**: live round trips with
   Claude (EMA, the gateway); validating the plugin builds with each vendor's tools.
 - **Next (other)**: a live round trip with Claude; a live `setup-dba` run; the sibling half of the

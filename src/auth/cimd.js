@@ -61,7 +61,12 @@ export async function cimdClient(env, clientId, { now = Date.now() } = {}) {
     ttl = Math.min(Math.max(maxAge, 60), 3600) * 1000;
   } catch { return null; }
   if (!doc || typeof doc !== 'object' || doc.client_id !== clientId) return null;
-  if ((doc.token_endpoint_auth_method ?? 'none') !== 'none') return null;
+  // A public client (PKCE). A document that prefers another method but lists "none" among those
+  // it supports (ChatGPT's: private_key_jwt, with none) is taken as public; whatever assertion it
+  // then sends at the token endpoint is ignored, PKCE being what binds it.
+  const method = doc.token_endpoint_auth_method ?? 'none';
+  const supported = Array.isArray(doc.token_endpoint_auth_methods_supported) ? doc.token_endpoint_auth_methods_supported : [];
+  if (method !== 'none' && !supported.includes('none')) return null;
   let redirects;
   try {
     if (!Array.isArray(doc.redirect_uris) || doc.redirect_uris.length < 1 || doc.redirect_uris.length > 10) return null;

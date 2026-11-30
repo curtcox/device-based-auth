@@ -10,7 +10,7 @@
  */
 export const KNOWN_CLIENTS = Object.freeze([
   { id: 'claude', name: 'Claude', vendor: 'Anthropic', cimd: 'https://claude.ai/oauth/mcp-oauth-client-metadata', redirects: ['https://claude.ai/api/mcp/auth_callback'], refresh: 'rotate', binding: 'none', consent: 'Claude (claude.ai, Claude Desktop and mobile, Cowork) will use this site as a connector.' },
-  { id: 'claude-code', name: 'Claude Code', vendor: 'Anthropic', redirects: ['loopback'], refresh: 'rotate', binding: 'none', consent: 'Claude Code on your computer will use this site as an MCP server.' },
+  { id: 'claude-code', name: 'Claude Code', vendor: 'Anthropic', cimd: 'https://claude.ai/oauth/claude-code-client-metadata', redirects: ['loopback'], refresh: 'rotate', binding: 'none', consent: 'Claude Code on your computer will use this site as an MCP server.' },
   { id: 'chatgpt', name: 'ChatGPT', vendor: 'OpenAI', cimd: 'https://chatgpt.com/oauth/client.json', redirects: ['https://chatgpt.com/connector_platform_oauth_redirect'], refresh: 'stable', binding: 'client-certificate', consent: 'ChatGPT (chat, Work and dots) will use this site through its connector.' },
   { id: 'codex', name: 'Codex', vendor: 'OpenAI', redirects: ['loopback'], refresh: 'rotate', binding: 'none', consent: 'Codex on your computer will use this site as an MCP server.' },
   { id: 'antigravity', name: 'Antigravity', vendor: 'Google', cimd: 'https://antigravity.google/oauth/client-metadata.json', redirects: ['https://antigravity.google/oauth-callback'], refresh: 'rotate', binding: 'none', consent: 'Antigravity (Google\'s agent IDE and CLI) will use this site as a connector.' },
