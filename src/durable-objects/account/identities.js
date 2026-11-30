@@ -48,15 +48,18 @@ export class AccountIdentities {
 
   /** Unlink one identity; returns its registry key so the caller can release the claim. */
   async op_unlink_identity({ id }, now) {
+    let revoked = [];
     const record = await this.tx(async tx => {
       const r = await tx.get(identityKey(id));
       assert(r, 'not_found', 'Linked identity not found', 404);
       await tx.delete(identityKey(id));
       await this.audit(tx, now, 'identity.unlinked', { identity: id, provider: r.provider, instance: r.instance, subject: r.subject });
+      revoked = await this.forgetIdentityMemberships(tx, id, now);
       return r;
     });
+    await this.afterOffboarding(revoked, now);
     await this.alert({ title: 'Account unlinked', body: `${describeIdentity(record)} is no longer linked to this account.`, path: '#identities', tag: `idn-${id}` }, now);
-    return { id, unlinked: true, key: record.key };
+    return { id, unlinked: true, key: record.key, revoked };
   }
 }
 

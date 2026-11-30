@@ -616,7 +616,22 @@ Pass-through: Google Workspace Scaled Tier per-call charges, only on routes that
   login under another GitHub instance is another identity; the display is refreshed on relink by
   the same account. Also: `frontend/openapi.json` shares its success responses as components
   (`OK`, `Billed`), 254 → 204 KiB. Not yet: `sub_<vendor>` claims (`require.subject`).
-- **Next (VX7)**: the membership cache (records, `context.memberships` at `/authorize`,
-  `orgs: true` on confirmations, offboarding on loss); the `group` gate; the SSF receiver.
+- **2026-11-29, membership cache (VX7).** `src/durable-objects/account/memberships.js`,
+  `recordMembership` in `src/services/identities.js`, `src/memberships.test.js`: records
+  `mbr:<provider>|<org>|<group>|<role>` per account, each tied to a linked identity of the matching
+  vendor and live until `expires_at` (adapter-chosen, 60 s–30 days, default a day); `/authorize`
+  reads them in one call only for credentials with organisation requirements (`decision` now
+  counts 5 DO requests worst case); a confirmation says `orgs: true` only when every requirement
+  of the credential holds at signing; `GET /api/v1/memberships` (`identity:read`); locally
+  `POST /api/v1/dev/memberships`. **Offboarding**: a membership turning false, or the identity
+  being unlinked, revokes every credential that has organisation requirements, no longer meets them
+  and may hold an `orgs: true` confirmation (`confirmed_orgs`), with a security notice; online-only
+  uses need nothing since every decision reads the cache. Decisions: revoke rather than un-confirm
+  (an un-confirm leaves the signed confirmation valid offline until `exp`); a record merely
+  expiring does not offboard (an adapter that stops reporting is not proof of departure; the
+  confirmation's `every_s` bounds that window); the per-account "un-confirm instead" policy and
+  notifying a subetha topic wait until there is a topic to notify. Not yet: the adapters that feed
+  it (wave 2, each vendor's registration).
+- **Next (VX7)**: the `group` gate; the SSF receiver; `require.subject` claims.
 - **Next (other)**: a live round trip with Claude; a live `setup-dba` run; the sibling half of the
   wave-0 proof once J9 exists.

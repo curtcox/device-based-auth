@@ -267,6 +267,20 @@ describe.each([15, 31])('cost policy matches the code (starting January %i)', da
     withinSum(['decision', 'gate'], await measured(async () => { const r = await ask('hashbin:content:delete'); t += 11 * 60000; return r; }), later(0, 2));
   });
 
+  it('decision with an organisation requirement (VX7)', async () => {
+    const key = (await call(env, 'POST', '/api/v1/keys', { auth: 'operator', body: { name: 'v', scopes: ['authorize'] } })).body.secret;
+    const gh = { provider: 'github', subject: '583231' };
+    await call(env, 'POST', '/api/v1/dev/identities', { auth: 'alice', body: gh });
+    await call(env, 'POST', '/api/v1/dev/memberships', { auth: 'alice', body: { identity: gh, provider: 'github', org: '9919', member: true } });
+    const device = await newDevice();
+    const credential = (await enroll(env, 'alice', device, { grants: [{ actions: ['hashbin:content:write'], limits: { uses: { count: 5, per: 'day' } }, require: { github: { org_id: '9919' } } }] })).approve.body.credential;
+    const url = 'https://hashbin.org/api/content';
+    const ask = async () => call(env, 'POST', '/api/v1/authorize', { auth: `ApiKey ${key}`, body: { credential, proof: await createProof({ privateKey: device.privateKey, publicJwk: device.publicJwk, method: 'POST', url, credential }), request: { method: 'POST', url }, audience: 'hashbin.org', action: 'hashbin:content:write' } });
+    const got = await measured(ask);
+    expect(got.ops).toContain('ACCOUNTS:memberships-for');
+    within('decision', got, later(0, 2));
+  });
+
   it('gate answer and settlement by timeout', async () => {
     const key = (await call(env, 'POST', '/api/v1/keys', { auth: 'operator', body: { name: 'v', scopes: ['authorize'] } })).body.secret;
     const device = await newDevice();

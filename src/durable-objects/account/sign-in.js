@@ -157,9 +157,13 @@ export class AccountSignIn {
         await tx.delete(requestKey(req.id));
         const gates = howPassed(req);
         cred.confirmed_at = now; cred.confirmed_until = now + cred.confirm.every_s * 1000; cred.confirmed_by_timeout = !!req.by_timeout;
+        // Organisation requirements (VX7) are checked now, so offline verifiers may trust them until
+        // exp; confirmed_orgs marks a device that may hold such a confirmation, for offboarding.
+        const orgs = await this.orgsHold(tx, cred, now);
+        if (orgs) cred.confirmed_orgs = true;
         await tx.put(`cred:${cid}`, cred);
         await this.audit(tx, now, req.by_timeout ? 'credential.confirmed_by_timeout' : 'credential.confirmed', { cid, until: cred.confirmed_until });
-        return { status: 'confirmed', claims: { sub: cred.device_id, aud: cred.aud, cid, cnf: { jkt: cred.jkt }, iat: Math.floor(now / 1000), exp: Math.floor(cred.confirmed_until / 1000), gates, by_timeout: !!req.by_timeout } };
+        return { status: 'confirmed', claims: { sub: cred.device_id, aud: cred.aud, cid, cnf: { jkt: cred.jkt }, iat: Math.floor(now / 1000), exp: Math.floor(cred.confirmed_until / 1000), gates, by_timeout: !!req.by_timeout, ...(orgs ? { orgs: true } : {}) } };
       }
       return { status: 'pending', gate_request: { ...visibleRequest(req, now), retry_after: RETRY_AFTER_S, ...(hasFactorGates(req) ? { approve_url: await approvalLink(this.env, account, req) } : {}) } };
     });

@@ -1,7 +1,7 @@
 import { assert, readJson } from '../utils/errors.js';
 import { rpc } from '../utils/rpc.js';
 import { requireRecentSignIn } from '../auth/reverify.js';
-import { linkIdentity, unlinkIdentity } from '../services/identities.js';
+import { linkIdentity, unlinkIdentity, recordMembership } from '../services/identities.js';
 
 const IDENTITY_ID = /^idl_[0-9A-Z]{16}$/;
 
@@ -26,4 +26,14 @@ export async function identities(route, request, env, auth) {
 export async function devLinkIdentity(request, env, auth) {
   assert(env.ENVIRONMENT === 'local', 'not_found', 'Not found', 404);
   return linkIdentity(env, auth.account, await readJson(request, 4096));
+}
+
+/**
+ * POST /api/v1/dev/memberships (local only): record a membership fact as a vendor adapter would
+ * ({ identity: { provider, instance?, subject }, provider, org, group?, role?, member, ttl_s? }).
+ */
+export async function devMembership(request, env) {
+  assert(env.ENVIRONMENT === 'local', 'not_found', 'Not found', 404);
+  const { identity, ...record } = await readJson(request, 4096);
+  return recordMembership(env, identity, { source: 'dev', ...record });
 }

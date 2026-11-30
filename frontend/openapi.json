@@ -7542,6 +7542,100 @@
 					}
 				}
 			}
+		},
+		"/api/v1/memberships": {
+			"get": {
+				"operationId": "get_api_v1_memberships",
+				"summary": "The membership cache (VX7): which organisations, groups and roles the linked identities belong to, as vendor adapters reported them, each counting until expires_at. Organisation requirements in grants read it at /authorize and when a confirmation is signed.",
+				"x-access": "identity:read",
+				"security": [
+					{
+						"ApiKey": []
+					},
+					{
+						"Session": []
+					},
+					{
+						"DeviceCredential": []
+					}
+				],
+				"parameters": [],
+				"responses": {
+					"200": {
+						"$ref": "#/components/responses/OK"
+					},
+					"400": {
+						"$ref": "#/components/responses/E400"
+					},
+					"401": {
+						"$ref": "#/components/responses/E401"
+					},
+					"402": {
+						"$ref": "#/components/responses/E402"
+					},
+					"403": {
+						"$ref": "#/components/responses/E403"
+					},
+					"404": {
+						"$ref": "#/components/responses/E404"
+					},
+					"409": {
+						"$ref": "#/components/responses/E409"
+					},
+					"429": {
+						"$ref": "#/components/responses/E429"
+					},
+					"503": {
+						"$ref": "#/components/responses/E503"
+					}
+				},
+				"description": "Requires scope `identity:read` (API key), a signed-in session, or a device credential with `dba:identity:read`."
+			}
+		},
+		"/api/v1/dev/memberships": {
+			"post": {
+				"operationId": "post_api_v1_dev_memberships",
+				"summary": "Local development only: record a membership as a vendor adapter would ({ identity: { provider, subject }, provider, org, group?, role?, member, ttl_s? }); losing one offboards.",
+				"x-access": "session",
+				"security": [
+					{
+						"Session": []
+					},
+					{
+						"DeviceCredential": []
+					}
+				],
+				"parameters": [],
+				"responses": {
+					"200": {
+						"$ref": "#/components/responses/OK"
+					},
+					"400": {
+						"$ref": "#/components/responses/E400"
+					},
+					"401": {
+						"$ref": "#/components/responses/E401"
+					},
+					"402": {
+						"$ref": "#/components/responses/E402"
+					},
+					"403": {
+						"$ref": "#/components/responses/E403"
+					},
+					"404": {
+						"$ref": "#/components/responses/E404"
+					},
+					"409": {
+						"$ref": "#/components/responses/E409"
+					},
+					"429": {
+						"$ref": "#/components/responses/E429"
+					},
+					"503": {
+						"$ref": "#/components/responses/E503"
+					}
+				}
+			}
 		}
 	},
 	"components": {

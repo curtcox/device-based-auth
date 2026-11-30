@@ -61,8 +61,9 @@ export const OPERATIONS = Object.freeze({
   // with decision row + its pruning delete (decision rows are kept 90 days), plus, worst case,
   // two more rows: a usage counter row and its pruning delete (one decision per usage window),
   // or a new step-up request and its later delete (an approval's use deletes the request it
-  // answers). A new step-up request also pushes a notice to up to 5 browsers (10 ms).
-  decision: { workerRequests: 1, doRequests: 4, rowWrites: 7, cpuMs: 15, storageKBMonths: 0.5 * 3, r2ClassA: 0 },
+  // answers). A new step-up request also pushes a notice to up to 5 browsers (10 ms). A credential
+  // with organisation requirements (VX7) adds one read of the account's membership cache.
+  decision: { workerRequests: 1, doRequests: 5, rowWrites: 7, cpuMs: 15, storageKBMonths: 0.5 * 3, r2ClassA: 0 },
   // Authentication (which also checks the rate limit), charge (aggregated on the balance row), and
   // the read itself: at most two calls (a credential's decisions; an audience's usage).
   // These counts include archiving the previous month's summary on a month-boundary charge.

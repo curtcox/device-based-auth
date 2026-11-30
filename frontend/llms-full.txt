@@ -253,6 +253,8 @@ Access: PUBLIC needs nothing; SESSION is the dashboard (Clerk session or a DBA b
 - `GET /api/v1/identities` (identity:read): Linked vendor identities (VX7): GitHub, Microsoft Entra, Google, Claude and OpenAI accounts proven by their vendor's sign-in, by immutable id (display names only to show); one identity links to at most one account. GET lists them (identity:read; also in the joined view); DELETE unlinks one (identity:write, recent sign-in, security notice).
 - `DELETE /api/v1/identities/{id}` (identity:write): Linked vendor identities (VX7): GitHub, Microsoft Entra, Google, Claude and OpenAI accounts proven by their vendor's sign-in, by immutable id (display names only to show); one identity links to at most one account. GET lists them (identity:read; also in the joined view); DELETE unlinks one (identity:write, recent sign-in, security notice).
 - `POST /api/v1/dev/identities` (session): Local development only: link a vendor identity as if its vendor had proven it ({ provider, instance?, subject, display }).
+- `GET /api/v1/memberships` (identity:read): The membership cache (VX7): which organisations, groups and roles the linked identities belong to, as vendor adapters reported them, each counting until expires_at. Organisation requirements in grants read it at /authorize and when a confirmation is signed.
+- `POST /api/v1/dev/memberships` (session): Local development only: record a membership as a vendor adapter would ({ identity: { provider, subject }, provider, org, group?, role?, member, ttl_s? }); losing one offboards.
 
 ---
 

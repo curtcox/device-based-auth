@@ -1,10 +1,11 @@
 import { PUBLIC, SESSION } from '../auth/scopes.js';
 import { assert } from '../utils/errors.js';
+import { rpc } from '../utils/rpc.js';
 import { flagEnabled, providerStatus } from '../providers/registry.js';
 import { workloadDiscovery, workloadJwks } from '../services/workload-issuer.js';
 import { links } from './links.js';
 import { trustPolicies, workloadToken } from './workload.js';
-import { identities, devLinkIdentity } from './identities.js';
+import { identities, devLinkIdentity, devMembership } from './identities.js';
 
 const V1 = '/api/v1';
 
@@ -31,7 +32,9 @@ export const VENDOR_ROUTES = [
   { method: 'POST', path: `${V1}/workload/token`, access: PUBLIC, handler: 'workload-token', billable: 'workload_exchange', d37: true },
   { method: 'GET', path: `${V1}/identities`, access: 'identity:read', handler: 'identities' },
   { method: 'DELETE', path: `${V1}/identities/:id`, access: 'identity:write', handler: 'identities' },
-  { method: 'POST', path: `${V1}/dev/identities`, access: SESSION, handler: 'dev-identities' }
+  { method: 'POST', path: `${V1}/dev/identities`, access: SESSION, handler: 'dev-identities' },
+  { method: 'GET', path: `${V1}/memberships`, access: 'identity:read', handler: 'memberships' },
+  { method: 'POST', path: `${V1}/dev/memberships`, access: SESSION, handler: 'dev-memberships' }
 ];
 
 export const VENDOR_HANDLERS = new Set(VENDOR_ROUTES.map(r => r.handler));
@@ -53,6 +56,8 @@ export async function handleVendor(route, request, env, auth) {
     case 'workload-token': return workloadToken(request, env);
     case 'identities': return identities(route, request, env, auth);
     case 'dev-identities': return devLinkIdentity(request, env, auth);
+    case 'memberships': return rpc(env.ACCOUNTS, auth.account, 'list-memberships');
+    case 'dev-memberships': return devMembership(request, env);
   }
   assert(false, 'not_found', 'Not found', 404);
 }
