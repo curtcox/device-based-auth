@@ -66,9 +66,13 @@ describe('Client ID Metadata Documents', () => {
     expect((await authorize(claudeCode, 'http://localhost:51234/callback')).status).toBe(200);
     expect((await authorize(claudeCode, 'http://evil.example:51234/callback')).status).toBe(400);
 
+    // DBA's own document comes from its static assets, never a fetch of its own origin.
     const cli = 'https://devicebasedauth.org/clients/dba-cli.json';
-    docs.set(cli, JSON.parse(readFileSync(new URL('../frontend/clients/dba-cli.json', import.meta.url))));
+    const served = readFileSync(new URL('../frontend/clients/dba-cli.json', import.meta.url), 'utf8');
+    env.ISSUER = 'https://devicebasedauth.org';
+    env.ASSETS = { fetch: async request => new URL(request.url).pathname === '/clients/dba-cli.json' ? new Response(served, { headers: { 'Content-Type': 'application/json' } }) : new Response('nope', { status: 404 }) };
     expect((await call(env, 'GET', `/oauth/client?client_id=${encodeURIComponent(cli)}`)).body).toMatchObject({ client_name: 'dba CLI', known: { id: 'dba-cli' }, loopback_only: true });
+    expect(fetches).not.toContain(cli);
     // A document that names only another method is still refused.
     const other = 'https://agent.example/oauth/client.json';
     docs.set(other, { client_id: other, redirect_uris: ['https://agent.example/cb'], token_endpoint_auth_method: 'private_key_jwt', token_endpoint_auth_methods_supported: ['private_key_jwt'] });
