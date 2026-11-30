@@ -18,6 +18,7 @@ import zoneinfo
 from . import _js
 from ._js import MISSING, get, includes, is_finite, is_object, is_safe_integer, present, truthy
 from .org_requirements import ORG_REQUIRE_KEYS, check_org_requirements, validate_org_requirements
+from .subjects import validate_subject_requirement
 from .ip import ip_in_cidr, parse_cidr, parse_ip, same_ip  # noqa: F401 - re-exported, as grants.js does
 from .net import (ADDRESS_LIST_ID, NET_LIMITS, check_net_client, describe_net, net_unknown_keys,  # noqa: F401
                   valid_host_name, validate_net)
@@ -35,7 +36,7 @@ WHERE_KEYS = {"source", "countries", "regions", "areas", "networks"}
 AREA_KEYS = {"lat", "lon", "radius_m"}
 LIMIT_KEYS = {"uses", "spend_usd_per_month"}
 USES_KEYS = {"count", "per"}
-REQUIRE_KEYS = {"online", "step_up", "attestation", "verified_boot", "app_ids", "gates", "gates_reuse_s", "confirmation", *ORG_REQUIRE_KEYS}
+REQUIRE_KEYS = {"online", "step_up", "attestation", "verified_boot", "app_ids", "gates", "gates_reuse_s", "confirmation", "subject", *ORG_REQUIRE_KEYS}
 GATE_ENTRY_KEYS = {"any", "timeout_s", "on_timeout"}
 GATE_LIMITS = {"entries": 3, "gates": 5, "minTimeout": 10, "maxTimeout": 86400, "defaultTimeout": 300, "maxReuse": 3600}
 #: The gate kinds an audience policy can name; ``owner`` is the built-in step-up approver.
@@ -281,6 +282,7 @@ def validate_grant(grant, path: str = "grant") -> list:
             errors.append(f'{path}.require.attestation must be "hardware" or "strongbox"')
         _validate_gates(grant["require"], f"{path}.require", errors)
         validate_org_requirements(grant["require"], f"{path}.require", errors)
+        validate_subject_requirement(grant["require"], f"{path}.require", errors)
         confirmation = get(grant["require"], "confirmation")
         if confirmation is not MISSING and not isinstance(confirmation, bool):
             errors.append(f"{path}.require.confirmation must be true or false")

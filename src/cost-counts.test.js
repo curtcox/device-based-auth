@@ -167,6 +167,9 @@ describe.each([15, 31])('cost policy matches the code (starting January %i)', da
     within('issue', await measured(() => enroll(env, 'alice', newDeviceSync())), later(11, 16));
     within('issue', await measured(async () => { const d = await newDevice(); return call(env, 'POST', '/api/v1/credentials', { auth: 'alice', body: { public_jwk: d.publicJwk, aud: ['hashbin.org'], grants: [{ actions: ['hashbin:content:write'] }] } }); }), later(11, 16));
     const token = (await call(env, 'POST', '/api/v1/enrollment-tokens', { auth: 'alice', body: { name: 'f', aud: ['hashbin.org'], grants: [{ actions: ['hashbin:content:write'] }], max_uses: 10, expires_in_days: 5 } })).body.token;
+    // require.subject (VX7) reads the account's linked identities once more.
+    await call(env, 'POST', '/api/v1/dev/identities', { auth: 'alice', body: { provider: 'github', subject: '583231' } });
+    within('issue', await measured(async () => { const d = await newDevice(); return call(env, 'POST', '/api/v1/credentials', { auth: 'alice', body: { public_jwk: d.publicJwk, aud: ['hashbin.org'], grants: [{ actions: ['hashbin:content:write'], require: { subject: ['github'] } }] } }); }), later(11 + 1, 16));
     within('issue', await measured(async () => { const d = await newDevice(); return call(env, 'POST', '/api/v1/enrollments/redeem', { body: { enrollment_token: token, request: await d.enrollRequest({ device: { name: 'a', kind: 'agent' } }) } }); }), later(11, 16));
   });
 

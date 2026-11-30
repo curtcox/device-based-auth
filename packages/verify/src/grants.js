@@ -5,10 +5,12 @@
 import { parseCidr, ipInCidr } from './ip.js';
 import { validateNet, netUnknownKeys, checkNetClient, describeNet } from './net.js';
 import { ORG_REQUIRE_KEYS, validateOrgRequirements, checkOrgRequirements, describeOrgRequirements } from './org-requirements.js';
+import { validateSubjectRequirement, describeSubjectRequirement } from './subjects.js';
 
 export { parseIp, parseCidr, ipInCidr, sameIp } from './ip.js';
 export { validateNet, describeNet, validHostName, NET_LIMITS, ADDRESS_LIST_ID } from './net.js';
 export { ORG_REQUIREMENTS, ORG_REQUIRE_KEYS, orgRequirements, membershipSatisfies } from './org-requirements.js';
+export { SUBJECT_PROVIDERS, requestedSubjects, subjectClaims } from './subjects.js';
 /** Vocabulary 1, or 2 when a grant uses `net` (spec/credential.md). */
 export const VOCABULARY_VERSION = 1;
 export const VOCABULARY_VERSIONS = Object.freeze([1, 2]);
@@ -24,7 +26,7 @@ const WHERE_KEYS = new Set(['source', 'countries', 'regions', 'areas', 'networks
 const AREA_KEYS = new Set(['lat', 'lon', 'radius_m']);
 const LIMIT_KEYS = new Set(['uses', 'spend_usd_per_month']);
 const USES_KEYS = new Set(['count', 'per']);
-const REQUIRE_KEYS = new Set(['online', 'step_up', 'attestation', 'verified_boot', 'app_ids', 'gates', 'gates_reuse_s', 'confirmation', ...ORG_REQUIRE_KEYS]);
+const REQUIRE_KEYS = new Set(['online', 'step_up', 'attestation', 'verified_boot', 'app_ids', 'gates', 'gates_reuse_s', 'confirmation', 'subject', ...ORG_REQUIRE_KEYS]);
 const GATE_ENTRY_KEYS = new Set(['any', 'timeout_s', 'on_timeout']);
 const GATE_ID = /^gate_[A-Za-z0-9]{8,64}$/;
 /** Bounds on gate entries (spec/evaluation.md §3.6). */
@@ -150,6 +152,7 @@ export function validateGrant(grant, path = 'grant') {
     const apps = grant.require.app_ids;
     validateGates(grant.require, `${path}.require`, errors);
     validateOrgRequirements(grant.require, `${path}.require`, errors);
+    validateSubjectRequirement(grant.require, `${path}.require`, errors);
     if (grant.require.confirmation !== undefined && typeof grant.require.confirmation !== 'boolean') errors.push(`${path}.require.confirmation must be true or false`);
     if (apps !== undefined && !(Array.isArray(apps) && apps.length >= 1 && apps.length <= MAX_APP_IDS && apps.every(a => typeof a === 'string' && a.length <= 200 && (APP_ID.test(a) || ANDROID_APP_ID.test(a))))) errors.push(`${path}.require.app_ids must list 1–${MAX_APP_IDS} app ids (Apple TEAMID.bundle.id, or android:<package>:<signing certificate SHA-256, lowercase hex>)`);
   }
@@ -447,6 +450,7 @@ export function describeGrant(grant) {
   if (grant.require?.gates_reuse_s) parts.push(`one approval covering repeated uses for ${describeSeconds(grant.require.gates_reuse_s)}`);
   if (grant.require?.confirmation) parts.push('only while the device holds a recent confirmation');
   parts.push(...describeOrgRequirements(grant.require));
+  parts.push(...describeSubjectRequirement(grant.require));
   if (grant.require?.online) parts.push('checked online with devicebasedauth.org every time');
   return `${parts.join(', ')}.`;
 }

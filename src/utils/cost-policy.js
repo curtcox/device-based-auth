@@ -48,6 +48,7 @@ export const OPERATIONS = Object.freeze({
   // Recovering by gate is a gate request (charged as one, D13) plus such an issue, at most three an
   // hour per account.
   // Named address lists a grant names (B10 N3) are looked up among the account's rows (reads only).
+  // A grant with require.subject (VX7) adds one read of the account's linked identities.
   // Include recovery across a month boundary allocating a previously unused status shard.
   issue: withNonceChallenge({ workerRequests: 3, doRequests: 20, rowWrites: 27, cpuMs: 91, storageKBMonths: 6 * 13, r2ClassA: 1 }),
   // Credential status (auth, with the rate limit), credential status (renew), funds check, renew; later

@@ -55,6 +55,10 @@ export class AccountIdentities {
       await tx.delete(identityKey(id));
       await this.audit(tx, now, 'identity.unlinked', { identity: id, provider: r.provider, instance: r.instance, subject: r.subject });
       revoked = await this.forgetIdentityMemberships(tx, id, now);
+      // A credential showing sites this identity (require.subject) would now name someone else.
+      for (const cred of (await tx.list({ prefix: 'cred:' })).values()) {
+        if (!cred.revoked_at && cred.subject_identities?.includes(id) && await this.revokeOne(tx, cred, now, 'linked identity unlinked')) revoked.push(cred.cid);
+      }
       return r;
     });
     await this.afterOffboarding(revoked, now);

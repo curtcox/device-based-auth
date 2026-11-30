@@ -72,3 +72,23 @@ export async function identityAccount(env, input) {
   try { return (await rpc(env.REGISTRY, 'global', 'identity-account', { key: identityIndexKey(cleanIdentity(input)) })).account; }
   catch (error) { if (error instanceof ApiError && error.status < 500) return null; throw error; }
 }
+
+/**
+ * The `sub_<provider>` claims for a credential whose grants ask for these providers (spec
+ * credential.md §3b), from the account's linked identities: { claims, ids }. Each provider needs
+ * exactly one linked identity; none is 409 identity_not_linked, several 409 identity_ambiguous
+ * (the owner unlinks the one the site should not see).
+ */
+export async function subjectClaimsFor(env, account, providers) {
+  const { items } = await rpc(env.ACCOUNTS, account, 'list-identities');
+  const claims = {}; const ids = [];
+  for (const provider of providers) {
+    const linked = items.filter(i => i.provider === provider);
+    assert(linked.length, 'identity_not_linked', `A grant asks to show the site your ${provider} identity, but none is linked to this account`, 409, { provider });
+    assert(linked.length === 1, 'identity_ambiguous', `A grant asks to show the site your ${provider} identity, but ${linked.length} are linked; unlink the others first`, 409, { provider });
+    const [i] = linked;
+    claims[`sub_${provider}`] = { instance: i.instance, id: i.subject, ...i.display };
+    ids.push(i.id);
+  }
+  return { claims, ids };
+}

@@ -42,3 +42,16 @@ export const orgCases = [
   ['a github role other than admin is invalid', gh({ role: 'member' }), ctx({ online: true, memberships: [member()] }), false, null, [['invalid_grant']]],
   ['an org requirement that is not an object is invalid', [{ actions: W, require: { github: ORG } }], ctx({ online: true }), false, null, [['invalid_grant']]]
 ];
+
+// require.subject (spec/evaluation.md §3.6, credential.md §3b): validated here, claims checked at
+// verification (credentials.json).
+const subj = subject => [{ actions: W, require: { subject } }];
+orgCases.push(
+  ['require.subject naming providers constrains nothing at evaluation', subj(['github', 'microsoft']), ctx(), true, 0, [[]]],
+  ['require.subject with every provider is valid', subj(['github', 'microsoft', 'google', 'anthropic', 'openai']), ctx(), true, 0, [[]]],
+  ['require.subject must not be empty', subj([]), ctx(), false, null, [['invalid_grant']]],
+  ['require.subject must not repeat a provider', subj(['github', 'github']), ctx(), false, null, [['invalid_grant']]],
+  ['require.subject must name a known provider', subj(['gitlab']), ctx(), false, null, [['invalid_grant']]],
+  ['require.subject uses provider ids, not requirement names', subj(['entra']), ctx(), false, null, [['invalid_grant']]],
+  ['require.subject must be a list', subj('github'), ctx(), false, null, [['invalid_grant']]]
+);

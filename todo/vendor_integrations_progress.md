@@ -1,0 +1,170 @@
+# Vendor integrations: progress log
+
+Progress on [vendor_integrations.md](vendor_integrations.md) (STATUS B17), newest last, with the
+decisions made while building (change them there if they turn out wrong).
+
+- **2026-11-29, wave 0 in DBA.** VX1 registry (`src/providers/registry.js` and one descriptor per
+  vendor; flags with `PROVIDER_FLAGS` overrides, public at `GET /api/v1/providers`). VX2 workload
+  issuer (`src/services/workload-issuer.js`), links (`src/durable-objects/account/links.js`,
+  `src/api/links.js`) and adapters (`src/providers/links/`: Google, Microsoft/Azure, Anthropic and
+  OpenAI behind `anthropic_wif`/`openai_wif`). VX5 trust policies
+  (`src/durable-objects/account/trust-policies.js`, `src/api/workload.js`, adapters in
+  `src/providers/trust/`: `github`, `google`; registry index `wtp:` → account). VX4(c)
+  `packages/verify/src/standard-webhooks.js` with vectors; `packages/verify/src/jwt.js` for
+  RS256/ES256 tokens of outside issuers. VX14 `test-utils/fakes/` (OIDC issuer, STS). Routes in
+  `src/api/vendor-routes.js`, spread into `API_ROUTES`. Proposed D37 prices `trust_change`,
+  `link_token`, `workload_exchange` (`src/utils/pricing.js`), refused in production until
+  `d37_prices` is on.
+- **Decisions made while building** (change them here if they turn out wrong): the exchange
+  request names its policy (`policy: "wtp_…"`) so one account's policies never make another's
+  ambiguous; link verification and probes are free (bounded operator costs); vendor access tokens
+  are cached only in the account object's memory; Google `workspace` (delegation) links are not offered yet (the
+  exchange's bearer form came later the same day); the link monthly cap is left to the broker (VX10).
+- **2026-11-29, later.** Python and Go ports of the Standard Webhooks verifier. VX6 first part:
+  `src/auth/known-clients.js`, `src/auth/cimd.js`, loopback redirects on any port, discovery
+  additions, consent page for CIMD and known clients.
+- **2026-11-29, later.** `dba workload token --policy wtp_…` (`packages/cli/workload.js`,
+  `commands/workload.js`): GitHub Actions, Google metadata server or `DBA_SUBJECT_TOKEN` sources;
+  the key stays in the job. The `setup-dba` Action wraps it in the separate repository (see below).
+- **2026-11-29, siblings.** subetha `eca3481`: VX4(b) ingest framework (`workers/api/src/ingest.ts`;
+  `/v1/ingest-sources`, `/v1/ingest/<provider>/<id>`; Standard Webhooks for `standard`,
+  `anthropic`, `openai` using the vendored `standard-webhooks.js`, GitHub HMAC; thin events on the
+  owner's topic, once per delivery id; Event Grid and Pub/Sub verifiers still to add) and VX11
+  `webhook` mode as a `format` on webhook endpoints (`teams`, `google_chat`; URL host checked,
+  never shown, mentions and links neutralised; priced as a webhook, not a new `chat_delivery`).
+  cronly `3b7e521`: GitHub-verified triggers; the secret is derived from the trigger's identity
+  rather than being a job secret (customer secrets are decrypted only in the executor), and the
+  summary is flat `input.github_*` because templates are one level deep. VX8: each site annotates
+  its tools and publishes a `dba-tools/1` catalog (cronly `3f3db6a`, hashbin `ad0f370`, subetha
+  `8b9aa97`); DBA vendors them in `spec/tools/` (`scripts/sync-tool-catalogs.mjs`) and generates
+  its own (`src/services/tool-catalog.js`).
+- **2026-11-29, connector records (VX6).** `src/services/connectors.js`,
+  `src/durable-objects/account/connectors.js`, spec §6d, `src/connectors.test.js`. `/oauth/authorize`
+  takes a first-party site's MCP URL as `resource` (scope: that site's actions, default its service
+  reads); the record is a service credential (`purpose: "connector"`) per client, so Revoke and the
+  status list work as for any credential; refresh tokens are per site, rotate (stable for ChatGPT)
+  and revoke the record on reuse. `@devicebasedauth/verify` takes them with
+  `acceptConnectorTokens: true`. Decisions: `aud` is the site name (what the verifier and grants
+  already use), not the MCP URL; every consent is charged `issue` and every refresh `token` (no new
+  price); a record lasts a year from its latest consent; DBA's own `/mcp` stays an API-key style
+  connection. Not yet: the consent screen offering the other sites at once, the Python and Go
+  verifiers, confidential clients, inbound assertions.
+- **2026-11-29, connector pass (AN2).** hashbin `e91726f`, cronly `c51c98e`, subetha `5a12e34`
+  vendor verify at `f49baad`, accept connector tokens on `/mcp` only (refused elsewhere), map
+  grants as for DBA access tokens with the account link and spend caps, never open a session or
+  write a device row, and serve RFC 9728 metadata naming DBA (hashbin keeps its own server second;
+  subetha drops Clerk; cronly's is new). subetha also caps each connector per day with its
+  `oauth_daily_cap_micros`. DBA's default grant now adds `cronly:read` and `subetha:subscribe`, so a
+  client that asks for nothing can use the tools. Open: cronly jobs saved through a connector stop
+  when its tokens stop (the job binding follows the credential's expiry); subetha's topic tools
+  need a `topics` action DBA's catalog lacks; staging subetha (`staging.subetha.us/mcp`) is not a
+  DBA connector resource; cronly's production deploy is off (`CRONLY_DEPLOY_ENABLED`); no live
+  round trip with a real client yet.
+- **2026-11-29, connector tokens in the ports.** Six connector vectors in
+  `spec/vectors/credentials.json` (valid; refused as `any`, with two audiences, without `svc` or
+  `client_id`, an access token presented as one); the Python and Go verifiers pass them and take
+  connector tokens only when asked (`accept_connector_tokens=True`, `AcceptConnectorTokens`).
+- **2026-11-29, one consent for many sites (VX6).** The connector consent screen offers the other
+  sites (ticked by default, read-only defaults, `also` in `POST /oauth/authorize`); a later
+  authorization for a ticked site posts `only_if_granted: true` first and returns at once when the
+  client's live record already grants what it asks (spec §6d, `src/connectors.test.js`,
+  `frontend/tests/authorize.spec.js`). Decisions: the silent path needs no recent sign-in because it
+  grants nothing new, and it never narrows the record (a client asking for less keeps what the
+  owner allowed); the other sites get only their defaults, never writes.
+- **2026-11-29, fake MCP client (VX14).** `test-utils/fakes/mcp-client.js` drives any
+  known-client profile (CIMD or dynamic registration, loopback on a new port, PKCE, RFC 9207 `iss`,
+  rotating or stable refresh); `src/fake-clients.test.js` runs every `KNOWN_CLIENTS` row against
+  every connector site: one consent, the other sites without a screen, offline verification at each
+  site and refusal at the others, refresh, and a replayed refresh token. Not yet: running the same
+  driver against the sibling sites in the J9 local stack (needs them running).
+- **2026-11-29, bearer form (VX5).** A policy with `bearer_allowed: true` gets one service record
+  (`purpose: "workload-bearer"`, a status bit, listed under Credentials); an exchange asking for
+  `…:token-type:access_token` with an `audience` gets a `dba-access+jwt` for that audience, ≤ 300 s,
+  carrying the record's cid and the `wl` claim (spec §6c). Deleting the policy revokes the record.
+  Decisions: no record per bearer token (they are five-minute tokens; the policy's bit revokes them
+  all); the record lasts a year and is extended when used within its last 30 days; same
+  `workload_exchange` price. `dba workload token --bearer [--audience SITE]` prints one.
+- **2026-11-29, `setup-dba` (VX5, GH3).** Public repository
+  [curtcox/dba-actions](https://github.com/curtcox/dba-actions) (`aead15b`), not
+  `devicebasedauth/actions`: there is no `devicebasedauth` GitHub organization yet, and a
+  transferred repository keeps redirecting. A composite Action: it installs `dba` from a pinned
+  commit of this repository (sparse `packages/cli` + `packages/verify`, until the CLI is on npm),
+  keeps the profile in `$RUNNER_TEMP` with `DBA_AUTO_RENEW=0`, runs `dba workload token` (or
+  `--bearer`, masked `token` output) and writes a job summary with the cost. Its CI runs
+  shellcheck, a stub-`dba` test of the exchange script and a real install. Not yet: a live run
+  against production with a real policy; Marketplace listing and release tags (VX15); bumping
+  `dba-ref` when the CLI changes.
+- **2026-11-29, confidential clients (VX6).** `POST /oauth/register` takes
+  `token_endpoint_auth_method` `client_secret_post` or `client_secret_basic` and returns a
+  `client_secret` once (`src/auth/client-secrets.js`, `src/client-secrets.test.js`); the token
+  endpoint requires it (body or Basic) for both grants and for connector consents, and discovery
+  lists both methods. Decisions: registration stays stateless (the signed client_id carries the
+  method and the secret's SHA-256), so rotating a secret means registering again (a new client_id,
+  connector record and consent); either method is accepted whichever was registered; PKCE is still
+  required; a secret presented by a public client is ignored, not refused, so no existing sign-in
+  client can break. Not yet: a Clients page for hand-registered clients (Copilot Studio, Teams
+  developer portal) — today an admin registers with one `curl`. Inbound assertions wait on VX7
+  linked identities (wave 1), since they may only map to an existing one.
+- **2026-11-29, wave-0 proof, DBA part.** `docs/samples/workload.mjs`, run by
+  `npm run test:samples` (so in CI): a GitHub trust policy, `dba workload token` in a job given a
+  runner's environment, and a Google and an Azure link that each go live only after the probe
+  subject is refused, then hand out a token. The harness's fake vendors
+  (`scripts/sample-vendors.mjs`, from `test-utils/fakes/`) are reached through
+  `LOCAL_VENDOR_ORIGIN` (`src/utils/vendor-fetch.js`, read only when `ENVIRONMENT` is `local`).
+  Still to prove: publishing to hashbin, scheduling a cronly check and notifying through subetha
+  from that job, and the fake Claude/ChatGPT clients against the four running sites — all need
+  the J9 four-site local stack (B11); in-process, the client part is `src/fake-clients.test.js`.
+- **2026-11-29, org requirements (VX7, wave 1).** `require.github`, `require.entra`,
+  `require.google`, `require.claude_org`, `require.openai_org` with one evaluator
+  (`packages/verify/src/org-requirements.js`, `grants_org.go`, `org_requirements.py`; spec
+  evaluation.md §3.6a, credential.md §9 `orgs`). Online they read `context.memberships`; offline the
+  grant is online-only unless a current confirmation says `orgs: true`. Decisions: the cases live
+  in `scripts/vectors/org-cases.mjs` but are written into `evaluation.json` (so every port's
+  existing vector runner checks them) rather than a separate `org-requirements.json`; GitHub teams
+  are matched by numeric `team_id`, not the `team_slug` GH §11.2 named (slugs change on rename);
+  the only GitHub role is `admin` (every member already satisfies a requirement without a role);
+  an organisation requirement needs an organisation record, a team record alone does not count.
+  DBA has no memberships yet, so such grants are issued but never allow, and no confirmation
+  carries `orgs`.
+- **2026-11-29, linked identities (VX7).** `src/services/identities.js`,
+  `src/durable-objects/account/identities.js`, `src/api/identities.js`, `src/identities.test.js`:
+  records `{ provider, instance, subject, display, kind, linked_at }` for the VX1 provider ids
+  (github, microsoft, google, anthropic, openai), a registry index `idn:` keeping one identity on
+  one account (another account gets 409 `identity_linked_elsewhere`), `GET /api/v1/identities`
+  (`identity:read`, so `dba:identity:read` for siblings), `DELETE …/:id` (`identity:write`, recent
+  sign-in), a security notice on link and unlink, and `identities` in the joined view. Linking is
+  reached only from vendor sign-in adapters (wave 2) and, locally, `POST /api/v1/dev/identities`.
+  Decisions: the scope is `identity:read` (singular, as the plan's `dba:identity:read`); the same
+  login under another GitHub instance is another identity; the display is refreshed on relink by
+  the same account. Also: `frontend/openapi.json` shares its success responses as components
+  (`OK`, `Billed`), 254 → 204 KiB. Not yet: `sub_<vendor>` claims (`require.subject`).
+- **2026-11-29, membership cache (VX7).** `src/durable-objects/account/memberships.js`,
+  `recordMembership` in `src/services/identities.js`, `src/memberships.test.js`: records
+  `mbr:<provider>|<org>|<group>|<role>` per account, each tied to a linked identity of the matching
+  vendor and live until `expires_at` (adapter-chosen, 60 s–30 days, default a day); `/authorize`
+  reads them in one call only for credentials with organisation requirements (`decision` now
+  counts 5 DO requests worst case); a confirmation says `orgs: true` only when every requirement
+  of the credential holds at signing; `GET /api/v1/memberships` (`identity:read`); locally
+  `POST /api/v1/dev/memberships`. **Offboarding**: a membership turning false, or the identity
+  being unlinked, revokes every credential that has organisation requirements, no longer meets them
+  and may hold an `orgs: true` confirmation (`confirmed_orgs`), with a security notice; online-only
+  uses need nothing since every decision reads the cache. Decisions: revoke rather than un-confirm
+  (an un-confirm leaves the signed confirmation valid offline until `exp`); a record merely
+  expiring does not offboard (an adapter that stops reporting is not proof of departure; the
+  confirmation's `every_s` bounds that window); the per-account "un-confirm instead" policy and
+  notifying a subetha topic wait until there is a topic to notify. Not yet: the adapters that feed
+  it (wave 2, each vendor's registration).
+- **2026-11-29, subject claims (VX7).** `require.subject: ["github", …]` (provider ids:
+  github, microsoft, google, anthropic, openai) makes the credential carry `sub_<provider>:
+  { instance, id, …display }` from the account's linked identity (`packages/verify/src/subjects.js`
+  and its Python and Go ports; spec credential.md §3b, evaluation.md §3.6; 7 evaluation and 8
+  credential vectors; `src/subjects.test.js`). Verifiers treat the claims as structural: present if
+  and only if a grant asks. Decisions: exactly one linked identity per asked provider (409
+  `identity_not_linked` / `identity_ambiguous`) rather than a way to pick one; delegates may ask
+  only for what the delegating credential carries; workload policies may not ask at all; access
+  tokens keep only the claims their remaining grants ask for; unlinking revokes every credential
+  carrying the identity (`subject_identities` on the record); the display is frozen at issuance
+  (renewal does not refresh it). No new price: one more DO read inside `issue`'s worst case.
+- **Next (VX7)**: G6 roster adapters (wave 2); the SSF receiver.
+- **Next (other)**: a live round trip with Claude; a live `setup-dba` run; the sibling half of the
+  wave-0 proof once J9 exists.

@@ -7,7 +7,9 @@ import { validateGrants, actionNamespace, grantsNarrow, isNarrowing, grantsNeedV
 import { jwkThumbprint, publicJwk, verifyJws, decodeJws, sha256b64u } from '../../packages/verify/src/jose.js';
 import { signCredential, signAccessToken } from '../../packages/verify/src/issuer.js';
 import { CREDENTIAL_TYP, inspectCredential } from '../../packages/verify/src/credential.js';
+import { requestedSubjects } from '../../packages/verify/src/subjects.js';
 import { activeSigner, issuerName, statusUri } from './issuer.js';
+import { subjectClaimsFor } from './identities.js';
 
 export const DEVICE_KINDS = ['browser', 'phone', 'desktop', 'server', 'cli', 'agent', 'iot', 'workload', 'other'];
 export const KEY_PROTECTION = ['webcrypto-nonextractable', 'secure-enclave', 'android-keystore', 'tpm', 'os-keychain', 'software'];
@@ -162,20 +164,26 @@ export async function issueCredential(env, account, request, { source, chargeId,
   // to identify the account, so a delegate cannot name a site its delegator could not.
   if (parentAud) assert(aud.every(a => parentAud.includes(a)), 'not_narrower', `aud must be within the delegating credential's audiences (${parentAud.join(', ')})`, 403);
   if (parentGrants) assert(grantsNarrow(grants, parentGrants), 'not_narrower', 'A device can only issue credentials whose grants are narrower than its own (same constraints, covered actions and resources)', 403);
+  // Subject claims show a site who the owner is, so only the owner's own approval adds one: a
+  // delegate may ask only for providers its delegator's credential already carries.
+  const asked = requestedSubjects(grants);
+  if (parentGrants) assert(asked.every(p => requestedSubjects(parentGrants).includes(p)), 'not_narrower', 'A delegated credential can carry only the linked identities its delegating credential carries', 403);
+  assert(!asked.length || !workload, 'invalid_grants', 'Workload credentials cannot carry linked identities');
   // `free`: a recovery onto a new device (api/recovery.js), so an empty balance never locks anyone out.
   // `op`: the price issuing charges (a workload exchange, VX5, has a price of its own).
   const amount = free ? 0 : price(op);
   if (amount) await requireFunds(env, account, amount + (appBudget ? price('app_budget_check') : 0));
+  const subjects = asked.length ? await subjectClaimsFor(env, account, asked) : null;
   const status = await allocateStatus(env);
   const jkt = await jwkThumbprint(jwk);
   const cid = randomId('crd'); const deviceId = await derivedId('dev', account, jkt);
   const iat = Math.floor(now / 1000);
   const exp = Math.min(iat + lifetime, maxExp ?? Infinity);
   assert(exp > iat + 60, 'parent_expiring', 'The delegating credential expires too soon to issue from', 409);
-  const payload = { iss: issuerName(env), sub: deviceId, acct: account, aud, cid, jti: `${cid}.1`, iat, nbf: iat, exp, cnf: { jkt }, device, grants, status: { status_list: { idx: status.idx, uri: status.uri } }, ver: grantsNeedVersion2(grants) ? 2 : 1, ...(observers.length ? { revocation_observers: observers } : {}), ...(app ? { app: { ...app, budget_usd_per_month: appBudget.limit_microdollars / 1e6 } } : {}), ...(confirm ? { confirm } : {}), ...(workload ? { wl: workload } : {}) };
+  const payload = { iss: issuerName(env), sub: deviceId, acct: account, aud, cid, jti: `${cid}.1`, iat, nbf: iat, exp, cnf: { jkt }, device, grants, status: { status_list: { idx: status.idx, uri: status.uri } }, ver: grantsNeedVersion2(grants) ? 2 : 1, ...(observers.length ? { revocation_observers: observers } : {}), ...(app ? { app: { ...app, budget_usd_per_month: appBudget.limit_microdollars / 1e6 } } : {}), ...(confirm ? { confirm } : {}), ...(workload ? { wl: workload } : {}), ...subjects?.claims };
   const credential = await signCredential(payload, await activeSigner(env));
   const usageFrom = parentGrants ? sharedUsage(grants, parentGrants) : undefined;
-  const record = { cid, jti: payload.jti, version: 1, device_id: deviceId, jkt, aud, grants, lifetime, device, iat, exp, status, jws: credential, source, ...(observers.length ? { revocation_observers: observers } : {}), ...(app ? { app, app_budget: { ...appBudget, prepaid: true, state: 'pending', next_check_at: now + 1000 } } : {}), ...(confirm ? { confirm, confirmed_until: null } : {}), ...(maxExp ? { max_exp: maxExp } : {}), ...(parentCid ? { parent_cid: parentCid } : {}), ...(usageFrom ? { usage_from: usageFrom } : {}) };
+  const record = { cid, jti: payload.jti, version: 1, device_id: deviceId, jkt, aud, grants, lifetime, device, iat, exp, status, jws: credential, source, ...(observers.length ? { revocation_observers: observers } : {}), ...(app ? { app, app_budget: { ...appBudget, prepaid: true, state: 'pending', next_check_at: now + 1000 } } : {}), ...(confirm ? { confirm, confirmed_until: null } : {}), ...(maxExp ? { max_exp: maxExp } : {}), ...(parentCid ? { parent_cid: parentCid } : {}), ...(usageFrom ? { usage_from: usageFrom } : {}), ...(subjects ? { subject_identities: subjects.ids } : {}) };
   // With a caller's charge id (Idempotency-Key, an enrollment's id) a retry gets the first
   // credential back; the fingerprint tells a retry from a different request reusing the key.
   const fingerprint = chargeId ? await sha256b64u(JSON.stringify({ jkt, aud, grants, lifetime, device: cleanDevice(request.device), parentCid: parentCid ?? null, ...(observers.length ? { observers } : {}), ...(app ? { app, appBudget } : {}) })) : undefined;
@@ -252,7 +260,9 @@ export async function exchangeToken(env, device, { audience }, now = Date.now())
   const paid = await rpc(env.ACCOUNTS, payload.acct, 'charge', { kind: 'token', amount: price('token'), aggregate: true, now });
   const iat = Math.floor(now / 1000);
   const exp = Math.min(iat + ACCESS_TOKEN_SECONDS, payload.exp, Math.floor(confirmedUntil / 1000));
-  const token = { iss: payload.iss, sub: payload.sub, acct: payload.acct, aud: [audience], cid: payload.cid, jti: randomId('tok'), iat, nbf: iat, exp, device: payload.device, grants, status: payload.status, ver: payload.ver };
+  // Subject claims follow the grants: only those the audience's grants still ask for.
+  const subjectClaims = Object.fromEntries(requestedSubjects(grants).map(p => [`sub_${p}`, payload[`sub_${p}`]]));
+  const token = { iss: payload.iss, sub: payload.sub, acct: payload.acct, aud: [audience], cid: payload.cid, jti: randomId('tok'), iat, nbf: iat, exp, device: payload.device, grants, status: payload.status, ver: payload.ver, ...subjectClaims };
   return { access_token: await signAccessToken(token, await activeSigner(env)), token_type: 'Bearer', expires_in: exp - iat, audience, cost_microdollars: paid.charged, balance_microdollars: paid.balance_microdollars };
 }
 

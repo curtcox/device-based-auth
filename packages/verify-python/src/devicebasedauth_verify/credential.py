@@ -15,6 +15,7 @@ from . import _js
 from ._js import get, is_safe_integer
 from .grants import VOCABULARY_VERSIONS, grants_need_version2, validate_grants
 from .status_list import MAX_STATUS_INDEX
+from .subjects import validate_subject_claims
 from .jose import b64u, decode_jws, export_public_jwk, jwk_thumbprint, public_jwk, sha256_b64u, sign_jws, verify_jws
 
 CREDENTIAL_TYP = "dba-device+jwt"
@@ -101,7 +102,10 @@ def validate_credential_payload(payload: dict, typ: str = CREDENTIAL_TYP) -> lis
             errors.append("client_id is missing or malformed")
         if isinstance(aud, list) and len(aud) != 1:
             errors.append("aud must name exactly one audience")
-    errors.extend(validate_grants(get(payload, "grants")))
+    grant_errors = validate_grants(get(payload, "grants"))
+    errors.extend(grant_errors)
+    if not grant_errors:
+        validate_subject_claims(payload, errors)
     return errors
 
 

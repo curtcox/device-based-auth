@@ -94,6 +94,25 @@ if (!frozen.credentials.some(c => c.name === 'connector token')) {
   added += 6;
 }
 
+// Subject claims (spec/credential.md §3b): present if and only if a grant asks with require.subject.
+if (!frozen.credentials.some(c => c.name === 'subject claim asked for')) {
+  const asking = { ...validPayload, grants: [{ actions: ['hashbin:content:write'], require: { subject: ['github'] } }] };
+  const claim = { instance: 'github.com', id: '583231', login: 'octocat' };
+  const sign = p => signJws({ typ: CREDENTIAL_TYP, kid: appendSigner.kid }, p, appendSigner.key);
+  const at = { audience: 'hashbin.org', now: validPayload.nbf + 10 };
+  frozen.credentials.push(
+    { name: 'subject claim asked for', jws: await sign({ ...asking, sub_github: claim }), ...at, expected: { valid: true } },
+    { name: 'subject claim asked for but missing', jws: await sign(asking), ...at, expected: { valid: false, code: 'invalid_claims' } },
+    { name: 'subject claim no grant asks for', jws: await sign({ ...validPayload, sub_github: claim }), ...at, expected: { valid: false, code: 'invalid_claims' } },
+    { name: 'subject claim without id', jws: await sign({ ...asking, sub_github: { instance: 'github.com', login: 'octocat' } }), ...at, expected: { valid: false, code: 'invalid_claims' } },
+    { name: 'subject claim with a numeric id', jws: await sign({ ...asking, sub_github: { ...claim, id: 583231 } }), ...at, expected: { valid: false, code: 'invalid_claims' } },
+    { name: 'subject claim with an over-long member', jws: await sign({ ...asking, sub_github: { ...claim, login: 'x'.repeat(256) } }), ...at, expected: { valid: false, code: 'invalid_claims' } },
+    { name: 'subject claim with too many members', jws: await sign({ ...asking, sub_github: { ...claim, a: '1', b: '2', c: '3', d: '4', e: '5', f: '6' } }), ...at, expected: { valid: false, code: 'invalid_claims' } },
+    { name: 'unknown sub_ claims are ignored', jws: await sign({ ...validPayload, sub_gitlab: claim }), ...at, expected: { valid: true } }
+  );
+  added += 8;
+}
+
 // Confirmations (spec/credential.md §9) for the valid credential. Checked against that credential's
 // payload; time is the evaluator's job (evaluation vectors), so these test only signature and binding.
 if (!frozen.confirmations) {

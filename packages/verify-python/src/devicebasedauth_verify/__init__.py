@@ -17,6 +17,7 @@ from .jose import (b64u, decode_jws, export_public_jwk, generate_key_pair, impor
                    jwk_thumbprint, public_jwk, sha256_b64u, sign_jws, unb64u, unb64u_json, verify_jws)
 from .standard_webhooks import (STANDARD_WEBHOOK_TOLERANCE_S, new_webhook_secret, sign_standard_webhook,
                                 verify_standard_webhook)
+from .subjects import SUBJECT_PROVIDERS, requested_subjects, subject_claims
 from .status_list import decode_status_list, encode_status_list, get_bit, inflate, set_bit
 from .verifier import (FetchResponse, Request, Verifier, create_verifier, credential_from_request, default_fetch,
                        network_location)
@@ -24,6 +25,9 @@ from .verifier import (FetchResponse, Request, Verifier, create_verifier, creden
 __version__ = "0.1.0"
 
 __all__ = [
+    "SUBJECT_PROVIDERS",
+    "requested_subjects",
+    "subject_claims",
     "ACCESS_TYP",
     "CLOCK_SKEW",
     "CONFIRMATION_TYP",

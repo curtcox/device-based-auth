@@ -105,6 +105,10 @@ honest as the device. See the master plan §3.5.
 
 ### 3.6 `require`
 
+- `subject: ["github", "microsoft", "google", "anthropic", "openai"]` — 1–5 distinct providers
+  whose linked identity the credential carries as `sub_<provider>` (credential.md §3b). Anything
+  else is `invalid_grant`. It constrains nothing at evaluation: the claims are checked when the
+  credential is verified.
 - `online: true` — the grant may only be used through online authorization.
 - `step_up: true` — online, and the account owner must approve each use (never from the device that asked).
 - `attestation: "hardware" | "strongbox"` — the credential's `device.attestation` (credential.md

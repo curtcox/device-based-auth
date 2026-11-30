@@ -93,7 +93,7 @@ export class AccountMemberships {
   async afterOffboarding(revoked, now) {
     if (!revoked.length) return;
     await this.deliverOutbox(now, { send: false });
-    await this.alert({ title: 'Credentials revoked: membership ended', body: `${revoked.length} credential${revoked.length > 1 ? 's' : ''} needing an organisation membership ${revoked.length > 1 ? 'were' : 'was'} revoked because a linked account is no longer a member.`, path: '#credentials', tag: 'offboarding' }, now);
+    await this.alert({ title: 'Credentials revoked: linked account changed', body: `${revoked.length} credential${revoked.length > 1 ? 's' : ''} relying on a linked account ${revoked.length > 1 ? 'were' : 'was'} revoked because that account is no longer a member of its organisation or was unlinked.`, path: '#credentials', tag: 'offboarding' }, now);
   }
 }
 

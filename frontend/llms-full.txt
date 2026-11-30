@@ -348,6 +348,7 @@ base64url-decoding its middle segment.
 | `status.status_list` | yes | `{ idx, uri }` — the credential's bit in an IETF OAuth Token Status List. |
 | `ver` | yes | Grant vocabulary version: `1`, or `2` when any grant has `net` (evaluation.md §3.10; a credential with `net` and `ver` 1 is invalid). Issuers use `1` whenever they can, so older verifiers keep accepting those credentials. |
 | `svc` | no | Issuer-managed service purpose (`joined-view`, §6b; `connector`, §6d); only on short-lived tokens. No device key exists for a service record. |
+| `sub_<provider>` | no | The owner's linked identity at a vendor (`sub_github`, `sub_microsoft`, `sub_google`, `sub_anthropic`, `sub_openai`), present if and only if a grant asks for it with `require.subject` (§3b). |
 | `confirm` | no | `{ gates, every_s }`: the credential authenticates only while the device holds a confirmation (§9) issued within the last `every_s` seconds (300–604 800). `gates` lists the gate entries that confirm it ([evaluation.md](https://github.com/curtcox/device-based-auth/blob/main/spec/evaluation.md) §3.6). When present, every grant also carries `require.confirmation: true`, so verifiers that predate confirmations deny the credential instead of ignoring this claim. |
 
 Unknown top-level claims MUST be ignored. Unknown **grant** members MUST make that grant deny.
@@ -504,6 +505,34 @@ itself expired, and for pinned anchors). Only RSA-2048 EKs (TCG template L-1) ar
 
 Any failure refuses the enrollment with `400 invalid_attestation`; a device that wants a credential
 without attestation omits the member.
+
+## 3b. Subject claims
+
+A grant with `require.subject: ["github", …]` (evaluation.md §3.6) asks that the credential show
+its audiences who owns it at that vendor, so a site can tell offline which GitHub user, Entra user,
+Google, Claude or OpenAI account the device belongs to. devicebasedauth.org fills each
+`sub_<provider>` claim from the account's linked identities when the owner approves the
+credential; it refuses to issue when the account has no identity, or more than one, linked at that
+provider (`409 identity_not_linked`, `identity_ambiguous`), and never adds one to a workload
+credential (§6c) or to a credential a device delegates unless the delegating credential carries it.
+
+| Member | Meaning |
+|--------|---------|
+| `instance` | The vendor instance: `github.com` (or a GitHub Enterprise host), the Entra tenant id, `accounts.google.com`, `claude.ai`, `chatgpt.com`. |
+| `id` | The vendor's immutable user id (GitHub user id, Entra object id, Google `sub`, …). Match on this. |
+| others | Shown names as the vendor reported them at linking: `login` (GitHub), `upn` and `email` (Microsoft), `email` (the others). They can change; never authorize on them. |
+
+Verifiers treat the claims as structural (§5 step 2, `invalid_claims`): for every provider some
+grant asks for, the claim is an object of at most 8 members, all strings of 1–255 characters,
+including `instance` and `id`; a `sub_<provider>` claim for one of the five providers that no
+grant asks for is also invalid. Other claims beginning `sub_` are ignored like any unknown claim.
+Access tokens (§6) carry the claims their remaining grants ask for. Unlinking the identity revokes
+every credential carrying it.
+
+```json
+"grants": [{ "actions": ["cronly:jobs:write"], "require": { "subject": ["github"] } }],
+"sub_github": { "instance": "github.com", "id": "583231", "login": "octocat" }
+```
 
 ## 4. Presenting a credential
 
@@ -924,6 +953,10 @@ honest as the device. See the master plan §3.5.
 
 ### 3.6 `require`
 
+- `subject: ["github", "microsoft", "google", "anthropic", "openai"]` — 1–5 distinct providers
+  whose linked identity the credential carries as `sub_<provider>` (credential.md §3b). Anything
+  else is `invalid_grant`. It constrains nothing at evaluation: the claims are checked when the
+  credential is verified.
 - `online: true` — the grant may only be used through online authorization.
 - `step_up: true` — online, and the account owner must approve each use (never from the device that asked).
 - `attestation: "hardware" | "strongbox"` — the credential's `device.attestation` (credential.md

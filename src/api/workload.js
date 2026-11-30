@@ -58,6 +58,8 @@ async function cleanPolicy(env, body) {
   // its owner could have been told now. dba:* actions are not offered to workloads.
   const { aud, grants } = await validateIssue(env, { aud: body.aud, grants: body.grants, lifetime_seconds: lifetime });
   assert(grants.every(g => g.actions.every(a => a !== '*' && !a.startsWith('dba:'))), 'invalid_policy', 'Workloads cannot be granted devicebasedauth.org (dba:) actions');
+  // A workload acts for a job, not a person: it never carries the owner's linked identities.
+  assert(grants.every(g => g.require?.subject === undefined), 'invalid_policy', 'Workload grants cannot use require.subject');
   assert(body.bearer_allowed === undefined || typeof body.bearer_allowed === 'boolean', 'invalid_policy', 'bearer_allowed must be true or false');
   return { kind: adapter.kind, name, match: adapter.cleanMatch(body, { grants }), aud, grants, token_lifetime_s: lifetime, bearer_allowed: body.bearer_allowed === true };
 }

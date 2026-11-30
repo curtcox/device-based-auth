@@ -144,7 +144,12 @@ func ValidateCredentialPayload(payload *Object, typ string) []string {
 		}
 	}
 	grants, _ := payload.Get("grants")
-	return append(errs, ValidateGrants(grants)...)
+	grantErrs := ValidateGrants(grants)
+	errs = append(errs, grantErrs...)
+	if len(grantErrs) == 0 {
+		validateSubjectClaims(payload, &errs)
+	}
+	return errs
 }
 
 // Claims are the typed claims of a verified credential or access token.

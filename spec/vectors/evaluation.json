@@ -7072,6 +7072,200 @@
           ]
         ]
       }
+    },
+    {
+      "name": "require.subject naming providers constrains nothing at evaluation",
+      "grants": [
+        {
+          "actions": [
+            "hashbin:content:write"
+          ],
+          "require": {
+            "subject": [
+              "github",
+              "microsoft"
+            ]
+          }
+        }
+      ],
+      "context": {
+        "now": 1795017600,
+        "action": "hashbin:content:write"
+      },
+      "expected": {
+        "allow": true,
+        "grant_index": 0,
+        "reasons": [
+          []
+        ]
+      }
+    },
+    {
+      "name": "require.subject with every provider is valid",
+      "grants": [
+        {
+          "actions": [
+            "hashbin:content:write"
+          ],
+          "require": {
+            "subject": [
+              "github",
+              "microsoft",
+              "google",
+              "anthropic",
+              "openai"
+            ]
+          }
+        }
+      ],
+      "context": {
+        "now": 1795017600,
+        "action": "hashbin:content:write"
+      },
+      "expected": {
+        "allow": true,
+        "grant_index": 0,
+        "reasons": [
+          []
+        ]
+      }
+    },
+    {
+      "name": "require.subject must not be empty",
+      "grants": [
+        {
+          "actions": [
+            "hashbin:content:write"
+          ],
+          "require": {
+            "subject": []
+          }
+        }
+      ],
+      "context": {
+        "now": 1795017600,
+        "action": "hashbin:content:write"
+      },
+      "expected": {
+        "allow": false,
+        "grant_index": null,
+        "reasons": [
+          [
+            "invalid_grant"
+          ]
+        ]
+      }
+    },
+    {
+      "name": "require.subject must not repeat a provider",
+      "grants": [
+        {
+          "actions": [
+            "hashbin:content:write"
+          ],
+          "require": {
+            "subject": [
+              "github",
+              "github"
+            ]
+          }
+        }
+      ],
+      "context": {
+        "now": 1795017600,
+        "action": "hashbin:content:write"
+      },
+      "expected": {
+        "allow": false,
+        "grant_index": null,
+        "reasons": [
+          [
+            "invalid_grant"
+          ]
+        ]
+      }
+    },
+    {
+      "name": "require.subject must name a known provider",
+      "grants": [
+        {
+          "actions": [
+            "hashbin:content:write"
+          ],
+          "require": {
+            "subject": [
+              "gitlab"
+            ]
+          }
+        }
+      ],
+      "context": {
+        "now": 1795017600,
+        "action": "hashbin:content:write"
+      },
+      "expected": {
+        "allow": false,
+        "grant_index": null,
+        "reasons": [
+          [
+            "invalid_grant"
+          ]
+        ]
+      }
+    },
+    {
+      "name": "require.subject uses provider ids, not requirement names",
+      "grants": [
+        {
+          "actions": [
+            "hashbin:content:write"
+          ],
+          "require": {
+            "subject": [
+              "entra"
+            ]
+          }
+        }
+      ],
+      "context": {
+        "now": 1795017600,
+        "action": "hashbin:content:write"
+      },
+      "expected": {
+        "allow": false,
+        "grant_index": null,
+        "reasons": [
+          [
+            "invalid_grant"
+          ]
+        ]
+      }
+    },
+    {
+      "name": "require.subject must be a list",
+      "grants": [
+        {
+          "actions": [
+            "hashbin:content:write"
+          ],
+          "require": {
+            "subject": "github"
+          }
+        }
+      ],
+      "context": {
+        "now": 1795017600,
+        "action": "hashbin:content:write"
+      },
+      "expected": {
+        "allow": false,
+        "grant_index": null,
+        "reasons": [
+          [
+            "invalid_grant"
+          ]
+        ]
+      }
     }
   ]
 }
