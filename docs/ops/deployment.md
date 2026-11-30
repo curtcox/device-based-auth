@@ -112,7 +112,8 @@ them) and tell link owners to check their vendor audit logs.
 
 `DBA_PROVIDER_FLAGS` turns on vendor features held back by the registry (VX1), for example
 `{"d37_prices":true}` once the owner settles the D37 family prices; until then the vendor routes
-priced by D37 answer 503 `prices_pending` in production. The current state of every flag is public
+priced by D37 answer 503 `prices_pending` in production. `{"group_gates":false}` turns group gates
+off (on since the `group_invite` price was approved). The current state of every flag is public
 at `GET /api/v1/providers`.
 
 ## 3. Clerk

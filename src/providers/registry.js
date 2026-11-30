@@ -19,7 +19,7 @@ export const PROVIDERS = Object.freeze(Object.fromEntries([github, anthropic, op
  */
 const SHARED_FLAGS = [
   { id: 'd37_prices', description: 'Family prices for vendor operations (D37) are settled.', default: false, local: true, fallback: 'Routes priced by D37 answer 503 prices_pending.' },
-  { id: 'group_gates', description: 'Group gates (todo/group_gate.md) are on: the group_invite price is approved.', default: false, local: true, fallback: 'Creating a group gate answers gate_kind_not_available.' }
+  { id: 'group_gates', description: 'Group gates (todo/group_gate.md) are on; the owner approved the group_invite price on 2026-11-29. {"group_gates":false} turns them off.', default: true, fallback: 'Creating a group gate answers gate_kind_not_available.' }
 ];
 
 export const FLAGS = Object.freeze([...SHARED_FLAGS, ...Object.values(PROVIDERS).flatMap(p => p.flags.map(f => ({ ...f, provider: p.id })))]);

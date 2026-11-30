@@ -288,5 +288,8 @@ and `dave` are the team), the same way the membership cache is.
   (`frontend/js/dashboard-group-gates.js`), checked in the browser against `dev:local`.
   Not done: email notices for invites; spec/events.md events (`gate.group_invite`,
   `gate.group_settled`); the "can approve with DBA" count on the gate (shows known members only).
-- **Next**: turn on `group_gates` once the price is approved; G6, the roster adapters, waits on
-  each vendor's operator app (GH1, MS1, GO1).
+- **2026-11-29.** The owner approved `group_invite` at 30 µ$ (§10 question 4); `group_gates` now
+  defaults on, so group gates are available in production (`{"group_gates":false}` in
+  `DBA_PROVIDER_FLAGS` turns them off). Until G6, production rosters are empty (no adapter feeds
+  them and the dev route is local only), so creating one answers `roster_unavailable`.
+- **Next**: G6, the roster adapters, waits on each vendor's operator app (GH1, MS1, GO1).

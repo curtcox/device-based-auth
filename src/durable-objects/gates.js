@@ -27,7 +27,7 @@ export const STORED_KINDS = Object.freeze(['dba-device', 'totp', 'webauthn', 'we
  */
 export const GROUP_PROVIDERS = Object.freeze(['github', 'entra', 'google']);
 export const GROUP_MAX_N = 5;
-/** Group gates exist where the group_gates flag is on (local by default; production once the owner approves the group_invite price). */
+/** Group gates exist where the group_gates flag is on (everywhere since the owner approved the group_invite price; the flag can turn them off). */
 export const groupGatesAvailable = env => flagEnabled(env, 'group_gates');
 /** Push MFA vendors: DBA starts a push and polls for the answer. */
 export const VENDOR_KINDS = Object.freeze(['duo', 'okta-verify']);
