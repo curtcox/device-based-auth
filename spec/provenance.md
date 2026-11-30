@@ -79,8 +79,12 @@ or a device grant for `dba:provenance:sign`):
 `{ "site": "hashbin.org", "content": { "sha256": "…" }, "source": { "kind": "github.commit", … } }`.
 DBA checks the format, signs a statement naming the caller's account with `asserted_by:
 "publisher"` and answers `{ statement, payload }`; it charges `provenance_sign` and stores nothing.
-Statements asserted by `proxy` or `workload` are made by DBA itself where it fetched the content or
-verified the workload, never from this route.
+A **GitHub Actions workload credential** (spec/credential.md §6c, with its DPoP proof) may call
+the same route without `provenance:sign` and without `source`: DBA signs a `github.actions`
+statement with `asserted_by: "workload"` whose members are the credential's verified `wl.github`
+values (`repository`, `repository_id`, `sha`, `ref`, `workflow_ref`, `run_id`), for a `site` among
+the credential's audiences (else `wrong_audience`), charged to the policy owner's account.
+Statements asserted by `proxy` are made by DBA itself where its proxy fetched the content.
 
 ## 5. Verifying
 

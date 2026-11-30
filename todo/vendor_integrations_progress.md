@@ -382,9 +382,14 @@ decisions made while building (change them there if they turn out wrong).
   with the TEST-ONLY issuer key of credentials.json). `POST /api/v1/provenance` (scope
   `provenance:sign`, new first-party action, seed v9) signs publisher-asserted statements;
   `provenance_sign` 10 µ$ (floor 7), D37 proposal, so 503 `prices_pending` in production. Not yet:
-  `proxy` statements (wait on the GH1 proxy and the vendor import paths), `workload` statements
-  from the Actions path (`hashbin-publish`), hashbin showing and storing them (its repo), the
+  `proxy` statements (wait on the GH1 proxy and the vendor import paths), hashbin showing and storing them (its repo), the
   source adapters, sync, living documents and enhance.
+- **2026-11-30, workload-asserted provenance (VX12, GH5 Actions path).** A GitHub Actions workload
+  credential (DPoP) may call `POST /api/v1/provenance` with `site` and `content` only: DBA signs a
+  `github.actions` statement, `asserted_by: "workload"`, from the credential's verified `wl.github`
+  claim, for one of its audiences (`wrong_audience` otherwise), charged to the policy owner. The
+  route is now `AUTHENTICATED` with the scope check in the handler. Not yet: `hashbin-publish`
+  asking for it (dba-actions repo) and hashbin storing it.
 - **Next (VX7)**: G6 roster adapters (wave 2). **Next (VX6/AN10, VX8)**: live round trips with
   Claude (EMA, the gateway); validating the plugin builds with each vendor's tools.
 - **Next (other)**: a live round trip with Claude; a live `setup-dba` run; the sibling half of the

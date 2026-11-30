@@ -11,7 +11,7 @@ import { receiveSecurityEvent } from '../services/ssf.js';
 import { assertionIssuers, emaSetup } from './assertion-issuers.js';
 import { gateway, gatewayResourceMetadata, gatewayPolicyRoute, agentKeys } from './gateway.js';
 import { brokerCall } from './broker.js';
-import { provenanceStatement, PROVENANCE_SCOPE } from './provenance.js';
+import { provenanceStatement } from './provenance.js';
 
 const V1 = '/api/v1';
 
@@ -66,8 +66,9 @@ export const VENDOR_ROUTES = [
   { method: 'POST', path: `${V1}/openai/responses`, access: AUTHENTICATED, handler: 'broker', family: 'openai', billable: 'broker_fee', d37: true },
   { method: 'POST', path: `${V1}/gemini/generate`, access: AUTHENTICATED, handler: 'broker', family: 'gemini', billable: 'broker_fee', d37: true },
   // RFC 8935 push delivery of Security Event Tokens (VX7). Free: a bounded operator cost.
-  // Provenance statements (VX12, spec/provenance.md): signed for the publisher's own content.
-  { method: 'POST', path: `${V1}/provenance`, access: PROVENANCE_SCOPE, handler: 'provenance', billable: 'provenance_sign', d37: true },
+  // Provenance statements (VX12, spec/provenance.md): provenance:sign, or a GitHub Actions workload
+  // credential whose wl.github claim is the source (checked by the handler).
+  { method: 'POST', path: `${V1}/provenance`, access: AUTHENTICATED, handler: 'provenance', billable: 'provenance_sign', d37: true },
   { method: 'POST', path: `${V1}/ssf/:provider`, access: PUBLIC, handler: 'ssf', free: true }
 ];
 

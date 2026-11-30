@@ -8600,14 +8600,14 @@
 		"/api/v1/provenance": {
 			"post": {
 				"operationId": "post_api_v1_provenance",
-				"summary": "A provenance statement (VX12, spec/provenance.md): POST { site, content: { sha256, size?, media_type? }, source: { kind, …members } } returns { statement, payload }, a dba-provenance+jwt signed by the issuer naming this account as publisher, asserted_by publisher (DBA checks the format, not the source). Needs provenance:sign; charges provenance_sign. Verify with verifyProvenance. D37 price: 503 prices_pending outside local mode until settled.",
-				"x-access": "provenance:sign",
+				"summary": "A provenance statement (VX12, spec/provenance.md): POST { site, content: { sha256, size?, media_type? }, source: { kind, …members } } returns { statement, payload }, a dba-provenance+jwt signed by the issuer naming this account as publisher, asserted_by publisher (DBA checks the format, not the source). Needs provenance:sign, or a GitHub Actions workload credential (DPoP) sending no source: then the source is github.actions from its verified wl.github claim, asserted_by workload, for one of its audiences; charges provenance_sign. Verify with verifyProvenance. D37 price: 503 prices_pending outside local mode until settled.",
+				"x-access": "authenticated",
 				"security": [
 					{
-						"ApiKey": []
+						"Session": []
 					},
 					{
-						"Session": []
+						"ApiKey": []
 					},
 					{
 						"DeviceCredential": []
@@ -8654,7 +8654,6 @@
 						"$ref": "#/components/responses/E503"
 					}
 				},
-				"description": "Requires scope `provenance:sign` (API key), a signed-in session, or a device credential with `dba:provenance:sign`.",
 				"x-billable": "provenance_sign"
 			}
 		},

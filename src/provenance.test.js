@@ -1,5 +1,7 @@
 import { describe, it, expect, beforeEach } from 'vitest';
-import { testEnv, call, meter } from '../test-utils/env.js';
+import { testEnv, call, meter, newDevice, ORIGIN } from '../test-utils/env.js';
+import { fakeOidcIssuer } from '../test-utils/fakes/oidc-issuer.js';
+import { clearIssuerKeys } from './services/oidc-keys.js';
 import { verifyProvenance } from '../packages/verify/src/provenance.js';
 import { OPERATIONS } from './utils/cost-policy.js';
 import { price } from './utils/pricing.js';
@@ -47,5 +49,39 @@ describe('provenance statements', () => {
   it('needs the provenance:sign scope', async () => {
     const other = (await call(env, 'POST', '/api/v1/keys', { auth: 'alice', body: { name: 'reader', scopes: ['account:read'] } })).body.secret;
     expect((await sign({ site: 'hashbin.org', content: { sha256: SHA }, source: commit }, other)).status).toBe(403);
+  });
+});
+
+describe('provenance from a GitHub Actions workload credential', () => {
+  const policy = { kind: 'github', name: 'publish', match: { repository_id: 712345678, repository_owner_id: 1234567, ref: ['refs/heads/main'] }, aud: ['hashbin.org'], grants: [{ actions: ['hashbin:content:write'] }], token_lifetime_s: 900 };
+  const claims = { aud: ORIGIN, sub: 'repo:acme/site:ref:refs/heads/main', repository_id: '712345678', repository: 'acme/site', repository_owner_id: '1234567', ref: 'refs/heads/main', sha: 'a94a8fe5ccb19ba61c4c0873d391e987982fbbd3', workflow_ref: 'acme/site/.github/workflows/publish.yml@refs/heads/main', event_name: 'push', run_id: '42', run_attempt: '1', actor_id: '99', runner_environment: 'github-hosted' };
+  let runner; let credential;
+  const asRunner = async body => call(env, 'POST', '/api/v1/provenance', { body, headers: await runner.headers('POST', '/api/v1/provenance', credential) });
+
+  beforeEach(async () => {
+    clearIssuerKeys();
+    const actions = await fakeOidcIssuer({ issuer: 'https://token.actions.githubusercontent.com' });
+    env.PROVIDER_FETCH = actions.fetcher;
+    const created = (await call(env, 'POST', '/api/v1/workload/trust-policies', { auth: 'alice', body: policy })).body;
+    runner = await newDevice();
+    const exchanged = await call(env, 'POST', '/api/v1/workload/token', { body: { grant_type: 'urn:ietf:params:oauth:grant-type:token-exchange', subject_token_type: 'urn:ietf:params:oauth:token-type:jwt', subject_token: await actions.token(claims), policy: created.id, public_jwk: runner.publicJwk } });
+    credential = exchanged.body.credential;
+    expect(credential).toBeTruthy();
+  });
+
+  it('signs a workload-asserted github.actions statement from the verified claim', async () => {
+    const res = await asRunner({ site: 'hashbin.org', content: { sha256: SHA } });
+    expect(res.status).toBe(200);
+    const jwks = (await call(env, 'GET', '/.well-known/jwks.json')).body;
+    const { payload } = await verifyProvenance(res.body.statement, { jwks, issuer: res.body.payload.iss, audience: 'hashbin.org', sha256: SHA });
+    expect(payload.sub).toBe('alice');
+    expect(payload.source).toEqual({ kind: 'github.actions', asserted_by: 'workload', repository: 'acme/site', repository_id: '712345678', sha: claims.sha, ref: 'refs/heads/main', workflow_ref: claims.workflow_ref, run_id: '42' });
+  });
+
+  it('takes no source from the workload and signs only for its own sites', async () => {
+    expect((await asRunner({ site: 'hashbin.org', content: { sha256: SHA }, source: commit })).body.code).toBe('invalid_provenance');
+    const other = await asRunner({ site: 'cronly.org', content: { sha256: SHA } });
+    expect(other.status).toBe(403);
+    expect(other.body.code).toBe('wrong_audience');
   });
 });
