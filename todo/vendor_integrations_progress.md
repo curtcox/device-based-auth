@@ -394,6 +394,18 @@ decisions made while building (change them there if they turn out wrong).
   as `DBA-Via`, AccountDO runs the operation in that context and `audit()` adds `via` ("ChatGPT
   agent", "Google agent", "an agent browser") to every row the operation writes. The dashboard's
   audit trail shows it with the other details. Other Durable Objects keep no audit rows.
+- **2026-11-30, background responses in the broker (VX10; OA7, MS11 link parts).** OpenAI's
+  `background: true` is now allowed on `POST /api/v1/openai/responses` (OpenAI and Azure OpenAI
+  links): `store` is set true for it alone (OpenAI requires it; the response is kept in the link
+  owner's own organization, never operator-paid, so VX10's retention rule holds), an explicit
+  `store` must match, and background responses are not streamed. AccountDO remembers which link
+  and model made each one (`brsp:<id>`, 30 days, as long as OpenAI keeps it; each save drops at
+  most one expired row); `GET /api/v1/openai/responses/:id`, `POST …/:id/cancel` and `DELETE
+  …/:id` go through that link under the same model grant (`model_not_granted` otherwise), each
+  one `broker_fee`; an unknown, other account's or expired id is 404 `response_not_found` before
+  any charge, and a delete forgets the row. `broker_fee` counts rose to cover the extra
+  operations (floor 12 → 16, still under the 20 µ$ proposal). Not yet: resuming a background
+  stream (`GET …?stream=true`), live checks against OpenAI and Azure.
 - **Next (VX7)**: G6 roster adapters (wave 2). **Next (VX6/AN10, VX8)**: live round trips with
   Claude (EMA, the gateway); validating the plugin builds with each vendor's tools.
 - **Next (other)**: a live round trip with Claude; a live `setup-dba` run; the sibling half of the

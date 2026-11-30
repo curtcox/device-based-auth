@@ -10,7 +10,7 @@ import { groupInvites } from './group-invites.js';
 import { receiveSecurityEvent } from '../services/ssf.js';
 import { assertionIssuers, emaSetup } from './assertion-issuers.js';
 import { gateway, gatewayResourceMetadata, gatewayPolicyRoute, agentKeys } from './gateway.js';
-import { brokerCall } from './broker.js';
+import { brokerCall, brokerFollowUp } from './broker.js';
 import { provenanceStatement } from './provenance.js';
 
 const V1 = '/api/v1';
@@ -64,6 +64,9 @@ export const VENDOR_ROUTES = [
   // is the scope models:invoke, checked by the handler against the request's model (api/broker.js).
   { method: 'POST', path: `${V1}/claude/messages`, access: AUTHENTICATED, handler: 'broker', family: 'claude', billable: 'broker_fee', d37: true },
   { method: 'POST', path: `${V1}/openai/responses`, access: AUTHENTICATED, handler: 'broker', family: 'openai', billable: 'broker_fee', d37: true },
+  { method: 'GET', path: `${V1}/openai/responses/:id`, access: AUTHENTICATED, handler: 'broker-follow-up', billable: 'broker_fee', d37: true },
+  { method: 'POST', path: `${V1}/openai/responses/:id/cancel`, access: AUTHENTICATED, handler: 'broker-follow-up', billable: 'broker_fee', d37: true },
+  { method: 'DELETE', path: `${V1}/openai/responses/:id`, access: AUTHENTICATED, handler: 'broker-follow-up', billable: 'broker_fee', d37: true },
   { method: 'POST', path: `${V1}/gemini/generate`, access: AUTHENTICATED, handler: 'broker', family: 'gemini', billable: 'broker_fee', d37: true },
   // RFC 8935 push delivery of Security Event Tokens (VX7). Free: a bounded operator cost.
   // Provenance statements (VX12, spec/provenance.md): provenance:sign, or a GitHub Actions workload
@@ -101,6 +104,7 @@ export async function handleVendor(route, request, env, auth) {
     case 'gateway-policy': return gatewayPolicyRoute(request);
     case 'agent-keys': return agentKeys(route, request, env, auth);
     case 'broker': return brokerCall(route, request, env, auth);
+    case 'broker-follow-up': return brokerFollowUp(route, request, env, auth);
     case 'provenance': return provenanceStatement(request, env, auth);
     case 'ssf': {
       // RFC 8935: 202 with no body, whether or not any event was about a linked identity.

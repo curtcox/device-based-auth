@@ -8420,7 +8420,7 @@
 		"/api/v1/claude/messages": {
 			"post": {
 				"operationId": "post_api_v1_claude_messages",
-				"summary": "The model broker (VX10). /claude/messages: Anthropic's Messages API through a live Anthropic link, a Google link naming project_id and region (Vertex AI) or an Azure link naming foundry_resource (Foundry). /openai/responses: OpenAI's Responses API through an OpenAI link or an Azure link (Azure OpenAI); store is forced false and safety_identifier is set per account. /gemini/generate: Vertex AI generateContent (model, stream and generationConfig.maxOutputTokens in the body) through a Google link naming project_id and region. The link pays the vendor. The body is Anthropic's plus optional link (lnk_…; required when several links can serve). Needs models:invoke; a device grant for dba:models:invoke may name models as resources (claude/claude-haiku-*). tools, tool_choice, mcp_servers, container and metadata are refused; max_tokens 1–64,000. Charges broker_fee (also when Anthropic then refuses); the answer is Anthropic's (streamed when stream is true), with DBA-Payer, DBA-Link and DBA-Cost-Microdollars headers; vendor errors as { error, code: anthropic_<status>, anthropic }. D37 price: 503 prices_pending outside local mode until settled.",
+				"summary": "The model broker (VX10). /claude/messages: Anthropic's Messages API through a live Anthropic link, a Google link naming project_id and region (Vertex AI) or an Azure link naming foundry_resource (Foundry). /openai/responses: OpenAI's Responses API through an OpenAI link or an Azure link (Azure OpenAI); store is forced false (true only for background: true, which OpenAI keeps until deleted; not streamed) and safety_identifier is set per account. /gemini/generate: Vertex AI generateContent (model, stream and generationConfig.maxOutputTokens in the body) through a Google link naming project_id and region. The link pays the vendor. The body is Anthropic's plus optional link (lnk_…; required when several links can serve). Needs models:invoke; a device grant for dba:models:invoke may name models as resources (claude/claude-haiku-*). tools, tool_choice, mcp_servers, container and metadata are refused; max_tokens 1–64,000. Charges broker_fee (also when Anthropic then refuses); the answer is Anthropic's (streamed when stream is true), with DBA-Payer, DBA-Link and DBA-Cost-Microdollars headers; vendor errors as { error, code: anthropic_<status>, anthropic }. D37 price: 503 prices_pending outside local mode until settled.",
 				"x-access": "authenticated",
 				"security": [
 					{
@@ -8480,7 +8480,7 @@
 		"/api/v1/openai/responses": {
 			"post": {
 				"operationId": "post_api_v1_openai_responses",
-				"summary": "The model broker (VX10). /claude/messages: Anthropic's Messages API through a live Anthropic link, a Google link naming project_id and region (Vertex AI) or an Azure link naming foundry_resource (Foundry). /openai/responses: OpenAI's Responses API through an OpenAI link or an Azure link (Azure OpenAI); store is forced false and safety_identifier is set per account. /gemini/generate: Vertex AI generateContent (model, stream and generationConfig.maxOutputTokens in the body) through a Google link naming project_id and region. The link pays the vendor. The body is Anthropic's plus optional link (lnk_…; required when several links can serve). Needs models:invoke; a device grant for dba:models:invoke may name models as resources (claude/claude-haiku-*). tools, tool_choice, mcp_servers, container and metadata are refused; max_tokens 1–64,000. Charges broker_fee (also when Anthropic then refuses); the answer is Anthropic's (streamed when stream is true), with DBA-Payer, DBA-Link and DBA-Cost-Microdollars headers; vendor errors as { error, code: anthropic_<status>, anthropic }. D37 price: 503 prices_pending outside local mode until settled.",
+				"summary": "The model broker (VX10). /claude/messages: Anthropic's Messages API through a live Anthropic link, a Google link naming project_id and region (Vertex AI) or an Azure link naming foundry_resource (Foundry). /openai/responses: OpenAI's Responses API through an OpenAI link or an Azure link (Azure OpenAI); store is forced false (true only for background: true, which OpenAI keeps until deleted; not streamed) and safety_identifier is set per account. /gemini/generate: Vertex AI generateContent (model, stream and generationConfig.maxOutputTokens in the body) through a Google link naming project_id and region. The link pays the vendor. The body is Anthropic's plus optional link (lnk_…; required when several links can serve). Needs models:invoke; a device grant for dba:models:invoke may name models as resources (claude/claude-haiku-*). tools, tool_choice, mcp_servers, container and metadata are refused; max_tokens 1–64,000. Charges broker_fee (also when Anthropic then refuses); the answer is Anthropic's (streamed when stream is true), with DBA-Payer, DBA-Link and DBA-Cost-Microdollars headers; vendor errors as { error, code: anthropic_<status>, anthropic }. D37 price: 503 prices_pending outside local mode until settled.",
 				"x-access": "authenticated",
 				"security": [
 					{
@@ -8537,10 +8537,212 @@
 				"x-billable": "broker_fee"
 			}
 		},
+		"/api/v1/openai/responses/{id}": {
+			"get": {
+				"operationId": "get_api_v1_openai_responses_id",
+				"summary": "A background OpenAI response made through the broker (VX10): GET /openai/responses/{id} retrieves it, POST …/{id}/cancel cancels it, DELETE …/{id} deletes it at the vendor and here. Only responses this account made in the last 30 days, through the same link, under the same model grant (models:invoke). Each call charges broker_fee; vendor errors as openai_<status>. D37 price: 503 prices_pending outside local mode until settled.",
+				"x-access": "authenticated",
+				"security": [
+					{
+						"Session": []
+					},
+					{
+						"ApiKey": []
+					},
+					{
+						"DeviceCredential": []
+					}
+				],
+				"parameters": [
+					{
+						"name": "id",
+						"in": "path",
+						"required": true,
+						"schema": {
+							"type": "string"
+						}
+					},
+					{
+						"name": "dry_run",
+						"in": "query",
+						"schema": {
+							"enum": [
+								"1"
+							]
+						},
+						"description": "1: only quote the price (op broker_fee) and, for callers with account:read, the balance and whether it suffices. Nothing else happens."
+					}
+				],
+				"responses": {
+					"200": {
+						"$ref": "#/components/responses/Billed"
+					},
+					"400": {
+						"$ref": "#/components/responses/E400"
+					},
+					"401": {
+						"$ref": "#/components/responses/E401"
+					},
+					"402": {
+						"$ref": "#/components/responses/E402"
+					},
+					"403": {
+						"$ref": "#/components/responses/E403"
+					},
+					"404": {
+						"$ref": "#/components/responses/E404"
+					},
+					"409": {
+						"$ref": "#/components/responses/E409"
+					},
+					"429": {
+						"$ref": "#/components/responses/E429"
+					},
+					"503": {
+						"$ref": "#/components/responses/E503"
+					}
+				},
+				"x-billable": "broker_fee"
+			},
+			"delete": {
+				"operationId": "delete_api_v1_openai_responses_id",
+				"summary": "A background OpenAI response made through the broker (VX10): GET /openai/responses/{id} retrieves it, POST …/{id}/cancel cancels it, DELETE …/{id} deletes it at the vendor and here. Only responses this account made in the last 30 days, through the same link, under the same model grant (models:invoke). Each call charges broker_fee; vendor errors as openai_<status>. D37 price: 503 prices_pending outside local mode until settled.",
+				"x-access": "authenticated",
+				"security": [
+					{
+						"Session": []
+					},
+					{
+						"ApiKey": []
+					},
+					{
+						"DeviceCredential": []
+					}
+				],
+				"parameters": [
+					{
+						"name": "id",
+						"in": "path",
+						"required": true,
+						"schema": {
+							"type": "string"
+						}
+					},
+					{
+						"name": "dry_run",
+						"in": "query",
+						"schema": {
+							"enum": [
+								"1"
+							]
+						},
+						"description": "1: only quote the price (op broker_fee) and, for callers with account:read, the balance and whether it suffices. Nothing else happens."
+					}
+				],
+				"responses": {
+					"200": {
+						"$ref": "#/components/responses/Billed"
+					},
+					"400": {
+						"$ref": "#/components/responses/E400"
+					},
+					"401": {
+						"$ref": "#/components/responses/E401"
+					},
+					"402": {
+						"$ref": "#/components/responses/E402"
+					},
+					"403": {
+						"$ref": "#/components/responses/E403"
+					},
+					"404": {
+						"$ref": "#/components/responses/E404"
+					},
+					"409": {
+						"$ref": "#/components/responses/E409"
+					},
+					"429": {
+						"$ref": "#/components/responses/E429"
+					},
+					"503": {
+						"$ref": "#/components/responses/E503"
+					}
+				},
+				"x-billable": "broker_fee"
+			}
+		},
+		"/api/v1/openai/responses/{id}/cancel": {
+			"post": {
+				"operationId": "post_api_v1_openai_responses_id_cancel",
+				"summary": "A background OpenAI response made through the broker (VX10): GET /openai/responses/{id} retrieves it, POST …/{id}/cancel cancels it, DELETE …/{id} deletes it at the vendor and here. Only responses this account made in the last 30 days, through the same link, under the same model grant (models:invoke). Each call charges broker_fee; vendor errors as openai_<status>. D37 price: 503 prices_pending outside local mode until settled.",
+				"x-access": "authenticated",
+				"security": [
+					{
+						"Session": []
+					},
+					{
+						"ApiKey": []
+					},
+					{
+						"DeviceCredential": []
+					}
+				],
+				"parameters": [
+					{
+						"name": "id",
+						"in": "path",
+						"required": true,
+						"schema": {
+							"type": "string"
+						}
+					},
+					{
+						"name": "dry_run",
+						"in": "query",
+						"schema": {
+							"enum": [
+								"1"
+							]
+						},
+						"description": "1: only quote the price (op broker_fee) and, for callers with account:read, the balance and whether it suffices. Nothing else happens."
+					}
+				],
+				"responses": {
+					"200": {
+						"$ref": "#/components/responses/Billed"
+					},
+					"400": {
+						"$ref": "#/components/responses/E400"
+					},
+					"401": {
+						"$ref": "#/components/responses/E401"
+					},
+					"402": {
+						"$ref": "#/components/responses/E402"
+					},
+					"403": {
+						"$ref": "#/components/responses/E403"
+					},
+					"404": {
+						"$ref": "#/components/responses/E404"
+					},
+					"409": {
+						"$ref": "#/components/responses/E409"
+					},
+					"429": {
+						"$ref": "#/components/responses/E429"
+					},
+					"503": {
+						"$ref": "#/components/responses/E503"
+					}
+				},
+				"x-billable": "broker_fee"
+			}
+		},
 		"/api/v1/gemini/generate": {
 			"post": {
 				"operationId": "post_api_v1_gemini_generate",
-				"summary": "The model broker (VX10). /claude/messages: Anthropic's Messages API through a live Anthropic link, a Google link naming project_id and region (Vertex AI) or an Azure link naming foundry_resource (Foundry). /openai/responses: OpenAI's Responses API through an OpenAI link or an Azure link (Azure OpenAI); store is forced false and safety_identifier is set per account. /gemini/generate: Vertex AI generateContent (model, stream and generationConfig.maxOutputTokens in the body) through a Google link naming project_id and region. The link pays the vendor. The body is Anthropic's plus optional link (lnk_…; required when several links can serve). Needs models:invoke; a device grant for dba:models:invoke may name models as resources (claude/claude-haiku-*). tools, tool_choice, mcp_servers, container and metadata are refused; max_tokens 1–64,000. Charges broker_fee (also when Anthropic then refuses); the answer is Anthropic's (streamed when stream is true), with DBA-Payer, DBA-Link and DBA-Cost-Microdollars headers; vendor errors as { error, code: anthropic_<status>, anthropic }. D37 price: 503 prices_pending outside local mode until settled.",
+				"summary": "The model broker (VX10). /claude/messages: Anthropic's Messages API through a live Anthropic link, a Google link naming project_id and region (Vertex AI) or an Azure link naming foundry_resource (Foundry). /openai/responses: OpenAI's Responses API through an OpenAI link or an Azure link (Azure OpenAI); store is forced false (true only for background: true, which OpenAI keeps until deleted; not streamed) and safety_identifier is set per account. /gemini/generate: Vertex AI generateContent (model, stream and generationConfig.maxOutputTokens in the body) through a Google link naming project_id and region. The link pays the vendor. The body is Anthropic's plus optional link (lnk_…; required when several links can serve). Needs models:invoke; a device grant for dba:models:invoke may name models as resources (claude/claude-haiku-*). tools, tool_choice, mcp_servers, container and metadata are refused; max_tokens 1–64,000. Charges broker_fee (also when Anthropic then refuses); the answer is Anthropic's (streamed when stream is true), with DBA-Payer, DBA-Link and DBA-Cost-Microdollars headers; vendor errors as { error, code: anthropic_<status>, anthropic }. D37 price: 503 prices_pending outside local mode until settled.",
 				"x-access": "authenticated",
 				"security": [
 					{

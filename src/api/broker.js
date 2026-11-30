@@ -3,7 +3,7 @@ import { rpc } from '../utils/rpc.js';
 import { price } from '../utils/pricing.js';
 import { canAccess } from '../auth/scopes.js';
 import { evaluateGrants } from '../../packages/verify/src/index.js';
-import { BROKER_MAX_BODY, BROKER_SCOPE, FAMILIES, brokerResource, cleanBrokerRequest, vendorError, vendorUserId } from '../services/broker.js';
+import { BROKER_MAX_BODY, BROKER_SCOPE, FAMILIES, RESPONSE_ID, brokerResource, cleanBrokerRequest, vendorError, vendorUserId } from '../services/broker.js';
 
 const VENDOR_TIMEOUT_MS = 10 * 60_000;
 
@@ -51,5 +51,52 @@ export async function brokerCall(route, request, env, auth) {
     const error = vendorError(paid.provider, response.status, (await response.text()).slice(0, 8192));
     return new Response(JSON.stringify(error.body), { status: error.status, headers: { ...dba, 'Content-Type': 'application/json' } });
   }
+  if (sent.background) return rememberBackground(env, auth, { family, link: paid.link, model }, response, dba);
   return new Response(response.body, { status: response.status, headers: { ...dba, 'Content-Type': response.headers.get('Content-Type') || 'application/json' } });
+}
+
+/**
+ * A background response is the vendor's to keep until it is deleted: DBA remembers which link and
+ * model made it (nothing of its content), so the follow-up routes use the same link and grant.
+ * Remembering failing does not hide the answer: the caller still gets the vendor's id.
+ */
+async function rememberBackground(env, auth, made, response, dba) {
+  const text = await response.text();
+  let id;
+  try { id = JSON.parse(text)?.id; } catch { id = undefined; }
+  if (typeof id === 'string' && RESPONSE_ID.test(id)) {
+    try { await rpc(env.ACCOUNTS, auth.account, 'broker-response-save', { id, ...made }); }
+    catch { dba['DBA-Background'] = 'not-remembered'; }
+  }
+  return new Response(text, { status: response.status, headers: { ...dba, 'Content-Type': 'application/json' } });
+}
+
+const FOLLOW_UPS = { GET: { method: 'GET', suffix: '' }, POST: { method: 'POST', suffix: '/cancel' }, DELETE: { method: 'DELETE', suffix: '' } };
+
+/**
+ * GET /api/v1/openai/responses/:id, POST …/:id/cancel and DELETE …/:id (STATUS B17 VX10): a
+ * background response made through the broker, through the link that made it and under the same
+ * model grant; each call is one broker_fee. Deleting it at the vendor also forgets it here.
+ */
+export async function brokerFollowUp(route, request, env, auth) {
+  const id = route.params.id;
+  assert(RESPONSE_ID.test(id), 'invalid_response_id', 'id must be a background response id (resp_…)');
+  const made = await rpc(env.ACCOUNTS, auth.account, 'broker-response-get', { id });
+  requireModelGrant(auth, made.family, made.model);
+  const paid = await rpc(env.ACCOUNTS, auth.account, 'broker-token', { family: made.family, link: made.link, price: price('broker_fee') });
+  const spec = FAMILIES[made.family].routes[paid.provider];
+  const step = FOLLOW_UPS[route.method];
+  let response;
+  try {
+    response = await (env.PROVIDER_FETCH || fetch)(spec.followUp(paid, id) + step.suffix, { method: step.method, redirect: 'manual', signal: AbortSignal.timeout(60_000), headers: spec.headers(paid.access_token, request) });
+  } catch {
+    assert(false, `${paid.provider}_unreachable`, `${paid.provider} could not be reached`, 502);
+  }
+  const dba = { 'DBA-Payer': 'link', 'DBA-Link': paid.link, 'DBA-Cost-Microdollars': String(paid.cost_microdollars), 'Cache-Control': 'no-store', 'Content-Type': 'application/json' };
+  if (route.method === 'DELETE' && (response.ok || response.status === 404)) await rpc(env.ACCOUNTS, auth.account, 'broker-response-forget', { id });
+  if (!response.ok) {
+    const error = vendorError(paid.provider, response.status, (await response.text()).slice(0, 8192));
+    return new Response(JSON.stringify(error.body), { status: error.status, headers: dba });
+  }
+  return new Response(response.body, { status: response.status, headers: dba });
 }

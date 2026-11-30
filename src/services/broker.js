@@ -21,6 +21,10 @@ export const BROKER_MAX_TOKENS = 64_000;
 export const BROKER_MAX_BODY = 1024 * 1024;
 const MODEL = /^[a-z0-9][a-z0-9.:@_-]{0,99}$/;
 const LINK_ID = /^lnk_[0-9A-Z]{16}$/;
+/** A vendor's background response id (OpenAI and Azure OpenAI: resp_…). */
+export const RESPONSE_ID = /^resp_[A-Za-z0-9_-]{1,200}$/;
+/** How long DBA remembers which link made a background response (OpenAI keeps them 30 days). */
+export const BROKER_RESPONSE_TTL_MS = 30 * 86_400_000;
 
 /**
  * Model families: per link provider, the link operation that pays, the vendor URL and headers,
@@ -65,19 +69,22 @@ export const FAMILIES = Object.freeze({
     }
   },
   // OpenAI's Responses API (B14 §11): nothing is stored at OpenAI (store is forced false, so
-  // conversations and previous responses are refused), and each DBA account has its own stable
-  // safety_identifier, so a block hits one account rather than the link's whole project.
+  // conversations and previous responses are refused) except a `background: true` response, which
+  // the vendor must keep for retrieval (in the link's own organization, never operator-paid), and
+  // each DBA account has its own stable safety_identifier, so a block hits one account rather than
+  // the link's whole project.
   openai: {
     vendor: 'openai',
-    forbidden: ['tools', 'tool_choice', 'background', 'conversation', 'previous_response_id', 'prompt', 'safety_identifier', 'user'],
+    forbidden: ['tools', 'tool_choice', 'conversation', 'previous_response_id', 'prompt', 'safety_identifier', 'user'],
     maxTokens: body => body.max_output_tokens,
     tokenField: 'max_output_tokens',
-    prepare: (body, { safetyIdentifier }) => ({ ...body, store: false, safety_identifier: safetyIdentifier }),
+    prepare: (body, { safetyIdentifier }) => ({ ...body, store: body.background === true, safety_identifier: safetyIdentifier }),
     routes: {
       openai: {
         operation: 'responses',
         serves: () => true,
         url: () => 'https://api.openai.com/v1/responses',
+        followUp: (_link, id) => `https://api.openai.com/v1/responses/${id}`,
         body: body => body,
         headers: token => ({ Authorization: `Bearer ${token}` })
       },
@@ -86,6 +93,7 @@ export const FAMILIES = Object.freeze({
         operation: 'foundry',
         serves: link => Boolean(link.target?.foundry_resource),
         url: link => `https://${link.target.foundry_resource}.openai.azure.com/openai/v1/responses`,
+        followUp: (link, id) => `https://${link.target.foundry_resource}.openai.azure.com/openai/v1/responses/${id}`,
         body: body => body,
         headers: token => ({ Authorization: `Bearer ${token}` })
       }
@@ -134,7 +142,9 @@ export function cleanBrokerRequest(family, input) {
   const max = spec.maxTokens(body);
   const field = spec.tokenField ?? 'max_tokens';
   assert(Number.isSafeInteger(max) && max >= 1 && max <= BROKER_MAX_TOKENS, 'invalid_max_tokens', `${field} must be a whole number from 1 to ${BROKER_MAX_TOKENS}`);
-  assert(family !== 'openai' || body.store === undefined || body.store === false, 'store_not_allowed', 'The broker forces store: false, so responses are never kept at OpenAI');
+  assert(body.background === undefined || (family === 'openai' && typeof body.background === 'boolean'), 'invalid_request', 'background must be true or false, and only OpenAI responses run in the background');
+  assert(!(body.background && body.stream), 'invalid_request', 'A background response is not streamed here; poll GET /api/v1/openai/responses/<id>');
+  assert(family !== 'openai' || body.store === undefined || body.store === (body.background === true), 'store_not_allowed', 'The broker sets store itself: false, except for background responses, which OpenAI must keep until you delete them');
   const forbidden = spec.forbidden.filter(k => body[k] !== undefined);
   assert(!forbidden.length, 'tools_not_allowed', `The broker does not forward ${forbidden.join(', ')} yet: tools and server-side features are off until a grant can allow them`, 400, { members: forbidden });
   assert(body.stream === undefined || typeof body.stream === 'boolean', 'invalid_request', 'stream must be true or false');

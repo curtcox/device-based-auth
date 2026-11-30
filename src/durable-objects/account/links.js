@@ -6,7 +6,7 @@ import { scheduleCompaction } from './shared.js';
 import { linkAdapter } from '../../providers/links/index.js';
 import { VendorError } from '../../providers/links/http.js';
 import { flagEnabled } from '../../providers/registry.js';
-import { chooseLink, FAMILIES } from '../../services/broker.js';
+import { BROKER_RESPONSE_TTL_MS, chooseLink, FAMILIES } from '../../services/broker.js';
 import { mintWorkloadJwt, workloadIssuer, linkSubject, probeSubject, MAX_SUBJECT_BYTES } from '../../services/workload-issuer.js';
 
 export const MAX_LINKS = 50;
@@ -145,10 +145,6 @@ export class AccountLinks {
   }
 
   /**
-   * The link token service: a vendor access token for one operation the link allows, minted,
-   * exchanged and cached for the token's lifetime. Charges `price` (link_token) on success only.
-   */
-  /**
    * The model broker's payer (VX10): the link asked for, or the account's only live link serving
    * the family, and its vendor token for the family's operation, charged `price` as broker_fee.
    */
@@ -158,6 +154,35 @@ export class AccountLinks {
     return { ...answer, provider: chosen.provider, target: chosen.target };
   }
 
+  /**
+   * Background responses (VX10, OpenAI's `background: true`): which link and model made a
+   * response the vendor keeps, so retrieving, cancelling and deleting it use the same link and the
+   * same model grant. Kept as long as OpenAI keeps the response (30 days); each save drops at most
+   * one expired record, so the writes per call stay bounded.
+   */
+  async op_broker_response_save({ id, family, link, model }, now) {
+    for (const [key, row] of await this.storage.list({ prefix: 'brsp:', limit: 50 })) {
+      if (row.created_at + BROKER_RESPONSE_TTL_MS <= now) { await this.storage.delete(key); break; }
+    }
+    await this.storage.put(`brsp:${id}`, { family, link, model, created_at: now });
+    return { saved: true };
+  }
+
+  async op_broker_response_get({ id }, now) {
+    const row = await this.storage.get(`brsp:${id}`);
+    assert(row && row.created_at + BROKER_RESPONSE_TTL_MS > now, 'response_not_found', 'No background response with that id was made through this account', 404);
+    return row;
+  }
+
+  async op_broker_response_forget({ id }) {
+    await this.storage.delete(`brsp:${id}`);
+    return { forgotten: true };
+  }
+
+  /**
+   * The link token service: a vendor access token for one operation the link allows, minted,
+   * exchanged and cached for the token's lifetime. Charges `price` (link_token) on success only.
+   */
   async op_link_token({ id, operation, price, kind = 'link_token' }, now) {
     const link = await this.storage.get(linkKey(id));
     assert(link, 'not_found', 'Link not found', 404);

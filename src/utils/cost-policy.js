@@ -202,7 +202,10 @@ export const OPERATIONS = Object.freeze({
   // (counted as a request), JSON.stringify of up to 1 MiB of request (~6 ms) and the streamed
   // answer passed through (no CPU per byte beyond the copy, ~2 ms). Tokens are the link owner's
   // own vendor bill. Members: claude_broker (Anthropic link); later openai_broker, foundry, gemini.
-  broker_fee: withNonceChallenge({ workerRequests: 2, doRequests: 2, rowWrites: 5, cpuMs: 28, storageKBMonths: 0, r2ClassA: 0 }),
+  // An OpenAI background response adds one operation remembering its link and model (a row, at
+  // most one expired row dropped, kept 30 days: ~0.2 KB-month); retrieving, cancelling or
+  // deleting one adds reading that row and, on delete, forgetting it (two more operations).
+  broker_fee: withNonceChallenge({ workerRequests: 2, doRequests: 4, rowWrites: 7, cpuMs: 28, storageKBMonths: 1, r2ClassA: 0 }),
   // provenance_sign (VX12, one statement): authentication (with the rate limit), the charge on the
   // balance row and the day's aggregate (with the month summary archive on a new day: 3 rows),
   // validating the payload and one ES256 signature (~4 ms). Nothing is stored.
