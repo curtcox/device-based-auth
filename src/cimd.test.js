@@ -56,8 +56,12 @@ describe('Client ID Metadata Documents', () => {
     expect((await call(env, 'GET', `/oauth/client?client_id=${encodeURIComponent(CHATGPT)}`)).body).toMatchObject({ client_name: 'ChatGPT', registration: 'cimd', known: { id: 'chatgpt' }, confidential: false });
     const redirect = 'https://chatgpt.com/connector_platform_oauth_redirect';
     const code = new URL((await authorize(CHATGPT, redirect)).body.redirect).searchParams.get('code');
-    // Its client assertion proves nothing to a public client and is ignored; PKCE binds the code.
-    const tokens = await form({ grant_type: 'authorization_code', code, client_id: CHATGPT, redirect_uri: redirect, code_verifier: verifier, resource: `${ORIGIN}/mcp`, client_assertion_type: 'urn:ietf:params:oauth:client-assertion-type:jwt-bearer', client_assertion: 'e30.e30.sig' });
+    // A client assertion is verified when sent (src/client-assertion.test.js): a junk one is refused,
+    // and the code is not spent, so the same request without one goes through (PKCE binds the code).
+    const assertion = { client_assertion_type: 'urn:ietf:params:oauth:client-assertion-type:jwt-bearer', client_assertion: 'e30.e30.sig' };
+    const params = { grant_type: 'authorization_code', code, client_id: CHATGPT, redirect_uri: redirect, code_verifier: verifier, resource: `${ORIGIN}/mcp` };
+    expect((await form({ ...params, ...assertion })).body.error).toBe('invalid_client');
+    const tokens = await form(params);
     expect(tokens.status, JSON.stringify(tokens.body)).toBe(200);
 
     const claudeCode = 'https://claude.ai/oauth/claude-code-client-metadata';

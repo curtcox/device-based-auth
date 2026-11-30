@@ -5,7 +5,8 @@
  * port 443 only, no IP-literal or local host names, no redirects, 5-second timeout, 16 KiB cap,
  * `client_id` in the document must equal its URL, public clients only. Documents are cached per
  * isolate by their max-age (60 s to 1 h). Only the authorization step fetches; the token endpoint
- * never does (it compares the client_id stored with the code).
+ * does only when a client sends a private_key_jwt assertion (src/auth/client-assertion.js: the
+ * client's document and its same-host key set, both cached).
  */
 import { cleanRedirectUri } from '../api/mcp-oauth.js';
 import { knownClientByCimd, redirectsAllowedFor } from './known-clients.js';
@@ -67,7 +68,8 @@ export async function cimdClient(env, clientId, { now = Date.now() } = {}) {
   if (!doc || typeof doc !== 'object' || doc.client_id !== clientId) return null;
   // A public client (PKCE). A document that prefers another method but lists "none" among those
   // it supports (ChatGPT's: private_key_jwt, with none) is taken as public; whatever assertion it
-  // then sends at the token endpoint is ignored, PKCE being what binds it.
+  // then sends at the token endpoint is verified when it comes (src/auth/client-assertion.js) and
+  // binds the refresh token to the client's key; PKCE is what binds the code either way.
   const method = doc.token_endpoint_auth_method ?? 'none';
   const supported = Array.isArray(doc.token_endpoint_auth_methods_supported) ? doc.token_endpoint_auth_methods_supported : [];
   if (method !== 'none' && !supported.includes('none')) return null;
@@ -79,9 +81,35 @@ export async function cimdClient(env, clientId, { now = Date.now() } = {}) {
   const known = knownClientByCimd(clientId);
   if (known && !redirectsAllowedFor(known, redirects)) return null;
   const name = known?.name ?? (String(doc.client_name ?? new URL(clientId).hostname).replace(/[\p{Cc}\p{Cf}]/gu, '').trim().slice(0, 80) || new URL(clientId).hostname);
-  const client = { client_id: clientId, client_name: name, redirect_uris: redirects, cimd: true, ...(known ? { known: { id: known.id, vendor: known.vendor, consent: known.consent } } : {}) };
+  const jwksUri = [method, ...supported].includes('private_key_jwt') ? assertionKeysUrl(clientId, doc.jwks_uri) : null;
+  const alg = ['RS256', 'ES256'].includes(doc.token_endpoint_auth_signing_alg) ? doc.token_endpoint_auth_signing_alg : 'RS256';
+  const client = { client_id: clientId, client_name: name, redirect_uris: redirects, cimd: true, ...(jwksUri ? { assertion: { jwks_uri: jwksUri, alg } } : {}), ...(known ? { known: { id: known.id, vendor: known.vendor, consent: known.consent } } : {}) };
   cache.set(clientId, { client, until: now + ttl });
   return client;
+}
+
+/**
+ * A private_key_jwt client's key set URL, under the same safeguards as the document and on the
+ * document's own host (or a subdomain of it), so a document cannot send DBA to fetch elsewhere.
+ */
+export function assertionKeysUrl(clientId, jwksUri) {
+  if (!isCimdClientId(jwksUri)) return null;
+  const host = new URL(clientId).hostname; const keys = new URL(jwksUri).hostname;
+  return keys === host || keys.endsWith(`.${host}`) ? jwksUri : null;
+}
+
+/**
+ * Fetch a JSON document under the CIMD safeguards (https, no redirects, 5 s, 16 KiB): { body, ttl }
+ * or null.
+ */
+export async function fetchCapped(env, url) {
+  try {
+    const response = await (env.CIMD_FETCH || fetch)(url, { redirect: 'manual', headers: { Accept: 'application/json', 'User-Agent': 'devicebasedauth.org-oauth/1' }, signal: AbortSignal.timeout(TIMEOUT_MS) });
+    if (response.status !== 200) return null;
+    const body = JSON.parse(await readCapped(response));
+    const maxAge = Number((response.headers.get('Cache-Control') || '').match(/max-age=(\d+)/)?.[1] ?? 300);
+    return { body, ttl: Math.min(Math.max(maxAge, 60), 3600) * 1000 };
+  } catch { return null; }
 }
 
 /** Tests: forget cached documents. */

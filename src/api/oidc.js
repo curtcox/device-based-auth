@@ -134,10 +134,10 @@ function oauthError(error, description, status = 400) {
 export async function oidcToken(request, env) {
   const type = request.headers.get('Content-Type') || '';
   const params = type.includes('application/json') ? await readJson(request) : Object.fromEntries(new URLSearchParams(await readText(request, 16384)));
-  const refused = await authenticateTokenClient(request, env, params);
-  if (refused) return refused;
+  const client = await authenticateTokenClient(request, env, params);
+  if (client instanceof Response) return client;
   if (params.grant_type === 'refresh_token') {
-    const tokens = await refreshMcpTokens(env, params);
+    const tokens = await refreshMcpTokens(env, params, client);
     if (tokens?.unavailable) return oauthError('temporarily_unavailable', 'The account\'s devicebasedauth.org balance is empty; the refresh token still works after a deposit', 503);
     return tokens ? tokenJson(tokens) : oauthError('invalid_grant', 'Refresh token is invalid, used or revoked');
   }
@@ -154,7 +154,7 @@ export async function oidcToken(request, env) {
   if (typeof params.code_verifier !== 'string' || await sha256b64u(params.code_verifier) !== code.code_challenge) return oauthError('invalid_grant', 'PKCE verification failed');
   if (code.kind === 'mcp') {
     if (params.resource !== undefined && params.resource !== code.resource) return oauthError('invalid_target', 'resource does not match the authorization');
-    return tokenJson(await issueMcpTokens(env, codeData.account, code));
+    return tokenJson(await issueMcpTokens(env, codeData.account, code, client));
   }
   const audience = await rpc(env.REGISTRY, 'global', 'get', { name: code.client_id });
   try { await rpc(env.ACCOUNTS, audience.owner, 'charge', { kind: 'login', amount: price('login'), aggregate: true, detail: { audience: code.client_id } }); }

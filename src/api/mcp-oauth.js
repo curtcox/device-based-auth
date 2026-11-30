@@ -21,6 +21,7 @@ import { DBA_SCOPES } from '../services/first-party.js';
 import { signJws, decodeJws, verifyJws } from '../../packages/verify/src/jose.js';
 import { activeSigner, issuerName, jwks } from '../services/issuer.js';
 import { cimdClient, isCimdClientId } from '../auth/cimd.js';
+import { verifyClientAssertion } from '../auth/client-assertion.js';
 import { redirectMatches, isLoopback, knownClientByCimd } from '../auth/known-clients.js';
 import { allocateStatus } from '../services/credentials.js';
 import { SECRET_METHODS, newClientSecret, presentedClientAuth, clientSecretValid } from '../auth/client-secrets.js';
@@ -120,19 +121,35 @@ export async function mcpClient(env, clientId) {
 
 /**
  * Client authentication at the token endpoint: fills params.client_id from Basic credentials and
- * returns null when the request may go on, or the refusal (401 invalid_client). A registered
+ * returns { assertion } when the request may go on (assertion: a private_key_jwt assertion was
+ * verified, src/auth/client-assertion.js), or the refusal (401 invalid_client). A registered
  * confidential client must present its secret; for public clients (sign-in audiences, CIMD and
  * public registrations) a presented secret proves nothing and is ignored, PKCE being what binds them.
  */
 export async function authenticateTokenClient(request, env, params) {
+  // private_key_jwt (CIMD clients with a key set): verified when sent; the caller learns whether
+  // it was, to bind or check refresh tokens. The fields never reach the grant handlers.
+  if (params.client_assertion !== undefined || params.client_assertion_type !== undefined) {
+    const { client_assertion: assertion, client_assertion_type: type } = params;
+    delete params.client_assertion; delete params.client_assertion_type;
+    if (request.headers.get('Authorization') || params.client_secret !== undefined) return assertionRefusal('Use one client authentication method, not two');
+    if (!isCimdClientId(params.client_id)) return assertionRefusal('Only clients with a Client ID Metadata Document may authenticate with private_key_jwt');
+    try { await verifyClientAssertion(env, { clientId: params.client_id, type, assertion }); } catch (error) {
+      if (error instanceof ApiError && error.code === 'invalid_client') return assertionRefusal(error.message);
+      throw error;
+    }
+    return { assertion: true };
+  }
   const presented = presentedClientAuth(request, params);
   const refuse = description => new Response(JSON.stringify({ error: 'invalid_client', error_description: description }), { status: 401, headers: { 'Content-Type': 'application/json', 'Cache-Control': 'no-store', 'Access-Control-Allow-Origin': '*', ...(presented.basic ? { 'WWW-Authenticate': 'Basic realm="oauth"' } : {}) } });
   if (presented.error) return refuse(presented.error);
   params.client_id = presented.client_id;
   const registered = typeof params.client_id === 'string' && params.client_id.startsWith(MCP_CLIENT_PREFIX) ? await mcpClient(env, params.client_id) : null;
-  if (!registered?.secret_hash) return null;
-  return await clientSecretValid(registered, presented) ? null : refuse('Client authentication failed');
+  if (!registered?.secret_hash) return { assertion: false };
+  return await clientSecretValid(registered, presented) ? { assertion: false } : refuse('Client authentication failed');
 }
+
+const assertionRefusal = description => new Response(JSON.stringify({ error: 'invalid_client', error_description: description }), { status: 401, headers: { 'Content-Type': 'application/json', 'Cache-Control': 'no-store', 'Access-Control-Allow-Origin': '*' } });
 
 /** GET /oauth/client?client_id=… — what the consent page shows about an MCP client. Free. */
 export async function describeClient(request, env) {
@@ -169,26 +186,30 @@ export function mcpScopes(scope, { ema = false } = {}) {
 }
 
 const clientDigest = clientId => digest(clientId);
+/** `k`: the refresh token was issued to a client that proved its key (private_key_jwt). */
+const bound = assertion => (assertion ? { k: 1 } : {});
 
 /**
  * The code was redeemed: store the connection as an API key record and return its first tokens.
  * code: { client_id, client_name, scope, resource }.
  */
-export async function issueMcpTokens(env, account, code) {
-  if (code.site) return issueConnectorTokens(env, account, code);
+export async function issueMcpTokens(env, account, code, { assertion = false } = {}) {
+  if (code.site) return issueConnectorTokens(env, account, code, assertion);
   const id = randomId('key', 12);
-  const refresh = await signToken(REFRESH_PREFIX, { account, id, n: randomId('r', 12) }, env.TOKEN_SIGNING_KEY);
+  const refresh = await signToken(REFRESH_PREFIX, { account, id, n: randomId('r', 12), ...bound(assertion) }, env.TOKEN_SIGNING_KEY);
   const scopes = code.scope.split(' ');
   await rpc(env.ACCOUNTS, account, 'create-key', { id, name: `${code.client_name} (MCP)`, scopes, hash: await digest(refresh), oauth: { client: await clientDigest(code.client_id), resource: code.resource } });
   return tokenResponse(env, { account, id, scopes, clientId: code.client_id, refresh });
 }
 
 /** grant_type=refresh_token: rotate the refresh token; a reused one revokes the connection. */
-export async function refreshMcpTokens(env, params) {
+export async function refreshMcpTokens(env, params, { assertion = false } = {}) {
   const data = await verifyToken(params.refresh_token || '', REFRESH_PREFIX, env.TOKEN_SIGNING_KEY, 4096);
-  if (data?.account && data.c && data.s) return refreshConnectorTokens(env, params, data);
+  // A refresh token bound to the client's key needs a verified assertion with every use.
+  if (data?.k && !assertion) return null;
+  if (data?.account && data.c && data.s) return refreshConnectorTokens(env, params, data, assertion);
   if (!data?.account || !data.id) return null;
-  const refresh = await signToken(REFRESH_PREFIX, { account: data.account, id: data.id, n: randomId('r', 12) }, env.TOKEN_SIGNING_KEY);
+  const refresh = await signToken(REFRESH_PREFIX, { account: data.account, id: data.id, n: randomId('r', 12), ...bound(assertion) }, env.TOKEN_SIGNING_KEY);
   let key;
   try {
     key = await rpc(env.ACCOUNTS, data.account, 'rotate-oauth-key', { id: data.id, hash: await digest(params.refresh_token), client: await clientDigest(params.client_id || ''), new_hash: await digest(refresh), scopes: params.scope ? mcpScopes(params.scope, { ema: true }) : undefined, price: price('token') });
@@ -240,7 +261,7 @@ const stableRefresh = clientId => knownClientByCimd(clientId)?.refresh === 'stab
  * record, then sign that site's first token. The refresh token names the record and the site; its
  * random part's digest is what the record checks, so the record id can come back from the account.
  */
-async function issueConnectorTokens(env, account, code) {
+async function issueConnectorTokens(env, account, code, assertion = false) {
   const client = await clientDigest(code.client_id);
   const n = randomId('r', 16);
   const slot = code.gateway ? GATEWAY_SLOT : code.site;
@@ -249,11 +270,11 @@ async function issueConnectorTokens(env, account, code) {
   let result = await rpc(env.ACCOUNTS, account, 'connector-connect', { ...args, status: found.cid ? null : await allocateStatus(env) });
   // The record ended between the two calls: connect again with a status index of its own.
   if (result.need_status) result = await rpc(env.ACCOUNTS, account, 'connector-connect', { ...args, status: await allocateStatus(env) });
-  const refresh = await signToken(REFRESH_PREFIX, { account, c: result.record.cid, s: slot, n }, env.TOKEN_SIGNING_KEY);
+  const refresh = await signToken(REFRESH_PREFIX, { account, c: result.record.cid, s: slot, n, ...bound(assertion) }, env.TOKEN_SIGNING_KEY);
   return connectorResponse(env, account, result.record, slot, refresh, code.client_id);
 }
 
-async function refreshConnectorTokens(env, params, data) {
+async function refreshConnectorTokens(env, params, data, assertion = false) {
   if (params.resource !== undefined && (data.s === GATEWAY_SLOT ? params.resource !== gatewayResource(env) : connectorSite(params.resource)?.name !== data.s)) return null;
   const stable = stableRefresh(params.client_id);
   const n = stable ? data.n : randomId('r', 16);
@@ -265,7 +286,8 @@ async function refreshConnectorTokens(env, params, data) {
     if (error instanceof ApiError && error.status < 500) return null;
     throw error;
   }
-  const refresh = stable ? params.refresh_token : await signToken(REFRESH_PREFIX, { account: data.account, c: data.c, s: data.s, n }, env.TOKEN_SIGNING_KEY);
+  // A rotated token is bound once its client has proved its key; a stable one stays as issued.
+  const refresh = stable ? params.refresh_token : await signToken(REFRESH_PREFIX, { account: data.account, c: data.c, s: data.s, n, ...bound(assertion || data.k) }, env.TOKEN_SIGNING_KEY);
   return connectorResponse(env, data.account, result.record, data.s, refresh, params.client_id);
 }
 

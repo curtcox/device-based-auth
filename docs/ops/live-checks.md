@@ -31,6 +31,10 @@ These routes are not priced by D37, so they work in production today.
   clients handle MCP step-up; one that treats the 403 as a broken connection needs the old tool
   error back for it (by known client).
 
+- **Also (ChatGPT):** connect ChatGPT to `/mcp` and watch the token request in the Worker logs.
+  **Settles:** whether ChatGPT sends a `private_key_jwt` assertion (its refresh token is then bound
+  to its key) and which `aud` it uses; a refusal of a real ChatGPT assertion is a blocking bug.
+
 ### 1.2 Agent browsers and sensitive actions (VX13, OA §13.3, GO §15.3)
 
 - **Do:** with ChatGPT agent, sign in to the dashboard (you type the password yourself) and ask it

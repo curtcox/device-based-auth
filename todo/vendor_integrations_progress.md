@@ -510,6 +510,21 @@ decisions made while building (change them there if they turn out wrong).
   namespace (`subetha:subetha:publish`) because subetha's own catalog already prefixes it
   (`scripts/gateway-tools.mjs`). Not yet: whether Claude, ChatGPT and Codex act on the challenge
   (live-checks §1.1).
+- **2026-11-30, private_key_jwt for CIMD clients (VX6; ChatGPT).** ChatGPT's live document
+  names RS256 and `https://chatgpt.com/oauth/jwks.json` (one RSA key, `kid`, max-age 300) with
+  `none` also supported. DBA now verifies an assertion when one is sent
+  (`src/auth/client-assertion.js`, RFC 7523: iss = sub = client_id, aud the token endpoint or the
+  issuer, exp at most an hour ahead, the document's alg, key by kid from a key set on the
+  document's own host, cached by max-age with one refetch a minute for an unknown kid) and refuses
+  a bad one with 401 `invalid_client` before the code is spent (it used to ignore any assertion).
+  Decision: a refresh token issued with a verified assertion carries `k` and is refused without one
+  afterwards; that makes ChatGPT's stable (non-rotating) refresh tokens useless to anyone without
+  ChatGPT's key. Clients that send none are unchanged, and tokens issued before stay unbound. This
+  is the one place the token endpoint fetches (only when an assertion is sent). No jti replay cache
+  (an assertion lives at most an hour). Discovery does not list `private_key_jwt` yet, on purpose:
+  ChatGPT may start sending assertions once it does, and a mismatch would break every ChatGPT
+  connection, so it is added only after a live check shows a real assertion verifies (log one
+  from the Worker first). Not yet: that check (live-checks §1.1).
 - **Next (VX7)**: G6 roster adapters (wave 2). **Next (VX6/AN10, VX8)**: live round trips with
   Claude (EMA, the gateway); validating the plugin builds with each vendor's tools.
 - **Next (other)**: a live round trip with Claude; a live `setup-dba` run; the sibling half of the
