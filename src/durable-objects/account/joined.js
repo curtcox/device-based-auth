@@ -3,9 +3,8 @@ import { charge, readBalance } from '../ledger.js';
 import { price } from '../../utils/pricing.js';
 import { randomId } from '../../utils/ids.js';
 import { scheduleCompaction } from './shared.js';
-import { JOINED_SITES, JOINED_LIFETIME, JOINED_CACHE_MS, fetchJoinedSummary, joinedGrants } from '../../services/joined.js';
+import { JOINED_SITES, JOINED_LIFETIME, JOINED_CACHE_MS, fetchJoinedSummary, joinedGrants, joinedSiteLinks } from '../../services/joined.js';
 import { FIRST_PARTY } from '../../services/first-party.js';
-import { siteDiscovery } from '../../services/site-discovery.js';
 
 const monthOf = now => new Date(now).toISOString().slice(0, 7);
 const DAY = 86400000;
@@ -165,7 +164,7 @@ export class AccountJoined {
     const active = record && !record.revoked_at && record.exp * 1000 > now;
     let cached = true; const errors = [];
     const results = await Promise.all(JOINED_SITES.map(async site => {
-      const link_url = siteDiscovery(site).link_url;
+      const link_url = joinedSiteLinks(this.env, site).dashboard;
       if (!active || !record.aud.includes(site.name)) return { site: site.name, joined: false, reason: active ? 'consent_required' : record ? 'paused' : 'consent_required', link_url };
       const previous = state.cache?.[site.name];
       if (!fresh && previous && now - (previous.attempted_at ?? previous.fetched_at) < JOINED_CACHE_MS) {

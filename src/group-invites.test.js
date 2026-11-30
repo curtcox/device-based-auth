@@ -9,6 +9,17 @@ import { GROUP_INVITE_LIMITS } from './durable-objects/account/group-invites.js'
 let env;
 const PEOPLE = { alice: '583231', bob: '777001', carol: '777002', dave: '777003' };
 const identity = who => ({ provider: 'github', subject: PEOPLE[who], display: { login: `${who}-gh` } });
+// Check identifiers as values: opaque ids and millisecond timestamps can contain the same digits.
+function expectNoPrivateIdentifiers(value, blocked, forbiddenKeys = []) {
+  if (value && typeof value === 'object') {
+    for (const [key, item] of Object.entries(value)) {
+      expect(forbiddenKeys).not.toContain(key);
+      expectNoPrivateIdentifiers(item, blocked, forbiddenKeys);
+    }
+  } else {
+    expect(blocked).not.toContain(value);
+  }
+}
 const fact = (who, body = {}) => call(env, 'POST', '/api/v1/dev/roster', { auth: 'operator', body: { identity: identity(who), provider: 'github', org: '9919', member: true, ...body } });
 const invites = who => call(env, 'GET', '/api/v1/group-invites', { auth: who }).then(r => r.body);
 const { asker } = gateHelpers(() => env);
@@ -39,13 +50,13 @@ describe('group invites (G3)', () => {
       expect(enabled).toBe(true);
       expect(items).toHaveLength(1);
       expect(items[0]).toMatchObject({ asker: { provider: 'github', subject: PEOPLE.alice, display: { login: 'alice-gh' } }, label: 'Release team', n: 2, action: 'hashbin:content:delete', audience: 'hashbin.org', purpose: 'authorize' });
-      expect(JSON.stringify(items[0])).not.toMatch(/alice"|from_account|777/);
+      expectNoPrivateIdentifiers(items[0], ['alice', ...['bob', 'carol', 'dave'].flatMap(name => [PEOPLE[name], Number(PEOPLE[name])])], ['from_account']);
     }
     // exclude_owner: alice is in the team but not asked.
     expect((await invites('alice')).items).toEqual([]);
     expect(await delivery()).toEqual(['sent']);
     // A sees nothing of who was invited.
-    expect(JSON.stringify((await call(env, 'GET', '/api/v1/gate-requests', { auth: 'alice' })).body)).not.toMatch(/777|bob/);
+    expectNoPrivateIdentifiers((await call(env, 'GET', '/api/v1/gate-requests', { auth: 'alice' })).body, ['bob', 'carol', 'dave'].flatMap(name => [name, `${name}-gh`, PEOPLE[name], Number(PEOPLE[name])]));
   });
 
   it('asks only live, linked members, and fails delivery when there are none', async () => {

@@ -3,7 +3,7 @@ import { testEnv, call, newDevice, enroll, ORIGIN, meter, runAlarms } from '../t
 import { joinedSummary } from '../test-utils/joined.js';
 import { verifyCredential } from '../packages/verify/src/credential.js';
 import { jwks } from './services/issuer.js';
-import { joinedGrants, joinedToken } from './services/joined.js';
+import { joinedGrants, joinedToken, cleanSummary } from './services/joined.js';
 import { siteDiscovery } from './services/site-discovery.js';
 import { FIRST_PARTY } from './services/first-party.js';
 import { OPERATIONS } from './utils/cost-policy.js';
@@ -21,6 +21,16 @@ const read = (query = '') => call(env, 'GET', `/api/v1/joined${query}`, { auth: 
 const storage = () => env.ACCOUNTS.objects.get('alice').storage;
 
 describe('joined balances (B11 J2/J3)', () => {
+  it('keeps real-stack account/deposit links local and preserves production links elsewhere', async () => {
+    env.LOCAL_JOINED_ORIGINS = JSON.stringify({ 'hashbin.org': 'http://localhost:18871', 'cronly.org': 'http://localhost:18872', 'subetha.us': 'http://localhost:18873' });
+    const summary = joinedSummary('hashbin.org');
+    expect(cleanSummary(summary, 'hashbin.org', env).links).toEqual({ dashboard: 'http://localhost:18871/account#dba', deposit: 'http://localhost:18871/deposit.html' });
+    expect(cleanSummary(summary, 'hashbin.org', { ...env, ENVIRONMENT: 'production' }).links.dashboard).toBe('https://hashbin.org/account#dba');
+    const off = await read();
+    expect(off.body.sites.find(site => site.site === 'hashbin.org').link_url).toBe('http://localhost:18871/account#dba');
+    expect(fetcher).not.toHaveBeenCalled();
+  });
+
   it('issues a visible, paid service record with no device or private key and single-site 5m tokens', async () => {
     const consent = await enable();
     expect(consent.status).toBe(200); expect(consent.body.cost_microdollars).toBe(price('issue'));

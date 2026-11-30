@@ -8,6 +8,7 @@ const env = value => ({ ENVIRONMENT: 'local', LOCAL_JOINED_ORIGINS: JSON.stringi
 
 it('uses real loopback siblings without changing audience names, paths or filters', () => {
   expect(joinedEndpoint(env(origins), site, endpoint)).toBe('http://localhost:8788/api/dba/summary?credentials=crd_example');
+  expect(joinedEndpoint(env(origins), site, 'https://hashbin.org/account#dba')).toBe('http://localhost:8788/account#dba');
 });
 it('ignores local overrides in production and staging', () => {
   for (const ENVIRONMENT of ['production', 'staging']) expect(joinedEndpoint({ ...env(origins), ENVIRONMENT }, site, endpoint)).toBe(endpoint);

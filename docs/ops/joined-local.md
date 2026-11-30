@@ -37,6 +37,8 @@ verifies each site's discovery metadata before minting a service token. In local
 `LOCAL_JOINED_ORIGINS` maps all three siblings to exact loopback origins. Partial mappings,
 non-loopback hosts, URL credentials, paths, query strings and fragments are refused. Production
 and staging ignore this override.
+Dashboard, linking and deposit links also use these local origins, preserving each site's
+account-page fragment. Opening Sites in the local stack keeps those account actions local.
 
 Every Worker receives an explicit empty environment file, with environment-variable imports
 disabled, so `.dev.vars` and `.env` secrets are not loaded. The Wrangler registry, D1, Durable

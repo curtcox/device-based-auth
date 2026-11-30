@@ -11,6 +11,12 @@ export const JOINED_SITES = FIRST_PARTY.filter(s => s.namespace !== 'dba');
 export const JOINED_LIFETIME = 30 * 86400;
 export const JOINED_CACHE_MS = 60000;
 
+/** Operator-controlled account links follow the real local stack's origins in local mode. */
+export function joinedSiteLinks(env, site) {
+  const metadata = siteDiscovery(site);
+  return { dashboard: joinedEndpoint(env, site, metadata.link_url), deposit: joinedEndpoint(env, site, metadata.deposit_url) };
+}
+
 /** Explicit, first-party, read-only service grants; no wildcard or caller-supplied grants. */
 export function joinedGrants(sites, audiences) {
   assert(Array.isArray(sites) && sites.length >= 1 && sites.length <= 3 && new Set(sites).size === sites.length, 'invalid_sites', 'sites must list 1–3 different first-party sites');
@@ -37,7 +43,7 @@ export async function joinedToken(env, account, record, audience, now = Date.now
 }
 
 /** Only documented, bounded fields enter the cache; sibling data is untrusted. */
-export function cleanSummary(body, site) {
+export function cleanSummary(body, site, env = {}) {
   const integer = (n, signed = false) => Number.isSafeInteger(n) && (signed || n >= 0);
   assert(body?.site === site && typeof body.account === 'string' && body.account.length <= 128 && ['active', 'paused', 'frozen', 'closed'].includes(body.status), 'invalid_summary', 'Invalid account summary', 502);
   const result = { site, account: body.account, handle: typeof body.handle === 'string' ? body.handle.slice(0, 100) : null, status: body.status };
@@ -51,8 +57,7 @@ export function cleanSummary(body, site) {
   assert(typeof body.refundable === 'boolean' && typeof body.as_of === 'string' && body.as_of.length <= 40 && Number.isFinite(Date.parse(body.as_of)), 'invalid_summary', 'Invalid summary metadata', 502);
   result.refundable = body.refundable; result.as_of = body.as_of;
   // Use operator-controlled links; upstreams cannot inject scripts or cross-site deposit links.
-  const metadata = siteDiscovery(JOINED_SITES.find(s => s.name === site));
-  result.links = { dashboard: metadata.link_url, deposit: metadata.deposit_url };
+  result.links = joinedSiteLinks(env, JOINED_SITES.find(s => s.name === site));
   return result;
 }
 
@@ -100,9 +105,9 @@ export async function fetchJoinedSummary(env, account, record, site, now, { cred
     if (credentials.length) url.searchParams.set('credentials', credentials.join(','));
     const response = await fetcher(url.href, { headers: { Authorization: `Bearer ${token}` }, redirect: 'manual', signal: controller.signal });
     const body = await boundedJson(response, 32768);
-    if (response.status === 403 && body.code === 'account_not_linked') return { site: site.name, joined: false, reason: 'account_not_linked', link_url: siteDiscovery(site).link_url, fetched_at: now };
+    if (response.status === 403 && body.code === 'account_not_linked') return { site: site.name, joined: false, reason: 'account_not_linked', link_url: joinedSiteLinks(env, site).dashboard, fetched_at: now };
     assert(response.ok, 'upstream_error', 'Sibling summary unavailable', 502);
-    const summary = cleanSummary(body, site.name);
+    const summary = cleanSummary(body, site.name, env);
     if (credentials.length) {
       assert(credentials.length <= 32 && credentials.every(cid => /^crd_[A-Za-z0-9_-]{1,100}$/.test(cid)), 'invalid_summary', 'Invalid credential filter', 502);
       assert(body.credential_spend_version === 1 && body.credential_spend_month === new Date(now).toISOString().slice(0, 7) && Date.parse(body.as_of) >= now - 300000 && Date.parse(body.as_of) <= now + 60000, 'invalid_summary', 'Current credential spend is unavailable', 502);

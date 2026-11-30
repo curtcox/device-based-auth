@@ -33,6 +33,11 @@ export async function verifyJoinedStack(context) {
     assert.deepEqual(first.errors, []);
     assert.equal(first.sites.filter(site => site.joined).length, 4);
     assert.equal(first.sites.find(site => site.site === 'subetha.us').account, context.subetha_account);
+    for (const [name, local] of [['hashbin.org', context.hashbin], ['cronly.org', context.cronly], ['subetha.us', context.subetha]]) {
+      const site = first.sites.find(site => site.site === name);
+      assert.equal(new URL(site.links.dashboard).origin, local);
+      assert.equal(new URL(site.links.deposit).origin, local);
+    }
     const cached = await api('dba', 'GET', '/api/v1/joined', undefined, auth);
     assert.equal(cached.cached, true);
     const afterCached = await api('hashbin', 'GET', '/api/balance');

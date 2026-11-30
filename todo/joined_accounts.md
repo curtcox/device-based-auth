@@ -324,6 +324,8 @@ through the frame with no shared view of cost. Add an **app manifest**:
 
 ## 9. Phase J6 — delegated credentials for jobs
 
+Implementation checkpoint and remaining broker work: [joined_jobs.md](joined_jobs.md).
+
 A cronly job that calls hashbin or subetha today stores an API key in a cronly secret. Replace
 that with a DBA credential whose **device is the cronly job**:
 
@@ -571,3 +573,10 @@ sibling's own STATUS (hashbin, cronly) or PLAN.md (subetha).
   live process groups created by this launch. See `docs/ops/joined-local.md`.
 - Still left: J5 audit/readiness; J6 delegated job keys; J7 shared events; remaining J8 convergence
   and gated production rollout. Extend J9 with those scenarios as they land. J4 still needs D19.
+
+J6 follow-up: Cronly `06c63fb` and `4d4ba47` add isolated encrypted job keys, bounded issuer
+clients and atomically prepaid private enrollment state. All 1,127 Cronly tests pass. Public
+coordinator/routes, revocation watches, retention/retirement, queue renewal, templates and UI
+remain; the cold-pickup implementation notes are in `joined_jobs.md`. J9's pinned CI scenario,
+main CI and production deployment for `4b8dcd0` passed; public post-deploy checks passed too.
+Real local account/deposit/link URLs now follow the configured loopback origins.

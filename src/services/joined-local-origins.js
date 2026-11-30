@@ -15,5 +15,5 @@ export function joinedEndpoint(env, site, endpoint) {
   }
   assert(SITES.includes(site.name), 'invalid_local_origins', 'Unknown local sibling', 500);
   const url = new URL(endpoint);
-  return `${origins[site.name]}${url.pathname}${url.search}`;
+  return `${origins[site.name]}${url.pathname}${url.search}${url.hash}`;
 }
