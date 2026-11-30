@@ -7894,6 +7894,53 @@
 					}
 				}
 			}
+		},
+		"/api/v1/ssf/{provider}": {
+			"post": {
+				"operationId": "post_api_v1_ssf_provider",
+				"summary": "Shared Signals receiver (VX7; RFC 8417 Security Event Tokens pushed per RFC 8935, Content-Type application/secevent+jwt): providers push security events about their users (google: the RISC stream of DBA's operator client). Events about a linked identity end its memberships' validity and require fresh confirmations (sessions or tokens revoked, credential change required) or revoke credentials relying on it (account disabled or purged); others are discarded. Always 202 with no body once the token verifies; 400 with err (invalid_request, invalid_issuer, invalid_audience, authentication_failed) otherwise.",
+				"x-access": "public",
+				"security": [],
+				"parameters": [
+					{
+						"name": "provider",
+						"in": "path",
+						"required": true,
+						"schema": {
+							"type": "string"
+						}
+					}
+				],
+				"responses": {
+					"200": {
+						"$ref": "#/components/responses/OK"
+					},
+					"400": {
+						"$ref": "#/components/responses/E400"
+					},
+					"401": {
+						"$ref": "#/components/responses/E401"
+					},
+					"402": {
+						"$ref": "#/components/responses/E402"
+					},
+					"403": {
+						"$ref": "#/components/responses/E403"
+					},
+					"404": {
+						"$ref": "#/components/responses/E404"
+					},
+					"409": {
+						"$ref": "#/components/responses/E409"
+					},
+					"429": {
+						"$ref": "#/components/responses/E429"
+					},
+					"503": {
+						"$ref": "#/components/responses/E503"
+					}
+				}
+			}
 		}
 	},
 	"components": {

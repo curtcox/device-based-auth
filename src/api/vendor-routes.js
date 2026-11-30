@@ -1,5 +1,5 @@
 import { AUTHENTICATED, PUBLIC, SESSION } from '../auth/scopes.js';
-import { assert } from '../utils/errors.js';
+import { assert, readText } from '../utils/errors.js';
 import { rpc } from '../utils/rpc.js';
 import { flagEnabled, providerStatus } from '../providers/registry.js';
 import { workloadDiscovery, workloadJwks } from '../services/workload-issuer.js';
@@ -7,6 +7,7 @@ import { links } from './links.js';
 import { trustPolicies, workloadToken } from './workload.js';
 import { identities, devLinkIdentity, devMembership } from './identities.js';
 import { groupInvites } from './group-invites.js';
+import { receiveSecurityEvent } from '../services/ssf.js';
 
 const V1 = '/api/v1';
 
@@ -40,7 +41,9 @@ export const VENDOR_ROUTES = [
   { method: 'POST', path: `${V1}/group-invites/settings`, access: SESSION, handler: 'group-invites' },
   { method: 'POST', path: `${V1}/group-invites/:id/mute`, access: SESSION, handler: 'group-invites' },
   { method: 'POST', path: `${V1}/group-invites/:id/answer`, access: AUTHENTICATED, handler: 'group-invites' },
-  { method: 'DELETE', path: `${V1}/group-invites/mutes/:id`, access: SESSION, handler: 'group-invites' }
+  { method: 'DELETE', path: `${V1}/group-invites/mutes/:id`, access: SESSION, handler: 'group-invites' },
+  // RFC 8935 push delivery of Security Event Tokens (VX7). Free: a bounded operator cost.
+  { method: 'POST', path: `${V1}/ssf/:provider`, access: PUBLIC, handler: 'ssf', free: true }
 ];
 
 export const VENDOR_HANDLERS = new Set(VENDOR_ROUTES.map(r => r.handler));
@@ -65,6 +68,11 @@ export async function handleVendor(route, request, env, auth) {
     case 'memberships': return rpc(env.ACCOUNTS, auth.account, 'list-memberships');
     case 'dev-roster': return devMembership(request, env);
     case 'group-invites': return groupInvites(route, request, env, auth);
+    case 'ssf': {
+      // RFC 8935: 202 with no body, whether or not any event was about a linked identity.
+      await receiveSecurityEvent(env, route.params.provider, (await readText(request, 16384)).trim());
+      return new Response(null, { status: 202 });
+    }
   }
   assert(false, 'not_found', 'Not found', 404);
 }

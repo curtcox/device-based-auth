@@ -24,6 +24,7 @@ import { AccountTrustPolicies } from './account/trust-policies.js';
 import { AccountConnectors } from './account/connectors.js';
 import { AccountIdentities } from './account/identities.js';
 import { AccountMemberships } from './account/memberships.js';
+import { AccountIdentitySignals } from './account/identity-signals.js';
 import { AccountGroupInvites } from './account/group-invites.js';
 import { cleanEmailAddress } from '../services/email.js';
 
@@ -272,7 +273,7 @@ export class AccountDO {
  * `this` bound to the AccountDO, as when they were written in one class: they are copied onto its
  * prototype so op_* dispatch, the alarm and tests find them on the object itself.
  */
-const OPERATION_GROUPS = [AccountAppBudgets, AccountJoined, AccountKeys, AccountCredentials, AccountNotices, AccountAuthorize, AccountGates, AccountGateDelivery, AccountSignIn, AccountReverify, AccountRecovery, AccountEmailAddress, AccountClerkLink, AccountCompaction, AccountEmail, AccountAddressLists, AccountLinks, AccountTrustPolicies, AccountConnectors, AccountIdentities, AccountMemberships, AccountGroupInvites];
+const OPERATION_GROUPS = [AccountAppBudgets, AccountJoined, AccountKeys, AccountCredentials, AccountNotices, AccountAuthorize, AccountGates, AccountGateDelivery, AccountSignIn, AccountReverify, AccountRecovery, AccountEmailAddress, AccountClerkLink, AccountCompaction, AccountEmail, AccountAddressLists, AccountLinks, AccountTrustPolicies, AccountConnectors, AccountIdentities, AccountMemberships, AccountIdentitySignals, AccountGroupInvites];
 for (const group of OPERATION_GROUPS) {
   for (const [name, descriptor] of Object.entries(Object.getOwnPropertyDescriptors(group.prototype))) {
     if (name === 'constructor') continue;

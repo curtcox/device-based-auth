@@ -165,6 +165,23 @@ decisions made while building (change them there if they turn out wrong).
   tokens keep only the claims their remaining grants ask for; unlinking revokes every credential
   carrying the identity (`subject_identities` on the record); the display is frozen at issuance
   (renewal does not refresh it). No new price: one more DO read inside `issue`'s worst case.
-- **Next (VX7)**: G6 roster adapters (wave 2); the SSF receiver.
+- **2026-11-29, SSF receiver (VX7).** `POST /api/v1/ssf/:provider` (PUBLIC, free, RFC 8935
+  push; `src/services/ssf.js`, `src/durable-objects/account/identity-signals.js`,
+  `src/ssf.test.js`) for any provider whose descriptor has an `ssf` block; Google's names the RISC
+  configuration (keys through `configuredJwks` in `src/services/oidc-keys.js`) and the operator
+  client ids in `GOOGLE_RISC_AUDIENCES` (unset: 404 `ssf_not_configured`). SETs without `exp` are
+  accepted (`verifyJwt` `requireExp: false`) if `iat` is within a day; each event is applied once
+  per `jti` (the identity keeps its last 32). Decisions: `sessions-revoked`, `tokens-revoked`,
+  `account-credential-change-required` and CAEP `session-revoked`/`credential-change` revoke
+  nothing: the identity's memberships stop counting now and credentials that may hold an
+  `orgs: true` confirmation must confirm again (`confirmed_until` = now), so offline acceptance ends
+  when the current confirmation expires; `account-disabled`/`account-purged` forget the identity's
+  memberships (which offboards) and revoke credentials carrying it as a subject, with a notice;
+  `account-enabled` is only audited; matching is by issuer + `sub` only, never email; the answer is
+  202 with no body whether or not anyone is linked. Not yet: registering the stream with Google
+  (needs the operator client, GO1/D35) and dropping stored vendor refresh tokens (none are stored
+  until wave 2's sign-in adapters).
+- **Next (VX7)**: G6 roster adapters (wave 2). **Next (VX6)**: inbound assertion exchange (maps
+  only to an existing linked identity with an existing connector record).
 - **Next (other)**: a live round trip with Claude; a live `setup-dba` run; the sibling half of the
   wave-0 proof once J9 exists.

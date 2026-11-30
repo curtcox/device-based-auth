@@ -12,11 +12,10 @@ const cache = new Map();
 
 function httpsIssuer(issuer) { return issuer.startsWith('https://') ? issuer : `https://${issuer}`; }
 
-async function load(issuer, fetcher) {
-  const base = httpsIssuer(issuer).replace(/\/$/, '');
-  const discovery = await vendorJson(fetcher, `${base}/.well-known/openid-configuration`);
+async function load(configuration, fetcher) {
+  const discovery = await vendorJson(fetcher, configuration);
   const jwksUri = discovery.jwks_uri;
-  // The issuer is on an adapter's allow-list, so its own discovery document is trusted for where its keys are.
+  // The configuration URL is on an adapter's allow-list, so it is trusted for where the keys are.
   assert(typeof jwksUri === 'string' && jwksUri.startsWith('https://'), 'issuer_unavailable', 'The issuer\'s jwks_uri is not https', 502);
   const jwks = await vendorJson(fetcher, jwksUri);
   assert(Array.isArray(jwks.keys) && jwks.keys.length <= 100, 'issuer_unavailable', 'The issuer\'s JWKS is malformed', 502);
@@ -24,24 +23,34 @@ async function load(issuer, fetcher) {
 }
 
 /**
- * The JWKS of an issuer. `kid` (from the token header) forces a refresh when it is not in the
- * cached set, at most once a minute.
- * @param {string} issuer
- * @param {{ fetcher: Function, kid?: string, now?: number }} options
+ * The JWKS named by a configuration document (OIDC discovery, RISC or SSF configuration). `kid`
+ * (from the token header) forces a refresh when it is not in the cached set, at most once a minute.
+ * @param {string} configuration the https URL of a document with `jwks_uri`
+ * @param {{ fetcher: Function, kid?: string, now?: number, label?: string }} options
  */
-export async function issuerJwks(issuer, { fetcher, kid, now = Date.now() }) {
-  const entry = cache.get(issuer);
+export async function configuredJwks(configuration, { fetcher, kid, now = Date.now(), label = configuration }) {
+  const entry = cache.get(configuration);
   const known = entry && entry.jwks.keys.some(k => k.kid === kid);
   if (entry && entry.at + TTL_MS > now && (known || kid === undefined || entry.at + REFRESH_MS > now)) return entry.jwks;
   try {
-    const jwks = await load(issuer, fetcher);
-    cache.set(issuer, { jwks, at: now });
+    const jwks = await load(configuration, fetcher);
+    cache.set(configuration, { jwks, at: now });
     return jwks;
   } catch (error) {
     if (entry && entry.at + TTL_MS > now) return entry.jwks;
-    if (error instanceof VendorError) assert(false, 'issuer_unavailable', `Could not read the keys of ${issuer}`, 502);
+    if (error instanceof VendorError) assert(false, 'issuer_unavailable', `Could not read the keys of ${label}`, 502);
     throw error;
   }
+}
+
+/**
+ * The JWKS of an OIDC issuer, through its discovery document.
+ * @param {string} issuer
+ * @param {{ fetcher: Function, kid?: string, now?: number }} options
+ */
+export function issuerJwks(issuer, options) {
+  const base = httpsIssuer(issuer).replace(/\/$/, '');
+  return configuredJwks(`${base}/.well-known/openid-configuration`, { ...options, label: issuer });
 }
 
 /** Tests: forget cached keys. */
