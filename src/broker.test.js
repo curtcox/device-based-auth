@@ -1,0 +1,123 @@
+import { describe, it, expect, beforeEach } from 'vitest';
+import { testEnv, call, newDevice, enroll, meter } from '../test-utils/env.js';
+import { fakeSts } from '../test-utils/fakes/sts.js';
+import { combineFetchers } from '../test-utils/fakes/oidc-issuer.js';
+import { ORIGIN } from '../test-utils/env.js';
+import { price, passesFloor } from './utils/pricing.js';
+import { OPERATIONS } from './utils/cost-policy.js';
+import { chooseLink, cleanBrokerRequest } from './services/broker.js';
+
+// STATUS B17 VX10: the model broker's core with the link payer, against the fake STS (VX14) and a
+// fake Anthropic Messages endpoint.
+
+let env; let sts; let vendorCalls; let vendorAnswer;
+beforeEach(async () => {
+  env = await testEnv();
+  env.PROVIDER_FLAGS = '{"anthropic_wif":true}';
+  sts = fakeSts({ issuer: `${ORIGIN}/workload`, jwks: async () => (await call(env, 'GET', '/workload/jwks.json')).body });
+  vendorCalls = [];
+  vendorAnswer = body => Response.json({ id: 'msg_1', type: 'message', model: body.model, content: [{ type: 'text', text: 'hi' }], usage: { input_tokens: 3, output_tokens: 1 } });
+  const messages = async (url, init) => {
+    if (String(url) !== 'https://api.anthropic.com/v1/messages') return null;
+    const body = JSON.parse(init.body); vendorCalls.push({ headers: init.headers, body });
+    return vendorAnswer(body);
+  };
+  env.PROVIDER_FETCH = combineFetchers(sts.fetcher, messages);
+  for (const who of ['alice', 'bob']) await call(env, 'POST', '/api/v1/dev/deposit', { auth: who, body: { amount_microdollars: 1_000_000 } });
+});
+
+async function liveLink(owner = 'alice', name = 'Claude') {
+  const link = (await call(env, 'POST', '/api/v1/links', { auth: owner, body: { provider: 'anthropic', name, target: { organization_id: 'org_abcd' } } })).body;
+  sts.rules.push({ provider: 'anthropic', exact: link.setup.subject });
+  expect((await call(env, 'POST', `/api/v1/links/${link.id}/verify`, { auth: owner })).body.status).toBe('live');
+  return link;
+}
+const ask = (body, auth = 'alice', headers = {}) => call(env, 'POST', '/api/v1/claude/messages', { auth, body, headers });
+const message = { model: 'claude-haiku-4-5', max_tokens: 100, messages: [{ role: 'user', content: 'Say hi' }] };
+const balance = async who => (await call(env, 'GET', '/api/v1/account', { auth: who })).body.balance_microdollars;
+
+describe('model broker (VX10)', () => {
+  it('forwards a Messages call through the account\'s Anthropic link and charges only the broker fee', async () => {
+    const link = await liveLink();
+    const before = await balance('alice');
+    const m = meter(env);
+    const answer = await ask({ ...message, link: link.id }, 'alice', { 'anthropic-version': '2023-06-01' });
+    expect(m.read().doRequests).toBeLessThanOrEqual(OPERATIONS.broker_fee.doRequests);
+    expect(m.read().rowWrites).toBeLessThanOrEqual(OPERATIONS.broker_fee.rowWrites);
+    expect(answer.status).toBe(200);
+    expect(answer.body.content[0].text).toBe('hi');
+    expect(answer.headers.get('DBA-Payer')).toBe('link');
+    expect(answer.headers.get('DBA-Link')).toBe(link.id);
+    expect(Number(answer.headers.get('DBA-Cost-Microdollars'))).toBe(price('broker_fee'));
+    expect(await balance('alice')).toBe(before - price('broker_fee'));
+    expect(vendorCalls).toHaveLength(1);
+    expect(vendorCalls[0].headers.Authorization).toMatch(/^Bearer anthropic-token-/);
+    expect(vendorCalls[0].headers['anthropic-version']).toBe('2023-06-01');
+    expect(vendorCalls[0].body).toEqual(message);
+    // With one live link the link may be left out.
+    expect((await ask(message)).status).toBe(200);
+  });
+
+  it('streams the vendor\'s answer through', async () => {
+    await liveLink();
+    vendorAnswer = () => new Response('event: message_start\ndata: {}\n\n', { headers: { 'Content-Type': 'text/event-stream' } });
+    const answer = await ask({ ...message, stream: true });
+    expect(answer.headers.get('Content-Type')).toBe('text/event-stream');
+    expect(answer.body).toContain('event: message_start');
+  });
+
+  it('refuses before charging: no payer, tools, bad bodies, another account\'s link', async () => {
+    const before = await balance('alice');
+    expect(await ask(message)).toMatchObject({ status: 402, body: { code: 'no_payer', payers_tried: ['link'] } });
+    expect((await ask({ ...message, tools: [{ name: 'x' }] })).body).toMatchObject({ code: 'tools_not_allowed', members: ['tools'] });
+    expect((await ask({ ...message, max_tokens: 1_000_000 })).body.code).toBe('invalid_max_tokens');
+    expect((await ask({ ...message, model: 'Bad Model' })).body.code).toBe('invalid_model');
+    const bobs = await liveLink('bob');
+    expect((await ask({ ...message, link: bobs.id })).body.code).toBe('link_not_found');
+    expect(await balance('alice')).toBe(before);
+    await liveLink('alice', 'one'); await liveLink('alice', 'two');
+    expect((await ask(message)).body.code).toBe('link_required');
+  });
+
+  it('a device may call only the models its grant names', async () => {
+    await liveLink();
+    const device = await newDevice();
+    const credential = (await enroll(env, 'alice', device, { aud: ['devicebasedauth.org'], grants: [{ actions: ['dba:models:invoke'], resources: ['claude/claude-haiku-*'] }] })).approve.body.credential;
+    const asDevice = async body => {
+      let answer = await call(env, 'POST', '/api/v1/claude/messages', { headers: await device.headers('POST', '/api/v1/claude/messages', credential), body });
+      const nonce = answer.headers.get('DPoP-Nonce');
+      if (answer.status === 401 && nonce) answer = await call(env, 'POST', '/api/v1/claude/messages', { headers: await device.headers('POST', '/api/v1/claude/messages', credential, nonce), body });
+      return answer;
+    };
+    const first = await asDevice(message);
+    expect(first.status, JSON.stringify(first.body)).toBe(200);
+    expect(await asDevice({ ...message, model: 'claude-opus-4-1' })).toMatchObject({ status: 403, body: { code: 'model_not_granted' } });
+    const other = (await call(env, 'POST', '/api/v1/keys', { auth: 'alice', body: { name: 'reader', scopes: ['credentials:read'] } })).body.secret;
+    expect((await call(env, 'POST', '/api/v1/claude/messages', { auth: `ApiKey ${other}`, body: message })).body.code).toBe('insufficient_scope');
+  });
+
+  it('maps vendor errors to the VX1 shape; the fee stands', async () => {
+    await liveLink();
+    vendorAnswer = () => Response.json({ type: 'error', error: { type: 'invalid_request_error', message: 'messages: at least one message is required' } }, { status: 400 });
+    const before = await balance('alice');
+    expect(await ask(message)).toMatchObject({ status: 400, body: { code: 'anthropic_400', error: 'messages: at least one message is required', anthropic: { type: 'error' } } });
+    vendorAnswer = () => Response.json({ error: { message: 'bad token' } }, { status: 401 });
+    expect((await ask(message)).status).toBe(502);
+    expect(await balance('alice')).toBe(before - 2 * price('broker_fee'));
+  });
+
+  it('waits on D37 outside local mode; quotes its fee; passes the floor', async () => {
+    expect((await call(env, 'POST', '/api/v1/claude/messages?dry_run=1', { auth: 'alice', body: message })).body).toMatchObject({ dry_run: true, price_microdollars: price('broker_fee') });
+    const key = (await call(env, 'POST', '/api/v1/keys', { auth: 'alice', body: { name: 'site', scopes: ['models:invoke'] } })).body.secret;
+    expect((await call(env, 'POST', '/api/v1/claude/messages', { auth: `ApiKey ${key}`, body: message })).body.code).toBe('no_payer');
+    expect((await call({ ...env, ENVIRONMENT: 'production' }, 'POST', '/api/v1/claude/messages', { auth: `ApiKey ${key}`, body: message })).status).toBe(503);
+    expect(passesFloor('broker_fee')).toBe(true);
+  });
+
+  it('chooses links and cleans bodies as pure functions', () => {
+    const l = (id, status = 'live', provider = 'anthropic', operations = ['messages']) => ({ id, status, provider, operations });
+    expect(chooseLink('claude', [l('a', 'verifying'), l('b')]).id).toBe('b');
+    expect(() => chooseLink('claude', [l('g', 'live', 'google', ['vertex'])], 'g')).toThrow(/cannot serve/);
+    expect(cleanBrokerRequest('claude', { ...message, link: 'lnk_0123456789ABCDEF' })).toMatchObject({ link: 'lnk_0123456789ABCDEF', body: message });
+  });
+});

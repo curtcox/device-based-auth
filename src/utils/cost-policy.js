@@ -197,6 +197,12 @@ export const OPERATIONS = Object.freeze({
   // 124 KB of its answer (~8 ms). The site's own work is the site's. An agent key's HMAC check is
   // cheaper than the token's ES256 verify.
   gateway_call: { workerRequests: 2, doRequests: 1, rowWrites: 3, cpuMs: 12, storageKBMonths: 0, r2ClassA: 0 },
+  // broker_fee (VX10, one model call through a link): link_token's worst case (the account's
+  // operation also lists its links, up to 50 small rows read, ~2 ms) plus the vendor subrequest
+  // (counted as a request), JSON.stringify of up to 1 MiB of request (~6 ms) and the streamed
+  // answer passed through (no CPU per byte beyond the copy, ~2 ms). Tokens are the link owner's
+  // own vendor bill. Members: claude_broker (Anthropic link); later openai_broker, foundry, gemini.
+  broker_fee: withNonceChallenge({ workerRequests: 2, doRequests: 2, rowWrites: 5, cpuMs: 28, storageKBMonths: 0, r2ClassA: 0 }),
   workload_exchange: { workerRequests: 4, doRequests: 23, rowWrites: 30, cpuMs: 98, storageKBMonths: 6 * 13, r2ClassA: 1 }
 });
 

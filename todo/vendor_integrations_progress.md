@@ -282,6 +282,28 @@ decisions made while building (change them there if they turn out wrong).
   balances-and-spend skill names it. Decision: `quote_plan` is not built, because the sites' MCP
   tools have no common dry-run argument (only subetha's `estimate_cost` and cronly's `quote`); it
   waits on a J8 convention for dry runs over MCP.
+- **2026-11-30, model broker core with the link payer (VX10, AN7 link part).**
+  `POST /api/v1/claude/messages` (`src/api/broker.js`, `src/services/broker.js`,
+  `op_broker_token` in `account/links.js`, `src/broker.test.js`): Anthropic's Messages body plus
+  an optional `link`; the account's live Anthropic link (the one named, else the only one that
+  serves the family; 402 `no_payer` with `payers_tried`, 409 `link_required`) mints its cached
+  vendor token and the call goes to `api.anthropic.com` with it; the answer is Anthropic's,
+  streamed when asked, with `DBA-Payer`, `DBA-Link`, `DBA-Cost-Microdollars`; vendor errors in the
+  VX1 shape (`anthropic_<status>`; the link's 401/403 become 502). One charge, `broker_fee`
+  (20 µ$ D37 proposal, floor 12; 503 until settled), which covers the link token, so the call is
+  not also charged `link_token`; refusals before the vendor call cost nothing, the fee stands once
+  the vendor is called. Families are data (`FAMILIES`: vendor, forbidden members, routes per link
+  provider), so OpenAI, Gemini, Foundry and Vertex are table rows. Decisions: no new grant
+  vocabulary yet; access is a new DBA scope `models:invoke` (action `dba:models:invoke`), whose
+  `resources` name models as `<family>/<model>` globs (checked in the handler, since the router's
+  scope check has no resource, so the route is declared AUTHENTICATED); the plan's grant fields
+  (`models`, `max_tokens`, `tools`, `billing`) wait until a second payer needs them, and until then
+  `tools`, `tool_choice`, `mcp_servers`, `container` and `metadata` are refused and `max_tokens`
+  is capped at 64,000; the `anthropic-version` header is passed through, `anthropic-beta` is not.
+  Not yet: the `balance` and `linked` payers (wave 2, D26), the per-account HMAC end-user id
+  (operator-paid only), Foundry and Vertex routes, the OpenAI and Gemini families, the broker
+  ledger's token counts (the vendor bills the user's own organization on a link), cronly `ai`
+  and `agent_session`, spend rows.
 - **Next (VX7)**: G6 roster adapters (wave 2). **Next (VX6/AN10, VX8)**: live round trips with
   Claude (EMA, the gateway); validating the plugin builds with each vendor's tools.
 - **Next (other)**: a live round trip with Claude; a live `setup-dba` run; the sibling half of the

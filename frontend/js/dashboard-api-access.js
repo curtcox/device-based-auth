@@ -17,7 +17,8 @@ const SCOPES = {
   'credentials:revoke': 'Revoke credentials and devices.',
   'audiences:read': 'Read registered audiences.',
   'audiences:write': 'Register and change audiences you own.',
-  authorize: 'Ask for online authorization decisions for audiences you own (paid from the balance).'
+  authorize: 'Ask for online authorization decisions for audiences you own (paid from the balance).',
+  'models:invoke': 'Call AI models through your provider links (the broker fee is paid from the balance).'
 };
 
 const DEVICE_KINDS = ['browser', 'phone', 'desktop', 'server', 'cli', 'agent', 'iot', 'other'];

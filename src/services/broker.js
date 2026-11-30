@@ -1,0 +1,98 @@
+/**
+ * The model broker core (STATUS B17 VX10, todo/vendor_integrations.md §4 VX10,
+ * todo/anthropic_integration.md §11.2): sites and devices call a model family through DBA, which
+ * checks the grant, picks the payer, charges its fee and forwards the request; no prompt or output
+ * is logged or stored.
+ *
+ * Wave 1 serves the `link` payer only: the account's own provider link (VX2) whose adapter can
+ * serve the family, so the vendor bills the user's own organization and DBA charges only
+ * `broker_fee`. Linked billing (AN7) and the operator-paid `balance` payer are wave 2 (D26, D29,
+ * D35). Families and routes are data here, so OpenAI and Gemini, and Claude through Foundry or
+ * Vertex, are additions to FAMILIES rather than new handlers.
+ */
+import { assert } from '../utils/errors.js';
+
+/** Grant action for every broker call: `dba:models:invoke`, its resource `<family>/<model>`. */
+export const BROKER_SCOPE = 'models:invoke';
+/** The largest `max_tokens` (or equivalent) a call may ask for. */
+export const BROKER_MAX_TOKENS = 64_000;
+/** Request bodies above this are refused (long documents belong in a vendor Files API). */
+export const BROKER_MAX_BODY = 1024 * 1024;
+const MODEL = /^[a-z0-9][a-z0-9.:@_-]{0,99}$/;
+const LINK_ID = /^lnk_[0-9A-Z]{16}$/;
+
+/**
+ * Model families: per link provider, the link operation that pays, the vendor URL and headers,
+ * and the body members a call may not carry (tools and server-side execution are off until a
+ * grant can name them, VX10 hygiene).
+ */
+export const FAMILIES = Object.freeze({
+  claude: {
+    vendor: 'anthropic',
+    forbidden: ['tools', 'tool_choice', 'mcp_servers', 'container', 'metadata'],
+    maxTokens: body => body.max_tokens,
+    routes: {
+      anthropic: {
+        operation: 'messages',
+        url: () => 'https://api.anthropic.com/v1/messages',
+        headers: (token, request) => ({ Authorization: `Bearer ${token}`, 'anthropic-version': versionHeader(request) })
+      }
+    }
+  }
+});
+
+function versionHeader(request) {
+  const asked = request.headers.get('anthropic-version');
+  return asked && /^\d{4}-\d{2}-\d{2}$/.test(asked) ? asked : '2023-06-01';
+}
+
+/** The grant resource a call names: `claude/claude-sonnet-4-5`. */
+export const brokerResource = (family, model) => `${family}/${model}`;
+
+/**
+ * Check a broker request body for a family: { model, link?, body } where body is what goes to the
+ * vendor (without `link`). Refuses tools and other server-side features, and oversized outputs.
+ */
+export function cleanBrokerRequest(family, input) {
+  const spec = FAMILIES[family];
+  assert(input && typeof input === 'object' && !Array.isArray(input), 'invalid_request', 'The body must be a JSON object');
+  const { link, ...body } = input;
+  assert(typeof body.model === 'string' && MODEL.test(body.model), 'invalid_model', 'model must name a model, e.g. claude-sonnet-4-5');
+  const max = spec.maxTokens(body);
+  assert(Number.isSafeInteger(max) && max >= 1 && max <= BROKER_MAX_TOKENS, 'invalid_max_tokens', `max_tokens must be a whole number from 1 to ${BROKER_MAX_TOKENS}`);
+  const forbidden = spec.forbidden.filter(k => body[k] !== undefined);
+  assert(!forbidden.length, 'tools_not_allowed', `The broker does not forward ${forbidden.join(', ')} yet: tools and server-side features are off until a grant can allow them`, 400, { members: forbidden });
+  assert(body.stream === undefined || typeof body.stream === 'boolean', 'invalid_request', 'stream must be true or false');
+  assert(link === undefined || (typeof link === 'string' && LINK_ID.test(link)), 'invalid_link', 'link must be a link id (lnk_…)');
+  return { model: body.model, link, body };
+}
+
+/**
+ * The link that pays: the one asked for, else the account's only live link that serves the family.
+ * `links` is the account's list (GET /api/v1/links items).
+ */
+export function chooseLink(family, links, asked) {
+  const serving = links.filter(l => Object.hasOwn(FAMILIES[family].routes, l.provider) && l.operations.includes(FAMILIES[family].routes[l.provider].operation));
+  if (asked) {
+    const link = links.find(l => l.id === asked);
+    assert(link, 'link_not_found', 'No link with that id on this account', 404);
+    assert(serving.includes(link), 'link_cannot_serve', `That link cannot serve ${family} models (it is a ${link.provider} link for ${link.operations.join(', ')})`, 409);
+    return link;
+  }
+  const live = serving.filter(l => l.status === 'live');
+  assert(live.length, 'no_payer', `No live link can pay for ${family} models. Link your ${FAMILIES[family].vendor} organization on the Sites page (operator-paid calls are not offered yet)`, 402, { payers_tried: ['link'] });
+  assert(live.length === 1, 'link_required', `More than one link can serve ${family} models; name one in "link"`, 409, { links: live.map(l => l.id) });
+  return live[0];
+}
+
+/**
+ * A vendor's non-2xx answer in the VX1 error shape: { error, code: "<vendor>_<status>", <vendor>: {…} }.
+ * The vendor's own message is kept (it is about the caller's request), its status too, except
+ * that 401/403 (the link's token) become 502: the caller's credential was fine.
+ */
+export function vendorError(vendor, status, text) {
+  let detail;
+  try { detail = JSON.parse(text); } catch { detail = { message: String(text).slice(0, 500) }; }
+  const message = detail?.error?.message ?? detail?.message ?? `${vendor} answered HTTP ${status}`;
+  return { status: status === 401 || status === 403 ? 502 : status, body: { error: String(message).slice(0, 500), code: `${vendor}_${status}`, [vendor]: detail } };
+}

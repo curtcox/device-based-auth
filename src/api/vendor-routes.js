@@ -10,6 +10,7 @@ import { groupInvites } from './group-invites.js';
 import { receiveSecurityEvent } from '../services/ssf.js';
 import { assertionIssuers, emaSetup } from './assertion-issuers.js';
 import { gateway, gatewayResourceMetadata, gatewayPolicyRoute, agentKeys } from './gateway.js';
+import { brokerCall } from './broker.js';
 
 const V1 = '/api/v1';
 
@@ -58,6 +59,9 @@ export const VENDOR_ROUTES = [
   { method: 'GET', path: `${V1}/agent-keys`, access: 'credentials:read', handler: 'agent-keys' },
   { method: 'POST', path: `${V1}/agent-keys`, access: SESSION, handler: 'agent-keys', billable: 'issue' },
   { method: 'POST', path: `${V1}/agent-keys/:cid/renew`, access: SESSION, handler: 'agent-keys', billable: 'renew' },
+  // The model broker (VX10): a model family's API through the account's own provider link. Access
+  // is the scope models:invoke, checked by the handler against the request's model (api/broker.js).
+  { method: 'POST', path: `${V1}/claude/messages`, access: AUTHENTICATED, handler: 'broker', family: 'claude', billable: 'broker_fee', d37: true },
   // RFC 8935 push delivery of Security Event Tokens (VX7). Free: a bounded operator cost.
   { method: 'POST', path: `${V1}/ssf/:provider`, access: PUBLIC, handler: 'ssf', free: true }
 ];
@@ -90,6 +94,7 @@ export async function handleVendor(route, request, env, auth) {
     case 'gateway-resource': return gatewayResourceMetadata(env);
     case 'gateway-policy': return gatewayPolicyRoute(request);
     case 'agent-keys': return agentKeys(route, request, env, auth);
+    case 'broker': return brokerCall(route, request, env, auth);
     case 'ssf': {
       // RFC 8935: 202 with no body, whether or not any event was about a linked identity.
       await receiveSecurityEvent(env, route.params.provider, (await readText(request, 16384)).trim());

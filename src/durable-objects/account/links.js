@@ -6,6 +6,7 @@ import { scheduleCompaction } from './shared.js';
 import { linkAdapter } from '../../providers/links/index.js';
 import { VendorError } from '../../providers/links/http.js';
 import { flagEnabled } from '../../providers/registry.js';
+import { chooseLink, FAMILIES } from '../../services/broker.js';
 import { mintWorkloadJwt, workloadIssuer, linkSubject, probeSubject, MAX_SUBJECT_BYTES } from '../../services/workload-issuer.js';
 
 export const MAX_LINKS = 50;
@@ -147,7 +148,17 @@ export class AccountLinks {
    * The link token service: a vendor access token for one operation the link allows, minted,
    * exchanged and cached for the token's lifetime. Charges `price` (link_token) on success only.
    */
-  async op_link_token({ id, operation, price }, now) {
+  /**
+   * The model broker's payer (VX10): the link asked for, or the account's only live link serving
+   * the family, and its vendor token for the family's operation, charged `price` as broker_fee.
+   */
+  async op_broker_token({ family, link, price }, now) {
+    const chosen = chooseLink(family, (await this.op_list_links()).items, link);
+    const answer = await this.op_link_token({ id: chosen.id, operation: FAMILIES[family].routes[chosen.provider].operation, price, kind: 'broker_fee' }, now);
+    return { ...answer, provider: chosen.provider };
+  }
+
+  async op_link_token({ id, operation, price, kind = 'link_token' }, now) {
     const link = await this.storage.get(linkKey(id));
     assert(link, 'not_found', 'Link not found', 404);
     const adapter = linkAdapter(link.provider);
@@ -171,7 +182,7 @@ export class AccountLinks {
       cached = { access_token: token.access_token, until: now + token.expires_in * 1000 };
       this.linkTokens().set(cacheKey, cached);
     }
-    const paid = await this.tx(tx => charge(tx, { kind: 'link_token', amount: price, aggregate: true }, now));
+    const paid = await this.tx(tx => charge(tx, { kind, amount: price, aggregate: true }, now));
     return { access_token: cached.access_token, token_type: 'Bearer', expires_in: Math.floor((cached.until - now) / 1000), provider: link.provider, operation, link: id, cost_microdollars: paid.charged, balance_microdollars: paid.balance_microdollars };
   }
 
