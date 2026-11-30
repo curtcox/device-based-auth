@@ -35,8 +35,35 @@ export const gatewayMetadataUrl = env => `${env.APP_ORIGIN}/.well-known/oauth-pr
 const read = { readOnlyHint: true, destructiveHint: false, idempotentHint: true, openWorldHint: false };
 /** Tools only the gateway can answer; free of site calls. */
 export const COMPOSITE_TOOLS = Object.freeze([
-  { name: 'explain_setup', title: 'Explain setup', description: 'What this connection can do: the sites it reaches, the actions granted on each, when it expires, and the sites it does not reach yet (connect them again through the consent screen, or ask the owner for a wider agent key).', inputSchema: { type: 'object', properties: {}, additionalProperties: false }, annotations: read, third_party_content: [] }
+  { name: 'explain_setup', title: 'Explain setup', description: 'What this connection can do: the sites it reaches, the actions granted on each, when it expires, and the sites it does not reach yet (connect them again through the consent screen, or ask the owner for a wider agent key).', inputSchema: { type: 'object', properties: {}, additionalProperties: false }, annotations: read, third_party_content: [] },
+  { name: 'joined_balances', title: 'Joined balances', description: 'Every reached site\'s balance in one answer: calls each site\'s own balance tool this connection is granted (one gateway call each) and lists the sites it could not ask, with why.', inputSchema: { type: 'object', properties: {}, additionalProperties: false }, annotations: { ...read, openWorldHint: true }, third_party_content: [] }
 ]);
+
+/** The sites' balance tools a record may call: reached and with every scope the tool needs. */
+export function balanceTools(record) {
+  const granted = new Set(record.grants.flatMap(g => g.actions));
+  return GATEWAY_SITE_TOOLS.filter(t => t.tool === 'balance' && record.aud.includes(t.site) && t.scopes.every(s => granted.has(s)));
+}
+
+/** A site tool's result as data: its structured content, else its text parsed as JSON, else the text. */
+function resultData(result) {
+  if (result.structuredContent !== undefined) return result.structuredContent;
+  const text = (result.content || []).filter(c => c.type === 'text').map(c => c.text).join('');
+  try { return JSON.parse(text); } catch { return text; }
+}
+
+/**
+ * joined_balances: each callable balance tool, in parallel, and why the other sites were not
+ * asked (not reached, no balance tool, or the scope not granted). The caller has paid one
+ * gateway_call per tool called.
+ */
+export async function joinedBalances(env, account, record, tools = balanceTools(record)) {
+  const answers = await Promise.all(tools.map(t => callSiteTool(env, account, record, t, {})));
+  const sites = FIRST_PARTY.filter(s => s.namespace !== 'dba').map(s => s.name);
+  const asked = tools.map((t, i) => ({ site: t.site, ...(answers[i].isError ? { error: resultData(answers[i])?.error ?? 'error' } : { balance: resultData(answers[i]) }) }));
+  const why = site => !record.aud.includes(site) ? 'not connected' : !GATEWAY_SITE_TOOLS.some(t => t.site === site && t.tool === 'balance') ? 'the site has no balance tool' : 'balance read not granted';
+  return { sites: asked, not_asked: sites.filter(n => !tools.some(t => t.site === n)).map(site => ({ site, reason: why(site) })) };
+}
 
 const listed = ({ name, title, description, inputSchema, annotations }) => ({ name, title, description, inputSchema, annotations: { title, ...annotations } });
 

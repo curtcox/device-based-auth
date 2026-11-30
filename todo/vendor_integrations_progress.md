@@ -243,7 +243,7 @@ decisions made while building (change them there if they turn out wrong).
   callers (PUBLIC route) so its tokens never act as API keys; agent keys are opaque HMAC tokens
   checked against the record rather than long-lived bearer JWTs the sites would accept offline,
   so the sites taking them directly is a sibling pass (introspection or exchange) still to
-  design. Not yet: `quote_plan` and `joined_balances` composites, MCP tasks for long calls, the
+  design. Not yet: `quote_plan` and `joined_balances` composites (joined_balances done below), MCP tasks for long calls, the
   four plugin builds, vault and Codex network-secret recipes (docs samples), CLI `dba agent-key`.
 - **2026-11-30, plugin builds (VX8, AN4/OA3/MS7/GO7).** Source in `packages/plugin/`
   (`plugin.json`, five host-neutral skills: connect-the-sites, balances-and-spend,
@@ -273,6 +273,15 @@ decisions made while building (change them there if they turn out wrong).
   `frontend/tests/dashboard.spec.js` checks the key is refused as a bearer at the API.
   Decision: no `dba agent-key` CLI command, since creating one needs a recent dashboard sign-in
   and listing is already `GET /api/v1/agent-keys`.
+- **2026-11-30, `joined_balances` on the gateway (VX8, AN3).** A composite tool
+  (`balanceTools`, `joinedBalances` in `src/services/gateway.js`): every reached site's own
+  `balance` tool the record has every scope for, called in parallel, with `not_asked` naming the
+  others and why (not connected, no balance tool, not granted). Priced as a read plus one
+  `gateway_call` per site asked, charged together before any call (no new operation, so no new
+  counts). subetha has no balance tool in its catalog, so it is always `not_asked`. The
+  balances-and-spend skill names it. Decision: `quote_plan` is not built, because the sites' MCP
+  tools have no common dry-run argument (only subetha's `estimate_cost` and cronly's `quote`); it
+  waits on a J8 convention for dry runs over MCP.
 - **Next (VX7)**: G6 roster adapters (wave 2). **Next (VX6/AN10, VX8)**: live round trips with
   Claude (EMA, the gateway); validating the plugin builds with each vendor's tools.
 - **Next (other)**: a live round trip with Claude; a live `setup-dba` run; the sibling half of the

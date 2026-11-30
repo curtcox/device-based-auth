@@ -7,7 +7,7 @@ import { requireRecentSignIn } from '../auth/reverify.js';
 import { allocateStatus } from '../services/credentials.js';
 import { CONNECTOR_SITES, connectorActions } from '../services/connectors.js';
 import { issuerName } from '../services/issuer.js';
-import { AGENT_KEY_PREFIX, COMPOSITE_TOOLS, GATEWAY_SITE_TOOLS, callSiteTool, explainSetup, gatewayCaller, gatewayMetadataUrl, gatewayPolicy, gatewayResource, gatewayTools } from '../services/gateway.js';
+import { AGENT_KEY_PREFIX, COMPOSITE_TOOLS, GATEWAY_SITE_TOOLS, balanceTools, callSiteTool, explainSetup, gatewayCaller, joinedBalances, gatewayMetadataUrl, gatewayPolicy, gatewayResource, gatewayTools } from '../services/gateway.js';
 
 const JSON_HEADERS = { 'Content-Type': 'application/json', 'Cache-Control': 'no-store' };
 const rpcReply = (id, result) => new Response(JSON.stringify({ jsonrpc: '2.0', id, result }), { headers: JSON_HEADERS });
@@ -24,7 +24,8 @@ export function gatewayResourceMetadata(env) {
 
 /**
  * POST /mcp/all (STATUS B17 VX8): stateless Streamable HTTP. initialize and ping check only the
- * token's signature; tools/list and explain_setup check the record and cost a read; a site tool
+ * token's signature; tools/list and explain_setup check the record and cost a read (joined_balances
+ * too, plus one gateway_call per site it asks); a site tool
  * checks the record, charges gateway_call, then proxies (the charge stands if the site fails).
  */
 export async function gateway(request, env) {
@@ -52,6 +53,18 @@ export async function gateway(request, env) {
   }
   const { record } = found;
   if (message.method === 'tools/list') return rpcReply(message.id, { tools: gatewayTools(record) });
+  if (name === 'joined_balances') {
+    // One gateway_call per site asked, charged together before any site is called.
+    const tools = balanceTools(record);
+    if (tools.length) {
+      try { await rpc(env.ACCOUNTS, caller.account, 'charge', { kind: 'gateway_call', amount: price('gateway_call') * tools.length, aggregate: true }); } catch (error) {
+        if (error instanceof ApiError && error.status === 402) return rpcReply(message.id, { content: [{ type: 'text', text: JSON.stringify({ error: error.message, code: error.code }) }], isError: true });
+        throw error;
+      }
+    }
+    const balances = await joinedBalances(env, caller.account, record, tools);
+    return rpcReply(message.id, { content: [{ type: 'text', text: JSON.stringify(balances) }], structuredContent: balances, isError: false });
+  }
   if (!siteTool) return rpcReply(message.id, { content: [{ type: 'text', text: JSON.stringify(explainSetup(record)) }], structuredContent: explainSetup(record), isError: false });
   if (!record.aud.includes(siteTool.site)) return rpcReply(message.id, { content: [{ type: 'text', text: JSON.stringify({ error: `This connection does not reach ${siteTool.site}; connect it through the consent screen first` }) }], isError: true });
   const args = message.params?.arguments ?? {};

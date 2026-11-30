@@ -10,8 +10,9 @@ permission operations, including each gateway call.
 
 ## Steps
 
-1. `hashbin_balance` and `cronly_balance` read those sites' balances (cronly's includes money held
-   for runs in progress).
+1. `joined_balances` reads every balance this connection may read in one call (one gateway call
+   per site) and says why any site was left out. `hashbin_balance` and `cronly_balance` read one
+   site each (cronly's includes money held for runs in progress).
 2. `explain_setup` says which sites this connection reaches and what it may do there.
 3. Compare the balances with the prices you were quoted (`cronly_quote`, `subetha_estimate_cost`)
    and tell the owner before a task would use most of a balance.

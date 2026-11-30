@@ -60,7 +60,7 @@ describe('gateway connector (VX8)', () => {
     expect(decodeJws(tokens.access_token).payload).toMatchObject({ aud: GATEWAY, sub: 'alice', client_id: CLIENT });
     expect((await rpc(tokens.access_token, 'initialize')).body.result.serverInfo.name).toBe('devicebasedauth-gateway');
     const listed = (await rpc(tokens.access_token, 'tools/list')).body.result.tools.map(t => t.name);
-    expect(listed).toEqual(['explain_setup', ...GATEWAY_SITE_TOOLS.map(t => t.name)]);
+    expect(listed).toEqual(['explain_setup', 'joined_balances', ...GATEWAY_SITE_TOOLS.map(t => t.name)]);
     expect(listed).toContain('hashbin_balance');
     const before = (await call(env, 'GET', '/api/v1/account', { auth: 'alice' })).body.balance_microdollars;
     const m = meter(env);
@@ -94,6 +94,23 @@ describe('gateway connector (VX8)', () => {
     expect((await call(env, 'DELETE', `/api/v1/credentials/${cid}`, { auth: 'alice' })).status).toBe(200);
     expect((await rpc(refreshed.body.access_token, 'tools/list')).status).toBe(401);
     expect((await connect('nothing:here').catch(() => null))).toBeNull();
+  });
+
+  it('joined_balances asks each granted balance tool, charges one gateway call each and says why others were not asked', async () => {
+    const tokens = await connect('hashbin:balance:read cronly:read subetha:publish');
+    siteAnswer = body => Response.json({ jsonrpc: '2.0', id: body.id, result: body.params.name === 'balance' && siteCalls.at(-1).url.includes('hashbin')
+      ? { content: [{ type: 'text', text: '{"balance_microdollars":5}' }], isError: false }
+      : { content: [{ type: 'text', text: '{"error":"down for maintenance"}' }], isError: true } });
+    const before = (await call(env, 'GET', '/api/v1/account', { auth: 'alice' })).body.balance_microdollars;
+    const answer = (await callTool(tokens.access_token, 'joined_balances')).structuredContent;
+    expect(siteCalls.map(c => new URL(c.url).host).sort()).toEqual(['cronly.org', 'hashbin.org']);
+    expect(answer.sites).toEqual([{ site: 'hashbin.org', balance: { balance_microdollars: 5 } }, { site: 'cronly.org', error: 'down for maintenance' }]);
+    expect(answer.not_asked).toEqual([{ site: 'subetha.us', reason: 'the site has no balance tool' }]);
+    expect((await call(env, 'GET', '/api/v1/account', { auth: 'alice' })).body.balance_microdollars).toBe(before - price('read') - 2 * price('gateway_call'));
+    const narrow = await connect('hashbin:content:write', 'bob');
+    siteCalls = [];
+    expect((await callTool(narrow.access_token, 'joined_balances')).structuredContent.not_asked.map(n => n.reason)).toEqual(['balance read not granted', 'not connected', 'not connected']);
+    expect(siteCalls).toHaveLength(0);
   });
 
   it('caps result size, reads event streams and reports unreachable sites as tool errors', async () => {
