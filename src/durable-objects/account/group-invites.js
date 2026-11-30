@@ -1,0 +1,200 @@
+import { assert } from '../../utils/errors.js';
+import { randomId } from '../../utils/ids.js';
+import { rpc } from '../../utils/rpc.js';
+import { noticeText } from '../../services/push.js';
+import { gateKey } from '../gates.js';
+import { requestKey } from '../gate-requests.js';
+
+/**
+ * Group gate invites (STATUS B17 VX7, todo/group_gate.md §4.1–§4.2, G3). Both halves are mixed
+ * into AccountDO (account-do.js):
+ *
+ * - **The asking account (A)**: after a request naming a group gate opens, find the gate's
+ *   eligible approvers (the roster's live members of the group, mapped through the registry to
+ *   the DBA accounts that linked them, minus A when `exclude_owner`) and invite up to
+ *   GROUP_INVITE_LIMITS.fanout of them, a random sample when there are more. The gate's delivery
+ *   becomes "failed" when nobody could be invited, so its entry waits for its timeout.
+ * - **An invited account (B)**: accept or drop the invite (invites off, the asker muted, per-
+ *   approver rate limits), store it until its deadline and tell B's browsers.
+ *
+ * A never learns who was invited (only who answers, G4); B never learns who else was.
+ */
+export const GROUP_INVITE_LIMITS = Object.freeze({ fanout: 25, perHour: 30, perHourFromOne: 10, live: 200, mutes: 100 });
+const HOUR = 3600000;
+const SETTINGS = 'group-invites:settings';
+const RATE = 'group-invites:rate';
+const inviteKey = id => `ginv:${id}`;
+const muteKey = account => `gmute:${account}`;
+
+/** Group gates of a request still to be fanned out. */
+export const groupTargets = req => req.entries.flatMap((e, i) => e.gates.filter(g => g.kind === 'group' && g.state === 'sent' && !g.invites).map(g => ({ entry: i, gate: g.id })));
+
+export class AccountGroupInvites {
+  // ---- The asking account ------------------------------------------------------
+
+  /** Invite the eligible members of each group gate of a new request (after the response). */
+  async sendGroupInvites(id, account) {
+    const req = await this.storage.get(requestKey(id));
+    if (!req || req.unpaid) return;
+    const results = [];
+    for (const { entry, gate: gateId } of groupTargets(req)) {
+      const gate = await this.storage.get(gateKey(gateId));
+      if (!gate) continue;
+      const now = Date.now();
+      // Someone who has left the organisation cannot keep asking its people (decision 4).
+      const asker = await this.groupAsker(gate, now);
+      if (!asker) { results.push({ entry, gate: gateId, invitees: [], reason: 'not_a_member' }); continue; }
+      const chosen = sample(await this.groupEligible(gate, account), GROUP_INVITE_LIMITS.fanout);
+      const e = req.entries[entry];
+      const invite = {
+        from_account: account, request: req.id, entry, gate: gateId, asker, label: gate.label, provider: gate.provider, org: gate.org, ...(gate.group ? { group: gate.group } : {}), n: gate.n,
+        purpose: req.purpose, action: req.action, resource: req.resource, audience: req.audience, device_name: req.device_name, deadline: e.deadline
+      };
+      const sent = await Promise.all(chosen.map(c => rpc(this.env.ACCOUNTS, c.account, 'group-invite', { ...invite, identity: c.identity }).then(r => r.invite ? { account: c.account, identity: c.identity, invite: r.invite } : null, () => null)));
+      const invitees = sent.filter(Boolean);
+      results.push({ entry, gate: gateId, invitees, dropped: chosen.length - invitees.length, reason: chosen.length ? (invitees.length ? null : 'nobody_reachable') : 'no_eligible_members' });
+    }
+    if (!results.length) return;
+    await this.tx(async tx => {
+      const fresh = await tx.get(requestKey(id));
+      if (!fresh) return;
+      for (const r of results) {
+        const g = fresh.entries[r.entry].gates.find(x => x.id === r.gate);
+        if (!g || g.state !== 'sent') continue;
+        // Kept for G4 (counting answers, settle notices); never shown to A (visibleRequest).
+        g.invites = { invitees: r.invitees, dropped: r.dropped ?? 0 };
+        g.approvals = [];
+        if (!r.invitees.length) { g.state = 'failed'; g.reason = r.reason; }
+      }
+      await tx.put(requestKey(id), fresh);
+    });
+  }
+
+  /**
+   * How A appears to invitees: A's own linked identity at the gate's vendor that is a live member
+   * of its organisation ({ provider, subject, display }), or null when A has none any more.
+   */
+  async groupAsker(gate, now) {
+    const records = [...(await this.storage.list({ prefix: 'mbr:' })).values()].filter(r => r.provider === gate.provider && r.org === gate.org && r.group === undefined && r.member && r.expires_at > now);
+    for (const identity of (await this.storage.list({ prefix: 'idn:' })).values()) {
+      if (records.some(r => r.identity === identity.id)) return { provider: identity.provider, subject: identity.subject, display: identity.display ?? {} };
+    }
+    return null;
+  }
+
+  /** The accounts that may approve for a group gate: [{ account, identity }], one per account. */
+  async groupEligible(gate, account) {
+    const { members } = await rpc(this.env.ROSTERS, `${gate.provider}|${gate.org}`, 'roster-members', { group: gate.group ?? '' });
+    if (!members.length) return [];
+    const { accounts } = await rpc(this.env.REGISTRY, 'global', 'identity-accounts', { keys: members.map(m => m.identity) });
+    const seen = new Map();
+    for (const m of members) {
+      const owner = accounts[m.identity];
+      if (!owner || seen.has(owner) || (gate.exclude_owner && owner === account)) continue;
+      seen.set(owner, { account: owner, identity: m.identity });
+    }
+    return [...seen.values()];
+  }
+
+  // ---- An invited account ------------------------------------------------------
+
+  /** Accept (store and announce) or drop an invite from another account. */
+  async op_group_invite(invite, now) {
+    const result = await this.tx(async tx => {
+      if ((await tx.get(SETTINGS))?.enabled === false) return { dropped: 'off' };
+      if (await tx.get(muteKey(invite.from_account))) return { dropped: 'muted' };
+      // The roster said this account linked the identity; it may have been unlinked since.
+      if (![...(await tx.list({ prefix: 'idn:' })).values()].some(i => i.key === invite.identity)) return { dropped: 'unlinked' };
+      if (invite.deadline <= now) return { dropped: 'expired' };
+      const rate = ((await tx.get(RATE)) ?? []).filter(r => r.at > now - HOUR);
+      if (rate.length >= GROUP_INVITE_LIMITS.perHour || rate.filter(r => r.from === invite.from_account).length >= GROUP_INVITE_LIMITS.perHourFromOne) return { dropped: 'throttled' };
+      const live = await this.pruneInvites(tx, now);
+      if (live.length >= GROUP_INVITE_LIMITS.live) return { dropped: 'throttled' };
+      const row = { id: randomId('ginv', 16), ...cleanInvite(invite), created_at: now };
+      await tx.put(inviteKey(row.id), row);
+      await tx.put(RATE, [...rate, { at: now, from: invite.from_account }]);
+      return { invite: row.id, row };
+    });
+    if (result.row) {
+      const r = result.row;
+      const who = `${providerName(r.asker.provider)} ${noticeText(r.asker.display?.login ?? r.asker.display?.upn ?? r.asker.display?.email ?? r.asker.subject, 80)}`;
+      this.notify({ title: `Approval asked of “${noticeText(r.label, 80)}”`, body: `${who} asks ${r.n > 1 ? `${r.n} members` : 'a member'} of “${noticeText(r.label, 80)}” to approve ${noticeText(r.action, 120)}${r.resource ? ` on ${noticeText(r.resource, 120)}` : ''} at ${noticeText(r.audience)}.`, path: '#approvals', tag: `ginv-${r.id}` }, now);
+    }
+    return result.invite ? { invite: result.invite } : { dropped: result.dropped };
+  }
+
+  /** Delete invites past their deadline; returns the live ones. */
+  async pruneInvites(tx, now) {
+    const live = [];
+    for (const [key, row] of await tx.list({ prefix: 'ginv:' })) {
+      if (row.deadline <= now) await tx.delete(key); else live.push(row);
+    }
+    return live;
+  }
+
+  /** GET /api/v1/group-invites: the live invites, whether invites are on, and the muted askers. */
+  async op_list_group_invites(_args, now) {
+    const items = [...(await this.storage.list({ prefix: 'ginv:' })).values()].filter(r => r.deadline > now).sort((a, b) => b.created_at - a.created_at).map(visibleInvite);
+    const muted = [...(await this.storage.list({ prefix: 'gmute:' })).values()].map(m => ({ id: m.id, asker: m.asker, muted_at: m.muted_at }));
+    return { items, enabled: (await this.storage.get(SETTINGS))?.enabled !== false, muted };
+  }
+
+  /** Mute the account that sent an invite: its invites are dropped from now on, and these go. */
+  async op_mute_group_invites({ id }, now) {
+    return this.tx(async tx => {
+      const invite = await tx.get(inviteKey(id));
+      assert(invite, 'not_found', 'Invite not found', 404);
+      const existing = await tx.get(muteKey(invite.from_account));
+      if (!existing) assert((await tx.list({ prefix: 'gmute:' })).size < GROUP_INVITE_LIMITS.mutes, 'too_many_mutes', `At most ${GROUP_INVITE_LIMITS.mutes} askers can be muted`, 409);
+      const mute = existing ?? { id: randomId('gmu', 12), asker: invite.asker, muted_at: now };
+      await tx.put(muteKey(invite.from_account), mute);
+      for (const [key, row] of await tx.list({ prefix: 'ginv:' })) if (row.from_account === invite.from_account) await tx.delete(key);
+      await this.audit(tx, now, 'group_invites.muted', { mute: mute.id, asker: invite.asker });
+      return { id: mute.id, asker: mute.asker, muted_at: mute.muted_at };
+    });
+  }
+
+  async op_unmute_group_invites({ id }, now) {
+    return this.tx(async tx => {
+      const found = [...await tx.list({ prefix: 'gmute:' })].find(([, m]) => m.id === id);
+      assert(found, 'not_found', 'Mute not found', 404);
+      await tx.delete(found[0]);
+      await this.audit(tx, now, 'group_invites.unmuted', { mute: id });
+      return { id, unmuted: true };
+    });
+  }
+
+  /** Turn group invites on or off; off drops new invites (and clears the waiting ones). */
+  async op_set_group_invites({ enabled }, now) {
+    return this.tx(async tx => {
+      await tx.put(SETTINGS, { enabled });
+      if (!enabled) for (const key of (await tx.list({ prefix: 'ginv:' })).keys()) await tx.delete(key);
+      await this.audit(tx, now, enabled ? 'group_invites.on' : 'group_invites.off', {});
+      return { enabled };
+    });
+  }
+}
+
+/** The invite as B stores it (what A sent, bounded): never A's account id beyond from_account. */
+function cleanInvite(i) {
+  return {
+    from_account: i.from_account, request: i.request, entry: i.entry, gate: i.gate, identity: i.identity, asker: i.asker,
+    label: i.label, provider: i.provider, org: i.org, ...(i.group ? { group: i.group } : {}), n: i.n, purpose: i.purpose,
+    action: i.action, resource: i.resource ?? null, audience: i.audience, device_name: i.device_name ?? null, deadline: i.deadline
+  };
+}
+
+/** What B sees: who asks (their vendor identity), for what, until when. Not A's account id. */
+const visibleInvite = r => ({
+  id: r.id, asker: r.asker, label: r.label, provider: r.provider, org: r.org, ...(r.group ? { group: r.group } : {}), n: r.n,
+  purpose: r.purpose, action: r.action, resource: r.resource, audience: r.audience, device_name: r.device_name, created_at: r.created_at, deadline: r.deadline
+});
+
+const providerName = p => ({ github: 'GitHub', microsoft: 'Microsoft', google: 'Google' })[p] ?? p;
+
+/** Up to `n` items, a uniformly random sample when there are more. */
+function sample(items, n) {
+  const a = [...items];
+  for (let i = a.length - 1; i > 0; i--) { const j = crypto.getRandomValues(new Uint32Array(1))[0] % (i + 1); [a[i], a[j]] = [a[j], a[i]]; }
+  return a.slice(0, n);
+}

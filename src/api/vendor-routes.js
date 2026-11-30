@@ -6,6 +6,7 @@ import { workloadDiscovery, workloadJwks } from '../services/workload-issuer.js'
 import { links } from './links.js';
 import { trustPolicies, workloadToken } from './workload.js';
 import { identities, devLinkIdentity, devMembership } from './identities.js';
+import { groupInvites } from './group-invites.js';
 
 const V1 = '/api/v1';
 
@@ -34,7 +35,11 @@ export const VENDOR_ROUTES = [
   { method: 'DELETE', path: `${V1}/identities/:id`, access: 'identity:write', handler: 'identities' },
   { method: 'POST', path: `${V1}/dev/identities`, access: SESSION, handler: 'dev-identities' },
   { method: 'GET', path: `${V1}/memberships`, access: 'identity:read', handler: 'memberships' },
-  { method: 'POST', path: `${V1}/dev/roster`, access: SESSION, handler: 'dev-roster' }
+  { method: 'POST', path: `${V1}/dev/roster`, access: SESSION, handler: 'dev-roster' },
+  { method: 'GET', path: `${V1}/group-invites`, access: SESSION, handler: 'group-invites' },
+  { method: 'POST', path: `${V1}/group-invites/settings`, access: SESSION, handler: 'group-invites' },
+  { method: 'POST', path: `${V1}/group-invites/:id/mute`, access: SESSION, handler: 'group-invites' },
+  { method: 'DELETE', path: `${V1}/group-invites/mutes/:id`, access: SESSION, handler: 'group-invites' }
 ];
 
 export const VENDOR_HANDLERS = new Set(VENDOR_ROUTES.map(r => r.handler));
@@ -58,6 +63,7 @@ export async function handleVendor(route, request, env, auth) {
     case 'dev-identities': return devLinkIdentity(request, env, auth);
     case 'memberships': return rpc(env.ACCOUNTS, auth.account, 'list-memberships');
     case 'dev-roster': return devMembership(request, env);
+    case 'group-invites': return groupInvites(route, request, env, auth);
   }
   assert(false, 'not_found', 'Not found', 404);
 }

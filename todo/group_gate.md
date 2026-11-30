@@ -244,4 +244,19 @@ and `dave` are the team), the same way the membership cache is.
   group gate cannot be answered by the owner or anyone else before G4. **Group gates are
   creatable only where `ENVIRONMENT` is `local`** (`groupGatesAvailable`) until G4 counts
   members' answers; G4 removes that. Tests: `src/group-gates.test.js`.
-- **Next**: G3, invites.
+- **2026-11-29, G3.** `src/durable-objects/account/group-invites.js` (both halves, mixed into
+  AccountDO), `src/api/group-invites.js`, registry op `identity-accounts` (one call maps a
+  roster's identities to accounts), tests `src/group-invites.test.js`. After the decision answers,
+  `deliverAsync` fans out: roster members → accounts, one per account, minus A when
+  `exclude_owner`, a random 25; each invitee's account drops the invite when invites are off, A is
+  muted, the identity was unlinked, or the rate limit (30 an hour, 10 from one account) or 200 live
+  invites is reached, and otherwise stores `ginv:<id>` and pushes a notice. The gate's delivery
+  turns `failed` when nobody was invited, or when **A itself is no longer a live member of the
+  org** (an ex-member cannot keep asking its people). The invitees are kept on A's request row for
+  G4 and never shown to A. Routes (signed-in owner only; device, CLI and MCP access with G5):
+  `GET /api/v1/group-invites`, `POST …/settings { enabled }`, `POST …/:id/mute`,
+  `DELETE …/mutes/:id`; muting also deletes that asker's waiting invites, off deletes all.
+  Decision 6 is applied: a group gate cannot be in the dashboard's own sign-in gate (`invalid_gates`).
+  The fan-out is not charged beyond the `gate` price until G5's `group_invite` price; group gates
+  stay local only. Email notices for invites are left for G5.
+- **Next**: G4, counting answers.

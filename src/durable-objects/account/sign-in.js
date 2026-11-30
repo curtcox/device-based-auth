@@ -53,6 +53,9 @@ export class AccountSignIn {
       const lists = [merged.default, merged.dashboard, ...Object.values(merged.audiences)].filter(Boolean);
       const gates = await loadGates(tx, lists.flatMap(entries => entries.flatMap(e => e.any)));
       for (const id of new Set(lists.flatMap(entries => entries.flatMap(e => e.any)))) assert(gates.get(id) && (gates.get(id).state ?? 'active') === 'active', 'unknown_gate', `Gate ${id} does not exist or is not set up yet`, 400);
+      // A group gate in the dashboard's own gate would lock the owner out when the team is away
+      // (todo/group_gate.md decision 6).
+      assert(!merged.dashboard?.some(e => e.any.some(id => gates.get(id)?.kind === 'group')), 'invalid_gates', 'A group gate cannot guard your own dashboard sign-in', 400);
       // A dashboard gate that denies on timeout could lock the owner out (a lost phone): it needs
       // recovery codes first (plan §5.2).
       if (merged.dashboard?.some(e => e.on_timeout !== 'allow')) assert(((await tx.get('recovery'))?.hashes?.length ?? 0) > 0, 'recovery_codes_required', 'Make recovery codes first (POST /api/v1/settings/recovery-codes): a dashboard gate that denies on timeout could otherwise lock you out', 409);

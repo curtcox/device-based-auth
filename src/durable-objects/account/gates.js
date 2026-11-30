@@ -45,8 +45,9 @@ export class AccountGates {
     for (const gate of gates.values()) if (gate.kind === 'dba-device') devices.set(gate.device_id, await tx.get(`device:${gate.device_id}`));
     // Owner, TOTP and security-key gates are reached through the owner's browsers (the notice links
     // to the approval page); a dba-device gate polls, so it is reached unless revoked; a webhook
-    // gate is posted to after the decision answers ("sent" until that POST fails).
-    const delivery = gate => gate.kind === 'webhook' || VENDOR_KINDS.includes(gate.kind) ? 'sent' : gate.kind === 'dba-device' ? (devices.get(gate.device_id) && !devices.get(gate.device_id).revoked_at ? 'sent' : 'failed') : (subscribed ? 'sent' : 'failed');
+    // gate is posted to after the decision answers ("sent" until that POST fails); a group gate's
+    // members are invited after it too ("failed" when nobody could be).
+    const delivery = gate => gate.kind === 'webhook' || gate.kind === 'group' || VENDOR_KINDS.includes(gate.kind) ? 'sent' : gate.kind === 'dba-device' ? (devices.get(gate.device_id) && !devices.get(gate.device_id).revoked_at ? 'sent' : 'failed') : (subscribed ? 'sent' : 'failed');
     const req = newRequest({ cred, ...subject, candidate, gates, now, delivery });
     const contacted = contactedGates(req);
     if (contacted.length) {

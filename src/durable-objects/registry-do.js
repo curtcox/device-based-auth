@@ -134,6 +134,13 @@ export class RegistryDO {
             if (rosters.length) await tx.put(`idr:${args.key}`, rosters); else await tx.delete(`idr:${args.key}`);
             return { ok: true };
           }
+          case 'identity-accounts': {
+            // Many identities at once (a group gate's eligible approvers): { accounts: { key: account } }.
+            assert(Array.isArray(args.keys) && args.keys.length <= 1000, 'invalid_request', 'keys must list at most 1000 identities', 500);
+            const accounts = {};
+            for (const key of args.keys) { const account = await tx.get(`idn:${key}`); if (account) accounts[key] = account; }
+            return { accounts };
+          }
           case 'identity-rosters': return { rosters: (await tx.get(`idr:${args.key}`)) ?? [] };
           case 'identity-release': {
             if ((await tx.get(`idn:${args.key}`)) === args.account) await tx.delete(`idn:${args.key}`);

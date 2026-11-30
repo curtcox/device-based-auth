@@ -2,6 +2,7 @@ import { assert } from '../../utils/errors.js';
 import { startPush, pollPush, POLL_INTERVAL_MS, MAX_POLLS } from '../../services/vendors.js';
 import { unseal } from '../../services/sealing.js';
 import { gateKey, postGateEvent, signGateEvent, verifyGateAnswer } from '../gates.js';
+import { groupTargets } from './group-invites.js';
 import { answerRequest, callbackUrl, requestKey, requestUntil, vendorTargets, visibleRequest, webhookTargets } from '../gate-requests.js';
 
 /**
@@ -10,10 +11,11 @@ import { answerRequest, callbackUrl, requestKey, requestUntil, vendorTargets, vi
  * (account-do.js): `this` is the account's Durable Object.
  */
 export class AccountGateDelivery {
-  /** Start what reaches gates over the network, after the response: webhooks and vendor pushes. */
+  /** Start what reaches gates over the network, after the response: webhooks, vendor pushes, group invites. */
   deliverAsync(req, account) {
     if (webhookTargets(req).length) this.background(this.deliverWebhooks(req.id, account));
     if (vendorTargets(req).length) this.background(this.startPushes(req.id, account));
+    if (groupTargets(req).length) this.background(this.sendGroupInvites(req.id, account));
   }
 
   /**
