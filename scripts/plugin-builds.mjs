@@ -6,13 +6,9 @@
 // a rule.
 import { deflateSync } from 'node:zlib';
 import { existsSync, readdirSync, readFileSync } from 'node:fs';
-import { FIRST_PARTY } from '../src/services/first-party.js';
-import { siteDiscovery } from '../src/services/site-discovery.js';
 
 const ORIGIN = 'https://devicebasedauth.org';
 export const GATEWAY_URL = `${ORIGIN}/mcp/all`;
-/** Every MCP server the Claude build lists: the gateway, then each site's own. */
-export const SITE_SERVERS = Object.freeze(Object.fromEntries(FIRST_PARTY.map(s => [s.namespace, siteDiscovery(s).mcp_url])));
 
 /** Parse a SKILL.md: { name, description, body } from its YAML front matter (two keys, one line each). */
 export function parseSkill(text) {
@@ -35,9 +31,10 @@ export function buildPlugins({ plugin, skills: files }) {
   const skillFiles = prefix => { for (const s of skills) out[`${prefix}/skills/${s.dir}/SKILL.md`] = s.text; };
   const { name, version, description, author, homepage, repository, license, keywords } = plugin;
 
-  // Claude (Claude Code, Cowork, claude.ai): the gateway and each site's own server, OAuth via DBA.
+  // Claude (Claude Code, Cowork, claude.ai): only the gateway, OAuth via DBA. Listing each site's
+  // own server too would offer every tool twice; people who want one site add it by hand.
   out['claude/.claude-plugin/plugin.json'] = json({ name, version, description, author, homepage, repository, license, keywords });
-  out['claude/.mcp.json'] = json({ mcpServers: { [name]: { type: 'http', url: GATEWAY_URL }, ...Object.fromEntries(Object.entries(SITE_SERVERS).map(([ns, url]) => [ns, { type: 'http', url }])) } });
+  out['claude/.mcp.json'] = json({ mcpServers: { [name]: { type: 'http', url: GATEWAY_URL } } });
   skillFiles('claude');
 
   // ChatGPT and Codex: one remote server per plugin, so only the gateway.

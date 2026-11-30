@@ -253,7 +253,8 @@ people who want one connector:
 
 One plugin `devicebasedauth` in a public repository (and Anthropic's plugin directory, D26):
 
-- `.mcp.json` with the gateway and the four site connectors (all HTTP, OAuth through DBA).
+- `.mcp.json` with only the gateway (HTTP, OAuth through DBA). Listing the four site connectors
+  too would offer every tool twice (owner, 2026-11-30); a site can still be added on its own.
 - Skills, each with CI-executed examples (docs samples rule): *build a composite solution*
   (choose sites, write the J5 app manifest, quote, consent); *publish to hashbin*; *schedule with
   cronly*; *notify with subetha*; *give an agent access* (§8); *link my Anthropic account* (§9,

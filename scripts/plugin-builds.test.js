@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import { readFileSync, readdirSync, statSync } from 'node:fs';
-import { buildPlugins, readPluginSource, parseSkill, PLUGIN_DIST, GATEWAY_URL, SITE_SERVERS } from './plugin-builds.mjs';
+import { buildPlugins, readPluginSource, parseSkill, PLUGIN_DIST, GATEWAY_URL } from './plugin-builds.mjs';
 import { GATEWAY_SITE_TOOLS, COMPOSITE_TOOLS } from '../src/services/gateway.js';
 import { API_ROUTES } from '../src/index.js';
 
@@ -36,11 +36,8 @@ describe('plugin builds', () => {
     expect(Object.keys(built).some(p => /(^|\/)hooks(\/|\.json$)/.test(p))).toBe(false);
     for (const path of Object.keys(built).filter(p => p.endsWith('.json'))) expect(jsonOf(path).hooks, path).toBeUndefined();
     expect(API_ROUTES.some(r => r.method === 'POST' && r.path === '/mcp/all')).toBe(true);
-    const claude = jsonOf('claude/.mcp.json').mcpServers;
-    expect(claude.devicebasedauth).toEqual({ type: 'http', url: GATEWAY_URL });
-    expect(Object.values(SITE_SERVERS)).toEqual(['https://devicebasedauth.org/mcp', 'https://hashbin.org/mcp', 'https://cronly.org/mcp', 'https://subetha.us/mcp']);
-    for (const [ns, url] of Object.entries(SITE_SERVERS)) expect(claude[ns]).toEqual({ type: 'http', url });
-    // ChatGPT and Codex take one remote server per plugin: only the gateway.
+    // Every build lists only the gateway, so no tool is offered twice.
+    expect(jsonOf('claude/.mcp.json')).toEqual({ mcpServers: { devicebasedauth: { type: 'http', url: GATEWAY_URL } } });
     expect(jsonOf('openai/mcp.json')).toEqual({ mcpServers: { devicebasedauth: { type: 'streamable-http', url: GATEWAY_URL } } });
     expect(jsonOf('google/mcp_config.json').mcpServers.devicebasedauth.serverUrl).toBe(GATEWAY_URL);
     expect(jsonOf('google/gemini-extension.json').mcpServers.devicebasedauth.httpUrl).toBe(GATEWAY_URL);

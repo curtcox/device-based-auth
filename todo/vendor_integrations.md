@@ -274,7 +274,7 @@ From AN2–AN4, OA2–OA3, MS §10.1/§13.2, GO §11.1/§12.2, GH §13:
   removals answer with an error through a deprecation window). One pass per site serves Claude,
   ChatGPT, Copilot, Antigravity and Gemini CLI at once (AN2 + OA2 together).
 - **Gateway** `/mcp/all` generated from the catalogs, with drift tests.
-- **Plugin source** with four builds, all hook-free: Claude (gateway + four sites),
+- **Plugin source** with four builds, all hook-free: Claude (gateway only),
   ChatGPT/Codex (gateway only), Microsoft 365 app package (declarative agent, `agentSkills`),
   Antigravity plugin + Gemini CLI extension. Skills have one source; `scripts/publish-skills.mjs
   --provider anthropic|openai`. MCP Apps on `ui.devicebasedauth.org`.

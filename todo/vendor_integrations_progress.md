@@ -250,8 +250,9 @@ decisions made while building (change them there if they turn out wrong).
   schedule-with-cronly, notify-with-subetha, give-an-agent-access); `scripts/build-plugins.mjs`
   (in docs:generate) writes `packages/plugin/dist/{claude,openai,microsoft,google}`;
   `scripts/plugin-builds.test.js` checks drift, skill names and descriptions, that every tool a
-  skill names exists in the gateway's list, no hooks, and the server URLs. Claude: the gateway and
-  each site's own server. ChatGPT/Codex: only the gateway (one remote server per plugin).
+  skill names exists in the gateway's list, no hooks, and the server URLs. Claude: only the gateway
+  (owner, 2026-11-30: listing each site's server too offered every tool twice). ChatGPT/Codex:
+  only the gateway (one remote server per plugin).
   Microsoft 365: unified manifest 1.30, declarative agent v1.6 (instructions: the first skill in
   full, the others by name, ≤ 8,000 characters), plugin manifest v2.4 with the gateway as a
   `RemoteMCPServer` action, generated icons (stored-deflate PNGs so the bytes never depend on the

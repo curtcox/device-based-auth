@@ -3,22 +3,6 @@
     "devicebasedauth": {
       "type": "http",
       "url": "https://devicebasedauth.org/mcp/all"
-    },
-    "dba": {
-      "type": "http",
-      "url": "https://devicebasedauth.org/mcp"
-    },
-    "hashbin": {
-      "type": "http",
-      "url": "https://hashbin.org/mcp"
-    },
-    "cronly": {
-      "type": "http",
-      "url": "https://cronly.org/mcp"
-    },
-    "subetha": {
-      "type": "http",
-      "url": "https://subetha.us/mcp"
     }
   }
 }
