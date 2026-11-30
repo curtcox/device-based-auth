@@ -1,8 +1,8 @@
 import { worstCaseCost, COST_POLICY, OPERATIONS } from './cost-policy.js';
 
 /** Prices in integer micro-dollars. The only place prices live. */
-export const PRICES = Object.freeze({ issue: 89, renew: 25, decision: 15, read: 9, joined_read: 14, app_budget_check: 30, token: 9, login: 15, audience: 100, gate: 22, gate_webhook: 23, gate_vendor: 30, confirm: 14, notice: 200, address_list: 242, address_list_day: 15, trust_change: 100, link_token: 20, workload_exchange: 100, group_invite: 30 });
-// trust_change, link_token and workload_exchange are D37 proposals (STATUS D37): the routes that charge
+export const PRICES = Object.freeze({ issue: 89, renew: 25, decision: 15, read: 9, joined_read: 14, app_budget_check: 30, token: 9, login: 15, audience: 100, gate: 22, gate_webhook: 23, gate_vendor: 30, confirm: 14, notice: 200, address_list: 242, address_list_day: 15, trust_change: 100, link_token: 20, workload_exchange: 100, group_invite: 30, identity_exchange: 20 });
+// trust_change, link_token, workload_exchange and identity_exchange are D37 proposals (STATUS D37): the routes that charge
 // them answer 503 prices_pending outside local mode until the owner settles them (flag d37_prices).
 export const MINIMUM_DEPOSIT_CENTS = 500;
 export const MAXIMUM_DEPOSIT_CENTS = 100000;

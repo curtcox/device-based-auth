@@ -181,7 +181,22 @@ decisions made while building (change them there if they turn out wrong).
   202 with no body whether or not anyone is linked. Not yet: registering the stream with Google
   (needs the operator client, GO1/D35) and dropping stored vendor refresh tokens (none are stored
   until wave 2's sign-in adapters).
-- **Next (VX7)**: G6 roster adapters (wave 2). **Next (VX6)**: inbound assertion exchange (maps
-  only to an existing linked identity with an existing connector record).
+- **2026-11-29, inbound assertions (VX6).** `grant_type=…:token-exchange` at `/oauth/token`
+  (`src/auth/assertions.js`, `src/api/assertion-exchange.js`, `op_connector_assert`,
+  `src/assertion-exchange.test.js`): adapters `entra` (issuer
+  `https://login.microsoftonline.com/<tid>/v2.0`, `tid` must match it, `oid` → the microsoft
+  identity `{ instance: tid, subject: oid }`; audiences `ENTRA_SSO_AUDIENCES`) and `google` (the
+  Workspace add-on's ID tokens, `sub` → the google identity; `GOOGLE_ADDON_AUDIENCES`). The token
+  must name an existing linked identity whose account holds a live connector record for the
+  requesting client that already reaches `resource`; the answer is that record's connector token
+  for 15 minutes, no refresh token. Discovery lists the grant only while some kind is configured.
+  Decisions: price `identity_exchange` 20 µ$ (D37 proposal, floor 9; 503 until settled), charged to
+  the identity's account; no single-use rule for these vendor tokens (they are the client's own
+  bearer tokens, reusable until they expire; each exchange is charged), unlike ID-JAG; the
+  issuer is decided before keys are fetched and keys come only from that issuer's discovery.
+  Not yet: Claude ID-JAG (`jwt-bearer`, `typ oauth-id-jag+jwt`, registered EMA issuers, email
+  matching, a replay DO; AN10), and the operator registrations that make the audiences real
+  (MS1, GO1/GO8).
+- **Next (VX7)**: G6 roster adapters (wave 2). **Next (VX6)**: Claude ID-JAG (AN10).
 - **Next (other)**: a live round trip with Claude; a live `setup-dba` run; the sibling half of the
   wave-0 proof once J9 exists.

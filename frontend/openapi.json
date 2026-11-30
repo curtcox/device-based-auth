@@ -6313,7 +6313,7 @@
 		"/oauth/token": {
 			"post": {
 				"operationId": "post_oauth_token",
-				"summary": "OpenID Connect token endpoint (authorization_code + PKCE S256).",
+				"summary": "OpenID Connect token endpoint (authorization_code + PKCE S256; refresh_token). For connectors also RFC 8693 token exchange (VX6): a vendor token for a linked identity (an Entra SSO access token for DBA's API, a Google Workspace add-on ID token) from a client that identity's account already connected becomes a 15-minute connector token for resource, with no refresh token; it never creates a link, record or grant. Charged identity_exchange (a D37 proposal; 503 until settled).",
 				"x-access": "public",
 				"security": [],
 				"parameters": [],

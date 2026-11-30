@@ -95,10 +95,10 @@ export function connectorScope(record, siteName) {
 }
 
 /**
- * Sign an hour's token for one site from a live record. The token carries only that site's
+ * Sign an hour's token (or `lifetime` seconds') for one site from a live record. The token carries only that site's
  * grant, the record's status entry and the client that holds it.
  */
-export async function connectorToken(env, account, record, siteName, now = Date.now()) {
+export async function connectorToken(env, account, record, siteName, now = Date.now(), lifetime = CONNECTOR_TOKEN_SECONDS) {
   assert(record.kind === 'service' && record.purpose === 'connector' && !record.revoked_at && record.exp * 1000 > now && record.aud.includes(siteName), 'invalid_grant', 'This connection was revoked or has expired', 400);
   const site = FIRST_PARTY.find(s => s.name === siteName);
   const grants = record.grants.filter(g => g.actions.every(a => a.startsWith(`${site.namespace}:`)));
@@ -106,7 +106,7 @@ export async function connectorToken(env, account, record, siteName, now = Date.
   const iat = Math.floor(now / 1000);
   return signConnectorToken({
     iss: issuerName(env), sub: record.device_id, acct: account, aud: [siteName], cid: record.cid, jti: randomId('ctk'),
-    iat, nbf: iat, exp: Math.min(record.exp, iat + CONNECTOR_TOKEN_SECONDS), ver: 1,
+    iat, nbf: iat, exp: Math.min(record.exp, iat + lifetime), ver: 1,
     svc: 'connector', client_id: record.client_id, device: { name: record.device.name, kind: 'connector' }, grants,
     status: { status_list: { uri: record.status.uri, idx: record.status.idx } }
   }, await activeSigner(env));

@@ -84,6 +84,20 @@ export class AccountConnectors {
    * Rotate one site's refresh token (or keep it, for clients with stable refresh). An old token
    * presented again means a copy leaked or the client raced itself: the whole record is revoked.
    */
+  /**
+   * An inbound assertion (src/auth/assertions.js) named this account's linked identity: the
+   * client's live record must already reach the site. Charged identity_exchange; nothing changes.
+   */
+  async op_connector_assert({ client, site, price }, now) {
+    return this.tx(async tx => {
+      const cid = await tx.get(`connector:${client}`);
+      const record = cid ? await tx.get(`cred:${cid}`) : null;
+      assert(record && record.purpose === 'connector' && !record.revoked_at && record.exp * 1000 > now && record.aud.includes(site), 'not_connected', 'This client is not connected to that site for this account; connect it once through the consent screen', 400);
+      const paid = await charge(tx, { kind: 'identity_exchange', amount: price, aggregate: true }, now);
+      return { record, charged: paid.charged };
+    });
+  }
+
   async op_connector_refresh({ cid, site, client, hash, new_hash, price }, now) {
     const outcome = await this.tx(async tx => {
       const record = await tx.get(`cred:${cid}`);

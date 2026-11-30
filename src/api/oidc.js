@@ -11,6 +11,8 @@ import { mcpClient, mcpResource, mcpScopes, issueMcpTokens, refreshMcpTokens, cl
 import { SECRET_METHODS } from '../auth/client-secrets.js';
 import { connectorSite, connectorActions, connectorAlso } from '../services/connectors.js';
 import { ACR } from '../durable-objects/gates.js';
+import { TOKEN_EXCHANGE, assertionsEnabled } from '../auth/assertions.js';
+import { exchangeAssertion } from './assertion-exchange.js';
 
 const CODE_SECONDS = 60;
 const TOKEN_SECONDS = 600;
@@ -25,7 +27,7 @@ export function oidcConfiguration(env) {
   return new Response(JSON.stringify({
     issuer: issuerName(env), authorization_endpoint: `${env.APP_ORIGIN}/oauth/authorize`, token_endpoint: `${env.APP_ORIGIN}/oauth/token`,
     userinfo_endpoint: `${env.APP_ORIGIN}/oauth/userinfo`, jwks_uri: `${env.APP_ORIGIN}/.well-known/jwks.json`, registration_endpoint: `${env.APP_ORIGIN}/oauth/register`,
-    response_types_supported: ['code'], response_modes_supported: ['query'], grant_types_supported: ['authorization_code', 'refresh_token'],
+    response_types_supported: ['code'], response_modes_supported: ['query'], grant_types_supported: ['authorization_code', 'refresh_token', ...(assertionsEnabled(env) ? [TOKEN_EXCHANGE] : [])],
     subject_types_supported: ['public'], id_token_signing_alg_values_supported: ['ES256'], code_challenge_methods_supported: ['S256'],
     token_endpoint_auth_methods_supported: ['none', ...SECRET_METHODS], scopes_supported: [...SCOPES, 'offline_access', ...USER_SCOPES], authorization_response_iss_parameter_supported: true,
     client_id_metadata_document_supported: true,
@@ -134,7 +136,11 @@ export async function oidcToken(request, env) {
     if (tokens?.unavailable) return oauthError('temporarily_unavailable', 'The account\'s devicebasedauth.org balance is empty; the refresh token still works after a deposit', 503);
     return tokens ? tokenJson(tokens) : oauthError('invalid_grant', 'Refresh token is invalid, used or revoked');
   }
-  if (params.grant_type !== 'authorization_code') return oauthError('unsupported_grant_type', 'Only authorization_code and refresh_token are supported');
+  if (params.grant_type === TOKEN_EXCHANGE) {
+    const answer = await exchangeAssertion(env, params);
+    return answer.error ? oauthError(answer.error, answer.error_description, answer.status) : tokenJson(answer);
+  }
+  if (params.grant_type !== 'authorization_code') return oauthError('unsupported_grant_type', 'Only authorization_code, refresh_token and token exchange are supported');
   const codeData = await verifyToken(params.code || '', 'dbac_', env.TOKEN_SIGNING_KEY);
   if (!codeData) return oauthError('invalid_grant', 'Code is invalid or expired');
   let code;
