@@ -17,7 +17,7 @@ rewriting it.
 
 | Question | Answer lives in |
 |----------|-----------------|
-| What is done, what blocks launch, what's next? | [`STATUS.md`](STATUS.md) (the only source of truth for status) |
+| What is done, what blocks launch, what's next? | [`STATUS.md`](STATUS.md) with [`status/decisions.md`](status/decisions.md) and [`status/backlog.md`](status/backlog.md) (the only source of truth for status) |
 | Design | [`todo/master_plan.md`](todo/master_plan.md) |
 | Prices, costs and why | [`docs/business/pricing.md`](docs/business/pricing.md) |
 
@@ -69,7 +69,7 @@ Node 22+. `npm install` (an `.npmrc` sets `legacy-peer-deps`).
 | `node scripts/build-sdk.mjs --release` | Cut an immutable `frontend/sdk/vX.Y.Z/` release (bump `VERSION` in `packages/browser-sdk/dba.js` first). |
 | `node scripts/build-frame.mjs --release` | Release the embeddable frame to an immutable `frontend/frame/v<release>/` (bump `RELEASE` in `packages/browser-sdk/frame/main.js` first; a test fails when the frame's sources changed since their release). |
 | `npm run vectors:generate` | Rewrite evaluation vectors (signature vectors only with `--resign`). |
-| `npm run status` | List the STATUS.md rows that are not done. |
+| `npm run status` | List the status rows (STATUS.md, status/*.md) that are not done. |
 
 Pushing to `main` deploys production (the GitHub variable `DBA_DEPLOY_ENABLED` is `true`; see
 [`docs/ops/deployment.md`](docs/ops/deployment.md)). Production has real customers and money: keep
@@ -109,7 +109,8 @@ Pushing to `main` deploys production (the GitHub variable `DBA_DEPLOY_ENABLED` i
 
 ## Plans and status
 
-- STATUS rows have stable IDs (`D…`, `L…`, `S…`, `B…`). Reference them in commits.
+- STATUS rows have stable IDs (`D…`, `L…`, `S…`, `B…`). Reference them in commits. `L…` and `S…`
+  rows are in `STATUS.md`, `D…` in `status/decisions.md`, `B…` in `status/backlog.md`.
 - A change that finishes, starts or discovers an item updates its STATUS row in the same commit.
 - `todo/<plan>.md` files are written to be picked up cold. When a plan is fully done, `git mv` it
   to `done/`.
