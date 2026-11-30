@@ -104,3 +104,62 @@ describe('inbound assertion exchange (VX6)', () => {
     expect(answer.body.error).toBe('temporarily_unavailable');
   });
 });
+
+// ID-JAG for Enterprise Managed Auth (AN10): an issuer the account registered, matched by email.
+describe('ID-JAG exchange (VX6, AN10)', () => {
+  const ISSUER = 'https://identity.anthropic.com/issuers/acme';
+  let claude;
+  beforeEach(async () => {
+    claude = await fakeOidcIssuer({ issuer: ISSUER, alg: 'ES256' });
+    env.PROVIDER_FETCH = combineFetchers(claude.fetcher, entra.fetcher);
+    const storage = env.ACCOUNTS.get('alice').storage;
+    await storage.put('profile', { ...(await storage.get('profile')), email: 'Alice@Example.com', email_source: 'verified' });
+  });
+  const jag = (claims = {}, options = {}) => claude.token({ aud: ORIGIN, client_id: CLIENT, sub: 'u-1', email: 'alice@example.com', resource: 'https://hashbin.org/mcp', ...claims }, { typ: 'oauth-id-jag+jwt', ...options });
+  const bearer = (assertion, extra = {}) => form({ grant_type: 'urn:ietf:params:oauth:grant-type:jwt-bearer', assertion, client_id: CLIENT, ...extra });
+  const trust = (issuer = ISSUER, owner = 'alice') => call(env, 'POST', '/api/v1/assertion-issuers', { auth: owner, body: { issuer } });
+
+  it('a registered issuer\'s assertion for the account\'s email connects an already-connected client once', async () => {
+    expect((await bearer(await jag())).body.error_description).toContain('trusts this issuer');
+    const added = await trust();
+    expect(added.status, JSON.stringify(added.body)).toBe(200);
+    expect(added.body).toMatchObject({ issuer: ISSUER, kind: 'claude', cost_microdollars: price('trust_change') });
+    expect((await call(env, 'GET', '/.well-known/openid-configuration')).body.grant_types_supported).toContain('urn:ietf:params:oauth:grant-type:jwt-bearer');
+    expect((await bearer(await jag())).body.error_description).toContain('consent screen');
+    await connect();
+    const assertion = await jag();
+    const answer = await bearer(assertion);
+    expect(answer.status, JSON.stringify(answer.body)).toBe(200);
+    expect(answer.body).toMatchObject({ expires_in: 900, scope: 'hashbin:content:write', cost_microdollars: price('identity_exchange') });
+    expect(answer.body.refresh_token).toBeUndefined();
+    expect(decodeJws(answer.body.access_token).payload).toMatchObject({ acct: 'alice', aud: ['hashbin.org'], client_id: CLIENT });
+    expect((await bearer(assertion)).body.error_description).toContain('already used');
+  });
+
+  it('refuses the wrong email, client, type, audience or a stranger\'s issuer', async () => {
+    await trust(); await connect();
+    expect((await bearer(await jag({ email: 'mallory@example.com' }))).body.error_description).toContain('verified address');
+    expect((await bearer(await jag({ client_id: 'https://chatgpt.com/oauth/client.json' }))).body.error_description).toContain('another client');
+    expect((await bearer(await jag({}, { typ: 'JWT' }))).body.error_description).toContain('bad_typ');
+    expect((await bearer(await jag({ aud: 'https://elsewhere.example' }))).body.error_description).toContain('wrong_audience');
+    expect((await bearer(await jag({ email_verified: false }))).body.error).toBe('invalid_grant');
+    expect((await bearer(await jag({}, { lifetime: 7200 }))).body.error_description).toContain('too_long');
+    expect((await bearer(await jag(), { resource: 'https://cronly.org/mcp' })).body.error).toBe('invalid_target');
+    const other = await fakeOidcIssuer({ issuer: 'https://identity.anthropic.com/issuers/other' });
+    expect((await bearer(await other.token({ aud: ORIGIN, client_id: CLIENT, sub: 'u', email: 'alice@example.com' }, { typ: 'oauth-id-jag+jwt' }))).body.error_description).toContain('trusts this issuer');
+  });
+
+  it('one account per issuer; only plain https issuers; removal stops it', async () => {
+    expect((await trust('http://idp.example.com')).body.code).toBe('invalid_issuer');
+    expect((await trust('https://idp.example.com/?x=1')).body.code).toBe('invalid_issuer');
+    expect((await trust('https://IDP.example.com')).body.code).toBe('invalid_issuer');
+    expect((await trust('https://idp.example.com')).body.kind).toBe('idp');
+    const first = await trust();
+    expect((await trust(ISSUER, 'bob')).body.code).toBe('issuer_registered_elsewhere');
+    await connect();
+    const removed = await call(env, 'DELETE', `/api/v1/assertion-issuers/${first.body.id}`, { auth: 'alice' });
+    expect(removed.body).toMatchObject({ removed: true });
+    expect((await bearer(await jag())).body.error_description).toContain('trusts this issuer');
+    expect((await trust(ISSUER, 'bob')).status).toBe(200);
+  });
+});

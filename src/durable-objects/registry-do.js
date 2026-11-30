@@ -123,6 +123,18 @@ export class RegistryDO {
             return { created: !holder };
           }
           case 'identity-account': return { account: (await tx.get(`idn:${args.key}`)) ?? null };
+          // EMA assertion issuers to their one account (STATUS B17 VX6, AN10).
+          case 'assertion-issuer-claim': {
+            const holder = await tx.get(`asi:${args.issuer}`);
+            assert(!holder || holder === args.account, 'issuer_registered_elsewhere', 'Another devicebasedauth.org account already trusts this issuer', 409);
+            if (!holder) await tx.put(`asi:${args.issuer}`, args.account);
+            return { created: !holder };
+          }
+          case 'assertion-issuer-account': return { account: (await tx.get(`asi:${args.issuer}`)) ?? null };
+          case 'assertion-issuer-release': {
+            if ((await tx.get(`asi:${args.issuer}`)) === args.account) await tx.delete(`asi:${args.issuer}`);
+            return { ok: true };
+          }
           // Identity → the rosters (RosterDO names) holding a fact about it, to seed a later link.
           case 'identity-roster-add': {
             const rosters = (await tx.get(`idr:${args.key}`)) ?? [];

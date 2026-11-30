@@ -197,6 +197,20 @@ decisions made while building (change them there if they turn out wrong).
   Not yet: Claude ID-JAG (`jwt-bearer`, `typ oauth-id-jag+jwt`, registered EMA issuers, email
   matching, a replay DO; AN10), and the operator registrations that make the audiences real
   (MS1, GO1/GO8).
-- **Next (VX7)**: G6 roster adapters (wave 2). **Next (VX6)**: Claude ID-JAG (AN10).
+- **2026-11-29, ID-JAG (VX6, AN10).** `/api/v1/assertion-issuers` (registry index `asi:` keeps
+  an issuer on one account; trust_change; security notice) and `grant_type=…:jwt-bearer` at
+  `/oauth/token` (`src/auth/id-jag.js`, `exchangeIdJag`, `op_jag_exchange`): the issuer is looked
+  up before any key is fetched, keys only from its discovery, `typ oauth-id-jag+jwt`, `aud` DBA's
+  issuer, `client_id` the requesting client, `sub`/`jti`/verified `email`, ≤ 1 hour, 60 s skew;
+  the email must be the account's verified address (case-insensitive), the `jti` is used once
+  (`jagjti:` rows pruned by the alarm), and the client's live record must already reach the
+  resource (request or `resource` claim; they must agree). 15-minute token, no refresh;
+  `identity_exchange` (now 5 rows worst case, floor 12). Decisions: issuers are exact plain https
+  URLs as the assertions write them (a differently cased host is refused rather than normalised);
+  `kind` `claude` for `identity.anthropic.com/issuers/…`, otherwise `idp`; both match by email
+  (AN10) rather than a linked identity, since EMA setup is the link. Not yet: the express admin
+  setup (`ema_issuer:manage` scope for Claude's client, `ema_setup_endpoint`). Note:
+  `frontend/llms-full.txt` is at 159.6 of 160 KiB; the next addition needs it split.
+- **Next (VX7)**: G6 roster adapters (wave 2). **Next (VX6)**: EMA express setup (AN10).
 - **Next (other)**: a live round trip with Claude; a live `setup-dba` run; the sibling half of the
   wave-0 proof once J9 exists.

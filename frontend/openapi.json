@@ -6313,7 +6313,7 @@
 		"/oauth/token": {
 			"post": {
 				"operationId": "post_oauth_token",
-				"summary": "OpenID Connect token endpoint (authorization_code + PKCE S256; refresh_token). For connectors also RFC 8693 token exchange (VX6): a vendor token for a linked identity (an Entra SSO access token for DBA's API, a Google Workspace add-on ID token) from a client that identity's account already connected becomes a 15-minute connector token for resource, with no refresh token; it never creates a link, record or grant. Charged identity_exchange (a D37 proposal; 503 until settled).",
+				"summary": "OpenID Connect token endpoint (authorization_code + PKCE S256; refresh_token). Connectors also: jwt-bearer (ID-JAG) and RFC 8693 token exchange (Entra SSO, Google add-on) for an already-connected client: a 15-minute token, no refresh (identity_exchange, D37).",
 				"x-access": "public",
 				"security": [],
 				"parameters": [],
@@ -7895,10 +7895,176 @@
 				}
 			}
 		},
+		"/api/v1/assertion-issuers": {
+			"get": {
+				"operationId": "get_api_v1_assertion_issuers",
+				"summary": "ID-JAG issuers this account trusts (EMA, AN10): GET lists (identity:read); POST { issuer } adds one (identity:write, recent sign-in, trust_change; one account per issuer); DELETE removes. Used by /oauth/token jwt-bearer.",
+				"x-access": "identity:read",
+				"security": [
+					{
+						"ApiKey": []
+					},
+					{
+						"Session": []
+					},
+					{
+						"DeviceCredential": []
+					}
+				],
+				"parameters": [],
+				"responses": {
+					"200": {
+						"$ref": "#/components/responses/OK"
+					},
+					"400": {
+						"$ref": "#/components/responses/E400"
+					},
+					"401": {
+						"$ref": "#/components/responses/E401"
+					},
+					"402": {
+						"$ref": "#/components/responses/E402"
+					},
+					"403": {
+						"$ref": "#/components/responses/E403"
+					},
+					"404": {
+						"$ref": "#/components/responses/E404"
+					},
+					"409": {
+						"$ref": "#/components/responses/E409"
+					},
+					"429": {
+						"$ref": "#/components/responses/E429"
+					},
+					"503": {
+						"$ref": "#/components/responses/E503"
+					}
+				},
+				"description": "Requires scope `identity:read` (API key), a signed-in session, or a device credential with `dba:identity:read`."
+			},
+			"post": {
+				"operationId": "post_api_v1_assertion_issuers",
+				"summary": "ID-JAG issuers this account trusts (EMA, AN10): GET lists (identity:read); POST { issuer } adds one (identity:write, recent sign-in, trust_change; one account per issuer); DELETE removes. Used by /oauth/token jwt-bearer.",
+				"x-access": "identity:write",
+				"security": [
+					{
+						"ApiKey": []
+					},
+					{
+						"Session": []
+					},
+					{
+						"DeviceCredential": []
+					}
+				],
+				"parameters": [
+					{
+						"name": "dry_run",
+						"in": "query",
+						"schema": {
+							"enum": [
+								"1"
+							]
+						},
+						"description": "1: only quote the price (op trust_change) and, for callers with account:read, the balance and whether it suffices. Nothing else happens."
+					}
+				],
+				"responses": {
+					"200": {
+						"$ref": "#/components/responses/Billed"
+					},
+					"400": {
+						"$ref": "#/components/responses/E400"
+					},
+					"401": {
+						"$ref": "#/components/responses/E401"
+					},
+					"402": {
+						"$ref": "#/components/responses/E402"
+					},
+					"403": {
+						"$ref": "#/components/responses/E403"
+					},
+					"404": {
+						"$ref": "#/components/responses/E404"
+					},
+					"409": {
+						"$ref": "#/components/responses/E409"
+					},
+					"429": {
+						"$ref": "#/components/responses/E429"
+					},
+					"503": {
+						"$ref": "#/components/responses/E503"
+					}
+				},
+				"description": "Requires scope `identity:write` (API key), a signed-in session, or a device credential with `dba:identity:write`.",
+				"x-billable": "trust_change"
+			}
+		},
+		"/api/v1/assertion-issuers/{id}": {
+			"delete": {
+				"operationId": "delete_api_v1_assertion_issuers_id",
+				"summary": "ID-JAG issuers this account trusts (EMA, AN10): GET lists (identity:read); POST { issuer } adds one (identity:write, recent sign-in, trust_change; one account per issuer); DELETE removes. Used by /oauth/token jwt-bearer.",
+				"x-access": "identity:write",
+				"security": [
+					{
+						"ApiKey": []
+					},
+					{
+						"Session": []
+					},
+					{
+						"DeviceCredential": []
+					}
+				],
+				"parameters": [
+					{
+						"name": "id",
+						"in": "path",
+						"required": true,
+						"schema": {
+							"type": "string"
+						}
+					}
+				],
+				"responses": {
+					"200": {
+						"$ref": "#/components/responses/OK"
+					},
+					"400": {
+						"$ref": "#/components/responses/E400"
+					},
+					"401": {
+						"$ref": "#/components/responses/E401"
+					},
+					"402": {
+						"$ref": "#/components/responses/E402"
+					},
+					"403": {
+						"$ref": "#/components/responses/E403"
+					},
+					"404": {
+						"$ref": "#/components/responses/E404"
+					},
+					"409": {
+						"$ref": "#/components/responses/E409"
+					},
+					"429": {
+						"$ref": "#/components/responses/E429"
+					},
+					"503": {
+						"$ref": "#/components/responses/E503"
+					}
+				},
+				"description": "Requires scope `identity:write` (API key), a signed-in session, or a device credential with `dba:identity:write`."
+			}
+		},
 		"/api/v1/ssf/{provider}": {
 			"post": {
 				"operationId": "post_api_v1_ssf_provider",
-				"summary": "Shared Signals receiver (VX7; RFC 8417 Security Event Tokens pushed per RFC 8935, Content-Type application/secevent+jwt): providers push security events about their users (google: the RISC stream of DBA's operator client). Events about a linked identity end its memberships' validity and require fresh confirmations (sessions or tokens revoked, credential change required) or revoke credentials relying on it (account disabled or purged); others are discarded. Always 202 with no body once the token verifies; 400 with err (invalid_request, invalid_issuer, invalid_audience, authentication_failed) otherwise.",
+				"summary": "Shared Signals receiver (RFC 8417/8935, application/secevent+jwt; google: RISC). Events about a linked identity expire its memberships or revoke credentials relying on it. 202 once verified; 400 with err otherwise.",
 				"x-access": "public",
 				"security": [],
 				"parameters": [

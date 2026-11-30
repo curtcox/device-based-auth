@@ -25,6 +25,7 @@ import { AccountConnectors } from './account/connectors.js';
 import { AccountIdentities } from './account/identities.js';
 import { AccountMemberships } from './account/memberships.js';
 import { AccountIdentitySignals } from './account/identity-signals.js';
+import { AccountAssertionIssuers } from './account/assertion-issuers.js';
 import { AccountGroupInvites } from './account/group-invites.js';
 import { cleanEmailAddress } from '../services/email.js';
 
@@ -249,7 +250,7 @@ export class AccountDO {
     // is set for the first one still live, so none outlives it for long on an account that has
     // nothing else to do.
     let shortLived = null;
-    for (const prefix of ['gatereq:', 'code:', 'dashsess:', 'emailrec:', 'wljti:']) for (const [key, value] of await this.storage.list({ prefix })) {
+    for (const prefix of ['gatereq:', 'code:', 'dashsess:', 'emailrec:', 'wljti:', 'jagjti:']) for (const [key, value] of await this.storage.list({ prefix })) {
       const until = prefix === 'gatereq:' ? requestUntil(value) : prefix === 'dashsess:' || prefix === 'emailrec:' ? value.until : value.expires_at;
       if (until <= now) await this.storage.delete(key);
       else shortLived = Math.min(shortLived ?? Infinity, until);
@@ -273,7 +274,7 @@ export class AccountDO {
  * `this` bound to the AccountDO, as when they were written in one class: they are copied onto its
  * prototype so op_* dispatch, the alarm and tests find them on the object itself.
  */
-const OPERATION_GROUPS = [AccountAppBudgets, AccountJoined, AccountKeys, AccountCredentials, AccountNotices, AccountAuthorize, AccountGates, AccountGateDelivery, AccountSignIn, AccountReverify, AccountRecovery, AccountEmailAddress, AccountClerkLink, AccountCompaction, AccountEmail, AccountAddressLists, AccountLinks, AccountTrustPolicies, AccountConnectors, AccountIdentities, AccountMemberships, AccountIdentitySignals, AccountGroupInvites];
+const OPERATION_GROUPS = [AccountAppBudgets, AccountJoined, AccountKeys, AccountCredentials, AccountNotices, AccountAuthorize, AccountGates, AccountGateDelivery, AccountSignIn, AccountReverify, AccountRecovery, AccountEmailAddress, AccountClerkLink, AccountCompaction, AccountEmail, AccountAddressLists, AccountLinks, AccountTrustPolicies, AccountConnectors, AccountIdentities, AccountMemberships, AccountIdentitySignals, AccountAssertionIssuers, AccountGroupInvites];
 for (const group of OPERATION_GROUPS) {
   for (const [name, descriptor] of Object.entries(Object.getOwnPropertyDescriptors(group.prototype))) {
     if (name === 'constructor') continue;

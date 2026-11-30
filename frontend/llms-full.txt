@@ -233,7 +233,7 @@ Access: PUBLIC needs nothing; SESSION is the dashboard (Clerk session or a DBA b
 - `GET /oauth/client` (public): Describe a registered MCP client (name, redirect URIs) for the consent page.
 - `GET /oauth/authorize` (public): OpenID Connect authorization endpoint (redirects to the consent page).
 - `POST /oauth/authorize` (session): Consent page submission. For a connector (resource = a first-party site's MCP URL), also: [site names] connects those sites too with their read-only defaults, and only_if_granted: true answers { consent_required: true } unless an earlier consent already grants every action asked for (spec/credential.md §6d).
-- `POST /oauth/token` (public): OpenID Connect token endpoint (authorization_code + PKCE S256; refresh_token). For connectors also RFC 8693 token exchange (VX6): a vendor token for a linked identity (an Entra SSO access token for DBA's API, a Google Workspace add-on ID token) from a client that identity's account already connected becomes a 15-minute connector token for resource, with no refresh token; it never creates a link, record or grant. Charged identity_exchange (a D37 proposal; 503 until settled).
+- `POST /oauth/token` (public): OpenID Connect token endpoint (authorization_code + PKCE S256; refresh_token). Connectors also: jwt-bearer (ID-JAG) and RFC 8693 token exchange (Entra SSO, Google add-on) for an already-connected client: a 15-minute token, no refresh (identity_exchange, D37).
 - `GET /oauth/userinfo` (public): OpenID Connect userinfo.
 - `POST /mcp` (authenticated): Model Context Protocol (Streamable HTTP, JSON-RPC).
 - `GET /workload/.well-known/openid-configuration` (public): OpenID Connect discovery for the workload issuer (<issuer>/workload), which vendors (Google Workload Identity Federation, Entra federated credentials, Anthropic and OpenAI workload identity) trust for provider links. It signs only DBA-made subjects (dba:acct:<account>:link:<id>), one audience per vendor, for at most five minutes.
@@ -260,7 +260,10 @@ Access: PUBLIC needs nothing; SESSION is the dashboard (Clerk session or a DBA b
 - `POST /api/v1/group-invites/{id}/mute` (session): Group gate invites (VX7): requests from other accounts whose group gates name a group you are in, through your linked identity. GET lists the waiting ones ({ items: [{ id, asker: { provider, subject, display }, label, n, action, resource, audience, device_name, deadline }], enabled, muted }); POST …/settings { enabled } turns invites on or off; POST …/:id/answer { decision: "allow"|"deny", number? } answers one (re-checked: your identity must still be linked and still a member; a sign-in needs the number shown where it waits; any deny refuses, n approvals allow); POST …/:id/mute stops invites from that asker; DELETE …/mutes/:id undoes it. Signed-in dashboard only.
 - `POST /api/v1/group-invites/{id}/answer` (authenticated): Group gate invites (VX7): requests from other accounts whose group gates name a group you are in, through your linked identity. GET lists the waiting ones ({ items: [{ id, asker: { provider, subject, display }, label, n, action, resource, audience, device_name, deadline }], enabled, muted }); POST …/settings { enabled } turns invites on or off; POST …/:id/answer { decision: "allow"|"deny", number? } answers one (re-checked: your identity must still be linked and still a member; a sign-in needs the number shown where it waits; any deny refuses, n approvals allow); POST …/:id/mute stops invites from that asker; DELETE …/mutes/:id undoes it. Signed-in dashboard only.
 - `DELETE /api/v1/group-invites/mutes/{id}` (session): Group gate invites (VX7): requests from other accounts whose group gates name a group you are in, through your linked identity. GET lists the waiting ones ({ items: [{ id, asker: { provider, subject, display }, label, n, action, resource, audience, device_name, deadline }], enabled, muted }); POST …/settings { enabled } turns invites on or off; POST …/:id/answer { decision: "allow"|"deny", number? } answers one (re-checked: your identity must still be linked and still a member; a sign-in needs the number shown where it waits; any deny refuses, n approvals allow); POST …/:id/mute stops invites from that asker; DELETE …/mutes/:id undoes it. Signed-in dashboard only.
-- `POST /api/v1/ssf/{provider}` (public): Shared Signals receiver (VX7; RFC 8417 Security Event Tokens pushed per RFC 8935, Content-Type application/secevent+jwt): providers push security events about their users (google: the RISC stream of DBA's operator client). Events about a linked identity end its memberships' validity and require fresh confirmations (sessions or tokens revoked, credential change required) or revoke credentials relying on it (account disabled or purged); others are discarded. Always 202 with no body once the token verifies; 400 with err (invalid_request, invalid_issuer, invalid_audience, authentication_failed) otherwise.
+- `GET /api/v1/assertion-issuers` (identity:read): ID-JAG issuers this account trusts (EMA, AN10): GET lists (identity:read); POST { issuer } adds one (identity:write, recent sign-in, trust_change; one account per issuer); DELETE removes. Used by /oauth/token jwt-bearer.
+- `POST /api/v1/assertion-issuers` (identity:write): ID-JAG issuers this account trusts (EMA, AN10): GET lists (identity:read); POST { issuer } adds one (identity:write, recent sign-in, trust_change; one account per issuer); DELETE removes. Used by /oauth/token jwt-bearer.
+- `DELETE /api/v1/assertion-issuers/{id}` (identity:write): ID-JAG issuers this account trusts (EMA, AN10): GET lists (identity:read); POST { issuer } adds one (identity:write, recent sign-in, trust_change; one account per issuer); DELETE removes. Used by /oauth/token jwt-bearer.
+- `POST /api/v1/ssf/{provider}` (public): Shared Signals receiver (RFC 8417/8935, application/secevent+jwt; google: RISC). Events about a linked identity expire its memberships or revoke credentials relying on it. 202 once verified; 400 with err otherwise.
 
 ---
 
@@ -726,6 +729,14 @@ list) and reports `kind: "connector"`; the Python (`accept_connector_tokens=True
 `connector_tokens_not_accepted`; `typ: "any"` never includes them. Sites SHOULD accept them only
 on their MCP endpoint unless they decide otherwise, and MUST still enforce the grant's actions
 and spend caps.
+
+**Inbound assertions.** A client the owner already connected may also get a record's token without
+a consent screen by presenting, at `/oauth/token`, a vendor's assertion about the owner: an RFC
+8693 token exchange with an Entra SSO access token for DBA's API or a Google Workspace add-on ID
+token (naming a linked identity), or an RFC 7523 `jwt-bearer` grant with an ID-JAG
+(`typ: oauth-id-jag+jwt`) from an issuer the account registered, matched by the account's
+verified email and usable once. Either way the answer is the same token format for 15 minutes,
+without a refresh token; nothing (account, link, record or grant) is ever created from one.
 
 ## 7. Status lists
 

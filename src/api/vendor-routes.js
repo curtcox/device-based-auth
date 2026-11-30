@@ -8,6 +8,7 @@ import { trustPolicies, workloadToken } from './workload.js';
 import { identities, devLinkIdentity, devMembership } from './identities.js';
 import { groupInvites } from './group-invites.js';
 import { receiveSecurityEvent } from '../services/ssf.js';
+import { assertionIssuers } from './assertion-issuers.js';
 
 const V1 = '/api/v1';
 
@@ -42,6 +43,9 @@ export const VENDOR_ROUTES = [
   { method: 'POST', path: `${V1}/group-invites/:id/mute`, access: SESSION, handler: 'group-invites' },
   { method: 'POST', path: `${V1}/group-invites/:id/answer`, access: AUTHENTICATED, handler: 'group-invites' },
   { method: 'DELETE', path: `${V1}/group-invites/mutes/:id`, access: SESSION, handler: 'group-invites' },
+  { method: 'GET', path: `${V1}/assertion-issuers`, access: 'identity:read', handler: 'assertion-issuers' },
+  { method: 'POST', path: `${V1}/assertion-issuers`, access: 'identity:write', handler: 'assertion-issuers', billable: 'trust_change', d37: true },
+  { method: 'DELETE', path: `${V1}/assertion-issuers/:id`, access: 'identity:write', handler: 'assertion-issuers' },
   // RFC 8935 push delivery of Security Event Tokens (VX7). Free: a bounded operator cost.
   { method: 'POST', path: `${V1}/ssf/:provider`, access: PUBLIC, handler: 'ssf', free: true }
 ];
@@ -68,6 +72,7 @@ export async function handleVendor(route, request, env, auth) {
     case 'memberships': return rpc(env.ACCOUNTS, auth.account, 'list-memberships');
     case 'dev-roster': return devMembership(request, env);
     case 'group-invites': return groupInvites(route, request, env, auth);
+    case 'assertion-issuers': return assertionIssuers(route, request, env, auth);
     case 'ssf': {
       // RFC 8935: 202 with no body, whether or not any event was about a linked identity.
       await receiveSecurityEvent(env, route.params.provider, (await readText(request, 16384)).trim());

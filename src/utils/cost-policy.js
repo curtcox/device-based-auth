@@ -183,12 +183,13 @@ export const OPERATIONS = Object.freeze({
   // rows), fetching the issuer's keys on a cache miss (two subrequests) and an RS256 verify (~5 ms).
   // Members: workload_issue (GitHub), google_exchange, entra_exchange. The bearer form costs less
   // (no credential record or status index; the policy's record is rewritten at most monthly).
-  // identity_exchange (VX6 inbound assertions): the registry's identity index and the account's
-  // connector check with its charge (2 DO requests); the balance row and the day's aggregate, with
-  // the month summary archive on a new day (3 rows); a cache miss on the vendor's keys (discovery
-  // and JWKS, two subrequests), an RS256 verify and the connector token's ES256 signature (~10 ms).
-  // Members: entra_sso_exchange, google_addon_exchange (later ema_exchange, AN10).
-  identity_exchange: { workerRequests: 3, doRequests: 2, rowWrites: 3, cpuMs: 14, storageKBMonths: 0, r2ClassA: 0 },
+  // identity_exchange (VX6 inbound assertions): the registry's identity or issuer index and the
+  // account's connector check with its charge (2 DO requests); the balance row and the day's
+  // aggregate, with the month summary archive on a new day (3 rows), and for an ID-JAG its
+  // single-use row and that row's prune (2); a cache miss on the vendor's keys (discovery and JWKS,
+  // two subrequests), an RS256 verify and the connector token's ES256 signature (~10 ms).
+  // Members: entra_sso_exchange, google_addon_exchange, ema_exchange (ID-JAG, AN10).
+  identity_exchange: { workerRequests: 3, doRequests: 2, rowWrites: 5, cpuMs: 14, storageKBMonths: 0, r2ClassA: 0 },
   workload_exchange: { workerRequests: 4, doRequests: 23, rowWrites: 30, cpuMs: 98, storageKBMonths: 6 * 13, r2ClassA: 1 }
 });
 

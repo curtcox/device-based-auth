@@ -422,6 +422,14 @@ list) and reports `kind: "connector"`; the Python (`accept_connector_tokens=True
 on their MCP endpoint unless they decide otherwise, and MUST still enforce the grant's actions
 and spend caps.
 
+**Inbound assertions.** A client the owner already connected may also get a record's token without
+a consent screen by presenting, at `/oauth/token`, a vendor's assertion about the owner: an RFC
+8693 token exchange with an Entra SSO access token for DBA's API or a Google Workspace add-on ID
+token (naming a linked identity), or an RFC 7523 `jwt-bearer` grant with an ID-JAG
+(`typ: oauth-id-jag+jwt`) from an issuer the account registered, matched by the account's
+verified email and usable once. Either way the answer is the same token format for 15 minutes,
+without a refresh token; nothing (account, link, record or grant) is ever created from one.
+
 ## 7. Status lists
 
 Status lists follow the IETF OAuth Token Status List draft: 1 bit per credential, byte
