@@ -77,9 +77,16 @@ describe('MCP OAuth authorization and tokens', () => {
     const listed = await rpcCall(bearer, 'list_credentials');
     expect(listed.body.result.isError, listed.body.result.content[0].text).toBe(false);
     expect(JSON.parse(listed.body.result.content[0].text).items).toEqual([]);
-    // revoke_credential needs credentials:revoke, which was not approved.
+    // revoke_credential needs credentials:revoke, which was not approved: a step-up challenge
+    // (MCP scope challenge handling) naming what the client has plus what it needs.
     const refused = await rpcCall(bearer, 'revoke_credential', { cid: 'crd_12345678' });
-    expect(JSON.parse(refused.body.result.content[0].text).code).toBe('insufficient_scope');
+    expect(refused.status).toBe(403);
+    expect(refused.body).toMatchObject({ code: 'insufficient_scope', scope: 'credentials:read account:read credentials:revoke' });
+    expect(refused.headers.get('WWW-Authenticate')).toBe(`Bearer error="insufficient_scope", scope="credentials:read account:read credentials:revoke", resource_metadata="${ORIGIN}/.well-known/oauth-protected-resource/mcp", error_description="revoke_credential needs the credentials:revoke scope"`);
+    // An API key cannot re-authorize, so it keeps the tool error.
+    const key = await call(env, 'POST', '/api/v1/keys', { auth: 'bob', body: { name: 'k', scopes: ['credentials:read'] } });
+    const viaKey = await rpcCall(`ApiKey ${key.body.secret}`, 'revoke_credential', { cid: 'crd_12345678' });
+    expect(JSON.parse(viaKey.body.result.content[0].text).code).toBe('insufficient_scope');
     // The connection shows up with the account's API keys.
     const keys = await call(env, 'GET', '/api/v1/keys', { auth: 'alice' });
     expect(keys.body.items).toEqual([expect.objectContaining({ name: 'Test Agent (MCP)', kind: 'oauth', scopes: ['credentials:read', 'account:read'], resource: `${ORIGIN}/mcp` })]);

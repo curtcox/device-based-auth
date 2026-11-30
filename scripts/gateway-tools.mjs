@@ -7,7 +7,7 @@ export function buildGatewayTools(read) {
   for (const site of FIRST_PARTY.filter(s => s.namespace !== 'dba')) {
     const catalog = read(site.name);
     for (const tool of catalog.tools) {
-      const scopes = tool.securitySchemes.flatMap(s => s.scopes ?? []).map(s => `${site.namespace}:${s}`);
+      const scopes = tool.securitySchemes.flatMap(s => s.scopes ?? []).map(s => s.startsWith(`${site.namespace}:`) ? s : `${site.namespace}:${s}`);
       tools.push({ name: `${site.namespace}_${tool.name}`, site: site.name, tool: tool.name, title: tool.title, description: tool.description, inputSchema: tool.inputSchema, annotations: tool.annotations, scopes, third_party_content: tool.third_party_content });
     }
   }

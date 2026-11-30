@@ -132,11 +132,19 @@ export class AccountGateway {
    * A gateway request (/mcp/all): the record must be live and the caller's; rate-limited per
    * record; `price` is charged (gateway_call for a site tool, read for a listing) in the same call.
    */
-  async op_connector_gateway({ cid, client, key_hash, kind, price }, now) {
+  async op_connector_gateway({ cid, client, key_hash, kind, price, need }, now) {
     await this.op_rate_limit({ id: cid, limit: 120 }, now);
     return this.tx(async tx => {
       const record = await tx.get(`cred:${cid}`);
       assert(usable(record, { client, key_hash }, now), 'invalid_token', 'This connection was revoked or has expired', 401);
+      // A site tool's actions (VX6 step-up): checked before anything is charged.
+      if (need) {
+        const granted = record.grants.flatMap(g => g.actions);
+        const reaches = record.aud.includes(need.site);
+        const missing = reaches ? need.actions.filter(a => !granted.includes(a)) : need.actions;
+        assert(reaches || missing.length, 'site_not_connected', `This connection does not reach ${need.site}; connect it through the consent screen first`, 403);
+        assert(!missing.length, 'insufficient_scope', `This connection does not allow ${missing.join(', ')}`, 403, { missing, granted });
+      }
       // An agent key's monthly cap (UTC month, µ$): checked and counted with the charge, so two
       // concurrent calls cannot both slip under it.
       const cap = record.agent_key?.cap ?? null;

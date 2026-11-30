@@ -1,3 +1,5 @@
+import { scopeChallenge, stepUpScope } from '../auth/step-up.js';
+import { resourceMetadataUrl } from './mcp-oauth.js';
 import { assert, readJson } from '../utils/errors.js';
 import { evaluateGrants, describeGrant, validateGrants } from '../../packages/verify/src/grants.js';
 import { listedTool, TOOL_CATALOG_FORMAT } from '../services/tool-catalog.js';
@@ -32,7 +34,7 @@ export const MCP_TOOLS = [
 ];
 
 /** Stateless Streamable HTTP MCP endpoint (ported from cronly). */
-export async function mcp(request, env, auth, invoke) {
+export async function mcp(request, env, auth, invoke, routes = []) {
   const origin = request.headers.get('Origin'); assert(!origin || origin === env.APP_ORIGIN, 'invalid_origin', 'Origin is not allowed', 403);
   const message = await readJson(request, 65536);
   assert(message.jsonrpc === '2.0' && typeof message.method === 'string', 'invalid_rpc', 'Invalid JSON-RPC message');
@@ -45,6 +47,11 @@ export async function mcp(request, env, auth, invoke) {
   const tool = MCP_TOOLS.find(t => t.name === message.params?.name);
   if (!tool) return Response.json({ jsonrpc: '2.0', id: message.id, error: { code: -32602, message: 'Unknown tool' } });
   const text = (value, isError = false) => reply({ content: [{ type: 'text', text: JSON.stringify(value) }], isError });
+  // Step-up (VX6): an OAuth client missing the tool's scope is told which to ask for, before any work.
+  const scope = toolScope(tool, routes);
+  if (auth.oauth && scope && !auth.scopes.includes(scope)) {
+    return scopeChallenge({ metadata: resourceMetadataUrl(env), scope: stepUpScope(auth.scopes, [scope]), description: `${tool.name} needs the ${scope} scope` });
+  }
   try {
     const args = message.params.arguments || {};
     for (const field of tool.inputSchema.required) assert(args[field] !== undefined, 'invalid_arguments', `Missing ${field}`);
@@ -63,16 +70,19 @@ export async function mcp(request, env, auth, invoke) {
   } catch (error) { return text({ error: error.message, code: error.code }, true); }
 }
 
+/** The OAuth scope a tool's route needs (undefined: any signed-in caller). */
+export function toolScope(tool, routes) {
+  const route = tool.local ? null : routes.find(r => r.method === (tool.method || 'GET') && r.path === tool.path);
+  return route && typeof route.access === 'string' && route.access.includes(':') ? route.access : undefined;
+}
+
 /**
  * DBA's own tool catalog (dba-tools/1, STATUS B17 VX8). The OAuth scope of each tool is the access
  * of the API route it calls (none named for routes any signed-in caller may use).
  * @param {Array<{method: string, path: string, access: string}>} routes API_ROUTES
  */
 export function toolCatalog(routes) {
-  const scopeOf = tool => {
-    const route = tool.local ? null : routes.find(r => r.method === (tool.method || 'GET') && r.path === tool.path);
-    return route && typeof route.access === 'string' && route.access.includes(':') ? route.access : undefined;
-  };
+  const scopeOf = tool => toolScope(tool, routes);
   return {
     format: TOOL_CATALOG_FORMAT, site: 'devicebasedauth.org', mcp_url: 'https://devicebasedauth.org/mcp',
     tools: MCP_TOOLS.map(tool => {

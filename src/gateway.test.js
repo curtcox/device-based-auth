@@ -96,6 +96,24 @@ describe('gateway connector (VX8)', () => {
     expect((await connect('nothing:here').catch(() => null))).toBeNull();
   });
 
+  it('a tool the consent did not cover answers a step-up challenge, charged nothing; re-consent lets it through', async () => {
+    const tokens = await connect('cronly:read');
+    const before = (await call(env, 'GET', '/api/v1/account', { auth: 'alice' })).body.balance_microdollars;
+    const refused = await rpc(tokens.access_token, 'tools/call', { name: 'cronly_run_job', arguments: { job: 'j1' } });
+    expect(refused.status).toBe(403);
+    expect(refused.headers.get('WWW-Authenticate')).toBe(`Bearer error="insufficient_scope", scope="cronly:read cronly:run", resource_metadata="${ORIGIN}/.well-known/oauth-protected-resource/mcp/all", error_description="cronly_run_job needs cronly:run"`);
+    // A site the consent did not reach at all: the same, naming that site's action.
+    expect((await rpc(tokens.access_token, 'tools/call', { name: 'hashbin_balance' })).headers.get('WWW-Authenticate')).toContain('scope="cronly:read hashbin:balance:read"');
+    // An action no connection can hold (subetha's topics need a SubEtha API token): a tool error.
+    const topics = await callTool(tokens.access_token, 'subetha_list_topics');
+    expect(topics.isError).toBe(true);
+    expect(JSON.parse(topics.content[0].text).error).toMatch(/not available through devicebasedauth\.org/);
+    expect(siteCalls).toHaveLength(0);
+    expect((await call(env, 'GET', '/api/v1/account', { auth: 'alice' })).body.balance_microdollars).toBe(before);
+    const widened = await connect('cronly:read cronly:run');
+    expect((await callTool(widened.access_token, 'cronly_run_job', { job: 'j1' })).isError).toBe(false);
+  });
+
   it('joined_balances asks each granted balance tool, charges one gateway call each and says why others were not asked', async () => {
     const tokens = await connect('hashbin:balance:read cronly:read subetha:publish');
     siteAnswer = body => Response.json({ jsonrpc: '2.0', id: body.id, result: body.params.name === 'balance' && siteCalls.at(-1).url.includes('hashbin')
@@ -174,6 +192,11 @@ describe('agent keys (VX9)', () => {
     const forged = created.body.key.slice(0, -2) + (created.body.key.endsWith('AA') ? 'BB' : 'AA');
     expect((await rpc(forged, 'tools/list')).status).toBe(401);
     expect((await call(env, 'POST', `/api/v1/agent-keys/${created.body.cid}/renew`, { auth: 'bob', body: {} })).status).toBe(404);
+    // A key cannot re-authorize: a tool it was not given is a tool error saying what to create.
+    const notGiven = await callTool(created.body.key, 'cronly_run_job', { job: 'j1' });
+    expect(notGiven.isError).toBe(true);
+    expect(JSON.parse(notGiven.content[0].text)).toMatchObject({ code: 'insufficient_scope', missing: ['cronly:run'] });
+    expect(siteCalls).toHaveLength(0);
     expect((await create({ name: 'x', actions: ['cronly:read'], monthly_cap_microdollars: 0 })).body.code).toBe('invalid_cap');
     expect((await create({ name: 'x', actions: ['cronly:read'], monthly_cap_microdollars: 1.5 })).body.code).toBe('invalid_cap');
   });

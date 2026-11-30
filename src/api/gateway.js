@@ -7,11 +7,14 @@ import { requireRecentSignIn } from '../auth/reverify.js';
 import { allocateStatus } from '../services/credentials.js';
 import { CONNECTOR_SITES, connectorActions } from '../services/connectors.js';
 import { issuerName } from '../services/issuer.js';
+import { scopeChallenge, stepUpScope } from '../auth/step-up.js';
 import { AGENT_KEY_PREFIX, COMPOSITE_TOOLS, GATEWAY_SITE_TOOLS, balanceTools, callSiteTool, explainSetup, gatewayCaller, joinedBalances, gatewayMetadataUrl, gatewayPolicy, gatewayResource, gatewayTools } from '../services/gateway.js';
 
 const JSON_HEADERS = { 'Content-Type': 'application/json', 'Cache-Control': 'no-store' };
 const rpcReply = (id, result) => new Response(JSON.stringify({ jsonrpc: '2.0', id, result }), { headers: JSON_HEADERS });
 const rpcError = (id, code, message) => new Response(JSON.stringify({ jsonrpc: '2.0', id, error: { code, message } }), { headers: JSON_HEADERS });
+/** Every site action a connection can be granted (the sites' catalogs, less their sessions). */
+const GRANTABLE = new Set(CONNECTOR_SITES.flatMap(({ site }) => site.catalog.map(e => e.action).filter(a => a !== `${site.namespace}:session`)));
 const unauthorized = (env, presented) => new Response(JSON.stringify({ error: 'Authentication required', code: 'auth_required' }), { status: 401, headers: { ...JSON_HEADERS, 'WWW-Authenticate': `Bearer resource_metadata="${gatewayMetadataUrl(env)}"${presented ? ', error="invalid_token"' : ''}` } });
 
 /** RFC 9728 metadata for the gateway resource. */
@@ -45,9 +48,18 @@ export async function gateway(request, env) {
   const op = siteTool ? 'gateway_call' : 'read';
   let found;
   try {
-    found = await rpc(env.ACCOUNTS, caller.account, 'connector-gateway', { cid: caller.cid, ...(caller.key ? { key_hash: await digest(caller.key) } : { client: await digest(caller.client) }), kind: op, price: price(op) });
+    found = await rpc(env.ACCOUNTS, caller.account, 'connector-gateway', { cid: caller.cid, ...(caller.key ? { key_hash: await digest(caller.key) } : { client: await digest(caller.client) }), kind: op, price: price(op), ...(siteTool ? { need: { site: siteTool.site, actions: siteTool.scopes } } : {}) });
   } catch (error) {
     if (error instanceof ApiError && error.status === 401) return unauthorized(env, true);
+    if (error instanceof ApiError && error.code === 'insufficient_scope') {
+      const { missing = [], granted = [] } = error.details ?? {};
+      // An OAuth client can send the owner back to consent for what is missing, if it can be
+      // granted at all; an agent key or an action no connection can hold gets a tool error.
+      if (!caller.key && missing.every(a => GRANTABLE.has(a))) return scopeChallenge({ metadata: gatewayMetadataUrl(env), scope: stepUpScope(granted, missing), description: `${name} needs ${missing.join(', ')}`, headers: { 'Access-Control-Allow-Origin': '*' } });
+      const why = missing.every(a => GRANTABLE.has(a)) ? `${error.message}; create an agent key that includes ${missing.join(', ')}` : `${name} is not available through devicebasedauth.org (it needs ${missing.join(', ')}, which only the site itself grants)`;
+      return rpcReply(message.id, { content: [{ type: 'text', text: JSON.stringify({ error: why, code: 'insufficient_scope', missing }) }], isError: true });
+    }
+    if (error instanceof ApiError && error.code === 'site_not_connected') return rpcReply(message.id, { content: [{ type: 'text', text: JSON.stringify({ error: error.message, code: error.code }) }], isError: true });
     if (error instanceof ApiError && error.status === 402 && message.method === 'tools/list') return rpcError(message.id, -32000, error.message);
     if (error instanceof ApiError && error.status === 402) return rpcReply(message.id, { content: [{ type: 'text', text: JSON.stringify({ error: error.message, code: error.code }) }], isError: true });
     throw error;
@@ -68,7 +80,6 @@ export async function gateway(request, env) {
     return rpcReply(message.id, { content: [{ type: 'text', text: JSON.stringify(balances) }], structuredContent: balances, isError: false });
   }
   if (!siteTool) return rpcReply(message.id, { content: [{ type: 'text', text: JSON.stringify(explainSetup(record)) }], structuredContent: explainSetup(record), isError: false });
-  if (!record.aud.includes(siteTool.site)) return rpcReply(message.id, { content: [{ type: 'text', text: JSON.stringify({ error: `This connection does not reach ${siteTool.site}; connect it through the consent screen first` }) }], isError: true });
   const args = message.params?.arguments ?? {};
   if (typeof args !== 'object' || Array.isArray(args)) return rpcError(message.id, -32602, 'arguments must be an object');
   return rpcReply(message.id, await callSiteTool(env, caller.account, record, siteTool, args));

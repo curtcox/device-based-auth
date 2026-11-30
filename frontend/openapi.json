@@ -6389,7 +6389,7 @@
 		"/mcp": {
 			"post": {
 				"operationId": "post_mcp",
-				"summary": "Model Context Protocol (Streamable HTTP, JSON-RPC).",
+				"summary": "Model Context Protocol (Streamable HTTP, JSON-RPC). An OAuth client calling a tool whose scope it lacks gets 403 with WWW-Authenticate Bearer error=\"insufficient_scope\" and scope= its scopes plus the needed one (MCP step-up); API keys get a tool error.",
 				"x-access": "authenticated",
 				"security": [
 					{
@@ -8125,7 +8125,7 @@
 		"/mcp/all": {
 			"post": {
 				"operationId": "post_mcp_all",
-				"summary": "The gateway connector (VX8): one Streamable HTTP MCP endpoint for hashbin, cronly and subetha. Tools are the sites' own, flat (hashbin_balance, cronly_run_job, subetha_publish…) plus explain_setup. Authenticate with an access token for resource /mcp/all (one consent names actions on every site) or an agent key (dbag_). A site tool costs gateway_call and is proxied with a 5-minute token for that site only; tools/list and explain_setup cost a read. Results over 120,000 characters are refused. D37 price: 503 prices_pending outside local mode until settled.",
+				"summary": "The gateway connector (VX8): one Streamable HTTP MCP endpoint for hashbin, cronly and subetha. Tools are the sites' own, flat (hashbin_balance, cronly_run_job, subetha_publish…) plus explain_setup. Authenticate with an access token for resource /mcp/all (one consent names actions on every site) or an agent key (dbag_). A site tool costs gateway_call and is proxied with a 5-minute token for that site only; tools/list and explain_setup cost a read. Results over 120,000 characters are refused. A site tool the connection does not allow is refused before any charge: an OAuth client gets 403 with WWW-Authenticate Bearer error=\"insufficient_scope\" and scope= what it has plus what it needs (MCP step-up); an agent key gets a tool error with code insufficient_scope and missing. D37 price: 503 prices_pending outside local mode until settled.",
 				"x-access": "public",
 				"security": [],
 				"parameters": [

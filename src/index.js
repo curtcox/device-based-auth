@@ -309,7 +309,7 @@ async function handle(route, request, env, auth) {
       // The tool call acts as the caller already authenticated (and rate-limited) for /mcp.
       authenticated.set(inner, auth);
       return worker.fetch(inner, env);
-    });
+    }, API_ROUTES);
     case 'clerk-webhook': return clerkWebhook(request, env);
     case 'stripe-webhook': return stripeWebhook(request, env);
   }

@@ -422,7 +422,7 @@ export const GATEWAY_SITE_TOOLS = Object.freeze([
    "openWorldHint": true
   },
   "scopes": [
-   "subetha:subetha:publish"
+   "subetha:publish"
   ],
   "third_party_content": []
  },
@@ -462,7 +462,7 @@ export const GATEWAY_SITE_TOOLS = Object.freeze([
    "openWorldHint": false
   },
   "scopes": [
-   "subetha:subetha:subscribe"
+   "subetha:subscribe"
   ],
   "third_party_content": [
    "messages[].message",
@@ -511,7 +511,7 @@ export const GATEWAY_SITE_TOOLS = Object.freeze([
    "openWorldHint": false
   },
   "scopes": [
-   "subetha:subetha:subscribe"
+   "subetha:subscribe"
   ],
   "third_party_content": [
    "message",
@@ -633,7 +633,7 @@ export const GATEWAY_SITE_TOOLS = Object.freeze([
    "openWorldHint": false
   },
   "scopes": [
-   "subetha:subetha:publish"
+   "subetha:publish"
   ],
   "third_party_content": []
  }
