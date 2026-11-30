@@ -225,7 +225,27 @@ decisions made while building (change them there if they turn out wrong).
   dashboard); idempotent and free when the issuer is already this account's. Also:
   `frontend/llms-full.txt` reached its limit, so the pricing sheet moved to its own generated
   `frontend/llms-pricing.txt` (llms-full links to it), 160 → 139 KiB.
-- **Next (VX7)**: G6 roster adapters (wave 2). **Next (VX6/AN10)**: a live EMA round trip with
-  Claude.
+- **2026-11-30, gateway and agent keys (VX8, VX9).** `POST /mcp/all` (`src/api/gateway.js`,
+  `src/services/gateway.js`, `src/gateway.test.js`): tools are the sites' own, flat
+  (`<namespace>_<name>`), generated into `src/services/gateway-tools.js` from `spec/tools/` by
+  `scripts/generate-gateway-tools.mjs` (docs:generate; drift-tested), plus `explain_setup`. Callers
+  are connector records: an OAuth access token for resource `/mcp/all` (the consent names actions on
+  every site; `exact`, so the gateway's consent can narrow a site too; refresh slot `gateway` on
+  the record), or an agent key. A site tool charges `gateway_call` (20 µ$, D37 proposal, floor 7;
+  503 until settled) before a 5-minute single-site connector token is minted and one JSON-RPC
+  `tools/call` goes to the site's MCP URL (JSON or SSE answers; over 120,000 characters, non-2xx
+  and timeouts become tool errors, the charge stands); `tools/list` and `explain_setup` cost a
+  read; `initialize`/`ping` check only the token. Agent keys `dbag_` (`/api/v1/agent-keys`):
+  their own connector record (`agent_key.hash`, status index, `issue` price, 1–90 days, default
+  30; renew at the `renew` price; revoke with the credential), at most 25 live, refused at any
+  route but the gateway. `GET /api/v1/gateway/policy?host=managed-agents|responses|codex`
+  generates permission policies from annotations. Decisions: the gateway authenticates its own
+  callers (PUBLIC route) so its tokens never act as API keys; agent keys are opaque HMAC tokens
+  checked against the record rather than long-lived bearer JWTs the sites would accept offline,
+  so the sites taking them directly is a sibling pass (introspection or exchange) still to
+  design. Not yet: `quote_plan` and `joined_balances` composites, MCP tasks for long calls, the
+  four plugin builds, vault and Codex network-secret recipes (docs samples), CLI `dba agent-key`.
+- **Next (VX7)**: G6 roster adapters (wave 2). **Next (VX6/AN10, VX8)**: live round trips with
+  Claude (EMA, the gateway).
 - **Next (other)**: a live round trip with Claude; a live `setup-dba` run; the sibling half of the
   wave-0 proof once J9 exists.

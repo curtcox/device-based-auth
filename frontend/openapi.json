@@ -8122,6 +8122,301 @@
 				"x-billable": "trust_change"
 			}
 		},
+		"/mcp/all": {
+			"post": {
+				"operationId": "post_mcp_all",
+				"summary": "The gateway connector (VX8): one Streamable HTTP MCP endpoint for hashbin, cronly and subetha. Tools are the sites' own, flat (hashbin_balance, cronly_run_job, subetha_publish…) plus explain_setup. Authenticate with an access token for resource /mcp/all (one consent names actions on every site) or an agent key (dbag_). A site tool costs gateway_call and is proxied with a 5-minute token for that site only; tools/list and explain_setup cost a read. Results over 120,000 characters are refused. D37 price: 503 prices_pending outside local mode until settled.",
+				"x-access": "public",
+				"security": [],
+				"parameters": [
+					{
+						"name": "dry_run",
+						"in": "query",
+						"schema": {
+							"enum": [
+								"1"
+							]
+						},
+						"description": "1: only quote the price (op gateway_call) and, for callers with account:read, the balance and whether it suffices. Nothing else happens."
+					}
+				],
+				"responses": {
+					"200": {
+						"$ref": "#/components/responses/Billed"
+					},
+					"400": {
+						"$ref": "#/components/responses/E400"
+					},
+					"401": {
+						"$ref": "#/components/responses/E401"
+					},
+					"402": {
+						"$ref": "#/components/responses/E402"
+					},
+					"403": {
+						"$ref": "#/components/responses/E403"
+					},
+					"404": {
+						"$ref": "#/components/responses/E404"
+					},
+					"409": {
+						"$ref": "#/components/responses/E409"
+					},
+					"429": {
+						"$ref": "#/components/responses/E429"
+					},
+					"503": {
+						"$ref": "#/components/responses/E503"
+					}
+				},
+				"x-billable": "gateway_call"
+			}
+		},
+		"/.well-known/oauth-protected-resource/mcp/all": {
+			"get": {
+				"operationId": "get_well_known_oauth_protected_resource_mcp_all",
+				"summary": "RFC 9728 protected-resource metadata for /mcp/all.",
+				"x-access": "public",
+				"security": [],
+				"parameters": [],
+				"responses": {
+					"200": {
+						"$ref": "#/components/responses/OK"
+					},
+					"400": {
+						"$ref": "#/components/responses/E400"
+					},
+					"401": {
+						"$ref": "#/components/responses/E401"
+					},
+					"402": {
+						"$ref": "#/components/responses/E402"
+					},
+					"403": {
+						"$ref": "#/components/responses/E403"
+					},
+					"404": {
+						"$ref": "#/components/responses/E404"
+					},
+					"409": {
+						"$ref": "#/components/responses/E409"
+					},
+					"429": {
+						"$ref": "#/components/responses/E429"
+					},
+					"503": {
+						"$ref": "#/components/responses/E503"
+					}
+				}
+			}
+		},
+		"/api/v1/gateway/policy": {
+			"get": {
+				"operationId": "get_api_v1_gateway_policy",
+				"summary": "Recommended permission policy for the gateway's tools, from their annotations: host=managed-agents (always_allow/auto/always_ask per tool), responses (require_approval) or codex (enabled_tools). Free.",
+				"x-access": "public",
+				"security": [],
+				"parameters": [],
+				"responses": {
+					"200": {
+						"$ref": "#/components/responses/OK"
+					},
+					"400": {
+						"$ref": "#/components/responses/E400"
+					},
+					"401": {
+						"$ref": "#/components/responses/E401"
+					},
+					"402": {
+						"$ref": "#/components/responses/E402"
+					},
+					"403": {
+						"$ref": "#/components/responses/E403"
+					},
+					"404": {
+						"$ref": "#/components/responses/E404"
+					},
+					"409": {
+						"$ref": "#/components/responses/E409"
+					},
+					"429": {
+						"$ref": "#/components/responses/E429"
+					},
+					"503": {
+						"$ref": "#/components/responses/E503"
+					}
+				}
+			}
+		},
+		"/api/v1/agent-keys": {
+			"get": {
+				"operationId": "get_api_v1_agent_keys",
+				"summary": "Agent keys (VX9) for sandboxes and CI where neither OAuth nor DPoP works: GET lists (never the key); POST { name, actions: [site actions such as cronly:run], days? (1–90, default 30) } creates one (recent sign-in, issue price) and returns key dbag_… once, for Authorization: Bearer at /mcp/all; POST …/{cid}/renew { days? } extends it (renew price). Revoke with DELETE /api/v1/credentials/{cid}.",
+				"x-access": "credentials:read",
+				"security": [
+					{
+						"ApiKey": []
+					},
+					{
+						"Session": []
+					},
+					{
+						"DeviceCredential": []
+					}
+				],
+				"parameters": [],
+				"responses": {
+					"200": {
+						"$ref": "#/components/responses/OK"
+					},
+					"400": {
+						"$ref": "#/components/responses/E400"
+					},
+					"401": {
+						"$ref": "#/components/responses/E401"
+					},
+					"402": {
+						"$ref": "#/components/responses/E402"
+					},
+					"403": {
+						"$ref": "#/components/responses/E403"
+					},
+					"404": {
+						"$ref": "#/components/responses/E404"
+					},
+					"409": {
+						"$ref": "#/components/responses/E409"
+					},
+					"429": {
+						"$ref": "#/components/responses/E429"
+					},
+					"503": {
+						"$ref": "#/components/responses/E503"
+					}
+				},
+				"description": "Requires scope `credentials:read` (API key), a signed-in session, or a device credential with `dba:credentials:read`."
+			},
+			"post": {
+				"operationId": "post_api_v1_agent_keys",
+				"summary": "Agent keys (VX9) for sandboxes and CI where neither OAuth nor DPoP works: GET lists (never the key); POST { name, actions: [site actions such as cronly:run], days? (1–90, default 30) } creates one (recent sign-in, issue price) and returns key dbag_… once, for Authorization: Bearer at /mcp/all; POST …/{cid}/renew { days? } extends it (renew price). Revoke with DELETE /api/v1/credentials/{cid}.",
+				"x-access": "session",
+				"security": [
+					{
+						"Session": []
+					},
+					{
+						"DeviceCredential": []
+					}
+				],
+				"parameters": [
+					{
+						"name": "dry_run",
+						"in": "query",
+						"schema": {
+							"enum": [
+								"1"
+							]
+						},
+						"description": "1: only quote the price (op issue) and, for callers with account:read, the balance and whether it suffices. Nothing else happens."
+					}
+				],
+				"responses": {
+					"200": {
+						"$ref": "#/components/responses/Billed"
+					},
+					"400": {
+						"$ref": "#/components/responses/E400"
+					},
+					"401": {
+						"$ref": "#/components/responses/E401"
+					},
+					"402": {
+						"$ref": "#/components/responses/E402"
+					},
+					"403": {
+						"$ref": "#/components/responses/E403"
+					},
+					"404": {
+						"$ref": "#/components/responses/E404"
+					},
+					"409": {
+						"$ref": "#/components/responses/E409"
+					},
+					"429": {
+						"$ref": "#/components/responses/E429"
+					},
+					"503": {
+						"$ref": "#/components/responses/E503"
+					}
+				},
+				"x-billable": "issue"
+			}
+		},
+		"/api/v1/agent-keys/{cid}/renew": {
+			"post": {
+				"operationId": "post_api_v1_agent_keys_cid_renew",
+				"summary": "Agent keys (VX9) for sandboxes and CI where neither OAuth nor DPoP works: GET lists (never the key); POST { name, actions: [site actions such as cronly:run], days? (1–90, default 30) } creates one (recent sign-in, issue price) and returns key dbag_… once, for Authorization: Bearer at /mcp/all; POST …/{cid}/renew { days? } extends it (renew price). Revoke with DELETE /api/v1/credentials/{cid}.",
+				"x-access": "session",
+				"security": [
+					{
+						"Session": []
+					},
+					{
+						"DeviceCredential": []
+					}
+				],
+				"parameters": [
+					{
+						"name": "cid",
+						"in": "path",
+						"required": true,
+						"schema": {
+							"type": "string"
+						}
+					},
+					{
+						"name": "dry_run",
+						"in": "query",
+						"schema": {
+							"enum": [
+								"1"
+							]
+						},
+						"description": "1: only quote the price (op renew) and, for callers with account:read, the balance and whether it suffices. Nothing else happens."
+					}
+				],
+				"responses": {
+					"200": {
+						"$ref": "#/components/responses/Billed"
+					},
+					"400": {
+						"$ref": "#/components/responses/E400"
+					},
+					"401": {
+						"$ref": "#/components/responses/E401"
+					},
+					"402": {
+						"$ref": "#/components/responses/E402"
+					},
+					"403": {
+						"$ref": "#/components/responses/E403"
+					},
+					"404": {
+						"$ref": "#/components/responses/E404"
+					},
+					"409": {
+						"$ref": "#/components/responses/E409"
+					},
+					"429": {
+						"$ref": "#/components/responses/E429"
+					},
+					"503": {
+						"$ref": "#/components/responses/E503"
+					}
+				},
+				"x-billable": "renew"
+			}
+		},
 		"/api/v1/ssf/{provider}": {
 			"post": {
 				"operationId": "post_api_v1_ssf_provider",

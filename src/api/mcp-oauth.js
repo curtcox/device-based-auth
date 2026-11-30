@@ -24,7 +24,8 @@ import { cimdClient, isCimdClientId } from '../auth/cimd.js';
 import { redirectMatches, isLoopback, knownClientByCimd } from '../auth/known-clients.js';
 import { allocateStatus } from '../services/credentials.js';
 import { SECRET_METHODS, newClientSecret, presentedClientAuth, clientSecretValid } from '../auth/client-secrets.js';
-import { CONNECTOR_TOKEN_SECONDS, connectorSite, connectorToken, connectorScope, describeConnectorSite } from '../services/connectors.js';
+import { CONNECTOR_TOKEN_SECONDS, connectorSite, connectorToken, connectorScope, describeConnectorSite, describeGateway } from '../services/connectors.js';
+import { GATEWAY_SLOT, gatewayResource, signGatewayToken } from '../services/gateway.js';
 
 export const MCP_CLIENT_PREFIX = 'dbamcp_';
 export const REFRESH_PREFIX = 'dbar_';
@@ -129,10 +130,11 @@ export async function describeClient(request, env) {
   const client = await mcpClient(env, query.get('client_id'));
   assert(client, 'invalid_client', 'Unknown or invalid client_id', 404);
   // A connector for a first-party site (VX6): the consent page shows that site's actions.
-  const site = query.get('resource') ? connectorSite(query.get('resource')) : null;
+  const gateway = query.get('resource') === gatewayResource(env);
+  const site = query.get('resource') && !gateway ? connectorSite(query.get('resource')) : null;
   // The consent page shows where the code goes, and warns when only this computer can receive it.
   const loopbackOnly = client.redirect_uris.every(r => isLoopback(new URL(r)));
-  return { kind: 'mcp', client_name: client.client_name, redirect_uris: client.redirect_uris, redirect_hosts: [...new Set(client.redirect_uris.map(r => new URL(r).host))], loopback_only: loopbackOnly, registration: client.cimd ? 'cimd' : 'dcr', confidential: Boolean(client.secret_hash), known: client.known ?? null, resource: mcpResource(env), scopes: { ...Object.fromEntries(USER_SCOPES.map(s => [s, DBA_SCOPES[s]])), ...(client.known?.id === 'claude' && !site ? { [EMA_SCOPE]: EMA_SCOPE_TEXT } : {}) }, default_scopes: MCP_DEFAULT_SCOPES, ...(site ? { resource: query.get('resource'), connector: describeConnectorSite(site) } : {}) };
+  return { kind: 'mcp', client_name: client.client_name, redirect_uris: client.redirect_uris, redirect_hosts: [...new Set(client.redirect_uris.map(r => new URL(r).host))], loopback_only: loopbackOnly, registration: client.cimd ? 'cimd' : 'dcr', confidential: Boolean(client.secret_hash), known: client.known ?? null, resource: mcpResource(env), scopes: { ...Object.fromEntries(USER_SCOPES.map(s => [s, DBA_SCOPES[s]])), ...(client.known?.id === 'claude' && !site && !gateway ? { [EMA_SCOPE]: EMA_SCOPE_TEXT } : {}) }, default_scopes: MCP_DEFAULT_SCOPES, ...(site || gateway ? { resource: query.get('resource'), connector: gateway ? describeGateway() : describeConnectorSite(site) } : {}) };
 }
 
 /**
@@ -231,17 +233,18 @@ const stableRefresh = clientId => knownClientByCimd(clientId)?.refresh === 'stab
 async function issueConnectorTokens(env, account, code) {
   const client = await clientDigest(code.client_id);
   const n = randomId('r', 16);
-  const args = { client, client_id: code.client_id.slice(0, 512), client_name: code.client_name, site: code.site, actions: code.scope.split(' '), also: code.also ?? [], keep: code.keep === true, hash: await digest(n), price: price('issue') };
+  const slot = code.gateway ? GATEWAY_SLOT : code.site;
+  const args = { client, client_id: code.client_id.slice(0, 512), client_name: code.client_name, site: code.site, actions: code.scope.split(' '), also: code.also ?? [], keep: code.keep === true, exact: code.gateway === true, slot, hash: await digest(n), price: price('issue') };
   const found = await rpc(env.ACCOUNTS, account, 'connector-find', { client });
   let result = await rpc(env.ACCOUNTS, account, 'connector-connect', { ...args, status: found.cid ? null : await allocateStatus(env) });
   // The record ended between the two calls: connect again with a status index of its own.
   if (result.need_status) result = await rpc(env.ACCOUNTS, account, 'connector-connect', { ...args, status: await allocateStatus(env) });
-  const refresh = await signToken(REFRESH_PREFIX, { account, c: result.record.cid, s: code.site, n }, env.TOKEN_SIGNING_KEY);
-  return connectorResponse(env, account, result.record, code.site, refresh);
+  const refresh = await signToken(REFRESH_PREFIX, { account, c: result.record.cid, s: slot, n }, env.TOKEN_SIGNING_KEY);
+  return connectorResponse(env, account, result.record, slot, refresh, code.client_id);
 }
 
 async function refreshConnectorTokens(env, params, data) {
-  if (params.resource !== undefined && connectorSite(params.resource)?.name !== data.s) return null;
+  if (params.resource !== undefined && (data.s === GATEWAY_SLOT ? params.resource !== gatewayResource(env) : connectorSite(params.resource)?.name !== data.s)) return null;
   const stable = stableRefresh(params.client_id);
   const n = stable ? data.n : randomId('r', 16);
   let result;
@@ -253,10 +256,15 @@ async function refreshConnectorTokens(env, params, data) {
     throw error;
   }
   const refresh = stable ? params.refresh_token : await signToken(REFRESH_PREFIX, { account: data.account, c: data.c, s: data.s, n }, env.TOKEN_SIGNING_KEY);
-  return connectorResponse(env, data.account, result.record, data.s, refresh);
+  return connectorResponse(env, data.account, result.record, data.s, refresh, params.client_id);
 }
 
-async function connectorResponse(env, account, record, site, refresh) {
+async function connectorResponse(env, account, record, site, refresh, clientId) {
+  if (site === GATEWAY_SLOT) {
+    // The gateway's own token (VX8); the sites' tokens are minted per call.
+    const { token, expires_in } = await signGatewayToken(env, account, record, clientId);
+    return { access_token: token, token_type: 'Bearer', expires_in, refresh_token: refresh, scope: record.grants.flatMap(g => g.actions).join(' ') };
+  }
   const token = await connectorToken(env, account, record, site);
   const scope = connectorScope(record, site);
   return { access_token: token, token_type: 'Bearer', expires_in: CONNECTOR_TOKEN_SECONDS, refresh_token: refresh, scope };

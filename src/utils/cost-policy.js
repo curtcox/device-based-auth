@@ -190,6 +190,13 @@ export const OPERATIONS = Object.freeze({
   // two subrequests), an RS256 verify and the connector token's ES256 signature (~10 ms).
   // Members: entra_sso_exchange, google_addon_exchange, ema_exchange (ID-JAG, AN10).
   identity_exchange: { workerRequests: 3, doRequests: 2, rowWrites: 5, cpuMs: 14, storageKBMonths: 0, r2ClassA: 0 },
+  // gateway_call (VX8, /mcp/all): the request, verifying the caller's token, the account's
+  // record check with the charge on the balance row and the day's aggregate (with the month summary
+  // archive on a new day: 3 rows; the per-record rate limit is in memory), signing the site's
+  // 5-minute token, one subrequest to the site's MCP URL (counted as a request) and parsing up to
+  // 124 KB of its answer (~8 ms). The site's own work is the site's. An agent key's HMAC check is
+  // cheaper than the token's ES256 verify.
+  gateway_call: { workerRequests: 2, doRequests: 1, rowWrites: 3, cpuMs: 12, storageKBMonths: 0, r2ClassA: 0 },
   workload_exchange: { workerRequests: 4, doRequests: 23, rowWrites: 30, cpuMs: 98, storageKBMonths: 6 * 13, r2ClassA: 1 }
 });
 

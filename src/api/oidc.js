@@ -9,7 +9,9 @@ import { USER_SCOPES, EMA_SCOPE } from '../auth/scopes.js';
 import { requireRecentSignIn } from '../auth/reverify.js';
 import { mcpClient, mcpResource, mcpScopes, emaClient, issueMcpTokens, refreshMcpTokens, clientRedirectAllowed, authenticateTokenClient } from './mcp-oauth.js';
 import { SECRET_METHODS } from '../auth/client-secrets.js';
-import { connectorSite, connectorActions, connectorAlso } from '../services/connectors.js';
+import { connectorSite, connectorActions, connectorAlso, gatewayActions } from '../services/connectors.js';
+import { gatewayResource } from '../services/gateway.js';
+import { FIRST_PARTY } from '../services/first-party.js';
 import { ACR } from '../durable-objects/gates.js';
 import { TOKEN_EXCHANGE, assertionsEnabled } from '../auth/assertions.js';
 import { exchangeAssertion, exchangeIdJag } from './assertion-exchange.js';
@@ -99,23 +101,25 @@ export async function oidcAuthorize(request, env, auth) {
  */
 async function mcpAuthorize(env, auth, app, body, redirect) {
   const resource = body.resource ?? mcpResource(env);
-  // DBA's own MCP server, or a first-party site's: a connector record (STATUS B17 VX6).
-  const site = resource === mcpResource(env) ? null : connectorSite(resource);
-  assert(resource === mcpResource(env) || site, 'invalid_target', `resource must be ${mcpResource(env)} or a first-party site's MCP URL`);
-  const scopes = site ? connectorActions(site, body.scope) : mcpScopes(body.scope, { ema: emaClient(app, body.redirect_uri) });
+  // DBA's own MCP server, a first-party site's (a connector record, STATUS B17 VX6), or the
+  // gateway to all of them (VX8): one record whose consent names every site's actions exactly.
+  const gateway = resource === gatewayResource(env) ? gatewayActions(body.scope) : null;
+  const site = gateway ? FIRST_PARTY.find(s => s.name === gateway[0].site) : resource === mcpResource(env) ? null : connectorSite(resource);
+  assert(resource === mcpResource(env) || site, 'invalid_target', `resource must be ${mcpResource(env)}, ${gatewayResource(env)} or a first-party site's MCP URL`);
+  const scopes = gateway ? gateway[0].actions : site ? connectorActions(site, body.scope) : mcpScopes(body.scope, { ema: emaClient(app, body.redirect_uri) });
   // The other sites the owner ticked on the same screen get their read-only defaults (one consent
   // for many audiences); each client still fetches that site's tokens with its own authorization.
-  const also = site ? connectorAlso(site, body.also) : [];
+  const also = gateway ? gateway.slice(1) : site ? connectorAlso(site, body.also) : [];
   const silent = site && body.only_if_granted === true;
   if (silent) {
     // The consent page asks first whether an earlier consent already covers this request. It
     // grants nothing new, so it needs no recent sign-in; anything wider goes to the screen.
-    const found = await rpc(env.ACCOUNTS, auth.account, 'connector-find', { client: await digest(app.client_id), actions: scopes });
+    const found = await rpc(env.ACCOUNTS, auth.account, 'connector-find', { client: await digest(app.client_id), actions: [...scopes, ...(gateway ? also.flatMap(a => a.actions) : [])] });
     if (!found.covers) return { consent_required: true };
   } else requireRecentSignIn(auth, 'connect an app to your account');
   const id = randomId('code', 12);
   const now = Date.now();
-  await rpc(env.ACCOUNTS, auth.account, 'put-code', { id, code: { kind: 'mcp', client_id: app.client_id, client_name: app.client_name, redirect_uri: body.redirect_uri, code_challenge: body.code_challenge, scope: scopes.join(' '), resource, ...(site ? { site: site.name } : {}), ...(also.length ? { also } : {}), ...(silent ? { keep: true } : {}), expires_at: now + CODE_SECONDS * 1000 } });
+  await rpc(env.ACCOUNTS, auth.account, 'put-code', { id, code: { kind: 'mcp', client_id: app.client_id, client_name: app.client_name, redirect_uri: body.redirect_uri, code_challenge: body.code_challenge, scope: scopes.join(' '), resource, ...(site ? { site: site.name } : {}), ...(also.length ? { also } : {}), ...(gateway ? { gateway: true } : {}), ...(silent ? { keep: true } : {}), expires_at: now + CODE_SECONDS * 1000 } });
   const code = await signToken('dbac_', { account: auth.account, id, exp: Math.floor(now / 1000) + CODE_SECONDS }, env.TOKEN_SIGNING_KEY);
   redirect.searchParams.set('code', code);
   redirect.searchParams.set('iss', issuerName(env));

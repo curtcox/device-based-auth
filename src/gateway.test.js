@@ -1,0 +1,161 @@
+import { describe, it, expect, beforeEach } from 'vitest';
+import { testEnv, call, worker, meter, ORIGIN } from '../test-utils/env.js';
+import { sha256b64u, decodeJws } from '../packages/verify/src/index.js';
+import { clearCimdCache } from './auth/cimd.js';
+import { price } from './utils/pricing.js';
+import { OPERATIONS } from './utils/cost-policy.js';
+import { GATEWAY_SITE_TOOLS } from './services/gateway.js';
+import { buildGatewayTools } from '../scripts/gateway-tools.mjs';
+import { readFileSync } from 'node:fs';
+
+// STATUS B17 VX8 (the gateway connector /mcp/all, AN3/OA3) and VX9 (agent keys, AN5/OA5).
+
+const CLIENT = 'https://claude.ai/oauth/mcp-oauth-client-metadata';
+const CALLBACK = 'https://claude.ai/api/mcp/auth_callback';
+const GATEWAY = `${ORIGIN}/mcp/all`;
+const verifier = 'v'.repeat(50);
+let env; let siteCalls; let siteAnswer;
+
+beforeEach(async () => {
+  clearCimdCache();
+  env = await testEnv();
+  env.CIMD_FETCH = async url => String(url) === CLIENT ? Response.json({ client_id: CLIENT, redirect_uris: [CALLBACK] }) : new Response('nope', { status: 404 });
+  siteCalls = [];
+  siteAnswer = body => Response.json({ jsonrpc: '2.0', id: body.id, result: { content: [{ type: 'text', text: `${body.params.name} ok` }], isError: false } });
+  env.GATEWAY_FETCH = async (url, init) => { const body = JSON.parse(init.body); siteCalls.push({ url, auth: init.headers.Authorization, body }); return siteAnswer(body); };
+  for (const who of ['alice', 'bob']) await call(env, 'POST', '/api/v1/dev/deposit', { auth: who, body: { amount_microdollars: 1_000_000 } });
+});
+
+const form = params => worker.fetch(new Request(`${ORIGIN}/oauth/token`, { method: 'POST', headers: { 'Content-Type': 'application/x-www-form-urlencoded' }, body: new URLSearchParams(params) }), env).then(async r => ({ status: r.status, body: await r.json() }));
+async function connect(scope, owner = 'alice') {
+  const approved = await call(env, 'POST', '/oauth/authorize', { auth: owner, body: { client_id: CLIENT, redirect_uri: CALLBACK, response_type: 'code', code_challenge: await sha256b64u(verifier), code_challenge_method: 'S256', state: 's', resource: GATEWAY, approve: true, ...(scope ? { scope } : {}) } });
+  expect(approved.status, JSON.stringify(approved.body)).toBe(200);
+  const code = new URL(approved.body.redirect).searchParams.get('code');
+  const tokens = await form({ grant_type: 'authorization_code', code, client_id: CLIENT, redirect_uri: CALLBACK, code_verifier: verifier, resource: GATEWAY });
+  expect(tokens.status, JSON.stringify(tokens.body)).toBe(200);
+  return tokens.body;
+}
+let nextId = 1;
+async function rpc(token, method, params) {
+  const response = await worker.fetch(new Request(GATEWAY, { method: 'POST', headers: { 'Content-Type': 'application/json', ...(token ? { Authorization: `Bearer ${token}` } : {}) }, body: JSON.stringify({ jsonrpc: '2.0', id: nextId++, method, ...(params ? { params } : {}) }) }), env);
+  return { status: response.status, headers: response.headers, body: await response.json() };
+}
+const callTool = (token, name, args = {}) => rpc(token, 'tools/call', { name, arguments: args }).then(r => r.body.result ?? r.body);
+
+describe('gateway connector (VX8)', () => {
+  it('names itself to MCP clients and asks for a token', async () => {
+    const meta = await call(env, 'GET', '/.well-known/oauth-protected-resource/mcp/all');
+    expect(meta.body).toMatchObject({ resource: GATEWAY, authorization_servers: [ORIGIN] });
+    expect(meta.body.scopes_supported).toContain('hashbin:content:write');
+    const anonymous = await rpc(null, 'initialize');
+    expect(anonymous.status).toBe(401);
+    expect(anonymous.headers.get('WWW-Authenticate')).toBe(`Bearer resource_metadata="${ORIGIN}/.well-known/oauth-protected-resource/mcp/all"`);
+    const described = await call(env, 'GET', `/oauth/client?client_id=${encodeURIComponent(CLIENT)}&resource=${encodeURIComponent(GATEWAY)}`);
+    expect(described.body.connector).toMatchObject({ gateway: true });
+    expect(described.body.connector.actions['cronly:run']).toMatch(/^cronly.org: /);
+  });
+
+  it('one consent reaches every site; calls go through with a 5-minute token for one site', async () => {
+    const tokens = await connect();
+    expect(decodeJws(tokens.access_token).payload).toMatchObject({ aud: GATEWAY, sub: 'alice', client_id: CLIENT });
+    expect((await rpc(tokens.access_token, 'initialize')).body.result.serverInfo.name).toBe('devicebasedauth-gateway');
+    const listed = (await rpc(tokens.access_token, 'tools/list')).body.result.tools.map(t => t.name);
+    expect(listed).toEqual(['explain_setup', ...GATEWAY_SITE_TOOLS.map(t => t.name)]);
+    expect(listed).toContain('hashbin_balance');
+    const before = (await call(env, 'GET', '/api/v1/account', { auth: 'alice' })).body.balance_microdollars;
+    const m = meter(env);
+    const result = await callTool(tokens.access_token, 'hashbin_balance');
+    expect(m.read().doRequests).toBeLessThanOrEqual(OPERATIONS.gateway_call.doRequests);
+    expect(result).toEqual({ content: [{ type: 'text', text: 'balance ok' }], isError: false });
+    expect(siteCalls).toHaveLength(1);
+    expect(siteCalls[0].url).toBe('https://hashbin.org/mcp');
+    expect(siteCalls[0].body).toMatchObject({ method: 'tools/call', params: { name: 'balance', arguments: {} } });
+    const site = decodeJws(siteCalls[0].auth.slice(7)).payload;
+    expect(site).toMatchObject({ aud: ['hashbin.org'], acct: 'alice', svc: 'connector', client_id: CLIENT });
+    expect(site.exp - site.iat).toBe(300);
+    expect((await call(env, 'GET', '/api/v1/account', { auth: 'alice' })).body.balance_microdollars).toBe(before - price('gateway_call'));
+    const setup = await callTool(tokens.access_token, 'explain_setup');
+    expect(setup.structuredContent.sites.map(s => s.site)).toEqual(['hashbin.org', 'cronly.org', 'subetha.us']);
+  });
+
+  it('a narrower consent lists and reaches only its sites; refresh keeps the gateway; revoke ends it', async () => {
+    const tokens = await connect('cronly:read hashbin:content:write');
+    expect(tokens.scope.split(' ').sort()).toEqual(['cronly:read', 'hashbin:content:write']);
+    const listed = (await rpc(tokens.access_token, 'tools/list')).body.result.tools.map(t => t.name);
+    expect(listed.some(n => n.startsWith('subetha_'))).toBe(false);
+    const refused = await callTool(tokens.access_token, 'subetha_list_topics');
+    expect(refused.isError).toBe(true);
+    expect(siteCalls).toHaveLength(0);
+    const refreshed = await form({ grant_type: 'refresh_token', refresh_token: tokens.refresh_token, client_id: CLIENT, resource: GATEWAY });
+    expect(refreshed.status).toBe(200);
+    expect(decodeJws(refreshed.body.access_token).payload.aud).toBe(GATEWAY);
+    expect((await form({ grant_type: 'refresh_token', refresh_token: refreshed.body.refresh_token, client_id: CLIENT, resource: 'https://hashbin.org/mcp' })).status).toBe(400);
+    const cid = decodeJws(tokens.access_token).payload.cid;
+    expect((await call(env, 'DELETE', `/api/v1/credentials/${cid}`, { auth: 'alice' })).status).toBe(200);
+    expect((await rpc(refreshed.body.access_token, 'tools/list')).status).toBe(401);
+    expect((await connect('nothing:here').catch(() => null))).toBeNull();
+  });
+
+  it('caps result size, reads event streams and reports unreachable sites as tool errors', async () => {
+    const tokens = await connect();
+    siteAnswer = () => new Response('x'.repeat(200_000), { headers: { 'Content-Type': 'application/json' } });
+    expect((await callTool(tokens.access_token, 'cronly_list_jobs')).content[0].text).toMatch(/more than 120000 characters/);
+    siteAnswer = body => new Response(`event: message\ndata: ${JSON.stringify({ jsonrpc: '2.0', id: body.id, result: { content: [{ type: 'text', text: 'streamed' }] } })}\n\n`, { headers: { 'Content-Type': 'text/event-stream' } });
+    expect((await callTool(tokens.access_token, 'cronly_list_jobs')).content[0].text).toBe('streamed');
+    siteAnswer = () => { throw new Error('down'); };
+    expect(await callTool(tokens.access_token, 'cronly_list_jobs')).toMatchObject({ isError: true });
+    expect((await rpc(tokens.access_token, 'tools/call', { name: 'nope' })).body.error.code).toBe(-32602);
+  });
+
+  it('waits on D37 outside local mode', async () => {
+    const tokens = await connect();
+    env.ENVIRONMENT = 'production';
+    const answer = await rpc(tokens.access_token, 'tools/list');
+    expect(answer.status).toBe(503);
+  });
+
+  it('serves permission policies generated from the annotations; its tool list matches the catalogs', async () => {
+    const managed = (await call(env, 'GET', '/api/v1/gateway/policy?host=managed-agents')).body;
+    expect(managed.tools.hashbin_balance).toBe('always_allow');
+    expect(managed.tools.cronly_run_job).toBe('auto');
+    const codex = (await call(env, 'GET', '/api/v1/gateway/policy?host=codex')).body;
+    expect(codex.enabled_tools).toContain('subetha_publish');
+    expect((await call(env, 'GET', '/api/v1/gateway/policy?host=responses')).body.require_approval.never.tool_names).toContain('explain_setup');
+    expect((await call(env, 'GET', '/api/v1/gateway/policy?host=x')).status).toBe(400);
+    expect(readFileSync('src/services/gateway-tools.js', 'utf8')).toBe(buildGatewayTools(site => JSON.parse(readFileSync(`spec/tools/${site}.json`, 'utf8'))));
+  });
+});
+
+describe('agent keys (VX9)', () => {
+  const create = (body, auth = 'alice') => call(env, 'POST', '/api/v1/agent-keys', { auth, body });
+
+  it('a key bound to chosen actions works at the gateway until revoked', async () => {
+    const created = await create({ name: 'CI agent', actions: ['cronly:read', 'cronly:run'] });
+    expect(created.status, JSON.stringify(created.body)).toBe(200);
+    expect(created.body).toMatchObject({ name: 'CI agent', sites: ['cronly.org'], actions: ['cronly:read', 'cronly:run'], gateway: GATEWAY, cost_microdollars: price('issue') });
+    expect(created.body.key).toMatch(/^dbag_/);
+    expect(created.body.expires_at - Math.floor(Date.now() / 1000)).toBeGreaterThan(29 * 86400);
+    const key = created.body.key;
+    expect((await rpc(key, 'tools/list')).body.result.tools.every(t => !t.name.startsWith('hashbin_'))).toBe(true);
+    expect((await callTool(key, 'cronly_run_job', { job: 'j1' })).isError).toBe(false);
+    expect(decodeJws(siteCalls[0].auth.slice(7)).payload).toMatchObject({ aud: ['cronly.org'], client_id: `agent-key:${created.body.cid}` });
+    const renewed = await call(env, 'POST', `/api/v1/agent-keys/${created.body.cid}/renew`, { auth: 'alice', body: { days: 60 } });
+    expect(renewed.body).toMatchObject({ cost_microdollars: price('renew') });
+    const listed = await call(env, 'GET', '/api/v1/agent-keys', { auth: 'alice' });
+    expect(listed.body.items).toHaveLength(1);
+    expect(listed.body.items[0]).toMatchObject({ name: 'CI agent', live: true });
+    expect(JSON.stringify(listed.body)).not.toContain('dbag_');
+    expect((await call(env, 'DELETE', `/api/v1/credentials/${created.body.cid}`, { auth: 'alice' })).status).toBe(200);
+    expect((await rpc(key, 'tools/list')).status).toBe(401);
+  });
+
+  it('refuses unknown actions, sign-in, other accounts\' keys and forged keys', async () => {
+    expect((await create({ name: 'x', actions: ['dba:credentials:issue'] })).body.code).toBe('invalid_actions');
+    expect((await create({ name: 'x', actions: ['hashbin:session'] })).status).toBe(400);
+    expect((await create({ name: 'x', actions: ['cronly:read'], days: 365 })).body.code).toBe('invalid_days');
+    const created = await create({ name: 'k', actions: ['cronly:read'] });
+    const forged = created.body.key.slice(0, -2) + (created.body.key.endsWith('AA') ? 'BB' : 'AA');
+    expect((await rpc(forged, 'tools/list')).status).toBe(401);
+    expect((await call(env, 'POST', `/api/v1/agent-keys/${created.body.cid}/renew`, { auth: 'bob', body: {} })).status).toBe(404);
+  });
+});

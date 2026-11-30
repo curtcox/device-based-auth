@@ -337,7 +337,7 @@ const worker = {
     const url = new URL(request.url); const path = url.pathname;
     try {
       if (request.method === 'OPTIONS' && WORKER_PATHS.some(p => path.startsWith(p))) return new Response(null, { status: 204, headers: CORS });
-      if (env.PUBLIC_LIMITER && (WORKER_PATHS.some(p => path.startsWith(p)) || path === '/mcp')) {
+      if (env.PUBLIC_LIMITER && (WORKER_PATHS.some(p => path.startsWith(p)) || path.startsWith('/mcp'))) {
         const limit = await env.PUBLIC_LIMITER.limit({ key: request.headers.get('CF-Connecting-IP') || 'local' });
         assert(limit.success, 'rate_limited', 'Request rate exceeded', 429);
       }

@@ -1,0 +1,151 @@
+/**
+ * The gateway connector (STATUS B17 VX8, todo/anthropic_integration.md §6, AN3/OA3): one MCP
+ * endpoint, `/mcp/all`, for people who want a single connector instead of one per site. Its tools
+ * are the sites' own, flat (`hashbin_balance`, `cronly_run_job`, `subetha_publish`), generated from
+ * their catalogs in spec/tools/ (gateway-tools.js), plus composite tools only DBA can answer.
+ *
+ * A call is proxied to the site's own `/mcp` with a 5-minute token for that one site, minted from
+ * the caller's connector record, so each site still sees its own audience and enforces its own
+ * grants and spend caps. The caller is a connector record: through an OAuth access token whose
+ * resource is the gateway (any MCP client), or an agent key `dbag_…` (VX9) bound to one.
+ */
+import { randomId } from '../utils/ids.js';
+import { signJws, decodeJws, verifyJws } from '../../packages/verify/src/jose.js';
+import { activeSigner, issuerName, jwks } from './issuer.js';
+import { verifyToken } from '../auth/tokens.js';
+import { FIRST_PARTY } from './first-party.js';
+import { siteDiscovery } from './site-discovery.js';
+import { joinedEndpoint } from './joined-local-origins.js';
+import { connectorToken } from './connectors.js';
+import { GATEWAY_SITE_TOOLS } from './gateway-tools.js';
+
+export const GATEWAY_TOKEN_SECONDS = 3600;
+/** Site tokens the gateway mints for one call (the J3 pattern). */
+export const GATEWAY_SITE_TOKEN_SECONDS = 300;
+/** Results larger than this are refused, below Claude's 150,000-character tool-result limit. */
+export const GATEWAY_RESULT_CHARS = 120_000;
+const SITE_TIMEOUT_MS = 30_000;
+export const AGENT_KEY_PREFIX = 'dbag_';
+/** The refresh-token slot a gateway connection uses on its connector record. */
+export const GATEWAY_SLOT = 'gateway';
+
+export const gatewayResource = env => `${env.APP_ORIGIN}/mcp/all`;
+export const gatewayMetadataUrl = env => `${env.APP_ORIGIN}/.well-known/oauth-protected-resource/mcp/all`;
+
+const read = { readOnlyHint: true, destructiveHint: false, idempotentHint: true, openWorldHint: false };
+/** Tools only the gateway can answer; free of site calls. */
+export const COMPOSITE_TOOLS = Object.freeze([
+  { name: 'explain_setup', title: 'Explain setup', description: 'What this connection can do: the sites it reaches, the actions granted on each, when it expires, and the sites it does not reach yet (connect them again through the consent screen, or ask the owner for a wider agent key).', inputSchema: { type: 'object', properties: {}, additionalProperties: false }, annotations: read, third_party_content: [] }
+]);
+
+const listed = ({ name, title, description, inputSchema, annotations }) => ({ name, title, description, inputSchema, annotations: { title, ...annotations } });
+
+/** tools/list for a record: the composite tools and every tool of the sites it reaches. */
+export function gatewayTools(record) {
+  return [...COMPOSITE_TOOLS, ...GATEWAY_SITE_TOOLS.filter(t => record.aud.includes(t.site))].map(listed);
+}
+
+/** The composite tool's answer. */
+export function explainSetup(record) {
+  const sites = FIRST_PARTY.filter(s => s.namespace !== 'dba');
+  return {
+    client: record.client_name ?? record.device?.name, expires_at: record.exp,
+    sites: record.aud.map(site => ({ site, actions: record.grants.flatMap(g => g.actions).filter(a => a.startsWith(`${sites.find(s => s.name === site)?.namespace}:`)) })),
+    not_connected: sites.map(s => s.name).filter(n => !record.aud.includes(n))
+  };
+}
+
+/**
+ * Recommended permission policies per host, generated from the annotations (AN5, OA5): reads run
+ * without asking, destructive tools always ask, other writes follow the host's default.
+ * @param {'managed-agents'|'responses'|'codex'} host
+ */
+export function gatewayPolicy(host) {
+  const tools = [...COMPOSITE_TOOLS, ...GATEWAY_SITE_TOOLS];
+  const kind = t => t.annotations.readOnlyHint ? 'read' : t.annotations.destructiveHint ? 'destructive' : 'write';
+  const names = k => tools.filter(t => kind(t) === k).map(t => t.name);
+  if (host === 'managed-agents') return { host, tools: Object.fromEntries(tools.map(t => [t.name, { read: 'always_allow', write: 'auto', destructive: 'always_ask' }[kind(t)]])) };
+  if (host === 'responses') return { host, require_approval: { never: { tool_names: names('read') } } };
+  if (host === 'codex') return { host, enabled_tools: [...names('read'), ...names('write')], note: 'Destructive tools are left out; add them to enabled_tools to allow them.' };
+  return null;
+}
+
+/** Sign the gateway's own access token (an at+jwt naming the connector record). */
+export async function signGatewayToken(env, account, record, clientId) {
+  const signer = await activeSigner(env); const now = Math.floor(Date.now() / 1000);
+  const exp = Math.min(record.exp, now + GATEWAY_TOKEN_SECONDS);
+  const token = await signJws({ typ: 'at+jwt', kid: signer.kid }, { iss: issuerName(env), sub: account, aud: gatewayResource(env), client_id: clientId.slice(0, 512), cid: record.cid, iat: now, exp, jti: randomId('gtk') }, signer.key);
+  return { token, expires_in: exp - now };
+}
+
+/**
+ * Who calls the gateway: { account, cid, client? } for a gateway access token, { account, cid,
+ * key } for an agent key (its hash is checked against the record), or null.
+ */
+export async function gatewayCaller(env, header) {
+  if (!header?.startsWith('Bearer ')) return null;
+  const token = header.slice(7).trim();
+  if (token.startsWith(AGENT_KEY_PREFIX)) {
+    const data = await verifyToken(token, AGENT_KEY_PREFIX, env.TOKEN_SIGNING_KEY, 2048);
+    return data && typeof data.a === 'string' && typeof data.c === 'string' ? { account: data.a, cid: data.c, key: token } : null;
+  }
+  let p;
+  try {
+    const { header: h } = decodeJws(token);
+    const key = h.typ === 'at+jwt' ? jwks(env).keys.find(k => k.kid === h.kid) : null;
+    p = key ? (await verifyJws(token, key)).payload : null;
+  } catch { p = null; }
+  if (!p || p.iss !== issuerName(env) || p.aud !== gatewayResource(env) || !(p.exp > Date.now() / 1000) || typeof p.sub !== 'string' || typeof p.cid !== 'string') return null;
+  return { account: p.sub, cid: p.cid, client: p.client_id };
+}
+
+/** Read at most `limit` characters of a response body (null when it is longer). */
+async function boundedText(response, limit) {
+  const reader = response.body?.getReader();
+  if (!reader) return '';
+  const decoder = new TextDecoder(); let text = '';
+  for (;;) {
+    const { done, value } = await reader.read();
+    if (done) return text + decoder.decode();
+    text += decoder.decode(value, { stream: true });
+    if (text.length > limit) { await reader.cancel().catch(() => {}); return null; }
+  }
+}
+
+/** The JSON-RPC message in a Streamable HTTP answer (plain JSON, or the last SSE `data:` event). */
+function rpcMessage(text, type) {
+  if (!type.includes('text/event-stream')) return JSON.parse(text);
+  const events = text.split(/\r?\n/).filter(l => l.startsWith('data:')).map(l => l.slice(5).trim()).filter(Boolean);
+  return JSON.parse(events.at(-1));
+}
+
+const failure = message => ({ content: [{ type: 'text', text: JSON.stringify({ error: message }) }], isError: true });
+
+/**
+ * Call one site tool for a record: a 5-minute token for that site, one JSON-RPC tools/call to its
+ * MCP URL, and the site's result as it came (or an error result the client can show).
+ */
+export async function callSiteTool(env, account, record, tool, args) {
+  const site = FIRST_PARTY.find(s => s.name === tool.site);
+  const token = await connectorToken(env, account, record, site.name, Date.now(), GATEWAY_SITE_TOKEN_SECONDS);
+  const controller = new AbortController(); const timer = setTimeout(() => controller.abort(), SITE_TIMEOUT_MS);
+  try {
+    const response = await (env.GATEWAY_FETCH || fetch)(joinedEndpoint(env, site, siteDiscovery(site).mcp_url), {
+      method: 'POST', redirect: 'manual', signal: controller.signal,
+      headers: { Authorization: `Bearer ${token}`, 'Content-Type': 'application/json', Accept: 'application/json, text/event-stream', 'MCP-Protocol-Version': '2025-11-25' },
+      body: JSON.stringify({ jsonrpc: '2.0', id: 1, method: 'tools/call', params: { name: tool.tool, arguments: args } })
+    });
+    const text = await boundedText(response, GATEWAY_RESULT_CHARS + 4096);
+    if (text === null) return failure(`${site.name} answered with more than ${GATEWAY_RESULT_CHARS} characters; ask for less (a narrower query or a smaller page)`);
+    if (!response.ok) return failure(`${site.name} answered HTTP ${response.status}`);
+    let message;
+    try { message = rpcMessage(text, response.headers.get('Content-Type') || ''); } catch { return failure(`${site.name} answered something that is not an MCP message`); }
+    if (message?.error) return failure(`${site.name}: ${String(message.error.message ?? 'error').slice(0, 500)}`);
+    if (!message?.result || JSON.stringify(message.result).length > GATEWAY_RESULT_CHARS) return failure(`${site.name}'s result is missing or larger than ${GATEWAY_RESULT_CHARS} characters`);
+    return message.result;
+  } catch (error) {
+    return failure(error?.name === 'AbortError' ? `${site.name} did not answer within ${SITE_TIMEOUT_MS / 1000} seconds` : `${site.name} could not be reached`);
+  } finally { clearTimeout(timer); }
+}
+
+export { GATEWAY_SITE_TOOLS };

@@ -74,6 +74,29 @@ export function connectorAlso(site, also) {
   });
 }
 
+/**
+ * The gateway's consent (/mcp/all, VX8): actions on any of the sites, full names
+ * ("hashbin:content:write"); none means every site's read-only default. [{ site, actions }],
+ * one entry per site named.
+ */
+export function gatewayActions(scope) {
+  const asked = String(scope ?? '').split(' ').filter(s => s && s !== 'openid' && s !== 'offline_access');
+  if (!asked.length) return CONNECTOR_SITES.map(({ site }) => ({ site: site.name, actions: defaultConnectorActions(site) }));
+  const ofSite = site => asked.filter(a => a.startsWith(`${site.namespace}:`));
+  assert(asked.every(a => CONNECTOR_SITES.some(({ site }) => a.startsWith(`${site.namespace}:`))), 'invalid_scope', `gateway scopes are site actions such as hashbin:content:write (sites: ${CONNECTOR_SITES.map(s => s.site.name).join(', ')})`);
+  return CONNECTOR_SITES.filter(({ site }) => ofSite(site).length).map(({ site }) => ({ site: site.name, actions: connectorActions(site, ofSite(site).join(' ')) }));
+}
+
+/** What the consent page shows for the gateway: every site's actions, by full name. */
+export function describeGateway() {
+  const actions = {}; const defaults = [];
+  for (const { site } of CONNECTOR_SITES) {
+    for (const e of site.catalog) if (e.action !== `${site.namespace}:session`) actions[e.action] = `${site.name}: ${e.description}`;
+    defaults.push(...defaultConnectorActions(site));
+  }
+  return { site: CONNECTOR_SITES.map(s => s.site.name).join(', '), gateway: true, description: 'One connector for every site, through devicebasedauth.org\'s gateway.', actions, default_actions: defaults, others: [] };
+}
+
 /** What the consent page shows for a site resource. */
 export function describeConnectorSite(site) {
   return {

@@ -1,0 +1,102 @@
+import { assert, readJson, ApiError } from '../utils/errors.js';
+import { rpc } from '../utils/rpc.js';
+import { price } from '../utils/pricing.js';
+import { digest, signToken } from '../auth/tokens.js';
+import { randomId } from '../utils/ids.js';
+import { requireRecentSignIn } from '../auth/reverify.js';
+import { allocateStatus } from '../services/credentials.js';
+import { CONNECTOR_SITES, connectorActions } from '../services/connectors.js';
+import { issuerName } from '../services/issuer.js';
+import { AGENT_KEY_PREFIX, COMPOSITE_TOOLS, GATEWAY_SITE_TOOLS, callSiteTool, explainSetup, gatewayCaller, gatewayMetadataUrl, gatewayPolicy, gatewayResource, gatewayTools } from '../services/gateway.js';
+
+const JSON_HEADERS = { 'Content-Type': 'application/json', 'Cache-Control': 'no-store' };
+const rpcReply = (id, result) => new Response(JSON.stringify({ jsonrpc: '2.0', id, result }), { headers: JSON_HEADERS });
+const rpcError = (id, code, message) => new Response(JSON.stringify({ jsonrpc: '2.0', id, error: { code, message } }), { headers: JSON_HEADERS });
+const unauthorized = (env, presented) => new Response(JSON.stringify({ error: 'Authentication required', code: 'auth_required' }), { status: 401, headers: { ...JSON_HEADERS, 'WWW-Authenticate': `Bearer resource_metadata="${gatewayMetadataUrl(env)}"${presented ? ', error="invalid_token"' : ''}` } });
+
+/** RFC 9728 metadata for the gateway resource. */
+export function gatewayResourceMetadata(env) {
+  return new Response(JSON.stringify({
+    resource: gatewayResource(env), authorization_servers: [issuerName(env)], scopes_supported: CONNECTOR_SITES.flatMap(({ site }) => site.catalog.map(e => e.action).filter(a => a !== `${site.namespace}:session`)),
+    bearer_methods_supported: ['header'], resource_name: 'devicebasedauth.org gateway (hashbin, cronly, subetha)', resource_documentation: `${env.APP_ORIGIN}/docs/#agents`
+  }), { headers: { 'Content-Type': 'application/json', 'Cache-Control': 'public, max-age=3600', 'Access-Control-Allow-Origin': '*' } });
+}
+
+/**
+ * POST /mcp/all (STATUS B17 VX8): stateless Streamable HTTP. initialize and ping check only the
+ * token's signature; tools/list and explain_setup check the record and cost a read; a site tool
+ * checks the record, charges gateway_call, then proxies (the charge stands if the site fails).
+ */
+export async function gateway(request, env) {
+  const origin = request.headers.get('Origin'); assert(!origin || origin === env.APP_ORIGIN, 'invalid_origin', 'Origin is not allowed', 403);
+  const header = request.headers.get('Authorization');
+  const caller = await gatewayCaller(env, header);
+  if (!caller) return unauthorized(env, Boolean(header));
+  const message = await readJson(request, 65536);
+  assert(message.jsonrpc === '2.0' && typeof message.method === 'string', 'invalid_rpc', 'Invalid JSON-RPC message');
+  if (message.id === undefined) return new Response(null, { status: 202 });
+  if (message.method === 'initialize') return rpcReply(message.id, { protocolVersion: '2025-11-25', capabilities: { tools: { listChanged: false } }, serverInfo: { name: 'devicebasedauth-gateway', version: '0.1.0' } });
+  if (message.method === 'ping') return rpcReply(message.id, {});
+  if (!['tools/list', 'tools/call'].includes(message.method)) return rpcError(message.id, -32601, 'Method not found');
+  const name = message.params?.name;
+  const siteTool = message.method === 'tools/call' ? GATEWAY_SITE_TOOLS.find(t => t.name === name) : null;
+  if (message.method === 'tools/call' && !siteTool && !COMPOSITE_TOOLS.some(t => t.name === name)) return rpcError(message.id, -32602, 'Unknown tool');
+  const op = siteTool ? 'gateway_call' : 'read';
+  let found;
+  try {
+    found = await rpc(env.ACCOUNTS, caller.account, 'connector-gateway', { cid: caller.cid, ...(caller.key ? { key_hash: await digest(caller.key) } : { client: await digest(caller.client) }), kind: op, price: price(op) });
+  } catch (error) {
+    if (error instanceof ApiError && error.status === 401) return unauthorized(env, true);
+    if (error instanceof ApiError && error.status === 402 && siteTool) return rpcReply(message.id, { content: [{ type: 'text', text: JSON.stringify({ error: error.message, code: error.code }) }], isError: true });
+    throw error;
+  }
+  const { record } = found;
+  if (message.method === 'tools/list') return rpcReply(message.id, { tools: gatewayTools(record) });
+  if (!siteTool) return rpcReply(message.id, { content: [{ type: 'text', text: JSON.stringify(explainSetup(record)) }], structuredContent: explainSetup(record), isError: false });
+  if (!record.aud.includes(siteTool.site)) return rpcReply(message.id, { content: [{ type: 'text', text: JSON.stringify({ error: `This connection does not reach ${siteTool.site}; connect it through the consent screen first` }) }], isError: true });
+  const args = message.params?.arguments ?? {};
+  if (typeof args !== 'object' || Array.isArray(args)) return rpcError(message.id, -32602, 'arguments must be an object');
+  return rpcReply(message.id, await callSiteTool(env, caller.account, record, siteTool, args));
+}
+
+/** GET /api/v1/gateway/policy?host=managed-agents|responses|codex (free). */
+export function gatewayPolicyRoute(request) {
+  const host = new URL(request.url).searchParams.get('host');
+  const policy = gatewayPolicy(host);
+  assert(policy, 'invalid_host', 'host must be managed-agents, responses or codex');
+  return Response.json(policy, { headers: { 'Cache-Control': 'public, max-age=3600', 'Access-Control-Allow-Origin': '*' } });
+}
+
+const MAX_DAYS = 90; const DEFAULT_DAYS = 30;
+const days = value => {
+  if (value === undefined) return DEFAULT_DAYS;
+  assert(Number.isInteger(value) && value >= 1 && value <= MAX_DAYS, 'invalid_days', `days must be a whole number from 1 to ${MAX_DAYS}`);
+  return value;
+};
+
+/**
+ * Agent keys (STATUS B17 VX9, AN5/OA5): GET lists; POST { name, actions: ["hashbin:content:write",
+ * …], days? } creates one (recent sign-in; issue price) and returns the key once; POST
+ * …/:cid/renew { days? } extends it (renew price). Revoke with DELETE /api/v1/credentials/:cid.
+ */
+export async function agentKeys(route, request, env, auth) {
+  if (request.method === 'GET') return rpc(env.ACCOUNTS, auth.account, 'agent-key-list');
+  const body = await readJson(request, 8192);
+  if (route.params.cid) {
+    assert(/^crd_[0-9A-Za-z]{8,32}$/.test(route.params.cid), 'not_found', 'Agent key not found', 404);
+    return rpc(env.ACCOUNTS, auth.account, 'agent-key-renew', { cid: route.params.cid, days: days(body.days), price: price('renew') });
+  }
+  requireRecentSignIn(auth, 'create an agent key');
+  const name = String(body.name ?? '').replace(/[\p{Cc}\p{Cf}]/gu, '').trim().slice(0, 80);
+  assert(name, 'invalid_name', 'name is required');
+  assert(Array.isArray(body.actions) && body.actions.length >= 1 && body.actions.length <= 64 && body.actions.every(a => typeof a === 'string'), 'invalid_actions', 'actions must list site actions such as hashbin:content:write');
+  const entries = CONNECTOR_SITES.map(({ site }) => {
+    const mine = body.actions.filter(a => a.startsWith(`${site.namespace}:`));
+    return mine.length ? { site: site.name, actions: connectorActions(site, mine.join(' ')) } : null;
+  }).filter(Boolean);
+  assert(entries.flatMap(e => e.actions).length === new Set(body.actions).size, 'invalid_actions', `actions must be actions of ${CONNECTOR_SITES.map(s => s.site.name).join(', ')}`);
+  const cid = randomId('crd');
+  const key = await signToken(AGENT_KEY_PREFIX, { a: auth.account, c: cid, n: randomId('k', 16) }, env.TOKEN_SIGNING_KEY);
+  const created = await rpc(env.ACCOUNTS, auth.account, 'agent-key-create', { cid, name, aud: entries.map(e => e.site), grants: entries.map(e => ({ actions: e.actions })), days: days(body.days), hash: await digest(key), status: await allocateStatus(env), price: price('issue') });
+  return { ...created, key, gateway: gatewayResource(env) };
+}

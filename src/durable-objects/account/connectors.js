@@ -35,7 +35,7 @@ export class AccountConnectors {
    * what the record grants there (never narrowed), and their refresh tokens come when the client
    * asks for that site. `keep` is a code an earlier consent answered for: nothing is narrowed.
    */
-  async op_connector_connect({ client, client_id, client_name, site, actions, also = [], keep = false, hash, status, price }, now) {
+  async op_connector_connect({ client, client_id, client_name, site, actions, also = [], keep = false, exact = false, slot = site, hash, status, price }, now) {
     const outcome = await this.tx(async tx => {
       const pointer = await tx.get(`connector:${client}`);
       let record = pointer ? await tx.get(`cred:${pointer}`) : null;
@@ -58,8 +58,9 @@ export class AccountConnectors {
       for (const [i, entry] of [{ site, actions }, ...also].entries()) {
         const before = grantFor(entry.actions[0].split(':')[0]);
         // The site the client asked for gets exactly what was consented (unless an earlier consent
-        // answered for it: `keep`); the others only gain.
-        const next = i === 0 && !keep ? entry.actions : [...new Set([...(before?.actions || []), ...entry.actions])];
+        // answered for it: `keep`); the others only gain, except on the gateway's consent (`exact`),
+        // which names every site's actions.
+        const next = (i === 0 || exact) && !keep ? entry.actions : [...new Set([...(before?.actions || []), ...entry.actions])];
         widened ||= !before || next.some(a => !before.actions.includes(a));
         record = { ...record, aud: [...new Set([...record.aud, entry.site])], grants: [...record.grants.filter(g => g !== before), { actions: next }] };
       }
@@ -67,7 +68,7 @@ export class AccountConnectors {
       record = { ...record, client_name, iat, exp: iat + CONNECTOR_LIFETIME,
         events: created ? record.events : [...record.events, ...sites.map(s => ({ at: now, type: 'connected', site: s }))].slice(-20) };
       const paid = await charge(tx, { id: `issue-${record.cid}-${record.events.length}-${now}`, kind: 'issue', amount: price,
-        annotate: state => { (state.refresh ||= {})[refreshKey(record.cid, site)] = { hash, at: now }; } }, now);
+        annotate: state => { (state.refresh ||= {})[refreshKey(record.cid, slot)] = { hash, at: now }; } }, now);
       await tx.put(`cred:${record.cid}`, record);
       if (created) await tx.put(`connector:${client}`, record.cid);
       await this.audit(tx, now, created ? 'connector.created' : 'connector.extended', { cid: record.cid, client: client_name, site, actions, ...(also.length ? { also } : {}) });
@@ -101,7 +102,7 @@ export class AccountConnectors {
   async op_connector_refresh({ cid, site, client, hash, new_hash, price }, now) {
     const outcome = await this.tx(async tx => {
       const record = await tx.get(`cred:${cid}`);
-      if (!record || record.purpose !== 'connector' || record.revoked_at || record.exp * 1000 <= now || record.client !== client || !record.aud.includes(site)) return { refused: true };
+      if (!record || record.purpose !== 'connector' || record.revoked_at || record.exp * 1000 <= now || record.client !== client || (site !== 'gateway' && !record.aud.includes(site))) return { refused: true };
       const state = await readBalance(tx, now, { flush: false });
       if (state.refresh?.[refreshKey(cid, site)]?.hash !== hash) {
         await this.revokeOne(tx, record, now, 'refresh token reused');
@@ -117,6 +118,79 @@ export class AccountConnectors {
     return outcome;
   }
 }
+
+// ---- Gateway calls and agent keys (STATUS B17 VX8, VX9) ---------------------------------------
+
+/** Is this a live connector record the caller may use (its OAuth client, or its agent key)? */
+function usable(record, { client, key_hash }, now) {
+  if (!record || record.purpose !== 'connector' || record.revoked_at || record.exp * 1000 <= now) return false;
+  return key_hash ? record.agent_key?.hash === key_hash : !record.agent_key && record.client === client;
+}
+
+export class AccountGateway {
+  /**
+   * A gateway request (/mcp/all): the record must be live and the caller's; rate-limited per
+   * record; `price` is charged (gateway_call for a site tool, read for a listing) in the same call.
+   */
+  async op_connector_gateway({ cid, client, key_hash, kind, price }, now) {
+    await this.op_rate_limit({ id: cid, limit: 120 }, now);
+    return this.tx(async tx => {
+      const record = await tx.get(`cred:${cid}`);
+      assert(usable(record, { client, key_hash }, now), 'invalid_token', 'This connection was revoked or has expired', 401);
+      const paid = price ? await charge(tx, { kind, amount: price, aggregate: true }, now) : { charged: 0 };
+      return { record, charged: paid.charged };
+    });
+  }
+
+  /**
+   * A new agent key (VX9): its own connector record with the sites and actions the owner chose,
+   * `days` to live, a status index, and the digest of the key. Charged as an issuance.
+   */
+  async op_agent_key_create({ name, grants, aud, days, hash, status, cid, price }, now) {
+    const outcome = await this.tx(async tx => {
+      const live = [...(await tx.list({ prefix: 'agentkey:' })).keys()];
+      let count = 0;
+      for (const key of live) { const r = await tx.get(`cred:${key.slice(9)}`); if (r && !r.revoked_at && r.exp * 1000 > now) count++; }
+      assert(count < MAX_CONNECTORS, 'too_many_agent_keys', `At most ${MAX_CONNECTORS} live agent keys; revoke one under Credentials`, 409);
+      const iat = Math.floor(now / 1000);
+      const record = { cid, jti: `${cid}.1`, version: 1, kind: 'service', purpose: 'connector', device_id: randomId('dev'), client: null, client_id: `agent-key:${cid}`,
+        client_name: name, aud, grants, status, agent_key: { hash }, device: { name: `${name} (agent key)`, kind: 'connector' }, source: 'agent_key',
+        created_at: now, iat, exp: iat + days * 86400, events: [{ at: now, type: 'issued', source: 'agent_key' }] };
+      const paid = await charge(tx, { id: `issue-${cid}`, kind: 'issue', amount: price }, now);
+      await tx.put(`cred:${cid}`, record); await tx.put(`agentkey:${cid}`, now);
+      await this.audit(tx, now, 'agent_key.created', { cid, name, actions: grants.flatMap(g => g.actions), days });
+      await scheduleCompaction(tx, now);
+      return { record, charged: paid.charged };
+    });
+    await this.alert({ title: 'Agent key created', body: `Agent key “${noticeText(name)}” can now use ${aud.join(', ')} for your account. Revoke it under Credentials.`, path: '#credentials', tag: `agentkey-${cid}` }, now);
+    return { ...visibleAgentKey(outcome.record), cost_microdollars: outcome.charged };
+  }
+
+  async op_agent_key_list(_, now) {
+    const items = [];
+    for (const key of (await this.storage.list({ prefix: 'agentkey:' })).keys()) {
+      const record = await this.storage.get(`cred:${key.slice(9)}`);
+      if (record) items.push({ ...visibleAgentKey(record), live: !record.revoked_at && record.exp * 1000 > now });
+    }
+    return { items };
+  }
+
+  /** Extend a live agent key by `days` from now (the key itself is unchanged). Charged as a renewal. */
+  async op_agent_key_renew({ cid, days, price }, now) {
+    return this.tx(async tx => {
+      const record = await tx.get(`cred:${cid}`);
+      assert(record?.agent_key && !record.revoked_at && record.exp * 1000 > now, 'not_found', 'No live agent key with that id (an expired or revoked key cannot be renewed; create a new one)', 404);
+      const paid = await charge(tx, { kind: 'renew', amount: price, aggregate: true }, now);
+      record.exp = Math.floor(now / 1000) + days * 86400;
+      record.events = [...record.events, { at: now, type: 'renewed', source: 'agent_key' }].slice(-20);
+      await tx.put(`cred:${cid}`, record);
+      await this.audit(tx, now, 'agent_key.renewed', { cid, days });
+      return { ...visibleAgentKey(record), cost_microdollars: paid.charged };
+    });
+  }
+}
+
+const visibleAgentKey = r => ({ cid: r.cid, name: r.client_name, sites: r.aud, actions: r.grants.flatMap(g => g.actions), created_at: r.created_at, expires_at: r.exp, revoked_at: r.revoked_at ?? null });
 
 /** Drop a revoked record's refresh digests from the balance row. */
 export async function forgetConnectorRefresh(tx, cid, now) {

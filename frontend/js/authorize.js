@@ -135,7 +135,7 @@ async function appConsent() {
   if (site && !unknown.length && await alreadyAllowed()) return;
   // The other sites can be connected on this same screen, each with its read-only defaults.
   const others = (site?.others || []).map(o => ({ ...o, box: h('input', { type: 'checkbox', name: 'also', value: o.site, checked: true }) }));
-  const target = site ? `your ${site.site} account through its MCP server` : 'your devicebasedauth.org account through the MCP server, the way an API key would';
+  const target = site?.gateway ? `your ${site.site} accounts through devicebasedauth.org’s gateway (one connector for all of them)` : site ? `your ${site.site} account through its MCP server` : 'your devicebasedauth.org account through the MCP server, the way an API key would';
   const out = h('div', {});
   const decide = decider(out, () => (others.length ? { also: others.filter(o => o.box.checked).map(o => o.site) } : {}));
   replace(root,

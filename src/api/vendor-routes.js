@@ -9,6 +9,7 @@ import { identities, devLinkIdentity, devMembership } from './identities.js';
 import { groupInvites } from './group-invites.js';
 import { receiveSecurityEvent } from '../services/ssf.js';
 import { assertionIssuers, emaSetup } from './assertion-issuers.js';
+import { gateway, gatewayResourceMetadata, gatewayPolicyRoute, agentKeys } from './gateway.js';
 
 const V1 = '/api/v1';
 
@@ -48,6 +49,15 @@ export const VENDOR_ROUTES = [
   { method: 'DELETE', path: `${V1}/assertion-issuers/:id`, access: 'identity:write', handler: 'assertion-issuers' },
   // EMA express setup (AN10): only a token Claude's client got with ema_issuer:manage.
   { method: 'PUT', path: `${V1}/ema/issuer`, access: EMA_SCOPE, handler: 'ema-setup', billable: 'trust_change', d37: true },
+  // The gateway connector (VX8): one MCP endpoint for every site, authenticating its own callers
+  // (a gateway access token or an agent key), so PUBLIC here. Its price is a D37 family price.
+  { method: 'POST', path: '/mcp/all', access: PUBLIC, handler: 'gateway', billable: 'gateway_call', d37: true },
+  { method: 'GET', path: '/.well-known/oauth-protected-resource/mcp/all', access: PUBLIC, handler: 'gateway-resource' },
+  { method: 'GET', path: `${V1}/gateway/policy`, access: PUBLIC, handler: 'gateway-policy', free: true },
+  // Agent keys (VX9): dbag_ keys bound to a connector record of their own, for the gateway.
+  { method: 'GET', path: `${V1}/agent-keys`, access: 'credentials:read', handler: 'agent-keys' },
+  { method: 'POST', path: `${V1}/agent-keys`, access: SESSION, handler: 'agent-keys', billable: 'issue' },
+  { method: 'POST', path: `${V1}/agent-keys/:cid/renew`, access: SESSION, handler: 'agent-keys', billable: 'renew' },
   // RFC 8935 push delivery of Security Event Tokens (VX7). Free: a bounded operator cost.
   { method: 'POST', path: `${V1}/ssf/:provider`, access: PUBLIC, handler: 'ssf', free: true }
 ];
@@ -76,6 +86,10 @@ export async function handleVendor(route, request, env, auth) {
     case 'group-invites': return groupInvites(route, request, env, auth);
     case 'assertion-issuers': return assertionIssuers(route, request, env, auth);
     case 'ema-setup': return emaSetup(request, env, auth);
+    case 'gateway': return gateway(request, env);
+    case 'gateway-resource': return gatewayResourceMetadata(env);
+    case 'gateway-policy': return gatewayPolicyRoute(request);
+    case 'agent-keys': return agentKeys(route, request, env, auth);
     case 'ssf': {
       // RFC 8935: 202 with no body, whether or not any event was about a linked identity.
       await receiveSecurityEvent(env, route.params.provider, (await readText(request, 16384)).trim());
