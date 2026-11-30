@@ -38,6 +38,48 @@ jobs:
       - run: npx playwright install --with-deps chromium
       - run: npm run test:e2e -- --trace off
       - run: npx wrangler deploy --dry-run --outdir /tmp/dba-build
+  joined-stack:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    defaults:
+      run:
+        working-directory: dba
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          path: dba
+      - uses: actions/checkout@v4
+        with:
+          repository: curtcox/hashbin.org
+          ref: e91726f6840eb5223d8d5e2d5b18c4c50a9c3af5
+          path: hashbin.org
+      - uses: actions/checkout@v4
+        with:
+          repository: curtcox/cronly
+          ref: c51c98e7440517181beb82300e3414476933cb15
+          path: cronly
+      - uses: actions/checkout@v4
+        with:
+          repository: curtcox/subetha
+          ref: 7527c6f4c08db861e62c1b678b1d59e2e412124d
+          path: subetha
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 10.28.0
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+          cache-dependency-path: |
+            dba/package-lock.json
+            hashbin.org/package-lock.json
+            cronly/package-lock.json
+      - run: npm ci
+      - run: npm ci --prefix ../hashbin.org
+      - run: npm ci --prefix ../cronly
+      - run: pnpm --dir ../subetha install --frozen-lockfile
+      - run: pnpm --dir ../subetha build
+      - run: npm run test:joined
   ios-sample:
     # The iOS sample (Swift, CryptoKit, DeviceCheck) needs Apple's SDKs: build it, type-check it for
     # iOS, and run its client against a local server with a software key.

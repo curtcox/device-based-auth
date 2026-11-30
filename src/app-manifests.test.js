@@ -176,8 +176,10 @@ describe('composite app enrollment and soft budgets (B11 J5)', () => {
   it('fetches remote manifests only at the exact requesting-origin well-known URL with no redirects', async () => {
     env.APP_MANIFEST_FETCH = vi.fn(async () => Response.json(manifest()));
     expect((await start(`${origin}/.well-known/dba-app.json`)).status).toBe(200);
-    expect(env.APP_MANIFEST_FETCH).toHaveBeenCalledWith(`${origin}/.well-known/dba-app.json`, expect.objectContaining({ redirect: 'error' }));
+    expect(env.APP_MANIFEST_FETCH).toHaveBeenCalledWith(`${origin}/.well-known/dba-app.json`, expect.objectContaining({ redirect: 'manual' }));
     expect((await start('https://other.example/.well-known/dba-app.json')).body.code).toBe('invalid_manifest');
+    env.APP_MANIFEST_FETCH.mockImplementation(async () => Response.redirect('https://other.example/manifest', 302));
+    expect((await start(`${origin}/.well-known/dba-app.json`)).body.code).toBe('manifest_unavailable');
     env.APP_MANIFEST_FETCH.mockImplementation(async () => new Response('x'.repeat(8193)));
     expect((await start(`${origin}/.well-known/dba-app.json`)).body.code).toBe('body_too_large');
   });

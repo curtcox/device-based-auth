@@ -1,0 +1,146 @@
+// A real four-Worker local stack. All state and credentials are disposable and local.
+import { spawn } from 'node:child_process';
+import { createServer } from 'node:net';
+import { access, mkdtemp, rm, writeFile } from 'node:fs/promises';
+import { join, resolve } from 'node:path';
+import { tmpdir } from 'node:os';
+import { fileURLToPath } from 'node:url';
+import { verifyJoinedStack } from '../docs/samples/joined-stack.mjs';
+
+const ROOT = fileURLToPath(new URL('..', import.meta.url));
+const OWNER = 'joined-owner';
+const args = process.argv.slice(2);
+if (args.includes('--help')) {
+  console.log('Usage: node scripts/dev-joined.mjs [--check] [--port-base N]\nSibling paths: HASHBIN_DIR, CRONLY_DIR, SUBETHA_DIR. Defaults: ../hashbin.org, ../cronly, ../subetha.\nDisposable local state; no production credentials or balances. Ctrl-C stops all four Workers.');
+  process.exit(0);
+}
+const option = args.indexOf('--port-base');
+const base = Number(option < 0 ? 8787 : args[option + 1]);
+if (!Number.isInteger(base) || base < 1024 || base > 65528 || args.some((arg, i) => !['--check', '--port-base'].includes(arg) && !(option >= 0 && i === option + 1))) throw new Error('Use --help for supported options (port base 1024–65528)');
+const origin = offset => `http://localhost:${base + offset}`;
+const repos = { dba: ROOT, hashbin: resolve(process.env.HASHBIN_DIR || join(ROOT, '../hashbin.org')), cronly: resolve(process.env.CRONLY_DIR || join(ROOT, '../cronly')), subetha: resolve(process.env.SUBETHA_DIR || join(ROOT, '../subetha')) };
+const origins = { 'hashbin.org': origin(1), 'cronly.org': origin(2), 'subetha.us': origin(3) };
+const children = [];
+let state;
+let stopping = false;
+let stopPromise;
+const runtimeEnv = { ...process.env, CI: '1', WRANGLER_SEND_METRICS: 'false', CLOUDFLARE_LOAD_DEV_VARS_FROM_DOT_ENV: 'false', CLOUDFLARE_INCLUDE_PROCESS_ENV: 'false' };
+const groupExists = pid => { try { process.kill(-pid, 0); return true; } catch { return false; } };
+
+function stop() {
+  if (stopPromise) return stopPromise;
+  stopping = true;
+  stopPromise = (async () => {
+    const active = children.filter(child => child.pid && child.exitCode === null && child.signalCode === null);
+    for (const child of active) { try { process.kill(-child.pid, 'SIGTERM'); } catch { /* exited */ } }
+    await Promise.all(active.map(async child => {
+      const deadline = Date.now() + 3000;
+      // A CLI wrapper can exit before its workerd descendants. Watch the whole owned group.
+      while (groupExists(child.pid) && Date.now() < deadline) await new Promise(resolve => setTimeout(resolve, 100));
+      if (groupExists(child.pid)) { try { process.kill(-child.pid, 'SIGKILL'); } catch { /* exited */ } }
+    }));
+    if (state) await rm(state, { recursive: true, force: true });
+  })();
+  return stopPromise;
+}
+// npm can forward an interrupt already delivered to the foreground group. Repeated signals
+// and terminal hangups must await the same cleanup instead of restoring default termination.
+for (const signal of ['SIGINT', 'SIGTERM', 'SIGHUP']) process.on(signal, () => { void stop().then(() => process.exit(0)); });
+
+async function unusedPort(port) {
+  for (const host of ['127.0.0.1', '::1']) {
+    const server = createServer();
+    try {
+      await new Promise((resolve, reject) => { server.once('error', reject); server.listen({ port, host, exclusive: true }, resolve); });
+    } catch { throw new Error(`Port ${port} is occupied. Choose --port-base N; existing processes are left running.`); }
+    finally { if (server.listening) await new Promise(resolve => server.close(resolve)); }
+  }
+}
+
+function command(name, cwd, executable, parameters) {
+  const child = spawn(executable, parameters, { cwd, env: runtimeEnv, stdio: ['ignore', 'pipe', 'pipe'], detached: true });
+  let output = '';
+  const capture = data => { output = (output + data).slice(-32768); };
+  child.stdout.on('data', capture); child.stderr.on('data', capture);
+  child.on('error', error => { capture(error.message); });
+  children.push(child);
+  return { child, name, log: () => output };
+}
+async function run(name, cwd, executable, parameters) {
+  const task = command(name, cwd, executable, parameters);
+  const code = await new Promise((resolve, reject) => {
+    const timer = setTimeout(() => reject(new Error(`${name} timed out after 90 seconds`)), 90000);
+    task.child.once('error', error => { clearTimeout(timer); reject(error); });
+    task.child.once('exit', code => { clearTimeout(timer); resolve(code); });
+  });
+  if (code !== 0) throw new Error(`${name} failed (${code}):\n${task.log()}`);
+}
+async function ready(task, url) {
+  const deadline = Date.now() + 90000;
+  while (Date.now() < deadline) {
+    if (stopping || task.child.exitCode !== null || task.child.signalCode !== null) throw new Error(`${task.name} exited:\n${task.log()}`);
+    try { const r = await fetch(url, { signal: AbortSignal.timeout(1000) }); await r.body?.cancel(); if (r.ok) return; } catch { /* starting */ }
+    await new Promise(resolve => setTimeout(resolve, 250));
+  }
+  throw new Error(`${task.name} did not start:\n${task.log()}`);
+}
+
+/** API calls name failures without printing credentials returned by successful calls. */
+async function api(origin, authorization, path, body, method = body === undefined ? 'GET' : 'POST') {
+  const r = await fetch(`${origin}${path}`, { method, headers: { Authorization: authorization, 'Content-Type': 'application/json' }, ...(body === undefined ? {} : { body: JSON.stringify(body) }), signal: AbortSignal.timeout(10000) });
+  const result = await r.json();
+  if (!r.ok) throw new Error(`${path}: ${r.status} (${String(result.code || result.error || 'request_failed').slice(0, 100)})`);
+  return result;
+}
+async function link(siteOrigin, authorization, prefix) {
+  const started = await api(siteOrigin, authorization, `${prefix}/start`, {});
+  const url = new URL(started.url);
+  if (url.origin !== origin(0)) throw new Error('A local sibling tried to sign in at another issuer');
+  const approved = await api(origin(0), `LocalDev ${OWNER}`, '/oauth/authorize', { ...Object.fromEntries(url.searchParams), approve: true });
+  const redirect = new URL(approved.redirect);
+  if (redirect.origin !== siteOrigin || !redirect.searchParams.has('code')) throw new Error('Local OIDC approval failed');
+  await api(siteOrigin, authorization, `${prefix}/finish`, Object.fromEntries(redirect.searchParams));
+}
+
+try {
+  for (let i = 0; i < 8; i++) await unusedPort(base + i);
+  for (const [name, repo] of Object.entries(repos)) await access(join(repo, 'node_modules')).catch(() => { throw new Error(`Install ${name}'s dependencies in ${repo} first (see docs/ops/joined-local.md)`); });
+  state = await mkdtemp(join(tmpdir(), 'dba-joined-'));
+  runtimeEnv.WRANGLER_REGISTRY_PATH = join(state, 'registry');
+  const emptyEnv = join(state, 'empty.env');
+  await writeFile(emptyEnv, '', { mode: 0o600 });
+  const common = ['--local', '--env-file', emptyEnv];
+  const start = (name, cwd, config, port, vars) => command(name, cwd, join(cwd, 'node_modules/.bin/wrangler'), ['dev', '--config', config, '--port', String(port), '--inspector-port', String(port + 4), '--persist-to', join(state, name), ...common, ...Object.entries(vars).flatMap(([key, value]) => ['--var', `${key}:${value}`])]);
+  const dba = start('dba', repos.dba, 'wrangler.local.toml', base, { APP_ORIGIN: origin(0), ISSUER: origin(0), STATUS_ORIGIN: `${origin(0)}/status`, JOINED_STUBS: 'false', LOCAL_JOINED_ORIGINS: JSON.stringify(origins) });
+  const hashbin = start('hashbin', repos.hashbin, 'wrangler.local.toml', base + 1, { DBA_ISSUER: origin(0), CONTENT_DOMAIN: origin(1), RUN_DOMAIN: `localhost:${base + 1}`, LOG_LEVEL: 'warn' });
+  const cronly = start('cronly', repos.cronly, 'wrangler.local.toml', base + 2, { DBA_ISSUER: origin(0), APP_ORIGIN: origin(2) });
+  const subApi = join(repos.subetha, 'workers/api');
+  const localBin = join(subApi, 'node_modules/.bin/wrangler');
+  await run('subetha migrations', subApi, localBin, ['d1', 'migrations', 'apply', 'DB', '--config', 'wrangler.jsonc', '--local', '--persist-to', join(state, 'subetha'), '--env-file', emptyEnv]);
+  const subetha = start('subetha', subApi, 'wrangler.jsonc', base + 3, { DBA_ISSUER: origin(0), BASE_URL: origin(3), DEV_BOOTSTRAP_SECRET: 'joined-local-only' });
+  await Promise.all([ready(dba, `${origin(0)}/health`), ready(hashbin, `${origin(1)}/health`), ready(cronly, `${origin(2)}/health`), ready(subetha, `${origin(3)}/v1/status`)]);
+  console.log('Four real local Workers started; fictional joined summaries are disabled.');
+  for (const account of [OWNER, 'operator']) await api(origin(0), `LocalDev ${account}`, '/api/v1/dev/deposit', { amount_microdollars: 5000000 });
+  await api(origin(1), `LocalDev ${OWNER}`, '/api/balance/dev-deposit', { amount_cents: 1000 });
+  await api(origin(2), `LocalDev ${OWNER}`, '/api/dev/deposit', { amount_microdollars: 5000000 });
+  const sub = await api(origin(3), '', '/v1/dev/bootstrap', { secret: 'joined-local-only', handle: 'joinedowner', credit_usd: 5 });
+  await link(origin(1), `LocalDev ${OWNER}`, '/api/auth/dba/link');
+  await link(origin(2), `LocalDev ${OWNER}`, '/api/dba/link');
+  await link(origin(3), `Bearer ${sub.token}`, '/v1/dba/link');
+  const context = { dba: origin(0), hashbin: origin(1), cronly: origin(2), subetha: origin(3), owner: OWNER, subetha_account: sub.account_id, subetha_token: sub.token };
+  const contextPath = join(state, 'context.json');
+  await writeFile(contextPath, JSON.stringify(context), { mode: 0o600 });
+  await verifyJoinedStack(context);
+  if (args.includes('--check')) { await stop(); }
+  else {
+    await api(origin(0), `LocalDev ${OWNER}`, '/api/v1/joined', { sites: Object.keys(origins) });
+    console.log(`DBA ${origin(0)}/app.html | Hashbin ${origin(1)} | Cronly ${origin(2)} | Subetha ${origin(3)}\nLocalDev user: ${OWNER}\nLocal sample context (mode 0600): ${contextPath}\nRun again: DBA_JOINED_CONTEXT=${contextPath} node docs/samples/joined-stack.mjs\nCtrl-C removes only this stack's disposable state.`);
+    await new Promise((resolve, reject) => {
+      for (const task of [dba, hashbin, cronly, subetha]) task.child.once('exit', code => { if (!stopping) reject(new Error(`${task.name} exited (${code}):\n${task.log()}`)); });
+    });
+  }
+} catch (error) {
+  console.error(error.message);
+  await stop();
+  process.exitCode = 1;
+}

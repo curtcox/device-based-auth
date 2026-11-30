@@ -13,6 +13,8 @@
   "scripts": {
     "dev": "wrangler dev",
     "dev:local": "wrangler dev --config wrangler.local.toml --local",
+    "dev:joined": "node scripts/dev-joined.mjs",
+    "test:joined": "node scripts/dev-joined.mjs --check",
     "deploy": "wrangler deploy",
     "lint": "eslint --ext .js,.mjs src packages scripts spec docs/samples frontend/js frontend/tests playwright.config.js test-utils --no-error-on-unmatched-pattern",
     "test": "vitest run",

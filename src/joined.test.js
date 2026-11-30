@@ -30,6 +30,7 @@ describe('joined balances (B11 J2/J3)', () => {
     expect((await call(env, 'GET', '/api/v1/devices', { auth: 'alice' })).body.items).toEqual([]);
     const result = await read(); expect(result.status).toBe(200); expect(result.body.sites.filter(s => s.joined)).toHaveLength(4);
     for (const [url, options] of fetcher.mock.calls) {
+      expect(options.redirect).toBe('manual');
       const token = options.headers.Authorization.slice(7);
       const { payload } = await verifyCredential(token, { jwks: jwks(env), issuer: ORIGIN, audience: new URL(url).hostname, typ: 'access' });
       expect(payload.aud).toEqual([new URL(url).hostname]); expect(payload.exp - payload.iat).toBeLessThanOrEqual(300);
@@ -98,6 +99,21 @@ describe('joined balances (B11 J2/J3)', () => {
     discovery.mockImplementation(async () => Response.json({ name: 'hashbin.org' }));
     const result = await env.ACCOUNTS.objects.get('alice').op_joined_read({}, Date.now()); expect(result.errors).toContainEqual({ site: 'hashbin.org', code: 'service_not_enabled' });
     expect(summaryFetch).not.toHaveBeenCalled();
+  });
+
+  it('rejects discovery and summary redirects without forwarding bearer tokens', async () => {
+    env.JOINED_STUBS = 'false'; delete env.JOINED_FETCH;
+    env.JOINED_DISCOVERY_FETCH = vi.fn(async () => Response.redirect('https://other.example/discovery', 302));
+    expect((await enable(['hashbin.org'])).body.code).toBe('service_not_enabled');
+    expect(env.JOINED_DISCOVERY_FETCH).toHaveBeenCalledWith('https://hashbin.org/.well-known/dba-site.json', expect.objectContaining({ redirect: 'manual' }));
+    expect(fetcher).not.toHaveBeenCalled();
+    env.JOINED_DISCOVERY_FETCH.mockImplementation(async () => Response.json(siteDiscovery(FIRST_PARTY.find(s => s.name === 'hashbin.org'))));
+    expect((await enable(['hashbin.org'])).status).toBe(200);
+    env.JOINED_FETCH = fetcher; env.ENVIRONMENT = 'production';
+    fetcher.mockImplementation(async () => Response.json({}, { status: 302, headers: { Location: 'https://other.example/summary' } }));
+    expect((await env.ACCOUNTS.objects.get('alice').op_joined_read({}, Date.now())).errors).toContainEqual({ site: 'hashbin.org', code: 'upstream_error' });
+    expect(fetcher).toHaveBeenCalledTimes(1);
+    expect(fetcher).toHaveBeenCalledWith('https://hashbin.org/api/dba/summary', expect.objectContaining({ redirect: 'manual' }));
   });
 
   it('refuses unknown, duplicate, empty and non-first-party sites and any widening of service actions', async () => {

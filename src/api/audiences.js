@@ -62,7 +62,7 @@ async function verifyDomain(env, name, account) {
   const fetcher = env.DOMAIN_FETCH || fetch;
   let body;
   try {
-    const response = await fetcher(`https://${name}/.well-known/devicebasedauth.json`, { redirect: 'error', signal: AbortSignal.timeout(5000) });
+    const response = await fetcher(`https://${name}/.well-known/devicebasedauth.json`, { redirect: 'manual', signal: AbortSignal.timeout(5000) });
     body = response.ok ? await response.json() : null;
   } catch { body = null; }
   assert(body?.account === account, 'domain_unverified', `Publish {"account":"${account}"} at https://${name}/.well-known/devicebasedauth.json, then try again`, 403);

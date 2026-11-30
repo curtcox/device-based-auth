@@ -1,4 +1,5 @@
 import { localJoinedSummary } from './joined-local.js';
+import { joinedEndpoint } from './joined-local-origins.js';
 import { assert } from '../utils/errors.js';
 import { FIRST_PARTY } from './first-party.js';
 import { siteDiscovery } from './site-discovery.js';
@@ -76,13 +77,14 @@ async function boundedJson(response, limit) {
 export async function requireServiceOptIn(env, site, signal, { credentialSpend = false } = {}) {
   if (env.ENVIRONMENT === 'local' && (env.JOINED_STUBS === 'true' || env.JOINED_FETCH)) return;
   try {
-    const response = await (env.JOINED_DISCOVERY_FETCH || fetch)(`https://${site.name}/.well-known/dba-site.json`, { redirect: 'error', signal });
+    const response = await (env.JOINED_DISCOVERY_FETCH || fetch)(joinedEndpoint(env, site, `https://${site.name}/.well-known/dba-site.json`), { redirect: 'manual', signal });
     if (!response.ok) { await response.body?.cancel(); assert(false, 'service_not_enabled', 'Discovery unavailable', 409); }
     const metadata = await boundedJson(response, 8192);
     assert(metadata.name === site.name && metadata.summary_url === site.summary_url && Array.isArray(metadata.service_tokens) && metadata.service_tokens.includes('joined-view'), 'service_not_enabled', 'Service opt-in missing', 409);
     assert(!credentialSpend || (metadata.credential_spend_version === 1 && metadata.credential_spend_covers_recurring === true), 'service_not_enabled', 'Complete credential spend reporting is not deployed', 409);
-  } catch {
-    assert(false, 'service_not_enabled', `${site.name} has not deployed joined-view service support or its discovery is unavailable`, 409);
+  } catch (error) {
+    const localDetail = env.ENVIRONMENT === 'local' && env.LOCAL_JOINED_ORIGINS ? ` (${error.code || error.name})` : '';
+    assert(false, 'service_not_enabled', `${site.name} has not deployed joined-view service support or its discovery is unavailable${localDetail}`, 409);
   }
 }
 
@@ -94,9 +96,9 @@ export async function fetchJoinedSummary(env, account, record, site, now, { cred
     await requireServiceOptIn(env, site, controller.signal, { credentialSpend: credentials.length > 0 });
     const token = await joinedToken(env, account, record, site.name, now);
     const fetcher = env.JOINED_FETCH || (env.ENVIRONMENT === 'local' && env.JOINED_STUBS === 'true' ? url => localJoinedSummary(account, url) : fetch);
-    const url = new URL(site.summary_url);
+    const url = new URL(joinedEndpoint(env, site, site.summary_url));
     if (credentials.length) url.searchParams.set('credentials', credentials.join(','));
-    const response = await fetcher(url.href, { headers: { Authorization: `Bearer ${token}` }, redirect: 'error', signal: controller.signal });
+    const response = await fetcher(url.href, { headers: { Authorization: `Bearer ${token}` }, redirect: 'manual', signal: controller.signal });
     const body = await boundedJson(response, 32768);
     if (response.status === 403 && body.code === 'account_not_linked') return { site: site.name, joined: false, reason: 'account_not_linked', link_url: siteDiscovery(site).link_url, fetched_at: now };
     assert(response.ok, 'upstream_error', 'Sibling summary unavailable', 502);

@@ -23,7 +23,7 @@ export async function resolveAppManifest(value, origin, env) {
   const local = env?.ENVIRONMENT === 'local' && ['localhost', '127.0.0.1', '[::1]'].includes(url.hostname);
   assert(local || (url.protocol === 'https:' && /^[a-z][a-z0-9.-]*\.[a-z]{2,}$/i.test(url.hostname) && !/\.(?:localhost|local|internal)$/i.test(url.hostname)), 'invalid_manifest', 'Remote manifests require a public HTTPS hostname');
   try {
-    const response = await (env?.APP_MANIFEST_FETCH || fetch)(url.href, { redirect: 'error', signal: AbortSignal.timeout(3000), headers: { Accept: 'application/json' } });
+    const response = await (env?.APP_MANIFEST_FETCH || fetch)(url.href, { redirect: 'manual', signal: AbortSignal.timeout(3000), headers: { Accept: 'application/json' } });
     assert(response.ok, 'manifest_unavailable', 'App manifest is unavailable', 502);
     const manifest = await readJson(response, 8192);
     return readAppManifest(manifest, origin);

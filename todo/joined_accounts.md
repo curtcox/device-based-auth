@@ -478,7 +478,7 @@ sibling's own STATUS (hashbin, cronly) or PLAN.md (subetha).
 - J2 service access/evaluation vectors pass JS, Python and Go. J3 docs and CI local sample cover scoped reads, cache, CLI and revocation. Local fixture summaries are explicitly fictional; this does not finish J9's real four-site stack.
 - J8: all siblings publish site discovery. Hashbin now has generated OpenAPI/llms.txt and a scoped MCP balance tool; its regex routes are explicitly listed as route patterns. SDK v1.5.0 is released immutably with joined() and the previously unversioned timed-nonce support.
 
-### Current checkpoint (2026-11-29)
+### Checkpoint (2026-11-29; superseded by the next checkpoint)
 
 - DBA: `d130f15` deployed with CI green; J5 cost/readiness and broker safety follow-up in this commit. 857 tests, 48 browser checks and executed local samples.
 - Cronly: `340e547`, 1,096 tests, bounded per-credential summaries; scheduled creator attribution remains below.
@@ -543,3 +543,31 @@ sibling's own STATUS (hashbin, cronly) or PLAN.md (subetha).
   Cronly/Subetha broker on revocation without adding it to `aud` or granting it actions. The
   owner sees both fields. At most eight audiences/observers combined preserves prepaid webhook
   bounds; arbitrary destinations, extra observers and fleet/recovery bypasses are refused.
+
+
+### Current checkpoint (2026-11-30)
+
+- Cronly `845efc3`: scoped job edits retain their authorizing credential; scheduled/webhook/retry
+  holds use that credential's cap and spend counter. Revoked/expired creators stop unattended
+  work. Only an account session can explicitly adopt a job. 1,102 tests, lint and size checks
+  passed; production keeps its existing deployment gate. Legacy attribution/retry-cost review
+  remains before advertising full recurring readiness.
+- Subetha `7527c6f`: direct DBA rows retain cap/expiry. Daily device and owned-endpoint rent
+  uses the shared credential/month counter and deduplicates attached signing keys. A refused
+  grant stops its local devices/streams/endpoints without freezing unrelated owner resources.
+  Insufficient account funds retain the existing freeze policy. After integrating concurrent MCP
+  changes, all workspace tests and type checks passed (287 API tests); CI/staging deployment
+  are green. Recurring readiness remains closed pending retention/lease and pricing audit.
+- J9 joined-read stack: `scripts/dev-joined.mjs`, `npm run dev:joined` and `npm run test:joined`
+  start the real four Workers on loopback, apply actual D1 migrations, fund disposable accounts,
+  and link them through OIDC/PKCE. `docs/samples/joined-stack.mjs` verifies real summaries,
+  exactly 1¢ per fresh Hashbin read, cache hits, joined-only key scope, and stopping sharing.
+  Fictional summaries are disabled. A pinned-sibling CI job runs the same scenario.
+- The real runtime rejected `redirect: 'error'`; all three affected fetch paths (joined
+  discovery/summary, remote app manifests, domain verification) now use manual handling and
+  reject non-2xx responses. Redirect regressions ensure no token follows a redirected URL.
+- The local stack has isolated inspector ports, Wrangler registry and state; explicit empty env
+  files prevent loading repo secrets. Port conflicts stop before startup; cleanup targets only
+  live process groups created by this launch. See `docs/ops/joined-local.md`.
+- Still left: J5 audit/readiness; J6 delegated job keys; J7 shared events; remaining J8 convergence
+  and gated production rollout. Extend J9 with those scenarios as they land. J4 still needs D19.

@@ -1,0 +1,60 @@
+# Four-site local development (B11 J9)
+
+`npm run dev:joined` starts the real DBA, Hashbin, Cronly and Subetha Workers, creates
+disposable funded accounts, links them with authorization-code/PKCE OpenID Connect, and
+enables the joined view. It uses no production accounts, card payments or real balances.
+
+Keep these repositories beside this checkout, and install their dependencies first:
+
+| Checkout | Setup |
+|---|---|
+| `device-based-auth` | `npm ci` |
+| `hashbin.org` | `npm ci` |
+| `cronly` | `npm ci` |
+| `subetha` | `pnpm install --frozen-lockfile`, then `pnpm build` (pnpm 10.28.0) |
+
+Set `HASHBIN_DIR`, `CRONLY_DIR` or `SUBETHA_DIR` to use other checkout locations. Dependencies
+are never downloaded by the launcher. Node 22 or newer is required.
+
+| Worker | Default URL |
+|---|---|
+| DBA | `http://localhost:8787` |
+| Hashbin | `http://localhost:8788` |
+| Cronly | `http://localhost:8789` |
+| Subetha | `http://localhost:8790` |
+
+The next four ports are reserved for the Workers' inspectors. If any of these eight ports is
+occupied, the launcher stops before starting anything. Select another block with
+`npm run dev:joined -- --port-base 18870`. It does not stop or reuse existing servers.
+
+DBA, Hashbin and Cronly use `Authorization: LocalDev joined-owner`. Subetha uses its existing
+local bootstrap API and an admin token. The launcher prints the path to a mode-0600 context
+file for the executable sample; it does not print the token. All four balances are test credit.
+Each launch applies Subetha's actual D1 migrations to a fresh temporary state directory.
+
+The launcher sets `JOINED_STUBS=false`. DBA keeps the normal production audience names and
+verifies each site's discovery metadata before minting a service token. In local mode only,
+`LOCAL_JOINED_ORIGINS` maps all three siblings to exact loopback origins. Partial mappings,
+non-loopback hosts, URL credentials, paths, query strings and fragments are refused. Production
+and staging ignore this override.
+
+Every Worker receives an explicit empty environment file, with environment-variable imports
+disabled, so `.dev.vars` and `.env` secrets are not loaded. The Wrangler registry, D1, Durable
+Objects, KV and R2 state are isolated from other development servers. Ctrl-C or a startup/test
+failure stops this launch's process groups and removes only its temporary directory.
+
+## Verification
+
+Run `npm run test:joined` to start the stack, execute
+[`joined-stack.mjs`](../samples/joined-stack.mjs), and stop it. CI checks out pinned sibling
+revisions and runs this command. The sample verifies actual OIDC links, public discovery,
+four account summaries, a scoped joined-read key, cache behavior, exactly 1¢ per real Hashbin
+refresh, and disabling consent. It also verifies that fictional summaries are disabled.
+
+To repeat the sample against the running stack, use the `DBA_JOINED_CONTEXT=… node
+docs/samples/joined-stack.mjs` command printed by the launcher. The sample stops sharing at
+the end; enable it again from Sites to continue exploring the dashboard.
+
+Transfers remain unavailable pending D19. Composite-app consent still checks each site's
+recurring-spend readiness; the launcher does not bypass that gate. Delegated job keys and the
+event fabric need their own integration scenarios when those phases are implemented.
