@@ -330,7 +330,7 @@ Entries from 2026-11-29 (wave 0 and the start of wave 1) are in
   credentials, deposits. Revoking and deleting stay open everywhere. Decision: the siblings refuse
   agent-started deposits outright rather than capping them as DBA does (the cap needs a ledger
   counter each site would have to add). cronly had someone's uncommitted job-access work in its
-  tree; only this change was committed. Not yet: audit rows naming the agent on the siblings.
+  tree; only this change was committed.
 - **2026-11-30, Power Platform connectors (VX8, MS8 §13.2).** `scripts/plugin-builds.mjs` also
   writes `packages/plugin/dist/power-platform/<server>/` (`apiDefinition.swagger.json`,
   `apiProperties.json`) for the gateway, DBA's `/mcp` and each site's `/mcp`: an OpenAPI 2.0 MCP
@@ -347,6 +347,14 @@ Entries from 2026-11-29 (wave 0 and the start of wave 1) are in
   actions on the Security tab. Not yet: the import and a sign-in (live-checks §1.4; whether the
   generic provider sends PKCE, which DBA requires), webhook triggers through subetha, the
   certified-connector submission (D32).
+- **2026-11-30, sibling audit rows name the agent (VX13).** cronly `3f77efb`: `authenticate`
+  adds `via` (the agent's claimed name) for agent traffic, and definition changes (PUT/DELETE,
+  config imports, job toggles, applied proposals) store it in their `audit:` row. subetha
+  `25b4bc1`: the agent middleware runs the request in an AsyncLocalStorage context (as DBA's
+  `request-context.js`), and `audit()` adds `detail.via` to every row written meanwhile. hashbin
+  needs nothing: its audit log records only admin changes, which agents are already refused.
+  cronly's uncommitted job-access work again left alone (tested against HEAD with only this
+  change).
 - **Next (VX7)**: G6 roster adapters (wave 2). **Next (VX6/AN10, VX8)**: live round trips with
   Claude (EMA, the gateway); validating the plugin builds with each vendor's tools.
 - **Next (other)**: a live round trip with Claude; a live `setup-dba` run; the sibling half of the
