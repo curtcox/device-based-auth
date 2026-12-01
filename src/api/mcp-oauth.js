@@ -95,11 +95,11 @@ export async function registerClient(request, env) {
  * the RFC 7591 registration response. Shared by /oauth/register and the dashboard's registered
  * clients (src/api/oauth-clients.js), so both give the same kind of client.
  */
-export async function issueClient(env, { name, redirects, method = 'none', grants = ['authorization_code', 'refresh_token'] }) {
+export async function issueClient(env, { name, redirects, method = 'none', grants = ['authorization_code', 'refresh_token'], resource = null }) {
   const clean = String(name ?? 'Unnamed app').replace(/[\p{Cc}\p{Cf}]/gu, '').trim().slice(0, 80) || 'Unnamed app';
   const iat = Math.floor(Date.now() / 1000);
   const secret = method === 'none' ? null : await newClientSecret();
-  const clientId = await signToken(MCP_CLIENT_PREFIX, { n: clean, r: redirects, iat, ...(secret ? { m: method, h: secret.hash } : {}) }, env.TOKEN_SIGNING_KEY);
+  const clientId = await signToken(MCP_CLIENT_PREFIX, { n: clean, r: redirects, iat, ...(secret ? { m: method, h: secret.hash } : {}), ...(resource ? { res: resource } : {}) }, env.TOKEN_SIGNING_KEY);
   return {
     client_id: clientId, client_id_issued_at: iat, client_name: clean, redirect_uris: redirects,
     ...(secret ? { client_secret: secret.secret, client_secret_expires_at: 0 } : {}),
@@ -116,7 +116,7 @@ export async function mcpClient(env, clientId) {
   if (typeof clientId !== 'string' || !clientId.startsWith(MCP_CLIENT_PREFIX)) return null;
   const data = await verifyToken(clientId, MCP_CLIENT_PREFIX, env.TOKEN_SIGNING_KEY, 8192);
   if (!data || typeof data.n !== 'string' || !Array.isArray(data.r)) return null;
-  return { client_id: clientId, client_name: data.n, redirect_uris: data.r, ...(typeof data.h === 'string' ? { auth_method: data.m, secret_hash: data.h } : {}) };
+  return { client_id: clientId, client_name: data.n, redirect_uris: data.r, ...(typeof data.h === 'string' ? { auth_method: data.m, secret_hash: data.h } : {}), ...(typeof data.res === 'string' ? { resource: data.res } : {}) };
 }
 
 /**
@@ -157,11 +157,13 @@ export async function describeClient(request, env) {
   const client = await mcpClient(env, query.get('client_id'));
   assert(client, 'invalid_client', 'Unknown or invalid client_id', 404);
   // A connector for a first-party site (VX6): the consent page shows that site's actions.
-  const gateway = query.get('resource') === gatewayResource(env);
-  const site = query.get('resource') && !gateway ? connectorSite(query.get('resource')) : null;
+  // A registered client may name its resource (clientResource), for products that never send one.
+  const asked = query.get('resource') ?? client.resource ?? null;
+  const gateway = asked === gatewayResource(env);
+  const site = asked && !gateway ? connectorSite(asked) : null;
   // The consent page shows where the code goes, and warns when only this computer can receive it.
   const loopbackOnly = client.redirect_uris.every(r => isLoopback(new URL(r)));
-  return { kind: 'mcp', client_name: client.client_name, redirect_uris: client.redirect_uris, redirect_hosts: [...new Set(client.redirect_uris.map(r => new URL(r).host))], loopback_only: loopbackOnly, registration: client.cimd ? 'cimd' : 'dcr', confidential: Boolean(client.secret_hash), known: client.known ?? null, resource: mcpResource(env), scopes: { ...Object.fromEntries(USER_SCOPES.map(s => [s, DBA_SCOPES[s]])), ...(client.known?.id === 'claude' && !site && !gateway ? { [EMA_SCOPE]: EMA_SCOPE_TEXT } : {}) }, default_scopes: MCP_DEFAULT_SCOPES, ...(site || gateway ? { resource: query.get('resource'), connector: gateway ? describeGateway() : describeConnectorSite(site) } : {}) };
+  return { kind: 'mcp', client_name: client.client_name, redirect_uris: client.redirect_uris, redirect_hosts: [...new Set(client.redirect_uris.map(r => new URL(r).host))], loopback_only: loopbackOnly, registration: client.cimd ? 'cimd' : 'dcr', confidential: Boolean(client.secret_hash), known: client.known ?? null, resource: mcpResource(env), scopes: { ...Object.fromEntries(USER_SCOPES.map(s => [s, DBA_SCOPES[s]])), ...(client.known?.id === 'claude' && !site && !gateway ? { [EMA_SCOPE]: EMA_SCOPE_TEXT } : {}) }, default_scopes: MCP_DEFAULT_SCOPES, ...(site || gateway ? { resource: asked, connector: gateway ? describeGateway() : describeConnectorSite(site) } : {}) };
 }
 
 /**

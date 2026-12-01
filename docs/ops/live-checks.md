@@ -72,6 +72,16 @@ These routes are not priced by D37, so they work in production today.
 - **Settles:** every redirect in `src/auth/client-presets.js` is marked `verified: false`; mark
   each one that works, fix any that differ (Power Platform's per-connector redirect form, Copilot
   Studio's), and find whether each product sends PKCE and `resource` (DBA requires PKCE).
+- **Power Platform connectors:** `pac connector create --api-definition-file
+  packages/plugin/dist/power-platform/gateway/apiDefinition.swagger.json --api-properties-file
+  …/apiProperties.json` (or import the definition in the maker portal), copy the redirect it
+  shows, register a client with preset Power Platform, that redirect and **Connects to** the
+  gateway, put the client id and secret on the connector's Security tab, then create a connection
+  and add the connector's MCP tool to a Copilot Studio agent. **Expect:** consent names the
+  gateway though Power Platform sends no `resource`; tools list. **Settles:** whether the
+  definitions import as they are (`x-ms-agentic-protocol`, the generic `oauth2` provider) and
+  whether the generic provider sends PKCE: if it does not, these connectors cannot sign in until
+  DBA decides whether confidential clients may skip it.
 
 ## 2. After D37 is settled
 

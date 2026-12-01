@@ -24,30 +24,35 @@ export async function oauthClientsSection() {
     replace(hint, p.use, '. ', p.exact ? 'Its redirect is filled in.' : p.prefix ? ['Paste the redirect URL the product shows you; it starts with ', h('code', {}, p.prefix), p.suffix ? [' and ends with ', h('code', {}, p.suffix)] : null, '.'] : 'Any https redirect URL.',
       p.verified === false ? ' This redirect is from the vendor\'s documentation and has not been checked live yet.' : '');
   };
+  const resource = h('select', { name: 'resource', id: 'oauth-client-resource' },
+    h('option', { value: '' }, 'Not set: what each request names (devicebasedauth.org if none)'),
+    Object.entries(data.endpoints.resources).map(([key, url]) => h('option', { value: url }, key === 'mcp' ? 'devicebasedauth.org' : key === 'gateway' ? 'Every site, through the gateway' : key)));
   select.addEventListener('change', showPreset);
   showPreset();
   const form = h('form', { class: 'stack', id: 'oauth-client-form' },
     h('label', {}, 'Product', select), hint,
     h('label', {}, 'Name shown on the consent screen', h('input', { name: 'name', value: 'Copilot agent', maxlength: 80, required: true })),
     h('label', {}, 'Redirect URLs', redirects),
+    h('label', {}, 'Connects to', resource),
+    h('p', { class: 'hint' }, 'Used when the product does not say which server it wants (Power Platform connectors never do). A product that sends its own resource gets that one.'),
     h('label', {}, 'Client authentication', h('select', { name: 'method' }, h('option', { value: 'client_secret_post' }, 'Secret in the request body (client_secret_post)'), h('option', { value: 'client_secret_basic' }, 'HTTP Basic (client_secret_basic)'))),
     h('div', { class: 'actions' }, h('button', { type: 'submit' }, 'Register client'), h('span', { class: 'muted small' }, 'Free. People who connect it still approve it on the consent screen.')));
   form.addEventListener('submit', event => {
     event.preventDefault();
     busy(form, async () => {
       try {
-        const client = await api('/api/v1/oauth-clients', { method: 'POST', body: { name: field(form, 'name'), preset: select.value, redirect_uris: splitList(redirects.value), token_endpoint_auth_method: field(form, 'method') } });
+        const client = await api('/api/v1/oauth-clients', { method: 'POST', body: { name: field(form, 'name'), preset: select.value, redirect_uris: splitList(redirects.value), token_endpoint_auth_method: field(form, 'method'), ...(resource.value ? { resource: resource.value } : {}) } });
         await render();
         replace($('#new-oauth-client'), notice('warn', h('p', {}, h('strong', {}, 'Copy the client secret now. '), 'It is shown once and DBA keeps no copy; to replace it, register the client again.'),
           dl([['Client ID', h('span', { class: 'mono small wrap' }, client.client_id)], ['Client secret', h('div', { class: 'secret', id: 'oauth-client-secret' }, client.client_secret)],
             ['Authorization URL', h('code', {}, client.endpoints.authorization_endpoint)], ['Token and refresh URL', h('code', {}, client.endpoints.token_endpoint)],
-            ['Resource (MCP)', [h('code', {}, client.endpoints.resources.gateway), ' for every site, or one site\'s own ', h('code', {}, '/mcp'), ' URL']], ['PKCE', 'Required (S256)']]),
+            ['Resource (MCP)', client.resource ? [h('code', {}, client.resource), ' (the client\'s own; the product need not send it)'] : [h('code', {}, client.endpoints.resources.gateway), ' for every site, or one site\'s own ', h('code', {}, '/mcp'), ' URL']], ['PKCE', 'Required (S256)']]),
           h('div', { class: 'actions' }, copyButton('Copy client ID', () => client.client_id), copyButton('Copy client secret', () => client.client_secret))));
       } catch (error) { replace(created, errorBox(error)); }
     });
   });
   const rows = data.items.map(c => [
-    h('strong', {}, c.name), presets.get(c.preset)?.name ?? c.preset, h('span', { class: 'mono small' }, c.redirect_uris.join(' ')), date(c.created_at),
+    h('strong', {}, c.name), presets.get(c.preset)?.name ?? c.preset, h('span', { class: 'mono small' }, c.redirect_uris.join(' '), c.resource ? [h('br'), `for ${c.resource}`] : null), date(c.created_at),
     c.connection ? h('a', { href: `#credential/${enc(c.connection.cid)}` }, badge('active', `connected: ${c.connection.sites.join(', ')}`)) : h('span', { class: 'muted small' }, 'not connected by you'),
     h('div', { class: 'actions' }, copyButton('Copy ID', () => c.client_id, { class: 'secondary small' }),
       confirmButton('Forget', `Forget “${c.name}”? It stays usable by anyone who connected it; revoke those connections under Credentials.`, async () => {

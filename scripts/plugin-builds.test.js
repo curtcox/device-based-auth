@@ -1,6 +1,8 @@
 import { describe, it, expect } from 'vitest';
 import { readFileSync, readdirSync, statSync } from 'node:fs';
-import { buildPlugins, readPluginSource, parseSkill, PLUGIN_DIST, GATEWAY_URL } from './plugin-builds.mjs';
+import { buildPlugins, readPluginSource, parseSkill, PLUGIN_DIST, GATEWAY_URL, POWER_PLATFORM_SERVERS } from './plugin-builds.mjs';
+import { clientPreset, presetAllows } from '../src/auth/client-presets.js';
+import { CONNECTOR_SITES } from '../src/services/connectors.js';
 import { GATEWAY_SITE_TOOLS, COMPOSITE_TOOLS } from '../src/services/gateway.js';
 import { API_ROUTES } from '../src/index.js';
 
@@ -54,5 +56,24 @@ describe('plugin builds', () => {
     expect(manifest.id).toMatch(/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/);
     expect(jsonOf('microsoft/declarativeAgent.json').instructions.length).toBeLessThanOrEqual(8000);
     for (const { dir } of source.skills) expect(built[`google/commands/dba/${dir}.toml`]).toMatch(/^description = ".+"\nprompt = ".+\{\{args\}\}"\n$/);
+  });
+
+  it('give Power Platform one MCP connector per server, signing in through DBA (MS §13.2)', () => {
+    const accepted = [GATEWAY_URL, 'https://devicebasedauth.org/mcp', ...CONNECTOR_SITES.map(s => s.resources[0])];
+    expect(POWER_PLATFORM_SERVERS.map(s => s.url).sort()).toEqual(accepted.sort());
+    for (const server of POWER_PLATFORM_SERVERS) {
+      const api = jsonOf(`power-platform/${server.key}/apiDefinition.swagger.json`);
+      const url = new URL(server.url);
+      expect(api.swagger).toBe('2.0');
+      expect(`https://${api.host}${Object.keys(api.paths)[0]}`).toBe(server.url);
+      expect(api.info.title.length).toBeLessThanOrEqual(30);
+      const op = api.paths[url.pathname].post;
+      expect(op['x-ms-agentic-protocol']).toBe('mcp-streamable-1.0');
+      expect(api.securityDefinitions.oauth2).toMatchObject({ flow: 'accessCode', authorizationUrl: 'https://devicebasedauth.org/oauth/authorize', tokenUrl: 'https://devicebasedauth.org/oauth/token' });
+      const settings = jsonOf(`power-platform/${server.key}/apiProperties.json`).properties.connectionParameters.token.oAuthSettings;
+      expect(settings.identityProvider).toBe('oauth2');
+      // The redirect Power Platform shows (…/redirect/<connector id>) is one the preset accepts.
+      expect(presetAllows(clientPreset('power-platform'), `${settings.redirectUrl}/shared-dba-${server.key}-5f2e`)).toBe(true);
+    }
   });
 });

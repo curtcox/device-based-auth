@@ -20,6 +20,7 @@ import { CLIENT_PRESETS, clientPreset, presetAllows } from '../auth/client-prese
 import { MAX_REDIRECTS, cleanRedirectUri, issueClient, mcpResource } from './mcp-oauth.js';
 import { issuerName } from '../services/issuer.js';
 import { gatewayResource } from '../services/gateway.js';
+import { CONNECTOR_SITES } from '../services/connectors.js';
 
 /** What a product's admin pastes besides the id and secret. */
 const endpoints = env => ({
@@ -27,7 +28,7 @@ const endpoints = env => ({
   authorization_endpoint: `${env.APP_ORIGIN}/oauth/authorize`,
   token_endpoint: `${env.APP_ORIGIN}/oauth/token`,
   refresh_endpoint: `${env.APP_ORIGIN}/oauth/token`,
-  resources: { mcp: mcpResource(env), gateway: gatewayResource(env) }
+  resources: { mcp: mcpResource(env), gateway: gatewayResource(env), ...Object.fromEntries(CONNECTOR_SITES.map(s => [s.site.name, s.resources[0]])) }
 });
 
 /** GET, POST and DELETE /api/v1/oauth-clients[/:id] (SESSION). */
@@ -52,8 +53,12 @@ export async function oauthClients(route, request, env, auth) {
   assert(!misfit, 'invalid_redirect_uri', `${misfit} is not a ${preset.name} redirect${preset.prefix ? ` (it starts with ${preset.prefix}${preset.suffix ? ` and ends with ${preset.suffix}` : ''})` : ''}; choose Other to register any https redirect`);
   const method = body.token_endpoint_auth_method ?? preset.method;
   assert(SECRET_METHODS.includes(method), 'invalid_client_metadata', `token_endpoint_auth_method must be ${SECRET_METHODS.join(' or ')}`);
-  const issued = await issueClient(env, { name, redirects, method });
+  // The resource the client is for, when the product cannot send one (Power Platform's generic
+  // OAuth provider sends no `resource`); without it, DBA's own /mcp as before.
+  const resource = body.resource ?? null;
+  assert(resource === null || Object.values(endpoints(env).resources).includes(resource), 'invalid_target', `resource must be one of ${Object.values(endpoints(env).resources).join(', ')}`);
+  const issued = await issueClient(env, { name, redirects, method, resource });
   const id = randomId('ocl', 16);
-  const row = await rpc(env.ACCOUNTS, auth.account, 'oauth-client-save', { id, client_id: issued.client_id, client: await digest(issued.client_id), name: issued.client_name, preset: preset.id, redirect_uris: redirects, method });
-  return Response.json({ ...row, ...issued, endpoints: endpoints(env) }, { status: 201, headers: { 'Cache-Control': 'no-store' } });
+  const row = await rpc(env.ACCOUNTS, auth.account, 'oauth-client-save', { id, client_id: issued.client_id, client: await digest(issued.client_id), name: issued.client_name, preset: preset.id, redirect_uris: redirects, method, resource });
+  return Response.json({ ...row, ...issued, ...(resource ? { resource } : {}), endpoints: endpoints(env) }, { status: 201, headers: { 'Cache-Control': 'no-store' } });
 }

@@ -100,7 +100,8 @@ export async function oidcAuthorize(request, env, auth) {
  * recent sign-in as creating an API key (STATUS S8).
  */
 async function mcpAuthorize(env, auth, app, body, redirect) {
-  const resource = body.resource ?? mcpResource(env);
+  // A client registered for one resource (Power Platform connectors never send `resource`).
+  const resource = body.resource ?? app.resource ?? mcpResource(env);
   // DBA's own MCP server, a first-party site's (a connector record, STATUS B17 VX6), or the
   // gateway to all of them (VX8): one record whose consent names every site's actions exactly.
   const gateway = resource === gatewayResource(env) ? gatewayActions(body.scope) : null;

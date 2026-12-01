@@ -331,6 +331,22 @@ Entries from 2026-11-29 (wave 0 and the start of wave 1) are in
   agent-started deposits outright rather than capping them as DBA does (the cap needs a ledger
   counter each site would have to add). cronly had someone's uncommitted job-access work in its
   tree; only this change was committed. Not yet: audit rows naming the agent on the siblings.
+- **2026-11-30, Power Platform connectors (VX8, MS8 §13.2).** `scripts/plugin-builds.mjs` also
+  writes `packages/plugin/dist/power-platform/<server>/` (`apiDefinition.swagger.json`,
+  `apiProperties.json`) for the gateway, DBA's `/mcp` and each site's `/mcp`: an OpenAPI 2.0 MCP
+  connector (`x-ms-agentic-protocol: mcp-streamable-1.0`) signing in through DBA with the generic
+  OAuth 2.0 provider (`redirectMode: GlobalPerConnector`, which the power-platform preset
+  accepts), for `pac connector create`. Power Platform's generic provider sends no `resource`, so
+  a registered client may now name its own (`resource` on `POST /api/v1/oauth-clients`, one of
+  the listed endpoints' resources; signed into the stateless client as `res`): `/authorize` and
+  the consent page use it when the request names none, and a request that names one still gets
+  that one. Dashboard: **Connects to** on the register form. Decisions: one connector per server
+  (as the plan says), MCP only, no per-site REST connectors from the OpenAPI yet (MCP connectors
+  serve Copilot Studio and agent flows; REST actions for classic flows are a later pass); the
+  definitions ask for no scopes, so a connection gets the read-only defaults unless the maker adds
+  actions on the Security tab. Not yet: the import and a sign-in (live-checks §1.4; whether the
+  generic provider sends PKCE, which DBA requires), webhook triggers through subetha, the
+  certified-connector submission (D32).
 - **Next (VX7)**: G6 roster adapters (wave 2). **Next (VX6/AN10, VX8)**: live round trips with
   Claude (EMA, the gateway); validating the plugin builds with each vendor's tools.
 - **Next (other)**: a live round trip with Claude; a live `setup-dba` run; the sibling half of the

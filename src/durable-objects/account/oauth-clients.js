@@ -3,7 +3,7 @@ import { assert } from '../../utils/errors.js';
 /** At most this many registered-client memo rows per account. */
 export const MAX_OAUTH_CLIENTS = 20;
 
-const visible = row => ({ id: row.id, client_id: row.client_id, name: row.name, preset: row.preset, redirect_uris: row.redirect_uris, token_endpoint_auth_method: row.method, created_at: row.created_at });
+const visible = row => ({ id: row.id, client_id: row.client_id, name: row.name, preset: row.preset, redirect_uris: row.redirect_uris, token_endpoint_auth_method: row.method, resource: row.resource ?? null, created_at: row.created_at });
 
 /**
  * Registered clients (STATUS B17 VX6, src/api/oauth-clients.js). Mixed into AccountDO. `ocl:<id>`
@@ -11,13 +11,13 @@ const visible = row => ({ id: row.id, client_id: row.client_id, name: row.name, 
  * secret's digest, and nothing the token endpoint reads.
  */
 export class AccountOAuthClients {
-  async op_oauth_client_save({ id, client_id, client, name, preset, redirect_uris, method }, now) {
+  async op_oauth_client_save({ id, client_id, client, name, preset, redirect_uris, method, resource = null }, now) {
     return this.tx(async tx => {
       const count = (await tx.list({ prefix: 'ocl:' })).size;
       assert(count < MAX_OAUTH_CLIENTS, 'too_many_clients', `At most ${MAX_OAUTH_CLIENTS} registered clients; forget one you no longer use`, 409);
-      const row = { id, client_id, client, name, preset, redirect_uris, method, created_at: now };
+      const row = { id, client_id, client, name, preset, redirect_uris, method, resource, created_at: now };
       await tx.put(`ocl:${id}`, row);
-      await this.audit(tx, now, 'oauth_client.registered', { id, name, preset, redirect_hosts: [...new Set(redirect_uris.map(r => new URL(r).host))] });
+      await this.audit(tx, now, 'oauth_client.registered', { id, name, preset, ...(resource ? { resource } : {}), redirect_hosts: [...new Set(redirect_uris.map(r => new URL(r).host))] });
       return visible(row);
     });
   }

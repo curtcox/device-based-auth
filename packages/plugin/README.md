@@ -1,6 +1,6 @@
 # devicebasedauth plugin (source)
 
-One source, four hook-free builds (STATUS B17 VX8; design in
+One source, four hook-free builds and the Power Platform connectors (STATUS B17 VX8; design in
 [todo/anthropic_integration.md](../../todo/anthropic_integration.md) §7.1,
 [todo/openai_integration.md](../../todo/openai_integration.md) §7.2,
 [todo/microsoft_integration.md](../../todo/microsoft_integration.md) §10.1 and
@@ -17,6 +17,7 @@ One source, four hook-free builds (STATUS B17 VX8; design in
 | `dist/claude/` | `.claude-plugin/plugin.json`, `.mcp.json` with only the gateway `/mcp/all`, skills | `claude plugin install` from a marketplace or directory; servers sign in with OAuth through devicebasedauth.org |
 | `dist/openai/` | `plugin.json` (agent-plugins.org schema, `extensions.com.openai`), `mcp.json` with only the gateway, skills | ChatGPT and Codex plugins hold one remote server |
 | `dist/microsoft/` | `manifest.json` (unified manifest), `declarativeAgent.json`, `ai-plugin.json` (the gateway as an MCP action), icons | Zip the folder's files and upload in the Teams Developer Portal or Agents Toolkit |
+| `dist/power-platform/<server>/` | `apiDefinition.swagger.json` (OpenAPI 2.0 with one `x-ms-agentic-protocol: mcp-streamable-1.0` operation) and `apiProperties.json` (generic OAuth 2.0 through devicebasedauth.org) for the gateway, DBA's own `/mcp` and each site's | `pac connector create` with both files; register a client on the dashboard (preset Power Platform, the connector's redirect, **Connects to** that server, since Power Platform sends no `resource`) and put its id and secret on the Security tab. Power Automate, Power Apps, Copilot Studio and Logic Apps use the same connector |
 | `dist/google/` | `mcp_config.json` (Antigravity), `gemini-extension.json`, `GEMINI.md`, `commands/dba/*.toml` (Gemini CLI), skills | `gemini extensions install` from a repository holding this folder |
 
 Not yet checked against the vendors' validators or loaded live: run Agents Toolkit validation on

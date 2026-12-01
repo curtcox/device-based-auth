@@ -6,6 +6,7 @@
 // a rule.
 import { deflateSync } from 'node:zlib';
 import { existsSync, readdirSync, readFileSync } from 'node:fs';
+import { CONNECTOR_SITES } from '../src/services/connectors.js';
 
 const ORIGIN = 'https://devicebasedauth.org';
 export const GATEWAY_URL = `${ORIGIN}/mcp/all`;
@@ -65,6 +66,10 @@ export function buildPlugins({ plugin, skills: files }) {
   out['microsoft/color.png'] = solidPng(192, ms.accent_color, 255);
   out['microsoft/outline.png'] = outlinePng(32);
 
+  // Power Platform (Power Automate, Power Apps, Copilot Studio, Logic Apps): one MCP custom
+  // connector per server, OAuth through DBA as a registered client (MS §13.2).
+  for (const server of POWER_PLATFORM_SERVERS) Object.assign(out, powerPlatformConnector(plugin, server));
+
   // Antigravity (mcp_config.json) and Gemini CLI (gemini-extension.json, GEMINI.md, commands).
   out['google/mcp_config.json'] = json({ mcpServers: { [name]: { serverUrl: GATEWAY_URL } } });
   out['google/gemini-extension.json'] = json({ name, version, description, mcpServers: { [name]: { httpUrl: GATEWAY_URL } }, contextFileName: 'GEMINI.md' });
@@ -75,6 +80,51 @@ export function buildPlugins({ plugin, skills: files }) {
 }
 
 /** The declarative agent's instructions (at most 8,000 characters): the first skill in full, the rest by name. */
+/**
+ * The MCP servers that get a Power Platform connector: the gateway, DBA's own and each site's.
+ * `key` names the folder; a site's connector reaches the site directly with a DBA connector token.
+ */
+export const POWER_PLATFORM_SERVERS = Object.freeze([
+  { key: 'gateway', title: 'devicebasedauth.org sites', url: GATEWAY_URL, summary: 'hashbin.org, cronly.org and subetha.us through one devicebasedauth.org connection' },
+  { key: 'devicebasedauth', title: 'devicebasedauth.org', url: `${ORIGIN}/mcp`, summary: 'Your devicebasedauth.org account: balance, credentials, gate requests' },
+  ...CONNECTOR_SITES.map(({ site, resources }) => ({ key: site.namespace, title: site.name, url: resources[0], summary: `${site.name} through its own MCP server, signed in with devicebasedauth.org` }))
+]);
+
+/**
+ * One Power Platform MCP connector (`x-ms-agentic-protocol: mcp-streamable-1.0`): its OpenAPI 2.0
+ * definition and properties for `pac connector create`. `clientId` is a placeholder for the
+ * registered client's id (dashboard, preset power-platform, resource = this server's URL), since
+ * Power Platform's generic OAuth provider sends no `resource`.
+ */
+export function powerPlatformConnector(plugin, server) {
+  const url = new URL(server.url);
+  const dir = `power-platform/${server.key}`;
+  return {
+    [`${dir}/apiDefinition.swagger.json`]: json({
+      swagger: '2.0',
+      info: { title: server.title, description: `${server.summary}. MCP server; every permission is approved and revocable at devicebasedauth.org.`, version: plugin.version, contact: { name: plugin.author.name, url: plugin.author.url } },
+      host: url.host, basePath: '/', schemes: ['https'], consumes: [], produces: [],
+      paths: { [url.pathname]: { post: { summary: server.title, description: server.summary, operationId: 'InvokeMCP', 'x-ms-agentic-protocol': 'mcp-streamable-1.0', responses: { 200: { description: 'Success' } } } } },
+      securityDefinitions: { oauth2: { type: 'oauth2', flow: 'accessCode', authorizationUrl: `${ORIGIN}/oauth/authorize`, tokenUrl: `${ORIGIN}/oauth/token`, scopes: {} } },
+      security: [{ oauth2: [] }],
+      'x-ms-connector-metadata': [{ propertyName: 'Website', propertyValue: plugin.author.url }, { propertyName: 'Privacy policy', propertyValue: plugin.privacy_url }, { propertyName: 'Categories', propertyValue: 'Productivity;IT Operations' }]
+    }),
+    [`${dir}/apiProperties.json`]: json({
+      properties: {
+        connectionParameters: { token: { type: 'oauthSetting', oAuthSettings: {
+          identityProvider: 'oauth2', clientId: POWER_PLATFORM_CLIENT_PLACEHOLDER, scopes: [], redirectMode: 'GlobalPerConnector', redirectUrl: 'https://global.consent.azure-apim.net/redirect',
+          properties: { IsFirstParty: 'False', IsOnbehalfofLoginSupported: false },
+          customParameters: { authorizationUrl: { value: `${ORIGIN}/oauth/authorize` }, tokenUrl: { value: `${ORIGIN}/oauth/token` }, refreshUrl: { value: `${ORIGIN}/oauth/token` } }
+        } } },
+        iconBrandColor: plugin.microsoft.accent_color, capabilities: [], policyTemplateInstances: [], publisher: plugin.author.name, stackOwner: plugin.author.name
+      }
+    })
+  };
+}
+
+/** Replaced by the registered client's id before (or after) `pac connector create`. */
+export const POWER_PLATFORM_CLIENT_PLACEHOLDER = 'CLIENT_ID_FROM_DEVICEBASEDAUTH_DASHBOARD';
+
 export function agentInstructions(skills) {
   const [first, ...rest] = skills;
   const text = `${first.body.trim()}\n\n# Other tasks\n\n${rest.map(s => `- ${s.name}: ${s.description}`).join('\n')}\n`;

@@ -92,6 +92,29 @@ describe('registered clients (VX6)', () => {
     expect(other.status).toBe(201);
   });
 
+  it('may name its resource, for products that send none (Power Platform)', async () => {
+    const PP = 'https://global.consent.azure-apim.net/redirect/shared-dba-gateway-5f2e';
+    expect((await register({ name: 'x', preset: 'power-platform', redirect_uris: [PP], resource: 'https://evil.example/mcp' })).body.code).toBe('invalid_target');
+    const reg = await register({ name: 'Flows', preset: 'power-platform', redirect_uris: [PP], resource: `${ORIGIN}/mcp/all` });
+    expect(reg.status).toBe(201);
+    expect(reg.body.resource).toBe(`${ORIGIN}/mcp/all`);
+    expect(reg.body.endpoints.resources['hashbin.org']).toBe('https://hashbin.org/mcp');
+    const { client_id, client_secret } = reg.body;
+    expect((await call(env, 'GET', '/api/v1/oauth-clients', { auth: 'alice' })).body.items[0].resource).toBe(`${ORIGIN}/mcp/all`);
+    // The consent page and the authorization use the client's resource when the request has none.
+    expect((await call(env, 'GET', `/oauth/client?client_id=${encodeURIComponent(client_id)}`)).body).toMatchObject({ resource: `${ORIGIN}/mcp/all`, connector: { gateway: true } });
+    const approved = await call(env, 'POST', '/oauth/authorize', { auth: 'alice', body: { client_id, redirect_uri: PP, response_type: 'code', code_challenge: await sha256b64u(verifier), code_challenge_method: 'S256', state: 's', approve: true } });
+    expect(approved.status).toBe(200);
+    const code = new URL(approved.body.redirect).searchParams.get('code');
+    const issued = await token({ grant_type: 'authorization_code', code, redirect_uri: PP, code_verifier: verifier, client_id, client_secret });
+    expect(issued.status).toBe(200);
+    const list = await call(env, 'GET', '/api/v1/oauth-clients', { auth: 'alice' });
+    expect(list.body.items[0].connection.sites.length).toBeGreaterThan(1);
+    // A request that names a resource still gets the one it names.
+    const named = await call(env, 'POST', '/oauth/authorize', { auth: 'alice', body: { client_id, redirect_uri: PP, response_type: 'code', code_challenge: await sha256b64u(verifier), code_challenge_method: 'S256', state: 's', resource: `${ORIGIN}/mcp`, approve: true } });
+    expect(named.status).toBe(200);
+  });
+
   it('needs a dashboard session', async () => {
     const key = await call(env, 'POST', '/api/v1/keys', { auth: 'alice', body: { name: 'k', scopes: ['account:read'] } });
     const viaKey = await call(env, 'GET', '/api/v1/oauth-clients', { headers: { Authorization: `ApiKey ${key.body.secret}` } });

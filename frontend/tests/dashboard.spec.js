@@ -103,6 +103,17 @@ test('devices, API keys, audiences and the panic button', async ({ page, request
   await page.getByLabel('Redirect URLs').fill('https://example.com/redirect/x');
   await page.getByRole('button', { name: 'Register client' }).click();
   await expect(page.locator('#new-oauth-client')).toContainText('not a Copilot Studio (manual) redirect');
+  // A Power Platform connector names its server, since Power Platform sends no resource.
+  await page.getByLabel('Product').selectOption('power-platform');
+  await page.getByLabel('Redirect URLs').fill('https://global.consent.azure-apim.net/redirect/shared-dba-5f2e');
+  await page.getByLabel('Connects to').selectOption({ label: 'Every site, through the gateway' });
+  await page.getByLabel('Name shown on the consent screen').fill('Flows');
+  await page.getByRole('button', { name: 'Register client' }).click();
+  await expect(page.locator('#new-oauth-client')).toContainText('/mcp/all (the client');
+  await expect(page.locator('#view')).toContainText('for http://localhost:8787/mcp/all');
+  await page.getByRole('button', { name: 'Forget' }).first().click();
+  await page.getByRole('button', { name: 'Yes, forget' }).click();
+  await expect(page.locator('#flash')).toContainText('Forgot Flows');
   await page.getByRole('button', { name: 'Forget' }).click();
   await page.getByRole('button', { name: 'Yes, forget' }).click();
   await expect(page.locator('#flash')).toContainText('Forgot Teams <i>agent</i>');
