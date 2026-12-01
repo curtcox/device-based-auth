@@ -6,9 +6,9 @@ export const NAMESPACE = /^[a-z0-9-]{1,32}$/;
 // Bump when FIRST_PARTY gains an audience or action (v3: dba:networks:read/write; v4:
 // subetha:notify, STATUS S16; v5: joined accounts, STATUS B11; v6: dba:links:* and dba:workload:*, B17;
 // v7: dba:identity:read/write, B17 VX7).
-const SEED_VERSION = 'seeded:v10';
+const SEED_VERSION = 'seeded:v11';
 /** Digest of every first-party action seeded at SEED_VERSION; a test fails when FIRST_PARTY changes without a bump. */
-export const SEEDED_ACTIONS_DIGEST = '5d619f4c9d6c';
+export const SEEDED_ACTIONS_DIGEST = '419b025535f0';
 const RESERVED = new Set(['dba', 'hashbin', 'cronly', 'subetha', 'admin', 'system', 'test', 'example']);
 
 /**

@@ -56,6 +56,7 @@ export const FIRST_PARTY = Object.freeze([
       'content:delete': 'Delete content you uploaded.',
       'uploads:read': 'List the content you uploaded.',
       'balance:read': 'Read your hashbin balance.',
+      'account:read': 'Read your hashbin account summary and balance (the cross-site name for balance:read).',
       'transactions:read': 'Read your hashbin balance history.',
       'ratelimit:purchase': 'Buy download allowances, paid from your hashbin balance.',
       'downloads:spend': 'Pay for downloads from your hashbin balance, within your caps.',
