@@ -85,7 +85,8 @@ The account owner turns events on at `POST /api/v1/joined/events` (recent dashbo
 `issue` price): one exact subetha topic, the source sites and the types each may send (the table
 above, never `transfer.completed` or `credential.revoked`), and a whole-cent monthly budget from
 $0.01 to $100. Every source and subetha.us must already be linked and shown in the joined view.
-DBA stores a keyless service record (`purpose: "events"`, audience `subetha.us`, one grant
+A topic `@me/<name>` is resolved to the linked subetha handle from the joined view (publishers post
+to a literal topic; `handle_required` without one). DBA stores a keyless service record (`purpose: "events"`, audience `subetha.us`, one grant
 `subetha:publish` on that topic with `limits.spend_usd_per_month`), revocable at once through the
 status list (`DELETE`, or revoking it on the credentials page). It renews at the `renew` price
 only while a source asked for a token in the last 30 days.

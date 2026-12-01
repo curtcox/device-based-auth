@@ -8,6 +8,7 @@ import { signEvent, postEvent, WEBHOOK_ATTEMPTS, WEBHOOK_BACKOFF_MS } from '../.
 import { EVENTS_AUDIENCE, EVENTS_LIFETIME, EVENT_SOURCES, eventConsent, eventGrants, eventToken } from '../../services/joined-events.js';
 
 const DAY = 86400000;
+const HANDLE = /^[a-z0-9](?:[a-z0-9-]{0,37}[a-z0-9])?$/;
 const monthOf = now => new Date(now).toISOString().slice(0, 7);
 const live = (record, now) => record && !record.revoked_at && record.exp * 1000 > now;
 
@@ -40,6 +41,10 @@ export class AccountJoinedEvents {
       assert(live(view, now), 'joined_required', 'Turn on "Show these balances here" first, so DBA can see which sites are linked', 409);
       for (const site of Object.keys(sources)) assert(view.aud.includes(site) && joined.cache?.[site]?.joined === true, 'source_not_linked', `${site} is not linked and shown on Sites; link it and refresh first`, 409);
       assert(view.aud.includes(EVENTS_AUDIENCE) && joined.cache?.[EVENTS_AUDIENCE]?.joined === true, 'source_not_linked', 'subetha.us must be linked and shown on Sites to deliver events', 409);
+      // Publishers post to a literal topic: subetha resolves "@me/" only inside grants.
+      const handle = joined.cache[EVENTS_AUDIENCE].handle;
+      if (topic.startsWith('@me/')) assert(typeof handle === 'string' && HANDLE.test(handle) && handle !== 'me', 'handle_required', 'Choose a subetha @handle first, or name a t_… topic', 409);
+      const target = topic.startsWith('@me/') ? `@${handle}/${topic.slice(4)}` : topic;
       const paid = await charge(tx, { id: `issue-${cid}`, kind: 'issue', amount: price('issue') }, now);
       const previous = await tx.get('events');
       if (previous?.cid) {
@@ -48,19 +53,19 @@ export class AccountJoinedEvents {
       }
       const iat = Math.floor(now / 1000);
       const record = { cid, jti: `${cid}.1`, version: 1, kind: 'service', purpose: 'events', device_id: randomId('dev'),
-        aud: [EVENTS_AUDIENCE], grants: eventGrants({ topic, budget }), topic, sources, budget, status, iat, exp: iat + EVENTS_LIFETIME, lifetime: EVENTS_LIFETIME,
+        aud: [EVENTS_AUDIENCE], grants: eventGrants({ topic: target, budget }), topic: target, sources, budget, status, iat, exp: iat + EVENTS_LIFETIME, lifetime: EVENTS_LIFETIME,
         device: { name: 'devicebasedauth.org site events', kind: 'service' }, source: 'joined-events', created_at: now,
         events: [{ at: now, type: 'issued', source: 'joined-events' }] };
       await tx.put(`cred:${cid}`, record);
       await tx.put('events', { cid, created_at: now, last_token_at: null });
       await this.queueConsent(tx, now, previous?.cid ? (await tx.get(`cred:${previous.cid}`))?.sources : null, sources);
-      await this.audit(tx, now, 'joined.events_enabled', { cid, topic, sources: Object.keys(sources) });
+      await this.audit(tx, now, 'joined.events_enabled', { cid, topic: target, sources: Object.keys(sources) });
       await scheduleCompaction(tx, now);
       await this.scheduleWake(tx, now + EVENTS_LIFETIME * 1000 * 2 / 3);
-      return { state: 'active', cid, topic, sources, budget_microdollars_per_month: budget, expires_at: record.exp, cost_microdollars: paid.charged, balance_microdollars: paid.balance_microdollars };
+      return { state: 'active', cid, topic: target, sources, budget_microdollars_per_month: budget, expires_at: record.exp, cost_microdollars: paid.charged, balance_microdollars: paid.balance_microdollars };
     });
     await this.deliverOutbox(now, { send: false });
-    await this.alert({ title: 'Site events enabled', body: `${Object.keys(sources).join(', ')} may now publish events to ${topic} on subetha.us (up to $${(budget / 1e6).toFixed(2)} a month). Stop them on Sites.`, path: '#sites', tag: `events-${cid}` }, now);
+    await this.alert({ title: 'Site events enabled', body: `${Object.keys(sources).join(', ')} may now publish events to ${result.topic} on subetha.us (up to $${(budget / 1e6).toFixed(2)} a month). Stop them on Sites.`, path: '#sites', tag: `events-${cid}` }, now);
     return result;
   }
 

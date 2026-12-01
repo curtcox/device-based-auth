@@ -51,17 +51,23 @@ describe('site event consent (B11 J7)', () => {
     await join();
     const enabled = await enable();
     expect(enabled.status, JSON.stringify(enabled.body)).toBe(200);
-    expect(enabled.body).toMatchObject({ state: 'active', topic: '@me/events', cost_microdollars: price('issue'), budget_microdollars_per_month: 500_000 });
+    expect(enabled.body).toMatchObject({ state: 'active', topic: '@alice/events', cost_microdollars: price('issue'), budget_microdollars_per_month: 500_000 });
     expect(enabled.body.sources).toEqual({ 'hashbin.org': ['content.expiring'], 'cronly.org': ['run.finished', 'run.failed'] });
     const record = await storage().get(`cred:${enabled.body.cid}`);
-    expect(record).toMatchObject({ kind: 'service', purpose: 'events', aud: ['subetha.us'], grants: [{ actions: ['subetha:publish'], resources: ['@me/events'], limits: { spend_usd_per_month: 0.5 } }] });
+    expect(record).toMatchObject({ kind: 'service', purpose: 'events', aud: ['subetha.us'], grants: [{ actions: ['subetha:publish'], resources: ['@alice/events'], limits: { spend_usd_per_month: 0.5 } }] });
     expect(record).not.toHaveProperty('jkt');
     expect((await call(env, 'GET', '/api/v1/devices', { auth: 'alice' })).body.items).toEqual([]);
-    expect((await call(env, 'GET', '/api/v1/joined/events', { auth: 'alice' })).body).toMatchObject({ state: 'active', topic: '@me/events', last_token_at: null, token_price_microdollars: price('event_token') });
+    expect((await call(env, 'GET', '/api/v1/joined/events', { auth: 'alice' })).body).toMatchObject({ state: 'active', topic: '@alice/events', last_token_at: null, token_price_microdollars: price('event_token') });
     // A change replaces (and revokes) the previous record.
     const changed = await enable({ ...consent, topic: '@me/alerts' });
     expect((await storage().get(`cred:${enabled.body.cid}`)).revoked_at).toBe(now);
     expect((await storage().get('events')).cid).toBe(changed.body.cid);
+    expect(changed.body.topic).toBe('@alice/alerts');
+    // A secret topic is used as given; "@me/" needs a subetha handle to resolve.
+    expect((await enable({ ...consent, topic: 't_abcdefghijklmnopqrstuvwxyz' })).body.topic).toBe('t_abcdefghijklmnopqrstuvwxyz');
+    fetcher.mockImplementation(async url => Response.json({ ...joinedSummary(new URL(url).hostname), handle: null }));
+    await call(env, 'GET', '/api/v1/joined?fresh=1', { auth: 'alice' });
+    expect((await enable()).body.code).toBe('handle_required');
   });
 });
 
@@ -71,9 +77,9 @@ describe('site event publish tokens (B11 J7)', () => {
     const key = await siteKey();
     const got = await token(key, { account: 'alice', source: 'cronly.org' });
     expect(got.status, JSON.stringify(got.body)).toBe(200);
-    expect(got.body).toMatchObject({ topic: '@me/events', types: ['run.finished', 'run.failed'], cost_microdollars: price('event_token') });
+    expect(got.body).toMatchObject({ topic: '@alice/events', types: ['run.finished', 'run.failed'], cost_microdollars: price('event_token') });
     const { payload } = await verifyCredential(got.body.token, { jwks: jwks(env), issuer: ORIGIN, audience: 'subetha.us', typ: 'access' });
-    expect(payload).toMatchObject({ acct: 'alice', aud: ['subetha.us'], svc: 'events', device: { name: 'cronly.org events', kind: 'service' }, grants: [{ actions: ['subetha:publish'], resources: ['@me/events'] }] });
+    expect(payload).toMatchObject({ acct: 'alice', aud: ['subetha.us'], svc: 'events', device: { name: 'cronly.org events', kind: 'service' }, grants: [{ actions: ['subetha:publish'], resources: ['@alice/events'] }] });
     expect(payload.exp - payload.iat).toBe(300); expect(payload.cnf).toBeUndefined();
     expect(got.body.expires_at).toBe(payload.exp);
     // Charged to the site, not the consenting account; the use is recorded once a day.

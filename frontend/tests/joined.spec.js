@@ -44,7 +44,7 @@ test('Site events consent on the Sites page at 390px', async ({ page, request })
   await expect(page.locator('input[name="type"][value="hashbin.org content.published"]')).toBeDisabled();
   await page.locator('input[name="type"][value="cronly.org run.failed"]').check();
   await page.getByRole('button', { name: 'Save site events', exact: true }).click();
-  await expect(page.getByText('On: publishing to @me/events', { exact: false })).toBeVisible();
+  await expect(page.getByText('On: publishing to @local-handle/events', { exact: false })).toBeVisible();
   await expect(page.locator('input[name="type"][value="cronly.org run.failed"]')).toBeChecked();
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
   await page.getByRole('link', { name: 'Credentials', exact: true }).click();
