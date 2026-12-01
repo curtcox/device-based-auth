@@ -99,3 +99,9 @@ From the repository root (no install needed):
 ```sh
 python3 -m unittest discover -s packages/verify-python/tests -t packages/verify-python
 ```
+
+`verify_site_event` verifies shared site-event envelopes with explicit trusted keys, emitting issuer
+and recipient DBA account. It performs no HTTP or replay-store writes and passes the same
+`spec/vectors/site-events.json` cases as the JavaScript reference. See
+[spec/site-events.md](https://github.com/curtcox/device-based-auth/blob/main/spec/site-events.md)
+for the format and the receiver's application/deduplication responsibilities.

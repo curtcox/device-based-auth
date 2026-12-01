@@ -65,3 +65,9 @@ address in the check given to `verifyRequest`.
 
 Ports with the same decisions and reason codes: Python (`packages/verify-python`) and Go
 (`packages/verify-go`) in the [repository](https://github.com/curtcox/device-based-auth).
+
+`verifySiteEvent` verifies the bounded shared `site-event+jwt` envelope against caller-supplied
+trusted JWKS, emitting issuer and recipient DBA account. `signSiteEvent` signs with the emitting
+site's key. Verification performs no HTTP or replay-store writes. See
+[spec/site-events.md](https://github.com/curtcox/device-based-auth/blob/main/spec/site-events.md)
+for age, size, account binding and application/deduplication rules.

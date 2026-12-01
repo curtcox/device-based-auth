@@ -126,3 +126,9 @@ go test ./...   # vectors, JavaScript crosscheck, verifier, README examples
 go vet ./...
 node testdata/crosscheck.mjs > testdata/crosscheck.json   # from packages/verify-go, after changing the JS evaluator
 ```
+
+`VerifySiteEvent` with `SiteEventOptions` verifies shared site-event envelopes with explicit trusted keys, emitting issuer
+and recipient DBA account. It performs no HTTP or replay-store writes and passes the same
+`spec/vectors/site-events.json` cases as the JavaScript reference. See
+[spec/site-events.md](https://github.com/curtcox/device-based-auth/blob/main/spec/site-events.md)
+for the format and the receiver's application/deduplication responsibilities.

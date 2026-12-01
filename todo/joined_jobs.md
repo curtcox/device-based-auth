@@ -142,3 +142,11 @@ silently discards cleanup authority. needs_attention/retained_until remain visib
 Keep J5 recurring coverage gated until Cronly legacy attribution/retry costs and Subetha
 lease/retention/pricing audits finish. Extend J9 for the J7 event fabric and remaining J8
 conventions when those land. J4 still needs owner D19. Do not move the shared plan to done.
+
+Retry-cost audit finding: the existing pre-retry `checkDbaCredential` must remain, but its
+provider status lookup currently runs inside JobDO before the retry reservation. Provider
+fetches have no explicit timeout there, and infrastructure-outage redelivery can repeat that
+lookup without a bounded persisted probe allowance. Bound/prepay that work and its DO wait
+cost before advertising complete recurring readiness; do not solve it by removing revocation
+re-verification. The successful post-hold creator check must also remain within the audited
+worst-case price/count allowance.

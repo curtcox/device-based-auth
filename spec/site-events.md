@@ -1,0 +1,88 @@
+# Shared site events, version 1 (B11 J7)
+
+Status: envelope, signing helper and JS/Python/Go verification are built. Producers, site JWKS,
+paid publish-token consent and delivery are separate J7 steps. The existing revocation protocol
+in [events.md](events.md) remains in force.
+
+## Envelope
+
+A site emits a compact ES256 JWS with `typ: "site-event+jwt"` and its active signing `kid`.
+The entire compact JWS MUST fit in 4096 ASCII bytes, including header and signature. It is a
+message payload, so event data contains bounded identifiers/status rather than content or job
+output. The emitting site publishes only public signing keys at `/.well-known/jwks.json`.
+Issuer keys MUST be independently generated for that site; sites do not share private keys.
+
+| Claim | Meaning |
+|-------|---------|
+| `iss` | Emitting site's HTTPS origin, with no credentials, path, query or fragment. Compared exactly to receiver configuration. HTTP loopback origins are supported for local development. |
+| `acct` | Recipient's DBA account id, from the emitting site's current account link. It is never the site's own local account id. |
+| `jti` | Stable event id, 1–128 ASCII letters, numbers, `_`, `.`, `:`, or `-`. |
+| `iat` | Integer seconds since the Unix epoch, no negative or unsafe integer values. |
+| `type` | One of the event types below. |
+| `data` | A JSON object. Its application-specific contents remain untrusted input. |
+
+`acct` uses the same identifier bounds as `jti`. An HTTPS origin uses lowercase ASCII hostname
+syntax (international names use their ASCII form) and an optional port from 1 to 65535. Local
+HTTP hosts are exactly `localhost`, `127.0.0.1`, or `[::1]`. Whitespace is refused. Unknown payload
+members are reserved for compatible extensions; they do not change receiver authorization.
+Unknown JWS critical extensions and `b64` are refused. A header's `jwk`, `jku` or `x5u` never
+supplies the verification key.
+
+## Event types
+
+| Types | Producer |
+|-------|----------|
+| `balance.low`, `balance.deposited`, `account.frozen`, `account.link_removed` | Each site |
+| `transfer.completed` | Reserved until D19 and the transfer phase are implemented |
+| `credential.revoked` | DBA; the existing `credentials.revoked` webhook keeps its original name/protocol |
+| `run.finished`, `run.failed` | Cronly |
+| `content.published`, `content.expiring`, `alias.expiring` | Hashbin |
+| `endpoint.failed` | Subetha |
+
+This vocabulary does not enable a producer. Money in event data uses integer `*_microdollars`
+fields, including Hashbin's conversion from cents. Events report facts; they do not authorize
+ledger transfers or replace a site's normal authorization checks.
+
+## Verification and application
+
+`verifySiteEvent(jws, { jwks, issuer, account, now })` in the JavaScript verifier performs no
+network requests. Python exports `verify_site_event`; Go exports `VerifySiteEvent` with
+`SiteEventOptions`. `issuer` and `account` are required trusted receiver context. Go follows the
+other Go verifier APIs: `Now: 0` means current time. Python's omitted/None `now` and JavaScript's
+omitted `now` mean current time.
+
+A receiver MUST:
+
+1. Select a configured, allowed emitting site and its trusted JWKS. An unverified `iss` may
+   select from a fixed allowlist, never an arbitrary URL to fetch. Keys are scoped to that
+   issuer even when different sites use the same `kid`. Refetching an allowed site's JWKS once
+   on an unknown key is the caller's responsibility; this helper never follows header URLs.
+2. Verify ES256, the exact `typ`, one unambiguous matching `kid`, signature, issuer, account and
+   payload shape. Duplicate matching keys fail closed, as do malformed trusted keys.
+3. Refuse `iat` older than 600 seconds or more than 60 seconds in the future, including events
+   with invalid clock/claim values. The boundary values are accepted.
+4. Check that this account still consents to this site/event/topic, then apply the event and
+   record `(iss, acct, jti)` atomically. A duplicate delivery must not repeat an action.
+   Envelope verification alone does not claim a replay key or apply effects.
+5. Treat `data` as untrusted text/JSON when rendering or using it. A valid signature does not
+   grant permission to follow URLs, execute code or bypass topic/action scopes.
+
+A retry keeps the stable event id. A delayed retry outside the age window needs a fresh signed
+`iat` from the producer; receivers still deduplicate by the same id. Retain deduplication state
+through the producer's maximum retry horizon. Delivery attempts and that horizon must be bounded
+and prepaid by the producing operation before any publisher is enabled.
+
+The verifier reports `invalid_format`, `wrong_type`, `unknown_kid`, `invalid_signature`,
+`wrong_issuer`, `invalid_claims`, `wrong_account`, `invalid_options` and `stale_event`.
+`signSiteEvent(payload, signer)` validates shape and the final wire bound before returning a
+signed envelope. The shared frozen vectors are [vectors/site-events.json](vectors/site-events.json),
+regenerated only explicitly with `node scripts/generate-site-event-vectors.mjs --resign` using the
+published TEST-ONLY conformance key. No operational key is stored in the vectors.
+
+## Delivery work still to implement
+
+The shared plan's J7 consent/API will issue short-lived, topic-scoped Subetha publish tokens to
+an explicitly authorized site. Normal Subetha publishing prices and caps apply. HMAC webhook
+transport will preserve this original JWS and support a Cronly trigger preset. DBA will consume
+verified balance events to invalidate its joined cache. None of those producers, permissions,
+background fees or routes are enabled by the envelope/verifier foundation alone.

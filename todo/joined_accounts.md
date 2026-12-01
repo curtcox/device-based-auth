@@ -586,3 +586,18 @@ upload and topic-scoped Subetha publish, Root renewal with nonce handling, signe
 stopping access, and queued cleanup after deletion. Both real samples run from dev:joined and
 pinned CI. Cronly's one-minute run limit and all production release gates stay in force.
 DBA `1e6a9fc` passed main CI, production deployment and public post-deploy checks.
+
+J5 legacy follow-up: Cronly `86f22e4` records explicit account authority on new/adopted jobs.
+Unknown legacy jobs cannot spend unattended or renew broker access until an explicit paid
+account adoption or fresh scoped save; ordinary owner edits do not silently adopt. The editor
+explains the pause. Readonly provenance is ignored by config diffing, preserving free no-op
+imports. Full 1,202 tests, 45 browser checks, lint and sizes pass. Retry-cost and Subetha
+lease/retention/pricing audits still gate recurring coverage.
+
+J7 foundation: `spec/site-events.md` and the shared `verifySiteEvent` contract bound the envelope,
+trusted emitting issuer, recipient DBA account, time window and wire size. JS/Python/Go pass the
+same 47 frozen cases. Existing revocation webhooks are unchanged. Site keys/producers, event
+consent/tokens, paid bounded delivery, Cronly preset and joined-cache invalidation remain.
+
+Event foundation validation: DBA 1,245 tests, Python 318 tests and full Go tests/vet pass; lint,
+generated browser copies and file sizes pass. Producers/delivery are not enabled by this step.

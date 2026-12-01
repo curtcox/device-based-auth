@@ -22,6 +22,8 @@ from .provenance import (PROVENANCE_ASSERTED_BY, PROVENANCE_KINDS, PROVENANCE_TY
 from .web_bot_auth import (KNOWN_AGENTS, WEB_BOT_AUTH_DIRECTORY_PATH, WEB_BOT_AUTH_MAX_VALIDITY_S, WEB_BOT_AUTH_SKEW_S,
                            WEB_BOT_AUTH_TAG, ed25519_thumbprint, verify_web_bot_auth)
 from .subjects import SUBJECT_PROVIDERS, requested_subjects, subject_claims
+from .site_events import (SITE_EVENT_TYP, SITE_EVENT_MAX_AGE, SITE_EVENT_MAX_LENGTH, SITE_EVENT_TYPES,
+                          validate_site_event_payload, verify_site_event)
 from .status_list import decode_status_list, encode_status_list, get_bit, inflate, set_bit
 from .verifier import (FetchResponse, Request, Verifier, create_verifier, credential_from_request, default_fetch,
                        is_workload, network_location)
@@ -29,6 +31,8 @@ from .verifier import (FetchResponse, Request, Verifier, create_verifier, creden
 __version__ = "0.1.0"
 
 __all__ = [
+    "SITE_EVENT_TYP", "SITE_EVENT_MAX_AGE", "SITE_EVENT_MAX_LENGTH", "SITE_EVENT_TYPES",
+    "validate_site_event_payload", "verify_site_event",
     "SUBJECT_PROVIDERS",
     "requested_subjects",
     "subject_claims",
