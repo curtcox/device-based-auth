@@ -98,11 +98,35 @@ export async function verifyJoinedJobs(context) {
   assert.equal((await api('cronly', brokerPath, 'DELETE')).status, 'retired');
   assert(!(await api('cronly', '/api/job-keys')).items.some(item => item.name === name));
   const second = await setup();
+  // Deliver through Subetha's actual prepaid queue and HMAC transport into this live broker job.
+  const trigger = await api('cronly', `${jobPath}/triggers`, 'POST', { verify: { subetha: true } }, { id: crypto.randomUUID() });
+  assert(trigger.subetha_secret?.startsWith('ses_cronly_'));
+  const triggerUrl = new URL(trigger.url); assert.equal(triggerUrl.origin, context.cronly);
+  const endpoint = await api('subetha', '/v1/endpoints', 'POST', { kind: 'webhook', format: 'cronly', address: `https://cronly.org${triggerUrl.pathname}`, secret: trigger.subetha_secret }, { auth: `Bearer ${context.subetha_token}`, expected: 201 });
+  assert.equal(endpoint.format, 'cronly'); assert(!endpoint.secret);
+  const sourceTopic = `@joinedowner/trigger_${crypto.randomUUID().replaceAll('-', '')}`;
+  await api('subetha', `/${sourceTopic}`, 'POST', { topic: sourceTopic, message: 'Initialize owned topic' }, { auth: `Bearer ${context.subetha_token}` });
+  const subscription = await api('subetha', '/v1/subscriptions', 'POST', { topic: sourceTopic, endpoint_id: endpoint.id }, { auth: `Bearer ${context.subetha_token}`, expected: 201 });
+  while (Date.now() < lastRunAt + 61000) await new Promise(resolve => setTimeout(resolve, Math.min(1000, lastRunAt + 61000 - Date.now())));
+  const published = await api('subetha', `/${sourceTopic}`, 'POST', { topic: sourceTopic, message: 'Real signed transport delivery' }, { auth: `Bearer ${context.subetha_token}` });
+  const hookId = `${context.owner}:${name}:webhook:${trigger.id}:se:${published.id}`;
+  const hookResult = await until(async () => {
+    const list = await api('cronly', `/api/runs?job=${name}`);
+    if (!list.items.some(item => item.id === hookId && !['queued', 'running'].includes(item.status))) return null;
+    return api('cronly', `/api/runs/${encodeURIComponent(hookId)}`);
+  }, value => value?.result?.status === 'success', 'actual Subetha signed delivery and triggered sibling publish');
+  assert.equal(hookResult.result.trigger, 'webhook'); assert.equal(hookResult.result.http_status, 200);
+  const triggerList = await api('cronly', `${jobPath}/triggers`);
+  assert.equal(triggerList.items.find(item => item.id === trigger.id).verify, 'subetha');
+  assert(!JSON.stringify(triggerList).includes(trigger.subetha_secret));
+  await api('cronly', `${jobPath}/triggers/${trigger.id}`, 'DELETE');
+  await api('subetha', `/v1/subscriptions/${subscription.id}`, 'DELETE', undefined, { auth: `Bearer ${context.subetha_token}` });
+  await api('subetha', `/v1/endpoints/${endpoint.id}`, 'DELETE', undefined, { auth: `Bearer ${context.subetha_token}` });
   await api('cronly', jobPath, 'DELETE');
   await until(() => api('cronly', brokerPath), value => value.status === 'retired', 'queued deletion cleanup');
   assert.equal((await api('dba', `/api/v1/credentials/${second.active.cid}`)).state, 'revoked');
   await api('cronly', actionPath, 'DELETE');
-  console.log('ok real job enrollment/account pin, Hashbin upload, Subetha publish, renewal/nonce, signed revocation and queued deletion cleanup');
+  console.log('ok real job enrollment/account pin, Hashbin upload, Subetha publish and signed trigger delivery, renewal/nonce, signed revocation and queued deletion cleanup');
 }
 
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {

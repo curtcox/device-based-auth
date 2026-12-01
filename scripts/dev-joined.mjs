@@ -118,7 +118,7 @@ try {
   const subApi = join(repos.subetha, 'workers/api');
   const localBin = join(subApi, 'node_modules/.bin/wrangler');
   await run('subetha migrations', subApi, localBin, ['d1', 'migrations', 'apply', 'DB', '--config', 'wrangler.jsonc', '--local', '--persist-to', join(state, 'subetha'), '--env-file', emptyEnv]);
-  const subetha = start('subetha', subApi, 'wrangler.jsonc', base + 3, { DBA_ISSUER: origin(0), BASE_URL: origin(3), DEV_BOOTSTRAP_SECRET: 'joined-local-only' });
+  const subetha = start('subetha', subApi, 'wrangler.jsonc', base + 3, { DBA_ISSUER: origin(0), BASE_URL: origin(3), DEV_BOOTSTRAP_SECRET: 'joined-local-only', LOCAL_CRONLY_ORIGIN: origin(2) });
   await Promise.all([ready(dba, `${origin(0)}/health`), ready(hashbin, `${origin(1)}/health`), ready(cronly, `${origin(2)}/health`), ready(subetha, `${origin(3)}/v1/status`)]);
   console.log('Four real local Workers started; fictional joined summaries are disabled.');
   for (const account of [OWNER, 'operator']) await api(origin(0), `LocalDev ${account}`, '/api/v1/dev/deposit', { amount_microdollars: 5000000 });

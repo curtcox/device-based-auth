@@ -601,3 +601,15 @@ consent/tokens, paid bounded delivery, Cronly preset and joined-cache invalidati
 
 Event foundation validation: DBA 1,245 tests, Python 318 tests and full Go tests/vet pass; lint,
 generated browser copies and file sizes pass. Producers/delivery are not enabled by this step.
+
+J7 next checkpoint: Hashbin `57bf2ff` adds independent optional signing keys/public JWKS and
+passes 1,192 tests, local API checks and production verification. Cronly `2a6e23b` and Subetha
+`3bc1ca7` implement the paired HMAC transport preset, preserving the original envelope and
+normal prepaid delivery/run controls. Cronly 1,217 tests plus the mobile setup flow and Subetha
+workspace tests/typechecks (294 API tests) pass. Details and remaining work:
+[joined_events.md](joined_events.md). Production release gates remain in force.
+
+J8 Cronly `0bd8327` adds standard cost/balance headers, safe quote-only GET dry runs, complete
+402 price/deposit metadata and a balance-only account:read MCP path (old read keys still work).
+Full 1,213 tests and browser checks pass. Root's gateway catalog keeps the older read grant
+until this release-gated Cronly change is deployed, so existing production remains compatible.

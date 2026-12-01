@@ -63,9 +63,16 @@ loopback transport URL. Ordinary HTTP actions cannot use this map to call intern
 The launcher registers Cronly's local signed revocation webhook on the disposable issuer.
 Neither production nor staging honors the transport override.
 
+The job scenario also creates a real Subetha `cronly` webhook endpoint and subscription.
+Subetha's prepaid delivery queue sends the exact HMAC-signed envelope to a Cronly trigger,
+which runs the still-authorized sibling publishing action. Its separate fixed-origin local
+transport is explicit in the launcher and ignored outside local mode. The scenario respects
+the one-minute job limit before this third run and deletes the endpoint/subscription afterward.
+
 To repeat the sample against the running stack, use the `DBA_JOINED_CONTEXT=… node
 docs/samples/joined-stack.mjs` command printed by the launcher. The sample stops sharing at
 the end; enable it again from Sites to continue exploring the dashboard.
 
 Transfers remain unavailable pending D19. Composite-app consent still checks each site's
-recurring-spend readiness; the launcher does not bypass that gate. The event fabric needs its own integration scenario when that phase is implemented.
+recurring-spend readiness; the launcher does not bypass that gate. Automatic site producers and
+publish-token consent still need their event-fabric scenarios when those pieces are implemented.
