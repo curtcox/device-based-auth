@@ -1,6 +1,7 @@
 import { api } from './api.js';
 import { h, money, notice, replace, date } from './html.js';
 import { state, view, errorBox, busy, render, flash } from './dashboard.js';
+import { siteEventsForm } from './dashboard-site-events.js';
 
 /** Joined sites: all upstream text is rendered through text nodes, never HTML. */
 export async function sitesView(options = {}) {
@@ -46,7 +47,8 @@ export async function sitesView(options = {}) {
       await busy(event.currentTarget.parentNode, async () => {
         try { replace(view, await sitesView({ fresh: true })); } catch (error) { replace(feedback, errorBox(error)); }
       });
-    } }, 'Refresh site balances'), data.state === 'active' ? thresholdsForm(data, feedback) : null);
+    } }, 'Refresh site balances'), data.state === 'active' ? thresholdsForm(data, feedback) : null,
+    data.state === 'active' ? await siteEventsForm(data, feedback) : null);
 }
 
 

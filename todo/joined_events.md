@@ -43,8 +43,10 @@ Cronly production is gated; Subetha main is staging and production requires a ta
 
 ## Remaining implementation
 
-1. Subetha: accept `svc: "events"` publish tokens without a device row or rent, then list
-   `events` in discovery `service_tokens`. Sites dashboard form for the consent.
+1. (done) Subetha `98965b3` accepts `svc: "events"` tokens as a service principal (no device row,
+   list entry or rent; one exact topic; POST/PUT; credential/month budget) and lists `events` in
+   discovery. DBA Sites page has the consent form (source types limited to linked sites) and the
+   credential page names the events record; Playwright covers it at 390 px.
 2. Bounded prepaid event outboxes and producer hooks on committed facts. Define retry horizon,
    attempt count, per-user caps, stable event id and refreshed signing time on a delayed retry.
    Reserve costs before work; rollbacks emit nothing. Never log event credentials or content.

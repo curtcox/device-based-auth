@@ -3,7 +3,7 @@ import { charge, readBalance } from '../ledger.js';
 import { price } from '../../utils/pricing.js';
 import { randomId } from '../../utils/ids.js';
 import { scheduleCompaction } from './shared.js';
-import { EVENTS_AUDIENCE, EVENTS_LIFETIME, eventConsent, eventGrants, eventToken } from '../../services/joined-events.js';
+import { EVENTS_AUDIENCE, EVENTS_LIFETIME, EVENT_SOURCES, eventConsent, eventGrants, eventToken } from '../../services/joined-events.js';
 
 const DAY = 86400000;
 const monthOf = now => new Date(now).toISOString().slice(0, 7);
@@ -15,8 +15,8 @@ export class AccountJoinedEvents {
   async op_joined_events_get(_args, now) {
     const state = await this.storage.get('events');
     const record = state?.cid ? await this.storage.get(`cred:${state.cid}`) : null;
-    if (!record) return { state: 'off' };
-    return { state: live(record, now) ? 'active' : 'paused', cid: record.cid, topic: record.topic, sources: record.sources, budget_microdollars_per_month: record.budget,
+    if (!record) return { state: 'off', available: EVENT_SOURCES };
+    return { available: EVENT_SOURCES, state: live(record, now) ? 'active' : 'paused', cid: record.cid, topic: record.topic, sources: record.sources, budget_microdollars_per_month: record.budget,
       expires_at: record.exp, last_token_at: state.last_token_at || null, renew_price_microdollars: price('renew'), token_price_microdollars: price('event_token') };
   }
 

@@ -119,7 +119,7 @@ export async function credential(cid) {
   if (cred.kind === 'service') return [
     h('p', {}, h('a', { href: '#credentials' }, '← All credentials'), ' · ', h('a', { href: '#sites' }, 'Manage balance sharing')),
     h('h1', {}, name, ' ', badge(cred.state)),
-    notice('info', 'This is a read-only service record. It has no device key or exported credential. devicebasedauth.org mints five-minute balance-read tokens from it; revoking it stops balance sharing.'),
+    notice('info', cred.purpose === 'events' ? 'This is a site-events service record. It has no device key or exported credential. devicebasedauth.org mints five-minute tokens from it that publish to one subetha topic for the sites you chose; revoking it stops site events.' : 'This is a read-only service record. It has no device key or exported credential. devicebasedauth.org mints five-minute balance-read tokens from it; revoking it stops balance sharing.'),
     dl([['Credential id', cred.cid], ['Purpose', cred.purpose], ['Audiences', cred.aud.join(', ')], ['Expires', date(cred.exp, true)], ['Status list', `${cred.status.uri} #${cred.status.idx}`]]),
     revoke, h('h2', {}, 'What it allows'),
     h('ul', { class: 'english', id: 'grant-descriptions' }, (cred.descriptions || []).map(text => h('li', {}, text))),

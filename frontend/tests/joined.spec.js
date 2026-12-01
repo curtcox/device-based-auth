@@ -31,3 +31,26 @@ for (const colorScheme of ['light', 'dark']) test(`Sites page at 390px (${colorS
   await page.getByRole('button', { name: 'Stop sharing', exact: true }).click();
   await expect(page.getByText('Sharing is off.', { exact: false })).toBeVisible();
 });
+
+test('Site events consent on the Sites page at 390px', async ({ page, request }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  const owner = uniqueName('events');
+  await fund(request, owner); await signIn(page, owner);
+  await page.getByRole('link', { name: 'Sites', exact: true }).click();
+  for (const site of ['cronly.org', 'subetha.us']) await page.locator(`#joined-consent input[value="${site}"]`).check();
+  await page.getByRole('button', { name: 'Save balance sharing', exact: true }).click();
+  await expect(page.getByRole('heading', { name: 'Site events', exact: true })).toBeVisible();
+  // hashbin is not shown above, so its event types cannot be chosen.
+  await expect(page.locator('input[name="type"][value="hashbin.org content.published"]')).toBeDisabled();
+  await page.locator('input[name="type"][value="cronly.org run.failed"]').check();
+  await page.getByRole('button', { name: 'Save site events', exact: true }).click();
+  await expect(page.getByText('On: publishing to @me/events', { exact: false })).toBeVisible();
+  await expect(page.locator('input[name="type"][value="cronly.org run.failed"]')).toBeChecked();
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+  await page.getByRole('link', { name: 'Credentials', exact: true }).click();
+  await page.getByRole('link', { name: 'devicebasedauth.org site events', exact: true }).click();
+  await expect(page.getByText('This is a site-events service record.', { exact: false })).toBeVisible();
+  await page.getByRole('link', { name: 'Sites', exact: true }).click();
+  await page.getByRole('button', { name: 'Stop site events', exact: true }).click();
+  await expect(page.getByText('Site events stopped.', { exact: false })).toBeVisible();
+});
