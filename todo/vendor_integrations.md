@@ -421,7 +421,9 @@ From GH5, AN11, OA11, MS13, GO12, all in hashbin:
 | **3** | VX12 sources as their vendors land; VX13 Web Bot Auth and sensitive actions; MCP Events (OA4) on the VX4 signer | GH5, AN11, OA11, MS13, GO12, OA10, GO11 agent rules | VX3, VX10 |
 | 3 | Vendor-only surfaces (§3 list) | GH8, MS6 Teams app, MS8–MS9, MS12, GO8–GO9, GO11, … | their vendor plans |
 
-**Proof of wave 0** (one CI-executed sample against the local stack): a GitHub Actions workflow
+**Proof of wave 0** (done 2026-12-01: `docs/samples/workload.mjs` and
+`docs/samples/joined-vendors.mjs`, both in CI; one consent covers the three sibling sites, and DBA's
+own `/mcp` takes one more): a GitHub Actions workflow
 with no stored secret publishes to hashbin, schedules a cronly check and notifies through subetha
 into a Teams Workflows URL and a Google Chat webhook; the fake Claude and ChatGPT clients connect to
 all four sites with one consent; a Google link and an Azure link each return a verified token and

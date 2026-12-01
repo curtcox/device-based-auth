@@ -11,6 +11,10 @@
 import { cleanRedirectUri } from '../api/mcp-oauth.js';
 import { knownClientByCimd, redirectsAllowedFor } from './known-clients.js';
 import { issuerName } from '../services/issuer.js';
+import { localVendorFetch } from '../utils/vendor-fetch.js';
+
+// Tests inject CIMD_FETCH; a local server may route documents to its fake vendors.
+const cimdFetch = env => env.CIMD_FETCH || localVendorFetch(env) || fetch;
 
 const MAX_BYTES = 16384;
 const TIMEOUT_MS = 5000;
@@ -59,7 +63,7 @@ export async function cimdClient(env, clientId, { now = Date.now() } = {}) {
     // devicebasedauth.org's own documents (/clients/…) come from its static assets: a Worker
     // cannot fetch its own origin.
     const own = env.ASSETS && new URL(clientId).origin === new URL(issuerName(env)).origin;
-    const response = own ? await env.ASSETS.fetch(new Request(clientId)) : await (env.CIMD_FETCH || fetch)(clientId, { redirect: 'manual', headers: { Accept: 'application/json', 'User-Agent': 'devicebasedauth.org-oauth/1' }, signal: AbortSignal.timeout(TIMEOUT_MS) });
+    const response = own ? await env.ASSETS.fetch(new Request(clientId)) : await cimdFetch(env)(clientId, { redirect: 'manual', headers: { Accept: 'application/json', 'User-Agent': 'devicebasedauth.org-oauth/1' }, signal: AbortSignal.timeout(TIMEOUT_MS) });
     if (response.status !== 200) return null;
     doc = JSON.parse(await readCapped(response));
     const maxAge = Number((response.headers.get('Cache-Control') || '').match(/max-age=(\d+)/)?.[1] ?? 300);
@@ -104,7 +108,7 @@ export function assertionKeysUrl(clientId, jwksUri) {
  */
 export async function fetchCapped(env, url) {
   try {
-    const response = await (env.CIMD_FETCH || fetch)(url, { redirect: 'manual', headers: { Accept: 'application/json', 'User-Agent': 'devicebasedauth.org-oauth/1' }, signal: AbortSignal.timeout(TIMEOUT_MS) });
+    const response = await cimdFetch(env)(url, { redirect: 'manual', headers: { Accept: 'application/json', 'User-Agent': 'devicebasedauth.org-oauth/1' }, signal: AbortSignal.timeout(TIMEOUT_MS) });
     if (response.status !== 200) return null;
     const body = JSON.parse(await readCapped(response));
     const maxAge = Number((response.headers.get('Cache-Control') || '').match(/max-age=(\d+)/)?.[1] ?? 300);

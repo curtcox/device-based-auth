@@ -6,8 +6,16 @@
  * other environment ignores it: production always calls the vendors themselves.
  */
 export function vendorFetch(env) {
-  if (env.PROVIDER_FETCH) return env.PROVIDER_FETCH;
+  return env.PROVIDER_FETCH || localVendorFetch(env) || fetch;
+}
+
+/**
+ * The LOCAL_VENDOR_ORIGIN mapping alone (local mode only), or null. Client ID Metadata Documents
+ * use it too, so the four-site local stack's fake Claude and ChatGPT clients host their documents
+ * on the fake vendor server (docs/samples/joined-vendors.mjs).
+ */
+export function localVendorFetch(env) {
   const origin = env.ENVIRONMENT === 'local' ? env.LOCAL_VENDOR_ORIGIN : undefined;
-  if (!origin) return fetch;
+  if (!origin) return null;
   return (url, init) => { const u = new URL(String(url)); return fetch(`${origin.replace(/\/$/, '')}/${u.host}${u.pathname}${u.search}`, init); };
 }

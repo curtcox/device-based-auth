@@ -61,7 +61,7 @@ jobs:
       - uses: actions/checkout@v4
         with:
           repository: curtcox/subetha
-          ref: 801299f5a0802e28ed0ce59edbb165a4f2f1984d
+          ref: 29da850ce29ab20fc82b55b89efba64ae050e933
           path: subetha
       - uses: pnpm/action-setup@v4
         with:

@@ -93,6 +93,21 @@ in one field:
 - **Destination outage:** a Cronly `run.failed` event sent while Subetha is stopped arrives on
   Cronly's retry a minute later, still verifiable.
 
+Then [`joined-vendors.mjs`](../samples/joined-vendors.mjs) runs the vendor-integration wave-0
+proof (B17). The launcher starts the fake vendors of `scripts/sample-vendors.mjs` (GitHub Actions'
+OIDC issuer and runner endpoint, Google and Entra token services, Claude's and ChatGPT's client
+metadata documents, Teams Workflows and Google Chat webhook receivers) and passes them to DBA as
+`LOCAL_VENDOR_ORIGIN` and to Subetha as `LOCAL_CHAT_ORIGIN`; both are honoured in local mode only.
+- **Keyless CI job:** a GitHub trust policy for one repository's main branch; `dba workload token`
+  in a job with a runner's environment and no stored secret; with that credential the job
+  publishes to Hashbin, schedules an hourly Cronly check, and publishes to a Subetha topic that
+  delivers to a Teams Workflows URL (an Adaptive Card) and a Google Chat webhook. Another topic is
+  refused (outside the policy's resources).
+- **Fake Claude and ChatGPT clients:** one consent for Hashbin with Cronly and Subetha ticked (the
+  other two connect without a screen), `tools/list` on each site's own `/mcp`, a Hashbin token
+  refused at Cronly, one gateway consent whose `/mcp/all` calls reach each real site, and DBA's own
+  `/mcp`.
+
 Withdrawing a compromised key is not covered: verifiers keep trusting it until their JWKS cache
 expires (up to an hour; `docs/ops/issuer-key-compromise.md`).
 

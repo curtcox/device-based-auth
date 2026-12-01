@@ -15,16 +15,22 @@ const GITHUB_ISSUER = 'https://token.actions.githubusercontent.com';
 /** The repository the fake runner runs in (numeric ids, as GitHub's default environment has them). */
 export const SAMPLE_REPOSITORY = { id: '712345678', owner_id: '1234567', name: 'sample-org/site', ref: 'refs/heads/main' };
 
+// Chat services' incoming-webhook hosts (subetha's chat formats); deliveries are recorded in `chat`.
+const CHAT_HOST = /^(chat\.googleapis\.com|[a-z0-9.-]+\.(logic\.azure\.com|environment\.api\.powerplatform\.com))$/;
+
 /**
  * Start the fake vendors. dbaOrigin: the local DBA server, whose workload JWKS the fake STS trusts.
- * Returns { origin, runnerEnv, apply(output), close() }.
+ * documents: { url: JSON } served as the vendors' own (Client ID Metadata Documents of fake MCP
+ * clients). Returns { origin, runnerEnv, apply(output), chat, close() }; `chat` collects what a
+ * relay posted to a Teams Workflows or Google Chat webhook URL ({ host, path, query, body }).
  */
-export async function startSampleVendors({ dbaOrigin }) {
+export async function startSampleVendors({ dbaOrigin, documents = {} }) {
   const github = await fakeOidcIssuer({ issuer: GITHUB_ISSUER });
   const sts = fakeSts({ issuer: `${dbaOrigin}/workload`, jwks: async () => (await fetch(`${dbaOrigin}/workload/jwks.json`)).json() });
   const vendors = combineFetchers(github.fetcher, sts.fetcher);
   const runnerToken = crypto.randomUUID();
   let runs = 0;
+  const chat = [];
 
   const server = createServer(async (req, res) => {
     try {
@@ -37,8 +43,16 @@ export async function startSampleVendors({ dbaOrigin }) {
         const value = await github.token({ aud: url.searchParams.get('audience') || 'https://github.com/sample-org', sub: `repo:${SAMPLE_REPOSITORY.name}:ref:${SAMPLE_REPOSITORY.ref}`, repository: SAMPLE_REPOSITORY.name, repository_id: SAMPLE_REPOSITORY.id, repository_owner_id: SAMPLE_REPOSITORY.owner_id, ref: SAMPLE_REPOSITORY.ref, sha: 'a'.repeat(40), workflow_ref: `${SAMPLE_REPOSITORY.name}/.github/workflows/publish.yml@${SAMPLE_REPOSITORY.ref}`, event_name: 'push', run_id: run, run_attempt: '1', runner_environment: 'github-hosted' }, { alg: 'RS256' });
         return send(res, 200, { value });
       }
+      // What the chat webhook URLs received, for a sample to check (local fake only).
+      if (url.pathname === '/_sample/chat') return send(res, 200, { items: chat });
       // Anything else is a vendor call the local server redirected: /<host>/<path>.
       const [, host, ...rest] = url.pathname.split('/');
+      const target = `https://${host}/${rest.join('/')}`;
+      if (req.method === 'GET' && Object.hasOwn(documents, target)) return send(res, 200, documents[target]);
+      if (req.method === 'POST' && CHAT_HOST.test(host)) {
+        chat.push({ host, path: `/${rest.join('/')}`, query: url.search, body: JSON.parse(Buffer.concat(chunks).toString('utf8')) });
+        return send(res, 200, {});
+      }
       const headers = {};
       for (let i = 0; i < req.rawHeaders.length; i += 2) headers[req.rawHeaders[i]] = req.rawHeaders[i + 1];
       const answer = await vendors(`https://${host}/${rest.join('/')}${url.search}`, { method: req.method, headers, body: chunks.length ? Buffer.concat(chunks).toString('utf8') : undefined });
@@ -63,6 +77,7 @@ export async function startSampleVendors({ dbaOrigin }) {
         applied.add(line); sts.rules.push({ provider: 'microsoft', client_id: clientId, exact: JSON.parse(json).subject });
       }
     },
+    chat,
     close: () => new Promise(resolve => server.close(resolve))
   };
 }

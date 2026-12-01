@@ -368,7 +368,25 @@ Entries from 2026-11-29 (wave 0 and the start of wave 1) are in
   (CI) show it. Decisions: an hour like OAuth connector tokens rather than the gateway's five
   minutes (revocation reaches it through the status list either way); MCP only, since the sites
   refuse connector tokens elsewhere.
+- **2026-12-01, wave-0 proof on the four-site stack (VX14; VX5, VX6, VX11).**
+  `docs/samples/joined-vendors.mjs`, run by `npm run test:joined` (so in CI) after the J9 samples.
+  `scripts/dev-joined.mjs` starts the fake vendors of `scripts/sample-vendors.mjs` and hands them to
+  DBA (`LOCAL_VENDOR_ORIGIN`, now also used for Client ID Metadata Documents through
+  `localVendorFetch`, so the fake Claude and ChatGPT documents are served locally) and to Subetha
+  (`LOCAL_CHAT_ORIGIN`, subetha `29da850`: chat-format deliveries go to `<origin>/<host><path>?<query>`
+  in local mode only, at a separate loopback origin, for an address that already passed the host
+  check). The fake vendor server now also records chat webhook posts (`/_sample/chat`). The sample:
+  a GitHub trust policy whose job, with no stored secret, publishes to Hashbin, schedules an hourly
+  Cronly check (`cronly:change`), and publishes to a Subetha topic that delivers to a Teams Workflows
+  URL (Adaptive Card) and a Google Chat webhook (query secrets intact), with another topic refused;
+  then fake Claude and ChatGPT clients consent once for Hashbin with Cronly and Subetha ticked, list
+  tools on each site's own `/mcp`, are refused with a token for another site, consent once to the
+  gateway and call each site's default read through it, and connect DBA's own `/mcp`. Decisions:
+  "one consent for all four sites" is one for the three siblings (a connector record) plus DBA's
+  own MCP server, which is not a connector site; the gateway is the one-consent form for all of
+  them. Chat deliveries are matched on a plain id because Subetha escapes markdown characters
+  (base64url cids contain `_`). Not yet: the same against real Teams and Google Chat
+  (live-checks), and the ChatGPT client sending a private_key_jwt assertion (the fake sends none).
 - **Next (VX7)**: G6 roster adapters (wave 2). **Next (VX6/AN10, VX8)**: live round trips with
   Claude (EMA, the gateway); validating the plugin builds with each vendor's tools.
-- **Next (other)**: a live round trip with Claude; a live `setup-dba` run; the sibling half of the
-  wave-0 proof once J9 exists.
+- **Next (other)**: a live round trip with Claude; a live `setup-dba` run.

@@ -9,6 +9,8 @@ import { verifyJoinedStack } from '../docs/samples/joined-stack.mjs';
 import { verifyJoinedJobs } from '../docs/samples/joined-jobs.mjs';
 import { verifyJoinedEvents } from '../docs/samples/joined-events.mjs';
 import { verifyJoinedResilience } from '../docs/samples/joined-resilience.mjs';
+import { verifyJoinedVendors, FAKE_CLIENT_DOCUMENTS } from '../docs/samples/joined-vendors.mjs';
+import { startSampleVendors } from './sample-vendors.mjs';
 
 const ROOT = fileURLToPath(new URL('..', import.meta.url));
 const OWNER = 'joined-owner';
@@ -25,6 +27,7 @@ const repos = { dba: ROOT, hashbin: resolve(process.env.HASHBIN_DIR || join(ROOT
 const origins = { 'hashbin.org': origin(1), 'cronly.org': origin(2), 'subetha.us': origin(3) };
 const children = [];
 let state;
+let vendors;
 let stopping = false;
 let stopPromise;
 const runtimeEnv = { ...process.env, CI: '1', WRANGLER_SEND_METRICS: 'false', CLOUDFLARE_LOAD_DEV_VARS_FROM_DOT_ENV: 'false', CLOUDFLARE_INCLUDE_PROCESS_ENV: 'false' };
@@ -43,6 +46,7 @@ function stop() {
       if (groupExists(child.pid)) { try { process.kill(-child.pid, 'SIGKILL'); } catch { /* exited */ } }
     }));
     if (state) await rm(state, { recursive: true, force: true });
+    await vendors?.close();
   })();
   return stopPromise;
 }
@@ -118,6 +122,10 @@ try {
   const issuerPair = await crypto.subtle.generateKey({ name: 'ECDSA', namedCurve: 'P-256' }, true, ['sign', 'verify']);
   const { kty, crv, x, y, d } = await crypto.subtle.exportKey('jwk', issuerPair.privateKey);
   const issuerKeys = [{ kid: 'joined-local-1', jwk: { kty, crv, x, y, d } }];
+  // Fake GitHub Actions, Google/Entra token services, Claude/ChatGPT client documents and chat
+  // webhook receivers (B17 VX14): DBA reaches them through LOCAL_VENDOR_ORIGIN, Subetha's chat
+  // deliveries through LOCAL_CHAT_ORIGIN. Both are honoured in local mode only.
+  vendors = await startSampleVendors({ dbaOrigin: origin(0), documents: FAKE_CLIENT_DOCUMENTS });
   const workers = {};
   const launch = (name, cwd, config, port, vars) => { workers[name] = { cwd, config, port, vars, task: start(name, cwd, config, port, vars) }; return workers[name].task; };
   const health = { dba: '/health', hashbin: '/health', cronly: '/health', subetha: '/v1/status' };
@@ -139,7 +147,7 @@ try {
       await ready(worker.task, `${origin(worker.port - base)}${health[name]}`);
     }
   };
-  const dba = launch('dba', repos.dba, 'wrangler.local.toml', base, { APP_ORIGIN: origin(0), ISSUER: origin(0), STATUS_ORIGIN: `${origin(0)}/status`, JOINED_STUBS: 'false', LOCAL_JOINED_ORIGINS: JSON.stringify(origins), ISSUER_KEYS: JSON.stringify(issuerKeys) });
+  const dba = launch('dba', repos.dba, 'wrangler.local.toml', base, { APP_ORIGIN: origin(0), ISSUER: origin(0), STATUS_ORIGIN: `${origin(0)}/status`, JOINED_STUBS: 'false', LOCAL_JOINED_ORIGINS: JSON.stringify(origins), ISSUER_KEYS: JSON.stringify(issuerKeys), LOCAL_VENDOR_ORIGIN: vendors.origin });
   // cronly needs a site-events key from the running DBA (operator, events:issue) and its own
   // disposable signing key, so DBA starts first.
   await ready(dba, `${origin(0)}/health`);
@@ -151,7 +159,7 @@ try {
   const subApi = join(repos.subetha, 'workers/api');
   const localBin = join(subApi, 'node_modules/.bin/wrangler');
   await run('subetha migrations', subApi, localBin, ['d1', 'migrations', 'apply', 'DB', '--config', 'wrangler.jsonc', '--local', '--persist-to', join(state, 'subetha'), '--env-file', emptyEnv]);
-  const subetha = launch('subetha', subApi, 'wrangler.jsonc', base + 3, { DBA_ISSUER: origin(0), BASE_URL: origin(3), DEV_BOOTSTRAP_SECRET: 'joined-local-only', LOCAL_CRONLY_ORIGIN: origin(2) });
+  const subetha = launch('subetha', subApi, 'wrangler.jsonc', base + 3, { DBA_ISSUER: origin(0), BASE_URL: origin(3), DEV_BOOTSTRAP_SECRET: 'joined-local-only', LOCAL_CRONLY_ORIGIN: origin(2), LOCAL_CHAT_ORIGIN: vendors.origin });
   await Promise.all([ready(dba, `${origin(0)}/health`), ready(hashbin, `${origin(1)}/health`), ready(cronly, `${origin(2)}/health`), ready(subetha, `${origin(3)}/v1/status`)]);
   console.log('Four real local Workers started; fictional joined summaries are disabled.');
   for (const account of [OWNER, 'operator']) await api(origin(0), `LocalDev ${account}`, '/api/v1/dev/deposit', { amount_microdollars: 5000000 });
@@ -162,13 +170,14 @@ try {
   await link(origin(1), `LocalDev ${OWNER}`, '/api/auth/dba/link');
   await link(origin(2), `LocalDev ${OWNER}`, '/api/dba/link');
   await link(origin(3), `Bearer ${sub.token}`, '/v1/dba/link');
-  const context = { dba: origin(0), hashbin: origin(1), cronly: origin(2), subetha: origin(3), owner: OWNER, subetha_account: sub.account_id, subetha_token: sub.token, issuer_keys: issuerKeys };
+  const context = { dba: origin(0), hashbin: origin(1), cronly: origin(2), subetha: origin(3), owner: OWNER, subetha_account: sub.account_id, subetha_token: sub.token, issuer_keys: issuerKeys, vendors: vendors.origin, runner_env: vendors.runnerEnv };
   const contextPath = join(state, 'context.json');
   await writeFile(contextPath, JSON.stringify(context), { mode: 0o600 });
   await verifyJoinedStack(context);
   await verifyJoinedJobs(context);
   await verifyJoinedEvents(context);
   await verifyJoinedResilience(context, control);
+  await verifyJoinedVendors(context);
   await writeFile(contextPath, JSON.stringify(context), { mode: 0o600 });
   if (args.includes('--check')) { await stop(); }
   else {
