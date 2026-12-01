@@ -95,7 +95,11 @@ A source site authenticates with an API key of its first-party audience's owner 
 caller `event_token` (refusals included), checks the live consent and that the source is listed,
 and returns `{ token, topic, types, expires_at }`: a 5-minute `dba-access+jwt` with
 `svc: "events"`, `device: { name: "<source> events", kind: "service" }` and the record's grant.
-The site publishes only the returned types, as the compact site-event JWS, to that topic. Subetha
+When consent is enabled, changed or stopped, DBA sends each affected source an `events.consent`
+webhook ([events.md](events.md)) from the account's alarm, with the revocation webhooks' backoff;
+a site asks for tokens only for accounts whose latest notice allows the type, and treats a token
+refusal as consent withdrawn. The site publishes only the returned types, as the compact site-event
+JWS, to that topic. Subetha
 must accept such tokens without creating a device row or rent, and DBA issues consent only after
 subetha's discovery lists `events` in `service_tokens`.
 

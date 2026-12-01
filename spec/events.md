@@ -50,8 +50,9 @@ The body is a compact JWS signed with the issuer key, exactly like a credential:
 | `aud` | The one audience this event is for (a string, not a list) |
 | `iat` | When the event was signed (seconds) |
 | `jti` | Event id. A retried delivery of the same batch has a new `jti`. |
-| `type` | `credentials.revoked` or `webhook.test` |
+| `type` | `credentials.revoked`, `events.consent` or `webhook.test` |
 | `credentials` | `credentials.revoked` only: 1–100 entries `{ cid, jti, exp, revoked_at, status: { idx, uri } }` |
+| `account`, `types`, `version` | `events.consent` only (STATUS B11 J7, [site-events.md](site-events.md)): the DBA account, the site-event types this audience may now publish for it (at most 12; empty means none), and a positive integer version (ms). Keep the highest version per account; an older one arriving late changes nothing. A later publish-token refusal (`events_paused`, `source_not_allowed`) also means none. |
 
 `status` is the credential's `status.status_list` claim; `jti` and `exp` are those of the version
 current when it was revoked. Every version of a credential shares its status entry (until key

@@ -41,3 +41,14 @@ it('describes every problem in a malformed payload', () => {
   expect(validateEventPayload({ ...revoked, aud: ['hashbin.org'], credentials: [{ cid: 1, status: { idx: -1 } }] })).toHaveLength(4);
   expect(validateEventPayload({ iss: ISS, aud: 'a', iat: now, jti: 'e', type: 'webhook.test' })).toEqual([]);
 });
+
+it('verifies site-event consent notices and refuses malformed ones', async () => {
+  const { jwks, sign } = await issuer();
+  const consent = { iss: ISS, aud: 'cronly.org', iat: now, jti: 'evt_2', type: 'events.consent', account: 'user_alice', types: ['run.failed'], version: 1795000000123 };
+  const { payload } = await verifyEvent(await sign(consent), { jwks, audience: 'cronly.org', now });
+  expect(payload).toMatchObject({ account: 'user_alice', types: ['run.failed'] });
+  expect(validateEventPayload({ ...consent, types: [] })).toEqual([]);
+  for (const bad of [{ account: '../x' }, { account: undefined }, { types: 'run.failed' }, { types: ['run.failed', 'run.failed'] }, { types: ['<script>'] }, { types: Array.from({ length: 13 }, (_, i) => `a.b${'c'.repeat(i)}`) }, { version: 0 }, { version: 1.5 }]) {
+    expect(validateEventPayload({ ...consent, ...bad }).length, JSON.stringify(bad)).toBeGreaterThan(0);
+  }
+});

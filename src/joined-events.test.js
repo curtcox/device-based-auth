@@ -122,3 +122,40 @@ describe('site event publish tokens (B11 J7)', () => {
     expect(quote.body).toMatchObject({ dry_run: true, operation: 'event_token', price_microdollars: price('event_token') });
   });
 });
+
+describe('site event consent notices to source sites (B11 J7)', () => {
+  it('tells each changed source by signed webhook from the alarm, retries, and sends the latest only', async () => {
+    const sent = []; let up = false;
+    env.WEBHOOK_FETCH = async (url, init) => { sent.push({ url, body: init.body }); return new Response(null, { status: up ? 204 : 503 }); };
+    for (const site of ['cronly.org', 'hashbin.org']) await call(env, 'PATCH', `/api/v1/audiences/${site}`, { auth: 'operator', body: { revocation_webhook: `https://${site}/api/dba/events` } });
+    await join();
+    await enable();
+    expect(sent).toHaveLength(0); // never while the owner waits
+    await runAlarms(env);
+    expect(sent.map(s => s.url).sort()).toEqual(['https://cronly.org/api/dba/events', 'https://hashbin.org/api/dba/events']);
+    // A change before delivery replaces the pending notice: hashbin drops out, cronly narrows.
+    await enable({ ...consent, sources: { 'cronly.org': ['run.failed'] } });
+    up = true; now += 60_000; sent.length = 0; await runAlarms(env);
+    const { verifyEvent } = await import('../packages/verify/src/events.js');
+    const got = Object.fromEntries(await Promise.all(sent.map(async s => [new URL(s.url).hostname, (await verifyEvent(s.body, { jwks: jwks(env), issuer: ORIGIN, audience: new URL(s.url).hostname })).payload])));
+    expect(got['cronly.org']).toMatchObject({ type: 'events.consent', account: 'alice', types: ['run.failed'] });
+    expect(got['hashbin.org']).toMatchObject({ type: 'events.consent', account: 'alice', types: [] });
+    expect(got['cronly.org'].version).toBe(now - 60_000);
+    expect((await storage().list({ prefix: 'evpush:' })).size).toBe(0);
+    sent.length = 0;
+    await call(env, 'DELETE', '/api/v1/joined/events', { auth: 'alice' });
+    await runAlarms(env);
+    expect(sent.map(s => new URL(s.url).hostname)).toEqual(['cronly.org']);
+  });
+
+  it('gives up after the webhook attempts and skips sources with no webhook', async () => {
+    const sent = [];
+    env.WEBHOOK_FETCH = async url => { sent.push(url); return new Response(null, { status: 500 }); };
+    await call(env, 'PATCH', '/api/v1/audiences/cronly.org', { auth: 'operator', body: { revocation_webhook: 'https://cronly.org/api/dba/events' } });
+    await join(); await enable();
+    for (const wait of [0, 60_000, 600_000, 3_600_000]) { now += wait; await runAlarms(env); }
+    expect(sent.filter(url => url.includes('cronly.org'))).toHaveLength(4);
+    expect(sent.some(url => url.includes('hashbin.org'))).toBe(false);
+    expect((await storage().list({ prefix: 'evpush:' })).size).toBe(0);
+  });
+});

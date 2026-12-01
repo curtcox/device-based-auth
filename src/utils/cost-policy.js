@@ -49,6 +49,9 @@ export const OPERATIONS = Object.freeze({
   // hour per account.
   // Named address lists a grant names (B10 N3) are looked up among the account's rows (reads only).
   // A grant with require.subject (VX7) adds one read of the account's linked identities.
+  // Site-events consent (B11 J7) is an issue: its events.consent notices to at most three source
+  // sites ride the same prepaid webhook rounds as its one revocation audience (4 of the 8 counted),
+  // on enable, on change and on stop (each replaces the pending notice; at most one per site).
   // Include recovery across a month boundary allocating a previously unused status shard.
   issue: withNonceChallenge({ workerRequests: 3, doRequests: 20, rowWrites: 27, cpuMs: 91, storageKBMonths: 6 * 13, r2ClassA: 1 }),
   // Credential status (auth, with the rate limit), credential status (renew), funds check, renew; later

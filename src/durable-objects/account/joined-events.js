@@ -3,6 +3,8 @@ import { charge, readBalance } from '../ledger.js';
 import { price } from '../../utils/pricing.js';
 import { randomId } from '../../utils/ids.js';
 import { scheduleCompaction } from './shared.js';
+import { rpc } from '../../utils/rpc.js';
+import { signEvent, postEvent, WEBHOOK_ATTEMPTS, WEBHOOK_BACKOFF_MS } from '../../services/webhooks.js';
 import { EVENTS_AUDIENCE, EVENTS_LIFETIME, EVENT_SOURCES, eventConsent, eventGrants, eventToken } from '../../services/joined-events.js';
 
 const DAY = 86400000;
@@ -51,6 +53,7 @@ export class AccountJoinedEvents {
         events: [{ at: now, type: 'issued', source: 'joined-events' }] };
       await tx.put(`cred:${cid}`, record);
       await tx.put('events', { cid, created_at: now, last_token_at: null });
+      await this.queueConsent(tx, now, previous?.cid ? (await tx.get(`cred:${previous.cid}`))?.sources : null, sources);
       await this.audit(tx, now, 'joined.events_enabled', { cid, topic, sources: Object.keys(sources) });
       await scheduleCompaction(tx, now);
       await this.scheduleWake(tx, now + EVENTS_LIFETIME * 1000 * 2 / 3);
@@ -68,6 +71,7 @@ export class AccountJoinedEvents {
       if (!state?.cid) return;
       const cred = await tx.get(`cred:${state.cid}`);
       if (cred) await this.revokeOne(tx, cred, now, 'Site events stopped');
+      await this.queueConsent(tx, now, cred?.sources, {});
       await tx.delete('events');
       await this.audit(tx, now, 'joined.events_disabled', { cid: state.cid });
     });
@@ -89,6 +93,44 @@ export class AccountJoinedEvents {
     });
     assert(state && account, 'events_paused', 'Site events are not enabled for this account', 409);
     return eventToken(this.env, account, record, source, now);
+  }
+
+  /**
+   * Tell each source whose allowed types changed (an `events.consent` webhook, spec/events.md), so a
+   * site asks for publish tokens only for accounts that consented. One pending entry per site: a
+   * newer change replaces an undelivered one. Prepaid by the consent's issue price.
+   */
+  async queueConsent(tx, now, before, after) {
+    for (const site of new Set([...Object.keys(before || {}), ...Object.keys(after || {})])) {
+      const types = after?.[site] || [];
+      if (JSON.stringify(types) === JSON.stringify(before?.[site] || [])) continue;
+      await tx.put(`evpush:${site}`, { site, types, version: now, attempts: 0, next_at: now });
+      // Sent by the alarm right after this request, never while the owner waits.
+      await this.scheduleWake(tx, now);
+    }
+  }
+
+  /** Deliver due consent notices with the revocation webhooks' backoff; returns the next due time. */
+  async deliverConsent(now) {
+    const pending = await this.storage.list({ prefix: 'evpush:' });
+    if (!pending.size) return null;
+    const account = (await this.storage.get('profile'))?.account;
+    let urls = {}; let next = null;
+    const due = [...pending.values()].filter(item => item.next_at <= now);
+    if (due.length) { try { urls = await rpc(this.env.REGISTRY, 'global', 'webhooks', { names: due.map(item => item.site) }); } catch { urls = null; } }
+    for (const [key, item] of pending) {
+      if (item.next_at > now) { next = Math.min(next ?? Infinity, item.next_at); continue; }
+      if (urls && (!urls[item.site] || !account)) { await this.storage.delete(key); continue; }
+      let ok = false;
+      if (urls) {
+        try { ok = (await postEvent(this.env, urls[item.site], (await signEvent(this.env, item.site, 'events.consent', { account, types: item.types, version: item.version }, now)).jws)).ok; } catch { ok = false; }
+      }
+      if (ok || item.attempts + 1 >= WEBHOOK_ATTEMPTS) { await this.storage.delete(key); continue; }
+      const retry = { ...item, attempts: item.attempts + 1, next_at: now + WEBHOOK_BACKOFF_MS[item.attempts] };
+      await this.storage.put(key, retry); next = Math.min(next ?? Infinity, retry.next_at);
+    }
+    if (next !== null) await this.alarmBy(next);
+    return next;
   }
 
   /** Renew while a source asked for a token in the last 30 days; never resurrect a revoked consent. */

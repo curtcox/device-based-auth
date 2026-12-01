@@ -244,6 +244,7 @@ export class AccountDO {
     const joinedAt = await this.renewJoined(now);
     const joinedAlertsAt = await this.alertJoinedBalances(now);
     const eventsAt = await this.renewJoinedEvents(now);
+    const consentAt = await this.deliverConsent(now);
     const appBudgetsAt = await this.checkAppBudgets(now);
     const linksAt = await this.probeDueLinks(now);
     let more = false;
@@ -269,7 +270,7 @@ export class AccountDO {
     more = usage.size === 1000;
     const hasWork = (await this.storage.list({ prefix: 'decision:', limit: 1 })).size || (await this.storage.list({ prefix: 'outbox:', limit: 1 })).size;
     // The outbox's retry time wins over the daily pruning pass.
-    const next = [hasWork || more ? now + (more ? 60000 : 86400000) : null, outboxAt, compactAt, mailAt, shortLived === null ? null : Math.max(shortLived, now + 60000), pollAt, listsAt, joinedAt, joinedAlertsAt, eventsAt, appBudgetsAt, linksAt].filter(t => t !== null);
+    const next = [hasWork || more ? now + (more ? 60000 : 86400000) : null, outboxAt, compactAt, mailAt, shortLived === null ? null : Math.max(shortLived, now + 60000), pollAt, listsAt, joinedAt, joinedAlertsAt, eventsAt, consentAt, appBudgetsAt, linksAt].filter(t => t !== null);
     if (next.length) await this.storage.setAlarm(Math.min(...next));
   }
 }
