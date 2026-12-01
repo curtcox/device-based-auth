@@ -43,8 +43,22 @@ not a substitute for finishing J6. Work on main, keep production gates and commi
 - J9: four real Workers, actual OIDC linking and paid joined reads (`4b8dcd0`, `c8759ec`).
   Pinned CI, production deployment and public checks pass. Local navigation stays on loopback.
 
-No public broker routes are exposed yet. The private operations above are called only by the
-trusted Worker coordinator. Do not forward public JSON into their RPC arguments.
+- Cronly `9afae98`: prepaid bounded renewals extend key retention before issuer I/O and retain
+  cleanup authority after an ambiguous result. A refused/superseded reply requires reapproval;
+  watch retries reuse the saved renewal without another issuer call or charge.
+- Cronly `cfbf19c`: Account alarms prepay renewal at two-thirds lifetime and stage secret-free
+  queue messages. Deletion/unlink stop locally and schedule prepaid bounded retirement.
+  Duplicate delivery and interrupted outbox claims have watchdogs and cannot create new fees
+  or exceed attempt limits. Month-rollover/queue/storage counts still fit the minimum 100 µ$
+  broker price. Full suite: 1,181 tests; lint and sizes pass.
+- Cronly `0ae7557`: public scoped job-access routes, mutation dry runs and metadata-only
+  responses. Public JSON cannot supply trusted approvals or billing authority; paid failures
+  report their broker receipt. A paginated secrets:write inventory and the rotation API/script
+  include retained keys for deleted/unlinked jobs. Rewrap preserves identity and skips keys
+  already on the active master. Full suite: 1,195 tests; lint and sizes pass.
+
+Private operations are called only by the trusted Worker coordinator. Never forward public
+JSON into their RPC arguments. Cronly production deployment remains gated.
 
 ## State and billing
 
@@ -103,10 +117,9 @@ the upstream decision race while preserving issue's approved 89 µ$ price and co
 
 ## Left
 
-Wire automatic paid renewal at two-thirds lifetime and bounded retirement queue delivery. Add public routes/access/dry-run,
-OpenAPI, master rotation API/script integration and UI. Deleting/disabling/unlinking must stop
-renewal and schedule safe cleanup; no background work may continue billing an empty wallet or
-expired/revoked creator. Retirement attempt counts must also bound duplicate queue delivery.
+Finish the job editor UI (explicit site/action/budget consent, quoted approval checks and clear
+retained-key cleanup state) and its browser verification. Automatic renewal/retirement and
+public routes/OpenAPI/master rotation integration are built; do not reopen production gates.
 
 The private retention deadline currently covers the requested lifetime plus 71 minutes for an
 unknown start/ticket/clock skew. A paid renewal must extend that deadline/index atomically.
