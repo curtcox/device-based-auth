@@ -613,3 +613,18 @@ J8 Cronly `0bd8327` adds standard cost/balance headers, safe quote-only GET dry 
 402 price/deposit metadata and a balance-only account:read MCP path (old read keys still work).
 Full 1,213 tests and browser checks pass. Root's gateway catalog keeps the older read grant
 until this release-gated Cronly change is deployed, so existing production remains compatible.
+
+### J7 checkpoint (2026-11-30)
+
+Site events now flow end to end for Cronly runs. Cronly `d8f8119` and Subetha `a24423b` publish
+their own site-event JWKS. DBA `c95c4f4`, `49ea467`, `57f70ed` and `4ad8c30` add the consent API and
+Sites form (keyless `purpose: "events"` record, one topic with `@me/` resolved to the Subetha
+handle, per-source types, whole-cent monthly budget), signed `events.consent` notices to source
+sites, and `POST /api/v1/joined/event-token` (`events:issue`; `event_token` 10 µ$, charged to the
+site). Subetha `98965b3` accepts the 5-minute keyless publish tokens with no device row or rent.
+Cronly `8a617fa` produces consented `run.finished`/`run.failed` (`site_event` 51 µ$, staged in
+the settlement commit, one retry). DBA `353d12a` verifies the whole path on four real Workers
+and re-pins CI's joined-stack job, which had failed since `4cd85ec` on outdated sibling pins.
+Still left for J7: account-event producers on all sites, Hashbin content/alias events (its
+fee in whole cents needs an owner price decision: 1¢ is far above cost), Subetha
+`endpoint.failed`, and DBA cache invalidation. See [joined_events.md](joined_events.md).
