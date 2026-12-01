@@ -202,3 +202,24 @@ refuses joined/event consent for subetha.us in production until the owner adds t
   Cronly; standard cost/balance headers on every Hashbin billable route.
 - The real J9 stack passes on those sibling commits; CI re-pinned.
 
+### J8 convergence complete (2026-12-01)
+
+- **Subetha `801299f`:** `Idempotency-Key` on the remaining billable POSTs (`POST /v1/endpoints`
+  with its charged verification message, `POST /v1/endpoints/:id/test`; per account for a day,
+  migration 0024; replay `X-Duplicate: 1`, other request `409`, refusals do not use up the key).
+  Publish already had per-topic keys. Topic-owner balance refusals and endpoint-test 402s carry
+  `required_microdollars`.
+- **Hashbin `977238d`:** routes declared `billable` in `API_ROUTES` (upload, extend, rate-limit
+  purchase, alias claim/renew/buy, offers, personal aliases) add `X-Cost-Microdollars` /
+  `X-Balance-Microdollars` (CORS-exposed) and µ$ fields beside cents; balance refusals on any route
+  are now 402 (was 400) with `required_microdollars` and `links.deposit` (`src/api/conventions.js`).
+  Its own clients key on `error`, not the status.
+- **Cronly `f3c3fcf`:** `GET /api/account/export` and `DELETE /api/account` (account sessions,
+  free; deletion refused to agent browsers, only with a zero balance and no holds per the Terms'
+  "refund before closing"; definitions deleted, jobs stopped, keys revoked, DBA link released,
+  ledger/audit kept, later sign-ins 403 `account_closed`). Deployed by the manual "Deploy
+  production" workflow, not yet run for this commit. No `account.link_removed` event is sent on
+  deletion: the account has no balance to pay for it.
+- Every J8 row in §11 is now implemented on all four sites. The real J9 stack passes on these
+  commits; CI re-pinned. Still left in the plan: J4 (D19), more J9 cases (expiry, rotation, outages).
+
