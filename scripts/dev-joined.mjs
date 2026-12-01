@@ -7,6 +7,7 @@ import { tmpdir } from 'node:os';
 import { fileURLToPath } from 'node:url';
 import { verifyJoinedStack } from '../docs/samples/joined-stack.mjs';
 import { verifyJoinedJobs } from '../docs/samples/joined-jobs.mjs';
+import { verifyJoinedEvents } from '../docs/samples/joined-events.mjs';
 
 const ROOT = fileURLToPath(new URL('..', import.meta.url));
 const OWNER = 'joined-owner';
@@ -113,8 +114,14 @@ try {
   const common = ['--local', '--env-file', emptyEnv];
   const start = (name, cwd, config, port, vars) => command(name, cwd, join(cwd, 'node_modules/.bin/wrangler'), ['dev', '--config', config, '--port', String(port), '--inspector-port', String(port + 4), '--persist-to', join(state, name), ...common, ...Object.entries(vars).flatMap(([key, value]) => ['--var', `${key}:${value}`])]);
   const dba = start('dba', repos.dba, 'wrangler.local.toml', base, { APP_ORIGIN: origin(0), ISSUER: origin(0), STATUS_ORIGIN: `${origin(0)}/status`, JOINED_STUBS: 'false', LOCAL_JOINED_ORIGINS: JSON.stringify(origins) });
+  // cronly needs a site-events key from the running DBA (operator, events:issue) and its own
+  // disposable signing key, so DBA starts first.
+  await ready(dba, `${origin(0)}/health`);
+  const eventsKey = (await api(origin(0), 'LocalDev operator', '/api/v1/keys', { name: 'local site events', scopes: ['events:issue'] })).secret;
+  const signing = await crypto.subtle.generateKey({ name: 'ECDSA', namedCurve: 'P-256' }, true, ['sign', 'verify']);
+  const siteEventKeys = JSON.stringify([{ kid: 'cronly-local-events', jwk: await crypto.subtle.exportKey('jwk', signing.privateKey) }]);
   const hashbin = start('hashbin', repos.hashbin, 'wrangler.local.toml', base + 1, { DBA_ISSUER: origin(0), CONTENT_DOMAIN: origin(1), RUN_DOMAIN: `localhost:${base + 1}`, LOG_LEVEL: 'warn' });
-  const cronly = start('cronly', repos.cronly, 'wrangler.local.toml', base + 2, { DBA_ISSUER: origin(0), APP_ORIGIN: origin(2), LOCAL_JOINED_ORIGINS: JSON.stringify(origins) });
+  const cronly = start('cronly', repos.cronly, 'wrangler.local.toml', base + 2, { DBA_ISSUER: origin(0), APP_ORIGIN: origin(2), LOCAL_JOINED_ORIGINS: JSON.stringify(origins), DBA_EVENTS_KEY: eventsKey, SITE_EVENT_KEYS: siteEventKeys });
   const subApi = join(repos.subetha, 'workers/api');
   const localBin = join(subApi, 'node_modules/.bin/wrangler');
   await run('subetha migrations', subApi, localBin, ['d1', 'migrations', 'apply', 'DB', '--config', 'wrangler.jsonc', '--local', '--persist-to', join(state, 'subetha'), '--env-file', emptyEnv]);
@@ -134,6 +141,7 @@ try {
   await writeFile(contextPath, JSON.stringify(context), { mode: 0o600 });
   await verifyJoinedStack(context);
   await verifyJoinedJobs(context);
+  await verifyJoinedEvents(context);
   if (args.includes('--check')) { await stop(); }
   else {
     await api(origin(0), `LocalDev ${OWNER}`, '/api/v1/joined', { sites: Object.keys(origins) });

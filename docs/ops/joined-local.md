@@ -69,6 +69,14 @@ which runs the still-authorized sibling publishing action. Its separate fixed-or
 transport is explicit in the launcher and ignored outside local mode. The scenario respects
 the one-minute job limit before this third run and deletes the endpoint/subscription afterward.
 
+Last, [`joined-events.mjs`](../samples/joined-events.mjs) checks site events (B11 J7). DBA starts
+before the siblings so the launcher can create a disposable operator key with `events:issue`;
+Cronly gets it as `DBA_EVENTS_KEY` with a freshly generated `SITE_EVENT_KEYS` signing key. The
+owner turns on events for Cronly's `run.failed` to `@me/<topic>` (resolved to the Subetha handle),
+Cronly receives DBA's signed `events.consent`, a real run against `https://joined-events.invalid/`
+fails, and the signed event is read back from the Subetha topic and verified against Cronly's
+JWKS. Stopping events withdraws Cronly's consent and a later failure publishes nothing.
+
 To repeat the sample against the running stack, use the `DBA_JOINED_CONTEXT=… node
 docs/samples/joined-stack.mjs` command printed by the launcher. The sample stops sharing at
 the end; enable it again from Sites to continue exploring the dashboard.

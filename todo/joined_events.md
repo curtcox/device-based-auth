@@ -47,13 +47,17 @@ Cronly production is gated; Subetha main is staging and production requires a ta
    list entry or rent; one exact topic; POST/PUT; credential/month budget) and lists `events` in
    discovery. DBA Sites page has the consent form (source types limited to linked sites) and the
    credential page names the events record; Playwright covers it at 390 px.
-2. Bounded prepaid event outboxes and producer hooks on committed facts. Define retry horizon,
-   attempt count, per-user caps, stable event id and refreshed signing time on a delayed retry.
-   Reserve costs before work; rollbacks emit nothing. Never log event credentials or content.
-3. Actual producers for the spec's initial types; transfers stay reserved pending D19. Use
-   DBA account id from the current link and integer *_microdollars fields in data.
-4. Verified, replay-safe DBA cache invalidation subscription, and real J9 cases for consent,
-   wrong topic/type/account, expiry, rotation, revoked links, duplicates and bounded outages.
+2. (done for Cronly runs) DBA pushes signed `events.consent` (DBA `57f70ed`, latest wins, alarm
+   with webhook backoff); `@me/` resolves to the subetha handle (`4ad8c30`). Cronly `8a617fa`,
+   `eaf783c`: `site_event` 51 µ$ charged and staged in the run settlement (≤ 50 pending, replay
+   stages nothing), queued delivery with a DBA token, signing at delivery, one retry, refusal
+   withdraws consent. Real J9 sample `docs/samples/joined-events.mjs` passes on four Workers.
+3. Remaining producers: account events (`balance.low`, `balance.deposited`, `account.frozen`,
+   `account.link_removed`) on all three sites, Hashbin content/alias events, Subetha
+   `endpoint.failed`; same pattern (consent notice, prepaid outbox, token, one retry). Hashbin and
+   Subetha need the vendored `events.consent` type. Transfers stay reserved pending D19.
+4. Verified, replay-safe DBA cache invalidation subscription, and more J9 cases (expiry,
+   rotation, revoked links, duplicates, bounded outages).
 
 Do not advertise event service readiness or add background fees based only on a public JWKS.
 Use the user's approved pricing rules: smallest integer µ$ passing the repo's floor, existing

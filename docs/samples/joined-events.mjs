@@ -1,0 +1,74 @@
+// Real local Workers only: DBA consent, its signed notice to cronly, a real cronly run, a DBA
+// publish token and a signed site event delivered to the owner's real subetha topic.
+import assert from 'node:assert/strict';
+import { readFile } from 'node:fs/promises';
+import { pathToFileURL } from 'node:url';
+import { verifySiteEvent } from '../../packages/verify/src/site-events.js';
+
+/** Turn site events on for cronly run failures, see one arrive signed, turn them off. */
+export async function verifyJoinedEvents(context) {
+  for (const site of ['dba', 'cronly', 'subetha']) {
+    const url = new URL(context[site]); assert.equal(url.protocol, 'http:'); assert.equal(url.hostname, 'localhost');
+  }
+  const owner = `LocalDev ${context.owner}`;
+  const api = async (site, path, method = 'GET', body, { auth = owner, expected = 200 } = {}) => {
+    const response = await fetch(`${context[site]}${path}`, { method, headers: { Authorization: auth, 'Content-Type': 'application/json' },
+      ...(body === undefined ? {} : { body: JSON.stringify(body) }), signal: AbortSignal.timeout(15000) });
+    const value = await response.json();
+    assert.equal(response.status, expected, `${site} ${path}: ${response.status} (${value.code || value.error || 'unexpected response'})`);
+    return value;
+  };
+  const until = async (read, accept, label, ms = 30000) => {
+    const deadline = Date.now() + ms;
+    while (Date.now() < deadline) {
+      const value = await read(); if (accept(value)) return value;
+      await new Promise(resolve => setTimeout(resolve, 500));
+    }
+    throw new Error(`Timed out waiting for ${label}`);
+  };
+  const name = `ev_${crypto.randomUUID().replaceAll('-', '')}`;
+  const messages = async () => {
+    const response = await fetch(`${context.subetha}/@joinedowner/${name}/json?poll=1`, { headers: { Authorization: `Bearer ${context.subetha_token}` }, signal: AbortSignal.timeout(15000) });
+    // subetha answers 404 for a topic nothing was published to yet.
+    if (response.status === 404) { await response.body?.cancel(); return []; }
+    assert.equal(response.status, 200, 'subetha topic read');
+    return (await response.text()).split('\n').filter(Boolean).map(line => JSON.parse(line)).filter(m => m.event === 'message');
+  };
+
+  // The joined view must show cronly and subetha (with its handle) before events can be chosen.
+  await api('dba', '/api/v1/joined', 'POST', { sites: ['hashbin.org', 'cronly.org', 'subetha.us'] });
+  await api('dba', '/api/v1/joined?fresh=1');
+  const consent = await api('dba', '/api/v1/joined/events', 'POST', { topic: `@me/${name}`, sources: { 'cronly.org': ['run.failed'] }, budget_microdollars_per_month: 1_000_000 });
+  assert.equal(consent.topic, `@joinedowner/${name}`, '@me/ resolves to the linked subetha handle');
+  await until(() => api('cronly', '/api/dba/link'), status => status.site_events?.includes('run.failed'), 'cronly to receive the signed consent');
+
+  // A real run that fails (RFC 6761: .invalid never resolves), settled and published by cronly.
+  const job = async suffix => {
+    const jobName = `events-${suffix}-${crypto.randomUUID().slice(0, 8)}`;
+    await api('cronly', `/api/actions/${jobName}`, 'PUT', { type: 'http', url: 'https://joined-events.invalid/', method: 'GET' });
+    await api('cronly', `/api/jobs/${jobName}`, 'PUT', { action: jobName, cron: null });
+    await api('cronly', `/api/jobs/${jobName}/run`, 'POST', {});
+    return jobName;
+  };
+  const failing = await job('on');
+  const [delivered] = await until(messages, list => list.length > 0, 'the run.failed event on subetha', 60000);
+  const jwks = await (await fetch(`${context.cronly}/.well-known/jwks.json`)).json();
+  const { payload } = await verifySiteEvent(delivered.message, { jwks, issuer: context.cronly, account: context.owner });
+  assert.equal(payload.type, 'run.failed'); assert.equal(payload.data.job, failing); assert.equal(payload.data.outcome, 'failure');
+  assert.equal(new URL(context.cronly).origin, payload.iss);
+  await assert.rejects(verifySiteEvent(delivered.message, { jwks, issuer: context.cronly, account: 'someone-else' }), { code: 'wrong_account' });
+
+  // Stopping revokes the record and tells cronly; a later failure publishes nothing.
+  await api('dba', '/api/v1/joined/events', 'DELETE');
+  await until(() => api('cronly', '/api/dba/link'), status => Array.isArray(status.site_events) && status.site_events.length === 0, 'cronly to receive the withdrawal');
+  await job('off');
+  await new Promise(resolve => setTimeout(resolve, 5000));
+  assert.equal((await messages()).length, 1, 'no event after site events stopped');
+  console.log('joined events: signed consent, real run.failed delivered and verified on subetha, withdrawal honored');
+}
+
+if (import.meta.url === pathToFileURL(process.argv[1]).href) {
+  const path = process.env.DBA_JOINED_CONTEXT;
+  if (!path) { console.log('Skipped: start the stack with npm run dev:joined, then set DBA_JOINED_CONTEXT.'); process.exit(0); }
+  await verifyJoinedEvents(JSON.parse(await readFile(path, 'utf8')));
+}
