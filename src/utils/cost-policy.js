@@ -79,6 +79,11 @@ export const OPERATIONS = Object.freeze({
   // and the consenting account's operation, which records the token's use at most once a day
   // (worst case one row) and signs one access token.
   event_token: withNonceChallenge({ workerRequests: 1, doRequests: 4, rowWrites: 4, cpuMs: 6, storageKBMonths: 0, r2ClassA: 0 }),
+  // Site-event receipt (B11 J7), charged to the source site's owner: authentication with the rate
+  // limit, the caller's aggregate charge (balance + day/month rollovers), a JWKS fetch on a cache
+  // miss (counted as a request), one ES256 verification, the registry lookup and the consenting
+  // account's operation, which rewrites its bounded joined row once.
+  event_receipt: withNonceChallenge({ workerRequests: 2, doRequests: 4, rowWrites: 4, cpuMs: 8, storageKBMonths: 0, r2ClassA: 0 }),
   joined_read: withNonceChallenge({ workerRequests: 1, doRequests: 2, rowWrites: 5, cpuMs: 15, storageKBMonths: 6, r2ClassA: 0 }),
   // One app's scheduled governor: three filtered signed summaries, balance/index, credential
   // result, day/month rollovers, alarm, and a later insufficient-funds pause. Revocation's

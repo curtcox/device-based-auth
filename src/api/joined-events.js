@@ -2,7 +2,7 @@ import { readJson, assert } from '../utils/errors.js';
 import { requireRecentSignIn } from '../auth/reverify.js';
 import { rpc } from '../utils/rpc.js';
 import { requireServiceOptIn, JOINED_SITES } from '../services/joined.js';
-import { ACCOUNT_ID, EVENTS_AUDIENCE, eventConsent, eventSource } from '../services/joined-events.js';
+import { ACCOUNT_ID, EVENTS_AUDIENCE, eventConsent, eventSource, verifyReceipt } from '../services/joined-events.js';
 import { allocateStatus, requireFunds } from '../services/credentials.js';
 import { price } from '../utils/pricing.js';
 
@@ -27,9 +27,29 @@ export async function joinedEventToken(request, env, auth) {
   const body = await readJson(request, 1024);
   assert(typeof body.account === 'string' && ACCOUNT_ID.test(body.account), 'invalid_request', 'account must be a devicebasedauth.org account id');
   const site = eventSource(body.source);
-  const registered = await rpc(env.REGISTRY, 'global', 'get', { name: site.name });
-  assert(registered?.first_party && registered.owner === auth.account, 'forbidden', 'Only the owner of the source site\'s audience can ask for its event tokens', 403);
+  await requireSourceOwner(env, auth, site);
   const charged = await rpc(env.ACCOUNTS, auth.account, 'charge', { kind: 'event_token', amount: price('event_token'), aggregate: true, detail: { audience: site.name } });
   const token = await rpc(env.ACCOUNTS, body.account, 'joined-events-token', { source: site.name });
   return { ...token, cost_microdollars: charged.charged, balance_microdollars: charged.balance_microdollars };
+}
+
+async function requireSourceOwner(env, auth, site) {
+  const registered = await rpc(env.REGISTRY, 'global', 'get', { name: site.name });
+  assert(registered?.first_party && registered.owner === auth.account, 'forbidden', 'Only the owner of the source site\'s audience can send its events', 403);
+}
+
+/**
+ * After publishing a consented account event (balance.*, account.*), the source site shows it to DBA
+ * too, so the joined view does not keep serving that site's summary from its 60-second cache. Verified
+ * against the site's own keys, deduplicated by event id; charged to the caller at event_receipt.
+ */
+export async function joinedEventReceipt(request, env, auth) {
+  const body = await readJson(request, 6144);
+  const now = Date.now();
+  // Charged first, refusals included, like event tokens: verification costs DBA either way.
+  const charged = await rpc(env.ACCOUNTS, auth.account, 'charge', { kind: 'event_receipt', amount: price('event_receipt'), aggregate: true });
+  const receipt = await verifyReceipt(env, body.event, now);
+  await requireSourceOwner(env, auth, receipt.site);
+  const result = await rpc(env.ACCOUNTS, receipt.account, 'joined-events-receipt', { site: receipt.site.name, type: receipt.type, jti: receipt.jti, iat: receipt.iat });
+  return { ...result, cost_microdollars: charged.charged, balance_microdollars: charged.balance_microdollars };
 }

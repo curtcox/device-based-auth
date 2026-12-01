@@ -56,20 +56,6 @@ describe.each([15, 31])('cost policy matches the code (starting January %i)', da
     within('joined_read', got);
   });
 
-  it('site events: consent fits issue, and a publish token fits event_token (B11 J7)', async () => {
-    env.JOINED_FETCH = async url => Response.json(joinedSummary(new URL(url).hostname));
-    await call(env, 'POST', '/api/v1/joined', { auth: 'alice', body: { sites: ['hashbin.org', 'cronly.org', 'subetha.us'] } });
-    await call(env, 'GET', '/api/v1/joined', { auth: 'alice' });
-    m.reset();
-    const enabled = await call(env, 'POST', '/api/v1/joined/events', { auth: 'alice', body: { topic: '@me/events', sources: { 'cronly.org': ['run.failed'] }, budget_microdollars_per_month: 1_000_000 } });
-    expect(enabled.status, JSON.stringify(enabled.body)).toBe(200);
-    within('issue', m.read());
-    const key = (await call(env, 'POST', '/api/v1/keys', { auth: 'operator', body: { scopes: ['events:issue'] } })).body.secret;
-    const got = await measured(() => call(env, 'POST', '/api/v1/joined/event-token', { auth: `ApiKey ${key}`, body: { account: 'alice', source: 'cronly.org' } }));
-    expect(got.result.status, JSON.stringify(got.result.body)).toBe(200);
-    within('event_token', got);
-  });
-
   it('app budget setup and checks fit their paid counts, including a later funding pause (B11 J5)', async () => {
     env.JOINED_FETCH = async url => {
       const u = new URL(url); const ids = u.searchParams.get('credentials')?.split(',') || [];

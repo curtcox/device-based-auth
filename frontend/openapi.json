@@ -1666,6 +1666,56 @@
 				"x-billable": "event_token"
 			}
 		},
+		"/api/v1/joined/event-receipt": {
+			"post": {
+				"operationId": "post_api_v1_joined_event_receipt",
+				"summary": "After publishing a consented account event (balance.low, balance.deposited, account.frozen, account.link_removed), the source site (scope events:issue on its audience owner's key) sends the same signed site event { event }. DBA verifies it with the site's /.well-known/jwks.json, deduplicates its id and marks that site's cached joined summary stale. Returns { invalidated, duplicate }. Charged to the caller at event_receipt, refused answers included.",
+				"x-access": "events:issue",
+				"parameters": [
+					{
+						"name": "dry_run",
+						"in": "query",
+						"schema": {
+							"enum": [
+								"1"
+							]
+						},
+						"description": "1: only quote the price (op event_receipt) and, for callers with account:read, the balance and whether it suffices. Nothing else happens."
+					}
+				],
+				"responses": {
+					"200": {
+						"$ref": "#/components/responses/Billed"
+					},
+					"400": {
+						"$ref": "#/components/responses/E400"
+					},
+					"401": {
+						"$ref": "#/components/responses/E401"
+					},
+					"402": {
+						"$ref": "#/components/responses/E402"
+					},
+					"403": {
+						"$ref": "#/components/responses/E403"
+					},
+					"404": {
+						"$ref": "#/components/responses/E404"
+					},
+					"409": {
+						"$ref": "#/components/responses/E409"
+					},
+					"429": {
+						"$ref": "#/components/responses/E429"
+					},
+					"503": {
+						"$ref": "#/components/responses/E503"
+					}
+				},
+				"description": "Requires scope `events:issue` (API key), a signed-in session, or a device credential with `dba:events:issue`.",
+				"x-billable": "event_receipt"
+			}
+		},
 		"/api/v1/account": {
 			"get": {
 				"operationId": "get_api_v1_account",

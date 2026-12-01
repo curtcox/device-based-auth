@@ -58,7 +58,10 @@ Cronly production is gated; Subetha main is staging and production requires a ta
    `account.link_removed`) on all three sites, Hashbin `content.expiring`/`alias.expiring`, Subetha
    `endpoint.failed`; same pattern (consent notice, prepaid outbox, token, one retry). Subetha needs the
    vendored `events.consent` type. Transfers stay reserved pending D19.
-4. Verified, replay-safe DBA cache invalidation subscription, and more J9 cases (expiry,
+4. (DBA built) Verified, replay-safe cache invalidation: sources send published account events to
+   `POST /api/v1/joined/event-receipt` (`event_receipt` 10 µ$, charged to the site); DBA verifies
+   them with the site's fixed JWKS, checks owner/consent, dedupes `(site, jti)` and marks that
+   site's cached summary stale. Producers must call it after each account event. More J9 cases (expiry,
    rotation, revoked links, duplicates, bounded outages).
 
 Do not advertise event service readiness or add background fees based only on a public JWKS.

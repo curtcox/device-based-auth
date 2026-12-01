@@ -8,7 +8,8 @@ import { recoverAccount, completeRecovery, confirmEmailRecovery, accountRecovery
 import { accountEmail, verifyEmail } from './api/email-address.js';
 import { clerkLink } from './api/clerk-link.js';
 import { joined } from './api/joined.js';
-import { joinedEvents, joinedEventToken } from './api/joined-events.js';
+import { joinedEvents, joinedEventToken, joinedEventReceipt } from './api/joined-events.js';
+import { JOINED_ROUTES } from './api/joined-routes.js';
 import { dryRunPrice } from './api/dry-run.js';
 import { keys } from './api/keys.js';
 import { startEnrollment, describeEnrollment, approveEnrollment, denyEnrollment, pollEnrollment, attestationChallenge, tpmActivation } from './api/enrollments.js';
@@ -75,15 +76,7 @@ export const API_ROUTES = [
   { method: 'POST', path: `${V1}/enrollment-tokens`, access: 'credentials:issue', handler: 'enrollment-tokens' },
   { method: 'DELETE', path: `${V1}/enrollment-tokens/:id`, access: 'credentials:issue', handler: 'enrollment-tokens' },
   { method: 'GET', path: `${V1}/whoami`, access: AUTHENTICATED, handler: 'whoami' },
-  { method: 'GET', path: `${V1}/joined`, access: 'joined:read', handler: 'joined', billable: 'joined_read' },
-  { method: 'POST', path: `${V1}/joined`, access: SESSION, handler: 'joined', billable: 'issue' },
-  { method: 'PATCH', path: `${V1}/joined`, access: SESSION, handler: 'joined' },
-  { method: 'DELETE', path: `${V1}/joined`, access: SESSION, handler: 'joined' },
-  // Site events through subetha (B11 J7): owner consent, and sites trading their key for publish tokens.
-  { method: 'GET', path: `${V1}/joined/events`, access: SESSION, handler: 'joined-events' },
-  { method: 'POST', path: `${V1}/joined/events`, access: SESSION, handler: 'joined-events', billable: 'issue' },
-  { method: 'DELETE', path: `${V1}/joined/events`, access: SESSION, handler: 'joined-events' },
-  { method: 'POST', path: `${V1}/joined/event-token`, access: 'events:issue', handler: 'joined-event-token', billable: 'event_token' },
+  ...JOINED_ROUTES,
   { method: 'GET', path: `${V1}/account`, access: 'account:read', handler: 'account' },
   { method: 'GET', path: `${V1}/account/settings`, access: SESSION, handler: 'account-settings' },
   { method: 'PATCH', path: `${V1}/account/settings`, access: SESSION, handler: 'account-settings' },
@@ -210,6 +203,7 @@ async function handle(route, request, env, auth) {
     case 'joined': return joined(request, env, auth);
     case 'joined-events': return joinedEvents(request, env, auth);
     case 'joined-event-token': return joinedEventToken(request, env, auth);
+    case 'joined-event-receipt': return joinedEventReceipt(request, env, auth);
     case 'app-budget-check': return rpc(env.ACCOUNTS, auth.account, 'app-budget-check', { cid: route.params.cid });
     case 'health': return { status: 'ok', environment: env.ENVIRONMENT, git_sha: env.GIT_SHA || 'local' };
     case 'jwks': return new Response(JSON.stringify(jwks(env)), { headers: { 'Content-Type': 'application/json', 'Cache-Control': 'public, max-age=3600', ...CORS } });

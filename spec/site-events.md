@@ -104,7 +104,20 @@ JWS, to that topic. Subetha
 must accept such tokens without creating a device row or rent, and DBA issues consent only after
 subetha's discovery lists `events` in `service_tokens`.
 
+## Account-event receipts and cache invalidation (built at DBA)
+
+After publishing a consented `balance.low`, `balance.deposited`, `account.frozen` or
+`account.link_removed`, the source site sends the same compact JWS to
+`POST /api/v1/joined/event-receipt` `{ event }`, with the same `events:issue` key it uses for
+tokens. DBA charges the caller `event_receipt` (refusals included), selects the emitting site only
+from the fixed first-party list by `iss` (`https://<site>`, or its loopback origin in local mode),
+verifies the event against that site's fixed `/.well-known/jwks.json` (cached five minutes; refetched
+at most once a minute on an unknown `kid`), checks that the caller owns that site's audience and that
+the account's live consent allows that source and type, then marks the site's cached joined summary
+stale so the next joined read fetches it. Each `(site, jti)` applies once while the event can still
+verify (eleven minutes), at most 32 per account in that window (`429 too_many_receipts`). The answer
+is `{ invalidated, duplicate }`. Receipts never change balances, alerts or anything else.
+
 ## Delivery work still to implement
 
-Producer outboxes (bounded, prepaid retries with a stable `jti` and a refreshed `iat`), the
-producers themselves, and DBA's verified cache invalidation subscription remain J7 steps.
+Producer outboxes for the remaining types, and the producers themselves, remain J7 steps.

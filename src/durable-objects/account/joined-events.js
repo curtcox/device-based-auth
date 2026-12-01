@@ -10,6 +10,8 @@ import { EVENTS_AUDIENCE, EVENTS_LIFETIME, EVENT_SOURCES, eventConsent, eventGra
 const DAY = 86400000;
 const HANDLE = /^[a-z0-9](?:[a-z0-9-]{0,37}[a-z0-9])?$/;
 const monthOf = now => new Date(now).toISOString().slice(0, 7);
+const RECEIPT_WINDOW_S = 660;
+const MAX_RECEIPTS = 32;
 const live = (record, now) => record && !record.revoked_at && record.exp * 1000 > now;
 
 /** Site events through subetha (STATUS B11 J7): explicit consent and publish tokens. Mixed into AccountDO. */
@@ -98,6 +100,32 @@ export class AccountJoinedEvents {
     });
     assert(state && account, 'events_paused', 'Site events are not enabled for this account', 409);
     return eventToken(this.env, account, record, source, now);
+  }
+
+  /**
+   * A verified account event the source already published (spec/site-events.md): mark that site's
+   * cached summary stale so the next joined read fetches it. Only for consented source/type pairs;
+   * each (site, jti) applies once within the event age window, so a replay changes nothing.
+   */
+  async op_joined_events_receipt({ site, type, jti, iat }, now) {
+    return this.tx(async tx => {
+      const state = await tx.get('events');
+      const record = state?.cid ? await tx.get(`cred:${state.cid}`) : null;
+      assert(live(record, now), 'events_paused', 'Site events are not enabled for this account', 409);
+      assert(record.sources?.[site]?.includes(type), 'source_not_allowed', `${site} may not send ${type} to this account`, 403);
+      const joined = await tx.get('joined');
+      if (!joined) return { invalidated: false, duplicate: false };
+      const key = `${site}:${jti}`;
+      // Kept just past the verifier's age window plus clock skew; older events are refused anyway.
+      const receipts = (joined.receipts || []).filter(r => r.iat >= Math.floor(now / 1000) - RECEIPT_WINDOW_S);
+      if (receipts.some(r => r.key === key)) return { invalidated: false, duplicate: true };
+      assert(receipts.length < MAX_RECEIPTS, 'too_many_receipts', 'Too many account events in ten minutes; try later', 429);
+      const cache = { ...joined.cache };
+      const invalidated = !!cache[site];
+      if (invalidated) cache[site] = { ...cache[site], attempted_at: 0 };
+      await tx.put('joined', { ...joined, cache, receipts: [...receipts, { key, iat }] });
+      return { invalidated, duplicate: false };
+    });
   }
 
   /**

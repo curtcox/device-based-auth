@@ -1,10 +1,13 @@
 // Shared site events through subetha (STATUS B11 J7, spec/site-events.md): the account's explicit
 // consent and the short-lived single-topic publish tokens DBA mints from it for one source site.
-import { assert } from '../utils/errors.js';
+import { assert, ApiError } from '../utils/errors.js';
 import { JOINED_SITES } from './joined.js';
 import { activeSigner, issuerName } from './issuer.js';
 import { signAccessToken } from '../../packages/verify/src/issuer.js';
 import { randomId } from '../utils/ids.js';
+import { joinedEndpoint } from './joined-local-origins.js';
+import { verifySiteEvent, SITE_EVENT_MAX_LENGTH } from '../../packages/verify/src/site-events.js';
+import { decodeJws } from '../../packages/verify/src/jose.js';
 
 export const EVENTS_LIFETIME = 30 * 86400;
 export const EVENT_TOKEN_SECONDS = 300;
@@ -75,4 +78,70 @@ export function eventSource(name) {
   const site = JOINED_SITES.find(s => s.name === name);
   assert(site && EVENT_SOURCES[name], 'invalid_source', 'source must be hashbin.org, cronly.org or subetha.us');
   return site;
+}
+
+/**
+ * Account events that make DBA's cached summary of the emitting site out of date. Only these may be
+ * sent as receipts; transfer.completed joins them with D19.
+ */
+export const INVALIDATING_TYPES = Object.freeze(['balance.low', 'balance.deposited', 'account.frozen', 'account.link_removed']);
+const JWKS_TTL_MS = 300000;
+const JWKS_REFETCH_MS = 60000;
+const jwksCache = new Map();
+
+/** The issuers a site may sign as: its production origin, and its loopback origin in local mode. */
+function siteIssuers(env, site) {
+  return new Set([`https://${site.name}`, new URL(joinedEndpoint(env, site, `https://${site.name}/`)).origin]);
+}
+
+/** Fetch a site's public event keys from its fixed well-known URL (never a header URL); bounded and cached. */
+async function siteJwks(env, site, now, { refresh = false } = {}) {
+  const cached = jwksCache.get(site.name);
+  if (cached && now - cached.at < JWKS_TTL_MS && (!refresh || now - cached.at < JWKS_REFETCH_MS)) return cached.jwks;
+  const url = joinedEndpoint(env, site, `https://${site.name}/.well-known/jwks.json`);
+  try {
+    const response = await (env.JOINED_FETCH || fetch)(url, { redirect: 'manual', signal: AbortSignal.timeout(3000) });
+    const text = response.ok ? await response.text() : '';
+    if (!response.ok) await response.body?.cancel?.();
+    assert(response.ok && text.length <= 16384, 'events_keys_unavailable', `${site.name} event keys are unavailable`, 503);
+    const jwks = JSON.parse(text);
+    assert(Array.isArray(jwks?.keys) && jwks.keys.length <= 16, 'events_keys_unavailable', `${site.name} event keys are invalid`, 503);
+    jwksCache.set(site.name, { at: now, jwks });
+    return jwks;
+  } catch (error) {
+    if (error.code === 'events_keys_unavailable') throw error;
+    assert(false, 'events_keys_unavailable', `${site.name} event keys are unavailable`, 503);
+  }
+}
+
+/**
+ * Verify an account event a source site already published, for cache invalidation. The caller is
+ * the source's audience owner; the signature additionally proves the site's own event signer made it,
+ * for the account and site named, recently. Returns the claims the account object needs.
+ * @param {object} env
+ * @param {string} jws compact site-event JWS
+ * @param {number} now milliseconds
+ */
+export async function verifyReceipt(env, jws, now = Date.now()) {
+  assert(typeof jws === 'string' && jws.length <= SITE_EVENT_MAX_LENGTH, 'invalid_event', 'event must be one compact site-event JWS', 400);
+  let claimed;
+  try { claimed = decodeJws(jws, SITE_EVENT_MAX_LENGTH).payload; } catch { assert(false, 'invalid_event', 'event is not a compact JWS', 400); }
+  const site = JOINED_SITES.find(s => EVENT_SOURCES[s.name] && siteIssuers(env, s).has(claimed?.iss));
+  assert(site, 'invalid_event', 'event is not from hashbin.org, cronly.org or subetha.us', 400);
+  assert(ACCOUNT_ID.test(claimed.acct || ''), 'invalid_event', 'event names no DBA account', 400);
+  const options = { issuer: claimed.iss, account: claimed.acct, now: Math.floor(now / 1000) };
+  let verified;
+  try { verified = await verifySiteEvent(jws, { ...options, jwks: await siteJwks(env, site, now) }); } catch (error) {
+    if (error.code !== 'unknown_kid') throw verificationRefusal(error);
+    // A rotated key: refetch at most once a minute, then fail closed.
+    try { verified = await verifySiteEvent(jws, { ...options, jwks: await siteJwks(env, site, now, { refresh: true }) }); } catch (again) { throw verificationRefusal(again); }
+  }
+  const { type, jti, iat, acct } = verified.payload;
+  assert(INVALIDATING_TYPES.includes(type), 'not_an_account_event', `Only ${INVALIDATING_TYPES.join(', ')} are receipts`, 422);
+  return { site, account: acct, type, jti, iat };
+}
+
+function verificationRefusal(error) {
+  if (error.code === 'events_keys_unavailable') return error;
+  return new ApiError(400, 'invalid_event', `Site event refused: ${error.message}`, { reason: error.code || 'invalid_event' });
 }
