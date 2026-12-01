@@ -1,5 +1,6 @@
 // Real local Workers only: DBA consent, its signed notice to cronly, a real cronly run, a DBA
-// publish token and a signed site event delivered to the owner's real subetha topic.
+// publish token and a signed site event delivered to the owner's real subetha topic; then a real
+// deposit's balance.deposited, whose receipt makes DBA's joined view refresh cronly at once.
 import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
 import { pathToFileURL } from 'node:url';
@@ -38,9 +39,9 @@ export async function verifyJoinedEvents(context) {
   // The joined view must show cronly and subetha (with its handle) before events can be chosen.
   await api('dba', '/api/v1/joined', 'POST', { sites: ['hashbin.org', 'cronly.org', 'subetha.us'] });
   await api('dba', '/api/v1/joined?fresh=1');
-  const consent = await api('dba', '/api/v1/joined/events', 'POST', { topic: `@me/${name}`, sources: { 'cronly.org': ['run.failed'] }, budget_microdollars_per_month: 1_000_000 });
+  const consent = await api('dba', '/api/v1/joined/events', 'POST', { topic: `@me/${name}`, sources: { 'cronly.org': ['run.failed', 'balance.deposited'] }, budget_microdollars_per_month: 1_000_000 });
   assert.equal(consent.topic, `@joinedowner/${name}`, '@me/ resolves to the linked subetha handle');
-  await until(() => api('cronly', '/api/dba/link'), status => status.site_events?.includes('run.failed'), 'cronly to receive the signed consent');
+  await until(() => api('cronly', '/api/dba/link'), status => status.site_events?.includes('run.failed') && status.site_events.includes('balance.deposited'), 'cronly to receive the signed consent');
 
   // A real run that fails (RFC 6761: .invalid never resolves), settled and published by cronly.
   const job = async suffix => {
@@ -58,13 +59,26 @@ export async function verifyJoinedEvents(context) {
   assert.equal(new URL(context.cronly).origin, payload.iss);
   await assert.rejects(verifySiteEvent(delivered.message, { jwks, issuer: context.cronly, account: 'someone-else' }), { code: 'wrong_account' });
 
+  // A deposit publishes balance.deposited; its receipt marks DBA's cached cronly summary stale, so the
+  // next (non-fresh) joined read shows the new balance instead of the 60-second-old one.
+  const cronlyBalance = () => api('dba', '/api/v1/joined').then(view => view.sites.find(site => site.site === 'cronly.org'));
+  const before = await cronlyBalance();
+  assert.equal((await api('dba', '/api/v1/joined')).cached, true, 'the joined view is cached before the deposit');
+  await api('cronly', '/api/dev/deposit', 'POST', { amount_microdollars: 2_000_000 });
+  const deposited = await until(messages, list => list.length > 1, 'the balance.deposited event on subetha', 60000);
+  const { payload: deposit } = await verifySiteEvent(deposited[1].message, { jwks, issuer: context.cronly, account: context.owner });
+  assert.equal(deposit.type, 'balance.deposited'); assert.equal(deposit.data.amount_microdollars, 2_000_000);
+  const after = await until(cronlyBalance, site => site.balance_microdollars !== before.balance_microdollars, 'DBA to refresh cronly after the receipt', 15000);
+  // cronly also charged the event and its normal read for the refreshed summary.
+  assert.ok(after.balance_microdollars > before.balance_microdollars + 1_900_000 && after.balance_microdollars <= deposit.data.balance_microdollars, 'the refreshed summary includes the deposit');
+
   // Stopping revokes the record and tells cronly; a later failure publishes nothing.
   await api('dba', '/api/v1/joined/events', 'DELETE');
   await until(() => api('cronly', '/api/dba/link'), status => Array.isArray(status.site_events) && status.site_events.length === 0, 'cronly to receive the withdrawal');
   await job('off');
   await new Promise(resolve => setTimeout(resolve, 5000));
-  assert.equal((await messages()).length, 1, 'no event after site events stopped');
-  console.log('joined events: signed consent, real run.failed delivered and verified on subetha, withdrawal honored');
+  assert.equal((await messages()).length, 2, 'no event after site events stopped');
+  console.log('joined events: signed consent, real run.failed and balance.deposited verified on subetha, receipt refreshed the joined view, withdrawal honored');
 }
 
 if (import.meta.url === pathToFileURL(process.argv[1]).href) {

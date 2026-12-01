@@ -1,8 +1,8 @@
 # Joined event fabric checkpoint (B11 J7)
 
-Status: verifier, keys/JWKS on all three siblings, paired Subetha/Cronly transport preset, and
-DBA's consent API and publish-token exchange built. No automatic site producer is enabled yet.
-Keep the shared plan in todo.
+Status: every type in spec/site-events.md except D19's `transfer.completed` has a producer (or is
+impossible on that site: Cronly and Hashbin have no freeze); DBA verifies receipts and refreshes its
+cache. Left: more J9 cases (below) and the production configuration in [docs/ops](../docs/ops/joined-local.md).
 
 ## Built and verified
 
@@ -54,14 +54,23 @@ Cronly production is gated; Subetha main is staging and production requires a ta
    withdraws consent. Real J9 sample `docs/samples/joined-events.mjs` passes on four Workers.
    Hashbin `7986867`: consented `content.published` at 1¢ (owner-approved 2026-11-30, its smallest
    ledger unit), staged when the upload is recorded, delivered from the profile alarm.
-3. Remaining producers: account events (`balance.low`, `balance.deposited`, `account.frozen`,
-   `account.link_removed`) on all three sites, Hashbin `content.expiring`/`alias.expiring`, Subetha
-   `endpoint.failed`; same pattern (consent notice, prepaid outbox, token, one retry). Subetha needs the
-   vendored `events.consent` type. Transfers stay reserved pending D19.
+3. (done) Remaining producers, each through the same consent notice, prepaid outbox, DBA token
+   and one retry, with account events followed by a best-effort DBA receipt:
+   - Cronly `60ee2b3`/`38ffb45`: `balance.deposited`, `balance.low` (spendable < $1, re-armed at
+     $1), `account.link_removed`; `account_event` 69 µ$. No freeze exists, so no `account.frozen`.
+   - Hashbin `17f4056`: `balance.deposited` (deposits carry `deposit_id`), `balance.low` (a debit
+     across $1), `account.link_removed`, `alias.expiring` (global/personal, at risk, once per
+     period), `content.expiring` (7-day reminders for uploads recorded while consented); 1¢ each.
+     No freeze exists either.
+   - Subetha `b170ee6`: receives DBA webhooks at `POST /v1/dba/events` (instant revocations,
+     consent in D1), `balance.deposited`, `balance.low`, `account.frozen` (rent freeze),
+     `account.link_removed`, `endpoint.failed` (once per subscription per hour); generated
+     `site_event` 44 µ$; publishes in process with the DBA token.
 4. (DBA built) Verified, replay-safe cache invalidation: sources send published account events to
    `POST /api/v1/joined/event-receipt` (`event_receipt` 10 µ$, charged to the site); DBA verifies
    them with the site's fixed JWKS, checks owner/consent, dedupes `(site, jti)` and marks that
-   site's cached summary stale. Producers must call it after each account event. More J9 cases (expiry,
+   site's cached summary stale. The real J9 sample now covers a Cronly deposit's event and the
+   receipt-driven refresh. More J9 cases (expiry,
    rotation, revoked links, duplicates, bounded outages).
 
 Do not advertise event service readiness or add background fees based only on a public JWKS.

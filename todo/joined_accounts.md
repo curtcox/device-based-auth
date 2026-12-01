@@ -628,3 +628,16 @@ and re-pins CI's joined-stack job, which had failed since `4cd85ec` on outdated 
 Hashbin `7986867` produces consented `content.published` at 1¢ (owner decision 2026-11-30).
 Still left for J7: account-event producers on all sites, Hashbin expiry events, Subetha
 `endpoint.failed`, and DBA cache invalidation. See [joined_events.md](joined_events.md).
+
+### J7 producers checkpoint (2026-12-01)
+
+DBA `6f73a1b` verifies account-event receipts (`POST /api/v1/joined/event-receipt`, `event_receipt`
+10 µ$) against the source's fixed JWKS, dedupes `(site, jti)` and marks that site's cached summary
+stale. Producers: Cronly `60ee2b3`/`38ffb45` (deposit, low, unlink; `account_event` 69 µ$), Hashbin
+`17f4056` (deposit, low, unlink, alias/content expiring; 1¢), Subetha `b170ee6` (DBA webhook
+receiver, deposit, low, freeze, unlink, `endpoint.failed`; `site_event` 44 µ$). The real J9 events
+sample adds a deposit whose receipt refreshes the joined view; CI re-pinned to those commits.
+Production needs: each site's `DBA_EVENTS_KEY` and `SITE_EVENT_KEYS` secrets, and the DBA operator
+setting the hashbin.org and subetha.us audience webhooks (`revocation_webhook`) so consent reaches
+them. Still left: J4 (D19), J5 audit, J8 convergence, more J9 cases (expiry, rotation, outages).
+
