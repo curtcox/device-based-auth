@@ -59,7 +59,7 @@ const SAMPLES = [
   {
     // A hosted agent with an agent key: 30 days, a monthly cap, the gateway only (STATUS B17 VX9).
     name: 'agent-key.sh', command: ['bash', 'docs/samples/agent-key.sh'],
-    expect: [/^Agent key for http:\/\/localhost:\d+\/mcp\/all, cap \d+ µ\$ a month$/m, /^Tools enabled for Codex: \d+$/m, /^Tools: explain_setup .*cronly_run_job/m, /^Refused: .*"code":"agent_key_cap_reached"/m]
+    expect: [/^Agent key for http:\/\/localhost:\d+\/mcp\/all, cap \d+ µ\$ a month$/m, /^Tools enabled for Codex: \d+$/m, /^Site token for https:\/\/cronly\.org\/mcp, 3600 s$/m, /^Tools: explain_setup .*cronly_run_job/m, /^Refused: .*"code":"agent_key_cap_reached"/m]
   },
   {
     name: 'verify-request.mjs', command: ['node', 'docs/samples/verify-request.mjs'],

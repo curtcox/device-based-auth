@@ -8417,6 +8417,56 @@
 				"x-billable": "renew"
 			}
 		},
+		"/api/v1/agent-keys/exchange": {
+			"post": {
+				"operationId": "post_api_v1_agent_keys_exchange",
+				"summary": "An agent key (Authorization: Bearer dbag_…) trades for a connector token for one site it reaches (VX9): POST { site } or { resource } (the site's MCP URL) returns { access_token, token_type, expires_in: 3600, site, resource }, for that site's MCP server only, carrying only that site's actions; site_not_connected (403) when the key does not reach it. Charged token and counted against the key's monthly cap (agent_key_cap_reached, 402); revoking the key ends the token within minutes.",
+				"x-access": "public",
+				"security": [],
+				"parameters": [
+					{
+						"name": "dry_run",
+						"in": "query",
+						"schema": {
+							"enum": [
+								"1"
+							]
+						},
+						"description": "1: only quote the price (op token) and, for callers with account:read, the balance and whether it suffices. Nothing else happens."
+					}
+				],
+				"responses": {
+					"200": {
+						"$ref": "#/components/responses/Billed"
+					},
+					"400": {
+						"$ref": "#/components/responses/E400"
+					},
+					"401": {
+						"$ref": "#/components/responses/E401"
+					},
+					"402": {
+						"$ref": "#/components/responses/E402"
+					},
+					"403": {
+						"$ref": "#/components/responses/E403"
+					},
+					"404": {
+						"$ref": "#/components/responses/E404"
+					},
+					"409": {
+						"$ref": "#/components/responses/E409"
+					},
+					"429": {
+						"$ref": "#/components/responses/E429"
+					},
+					"503": {
+						"$ref": "#/components/responses/E503"
+					}
+				},
+				"x-billable": "token"
+			}
+		},
 		"/api/v1/oauth-clients": {
 			"get": {
 				"operationId": "get_api_v1_oauth_clients",

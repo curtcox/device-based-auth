@@ -9,7 +9,7 @@ import { identities, devLinkIdentity, devMembership } from './identities.js';
 import { groupInvites } from './group-invites.js';
 import { receiveSecurityEvent } from '../services/ssf.js';
 import { assertionIssuers, emaSetup } from './assertion-issuers.js';
-import { gateway, gatewayResourceMetadata, gatewayPolicyRoute, agentKeys } from './gateway.js';
+import { gateway, gatewayResourceMetadata, gatewayPolicyRoute, agentKeys, agentKeyExchange } from './gateway.js';
 import { brokerCall, brokerFollowUp } from './broker.js';
 import { provenanceStatement } from './provenance.js';
 import { oauthClients } from './oauth-clients.js';
@@ -61,6 +61,8 @@ export const VENDOR_ROUTES = [
   { method: 'GET', path: `${V1}/agent-keys`, access: 'credentials:read', handler: 'agent-keys' },
   { method: 'POST', path: `${V1}/agent-keys`, access: SESSION, handler: 'agent-keys', billable: 'issue' },
   { method: 'POST', path: `${V1}/agent-keys/:cid/renew`, access: SESSION, handler: 'agent-keys', billable: 'renew' },
+  // The agent key authenticates itself (like the gateway), so PUBLIC here.
+  { method: 'POST', path: `${V1}/agent-keys/exchange`, access: PUBLIC, handler: 'agent-key-exchange', billable: 'token' },
   // Registered clients (VX6): confidential OAuth clients registered by hand on the dashboard.
   { method: 'GET', path: `${V1}/oauth-clients`, access: SESSION, handler: 'oauth-clients' },
   { method: 'POST', path: `${V1}/oauth-clients`, access: SESSION, handler: 'oauth-clients', free: true },
@@ -108,6 +110,7 @@ export async function handleVendor(route, request, env, auth) {
     case 'gateway-resource': return gatewayResourceMetadata(env);
     case 'gateway-policy': return gatewayPolicyRoute(request);
     case 'agent-keys': return agentKeys(route, request, env, auth);
+    case 'agent-key-exchange': return agentKeyExchange(request, env);
     case 'oauth-clients': return oauthClients(route, request, env, auth);
     case 'broker': return brokerCall(route, request, env, auth);
     case 'broker-follow-up': return brokerFollowUp(route, request, env, auth);

@@ -225,4 +225,36 @@ describe('agent keys (VX9)', () => {
     listed = (await call(env, 'GET', '/api/v1/agent-keys', { auth: 'alice' })).body.items[0];
     expect(listed.cap_microdollars).toBeNull();
   });
+
+  it('trades for an hour-long token for one site it reaches, charged as a token and counted against its cap', async () => {
+    const exchange = (key, body) => worker.fetch(new Request(`${ORIGIN}/api/v1/agent-keys/exchange`, { method: 'POST', headers: { 'Content-Type': 'application/json', ...(key ? { Authorization: `Bearer ${key}` } : {}) }, body: JSON.stringify(body) }), env).then(async r => ({ status: r.status, headers: r.headers, body: await r.json() }));
+    const created = await create({ name: 'Agents API', actions: ['cronly:read', 'cronly:run'], monthly_cap_microdollars: 2 * price('token') });
+    const key = created.body.key;
+    const m = meter(env);
+    const got = await exchange(key, { site: 'cronly.org' });
+    expect(got.status, JSON.stringify(got.body)).toBe(200);
+    const used = m.read();
+    expect(used.doRequests, used.ops.join(' ')).toBeLessThanOrEqual(OPERATIONS.token.doRequests);
+    expect(used.rowWrites).toBeLessThanOrEqual(OPERATIONS.token.rowWrites);
+    expect(got.body).toMatchObject({ token_type: 'Bearer', expires_in: 3600, site: 'cronly.org', resource: 'https://cronly.org/mcp', cost_microdollars: price('token') });
+    expect(got.headers.get('Cache-Control')).toBe('no-store');
+    const { header, payload } = decodeJws(got.body.access_token);
+    expect(header.typ).toBe('at+jwt');
+    expect(payload).toMatchObject({ aud: ['cronly.org'], client_id: `agent-key:${created.body.cid}` });
+    expect(payload.exp - payload.iat).toBe(3600);
+    // The site's MCP URL names it too; a site the key does not reach, or none, is refused free.
+    expect((await exchange(key, { resource: 'https://cronly.org/mcp' })).status).toBe(200);
+    expect((await exchange(key, { site: 'hashbin.org' })).body.code).toBe('site_not_connected');
+    expect((await exchange(key, { site: 'example.com' })).body.code).toBe('invalid_target');
+    // Two tokens reached the cap.
+    expect((await exchange(key, { site: 'cronly.org' })).body.code).toBe('agent_key_cap_reached');
+    // Only agent keys; a forged or revoked one is 401.
+    expect((await exchange(null, { site: 'cronly.org' })).status).toBe(401);
+    expect((await exchange(key.slice(0, -2) + (key.endsWith('AA') ? 'BB' : 'AA'), { site: 'cronly.org' })).status).toBe(401);
+    const gatewayToken = (await connect('cronly:read')).access_token;
+    expect((await exchange(gatewayToken, { site: 'cronly.org' })).status).toBe(401);
+    await call(env, 'DELETE', `/api/v1/credentials/${created.body.cid}`, { auth: 'alice' });
+    expect((await exchange(key, { site: 'cronly.org' })).status).toBe(401);
+  });
 });
+

@@ -355,6 +355,19 @@ Entries from 2026-11-29 (wave 0 and the start of wave 1) are in
   needs nothing: its audit log records only admin changes, which agents are already refused.
   cronly's uncommitted job-access work again left alone (tested against HEAD with only this
   change).
+- **2026-11-30, agent keys trade for site tokens (VX9).** `POST /api/v1/agent-keys/exchange`
+  (`agentKeyExchange` in `src/api/gateway.js`; PUBLIC, the key authenticates itself as at the
+  gateway): `Authorization: Bearer dbag_…` and `{ site }` or `{ resource }` (the site's MCP URL)
+  return the connector token an OAuth connector refreshes into (an hour, that site's actions only,
+  the key's record and status bit), for the site's own `/mcp`. Charged `token` (9 µ$, already
+  settled, so it works in production now while `gateway_call` waits on D37) through
+  `op_connector_gateway`, so the key's monthly cap counts it; a site the key does not reach is 403
+  `site_not_connected`, free. Measured within `token`'s counts. This closes "sites accepting
+  `dbag_` directly" without a sibling pass: the sites already accept connector tokens on `/mcp`
+  (AN2), so no introspection is needed. The hosted-agents page and `docs/samples/agent-key.sh`
+  (CI) show it. Decisions: an hour like OAuth connector tokens rather than the gateway's five
+  minutes (revocation reaches it through the status list either way); MCP only, since the sites
+  refuse connector tokens elsewhere.
 - **Next (VX7)**: G6 roster adapters (wave 2). **Next (VX6/AN10, VX8)**: live round trips with
   Claude (EMA, the gateway); validating the plugin builds with each vendor's tools.
 - **Next (other)**: a live round trip with Claude; a live `setup-dba` run; the sibling half of the

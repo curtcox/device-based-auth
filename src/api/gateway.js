@@ -5,7 +5,7 @@ import { digest, signToken } from '../auth/tokens.js';
 import { randomId } from '../utils/ids.js';
 import { requireRecentSignIn } from '../auth/reverify.js';
 import { allocateStatus } from '../services/credentials.js';
-import { CONNECTOR_SITES, connectorActions } from '../services/connectors.js';
+import { CONNECTOR_SITES, CONNECTOR_TOKEN_SECONDS, connectorActions, connectorToken } from '../services/connectors.js';
 import { issuerName } from '../services/issuer.js';
 import { scopeChallenge, stepUpScope } from '../auth/step-up.js';
 import { AGENT_KEY_PREFIX, COMPOSITE_TOOLS, GATEWAY_SITE_TOOLS, balanceTools, callSiteTool, explainSetup, gatewayCaller, joinedBalances, gatewayMetadataUrl, gatewayPolicy, gatewayResource, gatewayTools } from '../services/gateway.js';
@@ -132,4 +132,29 @@ export async function agentKeys(route, request, env, auth) {
   const key = await signToken(AGENT_KEY_PREFIX, { a: auth.account, c: cid, n: randomId('k', 16) }, env.TOKEN_SIGNING_KEY);
   const created = await rpc(env.ACCOUNTS, auth.account, 'agent-key-create', { cid, name, aud: entries.map(e => e.site), grants: entries.map(e => ({ actions: e.actions })), days: days(body.days), cap: cap(body.monthly_cap_microdollars), hash: await digest(key), status: await allocateStatus(env), price: price('issue') });
   return { ...created, key, gateway: gatewayResource(env) };
+}
+
+/**
+ * POST /api/v1/agent-keys/exchange (STATUS B17 VX9): an agent key (Bearer dbag_…) trades for a
+ * connector token for one site it reaches ({ site } or { resource }, the site's MCP URL), so an
+ * agent can call that site's own MCP server directly, as an OAuth connector does, without the
+ * gateway. The token is the one an OAuth connector refreshes into: an hour, that site's actions
+ * only, revoked with the key. Charged `token` and counted against the key's monthly cap.
+ */
+export async function agentKeyExchange(request, env) {
+  const caller = await gatewayCaller(env, request.headers.get('Authorization'));
+  const refuse = () => new Response(JSON.stringify({ error: 'An agent key (Authorization: Bearer dbag_…) is required', code: 'invalid_token' }), { status: 401, headers: { ...JSON_HEADERS, 'WWW-Authenticate': 'Bearer error="invalid_token"' } });
+  if (!caller?.key) return refuse();
+  const body = await readJson(request, 4096);
+  const target = CONNECTOR_SITES.find(({ site, resources }) => site.name === body.site || resources.includes(body.resource));
+  assert(target, 'invalid_target', `Name one site: site ${CONNECTOR_SITES.map(s => s.site.name).join(', ')}, or its MCP URL as resource`);
+  let found;
+  try {
+    found = await rpc(env.ACCOUNTS, caller.account, 'connector-gateway', { cid: caller.cid, key_hash: await digest(caller.key), kind: 'token', price: price('token'), need: { site: target.site.name, actions: [] } });
+  } catch (error) {
+    if (error instanceof ApiError && error.status === 401) return refuse();
+    throw error;
+  }
+  const accessToken = await connectorToken(env, caller.account, found.record, target.site.name);
+  return Response.json({ access_token: accessToken, token_type: 'Bearer', expires_in: CONNECTOR_TOKEN_SECONDS, site: target.site.name, resource: target.resources[0], cost_microdollars: found.charged }, { headers: { 'Cache-Control': 'no-store' } });
 }
