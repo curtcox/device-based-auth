@@ -79,17 +79,17 @@ async function boundedJson(response, limit) {
 }
 
 /** No service token goes to an old deployment that might enroll and charge a synthetic device. */
-export async function requireServiceOptIn(env, site, signal, { credentialSpend = false } = {}) {
+export async function requireServiceOptIn(env, site, signal, { credentialSpend = false, service = 'joined-view' } = {}) {
   if (env.ENVIRONMENT === 'local' && (env.JOINED_STUBS === 'true' || env.JOINED_FETCH)) return;
   try {
     const response = await (env.JOINED_DISCOVERY_FETCH || fetch)(joinedEndpoint(env, site, `https://${site.name}/.well-known/dba-site.json`), { redirect: 'manual', signal });
     if (!response.ok) { await response.body?.cancel(); assert(false, 'service_not_enabled', 'Discovery unavailable', 409); }
     const metadata = await boundedJson(response, 8192);
-    assert(metadata.name === site.name && metadata.summary_url === site.summary_url && Array.isArray(metadata.service_tokens) && metadata.service_tokens.includes('joined-view'), 'service_not_enabled', 'Service opt-in missing', 409);
+    assert(metadata.name === site.name && metadata.summary_url === site.summary_url && Array.isArray(metadata.service_tokens) && metadata.service_tokens.includes(service), 'service_not_enabled', 'Service opt-in missing', 409);
     assert(!credentialSpend || (metadata.credential_spend_version === 1 && metadata.credential_spend_covers_recurring === true), 'service_not_enabled', 'Complete credential spend reporting is not deployed', 409);
   } catch (error) {
     const localDetail = env.ENVIRONMENT === 'local' && env.LOCAL_JOINED_ORIGINS ? ` (${error.code || error.name})` : '';
-    assert(false, 'service_not_enabled', `${site.name} has not deployed joined-view service support or its discovery is unavailable${localDetail}`, 409);
+    assert(false, 'service_not_enabled', `${site.name} has not deployed ${service} service support or its discovery is unavailable${localDetail}`, 409);
   }
 }
 

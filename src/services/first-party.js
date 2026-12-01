@@ -8,6 +8,7 @@
  */
 export const DBA_SCOPES = Object.freeze({
   'joined:read': 'Read balances across the sites joined to this DBA account.',
+  'events:issue': 'Get short-lived subetha publish tokens for site events of accounts that consented to them, for first-party sites whose audience you own (paid from the balance).',
   'account:read': 'Read the account balance and monthly spend.',
   'transactions:read': 'Read the account ledger and audit trail.',
   'credentials:read': 'List and read devices, credentials and decisions.',

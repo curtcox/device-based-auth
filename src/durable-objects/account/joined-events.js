@@ -1,0 +1,117 @@
+import { assert } from '../../utils/errors.js';
+import { charge, readBalance } from '../ledger.js';
+import { price } from '../../utils/pricing.js';
+import { randomId } from '../../utils/ids.js';
+import { scheduleCompaction } from './shared.js';
+import { EVENTS_AUDIENCE, EVENTS_LIFETIME, eventConsent, eventGrants, eventToken } from '../../services/joined-events.js';
+
+const DAY = 86400000;
+const monthOf = now => new Date(now).toISOString().slice(0, 7);
+const live = (record, now) => record && !record.revoked_at && record.exp * 1000 > now;
+
+/** Site events through subetha (STATUS B11 J7): explicit consent and publish tokens. Mixed into AccountDO. */
+export class AccountJoinedEvents {
+  /** Owner view of the consent; no secrets, no tokens. */
+  async op_joined_events_get(_args, now) {
+    const state = await this.storage.get('events');
+    const record = state?.cid ? await this.storage.get(`cred:${state.cid}`) : null;
+    if (!record) return { state: 'off' };
+    return { state: live(record, now) ? 'active' : 'paused', cid: record.cid, topic: record.topic, sources: record.sources, budget_microdollars_per_month: record.budget,
+      expires_at: record.exp, last_token_at: state.last_token_at || null, renew_price_microdollars: price('renew'), token_price_microdollars: price('event_token') };
+  }
+
+  /**
+   * Store the consent atomically with its issue charge and the previous version's revocation.
+   * The caller checked the recent sign-in, funds, the joined view and subetha's opt-in.
+   */
+  async op_joined_events_enable({ consent, status }, now) {
+    // Internal RPC is trusted, but the record must never widen even through another caller.
+    const { topic, sources, budget } = eventConsent({ topic: consent?.topic, sources: consent?.sources, budget_microdollars_per_month: consent?.budget });
+    const cid = randomId('crd');
+    const result = await this.tx(async tx => {
+      const settings = await this.settings(tx);
+      const balance = await readBalance(tx, now, { flush: false });
+      assert((balance.day.counts?.issue || 0) < settings.max_issues_per_day, 'issuance_limit', 'Daily issuance limit reached', 429);
+      // Every source must be a site whose link the owner already sees in the joined view.
+      const joined = await tx.get('joined');
+      const view = joined?.cid ? await tx.get(`cred:${joined.cid}`) : null;
+      assert(live(view, now), 'joined_required', 'Turn on "Show these balances here" first, so DBA can see which sites are linked', 409);
+      for (const site of Object.keys(sources)) assert(view.aud.includes(site) && joined.cache?.[site]?.joined === true, 'source_not_linked', `${site} is not linked and shown on Sites; link it and refresh first`, 409);
+      assert(view.aud.includes(EVENTS_AUDIENCE) && joined.cache?.[EVENTS_AUDIENCE]?.joined === true, 'source_not_linked', 'subetha.us must be linked and shown on Sites to deliver events', 409);
+      const paid = await charge(tx, { id: `issue-${cid}`, kind: 'issue', amount: price('issue') }, now);
+      const previous = await tx.get('events');
+      if (previous?.cid) {
+        const old = await tx.get(`cred:${previous.cid}`);
+        if (old) await this.revokeOne(tx, old, now, 'Site events changed');
+      }
+      const iat = Math.floor(now / 1000);
+      const record = { cid, jti: `${cid}.1`, version: 1, kind: 'service', purpose: 'events', device_id: randomId('dev'),
+        aud: [EVENTS_AUDIENCE], grants: eventGrants({ topic, budget }), topic, sources, budget, status, iat, exp: iat + EVENTS_LIFETIME, lifetime: EVENTS_LIFETIME,
+        device: { name: 'devicebasedauth.org site events', kind: 'service' }, source: 'joined-events', created_at: now,
+        events: [{ at: now, type: 'issued', source: 'joined-events' }] };
+      await tx.put(`cred:${cid}`, record);
+      await tx.put('events', { cid, created_at: now, last_token_at: null });
+      await this.audit(tx, now, 'joined.events_enabled', { cid, topic, sources: Object.keys(sources) });
+      await scheduleCompaction(tx, now);
+      await this.scheduleWake(tx, now + EVENTS_LIFETIME * 1000 * 2 / 3);
+      return { state: 'active', cid, topic, sources, budget_microdollars_per_month: budget, expires_at: record.exp, cost_microdollars: paid.charged, balance_microdollars: paid.balance_microdollars };
+    });
+    await this.deliverOutbox(now, { send: false });
+    await this.alert({ title: 'Site events enabled', body: `${Object.keys(sources).join(', ')} may now publish events to ${topic} on subetha.us (up to $${(budget / 1e6).toFixed(2)} a month). Stop them on Sites.`, path: '#sites', tag: `events-${cid}` }, now);
+    return result;
+  }
+
+  /** Revocation also stops publish tokens already issued, through the status list. */
+  async op_joined_events_disable(_args, now) {
+    await this.tx(async tx => {
+      const state = await tx.get('events');
+      if (!state?.cid) return;
+      const cred = await tx.get(`cred:${state.cid}`);
+      if (cred) await this.revokeOne(tx, cred, now, 'Site events stopped');
+      await tx.delete('events');
+      await this.audit(tx, now, 'joined.events_disabled', { cid: state.cid });
+    });
+    await this.deliverOutbox(now, { send: false });
+    return { state: 'off' };
+  }
+
+  /**
+   * A publish token for one source site. The route checked the caller owns that site's audience and
+   * charged it; this checks the live consent and records the use (once a day, so renewal knows).
+   */
+  async op_joined_events_token({ source }, now) {
+    const { state, record, account } = await this.tx(async tx => {
+      const state = await tx.get('events');
+      const record = state?.cid ? await tx.get(`cred:${state.cid}`) : null;
+      const account = (await tx.get('profile'))?.account;
+      if (live(record, now) && record.sources?.[source] && (!state.last_token_at || now - state.last_token_at >= DAY)) await tx.put('events', { ...state, last_token_at: now });
+      return { state, record, account };
+    });
+    assert(state && account, 'events_paused', 'Site events are not enabled for this account', 409);
+    return eventToken(this.env, account, record, source, now);
+  }
+
+  /** Renew while a source asked for a token in the last 30 days; never resurrect a revoked consent. */
+  async renewJoinedEvents(now) {
+    return this.tx(async tx => {
+      const state = await tx.get('events');
+      const cred = state?.cid ? await tx.get(`cred:${state.cid}`) : null;
+      if (!live(cred, now)) { if (state && !cred) await tx.delete('events'); return null; }
+      const due = (cred.iat + cred.lifetime * 2 / 3) * 1000;
+      if (due > now) return due;
+      // Unused for a month: let it lapse (shown as paused) rather than charge for idle consent.
+      if (now - (state.last_token_at || state.created_at) >= 30 * DAY) return cred.exp * 1000;
+      const cap = (await this.settings(tx)).max_renewals_per_credential_per_month;
+      const used = cred.renewals?.period === monthOf(now) ? cred.renewals.count : 0;
+      const balance = await readBalance(tx, now, { flush: false });
+      if (balance.balance_microdollars < price('renew') || (cap !== null && used >= cap)) return Math.min(cred.exp * 1000, now + DAY);
+      await charge(tx, { id: `renew-${cred.cid}-${cred.version + 1}`, kind: 'renew', amount: price('renew') }, now);
+      const iat = Math.floor(now / 1000); const version = cred.version + 1;
+      await tx.put(`cred:${cred.cid}`, { ...cred, version, jti: `${cred.cid}.${version}`, iat, exp: iat + cred.lifetime,
+        renewed_at: now, renewals: { period: monthOf(now), count: used + 1 }, events: [...cred.events, { at: now, type: 'renewed' }].slice(-20) });
+      await this.audit(tx, now, 'credential.renewed', { cid: cred.cid });
+      await scheduleCompaction(tx, now);
+      return (iat + cred.lifetime * 2 / 3) * 1000;
+    });
+  }
+}

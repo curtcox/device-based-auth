@@ -71,6 +71,11 @@ export const OPERATIONS = Object.freeze({
   // Joined read: authentication, account operation, three public deployment opt-in checks and three signed sibling subrequests (charged
   // by each sibling), balance + day/month rollovers, last-read and one bounded cache row.
   // Six KB-months covers summaries retained until the 30-day service expiry.
+  // Site-event publish token (B11 J7), charged to the source site's owner: authentication with the
+  // rate limit, the registry lookup, the caller's aggregate charge (balance + day/month rollovers),
+  // and the consenting account's operation, which records the token's use at most once a day
+  // (worst case one row) and signs one access token.
+  event_token: withNonceChallenge({ workerRequests: 1, doRequests: 4, rowWrites: 4, cpuMs: 6, storageKBMonths: 0, r2ClassA: 0 }),
   joined_read: withNonceChallenge({ workerRequests: 1, doRequests: 2, rowWrites: 5, cpuMs: 15, storageKBMonths: 6, r2ClassA: 0 }),
   // One app's scheduled governor: three filtered signed summaries, balance/index, credential
   // result, day/month rollovers, alarm, and a later insufficient-funds pause. Revocation's

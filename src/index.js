@@ -8,8 +8,10 @@ import { recoverAccount, completeRecovery, confirmEmailRecovery, accountRecovery
 import { accountEmail, verifyEmail } from './api/email-address.js';
 import { clerkLink } from './api/clerk-link.js';
 import { joined } from './api/joined.js';
+import { joinedEvents, joinedEventToken } from './api/joined-events.js';
+import { dryRunPrice } from './api/dry-run.js';
 import { keys } from './api/keys.js';
-import { startEnrollment, describeEnrollment, enrollmentPrice, approveEnrollment, denyEnrollment, pollEnrollment, attestationChallenge, tpmActivation } from './api/enrollments.js';
+import { startEnrollment, describeEnrollment, approveEnrollment, denyEnrollment, pollEnrollment, attestationChallenge, tpmActivation } from './api/enrollments.js';
 import { enrollmentTokens, redeemEnrollmentToken } from './api/enrollment-tokens.js';
 import { caBundle, deviceCertificateFor } from './api/certificates.js';
 import { createCredential, listCredentials, getCredential, credentialDecisions, revoke, revokeSelf, renew, token, whoami, confirmCredential, unconfirmCredential } from './api/credentials.js';
@@ -77,6 +79,11 @@ export const API_ROUTES = [
   { method: 'POST', path: `${V1}/joined`, access: SESSION, handler: 'joined', billable: 'issue' },
   { method: 'PATCH', path: `${V1}/joined`, access: SESSION, handler: 'joined' },
   { method: 'DELETE', path: `${V1}/joined`, access: SESSION, handler: 'joined' },
+  // Site events through subetha (B11 J7): owner consent, and sites trading their key for publish tokens.
+  { method: 'GET', path: `${V1}/joined/events`, access: SESSION, handler: 'joined-events' },
+  { method: 'POST', path: `${V1}/joined/events`, access: SESSION, handler: 'joined-events', billable: 'issue' },
+  { method: 'DELETE', path: `${V1}/joined/events`, access: SESSION, handler: 'joined-events' },
+  { method: 'POST', path: `${V1}/joined/event-token`, access: 'events:issue', handler: 'joined-event-token', billable: 'event_token' },
   { method: 'GET', path: `${V1}/account`, access: 'account:read', handler: 'account' },
   { method: 'GET', path: `${V1}/account/settings`, access: SESSION, handler: 'account-settings' },
   { method: 'PATCH', path: `${V1}/account/settings`, access: SESSION, handler: 'account-settings' },
@@ -188,18 +195,6 @@ const WORKER_PATHS = ['/api/', '/status/', '/.well-known/', '/oauth/', '/webhook
 const CORS = { 'Access-Control-Allow-Origin': '*', 'Access-Control-Allow-Methods': 'GET, POST, PUT, PATCH, DELETE, OPTIONS', 'Access-Control-Allow-Headers': 'Authorization, DPoP, Content-Type, Idempotency-Key', 'Access-Control-Expose-Headers': 'X-DBA-Cost-Microdollars, X-DBA-Balance-Microdollars, X-Cost-Microdollars, X-Balance-Microdollars, DPoP-Nonce', 'Access-Control-Max-Age': '86400' };
 
 /**
- * The price a dry run quotes. A renewal with new_key_proof rotates (the issue price); a recovery
- * renewal (withdrawn issuer key, no rotation) is free.
- */
-async function dryRunPrice(route, request, auth, env) {
-  if (route.handler === 'enroll-approve') return { op: 'issue', price: await enrollmentPrice(request, env) };
-  if (route.handler !== 'renew') return { op: route.billable, price: price(route.billable) };
-  const body = await request.clone().json().catch(() => ({}));
-  if (body?.new_key_proof) return { op: 'issue', price: price('issue') };
-  return { op: 'renew', price: auth?.device?.recovery ? 0 : price('renew') };
-}
-
-/**
  * Callers see the paying account's balance only if they may read the account: a device whose
  * grants cover one site does not learn its owner's balance. Every payer here is auth.account.
  */
@@ -213,6 +208,8 @@ async function handle(route, request, env, auth) {
     case 'site-discovery': return siteDiscovery(FIRST_PARTY[0]);
     case 'sites-discovery': return sitesDiscovery();
     case 'joined': return joined(request, env, auth);
+    case 'joined-events': return joinedEvents(request, env, auth);
+    case 'joined-event-token': return joinedEventToken(request, env, auth);
     case 'app-budget-check': return rpc(env.ACCOUNTS, auth.account, 'app-budget-check', { cid: route.params.cid });
     case 'health': return { status: 'ok', environment: env.ENVIRONMENT, git_sha: env.GIT_SHA || 'local' };
     case 'jwks': return new Response(JSON.stringify(jwks(env)), { headers: { 'Content-Type': 'application/json', 'Cache-Control': 'public, max-age=3600', ...CORS } });

@@ -1,0 +1,14 @@
+import { enrollmentPrice } from './enrollments.js';
+import { price } from '../utils/pricing.js';
+
+/**
+ * The price a dry run quotes. A renewal with new_key_proof rotates (the issue price); a recovery
+ * renewal (withdrawn issuer key, no rotation) is free.
+ */
+export async function dryRunPrice(route, request, auth, env) {
+  if (route.handler === 'enroll-approve') return { op: 'issue', price: await enrollmentPrice(request, env) };
+  if (route.handler !== 'renew') return { op: route.billable, price: price(route.billable) };
+  const body = await request.clone().json().catch(() => ({}));
+  if (body?.new_key_proof) return { op: 'issue', price: price('issue') };
+  return { op: 'renew', price: auth?.device?.recovery ? 0 : price('renew') };
+}

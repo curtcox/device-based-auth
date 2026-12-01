@@ -5,6 +5,17 @@
 		"version": "1.0.0",
 		"description": "Revocable, device-bound credentials. Prepaid, no subscription; prices in integer micro-dollars. Credential format: https://github.com/curtcox/device-based-auth/blob/main/spec/credential.md"
 	},
+	"security": [
+		{
+			"ApiKey": []
+		},
+		{
+			"Session": []
+		},
+		{
+			"DeviceCredential": []
+		}
+	],
 	"servers": [
 		{
 			"url": "https://devicebasedauth.org"
@@ -17,16 +28,12 @@
 				"summary": "DBA site discovery metadata.",
 				"x-access": "public",
 				"security": [],
-				"parameters": [],
 				"responses": {
 					"200": {
 						"$ref": "#/components/responses/OK"
 					},
 					"400": {
 						"$ref": "#/components/responses/E400"
-					},
-					"401": {
-						"$ref": "#/components/responses/E401"
 					},
 					"402": {
 						"$ref": "#/components/responses/E402"
@@ -55,16 +62,12 @@
 				"summary": "Discovery metadata for all four first-party sites.",
 				"x-access": "public",
 				"security": [],
-				"parameters": [],
 				"responses": {
 					"200": {
 						"$ref": "#/components/responses/OK"
 					},
 					"400": {
 						"$ref": "#/components/responses/E400"
-					},
-					"401": {
-						"$ref": "#/components/responses/E401"
 					},
 					"402": {
 						"$ref": "#/components/responses/E402"
@@ -93,16 +96,12 @@
 				"summary": "Service health and deployed commit.",
 				"x-access": "public",
 				"security": [],
-				"parameters": [],
 				"responses": {
 					"200": {
 						"$ref": "#/components/responses/OK"
 					},
 					"400": {
 						"$ref": "#/components/responses/E400"
-					},
-					"401": {
-						"$ref": "#/components/responses/E401"
 					},
 					"402": {
 						"$ref": "#/components/responses/E402"
@@ -131,16 +130,12 @@
 				"summary": "Issuer public keys (JWKS).",
 				"x-access": "public",
 				"security": [],
-				"parameters": [],
 				"responses": {
 					"200": {
 						"$ref": "#/components/responses/OK"
 					},
 					"400": {
 						"$ref": "#/components/responses/E400"
-					},
-					"401": {
-						"$ref": "#/components/responses/E401"
 					},
 					"402": {
 						"$ref": "#/components/responses/E402"
@@ -169,16 +164,12 @@
 				"summary": "OpenID Connect discovery document; also OAuth authorization-server metadata (RFC 8414) for MCP clients.",
 				"x-access": "public",
 				"security": [],
-				"parameters": [],
 				"responses": {
 					"200": {
 						"$ref": "#/components/responses/OK"
 					},
 					"400": {
 						"$ref": "#/components/responses/E400"
-					},
-					"401": {
-						"$ref": "#/components/responses/E401"
 					},
 					"402": {
 						"$ref": "#/components/responses/E402"
@@ -207,16 +198,12 @@
 				"summary": "The CA certificates (PEM) that sign device client certificates, one per issuer key. Add them to your mTLS trust store.",
 				"x-access": "public",
 				"security": [],
-				"parameters": [],
 				"responses": {
 					"200": {
 						"$ref": "#/components/responses/OK"
 					},
 					"400": {
 						"$ref": "#/components/responses/E400"
-					},
-					"401": {
-						"$ref": "#/components/responses/E401"
 					},
 					"402": {
 						"$ref": "#/components/responses/E402"
@@ -262,9 +249,6 @@
 					"400": {
 						"$ref": "#/components/responses/E400"
 					},
-					"401": {
-						"$ref": "#/components/responses/E401"
-					},
 					"402": {
 						"$ref": "#/components/responses/E402"
 					},
@@ -309,9 +293,6 @@
 					"400": {
 						"$ref": "#/components/responses/E400"
 					},
-					"401": {
-						"$ref": "#/components/responses/E401"
-					},
 					"402": {
 						"$ref": "#/components/responses/E402"
 					},
@@ -339,16 +320,12 @@
 				"summary": "Public configuration and prices.",
 				"x-access": "public",
 				"security": [],
-				"parameters": [],
 				"responses": {
 					"200": {
 						"$ref": "#/components/responses/OK"
 					},
 					"400": {
 						"$ref": "#/components/responses/E400"
-					},
-					"401": {
-						"$ref": "#/components/responses/E401"
 					},
 					"402": {
 						"$ref": "#/components/responses/E402"
@@ -394,9 +371,6 @@
 					"400": {
 						"$ref": "#/components/responses/E400"
 					},
-					"401": {
-						"$ref": "#/components/responses/E401"
-					},
 					"402": {
 						"$ref": "#/components/responses/E402"
 					},
@@ -424,16 +398,12 @@
 				"summary": "Decode and check a credential; optionally evaluate an action. Free.",
 				"x-access": "public",
 				"security": [],
-				"parameters": [],
 				"responses": {
 					"200": {
 						"$ref": "#/components/responses/OK"
 					},
 					"400": {
 						"$ref": "#/components/responses/E400"
-					},
-					"401": {
-						"$ref": "#/components/responses/E401"
 					},
 					"402": {
 						"$ref": "#/components/responses/E402"
@@ -504,16 +474,12 @@
 				"summary": "Start an enrollment with a request JWS (typ dba-enroll+jwt) signed by the new device key. Returns the approval URL and a poll URL. Free; nothing is stored.",
 				"x-access": "public",
 				"security": [],
-				"parameters": [],
 				"responses": {
 					"200": {
 						"$ref": "#/components/responses/OK"
 					},
 					"400": {
 						"$ref": "#/components/responses/E400"
-					},
-					"401": {
-						"$ref": "#/components/responses/E401"
 					},
 					"402": {
 						"$ref": "#/components/responses/E402"
@@ -561,16 +527,12 @@
 				"summary": "Describe a pending enrollment ticket for the approval page. Free.",
 				"x-access": "public",
 				"security": [],
-				"parameters": [],
 				"responses": {
 					"200": {
 						"$ref": "#/components/responses/OK"
 					},
 					"400": {
 						"$ref": "#/components/responses/E400"
-					},
-					"401": {
-						"$ref": "#/components/responses/E401"
 					},
 					"402": {
 						"$ref": "#/components/responses/E402"
@@ -618,16 +580,12 @@
 				"summary": "A challenge for key attestation, valid 10 minutes. Android: generate the key with setAttestationChallenge(challenge as ASCII bytes), then add attestation {format:\"android-key\", challenge, x5c[]} to the enrollment request. iOS: attestKey with clientDataHash SHA-256(\"<challenge>.<JWK thumbprint of the enrolled key>\") and add {format:\"apple-appattest\", challenge, app_id, key_id, object}. TPM 2.0 (Windows): TPM2_Certify the TPM-resident P-256 key with the AIK and qualifyingData SHA-256(\"<challenge>.<JWK thumbprint>\"), and add {format:\"tpm\", challenge, alg, x5c[], sig, cert_info, pub_area}. TPM 2.0 without a Microsoft AIK certificate (Linux): see POST /api/v1/enrollments/tpm-activation. Free; stateless.",
 				"x-access": "public",
 				"security": [],
-				"parameters": [],
 				"responses": {
 					"200": {
 						"$ref": "#/components/responses/OK"
 					},
 					"400": {
 						"$ref": "#/components/responses/E400"
-					},
-					"401": {
-						"$ref": "#/components/responses/E401"
 					},
 					"402": {
 						"$ref": "#/components/responses/E402"
@@ -656,16 +614,12 @@
 				"summary": "TPM 2.0 attestation by EK credential activation, step 1, for TPMs whose attestation key (AK) has no Microsoft certificate. Send {challenge, ek_certificate (the TPM's RSA-2048 EK certificate, DER base64; NV index 0x01c00002), ek_chain[] (optional CA certificates up to the manufacturer's), ak_pub_area (the restricted signing AK, TPM2B_PUBLIC or TPMT_PUBLIC), pub_area (the TPM-resident P-256 device key), cert_info (TPMS_ATTEST from TPM2_Certify of the device key by the AK), sig (TPMT_SIGNATURE)}. Answers a secret wrapped for that TPM (id_object, encrypted_secret, and credential_blob in tpm2_activatecredential's file format) and an activation token valid 10 minutes. Unwrap with TPM2_ActivateCredential and add attestation {format:\"tpm-ek\", challenge, activation, secret (base64)} to the enrollment request. Free; stateless.",
 				"x-access": "public",
 				"security": [],
-				"parameters": [],
 				"responses": {
 					"200": {
 						"$ref": "#/components/responses/OK"
 					},
 					"400": {
 						"$ref": "#/components/responses/E400"
-					},
-					"401": {
-						"$ref": "#/components/responses/E401"
 					},
 					"402": {
 						"$ref": "#/components/responses/E402"
@@ -718,9 +672,6 @@
 					},
 					"400": {
 						"$ref": "#/components/responses/E400"
-					},
-					"401": {
-						"$ref": "#/components/responses/E401"
 					},
 					"402": {
 						"$ref": "#/components/responses/E402"
@@ -865,7 +816,6 @@
 						"DeviceCredential": []
 					}
 				],
-				"parameters": [],
 				"responses": {
 					"200": {
 						"$ref": "#/components/responses/OK"
@@ -940,9 +890,6 @@
 					"400": {
 						"$ref": "#/components/responses/E400"
 					},
-					"401": {
-						"$ref": "#/components/responses/E401"
-					},
 					"402": {
 						"$ref": "#/components/responses/E402"
 					},
@@ -994,18 +941,6 @@
 				"operationId": "get_api_v1_enrollment_tokens",
 				"summary": "Enrollment tokens (dbae_…): a pre-approved template (aud, grants, lifetime_seconds) for up to max_uses devices (1–10000) until expires_in_days (default 7, ≤ 90). The secret is shown once. Not available to delegating devices.",
 				"x-access": "credentials:issue",
-				"security": [
-					{
-						"ApiKey": []
-					},
-					{
-						"Session": []
-					},
-					{
-						"DeviceCredential": []
-					}
-				],
-				"parameters": [],
 				"responses": {
 					"200": {
 						"$ref": "#/components/responses/OK"
@@ -1041,18 +976,6 @@
 				"operationId": "post_api_v1_enrollment_tokens",
 				"summary": "Enrollment tokens (dbae_…): a pre-approved template (aud, grants, lifetime_seconds) for up to max_uses devices (1–10000) until expires_in_days (default 7, ≤ 90). The secret is shown once. Not available to delegating devices.",
 				"x-access": "credentials:issue",
-				"security": [
-					{
-						"ApiKey": []
-					},
-					{
-						"Session": []
-					},
-					{
-						"DeviceCredential": []
-					}
-				],
-				"parameters": [],
 				"responses": {
 					"200": {
 						"$ref": "#/components/responses/OK"
@@ -1134,17 +1057,6 @@
 				"operationId": "delete_api_v1_enrollment_tokens_id",
 				"summary": "Enrollment tokens (dbae_…): a pre-approved template (aud, grants, lifetime_seconds) for up to max_uses devices (1–10000) until expires_in_days (default 7, ≤ 90). The secret is shown once. Not available to delegating devices.",
 				"x-access": "credentials:issue",
-				"security": [
-					{
-						"ApiKey": []
-					},
-					{
-						"Session": []
-					},
-					{
-						"DeviceCredential": []
-					}
-				],
 				"parameters": [
 					{
 						"name": "id",
@@ -1203,7 +1115,6 @@
 						"DeviceCredential": []
 					}
 				],
-				"parameters": [],
 				"responses": {
 					"200": {
 						"$ref": "#/components/responses/OK"
@@ -1240,17 +1151,6 @@
 				"operationId": "get_api_v1_joined",
 				"summary": "Read joined balances (joined:read, 60-second cache, fresh=1 to refresh), enable read-only service consent (POST sites; recent dashboard sign-in) or stop sharing (DELETE); PATCH thresholds opts into hourly cache-only alerts at joined_read price, plus normal email notices. No device key is stored; sibling tokens expire in five minutes.",
 				"x-access": "joined:read",
-				"security": [
-					{
-						"ApiKey": []
-					},
-					{
-						"Session": []
-					},
-					{
-						"DeviceCredential": []
-					}
-				],
 				"parameters": [
 					{
 						"name": "dry_run",
@@ -1405,7 +1305,6 @@
 						"DeviceCredential": []
 					}
 				],
-				"parameters": [],
 				"responses": {
 					"200": {
 						"$ref": "#/components/responses/OK"
@@ -1481,7 +1380,6 @@
 						"DeviceCredential": []
 					}
 				],
-				"parameters": [],
 				"responses": {
 					"200": {
 						"$ref": "#/components/responses/OK"
@@ -1513,15 +1411,12 @@
 				}
 			}
 		},
-		"/api/v1/account": {
+		"/api/v1/joined/events": {
 			"get": {
-				"operationId": "get_api_v1_account",
-				"summary": "Balance, this month's spend and today's aggregated charges.",
-				"x-access": "account:read",
+				"operationId": "get_api_v1_joined_events",
+				"summary": "Site events through subetha (B11 J7). GET shows the consent; POST (recent dashboard sign-in, issue price; needs the joined view with each source and subetha.us linked and shown) lets the chosen first-party sites publish their chosen event types to one subetha topic within a monthly budget, as a keyless revocable service record; DELETE stops it at once (status list). Renewed at the renew price only while used in the last 30 days.",
+				"x-access": "session",
 				"security": [
-					{
-						"ApiKey": []
-					},
 					{
 						"Session": []
 					},
@@ -1529,7 +1424,253 @@
 						"DeviceCredential": []
 					}
 				],
-				"parameters": [],
+				"responses": {
+					"200": {
+						"$ref": "#/components/responses/OK"
+					},
+					"400": {
+						"$ref": "#/components/responses/E400"
+					},
+					"401": {
+						"$ref": "#/components/responses/E401"
+					},
+					"402": {
+						"$ref": "#/components/responses/E402"
+					},
+					"403": {
+						"$ref": "#/components/responses/E403"
+					},
+					"404": {
+						"$ref": "#/components/responses/E404"
+					},
+					"409": {
+						"$ref": "#/components/responses/E409"
+					},
+					"429": {
+						"$ref": "#/components/responses/E429"
+					},
+					"503": {
+						"$ref": "#/components/responses/E503"
+					}
+				}
+			},
+			"post": {
+				"operationId": "post_api_v1_joined_events",
+				"summary": "Site events through subetha (B11 J7). GET shows the consent; POST (recent dashboard sign-in, issue price; needs the joined view with each source and subetha.us linked and shown) lets the chosen first-party sites publish their chosen event types to one subetha topic within a monthly budget, as a keyless revocable service record; DELETE stops it at once (status list). Renewed at the renew price only while used in the last 30 days.",
+				"x-access": "session",
+				"security": [
+					{
+						"Session": []
+					},
+					{
+						"DeviceCredential": []
+					}
+				],
+				"parameters": [
+					{
+						"name": "dry_run",
+						"in": "query",
+						"schema": {
+							"enum": [
+								"1"
+							]
+						},
+						"description": "1: only quote the price (op issue) and, for callers with account:read, the balance and whether it suffices. Nothing else happens."
+					}
+				],
+				"responses": {
+					"200": {
+						"$ref": "#/components/responses/Billed"
+					},
+					"400": {
+						"$ref": "#/components/responses/E400"
+					},
+					"401": {
+						"$ref": "#/components/responses/E401"
+					},
+					"402": {
+						"$ref": "#/components/responses/E402"
+					},
+					"403": {
+						"$ref": "#/components/responses/E403"
+					},
+					"404": {
+						"$ref": "#/components/responses/E404"
+					},
+					"409": {
+						"$ref": "#/components/responses/E409"
+					},
+					"429": {
+						"$ref": "#/components/responses/E429"
+					},
+					"503": {
+						"$ref": "#/components/responses/E503"
+					}
+				},
+				"requestBody": {
+					"required": true,
+					"content": {
+						"application/json": {
+							"schema": {
+								"type": "object",
+								"required": [
+									"topic",
+									"sources",
+									"budget_microdollars_per_month"
+								],
+								"properties": {
+									"topic": {
+										"type": "string",
+										"description": "One exact subetha topic: @me/<name>, @<handle>/<name> or t_<26 base32>."
+									},
+									"sources": {
+										"type": "object",
+										"description": "Source site → event types it may send (spec/site-events.md).",
+										"additionalProperties": {
+											"type": "array",
+											"items": {
+												"type": "string"
+											}
+										}
+									},
+									"budget_microdollars_per_month": {
+										"type": "integer",
+										"minimum": 10000,
+										"maximum": 100000000,
+										"multipleOf": 10000
+									}
+								}
+							}
+						}
+					}
+				},
+				"x-billable": "issue"
+			},
+			"delete": {
+				"operationId": "delete_api_v1_joined_events",
+				"summary": "Site events through subetha (B11 J7). GET shows the consent; POST (recent dashboard sign-in, issue price; needs the joined view with each source and subetha.us linked and shown) lets the chosen first-party sites publish their chosen event types to one subetha topic within a monthly budget, as a keyless revocable service record; DELETE stops it at once (status list). Renewed at the renew price only while used in the last 30 days.",
+				"x-access": "session",
+				"security": [
+					{
+						"Session": []
+					},
+					{
+						"DeviceCredential": []
+					}
+				],
+				"responses": {
+					"200": {
+						"$ref": "#/components/responses/OK"
+					},
+					"400": {
+						"$ref": "#/components/responses/E400"
+					},
+					"401": {
+						"$ref": "#/components/responses/E401"
+					},
+					"402": {
+						"$ref": "#/components/responses/E402"
+					},
+					"403": {
+						"$ref": "#/components/responses/E403"
+					},
+					"404": {
+						"$ref": "#/components/responses/E404"
+					},
+					"409": {
+						"$ref": "#/components/responses/E409"
+					},
+					"429": {
+						"$ref": "#/components/responses/E429"
+					},
+					"503": {
+						"$ref": "#/components/responses/E503"
+					}
+				}
+			}
+		},
+		"/api/v1/joined/event-token": {
+			"post": {
+				"operationId": "post_api_v1_joined_event_token",
+				"summary": "A source site (the owner of its first-party audience, scope events:issue) trades its key for a 5-minute subetha publish token for one consenting account: one exact topic, the consent's monthly budget, no device or key. Returns { token, topic, types, expires_at }; the site must publish only those types. Charged to the caller at event_token, refused answers included.",
+				"x-access": "events:issue",
+				"parameters": [
+					{
+						"name": "dry_run",
+						"in": "query",
+						"schema": {
+							"enum": [
+								"1"
+							]
+						},
+						"description": "1: only quote the price (op event_token) and, for callers with account:read, the balance and whether it suffices. Nothing else happens."
+					}
+				],
+				"responses": {
+					"200": {
+						"$ref": "#/components/responses/Billed"
+					},
+					"400": {
+						"$ref": "#/components/responses/E400"
+					},
+					"401": {
+						"$ref": "#/components/responses/E401"
+					},
+					"402": {
+						"$ref": "#/components/responses/E402"
+					},
+					"403": {
+						"$ref": "#/components/responses/E403"
+					},
+					"404": {
+						"$ref": "#/components/responses/E404"
+					},
+					"409": {
+						"$ref": "#/components/responses/E409"
+					},
+					"429": {
+						"$ref": "#/components/responses/E429"
+					},
+					"503": {
+						"$ref": "#/components/responses/E503"
+					}
+				},
+				"description": "Requires scope `events:issue` (API key), a signed-in session, or a device credential with `dba:events:issue`.",
+				"requestBody": {
+					"required": true,
+					"content": {
+						"application/json": {
+							"schema": {
+								"type": "object",
+								"required": [
+									"account",
+									"source"
+								],
+								"properties": {
+									"account": {
+										"type": "string",
+										"description": "The consenting devicebasedauth.org account (from the site's link)."
+									},
+									"source": {
+										"enum": [
+											"hashbin.org",
+											"cronly.org",
+											"subetha.us"
+										]
+									}
+								}
+							}
+						}
+					}
+				},
+				"x-billable": "event_token"
+			}
+		},
+		"/api/v1/account": {
+			"get": {
+				"operationId": "get_api_v1_account",
+				"summary": "Balance, this month's spend and today's aggregated charges.",
+				"x-access": "account:read",
 				"responses": {
 					"200": {
 						"$ref": "#/components/responses/OK"
@@ -1575,7 +1716,6 @@
 						"DeviceCredential": []
 					}
 				],
-				"parameters": [],
 				"responses": {
 					"200": {
 						"$ref": "#/components/responses/OK"
@@ -1618,7 +1758,6 @@
 						"DeviceCredential": []
 					}
 				],
-				"parameters": [],
 				"responses": {
 					"200": {
 						"$ref": "#/components/responses/OK"
@@ -1696,7 +1835,6 @@
 						"DeviceCredential": []
 					}
 				],
-				"parameters": [],
 				"responses": {
 					"200": {
 						"$ref": "#/components/responses/OK"
@@ -1739,7 +1877,6 @@
 						"DeviceCredential": []
 					}
 				],
-				"parameters": [],
 				"responses": {
 					"200": {
 						"$ref": "#/components/responses/OK"
@@ -1878,18 +2015,6 @@
 				"operationId": "get_api_v1_transactions",
 				"summary": "Ledger, newest first.",
 				"x-access": "transactions:read",
-				"security": [
-					{
-						"ApiKey": []
-					},
-					{
-						"Session": []
-					},
-					{
-						"DeviceCredential": []
-					}
-				],
-				"parameters": [],
 				"responses": {
 					"200": {
 						"$ref": "#/components/responses/OK"
@@ -1927,18 +2052,6 @@
 				"operationId": "get_api_v1_audit",
 				"summary": "Audit trail, newest first.",
 				"x-access": "transactions:read",
-				"security": [
-					{
-						"ApiKey": []
-					},
-					{
-						"Session": []
-					},
-					{
-						"DeviceCredential": []
-					}
-				],
-				"parameters": [],
 				"responses": {
 					"200": {
 						"$ref": "#/components/responses/OK"
@@ -1976,17 +2089,6 @@
 				"operationId": "get_api_v1_credentials",
 				"summary": "List credentials (filters: status, audience, device).",
 				"x-access": "credentials:read",
-				"security": [
-					{
-						"ApiKey": []
-					},
-					{
-						"Session": []
-					},
-					{
-						"DeviceCredential": []
-					}
-				],
 				"parameters": [
 					{
 						"name": "status",
@@ -2052,17 +2154,6 @@
 				"operationId": "post_api_v1_credentials",
 				"summary": "Issue a credential for a public key you hold (API keys, sessions, or devices delegating narrower grants). Charges the issue price.",
 				"x-access": "credentials:issue",
-				"security": [
-					{
-						"ApiKey": []
-					},
-					{
-						"Session": []
-					},
-					{
-						"DeviceCredential": []
-					}
-				],
 				"parameters": [
 					{
 						"name": "Idempotency-Key",
@@ -2176,17 +2267,6 @@
 				"operationId": "get_api_v1_credentials_cid",
 				"summary": "One credential: payload fields, grants in plain English, current JWS and history.",
 				"x-access": "credentials:read",
-				"security": [
-					{
-						"ApiKey": []
-					},
-					{
-						"Session": []
-					},
-					{
-						"DeviceCredential": []
-					}
-				],
 				"parameters": [
 					{
 						"name": "cid",
@@ -2232,17 +2312,6 @@
 				"operationId": "delete_api_v1_credentials_cid",
 				"summary": "Revoke a credential (free, immediate online; status lists within a minute).",
 				"x-access": "credentials:revoke",
-				"security": [
-					{
-						"ApiKey": []
-					},
-					{
-						"Session": []
-					},
-					{
-						"DeviceCredential": []
-					}
-				],
 				"parameters": [
 					{
 						"name": "cid",
@@ -2355,17 +2424,6 @@
 				"operationId": "get_api_v1_credentials_cid_decisions",
 				"summary": "Online authorization decisions for a credential (kept 90 days).",
 				"x-access": "credentials:read",
-				"security": [
-					{
-						"ApiKey": []
-					},
-					{
-						"Session": []
-					},
-					{
-						"DeviceCredential": []
-					}
-				],
 				"parameters": [
 					{
 						"name": "cid",
@@ -2553,17 +2611,6 @@
 				"operationId": "post_api_v1_credentials_cid_unconfirm",
 				"summary": "Stop trusting a device now: ends the credential's current confirmation for online checks (/authorize) at once. Offline verifiers accept its last confirmation until that expires; revoke the credential to stop those too.",
 				"x-access": "credentials:revoke",
-				"security": [
-					{
-						"ApiKey": []
-					},
-					{
-						"Session": []
-					},
-					{
-						"DeviceCredential": []
-					}
-				],
 				"parameters": [
 					{
 						"name": "cid",
@@ -2611,18 +2658,6 @@
 				"operationId": "get_api_v1_devices",
 				"summary": "Devices with their credentials.",
 				"x-access": "credentials:read",
-				"security": [
-					{
-						"ApiKey": []
-					},
-					{
-						"Session": []
-					},
-					{
-						"DeviceCredential": []
-					}
-				],
-				"parameters": [],
 				"responses": {
 					"200": {
 						"$ref": "#/components/responses/OK"
@@ -2660,17 +2695,6 @@
 				"operationId": "get_api_v1_devices_id",
 				"summary": "One device.",
 				"x-access": "credentials:read",
-				"security": [
-					{
-						"ApiKey": []
-					},
-					{
-						"Session": []
-					},
-					{
-						"DeviceCredential": []
-					}
-				],
 				"parameters": [
 					{
 						"name": "id",
@@ -2718,17 +2742,6 @@
 				"operationId": "post_api_v1_devices_id_revoke",
 				"summary": "Revoke every credential of a device.",
 				"x-access": "credentials:revoke",
-				"security": [
-					{
-						"ApiKey": []
-					},
-					{
-						"Session": []
-					},
-					{
-						"DeviceCredential": []
-					}
-				],
 				"parameters": [
 					{
 						"name": "id",
@@ -2776,18 +2789,6 @@
 				"operationId": "post_api_v1_revoke_app",
 				"summary": "Revoke every credential for an exact app name and origin, including credentials on other list pages. Revocation is prepaid by issuance.",
 				"x-access": "credentials:revoke",
-				"security": [
-					{
-						"ApiKey": []
-					},
-					{
-						"Session": []
-					},
-					{
-						"DeviceCredential": []
-					}
-				],
-				"parameters": [],
 				"responses": {
 					"200": {
 						"$ref": "#/components/responses/OK"
@@ -2852,18 +2853,6 @@
 				"operationId": "post_api_v1_revoke_all",
 				"summary": "Revoke everything (optionally one audience). Body {\"confirm\":\"revoke-all\"}.",
 				"x-access": "credentials:revoke",
-				"security": [
-					{
-						"ApiKey": []
-					},
-					{
-						"Session": []
-					},
-					{
-						"DeviceCredential": []
-					}
-				],
-				"parameters": [],
 				"responses": {
 					"200": {
 						"$ref": "#/components/responses/OK"
@@ -2930,7 +2919,6 @@
 						"DeviceCredential": []
 					}
 				],
-				"parameters": [],
 				"responses": {
 					"200": {
 						"$ref": "#/components/responses/OK"
@@ -3044,7 +3032,6 @@
 						"DeviceCredential": []
 					}
 				],
-				"parameters": [],
 				"responses": {
 					"200": {
 						"$ref": "#/components/responses/OK"
@@ -3152,17 +3139,6 @@
 				"operationId": "post_api_v1_authorize",
 				"summary": "Online authorization decision for an audience you own: revocation, usage limits, step-up, decision log. Charges the decision price.",
 				"x-access": "authorize",
-				"security": [
-					{
-						"ApiKey": []
-					},
-					{
-						"Session": []
-					},
-					{
-						"DeviceCredential": []
-					}
-				],
 				"parameters": [
 					{
 						"name": "dry_run",
@@ -3291,7 +3267,6 @@
 						"DeviceCredential": []
 					}
 				],
-				"parameters": [],
 				"responses": {
 					"200": {
 						"$ref": "#/components/responses/OK"
@@ -3436,18 +3411,6 @@
 				"operationId": "get_api_v1_address_lists",
 				"summary": "Named address lists for net.client.addresses.lists (spec/credential.md §7a): GET lists the account's lists (or one, with its cidrs); POST { name, cidrs } creates one (up to 10,000 ranges, 50 lists per account) and publishes it at its uri within a minute; PUT { name?, cidrs } replaces its ranges; DELETE publishes a tombstone, so every grant naming it stops matching. A create or replace charges the address_list price per started 1,000 ranges plus address_list_day for each day it extends the list's published life to 13 months from now (cost_microdollars in the answer). Replace and delete need a recent sign-in. Lists are public to anyone holding their URI.",
 				"x-access": "networks:read",
-				"security": [
-					{
-						"ApiKey": []
-					},
-					{
-						"Session": []
-					},
-					{
-						"DeviceCredential": []
-					}
-				],
-				"parameters": [],
 				"responses": {
 					"200": {
 						"$ref": "#/components/responses/OK"
@@ -3483,18 +3446,6 @@
 				"operationId": "post_api_v1_address_lists",
 				"summary": "Named address lists for net.client.addresses.lists (spec/credential.md §7a): GET lists the account's lists (or one, with its cidrs); POST { name, cidrs } creates one (up to 10,000 ranges, 50 lists per account) and publishes it at its uri within a minute; PUT { name?, cidrs } replaces its ranges; DELETE publishes a tombstone, so every grant naming it stops matching. A create or replace charges the address_list price per started 1,000 ranges plus address_list_day for each day it extends the list's published life to 13 months from now (cost_microdollars in the answer). Replace and delete need a recent sign-in. Lists are public to anyone holding their URI.",
 				"x-access": "networks:write",
-				"security": [
-					{
-						"ApiKey": []
-					},
-					{
-						"Session": []
-					},
-					{
-						"DeviceCredential": []
-					}
-				],
-				"parameters": [],
 				"responses": {
 					"200": {
 						"$ref": "#/components/responses/OK"
@@ -3532,17 +3483,6 @@
 				"operationId": "get_api_v1_address_lists_id",
 				"summary": "Named address lists for net.client.addresses.lists (spec/credential.md §7a): GET lists the account's lists (or one, with its cidrs); POST { name, cidrs } creates one (up to 10,000 ranges, 50 lists per account) and publishes it at its uri within a minute; PUT { name?, cidrs } replaces its ranges; DELETE publishes a tombstone, so every grant naming it stops matching. A create or replace charges the address_list price per started 1,000 ranges plus address_list_day for each day it extends the list's published life to 13 months from now (cost_microdollars in the answer). Replace and delete need a recent sign-in. Lists are public to anyone holding their URI.",
 				"x-access": "networks:read",
-				"security": [
-					{
-						"ApiKey": []
-					},
-					{
-						"Session": []
-					},
-					{
-						"DeviceCredential": []
-					}
-				],
 				"parameters": [
 					{
 						"name": "id",
@@ -3588,17 +3528,6 @@
 				"operationId": "put_api_v1_address_lists_id",
 				"summary": "Named address lists for net.client.addresses.lists (spec/credential.md §7a): GET lists the account's lists (or one, with its cidrs); POST { name, cidrs } creates one (up to 10,000 ranges, 50 lists per account) and publishes it at its uri within a minute; PUT { name?, cidrs } replaces its ranges; DELETE publishes a tombstone, so every grant naming it stops matching. A create or replace charges the address_list price per started 1,000 ranges plus address_list_day for each day it extends the list's published life to 13 months from now (cost_microdollars in the answer). Replace and delete need a recent sign-in. Lists are public to anyone holding their URI.",
 				"x-access": "networks:write",
-				"security": [
-					{
-						"ApiKey": []
-					},
-					{
-						"Session": []
-					},
-					{
-						"DeviceCredential": []
-					}
-				],
 				"parameters": [
 					{
 						"name": "id",
@@ -3644,17 +3573,6 @@
 				"operationId": "delete_api_v1_address_lists_id",
 				"summary": "Named address lists for net.client.addresses.lists (spec/credential.md §7a): GET lists the account's lists (or one, with its cidrs); POST { name, cidrs } creates one (up to 10,000 ranges, 50 lists per account) and publishes it at its uri within a minute; PUT { name?, cidrs } replaces its ranges; DELETE publishes a tombstone, so every grant naming it stops matching. A create or replace charges the address_list price per started 1,000 ranges plus address_list_day for each day it extends the list's published life to 13 months from now (cost_microdollars in the answer). Replace and delete need a recent sign-in. Lists are public to anyone holding their URI.",
 				"x-access": "networks:write",
-				"security": [
-					{
-						"ApiKey": []
-					},
-					{
-						"Session": []
-					},
-					{
-						"DeviceCredential": []
-					}
-				],
 				"parameters": [
 					{
 						"name": "id",
@@ -3702,18 +3620,6 @@
 				"operationId": "get_api_v1_gates",
 				"summary": "The account's gates: devices (and later services) that approve requests (require.gates). GET lists them with the built-in owner gate; POST adds one: { kind: \"dba-device\", label, device_id }, { kind: \"totp\", label } (answers with setup.secret and setup.otpauth_uri, shown once) or { kind: \"webauthn\", label, user_verification? } (answers with setup.public_key, options for navigator.credentials.create) or { kind: \"webhook\", label, url, public_jwk } (your approval service: DBA posts it a dba-gate+jwt per request, spec/events.md §6), { kind: \"duo\", label, api_host, integration_key, secret_key, username } (Duo Push through your Duo Auth API application) or { kind: \"okta-verify\", label, org_url, api_token, user_id, factor_id } (Okta Verify push), { kind: \"group\", label, provider: \"github\"|\"entra\"|\"google\", org, group?, n?, exclude_owner? } (n members of a vendor group approve through their own accounts; needs your own linked identity to be a member and the organisation's roster; local servers only until members can answer; GET shows its roster's member count); vendor secrets are sealed and never returned; POST …/activate finishes a TOTP gate ({ code }) or a security key ({ registration: { clientDataJSON, attestationObject } }); POST …/test sends a webhook gate a signed gate.test message and reports { delivered, status, decision } (read price); DELETE removes one. Changes need a recent sign-in.",
 				"x-access": "gates:read",
-				"security": [
-					{
-						"ApiKey": []
-					},
-					{
-						"Session": []
-					},
-					{
-						"DeviceCredential": []
-					}
-				],
-				"parameters": [],
 				"responses": {
 					"200": {
 						"$ref": "#/components/responses/OK"
@@ -3749,18 +3655,6 @@
 				"operationId": "post_api_v1_gates",
 				"summary": "The account's gates: devices (and later services) that approve requests (require.gates). GET lists them with the built-in owner gate; POST adds one: { kind: \"dba-device\", label, device_id }, { kind: \"totp\", label } (answers with setup.secret and setup.otpauth_uri, shown once) or { kind: \"webauthn\", label, user_verification? } (answers with setup.public_key, options for navigator.credentials.create) or { kind: \"webhook\", label, url, public_jwk } (your approval service: DBA posts it a dba-gate+jwt per request, spec/events.md §6), { kind: \"duo\", label, api_host, integration_key, secret_key, username } (Duo Push through your Duo Auth API application) or { kind: \"okta-verify\", label, org_url, api_token, user_id, factor_id } (Okta Verify push), { kind: \"group\", label, provider: \"github\"|\"entra\"|\"google\", org, group?, n?, exclude_owner? } (n members of a vendor group approve through their own accounts; needs your own linked identity to be a member and the organisation's roster; local servers only until members can answer; GET shows its roster's member count); vendor secrets are sealed and never returned; POST …/activate finishes a TOTP gate ({ code }) or a security key ({ registration: { clientDataJSON, attestationObject } }); POST …/test sends a webhook gate a signed gate.test message and reports { delivered, status, decision } (read price); DELETE removes one. Changes need a recent sign-in.",
 				"x-access": "gates:write",
-				"security": [
-					{
-						"ApiKey": []
-					},
-					{
-						"Session": []
-					},
-					{
-						"DeviceCredential": []
-					}
-				],
-				"parameters": [],
 				"responses": {
 					"200": {
 						"$ref": "#/components/responses/OK"
@@ -3798,17 +3692,6 @@
 				"operationId": "post_api_v1_gates_id_activate",
 				"summary": "The account's gates: devices (and later services) that approve requests (require.gates). GET lists them with the built-in owner gate; POST adds one: { kind: \"dba-device\", label, device_id }, { kind: \"totp\", label } (answers with setup.secret and setup.otpauth_uri, shown once) or { kind: \"webauthn\", label, user_verification? } (answers with setup.public_key, options for navigator.credentials.create) or { kind: \"webhook\", label, url, public_jwk } (your approval service: DBA posts it a dba-gate+jwt per request, spec/events.md §6), { kind: \"duo\", label, api_host, integration_key, secret_key, username } (Duo Push through your Duo Auth API application) or { kind: \"okta-verify\", label, org_url, api_token, user_id, factor_id } (Okta Verify push), { kind: \"group\", label, provider: \"github\"|\"entra\"|\"google\", org, group?, n?, exclude_owner? } (n members of a vendor group approve through their own accounts; needs your own linked identity to be a member and the organisation's roster; local servers only until members can answer; GET shows its roster's member count); vendor secrets are sealed and never returned; POST …/activate finishes a TOTP gate ({ code }) or a security key ({ registration: { clientDataJSON, attestationObject } }); POST …/test sends a webhook gate a signed gate.test message and reports { delivered, status, decision } (read price); DELETE removes one. Changes need a recent sign-in.",
 				"x-access": "gates:write",
-				"security": [
-					{
-						"ApiKey": []
-					},
-					{
-						"Session": []
-					},
-					{
-						"DeviceCredential": []
-					}
-				],
 				"parameters": [
 					{
 						"name": "id",
@@ -3856,17 +3739,6 @@
 				"operationId": "post_api_v1_gates_id_test",
 				"summary": "The account's gates: devices (and later services) that approve requests (require.gates). GET lists them with the built-in owner gate; POST adds one: { kind: \"dba-device\", label, device_id }, { kind: \"totp\", label } (answers with setup.secret and setup.otpauth_uri, shown once) or { kind: \"webauthn\", label, user_verification? } (answers with setup.public_key, options for navigator.credentials.create) or { kind: \"webhook\", label, url, public_jwk } (your approval service: DBA posts it a dba-gate+jwt per request, spec/events.md §6), { kind: \"duo\", label, api_host, integration_key, secret_key, username } (Duo Push through your Duo Auth API application) or { kind: \"okta-verify\", label, org_url, api_token, user_id, factor_id } (Okta Verify push), { kind: \"group\", label, provider: \"github\"|\"entra\"|\"google\", org, group?, n?, exclude_owner? } (n members of a vendor group approve through their own accounts; needs your own linked identity to be a member and the organisation's roster; local servers only until members can answer; GET shows its roster's member count); vendor secrets are sealed and never returned; POST …/activate finishes a TOTP gate ({ code }) or a security key ({ registration: { clientDataJSON, attestationObject } }); POST …/test sends a webhook gate a signed gate.test message and reports { delivered, status, decision } (read price); DELETE removes one. Changes need a recent sign-in.",
 				"x-access": "gates:write",
-				"security": [
-					{
-						"ApiKey": []
-					},
-					{
-						"Session": []
-					},
-					{
-						"DeviceCredential": []
-					}
-				],
 				"parameters": [
 					{
 						"name": "id",
@@ -3914,17 +3786,6 @@
 				"operationId": "delete_api_v1_gates_id",
 				"summary": "The account's gates: devices (and later services) that approve requests (require.gates). GET lists them with the built-in owner gate; POST adds one: { kind: \"dba-device\", label, device_id }, { kind: \"totp\", label } (answers with setup.secret and setup.otpauth_uri, shown once) or { kind: \"webauthn\", label, user_verification? } (answers with setup.public_key, options for navigator.credentials.create) or { kind: \"webhook\", label, url, public_jwk } (your approval service: DBA posts it a dba-gate+jwt per request, spec/events.md §6), { kind: \"duo\", label, api_host, integration_key, secret_key, username } (Duo Push through your Duo Auth API application) or { kind: \"okta-verify\", label, org_url, api_token, user_id, factor_id } (Okta Verify push), { kind: \"group\", label, provider: \"github\"|\"entra\"|\"google\", org, group?, n?, exclude_owner? } (n members of a vendor group approve through their own accounts; needs your own linked identity to be a member and the organisation's roster; local servers only until members can answer; GET shows its roster's member count); vendor secrets are sealed and never returned; POST …/activate finishes a TOTP gate ({ code }) or a security key ({ registration: { clientDataJSON, attestationObject } }); POST …/test sends a webhook gate a signed gate.test message and reports { delivered, status, decision } (read price); DELETE removes one. Changes need a recent sign-in.",
 				"x-access": "gates:write",
-				"security": [
-					{
-						"ApiKey": []
-					},
-					{
-						"Session": []
-					},
-					{
-						"DeviceCredential": []
-					}
-				],
 				"parameters": [
 					{
 						"name": "id",
@@ -3990,9 +3851,6 @@
 					"400": {
 						"$ref": "#/components/responses/E400"
 					},
-					"401": {
-						"$ref": "#/components/responses/E401"
-					},
 					"402": {
 						"$ref": "#/components/responses/E402"
 					},
@@ -4036,9 +3894,6 @@
 					},
 					"400": {
 						"$ref": "#/components/responses/E400"
-					},
-					"401": {
-						"$ref": "#/components/responses/E401"
 					},
 					"402": {
 						"$ref": "#/components/responses/E402"
@@ -4084,9 +3939,6 @@
 					"400": {
 						"$ref": "#/components/responses/E400"
 					},
-					"401": {
-						"$ref": "#/components/responses/E401"
-					},
 					"402": {
 						"$ref": "#/components/responses/E402"
 					},
@@ -4121,7 +3973,6 @@
 						"DeviceCredential": []
 					}
 				],
-				"parameters": [],
 				"responses": {
 					"200": {
 						"$ref": "#/components/responses/OK"
@@ -4166,7 +4017,6 @@
 						"DeviceCredential": []
 					}
 				],
-				"parameters": [],
 				"responses": {
 					"200": {
 						"$ref": "#/components/responses/OK"
@@ -4211,7 +4061,6 @@
 						"DeviceCredential": []
 					}
 				],
-				"parameters": [],
 				"responses": {
 					"200": {
 						"$ref": "#/components/responses/OK"
@@ -4256,7 +4105,6 @@
 						"DeviceCredential": []
 					}
 				],
-				"parameters": [],
 				"responses": {
 					"200": {
 						"$ref": "#/components/responses/OK"
@@ -4331,7 +4179,6 @@
 						"DeviceCredential": []
 					}
 				],
-				"parameters": [],
 				"responses": {
 					"200": {
 						"$ref": "#/components/responses/OK"
@@ -4368,18 +4215,6 @@
 				"operationId": "get_api_v1_settings_sign_in_gates",
 				"summary": "Sign-in gates: { default, audiences: { <site>: entries }, dashboard } where entries are gate entries as in require.gates (not the owner gate). A Sign in with devicebasedauth.org then waits on the consent page until they pass (POST /oauth/authorize answers { pending, gate_request } meanwhile, with the request number to match) and the ID token carries amr, acr (urn:devicebasedauth.org:acr:gated or …:gated-timeout) and dba_gates. PUT needs a recent sign-in in the dashboard (API keys and devices: 403 session_required). A change that loosens a list (removes it, adds gates that may answer, or lets an entry allow on timeout) waits for that list's current gates: 202 { status: \"pending\", code: \"gate_pending\", gate_request } until they approve this exact change (send it again after retry_after), 403 gate_denied or by_timeout_refused (silence never approves it).",
 				"x-access": "gates:read",
-				"security": [
-					{
-						"ApiKey": []
-					},
-					{
-						"Session": []
-					},
-					{
-						"DeviceCredential": []
-					}
-				],
-				"parameters": [],
 				"responses": {
 					"200": {
 						"$ref": "#/components/responses/OK"
@@ -4415,18 +4250,6 @@
 				"operationId": "put_api_v1_settings_sign_in_gates",
 				"summary": "Sign-in gates: { default, audiences: { <site>: entries }, dashboard } where entries are gate entries as in require.gates (not the owner gate). A Sign in with devicebasedauth.org then waits on the consent page until they pass (POST /oauth/authorize answers { pending, gate_request } meanwhile, with the request number to match) and the ID token carries amr, acr (urn:devicebasedauth.org:acr:gated or …:gated-timeout) and dba_gates. PUT needs a recent sign-in in the dashboard (API keys and devices: 403 session_required). A change that loosens a list (removes it, adds gates that may answer, or lets an entry allow on timeout) waits for that list's current gates: 202 { status: \"pending\", code: \"gate_pending\", gate_request } until they approve this exact change (send it again after retry_after), 403 gate_denied or by_timeout_refused (silence never approves it).",
 				"x-access": "gates:write",
-				"security": [
-					{
-						"ApiKey": []
-					},
-					{
-						"Session": []
-					},
-					{
-						"DeviceCredential": []
-					}
-				],
-				"parameters": [],
 				"responses": {
 					"200": {
 						"$ref": "#/components/responses/OK"
@@ -4475,7 +4298,6 @@
 						"DeviceCredential": []
 					}
 				],
-				"parameters": [],
 				"responses": {
 					"200": {
 						"$ref": "#/components/responses/OK"
@@ -4627,16 +4449,12 @@
 				"summary": "Audiences (relying parties): list, read, register (domain check, charges the audience price) and change. revocation_webhook (https on the audience domain, or null) receives signed credentials.revoked events (spec/events.md); it is only shown to the owner. A catalog entry may carry a gate policy, gates: { require, kinds, fail_open } (spec/evaluation.md §3.8): grants for that action must have gates (of those kinds), and fail_open: false refuses allows by timeout; it applies at once, also to credentials issued before it. sign_in_gates: { require, kinds, fail_open } is the same policy for signing in to the site.",
 				"x-access": "public",
 				"security": [],
-				"parameters": [],
 				"responses": {
 					"200": {
 						"$ref": "#/components/responses/OK"
 					},
 					"400": {
 						"$ref": "#/components/responses/E400"
-					},
-					"401": {
-						"$ref": "#/components/responses/E401"
 					},
 					"402": {
 						"$ref": "#/components/responses/E402"
@@ -4662,17 +4480,6 @@
 				"operationId": "post_api_v1_audiences",
 				"summary": "Audiences (relying parties): list, read, register (domain check, charges the audience price) and change. revocation_webhook (https on the audience domain, or null) receives signed credentials.revoked events (spec/events.md); it is only shown to the owner. A catalog entry may carry a gate policy, gates: { require, kinds, fail_open } (spec/evaluation.md §3.8): grants for that action must have gates (of those kinds), and fail_open: false refuses allows by timeout; it applies at once, also to credentials issued before it. sign_in_gates: { require, kinds, fail_open } is the same policy for signing in to the site.",
 				"x-access": "audiences:write",
-				"security": [
-					{
-						"ApiKey": []
-					},
-					{
-						"Session": []
-					},
-					{
-						"DeviceCredential": []
-					}
-				],
 				"parameters": [
 					{
 						"name": "dry_run",
@@ -4741,9 +4548,6 @@
 					"400": {
 						"$ref": "#/components/responses/E400"
 					},
-					"401": {
-						"$ref": "#/components/responses/E401"
-					},
 					"402": {
 						"$ref": "#/components/responses/E402"
 					},
@@ -4768,17 +4572,6 @@
 				"operationId": "patch_api_v1_audiences_name",
 				"summary": "Audiences (relying parties): list, read, register (domain check, charges the audience price) and change. revocation_webhook (https on the audience domain, or null) receives signed credentials.revoked events (spec/events.md); it is only shown to the owner. A catalog entry may carry a gate policy, gates: { require, kinds, fail_open } (spec/evaluation.md §3.8): grants for that action must have gates (of those kinds), and fail_open: false refuses allows by timeout; it applies at once, also to credentials issued before it. sign_in_gates: { require, kinds, fail_open } is the same policy for signing in to the site.",
 				"x-access": "audiences:write",
-				"security": [
-					{
-						"ApiKey": []
-					},
-					{
-						"Session": []
-					},
-					{
-						"DeviceCredential": []
-					}
-				],
 				"parameters": [
 					{
 						"name": "name",
@@ -4837,17 +4630,6 @@
 				"operationId": "get_api_v1_audiences_name_usage",
 				"summary": "Online decisions, sign-ins and spend per month for an audience you own (this month and up to 11 before it).",
 				"x-access": "audiences:read",
-				"security": [
-					{
-						"ApiKey": []
-					},
-					{
-						"Session": []
-					},
-					{
-						"DeviceCredential": []
-					}
-				],
 				"parameters": [
 					{
 						"name": "name",
@@ -4895,17 +4677,6 @@
 				"operationId": "post_api_v1_audiences_name_webhook_test",
 				"summary": "Send a signed webhook.test event (typ dba-event+jwt, spec/events.md) to the audience's revocation_webhook now and report the answer. Charges the read price.",
 				"x-access": "audiences:write",
-				"security": [
-					{
-						"ApiKey": []
-					},
-					{
-						"Session": []
-					},
-					{
-						"DeviceCredential": []
-					}
-				],
 				"parameters": [
 					{
 						"name": "name",
@@ -4961,7 +4732,6 @@
 						"DeviceCredential": []
 					}
 				],
-				"parameters": [],
 				"responses": {
 					"200": {
 						"$ref": "#/components/responses/OK"
@@ -5004,7 +4774,6 @@
 						"DeviceCredential": []
 					}
 				],
-				"parameters": [],
 				"responses": {
 					"200": {
 						"$ref": "#/components/responses/OK"
@@ -5204,7 +4973,6 @@
 						"DeviceCredential": []
 					}
 				],
-				"parameters": [],
 				"responses": {
 					"200": {
 						"$ref": "#/components/responses/OK"
@@ -5249,7 +5017,6 @@
 						"DeviceCredential": []
 					}
 				],
-				"parameters": [],
 				"responses": {
 					"200": {
 						"$ref": "#/components/responses/OK"
@@ -5287,16 +5054,12 @@
 				"summary": "Create an account by paying its first deposit, without a sign-in provider: opens a Stripe Checkout for a new account bound to the signing-up key and returns a ticket to complete with. Writes nothing until the payment arrives. ?dry_run=1 quotes the card fee.",
 				"x-access": "public",
 				"security": [],
-				"parameters": [],
 				"responses": {
 					"200": {
 						"$ref": "#/components/responses/OK"
 					},
 					"400": {
 						"$ref": "#/components/responses/E400"
-					},
-					"401": {
-						"$ref": "#/components/responses/E401"
 					},
 					"402": {
 						"$ref": "#/components/responses/E402"
@@ -5375,9 +5138,6 @@
 					"400": {
 						"$ref": "#/components/responses/E400"
 					},
-					"401": {
-						"$ref": "#/components/responses/E401"
-					},
 					"402": {
 						"$ref": "#/components/responses/E402"
 					},
@@ -5425,16 +5185,12 @@
 				"summary": "Local development only: act as the Stripe webhook for a sign-up ticket.",
 				"x-access": "public",
 				"security": [],
-				"parameters": [],
 				"responses": {
 					"200": {
 						"$ref": "#/components/responses/OK"
 					},
 					"400": {
 						"$ref": "#/components/responses/E400"
-					},
-					"401": {
-						"$ref": "#/components/responses/E401"
 					},
 					"402": {
 						"$ref": "#/components/responses/E402"
@@ -5481,16 +5237,12 @@
 				"summary": "Get back into an account after losing every device: body {account (not with via email), via:\"code\"|\"gate\"|\"email\", code?, email?, request (a dba-enroll+jwt signed by the new device's key; aud and grants may be left out)}. via code uses up the recovery code and returns a dashboard credential (dba:session) for the new device at once (5 wrong codes per account per 15 minutes). via gate asks the account's passkey, security-key and device gates and returns the number approvers type, the approval page link and a ticket for POST /api/v1/recover/complete (3 per account per hour). via email emails a link to the account's verified address (the same answer whether or not it belongs to an account); once used, the device gets in after 72 hours unless a signed-in device cancels. The credential is free and counts as a recent sign-in for 10 minutes.",
 				"x-access": "public",
 				"security": [],
-				"parameters": [],
 				"responses": {
 					"200": {
 						"$ref": "#/components/responses/OK"
 					},
 					"400": {
 						"$ref": "#/components/responses/E400"
-					},
-					"401": {
-						"$ref": "#/components/responses/E401"
 					},
 					"402": {
 						"$ref": "#/components/responses/E402"
@@ -5556,16 +5308,12 @@
 				"summary": "Finish a recovery by gate or email: with a DPoP proof by the new key (ath = hash of the ticket), returns {status:\"pending\"} until a gate approves, then the new device's dashboard credential; 403 recovery_denied if refused or timed out.",
 				"x-access": "public",
 				"security": [],
-				"parameters": [],
 				"responses": {
 					"200": {
 						"$ref": "#/components/responses/OK"
 					},
 					"400": {
 						"$ref": "#/components/responses/E400"
-					},
-					"401": {
-						"$ref": "#/components/responses/E401"
 					},
 					"402": {
 						"$ref": "#/components/responses/E402"
@@ -5613,16 +5361,12 @@
 				"summary": "Use the link from a recovery email (body {token}, the erl_… token from the link): the new device gets in after a 72-hour wait unless a signed-in device cancels it.",
 				"x-access": "public",
 				"security": [],
-				"parameters": [],
 				"responses": {
 					"200": {
 						"$ref": "#/components/responses/OK"
 					},
 					"400": {
 						"$ref": "#/components/responses/E400"
-					},
-					"401": {
-						"$ref": "#/components/responses/E401"
 					},
 					"402": {
 						"$ref": "#/components/responses/E402"
@@ -5676,7 +5420,6 @@
 						"DeviceCredential": []
 					}
 				],
-				"parameters": [],
 				"responses": {
 					"200": {
 						"$ref": "#/components/responses/OK"
@@ -5738,7 +5481,6 @@
 						"DeviceCredential": []
 					}
 				],
-				"parameters": [],
 				"responses": {
 					"200": {
 						"$ref": "#/components/responses/OK"
@@ -5776,16 +5518,12 @@
 				"summary": "Use a verification link (body {token}, the emv_… token from the link): the address becomes the account's security email and recovery address. 409 email_in_use if another account recovers by it.",
 				"x-access": "public",
 				"security": [],
-				"parameters": [],
 				"responses": {
 					"200": {
 						"$ref": "#/components/responses/OK"
 					},
 					"400": {
 						"$ref": "#/components/responses/E400"
-					},
-					"401": {
-						"$ref": "#/components/responses/E401"
 					},
 					"402": {
 						"$ref": "#/components/responses/E402"
@@ -5839,7 +5577,6 @@
 						"DeviceCredential": []
 					}
 				],
-				"parameters": [],
 				"responses": {
 					"200": {
 						"$ref": "#/components/responses/OK"
@@ -5901,7 +5638,6 @@
 						"DeviceCredential": []
 					}
 				],
-				"parameters": [],
 				"responses": {
 					"200": {
 						"$ref": "#/components/responses/OK"
@@ -5946,7 +5682,6 @@
 						"DeviceCredential": []
 					}
 				],
-				"parameters": [],
 				"responses": {
 					"200": {
 						"$ref": "#/components/responses/OK"
@@ -5989,7 +5724,6 @@
 						"DeviceCredential": []
 					}
 				],
-				"parameters": [],
 				"responses": {
 					"200": {
 						"$ref": "#/components/responses/OK"
@@ -6045,16 +5779,12 @@
 				"summary": "OpenID Connect discovery document; also OAuth authorization-server metadata (RFC 8414) for MCP clients.",
 				"x-access": "public",
 				"security": [],
-				"parameters": [],
 				"responses": {
 					"200": {
 						"$ref": "#/components/responses/OK"
 					},
 					"400": {
 						"$ref": "#/components/responses/E400"
-					},
-					"401": {
-						"$ref": "#/components/responses/E401"
 					},
 					"402": {
 						"$ref": "#/components/responses/E402"
@@ -6083,16 +5813,12 @@
 				"summary": "OAuth protected-resource metadata (RFC 9728) for the MCP server at /mcp.",
 				"x-access": "public",
 				"security": [],
-				"parameters": [],
 				"responses": {
 					"200": {
 						"$ref": "#/components/responses/OK"
 					},
 					"400": {
 						"$ref": "#/components/responses/E400"
-					},
-					"401": {
-						"$ref": "#/components/responses/E401"
 					},
 					"402": {
 						"$ref": "#/components/responses/E402"
@@ -6121,16 +5847,12 @@
 				"summary": "OAuth protected-resource metadata (RFC 9728) for the MCP server at /mcp.",
 				"x-access": "public",
 				"security": [],
-				"parameters": [],
 				"responses": {
 					"200": {
 						"$ref": "#/components/responses/OK"
 					},
 					"400": {
 						"$ref": "#/components/responses/E400"
-					},
-					"401": {
-						"$ref": "#/components/responses/E401"
 					},
 					"402": {
 						"$ref": "#/components/responses/E402"
@@ -6159,16 +5881,12 @@
 				"summary": "Register an MCP client (RFC 7591; public clients with PKCE, or confidential ones given a client_secret once). Stateless and free: the client_id is signed, nothing is stored.",
 				"x-access": "public",
 				"security": [],
-				"parameters": [],
 				"responses": {
 					"200": {
 						"$ref": "#/components/responses/OK"
 					},
 					"400": {
 						"$ref": "#/components/responses/E400"
-					},
-					"401": {
-						"$ref": "#/components/responses/E401"
 					},
 					"402": {
 						"$ref": "#/components/responses/E402"
@@ -6197,16 +5915,12 @@
 				"summary": "Describe a registered MCP client (name, redirect URIs) for the consent page.",
 				"x-access": "public",
 				"security": [],
-				"parameters": [],
 				"responses": {
 					"200": {
 						"$ref": "#/components/responses/OK"
 					},
 					"400": {
 						"$ref": "#/components/responses/E400"
-					},
-					"401": {
-						"$ref": "#/components/responses/E401"
 					},
 					"402": {
 						"$ref": "#/components/responses/E402"
@@ -6235,16 +5949,12 @@
 				"summary": "OpenID Connect authorization endpoint (redirects to the consent page).",
 				"x-access": "public",
 				"security": [],
-				"parameters": [],
 				"responses": {
 					"200": {
 						"$ref": "#/components/responses/OK"
 					},
 					"400": {
 						"$ref": "#/components/responses/E400"
-					},
-					"401": {
-						"$ref": "#/components/responses/E401"
 					},
 					"402": {
 						"$ref": "#/components/responses/E402"
@@ -6278,7 +5988,6 @@
 						"DeviceCredential": []
 					}
 				],
-				"parameters": [],
 				"responses": {
 					"200": {
 						"$ref": "#/components/responses/OK"
@@ -6316,16 +6025,12 @@
 				"summary": "OpenID Connect token endpoint (authorization_code + PKCE S256; refresh_token). Connectors also: jwt-bearer (ID-JAG) and RFC 8693 token exchange (Entra SSO, Google add-on) for an already-connected client: a 15-minute token, no refresh (identity_exchange, D37).",
 				"x-access": "public",
 				"security": [],
-				"parameters": [],
 				"responses": {
 					"200": {
 						"$ref": "#/components/responses/OK"
 					},
 					"400": {
 						"$ref": "#/components/responses/E400"
-					},
-					"401": {
-						"$ref": "#/components/responses/E401"
 					},
 					"402": {
 						"$ref": "#/components/responses/E402"
@@ -6354,16 +6059,12 @@
 				"summary": "OpenID Connect userinfo.",
 				"x-access": "public",
 				"security": [],
-				"parameters": [],
 				"responses": {
 					"200": {
 						"$ref": "#/components/responses/OK"
 					},
 					"400": {
 						"$ref": "#/components/responses/E400"
-					},
-					"401": {
-						"$ref": "#/components/responses/E401"
 					},
 					"402": {
 						"$ref": "#/components/responses/E402"
@@ -6402,7 +6103,6 @@
 						"DeviceCredential": []
 					}
 				],
-				"parameters": [],
 				"responses": {
 					"200": {
 						"$ref": "#/components/responses/OK"
@@ -6440,16 +6140,12 @@
 				"summary": "OpenID Connect discovery for the workload issuer (<issuer>/workload), which vendors (Google Workload Identity Federation, Entra federated credentials, Anthropic and OpenAI workload identity) trust for provider links. It signs only DBA-made subjects (dba:acct:<account>:link:<id>), one audience per vendor, for at most five minutes.",
 				"x-access": "public",
 				"security": [],
-				"parameters": [],
 				"responses": {
 					"200": {
 						"$ref": "#/components/responses/OK"
 					},
 					"400": {
 						"$ref": "#/components/responses/E400"
-					},
-					"401": {
-						"$ref": "#/components/responses/E401"
 					},
 					"402": {
 						"$ref": "#/components/responses/E402"
@@ -6478,16 +6174,12 @@
 				"summary": "The workload issuer's public keys (ES256, and RS256 for Entra), separate from the credential issuer's.",
 				"x-access": "public",
 				"security": [],
-				"parameters": [],
 				"responses": {
 					"200": {
 						"$ref": "#/components/responses/OK"
 					},
 					"400": {
 						"$ref": "#/components/responses/E400"
-					},
-					"401": {
-						"$ref": "#/components/responses/E401"
 					},
 					"402": {
 						"$ref": "#/components/responses/E402"
@@ -6516,16 +6208,12 @@
 				"summary": "The provider registry (VX1): the vendors DBA integrates with, their first-party audiences and actions, model families, link and trust kinds, and the feature flags that hold back betas and unsettled prices.",
 				"x-access": "public",
 				"security": [],
-				"parameters": [],
 				"responses": {
 					"200": {
 						"$ref": "#/components/responses/OK"
 					},
 					"400": {
 						"$ref": "#/components/responses/E400"
-					},
-					"401": {
-						"$ref": "#/components/responses/E401"
 					},
 					"402": {
 						"$ref": "#/components/responses/E402"
@@ -6553,18 +6241,6 @@
 				"operationId": "get_api_v1_links",
 				"summary": "Provider links (VX2): your Google project, Azure tenant, Anthropic or OpenAI organization trusting DBA's workload issuer for one exact subject, so sites can get short-lived vendor tokens without any stored key. GET lists links (or one, with setup.issuer, setup.subject, setup.audience and ready setup.snippets); POST { provider: google|microsoft|anthropic|openai, name, kinds?, operations?, target } creates one (recent sign-in; trust_change price); POST …/verify exchanges a token, makes a harmless vendor call and runs the negative probe (a random subject must be refused, else the link is refused), free; POST …/token { operation } returns { access_token, expires_in } for an operation the link allows (link_token price, cached for the token's life); DELETE stops minting at once. Anthropic and OpenAI links are behind flags until their live checks. Prices are D37 proposals: outside local mode these routes answer 503 prices_pending until settled. Each link carries spend_month { month, microdollars, calls, link_token, broker_fee }: DBA's own fees on it this UTC month (the vendor bills its usage to you).",
 				"x-access": "links:read",
-				"security": [
-					{
-						"ApiKey": []
-					},
-					{
-						"Session": []
-					},
-					{
-						"DeviceCredential": []
-					}
-				],
-				"parameters": [],
 				"responses": {
 					"200": {
 						"$ref": "#/components/responses/OK"
@@ -6600,17 +6276,6 @@
 				"operationId": "post_api_v1_links",
 				"summary": "Provider links (VX2): your Google project, Azure tenant, Anthropic or OpenAI organization trusting DBA's workload issuer for one exact subject, so sites can get short-lived vendor tokens without any stored key. GET lists links (or one, with setup.issuer, setup.subject, setup.audience and ready setup.snippets); POST { provider: google|microsoft|anthropic|openai, name, kinds?, operations?, target } creates one (recent sign-in; trust_change price); POST …/verify exchanges a token, makes a harmless vendor call and runs the negative probe (a random subject must be refused, else the link is refused), free; POST …/token { operation } returns { access_token, expires_in } for an operation the link allows (link_token price, cached for the token's life); DELETE stops minting at once. Anthropic and OpenAI links are behind flags until their live checks. Prices are D37 proposals: outside local mode these routes answer 503 prices_pending until settled. Each link carries spend_month { month, microdollars, calls, link_token, broker_fee }: DBA's own fees on it this UTC month (the vendor bills its usage to you).",
 				"x-access": "links:write",
-				"security": [
-					{
-						"ApiKey": []
-					},
-					{
-						"Session": []
-					},
-					{
-						"DeviceCredential": []
-					}
-				],
 				"parameters": [
 					{
 						"name": "dry_run",
@@ -6705,17 +6370,6 @@
 				"operationId": "get_api_v1_links_id",
 				"summary": "Provider links (VX2): your Google project, Azure tenant, Anthropic or OpenAI organization trusting DBA's workload issuer for one exact subject, so sites can get short-lived vendor tokens without any stored key. GET lists links (or one, with setup.issuer, setup.subject, setup.audience and ready setup.snippets); POST { provider: google|microsoft|anthropic|openai, name, kinds?, operations?, target } creates one (recent sign-in; trust_change price); POST …/verify exchanges a token, makes a harmless vendor call and runs the negative probe (a random subject must be refused, else the link is refused), free; POST …/token { operation } returns { access_token, expires_in } for an operation the link allows (link_token price, cached for the token's life); DELETE stops minting at once. Anthropic and OpenAI links are behind flags until their live checks. Prices are D37 proposals: outside local mode these routes answer 503 prices_pending until settled. Each link carries spend_month { month, microdollars, calls, link_token, broker_fee }: DBA's own fees on it this UTC month (the vendor bills its usage to you).",
 				"x-access": "links:read",
-				"security": [
-					{
-						"ApiKey": []
-					},
-					{
-						"Session": []
-					},
-					{
-						"DeviceCredential": []
-					}
-				],
 				"parameters": [
 					{
 						"name": "id",
@@ -6761,17 +6415,6 @@
 				"operationId": "delete_api_v1_links_id",
 				"summary": "Provider links (VX2): your Google project, Azure tenant, Anthropic or OpenAI organization trusting DBA's workload issuer for one exact subject, so sites can get short-lived vendor tokens without any stored key. GET lists links (or one, with setup.issuer, setup.subject, setup.audience and ready setup.snippets); POST { provider: google|microsoft|anthropic|openai, name, kinds?, operations?, target } creates one (recent sign-in; trust_change price); POST …/verify exchanges a token, makes a harmless vendor call and runs the negative probe (a random subject must be refused, else the link is refused), free; POST …/token { operation } returns { access_token, expires_in } for an operation the link allows (link_token price, cached for the token's life); DELETE stops minting at once. Anthropic and OpenAI links are behind flags until their live checks. Prices are D37 proposals: outside local mode these routes answer 503 prices_pending until settled. Each link carries spend_month { month, microdollars, calls, link_token, broker_fee }: DBA's own fees on it this UTC month (the vendor bills its usage to you).",
 				"x-access": "links:write",
-				"security": [
-					{
-						"ApiKey": []
-					},
-					{
-						"Session": []
-					},
-					{
-						"DeviceCredential": []
-					}
-				],
 				"parameters": [
 					{
 						"name": "id",
@@ -6819,17 +6462,6 @@
 				"operationId": "post_api_v1_links_id_verify",
 				"summary": "Provider links (VX2): your Google project, Azure tenant, Anthropic or OpenAI organization trusting DBA's workload issuer for one exact subject, so sites can get short-lived vendor tokens without any stored key. GET lists links (or one, with setup.issuer, setup.subject, setup.audience and ready setup.snippets); POST { provider: google|microsoft|anthropic|openai, name, kinds?, operations?, target } creates one (recent sign-in; trust_change price); POST …/verify exchanges a token, makes a harmless vendor call and runs the negative probe (a random subject must be refused, else the link is refused), free; POST …/token { operation } returns { access_token, expires_in } for an operation the link allows (link_token price, cached for the token's life); DELETE stops minting at once. Anthropic and OpenAI links are behind flags until their live checks. Prices are D37 proposals: outside local mode these routes answer 503 prices_pending until settled. Each link carries spend_month { month, microdollars, calls, link_token, broker_fee }: DBA's own fees on it this UTC month (the vendor bills its usage to you).",
 				"x-access": "links:write",
-				"security": [
-					{
-						"ApiKey": []
-					},
-					{
-						"Session": []
-					},
-					{
-						"DeviceCredential": []
-					}
-				],
 				"parameters": [
 					{
 						"name": "id",
@@ -6921,17 +6553,6 @@
 				"operationId": "post_api_v1_links_id_token",
 				"summary": "Provider links (VX2): your Google project, Azure tenant, Anthropic or OpenAI organization trusting DBA's workload issuer for one exact subject, so sites can get short-lived vendor tokens without any stored key. GET lists links (or one, with setup.issuer, setup.subject, setup.audience and ready setup.snippets); POST { provider: google|microsoft|anthropic|openai, name, kinds?, operations?, target } creates one (recent sign-in; trust_change price); POST …/verify exchanges a token, makes a harmless vendor call and runs the negative probe (a random subject must be refused, else the link is refused), free; POST …/token { operation } returns { access_token, expires_in } for an operation the link allows (link_token price, cached for the token's life); DELETE stops minting at once. Anthropic and OpenAI links are behind flags until their live checks. Prices are D37 proposals: outside local mode these routes answer 503 prices_pending until settled. Each link carries spend_month { month, microdollars, calls, link_token, broker_fee }: DBA's own fees on it this UTC month (the vendor bills its usage to you).",
 				"x-access": "links:token",
-				"security": [
-					{
-						"ApiKey": []
-					},
-					{
-						"Session": []
-					},
-					{
-						"DeviceCredential": []
-					}
-				],
 				"parameters": [
 					{
 						"name": "id",
@@ -7034,18 +6655,6 @@
 				"operationId": "get_api_v1_workload_trust_policies",
 				"summary": "Workload trust policies (VX5): which workloads may exchange their own OIDC tokens for a workload credential on this account. POST { kind: github|google, name, match, aud, grants, token_lifetime_s? (300–3600, default 900), bearer_allowed? (the bearer form, spec/credential.md §6c) } (recent sign-in; security notice; trust_change price). github match: { repository_id, repository_owner_id (numeric ids), ref: [\"refs/heads/main\", \"refs/tags/v*\"], environment?, workflow_ref?, job_workflow_ref?, event_name?, runner_environment?, issuer? (an enterprise's customised issuer) }; pull_request events are refused unless listed, and then grants must be read-only. google match: { service_account_id (unique id), email? }. dba: actions cannot be granted. GET lists or reads; DELETE removes one.",
 				"x-access": "workload:read",
-				"security": [
-					{
-						"ApiKey": []
-					},
-					{
-						"Session": []
-					},
-					{
-						"DeviceCredential": []
-					}
-				],
-				"parameters": [],
 				"responses": {
 					"200": {
 						"$ref": "#/components/responses/OK"
@@ -7081,17 +6690,6 @@
 				"operationId": "post_api_v1_workload_trust_policies",
 				"summary": "Workload trust policies (VX5): which workloads may exchange their own OIDC tokens for a workload credential on this account. POST { kind: github|google, name, match, aud, grants, token_lifetime_s? (300–3600, default 900), bearer_allowed? (the bearer form, spec/credential.md §6c) } (recent sign-in; security notice; trust_change price). github match: { repository_id, repository_owner_id (numeric ids), ref: [\"refs/heads/main\", \"refs/tags/v*\"], environment?, workflow_ref?, job_workflow_ref?, event_name?, runner_environment?, issuer? (an enterprise's customised issuer) }; pull_request events are refused unless listed, and then grants must be read-only. google match: { service_account_id (unique id), email? }. dba: actions cannot be granted. GET lists or reads; DELETE removes one.",
 				"x-access": "workload:write",
-				"security": [
-					{
-						"ApiKey": []
-					},
-					{
-						"Session": []
-					},
-					{
-						"DeviceCredential": []
-					}
-				],
 				"parameters": [
 					{
 						"name": "dry_run",
@@ -7191,17 +6789,6 @@
 				"operationId": "get_api_v1_workload_trust_policies_id",
 				"summary": "Workload trust policies (VX5): which workloads may exchange their own OIDC tokens for a workload credential on this account. POST { kind: github|google, name, match, aud, grants, token_lifetime_s? (300–3600, default 900), bearer_allowed? (the bearer form, spec/credential.md §6c) } (recent sign-in; security notice; trust_change price). github match: { repository_id, repository_owner_id (numeric ids), ref: [\"refs/heads/main\", \"refs/tags/v*\"], environment?, workflow_ref?, job_workflow_ref?, event_name?, runner_environment?, issuer? (an enterprise's customised issuer) }; pull_request events are refused unless listed, and then grants must be read-only. google match: { service_account_id (unique id), email? }. dba: actions cannot be granted. GET lists or reads; DELETE removes one.",
 				"x-access": "workload:read",
-				"security": [
-					{
-						"ApiKey": []
-					},
-					{
-						"Session": []
-					},
-					{
-						"DeviceCredential": []
-					}
-				],
 				"parameters": [
 					{
 						"name": "id",
@@ -7247,17 +6834,6 @@
 				"operationId": "delete_api_v1_workload_trust_policies_id",
 				"summary": "Workload trust policies (VX5): which workloads may exchange their own OIDC tokens for a workload credential on this account. POST { kind: github|google, name, match, aud, grants, token_lifetime_s? (300–3600, default 900), bearer_allowed? (the bearer form, spec/credential.md §6c) } (recent sign-in; security notice; trust_change price). github match: { repository_id, repository_owner_id (numeric ids), ref: [\"refs/heads/main\", \"refs/tags/v*\"], environment?, workflow_ref?, job_workflow_ref?, event_name?, runner_environment?, issuer? (an enterprise's customised issuer) }; pull_request events are refused unless listed, and then grants must be read-only. google match: { service_account_id (unique id), email? }. dba: actions cannot be granted. GET lists or reads; DELETE removes one.",
 				"x-access": "workload:write",
-				"security": [
-					{
-						"ApiKey": []
-					},
-					{
-						"Session": []
-					},
-					{
-						"DeviceCredential": []
-					}
-				],
 				"parameters": [
 					{
 						"name": "id",
@@ -7324,9 +6900,6 @@
 					},
 					"400": {
 						"$ref": "#/components/responses/E400"
-					},
-					"401": {
-						"$ref": "#/components/responses/E401"
 					},
 					"402": {
 						"$ref": "#/components/responses/E402"
@@ -7396,18 +6969,6 @@
 				"operationId": "get_api_v1_identities",
 				"summary": "Linked vendor identities (VX7): GitHub, Microsoft Entra, Google, Claude and OpenAI accounts proven by their vendor's sign-in, by immutable id (display names only to show); one identity links to at most one account. GET lists them (identity:read; also in the joined view); DELETE unlinks one (identity:write, recent sign-in, security notice).",
 				"x-access": "identity:read",
-				"security": [
-					{
-						"ApiKey": []
-					},
-					{
-						"Session": []
-					},
-					{
-						"DeviceCredential": []
-					}
-				],
-				"parameters": [],
 				"responses": {
 					"200": {
 						"$ref": "#/components/responses/OK"
@@ -7445,17 +7006,6 @@
 				"operationId": "delete_api_v1_identities_id",
 				"summary": "Linked vendor identities (VX7): GitHub, Microsoft Entra, Google, Claude and OpenAI accounts proven by their vendor's sign-in, by immutable id (display names only to show); one identity links to at most one account. GET lists them (identity:read; also in the joined view); DELETE unlinks one (identity:write, recent sign-in, security notice).",
 				"x-access": "identity:write",
-				"security": [
-					{
-						"ApiKey": []
-					},
-					{
-						"Session": []
-					},
-					{
-						"DeviceCredential": []
-					}
-				],
 				"parameters": [
 					{
 						"name": "id",
@@ -7511,7 +7061,6 @@
 						"DeviceCredential": []
 					}
 				],
-				"parameters": [],
 				"responses": {
 					"200": {
 						"$ref": "#/components/responses/OK"
@@ -7548,18 +7097,6 @@
 				"operationId": "get_api_v1_memberships",
 				"summary": "The membership cache (VX7): which organisations, groups and roles the linked identities belong to, as vendor adapters reported them, each counting until expires_at. Organisation requirements in grants read it at /authorize and when a confirmation is signed.",
 				"x-access": "identity:read",
-				"security": [
-					{
-						"ApiKey": []
-					},
-					{
-						"Session": []
-					},
-					{
-						"DeviceCredential": []
-					}
-				],
-				"parameters": [],
 				"responses": {
 					"200": {
 						"$ref": "#/components/responses/OK"
@@ -7605,7 +7142,6 @@
 						"DeviceCredential": []
 					}
 				],
-				"parameters": [],
 				"responses": {
 					"200": {
 						"$ref": "#/components/responses/OK"
@@ -7653,7 +7189,6 @@
 						"DeviceCredential": []
 					}
 				],
-				"parameters": [],
 				"responses": {
 					"200": {
 						"$ref": "#/components/responses/OK"
@@ -7698,7 +7233,6 @@
 						"DeviceCredential": []
 					}
 				],
-				"parameters": [],
 				"responses": {
 					"200": {
 						"$ref": "#/components/responses/OK"
@@ -7900,18 +7434,6 @@
 				"operationId": "get_api_v1_assertion_issuers",
 				"summary": "ID-JAG issuers this account trusts (EMA, AN10): GET lists (identity:read); POST { issuer } adds one (identity:write, recent sign-in, trust_change; one account per issuer); DELETE removes. Used by /oauth/token jwt-bearer.",
 				"x-access": "identity:read",
-				"security": [
-					{
-						"ApiKey": []
-					},
-					{
-						"Session": []
-					},
-					{
-						"DeviceCredential": []
-					}
-				],
-				"parameters": [],
 				"responses": {
 					"200": {
 						"$ref": "#/components/responses/OK"
@@ -7947,17 +7469,6 @@
 				"operationId": "post_api_v1_assertion_issuers",
 				"summary": "ID-JAG issuers this account trusts (EMA, AN10): GET lists (identity:read); POST { issuer } adds one (identity:write, recent sign-in, trust_change; one account per issuer); DELETE removes. Used by /oauth/token jwt-bearer.",
 				"x-access": "identity:write",
-				"security": [
-					{
-						"ApiKey": []
-					},
-					{
-						"Session": []
-					},
-					{
-						"DeviceCredential": []
-					}
-				],
 				"parameters": [
 					{
 						"name": "dry_run",
@@ -8008,17 +7519,6 @@
 				"operationId": "delete_api_v1_assertion_issuers_id",
 				"summary": "ID-JAG issuers this account trusts (EMA, AN10): GET lists (identity:read); POST { issuer } adds one (identity:write, recent sign-in, trust_change; one account per issuer); DELETE removes. Used by /oauth/token jwt-bearer.",
 				"x-access": "identity:write",
-				"security": [
-					{
-						"ApiKey": []
-					},
-					{
-						"Session": []
-					},
-					{
-						"DeviceCredential": []
-					}
-				],
 				"parameters": [
 					{
 						"name": "id",
@@ -8066,17 +7566,6 @@
 				"operationId": "put_api_v1_ema_issuer",
 				"summary": "EMA express setup (AN10): PUT { ema_issuer } registers a Claude issuer (identity.anthropic.com/issuers/…) on this account, as POST /assertion-issuers does. Only a token Claude's client got with ema_issuer:manage (its exact redirect; DBA's own resource); discovery names it ema_setup_endpoint. Idempotent; trust_change.",
 				"x-access": "ema_issuer:manage",
-				"security": [
-					{
-						"ApiKey": []
-					},
-					{
-						"Session": []
-					},
-					{
-						"DeviceCredential": []
-					}
-				],
 				"parameters": [
 					{
 						"name": "dry_run",
@@ -8147,9 +7636,6 @@
 					"400": {
 						"$ref": "#/components/responses/E400"
 					},
-					"401": {
-						"$ref": "#/components/responses/E401"
-					},
 					"402": {
 						"$ref": "#/components/responses/E402"
 					},
@@ -8178,16 +7664,12 @@
 				"summary": "RFC 9728 protected-resource metadata for /mcp/all.",
 				"x-access": "public",
 				"security": [],
-				"parameters": [],
 				"responses": {
 					"200": {
 						"$ref": "#/components/responses/OK"
 					},
 					"400": {
 						"$ref": "#/components/responses/E400"
-					},
-					"401": {
-						"$ref": "#/components/responses/E401"
 					},
 					"402": {
 						"$ref": "#/components/responses/E402"
@@ -8216,16 +7698,12 @@
 				"summary": "Recommended permission policy for the gateway's tools, from their annotations: host=managed-agents (always_allow/auto/always_ask per tool), responses (require_approval) or codex (enabled_tools). Free.",
 				"x-access": "public",
 				"security": [],
-				"parameters": [],
 				"responses": {
 					"200": {
 						"$ref": "#/components/responses/OK"
 					},
 					"400": {
 						"$ref": "#/components/responses/E400"
-					},
-					"401": {
-						"$ref": "#/components/responses/E401"
 					},
 					"402": {
 						"$ref": "#/components/responses/E402"
@@ -8253,18 +7731,6 @@
 				"operationId": "get_api_v1_agent_keys",
 				"summary": "Agent keys (VX9) for sandboxes and CI where neither OAuth nor DPoP works: GET lists (never the key); POST { name, actions: [site actions such as cronly:run], days? (1–90, default 30), monthly_cap_microdollars? (1–1,000,000,000; null or absent: none) } creates one (recent sign-in, issue price) and returns key dbag_… once, for Authorization: Bearer at /mcp/all; POST …/{cid}/renew { days?, monthly_cap_microdollars? } extends it and may change the cap (renew price). The cap counts every gateway charge the key makes in the UTC month; at the cap, tool calls answer agent_key_cap_reached (402) as a tool error. GET shows cap_microdollars and spent_this_month_microdollars. Revoke with DELETE /api/v1/credentials/{cid}.",
 				"x-access": "credentials:read",
-				"security": [
-					{
-						"ApiKey": []
-					},
-					{
-						"Session": []
-					},
-					{
-						"DeviceCredential": []
-					}
-				],
-				"parameters": [],
 				"responses": {
 					"200": {
 						"$ref": "#/components/responses/OK"
@@ -8442,9 +7908,6 @@
 					"400": {
 						"$ref": "#/components/responses/E400"
 					},
-					"401": {
-						"$ref": "#/components/responses/E401"
-					},
 					"402": {
 						"$ref": "#/components/responses/E402"
 					},
@@ -8480,7 +7943,6 @@
 						"DeviceCredential": []
 					}
 				],
-				"parameters": [],
 				"responses": {
 					"200": {
 						"$ref": "#/components/responses/OK"
@@ -8523,7 +7985,6 @@
 						"DeviceCredential": []
 					}
 				],
-				"parameters": [],
 				"responses": {
 					"200": {
 						"$ref": "#/components/responses/OK"
@@ -9073,9 +8534,6 @@
 					},
 					"400": {
 						"$ref": "#/components/responses/E400"
-					},
-					"401": {
-						"$ref": "#/components/responses/E401"
 					},
 					"402": {
 						"$ref": "#/components/responses/E402"

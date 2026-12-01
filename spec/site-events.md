@@ -79,10 +79,27 @@ signed envelope. The shared frozen vectors are [vectors/site-events.json](vector
 regenerated only explicitly with `node scripts/generate-site-event-vectors.mjs --resign` using the
 published TEST-ONLY conformance key. No operational key is stored in the vectors.
 
+## Consent and publish tokens (built at DBA)
+
+The account owner turns events on at `POST /api/v1/joined/events` (recent dashboard sign-in, the
+`issue` price): one exact subetha topic, the source sites and the types each may send (the table
+above, never `transfer.completed` or `credential.revoked`), and a whole-cent monthly budget from
+$0.01 to $100. Every source and subetha.us must already be linked and shown in the joined view.
+DBA stores a keyless service record (`purpose: "events"`, audience `subetha.us`, one grant
+`subetha:publish` on that topic with `limits.spend_usd_per_month`), revocable at once through the
+status list (`DELETE`, or revoking it on the credentials page). It renews at the `renew` price
+only while a source asked for a token in the last 30 days.
+
+A source site authenticates with an API key of its first-party audience's owner holding scope
+`events:issue` and calls `POST /api/v1/joined/event-token` `{ account, source }`. DBA charges the
+caller `event_token` (refusals included), checks the live consent and that the source is listed,
+and returns `{ token, topic, types, expires_at }`: a 5-minute `dba-access+jwt` with
+`svc: "events"`, `device: { name: "<source> events", kind: "service" }` and the record's grant.
+The site publishes only the returned types, as the compact site-event JWS, to that topic. Subetha
+must accept such tokens without creating a device row or rent, and DBA issues consent only after
+subetha's discovery lists `events` in `service_tokens`.
+
 ## Delivery work still to implement
 
-The shared plan's J7 consent/API will issue short-lived, topic-scoped Subetha publish tokens to
-an explicitly authorized site. Normal Subetha publishing prices and caps apply. HMAC webhook
-transport will preserve this original JWS and support a Cronly trigger preset. DBA will consume
-verified balance events to invalidate its joined cache. None of those producers, permissions,
-background fees or routes are enabled by the envelope/verifier foundation alone.
+Producer outboxes (bounded, prepaid retries with a stable `jti` and a refreshed `iat`), the
+producers themselves, and DBA's verified cache invalidation subscription remain J7 steps.

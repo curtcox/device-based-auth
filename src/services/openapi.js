@@ -7,6 +7,8 @@ const grant = { $ref: '#/components/schemas/Grant' };
 const BODIES = {
   'revoke-app': { type: 'object', required: ['name', 'origin'], properties: { name: { type: 'string', maxLength: 100 }, origin: { type: 'string', format: 'uri' }, reason: { type: 'string' } } },
   joined: { type: 'object', properties: { thresholds: { type: 'object', additionalProperties: { type: 'integer', minimum: 0 }, description: 'PATCH: per-site low balance thresholds (µ$); empty disables alerts.' }, sites: { type: 'array', minItems: 1, maxItems: 3, uniqueItems: true, items: { enum: ['hashbin.org', 'cronly.org', 'subetha.us'] } } } },
+  'joined-events': { type: 'object', required: ['topic', 'sources', 'budget_microdollars_per_month'], properties: { topic: { type: 'string', description: 'One exact subetha topic: @me/<name>, @<handle>/<name> or t_<26 base32>.' }, sources: { type: 'object', description: 'Source site → event types it may send (spec/site-events.md).', additionalProperties: { type: 'array', items: { type: 'string' } } }, budget_microdollars_per_month: { type: 'integer', minimum: 10000, maximum: 100000000, multipleOf: 10000 } } },
+  'joined-event-token': { type: 'object', required: ['account', 'source'], properties: { account: { type: 'string', description: 'The consenting devicebasedauth.org account (from the site\'s link).' }, source: { enum: ['hashbin.org', 'cronly.org', 'subetha.us'] } } },
   'enroll-start': { type: 'object', required: ['request'], properties: { request: { ...jws, description: 'JWS, header {typ:"dba-enroll+jwt", alg:"ES256", jwk}, payload {iat, aud[], grants[], manifest? (inline dba_app:1 object or requested_by + /.well-known/dba-app.json URL; supplies aud and grants), device{name,kind,key_protection}, lifetime_seconds?, return_origin?, requested_account? (broker link account; only that owner can approve), revocation_observers? (at most the requesting first-party job/webhook broker; notifications only, no added authority), requested_by? (the web page origin that asked through the embeddable frame; shown on the approval page), attestation?{format:"android-key", challenge, x5c[] (base64 DER, leaf first)} or {format:"apple-appattest", challenge, app_id:"TEAMID.bundle.id", key_id (base64), object (base64 attestation object; clientDataHash = SHA-256("<challenge>.<JWK thumbprint>"))}}.' } } },
   'enroll-describe': { type: 'object', required: ['request'], properties: { request: { type: 'string', description: 'The enr_… ticket from the approval URL fragment.' } } },
   'enroll-approve': { type: 'object', required: ['request'], properties: { budget_usd_per_month: { type: 'number', minimum: 0 }, app_budget_action: { enum: ['revoke', 'unconfirm'] }, app_budget_interval_seconds: { enum: [3600, 86400] }, request: { type: 'string' }, device_name: { type: 'string' }, aud: { type: 'array', items: { type: 'string' } }, grants: { type: 'array', items: grant }, lifetime_seconds: { type: 'integer' } } },
@@ -59,12 +61,13 @@ export function openapi(routes) {
     const path = route.path.replace(/:([a-z_]+)/g, '{$1}');
     const operation = {
       operationId: `${route.method.toLowerCase()}${route.path.replace(/[^a-z0-9]+/gi, '_')}`.replace(/_$/, ''), summary: SUMMARIES[route.handler] || route.handler,
-      'x-access': route.access, security: SECURITY[route.access] ?? [{ ApiKey: [] }, { Session: [] }, { DeviceCredential: [] }],
+      'x-access': route.access, ...(SECURITY[route.access] ? { security: SECURITY[route.access] } : {}),
       parameters: [...route.path.matchAll(/:([a-z_]+)/g)].map(([, name]) => ({ name, in: 'path', required: true, schema: { type: 'string' } })),
       responses: {
         // The success and error answers are the same everywhere: shared components keep the file small.
         200: { $ref: `#/components/responses/${route.billable ? 'Billed' : 'OK'}` },
-        ...Object.fromEntries(Object.keys(ERROR_RESPONSES).map(status => [status, { $ref: `#/components/responses/E${status}` }]))
+        // Public routes never authenticate, so they never answer 401.
+        ...Object.fromEntries(Object.keys(ERROR_RESPONSES).filter(status => route.access !== PUBLIC || status !== '401').map(status => [status, { $ref: `#/components/responses/E${status}` }]))
       }
     };
     if (route.access !== PUBLIC && !SECURITY[route.access]) operation.description = `Requires scope \`${route.access}\` (API key), a signed-in session, or a device credential with \`dba:${route.access}\`.`;
@@ -78,11 +81,14 @@ export function openapi(routes) {
     if (route.handler === 'quote') operation.parameters.push({ name: 'op', in: 'query', required: true, schema: { type: 'string' } });
     if (route.handler === 'credentials-list') for (const name of ['status', 'audience', 'device', 'cursor']) operation.parameters.push({ name, in: 'query', schema: { type: 'string' } });
     if (route.handler === 'enroll-poll') operation.parameters.push({ name: 'poll_token', in: 'query', required: true, schema: { type: 'string' } });
+    if (!operation.parameters.length) delete operation.parameters;
     (paths[path] ||= {})[route.method.toLowerCase()] = operation;
   }
   return {
     openapi: '3.1.0',
     info: { title: 'devicebasedauth.org API', version: '1.0.0', description: 'Revocable, device-bound credentials. Prepaid, no subscription; prices in integer micro-dollars. Credential format: https://github.com/curtcox/device-based-auth/blob/main/spec/credential.md' },
+    // Scoped routes inherit this; the others say who may call them (an empty list: anyone).
+    security: [{ ApiKey: [] }, { Session: [] }, { DeviceCredential: [] }],
     servers: [{ url: 'https://devicebasedauth.org' }], paths,
     components: {
       responses: {

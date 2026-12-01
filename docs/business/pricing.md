@@ -27,6 +27,8 @@ Re-count `OPERATIONS` whenever a handler adds a Durable Object call or a storage
 
 Joined reads and opt-in hourly cache-only alert checks use `joined_read` (14 µ$). Sibling summary refreshes are charged separately: Hashbin 1¢ per refresh (owner-approved 2026-11-29); Cronly/Subetha normal read prices. Failed refresh attempts are also cached for 60 seconds so polling cannot multiply sibling charges.
 
+Site-event publish tokens (B11 J7) use `event_token` (10 µ$, the lowest integer passing the cost floor), charged to the source site that asks; the site folds it into its own event price. Event consent reuses `issue`, and its renewal `renew` (only while used within 30 days). Publishing itself is paid from the user's subetha balance at subetha's normal message prices, within the consent's monthly budget.
+
 Combined app budget checks use `app_budget_check` (30 µ$, the minimum integer floor under D20).
 Issuance charges the normal 89 µ$ plus the first check; later checks prepay before any sibling
 request. The owner chooses daily (default, owner approved 2026-11-29) or hourly checks. Hashbin’s
