@@ -571,14 +571,18 @@ sibling's own STATUS (hashbin, cronly) or PLAN.md (subetha).
 - The local stack has isolated inspector ports, Wrangler registry and state; explicit empty env
   files prevent loading repo secrets. Port conflicts stop before startup; cleanup targets only
   live process groups created by this launch. See `docs/ops/joined-local.md`.
-- Still left: J5 audit/readiness; J6 delegated job keys; J7 shared events; remaining J8 convergence
+- Still left: J5 audit/readiness; J7 shared events; remaining J8 convergence
   and gated production rollout. Extend J9 with those scenarios as they land. J4 still needs D19.
 
-J6 follow-up: Cronly `06c63fb` / `4d4ba47` add encrypted keys and prepaid private state;
-`7b28fd6` adds revocation watches; `f17112c` coordinates issuer I/O outside DO turns;
-`d8c5936` bounds key retention; `3a733f1` adds at most five prepaid retirement attempts,
-nonce-bound self-revocation and recovery after unlink/deletion. `12786f9` adds HTTP templates, exact-audience proofs and redaction. All 1,162 Cronly tests pass;
-lint and file limits pass. No public broker routes yet. Automatic renewal/retirement, public routes and
-UI and the real J9 job scenario remain. See `joined_jobs.md` for the current checkpoint.
-DBA `c8759ec` passed main CI, production deployment and public post-deploy checks. Real local
-account/deposit/link URLs follow the configured loopback origins.
+J6 is built through Cronly `3a4e7f7`: encrypted per-job keys, private prepaid issuer orchestration,
+revocation watches, bounded retention/self-retirement, exact-audience HTTP templates/proofs,
+queued two-thirds renewal and deletion/unlink cleanup. Public scoped APIs, dry runs, retained-key
+master rotation inventory/script and the quoted job editor are included. Full suite: 1,198 Cronly
+tests; editor coverage includes the complete 43-test browser suite and interrupted-setup recovery.
+Lint and file-size checks pass. See `joined_jobs.md` for implementation details and ambiguity bounds.
+
+The actual J9 job sample passes against four real Workers: pinned owner approval, paid Hashbin
+upload and topic-scoped Subetha publish, Root renewal with nonce handling, signed revocation
+stopping access, and queued cleanup after deletion. Both real samples run from dev:joined and
+pinned CI. Cronly's one-minute run limit and all production release gates stay in force.
+DBA `1e6a9fc` passed main CI, production deployment and public post-deploy checks.

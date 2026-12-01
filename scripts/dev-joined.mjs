@@ -6,6 +6,7 @@ import { join, resolve } from 'node:path';
 import { tmpdir } from 'node:os';
 import { fileURLToPath } from 'node:url';
 import { verifyJoinedStack } from '../docs/samples/joined-stack.mjs';
+import { verifyJoinedJobs } from '../docs/samples/joined-jobs.mjs';
 
 const ROOT = fileURLToPath(new URL('..', import.meta.url));
 const OWNER = 'joined-owner';
@@ -113,7 +114,7 @@ try {
   const start = (name, cwd, config, port, vars) => command(name, cwd, join(cwd, 'node_modules/.bin/wrangler'), ['dev', '--config', config, '--port', String(port), '--inspector-port', String(port + 4), '--persist-to', join(state, name), ...common, ...Object.entries(vars).flatMap(([key, value]) => ['--var', `${key}:${value}`])]);
   const dba = start('dba', repos.dba, 'wrangler.local.toml', base, { APP_ORIGIN: origin(0), ISSUER: origin(0), STATUS_ORIGIN: `${origin(0)}/status`, JOINED_STUBS: 'false', LOCAL_JOINED_ORIGINS: JSON.stringify(origins) });
   const hashbin = start('hashbin', repos.hashbin, 'wrangler.local.toml', base + 1, { DBA_ISSUER: origin(0), CONTENT_DOMAIN: origin(1), RUN_DOMAIN: `localhost:${base + 1}`, LOG_LEVEL: 'warn' });
-  const cronly = start('cronly', repos.cronly, 'wrangler.local.toml', base + 2, { DBA_ISSUER: origin(0), APP_ORIGIN: origin(2) });
+  const cronly = start('cronly', repos.cronly, 'wrangler.local.toml', base + 2, { DBA_ISSUER: origin(0), APP_ORIGIN: origin(2), LOCAL_JOINED_ORIGINS: JSON.stringify(origins) });
   const subApi = join(repos.subetha, 'workers/api');
   const localBin = join(subApi, 'node_modules/.bin/wrangler');
   await run('subetha migrations', subApi, localBin, ['d1', 'migrations', 'apply', 'DB', '--config', 'wrangler.jsonc', '--local', '--persist-to', join(state, 'subetha'), '--env-file', emptyEnv]);
@@ -124,6 +125,7 @@ try {
   await api(origin(1), `LocalDev ${OWNER}`, '/api/balance/dev-deposit', { amount_cents: 1000 });
   await api(origin(2), `LocalDev ${OWNER}`, '/api/dev/deposit', { amount_microdollars: 5000000 });
   const sub = await api(origin(3), '', '/v1/dev/bootstrap', { secret: 'joined-local-only', handle: 'joinedowner', credit_usd: 5 });
+  await api(origin(0), 'LocalDev operator', '/api/v1/audiences/cronly.org', { revocation_webhook: `${origin(2)}/api/dba/events` }, 'PATCH');
   await link(origin(1), `LocalDev ${OWNER}`, '/api/auth/dba/link');
   await link(origin(2), `LocalDev ${OWNER}`, '/api/dba/link');
   await link(origin(3), `Bearer ${sub.token}`, '/v1/dba/link');
@@ -131,6 +133,7 @@ try {
   const contextPath = join(state, 'context.json');
   await writeFile(contextPath, JSON.stringify(context), { mode: 0o600 });
   await verifyJoinedStack(context);
+  await verifyJoinedJobs(context);
   if (args.includes('--check')) { await stop(); }
   else {
     await api(origin(0), `LocalDev ${OWNER}`, '/api/v1/joined', { sites: Object.keys(origins) });

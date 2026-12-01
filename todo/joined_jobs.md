@@ -39,7 +39,7 @@ not a substitute for finishing J6. Work on main, keep production gates and commi
   Broker material never enters customer secret context; echoed tokens/proofs are scrubbed.
   The measured six writes/18 private calls fit the minimum 20 µ$ signing surcharge, reserved
   before work. Full suite: 1,162 tests; lint and size checks pass. Actual loopback transport
-  mapping for these HTTP jobs is still needed for the real J9 scenario.
+  mapping for these HTTP jobs was added in the J9 acceptance step below.
 - J9: four real Workers, actual OIDC linking and paid joined reads (`4b8dcd0`, `c8759ec`).
   Pinned CI, production deployment and public checks pass. Local navigation stays on loopback.
 
@@ -56,6 +56,19 @@ not a substitute for finishing J6. Work on main, keep production gates and commi
   report their broker receipt. A paginated secrets:write inventory and the rotation API/script
   include retained keys for deleted/unlinked jobs. Rewrap preserves identity and skips keys
   already on the active master. Full suite: 1,195 tests; lint and sizes pass.
+
+- Cronly `6deee15`: job editor controls choose sites, actions/resources, monthly budgets and
+  lifetime; each approval check is quoted and explicit. Interrupted setup reuses its paid id.
+  Cleanup shows retained-key/needs-attention states, approval links are issuer-bound and all
+  metadata is escaped. Run maxima include proof/creator-verification fees. Full 1,195 tests,
+  43 browser tests plus targeted interrupted-setup recovery, lint and sizes pass.
+- Cronly `3a4e7f7`: explicit local transport mapping signs the actual loopback URL while keeping
+  canonical audience checks. Nonces and same-site redirects get fresh proofs; production ignores
+  the map and ordinary/internal HTTP restrictions remain. Full 1,198 tests/lint/sizes pass.
+- J9 `docs/samples/joined-jobs.mjs` passes against all four real Workers: actual signed enrollment
+  and account pin, paid Hashbin upload, topic-restricted Subetha publish, Root renewal/nonces,
+  signed revocation callback and queued self-revocation after deletion. The scenario respects
+  the one-minute job run limit. The launcher and pinned CI run it after the joined-read sample.
 
 Private operations are called only by the trusted Worker coordinator. Never forward public
 JSON into their RPC arguments. Cronly production deployment remains gated.
@@ -115,17 +128,17 @@ blind deny as proof that no credential exists. Prepare safe cancellation/retirem
 including a final poll after ticket expiry and bounded cleanup/owner-attention behavior, or fix
 the upstream decision race while preserving issue's approved 89 µ$ price and cost floor.
 
-## Left
+## Remaining integration work
 
-Finish the job editor UI (explicit site/action/budget consent, quoted approval checks and clear
-retained-key cleanup state) and its browser verification. Automatic renewal/retirement and
-public routes/OpenAPI/master rotation integration are built; do not reopen production gates.
+J6 and its real local J9 scenario are built. Keep the existing Cronly/Subetha production release
+gates. Automatic two-thirds scheduling and bounded duplicate/outage behavior have unit coverage;
+the real local scenario verifies explicit renewal against Root rather than waiting 40 minutes.
 
-The private retention deadline currently covers the requested lifetime plus 71 minutes for an
-unknown start/ticket/clock skew. A paid renewal must extend that deadline/index atomically.
-Retried unknown starts keep their key even after the known credential is revoked. Surface
-needs_attention and retained_until clearly rather than claiming upstream cleanup succeeded.
+Paid renewals extend the retention deadline/index atomically before issuer work. Unknown starts
+retain their keys through the requested lifetime plus 71 minutes. Ambiguous lost renewal replies
+can require reapproval (Root returns superseded); this never creates an automatic new fee or
+silently discards cleanup authority. needs_attention/retained_until remain visible.
 
-Extend the actual four-site J9 scenario with enrollment/approval, real sibling HTTP, nonce,
-renewal, revocation and removal. Keep J5 recurring coverage gated until Cronly legacy
-attribution and Subetha lease/retention/pricing audits are complete. J4 still needs owner D19.
+Keep J5 recurring coverage gated until Cronly legacy attribution/retry costs and Subetha
+lease/retention/pricing audits finish. Extend J9 for the J7 event fabric and remaining J8
+conventions when those land. J4 still needs owner D19. Do not move the shared plan to done.

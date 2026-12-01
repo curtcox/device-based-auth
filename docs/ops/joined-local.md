@@ -53,10 +53,19 @@ revisions and runs this command. The sample verifies actual OIDC links, public d
 four account summaries, a scoped joined-read key, cache behavior, exactly 1¢ per real Hashbin
 refresh, and disabling consent. It also verifies that fictional summaries are disabled.
 
+The launcher then runs [`joined-jobs.mjs`](../samples/joined-jobs.mjs): a real Cronly job's
+server enrollment, pinned owner approval, paid Hashbin upload and topic-scoped Subetha publish,
+Root renewal with nonce handling, signed revocation delivery and queued cleanup after deletion.
+It waits one minute between sibling calls to respect Cronly's normal per-job rate limit.
+Cronly receives the same local origin map; only broker-authenticated sibling actions use it.
+The configured issuer and canonical audience checks still apply, and proofs name the actual
+loopback transport URL. Ordinary HTTP actions cannot use this map to call internal hosts.
+The launcher registers Cronly's local signed revocation webhook on the disposable issuer.
+Neither production nor staging honors the transport override.
+
 To repeat the sample against the running stack, use the `DBA_JOINED_CONTEXT=… node
 docs/samples/joined-stack.mjs` command printed by the launcher. The sample stops sharing at
 the end; enable it again from Sites to continue exploring the dashboard.
 
 Transfers remain unavailable pending D19. Composite-app consent still checks each site's
-recurring-spend readiness; the launcher does not bypass that gate. Delegated job keys and the
-event fabric need their own integration scenarios when those phases are implemented.
+recurring-spend readiness; the launcher does not bypass that gate. The event fabric needs its own integration scenario when that phase is implemented.

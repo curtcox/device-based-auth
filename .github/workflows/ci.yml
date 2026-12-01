@@ -51,17 +51,17 @@ jobs:
       - uses: actions/checkout@v4
         with:
           repository: curtcox/hashbin.org
-          ref: e91726f6840eb5223d8d5e2d5b18c4c50a9c3af5
+          ref: 1ab0c13b3e923b29530f2991aa08f60f9836a493
           path: hashbin.org
       - uses: actions/checkout@v4
         with:
           repository: curtcox/cronly
-          ref: c51c98e7440517181beb82300e3414476933cb15
+          ref: 3a4e7f700868e261af19f740ad96b0309b4bf027
           path: cronly
       - uses: actions/checkout@v4
         with:
           repository: curtcox/subetha
-          ref: 7527c6f4c08db861e62c1b678b1d59e2e412124d
+          ref: 25b4bc13317da848860c2f3dacae9021f3dddd8e
           path: subetha
       - uses: pnpm/action-setup@v4
         with:
