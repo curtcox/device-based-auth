@@ -641,3 +641,11 @@ Production needs: each site's `DBA_EVENTS_KEY` and `SITE_EVENT_KEYS` secrets, an
 setting the hashbin.org and subetha.us audience webhooks (`revocation_webhook`) so consent reaches
 them. Still left: J4 (D19), J5 audit, J8 convergence, more J9 cases (expiry, rotation, outages).
 
+
+Releases (2026-12-01): Cronly production deployed by the manual workflow at `7be5b46` (`/health`
+shows that SHA). Subetha `v0.1.0` was tagged at `13ab822`, but its Deploy job skips both
+environments: GitHub environment `production` lacks `CLOUDFLARE_API_TOKEN`/`CLOUDFLARE_ACCOUNT_ID`
+and `staging` lacks `CLOUDFLARE_API_TOKEN`. "Green" Subetha staging deploys were these skips; the
+live subetha.us and staging.subetha.us predate discovery (`/.well-known/dba-site.json` 404), so DBA
+refuses joined/event consent for subetha.us in production until the owner adds those secrets
+(infra/secrets.md) and redeploys.
