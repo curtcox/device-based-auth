@@ -625,6 +625,6 @@ site). Subetha `98965b3` accepts the 5-minute keyless publish tokens with no dev
 Cronly `8a617fa` produces consented `run.finished`/`run.failed` (`site_event` 51 µ$, staged in
 the settlement commit, one retry). DBA `353d12a` verifies the whole path on four real Workers
 and re-pins CI's joined-stack job, which had failed since `4cd85ec` on outdated sibling pins.
-Still left for J7: account-event producers on all sites, Hashbin content/alias events (its
-fee in whole cents needs an owner price decision: 1¢ is far above cost), Subetha
+Hashbin `7986867` produces consented `content.published` at 1¢ (owner decision 2026-11-30).
+Still left for J7: account-event producers on all sites, Hashbin expiry events, Subetha
 `endpoint.failed`, and DBA cache invalidation. See [joined_events.md](joined_events.md).

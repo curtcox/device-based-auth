@@ -52,10 +52,12 @@ Cronly production is gated; Subetha main is staging and production requires a ta
    `eaf783c`: `site_event` 51 µ$ charged and staged in the run settlement (≤ 50 pending, replay
    stages nothing), queued delivery with a DBA token, signing at delivery, one retry, refusal
    withdraws consent. Real J9 sample `docs/samples/joined-events.mjs` passes on four Workers.
+   Hashbin `7986867`: consented `content.published` at 1¢ (owner-approved 2026-11-30, its smallest
+   ledger unit), staged when the upload is recorded, delivered from the profile alarm.
 3. Remaining producers: account events (`balance.low`, `balance.deposited`, `account.frozen`,
-   `account.link_removed`) on all three sites, Hashbin content/alias events, Subetha
-   `endpoint.failed`; same pattern (consent notice, prepaid outbox, token, one retry). Hashbin and
-   Subetha need the vendored `events.consent` type. Transfers stay reserved pending D19.
+   `account.link_removed`) on all three sites, Hashbin `content.expiring`/`alias.expiring`, Subetha
+   `endpoint.failed`; same pattern (consent notice, prepaid outbox, token, one retry). Subetha needs the
+   vendored `events.consent` type. Transfers stay reserved pending D19.
 4. Verified, replay-safe DBA cache invalidation subscription, and more J9 cases (expiry,
    rotation, revoked links, duplicates, bounded outages).
 
