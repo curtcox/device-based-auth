@@ -81,8 +81,12 @@ async function boundedJson(response, limit) {
 /** No service token goes to an old deployment that might enroll and charge a synthetic device. */
 export async function requireServiceOptIn(env, site, signal, { credentialSpend = false, service = 'joined-view' } = {}) {
   if (env.ENVIRONMENT === 'local' && (env.JOINED_STUBS === 'true' || env.JOINED_FETCH)) return;
+  // An unreachable or failing site is an outage, not a missing opt-in: say so (J9 outage case).
+  let response;
+  try { response = await (env.JOINED_DISCOVERY_FETCH || fetch)(joinedEndpoint(env, site, `https://${site.name}/.well-known/dba-site.json`), { redirect: 'manual', signal }); }
+  catch { assert(false, 'site_unavailable', `${site.name} is unreachable or timed out; try again later`, 503); }
+  if (response.status >= 500) { await response.body?.cancel(); assert(false, 'site_unavailable', `${site.name} is unavailable (${response.status}); try again later`, 503); }
   try {
-    const response = await (env.JOINED_DISCOVERY_FETCH || fetch)(joinedEndpoint(env, site, `https://${site.name}/.well-known/dba-site.json`), { redirect: 'manual', signal });
     if (!response.ok) { await response.body?.cancel(); assert(false, 'service_not_enabled', 'Discovery unavailable', 409); }
     const metadata = await boundedJson(response, 8192);
     assert(metadata.name === site.name && metadata.summary_url === site.summary_url && Array.isArray(metadata.service_tokens) && metadata.service_tokens.includes(service), 'service_not_enabled', 'Service opt-in missing', 409);

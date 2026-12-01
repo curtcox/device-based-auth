@@ -223,3 +223,21 @@ refuses joined/event consent for subetha.us in production until the owner adds t
 - Every J8 row in §11 is now implemented on all four sites. The real J9 stack passes on these
   commits; CI re-pinned. Still left in the plan: J4 (D19), more J9 cases (expiry, rotation, outages).
 
+
+## J9 expiry, rotation and outages (2026-12-01)
+
+- `docs/samples/joined-resilience.mjs`, run by `npm run test:joined` after the other samples. The
+  launcher now generates a disposable issuer key per launch and can stop and restart one Worker
+  on its own state.
+- Expiry: each sibling accepts a current service token and refuses the same token expired, not
+  yet valid, or addressed to another sibling.
+- DBA outage and rotation: with DBA stopped the siblings verify from cached JWKS and status
+  lists; after a restart with a new key first and the old one retired, every sibling accepts the
+  new key (unknown-kid refetch) and the retired one.
+- Sibling outage: discovery failures (network, timeout, 5xx) are now `site_unavailable` (503) on
+  consent and `upstream_error` in the joined view, instead of `service_not_enabled`. A stopped
+  Hashbin shows a stale summary, the outage is cached for 60 s, and it clears on restart.
+- Destination outage: a Cronly `run.failed` event sent while Subetha is down arrives on the
+  one-minute retry, still verifiable.
+- Not covered: key withdrawal (verifiers keep a withdrawn key until their JWKS cache expires,
+  up to an hour). Still left in the plan: J4 (D19).

@@ -8,6 +8,7 @@ import { fileURLToPath } from 'node:url';
 import { verifyJoinedStack } from '../docs/samples/joined-stack.mjs';
 import { verifyJoinedJobs } from '../docs/samples/joined-jobs.mjs';
 import { verifyJoinedEvents } from '../docs/samples/joined-events.mjs';
+import { verifyJoinedResilience } from '../docs/samples/joined-resilience.mjs';
 
 const ROOT = fileURLToPath(new URL('..', import.meta.url));
 const OWNER = 'joined-owner';
@@ -113,19 +114,44 @@ try {
   await writeFile(emptyEnv, '', { mode: 0o600 });
   const common = ['--local', '--env-file', emptyEnv];
   const start = (name, cwd, config, port, vars) => command(name, cwd, join(cwd, 'node_modules/.bin/wrangler'), ['dev', '--config', config, '--port', String(port), '--inspector-port', String(port + 4), '--persist-to', join(state, name), ...common, ...Object.entries(vars).flatMap(([key, value]) => ['--var', `${key}:${value}`])]);
-  const dba = start('dba', repos.dba, 'wrangler.local.toml', base, { APP_ORIGIN: origin(0), ISSUER: origin(0), STATUS_ORIGIN: `${origin(0)}/status`, JOINED_STUBS: 'false', LOCAL_JOINED_ORIGINS: JSON.stringify(origins) });
+  // A disposable issuer key per launch, so the resilience sample can sign test tokens and rotate it.
+  const issuerPair = await crypto.subtle.generateKey({ name: 'ECDSA', namedCurve: 'P-256' }, true, ['sign', 'verify']);
+  const { kty, crv, x, y, d } = await crypto.subtle.exportKey('jwk', issuerPair.privateKey);
+  const issuerKeys = [{ kid: 'joined-local-1', jwk: { kty, crv, x, y, d } }];
+  const workers = {};
+  const launch = (name, cwd, config, port, vars) => { workers[name] = { cwd, config, port, vars, task: start(name, cwd, config, port, vars) }; return workers[name].task; };
+  const health = { dba: '/health', hashbin: '/health', cronly: '/health', subetha: '/v1/status' };
+  // Stop and restart one Worker on its own state, for the outage and rotation cases.
+  const control = {
+    async stop(name) {
+      const { task } = workers[name];
+      try { process.kill(-task.child.pid, 'SIGTERM'); } catch { /* exited */ }
+      const deadline = Date.now() + 5000;
+      while (groupExists(task.child.pid) && Date.now() < deadline) await new Promise(resolve => setTimeout(resolve, 100));
+      if (groupExists(task.child.pid)) { try { process.kill(-task.child.pid, 'SIGKILL'); } catch { /* exited */ } }
+      await new Promise(resolve => setTimeout(resolve, 500));
+    },
+    async start(name, vars = {}) {
+      const worker = workers[name];
+      await unusedPort(worker.port); await unusedPort(worker.port + 4);
+      worker.vars = { ...worker.vars, ...vars };
+      worker.task = start(name, worker.cwd, worker.config, worker.port, worker.vars);
+      await ready(worker.task, `${origin(worker.port - base)}${health[name]}`);
+    }
+  };
+  const dba = launch('dba', repos.dba, 'wrangler.local.toml', base, { APP_ORIGIN: origin(0), ISSUER: origin(0), STATUS_ORIGIN: `${origin(0)}/status`, JOINED_STUBS: 'false', LOCAL_JOINED_ORIGINS: JSON.stringify(origins), ISSUER_KEYS: JSON.stringify(issuerKeys) });
   // cronly needs a site-events key from the running DBA (operator, events:issue) and its own
   // disposable signing key, so DBA starts first.
   await ready(dba, `${origin(0)}/health`);
   const eventsKey = (await api(origin(0), 'LocalDev operator', '/api/v1/keys', { name: 'local site events', scopes: ['events:issue'] })).secret;
   const signing = await crypto.subtle.generateKey({ name: 'ECDSA', namedCurve: 'P-256' }, true, ['sign', 'verify']);
   const siteEventKeys = JSON.stringify([{ kid: 'cronly-local-events', jwk: await crypto.subtle.exportKey('jwk', signing.privateKey) }]);
-  const hashbin = start('hashbin', repos.hashbin, 'wrangler.local.toml', base + 1, { DBA_ISSUER: origin(0), CONTENT_DOMAIN: origin(1), RUN_DOMAIN: `localhost:${base + 1}`, LOG_LEVEL: 'warn' });
-  const cronly = start('cronly', repos.cronly, 'wrangler.local.toml', base + 2, { DBA_ISSUER: origin(0), APP_ORIGIN: origin(2), LOCAL_JOINED_ORIGINS: JSON.stringify(origins), DBA_EVENTS_KEY: eventsKey, SITE_EVENT_KEYS: siteEventKeys });
+  const hashbin = launch('hashbin', repos.hashbin, 'wrangler.local.toml', base + 1, { DBA_ISSUER: origin(0), CONTENT_DOMAIN: origin(1), RUN_DOMAIN: `localhost:${base + 1}`, LOG_LEVEL: 'warn' });
+  const cronly = launch('cronly', repos.cronly, 'wrangler.local.toml', base + 2, { DBA_ISSUER: origin(0), APP_ORIGIN: origin(2), LOCAL_JOINED_ORIGINS: JSON.stringify(origins), DBA_EVENTS_KEY: eventsKey, SITE_EVENT_KEYS: siteEventKeys });
   const subApi = join(repos.subetha, 'workers/api');
   const localBin = join(subApi, 'node_modules/.bin/wrangler');
   await run('subetha migrations', subApi, localBin, ['d1', 'migrations', 'apply', 'DB', '--config', 'wrangler.jsonc', '--local', '--persist-to', join(state, 'subetha'), '--env-file', emptyEnv]);
-  const subetha = start('subetha', subApi, 'wrangler.jsonc', base + 3, { DBA_ISSUER: origin(0), BASE_URL: origin(3), DEV_BOOTSTRAP_SECRET: 'joined-local-only', LOCAL_CRONLY_ORIGIN: origin(2) });
+  const subetha = launch('subetha', subApi, 'wrangler.jsonc', base + 3, { DBA_ISSUER: origin(0), BASE_URL: origin(3), DEV_BOOTSTRAP_SECRET: 'joined-local-only', LOCAL_CRONLY_ORIGIN: origin(2) });
   await Promise.all([ready(dba, `${origin(0)}/health`), ready(hashbin, `${origin(1)}/health`), ready(cronly, `${origin(2)}/health`), ready(subetha, `${origin(3)}/v1/status`)]);
   console.log('Four real local Workers started; fictional joined summaries are disabled.');
   for (const account of [OWNER, 'operator']) await api(origin(0), `LocalDev ${account}`, '/api/v1/dev/deposit', { amount_microdollars: 5000000 });
@@ -136,18 +162,20 @@ try {
   await link(origin(1), `LocalDev ${OWNER}`, '/api/auth/dba/link');
   await link(origin(2), `LocalDev ${OWNER}`, '/api/dba/link');
   await link(origin(3), `Bearer ${sub.token}`, '/v1/dba/link');
-  const context = { dba: origin(0), hashbin: origin(1), cronly: origin(2), subetha: origin(3), owner: OWNER, subetha_account: sub.account_id, subetha_token: sub.token };
+  const context = { dba: origin(0), hashbin: origin(1), cronly: origin(2), subetha: origin(3), owner: OWNER, subetha_account: sub.account_id, subetha_token: sub.token, issuer_keys: issuerKeys };
   const contextPath = join(state, 'context.json');
   await writeFile(contextPath, JSON.stringify(context), { mode: 0o600 });
   await verifyJoinedStack(context);
   await verifyJoinedJobs(context);
   await verifyJoinedEvents(context);
+  await verifyJoinedResilience(context, control);
+  await writeFile(contextPath, JSON.stringify(context), { mode: 0o600 });
   if (args.includes('--check')) { await stop(); }
   else {
     await api(origin(0), `LocalDev ${OWNER}`, '/api/v1/joined', { sites: Object.keys(origins) });
     console.log(`DBA ${origin(0)}/app.html | Hashbin ${origin(1)} | Cronly ${origin(2)} | Subetha ${origin(3)}\nLocalDev user: ${OWNER}\nLocal sample context (mode 0600): ${contextPath}\nRun again: DBA_JOINED_CONTEXT=${contextPath} node docs/samples/joined-stack.mjs\nCtrl-C removes only this stack's disposable state.`);
     await new Promise((resolve, reject) => {
-      for (const task of [dba, hashbin, cronly, subetha]) task.child.once('exit', code => { if (!stopping) reject(new Error(`${task.name} exited (${code}):\n${task.log()}`)); });
+      for (const task of Object.values(workers).map(w => w.task)) task.child.once('exit', code => { if (!stopping) reject(new Error(`${task.name} exited (${code}):\n${task.log()}`)); });
     });
   }
 } catch (error) {

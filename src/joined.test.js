@@ -126,6 +126,20 @@ describe('joined balances (B11 J2/J3)', () => {
     expect(fetcher).toHaveBeenCalledWith('https://hashbin.org/api/dba/summary', expect.objectContaining({ redirect: 'manual' }));
   });
 
+  it('reports an unreachable or failing site as an outage, not a missing opt-in', async () => {
+    env.JOINED_STUBS = 'false'; delete env.JOINED_FETCH;
+    env.JOINED_DISCOVERY_FETCH = vi.fn(async () => { throw new TypeError('connection refused'); });
+    const down = await enable(['hashbin.org']); expect(down.status).toBe(503); expect(down.body.code).toBe('site_unavailable');
+    env.JOINED_DISCOVERY_FETCH.mockImplementation(async () => new Response('busy', { status: 503 }));
+    expect((await enable(['hashbin.org'])).body.code).toBe('site_unavailable');
+    env.JOINED_DISCOVERY_FETCH.mockImplementation(async () => Response.json(siteDiscovery(FIRST_PARTY.find(s => s.name === 'hashbin.org'))));
+    expect((await enable(['hashbin.org'])).status).toBe(200);
+    env.JOINED_FETCH = fetcher; env.ENVIRONMENT = 'production';
+    env.JOINED_DISCOVERY_FETCH.mockImplementation(async () => { throw new TypeError('connection refused'); });
+    expect((await env.ACCOUNTS.objects.get('alice').op_joined_read({ fresh: true }, Date.now())).errors).toContainEqual({ site: 'hashbin.org', code: 'upstream_error' });
+    expect(fetcher).not.toHaveBeenCalled();
+  });
+
   it('refuses unknown, duplicate, empty and non-first-party sites and any widening of service actions', async () => {
     for (const sites of [[], ['evil.example'], ['hashbin.org', 'hashbin.org'], ['devicebasedauth.org']]) expect((await enable(sites)).status).toBe(400);
     expect(fetcher).not.toHaveBeenCalled();

@@ -77,10 +77,28 @@ Cronly receives DBA's signed `events.consent`, a real run against `https://joine
 fails, and the signed event is read back from the Subetha topic and verified against Cronly's
 JWKS. Stopping events withdraws Cronly's consent and a later failure publishes nothing.
 
-To repeat the sample against the running stack, use the `DBA_JOINED_CONTEXT=… node
+Finally, [`joined-resilience.mjs`](../samples/joined-resilience.mjs) covers expiry, rotation and
+outages. Each launch generates a disposable issuer key (passed to DBA as `ISSUER_KEYS` and kept
+in the mode-0600 context file) so the sample can sign service tokens that differ from DBA's own
+in one field:
+- **Expiry:** every sibling accepts a current token and refuses it expired, not yet valid, or
+  addressed to another sibling.
+- **DBA outage and key rotation:** with DBA stopped, the siblings still verify from their cached
+  JWKS and status list. DBA then restarts with a new key first and the old one retired. Every
+  sibling accepts DBA's new-key summary tokens (refetching the JWKS for the unknown `kid`) and
+  still accepts the retired key.
+- **Sibling outage:** with Hashbin stopped, the joined view reports `upstream_error` for it
+  (not `service_not_enabled`), keeps its last summary marked `stale`, caches the outage like a
+  summary, and clears it once Hashbin is back.
+- **Destination outage:** a Cronly `run.failed` event sent while Subetha is stopped arrives on
+  Cronly's retry a minute later, still verifiable.
+
+Withdrawing a compromised key is not covered: verifiers keep trusting it until their JWKS cache
+expires (up to an hour; `docs/ops/issuer-key-compromise.md`).
+
+To repeat the samples against the running stack, use the `DBA_JOINED_CONTEXT=… node
 docs/samples/joined-stack.mjs` command printed by the launcher. The sample stops sharing at
 the end; enable it again from Sites to continue exploring the dashboard.
 
 Transfers remain unavailable pending D19. Composite-app consent still checks each site's
-recurring-spend readiness; the launcher does not bypass that gate. Automatic site producers and
-publish-token consent still need their event-fabric scenarios when those pieces are implemented.
+recurring-spend readiness; the launcher does not bypass that gate.
