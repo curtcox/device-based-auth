@@ -461,3 +461,19 @@ Entries from 2026-11-29 (wave 0 and the start of wave 1) are in
   usage stays the link owner's bill and is not counted. This is what lets a cronly job credential
   (whose grants always carry a finite budget) call the broker. **Next:** cronly accepts
   `devicebasedauth.org` job grants (`dba:models:invoke` only) and the `ai` action on top of it.
+
+- **2026-12-01, cronly `ai` action (VX10 site feature).** Cronly job credentials may now name the
+  `devicebasedauth.org` audience, restricted to `dba:models:invoke` with models as resources. An
+  action `{type:'ai', provider: anthropic|openai|google, model, prompt, system?, max_tokens ≤ 8192,
+  output_schema?, link?, timeout_seconds ≤ 60}` posts the family's own body to the broker with the
+  job's credential and DPoP proof (the job-proof path and 20 µ$ surcharge unchanged; answers capped
+  at 256 KiB so the run price holds). Prompts refuse `secret.*` and `input.*`; the run input goes as
+  a separate block labelled as data. With `output_schema` the vendor's structured output is
+  requested (`output_config.format`, `text.format`, `responseSchema`) and the answer is checked in
+  cronly; refusals, `max_tokens` cut-offs and broker refusals fail the run with their code. Local
+  joined mode maps devicebasedauth.org to a loopback `DBA_ISSUER`. Editor and job-access form
+  support it. Proved on the real four-site stack by `docs/samples/joined-ai.mjs` (`npm run test:joined`,
+  CI, cronly re-pinned): a job enrolls for `gemini/<model>`, the owner approves it on DBA, and the run
+  calls the fake Vertex model through a Google link with schema-checked JSON output, the input as a
+  data block and exactly one `broker_fee`. **Next:** a run against a real link (live-checks);
+  `agent_session` once the broker has a sessions adapter (Managed Agents through an Anthropic link).

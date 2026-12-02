@@ -32,6 +32,7 @@ export async function startSampleVendors({ dbaOrigin, documents = {} }) {
   let runs = 0;
   const chat = [];
   const models = new Map();
+  const modelCalls = [];
 
   const server = createServer(async (req, res) => {
     try {
@@ -57,7 +58,11 @@ export async function startSampleVendors({ dbaOrigin, documents = {} }) {
       const model = rest.join('/').match(/\/publishers\/google\/models\/([^/:]+):generateContent$/)?.[1];
       if (req.method === 'POST' && (host === 'aiplatform.googleapis.com' || host.endsWith('-aiplatform.googleapis.com')) && model) {
         const status = models.get(decodeURIComponent(model)) ?? 200;
-        return send(res, status, status === 200 ? { candidates: [] } : { error: { message: 'Fake model refusal' } }, status === 429 ? { 'Retry-After': '60' } : {});
+        const body = JSON.parse(Buffer.concat(chunks).toString('utf8') || '{}');
+        modelCalls.push({ model: decodeURIComponent(model), body });
+        // JSON when the caller asked for structured output, else plain text (cronly's ai action).
+        const text = body.generationConfig?.responseMimeType === 'application/json' ? '{"label":"ok"}' : 'Fake model answer';
+        return send(res, status, status === 200 ? { candidates: [{ content: { role: 'model', parts: [{ text }] }, finishReason: 'STOP' }] } : { error: { message: 'Fake model refusal' } }, status === 429 ? { 'Retry-After': '60' } : {});
       }
       const headers = {};
       for (let i = 0; i < req.rawHeaders.length; i += 2) headers[req.rawHeaders[i]] = req.rawHeaders[i + 1];
@@ -86,6 +91,8 @@ export async function startSampleVendors({ dbaOrigin, documents = {} }) {
     chat,
     /** Local test control only: no public route can change the fake model's answers. */
     setModelStatus(model, status) { models.set(model, status); },
+    /** The generateContent bodies the fake model received (local test control only). */
+    modelCalls,
     close: () => new Promise(resolve => server.close(resolve))
   };
 }
