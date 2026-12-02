@@ -316,3 +316,18 @@ Earlier entries: [2026-11-29](vendor_integrations_progress_2026-11-29.md) (wave 
   and `IDENTITY_ENDPOINT`/`IDENTITY_HEADER`). Documented `wl.entra` and `wl.google.spiffe_id` in
   `spec/credential.md` §6c. **Next:** `VX6/OA1/OA10` `require.chatgpt_workspace` and client-certificate
   CA binding (`cnf.ca`) behind `chatgpt_mtls`.
+
+- **2026-12-02, client-certificate CA binding (`cnf.ca`) and `require.chatgpt_workspace` (VX6/VX7/OA1/OA10).**
+  Added `require.chatgpt_workspace` (4–128 chars, offline check → `chatgpt_workspace_required` after
+  `org_membership_required`) and optional `cnf.ca` validation on `at+jwt` connector tokens across
+  all three verifiers (`packages/verify`, `packages/verify-python`, `packages/verify-go`), documented
+  in `spec/evaluation.md` and `spec/credential.md` §6d, with six new conformance vectors in
+  `spec/vectors/evaluation.json` (all 244 evaluation cases passing in JS, Python and Go). Added
+  `clientCertFromRequest` (Cloudflare `request.cf.tlsClientAuth`, verified only) and
+  `clientCertMatchesCa` to `@devicebasedauth/verify`: `createVerifier` enforces `cnf.ca` on connector
+  tokens (`401 client_certificate_required` / `client_certificate_mismatch`) and ignores
+  `chatgpt_workspace` on unbound connector calls. `connectorToken` and `signGatewayToken` bind
+  `cnf.ca` for ChatGPT when `chatgpt_mtls` and `CHATGPT_MTLS_CA` are set; `/mcp/all` enforces it
+  on inbound ChatGPT calls while keeping internal gateway → site tokens unbound. **Next:** check in
+  with the owner on Wave 2 foundations (`VX3` `ProviderDO` core + `VX4(a)` routes + `VX10` operator
+  payers) and vendor registrations (`D23`, `D26`, `D29`, `D32`, `D35`).

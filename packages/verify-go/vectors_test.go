@@ -50,6 +50,7 @@ func contextFromVector(c any) Context {
 	ctx.Policy, _ = get(c, "policy")
 	ctx.GateKinds, _ = get(c, "gate_kinds")
 	ctx.Memberships, _ = get(c, "memberships")
+	ctx.ChatgptWorkspace = str(c, "chatgpt_workspace")
 	ctx.Route, _ = get(c, "route")
 	ctx.RouteError, _ = get(c, "route_error")
 	ctx.AddressLists, _ = get(c, "address_lists")

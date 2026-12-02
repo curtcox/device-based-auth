@@ -16,8 +16,9 @@ type orgMember struct {
 type orgSpec struct{ org, group, role *orgMember }
 
 var (
-	orgDigits = regexp.MustCompile(`^[1-9][0-9]{0,19}$`)
-	orgUUID   = regexp.MustCompile(`^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$`)
+	orgDigits            = regexp.MustCompile(`^[1-9][0-9]{0,19}$`)
+	orgUUID              = regexp.MustCompile(`^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$`)
+	chatgptWorkspaceID   = regexp.MustCompile(`^[A-Za-z0-9._-]{4,128}$`)
 	// OrgRequireKeys are the require members that name an organisation, in evaluation order.
 	OrgRequireKeys = []string{"github", "entra", "google", "claude_org", "openai_org"}
 	orgSpecs       = map[string]orgSpec{
@@ -33,6 +34,7 @@ func init() {
 	for _, k := range OrgRequireKeys {
 		requireKeys[k] = true
 	}
+	requireKeys["chatgpt_workspace"] = true
 }
 
 // OrgRequirement is one organisation requirement of a grant, normalised.
@@ -158,4 +160,26 @@ func checkOrgRequirements(require any, ctx Context, reasons *[]string) []OrgRequ
 		}
 	}
 	return required
+}
+
+// validateWorkspaceRequirement validates require.chatgpt_workspace (OA10 §13.2).
+func validateWorkspaceRequirement(require any, path string, errs *[]string) {
+	v, ok := get(require, "chatgpt_workspace")
+	if !ok {
+		return
+	}
+	if s, isString := v.(string); !isString || !chatgptWorkspaceID.MatchString(s) {
+		*errs = append(*errs, path+".chatgpt_workspace must be a ChatGPT workspace id (4–128 characters)")
+	}
+}
+
+// checkWorkspaceRequirement checks require.chatgpt_workspace offline against ctx.ChatgptWorkspace.
+func checkWorkspaceRequirement(require any, ctx Context, reasons *[]string) {
+	want, ok := get(require, "chatgpt_workspace")
+	if !ok {
+		return
+	}
+	if !strictEqual(ctx.ChatgptWorkspace, want) {
+		*reasons = append(*reasons, "chatgpt_workspace_required")
+	}
 }

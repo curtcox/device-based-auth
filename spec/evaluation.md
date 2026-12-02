@@ -198,6 +198,13 @@ Ids are immutable ids, never names or slugs. Each present member is one requirem
   same `role`. A requirement without a role accepts a record with one. If any requirement does not
   hold → `org_membership_required` (once).
 
+**ChatGPT workspace (`require.chatgpt_workspace`, OA10 §13.2).** A string of 4–128 characters
+matching `^[A-Za-z0-9._-]{4,128}$` (anything else is `invalid_grant`). Checked **offline** against
+`context.chatgpt_workspace` (which verifiers populate ONLY from mTLS-verified ChatGPT request
+metadata when a connector token's `cnf.ca` binding passed; never from unauthenticated headers).
+Missing or mismatched → `chatgpt_workspace_required` (reported after `org_membership_required` and
+before `gate_required`).
+
 ### 3.7 Online-only constraints
 
 If a grant would otherwise pass but has `limits.uses`, `require.online: true`,
@@ -235,7 +242,7 @@ Account owners can add gates but never remove an audience's requirement.
 
 Reasons are reported in the order of this document, except that the `net` reasons of §3.10 come
 right after those of `where` (§3.4) and before `limits`; `confirmation_*` come after
-`verified_boot_required`, then `org_membership_required`, then `gate_required`, then `online_required`.
+`verified_boot_required`, then `org_membership_required`, then `chatgpt_workspace_required`, then `gate_required`, then `online_required`.
 
 ### 3.10 `net` (vocabulary 2)
 

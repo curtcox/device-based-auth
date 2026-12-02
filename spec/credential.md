@@ -412,6 +412,15 @@ with a status-list bit, a synthetic `dev_…` subject, no device key, and one gr
 owner allowed. A consent for another site's MCP URL extends the same record; revoking it (one
 Revoke under Credentials, or a refresh token presented twice) ends every site.
 
+**Client-certificate CA binding (`cnf.ca`, VX6/OA1 §6.3).** A connector token (`at+jwt`) MAY carry
+`cnf: { "ca": "<CA identifier>" }` (a non-empty string up to 256 characters naming the expected
+issuing CA's Subject Key Identifier or Distinguished Name; behind `chatgpt_mtls` for ChatGPT).
+Verifiers accepting such a token MUST require a verified mTLS client certificate (e.g. Cloudflare
+`request.cf.tlsClientAuth` with `certPresented === "1"` and `certVerified === "SUCCESS"`) whose
+issuer matches `cnf.ca`, refusing missing or mismatched certificates with 401. Request workspace
+metadata (`openai/organization`) is trusted for `require.chatgpt_workspace` ONLY when this check
+passes.
+
 One consent can cover several sites: the consent screen offers the other first-party sites, and
 those the owner keeps ticked (`also` in `POST /oauth/authorize`, site names) are added to the
 record with their read-only default actions, never narrowing what a site already had. When the

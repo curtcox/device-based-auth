@@ -100,6 +100,7 @@ func ValidateGrant(grant any, path string) []string {
 		}
 		validateGates(require, path+".require", &errs)
 		validateOrgRequirements(require, path+".require", &errs)
+		validateWorkspaceRequirement(require, path+".require", &errs)
 		validateSubjectRequirement(require, path+".require", &errs)
 		if v, ok := get(require, "confirmation"); ok {
 			if _, isBool := v.(bool); !isBool {

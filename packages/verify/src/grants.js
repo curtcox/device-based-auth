@@ -4,7 +4,7 @@
  */
 import { parseCidr, ipInCidr } from './ip.js';
 import { validateNet, netUnknownKeys, checkNetClient, describeNet } from './net.js';
-import { ORG_REQUIRE_KEYS, validateOrgRequirements, checkOrgRequirements, describeOrgRequirements } from './org-requirements.js';
+import { ORG_REQUIRE_KEYS, validateOrgRequirements, checkOrgRequirements, describeOrgRequirements, validateWorkspaceRequirement, checkWorkspaceRequirement, describeWorkspaceRequirement } from './org-requirements.js';
 import { validateSubjectRequirement, describeSubjectRequirement } from './subjects.js';
 import { MODEL_LIMIT_KEYS, validateModelLimits, grantCaveats, describeModelLimits } from './model-limits.js';
 
@@ -28,7 +28,7 @@ const WHERE_KEYS = new Set(['source', 'countries', 'regions', 'areas', 'networks
 const AREA_KEYS = new Set(['lat', 'lon', 'radius_m']);
 const LIMIT_KEYS = new Set(['uses', 'spend_usd_per_month', ...MODEL_LIMIT_KEYS]);
 const USES_KEYS = new Set(['count', 'per']);
-const REQUIRE_KEYS = new Set(['online', 'step_up', 'attestation', 'verified_boot', 'app_ids', 'gates', 'gates_reuse_s', 'confirmation', 'subject', ...ORG_REQUIRE_KEYS]);
+const REQUIRE_KEYS = new Set(['online', 'step_up', 'attestation', 'verified_boot', 'app_ids', 'gates', 'gates_reuse_s', 'confirmation', 'subject', 'chatgpt_workspace', ...ORG_REQUIRE_KEYS]);
 const GATE_ENTRY_KEYS = new Set(['any', 'timeout_s', 'on_timeout']);
 const GATE_ID = /^gate_[A-Za-z0-9]{8,64}$/;
 /** Bounds on gate entries (spec/evaluation.md §3.6). */
@@ -155,6 +155,7 @@ export function validateGrant(grant, path = 'grant') {
     const apps = grant.require.app_ids;
     validateGates(grant.require, `${path}.require`, errors);
     validateOrgRequirements(grant.require, `${path}.require`, errors);
+    validateWorkspaceRequirement(grant.require, `${path}.require`, errors);
     validateSubjectRequirement(grant.require, `${path}.require`, errors);
     if (grant.require.confirmation !== undefined && typeof grant.require.confirmation !== 'boolean') errors.push(`${path}.require.confirmation must be true or false`);
     if (apps !== undefined && !(Array.isArray(apps) && apps.length >= 1 && apps.length <= MAX_APP_IDS && apps.every(a => typeof a === 'string' && a.length <= 200 && (APP_ID.test(a) || ANDROID_APP_ID.test(a))))) errors.push(`${path}.require.app_ids must list 1–${MAX_APP_IDS} app ids (Apple TEAMID.bundle.id, or android:<package>:<signing certificate SHA-256, lowercase hex>)`);
@@ -306,6 +307,7 @@ export function evaluateGrant(grant, context) {
     else if (c.by_timeout !== false && policy?.fail_open === false) reasons.push('confirmation_by_timeout_refused');
   }
   checkOrgRequirements(grant.require, context, reasons, online);
+  checkWorkspaceRequirement(grant.require, context, reasons);
   const gates = grantGates(grant);
   if (policy?.require === true) {
     // Only DBA knows each gate's kind, so a policy that requires gates is checked online; offline
@@ -454,6 +456,7 @@ export function describeGrant(grant) {
   if (grant.require?.gates_reuse_s) parts.push(`one approval covering repeated uses for ${describeSeconds(grant.require.gates_reuse_s)}`);
   if (grant.require?.confirmation) parts.push('only while the device holds a recent confirmation');
   parts.push(...describeOrgRequirements(grant.require));
+  parts.push(...describeWorkspaceRequirement(grant.require));
   parts.push(...describeSubjectRequirement(grant.require));
   if (grant.require?.online) parts.push('checked online with devicebasedauth.org every time');
   return `${parts.join(', ')}.`;

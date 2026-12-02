@@ -16,6 +16,8 @@ import { FIRST_PARTY } from './first-party.js';
 import { siteDiscovery } from './site-discovery.js';
 import { activeSigner, issuerName } from './issuer.js';
 import { signConnectorToken } from '../../packages/verify/src/issuer.js';
+import { flagEnabled } from '../providers/registry.js';
+import { knownClientByCimd } from '../auth/known-clients.js';
 
 /** Connector access tokens last an hour (AN §5.2). */
 export const CONNECTOR_TOKEN_SECONDS = 3600;
@@ -118,19 +120,32 @@ export function connectorScope(record, siteName) {
 }
 
 /**
+ * The mTLS issuing CA to bind into connector/gateway tokens (`cnf.ca`, VX6/OA1 §6.3), or null.
+ * Active only when `chatgpt_mtls` is enabled, `CHATGPT_MTLS_CA` is configured, and the client's
+ * known-client entry declares `binding: "client-certificate"`.
+ */
+export function connectorMtlsCa(env, clientId) {
+  if (!flagEnabled(env, 'chatgpt_mtls')) return null;
+  const ca = typeof env?.CHATGPT_MTLS_CA === 'string' ? env.CHATGPT_MTLS_CA.trim() : '';
+  if (!ca) return null;
+  return knownClientByCimd(clientId)?.binding === 'client-certificate' ? ca : null;
+}
+
+/**
  * Sign an hour's token (or `lifetime` seconds') for one site from a live record. The token carries only that site's
  * grant, the record's status entry and the client that holds it.
  */
-export async function connectorToken(env, account, record, siteName, now = Date.now(), lifetime = CONNECTOR_TOKEN_SECONDS) {
+export async function connectorToken(env, account, record, siteName, now = Date.now(), lifetime = CONNECTOR_TOKEN_SECONDS, { bindCa = true } = {}) {
   assert(record.kind === 'service' && record.purpose === 'connector' && !record.revoked_at && record.exp * 1000 > now && record.aud.includes(siteName), 'invalid_grant', 'This connection was revoked or has expired', 400);
   const site = FIRST_PARTY.find(s => s.name === siteName);
   const grants = record.grants.filter(g => g.actions.every(a => a.startsWith(`${site.namespace}:`)));
   assert(grants.length, 'invalid_grant', 'This connection has no grant for that site', 400);
   const iat = Math.floor(now / 1000);
+  const ca = bindCa ? connectorMtlsCa(env, record.client_id) : null;
   return signConnectorToken({
     iss: issuerName(env), sub: record.device_id, acct: account, aud: [siteName], cid: record.cid, jti: randomId('ctk'),
     iat, nbf: iat, exp: Math.min(record.exp, iat + lifetime), ver: 1,
-    svc: 'connector', client_id: record.client_id, device: { name: record.device.name, kind: 'connector' }, grants,
+    svc: 'connector', client_id: record.client_id, ...(ca ? { cnf: { ca } } : {}), device: { name: record.device.name, kind: 'connector' }, grants,
     status: { status_list: { uri: record.status.uri, idx: record.status.idx } }
   }, await activeSigner(env));
 }

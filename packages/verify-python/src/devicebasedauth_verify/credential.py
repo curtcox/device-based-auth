@@ -12,7 +12,7 @@ import time
 from collections import OrderedDict
 
 from . import _js
-from ._js import get, is_safe_integer
+from ._js import MISSING, get, is_object, is_safe_integer
 from .grants import VOCABULARY_VERSIONS, grants_need_version2, validate_grants
 from .status_list import MAX_STATUS_INDEX
 from .subjects import validate_subject_claims
@@ -102,6 +102,11 @@ def validate_credential_payload(payload: dict, typ: str = CREDENTIAL_TYP) -> lis
             errors.append("client_id is missing or malformed")
         if isinstance(aud, list) and len(aud) != 1:
             errors.append("aud must name exactly one audience")
+        cnf = get(payload, "cnf")
+        if cnf is not MISSING:
+            ca = get(cnf, "ca")
+            if not is_object(cnf) or not isinstance(ca, str) or not ca or len(ca) > 256:
+                errors.append("cnf.ca must be a non-empty string (at most 256 characters)")
     grant_errors = validate_grants(get(payload, "grants"))
     errors.extend(grant_errors)
     if not grant_errors:

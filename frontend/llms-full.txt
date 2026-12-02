@@ -750,6 +750,15 @@ with a status-list bit, a synthetic `dev_…` subject, no device key, and one gr
 owner allowed. A consent for another site's MCP URL extends the same record; revoking it (one
 Revoke under Credentials, or a refresh token presented twice) ends every site.
 
+**Client-certificate CA binding (`cnf.ca`, VX6/OA1 §6.3).** A connector token (`at+jwt`) MAY carry
+`cnf: { "ca": "<CA identifier>" }` (a non-empty string up to 256 characters naming the expected
+issuing CA's Subject Key Identifier or Distinguished Name; behind `chatgpt_mtls` for ChatGPT).
+Verifiers accepting such a token MUST require a verified mTLS client certificate (e.g. Cloudflare
+`request.cf.tlsClientAuth` with `certPresented === "1"` and `certVerified === "SUCCESS"`) whose
+issuer matches `cnf.ca`, refusing missing or mismatched certificates with 401. Request workspace
+metadata (`openai/organization`) is trusted for `require.chatgpt_workspace` ONLY when this check
+passes.
+
 One consent can cover several sites: the consent screen offers the other first-party sites, and
 those the owner keeps ticked (`also` in `POST /oauth/authorize`, site names) are added to the
 record with their read-only default actions, never narrowing what a site already had. When the
@@ -1107,6 +1116,13 @@ Ids are immutable ids, never names or slugs. Each present member is one requirem
   same `role`. A requirement without a role accepts a record with one. If any requirement does not
   hold → `org_membership_required` (once).
 
+**ChatGPT workspace (`require.chatgpt_workspace`, OA10 §13.2).** A string of 4–128 characters
+matching `^[A-Za-z0-9._-]{4,128}$` (anything else is `invalid_grant`). Checked **offline** against
+`context.chatgpt_workspace` (which verifiers populate ONLY from mTLS-verified ChatGPT request
+metadata when a connector token's `cnf.ca` binding passed; never from unauthenticated headers).
+Missing or mismatched → `chatgpt_workspace_required` (reported after `org_membership_required` and
+before `gate_required`).
+
 ### 3.7 Online-only constraints
 
 If a grant would otherwise pass but has `limits.uses`, `require.online: true`,
@@ -1144,7 +1160,7 @@ Account owners can add gates but never remove an audience's requirement.
 
 Reasons are reported in the order of this document, except that the `net` reasons of §3.10 come
 right after those of `where` (§3.4) and before `limits`; `confirmation_*` come after
-`verified_boot_required`, then `org_membership_required`, then `gate_required`, then `online_required`.
+`verified_boot_required`, then `org_membership_required`, then `chatgpt_workspace_required`, then `gate_required`, then `online_required`.
 
 ### 3.10 `net` (vocabulary 2)
 

@@ -16,7 +16,8 @@ import { verifyToken } from '../auth/tokens.js';
 import { FIRST_PARTY } from './first-party.js';
 import { siteDiscovery } from './site-discovery.js';
 import { joinedEndpoint } from './joined-local-origins.js';
-import { connectorToken } from './connectors.js';
+import { connectorToken, connectorMtlsCa } from './connectors.js';
+import { clientCertFromRequest, clientCertMatchesCa } from '../../packages/verify/src/verifier.js';
 import { GATEWAY_SITE_TOOLS } from './gateway-tools.js';
 
 export const GATEWAY_TOKEN_SECONDS = 3600;
@@ -104,15 +105,18 @@ export function gatewayPolicy(host) {
 export async function signGatewayToken(env, account, record, clientId) {
   const signer = await activeSigner(env); const now = Math.floor(Date.now() / 1000);
   const exp = Math.min(record.exp, now + GATEWAY_TOKEN_SECONDS);
-  const token = await signJws({ typ: 'at+jwt', kid: signer.kid }, { iss: issuerName(env), sub: account, aud: gatewayResource(env), client_id: clientId.slice(0, 512), cid: record.cid, iat: now, exp, jti: randomId('gtk') }, signer.key);
+  const ca = connectorMtlsCa(env, clientId);
+  const token = await signJws({ typ: 'at+jwt', kid: signer.kid }, { iss: issuerName(env), sub: account, aud: gatewayResource(env), client_id: clientId.slice(0, 512), cid: record.cid, ...(ca ? { cnf: { ca } } : {}), iat: now, exp, jti: randomId('gtk') }, signer.key);
   return { token, expires_in: exp - now };
 }
 
 /**
- * Who calls the gateway: { account, cid, client? } for a gateway access token, { account, cid,
- * key } for an agent key (its hash is checked against the record), or null.
+ * Who calls the gateway: { account, cid, client?, mtls_ca? } for a gateway access token,
+ * { account, cid, key } for an agent key (its hash is checked against the record), or null.
+ * When a gateway token carries `cnf.ca` (VX6/OA1 §6.3), the request must present a verified
+ * mTLS client certificate chained to that CA.
  */
-export async function gatewayCaller(env, header) {
+export async function gatewayCaller(env, header, request) {
   if (!header?.startsWith('Bearer ')) return null;
   const token = header.slice(7).trim();
   if (token.startsWith(AGENT_KEY_PREFIX)) {
@@ -126,6 +130,10 @@ export async function gatewayCaller(env, header) {
     p = key ? (await verifyJws(token, key)).payload : null;
   } catch { p = null; }
   if (!p || p.iss !== issuerName(env) || p.aud !== gatewayResource(env) || !(p.exp > Date.now() / 1000) || typeof p.sub !== 'string' || typeof p.cid !== 'string') return null;
+  if (p.cnf?.ca !== undefined) {
+    if (!clientCertMatchesCa(clientCertFromRequest(request), p.cnf.ca)) return null;
+    return { account: p.sub, cid: p.cid, client: p.client_id, mtls_ca: p.cnf.ca };
+  }
   return { account: p.sub, cid: p.cid, client: p.client_id };
 }
 
@@ -157,7 +165,8 @@ const failure = message => ({ content: [{ type: 'text', text: JSON.stringify({ e
  */
 export async function callSiteTool(env, account, record, tool, args) {
   const site = FIRST_PARTY.find(s => s.name === tool.site);
-  const token = await connectorToken(env, account, record, site.name, Date.now(), GATEWAY_SITE_TOKEN_SECONDS);
+  // The gateway already verified any inbound mTLS CA binding; internal gateway -> site calls do not forward client certs.
+  const token = await connectorToken(env, account, record, site.name, Date.now(), GATEWAY_SITE_TOKEN_SECONDS, { bindCa: false });
   const controller = new AbortController(); const timer = setTimeout(() => controller.abort(), SITE_TIMEOUT_MS);
   try {
     const response = await (env.GATEWAY_FETCH || fetch)(joinedEndpoint(env, site, siteDiscovery(site).mcp_url), {

@@ -35,7 +35,7 @@ export function gatewayResourceMetadata(env) {
 export async function gateway(request, env) {
   const origin = request.headers.get('Origin'); assert(!origin || origin === env.APP_ORIGIN, 'invalid_origin', 'Origin is not allowed', 403);
   const header = request.headers.get('Authorization');
-  const caller = await gatewayCaller(env, header);
+  const caller = await gatewayCaller(env, header, request);
   if (!caller) return unauthorized(env, Boolean(header));
   const message = await readJson(request, 65536);
   assert(message.jsonrpc === '2.0' && typeof message.method === 'string', 'invalid_rpc', 'Invalid JSON-RPC message');

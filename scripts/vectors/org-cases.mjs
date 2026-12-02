@@ -55,3 +55,14 @@ orgCases.push(
   ['require.subject uses provider ids, not requirement names', subj(['entra']), ctx(), false, null, [['invalid_grant']]],
   ['require.subject must be a list', subj('github'), ctx(), false, null, [['invalid_grant']]]
 );
+
+// require.chatgpt_workspace (OA10 §13.2): offline check against mTLS-verified workspace metadata.
+const ws = chatgpt_workspace => [{ actions: W, require: { chatgpt_workspace } }];
+orgCases.push(
+  ['chatgpt_workspace allows offline when workspace matches', ws('org-Ws123456'), ctx({ chatgpt_workspace: 'org-Ws123456' }), true, 0, [[]]],
+  ['chatgpt_workspace denies offline when missing', ws('org-Ws123456'), ctx(), false, null, [['chatgpt_workspace_required']]],
+  ['chatgpt_workspace denies when another workspace is presented', ws('org-Ws123456'), ctx({ chatgpt_workspace: 'org-Other999' }), false, null, [['chatgpt_workspace_required']]],
+  ['chatgpt_workspace reason comes after org_membership_required', [{ actions: W, require: { github: { org_id: ORG }, chatgpt_workspace: 'org-Ws123456' } }], ctx({ online: true }), false, null, [['org_membership_required', 'chatgpt_workspace_required']]],
+  ['chatgpt_workspace rejects short or non-string ids', ws('bad'), ctx({ chatgpt_workspace: 'bad' }), false, null, [['invalid_grant']]],
+  ['chatgpt_workspace rejects whitespace', ws('org with space'), ctx({ chatgpt_workspace: 'org with space' }), false, null, [['invalid_grant']]]
+);

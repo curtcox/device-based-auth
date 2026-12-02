@@ -157,6 +157,8 @@ type Context struct {
 	// Memberships lists the account's organisation memberships ([{provider, org, group?, role?,
 	// member}]); only devicebasedauth.org knows them (online).
 	Memberships any
+	// ChatgptWorkspace is the mTLS-verified ChatGPT workspace id (`openai/organization`), or "".
+	ChatgptWorkspace string
 
 	// What the verifier resolved for the net constraint (spec/evaluation.md §3.10), as parsed
 	// JSON. The observed round-trip time is Location.Network.RttMs.
@@ -400,6 +402,7 @@ func EvaluateGrant(grant any, ctx Context) GrantResult {
 		}
 	}
 	online.Orgs = checkOrgRequirements(require, ctx, &reasons)
+	checkWorkspaceRequirement(require, ctx, &reasons)
 	gates := GrantGates(grant)
 	if requireGates, _ := get(policy, "require"); strictEqual(requireGates, true) {
 		// Only DBA knows each gate's kind, so a policy that requires gates is checked online;

@@ -14,6 +14,7 @@ from ._js import MISSING, get, is_object, is_safe_integer
 
 _DIGITS = re.compile(r"[1-9][0-9]{0,19}")
 _UUID = re.compile(r"[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}")
+_CHATGPT_WORKSPACE = re.compile(r"[A-Za-z0-9._-]{4,128}", re.ASCII)
 
 #: provider -> {"org"|"group"|"role": (member name, pattern, what it must be)}
 ORG_REQUIREMENTS = {
@@ -91,3 +92,21 @@ def check_org_requirements(require, context, reasons, online) -> None:
     memberships = memberships if isinstance(memberships, list) else []
     if not all(any(membership_satisfies(m, r) for m in memberships) for r in required):
         reasons.append("org_membership_required")
+
+
+def validate_workspace_requirement(require, path, errors) -> None:
+    """Validate ``require.chatgpt_workspace`` (OA10 §13.2)."""
+    value = get(require, "chatgpt_workspace")
+    if value is MISSING:
+        return
+    if not (isinstance(value, str) and _CHATGPT_WORKSPACE.fullmatch(value)):
+        errors.append(f"{path}.chatgpt_workspace must be a ChatGPT workspace id (4–128 characters)")
+
+
+def check_workspace_requirement(require, context, reasons) -> None:
+    """Check ``require.chatgpt_workspace`` offline against mTLS-verified ``context['chatgpt_workspace']``."""
+    want = get(require, "chatgpt_workspace")
+    if want is MISSING:
+        return
+    if not _js.strict_eq(get(context, "chatgpt_workspace"), want):
+        reasons.append("chatgpt_workspace_required")

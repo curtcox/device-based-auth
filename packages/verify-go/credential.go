@@ -142,6 +142,13 @@ func ValidateCredentialPayload(payload *Object, typ string) []string {
 		if ok && len(audList) != 1 {
 			errs = append(errs, "aud must name exactly one audience")
 		}
+		if cnf, hasCnf := payload.Get("cnf"); hasCnf {
+			_, cnfObj := asObject(cnf)
+			ca, _ := get(cnf, "ca")
+			if s, isStr := ca.(string); !cnfObj || !isStr || s == "" || len(s) > 256 {
+				errs = append(errs, "cnf.ca must be a non-empty string (at most 256 characters)")
+			}
+		}
 	}
 	grants, _ := payload.Get("grants")
 	grantErrs := ValidateGrants(grants)

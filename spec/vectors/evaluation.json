@@ -8335,6 +8335,169 @@
           ]
         ]
       }
+    },
+    {
+      "name": "chatgpt_workspace allows offline when workspace matches",
+      "grants": [
+        {
+          "actions": [
+            "hashbin:content:write"
+          ],
+          "require": {
+            "chatgpt_workspace": "org-Ws123456"
+          }
+        }
+      ],
+      "context": {
+        "now": 1795017600,
+        "action": "hashbin:content:write",
+        "chatgpt_workspace": "org-Ws123456"
+      },
+      "expected": {
+        "allow": true,
+        "grant_index": 0,
+        "reasons": [
+          []
+        ]
+      }
+    },
+    {
+      "name": "chatgpt_workspace denies offline when missing",
+      "grants": [
+        {
+          "actions": [
+            "hashbin:content:write"
+          ],
+          "require": {
+            "chatgpt_workspace": "org-Ws123456"
+          }
+        }
+      ],
+      "context": {
+        "now": 1795017600,
+        "action": "hashbin:content:write"
+      },
+      "expected": {
+        "allow": false,
+        "grant_index": null,
+        "reasons": [
+          [
+            "chatgpt_workspace_required"
+          ]
+        ]
+      }
+    },
+    {
+      "name": "chatgpt_workspace denies when another workspace is presented",
+      "grants": [
+        {
+          "actions": [
+            "hashbin:content:write"
+          ],
+          "require": {
+            "chatgpt_workspace": "org-Ws123456"
+          }
+        }
+      ],
+      "context": {
+        "now": 1795017600,
+        "action": "hashbin:content:write",
+        "chatgpt_workspace": "org-Other999"
+      },
+      "expected": {
+        "allow": false,
+        "grant_index": null,
+        "reasons": [
+          [
+            "chatgpt_workspace_required"
+          ]
+        ]
+      }
+    },
+    {
+      "name": "chatgpt_workspace reason comes after org_membership_required",
+      "grants": [
+        {
+          "actions": [
+            "hashbin:content:write"
+          ],
+          "require": {
+            "github": {
+              "org_id": "9919"
+            },
+            "chatgpt_workspace": "org-Ws123456"
+          }
+        }
+      ],
+      "context": {
+        "now": 1795017600,
+        "action": "hashbin:content:write",
+        "online": true
+      },
+      "expected": {
+        "allow": false,
+        "grant_index": null,
+        "reasons": [
+          [
+            "org_membership_required",
+            "chatgpt_workspace_required"
+          ]
+        ]
+      }
+    },
+    {
+      "name": "chatgpt_workspace rejects short or non-string ids",
+      "grants": [
+        {
+          "actions": [
+            "hashbin:content:write"
+          ],
+          "require": {
+            "chatgpt_workspace": "bad"
+          }
+        }
+      ],
+      "context": {
+        "now": 1795017600,
+        "action": "hashbin:content:write",
+        "chatgpt_workspace": "bad"
+      },
+      "expected": {
+        "allow": false,
+        "grant_index": null,
+        "reasons": [
+          [
+            "invalid_grant"
+          ]
+        ]
+      }
+    },
+    {
+      "name": "chatgpt_workspace rejects whitespace",
+      "grants": [
+        {
+          "actions": [
+            "hashbin:content:write"
+          ],
+          "require": {
+            "chatgpt_workspace": "org with space"
+          }
+        }
+      ],
+      "context": {
+        "now": 1795017600,
+        "action": "hashbin:content:write",
+        "chatgpt_workspace": "org with space"
+      },
+      "expected": {
+        "allow": false,
+        "grant_index": null,
+        "reasons": [
+          [
+            "invalid_grant"
+          ]
+        ]
+      }
     }
   ]
 }
