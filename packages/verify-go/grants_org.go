@@ -16,9 +16,9 @@ type orgMember struct {
 type orgSpec struct{ org, group, role *orgMember }
 
 var (
-	orgDigits            = regexp.MustCompile(`^[1-9][0-9]{0,19}$`)
-	orgUUID              = regexp.MustCompile(`^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$`)
-	chatgptWorkspaceID   = regexp.MustCompile(`^[A-Za-z0-9._-]{4,128}$`)
+	orgDigits          = regexp.MustCompile(`^[1-9][0-9]{0,19}$`)
+	orgUUID            = regexp.MustCompile(`^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$`)
+	chatgptWorkspaceID = regexp.MustCompile(`^[A-Za-z0-9._-]{4,128}$`)
 	// OrgRequireKeys are the require members that name an organisation, in evaluation order.
 	OrgRequireKeys = []string{"github", "entra", "google", "claude_org", "openai_org"}
 	orgSpecs       = map[string]orgSpec{

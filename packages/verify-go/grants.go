@@ -31,11 +31,11 @@ var UsePeriods = []string{"minute", "hour", "day", "month", "total"}
 var Limits = struct{ Grants, Actions, Resources, Windows, Places, Networks, ResourceLength int }{32, 64, 64, 16, 64, 64, 256}
 
 var (
-	grantKeys     = keySet("actions", "resources", "when", "where", "net", "limits", "require")
-	whenKeys      = keySet("tz", "windows", "not_before", "not_after")
-	windowKeys    = keySet("days", "from", "to")
-	whereKeys     = keySet("source", "countries", "regions", "areas", "networks")
-	areaKeys      = keySet("lat", "lon", "radius_m")
+	grantKeys         = keySet("actions", "resources", "when", "where", "net", "limits", "require")
+	whenKeys          = keySet("tz", "windows", "not_before", "not_after")
+	windowKeys        = keySet("days", "from", "to")
+	whereKeys         = keySet("source", "countries", "regions", "areas", "networks")
+	areaKeys          = keySet("lat", "lon", "radius_m")
 	limitKeys         = keySet("uses", "spend_usd_per_month", "max_output_tokens", "payers", "links", "tools")
 	brokerPayers      = []string{"linked", "link", "balance"}
 	brokerServerTools = []string{"web_search", "web_fetch", "code_execution", "file_search", "image_generation"}
@@ -43,10 +43,10 @@ var (
 	grantToolFunction = regexp.MustCompile(`^function:[A-Za-z0-9_.-]{1,128}$`)
 	maxGrantLinks     = 16
 	maxGrantTools     = 64
-	usesKeys      = keySet("count", "per")
-	requireKeys   = keySet("online", "step_up", "attestation", "verified_boot", "app_ids", "gates", "gates_reuse_s", "confirmation")
-	gateEntryKeys = keySet("any", "timeout_s", "on_timeout")
-	gateIDPattern = regexp.MustCompile(`^gate_[A-Za-z0-9]{8,64}$`)
+	usesKeys          = keySet("count", "per")
+	requireKeys       = keySet("online", "step_up", "attestation", "verified_boot", "app_ids", "gates", "gates_reuse_s", "confirmation")
+	gateEntryKeys     = keySet("any", "timeout_s", "on_timeout")
+	gateIDPattern     = regexp.MustCompile(`^gate_[A-Za-z0-9]{8,64}$`)
 
 	maxAppIDs = 16
 
