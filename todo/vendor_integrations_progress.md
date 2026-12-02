@@ -465,3 +465,13 @@ Entries from 2026-11-29 (wave 0 and the start of wave 1) are in
   `frontend/docs/agents.html` with recipes for OpenAI Responses API remote MCP, Microsoft Foundry
   Agent Service + Azure Key Vault, Google ADK `McpToolset`, and AppSheet webhooks. **Next:**
   remaining Wave 2/3 items as vendor registrations (D23, D26, D29, D32, D35) and live checks land.
+
+- **2026-12-02, OpenAI Realtime secrets and Anthropic usage reads on links (VX10/OA11/AN §11.2).**
+  Added `POST /api/v1/openai/realtime/client_secrets` (family `openai-realtime`, OpenAI link
+  operation `realtime`, TTL 10–120 s, per-account `OpenAI-Safety-Identifier` header, enforcing
+  `openai-realtime/<model>` grants plus `max_output_tokens` including `"inf"`, `payers`, `links`,
+  `tools` and monthly spend) and `GET /api/v1/claude/usage` (family `claude-usage`, Anthropic link
+  operation `usage`, `links:read`, supporting `report=messages|cost` with validated ISO UTC and
+  `group_by` parameters). Both share the `broker_fee` (20 µ$, D37) path and pass DO request and
+  row-write bounds in `src/broker-extras.test.js`. **Next:** Looker Studio community connector
+  package (`VX8/GO9`) and Firebase Identity Platform OIDC CI sample (`GO11`).

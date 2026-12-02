@@ -100,6 +100,32 @@ export const FAMILIES = Object.freeze({
       }
     }
   },
+  // OpenAI Realtime ephemeral client secrets (VX10/OA11): TTL ≤ 120 s, through an OpenAI link's
+  // `realtime` operation, with per-account OpenAI-Safety-Identifier. Grant resources: openai-realtime/<model>.
+  'openai-realtime': {
+    vendor: 'openai', noun: 'OpenAI Realtime client secrets',
+    routes: {
+      openai: {
+        operation: 'realtime',
+        serves: () => true,
+        url: () => 'https://api.openai.com/v1/realtime/client_secrets',
+        headers: (token, _request, safetyIdentifier) => ({ Authorization: `Bearer ${token}`, 'OpenAI-Safety-Identifier': safetyIdentifier })
+      }
+    }
+  },
+  // Anthropic usage & cost reports (VX10 spend rows, AN §11.2): read-only organization spend
+  // through an Anthropic link's `usage` operation.
+  'claude-usage': {
+    vendor: 'anthropic', noun: 'Anthropic usage reports',
+    routes: {
+      anthropic: {
+        operation: 'usage',
+        serves: () => true,
+        url: (_link, query) => `https://api.anthropic.com/v1/organizations/${query.endpoint}?${query.params}`,
+        headers: (token, request) => ({ Authorization: `Bearer ${token}`, 'anthropic-version': versionHeader(request) })
+      }
+    }
+  },
   // Managed Agents sessions (VX10 sessions adapter, AN §13.1): agents the user made in their own
   // Anthropic organization, run through an Anthropic link's `agents` operation. Only Anthropic
   // serves them (not Vertex or Foundry). Grant resources name agents: claude-agents/<agent id>.

@@ -13,6 +13,12 @@ export function brokerSummary(route) {
       return `Vertex AI Gemini generateContent broker (VX10) through a Google link (project_id+region). Body includes model, stream?, generationConfig.maxOutputTokens (1–64,000) and optional link (lnk_…). ${GRANT_RULES}`;
     }
   }
+  if (route.handler === 'broker-realtime') {
+    return 'Mint an ephemeral OpenAI Realtime client secret (VX10/OA11, TTL 10–120 s) through an OpenAI link with the realtime operation, injecting per-account OpenAI-Safety-Identifier. Device grants name openai-realtime/<model> and enforce max_output_tokens, payers, links, tools and spend. Charges broker_fee (D37).';
+  }
+  if (route.handler === 'broker-usage') {
+    return 'Read Anthropic organization usage (?report=messages, default) or cost (?report=cost) through a live Anthropic link allowing the usage operation (VX10 spend rows). Query: starting_at (ISO UTC), ending_at?, bucket_width?, group_by?, limit? (1–31), page?, link?. Needs links:read; charges broker_fee (D37).';
+  }
   if (route.handler === 'broker-follow-up') {
     if (route.method === 'GET') return 'Retrieve a background OpenAI response made through the broker in the last 30 days (VX10); ?stream=true&starting_after=N resumes events. Uses the original link and model grant (models:invoke, limits.links/payers/spend). Charges broker_fee (D37).';
     if (route.method === 'POST') return 'Cancel a background OpenAI response made through the broker in the last 30 days (VX10), using the original link and model grant. Charges broker_fee (D37).';

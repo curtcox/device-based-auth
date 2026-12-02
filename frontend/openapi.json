@@ -8154,6 +8154,59 @@
 				"x-billable": "broker_fee"
 			}
 		},
+		"/api/v1/openai/realtime/client_secrets": {
+			"post": {
+				"operationId": "post_api_v1_openai_realtime_client_secrets",
+				"summary": "Mint an ephemeral OpenAI Realtime client secret (VX10/OA11, TTL 10–120 s) through an OpenAI link with the realtime operation, injecting per-account OpenAI-Safety-Identifier. Device grants name openai-realtime/<model> and enforce max_output_tokens, payers, links, tools and spend. Charges broker_fee (D37).",
+				"x-access": "authenticated",
+				"security": [
+					{
+						"Session": []
+					},
+					{
+						"ApiKey": []
+					},
+					{
+						"DeviceCredential": []
+					}
+				],
+				"parameters": [
+					{
+						"$ref": "#/components/parameters/DryRun"
+					}
+				],
+				"responses": {
+					"200": {
+						"$ref": "#/components/responses/Billed"
+					},
+					"400": {
+						"$ref": "#/components/responses/E400"
+					},
+					"401": {
+						"$ref": "#/components/responses/E401"
+					},
+					"402": {
+						"$ref": "#/components/responses/E402"
+					},
+					"403": {
+						"$ref": "#/components/responses/E403"
+					},
+					"404": {
+						"$ref": "#/components/responses/E404"
+					},
+					"409": {
+						"$ref": "#/components/responses/E409"
+					},
+					"429": {
+						"$ref": "#/components/responses/E429"
+					},
+					"503": {
+						"$ref": "#/components/responses/E503"
+					}
+				},
+				"x-billable": "broker_fee"
+			}
+		},
 		"/api/v1/openai/responses/{id}": {
 			"get": {
 				"operationId": "get_api_v1_openai_responses_id",
@@ -8385,6 +8438,49 @@
 						"$ref": "#/components/responses/E503"
 					}
 				},
+				"x-billable": "broker_fee"
+			}
+		},
+		"/api/v1/claude/usage": {
+			"get": {
+				"operationId": "get_api_v1_claude_usage",
+				"summary": "Read Anthropic organization usage (?report=messages, default) or cost (?report=cost) through a live Anthropic link allowing the usage operation (VX10 spend rows). Query: starting_at (ISO UTC), ending_at?, bucket_width?, group_by?, limit? (1–31), page?, link?. Needs links:read; charges broker_fee (D37).",
+				"x-access": "links:read",
+				"parameters": [
+					{
+						"$ref": "#/components/parameters/DryRun"
+					}
+				],
+				"responses": {
+					"200": {
+						"$ref": "#/components/responses/Billed"
+					},
+					"400": {
+						"$ref": "#/components/responses/E400"
+					},
+					"401": {
+						"$ref": "#/components/responses/E401"
+					},
+					"402": {
+						"$ref": "#/components/responses/E402"
+					},
+					"403": {
+						"$ref": "#/components/responses/E403"
+					},
+					"404": {
+						"$ref": "#/components/responses/E404"
+					},
+					"409": {
+						"$ref": "#/components/responses/E409"
+					},
+					"429": {
+						"$ref": "#/components/responses/E429"
+					},
+					"503": {
+						"$ref": "#/components/responses/E503"
+					}
+				},
+				"description": "Requires scope `links:read` (API key), a signed-in session, or a device credential with `dba:links:read`.",
 				"x-billable": "broker_fee"
 			}
 		},

@@ -55,7 +55,7 @@ const ERROR_RESPONSES = {
 
 const SUCCESS = { description: 'Success. Every JSON response includes cost_microdollars.', content: { 'application/json': { schema: { type: 'object', properties: { cost_microdollars: money } } } } };
 
-const BROKER_HANDLERS = new Set(['broker', 'broker-follow-up', 'broker-session-create', 'broker-session-read']);
+const BROKER_HANDLERS = new Set(['broker', 'broker-realtime', 'broker-usage', 'broker-follow-up', 'broker-session-create', 'broker-session-read']);
 
 function routeSummary(route) {
   if (route.handler === 'links') return linkSummary(route);
