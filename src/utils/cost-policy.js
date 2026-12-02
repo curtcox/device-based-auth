@@ -227,6 +227,8 @@ export const OPERATIONS = Object.freeze({
   // An OpenAI background response adds one operation remembering its link and model (a row, at
   // most one expired row dropped, kept 30 days: ~0.2 KB-month); retrieving, cancelling or
   // deleting one adds reading that row and, on delete, forgetting it (two more operations).
+  // A Managed Agents session (claude-agents) is remembered the same way when started, and each read
+  // of it or its events reads that row: the same bounds.
   // Observing a 401/403/429 adds one account operation with a link state and audit write; a
   // successful retry may clear its vendor-limit marker. Optional events prepay provider_event.
   // A device credential whose grant caps its spend reads its record twice (before the exchange and

@@ -477,3 +477,15 @@ Entries from 2026-11-29 (wave 0 and the start of wave 1) are in
   calls the fake Vertex model through a Google link with schema-checked JSON output, the input as a
   data block and exactly one `broker_fee`. **Next:** a run against a real link (live-checks);
   `agent_session` once the broker has a sessions adapter (Managed Agents through an Anthropic link).
+
+- **2026-12-01, Managed Agents sessions on the broker (VX10 sessions adapter).** `POST
+  /api/v1/claude/sessions` starts a session of one of the user's own agents through an Anthropic
+  link's `agents` operation (family `claude-agents`; Vertex and Foundry do not serve it);
+  `GET …/:id` and `GET …/:id/events` (`limit`, `page` only) read it through the same link and
+  grant, remembered 30 days like background responses. Access is `models:invoke`, a device grant
+  naming agents as resources (`claude-agents/agent_…`); model grants do not reach agents. Per-session
+  agent overrides, `vault_ids`, `resources` and unknown members are refused before any charge;
+  `initial_events` only `user.message`/`user.define_outcome`; `budget` passed through. Each call is
+  one `broker_fee`, capped by credential and link caps as other broker calls. The OpenAPI file now
+  shares its `dry_run` and `Idempotency-Key` parameters as components (it had reached its 256 KiB
+  limit). Anthropic links stay behind `anthropic_wif` until the live check.

@@ -709,14 +709,7 @@
 				],
 				"parameters": [
 					{
-						"name": "dry_run",
-						"in": "query",
-						"schema": {
-							"enum": [
-								"1"
-							]
-						},
-						"description": "1: only quote the price (op issue) and, for callers with account:read, the balance and whether it suffices. Nothing else happens."
+						"$ref": "#/components/parameters/DryRun"
 					}
 				],
 				"responses": {
@@ -873,14 +866,7 @@
 				"security": [],
 				"parameters": [
 					{
-						"name": "dry_run",
-						"in": "query",
-						"schema": {
-							"enum": [
-								"1"
-							]
-						},
-						"description": "1: only quote the price (op issue) and, for callers with account:read, the balance and whether it suffices. Nothing else happens."
+						"$ref": "#/components/parameters/DryRun"
 					}
 				],
 				"responses": {
@@ -1153,14 +1139,7 @@
 				"x-access": "joined:read",
 				"parameters": [
 					{
-						"name": "dry_run",
-						"in": "query",
-						"schema": {
-							"enum": [
-								"1"
-							]
-						},
-						"description": "1: only quote the price (op joined_read) and, for callers with account:read, the balance and whether it suffices. Nothing else happens."
+						"$ref": "#/components/parameters/DryRun"
 					},
 					{
 						"name": "fresh",
@@ -1219,14 +1198,7 @@
 				],
 				"parameters": [
 					{
-						"name": "dry_run",
-						"in": "query",
-						"schema": {
-							"enum": [
-								"1"
-							]
-						},
-						"description": "1: only quote the price (op issue) and, for callers with account:read, the balance and whether it suffices. Nothing else happens."
+						"$ref": "#/components/parameters/DryRun"
 					}
 				],
 				"responses": {
@@ -1468,14 +1440,7 @@
 				],
 				"parameters": [
 					{
-						"name": "dry_run",
-						"in": "query",
-						"schema": {
-							"enum": [
-								"1"
-							]
-						},
-						"description": "1: only quote the price (op issue) and, for callers with account:read, the balance and whether it suffices. Nothing else happens."
+						"$ref": "#/components/parameters/DryRun"
 					}
 				],
 				"responses": {
@@ -1596,14 +1561,7 @@
 				"x-access": "events:issue",
 				"parameters": [
 					{
-						"name": "dry_run",
-						"in": "query",
-						"schema": {
-							"enum": [
-								"1"
-							]
-						},
-						"description": "1: only quote the price (op event_token) and, for callers with account:read, the balance and whether it suffices. Nothing else happens."
+						"$ref": "#/components/parameters/DryRun"
 					}
 				],
 				"responses": {
@@ -1673,14 +1631,7 @@
 				"x-access": "events:issue",
 				"parameters": [
 					{
-						"name": "dry_run",
-						"in": "query",
-						"schema": {
-							"enum": [
-								"1"
-							]
-						},
-						"description": "1: only quote the price (op event_receipt) and, for callers with account:read, the balance and whether it suffices. Nothing else happens."
+						"$ref": "#/components/parameters/DryRun"
 					}
 				],
 				"responses": {
@@ -2206,25 +2157,10 @@
 				"x-access": "credentials:issue",
 				"parameters": [
 					{
-						"name": "Idempotency-Key",
-						"in": "header",
-						"schema": {
-							"type": "string",
-							"minLength": 1,
-							"maxLength": 128,
-							"pattern": "^[\\x21-\\x7e]+$"
-						},
-						"description": "Retrying with the same key returns what the first request made, charged once. The same key with a different request is refused (422 idempotency_key_reused). Keys are per account."
+						"$ref": "#/components/parameters/IdempotencyKey"
 					},
 					{
-						"name": "dry_run",
-						"in": "query",
-						"schema": {
-							"enum": [
-								"1"
-							]
-						},
-						"description": "1: only quote the price (op issue) and, for callers with account:read, the balance and whether it suffices. Nothing else happens."
+						"$ref": "#/components/parameters/DryRun"
 					}
 				],
 				"responses": {
@@ -2427,14 +2363,7 @@
 						}
 					},
 					{
-						"name": "dry_run",
-						"in": "query",
-						"schema": {
-							"enum": [
-								"1"
-							]
-						},
-						"description": "1: only quote the price (op app_budget_check) and, for callers with account:read, the balance and whether it suffices. Nothing else happens."
+						"$ref": "#/components/parameters/DryRun"
 					}
 				],
 				"responses": {
@@ -2536,14 +2465,7 @@
 						}
 					},
 					{
-						"name": "dry_run",
-						"in": "query",
-						"schema": {
-							"enum": [
-								"1"
-							]
-						},
-						"description": "1: only quote the price (op renew) and, for callers with account:read, the balance and whether it suffices. Nothing else happens."
+						"$ref": "#/components/parameters/DryRun"
 					}
 				],
 				"responses": {
@@ -2614,14 +2536,7 @@
 						}
 					},
 					{
-						"name": "dry_run",
-						"in": "query",
-						"schema": {
-							"enum": [
-								"1"
-							]
-						},
-						"description": "1: only quote the price (op confirm) and, for callers with account:read, the balance and whether it suffices. Nothing else happens."
+						"$ref": "#/components/parameters/DryRun"
 					}
 				],
 				"responses": {
@@ -3012,14 +2927,7 @@
 				],
 				"parameters": [
 					{
-						"name": "dry_run",
-						"in": "query",
-						"schema": {
-							"enum": [
-								"1"
-							]
-						},
-						"description": "1: only quote the price (op token) and, for callers with account:read, the balance and whether it suffices. Nothing else happens."
+						"$ref": "#/components/parameters/DryRun"
 					}
 				],
 				"responses": {
@@ -3125,14 +3033,7 @@
 				],
 				"parameters": [
 					{
-						"name": "dry_run",
-						"in": "query",
-						"schema": {
-							"enum": [
-								"1"
-							]
-						},
-						"description": "1: only quote the price (op token) and, for callers with account:read, the balance and whether it suffices. Nothing else happens."
+						"$ref": "#/components/parameters/DryRun"
 					}
 				],
 				"responses": {
@@ -3191,14 +3092,7 @@
 				"x-access": "authorize",
 				"parameters": [
 					{
-						"name": "dry_run",
-						"in": "query",
-						"schema": {
-							"enum": [
-								"1"
-							]
-						},
-						"description": "1: only quote the price (op decision) and, for callers with account:read, the balance and whether it suffices. Nothing else happens."
+						"$ref": "#/components/parameters/DryRun"
 					}
 				],
 				"responses": {
@@ -4532,14 +4426,7 @@
 				"x-access": "audiences:write",
 				"parameters": [
 					{
-						"name": "dry_run",
-						"in": "query",
-						"schema": {
-							"enum": [
-								"1"
-							]
-						},
-						"description": "1: only quote the price (op audience) and, for callers with account:read, the balance and whether it suffices. Nothing else happens."
+						"$ref": "#/components/parameters/DryRun"
 					}
 				],
 				"responses": {
@@ -4632,14 +4519,7 @@
 						}
 					},
 					{
-						"name": "dry_run",
-						"in": "query",
-						"schema": {
-							"enum": [
-								"1"
-							]
-						},
-						"description": "1: only quote the price (op audience) and, for callers with account:read, the balance and whether it suffices. Nothing else happens."
+						"$ref": "#/components/parameters/DryRun"
 					}
 				],
 				"responses": {
@@ -4948,15 +4828,7 @@
 				],
 				"parameters": [
 					{
-						"name": "Idempotency-Key",
-						"in": "header",
-						"schema": {
-							"type": "string",
-							"minLength": 1,
-							"maxLength": 128,
-							"pattern": "^[\\x21-\\x7e]+$"
-						},
-						"description": "Retrying with the same key returns what the first request made, charged once. The same key with a different request is refused (422 idempotency_key_reused). Keys are per account."
+						"$ref": "#/components/parameters/IdempotencyKey"
 					}
 				],
 				"responses": {
@@ -5171,14 +5043,7 @@
 				"security": [],
 				"parameters": [
 					{
-						"name": "dry_run",
-						"in": "query",
-						"schema": {
-							"enum": [
-								"1"
-							]
-						},
-						"description": "1: only quote the price (op issue) and, for callers with account:read, the balance and whether it suffices. Nothing else happens."
+						"$ref": "#/components/parameters/DryRun"
 					}
 				],
 				"responses": {
@@ -6328,14 +6193,7 @@
 				"x-access": "links:write",
 				"parameters": [
 					{
-						"name": "dry_run",
-						"in": "query",
-						"schema": {
-							"enum": [
-								"1"
-							]
-						},
-						"description": "1: only quote the price (op trust_change) and, for callers with account:read, the balance and whether it suffices. Nothing else happens."
+						"$ref": "#/components/parameters/DryRun"
 					}
 				],
 				"responses": {
@@ -6484,14 +6342,7 @@
 						}
 					},
 					{
-						"name": "dry_run",
-						"in": "query",
-						"schema": {
-							"enum": [
-								"1"
-							]
-						},
-						"description": "1: only quote the price (op trust_change) and, for callers with account:read, the balance and whether it suffices. Nothing else happens."
+						"$ref": "#/components/parameters/DryRun"
 					}
 				],
 				"responses": {
@@ -6740,14 +6591,7 @@
 						}
 					},
 					{
-						"name": "dry_run",
-						"in": "query",
-						"schema": {
-							"enum": [
-								"1"
-							]
-						},
-						"description": "1: only quote the price (op link_token) and, for callers with account:read, the balance and whether it suffices. Nothing else happens."
+						"$ref": "#/components/parameters/DryRun"
 					}
 				],
 				"responses": {
@@ -6878,14 +6722,7 @@
 				"x-access": "workload:write",
 				"parameters": [
 					{
-						"name": "dry_run",
-						"in": "query",
-						"schema": {
-							"enum": [
-								"1"
-							]
-						},
-						"description": "1: only quote the price (op trust_change) and, for callers with account:read, the balance and whether it suffices. Nothing else happens."
+						"$ref": "#/components/parameters/DryRun"
 					}
 				],
 				"responses": {
@@ -7070,14 +6907,7 @@
 				"security": [],
 				"parameters": [
 					{
-						"name": "dry_run",
-						"in": "query",
-						"schema": {
-							"enum": [
-								"1"
-							]
-						},
-						"description": "1: only quote the price (op workload_exchange) and, for callers with account:read, the balance and whether it suffices. Nothing else happens."
+						"$ref": "#/components/parameters/DryRun"
 					}
 				],
 				"responses": {
@@ -7657,14 +7487,7 @@
 				"x-access": "identity:write",
 				"parameters": [
 					{
-						"name": "dry_run",
-						"in": "query",
-						"schema": {
-							"enum": [
-								"1"
-							]
-						},
-						"description": "1: only quote the price (op trust_change) and, for callers with account:read, the balance and whether it suffices. Nothing else happens."
+						"$ref": "#/components/parameters/DryRun"
 					}
 				],
 				"responses": {
@@ -7754,14 +7577,7 @@
 				"x-access": "ema_issuer:manage",
 				"parameters": [
 					{
-						"name": "dry_run",
-						"in": "query",
-						"schema": {
-							"enum": [
-								"1"
-							]
-						},
-						"description": "1: only quote the price (op trust_change) and, for callers with account:read, the balance and whether it suffices. Nothing else happens."
+						"$ref": "#/components/parameters/DryRun"
 					}
 				],
 				"responses": {
@@ -7805,14 +7621,7 @@
 				"security": [],
 				"parameters": [
 					{
-						"name": "dry_run",
-						"in": "query",
-						"schema": {
-							"enum": [
-								"1"
-							]
-						},
-						"description": "1: only quote the price (op gateway_call) and, for callers with account:read, the balance and whether it suffices. Nothing else happens."
+						"$ref": "#/components/parameters/DryRun"
 					}
 				],
 				"responses": {
@@ -7962,14 +7771,7 @@
 				],
 				"parameters": [
 					{
-						"name": "dry_run",
-						"in": "query",
-						"schema": {
-							"enum": [
-								"1"
-							]
-						},
-						"description": "1: only quote the price (op issue) and, for callers with account:read, the balance and whether it suffices. Nothing else happens."
+						"$ref": "#/components/parameters/DryRun"
 					}
 				],
 				"responses": {
@@ -8027,14 +7829,7 @@
 						}
 					},
 					{
-						"name": "dry_run",
-						"in": "query",
-						"schema": {
-							"enum": [
-								"1"
-							]
-						},
-						"description": "1: only quote the price (op renew) and, for callers with account:read, the balance and whether it suffices. Nothing else happens."
+						"$ref": "#/components/parameters/DryRun"
 					}
 				],
 				"responses": {
@@ -8077,14 +7872,7 @@
 				"security": [],
 				"parameters": [
 					{
-						"name": "dry_run",
-						"in": "query",
-						"schema": {
-							"enum": [
-								"1"
-							]
-						},
-						"description": "1: only quote the price (op token) and, for callers with account:read, the balance and whether it suffices. Nothing else happens."
+						"$ref": "#/components/parameters/DryRun"
 					}
 				],
 				"responses": {
@@ -8274,14 +8062,7 @@
 				],
 				"parameters": [
 					{
-						"name": "dry_run",
-						"in": "query",
-						"schema": {
-							"enum": [
-								"1"
-							]
-						},
-						"description": "1: only quote the price (op broker_fee) and, for callers with account:read, the balance and whether it suffices. Nothing else happens."
+						"$ref": "#/components/parameters/DryRun"
 					}
 				],
 				"responses": {
@@ -8334,14 +8115,7 @@
 				],
 				"parameters": [
 					{
-						"name": "dry_run",
-						"in": "query",
-						"schema": {
-							"enum": [
-								"1"
-							]
-						},
-						"description": "1: only quote the price (op broker_fee) and, for callers with account:read, the balance and whether it suffices. Nothing else happens."
+						"$ref": "#/components/parameters/DryRun"
 					}
 				],
 				"responses": {
@@ -8402,14 +8176,7 @@
 						}
 					},
 					{
-						"name": "dry_run",
-						"in": "query",
-						"schema": {
-							"enum": [
-								"1"
-							]
-						},
-						"description": "1: only quote the price (op broker_fee) and, for callers with account:read, the balance and whether it suffices. Nothing else happens."
+						"$ref": "#/components/parameters/DryRun"
 					}
 				],
 				"responses": {
@@ -8468,14 +8235,7 @@
 						}
 					},
 					{
-						"name": "dry_run",
-						"in": "query",
-						"schema": {
-							"enum": [
-								"1"
-							]
-						},
-						"description": "1: only quote the price (op broker_fee) and, for callers with account:read, the balance and whether it suffices. Nothing else happens."
+						"$ref": "#/components/parameters/DryRun"
 					}
 				],
 				"responses": {
@@ -8536,14 +8296,7 @@
 						}
 					},
 					{
-						"name": "dry_run",
-						"in": "query",
-						"schema": {
-							"enum": [
-								"1"
-							]
-						},
-						"description": "1: only quote the price (op broker_fee) and, for callers with account:read, the balance and whether it suffices. Nothing else happens."
+						"$ref": "#/components/parameters/DryRun"
 					}
 				],
 				"responses": {
@@ -8596,14 +8349,182 @@
 				],
 				"parameters": [
 					{
-						"name": "dry_run",
-						"in": "query",
+						"$ref": "#/components/parameters/DryRun"
+					}
+				],
+				"responses": {
+					"200": {
+						"$ref": "#/components/responses/Billed"
+					},
+					"400": {
+						"$ref": "#/components/responses/E400"
+					},
+					"401": {
+						"$ref": "#/components/responses/E401"
+					},
+					"402": {
+						"$ref": "#/components/responses/E402"
+					},
+					"403": {
+						"$ref": "#/components/responses/E403"
+					},
+					"404": {
+						"$ref": "#/components/responses/E404"
+					},
+					"409": {
+						"$ref": "#/components/responses/E409"
+					},
+					"429": {
+						"$ref": "#/components/responses/E429"
+					},
+					"503": {
+						"$ref": "#/components/responses/E503"
+					}
+				},
+				"x-billable": "broker_fee"
+			}
+		},
+		"/api/v1/claude/sessions": {
+			"post": {
+				"operationId": "post_api_v1_claude_sessions",
+				"summary": "Start a Claude Managed Agents session (VX10) of an agent in your own Anthropic organization, through a live Anthropic link with the agents operation: { agent: agent_… or { type: \"agent\", id, version? }, environment_id: env_…, title?, initial_events? (≤50 user.message / user.define_outcome), budget? ({ type: \"limit\", max_list_cost: { amount: \"<cents>\", currency: \"USD\" } }), metadata?, link? }. Per-session agent overrides, vault_ids and resources are refused. Needs models:invoke; a device grant may name agents as resources (claude-agents/agent_…) and its spend_usd_per_month caps the broker fees. The answer is Anthropic's session object; DBA remembers its link and agent for 30 days. Charges broker_fee; the session's own cost is billed by Anthropic to the link's organization. D37 price.",
+				"x-access": "authenticated",
+				"security": [
+					{
+						"Session": []
+					},
+					{
+						"ApiKey": []
+					},
+					{
+						"DeviceCredential": []
+					}
+				],
+				"parameters": [
+					{
+						"$ref": "#/components/parameters/DryRun"
+					}
+				],
+				"responses": {
+					"200": {
+						"$ref": "#/components/responses/Billed"
+					},
+					"400": {
+						"$ref": "#/components/responses/E400"
+					},
+					"401": {
+						"$ref": "#/components/responses/E401"
+					},
+					"402": {
+						"$ref": "#/components/responses/E402"
+					},
+					"403": {
+						"$ref": "#/components/responses/E403"
+					},
+					"404": {
+						"$ref": "#/components/responses/E404"
+					},
+					"409": {
+						"$ref": "#/components/responses/E409"
+					},
+					"429": {
+						"$ref": "#/components/responses/E429"
+					},
+					"503": {
+						"$ref": "#/components/responses/E503"
+					}
+				},
+				"x-billable": "broker_fee"
+			}
+		},
+		"/api/v1/claude/sessions/{id}": {
+			"get": {
+				"operationId": "get_api_v1_claude_sessions_id",
+				"summary": "A session started through the broker (VX10): GET /claude/sessions/{id} returns it (status idle, running, rescheduling or terminated), GET …/{id}/events lists its events (?limit=1–1000, ?page=<token>). Only sessions this account started in the last 30 days, through the same link, under the same agent grant. Each call charges broker_fee; vendor errors as anthropic_<status>. D37 price.",
+				"x-access": "authenticated",
+				"security": [
+					{
+						"Session": []
+					},
+					{
+						"ApiKey": []
+					},
+					{
+						"DeviceCredential": []
+					}
+				],
+				"parameters": [
+					{
+						"name": "id",
+						"in": "path",
+						"required": true,
 						"schema": {
-							"enum": [
-								"1"
-							]
-						},
-						"description": "1: only quote the price (op broker_fee) and, for callers with account:read, the balance and whether it suffices. Nothing else happens."
+							"type": "string"
+						}
+					},
+					{
+						"$ref": "#/components/parameters/DryRun"
+					}
+				],
+				"responses": {
+					"200": {
+						"$ref": "#/components/responses/Billed"
+					},
+					"400": {
+						"$ref": "#/components/responses/E400"
+					},
+					"401": {
+						"$ref": "#/components/responses/E401"
+					},
+					"402": {
+						"$ref": "#/components/responses/E402"
+					},
+					"403": {
+						"$ref": "#/components/responses/E403"
+					},
+					"404": {
+						"$ref": "#/components/responses/E404"
+					},
+					"409": {
+						"$ref": "#/components/responses/E409"
+					},
+					"429": {
+						"$ref": "#/components/responses/E429"
+					},
+					"503": {
+						"$ref": "#/components/responses/E503"
+					}
+				},
+				"x-billable": "broker_fee"
+			}
+		},
+		"/api/v1/claude/sessions/{id}/events": {
+			"get": {
+				"operationId": "get_api_v1_claude_sessions_id_events",
+				"summary": "A session started through the broker (VX10): GET /claude/sessions/{id} returns it (status idle, running, rescheduling or terminated), GET …/{id}/events lists its events (?limit=1–1000, ?page=<token>). Only sessions this account started in the last 30 days, through the same link, under the same agent grant. Each call charges broker_fee; vendor errors as anthropic_<status>. D37 price.",
+				"x-access": "authenticated",
+				"security": [
+					{
+						"Session": []
+					},
+					{
+						"ApiKey": []
+					},
+					{
+						"DeviceCredential": []
+					}
+				],
+				"parameters": [
+					{
+						"name": "id",
+						"in": "path",
+						"required": true,
+						"schema": {
+							"type": "string"
+						}
+					},
+					{
+						"$ref": "#/components/parameters/DryRun"
 					}
 				],
 				"responses": {
@@ -8656,14 +8577,7 @@
 				],
 				"parameters": [
 					{
-						"name": "dry_run",
-						"in": "query",
-						"schema": {
-							"enum": [
-								"1"
-							]
-						},
-						"description": "1: only quote the price (op provenance_sign) and, for callers with account:read, the balance and whether it suffices. Nothing else happens."
+						"$ref": "#/components/parameters/DryRun"
 					}
 				],
 				"responses": {
@@ -8744,6 +8658,29 @@
 		}
 	},
 	"components": {
+		"parameters": {
+			"DryRun": {
+				"name": "dry_run",
+				"in": "query",
+				"schema": {
+					"enum": [
+						"1"
+					]
+				},
+				"description": "1: only quote the price (the operation's x-billable op) and, for callers with account:read, the balance and whether it suffices. Nothing else happens."
+			},
+			"IdempotencyKey": {
+				"name": "Idempotency-Key",
+				"in": "header",
+				"schema": {
+					"type": "string",
+					"minLength": 1,
+					"maxLength": 128,
+					"pattern": "^[\\x21-\\x7e]+$"
+				},
+				"description": "Retrying with the same key returns what the first request made, charged once. The same key with a different request is refused (422 idempotency_key_reused). Keys are per account."
+			}
+		},
 		"responses": {
 			"OK": {
 				"description": "Success. Every JSON response includes cost_microdollars.",

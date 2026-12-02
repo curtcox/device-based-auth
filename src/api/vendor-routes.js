@@ -11,6 +11,7 @@ import { receiveSecurityEvent } from '../services/ssf.js';
 import { assertionIssuers, emaSetup } from './assertion-issuers.js';
 import { gateway, gatewayResourceMetadata, gatewayPolicyRoute, agentKeys, agentKeyExchange } from './gateway.js';
 import { brokerCall, brokerFollowUp } from './broker.js';
+import { brokerSessionCreate, brokerSessionRead } from './broker-sessions.js';
 import { provenanceStatement } from './provenance.js';
 import { oauthClients } from './oauth-clients.js';
 
@@ -76,6 +77,10 @@ export const VENDOR_ROUTES = [
   { method: 'POST', path: `${V1}/openai/responses/:id/cancel`, access: AUTHENTICATED, handler: 'broker-follow-up', billable: 'broker_fee', d37: true },
   { method: 'DELETE', path: `${V1}/openai/responses/:id`, access: AUTHENTICATED, handler: 'broker-follow-up', billable: 'broker_fee', d37: true },
   { method: 'POST', path: `${V1}/gemini/generate`, access: AUTHENTICATED, handler: 'broker', family: 'gemini', billable: 'broker_fee', d37: true },
+  // Managed Agents sessions through an Anthropic link (VX10 sessions adapter; api/broker-sessions.js).
+  { method: 'POST', path: `${V1}/claude/sessions`, access: AUTHENTICATED, handler: 'broker-session-create', billable: 'broker_fee', d37: true },
+  { method: 'GET', path: `${V1}/claude/sessions/:id`, access: AUTHENTICATED, handler: 'broker-session-read', billable: 'broker_fee', d37: true },
+  { method: 'GET', path: `${V1}/claude/sessions/:id/events`, access: AUTHENTICATED, handler: 'broker-session-read', events: true, billable: 'broker_fee', d37: true },
   // RFC 8935 push delivery of Security Event Tokens (VX7). Free: a bounded operator cost.
   // Provenance statements (VX12, spec/provenance.md): provenance:sign, or a GitHub Actions workload
   // credential whose wl.github claim is the source (checked by the handler).
@@ -115,6 +120,8 @@ export async function handleVendor(route, request, env, auth) {
     case 'oauth-clients': return oauthClients(route, request, env, auth);
     case 'broker': return brokerCall(route, request, env, auth);
     case 'broker-follow-up': return brokerFollowUp(route, request, env, auth);
+    case 'broker-session-create': return brokerSessionCreate(route, request, env, auth);
+    case 'broker-session-read': return brokerSessionRead(route, request, env, auth);
     case 'provenance': return provenanceStatement(request, env, auth);
     case 'ssf': {
       // RFC 8935: 202 with no body, whether or not any event was about a linked identity.

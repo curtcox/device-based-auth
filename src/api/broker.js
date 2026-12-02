@@ -8,7 +8,7 @@ import { BROKER_MAX_BODY, BROKER_SCOPE, FAMILIES, RESPONSE_ID, brokerResource, c
 
 const VENDOR_TIMEOUT_MS = 10 * 60_000;
 
-async function recordLinkResult(env, auth, paid, response) {
+export async function recordLinkResult(env, auth, paid, response) {
   const status = response.status;
   if (![401, 403, 429].includes(status) && !(response.ok && paid.vendor_limited_until)) return paid;
   const retry = response.headers.get('Retry-After');
@@ -32,7 +32,7 @@ async function recordLinkResult(env, auth, paid, response) {
  * broker is that audience: a cronly job's credential, for one, always carries a finite budget. When
  * several grants allow the call the most generous one applies, and one without a cap means none.
  */
-function requireModelGrant(auth, family, model) {
+export function requireModelGrant(auth, family, model) {
   const usable = auth.device?.dba ? deviceGrants(auth, `dba:${BROKER_SCOPE}`, brokerResource(family, model)).concat(deviceGrants(auth, 'dba:session')) : [];
   if (!canAccess(auth, BROKER_SCOPE)) {
     assert(auth.device?.dba, 'insufficient_scope', `Credential does not allow this operation (scope ${BROKER_SCOPE})`, 403);

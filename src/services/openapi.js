@@ -72,10 +72,11 @@ export function openapi(routes) {
       }
     };
     if (route.access !== PUBLIC && !SECURITY[route.access]) operation.description = `Requires scope \`${route.access}\` (API key), a signed-in session, or a device credential with \`dba:${route.access}\`.`;
-    if (route.idempotent) operation.parameters.push({ name: 'Idempotency-Key', in: 'header', schema: { type: 'string', minLength: 1, maxLength: 128, pattern: '^[\\x21-\\x7e]+$' }, description: 'Retrying with the same key returns what the first request made, charged once. The same key with a different request is refused (422 idempotency_key_reused). Keys are per account.' });
+    // Shared parameters are references, like the responses: one copy keeps the file small.
+    if (route.idempotent) operation.parameters.push({ $ref: '#/components/parameters/IdempotencyKey' });
     if (BODIES[route.handler] && route.method !== 'GET' && route.method !== 'DELETE') operation.requestBody = { required: true, content: { 'application/json': { schema: BODIES[route.handler] } } };
     if (route.billable) {
-      operation.parameters.push({ name: 'dry_run', in: 'query', schema: { enum: ['1'] }, description: `1: only quote the price (op ${route.billable}) and, for callers with account:read, the balance and whether it suffices. Nothing else happens.` });
+      operation.parameters.push({ $ref: '#/components/parameters/DryRun' });
       operation['x-billable'] = route.billable;
     }
     if (route.handler === 'joined' && route.method === 'GET') operation.parameters.push({ name: 'fresh', in: 'query', schema: { enum: ['1'] }, description: 'Skip the 60-second sibling cache.' });
@@ -92,6 +93,10 @@ export function openapi(routes) {
     security: [{ ApiKey: [] }, { Session: [] }, { DeviceCredential: [] }],
     servers: [{ url: 'https://devicebasedauth.org' }], paths,
     components: {
+      parameters: {
+        DryRun: { name: 'dry_run', in: 'query', schema: { enum: ['1'] }, description: "1: only quote the price (the operation's x-billable op) and, for callers with account:read, the balance and whether it suffices. Nothing else happens." },
+        IdempotencyKey: { name: 'Idempotency-Key', in: 'header', schema: { type: 'string', minLength: 1, maxLength: 128, pattern: '^[\\x21-\\x7e]+$' }, description: 'Retrying with the same key returns what the first request made, charged once. The same key with a different request is refused (422 idempotency_key_reused). Keys are per account.' }
+      },
       responses: {
         OK: SUCCESS,
         Billed: { ...SUCCESS, headers: { 'X-DBA-Cost-Microdollars': { schema: money }, 'X-DBA-Balance-Microdollars': { schema: money, description: 'Remaining balance; only for callers with account:read.' } } },

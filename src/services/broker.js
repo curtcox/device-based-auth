@@ -99,6 +99,21 @@ export const FAMILIES = Object.freeze({
       }
     }
   },
+  // Managed Agents sessions (VX10 sessions adapter, AN §13.1): agents the user made in their own
+  // Anthropic organization, run through an Anthropic link's `agents` operation. Only Anthropic
+  // serves them (not Vertex or Foundry). Grant resources name agents: claude-agents/<agent id>.
+  'claude-agents': {
+    vendor: 'anthropic', noun: 'Claude Managed Agents sessions',
+    routes: {
+      anthropic: {
+        operation: 'agents',
+        serves: () => true,
+        url: () => 'https://api.anthropic.com/v1/sessions',
+        followUp: (_link, id) => `https://api.anthropic.com/v1/sessions/${id}`,
+        headers: (token, request) => ({ Authorization: `Bearer ${token}`, 'anthropic-version': versionHeader(request), 'anthropic-beta': 'managed-agents-2026-04-01' })
+      }
+    }
+  },
   // Gemini on Vertex AI in the user's own Google project (B16 GO13): generateContent with the
   // model and stream choice in the URL; `model` and `stream` are the broker's own members.
   gemini: {
@@ -162,14 +177,14 @@ export function chooseLink(family, links, asked) {
   if (asked) {
     const link = links.find(l => l.id === asked);
     assert(link, 'link_not_found', 'No link with that id on this account', 404);
-    assert(serving.includes(link), 'link_cannot_serve', `That link cannot serve ${family} models (it is a ${link.provider} link for ${link.operations.join(', ')}${link.provider === 'google' ? '; Claude on Vertex AI also needs the link\'s project_id and region' : ''})`, 409);
+    assert(serving.includes(link), 'link_cannot_serve', `That link cannot serve ${FAMILIES[family].noun ?? `${family} models`} (it is a ${link.provider} link for ${link.operations.join(', ')}${link.provider === 'google' ? '; Claude on Vertex AI also needs the link\'s project_id and region' : ''})`, 409);
     return link;
   }
   // A capped link remains a candidate: it must return its cap refusal, without silently picking
   // another payer when a second link is present.
   const live = serving.filter(l => l.status === 'live' || l.status === 'at_limit');
-  assert(live.length, 'no_payer', `No live link can pay for ${family} models. Link your ${FAMILIES[family].vendor} organization on the Sites page (operator-paid calls are not offered yet)`, 402, { payers_tried: ['link'] });
-  assert(live.length === 1, 'link_required', `More than one link can serve ${family} models; name one in "link"`, 409, { links: live.map(l => l.id) });
+  assert(live.length, 'no_payer', `No live link can pay for ${FAMILIES[family].noun ?? `${family} models`}. Link your ${FAMILIES[family].vendor} organization on the Sites page (operator-paid calls are not offered yet)`, 402, { payers_tried: ['link'] });
+  assert(live.length === 1, 'link_required', `More than one link can serve ${FAMILIES[family].noun ?? `${family} models`}; name one in "link"`, 409, { links: live.map(l => l.id) });
   return live[0];
 }
 
