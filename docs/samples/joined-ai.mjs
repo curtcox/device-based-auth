@@ -225,7 +225,20 @@ export async function verifyJoinedPublishSteps(context, vendors) {
   const notes = await (await fetch(`${context.hashbin}/api/content/${published.cid}/notes`)).json();
   assert.deepEqual(notes.notes, { summary: { summary: 'fake summary' }, metadata: { title: 'fake title', keywords: ['fake'] } });
 
+  // Automatic steps: turning `auto` on needs no new approval; the next upload gets its notes after
+  // Hashbin has answered, with no steps call.
+  assert.equal((await call('hashbin', '/api/steps', { method: 'PUT', body: { provider: 'google', model, link: link.id, steps: ['summary', 'metadata'], budget_usd_per_month: 0.01, lifetime_days: 1, auto: 'public' } })).auto, 'public');
+  const second = `Incident note ${crypto.randomUUID()}: the queue backed up for nine minutes after a deploy.`;
+  const uploaded = await call('hashbin', '/api/content', { method: 'POST', body: second, headers: { 'Content-Type': 'text/plain' }, expected: 201 });
+  const deadline = Date.now() + 30000; let auto = {};
+  while (Date.now() < deadline && !auto.notes?.metadata) {
+    auto = await (await fetch(`${context.hashbin}/api/content/${uploaded.cid}/notes`)).json();
+    if (!auto.notes?.metadata) await new Promise(resolve => setTimeout(resolve, 500));
+  }
+  assert.deepEqual(auto.notes, { summary: { summary: 'fake summary' }, metadata: { title: 'fake title', keywords: ['fake'] } }, 'automatic publish steps wrote no notes');
+  assert(vendors.modelCalls.filter(c => c.model === model).some(c => c.body.contents[0].parts[0].text.endsWith(second)), 'Vertex did not see the new upload');
+
   await call('hashbin', '/api/steps', { method: 'DELETE' });
   await call('dba', `/api/v1/links/${link.id}`, { method: 'DELETE' });
-  console.log(`Hashbin publish steps: summary and keywords for ${published.cid.slice(0, 16)}… through ${model} on link ${link.id}; DBA fees ${ran.dba_cost_microdollars} µ$, Hashbin ${ran.cost_cents}¢.`);
+  console.log(`Hashbin publish steps: summary and keywords for ${published.cid.slice(0, 16)}… through ${model} on link ${link.id}; DBA fees ${ran.dba_cost_microdollars} µ$, Hashbin ${ran.cost_cents}¢; automatic on the next upload ${uploaded.cid.slice(0, 16)}….`);
 }

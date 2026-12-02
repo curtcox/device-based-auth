@@ -236,3 +236,14 @@ Entries from 2026-11-29 (wave 0 and the start of wave 1) are in
   finishing with the agent's message and the starting job and run. **Next:** the live check of
   Anthropic's real webhook payload shape and type names (AN12; cronly also accepts the session id
   as the event's own `id`); OpenAI agent sessions after the Agents API re-check. Siblings: subetha 8e4ff41 (also fixes the ingest answer's message id, which was always null), cronly c3dac88.
+
+- **2026-12-01, hashbin automatic publish steps (VX10 site feature).** `auto: "public" |
+  "private"` in hashbin's step settings runs the configured steps that fit every new upload
+  (text: summary, translation, metadata; images: alt text), after the upload's answer through the
+  Worker's `ctx.waitUntil` (now threaded to API handlers as `request.waitUntil`). Decisions: the
+  account pays the 1¢ steps from its own balance, not the uploading app's or credential's
+  spending limit, since the account chose them; changing `auto` needs no new DBA approval (the
+  grant is unchanged); re-uploads that only extend content run nothing; balance, credential or
+  budget failures never fail the upload (failures are kept with the note, marked `auto`).
+  `verifyJoinedPublishSteps` now turns `auto` on and sees a second upload's notes written by the
+  fake Vertex with no steps call (hashbin 305b231).
