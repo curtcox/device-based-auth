@@ -475,3 +475,13 @@ Entries from 2026-11-29 (wave 0 and the start of wave 1) are in
   `group_by` parameters). Both share the `broker_fee` (20 µ$, D37) path and pass DO request and
   row-write bounds in `src/broker-extras.test.js`. **Next:** Looker Studio community connector
   package (`VX8/GO9`) and Firebase Identity Platform OIDC CI sample (`GO11`).
+
+- **2026-12-02, Looker Studio community connector source (VX8/GO9).** Added
+  `packages/looker-studio/` (`appsscript.json`, `connector.js`, `connector.test.js`, `README.md`)
+  implementing the Looker Studio OAuth2 Community Connector contract against DBA's `looker-studio`
+  registered-client preset (secrets in Script Properties, tight `urlFetchWhitelist`, no redirects,
+  HTTPS certificate validation). Exposes three datasets (`dba_spend`, `cronly_runs`,
+  `subetha_topics`) with date-range and prefix filtering and clear 401/402 user errors, verified in
+  CI by executing the real Apps Script source under a Looker Studio/OAuth2 shim. Live deployment
+  and gallery listing remain owner steps. **Next:** Firebase Identity Platform OIDC CI sample
+  (`GO11`).

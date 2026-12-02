@@ -1,0 +1,34 @@
+{
+  "timeZone": "Etc/UTC",
+  "runtimeVersion": "V8",
+  "dependencies": {
+    "libraries": [
+      {
+        "userSymbol": "OAuth2",
+        "libraryId": "1B7FSrk5Zi6L1rSxxTDgDEUsPzlukDsi4KGuTMorsTQHhGBzBkMun4iDF",
+        "version": "43"
+      }
+    ]
+  },
+  "oauthScopes": [
+    "https://www.googleapis.com/auth/script.external_request"
+  ],
+  "urlFetchWhitelist": [
+    "https://devicebasedauth.org/",
+    "https://cronly.org/",
+    "https://subetha.us/",
+    "https://hashbin.org/"
+  ],
+  "dataStudio": {
+    "name": "devicebasedauth.org Sites",
+    "logoUrl": "https://devicebasedauth.org/favicon.svg",
+    "company": "devicebasedauth.org",
+    "companyUrl": "https://devicebasedauth.org",
+    "addonUrl": "https://devicebasedauth.org/docs/",
+    "supportUrl": "https://github.com/curtcox/device-based-auth/issues",
+    "description": "Report on devicebasedauth.org prepaid spend, Cronly job runs, and Subetha topic statistics using read-only OAuth2 credentials.",
+    "shortDescription": "DBA spend, Cronly runs, and Subetha topic metrics.",
+    "authType": ["OAUTH2"],
+    "feeType": ["FREE"]
+  }
+}
