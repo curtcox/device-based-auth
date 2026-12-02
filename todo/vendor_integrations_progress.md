@@ -442,3 +442,19 @@ Earlier entries: [2026-11-29](vendor_integrations_progress_2026-11-29.md) (wave 
     Live check: `docs/ops/live-checks.md` (watch routes). **Next:** server-side item fetch and
     Graph delta / Calendar sync-token catch-up; Pub/Sub sources (Gmail watch, Workspace Events
     API) once the operator Google project exists; VX11 cronly `microsoft`/`google` actions.
+
+- **2026-12-02, VX11 cronly provider actions (GH6, MS5, GO5; cronly B4, `d37a9eb`).** cronly's
+  `github`, `microsoft` and `google` actions share one operation table
+  (`cronly/src/services/provider-action.js`: operation → proxy method, path template, body mapping,
+  plus a raw `request`) and one executor that sends the job's J6 credential, whose audience is the
+  vendor's (`github.com`, `graph.microsoft.com`, `googleapis.com`), with a DPoP proof to
+  `https://devicebasedauth.org/api/v1/<vendor>/proxy/…`. DBA enforces the grant and the consent;
+  cronly holds no vendor token. **Decisions:** parameters may use variables, run built-ins and
+  trigger input but never secrets (they would leave for the vendor); path ids are re-checked after
+  rendering and encoded as one segment; Gmail header fields refuse line breaks; refusals map to the
+  shared states (`*_scope_missing` → needs scope, `*_admin_consent_required` → needs admin consent,
+  `*_not_installed` → needs installation, `forbidden`/`wrong_audience`/`credential_budget_reached`
+  → needs approval). Template token expansion for handout grants is not offered: every call goes
+  through the proxy. Not yet run against a live vendor. **Next:** subetha's `as_me` mode and the
+  `outlook`/`gmail` transports on the same proxy.
+
