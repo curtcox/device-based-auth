@@ -520,6 +520,15 @@ Earlier entries: [2026-11-29](vendor_integrations_progress_2026-11-29.md) (wave 
   paths allows the ref resolution and blob read for the path being imported; priced as its parts
   (`provider_proxy` per vendor call, at most three; `provider_proxy_mib`; `provenance_sign`), with
   calls before a failure charged, and the dry run quoting the most. Not yet run against live
-  vendors. **Next:** hashbin's import route on it (an account credential for the source's read
-  grant, `POST /api/import`, the statement kept with the content), then sync routes
-  (`hashbin:import:run`); GitHub releases and Gists, Google Photos; publish back.
+  vendors.
+- **2026-12-02, VX12 hashbin import sources (hashbin B23, `2528196`).** `PUT
+  /api/imports/<github|microsoft|google>` gives each source its own DBA credential (P-256 key
+  sealed in the profile as publish steps, with its own sealing purpose) for one read action
+  (`github:contents:read`, `ms:files:read`, `google:drive:read`) on the resources the publisher
+  chose, approved on DBA and checked at `POST …/finish` (no more than was asked);
+  `POST /api/imports/<vendor>/run` (`content:write`, 1¢ plus the upload price) calls DBA's import
+  with that credential, stores the bytes as an ordinary upload and keeps the `proxy`-asserted
+  statement on the content (verified against the stored bytes, free as part of the import).
+  hashbin's `step-keys.js` now serves any audience. **Next:** sync routes (a VX4 route →
+  `hashbin:import:run`, re-importing under an alias); GitHub releases and Gists, Google Photos;
+  publish back; living documents.
