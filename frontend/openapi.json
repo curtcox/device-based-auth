@@ -8484,6 +8484,49 @@
 				"x-billable": "broker_fee"
 			}
 		},
+		"/api/v1/azure/usage": {
+			"get": {
+				"operationId": "get_api_v1_azure_usage",
+				"summary": "Read Azure Cost Management actual cost (MonthToDate default, or Custom starting_at/ending_at) through a live Azure link with the management operation and subscription_id (VX10 spend rows, MS11 §16.3; needs Cost Management Reader). Query: starting_at?, ending_at?, granularity? (None|Daily), group_by? (up to 2), scope? (foundry|subscription), link?. Needs links:read; charges broker_fee (D37).",
+				"x-access": "links:read",
+				"parameters": [
+					{
+						"$ref": "#/components/parameters/DryRun"
+					}
+				],
+				"responses": {
+					"200": {
+						"$ref": "#/components/responses/Billed"
+					},
+					"400": {
+						"$ref": "#/components/responses/E400"
+					},
+					"401": {
+						"$ref": "#/components/responses/E401"
+					},
+					"402": {
+						"$ref": "#/components/responses/E402"
+					},
+					"403": {
+						"$ref": "#/components/responses/E403"
+					},
+					"404": {
+						"$ref": "#/components/responses/E404"
+					},
+					"409": {
+						"$ref": "#/components/responses/E409"
+					},
+					"429": {
+						"$ref": "#/components/responses/E429"
+					},
+					"503": {
+						"$ref": "#/components/responses/E503"
+					}
+				},
+				"description": "Requires scope `links:read` (API key), a signed-in session, or a device credential with `dba:links:read`.",
+				"x-billable": "broker_fee"
+			}
+		},
 		"/api/v1/claude/sessions": {
 			"post": {
 				"operationId": "post_api_v1_claude_sessions",

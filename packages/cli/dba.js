@@ -18,6 +18,7 @@ import { workloadToken } from './commands/workload.js';
 import { claude } from './commands/claude.js';
 import { enhanceCheck } from './commands/enhance.js';
 import { mcpCommand } from './commands/mcp.js';
+import { openaiCommand } from './commands/openai.js';
 
 const COMMANDS = {
   enroll: { values: ['name', 'kind', 'lifetime', 'wait', 'token', 'key-store'], repeatable: ['aud', 'grant', 'action'], booleans: ['print-request', 'force'] },
@@ -41,6 +42,7 @@ const COMMANDS = {
   workload: { values: ['policy', 'source', 'lifetime', 'audience'], booleans: ['print', 'bearer'] },
   claude: { values: ['vault', 'resource', 'scope'], booleans: ['print', 'json'] },
   mcp: { values: ['site'] },
+  openai: { values: ['month', 'project', 'openai-origin'], booleans: ['openai-only', 'json'] },
   'enhance-check': { booleans: ['strict', 'json'] },
   help: {}
 };
@@ -49,7 +51,7 @@ const GLOBAL = { values: ['profile', 'origin'], booleans: ['help', 'no-renew'] }
 // `dba status | head -2` closes the pipe early; that is the reader's choice, not an error.
 process.stdout.on('error', error => { if (error.code === 'EPIPE') process.exit(process.exitCode ?? 0); else throw error; });
 
-const HANDLERS = { balances, list, confirm, approvals, gates: gatesCommand, enroll, signup, recover, status, whoami: status, inspect, import: importCredential, headers, sign, token, certificate, renew, revoke, workload: workloadToken, claude, mcp: mcpCommand, 'enhance-check': enhanceCheck };
+const HANDLERS = { balances, list, confirm, approvals, gates: gatesCommand, enroll, signup, recover, status, whoami: status, inspect, import: importCredential, headers, sign, token, certificate, renew, revoke, workload: workloadToken, claude, mcp: mcpCommand, openai: openaiCommand, 'enhance-check': enhanceCheck };
 
 async function main(argv) {
   const { globals, command, rest } = splitCommand(argv);

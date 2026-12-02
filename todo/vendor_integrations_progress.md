@@ -288,3 +288,16 @@ Earlier entries: [2026-11-29](vendor_integrations_progress_2026-11-29.md) (wave 
   512px icon and README) to `scripts/plugin-builds.mjs` and reproducible `.mcpb` archive packaging
   in `scripts/plugin-archives.mjs`. **Next:** `dba openai usage` (OA9 §12.2) and Azure Cost
   Management spend reads (`GET /api/v1/azure/usage`, MS11 §16.3).
+
+- **2026-12-02, Azure Cost Management spend reads and local `dba openai usage` (VX10 spend rows, MS11 §16.3, OA9 §12.2).**
+  Added `GET /api/v1/azure/usage` (`links:read`, `broker_fee` 20 µ$, D37) using an Azure link's
+  `management` operation and `target.subscription_id` (requiring Cost Management Reader): defaults
+  to `MonthToDate` `ActualCost` filtered to `target.foundry_resource` when present (or
+  `scope=subscription`), with optional `Custom` `starting_at`/`ending_at`, `granularity`
+  (`None`|`Daily`) and up to two `group_by` dimensions; passes DO request and row-write bounds in
+  `src/broker-extras.test.js`. Added `packages/cli/openai-usage.js`, `packages/cli/commands/openai.js`
+  and `packages/cli/openai-usage.test.js` (`dba openai usage [--month YYYY-MM] [--project proj_…]
+  [--openai-only] [--json]`): reads OpenAI's `/v1/organization/costs` and
+  `/v1/organization/usage/completions` locally with `OPENAI_ADMIN_KEY` (never sent to DBA) and
+  prints totals beside the account's OpenAI links' monthly DBA fees. **Next:** `VX5` Entra workload
+  trust policies (`src/providers/trust/entra.js`, MS10) and Google SPIFFE Agent Identity (GO10).

@@ -4,10 +4,11 @@ import { fakeSts } from '../test-utils/fakes/sts.js';
 import { combineFetchers } from '../test-utils/fakes/oidc-issuer.js';
 import { price } from './utils/pricing.js';
 import { OPERATIONS } from './utils/cost-policy.js';
-import { cleanRealtimeRequest, cleanUsageQuery } from './api/broker-extras.js';
+import { cleanRealtimeRequest, cleanUsageQuery, cleanAzureUsageQuery } from './api/broker-extras.js';
 
-// STATUS B17 VX10: OpenAI Realtime ephemeral client secrets (OA11) and Anthropic organization
-// usage/cost report reads (AN §11.2 / VX10 spend rows) on the shared broker core.
+// STATUS B17 VX10: OpenAI Realtime ephemeral client secrets (OA11), Anthropic organization
+// usage/cost report reads (AN §11.2) and Azure Cost Management spend reads (MS11 §16.3)
+// on the shared broker core.
 
 let env; let sts; let vendorCalls; let vendorAnswer;
 beforeEach(async () => {
@@ -15,12 +16,17 @@ beforeEach(async () => {
   env.PROVIDER_FLAGS = '{"anthropic_wif":true,"openai_wif":true}';
   sts = fakeSts({ issuer: `${ORIGIN}/workload`, jwks: async () => (await call(env, 'GET', '/workload/jwks.json')).body });
   vendorCalls = [];
-  vendorAnswer = (url) => url.includes('realtime')
-    ? Response.json({ value: 'ek_test_ephemeral', expires_at: 1795020000 })
-    : Response.json({ data: [{ starting_at: '2026-12-01T00:00:00Z', results: [{ uncached_input_tokens: 120 }] }], has_more: false });
+  vendorAnswer = (url) => {
+    if (url.includes('realtime')) return Response.json({ value: 'ek_test_ephemeral', expires_at: 1795020000 });
+    if (url.includes('management.azure.com/subscriptions?')) return Response.json({ value: [{ subscriptionId: '33333333-3333-4333-8333-333333333333' }] });
+    if (url.includes('Microsoft.CostManagement/query')) return Response.json({ properties: { columns: [{ name: 'PreTaxCost' }, { name: 'Currency' }], rows: [[12.34, 'USD']] } });
+    return Response.json({ data: [{ starting_at: '2026-12-01T00:00:00Z', results: [{ uncached_input_tokens: 120 }] }], has_more: false });
+  };
   const fake = async (url, init) => {
     const u = String(url);
-    if (!u.startsWith('https://api.openai.com/v1/realtime/client_secrets') && !u.startsWith('https://api.anthropic.com/v1/organizations/')) return null;
+    if (!u.startsWith('https://api.openai.com/v1/realtime/client_secrets')
+      && !u.startsWith('https://api.anthropic.com/v1/organizations/')
+      && !u.startsWith('https://management.azure.com/subscriptions')) return null;
     vendorCalls.push({ url: u, method: init.method, headers: init.headers, body: init.body ? JSON.parse(init.body) : null });
     return vendorAnswer(u);
   };
@@ -122,5 +128,62 @@ describe('Anthropic usage & cost reports on links (VX10)', () => {
     expect(() => cleanUsageQuery(new URLSearchParams(''))).toThrow(/starting_at/);
     expect(() => cleanUsageQuery(new URLSearchParams('report=cost&starting_at=2026-12-01T00:00:00Z&bucket_width=1h'))).toThrow(/bucket_width/);
     expect(() => cleanUsageQuery(new URLSearchParams('starting_at=2026-12-01T00:00:00Z&extra=1'))).toThrow(/Unknown query parameter/);
+  });
+});
+
+describe('Azure Cost Management spend reports on links (VX10/MS11)', () => {
+  const TENANT = '11111111-1111-4111-8111-111111111111';
+  const CLIENT = '22222222-2222-4222-8222-222222222222';
+  const SUB = '33333333-3333-4333-8333-333333333333';
+
+  async function liveAzureLink({ kinds = ['foundry', 'management'], subscription_id = SUB, foundry_resource = 'my-foundry' } = {}) {
+    const target = { tenant_id: TENANT, client_id: CLIENT, ...(subscription_id ? { subscription_id } : {}), ...(foundry_resource ? { foundry_resource } : {}) };
+    const link = (await call(env, 'POST', '/api/v1/links', { auth: 'alice', body: { provider: 'microsoft', name: 'Azure', kinds, target } })).body;
+    sts.rules.push({ provider: 'microsoft', tenant: TENANT, client_id: CLIENT, exact: link.setup.subject });
+    expect((await call(env, 'POST', `/api/v1/links/${link.id}/verify`, { auth: 'alice' })).body.status).toBe('live');
+    vendorCalls.length = 0;
+    return link;
+  }
+
+  it('queries MonthToDate Foundry cost and custom-range subscription cost within broker_fee counts', async () => {
+    const link = await liveAzureLink();
+    const before = await balance();
+    const m = meter(env);
+    const res = await call(env, 'GET', `/api/v1/azure/usage?granularity=Daily&group_by=ServiceName&link=${link.id}`, { auth: 'alice' });
+    expect(m.read().doRequests).toBeLessThanOrEqual(OPERATIONS.broker_fee.doRequests);
+    expect(m.read().rowWrites).toBeLessThanOrEqual(OPERATIONS.broker_fee.rowWrites);
+    expect(res.status).toBe(200);
+    expect(res.body.properties.rows).toEqual([[12.34, 'USD']]);
+    expect(vendorCalls[0].url).toBe(`https://management.azure.com/subscriptions/${SUB}/providers/Microsoft.CostManagement/query?api-version=2023-11-01`);
+    expect(vendorCalls[0].body).toMatchObject({
+      type: 'ActualCost',
+      timeframe: 'MonthToDate',
+      dataset: {
+        granularity: 'Daily',
+        grouping: [{ type: 'Dimension', name: 'ServiceName' }],
+        filter: { dimensions: { name: 'ResourceId', operator: 'Contains', values: ['my-foundry'] } }
+      }
+    });
+    expect(await balance()).toBe(before - price('broker_fee'));
+
+    const custom = await call(env, 'GET', '/api/v1/azure/usage?scope=subscription&starting_at=2026-12-01T00:00:00Z&ending_at=2026-12-02T00:00:00Z', { auth: 'alice' });
+    expect(custom.status).toBe(200);
+    expect(vendorCalls[1].body).toMatchObject({
+      timeframe: 'Custom',
+      timePeriod: { from: '2026-12-01T00:00:00Z', to: '2026-12-02T00:00:00Z' }
+    });
+    expect(vendorCalls[1].body.dataset.filter).toBeUndefined();
+  });
+
+  it('requires links:read, management operation with subscription_id, and valid query parameters', async () => {
+    await liveAzureLink({ kinds: ['foundry'], subscription_id: undefined });
+    expect((await call(env, 'GET', '/api/v1/azure/usage', { auth: 'alice' })).body.code).toBe('no_payer');
+    const key = (await call(env, 'POST', '/api/v1/keys', { auth: 'alice', body: { name: 'no-links', scopes: ['account:read'] } })).body.secret;
+    expect((await call(env, 'GET', '/api/v1/azure/usage', { auth: `ApiKey ${key}` })).status).toBe(403);
+    expect(() => cleanAzureUsageQuery(new URLSearchParams('ending_at=2026-12-02T00:00:00Z'))).toThrow(/starting_at/);
+    expect(() => cleanAzureUsageQuery(new URLSearchParams('starting_at=2026-12-02T00:00:00Z&ending_at=2026-12-01T00:00:00Z'))).toThrow(/after starting_at/);
+    expect(() => cleanAzureUsageQuery(new URLSearchParams('group_by=ServiceName&group_by=ResourceId&group_by=MeterCategory'))).toThrow(/at most 2/);
+    expect(() => cleanAzureUsageQuery(new URLSearchParams('granularity=Hourly'))).toThrow(/granularity/);
+    expect(() => cleanAzureUsageQuery(new URLSearchParams('extra=1'))).toThrow(/Unknown query parameter/);
   });
 });

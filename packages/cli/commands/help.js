@@ -74,6 +74,9 @@ Use the credential:
                                             .mcpb, local agents): signs every JSON-RPC call to the
                                             site's /mcp endpoint with this device's key and DPoP
                                             proofs; private key stays in the OS keychain or TPM.
+  dba openai usage [--month YYYY-MM]        Fetch OpenAI org Costs & Completions Usage locally with
+    [--project proj_…] [--openai-only]      OPENAI_ADMIN_KEY (never sent to DBA) and print totals
+    [--json]                                beside your DBA OpenAI link fees.
 
 Gates and confirmation:
   dba confirm [--wait SECONDS]              Ask this credential's gates to confirm it is still trusted

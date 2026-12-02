@@ -126,6 +126,19 @@ export const FAMILIES = Object.freeze({
       }
     }
   },
+  // Azure Cost Management spend reports (VX10 spend rows, MS11 §16.3): read-only month-to-date
+  // or custom-range cost query through an Azure link's `management` operation (Cost Management Reader).
+  'azure-usage': {
+    vendor: 'microsoft', noun: 'Azure Cost Management reports',
+    routes: {
+      microsoft: {
+        operation: 'management',
+        serves: link => Boolean(link.target?.subscription_id),
+        url: link => `https://management.azure.com/subscriptions/${link.target.subscription_id}/providers/Microsoft.CostManagement/query?api-version=2023-11-01`,
+        headers: token => ({ Authorization: `Bearer ${token}` })
+      }
+    }
+  },
   // Managed Agents sessions (VX10 sessions adapter, AN §13.1): agents the user made in their own
   // Anthropic organization, run through an Anthropic link's `agents` operation. Only Anthropic
   // serves them (not Vertex or Foundry). Grant resources name agents: claude-agents/<agent id>.

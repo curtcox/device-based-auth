@@ -23,6 +23,7 @@ const USAGE_GROUP_BY = {
   messages: new Set(['api_key_id', 'workspace_id', 'service_tier', 'context_window', 'model', 'inference_geo']),
   cost: new Set(['workspace_id', 'description'])
 };
+const AZURE_GROUP_BY = new Set(['ServiceName', 'ResourceId', 'ResourceGroupName', 'MeterCategory']);
 const isObject = value => value !== null && typeof value === 'object' && !Array.isArray(value);
 
 /**
@@ -149,6 +150,80 @@ export async function brokerClaudeUsage(_route, request, env, auth) {
     response = await vendorFetch(env)(spec.url(paid, query), {
       method: 'GET', redirect: 'manual', signal: AbortSignal.timeout(60_000),
       headers: spec.headers(paid.access_token, request)
+    });
+  } catch {
+    assert(false, `${paid.provider}_unreachable`, `${paid.provider} could not be reached`, 502);
+  }
+  paid = await recordLinkResult(env, auth, paid, response);
+  const dba = { 'DBA-Payer': 'link', 'DBA-Link': paid.link, 'DBA-Cost-Microdollars': String(paid.cost_microdollars), 'Cache-Control': 'no-store', 'Content-Type': 'application/json' };
+  if (paid.event_cost_microdollars) dba['DBA-Event-Cost-Microdollars'] = String(paid.event_cost_microdollars);
+  if (response.status === 429 && response.headers.has('Retry-After')) dba['Retry-After'] = response.headers.get('Retry-After');
+  const text = await response.text();
+  if (!response.ok) {
+    const error = vendorError(paid.provider, response.status, text.slice(0, 8192));
+    return new Response(JSON.stringify(error.body), { status: error.status, headers: dba });
+  }
+  return new Response(text, { status: response.status, headers: dba });
+}
+
+/**
+ * Validate query parameters for GET /api/v1/azure/usage (VX10 spend rows, MS11 §16.3).
+ * Defaults to MonthToDate ActualCost; when the link has `target.foundry_resource` and `scope`
+ * is not `subscription`, filters to that Foundry resource.
+ */
+export function cleanAzureUsageQuery(params) {
+  const allowed = new Set(['starting_at', 'ending_at', 'granularity', 'group_by', 'scope', 'link']);
+  for (const key of params.keys()) assert(allowed.has(key), 'invalid_request', `Unknown query parameter "${key}"`);
+  const startingAt = params.get('starting_at');
+  const endingAt = params.get('ending_at');
+  assert(startingAt === null || ISO_UTC.test(startingAt), 'invalid_request', 'starting_at must be ISO-8601 UTC (YYYY-MM-DDTHH:MM:SSZ)');
+  assert(endingAt === null || ISO_UTC.test(endingAt), 'invalid_request', 'ending_at must be ISO-8601 UTC (YYYY-MM-DDTHH:MM:SSZ)');
+  assert(!endingAt || startingAt, 'invalid_request', 'ending_at requires starting_at');
+  assert(!(startingAt && endingAt && Date.parse(endingAt) <= Date.parse(startingAt)), 'invalid_request', 'ending_at must be after starting_at');
+  const granularity = params.get('granularity') ?? 'None';
+  assert(granularity === 'None' || granularity === 'Daily', 'invalid_request', 'granularity must be "None" or "Daily"');
+  const scope = params.get('scope') ?? 'foundry';
+  assert(scope === 'foundry' || scope === 'subscription', 'invalid_request', 'scope must be "foundry" or "subscription"');
+  const groupBy = params.getAll('group_by');
+  assert(groupBy.length <= 2 && groupBy.every(g => AZURE_GROUP_BY.has(g)), 'invalid_request', `group_by may name at most 2 dimensions from ${[...AZURE_GROUP_BY].join(', ')}`);
+  const link = params.get('link') ?? undefined;
+  assert(link === undefined || LINK_ID.test(link), 'invalid_link', 'link must be a link id (lnk_…)');
+  return { link, startingAt, endingAt, granularity, scope, groupBy };
+}
+
+/** Build the Azure Cost Management Query API request body from validated query options and link target. */
+export function azureUsageBody(query, target, now = Date.now()) {
+  const dataset = {
+    granularity: query.granularity,
+    aggregation: { totalCost: { name: 'PreTaxCost', function: 'Sum' } }
+  };
+  if (query.groupBy.length) dataset.grouping = query.groupBy.map(name => ({ type: 'Dimension', name }));
+  if (query.scope === 'foundry' && target?.foundry_resource) {
+    dataset.filter = { dimensions: { name: 'ResourceId', operator: 'Contains', values: [target.foundry_resource] } };
+  }
+  if (query.startingAt) {
+    const to = query.endingAt ?? `${new Date(now).toISOString().slice(0, 19)}Z`;
+    return { type: 'ActualCost', timeframe: 'Custom', timePeriod: { from: query.startingAt, to }, dataset };
+  }
+  return { type: 'ActualCost', timeframe: 'MonthToDate', dataset };
+}
+
+/**
+ * GET /api/v1/azure/usage (STATUS B17 VX10 spend rows, MS11 §16.3): read month-to-date or custom
+ * Azure Cost Management actual cost for a live Azure link's subscription (and Foundry resource,
+ * when configured). Needs links:read and Cost Management Reader on the subscription.
+ */
+export async function brokerAzureUsage(_route, request, env, auth) {
+  const query = cleanAzureUsageQuery(new URL(request.url).searchParams);
+  let paid = await rpc(env.ACCOUNTS, auth.account, 'broker-token', { family: 'azure-usage', link: query.link, price: price('broker_fee') });
+  const spec = FAMILIES['azure-usage'].routes[paid.provider];
+  const body = azureUsageBody(query, paid.target);
+  let response;
+  try {
+    response = await vendorFetch(env)(spec.url(paid), {
+      method: 'POST', redirect: 'manual', signal: AbortSignal.timeout(60_000),
+      headers: { ...spec.headers(paid.access_token, request), 'Content-Type': 'application/json' },
+      body: JSON.stringify(body)
     });
   } catch {
     assert(false, `${paid.provider}_unreachable`, `${paid.provider} could not be reached`, 502);

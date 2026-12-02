@@ -19,6 +19,9 @@ export function brokerSummary(route) {
   if (route.handler === 'broker-usage') {
     return 'Read Anthropic organization usage (?report=messages, default) or cost (?report=cost) through a live Anthropic link allowing the usage operation (VX10 spend rows). Query: starting_at (ISO UTC), ending_at?, bucket_width?, group_by?, limit? (1–31), page?, link?. Needs links:read; charges broker_fee (D37).';
   }
+  if (route.handler === 'broker-azure-usage') {
+    return 'Read Azure Cost Management actual cost (MonthToDate default, or Custom starting_at/ending_at) through a live Azure link with the management operation and subscription_id (VX10 spend rows, MS11 §16.3; needs Cost Management Reader). Query: starting_at?, ending_at?, granularity? (None|Daily), group_by? (up to 2), scope? (foundry|subscription), link?. Needs links:read; charges broker_fee (D37).';
+  }
   if (route.handler === 'broker-follow-up') {
     if (route.method === 'GET') return 'Retrieve a background OpenAI response made through the broker in the last 30 days (VX10); ?stream=true&starting_after=N resumes events. Uses the original link and model grant (models:invoke, limits.links/payers/spend). Charges broker_fee (D37).';
     if (route.method === 'POST') return 'Cancel a background OpenAI response made through the broker in the last 30 days (VX10), using the original link and model grant. Charges broker_fee (D37).';
