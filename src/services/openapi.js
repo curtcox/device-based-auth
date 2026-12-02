@@ -1,5 +1,6 @@
 import { SUMMARIES } from './openapi-summaries.js';
 import { linkSummary } from './openapi-link-summaries.js';
+import { brokerSummary } from './openapi-broker-summaries.js';
 import { PUBLIC, SESSION, DEVICE, AUTHENTICATED } from '../auth/scopes.js';
 
 const money = { type: 'integer', minimum: 0, description: 'Integer micro-dollars (1 USD = 1,000,000).' };
@@ -54,6 +55,14 @@ const ERROR_RESPONSES = {
 
 const SUCCESS = { description: 'Success. Every JSON response includes cost_microdollars.', content: { 'application/json': { schema: { type: 'object', properties: { cost_microdollars: money } } } } };
 
+const BROKER_HANDLERS = new Set(['broker', 'broker-follow-up', 'broker-session-create', 'broker-session-read']);
+
+function routeSummary(route) {
+  if (route.handler === 'links') return linkSummary(route);
+  if (BROKER_HANDLERS.has(route.handler)) return brokerSummary(route);
+  return SUMMARIES[route.handler] || route.handler;
+}
+
 /** OpenAPI 3.1 generated from the only dispatch table (frontend/openapi.json is checked for drift). */
 export function openapi(routes) {
   const paths = {};
@@ -61,7 +70,7 @@ export function openapi(routes) {
     if (route.path.startsWith('/webhooks/')) continue;
     const path = route.path.replace(/:([a-z_]+)/g, '{$1}');
     const operation = {
-      operationId: `${route.method.toLowerCase()}${route.path.replace(/[^a-z0-9]+/gi, '_')}`.replace(/_$/, ''), summary: route.handler === 'links' ? linkSummary(route) : (SUMMARIES[route.handler] || route.handler),
+      operationId: `${route.method.toLowerCase()}${route.path.replace(/[^a-z0-9]+/gi, '_')}`.replace(/_$/, ''), summary: routeSummary(route),
       'x-access': route.access, ...(SECURITY[route.access] ? { security: SECURITY[route.access] } : {}),
       parameters: [...route.path.matchAll(/:([a-z_]+)/g)].map(([, name]) => ({ name, in: 'path', required: true, schema: { type: 'string' } })),
       responses: {

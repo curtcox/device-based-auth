@@ -728,6 +728,349 @@
       "caveats": {}
     },
     {
+      "name": "broker tools allow-list is an audience caveat",
+      "grants": [
+        {
+          "actions": [
+            "hashbin:content:write"
+          ],
+          "limits": {
+            "tools": [
+              "function",
+              "function:get_weather",
+              "web_search",
+              "web_fetch",
+              "code_execution",
+              "file_search",
+              "image_generation"
+            ]
+          }
+        }
+      ],
+      "context": {
+        "now": 1795014000,
+        "action": "hashbin:content:write",
+        "resource": "doc-1"
+      },
+      "expected": {
+        "allow": true,
+        "grant_index": 0,
+        "reasons": [
+          []
+        ]
+      },
+      "caveats": {
+        "tools": [
+          "function",
+          "function:get_weather",
+          "web_search",
+          "web_fetch",
+          "code_execution",
+          "file_search",
+          "image_generation"
+        ]
+      }
+    },
+    {
+      "name": "invalid tools limit []",
+      "grants": [
+        {
+          "actions": [
+            "hashbin:content:write"
+          ],
+          "limits": {
+            "tools": []
+          }
+        }
+      ],
+      "context": {
+        "now": 1795014000,
+        "action": "hashbin:content:write",
+        "resource": "doc-1"
+      },
+      "expected": {
+        "allow": false,
+        "grant_index": null,
+        "reasons": [
+          [
+            "invalid_grant"
+          ]
+        ]
+      },
+      "caveats": {}
+    },
+    {
+      "name": "invalid tools limit [\"mcp\"]",
+      "grants": [
+        {
+          "actions": [
+            "hashbin:content:write"
+          ],
+          "limits": {
+            "tools": [
+              "mcp"
+            ]
+          }
+        }
+      ],
+      "context": {
+        "now": 1795014000,
+        "action": "hashbin:content:write",
+        "resource": "doc-1"
+      },
+      "expected": {
+        "allow": false,
+        "grant_index": null,
+        "reasons": [
+          [
+            "invalid_grant"
+          ]
+        ]
+      },
+      "caveats": {}
+    },
+    {
+      "name": "invalid tools limit [\"function:\"]",
+      "grants": [
+        {
+          "actions": [
+            "hashbin:content:write"
+          ],
+          "limits": {
+            "tools": [
+              "function:"
+            ]
+          }
+        }
+      ],
+      "context": {
+        "now": 1795014000,
+        "action": "hashbin:content:write",
+        "resource": "doc-1"
+      },
+      "expected": {
+        "allow": false,
+        "grant_index": null,
+        "reasons": [
+          [
+            "invalid_grant"
+          ]
+        ]
+      },
+      "caveats": {}
+    },
+    {
+      "name": "invalid tools limit [\"function:bad name\"]",
+      "grants": [
+        {
+          "actions": [
+            "hashbin:content:write"
+          ],
+          "limits": {
+            "tools": [
+              "function:bad name"
+            ]
+          }
+        }
+      ],
+      "context": {
+        "now": 1795014000,
+        "action": "hashbin:content:write",
+        "resource": "doc-1"
+      },
+      "expected": {
+        "allow": false,
+        "grant_index": null,
+        "reasons": [
+          [
+            "invalid_grant"
+          ]
+        ]
+      },
+      "caveats": {}
+    },
+    {
+      "name": "invalid tools limit [\"web_search\",\"web_search\"]",
+      "grants": [
+        {
+          "actions": [
+            "hashbin:content:write"
+          ],
+          "limits": {
+            "tools": [
+              "web_search",
+              "web_search"
+            ]
+          }
+        }
+      ],
+      "context": {
+        "now": 1795014000,
+        "action": "hashbin:content:write",
+        "resource": "doc-1"
+      },
+      "expected": {
+        "allow": false,
+        "grant_index": null,
+        "reasons": [
+          [
+            "invalid_grant"
+          ]
+        ]
+      },
+      "caveats": {}
+    },
+    {
+      "name": "invalid tools limit \"function\"",
+      "grants": [
+        {
+          "actions": [
+            "hashbin:content:write"
+          ],
+          "limits": {
+            "tools": "function"
+          }
+        }
+      ],
+      "context": {
+        "now": 1795014000,
+        "action": "hashbin:content:write",
+        "resource": "doc-1"
+      },
+      "expected": {
+        "allow": false,
+        "grant_index": null,
+        "reasons": [
+          [
+            "invalid_grant"
+          ]
+        ]
+      },
+      "caveats": {}
+    },
+    {
+      "name": "invalid tools limit null",
+      "grants": [
+        {
+          "actions": [
+            "hashbin:content:write"
+          ],
+          "limits": {
+            "tools": null
+          }
+        }
+      ],
+      "context": {
+        "now": 1795014000,
+        "action": "hashbin:content:write",
+        "resource": "doc-1"
+      },
+      "expected": {
+        "allow": false,
+        "grant_index": null,
+        "reasons": [
+          [
+            "invalid_grant"
+          ]
+        ]
+      },
+      "caveats": {}
+    },
+    {
+      "name": "invalid tools limit [\"function:t0\",\"function:t1\",\"function:t",
+      "grants": [
+        {
+          "actions": [
+            "hashbin:content:write"
+          ],
+          "limits": {
+            "tools": [
+              "function:t0",
+              "function:t1",
+              "function:t2",
+              "function:t3",
+              "function:t4",
+              "function:t5",
+              "function:t6",
+              "function:t7",
+              "function:t8",
+              "function:t9",
+              "function:t10",
+              "function:t11",
+              "function:t12",
+              "function:t13",
+              "function:t14",
+              "function:t15",
+              "function:t16",
+              "function:t17",
+              "function:t18",
+              "function:t19",
+              "function:t20",
+              "function:t21",
+              "function:t22",
+              "function:t23",
+              "function:t24",
+              "function:t25",
+              "function:t26",
+              "function:t27",
+              "function:t28",
+              "function:t29",
+              "function:t30",
+              "function:t31",
+              "function:t32",
+              "function:t33",
+              "function:t34",
+              "function:t35",
+              "function:t36",
+              "function:t37",
+              "function:t38",
+              "function:t39",
+              "function:t40",
+              "function:t41",
+              "function:t42",
+              "function:t43",
+              "function:t44",
+              "function:t45",
+              "function:t46",
+              "function:t47",
+              "function:t48",
+              "function:t49",
+              "function:t50",
+              "function:t51",
+              "function:t52",
+              "function:t53",
+              "function:t54",
+              "function:t55",
+              "function:t56",
+              "function:t57",
+              "function:t58",
+              "function:t59",
+              "function:t60",
+              "function:t61",
+              "function:t62",
+              "function:t63",
+              "function:t64"
+            ]
+          }
+        }
+      ],
+      "context": {
+        "now": 1795014000,
+        "action": "hashbin:content:write",
+        "resource": "doc-1"
+      },
+      "expected": {
+        "allow": false,
+        "grant_index": null,
+        "reasons": [
+          [
+            "invalid_grant"
+          ]
+        ]
+      },
+      "caveats": {}
+    },
+    {
       "name": "joined-view service read allows",
       "grants": [
         {

@@ -420,3 +420,18 @@ Entries from 2026-11-29 (wave 0 and the start of wave 1) are in
   requests. The grant builder adds `Model payers` and `Pinned provider links`. **Next:** per-grant
   `limits.tools` allow-lists for client function tools and named server tools; operator payers
   still wait on registrations.
+
+- **2026-12-02, broker tool permissions (VX10).** Device grants can now carry `limits.tools`
+  (1–64 distinct entries from `function`, `function:<name>`, or the five named server tools
+  `web_search`, `web_fetch`, `code_execution`, `file_search`, `image_generation`), validated and
+  returned as an audience caveat by all three verifiers and online authorization. `broker-tools.js`
+  classifies tools and `tool_choice`/`toolConfig` across Claude, OpenAI and Gemini before any
+  charge or link exchange, failing closed (400 `tools_not_allowed`) on remote MCP, containers and
+  unknown tool types. Device grants still deny all tools when `limits.tools` is absent (403
+  `tools_not_granted`), and one complete matching grant governs model, output, payer, link, tools
+  and monthly spend. Unrestricted `models:invoke` callers (sessions, API keys, and `dba:session`
+  grants without `limits.tools`) may pass client function tools by default and opt into named
+  server tools explicitly via `DBA-Allow-Server-Tools` (which can never widen a device grant). The
+  grant builder adds `Allowed model tools`. **Next:** unblocked Wave 1/3 items (VX8/VX9 recipes &
+  skill publishing, VX4/OA4 MCP Events, VX12 enhance/import helpers); operator payers still wait on
+  vendor registrations.

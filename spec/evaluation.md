@@ -106,8 +106,9 @@ honest as the device. See the master plan §3.5.
 - `max_output_tokens` (integer 1–64 000) — model-call output cap caveat. DBA checks Claude `max_tokens`, OpenAI `max_output_tokens` and Gemini `generationConfig.maxOutputTokens` before charging (`403 output_limit_exceeded`). Reads/session ops carry no output count.
 - `payers` (1–3 distinct values from `linked`, `link`, `balance`, in preference order) — allowed model payers caveat. DBA never falls back to `balance` unless listed; when no matching grant allows an available payer, the call fails free (`403 payer_not_granted`).
 - `links` (1–16 distinct link ids `lnk_` + 16 uppercase hex/alphanumerics `[0-9A-Z]`) — pinned provider links caveat. Model calls, follow-ups and sessions must use a listed link (`403 link_not_granted`); when only one matching link serves the family, the caller may omit `link`.
+- `tools` (1–64 distinct entries: `"function"`, `"function:<name>"` (`[A-Za-z0-9_.-]{1,128}`), or server tools `web_search`, `web_fetch`, `code_execution`, `file_search`, `image_generation`) — allowed model tools caveat. Device grants deny all tools when absent (`403 tools_not_granted`); remote MCP, containers and unknown tool types always fail closed (`400 tools_not_allowed`).
 
-Model caveats (`max_output_tokens`, `payers`, `links`, `spend_usd_per_month`) apply together on one complete matching grant; older verifiers fail closed on unknown limits.
+Model caveats (`max_output_tokens`, `payers`, `links`, `tools`, `spend_usd_per_month`) apply together on one complete matching grant; older verifiers fail closed on unknown limits.
 
 ### 3.6 `require`
 

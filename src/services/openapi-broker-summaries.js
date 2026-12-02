@@ -1,0 +1,30 @@
+/** Per-route model-broker docs (VX10), shared by OpenAPI and llms-full.txt. */
+const GRANT_RULES = 'Needs models:invoke; device grants restrict resources (<family>/<model>), limits.spend_usd_per_month (402 credential_budget_reached), limits.max_output_tokens (403 output_limit_exceeded), limits.payers (403 payer_not_granted), limits.links (403 link_not_granted; auto-selects a single permitted link) and limits.tools (403 tools_not_granted when absent; sessions/API keys allow client functions and require DBA-Allow-Server-Tools for server tools). Remote MCP, containers and unknown tool types fail closed (400 tools_not_allowed). Charges broker_fee (D37).';
+
+export function brokerSummary(route) {
+  if (route.handler === 'broker') {
+    if (route.family === 'claude') {
+      return `Claude Messages API broker (VX10) through an Anthropic, Google Vertex (project_id+region) or Azure Foundry (foundry_resource) link. Body is Anthropic Messages plus optional link (lnk_…); max_tokens 1–64,000; streams when stream is true; returns DBA-Payer, DBA-Link, DBA-Cost-Microdollars. ${GRANT_RULES}`;
+    }
+    if (route.family === 'openai') {
+      return `OpenAI Responses API broker (VX10) through an OpenAI or Azure Foundry link. Body is OpenAI Responses plus optional link (lnk_…); max_output_tokens 1–64,000; store forced false (true only for background: true, not streamed); per-account safety_identifier set automatically. ${GRANT_RULES}`;
+    }
+    if (route.family === 'gemini') {
+      return `Vertex AI Gemini generateContent broker (VX10) through a Google link (project_id+region). Body includes model, stream?, generationConfig.maxOutputTokens (1–64,000) and optional link (lnk_…). ${GRANT_RULES}`;
+    }
+  }
+  if (route.handler === 'broker-follow-up') {
+    if (route.method === 'GET') return 'Retrieve a background OpenAI response made through the broker in the last 30 days (VX10); ?stream=true&starting_after=N resumes events. Uses the original link and model grant (models:invoke, limits.links/payers/spend). Charges broker_fee (D37).';
+    if (route.method === 'POST') return 'Cancel a background OpenAI response made through the broker in the last 30 days (VX10), using the original link and model grant. Charges broker_fee (D37).';
+    return 'Delete a background OpenAI response at the vendor and forget its broker record (VX10), using the original link and model grant. Charges broker_fee (D37).';
+  }
+  if (route.handler === 'broker-session-create') {
+    return 'Start a Claude Managed Agents session (VX10) through an Anthropic link with the agents operation: { agent, environment_id, title?, initial_events?, budget?, metadata?, link? }. Overrides, vault_ids and resources are refused. Device grants name claude-agents/agent_… and enforce spend/payers/links. Remembered 30 days; charges broker_fee (D37).';
+  }
+  if (route.handler === 'broker-session-read') {
+    return route.events
+      ? 'List events of a Managed Agents session started through the broker in the last 30 days (VX10): ?limit=1–1000, ?page=<token>. Uses the original link and agent grant. Charges broker_fee (D37).'
+      : 'Read a Managed Agents session started through the broker in the last 30 days (VX10), using the original link and agent grant. Charges broker_fee (D37).';
+  }
+  return route.handler;
+}

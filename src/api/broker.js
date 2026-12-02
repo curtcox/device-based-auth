@@ -3,8 +3,9 @@ import { rpc } from '../utils/rpc.js';
 import { price } from '../utils/pricing.js';
 import { vendorFetch } from '../utils/vendor-fetch.js';
 import { canAccess } from '../auth/scopes.js';
-import { evaluateGrants } from '../../packages/verify/src/index.js';
+import { evaluateGrants, toolAllowedByGrant } from '../../packages/verify/src/index.js';
 import { BROKER_MAX_BODY, BROKER_SCOPE, FAMILIES, RESPONSE_ID, brokerResource, cleanBrokerRequest, vendorError, vendorUserId } from '../services/broker.js';
+import { isServerTool, parseAllowedServerTools } from '../services/broker-tools.js';
 
 const VENDOR_TIMEOUT_MS = 10 * 60_000;
 
@@ -34,8 +35,11 @@ const AVAILABLE_PAYERS = ['link'];
  * complete matching grant; when several matching grants allow the call, the most generous spend
  * cap applies (and one without a cap means none).
  */
-export function requireModelGrant(auth, family, model, maxOutputTokens, link) {
-  let usable = auth.device?.dba ? deviceGrants(auth, `dba:${BROKER_SCOPE}`, brokerResource(family, model)).concat(deviceGrants(auth, 'dba:session')) : [];
+export function requireModelGrant(auth, family, model, maxOutputTokens, link, tools = [], allowedServerTools = []) {
+  const modelGrants = auth.device?.dba ? deviceGrants(auth, `dba:${BROKER_SCOPE}`, brokerResource(family, model)) : [];
+  const sessionGrants = auth.device?.dba ? deviceGrants(auth, 'dba:session') : [];
+  const sessionSet = new Set(sessionGrants);
+  let usable = modelGrants.concat(sessionGrants);
   if (!canAccess(auth, BROKER_SCOPE)) {
     assert(auth.device?.dba, 'insufficient_scope', `Credential does not allow this operation (scope ${BROKER_SCOPE})`, 403);
     assert(usable.length, 'model_not_granted', `This credential may not call ${brokerResource(family, model)}; its grant's resources name the models it may use`, 403);
@@ -51,6 +55,19 @@ export function requireModelGrant(auth, family, model, maxOutputTokens, link) {
   if (usable.length && link !== undefined) {
     usable = usable.filter(grant => grant.limits?.links === undefined || grant.limits.links.includes(link));
     assert(usable.length, 'link_not_granted', 'This credential may not use that provider link; its matching grant restricts limits.links', 403);
+  }
+  if (tools.length) {
+    if (usable.length) {
+      usable = usable.filter(grant => {
+        if (grant.limits?.tools !== undefined) return tools.every(t => toolAllowedByGrant(grant.limits.tools, t));
+        if (sessionSet.has(grant)) return tools.every(t => !isServerTool(t) || allowedServerTools.includes(t));
+        return false;
+      });
+      assert(usable.length, 'tools_not_granted', 'None of this credential\'s matching grants allow the requested tools (grant limits.tools explicitly)', 403, { tools });
+    } else {
+      const blocked = tools.filter(t => isServerTool(t) && !allowedServerTools.includes(t));
+      assert(!blocked.length, 'tools_not_granted', 'Server-side model tools are off by default; send DBA-Allow-Server-Tools naming the server tools to opt in, or use a device grant with limits.tools', 403, { tools: blocked });
+    }
   }
   if (!usable.length) return null;
   if (link === undefined && usable.some(grant => grant.limits?.links !== undefined)) {
@@ -85,8 +102,9 @@ export async function brokerCall(route, request, env, auth) {
   const text = await readText(request, BROKER_MAX_BODY);
   let input;
   try { input = JSON.parse(text); } catch { assert(false, 'invalid_json', 'The body is not valid JSON'); }
-  const { model, link, body } = cleanBrokerRequest(family, input);
-  const cap = requireModelGrant(auth, family, model, FAMILIES[family].maxTokens(body), link);
+  const { model, link, body, tools } = cleanBrokerRequest(family, input);
+  const allowedServerTools = parseAllowedServerTools(request);
+  const cap = requireModelGrant(auth, family, model, FAMILIES[family].maxTokens(body), link, tools, allowedServerTools);
   let paid = await rpc(env.ACCOUNTS, auth.account, 'broker-token', { family, link, price: price('broker_fee'), ...(cap ? { credential_cap: cap } : {}) });
   const spec = FAMILIES[family].routes[paid.provider];
   const prepare = FAMILIES[family].prepare;

@@ -139,7 +139,8 @@ describe('model broker (VX10)', () => {
   it('refuses before charging: no payer, tools, bad bodies, another account\'s link', async () => {
     const before = await balance('alice');
     expect(await ask(message)).toMatchObject({ status: 402, body: { code: 'no_payer', payers_tried: ['link'] } });
-    expect((await ask({ ...message, tools: [{ name: 'x' }] })).body).toMatchObject({ code: 'tools_not_allowed', members: ['tools'] });
+    expect((await ask({ ...message, mcp_servers: [{ url: 'https://evil.example/mcp' }] })).body).toMatchObject({ code: 'tools_not_allowed', members: ['mcp_servers'] });
+    expect((await ask({ ...message, tools: [{ type: 'bash_20250124', name: 'bash' }] })).body).toMatchObject({ code: 'tools_not_allowed', tool_type: 'bash_20250124' });
     expect((await ask({ ...message, max_tokens: 1_000_000 })).body.code).toBe('invalid_max_tokens');
     expect((await ask({ ...message, model: 'Bad Model' })).body.code).toBe('invalid_model');
     const bobs = await liveLink('bob');

@@ -77,6 +77,8 @@ export function readGrant() {
   if (payers) limits.payers = payers;
   const links = listOrUndefined(form.elements.links.value);
   if (links) limits.links = links;
+  const tools = listOrUndefined(form.elements.tools.value);
+  if (tools) limits.tools = tools;
   if (Object.keys(limits).length) grant.limits = limits;
   const require = {};
   if (form.elements.online.checked) require.online = true;

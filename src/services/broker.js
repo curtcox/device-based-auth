@@ -12,6 +12,7 @@
  * Vertex, are additions to FAMILIES rather than new handlers.
  */
 import { assert } from '../utils/errors.js';
+import { extractRequestedTools } from './broker-tools.js';
 
 /** Grant action for every broker call: `dba:models:invoke`, its resource `<family>/<model>`. */
 export const BROKER_SCOPE = 'models:invoke';
@@ -34,7 +35,7 @@ export const BROKER_RESPONSE_TTL_MS = 30 * 86_400_000;
 export const FAMILIES = Object.freeze({
   claude: {
     vendor: 'anthropic',
-    forbidden: ['tools', 'tool_choice', 'mcp_servers', 'container', 'metadata'],
+    forbidden: ['mcp_servers', 'container', 'metadata'],
     maxTokens: body => body.max_tokens,
     routes: {
       anthropic: {
@@ -75,7 +76,7 @@ export const FAMILIES = Object.freeze({
   // the link's whole project.
   openai: {
     vendor: 'openai',
-    forbidden: ['tools', 'tool_choice', 'conversation', 'previous_response_id', 'prompt', 'safety_identifier', 'user'],
+    forbidden: ['conversation', 'previous_response_id', 'prompt', 'safety_identifier', 'user'],
     maxTokens: body => body.max_output_tokens,
     tokenField: 'max_output_tokens',
     prepare: (body, { safetyIdentifier }) => ({ ...body, store: body.background === true, safety_identifier: safetyIdentifier }),
@@ -118,7 +119,7 @@ export const FAMILIES = Object.freeze({
   // model and stream choice in the URL; `model` and `stream` are the broker's own members.
   gemini: {
     vendor: 'google',
-    forbidden: ['tools', 'toolConfig', 'cachedContent', 'labels'],
+    forbidden: ['cachedContent', 'labels'],
     maxTokens: body => body.generationConfig?.maxOutputTokens,
     tokenField: 'generationConfig.maxOutputTokens',
     routes: {
@@ -161,10 +162,11 @@ export function cleanBrokerRequest(family, input) {
   assert(!(body.background && body.stream), 'invalid_request', 'A background response is not streamed here; poll GET /api/v1/openai/responses/<id>');
   assert(family !== 'openai' || body.store === undefined || body.store === (body.background === true), 'store_not_allowed', 'The broker sets store itself: false, except for background responses, which OpenAI must keep until you delete them');
   const forbidden = spec.forbidden.filter(k => body[k] !== undefined);
-  assert(!forbidden.length, 'tools_not_allowed', `The broker does not forward ${forbidden.join(', ')} yet: tools and server-side features are off until a grant can allow them`, 400, { members: forbidden });
+  assert(!forbidden.length, 'tools_not_allowed', `The broker does not forward ${forbidden.join(', ')}: remote servers, containers and stateful features are off`, 400, { members: forbidden });
+  const tools = extractRequestedTools(family, body);
   assert(body.stream === undefined || typeof body.stream === 'boolean', 'invalid_request', 'stream must be true or false');
   assert(link === undefined || (typeof link === 'string' && LINK_ID.test(link)), 'invalid_link', 'link must be a link id (lnk_…)');
-  return { model: body.model, link, body };
+  return { model: body.model, link, body, tools };
 }
 
 /**

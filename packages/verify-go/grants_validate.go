@@ -79,6 +79,11 @@ func ValidateGrant(grant any, path string) []string {
 		if links, ok := get(limits, "links"); ok && !distinctStrings(links, maxGrantLinks, grantLinkID.MatchString) {
 			errs = append(errs, fmt.Sprintf(`%s.limits.links must list 1–%d distinct link ids like "lnk_…"`, path, maxGrantLinks))
 		}
+		if tools, ok := get(limits, "tools"); ok && !distinctStrings(tools, maxGrantTools, func(s string) bool {
+			return s == "function" || contains(brokerServerTools, s) || grantToolFunction.MatchString(s)
+		}) {
+			errs = append(errs, fmt.Sprintf(`%s.limits.tools must list 1–%d distinct tools ("function", "function:<name>", or from %s)`, path, maxGrantTools, strings.Join(brokerServerTools, ", ")))
+		}
 	}
 	if require, ok := g.Get("require"); ok && checkKeys(require, requireKeys, path+".require", &errs) {
 		for _, key := range []string{"online", "step_up", "verified_boot"} {

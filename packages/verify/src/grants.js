@@ -12,7 +12,7 @@ export { parseIp, parseCidr, ipInCidr, sameIp } from './ip.js';
 export { validateNet, describeNet, validHostName, NET_LIMITS, ADDRESS_LIST_ID } from './net.js';
 export { ORG_REQUIREMENTS, ORG_REQUIRE_KEYS, orgRequirements, membershipSatisfies } from './org-requirements.js';
 export { SUBJECT_PROVIDERS, requestedSubjects, subjectClaims } from './subjects.js';
-export { BROKER_PAYERS, MAX_OUTPUT_TOKENS, MAX_GRANT_LINKS, GRANT_LINK_ID, CAVEAT_KEYS, grantCaveats } from './model-limits.js';
+export { BROKER_PAYERS, BROKER_SERVER_TOOLS, MAX_OUTPUT_TOKENS, MAX_GRANT_LINKS, MAX_GRANT_TOOLS, GRANT_LINK_ID, GRANT_TOOL_FUNCTION, CAVEAT_KEYS, grantCaveats, validGrantTool, toolAllowedByGrant } from './model-limits.js';
 /** Vocabulary 1, or 2 when a grant uses `net` (spec/credential.md). */
 export const VOCABULARY_VERSION = 1;
 export const VOCABULARY_VERSIONS = Object.freeze([1, 2]);
