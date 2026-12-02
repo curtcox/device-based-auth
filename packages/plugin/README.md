@@ -26,8 +26,18 @@ schemas, pinned under `test-utils/schemas/` and checked by `npm test`. Claude Co
 warnings or directory findings; it discovers the gateway and all five skills. The bundled 512px
 listing icon and privacy policy URL address the directory warnings in the first check.
 
-Still needed before publishing: Agents Toolkit validation on the Microsoft package, a Gemini CLI
-install and live OAuth/tool calls from each host. Before the Microsoft package can sign in, register its OAuth
+The Microsoft app, declarative-agent and API-plugin files pass their published Teams 1.30,
+agent 1.6 and plugin 2.4 schemas (also pinned and checked by `npm test`). The gateway uses dynamic
+MCP discovery: `functions: []`, `run_for_functions: ["*"]`. Gemini CLI 0.72.0 installs and enables
+the Google build in a disposable profile, discovering its context file, gateway and all five skills.
+
+`npm run test:plugin-hosts` repeats Claude validation and the Gemini install/list check, then
+removes the temporary profiles. Both CLIs must be on PATH, or set `DBA_CLAUDE_BIN` and
+`DBA_GEMINI_BIN` to absolute executables. CI installs the pinned versions separately from repo
+dependencies and runs this check without host credentials or model calls.
+
+Still needed before publishing: Agents Toolkit validation on the Microsoft package and live
+OAuth/tool calls from each host (including Antigravity). Before the Microsoft package can sign in, register its OAuth
 connection in the Teams Developer Portal and replace `microsoft.oauth_reference_id` in
 `plugin.json` with that registration's id. Listings themselves are ops steps (VX15, D26, D29,
 D32, D35).

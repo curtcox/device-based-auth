@@ -1,0 +1,69 @@
+// Native host checks for B17 VX8. No sign-in or model call: validate Claude's package and install
+// and inspect Gemini's extension in a disposable profile. CI pins both command versions.
+import assert from 'node:assert/strict';
+import { spawnSync } from 'node:child_process';
+import { mkdtempSync, readFileSync, rmSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { readPluginSource } from './plugin-builds.mjs';
+
+const root = fileURLToPath(new URL('../', import.meta.url));
+const scratch = mkdtempSync(join(tmpdir(), 'dba-plugin-hosts-'));
+// Keep host credentials out of the child environment. Both CLIs use profiles under scratch;
+// invoking only management commands also avoids opening a model session or contacting MCP.
+const env = {
+  PATH: process.env.PATH,
+  ...(process.env.TMPDIR ? { TMPDIR: process.env.TMPDIR } : {}),
+  ...(process.env.SystemRoot ? { SystemRoot: process.env.SystemRoot } : {}),
+  CI: 'true',
+  GEMINI_CLI_HOME: scratch,
+  CLAUDE_CONFIG_DIR: join(scratch, 'claude'),
+  CLAUDE_CODE_DISABLE_NONESSENTIAL_TRAFFIC: '1',
+  DISABLE_AUTOUPDATER: '1'
+};
+const run = (command, args, input) => {
+  const result = spawnSync(command, args, { cwd: scratch, env, input, encoding: 'utf8', timeout: 30_000, maxBuffer: 1024 * 1024, stdio: ['pipe', 'pipe', 'pipe'] });
+  if (result.error) throw result.error;
+  // Gemini's management commands write their reports to stderr, even when successful.
+  const output = result.stdout + result.stderr;
+  assert.equal(result.status, 0, output);
+  return output;
+};
+const claude = process.env.DBA_CLAUDE_BIN || 'claude';
+const gemini = process.env.DBA_GEMINI_BIN || 'gemini';
+
+try {
+  const source = readPluginSource(join(root, 'packages/plugin'));
+  const { name, version } = source.plugin;
+  const report = JSON.parse(run(claude, ['plugin', 'validate', join(root, 'packages/plugin/dist/claude'), '--strict', '--json']));
+  assert.equal(report.success, true, JSON.stringify(report));
+  assert.deepEqual(report.manifest.errors, []);
+  assert.deepEqual(report.manifest.warnings, []);
+  assert.deepEqual(report.directory.findings, []);
+  assert.equal(report.directory.incomplete, false);
+  assert.equal(report.directory.failure, null);
+  assert.deepEqual(report.provides.skills.slice().sort(), source.skills.map(s => `${name}:${s.dir}`).sort());
+  assert.deepEqual(report.provides.mcpServers, [{ name, type: 'http', target: 'https://devicebasedauth.org/mcp/all' }]);
+  console.log(`Claude ${run(claude, ['--version']).trim()}: strict validation, gateway and ${source.skills.length} skills pass`);
+
+  // Consent applies only to our generated, hook-free source. The separate folder-trust prompt
+  // still occurs with --consent; answer it in this temporary profile, never the user's profile.
+  run(gemini, ['extensions', 'install', join(root, 'packages/plugin/dist/google'), '--consent', '--skip-settings'], 'y\n');
+  const listed = run(gemini, ['extensions', 'list']);
+  assert.ok(listed.includes(`${name} (${version})`), listed);
+  assert.ok(listed.includes('Enabled (User): true'), listed);
+  assert.ok(listed.includes('Enabled (Workspace): true'), listed);
+  assert.ok(listed.includes('GEMINI.md'), listed);
+  for (const { dir } of source.skills) assert.ok(listed.includes(`${dir}:`), listed);
+  const installed = join(scratch, '.gemini/extensions', name);
+  const read = file => readFileSync(join(installed, file), 'utf8');
+  assert.deepEqual(JSON.parse(read('gemini-extension.json')), JSON.parse(readFileSync(join(root, 'packages/plugin/dist/google/gemini-extension.json'), 'utf8')));
+  for (const { dir, text } of source.skills) {
+    assert.equal(read(`skills/${dir}/SKILL.md`), text);
+    assert.equal(read(`commands/dba/${dir}.toml`), readFileSync(join(root, `packages/plugin/dist/google/commands/dba/${dir}.toml`), 'utf8'));
+  }
+  console.log(`Gemini ${run(gemini, ['--version']).trim()}: install, enabled extension, context, gateway and ${source.skills.length} skills pass`);
+} finally {
+  rmSync(scratch, { recursive: true, force: true });
+}

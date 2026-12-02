@@ -62,7 +62,8 @@ export function buildPlugins({ plugin, skills: files }) {
   out['microsoft/ai-plugin.json'] = json({
     $schema: 'https://developer.microsoft.com/json-schemas/copilot/plugin/v2.4/schema.json', schema_version: 'v2.4', name_for_human: plugin.title, namespace: name,
     description_for_human: description, logo_url: `${ORIGIN}/favicon.svg`, legal_info_url: plugin.terms_url, privacy_policy_url: plugin.privacy_url,
-    runtimes: [{ type: 'RemoteMCPServer', auth: { type: 'OAuthPluginVault', reference_id: ms.oauth_reference_id }, spec: { url: GATEWAY_URL } }]
+    functions: [],
+    runtimes: [{ type: 'RemoteMCPServer', auth: { type: 'OAuthPluginVault', reference_id: ms.oauth_reference_id }, spec: { url: GATEWAY_URL }, run_for_functions: ['*'] }]
   });
   out['microsoft/color.png'] = solidPng(192, ms.accent_color, 255);
   out['microsoft/outline.png'] = outlinePng(32);

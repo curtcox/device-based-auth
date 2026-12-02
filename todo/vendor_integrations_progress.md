@@ -335,3 +335,16 @@ Entries from 2026-11-29 (wave 0 and the start of wave 1) are in
   build and refuses the old forms without network access. **Left:** Microsoft Agents Toolkit
   validation, Gemini CLI install, live host OAuth/tool checks and publication; a format pass
   does not claim any of those.
+
+- **2026-12-02, Microsoft schemas and native host checks (VX8/VX14).** The three Microsoft
+  package manifests pass the published Teams 1.30, declarative-agent 1.6 and plugin 2.4 schemas.
+  Their unchanged values are now offline fixtures (the Teams schema's top-level maps are split
+  to respect the data limit); normal tests compile them as draft-04 and check package references.
+  The generator explicitly opts into dynamic MCP tool discovery (`functions: []`, runtime
+  `run_for_functions: ["*"]`), which Microsoft's host guidance requires but its schema permits
+  omitting. Gemini CLI 0.72.0 installs and enables the Google build and discovers the context,
+  gateway and all five skills. `npm run test:plugin-hosts` now repeats both that install/list
+  proof and Claude Code 2.1.326's strict validation in disposable profiles with no host credentials
+  or model calls; CI installs both pinned CLIs and runs it. **Left:** Agents Toolkit validation,
+  real OAuth/tool calls from each host (including Antigravity), OAuth registration for the
+  Microsoft package, and publication/listings.

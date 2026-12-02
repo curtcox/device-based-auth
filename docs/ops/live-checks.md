@@ -183,8 +183,11 @@ The OpenAI plugin/MCP schemas run offline in `npm test`. After regenerating the 
 `claude plugin validate packages/plugin/dist/claude --strict --json` and inspect both `success`
 and `directory.findings` (directory warnings can exist even when `success` is true). The
 2026-12-02 check with Claude Code 2.1.326 has no findings. Repeat with the version used to submit.
-Microsoft Agents Toolkit validation, Gemini CLI installation and every host's live OAuth and
-tool calls still need to pass before publication. See `packages/plugin/README.md` for the builds.
+The Microsoft manifests also pass their pinned official schemas in `npm test`. Native host checks
+run in CI as `npm run test:plugin-hosts`: Claude strict validation plus Gemini CLI 0.72.0
+installation and discovery in disposable profiles, without model calls. Microsoft Agents Toolkit
+validation and every host's live OAuth and tool calls (including Antigravity) still need to pass
+before publication. See `packages/plugin/README.md` for the builds.
 
 These need operator registrations or the sibling repos first: GitHub App (D23), Microsoft
 publisher verification (D32), Google OAuth verification and CASA (D35), Linked billing (D26),

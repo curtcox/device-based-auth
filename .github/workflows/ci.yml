@@ -38,6 +38,22 @@ jobs:
       - run: npx playwright install --with-deps chromium
       - run: npm run test:e2e -- --trace off
       - run: npx wrangler deploy --dry-run --outdir /tmp/dba-build
+  plugin-hosts:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+      - run: npm ci
+      # Separate from repo dependencies: native management commands only, no host sign-in.
+      - run: npm install --prefix "$RUNNER_TEMP/dba-plugin-hosts" --no-package-lock @anthropic-ai/claude-code@2.1.326 @google/gemini-cli@0.72.0
+      - run: npm run test:plugin-hosts
+        env:
+          DBA_CLAUDE_BIN: ${{ runner.temp }}/dba-plugin-hosts/node_modules/.bin/claude
+          DBA_GEMINI_BIN: ${{ runner.temp }}/dba-plugin-hosts/node_modules/.bin/gemini
   joined-stack:
     runs-on: ubuntu-24.04
     timeout-minutes: 15
