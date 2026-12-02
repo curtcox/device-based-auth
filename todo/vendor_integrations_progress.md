@@ -331,3 +331,37 @@ Earlier entries: [2026-11-29](vendor_integrations_progress_2026-11-29.md) (wave 
   on inbound ChatGPT calls while keeping internal gateway → site tokens unbound. **Next:** check in
   with the owner on Wave 2 foundations (`VX3` `ProviderDO` core + `VX4(a)` routes + `VX10` operator
   payers) and vendor registrations (`D23`, `D26`, `D29`, `D32`, `D35`).
+
+- **2026-12-02, VX3 operator-app data-platform core, GitHub GH1 adapter and VX14 fake GitHub (B12 GH1, B17 VX3/VX14).**
+  Built the shared `ProviderDO` (`src/durable-objects/provider-do.js`, `PROVIDERS_DO` v3 migration,
+  with `sealProviderSecret`/`unsealProviderSecret` in `src/services/sealing.js`), `AccountDO`
+  install-index/preflight/charge ops (`src/durable-objects/account/provider-installs.js`),
+  `PROVIDER_AUDIENCES` (`github.com`, `graph.microsoft.com`, `googleapis.com`, RegistryDO seed v12),
+  D37 VX3 prices (`provider_token: 20`, `provider_proxy: 20`, `provider_proxy_mib: 5`) and the
+  vendor-neutral VX3 core (`src/providers/platform/core.js`, `src/api/provider-platform.js`) with
+  the GitHub App adapter (`src/providers/platform/github.js`, behind off-by-default `github_app`)
+  and reusable `test-utils/fakes/github.js`:
+  - `GET /api/v1/github/install`, `GET|POST /api/v1/github/installations`, `DELETE /api/v1/github/installations/:id`
+    (verifies installation access via `GET /user/installations`, seals user tokens, stores repos by
+    immutable numeric id, refuses agent browsers via VX13 `SENSITIVE_ROUTES`).
+  - `POST /api/v1/github/token` (`provider_token`, `?dry_run=1`, narrows `repository_ids` and
+    `permissions`, refuses proxy-only fine-grained grants with `403 github_grant_too_narrow_for_token`,
+    records sealed handed-out tokens for early revocation via `POST .../revoke-tokens`, disconnect,
+    `installation.suspend`/`deleted` webhooks, and automatic revocation when the DBA credential is
+    revoked).
+  - `GET|POST|PUT|PATCH|DELETE /api/v1/github/proxy/*path` (`provider_proxy` + `provider_proxy_mib`
+    above 1 MiB, 10 MiB cap, `?dry_run=1`, resolves both `repositories/:id` and `repos/:owner/:repo`
+    to immutable `repo:<id>`, enforces `ref:`, `path:`, `workflow:`, `environment:` and the GraphQL
+    mutation allow-list, uses auto-refreshed sealed user tokens for Gists, folds conditional ETag
+    `304` lookup into `get-install`, honors `Retry-After` throttling on both token mint and upstream
+    calls, uses `redirect: 'manual'`, and returns VX1 `github_<status>` errors).
+  - `POST /api/v1/github/webhook` (HMAC-SHA256 verified: `installation_repositories`,
+    `installation.suspend`/`unsuspend`/`deleted`, `github_app_authorization.revoked`).
+  - Fixed `meteredRead` in `src/index.js` so billable `GET` routes are not double-billed a `read`
+    charge; verified `provider_token` and `provider_proxy` DO request and row-write bounds across
+    Jan 15 and Jan 31 day/month rollovers in `src/github-platform.test.js`.
+  - **Ops:** add `ProviderDO` to `COST_SAFETY_DO_NAMESPACES` before enabling `github_app` in
+    production, and set `GITHUB_APP_ID`, `GITHUB_APP_SLUG`, `GITHUB_APP_PRIVATE_KEY`,
+    `GITHUB_CLIENT_ID`, `GITHUB_CLIENT_SECRET`, `GITHUB_WEBHOOK_SECRET` (and optionally
+    `PROVIDER_SEALING_KEYS`). **Next:** extend VX3 with Microsoft Graph (MS1) and Google Workspace
+    (GO1) adapters or VX4(a) event routes (`POST /api/v1/<vendor>/routes`).

@@ -73,13 +73,18 @@ export class ProviderDO {
     });
   }
 
-  /** Read the installation record and any active throttle window. */
-  async op_get_install(_args, now) {
+  /** Read the installation record, any active throttle window, and optionally one ETag cache entry. */
+  async op_get_install({ etag_key } = {}, now) {
     const install = await this.storage.get('install');
-    if (!install) return { install: null, throttle: null };
+    if (!install) return { install: null, throttle: null, etag: null };
     const throttle = await this.storage.get('throttle');
     const activeThrottle = throttle && throttle.until > now ? throttle : null;
-    return { install, throttle: activeThrottle };
+    let etag = null;
+    if (etag_key) {
+      const entry = await this.storage.get(`etag:${etag_key}`);
+      if (entry && entry.expires_at > now) etag = entry;
+    }
+    return { install, throttle: activeThrottle, etag };
   }
 
   /** Unlink a DBA account from this installation and drop its sealed user token. */

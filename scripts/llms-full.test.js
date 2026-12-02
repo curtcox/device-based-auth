@@ -11,7 +11,7 @@ it('matches the checked-in frontend/llms-full.txt (npm run docs:generate)', () =
 it('lists every public route and inlines the spec and prices with absolute links', () => {
   const text = buildLlmsFull();
   for (const route of API_ROUTES.filter(r => !r.path.startsWith('/webhooks/'))) {
-    expect(text, `${route.method} ${route.path}`).toContain(`\`${route.method} ${route.path.replace(/:([a-z_]+)/g, '{$1}')}\``);
+    expect(text, `${route.method} ${route.path}`).toContain(`\`${route.method} ${route.path.replace(/[:*]([a-z_]+)/g, '{$1}')}\``);
   }
   expect(text).toContain('<!-- Credential format: from spec/credential.md -->');
   expect(text).toContain('https://devicebasedauth.org/llms-pricing.txt');

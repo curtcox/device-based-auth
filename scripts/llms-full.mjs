@@ -14,12 +14,22 @@ const SOURCES = [
 ];
 const PRICING = 'docs/business/pricing.md';
 
-/** Every route as "METHOD /path — access — summary", grouped in route-table order. */
+/** Every route as "METHOD /path — access — summary", grouped in route-table order (deduplicating identical shared summaries). */
 function routeList() {
   const spec = openapi(API_ROUTES);
   const lines = [];
+  const seen = new Map();
   for (const [path, operations] of Object.entries(spec.paths)) {
-    for (const [method, op] of Object.entries(operations)) lines.push(`- \`${method.toUpperCase()} ${path}\` (${op['x-access']}): ${op.summary}`);
+    for (const [method, op] of Object.entries(operations)) {
+      const label = `${method.toUpperCase()} ${path}`;
+      const prior = op.summary.length > 80 ? seen.get(op.summary) : null;
+      if (prior) {
+        lines.push(`- \`${label}\` (${op['x-access']}): See \`${prior}\`.`);
+      } else {
+        if (op.summary.length > 80) seen.set(op.summary, label);
+        lines.push(`- \`${label}\` (${op['x-access']}): ${op.summary}`);
+      }
+    }
   }
   return lines.join('\n');
 }
