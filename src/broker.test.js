@@ -123,6 +123,18 @@ describe('model broker (VX10)', () => {
     expect(answer.body).toContain('event: message_start');
   });
 
+  it('keeps both spend counters when token handouts and broker calls share a link', async () => {
+    const link = await liveLink();
+    for (let i = 0; i < 2; i++) {
+      expect((await ask(message)).status).toBe(200);
+      expect((await call(env, 'POST', `/api/v1/links/${link.id}/token`, { auth: 'alice', body: { operation: 'messages' } })).status).toBe(200);
+    }
+    const get = await call(env, 'GET', `/api/v1/links/${link.id}`, { auth: 'alice' });
+    expect(get.body.spend_month).toMatchObject({ calls: 4, broker_fee: 2, link_token: 2, microdollars: 2 * (price('broker_fee') + price('link_token')) });
+    const list = await call(env, 'GET', '/api/v1/links', { auth: 'alice' });
+    expect(list.body.items[0].spend_month).toEqual(get.body.spend_month);
+  });
+
   it('refuses before charging: no payer, tools, bad bodies, another account\'s link', async () => {
     const before = await balance('alice');
     expect(await ask(message)).toMatchObject({ status: 402, body: { code: 'no_payer', payers_tried: ['link'] } });

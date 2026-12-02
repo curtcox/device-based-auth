@@ -392,6 +392,10 @@ Entries from 2026-11-29 (wave 0 and the start of wave 1) are in
   `broker_fee` 20, `provenance_sign` 10). The `d37_prices` flag now defaults on, as `group_gates`
   did after its price was approved, so pushing turns the routes on in production; `DBA_PROVIDER_FLAGS`
   `{"d37_prices":false}` takes them all off. The live checks of docs/ops/live-checks.md §2 can run.
+- **2026-12-01, mixed link spend (VX10).** Token handouts and model calls now preserve both
+  per-operation counters in the link's monthly spend row. Previously each kind's next charge
+  dropped the other kind's counter, although the total fees and call count stayed correct.
+  An API regression interleaves both operations and checks the single-link and list views.
 - **Next (VX7)**: G6 roster adapters (wave 2). **Next (VX6/AN10, VX8)**: live round trips with
   Claude (EMA, the gateway); validating the plugin builds with each vendor's tools.
 - **Next (other)**: a live round trip with Claude; a live `setup-dba` run.

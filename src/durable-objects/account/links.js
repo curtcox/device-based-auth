@@ -224,7 +224,7 @@ export class AccountLinks {
       const charged = await charge(tx, { kind, amount: price, aggregate: true }, now);
       const month = monthOf(now); const row = await tx.get(`lspend:${id}`);
       const so = row?.month === month ? row : { month, microdollars: 0, calls: 0 };
-      await tx.put(`lspend:${id}`, { month, microdollars: so.microdollars + charged.charged, calls: so.calls + 1, [kind]: (so[kind] ?? 0) + 1 });
+      await tx.put(`lspend:${id}`, { ...so, month, microdollars: so.microdollars + charged.charged, calls: so.calls + 1, [kind]: (so[kind] ?? 0) + 1 });
       return charged;
     });
     return { access_token: cached.access_token, token_type: 'Bearer', expires_in: Math.floor((cached.until - now) / 1000), provider: link.provider, operation, link: id, cost_microdollars: paid.charged, balance_microdollars: paid.balance_microdollars };
