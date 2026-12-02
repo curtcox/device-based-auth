@@ -33,6 +33,7 @@ export async function startSampleVendors({ dbaOrigin, documents = {} }) {
   const chat = [];
   const models = new Map();
   const modelCalls = [];
+  const sessions = new Map();
 
   const server = createServer(async (req, res) => {
     try {
@@ -54,6 +55,22 @@ export async function startSampleVendors({ dbaOrigin, documents = {} }) {
       if (req.method === 'POST' && CHAT_HOST.test(host)) {
         chat.push({ host, path: `/${rest.join('/')}`, query: url.search, body: JSON.parse(Buffer.concat(chunks).toString('utf8')) });
         return send(res, 200, {});
+      }
+      // A fake Managed Agents Sessions API: a started session is idle, its last message echoes the input.
+      if (host === 'api.anthropic.com' && rest[0] === 'v1' && rest[1] === 'sessions') {
+        const id = rest[2]; const body = chunks.length ? JSON.parse(Buffer.concat(chunks).toString('utf8')) : null;
+        if (req.method === 'POST' && !id) {
+          const session = { type: 'session', id: `sesn_${sessions.size + 1}fake`, status: 'running', request: body };
+          sessions.set(session.id, session);
+          return send(res, 200, { type: 'session', id: session.id, status: 'running' });
+        }
+        const session = sessions.get(id);
+        if (!session) return send(res, 404, { type: 'error', error: { type: 'not_found_error', message: 'No such session' } });
+        if (rest[3] === 'events') {
+          const said = session.request.initial_events.flatMap(e => e.content ?? []).map(c => c.text).join(' | ');
+          return send(res, 200, { data: [{ type: 'session.status_running' }, { type: 'agent.message', content: [{ type: 'text', text: `Fake agent heard: ${said}` }] }, { type: 'session.status_idle', stop_reason: { type: 'end_turn' } }], next_page: null });
+        }
+        return send(res, 200, { type: 'session', id, status: 'idle' });
       }
       const model = rest.join('/').match(/\/publishers\/google\/models\/([^/:]+):generateContent$/)?.[1];
       if (req.method === 'POST' && (host === 'aiplatform.googleapis.com' || host.endsWith('-aiplatform.googleapis.com')) && model) {
@@ -83,6 +100,10 @@ export async function startSampleVendors({ dbaOrigin, documents = {} }) {
         if (applied.has(line)) continue;
         applied.add(line); sts.rules.push({ provider: 'google', exact: subject });
       }
+      for (const [line, subject] of output.matchAll(/^Add a rule matching subject exactly "([^"]+)" and audience "https:\/\/api\.anthropic\.com".*$/gm)) {
+        if (applied.has(line)) continue;
+        applied.add(line); sts.rules.push({ provider: 'anthropic', exact: subject });
+      }
       for (const [line, clientId, json] of output.matchAll(/^az ad app federated-credential create --id (\S+) --parameters '(\{.*\})'$/gm)) {
         if (applied.has(line)) continue;
         applied.add(line); sts.rules.push({ provider: 'microsoft', client_id: clientId, exact: JSON.parse(json).subject });
@@ -93,6 +114,8 @@ export async function startSampleVendors({ dbaOrigin, documents = {} }) {
     setModelStatus(model, status) { models.set(model, status); },
     /** The generateContent bodies the fake model received (local test control only). */
     modelCalls,
+    /** The sessions the fake Managed Agents API started, with their requests (local test control only). */
+    sessions,
     close: () => new Promise(resolve => server.close(resolve))
   };
 }

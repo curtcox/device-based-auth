@@ -489,3 +489,16 @@ Entries from 2026-11-29 (wave 0 and the start of wave 1) are in
   one `broker_fee`, capped by credential and link caps as other broker calls. The OpenAPI file now
   shares its `dry_run` and `Idempotency-Key` parameters as components (it had reached its 256 KiB
   limit). Anthropic links stay behind `anthropic_wif` until the live check.
+
+- **2026-12-01, cronly `agent_session` (VX10 site feature).** `{type:'agent_session', provider:
+  anthropic, agent, agent_version?, environment_id, prompt, outcome_rubric?, budget_cents?, wait,
+  timeout_seconds ≤ 60, link?}` starts the session through `/api/v1/claude/sessions` with the job
+  credential (input as a data block; a rubric makes the prompt a `user.define_outcome`); with
+  `wait` it polls within the run's six signed requests and maps idle/end_turn to success and
+  requires_action, budget_reached, session errors and still-running to failure. Output JSON
+  `{session_id, status, stop_reason, message}`. Proved by `verifyJoinedAgentSession` in
+  `docs/samples/joined-ai.mjs` (fake Anthropic STS and Sessions API; local DBA runs with
+  `anthropic_wif` on). The joined samples now check exact fees from DBA's cost headers, since
+  earlier samples' background cleanup can move the balance. **Next:** live check with a real
+  Anthropic link (AN12); OpenAI Agents API sessions after its re-check; long sessions finishing on
+  Anthropic's `session.*` webhooks through Subetha ingest (AN §13.2) instead of polling.

@@ -11,7 +11,7 @@ import { verifyJoinedEvents } from '../docs/samples/joined-events.mjs';
 import { verifyJoinedResilience } from '../docs/samples/joined-resilience.mjs';
 import { verifyJoinedVendors, FAKE_CLIENT_DOCUMENTS } from '../docs/samples/joined-vendors.mjs';
 import { verifyJoinedLinkEvents } from '../docs/samples/joined-link-events.mjs';
-import { verifyJoinedAi } from '../docs/samples/joined-ai.mjs';
+import { verifyJoinedAi, verifyJoinedAgentSession } from '../docs/samples/joined-ai.mjs';
 import { startSampleVendors } from './sample-vendors.mjs';
 
 const ROOT = fileURLToPath(new URL('..', import.meta.url));
@@ -149,7 +149,7 @@ try {
       await ready(worker.task, `${origin(worker.port - base)}${health[name]}`);
     }
   };
-  const dba = launch('dba', repos.dba, 'wrangler.local.toml', base, { APP_ORIGIN: origin(0), ISSUER: origin(0), STATUS_ORIGIN: `${origin(0)}/status`, JOINED_STUBS: 'false', LOCAL_JOINED_ORIGINS: JSON.stringify(origins), ISSUER_KEYS: JSON.stringify(issuerKeys), LOCAL_VENDOR_ORIGIN: vendors.origin });
+  const dba = launch('dba', repos.dba, 'wrangler.local.toml', base, { APP_ORIGIN: origin(0), ISSUER: origin(0), STATUS_ORIGIN: `${origin(0)}/status`, JOINED_STUBS: 'false', LOCAL_JOINED_ORIGINS: JSON.stringify(origins), ISSUER_KEYS: JSON.stringify(issuerKeys), LOCAL_VENDOR_ORIGIN: vendors.origin, PROVIDER_FLAGS: JSON.stringify({ anthropic_wif: true }) });
   // cronly needs a site-events key from the running DBA (operator, events:issue) and its own
   // disposable signing key, so DBA starts first.
   await ready(dba, `${origin(0)}/health`);
@@ -182,6 +182,7 @@ try {
   await verifyJoinedVendors(context);
   await verifyJoinedLinkEvents(context, vendors);
   await verifyJoinedAi(context, vendors);
+  await verifyJoinedAgentSession(context, vendors);
   await writeFile(contextPath, JSON.stringify(context), { mode: 0o600 });
   if (args.includes('--check')) { await stop(); }
   else {
