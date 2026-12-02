@@ -30,7 +30,7 @@ const AREA_KEYS = new Set(['lat', 'lon', 'radius_m']);
 const LIMIT_KEYS = new Set(['uses', 'spend_usd_per_month', ...MODEL_LIMIT_KEYS]);
 const USES_KEYS = new Set(['count', 'per']);
 const REQUIRE_KEYS = new Set(['online', 'step_up', 'attestation', 'verified_boot', 'app_ids', 'gates', 'gates_reuse_s', 'confirmation', 'subject', 'chatgpt_workspace', ...ORG_REQUIRE_KEYS]);
-const GATE_ENTRY_KEYS = new Set(['any', 'timeout_s', 'on_timeout']);
+const GATE_ENTRY_KEYS = new Set(['any', 'timeout_s', 'on_timeout', 'min_wait_s']);
 const GATE_ID = /^gate_[A-Za-z0-9]{8,64}$/;
 /** Bounds on gate entries (spec/evaluation.md §3.6). */
 export const GATE_LIMITS = Object.freeze({ entries: 3, gates: 5, minTimeout: 10, maxTimeout: 86400, defaultTimeout: 300, maxReuse: 3600 });
@@ -174,6 +174,7 @@ function validateGates(require, path, errors) {
       const any = entry.any;
       if (!(Array.isArray(any) && any.length >= 1 && any.length <= GATE_LIMITS.gates && any.every(g => typeof g === 'string' && (g === 'owner' || GATE_ID.test(g))) && new Set(any).size === any.length)) errors.push(`${ep}.any must list 1–${GATE_LIMITS.gates} different gates ("owner" or gate ids like "gate_01JE…")`);
       if (entry.timeout_s !== undefined && !(Number.isSafeInteger(entry.timeout_s) && entry.timeout_s >= GATE_LIMITS.minTimeout && entry.timeout_s <= GATE_LIMITS.maxTimeout)) errors.push(`${ep}.timeout_s must be an integer from ${GATE_LIMITS.minTimeout} to ${GATE_LIMITS.maxTimeout}`);
+      if (entry.min_wait_s !== undefined && !(Number.isSafeInteger(entry.min_wait_s) && entry.min_wait_s >= 0 && entry.min_wait_s <= (Number.isSafeInteger(entry.timeout_s) ? entry.timeout_s : GATE_LIMITS.defaultTimeout))) errors.push(`${ep}.min_wait_s must be an integer from 0 to timeout_s`);
       if (entry.on_timeout !== undefined && entry.on_timeout !== 'deny' && entry.on_timeout !== 'allow') errors.push(`${ep}.on_timeout must be "deny" or "allow"`);
     });
     if (require.step_up === true) errors.push(`${path} has both step_up and gates; step_up means gates [{ "any": ["owner"] }], so list "owner" in gates instead`);
@@ -190,7 +191,7 @@ function validateGates(require, path, errors) {
  */
 export function grantGates(grant) {
   const require = isObject(grant) ? grant.require : undefined;
-  if (Array.isArray(require?.gates)) return require.gates.map(e => ({ any: [...e.any], timeout_s: e.timeout_s ?? GATE_LIMITS.defaultTimeout, on_timeout: e.on_timeout ?? 'deny' }));
+  if (Array.isArray(require?.gates)) return require.gates.map(e => ({ any: [...e.any], timeout_s: e.timeout_s ?? GATE_LIMITS.defaultTimeout, on_timeout: e.on_timeout ?? 'deny', ...(e.min_wait_s ? { min_wait_s: e.min_wait_s } : {}) }));
   if (require?.step_up === true) return STEP_UP_GATES.map(e => ({ ...e, any: [...e.any] }));
   return null;
 }
@@ -421,9 +422,10 @@ export function describeSeconds(seconds) {
 export function describeGateEntry(entry) {
   const who = list(entry.any.map(g => g === 'owner' ? 'the account owner' : `gate ${g}`));
   const wait = describeSeconds(entry.timeout_s ?? GATE_LIMITS.defaultTimeout);
-  return entry.on_timeout === 'allow'
+  const approval = entry.on_timeout === 'allow'
     ? `approved by ${who}, or allowed anyway if nobody answers within ${wait}`
     : `approved by ${who} within ${wait}`;
+  return entry.min_wait_s ? `${approval}, and never before ${describeSeconds(entry.min_wait_s)} have passed` : approval;
 }
 
 /** Describe a grant in plain English. */

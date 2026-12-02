@@ -251,7 +251,7 @@ export function meetsPolicy(entries, kinds, gates) {
 export function atLeastAsStrict(current, next) {
   if (!current?.length) return true;
   if (!next?.length) return false;
-  return current.every(c => next.some(n => n.any.every(id => c.any.includes(id)) && (c.on_timeout === 'allow' || n.on_timeout !== 'allow')));
+  return current.every(c => next.some(n => n.any.every(id => c.any.includes(id)) && (c.on_timeout === 'allow' || n.on_timeout !== 'allow') && (n.min_wait_s || 0) >= (c.min_wait_s || 0)));
 }
 
 /**

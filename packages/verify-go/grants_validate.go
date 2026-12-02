@@ -147,6 +147,15 @@ func validateGates(require any, path string, errs *[]string) {
 				if t, ok := get(entry, "timeout_s"); ok && !(isSafeInteger(t) && t.(float64) >= float64(GateLimits.MinTimeout) && t.(float64) <= float64(GateLimits.MaxTimeout)) {
 					*errs = append(*errs, fmt.Sprintf("%s.timeout_s must be an integer from %d to %d", ep, GateLimits.MinTimeout, GateLimits.MaxTimeout))
 				}
+				if w, ok := get(entry, "min_wait_s"); ok {
+					timeout := float64(GateLimits.DefaultTimeout)
+					if t, exists := get(entry, "timeout_s"); exists && isSafeInteger(t) {
+						timeout = t.(float64)
+					}
+					if !(isSafeInteger(w) && w.(float64) >= 0 && w.(float64) <= timeout) {
+						*errs = append(*errs, ep+".min_wait_s must be an integer from 0 to timeout_s")
+					}
+				}
 				if o, ok := get(entry, "on_timeout"); ok && !strictEqual(o, "deny") && !strictEqual(o, "allow") {
 					*errs = append(*errs, ep+`.on_timeout must be "deny" or "allow"`)
 				}
@@ -175,6 +184,9 @@ func GrantGates(grant any) []GateEntry {
 			out := make([]GateEntry, 0, len(list))
 			for _, entry := range list {
 				e := GateEntry{TimeoutS: GateLimits.DefaultTimeout, OnTimeout: "deny"}
+				if w, ok := get(entry, "min_wait_s"); ok && isSafeInteger(w) {
+					e.MinWaitS = int(w.(float64))
+				}
 				ids, _ := get(entry, "any")
 				idList, _ := ids.([]any)
 				for _, id := range idList {

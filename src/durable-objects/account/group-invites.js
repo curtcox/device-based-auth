@@ -59,7 +59,7 @@ export class AccountGroupInvites {
       const e = req.entries[entry];
       const invite = {
         from_account: account, request: req.id, entry, gate: gateId, asker, label: gate.label, provider: gate.provider, org: gate.org, ...(gate.group ? { group: gate.group } : {}), n: gate.n,
-        purpose: req.purpose, action: req.action, resource: req.resource, audience: req.audience, device_name: req.device_name, deadline: e.deadline
+        purpose: req.purpose, action: req.action, resource: req.resource, audience: req.audience, device_name: req.device_name, deadline: e.deadline, ...(e.not_before ? { not_before: e.not_before } : {})
       };
       const sent = await Promise.all(chosen.map(c => rpc(this.env.ACCOUNTS, c.account, 'group-invite', { ...invite, identity: c.identity }).then(r => r.invite ? { account: c.account, identity: c.identity, invite: r.invite } : null, () => null)));
       const invitees = sent.filter(Boolean);
@@ -260,7 +260,7 @@ function cleanInvite(i) {
   return {
     from_account: i.from_account, request: i.request, entry: i.entry, gate: i.gate, identity: i.identity, asker: i.asker,
     label: i.label, provider: i.provider, org: i.org, ...(i.group ? { group: i.group } : {}), n: i.n, purpose: i.purpose,
-    action: i.action, resource: i.resource ?? null, audience: i.audience, device_name: i.device_name ?? null, deadline: i.deadline
+    action: i.action, resource: i.resource ?? null, audience: i.audience, device_name: i.device_name ?? null, deadline: i.deadline, ...(i.not_before ? { not_before: i.not_before } : {})
   };
 }
 
@@ -268,6 +268,7 @@ function cleanInvite(i) {
 const visibleInvite = r => ({
   id: r.id, asker: r.asker, label: r.label, provider: r.provider, org: r.org, ...(r.group ? { group: r.group } : {}), n: r.n,
   purpose: r.purpose, action: r.action, resource: r.resource, audience: r.audience, device_name: r.device_name, created_at: r.created_at, deadline: r.deadline,
+  ...(r.not_before ? { not_before: r.not_before } : {}),
   ...(r.answered ? { answered: r.answered } : {})
 });
 

@@ -143,11 +143,16 @@ Model caveats (`max_output_tokens`, `payers`, `links`, `tools`, `spend_usd_per_m
 signed credential.
 
 - `gates: [entry, …]` — online, and each use waits until every entry is satisfied (1–3 entries).
-  An entry is `{ any, timeout_s?, on_timeout? }`:
+  An entry is `{ any, timeout_s?, on_timeout?, min_wait_s? }`:
   - `any`: 1–5 different gates of the issuing account, each `"owner"` (any browser signed in to
     the account, or a dashboard device: today's step-up) or a gate id `gate_` + 8–64 letters and
     digits. One allow from any of them satisfies the entry.
   - `timeout_s`: integer 10–86 400, default 300.
+  - `min_wait_s`: optional integer 0–`timeout_s`, default 0. The gate engine records a
+    server-time not-before instant when the request opens. An early approval cannot allow
+    execution before it. A denial remains immediate, including a veto after early approval
+    during the wait. Reaching this instant without approval is not a pass; `on_timeout`
+    still decides an unanswered entry at its deadline. Shortening this wait weakens policy.
   - `on_timeout`: `"deny"` (default) or `"allow"`. With `"allow"` the use goes ahead if nobody
     answers within `timeout_s`, whether the approver ignored the request or could not be reached:
     a veto window, not a check.

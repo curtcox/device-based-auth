@@ -12,16 +12,41 @@ const unbase32 = text => { const A = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ234567'; let bit
 const code = (secret, offset = 0) => hotp(secret, Math.floor(Date.now() / 30000) + offset);
 
 /** A device of `owner` whose grant needs `gate`, and a way to ask hashbin.org's online check. */
-async function gated(request, owner, gate, action = 'hashbin:content:delete') {
+async function gated(request, owner, gate, action = 'hashbin:content:delete', entry = {}) {
   await fund(request, 'operator');
   const key = await (await request.post('/api/v1/keys', { headers: asLocal('operator'), data: { name: 'hashbin verifier', scopes: ['authorize'] } })).json();
-  const issued = await enrollViaApi(request, owner, { name: 'Release bot', grants: [{ actions: ['hashbin:content:delete', 'hashbin:content:write'], require: { gates: [{ any: [gate], timeout_s: 300 }] } }] });
+  const issued = await enrollViaApi(request, owner, { name: 'Release bot', grants: [{ actions: ['hashbin:content:delete', 'hashbin:content:write'], require: { gates: [{ any: [gate], timeout_s: 300, ...entry }] } }] });
   return async (asked = action) => {
     const url = 'https://hashbin.org/api/content/abc';
     const proof = await createProof({ ...issued.device, method: 'DELETE', url, credential: issued.credential });
     return (await request.post('/api/v1/authorize', { headers: { Authorization: `ApiKey ${key.secret}` }, data: { credential: issued.credential, proof, request: { method: 'DELETE', url }, audience: 'hashbin.org', action: asked, resource: 'abc' } })).json();
   };
 }
+
+test('an early approval keeps the mandatory wait visible and can still be vetoed', async ({ page, request }) => {
+  const owner = uniqueName('mandatory-wait'); await fund(request, owner);
+  const ask = await gated(request, owner, 'owner', 'hashbin:content:delete', { min_wait_s: 30 });
+  expect((await ask()).code).toBe('gate_pending');
+  await signIn(page, owner); await page.getByRole('link', { name: 'Approvals', exact: true }).click();
+  await page.locator('#approval-list').getByRole('button', { name: 'Approve', exact: true }).click();
+  await expect(page.locator('#approval-list')).toContainText('Mandatory wait');
+  expect((await ask()).code).toBe('gate_pending');
+  await page.locator('#approval-list').getByRole('button', { name: 'Deny', exact: true }).click();
+  await expect(page.locator('#approval-list')).toContainText('denied');
+  expect((await ask()).code).toBe('gate_denied');
+});
+
+test('the real Worker cannot allow a minimum-wait grant before the stored server instant', async ({ request }) => {
+  const owner = uniqueName('wait-deadline'); await fund(request, owner);
+  const ask = await gated(request, owner, 'owner', 'hashbin:content:delete', { min_wait_s: 3 });
+  const pending = await ask(); const id = pending.gate_request.id;
+  const response = await request.post(`/api/v1/gate-requests/${id}/answer`, { headers: asLocal(owner), data: { gate: 'owner', decision: 'allow' } });
+  const answered = await response.json(); expect(answered.status).toBe('pending');
+  const notBefore = answered.entries[0].not_before;
+  expect((await ask()).code).toBe('gate_pending');
+  await expect.poll(async () => (await ask()).allow, { intervals: [1000] }).toBe(true);
+  expect(Date.now()).toBeGreaterThanOrEqual(notBefore);
+});
 
 test('an authenticator app gate: set up in the dashboard, approved with a code, and each code works once', async ({ page, request }) => {
   const owner = uniqueName('totp');

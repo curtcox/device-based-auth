@@ -38,7 +38,7 @@ AREA_KEYS = {"lat", "lon", "radius_m"}
 LIMIT_KEYS = {"uses", "spend_usd_per_month", *MODEL_LIMIT_KEYS}
 USES_KEYS = {"count", "per"}
 REQUIRE_KEYS = {"online", "step_up", "attestation", "verified_boot", "app_ids", "gates", "gates_reuse_s", "confirmation", "subject", "chatgpt_workspace", *ORG_REQUIRE_KEYS}
-GATE_ENTRY_KEYS = {"any", "timeout_s", "on_timeout"}
+GATE_ENTRY_KEYS = {"any", "timeout_s", "on_timeout", "min_wait_s"}
 GATE_LIMITS = {"entries": 3, "gates": 5, "minTimeout": 10, "maxTimeout": 86400, "defaultTimeout": 300, "maxReuse": 3600}
 #: The gate kinds an audience policy can name; ``owner`` is the built-in step-up approver.
 GATE_KINDS = ["owner", "dba-device", "totp", "webauthn", "webhook", "duo", "okta-verify", "group"]
@@ -318,6 +318,10 @@ def _validate_gates(require, path, errors) -> None:
                 timeout = get(entry, "timeout_s")
                 if timeout is not MISSING and not (is_safe_integer(timeout) and GATE_LIMITS["minTimeout"] <= timeout <= GATE_LIMITS["maxTimeout"]):
                     errors.append(f"{ep}.timeout_s must be an integer from {GATE_LIMITS['minTimeout']} to {GATE_LIMITS['maxTimeout']}")
+                wait = get(entry, "min_wait_s")
+                effective_timeout = timeout if is_safe_integer(timeout) else GATE_LIMITS["defaultTimeout"]
+                if wait is not MISSING and not (is_safe_integer(wait) and 0 <= wait <= effective_timeout):
+                    errors.append(f"{ep}.min_wait_s must be an integer from 0 to timeout_s")
                 on_timeout = get(entry, "on_timeout")
                 if on_timeout is not MISSING and not (_js.strict_eq(on_timeout, "deny") or _js.strict_eq(on_timeout, "allow")):
                     errors.append(f'{ep}.on_timeout must be "deny" or "allow"')
@@ -340,6 +344,7 @@ def grant_gates(grant):
                 "any": list(e["any"]),
                 "timeout_s": e["timeout_s"] if get(e, "timeout_s") not in (MISSING, None) else GATE_LIMITS["defaultTimeout"],
                 "on_timeout": e["on_timeout"] if get(e, "on_timeout") not in (MISSING, None) else "deny",
+                **({"min_wait_s": e["min_wait_s"]} if e.get("min_wait_s") else {}),
             }
             for e in gates
         ]

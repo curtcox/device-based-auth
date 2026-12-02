@@ -83,6 +83,7 @@ function entryView(entry, index) {
   const open = !entry.outcome && entry.expires_in > 0 && view.status === 'pending';
   const factorGates = gates.filter(g => (g.kind === 'totp' || g.kind === 'webauthn'));
   return h('section', { class: 'gate-entry' },
+    entry.wait_remaining_s > 0 ? notice('warn', `Mandatory wait: ${seconds(entry.wait_remaining_s)} remain. Approving cannot shorten it; you can still deny while it runs.`) : null,
     h('h3', {}, view.entries.length > 1 ? `Approval ${index + 1} of ${view.entries.length}` : 'Approval', ' ', badge(entry.outcome === 'allow' ? 'approved' : entry.outcome === 'deny' ? 'denied' : 'pending', entry.outcome ? (entry.outcome === 'allow' ? 'approved' : 'denied') + (entry.by === 'timeout' ? ' (nobody answered)' : '') : 'waiting')),
     entry.on_timeout === 'allow'
       ? notice('warn', h('strong', {}, `Allowed if nobody answers within ${seconds(entry.timeout_s)}.`), ' Denying is the only way to stop it.')

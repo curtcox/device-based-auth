@@ -1,7 +1,8 @@
 # P2PMFA: circle gates, minimum waits and delayed weakening
 
 Owner accepted this dependency work on 2026-12-02 (P2PMFA D9). P2PMFA's design is
-`../P2PMFA/todo/master_plan.md` §8; this plan is DBA B19. **Not implemented.** Do not
+`../P2PMFA/todo/master_plan.md` §8; this plan is DBA B19. **In progress on
+`codex/p2pmfa-circle-waits`; not deployed.** Do not
 advertise family approvals as enforced until the service and real-stack tests pass.
 
 ## Deliverables
@@ -48,3 +49,19 @@ immediate stop-sharing while approval remains; provider outage/no funds; bounded
 A real joined-stack P2PMFA test must show a protected person cannot cancel a wait alone and
 removing an approver is delayed and announced. Live two-minute alert acceptance remains an
 owner-run staged test. No independent security review is claimed by this plan.
+
+## Decisions and progress (2026-12-02)
+
+- C2 is built: optional `min_wait_s` on a gate entry, preserved in all three verifiers,
+  confirmation and sign-in settings. The server records `not_before` when opening a request;
+  approval cannot shorten it, denial can veto while waiting, and a deleted approving gate
+  denies. Shortening the field is recognized as weakening. Shared vectors and unit/browser
+  tests cover the time boundary, cold restart and veto. Full suite and port conformance pass.
+- C3 owner decision: weakening takes effect automatically after an **announced 24-hour
+  wait**. Old-circle approval is not required: an approver must not be able to prevent their
+  own removal indefinitely. Stopping disclosure is immediate. Cancelling a pending weakening
+  preserves stronger protection and can be immediate. This does not let the owner cancel a
+  protected action's wait in order to execute it early.
+- Adding people who can approve an n-of-m request can expand the set of approving coalitions.
+  After activation, give such new approval authority the same announced delay; a new watcher
+  or veto-only helper does not gain approval power merely by joining.
