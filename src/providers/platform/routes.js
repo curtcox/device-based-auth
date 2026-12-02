@@ -1,0 +1,284 @@
+/**
+ * Shared VX4(a) event routes and bounded async delivery (STATUS B17 VX4, B12 GH4;
+ * todo/vendor_integrations.md §4 VX4).
+ *
+ * Routes attach to a connected VX3 operator-app installation (`ProviderDO`):
+ * - Webhook receipt dedupes on the vendor delivery id, matches active routes by event type and
+ *   filters (immutable repo ids, refs), trims the payload to a ≤ 2 KiB J7 site event envelope,
+ *   enqueues into ProviderDO, and acknowledges within milliseconds.
+ * - ProviderDO's alarm charges `provider_event` (17 µ$, D37), signs the trimmed event as
+ *   `site-event+jwt` (and Standard Webhooks HMAC when a webhook secret is configured), and delivers
+ *   to `webhook`, `subetha`, or `cronly` with bounded retries (at most 2 attempts within 10 min).
+ */
+import { assert, readJson } from '../../utils/errors.js';
+import { rpc } from '../../utils/rpc.js';
+import { randomId } from '../../utils/ids.js';
+import { price } from '../../utils/pricing.js';
+import { vendorFetch } from '../../utils/vendor-fetch.js';
+import { flagEnabled } from '../registry.js';
+import { providerDoName } from '../../durable-objects/provider-do.js';
+import { unsealProviderSecret } from '../../services/sealing.js';
+import { activeSigner, issuerName } from '../../services/issuer.js';
+import { DBA_EVENT_SOURCE } from '../../services/joined-events.js';
+import { JOINED_SITES } from '../../services/joined.js';
+import { joinedEndpoint } from '../../services/joined-local-origins.js';
+import { requireRecentSignIn } from '../../auth/reverify.js';
+import { signSiteEvent } from '../../../packages/verify/src/site-events.js';
+import { signStandardWebhook } from '../../../packages/verify/src/standard-webhooks.js';
+
+export const ROUTE_EVENT_ATTEMPTS = 2;
+export const ROUTE_EVENT_MAX_AGE_MS = 10 * 60_000;
+const ROUTE_EVENT_BATCH = 10;
+const ROUTE_EVENT_RETRY_MS = 60_000;
+
+const GITHUB_ROUTE_EVENTS = new Set([
+  '*', 'push', 'pull_request', 'pull_request_review', 'issues', 'issue_comment',
+  'release', 'workflow_run', 'check_run', 'check_suite', 'deployment', 'deployment_status', 'create', 'delete'
+]);
+
+const TOPIC_RE = /^(?:@(?:me|[a-z0-9][a-z0-9_-]{0,31})\/[a-z0-9][a-z0-9._-]{0,63}|t_[0-9a-z]{26})$/i;
+const JOB_ID_RE = /^[a-zA-Z0-9_-]{4,80}$/;
+
+function isPrivateHost(hostname) {
+  const h = hostname.toLowerCase().replace(/^\[|\]$/g, '');
+  if (h === 'localhost' || h.endsWith('.localhost') || h.endsWith('.internal') || h.endsWith('.local')) return true;
+  if (/^127\.|^10\.|^192\.168\.|^169\.254\.|^0\.|^172\.(1[6-9]|2\d|3[01])\./.test(h)) return true;
+  if (h === '::1' || h.startsWith('fc') || h.startsWith('fd') || h.startsWith('fe80:')) return true;
+  return false;
+}
+
+/** Validate and normalize a VX4(a) event route definition. */
+export function validateRouteInput(adapter, body, env) {
+  const events = Array.isArray(body.events) ? [...new Set(body.events.map(e => String(e).trim()).filter(Boolean))] : [];
+  assert(events.length >= 1 && events.length <= 20, 'invalid_route', 'events must list 1–20 event names');
+  if (adapter.id === 'github') {
+    for (const ev of events) assert(GITHUB_ROUTE_EVENTS.has(ev), 'invalid_route', `Unsupported GitHub route event "${ev}"`);
+  }
+
+  const rawFilters = body.filters && typeof body.filters === 'object' ? body.filters : {};
+  const filters = {};
+  if (Array.isArray(rawFilters.repository_ids) && rawFilters.repository_ids.length) {
+    assert(rawFilters.repository_ids.length <= 100, 'invalid_route', 'At most 100 repository_ids per route');
+    filters.repository_ids = rawFilters.repository_ids.map(id => {
+      const s = String(id).trim();
+      assert(/^\d{1,20}$/.test(s), 'invalid_route', 'repository_ids must be numeric ids');
+      return s;
+    });
+  }
+  if (Array.isArray(rawFilters.refs) && rawFilters.refs.length) {
+    assert(rawFilters.refs.length <= 50, 'invalid_route', 'At most 50 refs per route');
+    filters.refs = rawFilters.refs.map(r => {
+      const s = String(r).trim();
+      assert(s.length >= 1 && s.length <= 200 && !/\s/.test(s), 'invalid_route', 'Invalid ref pattern');
+      return s;
+    });
+  }
+
+  const dest = body.destination;
+  assert(dest && typeof dest === 'object', 'invalid_route', 'destination is required');
+  let cleanDest;
+  let secret = null;
+  if (dest.kind === 'webhook') {
+    assert(typeof dest.url === 'string' && dest.url.length <= 1000, 'invalid_route', 'destination.url is required');
+    let parsed;
+    try { parsed = new URL(dest.url); } catch { assert(false, 'invalid_route', 'destination.url must be a valid URL'); }
+    const allowLocal = env.ENVIRONMENT === 'local' && parsed.protocol === 'http:' && (parsed.hostname === 'localhost' || parsed.hostname === '127.0.0.1');
+    assert(allowLocal || (parsed.protocol === 'https:' && !isPrivateHost(parsed.hostname)), 'invalid_route', 'destination.url must be a public HTTPS URL');
+    if (dest.secret !== undefined && dest.secret !== null) {
+      assert(typeof dest.secret === 'string' && dest.secret.startsWith('whsec_') && dest.secret.length >= 24 && dest.secret.length <= 256, 'invalid_route', 'destination.secret must be a whsec_ Standard Webhooks secret');
+      secret = dest.secret;
+    }
+    cleanDest = { kind: 'webhook', url: parsed.toString(), has_secret: Boolean(secret) };
+  } else if (dest.kind === 'subetha') {
+    assert(typeof dest.topic === 'string' && TOPIC_RE.test(dest.topic), 'invalid_route', 'destination.topic must be a valid Subetha topic');
+    cleanDest = { kind: 'subetha', topic: dest.topic };
+  } else if (dest.kind === 'cronly') {
+    assert(typeof dest.job_id === 'string' && JOB_ID_RE.test(dest.job_id), 'invalid_route', 'destination.job_id must be a valid Cronly job id');
+    cleanDest = { kind: 'cronly', job_id: dest.job_id };
+  } else {
+    assert(false, 'invalid_route', 'destination.kind must be webhook, subetha or cronly');
+  }
+
+  return { events, filters, destination: cleanDest, secret };
+}
+
+/** Match a GitHub ref against a route filter pattern (exact or trailing `*`). */
+export function refMatches(pattern, ref) {
+  if (!ref || typeof ref !== 'string') return false;
+  if (pattern.endsWith('*')) return ref.startsWith(pattern.slice(0, -1));
+  return ref === pattern;
+}
+
+/**
+ * Trim a raw GitHub webhook payload into a bounded (≤ 2 KiB) structured J7 site-event data object.
+ * Never forwards unbounded vendor JSON or arbitrary bodies.
+ */
+export function trimGithubEvent(event, deliveryId, instId, payload) {
+  const cut = (v, n = 200) => typeof v === 'string' ? v.slice(0, n) : undefined;
+  const num = v => v !== undefined && v !== null ? String(v) : undefined;
+  const ref = payload.ref || (payload.pull_request?.base?.ref ? `refs/heads/${payload.pull_request.base.ref}` : undefined) || (payload.workflow_run?.head_branch ? `refs/heads/${payload.workflow_run.head_branch}` : undefined);
+  const data = {
+    provider: 'github',
+    installation_id: String(instId),
+    delivery_id: cut(deliveryId, 128),
+    event: cut(event, 64),
+    ...(payload.action ? { action: cut(payload.action, 64) } : {}),
+    ...(payload.repository?.id ? { repository_id: num(payload.repository.id), repository: cut(payload.repository.full_name, 160) } : {}),
+    ...(ref ? { ref: cut(ref, 200) } : {}),
+    ...(payload.sender?.id ? { sender_id: num(payload.sender.id) } : {}),
+    ...(payload.after ? { sha: cut(payload.after, 64) } : {}),
+    ...(payload.pull_request?.number ? { number: Number(payload.pull_request.number), title: cut(payload.pull_request.title, 180) } : {}),
+    ...(payload.issue?.number ? { number: Number(payload.issue.number), title: cut(payload.issue.title, 180) } : {}),
+    ...(payload.release?.tag_name ? { tag_name: cut(payload.release.tag_name, 120) } : {}),
+    ...(payload.workflow_run?.id ? { run_id: num(payload.workflow_run.id), conclusion: cut(payload.workflow_run.conclusion, 40) } : {}),
+    ...(payload.check_run?.id ? { check_run_id: num(payload.check_run.id), conclusion: cut(payload.check_run.conclusion, 40) } : {}),
+    ...(payload.deployment?.environment ? { environment: cut(payload.deployment.environment, 100) } : {})
+  };
+  return {
+    data,
+    repoId: payload.repository?.id ? String(payload.repository.id) : null,
+    ref: ref || null
+  };
+}
+
+/** List all VX4(a) event routes owned by `auth.account` across linked installations. */
+export async function listRoutes(adapter, env, auth) {
+  assert(flagEnabled(env, adapter.flag), 'provider_not_available', `${adapter.name} operator app is not enabled yet (flag ${adapter.flag})`, 503);
+  const { items: installs } = await rpc(env.ACCOUNTS, auth.account, 'provider-install-list', { provider: adapter.id });
+  const lists = await Promise.all(installs.map(inst =>
+    rpc(env.PROVIDERS_DO, providerDoName(adapter.id, inst.instance, inst.id), 'route-list', { account: auth.account })
+  ));
+  return { items: lists.flatMap(l => l.items || []) };
+}
+
+/** Create one VX4(a) event route (`POST /api/v1/<vendor>/routes`, charges `trust_change`). */
+export async function createRoute(adapter, request, env, auth) {
+  assert(flagEnabled(env, adapter.flag), 'provider_not_available', `${adapter.name} operator app is not enabled yet (flag ${adapter.flag})`, 503);
+  requireRecentSignIn(auth, `create a ${adapter.name} event route`);
+  const body = await readJson(request, 16 * 1024);
+  const clean = validateRouteInput(adapter, body, env);
+  const fee = price('trust_change');
+  const preflight = await rpc(env.ACCOUNTS, auth.account, 'provider-preflight', { provider: adapter.id, amount: fee });
+  const installs = preflight.installations || [];
+  assert(installs.length > 0, `${adapter.id}_not_installed`, `No ${adapter.name} installation is linked to this account`, 404);
+  const chosen = body.installation_id
+    ? installs.find(i => String(i.id) === String(body.installation_id))
+    : installs.length === 1 ? installs[0] : null;
+  assert(chosen, body.installation_id ? `${adapter.id}_not_installed` : 'installation_required', body.installation_id ? `${adapter.name} installation ${body.installation_id} is not linked` : 'Specify installation_id', body.installation_id ? 404 : 409);
+
+  const id = randomId('rte', 16);
+  const doId = providerDoName(adapter.id, chosen.instance, chosen.id);
+  const { route } = await rpc(env.PROVIDERS_DO, doId, 'route-put', {
+    id, provider: adapter.id, instance: chosen.instance, installation_id: chosen.id,
+    account: auth.account, events: clean.events, filters: clean.filters,
+    destination: clean.destination, secret: clean.secret
+  });
+  const charged = await rpc(env.ACCOUNTS, auth.account, 'provider-charge', {
+    id: `rte-${id}`, kind: 'trust_change', amount: fee,
+    detail: { provider: adapter.id, route_id: id, installation_id: chosen.id }
+  });
+  return { ...route, cost_microdollars: charged.charged };
+}
+
+/** Delete one VX4(a) event route (`DELETE /api/v1/<vendor>/routes/:id`). */
+export async function deleteRoute(adapter, routeParam, env, auth) {
+  assert(flagEnabled(env, adapter.flag), 'provider_not_available', `${adapter.name} operator app is not enabled yet (flag ${adapter.flag})`, 503);
+  requireRecentSignIn(auth, `delete a ${adapter.name} event route`);
+  const id = String(routeParam.params.id ?? '');
+  const { items: installs } = await rpc(env.ACCOUNTS, auth.account, 'provider-install-list', { provider: adapter.id });
+  for (const inst of installs) {
+    const res = await rpc(env.PROVIDERS_DO, providerDoName(adapter.id, inst.instance, inst.id), 'route-delete', { id, account: auth.account });
+    if (res.deleted) return { deleted: true, id };
+  }
+  assert(false, 'not_found', 'Event route not found', 404);
+}
+
+async function attemptRouteDelivery(env, storage, item, now) {
+  if (!flagEnabled(env, 'd37_prices')) return 'done';
+  // Charge provider_event once per delivery (first attempt only; retries reuse the same paid event).
+  if (!item.charged) {
+    try {
+      await rpc(env.ACCOUNTS, item.account, 'provider-charge', {
+        id: `pevt-${item.jti}`, kind: 'provider_event', amount: price('provider_event'),
+        detail: { provider: item.provider, route_id: item.route_id, event: item.vendor_event }
+      });
+    } catch (err) {
+      if (err.status === 402) return 'done'; // insufficient balance drops without retrying forever
+      throw err;
+    }
+    item.charged = true;
+  }
+
+  const jws = await signSiteEvent({
+    iss: issuerName(env), acct: item.account, jti: item.jti,
+    iat: Math.floor(now / 1000), type: item.event_type, data: item.data
+  }, await activeSigner(env));
+
+  const dest = item.destination;
+  const fetcher = dest.kind === 'webhook' ? vendorFetch(env) : (env.JOINED_FETCH || vendorFetch(env));
+  let url;
+  const headers = { 'Content-Type': 'application/jwt', 'Idempotency-Key': item.jti };
+
+  if (dest.kind === 'webhook') {
+    url = dest.url;
+    if (dest.has_secret) {
+      const routeRow = await storage.get(`route:${item.route_id}`);
+      if (routeRow?.secret_sealed) {
+        const { secret } = await unsealProviderSecret(env, {
+          provider: item.provider, instance: item.instance, installationId: item.installation_id, kind: `route:${item.route_id}`
+        }, routeRow.secret_sealed);
+        Object.assign(headers, await signStandardWebhook({ secret, id: item.jti, timestamp: Math.floor(now / 1000), body: jws }));
+      }
+    }
+  } else if (dest.kind === 'subetha') {
+    let grant;
+    try {
+      grant = await rpc(env.ACCOUNTS, item.account, 'joined-events-token', { source: DBA_EVENT_SOURCE });
+    } catch (err) {
+      if (['events_paused', 'source_not_allowed', 'not_found'].includes(err.code)) return 'done';
+      throw err;
+    }
+    const site = JOINED_SITES.find(s => s.name === 'subetha.us');
+    url = joinedEndpoint(env, site, `https://subetha.us/${dest.topic}`);
+    headers.Authorization = `Bearer ${grant.token}`;
+  } else if (dest.kind === 'cronly') {
+    const site = JOINED_SITES.find(s => s.name === 'cronly.org');
+    url = joinedEndpoint(env, site, `https://cronly.org/api/v1/jobs/${encodeURIComponent(dest.job_id)}/trigger`);
+  } else {
+    return 'done';
+  }
+
+  const res = await fetcher(url, { method: 'POST', redirect: 'manual', signal: AbortSignal.timeout(5000), headers, body: jws });
+  await res.body?.cancel();
+  return res.ok || (res.status >= 400 && res.status < 500 && res.status !== 429) ? 'done' : 'retry';
+}
+
+/** Drain due `evq:` route-delivery entries inside `ProviderDO.alarm()`. Returns next wake time or null. */
+export async function deliverRouteOutbox(env, storage, now) {
+  let next = null;
+  let handled = 0;
+  for (const [key, item] of await storage.list({ prefix: 'evq:', limit: 50 })) {
+    if (item.next_at > now && now - item.created_at < ROUTE_EVENT_MAX_AGE_MS) {
+      next = Math.min(next ?? Infinity, item.next_at);
+      continue;
+    }
+    if (handled++ >= ROUTE_EVENT_BATCH) {
+      next = Math.min(next ?? Infinity, now + 1000);
+      continue;
+    }
+    if (now - item.created_at >= ROUTE_EVENT_MAX_AGE_MS) {
+      await storage.delete(key);
+      continue;
+    }
+    let outcome;
+    try { outcome = await attemptRouteDelivery(env, storage, item, now); } catch { outcome = 'retry'; }
+    if (outcome === 'done' || item.attempts + 1 >= ROUTE_EVENT_ATTEMPTS) {
+      await storage.delete(key);
+      continue;
+    }
+    const retry = { ...item, attempts: item.attempts + 1, next_at: now + ROUTE_EVENT_RETRY_MS };
+    await storage.put(key, retry);
+    next = Math.min(next ?? Infinity, retry.next_at);
+  }
+  return next;
+}

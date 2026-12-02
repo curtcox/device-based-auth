@@ -68,11 +68,11 @@ export function openapi(routes) {
   const paths = {};
   for (const route of routes) {
     if (route.path.startsWith('/webhooks/')) continue;
-    const path = route.path.replace(/:([a-z_]+)/g, '{$1}');
+    const path = route.path.replace(/[:*]([a-z_]+)/g, '{$1}');
     const operation = {
       operationId: `${route.method.toLowerCase()}${route.path.replace(/[^a-z0-9]+/gi, '_')}`.replace(/_$/, ''), summary: routeSummary(route),
       'x-access': route.access, ...(SECURITY[route.access] ? { security: SECURITY[route.access] } : {}),
-      parameters: [...route.path.matchAll(/:([a-z_]+)/g)].map(([, name]) => ({ name, in: 'path', required: true, schema: { type: 'string' } })),
+      parameters: [...route.path.matchAll(/[:*]([a-z_]+)/g)].map(([, name]) => ({ name, in: 'path', required: true, schema: { type: 'string' } })),
       responses: {
         // The success and error answers are the same everywhere: shared components keep the file small.
         200: { $ref: `#/components/responses/${route.billable ? 'Billed' : 'OK'}` },

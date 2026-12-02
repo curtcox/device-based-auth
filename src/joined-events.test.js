@@ -36,7 +36,7 @@ describe('site event consent (B11 J7)', () => {
     expect(enabled.body.sources).toEqual(sources);
     expect((await storage().list({ prefix: 'evpush:' })).size).toBe(0);
     const available = (await call(env, 'GET', '/api/v1/joined/events', { auth: 'alice' })).body.available;
-    expect(available['devicebasedauth.org']).toHaveLength(8);
+    expect(available['devicebasedauth.org']).toHaveLength(11);
     expect(() => eventConsent({ ...consent, sources: { 'google.com': ['google.link_failed'] } })).toThrow();
     expect(() => eventConsent({ ...consent, sources: { 'cronly.org': ['google.link_failed'] } })).toThrow();
     // The audience-owner endpoint stays reserved for siblings; nobody impersonates DBA there.

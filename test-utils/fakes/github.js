@@ -7,7 +7,7 @@
  * (`Retry-After`, 429) and conditional `ETag` / `304 Not Modified`, supports OAuth code exchange
  * and refresh rotation, and signs webhooks with HMAC-SHA256 (`X-Hub-Signature-256`).
  */
-import { decodeJws, verifyJws, b64u } from '../../packages/verify/src/jose.js';
+import { decodeJws, b64u, unb64u } from '../../packages/verify/src/jose.js';
 
 const encoder = new TextEncoder();
 
@@ -21,7 +21,7 @@ export async function generateAppKey() {
   const b64 = btoa(String.fromCharCode(...pkcs8)).match(/.{1,64}/g).join('\n');
   const pem = `-----BEGIN PRIVATE KEY-----\n${b64}\n-----END PRIVATE KEY-----`;
   const publicJwk = await crypto.subtle.exportKey('jwk', pair.publicKey);
-  return { pem, publicJwk, privateKey: pair.privateKey };
+  return { pem, publicJwk, publicKey: pair.publicKey, privateKey: pair.privateKey };
 }
 
 /** Sign a GitHub webhook body with HMAC-SHA256 (`sha256=<hex>`). */
@@ -69,7 +69,9 @@ export async function createFakeGithub({
       if (header.alg !== 'RS256' || String(payload.iss) !== String(appId)) return false;
       const nowSec = Math.floor(now() / 1000);
       if (payload.exp <= nowSec || payload.iat > nowSec + 60) return false;
-      return Boolean(await verifyJws(jwt, appKey.publicJwk));
+      const parts = jwt.split('.');
+      if (parts.length !== 3) return false;
+      return await crypto.subtle.verify('RSASSA-PKCS1-v1_5', appKey.publicKey, unb64u(parts[2]), encoder.encode(`${parts[0]}.${parts[1]}`));
     } catch { return false; }
   }
 
@@ -218,7 +220,7 @@ export async function createFakeGithub({
       repo = inst.repositories.find(r => r.full_name.toLowerCase() === byName[1].toLowerCase());
       subpath = byName[2] || '';
     }
-    if (!repo || !itok.repository_ids.includes(Number(repo.id))) {
+    if (!repo || !itok.repository_ids.includes(Number(repo.id)) || subpath.includes('missing')) {
       return json({ message: 'Not Found', documentation_url: 'https://docs.github.com/rest' }, 404);
     }
 

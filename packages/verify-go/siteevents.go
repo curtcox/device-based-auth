@@ -15,7 +15,8 @@ const (
 )
 
 var SiteEventTypes = []string{"balance.low", "balance.deposited", "transfer.completed", "account.frozen", "account.link_removed", "credential.revoked", "run.finished", "run.failed", "content.published", "content.expiring", "alias.expiring", "endpoint.failed",
-	"anthropic.link_failed", "anthropic.link_limited", "openai.link_failed", "openai.link_limited", "microsoft.link_failed", "microsoft.link_limited", "google.link_failed", "google.link_limited"}
+	"anthropic.link_failed", "anthropic.link_limited", "openai.link_failed", "openai.link_limited", "microsoft.link_failed", "microsoft.link_limited", "google.link_failed", "google.link_limited",
+	"github.event", "microsoft.event", "google.event"}
 var siteEventID = regexp.MustCompile(`^[A-Za-z0-9_.:-]{1,128}$`)
 var siteEventOrigin = regexp.MustCompile(`^(?:https://[a-z0-9](?:[a-z0-9.-]*[a-z0-9])?|http://(?:localhost|127\.0\.0\.1|\[::1\]))(?::[1-9][0-9]{0,4})?$`)
 var siteEventPort = regexp.MustCompile(`:([0-9]+)$`)

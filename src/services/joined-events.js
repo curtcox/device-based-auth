@@ -20,7 +20,7 @@ const MAX_BUDGET = 100_000_000;
  * stays reserved until D19; credential.revoked keeps DBA's own webhook protocol.
  */
 export const EVENT_SOURCES = Object.freeze({
-  [DBA_EVENT_SOURCE]: Object.freeze(SITE_EVENT_TYPES.filter(type => type.endsWith('.link_failed') || type.endsWith('.link_limited'))),
+  [DBA_EVENT_SOURCE]: Object.freeze(SITE_EVENT_TYPES.filter(type => type.endsWith('.link_failed') || type.endsWith('.link_limited') || type.endsWith('.event'))),
   'hashbin.org': Object.freeze(['balance.low', 'balance.deposited', 'account.frozen', 'account.link_removed', 'content.published', 'content.expiring', 'alias.expiring']),
   'cronly.org': Object.freeze(['balance.low', 'balance.deposited', 'account.frozen', 'account.link_removed', 'run.finished', 'run.failed']),
   'subetha.us': Object.freeze(['balance.low', 'balance.deposited', 'account.frozen', 'account.link_removed', 'endpoint.failed'])

@@ -15,6 +15,7 @@ import { brokerSessionCreate, brokerSessionRead } from './broker-sessions.js';
 import { brokerRealtimeSecret, brokerClaudeUsage, brokerAzureUsage } from './broker-extras.js';
 import { provenanceStatement } from './provenance.js';
 import { oauthClients } from './oauth-clients.js';
+import { handleProviderPlatform } from './provider-platform.js';
 
 const V1 = '/api/v1';
 
@@ -89,7 +90,45 @@ export const VENDOR_ROUTES = [
   // Provenance statements (VX12, spec/provenance.md): provenance:sign, or a GitHub Actions workload
   // credential whose wl.github claim is the source (checked by the handler).
   { method: 'POST', path: `${V1}/provenance`, access: AUTHENTICATED, handler: 'provenance', billable: 'provenance_sign', d37: true },
-  { method: 'POST', path: `${V1}/ssf/:provider`, access: PUBLIC, handler: 'ssf', free: true }
+  { method: 'POST', path: `${V1}/ssf/:provider`, access: PUBLIC, handler: 'ssf', free: true },
+  // VX3 operator-app data platform — GitHub App (STATUS B12 GH1, B17 VX3; gated by github_app).
+  { method: 'GET', path: `${V1}/github/install`, access: SESSION, handler: 'provider-install-info', provider: 'github' },
+  { method: 'GET', path: `${V1}/github/installations`, access: SESSION, handler: 'provider-installs', provider: 'github' },
+  { method: 'POST', path: `${V1}/github/installations`, access: SESSION, handler: 'provider-installs', provider: 'github' },
+  { method: 'DELETE', path: `${V1}/github/installations/:id`, access: SESSION, handler: 'provider-installs', provider: 'github' },
+  { method: 'POST', path: `${V1}/github/installations/:id/revoke-tokens`, access: SESSION, handler: 'provider-revoke-tokens', provider: 'github' },
+  { method: 'GET', path: `${V1}/github/routes`, access: SESSION, handler: 'provider-routes', provider: 'github' },
+  { method: 'POST', path: `${V1}/github/routes`, access: SESSION, handler: 'provider-routes', provider: 'github', billable: 'trust_change', d37: true },
+  { method: 'DELETE', path: `${V1}/github/routes/:id`, access: SESSION, handler: 'provider-routes', provider: 'github' },
+  { method: 'POST', path: `${V1}/github/token`, access: AUTHENTICATED, handler: 'provider-token', provider: 'github', billable: 'provider_token', d37: true },
+  { method: 'GET', path: `${V1}/github/proxy/*path`, access: AUTHENTICATED, handler: 'provider-proxy', provider: 'github', billable: 'provider_proxy', d37: true },
+  { method: 'POST', path: `${V1}/github/proxy/*path`, access: AUTHENTICATED, handler: 'provider-proxy', provider: 'github', billable: 'provider_proxy', d37: true },
+  { method: 'PUT', path: `${V1}/github/proxy/*path`, access: AUTHENTICATED, handler: 'provider-proxy', provider: 'github', billable: 'provider_proxy', d37: true },
+  { method: 'PATCH', path: `${V1}/github/proxy/*path`, access: AUTHENTICATED, handler: 'provider-proxy', provider: 'github', billable: 'provider_proxy', d37: true },
+  { method: 'DELETE', path: `${V1}/github/proxy/*path`, access: AUTHENTICATED, handler: 'provider-proxy', provider: 'github', billable: 'provider_proxy', d37: true },
+  { method: 'POST', path: `${V1}/github/webhook`, access: PUBLIC, handler: 'provider-webhook', provider: 'github', free: true },
+  // VX3 operator-app data platform — Microsoft Graph (STATUS B15 MS1, B17 VX3; gated by microsoft_operator_app).
+  { method: 'GET', path: `${V1}/microsoft/install`, access: SESSION, handler: 'provider-install-info', provider: 'microsoft' },
+  { method: 'GET', path: `${V1}/microsoft/installations`, access: SESSION, handler: 'provider-installs', provider: 'microsoft' },
+  { method: 'POST', path: `${V1}/microsoft/installations`, access: SESSION, handler: 'provider-installs', provider: 'microsoft' },
+  { method: 'DELETE', path: `${V1}/microsoft/installations/:id`, access: SESSION, handler: 'provider-installs', provider: 'microsoft' },
+  { method: 'POST', path: `${V1}/microsoft/token`, access: AUTHENTICATED, handler: 'provider-token', provider: 'microsoft', billable: 'provider_token', d37: true },
+  { method: 'GET', path: `${V1}/microsoft/proxy/*path`, access: AUTHENTICATED, handler: 'provider-proxy', provider: 'microsoft', billable: 'provider_proxy', d37: true },
+  { method: 'POST', path: `${V1}/microsoft/proxy/*path`, access: AUTHENTICATED, handler: 'provider-proxy', provider: 'microsoft', billable: 'provider_proxy', d37: true },
+  { method: 'PUT', path: `${V1}/microsoft/proxy/*path`, access: AUTHENTICATED, handler: 'provider-proxy', provider: 'microsoft', billable: 'provider_proxy', d37: true },
+  { method: 'PATCH', path: `${V1}/microsoft/proxy/*path`, access: AUTHENTICATED, handler: 'provider-proxy', provider: 'microsoft', billable: 'provider_proxy', d37: true },
+  { method: 'DELETE', path: `${V1}/microsoft/proxy/*path`, access: AUTHENTICATED, handler: 'provider-proxy', provider: 'microsoft', billable: 'provider_proxy', d37: true },
+  // VX3 operator-app data platform — Google Workspace (STATUS B16 GO1, B17 VX3; gated by google_operator_client).
+  { method: 'GET', path: `${V1}/google/install`, access: SESSION, handler: 'provider-install-info', provider: 'google' },
+  { method: 'GET', path: `${V1}/google/installations`, access: SESSION, handler: 'provider-installs', provider: 'google' },
+  { method: 'POST', path: `${V1}/google/installations`, access: SESSION, handler: 'provider-installs', provider: 'google' },
+  { method: 'DELETE', path: `${V1}/google/installations/:id`, access: SESSION, handler: 'provider-installs', provider: 'google' },
+  { method: 'POST', path: `${V1}/google/token`, access: AUTHENTICATED, handler: 'provider-token', provider: 'google', billable: 'provider_token', d37: true },
+  { method: 'GET', path: `${V1}/google/proxy/*path`, access: AUTHENTICATED, handler: 'provider-proxy', provider: 'google', billable: 'provider_proxy', d37: true },
+  { method: 'POST', path: `${V1}/google/proxy/*path`, access: AUTHENTICATED, handler: 'provider-proxy', provider: 'google', billable: 'provider_proxy', d37: true },
+  { method: 'PUT', path: `${V1}/google/proxy/*path`, access: AUTHENTICATED, handler: 'provider-proxy', provider: 'google', billable: 'provider_proxy', d37: true },
+  { method: 'PATCH', path: `${V1}/google/proxy/*path`, access: AUTHENTICATED, handler: 'provider-proxy', provider: 'google', billable: 'provider_proxy', d37: true },
+  { method: 'DELETE', path: `${V1}/google/proxy/*path`, access: AUTHENTICATED, handler: 'provider-proxy', provider: 'google', billable: 'provider_proxy', d37: true }
 ];
 
 export const VENDOR_HANDLERS = new Set(VENDOR_ROUTES.map(r => r.handler));
@@ -135,6 +174,14 @@ export async function handleVendor(route, request, env, auth) {
       await receiveSecurityEvent(env, route.params.provider, (await readText(request, 16384)).trim());
       return new Response(null, { status: 202 });
     }
+    case 'provider-install-info':
+    case 'provider-installs':
+    case 'provider-revoke-tokens':
+    case 'provider-routes':
+    case 'provider-token':
+    case 'provider-proxy':
+    case 'provider-webhook':
+      return handleProviderPlatform(route, request, env, auth);
   }
   assert(false, 'not_found', 'Not found', 404);
 }

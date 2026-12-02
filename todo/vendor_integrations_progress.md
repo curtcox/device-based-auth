@@ -331,3 +331,82 @@ Earlier entries: [2026-11-29](vendor_integrations_progress_2026-11-29.md) (wave 
   on inbound ChatGPT calls while keeping internal gateway → site tokens unbound. **Next:** check in
   with the owner on Wave 2 foundations (`VX3` `ProviderDO` core + `VX4(a)` routes + `VX10` operator
   payers) and vendor registrations (`D23`, `D26`, `D29`, `D32`, `D35`).
+
+- **2026-12-02, VX3 operator-app data-platform core, GitHub GH1 adapter and VX14 fake GitHub (B12 GH1, B17 VX3/VX14).**
+  Built the shared `ProviderDO` (`src/durable-objects/provider-do.js`, `PROVIDERS_DO` v3 migration,
+  with `sealProviderSecret`/`unsealProviderSecret` in `src/services/sealing.js`), `AccountDO`
+  install-index/preflight/charge ops (`src/durable-objects/account/provider-installs.js`),
+  `PROVIDER_AUDIENCES` (`github.com`, `graph.microsoft.com`, `googleapis.com`, RegistryDO seed v12),
+  D37 VX3 prices (`provider_token: 20`, `provider_proxy: 20`, `provider_proxy_mib: 5`) and the
+  vendor-neutral VX3 core (`src/providers/platform/core.js`, `src/api/provider-platform.js`) with
+  the GitHub App adapter (`src/providers/platform/github.js`, behind off-by-default `github_app`)
+  and reusable `test-utils/fakes/github.js`:
+  - `GET /api/v1/github/install`, `GET|POST /api/v1/github/installations`, `DELETE /api/v1/github/installations/:id`
+    (verifies installation access via `GET /user/installations`, seals user tokens, stores repos by
+    immutable numeric id, refuses agent browsers via VX13 `SENSITIVE_ROUTES`).
+  - `POST /api/v1/github/token` (`provider_token`, `?dry_run=1`, narrows `repository_ids` and
+    `permissions`, refuses proxy-only fine-grained grants with `403 github_grant_too_narrow_for_token`,
+    records sealed handed-out tokens for early revocation via `POST .../revoke-tokens`, disconnect,
+    `installation.suspend`/`deleted` webhooks, and automatic revocation when the DBA credential is
+    revoked).
+  - `GET|POST|PUT|PATCH|DELETE /api/v1/github/proxy/*path` (`provider_proxy` + `provider_proxy_mib`
+    above 1 MiB, 10 MiB cap, `?dry_run=1`, resolves both `repositories/:id` and `repos/:owner/:repo`
+    to immutable `repo:<id>`, enforces `ref:`, `path:`, `workflow:`, `environment:` and the GraphQL
+    mutation allow-list, uses auto-refreshed sealed user tokens for Gists, folds conditional ETag
+    `304` lookup into `get-install`, honors `Retry-After` throttling on both token mint and upstream
+    calls, uses `redirect: 'manual'`, and returns VX1 `github_<status>` errors).
+  - `POST /api/v1/github/webhook` (HMAC-SHA256 verified: `installation_repositories`,
+    `installation.suspend`/`unsuspend`/`deleted`, `github_app_authorization.revoked`).
+  - Fixed `meteredRead` in `src/index.js` so billable `GET` routes are not double-billed a `read`
+    charge; verified `provider_token` and `provider_proxy` DO request and row-write bounds across
+    Jan 15 and Jan 31 day/month rollovers in `src/github-platform.test.js`.
+  - **Ops:** add `ProviderDO` to `COST_SAFETY_DO_NAMESPACES` before enabling `github_app` in
+    production, and set `GITHUB_APP_ID`, `GITHUB_APP_SLUG`, `GITHUB_APP_PRIVATE_KEY`,
+    `GITHUB_CLIENT_ID`, `GITHUB_CLIENT_SECRET`, `GITHUB_WEBHOOK_SECRET` (and optionally
+    `PROVIDER_SEALING_KEYS`). **Next:** extend VX3 with Microsoft Graph (MS1) and Google Workspace
+    (GO1) adapters or VX4(a) event routes (`POST /api/v1/<vendor>/routes`).
+
+- **2026-12-02, VX4(a) event routes and GH7/VX7 GitHub membership webhooks (B12 GH4/GH7, B17 VX4/VX7).**
+  Built the shared VX4(a) event route store, delivery-id deduplication and bounded alarm delivery in
+  `ProviderDO` + `src/providers/platform/routes.js`, plus GitHub routes (`GET|POST /api/v1/github/routes`,
+  `DELETE /api/v1/github/routes/:id`; `trust_change` D37, recent sign-in, refused to agent browsers;
+  optional `whsec_` secrets sealed in `ProviderDO` and never returned):
+  - Added `github.event`, `microsoft.event` and `google.event` to `SITE_EVENT_TYPES` across JS,
+    Python and Go verifiers (and `EVENT_SOURCES[DBA_EVENT_SOURCE]`).
+  - `POST /api/v1/github/webhook` dedupes by `X-GitHub-Delivery`, filters routes by event name,
+    immutable `repository_ids` and `refs`, trims payloads to bounded `≤ 2 KiB` structured data,
+    and acknowledges immediately; `ProviderDO.alarm()` charges `provider_event` (17 µ$, once per
+    delivery even on retry), signs `site-event+jwt` (plus Standard Webhooks HMAC when configured),
+    and delivers to `webhook`, `subetha` (via `joined-events-token`) or `cronly` with at most 2
+    attempts within 10 minutes.
+  - Added the GH7 / VX7 membership webhook adapter in `receiveGithubWebhook` (`organization`
+    `member_added`/`member_removed` and `membership` `added`/`removed` -> `recordMembership`),
+    updating `RosterDO` and linked accounts' membership caches and automatically offboarding
+    (revoking) confirmed credentials when org/team membership ends.
+  - Verified end-to-end in `src/github-routes-membership.test.js` (JS, Python, Go, lint and file
+    sizes clean). **Next:** Microsoft Graph (`MS1`) and Google Workspace (`GO1`) VX3 adapters on
+    the same `ProviderDO` + `core.js` framework.
+
+- **2026-12-02, VX3 Microsoft Graph (MS1) and Google Workspace (GO1) adapters + VX14 fakes (B15 MS1, B16 GO1, B17 VX3/VX14).**
+  Extended the shared VX3 core (`src/providers/platform/core.js`, split pure grant-evaluation helpers
+  into `src/providers/platform/access.js`) for user-refresh-token adapters (`usesUserRefresh: true`),
+  and added both remaining VX3 operator-app adapters behind their off-by-default flags:
+  - **Microsoft Graph (`src/providers/platform/microsoft.js`, flag `microsoft_operator_app`):**
+    `GET /api/v1/microsoft/install`, `GET|POST|DELETE /api/v1/microsoft/installations`, `POST /api/v1/microsoft/token`,
+    `GET|POST|PUT|PATCH|DELETE /api/v1/microsoft/proxy/*path`. Entra v2.0 OAuth code exchange +
+    scope-narrowed refresh-token rotation, `work` vs `personal` (MSA tenant) account-kind features,
+    `*.ReadWrite` dominating `*.Read`, refusal of proxy-only grants on `/token`
+    (`microsoft_grant_too_narrow_for_token`), fine-grained Graph proxy matching (Mail, Calendar,
+    Drive path globs, Excel tables, SharePoint lists, Teams channels/chats, To Do, Directory), ETag
+    `304` cache and `Retry-After` backoff; reusable fake `test-utils/fakes/graph.js`.
+  - **Google Workspace (`src/providers/platform/google.js`, flag `google_operator_client`):**
+    `GET /api/v1/google/install`, `GET|POST|DELETE /api/v1/google/installations`, `POST /api/v1/google/token`,
+    `GET|POST|PUT|PATCH|DELETE /api/v1/google/proxy/*path`. Google OAuth 2.0 code/refresh exchange
+    + `oauth2.googleapis.com/revoke` on disconnect, `workspace` (`hd`) vs `personal` account-kind
+    features, refusal of proxy-only grants on `/token` (`google_grant_too_narrow_for_token`),
+    multi-host allow-listed proxy matching across Gmail, Calendar, Drive, Sheets (with A1 ranges),
+    Docs, Slides, Tasks, Forms and Chat; reusable fake `test-utils/fakes/google.js`.
+  - Protected Microsoft and Google connect/disconnect routes in `SENSITIVE_ROUTES` (`agent-traffic.js`),
+    regenerated OpenAPI and `llms-full.txt`, and verified end-to-end in
+    `src/microsoft-google-platform.test.js`. **Next:** VX10 operator-paid broker tiers or check in
+    with the owner on live vendor registrations (`D23`, `D26`, `D29`, `D32`, `D35`).

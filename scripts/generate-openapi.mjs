@@ -1,5 +1,4 @@
-// Writes compact frontend/openapi.json from API_ROUTES; shared schemas stay within the size limit.
-// src/services/openapi.test.js fails on semantic drift.
+// Writes frontend/openapi.json from API_ROUTES (compact JSON: stays well under its 256 KiB size limit). src/services/openapi.test.js fails on drift.
 import { writeFileSync } from 'node:fs';
 import { API_ROUTES } from '../src/index.js';
 import { openapi } from '../src/services/openapi.js';

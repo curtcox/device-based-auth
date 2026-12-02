@@ -13,7 +13,8 @@ SITE_EVENT_MAX_AGE = 600
 SITE_EVENT_MAX_LENGTH = 4096
 SITE_EVENT_TYPES = ("balance.low", "balance.deposited", "transfer.completed", "account.frozen", "account.link_removed", "credential.revoked", "run.finished", "run.failed", "content.published", "content.expiring", "alias.expiring", "endpoint.failed",
                     "anthropic.link_failed", "anthropic.link_limited", "openai.link_failed", "openai.link_limited",
-                    "microsoft.link_failed", "microsoft.link_limited", "google.link_failed", "google.link_limited")
+                    "microsoft.link_failed", "microsoft.link_limited", "google.link_failed", "google.link_limited",
+                    "github.event", "microsoft.event", "google.event")
 _ID = re.compile(r"[A-Za-z0-9_.:-]{1,128}")
 _ORIGIN = re.compile(r"(?:https://[a-z0-9](?:[a-z0-9.-]*[a-z0-9])?|http://(?:localhost|127\.0\.0\.1|\[::1\]))(?::[1-9][0-9]{0,4})?")
 

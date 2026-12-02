@@ -213,7 +213,8 @@ export class AccountCredentials {
       return done;
     });
     await this.deliverOutbox(now, { send: false });
-    return { revoked, count: revoked.length };
+    const pinst = revoked.length ? [...(await this.storage.list({ prefix: 'pinst:' })).values()] : [];
+    return { revoked, count: revoked.length, ...(pinst.length ? { _provider_installs: pinst } : {}) };
   }
 
   /**
