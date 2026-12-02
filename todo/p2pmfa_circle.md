@@ -1,0 +1,50 @@
+# P2PMFA: circle gates, minimum waits and delayed weakening
+
+Owner accepted this dependency work on 2026-12-02 (P2PMFA D9). P2PMFA's design is
+`../P2PMFA/todo/master_plan.md` §8; this plan is DBA B19. **Not implemented.** Do not
+advertise family approvals as enforced until the service and real-stack tests pass.
+
+## Deliverables
+
+1. **C1: named circle roster.** Reuse group-gate invitation/answer mechanics, but the roster
+   is named DBA accounts chosen by the protected person, independent of vendor groups.
+   Invitations require the recipient's consent; no cold alerts. The owner sees every member,
+   permission and pending change. Re-check membership at answer time. Distinct accounts,
+   excluding the requester, satisfy m-of-n; any eligible member can veto. Replayed or stale
+   answers cannot count. A timeout on an approval denies. Never a bare Approve prompt:
+   show who asks, the request, affected protection and wait.
+2. **C2: minimum-wait gate.** Server time sets a not-before deadline when the protected action
+   is requested; approvals cannot shorten it. The existing gate timeout is not a minimum wait.
+   Pure waits may become eligible at expiry; approvals still need their threshold. Any veto
+   cancels. Durable server state survives client restarts, lost replies and retries. No owner,
+   device, recovery route or job can execute the action early.
+3. **C3: delayed weakening.** Shortening a wait, removing an approver, lowering a threshold,
+   replacing a roster, deleting a gate, changing recovery or unlinking its enforcement cannot
+   bypass existing protection. Stage a versioned pending change under the old policy, announce
+   it to affected people, then activate after that policy's delay/approval. Strengthening is
+   immediate. Expiry never resurrects a vetoed change. Concurrent edits are stale-checked.
+4. **C4: visibility and abuse controls.** Stopping disclosure or notifications to someone is
+   immediate, including while their approval role lapses slowly. Disclosure and approval are
+   separate permissions. Revocation is visible; no covert watcher or silent membership edit.
+   A notification outage is shown and cannot pretend a person was reached. Record a concise
+   audit trail without leaking request details to former viewers.
+5. **C5: provider links.** Add user-owned Twilio and ElevenLabs links using the existing provider
+   adapter/broker conventions; secret storage, scopes, maximum-cost reservation, price-floor
+   tests, revocation and no-secret logging. Inventory existing platform-link work before adding
+   adapters. These links serve later guarded-line work and need no Phase 2 voice integration.
+
+## Order and verification
+
+Write versioned public API/spec contracts, limits and failure semantics first. Implement C1–C4
+with AccountDO transactions, bounded indexes/alarms and existing cost accounting. Add verifier
+vectors and client/docs changes together. Reserve notification costs before delivery and expose
+quotes; never count a balance refusal or an undelivered alert as consent. Cost-covering prices
+remain subject to DBA's own pricing rules; P2PMFA's at-cost proposal changes none of them.
+
+Tests: m-of-n across separate local accounts; requester/self rejection; veto before and after
+threshold; expiry, replay, roster changes and duplicate delivery; early execution despite full
+approval; restart/clock-boundary behavior; every weakening path including recovery/deletion;
+immediate stop-sharing while approval remains; provider outage/no funds; bounded fan-out.
+A real joined-stack P2PMFA test must show a protected person cannot cancel a wait alone and
+removing an approver is delayed and announced. Live two-minute alert acceptance remains an
+owner-run staged test. No independent security review is claimed by this plan.
