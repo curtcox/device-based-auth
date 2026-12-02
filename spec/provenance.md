@@ -43,7 +43,7 @@ other source member is a string of 1–255 characters.
 | `upload` | | | |
 | `github.commit` | `repository`, `repository_id`, `sha` | `path`, `ref` | |
 | `github.release` | `repository`, `repository_id`, `sha`, `tag` | `asset` | |
-| `github.gist` | `gist_id`, `revision` | | |
+| `github.gist` | `gist_id`, `revision` | `path` (the file in the Gist) | |
 | `github.actions` | `repository`, `repository_id`, `sha`, `ref`, `workflow_ref`, `run_id` | `github_host` | |
 | `claude.artifact` | | `url`, `version_id` | Claude |
 | `claude.file` | `file_id` | | Claude |

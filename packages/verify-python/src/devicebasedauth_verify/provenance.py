@@ -23,7 +23,7 @@ PROVENANCE_KINDS = {
     "upload": {},
     "github.commit": {"required": _GITHUB_REPO, "optional": ["path", "ref"]},
     "github.release": {"required": _GITHUB_REPO + ["tag"], "optional": ["asset"]},
-    "github.gist": {"required": ["gist_id", "revision"]},
+    "github.gist": {"required": ["gist_id", "revision"], "optional": ["path"]},
     "github.actions": {"required": _GITHUB_REPO + ["ref", "workflow_ref", "run_id"], "optional": ["github_host"]},
     "claude.artifact": {"optional": ["url", "version_id"], "made": "Claude"},
     "claude.file": {"required": ["file_id"], "made": "Claude"},

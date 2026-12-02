@@ -99,6 +99,48 @@ describe('GitHub imports (GH5)', () => {
     expect((await wide.importing('github', { site: 'Not A Site', source: {} })).body.code).toBe('invalid_site');
   });
 
+  it('imports a release asset at its tag\'s commit, downloading it without the token', async () => {
+    const downloads = [];
+    const base = env.PROVIDER_FETCH;
+    env.PROVIDER_FETCH = async (url, init) => {
+      if (new URL(url).hostname === 'release-assets.githubusercontent.com') { downloads.push(init.headers); return new Response('zip bytes'); }
+      return base(url, init);
+    };
+    gh.on('GET', /^\/repositories\/101\/commits\/refs\/tags\/v1\.2$/, (u, headers) => new Response(headers.accept === 'application/vnd.github.sha' ? SHA : '{}'));
+    gh.on('GET', /^\/repositories\/101\/releases\/tags\/v1\.2$/, () => ({ id: 9, tag_name: 'v1.2', assets: [{ id: 77, name: 'site.zip', content_type: 'application/zip' }, { id: 78, name: 'notes.md', content_type: 'application/octet-stream' }] }));
+    gh.on('GET', /^\/repositories\/101\/releases\/assets\/77$/, () => new Response(null, { status: 302, headers: { Location: 'https://release-assets.githubusercontent.com/x?sig=1' } }));
+    const { importing } = await device('github.com', [{ actions: ['github:contents:read'], resources: ['repo:101', 'ref:refs/tags/v*'] }]);
+    const res = await importing('github', { site: 'hashbin.org', source: { repository_id: '101', tag: 'v1.2', asset: 'site.zip' } });
+    expect(res.headers.get('Content-Type')).toBe('application/zip');
+    const payload = await verified(res, 'zip bytes');
+    expect(payload.source).toEqual({ kind: 'github.release', asserted_by: 'proxy', repository: 'acme/site', repository_id: '101', sha: SHA, tag: 'v1.2', asset: 'site.zip' });
+    expect(downloads[0].Authorization).toBeUndefined();
+    expect(Number(res.headers.get('DBA-Cost-Microdollars'))).toBe(3 * PROXY + SIGN);
+
+    expect((await importing('github', { site: 'hashbin.org', source: { repository_id: '101', tag: 'v1.2', asset: 'missing.zip' } })).body.code).toBe('import_not_a_file');
+    const branchOnly = await device('github.com', [{ actions: ['github:contents:read'], resources: ['repo:101', 'ref:refs/heads/main'] }]);
+    expect((await branchOnly.importing('github', { site: 'hashbin.org', source: { repository_id: '101', tag: 'v1.2', asset: 'site.zip' } })).status).toBe(403);
+    expect((await importing('github', { site: 'hashbin.org', source: { repository_id: '101', tag: 'v1.2', asset: 'site.zip', sha: SHA } })).body.code).toBe('invalid_import');
+  });
+
+  it('imports one file of a Gist at a revision with the account\'s user token', async () => {
+    const REV = 'c'.repeat(40);
+    const files = { 'notes.md': { filename: 'notes.md', type: 'text/markdown', content: '# notes' }, 'big.txt': { filename: 'big.txt', truncated: true, content: 'x' } };
+    gh.on('GET', /^\/gists\/abc123$/, () => ({ id: 'abc123', files, history: [{ version: REV }] }));
+    gh.on('GET', new RegExp(`^/gists/abc123/${REV}$`), () => ({ id: 'abc123', files: { 'notes.md': files['notes.md'] } }));
+    const { importing } = await device('github.com', [{ actions: ['github:gists:read'], resources: ['*'] }]);
+    const res = await importing('github', { site: 'hashbin.org', source: { gist_id: 'abc123', file: 'notes.md' } });
+    expect((await verified(res, '# notes')).source).toEqual({ kind: 'github.gist', asserted_by: 'proxy', gist_id: 'abc123', revision: REV, path: 'notes.md' });
+    expect(Number(res.headers.get('DBA-Cost-Microdollars'))).toBe(PROXY + SIGN);
+    // A one-file Gist needs no file name; a pinned revision is read at that revision.
+    const pinned = await importing('github', { site: 'hashbin.org', source: { gist_id: 'abc123', revision: REV } });
+    expect((await verified(pinned, '# notes')).source.revision).toBe(REV);
+    expect((await importing('github', { site: 'hashbin.org', source: { gist_id: 'abc123' } })).body.code).toBe('invalid_import');
+    expect((await importing('github', { site: 'hashbin.org', source: { gist_id: 'abc123', file: 'big.txt' } })).body.code).toBe('import_too_large');
+    const reader = await device('github.com', [{ actions: ['github:contents:read'], resources: ['*'] }]);
+    expect((await reader.importing('github', { site: 'hashbin.org', source: { gist_id: 'abc123', file: 'notes.md' } })).status).toBe(403);
+  });
+
   it('quotes the most an import can cost', async () => {
     const quote = await call(env, 'POST', '/api/v1/github/import?dry_run=1', { auth: 'alice', body: {} });
     expect(quote.body).toMatchObject({ op: 'provider_import', price_microdollars: importMaxPrice() });

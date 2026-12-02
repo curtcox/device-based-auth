@@ -194,6 +194,10 @@ export async function createFakeGithub({
       if (u.pathname === '/gists' && method === 'POST') {
         return json({ id: 'gist_fake_1', html_url: 'https://gist.github.com/alice-gh/gist_fake_1', description: body?.description || '', owner: utok.user }, 201);
       }
+      if (u.pathname.startsWith('/gists/') && method === 'GET') {
+        for (const h of handlers) if (h.method === method && h.re.test(`${u.pathname}${u.search}`)) return h.fn(u, headers, utok);
+        return json({ message: 'Not Found' }, 404);
+      }
     }
 
     // Installation-token API endpoints

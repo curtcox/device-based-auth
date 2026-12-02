@@ -42,7 +42,7 @@ var ProvenanceKinds = map[string]ProvenanceKind{
 	"upload":               {},
 	"github.commit":        {Required: githubRepo, Optional: []string{"path", "ref"}},
 	"github.release":       {Required: append(append([]string{}, githubRepo...), "tag"), Optional: []string{"asset"}},
-	"github.gist":          {Required: []string{"gist_id", "revision"}},
+	"github.gist":          {Required: []string{"gist_id", "revision"}, Optional: []string{"path"}},
 	"github.actions":       {Required: append(append([]string{}, githubRepo...), "ref", "workflow_ref", "run_id"), Optional: []string{"github_host"}},
 	"claude.artifact":      {Optional: []string{"url", "version_id"}, Made: "Claude"},
 	"claude.file":          {Required: []string{"file_id"}, Made: "Claude"},

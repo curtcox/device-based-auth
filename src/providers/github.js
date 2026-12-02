@@ -20,6 +20,7 @@ export default {
       'pages:write': { permission: 'pages:write', resources: ['repo'] },
       'discussions:write': { permission: 'discussions:write', resources: ['repo'] },
       'projects:write': { permission: 'organization_projects:write', resources: ['org'] },
+      'gists:read': { permission: 'gists:read', resources: [] },
       'gists:write': { permission: 'gists:write', resources: [] },
       'members:read': { permission: 'members:read', resources: ['org'] }
     },

@@ -540,5 +540,12 @@ Earlier entries: [2026-11-29](vendor_integrations_progress_2026-11-29.md) (wave 
   repository, ref or item or a deletion, runs each event id once (released on a 5xx so DBA's
   retry runs it), re-imports at the run price (a push at its `sha`) and repoints the alias.
   hashbin's vendored verifier was refreshed to `662871c` for the vendor event types. Not run
-  against live vendors. **Next:** GitHub releases and Gists, Google Photos; publish back; living
-  documents.
+  against live vendors.
+- **VX12 GitHub releases and Gists (2026-12-02).** `POST /api/v1/github/import` also takes
+  `{ repository_id, tag, asset }` (the tag resolved to its commit, the asset found by name and
+  downloaded from `*.githubusercontent.com` without the token; a `github.release` statement,
+  three proxy calls) and `{ gist_id, revision?, file? }` (one call with the account's GitHub user
+  token under the new `github:gists:read` action, RegistryDO seed v13; a `github.gist` statement
+  that now allows an optional `path`, in all three verifiers). Gist files GitHub truncates
+  (over 1 MiB) answer 413 for now. **Next:** hashbin release syncs and sources, Google Photos;
+  publish back; living documents.

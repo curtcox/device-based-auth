@@ -7,7 +7,9 @@
  * the bytes and keeps the statement; the statement proves the hash came from that version.
  *
  * Sources (always a fixed version, never a moving path):
- * - GitHub `github.commit`: a repository file at a commit (`sha`, or `ref` resolved to one first).
+ * - GitHub `github.commit`: a repository file at a commit (`sha`, or `ref` resolved to one first);
+ *   `github.release`: one asset of a release, with its tag's commit; `github.gist`: one file of a
+ *   Gist at a revision (user token).
  * - Microsoft `microsoft.onedrive|sharepoint|word|excel|powerpoint`: a drive item at its `eTag`.
  * - Google `google.drive` (a stored file at its head revision) and `google.docs|sheets|slides`
  *   (exported in a chosen format, at the file's version number).
@@ -143,6 +145,53 @@ async function githubSource(ctx, src, install) {
   return { bytes, media_type: typeOf(path), source: { kind: 'github.commit', repository: repo.full_name, repository_id: id, sha, path, ...(src.ref ? { ref: src.ref } : {}) } };
 }
 
+const RELEASE_DOWNLOAD = /(?:^|\.)githubusercontent\.com$/;
+
+/** One asset of a published release: the tag resolved to its commit, then the asset by name. */
+async function githubRelease(ctx, src, install) {
+  const id = str(src.repository_id, /^\d{1,20}$/, 'repository_id');
+  const tag = str(src.tag, /^(?!\/)(?!refs\/)[^\s\0~^:?*[\\]{1,200}$/, 'tag');
+  const name = str(src.asset, /^[^\0/\\]{1,255}$/, 'asset');
+  if (src.sha !== undefined || src.ref !== undefined || src.path !== undefined) invalid('A release source names repository_id, tag and asset only');
+  const repo = Object.values(install.repositories || {}).find(r => String(r.id) === id);
+  assert(repo, 'github_repo_not_in_installation', 'Repository is not accessible by this GitHub installation', 404);
+  const extra = [`ref:refs/tags/${tag}`];
+  const sha = new TextDecoder().decode(await ctx.bytes(`repositories/${id}/commits/${segments(`refs/tags/${tag}`)}`, {}, { accept: 'application/vnd.github.sha', extra })).trim();
+  assert(SHA.test(sha), 'import_failed', 'GitHub did not name a commit for that tag', 502);
+  const release = await ctx.json(`repositories/${id}/releases/tags/${segments(tag)}`, {}, { accept: 'application/vnd.github+json', extra });
+  const asset = Array.isArray(release?.assets) ? release.assets.find(a => a?.name === name) : null;
+  assert(asset && /^\d{1,20}$/.test(String(asset.id)), 'import_not_a_file', `Release ${tag} has no asset named ${name}`, 404);
+  const bytes = await ctx.bytes(`repositories/${id}/releases/assets/${asset.id}`, {}, { accept: 'application/octet-stream', extra, download: host => RELEASE_DOWNLOAD.test(host) });
+  const declared = String(asset.content_type || '').toLowerCase();
+  return { bytes, media_type: declared && declared !== 'application/octet-stream' ? declared : typeOf(name), source: { kind: 'github.release', repository: repo.full_name, repository_id: id, sha, tag, asset: name } };
+}
+
+/**
+ * One file of a Gist at a revision (the current one when none is given), read with the account's
+ * GitHub user token as Gist writes are. GitHub inlines files up to 1 MiB; larger ones are refused.
+ */
+async function githubGist(ctx, src) {
+  const id = str(src.gist_id, /^[A-Za-z0-9]{1,64}$/, 'gist_id');
+  if (src.revision !== undefined) str(src.revision, SHA, 'revision');
+  if (src.file !== undefined) str(src.file, /^[^\0/\\]{1,255}$/, 'file');
+  const gist = await ctx.json(src.revision ? `gists/${id}/${src.revision}` : `gists/${id}`, {}, { accept: 'application/vnd.github+json' });
+  const revision = src.revision ?? gist?.history?.[0]?.version;
+  assert(typeof revision === 'string' && SHA.test(revision), 'import_failed', 'GitHub did not name the Gist’s revision', 502);
+  const files = gist?.files && typeof gist.files === 'object' ? Object.values(gist.files) : [];
+  if (src.file === undefined && files.length !== 1) invalid('This Gist has several files; name one in source.file');
+  const file = src.file === undefined ? files[0] : files.find(f => f?.filename === src.file);
+  assert(file && typeof file.filename === 'string', 'import_not_a_file', `The Gist has no file named ${src.file}`, 404);
+  assert(!file.truncated && typeof file.content === 'string', 'import_too_large', 'Gist files over 1 MiB cannot be imported yet', 413);
+  const known = typeOf(file.filename);
+  return { bytes: new TextEncoder().encode(file.content), media_type: known !== 'application/octet-stream' ? known : String(file.type || known), source: { kind: 'github.gist', gist_id: id, revision, path: file.filename } };
+}
+
+/** GitHub sources: a Gist (`gist_id`), a release asset (`tag`), or a repository file at a commit. */
+function githubSources(ctx, src, install) {
+  if (src.gist_id !== undefined) return githubGist(ctx, src);
+  return src.tag !== undefined ? githubRelease(ctx, src, install) : githubSource(ctx, src, install);
+}
+
 const GRAPH_DOWNLOAD = /(?:^|\.)(?:sharepoint\.com|sharepoint-df\.com|1drv\.com|livefilestore\.com|microsoftpersonalcontent\.com)$/;
 const OFFICE = { docx: 'microsoft.word', xlsx: 'microsoft.excel', pptx: 'microsoft.powerpoint' };
 const GRAPH_ID = /^[A-Za-z0-9!._-]{1,200}$/;
@@ -193,7 +242,7 @@ async function googleSource(ctx, src) {
   return { bytes, media_type: mediaType, source: { kind: native?.kind ?? 'google.drive', file_id: id, revision } };
 }
 
-const SOURCES = Object.freeze({ github: githubSource, microsoft: microsoftSource, google: googleSource });
+const SOURCES = Object.freeze({ github: githubSources, microsoft: microsoftSource, google: googleSource });
 
 const hex = bytes => [...new Uint8Array(bytes)].map(b => b.toString(16).padStart(2, '0')).join('');
 

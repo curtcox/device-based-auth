@@ -289,6 +289,9 @@ export default {
     if ((clean === 'gists' && m === 'POST') || (/^gists\/[A-Za-z0-9]+$/.test(clean) && (m === 'PATCH' || m === 'DELETE'))) {
       return { action: 'github:gists:write', resources: [], permissions: {}, userTokenRequired: true, upstreamUrl };
     }
+    if (/^gists\/[A-Za-z0-9]+(?:\/[0-9a-f]{40})?$/.test(clean) && (m === 'GET' || m === 'HEAD')) {
+      return { action: 'github:gists:read', resources: [], permissions: {}, userTokenRequired: true, upstreamUrl };
+    }
 
     // Org members read
     const orgMembers = /^orgs\/([^/]+)\/members(?:\/|$)/.exec(clean);
