@@ -10,10 +10,26 @@ import { tokenSource, workloadOidcToken, workloadExchangeBody, createClient, new
 describe('workload token sources', () => {
   it('picks the environment\'s source and refuses when there is none', () => {
     expect(tokenSource(undefined, { ACTIONS_ID_TOKEN_REQUEST_URL: 'https://x', ACTIONS_ID_TOKEN_REQUEST_TOKEN: 't' })).toBe('github');
+    expect(tokenSource(undefined, { IDENTITY_ENDPOINT: 'http://127.0.0.1/msi', IDENTITY_HEADER: 'h' })).toBe('azure');
     expect(tokenSource(undefined, { DBA_SUBJECT_TOKEN: 'jwt' })).toBe('env');
     expect(tokenSource('google', {})).toBe('google');
+    expect(tokenSource('azure', {})).toBe('azure');
     expect(() => tokenSource(undefined, {})).toThrow(/id-token: write/);
     expect(() => tokenSource('gitlab', {})).toThrow(/--source/);
+  });
+
+  it('asks Azure IMDS or IDENTITY_ENDPOINT for a managed identity token', async () => {
+    let asked;
+    const imds = await workloadOidcToken('azure', { audience: 'https://devicebasedauth.org', env: { AZURE_CLIENT_ID: '11111111-1111-4111-8111-111111111111' }, fetch: async (url, init) => { asked = { url, headers: init.headers }; return Response.json({ access_token: 'az.jwt' }); } });
+    expect(imds).toBe('az.jwt');
+    expect(asked.headers.Metadata).toBe('true');
+    expect(new URL(asked.url).searchParams.get('resource')).toBe('api://devicebasedauth.org');
+    expect(new URL(asked.url).searchParams.get('client_id')).toBe('11111111-1111-4111-8111-111111111111');
+
+    const appSvc = await workloadOidcToken('azure', { audience: 'https://devicebasedauth.org', env: { IDENTITY_ENDPOINT: 'http://127.0.0.1:42/msi/token', IDENTITY_HEADER: 'sec', DBA_ENTRA_AUDIENCE: 'api://custom' }, fetch: async (url, init) => { asked = { url, headers: init.headers }; return Response.json({ access_token: 'az2.jwt' }); } });
+    expect(appSvc).toBe('az2.jwt');
+    expect(asked.headers['X-IDENTITY-HEADER']).toBe('sec');
+    expect(new URL(asked.url).searchParams.get('resource')).toBe('api://custom');
   });
 
   it('asks GitHub Actions for a token with DBA as the audience', async () => {

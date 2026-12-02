@@ -365,8 +365,9 @@ workload's own OIDC token, under a **trust policy** the account owner created
 - A `wl` claim records what the workload proved, by immutable id, plus the policy:
   `{ "policy": "wtp_…", "github": { "repository_id", "repository_owner_id", "repository", "ref",
   "sha", "run_id", "run_attempt", "workflow_ref", "job_workflow_ref"?, "environment"?,
-  "event_name", "actor_id", "runner_environment" } }` or
-  `{ "policy": "wtp_…", "google": { "sub", "email"?, "apps_script_client_id"? } }`. Values are the issuer's strings, each at
+  "event_name", "actor_id", "runner_environment" } }`,
+  `{ "policy": "wtp_…", "google": { "sub", "email"?, "apps_script_client_id"?, "spiffe_id"? } }`,
+  or `{ "policy": "wtp_…", "entra": { "tid", "oid", "role", "azp"?, "kind"? } }`. Values are the issuer's strings, each at
   most 300 characters. Names (`repository`, `email`) are for audit display only.
 - Its lifetime is the policy's `token_lifetime_s` (300 to 3,600 seconds) or less, and it is never
   renewed: the workload exchanges a fresh token instead.

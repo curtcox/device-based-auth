@@ -7,8 +7,9 @@
  */
 import github from './github.js';
 import google from './google.js';
+import entra from './entra.js';
 
-export const TRUST_ADAPTERS = Object.freeze({ github, google });
+export const TRUST_ADAPTERS = Object.freeze({ github, google, entra });
 
 /** The adapter for a trust kind, or undefined. */
 export function trustAdapter(kind) { return Object.hasOwn(TRUST_ADAPTERS, kind) ? TRUST_ADAPTERS[kind] : undefined; }

@@ -82,7 +82,7 @@ export async function workloadToken(request, env) {
   const policy = await rpc(env.ACCOUNTS, account, 'trust-policy-for-exchange', { id: body.policy });
   const adapter = trustAdapter(policy.kind);
   adapter.assertAvailable?.(policy.match, env);
-  const audience = adapter.audience?.(policy.match, issuerName(env)) ?? issuerName(env);
+  const audience = adapter.audience?.(policy.match, issuerName(env), env) ?? issuerName(env);
   let header; let unverified;
   try { ({ header, payload: unverified } = decodeJws(body.subject_token, 16384)); } catch { assert(false, 'invalid_grant', 'subject_token is not a JWT'); }
   assert(typeof unverified.iss === 'string' && adapter.issuers(policy.match).includes(unverified.iss), 'invalid_grant', 'The token\'s issuer is not the one this policy trusts');
@@ -90,16 +90,16 @@ export async function workloadToken(request, env) {
   let claims;
   try { ({ payload: claims } = await verifyJwt(body.subject_token, jwks, { issuer: unverified.iss, audience, algs: ['RS256', 'ES256'], maxLifetime: 3600 })); }
   catch (error) { assert(false, 'invalid_grant', `The token was refused (${error.message})`); }
-  assert(typeof claims.jti === 'string' || typeof claims.iat === 'number', 'invalid_grant', 'The token needs a jti or iat to be single-use');
+  assert(typeof claims.jti === 'string' || typeof claims.uti === 'string' || typeof claims.iat === 'number', 'invalid_grant', 'The token needs a jti, uti or iat to be single-use');
   const reason = adapter.mismatch(claims, policy.match);
   assert(reason === null, 'policy_mismatch', `The token does not match this policy (${reason})`, 403, { field: reason });
   const lifetime = Math.min(policy.token_lifetime_s, Number.isSafeInteger(body.lifetime_seconds) ? Math.max(body.lifetime_seconds, WORKLOAD_LIFETIME.min) : Infinity);
   const { wl, name } = adapter.describe(claims, policy.match);
-  // Google's ID tokens may omit jti. Different scripts can issue tokens for the same user in
-  // the same second: separate their replay keys by the pinned audience. Preserve existing keys
-  // for tokens addressed to DBA, so a deployment cannot make a used token exchangeable again.
+  // Google's ID tokens may omit jti; Entra access tokens use uti. Different scripts can issue
+  // tokens for the same user in the same second: separate their replay keys by the pinned
+  // audience. Preserve existing keys for tokens addressed to DBA.
   const fallbackId = `${claims.sub}:${claims.iat}${audience === issuerName(env) ? '' : `:${audience}`}`;
-  const replayKey = await sha256b64u(`${claims.iss}\n${claims.jti ?? fallbackId}`);
+  const replayKey = await sha256b64u(`${claims.iss}\n${claims.jti ?? claims.uti ?? fallbackId}`);
   if (body.requested_token_type === ACCESS_TOKEN_TYPE) return bearerToken(env, account, policy, body, { replayKey, claims, wl });
   assert(body.requested_token_type === undefined, 'invalid_request', `requested_token_type must be ${ACCESS_TOKEN_TYPE} (the bearer form) or absent`);
   await rpc(env.ACCOUNTS, account, 'claim-workload-jti', { key: replayKey, expires_at: claims.exp * 1000, policy: policy.id });

@@ -301,3 +301,18 @@ Earlier entries: [2026-11-29](vendor_integrations_progress_2026-11-29.md) (wave 
   `/v1/organization/usage/completions` locally with `OPENAI_ADMIN_KEY` (never sent to DBA) and
   prints totals beside the account's OpenAI links' monthly DBA fees. **Next:** `VX5` Entra workload
   trust policies (`src/providers/trust/entra.js`, MS10) and Google SPIFFE Agent Identity (GO10).
+
+- **2026-12-02, Entra workload trust policies and Google SPIFFE Agent Identity (VX5, MS10, GO10).**
+  Added `src/providers/trust/entra.js` registered in `TRUST_ADAPTERS` (`kind: "entra"`): matches
+  per-tenant v2.0 issuer (`https://login.microsoftonline.com/<tid>/v2.0`), audience
+  `api://devicebasedauth.org` (or `ENTRA_WORKLOAD_AUDIENCE`), immutable `tenant_id` (`tid`),
+  `object_id` (`oid`), app role (`Workload.Exchange` default), optional `azp`/`appid`, `kind`
+  (`managed_identity|service_principal|agent_identity`) and `xms_act_fct`, refusing delegated user
+  tokens (`scp`), honoring `uti` for single-use replay protection, and gated by `entra_workloads`
+  (default off in production until the operator Entra app API exists, on locally). Extended
+  `src/providers/trust/google.js` with exact-matched SPIFFE principals (`match: { spiffe_id,
+  issuer? }` on `accounts.google.com` or `*.googleapis.com`, rejecting wildcards and dot segments)
+  producing `wl.google.spiffe_id`. Extended `dba workload token` with `--source azure` (Azure IMDS
+  and `IDENTITY_ENDPOINT`/`IDENTITY_HEADER`). Documented `wl.entra` and `wl.google.spiffe_id` in
+  `spec/credential.md` §6c. **Next:** `VX6/OA1/OA10` `require.chatgpt_workspace` and client-certificate
+  CA binding (`cnf.ca`) behind `chatgpt_mtls`.

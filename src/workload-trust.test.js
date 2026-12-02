@@ -117,6 +117,71 @@ describe('workload trust policies', () => {
     expect(other.body.code).toBe('policy_mismatch');
   });
 
+  it('a Google Agent Identity SPIFFE principal exchanges an exact-matched OIDC token (GO10)', async () => {
+    const spiffe = 'spiffe://my-project.svc.id.goog/ns/agents/sa/publisher';
+    const gkeIssuerUrl = 'https://container.googleapis.com/v1/projects/my-project/locations/us-central1/clusters/prod';
+    const gke = await fakeOidcIssuer({ issuer: gkeIssuerUrl });
+    env.PROVIDER_FETCH = combineFetchers(actions.fetcher, google.fetcher, gke.fetcher);
+
+    // Reject wildcards, dot segments, mixed match fields, and non-Google issuers.
+    expect((await addPolicy({ kind: 'google', name: 'bad wildcard', match: { spiffe_id: 'spiffe://my-project.svc.id.goog/ns/*' }, aud: ['hashbin.org'], grants: [{ actions: ['hashbin:content:write'] }] })).body.code).toBe('invalid_policy');
+    expect((await addPolicy({ kind: 'google', name: 'bad issuer', match: { spiffe_id: spiffe, issuer: 'https://evil.example' }, aud: ['hashbin.org'], grants: [{ actions: ['hashbin:content:write'] }] })).body.code).toBe('invalid_policy');
+    expect((await addPolicy({ kind: 'google', name: 'mixed', match: { spiffe_id: spiffe, service_account_id: '104857600000000000001' }, aud: ['hashbin.org'], grants: [{ actions: ['hashbin:content:write'] }] })).body.code).toBe('invalid_policy');
+
+    const policy = (await addPolicy({ kind: 'google', name: 'GKE agent', match: { spiffe_id: spiffe, issuer: gkeIssuerUrl }, aud: ['hashbin.org'], grants: [{ actions: ['hashbin:content:write'] }] })).body;
+    const ok = await exchange(policy.id, await gke.token({ aud: ORIGIN, sub: spiffe }), await newDevice());
+    expect(ok.status).toBe(200);
+    expect(inspectCredential(ok.body.credential).payload).toMatchObject({
+      device: { kind: 'workload', name: `Google agent ${spiffe}`.slice(0, 100) },
+      wl: { policy: policy.id, google: { sub: spiffe, spiffe_id: spiffe } }
+    });
+    // Different SPIFFE principal or wrong issuer is refused.
+    expect((await exchange(policy.id, await gke.token({ aud: ORIGIN, sub: 'spiffe://my-project.svc.id.goog/ns/agents/sa/other' }), await newDevice())).body.code).toBe('policy_mismatch');
+    expect((await exchange(policy.id, await google.token({ aud: ORIGIN, sub: spiffe }), await newDevice())).body.code).toBe('invalid_grant');
+  });
+
+  it('an Entra workload exchanges an app-only access token matched by tid, oid, azp and app role (MS10)', async () => {
+    const TID = '11111111-1111-4111-8111-111111111111';
+    const OID = '22222222-2222-4222-8222-222222222222';
+    const AZP = '33333333-3333-4333-8333-333333333333';
+    const entra = await fakeOidcIssuer({ issuer: `https://login.microsoftonline.com/${TID}/v2.0`, jwksPath: '/discovery/v2.0/keys' });
+    env.PROVIDER_FETCH = combineFetchers(actions.fetcher, google.fetcher, entra.fetcher);
+
+    // Disabled when entra_workloads flag is off.
+    env.PROVIDER_FLAGS = '{"entra_workloads":false}';
+    expect((await addPolicy({ kind: 'entra', name: 'MI', match: { tenant_id: TID, object_id: OID }, aud: ['subetha.us'], grants: [{ actions: ['subetha:publish'] }] })).body.code).toBe('provider_not_available');
+    env.PROVIDER_FLAGS = '{"entra_workloads":true}';
+
+    // Invalid GUIDs or unknown fields rejected.
+    expect((await addPolicy({ kind: 'entra', name: 'bad', match: { tenant_id: 'contoso.onmicrosoft.com', object_id: OID }, aud: ['subetha.us'], grants: [{ actions: ['subetha:publish'] }] })).body.code).toBe('invalid_policy');
+    expect((await addPolicy({ kind: 'entra', name: 'bad kind', match: { tenant_id: TID, object_id: OID, kind: 'user' }, aud: ['subetha.us'], grants: [{ actions: ['subetha:publish'] }] })).body.code).toBe('invalid_policy');
+
+    const policy = (await addPolicy({
+      kind: 'entra', name: 'Foundry agent',
+      match: { tenant_id: TID, object_id: OID, azp: AZP, kind: 'agent_identity', xms_act_fct: '11 3' },
+      aud: ['subetha.us'], grants: [{ actions: ['subetha:publish'], resources: ['@alice/ops'] }], bearer_allowed: true
+    })).body;
+    expect(policy.match).toMatchObject({ tenant_id: TID, object_id: OID, azp: AZP, role: 'Workload.Exchange', kind: 'agent_identity', xms_act_fct: '11 3' });
+
+    const entraClaims = (over = {}) => ({ aud: 'api://devicebasedauth.org', sub: OID, tid: TID, oid: OID, azp: AZP, roles: ['Workload.Exchange'], xms_act_fct: '11 3', uti: `uti_${Math.random().toString(36).slice(2)}`, ...over });
+    const jwt = await entra.token(entraClaims({ uti: 'uti_single_use' }));
+    const ok = await exchange(policy.id, jwt, await newDevice());
+    expect(ok.status).toBe(200);
+    expect(inspectCredential(ok.body.credential).payload).toMatchObject({
+      device: { kind: 'workload', name: `Entra agent identity ${OID.slice(0, 18)}` },
+      wl: { policy: policy.id, entra: { tid: TID, oid: OID, azp: AZP, role: 'Workload.Exchange', kind: 'agent_identity' } }
+    });
+    // Single-use via uti.
+    expect((await exchange(policy.id, jwt, await newDevice())).body.code).toBe('token_replayed');
+    // Refuses missing app role, delegated scp tokens, wrong oid/azp/xms_act_fct/audience.
+    expect((await exchange(policy.id, await entra.token(entraClaims({ roles: ['Other.Role'] })), await newDevice())).body.code).toBe('policy_mismatch');
+    expect((await exchange(policy.id, await entra.token(entraClaims({ scp: 'User.Read' })), await newDevice())).body.code).toBe('policy_mismatch');
+    expect((await exchange(policy.id, await entra.token(entraClaims({ oid: '44444444-4444-4444-8444-444444444444' })), await newDevice())).body.code).toBe('policy_mismatch');
+    expect((await exchange(policy.id, await entra.token(entraClaims({ azp: '55555555-5555-4555-8555-555555555555' })), await newDevice())).body.code).toBe('policy_mismatch');
+    expect((await exchange(policy.id, await entra.token(entraClaims({ xms_act_fct: '99' })), await newDevice())).body.code).toBe('policy_mismatch');
+    expect((await exchange(policy.id, await entra.token(entraClaims({ aud: ORIGIN })), await newDevice())).body.code).toBe('invalid_grant');
+  });
+
   it('the bearer form: one audience, five minutes, no key, only where the policy allows it, ended by deleting the policy', async () => {
     const bearerExchange = (policy, subjectToken, audience) => call(env, 'POST', '/api/v1/workload/token', { body: { grant_type: 'urn:ietf:params:oauth:grant-type:token-exchange', subject_token_type: 'urn:ietf:params:oauth:token-type:jwt', subject_token: subjectToken, policy, requested_token_type: 'urn:ietf:params:oauth:token-type:access_token', ...(audience ? { audience } : {}) } });
     const keyed = (await addPolicy()).body;

@@ -59,11 +59,11 @@ Use the credential:
                                             for a daily cron job on rarely used devices).
   dba revoke                                Revoke this device's credential and delete its files.
   dba workload token --policy wtp_…         In CI or a cloud job: exchange the job's own OIDC token
-    [--source github|google|env]            (GitHub Actions with id-token: write, the Google metadata
-    [--lifetime SECONDS] [--print]          server, or DBA_SUBJECT_TOKEN) for a short-lived credential
-                                            under a trust policy; then dba curl / token as usual.
-    [--bearer [--audience SITE]]            --bearer: print a five-minute bearer token for one site
-                                            instead (policies with bearer_allowed; nothing saved).
+    [--source github|google|azure|env]      (GitHub Actions with id-token: write, Google/Azure
+    [--lifetime SECONDS] [--print]          metadata/identity endpoints, or DBA_SUBJECT_TOKEN) for
+                                            a short-lived credential under a trust policy; then dba
+    [--bearer [--audience SITE]]            curl / token as usual. --bearer: five-minute bearer token
+                                            for one site instead (bearer_allowed; nothing saved).
   dba claude vault add --vault vlt_…       Connect a Claude Managed Agents vault: approve in the
     [--resource gateway|MCP-URL]            browser, then the tokens go into the vault as an
     [--scope "ACTIONS"] [--print]           mcp_oauth credential Anthropic refreshes (needs
