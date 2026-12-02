@@ -212,5 +212,7 @@ Entries from 2026-11-29 (wave 0 and the start of wave 1) are in
   came from" card with the statements and the publish-step notes (hashbin `docs/provenance.md`).
   Proved in `verifyJoinedVendors` (`docs/samples/joined-vendors.mjs`): the keyless CI job asks DBA
   for a `github.actions` statement with its workload credential, attaches it, a tampered one is
-  refused, and the public read names the run. **Next:** `hashbin-publish` in dba-actions doing the
-  same after its upload; `proxy` statements wait on GH1 and the vendor import paths.
+  refused, and the public read names the run. `hashbin-publish` in
+  [curtcox/dba-actions](https://github.com/curtcox/dba-actions) (47acb87) does the same in a real
+  workflow after `setup-dba` (stub-tested in its CI, not yet run live). **Next:** `proxy`
+  statements wait on GH1 and the vendor import paths.
