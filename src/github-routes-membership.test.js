@@ -233,6 +233,16 @@ describe('VX4(a) GitHub event routes (B12 GH4, B17 VX4)', () => {
     expect(cronlyDeliveries).toHaveLength(1);
     const cronlyEv = await verifySiteEvent(cronlyDeliveries[0].body, { jwks, issuer: ORIGIN, account: 'alice', now: Math.floor(t / 1000) });
     expect(cronlyEv.payload.data.tag_name).toBe('v1.2.3');
+
+    // VX12 sync: a hashbin destination posts the same signed event to the hashbin.org sync.
+    expect((await call(env, 'POST', '/api/v1/github/routes', { auth: 'alice', body: { events: ['push'], destination: { kind: 'hashbin', sync_id: 'syn_' + 'a'.repeat(15) } } })).status).toBe(400);
+    expect((await call(env, 'POST', '/api/v1/github/routes', { auth: 'alice', body: { events: ['push'], filters: { refs: ['refs/heads/docs'] }, destination: { kind: 'hashbin', sync_id: 'syn_0123456789abcdef' } } })).status).toBe(200);
+    expect((await sendWebhook('push', 'deliv-4', { installation: { id: 1001 }, repository: { id: 101, full_name: 'acme/api' }, ref: 'refs/heads/docs', after: 'fed789', sender: { id: 42 } })).body.queued).toBe(2);
+    t += 1000;
+    await runAlarms(env);
+    const hashbinDeliveries = deliveries.filter(d => d.kind === 'hashbin.org');
+    expect(hashbinDeliveries.map(d => d.url)).toEqual(['https://hashbin.org/api/imports/sync/syn_0123456789abcdef']);
+    expect((await verifySiteEvent(hashbinDeliveries[0].body, { jwks, issuer: ORIGIN, account: 'alice', now: Math.floor(t / 1000) })).payload.data).toMatchObject({ repository_id: '101', ref: 'refs/heads/docs', sha: 'fed789' });
   });
 });
 

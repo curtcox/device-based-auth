@@ -529,6 +529,16 @@ Earlier entries: [2026-11-29](vendor_integrations_progress_2026-11-29.md) (wave 
   `POST /api/imports/<vendor>/run` (`content:write`, 1¢ plus the upload price) calls DBA's import
   with that credential, stores the bytes as an ordinary upload and keeps the `proxy`-asserted
   statement on the content (verified against the stored bytes, free as part of the import).
-  hashbin's `step-keys.js` now serves any audience. **Next:** sync routes (a VX4 route →
-  `hashbin:import:run`, re-importing under an alias); GitHub releases and Gists, Google Photos;
-  publish back; living documents.
+  hashbin's `step-keys.js` now serves any audience.
+- **VX12 sync (2026-12-02).** Event routes (GitHub routes and Microsoft/Google watch routes) take
+  a fourth destination, `{ kind: "hashbin", sync_id: "syn_…" }`: the alarm posts the same signed
+  `site-event+jwt` to `https://hashbin.org/api/imports/sync/<id>` (the joined endpoint locally),
+  with the usual `provider_event` charge and retry rules. hashbin: `POST
+  /api/imports/<vendor>/syncs` (1¢) ties a source (a GitHub ref, a OneDrive item, a Drive file)
+  to one of the publisher's personal aliases; the public sync route checks DBA's signature and
+  that `acct` is the sync's DBA account (the same 404 otherwise), skips events about another
+  repository, ref or item or a deletion, runs each event id once (released on a 5xx so DBA's
+  retry runs it), re-imports at the run price (a push at its `sha`) and repoints the alias.
+  hashbin's vendored verifier was refreshed to `662871c` for the vendor event types. Not run
+  against live vendors. **Next:** GitHub releases and Gists, Google Photos; publish back; living
+  documents.

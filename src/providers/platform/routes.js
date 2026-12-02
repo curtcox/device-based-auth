@@ -8,7 +8,8 @@
  *   enqueues into ProviderDO, and acknowledges within milliseconds.
  * - ProviderDO's alarm charges `provider_event` (17 µ$, D37), signs the trimmed event as
  *   `site-event+jwt` (and Standard Webhooks HMAC when a webhook secret is configured), and delivers
- *   to `webhook`, `subetha`, or `cronly` with bounded retries (at most 2 attempts within 10 min).
+ *   to `webhook`, `subetha`, `cronly` or `hashbin` (a hashbin.org import sync, VX12) with bounded
+ *   retries (at most 2 attempts within 10 min).
  */
 import { assert, readJson } from '../../utils/errors.js';
 import { rpc } from '../../utils/rpc.js';
@@ -38,6 +39,7 @@ const GITHUB_ROUTE_EVENTS = new Set([
 
 const TOPIC_RE = /^(?:@(?:me|[a-z0-9][a-z0-9_-]{0,31})\/[a-z0-9][a-z0-9._-]{0,63}|t_[0-9a-z]{26})$/i;
 const JOB_ID_RE = /^[a-zA-Z0-9_-]{4,80}$/;
+const SYNC_ID_RE = /^syn_[a-z0-9]{16}$/;
 
 function isPrivateHost(hostname) {
   const h = hostname.toLowerCase().replace(/^\[|\]$/g, '');
@@ -93,8 +95,11 @@ export function validateRouteInput(adapter, body, env, allowed = GITHUB_ROUTE_EV
   } else if (dest.kind === 'cronly') {
     assert(typeof dest.job_id === 'string' && JOB_ID_RE.test(dest.job_id), 'invalid_route', 'destination.job_id must be a valid Cronly job id');
     cleanDest = { kind: 'cronly', job_id: dest.job_id };
+  } else if (dest.kind === 'hashbin') {
+    assert(typeof dest.sync_id === 'string' && SYNC_ID_RE.test(dest.sync_id), 'invalid_route', 'destination.sync_id must be a hashbin.org import sync id (syn_…)');
+    cleanDest = { kind: 'hashbin', sync_id: dest.sync_id };
   } else {
-    assert(false, 'invalid_route', 'destination.kind must be webhook, subetha or cronly');
+    assert(false, 'invalid_route', 'destination.kind must be webhook, subetha, cronly or hashbin');
   }
 
   return { events, filters, destination: cleanDest, secret };
@@ -250,6 +255,11 @@ async function attemptRouteDelivery(env, storage, item, now) {
   } else if (dest.kind === 'cronly') {
     const site = JOINED_SITES.find(s => s.name === 'cronly.org');
     url = joinedEndpoint(env, site, `https://cronly.org/api/v1/jobs/${encodeURIComponent(dest.job_id)}/trigger`);
+  } else if (dest.kind === 'hashbin') {
+    // hashbin.org re-imports the sync's file and repoints its alias; it checks the event's
+    // signature and that `acct` is the DBA account the sync was set up with.
+    const site = JOINED_SITES.find(s => s.name === 'hashbin.org');
+    url = joinedEndpoint(env, site, `https://hashbin.org/api/imports/sync/${dest.sync_id}`);
   } else {
     return 'done';
   }
