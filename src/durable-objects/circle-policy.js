@@ -41,7 +41,24 @@ export async function applyDueCircleChange(tx, gate, now) {
   const c = row.change;
   gate.n = c.n; gate.min_wait_s = c.min_wait_s;
   gate.members = gate.members.filter(m => !c.remove_members.includes(m.account)).map(m => c.enable_members.includes(m.account) ? { ...m, approval_announced: true, approve_after: row.effective_at } : m);
-  if (c.delete) { gate.state = 'deleted'; gate.invitations = []; }
+  if (c.delete) {
+    gate.state = 'deleted'; gate.invitations = []; gate.members = [];
+    const settings = await tx.get('signin_gates');
+    if (settings) {
+      // Removing this circle after its announced day also removes its own sign-in bindings.
+      // Other factors in an OR entry, and every unrelated entry, remain required.
+      const without = entries => (entries || []).map(e => ({ ...e, any: e.any.filter(id => id !== gate.id) })).filter(e => e.any.length);
+      for (const name of ['default', 'dashboard']) if (settings[name]) {
+        const entries = without(settings[name]);
+        if (entries.length) settings[name] = entries; else delete settings[name];
+      }
+      for (const [name, entries] of Object.entries(settings.audiences || {})) {
+        const remaining = without(entries);
+        if (remaining.length) settings.audiences[name] = remaining; else delete settings.audiences[name];
+      }
+      await tx.put('signin_gates', settings);
+    }
+  }
   gate.policy_version = (gate.policy_version ?? 1) + 1;
   gate.last_change = row.id; delete gate.pending_change;
   row.status = 'applied'; row.applied_at = now;

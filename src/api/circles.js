@@ -1,4 +1,4 @@
-import { SESSION } from '../auth/scopes.js';
+import { SESSION, canAccess } from '../auth/scopes.js';
 import { requireRecentSignIn } from '../auth/reverify.js';
 import { verifyToken } from '../auth/tokens.js';
 import { assert, readJson } from '../utils/errors.js';
@@ -6,6 +6,7 @@ import { rpc } from '../utils/rpc.js';
 import { circleGatesAvailable } from '../durable-objects/circle-gates.js';
 
 export const CIRCLE_ROUTES = [
+  { method: 'GET', path: '/api/v1/circles', access: SESSION, handler: 'circles' },
   { method: 'GET', path: '/api/v1/circle-notices', access: SESSION, handler: 'circles' },
   { method: 'GET', path: '/api/v1/circle-notices/:owner/:gate/:change', access: SESSION, handler: 'circles' },
   { method: 'GET', path: '/api/v1/circles/:id/change-quote', access: SESSION, handler: 'circles' },
@@ -25,7 +26,7 @@ export const CIRCLE_ROUTES = [
 /** No token in an API URL: membership links use a fragment and send their token in the body. */
 export async function circles(route, request, env, auth) {
   assert(circleGatesAvailable(env), 'not_found', 'Circle gates are not available on this server', 404);
-  assert(auth.session === true, 'session_required', 'Circle membership belongs to the signed-in person', 403);
+  assert(canAccess(auth, SESSION), 'session_required', 'Circle membership belongs to the signed-in person', 403);
   const path = new URL(request.url).pathname;
   if (request.method === 'GET' && path.includes('/circle-notices')) {
     if (!route.params.owner) return rpc(env.ACCOUNTS, auth.account, 'circle-notices');
@@ -34,7 +35,22 @@ export async function circles(route, request, env, auth) {
   }
   if (request.method === 'GET' && path.endsWith('/change-quote')) return rpc(env.ACCOUNTS, auth.account, 'circle-change-quote', { id: route.params.id });
   if (request.method === 'GET' && route.params.change) return rpc(env.ACCOUNTS, auth.account, 'circle-change-status', { id: route.params.id, change: route.params.change });
-  if (request.method === 'GET') return rpc(env.ACCOUNTS, auth.account, route.params.id ? 'circle' : 'circle-memberships', { id: route.params.id });
+  if (request.method === 'GET') return rpc(env.ACCOUNTS, auth.account, route.params.id ? 'circle' : path.endsWith('/circles') ? 'circles' : 'circle-memberships', { id: route.params.id });
+  if (path.endsWith('/sharing')) {
+    const body = await readJson(request, 1024);
+    // Disclosure may always stop on an authenticated device, even when re-verification is blocked.
+    if (body.enabled !== false) requireRecentSignIn(auth, 'turn circle sharing on');
+    return route.params.owner
+      ? rpc(env.ACCOUNTS, auth.account, 'circle-consent-sharing', { owner: route.params.owner, gate: route.params.gate, enabled: body.enabled })
+      : rpc(env.ACCOUNTS, auth.account, 'circle-sharing', { id: route.params.id, member: route.params.member, enabled: body.enabled });
+  }
+  if (path.endsWith('/changes')) {
+    const body = await readJson(request, 4096);
+    // Owner decision 2026-12-02: a valid dashboard device may announce a bounded exit even
+    // after losing every other factor. It still cannot remove the circle before the full day.
+    if (!(auth.kind === 'device' && body?.delete === true)) requireRecentSignIn(auth, 'change your circle');
+    return rpc(env.ACCOUNTS, auth.account, 'circle-change', { id: route.params.id, body, operation: request.headers.get('Idempotency-Key') });
+  }
   requireRecentSignIn(auth, 'change your circle');
   if (path.includes('/circle-invitations/')) {
     const { token } = await readJson(request, 4096);
@@ -47,11 +63,7 @@ export async function circles(route, request, env, auth) {
     return rpc(env.ACCOUNTS, link.a, 'circle-join', args);
   }
   if (request.method === 'DELETE' && route.params.change) return rpc(env.ACCOUNTS, auth.account, 'circle-change-cancel', { id: route.params.id, change: route.params.change });
-  if (path.endsWith('/changes')) return rpc(env.ACCOUNTS, auth.account, 'circle-change', { id: route.params.id, body: await readJson(request, 4096), operation: request.headers.get('Idempotency-Key') });
   if (request.method === 'DELETE') return rpc(env.ACCOUNTS, auth.account, 'circle-cancel-invitation', { id: route.params.id, invitation: route.params.invitation });
   const body = await readJson(request, 1024);
-  if (path.endsWith('/sharing')) return route.params.owner
-    ? rpc(env.ACCOUNTS, auth.account, 'circle-consent-sharing', { owner: route.params.owner, gate: route.params.gate, enabled: body.enabled })
-    : rpc(env.ACCOUNTS, auth.account, 'circle-sharing', { id: route.params.id, member: route.params.member, enabled: body.enabled });
   return rpc(env.ACCOUNTS, auth.account, 'circle-invite', { id: route.params.id, member: body.account, label: body.label, operation: request.headers.get('Idempotency-Key') });
 }

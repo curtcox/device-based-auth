@@ -48,3 +48,12 @@ server-side service bindings must also prevent switching to an unprotected crede
 
 Change history retains the most recent 32 proposals; each recipient inbox retains up to 200
 notices for 30 days. A history entry that aged out is reported unavailable, never guessed.
+
+An authenticated person may use circle visibility, disclosure controls and announced changes
+even while their dashboard sign-in waits on a gate; fresh sign-in is not required to stop disclosure; turning sharing back on still needs it.
+Owner decision 2026-12-02: an authenticated DBA dashboard device may propose deletion of
+the circle without fresh sign-in, even after losing every other factor. The full announced
+day still applies. A stolen authenticated device can therefore announce an exit; it cannot
+execute it early. Other policy changes and turning sharing on still need fresh sign-in. Other dashboard operations stay locked. After an announced circle deletion takes
+effect, its references are removed from this account's own sign-in settings; other factors
+and unrelated entries remain. External service bindings still deny the deleted reference.

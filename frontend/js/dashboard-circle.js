@@ -11,7 +11,7 @@ const number = (name, label, value, min, max) => input(name, label, value, { typ
 /** Local-only until the joined-stack acceptance and recovery checks are complete. */
 export async function circleView(_arg, current) {
   if (!state.config.local) return h('p', {}, 'Circle setup is not available on this server yet.');
-  const [gates, memberships, notices] = await Promise.all([api('/api/v1/gates'), api('/api/v1/circle-memberships'), api('/api/v1/circle-notices')]);
+  const [gates, memberships, notices] = await Promise.all([api('/api/v1/circles'), api('/api/v1/circle-memberships'), api('/api/v1/circle-notices')]);
   if (!current()) return [];
   const gate = gates.items.find(g => g.kind === 'circle' && g.state !== 'deleted');
   const owned = gate ? await circlePanel(await api(path(gate.id))) : createForm();
@@ -114,7 +114,7 @@ async function reviewChange(gate, change, box) {
       catch (error) { flash('error', error.message); yes.disabled = false; }
     });
     replace(box, h('section', { class: 'card stack' }, h('h3', {}, 'Review circle change'),
-      h('p', {}, change.delete ? 'Remove this circle. Services still requiring its old reference will deny.' : `Required approvals: ${change.n ?? gate.n}. Minimum wait: ${(change.min_wait_s ?? gate.min_wait_s) / 60} minutes.`),
+      h('p', {}, change.delete ? 'Remove this circle and its dashboard sign-in requirement after the announced day. Services still requiring its old reference will deny.' : `Required approvals: ${change.n ?? gate.n}. Minimum wait: ${(change.min_wait_s ?? gate.min_wait_s) / 60} minutes.`),
       change.remove_members?.length ? h('p', {}, 'Remove: ', change.remove_members.map(a => gate.members.find(m => m.account === a)?.label || a).join(', ')) : null,
       change.enable_members?.length ? h('p', {}, 'Give approval power to: ', change.enable_members.map(a => gate.members.find(m => m.account === a)?.label || a).join(', ')) : null,
       h('p', {}, 'Weakening waits 24 hours after change notices are stored. Adding protection applies now. No helper can block their own removal.'),

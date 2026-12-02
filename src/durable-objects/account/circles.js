@@ -13,6 +13,17 @@ const accountId = value => typeof value === 'string' && /^[A-Za-z0-9_-]{1,128}$/
 const cleanLabel = value => typeof value === 'string' ? value.replace(/[\p{Cc}\p{Cf}]/gu, '').trim().slice(0, 80) : '';
 
 export class AccountCircles {
+  async op_circles(_args, now) {
+    return this.tx(async tx => {
+      const items = [];
+      for (const gate of (await tx.list({ prefix: 'gate:' })).values()) if (gate.kind === 'circle') {
+        const current = await applyDueCircleChange(tx, gate, now);
+        if (current.state !== 'deleted') items.push({ kind: 'circle', ...visibleCircle(current) });
+      }
+      return { items };
+    });
+  }
+
   async op_circle({ id }, now) {
     return this.tx(async tx => {
       const gate = await applyDueCircleChange(tx, await tx.get(gateKey(id)), now);

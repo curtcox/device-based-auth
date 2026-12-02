@@ -84,3 +84,15 @@ owner-run staged test. No independent security review is claimed by this plan.
   pending-change cancellation. Ten real Worker/browser gate tests pass, including two new circle
   flows in separate browser accounts and a 390px layout check (no horizontal overflow).
   Full unit/integration suite: 1,483 passing, five skipped. Circle features remain local-only.
+
+- Recovery/enforcement checkpoint: a real recovery-code-issued dashboard credential retains the
+  circle and pending deadline; ordinary deletion and parallel-circle creation cannot bypass it.
+  Audience-enforced circle-only policies reject old ungated grants and owner-gate alternatives.
+  A locked dashboard still exposes circle visibility, immediate opt-out and announced exits.
+  After an announced deletion, its own sign-in bindings are removed, preserving other factors.
+  Browser clock changes cannot end the server wait. Full suite: 1,487 pass, five skipped;
+  three circle browser flows pass, alongside the earlier eight gate browser cases.
+- Owner decision 2026-12-02: an authenticated DBA dashboard device may start a full announced
+  24-hour circle deletion without fresh sign-in, even after losing other factors. A stolen
+  authenticated device could also announce an exit, but cannot execute it early. The exception
+  does not permit other policy changes or turning disclosure back on without fresh sign-in.

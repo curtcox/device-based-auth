@@ -58,3 +58,30 @@ test('a link cannot be accepted by a different signed-in account', async ({ page
   await expect(page.locator('#view')).toContainText('Invitation is invalid, expired, or for another account');
   await expect(page.getByRole('button', { name: 'Join this circle' })).toHaveCount(0);
 });
+
+test('a circle cannot block access to its own announced exit while it holds dashboard sign-in', async ({ page, request }) => {
+  const owner = uniqueName('locked-circle'), member = uniqueName('locked-helper');
+  for (const name of [owner, member]) await fund(request, name);
+  const id = (await (await request.post('/api/v1/gates', { headers: asLocal(owner), data: { kind: 'circle', label: 'My chosen helper', n: 1 } })).json()).id;
+  const invitation = await (await request.post(`/api/v1/circles/${id}/invitations`, { headers: { ...asLocal(owner), 'Idempotency-Key': 'invite' }, data: { account: member, label: 'Pat' } })).json();
+  const token = decodeURIComponent(new URL(invitation.join_url).hash.slice('#circle-join/'.length));
+  expect((await request.post('/api/v1/circle-invitations/accept', { headers: asLocal(member), data: { token } })).ok()).toBe(true);
+  expect((await request.post(`/api/v1/gates/${id}/activate`, { headers: asLocal(owner), data: {} })).ok()).toBe(true);
+  await request.post('/api/v1/settings/recovery-codes', { headers: asLocal(owner), data: {} });
+  expect((await request.put('/api/v1/settings/sign-in-gates', { headers: asLocal(owner), data: { dashboard: [{ any: [id], timeout_s: 600 }] } })).ok()).toBe(true);
+  await page.goto('/app.html'); await page.getByLabel('Local account name').fill(owner);
+  await page.getByRole('button', { name: 'Use local account' }).click();
+  await expect(page.getByRole('heading', { name: 'Confirm this sign-in', exact: true })).toBeVisible();
+  await page.getByRole('link', { name: 'Stop circle sharing or start an announced 24-hour exit' }).click();
+  await expect(page.getByRole('heading', { name: 'My circle', exact: true })).toBeVisible();
+  await page.getByRole('button', { name: 'Review removing this circle', exact: true }).click();
+  await page.getByRole('button', { name: 'Announce this change', exact: true }).click();
+  await page.getByRole('button', { name: 'Refresh circle', exact: true }).click();
+  await expect(page.locator('#circle-pending')).toContainText('waiting');
+  await page.clock.setFixedTime(Date.now() + 86400000);
+  await page.getByRole('button', { name: 'Refresh circle', exact: true }).click();
+  await expect(page.locator('#circle-pending')).toContainText('waiting');
+  expect((await (await request.get(`/api/v1/circles/${id}`, { headers: asLocal(owner) })).json()).state).toBe('active');
+  await page.getByRole('link', { name: 'Account', exact: true }).click();
+  await expect(page.getByRole('heading', { name: 'Confirm this sign-in', exact: true })).toBeVisible();
+});

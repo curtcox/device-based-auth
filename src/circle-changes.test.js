@@ -1,6 +1,7 @@
 import { beforeEach, afterEach, expect, it } from 'vitest';
-import { call, settle, testEnv, meter } from '../test-utils/env.js';
+import { call, settle, testEnv, meter, newDevice } from '../test-utils/env.js';
 import { OPERATIONS } from './utils/cost-policy.js';
+import { asDevice } from '../test-utils/signup.js';
 import { gateHelpers } from '../test-utils/gates.js';
 
 let env, t;
@@ -135,4 +136,66 @@ it('lets the owner leave an applied strengthening even if its supplementary anno
   for (let i = 0; i < 2; i++) { t += 60000; await get('alice').alarm(); await settle(env); }
   expect((await circle(id)).pending_notice).toBeNull(); expect((await status(id, stronger.body.id)).delivery.failed).toBe(true);
   const remove = await propose(id, { delete: true }, 'leave'); expect(remove.status).toBe(200);
+});
+
+it('keeps the circle and its announced deadline through real recovery onto a dashboard device', async () => {
+  const id = await ready(); const pending = await propose(id, { n: 1 }); await settle(env);
+  const codes = (await call(env, 'POST', '/api/v1/settings/recovery-codes', { auth: 'alice' })).body.codes;
+  const phone = await newDevice();
+  const recovered = await call(env, 'POST', '/api/v1/recover', { body: { account: 'alice', via: 'code', code: codes[0], request: await phone.enrollRequest({ device: { name: 'Recovered phone', kind: 'browser' } }) } });
+  expect(recovered.status, JSON.stringify(recovered.body)).toBe(200);
+  const as = asDevice(env, phone, recovered.body.credential);
+  expect((await as('GET', `/api/v1/circles/${id}`)).body).toMatchObject({ n: 2, pending_change: pending.body.id });
+  expect((await as('GET', `/api/v1/circles/${id}/changes/${pending.body.id}`)).body.effective_at).toBe(t + DAY);
+  expect((await as('DELETE', `/api/v1/gates/${id}`)).body.code).toBe('circle_change_required');
+  expect((await as('POST', '/api/v1/gates', { body: { kind: 'circle', label: 'Bypass', n: 1 } })).body.code).toBe('circle_exists');
+  const off = await as('PUT', `/api/v1/circles/${id}/members/bob/sharing`, { body: { enabled: false } });
+  expect(off.status).toBe(200); expect((await circle(id)).n).toBe(2);
+  t += 11 * 60000;
+  expect((await as('PUT', `/api/v1/circles/${id}/members/carol/sharing`, { body: { enabled: false } })).status).toBe(200);
+  expect((await as('PUT', `/api/v1/circles/${id}/members/carol/sharing`, { body: { enabled: true } })).body.code).toBe('reverification_required');
+});
+
+it('allows an authenticated person to leave a circle that withholds dashboard sign-in', async () => {
+  const id = await ready();
+  expect((await call(env, 'POST', '/api/v1/settings/recovery-codes', { auth: 'alice' })).status).toBe(200);
+  expect((await call(env, 'PUT', '/api/v1/settings/sign-in-gates', { auth: 'alice', body: { dashboard: [{ any: [id], timeout_s: 120 }] } })).status).toBe(200);
+  expect((await call(env, 'GET', '/api/v1/account', { auth: 'alice locked' })).body.code).toBe('sign_in_gate_required');
+  expect((await call(env, 'GET', '/api/v1/circles', { auth: 'alice locked' })).body.items).toHaveLength(1);
+  const q = (await call(env, 'GET', `/api/v1/circles/${id}/change-quote`, { auth: 'alice locked' })).body;
+  const proposed = await call(env, 'POST', `/api/v1/circles/${id}/changes`, { auth: 'alice locked', headers: { 'Idempotency-Key': 'bounded-exit' }, body: { version: q.version, max_cost_microdollars: q.price_microdollars, delete: true } });
+  expect(proposed.status, JSON.stringify(proposed.body)).toBe(200); await settle(env);
+  expect((await call(env, 'GET', '/api/v1/account', { auth: 'alice locked' })).body.code).toBe('sign_in_gate_required');
+  t += DAY; await env.ACCOUNTS.get('alice').alarm(); await settle(env);
+  expect((await call(env, 'GET', '/api/v1/account', { auth: 'alice locked' })).status).toBe(200);
+  expect((await status(id, proposed.body.id)).status).toBe('applied');
+});
+
+it('an audience circle requirement rejects old ungated grants and owner-gate alternatives', async () => {
+  const id = await ready(); const { asker } = gateHelpers(() => env);
+  const ungated = await asker([{ actions: ['hashbin:content:delete'] }]);
+  const alternative = await asker([{ actions: ['hashbin:content:delete'], require: { gates: [{ any: [id, 'owner'], timeout_s: 120 }] } }]);
+  const current = (await call(env, 'GET', '/api/v1/audiences/hashbin.org')).body;
+  const catalog = current.catalog.map(e => e.action === 'hashbin:content:delete' ? { ...e, gates: { require: true, kinds: ['circle'], fail_open: false } } : e);
+  expect((await call(env, 'PATCH', '/api/v1/audiences/hashbin.org', { auth: 'operator', body: { catalog } })).status).toBe(200);
+  t += 61000;
+  expect(await ungated.ask()).toMatchObject({ allow: false, reasons: ['gate_required'] });
+  expect(await alternative.ask()).toMatchObject({ allow: false, reasons: ['gate_required'] });
+  const protectedAction = await asker([{ actions: ['hashbin:content:delete'], require: { gates: [{ any: [id], timeout_s: 120 }] } }]);
+  expect((await protectedAction.ask()).code).toBe('gate_pending');
+});
+
+it('allows only the full announced exit from an authenticated dashboard device with an older sign-in', async () => {
+  const id = await ready(); const phone = await newDevice();
+  const codes = (await call(env, 'POST', '/api/v1/settings/recovery-codes', { auth: 'alice' })).body.codes;
+  const recovered = await call(env, 'POST', '/api/v1/recover', { body: { account: 'alice', code: codes[0], request: await phone.enrollRequest({ device: { name: 'Only phone', kind: 'browser' } }) } });
+  const as = asDevice(env, phone, recovered.body.credential); t += 11 * 60000;
+  const quote = (await as('GET', `/api/v1/circles/${id}/change-quote`)).body;
+  const body = { version: quote.version, max_cost_microdollars: quote.price_microdollars };
+  expect((await as('POST', `/api/v1/circles/${id}/changes`, { body: { ...body, n: 1 } })).body.code).toBe('reverification_required');
+  const exit = await as('POST', `/api/v1/circles/${id}/changes`, { headers: { 'Idempotency-Key': 'only-device-exit' }, body: { ...body, delete: true } });
+  expect(exit.status, JSON.stringify(exit.body)).toBe(200); await settle(env);
+  expect((await circle(id)).state).toBe('active');
+  t += DAY - 1; expect((await circle(id)).state).toBe('active');
+  t++; expect((await circle(id)).state).toBe('deleted');
 });
