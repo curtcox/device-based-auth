@@ -458,3 +458,23 @@ Earlier entries: [2026-11-29](vendor_integrations_progress_2026-11-29.md) (wave 
   through the proxy. Not yet run against a live vendor. **Next:** subetha's `as_me` mode and the
   `outlook`/`gmail` transports on the same proxy.
 
+- **2026-12-02, VX11 subetha `as_me` endpoints (GH6, MS6, GO6; subetha `41784bc`).** A webhook
+  endpoint with `format: "as_me"` posts each message as the owner: `teams` (Graph channel message,
+  `ms:teams:send` on `channel:<team>/<channel>`), `google_chat` (`google:chat:send` on
+  `space:<id>`), `github_comment` (`github:issues:write` on `repo:<id>`), `outlook`
+  (`me/sendMail`, `ms:mail:send` on `mailbox:me`) and `gmail` (`google:gmail:send` on
+  `mailbox:me`), all through `https://devicebasedauth.org/api/v1/<vendor>/proxy/…`. Each endpoint
+  gets its own P-256 key and DBA credential (subetha's transform-key module, now generic over
+  audience and action) approved for exactly that one action and resource with a monthly limit;
+  `POST /v1/endpoints/as-me` → approve → `POST /v1/endpoints/:id/as-me/finish` verifies the
+  endpoint. Renewed daily a week before expiry, revoked on endpoint or account deletion.
+  **Decisions:** mail recipients are fixed at setup (the grant is `mailbox:me`, so the recipient
+  list is subetha's guard, not DBA's); no separate `outlook`/`gmail` transports (the cross-SDK
+  transport list stays unchanged; they are modes of the webhook transport); message text is data
+  (HTML-escaped for Teams, markdown and `@` mentions neutralised for GitHub and Chat, header line
+  breaks removed for mail); one `as_me_send` surcharge per delivery for every mode (charged once
+  per reservation) instead of a per-mode price; DBA refusals fail the delivery, 429/5xx retry.
+  Also fixed subetha main's site build (a new docs page missing from navigation). Not yet run
+  against a live vendor. **Next:** server-side item fetch and delta/sync-token catch-up for watch
+  routes; Pub/Sub sources (need the operator Google project, D35); VX10 operator payers; VX7
+  vendor sign-in adapters.
