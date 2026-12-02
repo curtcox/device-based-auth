@@ -196,3 +196,21 @@ Entries from 2026-11-29 (wave 0 and the start of wave 1) are in
   (cronly's balance tool now asks for `cronly:account:read`). **Next:** subetha moderation and
   hashbin dispute triage wait on operator payers (wave 2); hashbin notes on the content page and
   optional automatic steps at upload.
+
+- **2026-12-01, hashbin keeps provenance statements (VX12, GH5 Actions path end to end).**
+  `POST /api/content/:cid/provenance` on hashbin takes `{statement}` from the content's publisher
+  (`content:write`, 1¢; the same statement again is free) and verifies it once with the vendored
+  `verifyProvenance`: DBA's JWKS (refetched on an unknown kid), `aud` hashbin.org, the SHA-256 of
+  the stored bytes (streamed through `DigestStream` on Workers, uploads reach 90 MB) and `sub`
+  equal to the publisher's linked DBA account (`wrong_publisher` otherwise). Decisions: statements
+  are kept in the publisher's profile beside the publish-step notes (newest 8 per CID, deduplicated
+  by `jti`), since content is immutable and shared by hash; attaching is a separate call after the
+  upload rather than an upload header, so the upload path is unchanged and a statement can follow
+  later (a CI job hashes locally, but a Claude or Drive source may come afterwards). The public
+  `GET /api/content/:cid/provenance` returns each statement with its JWS so anyone can check it
+  again, and `source_verified: false` for `publisher` sources. The content page shows a "Where it
+  came from" card with the statements and the publish-step notes (hashbin `docs/provenance.md`).
+  Proved in `verifyJoinedVendors` (`docs/samples/joined-vendors.mjs`): the keyless CI job asks DBA
+  for a `github.actions` statement with its workload credential, attaches it, a tampered one is
+  refused, and the public read names the run. **Next:** `hashbin-publish` in dba-actions doing the
+  same after its upload; `proxy` statements wait on GH1 and the vendor import paths.

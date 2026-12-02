@@ -68,6 +68,10 @@ the publisher and the time are always DBA's own.
 | `workload` | The source members come from a workload credential DBA verified (e.g. `wl.github` from GitHub Actions OIDC, spec/credential.md §6c). |
 | `publisher` | The publisher said so; DBA checked only the format. AI vendors' origins are never fetched by DBA, so `claude.*`, `chatgpt.*`, `codex`, `google.ai_studio` and `gemini.canvas` sources are always `publisher`. |
 
+hashbin takes statements at `POST /api/content/<cid>/provenance` from the content's publisher and
+shows them publicly at `GET /api/content/<cid>/provenance` and on the content page (its
+`docs/provenance.md`).
+
 Pages must show `publisher` sources as claims ("as the publisher says"), never as verified.
 Sigstore build attestations (GitHub) are verified by hashbin separately and shown beside the
 statement.

@@ -1,7 +1,9 @@
 // The wave-0 proof on the real four-site stack (STATUS B17, todo/vendor_integrations.md §5):
 //   1. A GitHub Actions job with no stored secret gets a workload credential (VX5), publishes to
 //      Hashbin, schedules a Cronly check and notifies through Subetha into a Teams Workflows URL
-//      and a Google Chat webhook (VX11 `webhook` mode).
+//      and a Google Chat webhook (VX11 `webhook` mode). It also gets a provenance statement for
+//      its report from devicebasedauth.org (VX12, `asserted_by: workload`) and attaches it on
+//      Hashbin, whose public provenance read then names the run.
 //   2. Fake Claude and ChatGPT clients (VX14) connect through devicebasedauth.org: one consent
 //      covers the three sites' MCP servers, one gateway consent reaches all of them at once, and
 //      DBA's own MCP server takes one more.
@@ -9,6 +11,7 @@
 // scripts/sample-vendors.mjs; everything else is the real local Workers.
 import assert from 'node:assert/strict';
 import { execFile } from 'node:child_process';
+import { createHash } from 'node:crypto';
 import { mkdtempSync, rmSync } from 'node:fs';
 import { readFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
@@ -75,9 +78,21 @@ export async function verifyJoinedVendors(context) {
     const job = async (site, path, options = {}) => { const { Authorization, ...rest } = await signed(options.method || 'GET', site, path); return call(site, path, { ...options, auth: Authorization, headers: { ...rest, ...options.headers } }); };
 
     const build = crypto.randomUUID();
-    const report = `Build ${build} of ${SAMPLE_REPOSITORY.name} passed`;
+    // Over 64 bytes, so Hashbin stores it (shorter content is inline in its id).
+    const report = `Build ${build} of ${SAMPLE_REPOSITORY.name} passed all checks`;
     const published = await job('hashbin', '/api/content', { method: 'POST', body: report, text: true, headers: { 'Content-Type': 'text/plain' }, expected: 201 });
     assert(published.cid, 'Hashbin returned no content id');
+    // VX12: DBA signs where the report came from, from the credential's verified wl.github claim
+    // (the job names no source), and Hashbin checks it against the stored bytes and the owner.
+    const sha256 = createHash('sha256').update(report).digest('hex');
+    const made = await job('dba', '/api/v1/provenance', { method: 'POST', body: { site: SITES.hashbin, content: { sha256, size: Buffer.byteLength(report), media_type: 'text/plain' } } });
+    assert.deepEqual([made.payload.source.kind, made.payload.source.asserted_by, made.payload.source.repository_id], ['github.actions', 'workload', SAMPLE_REPOSITORY.id]);
+    const attached = await job('hashbin', `/api/content/${published.cid}/provenance`, { method: 'POST', body: { statement: made.statement }, expected: 201 });
+    assert.equal(attached.cost_cents, 1);
+    await job('hashbin', `/api/content/${published.cid}/provenance`, { method: 'POST', body: { statement: made.statement.replace(/\.([A-Za-z0-9_-])([^.]*)$/, (_, c, rest) => `.${c === 'A' ? 'B' : 'A'}${rest}`) }, expected: 400 });
+    const shown = await (await fetch(`${context.hashbin}/api/content/${published.cid}/provenance`)).json();
+    assert.equal(shown.statements.length, 1, 'Hashbin does not show the statement');
+    assert.deepEqual([shown.statements[0].kind, shown.statements[0].source_verified, shown.statements[0].source.run_id, shown.statements[0].publisher], ['github.actions', true, made.payload.source.run_id, made.payload.sub]);
     await job('cronly', `/api/actions/${name}`, { method: 'PUT', body: { type: 'http', url: `https://hashbin.org/${published.cid}`, method: 'GET' } });
     await job('cronly', `/api/jobs/${name}`, { method: 'PUT', body: { action: name, cron: '0 * * * *', budget: { month: 100000 } } });
     const jobs = await job('cronly', '/api/jobs');
@@ -98,7 +113,7 @@ export async function verifyJoinedVendors(context) {
     assert.equal(teams.query, new URL(TEAMS_URL).search); assert.equal(gchat.query, new URL(GCHAT_URL).search);
     assert.equal(teams.body.attachments[0].contentType, 'application/vnd.microsoft.card.adaptive');
     assert(gchat.body.text.includes(build), 'Google Chat text lacks the report');
-    console.log(`ok keyless CI job for ${SAMPLE_REPOSITORY.name}: Hashbin ${published.cid}, Cronly check ${name} hourly, Teams and Google Chat notified`);
+    console.log(`ok keyless CI job for ${SAMPLE_REPOSITORY.name}: Hashbin ${published.cid} with workload provenance, Cronly check ${name} hourly, Teams and Google Chat notified`);
   } finally {
     rmSync(home, { recursive: true, force: true });
     // Absent when the job failed before creating them.
