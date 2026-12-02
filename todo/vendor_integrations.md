@@ -128,6 +128,10 @@ Built once from AN6/OA6/MS2/GO2:
   for Entra's `AADSTS70021`) → **negative probe** (adapter policy: weekly for Anthropic, OpenAI and
   Google; at creation only for Entra's exact matching) → live → `<vendor>.link_failed` /
   `.link_limited` J7 events → delete.
+- **Lifecycle notices**: choose DBA as a source under Site events; selected failures and DBA cap
+  or vendor 429 limit transitions prepay `provider_event` (17 µ$, D37) separately from the
+  token/broker cap. A bounded signed outbox uses the consent's exact Subetha topic and budget;
+  stopping or replacing consent drops pending work. See [spec/site-events.md](../spec/site-events.md).
 - **Link token service** `POST /api/v1/links/<id>/token` (J2 service token or J6 job credential):
   mint, exchange, cache for the vendor token's lifetime, return only for an operation the link
   allows. Siblings never see the workload JWT. One `link_token` price (§6).
@@ -447,7 +451,7 @@ Each family has one price, set from the costliest member's worst case and checke
 |--------|----------------------------------|
 | `provider_token` | `github_token`, `graph_token`, `google_token` |
 | `provider_proxy` (per call; per started MiB above the cap; `$batch` per sub-request) | `github_proxy`, `graph_proxy`, `google_proxy` |
-| `provider_event` (per routed delivery) | `github_event`, `graph_event`, `google_event` |
+| `provider_event` (per routed delivery; lifecycle notices 17 µ$) | link failure/limit notices (Anthropic, OpenAI, Microsoft, Google); later `github_event`, `graph_event`, `google_event` |
 | `provider_watch` (monthly per route) | `graph_subscription`, `google_watch` |
 | `link_token` | `anthropic_link_token`, `openai_link_token`, `azure_link_token`, `google_link_token` |
 | `workload_exchange` | `workload_issue`, `entra_exchange`, `google_exchange` |

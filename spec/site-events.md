@@ -42,8 +42,9 @@ supplies the verification key.
 
 Provider lifecycle names use the provider registry id (`anthropic`, `openai`, `microsoft`,
 `google`); their issuer is DBA's site origin, never the vendor. Data names `link`, `provider`,
-`status` and a bounded `reason`; limit events also name `month`, `cap_microdollars` and
-`spent_microdollars`. No vendor token, workload assertion, target identifiers, link name, prompt,
+`status` and a bounded `reason`; DBA cap events also name `month`, `cap_microdollars` and
+`spent_microdollars`. Vendor limit events instead name `vendor_status` and `retry_after_s`.
+No vendor token, workload assertion, target identifiers, link name, prompt,
 output or raw vendor error belongs in these messages. These events report a change; they confer
 no right to change or use a link.
 
@@ -142,6 +143,19 @@ the next call's fee, or verification first makes a capped link live. Repeated ca
 free and never enqueue or charge another event. Raising the cap or a UTC month rollover re-arms
 the next limit transition. Vendor-side usage budgets are separate signals, not inferred from the
 DBA cap.
+
+The broker also observes upstream HTTP 401/403 as `link_failed` with reason
+`authorization_refused`, marks the link `needs_attention` and stops using its cached tokens.
+HTTP 429 emits `link_limited` with reason `vendor_429`: a vendor rate/quota refusal, which does
+not establish a spend amount or prove that a billing cap was reached. Repeat 429 notices coalesce
+for `Retry-After` (seconds or an HTTP date, clamped to 1–3600 seconds for the notification window;
+60 seconds by default). The original Retry-After header reaches the caller. A later successful
+model call or verification re-arms notification. A healthy link's view shows `at_limit` with
+`limit_reason: "vendor_429"` during this window; this does not prohibit token handouts for other
+operations. The broker never retries the vendor automatically. Ordinary request errors, a
+missing response and transient server/network failures do not invalidate a workload trust link.
+Delayed responses from a deleted or newly verified link cannot change its new state: token
+caches and broker results are bound to the verification generation, including across restarts.
 
 Only an active consent selecting that type permits staging. Each event prepays `provider_event`
 from the account's DBA balance, in the same transaction as the state change; missing funds or a

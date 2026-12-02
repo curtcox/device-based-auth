@@ -61,7 +61,7 @@ export function linkCard(link) {
       ['Verified', link.verified_at ? date(link.verified_at) : 'not yet'],
       ...(link.probe_due_at ? [['Next check', date(link.probe_due_at)]] : [])
     ]),
-    link.status === 'at_limit' ? notice('warn', 'This link has reached its monthly DBA fee cap. Raise it or wait for the next UTC month. Set vendor usage limits at the vendor too.') : null,
+    link.status === 'at_limit' ? notice('warn', link.limit_reason === 'vendor_429' ? 'The vendor reported a rate or quota limit. Check its usage and retry instructions; this is separate from your DBA fee cap.' : 'This link has reached its monthly DBA fee cap. Raise it or wait for the next UTC month. Set vendor usage limits at the vendor too.') : null,
     link.last_error ? notice('warn', h('strong', {}, link.last_error.code, ': '), link.last_error.message) : null,
     h('details', {}, h('summary', {}, 'Setup at the vendor'),
       h('p', { class: 'small' }, 'Issuer ', h('code', {}, link.setup.issuer), ' · subject ', h('code', {}, link.setup.subject), ' · audience ', h('code', {}, link.setup.audience)),

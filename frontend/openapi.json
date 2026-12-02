@@ -6289,7 +6289,7 @@
 		"/api/v1/links": {
 			"get": {
 				"operationId": "get_api_v1_links",
-				"summary": "Read provider links (VX2): Google, Azure, Anthropic or OpenAI, with setup { issuer, subject, audience, alg, snippets }, status, monthly_cap_microdollars and spend_month { month, microdollars, calls, link_token, broker_fee }. The spend is DBA token and broker fees this UTC month; vendor usage is separate. A healthy link shows at_limit when its remaining cap cannot cover a call; a new UTC month restores it automatically. GET /links lists items; GET /links/{id} reads one.",
+				"summary": "Read provider links (VX2): Google, Azure, Anthropic or OpenAI, with setup { issuer, subject, audience, alg, snippets }, status, monthly_cap_microdollars and spend_month { month, microdollars, calls, link_token, broker_fee }. The spend is DBA token and broker fees this UTC month; vendor usage is separate. A healthy link shows at_limit when its remaining cap cannot cover a call; a new UTC month restores it automatically. limit_reason distinguishes dba_fee_cap from a recently reported vendor_429 (rate/quota refusal, no inferred bill). GET /links lists items; GET /links/{id} reads one.",
 				"x-access": "links:read",
 				"responses": {
 					"200": {
@@ -6427,7 +6427,7 @@
 		"/api/v1/links/{id}": {
 			"get": {
 				"operationId": "get_api_v1_links_id",
-				"summary": "Read provider links (VX2): Google, Azure, Anthropic or OpenAI, with setup { issuer, subject, audience, alg, snippets }, status, monthly_cap_microdollars and spend_month { month, microdollars, calls, link_token, broker_fee }. The spend is DBA token and broker fees this UTC month; vendor usage is separate. A healthy link shows at_limit when its remaining cap cannot cover a call; a new UTC month restores it automatically. GET /links lists items; GET /links/{id} reads one.",
+				"summary": "Read provider links (VX2): Google, Azure, Anthropic or OpenAI, with setup { issuer, subject, audience, alg, snippets }, status, monthly_cap_microdollars and spend_month { month, microdollars, calls, link_token, broker_fee }. The spend is DBA token and broker fees this UTC month; vendor usage is separate. A healthy link shows at_limit when its remaining cap cannot cover a call; a new UTC month restores it automatically. limit_reason distinguishes dba_fee_cap from a recently reported vendor_429 (rate/quota refusal, no inferred bill). GET /links lists items; GET /links/{id} reads one.",
 				"x-access": "links:read",
 				"parameters": [
 					{

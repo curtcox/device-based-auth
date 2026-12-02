@@ -1,5 +1,5 @@
 import { beforeEach, afterEach, describe, expect, it } from 'vitest';
-import { testEnv, call, runAlarms, ORIGIN } from '../test-utils/env.js';
+import { testEnv, call, runAlarms, meter, ORIGIN } from '../test-utils/env.js';
 import { joinedSummary } from '../test-utils/joined.js';
 import { fakeSts } from '../test-utils/fakes/sts.js';
 import { combineFetchers } from '../test-utils/fakes/oidc-issuer.js';
@@ -7,6 +7,7 @@ import { verifySiteEvent } from '../packages/verify/src/site-events.js';
 import { verifyCredential } from '../packages/verify/src/credential.js';
 import { jwks } from './services/issuer.js';
 import { price, floorPrice } from './utils/pricing.js';
+import { OPERATIONS } from './utils/cost-policy.js';
 import { LINK_EVENT_OUTBOX, LINK_EVENT_MAX_AGE_MS, LINK_EVENT_MAX_PENDING } from './durable-objects/account/link-events.js';
 
 const DAY = 86400000;
@@ -21,6 +22,7 @@ const verify = id => call(env, 'POST', `/api/v1/links/${id}/verify`, { auth: 'al
 const consent = (types = allTypes, topic = '@me/link_events') => call(env, 'POST', '/api/v1/joined/events', { auth: 'alice', body: { topic, sources: { 'devicebasedauth.org': types }, budget_microdollars_per_month: 100_000 } });
 const cap = (id, value) => call(env, 'PATCH', `/api/v1/links/${id}`, { auth: 'alice', body: { monthly_cap_microdollars: value } });
 const tick = async (ms = 1000) => { t += ms; await runAlarms(env); };
+const generate = id => call(env, 'POST', '/api/v1/gemini/generate', { auth: 'alice', body: { link: id, model: 'gemini-2.5-flash', contents: [], generationConfig: { maxOutputTokens: 10 } } });
 
 beforeEach(async () => {
   t = Date.UTC(2026, 0, 31, 12); Date.now = () => t;
@@ -52,6 +54,72 @@ async function decoded(delivery) {
 }
 
 describe('provider link lifecycle events (B17 VX2)', () => {
+  it.each([401, 403])('observes broker HTTP %i without exposing vendor text and stops using a failed link', async status => {
+    const made = await link();
+    env.PROVIDER_FETCH = combineFetchers(async url => String(url).includes('/publishers/google/') ? Response.json({ error: { message: 'private prompt or vendor detail' } }, { status }) : null, sts.fetcher);
+    const before = await balance(); const m = meter(env);
+    expect((await generate(made.id)).status).toBe(502);
+    const counts = m.read();
+    expect(counts.doRequests).toBeLessThanOrEqual(OPERATIONS.broker_fee.doRequests);
+    expect(counts.rowWrites).toBeLessThanOrEqual(OPERATIONS.broker_fee.rowWrites + OPERATIONS.provider_event.rowWrites);
+    expect(await balance()).toBe(before - price('broker_fee') - price('provider_event'));
+    expect((await pending())[0].data).toMatchObject({ reason: 'authorization_refused', status: 'needs_attention' });
+    expect(JSON.stringify(await pending())).not.toContain('private prompt');
+    const after = await balance();
+    expect((await generate(made.id)).body.code).toBe('link_not_live');
+    expect(await balance()).toBe(after);
+  });
+
+  it('reports vendor 429 separately from DBA caps, coalesces retries and re-arms after success', async () => {
+    const made = await link(); let status = 429;
+    env.PROVIDER_FETCH = combineFetchers(async url => String(url).includes('/publishers/google/') ? Response.json({}, { status, headers: { 'Retry-After': '120' } }) : null, sts.fetcher);
+    const result = await generate(made.id);
+    expect(result.status).toBe(429);
+    expect(result.headers.get('Retry-After')).toBe('120');
+    expect(result.headers.get('DBA-Event-Cost-Microdollars')).toBe(String(price('provider_event')));
+    expect((await pending())[0].data).toMatchObject({ status: 'at_limit', reason: 'vendor_429', vendor_status: 429, retry_after_s: 120 });
+    expect((await call(env, 'GET', `/api/v1/links/${made.id}`, { auth: 'alice' })).body).toMatchObject({ status: 'at_limit', limit_reason: 'vendor_429', monthly_cap_microdollars: null });
+    await generate(made.id);
+    expect(await pending()).toHaveLength(1);
+    status = 200; expect((await generate(made.id)).status).toBe(200);
+    expect((await call(env, 'GET', `/api/v1/links/${made.id}`, { auth: 'alice' })).body.status).toBe('live');
+    status = 429; await generate(made.id);
+    expect(await pending()).toHaveLength(2);
+    t += 121_000; await generate(made.id);
+    expect(await pending()).toHaveLength(3);
+  });
+
+  it.each(['verify', 'delete'])('ignores a delayed broker failure after %s', async action => {
+    const made = await link(); const entered = Promise.withResolvers(); const release = Promise.withResolvers();
+    env.PROVIDER_FETCH = combineFetchers(async url => {
+      if (!String(url).includes('/publishers/google/')) return null;
+      entered.resolve(); await release.promise;
+      return Response.json({ error: {} }, { status: 401 });
+    }, sts.fetcher);
+    const request = generate(made.id); await entered.promise;
+    if (action === 'verify') await verify(made.id); // Same clock tick: generations, not timestamps.
+    else await call(env, 'DELETE', `/api/v1/links/${made.id}`, { auth: 'alice' });
+    release.resolve();
+    expect((await request).status).toBe(502);
+    expect(await pending()).toHaveLength(0);
+    if (action === 'verify') expect((await call(env, 'GET', `/api/v1/links/${made.id}`, { auth: 'alice' })).body.status).toBe('live');
+  });
+
+  it('does not release or charge for an older token generation when verification overlaps exchange', async () => {
+    const made = await link(); t += 2 * 3600000;
+    const entered = Promise.withResolvers(); const release = Promise.withResolvers(); let first = true;
+    env.PROVIDER_FETCH = async (url, init) => {
+      if (String(url) === 'https://sts.googleapis.com/v1/token' && first) { first = false; entered.resolve(); await release.promise; }
+      return sts.fetcher(url, init);
+    };
+    const request = token(made.id); await entered.promise;
+    expect((await verify(made.id)).body.verified).toBe(true);
+    const before = await balance(); release.resolve();
+    expect(await request).toMatchObject({ status: 409, body: { code: 'link_changed' } });
+    expect(await balance()).toBe(before);
+    expect((await token(made.id)).status).toBe(200);
+  });
+
   it.each([
     google,
     { provider: 'microsoft', name: 'Azure', target: { tenant_id: '11111111-2222-3333-4444-555555555555', client_id: 'aaaaaaaa-bbbb-cccc-dddd-eeeeeeeeeeee' } },
@@ -260,5 +328,26 @@ describe('provider link lifecycle events (B17 VX2)', () => {
     await object.deliverLinkEvents(t); await object.deliverLinkEvents(t);
     expect(await object.deliverLinkEvents(t)).toBe(t + 60_000);
     expect(deliveries).toHaveLength(50);
+  });
+
+  it('preserves the alarm for an event queued while an earlier delivery awaits the network', async () => {
+    const first = await link(google, price('link_token'));
+    const second = await link(google, price('link_token'));
+    await token(first.id);
+    const entered = Promise.withResolvers(); const release = Promise.withResolvers();
+    const fetcher = env.JOINED_FETCH; let waiting = true;
+    env.JOINED_FETCH = async (url, init) => {
+      if (init?.method === 'POST' && waiting) { waiting = false; entered.resolve(); await release.promise; }
+      return fetcher(url, init);
+    };
+    t += 1000;
+    const alarm = runAlarms(env); await entered.promise;
+    await token(second.id);
+    release.resolve(); await alarm;
+    expect((await pending()).map(row => row.data.link)).toEqual([second.id]);
+    expect(storage().alarm).toBe(t + 1000);
+    await tick();
+    expect(deliveries).toHaveLength(2);
+    expect(await pending()).toHaveLength(0);
   });
 });

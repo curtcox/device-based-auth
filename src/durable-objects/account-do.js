@@ -273,7 +273,9 @@ export class AccountDO {
     const hasWork = (await this.storage.list({ prefix: 'decision:', limit: 1 })).size || (await this.storage.list({ prefix: 'outbox:', limit: 1 })).size;
     // The outbox's retry time wins over the daily pruning pass.
     const next = [hasWork || more ? now + (more ? 60000 : 86400000) : null, outboxAt, compactAt, mailAt, shortLived === null ? null : Math.max(shortLived, now + 60000), pollAt, listsAt, joinedAt, joinedAlertsAt, eventsAt, consentAt, appBudgetsAt, linksAt, linkEventsAt].filter(t => t !== null);
-    if (next.length) await this.storage.setAlarm(Math.min(...next));
+    // Other requests may queue work while an alarm awaits the network. Preserve their earlier
+    // wake-up atomically, rather than overwriting it with this alarm's older work snapshot.
+    if (next.length) await this.tx(tx => this.scheduleWake(tx, Math.min(...next)));
   }
 }
 

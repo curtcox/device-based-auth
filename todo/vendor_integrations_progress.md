@@ -437,3 +437,17 @@ Entries from 2026-11-29 (wave 0 and the start of wave 1) are in
   withdrawing consent never reroutes queued events to a new topic. Existing security push notices
   remain. Costs measured across day/month rollover, retries and cleanup. **Next:** real joined-stack
   delivery proof, and vendor-side limit signals (a DBA fee cap does not reveal vendor usage).
+
+- **2026-12-01, broker-side failure and limit signals (VX2/VX10).** HTTP 401/403 from the
+  model vendor marks the link needs_attention and emits a selected authorization_refused
+  failure; 429 reports vendor_429, with Retry-After forwarded, separately from a DBA fee cap.
+  Repeated vendor-limit notices coalesce for the bounded Retry-After notification window; success
+  or verification re-arms them. No vendor bill or spend cap is inferred from a rate/quota error,
+  and the broker does not retry. State, cached tokens and delayed broker answers are pinned to a
+  verification generation; deletion or re-verification prevents an old response from failing a
+  newly working link. The optional event fee remains separate and itemized. Recording results
+  fits the existing 20 µ$ broker fee (updated floor 20). Vendor calls now honor the local fake
+  mapping, so local broker tests never call a real model host. Real joined-stack proof is in
+  `docs/samples/joined-link-events.mjs`, run by `npm run test:joined` (CI): exact-subject Google
+  link, a DBA cap event, a vendor 429 event, a vendor authorization failure, all verified as
+  DBA-signed messages on Subetha, then no event/fee after withdrawal.

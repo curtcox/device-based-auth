@@ -16,6 +16,9 @@ const BATCH = 10;
 const RETRY_MS = 60_000;
 const live = (record, now) => record?.kind === 'service' && record.purpose === 'events' && !record.revoked_at && record.exp * 1000 > now;
 
+/** A verified link generation; legacy records fall back to their last verification time. */
+export const linkEpoch = link => link.token_epoch ?? String(link.verified_at ?? link.created_at);
+
 /** Add a separately prepaid lifecycle event to the triggering operation's response. */
 export function withLinkEventPayment(paid, event) {
   return event ? { ...paid, charged: paid.charged + event.cost_microdollars, balance_microdollars: event.balance_microdollars, event_cost_microdollars: event.cost_microdollars } : paid;
@@ -23,6 +26,34 @@ export function withLinkEventPayment(paid, event) {
 
 /** DBA's provider-link events (B17 VX2): transactional staging, bounded alarm delivery. */
 export class AccountLinkEvents {
+  /**
+   * A broker result is about the exact token generation it used. Ignore a delayed answer after
+   * deletion or re-verification. 429 reports a vendor rate/quota limit, never an inferred bill.
+   * Its retry window coalesces repeat notices; a later success re-arms notification immediately.
+   */
+  async op_broker_link_result({ id, token_epoch, status, retry_after_s = 60 }, now) {
+    if ([401, 403].includes(status)) {
+      const saved = await this.saveLink(id, { status: 'needs_attention', vendor_limited_until: undefined,
+        last_error: { code: `vendor_${status}`, message: 'The vendor refused a model request authorized by this link; check its permissions and verify it again.', at: now } }, now, 'link.broker_failed', token_epoch);
+      if (saved) for (const key of this.linkTokens().keys()) if (key.startsWith(`${id}:`)) this.linkTokens().delete(key);
+      return saved?.event ?? {};
+    }
+    return this.tx(async tx => {
+      const link = await tx.get(`lnk:${id}`);
+      if (!link || link.status !== 'live' || linkEpoch(link) !== token_epoch) return {};
+      if (status >= 200 && status < 300) {
+        if (link.vendor_limited_until) { const next = { ...link }; delete next.vendor_limited_until; await tx.put(`lnk:${id}`, next); }
+        return {};
+      }
+      if (status !== 429 || link.vendor_limited_until > now) return {};
+      const seconds = Number.isSafeInteger(retry_after_s) ? Math.min(3600, Math.max(1, retry_after_s)) : 60;
+      const next = { ...link, vendor_limited_until: now + seconds * 1000 };
+      await tx.put(`lnk:${id}`, next);
+      await this.audit(tx, now, 'link.limited', { link: id, provider: link.provider, reason: 'vendor_429', retry_after_s: seconds });
+      return await this.queueLinkEvent(tx, next, 'link_limited', { status: 'at_limit', reason: 'vendor_429', vendor_status: 429, retry_after_s: seconds }, now) ?? {};
+    });
+  }
+
   /**
    * Stage only an explicitly selected type, prepaid before any delivery work. Called in the
    * link-state transaction: a rollback stages and charges nothing. An event fee never blocks the

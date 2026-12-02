@@ -1,11 +1,24 @@
 import { assert, readText } from '../utils/errors.js';
 import { rpc } from '../utils/rpc.js';
 import { price } from '../utils/pricing.js';
+import { vendorFetch } from '../utils/vendor-fetch.js';
 import { canAccess } from '../auth/scopes.js';
 import { evaluateGrants } from '../../packages/verify/src/index.js';
 import { BROKER_MAX_BODY, BROKER_SCOPE, FAMILIES, RESPONSE_ID, brokerResource, cleanBrokerRequest, vendorError, vendorUserId } from '../services/broker.js';
 
 const VENDOR_TIMEOUT_MS = 10 * 60_000;
+
+async function recordLinkResult(env, auth, paid, response) {
+  const status = response.status;
+  if (![401, 403, 429].includes(status) && !(response.ok && paid.vendor_limited_until)) return paid;
+  const retry = response.headers.get('Retry-After');
+  const seconds = retry && /^\d{1,10}$/.test(retry) ? Number(retry) : retry ? Math.ceil((Date.parse(retry) - Date.now()) / 1000) : 60;
+  try {
+    const event = await rpc(env.ACCOUNTS, auth.account, 'broker-link-result', { id: paid.link, token_epoch: paid.token_epoch, status, retry_after_s: Number.isFinite(seconds) ? seconds : 60 });
+    if (!event.cost_microdollars) return paid;
+    return { ...paid, cost_microdollars: paid.cost_microdollars + event.cost_microdollars, event_cost_microdollars: (paid.event_cost_microdollars || 0) + event.cost_microdollars, balance_microdollars: event.balance_microdollars };
+  } catch { return paid; } // Observing a link must never hide the vendor's response.
+}
 
 /**
  * Who may call which model. The scope models:invoke (a dashboard session, an API key or
@@ -36,18 +49,20 @@ export async function brokerCall(route, request, env, auth) {
   try { input = JSON.parse(text); } catch { assert(false, 'invalid_json', 'The body is not valid JSON'); }
   const { model, link, body } = cleanBrokerRequest(family, input);
   requireModelGrant(auth, family, model);
-  const paid = await rpc(env.ACCOUNTS, auth.account, 'broker-token', { family, link, price: price('broker_fee') });
+  let paid = await rpc(env.ACCOUNTS, auth.account, 'broker-token', { family, link, price: price('broker_fee') });
   const spec = FAMILIES[family].routes[paid.provider];
   const prepare = FAMILIES[family].prepare;
   const sent = prepare ? prepare(body, { safetyIdentifier: await vendorUserId(env.TOKEN_SIGNING_KEY, FAMILIES[family].vendor, auth.account) }) : body;
   let response;
   try {
-    response = await (env.PROVIDER_FETCH || fetch)(spec.url(paid, sent), { method: 'POST', redirect: 'manual', signal: AbortSignal.timeout(VENDOR_TIMEOUT_MS), headers: { ...spec.headers(paid.access_token, request), 'Content-Type': 'application/json' }, body: JSON.stringify(spec.body(sent)) });
+    response = await vendorFetch(env)(spec.url(paid, sent), { method: 'POST', redirect: 'manual', signal: AbortSignal.timeout(VENDOR_TIMEOUT_MS), headers: { ...spec.headers(paid.access_token, request), 'Content-Type': 'application/json' }, body: JSON.stringify(spec.body(sent)) });
   } catch {
     assert(false, `${paid.provider}_unreachable`, `${paid.provider} could not be reached`, 502);
   }
+  paid = await recordLinkResult(env, auth, paid, response);
   const dba = { 'DBA-Payer': 'link', 'DBA-Link': paid.link, 'DBA-Cost-Microdollars': String(paid.cost_microdollars), 'Cache-Control': 'no-store' };
   if (paid.event_cost_microdollars) dba['DBA-Event-Cost-Microdollars'] = String(paid.event_cost_microdollars);
+  if (response.status === 429 && response.headers.has('Retry-After')) dba['Retry-After'] = response.headers.get('Retry-After');
   if (!response.ok) {
     const error = vendorError(paid.provider, response.status, (await response.text()).slice(0, 8192));
     return new Response(JSON.stringify(error.body), { status: error.status, headers: { ...dba, 'Content-Type': 'application/json' } });
@@ -100,17 +115,19 @@ export async function brokerFollowUp(route, request, env, auth) {
   const query = route.method === 'GET' ? resumeQuery(new URL(request.url).searchParams) : '';
   const made = await rpc(env.ACCOUNTS, auth.account, 'broker-response-get', { id });
   requireModelGrant(auth, made.family, made.model);
-  const paid = await rpc(env.ACCOUNTS, auth.account, 'broker-token', { family: made.family, link: made.link, price: price('broker_fee') });
+  let paid = await rpc(env.ACCOUNTS, auth.account, 'broker-token', { family: made.family, link: made.link, price: price('broker_fee') });
   const spec = FAMILIES[made.family].routes[paid.provider];
   const step = FOLLOW_UPS[route.method];
   let response;
   try {
-    response = await (env.PROVIDER_FETCH || fetch)(spec.followUp(paid, id) + step.suffix + query, { method: step.method, redirect: 'manual', signal: AbortSignal.timeout(60_000), headers: spec.headers(paid.access_token, request) });
+    response = await vendorFetch(env)(spec.followUp(paid, id) + step.suffix + query, { method: step.method, redirect: 'manual', signal: AbortSignal.timeout(60_000), headers: spec.headers(paid.access_token, request) });
   } catch {
     assert(false, `${paid.provider}_unreachable`, `${paid.provider} could not be reached`, 502);
   }
+  paid = await recordLinkResult(env, auth, paid, response);
   const dba = { 'DBA-Payer': 'link', 'DBA-Link': paid.link, 'DBA-Cost-Microdollars': String(paid.cost_microdollars), 'Cache-Control': 'no-store', 'Content-Type': 'application/json' };
   if (paid.event_cost_microdollars) dba['DBA-Event-Cost-Microdollars'] = String(paid.event_cost_microdollars);
+  if (response.status === 429 && response.headers.has('Retry-After')) dba['Retry-After'] = response.headers.get('Retry-After');
   if (response.ok && query) dba['Content-Type'] = response.headers.get('Content-Type') || 'text/event-stream';
   if (route.method === 'DELETE' && (response.ok || response.status === 404)) await rpc(env.ACCOUNTS, auth.account, 'broker-response-forget', { id });
   if (!response.ok) {
