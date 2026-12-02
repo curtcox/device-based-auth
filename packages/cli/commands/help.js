@@ -102,6 +102,9 @@ The account:
 Any credential:
   dba inspect CREDENTIAL|- [--json]         Decode it and ask the server about its signature and revocation.
   dba import CREDENTIAL|-                   Save a credential issued for this profile's key.
+  dba enhance-check [--strict] [--json] FILE...
+                                            Scan local HTML/JS files for embedded vendor keys (error) and
+                                            Claude/ChatGPT/AI Studio runtime calls to port before publishing.
 
 Renewal:
   headers, sign, curl, token, certificate and status --online renew the credential first once two thirds of

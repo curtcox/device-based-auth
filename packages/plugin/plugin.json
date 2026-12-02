@@ -23,7 +23,8 @@
     "balances-and-spend",
     "schedule-with-cronly",
     "notify-with-subetha",
-    "give-an-agent-access"
+    "give-an-agent-access",
+    "enhance-for-hashbin"
   ],
   "privacy_url": "https://devicebasedauth.org/privacy.html",
   "terms_url": "https://devicebasedauth.org/terms.html",

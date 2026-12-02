@@ -446,3 +446,14 @@ Entries from 2026-11-29 (wave 0 and the start of wave 1) are in
   `scripts/publish-skills.test.js` verify both providers, dry-runs, version updates, error surfaces
   and every checked-in skill without network calls. **Next:** VX12 enhance skill and porting
   checker, then VX9 remaining hosted-agent recipes and policy presets.
+
+- **2026-12-02, shared enhance skill and porting checker (VX12/VX8).** Added
+  `packages/plugin/skills/enhance-for-hashbin/SKILL.md` (sixth shared skill across all four plugin
+  builds, inside Microsoft's 8-skill limit) covering the unified porting table for Claude artifacts
+  (`window.storage`/`window.claude`), ChatGPT/MCP Apps (`window.openai.*`/`ui/*`), and Google AI
+  Studio / Gemini Canvas (`GEMINI_API_KEY`/`GoogleGenAI`), provenance attachment and reverse mode.
+  Added `packages/cli/enhance.js` and `dba enhance-check [--strict] [--json] <file...>` to scan
+  local HTML/JS files against that same table: embedded Anthropic, OpenAI, Google, GitHub and DBA
+  secrets fail with errors (redacted, never echoed), and host-specific runtime calls report porting
+  replacements. Rebuilt all four plugin builds and checked schemas and archives. **Next:** VX9
+  remaining hosted-agent recipes and gateway policy presets.

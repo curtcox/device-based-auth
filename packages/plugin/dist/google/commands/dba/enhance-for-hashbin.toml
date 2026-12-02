@@ -1,0 +1,2 @@
+description = "Port a Claude artifact, ChatGPT widget/site, or Google AI Studio / Gemini Canvas page to hashbin.org using the devicebasedauth.org frame and model broker, strip vendor secrets, and attach signed provenance."
+prompt = "Follow the \"Skill: enhance-for-hashbin\" section of GEMINI.md for this request: {{args}}"
