@@ -93,9 +93,10 @@ export class AccountJoinedEvents {
    * A publish token for one source site. The route checked the caller owns that site's audience and
    * charged it; this checks the live consent and records the use (once a day, so renewal knows).
    */
-  async op_joined_events_token({ source }, now) {
+  async op_joined_events_token({ source, cid }, now) {
     const { state, record, account } = await this.tx(async tx => {
       const state = await tx.get('events');
+      assert(cid === undefined || state?.cid === cid, 'events_paused', 'Site event consent changed before delivery', 409);
       const record = state?.cid ? await tx.get(`cred:${state.cid}`) : null;
       const account = (await tx.get('profile'))?.account;
       if (live(record, now) && record.sources?.[source] && (!state.last_token_at || now - state.last_token_at >= DAY)) await tx.put('events', { ...state, last_token_at: now });

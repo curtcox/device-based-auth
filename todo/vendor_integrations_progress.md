@@ -422,3 +422,18 @@ Entries from 2026-11-29 (wave 0 and the start of wave 1) are in
   event source on Sites, requiring only the linked Subetha destination (no DBA self-link).
   Sibling-source validation and the public audience-owner token endpoint remain unchanged;
   consent changes never send a webhook back to DBA itself. Producer/outbox and delivery follow.
+
+- **2026-12-01, link lifecycle producer and delivery (VX2).** Link verification and exchange
+  failures (excluding initial Azure propagation), unsafe probes and monthly fee-cap transitions
+  stage selected DBA events atomically with the link change. Failure episodes coalesce until
+  recovery; an unsafe rule remains a distinct fact. The last paid token/model call, a lowered
+  cap, or first verification into a capped state sends the limit notice; later cap refusals stay
+  free. The `provider_event` family is 17 µ$ (D37 floor 17), separately prepaid on staging, outside
+  the link's token/broker fee cap. No selected type, insufficient credit, or a full queue means no
+  event or event charge; it never blocks the original operation. Responses itemize an event fee
+  when present (broker: DBA-Event-Cost-Microdollars). The outbox is bounded to 50, ten per alarm,
+  two attempts a minute apart, ten-minute retention, stable event/idempotency id and fresh signed
+  time/token; consent is pinned to the original record and checked on each attempt. Replacing or
+  withdrawing consent never reroutes queued events to a new topic. Existing security push notices
+  remain. Costs measured across day/month rollover, retries and cleanup. **Next:** real joined-stack
+  delivery proof, and vendor-side limit signals (a DBA fee cap does not reveal vendor usage).

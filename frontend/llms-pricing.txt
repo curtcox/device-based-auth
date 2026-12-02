@@ -31,6 +31,14 @@ Joined reads and opt-in hourly cache-only alert checks use `joined_read` (14 µ$
 
 Site-event publish tokens (B11 J7) use `event_token` (10 µ$, the lowest integer passing the cost floor), charged to the source site that asks; the site folds it into its own event price. An account event's receipt (`POST /api/v1/joined/event-receipt`, which marks DBA's cached joined summary stale) is `event_receipt` (10 µ$, the lowest integer passing the cost floor), likewise charged to the source site. Event consent reuses `issue`, and its renewal `renew` (only while used within 30 days). Source sites charge their own event fee: Cronly `site_event` 51 µ$, Hashbin 1¢ (owner-approved 2026-11-30, its smallest ledger unit). Publishing itself is paid from the user's subetha balance at subetha's normal message prices, within the consent's monthly budget.
 
+Selected DBA provider-link failure and limit events (B17 VX2) use `provider_event` (17 µ$,
+the lowest integer passing D37's family floor). The fee is charged once when an event is queued,
+in the link-state transaction, and prepays two delivery attempts within ten minutes, including
+fresh publish tokens and signatures. It is separate from the link's monthly token/broker fee cap;
+cap refusals stay free and do not enqueue events. Insufficient DBA credit or a full queue skips a
+notice. Withdrawal or delivery failure does not refund the staging fee. Subetha publishing is
+separate and remains within the consent's publishing budget. No selected type means no event fee.
+
 Combined app budget checks use `app_budget_check` (30 µ$, the minimum integer floor under D20).
 Issuance charges the normal 89 µ$ plus the first check; later checks prepay before any sibling
 request. The owner chooses daily (default, owner approved 2026-11-29) or hourly checks. Hashbin’s

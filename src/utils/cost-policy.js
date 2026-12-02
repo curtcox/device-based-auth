@@ -181,7 +181,7 @@ export const OPERATIONS = Object.freeze({
   // 5 browsers, 10 ms). 4 KB of record kept 13 months. A policy that allows the bearer form also
   // allocates a status index (1 DO request, 1 row) and writes its service record (1 row, 1 KB).
   // Verifying a link and the weekly negative probe are free and counted as bounded operator costs
-  // (cost monitor), not here.
+  // (cost monitor), not here. Optional lifecycle events prepay their own provider_event work.
   trust_change: withNonceChallenge({ workerRequests: 1, doRequests: 6, rowWrites: 13, cpuMs: 18, storageKBMonths: 5 * 13, r2ClassA: 0 }),
   // link_token: authentication (with the rate limit), the account's operation, the charge on the
   // balance row and the day's aggregate (with the month summary archive): 3 rows. A cache miss signs
@@ -192,6 +192,13 @@ export const OPERATIONS = Object.freeze({
   // also adds to the link's month spend row (VX10 spend rows). A cap check reads that same row
   // before exchange and again in the charge transaction; at_limit is derived, with no extra writes.
   link_token: withNonceChallenge({ workerRequests: 1, doRequests: 2, rowWrites: 6, cpuMs: 18, storageKBMonths: 0, r2ClassA: 0 }),
+  // provider_event (VX2 lifecycle, VX4 family): optional staging in the link transaction, its
+  // aggregate charge with day/month rollover (3 rows), outbox insert/retry/delete (3), one daily
+  // consent-use mark (1), and the eventual aggregate ledger flush (1). Two alarm wake-ups and
+  // Subetha publish requests; two fresh access-token and event signatures (~12 ms), queue scan
+  // and JSON work (~4 ms). At most 50 pending, ten per alarm, two attempts within ten minutes;
+  // no unbounded retry/storage. Later VX4 adapters must fit the family floor before enabling.
+  provider_event: { workerRequests: 2, doRequests: 2, rowWrites: 8, cpuMs: 16, storageKBMonths: 1, r2ClassA: 0 },
   // workload_exchange: an issue (the workload credential, its status index, records kept 13 months)
   // plus the public request's own lookups: the registry's policy index and the policy (2 DO
   // requests), the token's single-use row with its later prune and the policy's use counter (3

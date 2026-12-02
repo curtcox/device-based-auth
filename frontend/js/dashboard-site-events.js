@@ -12,7 +12,7 @@ export async function siteEventsForm(joined, feedback) {
   linked.add('devicebasedauth.org');
   const current = data.state === 'active' ? data.sources : {};
   const form = h('form', { class: 'card stack', id: 'site-events' }, h('h2', {}, 'Site events'),
-    h('p', { class: 'muted small' }, 'Let linked sites publish signed events (low balance, finished runs, expiring content…) to one of your subetha topics. From there subetha can push them to your devices, a webhook, or a cronly job trigger.'));
+    h('p', { class: 'muted small' }, 'Let DBA and linked sites publish selected signed events (provider links failing or reaching their cap, low balance, finished runs, expiring content…) to one of your subetha topics. From there subetha can push them to your devices, a webhook, or a cronly job trigger.'));
   if (data.state === 'active') form.append(notice('success', `On: publishing to ${data.topic}, up to ${money(data.budget_microdollars_per_month)} a month. Renews ${date(new Date(data.expires_at * 1000).toISOString())} at the latest while used.`));
   else if (data.state === 'paused') form.append(notice('warn', 'Paused: the consent expired or was revoked. Save it again to resume.'));
   if (!linked.has('subetha.us')) form.append(notice('warn', 'Link subetha.us and show its balance above first: events are delivered through subetha.'));
@@ -25,7 +25,7 @@ export async function siteEventsForm(joined, feedback) {
     for (const type of types) box.append(h('label', { class: 'row' }, h('input', { type: 'checkbox', name: 'type', value: `${site} ${type}`, disabled: !linked.has(site), checked: !!current[site]?.includes(type) }), type));
     form.append(box);
   }
-  form.append(h('p', { class: 'muted small' }, `Turning events on or changing them costs ${money(state.config.prices.issue)}; renewal costs ${money(state.config.prices.renew)} about every 20 days, only while a site used it in the last 30 days. Each message is paid from your subetha balance at its normal price, within the budget. Sites pay devicebasedauth.org ${money(state.config.prices.event_token)} per publish token.`),
+  form.append(h('p', { class: 'muted small' }, `Turning events on or changing them costs ${money(state.config.prices.issue)}; renewal costs ${money(state.config.prices.renew)} about every 20 days, only while a site used it in the last 30 days. Each selected DBA link notice costs ${money(state.config.prices.provider_event)} from your DBA balance, separate from the link’s token and model fee cap; this prepays up to two delivery attempts. Notices are skipped if your DBA balance cannot cover them. Each message is also paid from your subetha balance at its normal price, within the budget. Sites pay devicebasedauth.org ${money(state.config.prices.event_token)} per publish token.`),
     h('div', { class: 'actions' }, h('button', { type: 'submit' }, 'Save site events'),
       data.state === 'off' ? null : h('button', { type: 'button', class: 'secondary', onclick: async event => {
         await busy(event.currentTarget.parentNode, async () => {

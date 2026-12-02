@@ -47,6 +47,7 @@ export async function brokerCall(route, request, env, auth) {
     assert(false, `${paid.provider}_unreachable`, `${paid.provider} could not be reached`, 502);
   }
   const dba = { 'DBA-Payer': 'link', 'DBA-Link': paid.link, 'DBA-Cost-Microdollars': String(paid.cost_microdollars), 'Cache-Control': 'no-store' };
+  if (paid.event_cost_microdollars) dba['DBA-Event-Cost-Microdollars'] = String(paid.event_cost_microdollars);
   if (!response.ok) {
     const error = vendorError(paid.provider, response.status, (await response.text()).slice(0, 8192));
     return new Response(JSON.stringify(error.body), { status: error.status, headers: { ...dba, 'Content-Type': 'application/json' } });
@@ -109,6 +110,7 @@ export async function brokerFollowUp(route, request, env, auth) {
     assert(false, `${paid.provider}_unreachable`, `${paid.provider} could not be reached`, 502);
   }
   const dba = { 'DBA-Payer': 'link', 'DBA-Link': paid.link, 'DBA-Cost-Microdollars': String(paid.cost_microdollars), 'Cache-Control': 'no-store', 'Content-Type': 'application/json' };
+  if (paid.event_cost_microdollars) dba['DBA-Event-Cost-Microdollars'] = String(paid.event_cost_microdollars);
   if (response.ok && query) dba['Content-Type'] = response.headers.get('Content-Type') || 'text/event-stream';
   if (route.method === 'DELETE' && (response.ok || response.status === 404)) await rpc(env.ACCOUNTS, auth.account, 'broker-response-forget', { id });
   if (!response.ok) {

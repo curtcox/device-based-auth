@@ -129,6 +129,38 @@ stale so the next joined read fetches it. Each `(site, jti)` applies once while 
 verify (eleven minutes), at most 32 per account in that window (`429 too_many_receipts`). The answer
 is `{ invalidated, duplicate }`. Receipts never change balances, alerts or anything else.
 
+## Provider-link lifecycle production (VX2)
+
+DBA emits the selected `<provider>.link_failed` type when a verification or token exchange
+fails, or a negative probe accepts an unrelated subject. A propagation delay during initial Azure
+setup is not a failure event. Repeated checks of one failure episode do not emit again; successful
+verification re-arms it. An unsafe trust rule is a distinct failure even after an exchange failed.
+
+`<provider>.link_limited` with `reason: "dba_fee_cap"` reports entry into the monthly DBA fee
+cap: a successful token or broker call consumes the remaining allowance, a cap edit lowers it below
+the next call's fee, or verification first makes a capped link live. Repeated cap refusals are
+free and never enqueue or charge another event. Raising the cap or a UTC month rollover re-arms
+the next limit transition. Vendor-side usage budgets are separate signals, not inferred from the
+DBA cap.
+
+Only an active consent selecting that type permits staging. Each event prepays `provider_event`
+from the account's DBA balance, in the same transaction as the state change; missing funds or a
+full queue skip the event without blocking the original operation. This fee is separate from
+the link's token/broker cap. When a request stages an event its `cost_microdollars` includes
+the event fee and `event_cost_microdollars` identifies that part; the broker exposes the same
+split as `DBA-Cost-Microdollars` and `DBA-Event-Cost-Microdollars`. An opted-in verification or
+failed exchange can therefore charge an event fee even though verification/exchange failure
+itself is free. No event fee is charged without staging.
+
+The durable outbox holds at most 50 events, ten handled per alarm, for at most ten minutes. It
+publishes a signed envelope with a fresh `iat`, the original `data.observed_at` in milliseconds,
+and a stable `jti` and `Idempotency-Key`. Only two delivery attempts are prepaid, a minute apart;
+429, 5xx and network failures can retry, while other 4xx stop. Replacing, stopping, expiring or
+revoking the consent drops queued work; an event never moves to a replacement topic. Delivery
+uses a fresh short-lived single-topic token from that exact consent. Staging fees are not refunded
+for a withdrawn or undelivered event. Turning `d37_prices` off also stops staging and delivery.
+Subetha publishing uses its normal prices and enforces the consent's monthly budget.
+
 ## Delivery work still to implement
 
 Producer outboxes for the remaining types, and the producers themselves, remain J7 steps.

@@ -8,6 +8,7 @@ import { linkAdapter } from '../../providers/links/index.js';
 import { VendorError } from '../../providers/links/http.js';
 import { flagEnabled } from '../../providers/registry.js';
 import { BROKER_RESPONSE_TTL_MS, chooseLink, FAMILIES } from '../../services/broker.js';
+import { withLinkEventPayment } from './link-events.js';
 import { mintWorkloadJwt, workloadIssuer, linkSubject, probeSubject, MAX_SUBJECT_BYTES } from '../../services/workload-issuer.js';
 
 export const MAX_LINKS = 50;
@@ -43,18 +44,28 @@ function requireLinkBudget(link, spend, price) {
   assert(cap == null || spend.microdollars + price <= cap, 'link_cap_reached', 'This link has reached its monthly DBA fee cap; raise the cap or wait for the next UTC month', 402, { link: link.id, cap_microdollars: cap, spent_microdollars: spend.microdollars, price_microdollars: price, month: spend.month });
 }
 
+function atLimit(link, spend) {
+  return link.status === 'live' && link.monthly_cap_microdollars != null && spend.microdollars + Math.min(operationPrice('link_token'), operationPrice('broker_fee')) > link.monthly_cap_microdollars;
+}
+
 export class AccountLinks {
   linkTokens() { return (this.cachedLinkTokens ||= new Map()); }
 
-  visibleLink(link, row, now = Date.now()) {
+  visibleLink(link, row, now = Date.now(), event) {
     const adapter = linkAdapter(link.provider);
     const setup = { issuer: workloadIssuer(this.env), subject: link.subject, audience: link.audience, alg: adapter.alg };
     const spend = monthSpend(row, now);
     const cap = link.monthly_cap_microdollars ?? null;
     // Budget status is derived, so a month rollover restores a healthy link without an alarm or
     // write. Vendor health stays stored separately: raising a cap never clears a refusal.
-    const limited = cap !== null && spend.microdollars + Math.min(operationPrice('link_token'), operationPrice('broker_fee')) > cap;
-    return { id: link.id, provider: link.provider, name: link.name, kinds: link.kinds, operations: link.operations, target: link.target, status: link.status === 'live' && limited ? 'at_limit' : link.status, monthly_cap_microdollars: cap, spend_month: spend, created_at: link.created_at, verified_at: link.verified_at ?? null, probed_at: link.probed_at ?? null, probe_due_at: link.probe_due_at ?? null, last_error: link.last_error ?? null, setup: { ...setup, snippets: adapter.setupSnippets(link, setup) } };
+    return { id: link.id, provider: link.provider, name: link.name, kinds: link.kinds, operations: link.operations, target: link.target, status: atLimit(link, spend) ? 'at_limit' : link.status, monthly_cap_microdollars: cap, spend_month: spend, created_at: link.created_at, verified_at: link.verified_at ?? null, probed_at: link.probed_at ?? null, probe_due_at: link.probe_due_at ?? null, last_error: link.last_error ?? null, setup: { ...setup, snippets: adapter.setupSnippets(link, setup) },
+      ...(event ? { cost_microdollars: event.cost_microdollars, event_cost_microdollars: event.cost_microdollars, balance_microdollars: event.balance_microdollars } : {}) };
+  }
+
+  /** Notify only entry into the capped state, never a later free cap refusal. */
+  async linkLimitEvent(tx, before, after, previousSpend, nextSpend, now) {
+    if (!atLimit(after, nextSpend) || atLimit(before, previousSpend)) return null;
+    return this.queueLinkEvent(tx, after, 'link_limited', { status: 'at_limit', reason: 'dba_fee_cap', month: nextSpend.month, cap_microdollars: after.monthly_cap_microdollars, spent_microdollars: nextSpend.microdollars }, now);
   }
 
   async op_list_links(_args, now = Date.now()) {
@@ -91,12 +102,14 @@ export class AccountLinks {
     return this.tx(async tx => {
       const link = await tx.get(linkKey(id));
       assert(link, 'not_found', 'Link not found', 404);
-      const paid = await charge(tx, { kind: 'trust_change', amount: price }, now);
+      let paid = await charge(tx, { kind: 'trust_change', amount: price }, now);
       const next = { ...link, monthly_cap_microdollars: cap };
       await tx.put(linkKey(id), next);
       await this.audit(tx, now, 'link.cap_changed', { link: id, before: link.monthly_cap_microdollars ?? null, after: cap });
       await scheduleCompaction(tx, now);
-      return { ...this.visibleLink(next, await tx.get(`lspend:${id}`), now), cost_microdollars: paid.charged, balance_microdollars: paid.balance_microdollars };
+      const spend = monthSpend(await tx.get(`lspend:${id}`), now);
+      paid = withLinkEventPayment(paid, await this.linkLimitEvent(tx, link, next, spend, spend, now));
+      return { ...this.visibleLink(next, spend, now), cost_microdollars: paid.charged, balance_microdollars: paid.balance_microdollars, ...(paid.event_cost_microdollars ? { event_cost_microdollars: paid.event_cost_microdollars } : {}) };
     });
   }
 
@@ -127,7 +140,7 @@ export class AccountLinks {
     const scope = linkAdapter(link.provider).operations[link.operations[0]]?.scope;
     try { await this.exchangeFor(link, probeSubject(), scope, now); return 'accepted'; }
     catch (error) {
-      if (error instanceof VendorError && error.status >= 400 && error.status < 500) return 'refused';
+      if (error instanceof VendorError && error.status >= 400 && error.status < 500 && ![408, 429].includes(error.status)) return 'refused';
       return 'inconclusive';
     }
   }
@@ -139,10 +152,24 @@ export class AccountLinks {
       if (!link) return null;
       const next = { ...link, ...changes };
       for (const [k, v] of Object.entries(changes)) if (v === undefined) delete next[k];
+      let event = null;
+      const failed = ['link.verify_failed', 'link.failed', 'link.refused'].includes(auditType);
+      if (failed) {
+        // Repeated checks of the same failure do not publish again. A newly unsafe rule is a
+        // distinct security fact even when a previous exchange already needed attention.
+        if (!link.failure_active || (next.status === 'refused' && link.status !== 'refused')) {
+          event = await this.queueLinkEvent(tx, next, 'link_failed', { status: next.status, reason: next.status === 'refused' ? 'rule_too_broad' : auditType === 'link.failed' ? 'exchange_refused' : 'verification_failed' }, now);
+        }
+        next.failure_active = true;
+      } else if (next.status === 'live' && auditType === 'link.verified') {
+        delete next.failure_active;
+        const spend = monthSpend(await tx.get(`lspend:${id}`), now);
+        event = await this.linkLimitEvent(tx, link, next, spend, spend, now);
+      }
       await tx.put(linkKey(id), next);
       if (auditType) await this.audit(tx, now, auditType, { link: id, provider: link.provider, status: next.status, ...(next.last_error ? { error: next.last_error.code } : {}) });
       if (next.probe_due_at) await this.scheduleWake(tx, next.probe_due_at);
-      return next;
+      return { link: next, event };
     });
   }
 
@@ -163,23 +190,23 @@ export class AccountLinks {
       await adapter.verifyCall(token, link, { fetcher: vendorFetch(this.env) });
     } catch (error) {
       if (!(error instanceof VendorError)) throw error;
-      const waiting = adapter.retryable?.(error) && now - link.created_at < adapter.retryWindowMs;
+      const waiting = !link.verified_at && link.status === 'verifying' && adapter.retryable?.(error) && now - link.created_at < adapter.retryWindowMs;
       const last_error = { code: waiting ? 'propagating' : `${link.provider}_${error.status || 'unreachable'}`, message: error.message, at: now };
       const saved = await this.saveLink(id, { status: link.status === 'live' ? 'needs_attention' : 'verifying', last_error }, now, waiting ? null : 'link.verify_failed');
-      return { ...this.visibleLink(saved ?? link, await this.storage.get(`lspend:${id}`), now), verified: false, ...(waiting ? { retry_after_s: 60 } : {}) };
+      return { ...this.visibleLink(saved?.link ?? link, await this.storage.get(`lspend:${id}`), now, saved?.event), verified: false, ...(waiting ? { retry_after_s: 60 } : {}) };
     }
     const outcome = await this.probe(link, now);
     if (outcome === 'accepted') {
       const saved = await this.saveLink(id, { status: 'refused', probed_at: now, probe_due_at: undefined, last_error: { code: 'rule_too_broad', message: 'The vendor also accepted a random subject: make the rule match exactly this link\'s subject', at: now } }, now, 'link.refused');
-      return { ...this.visibleLink(saved ?? link, await this.storage.get(`lspend:${id}`), now), verified: false };
+      return { ...this.visibleLink(saved?.link ?? link, await this.storage.get(`lspend:${id}`), now, saved?.event), verified: false };
     }
     if (outcome === 'inconclusive') {
       const saved = await this.saveLink(id, { last_error: { code: 'probe_inconclusive', message: 'The negative probe could not reach the vendor; try again', at: now } }, now, null);
-      return { ...this.visibleLink(saved ?? link, await this.storage.get(`lspend:${id}`), now), verified: false, retry_after_s: 60 };
+      return { ...this.visibleLink(saved?.link ?? link, await this.storage.get(`lspend:${id}`), now, saved?.event), verified: false, retry_after_s: 60 };
     }
     this.linkTokens().set(`${id}:${scope ?? ''}`, { access_token: token.access_token, until: now + token.expires_in * 1000 });
     const saved = await this.saveLink(id, { status: 'live', verified_at: now, probed_at: now, probe_due_at: adapter.probePolicy.weekly ? now + PROBE_INTERVAL_MS : undefined, last_error: undefined }, now, 'link.verified');
-    return { ...this.visibleLink(saved ?? link, await this.storage.get(`lspend:${id}`), now), verified: true };
+    return { ...this.visibleLink(saved?.link ?? link, await this.storage.get(`lspend:${id}`), now, saved?.event), verified: true };
   }
 
   /**
@@ -239,9 +266,10 @@ export class AccountLinks {
       try { token = await this.exchangeFor(link, link.subject, scope, now); }
       catch (error) {
         if (!(error instanceof VendorError)) throw error;
-        await this.saveLink(id, { status: 'needs_attention', last_error: { code: `${link.provider}_${error.status || 'unreachable'}`, message: error.message, at: now } }, now, 'link.failed');
+        const saved = await this.saveLink(id, { status: 'needs_attention', last_error: { code: `${link.provider}_${error.status || 'unreachable'}`, message: error.message, at: now } }, now, 'link.failed');
         await this.alert({ title: 'A provider link stopped working', body: `Your ${link.provider} link "${link.name}" was refused by ${link.provider}; sites using it get errors until you fix and verify it.`, path: '#links', tag: `link-${id}` }, now);
-        assert(false, 'link_exchange_failed', `${link.provider} refused the exchange; the link needs attention`, 502, { provider: link.provider, vendor_status: error.status });
+        assert(false, 'link_exchange_failed', `${link.provider} refused the exchange; the link needs attention`, 502, { provider: link.provider, vendor_status: error.status,
+          ...(saved?.event ? { cost_microdollars: saved.event.cost_microdollars, event_cost_microdollars: saved.event.cost_microdollars, balance_microdollars: saved.event.balance_microdollars } : {}) });
       }
       cached = { access_token: token.access_token, until: now + token.expires_in * 1000 };
       this.linkTokens().set(cacheKey, cached);
@@ -255,10 +283,12 @@ export class AccountLinks {
       const so = monthSpend(await tx.get(`lspend:${id}`), now);
       requireLinkBudget(current, so, price);
       const charged = await charge(tx, { kind, amount: price, aggregate: true }, now);
-      await tx.put(`lspend:${id}`, { ...so, microdollars: so.microdollars + charged.charged, calls: so.calls + 1, [kind]: so[kind] + 1 });
-      return charged;
+      const spent = { ...so, microdollars: so.microdollars + charged.charged, calls: so.calls + 1, [kind]: so[kind] + 1 };
+      await tx.put(`lspend:${id}`, spent);
+      return withLinkEventPayment(charged, await this.linkLimitEvent(tx, current, current, so, spent, now));
     });
-    return { access_token: cached.access_token, token_type: 'Bearer', expires_in: Math.floor((cached.until - now) / 1000), provider: link.provider, operation, link: id, cost_microdollars: paid.charged, balance_microdollars: paid.balance_microdollars };
+    return { access_token: cached.access_token, token_type: 'Bearer', expires_in: Math.floor((cached.until - now) / 1000), provider: link.provider, operation, link: id, cost_microdollars: paid.charged, balance_microdollars: paid.balance_microdollars,
+      ...(paid.event_cost_microdollars ? { event_cost_microdollars: paid.event_cost_microdollars } : {}) };
   }
 
   /** Alarm: run weekly negative probes that are due. Returns the next due time, or null. */

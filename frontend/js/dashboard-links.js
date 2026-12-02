@@ -134,6 +134,7 @@ export async function linksView() {
   return [
     h('h1', { id: 'links' }, 'Provider links'),
     h('p', { class: 'muted' }, 'Links let DBA act in your own cloud or AI organization with short-lived tokens it mints for each call, under a rule you set up at the vendor; nothing secret is stored. Model calls through a link are billed by the vendor to you; DBA charges only its fee per call.'),
+    h('p', { class: 'muted small' }, `Choose link failure and limit notices under Site events on the Sites page. Each selected notice costs ${money(state.config.prices.provider_event)}, separate from the link’s token and model fee cap, plus Subetha publishing charges.`),
     data.items.length ? [
       h('p', {}, `DBA fees on links this month: ${usd(total)}`),
       data.items.map(linkCard)
