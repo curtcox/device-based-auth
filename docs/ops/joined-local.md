@@ -100,18 +100,23 @@ in one field:
 
 Then [`joined-vendors.mjs`](../samples/joined-vendors.mjs) runs the vendor-integration wave-0
 proof (B17). The launcher starts the fake vendors of `scripts/sample-vendors.mjs` (GitHub Actions'
-OIDC issuer and runner endpoint, Google and Entra token services, Claude's and ChatGPT's client
-metadata documents, Teams Workflows and Google Chat webhook receivers) and passes them to DBA as
+OIDC issuer and runner endpoint, Google and Entra token services, known clients' metadata documents and ChatGPT's assertion JWKS, Teams Workflows and Google Chat webhook receivers) and passes them to DBA as
 `LOCAL_VENDOR_ORIGIN` and to Subetha as `LOCAL_CHAT_ORIGIN`; both are honoured in local mode only.
 - **Keyless CI job:** a GitHub trust policy for one repository's main branch; `dba workload token`
   in a job with a runner's environment and no stored secret; with that credential the job
   publishes to Hashbin, schedules an hourly Cronly check, and publishes to a Subetha topic that
   delivers to a Teams Workflows URL (an Adaptive Card) and a Google Chat webhook. Another topic is
   refused (outside the policy's resources).
-- **Fake Claude and ChatGPT clients:** one consent for Hashbin with Cronly and Subetha ticked (the
+- **Every known fake client:** Claude, Claude Code, ChatGPT, Codex, Antigravity, Gemini CLI and
+  the DBA CLI each register through CIMD or DCR and get one consent for Hashbin with Cronly and Subetha ticked (the
   other two connect without a screen), `tools/list` on each site's own `/mcp`, a Hashbin token
   refused at Cronly, one gateway consent whose `/mcp/all` calls reach each real site, and DBA's own
-  `/mcp`.
+  `/mcp`. Each client refreshes all five resources and uses the replacement tokens. ChatGPT
+  signs RS256 assertions on code redemption and refresh; a copied stable refresh token without
+  its key is refused. Replaying another client's rotated refresh token ends its shared connector
+  and gateway access. The fake vendor process retains the disposable private key; its signer
+  accepts only the launch's harness secret and names only the local DBA token endpoint. These
+  checks model the clients; actual hosted-client behavior remains in the live-check runbook.
 
 [`joined-apps-script.mjs`](../samples/joined-apps-script.mjs) executes the actual
 [Apps Script library](../../packages/apps-script/README.md) and notification example against

@@ -4,7 +4,7 @@
 //      and a Google Chat webhook (VX11 `webhook` mode). It also gets a provenance statement for
 //      its report from devicebasedauth.org (VX12, `asserted_by: workload`) and attaches it on
 //      Hashbin, whose public provenance read then names the run.
-//   2. Fake Claude and ChatGPT clients (VX14) connect through devicebasedauth.org: one consent
+//   2. Every known fake MCP client (VX14) connects through devicebasedauth.org: one consent
 //      covers the three sites' MCP servers, one gateway consent reaches all of them at once, and
 //      DBA's own MCP server takes one more.
 // GitHub, the chat services and the clients' metadata documents are the fakes in
@@ -23,10 +23,8 @@ import { createFakeMcpClient } from '../../test-utils/fakes/mcp-client.js';
 import { SAMPLE_REPOSITORY } from '../../scripts/sample-vendors.mjs';
 
 const ROOT = fileURLToPath(new URL('../..', import.meta.url));
-const PROFILES = KNOWN_CLIENTS.filter(p => ['claude', 'chatgpt'].includes(p.id));
+const PROFILES = KNOWN_CLIENTS;
 const fakeClient = (profile, options = {}) => createFakeMcpClient({ profile, origin: 'http://unused', fetch, approve: async () => ({}), ...options });
-/** The documents Claude and ChatGPT host at their client_id URLs (served by the fake vendors). */
-export const FAKE_CLIENT_DOCUMENTS = Object.fromEntries(PROFILES.map(p => [p.cimd, fakeClient(p).cimdDocument()]));
 // The production names each site's MCP server answers to (DBA's connector resources).
 const SITES = { hashbin: 'hashbin.org', cronly: 'cronly.org', subetha: 'subetha.us' };
 const resourceOf = site => `https://${SITES[site]}/mcp`;
@@ -126,7 +124,7 @@ export async function verifyJoinedVendors(context) {
     await call('dba', `/api/v1/workload/trust-policies/${policy.id}`, { method: 'DELETE' });
   }
 
-  // 2. Fake Claude and ChatGPT clients. The owner's click on the consent page is a POST as the owner.
+  // 2. Every known profile. The owner's click on the consent page is a POST as the owner.
   const approve = async body => call('dba', '/oauth/authorize', { method: 'POST', body });
   const mcp = async (url, token, method, params = {}) => {
     const response = await fetch(url, { method: 'POST', headers: { Authorization: `Bearer ${token}`, 'Content-Type': 'application/json', Accept: 'application/json, text/event-stream' }, body: JSON.stringify({ jsonrpc: '2.0', id: 1, method, params }), signal: AbortSignal.timeout(15000) });
@@ -136,8 +134,20 @@ export async function verifyJoinedVendors(context) {
     assert(!message.error, `${url} ${method}: ${JSON.stringify(message.error)}`);
     return message.result;
   };
+  const unauthorized = await fetch(`${context.vendors}/_sample/client-assertion`, { method: 'POST' });
+  assert.equal(unauthorized.status, 401, 'Fake client signer needs the disposable harness secret');
+  await unauthorized.body?.cancel();
   for (const profile of PROFILES) {
-    const client = fakeClient(profile, { origin: context.dba, approve });
+    const assertion = profile.id === 'chatgpt' ? {
+      jwksUri: new URL('/oauth/jwks.json', profile.cimd).href,
+      async sign(audience) {
+        assert.equal(audience, `${context.dba}/oauth/token`);
+        const signed = await fetch(`${context.vendors}/_sample/client-assertion`, { method: 'POST', headers: { Authorization: `Bearer ${context.runner_env.ACTIONS_ID_TOKEN_REQUEST_TOKEN}` }, signal: AbortSignal.timeout(5000) });
+        assert.equal(signed.status, 200, 'Fake ChatGPT signing failed');
+        return (await signed.json()).assertion;
+      }
+    } : undefined;
+    const client = fakeClient(profile, { origin: context.dba, approve, assertion });
     // One consent screen for Hashbin with Cronly and Subetha ticked; the others need no screen.
     await client.connect(resourceOf('hashbin'), { also: [SITES.cronly, SITES.subetha] });
     for (const site of ['cronly', 'subetha']) assert((await client.connect(resourceOf(site), { silent: true })).access_token, `${profile.name}: ${site} asked for consent again`);
@@ -161,7 +171,24 @@ export async function verifyJoinedVendors(context) {
     // devicebasedauth.org's own MCP server (account, credentials, gates) is its own consent.
     const own = await client.connect(`${context.dba}/mcp`);
     assert((await mcp(`${context.dba}/mcp`, own.access_token, 'tools/list')).tools.length > 0, `${profile.name}: DBA listed no tools`);
-    console.log(`ok ${profile.name} (fake, ${profile.refresh} refresh): one consent for Hashbin, Cronly and Subetha; one gateway consent reaching all three; DBA's own MCP server`);
+    // Every resource refreshes against the real issuer, and its replacement token reaches MCP.
+    const original = client.tokens.get(resourceOf('hashbin')).refresh_token;
+    if (assertion) {
+      const copied = await client.replay(original, resourceOf('hashbin'), { authenticate: false });
+      assert.equal(copied.body.error, 'invalid_grant', 'ChatGPT refresh worked without its key');
+    }
+    for (const [resource, url] of [...Object.keys(SITES).map(site => [resourceOf(site), `${context[site]}/mcp`]), ...['/mcp/all', '/mcp'].map(path => [`${context.dba}${path}`, `${context.dba}${path}`])]) {
+      assert.equal((await client.refresh(resource)).status, 200, `${profile.name}: refresh failed`);
+      assert((await mcp(url, client.tokens.get(resource).access_token, 'tools/list')).tools.length > 0, `${profile.name}: refreshed token failed at ${url}`);
+    }
+    const replayed = await client.replay(original, resourceOf('hashbin'));
+    if (profile.refresh === 'stable') assert.equal(replayed.status, 200, 'Stable refresh stopped working');
+    else {
+      assert.equal(replayed.body.error, 'invalid_grant', 'Rotated refresh replay was accepted');
+      assert.equal((await client.refresh(resourceOf('cronly'))).body.error, 'invalid_grant', 'Replay did not end the shared connector');
+      assert.equal((await client.refresh(`${context.dba}/mcp/all`)).body.error, 'invalid_grant', 'Replay did not end gateway access');
+    }
+    console.log(`ok ${profile.name} (fake, ${profile.refresh} refresh${assertion ? ', signed assertions' : ''}): all four MCP servers, gateway calls, refresh and replay checks`);
   }
 }
 

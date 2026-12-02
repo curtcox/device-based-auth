@@ -9,7 +9,7 @@ import { verifyJoinedStack } from '../docs/samples/joined-stack.mjs';
 import { verifyJoinedJobs } from '../docs/samples/joined-jobs.mjs';
 import { verifyJoinedEvents } from '../docs/samples/joined-events.mjs';
 import { verifyJoinedResilience } from '../docs/samples/joined-resilience.mjs';
-import { verifyJoinedVendors, FAKE_CLIENT_DOCUMENTS } from '../docs/samples/joined-vendors.mjs';
+import { verifyJoinedVendors } from '../docs/samples/joined-vendors.mjs';
 import { verifyJoinedLinkEvents } from '../docs/samples/joined-link-events.mjs';
 import { verifyJoinedAppsScript } from '../docs/samples/joined-apps-script.mjs';
 import { verifyJoinedSessionWebhooks } from '../docs/samples/joined-agent-webhooks.mjs';
@@ -129,7 +129,7 @@ try {
   // Fake GitHub Actions, Google/Entra token services, Claude/ChatGPT client documents and chat
   // webhook receivers (B17 VX14): DBA reaches them through LOCAL_VENDOR_ORIGIN, Subetha's chat
   // deliveries through LOCAL_CHAT_ORIGIN. Both are honoured in local mode only.
-  vendors = await startSampleVendors({ dbaOrigin: origin(0), documents: FAKE_CLIENT_DOCUMENTS });
+  vendors = await startSampleVendors({ dbaOrigin: origin(0) });
   const workers = {};
   const launch = (name, cwd, config, port, vars) => { workers[name] = { cwd, config, port, vars, task: start(name, cwd, config, port, vars) }; return workers[name].task; };
   const health = { dba: '/health', hashbin: '/health', cronly: '/health', subetha: '/v1/status' };

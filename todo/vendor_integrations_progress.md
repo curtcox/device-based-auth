@@ -309,3 +309,17 @@ Entries from 2026-11-29 (wave 0 and the start of wave 1) are in
   refreshes twice with signed assertions, refuses a copied token without the key, uses both
   replacement access tokens on `/mcp`, and confirms revocation stops refresh. Existing refresh
   cost bounds are unchanged.
+
+- **2026-12-02, all known clients on the joined stack (VX14/VX6/VX8).** The real four-Worker
+  proof now runs Claude, Claude Code, ChatGPT, Codex, Antigravity, Gemini CLI and DBA CLI profiles
+  through their CIMD or loopback DCR registration, sibling consent and gateway calls. Each
+  refreshes all three sibling resources, the gateway and DBA MCP, then uses every replacement
+  token. ChatGPT signs fresh RS256 client assertions on redemption and refresh; a copied refresh
+  token without its key is refused. Other profiles' old rotated refresh tokens end the shared
+  connector, including gateway refresh. The fake-vendor server hosts all known CIMD documents
+  and the public JWKS, retains the disposable private key, and signs only for the local token
+  endpoint when given the launch's runner secret; the scenario checks unauthenticated signing
+  is refused. Saved local contexts can rerun the proof against that same signer. This closes the
+  signed-ChatGPT fake gap recorded on 2026-12-01, without claiming live vendor validation.
+  Validation: the full four-Worker suite, 1,348 unit/integration/conformance tests, lint and file
+  sizes pass; vendor registrations and hosted-client live checks remain open.

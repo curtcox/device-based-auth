@@ -10,6 +10,9 @@
 import { createServer } from 'node:http';
 import { fakeOidcIssuer, combineFetchers } from '../test-utils/fakes/oidc-issuer.js';
 import { fakeSts } from '../test-utils/fakes/sts.js';
+import { fakeClientAssertion } from '../test-utils/fakes/client-assertion.js';
+import { createFakeMcpClient } from '../test-utils/fakes/mcp-client.js';
+import { KNOWN_CLIENTS } from '../src/auth/known-clients.js';
 
 const GITHUB_ISSUER = 'https://token.actions.githubusercontent.com';
 /** The repository the fake runner runs in (numeric ids, as GitHub's default environment has them). */
@@ -22,17 +25,24 @@ const CHAT_HOST = /^(chat\.googleapis\.com|[a-z0-9.-]+\.(logic\.azure\.com|envir
 
 /**
  * Start the fake vendors. dbaOrigin: the local DBA server, whose workload JWKS the fake STS trusts.
- * documents: { url: JSON } served as the vendors' own (Client ID Metadata Documents of fake MCP
- * clients). Returns { origin, runnerEnv, apply(output), chat, close() }; `chat` collects what a
+ * Hosts each known CIMD client's document and ChatGPT's disposable assertion keys.
+ * Returns { origin, runnerEnv, apply(output), chat, close() }; `chat` collects what a
  * relay posted to a Teams Workflows or Google Chat webhook URL ({ host, path, query, body }).
  */
-export async function startSampleVendors({ dbaOrigin, documents = {} }) {
+export async function startSampleVendors({ dbaOrigin }) {
   const github = await fakeOidcIssuer({ issuer: GITHUB_ISSUER });
   const google = await fakeOidcIssuer({ issuer: 'https://accounts.google.com' });
   const scriptToken = await google.token({ aud: SAMPLE_SCRIPT.client_id, azp: SAMPLE_SCRIPT.client_id, sub: SAMPLE_SCRIPT.subject, jti: undefined }, { lifetime: 3600 });
   const sts = fakeSts({ issuer: `${dbaOrigin}/workload`, jwks: async () => (await fetch(`${dbaOrigin}/workload/jwks.json`)).json() });
   const vendors = combineFetchers(github.fetcher, google.fetcher, sts.fetcher);
   const runnerToken = crypto.randomUUID();
+  const chatgpt = KNOWN_CLIENTS.find(p => p.id === 'chatgpt');
+  const assertion = await fakeClientAssertion(chatgpt.cimd);
+  const documents = { [assertion.jwksUri]: assertion.jwks() };
+  for (const profile of KNOWN_CLIENTS.filter(p => p.cimd)) {
+    const client = createFakeMcpClient({ profile, origin: dbaOrigin, fetch, approve: async () => ({}), ...(profile === chatgpt ? { assertion } : {}) });
+    documents[profile.cimd] = client.cimdDocument();
+  }
   let runs = 0;
   const chat = [];
   const models = new Map();
@@ -43,6 +53,12 @@ export async function startSampleVendors({ dbaOrigin, documents = {} }) {
     try {
       const url = new URL(req.url, 'http://fake');
       const chunks = []; for await (const chunk of req) chunks.push(chunk);
+      // The fake client proves possession through the harness, without exporting its private key.
+      // Reuse the disposable runner secret; assertions can name only this launch's token endpoint.
+      if (url.pathname === '/_sample/client-assertion') {
+        if (req.method !== 'POST' || req.headers.authorization !== `Bearer ${runnerToken}`) return send(res, 401, { message: 'bad runner token' });
+        return send(res, 200, { assertion: await assertion.sign(`${dbaOrigin}/oauth/token`) });
+      }
       if (url.pathname === '/_sample/apps-script-token') return send(res, 200, { token: scriptToken, ...SAMPLE_SCRIPT });
       // The runner's token request endpoint (what ACTIONS_ID_TOKEN_REQUEST_URL points at).
       if (url.pathname === '/actions/id-token') {

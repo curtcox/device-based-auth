@@ -434,8 +434,9 @@ From GH5, AN11, OA11, MS13, GO12, all in hashbin:
 `docs/samples/joined-vendors.mjs`, both in CI; one consent covers the three sibling sites, and DBA's
 own `/mcp` takes one more): a GitHub Actions workflow
 with no stored secret publishes to hashbin, schedules a cronly check and notifies through subetha
-into a Teams Workflows URL and a Google Chat webhook; the fake Claude and ChatGPT clients connect to
-all four sites with one consent; a Google link and an Azure link each return a verified token and
+into a Teams Workflows URL and a Google Chat webhook; fake clients for every known-client profile connect to
+all four sites, refresh their tokens and check replay refusals (ChatGPT with signed client
+assertions); a Google link and an Azure link each return a verified token and
 refuse the probe subject.
 
 Record progress in STATUS B17 for VX items and in B12–B16 for vendor phases; a commit that
