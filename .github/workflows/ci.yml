@@ -51,7 +51,7 @@ jobs:
       - uses: actions/checkout@v4
         with:
           repository: curtcox/hashbin.org
-          ref: 977238dcfcaa8cac420be9ed603daeded6bf852c
+          ref: 5094a6feb2bd102ed1f71bdd3a3e85c3ef2022f7
           path: hashbin.org
       - uses: actions/checkout@v4
         with:

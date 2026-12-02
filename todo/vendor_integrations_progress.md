@@ -522,3 +522,20 @@ Entries from 2026-11-29 (wave 0 and the start of wave 1) are in
   **Next:** hashbin publish-time steps on the same pattern; subetha moderation screening and the
   `ask` tool; `route` transforms (forward to another topic) once fan-out billing across topics is
   designed.
+
+- **2026-12-01, hashbin publish steps (VX10 site feature).** A publisher sets up `PUT /api/steps`
+  (provider, model, steps from `summary`, `alt_text`, `translation`, `metadata`), approves on DBA,
+  calls `POST /api/steps/finish`, then runs `POST /api/content/:cid/steps` on content they
+  published (1¢ per step, 1¢ per setup step). Decisions: one DBA credential per **account** (not
+  per upload), same enrollment shape as subetha's but without a revocation observer, since DBA's
+  `enrollmentObservers` admits only cronly and subetha; hashbin checks the status list before every
+  run instead, so no DBA change was needed. Hashbin has no cron index of accounts, so the
+  credential renews when steps run in its last week; one unused past its lifetime needs approving
+  again. Content is immutable, so results are notes kept in the publisher's profile and shown at
+  public `GET /api/content/:cid/notes` (unless `public: false`), attributed to the publisher's
+  chosen model. Images go inline (≤ 700 KB, inside the broker's 1 MiB body), text up to 64 KB.
+  Proved by `verifyJoinedPublishSteps` in `docs/samples/joined-ai.mjs` (the fake Vertex now answers
+  arrays too). **Next:** set `STEPS_KEYS_SECRET` (hashbin) and `TRANSFORM_KEYS_SECRET` (subetha) in
+  production; show notes on hashbin's content page; optional automatic steps at upload; dispute
+  triage on the broker with operator payment (waits on operator payers, wave 2).
+

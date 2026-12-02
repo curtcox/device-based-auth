@@ -78,9 +78,9 @@ export async function startSampleVendors({ dbaOrigin, documents = {} }) {
         const body = JSON.parse(Buffer.concat(chunks).toString('utf8') || '{}');
         modelCalls.push({ model: decodeURIComponent(model), body });
         // JSON when the caller asked for structured output, else plain text (cronly's ai action).
-        // A structured answer fits its schema: each enum's first value, `fake <name>` for strings.
+        // A structured answer fits its schema: each enum's first value, ['fake'] for arrays, `fake <name>` for strings.
         const properties = body.generationConfig?.responseSchema?.properties || {};
-        const text = body.generationConfig?.responseMimeType === 'application/json' ? JSON.stringify(Object.fromEntries(Object.entries(properties).map(([name, schema]) => [name, schema.enum ? schema.enum[0] : `fake ${name}`]))) : 'Fake model answer';
+        const text = body.generationConfig?.responseMimeType === 'application/json' ? JSON.stringify(Object.fromEntries(Object.entries(properties).map(([name, schema]) => [name, schema.enum ? schema.enum[0] : schema.type === 'array' ? ['fake'] : `fake ${name}`]))) : 'Fake model answer';
         return send(res, status, status === 200 ? { candidates: [{ content: { role: 'model', parts: [{ text }] }, finishReason: 'STOP' }] } : { error: { message: 'Fake model refusal' } }, status === 429 ? { 'Retry-After': '60' } : {});
       }
       const headers = {};
