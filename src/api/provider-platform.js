@@ -14,6 +14,7 @@ import {
 } from '../providers/platform/core.js';
 import { listRoutes, createRoute, deleteRoute } from '../providers/platform/routes.js';
 import { WATCHES, createWatchRoute, removeWatch, receiveWatch } from '../providers/platform/watches.js';
+import { importSource } from '../providers/platform/imports.js';
 
 export const PLATFORM_ADAPTERS = Object.freeze({ github, microsoft, google });
 
@@ -40,6 +41,7 @@ export async function handleProviderPlatform(route, request, env, auth) {
       break;
     case 'provider-token': return handoutToken(adapter, request, env, auth);
     case 'provider-proxy': return proxyRequest(adapter, route, request, env, auth);
+    case 'provider-import': return importSource(adapter, request, env, auth);
     case 'provider-webhook':
       if (adapter.id === 'github') return receiveGithubWebhook(adapter, request, env);
       break;

@@ -52,6 +52,7 @@ export async function createFakeGithub({
   const requests = [];
   let throttleNext = null; // { status: 429, retryAfter: 60 } or null
   let etagCounter = 1;
+  const handlers = []; // registered with on(): checked after the token and repository checks
 
   function addInstallation({ id = 1001, account = { id: 5001, login: 'acme', type: 'Organization' }, permissions = { metadata: 'read', contents: 'write', issues: 'write', pull_requests: 'write', checks: 'write', statuses: 'write', deployments: 'write', actions: 'write', pages: 'write', members: 'read' }, repositories = [], suspended = false }) {
     installations.set(String(id), { id: Number(id), account, permissions, repositories, suspended });
@@ -224,6 +225,10 @@ export async function createFakeGithub({
       return json({ message: 'Not Found', documentation_url: 'https://docs.github.com/rest' }, 404);
     }
 
+    for (const h of handlers) {
+      if (h.method === method && h.re.test(`${u.pathname}${u.search}`)) return h.fn(u, headers, itok);
+    }
+
     // ETag support on GET /contents/... or repo metadata
     if (method === 'GET') {
       const etag = `"fake-etag-${repo.id}-${etagCounter}"`;
@@ -243,6 +248,8 @@ export async function createFakeGithub({
     addInstallation, addOAuthCode,
     throttleOnce(retryAfter = 60, status = 429) { throttleNext = { retryAfter, status }; },
     bumpEtag() { etagCounter++; },
+    /** Answer `method` repository requests matching `re` with `fn(url, headers, token)` → Response or JSON value. */
+    on(method, re, fn) { handlers.push({ method, re, fn: async (...a) => { const out = await fn(...a); return out instanceof Response ? out : json(out); } }); },
     signWebhook: body => signGithubWebhook(webhookSecret, body),
     fetcher
   };

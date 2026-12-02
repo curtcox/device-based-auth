@@ -88,7 +88,22 @@ the same route without `provenance:sign` and without `source`: DBA signs a `gith
 statement with `asserted_by: "workload"` whose members are the credential's verified `wl.github`
 values (`repository`, `repository_id`, `sha`, `ref`, `workflow_ref`, `run_id`), for a `site` among
 the credential's audiences (else `wrong_audience`), charged to the policy owner's account.
-Statements asserted by `proxy` are made by DBA itself where its proxy fetched the content.
+Statements asserted by `proxy` come from `POST /api/v1/<vendor>/import` (`github`, `microsoft`,
+`google`) with `{ "site": "hashbin.org", "source": { … } }` and a credential for that vendor's
+audience: DBA reads one fixed version of one file with the caller's grant, exactly as its proxy
+would, and answers the bytes with the statement in the `DBA-Provenance` header (and the hash in
+`DBA-Content-SHA256`). Sources:
+
+| Vendor | `source` | Statement |
+|--------|----------|-----------|
+| GitHub | `repository_id`, `path`, and `sha` or `ref` (resolved to its commit first) | `github.commit` with that `sha` |
+| Microsoft | `drive_id`, `item_id` | `microsoft.word`, `.excel` or `.powerpoint` by extension, else `microsoft.sharepoint` (a document library) or `microsoft.onedrive`; `version` is the item's `eTag` |
+| Google | `file_id`, and `format` for Docs (`pdf`, `html`, `markdown`, `text`, `docx`), Sheets (`csv`, `pdf`, `xlsx`) and Slides (`pdf`, `pptx`) | `google.drive` at `headRevisionId`, or `google.docs`, `.sheets` or `.slides` at the file's `version` number |
+
+Microsoft and Google versions are read before and after the download; a file that changed in
+between answers 409 `import_source_changed` and no statement. Files are limited to 10 MiB
+(413 `import_too_large`). It charges `provider_proxy` per vendor call (at most three),
+`provider_proxy_mib` per started MiB above the first, and `provenance_sign`.
 
 ## 5. Verifying
 

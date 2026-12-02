@@ -47,6 +47,13 @@ event or Drive file, or the route's share of a Graph delta or Calendar sync-toke
 listing that finds nothing is not charged. A renewal refused for
 balance stops the route; it is not retried.
 
+An import with proxy-asserted provenance (B17 VX12, `POST /api/v1/<vendor>/import`) is priced as
+its parts: `provider_proxy` (20 µ$) for each vendor call it makes (two or three: resolve or read
+the version, download, check the version again), `provider_proxy_mib` (5 µ$) per started MiB above
+the first, and `provenance_sign` (10 µ$) for the statement, so a small file costs 50–70 µ$. Calls
+made before a failure are charged, as the proxy charges every call it forwards. Its measured work
+stays within the counts of those parts (`src/provider-imports.test.js`).
+
 Combined app budget checks use `app_budget_check` (30 µ$, the minimum integer floor under D20).
 Issuance charges the normal 89 µ$ plus the first check; later checks prepay before any sibling
 request. The owner chooses daily (default, owner approved 2026-11-29) or hourly checks. Hashbin’s

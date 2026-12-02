@@ -221,6 +221,16 @@ and a Calendar sync token live before 410 (expect one `resync` event), and that 
 calendar gets a sync token within four pages of 2,500 (otherwise the route stays thin, shown as
 `watch.sync_unavailable`).
 
+### Imports with proxy-asserted provenance (VX12; GH5, MS13, GO12)
+
+With each operator app live, call `POST /api/v1/<vendor>/import` for hashbin.org: a GitHub file by
+`ref` (expect the statement's `sha` to be the branch's head commit and the bytes to match `git show`),
+a file over 1 MiB (read from its blob), a OneDrive or SharePoint item (check that Graph's
+`/content` redirect lands on a host in `GRAPH_DOWNLOAD` in `imports.js`, and that `eTag` is stable
+between the two metadata reads when nothing changes), a Drive file and a Google Doc exported as
+Markdown (check that `version` changes with every edit and is stable otherwise). Edit a file while
+importing a large one to see `import_source_changed`. `verifyProvenance` accepts every statement.
+
 These need operator registrations or the sibling repos first: GitHub App (D23), Microsoft
 publisher verification (D32), Google OAuth verification and CASA (D35), Linked billing (D26),
 listings in each vendor's directory, Teams and Chat apps, RISC streams, Copilot and Gemini

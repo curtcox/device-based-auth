@@ -308,6 +308,7 @@ Access: PUBLIC needs nothing; SESSION is the dashboard (Clerk session or a DBA b
 - `PUT /api/v1/github/proxy/{path}` (authenticated): See `GET /api/v1/github/proxy/{path}`.
 - `PATCH /api/v1/github/proxy/{path}` (authenticated): See `GET /api/v1/github/proxy/{path}`.
 - `DELETE /api/v1/github/proxy/{path}` (authenticated): See `GET /api/v1/github/proxy/{path}`.
+- `POST /api/v1/github/import` (authenticated): VX12 import (spec/provenance.md §3–4): POST { site, source, installation_id? } reads one fixed version of one file with this credential's grant, as the proxy would (GitHub github.commit: repository_id, path, sha or ref; Microsoft: drive_id, item_id at its eTag; Google: file_id at its head revision, or Docs/Sheets/Slides exported in format), and answers the bytes with DBA-Provenance: a dba-provenance+jwt for site whose source is asserted_by proxy. A file that changed while it was read answers 409 import_source_changed; over 10 MiB 413 import_too_large. Charged provider_proxy per vendor call (at most 3), provider_proxy_mib per MiB above 1 MiB and provenance_sign; the dry run quotes the most. D37 price.
 - `POST /api/v1/github/webhook` (public): VX3 signed vendor lifecycle webhook (HMAC-SHA256): updates installation repositories, handles suspend/unsuspend/uninstall and revokes handed-out tokens.
 - `GET /api/v1/microsoft/install` (session): See `GET /api/v1/github/install`.
 - `GET /api/v1/microsoft/installations` (session): See `GET /api/v1/github/installations`.
@@ -324,6 +325,7 @@ Access: PUBLIC needs nothing; SESSION is the dashboard (Clerk session or a DBA b
 - `PUT /api/v1/microsoft/proxy/{path}` (authenticated): See `GET /api/v1/github/proxy/{path}`.
 - `PATCH /api/v1/microsoft/proxy/{path}` (authenticated): See `GET /api/v1/github/proxy/{path}`.
 - `DELETE /api/v1/microsoft/proxy/{path}` (authenticated): See `GET /api/v1/github/proxy/{path}`.
+- `POST /api/v1/microsoft/import` (authenticated): See `POST /api/v1/github/import`.
 - `GET /api/v1/google/install` (session): See `GET /api/v1/github/install`.
 - `GET /api/v1/google/installations` (session): See `GET /api/v1/github/installations`.
 - `POST /api/v1/google/installations` (session): See `GET /api/v1/github/installations`.
@@ -338,6 +340,7 @@ Access: PUBLIC needs nothing; SESSION is the dashboard (Clerk session or a DBA b
 - `PUT /api/v1/google/proxy/{path}` (authenticated): See `GET /api/v1/github/proxy/{path}`.
 - `PATCH /api/v1/google/proxy/{path}` (authenticated): See `GET /api/v1/github/proxy/{path}`.
 - `DELETE /api/v1/google/proxy/{path}` (authenticated): See `GET /api/v1/github/proxy/{path}`.
+- `POST /api/v1/google/import` (authenticated): See `POST /api/v1/github/import`.
 
 ---
 

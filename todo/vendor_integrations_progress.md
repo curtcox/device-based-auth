@@ -505,3 +505,21 @@ Earlier entries: [2026-11-29](vendor_integrations_progress_2026-11-29.md) (wave 
   Workspace Events API) once the operator Google project exists (D35); Graph Event Grid; VX10
   operator payers; VX7 vendor sign-in adapters; VX12 hashbin import sources.
 
+- **2026-12-02, VX12 imports with proxy-asserted provenance (GH5, MS13, GO12; DBA side).**
+  `POST /api/v1/<github|microsoft|google>/import` (`src/providers/platform/imports.js`) is the
+  plan's source adapter for the vendors whose origins DBA may fetch: it resolves a fixed version,
+  reads one file with the caller's grant through the proxy's own steps (`matchRequest`, the grant
+  check, `vendorTokenFor`, now shared with the proxy), hashes it and answers the bytes with a
+  `dba-provenance+jwt` whose source is `asserted_by: "proxy"` (spec/provenance.md §4). GitHub
+  `github.commit` (a `ref` is resolved to its commit; files GitHub does not inline come from their
+  blob), Microsoft drive items at their `eTag` (the `/content` redirect is followed without the
+  token, only to Microsoft's storage hosts), Google Drive files at `headRevisionId` and
+  Docs/Sheets/Slides exported in a chosen format at the file's `version`. **Decisions:** Microsoft
+  and Google versions are read again after the download and a change answers 409
+  `import_source_changed` (no statement about bytes of an unknown version); a grant limited to
+  paths allows the ref resolution and blob read for the path being imported; priced as its parts
+  (`provider_proxy` per vendor call, at most three; `provider_proxy_mib`; `provenance_sign`), with
+  calls before a failure charged, and the dry run quoting the most. Not yet run against live
+  vendors. **Next:** hashbin's import route on it (an account credential for the source's read
+  grant, `POST /api/import`, the statement kept with the content), then sync routes
+  (`hashbin:import:run`); GitHub releases and Gists, Google Photos; publish back.

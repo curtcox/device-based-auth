@@ -29,11 +29,11 @@ export { evaluateProviderAccess };
 export const PROXY_BASE_BYTES = 1024 * 1024; // 1 MiB included in provider_proxy
 export const PROXY_MAX_BYTES = 10 * 1024 * 1024; // 10 MiB hard cap
 
-function requireAdapterEnabled(adapter, env) {
+export function requireAdapterEnabled(adapter, env) {
   assert(flagEnabled(env, adapter.flag), 'provider_not_available', `${adapter.name} operator app is not enabled yet (flag ${adapter.flag})`, 503);
 }
 
-function chooseInstallation(adapter, installs, requestedId) {
+export function chooseInstallation(adapter, installs, requestedId) {
   assert(installs.length > 0, `${adapter.id}_not_installed`, `No ${adapter.name} installation is linked to this account`, 404, { install_path: `/api/v1/${adapter.id}/install` });
   if (requestedId !== undefined && requestedId !== null && requestedId !== '') {
     const found = installs.find(i => String(i.id) === String(requestedId));
@@ -44,13 +44,13 @@ function chooseInstallation(adapter, installs, requestedId) {
   return installs[0];
 }
 
-function checkThrottle(adapter, throttle, now) {
+export function checkThrottle(adapter, throttle, now) {
   if (!throttle || throttle.until <= now) return;
   const retryAfter = Math.max(1, Math.ceil((throttle.until - now) / 1000));
   assert(false, `${adapter.id}_throttled`, `${adapter.name} rate limit active; retry after ${retryAfter}s`, 429, { retry_after_s: retryAfter, reset_at: throttle.reset_at });
 }
 
-function parseThrottleUntil(response, now) {
+export function parseThrottleUntil(response, now) {
   const retryAfter = response.headers.get('Retry-After');
   if (retryAfter) {
     const secs = Number(retryAfter);
@@ -189,6 +189,46 @@ async function mintWithThrottle(adapter, env, doId, installId, params) {
 }
 
 /**
+ * The vendor token for one matched request (`matchRequest`'s permissions), the way the proxy gets
+ * it: a narrowed user token, the stored user token, or a narrowed installation token. Shared with
+ * imports (imports.js).
+ */
+export async function vendorTokenFor(adapter, env, doId, install, account, matched) {
+  if (adapter.usesUserRefresh) {
+    const missing = adapter.missingPermissions(install.permissions, matched.permissions);
+    assert(missing.length === 0, `${adapter.id}_scope_missing`, `Installation lacks required permissions: ${missing.join(', ')}`, 403, { missing, grant_more: `/api/v1/${adapter.id}/install` });
+    const { token } = await rpc(env.PROVIDERS_DO, doId, 'get-user-token', { provider: adapter.id, instance: install.instance, id: install.id, account });
+    assert(token?.refresh_token || token?.access_token, `${adapter.id}_scope_missing`, `No ${adapter.name} user token stored for this account; reconnect ${adapter.name}`, 403);
+    const minted = await adapter.mintUserScopedToken(env, token, matched.permissions, install);
+    if (minted.rotated_refresh_token && minted.rotated_refresh_token !== token.refresh_token) {
+      await rpc(env.PROVIDERS_DO, doId, 'put-user-token', {
+        provider: adapter.id, instance: install.instance, id: install.id, account,
+        token: { ...token, access_token: minted.access_token, expires_at: minted.expires_at_ms, refresh_token: minted.rotated_refresh_token }
+      });
+    }
+    return minted.access_token;
+  } else if (matched.userTokenRequired) {
+    const { token } = await rpc(env.PROVIDERS_DO, doId, 'get-user-token', { provider: adapter.id, instance: install.instance, id: install.id, account });
+    assert(token?.access_token, `${adapter.id}_scope_missing`, `No ${adapter.name} user token stored for this account; reconnect ${adapter.name}`, 403);
+    if (token.expires_at && token.expires_at <= Date.now() + 60_000 && token.refresh_token) {
+      const refreshed = await adapter.refreshUserToken(env, token.refresh_token);
+      await rpc(env.PROVIDERS_DO, doId, 'put-user-token', { provider: adapter.id, instance: install.instance, id: install.id, account, token: refreshed });
+      return refreshed.access_token;
+    } else {
+      return token.access_token;
+    }
+  } else {
+    const missing = adapter.missingPermissions(install.permissions, matched.permissions);
+    assert(missing.length === 0, `${adapter.id}_scope_missing`, `Installation lacks required permissions: ${missing.join(', ')}`, 403, { missing, grant_more: `/api/v1/${adapter.id}/install` });
+    const minted = await mintWithThrottle(adapter, env, doId, install.id, {
+      ...(matched.repoId ? { repository_ids: [matched.repoId] } : {}),
+      permissions: matched.permissions
+    });
+    return minted.access_token;
+  }
+}
+
+/**
  * Token handout (`POST /api/v1/<vendor>/token`, VX3 / GH §6.2):
  * Mint a narrowed short-lived vendor installation token. Refused with `<vendor>_grant_too_narrow_for_token`
  * when any grant names fine-grained proxy-only resources (`ref`, `path`, `workflow`, `environment`).
@@ -317,39 +357,7 @@ export async function proxyRequest(adapter, route, request, env, auth) {
   assert(adapter.allowedHosts.has(new URL(matched.upstreamUrl).hostname), 'host_not_allowed', 'Upstream host is not in the provider allow-list', 403);
   evaluateProviderAccess(adapter, auth, matched.action, matched.resources);
 
-  let vendorToken;
-  if (adapter.usesUserRefresh) {
-    const missing = adapter.missingPermissions(install.permissions, matched.permissions);
-    assert(missing.length === 0, `${adapter.id}_scope_missing`, `Installation lacks required permissions: ${missing.join(', ')}`, 403, { missing, grant_more: `/api/v1/${adapter.id}/install` });
-    const { token } = await rpc(env.PROVIDERS_DO, doId, 'get-user-token', { provider: adapter.id, instance: install.instance, id: install.id, account: auth.account });
-    assert(token?.refresh_token || token?.access_token, `${adapter.id}_scope_missing`, `No ${adapter.name} user token stored for this account; reconnect ${adapter.name}`, 403);
-    const minted = await adapter.mintUserScopedToken(env, token, matched.permissions, install);
-    if (minted.rotated_refresh_token && minted.rotated_refresh_token !== token.refresh_token) {
-      await rpc(env.PROVIDERS_DO, doId, 'put-user-token', {
-        provider: adapter.id, instance: install.instance, id: install.id, account: auth.account,
-        token: { ...token, access_token: minted.access_token, expires_at: minted.expires_at_ms, refresh_token: minted.rotated_refresh_token }
-      });
-    }
-    vendorToken = minted.access_token;
-  } else if (matched.userTokenRequired) {
-    const { token } = await rpc(env.PROVIDERS_DO, doId, 'get-user-token', { provider: adapter.id, instance: install.instance, id: install.id, account: auth.account });
-    assert(token?.access_token, `${adapter.id}_scope_missing`, `No ${adapter.name} user token stored for this account; reconnect ${adapter.name}`, 403);
-    if (token.expires_at && token.expires_at <= Date.now() + 60_000 && token.refresh_token) {
-      const refreshed = await adapter.refreshUserToken(env, token.refresh_token);
-      await rpc(env.PROVIDERS_DO, doId, 'put-user-token', { provider: adapter.id, instance: install.instance, id: install.id, account: auth.account, token: refreshed });
-      vendorToken = refreshed.access_token;
-    } else {
-      vendorToken = token.access_token;
-    }
-  } else {
-    const missing = adapter.missingPermissions(install.permissions, matched.permissions);
-    assert(missing.length === 0, `${adapter.id}_scope_missing`, `Installation lacks required permissions: ${missing.join(', ')}`, 403, { missing, grant_more: `/api/v1/${adapter.id}/install` });
-    const minted = await mintWithThrottle(adapter, env, doId, install.id, {
-      ...(matched.repoId ? { repository_ids: [matched.repoId] } : {}),
-      permissions: matched.permissions
-    });
-    vendorToken = minted.access_token;
-  }
+  const vendorToken = await vendorTokenFor(adapter, env, doId, install, auth.account, matched);
 
   const upstreamHeaders = {
     Authorization: `Bearer ${vendorToken}`,
