@@ -71,3 +71,10 @@ owner-run staged test. No independent security review is claimed by this plan.
   independent source/recipient sharing controls. API integration tests cover replay, expiry,
   cancellation and blocked new approval authority after activation. Circle gates remain local-only;
   the UI and announced delayed changes are not complete.
+
+- C3 runtime checkpoint: versioned changes, reviewed total quotes, idempotent charges, immediate
+  strengthening, announced 24-hour automatic weakening, cancellation, durable bounded delivery
+  retries and transactional lazy/alarm activation. Policy changes deny outstanding requests,
+  requiring a fresh full wait. Source/recipient disclosure opt-outs remain immediate. The API
+  contract is `spec/circles.md`. Full suite: 1,482 passing, five skipped. UI and broader
+  recovery/service-binding bypass acceptance remain; this is not a production-ready C3 claim.

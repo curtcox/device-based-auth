@@ -16,9 +16,9 @@ export function cleanCircleInput(body, env) {
 
 export function visibleCircle(gate, owner = true) {
   return {
-    id: gate.id, label: gate.label, state: gate.state, n: gate.n, min_wait_s: gate.min_wait_s,
+    id: gate.id, policy_version: gate.policy_version ?? 1, pending_change: gate.pending_change ?? null, pending_notice: gate.pending_notice ?? null, last_change: gate.last_change ?? null, label: gate.label, state: gate.state, n: gate.n, min_wait_s: gate.min_wait_s,
     created_at: gate.created_at, ...(gate.activated_at ? { activated_at: gate.activated_at } : {}),
-    ...(owner ? { members: gate.members.map(m => ({ account: m.account, label: m.label, joined_at: m.joined_at, approve_after: m.approve_after, sharing: m.sharing, receiving: m.receiving !== false })),
+    ...(owner ? { members: gate.members.map(m => ({ account: m.account, label: m.label, joined_at: m.joined_at, approve_after: m.approve_after, approval_announced: m.approval_announced !== false, sharing: m.sharing, receiving: m.receiving !== false })),
       invitations: (gate.invitations || []).map(i => ({ id: i.id, account: i.account, label: i.label, expires_at: i.expires_at })) } : {}),
   };
 }

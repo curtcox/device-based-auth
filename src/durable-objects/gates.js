@@ -16,6 +16,7 @@ import { activeSigner, issuerName } from '../services/issuer.js';
 import { cleanVendorInput } from '../services/vendors.js';
 import { ORG_REQUIREMENTS, validateOrgRequirements } from '../../packages/verify/src/org-requirements.js';
 import { flagEnabled } from '../providers/registry.js';
+import { applyDueCircleChange } from './circle-policy.js';
 import { cleanCircleInput, visibleCircle } from './circle-gates.js';
 
 /** Gates an account may register (the built-in `owner` gate is not stored). */
@@ -158,7 +159,7 @@ export async function createGate(tx, input, now, { env, account }) {
   } else if (input.kind === 'webhook') {
     gate.url = input.url; gate.public_jwk = input.public_jwk; gate.state = 'active';
   } else if (input.kind === 'circle') {
-    assert(![...existing.values()].some(g => g.kind === 'circle'), 'circle_exists', 'This account already has a circle', 409);
+    assert(![...existing.values()].some(g => g.kind === 'circle' && g.state !== 'deleted'), 'circle_exists', 'This account already has a circle', 409);
     Object.assign(gate, { n: input.n, min_wait_s: input.min_wait_s, state: 'pending', members: [], invitations: [], exclude_owner: true });
   } else if (input.kind === 'group') {
     // Only a member may point a gate at an organisation's people (todo/group_gate.md decision 4):
@@ -218,7 +219,7 @@ export async function loadGates(tx, ids) {
   const gates = new Map();
   for (const id of new Set(ids)) {
     if (id === 'owner') { gates.set(id, OWNER_GATE); continue; }
-    const gate = await tx.get(gateKey(id));
+    const gate = await applyDueCircleChange(tx, await tx.get(gateKey(id)), Date.now());
     if (gate) gates.set(id, gate);
   }
   return gates;

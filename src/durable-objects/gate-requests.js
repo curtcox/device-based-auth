@@ -94,11 +94,17 @@ export function requestUntil(req) {
  * entry allows or any entry denies. Returns { changed, settled } (settled: it settled just now).
  */
 export async function refreshRequest(tx, req, now) {
-  if (req.outcome) return { changed: false, settled: false };
+  if (req.outcome === 'deny') return { changed: false, settled: false };
   let changed = false;
   const gates = await loadGates(tx, req.entries.flatMap(e => e.gates.map(g => g.id)));
+  if (req.entries.some(e => e.gates.some(g => g.kind === 'circle' && (!gateActive(gates.get(g.id)) || g.policy_version !== (gates.get(g.id).policy_version ?? 1))))) {
+    req.outcome = 'deny'; req.settled_at = now; req.by_timeout = false;
+    for (const e of req.entries) { e.outcome = 'deny'; e.by = 'circle_changed'; }
+    return { changed: true, settled: true };
+  }
+  if (req.outcome) return { changed: false, settled: false };
   for (const entry of req.entries) for (const g of entry.gates) {
-    if ((!entry.answer || entry.not_before) && g.state !== 'deleted' && !gates.has(g.id)) { g.state = 'deleted'; changed = true; }
+    if ((!entry.answer || entry.not_before) && g.state !== 'deleted' && !gateActive(gates.get(g.id))) { g.state = 'deleted'; changed = true; }
   }
   const outcomes = req.entries.map(e => entryOutcome(e, now, req.fail_open));
   for (const [i, o] of outcomes.entries()) if (o && !req.entries[i].outcome) { req.entries[i].outcome = o.outcome; req.entries[i].by = o.by; changed = true; }
@@ -154,7 +160,7 @@ export function newRequest({ cred, purpose = 'authorize', cid, action, resource,
       const gate = gates.get(id);
       if (!gateActive(gate)) return { id, kind: gate?.kind ?? null, state: 'deleted' };
       if (gate.kind === 'dba-device' && gate.device_id === cred.device_id) return { id, kind: gate.kind, state: 'self' };
-      return { id, kind: gate.kind, state: delivery(gate) };
+      return { id, kind: gate.kind, state: delivery(gate), ...(gate.kind === 'circle' ? { policy_version: gate.policy_version ?? 1 } : {}) };
     }),
     answer: null, outcome: null
     });

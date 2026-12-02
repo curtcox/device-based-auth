@@ -6,16 +6,19 @@ import { signToken } from '../../auth/tokens.js';
 import { sha256b64u } from '../../../packages/verify/src/jose.js';
 import { charge } from '../ledger.js';
 import { gateKey } from '../gates.js';
+import { applyDueCircleChange } from '../circle-policy.js';
 import { CIRCLE_LIMITS, circleConsentKey, visibleCircle } from '../circle-gates.js';
 
 const accountId = value => typeof value === 'string' && /^[A-Za-z0-9_-]{1,128}$/.test(value);
 const cleanLabel = value => typeof value === 'string' ? value.replace(/[\p{Cc}\p{Cf}]/gu, '').trim().slice(0, 80) : '';
 
 export class AccountCircles {
-  async op_circle({ id }) {
-    const gate = await this.storage.get(gateKey(id));
-    assert(gate?.kind === 'circle', 'not_found', 'Circle not found', 404);
-    return visibleCircle(gate);
+  async op_circle({ id }, now) {
+    return this.tx(async tx => {
+      const gate = await applyDueCircleChange(tx, await tx.get(gateKey(id)), now);
+      assert(gate?.kind === 'circle', 'not_found', 'Circle not found', 404);
+      return visibleCircle(gate);
+    });
   }
 
   /** Invitations are target-bound private links, shared manually; no unsolicited message. */
@@ -28,6 +31,7 @@ export class AccountCircles {
     const intent = await sha256b64u(JSON.stringify({ member, label: cleanLabel(label) }));
     const result = await this.tx(async tx => {
       const gate = await tx.get(gateKey(id)); assert(gate?.kind === 'circle', 'not_found', 'Circle not found', 404);
+      assert(['pending', 'active'].includes(gate.state), 'circle_deleted', 'This circle was removed', 409);
       const prior = await tx.get(`receipt:${chargeId}`);
       if (prior) {
         assert(prior.circle_intent === intent, 'idempotency_conflict', 'Invitation key reused with different settings', 409);
@@ -69,6 +73,7 @@ export class AccountCircles {
   async op_circle_join(args, now) {
     return this.tx(async tx => {
       const gate = await tx.get(gateKey(args.id)); assert(gate?.kind === 'circle', 'not_found', 'Circle not found', 404);
+      assert(['pending', 'active'].includes(gate.state), 'circle_deleted', 'This circle was removed', 409);
       const joined = gate.members.find(m => m.account === args.member && m.invitation === args.invitation);
       if (joined) {
         assert(joined.invitation_hash === await sha256b64u(args.token), 'invalid_invitation', 'Invalid invitation', 403);
@@ -76,6 +81,8 @@ export class AccountCircles {
       }
       const found = gate.invitations.find(i => i.id === args.invitation && i.account === args.member && i.expires_at > now);
       assert(found && found.token_hash === await sha256b64u(args.token), 'invalid_invitation', 'Invitation expired, cancelled, or for another account', 403);
+      assert(!gate.pending_change && !gate.pending_notice, 'circle_change_pending', 'Finish or cancel the current circle change before adding a member', 409);
+      gate.policy_version = (gate.policy_version ?? 1) + 1;
       assert(gate.members.length < CIRCLE_LIMITS.members, 'circle_limit', 'Circle member limit reached', 409);
       // After activation a new approving coalition is a weakening, so new approval power waits.
       gate.members.push({ account: args.member, label: found.label, invitation: found.id, invitation_hash: found.token_hash, joined_at: now, approve_after: gate.state === 'active' ? now + CIRCLE_LIMITS.weakeningMs : now, approval_announced: gate.state !== 'active', sharing: true });
@@ -139,7 +146,7 @@ export class AccountCircles {
 
   /** Re-check membership and delayed approval power on the authoritative asking account. */
   async op_circle_answerer({ id, member, decision }, now) {
-    const gate = await this.storage.get(gateKey(id));
+    const gate = await this.tx(async tx => applyDueCircleChange(tx, await tx.get(gateKey(id)), now));
     const found = gate?.kind === 'circle' && gate.state === 'active' && gate.members.find(m => m.account === member && m.sharing && m.receiving !== false);
     assert(found, 'not_a_member', 'This circle no longer shares requests with this account', 403);
     assert(decision === 'deny' || found.approval_announced !== false && found.approve_after <= now, 'approval_not_active', 'This new approval role is still in its announced waiting period', 403);

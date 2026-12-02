@@ -121,14 +121,20 @@ PATCH /api/v1/joined {thresholds:{"hashbin.org":100000}} opts into cache-only ho
 
 Access: PUBLIC needs nothing; SESSION is the dashboard (Clerk session or a DBA browser credential); DEVICE is a device credential + DPoP proof; a scope means an API key with it (or a session, or a device credential holding dba:<scope>). Full schemas: https://devicebasedauth.org/openapi.json
 
-- `GET /api/v1/circles/{id}` (session): Local development only (B19, not enabled in production): consented circle roster. GET /circles/:id shows members and independent sharing flags; POST /circles/:id/invitations { account, label } needs Idempotency-Key and costs trust_change (replays return the original private fragment link). DELETE an invitation cancels it. POST /circle-invitations/inspect or /accept { token } inspects or explicitly accepts a target-bound link. GET /circle-memberships lists accepted roles; PUT the member or membership sharing route { enabled } stops disclosure immediately without removing the approval role. Active-circle deletion is refused; new approval authority remains blocked until an announced delay is implemented.
-- `POST /api/v1/circles/{id}/invitations` (session): See `GET /api/v1/circles/{id}` above for this route family.
-- `DELETE /api/v1/circles/{id}/invitations/{invitation}` (session): See `GET /api/v1/circles/{id}` above for this route family.
-- `PUT /api/v1/circles/{id}/members/{member}/sharing` (session): See `GET /api/v1/circles/{id}` above for this route family.
-- `POST /api/v1/circle-invitations/inspect` (session): See `GET /api/v1/circles/{id}` above for this route family.
-- `POST /api/v1/circle-invitations/accept` (session): See `GET /api/v1/circles/{id}` above for this route family.
-- `GET /api/v1/circle-memberships` (session): See `GET /api/v1/circles/{id}` above for this route family.
-- `PUT /api/v1/circle-memberships/{owner}/{gate}/sharing` (session): See `GET /api/v1/circles/{id}` above for this route family.
+- `GET /api/v1/circle-notices` (session): Local development only (B19, not enabled in production): consented circle roster. GET /circles/:id shows members and independent sharing flags; POST /circles/:id/invitations { account, label } needs Idempotency-Key and costs trust_change (replays return the original private fragment link). DELETE an invitation cancels it. POST /circle-invitations/inspect or /accept { token } inspects or explicitly accepts a target-bound link. GET /circle-memberships lists accepted roles; PUT the member or membership sharing route { enabled } stops disclosure immediately without removing the approval role. Changes: GET /circles/:id/change-quote; POST /circles/:id/changes with Idempotency-Key and { version, max_cost_microdollars, n?, min_wait_s?, remove_members?, enable_members?, delete? }. Strengthening applies immediately; weakening waits 24 hours after durable inbox announcements. GET or DELETE /circles/:id/changes/:change reads or cancels a pending change; GET /circle-notices lists your announcements. Silence denies circle actions; policy changes invalidate outstanding approvals. See spec/circles.md.
+- `GET /api/v1/circle-notices/{owner}/{gate}/{change}` (session): See `GET /api/v1/circle-notices` above for this route family.
+- `GET /api/v1/circles/{id}/change-quote` (session): See `GET /api/v1/circle-notices` above for this route family.
+- `GET /api/v1/circles/{id}/changes/{change}` (session): See `GET /api/v1/circle-notices` above for this route family.
+- `DELETE /api/v1/circles/{id}/changes/{change}` (session): See `GET /api/v1/circle-notices` above for this route family.
+- `POST /api/v1/circles/{id}/changes` (session): See `GET /api/v1/circle-notices` above for this route family.
+- `GET /api/v1/circles/{id}` (session): See `GET /api/v1/circle-notices` above for this route family.
+- `POST /api/v1/circles/{id}/invitations` (session): See `GET /api/v1/circle-notices` above for this route family.
+- `DELETE /api/v1/circles/{id}/invitations/{invitation}` (session): See `GET /api/v1/circle-notices` above for this route family.
+- `PUT /api/v1/circles/{id}/members/{member}/sharing` (session): See `GET /api/v1/circle-notices` above for this route family.
+- `POST /api/v1/circle-invitations/inspect` (session): See `GET /api/v1/circle-notices` above for this route family.
+- `POST /api/v1/circle-invitations/accept` (session): See `GET /api/v1/circle-notices` above for this route family.
+- `GET /api/v1/circle-memberships` (session): See `GET /api/v1/circle-notices` above for this route family.
+- `PUT /api/v1/circle-memberships/{owner}/{gate}/sharing` (session): See `GET /api/v1/circle-notices` above for this route family.
 - `GET /.well-known/dba-site.json` (public): DBA site discovery metadata.
 - `GET /.well-known/dba-sites.json` (public): Discovery metadata for all four first-party sites.
 - `GET /health` (public): Service health and deployed commit.
