@@ -1,8 +1,9 @@
 // Native host checks for B17 VX8. No sign-in or model call: validate Claude's package and install
-// and inspect Gemini's extension in a disposable profile. CI pins both command versions.
+// and inspect Gemini's extension, and validate Microsoft's manifests in disposable profiles.
+// CI pins all three command versions.
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
-import { mkdtempSync, readFileSync, rmSync } from 'node:fs';
+import { cpSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -22,16 +23,18 @@ const env = {
   CLAUDE_CODE_DISABLE_NONESSENTIAL_TRAFFIC: '1',
   DISABLE_AUTOUPDATER: '1'
 };
-const run = (command, args, input) => {
-  const result = spawnSync(command, args, { cwd: scratch, env, input, encoding: 'utf8', timeout: 30_000, maxBuffer: 1024 * 1024, stdio: ['pipe', 'pipe', 'pipe'] });
+const run = (command, args, input, options = {}) => {
+  const result = spawnSync(command, args, { cwd: scratch, env: options.env ?? env, input, encoding: 'utf8', timeout: 30_000, maxBuffer: 1024 * 1024, stdio: ['pipe', 'pipe', 'pipe'] });
   if (result.error) throw result.error;
   // Gemini's management commands write their reports to stderr, even when successful.
   const output = result.stdout + result.stderr;
-  assert.equal(result.status, 0, output);
+  if (options.refused) assert.ok(result.status !== null && result.status !== 0, output);
+  else assert.equal(result.status, 0, output);
   return output;
 };
 const claude = process.env.DBA_CLAUDE_BIN || 'claude';
 const gemini = process.env.DBA_GEMINI_BIN || 'gemini';
+const atk = process.env.DBA_ATK_BIN || 'atk';
 
 try {
   const source = readPluginSource(join(root, 'packages/plugin'));
@@ -64,6 +67,32 @@ try {
     assert.equal(read(`commands/dba/${dir}.toml`), readFileSync(join(root, `packages/plugin/dist/google/commands/dba/${dir}.toml`), 'utf8'));
   }
   console.log(`Gemini ${run(gemini, ['--version']).trim()}: install, enabled extension, context, gateway and ${source.skills.length} skills pass`);
+
+  // With --manifest-file and no --validate-method, atk follows the local manifest references
+  // and validates their schemas. Its authenticated Partner Center rules/test cases are a
+  // separate release check. The toolkit stores its profile under HOME; give only this child
+  // a disposable home and disable telemetry explicitly.
+  const microsoft = join(scratch, 'microsoft');
+  cpSync(join(root, 'packages/plugin/dist/microsoft'), microsoft, { recursive: true });
+  const atkEnv = { PATH: env.PATH, HOME: scratch, CI: 'true', ...(env.SystemRoot ? { SystemRoot: env.SystemRoot } : {}) };
+  const validateArgs = ['validate', '--manifest-file', join(microsoft, 'manifest.json'), '--telemetry', 'false'];
+  const validated = run(atk, validateArgs, undefined, { env: atkEnv });
+  assert.ok(validated.includes('All passed.'), validated);
+
+  // Prove the native command follows the agent's action file instead of accepting only the
+  // root Teams manifest. Restore the source even if its diagnostic changes in a future CLI.
+  const actionFile = join(microsoft, 'ai-plugin.json');
+  const originalAction = readFileSync(actionFile, 'utf8');
+  const brokenAction = JSON.parse(originalAction);
+  brokenAction.runtimes[0].spec.url = false;
+  try {
+    writeFileSync(actionFile, JSON.stringify(brokenAction));
+    const refused = run(atk, validateArgs, undefined, { env: atkEnv, refused: true });
+    assert.ok(refused.includes('ai-plugin.json'), refused);
+  } finally {
+    writeFileSync(actionFile, originalAction);
+  }
+  console.log(`Agents Toolkit ${run(atk, ['--version', '--telemetry', 'false'], undefined, { env: atkEnv }).trim()}: manifest, agent and MCP action schemas pass; invalid action refused`);
 } finally {
   rmSync(scratch, { recursive: true, force: true });
 }

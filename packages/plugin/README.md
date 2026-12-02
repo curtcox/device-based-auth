@@ -31,12 +31,20 @@ agent 1.6 and plugin 2.4 schemas (also pinned and checked by `npm test`). The ga
 MCP discovery: `functions: []`, `run_for_functions: ["*"]`. Gemini CLI 0.72.0 installs and enables
 the Google build in a disposable profile, discovering its context file, gateway and all five skills.
 
-`npm run test:plugin-hosts` repeats Claude validation and the Gemini install/list check, then
-removes the temporary profiles. Both CLIs must be on PATH, or set `DBA_CLAUDE_BIN` and
-`DBA_GEMINI_BIN` to absolute executables. CI installs the pinned versions separately from repo
-dependencies and runs this check without host credentials or model calls.
+`npm run test:plugin-hosts` repeats Claude validation, the Gemini install/list check and Agents
+Toolkit 1.1.19's local manifest validation (Teams → declarative agent → MCP action), including
+refusal of an invalid action. It removes the temporary profiles afterwards. All three CLIs must
+be on PATH, or set `DBA_CLAUDE_BIN`, `DBA_GEMINI_BIN` and `DBA_ATK_BIN` to absolute executables.
+CI installs the pinned versions separately from repo dependencies and runs this check without
+host credentials or model calls. Microsoft telemetry is disabled.
 
-Still needed before publishing: Agents Toolkit validation on the Microsoft package and live
+The Microsoft check uses `atk validate --manifest-file … --telemetry false` without
+`--validate-method`: it follows and validates the local manifest references. The toolkit's
+success text calls these “validation rules,” but this does **not** run Partner Center's remote
+package validation (`--validate-method validation-rules`) or test cases; those require Microsoft
+sign-in. See the [Agents Toolkit CLI reference](https://learn.microsoft.com/microsoftteams/platform/toolkit/microsoft-365-agents-toolkit-cli).
+
+Still needed before publishing: Microsoft's authenticated package validation and live
 OAuth/tool calls from each host (including Antigravity). Before the Microsoft package can sign in, register its OAuth
 connection in the Teams Developer Portal and replace `microsoft.oauth_reference_id` in
 `plugin.json` with that registration's id. Listings themselves are ops steps (VX15, D26, D29,

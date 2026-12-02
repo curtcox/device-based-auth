@@ -184,10 +184,12 @@ The OpenAI plugin/MCP schemas run offline in `npm test`. After regenerating the 
 and `directory.findings` (directory warnings can exist even when `success` is true). The
 2026-12-02 check with Claude Code 2.1.326 has no findings. Repeat with the version used to submit.
 The Microsoft manifests also pass their pinned official schemas in `npm test`. Native host checks
-run in CI as `npm run test:plugin-hosts`: Claude strict validation plus Gemini CLI 0.72.0
-installation and discovery in disposable profiles, without model calls. Microsoft Agents Toolkit
-validation and every host's live OAuth and tool calls (including Antigravity) still need to pass
-before publication. See `packages/plugin/README.md` for the builds.
+run in CI as `npm run test:plugin-hosts`: Claude strict validation, Gemini CLI 0.72.0
+installation/discovery and Agents Toolkit 1.1.19 local manifest validation, in disposable profiles
+without model calls. The Microsoft check follows the agent and action references and refuses an
+invalid MCP action. It does not run the authenticated Partner Center package rules or test cases
+(`atk validate --package-file … --validate-method validation-rules`, then `test-cases`); those
+and every host's live OAuth and tool calls (including Antigravity) still need to pass before publication. See `packages/plugin/README.md` for the builds.
 
 These need operator registrations or the sibling repos first: GitHub App (D23), Microsoft
 publisher verification (D32), Google OAuth verification and CASA (D35), Linked billing (D26),

@@ -348,3 +348,13 @@ Entries from 2026-11-29 (wave 0 and the start of wave 1) are in
   or model calls; CI installs both pinned CLIs and runs it. **Left:** Agents Toolkit validation,
   real OAuth/tool calls from each host (including Antigravity), OAuth registration for the
   Microsoft package, and publication/listings.
+
+- **2026-12-02, native Microsoft manifest validation in CI (VX8/VX14, MS7).** Agents Toolkit
+  1.1.19's `atk validate --manifest-file` follows the generated Teams → declarative-agent → MCP
+  action files and passes. `test:plugin-hosts` repeats it with telemetry disabled and a disposable
+  HOME and stripped environment, then proves an invalid action URL is refused by the native
+  validator. CI pins the CLI beside Claude and Gemini, with no Microsoft sign-in or model calls.
+  The success diagnostic says “validation rules,” but source inspection confirms this mode is
+  local manifest/schema validation, not Partner Center's authenticated package rules or test
+  cases. The plugin README and live-check runbook now distinguish those. **Left:** authenticated
+  package validation, Microsoft OAuth registration, all hosts' live OAuth/tool checks and listings.
