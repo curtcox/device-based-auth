@@ -457,3 +457,11 @@ Entries from 2026-11-29 (wave 0 and the start of wave 1) are in
   secrets fail with errors (redacted, never echoed), and host-specific runtime calls report porting
   replacements. Rebuilt all four plugin builds and checked schemas and archives. **Next:** VX9
   remaining hosted-agent recipes and gateway policy presets.
+
+- **2026-12-02, remaining hosted-agent recipes and gateway policy presets (VX9).** Extended
+  `GET /api/v1/gateway/policy` with `host=foundry` (`allowed_tools` + `require_approval` split) and
+  `host=adk` (`tool_filter` read-only default + `write_tools`/`destructive_tools` lists), generated
+  from the gateway tool annotations beside `managed-agents`, `responses` and `codex`. Expanded
+  `frontend/docs/agents.html` with recipes for OpenAI Responses API remote MCP, Microsoft Foundry
+  Agent Service + Azure Key Vault, Google ADK `McpToolset`, and AppSheet webhooks. **Next:**
+  remaining Wave 2/3 items as vendor registrations (D23, D26, D29, D32, D35) and live checks land.

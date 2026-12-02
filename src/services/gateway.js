@@ -83,9 +83,10 @@ export function explainSetup(record) {
 }
 
 /**
- * Recommended permission policies per host, generated from the annotations (AN5, OA5): reads run
- * without asking, destructive tools always ask, other writes follow the host's default.
- * @param {'managed-agents'|'responses'|'codex'} host
+ * Recommended permission policies per host, generated from the annotations (VX9: AN5, OA5, MS10,
+ * GO7): reads run without asking, destructive tools always ask, other writes follow the host's
+ * default.
+ * @param {'managed-agents'|'responses'|'codex'|'foundry'|'adk'} host
  */
 export function gatewayPolicy(host) {
   const tools = [...COMPOSITE_TOOLS, ...GATEWAY_SITE_TOOLS];
@@ -94,6 +95,8 @@ export function gatewayPolicy(host) {
   if (host === 'managed-agents') return { host, tools: Object.fromEntries(tools.map(t => [t.name, { read: 'always_allow', write: 'auto', destructive: 'always_ask' }[kind(t)]])) };
   if (host === 'responses') return { host, require_approval: { never: { tool_names: names('read') } } };
   if (host === 'codex') return { host, enabled_tools: [...names('read'), ...names('write')], note: 'Destructive tools are left out; add them to enabled_tools to allow them.' };
+  if (host === 'foundry') return { host, allowed_tools: [...names('read'), ...names('write')], require_approval: { never: names('read'), always: [...names('write'), ...names('destructive')] } };
+  if (host === 'adk') return { host, tool_filter: names('read'), write_tools: names('write'), destructive_tools: names('destructive'), note: 'Pass tool_filter to McpToolset for read-only agents; add write_tools explicitly when needed.' };
   return null;
 }
 

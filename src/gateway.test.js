@@ -156,6 +156,15 @@ describe('gateway connector (VX8)', () => {
     const codex = (await call(env, 'GET', '/api/v1/gateway/policy?host=codex')).body;
     expect(codex.enabled_tools).toContain('subetha_publish');
     expect((await call(env, 'GET', '/api/v1/gateway/policy?host=responses')).body.require_approval.never.tool_names).toContain('explain_setup');
+    const foundry = (await call(env, 'GET', '/api/v1/gateway/policy?host=foundry')).body;
+    expect(foundry.require_approval.never).toContain('hashbin_balance');
+    expect(foundry.require_approval.always).toContain('cronly_apply_change');
+    expect(foundry.allowed_tools).not.toContain('cronly_apply_change');
+    const adk = (await call(env, 'GET', '/api/v1/gateway/policy?host=adk')).body;
+    expect(adk.tool_filter).toContain('hashbin_balance');
+    expect(adk.tool_filter).not.toContain('subetha_publish');
+    expect(adk.write_tools).toContain('subetha_publish');
+    expect(adk.destructive_tools).toContain('cronly_apply_change');
     expect((await call(env, 'GET', '/api/v1/gateway/policy?host=x')).status).toBe(400);
     expect(readFileSync('src/services/gateway-tools.js', 'utf8')).toBe(buildGatewayTools(site => JSON.parse(readFileSync(`spec/tools/${site}.json`, 'utf8'))));
   });

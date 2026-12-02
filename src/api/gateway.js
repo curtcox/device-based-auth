@@ -85,11 +85,11 @@ export async function gateway(request, env) {
   return rpcReply(message.id, await callSiteTool(env, caller.account, record, siteTool, args));
 }
 
-/** GET /api/v1/gateway/policy?host=managed-agents|responses|codex (free). */
+/** GET /api/v1/gateway/policy?host=managed-agents|responses|codex|foundry|adk (free). */
 export function gatewayPolicyRoute(request) {
   const host = new URL(request.url).searchParams.get('host');
   const policy = gatewayPolicy(host);
-  assert(policy, 'invalid_host', 'host must be managed-agents, responses or codex');
+  assert(policy, 'invalid_host', 'host must be managed-agents, responses, codex, foundry or adk');
   return Response.json(policy, { headers: { 'Cache-Control': 'public, max-age=3600', 'Access-Control-Allow-Origin': '*' } });
 }
 

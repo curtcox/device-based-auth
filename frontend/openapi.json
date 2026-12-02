@@ -7694,7 +7694,7 @@
 		"/api/v1/gateway/policy": {
 			"get": {
 				"operationId": "get_api_v1_gateway_policy",
-				"summary": "Recommended permission policy for the gateway's tools, from their annotations: host=managed-agents (always_allow/auto/always_ask per tool), responses (require_approval) or codex (enabled_tools). Free.",
+				"summary": "Recommended permission policy for the gateway's tools, from their annotations: host=managed-agents (always_allow/auto/always_ask per tool), responses (require_approval), codex (enabled_tools), foundry (allowed_tools + require_approval) or adk (tool_filter + write/destructive lists). Free.",
 				"x-access": "public",
 				"security": [],
 				"responses": {

@@ -20,6 +20,10 @@
 <table><thead><tr><th>Host</th><th>Holds</th><th>Use</th></tr></thead><tbody>
 <tr><td>Claude Managed Agents</td><td>An OAuth credential in a vault, refreshed by Anthropic</td><td><a href="#managed-agents"><code>dba claude vault add</code></a></td></tr>
 <tr><td>Codex cloud</td><td>A network secret, substituted only on requests to hosts you allow</td><td><a href="#codex">An agent key</a></td></tr>
+<tr><td>OpenAI Responses API</td><td>Per-request remote MCP <code>authorization</code> header</td><td><a href="#responses">OAuth connector token + <code>host=responses</code> policy</a></td></tr>
+<tr><td>Microsoft Foundry Agent Service</td><td>Custom OAuth connection or Azure Key Vault secret</td><td><a href="#foundry">Registered client or Key Vault agent key + <code>host=foundry</code> policy</a></td></tr>
+<tr><td>Google ADK (<code>McpToolset</code>)</td><td>Streamable HTTP headers (OAuth or agent key)</td><td><a href="#adk"><code>McpToolset</code> + <code>host=adk</code> <code>tool_filter</code></a></td></tr>
+<tr><td>AppSheet webhooks</td><td>Header on a “Call a webhook” task</td><td><a href="#appsheet">Narrow, capped agent key</a></td></tr>
 <tr><td>Claude, ChatGPT, Codex CLI, Gemini CLI on your computer</td><td>Their own OAuth sign-in</td><td>Add the gateway URL as a remote MCP server and approve the consent screen</td></tr>
 <tr><td>Any other sandbox that can only send a header</td><td>An environment variable</td><td><a href="#codex">An agent key</a>, as for Codex</td></tr>
 </tbody></table>
@@ -44,6 +48,34 @@ echo "Site token for $(echo "$site" | json .resource), $(echo "$site" | json .ex
 <p>Send it as <code>Authorization: Bearer</code> to the <code>resource</code> URL it names; the sites accept it on their MCP servers only. A site the key does not reach answers <code>site_not_connected</code>.</p>
 <p>Every gateway charge and every site token the key causes in a UTC month counts toward its cap. At the cap, each tool answers a tool error with code <code>agent_key_cap_reached</code> and nothing is charged, until next month or until you raise or remove the cap when renewing the key. The Codex network-secret setup itself has not yet been checked live.</p>
 <p><a href="https://github.com/curtcox/device-based-auth/blob/main/docs/samples/agent-key.sh">The executable agent-key sample</a> runs in CI against local mode: it creates a key with a tiny cap, writes the Codex configuration, trades the key for a cronly token, lists the tools and shows the refusal at the cap. Run it with <code>bash docs/samples/agent-key.sh</code> while <code>npm run dev:local</code> is running.</p>
+
+<h2 id="responses">OpenAI Responses API</h2>
+<p>Obtain a gateway connector token through DBA's OAuth flow (or use a narrow, monthly-capped <code>dbag_</code> agent key from your backend) and pass it as <code>authorization</code> on the remote MCP tool. Fetch <code>GET /api/v1/gateway/policy?host=responses</code> to populate <code>require_approval</code> so read-only tools run without asking while writes and destructive tools always ask:</p>
+<pre class="code">{
+  "type": "mcp",
+  "server_label": "devicebasedauth",
+  "server_url": "https://devicebasedauth.org/mcp/all",
+  "authorization": "&lt;gateway OAuth access token or dbag_ key&gt;",
+  "require_approval": { "never": { "tool_names": ["explain_setup", "joined_balances", "hashbin_balance", "cronly_list_jobs", "subetha_poll"] } }
+}</pre>
+
+<h2 id="foundry">Microsoft Foundry Agent Service and Azure Key Vault</h2>
+<p>In Foundry Agent Service, connect <code>https://devicebasedauth.org/mcp/all</code> with a custom OAuth connection registered on your DBA dashboard (<a href="/app.html#clients">Registered clients</a>: authorization endpoint <code>/oauth/authorize</code>, token endpoint <code>/oauth/token</code>, resource <code>https://devicebasedauth.org/mcp/all</code>). For headless Azure workloads that cannot run interactive OAuth, store a narrow, monthly-capped <code>dbag_</code> agent key in <strong>Azure Key Vault</strong> (never in app settings or source code), let the agent's Managed Identity read that secret, and apply <code>GET /api/v1/gateway/policy?host=foundry</code> (<code>allowed_tools</code> and <code>require_approval</code>). For CI and server jobs running in Azure, prefer an Entra workload trust policy (<code>POST /api/v1/workload/token</code>) over a long-lived key.</p>
+
+<h2 id="adk">Google ADK (<code>McpToolset</code>)</h2>
+<p>Point ADK's <code>McpToolset</code> at <code>https://devicebasedauth.org/mcp/all</code> over Streamable HTTP with a DBA OAuth access token or a monthly-capped <code>dbag_</code> agent key, and pass <code>tool_filter</code> from <code>GET /api/v1/gateway/policy?host=adk</code> so read-only agents never see write or destructive tools:</p>
+<pre class="code">from google.adk.tools.mcp_tool import McpToolset, StreamableHTTPConnectionParams
+
+tools = McpToolset(
+    connection_params=StreamableHTTPConnectionParams(
+        url="https://devicebasedauth.org/mcp/all",
+        headers={"Authorization": f"Bearer {dba_token}"},
+    ),
+    tool_filter=["explain_setup", "joined_balances", "hashbin_balance", "cronly_list_jobs", "subetha_poll"],
+)</pre>
+
+<h2 id="appsheet">AppSheet webhooks</h2>
+<p>Create a narrow, monthly-capped <code>dbag_</code> agent key on the <a href="/app.html#keys">API keys page</a> holding only the actions the automation needs (for example <code>subetha:publish</code>). In an AppSheet “Call a webhook” task, send <code>POST https://devicebasedauth.org/mcp/all</code> with header <code>Authorization: Bearer dbag_…</code> and a JSON-RPC <code>tools/call</code> body for <code>subetha_publish</code> (with an <code>idempotency_key</code> and <code>max_cost_usd</code>). To call a site's direct REST endpoint instead, trade the key first at <code>POST /api/v1/agent-keys/exchange</code> for a one-hour site token.</p>
 
 <h2>Cutting an agent off</h2>
 <p>Revoke the connection (a vault) or the key on the dashboard's Credentials page. The gateway refuses it on the next call; the tokens it handed sites stop within minutes, when the sites next read DBA's status list (each lasts an hour at most).</p>
