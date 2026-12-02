@@ -34,7 +34,7 @@ WHEN_KEYS = {"tz", "windows", "not_before", "not_after"}
 WINDOW_KEYS = {"days", "from", "to"}
 WHERE_KEYS = {"source", "countries", "regions", "areas", "networks"}
 AREA_KEYS = {"lat", "lon", "radius_m"}
-LIMIT_KEYS = {"uses", "spend_usd_per_month"}
+LIMIT_KEYS = {"uses", "spend_usd_per_month", "max_output_tokens"}
 USES_KEYS = {"count", "per"}
 REQUIRE_KEYS = {"online", "step_up", "attestation", "verified_boot", "app_ids", "gates", "gates_reuse_s", "confirmation", "subject", *ORG_REQUIRE_KEYS}
 GATE_ENTRY_KEYS = {"any", "timeout_s", "on_timeout"}
@@ -272,6 +272,9 @@ def validate_grant(grant, path: str = "grant") -> list:
                 errors.append(f"{path}.limits.uses.per must be one of {', '.join(USE_PERIODS)}")
         if spend is not MISSING and not (is_finite(spend) and 0 <= spend <= 1e6):
             errors.append(f"{path}.limits.spend_usd_per_month must be a number from 0 to 1,000,000")
+        output = get(grant["limits"], "max_output_tokens")
+        if output is not MISSING and not (is_safe_integer(output) and 1 <= output <= 64000):
+            errors.append(f"{path}.limits.max_output_tokens must be an integer from 1 to 64,000")
     if present(grant, "require") and _check_keys(grant["require"], REQUIRE_KEYS, f"{path}.require", errors):
         for key in ("online", "step_up", "verified_boot"):
             value = get(grant["require"], key)
@@ -565,13 +568,13 @@ def evaluate_grants(grants, context: dict) -> dict:
     results = [evaluate_grant(g, context) for g in grants]
     index = next((i for i, r in enumerate(results) if r["ok"]), -1)
     online_required = index < 0 and any(r["reasons"] == ["online_required"] for r in results)
-    spend = get(get(grants[index], "limits"), "spend_usd_per_month") if index >= 0 else MISSING
+    limits = get(grants[index], "limits") if index >= 0 else MISSING
     return {
         "allow": index >= 0,
         "grant_index": index if index >= 0 else None,
         "grant": grants[index] if index >= 0 else None,
         "online": results[index]["online"] if index >= 0 else {},
-        "caveats": {"spend_usd_per_month": spend} if spend is not MISSING else {},
+        "caveats": {k: get(limits, k) for k in ("spend_usd_per_month", "max_output_tokens") if get(limits, k) is not MISSING},
         "reasons": [r["reasons"] for r in results],
         "online_required": online_required,
         "results": results,

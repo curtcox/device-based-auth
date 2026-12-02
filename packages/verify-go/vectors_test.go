@@ -1,6 +1,7 @@
 package dbaverify
 
 import (
+	"encoding/json"
 	"os"
 	"reflect"
 	"testing"
@@ -91,6 +92,18 @@ func TestEvaluationVectors(t *testing.T) {
 			}
 			if !reflect.DeepEqual(result.Reasons, want) {
 				t.Errorf("reasons = %q, want %q", result.Reasons, want)
+			}
+			if caveats, ok := get(c, "caveats"); ok {
+				data, _ := json.Marshal(result.Caveats)
+				var got map[string]any
+				_ = json.Unmarshal(data, &got)
+				obj, _ := asObject(caveats)
+				for _, key := range []string{"spend_usd_per_month", "max_output_tokens"} {
+					want, _ := obj.Get(key)
+					if !reflect.DeepEqual(got[key], want) {
+						t.Errorf("caveat %s = %v, want %v", key, got[key], want)
+					}
+				}
 			}
 		})
 	}

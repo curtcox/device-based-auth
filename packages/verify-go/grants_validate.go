@@ -70,6 +70,9 @@ func ValidateGrant(grant any, path string) []string {
 		if spend, ok := get(limits, "spend_usd_per_month"); ok && !(isFinite(spend) && spend.(float64) >= 0 && spend.(float64) <= 1e6) {
 			errs = append(errs, path+".limits.spend_usd_per_month must be a number from 0 to 1,000,000")
 		}
+		if output, ok := get(limits, "max_output_tokens"); ok && !(isSafeInteger(output) && output.(float64) >= 1 && output.(float64) <= 64000) {
+			errs = append(errs, path+".limits.max_output_tokens must be an integer from 1 to 64,000")
+		}
 	}
 	if require, ok := g.Get("require"); ok && checkKeys(require, requireKeys, path+".require", &errs) {
 		for _, key := range []string{"online", "step_up", "verified_boot"} {

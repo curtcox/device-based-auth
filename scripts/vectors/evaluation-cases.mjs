@@ -20,6 +20,9 @@ const TEAM_ONLY = { gates: { require: true, kinds: ['group'] } };
 const DROID = { format: 'android-key', security_level: 'strongbox', verified_boot: 'verified', device_locked: true, app_id: DROID_APP };
 
 export const cases = [
+  ['output token limit is an audience caveat', [{ actions: W, limits: { max_output_tokens: 64000, spend_usd_per_month: 1 } }], ctx(), true, 0, [[]], { max_output_tokens: 64000, spend_usd_per_month: 1 }],
+  ['one output token is valid', [{ actions: W, limits: { max_output_tokens: 1 } }], ctx(), true, 0, [[]], { max_output_tokens: 1 }],
+  ...[0, -1, 64001, 1.5, '100', null, true].map(value => [`invalid output token limit ${JSON.stringify(value)}`, [{ actions: W, limits: { max_output_tokens: value } }], ctx(), false, null, [['invalid_grant']], {}]),
   ['joined-view service read allows', [{ actions: ['hashbin:balance:read'] }], ctx({ action: 'hashbin:balance:read', svc: 'joined-view' }), true, 0, [[]]],
   ['joined-view service cannot publish', [{ actions: ['hashbin:balance:read'] }], ctx({ svc: 'joined-view' }), false, null, [['action_not_granted']]],
   ['empty grant list denies', [], ctx(), false, null, []],
@@ -139,4 +142,4 @@ export const cases = [
   ['all failing reasons are reported', [{ actions: ['x:y'], resources: ['other'] }], ctx(), false, null, [['action_not_granted', 'resource_not_granted']]],
   ...netCases,
   ...orgCases
-].map(([name, grants, context, allow, grant_index, reasons]) => ({ name, grants, context, expected: { allow, grant_index, reasons } }));
+].map(([name, grants, context, allow, grant_index, reasons, caveats]) => ({ name, grants, context, expected: { allow, grant_index, reasons }, ...(caveats ? { caveats } : {}) }));

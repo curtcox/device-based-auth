@@ -392,3 +392,15 @@ Entries from 2026-11-29 (wave 0 and the start of wave 1) are in
   same run's other jobs to pass. No account, deposit, video, live result or submission is
   fabricated by packaging. **Left:** owner/vendor account setup, video and actual live review
   results; Microsoft OAuth registration and authenticated package rules; publication/listings.
+
+- **2026-12-02, broker output limits (VX10).** Device grants can carry
+  `limits.max_output_tokens` (1–64,000), validated and returned as an audience caveat by all three
+  verifiers and online authorization. The broker checks Claude's `max_tokens`, OpenAI's
+  `max_output_tokens` and Gemini's `generationConfig.maxOutputTokens` before any fee, link exchange
+  or model request; an excess is a free 403 `output_limit_exceeded`. Only grants permitting the
+  requested output contribute a spending allowance, so a short-answer grant with unlimited spend
+  cannot fund a long answer allowed by a different, budgeted grant. Dashboard-device grants obey
+  the same cap. Background-response reads and Managed Agents session operations have no requested
+  model-output count; this limit does not control an agent's internal calls. Older verifiers fail
+  closed on the new field. Server tools remain off; tool permissions and payer restrictions are
+  still separate VX10 work, and operator payers still wait on registrations.

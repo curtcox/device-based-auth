@@ -31,12 +31,17 @@ export async function recordLinkResult(env, auth, paid, response) {
  * `limits.spend_usd_per_month` to the audience (evaluation.md §3.5), and on devicebasedauth.org the
  * broker is that audience: a cronly job's credential, for one, always carries a finite budget. When
  * several grants allow the call the most generous one applies, and one without a cap means none.
+ * When a request names its output count, only grants permitting that count contribute spend.
  */
-export function requireModelGrant(auth, family, model) {
-  const usable = auth.device?.dba ? deviceGrants(auth, `dba:${BROKER_SCOPE}`, brokerResource(family, model)).concat(deviceGrants(auth, 'dba:session')) : [];
+export function requireModelGrant(auth, family, model, maxOutputTokens) {
+  let usable = auth.device?.dba ? deviceGrants(auth, `dba:${BROKER_SCOPE}`, brokerResource(family, model)).concat(deviceGrants(auth, 'dba:session')) : [];
   if (!canAccess(auth, BROKER_SCOPE)) {
     assert(auth.device?.dba, 'insufficient_scope', `Credential does not allow this operation (scope ${BROKER_SCOPE})`, 403);
     assert(usable.length, 'model_not_granted', `This credential may not call ${brokerResource(family, model)}; its grant's resources name the models it may use`, 403);
+  }
+  if (usable.length && maxOutputTokens !== undefined) {
+    usable = usable.filter(grant => grant.limits?.max_output_tokens === undefined || maxOutputTokens <= grant.limits.max_output_tokens);
+    assert(usable.length, 'output_limit_exceeded', 'The requested output tokens exceed every matching grant\'s limits.max_output_tokens', 403);
   }
   if (!usable.length || usable.some(grant => grant.limits?.spend_usd_per_month === undefined)) return null;
   return { cid: auth.device.payload.cid, limit_microdollars: Math.round(Math.max(...usable.map(grant => grant.limits.spend_usd_per_month)) * 1e6) };
@@ -62,7 +67,7 @@ export async function brokerCall(route, request, env, auth) {
   let input;
   try { input = JSON.parse(text); } catch { assert(false, 'invalid_json', 'The body is not valid JSON'); }
   const { model, link, body } = cleanBrokerRequest(family, input);
-  const cap = requireModelGrant(auth, family, model);
+  const cap = requireModelGrant(auth, family, model, FAMILIES[family].maxTokens(body));
   let paid = await rpc(env.ACCOUNTS, auth.account, 'broker-token', { family, link, price: price('broker_fee'), ...(cap ? { credential_cap: cap } : {}) });
   const spec = FAMILIES[family].routes[paid.provider];
   const prepare = FAMILIES[family].prepare;

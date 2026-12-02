@@ -2,6 +2,260 @@
   "description": "Grant evaluation conformance vectors. context.now is in seconds; reasons are listed per grant.",
   "cases": [
     {
+      "name": "output token limit is an audience caveat",
+      "grants": [
+        {
+          "actions": [
+            "hashbin:content:write"
+          ],
+          "limits": {
+            "max_output_tokens": 64000,
+            "spend_usd_per_month": 1
+          }
+        }
+      ],
+      "context": {
+        "now": 1795014000,
+        "action": "hashbin:content:write",
+        "resource": "doc-1"
+      },
+      "expected": {
+        "allow": true,
+        "grant_index": 0,
+        "reasons": [
+          []
+        ]
+      },
+      "caveats": {
+        "max_output_tokens": 64000,
+        "spend_usd_per_month": 1
+      }
+    },
+    {
+      "name": "one output token is valid",
+      "grants": [
+        {
+          "actions": [
+            "hashbin:content:write"
+          ],
+          "limits": {
+            "max_output_tokens": 1
+          }
+        }
+      ],
+      "context": {
+        "now": 1795014000,
+        "action": "hashbin:content:write",
+        "resource": "doc-1"
+      },
+      "expected": {
+        "allow": true,
+        "grant_index": 0,
+        "reasons": [
+          []
+        ]
+      },
+      "caveats": {
+        "max_output_tokens": 1
+      }
+    },
+    {
+      "name": "invalid output token limit 0",
+      "grants": [
+        {
+          "actions": [
+            "hashbin:content:write"
+          ],
+          "limits": {
+            "max_output_tokens": 0
+          }
+        }
+      ],
+      "context": {
+        "now": 1795014000,
+        "action": "hashbin:content:write",
+        "resource": "doc-1"
+      },
+      "expected": {
+        "allow": false,
+        "grant_index": null,
+        "reasons": [
+          [
+            "invalid_grant"
+          ]
+        ]
+      },
+      "caveats": {}
+    },
+    {
+      "name": "invalid output token limit -1",
+      "grants": [
+        {
+          "actions": [
+            "hashbin:content:write"
+          ],
+          "limits": {
+            "max_output_tokens": -1
+          }
+        }
+      ],
+      "context": {
+        "now": 1795014000,
+        "action": "hashbin:content:write",
+        "resource": "doc-1"
+      },
+      "expected": {
+        "allow": false,
+        "grant_index": null,
+        "reasons": [
+          [
+            "invalid_grant"
+          ]
+        ]
+      },
+      "caveats": {}
+    },
+    {
+      "name": "invalid output token limit 64001",
+      "grants": [
+        {
+          "actions": [
+            "hashbin:content:write"
+          ],
+          "limits": {
+            "max_output_tokens": 64001
+          }
+        }
+      ],
+      "context": {
+        "now": 1795014000,
+        "action": "hashbin:content:write",
+        "resource": "doc-1"
+      },
+      "expected": {
+        "allow": false,
+        "grant_index": null,
+        "reasons": [
+          [
+            "invalid_grant"
+          ]
+        ]
+      },
+      "caveats": {}
+    },
+    {
+      "name": "invalid output token limit 1.5",
+      "grants": [
+        {
+          "actions": [
+            "hashbin:content:write"
+          ],
+          "limits": {
+            "max_output_tokens": 1.5
+          }
+        }
+      ],
+      "context": {
+        "now": 1795014000,
+        "action": "hashbin:content:write",
+        "resource": "doc-1"
+      },
+      "expected": {
+        "allow": false,
+        "grant_index": null,
+        "reasons": [
+          [
+            "invalid_grant"
+          ]
+        ]
+      },
+      "caveats": {}
+    },
+    {
+      "name": "invalid output token limit \"100\"",
+      "grants": [
+        {
+          "actions": [
+            "hashbin:content:write"
+          ],
+          "limits": {
+            "max_output_tokens": "100"
+          }
+        }
+      ],
+      "context": {
+        "now": 1795014000,
+        "action": "hashbin:content:write",
+        "resource": "doc-1"
+      },
+      "expected": {
+        "allow": false,
+        "grant_index": null,
+        "reasons": [
+          [
+            "invalid_grant"
+          ]
+        ]
+      },
+      "caveats": {}
+    },
+    {
+      "name": "invalid output token limit null",
+      "grants": [
+        {
+          "actions": [
+            "hashbin:content:write"
+          ],
+          "limits": {
+            "max_output_tokens": null
+          }
+        }
+      ],
+      "context": {
+        "now": 1795014000,
+        "action": "hashbin:content:write",
+        "resource": "doc-1"
+      },
+      "expected": {
+        "allow": false,
+        "grant_index": null,
+        "reasons": [
+          [
+            "invalid_grant"
+          ]
+        ]
+      },
+      "caveats": {}
+    },
+    {
+      "name": "invalid output token limit true",
+      "grants": [
+        {
+          "actions": [
+            "hashbin:content:write"
+          ],
+          "limits": {
+            "max_output_tokens": true
+          }
+        }
+      ],
+      "context": {
+        "now": 1795014000,
+        "action": "hashbin:content:write",
+        "resource": "doc-1"
+      },
+      "expected": {
+        "allow": false,
+        "grant_index": null,
+        "reasons": [
+          [
+            "invalid_grant"
+          ]
+        ]
+      },
+      "caveats": {}
+    },
+    {
       "name": "joined-view service read allows",
       "grants": [
         {

@@ -36,7 +36,7 @@ var (
 	windowKeys    = keySet("days", "from", "to")
 	whereKeys     = keySet("source", "countries", "regions", "areas", "networks")
 	areaKeys      = keySet("lat", "lon", "radius_m")
-	limitKeys     = keySet("uses", "spend_usd_per_month")
+	limitKeys     = keySet("uses", "spend_usd_per_month", "max_output_tokens")
 	usesKeys      = keySet("count", "per")
 	requireKeys   = keySet("online", "step_up", "attestation", "verified_boot", "app_ids", "gates", "gates_reuse_s", "confirmation")
 	gateEntryKeys = keySet("any", "timeout_s", "on_timeout")
@@ -191,6 +191,7 @@ type GrantResult struct {
 // Caveats are conditions the audience enforces itself after an allow.
 type Caveats struct {
 	SpendUSDPerMonth *float64 `json:"spend_usd_per_month,omitempty"`
+	MaxOutputTokens  *float64 `json:"max_output_tokens,omitempty"`
 }
 
 // Result is the decision over a grant list (the JavaScript evaluateGrants result).
@@ -485,6 +486,11 @@ func EvaluateGrants(grants any, ctx Context) Result {
 		if spend, ok := get(limits, "spend_usd_per_month"); ok {
 			if f, isNum := spend.(float64); isNum {
 				result.Caveats.SpendUSDPerMonth = &f
+			}
+		}
+		if output, ok := get(limits, "max_output_tokens"); ok {
+			if f, isNum := output.(float64); isNum {
+				result.Caveats.MaxOutputTokens = &f
 			}
 		}
 	}

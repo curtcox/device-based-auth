@@ -46,6 +46,8 @@ def _evaluation_test(case):
     def test(self):
         result = evaluate_grants(case["grants"], case["context"])
         self.assertEqual({"allow": result["allow"], "grant_index": result["grant_index"], "reasons": result["reasons"]}, case["expected"])
+        if "caveats" in case:
+            self.assertEqual(result["caveats"], case["caveats"])
     return test
 
 

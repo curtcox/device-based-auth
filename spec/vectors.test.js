@@ -9,6 +9,7 @@ describe('evaluation vectors', () => {
   for (const c of evaluation.cases) it(c.name, () => {
     const result = evaluateGrants(c.grants, c.context);
     expect({ allow: result.allow, grant_index: result.grant_index, reasons: result.reasons }).toEqual(c.expected);
+    if (c.caveats) expect(result.caveats).toEqual(c.caveats);
   });
 });
 

@@ -6,6 +6,7 @@ import { ORIGIN } from '../test-utils/env.js';
 import { price, passesFloor } from './utils/pricing.js';
 import { OPERATIONS } from './utils/cost-policy.js';
 import { chooseLink, cleanBrokerRequest } from './services/broker.js';
+import { requireModelGrant } from './api/broker.js';
 
 // STATUS B17 VX10: the model broker's core with the link payer, against the fake STS (VX14) and a
 // fake Anthropic Messages endpoint.
@@ -194,6 +195,54 @@ describe('model broker (VX10)', () => {
     const cred = await storage.get(`cred:${cid}`);
     await storage.put(`cred:${cid}`, { ...cred, broker_spend: { ...cred.broker_spend, month: '2000-01' } });
     expect((await asDevice()).status).toBe(200);
+  });
+
+  it.each([
+    ['claude', '/api/v1/claude/messages', message, { ...message, max_tokens: 101 }],
+    ['openai', '/api/v1/openai/responses', { model: 'gpt-5-mini', max_output_tokens: 100, input: 'hi' }, { model: 'gpt-5-mini', max_output_tokens: 101, input: 'hi' }],
+    ['gemini', '/api/v1/gemini/generate', { model: 'gemini-2.5-flash', generationConfig: { maxOutputTokens: 100 }, contents: [] }, { model: 'gemini-2.5-flash', generationConfig: { maxOutputTokens: 101 }, contents: [] }]
+  ])('enforces the %s output cap before charging, exchanging or forwarding', async (family, path, body, oversized) => {
+    const config = {
+      claude: { provider: 'anthropic', target: { organization_id: 'org_abcd' } },
+      openai: { provider: 'openai', target: { identity_provider_id: 'idp_abcd', service_account_id: 'svc_abcd' } },
+      gemini: { provider: 'google', kinds: ['vertex'], target: { project_number: '123456789012', pool_id: 'dba-pool', provider_id: 'dba-provider', project_id: 'my-project', region: 'us-east5' } }
+    }[family];
+    const link = (await call(env, 'POST', '/api/v1/links', { auth: 'alice', body: { name: family, ...config } })).body;
+    sts.rules.push({ provider: config.provider, exact: link.setup.subject });
+    expect((await call(env, 'POST', `/api/v1/links/${link.id}/verify`, { auth: 'alice' })).body.status).toBe('live');
+    const device = await newDevice();
+    const credential = (await enroll(env, 'alice', device, { aud: ['devicebasedauth.org'], grants: [{ actions: ['dba:models:invoke'], resources: [`${family}/*`], limits: { max_output_tokens: 100 } }] })).approve.body.credential;
+    const asDevice = async input => {
+      for (let nonce = null, i = 0; ; i++) {
+        const answer = await call(env, 'POST', path, { headers: await device.headers('POST', path, credential, nonce), body: input });
+        nonce = answer.headers.get('DPoP-Nonce');
+        if (!(answer.status === 401 && nonce && i < 3)) return answer;
+      }
+    };
+    const before = await balance('alice');
+    const exchanges = sts.calls.length;
+    expect(await asDevice(oversized)).toMatchObject({ status: 403, body: { code: 'output_limit_exceeded' } });
+    expect(sts.calls).toHaveLength(exchanges);
+    expect(vendorCalls).toHaveLength(0);
+    expect(await balance('alice')).toBe(before);
+    expect((await asDevice(body)).status).toBe(200);
+    expect(vendorCalls).toHaveLength(1);
+    expect(await balance('alice')).toBe(before - price('broker_fee'));
+  });
+
+  it('uses one complete matching grant for output and monthly caps, including dashboard-device grants', () => {
+    const grant = (max, spend, actions = ['dba:models:invoke']) => ({ actions, limits: { max_output_tokens: max, ...(spend !== undefined ? { spend_usd_per_month: spend } : {}) } });
+    const auth = grants => ({ device: { dba: true, payload: { cid: 'crd_test0001', grants } } });
+    const check = grants => requireModelGrant(auth(grants), 'claude', message.model, 100);
+    // An unlimited monthly grant for short answers cannot pay for a longer answer.
+    expect(check([grant(50), grant(100, 0.01)])).toEqual({ cid: 'crd_test0001', limit_microdollars: 10_000 });
+    expect(check([grant(100, 0.01), grant(200, 0.02)])).toEqual({ cid: 'crd_test0001', limit_microdollars: 20_000 });
+    expect(check([grant(100, 0.01), grant(200)])).toBeNull();
+    expect(check([grant(undefined, 0.01)])).toEqual({ cid: 'crd_test0001', limit_microdollars: 10_000 });
+    expect(() => check([grant(50, undefined, ['dba:session'])])).toThrow(/output tokens exceed/);
+    expect(() => check([grant(50), { ...grant(200), resources: ['openai/*'] }])).toThrow(/output tokens exceed/);
+    expect(() => check([grant(50), { ...grant(200), when: { not_after: 1 } }])).toThrow(/output tokens exceed/);
+    expect(() => check([grant(50), { ...grant(200), require: { online: true, step_up: true } }])).toThrow(/output tokens exceed/);
   });
 
   it('maps vendor errors to the VX1 shape; the fee stands', async () => {

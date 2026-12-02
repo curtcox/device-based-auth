@@ -25,6 +25,14 @@ async function askWithDevice(device, credential, action = 'hashbin:content:write
 const askWithToken = async (token, action = 'hashbin:content:write') =>
   (await call(env, 'POST', '/api/v1/authorize', { auth: `ApiKey ${verifierKey}`, body: { credential: token, audience: 'hashbin.org', action } })).body;
 
+it('returns the chosen grant\'s output and spending caveats through online authorization', async () => {
+  const device = await newDevice();
+  const limits = { max_output_tokens: 100, spend_usd_per_month: 0.01 };
+  const credential = (await enroll(env, 'alice', device, { aud: ['hashbin.org'], grants: [{ actions: ['hashbin:uploads:read'] }, { actions: ['hashbin:content:write'], limits }] })).approve.body.credential;
+  expect(await askWithDevice(device, credential)).toMatchObject({ allow: true, grant_index: 1, caveats: limits });
+  expect(await askWithDevice(device, credential, 'hashbin:uploads:read')).toMatchObject({ allow: true, grant_index: 0, caveats: {} });
+});
+
 describe('usage limits through delegation', () => {
   it('makes a delegate spend its parent\'s counter', async () => {
     const limited = { actions: ['hashbin:content:write'], limits: { uses: { count: 2, per: 'day' } } };

@@ -25,7 +25,7 @@ const WHEN_KEYS = new Set(['tz', 'windows', 'not_before', 'not_after']);
 const WINDOW_KEYS = new Set(['days', 'from', 'to']);
 const WHERE_KEYS = new Set(['source', 'countries', 'regions', 'areas', 'networks']);
 const AREA_KEYS = new Set(['lat', 'lon', 'radius_m']);
-const LIMIT_KEYS = new Set(['uses', 'spend_usd_per_month']);
+const LIMIT_KEYS = new Set(['uses', 'spend_usd_per_month', 'max_output_tokens']);
 const USES_KEYS = new Set(['count', 'per']);
 const REQUIRE_KEYS = new Set(['online', 'step_up', 'attestation', 'verified_boot', 'app_ids', 'gates', 'gates_reuse_s', 'confirmation', 'subject', ...ORG_REQUIRE_KEYS]);
 const GATE_ENTRY_KEYS = new Set(['any', 'timeout_s', 'on_timeout']);
@@ -146,6 +146,7 @@ export function validateGrant(grant, path = 'grant') {
       if (!USE_PERIODS.includes(uses.per)) errors.push(`${path}.limits.uses.per must be one of ${USE_PERIODS.join(', ')}`);
     }
     if (spend !== undefined && !(Number.isFinite(spend) && spend >= 0 && spend <= 1e6)) errors.push(`${path}.limits.spend_usd_per_month must be a number from 0 to 1,000,000`);
+    if (grant.limits.max_output_tokens !== undefined && !(Number.isSafeInteger(grant.limits.max_output_tokens) && grant.limits.max_output_tokens >= 1 && grant.limits.max_output_tokens <= 64_000)) errors.push(`${path}.limits.max_output_tokens must be an integer from 1 to 64,000`);
   }
   if (grant.require !== undefined && checkKeys(grant.require, REQUIRE_KEYS, `${path}.require`, errors)) {
     for (const key of ['online', 'step_up', 'verified_boot']) if (grant.require[key] !== undefined && typeof grant.require[key] !== 'boolean') errors.push(`${path}.require.${key} must be true or false`);
@@ -346,7 +347,7 @@ export function evaluateGrants(grants, context) {
     allow: index >= 0, grant_index: index >= 0 ? index : null,
     grant: index >= 0 ? grants[index] : null,
     online: index >= 0 ? results[index].online : {},
-    caveats: index >= 0 && grants[index].limits?.spend_usd_per_month !== undefined ? { spend_usd_per_month: grants[index].limits.spend_usd_per_month } : {},
+    caveats: index >= 0 ? Object.fromEntries(['spend_usd_per_month', 'max_output_tokens'].filter(k => grants[index].limits?.[k] !== undefined).map(k => [k, grants[index].limits[k]])) : {},
     reasons: results.map(r => r.reasons), online_required: onlineRequired, results
   };
 }
@@ -442,6 +443,7 @@ export function describeGrant(grant) {
   const uses = grant.limits?.uses;
   if (uses) parts.push(uses.per === 'total' ? `at most ${uses.count} time${uses.count === 1 ? '' : 's'} in total` : `at most ${uses.count} time${uses.count === 1 ? '' : 's'} per ${uses.per}`);
   if (grant.limits?.spend_usd_per_month !== undefined) parts.push(`spending at most $${grant.limits.spend_usd_per_month.toFixed(2)} per month`);
+  if (grant.limits?.max_output_tokens !== undefined) parts.push(`at most ${grant.limits.max_output_tokens} output tokens per model call`);
   if (grant.require?.attestation === 'strongbox') parts.push('only with a key attested to be in a StrongBox secure element');
   else if (grant.require?.attestation === 'hardware') parts.push('only with a key attested to be in secure hardware');
   if (Array.isArray(grant.require?.app_ids)) parts.push(`only from the attested app${grant.require.app_ids.length > 1 ? 's' : ''} ${grant.require.app_ids.map(describeAppId).join(', ')}`);

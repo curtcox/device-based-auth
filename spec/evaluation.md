@@ -103,6 +103,15 @@ honest as the device. See the master plan §3.5.
 - `spend_usd_per_month` (a number 0–1 000 000) — not checked by the evaluator. It is returned as a **caveat** for the
   audience to enforce on its own spending (e.g. hashbin's monthly spend limit; devicebasedauth.org
   counts the model broker's fees against it, `credential_budget_reached`).
+- `max_output_tokens` (an integer 1–64 000) — returned as a **caveat** for model-serving
+  audiences to enforce per call. DBA checks the requested `max_tokens` (Claude),
+  `max_output_tokens` (OpenAI) or `generationConfig.maxOutputTokens` (Gemini) before charging or
+  exchanging a link token; an excess is a free 403 `output_limit_exceeded`. The request must fit
+  one otherwise usable grant in full: only grants whose output cap allows it contribute a monthly
+  spending allowance. An absent cap imposes no extra output limit. Existing background-response
+  and Managed Agents session reads have no requested output count, so this caveat does not cap
+  those reads or an agent's internally chosen model calls. Older verifiers reject the unknown
+  limit (fail closed); update them before using credentials that carry it.
 
 ### 3.6 `require`
 
