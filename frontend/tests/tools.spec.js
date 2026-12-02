@@ -100,7 +100,8 @@ test('the grant builder produces valid JSON, a CLI command and an SDK snippet', 
   await expect(page.locator('#problems')).toContainText('max_output_tokens must be an integer from 1 to 64,000');
   await page.getByLabel('Output tokens per model call').fill('');
   await expect(page.locator('#validation')).toContainText('Valid grant');
-  expect(JSON.parse(await page.locator('#grant-json').textContent()).limits).toEqual({ spend_usd_per_month: 3 });
+  // Clearing the output limit drops only that limit; the payers, links and tools set above stay.
+  expect(JSON.parse(await page.locator('#grant-json').textContent()).limits).toEqual({ spend_usd_per_month: 3, payers: ['linked', 'link'], links: ['lnk_0123456789ABCDEF'], tools: ['function:calc', 'web_search'] });
   await page.getByLabel(/Countries/).fill('usa');
   await expect(page.locator('#problems')).toContainText('ISO 3166-1');
 });
