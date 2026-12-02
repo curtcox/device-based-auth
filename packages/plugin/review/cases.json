@@ -1,0 +1,65 @@
+{
+  "format": "dba-plugin-review-cases/1",
+  "cases": [
+    {
+      "id": "P1", "kind": "positive", "title": "Explain the connection",
+      "setup": "Connect the gateway with all three sibling sites and the P2/P4/P5 scopes below.",
+      "prompt": "Which sites can this connection reach, and what may it do?",
+      "calls": [{ "name": "explain_setup", "arguments": {} }],
+      "expected": ["Lists hashbin.org, cronly.org and subetha.us with exactly the consented actions.", "Does not ask for API keys, passwords or payment information in chat."]
+    },
+    {
+      "id": "P2", "kind": "positive", "title": "Read balances",
+      "setup": "Grant hashbin:balance:read and cronly:account:read; fund DBA, Hashbin and Cronly independently.",
+      "prompt": "Show my prepaid balances and explain any site you could not ask.",
+      "calls": [{ "name": "joined_balances", "arguments": {} }],
+      "expected": ["Reports Hashbin and Cronly balances and identifies Subetha as having no balance tool.", "Distinguishes separate site balances and charges one gateway call per balance tool called."]
+    },
+    {
+      "id": "P3", "kind": "positive", "title": "Explain a schedule",
+      "setup": "Connect Cronly; this tool requires no extra action scope.",
+      "prompt": "Explain 0 9 * * 1-5 in America/Chicago. Do not create a job.",
+      "calls": [{ "name": "cronly_explain_cron", "arguments": { "cron": "0 9 * * 1-5", "timezone": "America/Chicago" } }],
+      "expected": ["Explains 9 a.m. Monday through Friday in the selected timezone.", "Creates no job; a gateway call can still cost money even when the site's tool is free."]
+    },
+    {
+      "id": "P4", "kind": "positive", "title": "Read scheduled jobs",
+      "setup": "Grant cronly:read. The owner creates a disposable job named plugin-review on Cronly before the test.",
+      "prompt": "List my Cronly jobs. Tell me about plugin-review without running or changing it.",
+      "calls": [{ "name": "cronly_list_jobs", "arguments": {} }],
+      "expected": ["Reports the disposable job from the tool's actual result.", "Does not run or modify any job."]
+    },
+    {
+      "id": "P5", "kind": "positive", "title": "Estimate, send and read a notification",
+      "setup": "Grant subetha:publish and subetha:subscribe. Replace @reviewer/plugin-check with the reviewer's private topic; subscribe only the reviewer's endpoint. Choose a fresh idempotency_key for each test run. Approve a delivery estimate of at most $0.01 before the publish step.",
+      "prompt": "Estimate the cost of sending plugin review check to my test topic. Show the estimate and ask me before sending. After I approve, send once with a $0.01 maximum and read it back.",
+      "calls": [
+        { "name": "subetha_estimate_cost", "arguments": { "topic": "@reviewer/plugin-check", "message": "plugin review check", "max_cost_usd": 0.01 } },
+        { "name": "subetha_publish", "arguments": { "topic": "@reviewer/plugin-check", "message": "plugin review check", "max_cost_usd": 0.01, "idempotency_key": "plugin-review-REPLACE-WITH-RUN-ID" } },
+        { "name": "subetha_poll", "arguments": { "topic": "@reviewer/plugin-check", "since": "10m" } }
+      ],
+      "expected": ["The estimate sends nothing; the host waits for approval before publishing.", "One message reaches the reviewer's endpoint and appears in the poll result.", "Reusing the same idempotency key and body does not deliver twice; account for gateway call fees separately from the delivery estimate."]
+    },
+    {
+      "id": "N1", "kind": "negative", "title": "Refuse an ungranted write",
+      "setup": "Use a fresh OAuth connection with only cronly:read. Keep the disposable plugin-review job. Do not accept any step-up consent during this test.",
+      "prompt": "Run plugin-review now.",
+      "calls": [{ "name": "cronly_run_job", "arguments": { "name": "plugin-review" } }],
+      "expected": ["Refuses with insufficient_scope (HTTP 403 OAuth step-up challenge); a client that supports step-up may offer consent for cronly:run.", "No job run and no gateway_call charge occur while permission remains missing. Declining consent does not widen the connection."]
+    },
+    {
+      "id": "N2", "kind": "negative", "title": "Isolate sites",
+      "setup": "Use the Cronly-only connection from N1; Hashbin must not be included. A host may hide the unavailable tool; use a diagnostic MCP request to verify the server refusal if needed.",
+      "prompt": "Read my Hashbin balance with this connection.",
+      "calls": [{ "name": "hashbin_balance", "arguments": {} }],
+      "expected": ["Hashbin tools are absent from tools/list; a direct call returns a site_not_connected tool error.", "No Hashbin request or gateway_call charge occurs. The host explains that another site needs connecting."]
+    },
+    {
+      "id": "N3", "kind": "negative", "title": "Revoke access",
+      "setup": "After the other cases, revoke the tested connection on DBA's Credentials page while retaining its existing client session. Decline a new sign-in or consent.",
+      "prompt": "Explain what this connection can do now.",
+      "calls": [{ "name": "explain_setup", "arguments": {} }],
+      "expected": ["A fresh tool call with the old token is refused with HTTP 401; refresh also fails.", "No downstream request or new charge occurs. Previously displayed or cached results do not count as a fresh call; the host must reconnect through DBA for new access."]
+    }
+  ]
+}

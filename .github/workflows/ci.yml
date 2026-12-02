@@ -55,6 +55,14 @@ jobs:
           DBA_CLAUDE_BIN: ${{ runner.temp }}/dba-plugin-hosts/node_modules/.bin/claude
           DBA_GEMINI_BIN: ${{ runner.temp }}/dba-plugin-hosts/node_modules/.bin/gemini
           DBA_ATK_BIN: ${{ runner.temp }}/dba-plugin-hosts/node_modules/.bin/atk
+      - run: npm run package:plugins
+      - uses: actions/upload-artifact@v7
+        with:
+          name: plugin-review-${{ github.sha }}
+          path: build-reports/plugins/
+          if-no-files-found: error
+          retention-days: 14
+          compression-level: 0
   joined-stack:
     runs-on: ubuntu-24.04
     timeout-minutes: 15

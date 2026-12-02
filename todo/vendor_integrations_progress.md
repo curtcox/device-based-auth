@@ -379,3 +379,16 @@ Entries from 2026-11-29 (wave 0 and the start of wave 1) are in
   `build-reports/plugins/<version>/`; the inventory names pending live/vendor checks and the
   Microsoft OAuth placeholder. **Left:** the common directory review cases and account/video
   handoff, followed by the existing live checks and vendor registrations before listing.
+
+- **2026-12-02, shared directory review kit (VX8/VX14).** The package command now includes
+  five positive and three negative workflows, checked against the actual gateway tool schemas,
+  plus a handoff for a dedicated funded reviewer account, private fixtures, a video and cleanup.
+  Source legal/support URLs are copied into the review metadata. The read-only cases stay
+  read-only; the notification case requires an estimate and approval before delivery with a
+  $0.01 ceiling (gateway/read fees separate). Negative cases cover missing scope, unconnected
+  sites and revocation. An editable evidence template starts all eight cases as `not_run` for
+  each host; the original cases and instructions are checksummed separately. CI uploads the
+  bundles only after native host checks, retained for 14 days; the handoff also requires the
+  same run's other jobs to pass. No account, deposit, video, live result or submission is
+  fabricated by packaging. **Left:** owner/vendor account setup, video and actual live review
+  results; Microsoft OAuth registration and authenticated package rules; publication/listings.

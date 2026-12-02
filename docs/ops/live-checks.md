@@ -179,6 +179,13 @@ now.
 
 ### Plugin validation before listing (VX8)
 
+`npm run package:plugins` prepares the common review handoff, five positive and three negative
+cases, per-host ZIPs and SHA-256 inventory under `build-reports/plugins/<version>/`. CI uploads
+the same bundle as `plugin-review-<commit>` after the native-host checks; choose a run whose
+other required jobs passed too. Follow [the reviewer checklist](../../packages/plugin/review/README.md)
+for account funding, fixtures, live results, video and cleanup. `results.json` starts with every
+host outcome `not_run`; packaging and CI do not create reviewer accounts or claim live validation.
+
 The OpenAI plugin/MCP schemas run offline in `npm test`. After regenerating the builds, run
 `claude plugin validate packages/plugin/dist/claude --strict --json` and inspect both `success`
 and `directory.findings` (directory warnings can exist even when `success` is true). The

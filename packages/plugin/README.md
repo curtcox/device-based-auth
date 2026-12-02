@@ -25,6 +25,14 @@ The inventory records pending live checks and whether Microsoft's OAuth referenc
 source placeholder. Packaging does not publish, fund a reviewer account, or establish readiness
 for directory submission. Run the checks below on the same source before distributing it.
 
+The same command includes a [shared reviewer handoff](review/README.md): `review.json` carries
+five positive and three negative workflows with current tool arguments and source URLs;
+`review.md` covers the dedicated account, test fixtures, video and cleanup. Their hashes are in
+the inventory. `results.json` is a separate editable evidence template, with every host/case
+explicitly `not_run`. Keep reviewer credentials in the vendor's private review channel.
+CI's `plugin-hosts` job uploads the bundle as `plugin-review-<commit>` after its native checks
+pass, retained for 14 days. Check the same run's other jobs before using it for review.
+
 | Build | Contents | Install |
 |-------|----------|---------|
 | `dist/claude/` | `.claude-plugin/plugin.json`, `.mcp.json` with only the gateway `/mcp/all`, skills | `claude plugin install` from a marketplace or directory; servers sign in with OAuth through devicebasedauth.org |
