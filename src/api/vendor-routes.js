@@ -112,6 +112,12 @@ export const VENDOR_ROUTES = [
   { method: 'GET', path: `${V1}/microsoft/installations`, access: SESSION, handler: 'provider-installs', provider: 'microsoft' },
   { method: 'POST', path: `${V1}/microsoft/installations`, access: SESSION, handler: 'provider-installs', provider: 'microsoft' },
   { method: 'DELETE', path: `${V1}/microsoft/installations/:id`, access: SESSION, handler: 'provider-installs', provider: 'microsoft' },
+  // VX4(a) watch routes — Graph change notifications (STATUS B15 MS4). The receipts are public.
+  { method: 'GET', path: `${V1}/microsoft/routes`, access: SESSION, handler: 'provider-routes', provider: 'microsoft' },
+  { method: 'POST', path: `${V1}/microsoft/routes`, access: SESSION, handler: 'provider-routes', provider: 'microsoft', billable: 'trust_change', d37: true },
+  { method: 'DELETE', path: `${V1}/microsoft/routes/:id`, access: SESSION, handler: 'provider-routes', provider: 'microsoft' },
+  { method: 'POST', path: `${V1}/microsoft/notifications/:ref`, access: PUBLIC, handler: 'provider-watch', provider: 'microsoft', free: true },
+  { method: 'POST', path: `${V1}/microsoft/lifecycle/:ref`, access: PUBLIC, handler: 'provider-watch-lifecycle', provider: 'microsoft', free: true },
   { method: 'POST', path: `${V1}/microsoft/token`, access: AUTHENTICATED, handler: 'provider-token', provider: 'microsoft', billable: 'provider_token', d37: true },
   { method: 'GET', path: `${V1}/microsoft/proxy/*path`, access: AUTHENTICATED, handler: 'provider-proxy', provider: 'microsoft', billable: 'provider_proxy', d37: true },
   { method: 'POST', path: `${V1}/microsoft/proxy/*path`, access: AUTHENTICATED, handler: 'provider-proxy', provider: 'microsoft', billable: 'provider_proxy', d37: true },
@@ -123,6 +129,11 @@ export const VENDOR_ROUTES = [
   { method: 'GET', path: `${V1}/google/installations`, access: SESSION, handler: 'provider-installs', provider: 'google' },
   { method: 'POST', path: `${V1}/google/installations`, access: SESSION, handler: 'provider-installs', provider: 'google' },
   { method: 'DELETE', path: `${V1}/google/installations/:id`, access: SESSION, handler: 'provider-installs', provider: 'google' },
+  // VX4(a) watch routes — Calendar and Drive push channels (STATUS B16 GO4). The receipt is public.
+  { method: 'GET', path: `${V1}/google/routes`, access: SESSION, handler: 'provider-routes', provider: 'google' },
+  { method: 'POST', path: `${V1}/google/routes`, access: SESSION, handler: 'provider-routes', provider: 'google', billable: 'trust_change', d37: true },
+  { method: 'DELETE', path: `${V1}/google/routes/:id`, access: SESSION, handler: 'provider-routes', provider: 'google' },
+  { method: 'POST', path: `${V1}/google/channels/:ref`, access: PUBLIC, handler: 'provider-watch', provider: 'google', free: true },
   { method: 'POST', path: `${V1}/google/token`, access: AUTHENTICATED, handler: 'provider-token', provider: 'google', billable: 'provider_token', d37: true },
   { method: 'GET', path: `${V1}/google/proxy/*path`, access: AUTHENTICATED, handler: 'provider-proxy', provider: 'google', billable: 'provider_proxy', d37: true },
   { method: 'POST', path: `${V1}/google/proxy/*path`, access: AUTHENTICATED, handler: 'provider-proxy', provider: 'google', billable: 'provider_proxy', d37: true },
@@ -181,6 +192,8 @@ export async function handleVendor(route, request, env, auth) {
     case 'provider-token':
     case 'provider-proxy':
     case 'provider-webhook':
+    case 'provider-watch':
+    case 'provider-watch-lifecycle':
       return handleProviderPlatform(route, request, env, auth);
   }
   assert(false, 'not_found', 'Not found', 404);

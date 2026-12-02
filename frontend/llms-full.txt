@@ -299,7 +299,7 @@ Access: PUBLIC needs nothing; SESSION is the dashboard (Clerk session or a DBA b
 - `POST /api/v1/github/installations` (session): See `GET /api/v1/github/installations`.
 - `DELETE /api/v1/github/installations/{id}` (session): See `GET /api/v1/github/installations`.
 - `POST /api/v1/github/installations/{id}/revoke-tokens` (session): Revoke handed-out short-lived vendor installation tokens early (optionally filtered to one credential cid).
-- `GET /api/v1/github/routes` (session): VX4(a) event routes on a connected operator-app installation: GET lists routes (never secrets); POST { events[], filters?, destination: { kind: webhook|subetha|cronly, ... } } creates a route (recent sign-in, trust_change, D37; routed deliveries charge provider_event); DELETE removes one.
+- `GET /api/v1/github/routes` (session): VX4(a) event routes on a connected operator-app installation: GET lists routes (never secrets); POST { events[], filters?, destination: { kind: webhook|subetha|cronly, ... } } creates a route (recent sign-in, trust_change, D37; routed deliveries charge provider_event); DELETE removes one. Microsoft and Google routes add source: { resource } and own a vendor subscription DBA renews (provider_watch per 30 days).
 - `POST /api/v1/github/routes` (session): See `GET /api/v1/github/routes`.
 - `DELETE /api/v1/github/routes/{id}` (session): See `GET /api/v1/github/routes`.
 - `POST /api/v1/github/token` (authenticated): VX3 token handout: mint a narrowed short-lived vendor installation token for a device or workload credential. Refuses grants with proxy-only fine-grained resources (*_grant_too_narrow_for_token). Charged provider_token (D37).
@@ -313,6 +313,11 @@ Access: PUBLIC needs nothing; SESSION is the dashboard (Clerk session or a DBA b
 - `GET /api/v1/microsoft/installations` (session): See `GET /api/v1/github/installations`.
 - `POST /api/v1/microsoft/installations` (session): See `GET /api/v1/github/installations`.
 - `DELETE /api/v1/microsoft/installations/{id}` (session): See `GET /api/v1/github/installations`.
+- `GET /api/v1/microsoft/routes` (session): See `GET /api/v1/github/routes`.
+- `POST /api/v1/microsoft/routes` (session): See `GET /api/v1/github/routes`.
+- `DELETE /api/v1/microsoft/routes/{id}` (session): See `GET /api/v1/github/routes`.
+- `POST /api/v1/microsoft/notifications/{ref}` (public): VX4(a) watch receipt (Graph change notifications, Google channel calls): answers Graph's validationToken echo; otherwise each item must name a live route's subscription and its secret (clientState / channel token), then it is queued (202).
+- `POST /api/v1/microsoft/lifecycle/{ref}` (public): VX4(a) Graph lifecycle notifications: reauthorizationRequired renews, subscriptionRemoved recreates, missed is delivered as lifecycle.missed (202).
 - `POST /api/v1/microsoft/token` (authenticated): See `POST /api/v1/github/token`.
 - `GET /api/v1/microsoft/proxy/{path}` (authenticated): See `GET /api/v1/github/proxy/{path}`.
 - `POST /api/v1/microsoft/proxy/{path}` (authenticated): See `GET /api/v1/github/proxy/{path}`.
@@ -323,6 +328,10 @@ Access: PUBLIC needs nothing; SESSION is the dashboard (Clerk session or a DBA b
 - `GET /api/v1/google/installations` (session): See `GET /api/v1/github/installations`.
 - `POST /api/v1/google/installations` (session): See `GET /api/v1/github/installations`.
 - `DELETE /api/v1/google/installations/{id}` (session): See `GET /api/v1/github/installations`.
+- `GET /api/v1/google/routes` (session): See `GET /api/v1/github/routes`.
+- `POST /api/v1/google/routes` (session): See `GET /api/v1/github/routes`.
+- `DELETE /api/v1/google/routes/{id}` (session): See `GET /api/v1/github/routes`.
+- `POST /api/v1/google/channels/{ref}` (public): See `POST /api/v1/microsoft/notifications/{ref}`.
 - `POST /api/v1/google/token` (authenticated): See `POST /api/v1/github/token`.
 - `GET /api/v1/google/proxy/{path}` (authenticated): See `GET /api/v1/github/proxy/{path}`.
 - `POST /api/v1/google/proxy/{path}` (authenticated): See `GET /api/v1/github/proxy/{path}`.

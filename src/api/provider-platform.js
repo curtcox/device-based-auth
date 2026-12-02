@@ -13,6 +13,7 @@ import {
   revokeHandedTokens, handoutToken, proxyRequest, receiveGithubWebhook, revokeTokensForCids
 } from '../providers/platform/core.js';
 import { listRoutes, createRoute, deleteRoute } from '../providers/platform/routes.js';
+import { WATCHES, createWatchRoute, removeWatch, receiveWatch } from '../providers/platform/watches.js';
 
 export const PLATFORM_ADAPTERS = Object.freeze({ github, microsoft, google });
 
@@ -30,8 +31,12 @@ export async function handleProviderPlatform(route, request, env, auth) {
     case 'provider-revoke-tokens': return revokeHandedTokens(adapter, route, request, env, auth);
     case 'provider-routes':
       if (request.method === 'GET') return listRoutes(adapter, env, auth);
-      if (request.method === 'POST') return createRoute(adapter, request, env, auth);
-      if (request.method === 'DELETE') return deleteRoute(adapter, route, env, auth);
+      if (request.method === 'POST') return WATCHES[adapter.id] ? createWatchRoute(adapter, request, env, auth) : createRoute(adapter, request, env, auth);
+      if (request.method === 'DELETE') return deleteRoute(adapter, route, env, auth, (inst, watch) => removeWatch(env, adapter.id, inst, auth.account, watch));
+      break;
+    case 'provider-watch':
+    case 'provider-watch-lifecycle':
+      if (WATCHES[adapter.id]) return receiveWatch(adapter, route, request, env);
       break;
     case 'provider-token': return handoutToken(adapter, request, env, auth);
     case 'provider-proxy': return proxyRequest(adapter, route, request, env, auth);

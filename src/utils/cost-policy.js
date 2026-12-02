@@ -250,6 +250,15 @@ export const OPERATIONS = Object.freeze({
   // install/throttle/ETag read + ETag/throttle update & eviction (3 rows), request matching +
   // grant evaluation + vendor subrequest (up to 1 MiB base body).
   provider_proxy: withNonceChallenge({ workerRequests: 3, doRequests: 5, rowWrites: 6, cpuMs: 18, storageKBMonths: 0.5, r2ClassA: 0 }),
+  // provider_watch (VX4(a) watch routes, per route and 30 days of renewals; members: graph_subscription,
+  // google_watch). The costliest member is a Drive file channel (at most a day), renewed at two-thirds
+  // of its life: 45 alarm wake-ups a month, each refreshing the owner's token (unseal, and reseal when
+  // Graph rotates it: 1 row), calling the vendor (open + stop for Google) and rewriting the route
+  // (1 row), ~6 ms; transient failures retry every 15 minutes within the remaining third (counted as
+  // 45 more wake-ups). Each new Google channel sends one public `sync` call (a Worker request, no DO
+  // request). The period's charge: the account's operation with balance, day aggregate and month
+  // archive (1 DO request, 3 rows). 2 KB of route kept for the month.
+  provider_watch: { workerRequests: 45, doRequests: 91, rowWrites: 183, cpuMs: 540, storageKBMonths: 2, r2ClassA: 0 },
   // provider_proxy_mib (VX3 proxy body surcharge per started MiB above the 1 MiB base cap).
   provider_proxy_mib: { workerRequests: 0, doRequests: 0, rowWrites: 0, cpuMs: 10, storageKBMonths: 0, r2ClassA: 0 },
   workload_exchange: { workerRequests: 4, doRequests: 23, rowWrites: 30, cpuMs: 98, storageKBMonths: 6 * 13, r2ClassA: 1 }

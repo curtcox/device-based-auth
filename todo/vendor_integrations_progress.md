@@ -410,3 +410,35 @@ Earlier entries: [2026-11-29](vendor_integrations_progress_2026-11-29.md) (wave 
     regenerated OpenAPI and `llms-full.txt`, and verified end-to-end in
     `src/microsoft-google-platform.test.js`. **Next:** VX10 operator-paid broker tiers or check in
     with the owner on live vendor registrations (`D23`, `D26`, `D29`, `D32`, `D35`).
+
+- **2026-12-02, VX4(a) watch routes for Microsoft Graph (MS4) and Google channels (GO4) (B15 MS4,
+  B16 GO4, B17 VX4).** Microsoft and Google send only what DBA subscribed to, so each of their
+  routes owns one vendor subscription (`src/providers/platform/watches.js`, with vendor parts in
+  `watch-microsoft.js` and `watch-google.js`), on the same `ProviderDO` route store, queue and
+  delivery as GitHub routes:
+  - `GET|POST /api/v1/microsoft/routes`, `DELETE …/:id`: `source.resource` is `me/messages`,
+    `me/mailFolders/<id>/messages`, `me/events`, `drives/<id>/root` or `sites/<site>/lists/<list>`;
+    events are Graph change types. Creation needs the read consent for that resource
+    (`microsoft_scope_missing` otherwise) and opens a Graph subscription with the owner's token
+    (Graph's validation echo answered by `POST /api/v1/microsoft/notifications/:ref`).
+    `POST /api/v1/microsoft/lifecycle/:ref` handles `reauthorizationRequired` (renew now),
+    `subscriptionRemoved` (recreate with a new `clientState`) and `missed` (delivered as
+    `lifecycle.missed` so consumers catch up).
+  - `GET|POST /api/v1/google/routes`, `DELETE …/:id`: `source.resource` is `calendar:<id>` (a week)
+    or `file:<id>` (a day); `POST /api/v1/google/channels/:ref` checks `X-Goog-Channel-Token`,
+    ignores `sync`, dedupes on channel id + message number.
+  - **Decisions:** the receipt URLs carry the installation (base64url of its id) instead of a
+    global subscription index (plan said `/notifications` alone); secrets (`clientState`, channel
+    token) are random per subscription and stored only as SHA-256 digests; each ProviderDO renews
+    its own watches from its alarm at two-thirds of their lifetime (no hourly-cron scan); renewal
+    charges the new `provider_watch` price (362 µ$, the family floor set by Drive file channels
+    renewed every 16 hours) once per 30 days, so creation stays `trust_change`; a 402 or a refused
+    refresh token stops the route (`watch.status: stopped`, `stopped_reason`), shown in the list.
+    Deliveries are thin (`microsoft.event` / `google.event` with ids, change type, resource path);
+    consumers read the item through the VX3 proxy with their own grant.
+  - Fakes: Graph subscriptions (with the validation echo) and Google channels/stop;
+    `src/provider-watch-routes.test.js` covers forged secrets, dedupe, filters, renewal, period
+    charging, recreate-on-removal, balance stop, delete-at-vendor and the per-renewal cost bound.
+    Live check: `docs/ops/live-checks.md` (watch routes). **Next:** server-side item fetch and
+    Graph delta / Calendar sync-token catch-up; Pub/Sub sources (Gmail watch, Workspace Events
+    API) once the operator Google project exists; VX11 cronly `microsoft`/`google` actions.

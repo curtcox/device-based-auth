@@ -7,8 +7,12 @@ import { b64u } from '../../packages/verify/src/jose.js';
 export function createFakeGraph({
   clientId = 'ms-operator-client-id',
   clientSecret = 'ms-operator-client-secret',
-  now = () => Date.now()
+  now = () => Date.now(),
+  // Called as Graph does before answering a subscription create: (notificationUrl, token) → echoed text.
+  validate = null
 } = {}) {
+  const subscriptions = new Map();
+  let subCounter = 1;
   const codes = new Map();
   const refreshTokens = new Map();
   const accessTokens = new Map();
@@ -79,6 +83,25 @@ export function createFakeGraph({
     const rec = accessTokens.get(bearer);
     if (!rec || rec.expires_at <= now()) return json({ error: { code: 'InvalidAuthenticationToken', message: 'Bad token' } }, 401);
 
+    // Change-notification subscriptions (MS4): create (after the validation echo), extend, delete.
+    const subMatch = /^\/v1\.0\/subscriptions(?:\/([^/]+))?$/.exec(u.pathname);
+    if (subMatch) {
+      const body = rawBody ? JSON.parse(rawBody) : {};
+      if (!subMatch[1] && method === 'POST') {
+        if (validate) {
+          const token = `vt-${subCounter}`;
+          if (await validate(body.notificationUrl, token) !== token) return json({ error: { code: 'InvalidRequest', message: 'Subscription validation request failed' } }, 400);
+        }
+        const id = `sub-${subCounter++}`;
+        subscriptions.set(id, { ...body, id, scopes: [...rec.scopes] });
+        return json({ id, resource: body.resource, changeType: body.changeType, expirationDateTime: body.expirationDateTime, clientState: body.clientState }, 201);
+      }
+      const sub = subscriptions.get(decodeURIComponent(subMatch[1] || ''));
+      if (!sub) return json({ error: { code: 'ResourceNotFound', message: 'Subscription not found' } }, 404);
+      if (method === 'PATCH') { sub.expirationDateTime = body.expirationDateTime; return json({ id: sub.id, expirationDateTime: sub.expirationDateTime }); }
+      if (method === 'DELETE') { subscriptions.delete(sub.id); return new Response(null, { status: 204 }); }
+    }
+
     if (u.pathname === '/v1.0/me' && method === 'GET') {
       return json({ ...rec.user, tenantId: rec.tid });
     }
@@ -94,7 +117,16 @@ export function createFakeGraph({
 
   return {
     clientId, clientSecret, requests, accessTokens, refreshTokens,
-    addCode,
+    addCode, subscriptions,
+    /** A notification body as Graph posts it for one subscription. */
+    notification(id, { changeType = 'created', resourceId = 'AAMk-1', clientState } = {}) {
+      const sub = subscriptions.get(id);
+      return { value: [{ subscriptionId: id, clientState: clientState ?? sub.clientState, changeType, resource: `${sub.resource}/${resourceId}`, resourceData: { id: resourceId, '@odata.type': '#Microsoft.Graph.Message' }, tenantId: '11111111-2222-3333-4444-555555555555', subscriptionExpirationDateTime: sub.expirationDateTime }] };
+    },
+    lifecycle(id, lifecycleEvent) {
+      const sub = subscriptions.get(id);
+      return { value: [{ subscriptionId: id, clientState: sub.clientState, lifecycleEvent, subscriptionExpirationDateTime: sub.expirationDateTime }] };
+    },
     throttleOnce(retryAfter = 60) { throttleNext = retryAfter; },
     bumpEtag() { etagCounter++; },
     fetcher

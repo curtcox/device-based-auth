@@ -37,6 +37,13 @@ cap refusals stay free and do not enqueue events. Insufficient DBA credit or a f
 notice. Withdrawal or delivery failure does not refund the staging fee. Subetha publishing is
 separate and remains within the consent's publishing budget. No selected type means no event fee.
 
+Microsoft Graph and Google event routes (B17 VX4(a), MS4/GO4) each keep a vendor subscription
+alive. Creating one is `trust_change` (100 µ$), as a GitHub route. Renewing it is `provider_watch`
+(362 µ$, the family floor, set by its costliest member: a Drive file channel renewed every 16
+hours), charged at the first renewal of each 30 days, so a route deleted before its first renewal
+pays only its creation. Each routed delivery is `provider_event` (17 µ$). A renewal refused for
+balance stops the route; it is not retried.
+
 Combined app budget checks use `app_budget_check` (30 µ$, the minimum integer floor under D20).
 Issuance charges the normal 89 µ$ plus the first check; later checks prepay before any sibling
 request. The owner chooses daily (default, owner approved 2026-11-29) or hourly checks. Hashbin’s

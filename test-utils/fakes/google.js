@@ -19,6 +19,8 @@ export function createFakeGoogle({
   const refreshTokens = new Map();
   const accessTokens = new Map();
   const revokedTokens = new Set();
+  const channels = new Map();
+  let resourceCounter = 1;
   const requests = [];
   let throttleNext = null;
   let etagCounter = 1;
@@ -95,6 +97,25 @@ export function createFakeGoogle({
     const rec = accessTokens.get(bearer);
     if (!rec || rec.expires_at <= now()) return json({ error: { code: 401, message: 'Invalid Credentials' } }, 401);
 
+    // Push channels (GO4): Calendar events and Drive files, and channels.stop.
+    if (u.hostname === 'www.googleapis.com' && method === 'POST' && /\/(?:events|files\/[^/]+)\/watch$/.test(u.pathname)) {
+      const body = JSON.parse(rawBody || '{}');
+      if (body.type !== 'web_hook' || !/^(?:https:\/\/|http:\/\/localhost[:/])/.test(body.address || '')) return json({ error: { code: 400, message: 'Invalid channel' } }, 400);
+      if (channels.has(body.id)) return json({ error: { code: 400, message: 'Channel id not unique' } }, 400);
+      const max = u.pathname.includes('/files/') ? 86_400_000 : 7 * 86_400_000;
+      const expiration = Math.min(Number(body.expiration) || now() + max, now() + max);
+      const resourceId = `res-${resourceCounter++}`;
+      channels.set(body.id, { ...body, resourceId, expiration, resourceUri: u.toString().replace(/\/watch$/, '') });
+      return json({ kind: 'api#channel', id: body.id, resourceId, resourceUri: channels.get(body.id).resourceUri, expiration: String(expiration) });
+    }
+    if (u.hostname === 'www.googleapis.com' && method === 'POST' && /\/channels\/stop$/.test(u.pathname)) {
+      const body = JSON.parse(rawBody || '{}');
+      const ch = channels.get(body.id);
+      if (!ch || ch.resourceId !== body.resourceId) return json({ error: { code: 404, message: 'Channel not found' } }, 404);
+      channels.delete(body.id);
+      return new Response(null, { status: 204 });
+    }
+
     if (u.hostname === 'openidconnect.googleapis.com' && u.pathname === '/v1/userinfo') {
       return json(rec.user);
     }
@@ -110,7 +131,12 @@ export function createFakeGoogle({
 
   return {
     clientId, clientSecret, requests, revokedTokens, accessTokens, refreshTokens,
-    addCode,
+    addCode, channels,
+    /** The headers Google sends on a channel call. */
+    channelHeaders(id, { state = 'exists', number = 2, token } = {}) {
+      const ch = channels.get(id);
+      return { 'X-Goog-Channel-ID': id, 'X-Goog-Channel-Token': token ?? ch.token, 'X-Goog-Resource-State': state, 'X-Goog-Message-Number': String(number), 'X-Goog-Resource-ID': ch.resourceId, 'X-Goog-Resource-URI': ch.resourceUri, 'X-Goog-Channel-Expiration': new Date(ch.expiration).toUTCString() };
+    },
     throttleOnce(retryAfter = 60) { throttleNext = retryAfter; },
     bumpEtag() { etagCounter++; },
     fetcher

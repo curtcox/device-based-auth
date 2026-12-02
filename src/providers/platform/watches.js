@@ -1,0 +1,265 @@
+/**
+ * Vendor-subscription ("watch") event routes for VX4(a) (STATUS B17 VX4, B15 MS4, B16 GO4;
+ * todo/vendor_integrations.md §4 VX4(a)). GitHub sends every App event unasked; Microsoft Graph and
+ * Google only send what DBA subscribed to, so each of their routes owns one vendor subscription:
+ *
+ * - Creating a route opens the subscription with the owner's stored user token (Graph checks the
+ *   notification URL by a validation echo first) and charges `trust_change`, as a GitHub route.
+ * - Its secret (Graph `clientState`, Google channel token) is random per subscription and kept
+ *   only as a SHA-256 digest; every delivery must present it.
+ * - The ProviderDO alarm renews it at two-thirds of its lifetime (Graph: PATCH the expiry; Google:
+ *   open a new channel and stop the old), recreates it when Graph removed it, and charges
+ *   `provider_watch` once per 30 days of renewals. A 402 or a refused refresh token stops the
+ *   route (`status`), which the owner sees in the route list.
+ * - Deleting the route removes the subscription at the vendor (best effort).
+ *
+ * Deliveries are thin (ids, change type, resource path): consumers read the item through the VX3
+ * proxy with their own grant. Fetching the item server-side and Graph delta catch-up are later.
+ */
+import { assert, readJson, readText } from '../../utils/errors.js';
+import { rpc } from '../../utils/rpc.js';
+import { randomId } from '../../utils/ids.js';
+import { price } from '../../utils/pricing.js';
+import { flagEnabled } from '../registry.js';
+import { providerDoName } from '../../durable-objects/provider-do.js';
+import { sealProviderSecret, unsealProviderSecret } from '../../services/sealing.js';
+import { issuerName } from '../../services/issuer.js';
+import { requireRecentSignIn } from '../../auth/reverify.js';
+import { b64u, unb64u } from '../../../packages/verify/src/jose.js';
+import { validateRouteInput } from './routes.js';
+import microsoft from './microsoft.js';
+import google from './google.js';
+import microsoftWatch from './watch-microsoft.js';
+import googleWatch from './watch-google.js';
+
+export const WATCHES = Object.freeze({ microsoft: microsoftWatch, google: googleWatch });
+const ADAPTERS = Object.freeze({ microsoft, google });
+export const WATCH_PERIOD_MS = 30 * 86_400_000;
+const RETRY_MS = 15 * 60_000;
+const MAX_ITEMS = 100;
+
+/** SHA-256 hex of a delivery secret; only the digest is stored. */
+export async function secretDigest(secret) {
+  const d = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(String(secret)));
+  return [...new Uint8Array(d)].map(b => b.toString(16).padStart(2, '0')).join('');
+}
+
+/** Constant-time comparison of two equal-length hex digests. */
+export function sameDigest(a, b) {
+  if (typeof a !== 'string' || typeof b !== 'string' || a.length !== b.length) return false;
+  let diff = 0;
+  for (let i = 0; i < a.length; i++) diff |= a.charCodeAt(i) ^ b.charCodeAt(i);
+  return diff === 0;
+}
+
+const installRef = id => b64u(new TextEncoder().encode(String(id)));
+function installFromRef(ref) {
+  try { return new TextDecoder().decode(unb64u(String(ref))); } catch { return null; }
+}
+
+/** The public URLs a vendor calls for one installation. */
+export function watchUrls(env, providerId, installId) {
+  const base = `${issuerName(env)}/api/v1/${providerId}`;
+  const ref = installRef(installId);
+  return { notify: `${base}/notifications/${ref}`, lifecycle: `${base}/lifecycle/${ref}`, channels: `${base}/channels/${ref}` };
+}
+
+const nextRenewal = (now, expiresAt) => now + Math.max(60_000, Math.floor((expiresAt - now) * 2 / 3));
+const newSecret = () => b64u(crypto.getRandomValues(new Uint8Array(32)));
+
+/**
+ * A fresh access token for the route owner, rotating a refresh token Graph replaced.
+ * `store` reads and writes the sealed user token (an RPC from the Worker, storage in the DO).
+ */
+async function ownerToken(env, adapter, install, permissions, store) {
+  const token = await store.get();
+  assert(token?.refresh_token, `${adapter.id}_invalid_grant`, `No ${adapter.name} user token is stored; reconnect ${adapter.name}`, 401);
+  const minted = await adapter.mintUserScopedToken(env, token, permissions, install);
+  if (minted.rotated_refresh_token && minted.rotated_refresh_token !== token.refresh_token) {
+    await store.put({ ...token, access_token: minted.access_token, expires_at: minted.expires_at_ms, refresh_token: minted.rotated_refresh_token });
+  }
+  return minted.access_token;
+}
+
+const rpcStore = (env, doId, adapter, install, account) => ({
+  get: async () => (await rpc(env.PROVIDERS_DO, doId, 'get-user-token', { provider: adapter.id, instance: install.instance, id: install.id, account })).token,
+  put: token => rpc(env.PROVIDERS_DO, doId, 'put-user-token', { provider: adapter.id, instance: install.instance, id: install.id, account, token })
+});
+
+/** The same store read straight from ProviderDO storage (inside its alarm). */
+export function storageStore(env, storage, install, account) {
+  const ctx = { provider: install.provider, instance: install.instance, installationId: String(install.id), kind: `utok:${account}` };
+  return {
+    get: async () => {
+      const row = await storage.get(`utok:${account}`);
+      return row?.sealed ? unsealProviderSecret(env, ctx, row.sealed) : null;
+    },
+    put: async token => storage.put(`utok:${account}`, { sealed: await sealProviderSecret(env, ctx, token), updated_at: Date.now() })
+  };
+}
+
+/** `POST /api/v1/<microsoft|google>/routes`: validate, open the vendor subscription, store, charge `trust_change`. */
+export async function createWatchRoute(adapter, request, env, auth) {
+  assert(flagEnabled(env, adapter.flag), 'provider_not_available', `${adapter.name} operator app is not enabled yet (flag ${adapter.flag})`, 503);
+  requireRecentSignIn(auth, `create a ${adapter.name} event route`);
+  const watch = WATCHES[adapter.id];
+  const body = await readJson(request, 16 * 1024);
+  const clean = validateRouteInput(adapter, body, env, watch.events);
+  const source = watch.parseSource(body.source);
+  const fee = price('trust_change');
+  const preflight = await rpc(env.ACCOUNTS, auth.account, 'provider-preflight', { provider: adapter.id, amount: fee });
+  const installs = preflight.installations || [];
+  assert(installs.length > 0, `${adapter.id}_not_installed`, `No ${adapter.name} account is connected`, 404);
+  const chosen = body.installation_id ? installs.find(i => String(i.id) === String(body.installation_id)) : installs.length === 1 ? installs[0] : null;
+  assert(chosen, body.installation_id ? `${adapter.id}_not_installed` : 'installation_required', body.installation_id ? `${adapter.name} installation ${body.installation_id} is not linked` : 'Specify installation_id', body.installation_id ? 404 : 409);
+  const doId = providerDoName(adapter.id, chosen.instance, chosen.id);
+  const { install } = await rpc(env.PROVIDERS_DO, doId, 'get-install', {});
+  assert(install && !install.revoked_at && !install.suspended, `${adapter.id}_not_installed`, `${adapter.name} installation ${chosen.id} is suspended or removed`, 409);
+  const permissions = adapter.actionsToPermissions([source.action]);
+  const missing = adapter.missingPermissions(install.permissions, permissions);
+  assert(missing.length === 0, `${adapter.id}_scope_missing`, `Consent lacks: ${missing.join(', ')}`, 403, { missing, grant_more: `/api/v1/${adapter.id}/install` });
+
+  const now = Date.now();
+  const id = randomId('rte', 16);
+  const secret = newSecret();
+  const urls = watchUrls(env, adapter.id, install.id);
+  const token = await ownerToken(env, adapter, install, permissions, rpcStore(env, doId, adapter, install, auth.account));
+  const opened = await watch.create(env, token, { source, events: clean.events, urls, secret, channelId: `${id}-${randomId('c', 8).slice(2)}`, now });
+  const record = {
+    id: opened.id, ...(opened.resource_id ? { resource_id: opened.resource_id } : {}),
+    source, permissions, lifetime_ms: source.lifetime_ms, secret_digest: await secretDigest(secret),
+    expires_at: opened.expires_at, renew_at: nextRenewal(now, opened.expires_at), paid_until: null, status: 'live'
+  };
+  let route;
+  try {
+    ({ route } = await rpc(env.PROVIDERS_DO, doId, 'route-put', {
+      id, provider: adapter.id, instance: install.instance, installation_id: install.id,
+      account: auth.account, events: clean.events, filters: {}, destination: clean.destination, secret: clean.secret, watch: record
+    }));
+  } catch (err) {
+    await watch.remove(env, token, record).catch(() => {});
+    throw err;
+  }
+  const charged = await rpc(env.ACCOUNTS, auth.account, 'provider-charge', {
+    id: `rte-${id}`, kind: 'trust_change', amount: fee, detail: { provider: adapter.id, route_id: id, installation_id: install.id }
+  });
+  return { ...route, cost_microdollars: charged.charged };
+}
+
+/** Remove a deleted route's vendor subscription with the owner's token (best effort). */
+export async function removeWatch(env, adapterId, install, account, watch) {
+  const adapter = ADAPTERS[adapterId];
+  if (!adapter || !watch || watch.status === 'stopped') return;
+  const doId = providerDoName(adapterId, install.instance, install.id);
+  try {
+    const { install: rec } = await rpc(env.PROVIDERS_DO, doId, 'get-install', {});
+    const token = await ownerToken(env, adapter, rec, watch.permissions, rpcStore(env, doId, adapter, rec, account));
+    await WATCHES[adapterId].remove(env, token, watch);
+  } catch { /* the subscription expires on its own */ }
+}
+
+/**
+ * Public receipt: Graph notifications and lifecycle notifications, Google channel calls.
+ * Answers Graph's validation echo; otherwise queues in the ProviderDO and answers 202 at once.
+ */
+export async function receiveWatch(adapter, route, request, env) {
+  const url = new URL(request.url);
+  const validation = url.searchParams.get('validationToken');
+  if (validation !== null && adapter.id === 'microsoft') {
+    assert(validation.length <= 1024, 'invalid_request', 'validationToken is too long');
+    return new Response(validation, { status: 200, headers: { 'Content-Type': 'text/plain' } });
+  }
+  assert(flagEnabled(env, adapter.flag), 'provider_not_available', `${adapter.name} operator app is not enabled yet`, 503);
+  const installId = installFromRef(route.params.ref);
+  assert(installId && installId.length <= 200, 'not_found', 'Unknown installation', 404);
+  const watch = WATCHES[adapter.id];
+  let items;
+  if (adapter.id === 'google') {
+    const one = watch.item(request.headers);
+    await request.body?.cancel();
+    if (!one) return new Response(null, { status: 200 });
+    items = [one];
+  } else {
+    let payload;
+    try { payload = JSON.parse(await readText(request, 512 * 1024)); } catch { assert(false, 'invalid_json', 'Notification body is not valid JSON'); }
+    const list = Array.isArray(payload?.value) ? payload.value.slice(0, MAX_ITEMS) : [];
+    items = await Promise.all(list.map(n => watch.item(n, { lifecycle: route.handler === 'provider-watch-lifecycle' })));
+  }
+  const doId = providerDoName(adapter.id, adapter.defaultInstance, installId);
+  const result = await rpc(env.PROVIDERS_DO, doId, 'watch-receive', { items });
+  // Graph treats 202 as accepted; refusing every item answers 403 so a forged sender learns nothing more.
+  return new Response(null, { status: items.length && result.accepted === 0 ? 403 : 202 });
+}
+
+/** Lifecycle notification effects on the stored watch (inside the ProviderDO transaction). */
+export function applyLifecycle(watch, event, now) {
+  if (event === 'reauthorizationRequired') return { ...watch, renew_at: now };
+  if (event === 'subscriptionRemoved') return { ...watch, recreate: true, renew_at: now };
+  return watch;
+}
+
+/**
+ * Renew, recreate or stop due watches (from `ProviderDO.alarm()`); returns the next wake time.
+ * Each renewal is one alarm step: refresh the owner's token, call the vendor, rewrite the route.
+ */
+export async function renewWatches(env, storage, now) {
+  let next = null;
+  const install = await storage.get('install');
+  for (const [key, route] of await storage.list({ prefix: 'route:', limit: 25 })) {
+    const w = route.watch;
+    if (!w || w.status !== 'live') continue;
+    if (w.renew_at > now) { next = Math.min(next ?? Infinity, w.renew_at); continue; }
+    const adapter = ADAPTERS[route.provider];
+    if (!adapter || !flagEnabled(env, adapter.flag)) continue;
+    const updated = await renewOne(env, storage, install, route, adapter, now);
+    await storage.put(key, updated);
+    if (updated.watch.status === 'live') next = Math.min(next ?? Infinity, updated.watch.renew_at);
+  }
+  return next;
+}
+
+async function renewOne(env, storage, install, route, adapter, now) {
+  const w = route.watch;
+  const stop = reason => ({ ...route, watch: { ...w, status: 'stopped', stopped_reason: reason, stopped_at: now } });
+  if (!install || install.revoked_at || install.suspended) return stop(`${adapter.id}_not_installed`);
+  let paidUntil = w.paid_until;
+  if (!paidUntil || paidUntil <= now) {
+    try {
+      await rpc(env.ACCOUNTS, route.account, 'provider-charge', {
+        id: `pwatch-${route.id}-${Math.floor(now / WATCH_PERIOD_MS)}`, kind: 'provider_watch', amount: price('provider_watch'),
+        detail: { provider: route.provider, route_id: route.id }
+      });
+      paidUntil = now + WATCH_PERIOD_MS;
+    } catch (err) {
+      if (err.status === 402) return stop('insufficient_balance');
+      return { ...route, watch: { ...w, renew_at: now + RETRY_MS } };
+    }
+  }
+  const watch = WATCHES[route.provider];
+  const urls = watchUrls(env, route.provider, route.installation_id);
+  const secret = newSecret();
+  const channelId = `${route.id}-${randomId('c', 8).slice(2)}`;
+  try {
+    const token = await ownerToken(env, adapter, install, w.permissions, storageStore(env, storage, install, route.account));
+    const opened = w.recreate
+      ? await watch.create(env, token, { source: w.source, events: route.events, urls, secret, channelId, now })
+      : await watch.renew(env, token, w, { urls, secret, channelId, now }).catch(async err => {
+        if (err.code !== `${route.provider}_watch_gone`) throw err;
+        return watch.create(env, token, { source: w.source, events: route.events, urls, secret, channelId, now });
+      });
+    const { recreate: _r, last_error: _e, ...rest } = w;
+    return {
+      ...route,
+      watch: {
+        ...rest, id: opened.id, ...(opened.resource_id ? { resource_id: opened.resource_id } : {}),
+        secret_digest: opened.rotated ? await secretDigest(secret) : w.secret_digest,
+        expires_at: opened.expires_at, renew_at: nextRenewal(now, opened.expires_at), paid_until: paidUntil, renewed_at: now
+      }
+    };
+  } catch (err) {
+    if (err.code === `${route.provider}_invalid_grant`) return stop('needs_reauthorization');
+    // Transient: try again soon, but never past the subscription's own expiry.
+    const retry = Math.min(now + RETRY_MS, Math.max(now + 60_000, w.expires_at - 60_000));
+    return { ...route, watch: { ...w, paid_until: paidUntil, renew_at: retry, last_error: String(err.code || 'error').slice(0, 64) } };
+  }
+}

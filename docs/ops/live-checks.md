@@ -201,6 +201,17 @@ authenticated Partner Center package rules or test cases
 and every host's live OAuth and tool calls (including Antigravity) still need to pass before
 publication. See `packages/plugin/README.md` for the builds.
 
+### Watch routes on Graph and Google (VX4(a); MS4, GO4)
+
+Once the operator Entra app (D32) or Google client (D35) is live and its flag is on, create a
+`me/messages` route and a `calendar:primary` route against a test mailbox and calendar. Expect
+Graph's validation echo to succeed at creation, a delivery within seconds of a new message or
+event, `X-Goog-Resource-State: sync` ignored, and (at two-thirds of the lifetime) a Graph PATCH or
+a new Google channel with the old one stopped and one `provider_watch` charge. Check that Graph
+accepts the base64url installation segment in the notification URL, how quickly it sends
+`reauthorizationRequired`, and that a Drive file channel really lasts a day. Delete both routes
+and confirm the subscription and channel are gone at the vendor.
+
 These need operator registrations or the sibling repos first: GitHub App (D23), Microsoft
 publisher verification (D32), Google OAuth verification and CASA (D35), Linked billing (D26),
 listings in each vendor's directory, Teams and Chat apps, RISC streams, Copilot and Gemini

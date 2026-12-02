@@ -15,6 +15,7 @@ import { assert, errorResponse } from '../utils/errors.js';
 import { randomId } from '../utils/ids.js';
 import { sealProviderSecret, unsealProviderSecret } from '../services/sealing.js';
 import { deliverRouteOutbox, refMatches } from '../providers/platform/routes.js';
+import { renewWatches, applyLifecycle, secretDigest, sameDigest } from '../providers/platform/watches.js';
 
 export const MAX_ETAG_ENTRIES = 50;
 export const MAX_ETAG_BYTES = 32 * 1024;
@@ -24,6 +25,14 @@ export const MAX_DEDUP_ENTRIES = 500;
 export const MAX_EVENT_QUEUE = 50;
 const ETAG_TTL_MS = 3600_000;
 const DEDUP_TTL_MS = 86_400_000;
+
+/** A route as its owner sees it: no sealed webhook secret, no watch secret digest. */
+function publicRoute(row) {
+  const { secret_sealed: _s, watch, ...pub } = row;
+  if (!watch) return pub;
+  const { secret_digest: _d, permissions: _p, lifetime_ms: _l, ...shown } = watch;
+  return { ...pub, watch: shown };
+}
 
 /** Canonical Durable Object name for one provider installation/tenant. */
 export const providerDoName = (provider, instance, id) => `${provider}:${instance}:${id}`;
@@ -228,7 +237,7 @@ export class ProviderDO {
   }
 
   /** Store or replace a VX4(a) event route on this installation (sealing any webhook secret). */
-  async op_route_put({ id, provider, instance, installation_id, account, events, filters, destination, secret }, now) {
+  async op_route_put({ id, provider, instance, installation_id, account, events, filters, destination, secret, watch }, now) {
     const secretSealed = secret
       ? await sealProviderSecret(this.env, { provider, instance, installationId: String(installation_id), kind: `route:${id}` }, { secret })
       : null;
@@ -239,13 +248,14 @@ export class ProviderDO {
         id, provider, instance, installation_id: String(installation_id), account,
         events, filters: filters || {}, destination,
         ...(secretSealed ? { secret_sealed: secretSealed } : {}),
+        ...(watch ? { watch } : {}),
         created_at: now
       };
       await tx.put(`route:${id}`, row);
+      if (watch) await this.scheduleWake(tx, watch.renew_at);
       return row;
     });
-    const { secret_sealed: _s, ...pub } = record;
-    return { route: pub };
+    return { route: publicRoute(record) };
   }
 
   /** List VX4(a) event routes owned by one account (never returning sealed secrets). */
@@ -253,8 +263,7 @@ export class ProviderDO {
     const items = [];
     for (const row of (await this.storage.list({ prefix: 'route:', limit: MAX_ROUTES })).values()) {
       if (account && row.account !== account) continue;
-      const { secret_sealed: _s, ...pub } = row;
-      items.push(pub);
+      items.push(publicRoute(row));
     }
     return { items };
   }
@@ -264,7 +273,64 @@ export class ProviderDO {
     const row = await this.storage.get(`route:${id}`);
     if (!row || (account && row.account !== account)) return { deleted: false };
     await this.storage.delete(`route:${id}`);
-    return { deleted: true, id };
+    return { deleted: true, id, watch: row.watch ?? null };
+  }
+
+  /**
+   * Graph notifications or Google channel calls for watch routes: each item must name a live
+   * route's subscription and present its secret. Lifecycle items adjust the watch (renewal is the
+   * alarm's); `missed` and change items are queued for delivery like any routed event.
+   */
+  async op_watch_receive({ items = [] }, now) {
+    const digests = await Promise.all(items.map(i => i?.secret ? secretDigest(i.secret) : null));
+    return this.storage.transaction(async tx => {
+      const routes = [...(await tx.list({ prefix: 'route:', limit: MAX_ROUTES })).values()].filter(r => r.watch?.status === 'live');
+      let accepted = 0; let queued = 0; let wake = null;
+      for (const [n, item] of items.entries()) {
+        const route = routes.find(r => r.watch.id === item?.watch_id);
+        if (!route || !sameDigest(digests[n], route.watch.secret_digest)) continue;
+        accepted++;
+        if (item.lifecycle && item.lifecycle !== 'missed') {
+          route.watch = applyLifecycle(route.watch, item.lifecycle, now);
+          await tx.put(`route:${route.id}`, route);
+          wake = Math.min(wake ?? Infinity, route.watch.renew_at);
+          continue;
+        }
+        if (!item.lifecycle && !route.events.includes('*') && !route.events.includes(item.vendor_event)) continue;
+        if (await this.seen(tx, item.delivery_id, now)) continue;
+        if ((await tx.list({ prefix: 'evq:', limit: MAX_EVENT_QUEUE })).size >= MAX_EVENT_QUEUE) continue;
+        await this.queue(tx, route, `${route.provider}.event`, item.vendor_event, { ...item.data, installation_id: route.installation_id, route_id: route.id }, now);
+        queued++;
+      }
+      if (queued) wake = Math.min(wake ?? Infinity, now + 50);
+      if (wake !== null) await this.scheduleWake(tx, wake);
+      return { accepted, queued };
+    });
+  }
+
+  /** Record a delivery id; true when it was already seen within a day. */
+  async seen(tx, deliveryId, now) {
+    if (!deliveryId) return false;
+    const seen = await tx.get(`dedup:${deliveryId}`);
+    if (seen && seen.expires_at > now) return true;
+    const dedups = [...(await tx.list({ prefix: 'dedup:', limit: MAX_DEDUP_ENTRIES + 1 })).entries()];
+    if (dedups.length >= MAX_DEDUP_ENTRIES) {
+      dedups.sort((a, b) => (a[1].stored_at ?? 0) - (b[1].stored_at ?? 0));
+      await tx.delete(dedups[0][0]);
+    }
+    await tx.put(`dedup:${deliveryId}`, { stored_at: now, expires_at: now + DEDUP_TTL_MS });
+    return false;
+  }
+
+  /** Queue one trimmed event for a route's destination (delivered by the alarm). */
+  async queue(tx, route, eventType, vendorEvent, data, now) {
+    const jti = randomId('evt', 16);
+    await tx.put(`evq:${jti}`, {
+      jti, route_id: route.id, provider: route.provider, instance: route.instance,
+      installation_id: route.installation_id, account: route.account,
+      event_type: eventType, vendor_event: vendorEvent, destination: route.destination,
+      data, created_at: now, next_at: now, attempts: 0, charged: false
+    });
   }
 
   /**
@@ -273,17 +339,8 @@ export class ProviderDO {
    */
   async op_route_enqueue({ delivery_id, event_type, vendor_event, repo_id, ref, trimmed_data }, now) {
     return this.storage.transaction(async tx => {
-      if (delivery_id) {
-        const seen = await tx.get(`dedup:${delivery_id}`);
-        if (seen && seen.expires_at > now) return { deduped: true, queued: 0 };
-        const dedups = [...(await tx.list({ prefix: 'dedup:', limit: MAX_DEDUP_ENTRIES + 1 })).entries()];
-        if (dedups.length >= MAX_DEDUP_ENTRIES) {
-          dedups.sort((a, b) => (a[1].stored_at ?? 0) - (b[1].stored_at ?? 0));
-          await tx.delete(dedups[0][0]);
-        }
-        await tx.put(`dedup:${delivery_id}`, { stored_at: now, expires_at: now + DEDUP_TTL_MS });
-      }
-      const routes = [...(await tx.list({ prefix: 'route:', limit: MAX_ROUTES })).values()];
+      if (await this.seen(tx, delivery_id, now)) return { deduped: true, queued: 0 };
+      const routes = [...(await tx.list({ prefix: 'route:', limit: MAX_ROUTES })).values()].filter(r => !r.watch);
       const pendingCount = (await tx.list({ prefix: 'evq:', limit: MAX_EVENT_QUEUE })).size;
       let queued = 0;
       for (const route of routes) {
@@ -291,13 +348,7 @@ export class ProviderDO {
         if (!route.events.includes('*') && !route.events.includes(vendor_event)) continue;
         if (route.filters?.repository_ids?.length && (!repo_id || !route.filters.repository_ids.includes(String(repo_id)))) continue;
         if (route.filters?.refs?.length && (!ref || !route.filters.refs.some(p => refMatches(p, ref)))) continue;
-        const jti = randomId('evt', 16);
-        await tx.put(`evq:${jti}`, {
-          jti, route_id: route.id, provider: route.provider, instance: route.instance,
-          installation_id: route.installation_id, account: route.account,
-          event_type, vendor_event, destination: route.destination,
-          data: trimmed_data, created_at: now, next_at: now, attempts: 0, charged: false
-        });
+        await this.queue(tx, route, event_type, vendor_event, trimmed_data, now);
         queued++;
       }
       if (queued > 0) await this.scheduleWake(tx, now + 50);
@@ -309,6 +360,8 @@ export class ProviderDO {
   async alarm() {
     const now = Date.now();
     let next = await deliverRouteOutbox(this.env, this.storage, now);
+    const renewal = await renewWatches(this.env, this.storage, now);
+    if (renewal !== null) next = Math.min(next ?? Infinity, renewal);
     for (const prefix of ['htok:', 'etag:', 'dedup:']) {
       for (const [key, row] of await this.storage.list({ prefix, limit: 250 })) {
         if ((row.expires_at ?? 0) <= now) await this.storage.delete(key);

@@ -48,12 +48,10 @@ function isPrivateHost(hostname) {
 }
 
 /** Validate and normalize a VX4(a) event route definition. */
-export function validateRouteInput(adapter, body, env) {
+export function validateRouteInput(adapter, body, env, allowed = GITHUB_ROUTE_EVENTS) {
   const events = Array.isArray(body.events) ? [...new Set(body.events.map(e => String(e).trim()).filter(Boolean))] : [];
   assert(events.length >= 1 && events.length <= 20, 'invalid_route', 'events must list 1–20 event names');
-  if (adapter.id === 'github') {
-    for (const ev of events) assert(GITHUB_ROUTE_EVENTS.has(ev), 'invalid_route', `Unsupported GitHub route event "${ev}"`);
-  }
+  for (const ev of events) assert(allowed.has(ev), 'invalid_route', `Unsupported ${adapter.name} route event "${ev}"`);
 
   const rawFilters = body.filters && typeof body.filters === 'object' ? body.filters : {};
   const filters = {};
@@ -180,15 +178,21 @@ export async function createRoute(adapter, request, env, auth) {
   return { ...route, cost_microdollars: charged.charged };
 }
 
-/** Delete one VX4(a) event route (`DELETE /api/v1/<vendor>/routes/:id`). */
-export async function deleteRoute(adapter, routeParam, env, auth) {
+/**
+ * Delete one VX4(a) event route (`DELETE /api/v1/<vendor>/routes/:id`). `onDeleted(install, row)`
+ * lets watch routes remove their vendor subscription.
+ */
+export async function deleteRoute(adapter, routeParam, env, auth, onDeleted) {
   assert(flagEnabled(env, adapter.flag), 'provider_not_available', `${adapter.name} operator app is not enabled yet (flag ${adapter.flag})`, 503);
   requireRecentSignIn(auth, `delete a ${adapter.name} event route`);
   const id = String(routeParam.params.id ?? '');
   const { items: installs } = await rpc(env.ACCOUNTS, auth.account, 'provider-install-list', { provider: adapter.id });
   for (const inst of installs) {
     const res = await rpc(env.PROVIDERS_DO, providerDoName(adapter.id, inst.instance, inst.id), 'route-delete', { id, account: auth.account });
-    if (res.deleted) return { deleted: true, id };
+    if (res.deleted) {
+      if (onDeleted && res.watch) await onDeleted(inst, res.watch);
+      return { deleted: true, id };
+    }
   }
   assert(false, 'not_found', 'Event route not found', 404);
 }
