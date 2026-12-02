@@ -163,11 +163,11 @@ describe('model broker (VX10)', () => {
     expect(await balance('alice')).toBe(before - 2 * price('broker_fee'));
   });
 
-  it('waits on D37 outside local mode; quotes its fee; passes the floor', async () => {
+  it('is off when d37_prices is turned off; quotes its fee; passes the floor', async () => {
     expect((await call(env, 'POST', '/api/v1/claude/messages?dry_run=1', { auth: 'alice', body: message })).body).toMatchObject({ dry_run: true, price_microdollars: price('broker_fee') });
     const key = (await call(env, 'POST', '/api/v1/keys', { auth: 'alice', body: { name: 'site', scopes: ['models:invoke'] } })).body.secret;
     expect((await call(env, 'POST', '/api/v1/claude/messages', { auth: `ApiKey ${key}`, body: message })).body.code).toBe('no_payer');
-    expect((await call({ ...env, ENVIRONMENT: 'production' }, 'POST', '/api/v1/claude/messages', { auth: `ApiKey ${key}`, body: message })).status).toBe(503);
+    expect((await call({ ...env, ENVIRONMENT: 'production', PROVIDER_FLAGS: '{"d37_prices":false}' }, 'POST', '/api/v1/claude/messages', { auth: `ApiKey ${key}`, body: message })).body.code).toBe('prices_pending');
     expect(passesFloor('broker_fee')).toBe(true);
   });
 

@@ -162,8 +162,8 @@ describe('provider links', () => {
     expect(await token(link.id, 'vertex', 'dave')).toMatchObject({ status: 402, body: { code: 'insufficient_balance' } });
     const quoted = await call(env, 'POST', `/api/v1/links/${link.id}/token?dry_run=1`, { auth: 'dave' });
     expect(quoted.body).toMatchObject({ dry_run: true, price_microdollars: price('link_token') });
-    const pending = await call({ ...env, ENVIRONMENT: 'production' }, 'GET', '/api/v1/providers');
-    expect(pending.body.flags.find(f => f.id === 'd37_prices').enabled).toBe(false);
+    const settled = await call({ ...env, ENVIRONMENT: 'production' }, 'GET', '/api/v1/providers');
+    expect(settled.body.flags.find(f => f.id === 'd37_prices').enabled).toBe(true);
     env.PROVIDER_FLAGS = '{"d37_prices":false}';
     expect((await token(link.id, 'vertex', 'dave')).body.code).toBe('prices_pending');
     expect((await call(env, 'POST', `/api/v1/links/${link.id}/token?dry_run=1`, { auth: 'dave' })).body.code).toBe('prices_pending');

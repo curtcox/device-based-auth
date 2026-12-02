@@ -19,8 +19,8 @@ const V1 = '/api/v1';
 /**
  * The vendor-integration routes (STATUS B17, todo/vendor_integrations.md), declared literally here
  * and spread into API_ROUTES (src/index.js), which stays the only dispatch table. `d37: true`
- * marks routes priced by the D37 family prices: until the owner settles them (flag d37_prices)
- * they answer 503 prices_pending outside local mode, dry runs included.
+ * marks routes priced by the D37 family prices (settled 2026-12-01): with the flag d37_prices
+ * turned off they answer 503 prices_pending, dry runs included.
  */
 export const VENDOR_ROUTES = [
   { method: 'GET', path: '/workload/.well-known/openid-configuration', access: PUBLIC, handler: 'workload-discovery' },
@@ -86,7 +86,7 @@ export const VENDOR_HANDLERS = new Set(VENDOR_ROUTES.map(r => r.handler));
 
 /** Refuse a D37-priced route while those prices are pending (before any work or quote). */
 export function requireSettledPrices(route, env) {
-  assert(!route.d37 || flagEnabled(env, 'd37_prices'), 'prices_pending', 'This operation is built but its price (D37) is not settled yet', 503);
+  assert(!route.d37 || flagEnabled(env, 'd37_prices'), 'prices_pending', 'This operation is turned off (flag d37_prices)', 503);
 }
 
 /** Dispatch one vendor route (already authenticated and access-checked). */

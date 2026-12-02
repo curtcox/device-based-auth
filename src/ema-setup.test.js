@@ -82,9 +82,9 @@ describe('EMA express setup (AN10)', () => {
     expect(key.status).toBe(400);
   });
 
-  it('waits on D37 outside local mode', async () => {
+  it('answers prices_pending when D37 prices are turned off', async () => {
     const tokens = await claudeToken();
-    env.ENVIRONMENT = 'production';
+    env.ENVIRONMENT = 'production'; env.PROVIDER_FLAGS = '{"d37_prices":false}';
     const answer = await setup(tokens.access_token);
     expect(answer.status).toBe(503);
     expect(answer.body.code).toBe('prices_pending');

@@ -83,11 +83,11 @@ These routes are not priced by D37, so they work in production today.
   whether the generic provider sends PKCE: if it does not, these connectors cannot sign in until
   DBA decides whether confidential clients may skip it.
 
-## 2. After D37 is settled
+## 2. With D37 settled
 
-Settling D37 means setting `DBA_PROVIDER_FLAGS` to include `{"d37_prices":true}`, which turns on every
-D37-priced route for every customer at the proposed prices. That is the owner's decision. Until
-then these routes answer 503 `prices_pending` in production.
+The owner settled the D37 family prices on 2026-12-01, so every D37-priced route is on in
+production (`DBA_PROVIDER_FLAGS` `{"d37_prices":false}` turns them all off). These checks can run
+now.
 
 ### 2.1 Google Cloud link with Vertex AI (VX2, VX10; GO2, GO13)
 

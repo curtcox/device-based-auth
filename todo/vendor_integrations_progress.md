@@ -387,6 +387,11 @@ Entries from 2026-11-29 (wave 0 and the start of wave 1) are in
   them. Chat deliveries are matched on a plain id because Subetha escapes markdown characters
   (base64url cids contain `_`). Not yet: the same against real Teams and Google Chat
   (live-checks), and the ChatGPT client sending a private_key_jwt assertion (the fake sends none).
+- **2026-12-01, D37 settled.** The owner approved the family prices as proposed (`trust_change`
+  100 µ$, `link_token` 20, `workload_exchange` 100, `identity_exchange` 20, `gateway_call` 20,
+  `broker_fee` 20, `provenance_sign` 10). The `d37_prices` flag now defaults on, as `group_gates`
+  did after its price was approved, so pushing turns the routes on in production; `DBA_PROVIDER_FLAGS`
+  `{"d37_prices":false}` takes them all off. The live checks of docs/ops/live-checks.md §2 can run.
 - **Next (VX7)**: G6 roster adapters (wave 2). **Next (VX6/AN10, VX8)**: live round trips with
   Claude (EMA, the gateway); validating the plugin builds with each vendor's tools.
 - **Next (other)**: a live round trip with Claude; a live `setup-dba` run.

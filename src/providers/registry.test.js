@@ -14,10 +14,11 @@ describe('provider registry (VX1)', () => {
     }
   });
   it('flag ids are unique', () => { expect(new Set(FLAGS.map(f => f.id)).size).toBe(FLAGS.length); });
-  it('flags take defaults, local defaults and overrides', () => {
-    expect(flagEnabled({ ENVIRONMENT: 'production' }, 'd37_prices')).toBe(false);
-    expect(flagEnabled({ ENVIRONMENT: 'local' }, 'd37_prices')).toBe(true);
-    expect(flagEnabled({ ENVIRONMENT: 'production', PROVIDER_FLAGS: '{"d37_prices":true}' }, 'd37_prices')).toBe(true);
+  it('flags take defaults and overrides', () => {
+    expect(flagEnabled({ ENVIRONMENT: 'production' }, 'd37_prices')).toBe(true);
+    expect(flagEnabled({ ENVIRONMENT: 'production', PROVIDER_FLAGS: '{"d37_prices":false}' }, 'd37_prices')).toBe(false);
+    expect(flagEnabled({ ENVIRONMENT: 'production' }, 'anthropic_wif')).toBe(false);
+    expect(flagEnabled({ ENVIRONMENT: 'production', PROVIDER_FLAGS: '{"anthropic_wif":true}' }, 'anthropic_wif')).toBe(true);
     expect(flagEnabled({ ENVIRONMENT: 'local', PROVIDER_FLAGS: 'not json' }, 'anthropic_wif')).toBe(false);
     expect(() => flagEnabled({}, 'nope')).toThrow(/unknown flag/);
   });

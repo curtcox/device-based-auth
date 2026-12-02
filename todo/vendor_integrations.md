@@ -409,7 +409,7 @@ From GH5, AN11, OA11, MS13, GO12, all in hashbin:
 | 0 | VX6 server, known-client registry, connector records (no mTLS yet) | AN1, OA1, MS7 clients, GO7 clients | — |
 | 0 | VX8 tool catalogs and one connector pass per site | AN2, OA2 | J8 |
 | 0 | VX4(b) ingest framework with GitHub and Standard Webhooks verifiers; cronly GitHub triggers; VX11 `webhook` mode (Teams Workflows, Google Chat) | GH §8.2, AN9/OA9 ingest, MS6 and GO6 first modes | J7 |
-| **1** | D37 family prices | Everything billable below | owner |
+| **1** | D37 family prices (settled 2026-12-01) | Everything billable below | owner |
 | 1 | VX8 gateway and the four plugin builds (unlisted); VX9 agent keys and recipes | AN3, AN4, OA3, MS7 package, GO7 builds, AN5, OA5 | D37 (`gateway_call`) |
 | 1 | VX10 core with link payers (Anthropic, Azure → Foundry, Google → Vertex); cronly `ai` and `agent_session` | AN7 (link part), MS11, GO13 (link part), AN8/OA8/GO14 on links | D37 |
 | 1 | VX7 records, joined view, evaluator, cache interface, `group` gate, SSF receiver | GH2/GH7, MS3, GO3, AN10 frameworks | J3 |
@@ -472,7 +472,7 @@ Pass-through: Google Workspace Scaled Tier per-call charges, only on routes that
 
 ## 8. Open questions and later
 
-- **D37** (owner/code): the family prices of §6. Nothing billable ships before it.
+- **D37** (owner/code): settled 2026-12-01 at the proposed prices (STATUS D37); families not yet priced get theirs by the floor rule when built.
 - The vendor registrations (D23, D26, D29, D32, D35) and L11 stay open as they were.
 - Spikes that decide adapter shape, each already flagged in its plan: mTLS client certificates on
   Workers (OA §6.3), a FIC on a multi-tenant Entra app across tenants (MS §6.1), FCM with federated

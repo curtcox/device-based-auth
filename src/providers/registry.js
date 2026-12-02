@@ -13,12 +13,12 @@ import google from './google.js';
 export const PROVIDERS = Object.freeze(Object.fromEntries([github, anthropic, openai, microsoft, google].map(d => [d.id, Object.freeze(d)])));
 
 /**
- * Flags shared by every provider. `d37_prices` holds back every route priced by the D37 family
- * prices (todo/vendor_integrations.md §6) until the owner settles them: they answer 503
- * prices_pending in production and work in local mode, where nothing is charged for real.
+ * Flags shared by every provider. `d37_prices` gates every route priced by the D37 family prices
+ * (todo/vendor_integrations.md §6), settled by the owner on 2026-12-01; {"d37_prices":false} takes
+ * them all off at once (503 prices_pending).
  */
 const SHARED_FLAGS = [
-  { id: 'd37_prices', description: 'Family prices for vendor operations (D37) are settled.', default: false, local: true, fallback: 'Routes priced by D37 answer 503 prices_pending.' },
+  { id: 'd37_prices', description: 'Family prices for vendor operations (D37) are settled; the owner approved them on 2026-12-01. {"d37_prices":false} turns their routes off.', default: true, fallback: 'Routes priced by D37 answer 503 prices_pending.' },
   { id: 'group_gates', description: 'Group gates (todo/group_gate.md) are on; the owner approved the group_invite price on 2026-11-29. {"group_gates":false} turns them off.', default: true, fallback: 'Creating a group gate answers gate_kind_not_available.' }
 ];
 

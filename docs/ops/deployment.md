@@ -110,9 +110,10 @@ day later. Vendors trust whatever this issuer signs for a matching subject, so a
 key means: rotate at once (put new keys first, **remove** the leaked ones rather than retiring
 them) and tell link owners to check their vendor audit logs.
 
-`DBA_PROVIDER_FLAGS` turns on vendor features held back by the registry (VX1), for example
-`{"d37_prices":true}` once the owner settles the D37 family prices; until then the vendor routes
-priced by D37 answer 503 `prices_pending` in production. `{"group_gates":false}` turns group gates
+`DBA_PROVIDER_FLAGS` turns vendor features in the registry (VX1) on or off, for example
+`{"anthropic_wif":true}` after its live check. The D37 family prices were settled on 2026-12-01, so
+the routes they price are on; `{"d37_prices":false}` takes all of them off at once (503
+`prices_pending`). `{"group_gates":false}` turns group gates
 off (on since the `group_invite` price was approved). The current state of every flag is public
 at `GET /api/v1/providers`.
 

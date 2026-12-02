@@ -142,9 +142,9 @@ describe('gateway connector (VX8)', () => {
     expect((await rpc(tokens.access_token, 'tools/call', { name: 'nope' })).body.error.code).toBe(-32602);
   });
 
-  it('waits on D37 outside local mode', async () => {
+  it('is off when d37_prices is turned off', async () => {
     const tokens = await connect();
-    env.ENVIRONMENT = 'production';
+    env.ENVIRONMENT = 'production'; env.PROVIDER_FLAGS = '{"d37_prices":false}';
     const answer = await rpc(tokens.access_token, 'tools/list');
     expect(answer.status).toBe(503);
   });
