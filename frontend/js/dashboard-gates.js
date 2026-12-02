@@ -83,7 +83,7 @@ export async function approvals(_arg, current) {
 // ---------------------------------------------------------------------------------------------
 // Gates (STATUS B7): devices and factors that approve requests named in require.gates
 
-const GATE_KINDS = { owner: 'Account owner', 'dba-device': 'Device', totp: 'Authenticator app (TOTP)', webauthn: 'Security key or passkey', webhook: 'Approval service (webhook)', duo: 'Duo Push', 'okta-verify': 'Okta Verify push', group: 'Members of a vendor group' };
+const GATE_KINDS = { owner: 'Account owner', 'dba-device': 'Device', totp: 'Authenticator app (TOTP)', webauthn: 'Security key or passkey', webhook: 'Approval service (webhook)', duo: 'Duo Push', 'okta-verify': 'Okta Verify push', circle: 'My chosen circle', group: 'Members of a vendor group' };
 
 /** Send a webhook gate a signed gate.test message and say what its service answered. */
 function testGateButton(gate) {
@@ -109,7 +109,7 @@ export async function gatesView(_arg, current) {
     [h('strong', {}, g.label), h('div', { class: 'small muted' }, GATE_KINDS[g.kind] || g.kind, g.kind === 'group' ? ` · ${g.n} of ${g.members} known member${g.members === 1 ? '' : 's'}${g.exclude_owner ? '' : ', you included'}` : '')],
     h('span', { class: 'mono small' }, g.id),
     g.builtin ? badge('active', 'built in') : badge(g.state === 'active' ? 'active' : 'pending', g.state),
-    g.builtin ? '' : [g.kind === 'webhook' ? testGateButton(g) : null, confirmButton('Delete', `Delete gate “${g.label}”? Grants that name only this gate will deny.`, async () => {
+    g.builtin ? '' : g.kind === 'circle' ? h('a', { href: '#circle' }, 'Manage circle') : [g.kind === 'webhook' ? testGateButton(g) : null, confirmButton('Delete', `Delete gate “${g.label}”? Grants that name only this gate will deny.`, async () => {
       await api(`/api/v1/gates/${enc(g.id)}`, { method: 'DELETE' });
       flash('success', `Deleted gate “${g.label}”.`); await render();
     }, { confirmLabel: 'Yes, delete' })]

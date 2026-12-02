@@ -124,3 +124,15 @@ it('fits a change and durable notices in their prepaid existing price families',
   expect(used.doRequests + 3, used.ops.join(' ')).toBeLessThanOrEqual(OPERATIONS.trust_change.doRequests + 2 * OPERATIONS.group_invite.doRequests);
   expect(used.rowWrites + 9).toBeLessThanOrEqual(OPERATIONS.trust_change.rowWrites + 2 * OPERATIONS.group_invite.rowWrites);
 });
+
+it('lets the owner leave an applied strengthening even if its supplementary announcements fail', async () => {
+  const id = await ready(); const get = env.ACCOUNTS.get.bind(env.ACCOUNTS);
+  env.ACCOUNTS.get = account => {
+    const object = get(account); if (account !== 'carol') return object;
+    return { fetch: async request => (await request.clone().json()).op === 'circle-notice' ? new Response('offline', { status: 503 }) : object.fetch(request) };
+  };
+  const stronger = await propose(id, { min_wait_s: 120 }); await settle(env);
+  for (let i = 0; i < 2; i++) { t += 60000; await get('alice').alarm(); await settle(env); }
+  expect((await circle(id)).pending_notice).toBeNull(); expect((await status(id, stronger.body.id)).delivery.failed).toBe(true);
+  const remove = await propose(id, { delete: true }, 'leave'); expect(remove.status).toBe(200);
+});

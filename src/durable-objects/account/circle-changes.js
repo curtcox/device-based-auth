@@ -90,9 +90,15 @@ export class AccountCircleChanges {
       const row = await tx.get(circleChangeKey(change));
       assert(gate?.kind === 'circle' && row?.gate === id, 'not_found', 'Circle change not found', 404);
       // Former recipients may read the outcome of the notice they already received, without roster or action details.
-      if (member) assert(row.targets.some(t => t.account === member && t.state === 'stored'), 'not_found', 'Notice not found', 404);
+      if (member) assert(row.targets.some(t => t.account === member), 'not_found', 'Notice not found', 404);
       return visibleCircleChange(row, !!member);
     });
+  }
+
+  async op_circle_notice_known({ owner, gate, change }) {
+    const row = await this.storage.get(circleNoticeKey(owner, change));
+    assert(row?.gate === gate, 'not_found', 'Notice not found', 404);
+    return { ok: true };
   }
 
   async op_circle_notices(_args, now) {
@@ -133,7 +139,12 @@ export class AccountCircleChanges {
           if (!current || current.status === 'cancelled' || !current.next_attempt || current.next_attempt > now || current.delivery_failed) return false;
           if (current.attempts >= NOTICE_ATTEMPTS) {
             current.delivery_failed = true; current.next_attempt = null;
-            await tx.put(circleChangeKey(current.id), current); return false;
+            await tx.put(circleChangeKey(current.id), current);
+            const failedGate = await tx.get(key(current.gate));
+            if (current.status === 'applied' && failedGate?.pending_notice === current.id) {
+              delete failedGate.pending_notice; await tx.put(key(failedGate.id), failedGate);
+            }
+            return false;
           }
           current.attempts++; current.next_attempt = now + NOTICE_RETRY_MS;
           await tx.put(circleChangeKey(current.id), current); await this.scheduleWake(tx, current.next_attempt);
@@ -159,6 +170,9 @@ export class AccountCircleChanges {
           current.next_attempt = complete || current.attempts >= NOTICE_ATTEMPTS ? null : at + NOTICE_RETRY_MS;
           current.delivery_failed = !complete && current.attempts >= NOTICE_ATTEMPTS;
           const fresh = await tx.get(key(current.gate));
+          if (current.delivery_failed && current.status === 'applied' && fresh.pending_notice === current.id) {
+            delete fresh.pending_notice; await tx.put(key(fresh.id), fresh);
+          }
           if (complete) {
             current.announced_at = at;
             if (current.weakening) { current.status = 'waiting'; current.effective_at = at + CIRCLE_LIMITS.weakeningMs; }

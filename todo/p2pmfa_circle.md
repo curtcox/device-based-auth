@@ -78,3 +78,9 @@ owner-run staged test. No independent security review is claimed by this plan.
   requiring a fresh full wait. Source/recipient disclosure opt-outs remain immediate. The API
   contract is `spec/circles.md`. Full suite: 1,482 passing, five skipped. UI and broader
   recovery/service-binding bypass acceptance remain; this is not a production-ready C3 claim.
+
+- C1/C3/C4 UI checkpoint: local dashboard setup, private invitation links, explicit consent,
+  roster/role visibility, immediate disclosure controls, quoted change review, notice inbox and
+  pending-change cancellation. Ten real Worker/browser gate tests pass, including two new circle
+  flows in separate browser accounts and a 390px layout check (no horizontal overflow).
+  Full unit/integration suite: 1,483 passing, five skipped. Circle features remain local-only.

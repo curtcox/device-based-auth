@@ -1,3 +1,4 @@
+// Circle cost-family regressions live in circle-gates.test.js and circle-changes.test.js.
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
 import { testEnv, call, newDevice, enroll, meter, ORIGIN, runAlarms } from '../test-utils/env.js';
 import { inspectCredential, createProof, signJws, sha256b64u, b64u } from '../packages/verify/src/index.js';
