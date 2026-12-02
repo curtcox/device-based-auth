@@ -26,13 +26,27 @@ async function recordLinkResult(env, auth, paid, response) {
  * every model. A device grant whose resources name models (e.g. "claude/claude-haiku-*") reaches
  * only those: the route is declared AUTHENTICATED because its access depends on the request's
  * model, which the router's scope check does not see.
+ *
+ * Returns the device credential's monthly cap on DBA's broker fees, or null. The evaluator leaves
+ * `limits.spend_usd_per_month` to the audience (evaluation.md §3.5), and on devicebasedauth.org the
+ * broker is that audience: a cronly job's credential, for one, always carries a finite budget. When
+ * several grants allow the call the most generous one applies, and one without a cap means none.
  */
 function requireModelGrant(auth, family, model) {
-  if (canAccess(auth, BROKER_SCOPE)) return;
-  assert(auth.device?.dba, 'insufficient_scope', `Credential does not allow this operation (scope ${BROKER_SCOPE})`, 403);
-  const result = evaluateGrants(auth.device.payload.grants, { now: Math.floor(Date.now() / 1000), action: `dba:${BROKER_SCOPE}`, resource: brokerResource(family, model), location: auth.device.location, online: true, attestation: auth.device.payload.device?.attestation });
-  const ok = result.results.some(r => r.ok && !r.online?.uses && !r.online?.step_up && !r.online?.gates && !r.online?.gate_policy);
-  assert(ok, 'model_not_granted', `This credential may not call ${brokerResource(family, model)}; its grant's resources name the models it may use`, 403);
+  const usable = auth.device?.dba ? deviceGrants(auth, `dba:${BROKER_SCOPE}`, brokerResource(family, model)).concat(deviceGrants(auth, 'dba:session')) : [];
+  if (!canAccess(auth, BROKER_SCOPE)) {
+    assert(auth.device?.dba, 'insufficient_scope', `Credential does not allow this operation (scope ${BROKER_SCOPE})`, 403);
+    assert(usable.length, 'model_not_granted', `This credential may not call ${brokerResource(family, model)}; its grant's resources name the models it may use`, 403);
+  }
+  if (!usable.length || usable.some(grant => grant.limits?.spend_usd_per_month === undefined)) return null;
+  return { cid: auth.device.payload.cid, limit_microdollars: Math.round(Math.max(...usable.map(grant => grant.limits.spend_usd_per_month)) * 1e6) };
+}
+
+/** The credential's grants that allow `action` now with nothing left to check online. */
+function deviceGrants(auth, action, resource) {
+  const grants = auth.device.payload.grants;
+  const result = evaluateGrants(grants, { now: Math.floor(Date.now() / 1000), action, ...(resource ? { resource } : {}), location: auth.device.location, online: true, attestation: auth.device.payload.device?.attestation });
+  return result.results.flatMap((r, i) => r.ok && !r.online?.uses && !r.online?.step_up && !r.online?.gates && !r.online?.gate_policy ? [grants[i]] : []);
 }
 
 /**
@@ -48,8 +62,8 @@ export async function brokerCall(route, request, env, auth) {
   let input;
   try { input = JSON.parse(text); } catch { assert(false, 'invalid_json', 'The body is not valid JSON'); }
   const { model, link, body } = cleanBrokerRequest(family, input);
-  requireModelGrant(auth, family, model);
-  let paid = await rpc(env.ACCOUNTS, auth.account, 'broker-token', { family, link, price: price('broker_fee') });
+  const cap = requireModelGrant(auth, family, model);
+  let paid = await rpc(env.ACCOUNTS, auth.account, 'broker-token', { family, link, price: price('broker_fee'), ...(cap ? { credential_cap: cap } : {}) });
   const spec = FAMILIES[family].routes[paid.provider];
   const prepare = FAMILIES[family].prepare;
   const sent = prepare ? prepare(body, { safetyIdentifier: await vendorUserId(env.TOKEN_SIGNING_KEY, FAMILIES[family].vendor, auth.account) }) : body;
@@ -114,8 +128,8 @@ export async function brokerFollowUp(route, request, env, auth) {
   assert(RESPONSE_ID.test(id), 'invalid_response_id', 'id must be a background response id (resp_…)');
   const query = route.method === 'GET' ? resumeQuery(new URL(request.url).searchParams) : '';
   const made = await rpc(env.ACCOUNTS, auth.account, 'broker-response-get', { id });
-  requireModelGrant(auth, made.family, made.model);
-  let paid = await rpc(env.ACCOUNTS, auth.account, 'broker-token', { family: made.family, link: made.link, price: price('broker_fee') });
+  const cap = requireModelGrant(auth, made.family, made.model);
+  let paid = await rpc(env.ACCOUNTS, auth.account, 'broker-token', { family: made.family, link: made.link, price: price('broker_fee'), ...(cap ? { credential_cap: cap } : {}) });
   const spec = FAMILIES[made.family].routes[paid.provider];
   const step = FOLLOW_UPS[route.method];
   let response;

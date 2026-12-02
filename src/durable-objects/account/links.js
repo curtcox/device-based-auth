@@ -44,6 +44,19 @@ function requireLinkBudget(link, spend, price) {
   assert(cap == null || spend.microdollars + price <= cap, 'link_cap_reached', 'This link has reached its monthly DBA fee cap; raise the cap or wait for the next UTC month', 402, { link: link.id, cap_microdollars: cap, spent_microdollars: spend.microdollars, price_microdollars: price, month: spend.month });
 }
 
+/**
+ * A device credential's monthly cap on DBA's broker fees (its grant's spend_usd_per_month; see
+ * requireModelGrant in api/broker.js). The month's spend lives on the credential's own record, so it
+ * ages out with it; the vendor's usage is the link owner's own bill and not counted.
+ */
+function requireCredentialBudget(cred, cap, price, now) {
+  assert(cred && !cred.revoked_at, 'revoked', 'Credential has been revoked', 401);
+  const spent = cred.broker_spend?.month === monthOf(now) ? cred.broker_spend.microdollars : 0;
+  assert(spent + price <= cap.limit_microdollars, 'credential_budget_reached', "This credential has reached its grant's monthly spending limit on devicebasedauth.org; wait for the next UTC month or ask the owner for a new credential", 402,
+    { cid: cap.cid, limit_microdollars: cap.limit_microdollars, spent_microdollars: spent, price_microdollars: price, month: monthOf(now) });
+  return spent;
+}
+
 function atLimit(link, spend) {
   return link.status === 'live' && link.monthly_cap_microdollars != null && spend.microdollars + Math.min(operationPrice('link_token'), operationPrice('broker_fee')) > link.monthly_cap_microdollars;
 }
@@ -215,9 +228,10 @@ export class AccountLinks {
    * The model broker's payer (VX10): the link asked for, or the account's only live link serving
    * the family, and its vendor token for the family's operation, charged `price` as broker_fee.
    */
-  async op_broker_token({ family, link, price }, now) {
+  async op_broker_token({ family, link, price, credential_cap }, now) {
+    if (credential_cap) requireCredentialBudget(await this.storage.get(`cred:${credential_cap.cid}`), credential_cap, price, now);
     const chosen = chooseLink(family, (await this.op_list_links({}, now)).items, link);
-    const answer = await this.op_link_token({ id: chosen.id, operation: FAMILIES[family].routes[chosen.provider].operation, price, kind: 'broker_fee' }, now);
+    const answer = await this.op_link_token({ id: chosen.id, operation: FAMILIES[family].routes[chosen.provider].operation, price, kind: 'broker_fee', credential_cap }, now);
     return { ...answer, provider: chosen.provider, target: chosen.target };
   }
 
@@ -250,7 +264,7 @@ export class AccountLinks {
    * The link token service: a vendor access token for one operation the link allows, minted,
    * exchanged and cached for the token's lifetime. Charges `price` (link_token) on success only.
    */
-  async op_link_token({ id, operation, price, kind = 'link_token' }, now) {
+  async op_link_token({ id, operation, price, kind = 'link_token', credential_cap }, now) {
     const link = await this.storage.get(linkKey(id));
     assert(link, 'not_found', 'Link not found', 404);
     const adapter = linkAdapter(link.provider);
@@ -285,7 +299,11 @@ export class AccountLinks {
       assert(linkEpoch(current) === linkEpoch(link), 'link_changed', 'This link was verified again during exchange; retry with its current token', 409);
       const so = monthSpend(await tx.get(`lspend:${id}`), now);
       requireLinkBudget(current, so, price);
+      // Concurrent calls by one capped credential cannot overspend: checked again with the charge.
+      const cred = credential_cap ? await tx.get(`cred:${credential_cap.cid}`) : null;
+      const credSpent = credential_cap ? requireCredentialBudget(cred, credential_cap, price, now) : 0;
       const charged = await charge(tx, { kind, amount: price, aggregate: true }, now);
+      if (cred) await tx.put(`cred:${credential_cap.cid}`, { ...cred, broker_spend: { month: monthOf(now), microdollars: credSpent + charged.charged } });
       const spent = { ...so, microdollars: so.microdollars + charged.charged, calls: so.calls + 1, [kind]: so[kind] + 1 };
       await tx.put(`lspend:${id}`, spent);
       return withLinkEventPayment(charged, await this.linkLimitEvent(tx, current, current, so, spent, now));

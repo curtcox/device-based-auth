@@ -165,6 +165,37 @@ describe('model broker (VX10)', () => {
     expect((await call(env, 'POST', '/api/v1/claude/messages', { auth: `ApiKey ${other}`, body: message })).body.code).toBe('insufficient_scope');
   });
 
+  it("enforces a device grant's monthly spend limit on broker fees, also for concurrent calls (cronly job credentials)", async () => {
+    await liveLink();
+    const device = await newDevice();
+    const limit = 2 * price('broker_fee') / 1e6;
+    const credential = (await enroll(env, 'alice', device, { aud: ['devicebasedauth.org'], grants: [{ actions: ['dba:models:invoke'], resources: ['claude/*'], limits: { spend_usd_per_month: limit } }] })).approve.body.credential;
+    const asDevice = async () => {
+      for (let nonce = null, i = 0; ; i++) {
+        const answer = await call(env, 'POST', '/api/v1/claude/messages', { headers: await device.headers('POST', '/api/v1/claude/messages', credential, nonce), body: message });
+        nonce = answer.headers.get('DPoP-Nonce');
+        if (!(answer.status === 401 && nonce && i < 3)) return answer;
+      }
+    };
+    const m = meter(env);
+    expect((await asDevice()).status).toBe(200);
+    expect(m.read().rowWrites).toBeLessThanOrEqual(OPERATIONS.broker_fee.rowWrites);
+    const before = await balance('alice');
+    const [a, b] = await Promise.all([asDevice(), asDevice()]);
+    expect([a.status, b.status].sort()).toEqual([200, 402]);
+    expect([a, b].find(r => r.status === 402).body).toMatchObject({ code: 'credential_budget_reached', limit_microdollars: 2 * price('broker_fee'), spent_microdollars: 2 * price('broker_fee') });
+    expect(await balance('alice')).toBe(before - price('broker_fee'));
+    expect(vendorCalls).toHaveLength(2);
+    // The owner's own calls are not this credential's.
+    expect((await ask(message)).status).toBe(200);
+    // A new UTC month starts the credential over.
+    const storage = env.ACCOUNTS.get('alice').storage;
+    const cid = JSON.parse(atob(credential.split('.')[1].replaceAll('-', '+').replaceAll('_', '/'))).cid;
+    const cred = await storage.get(`cred:${cid}`);
+    await storage.put(`cred:${cid}`, { ...cred, broker_spend: { ...cred.broker_spend, month: '2000-01' } });
+    expect((await asDevice()).status).toBe(200);
+  });
+
   it('maps vendor errors to the VX1 shape; the fee stands', async () => {
     await liveLink();
     vendorAnswer = () => Response.json({ type: 'error', error: { type: 'invalid_request_error', message: 'messages: at least one message is required' } }, { status: 400 });

@@ -451,3 +451,13 @@ Entries from 2026-11-29 (wave 0 and the start of wave 1) are in
   `docs/samples/joined-link-events.mjs`, run by `npm run test:joined` (CI): exact-subject Google
   link, a DBA cap event, a vendor 429 event, a vendor authorization failure, all verified as
   DBA-signed messages on Subetha, then no event/fee after withdrawal.
+
+- **2026-12-01, credential spend limits on the broker (VX10, for cronly `ai`).** A device
+  credential whose usable `dba:models:invoke` grants all carry `limits.spend_usd_per_month` now has
+  the broker fees it pays capped per UTC month (the most generous usable grant applies; `dba:session`
+  grants count as usable). Checked before the link exchange and again inside the charge
+  transaction, so concurrent calls cannot overspend; the month's spend is kept on the credential
+  record (`broker_spend`) and ages out with it. `credential_budget_reached` is 402 and free. Vendor
+  usage stays the link owner's bill and is not counted. This is what lets a cronly job credential
+  (whose grants always carry a finite budget) call the broker. **Next:** cronly accepts
+  `devicebasedauth.org` job grants (`dba:models:invoke` only) and the `ai` action on top of it.

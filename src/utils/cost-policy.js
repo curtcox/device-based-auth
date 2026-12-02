@@ -229,6 +229,8 @@ export const OPERATIONS = Object.freeze({
   // deleting one adds reading that row and, on delete, forgetting it (two more operations).
   // Observing a 401/403/429 adds one account operation with a link state and audit write; a
   // successful retry may clear its vendor-limit marker. Optional events prepay provider_event.
+  // A device credential whose grant caps its spend reads its record twice (before the exchange and
+  // in the charge) and rewrites it with the month's spend: one more row write, within the nine.
   broker_fee: withNonceChallenge({ workerRequests: 2, doRequests: 5, rowWrites: 9, cpuMs: 30, storageKBMonths: 1, r2ClassA: 0 }),
   // provenance_sign (VX12, one statement): authentication (with the rate limit), the charge on the
   // balance row and the day's aggregate (with the month summary archive on a new day: 3 rows),

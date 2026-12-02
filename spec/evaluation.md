@@ -101,7 +101,8 @@ honest as the device. See the master plan §3.5.
   grant indexes differ), and a delegated grant that copied its parent's limit spends the parent
   grant's counter, so neither a token nor any number of delegates adds uses.
 - `spend_usd_per_month` (a number 0–1 000 000) — not checked by the evaluator. It is returned as a **caveat** for the
-  audience to enforce on its own spending (e.g. hashbin's monthly spend limit).
+  audience to enforce on its own spending (e.g. hashbin's monthly spend limit; devicebasedauth.org
+  counts the model broker's fees against it, `credential_budget_reached`).
 
 ### 3.6 `require`
 
