@@ -20,6 +20,8 @@ import { flagEnabled, parseResource, providerError } from '../registry.js';
 import { providerDoName } from '../../durable-objects/provider-do.js';
 import { evaluateGrants, actionMatches } from '../../../packages/verify/src/grants.js';
 import { requireRecentSignIn } from '../../auth/reverify.js';
+import { recordMembership } from '../../services/rosters.js';
+import { trimGithubEvent } from './routes.js';
 
 export const PROXY_BASE_BYTES = 1024 * 1024; // 1 MiB included in provider_proxy
 export const PROXY_MAX_BYTES = 10 * 1024 * 1024; // 10 MiB hard cap
@@ -457,8 +459,8 @@ export async function proxyRequest(adapter, route, request, env, auth) {
 function encoderSize(str) { return new TextEncoder().encode(str).byteLength; }
 
 /**
- * Receive and process a GitHub App lifecycle webhook (`POST /api/v1/github/webhook`, PUBLIC).
- * Verified by HMAC-SHA256 before any state change.
+ * Receive and process a GitHub App lifecycle, membership (GH7/VX7) and routed (GH4/VX4(a))
+ * webhook (`POST /api/v1/github/webhook`, PUBLIC). Verified by HMAC-SHA256 before any state change.
  */
 export async function receiveGithubWebhook(adapter, request, env) {
   requireAdapterEnabled(adapter, env);
@@ -467,8 +469,35 @@ export async function receiveGithubWebhook(adapter, request, env) {
   const valid = await adapter.verifyWebhookSignature(env, rawBody, sig);
   assert(valid, 'invalid_signature', 'Webhook signature did not verify', 401);
   const event = request.headers.get('X-GitHub-Event') || '';
+  const deliveryId = request.headers.get('X-GitHub-Delivery') || null;
   let payload;
   try { payload = JSON.parse(rawBody); } catch { assert(false, 'invalid_json', 'Webhook body is not valid JSON'); }
+
+  // GH7 / VX7 membership webhook adapter (org and team membership updates -> RosterDO + offboarding).
+  if (event === 'organization' && ['member_added', 'member_removed'].includes(payload.action)) {
+    const orgId = payload.organization?.id ? String(payload.organization.id) : null;
+    const userId = payload.membership?.user?.id ? String(payload.membership.user.id) : null;
+    if (orgId && userId) {
+      const role = payload.membership?.role === 'admin' ? 'admin' : undefined;
+      const membership = await recordMembership(env, { provider: 'github', subject: userId }, {
+        provider: 'github', org: orgId, ...(role ? { role } : {}),
+        member: payload.action === 'member_added', source: 'github.webhook'
+      });
+      return { received: true, event, action: payload.action, org_id: orgId, user_id: userId, membership };
+    }
+  }
+  if (event === 'membership' && ['added', 'removed'].includes(payload.action)) {
+    const orgId = payload.organization?.id ? String(payload.organization.id) : null;
+    const teamId = payload.team?.id ? String(payload.team.id) : null;
+    const userId = payload.member?.id ? String(payload.member.id) : null;
+    if (orgId && teamId && userId) {
+      const membership = await recordMembership(env, { provider: 'github', subject: userId }, {
+        provider: 'github', org: orgId, group: teamId,
+        member: payload.action === 'added', source: 'github.webhook'
+      });
+      return { received: true, event, action: payload.action, org_id: orgId, team_id: teamId, user_id: userId, membership };
+    }
+  }
 
   const instId = payload.installation?.id ? String(payload.installation.id) : null;
   const instance = adapter.defaultInstance;
@@ -493,7 +522,14 @@ export async function receiveGithubWebhook(adapter, request, env) {
     const result = await rpc(env.PROVIDERS_DO, doId, 'set-status', { action: 'revoked' });
     return { received: true, event, action: 'revoked', installation_id: instId, found: result.found };
   }
-  return { received: true, event, ignored: true };
+
+  // VX4(a) event routes: dedupe by X-GitHub-Delivery, trim to <= 2 KiB, enqueue for alarm delivery.
+  const trimmed = trimGithubEvent(event, deliveryId, instId, payload);
+  const enqueued = await rpc(env.PROVIDERS_DO, doId, 'route-enqueue', {
+    delivery_id: deliveryId, event_type: 'github.event', vendor_event: event,
+    repo_id: trimmed.repoId, ref: trimmed.ref, trimmed_data: trimmed.data
+  });
+  return { received: true, event, installation_id: instId, ...enqueued };
 }
 
 /**

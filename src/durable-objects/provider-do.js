@@ -14,11 +14,16 @@
 import { assert, errorResponse } from '../utils/errors.js';
 import { randomId } from '../utils/ids.js';
 import { sealProviderSecret, unsealProviderSecret } from '../services/sealing.js';
+import { deliverRouteOutbox, refMatches } from '../providers/platform/routes.js';
 
 export const MAX_ETAG_ENTRIES = 50;
 export const MAX_ETAG_BYTES = 32 * 1024;
 export const MAX_HANDED_TOKENS = 200;
+export const MAX_ROUTES = 20;
+export const MAX_DEDUP_ENTRIES = 500;
+export const MAX_EVENT_QUEUE = 50;
 const ETAG_TTL_MS = 3600_000;
+const DEDUP_TTL_MS = 86_400_000;
 
 /** Canonical Durable Object name for one provider installation/tenant. */
 export const providerDoName = (provider, instance, id) => `${provider}:${instance}:${id}`;
@@ -222,10 +227,89 @@ export class ProviderDO {
     return { stored: true };
   }
 
+  /** Store or replace a VX4(a) event route on this installation (sealing any webhook secret). */
+  async op_route_put({ id, provider, instance, installation_id, account, events, filters, destination, secret }, now) {
+    const secretSealed = secret
+      ? await sealProviderSecret(this.env, { provider, instance, installationId: String(installation_id), kind: `route:${id}` }, { secret })
+      : null;
+    const record = await this.storage.transaction(async tx => {
+      const existing = await tx.list({ prefix: 'route:', limit: MAX_ROUTES + 1 });
+      assert(existing.size < MAX_ROUTES || existing.has(`route:${id}`), 'route_limit', `At most ${MAX_ROUTES} event routes per installation`, 409);
+      const row = {
+        id, provider, instance, installation_id: String(installation_id), account,
+        events, filters: filters || {}, destination,
+        ...(secretSealed ? { secret_sealed: secretSealed } : {}),
+        created_at: now
+      };
+      await tx.put(`route:${id}`, row);
+      return row;
+    });
+    const { secret_sealed: _s, ...pub } = record;
+    return { route: pub };
+  }
+
+  /** List VX4(a) event routes owned by one account (never returning sealed secrets). */
+  async op_route_list({ account }) {
+    const items = [];
+    for (const row of (await this.storage.list({ prefix: 'route:', limit: MAX_ROUTES })).values()) {
+      if (account && row.account !== account) continue;
+      const { secret_sealed: _s, ...pub } = row;
+      items.push(pub);
+    }
+    return { items };
+  }
+
+  /** Delete one VX4(a) event route owned by `account`. */
+  async op_route_delete({ id, account }) {
+    const row = await this.storage.get(`route:${id}`);
+    if (!row || (account && row.account !== account)) return { deleted: false };
+    await this.storage.delete(`route:${id}`);
+    return { deleted: true, id };
+  }
+
+  /**
+   * Dedupe one vendor webhook delivery id, match active routes, and enqueue trimmed events for
+   * async alarm delivery (VX4(a)).
+   */
+  async op_route_enqueue({ delivery_id, event_type, vendor_event, repo_id, ref, trimmed_data }, now) {
+    return this.storage.transaction(async tx => {
+      if (delivery_id) {
+        const seen = await tx.get(`dedup:${delivery_id}`);
+        if (seen && seen.expires_at > now) return { deduped: true, queued: 0 };
+        const dedups = [...(await tx.list({ prefix: 'dedup:', limit: MAX_DEDUP_ENTRIES + 1 })).entries()];
+        if (dedups.length >= MAX_DEDUP_ENTRIES) {
+          dedups.sort((a, b) => (a[1].stored_at ?? 0) - (b[1].stored_at ?? 0));
+          await tx.delete(dedups[0][0]);
+        }
+        await tx.put(`dedup:${delivery_id}`, { stored_at: now, expires_at: now + DEDUP_TTL_MS });
+      }
+      const routes = [...(await tx.list({ prefix: 'route:', limit: MAX_ROUTES })).values()];
+      const pendingCount = (await tx.list({ prefix: 'evq:', limit: MAX_EVENT_QUEUE })).size;
+      let queued = 0;
+      for (const route of routes) {
+        if (pendingCount + queued >= MAX_EVENT_QUEUE) break;
+        if (!route.events.includes('*') && !route.events.includes(vendor_event)) continue;
+        if (route.filters?.repository_ids?.length && (!repo_id || !route.filters.repository_ids.includes(String(repo_id)))) continue;
+        if (route.filters?.refs?.length && (!ref || !route.filters.refs.some(p => refMatches(p, ref)))) continue;
+        const jti = randomId('evt', 16);
+        await tx.put(`evq:${jti}`, {
+          jti, route_id: route.id, provider: route.provider, instance: route.instance,
+          installation_id: route.installation_id, account: route.account,
+          event_type, vendor_event, destination: route.destination,
+          data: trimmed_data, created_at: now, next_at: now, attempts: 0, charged: false
+        });
+        queued++;
+      }
+      if (queued > 0) await this.scheduleWake(tx, now + 50);
+      else if (delivery_id) await this.scheduleWake(tx, now + DEDUP_TTL_MS);
+      return { deduped: false, queued };
+    });
+  }
+
   async alarm() {
     const now = Date.now();
-    let next = null;
-    for (const prefix of ['htok:', 'etag:']) {
+    let next = await deliverRouteOutbox(this.env, this.storage, now);
+    for (const prefix of ['htok:', 'etag:', 'dedup:']) {
       for (const [key, row] of await this.storage.list({ prefix, limit: 250 })) {
         if ((row.expires_at ?? 0) <= now) await this.storage.delete(key);
         else next = Math.min(next ?? Infinity, row.expires_at);
@@ -233,6 +317,6 @@ export class ProviderDO {
     }
     const throttle = await this.storage.get('throttle');
     if (throttle && throttle.until <= now) await this.storage.delete('throttle');
-    if (next !== null) await this.storage.setAlarm(Math.max(next, now + 60_000));
+    if (next !== null) await this.storage.setAlarm(Math.max(next, now + 50));
   }
 }

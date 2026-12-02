@@ -10,6 +10,7 @@ import {
   installInfo, connectInstallation, listInstallations, disconnectInstallation,
   revokeHandedTokens, handoutToken, proxyRequest, receiveGithubWebhook, revokeTokensForCids
 } from '../providers/platform/core.js';
+import { listRoutes, createRoute, deleteRoute } from '../providers/platform/routes.js';
 
 export const PLATFORM_ADAPTERS = Object.freeze({ github });
 
@@ -25,6 +26,11 @@ export async function handleProviderPlatform(route, request, env, auth) {
       if (request.method === 'DELETE') return disconnectInstallation(adapter, route, env, auth);
       break;
     case 'provider-revoke-tokens': return revokeHandedTokens(adapter, route, request, env, auth);
+    case 'provider-routes':
+      if (request.method === 'GET') return listRoutes(adapter, env, auth);
+      if (request.method === 'POST') return createRoute(adapter, request, env, auth);
+      if (request.method === 'DELETE') return deleteRoute(adapter, route, env, auth);
+      break;
     case 'provider-token': return handoutToken(adapter, request, env, auth);
     case 'provider-proxy': return proxyRequest(adapter, route, request, env, auth);
     case 'provider-webhook':

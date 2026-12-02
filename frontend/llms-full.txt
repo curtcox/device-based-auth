@@ -299,6 +299,9 @@ Access: PUBLIC needs nothing; SESSION is the dashboard (Clerk session or a DBA b
 - `POST /api/v1/github/installations` (session): See `GET /api/v1/github/installations`.
 - `DELETE /api/v1/github/installations/{id}` (session): See `GET /api/v1/github/installations`.
 - `POST /api/v1/github/installations/{id}/revoke-tokens` (session): Revoke handed-out short-lived vendor installation tokens early (optionally filtered to one credential cid).
+- `GET /api/v1/github/routes` (session): VX4(a) event routes on a connected operator-app installation: GET lists routes (never secrets); POST { events[], filters?, destination: { kind: webhook|subetha|cronly, ... } } creates a route (recent sign-in, trust_change, D37; routed deliveries charge provider_event); DELETE removes one.
+- `POST /api/v1/github/routes` (session): See `GET /api/v1/github/routes`.
+- `DELETE /api/v1/github/routes/{id}` (session): See `GET /api/v1/github/routes`.
 - `POST /api/v1/github/token` (authenticated): VX3 token handout: mint a narrowed short-lived vendor installation token for a device or workload credential. Refuses grants with proxy-only fine-grained resources (*_grant_too_narrow_for_token). Charged provider_token (D37).
 - `GET /api/v1/github/proxy/{path}` (authenticated): VX3 grant-enforcing proxy: enforces DBA grants (including fine-grained ref:, path:, workflow:, environment: and GraphQL allow-list) on vendor API requests with ETag caching, Retry-After throttling and 10 MiB body cap. Charged provider_proxy + provider_proxy_mib above 1 MiB (D37).
 - `POST /api/v1/github/proxy/{path}` (authenticated): See `GET /api/v1/github/proxy/{path}`.

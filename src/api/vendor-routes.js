@@ -97,6 +97,9 @@ export const VENDOR_ROUTES = [
   { method: 'POST', path: `${V1}/github/installations`, access: SESSION, handler: 'provider-installs', provider: 'github' },
   { method: 'DELETE', path: `${V1}/github/installations/:id`, access: SESSION, handler: 'provider-installs', provider: 'github' },
   { method: 'POST', path: `${V1}/github/installations/:id/revoke-tokens`, access: SESSION, handler: 'provider-revoke-tokens', provider: 'github' },
+  { method: 'GET', path: `${V1}/github/routes`, access: SESSION, handler: 'provider-routes', provider: 'github' },
+  { method: 'POST', path: `${V1}/github/routes`, access: SESSION, handler: 'provider-routes', provider: 'github', billable: 'trust_change', d37: true },
+  { method: 'DELETE', path: `${V1}/github/routes/:id`, access: SESSION, handler: 'provider-routes', provider: 'github' },
   { method: 'POST', path: `${V1}/github/token`, access: AUTHENTICATED, handler: 'provider-token', provider: 'github', billable: 'provider_token', d37: true },
   { method: 'GET', path: `${V1}/github/proxy/*path`, access: AUTHENTICATED, handler: 'provider-proxy', provider: 'github', billable: 'provider_proxy', d37: true },
   { method: 'POST', path: `${V1}/github/proxy/*path`, access: AUTHENTICATED, handler: 'provider-proxy', provider: 'github', billable: 'provider_proxy', d37: true },
@@ -152,6 +155,7 @@ export async function handleVendor(route, request, env, auth) {
     case 'provider-install-info':
     case 'provider-installs':
     case 'provider-revoke-tokens':
+    case 'provider-routes':
     case 'provider-token':
     case 'provider-proxy':
     case 'provider-webhook':

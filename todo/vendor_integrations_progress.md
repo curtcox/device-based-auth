@@ -365,3 +365,24 @@ Earlier entries: [2026-11-29](vendor_integrations_progress_2026-11-29.md) (wave 
     `GITHUB_CLIENT_ID`, `GITHUB_CLIENT_SECRET`, `GITHUB_WEBHOOK_SECRET` (and optionally
     `PROVIDER_SEALING_KEYS`). **Next:** extend VX3 with Microsoft Graph (MS1) and Google Workspace
     (GO1) adapters or VX4(a) event routes (`POST /api/v1/<vendor>/routes`).
+
+- **2026-12-02, VX4(a) event routes and GH7/VX7 GitHub membership webhooks (B12 GH4/GH7, B17 VX4/VX7).**
+  Built the shared VX4(a) event route store, delivery-id deduplication and bounded alarm delivery in
+  `ProviderDO` + `src/providers/platform/routes.js`, plus GitHub routes (`GET|POST /api/v1/github/routes`,
+  `DELETE /api/v1/github/routes/:id`; `trust_change` D37, recent sign-in, refused to agent browsers;
+  optional `whsec_` secrets sealed in `ProviderDO` and never returned):
+  - Added `github.event`, `microsoft.event` and `google.event` to `SITE_EVENT_TYPES` across JS,
+    Python and Go verifiers (and `EVENT_SOURCES[DBA_EVENT_SOURCE]`).
+  - `POST /api/v1/github/webhook` dedupes by `X-GitHub-Delivery`, filters routes by event name,
+    immutable `repository_ids` and `refs`, trims payloads to bounded `≤ 2 KiB` structured data,
+    and acknowledges immediately; `ProviderDO.alarm()` charges `provider_event` (17 µ$, once per
+    delivery even on retry), signs `site-event+jwt` (plus Standard Webhooks HMAC when configured),
+    and delivers to `webhook`, `subetha` (via `joined-events-token`) or `cronly` with at most 2
+    attempts within 10 minutes.
+  - Added the GH7 / VX7 membership webhook adapter in `receiveGithubWebhook` (`organization`
+    `member_added`/`member_removed` and `membership` `added`/`removed` -> `recordMembership`),
+    updating `RosterDO` and linked accounts' membership caches and automatically offboarding
+    (revoking) confirmed credentials when org/team membership ends.
+  - Verified end-to-end in `src/github-routes-membership.test.js` (JS, Python, Go, lint and file
+    sizes clean). **Next:** Microsoft Graph (`MS1`) and Google Workspace (`GO1`) VX3 adapters on
+    the same `ProviderDO` + `core.js` framework.
