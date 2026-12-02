@@ -51,7 +51,8 @@ export class AccountTrustPolicies {
       return paid;
     });
     // Takeover-sensitive: a new policy lets code outside this account act for it.
-    await this.alert({ title: 'Workload trust policy added', body: `"${policy.name}" lets ${policy.kind === 'github' ? `GitHub Actions in repository ${policy.match.repository_id}` : `Google service account ${policy.match.service_account_id}`} get credentials for ${policy.aud.join(', ')}.`, path: '#workload', tag: `wtp-${id}` }, now);
+    const source = policy.kind === 'github' ? `GitHub Actions in repository ${policy.match.repository_id}` : policy.match.apps_script_client_id ? `Apps Script ${policy.match.apps_script_client_id} as Google user ${policy.match.subject}` : `Google service account ${policy.match.service_account_id}`;
+    await this.alert({ title: 'Workload trust policy added', body: `"${policy.name}" lets ${source} get credentials for ${policy.aud.join(', ')}.`, path: '#workload', tag: `wtp-${id}` }, now);
     return { ...this.visiblePolicy(policy), cost_microdollars: paid.charged, balance_microdollars: paid.balance_microdollars };
   }
 

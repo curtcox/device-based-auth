@@ -146,6 +146,27 @@ now.
   refreshes. **Settles:** that Anthropic's refresh sends `resource` (DBA needs it) and keeps the
   rotated refresh token.
 
+### 2.6 Apps Script workload exchange (VX5; GO9)
+
+- **Needs:** a test Apps Script project with `openid` and
+  `https://www.googleapis.com/auth/script.external_request` in its manifest. Google's
+  [Cloud Run guide](https://developers.google.com/apps-script/guides/services/cloud-run) explains
+  how to read the client id (`aud`); use the same ID token's immutable `sub`, never its email.
+  Enable `google_apps_script_workloads` in `DBA_PROVIDER_FLAGS` for the check; turn it off again
+  if anything differs from these expectations. No operator Google app is needed.
+- **Do:** create a `google` trust policy with `match: { apps_script_client_id, subject }`, one
+  site's audience, narrow grants and `bearer_allowed: true`. Exchange `ScriptApp.getIdentityToken()`
+  at `/api/v1/workload/token`, using the RFC 8693 fields and `requested_token_type` for an access
+  token (spec/credential.md §6c). Call that site with the returned bearer token; keep the token
+  only until its expiry. Exchange the same Google token again, then try as another user and from
+  another script. Delete the policy when finished.
+- **Expect:** one `workload_exchange` fee, a token for just the selected site lasting ≤ 300 s,
+  and `wl.google` naming the client and user. The replay is 409 `token_replayed`; wrong users and
+  clients are refused without charge. Deleting the policy revokes its bearer record.
+- **Settles:** Google's actual `aud`/`azp` shape and reuse of ID tokens; a repeated Google token
+  must reuse the cached DBA token, never cause repeated paid exchanges. Only then make the flag
+  default on. This is workload delegation from a policy, separate from add-on connector exchange.
+
 ## 3. Owner-only and later
 
 These need operator registrations or the sibling repos first: GitHub App (D23), Microsoft

@@ -247,3 +247,17 @@ Entries from 2026-11-29 (wave 0 and the start of wave 1) are in
   budget failures never fail the upload (failures are kept with the note, marked `auto`).
   `verifyJoinedPublishSteps` now turns `auto` on and sees a second upload's notes written by the
   fake Vertex with no steps call (hashbin 305b231).
+
+- **2026-12-02, Apps Script ID tokens on the workload exchange (VX5, GO9).** A `google` trust
+  policy accepts `match: { apps_script_client_id, subject }` as an alternative to service-account
+  matching, pinning both Google's token audience (and `azp`, if present) and the effective user's
+  immutable `sub`. The adapter supplies the expected audience to the shared verifier; the shared
+  exchange, bearer record, fee and revocation path are unchanged. The resulting `wl.google` names
+  the script client and user. For jti-less ID tokens, replay keys separate script audiences while
+  preserving existing service-account/GitHub keys across deployment. Multiple audiences, mixed
+  policies, other presenters/users/scripts and expired tokens are refused before charging.
+  `google_apps_script_workloads` defaults off in production until the real Google check in
+  `docs/ops/live-checks.md` §2.6 (on locally); disabling it stops creation and exchange, leaving
+  service accounts available. Integration tests verify fees, existing cost bounds, revocation,
+  no-jti replay and cross-script isolation. **Next:** the Apps Script `DBA.fetch` library with
+  token caching and a CI-executed example, then the live check; no operator registration needed.

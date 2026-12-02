@@ -33,6 +33,7 @@ export default {
   // the operator client, whose client ids are the audiences (GOOGLE_RISC_AUDIENCES, comma-separated).
   ssf: { issuers: ['https://accounts.google.com/', 'https://accounts.google.com'], configuration: 'https://accounts.google.com/.well-known/risc-configuration', audiences: 'GOOGLE_RISC_AUDIENCES', identity: { provider: 'google', instance: 'accounts.google.com' } },
   flags: [
+    { id: 'google_apps_script_workloads', description: 'Apps Script ID-token exchange pinned to the script OAuth client id and user sub (GO9); needs a live Google check.', default: false, local: true, fallback: 'Google service account workload policies still work.' },
     { id: 'google_operator_client', description: 'The operator Google OAuth client (GO1); needs D35 verification.', default: false, fallback: 'Google links (Workload Identity Federation) only.' },
     { id: 'google_workspace_scaled_tier', description: 'Workspace API Scaled Tier pass-through charges (from 2027-04-01).', default: false, fallback: 'Routes stay within the free tier.' }
   ]

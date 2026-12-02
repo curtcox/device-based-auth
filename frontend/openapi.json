@@ -6683,7 +6683,7 @@
 		"/api/v1/workload/trust-policies": {
 			"get": {
 				"operationId": "get_api_v1_workload_trust_policies",
-				"summary": "Workload trust policies (VX5): which workloads may exchange their own OIDC tokens for a workload credential on this account. POST { kind: github|google, name, match, aud, grants, token_lifetime_s? (300–3600, default 900), bearer_allowed? (the bearer form, spec/credential.md §6c) } (recent sign-in; security notice; trust_change price). github match: { repository_id, repository_owner_id (numeric ids), ref: [\"refs/heads/main\", \"refs/tags/v*\"], environment?, workflow_ref?, job_workflow_ref?, event_name?, runner_environment?, issuer? (an enterprise's customised issuer) }; pull_request events are refused unless listed, and then grants must be read-only. google match: { service_account_id (unique id), email? }. dba: actions cannot be granted. GET lists or reads; DELETE removes one.",
+				"summary": "Workload trust policies (VX5): which workloads may exchange their own OIDC tokens for a workload credential on this account. POST { kind: github|google, name, match, aud, grants, token_lifetime_s? (300–3600, default 900), bearer_allowed? (the bearer form, spec/credential.md §6c) } (recent sign-in; security notice; trust_change price). github match: { repository_id, repository_owner_id (numeric ids), ref: [\"refs/heads/main\", \"refs/tags/v*\"], environment?, workflow_ref?, job_workflow_ref?, event_name?, runner_environment?, issuer? (an enterprise's customised issuer) }; pull_request events are refused unless listed, and then grants must be read-only. google match: { service_account_id (unique id), email? } or { apps_script_client_id, subject (immutable Google sub) }; Apps Script tokens must name that client as aud and, if present, azp (google_apps_script_workloads flag, off until live-checked). dba: actions cannot be granted. GET lists or reads; DELETE removes one.",
 				"x-access": "workload:read",
 				"responses": {
 					"200": {
@@ -6718,7 +6718,7 @@
 			},
 			"post": {
 				"operationId": "post_api_v1_workload_trust_policies",
-				"summary": "Workload trust policies (VX5): which workloads may exchange their own OIDC tokens for a workload credential on this account. POST { kind: github|google, name, match, aud, grants, token_lifetime_s? (300–3600, default 900), bearer_allowed? (the bearer form, spec/credential.md §6c) } (recent sign-in; security notice; trust_change price). github match: { repository_id, repository_owner_id (numeric ids), ref: [\"refs/heads/main\", \"refs/tags/v*\"], environment?, workflow_ref?, job_workflow_ref?, event_name?, runner_environment?, issuer? (an enterprise's customised issuer) }; pull_request events are refused unless listed, and then grants must be read-only. google match: { service_account_id (unique id), email? }. dba: actions cannot be granted. GET lists or reads; DELETE removes one.",
+				"summary": "Workload trust policies (VX5): which workloads may exchange their own OIDC tokens for a workload credential on this account. POST { kind: github|google, name, match, aud, grants, token_lifetime_s? (300–3600, default 900), bearer_allowed? (the bearer form, spec/credential.md §6c) } (recent sign-in; security notice; trust_change price). github match: { repository_id, repository_owner_id (numeric ids), ref: [\"refs/heads/main\", \"refs/tags/v*\"], environment?, workflow_ref?, job_workflow_ref?, event_name?, runner_environment?, issuer? (an enterprise's customised issuer) }; pull_request events are refused unless listed, and then grants must be read-only. google match: { service_account_id (unique id), email? } or { apps_script_client_id, subject (immutable Google sub) }; Apps Script tokens must name that client as aud and, if present, azp (google_apps_script_workloads flag, off until live-checked). dba: actions cannot be granted. GET lists or reads; DELETE removes one.",
 				"x-access": "workload:write",
 				"parameters": [
 					{
@@ -6798,6 +6798,10 @@
 										"type": "integer",
 										"minimum": 300,
 										"maximum": 3600
+									},
+									"bearer_allowed": {
+										"type": "boolean",
+										"default": false
 									}
 								}
 							}
@@ -6810,7 +6814,7 @@
 		"/api/v1/workload/trust-policies/{id}": {
 			"get": {
 				"operationId": "get_api_v1_workload_trust_policies_id",
-				"summary": "Workload trust policies (VX5): which workloads may exchange their own OIDC tokens for a workload credential on this account. POST { kind: github|google, name, match, aud, grants, token_lifetime_s? (300–3600, default 900), bearer_allowed? (the bearer form, spec/credential.md §6c) } (recent sign-in; security notice; trust_change price). github match: { repository_id, repository_owner_id (numeric ids), ref: [\"refs/heads/main\", \"refs/tags/v*\"], environment?, workflow_ref?, job_workflow_ref?, event_name?, runner_environment?, issuer? (an enterprise's customised issuer) }; pull_request events are refused unless listed, and then grants must be read-only. google match: { service_account_id (unique id), email? }. dba: actions cannot be granted. GET lists or reads; DELETE removes one.",
+				"summary": "Workload trust policies (VX5): which workloads may exchange their own OIDC tokens for a workload credential on this account. POST { kind: github|google, name, match, aud, grants, token_lifetime_s? (300–3600, default 900), bearer_allowed? (the bearer form, spec/credential.md §6c) } (recent sign-in; security notice; trust_change price). github match: { repository_id, repository_owner_id (numeric ids), ref: [\"refs/heads/main\", \"refs/tags/v*\"], environment?, workflow_ref?, job_workflow_ref?, event_name?, runner_environment?, issuer? (an enterprise's customised issuer) }; pull_request events are refused unless listed, and then grants must be read-only. google match: { service_account_id (unique id), email? } or { apps_script_client_id, subject (immutable Google sub) }; Apps Script tokens must name that client as aud and, if present, azp (google_apps_script_workloads flag, off until live-checked). dba: actions cannot be granted. GET lists or reads; DELETE removes one.",
 				"x-access": "workload:read",
 				"parameters": [
 					{
@@ -6855,7 +6859,7 @@
 			},
 			"delete": {
 				"operationId": "delete_api_v1_workload_trust_policies_id",
-				"summary": "Workload trust policies (VX5): which workloads may exchange their own OIDC tokens for a workload credential on this account. POST { kind: github|google, name, match, aud, grants, token_lifetime_s? (300–3600, default 900), bearer_allowed? (the bearer form, spec/credential.md §6c) } (recent sign-in; security notice; trust_change price). github match: { repository_id, repository_owner_id (numeric ids), ref: [\"refs/heads/main\", \"refs/tags/v*\"], environment?, workflow_ref?, job_workflow_ref?, event_name?, runner_environment?, issuer? (an enterprise's customised issuer) }; pull_request events are refused unless listed, and then grants must be read-only. google match: { service_account_id (unique id), email? }. dba: actions cannot be granted. GET lists or reads; DELETE removes one.",
+				"summary": "Workload trust policies (VX5): which workloads may exchange their own OIDC tokens for a workload credential on this account. POST { kind: github|google, name, match, aud, grants, token_lifetime_s? (300–3600, default 900), bearer_allowed? (the bearer form, spec/credential.md §6c) } (recent sign-in; security notice; trust_change price). github match: { repository_id, repository_owner_id (numeric ids), ref: [\"refs/heads/main\", \"refs/tags/v*\"], environment?, workflow_ref?, job_workflow_ref?, event_name?, runner_environment?, issuer? (an enterprise's customised issuer) }; pull_request events are refused unless listed, and then grants must be read-only. google match: { service_account_id (unique id), email? } or { apps_script_client_id, subject (immutable Google sub) }; Apps Script tokens must name that client as aud and, if present, azp (google_apps_script_workloads flag, off until live-checked). dba: actions cannot be granted. GET lists or reads; DELETE removes one.",
 				"x-access": "workload:write",
 				"parameters": [
 					{
@@ -6902,7 +6906,7 @@
 		"/api/v1/workload/token": {
 			"post": {
 				"operationId": "post_api_v1_workload_token",
-				"summary": "Bearer form (policies with bearer_allowed): requested_token_type …:access_token and audience instead of public_jwk returns a dba-access+jwt for one audience, at most 300 s. Otherwise: exchange a workload's own OIDC token (RFC 8693: grant_type token-exchange, subject_token_type …:jwt, subject_token with aud = this issuer, policy: wtp_…, public_jwk: a fresh P-256 key generated in the workload) for a workload credential bound to that key: device.kind \"workload\", wl: { <kind>: {…ids}, policy }, the policy's audiences and grants, lifetime ≤ the policy's. Checks the issuer before fetching keys, then signature, audience, time, single use and every match field by id. Charged to the policy owner (workload_exchange, D37).",
+				"summary": "Bearer form (policies with bearer_allowed): requested_token_type …:access_token and audience instead of public_jwk returns a dba-access+jwt for one audience, at most 300 s. Otherwise: exchange a workload's own OIDC token (RFC 8693: grant_type token-exchange, subject_token_type …:jwt, subject_token with aud = this issuer (Apps Script: the policy-pinned OAuth client id), policy: wtp_…, public_jwk: a fresh P-256 key generated in the workload) for a workload credential bound to that key: device.kind \"workload\", wl: { <kind>: {…ids}, policy }, the policy's audiences and grants, lifetime ≤ the policy's. Checks the issuer before fetching keys, then signature, audience, time, single use and every match field by id. Charged to the policy owner (workload_exchange, D37).",
 				"x-access": "public",
 				"security": [],
 				"parameters": [

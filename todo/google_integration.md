@@ -372,6 +372,10 @@ One add-on on the HTTP runtime, served by DBA at `workspace.devicebasedauth.org`
   `dba-access+jwt`, GH3 §7.2), since Apps Script cannot hold a non-extractable key. Apps Script
   HTML runs on shared `*.googleusercontent.com` origins, which the frame treats as shared (warning
   on approval).
+  **Exchange built 2026-12-02:** `match: { apps_script_client_id, subject }` pins the script's
+  audience and effective user's immutable `sub` (and `azp`, when present); `wl.google` names both.
+  It reuses the bearer form and price; `google_apps_script_workloads` stays off in production
+  until a live Google check. The Apps Script library and live check are still to do.
 - **Sheets functions** in the add-on: `=HASHBIN_URL(alias)`, `=CRONLY_NEXT_RUN(job)` for public
   data only (custom functions run without the user's authorization).
 - **AppSheet**: "Call a webhook" tasks reach the sites with a narrow `dbag_` key (AN5); the guide

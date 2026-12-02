@@ -366,7 +366,7 @@ workload's own OIDC token, under a **trust policy** the account owner created
   `{ "policy": "wtp_…", "github": { "repository_id", "repository_owner_id", "repository", "ref",
   "sha", "run_id", "run_attempt", "workflow_ref", "job_workflow_ref"?, "environment"?,
   "event_name", "actor_id", "runner_environment" } }` or
-  `{ "policy": "wtp_…", "google": { "sub", "email"? } }`. Values are the issuer's strings, each at
+  `{ "policy": "wtp_…", "google": { "sub", "email"?, "apps_script_client_id"? } }`. Values are the issuer's strings, each at
   most 300 characters. Names (`repository`, `email`) are for audit display only.
 - Its lifetime is the policy's `token_lifetime_s` (300 to 3,600 seconds) or less, and it is never
   renewed: the workload exchanges a fresh token instead.
@@ -388,6 +388,19 @@ with the policy's grants in its namespace, the `wl` claim, and a lifetime of at 
 Its `cid` and status entry are the policy's own service record (`purpose: "workload-bearer"`,
 listed under Credentials): deleting the policy, or revoking that record, ends every bearer token it
 issued. Sites that refuse access tokens refuse these too.
+
+**Apps Script.** A `google` policy may match `{ apps_script_client_id, subject }` instead of
+`{ service_account_id, email? }` (never both). Google signs `ScriptApp.getIdentityToken()` for
+the effective user, with the script project's OAuth client id as `aud`; the caller cannot choose
+DBA as its audience. DBA MUST verify that exact audience, the exact immutable user `sub`
+(`subject`), and, when present, `azp` equal to the same client id. Multiple audiences are refused.
+The resulting `wl.google` carries `sub` and `apps_script_client_id`; it grants only the policy's
+permissions and does not link an identity or create a connector. Without a vendor `jti`, the
+single-use key includes the issuer, user, issue time and script client id, so separate scripts
+do not collide and a second policy cannot re-exchange the same token. Apps Script may cache the
+result until its expiry; Google may return the same ID token on repeated calls. The existing
+`workload_exchange` price applies. This surface is behind `google_apps_script_workloads`
+(off in production until a live Google check; service-account policies remain available).
 
 ## 6d. Connector tokens
 

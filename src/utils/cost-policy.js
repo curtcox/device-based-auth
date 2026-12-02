@@ -205,6 +205,8 @@ export const OPERATIONS = Object.freeze({
   // rows), fetching the issuer's keys on a cache miss (two subrequests) and an RS256 verify (~5 ms).
   // Members: workload_issue (GitHub), google_exchange, entra_exchange. The bearer form costs less
   // (no credential record or status index; the policy's record is rewritten at most monthly).
+  // Apps Script is a google_exchange member: pinned client/sub checks are local and its
+  // bearer form uses the same rows, requests and issuer-key fetches as a service account.
   // identity_exchange (VX6 inbound assertions): the registry's identity or issuer index and the
   // account's connector check with its charge (2 DO requests); the balance row and the day's
   // aggregate, with the month summary archive on a new day (3 rows), and for an ID-JAG its
