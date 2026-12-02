@@ -15,10 +15,12 @@ const sha256 = async text => b64u(new Uint8Array(await crypto.subtle.digest('SHA
 
 /**
  * @param {{ profile: object, origin: string, fetch: (url: string, init?: object) => Promise<Response>,
- *   approve: (body: object) => Promise<object>, port?: number }} options
+ *   approve: (body: object) => Promise<object>, port?: number, assertion?: object }} options
  *   port: where a loopback client listens this time (it registers another, as Claude Code does).
+ *   assertion: disposable signer from fakeClientAssertion, for a CIMD client's private_key_jwt.
  */
-export function createFakeMcpClient({ profile, origin, fetch, approve, port = 49152 + Math.floor(Math.random() * 1000) }) {
+export function createFakeMcpClient({ profile, origin, fetch, approve, assertion, port = 49152 + Math.floor(Math.random() * 1000) }) {
+  if (assertion && !profile.cimd) throw new Error('Client assertions need a CIMD profile');
   const loopback = profile.redirects[0] === 'loopback';
   // A loopback client registers one port and later listens on whatever port is free.
   const registeredRedirect = loopback ? 'http://127.0.0.1:33418/callback' : profile.redirects[0];
@@ -27,7 +29,10 @@ export function createFakeMcpClient({ profile, origin, fetch, approve, port = 49
   let metadata = null; let clientId = profile.cimd ?? null;
 
   const json = async response => ({ status: response.status, body: await response.json() });
-  const form = params => fetch(metadata.token_endpoint, { method: 'POST', headers: { 'Content-Type': 'application/x-www-form-urlencoded' }, body: new URLSearchParams(params) }).then(json);
+  const form = async (params, { authenticate = true } = {}) => {
+    const auth = assertion && authenticate ? { client_assertion_type: 'urn:ietf:params:oauth:client-assertion-type:jwt-bearer', client_assertion: await assertion.sign(metadata.token_endpoint) } : {};
+    return fetch(metadata.token_endpoint, { method: 'POST', headers: { 'Content-Type': 'application/x-www-form-urlencoded' }, body: new URLSearchParams({ ...params, ...auth }) }).then(json);
+  };
 
   const client = {
     profile, redirectUri, tokens,
@@ -35,7 +40,7 @@ export function createFakeMcpClient({ profile, origin, fetch, approve, port = 49
 
     /** The document a CIMD client hosts at its client_id (serve it through env.CIMD_FETCH). */
     cimdDocument() {
-      return profile.cimd ? { client_id: profile.cimd, client_name: profile.name, redirect_uris: [loopback ? 'http://127.0.0.1/callback' : registeredRedirect], token_endpoint_auth_method: 'none', grant_types: ['authorization_code', 'refresh_token'] } : null;
+      return profile.cimd ? { client_id: profile.cimd, client_name: profile.name, redirect_uris: [loopback ? 'http://127.0.0.1/callback' : registeredRedirect], token_endpoint_auth_method: assertion ? 'private_key_jwt' : 'none', ...(assertion ? { token_endpoint_auth_methods_supported: ['none', 'private_key_jwt'], token_endpoint_auth_signing_alg: 'RS256', jwks_uri: assertion.jwksUri } : {}), grant_types: ['authorization_code', 'refresh_token'] } : null;
     },
 
     /** RFC 8414 discovery, then registration if the client has no CIMD document. */
@@ -83,8 +88,8 @@ export function createFakeMcpClient({ profile, origin, fetch, approve, port = 49
       return result;
     },
 
-    /** Present an old refresh token again (what a leaked copy looks like). */
-    replay(refreshToken, resource) { return form({ grant_type: 'refresh_token', refresh_token: refreshToken, client_id: clientId, resource }); }
+    /** Present an old refresh token again; authenticate:false models a copy without the key. */
+    replay(refreshToken, resource, options) { return form({ grant_type: 'refresh_token', refresh_token: refreshToken, client_id: clientId, resource }, options); }
   };
   return client;
 }

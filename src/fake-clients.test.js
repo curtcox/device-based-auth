@@ -5,6 +5,8 @@ import { createSiteAuth, decodeJws } from '../packages/verify/src/index.js';
 import { KNOWN_CLIENTS } from './auth/known-clients.js';
 import { CONNECTOR_SITES } from './services/connectors.js';
 import { clearCimdCache } from './auth/cimd.js';
+import { clearAssertionKeys } from './auth/client-assertion.js';
+import { fakeClientAssertion } from '../test-utils/fakes/client-assertion.js';
 
 // STATUS B17 VX14: every known-client profile (VX6) runs against every first-party site's MCP
 // resource through one fake client: register as that client does, one consent for all sites, the
@@ -18,15 +20,15 @@ const sites = CONNECTOR_SITES.map(({ site, resources }) => ({ name: site.name, n
 const siteAuth = s => createSiteAuth({ issuer: ORIGIN, audience: s.name, namespace: s.namespace, scopes: s.scopes, linkedUser: async acct => acct, fetch: fetcher, acceptConnectorTokens: true });
 const bearer = (token, s) => new Request(s.resource, { method: 'POST', headers: { Authorization: `Bearer ${token}` } });
 
-function clientFor(profile) {
-  const client = createFakeMcpClient({ profile, origin: ORIGIN, fetch: fetcher, approve });
+function clientFor(profile, assertion) {
+  const client = createFakeMcpClient({ profile, origin: ORIGIN, fetch: fetcher, approve, assertion });
   const doc = client.cimdDocument();
-  env.CIMD_FETCH = async url => String(url) === profile.cimd && doc ? new Response(JSON.stringify(doc), { headers: { 'Content-Type': 'application/json' } }) : new Response('nope', { status: 404 });
+  env.CIMD_FETCH = async url => String(url) === profile.cimd && doc ? Response.json(doc) : assertion && String(url) === assertion.jwksUri ? Response.json(assertion.jwks()) : new Response('nope', { status: 404 });
   return client;
 }
 
 beforeEach(async () => {
-  clearCimdCache();
+  clearCimdCache(); clearAssertionKeys();
   env = await testEnv();
   await call(env, 'POST', '/api/v1/dev/deposit', { auth: 'alice', body: { amount_microdollars: 2_000_000 } });
 });
@@ -65,6 +67,24 @@ describe('fake MCP clients, one per known-client profile', () => {
       }
     });
   }
+
+  it('ChatGPT proves its key on code redemption and every stable refresh, across all sites', async () => {
+    const profile = KNOWN_CLIENTS.find(p => p.id === 'chatgpt');
+    const assertion = await fakeClientAssertion(profile.cimd);
+    const client = clientFor(profile, assertion);
+    const [first, ...rest] = sites;
+    await client.connect(first.resource, { also: rest.map(s => s.name) });
+    for (const s of rest) await client.connect(s.resource, { silent: true });
+    for (const s of sites) {
+      const original = client.tokens.get(s.resource).refresh_token;
+      expect((await client.replay(original, s.resource, { authenticate: false })).body.error).toBe('invalid_grant');
+      expect((await client.refresh(s.resource)).status).toBe(200);
+      expect(client.tokens.get(s.resource).refresh_token).toBe(original);
+      expect(await siteAuth(s).authenticate(bearer(client.tokens.get(s.resource).access_token, s))).toMatchObject({ ok: true, kind: 'connector' });
+    }
+    // Only public material is hosted by the fake client.
+    expect(assertion.jwks().keys[0]).not.toHaveProperty('d');
+  });
 
   it('a client asking a site for more than the owner allowed goes back to the screen', async () => {
     const client = clientFor(KNOWN_CLIENTS.find(p => p.id === 'claude'));

@@ -290,3 +290,12 @@ Entries from 2026-11-29 (wave 0 and the start of wave 1) are in
   and automatic publish steps), Cronly `c3dac88` (agent_session result mode), Subetha `3997251`
   (ingest type tags and docs navigation fix). The local-stack runbook now says to update pins in
   the same change as a scenario that requires newer sibling features.
+
+- **2026-12-02, signed fake MCP clients (VX14/VX6).** The reusable client driver accepts a
+  disposable RS256 assertion signer and advertises its same-host JWKS in its CIMD document. Code
+  redemption, refresh and authenticated replay each sign a fresh assertion for the discovered
+  token endpoint. Tests run ChatGPT's key-bound stable refresh against all three sibling resources:
+  a copied refresh token without the signing key is refused, while an authenticated refresh
+  succeeds with the same refresh token and a working connector access token. The public-client
+  profiles and their existing rotation/replay checks remain covered. **Next:** use the signer on
+  the real four-Worker stack and run every known-client profile there.
