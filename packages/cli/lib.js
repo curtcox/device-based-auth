@@ -18,3 +18,4 @@ export * from './account.js';
 export * from './workload.js';
 export * from './vault.js';
 export * from './enhance.js';
+export * from './mcp.js';

@@ -1,0 +1,244 @@
+# Vendor integrations: progress log, 2026-12-01
+
+The third day of [vendor_integrations.md](vendor_integrations.md) (STATUS B17): wave-0 four-site proof, D37 settlement, link caps and lifecycle events, and VX10 site features. Earlier entries are in [vendor_integrations_progress_2026-11-30.md](vendor_integrations_progress_2026-11-30.md); later ones in [vendor_integrations_progress.md](vendor_integrations_progress.md).
+
+- **2026-12-01, wave-0 proof on the four-site stack (VX14; VX5, VX6, VX11).**
+  `docs/samples/joined-vendors.mjs`, run by `npm run test:joined` (so in CI) after the J9 samples.
+  `scripts/dev-joined.mjs` starts the fake vendors of `scripts/sample-vendors.mjs` and hands them to
+  DBA (`LOCAL_VENDOR_ORIGIN`, now also used for Client ID Metadata Documents through
+  `localVendorFetch`, so the fake Claude and ChatGPT documents are served locally) and to Subetha
+  (`LOCAL_CHAT_ORIGIN`, subetha `29da850`: chat-format deliveries go to `<origin>/<host><path>?<query>`
+  in local mode only, at a separate loopback origin, for an address that already passed the host
+  check). The fake vendor server now also records chat webhook posts (`/_sample/chat`). The sample:
+  a GitHub trust policy whose job, with no stored secret, publishes to Hashbin, schedules an hourly
+  Cronly check (`cronly:change`), and publishes to a Subetha topic that delivers to a Teams Workflows
+  URL (Adaptive Card) and a Google Chat webhook (query secrets intact), with another topic refused;
+  then fake Claude and ChatGPT clients consent once for Hashbin with Cronly and Subetha ticked, list
+  tools on each site's own `/mcp`, are refused with a token for another site, consent once to the
+  gateway and call each site's default read through it, and connect DBA's own `/mcp`. Decisions:
+  "one consent for all four sites" is one for the three siblings (a connector record) plus DBA's
+  own MCP server, which is not a connector site; the gateway is the one-consent form for all of
+  them. Chat deliveries are matched on a plain id because Subetha escapes markdown characters
+  (base64url cids contain `_`). Not yet: the same against real Teams and Google Chat
+  (live-checks), and the ChatGPT client sending a private_key_jwt assertion (the fake sends none).
+- **2026-12-01, D37 settled.** The owner approved the family prices as proposed (`trust_change`
+  100 µ$, `link_token` 20, `workload_exchange` 100, `identity_exchange` 20, `gateway_call` 20,
+  `broker_fee` 20, `provenance_sign` 10). The `d37_prices` flag now defaults on, as `group_gates`
+  did after its price was approved, so pushing turns the routes on in production; `DBA_PROVIDER_FLAGS`
+  `{"d37_prices":false}` takes them all off. The live checks of docs/ops/live-checks.md §2 can run.
+- **2026-12-01, mixed link spend (VX10).** Token handouts and model calls now preserve both
+  per-operation counters in the link's monthly spend row. Previously each kind's next charge
+  dropped the other kind's counter, although the total fees and call count stayed correct.
+  An API regression interleaves both operations and checks the single-link and list views.
+- **2026-12-01, link monthly caps (VX2/VX10).** Create links with
+  `monthly_cap_microdollars` (1–1,000,000,000; absent/null: unlimited); change it with
+  `PATCH /api/v1/links/:id` (`links:write`, recent sign-in, `trust_change`, refused to agent
+  browsers). The cap counts DBA token handouts and broker fees together, excluding the one-time
+  trust-change fees and usage billed by the vendor. Check before exchange and again in the charge
+  transaction; concurrent exchanges cannot overspend, and deletion or a lowered cap during an
+  exchange cannot leak the token or charge the account. `link_cap_reached` is 402, free. Spend is
+  preserved on cap edits; `at_limit` is a derived view of a healthy link whose remaining cap
+  cannot fund another call, so a UTC month rollover restores it without an alarm. Verification
+  never resets spend; raising a cap never revives a vendor-refused link. The Provider links page
+  sets, shows, edits and removes caps; OpenAPI documents each link route separately to avoid
+  repeating the whole lifecycle. API tests cover interleaved token/model use, rollover, concurrent
+  exchanges and edits/deletion in flight; browser test covers create/edit/remove; measured cap
+  edits fit `trust_change`, including month rollover and later compaction. **Left:** link lifecycle
+  J7 events (`<vendor>.link_failed`/`.link_limited`); vendor usage and vendor-side budget signals
+  are not counted by these DBA fee caps.
+- **Next (VX7)**: G6 roster adapters (wave 2). **Next (VX6/AN10, VX8)**: live round trips with
+  Claude (EMA, the gateway); validating the plugin builds with each vendor's tools.
+- **Next (other)**: a live round trip with Claude; a live `setup-dba` run.
+
+- **2026-12-01, link lifecycle vocabulary and consent (VX2/VX14).** The eight
+  `<provider>.link_failed` / `.link_limited` types for Anthropic, OpenAI, Microsoft and Google are
+  site-event types in the spec and all three verifiers. `devicebasedauth.org` is a selectable
+  event source on Sites, requiring only the linked Subetha destination (no DBA self-link).
+  Sibling-source validation and the public audience-owner token endpoint remain unchanged;
+  consent changes never send a webhook back to DBA itself. Producer/outbox and delivery follow.
+
+- **2026-12-01, link lifecycle producer and delivery (VX2).** Link verification and exchange
+  failures (excluding initial Azure propagation), unsafe probes and monthly fee-cap transitions
+  stage selected DBA events atomically with the link change. Failure episodes coalesce until
+  recovery; an unsafe rule remains a distinct fact. The last paid token/model call, a lowered
+  cap, or first verification into a capped state sends the limit notice; later cap refusals stay
+  free. The `provider_event` family is 17 µ$ (D37 floor 17), separately prepaid on staging, outside
+  the link's token/broker fee cap. No selected type, insufficient credit, or a full queue means no
+  event or event charge; it never blocks the original operation. Responses itemize an event fee
+  when present (broker: DBA-Event-Cost-Microdollars). The outbox is bounded to 50, ten per alarm,
+  two attempts a minute apart, ten-minute retention, stable event/idempotency id and fresh signed
+  time/token; consent is pinned to the original record and checked on each attempt. Replacing or
+  withdrawing consent never reroutes queued events to a new topic. Existing security push notices
+  remain. Costs measured across day/month rollover, retries and cleanup. **Next:** real joined-stack
+  delivery proof, and vendor-side limit signals (a DBA fee cap does not reveal vendor usage).
+
+- **2026-12-01, broker-side failure and limit signals (VX2/VX10).** HTTP 401/403 from the
+  model vendor marks the link needs_attention and emits a selected authorization_refused
+  failure; 429 reports vendor_429, with Retry-After forwarded, separately from a DBA fee cap.
+  Repeated vendor-limit notices coalesce for the bounded Retry-After notification window; success
+  or verification re-arms them. No vendor bill or spend cap is inferred from a rate/quota error,
+  and the broker does not retry. State, cached tokens and delayed broker answers are pinned to a
+  verification generation; deletion or re-verification prevents an old response from failing a
+  newly working link. The optional event fee remains separate and itemized. Recording results
+  fits the existing 20 µ$ broker fee (updated floor 20). Vendor calls now honor the local fake
+  mapping, so local broker tests never call a real model host. Real joined-stack proof is in
+  `docs/samples/joined-link-events.mjs`, run by `npm run test:joined` (CI): exact-subject Google
+  link, a DBA cap event, a vendor 429 event, a vendor authorization failure, all verified as
+  DBA-signed messages on Subetha, then no event/fee after withdrawal.
+
+- **2026-12-01, credential spend limits on the broker (VX10, for cronly `ai`).** A device
+  credential whose usable `dba:models:invoke` grants all carry `limits.spend_usd_per_month` now has
+  the broker fees it pays capped per UTC month (the most generous usable grant applies; `dba:session`
+  grants count as usable). Checked before the link exchange and again inside the charge
+  transaction, so concurrent calls cannot overspend; the month's spend is kept on the credential
+  record (`broker_spend`) and ages out with it. `credential_budget_reached` is 402 and free. Vendor
+  usage stays the link owner's bill and is not counted. This is what lets a cronly job credential
+  (whose grants always carry a finite budget) call the broker. **Next:** cronly accepts
+  `devicebasedauth.org` job grants (`dba:models:invoke` only) and the `ai` action on top of it.
+
+- **2026-12-01, cronly `ai` action (VX10 site feature).** Cronly job credentials may now name the
+  `devicebasedauth.org` audience, restricted to `dba:models:invoke` with models as resources. An
+  action `{type:'ai', provider: anthropic|openai|google, model, prompt, system?, max_tokens ≤ 8192,
+  output_schema?, link?, timeout_seconds ≤ 60}` posts the family's own body to the broker with the
+  job's credential and DPoP proof (the job-proof path and 20 µ$ surcharge unchanged; answers capped
+  at 256 KiB so the run price holds). Prompts refuse `secret.*` and `input.*`; the run input goes as
+  a separate block labelled as data. With `output_schema` the vendor's structured output is
+  requested (`output_config.format`, `text.format`, `responseSchema`) and the answer is checked in
+  cronly; refusals, `max_tokens` cut-offs and broker refusals fail the run with their code. Local
+  joined mode maps devicebasedauth.org to a loopback `DBA_ISSUER`. Editor and job-access form
+  support it. Proved on the real four-site stack by `docs/samples/joined-ai.mjs` (`npm run test:joined`,
+  CI, cronly re-pinned): a job enrolls for `gemini/<model>`, the owner approves it on DBA, and the run
+  calls the fake Vertex model through a Google link with schema-checked JSON output, the input as a
+  data block and exactly one `broker_fee`. **Next:** a run against a real link (live-checks);
+  `agent_session` once the broker has a sessions adapter (Managed Agents through an Anthropic link).
+
+- **2026-12-01, Managed Agents sessions on the broker (VX10 sessions adapter).** `POST
+  /api/v1/claude/sessions` starts a session of one of the user's own agents through an Anthropic
+  link's `agents` operation (family `claude-agents`; Vertex and Foundry do not serve it);
+  `GET …/:id` and `GET …/:id/events` (`limit`, `page` only) read it through the same link and
+  grant, remembered 30 days like background responses. Access is `models:invoke`, a device grant
+  naming agents as resources (`claude-agents/agent_…`); model grants do not reach agents. Per-session
+  agent overrides, `vault_ids`, `resources` and unknown members are refused before any charge;
+  `initial_events` only `user.message`/`user.define_outcome`; `budget` passed through. Each call is
+  one `broker_fee`, capped by credential and link caps as other broker calls. The OpenAPI file now
+  shares its `dry_run` and `Idempotency-Key` parameters as components (it had reached its 256 KiB
+  limit). Anthropic links stay behind `anthropic_wif` until the live check.
+
+- **2026-12-01, cronly `agent_session` (VX10 site feature).** `{type:'agent_session', provider:
+  anthropic, agent, agent_version?, environment_id, prompt, outcome_rubric?, budget_cents?, wait,
+  timeout_seconds ≤ 60, link?}` starts the session through `/api/v1/claude/sessions` with the job
+  credential (input as a data block; a rubric makes the prompt a `user.define_outcome`); with
+  `wait` it polls within the run's six signed requests and maps idle/end_turn to success and
+  requires_action, budget_reached, session errors and still-running to failure. Output JSON
+  `{session_id, status, stop_reason, message}`. Proved by `verifyJoinedAgentSession` in
+  `docs/samples/joined-ai.mjs` (fake Anthropic STS and Sessions API; local DBA runs with
+  `anthropic_wif` on). The joined samples now check exact fees from DBA's cost headers, since
+  earlier samples' background cleanup can move the balance. **Next:** live check with a real
+  Anthropic link (AN12); OpenAI Agents API sessions after its re-check; long sessions finishing on
+  Anthropic's `session.*` webhooks through Subetha ingest (AN §13.2) instead of polling.
+
+- **2026-12-01, subetha topic transforms (VX10 site feature).** Subetha topics can have a model
+  summarize, translate or classify (tag and priority) every unsigned, unencrypted message before
+  delivery: `PUT /v1/transforms?topic=…`, approve on DBA, `POST /v1/transforms/finish`. Decisions:
+  each topic gets its own DBA credential (cronly's per-job pattern, made per topic) through DBA's
+  existing interactive enrollment with `requested_by: https://subetha.us`, `revocation_observers:
+  ["subetha.us"]` and the owner's linked DBA account pinned, for exactly one model resource with a
+  monthly `spend_usd_per_month` that the broker enforces; no DBA change was needed. Subetha seals
+  the key and credential in D1 (`TRANSFORM_KEYS_SECRET`; without it transforms answer 503 outside
+  local), renews daily a week before expiry, checks revocation before each call and revokes on
+  removal or topic deletion. TopicDO keeps only the public summary and hands the finalized envelope
+  back to the publish path, so other topics pay nothing extra; the model gets the message as a
+  labelled data block and must answer a fixed JSON schema. Failure delivers the original tagged
+  `transform-failed`, or refuses (503) with `on_failure: "reject"`. Subetha prices `transform` 12 µ$
+  and `transform_setup` 20 µ$; the broker fee and model are on DBA and the link. Signed and E2EE
+  messages are never transformed. Proved by `verifyJoinedTransform` in `docs/samples/joined-ai.mjs`
+  (real DBA enrollment, approval, broker; fake Google STS and Vertex, which now answer any schema).
+  **Next:** hashbin publish-time steps on the same pattern; subetha moderation screening and the
+  `ask` tool; `route` transforms (forward to another topic) once fan-out billing across topics is
+  designed.
+
+- **2026-12-01, hashbin publish steps (VX10 site feature).** A publisher sets up `PUT /api/steps`
+  (provider, model, steps from `summary`, `alt_text`, `translation`, `metadata`), approves on DBA,
+  calls `POST /api/steps/finish`, then runs `POST /api/content/:cid/steps` on content they
+  published (1¢ per step, 1¢ per setup step). Decisions: one DBA credential per **account** (not
+  per upload), same enrollment shape as subetha's but without a revocation observer, since DBA's
+  `enrollmentObservers` admits only cronly and subetha; hashbin checks the status list before every
+  run instead, so no DBA change was needed. Hashbin has no cron index of accounts, so the
+  credential renews when steps run in its last week; one unused past its lifetime needs approving
+  again. Content is immutable, so results are notes kept in the publisher's profile and shown at
+  public `GET /api/content/:cid/notes` (unless `public: false`), attributed to the publisher's
+  chosen model. Images go inline (≤ 700 KB, inside the broker's 1 MiB body), text up to 64 KB.
+  Proved by `verifyJoinedPublishSteps` in `docs/samples/joined-ai.mjs` (the fake Vertex now answers
+  arrays too). **Next:** set `STEPS_KEYS_SECRET` (hashbin) and `TRANSFORM_KEYS_SECRET` (subetha) in
+  production; show notes on hashbin's content page; optional automatic steps at upload; dispute
+  triage on the broker with operator payment (waits on operator payers, wave 2).
+
+- **2026-12-01, subetha `ask` (VX10 site feature).** `POST /v1/ask?topic=…` with `{question,
+  since?}` and the MCP `ask` tool answer from the topic's newest readable messages (100, 48 KB;
+  encrypted ones skipped), citing only message ids the model was given. Decisions: `ask` runs on
+  the topic's existing transform credential rather than a second one, so the owner approves one
+  model and one monthly budget for both; the owner turns it on with `ask: "owner" | "readers"` in
+  `PUT /v1/transforms` (a change applied at once, no new approval), and `kind: "none"` sets up a
+  credential for asking only (TopicDO keeps no transform summary, so publishing pays nothing extra).
+  The owner pays, never the caller: subetha's `ask` (13 µ$) and the ordinary poll fees for reading
+  the backlog, with the model and DBA's fee on the owner's link; `readers` lets anyone allowed to
+  read the topic (with the subscribe scope) spend that budget, which the docs say. The backlog is
+  read through TopicDO's poll, so read rules, transports and caps apply exactly as a poll; messages
+  go as one labelled data block, the question separately, with a fixed `{answer, message_ids}`
+  schema. The broker call is now shared with transforms (`brokerCall` in transform-run.ts). Proved
+  in `verifyJoinedTransform` (turning `ask` on the same grant, then an answer through the real DBA
+  broker and the fake Vertex). DBA's copies of subetha's and cronly's tool catalogs were synced
+  (cronly's balance tool now asks for `cronly:account:read`). **Next:** subetha moderation and
+  hashbin dispute triage wait on operator payers (wave 2); hashbin notes on the content page and
+  optional automatic steps at upload.
+
+- **2026-12-01, hashbin keeps provenance statements (VX12, GH5 Actions path end to end).**
+  `POST /api/content/:cid/provenance` on hashbin takes `{statement}` from the content's publisher
+  (`content:write`, 1¢; the same statement again is free) and verifies it once with the vendored
+  `verifyProvenance`: DBA's JWKS (refetched on an unknown kid), `aud` hashbin.org, the SHA-256 of
+  the stored bytes (streamed through `DigestStream` on Workers, uploads reach 90 MB) and `sub`
+  equal to the publisher's linked DBA account (`wrong_publisher` otherwise). Decisions: statements
+  are kept in the publisher's profile beside the publish-step notes (newest 8 per CID, deduplicated
+  by `jti`), since content is immutable and shared by hash; attaching is a separate call after the
+  upload rather than an upload header, so the upload path is unchanged and a statement can follow
+  later (a CI job hashes locally, but a Claude or Drive source may come afterwards). The public
+  `GET /api/content/:cid/provenance` returns each statement with its JWS so anyone can check it
+  again, and `source_verified: false` for `publisher` sources. The content page shows a "Where it
+  came from" card with the statements and the publish-step notes (hashbin `docs/provenance.md`).
+  Proved in `verifyJoinedVendors` (`docs/samples/joined-vendors.mjs`): the keyless CI job asks DBA
+  for a `github.actions` statement with its workload credential, attaches it, a tampered one is
+  refused, and the public read names the run. `hashbin-publish` in
+  [curtcox/dba-actions](https://github.com/curtcox/dba-actions) (47acb87) does the same in a real
+  workflow after `setup-dba` (stub-tested in its CI, not yet run live). **Next:** `proxy`
+  statements wait on GH1 and the vendor import paths.
+
+- **2026-12-01, long agent sessions finished by Anthropic's webhooks (VX10 sessions, VX4(b); AN
+  §13.2).** cronly's `agent_session` gains `mode: "result"` (`{agent, timeout_seconds?}` only):
+  a job triggered through Subetha reads the session named in an ingested Anthropic webhook
+  (`data_id`, or a plain `session_id` input) and its events through the broker (two broker fees)
+  and maps the outcome exactly as a waiting start run does (shared `stoppedOutcome`), with
+  `started_by` from the session's cronly metadata. Decisions: a second, webhook-triggered run
+  rather than keeping the start run open (cronly holds expire in two minutes, and a run is
+  prepaid work, not a wait); Subetha now tags each ingested event with the vendor's own type, so
+  a subscription's existing tag filter sends only `session.status_idle` / `…_terminated` to the
+  trigger (no new filter language, and running/rescheduled events cost nothing); events cronly
+  cannot finish succeed as `skipped` (`not_finished`, `not_a_session`, `not_started_here`,
+  `other_agent`) so one topic can feed one result job per agent; sessions ending within a
+  minute of each other ride Subetha's 429 retries past cronly's one-run-a-minute limit. Proved
+  by `verifyJoinedSessionWebhooks` (`docs/samples/joined-agent-webhooks.mjs`): a start job with
+  `wait: false`, a Standard Webhooks delivery signed with the Console secret into Subetha's
+  ingest (a forged one refused, a running event filtered out), and the result job's run
+  finishing with the agent's message and the starting job and run. **Next:** the live check of
+  Anthropic's real webhook payload shape and type names (AN12; cronly also accepts the session id
+  as the event's own `id`); OpenAI agent sessions after the Agents API re-check. Siblings: subetha 8e4ff41 (also fixes the ingest answer's message id, which was always null), cronly c3dac88.
+
+- **2026-12-01, hashbin automatic publish steps (VX10 site feature).** `auto: "public" |
+  "private"` in hashbin's step settings runs the configured steps that fit every new upload
+  (text: summary, translation, metadata; images: alt text), after the upload's answer through the
+  Worker's `ctx.waitUntil` (now threaded to API handlers as `request.waitUntil`). Decisions: the
+  account pays the 1¢ steps from its own balance, not the uploading app's or credential's
+  spending limit, since the account chose them; changing `auto` needs no new DBA approval (the
+  grant is unchanged); re-uploads that only extend content run nothing; balance, credential or
+  budget failures never fail the upload (failures are kept with the note, marked `auto`).
+  `verifyJoinedPublishSteps` now turns `auto` on and sees a second upload's notes written by the
+  fake Vertex with no steps call (hashbin 305b231).

@@ -80,7 +80,75 @@ export function buildPlugins({ plugin, skills: files }) {
   out['google/GEMINI.md'] = `# ${plugin.title}\n\n${description}\n\n${skills.map(s => `## Skill: ${s.name}\n\n${s.description}\n\n${s.body.replace(/^# .*\n\n/, '').replace(/^## /gm, '### ')}`).join('\n')}`;
   for (const s of skills) out[`google/commands/dba/${s.dir}.toml`] = `description = ${tomlString(s.description)}\nprompt = ${tomlString(`Follow the "Skill: ${s.name}" section of GEMINI.md for this request: {{args}}`)}\n`;
   skillFiles('google');
+
+  // Desktop Extension (.mcpb, AN4 §7.2): runs `dba mcp` locally so the device private key stays
+  // in the OS keychain or TPM and every MCP call carries a fresh ES256 DPoP proof.
+  out['mcpb/manifest.json'] = json({
+    manifest_version: '0.3',
+    name,
+    display_name: `${plugin.title} (device-bound)`,
+    version,
+    description: `${description} Runs dba mcp locally so the private key stays in your OS keychain or TPM.`,
+    author,
+    homepage,
+    repository: { type: 'git', url: repository },
+    license,
+    icon: 'icon.png',
+    privacy_policies: [plugin.privacy_url],
+    server: {
+      type: 'node',
+      entry_point: 'server/index.mjs',
+      mcp_config: {
+        command: 'node',
+        args: ['${__dirname}/server/index.mjs'],
+        env: { DBA_MCP_SITE: '${user_config.site}', DBA_PROFILE: '${user_config.profile}' }
+      }
+    },
+    user_config: {
+      site: {
+        type: 'string',
+        title: 'Site',
+        description: 'MCP server to reach with your enrolled device key: dba, hashbin, cronly, subetha, or an https://…/mcp URL.',
+        default: 'dba',
+        required: false
+      },
+      profile: {
+        type: 'string',
+        title: 'DBA CLI profile',
+        description: 'Local `dba` CLI profile enrolled with `dba enroll` (key stays in your OS keychain or TPM).',
+        default: 'default',
+        required: false
+      }
+    },
+    compatibility: { platforms: ['darwin', 'win32', 'linux'], runtimes: { node: '>=22.0.0' } }
+  });
+  out['mcpb/server/index.mjs'] = mcpbLauncher();
+  out['mcpb/icon.png'] = listingIconPng(512, plugin.microsoft.accent_color);
+  out['mcpb/README.md'] = `# ${plugin.title} Desktop Extension (.mcpb)\n\nConnects Claude Desktop (or any MCPB host) to ${ORIGIN}, hashbin.org, cronly.org or subetha.us using your machine's enrolled device key and DPoP proofs via \`dba mcp\`. The private key stays in your OS keychain or TPM and never leaves this computer.\n\n## Setup\n\n1. Install the CLI: \`npm install -g @devicebasedauth/cli\` (Node 22+).\n2. Enroll this computer: \`dba enroll --aud devicebasedauth.org --action dba:account:read --action dba:credentials:read\` (or for a sibling site such as \`--aud hashbin.org\`).\n3. Install the \`.mcpb\` bundle in Claude Desktop and pick the \`site\` and \`profile\`.\n`;
   return out;
+}
+
+/** Zero-dependency launcher bundled inside the .mcpb archive; invokes `dba mcp` without a shell. */
+function mcpbLauncher() {
+  return `// Desktop Extension (.mcpb) launcher for \`dba mcp\` (STATUS B17 VX9, AN4 §7.2).
+import { spawn } from 'node:child_process';
+
+const site = (process.env.DBA_MCP_SITE || 'dba').trim() || 'dba';
+const profile = (process.env.DBA_PROFILE || 'default').trim() || 'default';
+if (!/^[A-Za-z0-9._-]{1,64}$/.test(profile)) {
+  process.stderr.write('dba-mcpb: invalid DBA_PROFILE name\\n');
+  process.exit(1);
+}
+const bin = process.env.DBA_BIN || 'dba';
+const child = spawn(bin, ['--profile', profile, 'mcp', '--site', site], { stdio: 'inherit', shell: false });
+child.on('error', error => {
+  const hint = error.code === 'ENOENT' ? ' Install it with: npm install -g @devicebasedauth/cli' : '';
+  process.stderr.write(\`dba-mcpb: could not run \${bin}: \${error.message}.\${hint}\\n\`);
+  process.exit(1);
+});
+for (const signal of ['SIGINT', 'SIGTERM']) process.on(signal, () => child.kill(signal));
+child.on('exit', (code, signal) => { process.exit(signal ? 1 : (code ?? 0)); });
+`;
 }
 
 /** Skill folders scoped to the declarative agent, which owns the gateway MCP action (MS7). */

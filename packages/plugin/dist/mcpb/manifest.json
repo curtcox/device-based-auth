@@ -1,0 +1,61 @@
+{
+  "manifest_version": "0.3",
+  "name": "devicebasedauth",
+  "display_name": "devicebasedauth.org sites (device-bound)",
+  "version": "0.1.0",
+  "description": "Use hashbin.org, cronly.org and subetha.us from your AI client through one devicebasedauth.org connection: schedule jobs, send notifications and check balances, paid from your prepaid balances, with every permission revocable in one place. Runs dba mcp locally so the private key stays in your OS keychain or TPM.",
+  "author": {
+    "name": "devicebasedauth.org",
+    "url": "https://devicebasedauth.org"
+  },
+  "homepage": "https://devicebasedauth.org/docs/#agents",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/curtcox/device-based-auth"
+  },
+  "license": "MIT",
+  "icon": "icon.png",
+  "privacy_policies": [
+    "https://devicebasedauth.org/privacy.html"
+  ],
+  "server": {
+    "type": "node",
+    "entry_point": "server/index.mjs",
+    "mcp_config": {
+      "command": "node",
+      "args": [
+        "${__dirname}/server/index.mjs"
+      ],
+      "env": {
+        "DBA_MCP_SITE": "${user_config.site}",
+        "DBA_PROFILE": "${user_config.profile}"
+      }
+    }
+  },
+  "user_config": {
+    "site": {
+      "type": "string",
+      "title": "Site",
+      "description": "MCP server to reach with your enrolled device key: dba, hashbin, cronly, subetha, or an https://…/mcp URL.",
+      "default": "dba",
+      "required": false
+    },
+    "profile": {
+      "type": "string",
+      "title": "DBA CLI profile",
+      "description": "Local `dba` CLI profile enrolled with `dba enroll` (key stays in your OS keychain or TPM).",
+      "default": "default",
+      "required": false
+    }
+  },
+  "compatibility": {
+    "platforms": [
+      "darwin",
+      "win32",
+      "linux"
+    ],
+    "runtimes": {
+      "node": ">=22.0.0"
+    }
+  }
+}

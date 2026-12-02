@@ -69,6 +69,11 @@ Use the credential:
     [--scope "ACTIONS"] [--print]           mcp_oauth credential Anthropic refreshes (needs
                                             @anthropic-ai/sdk and your Anthropic login; --print
                                             writes the credential to stdout instead).
+  dba mcp [--site dba|hashbin|cronly|subetha|URL]
+                                            Stdio MCP bridge for desktop hosts (Claude Desktop
+                                            .mcpb, local agents): signs every JSON-RPC call to the
+                                            site's /mcp endpoint with this device's key and DPoP
+                                            proofs; private key stays in the OS keychain or TPM.
 
 Gates and confirmation:
   dba confirm [--wait SECONDS]              Ask this credential's gates to confirm it is still trusted

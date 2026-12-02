@@ -48,11 +48,11 @@ export function pluginArchives(source) {
   const { name, version } = source.plugin;
   if (!/^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(name) || !/^\d+\.\d+\.\d+$/.test(version)) throw new Error('Invalid plugin name or version');
   const built = buildPlugins(source);
-  const roots = ['claude', 'openai', 'microsoft', 'google', ...POWER_PLATFORM_SERVERS.map(s => `power-platform/${s.key}`)];
+  const roots = ['claude', 'openai', 'microsoft', 'google', 'mcpb', ...POWER_PLATFORM_SERVERS.map(s => `power-platform/${s.key}`)];
   const archives = {}; const packages = [];
   for (const root of roots) {
     const files = Object.fromEntries(Object.entries(built).filter(([path]) => path.startsWith(`${root}/`)).map(([path, bytes]) => [path.slice(root.length + 1), bytes]));
-    const filename = `${name}-${version}-${root.replaceAll('/', '-')}.zip`;
+    const filename = root === 'mcpb' ? `${name}-${version}.mcpb` : `${name}-${version}-${root.replaceAll('/', '-')}.zip`;
     const archive = zipFiles(files);
     archives[filename] = archive;
     packages.push({ host: root, file: filename, bytes: archive.length, sha256: sha256(archive),

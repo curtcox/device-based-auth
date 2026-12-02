@@ -29,7 +29,10 @@ describe('plugin review archives (B17 VX8)', () => {
   it('round-trips every generated file, including dotfiles, icons and Microsoft skills, at the archive root', () => {
     const source = readPluginSource(); const built = buildPlugins(source);
     const { archives, manifest } = pluginArchives(source);
-    expect(manifest.packages.map(p => p.host)).toEqual(['claude', 'openai', 'microsoft', 'google', ...POWER_PLATFORM_SERVERS.map(s => `power-platform/${s.key}`)]);
+    expect(manifest.packages.map(p => p.host)).toEqual(['claude', 'openai', 'microsoft', 'google', 'mcpb', ...POWER_PLATFORM_SERVERS.map(s => `power-platform/${s.key}`)]);
+    const mcpbPkg = manifest.packages.find(p => p.host === 'mcpb');
+    expect(mcpbPkg.file).toMatch(/\.mcpb$/);
+    expect(Object.keys(unzip(archives[mcpbPkg.file]))).toEqual(['README.md', 'icon.png', 'manifest.json', 'server/index.mjs']);
     for (const pkg of manifest.packages) {
       const bytes = archives[pkg.file]; const files = unzip(bytes);
       const expected = Object.fromEntries(Object.entries(built).filter(([p]) => p.startsWith(`${pkg.host}/`)).map(([p, value]) => [p.slice(pkg.host.length + 1), Buffer.from(value)]));

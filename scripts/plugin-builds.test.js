@@ -44,6 +44,11 @@ describe('plugin builds', () => {
     expect(jsonOf('google/mcp_config.json').mcpServers.devicebasedauth.serverUrl).toBe(GATEWAY_URL);
     expect(jsonOf('google/gemini-extension.json').mcpServers.devicebasedauth.httpUrl).toBe(GATEWAY_URL);
     expect(jsonOf('microsoft/ai-plugin.json').runtimes[0].spec.url).toBe(GATEWAY_URL);
+    const mcpb = jsonOf('mcpb/manifest.json');
+    expect(mcpb.manifest_version).toBe('0.3');
+    expect(mcpb.server).toMatchObject({ type: 'node', entry_point: 'server/index.mjs' });
+    expect(built['mcpb/server/index.mjs']).toContain("'mcp', '--site', site");
+    expect(built['mcpb/icon.png']).toBeInstanceOf(Buffer);
   });
 
   it('give Microsoft 365 a valid-looking package: icon sizes, short fields, instructions within limits', () => {
