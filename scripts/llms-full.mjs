@@ -18,8 +18,14 @@ const PRICING = 'docs/business/pricing.md';
 function routeList() {
   const spec = openapi(API_ROUTES);
   const lines = [];
+  const summaries = new Map();
   for (const [path, operations] of Object.entries(spec.paths)) {
-    for (const [method, op] of Object.entries(operations)) lines.push(`- \`${method.toUpperCase()} ${path}\` (${op['x-access']}): ${op.summary}`);
+    for (const [method, op] of Object.entries(operations)) {
+      const name = `${method.toUpperCase()} ${path}`;
+      const summary = summaries.has(op.summary) ? `See \`${summaries.get(op.summary)}\` above for this route family.` : op.summary;
+      if (!summaries.has(op.summary)) summaries.set(op.summary, name);
+      lines.push(`- \`${name}\` (${op['x-access']}): ${summary}`);
+    }
   }
   return lines.join('\n');
 }

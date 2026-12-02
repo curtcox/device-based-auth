@@ -65,3 +65,9 @@ owner-run staged test. No independent security review is claimed by this plan.
 - Adding people who can approve an n-of-m request can expand the set of approving coalitions.
   After activation, give such new approval authority the same announced delay; a new watcher
   or veto-only helper does not gain approval power merely by joining.
+
+- C1 API checkpoint: target-bound, expiring invitations with hashed tokens and idempotent
+  prepaid creation; consented DBA-account roster, self exclusion and n-of-m veto; immediate
+  independent source/recipient sharing controls. API integration tests cover replay, expiry,
+  cancellation and blocked new approval authority after activation. Circle gates remain local-only;
+  the UI and announced delayed changes are not complete.

@@ -143,7 +143,11 @@ export async function findRequest(tx, subject, now) {
  * plan §2: an entry then waits for its timeout).
  */
 export function newRequest({ cred, purpose = 'authorize', cid, action, resource, audience, requester, candidate, gates, now, delivery }) {
-  const entries = candidate.gates.map(entry => ({
+  const entries = candidate.gates.map(original => {
+    const minWait = Math.max(original.min_wait_s || 0, ...original.any.map(id => gates.get(id)?.kind === 'circle' ? gates.get(id).min_wait_s : 0));
+    const circle = original.any.some(id => gates.get(id)?.kind === 'circle');
+    const entry = { ...original, ...(circle ? { on_timeout: 'deny' } : {}), min_wait_s: minWait, timeout_s: Math.max(original.timeout_s, minWait) };
+    return ({
     any: entry.any, timeout_s: entry.timeout_s, on_timeout: entry.on_timeout, deadline: now + entry.timeout_s * 1000,
     ...(entry.min_wait_s ? { min_wait_s: entry.min_wait_s, not_before: now + entry.min_wait_s * 1000 } : {}),
     gates: entry.any.map(id => {
@@ -153,12 +157,13 @@ export function newRequest({ cred, purpose = 'authorize', cid, action, resource,
       return { id, kind: gate.kind, state: delivery(gate) };
     }),
     answer: null, outcome: null
-  }));
+    });
+  });
   return {
     id: randomId('gtr', 16), purpose, step_up: !!candidate.step_up, cid: cid ?? null, device_id: cred.device_id ?? null, device_name: cred.device?.name ?? null,
     action, resource: resource ?? null, audience, signature: gateSignature(candidate), fail_open: candidate.fail_open !== false,
     key: requestKeyFor({ purpose, cid, action, resource, audience, requester, signature: gateSignature(candidate) }),
-    reuse_s: candidate.gates_reuse_s || 0, entries, number: String(10 + Math.floor(Math.random() * 90)), created_at: now, outcome: null,
+    reuse_s: entries.some(e => e.gates.some(g => g.kind === 'circle')) ? 0 : candidate.gates_reuse_s || 0, entries, number: String(10 + Math.floor(Math.random() * 90)), created_at: now, outcome: null,
     // Security-key answers sign a challenge made from the request, entry, decision and this salt.
     salt: b64u(crypto.getRandomValues(new Uint8Array(16)))
   };
@@ -238,8 +243,13 @@ export async function answerRequest(tx, req, { entry: entryIndex, gate: gateId, 
     // The factor is the authentication: whoever holds the authenticator app or the security key
     // answers, signed in or not (plan §4.3). Each wrong try counts against the gate.
     await checkFactor(tx, gate, req, index, decision, proof, now, factors);
-  } else if (gate.kind === 'group') {
+  } else if (gate.kind === 'group' || gate.kind === 'circle') {
     assert(answerer.kind === 'member', 'not_the_gate', `Gate ${gate.id} is answered by members of its group, from their own accounts`, 403);
+    if (gate.kind === 'circle') {
+      const member = gate.members.find(m => m.account === answerer.account && m.sharing && m.receiving !== false);
+      assert(member, 'not_a_member', 'This circle no longer shares requests with this person', 403);
+      assert(decision === 'deny' || member.approval_announced !== false && member.approve_after <= now, 'approval_not_active', 'This new approval role is still waiting', 403);
+    }
   } else {
     assert(false, 'not_the_gate', `Gate ${gate.id} (${gate.kind}) cannot be answered this way`, 403);
   }
@@ -250,7 +260,7 @@ export async function answerRequest(tx, req, { entry: entryIndex, gate: gateId, 
     // Number matching against push fatigue: an approver elsewhere types the number the sign-in page shows.
     assert(decision === 'deny' || answerer.kind === 'owner' || answerer.kind === 'webhook' || String(proof?.number ?? '') === req.number, 'wrong_number', 'Enter the two-digit number shown on the sign-in page', 403);
   }
-  if (gate.kind === 'group') return answerAsMember(tx, req, e, gate, decision, answerer, now);
+  if (gate.kind === 'group' || gate.kind === 'circle') return answerAsMember(tx, req, e, gate, decision, answerer, now);
   // A device that asked may refuse its own request but never approve it.
   assert(decision === 'deny' || !answerer.device_id || answerer.device_id !== req.device_id, 'self_approval', 'A device cannot approve its own request; approve it from another device or a signed-in browser', 403);
   e.answer = { gate: gateId, decision, at: now, by: answerer.device_id ?? 'session' };

@@ -47,7 +47,7 @@ export class AccountGates {
     // to the approval page); a dba-device gate polls, so it is reached unless revoked; a webhook
     // gate is posted to after the decision answers ("sent" until that POST fails); a group gate's
     // members are invited after it too ("failed" when nobody could be).
-    const delivery = gate => gate.kind === 'webhook' || gate.kind === 'group' || VENDOR_KINDS.includes(gate.kind) ? 'sent' : gate.kind === 'dba-device' ? (devices.get(gate.device_id) && !devices.get(gate.device_id).revoked_at ? 'sent' : 'failed') : (subscribed ? 'sent' : 'failed');
+    const delivery = gate => gate.kind === 'webhook' || gate.kind === 'group' || gate.kind === 'circle' || VENDOR_KINDS.includes(gate.kind) ? 'sent' : gate.kind === 'dba-device' ? (devices.get(gate.device_id) && !devices.get(gate.device_id).revoked_at ? 'sent' : 'failed') : (subscribed ? 'sent' : 'failed');
     const req = newRequest({ cred, ...subject, candidate, gates, now, delivery });
     const contacted = contactedGates(req);
     if (contacted.length) {
@@ -179,6 +179,7 @@ export class AccountGates {
     const gate = await this.tx(async tx => {
       const found = await tx.get(gateKey(id));
       assert(found, 'not_found', 'Gate not found', 404);
+      assert(found.kind !== 'circle' || found.state !== 'active', 'circle_change_required', 'An active circle can only be removed through its announced weakening delay', 409);
       await tx.delete(gateKey(id));
       await this.audit(tx, now, 'gate.deleted', { id, kind: found.kind });
       return found;

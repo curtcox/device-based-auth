@@ -20,6 +20,7 @@ import { authorize } from './api/authorize.js';
 import { audiences, audienceUsage, audienceWebhookTest } from './api/audiences.js';
 import { accountSettings } from './api/settings.js';
 import { gates, gateRequests, gateLinks } from './api/gates.js';
+import { CIRCLE_ROUTES, circles } from './api/circles.js';
 import { signInGates, dashboardSession, recoveryCodes, sessionReverify } from './api/sign-in-gates.js';
 import { pushSubscriptions, pushPublicKey } from './api/push.js';
 import { emailConfigured } from './services/email.js';
@@ -54,6 +55,7 @@ const V1 = '/api/v1';
 // `idempotent: true` marks routes that honour an Idempotency-Key: a retry with the same key
 // returns what the first request made (src/idempotency.test.js).
 export const API_ROUTES = [
+  ...CIRCLE_ROUTES,
   { method: 'GET', path: '/.well-known/dba-site.json', access: PUBLIC, handler: 'site-discovery' },
   { method: 'GET', path: '/.well-known/dba-sites.json', access: PUBLIC, handler: 'sites-discovery' },
   { method: 'GET', path: '/health', access: PUBLIC, handler: 'health' },
@@ -255,6 +257,7 @@ async function handle(route, request, env, auth) {
     case 'step-up-decide': return rpc(env.ACCOUNTS, auth.account, 'decide-step-up', { id: route.params.id, approve: url.pathname.endsWith('/approve'), approver_device: auth.device?.payload.sub });
     case 'address-lists': return addressLists(route, request, env, auth);
     case 'gates': return gates(route, request, env, auth);
+    case 'circles': return circles(route, request, env, auth);
     case 'gate-requests': return gateRequests(route, request, env, auth);
     case 'gate-links': return gateLinks(route, request, env);
     case 'sign-in-gates': return signInGates(route, request, env, auth);
