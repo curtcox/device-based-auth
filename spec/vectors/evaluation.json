@@ -256,6 +256,478 @@
       "caveats": {}
     },
     {
+      "name": "broker payers and links are audience caveats",
+      "grants": [
+        {
+          "actions": [
+            "hashbin:content:write"
+          ],
+          "limits": {
+            "payers": [
+              "linked",
+              "link"
+            ],
+            "links": [
+              "lnk_0123456789ABCDEF"
+            ]
+          }
+        }
+      ],
+      "context": {
+        "now": 1795014000,
+        "action": "hashbin:content:write",
+        "resource": "doc-1"
+      },
+      "expected": {
+        "allow": true,
+        "grant_index": 0,
+        "reasons": [
+          []
+        ]
+      },
+      "caveats": {
+        "payers": [
+          "linked",
+          "link"
+        ],
+        "links": [
+          "lnk_0123456789ABCDEF"
+        ]
+      }
+    },
+    {
+      "name": "all three broker payers in order",
+      "grants": [
+        {
+          "actions": [
+            "hashbin:content:write"
+          ],
+          "limits": {
+            "payers": [
+              "linked",
+              "link",
+              "balance"
+            ]
+          }
+        }
+      ],
+      "context": {
+        "now": 1795014000,
+        "action": "hashbin:content:write",
+        "resource": "doc-1"
+      },
+      "expected": {
+        "allow": true,
+        "grant_index": 0,
+        "reasons": [
+          []
+        ]
+      },
+      "caveats": {
+        "payers": [
+          "linked",
+          "link",
+          "balance"
+        ]
+      }
+    },
+    {
+      "name": "invalid payers limit []",
+      "grants": [
+        {
+          "actions": [
+            "hashbin:content:write"
+          ],
+          "limits": {
+            "payers": []
+          }
+        }
+      ],
+      "context": {
+        "now": 1795014000,
+        "action": "hashbin:content:write",
+        "resource": "doc-1"
+      },
+      "expected": {
+        "allow": false,
+        "grant_index": null,
+        "reasons": [
+          [
+            "invalid_grant"
+          ]
+        ]
+      },
+      "caveats": {}
+    },
+    {
+      "name": "invalid payers limit [\"other\"]",
+      "grants": [
+        {
+          "actions": [
+            "hashbin:content:write"
+          ],
+          "limits": {
+            "payers": [
+              "other"
+            ]
+          }
+        }
+      ],
+      "context": {
+        "now": 1795014000,
+        "action": "hashbin:content:write",
+        "resource": "doc-1"
+      },
+      "expected": {
+        "allow": false,
+        "grant_index": null,
+        "reasons": [
+          [
+            "invalid_grant"
+          ]
+        ]
+      },
+      "caveats": {}
+    },
+    {
+      "name": "invalid payers limit [\"link\",\"link\"]",
+      "grants": [
+        {
+          "actions": [
+            "hashbin:content:write"
+          ],
+          "limits": {
+            "payers": [
+              "link",
+              "link"
+            ]
+          }
+        }
+      ],
+      "context": {
+        "now": 1795014000,
+        "action": "hashbin:content:write",
+        "resource": "doc-1"
+      },
+      "expected": {
+        "allow": false,
+        "grant_index": null,
+        "reasons": [
+          [
+            "invalid_grant"
+          ]
+        ]
+      },
+      "caveats": {}
+    },
+    {
+      "name": "invalid payers limit \"link\"",
+      "grants": [
+        {
+          "actions": [
+            "hashbin:content:write"
+          ],
+          "limits": {
+            "payers": "link"
+          }
+        }
+      ],
+      "context": {
+        "now": 1795014000,
+        "action": "hashbin:content:write",
+        "resource": "doc-1"
+      },
+      "expected": {
+        "allow": false,
+        "grant_index": null,
+        "reasons": [
+          [
+            "invalid_grant"
+          ]
+        ]
+      },
+      "caveats": {}
+    },
+    {
+      "name": "invalid payers limit [1]",
+      "grants": [
+        {
+          "actions": [
+            "hashbin:content:write"
+          ],
+          "limits": {
+            "payers": [
+              1
+            ]
+          }
+        }
+      ],
+      "context": {
+        "now": 1795014000,
+        "action": "hashbin:content:write",
+        "resource": "doc-1"
+      },
+      "expected": {
+        "allow": false,
+        "grant_index": null,
+        "reasons": [
+          [
+            "invalid_grant"
+          ]
+        ]
+      },
+      "caveats": {}
+    },
+    {
+      "name": "invalid payers limit null",
+      "grants": [
+        {
+          "actions": [
+            "hashbin:content:write"
+          ],
+          "limits": {
+            "payers": null
+          }
+        }
+      ],
+      "context": {
+        "now": 1795014000,
+        "action": "hashbin:content:write",
+        "resource": "doc-1"
+      },
+      "expected": {
+        "allow": false,
+        "grant_index": null,
+        "reasons": [
+          [
+            "invalid_grant"
+          ]
+        ]
+      },
+      "caveats": {}
+    },
+    {
+      "name": "invalid links limit []",
+      "grants": [
+        {
+          "actions": [
+            "hashbin:content:write"
+          ],
+          "limits": {
+            "links": []
+          }
+        }
+      ],
+      "context": {
+        "now": 1795014000,
+        "action": "hashbin:content:write",
+        "resource": "doc-1"
+      },
+      "expected": {
+        "allow": false,
+        "grant_index": null,
+        "reasons": [
+          [
+            "invalid_grant"
+          ]
+        ]
+      },
+      "caveats": {}
+    },
+    {
+      "name": "invalid links limit [\"lnk_short\"]",
+      "grants": [
+        {
+          "actions": [
+            "hashbin:content:write"
+          ],
+          "limits": {
+            "links": [
+              "lnk_short"
+            ]
+          }
+        }
+      ],
+      "context": {
+        "now": 1795014000,
+        "action": "hashbin:content:write",
+        "resource": "doc-1"
+      },
+      "expected": {
+        "allow": false,
+        "grant_index": null,
+        "reasons": [
+          [
+            "invalid_grant"
+          ]
+        ]
+      },
+      "caveats": {}
+    },
+    {
+      "name": "invalid links limit [\"lnk_0123456789abcdef\"]",
+      "grants": [
+        {
+          "actions": [
+            "hashbin:content:write"
+          ],
+          "limits": {
+            "links": [
+              "lnk_0123456789abcdef"
+            ]
+          }
+        }
+      ],
+      "context": {
+        "now": 1795014000,
+        "action": "hashbin:content:write",
+        "resource": "doc-1"
+      },
+      "expected": {
+        "allow": false,
+        "grant_index": null,
+        "reasons": [
+          [
+            "invalid_grant"
+          ]
+        ]
+      },
+      "caveats": {}
+    },
+    {
+      "name": "invalid links limit [\"lnk_0123456789ABCDEF\",\"lnk_0123456789A",
+      "grants": [
+        {
+          "actions": [
+            "hashbin:content:write"
+          ],
+          "limits": {
+            "links": [
+              "lnk_0123456789ABCDEF",
+              "lnk_0123456789ABCDEF"
+            ]
+          }
+        }
+      ],
+      "context": {
+        "now": 1795014000,
+        "action": "hashbin:content:write",
+        "resource": "doc-1"
+      },
+      "expected": {
+        "allow": false,
+        "grant_index": null,
+        "reasons": [
+          [
+            "invalid_grant"
+          ]
+        ]
+      },
+      "caveats": {}
+    },
+    {
+      "name": "invalid links limit \"lnk_0123456789ABCDEF\"",
+      "grants": [
+        {
+          "actions": [
+            "hashbin:content:write"
+          ],
+          "limits": {
+            "links": "lnk_0123456789ABCDEF"
+          }
+        }
+      ],
+      "context": {
+        "now": 1795014000,
+        "action": "hashbin:content:write",
+        "resource": "doc-1"
+      },
+      "expected": {
+        "allow": false,
+        "grant_index": null,
+        "reasons": [
+          [
+            "invalid_grant"
+          ]
+        ]
+      },
+      "caveats": {}
+    },
+    {
+      "name": "invalid links limit null",
+      "grants": [
+        {
+          "actions": [
+            "hashbin:content:write"
+          ],
+          "limits": {
+            "links": null
+          }
+        }
+      ],
+      "context": {
+        "now": 1795014000,
+        "action": "hashbin:content:write",
+        "resource": "doc-1"
+      },
+      "expected": {
+        "allow": false,
+        "grant_index": null,
+        "reasons": [
+          [
+            "invalid_grant"
+          ]
+        ]
+      },
+      "caveats": {}
+    },
+    {
+      "name": "invalid links limit [\"lnk_0000000000000000\",\"lnk_00000000000",
+      "grants": [
+        {
+          "actions": [
+            "hashbin:content:write"
+          ],
+          "limits": {
+            "links": [
+              "lnk_0000000000000000",
+              "lnk_0000000000000001",
+              "lnk_0000000000000002",
+              "lnk_0000000000000003",
+              "lnk_0000000000000004",
+              "lnk_0000000000000005",
+              "lnk_0000000000000006",
+              "lnk_0000000000000007",
+              "lnk_0000000000000008",
+              "lnk_0000000000000009",
+              "lnk_0000000000000010",
+              "lnk_0000000000000011",
+              "lnk_0000000000000012",
+              "lnk_0000000000000013",
+              "lnk_0000000000000014",
+              "lnk_0000000000000015",
+              "lnk_0000000000000016"
+            ]
+          }
+        }
+      ],
+      "context": {
+        "now": 1795014000,
+        "action": "hashbin:content:write",
+        "resource": "doc-1"
+      },
+      "expected": {
+        "allow": false,
+        "grant_index": null,
+        "reasons": [
+          [
+            "invalid_grant"
+          ]
+        ]
+      },
+      "caveats": {}
+    },
+    {
       "name": "joined-view service read allows",
       "grants": [
         {

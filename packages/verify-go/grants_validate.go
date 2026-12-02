@@ -73,6 +73,12 @@ func ValidateGrant(grant any, path string) []string {
 		if output, ok := get(limits, "max_output_tokens"); ok && !(isSafeInteger(output) && output.(float64) >= 1 && output.(float64) <= 64000) {
 			errs = append(errs, path+".limits.max_output_tokens must be an integer from 1 to 64,000")
 		}
+		if payers, ok := get(limits, "payers"); ok && !distinctStrings(payers, len(brokerPayers), func(s string) bool { return contains(brokerPayers, s) }) {
+			errs = append(errs, path+".limits.payers must list 1–3 distinct payers from linked, link, balance")
+		}
+		if links, ok := get(limits, "links"); ok && !distinctStrings(links, maxGrantLinks, grantLinkID.MatchString) {
+			errs = append(errs, fmt.Sprintf(`%s.limits.links must list 1–%d distinct link ids like "lnk_…"`, path, maxGrantLinks))
+		}
 	}
 	if require, ok := g.Get("require"); ok && checkKeys(require, requireKeys, path+".require", &errs) {
 		for _, key := range []string{"online", "step_up", "verified_boot"} {
@@ -311,6 +317,22 @@ func validateWhere(where any, path string, errs *[]string) {
 	if strictEqual(source, "device") && (truthy(countries) || truthy(regions) || truthy(networks)) {
 		*errs = append(*errs, path+`.where with source "device" can only use areas (a device reports coordinates, not countries or networks)`)
 	}
+}
+
+func distinctStrings(value any, max int, test func(string) bool) bool {
+	list, ok := value.([]any)
+	if !ok || len(list) == 0 || len(list) > max {
+		return false
+	}
+	seen := make(map[string]bool, len(list))
+	for _, item := range list {
+		s, isStr := item.(string)
+		if !isStr || !test(s) || seen[s] {
+			return false
+		}
+		seen[s] = true
+	}
+	return true
 }
 
 // ValidateGrants validates a grant list.

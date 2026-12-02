@@ -245,6 +245,66 @@ describe('model broker (VX10)', () => {
     expect(() => check([grant(50), { ...grant(200), require: { online: true, step_up: true } }])).toThrow(/output tokens exceed/);
   });
 
+  it('enforces per-grant payer and link restrictions before charging, and auto-selects a single pinned link', async () => {
+    const one = await liveLink('alice', 'one');
+    const two = await liveLink('alice', 'two');
+    const three = await liveLink('alice', 'three');
+    const callAs = async (device, cred, body = message) => {
+      for (let nonce = null, i = 0; ; i++) {
+        const answer = await call(env, 'POST', '/api/v1/claude/messages', { headers: await device.headers('POST', '/api/v1/claude/messages', cred, nonce), body });
+        nonce = answer.headers.get('DPoP-Nonce');
+        if (!(answer.status === 401 && nonce && i < 3)) return answer;
+      }
+    };
+
+    // Payer restriction: excluding "link" fails free before exchange.
+    const balanceOnly = await newDevice();
+    const balanceCred = (await enroll(env, 'alice', balanceOnly, { aud: ['devicebasedauth.org'], grants: [{ actions: ['dba:models:invoke'], resources: ['claude/*'], limits: { payers: ['balance'] } }] })).approve.body.credential;
+    const before = await balance('alice');
+    const exchanges = sts.calls.length;
+    expect(await callAs(balanceOnly, balanceCred, { ...message, link: one.id })).toMatchObject({ status: 403, body: { code: 'payer_not_granted', available_payers: ['link'] } });
+    expect(sts.calls).toHaveLength(exchanges);
+    expect(await balance('alice')).toBe(before);
+
+    // Pinned link: auto-selects when omitted, refuses other links free.
+    const pinned = await newDevice();
+    const pinnedCred = (await enroll(env, 'alice', pinned, { aud: ['devicebasedauth.org'], grants: [{ actions: ['dba:models:invoke'], resources: ['claude/*'], limits: { payers: ['linked', 'link'], links: [one.id] } }] })).approve.body.credential;
+    const beforePinned = await balance('alice');
+    expect(await callAs(pinned, pinnedCred, { ...message, link: two.id })).toMatchObject({ status: 403, body: { code: 'link_not_granted' } });
+    expect(await balance('alice')).toBe(beforePinned);
+    const ok = await callAs(pinned, pinnedCred);
+    expect(ok.status).toBe(200);
+    expect(ok.headers.get('DBA-Link')).toBe(one.id);
+
+    // Multi-grant: link_required lists only permitted links (never leaks three.id), and spend cap
+    // comes strictly from grants permitting the chosen link.
+    const multi = await newDevice();
+    const cap = price('broker_fee') / 1e6;
+    const multiCred = (await enroll(env, 'alice', multi, { aud: ['devicebasedauth.org'], grants: [
+      { actions: ['dba:models:invoke'], resources: ['claude/*'], limits: { links: [one.id] } },
+      { actions: ['dba:models:invoke'], resources: ['claude/*'], limits: { links: [two.id], spend_usd_per_month: cap } }
+    ] })).approve.body.credential;
+    const ambig = await callAs(multi, multiCred);
+    expect(ambig).toMatchObject({ status: 409, body: { code: 'link_required' } });
+    expect(ambig.body.links.sort()).toEqual([one.id, two.id].sort());
+    expect(ambig.body.links).not.toContain(three.id);
+    expect((await callAs(multi, multiCred, { ...message, link: two.id })).status).toBe(200);
+    expect(await callAs(multi, multiCred, { ...message, link: two.id })).toMatchObject({ status: 402, body: { code: 'credential_budget_reached' } });
+    expect((await callAs(multi, multiCred, { ...message, link: one.id })).status).toBe(200);
+
+    // Auto-select with one unrestricted budgeted grant + one unmatchable pinned unlimited grant
+    // still applies the matching grant's cap, not the unrelated pinned grant's unlimited spend.
+    await call(env, 'DELETE', `/api/v1/links/${one.id}`, { auth: 'alice' });
+    await call(env, 'DELETE', `/api/v1/links/${three.id}`, { auth: 'alice' });
+    const mixed = await newDevice();
+    const mixedCred = (await enroll(env, 'alice', mixed, { aud: ['devicebasedauth.org'], grants: [
+      { actions: ['dba:models:invoke'], resources: ['claude/*'], limits: { links: [one.id] } },
+      { actions: ['dba:models:invoke'], resources: ['claude/*'], limits: { spend_usd_per_month: cap } }
+    ] })).approve.body.credential;
+    expect((await callAs(mixed, mixedCred)).status).toBe(200);
+    expect(await callAs(mixed, mixedCred)).toMatchObject({ status: 402, body: { code: 'credential_budget_reached' } });
+  });
+
   it('maps vendor errors to the VX1 shape; the fee stands', async () => {
     await liveLink();
     vendorAnswer = () => Response.json({ type: 'error', error: { type: 'invalid_request_error', message: 'messages: at least one message is required' } }, { status: 400 });
@@ -267,6 +327,9 @@ describe('model broker (VX10)', () => {
     const l = (id, status = 'live', provider = 'anthropic', operations = ['messages']) => ({ id, status, provider, operations });
     expect(chooseLink('claude', [l('a', 'verifying'), l('b')]).id).toBe('b');
     expect(chooseLink('claude', [l('a', 'at_limit')]).id).toBe('a');
+    expect(chooseLink('claude', [l('a'), l('b')], undefined, ['b']).id).toBe('b');
+    expect(() => chooseLink('claude', [l('a'), l('b')], 'a', ['b'])).toThrow(/limits\.links/);
+    expect(() => chooseLink('claude', [l('a')], undefined, ['b'])).toThrow(/limits\.links/);
     expect(() => chooseLink('claude', [l('a', 'at_limit'), l('b')])).toThrow(/More than one link/);
     expect(() => chooseLink('claude', [l('g', 'live', 'google', ['vertex'])], 'g')).toThrow(/cannot serve/);
     expect(cleanBrokerRequest('claude', { ...message, link: 'lnk_0123456789ABCDEF' })).toMatchObject({ link: 'lnk_0123456789ABCDEF', body: message });

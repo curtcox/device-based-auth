@@ -79,13 +79,17 @@ test('the grant builder produces valid JSON, a CLI command and an SDK snippet', 
   await page.getByLabel(/Countries/).fill('US, CA');
   await page.getByLabel('Spend cap (USD / month)').fill('3');
   await page.getByLabel('Output tokens per model call').fill('1024');
+  await page.getByLabel(/Model payers/).fill('linked, link');
+  await page.getByLabel(/Pinned provider links/).fill('lnk_0123456789ABCDEF');
   await page.getByLabel(/owner approves each use/).check();
   await page.getByLabel('Key attestation').selectOption('strongbox');
   const grant = JSON.parse(await page.locator('#grant-json').textContent());
-  expect(grant).toEqual({ actions: ['hashbin:content:write'], where: { source: 'network', countries: ['US', 'CA'] }, limits: { spend_usd_per_month: 3, max_output_tokens: 1024 }, require: { step_up: true, attestation: 'strongbox' } });
+  expect(grant).toEqual({ actions: ['hashbin:content:write'], where: { source: 'network', countries: ['US', 'CA'] }, limits: { spend_usd_per_month: 3, max_output_tokens: 1024, payers: ['linked', 'link'], links: ['lnk_0123456789ABCDEF'] }, require: { step_up: true, attestation: 'strongbox' } });
   await expect(page.locator('#english')).toContainText('only from US or CA');
   await expect(page.locator('#english')).toContainText('only with a key attested to be in a StrongBox secure element');
   await expect(page.locator('#english')).toContainText('at most 1024 output tokens per model call');
+  await expect(page.locator('#english')).toContainText('paying via linked, then link');
+  await expect(page.locator('#english')).toContainText('only through provider link lnk_0123456789ABCDEF');
   await expect(page.locator('#cli-command')).toContainText('dba enroll --aud hashbin.org --grant');
   await expect(page.locator('#sdk-snippet')).toContainText("aud: [\"hashbin.org\"]");
   await expect(page.locator('#cli-command')).toContainText('"max_output_tokens":1024');

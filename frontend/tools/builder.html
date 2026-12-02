@@ -64,6 +64,10 @@
 </div>
 <label>Output tokens per model call<input type="number" name="max_output_tokens" min="1" max="64000" step="1" placeholder="service default" aria-describedby="output-tokens-hint"></label>
 <p class="hint" id="output-tokens-hint">For DBA model calls, limit each answer to 1–64,000 tokens. Requests above this maximum are refused before charging. Agent sessions have their own budgets.</p>
+<div class="row">
+<label>Model payers<span class="hint"> — preference order from <code>linked</code>, <code>link</code>, <code>balance</code></span><input name="payers" placeholder="link" autocomplete="off" spellcheck="false"></label>
+<label>Pinned provider links<span class="hint"> — link ids (<code>lnk_…</code>)</span><input name="links" placeholder="lnk_…" autocomplete="off" spellcheck="false"></label>
+</div>
 <label class="check"><input type="checkbox" name="online"> Check online every time (instant revocation, decision log)</label>
 <label class="check"><input type="checkbox" name="step_up"> The owner approves each use (step-up)</label>
 <div class="row">

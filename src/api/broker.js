@@ -20,6 +20,8 @@ export async function recordLinkResult(env, auth, paid, response) {
   } catch { return paid; } // Observing a link must never hide the vendor's response.
 }
 
+const AVAILABLE_PAYERS = ['link'];
+
 /**
  * Who may call which model. The scope models:invoke (a dashboard session, an API key or
  * connected app holding it, or a device grant for dba:models:invoke with no resources) reaches
@@ -27,13 +29,12 @@ export async function recordLinkResult(env, auth, paid, response) {
  * only those: the route is declared AUTHENTICATED because its access depends on the request's
  * model, which the router's scope check does not see.
  *
- * Returns the device credential's monthly cap on DBA's broker fees, or null. The evaluator leaves
- * `limits.spend_usd_per_month` to the audience (evaluation.md §3.5), and on devicebasedauth.org the
- * broker is that audience: a cronly job's credential, for one, always carries a finite budget. When
- * several grants allow the call the most generous one applies, and one without a cap means none.
- * When a request names its output count, only grants permitting that count contribute spend.
+ * Returns the device credential's monthly cap / link constraints for the broker, or null. All
+ * caveats (output tokens, payers, links, monthly spend) must be satisfied together by one
+ * complete matching grant; when several matching grants allow the call, the most generous spend
+ * cap applies (and one without a cap means none).
  */
-export function requireModelGrant(auth, family, model, maxOutputTokens) {
+export function requireModelGrant(auth, family, model, maxOutputTokens, link) {
   let usable = auth.device?.dba ? deviceGrants(auth, `dba:${BROKER_SCOPE}`, brokerResource(family, model)).concat(deviceGrants(auth, 'dba:session')) : [];
   if (!canAccess(auth, BROKER_SCOPE)) {
     assert(auth.device?.dba, 'insufficient_scope', `Credential does not allow this operation (scope ${BROKER_SCOPE})`, 403);
@@ -43,7 +44,25 @@ export function requireModelGrant(auth, family, model, maxOutputTokens) {
     usable = usable.filter(grant => grant.limits?.max_output_tokens === undefined || maxOutputTokens <= grant.limits.max_output_tokens);
     assert(usable.length, 'output_limit_exceeded', 'The requested output tokens exceed every matching grant\'s limits.max_output_tokens', 403);
   }
-  if (!usable.length || usable.some(grant => grant.limits?.spend_usd_per_month === undefined)) return null;
+  if (usable.length) {
+    usable = usable.filter(grant => grant.limits?.payers === undefined || grant.limits.payers.some(p => AVAILABLE_PAYERS.includes(p)));
+    assert(usable.length, 'payer_not_granted', 'None of this credential\'s matching grants allow an available payer (only provider links are currently offered)', 403, { available_payers: AVAILABLE_PAYERS });
+  }
+  if (usable.length && link !== undefined) {
+    usable = usable.filter(grant => grant.limits?.links === undefined || grant.limits.links.includes(link));
+    assert(usable.length, 'link_not_granted', 'This credential may not use that provider link; its matching grant restricts limits.links', 403);
+  }
+  if (!usable.length) return null;
+  if (link === undefined && usable.some(grant => grant.limits?.links !== undefined)) {
+    return {
+      cid: auth.device.payload.cid,
+      grants: usable.map(grant => ({
+        links: grant.limits?.links ?? null,
+        limit_microdollars: grant.limits?.spend_usd_per_month !== undefined ? Math.round(grant.limits.spend_usd_per_month * 1e6) : null
+      }))
+    };
+  }
+  if (usable.some(grant => grant.limits?.spend_usd_per_month === undefined)) return null;
   return { cid: auth.device.payload.cid, limit_microdollars: Math.round(Math.max(...usable.map(grant => grant.limits.spend_usd_per_month)) * 1e6) };
 }
 
@@ -67,7 +86,7 @@ export async function brokerCall(route, request, env, auth) {
   let input;
   try { input = JSON.parse(text); } catch { assert(false, 'invalid_json', 'The body is not valid JSON'); }
   const { model, link, body } = cleanBrokerRequest(family, input);
-  const cap = requireModelGrant(auth, family, model, FAMILIES[family].maxTokens(body));
+  const cap = requireModelGrant(auth, family, model, FAMILIES[family].maxTokens(body), link);
   let paid = await rpc(env.ACCOUNTS, auth.account, 'broker-token', { family, link, price: price('broker_fee'), ...(cap ? { credential_cap: cap } : {}) });
   const spec = FAMILIES[family].routes[paid.provider];
   const prepare = FAMILIES[family].prepare;
@@ -133,7 +152,7 @@ export async function brokerFollowUp(route, request, env, auth) {
   assert(RESPONSE_ID.test(id), 'invalid_response_id', 'id must be a background response id (resp_…)');
   const query = route.method === 'GET' ? resumeQuery(new URL(request.url).searchParams) : '';
   const made = await rpc(env.ACCOUNTS, auth.account, 'broker-response-get', { id });
-  const cap = requireModelGrant(auth, made.family, made.model);
+  const cap = requireModelGrant(auth, made.family, made.model, undefined, made.link);
   let paid = await rpc(env.ACCOUNTS, auth.account, 'broker-token', { family: made.family, link: made.link, price: price('broker_fee'), ...(cap ? { credential_cap: cap } : {}) });
   const spec = FAMILIES[made.family].routes[paid.provider];
   const step = FOLLOW_UPS[route.method];

@@ -227,11 +227,25 @@ export class AccountLinks {
   /**
    * The model broker's payer (VX10): the link asked for, or the account's only live link serving
    * the family, and its vendor token for the family's operation, charged `price` as broker_fee.
+   * When a device grant pins `limits.links`, only matching grants contribute allowed links and
+   * monthly spend caps for the chosen link.
    */
   async op_broker_token({ family, link, price, credential_cap }, now) {
-    if (credential_cap) requireCredentialBudget(await this.storage.get(`cred:${credential_cap.cid}`), credential_cap, price, now);
-    const chosen = chooseLink(family, (await this.op_list_links({}, now)).items, link);
-    const answer = await this.op_link_token({ id: chosen.id, operation: FAMILIES[family].routes[chosen.provider].operation, price, kind: 'broker_fee', credential_cap }, now);
+    let allowedLinks = null;
+    if (credential_cap?.grants && !credential_cap.grants.some(g => g.links === null)) {
+      allowedLinks = [...new Set(credential_cap.grants.flatMap(g => g.links))];
+    }
+    const chosen = chooseLink(family, (await this.op_list_links({}, now)).items, link, allowedLinks);
+    let cap = credential_cap;
+    if (credential_cap?.grants) {
+      const matching = credential_cap.grants.filter(g => g.links === null || g.links.includes(chosen.id));
+      assert(matching.length, 'link_not_granted', 'This credential may not use that provider link; its matching grant restricts limits.links', 403);
+      cap = matching.some(g => g.limit_microdollars === null)
+        ? null
+        : { cid: credential_cap.cid, limit_microdollars: Math.max(...matching.map(g => g.limit_microdollars)) };
+    }
+    if (cap) requireCredentialBudget(await this.storage.get(`cred:${cap.cid}`), cap, price, now);
+    const answer = await this.op_link_token({ id: chosen.id, operation: FAMILIES[family].routes[chosen.provider].operation, price, kind: 'broker_fee', credential_cap: cap }, now);
     return { ...answer, provider: chosen.provider, target: chosen.target };
   }
 

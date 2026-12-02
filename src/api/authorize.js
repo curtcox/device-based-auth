@@ -2,7 +2,7 @@ import { assert, readJson } from '../utils/errors.js';
 import { rpc } from '../utils/rpc.js';
 import { price } from '../utils/pricing.js';
 import { verifyCredential, verifyProof, VerificationError } from '../../packages/verify/src/credential.js';
-import { evaluateGrants, actionNamespace, orgRequirements } from '../../packages/verify/src/grants.js';
+import { evaluateGrants, actionNamespace, orgRequirements, grantCaveats } from '../../packages/verify/src/grants.js';
 import { jwks, issuerName } from '../services/issuer.js';
 import { resolveAddressLists } from '../services/address-lists.js';
 
@@ -81,7 +81,7 @@ export async function authorize(request, env, auth) {
   const grant = decision.allow ? payload.grants[decision.grant_index] : null;
   return {
     allow: decision.allow, code: decision.code, grant_index: decision.grant_index ?? null, reasons: decision.allow ? [] : (decision.reasons.length ? decision.reasons : evaluation.reasons.flat()),
-    per_grant_reasons: evaluation.reasons, caveats: Object.fromEntries(['spend_usd_per_month', 'max_output_tokens'].filter(k => grant?.limits?.[k] !== undefined).map(k => [k, grant.limits[k]])),
+    per_grant_reasons: evaluation.reasons, caveats: grantCaveats(grant),
     step_up: decision.step_up ? { ...decision.step_up, approve_url: `${env.APP_ORIGIN}/app.html#approvals` } : undefined,
     gate_request: decision.gate_request, gates: decision.gates, by_timeout: decision.by_timeout || undefined,
     device_id: payload.sub, account: payload.acct, cid: payload.cid,

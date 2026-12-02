@@ -80,7 +80,7 @@ export async function brokerSessionCreate(route, request, env, auth) {
   let input;
   try { input = JSON.parse(await readText(request, BROKER_MAX_BODY)); } catch (error) { if (error.code) throw error; assert(false, 'invalid_json', 'The body is not valid JSON'); }
   const { agentId, link, body } = cleanSessionRequest(input);
-  const cap = requireModelGrant(auth, FAMILY, agentId);
+  const cap = requireModelGrant(auth, FAMILY, agentId, undefined, link);
   const paid = await rpc(env.ACCOUNTS, auth.account, 'broker-token', { family: FAMILY, link, price: price('broker_fee'), ...(cap ? { credential_cap: cap } : {}) });
   const spec = FAMILIES[FAMILY].routes[paid.provider];
   const answer = await forward(env, auth, request, paid, spec.url(paid), { method: 'POST', body: JSON.stringify(body) });
@@ -116,7 +116,7 @@ export async function brokerSessionRead(route, request, env, auth) {
   const query = events ? eventsQuery(new URL(request.url).searchParams) : '';
   const made = await rpc(env.ACCOUNTS, auth.account, 'broker-response-get', { id });
   assert(made.family === FAMILY, 'response_not_found', 'No session with that id was started through this account', 404);
-  const cap = requireModelGrant(auth, FAMILY, made.model);
+  const cap = requireModelGrant(auth, FAMILY, made.model, undefined, made.link);
   const paid = await rpc(env.ACCOUNTS, auth.account, 'broker-token', { family: FAMILY, link: made.link, price: price('broker_fee'), ...(cap ? { credential_cap: cap } : {}) });
   const spec = FAMILIES[FAMILY].routes[paid.provider];
   return (await forward(env, auth, request, paid, `${spec.followUp(paid, id)}${events ? `/events${query}` : ''}`, { method: 'GET' })).response;

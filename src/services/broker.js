@@ -169,22 +169,43 @@ export function cleanBrokerRequest(family, input) {
 
 /**
  * The link that pays: the one asked for, else the account's only live link that serves the family.
- * `links` is the account's list (GET /api/v1/links items).
+ * `links` is the account's list (GET /api/v1/links items). When a device grant pins `limits.links`,
+ * `allowedLinks` restricts candidate links so unpermitted links are never chosen or leaked.
  */
-export function chooseLink(family, links, asked) {
+export function chooseLink(family, links, asked, allowedLinks = null) {
   const routes = FAMILIES[family].routes;
+  const noun = FAMILIES[family].noun ?? `${family} models`;
   const serving = links.filter(l => Object.hasOwn(routes, l.provider) && l.operations.includes(routes[l.provider].operation) && routes[l.provider].serves(l));
   if (asked) {
+    assert(!allowedLinks || allowedLinks.includes(asked), 'link_not_granted', 'This credential may not use that provider link; its matching grant restricts limits.links', 403);
     const link = links.find(l => l.id === asked);
     assert(link, 'link_not_found', 'No link with that id on this account', 404);
-    assert(serving.includes(link), 'link_cannot_serve', `That link cannot serve ${FAMILIES[family].noun ?? `${family} models`} (it is a ${link.provider} link for ${link.operations.join(', ')}${link.provider === 'google' ? '; Claude on Vertex AI also needs the link\'s project_id and region' : ''})`, 409);
+    assert(serving.includes(link), 'link_cannot_serve', `That link cannot serve ${noun} (it is a ${link.provider} link for ${link.operations.join(', ')}${link.provider === 'google' ? '; Claude on Vertex AI also needs the link\'s project_id and region' : ''})`, 409);
     return link;
   }
   // A capped link remains a candidate: it must return its cap refusal, without silently picking
   // another payer when a second link is present.
   const live = serving.filter(l => l.status === 'live' || l.status === 'at_limit');
-  assert(live.length, 'no_payer', `No live link can pay for ${FAMILIES[family].noun ?? `${family} models`}. Link your ${FAMILIES[family].vendor} organization on the Sites page (operator-paid calls are not offered yet)`, 402, { payers_tried: ['link'] });
-  assert(live.length === 1, 'link_required', `More than one link can serve ${FAMILIES[family].noun ?? `${family} models`}; name one in "link"`, 409, { links: live.map(l => l.id) });
+  if (allowedLinks) {
+    const permitted = live.filter(l => allowedLinks.includes(l.id));
+    if (permitted.length === 1) return permitted[0];
+    assert(permitted.length <= 1, 'link_required', `More than one permitted link can serve ${noun}; name one in "link"`, 409, { links: permitted.map(l => l.id) });
+    if (allowedLinks.length === 1) {
+      const pinned = links.find(l => l.id === allowedLinks[0]);
+      if (pinned) {
+        assert(serving.includes(pinned), 'link_cannot_serve', `The grant's pinned link cannot serve ${noun}`, 409);
+        return pinned;
+      }
+      assert(!live.length, 'link_not_granted', 'None of this account\'s live links for this family are permitted by the credential\'s limits.links', 403);
+      assert(false, 'link_not_found', 'The provider link pinned by this credential no longer exists on this account', 404);
+    }
+    assert(!live.length, 'link_not_granted', 'None of this account\'s live links for this family are permitted by the credential\'s limits.links', 403);
+    const nonLive = serving.find(l => allowedLinks.includes(l.id));
+    if (nonLive) return nonLive;
+    assert(false, 'no_payer', `No live permitted link can pay for ${noun}. Verify one of the links named in limits.links`, 402, { payers_tried: ['link'] });
+  }
+  assert(live.length, 'no_payer', `No live link can pay for ${noun}. Link your ${FAMILIES[family].vendor} organization on the Sites page (operator-paid calls are not offered yet)`, 402, { payers_tried: ['link'] });
+  assert(live.length === 1, 'link_required', `More than one link can serve ${noun}; name one in "link"`, 409, { links: live.map(l => l.id) });
   return live[0];
 }
 

@@ -85,6 +85,10 @@ describe('Managed Agents sessions through the broker (VX10)', () => {
     const modelOnly = await newDevice();
     const other = (await enroll(env, 'alice', modelOnly, { aud: ['devicebasedauth.org'], grants: [{ actions: ['dba:models:invoke'], resources: ['claude/*'] }] })).approve.body.credential;
     expect(await asDevice('POST', '/api/v1/claude/sessions', start, modelOnly, other)).toMatchObject({ status: 403, body: { code: 'model_not_granted' } });
+    // A credential pinned to another link cannot start or read the session.
+    const wrongLink = await newDevice();
+    const pinned = (await enroll(env, 'alice', wrongLink, { aud: ['devicebasedauth.org'], grants: [{ actions: ['dba:models:invoke'], resources: ['claude-agents/*'], limits: { links: ['lnk_0000000000000000'] } }] })).approve.body.credential;
+    expect(await asDevice('GET', '/api/v1/claude/sessions/sesn_1abc', undefined, wrongLink, pinned)).toMatchObject({ status: 403, body: { code: 'link_not_granted' } });
   });
 
   it('only an Anthropic link with the agents operation serves sessions', async () => {

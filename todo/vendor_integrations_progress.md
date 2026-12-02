@@ -404,3 +404,19 @@ Entries from 2026-11-29 (wave 0 and the start of wave 1) are in
   model-output count; this limit does not control an agent's internal calls. Older verifiers fail
   closed on the new field. Server tools remain off; tool permissions and payer restrictions are
   still separate VX10 work, and operator payers still wait on registrations.
+
+- **2026-12-02, broker payer and link restrictions (VX10).** Device grants can now carry
+  `limits.payers` (1–3 distinct values from `linked`, `link`, `balance` in preference order) and
+  `limits.links` (1–16 distinct `lnk_…` ids), validated and returned as audience caveats by all
+  three verifiers and online authorization (split into `model-limits.js` / `model_limits.py` to
+  keep `grants.js` and `grants.py` well under their 32 KiB limit). Before charging or exchanging a
+  token, the broker checks `payers` (403 `payer_not_granted` when no matching grant permits an
+  available payer) and `links` (403 `link_not_granted` for an unpermitted link on model calls,
+  background-response follow-ups and Managed Agents sessions). When a grant pins `links` and the
+  caller omits `link`, `chooseLink` restricts candidates to permitted links — auto-selecting when
+  exactly one permitted live link serves the family and never leaking unpermitted link ids in
+  `link_required`. Monthly spend caps are computed strictly from grants matching the chosen link
+  so one complete matching grant governs model, output, payer, link and spend without adding DO
+  requests. The grant builder adds `Model payers` and `Pinned provider links`. **Next:** per-grant
+  `limits.tools` allow-lists for client function tools and named server tools; operator payers
+  still wait on registrations.

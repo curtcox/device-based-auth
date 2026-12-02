@@ -98,7 +98,7 @@ func TestEvaluationVectors(t *testing.T) {
 				var got map[string]any
 				_ = json.Unmarshal(data, &got)
 				obj, _ := asObject(caveats)
-				for _, key := range []string{"spend_usd_per_month", "max_output_tokens"} {
+				for _, key := range []string{"spend_usd_per_month", "max_output_tokens", "payers", "links"} {
 					want, _ := obj.Get(key)
 					if !reflect.DeepEqual(got[key], want) {
 						t.Errorf("caveat %s = %v, want %v", key, got[key], want)

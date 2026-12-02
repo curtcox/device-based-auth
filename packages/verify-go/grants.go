@@ -36,7 +36,10 @@ var (
 	windowKeys    = keySet("days", "from", "to")
 	whereKeys     = keySet("source", "countries", "regions", "areas", "networks")
 	areaKeys      = keySet("lat", "lon", "radius_m")
-	limitKeys     = keySet("uses", "spend_usd_per_month", "max_output_tokens")
+	limitKeys     = keySet("uses", "spend_usd_per_month", "max_output_tokens", "payers", "links")
+	brokerPayers  = []string{"linked", "link", "balance"}
+	grantLinkID   = regexp.MustCompile(`^lnk_[0-9A-Z]{16}$`)
+	maxGrantLinks = 16
 	usesKeys      = keySet("count", "per")
 	requireKeys   = keySet("online", "step_up", "attestation", "verified_boot", "app_ids", "gates", "gates_reuse_s", "confirmation")
 	gateEntryKeys = keySet("any", "timeout_s", "on_timeout")
@@ -192,6 +195,8 @@ type GrantResult struct {
 type Caveats struct {
 	SpendUSDPerMonth *float64 `json:"spend_usd_per_month,omitempty"`
 	MaxOutputTokens  *float64 `json:"max_output_tokens,omitempty"`
+	Payers           []string `json:"payers,omitempty"`
+	Links            []string `json:"links,omitempty"`
 }
 
 // Result is the decision over a grant list (the JavaScript evaluateGrants result).
@@ -491,6 +496,28 @@ func EvaluateGrants(grants any, ctx Context) Result {
 		if output, ok := get(limits, "max_output_tokens"); ok {
 			if f, isNum := output.(float64); isNum {
 				result.Caveats.MaxOutputTokens = &f
+			}
+		}
+		if payers, ok := get(limits, "payers"); ok {
+			if list, isSlice := payers.([]any); isSlice {
+				out := make([]string, 0, len(list))
+				for _, item := range list {
+					if s, ok := item.(string); ok {
+						out = append(out, s)
+					}
+				}
+				result.Caveats.Payers = out
+			}
+		}
+		if links, ok := get(limits, "links"); ok {
+			if list, isSlice := links.([]any); isSlice {
+				out := make([]string, 0, len(list))
+				for _, item := range list {
+					if s, ok := item.(string); ok {
+						out = append(out, s)
+					}
+				}
+				result.Caveats.Links = out
 			}
 		}
 	}

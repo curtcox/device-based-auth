@@ -120,6 +120,11 @@ describe('broker background responses (VX10)', () => {
     const nonce = answer.headers.get('DPoP-Nonce');
     if (answer.status === 401 && nonce) answer = await call(env, 'GET', path, { headers: await device.headers('GET', path, credential, nonce) });
     expect(answer).toMatchObject({ status: 403, body: { code: 'model_not_granted' } });
+    const wrongLink = await newDevice();
+    const wrongCred = (await enroll(env, 'alice', wrongLink, { aud: ['devicebasedauth.org'], grants: [{ actions: ['dba:models:invoke'], resources: ['openai/*'], limits: { links: ['lnk_0000000000000000'] } }] })).approve.body.credential;
+    let denied = await call(env, 'GET', path, { headers: await wrongLink.headers('GET', path, wrongCred) });
+    if (denied.status === 401 && denied.headers.get('DPoP-Nonce')) denied = await call(env, 'GET', path, { headers: await wrongLink.headers('GET', path, wrongCred, denied.headers.get('DPoP-Nonce')) });
+    expect(denied).toMatchObject({ status: 403, body: { code: 'link_not_granted' } });
 
     const later = Date.now() + BROKER_RESPONSE_TTL_MS + 1000;
     const realNow = Date.now;
