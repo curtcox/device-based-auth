@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import { readFileSync, readdirSync, statSync } from 'node:fs';
-import { buildPlugins, readPluginSource, parseSkill, PLUGIN_DIST, GATEWAY_URL, POWER_PLATFORM_SERVERS } from './plugin-builds.mjs';
+import { buildPlugins, readPluginSource, parseSkill, PLUGIN_DIST, GATEWAY_URL, POWER_PLATFORM_SERVERS, microsoftAgentSkills } from './plugin-builds.mjs';
 import { clientPreset, presetAllows } from '../src/auth/client-presets.js';
 import { CONNECTOR_SITES } from '../src/services/connectors.js';
 import { GATEWAY_SITE_TOOLS, COMPOSITE_TOOLS } from '../src/services/gateway.js';
@@ -74,6 +74,24 @@ describe('plugin builds', () => {
       expect(settings.identityProvider).toBe('oauth2');
       // The redirect Power Platform shows (…/redirect/<connector id>) is one the preset accepts.
       expect(presetAllows(clientPreset('power-platform'), `${settings.redirectUrl}/shared-dba-${server.key}-5f2e`)).toBe(true);
+    }
+  });
+
+  it('packages the shared skills in the declarative agent that owns the MCP action', () => {
+    const agent = jsonOf('microsoft/declarativeAgent.json');
+    expect(agent.version).toBe('v1.9');
+    expect(agent.agent_skills).toEqual(source.skills.map(({ dir }) => ({ folder: `skills/${dir}` })));
+    for (const { dir, text } of source.skills) expect(built[`microsoft/skills/${dir}/SKILL.md`]).toBe(text);
+    // Plugin-level agentSkills expose skills in Copilot Chat, outside this agent's MCP action.
+    expect(jsonOf('microsoft/manifest.json')).not.toHaveProperty('agentSkills');
+  });
+
+  it('refuses a Microsoft build whose skills exceed host limits or escape their package', () => {
+    const skill = { dir: 'example', body: 'Read the connected tools.' };
+    expect(() => microsoftAgentSkills(Array(9).fill(skill))).toThrow('at most 8 skills');
+    expect(() => microsoftAgentSkills([{ ...skill, body: 'x'.repeat(20_000) }])).toThrow('under 20,000 characters');
+    for (const dir of ['../outside', '/absolute', 'two/nested', 'with--gap']) {
+      expect(() => microsoftAgentSkills([{ ...skill, dir }])).toThrow('Invalid Microsoft skill directory');
     }
   });
 });

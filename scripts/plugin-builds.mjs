@@ -55,8 +55,9 @@ export function buildPlugins({ plugin, skills: files }) {
     copilotAgents: { declarativeAgents: [{ id: name, file: 'declarativeAgent.json' }] }, validDomains: ['devicebasedauth.org']
   });
   out['microsoft/declarativeAgent.json'] = json({
-    $schema: 'https://developer.microsoft.com/json-schemas/copilot/declarative-agent/v1.6/schema.json', version: 'v1.6', name: plugin.title, description,
+    $schema: 'https://developer.microsoft.com/json-schemas/copilot/declarative-agent/v1.9/schema.json', version: 'v1.9', name: plugin.title, description,
     instructions: agentInstructions(skills), actions: [{ id: 'gateway', file: 'ai-plugin.json' }],
+    agent_skills: microsoftAgentSkills(skills),
     conversation_starters: [{ title: 'What can you do?', text: 'What can this connection do on hashbin, cronly and subetha?' }, { title: 'Balances', text: 'What are my balances?' }, { title: 'Upcoming runs', text: 'Which cronly jobs run next, and what will they cost?' }]
   });
   out['microsoft/ai-plugin.json'] = json({
@@ -67,6 +68,7 @@ export function buildPlugins({ plugin, skills: files }) {
   });
   out['microsoft/color.png'] = solidPng(192, ms.accent_color, 255);
   out['microsoft/outline.png'] = outlinePng(32);
+  skillFiles('microsoft');
 
   // Power Platform (Power Automate, Power Apps, Copilot Studio, Logic Apps): one MCP custom
   // connector per server, OAuth through DBA as a registered client (MS §13.2).
@@ -81,7 +83,16 @@ export function buildPlugins({ plugin, skills: files }) {
   return out;
 }
 
-/** The declarative agent's instructions (at most 8,000 characters): the first skill in full, the rest by name. */
+/** Skill folders scoped to the declarative agent, which owns the gateway MCP action (MS7). */
+export function microsoftAgentSkills(skills) {
+  if (skills.length > 8) throw new Error('Microsoft declarative agents support at most 8 skills');
+  for (const { dir, body } of skills) {
+    if (!/^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(dir)) throw new Error(`Invalid Microsoft skill directory: ${dir}`);
+    if (body.length >= 20_000) throw new Error(`Microsoft skill ${dir} instructions must be under 20,000 characters`);
+  }
+  return skills.map(({ dir }) => ({ folder: `skills/${dir}` }));
+}
+
 /**
  * The MCP servers that get a Power Platform connector: the gateway, DBA's own and each site's.
  * `key` names the folder; a site's connector reaches the site directly with a DBA connector token.
@@ -127,9 +138,10 @@ export function powerPlatformConnector(plugin, server) {
 /** Replaced by the registered client's id before (or after) `pac connector create`. */
 export const POWER_PLATFORM_CLIENT_PLACEHOLDER = 'CLIENT_ID_FROM_DEVICEBASEDAUTH_DASHBOARD';
 
+/** The declarative agent's instructions (at most 8,000 characters): setup in full, then skill names. */
 export function agentInstructions(skills) {
   const [first, ...rest] = skills;
-  const text = `${first.body.trim()}\n\n# Other tasks\n\n${rest.map(s => `- ${s.name}: ${s.description}`).join('\n')}\n`;
+  const text = `${first.body.trim()}\n\n# Other tasks\n\nLoad the corresponding packaged skill before carrying out one of these tasks:\n\n${rest.map(s => `- ${s.name}: ${s.description}`).join('\n')}\n`;
   if (text.length > 8000) throw new Error(`declarative agent instructions are ${text.length} characters (limit 8000)`);
   return text;
 }

@@ -187,9 +187,12 @@ The Microsoft manifests also pass their pinned official schemas in `npm test`. N
 run in CI as `npm run test:plugin-hosts`: Claude strict validation, Gemini CLI 0.72.0
 installation/discovery and Agents Toolkit 1.1.19 local manifest validation, in disposable profiles
 without model calls. The Microsoft check follows the agent and action references and refuses an
-invalid MCP action. It does not run the authenticated Partner Center package rules or test cases
+invalid MCP action or skill metadata. The declarative agent packages five shared skills through
+`agent_skills` (schema 1.9); exercise each after OAuth registration. It does not run the
+authenticated Partner Center package rules or test cases
 (`atk validate --package-file … --validate-method validation-rules`, then `test-cases`); those
-and every host's live OAuth and tool calls (including Antigravity) still need to pass before publication. See `packages/plugin/README.md` for the builds.
+and every host's live OAuth and tool calls (including Antigravity) still need to pass before
+publication. See `packages/plugin/README.md` for the builds.
 
 These need operator registrations or the sibling repos first: GitHub App (D23), Microsoft
 publisher verification (D32), Google OAuth verification and CASA (D35), Linked billing (D26),

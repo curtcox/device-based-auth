@@ -284,7 +284,7 @@ From AN2–AN4, OA2–OA3, MS §10.1/§13.2, GO §11.1/§12.2, GH §13:
   ChatGPT, Copilot, Antigravity and Gemini CLI at once (AN2 + OA2 together).
 - **Gateway** `/mcp/all` generated from the catalogs, with drift tests.
 - **Plugin source** with four builds, all hook-free: Claude (gateway only),
-  ChatGPT/Codex (gateway only), Microsoft 365 app package (declarative agent, `agentSkills`),
+  ChatGPT/Codex (gateway only), Microsoft 365 app package (declarative agent, `agent_skills`),
   Antigravity plugin + Gemini CLI extension. Skills have one source; `scripts/publish-skills.mjs
   --provider anthropic|openai`. MCP Apps on `ui.devicebasedauth.org`.
 - **Low-code connectors** from each site's OpenAPI and the Clients page: Power Platform and Logic

@@ -33,7 +33,7 @@ describe('Microsoft package schema compatibility (B17 VX8)', () => {
   const draft04 = new AjvDraft04({ strict: false, allErrors: true, logger: false });
   addFormats(draft04);
   const read = file => JSON.parse(readFileSync(`test-utils/schemas/microsoft/${file}.json`, 'utf8'));
-  for (const [name, version] of [['manifest', 'teams-v1.30'], ['declarativeAgent', 'declarative-agent-v1.6'], ['ai-plugin', 'copilot-plugin-v2.4']]) {
+  for (const [name, version] of [['manifest', 'teams-v1.30'], ['declarativeAgent', 'declarative-agent-v1.9'], ['ai-plugin', 'copilot-plugin-v2.4']]) {
     const schema = read(`${version}.schema`);
     // The full Teams schema exceeds the data file limit; join its unchanged top-level maps.
     if (name === 'manifest') for (const key of ['properties', 'definitions']) schema[key] = read(`${version}.${key}`);
@@ -54,5 +54,6 @@ describe('Microsoft package schema compatibility (B17 VX8)', () => {
       ...manifest.copilotAgents.declarativeAgents.map(a => a.file), ...agent.actions.map(a => a.file)]) {
       expect(built[`microsoft/${file}`], file).toBeDefined();
     }
+    for (const { folder } of agent.agent_skills) expect(built[`microsoft/${folder}/SKILL.md`], folder).toBeDefined();
   });
 });

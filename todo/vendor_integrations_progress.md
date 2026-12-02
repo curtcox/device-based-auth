@@ -358,3 +358,14 @@ Entries from 2026-11-29 (wave 0 and the start of wave 1) are in
   local manifest/schema validation, not Partner Center's authenticated package rules or test
   cases. The plugin README and live-check runbook now distinguish those. **Left:** authenticated
   package validation, Microsoft OAuth registration, all hosts' live OAuth/tool checks and listings.
+
+- **2026-12-02, Microsoft agent-scoped skills (VX8, MS7).** The Microsoft build now includes
+  the same five `SKILL.md` files as the other hosts, referenced by the declarative agent's
+  `agent_skills` after upgrading its manifest to schema 1.9. Microsoft's app-level `agentSkills`
+  is for skills exposed outside the agent in Copilot Chat; these skills need the agent's MCP
+  action, so the plans now name the scoped property precisely. The agent keeps setup instructions
+  and tells the host to load the matching skill for other workflows. Generation refuses more
+  than eight skills, instruction bodies of 20,000 characters or more and unsafe directory names;
+  drift tests check every copied byte and reference. The unchanged official 1.9 schema replaces
+  the pinned 1.6 fixture. Native validation now also proves a skill without a description is
+  refused. **Left:** authenticated package rules, OAuth registration and live Copilot workflows.

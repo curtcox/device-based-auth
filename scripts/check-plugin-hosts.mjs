@@ -92,7 +92,17 @@ try {
   } finally {
     writeFileSync(actionFile, originalAction);
   }
-  console.log(`Agents Toolkit ${run(atk, ['--version', '--telemetry', 'false'], undefined, { env: atkEnv }).trim()}: manifest, agent and MCP action schemas pass; invalid action refused`);
+  // Skill manifests and referenced SKILL.md metadata must be checked by the host too.
+  const skillFile = join(microsoft, 'skills', source.skills[0].dir, 'SKILL.md');
+  const originalSkill = readFileSync(skillFile, 'utf8');
+  try {
+    writeFileSync(skillFile, originalSkill.replace(/^description:.*\n/m, ''));
+    const refused = run(atk, validateArgs, undefined, { env: atkEnv, refused: true });
+    assert.ok(refused.includes("missing required field 'description'"), refused);
+  } finally {
+    writeFileSync(skillFile, originalSkill);
+  }
+  console.log(`Agents Toolkit ${run(atk, ['--version', '--telemetry', 'false'], undefined, { env: atkEnv }).trim()}: manifests and ${source.skills.length} skills pass; invalid action and skill refused`);
 } finally {
   rmSync(scratch, { recursive: true, force: true });
 }

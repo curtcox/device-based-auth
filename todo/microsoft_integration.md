@@ -380,7 +380,7 @@ All calls go through the §6.4 proxy with the caller's DBA grant.
   oAuthRedirect`; Power Platform's `https://global.consent.azure-apim.net/redirect/…`, unverified).
 - **App package** built from the shared plugin source (AN4/OA3): manifest v1.30 with a declarative
   agent, an MCP action on the gateway (dynamic tools, OAuth with DCR), instructions and
-  `agentSkills` generated from the same `SKILL.md` files, and the same MCP Apps (balance, quote,
+  `agent_skills` (declarative-agent schema 1.9) generated from the same `SKILL.md` files, and the same MCP Apps (balance, quote,
   run timeline, preview). A test fails when this build drifts.
 - **Entra SSO auto-connect.** DBA's operator app exposes an API (`api://devicebasedauth.org`);
   an agent configured for Entra SSO sends an Entra access token for it. DBA accepts it at the token

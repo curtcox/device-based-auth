@@ -16,7 +16,7 @@ One source, four hook-free builds and the Power Platform connectors (STATUS B17 
 |-------|----------|---------|
 | `dist/claude/` | `.claude-plugin/plugin.json`, `.mcp.json` with only the gateway `/mcp/all`, skills | `claude plugin install` from a marketplace or directory; servers sign in with OAuth through devicebasedauth.org |
 | `dist/openai/` | `plugin.json` (agent-plugins.org schema, `extensions.com.openai`), `mcp.json` with only the gateway, skills | ChatGPT and Codex plugins hold one remote server |
-| `dist/microsoft/` | `manifest.json` (unified manifest), `declarativeAgent.json`, `ai-plugin.json` (the gateway as an MCP action), icons | Zip the folder's files and upload in the Teams Developer Portal or Agents Toolkit |
+| `dist/microsoft/` | `manifest.json` (unified manifest), `declarativeAgent.json` (1.9, all shared skills), `ai-plugin.json` (the gateway as an MCP action), icons | Zip the folder's files and upload in the Teams Developer Portal or Agents Toolkit |
 | `dist/power-platform/<server>/` | `apiDefinition.swagger.json` (OpenAPI 2.0 with one `x-ms-agentic-protocol: mcp-streamable-1.0` operation) and `apiProperties.json` (generic OAuth 2.0 through devicebasedauth.org) for the gateway, DBA's own `/mcp` and each site's | `pac connector create` with both files; register a client on the dashboard (preset Power Platform, the connector's redirect, **Connects to** that server, since Power Platform sends no `resource`) and put its id and secret on the Security tab. Power Automate, Power Apps, Copilot Studio and Logic Apps use the same connector |
 | `dist/google/` | `mcp_config.json` (Antigravity), `gemini-extension.json`, `GEMINI.md`, `commands/dba/*.toml` (Gemini CLI), skills | `gemini extensions install` from a repository holding this folder |
 
@@ -27,14 +27,14 @@ warnings or directory findings; it discovers the gateway and all five skills. Th
 listing icon and privacy policy URL address the directory warnings in the first check.
 
 The Microsoft app, declarative-agent and API-plugin files pass their published Teams 1.30,
-agent 1.6 and plugin 2.4 schemas (also pinned and checked by `npm test`). The gateway uses dynamic
+agent 1.9 and plugin 2.4 schemas (also pinned and checked by `npm test`). The gateway uses dynamic
 MCP discovery: `functions: []`, `run_for_functions: ["*"]`. Gemini CLI 0.72.0 installs and enables
 the Google build in a disposable profile, discovering its context file, gateway and all five skills.
 
 `npm run test:plugin-hosts` repeats Claude validation, the Gemini install/list check and Agents
 Toolkit 1.1.19's local manifest validation (Teams → declarative agent → MCP action), including
-refusal of an invalid action. It removes the temporary profiles afterwards. All three CLIs must
-be on PATH, or set `DBA_CLAUDE_BIN`, `DBA_GEMINI_BIN` and `DBA_ATK_BIN` to absolute executables.
+refusal of an invalid action and a skill missing its description. It removes the temporary
+profiles afterwards. All three CLIs must be on PATH, or set `DBA_CLAUDE_BIN`, `DBA_GEMINI_BIN` and `DBA_ATK_BIN` to absolute executables.
 CI installs the pinned versions separately from repo dependencies and runs this check without
 host credentials or model calls. Microsoft telemetry is disabled.
 
@@ -49,3 +49,11 @@ OAuth/tool calls from each host (including Antigravity). Before the Microsoft pa
 connection in the Teams Developer Portal and replace `microsoft.oauth_reference_id` in
 `plugin.json` with that registration's id. Listings themselves are ops steps (VX15, D26, D29,
 D32, D35).
+
+Microsoft's five skills are the same source files as the other builds, referenced through the
+**declarative agent's** `agent_skills` (schema 1.9). This puts them with the agent's gateway MCP
+action. The app manifest's similarly named `agentSkills` is a separate Copilot Chat surface.
+The generator checks the eight-skill and 20,000-character instruction limits and keeps setup
+instructions in the agent. After registering Microsoft OAuth, test every skill's workflow in
+Copilot before listing; local validation establishes packaging only. See Microsoft's
+[agent skill guide](https://learn.microsoft.com/en-us/plugins/build-declarative-agents-add-custom-skills).
