@@ -369,3 +369,13 @@ Entries from 2026-11-29 (wave 0 and the start of wave 1) are in
   drift tests check every copied byte and reference. The unchanged official 1.9 schema replaces
   the pinned 1.6 fixture. Native validation now also proves a skill without a description is
   refused. **Left:** authenticated package rules, OAuth registration and live Copilot workflows.
+
+- **2026-12-02, reproducible plugin review archives (VX8).** `npm run package:plugins` builds
+  one ZIP per host and Power Platform connector from the shared generator, including hidden
+  Claude manifests and Microsoft's skills and icons at their referenced paths. Sorted paths,
+  fixed timestamps and permissions, plus a SHA-256 inventory of archives and members, make the
+  review snapshot reproducible with the same Node/zlib version. Only generator outputs are
+  included, so unrelated checkout files cannot enter the archives. Artifacts stay in ignored
+  `build-reports/plugins/<version>/`; the inventory names pending live/vendor checks and the
+  Microsoft OAuth placeholder. **Left:** the common directory review cases and account/video
+  handoff, followed by the existing live checks and vendor registrations before listing.

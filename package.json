@@ -22,6 +22,7 @@
     "check:file-sizes": "node scripts/check-file-sizes.mjs",
     "test:e2e": "playwright test",
     "test:plugin-hosts": "node scripts/check-plugin-hosts.mjs",
+    "package:plugins": "node scripts/package-plugins.mjs",
     "test:samples": "node scripts/run-samples.mjs",
     "vectors:generate": "node scripts/generate-vectors.mjs",
     "docs:generate": "node scripts/generate-openapi.mjs && node scripts/generate-tool-catalog.mjs && node scripts/generate-gateway-tools.mjs && node scripts/build-plugins.mjs && node scripts/generate-llms-full.mjs && node scripts/sync-browser-lib.mjs && node scripts/build-sdk.mjs",
