@@ -511,3 +511,11 @@ Entries from 2026-11-29 (wave 0 and the start of wave 1) are in
   atomically and AccountDO's alarm prunes expired ones. Subetha outbound fan-out wiring remains on the
   Subetha side. **Next:** OA3 Codex / workspace admin guide and `dba openai usage` / remaining unblocked
   Wave 3 polish.
+
+- **2026-12-02, Codex CLI, `AGENTS.md` snippet and workspace admin guide (VX8/OA3).** Expanded
+  `frontend/docs/agents.html` with `#codex-cli` (`codex mcp add`, `codex mcp login`, `config.toml`
+  with `enabled_tools`, and direct single-site MCP URLs), `#agents-md` (copy-paste repo snippet),
+  and `#workspace-admin` (ChatGPT/Codex workspace RBAC, per-tool toggles, frozen tool-list
+  republishing, verified domains, GitHub plugin import and MCP Events revocation cleanup). **Next:**
+  Wave 2 operator apps and live checks once vendor registrations (`D23`, `D26`, `D29`, `D32`, `D35`)
+  are ready.
