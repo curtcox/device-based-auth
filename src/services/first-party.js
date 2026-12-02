@@ -1,3 +1,5 @@
+import { PROVIDERS } from '../providers/registry.js';
+
 /**
  * The first-party audiences and their action catalogs. hashbin and cronly actions mirror
  * those sites' own scope lists (hashbin src/auth/scopes.js USER_SCOPES; cronly
@@ -95,3 +97,24 @@ export const FIRST_PARTY = Object.freeze([
     redirect_uris: ['https://subetha.us/auth/dba/callback', 'https://staging.subetha.us/auth/dba/callback', 'https://clerk.subetha.us/v1/oauth_callback']
   }
 ]);
+
+/**
+ * DBA-enforced vendor audiences (STATUS B17 VX1/VX3): github.com, graph.microsoft.com,
+ * googleapis.com, derived directly from the VX1 provider descriptors so action tables have one
+ * source of truth. Kept separate from FIRST_PARTY so sibling-only views (joined balances, MCP
+ * connectors, gateway) stay scoped to the four DBA sites.
+ */
+export const PROVIDER_AUDIENCES = Object.freeze(
+  Object.values(PROVIDERS).filter(p => p.audience).map(p => ({
+    name: p.audience.name,
+    namespace: p.audience.namespace,
+    description: `${p.name} API access enforced by devicebasedauth.org (VX3 token handout and proxy).`,
+    provider_id: p.id,
+    provider_audience: true,
+    catalog: Object.entries(p.audience.actions).map(([action, meta]) => ({
+      action: `${p.audience.namespace}:${action}`,
+      description: `${p.name} ${action} (vendor permission: ${meta.permission}).`
+    })),
+    redirect_uris: []
+  }))
+);

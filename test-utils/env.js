@@ -5,6 +5,7 @@ import { RegistryDO } from '../src/durable-objects/registry-do.js';
 import { EnrollmentDO } from '../src/durable-objects/enrollment-do.js';
 import { SafetyDO } from '../src/durable-objects/safety-do.js';
 import { RosterDO } from '../src/durable-objects/roster-do.js';
+import { ProviderDO } from '../src/durable-objects/provider-do.js';
 import worker from '../src/index.js';
 import { generateKeyPair, exportPublicJwk, jwkThumbprint, signJws, createProof } from '../packages/verify/src/index.js';
 
@@ -24,13 +25,13 @@ export async function testEnv(overrides = {}) {
     issuerKeysJson = JSON.stringify([{ kid: 'test-1', jwk: await crypto.subtle.exportKey('jwk', pair.privateKey) }]);
   }
   const env = { ENVIRONMENT: 'local', APP_ORIGIN: ORIGIN, ISSUER: ORIGIN, STATUS_ORIGIN: `${ORIGIN}/status`, STATUS_SHARDS: '2', TOKEN_SIGNING_KEY: 'test-token-key', GATE_SEALING_KEYS: JSON.stringify([{ kid: 'test-sealing-1', key: btoa(String.fromCharCode(...new Uint8Array(32).fill(7))) }]), ISSUER_KEYS: issuerKeysJson, OPERATOR_ACCOUNT: 'operator', JOINED_STUBS: 'true', STATUS_BUCKET: memoryBucket(), ...overrides };
-  env.ACCOUNTS = namespace(AccountDO, env); env.STATUS = namespace(StatusListDO, env); env.REGISTRY = namespace(RegistryDO, env); env.ENROLLMENTS = namespace(EnrollmentDO, env); env.SAFETY = namespace(SafetyDO, env); env.ROSTERS = namespace(RosterDO, env);
+  env.ACCOUNTS = namespace(AccountDO, env); env.STATUS = namespace(StatusListDO, env); env.REGISTRY = namespace(RegistryDO, env); env.ENROLLMENTS = namespace(EnrollmentDO, env); env.SAFETY = namespace(SafetyDO, env); env.ROSTERS = namespace(RosterDO, env); env.PROVIDERS_DO = namespace(ProviderDO, env);
   return env;
 }
 
 /** Fire every pending alarm (status-list publishes, outbox delivery, pruning). */
 export async function runAlarms(env) {
-  for (const ns of [env.ACCOUNTS, env.STATUS, env.ENROLLMENTS]) for (const object of ns.objects.values()) {
+  for (const ns of [env.ACCOUNTS, env.STATUS, env.ENROLLMENTS, env.PROVIDERS_DO]) for (const object of ns.objects.values()) {
     if (object.storage.alarm !== null && object.alarm) { object.storage.alarm = null; await object.alarm(); }
   }
 }
@@ -81,7 +82,7 @@ export { worker };
  */
 export function meter(env) {
   const counts = { doRequests: 0, rowWrites: 0, byOp: [] };
-  for (const name of ['ACCOUNTS', 'STATUS', 'REGISTRY', 'ENROLLMENTS', 'SAFETY', 'ROSTERS']) {
+  for (const name of ['ACCOUNTS', 'STATUS', 'REGISTRY', 'ENROLLMENTS', 'SAFETY', 'ROSTERS', 'PROVIDERS_DO']) {
     const ns = env[name]; const get = ns.get.bind(ns);
     ns.get = id => {
       const object = get(id);

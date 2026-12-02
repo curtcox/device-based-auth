@@ -1,19 +1,20 @@
 import { describe, it, expect } from 'vitest';
 import { RegistryDO } from './registry-do.js';
 import { MemoryStorage } from '../../test-utils/storage.js';
-import { FIRST_PARTY } from '../services/first-party.js';
+import { FIRST_PARTY, PROVIDER_AUDIENCES } from '../services/first-party.js';
 
 const make = storage => new RegistryDO({ storage }, { OPERATOR_ACCOUNT: 'acct_operator' });
 const ask = async (registry, args) => (await registry.fetch(new Request('http://registry/', { method: 'POST', body: JSON.stringify(args) }))).json();
 
 describe('first-party audience seeding', () => {
-  it('seeds every first-party audience, owned by the operator', async () => {
+  it('seeds every first-party and provider audience, owned by the operator', async () => {
     const registry = make(new MemoryStorage());
-    for (const { name, namespace } of FIRST_PARTY) {
+    for (const { name, namespace } of [...FIRST_PARTY, ...PROVIDER_AUDIENCES]) {
       const audience = await ask(registry, { op: 'get', name });
       expect(audience).toMatchObject({ name, namespace, owner: 'acct_operator', first_party: true });
     }
     expect(FIRST_PARTY.map(a => a.name)).toContain('subetha.us');
+    expect(PROVIDER_AUDIENCES.map(a => a.name)).toEqual(['github.com', 'graph.microsoft.com', 'googleapis.com']);
   });
 
   it('adds an audience that joined FIRST_PARTY to a registry seeded before it, keeping what is there', async () => {
@@ -105,10 +106,10 @@ describe('first-party audience seeding', () => {
 
 describe('seed version', () => {
   it('is bumped whenever a first-party action is added (production keeps the old catalog otherwise)', async () => {
-    const { FIRST_PARTY } = await import('../services/first-party.js');
+    const { FIRST_PARTY, PROVIDER_AUDIENCES } = await import('../services/first-party.js');
     const { SEEDED_ACTIONS_DIGEST } = await import('./registry-do.js');
-    const actions = FIRST_PARTY.flatMap(s => s.catalog.map(c => c.action)).sort().join('\n');
+    const actions = [...FIRST_PARTY, ...PROVIDER_AUDIENCES].flatMap(s => s.catalog.map(c => c.action)).sort().join('\n');
     const digest = [...new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(actions)))].map(b => b.toString(16).padStart(2, '0')).join('').slice(0, 12);
-    expect(digest, 'FIRST_PARTY actions changed: bump SEED_VERSION in registry-do.js and set SEEDED_ACTIONS_DIGEST to this digest').toBe(SEEDED_ACTIONS_DIGEST);
+    expect(digest, 'FIRST_PARTY/PROVIDER_AUDIENCES actions changed: bump SEED_VERSION in registry-do.js and set SEEDED_ACTIONS_DIGEST to this digest').toBe(SEEDED_ACTIONS_DIGEST);
   });
 });

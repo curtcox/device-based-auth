@@ -45,6 +45,7 @@ export { RegistryDO } from './durable-objects/registry-do.js';
 export { EnrollmentDO } from './durable-objects/enrollment-do.js';
 export { SafetyDO } from './durable-objects/safety-do.js';
 export { RosterDO } from './durable-objects/roster-do.js';
+export { ProviderDO } from './durable-objects/provider-do.js';
 
 const V1 = '/api/v1';
 // The route table is the only dispatch source: an undeclared endpoint cannot execute.
@@ -170,12 +171,17 @@ export const API_ROUTES = [
   ...VENDOR_ROUTES
 ];
 
-/** Match declared routes with named segments only. */
+/** Match declared routes with named segments (and an optional trailing *wildcard). */
 export function matchRoute(method, path) {
   for (const route of API_ROUTES) {
     if (route.method !== method) continue;
     const names = [];
-    const pattern = route.path.split('/').map(part => { if (part.startsWith(':')) { names.push(part.slice(1)); return '([^/]+)'; } return part.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'); }).join('/');
+    const parts = route.path.split('/');
+    const pattern = parts.map((part, i) => {
+      if (part.startsWith('*') && i === parts.length - 1) { names.push(part.slice(1)); return '(.+)'; }
+      if (part.startsWith(':')) { names.push(part.slice(1)); return '([^/]+)'; }
+      return part.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+    }).join('/');
     const match = path.match(new RegExp(`^${pattern}$`));
     if (match) {
       try { return { ...route, params: Object.fromEntries(names.map((name, i) => [name, decodeURIComponent(match[i + 1])])) }; } catch { return null; }

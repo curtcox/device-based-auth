@@ -44,3 +44,45 @@ export async function unseal(env, { account, gateId }, blob) {
   if (!key) throw new Error(`gate sealing key ${blob?.kid} is not configured`);
   return new Uint8Array(await crypto.subtle.decrypt({ name: 'AES-GCM', iv: unb64u(blob.iv), additionalData: aad(account, gateId) }, key.key, unb64u(blob.ct)));
 }
+
+let providerCache = { source: null, keys: [] };
+
+async function providerKeys(env) {
+  const rawSource = env.PROVIDER_SEALING_KEYS || env.GATE_SEALING_KEYS;
+  if (providerCache.source !== rawSource) {
+    let list;
+    try { list = JSON.parse(rawSource || '[]'); } catch { list = []; }
+    if (!Array.isArray(list) || !list.length) throw new Error('PROVIDER_SEALING_KEYS (or GATE_SEALING_KEYS) is missing or invalid');
+    const imported = [];
+    for (const { kid, key } of list) {
+      const raw = Uint8Array.from(atob(String(key)), c => c.charCodeAt(0));
+      if (typeof kid !== 'string' || raw.length !== 32) throw new Error('Sealing key entries need a kid and a 32-byte base64 key');
+      imported.push({ kid, key: await crypto.subtle.importKey('raw', raw, 'AES-GCM', false, ['encrypt', 'decrypt']) });
+    }
+    providerCache = { source: rawSource, keys: imported };
+  }
+  return providerCache.keys;
+}
+
+const providerAad = ({ provider, instance, installationId, kind }) =>
+  encoder.encode(`dba-provider-secret\n${provider}\n${instance}\n${installationId}\n${kind}`);
+
+/**
+ * Seal a JSON-serializable vendor secret (refresh token, handed-out token) for VX3 ProviderDO.
+ * Uses PROVIDER_SEALING_KEYS when set, else GATE_SEALING_KEYS, bound by AAD to provider+instance+installation+kind.
+ */
+export async function sealProviderSecret(env, scope, value) {
+  const [active] = await providerKeys(env);
+  const iv = crypto.getRandomValues(new Uint8Array(12));
+  const bytes = encoder.encode(JSON.stringify(value));
+  const ct = new Uint8Array(await crypto.subtle.encrypt({ name: 'AES-GCM', iv, additionalData: providerAad(scope) }, active.key, bytes));
+  return { kid: active.kid, iv: b64u(iv), ct: b64u(ct) };
+}
+
+/** Open a sealed VX3 provider secret; throws when the key is unknown or AAD does not match. */
+export async function unsealProviderSecret(env, scope, blob) {
+  const key = (await providerKeys(env)).find(k => k.kid === blob?.kid);
+  if (!key) throw new Error(`provider sealing key ${blob?.kid} is not configured`);
+  const plain = await crypto.subtle.decrypt({ name: 'AES-GCM', iv: unb64u(blob.iv), additionalData: providerAad(scope) }, key.key, unb64u(blob.ct));
+  return JSON.parse(new TextDecoder().decode(plain));
+}

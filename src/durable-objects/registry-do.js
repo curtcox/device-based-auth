@@ -1,14 +1,14 @@
 import { assert, errorResponse } from '../utils/errors.js';
-import { FIRST_PARTY } from '../services/first-party.js';
+import { FIRST_PARTY, PROVIDER_AUDIENCES } from '../services/first-party.js';
 
 export const AUDIENCE_NAME = /^(?=.{1,253}$)(?:[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\.)+[a-z]{2,63}$|^localhost(?::\d{1,5})?$|^[a-z0-9-]+\.localhost(?::\d{1,5})?$/;
 export const NAMESPACE = /^[a-z0-9-]{1,32}$/;
-// Bump when FIRST_PARTY gains an audience or action (v3: dba:networks:read/write; v4:
+// Bump when FIRST_PARTY or PROVIDER_AUDIENCES gains an audience or action (v3: dba:networks:read/write; v4:
 // subetha:notify, STATUS S16; v5: joined accounts, STATUS B11; v6: dba:links:* and dba:workload:*, B17;
-// v7: dba:identity:read/write, B17 VX7).
-const SEED_VERSION = 'seeded:v11';
-/** Digest of every first-party action seeded at SEED_VERSION; a test fails when FIRST_PARTY changes without a bump. */
-export const SEEDED_ACTIONS_DIGEST = '419b025535f0';
+// v7: dba:identity:read/write, B17 VX7; v12: VX3 provider audiences github.com, graph.microsoft.com, googleapis.com).
+const SEED_VERSION = 'seeded:v12';
+/** Digest of every first-party and provider audience action seeded at SEED_VERSION; a test fails when catalogs change without a bump. */
+export const SEEDED_ACTIONS_DIGEST = '05e9643d59c7';
 const RESERVED = new Set(['dba', 'hashbin', 'cronly', 'subetha', 'admin', 'system', 'test', 'example']);
 
 /**
@@ -26,7 +26,7 @@ export class RegistryDO {
    */
   async seed(tx) {
     if (await tx.get(SEED_VERSION)) return;
-    for (const audience of FIRST_PARTY) {
+    for (const audience of [...FIRST_PARTY, ...PROVIDER_AUDIENCES]) {
       const current = await tx.get(`aud:${audience.name}`);
       const namespaceOwner = await tx.get(`ns:${audience.namespace}`);
       if (current) {

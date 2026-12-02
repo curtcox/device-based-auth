@@ -240,6 +240,18 @@ export const OPERATIONS = Object.freeze({
   // balance row and the day's aggregate (with the month summary archive on a new day: 3 rows),
   // validating the payload and one ES256 signature (~4 ms). Nothing is stored.
   provenance_sign: withNonceChallenge({ workerRequests: 1, doRequests: 1, rowWrites: 3, cpuMs: 8, storageKBMonths: 0, r2ClassA: 0 }),
+  // provider_token (VX3 handout: POST /api/v1/<vendor>/token; members: github_token, graph_token,
+  // google_token): auth (with nonce challenge), AccountDO preflight + charge (balance, daily
+  // aggregate, month archive: 3 rows), ProviderDO install read + sealed handed-out token put and
+  // alarm prune (3 rows), App JWT sign + AES-GCM seal + vendor token mint (and later revocation).
+  provider_token: withNonceChallenge({ workerRequests: 3, doRequests: 6, rowWrites: 6, cpuMs: 18, storageKBMonths: 0.1, r2ClassA: 0 }),
+  // provider_proxy (VX3 proxy: ANY /api/v1/<vendor>/proxy/*; members: github_proxy, graph_proxy,
+  // google_proxy): auth (with nonce challenge), AccountDO preflight + charge (3 rows), ProviderDO
+  // install/throttle/ETag read + ETag/throttle update & eviction (3 rows), request matching +
+  // grant evaluation + vendor subrequest (up to 1 MiB base body).
+  provider_proxy: withNonceChallenge({ workerRequests: 3, doRequests: 5, rowWrites: 6, cpuMs: 18, storageKBMonths: 0.5, r2ClassA: 0 }),
+  // provider_proxy_mib (VX3 proxy body surcharge per started MiB above the 1 MiB base cap).
+  provider_proxy_mib: { workerRequests: 0, doRequests: 0, rowWrites: 0, cpuMs: 10, storageKBMonths: 0, r2ClassA: 0 },
   workload_exchange: { workerRequests: 4, doRequests: 23, rowWrites: 30, cpuMs: 98, storageKBMonths: 6 * 13, r2ClassA: 1 }
 });
 

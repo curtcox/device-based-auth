@@ -66,6 +66,11 @@ class_name = "SafetyDO"
 name = "ROSTERS"
 class_name = "RosterDO"
 
+# Operator-app vendor installations, sealed tokens, ETag/throttle state (STATUS B17 VX3)
+[[durable_objects.bindings]]
+name = "PROVIDERS_DO"
+class_name = "ProviderDO"
+
 [[migrations]]
 tag = "v1"
 new_sqlite_classes = ["AccountDO", "StatusListDO", "RegistryDO", "EnrollmentDO", "SafetyDO"]
@@ -73,6 +78,10 @@ new_sqlite_classes = ["AccountDO", "StatusListDO", "RegistryDO", "EnrollmentDO",
 [[migrations]]
 tag = "v2"
 new_sqlite_classes = ["RosterDO"]
+
+[[migrations]]
+tag = "v3"
+new_sqlite_classes = ["ProviderDO"]
 
 [[r2_buckets]]
 binding = "STATUS_BUCKET"
