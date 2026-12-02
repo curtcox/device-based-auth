@@ -502,3 +502,23 @@ Entries from 2026-11-29 (wave 0 and the start of wave 1) are in
   earlier samples' background cleanup can move the balance. **Next:** live check with a real
   Anthropic link (AN12); OpenAI Agents API sessions after its re-check; long sessions finishing on
   Anthropic's `session.*` webhooks through Subetha ingest (AN §13.2) instead of polling.
+
+- **2026-12-01, subetha topic transforms (VX10 site feature).** Subetha topics can have a model
+  summarize, translate or classify (tag and priority) every unsigned, unencrypted message before
+  delivery: `PUT /v1/transforms?topic=…`, approve on DBA, `POST /v1/transforms/finish`. Decisions:
+  each topic gets its own DBA credential (cronly's per-job pattern, made per topic) through DBA's
+  existing interactive enrollment with `requested_by: https://subetha.us`, `revocation_observers:
+  ["subetha.us"]` and the owner's linked DBA account pinned, for exactly one model resource with a
+  monthly `spend_usd_per_month` that the broker enforces; no DBA change was needed. Subetha seals
+  the key and credential in D1 (`TRANSFORM_KEYS_SECRET`; without it transforms answer 503 outside
+  local), renews daily a week before expiry, checks revocation before each call and revokes on
+  removal or topic deletion. TopicDO keeps only the public summary and hands the finalized envelope
+  back to the publish path, so other topics pay nothing extra; the model gets the message as a
+  labelled data block and must answer a fixed JSON schema. Failure delivers the original tagged
+  `transform-failed`, or refuses (503) with `on_failure: "reject"`. Subetha prices `transform` 12 µ$
+  and `transform_setup` 20 µ$; the broker fee and model are on DBA and the link. Signed and E2EE
+  messages are never transformed. Proved by `verifyJoinedTransform` in `docs/samples/joined-ai.mjs`
+  (real DBA enrollment, approval, broker; fake Google STS and Vertex, which now answer any schema).
+  **Next:** hashbin publish-time steps on the same pattern; subetha moderation screening and the
+  `ask` tool; `route` transforms (forward to another topic) once fan-out billing across topics is
+  designed.

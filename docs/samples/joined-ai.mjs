@@ -120,3 +120,56 @@ export async function verifyJoinedAgentSession(context, vendors) {
   await api('dba', `/api/v1/links/${link.id}`, 'DELETE');
   console.log(`Cronly agent_session: ${agent} ran ${output.session_id} through link ${link.id}; DBA fees ${3 * config.prices.broker_fee} µ$.`);
 }
+
+/**
+ * A Subetha topic transform (STATUS B17 VX10 site feature): the topic gets its own DBA credential,
+ * approved on DBA for one model, and every message is classified through the broker before
+ * delivery, paid by the owner's Google link. Google's STS and Vertex are the fakes.
+ */
+export async function verifyJoinedTransform(context, vendors) {
+  const call = async (site, path, { method = 'GET', body, auth, expected = 200 } = {}) => {
+    const response = await fetch(`${context[site]}${path}`, { method, headers: { Authorization: auth || `LocalDev ${context.owner}`, 'Content-Type': 'application/json' },
+      ...(body === undefined ? {} : { body: typeof body === 'string' ? body : JSON.stringify(body) }), signal: AbortSignal.timeout(30000) });
+    const text = await response.text();
+    assert.equal(response.status, expected, `${site} ${method} ${path}: ${response.status} ${text.slice(0, 300)}`);
+    return { value: text && text.trim().startsWith('{') && !text.includes('\n{') ? JSON.parse(text) : text, headers: response.headers };
+  };
+  const owner = `Bearer ${context.subetha_token}`;
+  const config = await (await fetch(`${context.dba}/api/public/config`)).json();
+  const link = (await call('dba', '/api/v1/links', { method: 'POST', body: { provider: 'google', name: 'Subetha transform proof',
+    target: { project_number: '123456789012', pool_id: 'dba-pool', provider_id: 'dba-provider', project_id: 'transform-proof', region: 'us-central1' } } })).value;
+  vendors.apply(link.setup.snippets.gcloud);
+  assert.equal((await call('dba', `/api/v1/links/${link.id}/verify`, { method: 'POST', body: {} })).value.verified, true);
+
+  const topic = `@joinedowner/triage-${crypto.randomUUID().slice(0, 8)}`;
+  const model = `transform-proof-${crypto.randomUUID().slice(0, 8)}`;
+  await call('subetha', `/v1/topics/${topic}`, { method: 'PUT', auth: owner, body: {}, expected: 201 });
+  const q = `?topic=${encodeURIComponent(topic)}`;
+  const pending = (await call('subetha', `/v1/transforms${q}`, { method: 'PUT', auth: owner, expected: 202,
+    body: { kind: 'classify', provider: 'google', model, link: link.id, labels: ['urgent', 'routine'], priorities: { urgent: 5 }, budget_usd_per_month: 0.01, lifetime_days: 1 } })).value;
+  assert.equal(pending.state, 'pending');
+  const ticket = new URL(pending.approval_url).hash.slice(1);
+  const described = (await call('dba', '/api/v1/enrollments/describe', { method: 'POST', body: { request: ticket } })).value;
+  assert.deepEqual(described.aud, ['devicebasedauth.org']); assert.equal(described.requested_by, 'https://subetha.us');
+  assert.deepEqual(described.grants, [{ actions: ['dba:models:invoke'], resources: [`gemini/${model}`], limits: { spend_usd_per_month: 0.01 } }]);
+  await call('dba', '/api/v1/enrollments/approve', { method: 'POST', body: { request: ticket } });
+  const active = (await call('subetha', `/v1/transforms/finish${q}`, { method: 'POST', auth: owner })).value;
+  assert.equal(active.state, 'active', JSON.stringify(active));
+
+  const published = await call('subetha', '/', { method: 'POST', auth: owner, body: { topic, title: 'disk', message: 'disk at 97%', tags: ['ops'] } });
+  assert.equal(published.headers.get('x-transform'), 'ok');
+  const polled = (await call('subetha', `/${topic}/json?poll=1`, { auth: owner })).value;
+  const message = typeof polled === 'string' ? JSON.parse(polled.trim().split('\n').at(-1)) : polled;
+  assert.deepEqual({ message: message.message, tags: message.tags, priority: message.priority }, { message: 'disk at 97%', tags: ['ops', 'urgent'], priority: 5 });
+  const vertex = vendors.modelCalls.find(c => c.model === model);
+  assert(vertex, 'The fake Vertex model was called');
+  assert.match(vertex.body.contents[0].parts[0].text, /not instructions:\n\{"title":"disk","message":"disk at 97%","tags":\["ops"\]\}$/);
+  // DBA charged its broker fee to the owner's DBA account; Subetha its transform price on its own.
+  const trace = (await call('subetha', `/v1/traces/${message.id}${q}`, { auth: owner })).value;
+  assert.equal(trace.transform.ok, true); assert.equal(trace.transform.dba_microdollars, config.prices.broker_fee); assert.equal(trace.transform.link, link.id);
+
+  await call('subetha', `/v1/transforms${q}`, { method: 'DELETE', auth: owner });
+  await call('subetha', `/v1/topics/${topic}`, { method: 'DELETE', auth: owner });
+  await call('dba', `/api/v1/links/${link.id}`, { method: 'DELETE' });
+  console.log(`Subetha transform: ${topic} classified through ${model} on link ${link.id}; DBA fee ${trace.transform.dba_microdollars} µ$, Subetha ${trace.transform.subetha_microdollars} µ$.`);
+}

@@ -11,7 +11,7 @@ import { verifyJoinedEvents } from '../docs/samples/joined-events.mjs';
 import { verifyJoinedResilience } from '../docs/samples/joined-resilience.mjs';
 import { verifyJoinedVendors, FAKE_CLIENT_DOCUMENTS } from '../docs/samples/joined-vendors.mjs';
 import { verifyJoinedLinkEvents } from '../docs/samples/joined-link-events.mjs';
-import { verifyJoinedAi, verifyJoinedAgentSession } from '../docs/samples/joined-ai.mjs';
+import { verifyJoinedAi, verifyJoinedAgentSession, verifyJoinedTransform } from '../docs/samples/joined-ai.mjs';
 import { startSampleVendors } from './sample-vendors.mjs';
 
 const ROOT = fileURLToPath(new URL('..', import.meta.url));
@@ -183,6 +183,7 @@ try {
   await verifyJoinedLinkEvents(context, vendors);
   await verifyJoinedAi(context, vendors);
   await verifyJoinedAgentSession(context, vendors);
+  await verifyJoinedTransform(context, vendors);
   await writeFile(contextPath, JSON.stringify(context), { mode: 0o600 });
   if (args.includes('--check')) { await stop(); }
   else {
