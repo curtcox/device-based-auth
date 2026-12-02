@@ -43,9 +43,11 @@ test('Site events consent on the Sites page at 390px', async ({ page, request })
   // hashbin is not shown above, so its event types cannot be chosen.
   await expect(page.locator('input[name="type"][value="hashbin.org content.published"]')).toBeDisabled();
   await page.locator('input[name="type"][value="cronly.org run.failed"]').check();
+  await page.locator('input[name="type"][value="devicebasedauth.org google.link_failed"]').check();
   await page.getByRole('button', { name: 'Save site events', exact: true }).click();
   await expect(page.getByText('On: publishing to @local-handle/events', { exact: false })).toBeVisible();
   await expect(page.locator('input[name="type"][value="cronly.org run.failed"]')).toBeChecked();
+  await expect(page.locator('input[name="type"][value="devicebasedauth.org google.link_failed"]')).toBeChecked();
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
   await page.getByRole('link', { name: 'Credentials', exact: true }).click();
   await page.getByRole('link', { name: 'devicebasedauth.org site events', exact: true }).click();

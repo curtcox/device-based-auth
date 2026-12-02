@@ -9,6 +9,7 @@ import { state, errorBox, busy, render, flash } from './dashboard.js';
 export async function siteEventsForm(joined, feedback) {
   const data = await api('/api/v1/joined/events');
   const linked = new Set(joined.sites.filter(site => site.joined).map(site => site.site));
+  linked.add('devicebasedauth.org');
   const current = data.state === 'active' ? data.sources : {};
   const form = h('form', { class: 'card stack', id: 'site-events' }, h('h2', {}, 'Site events'),
     h('p', { class: 'muted small' }, 'Let linked sites publish signed events (low balance, finished runs, expiring content…) to one of your subetha topics. From there subetha can push them to your devices, a webhook, or a cronly job trigger.'));

@@ -5,7 +5,7 @@ import { randomId } from '../../utils/ids.js';
 import { scheduleCompaction } from './shared.js';
 import { rpc } from '../../utils/rpc.js';
 import { signEvent, postEvent, WEBHOOK_ATTEMPTS, WEBHOOK_BACKOFF_MS } from '../../services/webhooks.js';
-import { EVENTS_AUDIENCE, EVENTS_LIFETIME, EVENT_SOURCES, eventConsent, eventGrants, eventToken } from '../../services/joined-events.js';
+import { EVENTS_AUDIENCE, EVENTS_LIFETIME, EVENT_SOURCES, DBA_EVENT_SOURCE, eventConsent, eventGrants, eventToken } from '../../services/joined-events.js';
 
 const DAY = 86400000;
 const HANDLE = /^[a-z0-9](?:[a-z0-9-]{0,37}[a-z0-9])?$/;
@@ -41,7 +41,10 @@ export class AccountJoinedEvents {
       const joined = await tx.get('joined');
       const view = joined?.cid ? await tx.get(`cred:${joined.cid}`) : null;
       assert(live(view, now), 'joined_required', 'Turn on "Show these balances here" first, so DBA can see which sites are linked', 409);
-      for (const site of Object.keys(sources)) assert(view.aud.includes(site) && joined.cache?.[site]?.joined === true, 'source_not_linked', `${site} is not linked and shown on Sites; link it and refresh first`, 409);
+      for (const site of Object.keys(sources)) {
+        if (site === DBA_EVENT_SOURCE) continue; // DBA already owns this account; it needs no self-link.
+        assert(view.aud.includes(site) && joined.cache?.[site]?.joined === true, 'source_not_linked', `${site} is not linked and shown on Sites; link it and refresh first`, 409);
+      }
       assert(view.aud.includes(EVENTS_AUDIENCE) && joined.cache?.[EVENTS_AUDIENCE]?.joined === true, 'source_not_linked', 'subetha.us must be linked and shown on Sites to deliver events', 409);
       // Publishers post to a literal topic: subetha resolves "@me/" only inside grants.
       const handle = joined.cache[EVENTS_AUDIENCE].handle;
@@ -135,6 +138,7 @@ export class AccountJoinedEvents {
    */
   async queueConsent(tx, now, before, after) {
     for (const site of new Set([...Object.keys(before || {}), ...Object.keys(after || {})])) {
+      if (site === DBA_EVENT_SOURCE) continue; // The local producer reads this consent directly.
       const types = after?.[site] || [];
       if (JSON.stringify(types) === JSON.stringify(before?.[site] || [])) continue;
       await tx.put(`evpush:${site}`, { site, types, version: now, attempts: 0, next_at: now });

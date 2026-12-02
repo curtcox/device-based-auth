@@ -27,6 +27,22 @@ const siteKey = async (who = 'operator') => (await call(env, 'POST', '/api/v1/ke
 const token = (key, body) => call(env, 'POST', '/api/v1/joined/event-token', { auth: `ApiKey ${key}`, body });
 
 describe('site event consent (B11 J7)', () => {
+  it('accepts DBA link lifecycle types with only subetha linked, never notifying DBA itself', async () => {
+    await call(env, 'POST', '/api/v1/joined', { auth: 'alice', body: { sites: ['subetha.us'] } });
+    await call(env, 'GET', '/api/v1/joined', { auth: 'alice' });
+    const sources = { 'devicebasedauth.org': ['google.link_failed', 'google.link_limited'] };
+    const enabled = await enable({ ...consent, sources });
+    expect(enabled.status, JSON.stringify(enabled.body)).toBe(200);
+    expect(enabled.body.sources).toEqual(sources);
+    expect((await storage().list({ prefix: 'evpush:' })).size).toBe(0);
+    const available = (await call(env, 'GET', '/api/v1/joined/events', { auth: 'alice' })).body.available;
+    expect(available['devicebasedauth.org']).toHaveLength(8);
+    expect(() => eventConsent({ ...consent, sources: { 'google.com': ['google.link_failed'] } })).toThrow();
+    expect(() => eventConsent({ ...consent, sources: { 'cronly.org': ['google.link_failed'] } })).toThrow();
+    // The audience-owner endpoint stays reserved for siblings; nobody impersonates DBA there.
+    expect((await token(await siteKey(), { account: 'alice', source: 'devicebasedauth.org' })).body.code).toBe('invalid_source');
+  });
+
   it('validates topic, sources, types and budget to a canonical record', () => {
     expect(eventConsent({ ...consent, sources: { 'cronly.org': ['run.finished', 'run.failed'] } }).sources).toEqual({ 'cronly.org': ['run.finished', 'run.failed'] });
     for (const bad of [{ topic: '@me/*' }, { topic: 'events' }, { topic: '@Bad/x' }, { sources: {} }, { sources: { 'evil.example': ['balance.low'] } },

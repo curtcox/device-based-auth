@@ -415,3 +415,10 @@ Entries from 2026-11-29 (wave 0 and the start of wave 1) are in
 - **Next (VX7)**: G6 roster adapters (wave 2). **Next (VX6/AN10, VX8)**: live round trips with
   Claude (EMA, the gateway); validating the plugin builds with each vendor's tools.
 - **Next (other)**: a live round trip with Claude; a live `setup-dba` run.
+
+- **2026-12-01, link lifecycle vocabulary and consent (VX2/VX14).** The eight
+  `<provider>.link_failed` / `.link_limited` types for Anthropic, OpenAI, Microsoft and Google are
+  site-event types in the spec and all three verifiers. `devicebasedauth.org` is a selectable
+  event source on Sites, requiring only the linked Subetha destination (no DBA self-link).
+  Sibling-source validation and the public audience-owner token endpoint remain unchanged;
+  consent changes never send a webhook back to DBA itself. Producer/outbox and delivery follow.

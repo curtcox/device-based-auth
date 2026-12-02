@@ -1414,7 +1414,7 @@
 		"/api/v1/joined/events": {
 			"get": {
 				"operationId": "get_api_v1_joined_events",
-				"summary": "Site events through subetha (B11 J7). GET shows the consent; POST (recent dashboard sign-in, issue price; needs the joined view with each source and subetha.us linked and shown) lets the chosen first-party sites publish their chosen event types to one subetha topic within a monthly budget, as a keyless revocable service record; DELETE stops it at once (status list). Renewed at the renew price only while used in the last 30 days.",
+				"summary": "Site events through subetha (B11 J7). GET shows consent and available types; POST (recent dashboard sign-in, issue price) lets the selected first-party sources publish selected types to one subetha topic within a monthly budget, as a keyless revocable service record. Needs the joined view with sibling sources and subetha.us linked and shown; devicebasedauth.org needs no self-link and supplies provider.link_failed/link_limited types (anthropic, openai, microsoft, google). DELETE stops it at once (status list). Renewed at renew price only while used within 30 days.",
 				"x-access": "session",
 				"security": [
 					{
@@ -1456,7 +1456,7 @@
 			},
 			"post": {
 				"operationId": "post_api_v1_joined_events",
-				"summary": "Site events through subetha (B11 J7). GET shows the consent; POST (recent dashboard sign-in, issue price; needs the joined view with each source and subetha.us linked and shown) lets the chosen first-party sites publish their chosen event types to one subetha topic within a monthly budget, as a keyless revocable service record; DELETE stops it at once (status list). Renewed at the renew price only while used in the last 30 days.",
+				"summary": "Site events through subetha (B11 J7). GET shows consent and available types; POST (recent dashboard sign-in, issue price) lets the selected first-party sources publish selected types to one subetha topic within a monthly budget, as a keyless revocable service record. Needs the joined view with sibling sources and subetha.us linked and shown; devicebasedauth.org needs no self-link and supplies provider.link_failed/link_limited types (anthropic, openai, microsoft, google). DELETE stops it at once (status list). Renewed at renew price only while used within 30 days.",
 				"x-access": "session",
 				"security": [
 					{
@@ -1548,7 +1548,7 @@
 			},
 			"delete": {
 				"operationId": "delete_api_v1_joined_events",
-				"summary": "Site events through subetha (B11 J7). GET shows the consent; POST (recent dashboard sign-in, issue price; needs the joined view with each source and subetha.us linked and shown) lets the chosen first-party sites publish their chosen event types to one subetha topic within a monthly budget, as a keyless revocable service record; DELETE stops it at once (status list). Renewed at the renew price only while used in the last 30 days.",
+				"summary": "Site events through subetha (B11 J7). GET shows consent and available types; POST (recent dashboard sign-in, issue price) lets the selected first-party sources publish selected types to one subetha topic within a monthly budget, as a keyless revocable service record. Needs the joined view with sibling sources and subetha.us linked and shown; devicebasedauth.org needs no self-link and supplies provider.link_failed/link_limited types (anthropic, openai, microsoft, google). DELETE stops it at once (status list). Renewed at renew price only while used within 30 days.",
 				"x-access": "session",
 				"security": [
 					{

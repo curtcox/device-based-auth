@@ -6,12 +6,13 @@ import { activeSigner, issuerName } from './issuer.js';
 import { signAccessToken } from '../../packages/verify/src/issuer.js';
 import { randomId } from '../utils/ids.js';
 import { joinedEndpoint } from './joined-local-origins.js';
-import { verifySiteEvent, SITE_EVENT_MAX_LENGTH } from '../../packages/verify/src/site-events.js';
+import { verifySiteEvent, SITE_EVENT_MAX_LENGTH, SITE_EVENT_TYPES } from '../../packages/verify/src/site-events.js';
 import { decodeJws } from '../../packages/verify/src/jose.js';
 
 export const EVENTS_LIFETIME = 30 * 86400;
 export const EVENT_TOKEN_SECONDS = 300;
 export const EVENTS_AUDIENCE = 'subetha.us';
+export const DBA_EVENT_SOURCE = 'devicebasedauth.org';
 const MAX_BUDGET = 100_000_000;
 
 /**
@@ -19,6 +20,7 @@ const MAX_BUDGET = 100_000_000;
  * stays reserved until D19; credential.revoked keeps DBA's own webhook protocol.
  */
 export const EVENT_SOURCES = Object.freeze({
+  [DBA_EVENT_SOURCE]: Object.freeze(SITE_EVENT_TYPES.filter(type => type.endsWith('.link_failed') || type.endsWith('.link_limited'))),
   'hashbin.org': Object.freeze(['balance.low', 'balance.deposited', 'account.frozen', 'account.link_removed', 'content.published', 'content.expiring', 'alias.expiring']),
   'cronly.org': Object.freeze(['balance.low', 'balance.deposited', 'account.frozen', 'account.link_removed', 'run.finished', 'run.failed']),
   'subetha.us': Object.freeze(['balance.low', 'balance.deposited', 'account.frozen', 'account.link_removed', 'endpoint.failed'])
@@ -38,7 +40,7 @@ export function eventConsent(body) {
   assert(typeof topic === 'string' && TOPIC.test(topic), 'invalid_topic', 'topic must be one exact subetha topic, such as @me/events');
   assert(sources && typeof sources === 'object' && !Array.isArray(sources), 'invalid_sources', 'sources must map sites to event types');
   const names = Object.keys(sources);
-  assert(names.length >= 1 && names.length <= 3, 'invalid_sources', 'Choose 1–3 source sites');
+  assert(names.length >= 1 && names.length <= Object.keys(EVENT_SOURCES).length, 'invalid_sources', 'Choose 1–4 source sites');
   const canonical = {};
   for (const site of Object.keys(EVENT_SOURCES)) {
     if (!Object.hasOwn(sources, site)) continue;
@@ -46,7 +48,7 @@ export function eventConsent(body) {
     assert(Array.isArray(types) && types.length >= 1 && types.length <= EVENT_SOURCES[site].length && new Set(types).size === types.length && types.every(t => EVENT_SOURCES[site].includes(t)), 'invalid_sources', `${site} can send only ${EVENT_SOURCES[site].join(', ')}`);
     canonical[site] = EVENT_SOURCES[site].filter(t => types.includes(t));
   }
-  assert(Object.keys(canonical).length === names.length, 'invalid_sources', 'Only hashbin.org, cronly.org and subetha.us send events');
+  assert(Object.keys(canonical).length === names.length, 'invalid_sources', 'Only devicebasedauth.org, hashbin.org, cronly.org and subetha.us send events');
   assert(Number.isSafeInteger(budget) && budget >= 10_000 && budget <= MAX_BUDGET && budget % 10_000 === 0, 'invalid_budget', 'budget_microdollars_per_month must be whole cents from $0.01 to $100');
   return { topic, sources: canonical, budget };
 }

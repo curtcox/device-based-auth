@@ -38,6 +38,14 @@ supplies the verification key.
 | `run.finished`, `run.failed` | Cronly |
 | `content.published`, `content.expiring`, `alias.expiring` | Hashbin |
 | `endpoint.failed` | Subetha |
+| `anthropic.link_failed`, `anthropic.link_limited`, `openai.link_failed`, `openai.link_limited`, `microsoft.link_failed`, `microsoft.link_limited`, `google.link_failed`, `google.link_limited` | DBA, for the account's provider links (VX2) |
+
+Provider lifecycle names use the provider registry id (`anthropic`, `openai`, `microsoft`,
+`google`); their issuer is DBA's site origin, never the vendor. Data names `link`, `provider`,
+`status` and a bounded `reason`; limit events also name `month`, `cap_microdollars` and
+`spent_microdollars`. No vendor token, workload assertion, target identifiers, link name, prompt,
+output or raw vendor error belongs in these messages. These events report a change; they confer
+no right to change or use a link.
 
 This vocabulary does not enable a producer. Money in event data uses integer `*_microdollars`
 fields, including Hashbin's conversion from cents. Events report facts; they do not authorize
@@ -84,7 +92,10 @@ published TEST-ONLY conformance key. No operational key is stored in the vectors
 The account owner turns events on at `POST /api/v1/joined/events` (recent dashboard sign-in, the
 `issue` price): one exact subetha topic, the source sites and the types each may send (the table
 above, never `transfer.completed` or `credential.revoked`), and a whole-cent monthly budget from
-$0.01 to $100. Every source and subetha.us must already be linked and shown in the joined view.
+$0.01 to $100. Sibling sources and subetha.us must already be linked and shown in the joined view.
+`devicebasedauth.org` is also a source, for provider-link lifecycle types; it needs no self-link.
+Only selected types may be sent. DBA reads its own consent directly rather than posting a
+consent webhook to itself; the public publish-token endpoint remains reserved for sibling sites.
 A topic `@me/<name>` is resolved to the linked subetha handle from the joined view (publishers post
 to a literal topic; `handle_required` without one). DBA stores a keyless service record (`purpose: "events"`, audience `subetha.us`, one grant
 `subetha:publish` on that topic with `limits.spend_usd_per_month`), revocable at once through the
