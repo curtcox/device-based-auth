@@ -78,3 +78,17 @@ The generator checks the eight-skill and 20,000-character instruction limits and
 instructions in the agent. After registering Microsoft OAuth, test every skill's workflow in
 Copilot before listing; local validation establishes packaging only. See Microsoft's
 [agent skill guide](https://learn.microsoft.com/en-us/plugins/build-declarative-agents-add-custom-skills).
+
+## Publishing skills to Anthropic or OpenAI Skills APIs
+
+To upload the same `packages/plugin/skills/<name>/SKILL.md` source to Anthropic's Agent Skills API
+or OpenAI's Skills API with your own credentials (never stored):
+
+```sh
+node scripts/publish-skills.mjs --provider anthropic --dry-run
+ANTHROPIC_API_KEY=… node scripts/publish-skills.mjs --provider anthropic
+OPENAI_API_KEY=… node scripts/publish-skills.mjs --provider openai
+```
+
+Pass `--skill <name>` to upload one skill, `--update <skill_id>` to push a new version of an
+existing skill, or `DBA_SKILL_TOKEN=…` to authenticate with a Bearer link token.

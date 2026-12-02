@@ -435,3 +435,14 @@ Entries from 2026-11-29 (wave 0 and the start of wave 1) are in
   grant builder adds `Allowed model tools`. **Next:** unblocked Wave 1/3 items (VX8/VX9 recipes &
   skill publishing, VX4/OA4 MCP Events, VX12 enhance/import helpers); operator payers still wait on
   vendor registrations.
+
+- **2026-12-02, shared skill publisher for Anthropic and OpenAI (VX8).** Added
+  `scripts/publish-skills.mjs --provider anthropic|openai` (`npm run publish:skills`) reading the
+  single source of truth in `packages/plugin/skills/*/SKILL.md` via `readPluginSource`. Validates
+  each skill's front matter and size bounds, supports `--dry-run`, `--skill <name>`, `--update
+  <skill_id>`, `--base-url` and `--json`. Anthropic uploads multipart `files[]` with `display_title`
+  and `anthropic-beta: skills-2025-10-02` (API key or `DBA_SKILL_TOKEN` Bearer); OpenAI uploads a
+  deterministic ZIP built with `zipFiles` from `scripts/plugin-archives.mjs`. Unit tests in
+  `scripts/publish-skills.test.js` verify both providers, dry-runs, version updates, error surfaces
+  and every checked-in skill without network calls. **Next:** VX12 enhance skill and porting
+  checker, then VX9 remaining hosted-agent recipes and policy presets.
