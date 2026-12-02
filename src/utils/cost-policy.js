@@ -172,7 +172,7 @@ export const OPERATIONS = Object.freeze({
   address_list_day: { workerRequests: 0, doRequests: 1.2, rowWrites: 2.4, cpuMs: 6, storageKBMonths: 0, r2ClassA: 1.2 },
   audience: withNonceChallenge({ workerRequests: 1, doRequests: 4, rowWrites: 8, cpuMs: 5, storageKBMonths: 4 * 13, r2ClassA: 0 }),
   // Vendor operation families (STATUS B17, D37 proposed; todo/vendor_integrations.md §6).
-  // trust_change: creating a provider link or a workload trust policy. Authentication (with the
+  // trust_change: creating a provider link or a workload trust policy, or changing a link cap. Authentication (with the
   // rate limit), the registry (a policy's grants are validated against the catalog, and its id is
   // indexed for the public exchange, then unindexed if the account refuses it: 3 DO requests), the
   // account's create (1): rows are the record, its charge (balance, ledger, receipt), audit row and
@@ -189,7 +189,8 @@ export const OPERATIONS = Object.freeze({
   // IAM Credentials; not billed per call), parsing their answers (~4 ms); a refusal also saves the
   // link's state and an audit row (2 rows) and sends a notice (10 ms). Members: anthropic_, openai_,
   // azure_ and google_link_token, all this worst case (Google's two subrequests). A paid token
-  // also adds to the link's month spend row (VX10 spend rows).
+  // also adds to the link's month spend row (VX10 spend rows). A cap check reads that same row
+  // before exchange and again in the charge transaction; at_limit is derived, with no extra writes.
   link_token: withNonceChallenge({ workerRequests: 1, doRequests: 2, rowWrites: 6, cpuMs: 18, storageKBMonths: 0, r2ClassA: 0 }),
   // workload_exchange: an issue (the workload credential, its status index, records kept 13 months)
   // plus the public request's own lookups: the registry's policy index and the policy (2 DO

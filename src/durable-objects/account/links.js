@@ -2,6 +2,7 @@ import { assert } from '../../utils/errors.js';
 import { vendorFetch } from '../../utils/vendor-fetch.js';
 import { randomId } from '../../utils/ids.js';
 import { charge, readBalance } from '../ledger.js';
+import { price as operationPrice } from '../../utils/pricing.js';
 import { scheduleCompaction } from './shared.js';
 import { linkAdapter } from '../../providers/links/index.js';
 import { VendorError } from '../../providers/links/http.js';
@@ -37,24 +38,34 @@ function monthSpend(row, now) {
   return { month, microdollars: row.microdollars, calls: row.calls, link_token: row.link_token ?? 0, broker_fee: row.broker_fee ?? 0 };
 }
 
+function requireLinkBudget(link, spend, price) {
+  const cap = link.monthly_cap_microdollars;
+  assert(cap == null || spend.microdollars + price <= cap, 'link_cap_reached', 'This link has reached its monthly DBA fee cap; raise the cap or wait for the next UTC month', 402, { link: link.id, cap_microdollars: cap, spent_microdollars: spend.microdollars, price_microdollars: price, month: spend.month });
+}
+
 export class AccountLinks {
   linkTokens() { return (this.cachedLinkTokens ||= new Map()); }
 
-  visibleLink(link) {
+  visibleLink(link, row, now = Date.now()) {
     const adapter = linkAdapter(link.provider);
     const setup = { issuer: workloadIssuer(this.env), subject: link.subject, audience: link.audience, alg: adapter.alg };
-    return { id: link.id, provider: link.provider, name: link.name, kinds: link.kinds, operations: link.operations, target: link.target, status: link.status, created_at: link.created_at, verified_at: link.verified_at ?? null, probed_at: link.probed_at ?? null, probe_due_at: link.probe_due_at ?? null, last_error: link.last_error ?? null, setup: { ...setup, snippets: adapter.setupSnippets(link, setup) } };
+    const spend = monthSpend(row, now);
+    const cap = link.monthly_cap_microdollars ?? null;
+    // Budget status is derived, so a month rollover restores a healthy link without an alarm or
+    // write. Vendor health stays stored separately: raising a cap never clears a refusal.
+    const limited = cap !== null && spend.microdollars + Math.min(operationPrice('link_token'), operationPrice('broker_fee')) > cap;
+    return { id: link.id, provider: link.provider, name: link.name, kinds: link.kinds, operations: link.operations, target: link.target, status: link.status === 'live' && limited ? 'at_limit' : link.status, monthly_cap_microdollars: cap, spend_month: spend, created_at: link.created_at, verified_at: link.verified_at ?? null, probed_at: link.probed_at ?? null, probe_due_at: link.probe_due_at ?? null, last_error: link.last_error ?? null, setup: { ...setup, snippets: adapter.setupSnippets(link, setup) } };
   }
 
   async op_list_links(_args, now = Date.now()) {
     const [rows, spend] = await Promise.all([this.storage.list({ prefix: 'lnk:' }), this.storage.list({ prefix: 'lspend:' })]);
-    return { items: [...rows.values()].map(l => ({ ...this.visibleLink(l), spend_month: monthSpend(spend.get(`lspend:${l.id}`), now) })) };
+    return { items: [...rows.values()].map(l => this.visibleLink(l, spend.get(`lspend:${l.id}`), now)) };
   }
 
   async op_get_link({ id }, now = Date.now()) {
     const link = await this.storage.get(linkKey(id));
     assert(link, 'not_found', 'Link not found', 404);
-    return { ...this.visibleLink(link), spend_month: monthSpend(await this.storage.get(`lspend:${id}`), now) };
+    return this.visibleLink(link, await this.storage.get(`lspend:${id}`), now);
   }
 
   /** Create a link (input cleaned by api/links.js), charging `price` (trust_change). */
@@ -63,16 +74,30 @@ export class AccountLinks {
     const id = randomId('lnk');
     const subject = linkSubject((await this.storage.get('profile'))?.account ?? 'unknown', id);
     assert(new TextEncoder().encode(subject).length <= MAX_SUBJECT_BYTES, 'account_id_too_long', 'This account id is too long for a vendor subject (127 bytes)', 400);
-    const link = { id, provider: input.provider, name: input.name, kinds: input.kinds, operations: input.operations, target: input.target, subject, audience: adapter.audience({ target: input.target, kinds: input.kinds }, this.env), status: 'verifying', created_at: now };
+    const link = { id, provider: input.provider, name: input.name, kinds: input.kinds, operations: input.operations, target: input.target, monthly_cap_microdollars: input.monthly_cap_microdollars ?? null, subject, audience: adapter.audience({ target: input.target, kinds: input.kinds }, this.env), status: 'verifying', created_at: now };
     const paid = await this.tx(async tx => {
       assert((await tx.list({ prefix: 'lnk:' })).size < MAX_LINKS, 'too_many_links', `An account can have at most ${MAX_LINKS} links`, 409);
       const paid = await charge(tx, { id: `link-${id}`, kind: 'trust_change', amount: price, detail: { link: id, provider: link.provider } }, now);
       await tx.put(linkKey(id), link);
-      await this.audit(tx, now, 'link.created', { link: id, provider: link.provider, kinds: link.kinds, operations: link.operations });
+      await this.audit(tx, now, 'link.created', { link: id, provider: link.provider, kinds: link.kinds, operations: link.operations, monthly_cap_microdollars: link.monthly_cap_microdollars });
       await scheduleCompaction(tx, now);
       return paid;
     });
-    return { ...this.visibleLink(link), cost_microdollars: paid.charged, balance_microdollars: paid.balance_microdollars };
+    return { ...this.visibleLink(link, undefined, now), cost_microdollars: paid.charged, balance_microdollars: paid.balance_microdollars };
+  }
+
+  /** Change only the monthly DBA fee cap; the month's accumulated spend is never reset. */
+  async op_update_link_cap({ id, cap, price }, now) {
+    return this.tx(async tx => {
+      const link = await tx.get(linkKey(id));
+      assert(link, 'not_found', 'Link not found', 404);
+      const paid = await charge(tx, { kind: 'trust_change', amount: price }, now);
+      const next = { ...link, monthly_cap_microdollars: cap };
+      await tx.put(linkKey(id), next);
+      await this.audit(tx, now, 'link.cap_changed', { link: id, before: link.monthly_cap_microdollars ?? null, after: cap });
+      await scheduleCompaction(tx, now);
+      return { ...this.visibleLink(next, await tx.get(`lspend:${id}`), now), cost_microdollars: paid.charged, balance_microdollars: paid.balance_microdollars };
+    });
   }
 
   /** Delete a link: minting stops at once; the vendor-side rule is the owner's to remove. */
@@ -141,20 +166,20 @@ export class AccountLinks {
       const waiting = adapter.retryable?.(error) && now - link.created_at < adapter.retryWindowMs;
       const last_error = { code: waiting ? 'propagating' : `${link.provider}_${error.status || 'unreachable'}`, message: error.message, at: now };
       const saved = await this.saveLink(id, { status: link.status === 'live' ? 'needs_attention' : 'verifying', last_error }, now, waiting ? null : 'link.verify_failed');
-      return { ...this.visibleLink(saved ?? link), verified: false, ...(waiting ? { retry_after_s: 60 } : {}) };
+      return { ...this.visibleLink(saved ?? link, await this.storage.get(`lspend:${id}`), now), verified: false, ...(waiting ? { retry_after_s: 60 } : {}) };
     }
     const outcome = await this.probe(link, now);
     if (outcome === 'accepted') {
       const saved = await this.saveLink(id, { status: 'refused', probed_at: now, probe_due_at: undefined, last_error: { code: 'rule_too_broad', message: 'The vendor also accepted a random subject: make the rule match exactly this link\'s subject', at: now } }, now, 'link.refused');
-      return { ...this.visibleLink(saved ?? link), verified: false };
+      return { ...this.visibleLink(saved ?? link, await this.storage.get(`lspend:${id}`), now), verified: false };
     }
     if (outcome === 'inconclusive') {
       const saved = await this.saveLink(id, { last_error: { code: 'probe_inconclusive', message: 'The negative probe could not reach the vendor; try again', at: now } }, now, null);
-      return { ...this.visibleLink(saved ?? link), verified: false, retry_after_s: 60 };
+      return { ...this.visibleLink(saved ?? link, await this.storage.get(`lspend:${id}`), now), verified: false, retry_after_s: 60 };
     }
     this.linkTokens().set(`${id}:${scope ?? ''}`, { access_token: token.access_token, until: now + token.expires_in * 1000 });
     const saved = await this.saveLink(id, { status: 'live', verified_at: now, probed_at: now, probe_due_at: adapter.probePolicy.weekly ? now + PROBE_INTERVAL_MS : undefined, last_error: undefined }, now, 'link.verified');
-    return { ...this.visibleLink(saved ?? link), verified: true };
+    return { ...this.visibleLink(saved ?? link, await this.storage.get(`lspend:${id}`), now), verified: true };
   }
 
   /**
@@ -162,7 +187,7 @@ export class AccountLinks {
    * the family, and its vendor token for the family's operation, charged `price` as broker_fee.
    */
   async op_broker_token({ family, link, price }, now) {
-    const chosen = chooseLink(family, (await this.op_list_links()).items, link);
+    const chosen = chooseLink(family, (await this.op_list_links({}, now)).items, link);
     const answer = await this.op_link_token({ id: chosen.id, operation: FAMILIES[family].routes[chosen.provider].operation, price, kind: 'broker_fee' }, now);
     return { ...answer, provider: chosen.provider, target: chosen.target };
   }
@@ -203,6 +228,7 @@ export class AccountLinks {
     assert(!adapter.flag || flagEnabled(this.env, adapter.flag), 'provider_disabled', `${link.provider} links are not enabled yet (flag ${adapter.flag})`, 503);
     assert(link.status === 'live', 'link_not_live', `This link is ${link.status}; verify it first (POST /api/v1/links/${id}/verify)`, 409, { status: link.status });
     assert(link.operations.includes(operation), 'operation_not_allowed', `This link allows only: ${link.operations.join(', ')}`, 403);
+    requireLinkBudget(link, monthSpend(await this.storage.get(`lspend:${id}`), now), price);
     const state = await readBalance(this.storage, now, { flush: false });
     assert(state.balance_microdollars >= price, 'insufficient_balance', 'Insufficient balance', 402, { needed_microdollars: price - state.balance_microdollars, price_microdollars: price });
     const scope = adapter.operations[operation].scope;
@@ -221,10 +247,15 @@ export class AccountLinks {
       this.linkTokens().set(cacheKey, cached);
     }
     const paid = await this.tx(async tx => {
+      // Exchange awaits the vendor: deletion, a failed probe, a cap edit or another charge may
+      // have happened in the meantime. Recheck before releasing the token or charging anything.
+      const current = await tx.get(linkKey(id));
+      assert(current, 'not_found', 'Link not found', 404);
+      assert(current.status === 'live', 'link_not_live', `This link is ${current.status}; verify it first`, 409, { status: current.status });
+      const so = monthSpend(await tx.get(`lspend:${id}`), now);
+      requireLinkBudget(current, so, price);
       const charged = await charge(tx, { kind, amount: price, aggregate: true }, now);
-      const month = monthOf(now); const row = await tx.get(`lspend:${id}`);
-      const so = row?.month === month ? row : { month, microdollars: 0, calls: 0 };
-      await tx.put(`lspend:${id}`, { ...so, month, microdollars: so.microdollars + charged.charged, calls: so.calls + 1, [kind]: (so[kind] ?? 0) + 1 });
+      await tx.put(`lspend:${id}`, { ...so, microdollars: so.microdollars + charged.charged, calls: so.calls + 1, [kind]: so[kind] + 1 });
       return charged;
     });
     return { access_token: cached.access_token, token_type: 'Bearer', expires_in: Math.floor((cached.until - now) / 1000), provider: link.provider, operation, link: id, cost_microdollars: paid.charged, balance_microdollars: paid.balance_microdollars };

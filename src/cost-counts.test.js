@@ -56,6 +56,15 @@ describe.each([15, 31])('cost policy matches the code (starting January %i)', da
     within('joined_read', got);
   });
 
+  it('link cap changes fit trust_change, including month rollover and later compaction (B17)', async () => {
+    const made = await call(env, 'POST', '/api/v1/links', { auth: 'alice', body: { provider: 'google', name: 'Capped', target: { project_number: '123456789012', pool_id: 'dba-pool', provider_id: 'dba-provider' } } });
+    expect(made.status).toBe(200);
+    const got = await measured(() => call(env, 'PATCH', `/api/v1/links/${made.body.id}`, { auth: 'alice', body: { monthly_cap_microdollars: 100 } }));
+    expect(got.result.status).toBe(200);
+    // The charge receipt, ledger entry and audit row are eventually compacted.
+    within('trust_change', got, later(0, 3));
+  });
+
   it('app budget setup and checks fit their paid counts, including a later funding pause (B11 J5)', async () => {
     env.JOINED_FETCH = async url => {
       const u = new URL(url); const ids = u.searchParams.get('credentials')?.split(',') || [];

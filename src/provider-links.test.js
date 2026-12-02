@@ -1,9 +1,11 @@
 import { describe, it, expect, beforeEach, afterEach } from 'vitest';
-import { testEnv, call, runAlarms, settle, ORIGIN } from '../test-utils/env.js';
+import { testEnv, call, runAlarms, settle, meter, ORIGIN } from '../test-utils/env.js';
 import { fakeSts } from '../test-utils/fakes/sts.js';
 import { combineFetchers } from '../test-utils/fakes/oidc-issuer.js';
 import { verifyJwt } from '../packages/verify/src/jwt.js';
 import { price } from './utils/pricing.js';
+import { OPERATIONS } from './utils/cost-policy.js';
+import { links } from './api/links.js';
 
 // STATUS B17 VX2 (todo/vendor_integrations.md §4): the workload issuer, provider links and their
 // one lifecycle for every vendor, the negative probe and the link token service, against the fake
@@ -25,6 +27,14 @@ const azure = { provider: 'microsoft', name: 'Foundry', kinds: ['foundry', 'mana
 const create = (body, auth = 'alice') => call(env, 'POST', '/api/v1/links', { auth, body });
 const verify = (id, auth = 'alice') => call(env, 'POST', `/api/v1/links/${id}/verify`, { auth });
 const token = (id, operation, auth = 'alice') => call(env, 'POST', `/api/v1/links/${id}/token`, { auth, body: { operation } });
+const changeCap = (id, cap, auth = 'alice') => call(env, 'PATCH', `/api/v1/links/${id}`, { auth, body: { monthly_cap_microdollars: cap } });
+
+async function liveGoogle(cap) {
+  const link = (await create({ ...google, monthly_cap_microdollars: cap })).body;
+  sts.rules.push({ provider: 'google', exact: link.setup.subject });
+  expect((await verify(link.id)).body.verified).toBe(true);
+  return link;
+}
 
 describe('workload issuer', () => {
   it('publishes its own discovery and JWKS, apart from the credential issuer', async () => {
@@ -44,6 +54,140 @@ describe('workload issuer', () => {
 });
 
 describe('provider links', () => {
+  it('validates monthly caps and keeps legacy links unlimited', async () => {
+    for (const cap of [0, -1, 1.5, '20', true, 1_000_000_001]) {
+      expect((await create({ ...google, monthly_cap_microdollars: cap })).body.code).toBe('invalid_cap');
+    }
+    const link = await liveGoogle(null);
+    expect(link.monthly_cap_microdollars).toBeNull();
+    const storage = env.ACCOUNTS.get('alice').storage;
+    const old = await storage.get(`lnk:${link.id}`);
+    delete old.monthly_cap_microdollars;
+    await storage.put(`lnk:${link.id}`, old);
+    expect((await token(link.id, 'vertex')).status).toBe(200);
+    expect((await call(env, 'GET', `/api/v1/links/${link.id}`, { auth: 'alice' })).body).toMatchObject({ monthly_cap_microdollars: null, status: 'live' });
+  });
+
+  it('shares a monthly DBA fee cap between token handouts and the broker, before any vendor work', async () => {
+    const cap = price('link_token') + price('broker_fee');
+    const link = await liveGoogle(cap);
+    let modelCalls = 0;
+    env.PROVIDER_FETCH = combineFetchers(async url => {
+      if (!String(url).includes('/publishers/google/')) return null;
+      modelCalls++; return Response.json({ candidates: [] });
+    }, sts.fetcher);
+    const generate = () => call(env, 'POST', '/api/v1/gemini/generate', { auth: 'alice', body: { model: 'gemini-2.5-flash', contents: [], generationConfig: { maxOutputTokens: 10 } } });
+    expect((await token(link.id, 'vertex')).status).toBe(200);
+    expect((await generate()).status).toBe(200);
+    const before = (await call(env, 'GET', '/api/v1/account', { auth: 'alice' })).body.balance_microdollars;
+    t += 2 * 3600000; // Expire the cached vendor token: a refusal must not exchange a fresh one.
+    const exchanges = sts.calls.length;
+    expect(await token(link.id, 'vertex')).toMatchObject({ status: 402, body: { code: 'link_cap_reached', cap_microdollars: cap, spent_microdollars: cap } });
+    expect(await generate()).toMatchObject({ status: 402, body: { code: 'link_cap_reached' } });
+    expect(sts.calls.length).toBe(exchanges);
+    expect(modelCalls).toBe(1);
+    expect((await call(env, 'GET', '/api/v1/account', { auth: 'alice' })).body.balance_microdollars).toBe(before);
+    const listed = (await call(env, 'GET', '/api/v1/links', { auth: 'alice' })).body.items[0];
+    expect(listed).toMatchObject({ status: 'at_limit', monthly_cap_microdollars: cap, spend_month: { calls: 2, link_token: 1, broker_fee: 1, microdollars: cap } });
+    // Checking the vendor again cannot reset spend or bypass the cap.
+    expect((await verify(link.id)).body).toMatchObject({ verified: true, status: 'at_limit', spend_month: { microdollars: cap } });
+    expect((await token(link.id, 'vertex')).status).toBe(402);
+  });
+
+  it('changes caps without resetting spend or vendor health and rolls over at the next UTC month', async () => {
+    const fee = price('link_token');
+    const link = await liveGoogle(fee);
+    expect((await token(link.id, 'vertex')).status).toBe(200);
+    expect((await token(link.id, 'vertex')).body.code).toBe('link_cap_reached');
+    const m = meter(env);
+    expect((await changeCap(link.id, 3 * fee)).body).toMatchObject({ status: 'live', monthly_cap_microdollars: 3 * fee, cost_microdollars: price('trust_change'), spend_month: { calls: 1 } });
+    expect(m.read().doRequests).toBeLessThanOrEqual(OPERATIONS.trust_change.doRequests);
+    expect(m.read().rowWrites).toBeLessThanOrEqual(OPERATIONS.trust_change.rowWrites);
+    expect((await token(link.id, 'vertex')).status).toBe(200);
+    expect((await changeCap(link.id, 1)).body).toMatchObject({ status: 'at_limit', spend_month: { microdollars: 2 * fee } });
+    expect((await token(link.id, 'vertex')).body.code).toBe('link_cap_reached');
+    expect((await changeCap(link.id, null)).body).toMatchObject({ status: 'live', monthly_cap_microdollars: null, spend_month: { calls: 2 } });
+    expect((await changeCap(link.id, fee)).body.status).toBe('at_limit');
+    t = Date.UTC(new Date(t).getUTCFullYear(), new Date(t).getUTCMonth() + 1, 1);
+    expect((await call(env, 'GET', `/api/v1/links/${link.id}`, { auth: 'alice' })).body).toMatchObject({ status: 'live', spend_month: { calls: 0, microdollars: 0 } });
+    expect((await token(link.id, 'vertex')).status).toBe(200);
+    // A cap change cannot revive a link refused by a negative probe.
+    sts.rules.push({ provider: 'google', prefix: 'dba:' });
+    expect((await verify(link.id)).body).toMatchObject({ status: 'refused', spend_month: { calls: 1, microdollars: fee } });
+    expect((await changeCap(link.id, null)).body.status).toBe('refused');
+    expect((await token(link.id, 'vertex')).body.code).toBe('link_not_live');
+    const audit = (await call(env, 'GET', '/api/v1/audit', { auth: 'alice' })).body.items;
+    expect(audit.some(row => row.type === 'link.cap_changed' && row.link === link.id && row.before === 1 && row.after === null)).toBe(true);
+  });
+
+  it('leaves the cap unchanged when the account cannot pay for editing it', async () => {
+    await call(env, 'POST', '/api/v1/dev/deposit', { auth: 'dave', body: { amount_microdollars: price('trust_change') } });
+    const made = (await create({ ...google, monthly_cap_microdollars: 100 }, 'dave')).body;
+    expect((await changeCap(made.id, null, 'dave')).body.code).toBe('insufficient_balance');
+    expect((await call(env, 'GET', `/api/v1/links/${made.id}`, { auth: 'dave' })).body.monthly_cap_microdollars).toBe(100);
+  });
+
+  it('checks account ownership, input, recent sign-in, agent traffic and dry runs on cap changes', async () => {
+    const link = await liveGoogle(100);
+    expect((await changeCap(link.id, 200, 'bob')).status).toBe(404);
+    expect((await changeCap(link.id, -1)).body.code).toBe('invalid_cap');
+    for (const body of [{}, { name: 'renamed' }, { monthly_cap_microdollars: null, target: {} }]) {
+      expect((await call(env, 'PATCH', `/api/v1/links/${link.id}`, { auth: 'alice', body })).body.code).toBe('invalid_request');
+    }
+    const key = (await call(env, 'POST', '/api/v1/keys', { auth: 'alice', body: { name: 'reader', scopes: ['links:read'] } })).body.secret;
+    expect((await changeCap(link.id, 200, `ApiKey ${key}`)).status).toBe(403);
+    const request = new Request(`${ORIGIN}/api/v1/links/${link.id}`, { method: 'PATCH', body: JSON.stringify({ monthly_cap_microdollars: null }) });
+    await expect(links({ params: { id: link.id } }, request, env, { account: 'alice', kind: 'clerk', session: true, factor_age_minutes: 20 })).rejects.toMatchObject({ code: 'reverification_required' });
+    expect((await call(env, 'PATCH', `/api/v1/links/${link.id}`, { auth: 'alice', body: { monthly_cap_microdollars: null }, headers: { 'Signature-Agent': '"https://chatgpt.com"' } })).body.code).toBe('agent_not_allowed');
+    expect((await call(env, 'PATCH', `/api/v1/links/${link.id}?dry_run=1`, { auth: 'alice', body: { monthly_cap_microdollars: null } })).body).toMatchObject({ dry_run: true, price_microdollars: price('trust_change') });
+    expect((await call(env, 'GET', `/api/v1/links/${link.id}`, { auth: 'alice' })).body.monthly_cap_microdollars).toBe(100);
+  });
+
+  it('cannot overspend the last call when vendor exchanges overlap', async () => {
+    const fee = price('link_token');
+    const link = await liveGoogle(fee);
+    t += 2 * 3600000;
+    const entered = Promise.withResolvers(); const releases = [];
+    env.PROVIDER_FETCH = async (url, init) => {
+      if (String(url) === 'https://sts.googleapis.com/v1/token') {
+        const gate = Promise.withResolvers(); releases.push(gate.resolve);
+        if (releases.length === 2) entered.resolve();
+        await gate.promise;
+      }
+      return sts.fetcher(url, init);
+    };
+    const calls = [token(link.id, 'vertex'), token(link.id, 'vertex')];
+    await entered.promise;
+    for (const release of releases) release();
+    const answers = await Promise.all(calls);
+    expect(answers.map(a => a.status).sort()).toEqual([200, 402]);
+    const refused = answers.find(a => a.status === 402);
+    expect(refused.body).toMatchObject({ code: 'link_cap_reached', spent_microdollars: fee });
+    expect(refused.body.access_token).toBeUndefined();
+    expect((await call(env, 'GET', `/api/v1/links/${link.id}`, { auth: 'alice' })).body.spend_month).toMatchObject({ calls: 1, microdollars: fee });
+  });
+
+  it('does not hand out a token after deletion or a lowered cap during its vendor exchange', async () => {
+    for (const change of ['delete', 'lower']) {
+      const link = await liveGoogle(null);
+      t += 2 * 3600000;
+      const entered = Promise.withResolvers(); const release = Promise.withResolvers();
+      env.PROVIDER_FETCH = async (url, init) => {
+        if (String(url) === 'https://sts.googleapis.com/v1/token') { entered.resolve(); await release.promise; }
+        return sts.fetcher(url, init);
+      };
+      const pending = token(link.id, 'vertex');
+      await entered.promise;
+      if (change === 'delete') await call(env, 'DELETE', `/api/v1/links/${link.id}`, { auth: 'alice' });
+      else await changeCap(link.id, 1);
+      const before = (await call(env, 'GET', '/api/v1/account', { auth: 'alice' })).body.balance_microdollars;
+      release.resolve();
+      expect(await pending).toMatchObject({ status: change === 'delete' ? 404 : 402, body: { code: change === 'delete' ? 'not_found' : 'link_cap_reached' } });
+      expect((await call(env, 'GET', '/api/v1/account', { auth: 'alice' })).body.balance_microdollars).toBe(before);
+      env.PROVIDER_FETCH = combineFetchers(sts.fetcher);
+    }
+  });
+
   it('a Google link: shows its setup, verifies with an exact rule, then hands out tokens it caches', async () => {
     const created = await create(google);
     expect(created.status).toBe(200);

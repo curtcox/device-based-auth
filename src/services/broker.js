@@ -165,7 +165,9 @@ export function chooseLink(family, links, asked) {
     assert(serving.includes(link), 'link_cannot_serve', `That link cannot serve ${family} models (it is a ${link.provider} link for ${link.operations.join(', ')}${link.provider === 'google' ? '; Claude on Vertex AI also needs the link\'s project_id and region' : ''})`, 409);
     return link;
   }
-  const live = serving.filter(l => l.status === 'live');
+  // A capped link remains a candidate: it must return its cap refusal, without silently picking
+  // another payer when a second link is present.
+  const live = serving.filter(l => l.status === 'live' || l.status === 'at_limit');
   assert(live.length, 'no_payer', `No live link can pay for ${family} models. Link your ${FAMILIES[family].vendor} organization on the Sites page (operator-paid calls are not offered yet)`, 402, { payers_tried: ['link'] });
   assert(live.length === 1, 'link_required', `More than one link can serve ${family} models; name one in "link"`, 409, { links: live.map(l => l.id) });
   return live[0];

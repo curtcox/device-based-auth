@@ -29,6 +29,7 @@ export const VENDOR_ROUTES = [
   { method: 'GET', path: `${V1}/links`, access: 'links:read', handler: 'links' },
   { method: 'POST', path: `${V1}/links`, access: 'links:write', handler: 'links', billable: 'trust_change', d37: true },
   { method: 'GET', path: `${V1}/links/:id`, access: 'links:read', handler: 'links' },
+  { method: 'PATCH', path: `${V1}/links/:id`, access: 'links:write', handler: 'links', billable: 'trust_change', d37: true },
   { method: 'DELETE', path: `${V1}/links/:id`, access: 'links:write', handler: 'links' },
   { method: 'POST', path: `${V1}/links/:id/verify`, access: 'links:write', handler: 'links' },
   { method: 'POST', path: `${V1}/links/:id/token`, access: 'links:token', handler: 'links', billable: 'link_token', d37: true },

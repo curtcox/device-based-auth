@@ -6,7 +6,7 @@
  * and is not shown here. Link names, targets, errors and snippets are rendered as text only.
  */
 import { api } from './api.js';
-import { h, $, replace, usd, date, copyButton, badge, notice, table, field, dl } from './html.js';
+import { h, $, replace, usd, money, date, copyButton, badge, notice, table, field, dl } from './html.js';
 import { state, enc, flash, errorBox, confirmButton, busy, render } from './dashboard.js';
 
 /** What each provider's link needs (the API's `target` members) and the kinds it can serve. */
@@ -20,9 +20,32 @@ export const LINK_FORMS = Object.freeze({
   openai: { label: 'OpenAI', kinds: ['responses'], fields: [['identity_provider_id', 'Identity provider id', true], ['service_account_id', 'Service account id', true]] }
 });
 
-const STATUS_BADGE = { live: 'ok', verifying: 'pending', needs_attention: 'warn', refused: 'denied' };
+const STATUS_BADGE = { live: 'ok', verifying: 'pending', needs_attention: 'warn', at_limit: 'warn', refused: 'denied' };
 
-/** A link's status as a badge: live, verifying, needs attention or refused. */
+function capField(cap = null) {
+  return h('label', {}, 'Monthly DBA fee cap ($, optional)', h('input', { name: 'cap', type: 'number', min: '0.000001', max: 1000, step: '0.000001', value: cap == null ? '' : String(cap / 1_000_000) }));
+}
+
+const formCap = form => field(form, 'cap') === '' ? null : Math.round(Number(field(form, 'cap')) * 1_000_000);
+
+function capForm(link) {
+  const result = h('div', { role: 'status' });
+  const form = h('form', { class: 'stack' }, capField(link.monthly_cap_microdollars),
+    h('p', { class: 'small muted' }, 'Leave blank for no cap. Changing the cap keeps this month’s spend.'),
+    h('button', { type: 'submit', class: 'secondary small' }, `Save cap for ${money(state.config.prices.trust_change)}`), result);
+  form.addEventListener('submit', event => {
+    event.preventDefault();
+    busy(form, async () => {
+      try {
+        await api(`/api/v1/links/${enc(link.id)}`, { method: 'PATCH', body: { monthly_cap_microdollars: formCap(form) } });
+        flash('success', `Updated the cap for ${link.name}.`); await render();
+      } catch (error) { replace(result, errorBox(error)); }
+    });
+  });
+  return h('details', {}, h('summary', {}, 'Change monthly cap'), form);
+}
+
+/** A link's status as a badge, including its monthly DBA fee limit. */
 export function linkBadge(status) { return badge(STATUS_BADGE[status] || 'warn', String(status).replace(/_/g, ' ')); }
 
 /** One link: state, the vendor's target, this month's DBA fees, setup snippets and actions. */
@@ -34,20 +57,23 @@ export function linkCard(link) {
       ['Provider', `${LINK_FORMS[link.provider]?.label ?? link.provider} · ${link.operations.join(', ')}`],
       ...Object.entries(link.target || {}).map(([k, v]) => [k.replace(/_/g, ' '), h('code', {}, String(v))]),
       ['This month', `${usd(spend.microdollars)} in DBA fees · ${spend.calls} paid ${spend.calls === 1 ? 'call' : 'calls'} (the vendor bills its own usage to you)`],
+      ['Monthly DBA fee cap', link.monthly_cap_microdollars == null ? 'No cap' : money(link.monthly_cap_microdollars)],
       ['Verified', link.verified_at ? date(link.verified_at) : 'not yet'],
       ...(link.probe_due_at ? [['Next check', date(link.probe_due_at)]] : [])
     ]),
+    link.status === 'at_limit' ? notice('warn', 'This link has reached its monthly DBA fee cap. Raise it or wait for the next UTC month. Set vendor usage limits at the vendor too.') : null,
     link.last_error ? notice('warn', h('strong', {}, link.last_error.code, ': '), link.last_error.message) : null,
     h('details', {}, h('summary', {}, 'Setup at the vendor'),
       h('p', { class: 'small' }, 'Issuer ', h('code', {}, link.setup.issuer), ' · subject ', h('code', {}, link.setup.subject), ' · audience ', h('code', {}, link.setup.audience)),
       Object.entries(link.setup.snippets || {}).map(([name, text]) => h('div', { class: 'stack' },
         h('pre', { class: 'code', 'aria-label': name }, text), h('div', { class: 'actions' }, copyButton(`Copy ${name}`, () => text))))),
+    capForm(link),
     h('div', { class: 'actions' },
       h('button', { type: 'button', class: 'secondary small', onclick: async event => {
         await busy(event.currentTarget.parentNode, async () => {
           try {
             const result = await api(`/api/v1/links/${enc(link.id)}/verify`, { method: 'POST', body: {} });
-            flash(result.verified ? 'success' : 'warn', result.verified ? `${link.name} is live.` : `${link.name} is not verified yet${result.last_error ? `: ${result.last_error.message}` : ''}.`);
+            flash(result.verified ? 'success' : 'warn', result.verified ? `${link.name} is verified${result.status === 'at_limit' ? '; its monthly DBA fee cap still applies' : ''}.` : `${link.name} is not verified yet${result.last_error ? `: ${result.last_error.message}` : ''}.`);
           } catch (error) { flash('error', error.message); }
           await render();
         });
@@ -77,6 +103,8 @@ function createForm() {
   const form = h('form', { class: 'stack', id: 'link-form' },
     h('label', {}, 'Provider', provider),
     h('label', {}, 'Link name', h('input', { name: 'name', value: 'My cloud', maxlength: 100, required: true })),
+    capField(),
+    h('p', { class: 'muted small' }, 'The cap counts DBA token and model-call fees each UTC month. Vendor usage is billed separately; set its limits at the vendor.'),
     fields,
     h('div', { class: 'actions' }, h('button', { type: 'submit' }, `Create link for ${usd(state.config.prices.trust_change)}`),
       h('span', { class: 'muted small' }, 'Then paste the setup at the vendor and verify. Anthropic and OpenAI links open as those vendors enable them.')),
@@ -89,7 +117,7 @@ function createForm() {
       const kinds = [...form.querySelectorAll('input[name="kind"]:checked')].map(i => i.value);
       if (!kinds.length) { replace(result, notice('error', 'Choose at least one thing DBA may do with this link.')); return; }
       try {
-        const link = await api('/api/v1/links', { method: 'POST', body: { provider: provider.value, name: field(form, 'name'), kinds, target } });
+        const link = await api('/api/v1/links', { method: 'POST', body: { provider: provider.value, name: field(form, 'name'), kinds, target, monthly_cap_microdollars: formCap(form) } });
         flash('success', `Created ${link.name}. Paste its setup at the vendor, then verify it.`);
         await render();
         $(`#link-${link.id} details`)?.setAttribute('open', '');

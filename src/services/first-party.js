@@ -20,7 +20,7 @@ export const DBA_SCOPES = Object.freeze({
   'networks:read': 'List and read the account\'s named address lists.',
   'networks:write': 'Create, replace and delete named address lists (replacing and deleting need a recent sign-in).',
   'links:read': 'List and read the account\'s provider links (Google, Azure, Anthropic, OpenAI) and their setup.',
-  'links:write': 'Create, verify and delete provider links (creating needs a recent sign-in).',
+  'links:write': 'Create, verify, cap and delete provider links (creating or changing a cap needs a recent sign-in).',
   'links:token': 'Get a short-lived vendor access token through a live provider link, for an operation it allows (paid from the balance).',
   'provenance:sign': 'Get signed provenance statements for content you publish (where it came from, as you say); each is paid from the balance.',
   'models:invoke': 'Call AI models (Claude) through a live provider link, which pays the vendor; the broker fee is paid from the balance. A device grant\'s resources name the models, e.g. claude/claude-haiku-*.',

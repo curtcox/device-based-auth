@@ -396,6 +396,22 @@ Entries from 2026-11-29 (wave 0 and the start of wave 1) are in
   per-operation counters in the link's monthly spend row. Previously each kind's next charge
   dropped the other kind's counter, although the total fees and call count stayed correct.
   An API regression interleaves both operations and checks the single-link and list views.
+- **2026-12-01, link monthly caps (VX2/VX10).** Create links with
+  `monthly_cap_microdollars` (1–1,000,000,000; absent/null: unlimited); change it with
+  `PATCH /api/v1/links/:id` (`links:write`, recent sign-in, `trust_change`, refused to agent
+  browsers). The cap counts DBA token handouts and broker fees together, excluding the one-time
+  trust-change fees and usage billed by the vendor. Check before exchange and again in the charge
+  transaction; concurrent exchanges cannot overspend, and deletion or a lowered cap during an
+  exchange cannot leak the token or charge the account. `link_cap_reached` is 402, free. Spend is
+  preserved on cap edits; `at_limit` is a derived view of a healthy link whose remaining cap
+  cannot fund another call, so a UTC month rollover restores it without an alarm. Verification
+  never resets spend; raising a cap never revives a vendor-refused link. The Provider links page
+  sets, shows, edits and removes caps; OpenAPI documents each link route separately to avoid
+  repeating the whole lifecycle. API tests cover interleaved token/model use, rollover, concurrent
+  exchanges and edits/deletion in flight; browser test covers create/edit/remove; measured cap
+  edits fit `trust_change`, including month rollover and later compaction. **Left:** link lifecycle
+  J7 events (`<vendor>.link_failed`/`.link_limited`); vendor usage and vendor-side budget signals
+  are not counted by these DBA fee caps.
 - **Next (VX7)**: G6 roster adapters (wave 2). **Next (VX6/AN10, VX8)**: live round trips with
   Claude (EMA, the gateway); validating the plugin builds with each vendor's tools.
 - **Next (other)**: a live round trip with Claude; a live `setup-dba` run.

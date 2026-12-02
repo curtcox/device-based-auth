@@ -6289,7 +6289,7 @@
 		"/api/v1/links": {
 			"get": {
 				"operationId": "get_api_v1_links",
-				"summary": "Provider links (VX2): your Google project, Azure tenant, Anthropic or OpenAI organization trusting DBA's workload issuer for one exact subject, so sites can get short-lived vendor tokens without any stored key. GET lists links (or one, with setup.issuer, setup.subject, setup.audience and ready setup.snippets); POST { provider: google|microsoft|anthropic|openai, name, kinds?, operations?, target } creates one (recent sign-in; trust_change price); POST …/verify exchanges a token, makes a harmless vendor call and runs the negative probe (a random subject must be refused, else the link is refused), free; POST …/token { operation } returns { access_token, expires_in } for an operation the link allows (link_token price, cached for the token's life); DELETE stops minting at once. Anthropic and OpenAI links are behind flags until their live checks. Prices are D37 family prices (503 prices_pending only if the d37_prices flag is turned off). Each link carries spend_month { month, microdollars, calls, link_token, broker_fee }: DBA's own fees on it this UTC month (the vendor bills its usage to you).",
+				"summary": "Read provider links (VX2): Google, Azure, Anthropic or OpenAI, with setup { issuer, subject, audience, alg, snippets }, status, monthly_cap_microdollars and spend_month { month, microdollars, calls, link_token, broker_fee }. The spend is DBA token and broker fees this UTC month; vendor usage is separate. A healthy link shows at_limit when its remaining cap cannot cover a call; a new UTC month restores it automatically. GET /links lists items; GET /links/{id} reads one.",
 				"x-access": "links:read",
 				"responses": {
 					"200": {
@@ -6324,7 +6324,7 @@
 			},
 			"post": {
 				"operationId": "post_api_v1_links",
-				"summary": "Provider links (VX2): your Google project, Azure tenant, Anthropic or OpenAI organization trusting DBA's workload issuer for one exact subject, so sites can get short-lived vendor tokens without any stored key. GET lists links (or one, with setup.issuer, setup.subject, setup.audience and ready setup.snippets); POST { provider: google|microsoft|anthropic|openai, name, kinds?, operations?, target } creates one (recent sign-in; trust_change price); POST …/verify exchanges a token, makes a harmless vendor call and runs the negative probe (a random subject must be refused, else the link is refused), free; POST …/token { operation } returns { access_token, expires_in } for an operation the link allows (link_token price, cached for the token's life); DELETE stops minting at once. Anthropic and OpenAI links are behind flags until their live checks. Prices are D37 family prices (503 prices_pending only if the d37_prices flag is turned off). Each link carries spend_month { month, microdollars, calls, link_token, broker_fee }: DBA's own fees on it this UTC month (the vendor bills its usage to you).",
+				"summary": "Create a provider link: { provider: google|microsoft|anthropic|openai, name, kinds?, operations?, target, monthly_cap_microdollars? }. Your vendor trusts DBA's workload issuer for one exact subject; no stored vendor key. Returns setup snippets, then POST /links/{id}/verify. Needs recent sign-in; trust_change price. The optional cap is 1–1,000,000,000 microdollars of DBA token and broker fees each UTC month; absent/null: unlimited. Vendor usage is separate. Anthropic/OpenAI require their feature flags. D37-priced (503 prices_pending if d37_prices is off).",
 				"x-access": "links:write",
 				"parameters": [
 					{
@@ -6387,6 +6387,15 @@
 										"type": "string",
 										"maxLength": 100
 									},
+									"monthly_cap_microdollars": {
+										"type": [
+											"integer",
+											"null"
+										],
+										"minimum": 1,
+										"maximum": 1000000000,
+										"description": "Monthly DBA token and broker fee cap (UTC); null or absent: unlimited. Vendor usage is separate. PATCH changes only this field, without resetting spend."
+									},
 									"kinds": {
 										"type": "array",
 										"items": {
@@ -6418,7 +6427,7 @@
 		"/api/v1/links/{id}": {
 			"get": {
 				"operationId": "get_api_v1_links_id",
-				"summary": "Provider links (VX2): your Google project, Azure tenant, Anthropic or OpenAI organization trusting DBA's workload issuer for one exact subject, so sites can get short-lived vendor tokens without any stored key. GET lists links (or one, with setup.issuer, setup.subject, setup.audience and ready setup.snippets); POST { provider: google|microsoft|anthropic|openai, name, kinds?, operations?, target } creates one (recent sign-in; trust_change price); POST …/verify exchanges a token, makes a harmless vendor call and runs the negative probe (a random subject must be refused, else the link is refused), free; POST …/token { operation } returns { access_token, expires_in } for an operation the link allows (link_token price, cached for the token's life); DELETE stops minting at once. Anthropic and OpenAI links are behind flags until their live checks. Prices are D37 family prices (503 prices_pending only if the d37_prices flag is turned off). Each link carries spend_month { month, microdollars, calls, link_token, broker_fee }: DBA's own fees on it this UTC month (the vendor bills its usage to you).",
+				"summary": "Read provider links (VX2): Google, Azure, Anthropic or OpenAI, with setup { issuer, subject, audience, alg, snippets }, status, monthly_cap_microdollars and spend_month { month, microdollars, calls, link_token, broker_fee }. The spend is DBA token and broker fees this UTC month; vendor usage is separate. A healthy link shows at_limit when its remaining cap cannot cover a call; a new UTC month restores it automatically. GET /links lists items; GET /links/{id} reads one.",
 				"x-access": "links:read",
 				"parameters": [
 					{
@@ -6461,9 +6470,118 @@
 				},
 				"description": "Requires scope `links:read` (API key), a signed-in session, or a device credential with `dba:links:read`."
 			},
+			"patch": {
+				"operationId": "patch_api_v1_links_id",
+				"summary": "Change only this link's monthly DBA fee cap: { monthly_cap_microdollars } (1–1,000,000,000; null removes it). Needs recent sign-in; trust_change price. Preserves current spend and vendor health. Token and broker calls share the cap, checked atomically with charging; link_cap_reached (402) refuses without a charge. Vendor usage needs vendor-side limits. Agent browsers are refused.",
+				"x-access": "links:write",
+				"parameters": [
+					{
+						"name": "id",
+						"in": "path",
+						"required": true,
+						"schema": {
+							"type": "string"
+						}
+					},
+					{
+						"name": "dry_run",
+						"in": "query",
+						"schema": {
+							"enum": [
+								"1"
+							]
+						},
+						"description": "1: only quote the price (op trust_change) and, for callers with account:read, the balance and whether it suffices. Nothing else happens."
+					}
+				],
+				"responses": {
+					"200": {
+						"$ref": "#/components/responses/Billed"
+					},
+					"400": {
+						"$ref": "#/components/responses/E400"
+					},
+					"401": {
+						"$ref": "#/components/responses/E401"
+					},
+					"402": {
+						"$ref": "#/components/responses/E402"
+					},
+					"403": {
+						"$ref": "#/components/responses/E403"
+					},
+					"404": {
+						"$ref": "#/components/responses/E404"
+					},
+					"409": {
+						"$ref": "#/components/responses/E409"
+					},
+					"429": {
+						"$ref": "#/components/responses/E429"
+					},
+					"503": {
+						"$ref": "#/components/responses/E503"
+					}
+				},
+				"description": "Requires scope `links:write` (API key), a signed-in session, or a device credential with `dba:links:write`.",
+				"requestBody": {
+					"required": true,
+					"content": {
+						"application/json": {
+							"schema": {
+								"type": "object",
+								"properties": {
+									"provider": {
+										"enum": [
+											"google",
+											"microsoft",
+											"anthropic",
+											"openai"
+										]
+									},
+									"name": {
+										"type": "string",
+										"maxLength": 100
+									},
+									"monthly_cap_microdollars": {
+										"type": [
+											"integer",
+											"null"
+										],
+										"minimum": 1,
+										"maximum": 1000000000,
+										"description": "Monthly DBA token and broker fee cap (UTC); null or absent: unlimited. Vendor usage is separate. PATCH changes only this field, without resetting spend."
+									},
+									"kinds": {
+										"type": "array",
+										"items": {
+											"type": "string"
+										}
+									},
+									"operations": {
+										"type": "array",
+										"items": {
+											"type": "string"
+										}
+									},
+									"target": {
+										"type": "object",
+										"description": "google: { project_number, pool_id, provider_id, service_account?, project_id?, region? }; microsoft: { tenant_id, client_id, subscription_id? }; anthropic: { organization_id, workspace_id? }; openai: { identity_provider_id, service_account_id }."
+									},
+									"operation": {
+										"type": "string",
+										"description": "POST …/token: the operation to get a token for."
+									}
+								}
+							}
+						}
+					}
+				},
+				"x-billable": "trust_change"
+			},
 			"delete": {
 				"operationId": "delete_api_v1_links_id",
-				"summary": "Provider links (VX2): your Google project, Azure tenant, Anthropic or OpenAI organization trusting DBA's workload issuer for one exact subject, so sites can get short-lived vendor tokens without any stored key. GET lists links (or one, with setup.issuer, setup.subject, setup.audience and ready setup.snippets); POST { provider: google|microsoft|anthropic|openai, name, kinds?, operations?, target } creates one (recent sign-in; trust_change price); POST …/verify exchanges a token, makes a harmless vendor call and runs the negative probe (a random subject must be refused, else the link is refused), free; POST …/token { operation } returns { access_token, expires_in } for an operation the link allows (link_token price, cached for the token's life); DELETE stops minting at once. Anthropic and OpenAI links are behind flags until their live checks. Prices are D37 family prices (503 prices_pending only if the d37_prices flag is turned off). Each link carries spend_month { month, microdollars, calls, link_token, broker_fee }: DBA's own fees on it this UTC month (the vendor bills its usage to you).",
+				"summary": "Delete a provider link and stop token handouts and broker calls through it immediately. Remove its trust rule at the vendor too; already issued vendor tokens live until they expire.",
 				"x-access": "links:write",
 				"parameters": [
 					{
@@ -6510,7 +6628,7 @@
 		"/api/v1/links/{id}/verify": {
 			"post": {
 				"operationId": "post_api_v1_links_id_verify",
-				"summary": "Provider links (VX2): your Google project, Azure tenant, Anthropic or OpenAI organization trusting DBA's workload issuer for one exact subject, so sites can get short-lived vendor tokens without any stored key. GET lists links (or one, with setup.issuer, setup.subject, setup.audience and ready setup.snippets); POST { provider: google|microsoft|anthropic|openai, name, kinds?, operations?, target } creates one (recent sign-in; trust_change price); POST …/verify exchanges a token, makes a harmless vendor call and runs the negative probe (a random subject must be refused, else the link is refused), free; POST …/token { operation } returns { access_token, expires_in } for an operation the link allows (link_token price, cached for the token's life); DELETE stops minting at once. Anthropic and OpenAI links are behind flags until their live checks. Prices are D37 family prices (503 prices_pending only if the d37_prices flag is turned off). Each link carries spend_month { month, microdollars, calls, link_token, broker_fee }: DBA's own fees on it this UTC month (the vendor bills its usage to you).",
+				"summary": "Verify a provider link: exchange a workload JWT for its exact subject, make a harmless vendor call, then probe a random subject (which must be refused). Free. Overbroad rules are refused; Google, Anthropic and OpenAI are probed weekly. Verification never resets the monthly DBA fee spend or cap.",
 				"x-access": "links:write",
 				"parameters": [
 					{
@@ -6571,6 +6689,15 @@
 										"type": "string",
 										"maxLength": 100
 									},
+									"monthly_cap_microdollars": {
+										"type": [
+											"integer",
+											"null"
+										],
+										"minimum": 1,
+										"maximum": 1000000000,
+										"description": "Monthly DBA token and broker fee cap (UTC); null or absent: unlimited. Vendor usage is separate. PATCH changes only this field, without resetting spend."
+									},
 									"kinds": {
 										"type": "array",
 										"items": {
@@ -6601,7 +6728,7 @@
 		"/api/v1/links/{id}/token": {
 			"post": {
 				"operationId": "post_api_v1_links_id_token",
-				"summary": "Provider links (VX2): your Google project, Azure tenant, Anthropic or OpenAI organization trusting DBA's workload issuer for one exact subject, so sites can get short-lived vendor tokens without any stored key. GET lists links (or one, with setup.issuer, setup.subject, setup.audience and ready setup.snippets); POST { provider: google|microsoft|anthropic|openai, name, kinds?, operations?, target } creates one (recent sign-in; trust_change price); POST …/verify exchanges a token, makes a harmless vendor call and runs the negative probe (a random subject must be refused, else the link is refused), free; POST …/token { operation } returns { access_token, expires_in } for an operation the link allows (link_token price, cached for the token's life); DELETE stops minting at once. Anthropic and OpenAI links are behind flags until their live checks. Prices are D37 family prices (503 prices_pending only if the d37_prices flag is turned off). Each link carries spend_month { month, microdollars, calls, link_token, broker_fee }: DBA's own fees on it this UTC month (the vendor bills its usage to you).",
+				"summary": "Get a short-lived vendor token for one operation this link allows: { operation } → { access_token, token_type, expires_in, provider, operation, link, cost_microdollars }. Needs a live link; cached for its lifetime. Charges link_token within the link's monthly DBA fee cap (link_cap_reached, 402). The cap is checked before exchange and again with the charge. D37-priced (503 prices_pending if d37_prices is off).",
 				"x-access": "links:token",
 				"parameters": [
 					{
@@ -6671,6 +6798,15 @@
 									"name": {
 										"type": "string",
 										"maxLength": 100
+									},
+									"monthly_cap_microdollars": {
+										"type": [
+											"integer",
+											"null"
+										],
+										"minimum": 1,
+										"maximum": 1000000000,
+										"description": "Monthly DBA token and broker fee cap (UTC); null or absent: unlimited. Vendor usage is separate. PATCH changes only this field, without resetting spend."
 									},
 									"kinds": {
 										"type": "array",

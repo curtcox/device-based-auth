@@ -117,6 +117,11 @@ Built once from AN6/OA6/MS2/GO2:
 - **Link record** in AccountDO: `{ id, provider, kinds[], target (org/project/tenant/pool ids),
   allowed operations, monthly cap, status: verifying | live | needs_attention | at_limit |
   refused, verified_at, probed_at }`.
+- **Monthly cap**: `monthly_cap_microdollars` counts DBA token and broker fees together in each
+  UTC month (absent/null: unlimited); set vendor usage limits at the vendor separately.
+  `PATCH /api/v1/links/<id>` changes the cap without resetting spend (recent sign-in,
+  `trust_change`). Cap refusals are free 402 `link_cap_reached`; a healthy capped link shows
+  `at_limit` until its cap is raised or the UTC month rolls over.
 - **Lifecycle**, one state machine: create → show issuer/audience/subject and vendor setup
   snippets (adapter: Console steps, OpenAI dashboard steps, `az`/Bicep, `gcloud`/Terraform) →
   verify (exchange plus a harmless call; adapter supplies the call and a retry window, 15 minutes

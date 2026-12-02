@@ -186,6 +186,8 @@ describe('model broker (VX10)', () => {
   it('chooses links and cleans bodies as pure functions', () => {
     const l = (id, status = 'live', provider = 'anthropic', operations = ['messages']) => ({ id, status, provider, operations });
     expect(chooseLink('claude', [l('a', 'verifying'), l('b')]).id).toBe('b');
+    expect(chooseLink('claude', [l('a', 'at_limit')]).id).toBe('a');
+    expect(() => chooseLink('claude', [l('a', 'at_limit'), l('b')])).toThrow(/More than one link/);
     expect(() => chooseLink('claude', [l('g', 'live', 'google', ['vertex'])], 'g')).toThrow(/cannot serve/);
     expect(cleanBrokerRequest('claude', { ...message, link: 'lnk_0123456789ABCDEF' })).toMatchObject({ link: 'lnk_0123456789ABCDEF', body: message });
   });
