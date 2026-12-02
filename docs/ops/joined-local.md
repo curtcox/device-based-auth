@@ -54,6 +54,9 @@ Run `npm run test:joined` to start the stack, execute
 revisions and runs this command. The sample verifies actual OIDC links, public discovery,
 four account summaries, a scoped joined-read key, cache behavior, exactly 1¢ per real Hashbin
 refresh, and disabling consent. It also verifies that fictional summaries are disabled.
+When a scenario starts using a newer sibling feature, update that sibling's full commit pin in
+`.github/workflows/ci.yml` to the clean revision used locally. The launcher uses your local
+checkouts, so a passing local run alone does not establish that older CI pins support the scenario.
 
 The launcher then runs [`joined-jobs.mjs`](../samples/joined-jobs.mjs): a real Cronly job's
 server enrollment, pinned owner approval, paid Hashbin upload and topic-scoped Subetha publish,

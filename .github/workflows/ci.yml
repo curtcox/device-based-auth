@@ -51,12 +51,12 @@ jobs:
       - uses: actions/checkout@v4
         with:
           repository: curtcox/hashbin.org
-          ref: 5094a6feb2bd102ed1f71bdd3a3e85c3ef2022f7
+          ref: 305b231426a0a788f27d5f376c3519e670b1ed08
           path: hashbin.org
       - uses: actions/checkout@v4
         with:
           repository: curtcox/cronly
-          ref: 9cd2cfda11edd5feb3555d669c384ee8c607e2f0
+          ref: c3dac8840f6f8d3cffb920bd9951e06e638d3e0b
           path: cronly
       - uses: actions/checkout@v4
         with:

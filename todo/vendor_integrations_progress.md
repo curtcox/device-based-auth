@@ -282,3 +282,11 @@ Entries from 2026-11-29 (wave 0 and the start of wave 1) are in
   adds it (build, 28 site tests and its CI pass), and DBA now pins that full revision, also
   including the prior ingest-type fix. **Left:** live Apps Script execution and ID-token refresh
   checks, then a published, versioned library script id; production remains flagged off.
+
+- **2026-12-02, joined CI pins caught up with the existing scenarios (VX14).** Once the Subetha
+  docs build was repaired, CI reached an older Hashbin pin with no provenance route (404); its
+  Cronly pin also predated the webhook-finished sessions scenario. The pins now match the clean,
+  published revisions used by the passing local four-Worker suite: Hashbin `305b231` (provenance
+  and automatic publish steps), Cronly `c3dac88` (agent_session result mode), Subetha `3997251`
+  (ingest type tags and docs navigation fix). The local-stack runbook now says to update pins in
+  the same change as a scenario that requires newer sibling features.
