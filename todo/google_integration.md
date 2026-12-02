@@ -375,7 +375,11 @@ One add-on on the HTTP runtime, served by DBA at `workspace.devicebasedauth.org`
   **Exchange built 2026-12-02:** `match: { apps_script_client_id, subject }` pins the script's
   audience and effective user's immutable `sub` (and `azp`, when present); `wl.google` names both.
   It reuses the bearer form and price; `google_apps_script_workloads` stays off in production
-  until a live Google check. The Apps Script library and live check are still to do.
+  until a live Google check. Library source [packages/apps-script](../packages/apps-script/README.md)
+  and the notification example are built and CI-executed against DBA and Subetha; library
+  publication and the live Google check are left. The helper preserves single-use exchange:
+  repeated Google ID tokens reuse the saved DBA token until expiry, then fail until Google
+  provides a fresh ID token (no automatic retry of writes).
 - **Sheets functions** in the add-on: `=HASHBIN_URL(alias)`, `=CRONLY_NEXT_RUN(job)` for public
   data only (custom functions run without the user's authorization).
 - **AppSheet**: "Call a webhook" tasks reach the sites with a narrow `dbag_` key (AN5); the guide

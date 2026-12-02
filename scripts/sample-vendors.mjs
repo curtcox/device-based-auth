@@ -14,6 +14,8 @@ import { fakeSts } from '../test-utils/fakes/sts.js';
 const GITHUB_ISSUER = 'https://token.actions.githubusercontent.com';
 /** The repository the fake runner runs in (numeric ids, as GitHub's default environment has them). */
 export const SAMPLE_REPOSITORY = { id: '712345678', owner_id: '1234567', name: 'sample-org/site', ref: 'refs/heads/main' };
+/** A test Apps Script project and its effective user; this fake token is reused between calls. */
+export const SAMPLE_SCRIPT = { client_id: '123456789012-samplescript.apps.googleusercontent.com', subject: '104857600000000000001' };
 
 // Chat services' incoming-webhook hosts (subetha's chat formats); deliveries are recorded in `chat`.
 const CHAT_HOST = /^(chat\.googleapis\.com|[a-z0-9.-]+\.(logic\.azure\.com|environment\.api\.powerplatform\.com))$/;
@@ -26,8 +28,10 @@ const CHAT_HOST = /^(chat\.googleapis\.com|[a-z0-9.-]+\.(logic\.azure\.com|envir
  */
 export async function startSampleVendors({ dbaOrigin, documents = {} }) {
   const github = await fakeOidcIssuer({ issuer: GITHUB_ISSUER });
+  const google = await fakeOidcIssuer({ issuer: 'https://accounts.google.com' });
+  const scriptToken = await google.token({ aud: SAMPLE_SCRIPT.client_id, azp: SAMPLE_SCRIPT.client_id, sub: SAMPLE_SCRIPT.subject, jti: undefined }, { lifetime: 3600 });
   const sts = fakeSts({ issuer: `${dbaOrigin}/workload`, jwks: async () => (await fetch(`${dbaOrigin}/workload/jwks.json`)).json() });
-  const vendors = combineFetchers(github.fetcher, sts.fetcher);
+  const vendors = combineFetchers(github.fetcher, google.fetcher, sts.fetcher);
   const runnerToken = crypto.randomUUID();
   let runs = 0;
   const chat = [];
@@ -39,6 +43,7 @@ export async function startSampleVendors({ dbaOrigin, documents = {} }) {
     try {
       const url = new URL(req.url, 'http://fake');
       const chunks = []; for await (const chunk of req) chunks.push(chunk);
+      if (url.pathname === '/_sample/apps-script-token') return send(res, 200, { token: scriptToken, ...SAMPLE_SCRIPT });
       // The runner's token request endpoint (what ACTIONS_ID_TOKEN_REQUEST_URL points at).
       if (url.pathname === '/actions/id-token') {
         if (req.headers.authorization !== `Bearer ${runnerToken}`) return send(res, 401, { message: 'bad runner token' });

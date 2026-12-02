@@ -160,12 +160,20 @@ now.
   token (spec/credential.md §6c). Call that site with the returned bearer token; keep the token
   only until its expiry. Exchange the same Google token again, then try as another user and from
   another script. Delete the policy when finished.
+  Use [the library setup](../../packages/apps-script/README.md) and
+  [notification example](../samples/apps-script.js) to check `DBA.fetch` on Google as well: two
+  calls within five minutes must reuse one DBA token and charge one exchange. Repeat after five
+  minutes and inspect whether Google supplies a fresh ID token. Confirm the user-property store
+  and caller-script cache boundary with two scripts and two effective users. Library publication
+  (a versioned script id) follows this check; it has only run in the CI service shim so far.
 - **Expect:** one `workload_exchange` fee, a token for just the selected site lasting ≤ 300 s,
   and `wl.google` naming the client and user. The replay is 409 `token_replayed`; wrong users and
   clients are refused without charge. Deleting the policy revokes its bearer record.
 - **Settles:** Google's actual `aud`/`azp` shape and reuse of ID tokens; a repeated Google token
-  must reuse the cached DBA token, never cause repeated paid exchanges. Only then make the flag
-  default on. This is workload delegation from a policy, separate from add-on connector exchange.
+  must reuse the cached DBA token, never cause repeated paid exchanges. An unchanged Google token
+  after DBA-token expiry answers `google_token_reused` locally; this is a limitation for frequent
+  triggers, not a retry instruction. Decide whether that behavior is adequate before making the
+  flag default on. This is workload delegation from a policy, separate from add-on connector exchange.
 
 ## 3. Owner-only and later
 

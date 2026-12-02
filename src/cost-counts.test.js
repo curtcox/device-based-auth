@@ -4,6 +4,8 @@ import { inspectCredential, createProof, signJws, sha256b64u, b64u } from '../pa
 import { OPERATIONS } from './utils/cost-policy.js';
 import { joinedSummary } from '../test-utils/joined.js';
 import { hotp } from './services/totp.js';
+import { fakeOidcIssuer, combineFetchers } from '../test-utils/fakes/oidc-issuer.js';
+import { clearIssuerKeys } from './services/oidc-keys.js';
 
 // The worst cases in src/utils/cost-policy.js are what prices are floored on (AGENTS.md: every
 // price must pass the price-floor test). These tests measure what the code really does, so a
@@ -39,6 +41,16 @@ describe.each([15, 31])('cost policy matches the code (starting January %i)', da
     expect(got.rowWrites + later.rowWrites, `${op} rows written`).toBeLessThanOrEqual(OPERATIONS[op].rowWrites);
   };
   const later = (doRequests, rowWrites) => ({ doRequests, rowWrites });
+  it('Apps Script bearer exchanges fit workload_exchange across day/month rollover (B17 GO9)', async () => {
+    clearIssuerKeys();
+    const google = await fakeOidcIssuer({ issuer: 'https://accounts.google.com' });
+    env.PROVIDER_FETCH = combineFetchers(google.fetcher);
+    const client = '123456789012.apps.googleusercontent.com'; const sub = '104857600000000000001';
+    const policy = await call(env, 'POST', '/api/v1/workload/trust-policies', { auth: 'alice', body: { kind: 'google', name: 'Script', match: { apps_script_client_id: client, subject: sub }, aud: ['subetha.us'], grants: [{ actions: ['subetha:publish'] }], bearer_allowed: true } });
+    const got = await measured(async () => call(env, 'POST', '/api/v1/workload/token', { body: { grant_type: 'urn:ietf:params:oauth:grant-type:token-exchange', subject_token_type: 'urn:ietf:params:oauth:token-type:id_token', requested_token_type: 'urn:ietf:params:oauth:token-type:access_token', policy: policy.body.id, subject_token: await google.token({ aud: client, sub, jti: undefined }) } }));
+    expect(got.result.status).toBe(200);
+    within('workload_exchange', got, later(0, 2));
+  });
   // A request that does two priced things (a decision that opens a gate request) fits their sum.
   const withinSum = (ops, got, after = { doRequests: 0, rowWrites: 0 }) => {
     const sum = key => ops.reduce((n, op) => n + OPERATIONS[op][key], 0);

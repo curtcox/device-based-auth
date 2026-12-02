@@ -1,6 +1,6 @@
 # Vendor integrations: shared foundations and combined order (plan)
 
-Status: **wave 0 in progress** (STATUS B17; decision D36, prices D37; progress in §9). Written 2026-11-29 to be picked up
+Status: **wave 1 in progress** (wave 0 built; STATUS B17; decision D36, prices D37; progress in §9). Written 2026-11-29 to be picked up
 cold. It combines the five vendor plans into one programme:
 [github_integration.md](github_integration.md) (B12, GH1–GH9),
 [anthropic_integration.md](anthropic_integration.md) (B13, AN1–AN12),

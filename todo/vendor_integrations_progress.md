@@ -261,3 +261,24 @@ Entries from 2026-11-29 (wave 0 and the start of wave 1) are in
   service accounts available. Integration tests verify fees, existing cost bounds, revocation,
   no-jti replay and cross-script isolation. **Next:** the Apps Script `DBA.fetch` library with
   token caching and a CI-executed example, then the live check; no operator registration needed.
+
+- **2026-12-02, Apps Script `DBA.fetch` source and executable notification (GO9, VX5/VX14).**
+  `packages/apps-script/` has the library source, manifest and setup notes. `fetch(url, options)`
+  adds the bearer exchange to UrlFetchApp, taking `dba: { policy }` and deriving the audience from
+  an exact HTTPS sibling hostname. It supplies Authorization, disables redirects, requires HTTPS
+  certificate validation and never retries site writes. A user lock serializes exchanges;
+  UserProperties keeps the short-lived result (CacheService can evict early), keyed by caller
+  script id, effective user's sub, client id, policy and site, because library properties are
+  shared across including scripts. The raw Google ID token is not saved. Strict replay protection
+  is preserved: after DBA-token expiry, an unchanged Google token raises `google_token_reused`
+  until Google replaces it. This limits frequent triggers and cross-site calls; the live check
+  must settle its suitability before the production flag defaults on. The service shim executes
+  the actual library and `docs/samples/apps-script.js`; `joined-apps-script.mjs`, in
+  `npm run test:joined`, proves two Subetha notifications with one paid exchange, topic isolation
+  and policy revocation after the real verifier's status cache expires. Cost-count tests include
+  day/month rollover within the existing workload_exchange counts. The root suite passes 1,346
+  tests; lint and file sizes pass. **CI dependency:** the previously pinned Subetha build failed
+  because `docs/transforms.md` was missing from its navigation; owner-approved Subetha `3997251`
+  adds it (build, 28 site tests and its CI pass), and DBA now pins that full revision, also
+  including the prior ingest-type fix. **Left:** live Apps Script execution and ID-token refresh
+  checks, then a published, versioned library script id; production remains flagged off.

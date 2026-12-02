@@ -15,6 +15,8 @@ Keep these repositories beside this checkout, and install their dependencies fir
 
 Set `HASHBIN_DIR`, `CRONLY_DIR` or `SUBETHA_DIR` to use other checkout locations. Dependencies
 are never downloaded by the launcher. Node 22 or newer is required.
+The Apps Script example also needs `curl`, to model Google's synchronous UrlFetchApp while the
+local Workers and fake Google issuer continue running in separate processes.
 
 | Worker | Default URL |
 |---|---|
@@ -107,6 +109,14 @@ metadata documents, Teams Workflows and Google Chat webhook receivers) and passe
   other two connect without a screen), `tools/list` on each site's own `/mcp`, a Hashbin token
   refused at Cronly, one gateway consent whose `/mcp/all` calls reach each real site, and DBA's own
   `/mcp`.
+
+[`joined-apps-script.mjs`](../samples/joined-apps-script.mjs) executes the actual
+[Apps Script library](../../packages/apps-script/README.md) and notification example against
+DBA and Subetha. Google's ID token and Apps Script host services are fake. A policy pins the
+script client id and effective user; two notifications reach the real topic with one paid
+exchange, an out-of-grant publish is refused, and deleting the policy ends the saved bearer token
+once Subetha's normal status-list cache expires. This does not validate Google's hosted runtime
+or ID-token refresh behavior; those remain in the vendor live-check runbook.
 
 Withdrawing a compromised key is not covered: verifiers keep trusting it until their JWKS cache
 expires (up to an hour; `docs/ops/issuer-key-compromise.md`).
