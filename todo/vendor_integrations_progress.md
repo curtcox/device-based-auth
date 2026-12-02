@@ -386,3 +386,27 @@ Earlier entries: [2026-11-29](vendor_integrations_progress_2026-11-29.md) (wave 
   - Verified end-to-end in `src/github-routes-membership.test.js` (JS, Python, Go, lint and file
     sizes clean). **Next:** Microsoft Graph (`MS1`) and Google Workspace (`GO1`) VX3 adapters on
     the same `ProviderDO` + `core.js` framework.
+
+- **2026-12-02, VX3 Microsoft Graph (MS1) and Google Workspace (GO1) adapters + VX14 fakes (B15 MS1, B16 GO1, B17 VX3/VX14).**
+  Extended the shared VX3 core (`src/providers/platform/core.js`, split pure grant-evaluation helpers
+  into `src/providers/platform/access.js`) for user-refresh-token adapters (`usesUserRefresh: true`),
+  and added both remaining VX3 operator-app adapters behind their off-by-default flags:
+  - **Microsoft Graph (`src/providers/platform/microsoft.js`, flag `microsoft_operator_app`):**
+    `GET /api/v1/microsoft/install`, `GET|POST|DELETE /api/v1/microsoft/installations`, `POST /api/v1/microsoft/token`,
+    `GET|POST|PUT|PATCH|DELETE /api/v1/microsoft/proxy/*path`. Entra v2.0 OAuth code exchange +
+    scope-narrowed refresh-token rotation, `work` vs `personal` (MSA tenant) account-kind features,
+    `*.ReadWrite` dominating `*.Read`, refusal of proxy-only grants on `/token`
+    (`microsoft_grant_too_narrow_for_token`), fine-grained Graph proxy matching (Mail, Calendar,
+    Drive path globs, Excel tables, SharePoint lists, Teams channels/chats, To Do, Directory), ETag
+    `304` cache and `Retry-After` backoff; reusable fake `test-utils/fakes/graph.js`.
+  - **Google Workspace (`src/providers/platform/google.js`, flag `google_operator_client`):**
+    `GET /api/v1/google/install`, `GET|POST|DELETE /api/v1/google/installations`, `POST /api/v1/google/token`,
+    `GET|POST|PUT|PATCH|DELETE /api/v1/google/proxy/*path`. Google OAuth 2.0 code/refresh exchange
+    + `oauth2.googleapis.com/revoke` on disconnect, `workspace` (`hd`) vs `personal` account-kind
+    features, refusal of proxy-only grants on `/token` (`google_grant_too_narrow_for_token`),
+    multi-host allow-listed proxy matching across Gmail, Calendar, Drive, Sheets (with A1 ranges),
+    Docs, Slides, Tasks, Forms and Chat; reusable fake `test-utils/fakes/google.js`.
+  - Protected Microsoft and Google connect/disconnect routes in `SENSITIVE_ROUTES` (`agent-traffic.js`),
+    regenerated OpenAPI and `llms-full.txt`, and verified end-to-end in
+    `src/microsoft-google-platform.test.js`. **Next:** VX10 operator-paid broker tiers or check in
+    with the owner on live vendor registrations (`D23`, `D26`, `D29`, `D32`, `D35`).

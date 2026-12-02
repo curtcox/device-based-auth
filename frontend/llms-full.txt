@@ -309,6 +309,26 @@ Access: PUBLIC needs nothing; SESSION is the dashboard (Clerk session or a DBA b
 - `PATCH /api/v1/github/proxy/{path}` (authenticated): See `GET /api/v1/github/proxy/{path}`.
 - `DELETE /api/v1/github/proxy/{path}` (authenticated): See `GET /api/v1/github/proxy/{path}`.
 - `POST /api/v1/github/webhook` (public): VX3 signed vendor lifecycle webhook (HMAC-SHA256): updates installation repositories, handles suspend/unsuspend/uninstall and revokes handed-out tokens.
+- `GET /api/v1/microsoft/install` (session): See `GET /api/v1/github/install`.
+- `GET /api/v1/microsoft/installations` (session): See `GET /api/v1/github/installations`.
+- `POST /api/v1/microsoft/installations` (session): See `GET /api/v1/github/installations`.
+- `DELETE /api/v1/microsoft/installations/{id}` (session): See `GET /api/v1/github/installations`.
+- `POST /api/v1/microsoft/token` (authenticated): See `POST /api/v1/github/token`.
+- `GET /api/v1/microsoft/proxy/{path}` (authenticated): See `GET /api/v1/github/proxy/{path}`.
+- `POST /api/v1/microsoft/proxy/{path}` (authenticated): See `GET /api/v1/github/proxy/{path}`.
+- `PUT /api/v1/microsoft/proxy/{path}` (authenticated): See `GET /api/v1/github/proxy/{path}`.
+- `PATCH /api/v1/microsoft/proxy/{path}` (authenticated): See `GET /api/v1/github/proxy/{path}`.
+- `DELETE /api/v1/microsoft/proxy/{path}` (authenticated): See `GET /api/v1/github/proxy/{path}`.
+- `GET /api/v1/google/install` (session): See `GET /api/v1/github/install`.
+- `GET /api/v1/google/installations` (session): See `GET /api/v1/github/installations`.
+- `POST /api/v1/google/installations` (session): See `GET /api/v1/github/installations`.
+- `DELETE /api/v1/google/installations/{id}` (session): See `GET /api/v1/github/installations`.
+- `POST /api/v1/google/token` (authenticated): See `POST /api/v1/github/token`.
+- `GET /api/v1/google/proxy/{path}` (authenticated): See `GET /api/v1/github/proxy/{path}`.
+- `POST /api/v1/google/proxy/{path}` (authenticated): See `GET /api/v1/github/proxy/{path}`.
+- `PUT /api/v1/google/proxy/{path}` (authenticated): See `GET /api/v1/github/proxy/{path}`.
+- `PATCH /api/v1/google/proxy/{path}` (authenticated): See `GET /api/v1/github/proxy/{path}`.
+- `DELETE /api/v1/google/proxy/{path}` (authenticated): See `GET /api/v1/github/proxy/{path}`.
 
 ---
 

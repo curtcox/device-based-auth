@@ -16,115 +16,21 @@ import { rpc } from '../../utils/rpc.js';
 import { randomId } from '../../utils/ids.js';
 import { price } from '../../utils/pricing.js';
 import { vendorFetch } from '../../utils/vendor-fetch.js';
-import { flagEnabled, parseResource, providerError } from '../registry.js';
+import { flagEnabled, providerError } from '../registry.js';
 import { providerDoName } from '../../durable-objects/provider-do.js';
-import { evaluateGrants, actionMatches } from '../../../packages/verify/src/grants.js';
+import { actionMatches } from '../../../packages/verify/src/grants.js';
 import { requireRecentSignIn } from '../../auth/reverify.js';
 import { recordMembership } from '../../services/rosters.js';
 import { trimGithubEvent } from './routes.js';
+import { evaluateProviderAccess, grantHasProxyOnlyResources, allowedRepoIdsFromGrants } from './access.js';
+
+export { evaluateProviderAccess };
 
 export const PROXY_BASE_BYTES = 1024 * 1024; // 1 MiB included in provider_proxy
 export const PROXY_MAX_BYTES = 10 * 1024 * 1024; // 10 MiB hard cap
 
 function requireAdapterEnabled(adapter, env) {
   assert(flagEnabled(env, adapter.flag), 'provider_not_available', `${adapter.name} operator app is not enabled yet (flag ${adapter.flag})`, 503);
-}
-
-/**
- * Evaluate whether `auth` allows `action` on ALL `resources` for `adapter.audience`.
- * Device/workload credentials must name `adapter.audience` in `aud` and pass every resource
- * (`repo:<id>`, `ref:...`, `path:...`, `workflow:...`, `environment:...`) against one matching grant.
- * Sessions are allowed directly (owner testing/UI); API keys are refused (provider access uses
- * device/workload credentials or an interactive session).
- */
-export function evaluateProviderAccess(adapter, auth, action, resources = [], now = Math.floor(Date.now() / 1000)) {
-  if (auth.session) return { allow: true, grants: null };
-  assert(auth.kind === 'device' && auth.device?.payload, 'forbidden', `Use a device or workload credential for ${adapter.audience}`, 403);
-  const payload = auth.device.payload;
-  assert(payload.aud.includes(adapter.audience), 'wrong_audience', `Credential is not valid for ${adapter.audience}`, 403);
-  const matching = [];
-  for (let i = 0; i < payload.grants.length; i++) {
-    const grant = payload.grants[i];
-    if (!grant.actions.some(p => actionMatches(p, action))) continue;
-    const checks = resources.length ? resources : [undefined];
-    // For multi-resource checks (e.g. repo:<id> + path:<glob> + ref:<ref>), each resource kind
-    // constrained by the grant must match at least one extracted resource of that kind, and any
-    // repo resource must be covered by the grant's resources (or '*').
-    const grantResources = grant.resources || ['*'];
-    const ok = grantPassForResources(adapter, grant, grantResources, action, checks, auth, now);
-    if (ok) matching.push(grant);
-  }
-  assert(matching.length > 0, 'forbidden', `This credential is not granted ${action}${resources.length ? ` on ${resources.join(', ')}` : ''}`, 403, { action, resources });
-  return { allow: true, grants: matching };
-}
-
-/**
- * Check a single grant against `action` and the extracted resources of one request.
- * A grant's `resources` may contain patterns of different kinds (e.g. `["repo:10", "ref:refs/heads/main",
- * "path:docs/*"]`). Every resource kind the grant constrains MUST match the corresponding extracted
- * resource of the request (fail-closed if the request did not supply that kind); plus the grant
- * must pass time/where/net/attestation via `evaluateGrants`.
- */
-function grantPassForResources(adapter, grant, grantResources, action, extractedResources, auth, now) {
-  const ctxBase = { now, action, online: true, location: auth.device?.location, attestation: auth.device?.payload?.device?.attestation };
-  if (grantResources.includes('*')) {
-    return evaluateGrants([grant], { ...ctxBase, resource: extractedResources[0] }).allow;
-  }
-  // Group the grant's resource patterns by VX1 resource kind (repo, ref, path, workflow, environment, ...)
-  const byKind = new Map();
-  for (const pattern of grantResources) {
-    const parsed = parseResource(adapter.id, pattern);
-    const kind = parsed?.kind ?? pattern.split(':')[0];
-    if (!byKind.has(kind)) byKind.set(kind, []);
-    byKind.get(kind).push(pattern);
-  }
-  // Every kind constrained by the grant must be satisfied by at least one extracted resource.
-  const extracted = extractedResources.filter(Boolean);
-  for (const [, patterns] of byKind) {
-    const synthetic = { ...grant, resources: patterns };
-    const matched = extracted.some(res => evaluateGrants([synthetic], { ...ctxBase, resource: res }).allow);
-    if (!matched) return false;
-  }
-  return true;
-}
-
-/** Does a grant constrain any resource kind that cannot be enforced by a handed-out vendor token? */
-function grantHasProxyOnlyResources(adapter, grant) {
-  for (const res of grant.resources || []) {
-    if (res === '*') continue;
-    const parsed = parseResource(adapter.id, res);
-    const kind = parsed?.kind ?? res.split(':')[0];
-    if (!adapter.narrowableKinds.has(kind)) return true;
-  }
-  return false;
-}
-
-/** Extract numeric repo ids allowed by a set of grants from an installation's repositories. */
-function allowedRepoIdsFromGrants(adapter, grants, repositories, requestedIds) {
-  const allInstallIds = Object.keys(repositories || {});
-  const candidates = Array.isArray(requestedIds) && requestedIds.length
-    ? requestedIds.map(String)
-    : allInstallIds;
-  for (const id of candidates) {
-    assert(Object.hasOwn(repositories || {}, id), `${adapter.id}_repo_not_in_installation`, `Repository ${id} is not in this ${adapter.name} installation`, 404);
-  }
-  if (!grants) return candidates;
-  const matched = candidates.filter(id => {
-    const repo = repositories[id];
-    return grants.some(g => {
-      const resources = g.resources || ['*'];
-      if (resources.includes('*')) return true;
-      const repoPatterns = resources.filter(r => r.startsWith('repo:'));
-      if (!repoPatterns.length) return true;
-      return repoPatterns.some(p => {
-        if (p === `repo:${id}`) return true;
-        if (repo?.owner_id && p === `repo:${repo.owner_id}/*`) return true;
-        return false;
-      });
-    });
-  });
-  assert(matched.length > 0, 'forbidden', 'None of the requested repositories are permitted by this credential', 403);
-  return matched;
 }
 
 function chooseInstallation(adapter, installs, requestedId) {
@@ -161,10 +67,12 @@ function parseThrottleUntil(response, now) {
 /** Return the install URL and account-kind capability table (`GET /api/v1/<vendor>/install`). */
 export function installInfo(adapter, env) {
   requireAdapterEnabled(adapter, env);
+  let authorizeUrl = null;
+  try { authorizeUrl = adapter.authorizeUrl(env); } catch { authorizeUrl = null; }
   return {
     provider: adapter.id,
     instance: adapter.defaultInstance,
-    authorize_url: env.GITHUB_APP_SLUG ? adapter.authorizeUrl(env) : null,
+    authorize_url: authorizeUrl,
     account_kinds: adapter.accountKinds
   };
 }
@@ -176,11 +84,13 @@ export async function connectInstallation(adapter, request, env, auth) {
   const body = await readJson(request, 8192);
   const installationId = String(body.installation_id ?? '').trim();
   const code = String(body.code ?? '').trim();
-  assert(/^\d{1,20}$/.test(installationId), 'invalid_request', 'installation_id must be a numeric id');
-  assert(code.length >= 4 && code.length <= 512, 'invalid_request', 'code is required');
+  if (adapter.requiresInstallationId) {
+    assert(/^\d{1,20}$/.test(installationId), 'invalid_request', 'installation_id must be a numeric id');
+  }
+  assert(code.length >= 4 && code.length <= 2048, 'invalid_request', 'code is required');
 
-  const userToken = await adapter.exchangeCode(env, code);
-  const verified = await adapter.verifyInstallationAccess(env, userToken.access_token, installationId);
+  const userToken = await adapter.exchangeCode(env, code, body);
+  const verified = await adapter.verifyInstallationAccess(env, userToken.access_token, installationId, userToken);
   const instance = adapter.defaultInstance;
   const doId = providerDoName(adapter.id, instance, verified.id);
 
@@ -202,7 +112,7 @@ export async function connectInstallation(adapter, request, env, auth) {
     target: install.target, account_kind: install.account_kind,
     features: adapter.accountKinds[install.account_kind]?.features || [],
     permissions: install.permissions,
-    repositories: Object.values(install.repositories || {}),
+    ...(adapter.usesRepositories ? { repositories: Object.values(install.repositories || {}) } : {}),
     suspended: install.suspended
   };
 }
@@ -235,11 +145,21 @@ export async function disconnectInstallation(adapter, route, env, auth) {
   const id = String(route.params.id ?? '');
   const instance = adapter.defaultInstance;
   const doId = providerDoName(adapter.id, instance, id);
-  const { tokens } = await rpc(env.PROVIDERS_DO, doId, 'take-handed-tokens', { provider: adapter.id, instance, id, account: auth.account });
-  await Promise.all(tokens.map(t => adapter.revokeInstallationToken(env, t.token)));
+  let revokedTokens = 0;
+  if (adapter.revokeInstallationToken) {
+    const { tokens } = await rpc(env.PROVIDERS_DO, doId, 'take-handed-tokens', { provider: adapter.id, instance, id, account: auth.account });
+    await Promise.all(tokens.map(t => adapter.revokeInstallationToken(env, t.token)));
+    revokedTokens = tokens.length;
+  }
+  if (adapter.revokeUserToken) {
+    const { token } = await rpc(env.PROVIDERS_DO, doId, 'get-user-token', { provider: adapter.id, instance, id, account: auth.account });
+    if (token?.refresh_token || token?.access_token) {
+      await adapter.revokeUserToken(env, token.refresh_token || token.access_token);
+    }
+  }
   await rpc(env.PROVIDERS_DO, doId, 'unlink-account', { account: auth.account });
   const deleted = await rpc(env.ACCOUNTS, auth.account, 'provider-install-delete', { provider: adapter.id, instance, id });
-  return { deleted: deleted.deleted, id, revoked_tokens: tokens.length };
+  return { deleted: deleted.deleted, id, revoked_tokens: revokedTokens };
 }
 
 /** Revoke handed-out vendor tokens early for a credential cid (`POST /api/v1/<vendor>/installations/:id/revoke-tokens`). */
@@ -284,11 +204,15 @@ export async function handoutToken(adapter, request, env, auth) {
   if (auth.kind === 'device') {
     const payload = auth.device.payload;
     assert(payload.aud.includes(adapter.audience), 'wrong_audience', `Credential is not valid for ${adapter.audience}`, 403);
-    const matching = payload.grants.filter(g => g.actions.some(a => a.startsWith(`${adapter.namespace}:`)));
-    assert(matching.length > 0, 'forbidden', `Credential has no ${adapter.name} grants`, 403);
-    // Refuse handout if EVERY matching grant has proxy-only resources (ref, path, workflow, environment).
+    const matching = payload.grants.filter(g =>
+      requestedActions
+        ? requestedActions.some(req => g.actions.some(a => actionMatches(a, req)))
+        : g.actions.some(a => a.startsWith(`${adapter.namespace}:`))
+    );
+    assert(matching.length > 0, 'forbidden', `Credential has no ${adapter.name} grants for the requested actions`, 403);
+    // Refuse handout if EVERY matching grant has proxy-only resources (ref, path, workflow, environment, drive, sheet, ...).
     const handoutEligible = matching.filter(g => !grantHasProxyOnlyResources(adapter, g));
-    assert(handoutEligible.length > 0, `${adapter.id}_grant_too_narrow_for_token`, `This grant restricts paths, refs, workflows or environments that a ${adapter.name} installation token cannot enforce; use /api/v1/${adapter.id}/proxy instead`, 403);
+    assert(handoutEligible.length > 0, `${adapter.id}_grant_too_narrow_for_token`, `This grant restricts fine-grained resources that a ${adapter.name} token cannot enforce; use /api/v1/${adapter.id}/proxy instead`, 403);
     grants = handoutEligible;
     if (!actions) actions = [...new Set(grants.flatMap(g => g.actions).filter(a => a.startsWith(`${adapter.namespace}:`)))];
   } else {
@@ -307,29 +231,46 @@ export async function handoutToken(adapter, request, env, auth) {
   const neededPerms = adapter.actionsToPermissions(actions);
   const missing = adapter.missingPermissions(install.permissions, neededPerms);
   assert(missing.length === 0, `${adapter.id}_scope_missing`, `Installation lacks required permissions: ${missing.join(', ')}`, 403, { missing, grant_more: `/api/v1/${adapter.id}/install` });
-  const repoIds = allowedRepoIdsFromGrants(adapter, grants, install.repositories, requestedRepos);
+  const repoIds = adapter.usesRepositories ? allowedRepoIdsFromGrants(adapter, grants, install.repositories, requestedRepos) : [];
   if (auth.kind === 'device') {
     for (const a of actions) {
-      const targetRepos = repoIds.length ? repoIds.map(id => `repo:${id}`) : [];
+      const targetRepos = adapter.usesRepositories
+        ? repoIds.map(id => `repo:${id}`)
+        : adapter.handoutResources ? adapter.handoutResources(install, body) : [];
       evaluateProviderAccess(adapter, auth, a, targetRepos);
     }
   }
 
-  const minted = await mintWithThrottle(adapter, env, doId, install.id, { repository_ids: repoIds, permissions: neededPerms });
+  let minted;
+  if (adapter.usesUserRefresh) {
+    const { token } = await rpc(env.PROVIDERS_DO, doId, 'get-user-token', { provider: adapter.id, instance: install.instance, id: install.id, account: auth.account });
+    assert(token?.refresh_token || token?.access_token, `${adapter.id}_scope_missing`, `No ${adapter.name} user token stored for this account; reconnect ${adapter.name}`, 403);
+    minted = await adapter.mintUserScopedToken(env, token, neededPerms, install);
+    if (minted.rotated_refresh_token && minted.rotated_refresh_token !== token.refresh_token) {
+      await rpc(env.PROVIDERS_DO, doId, 'put-user-token', {
+        provider: adapter.id, instance: install.instance, id: install.id, account: auth.account,
+        token: { ...token, access_token: minted.access_token, expires_at: minted.expires_at_ms, refresh_token: minted.rotated_refresh_token }
+      });
+    }
+  } else {
+    minted = await mintWithThrottle(adapter, env, doId, install.id, { repository_ids: repoIds, permissions: neededPerms });
+  }
   const charged = await rpc(env.ACCOUNTS, auth.account, 'provider-charge', {
     id: `ptok-${randomId('chg')}`, kind: 'provider_token', amount: fee,
     detail: { provider: adapter.id, installation_id: install.id }
   });
-  await rpc(env.PROVIDERS_DO, doId, 'record-handed-token', {
-    provider: adapter.id, instance: install.instance, id: install.id,
-    cid: auth.device?.payload?.cid ?? null, account: auth.account,
-    token: minted.access_token, expires_at: minted.expires_at_ms
-  });
+  if (!adapter.usesUserRefresh) {
+    await rpc(env.PROVIDERS_DO, doId, 'record-handed-token', {
+      provider: adapter.id, instance: install.instance, id: install.id,
+      cid: auth.device?.payload?.cid ?? null, account: auth.account,
+      token: minted.access_token, expires_at: minted.expires_at_ms
+    });
+  }
   return {
     access_token: minted.access_token,
     expires_at: minted.expires_at,
     permissions: minted.permissions,
-    repository_ids: minted.repository_ids.length ? minted.repository_ids : repoIds,
+    ...(adapter.usesRepositories ? { repository_ids: minted.repository_ids.length ? minted.repository_ids : repoIds } : {}),
     installation_id: install.id,
     cost_microdollars: charged.charged
   };
@@ -377,7 +318,20 @@ export async function proxyRequest(adapter, route, request, env, auth) {
   evaluateProviderAccess(adapter, auth, matched.action, matched.resources);
 
   let vendorToken;
-  if (matched.userTokenRequired) {
+  if (adapter.usesUserRefresh) {
+    const missing = adapter.missingPermissions(install.permissions, matched.permissions);
+    assert(missing.length === 0, `${adapter.id}_scope_missing`, `Installation lacks required permissions: ${missing.join(', ')}`, 403, { missing, grant_more: `/api/v1/${adapter.id}/install` });
+    const { token } = await rpc(env.PROVIDERS_DO, doId, 'get-user-token', { provider: adapter.id, instance: install.instance, id: install.id, account: auth.account });
+    assert(token?.refresh_token || token?.access_token, `${adapter.id}_scope_missing`, `No ${adapter.name} user token stored for this account; reconnect ${adapter.name}`, 403);
+    const minted = await adapter.mintUserScopedToken(env, token, matched.permissions, install);
+    if (minted.rotated_refresh_token && minted.rotated_refresh_token !== token.refresh_token) {
+      await rpc(env.PROVIDERS_DO, doId, 'put-user-token', {
+        provider: adapter.id, instance: install.instance, id: install.id, account: auth.account,
+        token: { ...token, access_token: minted.access_token, expires_at: minted.expires_at_ms, refresh_token: minted.rotated_refresh_token }
+      });
+    }
+    vendorToken = minted.access_token;
+  } else if (matched.userTokenRequired) {
     const { token } = await rpc(env.PROVIDERS_DO, doId, 'get-user-token', { provider: adapter.id, instance: install.instance, id: install.id, account: auth.account });
     assert(token?.access_token, `${adapter.id}_scope_missing`, `No ${adapter.name} user token stored for this account; reconnect ${adapter.name}`, 403);
     if (token.expires_at && token.expires_at <= Date.now() + 60_000 && token.refresh_token) {
@@ -399,7 +353,7 @@ export async function proxyRequest(adapter, route, request, env, auth) {
 
   const upstreamHeaders = {
     Authorization: `Bearer ${vendorToken}`,
-    Accept: request.headers.get('Accept') || 'application/vnd.github+json',
+    Accept: request.headers.get('Accept') || adapter.defaultAccept || 'application/json',
     'User-Agent': adapter.userAgent,
     ...(hasBody && rawBody ? { 'Content-Type': request.headers.get('Content-Type') || 'application/json' } : {}),
     ...(cached?.etag ? { 'If-None-Match': cached.etag } : {})

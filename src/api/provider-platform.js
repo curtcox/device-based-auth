@@ -6,13 +6,15 @@
  */
 import { assert } from '../utils/errors.js';
 import github from '../providers/platform/github.js';
+import microsoft from '../providers/platform/microsoft.js';
+import google from '../providers/platform/google.js';
 import {
   installInfo, connectInstallation, listInstallations, disconnectInstallation,
   revokeHandedTokens, handoutToken, proxyRequest, receiveGithubWebhook, revokeTokensForCids
 } from '../providers/platform/core.js';
 import { listRoutes, createRoute, deleteRoute } from '../providers/platform/routes.js';
 
-export const PLATFORM_ADAPTERS = Object.freeze({ github });
+export const PLATFORM_ADAPTERS = Object.freeze({ github, microsoft, google });
 
 /** Dispatch one VX3 operator-app route. */
 export async function handleProviderPlatform(route, request, env, auth) {

@@ -27,6 +27,8 @@ export const SENSITIVE_ROUTES = Object.freeze(new Set([
   `POST ${V1}/keys`, `POST ${V1}/agent-keys`, `POST ${V1}/agent-keys/:cid/renew`,
   `POST ${V1}/links`, `PATCH ${V1}/links/:id`, `POST ${V1}/links/:id/verify`, `POST ${V1}/workload/trust-policies`, `POST ${V1}/assertion-issuers`, `PUT ${V1}/ema/issuer`,
   `POST ${V1}/github/installations`, `DELETE ${V1}/github/installations/:id`, `POST ${V1}/github/routes`, `DELETE ${V1}/github/routes/:id`,
+  `POST ${V1}/microsoft/installations`, `DELETE ${V1}/microsoft/installations/:id`,
+  `POST ${V1}/google/installations`, `DELETE ${V1}/google/installations/:id`,
   `POST ${V1}/audiences`, `PATCH ${V1}/audiences/:name`,
   `POST ${V1}/gates`, `POST ${V1}/gates/:id/activate`, `DELETE ${V1}/gates/:id`, `PUT ${V1}/settings/sign-in-gates`,
   `POST ${V1}/settings/recovery-codes`, `POST ${V1}/account/recovery`, `POST ${V1}/account/email`, `DELETE ${V1}/account/email`,
