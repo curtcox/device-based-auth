@@ -497,3 +497,17 @@ Entries from 2026-11-29 (wave 0 and the start of wave 1) are in
   renders the OIDC sign-in consent screen. Added unit tests in `src/oauth-clients.test.js` and the
   CI-executed sample `docs/samples/firebase-oidc.mjs` in `scripts/run-samples.mjs`. **Next:** OA4
   MCP Events foundation on the `/mcp/all` gateway.
+
+- **2026-12-02, MCP Events foundation on `/mcp/all` (VX4(c)/OA4).** Added `src/services/mcp-events.js`,
+  `src/durable-objects/account/mcp-events.js`, `src/api/gateway-events.js` and `src/gateway-events.test.js`.
+  The `/mcp/all` gateway now advertises `capabilities.events` (`{ subscribe: true, refresh: true }`) in
+  `initialize`, exposes `server/discover` and `events/list` listing the J7 event types readable by the
+  connector's grants (marked `untrustedData: true`), and implements `events/subscribe` (`trust_change`
+  100 µ$, up to 8 active subscriptions per connector, public HTTPS callback URL blocklist with OpenAI
+  host pinning for ChatGPT's client, Standard Webhooks signed challenge/echo exchange with
+  `X-MCP-Subscription-Id`, AES-GCM sealed write-only `whsec_` secrets), `events/refresh` (`renew` 25 µ$)
+  and `events/unsubscribe` (free). `deliverMcpEvent` formats bounded ≤ 256 KiB untrusted-data envelopes
+  (truncating oversize payloads to a tool reference). Connector revocation cancels its subscriptions
+  atomically and AccountDO's alarm prunes expired ones. Subetha outbound fan-out wiring remains on the
+  Subetha side. **Next:** OA3 Codex / workspace admin guide and `dba openai usage` / remaining unblocked
+  Wave 3 polish.

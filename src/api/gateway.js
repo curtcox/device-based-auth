@@ -9,6 +9,7 @@ import { CONNECTOR_SITES, CONNECTOR_TOKEN_SECONDS, connectorActions, connectorTo
 import { issuerName } from '../services/issuer.js';
 import { scopeChallenge, stepUpScope } from '../auth/step-up.js';
 import { AGENT_KEY_PREFIX, COMPOSITE_TOOLS, GATEWAY_SITE_TOOLS, balanceTools, callSiteTool, explainSetup, gatewayCaller, joinedBalances, gatewayMetadataUrl, gatewayPolicy, gatewayResource, gatewayTools } from '../services/gateway.js';
+import { GATEWAY_EVENT_METHODS, handleGatewayEventMethod } from './gateway-events.js';
 
 const JSON_HEADERS = { 'Content-Type': 'application/json', 'Cache-Control': 'no-store' };
 const rpcReply = (id, result) => new Response(JSON.stringify({ jsonrpc: '2.0', id, result }), { headers: JSON_HEADERS });
@@ -39,8 +40,9 @@ export async function gateway(request, env) {
   const message = await readJson(request, 65536);
   assert(message.jsonrpc === '2.0' && typeof message.method === 'string', 'invalid_rpc', 'Invalid JSON-RPC message');
   if (message.id === undefined) return new Response(null, { status: 202 });
-  if (message.method === 'initialize') return rpcReply(message.id, { protocolVersion: '2025-11-25', capabilities: { tools: { listChanged: false } }, serverInfo: { name: 'devicebasedauth-gateway', version: '0.1.0' } });
+  if (message.method === 'initialize') return rpcReply(message.id, { protocolVersion: '2025-11-25', capabilities: { tools: { listChanged: false }, events: { subscribe: true, refresh: true } }, serverInfo: { name: 'devicebasedauth-gateway', version: '0.1.0' } });
   if (message.method === 'ping') return rpcReply(message.id, {});
+  if (GATEWAY_EVENT_METHODS.has(message.method)) return handleGatewayEventMethod(env, caller, message, unauthorized);
   if (!['tools/list', 'tools/call'].includes(message.method)) return rpcError(message.id, -32601, 'Method not found');
   const name = message.params?.name;
   const siteTool = message.method === 'tools/call' ? GATEWAY_SITE_TOOLS.find(t => t.name === name) : null;
