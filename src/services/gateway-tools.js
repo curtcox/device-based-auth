@@ -302,7 +302,7 @@ export const GATEWAY_SITE_TOOLS = Object.freeze([
   "site": "cronly.org",
   "tool": "balance",
   "title": "Balance",
-  "description": "Read prepaid balance and holds.",
+  "description": "Read prepaid balance and holds without jobs or runs.",
   "inputSchema": {
    "type": "object",
    "properties": {},
@@ -316,7 +316,7 @@ export const GATEWAY_SITE_TOOLS = Object.freeze([
    "openWorldHint": false
   },
   "scopes": [
-   "cronly:read"
+   "cronly:account:read"
   ],
   "third_party_content": []
  },
@@ -517,6 +517,46 @@ export const GATEWAY_SITE_TOOLS = Object.freeze([
    "message",
    "title",
    "attachment"
+  ]
+ },
+ {
+  "name": "subetha_ask",
+  "site": "subetha.us",
+  "tool": "ask",
+  "title": "Ask a topic",
+  "description": "Ask a question about a topic's recent messages; a model the topic's owner chose answers from them and cites message ids. Only topics whose owner turned ask on; the owner pays the model through their own devicebasedauth.org link.",
+  "inputSchema": {
+   "type": "object",
+   "required": [
+    "topic",
+    "question"
+   ],
+   "properties": {
+    "topic": {
+     "type": "string",
+     "description": "Topic name: @handle/name or t_<26 base32 chars>"
+    },
+    "question": {
+     "type": "string",
+     "maxLength": 1000
+    },
+    "since": {
+     "type": "string",
+     "description": "Only messages after this id, unix time or duration like 1h (default all)"
+    }
+   }
+  },
+  "annotations": {
+   "readOnlyHint": true,
+   "destructiveHint": false,
+   "idempotentHint": false,
+   "openWorldHint": false
+  },
+  "scopes": [
+   "subetha:subscribe"
+  ],
+  "third_party_content": [
+   "answer"
   ]
  },
  {

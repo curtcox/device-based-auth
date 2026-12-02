@@ -115,7 +115,7 @@ describe('gateway connector (VX8)', () => {
   });
 
   it('joined_balances asks each granted balance tool, charges one gateway call each and says why others were not asked', async () => {
-    const tokens = await connect('hashbin:balance:read cronly:read subetha:publish');
+    const tokens = await connect('hashbin:balance:read cronly:account:read subetha:publish');
     siteAnswer = body => Response.json({ jsonrpc: '2.0', id: body.id, result: body.params.name === 'balance' && siteCalls.at(-1).url.includes('hashbin')
       ? { content: [{ type: 'text', text: '{"balance_microdollars":5}' }], isError: false }
       : { content: [{ type: 'text', text: '{"error":"down for maintenance"}' }], isError: true } });
