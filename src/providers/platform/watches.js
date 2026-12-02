@@ -13,8 +13,11 @@
  *   route (`status`), which the owner sees in the route list.
  * - Deleting the route removes the subscription at the vendor (best effort).
  *
- * Deliveries are thin (ids, change type, resource path): consumers read the item through the VX3
- * proxy with their own grant. Fetching the item server-side and Graph delta catch-up are later.
+ * Deliveries carry a trimmed copy of what changed, read by the ProviderDO alarm with the owner's
+ * token (`watch-sync.js`): the named item (mail, events, Drive files), or every item changed since
+ * the route's cursor (Graph delta for drives and lists, Calendar sync tokens), which also catches
+ * up after `missed` and after a subscription is recreated. Consumers read more through the VX3
+ * proxy with their own grant.
  */
 import { assert, readJson, readText } from '../../utils/errors.js';
 import { rpc } from '../../utils/rpc.js';
@@ -64,6 +67,9 @@ export function watchUrls(env, providerId, installId) {
   return { notify: `${base}/notifications/${ref}`, lifecycle: `${base}/lifecycle/${ref}`, channels: `${base}/channels/${ref}` };
 }
 
+/** `sync` (the route keeps a vendor cursor and lists changes) or `fetch` (each call names an item). */
+export const watchMode = route => (!route.watch.sync_unavailable && WATCHES[route.provider]?.mode(route.watch.source)) || 'fetch';
+
 const nextRenewal = (now, expiresAt) => now + Math.max(60_000, Math.floor((expiresAt - now) * 2 / 3));
 const newSecret = () => b64u(crypto.getRandomValues(new Uint8Array(32)));
 
@@ -71,7 +77,7 @@ const newSecret = () => b64u(crypto.getRandomValues(new Uint8Array(32)));
  * A fresh access token for the route owner, rotating a refresh token Graph replaced.
  * `store` reads and writes the sealed user token (an RPC from the Worker, storage in the DO).
  */
-async function ownerToken(env, adapter, install, permissions, store) {
+export async function ownerToken(env, adapter, install, permissions, store) {
   const token = await store.get();
   assert(token?.refresh_token, `${adapter.id}_invalid_grant`, `No ${adapter.name} user token is stored; reconnect ${adapter.name}`, 401);
   const minted = await adapter.mintUserScopedToken(env, token, permissions, install);
@@ -124,8 +130,13 @@ export async function createWatchRoute(adapter, request, env, auth) {
   const secret = newSecret();
   const urls = watchUrls(env, adapter.id, install.id);
   const token = await ownerToken(env, adapter, install, permissions, rpcStore(env, doId, adapter, install, auth.account));
+  // A cursor first, so the first change after the subscription opens is not lost; best effort (the
+  // first catch-up takes one if this fails, at the cost of that change).
+  // null: no cursor can be had (a calendar too large to list), so the route stays thin.
+  const cursor = watch.mode(source) === 'sync' ? await watch.initialCursor(env, token, source).catch(() => undefined) : undefined;
   const opened = await watch.create(env, token, { source, events: clean.events, urls, secret, channelId: `${id}-${randomId('c', 8).slice(2)}`, now });
   const record = {
+    ...(cursor ? { cursor } : cursor === null ? { sync_unavailable: true } : {}),
     id: opened.id, ...(opened.resource_id ? { resource_id: opened.resource_id } : {}),
     source, permissions, lifetime_ms: source.lifetime_ms, secret_digest: await secretDigest(secret),
     expires_at: opened.expires_at, renew_at: nextRenewal(now, opened.expires_at), paid_until: null, status: 'live'
@@ -212,7 +223,12 @@ export async function renewWatches(env, storage, now) {
     const adapter = ADAPTERS[route.provider];
     if (!adapter || !flagEnabled(env, adapter.flag)) continue;
     const updated = await renewOne(env, storage, install, route, adapter, now);
-    await storage.put(key, updated);
+    // The vendor calls above await: keep a deletion, and a catch-up mark or cursor written meanwhile.
+    const fresh = await storage.get(key);
+    if (!fresh) continue;
+    const due = Math.max(fresh.watch?.sync_due ?? 0, updated.watch.sync_due ?? 0);
+    const { sync_due: _d, cursor: _c, ...rest } = updated.watch;
+    await storage.put(key, { ...updated, watch: { ...rest, ...(due ? { sync_due: due } : {}), ...(fresh.watch?.cursor ? { cursor: fresh.watch.cursor } : {}) } });
     if (updated.watch.status === 'live') next = Math.min(next ?? Infinity, updated.watch.renew_at);
   }
   return next;
@@ -253,7 +269,9 @@ async function renewOne(env, storage, install, route, adapter, now) {
       watch: {
         ...rest, id: opened.id, ...(opened.resource_id ? { resource_id: opened.resource_id } : {}),
         secret_digest: opened.rotated ? await secretDigest(secret) : w.secret_digest,
-        expires_at: opened.expires_at, renew_at: nextRenewal(now, opened.expires_at), paid_until: paidUntil, renewed_at: now
+        expires_at: opened.expires_at, renew_at: nextRenewal(now, opened.expires_at), paid_until: paidUntil, renewed_at: now,
+        // A new subscription may have missed changes in between: catch up from the cursor.
+        ...(opened.id !== w.id && watch.mode(w.source) === 'sync' ? { sync_due: now } : {})
       }
     };
   } catch (err) {

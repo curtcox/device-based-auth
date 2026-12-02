@@ -15,22 +15,23 @@ import { assert, errorResponse } from '../utils/errors.js';
 import { randomId } from '../utils/ids.js';
 import { sealProviderSecret, unsealProviderSecret } from '../services/sealing.js';
 import { deliverRouteOutbox, refMatches } from '../providers/platform/routes.js';
-import { renewWatches, applyLifecycle, secretDigest, sameDigest } from '../providers/platform/watches.js';
+import { renewWatches, applyLifecycle, secretDigest, sameDigest, watchMode } from '../providers/platform/watches.js';
+import { syncWatchWork } from '../providers/platform/watch-sync.js';
+import { MAX_DEDUP_ENTRIES, MAX_EVENT_QUEUE, queueEvent, queuedCount, seenDelivery } from '../providers/platform/route-queue.js';
 
 export const MAX_ETAG_ENTRIES = 50;
 export const MAX_ETAG_BYTES = 32 * 1024;
 export const MAX_HANDED_TOKENS = 200;
 export const MAX_ROUTES = 20;
-export const MAX_DEDUP_ENTRIES = 500;
-export const MAX_EVENT_QUEUE = 50;
+export { MAX_DEDUP_ENTRIES, MAX_EVENT_QUEUE };
 const ETAG_TTL_MS = 3600_000;
 const DEDUP_TTL_MS = 86_400_000;
 
-/** A route as its owner sees it: no sealed webhook secret, no watch secret digest. */
+/** A route as its owner sees it: no sealed webhook secret, no watch secret digest or vendor cursor. */
 function publicRoute(row) {
   const { secret_sealed: _s, watch, ...pub } = row;
   if (!watch) return pub;
-  const { secret_digest: _d, permissions: _p, lifetime_ms: _l, ...shown } = watch;
+  const { secret_digest: _d, permissions: _p, lifetime_ms: _l, cursor: _c, ...shown } = watch;
   return { ...pub, watch: shown };
 }
 
@@ -279,7 +280,9 @@ export class ProviderDO {
   /**
    * Graph notifications or Google channel calls for watch routes: each item must name a live
    * route's subscription and present its secret. Lifecycle items adjust the watch (renewal is the
-   * alarm's); `missed` and change items are queued for delivery like any routed event.
+   * alarm's). A route whose source has a change cursor (Graph delta, Calendar sync token) is only
+   * marked due for catch-up: the alarm lists what changed. Other change items, and `missed` on
+   * routes without a cursor, are queued with a request to fetch the item first (watch-sync.js).
    */
   async op_watch_receive({ items = [] }, now) {
     const digests = await Promise.all(items.map(i => i?.secret ? secretDigest(i.secret) : null));
@@ -296,40 +299,22 @@ export class ProviderDO {
           wake = Math.min(wake ?? Infinity, route.watch.renew_at);
           continue;
         }
+        if (watchMode(route) === 'sync') {
+          // Many notifications for one change coalesce into one catch-up; a new mark restarts it.
+          route.watch = { ...route.watch, sync_due: Math.max(now, (route.watch.sync_due ?? 0) + 1) };
+          await tx.put(`route:${route.id}`, route);
+          wake = Math.min(wake ?? Infinity, now + 50);
+          continue;
+        }
         if (!item.lifecycle && !route.events.includes('*') && !route.events.includes(item.vendor_event)) continue;
-        if (await this.seen(tx, item.delivery_id, now)) continue;
-        if ((await tx.list({ prefix: 'evq:', limit: MAX_EVENT_QUEUE })).size >= MAX_EVENT_QUEUE) continue;
-        await this.queue(tx, route, `${route.provider}.event`, item.vendor_event, { ...item.data, installation_id: route.installation_id, route_id: route.id }, now);
+        if (await seenDelivery(tx, item.delivery_id, now)) continue;
+        if (await queuedCount(tx) >= MAX_EVENT_QUEUE) continue;
+        await queueEvent(tx, route, `${route.provider}.event`, item.vendor_event, { ...item.data, installation_id: route.installation_id, route_id: route.id }, now, item.fetch);
         queued++;
       }
       if (queued) wake = Math.min(wake ?? Infinity, now + 50);
       if (wake !== null) await this.scheduleWake(tx, wake);
       return { accepted, queued };
-    });
-  }
-
-  /** Record a delivery id; true when it was already seen within a day. */
-  async seen(tx, deliveryId, now) {
-    if (!deliveryId) return false;
-    const seen = await tx.get(`dedup:${deliveryId}`);
-    if (seen && seen.expires_at > now) return true;
-    const dedups = [...(await tx.list({ prefix: 'dedup:', limit: MAX_DEDUP_ENTRIES + 1 })).entries()];
-    if (dedups.length >= MAX_DEDUP_ENTRIES) {
-      dedups.sort((a, b) => (a[1].stored_at ?? 0) - (b[1].stored_at ?? 0));
-      await tx.delete(dedups[0][0]);
-    }
-    await tx.put(`dedup:${deliveryId}`, { stored_at: now, expires_at: now + DEDUP_TTL_MS });
-    return false;
-  }
-
-  /** Queue one trimmed event for a route's destination (delivered by the alarm). */
-  async queue(tx, route, eventType, vendorEvent, data, now) {
-    const jti = randomId('evt', 16);
-    await tx.put(`evq:${jti}`, {
-      jti, route_id: route.id, provider: route.provider, instance: route.instance,
-      installation_id: route.installation_id, account: route.account,
-      event_type: eventType, vendor_event: vendorEvent, destination: route.destination,
-      data, created_at: now, next_at: now, attempts: 0, charged: false
     });
   }
 
@@ -339,16 +324,16 @@ export class ProviderDO {
    */
   async op_route_enqueue({ delivery_id, event_type, vendor_event, repo_id, ref, trimmed_data }, now) {
     return this.storage.transaction(async tx => {
-      if (await this.seen(tx, delivery_id, now)) return { deduped: true, queued: 0 };
+      if (await seenDelivery(tx, delivery_id, now)) return { deduped: true, queued: 0 };
       const routes = [...(await tx.list({ prefix: 'route:', limit: MAX_ROUTES })).values()].filter(r => !r.watch);
-      const pendingCount = (await tx.list({ prefix: 'evq:', limit: MAX_EVENT_QUEUE })).size;
+      const pendingCount = await queuedCount(tx);
       let queued = 0;
       for (const route of routes) {
         if (pendingCount + queued >= MAX_EVENT_QUEUE) break;
         if (!route.events.includes('*') && !route.events.includes(vendor_event)) continue;
         if (route.filters?.repository_ids?.length && (!repo_id || !route.filters.repository_ids.includes(String(repo_id)))) continue;
         if (route.filters?.refs?.length && (!ref || !route.filters.refs.some(p => refMatches(p, ref)))) continue;
-        await this.queue(tx, route, event_type, vendor_event, trimmed_data, now);
+        await queueEvent(tx, route, event_type, vendor_event, trimmed_data, now);
         queued++;
       }
       if (queued > 0) await this.scheduleWake(tx, now + 50);
@@ -359,7 +344,10 @@ export class ProviderDO {
 
   async alarm() {
     const now = Date.now();
-    let next = await deliverRouteOutbox(this.env, this.storage, now);
+    // Watch work first (fetch changed items, catch up from cursors), so this alarm delivers it.
+    let next = await syncWatchWork(this.env, this.storage, now);
+    const outbox = await deliverRouteOutbox(this.env, this.storage, now);
+    if (outbox !== null) next = Math.min(next ?? Infinity, outbox);
     const renewal = await renewWatches(this.env, this.storage, now);
     if (renewal !== null) next = Math.min(next ?? Infinity, renewal);
     for (const prefix of ['htok:', 'etag:', 'dedup:']) {

@@ -212,6 +212,15 @@ accepts the base64url installation segment in the notification URL, how quickly 
 `reauthorizationRequired`, and that a Drive file channel really lasts a day. Delete both routes
 and confirm the subscription and channel are gone at the vendor.
 
+Then the alarm's reads (`watch-sync.js`): a new message's event carries its subject and sender in
+`data.item`; a `drives/<id>/root` route and a `sites/<s>/lists/<l>` route deliver one event per
+changed file or list item (Graph sends notifications for the drive, not the file), several quick
+edits coalescing into one delta listing; a Calendar route delivers the changed event itself from
+its sync token. Check that Graph accepts `token=latest` on both delta kinds, how long a delta link
+and a Calendar sync token live before 410 (expect one `resync` event), and that a large real
+calendar gets a sync token within four pages of 2,500 (otherwise the route stays thin, shown as
+`watch.sync_unavailable`).
+
 These need operator registrations or the sibling repos first: GitHub App (D23), Microsoft
 publisher verification (D32), Google OAuth verification and CASA (D35), Linked billing (D26),
 listings in each vendor's directory, Teams and Chat apps, RISC streams, Copilot and Gemini

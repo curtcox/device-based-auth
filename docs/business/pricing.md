@@ -41,7 +41,10 @@ Microsoft Graph and Google event routes (B17 VX4(a), MS4/GO4) each keep a vendor
 alive. Creating one is `trust_change` (100 µ$), as a GitHub route. Renewing it is `provider_watch`
 (362 µ$, the family floor, set by its costliest member: a Drive file channel renewed every 16
 hours), charged at the first renewal of each 30 days, so a route deleted before its first renewal
-pays only its creation. Each routed delivery is `provider_event` (17 µ$). A renewal refused for
+pays only its creation. Each routed delivery is `provider_watch_event` (20 µ$, the family floor):
+`provider_event`'s work plus reading the changed item with the owner's token (the named mail,
+event or Drive file, or the route's share of a Graph delta or Calendar sync-token listing). A
+listing that finds nothing is not charged. A renewal refused for
 balance stops the route; it is not retried.
 
 Combined app budget checks use `app_budget_check` (30 µ$, the minimum integer floor under D20).

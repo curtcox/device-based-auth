@@ -199,6 +199,13 @@ export const OPERATIONS = Object.freeze({
   // and JSON work (~4 ms). At most 50 pending, ten per alarm, two attempts within ten minutes;
   // no unbounded retry/storage. Later VX4 adapters must fit the family floor before enabling.
   provider_event: { workerRequests: 2, doRequests: 2, rowWrites: 8, cpuMs: 16, storageKBMonths: 1, r2ClassA: 0 },
+  // provider_watch_event (a Graph or Google watch route's delivery, MS4/GO4, watch-sync.js):
+  // provider_event's work plus reading the changed item, or its share of a catch-up listing, with
+  // the owner's token: unseal and refresh it (reseal when Graph rotates it, 1 row), one vendor GET
+  // (a subrequest, not billed) and trimming its JSON (~5 ms), and rewriting the queued event with
+  // the item (1 row). A catch-up that finds nothing is operator cost, bounded like the free public
+  // receipt that caused it (notifications coalesce to one listing per route per alarm).
+  provider_watch_event: { workerRequests: 2, doRequests: 2, rowWrites: 10, cpuMs: 21, storageKBMonths: 1, r2ClassA: 0 },
   // workload_exchange: an issue (the workload credential, its status index, records kept 13 months)
   // plus the public request's own lookups: the registry's policy index and the policy (2 DO
   // requests), the token's single-use row with its later prune and the policy's use counter (3

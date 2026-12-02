@@ -3,7 +3,12 @@
  * todo/google_integration.md §8.1): Calendar events and Drive files by `web_hook` channels.
  * Channels cannot be extended, so renewal opens a new channel (new id and token) and stops the old.
  * Pub/Sub sources (Gmail watch, Workspace Events API, Forms) need the operator project (D35) and
- * come later. The shared lifecycle is in `watches.js`.
+ * come later. The shared lifecycle is in `watches.js`, the alarm's fetch and catch-up in
+ * `watch-sync.js`.
+ *
+ * Channel calls carry no item: for a Drive file the alarm reads the file's metadata; for a
+ * Calendar it lists what changed since the route's sync token (`events.list?syncToken=`), which
+ * also catches up after any gap.
  */
 import { assert } from '../../utils/errors.js';
 import { vendorFetch } from '../../utils/vendor-fetch.js';
@@ -25,16 +30,38 @@ export const GOOGLE_ROUTE_EVENTS = new Set(['*', 'exists', 'not_exists', 'update
 
 async function googleCall(env, token, path, body) {
   const res = await vendorFetch(env)(`${API}/${path}`, {
-    method: 'POST', redirect: 'manual', signal: AbortSignal.timeout(10_000),
-    headers: { Authorization: `Bearer ${token}`, Accept: 'application/json', 'Content-Type': 'application/json', 'User-Agent': UA },
-    body: JSON.stringify(body)
+    method: body === undefined ? 'GET' : 'POST', redirect: 'manual', signal: AbortSignal.timeout(10_000),
+    headers: { Authorization: `Bearer ${token}`, Accept: 'application/json', 'User-Agent': UA, ...(body === undefined ? {} : { 'Content-Type': 'application/json' }) },
+    ...(body === undefined ? {} : { body: JSON.stringify(body) })
   });
   const data = res.status === 204 ? {} : await res.json().catch(() => ({}));
   if (res.ok) return data;
   const message = String(data.error?.message || `Google answered HTTP ${res.status}`).slice(0, 300);
   if (res.status === 404) assert(false, 'google_watch_gone', message, 404);
+  if (res.status === 410) assert(false, 'google_resync_required', message, 410);
   if (res.status === 401) assert(false, 'google_invalid_grant', message, 401);
   assert(false, `google_${res.status}`, message, res.status === 429 ? 429 : 502, { google: { code: data.error?.status } });
+}
+
+const cut = (v, len = 200) => typeof v === 'string' ? v.slice(0, len) : undefined;
+const MAX_CHANGES = 25;
+const MAX_PAGES = 3;
+const FIRST_SYNC_PAGES = 4;
+const eventsPath = id => `calendar/v3/calendars/${encodeURIComponent(id)}/events`;
+const at = t => cut(t?.dateTime || t?.date, 64);
+
+/** One changed Calendar event → an event named like the channel's states (exists / not_exists). */
+function changeOf(watch, e) {
+  const gone = e.status === 'cancelled';
+  return {
+    delivery_id: `goog-${watch.source.id}-${cut(e.id, 100)}-${cut(e.updated || e.etag || '', 40)}`.slice(0, 300), vendor_event: gone ? 'not_exists' : 'exists',
+    data: {
+      provider: 'google', channel_id: cut(watch.id, 64), event: gone ? 'not_exists' : 'exists', resource: cut(watch.source.resource),
+      item: { id: cut(e.id), ...(e.summary ? { summary: cut(e.summary) } : {}), ...(at(e.start) ? { start: at(e.start) } : {}), ...(at(e.end) ? { end: at(e.end) } : {}),
+        ...(e.organizer?.email ? { organizer: cut(e.organizer.email, 120) } : {}), ...(e.updated ? { updated_at: cut(e.updated, 40) } : {}),
+        ...(e.htmlLink ? { web_link: cut(e.htmlLink, 400) } : {}), ...(gone ? { cancelled: true } : {}) }
+    }
+  };
 }
 
 async function open(env, token, source, { urls, secret, channelId, now }) {
@@ -50,6 +77,56 @@ async function open(env, token, source, { urls, secret, channelId, now }) {
 export default {
   events: GOOGLE_ROUTE_EVENTS,
   receiver: 'channels',
+
+  /** `sync`: list a Calendar's changes from its sync token; `fetch`: read a Drive file's metadata. */
+  mode(source) { return source.kind === 'calendar' ? 'sync' : 'fetch'; },
+
+  async fetchItem(env, token, watch) {
+    if (watch.source.kind !== 'file') return null;
+    const f = await googleCall(env, token, `drive/v3/files/${encodeURIComponent(watch.source.id)}?fields=id,name,mimeType,modifiedTime,webViewLink,trashed,size&supportsAllDrives=true`);
+    return { id: cut(f.id), name: cut(f.name), mime_type: cut(f.mimeType, 100), modified_at: cut(f.modifiedTime, 40), web_link: cut(f.webViewLink, 400), trashed: f.trashed === true, ...(f.size ? { size: Number(f.size) || 0 } : {}) };
+  },
+
+  /**
+   * The Calendar's sync token: a full listing of only the tokens (`fields`), at most four pages of
+   * 2,500 events. A larger calendar gets none, and its routes deliver channel calls as they come.
+   */
+  async initialCursor(env, token, source) {
+    let page = null;
+    for (let n = 0; n < FIRST_SYNC_PAGES; n++) {
+      const data = await googleCall(env, token, `${eventsPath(source.id)}?showDeleted=true&maxResults=2500&fields=nextPageToken,nextSyncToken${page ? `&pageToken=${encodeURIComponent(page)}` : ''}`);
+      if (typeof data.nextSyncToken === 'string') return { sync_token: data.nextSyncToken.slice(0, 2048) };
+      page = typeof data.nextPageToken === 'string' ? data.nextPageToken.slice(0, 2048) : null;
+      if (!page) break;
+    }
+    return null;
+  },
+
+  /**
+   * Events changed since the sync token: at most 25 over three pages (`more` keeps the page token).
+   * A 410 means the token expired: start again from now with one `resync` event.
+   */
+  async changes(env, token, watch) {
+    const c = watch.cursor;
+    if (!c?.sync_token) return { items: [], cursor: await this.initialCursor(env, token, watch.source) };
+    const items = [];
+    let page = c.page_token || null;
+    try {
+      for (let n = 0; n < MAX_PAGES; n++) {
+        const data = await googleCall(env, token, `${eventsPath(watch.source.id)}?showDeleted=true&maxResults=50&syncToken=${encodeURIComponent(c.sync_token)}${page ? `&pageToken=${encodeURIComponent(page)}` : ''}`);
+        for (const e of Array.isArray(data.items) ? data.items : []) if (typeof e?.id === 'string') items.push(changeOf(watch, e));
+        if (typeof data.nextSyncToken === 'string') return { items, cursor: { sync_token: data.nextSyncToken.slice(0, 2048) } };
+        page = typeof data.nextPageToken === 'string' ? data.nextPageToken.slice(0, 2048) : null;
+        assert(page, 'google_502', 'Google returned neither a page nor a sync token', 502);
+        if (items.length >= MAX_CHANGES) break;
+      }
+      return { items, cursor: { sync_token: c.sync_token, page_token: page }, more: true };
+    } catch (err) {
+      if (err.code !== 'google_resync_required') throw err;
+      const cursor = await this.initialCursor(env, token, watch.source);
+      return { items: [{ delivery_id: `goog-${watch.source.id}-resync-${Date.now()}`.slice(0, 300), vendor_event: 'exists', data: { provider: 'google', channel_id: cut(watch.id, 64), event: 'resync', resource: cut(watch.source.resource) } }], cursor };
+    }
+  },
 
   /** `{ resource: "calendar:<id>" | "file:<id>" }` → what to check and how long a channel may live. */
   parseSource(source) {
@@ -81,7 +158,6 @@ export default {
   /** One channel call (all in headers) → what the ProviderDO matches and trims; `sync` is ignored. */
   item(headers) {
     const h = name => headers.get(name) || '';
-    const cut = (v, len = 200) => v ? v.slice(0, len) : undefined;
     const channel = cut(h('X-Goog-Channel-ID'), 64);
     const state = cut(h('X-Goog-Resource-State'), 40);
     const number = cut(h('X-Goog-Message-Number'), 24);
@@ -89,6 +165,7 @@ export default {
     return {
       watch_id: channel, secret: cut(h('X-Goog-Channel-Token'), 256),
       delivery_id: `goog-${channel}-${number}`, vendor_event: state,
+      ...(state === 'remove' || state === 'not_exists' ? {} : { fetch: {} }),
       data: {
         provider: 'google', channel_id: channel, event: state,
         ...(h('X-Goog-Resource-ID') ? { resource_id: cut(h('X-Goog-Resource-ID')) } : {}),

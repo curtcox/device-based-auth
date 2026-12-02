@@ -110,9 +110,10 @@ describe('VX4(a) Microsoft Graph change-notification routes (B15 MS4)', () => {
     expect(graph.subscriptions.size).toBe(0);
   });
 
-  it('handles lifecycle notifications: recreates a removed subscription and delivers missed as a catch-up event', async () => {
+  it('handles lifecycle notifications: recreates a removed subscription and delivers missed as an event on a route without a cursor', async () => {
+    // Mailbox routes have no delta cursor, so `missed` goes to the consumer (drive routes catch up: provider-watch-sync.test.js).
     const created = await call(env, 'POST', '/api/v1/microsoft/routes', {
-      auth: 'alice', body: { events: ['*'], source: { resource: 'drives/drv1/root' }, destination: { kind: 'webhook', url: 'https://hooks.example/ms' } }
+      auth: 'alice', body: { events: ['*'], source: { resource: 'me/messages' }, destination: { kind: 'webhook', url: 'https://hooks.example/ms' } }
     });
     expect(created.status, JSON.stringify(created.body)).toBe(200);
     const first = graph.subscriptions.get('sub-1');

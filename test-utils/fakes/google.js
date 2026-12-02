@@ -22,6 +22,7 @@ export function createFakeGoogle({
   const channels = new Map();
   let resourceCounter = 1;
   const requests = [];
+  const handlers = [];
   let throttleNext = null;
   let etagCounter = 1;
 
@@ -97,6 +98,11 @@ export function createFakeGoogle({
     const rec = accessTokens.get(bearer);
     if (!rec || rec.expires_at <= now()) return json({ error: { code: 401, message: 'Invalid Credentials' } }, 401);
 
+    // Responses a test registered with on(): the first whose method and path+query match.
+    for (const h of handlers) {
+      if (h.method === method && h.re.test(`${u.pathname}${u.search}`)) return h.fn(u, rawBody);
+    }
+
     // Push channels (GO4): Calendar events and Drive files, and channels.stop.
     if (u.hostname === 'www.googleapis.com' && method === 'POST' && /\/(?:events|files\/[^/]+)\/watch$/.test(u.pathname)) {
       const body = JSON.parse(rawBody || '{}');
@@ -137,6 +143,8 @@ export function createFakeGoogle({
       const ch = channels.get(id);
       return { 'X-Goog-Channel-ID': id, 'X-Goog-Channel-Token': token ?? ch.token, 'X-Goog-Resource-State': state, 'X-Goog-Message-Number': String(number), 'X-Goog-Resource-ID': ch.resourceId, 'X-Goog-Resource-URI': ch.resourceUri, 'X-Goog-Channel-Expiration': new Date(ch.expiration).toUTCString() };
     },
+    /** Answer `method` requests whose path and query match `re` with `fn(url, rawBody)` → Response or JSON value. */
+    on(method, re, fn) { handlers.push({ method, re, fn: async (url, raw) => { const out = await fn(url, raw); return out instanceof Response ? out : json(out); } }); },
     throttleOnce(retryAfter = 60) { throttleNext = retryAfter; },
     bumpEtag() { etagCounter++; },
     fetcher

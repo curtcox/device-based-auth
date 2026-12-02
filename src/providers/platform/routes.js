@@ -199,11 +199,13 @@ export async function deleteRoute(adapter, routeParam, env, auth, onDeleted) {
 
 async function attemptRouteDelivery(env, storage, item, now) {
   if (!flagEnabled(env, 'd37_prices')) return 'done';
-  // Charge provider_event once per delivery (first attempt only; retries reuse the same paid event).
+  // Charge provider_event (provider_watch_event for watch routes) once per delivery (first attempt
+  // only; retries reuse the same paid event).
   if (!item.charged) {
+    const kind = item.charge_kind === 'provider_watch_event' ? 'provider_watch_event' : 'provider_event';
     try {
       await rpc(env.ACCOUNTS, item.account, 'provider-charge', {
-        id: `pevt-${item.jti}`, kind: 'provider_event', amount: price('provider_event'),
+        id: `pevt-${item.jti}`, kind, amount: price(kind),
         detail: { provider: item.provider, route_id: item.route_id, event: item.vendor_event }
       });
     } catch (err) {

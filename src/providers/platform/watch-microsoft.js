@@ -2,7 +2,12 @@
  * Microsoft Graph change-notification subscriptions for VX4(a) event routes (STATUS B15 MS4,
  * B17 VX4; todo/microsoft_integration.md §8.1). Basic notifications only (no resource data, no
  * encryption certificate). The shared lifecycle (create, ⅔-lifetime renewal, removal, receipt) is
- * in `watches.js`; this file only knows Graph's resources, lifetimes and calls.
+ * in `watches.js`, the alarm's fetch and catch-up in `watch-sync.js`; this file only knows Graph's
+ * resources, lifetimes and calls.
+ *
+ * Mail and calendar notifications name the item, so the alarm reads it (`fetchItem`). Drive and
+ * list notifications only say "something changed", so those routes keep a delta link and list
+ * the changes (`changes`), which also catches up after `missed` or a recreated subscription.
  */
 import { assert } from '../../utils/errors.js';
 import { vendorFetch } from '../../utils/vendor-fetch.js';
@@ -24,8 +29,55 @@ const SOURCES = [
 
 export const MICROSOFT_ROUTE_EVENTS = new Set(['*', 'created', 'updated', 'deleted']);
 
+// The few fields an event carries about the changed item (the J7 data stays ≤ 2 KiB).
+const cut = (v, len = 200) => typeof v === 'string' ? v.slice(0, len) : undefined;
+const when = t => cut(t?.dateTime ? `${t.dateTime}${t.timeZone && t.timeZone !== 'UTC' ? ` ${t.timeZone}` : ''}` : t, 64);
+const FETCH = {
+  mail: {
+    path: id => `me/messages/${encodeURIComponent(id)}?$select=subject,from,receivedDateTime,importance,hasAttachments,webLink`,
+    trim: m => ({ id: cut(m.id), subject: cut(m.subject), from: cut(m.from?.emailAddress?.address, 120), received_at: cut(m.receivedDateTime, 40), importance: cut(m.importance, 16), has_attachments: m.hasAttachments === true, web_link: cut(m.webLink, 400) })
+  },
+  calendar: {
+    path: id => `me/events/${encodeURIComponent(id)}?$select=subject,start,end,organizer,isCancelled,webLink`,
+    trim: e => ({ id: cut(e.id), subject: cut(e.subject), start: when(e.start), end: when(e.end), organizer: cut(e.organizer?.emailAddress?.address, 120), cancelled: e.isCancelled === true, web_link: cut(e.webLink, 400) })
+  }
+};
+const DELTA = { file: resource => `${resource}/delta`, list: resource => `${resource}/items/delta` };
+const MAX_CHANGES = 25;
+const MAX_PAGES = 3;
+
+async function digest(text) {
+  const d = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(text));
+  return [...new Uint8Array(d)].slice(0, 12).map(b => b.toString(16).padStart(2, '0')).join('');
+}
+
+/** A Graph delta link or next link must stay on Graph (it is fetched with the owner's token). */
+function graphUrl(url) {
+  assert(typeof url === 'string' && url.startsWith(`${GRAPH}/`) && url.length <= 4096, 'microsoft_502', 'Graph returned an unexpected link', 502);
+  return url;
+}
+
+/** One changed driveItem or listItem → an event (Graph's delta says nothing of created vs updated). */
+async function changeOf(watch, it) {
+  const deleted = Boolean(it.deleted);
+  const created = !deleted && it.createdDateTime && it.createdDateTime === it.lastModifiedDateTime;
+  const event = deleted ? 'deleted' : created ? 'created' : 'updated';
+  const version = it.cTag || it.eTag || it.lastModifiedDateTime || '';
+  return {
+    delivery_id: `ms-${watch.id}-${await digest(`${it.id}|${version}|${event}`)}`, vendor_event: event,
+    data: {
+      provider: 'microsoft', subscription_id: cut(watch.id, 128), event, resource: cut(watch.source.resource),
+      item: {
+        id: cut(it.id), ...(it.name ? { name: cut(it.name) } : {}), ...(it.webUrl ? { web_url: cut(it.webUrl, 400) } : {}),
+        ...(it.lastModifiedDateTime ? { modified_at: cut(it.lastModifiedDateTime, 40) } : {}),
+        ...(Number.isFinite(it.size) ? { size: it.size } : {}), ...(it.folder ? { folder: true } : {}), ...(deleted ? { deleted: true } : {})
+      }
+    }
+  };
+}
+
 async function graphCall(env, token, method, path, body) {
-  const res = await vendorFetch(env)(`${GRAPH}/${path}`, {
+  const res = await vendorFetch(env)(path.startsWith(`${GRAPH}/`) ? path : `${GRAPH}/${path}`, {
     method, redirect: 'manual', signal: AbortSignal.timeout(10_000),
     headers: { Authorization: `Bearer ${token}`, Accept: 'application/json', 'User-Agent': UA, ...(body ? { 'Content-Type': 'application/json' } : {}) },
     ...(body ? { body: JSON.stringify(body) } : {})
@@ -34,6 +86,7 @@ async function graphCall(env, token, method, path, body) {
   if (res.ok) return data;
   const message = String(data.error?.message || `Graph answered HTTP ${res.status}`).slice(0, 300);
   if (res.status === 404) assert(false, 'microsoft_watch_gone', message, 404);
+  if (res.status === 410) assert(false, 'microsoft_resync_required', message, 410);
   if (res.status === 401) assert(false, 'microsoft_invalid_grant', message, 401);
   assert(false, `microsoft_${res.status}`, message, res.status === 429 ? 429 : 502, { microsoft: { code: data.error?.code } });
 }
@@ -43,6 +96,50 @@ const iso = ms => new Date(ms).toISOString();
 export default {
   events: MICROSOFT_ROUTE_EVENTS,
   receiver: 'notifications',
+
+  /** `sync`: list changes from a delta link; `fetch`: read the item a notification names. */
+  mode(source) { return DELTA[source.kind] ? 'sync' : 'fetch'; },
+
+  /** Read the item a notification named, trimmed (null when the notification names none). */
+  async fetchItem(env, token, watch, fetch) {
+    const f = FETCH[watch.source.kind];
+    if (!f || !fetch?.id) return null;
+    return f.trim(await graphCall(env, token, 'GET', f.path(fetch.id)));
+  },
+
+  /** A delta link for "from now on" (Graph's `token=latest`: no items, just the link). */
+  async initialCursor(env, token, source) {
+    const page = await graphCall(env, token, 'GET', `${DELTA[source.kind](source.resource)}?token=latest`);
+    return graphUrl(page['@odata.deltaLink']);
+  },
+
+  /**
+   * What changed since the cursor: at most 25 items over three pages. `more` means the cursor is a
+   * next link (call again); otherwise it is the new delta link. A 410 restarts from now with one
+   * `resync` event, since what changed in the gap can no longer be listed.
+   */
+  async changes(env, token, watch) {
+    if (!watch.cursor) return { items: [], cursor: await this.initialCursor(env, token, watch.source) };
+    let url = graphUrl(watch.cursor);
+    const items = [];
+    try {
+      for (let page = 0; page < MAX_PAGES; page++) {
+        const data = await graphCall(env, token, 'GET', url);
+        for (const it of Array.isArray(data.value) ? data.value : []) {
+          if (it?.root || typeof it?.id !== 'string') continue;
+          items.push(await changeOf(watch, it));
+        }
+        if (data['@odata.deltaLink']) return { items, cursor: graphUrl(data['@odata.deltaLink']) };
+        url = graphUrl(data['@odata.nextLink']);
+        if (items.length >= MAX_CHANGES) break;
+      }
+      return { items, cursor: url, more: true };
+    } catch (err) {
+      if (err.code !== 'microsoft_resync_required') throw err;
+      const cursor = await this.initialCursor(env, token, watch.source);
+      return { items: [{ delivery_id: `ms-${watch.id}-resync-${await digest(cursor)}`, vendor_event: 'updated', data: { provider: 'microsoft', subscription_id: cut(watch.id, 128), event: 'resync', resource: cut(watch.source.resource) } }], cursor };
+    }
+  },
 
   /** `{ resource }` → what to check and how long a subscription may live. */
   parseSource(source) {
@@ -82,11 +179,11 @@ export default {
    * Graph sends no delivery id; a retry repeats the same item, so its digest is the dedupe key.
    */
   async item(n, { lifecycle }) {
-    const cut = (v, len = 200) => typeof v === 'string' ? v.slice(0, len) : undefined;
     const raw = new TextEncoder().encode(JSON.stringify(n));
-    const digest = [...new Uint8Array(await crypto.subtle.digest('SHA-256', raw))].slice(0, 16).map(b => b.toString(16).padStart(2, '0')).join('');
+    const hash = [...new Uint8Array(await crypto.subtle.digest('SHA-256', raw))].slice(0, 16).map(b => b.toString(16).padStart(2, '0')).join('');
     return {
-      watch_id: cut(n.subscriptionId, 128), secret: cut(n.clientState, 256), delivery_id: `ms-${digest}`,
+      watch_id: cut(n.subscriptionId, 128), secret: cut(n.clientState, 256), delivery_id: `ms-${hash}`,
+      ...(!lifecycle && n.changeType !== 'deleted' && typeof n.resourceData?.id === 'string' ? { fetch: { id: cut(n.resourceData.id) } } : {}),
       lifecycle: lifecycle ? cut(n.lifecycleEvent, 40) : undefined,
       vendor_event: lifecycle ? cut(n.lifecycleEvent, 40) : cut(n.changeType, 40),
       data: {

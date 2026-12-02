@@ -17,6 +17,7 @@ export function createFakeGraph({
   const refreshTokens = new Map();
   const accessTokens = new Map();
   const requests = [];
+  const handlers = [];
   let throttleNext = null;
   let etagCounter = 1;
 
@@ -83,6 +84,11 @@ export function createFakeGraph({
     const rec = accessTokens.get(bearer);
     if (!rec || rec.expires_at <= now()) return json({ error: { code: 'InvalidAuthenticationToken', message: 'Bad token' } }, 401);
 
+    // Responses a test registered with on(): the first whose method and path+query match.
+    for (const h of handlers) {
+      if (h.method === method && h.re.test(`${u.pathname}${u.search}`)) return h.fn(u, rawBody);
+    }
+
     // Change-notification subscriptions (MS4): create (after the validation echo), extend, delete.
     const subMatch = /^\/v1\.0\/subscriptions(?:\/([^/]+))?$/.exec(u.pathname);
     if (subMatch) {
@@ -127,6 +133,8 @@ export function createFakeGraph({
       const sub = subscriptions.get(id);
       return { value: [{ subscriptionId: id, clientState: sub.clientState, lifecycleEvent, subscriptionExpirationDateTime: sub.expirationDateTime }] };
     },
+    /** Answer `method` requests whose path and query match `re` with `fn(url, rawBody)` → Response or JSON value. */
+    on(method, re, fn) { handlers.push({ method, re, fn: async (url, raw) => { const out = await fn(url, raw); return out instanceof Response ? out : json(out); } }); },
     throttleOnce(retryAfter = 60) { throttleNext = retryAfter; },
     bumpEtag() { etagCounter++; },
     fetcher

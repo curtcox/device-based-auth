@@ -478,3 +478,30 @@ Earlier entries: [2026-11-29](vendor_integrations_progress_2026-11-29.md) (wave 
   against a live vendor. **Next:** server-side item fetch and delta/sync-token catch-up for watch
   routes; Pub/Sub sources (need the operator Google project, D35); VX10 operator payers; VX7
   vendor sign-in adapters.
+
+- **2026-12-02, VX4(a) item fetch and cursor catch-up (MS4, GO4).** The `ProviderDO` alarm now
+  does the watch-route work before delivering (`src/providers/platform/watch-sync.js`), with the
+  route owner's stored token, as the plan's "enrich through the VX3 proxy with the route owner's
+  grant". Two modes per source (`mode(source)` in each watch adapter):
+  - `fetch`: Graph mail and events (the notification names the item) and Drive file channels:
+    the event carries a trimmed `data.item` (subject, sender, times, links; never bodies). A failed
+    read still delivers, thin, with `item_unavailable`.
+  - `sync`: Graph `drives/<id>/root` and `sites/<s>/lists/<l>` (notifications only say the drive
+    changed) and Calendar channels (calls carry no item): notifications only mark the route due;
+    the alarm lists changes from its cursor (Graph delta link from `token=latest`, Calendar
+    `nextSyncToken`) and queues one event per changed item, deduplicated by item and version. The
+    same listing is the catch-up after `missed` and after a recreated subscription; a 410 restarts
+    from now with one `resync` event.
+  **Decisions:** the cursor advances only once every listed change is queued (a full queue or an
+  error repeats the listing, never skips); at most 25 changes over three pages per listing (more
+  continue on the next alarm); the first cursor is taken at creation, before the subscription
+  opens; a calendar whose first listing needs more than four pages of 2,500 gets no cursor and
+  stays thin (`watch.sync_unavailable`); Graph delta does not say created vs updated, so equal
+  created and modified times count as `created`. Pricing: watch-route deliveries are a new
+  `provider_watch_event` (20 µ$, the family floor: `provider_event`'s work plus the token refresh,
+  vendor read and event rewrite; measured 2 DO requests and 6 rows per event); GitHub routes and
+  VX2 events keep `provider_event` (17 µ$); a listing that finds nothing is uncharged bounded
+  operator cost. Not yet run against live Graph or Google. **Next:** Pub/Sub sources (Gmail watch,
+  Workspace Events API) once the operator Google project exists (D35); Graph Event Grid; VX10
+  operator payers; VX7 vendor sign-in adapters; VX12 hashbin import sources.
+
