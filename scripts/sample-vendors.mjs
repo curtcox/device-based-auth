@@ -70,7 +70,7 @@ export async function startSampleVendors({ dbaOrigin, documents = {} }) {
           const said = session.request.initial_events.flatMap(e => e.content ?? []).map(c => c.text).join(' | ');
           return send(res, 200, { data: [{ type: 'session.status_running' }, { type: 'agent.message', content: [{ type: 'text', text: `Fake agent heard: ${said}` }] }, { type: 'session.status_idle', stop_reason: { type: 'end_turn' } }], next_page: null });
         }
-        return send(res, 200, { type: 'session', id, status: 'idle' });
+        return send(res, 200, { type: 'session', id, status: 'idle', metadata: session.request.metadata ?? {} });
       }
       const model = rest.join('/').match(/\/publishers\/google\/models\/([^/:]+):generateContent$/)?.[1];
       if (req.method === 'POST' && (host === 'aiplatform.googleapis.com' || host.endsWith('-aiplatform.googleapis.com')) && model) {

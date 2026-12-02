@@ -216,3 +216,23 @@ Entries from 2026-11-29 (wave 0 and the start of wave 1) are in
   [curtcox/dba-actions](https://github.com/curtcox/dba-actions) (47acb87) does the same in a real
   workflow after `setup-dba` (stub-tested in its CI, not yet run live). **Next:** `proxy`
   statements wait on GH1 and the vendor import paths.
+
+- **2026-12-01, long agent sessions finished by Anthropic's webhooks (VX10 sessions, VX4(b); AN
+  §13.2).** cronly's `agent_session` gains `mode: "result"` (`{agent, timeout_seconds?}` only):
+  a job triggered through Subetha reads the session named in an ingested Anthropic webhook
+  (`data_id`, or a plain `session_id` input) and its events through the broker (two broker fees)
+  and maps the outcome exactly as a waiting start run does (shared `stoppedOutcome`), with
+  `started_by` from the session's cronly metadata. Decisions: a second, webhook-triggered run
+  rather than keeping the start run open (cronly holds expire in two minutes, and a run is
+  prepaid work, not a wait); Subetha now tags each ingested event with the vendor's own type, so
+  a subscription's existing tag filter sends only `session.status_idle` / `…_terminated` to the
+  trigger (no new filter language, and running/rescheduled events cost nothing); events cronly
+  cannot finish succeed as `skipped` (`not_finished`, `not_a_session`, `not_started_here`,
+  `other_agent`) so one topic can feed one result job per agent; sessions ending within a
+  minute of each other ride Subetha's 429 retries past cronly's one-run-a-minute limit. Proved
+  by `verifyJoinedSessionWebhooks` (`docs/samples/joined-agent-webhooks.mjs`): a start job with
+  `wait: false`, a Standard Webhooks delivery signed with the Console secret into Subetha's
+  ingest (a forged one refused, a running event filtered out), and the result job's run
+  finishing with the agent's message and the starting job and run. **Next:** the live check of
+  Anthropic's real webhook payload shape and type names (AN12; cronly also accepts the session id
+  as the event's own `id`); OpenAI agent sessions after the Agents API re-check. Siblings: subetha 8e4ff41 (also fixes the ingest answer's message id, which was always null), cronly c3dac88.

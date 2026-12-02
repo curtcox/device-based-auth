@@ -11,6 +11,7 @@ import { verifyJoinedEvents } from '../docs/samples/joined-events.mjs';
 import { verifyJoinedResilience } from '../docs/samples/joined-resilience.mjs';
 import { verifyJoinedVendors, FAKE_CLIENT_DOCUMENTS } from '../docs/samples/joined-vendors.mjs';
 import { verifyJoinedLinkEvents } from '../docs/samples/joined-link-events.mjs';
+import { verifyJoinedSessionWebhooks } from '../docs/samples/joined-agent-webhooks.mjs';
 import { verifyJoinedAi, verifyJoinedAgentSession, verifyJoinedTransform, verifyJoinedPublishSteps } from '../docs/samples/joined-ai.mjs';
 import { startSampleVendors } from './sample-vendors.mjs';
 
@@ -183,6 +184,7 @@ try {
   await verifyJoinedLinkEvents(context, vendors);
   await verifyJoinedAi(context, vendors);
   await verifyJoinedAgentSession(context, vendors);
+  await verifyJoinedSessionWebhooks(context, vendors);
   await verifyJoinedTransform(context, vendors);
   await verifyJoinedPublishSteps(context, vendors);
   await writeFile(contextPath, JSON.stringify(context), { mode: 0o600 });
