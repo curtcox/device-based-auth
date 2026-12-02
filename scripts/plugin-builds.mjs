@@ -34,14 +34,15 @@ export function buildPlugins({ plugin, skills: files }) {
 
   // Claude (Claude Code, Cowork, claude.ai): only the gateway, OAuth via DBA. Listing each site's
   // own server too would offer every tool twice; people who want one site add it by hand.
-  out['claude/.claude-plugin/plugin.json'] = json({ name, version, description, author, homepage, repository, license, keywords });
+  out['claude/.claude-plugin/plugin.json'] = json({ name, version, description, author, homepage, repository, license, keywords, privacyPolicyUrl: plugin.privacy_url });
   out['claude/.mcp.json'] = json({ mcpServers: { [name]: { type: 'http', url: GATEWAY_URL } } });
+  out['claude/.claude-plugin/icon.png'] = listingIconPng(512, plugin.microsoft.accent_color);
   skillFiles('claude');
 
   // ChatGPT and Codex: one remote server per plugin, so only the gateway.
-  out['openai/plugin.json'] = json({ $schema: 'https://agent-plugins.org/schemas/1.0.0/plugin.schema.json', name, version, description, author, homepage, repository, license, keywords, skills: './skills', mcpServers: './mcp.json',
+  out['openai/plugin.json'] = json({ $schema: 'https://agent-plugins.org/schemas/1.0.0/plugin.schema.json', name, version, description, author, homepage, repository, license, keywords,
     extensions: { 'com.openai': { display_name: plugin.title, privacy_policy_url: plugin.privacy_url, terms_of_service_url: plugin.terms_url, support_url: plugin.support_url } } });
-  out['openai/mcp.json'] = json({ mcpServers: { [name]: { type: 'streamable-http', url: GATEWAY_URL } } });
+  out['openai/mcp.json'] = json({ $schema: 'https://agent-plugins.org/schemas/1.0.0/mcp.schema.json', mcpServers: { [name]: { type: 'streamable-http', url: GATEWAY_URL } } });
   skillFiles('openai');
 
   // Microsoft 365: an app package with a declarative agent whose action is the gateway.
@@ -148,6 +149,17 @@ function png(size, pixel) {
   return Buffer.concat([Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]), chunk('IHDR', ihdr), chunk('IDAT', deflateSync(Buffer.concat(rows), { level: 0 })), chunk('IEND', Buffer.alloc(0))]);
 }
 const rgb = hex => [1, 3, 5].map(i => parseInt(hex.slice(i, i + 2), 16));
+// A two-color palette keeps the 512px listing icon below the repository's image limit even
+// with deterministic stored deflate blocks (RGBA would take over a MiB).
+function listingIconPng(size, hex) {
+  const stride = Math.ceil(size / 8);
+  const rows = Buffer.alloc(size * (1 + stride));
+  for (let y = 0; y < size; y++) for (let x = 0; x < size; x++) {
+    if (mark(x, y, size, size / 2, size * 0.22)) rows[y * (1 + stride) + 1 + (x >> 3)] |= 1 << (7 - (x & 7));
+  }
+  const ihdr = Buffer.alloc(13); ihdr.writeUInt32BE(size, 0); ihdr.writeUInt32BE(size, 4); ihdr[8] = 1; ihdr[9] = 3;
+  return Buffer.concat([Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]), chunk('IHDR', ihdr), chunk('PLTE', Buffer.from([...rgb(hex), 255, 255, 255])), chunk('IDAT', deflateSync(rows, { level: 0 })), chunk('IEND', Buffer.alloc(0))]);
+}
 /** The color icon: the accent color with a white key-shaped mark (a ring and a shaft). */
 function solidPng(size, hex) {
   const [r, g, b] = rgb(hex); const c = size / 2; const ring = size * 0.22;

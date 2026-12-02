@@ -323,3 +323,15 @@ Entries from 2026-11-29 (wave 0 and the start of wave 1) are in
   signed-ChatGPT fake gap recorded on 2026-12-01, without claiming live vendor validation.
   Validation: the full four-Worker suite, 1,348 unit/integration/conformance tests, lint and file
   sizes pass; vendor registrations and hosted-client live checks remain open.
+
+- **2026-12-02, plugin format validation (VX8).** Claude Code 2.1.326's native validator finds
+  the gateway and all five skills. Its initial directory warnings (missing privacy URL and icon)
+  are fixed with `privacyPolicyUrl` and a deterministic 512px, two-color PNG (33 KiB); the strict
+  JSON check now has no manifest warnings or directory findings. The OpenAI build initially
+  violated the canonical Agent Plugins 1.0.0 schemas: `skills` and `mcpServers` are not manifest
+  members (both paths are conventional), and `mcp.json` requires its own matching `$schema`.
+  The generator now emits compliant files. Unmodified versioned schemas, with their URLs and
+  checksums, are pinned in `test-utils/schemas/`; the normal unit suite validates the generated
+  build and refuses the old forms without network access. **Left:** Microsoft Agents Toolkit
+  validation, Gemini CLI install, live host OAuth/tool checks and publication; a format pass
+  does not claim any of those.

@@ -177,6 +177,15 @@ now.
 
 ## 3. Owner-only and later
 
+### Plugin validation before listing (VX8)
+
+The OpenAI plugin/MCP schemas run offline in `npm test`. After regenerating the builds, run
+`claude plugin validate packages/plugin/dist/claude --strict --json` and inspect both `success`
+and `directory.findings` (directory warnings can exist even when `success` is true). The
+2026-12-02 check with Claude Code 2.1.326 has no findings. Repeat with the version used to submit.
+Microsoft Agents Toolkit validation, Gemini CLI installation and every host's live OAuth and
+tool calls still need to pass before publication. See `packages/plugin/README.md` for the builds.
+
 These need operator registrations or the sibling repos first: GitHub App (D23), Microsoft
 publisher verification (D32), Google OAuth verification and CASA (D35), Linked billing (D26),
 listings in each vendor's directory, Teams and Chat apps, RISC streams, Copilot and Gemini

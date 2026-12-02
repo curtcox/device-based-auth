@@ -18,8 +18,6 @@
     "mcp",
     "oauth"
   ],
-  "skills": "./skills",
-  "mcpServers": "./mcp.json",
   "extensions": {
     "com.openai": {
       "display_name": "devicebasedauth.org sites",

@@ -16,5 +16,6 @@
     "subetha",
     "mcp",
     "oauth"
-  ]
+  ],
+  "privacyPolicyUrl": "https://devicebasedauth.org/privacy.html"
 }

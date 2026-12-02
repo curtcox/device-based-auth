@@ -20,9 +20,14 @@ One source, four hook-free builds and the Power Platform connectors (STATUS B17 
 | `dist/power-platform/<server>/` | `apiDefinition.swagger.json` (OpenAPI 2.0 with one `x-ms-agentic-protocol: mcp-streamable-1.0` operation) and `apiProperties.json` (generic OAuth 2.0 through devicebasedauth.org) for the gateway, DBA's own `/mcp` and each site's | `pac connector create` with both files; register a client on the dashboard (preset Power Platform, the connector's redirect, **Connects to** that server, since Power Platform sends no `resource`) and put its id and secret on the Security tab. Power Automate, Power Apps, Copilot Studio and Logic Apps use the same connector |
 | `dist/google/` | `mcp_config.json` (Antigravity), `gemini-extension.json`, `GEMINI.md`, `commands/dba/*.toml` (Gemini CLI), skills | `gemini extensions install` from a repository holding this folder |
 
-Not yet checked against the vendors' validators or loaded live: run Agents Toolkit validation on
-the Microsoft package, Claude Code's plugin validation, the agent-plugins.org schema and a Gemini CLI
-install before publishing. Before the Microsoft package can sign in, register its OAuth
+Validation (2026-12-02): the OpenAI build passes the canonical Agent Plugins 1.0.0 plugin and MCP
+schemas, pinned under `test-utils/schemas/` and checked by `npm test`. Claude Code 2.1.326's
+`claude plugin validate packages/plugin/dist/claude --strict --json` reports success with no
+warnings or directory findings; it discovers the gateway and all five skills. The bundled 512px
+listing icon and privacy policy URL address the directory warnings in the first check.
+
+Still needed before publishing: Agents Toolkit validation on the Microsoft package, a Gemini CLI
+install and live OAuth/tool calls from each host. Before the Microsoft package can sign in, register its OAuth
 connection in the Teams Developer Portal and replace `microsoft.oauth_reference_id` in
 `plugin.json` with that registration's id. Listings themselves are ops steps (VX15, D26, D29,
 D32, D35).

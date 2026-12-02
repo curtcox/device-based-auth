@@ -40,7 +40,7 @@ describe('plugin builds', () => {
     expect(API_ROUTES.some(r => r.method === 'POST' && r.path === '/mcp/all')).toBe(true);
     // Every build lists only the gateway, so no tool is offered twice.
     expect(jsonOf('claude/.mcp.json')).toEqual({ mcpServers: { devicebasedauth: { type: 'http', url: GATEWAY_URL } } });
-    expect(jsonOf('openai/mcp.json')).toEqual({ mcpServers: { devicebasedauth: { type: 'streamable-http', url: GATEWAY_URL } } });
+    expect(jsonOf('openai/mcp.json')).toEqual({ $schema: 'https://agent-plugins.org/schemas/1.0.0/mcp.schema.json', mcpServers: { devicebasedauth: { type: 'streamable-http', url: GATEWAY_URL } } });
     expect(jsonOf('google/mcp_config.json').mcpServers.devicebasedauth.serverUrl).toBe(GATEWAY_URL);
     expect(jsonOf('google/gemini-extension.json').mcpServers.devicebasedauth.httpUrl).toBe(GATEWAY_URL);
     expect(jsonOf('microsoft/ai-plugin.json').runtimes[0].spec.url).toBe(GATEWAY_URL);
