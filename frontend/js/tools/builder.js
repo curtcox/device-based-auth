@@ -71,6 +71,8 @@ export function readGrant() {
   if (count !== undefined) limits.uses = { count, per: form.elements.uses_per.value };
   const spend = numberOrUndefined(form.elements.spend.value);
   if (spend !== undefined) limits.spend_usd_per_month = spend;
+  const output = numberOrUndefined(form.elements.max_output_tokens.value);
+  if (output !== undefined) limits.max_output_tokens = output;
   if (Object.keys(limits).length) grant.limits = limits;
   const require = {};
   if (form.elements.online.checked) require.online = true;

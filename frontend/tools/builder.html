@@ -62,6 +62,8 @@
 <label>uses per<select name="uses_per"><option>minute</option><option>hour</option><option selected>day</option><option>month</option><option>total</option></select></label>
 <label>Spend cap (USD / month)<input type="number" name="spend" min="0" step="0.01" placeholder="none"></label>
 </div>
+<label>Output tokens per model call<input type="number" name="max_output_tokens" min="1" max="64000" step="1" placeholder="service default" aria-describedby="output-tokens-hint"></label>
+<p class="hint" id="output-tokens-hint">For DBA model calls, limit each answer to 1–64,000 tokens. Requests above this maximum are refused before charging. Agent sessions have their own budgets.</p>
 <label class="check"><input type="checkbox" name="online"> Check online every time (instant revocation, decision log)</label>
 <label class="check"><input type="checkbox" name="step_up"> The owner approves each use (step-up)</label>
 <div class="row">
