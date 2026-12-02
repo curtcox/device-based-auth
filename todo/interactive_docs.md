@@ -19,7 +19,7 @@ Status: **not started** (STATUS B18; decision D38). Written 2026-12-01 to be pic
 Examples link to the API reference entries and concept pages they use, and every API and concept
 entry lists the examples that use it.
 
-## 1. Decisions (D38, owner, 2026-12-01)
+## 1. Decisions (D38, owner, 2026-12-01 and 2026-12-02)
 
 | Question | Choice |
 |----------|--------|
@@ -27,6 +27,7 @@ entry lists the examples that use it.
 | Where "Run" executes | **Production, with the reader's own account.** A dry run prices each billable call, and the reader confirms it before the real call. A capped credential bounds what edited code can spend or do (§5). There is no hosted sandbox. CI still runs every example against the local four-site stack (§7). |
 | Which languages run in the browser | **JavaScript and HTTP.** HTTP cells also produce a copyable `curl` / `dba curl` form. Python, Go, Swift, Java, Rust, TPM shell and CLI samples are shown read-only: tested in CI, with steps to run them locally. |
 | First audience | **Integrators**: developers building on the services. Order of work: per-service reference, concepts and examples first (wave 1), then interop recipes (wave 2), then vendor recipes (wave 3) (§9). |
+| Details (Q1–Q7, 2026-12-02) | As recommended in §11: separate runner domain with a network-less code frame; $0.50 per site and $1 combined budgets; dashboard handoffs for security settings; textarea editor; cronly to Markdown; synced sibling manifests; no analytics, opt-in problem reports. |
 
 ## 2. Where each site stands (2026-12-01)
 
@@ -457,10 +458,10 @@ file or command read-only, with the transcript from CI's fake vendor.
   Stripe deposits and receipts on each site, Clerk and DBA sign-in, subetha's Twilio, SES, APNs,
   FCM and webhook transports, Cloudflare Worker verification.
 
-## 11. Open questions for the owner
+## 11. Details decided (Q1–Q7)
 
-Options weighed 2026-12-02. The plan's body follows the recommendation (★) in each case. Until
-the owner confirms them, they are proposals, not part of D38.
+Options weighed 2026-12-02. **The owner approved every recommendation (★) on 2026-12-02**; they
+are part of D38, and the plan's body follows them. The options are kept to show what was weighed.
 
 ### Q1: the runner's origin
 
