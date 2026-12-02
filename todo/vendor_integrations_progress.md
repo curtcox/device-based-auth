@@ -299,3 +299,13 @@ Entries from 2026-11-29 (wave 0 and the start of wave 1) are in
   succeeds with the same refresh token and a working connector access token. The public-client
   profiles and their existing rotation/replay checks remain covered. **Next:** use the signer on
   the real four-Worker stack and run every known-client profile there.
+
+- **2026-12-02, consistent ChatGPT refresh on DBA MCP (VX6).** Expanding the joined-client
+  proof exposed that `/mcp` always rotated refresh tokens even for ChatGPT, while sibling
+  connectors and the gateway honored its registered stable policy. DBA's own MCP refresh now
+  uses that same policy, retaining the signed token and its client-key binding for stable
+  clients. The account operation still validates its digest and client, bills each refresh and
+  checks revocation; other clients still rotate with reuse detection. Regression coverage
+  refreshes twice with signed assertions, refuses a copied token without the key, uses both
+  replacement access tokens on `/mcp`, and confirms revocation stops refresh. Existing refresh
+  cost bounds are unchanged.

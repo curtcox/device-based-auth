@@ -39,8 +39,8 @@ async function assertion(claims = {}, { key = keys.privateKey, kid = 'k1' } = {}
   return { client_assertion_type: ASSERTION_TYPE, client_assertion: `${header}.${payload}.${b64u(new Uint8Array(sig))}` };
 }
 const form = params => worker.fetch(new Request(`${ORIGIN}/oauth/token`, { method: 'POST', headers: { 'Content-Type': 'application/x-www-form-urlencoded' }, body: new URLSearchParams(params) }), env).then(async r => ({ status: r.status, body: await r.json() }));
-async function code() {
-  const approved = await call(env, 'POST', '/oauth/authorize', { auth: 'alice', body: { client_id: CHATGPT, redirect_uri: REDIRECT, response_type: 'code', code_challenge: await sha256b64u(verifier), code_challenge_method: 'S256', state: 's', resource: SITE, approve: true } });
+async function code(resource = SITE) {
+  const approved = await call(env, 'POST', '/oauth/authorize', { auth: 'alice', body: { client_id: CHATGPT, redirect_uri: REDIRECT, response_type: 'code', code_challenge: await sha256b64u(verifier), code_challenge_method: 'S256', state: 's', resource, approve: true } });
   expect(approved.status, JSON.stringify(approved.body)).toBe(200);
   return new URL(approved.body.redirect).searchParams.get('code');
 }
@@ -48,6 +48,26 @@ const exchange = async (extra = {}) => form({ grant_type: 'authorization_code', 
 const refresh = (token, extra = {}) => form({ grant_type: 'refresh_token', refresh_token: token, client_id: CHATGPT, resource: SITE, ...extra });
 
 describe('private_key_jwt client assertions (VX6)', () => {
+  it('keeps ChatGPT refresh stable and key-bound on DBA’s own MCP endpoint too', async () => {
+    const resource = `${ORIGIN}/mcp`;
+    const tokens = await form({ grant_type: 'authorization_code', code: await code(resource), client_id: CHATGPT, redirect_uri: REDIRECT, code_verifier: verifier, resource, ...(await assertion()) });
+    expect(tokens.status).toBe(200);
+    const params = { grant_type: 'refresh_token', refresh_token: tokens.body.refresh_token, client_id: CHATGPT, resource };
+    expect((await form(params)).body.error).toBe('invalid_grant');
+    for (let i = 0; i < 2; i++) {
+      const renewed = await form({ ...params, ...(await assertion()) });
+      expect(renewed.status).toBe(200);
+      expect(renewed.body.refresh_token).toBe(tokens.body.refresh_token);
+      const response = await worker.fetch(new Request(resource, { method: 'POST', headers: { Authorization: `Bearer ${renewed.body.access_token}`, 'Content-Type': 'application/json' }, body: JSON.stringify({ jsonrpc: '2.0', id: 1, method: 'tools/list' }) }), env);
+      expect(response.status).toBe(200);
+      expect((await response.json()).result.tools.length).toBeGreaterThan(0);
+    }
+    const connected = await call(env, 'GET', '/api/v1/keys', { auth: 'alice' });
+    const app = connected.body.items.find(k => k.kind === 'oauth');
+    expect((await call(env, 'DELETE', `/api/v1/keys/${app.id}`, { auth: 'alice' })).status).toBe(200);
+    expect((await form({ ...params, ...(await assertion()) })).body.error).toBe('invalid_grant');
+  });
+
   it('a verified assertion binds the stable refresh token: later refreshes need one too', async () => {
     const tokens = await exchange(await assertion());
     expect(tokens.status, JSON.stringify(tokens.body)).toBe(200);

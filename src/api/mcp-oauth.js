@@ -204,14 +204,15 @@ export async function issueMcpTokens(env, account, code, { assertion = false } =
   return tokenResponse(env, { account, id, scopes, clientId: code.client_id, refresh });
 }
 
-/** grant_type=refresh_token: rotate the refresh token; a reused one revokes the connection. */
+/** Refresh under the registered client's policy; reuse of a rotated token revokes the connection. */
 export async function refreshMcpTokens(env, params, { assertion = false } = {}) {
   const data = await verifyToken(params.refresh_token || '', REFRESH_PREFIX, env.TOKEN_SIGNING_KEY, 4096);
   // A refresh token bound to the client's key needs a verified assertion with every use.
   if (data?.k && !assertion) return null;
   if (data?.account && data.c && data.s) return refreshConnectorTokens(env, params, data, assertion);
   if (!data?.account || !data.id) return null;
-  const refresh = await signToken(REFRESH_PREFIX, { account: data.account, id: data.id, n: randomId('r', 12), ...bound(assertion) }, env.TOKEN_SIGNING_KEY);
+  // The same client policy applies to DBA's own MCP server and to sibling connectors.
+  const refresh = stableRefresh(params.client_id) ? params.refresh_token : await signToken(REFRESH_PREFIX, { account: data.account, id: data.id, n: randomId('r', 12), ...bound(assertion) }, env.TOKEN_SIGNING_KEY);
   let key;
   try {
     key = await rpc(env.ACCOUNTS, data.account, 'rotate-oauth-key', { id: data.id, hash: await digest(params.refresh_token), client: await clientDigest(params.client_id || ''), new_hash: await digest(refresh), scopes: params.scope ? mcpScopes(params.scope, { ema: true }) : undefined, price: price('token') });
