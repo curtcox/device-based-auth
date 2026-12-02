@@ -95,11 +95,11 @@ export async function registerClient(request, env) {
  * the RFC 7591 registration response. Shared by /oauth/register and the dashboard's registered
  * clients (src/api/oauth-clients.js), so both give the same kind of client.
  */
-export async function issueClient(env, { name, redirects, method = 'none', grants = ['authorization_code', 'refresh_token'], resource = null }) {
+export async function issueClient(env, { name, redirects, method = 'none', grants = ['authorization_code', 'refresh_token'], resource = null, owner = null }) {
   const clean = String(name ?? 'Unnamed app').replace(/[\p{Cc}\p{Cf}]/gu, '').trim().slice(0, 80) || 'Unnamed app';
   const iat = Math.floor(Date.now() / 1000);
   const secret = method === 'none' ? null : await newClientSecret();
-  const clientId = await signToken(MCP_CLIENT_PREFIX, { n: clean, r: redirects, iat, ...(secret ? { m: method, h: secret.hash } : {}), ...(resource ? { res: resource } : {}) }, env.TOKEN_SIGNING_KEY);
+  const clientId = await signToken(MCP_CLIENT_PREFIX, { n: clean, r: redirects, iat, ...(secret ? { m: method, h: secret.hash } : {}), ...(resource ? { res: resource } : {}), ...(owner ? { o: owner } : {}) }, env.TOKEN_SIGNING_KEY);
   return {
     client_id: clientId, client_id_issued_at: iat, client_name: clean, redirect_uris: redirects,
     ...(secret ? { client_secret: secret.secret, client_secret_expires_at: 0 } : {}),
@@ -116,7 +116,7 @@ export async function mcpClient(env, clientId) {
   if (typeof clientId !== 'string' || !clientId.startsWith(MCP_CLIENT_PREFIX)) return null;
   const data = await verifyToken(clientId, MCP_CLIENT_PREFIX, env.TOKEN_SIGNING_KEY, 8192);
   if (!data || typeof data.n !== 'string' || !Array.isArray(data.r)) return null;
-  return { client_id: clientId, client_name: data.n, redirect_uris: data.r, ...(typeof data.h === 'string' ? { auth_method: data.m, secret_hash: data.h } : {}), ...(typeof data.res === 'string' ? { resource: data.res } : {}) };
+  return { client_id: clientId, client_name: data.n, redirect_uris: data.r, ...(typeof data.h === 'string' ? { auth_method: data.m, secret_hash: data.h } : {}), ...(typeof data.res === 'string' ? { resource: data.res } : {}), ...(typeof data.o === 'string' ? { owner: data.o } : {}) };
 }
 
 /**
@@ -145,8 +145,8 @@ export async function authenticateTokenClient(request, env, params) {
   if (presented.error) return refuse(presented.error);
   params.client_id = presented.client_id;
   const registered = typeof params.client_id === 'string' && params.client_id.startsWith(MCP_CLIENT_PREFIX) ? await mcpClient(env, params.client_id) : null;
-  if (!registered?.secret_hash) return { assertion: false };
-  return await clientSecretValid(registered, presented) ? { assertion: false } : refuse('Client authentication failed');
+  if (!registered?.secret_hash) return { assertion: false, confidential: false };
+  return await clientSecretValid(registered, presented) ? { assertion: false, confidential: true } : refuse('Client authentication failed');
 }
 
 const assertionRefusal = description => new Response(JSON.stringify({ error: 'invalid_client', error_description: description }), { status: 401, headers: { 'Content-Type': 'application/json', 'Cache-Control': 'no-store', 'Access-Control-Allow-Origin': '*' } });
@@ -163,7 +163,7 @@ export async function describeClient(request, env) {
   const site = asked && !gateway ? connectorSite(asked) : null;
   // The consent page shows where the code goes, and warns when only this computer can receive it.
   const loopbackOnly = client.redirect_uris.every(r => isLoopback(new URL(r)));
-  return { kind: 'mcp', client_name: client.client_name, redirect_uris: client.redirect_uris, redirect_hosts: [...new Set(client.redirect_uris.map(r => new URL(r).host))], loopback_only: loopbackOnly, registration: client.cimd ? 'cimd' : 'dcr', confidential: Boolean(client.secret_hash), known: client.known ?? null, resource: mcpResource(env), scopes: { ...Object.fromEntries(USER_SCOPES.map(s => [s, DBA_SCOPES[s]])), ...(client.known?.id === 'claude' && !site && !gateway ? { [EMA_SCOPE]: EMA_SCOPE_TEXT } : {}) }, default_scopes: MCP_DEFAULT_SCOPES, ...(site || gateway ? { resource: asked, connector: gateway ? describeGateway() : describeConnectorSite(site) } : {}) };
+  return { kind: 'mcp', client_name: client.client_name, redirect_uris: client.redirect_uris, redirect_hosts: [...new Set(client.redirect_uris.map(r => new URL(r).host))], loopback_only: loopbackOnly, registration: client.cimd ? 'cimd' : 'dcr', confidential: Boolean(client.secret_hash), oidc_capable: Boolean(client.owner && client.secret_hash && !client.resource), known: client.known ?? null, resource: mcpResource(env), scopes: { ...Object.fromEntries(USER_SCOPES.map(s => [s, DBA_SCOPES[s]])), ...(client.known?.id === 'claude' && !site && !gateway ? { [EMA_SCOPE]: EMA_SCOPE_TEXT } : {}) }, default_scopes: MCP_DEFAULT_SCOPES, ...(site || gateway ? { resource: asked, connector: gateway ? describeGateway() : describeConnectorSite(site) } : {}) };
 }
 
 /**

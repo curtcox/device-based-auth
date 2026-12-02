@@ -21,7 +21,7 @@ export async function oauthClientsSection() {
     const p = presets.get(select.value);
     redirects.value = p.exact ? p.exact.join('\n') : '';
     redirects.readOnly = Boolean(p.exact);
-    replace(hint, p.use, '. ', p.exact ? 'Its redirect is filled in.' : p.prefix ? ['Paste the redirect URL the product shows you; it starts with ', h('code', {}, p.prefix), p.suffix ? [' and ends with ', h('code', {}, p.suffix)] : null, '.'] : 'Any https redirect URL.',
+    replace(hint, p.use, '. ', p.exact ? 'Its redirect is filled in.' : p.prefix ? ['Paste the redirect URL the product shows you; it starts with ', h('code', {}, p.prefix), p.suffix ? [' and ends with ', h('code', {}, p.suffix)] : null, '.'] : p.example ? ['Paste the redirect URL the product shows you (for example ', h('code', {}, p.example), ').'] : 'Any https redirect URL.',
       p.verified === false ? ' This redirect is from the vendor\'s documentation and has not been checked live yet.' : '');
   };
   const resource = h('select', { name: 'resource', id: 'oauth-client-resource' },
@@ -44,9 +44,9 @@ export async function oauthClientsSection() {
         const client = await api('/api/v1/oauth-clients', { method: 'POST', body: { name: field(form, 'name'), preset: select.value, redirect_uris: splitList(redirects.value), token_endpoint_auth_method: field(form, 'method'), ...(resource.value ? { resource: resource.value } : {}) } });
         await render();
         replace($('#new-oauth-client'), notice('warn', h('p', {}, h('strong', {}, 'Copy the client secret now. '), 'It is shown once and DBA keeps no copy; to replace it, register the client again.'),
-          dl([['Client ID', h('span', { class: 'mono small wrap' }, client.client_id)], ['Client secret', h('div', { class: 'secret', id: 'oauth-client-secret' }, client.client_secret)],
+          dl([['Issuer URL (OIDC)', h('code', {}, client.endpoints.issuer)], ['Client ID', h('span', { class: 'mono small wrap' }, client.client_id)], ['Client secret', h('div', { class: 'secret', id: 'oauth-client-secret' }, client.client_secret)],
             ['Authorization URL', h('code', {}, client.endpoints.authorization_endpoint)], ['Token and refresh URL', h('code', {}, client.endpoints.token_endpoint)],
-            ['Resource (MCP)', client.resource ? [h('code', {}, client.resource), ' (the client\'s own; the product need not send it)'] : [h('code', {}, client.endpoints.resources.gateway), ' for every site, or one site\'s own ', h('code', {}, '/mcp'), ' URL']], ['PKCE', 'Required (S256)']]),
+            ['Resource (MCP)', client.resource ? [h('code', {}, client.resource), ' (the client\'s own; the product need not send it)'] : [h('code', {}, client.endpoints.resources.gateway), ' for every site, or one site\'s own ', h('code', {}, '/mcp'), ' URL (omit for OIDC sign-in)']], ['PKCE', 'Required (S256) for MCP; optional for confidential OIDC sign-in']]),
           h('div', { class: 'actions' }, copyButton('Copy client ID', () => client.client_id), copyButton('Copy client secret', () => client.client_secret))));
       } catch (error) { replace(created, errorBox(error)); }
     });
@@ -62,7 +62,7 @@ export async function oauthClientsSection() {
   ]);
   return [
     h('h2', { id: 'oauth-clients' }, 'Registered clients'),
-    h('p', { class: 'muted' }, 'For products that ask you for an OAuth client ID and secret instead of registering themselves: Teams Developer Portal, Copilot Studio (manual), Power Platform connectors, Gemini Enterprise, Looker Studio connectors. Clients that register themselves (Claude, ChatGPT, Codex, Gemini CLI) need nothing here.'),
+    h('p', { class: 'muted' }, 'For products that ask you for an OAuth client ID and secret instead of registering themselves: Teams Developer Portal, Copilot Studio (manual), Power Platform connectors, Gemini Enterprise, Looker Studio connectors, and Firebase Identity Platform (OIDC sign-in). Clients that register themselves (Claude, ChatGPT, Codex, Gemini CLI) need nothing here.'),
     created,
     rows.length ? table(['Name', 'Product', 'Redirects', 'Registered', 'Your connection', ''], rows) : h('p', { class: 'muted' }, 'No registered clients yet.'),
     h('h3', {}, 'Register a client'), form

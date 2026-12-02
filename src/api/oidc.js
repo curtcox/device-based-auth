@@ -67,20 +67,28 @@ export async function oidcAuthorize(request, env, auth) {
   if (body.state !== undefined) redirect.searchParams.set('state', String(body.state));
   if (!body.approve) { redirect.searchParams.set('error', 'access_denied'); redirect.searchParams.set('iss', issuerName(env)); return { redirect: redirect.toString() }; }
   assert(body.response_type === 'code', 'unsupported_response_type', 'response_type must be code');
-  assert(body.code_challenge_method === 'S256' && /^[A-Za-z0-9_-]{43}$/.test(body.code_challenge || ''), 'invalid_request', 'PKCE with S256 is required');
-  if (app) return mcpAuthorize(env, auth, app, body, redirect);
-  const scopes = String(body.scope || 'openid').split(' ').filter(Boolean);
+  // Confidential OIDC sign-in (STATUS B17 GO11): an owner-registered confidential client with no
+  // MCP resource asking only for OIDC scopes (e.g. Firebase Identity Platform) authenticates with
+  // its client_secret at /oauth/token, so PKCE is verified when sent and optional when omitted.
+  const askedScopes = String(body.scope || '').split(' ').filter(Boolean);
+  const confidentialOidc = Boolean(app?.owner && app?.secret_hash && !body.resource && !app.resource && askedScopes.includes('openid') && askedScopes.every(s => SCOPES.includes(s)));
+  if (!confidentialOidc || body.code_challenge !== undefined || body.code_challenge_method !== undefined) {
+    assert(body.code_challenge_method === 'S256' && /^[A-Za-z0-9_-]{43}$/.test(body.code_challenge || ''), 'invalid_request', 'PKCE with S256 is required');
+  }
+  if (app && !confidentialOidc) return mcpAuthorize(env, auth, app, body, redirect);
+  const scopes = confidentialOidc ? askedScopes : String(body.scope || 'openid').split(' ').filter(Boolean);
   assert(scopes.includes('openid') && scopes.every(s => SCOPES.includes(s)), 'invalid_scope', `scope must include openid and only ${SCOPES.join(', ')}`);
   // Sign-in gates (STATUS B7): the account's own, and whatever the site demands, decided in the
   // same account request that stores the code. While they wait the consent page shows the request
   // and asks again; a refusal returns access_denied.
   const id = randomId('code', 12);
   const now = Date.now();
+  const clientId = confidentialOidc ? app.client_id : audience.name;
   const device = auth.device ? { dev: auth.device.payload.sub, cid: auth.device.payload.cid, device_name: auth.device.payload.device?.name } : {};
   const signIn = await rpc(env.ACCOUNTS, auth.account, 'sign-in', {
-    account: auth.account, client_id: audience.name, policy: audience.sign_in_gates ?? null, acr_values: String(body.acr_values ?? '').slice(0, 512),
+    account: auth.account, client_id: clientId, policy: audience?.sign_in_gates ?? null, acr_values: String(body.acr_values ?? '').slice(0, 512),
     requester: auth.device ? auth.device.payload.sub : 'session', device_id: auth.device?.payload.sub ?? null, device_name: auth.device?.payload.device?.name ?? null,
-    code: { id, client_id: audience.name, redirect_uri: body.redirect_uri, code_challenge: body.code_challenge, nonce: body.nonce ? String(body.nonce).slice(0, 256) : undefined, scope: scopes.join(' '), auth_time: Math.floor(now / 1000), amr: [auth.device ? 'dba_device' : 'session'], ...device, expires_at: now + CODE_SECONDS * 1000 }
+    code: { id, client_id: clientId, redirect_uri: body.redirect_uri, ...(body.code_challenge ? { code_challenge: body.code_challenge } : {}), ...(confidentialOidc ? { owner: app.owner } : {}), nonce: body.nonce ? String(body.nonce).slice(0, 256) : undefined, scope: scopes.join(' '), auth_time: Math.floor(now / 1000), amr: [auth.device ? 'dba_device' : 'session'], ...device, expires_at: now + CODE_SECONDS * 1000 }
   });
   if (signIn.status === 'pending') return { pending: true, gate_request: signIn.gate_request };
   if (signIn.status !== 'stored') {
@@ -152,13 +160,18 @@ export async function oidcToken(request, env) {
   let code;
   try { code = await rpc(env.ACCOUNTS, codeData.account, 'take-code', { id: codeData.id }); } catch { return oauthError('invalid_grant', 'Code is invalid, used or expired'); }
   if (code.client_id !== params.client_id || code.redirect_uri !== params.redirect_uri) return oauthError('invalid_grant', 'client_id or redirect_uri does not match');
-  if (typeof params.code_verifier !== 'string' || await sha256b64u(params.code_verifier) !== code.code_challenge) return oauthError('invalid_grant', 'PKCE verification failed');
+  if (code.code_challenge) {
+    if (typeof params.code_verifier !== 'string' || await sha256b64u(params.code_verifier) !== code.code_challenge) return oauthError('invalid_grant', 'PKCE verification failed');
+  } else if (!code.owner || !client.confidential) {
+    return oauthError('invalid_grant', 'PKCE verification failed');
+  }
   if (code.kind === 'mcp') {
     if (params.resource !== undefined && params.resource !== code.resource) return oauthError('invalid_target', 'resource does not match the authorization');
     return tokenJson(await issueMcpTokens(env, codeData.account, code, client));
   }
-  const audience = await rpc(env.REGISTRY, 'global', 'get', { name: code.client_id });
-  try { await rpc(env.ACCOUNTS, audience.owner, 'charge', { kind: 'login', amount: price('login'), aggregate: true, detail: { audience: code.client_id } }); }
+  const payer = code.owner ?? (await rpc(env.REGISTRY, 'global', 'get', { name: code.client_id }))?.owner;
+  if (!payer) return oauthError('invalid_client', 'Unknown client_id', 401);
+  try { await rpc(env.ACCOUNTS, payer, 'charge', { kind: 'login', amount: price('login'), aggregate: true, detail: { audience: code.owner ? 'oidc_client' : code.client_id } }); }
   catch (error) { if (error instanceof ApiError && error.status === 402) return oauthError('temporarily_unavailable', 'The site\'s devicebasedauth.org balance is empty', 503); throw error; }
   const signer = await activeSigner(env); const now = Math.floor(Date.now() / 1000);
   const identity = { acct: codeData.account, ...(code.dev ? { dev: code.dev, cid: code.cid, device_name: code.device_name } : {}) };

@@ -485,3 +485,15 @@ Entries from 2026-11-29 (wave 0 and the start of wave 1) are in
   CI by executing the real Apps Script source under a Looker Studio/OAuth2 shim. Live deployment
   and gallery listing remain owner steps. **Next:** Firebase Identity Platform OIDC CI sample
   (`GO11`).
+
+- **2026-12-02, Firebase Identity Platform confidential OIDC support and CI sample (VX6/GO11).**
+  Added the `firebase` redirect preset (`https://<project-id>.firebaseapp.com/__/auth/handler` and
+  `*.web.app/__/auth/handler`) to `src/auth/client-presets.js` and the dashboard Registered clients
+  page. Owner-registered confidential clients now embed their `owner` in the signed `dbamcp_` client
+  id (anonymous `/oauth/register` never does); when asked for OIDC scopes (`openid`/`profile`/`device`)
+  with no MCP `resource`, `/oauth/authorize` and `/oauth/token` run the OIDC sign-in code flow (with
+  optional PKCE S256 when authenticated by `client_secret`, enforcing PKCE whenever sent, billing
+  `login` 15 µ$ to the client owner, and serving `/oauth/userinfo`), and `frontend/js/authorize.js`
+  renders the OIDC sign-in consent screen. Added unit tests in `src/oauth-clients.test.js` and the
+  CI-executed sample `docs/samples/firebase-oidc.mjs` in `scripts/run-samples.mjs`. **Next:** OA4
+  MCP Events foundation on the `/mcp/all` gateway.

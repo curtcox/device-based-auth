@@ -47,6 +47,7 @@ let vendors = null;
 const SAMPLES = [
   { name: 'app-manifest.mjs', command: ['node', 'docs/samples/app-manifest.mjs'], expect: [/^ok composite app consent, budget checks and grouped revocation$/m] },
   { name: 'joined.mjs', command: ['node', 'docs/samples/joined.mjs'], expect: [/^ok joined balances, scoped read and revocation$/m] },
+  { name: 'firebase-oidc.mjs', command: ['node', 'docs/samples/firebase-oidc.mjs'], expect: [/^ok firebase oidc code flow, jwks verification and userinfo$/m] },
   {
     name: 'enroll-and-call.sh', command: ['bash', 'docs/samples/enroll-and-call.sh'],
     expect: [/^Approved\. Saved the credential\./m, /^Authorization: DBA ey[\w-]+\.[\w-]+\.[\w-]+$/m, /^DPoP: ey[\w-]+\.[\w-]+\.[\w-]+$/m, /"kind":"device"/, /^Type: +dba-access\+jwt$/m, /^Verdict: +valid$/m]

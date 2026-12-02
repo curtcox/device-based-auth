@@ -16,6 +16,7 @@ export const CLIENT_PRESETS = Object.freeze([
   { id: 'power-platform', name: 'Power Platform custom connector', vendor: 'Microsoft', use: 'Power Automate, Power Apps and Logic Apps connectors (OAuth 2.0 generic provider)', prefix: 'https://global.consent.azure-apim.net/redirect', method: 'client_secret_post', verified: false },
   { id: 'gemini-enterprise', name: 'Gemini Enterprise', vendor: 'Google', use: 'A custom MCP or agent connector in Gemini Enterprise', exact: ['https://vertexaisearch.cloud.google.com/oauth-redirect'], method: 'client_secret_post', verified: false },
   { id: 'looker-studio', name: 'Looker Studio community connector', vendor: 'Google', use: 'A Data Studio / Looker Studio connector built with Apps Script\'s OAuth2 library', prefix: 'https://script.google.com/macros/d/', suffix: '/usercallback', method: 'client_secret_post', verified: false },
+  { id: 'firebase', name: 'Firebase Identity Platform (OIDC)', vendor: 'Google', use: 'Sign in with devicebasedauth.org in a Firebase or Identity Platform app (OIDC authorization code flow)', host_suffixes: ['.firebaseapp.com', '.web.app'], path: '/__/auth/handler', example: 'https://<project-id>.firebaseapp.com/__/auth/handler', method: 'client_secret_post', verified: false },
   { id: 'other', name: 'Other', vendor: null, use: 'Any other product that asks for a client id and secret', method: 'client_secret_post', verified: true }
 ]);
 
@@ -27,6 +28,12 @@ export const clientPreset = id => CLIENT_PRESETS.find(p => p.id === id);
  */
 export function presetAllows(preset, redirect) {
   if (preset.exact) return preset.exact.includes(redirect);
+  if (preset.host_suffixes) {
+    let url;
+    try { url = new URL(redirect); } catch { return false; }
+    if (url.protocol !== 'https:' || url.port || url.search || url.hash || url.pathname !== preset.path) return false;
+    return preset.host_suffixes.some(s => url.hostname.endsWith(s) && /^[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?$/.test(url.hostname.slice(0, -s.length)));
+  }
   if (preset.prefix) {
     if (!redirect.startsWith(preset.prefix)) return false;
     const rest = redirect.slice(preset.prefix.length);

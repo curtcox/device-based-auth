@@ -1,6 +1,6 @@
 import { describe, it, expect, beforeEach } from 'vitest';
 import { testEnv, call, worker, ORIGIN } from '../test-utils/env.js';
-import { sha256b64u } from '../packages/verify/src/index.js';
+import { sha256b64u, decodeJws, verifyJws } from '../packages/verify/src/index.js';
 import { CLIENT_PRESETS, clientPreset, presetAllows } from './auth/client-presets.js';
 
 // STATUS B17 VX6 (MS §10.1): confidential clients registered by hand on the dashboard for
@@ -33,6 +33,12 @@ describe('client presets', () => {
     expect(presetAllows(at('looker-studio'), 'https://script.google.com/macros/d/1AbC_d-9/usercallback')).toBe(true);
     expect(presetAllows(at('looker-studio'), 'https://script.google.com/macros/d/usercallback')).toBe(false);
     expect(presetAllows(at('looker-studio'), 'https://script.google.com/macros/d/1AbC/exec')).toBe(false);
+    expect(presetAllows(at('firebase'), 'https://demo-app-123.firebaseapp.com/__/auth/handler')).toBe(true);
+    expect(presetAllows(at('firebase'), 'https://demo-app-123.web.app/__/auth/handler')).toBe(true);
+    expect(presetAllows(at('firebase'), 'https://sub.demo-app.firebaseapp.com/__/auth/handler')).toBe(false);
+    expect(presetAllows(at('firebase'), 'https://demo-app.firebaseapp.com/__/auth/other')).toBe(false);
+    expect(presetAllows(at('firebase'), 'https://demo-app.firebaseapp.com/__/auth/handler?x=1')).toBe(false);
+    expect(presetAllows(at('firebase'), 'http://demo-app.firebaseapp.com/__/auth/handler')).toBe(false);
     expect(presetAllows(at('other'), 'https://example.com/cb')).toBe(true);
     expect(new Set(CLIENT_PRESETS.map(p => p.id)).size).toBe(CLIENT_PRESETS.length);
   });
@@ -113,6 +119,64 @@ describe('registered clients (VX6)', () => {
     // A request that names a resource still gets the one it names.
     const named = await call(env, 'POST', '/oauth/authorize', { auth: 'alice', body: { client_id, redirect_uri: PP, response_type: 'code', code_challenge: await sha256b64u(verifier), code_challenge_method: 'S256', state: 's', resource: `${ORIGIN}/mcp`, approve: true } });
     expect(named.status).toBe(200);
+  });
+
+  it('signs users in with OIDC code flow for confidential clients such as Firebase Identity Platform (GO11)', async () => {
+    const FB = 'https://demo-app.firebaseapp.com/__/auth/handler';
+    await call(env, 'POST', '/api/v1/dev/deposit', { auth: 'bob', body: { amount_microdollars: 1_000_000 } });
+    const reg = await register({ name: 'Demo Firebase app', preset: 'firebase', redirect_uris: [FB] }, 'alice');
+    expect(reg.status).toBe(201);
+    const { client_id, client_secret } = reg.body;
+    expect((await call(env, 'GET', `/oauth/client?client_id=${encodeURIComponent(client_id)}`)).body).toMatchObject({ confidential: true, oidc_capable: true });
+
+    // Confidential OIDC without PKCE (how Firebase Identity Platform runs the code flow):
+    const beforeAlice = (await call(env, 'GET', '/api/v1/account', { auth: 'alice' })).body.balance_microdollars;
+    const beforeBob = (await call(env, 'GET', '/api/v1/account', { auth: 'bob' })).body.balance_microdollars;
+    const approved = await call(env, 'POST', '/oauth/authorize', { auth: 'bob', body: { client_id, redirect_uri: FB, response_type: 'code', scope: 'openid profile', state: 'st1', nonce: 'n-fb', approve: true } });
+    expect(approved.status).toBe(200);
+    const code = new URL(approved.body.redirect).searchParams.get('code');
+    expect(code).toMatch(/^dbac_/);
+
+    // Wrong or missing client_secret is refused with 401 invalid_client.
+    expect((await token({ grant_type: 'authorization_code', code, redirect_uri: FB, client_id, client_secret: 'dbacs_wrong' })).status).toBe(401);
+    expect((await token({ grant_type: 'authorization_code', code, redirect_uri: FB, client_id })).status).toBe(401);
+
+    // Valid secret exchanges for a signed OIDC id_token + access_token; login is billed to client owner (alice), not bob.
+    const issued = await token({ grant_type: 'authorization_code', code, redirect_uri: FB, client_id, client_secret });
+    expect(issued.status).toBe(200);
+    expect(issued.body.id_token).toBeTruthy();
+    expect(issued.body.access_token).toBeTruthy();
+    const { header } = decodeJws(issued.body.id_token);
+    const key = (await call(env, 'GET', '/.well-known/jwks.json')).body.keys.find(k => k.kid === header.kid);
+    const verified = await verifyJws(issued.body.id_token, key);
+    expect(verified.payload).toMatchObject({ iss: ORIGIN, sub: 'bob', aud: client_id, nonce: 'n-fb', acct: 'bob' });
+
+    const userinfo = await call(env, 'GET', '/oauth/userinfo', { headers: { Authorization: `Bearer ${issued.body.access_token}` } });
+    expect(userinfo.status).toBe(200);
+    expect(userinfo.body).toMatchObject({ sub: 'bob', acct: 'bob' });
+
+    const afterAlice = (await call(env, 'GET', '/api/v1/account', { auth: 'alice' })).body.balance_microdollars;
+    const afterBob = (await call(env, 'GET', '/api/v1/account', { auth: 'bob' })).body.balance_microdollars;
+    expect(afterAlice).toBe(beforeAlice - 15);
+    expect(afterBob).toBe(beforeBob);
+
+    // When PKCE S256 is also sent, it is enforced at /oauth/token.
+    const pkceApproved = await call(env, 'POST', '/oauth/authorize', { auth: 'bob', body: { client_id, redirect_uri: FB, response_type: 'code', scope: 'openid', code_challenge: await sha256b64u(verifier), code_challenge_method: 'S256', approve: true } });
+    const pkceCode = new URL(pkceApproved.body.redirect).searchParams.get('code');
+    expect((await token({ grant_type: 'authorization_code', code: pkceCode, redirect_uri: FB, client_id, client_secret })).body.error).toBe('invalid_grant');
+    // Code was consumed on first attempt; fresh code with matching verifier succeeds.
+    const pkceApproved2 = await call(env, 'POST', '/oauth/authorize', { auth: 'bob', body: { client_id, redirect_uri: FB, response_type: 'code', scope: 'openid', code_challenge: await sha256b64u(verifier), code_challenge_method: 'S256', approve: true } });
+    const pkceCode2 = new URL(pkceApproved2.body.redirect).searchParams.get('code');
+    const pkceOk = await token({ grant_type: 'authorization_code', code: pkceCode2, redirect_uri: FB, client_id, client_secret, code_verifier: verifier });
+    expect(pkceOk.status).toBe(200);
+    expect(pkceOk.body.id_token).toBeTruthy();
+
+    // Anonymous /oauth/register confidential clients have no owner and cannot bypass PKCE or bill logins.
+    const dcr = await call(env, 'POST', '/oauth/register', { body: { client_name: 'Anon', redirect_uris: [FB], token_endpoint_auth_method: 'client_secret_post' } });
+    expect(dcr.status).toBe(201);
+    const anonNoPkce = await call(env, 'POST', '/oauth/authorize', { auth: 'bob', body: { client_id: dcr.body.client_id, redirect_uri: FB, response_type: 'code', scope: 'openid', approve: true } });
+    expect(anonNoPkce.status).toBe(400);
+    expect(anonNoPkce.body.code).toBe('invalid_request');
   });
 
   it('needs a dashboard session', async () => {

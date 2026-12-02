@@ -125,6 +125,12 @@ async function appConsent() {
   const client = await api(`/oauth/client?${query}`, { auth: false }).catch(error => ({ error }));
   if (client.error) { replace(root, notice('error', 'This app registration is not valid. Ask the app to connect again.')); return; }
   if (!client.redirect_uris.some(r => redirectMatches(r, request.redirect_uri))) { replace(root, notice('error', `The return address ${request.redirect_uri} is not one this app registered. For your safety you will not be sent there.`)); return; }
+  // Confidential OIDC sign-in (e.g. Firebase Identity Platform, STATUS B17 GO11): no MCP resource,
+  // only OIDC scopes (openid / profile / device).
+  const rawScopes = (request.scope || '').split(' ').filter(Boolean);
+  if (client.oidc_capable && !request.resource && !client.connector && rawScopes.includes('openid') && rawScopes.every(s => SCOPE_TEXT[s])) {
+    return signInConsent({ name: client.client_name }, await api('/api/v1/whoami'), rawScopes);
+  }
   // A connector for one of the sites (hashbin, cronly, subetha): its own actions, not DBA's scopes.
   const site = client.connector;
   const known = site ? site.actions : client.scopes;
@@ -163,16 +169,7 @@ async function appConsent() {
     out);
 }
 
-async function consent() {
-  // MCP apps: a registered dbamcp_ client, or a Client ID Metadata Document URL (audiences are bare domain names).
-  if (request.client_id.startsWith(MCP_PREFIX) || request.client_id.startsWith('https://')) return appConsent();
-  const [client, me] = await Promise.all([
-    api(`/api/v1/audiences/${encodeURIComponent(request.client_id)}`, { auth: false }).catch(error => ({ error })),
-    api('/api/v1/whoami')
-  ]);
-  if (client.error) { replace(root, notice('error', `Unknown site “${request.client_id}”. It has to register as an audience before it can use Sign in with devicebasedauth.org.`)); return; }
-  if (!client.redirect_uris?.includes(request.redirect_uri)) { replace(root, notice('error', `The return address ${request.redirect_uri} is not registered for ${client.name}. For your safety you will not be sent there.`)); return; }
-  const scopes = (request.scope || 'openid').split(' ').filter(Boolean);
+function signInConsent(client, me, scopes) {
   const shared = [['Account id', h('span', { class: 'mono', id: 'shared-account' }, me.account)]];
   if (me.kind === 'device') shared.push(['Device', [h('span', { class: 'mono', id: 'shared-device' }, me.device_id), h('span', { class: 'muted small' }, ` (credential ${me.cid})`)]]);
   const out = h('div', {});
@@ -191,6 +188,18 @@ async function consent() {
         h('button', { type: 'button', id: 'allow', onclick: () => decide(true) }, `Sign in to ${client.name}`),
         h('button', { type: 'button', class: 'secondary', id: 'deny', onclick: () => decide(false) }, 'Cancel'))),
     out);
+}
+
+async function consent() {
+  // MCP apps: a registered dbamcp_ client, or a Client ID Metadata Document URL (audiences are bare domain names).
+  if (request.client_id.startsWith(MCP_PREFIX) || request.client_id.startsWith('https://')) return appConsent();
+  const [client, me] = await Promise.all([
+    api(`/api/v1/audiences/${encodeURIComponent(request.client_id)}`, { auth: false }).catch(error => ({ error })),
+    api('/api/v1/whoami')
+  ]);
+  if (client.error) { replace(root, notice('error', `Unknown site “${request.client_id}”. It has to register as an audience before it can use Sign in with devicebasedauth.org.`)); return; }
+  if (!client.redirect_uris?.includes(request.redirect_uri)) { replace(root, notice('error', `The return address ${request.redirect_uri} is not registered for ${client.name}. For your safety you will not be sent there.`)); return; }
+  signInConsent(client, me, (request.scope || 'openid').split(' ').filter(Boolean));
 }
 
 async function boot() {
