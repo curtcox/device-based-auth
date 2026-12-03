@@ -32,6 +32,11 @@ For a step that only runs `curl`, a policy with `bearer_allowed: true` also answ
 `dba workload token --policy wtp_… --bearer [--audience SITE]`, which prints a five-minute bearer
 token for one site and saves nothing.
 
+For agents that can only send a header (Codex cloud, AppSheet, a backend), `dba agent-key create
+--name NAME --action hashbin:content:write [--days 30] [--cap 5]` prints a `dbag_…` agent key once
+on stdout; `dba agent-key list`, `renew crd_…` and `revoke crd_…` manage them. Creating one needs a
+dashboard device with a recent sign-in; when it is not recent, dba asks your gates and waits.
+
 For a Claude Managed Agents session, `dba claude vault add --vault vlt_… [--resource
 gateway|MCP-URL] [--scope "hashbin:balance:read cronly:read"]` connects a vault to the gateway
 (`/mcp/all`, the default) or one site's MCP server: it registers a public client named after the

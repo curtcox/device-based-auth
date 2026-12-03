@@ -69,6 +69,13 @@ Use the credential:
     [--scope "ACTIONS"] [--print]           mcp_oauth credential Anthropic refreshes (needs
                                             @anthropic-ai/sdk and your Anthropic login; --print
                                             writes the credential to stdout instead).
+  dba agent-key [list] [--json]             Agent keys (dbag_…) for agents that call the gateway
+  dba agent-key create --name NAME          (/mcp/all) or exchange for one site's token. create
+    --action SITE:ACTION ... [--days N]     prints the key once on stdout (default 30 days, at most
+    [--cap USD|none]                        90; --cap: monthly spend cap). Needs a dashboard device;
+                                            if its sign-in is not recent, your gates are asked.
+  dba agent-key renew crd_… [--days N] [--cap USD|none]
+  dba agent-key revoke crd_…                Revoking also ends every token the key was exchanged for.
   dba mcp [--site dba|hashbin|cronly|subetha|URL]
                                             Stdio MCP bridge for desktop hosts (Claude Desktop
                                             .mcpb, local agents): signs every JSON-RPC call to the
