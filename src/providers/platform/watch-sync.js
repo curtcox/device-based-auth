@@ -16,7 +16,7 @@
  * coalesce into one mark per route, read once per alarm.
  */
 import { flagEnabled } from '../registry.js';
-import { WATCHES, ownerToken, storageStore, watchMode } from './watches.js';
+import { WATCHES, watchToken, storageStore, watchMode } from './watches.js';
 import microsoft from './microsoft.js';
 import google from './google.js';
 import { MAX_EVENT_QUEUE, queueEvent, queuedCount, seenDelivery } from './route-queue.js';
@@ -33,7 +33,7 @@ export async function syncWatchWork(env, storage, now) {
   const tokenFor = route => {
     if (!tokens.has(route.id)) {
       const adapter = ADAPTERS[route.provider];
-      tokens.set(route.id, ownerToken(env, adapter, install, route.watch.permissions, storageStore(env, storage, install, route.account)));
+      tokens.set(route.id, watchToken(env, adapter, install, { account: route.account, ...route.watch }, storageStore(env, storage, install, route.account)));
     }
     return tokens.get(route.id);
   };

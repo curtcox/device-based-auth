@@ -111,11 +111,27 @@ now.
   under Domain-wide delegation (Google says changes may take up to 24 hours). Verify.
 - **Expect:** Verify turns it `live` from IAM signing a short JWT (no impersonation call), and
   `POST /api/v1/links/<id>/token` with `operation: "workspace"` answers 403
-  `operation_not_handed_out`. The first feature that uses it (the Gmail watch, not built yet)
+  `operation_not_handed_out`. The first feature that uses it (the Gmail watch, 2.1b)
   proves the delegation: confirm Google's token endpoint accepts an IAM-signed assertion for a
   user in the domain, refuses one for a scope the admin did not grant (`unauthorized_client`,
   shown as 403 `delegation_refused`), and that Gmail's API, not just the token endpoint, refuses
   a user outside the domain.
+
+### 2.1b Gmail watch on a workspace link (VX4; GO4 §8.1)
+
+- **Do:** create the 2.1a link with `target.gmail_topic` (and `project_id`), paste the extra
+  `gcloud` lines (topic, publisher grant to `gmail-api-push@system.gserviceaccount.com`, push
+  subscription to `/api/v1/google/push/<link id>` authenticated as the link's service account;
+  for a project made before 2021-04-08, also grant the Pub/Sub service agent Token Creator on that
+  account). Then `POST /api/v1/google/routes` with `link_id`, `source.resource:
+  "mailbox:<user>"`, events `["gmail.message.added"]` and a webhook. Send the user a mail.
+- **Expect:** `users.watch` succeeds (an organization policy restricting domains may block the
+  publisher grant: say so in the guide), the push arrives with a token whose `email` is the
+  service account and `aud` the push URL, and one event carries the message's id, thread,
+  labels, From, Subject and Date but no body. Confirm `history.list` with `labelId=INBOX` and
+  `gmail.metadata` lists the addition, that a stale history id answers 404 (one `resync` event),
+  that the daily renewal returns a new expiry, and that deleting the last route on the mailbox
+  calls `users.stop`.
 
 ### 2.2 Azure link with Foundry (VX2, VX10; MS2, MS11)
 

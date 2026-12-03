@@ -41,7 +41,7 @@ export async function handleProviderPlatform(route, request, env, auth) {
       if (WATCHES[adapter.id]) return receiveWatch(adapter, route, request, env);
       break;
     case 'provider-pubsub':
-      if (adapter.id === 'google') return receivePubsub(request, env);
+      if (adapter.id === 'google') return receivePubsub(request, env, route);
       break;
     case 'provider-token': return handoutToken(adapter, request, env, auth);
     case 'provider-proxy': return proxyRequest(adapter, route, request, env, auth);

@@ -236,7 +236,8 @@ DBA owns the subscriptions (it holds the tokens), so deliveries land at DBA, as 
   Forms watches to Pub/Sub; Calendar (and Drive where the Events API does not reach) by web-hook
   channels. Pub/Sub topics live in DBA's operator project, or in the link's project for delegated
   Gmail.
-- `POST /api/v1/google/push/<route>` (PUBLIC) receives Pub/Sub pushes: it checks the Google-signed
+- `POST /api/v1/google/push` (operator topic) and `POST /api/v1/google/push/<link id>` (a
+  workspace link's own topic, for its Gmail mailboxes; built 2026-12-03) (PUBLIC) receive Pub/Sub pushes: it checks the Google-signed
   OIDC token (`iss`, `aud` = this URL, `email` = the route's expected service account,
   `email_verified`), queues the message in `GoogleDO` and returns 204. `POST
   /api/v1/google/channels` receives channel calls, checks `X-Goog-Channel-Token` (random per

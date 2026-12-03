@@ -289,7 +289,7 @@ export class ProviderDO {
 
   /**
    * Graph notifications or Google channel calls for watch routes: each item must name a live
-   * route's subscription and present its secret. Lifecycle items adjust the watch (renewal is the
+   * route's subscription (a Gmail push: its mailbox) and present its secret. Lifecycle items adjust the watch (renewal is the
    * alarm's). A route whose source has a change cursor (Graph delta, Calendar sync token) is only
    * marked due for catch-up: the alarm lists what changed. Other change items, and `missed` on
    * routes without a cursor, are queued with a request to fetch the item first (watch-sync.js).
@@ -300,31 +300,34 @@ export class ProviderDO {
       const routes = [...(await tx.list({ prefix: 'route:', limit: MAX_ROUTES })).values()].filter(r => r.watch?.status === 'live');
       let accepted = 0; let queued = 0; let wake = null;
       for (const [n, item] of items.entries()) {
-        const route = routes.find(r => r.watch.id === item?.watch_id);
-        // An Event Grid route's notifications go to Event Grid, never here.
-        // A Pub/Sub watch is proven by Google's signed push token (checked by the Worker), any other by
-        // its secret; neither kind of item is ever accepted for the other kind of watch.
-        const proven = route?.watch.pubsub ? item.pubsub === true : !item?.pubsub && sameDigest(digests[n], route?.watch.secret_digest);
-        if (!route || watchMode(route) === 'none' || !proven) continue;
-        accepted++;
-        if (item.lifecycle && item.lifecycle !== 'missed') {
-          route.watch = applyLifecycle(route.watch, item.lifecycle, now);
-          await tx.put(`route:${route.id}`, route);
-          wake = Math.min(wake ?? Infinity, route.watch.renew_at);
-          continue;
+        // A Gmail push names its mailbox, which every route watching it shares; others name their watch.
+        const matched = item?.mailbox ? routes.filter(r => r.watch.source?.kind === 'mailbox' && r.watch.source.id === item.mailbox) : [routes.find(r => r.watch.id === item?.watch_id)];
+        for (const route of matched) {
+          // An Event Grid route's notifications go to Event Grid, never here.
+          // A Pub/Sub watch is proven by Google's signed push token (checked by the Worker), any other by
+          // its secret; neither kind of item is ever accepted for the other kind of watch.
+          const proven = route?.watch.pubsub ? item.pubsub === true : !item?.pubsub && sameDigest(digests[n], route?.watch.secret_digest);
+          if (!route || watchMode(route) === 'none' || !proven) continue;
+          accepted++;
+          if (item.lifecycle && item.lifecycle !== 'missed') {
+            route.watch = applyLifecycle(route.watch, item.lifecycle, now);
+            await tx.put(`route:${route.id}`, route);
+            wake = Math.min(wake ?? Infinity, route.watch.renew_at);
+            continue;
+          }
+          if (watchMode(route) === 'sync') {
+            // Many notifications for one change coalesce into one catch-up; a new mark restarts it.
+            route.watch = { ...route.watch, sync_due: Math.max(now, (route.watch.sync_due ?? 0) + 1) };
+            await tx.put(`route:${route.id}`, route);
+            wake = Math.min(wake ?? Infinity, now + 50);
+            continue;
+          }
+          if (!item.lifecycle && !route.events.includes('*') && !route.events.includes(item.vendor_event)) continue;
+          if (await seenDelivery(tx, item.delivery_id, now)) continue;
+          if (await queuedCount(tx) >= MAX_EVENT_QUEUE) continue;
+          await queueEvent(tx, route, `${route.provider}.event`, item.vendor_event, { ...item.data, installation_id: route.installation_id, route_id: route.id }, now, item.fetch);
+          queued++;
         }
-        if (watchMode(route) === 'sync') {
-          // Many notifications for one change coalesce into one catch-up; a new mark restarts it.
-          route.watch = { ...route.watch, sync_due: Math.max(now, (route.watch.sync_due ?? 0) + 1) };
-          await tx.put(`route:${route.id}`, route);
-          wake = Math.min(wake ?? Infinity, now + 50);
-          continue;
-        }
-        if (!item.lifecycle && !route.events.includes('*') && !route.events.includes(item.vendor_event)) continue;
-        if (await seenDelivery(tx, item.delivery_id, now)) continue;
-        if (await queuedCount(tx) >= MAX_EVENT_QUEUE) continue;
-        await queueEvent(tx, route, `${route.provider}.event`, item.vendor_event, { ...item.data, installation_id: route.installation_id, route_id: route.id }, now, item.fetch);
-        queued++;
       }
       if (queued) wake = Math.min(wake ?? Infinity, now + 50);
       if (wake !== null) await this.scheduleWake(tx, wake);

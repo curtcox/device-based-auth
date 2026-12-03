@@ -4,7 +4,7 @@
  * Channels cannot be extended, so renewal opens a new channel (new id and token) and stops the old.
  * Forms responses come through the operator's Pub/Sub topic instead (`watch-google-forms.js`,
  * `pubsub-push.js`), and so do Chat and Meet spaces by the Workspace Events API
- * (`watch-google-events.js`). The shared lifecycle is in `watches.js`, the alarm's fetch and catch-up in
+ * (`watch-google-events.js`), and Gmail mailboxes on workspace links (`watch-google-gmail.js`). The shared lifecycle is in `watches.js`, the alarm's fetch and catch-up in
  * `watch-sync.js`.
  *
  * Channel calls carry no item: for a Drive file the alarm reads the file's metadata; for a
@@ -15,6 +15,7 @@ import { assert } from '../../utils/errors.js';
 import { vendorFetch } from '../../utils/vendor-fetch.js';
 import forms, { FORM_RE } from './watch-google-forms.js';
 import workspaceEvents, { EVENTS_API_EVENTS, isEventsSource, parseEventsSource } from './watch-google-events.js';
+import gmail, { GMAIL_EVENTS, parseMailboxSource } from './watch-google-gmail.js';
 
 const API = 'https://www.googleapis.com';
 const UA = 'devicebasedauth.org/1.0 (+https://devicebasedauth.org)';
@@ -31,7 +32,7 @@ const SOURCES = {
 // `sync` message when a channel opens, which is never delivered.
 // Forms sends `response` (one per submitted or edited response, listed by the alarm); Chat and
 // Meet spaces send `chat.message.created`, `meet.transcript.fileGenerated`, ….
-export const GOOGLE_ROUTE_EVENTS = new Set(['*', 'exists', 'not_exists', 'update', 'add', 'remove', 'trash', 'untrash', 'change', 'response', ...EVENTS_API_EVENTS]);
+export const GOOGLE_ROUTE_EVENTS = new Set(['*', 'exists', 'not_exists', 'update', 'add', 'remove', 'trash', 'untrash', 'change', 'response', ...EVENTS_API_EVENTS, ...GMAIL_EVENTS]);
 
 /** One Google API call with the owner's token; `path` is under www.googleapis.com unless it is a full URL. */
 export async function googleCall(env, token, path, body, method) {
@@ -85,7 +86,7 @@ export default {
   receiver: 'channels',
 
   /** `sync`: list a Calendar's changes from its sync token; `fetch`: read a Drive file's metadata. */
-  mode(source) { return source.kind === 'calendar' || source.kind === 'form' ? 'sync' : 'fetch'; },
+  mode(source) { return ['calendar', 'form', 'mailbox'].includes(source.kind) ? 'sync' : 'fetch'; },
 
   async fetchItem(env, token, watch) {
     if (watch.source.kind !== 'file') return null;
@@ -99,6 +100,7 @@ export default {
    */
   async initialCursor(env, token, source) {
     if (source.kind === 'form') return forms.initialCursor();
+    if (source.kind === 'mailbox') return gmail.initialCursor(env, token, source);
     let page = null;
     for (let n = 0; n < FIRST_SYNC_PAGES; n++) {
       const data = await googleCall(env, token, `${eventsPath(source.id)}?showDeleted=true&maxResults=2500&fields=nextPageToken,nextSyncToken${page ? `&pageToken=${encodeURIComponent(page)}` : ''}`);
@@ -115,6 +117,7 @@ export default {
    */
   async changes(env, token, watch) {
     if (watch.source.kind === 'form') return forms.changes(env, token, watch);
+    if (watch.source.kind === 'mailbox') return gmail.changes(env, token, watch);
     const c = watch.cursor;
     if (!c?.sync_token) return { items: [], cursor: await this.initialCursor(env, token, watch.source) };
     const items = [];
@@ -136,22 +139,26 @@ export default {
     }
   },
 
-  /** `{ resource: "calendar:<id>" | "file:<id>" | "form:<id>" | "space:<id>" | "meet:<id>" }` → what to check and how long a watch may live. */
+  /**
+   * `{ resource: "calendar:<id>" | "file:<id>" | "form:<id>" | "space:<id>" | "meet:<id>" | "mailbox:<email>" }`
+   * → what to check and how long a watch may live. A mailbox is watched on a workspace link (`link_id`).
+   */
   parseSource(source) {
     const resource = typeof source?.resource === 'string' ? source.resource : '';
     if (FORM_RE.test(resource)) return forms.parseSource(resource);
-    const events = parseEventsSource(resource);
+    const events = parseEventsSource(resource) || parseMailboxSource(resource);
     if (events) return events;
     for (const [kind, s] of Object.entries(SOURCES)) {
       const m = s.re.exec(resource);
       if (m) return { resource, kind, id: m[1], action: s.action, resources: [resource], lifetime_ms: s.hours * HOUR };
     }
-    assert(false, 'invalid_route', 'source.resource must be calendar:<id>, file:<id>, form:<id>, space:<id> or meet:<id>');
+    assert(false, 'invalid_route', 'source.resource must be calendar:<id>, file:<id>, form:<id>, space:<id>, meet:<id> or mailbox:<email>');
   },
 
   async create(env, token, args) {
     if (args.source.kind === 'form') return forms.create(env, token, args);
     if (isEventsSource(args.source)) return workspaceEvents.create(env, token, args);
+    if (args.source.kind === 'mailbox') return gmail.create(env, token, args);
     const { source, urls, secret, channelId, now } = args;
     return { ...(await open(env, token, source, { urls, secret, channelId, now })), rotated: true };
   },
@@ -160,6 +167,7 @@ export default {
   async renew(env, token, watch, args) {
     if (watch.source.kind === 'form') return forms.renew(env, token, watch, args);
     if (isEventsSource(watch.source)) return workspaceEvents.renew(env, token, watch, args);
+    if (watch.source.kind === 'mailbox') return gmail.renew(env, token, watch, args);
     const { urls, secret, channelId, now } = args;
     const next = await open(env, token, watch.source, { urls, secret, channelId, now });
     await this.remove(env, token, watch).catch(() => {});
@@ -169,6 +177,7 @@ export default {
   async remove(env, token, watch) {
     if (watch.source.kind === 'form') return forms.remove(env, token, watch);
     if (isEventsSource(watch.source)) return workspaceEvents.remove(env, token, watch);
+    if (watch.source.kind === 'mailbox') return gmail.remove(env, token, watch);
     try {
       await googleCall(env, token, SOURCES[watch.source.kind].stop, { id: watch.id, resourceId: watch.resource_id });
     } catch (err) { if (err.code !== 'google_watch_gone') throw err; }

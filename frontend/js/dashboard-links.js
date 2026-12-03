@@ -15,7 +15,8 @@ export const LINK_FORMS = Object.freeze({
   google: { label: 'Google Cloud', kinds: ['vertex', 'pubsub', 'fcm', 'workspace'], fields: [
     ['project_number', 'Project number (digits)', true], ['pool_id', 'Workload identity pool id', true], ['provider_id', 'Pool provider id', true],
     ['service_account', 'Service account email (optional; required for workspace)'], ['project_id', 'Project id (for Vertex AI)'], ['region', 'Region (for Vertex AI, e.g. us-central1)'],
-    ['domains', 'Workspace domains, comma-separated (workspace only)', false, 'list'], ['delegated_scopes', 'Delegated scope URLs, comma-separated (workspace only)', false, 'list']] },
+    ['domains', 'Workspace domains, comma-separated (workspace only)', false, 'list'], ['delegated_scopes', 'Delegated scope URLs, comma-separated (workspace only)', false, 'list'],
+    ['gmail_topic', 'Gmail Pub/Sub topic id for mailbox routes (workspace only)', false]] },
   microsoft: { label: 'Microsoft Azure', kinds: ['graph', 'foundry', 'management'], fields: [
     ['tenant_id', 'Directory (tenant) id', true], ['client_id', 'Application (client) id', true], ['subscription_id', 'Subscription id (optional)'], ['foundry_resource', 'Foundry resource name (for models)']] },
   anthropic: { label: 'Anthropic', kinds: ['messages'], fields: [['organization_id', 'Organization id', true], ['workspace_id', 'Workspace id (optional)']] },

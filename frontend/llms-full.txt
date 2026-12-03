@@ -336,7 +336,8 @@ Access: PUBLIC needs nothing; SESSION is the dashboard (Clerk session or a DBA b
 - `POST /api/v1/google/routes` (session): See `GET /api/v1/github/routes`.
 - `DELETE /api/v1/google/routes/{id}` (session): See `GET /api/v1/github/routes`.
 - `POST /api/v1/google/channels/{ref}` (public): See `POST /api/v1/microsoft/notifications/{ref}`.
-- `POST /api/v1/google/push` (public): VX4(a) Pub/Sub push receipt for Google event routes (Forms responses): needs a Google-signed OIDC token whose audience is this URL and whose email is the operator push account; marks the watch's route for catch-up and answers 204.
+- `POST /api/v1/google/push` (public): VX4(a) Pub/Sub push receipt for Google event routes (Forms responses, Chat and Meet events; with a link id, Gmail mailboxes on that workspace link): needs a Google-signed OIDC token whose audience is this URL and whose email is the operator push account (the link's service account); marks the watch's route for catch-up and answers 204.
+- `POST /api/v1/google/push/{link}` (public): See `POST /api/v1/google/push`.
 - `POST /api/v1/google/token` (authenticated): See `POST /api/v1/github/token`.
 - `GET /api/v1/google/proxy/{path}` (authenticated): See `GET /api/v1/github/proxy/{path}`.
 - `POST /api/v1/google/proxy/{path}` (authenticated): See `GET /api/v1/github/proxy/{path}`.

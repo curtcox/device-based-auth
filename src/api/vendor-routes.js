@@ -142,6 +142,8 @@ export const VENDOR_ROUTES = [
   { method: 'POST', path: `${V1}/google/channels/:ref`, access: PUBLIC, handler: 'provider-watch', provider: 'google', free: true },
   // Pub/Sub pushes from the operator project's subscription (Forms watches); a Google-signed token, checked by the handler.
   { method: 'POST', path: `${V1}/google/push`, access: PUBLIC, handler: 'provider-pubsub', provider: 'google', free: true },
+  // Gmail pushes from a workspace link's own project; a Google-signed token for the link's service account.
+  { method: 'POST', path: `${V1}/google/push/:link`, access: PUBLIC, handler: 'provider-pubsub', provider: 'google', free: true },
   { method: 'POST', path: `${V1}/google/token`, access: AUTHENTICATED, handler: 'provider-token', provider: 'google', billable: 'provider_token', d37: true },
   { method: 'GET', path: `${V1}/google/proxy/*path`, access: AUTHENTICATED, handler: 'provider-proxy', provider: 'google', billable: 'provider_proxy', d37: true },
   { method: 'POST', path: `${V1}/google/proxy/*path`, access: AUTHENTICATED, handler: 'provider-proxy', provider: 'google', billable: 'provider_proxy', d37: true },

@@ -396,3 +396,20 @@ Earlier entries: [2026-11-29](vendor_integrations_progress_2026-11-29.md) (wave 
   dashboard form takes domains and scopes as lists. Not tried against real Google. **Next:** Gmail
   `users.watch` on such a link (a route whose installation is the link, the topic in the link's
   project, `POST /api/v1/google/push/<route>`), then the Directory membership adapter (G6).
+- **Gmail watch on workspace links (2026-12-03, GO4 §8.1, GO2 §7.3).** A Google route's source may
+  be `mailbox:<email>` with `link_id`: the link must be a live `workspace` link holding a Gmail
+  scope (metadata preferred over readonly) and naming `target.gmail_topic` (with `project_id`;
+  its setup snippet now creates the topic, grants `gmail-api-push` Publisher and makes the push
+  subscription to `POST /api/v1/google/push/<link id>` authenticated as the link's service
+  account). The route lives in the link's own ProviderDO (`google:link:<id>`, whose `install` row
+  records that account) and acts with `delegated-token` for its mailbox (`watchToken` in
+  `watches.js`; the alarm's renewals and catch-ups too). A push is verified against that URL and
+  account, names the mailbox, and marks every live route on it for catch-up; the alarm lists
+  INBOX `messageAdded` history from the route's history id (≤ 25 per step) and reads each
+  message's From, Subject and Date (`format=metadata`, no body); a 404 history id starts again
+  with one `resync` event. The watch's stated expiry is cut to 36 h, so it is renewed daily, and
+  each renewal catches up (`catch_up`), covering pushes Gmail drops. Deleting the last route on a
+  mailbox calls `users.stop`; a link deleted, refused or narrowed stops its routes at renewal
+  (`stopped_reason` = the refusal code). Route lists and deletes include workspace links. Not
+  tried against real Google (`docs/ops/live-checks.md` §2.1b). **Next:** the Directory
+  membership adapter (G6) on workspace links.

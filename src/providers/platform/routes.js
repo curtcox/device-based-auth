@@ -174,10 +174,21 @@ export function trimGithubEvent(event, deliveryId, instId, payload) {
   };
 }
 
+/**
+ * Where an account's routes live: its linked installations, and for Google its workspace links
+ * (Gmail mailbox routes, ProviderDO `google:link:<id>`).
+ */
+async function routeHomes(adapter, env, account) {
+  const { items } = await rpc(env.ACCOUNTS, account, 'provider-install-list', { provider: adapter.id });
+  if (adapter.id !== 'google') return items;
+  const { items: links } = await rpc(env.ACCOUNTS, account, 'list-links', {});
+  return [...items, ...links.filter(l => l.provider === 'google' && l.kinds.includes('workspace')).map(l => ({ instance: 'link', id: l.id }))];
+}
+
 /** List all VX4(a) event routes owned by `auth.account` across linked installations. */
 export async function listRoutes(adapter, env, auth) {
   assert(flagEnabled(env, adapter.flag), 'provider_not_available', `${adapter.name} operator app is not enabled yet (flag ${adapter.flag})`, 503);
-  const { items: installs } = await rpc(env.ACCOUNTS, auth.account, 'provider-install-list', { provider: adapter.id });
+  const installs = await routeHomes(adapter, env, auth.account);
   const lists = await Promise.all(installs.map(inst =>
     rpc(env.PROVIDERS_DO, providerDoName(adapter.id, inst.instance, inst.id), 'route-list', { account: auth.account })
   ));
@@ -221,7 +232,7 @@ export async function deleteRoute(adapter, routeParam, env, auth, onDeleted) {
   assert(flagEnabled(env, adapter.flag), 'provider_not_available', `${adapter.name} operator app is not enabled yet (flag ${adapter.flag})`, 503);
   requireRecentSignIn(auth, `delete a ${adapter.name} event route`);
   const id = String(routeParam.params.id ?? '');
-  const { items: installs } = await rpc(env.ACCOUNTS, auth.account, 'provider-install-list', { provider: adapter.id });
+  const installs = await routeHomes(adapter, env, auth.account);
   for (const inst of installs) {
     const res = await rpc(env.PROVIDERS_DO, providerDoName(adapter.id, inst.instance, inst.id), 'route-delete', { id, account: auth.account });
     if (res.deleted) {

@@ -13,6 +13,10 @@
  *   `provider_watch` once per 30 days of renewals. A 402 or a refused refresh token stops the
  *   route (`status`), which the owner sees in the route list.
  * - Deleting the route removes the subscription at the vendor (best effort).
+ * - A Gmail mailbox route lives on a workspace link instead of a sign-in (`watch-google-gmail.js`):
+ *   its ProviderDO is the link's, and it acts with a delegated token the AccountDO mints for that
+ *   one mailbox. A link that stops working (deleted, refused, the mailbox or scope no longer in it)
+ *   stops its routes.
  *
  * Deliveries carry a trimmed copy of what changed, read by the ProviderDO alarm with the owner's
  * token (`watch-sync.js`): the named item (mail, events, Drive files), or every item changed since
@@ -35,6 +39,7 @@ import microsoft from './microsoft.js';
 import google from './google.js';
 import microsoftWatch from './watch-microsoft.js';
 import googleWatch from './watch-google.js';
+import { LINK_INSTANCE, LINK_ID_RE, gmailScope, linkTopic } from './watch-google-gmail.js';
 
 export const WATCHES = Object.freeze({ microsoft: microsoftWatch, google: googleWatch });
 const ADAPTERS = Object.freeze({ microsoft, google });
@@ -96,6 +101,19 @@ export async function ownerToken(env, adapter, install, permissions, store) {
   return minted.access_token;
 }
 
+/** Codes from `delegated-token` that stop a link route; a 502 is only a retry. */
+const LINK_REFUSALS = new Set(['not_found', 'link_not_live', 'operation_not_allowed', 'mailbox_not_in_link', 'scope_not_delegated', 'delegation_refused']);
+const linkRefused = (install, err) => install?.instance === LINK_INSTANCE && LINK_REFUSALS.has(err.code) && err.status !== 502;
+
+/**
+ * The token a watch acts with: the owner's user token, or for a workspace link's route a delegated
+ * token for its mailbox (DBA's own: never handed out).
+ */
+export async function watchToken(env, adapter, install, { account, source, permissions }, store) {
+  if (install.instance !== LINK_INSTANCE) return ownerToken(env, adapter, install, permissions, store);
+  return (await rpc(env.ACCOUNTS, account, 'delegated-token', { id: install.id, user: source.id, scopes: permissions })).access_token;
+}
+
 const rpcStore = (env, doId, adapter, install, account) => ({
   get: async () => (await rpc(env.PROVIDERS_DO, doId, 'get-user-token', { provider: adapter.id, instance: install.instance, id: install.id, account })).token,
   put: token => rpc(env.PROVIDERS_DO, doId, 'put-user-token', { provider: adapter.id, instance: install.instance, id: install.id, account, token })
@@ -120,25 +138,18 @@ export async function createWatchRoute(adapter, request, env, auth) {
   const watch = WATCHES[adapter.id];
   const body = await readJson(request, 16 * 1024);
   const clean = validateRouteInput(adapter, body, env, watch.events);
-  const source = watch.parseSource(body.source);
+  const parsed = watch.parseSource(body.source);
   const fee = price('trust_change');
   const preflight = await rpc(env.ACCOUNTS, auth.account, 'provider-preflight', { provider: adapter.id, amount: fee });
-  const installs = preflight.installations || [];
-  assert(installs.length > 0, `${adapter.id}_not_installed`, `No ${adapter.name} account is connected`, 404);
-  const chosen = body.installation_id ? installs.find(i => String(i.id) === String(body.installation_id)) : installs.length === 1 ? installs[0] : null;
-  assert(chosen, body.installation_id ? `${adapter.id}_not_installed` : 'installation_required', body.installation_id ? `${adapter.name} installation ${body.installation_id} is not linked` : 'Specify installation_id', body.installation_id ? 404 : 409);
-  const doId = providerDoName(adapter.id, chosen.instance, chosen.id);
-  const { install } = await rpc(env.PROVIDERS_DO, doId, 'get-install', {});
-  assert(install && !install.revoked_at && !install.suspended, `${adapter.id}_not_installed`, `${adapter.name} installation ${chosen.id} is suspended or removed`, 409);
-  const permissions = adapter.actionsToPermissions([source.action]);
-  const missing = adapter.missingPermissions(install.permissions, permissions);
-  assert(missing.length === 0, `${adapter.id}_scope_missing`, `Consent lacks: ${missing.join(', ')}`, 403, { missing, grant_more: `/api/v1/${adapter.id}/install` });
+  const { install, doId, permissions, source } = parsed.kind === 'mailbox'
+    ? await linkHome(env, auth, body, parsed)
+    : await installHome(env, adapter, body, parsed, preflight);
 
   const now = Date.now();
   const id = randomId('rte', 16);
   const secret = newSecret();
   const urls = watchUrls(env, adapter.id, install.id, clean.destination);
-  const token = await ownerToken(env, adapter, install, permissions, rpcStore(env, doId, adapter, install, auth.account));
+  const token = await watchToken(env, adapter, install, { account: auth.account, source, permissions }, rpcStore(env, doId, adapter, install, auth.account));
   // A cursor first, so the first change after the subscription opens is not lost; best effort (the
   // first catch-up takes one if this fails, at the cost of that change).
   // null: no cursor can be had (a calendar too large to list), so the route stays thin.
@@ -166,6 +177,40 @@ export async function createWatchRoute(adapter, request, env, auth) {
   return { ...route, cost_microdollars: charged.charged };
 }
 
+/** The sign-in installation a route is made on, with the permissions its source needs. */
+async function installHome(env, adapter, body, source, preflight) {
+  const installs = preflight.installations || [];
+  assert(installs.length > 0, `${adapter.id}_not_installed`, `No ${adapter.name} account is connected`, 404);
+  const chosen = body.installation_id ? installs.find(i => String(i.id) === String(body.installation_id)) : installs.length === 1 ? installs[0] : null;
+  assert(chosen, body.installation_id ? `${adapter.id}_not_installed` : 'installation_required', body.installation_id ? `${adapter.name} installation ${body.installation_id} is not linked` : 'Specify installation_id', body.installation_id ? 404 : 409);
+  const doId = providerDoName(adapter.id, chosen.instance, chosen.id);
+  const { install } = await rpc(env.PROVIDERS_DO, doId, 'get-install', {});
+  assert(install && !install.revoked_at && !install.suspended, `${adapter.id}_not_installed`, `${adapter.name} installation ${chosen.id} is suspended or removed`, 409);
+  const permissions = adapter.actionsToPermissions([source.action]);
+  const missing = adapter.missingPermissions(install.permissions, permissions);
+  assert(missing.length === 0, `${adapter.id}_scope_missing`, `Consent lacks: ${missing.join(', ')}`, 403, { missing, grant_more: `/api/v1/${adapter.id}/install` });
+  return { install, doId, permissions, source };
+}
+
+/**
+ * The workspace link a mailbox route is made on (`link_id`): live, reaching the mailbox, holding a
+ * Gmail scope and naming its topic. Its ProviderDO records the service account pushes must come from.
+ */
+async function linkHome(env, auth, body, source) {
+  const linkId = String(body.link_id ?? '');
+  assert(LINK_ID_RE.test(linkId), 'invalid_route', 'A mailbox route names the workspace link that reaches it (link_id)');
+  const link = await rpc(env.ACCOUNTS, auth.account, 'get-link', { id: linkId });
+  assert(link.provider === 'google' && link.kinds.includes('workspace'), 'invalid_route', 'A mailbox route needs a Google workspace link', 409);
+  assert(link.status === 'live', 'link_not_live', `This link is ${link.status}; verify it first`, 409);
+  const permissions = [gmailScope(link)];
+  const withTopic = { ...source, topic: linkTopic(link) };
+  const doId = providerDoName('google', LINK_INSTANCE, linkId);
+  const install = await rpc(env.PROVIDERS_DO, doId, 'save-install', {
+    provider: 'google', instance: LINK_INSTANCE, id: linkId, target: { link: true, push_account: link.target.service_account }, account: auth.account
+  });
+  return { install, doId, permissions, source: withTopic };
+}
+
 /** Remove a deleted route's vendor subscription with the owner's token (best effort). */
 export async function removeWatch(env, adapterId, install, account, watch) {
   const adapter = ADAPTERS[adapterId];
@@ -173,7 +218,12 @@ export async function removeWatch(env, adapterId, install, account, watch) {
   const doId = providerDoName(adapterId, install.instance, install.id);
   try {
     const { install: rec } = await rpc(env.PROVIDERS_DO, doId, 'get-install', {});
-    const token = await ownerToken(env, adapter, rec, watch.permissions, rpcStore(env, doId, adapter, rec, account));
+    // Gmail stops every watch on a mailbox: keep it while another route still uses it.
+    if (rec.instance === LINK_INSTANCE) {
+      const { items } = await rpc(env.PROVIDERS_DO, doId, 'route-list', {});
+      if (items.some(r => r.watch?.status === 'live' && r.watch.source?.id === watch.source?.id)) return;
+    }
+    const token = await watchToken(env, adapter, rec, { account, ...watch }, rpcStore(env, doId, adapter, rec, account));
     await WATCHES[adapterId].remove(env, token, watch);
   } catch { /* the subscription expires on its own */ }
 }
@@ -265,7 +315,7 @@ async function renewOne(env, storage, install, route, adapter, now) {
   const secret = newSecret();
   const channelId = `${route.id}-${randomId('c', 8).slice(2)}`;
   try {
-    const token = await ownerToken(env, adapter, install, w.permissions, storageStore(env, storage, install, route.account));
+    const token = await watchToken(env, adapter, install, { account: route.account, ...w }, storageStore(env, storage, install, route.account));
     // A Pub/Sub source made again (a suspended Workspace Events subscription) drops the old one first.
     if (w.recreate && w.pubsub) await watch.remove(env, token, w).catch(() => {});
     const opened = w.recreate
@@ -281,12 +331,13 @@ async function renewOne(env, storage, install, route, adapter, now) {
         ...rest, id: opened.id, ...(opened.resource_id ? { resource_id: opened.resource_id } : {}),
         secret_digest: opened.rotated ? await secretDigest(secret) : w.secret_digest,
         expires_at: opened.expires_at, renew_at: nextRenewal(now, opened.expires_at), paid_until: paidUntil, renewed_at: now,
-        // A new subscription may have missed changes in between: catch up from the cursor.
-        ...(opened.id !== w.id && watchMode(route) === 'sync' ? { sync_due: now } : {})
+        // A new subscription may have missed changes in between (and Gmail drops some): catch up from the cursor.
+        ...((opened.id !== w.id || opened.catch_up) && watchMode(route) === 'sync' ? { sync_due: now } : {})
       }
     };
   } catch (err) {
     if (err.code === `${route.provider}_invalid_grant`) return stop('needs_reauthorization');
+    if (linkRefused(install, err)) return stop(err.code);
     // Transient: try again soon, but never past the subscription's own expiry.
     const retry = Math.min(now + RETRY_MS, Math.max(now + 60_000, w.expires_at - 60_000));
     return { ...route, watch: { ...w, paid_until: paidUntil, renew_at: retry, last_error: String(err.code || 'error').slice(0, 64) } };

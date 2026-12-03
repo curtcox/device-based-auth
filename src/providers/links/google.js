@@ -24,6 +24,8 @@ export const WORKSPACE_SCOPES = Object.freeze([
   'https://www.googleapis.com/auth/gmail.metadata', 'https://www.googleapis.com/auth/gmail.readonly',
   'https://www.googleapis.com/auth/admin.directory.group.readonly', 'https://www.googleapis.com/auth/admin.directory.group.member.readonly'
 ]);
+const TOPIC_RE = /^(?!goog)[A-Za-z][A-Za-z0-9._~%+-]{2,254}$/;
+const GMAIL_SCOPES = ['https://www.googleapis.com/auth/gmail.metadata', 'https://www.googleapis.com/auth/gmail.readonly'];
 const DOMAIN_RE = /^(?=.{4,253}$)([a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?\.)+[a-z]{2,63}$/;
 const iamUrl = (account, method) => `https://iamcredentials.googleapis.com/v1/projects/-/serviceAccounts/${encodeURIComponent(account)}:${method}`;
 
@@ -46,7 +48,7 @@ export default {
     const clean = { project_number: String(t.project_number), pool_id: t.pool_id, provider_id: t.provider_id, ...(t.service_account ? { service_account: t.service_account } : {}), ...(t.project_id ? { project_id: t.project_id } : {}), ...(t.region ? { region: t.region } : {}) };
     const kinds = Array.isArray(body.kinds) ? body.kinds : [];
     if (!kinds.includes('workspace')) {
-      assert(t.domains === undefined && t.delegated_scopes === undefined, 'invalid_link', 'target.domains and target.delegated_scopes belong to workspace links');
+      assert(t.domains === undefined && t.delegated_scopes === undefined && t.gmail_topic === undefined, 'invalid_link', 'target.domains, target.delegated_scopes and target.gmail_topic belong to workspace links');
       return clean;
     }
     assert(kinds.length === 1, 'invalid_link', 'A workspace link is a link of its own: delegation reaches every user in the domain, so give it its own service account');
@@ -55,7 +57,9 @@ export default {
     assert(domains.length >= 1 && domains.length <= 10 && domains.every(d => DOMAIN_RE.test(d)), 'invalid_link', 'target.domains must list 1–10 Workspace domains (example.com)');
     const scopes = Array.isArray(t.delegated_scopes) ? [...new Set(t.delegated_scopes)] : [];
     assert(scopes.length >= 1 && scopes.every(sc => WORKSPACE_SCOPES.includes(sc)), 'invalid_link', `target.delegated_scopes must list some of ${WORKSPACE_SCOPES.join(', ')}`);
-    return { ...clean, domains, delegated_scopes: scopes };
+    // The topic in this project Gmail publishes to (mailbox routes); it needs target.project_id.
+    assert(t.gmail_topic === undefined || (TOPIC_RE.test(String(t.gmail_topic)) && clean.project_id && scopes.some(sc => GMAIL_SCOPES.includes(sc))), 'invalid_link', 'target.gmail_topic must be a Pub/Sub topic id, with target.project_id and a Gmail scope');
+    return { ...clean, domains, delegated_scopes: scopes, ...(t.gmail_topic ? { gmail_topic: String(t.gmail_topic) } : {}) };
   },
 
   /** The provider's default allowed audience (its full resource name as a URL). */
@@ -109,6 +113,13 @@ export default {
       lines.push(`# A super admin of ${t.domains.join(', ')} adds this client id under Admin console > Security > API controls > Domain-wide delegation,`);
       lines.push(`# with exactly these scopes: ${t.delegated_scopes.join(',')}`);
       lines.push(`gcloud iam service-accounts describe ${t.service_account} --project=${project} --format='value(oauth2ClientId)'`);
+      if (t.gmail_topic) {
+        // Gmail publishes to the topic; its push subscription calls DBA with a token for the service account.
+        const origin = String(issuer).replace(/\/workload$/, '');
+        lines.push(`gcloud pubsub topics create ${t.gmail_topic} --project=${project}`);
+        lines.push(`gcloud pubsub topics add-iam-policy-binding ${t.gmail_topic} --project=${project} --role=roles/pubsub.publisher --member=serviceAccount:gmail-api-push@system.gserviceaccount.com`);
+        lines.push(`gcloud pubsub subscriptions create ${t.gmail_topic}-dba --project=${project} --topic=${t.gmail_topic} --ack-deadline=30 --push-endpoint=${origin}/api/v1/google/push/${link.id} --push-auth-service-account=${t.service_account}`);
+      }
       return { gcloud: lines.join('\n') };
     }
     if (t.service_account) lines.push(`gcloud iam service-accounts add-iam-policy-binding ${t.service_account} --project=${project} --role=roles/iam.workloadIdentityUser --member="${principal}"`);
