@@ -452,3 +452,13 @@ Earlier entries: [2026-11-29](vendor_integrations_progress_2026-11-29.md) (wave 
   are on in local dev (`local: true`), still off in production. Tests: `src/directory-form.test.js`
   and a Playwright case in `frontend/tests/links.spec.js`. **Next:** the dashboard Link button,
   GitHub's daily reconcile.
+- **Dashboard Link button (2026-12-03, VX7; GH2, MS3, GO3).** The Account page has a Linked
+  accounts section (`frontend/js/dashboard-identities.js`): the account's GitHub, Microsoft and
+  Google identities with Unlink, and a Link button per vendor that starts
+  `POST /api/v1/identities/link` and sends the browser to the vendor. The vendor returns to
+  `/app.html?code&state`; on load the dashboard posts them to `/identities/link/finish`, strips
+  them from the address and opens the Account page. **Decision:** the page keeps the state it
+  started in sessionStorage and finishes only that one, so a crafted callback link posts nothing
+  (the server's account-bound state already makes it link nothing). The operator apps are still
+  behind their flags, so in production the buttons report that the vendor is not available yet.
+  Tests: `frontend/tests/identities.spec.js`. **Next:** GitHub's daily reconcile.

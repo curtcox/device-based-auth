@@ -7,6 +7,7 @@ import { signedInLabel, currentDevice } from './auth.js';
 import { h, replace, usd, money, num, date, badge, notice, table, dl, field } from './html.js';
 import { state, view, enc, flash, errorBox, confirmButton, busy, refreshStrip, render } from './dashboard.js';
 import { emailSection, recoverySection, signInSection } from './dashboard-recovery.js';
+import { identitiesSection } from './dashboard-identities.js';
 
 // ---------------------------------------------------------------------------------------------
 // Account
@@ -106,6 +107,7 @@ export async function accountView() {
   const aggregates = Object.entries(a.today?.aggregates || {});
   const deposit = state.config.local ? localDeposit() : cardDeposit();
   const device = currentDevice();
+  const linked = await identitiesSection();
   return [
     h('h1', {}, 'Account'),
     dl([
@@ -125,6 +127,7 @@ export async function accountView() {
     settings ? [h('h2', {}, 'Limits'), settingsForm(settings)] : null,
     subscriptions ? [h('h2', {}, 'Security notices'), pushSection(subscriptions)] : null,
     settings ? [h('h2', {}, 'Security emails'), emailSection(settings, a)] : null,
+    h('h2', {}, 'Linked accounts'), linked,
     recovery ? [h('h2', {}, 'Getting back in'), recoverySection(recovery)] : null,
     h('h2', {}, 'Password sign-in'), signInSection(a),
     h('h2', {}, 'Sign in with this browser'),

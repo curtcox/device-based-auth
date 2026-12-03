@@ -17,6 +17,7 @@ import { accountView, transactions } from './dashboard-account.js';
 import { sitesView } from './dashboard-sites.js';
 import { audiences } from './dashboard-audiences.js';
 import { linksView } from './dashboard-links.js';
+import { finishVendorLink } from './dashboard-identities.js';
 
 setViews({ sites: sitesView, credentials, credential, devices, approvals, gates: gatesView, issue, tokens, account: accountView, transactions, keys, audiences, links: linksView, panic }, lockView);
 
@@ -27,6 +28,7 @@ async function signedIn() {
   replace($('#sign-in-area'));
   $('#app-layout').hidden = false;
   await refreshStrip();
+  await finishVendorLink();
   await render();
 }
 
