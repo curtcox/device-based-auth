@@ -46,6 +46,24 @@ export class AccountOperatorPayer {
     });
   }
 
+  /**
+   * Charge `moderation` for one call of POST /api/v1/openai/moderations (api/moderation.js): no
+   * vendor cost to hold, only the fee, counted against a device credential's monthly cap.
+   */
+  async op_moderation_charge({ price, credential_cap }, now) {
+    money(price);
+    return this.tx(async tx => {
+      const cred = credential_cap ? await tx.get(`cred:${credential_cap.cid}`) : null;
+      if (credential_cap) requireCredentialBudget(cred, credential_cap, price, now);
+      const state = await readBalance(tx, now, { flush: false });
+      assert(state.balance_microdollars >= price, 'insufficient_balance', 'Insufficient balance for moderation', 402,
+        { needed_microdollars: price - state.balance_microdollars, price_microdollars: price });
+      const paid = await charge(tx, { kind: 'moderation', amount: price, aggregate: true }, now);
+      await moveCredentialSpend(tx, credential_cap?.cid, price, now);
+      return { cost_microdollars: paid.charged, balance_microdollars: paid.balance_microdollars };
+    });
+  }
+
   /** Charge a hold's reported price (at most the hold) and release the rest. Settling twice is a no-op. */
   async op_broker_settle({ hold_id, amount, usage }, now) {
     money(amount);

@@ -72,24 +72,32 @@ export function refusedCategories(answer) {
 }
 
 /**
- * Screen an operator-paid OpenAI request with the operator's own token. Returns the refused
- * categories (empty to go ahead); throws 503 moderation_unavailable when OpenAI cannot screen it,
- * since an unscreened call is never sent.
+ * OpenAI's moderation answer for `input` (strings) with the operator's own token; throws 503
+ * moderation_unavailable when OpenAI cannot screen it.
  */
-export async function screenOperatorCall(env, body, accessToken) {
-  const texts = moderationTexts(body);
-  if (!texts.length) return [];
+export async function moderate(env, input, accessToken) {
   let response;
   try {
     response = await vendorFetch(env)(MODERATION_URL, {
       method: 'POST', redirect: 'manual', signal: AbortSignal.timeout(TIMEOUT_MS),
       headers: { Authorization: `Bearer ${accessToken}`, 'Content-Type': 'application/json' },
-      body: JSON.stringify({ model: MODERATION_MODEL, input: moderationInput(texts) })
+      body: JSON.stringify({ model: MODERATION_MODEL, input })
     });
   } catch {
     response = null;
   }
   const answer = response?.ok ? await response.json().catch(() => null) : null;
-  assert(answer && Array.isArray(answer.results) && answer.results.length, 'moderation_unavailable', 'OpenAI could not screen this operator-paid call, so it was not sent; try again, or pay through your own link', 503);
-  return refusedCategories(answer);
+  assert(answer && Array.isArray(answer.results) && answer.results.length, 'moderation_unavailable', 'OpenAI could not screen this text; try again', 503);
+  return answer;
+}
+
+/**
+ * Screen an operator-paid OpenAI request. Returns the refused categories (empty to go ahead);
+ * throws 503 moderation_unavailable when OpenAI cannot screen it, since an unscreened call is
+ * never sent.
+ */
+export async function screenOperatorCall(env, body, accessToken) {
+  const texts = moderationTexts(body);
+  if (!texts.length) return [];
+  return refusedCategories(await moderate(env, moderationInput(texts), accessToken));
 }

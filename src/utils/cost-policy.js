@@ -289,6 +289,12 @@ export const OPERATIONS = Object.freeze({
   // OpenAI's free moderation (operator-moderation.js): one more subrequest, and up to 1 MiB of text
   // gathered, stringified and its answer read (~10 ms). Claude and Gemini calls are not screened.
   operator_tokens: { workerRequests: 2, doRequests: 2, rowWrites: 7, cpuMs: 18, storageKBMonths: 0.5, r2ClassA: 0 },
+  // moderation (POST /api/v1/openai/moderations, OA8): authentication (with the rate limit), the
+  // account's charge (balance row, day aggregate, month archive on a new day, a capped credential's
+  // month spend: 4 rows), the operator's workload exchange when its cached token is stale (one
+  // subrequest, one ES256 signature), the free OpenAI moderation subrequest, and up to 256 KiB of
+  // text parsed, sent and its verdicts read (~6 ms). Nothing is stored.
+  moderation: withNonceChallenge({ workerRequests: 3, doRequests: 2, rowWrites: 4, cpuMs: 8, storageKBMonths: 0, r2ClassA: 0 }),
   workload_exchange: { workerRequests: 4, doRequests: 23, rowWrites: 30, cpuMs: 98, storageKBMonths: 6 * 13, r2ClassA: 1 }
 });
 

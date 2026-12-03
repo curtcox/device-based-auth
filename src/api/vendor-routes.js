@@ -12,6 +12,7 @@ import { receiveSecurityEvent } from '../services/ssf.js';
 import { assertionIssuers, emaSetup } from './assertion-issuers.js';
 import { gateway, gatewayResourceMetadata, gatewayPolicyRoute, agentKeys, agentKeyExchange } from './gateway.js';
 import { brokerCall, brokerFollowUp } from './broker.js';
+import { openaiModeration } from './moderation.js';
 import { brokerSessionCreate, brokerSessionRead } from './broker-sessions.js';
 import { brokerRealtimeSecret, brokerClaudeUsage, brokerAzureUsage } from './broker-extras.js';
 import { provenanceStatement } from './provenance.js';
@@ -82,6 +83,7 @@ export const VENDOR_ROUTES = [
   { method: 'POST', path: `${V1}/claude/messages`, access: AUTHENTICATED, handler: 'broker', family: 'claude', billable: 'broker_fee', d37: true },
   { method: 'POST', path: `${V1}/openai/responses`, access: AUTHENTICATED, handler: 'broker', family: 'openai', billable: 'broker_fee', d37: true },
   { method: 'POST', path: `${V1}/openai/realtime/client_secrets`, access: AUTHENTICATED, handler: 'broker-realtime', billable: 'broker_fee', d37: true },
+  { method: 'POST', path: `${V1}/openai/moderations`, access: AUTHENTICATED, handler: 'openai-moderation', billable: 'moderation' },
   { method: 'GET', path: `${V1}/openai/responses/:id`, access: AUTHENTICATED, handler: 'broker-follow-up', billable: 'broker_fee', d37: true },
   { method: 'POST', path: `${V1}/openai/responses/:id/cancel`, access: AUTHENTICATED, handler: 'broker-follow-up', billable: 'broker_fee', d37: true },
   { method: 'DELETE', path: `${V1}/openai/responses/:id`, access: AUTHENTICATED, handler: 'broker-follow-up', billable: 'broker_fee', d37: true },
@@ -204,6 +206,7 @@ export async function handleVendor(route, request, env, auth) {
     case 'agent-key-exchange': return agentKeyExchange(request, env);
     case 'oauth-clients': return oauthClients(route, request, env, auth);
     case 'broker': return brokerCall(route, request, env, auth);
+    case 'openai-moderation': return openaiModeration(route, request, env, auth);
     case 'broker-realtime': return brokerRealtimeSecret(route, request, env, auth);
     case 'broker-usage': return brokerClaudeUsage(route, request, env, auth);
     case 'broker-azure-usage': return brokerAzureUsage(route, request, env, auth);

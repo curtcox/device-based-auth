@@ -13,6 +13,9 @@ export function brokerSummary(route) {
       return `Vertex AI Gemini generateContent broker (VX10) through a Google link (project_id+region). Body includes model, stream?, generationConfig.maxOutputTokens (1–64,000) and optional link (lnk_…) or payer (link|balance; balance as for Claude, in the operator's Vertex project: text and function declarations only, one text candidate, on the models in OPERATOR_MODELS). ${GRANT_RULES}`;
     }
   }
+  if (route.handler === 'openai-moderation') {
+    return 'Screen 1–32 texts (each ≤ 32,768 characters) with OpenAI\'s free omni-moderation-latest in devicebasedauth.org\'s own OpenAI organization (OA8; off with the operator payer, flag operator_payers). Body {input: string|string[], model?}. Answers {model, flagged, refused, threshold, results[{flagged, categories, category_scores}], cost_microdollars}: refused lists the categories scored ≥ threshold (0.8), and sexual/minors whenever flagged. Needs models:invoke; a device grant names openai/omni-moderation-latest, lists balance in limits.payers, and limits.spend_usd_per_month caps it. Charges moderation per call; 503 moderation_unavailable when OpenAI cannot screen. The text is not kept.';
+  }
   if (route.handler === 'broker-realtime') {
     return 'Mint an ephemeral OpenAI Realtime client secret (VX10/OA11, TTL 10–120 s) through an OpenAI link with the realtime operation, injecting per-account OpenAI-Safety-Identifier. Device grants name openai-realtime/<model> and enforce max_output_tokens, payers, links, tools and spend. Charges broker_fee (D37).';
   }

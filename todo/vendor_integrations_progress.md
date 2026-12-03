@@ -495,3 +495,13 @@ Earlier entries: [2026-11-29](vendor_integrations_progress_2026-11-29.md) (wave 
   operator organization is not registered yet). **Next:** Claude and ChatGPT sign-ins once their
   vendor registrations exist; subetha moderation and hashbin dispute triage (OA8) can now reuse
   the screening.
+- **Moderation route for sites (2026-12-03, OA8 §11.4).** `POST /api/v1/openai/moderations`
+  (`src/api/moderation.js`) runs OpenAI's free `omni-moderation-latest` in DBA's own OpenAI
+  organization for a site screening what its users publish: 1–32 texts of up to 32 768
+  characters; the answer is OpenAI's per-input verdicts plus DBA's `refused` categories (≥ 0.8, or
+  `sexual/minors` whenever flagged, the same bar as the operator-paid screening). **Decisions:**
+  `moderation` 10 µ$ per call (its floor; OpenAI charges nothing), charged once OpenAI is called;
+  a device grant names `openai/omni-moderation-latest` under `models:invoke` and lists `balance`
+  in `limits.payers` (the balance pays), and its `spend_usd_per_month` caps it; off with the
+  operator payer. Tests: `src/openai-moderation.test.js`. **Next:** subetha's per-topic
+  moderation on it.
