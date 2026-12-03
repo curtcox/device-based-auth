@@ -37,6 +37,7 @@ const read = { readOnlyHint: true, destructiveHint: false, idempotentHint: true,
 /** Tools only the gateway can answer; free of site calls. */
 export const COMPOSITE_TOOLS = Object.freeze([
   { name: 'explain_setup', title: 'Explain setup', description: 'What this connection can do: the sites it reaches, the actions granted on each, when it expires, and the sites it does not reach yet (connect them again through the consent screen, or ask the owner for a wider agent key).', inputSchema: { type: 'object', properties: {}, additionalProperties: false }, annotations: read, third_party_content: [] },
+  { name: 'quote_plan', title: 'Quote a plan', description: 'Before acting, price a planned sequence of gateway tool calls (up to 10 steps: { tool, arguments }) without doing any of them: each step\'s gateway fee, the site\'s own price where the site can quote that tool without side effects (dry run), each site\'s balance against its total, and steps this connection may not call. Costs one gateway call per step the sites are asked to quote.', inputSchema: { type: 'object', properties: { steps: { type: 'array', minItems: 1, maxItems: 10, items: { type: 'object', properties: { tool: { type: 'string', description: 'A tool name from this gateway\'s tools/list' }, arguments: { type: 'object', description: 'The arguments the call would take' } }, required: ['tool'], additionalProperties: false } } }, required: ['steps'], additionalProperties: false }, annotations: { ...read, openWorldHint: true }, third_party_content: [] },
   { name: 'joined_balances', title: 'Joined balances', description: 'Every reached site\'s balance in one answer: calls each site\'s own balance tool this connection is granted (one gateway call each) and lists the sites it could not ask, with why.', inputSchema: { type: 'object', properties: {}, additionalProperties: false }, annotations: { ...read, openWorldHint: true }, third_party_content: [] }
 ]);
 
@@ -161,9 +162,10 @@ const failure = message => ({ content: [{ type: 'text', text: JSON.stringify({ e
 
 /**
  * Call one site tool for a record: a 5-minute token for that site, one JSON-RPC tools/call to its
- * MCP URL, and the site's result as it came (or an error result the client can show).
+ * MCP URL, and the site's result as it came (or an error result the client can show). `meta`
+ * goes in the call's `_meta` (the J8 dry run: gateway-quote.js).
  */
-export async function callSiteTool(env, account, record, tool, args) {
+export async function callSiteTool(env, account, record, tool, args, meta) {
   const site = FIRST_PARTY.find(s => s.name === tool.site);
   // The gateway already verified any inbound mTLS CA binding; internal gateway -> site calls do not forward client certs.
   const token = await connectorToken(env, account, record, site.name, Date.now(), GATEWAY_SITE_TOKEN_SECONDS, { bindCa: false });
@@ -172,7 +174,7 @@ export async function callSiteTool(env, account, record, tool, args) {
     const response = await (env.GATEWAY_FETCH || fetch)(joinedEndpoint(env, site, siteDiscovery(site).mcp_url), {
       method: 'POST', redirect: 'manual', signal: controller.signal,
       headers: { Authorization: `Bearer ${token}`, 'Content-Type': 'application/json', Accept: 'application/json, text/event-stream', 'MCP-Protocol-Version': '2025-11-25' },
-      body: JSON.stringify({ jsonrpc: '2.0', id: 1, method: 'tools/call', params: { name: tool.tool, arguments: args } })
+      body: JSON.stringify({ jsonrpc: '2.0', id: 1, method: 'tools/call', params: { name: tool.tool, arguments: args, ...(meta ? { _meta: meta } : {}) } })
     });
     const text = await boundedText(response, GATEWAY_RESULT_CHARS + 4096);
     if (text === null) return failure(`${site.name} answered with more than ${GATEWAY_RESULT_CHARS} characters; ask for less (a narrower query or a smaller page)`);

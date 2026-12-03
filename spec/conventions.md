@@ -9,6 +9,13 @@ Implementation progress lives in each repository's status file (DBA B11).
 - `?dry_run=1` quotes a billable operation without side effects:
   `{ operation, price_microdollars, balance_microdollars?, sufficient? }`. Subetha also keeps
   `X-Dry-Run: 1`.
+- **Dry runs over MCP** (for the gateway's `quote_plan`): a `tools/call` whose `params._meta`
+  holds `"org.devicebasedauth/dry_run": true` is answered without side effects, charge or
+  reservation, with `structuredContent: { dry_run: true, operation, price_microdollars,
+  balance_microdollars?, sufficient? }` (the `?dry_run=1` quote). A site lists the tools that honour
+  it with `"dry_run": true` in its `dba-tools/1` catalog; DBA sends the meta to no other tool,
+  since a server that ignores `_meta` would run the call. A tool that cannot be quoted without
+  running it simply leaves `dry_run` out.
 - Billable responses expose `X-Cost-Microdollars` and, when the caller may read it,
   `X-Balance-Microdollars` through CORS. Existing site-specific headers remain aliases.
 - Errors are JSON `{ error, code, ... }`. Balance refusals use HTTP 402 with

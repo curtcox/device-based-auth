@@ -35,6 +35,7 @@ export function validateToolCatalog(catalog) {
     if (tool.annotations?.readOnlyHint && tool.annotations.destructiveHint) problems.push(`${at}: a read-only tool cannot be destructive`);
     if (!Array.isArray(tool.securitySchemes) || !tool.securitySchemes.length || tool.securitySchemes.some(s => !['oauth2', 'noauth'].includes(s?.type))) problems.push(`${at}: securitySchemes must list oauth2 and/or noauth`);
     if (!Array.isArray(tool.third_party_content)) problems.push(`${at}: third_party_content must list result fields (empty when none)`);
+    if (tool.dry_run !== undefined && typeof tool.dry_run !== 'boolean') problems.push(`${at}: dry_run must be true or false (true: the site answers the J8 dry-run meta without side effects)`);
   }
   for (const removed of catalog.removed ?? []) {
     if (names.has(removed?.name)) problems.push(`removed ${removed?.name}: still listed as a tool`);

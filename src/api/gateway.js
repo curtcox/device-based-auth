@@ -10,6 +10,7 @@ import { issuerName } from '../services/issuer.js';
 import { scopeChallenge, stepUpScope } from '../auth/step-up.js';
 import { AGENT_KEY_PREFIX, COMPOSITE_TOOLS, GATEWAY_SITE_TOOLS, balanceTools, callSiteTool, explainSetup, gatewayCaller, joinedBalances, gatewayMetadataUrl, gatewayPolicy, gatewayResource, gatewayTools } from '../services/gateway.js';
 import { GATEWAY_EVENT_METHODS, handleGatewayEventMethod } from './gateway-events.js';
+import { planSteps, planOutline, quotePlan } from '../services/gateway-quote.js';
 
 const JSON_HEADERS = { 'Content-Type': 'application/json', 'Cache-Control': 'no-store' };
 const rpcReply = (id, result) => new Response(JSON.stringify({ jsonrpc: '2.0', id, result }), { headers: JSON_HEADERS });
@@ -29,7 +30,7 @@ export function gatewayResourceMetadata(env) {
 /**
  * POST /mcp/all (STATUS B17 VX8): stateless Streamable HTTP. initialize and ping check only the
  * token's signature; tools/list and explain_setup check the record and cost a read (joined_balances
- * too, plus one gateway_call per site it asks); a site tool
+ * and quote_plan too, plus one gateway_call per site they ask); a site tool
  * checks the record, charges gateway_call, then proxies (the charge stands if the site fails).
  */
 export async function gateway(request, env) {
@@ -68,18 +69,32 @@ export async function gateway(request, env) {
   }
   const { record } = found;
   if (message.method === 'tools/list') return rpcReply(message.id, { tools: gatewayTools(record) });
-  if (name === 'joined_balances') {
-    // One gateway_call per site asked, charged together before any site is called (and counted
-    // against an agent key's cap, like any site call).
-    const tools = balanceTools(record);
-    if (tools.length) {
-      try { await rpc(env.ACCOUNTS, caller.account, 'connector-gateway', { cid: caller.cid, ...(caller.key ? { key_hash: await digest(caller.key) } : { client: await digest(caller.client) }), kind: 'gateway_call', price: price('gateway_call') * tools.length }); } catch (error) {
-        if (error instanceof ApiError && error.status === 402) return rpcReply(message.id, { content: [{ type: 'text', text: JSON.stringify({ error: error.message, code: error.code }) }], isError: true });
-        throw error;
-      }
+  // One gateway_call per site asked, charged together before any site is called (and counted
+  // against an agent key's cap, like any site call).
+  const chargeSiteCalls = async count => {
+    if (!count) return null;
+    try { await rpc(env.ACCOUNTS, caller.account, 'connector-gateway', { cid: caller.cid, ...(caller.key ? { key_hash: await digest(caller.key) } : { client: await digest(caller.client) }), kind: 'gateway_call', price: price('gateway_call') * count }); } catch (error) {
+      if (error instanceof ApiError && error.status === 402) return rpcReply(message.id, { content: [{ type: 'text', text: JSON.stringify({ error: error.message, code: error.code }) }], isError: true });
+      throw error;
     }
-    const balances = await joinedBalances(env, caller.account, record, tools);
-    return rpcReply(message.id, { content: [{ type: 'text', text: JSON.stringify(balances) }], structuredContent: balances, isError: false });
+    return null;
+  };
+  const structured = data => rpcReply(message.id, { content: [{ type: 'text', text: JSON.stringify(data) }], structuredContent: data, isError: false });
+  if (name === 'joined_balances') {
+    const tools = balanceTools(record);
+    const refused = await chargeSiteCalls(tools.length);
+    if (refused) return refused;
+    return structured(await joinedBalances(env, caller.account, record, tools));
+  }
+  if (name === 'quote_plan') {
+    let plan;
+    try { plan = planOutline(record, planSteps(message.params?.arguments)); } catch (error) {
+      if (error instanceof ApiError) return rpcReply(message.id, { content: [{ type: 'text', text: JSON.stringify({ error: error.message, code: error.code }) }], isError: true });
+      throw error;
+    }
+    const refused = await chargeSiteCalls(plan.toAsk.length);
+    if (refused) return refused;
+    return structured({ ...await quotePlan(env, caller.account, record, plan), quote_cost_microdollars: price('read') + price('gateway_call') * plan.toAsk.length });
   }
   if (!siteTool) return rpcReply(message.id, { content: [{ type: 'text', text: JSON.stringify(explainSetup(record)) }], structuredContent: explainSetup(record), isError: false });
   const args = message.params?.arguments ?? {};

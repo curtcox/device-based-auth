@@ -60,7 +60,7 @@ describe('gateway connector (VX8)', () => {
     expect(decodeJws(tokens.access_token).payload).toMatchObject({ aud: GATEWAY, sub: 'alice', client_id: CLIENT });
     expect((await rpc(tokens.access_token, 'initialize')).body.result.serverInfo.name).toBe('devicebasedauth-gateway');
     const listed = (await rpc(tokens.access_token, 'tools/list')).body.result.tools.map(t => t.name);
-    expect(listed).toEqual(['explain_setup', 'joined_balances', ...GATEWAY_SITE_TOOLS.map(t => t.name)]);
+    expect(listed).toEqual(['explain_setup', 'quote_plan', 'joined_balances', ...GATEWAY_SITE_TOOLS.map(t => t.name)]);
     expect(listed).toContain('hashbin_balance');
     const before = (await call(env, 'GET', '/api/v1/account', { auth: 'alice' })).body.balance_microdollars;
     const m = meter(env);
@@ -129,6 +129,44 @@ describe('gateway connector (VX8)', () => {
     siteCalls = [];
     expect((await callTool(narrow.access_token, 'joined_balances')).structuredContent.not_asked.map(n => n.reason)).toEqual(['balance read not granted', 'not connected', 'not connected']);
     expect(siteCalls).toHaveLength(0);
+  });
+
+  it('quote_plan dry-runs only tools whose catalog says so, totals the plan and charges one gateway call per ask', async () => {
+    const publish = GATEWAY_SITE_TOOLS.find(t => t.name === 'hashbin_publish');
+    const runJob = GATEWAY_SITE_TOOLS.find(t => t.site === 'cronly.org' && !t.annotations.readOnlyHint);
+    publish.dry_run = true;
+    try {
+      const tokens = await connect('hashbin:content:write hashbin:balance:read');
+      siteAnswer = body => Response.json({ jsonrpc: '2.0', id: body.id, result: { content: [{ type: 'text', text: 'quote' }], structuredContent: { dry_run: true, operation: 'publish', price_microdollars: 10_000, balance_microdollars: 15_000 }, isError: false } });
+      const before = (await call(env, 'GET', '/api/v1/account', { auth: 'alice' })).body.balance_microdollars;
+      const steps = [
+        { tool: 'hashbin_publish', arguments: { content: 'a' } },
+        { tool: 'hashbin_publish', arguments: { content: 'b' } },
+        { tool: 'hashbin_balance' },
+        { tool: runJob.name, arguments: {} },
+        { tool: 'explain_setup' },
+        { tool: 'nonsense' }
+      ];
+      const quote = (await callTool(tokens.access_token, 'quote_plan', { steps })).structuredContent;
+      expect(siteCalls).toHaveLength(2);
+      expect(siteCalls[0].body.params).toEqual({ name: 'publish', arguments: { content: 'a' }, _meta: { 'org.devicebasedauth/dry_run': true } });
+      expect(quote.steps.map(s => s.status)).toEqual(['quoted', 'quoted', 'unquoted', 'not_allowed', 'quoted', 'unknown_tool']);
+      expect(quote.steps[3].reason).toBe('this connection does not reach cronly.org');
+      expect(quote.sites).toEqual([{ site: 'hashbin.org', price_microdollars: 20_000, balance_microdollars: 15_000, sufficient: false }]);
+      expect(quote.dba_microdollars).toBe(4 * price('gateway_call') + price('read'));
+      expect(quote.total_microdollars).toBe(quote.dba_microdollars + 20_000);
+      expect(quote.complete).toBe(false);
+      expect(quote.quote_cost_microdollars).toBe(price('read') + 2 * price('gateway_call'));
+      expect((await call(env, 'GET', '/api/v1/account', { auth: 'alice' })).body.balance_microdollars).toBe(before - quote.quote_cost_microdollars);
+
+      // A site that answers without the dry-run marker did not quote; bad plans are tool errors.
+      siteCalls = [];
+      siteAnswer = body => Response.json({ jsonrpc: '2.0', id: body.id, result: { content: [{ type: 'text', text: 'published' }], isError: false } });
+      expect((await callTool(tokens.access_token, 'quote_plan', { steps: [steps[0]] })).structuredContent.steps[0]).toMatchObject({ status: 'unquoted', reason: 'hashbin.org did not answer with a quote' });
+      const bad = await callTool(tokens.access_token, 'quote_plan', { steps: [] });
+      expect(bad.isError).toBe(true);
+      expect(JSON.parse(bad.content[0].text).code).toBe('invalid_plan');
+    } finally { delete publish.dry_run; }
   });
 
   it('caps result size, reads event streams and reports unreachable sites as tool errors', async () => {
