@@ -8,6 +8,7 @@
 import { api } from './api.js';
 import { h, $, replace, usd, money, date, copyButton, badge, notice, table, field, dl } from './html.js';
 import { state, enc, flash, errorBox, confirmButton, busy, render } from './dashboard.js';
+import { directoryPanel } from './dashboard-directory.js';
 
 /** What each provider's link needs (the API's `target` members) and the kinds it can serve. */
 export const LINK_FORMS = Object.freeze({
@@ -71,6 +72,7 @@ export function linkCard(link) {
       Object.entries(link.setup.snippets || {}).map(([name, text]) => h('div', { class: 'stack' },
         h('pre', { class: 'code', 'aria-label': name }, text), h('div', { class: 'actions' }, copyButton(`Copy ${name}`, () => text))))),
     capForm(link),
+    directoryPanel(link),
     h('div', { class: 'actions' },
       h('button', { type: 'button', class: 'secondary small', onclick: async event => {
         await busy(event.currentTarget.parentNode, async () => {

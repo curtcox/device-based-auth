@@ -444,3 +444,11 @@ Earlier entries: [2026-11-29](vendor_integrations_progress_2026-11-29.md) (wave 
   operator app (D32); guests skipped; a disabled account written out at once; same prices as
   Google. Not tried against real Entra (live-checks §2.2a). **Next:** a dashboard form for both
   syncs, the dashboard Link button.
+- **Dashboard group sync panel (2026-12-03, VX7 G6).** Link cards that can carry a sync (Google
+  `workspace`, Azure `graph`) get a "Google group sync" / "Entra group sync" panel that GETs the
+  sync when opened (one request per opened panel, not per page load), shows status, the
+  organization, each group's active-member count and the read times, and offers start/change
+  (`trust_change`) and stop once the link is live; a stopped sync says why. The directory flags
+  are on in local dev (`local: true`), still off in production. Tests: `src/directory-form.test.js`
+  and a Playwright case in `frontend/tests/links.spec.js`. **Next:** the dashboard Link button,
+  GitHub's daily reconcile.

@@ -315,4 +315,9 @@ and `dave` are the team), the same way the membership cache is.
   (`userType` Guest) are skipped, since their object id here is not the one they sign in with; a
   disabled account (`accountEnabled` false) is written out at once. Not tried against real Entra
   (`docs/ops/live-checks.md` §2.2a).
-- **Next**: a dashboard form for the Google and Entra syncs; GitHub's daily reconcile.
+- **Dashboard group sync panel (2026-12-03).** A Google workspace link's or an Azure graph link's
+  card on the Provider links page has a group sync panel (`frontend/js/dashboard-directory.js`,
+  with the pure parts in `directory-form.js`): it loads the sync's state when opened, shows
+  counts only, and starts, changes or stops the sync once the link is verified. The
+  `google_directory` and `entra_directory` flags are now on in local dev only.
+- **Next**: GitHub's daily reconcile.

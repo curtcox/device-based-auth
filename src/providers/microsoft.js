@@ -35,7 +35,7 @@ export default {
   flags: [
     { id: 'entra_workloads', description: 'Entra workload trust policies (MS10); needs the operator Entra app API registration (D32).', default: false, local: true, fallback: 'GitHub and Google workload policies still work.' },
     { id: 'microsoft_operator_app', description: 'The operator multi-tenant Entra app (MS1); needs D32 publisher verification.', default: false, fallback: 'Azure links (tenant apps) only.' },
-    { id: 'entra_directory', description: 'Entra group rosters from Microsoft Graph on Azure graph links (G6): daily reads of named groups with GroupMember.Read.All; needs a live Entra check.', default: false, fallback: 'Entra group gates and require.entra wait for rosters.' },
+    { id: 'entra_directory', description: 'Entra group rosters from Microsoft Graph on Azure graph links (G6): daily reads of named groups with GroupMember.Read.All; needs a live Entra check.', default: false, local: true, fallback: 'Entra group gates and require.entra wait for rosters.' },
     { id: 'entra_flexible_fic', description: 'Flexible federated identity credentials for custom issuers (preview; not offered for DBA\'s issuer).', default: false, fallback: 'Exact subject matching, negative probe at creation only.' }
   ]
 };

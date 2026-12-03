@@ -37,3 +37,25 @@ test('provider links: create, see the setup and fees, delete', async ({ page }) 
   await card.getByRole('button', { name: 'Yes, delete' }).click();
   await expect(page.locator('#view')).toContainText('No provider links yet.');
 });
+
+// STATUS B17 VX7 G6: an Azure graph link's card has an Entra group sync panel that loads its state
+// when opened; starting a sync waits until the link is verified.
+test('provider links: the Entra group sync panel on a graph link', async ({ page }) => {
+  const owner = uniqueName('dirsync');
+  await signIn(page, owner);
+  await fund(page.request, owner);
+  await page.getByRole('link', { name: 'Provider links', exact: true }).click();
+  await page.locator('select[name="provider"]').selectOption('microsoft');
+  await page.getByLabel('Link name').fill('Entra');
+  await page.getByLabel('Directory (tenant) id').fill('11111111-2222-3333-4444-555555555555');
+  await page.getByLabel('Application (client) id').fill('aaaaaaaa-bbbb-cccc-dddd-eeeeeeeeeeee');
+  await page.getByRole('button', { name: /Create link for/ }).click();
+  const card = page.locator('article.card').filter({ hasText: 'Entra' });
+  await expect(card.locator('h3')).toContainText('verifying');
+  await expect(card.getByText('Google group sync')).toHaveCount(0);
+  await card.getByText('Entra group sync', { exact: true }).click();
+  const panel = card.locator('details.directory-sync');
+  await expect(panel).toContainText('GroupMember.Read.All');
+  await expect(panel).toContainText('Statusoff');
+  await expect(panel).toContainText('Verify this link before starting a sync.');
+});
