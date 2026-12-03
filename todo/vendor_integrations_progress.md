@@ -247,3 +247,15 @@ Earlier entries: [2026-11-29](vendor_integrations_progress_2026-11-29.md) (wave 
   revision of a Drive file, all through the DBA proxy. Creating new Drive files is left out (the
   proxy cannot see a multipart body's parents to check a `folder:` grant). Not run against live
   vendors. **Next:** living documents.
+- **VX12 living documents (2026-12-02, hashbin `d9f90fd`, cronly `cc59554`).** A hashbin living
+  document is a text template whose front matter `prompt` a model follows to rewrite it from a
+  data file read through an import source (a GitHub file at a ref, a OneDrive/SharePoint item, a
+  Drive file, a Sheet as CSV; text, ≤256 KiB). The model call goes through DBA's broker with the
+  account's publish-step credential (its model and monthly budget); template and data are sent as
+  data. `POST /api/living/:id/run` (`content:write`, 1¢ + 1¢ with data + the upload) publishes the
+  new version, repoints a personal alias, and refuses overlapping runs. hashbin's create answer
+  carries a cronly job: a plain `http` action with `{{dba.hashbin.org}}` and job access
+  `hashbin:content:write`, so cronly needed docs only. The upload's `content.published` site event
+  now names the alias (`data.alias`, also for syncs), which is the subetha notice. Excel workbooks
+  are not read as data (`.xlsx` bytes). Nothing run against live vendors. **Next:** VX12 leftovers
+  (Gists over 1 MiB, new Drive files on publish back), enhance (`hashbin enhance --check`).

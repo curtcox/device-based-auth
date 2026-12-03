@@ -48,6 +48,9 @@ No vendor token, workload assertion, target identifiers, link name, prompt,
 output or raw vendor error belongs in these messages. These events report a change; they confer
 no right to change or use a link.
 
+Hashbin's `content.published` names `cid` and `size_bytes`, and `alias` when the upload was
+published for a personal alias (an import sync or a living document).
+
 This vocabulary does not enable a producer. Money in event data uses integer `*_microdollars`
 fields, including Hashbin's conversion from cents. Events report facts; they do not authorize
 ledger transfers or replace a site's normal authorization checks.
