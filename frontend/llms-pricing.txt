@@ -53,6 +53,11 @@ tokens. The most a call can cost is held from the balance first and the rest rel
 hold whose usage never arrives is charged in full after 15 minutes. Calls through the user's own
 link pay only `broker_fee`; the vendor bills the user.
 
+`POST /api/v1/openai/moderations` (flag `operator_payers`, OA8) costs `moderation` (10 µ$, its floor)
+per call: OpenAI's moderation is free, so the price covers only DBA's own work (the charge, the
+operator's workload exchange and one subrequest to OpenAI). Sites use it to screen what their users
+publish, such as subetha's topic moderation.
+
 Microsoft Graph and Google event routes (B17 VX4(a), MS4/GO4) each keep a vendor subscription
 alive. Creating one is `trust_change` (100 µ$), as a GitHub route. Renewing it is `provider_watch`
 (362 µ$, the family floor, set by its costliest member: a Drive file channel renewed every 16
