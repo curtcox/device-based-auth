@@ -98,11 +98,41 @@ export function validateRouteInput(adapter, body, env, allowed = GITHUB_ROUTE_EV
   } else if (dest.kind === 'hashbin') {
     assert(typeof dest.sync_id === 'string' && SYNC_ID_RE.test(dest.sync_id), 'invalid_route', 'destination.sync_id must be a hashbin.org import sync id (syn_…)');
     cleanDest = { kind: 'hashbin', sync_id: dest.sync_id };
+  } else if (dest.kind === 'event_grid' && adapter.id === 'microsoft') {
+    cleanDest = eventGridDestination(dest);
   } else {
-    assert(false, 'invalid_route', 'destination.kind must be webhook, subetha, cronly or hashbin');
+    assert(false, 'invalid_route', `destination.kind must be webhook, subetha, cronly or hashbin${adapter.id === 'microsoft' ? ', or event_grid' : ''}`);
   }
 
   return { events, filters, destination: cleanDest, secret };
+}
+
+/**
+ * A Graph route that delivers to an Event Grid partner topic in the owner's Azure (STATUS B15 MS4;
+ * todo/microsoft_integration.md §8.3). DBA only keeps the subscription alive; Graph sends every
+ * notification to Event Grid, and an Event Grid subscription takes them on (subetha's `azure`
+ * ingest, or the owner's own handler). The owner authorizes Microsoft Graph as a partner in that
+ * resource group first.
+ */
+function eventGridDestination(dest) {
+  const fields = {
+    azure_subscription_id: /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i,
+    resource_group: /^[A-Za-z0-9._()-]{1,90}$/,
+    partner_topic: /^[A-Za-z0-9-]{3,128}$/,
+    location: /^[a-z0-9]{2,40}$/
+  };
+  const clean = { kind: 'event_grid' };
+  for (const [name, re] of Object.entries(fields)) {
+    assert(typeof dest[name] === 'string' && re.test(dest[name]) && !dest[name].endsWith('.'), 'invalid_route', `destination.${name} is not valid`);
+    clean[name] = dest[name];
+  }
+  return clean;
+}
+
+/** Graph's notification URL for an Event Grid partner topic. */
+export function eventGridUrl(dest) {
+  const q = new URLSearchParams({ azuresubscriptionid: dest.azure_subscription_id, resourcegroup: dest.resource_group, partnertopic: dest.partner_topic, location: dest.location });
+  return `EventGrid:?${q}`;
 }
 
 /** Match a GitHub ref against a route filter pattern (exact or trailing `*`). */

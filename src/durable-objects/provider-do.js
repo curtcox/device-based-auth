@@ -291,7 +291,8 @@ export class ProviderDO {
       let accepted = 0; let queued = 0; let wake = null;
       for (const [n, item] of items.entries()) {
         const route = routes.find(r => r.watch.id === item?.watch_id);
-        if (!route || !sameDigest(digests[n], route.watch.secret_digest)) continue;
+        // An Event Grid route's notifications go to Event Grid, never here.
+        if (!route || watchMode(route) === 'none' || !sameDigest(digests[n], route.watch.secret_digest)) continue;
         accepted++;
         if (item.lifecycle && item.lifecycle !== 'missed') {
           route.watch = applyLifecycle(route.watch, item.lifecycle, now);

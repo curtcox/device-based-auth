@@ -279,5 +279,15 @@ Earlier entries: [2026-11-29](vendor_integrations_progress_2026-11-29.md) (wave 
   caller verified on `/mcp`, so it needs that route's scope and keeps caveats, spend caps and money
   headers; `/mcp` takes any tool's scope. `spec/tools/hashbin.org.json` and the gateway's generated
   tool list are refreshed (`scripts/sync-tool-catalogs.mjs`), so `/mcp/all` exposes them as
-  `hashbin_*`. **Next:** Pub/Sub sources (D35), Graph Event Grid, VX10 operator payers, VX7 sign-in
+  `hashbin_*`.
+- **Graph through Event Grid (2026-12-02, MS4 §8.3, VX4(b)).** A Microsoft route's destination may
+  be `{ kind: "event_grid", azure_subscription_id, resource_group, partner_topic, location }`: DBA
+  opens the Graph subscription with `EventGrid:?…` as both notification URLs (no validation echo,
+  no delta cursor), renews it and charges `provider_watch` as any route, and delivers nothing
+  itself (`watchMode` `none`; stray notifications are refused). subetha `90b220f` adds the `azure`
+  ingest provider: the source secret as the `x-ingest-secret` delivery header or `?code=`, both
+  handshakes (CloudEvents `OPTIONS`, `SubscriptionValidationEvent`), CloudEvents or Event Grid
+  schema in batches of up to 100, thin `azure.<type>` events without `clientState` or resource
+  data. The owner authorizes Microsoft Graph as a partner in Azure and activates the partner topic.
+  Not tried against real Azure. **Next:** Pub/Sub sources (D35), VX10 operator payers, VX7 sign-in
   adapters.

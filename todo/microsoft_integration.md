@@ -354,6 +354,11 @@ customer's own Azure (they pay Event Grid); an Event Grid webhook subscription t
 CloudEvents to subetha's provider-neutral ingest (`/v1/ingest/azure/<id>`, AN9), which handles
 Event Grid's validation handshake and republishes thin events.
 
+**Built (2026-12-02):** a route with `destination: { kind: "event_grid", azure_subscription_id,
+resource_group, partner_topic, location }` (DBA renews the subscription; Graph delivers to Event
+Grid), and subetha's `azure` ingest source (secret as the `x-ingest-secret` delivery header or
+`?code=`; both handshakes; batches of up to 100). Event Hubs is not built.
+
 ## 9. The sites acting on Microsoft 365 (MS5)
 
 All calls go through the §6.4 proxy with the caller's DBA grant.

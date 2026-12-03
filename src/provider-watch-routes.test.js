@@ -110,6 +110,34 @@ describe('VX4(a) Microsoft Graph change-notification routes (B15 MS4)', () => {
     expect(graph.subscriptions.size).toBe(0);
   });
 
+  it('keeps a subscription that delivers to an Event Grid partner topic: no echo, no cursor, nothing delivered by DBA, renewed and charged as any route', async () => {
+    const destination = { kind: 'event_grid', azure_subscription_id: '6f1c2a3b-4d5e-4f60-8a9b-0c1d2e3f4a5b', resource_group: 'rg-events', partner_topic: 'alice-mail', location: 'westus2' };
+    const bad = await call(env, 'POST', '/api/v1/microsoft/routes', { auth: 'alice', body: { events: ['*'], source: { resource: 'me/messages' }, destination: { ...destination, resource_group: 'rg/../x' } } });
+    expect(bad.body.code).toBe('invalid_route');
+    const onGoogle = await call(env, 'POST', '/api/v1/google/routes', { auth: 'alice', body: { events: ['*'], source: { calendar_id: 'primary' }, destination } });
+    expect(onGoogle.body.code).toBe('invalid_route');
+    const created = await call(env, 'POST', '/api/v1/microsoft/routes', { auth: 'alice', body: { events: ['*'], source: { resource: 'drives/b!abc/root' }, destination } });
+    expect(created.status, JSON.stringify(created.body)).toBe(200);
+    expect(created.body.destination).toEqual(destination);
+    const sub = graph.subscriptions.get(created.body.watch.id);
+    const url = 'EventGrid:?azuresubscriptionid=6f1c2a3b-4d5e-4f60-8a9b-0c1d2e3f4a5b&resourcegroup=rg-events&partnertopic=alice-mail&location=westus2';
+    expect(sub).toMatchObject({ notificationUrl: url, lifecycleNotificationUrl: url, changeType: 'created,updated,deleted' });
+    // No delta cursor: DBA never lists changes for this route.
+    expect(graph.requests.some(r => r.url.includes('/delta'))).toBe(false);
+    // Should anything reach DBA's notification URL for it, nothing is queued.
+    const ours = (await call(env, 'POST', '/api/v1/microsoft/routes', { auth: 'alice', body: { events: ['created'], source: { resource: 'me/messages' }, destination: { kind: 'webhook', url: 'https://hooks.example/ms' } } })).body;
+    const notifyUrl = graph.subscriptions.get(ours.watch.id).notificationUrl;
+    expect((await notify(notifyUrl, graph.notification(sub.id, { clientState: sub.clientState, resourceId: 'x' }))).status).toBe(403);
+    const before = await balance();
+    t += 20 * DAY;
+    await runAlarms(env);
+    expect(graph.requests.some(r => r.method === 'PATCH' && r.url.endsWith(`/subscriptions/${sub.id}`))).toBe(true);
+    expect(await balance()).toBeLessThanOrEqual(before - price('provider_watch'));
+    expect(deliveries).toHaveLength(0);
+    expect((await call(env, 'DELETE', `/api/v1/microsoft/routes/${created.body.id}`, { auth: 'alice' })).body.deleted).toBe(true);
+    expect(graph.subscriptions.has(sub.id)).toBe(false);
+  });
+
   it('handles lifecycle notifications: recreates a removed subscription and delivers missed as an event on a route without a cursor', async () => {
     // Mailbox routes have no delta cursor, so `missed` goes to the consumer (drive routes catch up: provider-watch-sync.test.js).
     const created = await call(env, 'POST', '/api/v1/microsoft/routes', {

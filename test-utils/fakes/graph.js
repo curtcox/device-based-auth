@@ -94,7 +94,8 @@ export function createFakeGraph({
     if (subMatch) {
       const body = rawBody ? JSON.parse(rawBody) : {};
       if (!subMatch[1] && method === 'POST') {
-        if (validate) {
+        // Graph checks an Event Grid partner topic's authorization in Azure, not by an echo.
+        if (validate && !String(body.notificationUrl).startsWith('EventGrid:')) {
           const token = `vt-${subCounter}`;
           if (await validate(body.notificationUrl, token) !== token) return json({ error: { code: 'InvalidRequest', message: 'Subscription validation request failed' } }, 400);
         }

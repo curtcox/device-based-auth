@@ -29,7 +29,7 @@ import { sealProviderSecret, unsealProviderSecret } from '../../services/sealing
 import { issuerName } from '../../services/issuer.js';
 import { requireRecentSignIn } from '../../auth/reverify.js';
 import { b64u, unb64u } from '../../../packages/verify/src/jose.js';
-import { validateRouteInput } from './routes.js';
+import { eventGridUrl, validateRouteInput } from './routes.js';
 import microsoft from './microsoft.js';
 import google from './google.js';
 import microsoftWatch from './watch-microsoft.js';
@@ -60,15 +60,23 @@ function installFromRef(ref) {
   try { return new TextDecoder().decode(unb64u(String(ref))); } catch { return null; }
 }
 
-/** The public URLs a vendor calls for one installation. */
-export function watchUrls(env, providerId, installId) {
+/**
+ * The public URLs a vendor calls for one installation. A route to an Event Grid partner topic has
+ * Graph send notifications and lifecycle notifications there instead.
+ */
+export function watchUrls(env, providerId, installId, destination) {
+  if (destination?.kind === 'event_grid') return { notify: eventGridUrl(destination), lifecycle: eventGridUrl(destination) };
   const base = `${issuerName(env)}/api/v1/${providerId}`;
   const ref = installRef(installId);
   return { notify: `${base}/notifications/${ref}`, lifecycle: `${base}/lifecycle/${ref}`, channels: `${base}/channels/${ref}` };
 }
 
-/** `sync` (the route keeps a vendor cursor and lists changes) or `fetch` (each call names an item). */
-export const watchMode = route => (!route.watch.sync_unavailable && WATCHES[route.provider]?.mode(route.watch.source)) || 'fetch';
+/**
+ * `sync` (the route keeps a vendor cursor and lists changes), `fetch` (each call names an item), or
+ * `none` (an Event Grid route: the vendor delivers elsewhere, DBA only renews).
+ */
+export const watchMode = route => route.destination?.kind === 'event_grid' ? 'none'
+  : (!route.watch.sync_unavailable && WATCHES[route.provider]?.mode(route.watch.source)) || 'fetch';
 
 const nextRenewal = (now, expiresAt) => now + Math.max(60_000, Math.floor((expiresAt - now) * 2 / 3));
 const newSecret = () => b64u(crypto.getRandomValues(new Uint8Array(32)));
@@ -128,12 +136,12 @@ export async function createWatchRoute(adapter, request, env, auth) {
   const now = Date.now();
   const id = randomId('rte', 16);
   const secret = newSecret();
-  const urls = watchUrls(env, adapter.id, install.id);
+  const urls = watchUrls(env, adapter.id, install.id, clean.destination);
   const token = await ownerToken(env, adapter, install, permissions, rpcStore(env, doId, adapter, install, auth.account));
   // A cursor first, so the first change after the subscription opens is not lost; best effort (the
   // first catch-up takes one if this fails, at the cost of that change).
   // null: no cursor can be had (a calendar too large to list), so the route stays thin.
-  const cursor = watch.mode(source) === 'sync' ? await watch.initialCursor(env, token, source).catch(() => undefined) : undefined;
+  const cursor = watchMode({ provider: adapter.id, destination: clean.destination, watch: { source } }) === 'sync' ? await watch.initialCursor(env, token, source).catch(() => undefined) : undefined;
   const opened = await watch.create(env, token, { source, events: clean.events, urls, secret, channelId: `${id}-${randomId('c', 8).slice(2)}`, now });
   const record = {
     ...(cursor ? { cursor } : cursor === null ? { sync_unavailable: true } : {}),
@@ -252,7 +260,7 @@ async function renewOne(env, storage, install, route, adapter, now) {
     }
   }
   const watch = WATCHES[route.provider];
-  const urls = watchUrls(env, route.provider, route.installation_id);
+  const urls = watchUrls(env, route.provider, route.installation_id, route.destination);
   const secret = newSecret();
   const channelId = `${route.id}-${randomId('c', 8).slice(2)}`;
   try {
@@ -271,7 +279,7 @@ async function renewOne(env, storage, install, route, adapter, now) {
         secret_digest: opened.rotated ? await secretDigest(secret) : w.secret_digest,
         expires_at: opened.expires_at, renew_at: nextRenewal(now, opened.expires_at), paid_until: paidUntil, renewed_at: now,
         // A new subscription may have missed changes in between: catch up from the cursor.
-        ...(opened.id !== w.id && watch.mode(w.source) === 'sync' ? { sync_due: now } : {})
+        ...(opened.id !== w.id && watchMode(route) === 'sync' ? { sync_due: now } : {})
       }
     };
   } catch (err) {
