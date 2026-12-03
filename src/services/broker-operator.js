@@ -8,13 +8,15 @@
  * `operator_payers` flag is on (it waits on the operator registrations D26, D29, D35).
  *
  * Money: before the call the account's object holds the most the call can cost (input bounded by
- * the request's bytes, output by its max tokens) besides broker_fee; afterwards the vendor's
+ * the request's bytes, or by the vendor's own token count when it carries inline images or
+ * documents (operator-media.js, which adds operator_media to the fee), output by its max tokens)
+ * besides broker_fee; afterwards the vendor's
  * reported usage is charged at ceil(1.64 × list cost) + operator_tokens and the rest released. A
  * call whose usage cannot be read (a stream cut short, a body without usage) is charged the hold.
  *
  * Claude (Anthropic API), OpenAI (Responses API, WIF at auth.openai.com) and Gemini (Vertex AI in
- * the operator's Google project) are served with text, tool and reasoning content only; what each
- * family may send is services/operator-families.js, list prices OPERATOR_MODELS.
+ * the operator's Google project) are served with text, tool, reasoning and inline media content;
+ * what each family may send is services/operator-families.js, list prices OPERATOR_MODELS.
  */
 import { assert } from '../utils/errors.js';
 import { OPERATOR_MODELS } from '../utils/cost-policy.js';
@@ -24,6 +26,7 @@ import { linkAdapter } from '../providers/links/index.js';
 import { mintWorkloadJwt, operatorSubject } from './workload-issuer.js';
 import { vendorFetch } from '../utils/vendor-fetch.js';
 import { OPERATOR_FAMILIES } from './operator-families.js';
+import { TOKEN_COUNTS } from './operator-media.js';
 
 /** Prompt tokens a call may add beyond its bytes (a tool-use system prompt and message framing). */
 export const OPERATOR_OVERHEAD_TOKENS = 4096;
@@ -41,15 +44,47 @@ function operatorTarget(env, provider) {
 }
 
 /**
- * Check an operator-paid request and its hold: the most it can cost (input at the dearer
- * cache-write rate, bounded by the bytes sent plus overhead; output by its max tokens).
+ * Check an operator-paid request before anything is exchanged or charged; the number of inline
+ * media items it carries (each call with one needs `operatorPromptTokens` for its hold).
  */
-export function operatorHold(env, family, model, body, maxTokens) {
+export function operatorCheck(env, family, model, body) {
   assert(operatorOffered(env, family), 'payer_not_available', 'Operator-paid calls are not offered for this model family yet; pay through your own provider link', 409, { payer: 'balance' });
   assert(Object.hasOwn(OPERATOR_MODELS[family] ?? {}, model), 'model_not_offered', `${model} is not offered operator-paid; use one of ${Object.keys(OPERATOR_MODELS[family] ?? {}).join(', ')}, or your own link`, 400, { models: Object.keys(OPERATOR_MODELS[family] ?? {}) });
-  OPERATOR_FAMILIES[family].check(body);
-  const prompt = new TextEncoder().encode(JSON.stringify(body)).length + OPERATOR_OVERHEAD_TOKENS;
+  return OPERATOR_FAMILIES[family].check(body);
+}
+
+/**
+ * The hold of a checked operator-paid request: the most it can cost (input at the dearer
+ * cache-write rate, bounded by the bytes sent, or by `counted`, the vendor's token count, for a
+ * call carrying media, plus overhead; output by its max tokens).
+ */
+export function operatorHold(env, family, model, body, maxTokens, counted) {
+  const media = operatorCheck(env, family, model, body);
+  assert(!media || (Number.isSafeInteger(counted) && counted >= 0), 'token_count_unavailable', 'A call carrying media needs the vendor\'s token count', 503);
+  const prompt = (media ? counted : new TextEncoder().encode(JSON.stringify(body)).length) + OPERATOR_OVERHEAD_TOKENS;
   return operatorPrice(family, model, { input: 0, cache_write: prompt, cache_read: 0, output: maxTokens });
+}
+
+/**
+ * The vendor's own count of a request's prompt tokens, from its free counting endpoint in the
+ * operator's organization (`headers` are the call's own). Throws 503 token_count_unavailable,
+ * before anything is charged, when the vendor cannot count it.
+ */
+export async function operatorPromptTokens(env, family, model, body, operator, headers) {
+  const counting = TOKEN_COUNTS[family];
+  let answer; let status = 0;
+  try {
+    const response = await vendorFetch(env)(counting.url(operator.target, model), { method: 'POST', redirect: 'manual', signal: AbortSignal.timeout(10_000), headers: { ...headers, 'Content-Type': 'application/json' }, body: JSON.stringify(counting.body(body)) });
+    status = response.status;
+    answer = response.ok ? await response.json() : undefined;
+  } catch {
+    answer = undefined;
+  }
+  // The vendor found the request itself invalid (a bad image, a PDF it cannot read): the caller's.
+  assert(status !== 400 && status !== 413 && status !== 422, 'media_refused', `${operator.provider} refused to read this call's content, so it was not sent; nothing was charged`, 400, { vendor_status: status });
+  const counted = counting.read(answer);
+  assert(counted !== undefined, 'token_count_unavailable', `${operator.provider} could not count this call's tokens, so it was not sent; nothing was charged`, 503);
+  return counted;
 }
 
 // Vendor tokens for the operator's own organization live only in this isolate's memory.

@@ -181,6 +181,17 @@ now.
   Verify; call `/claude/messages` or `/openai/responses` (OpenAI: once in the background too).
 - **Expect:** as 2.1, including the refused probe for a widened rule.
 
+### 2.3a Operator-paid media (VX10 `balance`)
+
+- **Needs:** the `operator_payers` flag with DBA's own Anthropic, OpenAI and Google organizations
+  (D26, D29, D35).
+- **Do:** with `payer: "balance"`, send a base64 PNG and a base64 PDF to `/claude/messages`, a PNG
+  `data:` URL to `/openai/responses` and a PDF `inlineData` part to `/gemini/generate`.
+- **Expect:** each answers with `DBA-Cost-Microdollars` = fee + `operator_media` + tokens; the
+  counting endpoints (`messages/count_tokens`, `responses/input_tokens`, `:countTokens`) accept the
+  members DBA sends and answer `input_tokens` / `totalTokens`; the reported usage stays at or below
+  the count plus 4096. A corrupt image answers 400 `media_refused`, free.
+
 ### 2.4 GitHub Actions without a stored secret (VX5, VX12; GH3, GH5)
 
 - **Do:** create a trust policy for a test repository (`POST /api/v1/workload/trust-policies`

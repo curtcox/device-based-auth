@@ -13,6 +13,7 @@
  */
 import { assert } from '../utils/errors.js';
 import { vendorFetch } from '../utils/vendor-fetch.js';
+import { openaiImages } from './operator-media.js';
 
 export const MODERATION_URL = 'https://api.openai.com/v1/moderations';
 export const MODERATION_MODEL = 'omni-moderation-latest';
@@ -92,12 +93,16 @@ export async function moderate(env, input, accessToken) {
 }
 
 /**
- * Screen an operator-paid OpenAI request. Returns the refused categories (empty to go ahead);
- * throws 503 moderation_unavailable when OpenAI cannot screen it, since an unscreened call is
- * never sent.
+ * Screen an operator-paid OpenAI request: its texts in one request, then each inline image
+ * (operator-media.js, at most four) in a request of its own. Returns the refused categories
+ * (empty to go ahead); throws 503 moderation_unavailable when OpenAI cannot screen it, since an
+ * unscreened call is never sent.
  */
 export async function screenOperatorCall(env, body, accessToken) {
   const texts = moderationTexts(body);
-  if (!texts.length) return [];
-  return refusedCategories(await moderate(env, moderationInput(texts), accessToken));
+  const refused = new Set(texts.length ? refusedCategories(await moderate(env, moderationInput(texts), accessToken)) : []);
+  for (const url of openaiImages(body)) {
+    for (const c of refusedCategories(await moderate(env, [{ type: 'image_url', image_url: { url } }], accessToken))) refused.add(c);
+  }
+  return [...refused].sort();
 }

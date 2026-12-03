@@ -51,6 +51,11 @@ tokens. The most a call can cost is held from the balance first and the rest rel
 hold whose usage never arrives is charged in full after 15 minutes. Calls through the user's own
 link pay only `broker_fee`; the vendor bills the user.
 
+An operator-paid call carrying inline images or documents (base64 only; at most 20, or 4 images for
+OpenAI) is held by the vendor's own free token count rather than its bytes, since a small image or
+a short PDF can cost more tokens than it has bytes. It also pays `operator_media` (4 µ$, its floor)
+with the fee, for the count and, for OpenAI, one moderation request per image.
+
 `POST /api/v1/openai/moderations` (flag `operator_payers`, OA8) costs `moderation` (10 µ$, its floor)
 per call: OpenAI's moderation is free, so the price covers only DBA's own work (the charge, the
 operator's workload exchange and one subrequest to OpenAI). Sites use it to screen what their users

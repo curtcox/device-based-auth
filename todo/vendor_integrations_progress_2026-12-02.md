@@ -3,7 +3,7 @@
 Plugins and packaging (VX8), the broker's grant limits (VX10), workload trust (VX5) and the MCP pieces of
 [vendor_integrations.md](vendor_integrations.md) (STATUS B17). Earlier entries are in
 [vendor_integrations_progress_2026-12-01.md](vendor_integrations_progress_2026-12-01.md); later ones in
-[vendor_integrations_progress.md](vendor_integrations_progress.md).
+[vendor_integrations_progress_2026-12-02b.md](vendor_integrations_progress_2026-12-02b.md).
 
 - **2026-12-02, Apps Script ID tokens on the workload exchange (VX5, GO9).** A `google` trust
   policy accepts `match: { apps_script_client_id, subject }` as an alternative to service-account

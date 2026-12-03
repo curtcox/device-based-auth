@@ -6,7 +6,7 @@ import { canAccess } from '../auth/scopes.js';
 import { evaluateGrants, toolAllowedByGrant } from '../../packages/verify/src/index.js';
 import { BROKER_MAX_BODY, BROKER_SCOPE, FAMILIES, PAYERS, RESPONSE_ID, brokerResource, cleanBrokerRequest, vendorError, vendorUserId } from '../services/broker.js';
 import { screenOperatorCall } from '../services/operator-moderation.js';
-import { meterStream, operatorBody, operatorCharge, operatorHold, operatorToken, usageOfJson } from '../services/broker-operator.js';
+import { meterStream, operatorBody, operatorCharge, operatorCheck, operatorHold, operatorPromptTokens, operatorToken, usageOfJson } from '../services/broker-operator.js';
 import { isServerTool, parseAllowedServerTools } from '../services/broker-tools.js';
 
 const VENDOR_TIMEOUT_MS = 10 * 60_000;
@@ -168,9 +168,15 @@ async function operatorCall(family, { model, body, tools }, request, env, auth) 
   assert(!body.background, 'invalid_payer', 'Background responses are paid through your own link only (the vendor keeps them in its organization)');
   const maxTokens = FAMILIES[family].maxTokens(body);
   const cap = requireModelGrant(auth, family, model, maxTokens, undefined, tools, [], 'balance');
-  const hold = operatorHold(env, family, model, body, maxTokens);
+  const media = operatorCheck(env, family, model, body);
   const operator = await operatorToken(env, family);
-  const held = await rpc(env.ACCOUNTS, auth.account, 'broker-hold', { family, model, fee: price('broker_fee'), hold, ...(cap ? { credential_cap: cap } : {}) });
+  const spec = FAMILIES[family].routes[operator.provider];
+  // Media bytes do not bound their tokens: such a call is held by the vendor's own count, and pays
+  // operator_media with the fee for the count (and, for OpenAI, each image's moderation).
+  const counted = media ? await operatorPromptTokens(env, family, model, body, operator, spec.headers(operator.access_token, request)) : undefined;
+  const hold = operatorHold(env, family, model, body, maxTokens, counted);
+  const fee = price('broker_fee') + (media ? price('operator_media') : 0);
+  const held = await rpc(env.ACCOUNTS, auth.account, 'broker-hold', { family, model, fee, hold, ...(cap ? { credential_cap: cap } : {}) });
   const settle = async raw => {
     const priced = raw === undefined ? null : operatorCharge(family, model, raw);
     return rpc(env.ACCOUNTS, auth.account, 'broker-settle', { hold_id: held.hold_id, amount: priced ? priced.amount : hold, ...(priced ? { usage: priced.usage } : {}) });
@@ -187,7 +193,6 @@ async function operatorCall(family, { model, body, tools }, request, env, auth) 
       return new Response(JSON.stringify(error), { status: 400, headers: { ...dba, 'DBA-Cost-Microdollars': String(held.cost_microdollars + done.cost_microdollars), 'Content-Type': 'application/json' } });
     }
   }
-  const spec = FAMILIES[family].routes[operator.provider];
   // The vendor sees a stable per-account id it cannot link to other vendors or reverse (VX10 hygiene).
   const sent = operatorBody(family, body, await vendorUserId(env.TOKEN_SIGNING_KEY, FAMILIES[family].vendor, auth.account));
   let response;
