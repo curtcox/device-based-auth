@@ -320,4 +320,13 @@ and `dave` are the team), the same way the membership cache is.
   with the pure parts in `directory-form.js`): it loads the sync's state when opened, shows
   counts only, and starts, changes or stops the sync once the link is verified. The
   `google_directory` and `entra_directory` flags are now on in local dev only.
-- **Next**: GitHub's daily reconcile.
+- **GitHub reconcile (2026-12-03, G6).** GitHub rosters are now also read daily
+  (`src/providers/platform/directory-github.js`, flag `github_directory`): `PUT
+  /api/v1/github/directory/<installation id>` by an account that connected an organisation
+  installation with Members (read), naming up to ten team slugs; the installation's ProviderDO
+  alarm reads the organisation's members (owners as `admin`) and the teams with a `members: read`
+  installation token into `github|<org id>`, at the Google/Entra prices. It seeds an organisation
+  installed before anyone joined or left and repairs missed webhooks; webhook facts now live 3
+  days like the reconcile's. Not tried against real GitHub (live-checks "GitHub membership
+  reconcile").
+- **Next**: G6 is built for all three vendors; what is left is live checks and the ops items.

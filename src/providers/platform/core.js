@@ -21,6 +21,7 @@ import { providerDoName } from '../../durable-objects/provider-do.js';
 import { actionMatches } from '../../../packages/verify/src/grants.js';
 import { requireRecentSignIn } from '../../auth/reverify.js';
 import { recordMembership } from '../../services/rosters.js';
+import { FACT_TTL_S } from './directory-sync.js';
 import { trimGithubEvent } from './routes.js';
 import { multipartBody } from './multipart.js';
 import { evaluateProviderAccess, grantHasProxyOnlyResources, allowedRepoIdsFromGrants } from './access.js';
@@ -439,6 +440,7 @@ export async function receiveGithubWebhook(adapter, request, env) {
   try { payload = JSON.parse(rawBody); } catch { assert(false, 'invalid_json', 'Webhook body is not valid JSON'); }
 
   // GH7 / VX7 membership webhook adapter (org and team membership updates -> RosterDO + offboarding).
+  // Facts live 3 days, as the daily reconcile's (directory-github.js) that repairs missed deliveries.
   if (event === 'organization' && ['member_added', 'member_removed'].includes(payload.action)) {
     const orgId = payload.organization?.id ? String(payload.organization.id) : null;
     const userId = payload.membership?.user?.id ? String(payload.membership.user.id) : null;
@@ -446,7 +448,7 @@ export async function receiveGithubWebhook(adapter, request, env) {
       const role = payload.membership?.role === 'admin' ? 'admin' : undefined;
       const membership = await recordMembership(env, { provider: 'github', subject: userId }, {
         provider: 'github', org: orgId, ...(role ? { role } : {}),
-        member: payload.action === 'member_added', source: 'github.webhook'
+        member: payload.action === 'member_added', ttl_s: FACT_TTL_S, source: 'github.webhook'
       });
       return { received: true, event, action: payload.action, org_id: orgId, user_id: userId, membership };
     }
@@ -458,7 +460,7 @@ export async function receiveGithubWebhook(adapter, request, env) {
     if (orgId && teamId && userId) {
       const membership = await recordMembership(env, { provider: 'github', subject: userId }, {
         provider: 'github', org: orgId, group: teamId,
-        member: payload.action === 'added', source: 'github.webhook'
+        member: payload.action === 'added', ttl_s: FACT_TTL_S, source: 'github.webhook'
       });
       return { received: true, event, action: payload.action, org_id: orgId, team_id: teamId, user_id: userId, membership };
     }

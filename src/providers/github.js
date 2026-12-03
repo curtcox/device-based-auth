@@ -37,6 +37,7 @@ export default {
   links: [],
   trust: { kinds: ['github'] },
   flags: [
-    { id: 'github_app', description: 'The operator GitHub App (GH1); needs D23 registration.', default: false, fallback: 'Trust policies (VX5) and direct webhooks work without it.' }
+    { id: 'github_app', description: 'The operator GitHub App (GH1); needs D23 registration.', default: false, fallback: 'Trust policies (VX5) and direct webhooks work without it.' },
+    { id: 'github_directory', description: 'GitHub\'s daily membership reconcile on an organisation installation (GH7, G6): reads the organisation\'s members and named teams with members:read; needs the operator App (github_app) and a live GitHub check.', default: false, local: true, fallback: 'Membership webhooks alone feed GitHub rosters.' }
   ]
 };

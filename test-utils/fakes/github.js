@@ -53,6 +53,12 @@ export async function createFakeGithub({
   let throttleNext = null; // { status: 429, retryAfter: 60 } or null
   let etagCounter = 1;
   const handlers = []; // registered with on(): checked after the token and repository checks
+  // Organisations by login: members (id → { login, role }) and teams (slug → { id, slug, name, members: Set(id) }).
+  const orgs = new Map();
+  const org = login => {
+    if (!orgs.has(login)) orgs.set(login, { members: new Map(), teams: new Map() });
+    return orgs.get(login);
+  };
 
   function addInstallation({ id = 1001, account = { id: 5001, login: 'acme', type: 'Organization' }, permissions = { metadata: 'read', contents: 'write', issues: 'write', pull_requests: 'write', checks: 'write', statuses: 'write', deployments: 'write', actions: 'write', pages: 'write', members: 'read' }, repositories = [], suspended = false }) {
     installations.set(String(id), { id: Number(id), account, permissions, repositories, suspended });
@@ -175,6 +181,14 @@ export async function createFakeGithub({
       }, 201);
     }
 
+    // Read one installation (App JWT): the reconcile checks whose it is and its current login.
+    const instMatch = /^\/app\/installations\/(\d+)$/.exec(u.pathname);
+    if (instMatch && method === 'GET') {
+      if (!await verifyAppJwt(auth)) return json({ message: 'Bad App JWT' }, 401);
+      const inst = installations.get(instMatch[1]);
+      return inst ? json(inst) : json({ message: 'Not Found' }, 404);
+    }
+
     // Revoke installation token
     if (u.pathname === '/installation/token' && method === 'DELETE') {
       const record = installTokens.get(bearer);
@@ -215,6 +229,33 @@ export async function createFakeGithub({
     }
     const inst = installations.get(itok.installation_id);
     if (!inst || inst.suspended) return json({ message: 'Installation unavailable' }, 403);
+
+    // Organisation members and teams (installation token with members permission), 100 per page.
+    const orgPath = /^\/orgs\/([^/]+)\/(members|teams)(?:\/([^/]+)(\/members)?)?$/.exec(u.pathname);
+    if (orgPath && method === 'GET') {
+      const login = decodeURIComponent(orgPath[1]);
+      if (login !== inst.account.login || !orgs.has(login)) return json({ message: 'Not Found' }, 404);
+      if (!itok.permissions?.members) return json({ message: 'Resource not accessible by integration' }, 403);
+      const o = orgs.get(login);
+      const user = id => ({ id: Number(id), login: o.members.get(id)?.login ?? `user${id}`, type: 'User' });
+      let rows;
+      if (orgPath[2] === 'members' && !orgPath[3]) {
+        const role = u.searchParams.get('role') || 'all';
+        rows = [...o.members.entries()].filter(([, m]) => role === 'all' || m.role === role).map(([id]) => user(id));
+      } else if (orgPath[2] === 'teams' && !orgPath[3]) {
+        rows = [...o.teams.values()].map(t => ({ id: t.id, slug: t.slug, name: t.name }));
+      } else if (orgPath[2] === 'teams') {
+        const team = o.teams.get(decodeURIComponent(orgPath[3]));
+        if (!team) return json({ message: 'Not Found' }, 404);
+        if (!orgPath[4]) return json({ id: team.id, slug: team.slug, name: team.name });
+        rows = [...team.members].map(user);
+      } else return json({ message: 'Not Found' }, 404);
+      const per = Math.min(Number(u.searchParams.get('per_page')) || 30, 100);
+      const page = Math.max(Number(u.searchParams.get('page')) || 1, 1);
+      const out = rows.slice((page - 1) * per, page * per);
+      const next = new URL(u); next.searchParams.set('page', String(page + 1));
+      return json(out, 200, page * per < rows.length ? { Link: `<${next}>; rel="next"` } : {});
+    }
 
     // GraphQL
     if (u.pathname === '/graphql' && method === 'POST') {
@@ -257,7 +298,14 @@ export async function createFakeGithub({
     appId, clientId, clientSecret, webhookSecret,
     appPrivateKeyPem: appKey.pem,
     installations, installTokens, revokedTokens, requests,
-    addInstallation, addOAuthCode,
+    addInstallation, addOAuthCode, orgs,
+    /** Organisation `login` gains (or changes) member `id`; role `admin` for an owner. */
+    addOrgMember(login, id, role = 'member') { org(login).members.set(String(id), { login: `user${id}`, role }); },
+    removeOrgMember(login, id) { const o = org(login); o.members.delete(String(id)); for (const t of o.teams.values()) t.members.delete(String(id)); },
+    addTeam(login, { id, slug, name = slug }) { org(login).teams.set(slug, { id: Number(id), slug, name, members: new Set() }); },
+    addTeamMember(login, slug, id) { org(login).teams.get(slug).members.add(String(id)); },
+    renameTeam(login, slug, to) { const o = org(login); const t = o.teams.get(slug); o.teams.delete(slug); t.slug = to; o.teams.set(to, t); },
+    deleteTeam(login, slug) { org(login).teams.delete(slug); },
     throttleOnce(retryAfter = 60, status = 429) { throttleNext = { retryAfter, status }; },
     bumpEtag() { etagCounter++; },
     /** Answer `method` repository requests matching `re` with `fn(url, headers, token)` → Response or JSON value. */

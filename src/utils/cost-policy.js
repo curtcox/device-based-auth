@@ -206,9 +206,11 @@ export const OPERATIONS = Object.freeze({
   // the item (1 row). A catch-up that finds nothing is operator cost, bounded like the free public
   // receipt that caused it (notifications coalesce to one listing per route per alarm).
   provider_watch_event: { workerRequests: 2, doRequests: 2, rowWrites: 10, cpuMs: 21, storageKBMonths: 1, r2ClassA: 0 },
-  // directory_sync (G6 directory sync on a link, directory-sync.js: Google or Entra), one daily
-  // run: the alarm, the link and its delegated or app-only token, the charge (4 DO requests, 5 rows), reading
-  // the snapshot (≤ 10 000 rows) and ≤ 50 member pages (~60 ms), the snapshot kept a day (≤ 1 MB).
+  // directory_sync (G6 directory sync, directory-sync.js: Google or Entra on a link, GitHub's
+  // reconcile on an installation), one daily run: the alarm, the link or installation and its
+  // delegated, app-only or members:read installation token, the charge (4 DO requests, 5 rows),
+  // reading the snapshot (≤ 10 000 rows) and ≤ 50 member pages of 200 (GitHub: ≤ 100 of 100)
+  // (~60 ms), the snapshot kept a day (≤ 1 MB).
   directory_sync: { workerRequests: 0, doRequests: 4, rowWrites: 5, rowReads: 10000, cpuMs: 60, storageKBMonths: 34, r2ClassA: 0 },
   // directory_fact: one roster fact written (recordMembership: roster, registry lookup and index,
   // the account's record with its audit row and their later deletion; 4 DO requests, 10 rows), its

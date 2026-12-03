@@ -59,7 +59,7 @@ const BROKER_HANDLERS = new Set(['broker', 'broker-realtime', 'broker-usage', 'b
 
 function routeSummary(route) {
   if (route.handler === 'links') return linkSummary(route);
-  if (route.handler === 'google-directory' || route.handler === 'entra-directory') return directorySummary(route);
+  if (['google-directory', 'entra-directory', 'github-directory'].includes(route.handler)) return directorySummary(route);
   if (BROKER_HANDLERS.has(route.handler)) return brokerSummary(route);
   return SUMMARIES[route.handler] || route.handler;
 }

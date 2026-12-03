@@ -315,6 +315,19 @@ Entra ID token's `iss` names the tenant (`…/<tid>/v2.0`) for work and personal
 tid `9188040d-…`) and carries `oid`; Google's userinfo gives `sub` and `email_verified`, and the
 token is revoked. Posting the same `state` again answers 400 `invalid_state`.
 
+### GitHub membership reconcile (VX7 G6; GH7)
+
+With `github_app` live and `github_directory` on, install the App on a test organisation with
+Members (read), connect it, and `PUT /api/v1/github/directory/<installation id>` with
+`{ "groups": ["<team slug>"] }` for a team with a child team. Expect: a `members: read`
+installation token is minted; `GET /app/installations/<id>` answers the organisation's id and
+login; `GET /orgs/<login>/members?role=admin` and `?role=all` page by `Link: rel="next"` and list
+owners and members (outside collaborators not included); `GET /orgs/<login>/teams/<slug>/members`
+includes the child team's members. Confirm that a removed member who missed their webhook (turn
+the App's webhook off for the change) is written out on the next run, that renaming the team keeps
+the sync reading it, and that an installation without Members (read) is refused (403
+`directory_refused`).
+
 ### Imports with proxy-asserted provenance (VX12; GH5, MS13, GO12)
 
 With each operator app live, call `POST /api/v1/<vendor>/import` for hashbin.org: a GitHub file by

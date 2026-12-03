@@ -3,8 +3,9 @@
  * link's owner names up to ten groups, and DBA reads their members daily and writes what changed
  * into the organisation's roster through recordMembership, so group gates and `require.<provider>`
  * see it, and losing a membership offboards. The vendor halves are adapters:
- * directory-google.js (Google Directory on a workspace link) and directory-entra.js (Microsoft
- * Graph on an Azure `graph` link).
+ * directory-google.js (Google Directory on a workspace link), directory-entra.js (Microsoft
+ * Graph on an Azure `graph` link) and directory-github.js (an organisation's GitHub App
+ * installation: the daily reconcile beside its membership webhooks).
  *
  * - Group facts: each active user member (nested members included) is a member of the group; one
  *   who left, or is suspended or disabled, is written as no longer a member at once. Organisation
@@ -19,8 +20,14 @@
  *
  * An adapter: { provider, roster, flag, source, charge, orgField, name, doName(linkId),
  * cleanInput(body), checkLink(link), setup(env, account, link, input) → { org, groups, extra? },
- * read(env, config, link) → { org, groups: [{ id, members: Map(sub → { active, org }), complete }] },
- * identity(org, sub) }.
+ * read(env, config, link) → { org, groups: [{ id, members: Map(sub → { active, org }), complete }],
+ * orgMembers?: { members: Map(sub → { role? }), complete } }, identity(org, sub) }, and for a
+ * target that is not a provider link: idRe, idField (how the view names it) and
+ * load(env, account, id) in place of the account's `get-link`.
+ *
+ * `orgMembers` is for a vendor that lists the organisation itself (GitHub): its members get
+ * organisation facts (with their role) whether or not they are in a synced group, and one missing
+ * from a complete list is written out at once.
  */
 import { assert, readJson } from '../../utils/errors.js';
 import { rpc } from '../../utils/rpc.js';
@@ -33,7 +40,8 @@ import { LINK_ID_RE } from './watch-google-gmail.js';
 /** Bounds shared by every adapter: 10 groups × 5 pages × 200 members keeps a snapshot ≤ 10 000 rows. */
 export const DIRECTORY_LIMITS = Object.freeze({ groups: 10, pages: 5, pageSize: 200, batch: 50 });
 const DAY = 86_400_000;
-const FACT_TTL_S = 3 * 86_400;
+/** How long a fact a sync (or GitHub's membership webhook) writes lives unless rewritten. */
+export const FACT_TTL_S = 3 * 86_400;
 const REFRESH_MS = 36 * 3600_000;
 const RETRY_MS = 3600_000;
 /** Refusals that stop the sync (the link or its grant is gone); anything else is retried hourly. */
@@ -49,10 +57,12 @@ export function cleanGroups(raw, valid, many, one) {
 
 /** How a sync is shown: counts only, never who the members are. */
 function view(adapter, linkId, c) {
-  if (!c) return { link_id: linkId, status: 'off' };
+  const idField = adapter.idField ?? 'link_id';
+  if (!c) return { [idField]: linkId, status: 'off' };
   return {
-    link_id: linkId, ...(c.admin ? { admin: c.admin } : {}), [adapter.orgField]: c.org, status: c.status,
+    [idField]: linkId, ...(c.admin ? { admin: c.admin } : {}), [adapter.orgField]: c.org, status: c.status,
     groups: c.groups.map(g => ({ ...g, members: c.counts?.[g.id] ?? null, ...(c.incomplete?.includes(g.id) ? { incomplete: true } : {}) })),
+    ...(c.org_count != null ? { org_members: c.org_count, ...(c.org_incomplete ? { org_incomplete: true } : {}) } : {}),
     ...(c.stopped_reason ? { stopped_reason: c.stopped_reason, stopped_at: c.stopped_at } : {}),
     created_at: c.created_at, last_sync_at: c.last_sync_at ?? null, next_sync_at: c.status === 'live' ? c.next_at : null,
     ...(c.last_error ? { last_error: c.last_error } : {})
@@ -67,16 +77,16 @@ function view(adapter, linkId, c) {
 export async function directoryRoute(adapter, route, request, env, auth) {
   assert(flagEnabled(env, adapter.flag), 'provider_not_available', `${adapter.name} sync is not enabled yet (flag ${adapter.flag})`, 503);
   const linkId = String(route.params.link ?? '');
-  assert(LINK_ID_RE.test(linkId), 'not_found', 'Link not found', 404);
+  assert((adapter.idRe ?? LINK_ID_RE).test(linkId), 'not_found', 'Link not found', 404);
   const doId = adapter.doName(linkId);
   if (request.method === 'GET') {
-    await rpc(env.ACCOUNTS, auth.account, 'get-link', { id: linkId });
+    await loadTarget(env, adapter, auth.account, linkId);
     return view(adapter, linkId, (await rpc(env.PROVIDERS_DO, doId, 'directory-get', { account: auth.account })).config);
   }
   requireRecentSignIn(auth, `change a ${adapter.name} sync`);
-  if (request.method === 'DELETE') return { ...(await rpc(env.PROVIDERS_DO, doId, 'directory-stop', { account: auth.account })), link_id: linkId };
+  if (request.method === 'DELETE') return { ...(await rpc(env.PROVIDERS_DO, doId, 'directory-stop', { account: auth.account })), [adapter.idField ?? 'link_id']: linkId };
   const input = adapter.cleanInput(await readJson(request, 8192));
-  const link = await rpc(env.ACCOUNTS, auth.account, 'get-link', { id: linkId });
+  const link = await loadTarget(env, adapter, auth.account, linkId);
   adapter.checkLink(link);
   const fee = price('trust_change');
   await rpc(env.ACCOUNTS, auth.account, 'provider-preflight', { provider: adapter.provider, amount: fee });
@@ -86,12 +96,19 @@ export async function directoryRoute(adapter, route, request, env, auth) {
   return { ...view(adapter, linkId, config), cost_microdollars: charged.charged };
 }
 
+/** The sync's target (a provider link, or what the adapter loads), as `account` may use it. */
+const loadTarget = (env, adapter, account, id) => adapter.load ? adapter.load(env, account, id) : rpc(env.ACCOUNTS, account, 'get-link', { id });
+
 /** ProviderDO ops on its storage (`dir:config`, `dir:u:<sub>`, `dir:todo:<n>`). */
 export const directoryOps = {
   async put(storage, setAlarm, { config }, now) {
+    const earlier = await storage.get('dir:config');
+    // A target several accounts share (a GitHub installation) carries one sync, kept by whoever set
+    // it up while it runs; a stopped one (say its keeper left) may be taken over.
+    assert(!earlier || earlier.account === config.account || earlier.status !== 'live','directory_in_use', 'Another DBA account keeps this sync; it must stop it first', 409);
     // A new sync starts from scratch: pending writes of an earlier one are dropped.
     await deleteAll(storage, 'dir:todo:');
-    const saved = { ...config, status: 'live', created_at: now, next_at: now, run: (await storage.get('dir:config'))?.run ?? 0 };
+    const saved = { ...config, status: 'live', created_at: now, next_at: now, run: earlier?.run ?? 0 };
     await storage.put('dir:config', saved);
     await setAlarm(now);
     return { config: saved };
@@ -145,9 +162,9 @@ export async function syncDirectory(env, storage, now, adapters) {
 
 async function applyBatch(env, storage, adapter, [key, batch]) {
   for (let i = 0; i < batch.facts.length; i++) {
-    const [sub, group, member] = batch.facts[i];
+    const [sub, group, member, role] = batch.facts[i];
     try {
-      await recordMembership(env, adapter.identity(batch.org, sub), { provider: adapter.roster, org: batch.org, ...(group ? { group } : {}), member: Boolean(member), ttl_s: FACT_TTL_S, source: adapter.source });
+      await recordMembership(env, adapter.identity(batch.org, sub), { provider: adapter.roster, org: batch.org, ...(group ? { group } : {}), ...(role ? { role } : {}), member: Boolean(member), ttl_s: FACT_TTL_S, source: adapter.source });
     } catch (err) {
       // A refusal (a full roster or membership cache) skips the fact; anything else retries the rest.
       if (!(err.status >= 400 && err.status < 500)) {
@@ -171,7 +188,7 @@ async function runSync(env, storage, adapter, config, now) {
   };
   let read;
   try {
-    const link = await rpc(env.ACCOUNTS, config.account, 'get-link', { id: config.link_id });
+    const link = await loadTarget(env, adapter, config.account, config.link_id);
     adapter.checkLink(link);
     read = await adapter.read(env, config, link);
   } catch (err) { return fail(err); }
@@ -195,7 +212,8 @@ async function runSync(env, storage, adapter, config, now) {
   await save({
     ...rest, org: read.org, run: config.run + 1, last_sync_at: now, next_at: now + DAY, last_facts: facts.length,
     counts: Object.fromEntries(read.groups.map(g => [g.id, [...g.members.values()].filter(m => m.active).length])),
-    incomplete: read.groups.filter(g => !g.complete).map(g => g.id)
+    incomplete: read.groups.filter(g => !g.complete).map(g => g.id),
+    ...(read.orgMembers ? { org_count: read.orgMembers.members.size, org_incomplete: !read.orgMembers.complete } : {})
   });
   return now + 1000;
 }
@@ -222,7 +240,8 @@ export function diff(config, read, snapshot, now) {
     }
   }
   const complete = new Set(read.groups.filter(g => g.complete).map(g => g.id));
-  const subs = new Set([...[...snapshot.keys()].map(k => k.slice('dir:u:'.length)), ...seen.keys()]);
+  const listed = read.orgMembers;
+  const subs = new Set([...[...snapshot.keys()].map(k => k.slice('dir:u:'.length)), ...seen.keys(), ...(listed?.members.keys() ?? [])]);
   const adds = []; const removals = []; const rows = new Map();
   const due = t => !t || now - t >= REFRESH_MS;
   for (const sub of subs) {
@@ -234,7 +253,17 @@ export function diff(config, read, snapshot, now) {
       if (active) { if (due(was)) { adds.push([sub, id, 1]); after.g[id] = now; } else after.g[id] = was; }
       else if (was) { if (active === false || complete.has(id)) removals.push([sub, id, 0]); else after.g[id] = was; }
     }
-    if (s?.org && s.suspended) { if (before.o) removals.push([sub, '', 0]); }
+    if (listed) {
+      // The organisation's own list: its members' facts carry their role (`r`), rewritten when it changes.
+      const m = listed.members.get(sub);
+      if (m) {
+        if (due(before.o) || (before.r ?? null) !== (m.role ?? null)) { adds.push(m.role ? [sub, '', 1, m.role] : [sub, '', 1]); after.o = now; } else after.o = before.o;
+        if (m.role) after.r = m.role;
+      } else if (before.o) {
+        if (listed.complete) removals.push([sub, '', 0]);
+        else { after.o = before.o; if (before.r) after.r = before.r; }
+      }
+    } else if (s?.org && s.suspended) { if (before.o) removals.push([sub, '', 0]); }
     else if (s?.org && [...s.groups.values()].some(Boolean)) {
       if (due(before.o)) { adds.push([sub, '', 1]); after.o = now; } else after.o = before.o;
     }

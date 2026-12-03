@@ -462,3 +462,21 @@ Earlier entries: [2026-11-29](vendor_integrations_progress_2026-11-29.md) (wave 
   (the server's account-bound state already makes it link nothing). The operator apps are still
   behind their flags, so in production the buttons report that the vendor is not available yet.
   Tests: `frontend/tests/identities.spec.js`. **Next:** GitHub's daily reconcile.
+- **GitHub daily reconcile (2026-12-03, VX7 G6; GH7).** `src/providers/platform/directory-github.js`
+  adds GitHub to the directory sync core: `PUT /api/v1/github/directory/<installation id>` (flag
+  `github_directory`, on in local dev only; needs `github_app`) by an account that connected an
+  organisation installation with Members (read), naming 0–10 team slugs. Each day the
+  installation's ProviderDO alarm mints a `members: read` installation token, checks the
+  installation still belongs to the organisation (and takes its current login), and reads the
+  organisation's members (owners as role `admin`) and each team (child teams included; a renamed
+  team is found by id) into `github|<org id>`. **Decisions:** the reconcile is opt-in and paid like
+  the Google and Entra syncs (`trust_change` to start, `directory_sync` + `directory_fact`), kept
+  by the account that started it (409 `directory_in_use` for others while it runs; it stops when
+  that account disconnects the installation, and a stopped one may be taken over); the core gained
+  an organisation-wide member list with roles (`orgMembers`), so every organisation member gets an
+  organisation fact and one missing from a complete list is written out at once; webhook facts now
+  live 3 days like the reconcile's (they lived 1 day, so without a run they lapsed daily). No
+  dashboard panel: GitHub installations have no dashboard page yet. Tests:
+  `src/github-directory.test.js`. Not tried against real GitHub (live-checks "GitHub membership
+  reconcile"). **Next:** moderation screening before operator-paid OpenAI calls, or Claude and
+  ChatGPT sign-ins once their vendor registrations exist.

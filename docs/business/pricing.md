@@ -60,11 +60,13 @@ event or Drive file, or the route's share of a Graph delta or Calendar sync-toke
 listing that finds nothing is not charged. A renewal refused for
 balance stops the route; it is not retried.
 
-A Google Directory sync on a workspace link, or an Entra group sync on an Azure graph link (B17
-VX7 G6), reads up to ten named groups once a day and writes what changed into the Workspace
-customer's or the tenant's group roster. Both share one implementation and one set of prices. Turning one on is
+A Google Directory sync on a workspace link, an Entra group sync on an Azure graph link, or
+GitHub's membership reconcile on an organisation installation (B17 VX7 G6, B12 GH7), reads up to
+ten named groups (for GitHub: the organisation's members and up to ten teams) once a day and writes
+what changed into the Workspace customer's, the tenant's or the organisation's roster. All three
+share one implementation and one set of prices. Turning one on is
 `trust_change` (100 µ$). Each daily run is `directory_sync` (40 µ$, its floor: the link, the
-delegated or app-only token, up to 50 member pages, a snapshot of up to 10 000 users read and kept a day) plus
+delegated, app-only or installation token, up to 50 member pages (100 for GitHub), a snapshot of up to 10 000 users read and kept a day) plus
 `directory_fact` (25 µ$, its floor) for each membership fact it writes: the roster row, the
 registry index, the linked account's record and audit row, and their later deletion. Facts live
 three days and are rewritten every other day, so a steady group of n users costs about

@@ -7,7 +7,7 @@ export const PRICES = Object.freeze({ issue: 89, renew: 25, decision: 15, read: 
 // provider_watch (VX4(a) watch routes, per route per 30 days of renewals) is the D37 family floor
 // (todo/vendor_integrations.md §8: unpriced families take the floor when built); so is
 // provider_watch_event, a watch route's delivery with the changed item read for it.
-// directory_sync (one daily G6 Google Directory run) and directory_fact (each roster fact it writes,
+// directory_sync (one daily G6 Google Directory, Entra or GitHub reconcile run) and directory_fact (each roster fact it writes,
 // charged with the run) are floor prices too.
 // operator_tokens is the fixed part of an operator-paid model call (VX10 `balance` payer), at its
 // floor: the call's price is ceil(OPERATOR_MARKUP × the vendor's list cost) + operator_tokens

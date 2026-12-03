@@ -10,7 +10,8 @@
  * - Sealed handed-out installation tokens indexed for early revocation when a DBA credential
  *   is revoked or the installation is uninstalled, pruned by alarm at expiry
  * - Rate-limit / `Retry-After` backoff window and a bounded ETag cache for conditional GETs
- * - A link's directory membership sync (`dir:*`, directory-sync.js: Google workspace, Azure graph)
+ * - A directory membership sync (`dir:*`, directory-sync.js: on a Google workspace or Azure graph
+ *   link's instance, or GitHub's daily reconcile on an organisation installation's)
  */
 import { assert, errorResponse } from '../utils/errors.js';
 import { randomId } from '../utils/ids.js';
@@ -21,6 +22,7 @@ import { syncWatchWork } from '../providers/platform/watch-sync.js';
 import { directoryOps, syncDirectory } from '../providers/platform/directory-sync.js';
 import { googleDirectoryAdapter } from '../providers/platform/directory-google.js';
 import { entraDirectoryAdapter } from '../providers/platform/directory-entra.js';
+import { githubDirectoryAdapter } from '../providers/platform/directory-github.js';
 import { MAX_DEDUP_ENTRIES, MAX_EVENT_QUEUE, queueEvent, queuedCount, seenDelivery } from '../providers/platform/route-queue.js';
 
 export const MAX_ETAG_ENTRIES = 50;
@@ -30,7 +32,7 @@ export const MAX_ROUTES = 20;
 export { MAX_DEDUP_ENTRIES, MAX_EVENT_QUEUE };
 const ETAG_TTL_MS = 3600_000;
 const DEDUP_TTL_MS = 86_400_000;
-const DIRECTORY_ADAPTERS = Object.freeze({ google: googleDirectoryAdapter, microsoft: entraDirectoryAdapter });
+const DIRECTORY_ADAPTERS = Object.freeze({ google: googleDirectoryAdapter, microsoft: entraDirectoryAdapter, github: githubDirectoryAdapter });
 
 /** A route as its owner sees it: no sealed webhook secret, no watch secret digest or vendor cursor. */
 function publicRoute(row) {

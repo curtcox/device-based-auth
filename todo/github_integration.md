@@ -468,7 +468,7 @@ enrolling. Push protection then blocks commits of these keys for everyone. Costs
 | GH4 | Webhook ingestion, event routes, site events to subetha/cronly; direct-webhook verification in cronly and subetha (§8) | all four | GH1; J7 envelope; §8.2 has no dependency |
 | GH5 | hashbin import/publish with provenance, sync routes, attestations, Pages guidance (§9) | hashbin, DBA docs | GH3 (Actions path), GH1 (import path) |
 | GH6 | cronly `github` action, subetha GitHub transport, hashbin deployments/statuses (§10) | cronly, subetha, hashbin | GH1, J6 |
-| GH7 | Org/team requirements, offboarding, `group` gate (§11.2) | DBA | GH2 |
+| GH7 | Org/team requirements, offboarding, `group` gate (§11.2); daily membership reconcile beside the webhooks (built 2026-12-03, `directory-github.js`) | DBA | GH2 |
 | GH8 | Secret scanning partner endpoint and per-site leaked-key routes (§12) | all four | D23 enrolment |
 | GH9 | Dev container feature, agent configuration, template repositories, docs, discovery, Marketplace listings (§13) | DBA, actions repo | GH3–GH6 |
 
