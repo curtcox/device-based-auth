@@ -52,7 +52,7 @@ var ProvenanceKinds = map[string]ProvenanceKind{
 	"microsoft.onedrive":   microsoft,
 	"microsoft.sharepoint": microsoft,
 	"microsoft.word":       microsoft,
-	"microsoft.excel":      microsoft,
+	"microsoft.excel":      {Required: microsoft.Required, Optional: []string{"worksheet"}, Made: microsoft.Made},
 	"microsoft.powerpoint": microsoft,
 	"google.drive":         googleFile,
 	"google.docs":          googleFile,

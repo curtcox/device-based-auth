@@ -31,7 +31,7 @@ PROVENANCE_KINDS = {
     "chatgpt.site": {"optional": ["url"], "made": "ChatGPT"},
     "codex": {"optional": ["url"], "made": "Codex"},
     "microsoft.onedrive": _MICROSOFT, "microsoft.sharepoint": _MICROSOFT, "microsoft.word": _MICROSOFT,
-    "microsoft.excel": _MICROSOFT, "microsoft.powerpoint": _MICROSOFT,
+    "microsoft.excel": {**_MICROSOFT, "optional": ["worksheet"]}, "microsoft.powerpoint": _MICROSOFT,
     "google.drive": _GOOGLE_FILE, "google.docs": _GOOGLE_FILE, "google.sheets": _GOOGLE_FILE, "google.slides": _GOOGLE_FILE,
     "google.photos": {"required": ["media_item_id"], "made": "Google Photos"},
     "google.ai_studio": {"optional": ["url"], "made": "Gemini"},

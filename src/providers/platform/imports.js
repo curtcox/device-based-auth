@@ -10,7 +10,8 @@
  * - GitHub `github.commit`: a repository file at a commit (`sha`, or `ref` resolved to one first);
  *   `github.release`: one asset of a release, with its tag's commit; `github.gist`: one file of a
  *   Gist at a revision (user token).
- * - Microsoft `microsoft.onedrive|sharepoint|word|excel|powerpoint`: a drive item at its `eTag`.
+ * - Microsoft `microsoft.onedrive|sharepoint|word|excel|powerpoint`: a drive item at its `eTag`; or
+ *   one worksheet of an Excel workbook as CSV (`format: "csv"`, `worksheet`), through Graph's workbook API.
  * - Google `google.drive` (a stored file at its head revision) and `google.docs|sheets|slides`
  *   (exported in a chosen format, at the file's version number); `google.photos`: one item the user
  *   picked in a Photos Picker session, downloaded in its original form (items do not change).
@@ -221,18 +222,44 @@ const GRAPH_DOWNLOAD = /(?:^|\.)(?:sharepoint\.com|sharepoint-df\.com|1drv\.com|
 const OFFICE = { docx: 'microsoft.word', xlsx: 'microsoft.excel', pptx: 'microsoft.powerpoint' };
 const GRAPH_ID = /^[A-Za-z0-9!._-]{1,200}$/;
 
+// Excel's own rule for sheet names: 1–31 characters, none of : \ / ? * [ ], not quoted.
+const WORKSHEET = /^(?!')[^:\\/?*[\]\p{Cc}]{1,31}(?<!')$/u;
+
+/** One cell as RFC 4180 CSV: quoted when it holds a comma, quote or line break. */
+const csvCell = v => {
+  const s = v === null || v === undefined ? '' : typeof v === 'boolean' ? (v ? 'TRUE' : 'FALSE') : String(v);
+  return /[",\r\n]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s;
+};
+
+/** A worksheet's used range, values only, as CSV (one Graph call; at most 256 KiB of JSON). */
+async function worksheetCsv(ctx, at, name) {
+  const sheet = encodeURIComponent(name).replace(/[!'()*]/g, c => `%${c.charCodeAt(0).toString(16).toUpperCase()}`);
+  const range = await ctx.json(`${at}/workbook/worksheets/${sheet}/usedRange(valuesOnly=true)`, { $select: 'values' });
+  const rows = range?.values;
+  assert(Array.isArray(rows) && rows.every(Array.isArray), 'import_failed', 'Microsoft did not answer the worksheet’s values', 502);
+  return new TextEncoder().encode(rows.map(r => r.map(csvCell).join(',')).join('\r\n') + (rows.length ? '\r\n' : ''));
+}
+
 async function microsoftSource(ctx, src) {
   const drive = str(src.drive_id, GRAPH_ID, 'drive_id');
   const item = str(src.item_id, GRAPH_ID, 'item_id');
+  const csv = src.format !== undefined;
+  if (csv && src.format !== 'csv') invalid('source.format must be csv (one worksheet of an Excel workbook)');
+  if (csv) str(src.worksheet, WORKSHEET, 'worksheet');
+  else if (src.worksheet !== undefined) invalid('source.worksheet goes with "format": "csv"');
   const at = `drives/${drive}/items/${item}`;
   const select = { $select: 'id,name,eTag,file,parentReference' };
   const meta = await ctx.json(at, select);
   assert(meta?.file && typeof meta.eTag === 'string', 'import_not_a_file', 'That item is not a file', 400);
-  const bytes = await ctx.bytes(`${at}/content`, {}, { accept: '*/*', download: host => GRAPH_DOWNLOAD.test(host) });
-  assert((await ctx.json(at, select))?.eTag === meta.eTag, 'import_source_changed', 'The file changed while it was read; try again', 409);
   const office = OFFICE[/\.([A-Za-z0-9]+)$/.exec(String(meta.name))?.[1]?.toLowerCase()];
+  if (csv && office !== 'microsoft.excel') invalid('source.format csv is only for Excel workbooks (.xlsx)');
+  const bytes = csv
+    ? await worksheetCsv(ctx, at, src.worksheet)
+    : await ctx.bytes(`${at}/content`, {}, { accept: '*/*', download: host => GRAPH_DOWNLOAD.test(host) });
+  assert((await ctx.json(at, select))?.eTag === meta.eTag, 'import_source_changed', 'The file changed while it was read; try again', 409);
   const kind = office ?? (meta.parentReference?.driveType === 'documentLibrary' ? 'microsoft.sharepoint' : 'microsoft.onedrive');
-  return { bytes, media_type: String(meta.file.mimeType || typeOf(String(meta.name))), source: { kind, drive_id: drive, item_id: item, version: meta.eTag } };
+  const source = { kind, drive_id: drive, item_id: item, version: meta.eTag, ...(csv ? { worksheet: src.worksheet } : {}) };
+  return { bytes, media_type: csv ? 'text/csv' : String(meta.file.mimeType || typeOf(String(meta.name))), source };
 }
 
 const PDF = 'application/pdf';

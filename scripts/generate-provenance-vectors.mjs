@@ -23,6 +23,7 @@ add('GitHub Actions run, from a workload credential', await signProvenance(at({ 
 add('Claude artifact, as the publisher says', await signProvenance(at({ kind: 'claude.artifact', asserted_by: 'publisher', url: 'https://claude.ai/public/artifacts/0b1c2d3e', version_id: 'v3' }, { jti: 'prv_VECTORS000000002' }), signer));
 add('upload with only a hash', await signProvenance({ ...at({ kind: 'upload', asserted_by: 'publisher' }), content: { sha256: SHA } }, signer));
 add('OneDrive file at a version', await signProvenance(at({ kind: 'microsoft.word', asserted_by: 'proxy', drive_id: 'b!drive', item_id: '01ITEM', version: '"{ETAG},3"' }), signer));
+add('Excel worksheet exported as CSV', await signProvenance(at({ kind: 'microsoft.excel', asserted_by: 'proxy', drive_id: 'b!drive', item_id: '01BOOK', version: '"{ETAG},7"', worksheet: 'Open incidents' }), signer));
 add('Google Docs revision', await signProvenance(at({ kind: 'google.docs', asserted_by: 'proxy', file_id: '1AbCdEf', revision: '42' }), signer));
 add('ChatGPT site without a URL', await signProvenance(at({ kind: 'chatgpt.site', asserted_by: 'publisher' }), signer));
 add('not a JWS', 'not.a.jws!');
@@ -33,6 +34,7 @@ add('another issuer', await raw(at(commit, { iss: 'https://example.com' })));
 add('unknown source kind', await raw(at({ kind: 'dropbox.file', asserted_by: 'publisher' })));
 add('missing required source member', await raw(at({ kind: 'github.commit', asserted_by: 'proxy', repository: 'alice/site', sha: 'a94a8fe5ccb19ba61c4c0873d391e987982fbbd3' })));
 add('source member not allowed for the kind', await raw(at({ ...commit, run_id: '1' })));
+add('worksheet on a Word file', await raw(at({ kind: 'microsoft.word', asserted_by: 'proxy', drive_id: 'b!drive', item_id: '01ITEM', version: '"{ETAG},3"', worksheet: 'Sheet1' })));
 add('asserted_by missing', await raw(at({ kind: 'upload' })));
 add('URL not https', await raw(at({ kind: 'codex', asserted_by: 'publisher', url: 'http://chatgpt.com/codex' })));
 add('hash in upper case', await raw({ ...at(commit), content: { sha256: SHA.toUpperCase() } }));

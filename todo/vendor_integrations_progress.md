@@ -266,6 +266,11 @@ Earlier entries: [2026-11-29](vendor_integrations_progress_2026-11-29.md) (wave 
   proxy parses the `multipart/related` body strictly (`src/providers/platform/multipart.js`: no
   preamble, CRLF, exactly two parts, a JSON first part with only `name`, `mimeType`, `parents`
   (exactly one) and `description`), so the proxy and Google read the same parent. hashbin's publish
-  back uses it for `{ folder_id, name }` targets. Not run against live vendors. **Next:** Excel data
-  for living documents, Pub/Sub sources (D35), Graph Event Grid, VX10 operator payers, VX7 sign-in
-  adapters, hashbin MCP tools.
+  back uses it for `{ folder_id, name }` targets. Not run against live vendors.
+- **Excel data (2026-12-02).** `POST /api/v1/microsoft/import` takes `format: "csv"` with
+  `worksheet` for an `.xlsx` item: it reads the sheet's `usedRange(valuesOnly=true)` through Graph's
+  workbook API (sessionless, `ms:files:read` on the drive, at most 256 KiB of JSON) between the two
+  `eTag` reads and answers RFC 4180 CSV (`text/csv`). The `microsoft.excel` provenance kind gains an
+  optional `worksheet` (JS, Python and Go verifiers; two new vectors). hashbin syncs and living
+  documents pass the two members through. Not run against live Microsoft. **Next:** Pub/Sub sources
+  (D35), Graph Event Grid, VX10 operator payers, VX7 sign-in adapters, hashbin MCP tools.

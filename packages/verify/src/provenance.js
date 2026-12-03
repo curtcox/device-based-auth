@@ -32,7 +32,7 @@ export const PROVENANCE_KINDS = Object.freeze({
   'chatgpt.work': { ...URL_ONLY, made: 'ChatGPT' },
   'chatgpt.site': { ...URL_ONLY, made: 'ChatGPT' },
   codex: { ...URL_ONLY, made: 'Codex' },
-  'microsoft.onedrive': MICROSOFT, 'microsoft.sharepoint': MICROSOFT, 'microsoft.word': MICROSOFT, 'microsoft.excel': MICROSOFT, 'microsoft.powerpoint': MICROSOFT,
+  'microsoft.onedrive': MICROSOFT, 'microsoft.sharepoint': MICROSOFT, 'microsoft.word': MICROSOFT, 'microsoft.excel': { ...MICROSOFT, optional: ['worksheet'] }, 'microsoft.powerpoint': MICROSOFT,
   'google.drive': GOOGLE_FILE, 'google.docs': GOOGLE_FILE, 'google.sheets': GOOGLE_FILE, 'google.slides': GOOGLE_FILE,
   'google.photos': { required: ['media_item_id'], made: 'Google Photos' },
   'google.ai_studio': { ...URL_ONLY, made: 'Gemini' },

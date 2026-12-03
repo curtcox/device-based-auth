@@ -211,6 +211,29 @@ describe('Microsoft and Google imports (MS13, GO12)', () => {
     expect((await importing('microsoft', { site: 'hashbin.org', source: { drive_id: 'drv1', item_id: 'it7' } })).body.code).toBe('microsoft_redirect_not_allowed');
   });
 
+  it('exports one Excel worksheet as CSV, values only, at the workbook\'s eTag', async () => {
+    const etag = '"{C3},5"';
+    graph.on('GET', /^\/v1\.0\/drives\/drv1\/items\/bk1\?/, () => ({ id: 'bk1', name: 'Ops.xlsx', eTag: etag, file: { mimeType: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' } }));
+    graph.on('GET', /^\/v1\.0\/drives\/drv1\/items\/bk1\/workbook\/worksheets\/Open%20%28now%29\/usedRange\(valuesOnly=true\)\?/, () => ({ values: [['id', 'title', 'open'], [7, 'Disk, full', true], [8, 'Say "hi"\nagain', false], [9, '', null]] }));
+    const { importing } = await device('graph.microsoft.com', [{ actions: ['ms:files:read'], resources: ['drive:drv1'] }]);
+    const res = await importing('microsoft', { site: 'hashbin.org', source: { drive_id: 'drv1', item_id: 'bk1', format: 'csv', worksheet: 'Open (now)' } });
+    const csv = 'id,title,open\r\n7,"Disk, full",TRUE\r\n8,"Say ""hi""\nagain",FALSE\r\n9,,\r\n';
+    expect(res.body).toBe(csv);
+    const payload = await verified(res, csv);
+    expect(payload.content.media_type).toBe('text/csv');
+    expect(payload.source).toEqual({ kind: 'microsoft.excel', asserted_by: 'proxy', drive_id: 'drv1', item_id: 'bk1', version: etag, worksheet: 'Open (now)' });
+    expect(Number(res.headers.get('DBA-Cost-Microdollars'))).toBe(3 * PROXY + SIGN);
+
+    graph.on('GET', /^\/v1\.0\/drives\/drv1\/items\/doc1\?/, () => ({ id: 'doc1', name: 'Notes.docx', eTag: '"d"', file: {} }));
+    for (const [source, code] of [
+      [{ drive_id: 'drv1', item_id: 'doc1', format: 'csv', worksheet: 'Sheet1' }, 'invalid_import'],
+      [{ drive_id: 'drv1', item_id: 'bk1', format: 'pdf', worksheet: 'Sheet1' }, 'invalid_import'],
+      [{ drive_id: 'drv1', item_id: 'bk1', format: 'csv' }, 'invalid_import'],
+      [{ drive_id: 'drv1', item_id: 'bk1', format: 'csv', worksheet: 'a/b' }, 'invalid_import'],
+      [{ drive_id: 'drv1', item_id: 'bk1', worksheet: 'Sheet1' }, 'invalid_import']
+    ]) expect((await importing('microsoft', { site: 'hashbin.org', source })).body.code).toBe(code);
+  });
+
   it('exports Docs at their version and downloads stored files at their head revision', async () => {
     const DOC = '1AbCdEfGhIjKlMnOp'; const PIC = '1ZyXwVuTsRqPoNmLk';
     google.on('GET', new RegExp(`^/drive/v3/files/${DOC}\\?`), () => ({ id: DOC, name: 'Plan', mimeType: 'application/vnd.google-apps.document', version: '42' }));

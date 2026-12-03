@@ -228,7 +228,10 @@ With each operator app live, call `POST /api/v1/<vendor>/import` for hashbin.org
 a file over 1 MiB (read from its blob), a OneDrive or SharePoint item (check that Graph's
 `/content` redirect lands on a host in `GRAPH_DOWNLOAD` in `imports.js`, and that `eTag` is stable
 between the two metadata reads when nothing changes), a Drive file and a Google Doc exported as
-Markdown (check that `version` changes with every edit and is stable otherwise). Edit a file while
+Markdown (check that `version` changes with every edit and is stable otherwise), and one Excel
+worksheet as CSV (`format: "csv"`, `worksheet`; check that the workbook API's sessionless
+`usedRange(valuesOnly=true)` read leaves the `eTag` unchanged, and that names with spaces and
+parentheses resolve). Edit a file while
 importing a large one to see `import_source_changed`. `verifyProvenance` accepts every statement.
 
 These need operator registrations or the sibling repos first: GitHub App (D23), Microsoft

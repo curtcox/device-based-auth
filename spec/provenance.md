@@ -49,7 +49,8 @@ other source member is a string of 1–255 characters.
 | `claude.file` | `file_id` | | Claude |
 | `chatgpt.work`, `chatgpt.site` | | `url` | ChatGPT |
 | `codex` | | `url` | Codex |
-| `microsoft.onedrive`, `microsoft.sharepoint`, `microsoft.word`, `microsoft.excel`, `microsoft.powerpoint` | `drive_id`, `item_id`, `version` | | Microsoft 365 |
+| `microsoft.onedrive`, `microsoft.sharepoint`, `microsoft.word`, `microsoft.powerpoint` | `drive_id`, `item_id`, `version` | | Microsoft 365 |
+| `microsoft.excel` | `drive_id`, `item_id`, `version` | `worksheet` (the sheet exported as CSV) | Microsoft 365 |
 | `google.drive`, `google.docs`, `google.sheets`, `google.slides` | `file_id`, `revision` | | Google Workspace |
 | `google.photos` | `media_item_id` | | Google Photos |
 | `google.ai_studio`, `gemini.canvas` | | `url` | Gemini |
@@ -97,7 +98,7 @@ would, and answers the bytes with the statement in the `DBA-Provenance` header (
 | Vendor | `source` | Statement |
 |--------|----------|-----------|
 | GitHub | `repository_id`, `path`, and `sha` or `ref` (resolved to its commit first) | `github.commit` with that `sha` |
-| Microsoft | `drive_id`, `item_id` | `microsoft.word`, `.excel` or `.powerpoint` by extension, else `microsoft.sharepoint` (a document library) or `microsoft.onedrive`; `version` is the item's `eTag` |
+| Microsoft | `drive_id`, `item_id`, and for an `.xlsx` workbook optionally `format: "csv"` with `worksheet` (a sheet's name) | `microsoft.word`, `.excel` or `.powerpoint` by extension, else `microsoft.sharepoint` (a document library) or `microsoft.onedrive`; `version` is the item's `eTag`. A CSV export is `microsoft.excel` with `worksheet`: the sheet's used range, values only, as RFC 4180 CSV (`text/csv`) |
 | Google | `file_id`, and `format` for Docs (`pdf`, `html`, `markdown`, `text`, `docx`), Sheets (`csv`, `pdf`, `xlsx`) and Slides (`pdf`, `pptx`) | `google.drive` at `headRevisionId`, or `google.docs`, `.sheets` or `.slides` at the file's `version` number |
 
 Microsoft and Google versions are read before and after the download; a file that changed in
