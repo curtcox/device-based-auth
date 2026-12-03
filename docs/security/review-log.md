@@ -61,7 +61,7 @@ detail. Add new findings to the end of "Found and fixed", and keep "Known limits
 - **Audience reads and delegation depth.** `GET /audiences?mine=1` (a public route that
   authenticates itself) skipped the `audiences:read` scope check and read metering, so any key or
   `dba:` device read its audiences' full records, webhook URLs included, for free. Delegation is one
-  level deep as master plan §13 says (a delegated credential holding `dba:credentials:issue` could
+  level deep as master plan §12 says (a delegated credential holding `dba:credentials:issue` could
   delegate again; 403 `delegation_depth`).
 - **Usage limits multiplied.** `limits.uses` counters in online `/authorize` were per credential
   and grant index: each delegated credential (which must copy its parent's limit) got a fresh

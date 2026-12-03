@@ -1,16 +1,14 @@
 # GitHub in composite solutions — plan
 
-Status: **not started** (STATUS B12; decisions D21–D23). Written 2026-11-29 to be picked up cold.
-It spans the same four repos as [joined_accounts.md](joined_accounts.md) (B11): this one
-(devicebasedauth.org, "DBA"), `hashbin.org`, `cronly` and `subetha`, checked out side by side.
-Each sibling records its part in its own STATUS/PLAN; this file is the shared design and order.
-It builds on B11's hub model, service credentials (J2), delegated job credentials (J6), the site
-event fabric (J7) and conventions (J8), and changes none of their decisions.
+STATUS B12; decisions D21 and D23 (prices: D37). It spans DBA, `hashbin.org`, `cronly` and
+`subetha`, checked out side by side; each sibling records its part in its own STATUS or PLAN. It
+builds on B11 ([joined_accounts.md](joined_accounts.md)): service credentials (J2), job
+credentials (J6), the site event fabric (J7) and conventions (J8).
 
-**Shared pieces** are designed and ordered in [vendor_integrations.md](vendor_integrations.md) (B17,
-D36), which wins where the two differ (its §7 lists the names it changed). Here: GH1 → VX3, GH2 and
-GH7 → VX7, GH3 → VX5, GH4 → VX4, GH5 → VX12, GH6 → VX11, GH9 → VX8 and VX9; GH8 and Sigstore are
-GitHub-only.
+**Shared pieces** are designed in [vendor_integrations.md](vendor_integrations.md) (B17, D36),
+which wins where the two differ: GH1 → VX3, GH2 and GH7 → VX7, GH3 → VX5, GH4 → VX4, GH5 → VX12,
+GH6 → VX11, GH9 → VX8 and VX9; GH8 and Sigstore are GitHub-only. The owner's live checks are in
+[docs/ops/live-checks.md](../docs/ops/live-checks.md).
 
 ## 1. Goal
 
@@ -28,7 +26,7 @@ see and revoke everything, and spend bounded by DBA grants. Typical solutions:
   request, sets a commit status or check run, dispatches a workflow, creates a release.
 - Organisations that **use GitHub membership** to decide who may approve, use or keep a credential.
 
-## 2. Owner decisions taken (2026-11-29, D21)
+## 2. Owner decisions (D21)
 
 | Question | Choice |
 |----------|--------|
@@ -37,19 +35,24 @@ see and revoke everything, and spend bounded by DBA grants. Typical solutions:
 | First phases | All four scenarios: Actions → services without secrets; GitHub events → jobs and alerts; repository/Pages → hashbin; services acting on GitHub. Order in §15. |
 | Billing and discovery | **Stripe only** for money (prepaid µ$ balances, unchanged). A free GitHub Marketplace listing for the App and Marketplace-listed Actions, for discovery only. |
 
-## 3. What exists today (survey, 2026-11-29)
+## 3. Where it stands
 
-| | DBA | hashbin.org | cronly | subetha |
-|-|-----|-------------|--------|---------|
-| GitHub sign-in | Clerk (Google, GitHub); only the Clerk user id is kept | Clerk (Google, GitHub); provider *names* kept from `external_accounts`, no GitHub id/login; linking untested (its CL10) | Clerk email + Google only | DBA OIDC first; Clerk optional, no GitHub |
-| GitHub API use | none | supplier scan lists `api.github.com/repos/.../contents` with one operator-wide `GITHUB_TOKEN` (not configured, so unauthenticated) | none; a generic `http` job with `{{secret.X}}` could call GitHub with a pasted PAT (untested; no `User-Agent` set) | none |
-| Inbound webhooks | Stripe, Clerk | Stripe, Clerk | Stripe, Clerk; `/hook/:token` bearer URL, **8 KiB** body cap, no signature check, idempotency only from `Idempotency-Key` | Stripe, Clerk, Twilio, Slack; publish **4 KiB** cap, token in query |
-| CI identity | enrollment tokens `dbae_` name "CI runners"; pre-approved `/api/v1/credentials` | — | — | — |
-| GitHub Pages | `github.io` is a shared origin in the frame (`packages/browser-sdk/frame/origins.js`), warned on approval | `github.io` shared origin; its OAuth PKCE docs show `*.github.io` redirect URIs | — | — |
-| Agent surfaces | OpenAPI, llms.txt, MCP | OpenAPI, llms.txt, MCP (B11) | OpenAPI, llms.txt, MCP | OpenAPI, llms.txt, MCP |
+Everything that needs the App is built behind off-by-default flags and has not run against real
+GitHub: `github_app` (GH1, the GH2 sign-in, GH4 routes, GH5 import, GH7), `github_directory` (GH7
+reconcile) and `github_secret_scanning` (GH8). Turning them on waits on the App registration and
+partner enrolment (D23), then the live checks.
 
-There is no GitHub App, OAuth app, installation token, `X-Hub-Signature-256` check, Actions OIDC
-exchange, repository-to-content provenance, or GitHub-aware job, transport or publisher anywhere.
+| ID | State | Left |
+|----|-------|------|
+| GH1 | Built: App on the shared `ProviderDO`, `github.com` audience, narrowed `POST /api/v1/github/token` (revoked early with the DBA credential), grant-enforcing `/api/v1/github/proxy/*path`, signed `POST /api/v1/github/webhook`, `test-utils/fakes/github.js` | Register the App (D23); live check |
+| GH2 | Built: `POST /api/v1/identities/link` with `provider: github`, linked identity records, joined view, `dba:identity:read`, `sub_github` | Live check |
+| GH3 | Built: `github` trust policies, `POST /api/v1/workload/token`, `setup-dba` in `curtcox/dba-actions` | Live run of a real workflow (live-checks §2.4) |
+| GH4 | Built: event routes `/api/v1/github/routes` to `webhook`/`subetha`/`cronly`/`hashbin`; cronly GitHub-verified triggers; subetha `/v1/ingest/github/<id>` | Live check |
+| GH5 | Partly: provenance statements, `POST /api/v1/github/import` (commit file, release asset, Gist), hashbin import sources, sync and publish back, `hashbin-publish` | Sigstore attestation verification (§9.3); approval-page GitHub Pages owner display (§9.4); live runs |
+| GH6 | Mostly: cronly `github` action, subetha `as_me` GitHub comment endpoints, hashbin Deployments/statuses | subetha issue, check-run and `repository_dispatch` deliveries (§10); live check |
+| GH7 | Built: `require.github`, `group` gates, `organization`/`membership` webhooks into `RosterDO` with offboarding, daily reconcile (`PUT /api/v1/github/directory/<installation>`) | Live check |
+| GH8 | Built: `POST /api/v1/github/secret-scanning` revokes DBA keys and forwards sibling keys ([spec/leaked-keys.md](../spec/leaked-keys.md)); hashbin, cronly and subetha revoke them | Partner enrolment (D23); checksummed `tk_`/`se_` prefixes if GitHub needs them |
+| GH9 | Partly: dev container feature (in `curtcox/dba-actions`, not yet on GHCR), DBA's `.devcontainer`, "Building with GitHub" page with the coding-agent MCP setup, `github` in site discovery, GitHub sections in every llms.txt | Publish the feature to GHCR; template repositories; `cronly-job` and `subetha-notify` Actions; Marketplace listings (D23) |
 
 ## 4. GitHub capabilities considered
 
@@ -94,9 +97,9 @@ Every GitHub surface was checked for whether it helps compose the four sites. "P
   every installation to accept them; group additions to keep that rare.
 - Private key: GitHub issues PKCS#1 PEM; convert to PKCS#8 for WebCrypto (RS256) and store as
   Worker secret `GITHUB_APP_PRIVATE_KEY`; GitHub allows two keys at once, so rotation is add →
-  deploy → delete (runbook in `docs/ops/github-app.md`). `GITHUB_APP_ID`, `GITHUB_CLIENT_ID`,
+  deploy → delete (a runbook in `docs/ops/` is still to write). `GITHUB_APP_ID`, `GITHUB_CLIENT_ID`,
   `GITHUB_CLIENT_SECRET`, `GITHUB_WEBHOOK_SECRET` likewise. None ever reaches a response or log.
-- Local mode and CI use `test-utils/fake-github.js` (§14); no test talks to github.com.
+- Local mode and CI use `test-utils/fakes/github.js` (§14); no test talks to github.com.
 
 ### 5.2 Installations and accounts
 
@@ -104,7 +107,7 @@ Every GitHub surface was checked for whether it helps compose the four sites. "P
   the code for a user token, confirms through `GET /user/installations` that this GitHub user can
   see the installation, and records it on the user's DBA account. An installation id in a URL alone
   never proves anything.
-- New `GitHubDO` (one per `github_host` + installation id) holds: the target (user or org, by
+- The shared `ProviderDO` (one per `github_host` + installation id) holds: the target (user or org, by
   numeric id), the repositories selected (from `installation_repositories` events), suspended or
   not, and the DBA accounts that may use it. An org installation may be shared by several DBA
   accounts; each must be an org member with the App authorised (checked at use, §11).
@@ -159,7 +162,7 @@ GitHub installation tokens can be narrowed to chosen repositories and a subset o
    granted repositories and permissions, and returns it with `expires_at`. Refused (403
    `github_grant_too_narrow_for_token`) when the grant has `ref`/`path`/`workflow`/`environment`
    resources, because the token could exceed them. Suitable for git clients, `gh`, Octokit.
-   DBA keeps the token encrypted in `GitHubDO` until it expires, only so that revoking the DBA
+   DBA keeps the token encrypted in `ProviderDO` until it expires, only so that revoking the DBA
    credential can revoke it early (`DELETE /installation/token`); otherwise revocation would leave
    up to an hour.
 2. **Proxy** — `ANY /api/v1/github/proxy/<github api path>` (and `POST …/graphql`): DBA evaluates
@@ -168,7 +171,7 @@ GitHub installation tokens can be narrowed to chosen repositories and a subset o
    hands out, and returns GitHub's response with DBA cost headers. The default for jobs, pages and
    agents, and the only option for fine-grained grants.
 
-Both are billable (D22): reserve before the call, charge after, `?dry_run=1`. A GitHub error is
+Both are billable (D37 `provider_token`, `provider_proxy`): reserve before the call, charge after, `?dry_run=1`. A GitHub error is
 passed through as `{ error, code: "github_<status>", github: { status, message, documentation_url } }`.
 
 ### 6.3 User tokens
@@ -184,8 +187,8 @@ automated in GitHub.
 
 ### 7.1 Trust policies
 
-A DBA account adds a **GitHub trust policy** (dashboard, API `POST /api/v1/github/trust-policies`,
-CLI `dba github trust add`), like trusted publishing on npm and PyPI:
+A DBA account adds a **GitHub trust policy** (dashboard or API
+`POST /api/v1/workload/trust-policies`, kind `github`), like trusted publishing on npm and PyPI:
 
 ```json
 {
@@ -232,8 +235,8 @@ the ids from the public API once.
    accept workflow calls; their audit logs show the `wl.github` fields.
 
 Workload credentials are not listed as devices and create no subetha device rent (same rule as
-service tokens, J1/J2). They are charged to the policy owner's DBA balance at the `issue` price (or
-a cheaper `workload_issue`, D22), and the policy's budget is enforced per site through each grant's
+service tokens, J1/J2). They are charged to the policy owner's DBA balance at the D37
+`workload_exchange` price, and the policy's budget is enforced per site through each grant's
 `limits.spend_usd_per_month`, like J5 manifests.
 
 ### 7.3 Abuse cases the exchange must refuse
@@ -256,8 +259,8 @@ docs tell users to pin by commit SHA):
   `setup-dba`, each documented with a CI-executed sample against the local stack (§14).
 - Each step writes a job summary with what it did and what it cost.
 
-`dba github oidc` is also a CLI command, so GitLab or other OIDC CIs can be added later with only a
-new issuer type.
+`dba workload token` does the same from the CLI, so GitLab or other OIDC CIs can be added later
+with only a new issuer type.
 
 ## 8. GitHub events → jobs and notifications (GH4)
 
@@ -266,7 +269,7 @@ new issuer type.
 `POST /api/v1/github/webhook` (PUBLIC, raw body):
 
 1. Verify `X-Hub-Signature-256` (HMAC-SHA256, constant-time) before parsing; reject unsigned.
-2. Deduplicate on `X-GitHub-Delivery` (24 h in `GitHubDO`). GitHub does not redeliver on its own,
+2. Deduplicate on `X-GitHub-Delivery` (24 h in `ProviderDO`). GitHub does not redeliver on its own,
    so DBA answers 2xx fast and does the work from an alarm/queue.
 3. Find the installation and its DBA accounts. Only accounts that created a **GitHub event route**
    receive anything; events with no route are dropped after the signature check and the cheapest
@@ -282,8 +285,8 @@ new issuer type.
 **GitHub event routes** (dashboard, API `POST /api/v1/github/routes`): repository (or all of an
 installation), event types, filters (branch glob, conclusion, label, author association), and one
 or more destinations: a subetha topic (published with the J7 events service credential), a cronly
-trigger (a job's trigger, invoked with a DBA-signed request, see §8.3), or a webhook URL (signed
-`site-event+jwt`). Each delivery is billable (`github_event`, D22) from the route owner's DBA
+trigger (a job's trigger, invoked with a DBA-signed request, see §8.3), a hashbin import sync, or a
+webhook URL (signed `site-event+jwt`). Each delivery is billable (`provider_event`, D37) from the route owner's DBA
 balance; the destination then charges as usual (subetha publish, cronly run).
 
 ### 8.2 Direct repository webhooks (no App)
@@ -396,9 +399,9 @@ visible on DBA and revocable in one place.
 
 - Grant requirement `require.github: { org_id, team_slug?, role? }`: the credential is only usable
   while its owner's linked GitHub user is a member (or holds the role). Checked online at
-  `/authorize` and by periodic confirmation (B7 `confirm`), from a membership cache in `GitHubDO`
-  kept fresh by `organization.member_removed`, `membership.removed` and `team.*` events (needs the
-  org to install the App with members read). Offline verifiers see the requirement and must deny
+  `/authorize` and by periodic confirmation (B7 `confirm`), from a membership cache in `RosterDO`
+  kept fresh by `organization.member_removed`, `membership.removed` and `team.*` events and a daily
+  reconcile (needs the org to install the App with members read). Offline verifiers see the requirement and must deny
   unless a fresh confirmation token is presented, as for `confirm` today.
 - **Offboarding**: when a member is removed, DBA revokes (or un-confirms, per policy) every
   credential with that requirement for that user, and notifies the org's chosen subetha topic.
@@ -412,9 +415,10 @@ visible on DBA and revocable in one place.
 ## 12. Leaked keys: secret scanning partner programme (GH8)
 
 All four sites issue recognisable keys: `dbak_`, `dbae_`, `dbag_` (DBA), `hbk_`/`hba_`
-(hashbin), `crk_`, `tk_` (cronly), `se_` (subetha). Built 2026-12-03 as below, with the notice to
-the siblings specified in [spec/leaked-keys.md](../spec/leaked-keys.md). Join GitHub's secret scanning partner programme
-(ops, D23) with one endpoint at DBA, `POST /api/v1/github/secret-scanning`, that:
+(hashbin), `crk_`, `tk_` (cronly), `se_` (subetha). DBA's endpoint
+`POST /api/v1/github/secret-scanning` (the notice to the siblings is
+[spec/leaked-keys.md](../spec/leaked-keys.md)) waits only on enrolment in GitHub's partner
+programme (ops, D23). It:
 
 1. verifies GitHub's ECDSA signature (`Github-Public-Key-Identifier`/`-Signature`, keys from
    `api.github.com/meta/public_keys/secret_scanning`, cached);
@@ -430,7 +434,7 @@ enrolling. Push protection then blocks commits of these keys for everyone. Costs
 
 ## 13. Developer surfaces on GitHub (GH9)
 
-- **Dev containers / Codespaces**: a dev container feature `ghcr.io/devicebasedauth/features/dba`
+- **Dev containers / Codespaces**: a dev container feature (`ghcr.io/curtcox/dba-actions/dba`)
   installs the CLI; Codespaces have no OIDC, so the docs show enrolling the codespace as a device
   (approval link, `--key-store file`, short lifetime) and revoking it when the codespace is deleted.
   `scripts/dev-joined.mjs` (J9) gets a `.devcontainer` so the four-site local stack runs in one.
@@ -441,17 +445,15 @@ enrolling. Push protection then blocks commits of these keys for everyone. Costs
   `…/template-release-pipeline`) that wire §7, §8 and §9 together, each exercised by CI.
 - **Docs**: a "Building with GitHub" page on DBA and a section in every site's llms.txt; the
   discovery document (J8 `/.well-known/dba-sites.json`) gains `github: { app_slug, install_url,
-  oidc_audience, actions_repo }` (built 2026-12-03 on DBA's entry; `app_slug` is `GITHUB_APP_SLUG`).
-- **Built 2026-12-03:** the feature at `curtcox/dba-actions` `features/src/dba` (published name
-  `ghcr.io/curtcox/dba-actions/dba` once pushed to GHCR, rather than `ghcr.io/devicebasedauth/…`,
-  which needs a GitHub organisation), DBA's `.devcontainer`, `frontend/docs/github.html` with the
-  coding-agent MCP configuration (an agent key in the `copilot` environment; agent keys carry
-  actions and a monthly cap, not per-repository resources), and a GitHub section in each sibling's
-  llms.txt. Templates are still to do.
+  oidc_audience, actions_repo }` (`app_slug` is `GITHUB_APP_SLUG`).
+- As built: the feature lives at `curtcox/dba-actions` `features/src/dba` and will publish as
+  `ghcr.io/curtcox/dba-actions/dba` (`ghcr.io/devicebasedauth/…` needs a GitHub organisation); the
+  coding-agent configuration in `frontend/docs/github.html` uses an agent key in the `copilot`
+  environment (agent keys carry actions and a monthly cap, not per-repository resources).
 
 ## 14. Testing and local development
 
-- `test-utils/fake-github.js`: an in-process fake of the API surface used (App JWT check,
+- `test-utils/fakes/github.js`: an in-process fake of the API surface used (App JWT check,
   installation tokens with repository/permission narrowing and expiry, the endpoints in §6/§9/§10,
   rate-limit headers, GraphQL allow-list), an OIDC issuer with its own JWKS producing Actions-shaped
   tokens, signed webhook deliveries, and secret-scanning requests. Siblings vendor or import it.
@@ -469,36 +471,30 @@ enrolling. Push protection then blocks commits of these keys for everyone. Costs
 
 | ID | Phase | Repos | Depends on |
 |----|-------|-------|------------|
-| GH1 | App registration, `GitHubDO`, installations, `github.com` audience and grant resources, token handout and proxy, rate limits, fake GitHub (§5, §6, §14) | DBA | D23 (ops), D22 prices |
+| GH1 | App registration, `ProviderDO`, installations, `github.com` audience and grant resources, token handout and proxy, rate limits, fake GitHub (§5, §6, §14) | DBA | D23 (ops) |
 | GH2 | GitHub identity linking; joined view `github`; `dba:identity:read`; optional `sub_github` (§11.1) | DBA, then siblings show it | GH1, J3 |
 | GH3 | Actions OIDC trust policies, workload credentials, `setup-dba` (§7) | DBA, `curtcox/dba-actions` | — (does not need the App) |
 | GH4 | Webhook ingestion, event routes, site events to subetha/cronly; direct-webhook verification in cronly and subetha (§8) | all four | GH1; J7 envelope; §8.2 has no dependency |
 | GH5 | hashbin import/publish with provenance, sync routes, attestations, Pages guidance (§9) | hashbin, DBA docs | GH3 (Actions path), GH1 (import path) |
 | GH6 | cronly `github` action, subetha GitHub transport, hashbin deployments/statuses (§10) | cronly, subetha, hashbin | GH1, J6 |
-| GH7 | Org/team requirements, offboarding, `group` gate (§11.2); daily membership reconcile beside the webhooks (built 2026-12-03, `directory-github.js`) | DBA | GH2 |
+| GH7 | Org/team requirements, offboarding, `group` gate, daily membership reconcile (§11.2) | DBA | GH2 |
 | GH8 | Secret scanning partner endpoint and per-site leaked-key routes (§12) | all four | D23 enrolment |
 | GH9 | Dev container feature, agent configuration, template repositories, docs, discovery, Marketplace listings (§13) | DBA, actions repo | GH3–GH6 |
 
-Start GH3 and §8.2 first: they need no App and deliver the first two scenarios. GH1 runs in
-parallel (registration is ops). Record progress in STATUS B12 here and in each sibling's own
-STATUS (hashbin, cronly) or PLAN.md (subetha), referencing these IDs.
+Progress is recorded in STATUS B12 and in each sibling's own STATUS (hashbin, cronly) or PLAN.md
+(subetha), referencing these IDs.
 
-## 16. Cost and pricing (D22)
+## 16. Cost and pricing (D37)
 
-New billable operations, each priced by the floor rule (`price × 0.92 ≥ 1.5 × worst-case cost`)
-with counts in `OPERATIONS` and `src/cost-counts.test.js`: `github_token` (RS256 App JWT, one
-GitHub subrequest, encrypted token write), `github_proxy` (grant check, one subrequest, response up
-to a size cap, larger responses priced per started MiB), `github_event` (per routed delivery: DO
-reads, one signed event, one publish), `workload_issue` (OIDC verification with cached JWKS,
-issuance), `github_trust_policy` (create/update), `github_link`. Unrouted webhook deliveries and
-secret-scanning requests are operator costs: they are bounded (signature check before any storage,
-one DO read), monitored by the cost monitor, and the App can be uninstalled from abusive
-installations. GitHub's API itself is free, so prices cover only Workers, DO and R2 costs.
+GitHub's API is free, so prices cover only Workers, DO and R2. The operations are members of the
+D37 families ([vendor_integrations.md](vendor_integrations.md) §6): `provider_token`,
+`provider_proxy`, `provider_event`, `workload_exchange` and `trust_change`, with counts in
+`OPERATIONS` and `src/cost-counts.test.js`. Unrouted webhook deliveries and secret-scanning
+requests are operator costs: bounded (signature check before any storage, one DO read) and watched
+by the cost monitor; the App can be uninstalled from abusive installations.
 
 ## 17. Open decisions and later ideas
 
-- **D22 — prices** for §16 (owner/code), folded into **D37**: one price per operation family
-  ([vendor_integrations.md](vendor_integrations.md) §6). Nothing billable ships before it.
 - **D23 — App and programme enrolment, Terms and Privacy** (ops/legal): App name and owning org;
   the permission set; Marketplace listing (free) and its developer agreement; secret scanning
   partner enrolment; Terms/Privacy text for storing GitHub ids, logins, membership caches and
@@ -507,4 +503,4 @@ installations. GitHub's API itself is free, so prices cover only Workers, DO and
 - Later: GitHub Enterprise Server and GHE.com (per-host Apps); answering DBA gates from pull
   request comments or check run buttons; a user's GitHub-registered SSH/GPG signing key as an extra
   gate; GitLab/other OIDC issuers in trust policies; a combined GitHub activity panel on the Sites
-  page once events exist.
+  page.

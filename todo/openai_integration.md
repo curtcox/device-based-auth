@@ -1,25 +1,18 @@
 # OpenAI, ChatGPT and Codex in composite solutions — plan
 
-Status: **not started** (STATUS B14; decisions D27–D29). Written 2026-11-29 to be picked up cold.
-It spans the same four repos as [joined_accounts.md](joined_accounts.md) (B11),
-[github_integration.md](github_integration.md) (B12) and
-[anthropic_integration.md](anthropic_integration.md) (B13): this one (devicebasedauth.org, "DBA"),
-`hashbin.org`, `cronly` and `subetha`, checked out side by side. Each sibling records its part in
-its own STATUS/PLAN; this file is the shared design and order. It builds on B11 (service
-credentials J2, app manifests J5, job credentials J6, event fabric J7, conventions J8) and
-**reuses most of B13's machinery** (§5): the authorization server work, connector records, the
-gateway connector, the plugin source, agent keys, the workload issuer and the broker core. It
-changes none of their decisions; §5 lists the small changes it asks of B13.
+STATUS B14; decisions D27 and D29 (prices: D37). It spans DBA, `hashbin.org`, `cronly` and
+`subetha`, checked out side by side; each sibling records its part in its own STATUS or PLAN. It
+builds on B11 ([joined_accounts.md](joined_accounts.md): J2, J5, J6, J7, J8) and **reuses most of
+[anthropic_integration.md](anthropic_integration.md)'s machinery** (B13, §5 here).
 
-Facts about OpenAI products were checked against OpenAI's documentation on 2026-11-29
-(developers.openai.com, which platform.openai.com/docs now redirects to; learn.chatgpt.com, which
-the Codex docs redirect to; help.openai.com; openai.com/policies). OpenAI reorganised its developer
-surface during 2026 and several items are **beta** (β) or **unverified** (marked); re-check each
-before building the phase that uses it.
+**Shared pieces** are designed in [vendor_integrations.md](vendor_integrations.md) (B17, D36),
+which wins where the two differ; the §5 table names the combined ID for each shared row. Almost
+all of this plan was built as those shared pieces, so [vendor_integrations.md](vendor_integrations.md) §9 holds the detail.
+The owner's live checks are in [docs/ops/live-checks.md](../docs/ops/live-checks.md).
 
-**Shared pieces** are designed and ordered in [vendor_integrations.md](vendor_integrations.md) (B17,
-D36), which wins where the two differ (its §7 lists the names it changed). Here, the §5 table
-names the combined ID for each shared row.
+OpenAI product facts were last checked on 2026-11-29 (developers.openai.com, learn.chatgpt.com,
+help.openai.com); several are **beta** (β) or **unverified** (marked). Re-check one before relying
+on it.
 
 ## 1. Goal
 
@@ -46,7 +39,7 @@ scenarios as B13, in OpenAI's terms:
    ChatGPT Sites can be republished on hashbin with provenance and the sites' capabilities;
    hashbin apps gain OpenAI features (voice, images) without holding an OpenAI key.
 
-## 2. Owner decisions taken (2026-11-29, D27)
+## 2. Owner decisions (D27)
 
 | Question | Choice |
 |----------|--------|
@@ -56,16 +49,27 @@ scenarios as B13, in OpenAI's terms:
 | ChatGPT plan usage (Sign in with ChatGPT tokens that spend a user's plan allowance) | **Local tools only.** Only code running on the user's own machine and under their control may use it, as OpenAI's terms require: the `dba` CLI, and hashbin's browser-side AI host if OpenAI admits it to the trial. Our servers never receive, store or proxy ChatGPT plan tokens. |
 | First phases | All five scenarios, in the order of §16. |
 
-## 3. What exists today (survey, 2026-11-29)
+## 3. Where it stands
 
-| | DBA | hashbin.org | cronly | subetha |
-|-|-----|-------------|--------|---------|
-| OpenAI API use | none | `ai.hashbin.page` AI credential host (B19): browser-side bring-your-own-key routes `openai`, `openrouter`, `anthropic`, `gemini`; keys never reach editor origins; entries are immutable and pin `openai:gpt-4.1-mini-2025-04-14`, `gpt-4.1-2025-04-14` and `gpt-4o-mini-2024-07-18`, which **OpenAI retires on 2027-01-14** | none (prose features use Anthropic with the operator key, 503 in production) | none |
-| MCP OAuth readiness for ChatGPT | metadata with `authorization_response_iss_parameter_supported: true` and `iss` on success *and* error redirects (RFC 9207, which ChatGPT checks), PKCE S256, DCR, `scopes_supported` = `openid profile device` + DBA scopes (no `email`, so ChatGPT will not ask for `openid email profile`); no CIMD, no ChatGPT redirect URIs, no `offline_access` | no OAuth discovery | no OAuth discovery | discovery points at Clerk, empty in production |
-| Tool annotations | not all three hints set explicitly (OpenAI's listing rules require it) | — | — | — |
-| Standard Webhooks ingest, MCP Events, Web Bot Auth | none | none | none | none |
+Built in DBA and the siblings, proved against fakes and on the joined local stack (including
+ChatGPT's signed client assertions), but **not yet used with a real ChatGPT or Codex client or
+OpenAI organization**. Flags: `openai_wif` (OA6 links; custom issuers need OpenAI support, D29),
+`chatgpt_mtls` with `CHATGPT_MTLS_CA` (OA1), `operator_payers` (operator-paid OpenAI, OA7).
 
-No site uses ChatGPT, Codex, OpenAI webhooks, WIF or Sign in with ChatGPT.
+| ID | State | Left |
+|----|-------|------|
+| OA1 | Built: ChatGPT and Codex known clients (CIMD, `private_key_jwt` binding stable refresh tokens), `offline_access`, `cnf.ca` mTLS binding behind `chatgpt_mtls` | Live check; whether Workers see ChatGPT's client certificate (§6.3) |
+| OA2 | Mostly: connector tokens on every site's `/mcp`, explicit hints, `securitySchemes` | `_meta["mcp/www_authenticate"]` on tool errors; live check |
+| OA3 | Built: ChatGPT/Codex plugin build (validated offline), skills uploadable with `scripts/publish-skills.mjs --provider openai`, Codex CLI and `AGENTS.md` recipes, workspace admin guide | Directory submission (D29) |
+| OA4 | Partly: MCP Events on the gateway (`events/subscribe`, Standard Webhooks challenge, ≤ 256 KiB deliveries, cancelled with the connector) | subetha's MCP server advertising events; live check from ChatGPT |
+| OA5 | Partly: Responses API, Codex cloud and Codex CLI recipes, agent keys | Agents API sessions (re-check the API first, §9.2); live run in Codex cloud |
+| OA6 | Built: OpenAI links with probes (behind `openai_wif`) | Issuer enablement by OpenAI (D29); live check (live-checks §2.3) |
+| OA7 | Built: `POST /api/v1/openai/responses` (incl. background), Realtime client secrets, operator payer with moderation first | Live checks |
+| OA8 | Mostly: `POST /api/v1/openai/moderations`, cronly `ai` action, subetha transforms and topic moderation, hashbin publish steps and dispute triage | Batch, transcripts and vector-store sync (§11.4); live runs |
+| OA9 | Mostly: subetha `/v1/ingest/openai/<id>` (pasted secret), link spend rows, local `dba openai usage` | DBA registering webhook endpoints by API (§12.1) |
+| OA10 | Mostly: `require.openai_org`, `require.chatgpt_workspace`, Web Bot Auth, agent-browser refusals and the $50/day agent deposit cap on all four sites | Sign in with ChatGPT identity link (D29) |
+| OA11 | Partly: `chatgpt.*`/`codex` provenance sources, ChatGPT/MCP Apps in `dba enhance-check`, Realtime secrets for the frame | Reverse mode (hashbin page as MCP App, §14.2); `dba openai login` (§14.4); hashbin's AI host must drop GPT-4.1/GPT-4o before **2027-01-14** (hashbin's own STATUS) |
+| OA12 | Built: fakes, vectors and joined-stack proofs alongside each phase | The live checks above |
 
 ## 4. OpenAI capabilities considered
 
@@ -160,13 +164,6 @@ neutral, in the earlier of the two phases that needs it:
 | Standard Webhooks ingest in subetha | AN9 → VX4 | `/v1/ingest/openai/<id>`, registration by API (§12.1) |
 | Provenance statements on hashbin | AN11 (and GH5) → VX12 | "made with ChatGPT" source kinds (§14) |
 | Fakes and vectors | AN12 → VX14 | OpenAI fakes (§15) |
-
-Changes this asks of B13 (made in `anthropic_integration.md` in the same commit as this plan):
-links are keyed by provider and verified with a negative probe; the broker core is shared and also
-accepts a WIF link as a payer for Claude messages, which is also the route for users who need
-ZDR; the subetha webhook ingest is provider-neutral; the shared plugin stays hook-free so it can be
-listed in OpenAI's directory; and the MCP Events adapter (§8) serves Claude too once Claude
-supports it.
 
 ## 6. ChatGPT and Codex as OAuth clients (OA1)
 
@@ -273,7 +270,7 @@ message, a DBA credential was revoked):
   `webhook-timestamp`, `webhook-signature`, `X-MCP-Subscription-Id`), one event per request,
   ≤ 256 KiB (larger events carry a reference the client fetches with a tool), retried with
   backoff, replayable from a cursor, refreshed before `refreshBefore` or expired.
-- Each delivery is a priced subetha operation charged to the subscriber's balance (D28) under the
+- Each delivery is a priced subetha operation charged to the subscriber's balance (D37) under the
   connector record's spend cap; revoking the connector cancels its subscriptions.
 - Event payloads are untrusted data for the model; they carry ids and summaries, not page bodies.
 
@@ -534,40 +531,27 @@ server in a test Business workspace, `codex mcp login`, a link in a test OpenAI 
 | OA4 | MCP Events adapter on the gateway and subetha (§8) | subetha, DBA | OA2, J7 |
 | OA5 | Agents: Responses sample, Agents API, CI recipe, Codex cloud network secrets (§9) | DBA, CLI | OA1, AN5 |
 | OA6 | Provider-keyed links, OpenAI links, negative probe (§10) | DBA | AN6; D29 for issuer enablement |
-| OA7 | OpenAI adapter on the shared broker, `openai:*` grants, keyless operator access, hygiene (§11.1–11.3) | DBA | OA6, AN7 core; **D28**, D29 |
+| OA7 | OpenAI adapter on the shared broker, `openai:*` grants, keyless operator access, hygiene (§11.1–11.3) | DBA | OA6, AN7 core; D29 |
 | OA8 | Site features: cronly `ai` action, background, sessions, Batch; subetha transforms/moderation/transcripts; hashbin steps/moderation/vector sync (§11.4) | cronly, subetha, hashbin | OA7, J6 |
 | OA9 | OpenAI webhooks into subetha; OpenAI row in the joined view; `dba openai usage` (§12) | subetha, DBA | OA6, AN9 ingest |
 | OA10 | ChatGPT identity link, `require.openai_org`, `require.chatgpt_workspace`, Web Bot Auth and agent rules, agent deposits (§13) | all four | OA1, OA6; D29 for Sign in with ChatGPT |
 | OA11 | ChatGPT sources in import/provenance/enhance, Realtime secrets via the frame, local plan usage (§14) | hashbin, DBA, CLI | AN11, OA7 |
 | OA12 | Fakes, vectors, local stack, live checks (§15) | DBA | alongside each phase |
 
-**Start with** AN1 → OA1 → AN2/OA2 together (one pass over each site's MCP server serves both
-providers), then AN3 + OA3. AN6/OA6 and the shared broker core can start in parallel; OA7 waits on
-D28 and D29. Record progress in STATUS B14 here and in each sibling's STATUS or PLAN.md. hashbin's
-AI host model refresh (§14.4) is due before 2027-01-14 regardless of this plan.
+Progress is recorded in STATUS B14 (and B17 for the shared pieces) and in each sibling's STATUS or
+PLAN.md. hashbin's AI host model refresh (§14.4) is due before 2027-01-14 regardless of this plan.
 
-## 17. Cost and pricing (D28)
+## 17. Cost and pricing (D37)
 
-New billable operations, each priced by the floor rule (`price × 0.92 ≥ 1.5 × worst-case cost`)
-with counts in `OPERATIONS` and `src/cost-counts.test.js`; `connector_token` and `gateway_call`
-are B13's (D25) and serve both providers:
-
-- `openai_link_token` (workload JWT, one exchange, cache write) and the weekly probe (an operator
-  cost bounded per link, or folded into the link's monthly fee — decide in D28).
-- `openai_broker` fee per call, charged in µ$ even on a link. Operator-paid usage: the same formula
-  as cronly's prose policy, `ceil(1.64 × list cost) + fixed`, against OpenAI's current prices
-  (including the 10 % residency uplift if the operator project is regional) and the moderation
-  pre-check's Worker cost.
-- `realtime_secret` (reservation by `max_session_seconds` × the model's audio rate when
-  operator-paid).
-- subetha `mcp_event_delivery` and `openai_webhook_ingest` per delivery; hashbin vector-store sync
-  per page; subetha moderation per message.
-- No ChatGPT-specific surcharge: every price is the same whichever client calls (listing rule).
+The operations are members of the D37 families ([vendor_integrations.md](vendor_integrations.md)
+§6), shared with B13: `connector_token`, `gateway_call`, `link_token`, `broker_fee` (charged on
+every payer), operator-paid tokens at `ceil(1.64 × list cost) + fixed` plus the moderation
+pre-check, `realtime_secret`, moderation per message, subetha `ingest_delivery` and
+`mcp_event_delivery`, hashbin `import`; counts in `OPERATIONS` and `src/cost-counts.test.js`.
+Link probes are a bounded operator cost.
 
 ## 18. Open decisions and later ideas
 
-- **D28 — prices** for §17 (owner/code), folded into **D37**: one price per operation family
-  ([vendor_integrations.md](vendor_integrations.md) §6). Nothing billable ships before it.
 - **D29 — OpenAI registrations and terms** (ops/legal): the operator's OpenAI organization and a
   project with a hard spend limit; WIF enablement of `https://devicebasedauth.org/workload` as a
   custom issuer (support request; confirm ES256 or add RS256); Plugin Directory submission
@@ -581,7 +565,6 @@ are B13's (D25) and serve both providers:
   Sites, WIF custom issuers and mTLS validation on Workers are each behind a feature flag with a
   fallback (OAuth without mTLS binding, µ$ instead of a link, cronly instead of event-triggered
   tasks), so a change on OpenAI's side degrades rather than breaks a solution.
-- Later: ChatKit for hashbin
-  apps if a JavaScript server path appears; embeddings-based hashbin search; subetha voice calls
+- Later: ChatKit for hashbin apps if a JavaScript server path appears; embeddings-based hashbin search; subetha voice calls
   through Realtime SIP; gpt-oss on Workers AI as a cheaper µ$ fallback (check current
   availability); a Codex `@codex review` rule pack for repositories that use the sites.

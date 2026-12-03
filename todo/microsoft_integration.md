@@ -1,27 +1,21 @@
 # Microsoft 365, Teams, SharePoint, Copilot and Azure in composite solutions — plan
 
-Status: **not started** (STATUS B15; decisions D30–D32). Written 2026-11-29 to be picked up cold.
-It spans the same four repos as [joined_accounts.md](joined_accounts.md) (B11),
-[github_integration.md](github_integration.md) (B12),
-[anthropic_integration.md](anthropic_integration.md) (B13) and
-[openai_integration.md](openai_integration.md) (B14): this one (devicebasedauth.org, "DBA"),
-`hashbin.org`, `cronly` and `subetha`, checked out side by side. Each sibling records its part in
-its own STATUS/PLAN; this file is the shared design and order. Microsoft is both a **data
-platform** (like GitHub: an operator app, grants, a proxy, events, identity) and an **AI client and
-model host** (like Anthropic and OpenAI: connectors, a plugin build, workload links, the broker).
-So this plan reuses B12's App pattern and B13/B14's shared pieces (§5), and changes none of their
-decisions; §5 lists the small changes it asks of B13 and B14.
-[google_integration.md](google_integration.md) (B16) mirrors this plan section by section and
-shares its data-platform core and an SSF receiver with it (§5).
+STATUS B15; decisions D30 and D32 (prices: D37). It spans DBA, `hashbin.org`, `cronly` and
+`subetha`, checked out side by side; each sibling records its part in its own STATUS or PLAN.
+Microsoft is both a **data platform** (as GitHub, [github_integration.md](github_integration.md):
+an operator app, grants, a proxy, events, identity) and an **AI client and model host** (as
+[anthropic_integration.md](anthropic_integration.md) and
+[openai_integration.md](openai_integration.md): connectors, a plugin build, workload links, the
+broker), so it reuses their pieces (§5). [google_integration.md](google_integration.md) (B16)
+mirrors this plan section by section.
 
-Facts about Microsoft products were checked against Microsoft Learn, the Microsoft 365 developer
-blog, Tech Community and Message Center on 2026-11-29. Many are **preview** (β) or
-**unverified** (marked); re-check each before building the phase that uses it. Microsoft renamed
-and retired a great deal in 2025–2026 (§4.11).
+**Shared pieces** are designed in [vendor_integrations.md](vendor_integrations.md) (B17, D36),
+which wins where the two differ; the §5 table names the combined ID for each shared row. The
+owner's live checks are in [docs/ops/live-checks.md](../docs/ops/live-checks.md).
 
-**Shared pieces** are designed and ordered in [vendor_integrations.md](vendor_integrations.md) (B17,
-D36), which wins where the two differ (its §7 lists the names it changed). Here, the §5 table
-names the combined ID for each shared row.
+Microsoft product facts were last checked on 2026-11-29 (Microsoft Learn, the Microsoft 365
+developer blog, Tech Community, Message Center); many are **preview** (β) or **unverified**
+(marked). Re-check one before relying on it; §4.11 lists what Microsoft retired.
 
 ## 1. Goal
 
@@ -52,7 +46,7 @@ everything, and spend bounded by DBA grants. Typical solutions:
 7. **Office documents and SharePoint pages get more capabilities**: published on hashbin with
    provenance, kept alive by cronly, and hashbin pages shown back inside Teams and SharePoint.
 
-## 2. Owner decisions taken (2026-11-29, D30)
+## 2. Owner decisions (D30)
 
 | Question | Choice |
 |----------|--------|
@@ -63,18 +57,29 @@ everything, and spend bounded by DBA grants. Typical solutions:
 | Money | **Stripe only** (prepaid µ$ balances, unchanged); a free, list-only Microsoft Marketplace listing for discovery. |
 | Identity | **A linked identity on the DBA hub**, as GitHub (D21), Claude (D24) and ChatGPT (D27) are. Sign-in to DBA itself stays Clerk/DBA; Clerk's Microsoft sign-in is a sign-in method, not a link. |
 
-## 3. What exists today (survey, 2026-11-29)
+## 3. Where it stands
 
-| | DBA | hashbin.org | cronly | subetha |
-|-|-----|-------------|--------|---------|
-| Microsoft sign-in | Clerk (Google, GitHub) | Clerk supports Microsoft but it is **not enabled**; a Microsoft icon exists in `frontend/js/auth.js` | Clerk email + Google | DBA OIDC; Clerk optional |
-| Graph / Microsoft API use | none | none | none; an `http` job with `{{secret.X}}` could call Graph with a pasted token (untested) | none |
-| Chat transports | — | — | — | Slack (`slack`: OAuth install, bot scopes, channel ↔ topic binding, inbound events) — the model for a Teams transport; email, SMS, voice, WhatsApp, push |
-| Windows | TPM 2.0 attestation (Platform Crypto Provider, Microsoft TPM root pinned, S13); `tpm` key protection | — | — | — |
-| Authorization server for Microsoft clients | S12 OAuth: stateless DCR issues **public** clients only (`dbamcp_`), no client secrets, no manual client registration, no Microsoft redirects | own OAuth, no DCR | none | Clerk, empty in production |
-| OpenAPI | yes | none | yes | yes |
+Built pieces have not run against real Microsoft services. Flags: `microsoft_operator_app` (MS1
+and everything on it; needs publisher verification, D32), `entra_workloads` (MS10; needs the
+operator app's API registration), `entra_directory` (Entra group sync on MS2 links),
+`entra_flexible_fic` (preview, not offered). Azure links (MS2) need no registration.
 
-No site uses Entra, Graph, Teams, SharePoint, Copilot, Power Platform or Azure.
+| ID | State | Left |
+|----|-------|------|
+| MS1 | Built: operator Entra app adapter on the shared `ProviderDO`, `graph.microsoft.com` audience, `work`/`personal` accounts, `POST /api/v1/microsoft/token`, grant-enforcing `/api/v1/microsoft/proxy/*path`, `test-utils/fakes/graph.js` | Registration and publisher verification (D32); live check |
+| MS2 | Built: RS256 workload key, Azure links (`graph`, `foundry`, `management`), daily Entra group sync (`PUT /api/v1/microsoft/directory/<link>`) | Live checks (live-checks §2.2, §2.2a) |
+| MS3 | Partly: Entra sign-in link (`POST /api/v1/identities/link`), `require.entra`, `group` gates | Graph membership adapter on the operator app (§12.2); live check of the sign-in |
+| MS4 | Built: Graph change-notification routes (`/api/v1/microsoft/routes`) with lifecycle, renewal and delta catch-up; `event_grid` destination; subetha `azure` ingest | Live checks, including a real Event Grid partner topic |
+| MS5 | Built: cronly `microsoft` actions; subetha `as_me` Outlook mail | Live check |
+| MS6 | Partly: subetha Teams `webhook` (Workflows) mode and `as_me` channel posts | Teams app, activity feed and bot spike (§11.2); store listing (D32) |
+| MS7 | Partly: confidential and registered clients, Entra SSO exchange, Microsoft 365 app package (declarative agent with all five shared skills, validated locally) | Authenticated package validation, Agent 365 and Agent Store listing (D32); Copilot connector for hashbin (§10.4) |
+| MS8 | Built: Power Platform MCP connectors for the gateway, DBA and each site | Certification (D32); live flow |
+| MS9 | Not started: Office add-in, SPFx web parts (§14) | All |
+| MS10 | Built: Entra workload trust policies (behind `entra_workloads`), `dba workload token --source azure`, Foundry agent recipe | Live check |
+| MS11 | Built: Foundry broker adapter (Claude, Azure OpenAI) on Azure links, `GET /api/v1/azure/usage` | Live check (§2.2) |
+| MS12 | Not started: External MFA provider, winget, Windows agent registry (§12.4–12.5) | All |
+| MS13 | Partly: `POST /api/v1/microsoft/import` (drive item at its eTag, worksheet as CSV) with provenance; hashbin import sources, sync and publish back | Living workbooks (§15); live check |
+| MS14 | Built: fakes, vectors and joined-stack proofs alongside each phase | The live checks above |
 
 ## 4. Microsoft capabilities considered
 
@@ -200,7 +205,7 @@ Access custom controls (2026-09-30); Azure AD B2C sales (2025-05-01); Fluid Rela
 
 | Piece | Built in → combined ID | Microsoft adds |
 |-------|----------|----------------|
-| Operator app, audience, token handout and grant-enforcing proxy | GH1 (pattern) → VX3 | `graph.microsoft.com` audience, `MicrosoftDO` per tenant (§6–7), on the provider-neutral data-platform core (token store, proxy checks, routes, event queue, renewals) shared with B16's GO1 |
+| Operator app, audience, token handout and grant-enforcing proxy | GH1 (pattern) → VX3 | `graph.microsoft.com` audience, a `ProviderDO` per tenant (§6–7), on the provider-neutral data-platform core (token store, proxy checks, routes, event queue, renewals) shared with B16's GO1 |
 | Authorization server for AI clients, connector records | AN1/OA1 → VX6 | **Confidential clients**: DCR that returns a client secret when asked (declarative agents), and manually registered clients (Copilot Studio manual, Teams Developer Portal, Power Platform); Microsoft redirects (§10.1) |
 | Site MCP servers, annotations, gates on writes | AN2/OA2 → VX8 | Nothing new; Copilot Studio needs Streamable HTTP only |
 | Gateway `/mcp/all`, plugin source, MCP Apps | AN3/AN4/OA3 → VX8 | A third build: a Microsoft 365 app package (§10.1) |
@@ -213,13 +218,6 @@ Access custom controls (2026-09-30); Azure AD B2C sales (2025-05-01); Fluid Rela
 | Provenance statements | GH5/AN11/OA11 → VX12 | OneDrive/SharePoint source kinds (§15) |
 | Sensitive actions refused to agent browsers | OA10 → VX13 | Applies to Copilot and Copilot Studio browsing agents too |
 | Fakes and vectors | AN12/OA12 → VX14 | Entra, Graph, Bot Connector, Foundry fakes (§18) |
-
-Changes this asks of B13 and B14 (made in their plans in the same commit as this one): AN1 adds
-confidential and manually registered clients; AN4's one source gains a Microsoft 365 build; AN6's
-workload issuer publishes RS256 keys for audiences that need them (Entra always; OpenAI if needed);
-the broker's `link` payer may be an Azure link (Claude or OpenAI models in Foundry), which becomes
-the route for users who need their own compliance boundary; Foundry and Azure OpenAI move from
-"later" into B15; Claude for Microsoft 365 and Claude in Copilot are described.
 
 ## 6. The operator Entra app (MS1)
 
@@ -247,13 +245,13 @@ the route for users who need their own compliance boundary; Foundry and Azure Op
 - When a permission needs admin consent in that tenant (most mail, files and chat scopes under the
   default policy, §4.1), DBA says so before redirecting and offers: send the admin-consent link
   (`/adminconsent`) to the admin; or use a tenant app (§7). Admin consent is recorded per tenant in
-  `MicrosoftDO`.
+  `ProviderDO`.
 - The UI shows per account kind what works (§4.2) and hides Teams/SharePoint features for personal
   accounts.
 
 ### 6.3 Tokens
 
-Delegated refresh tokens are encrypted in `MicrosoftDO` (per-account key, as cronly's job secrets),
+Delegated refresh tokens are encrypted in `ProviderDO` (per-account key, as cronly's job secrets),
 never returned or logged. Entra tokens are bearer tokens and never leave DBA except under §6.4
 handout; DBA's own DPoP-bound credentials remain what devices, jobs and agents hold. Revoking the
 DBA grant deletes the refresh token; DBA also calls `revokeSignInSessions` only when the user asks
@@ -282,7 +280,7 @@ the **proxy** (`ANY /api/v1/microsoft/proxy/v1.0/...`, plus `$batch` with each s
 enforces everything else and is the default. The proxy honours `Retry-After`, refuses with 429
 `microsoft_throttled` instead of looping, never forwards `Authorization` to upload-session URLs,
 and passes Graph errors as `{ error, code: "microsoft_<status>", microsoft: { code, message } }`.
-Both are billable (D31).
+Both are billable (D37 `provider_token`, `provider_proxy`).
 
 ## 7. Tenant apps and Azure links (MS2)
 
@@ -332,7 +330,7 @@ webhook does:
 - `POST /api/v1/microsoft/notifications` (PUBLIC): answers the validation request (echo the
   decoded `validationToken`, `text/plain`) within 10 s and every notification within **3 s**: it
   checks `clientState` (random per subscription, 128 chars) and the subscription id, writes the
-  notification to the route's `MicrosoftDO` queue and returns 202. Processing happens from the DO
+  notification to the route's `ProviderDO` queue and returns 202. Processing happens from the DO
   alarm: fetch the changed item through the proxy with the route owner's grant, trim it to a J7
   site event (`microsoft.mail.received`, `microsoft.file.updated`, `microsoft.list.item.changed`,
   `microsoft.teams.message.created`, `microsoft.group.member.removed`, …, ≤ 2 KiB summary) and
@@ -354,7 +352,7 @@ customer's own Azure (they pay Event Grid); an Event Grid webhook subscription t
 CloudEvents to subetha's provider-neutral ingest (`/v1/ingest/azure/<id>`, AN9), which handles
 Event Grid's validation handshake and republishes thin events.
 
-**Built (2026-12-02):** a route with `destination: { kind: "event_grid", azure_subscription_id,
+As built: a route with `destination: { kind: "event_grid", azure_subscription_id,
 resource_group, partner_topic, location }` (DBA renews the subscription; Graph delivers to Event
 Grid), and subetha's `azure` ingest source (secret as the `x-ingest-secret` delivery header or
 `?code=`; both handshakes; batches of up to 100). Event Hubs is not built.
@@ -409,7 +407,7 @@ Register the gateway as a BYO MCP server in Agent 365 (β) and submit for MCP se
 A tenant admin may let the operator app (`ExternalConnection.ReadWrite.OwnedBy`,
 `ExternalItem.ReadWrite.OwnedBy`, admin consent) index chosen hashbin aliases into the tenant's
 Copilot, with ACLs mapped to Entra users/groups; updates follow hashbin publishes. Priced per
-indexed item (D31).
+indexed item (D37).
 
 ## 11. Teams (MS6)
 
@@ -452,7 +450,7 @@ The joined view gains `microsoft: { kind, tid, upn }`, readable by siblings with
 
 - `require.entra: { tid, group_id?, app_role? }`: holds while the linked identity is in the
   tenant (and group or role), checked online and by periodic confirmation (B7 `confirm`) from a
-  membership cache in `MicrosoftDO`. Same form as `require.github` and `require.google`
+  membership cache in `RosterDO`. Same form as `require.github` and `require.google`
   (an organization id, optionally narrowed by ids); joins them, `require.claude_org` and
   `require.openai_org` in the spec, vectors and three verifiers.
 - **Entra group gate** (B7 kind `group`, VX7): "any n members of group X approve", approvers
@@ -467,10 +465,10 @@ the chosen subetha topic. Admin consent for `GroupMember.Read.All`/`User.Read.Al
 prerequisite, stated in the setup. If Entra ever transmits SSF/CAEP events, they go to the shared
 SSF receiver (B16 §13.3) and these subscriptions become the fallback.
 
-**Built 2026-12-03 (G6, todo/group_gate.md §11):** a daily Entra group sync on a tenant's Azure
-`graph` link (`PUT /api/v1/microsoft/directory/<link>`, flag `entra_directory`) feeds the tenant's
-roster with `GroupMember.Read.All` (application). Leaving a group or a disabled account offboards
-within a day; subscriptions for faster removal are not built.
+As built ([group_gate.md](group_gate.md) G6): a daily Entra group sync on a tenant's Azure `graph`
+link (`PUT /api/v1/microsoft/directory/<link>`, flag `entra_directory`) feeds the tenant's roster
+with `GroupMember.Read.All` (application), so leaving a group or a disabled account offboards
+within a day. The subscriptions above, for faster removal, are not built.
 
 ### 12.4 DBA as an Entra External MFA provider (MS12)
 
@@ -577,7 +575,7 @@ subscription, Azure's own month-to-date cost for the Foundry resource.
 
 | ID | Phase | Repos | Depends on |
 |----|-------|-------|------------|
-| MS1 | Operator Entra app (FIC credential), `MicrosoftDO`, consent and account kinds, `graph.microsoft.com` audience, handout and proxy (§6) | DBA | **D32** (publisher verification), D31 |
+| MS1 | Operator Entra app (FIC credential), `ProviderDO`, consent and account kinds, `graph.microsoft.com` audience, handout and proxy (§6) | DBA | **D32** (publisher verification) |
 | MS2 | RS256 workload key for Entra, Azure links (Graph and Foundry), verification (§7) | DBA | AN6 |
 | MS3 | Identity linking, joined view, Clerk Microsoft sign-in, `require.entra`, group gate, offboarding (§12.1–12.3) | DBA, siblings show it | MS1, J3 |
 | MS4 | Graph notifications, routes, lifecycle and delta catch-up; Event Grid via subetha ingest (§8) | DBA, subetha | MS1 or MS2, J7 |
@@ -587,14 +585,12 @@ subscription, Azure's own month-to-date cost for the Foundry resource.
 | MS8 | Power Platform and Logic Apps connectors, triggers, certification (§13.2) | DBA, siblings | MS7 clients; D32 |
 | MS9 | Office add-in, SPFx web parts (§14) | DBA, hashbin, cronly, subetha | S16 frame, MS1 |
 | MS10 | Entra trust policies for Azure workloads and agent identities; Foundry agents (§13.1, §13.3) | DBA | GH3 exchange |
-| MS11 | Foundry adapter on the broker, Azure spend row (§16) | DBA | MS2, AN7/OA7 core; D31 |
+| MS11 | Foundry adapter on the broker, Azure spend row (§16) | DBA | MS2, AN7/OA7 core |
 | MS12 | External MFA provider; winget; Windows agent registry (§12.4–12.5) | DBA, CLI | MS1 |
 | MS13 | OneDrive/SharePoint import, sync, living workbooks, publish back (§15) | hashbin | MS1, MS4 |
 | MS14 | Fakes, vectors, local stack, live checks (§18) | DBA | alongside each phase |
 
-**Start with** MS2 and MS14 (no registration needed: tenant links work before the operator app is
-verified), the `workflow` mode of MS6 (no app at all) and the AN1 client additions of MS7; MS1 waits
-on publisher verification (D32). Record progress in STATUS B15 here and in each sibling's STATUS or
+Progress is recorded in STATUS B15 (and B17 for the shared pieces) and in each sibling's STATUS or
 PLAN.md.
 
 ## 18. Testing and local development (MS14)
@@ -611,22 +607,19 @@ and user consent paths, a personal account, a tenant app link, a Teams channel v
 declarative agent and a Copilot Studio agent, a Power Automate flow, the add-in, a Foundry
 deployment, External MFA in a test tenant.
 
-## 19. Cost and pricing (D31)
+## 19. Cost and pricing (D37)
 
-New billable operations by the floor rule (`price × 0.92 ≥ 1.5 × worst-case cost`), counts in
-`OPERATIONS` and `src/cost-counts.test.js`: `graph_token`, `graph_proxy` (per call; `$batch` per
-sub-request; large responses per started MiB), `graph_event` (per routed notification: queue write,
-one fetch, one signed event), `graph_subscription` (create and renewals, charged monthly per route),
-`azure_link_token`, `entra_exchange` (workload credential), `entra_mfa` (per External MFA
-challenge), the shared `foundry` broker fee, subetha `teams_delivery` per mode and `outlook`
-delivery, hashbin `microsoft_import` and Copilot connector items. Graph and the Teams channels of
-Bot Service are free to call, so prices cover Workers, DO and R2; the operator's Azure Bot resource
-and Microsoft registrations are fixed operator costs (L10 monitor). No Microsoft-specific surcharge.
+The operations are members of the D37 families ([vendor_integrations.md](vendor_integrations.md)
+§6): `provider_token`, `provider_proxy` (`$batch` per sub-request), `provider_event`,
+`provider_watch` and `provider_watch_event`, `link_token`, `workload_exchange`,
+`identity_exchange` (Entra SSO), `broker_fee` for Foundry, `directory_sync`/`directory_fact`,
+subetha `chat_delivery` and `ingest_delivery`, hashbin `import`; later `entra_mfa` and Copilot
+connector items. Counts are in `OPERATIONS` and `src/cost-counts.test.js`. Graph and Bot Service's
+Teams channel are free to call, so prices cover Workers, DO and R2; the operator's Azure Bot
+resource and Microsoft registrations are fixed operator costs (L10 monitor).
 
 ## 20. Open decisions and later ideas
 
-- **D31 — prices** for §19 (owner/code), folded into **D37**: one price per operation family
-  ([vendor_integrations.md](vendor_integrations.md) §6). Nothing billable ships before it.
 - **D32 — Microsoft registrations and terms** (ops/legal): the operator Entra tenant and app;
   Microsoft AI Cloud Partner Program enrolment and **publisher verification** (Partner One ID,
   DNS-verified domain); Microsoft 365 App Compliance **Publisher Attestation**; Teams store,

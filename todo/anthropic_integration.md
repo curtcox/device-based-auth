@@ -1,25 +1,21 @@
 # Anthropic and Claude in composite solutions — plan
 
-Status: **not started** (STATUS B13; decisions D24–D26). Written 2026-11-29 to be picked up cold.
-It spans the same four repos as [joined_accounts.md](joined_accounts.md) (B11) and
-[github_integration.md](github_integration.md) (B12): this one (devicebasedauth.org, "DBA"),
-`hashbin.org`, `cronly` and `subetha`, checked out side by side. Each sibling records its part in
-its own STATUS/PLAN; this file is the shared design and order. It builds on B11's hub model,
-service credentials (J2), app manifests (J5), job credentials (J6), the site event fabric (J7) and
-conventions (J8), and on S12 (DBA's OAuth-protected MCP server). It changes none of their
-decisions. [openai_integration.md](openai_integration.md) (B14) reuses most of this plan; its §5
-lists the shared pieces, which are built provider-neutral. So do
-[microsoft_integration.md](microsoft_integration.md) (B15, its §5) and
-[google_integration.md](google_integration.md) (B16, its §5).
+STATUS B13; decisions D24 and D26 (prices: D37). It spans DBA, `hashbin.org`, `cronly` and
+`subetha`, checked out side by side; each sibling records its part in its own STATUS or PLAN. It
+builds on B11 ([joined_accounts.md](joined_accounts.md): J2 service credentials, J5 app
+manifests, J6 job credentials, J7 events, J8 conventions) and S12 (DBA's OAuth-protected MCP
+server). [openai_integration.md](openai_integration.md) (B14),
+[microsoft_integration.md](microsoft_integration.md) (B15) and
+[google_integration.md](google_integration.md) (B16) reuse most of it (each plan's §5).
 
-Facts about Anthropic products below were checked against Anthropic's documentation on
-2026-11-29 (platform.claude.com, claude.com/docs, code.claude.com/docs, support.claude.com).
-Several of them are **beta** (marked); re-check each before building the phase that uses it.
+**Shared pieces** are designed in [vendor_integrations.md](vendor_integrations.md) (B17, D36),
+which wins where the two differ: AN1 → VX6, AN2–AN4 → VX8, AN5 → VX9, AN6 → VX2, AN7 and AN8 →
+VX10, AN9 → VX4 and VX10, AN10 → VX6 and VX7, AN11 → VX12, AN12 → VX14. Almost all of this plan
+was built as those shared pieces, so [vendor_integrations.md](vendor_integrations.md) §9 holds the detail. The owner's live
+checks are in [docs/ops/live-checks.md](../docs/ops/live-checks.md).
 
-**Shared pieces** are designed and ordered in [vendor_integrations.md](vendor_integrations.md) (B17,
-D36), which wins where the two differ (its §7 lists the names it changed). Here: AN1 → VX6, AN2–AN4 →
-VX8, AN5 → VX9, AN6 → VX2, AN7 and AN8 → VX10, AN9 → VX4 and VX10, AN10 → VX6 and VX7, AN11 → VX12,
-AN12 → VX14.
+Anthropic product facts were last checked on 2026-11-29; several are **beta** (marked). Re-check
+one before relying on it.
 
 ## 1. Goal
 
@@ -44,7 +40,7 @@ bounded by DBA grants on our side and by Anthropic's own caps on theirs. Typical
    with capabilities a claude.ai artifact cannot have (own domain, server-side storage, schedules,
    push notifications, device-bound access, provenance).
 
-## 2. Owner decisions taken (2026-11-29, D24)
+## 2. Owner decisions (D24)
 
 | Question | Choice |
 |----------|--------|
@@ -53,24 +49,27 @@ bounded by DBA grants on our side and by Anthropic's own caps on theirs. Typical
 | First phases | All five scenarios in §1, plus facilities for enhancing and republishing Claude-made artifacts and documents. Order in §15. |
 | Anthropic identity | **A linked identity on the DBA hub**, as GitHub is (D21): a Claude organization can be linked to a DBA account, DBA accepts Claude-issued and IdP-issued identity assertions for auto-connect (Enterprise Managed Auth), and grants may require "member of linked Claude organization X". Sign-in to DBA itself stays Clerk/DBA. |
 
-## 3. What exists today (survey, 2026-11-29)
+## 3. Where it stands
 
-| | DBA | hashbin.org | cronly | subetha |
-|-|-----|-------------|--------|---------|
-| MCP server | `POST /mcp`, Streamable HTTP (JSON), 13 tools (`src/api/mcp.js`) | `POST /mcp`, one `balance` tool | `GET/POST /mcp`, 10 tools; rejects sessions | `POST /mcp`, 6 tools, batched requests |
-| MCP credentials | `ApiKey`, `DBA`+DPoP, session, OAuth `at+jwt` | API key, session, DBA (+DPoP), hashbin OAuth tokens | API key or `DBA`+DPoP only | `se_` tokens, DBA credentials, Clerk OAuth tokens |
-| Protected resource metadata, `401` + `resource_metadata` | yes | no | no | yes, but `authorization_servers` lists Clerk only when configured; **empty in production** |
-| Authorization server | DBA: RFC 8414/OIDC metadata, stateless DCR (`dbamcp_` public clients), PKCE S256, RFC 8707 `resource` bound to `<origin>/mcp`, 1 h ES256 `at+jwt`, rotating refresh tokens (reuse revokes), default read-only scopes; refresh charged at `token` price (S12, live check with a real client left) | own `/oauth/*` (PKCE, no DCR, no metadata); clients registered by hand; a "Claude Code publisher" app in `scripts/publish.mjs` | none | Clerk (DCR in Clerk dashboard); production runs without Clerk |
-| Client ID Metadata Documents | no | no | no | no |
-| Server-side Claude use | none | none (a browser-side bring-your-own-key AI host; a plan to use OpenRouter for dispute triage) | `src/services/llm.js`: Messages API with the **operator's** `ANTHROPIC_API_KEY`, structured outputs, cached system prompt; prose features reserve the max quote and charge `ceil(1.64 × token cost) + 500 µ$`; **503 in production** (no key set) | none |
-| Stored third-party secrets | none for users | none | `{{secret.X}}`, AES-GCM per account; nothing stops a user sending their own Anthropic key to api.anthropic.com in an `http` job | write-only APNs/FCM credentials |
-| Claude-specific docs/samples | none | Claude Code publisher docs | none | `claude mcp add` and Claude Desktop (`mcp-remote`) samples with static bearer tokens |
-| Plugin, skills, `.mcp.json`, desktop extension | none | none | none | a sample `mcp.json` only |
+Built in DBA and the siblings, proved against fakes and on the joined local stack, but **not yet
+used with a real Claude client or Anthropic organization**. Flags: `anthropic_wif` (AN6 links),
+`operator_payers` (operator-paid Claude, AN7), `anthropic_linked_billing` (AN7, nothing built
+behind it yet). Most live steps wait on the Anthropic registrations (D26).
 
-DBA is also an OIDC provider (`/.well-known/openid-configuration`, ES256 JWKS, issuer
-`https://devicebasedauth.org`, `code` flow only, no `client_credentials` or token exchange). Its
-id_tokens carry `aud` = a registered audience name chosen by audience owners — which matters for
-§9.1.
+| ID | State | Left |
+|----|-------|------|
+| AN1 | Built: CIMD and known clients (Claude, Claude Code), loopback and Claude redirects, `offline_access`, multiple resources, connector records, confidential DCR and hand-registered clients, step-up scope challenges | Live check with Claude (live-checks §1.1) |
+| AN2 | Built: hashbin, cronly and subetha accept DBA connector tokens on `/mcp` with DBA in their metadata; tool annotations from the `dba-tools/1` catalogs | Live check |
+| AN3 | Built: gateway `/mcp/all` with `joined_balances` and `explain_setup` | `quote_plan` (waits on a J8 dry-run convention over MCP); live check (§2.5) |
+| AN4 | Partly: plugin source in `packages/plugin/` with a gateway-only Claude build, six shared skills, `scripts/publish-skills.mjs`, `.mcpb` extension over `dba mcp`, review ZIPs | MCP Apps (§7.3); directory submissions (D26) |
+| AN5 | Built: agent keys `dbag_`, `dba claude vault add`, permission policies, recipes in `frontend/docs/agents.html` | Live runs of a vault and an agent key |
+| AN6 | Built: workload issuer and Anthropic links (behind `anthropic_wif`) | Live check (§2.3) |
+| AN7 | Partly: broker `POST /api/v1/claude/messages` with the `link` payer, and the operator `balance` payer behind `operator_payers` | Linked billing (OAuth app; D26); live checks |
+| AN8 | Mostly: cronly `ai` and `agent_session` actions, subetha transforms and `ask`, hashbin publish steps, all on the broker | Move cronly's prose features off the operator key onto the broker (§11.3); live runs |
+| AN9 | Built: Managed Agents sessions (`/api/v1/claude/sessions`), Anthropic webhooks through subetha's ingest finishing long sessions, `GET /api/v1/claude/usage` and link spend rows | Live check |
+| AN10 | Partly: ID-JAG from registered EMA issuers, EMA express setup, `require.claude_org` | Claude sign-in link (D26); live EMA check (§2.5) |
+| AN11 | Mostly: `claude.artifact`/`claude.file` provenance, hashbin statements, `enhance-for-hashbin` skill, `dba enhance-check`, living documents | Files API documents to hashbin (§12.3) |
+| AN12 | Built: fakes, vectors and joined-stack proofs alongside each phase | The live checks above |
 
 ## 4. Anthropic capabilities considered
 
@@ -163,8 +162,7 @@ S12 already has discovery, DCR, PKCE and resource binding. For Claude's client:
   destination blocklist), require `client_id` in it to equal its URL, and use its `redirect_uris`.
   Keep DCR for clients without CIMD; DCR also issues a hashed, rotatable `client_secret` when
   asked, and users may register confidential clients by hand (Microsoft clients need both, B15
-  §10.1). Advertise `private_key_jwt` only when the confidential
-  document path is implemented.
+  §10.1). `private_key_jwt` is accepted from CIMD clients that publish keys (ChatGPT, B14).
 - **Redirects**: allow `https://claude.ai/api/mcp/auth_callback`; match loopback redirects for
   both `localhost` and `127.0.0.1` with the port ignored (Claude Code). The consent page shows the
   redirect host prominently and warns when it is loopback-only (MCP spec).
@@ -205,15 +203,12 @@ credentials, and is listed on the dashboard as "Claude (claude.ai) — 4 sites" 
 
 ### 5.3 Each site as a DBA-protected connector (AN2)
 
-| Site | Work |
-|------|------|
-| DBA | Its own `/mcp` already works; add tool annotations and lazy auth for `inspect_credential`, `evaluate_grants` and `quote`. |
-| hashbin | Serve protected resource metadata naming DBA; `401` with `resource_metadata`; accept DBA connector tokens on `/mcp`; tools beyond `balance` (publish, list, get, alias, delete with `destructiveHint`: done, hashbin 79ae64a); keep its own OAuth for existing apps. |
-| cronly | Serve metadata naming DBA; accept connector tokens on `/mcp` (today it accepts only API keys and DPoP); keep the API-key path. |
-| subetha | Point `authorization_servers` at DBA instead of Clerk; accept connector tokens; keep `se_` tokens and the per-client daily cap (its `0007_oauth` table) for OAuth principals. |
-
-Every site maps the token's grants onto its existing scope model exactly as it does for DBA
-access tokens today, and enforces the spend caveat atomically (subetha already does since J1).
+Each site serves protected resource metadata naming DBA, answers `401` with `resource_metadata`,
+and accepts DBA connector tokens on `/mcp` beside its existing credentials (hashbin keeps its own
+OAuth for existing apps, cronly its API keys, subetha its `se_` tokens and per-client daily cap).
+It maps the token's grants onto its scope model as it does for DBA access tokens and enforces the
+spend caveat atomically. DBA's own `/mcp` has tool annotations and lazy auth for
+`inspect_credential`, `evaluate_grants` and `quote`.
 
 ### 5.4 Writes, gates and prompt injection
 
@@ -245,7 +240,7 @@ people who want one connector:
   "composite quote" — dry runs of a planned sequence, one total) and `explain_setup` (what is
   linked, granted and missing).
 - **Limits**: one response size cap below Claude's 150,000 characters; long operations become MCP
-  tasks; per-call price `gateway_call` covers proxying (D25).
+  tasks; per-call price `gateway_call` covers proxying (D37).
 
 ## 7. Plugin, skills, desktop extension and MCP Apps (AN4)
 
@@ -254,7 +249,7 @@ people who want one connector:
 One plugin `devicebasedauth` in a public repository (and Anthropic's plugin directory, D26):
 
 - `.mcp.json` with only the gateway (HTTP, OAuth through DBA). Listing the four site connectors
-  too would offer every tool twice (owner, 2026-11-30); a site can still be added on its own.
+  too would offer every tool twice (owner's decision); a site can still be added on its own.
 - Skills, each with CI-executed examples (docs samples rule): *build a composite solution*
   (choose sites, write the J5 app manifest, quote, consent); *publish to hashbin*; *schedule with
   cronly*; *notify with subetha*; *give an agent access* (§8); *link my Anthropic account* (§9,
@@ -563,40 +558,28 @@ Code `claude mcp add`, a Managed Agents vault, a linked test customer, a WIF lin
 | AN4 | Plugin, skills (plugin + Skills API), MCPB extension, MCP Apps, guides, directory submissions (§7) | DBA, siblings | AN2; D26 for listings |
 | AN5 | Agents: vault recipes and CLI, agent keys, MCP connector sample, headless/device paths (§8) | DBA, CLI | AN1 |
 | AN6 | Workload issuer, Anthropic links in the user's organization (§9) | DBA | — |
-| AN7 | DBA OAuth app, Linked billing, broker with µ$ fallback, `claude:*` grants (§11.1–11.2) | DBA | AN6; **D26**, D25 |
+| AN7 | DBA OAuth app, Linked billing, broker with µ$ fallback, `claude:*` grants (§11.1–11.2) | DBA | AN6; **D26** for Linked billing |
 | AN8 | Site features on the broker (§11.3) | cronly, subetha, hashbin | AN7, J6 |
 | AN9 | Events to and from Claude; Claude spend in the joined view (§13) | all four | AN6, J7 |
 | AN10 | Anthropic identity: EMA, links, `require.claude_org` (§10) | DBA | AN1 |
 | AN11 | Artifacts and documents: connector tools for artifacts, import/provenance/enhance, living documents (§12) | hashbin, DBA | AN2; AN7 for broker-backed features |
 | AN12 | Fakes, vectors, local stack and live checks (§14) | DBA | alongside each phase |
 
-**Start with** AN1 → AN2 (they unblock Claude apps, artifacts and agents at once), AN6 and AN12 in
-parallel; AN7 waits on D26 and D25. Record progress in STATUS B13 here and in each sibling's own
-STATUS or PLAN.md.
+Progress is recorded in STATUS B13 (and B17 for the shared pieces) and in each sibling's own STATUS
+or PLAN.md.
 
-## 16. Cost and pricing (D25)
+## 16. Cost and pricing (D37)
 
-New billable operations, each priced by the floor rule (`price × 0.92 ≥ 1.5 × worst-case cost`)
-with counts in `OPERATIONS` and `src/cost-counts.test.js`:
-
-- `connector_token` (consent, code exchange, refresh; per audience) — S12 charges refreshes at the
-  `token` price today; check that covers CIMD fetches.
-- `gateway_call` (proxy: grant check, token mint, one subrequest, response up to a size cap).
-- `anthropic_link_token` (workload JWT signing, one WIF exchange, cache write).
-- `claude_broker` fee per call, charged in µ$ even when tokens are linked-billed (Workers, DO,
-  `count_tokens`). Operator-paid tokens: the same formula as cronly's prose policy,
-  `ceil(1.64 × list cost) + fixed`, checked against the floor and Anthropic's current prices.
-- `ema_exchange` (assertion checks, JWKS cache, replay write).
-- hashbin `artifact_import` and `enhance --check`; subetha webhook ingest per delivery.
-
-Linked billing itself costs the operator nothing per request beyond its own Anthropic rate limits
-and usage tier; the operator's tier spend cap stops linked requests too, so the cost monitor (L10)
+The operations are members of the D37 families ([vendor_integrations.md](vendor_integrations.md)
+§6): `connector_token`, `gateway_call`, `link_token`, `broker_fee` (charged in µ$ on every payer),
+operator-paid tokens at `ceil(1.64 × list cost) + fixed`, `identity_exchange` (EMA), subetha
+`ingest_delivery` and hashbin `import`, with counts in `OPERATIONS` and `src/cost-counts.test.js`.
+Linked billing will cost the operator nothing per request beyond its own Anthropic rate limits and
+usage tier; the operator's tier spend cap stops linked requests too, so the cost monitor (L10)
 watches it.
 
 ## 17. Open decisions and later ideas
 
-- **D25 — prices** for §16 (owner/code), folded into **D37**: one price per operation family
-  ([vendor_integrations.md](vendor_integrations.md) §6). Nothing billable ships before it.
 - **D26 — Anthropic registrations and terms** (ops/legal): the operator's Claude organization on
   direct billing; the OAuth app (name, logo, redirects, default workspace, service account, WIF
   subject pattern) and the Linked Billing Beta Terms; Connectors Directory and plugin directory
@@ -611,6 +594,6 @@ watches it.
 - Later: Bedrock/Claude Platform on AWS behind the broker (Foundry is B15, Vertex B16); per-customer Linked
   billing tokens instead of the operator service account; an artifact runtime shim if Anthropic
   documents the interface; OpenTelemetry trace context passed from the broker to the sites;
-  answering DBA gates from Claude Tag; a combined Claude activity panel once events exist; the
+  answering DBA gates from Claude Tag; a combined Claude activity panel; the
   MCP Events adapter (B14 OA4) for Claude once it subscribes to server events; mTLS-bound
   connector tokens (B14 §6.3) if Anthropic presents a client certificate.

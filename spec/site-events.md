@@ -177,7 +177,3 @@ revoking the consent drops queued work; an event never moves to a replacement to
 uses a fresh short-lived single-topic token from that exact consent. Staging fees are not refunded
 for a withdrawn or undelivered event. Turning `d37_prices` off also stops staging and delivery.
 Subetha publishing uses its normal prices and enforces the consent's monthly budget.
-
-## Delivery work still to implement
-
-Producer outboxes for the remaining types, and the producers themselves, remain J7 steps.

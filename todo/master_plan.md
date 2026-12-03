@@ -602,7 +602,7 @@ DBA charges **the account that issues** for issue/renew, and **the audience oper
 decisions and OIDC sign-ins. The sibling sites verify offline, so their users pay DBA (from their DBA balance) only
 for issuing and renewing device keys for those sites. There is no shared wallet.
 
-### 9.4 Rollout order
+### 9.4 Rollout order (done)
 
 1. DBA itself (dashboard, issuance, revocation, inspector, verify library).
 2. cronly (newest codebase, closest conventions, micro-dollar ledger already).
@@ -610,8 +610,7 @@ for issuing and renewing device keys for those sites. There is no shared wallet.
 4. subetha.us (added as the fourth audience; device credentials replace its own enrollment).
 
 Work in the sibling sites happens in their repos; this repo holds the shared spec, the verify
-packages, conformance vectors, the first-party catalogs and patch series for sites not yet
-merged (`integrations/cronly/`).
+packages, conformance vectors and the first-party catalogs.
 
 ---
 
@@ -652,52 +651,24 @@ merged (`integrations/cronly/`).
 
 ---
 
-## 11. Repository layout
+## 11. Beyond the core
 
-```
-src/                     Worker: index.js (API_ROUTES), api/, auth/, durable-objects/
-                         (AccountDO and its operations in account/), services/ (issuance,
-                         issuer keys, first-party audiences, attestation, OpenAPI, cost
-                         monitor), utils/ (pricing, cost-policy)
-frontend/                Static site, no build step: dashboard, approval, sign-up and recovery
-                         pages, tools/, docs/, sdk/ (dba.js + immutable vX.Y.Z releases)
-packages/verify/         @devicebasedauth/verify; verify-python/ and verify-go/ are its ports
-packages/browser-sdk/    Browser SDK source (bundled to frontend/sdk/dba.js)
-packages/cli/            dba CLI
-spec/                    credential.md, evaluation.md, events.md, vectors/*.json (conformance)
-docs/                    samples/ (CI-executed), business/ (pricing), ops/ (runbooks),
-                         security/ (review log)
-integrations/            Patch series for sibling sites (cronly)
-todo/  done/             Plans
-STATUS.md AGENTS.md      Status (single source of truth) and contributor guide
-```
+Each has its own plan, written to be picked up cold; status in STATUS.md and status/backlog.md.
+
+| Area | Plan | Backlog |
+|------|------|---------|
+| Network constraints on address, route and latency (§3.6) | [network_constraints.md](network_constraints.md) | B10 |
+| Joined accounts: one person's accounts across the four sites, composite apps, jobs, events | [joined_accounts.md](joined_accounts.md) | B11 |
+| Vendor integrations: shared pieces (VX1–VX15) and GitHub, Anthropic, OpenAI, Microsoft, Google | [vendor_integrations.md](vendor_integrations.md) and one plan per vendor | B12–B17 |
+| The `group` gate: approvals by members of a vendor group | [group_gate.md](group_gate.md) | B17 (VX7) |
+| Interactive documentation across the four sites | [interactive_docs.md](interactive_docs.md) | B18 |
+| Circle gates, minimum waits and delayed weakening for P2PMFA | [p2pmfa_circle.md](p2pmfa_circle.md) | B19 |
+
+The repository layout is in [AGENTS.md](../AGENTS.md).
 
 ---
 
-## 12. Build order
-
-Phases 1–7 and 11 are done, and phase 0 apart from the owner decisions still open (D2, D7, D8);
-8, 9, 10 and 12 are in progress (STATUS S1, S2, L9–L14, B10).
-
-| Phase | Deliverable | Exit criteria |
-|-------|-------------|---------------|
-| 0 | Remaining decisions (D2, D6–D8); `spec/credential.md`, `spec/evaluation.md`, first 50 test vectors; pricing sheet | Owner approves decisions and draft prices |
-| 1 | Scaffold ported from cronly: Worker, local mode, Clerk, Stripe ledger (µ$), API_ROUTES, cost policy, CI, deploy | `npm run dev:local` works with LocalDev auth and fake deposits; CI green |
-| 2 | Issuer keys + JWKS; `packages/verify`; inspector and playground pages | Vectors pass in verify library and in the browser |
-| 3 | Enrollment (browser SDK, device approval, API), credential registry, dashboard list/detail | A browser and a CLI device enroll locally and show in the dashboard |
-| 4 | Revocation, status lists on R2, renewal and rotation, panic button | Revoked credential denied by offline verifier within TTL in an e2e test |
-| 5 | Online `/authorize`, usage counters, step-up, audience registry and console | Metered decisions settle correctly under concurrency tests |
-| 6 | Docs, OpenAPI, CI-executed samples, CLI, `llms.txt`, MCP server | Every docs sample runs in CI |
-| 7 | OIDC provider; DBA dashboard on its own credentials (Stage B) | Sign in to DBA with a DBA browser credential |
-| 8 | cronly integration (§9.1, §9.2 Stage A then B) | cronly accepts DBA device keys and DBA sign-in in production |
-| 9 | hashbin integration | Same for hashbin |
-| 10 | Launch hardening: cost brake, monitoring, security review, legal pages, production acceptance | Launch checklist in STATUS.md all ✅ |
-| 11 | Additional gates (§6.4), phases G1–G9 of [`done/additional_gates.md`](../done/additional_gates.md) | Gated authorization, sign-in and periodic confirmation work online and offline; every new vector passes in all three verifiers |
-| 12 | Network constraints (§3.6), phases N1–N9 of [`todo/network_constraints.md`](network_constraints.md) | Address, route and latency rules enforced offline in both directions; every new vector passes in all three verifiers |
-
----
-
-## 13. Deliberately left out of v1
+## 12. Deliberately left out of v1
 
 - Server-generated private keys (D1), external KMS for issuer keys (S6), a shared wallet across
   sites (rejected, D5), customer-supplied CAs (B6), delegation chains deeper than one level, a

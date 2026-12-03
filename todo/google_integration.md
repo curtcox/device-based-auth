@@ -1,29 +1,21 @@
 # Google Workspace, Gemini, Google Cloud, Android and Chrome in composite solutions — plan
 
-Status: **not started** (STATUS B16; decisions D33–D35). Written 2026-11-29 to be picked up cold.
-It spans the same four repos as [joined_accounts.md](joined_accounts.md) (B11) and the provider
-plans [github_integration.md](github_integration.md) (B12),
-[anthropic_integration.md](anthropic_integration.md) (B13),
-[openai_integration.md](openai_integration.md) (B14) and
-[microsoft_integration.md](microsoft_integration.md) (B15): this one (devicebasedauth.org, "DBA"),
-`hashbin.org`, `cronly` and `subetha`, checked out side by side. Each sibling records its part in
-its own STATUS/PLAN; this file is the shared design and order. Google is, like Microsoft, both a
-**data platform** (an operator app, grants, a proxy, events, identity) and an **AI client and
-model host** (connectors, a plugin build, workload links, the broker), and adds a **device
-platform** (Android, Chrome). This plan reuses B12–B15's pieces (§5), mirrors B15's structure so
-the two read side by side, and changes none of their decisions; §5 lists the small changes it asks
-of them. The capability survey (§4) is in [google_capabilities.md](google_capabilities.md).
+STATUS B16; decisions D33 and D35 (prices: D37). It spans DBA, `hashbin.org`, `cronly` and
+`subetha`, checked out side by side; each sibling records its part in its own STATUS or PLAN.
+Google is, like Microsoft ([microsoft_integration.md](microsoft_integration.md), B15, whose
+structure this plan mirrors), both a **data platform** and an **AI client and model host**, and
+adds a **device platform** (Android, Chrome). It reuses the pieces of B12–B15 (§5).
 
-Facts were checked on 2026-11-29 (sources in the companion). Items marked β are preview;
-**unverified** ones could not be confirmed from an official page. Google renamed a lot in 2026:
-Vertex AI is now **Gemini Enterprise Agent Platform** (API host and roles unchanged; "Vertex"
-here), Agent Engine is **Agent Runtime**, Gemini CLI gave way to **Antigravity CLI** for consumer
-plans, Looker Studio is **Data Studio**, and Jules shuts down on 2026-12-31. Re-check each fact
-before building the phase that uses it.
+**Shared pieces** are designed in [vendor_integrations.md](vendor_integrations.md) (B17, D36),
+which wins where the two differ; the §5 table names the combined ID for each shared row. The
+owner's live checks are in [docs/ops/live-checks.md](../docs/ops/live-checks.md).
 
-**Shared pieces** are designed and ordered in [vendor_integrations.md](vendor_integrations.md) (B17,
-D36), which wins where the two differ (its §7 lists the names it changed). Here, the §5 table
-names the combined ID for each shared row.
+Google product facts were last checked on 2026-11-29 (developers.google.com,
+docs.cloud.google.com, aistudio.google.com/docs, antigravity.google, the Workspace Updates blog).
+β marks preview; **unverified** marks facts no official page confirmed. Google renamed a lot in
+2026: Vertex AI is now **Gemini Enterprise Agent Platform** (API host and roles unchanged;
+"Vertex" here), Agent Engine is **Agent Runtime**, Gemini CLI gave way to **Antigravity CLI** for
+consumer plans, Looker Studio is **Data Studio**. Re-check a fact before relying on it.
 
 ## 1. Goal
 
@@ -56,7 +48,7 @@ solutions:
 8. **Docs, Sheets, Slides, AI Studio apps and Gemini Canvas pages get more capabilities**: published
    on hashbin with provenance, kept alive by cronly, enhanced and republished.
 
-## 2. Owner decisions taken (2026-11-29, D33)
+## 2. Owner decisions (D33)
 
 | Question | Choice |
 |----------|--------|
@@ -67,31 +59,72 @@ solutions:
 | Money (default, as D21/D30) | **Stripe only**; Google Pay through Stripe Checkout; discovery listings (Workspace Marketplace, Chrome Web Store, Gemini CLI gallery, Connected Apps). Android apps never sell top-ups in the app. |
 | Identity (default, as D21/D24/D27/D30) | **A linked identity on the DBA hub.** Clerk's Google sign-in stays a sign-in method, not a link. |
 
-## 3. What exists today (survey, 2026-11-29)
+## 3. Where it stands
 
-| | DBA | hashbin.org | cronly | subetha |
-|-|-----|-------------|--------|---------|
-| Google sign-in | Clerk (Google, GitHub); only the Clerk user id kept | Clerk (Google, GitHub); provider name kept, no Google `sub` | Clerk email + Google | DBA OIDC; Clerk optional |
-| Google API use | Android Key Attestation (Google roots pinned, revocation list fail-closed, B5); Web Push to `fcm.googleapis.com` | AI host `gemini` route: browser-side bring-your-own key | none; SSRF guard blocks `metadata.google.internal` | FCM transport with the operator's service-account JSON (`FCM_SERVICE_ACCOUNT`) and uploaded customer JSON (`POST /v1/push/credentials`) |
-| Mail in | — | — | — | Inbound email to `<handle>.<name>@in.subetha.us` publishes to a topic |
-| Chat transports | — | — | — | Slack (the model for Google Chat) |
-| Android | sample app (Keystore keys, attestation); Play Integrity declined (D10) | Flutter example | — | Android SDK samples |
+Built pieces have not run against real Google services. Flags: `google_operator_client` (GO1 and
+everything on it; needs verification, D35), `google_pubsub_sources` (Forms, Chat and Meet sources;
+needs D35 and the operator topic), `google_directory` (Directory sync on GO2 workspace links),
+`google_apps_script_workloads` (GO9), `google_workspace_scaled_tier` (from 2027-04-01). The RISC
+receiver is off until `GOOGLE_RISC_AUDIENCES` is set. Google links (GO2) need no registration.
 
-No site uses Workspace APIs, Pub/Sub, Vertex, Workload Identity Federation, Chat, Apps Script or
-Gemini server-side. The only stored Google secrets are subetha's service-account JSON files.
+| ID | State | Left |
+|----|-------|------|
+| GO1 | Built: operator OAuth client adapter on the shared `ProviderDO`, `googleapis.com` audience, `workspace`/`personal` accounts, `POST /api/v1/google/token`, grant-enforcing `/api/v1/google/proxy/*path` (Gmail send, Calendar, Drive incl. uploads to granted files and folders, Sheets, Docs, Slides, Tasks, Forms, Chat, Photos Picker), `test-utils/fakes/google.js` | Verification (D35); DPoP-bound refresh tokens (§6.3); live check |
+| GO2 | Built: Google links (`vertex`, `pubsub`, `fcm`, and `workspace` by domain-wide delegation through IAM `signJwt`, no key) | Live checks (live-checks §2.1, §2.1a) |
+| GO3 | Built: Google sign-in link, `require.google`, `group` gates, RISC receiver `POST /api/v1/ssf/google`, daily Directory sync (`PUT /api/v1/google/directory/<link>`) | Register the RISC stream (needs GO1); live checks (§2.1c) |
+| GO4 | Mostly: routes `/api/v1/google/routes` for Calendar and Drive channels, Forms/Chat/Meet through Pub/Sub (`POST /api/v1/google/push`), Gmail watch on workspace links (`POST /api/v1/google/push/<link>`) | subetha `google` ingest for customer Pub/Sub (§8.3); live checks (§2.1b) |
+| GO5 | Built: cronly `google` actions; subetha `as_me` Gmail | Live check |
+| GO6 | Partly: subetha Google Chat `webhook` mode and `as_me` posts | Chat app (`app` mode, needs GO8) |
+| GO7 | Partly: Antigravity plugin and Gemini CLI extension from the shared source (Gemini CLI 0.72.0 checked in CI), Antigravity CIMD client, Gemini Enterprise registered-client preset, ADK recipe | Connected Apps Platform registration and gallery listing (D35); Gemini Enterprise admin guide; live checks |
+| GO8 | Not started: Workspace add-on, link previews, Marketplace (§12.1) | All (needs GO1, D35) |
+| GO9 | Partly: Apps Script ID-token exchange and `DBA.fetch` library source (behind `google_apps_script_workloads`), Data Studio connector source (`packages/looker-studio/`), AppSheet recipe | Workspace Studio steps (needs GO8); Sheets functions; library publication; live check (§2.6) |
+| GO10 | Built: `google` trust policies, including exact SPIFFE Agent Identity | Live check |
+| GO11 | Partly: Firebase Identity Platform OIDC preset and CI sample; `Google-Agent` Web Bot Auth | DBSC (§15.1); `digital_credential` gate (§15.2); Android sample sign-in and Chrome extension (§15.3); keyless FCM (§15.4) |
+| GO12 | Mostly: `POST /api/v1/google/import` (Drive file at a revision, Doc/Sheet/Slides export, Photos Picker item) with provenance; hashbin import sources, sync and publish back; AI Studio and Canvas in `dba enhance-check` | Live check |
+| GO13 | Built: Vertex adapter (`POST /api/v1/gemini/generate`, Claude on Vertex through `claude:*`), operator-paid Gemini behind `operator_payers` | Live check (§2.1) |
+| GO14 | Built: cronly `ai`, subetha transforms and hashbin steps take `provider: google` | Live runs |
+| GO15 | Built: fakes, vectors and joined-stack proofs alongside each phase | The live checks above |
 
-## 4. Google capabilities considered
+## 4. Google facts the remaining work depends on
 
-The survey — identity and WIF, Workspace data, events, Chat, Gemini clients and agents, Workspace
-and low-code surfaces, Google Cloud and Vertex, Android/Chrome/Firebase, commerce, and what is
-retired or ending — each with its use and phase, is in
-[google_capabilities.md](google_capabilities.md). Its conclusions are built into §6–§17.
+The capability survey's conclusions are built into §6–§17; these facts still shape what is left.
+
+- **Scope tiers.** Non-sensitive (`drive.file`, `chat.bot`) and sensitive (`gmail.send`,
+  `spreadsheets`, `documents`, Chat create/spaces; Calendar, Tasks, Forms believed sensitive,
+  **unverified**) need brand and scope verification (days, a demo video). Restricted scopes (Gmail
+  read/modify/metadata, `drive`, `drive.readonly`) add a yearly CASA assessment, which is why the
+  operator client avoids them (D33). Unverified apps are capped at 100 users; "Testing" tokens last
+  7 days.
+- **Refresh tokens** end after 6 months unused, on password change (Gmail scopes), beyond 100 per
+  account per client, or by admin policy; revoking removes the grant for every client in the
+  project. Google's DPoP binding for refresh tokens (ES256; access tokens stay bearer) is what §6.3
+  adds.
+- **Workspace API tiers**: Standard (free) and Scaled (billed per 1K calls from 2027-04-01); from
+  2027-02-01 AI agents calling REST directly get Standard quotas only.
+- **Workspace add-ons** (GO8): one HTTP-runtime add-on serves Gmail, Calendar, Chat, Docs, Drive,
+  Meet, Sheets and Slides, with a Google ID token per request; Chat apps are built as add-ons
+  (their interaction tokens come from the add-ons service account) and need the operator to hold a
+  Workspace account. Workspace Studio steps and starters come from the same add-on. Whether the
+  Marketplace charges a listing fee is **unverified**.
+- **DBSC** (GO11): Chrome 146+ on Windows; other platforms **unverified**. **Digital Credentials
+  API**: Chrome 141+, Safari 26, OpenID4VP and ISO mdoc; Google Wallet IDs need a free
+  relying-party registration. **FCM** accepts any Google credential with `firebase.messaging`;
+  federated (WIF) tokens are **unverified**. Firebase custom OIDC providers need Identity Platform.
+- **Connected Apps Platform** β (Gemini app, US waitlist): OAuth 2.1 with DCR, redirects under
+  `https://oauth-redirect.googleusercontent.com/r/`, non-rotating refresh tokens.
+
+**Retired or ending — do not build on:** Jules (shut down 2026-12-31); Gemini CLI and Code Assist
+IDE extensions for consumer plans (use Antigravity); Code Assist for GitHub; Firebase Studio (shut
+down 2027-03-22); Firebase Dynamic Links; the Photos Library API for non-app content; the Meet
+Media API (2027-01-15); Apps Script's Rhino runtime and Contacts service; Workspace Events v1beta
+for Chat/Meet; Container Registry; the global HTTP batch endpoint. Gemini model versions retire on
+a published schedule: grants name allow-listed models.
 
 ## 5. Shared with B12–B15
 
 | Piece | Built in → combined ID | Google adds |
 |-------|----------|-------------|
-| Operator app, audience, token handout and grant-enforcing proxy | GH1/MS1 → VX3 | `googleapis.com` audience, `GoogleDO` (§6). Token store, proxy checks, route records, event queue and subscription renewal are one provider-neutral **data-platform core**, built in whichever of GH1/MS1/GO1 comes first |
+| Operator app, audience, token handout and grant-enforcing proxy | GH1/MS1 → VX3 | `googleapis.com` audience on a `ProviderDO` (§6). Token store, proxy checks, route records, event queue and subscription renewal are one provider-neutral **data-platform core**, built in whichever of GH1/MS1/GO1 comes first |
 | Authorization server, connector records, confidential and registered clients | AN1/OA1/MS7 → VX6 | Antigravity's CIMD client and redirect; Gemini CLI loopback DCR; DCR-required Connected Apps redirects with **non-rotating refresh tokens** per client; registered confidential clients for Gemini Enterprise, Data Studio and Firebase (§11, §12, §15.4) |
 | Site MCP servers, gateway, plugin source, MCP Apps | AN2–AN4/OA3/MS7 → VX8 | A fourth build: an Antigravity plugin with a Gemini CLI extension manifest (§11.1) |
 | Agent keys `dbag_` | AN5 → VX9 | AppSheet webhooks |
@@ -106,13 +139,6 @@ retired or ending — each with its use and phase, is in
 | Provenance statements | GH5/AN11/OA11/MS13 → VX12 | Google source kinds, AI Studio and Canvas (§16) |
 | Agent-browser rules (Web Bot Auth) | OA10 → VX13 | `Google-Agent` signatures (§15.3) |
 | Fakes and vectors | AN12/OA12/MS14 → VX14 | Google fakes (§19) |
-
-Changes this asks of the other plans (made in the same commit): B13 — the broker's `link` payer may
-be a Google link (Claude on Vertex) and grants name the `link` when several could pay; Vertex moves
-from "later" into B16; the plugin source gains an Antigravity build; the operator workload subject
-is `dba:operator:anthropic`, like `dba:operator:openai`, `dba:operator:entra` and
-`dba:operator:google`. B15 — the data-platform core and SSF receiver are shared, Entra signals use
-the SSF receiver if Entra ever transmits them, and the consistency fixes from this review.
 
 ## 6. The operator Google OAuth client (GO1)
 
@@ -132,13 +158,13 @@ the SSF receiver if Entra ever transmits them, and the consistency fixes from th
   `documents`, `presentations`, `tasks`, `forms.responses.readonly`, `chat.messages.create`,
   `chat.spaces.readonly`, `meetings.space.readonly`. No restricted scope (D33).
 - Quotas: Workspace APIs move to Standard/Scaled tiers (billing from 2027-04-01); the operator
-  project stays on Standard until D34 prices a route's Scaled cost.
+  project stays on Standard; a route that needs Scaled passes its cost through (§20).
 
 ### 6.2 Consent and account kinds
 
 "Connect Google" on DBA runs authorization code + PKCE with `access_type=offline`, checks `hd`
 server-side, and stores `{ sub, email, hd?, kind: "personal" | "workspace", scopes granted }` in
-`GoogleDO`. Granular consent means some ticked scopes may be missing; grants needing them are
+`ProviderDO`. Granular consent means some ticked scopes may be missing; grants needing them are
 refused with `google_scope_missing` and a "grant more" link. When a Workspace admin restricts
 third-party apps, DBA offers the admin-install link (Marketplace, §12.1) or a Google link (§7).
 The UI shows per kind what works: Meet events and incoming webhooks are Workspace-only; Gmail
@@ -177,7 +203,7 @@ resources (a Google token cannot be narrowed below scopes); the **proxy** (`ANY
 the default. It backs off on 429 and `rateLimitExceeded`, refuses with 429 `google_throttled`
 instead of looping, passes resumable-upload session URIs without the `Authorization` header, and
 returns Google errors as `{ error, code: "google_<status>", google: { reason, message } }`. Both are
-billable (D34).
+billable (D37 `provider_token`, `provider_proxy`).
 
 ## 7. Google links (GO2)
 
@@ -237,9 +263,10 @@ DBA owns the subscriptions (it holds the tokens), so deliveries land at DBA, as 
   channels. Pub/Sub topics live in DBA's operator project, or in the link's project for delegated
   Gmail.
 - `POST /api/v1/google/push` (operator topic) and `POST /api/v1/google/push/<link id>` (a
-  workspace link's own topic, for its Gmail mailboxes; built 2026-12-03) (PUBLIC) receive Pub/Sub pushes: it checks the Google-signed
+  workspace link's own topic, for its Gmail mailboxes) (PUBLIC) receive Pub/Sub pushes: each checks
+  the Google-signed
   OIDC token (`iss`, `aud` = this URL, `email` = the route's expected service account,
-  `email_verified`), queues the message in `GoogleDO` and returns 204. `POST
+  `email_verified`), queues the message in `ProviderDO` and returns 204. `POST
   /api/v1/google/channels` receives channel calls, checks `X-Goog-Channel-Token` (random per
   channel) and queues the same way.
 - The DO alarm fetches the change through the proxy with the route owner's grant (`history.list`,
@@ -373,12 +400,11 @@ One add-on on the HTTP runtime, served by DBA at `workspace.devicebasedauth.org`
   `dba-access+jwt`, GH3 §7.2), since Apps Script cannot hold a non-extractable key. Apps Script
   HTML runs on shared `*.googleusercontent.com` origins, which the frame treats as shared (warning
   on approval).
-  **Exchange built 2026-12-02:** `match: { apps_script_client_id, subject }` pins the script's
-  audience and effective user's immutable `sub` (and `azp`, when present); `wl.google` names both.
-  It reuses the bearer form and price; `google_apps_script_workloads` stays off in production
-  until a live Google check. Library source [packages/apps-script](../packages/apps-script/README.md)
-  and the notification example are built and CI-executed against DBA and Subetha; library
-  publication and the live Google check are left. The helper preserves single-use exchange:
+  As built: `match: { apps_script_client_id, subject }` pins the script's audience and effective
+  user's immutable `sub` (and `azp`, when present); `wl.google` names both. It reuses the bearer
+  form and price; `google_apps_script_workloads` stays off in production until a live Google
+  check. The library source is [packages/apps-script](../packages/apps-script/README.md), with a
+  CI-executed notification example; library publication is left. The helper preserves single-use exchange:
   repeated Google ID tokens reuse the saved DBA token until expiry, then fail until Google
   provides a fresh ID token (no automatic retry of writes).
 - **Sheets functions** in the add-on: `=HASHBIN_URL(alias)`, `=CRONLY_NEXT_RUN(job)` for public
@@ -402,11 +428,11 @@ only; after it DBA offers "Link this account". The joined view gains `google: { 
 
 - `require.google: { hd, group_id? }`: holds while the linked identity's verified `hd` matches and
   it is a member of the group, checked online and by periodic confirmation (B7 `confirm`) from a
-  membership cache in `GoogleDO`. Membership comes from Directory `members.hasMember` on a
+  membership cache in `RosterDO`. Membership comes from Directory `members.hasMember` on a
   delegated link (Groups Reader role; nested groups only within one domain) or Cloud Identity
-  `checkTransitiveMembership` where the edition offers it. Built 2026-12-03 as a daily Directory
-  sync of named groups (`members.list` with nested members) on a workspace link, behind
-  `google_directory` (todo/group_gate.md G6). Same form as `require.github` and
+  `checkTransitiveMembership` where the edition offers it. As built, a daily Directory sync of
+  named groups (`members.list` with nested members) on a workspace link, behind
+  `google_directory` ([group_gate.md](group_gate.md) G6). Same form as `require.github` and
   `require.entra`; joins them in the spec, vectors and three verifiers.
 - **Google group gate** (B7 kind `group`, VX7): "any n members of group X approve", answered on DBA
   by linked identities, as GH7's team gate and MS3's Entra group gate.
@@ -545,7 +571,7 @@ broker spend by payer and, when the link's project sends Cloud Billing budget no
 
 | ID | Phase | Repos | Depends on |
 |----|-------|-------|------------|
-| GO1 | Operator OAuth client, `GoogleDO`, consent and account kinds, DPoP-bound refresh tokens, `googleapis.com` audience, handout and proxy on the data-platform core (§6) | DBA | **D35** (verification), D34 |
+| GO1 | Operator OAuth client, `ProviderDO`, consent and account kinds, DPoP-bound refresh tokens, `googleapis.com` audience, handout and proxy on the data-platform core (§6) | DBA | **D35** (verification), D34 |
 | GO2 | Google links (WIF, weekly negative probe), domain-wide delegation (§7) | DBA | AN6 |
 | GO3 | Identity link, joined view, `require.google`, group gate, shared SSF receiver and RISC (§13) | DBA, siblings show it | GO1, J3 |
 | GO4 | Workspace Events, watches and channels, routes, renewals and catch-up, Gmail forwarding guide, subetha Google ingest (§8) | DBA, subetha | GO1 or GO2, J7 |
@@ -557,13 +583,12 @@ broker spend by payer and, when the link's project sends Cloud Billing budget no
 | GO10 | `google` trust policies, incl. Agent Identity (§14.1) | DBA | GH3 exchange |
 | GO11 | DBSC, digital-credential gate, Android sample, Chrome extension, Web Bot Auth, Firebase OIDC and keyless FCM (§15) | all four | B7, GO2 |
 | GO12 | Drive/Photos import, sync, living sheets, AI Studio and Canvas, publish back (§16) | hashbin | GO1, GO4 |
-| GO13 | Vertex adapter, `gemini:*` grants, Claude on Vertex, operator payer, spend row (§17) | DBA, siblings | GO2, AN7/OA7 core; D34 |
+| GO13 | Vertex adapter, `gemini:*` grants, Claude on Vertex, operator payer, spend row (§17) | DBA, siblings | GO2, AN7/OA7 core |
 | GO14 | AI features on Gemini: cronly `ai` action provider `google`, subetha transforms, hashbin steps | cronly, subetha, hashbin | GO13 |
 | GO15 | Fakes, vectors, local stack, live checks (§19) | DBA | alongside each phase |
 
-**Start with** GO2, GO10 and GO15 (no Google registration: links and Google ID tokens work before
-the operator client is verified), the `webhook` mode of GO6 and the GO7 plugin build; GO1 waits on
-verification (D35). Record progress in STATUS B16 here and in each sibling's STATUS or PLAN.md.
+Progress is recorded in STATUS B16 (and B17 for the shared pieces) and in each sibling's STATUS or
+PLAN.md.
 
 ## 19. Testing and local development (GO15)
 
@@ -579,23 +604,20 @@ account and a Workspace test domain, a link with Vertex and delegation, a Chat s
 Antigravity and Gemini CLI with the plugin, Gemini Enterprise and Gemini app developer mode, the
 add-on and a Studio step, a RISC test event, DBSC on Windows Chrome, a Wallet ID from a test issuer.
 
-## 20. Cost and pricing (D34)
+## 20. Cost and pricing (D37)
 
-New billable operations by the floor rule (`price × 0.92 ≥ 1.5 × worst-case cost`), counts in
-`OPERATIONS` and `src/cost-counts.test.js`: `google_token`, `google_proxy` (per call; large
-responses per started MiB), `google_event` (per routed delivery: queue write, one fetch, one signed
-event), `google_watch` (creation and renewals, charged monthly per route), `google_link_token`,
-`google_exchange` (workload credential), the `gemini` broker fee and the operator-paid formula
-(`ceil(1.64 × list cost) + fixed`, as cronly's prose policy), `digital_credential` checks, subetha
-`google_chat` and `gmail` deliveries and `google` ingest, hashbin `google_import`. Workspace APIs
-are free on the Standard Tier; a route that needs the Scaled Tier (billed from 2027-04-01) carries
-its per-call cost in the price. RISC events and weekly probes are bounded operator costs (L10
-monitor). No Google-specific surcharge.
+The operations are members of the D37 families ([vendor_integrations.md](vendor_integrations.md)
+§6): `provider_token`, `provider_proxy`, `provider_event`, `provider_watch` and
+`provider_watch_event`, `link_token`, `workload_exchange`, `broker_fee` for Gemini and
+operator-paid tokens at `ceil(1.64 × list cost) + fixed`, `directory_sync`/`directory_fact`,
+subetha `chat_delivery` and `ingest_delivery`, hashbin `import`; later `digital_credential`.
+Counts are in `OPERATIONS` and `src/cost-counts.test.js`. Workspace APIs are free on the Standard
+Tier; a route that needs the Scaled Tier passes its per-call cost through
+(`google_workspace_scaled_tier`). RISC events and link probes are bounded operator costs (L10
+monitor).
 
 ## 21. Open decisions and later ideas
 
-- **D34 — prices** for §20 (owner/code), folded into **D37**: one price per operation family
-  ([vendor_integrations.md](vendor_integrations.md) §6). Nothing billable ships before it.
 - **D35 — Google registrations and terms** (ops/legal): the operator's Workspace account, Google
   Cloud organization and projects (OAuth client, Chat app, Pub/Sub, Vertex with budget
   notifications and quotas); brand and sensitive-scope verification; RISC receiver registration;

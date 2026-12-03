@@ -21,18 +21,18 @@ what is left: [STATUS.md](STATUS.md).
 
 | Part | Where |
 |------|-------|
-| Credential format and evaluation rules, with conformance vectors | [spec/](spec/) |
-| The service (Cloudflare Worker + Durable Objects) | [src/](src/) |
-| `@devicebasedauth/verify` — zero-dependency verifier and site helpers | [packages/verify/](packages/verify/) |
+| Credential format, evaluation rules, events, frame, conformance vectors | [spec/](spec/) |
+| The service (Cloudflare Worker + Durable Objects), vendor adapters in `src/providers/` | [src/](src/) |
+| `@devicebasedauth/verify`: zero-dependency verifier and site helpers | [packages/verify/](packages/verify/) |
 | Python and Go verifiers (same vectors) | [packages/verify-python/](packages/verify-python/), [packages/verify-go/](packages/verify-go/) |
-| Browser SDK (`/sdk/v1.4.0/dba.js`, SRI-pinnable) | [packages/browser-sdk/](packages/browser-sdk/) |
+| Browser SDK (`/sdk/v1.6.0/dba.js`, SRI-pinnable) and embeddable frame (`/frame/v1.2/`) | [packages/browser-sdk/](packages/browser-sdk/) |
 | `dba` command-line tool | [packages/cli/](packages/cli/) |
+| AI-client plugin and skills; Apps Script and Looker Studio connectors | [packages/plugin/](packages/plugin/), [packages/apps-script/](packages/apps-script/), [packages/looker-studio/](packages/looker-studio/) |
 | Website: dashboard, approval page, developer tools, docs, pricing | [frontend/](frontend/) |
-| Samples run in CI (shell, Node, Worker, Python, Go, Android/JVM, iOS/Swift, TPM) | [docs/samples/](docs/samples/) |
-| Pricing model and runbooks | [docs/business/](docs/business/), [docs/ops/](docs/ops/) |
-| cronly integration patches | [integrations/cronly/](integrations/cronly/) |
-| Security review log | [docs/security/](docs/security/) |
-| Design | [todo/master_plan.md](todo/master_plan.md) |
+| Samples run in CI (shell, Node, Worker, Python, Go, Android/JVM, iOS/Swift, TPM, four-site stack) | [docs/samples/](docs/samples/) |
+| Pricing, runbooks, security review log | [docs/](docs/) |
+| Sibling-site rollout | [integrations/](integrations/) |
+| Design and plans | [todo/master_plan.md](todo/master_plan.md), [todo/](todo/) |
 
 ## Try it locally
 

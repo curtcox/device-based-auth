@@ -39,7 +39,7 @@ describe('API keys, metered reads and delegation', () => {
     const wider = await call(env, 'POST', '/api/v1/credentials', { headers: await admin.headers('POST', '/api/v1/credentials', credential), body: { public_jwk: child.publicJwk, aud: ['hashbin.org', 'cronly.org'], grants: [{ actions: ['hashbin:content:write'], where: { source: 'network', countries: ['US'] } }] } });
     expect(wider.status).toBe(403);
     expect(wider.body.code).toBe('not_narrower');
-    // One level only (master plan §13): a delegated credential cannot delegate again, even one
+    // One level only (master plan §12): a delegated credential cannot delegate again, even one
     // that was given dba:credentials:issue.
     const middle = await newDevice();
     const delegated = (await call(env, 'POST', '/api/v1/credentials', { headers: await admin.headers('POST', '/api/v1/credentials', credential), body: { public_jwk: middle.publicJwk, aud: ['devicebasedauth.org'], grants: [{ actions: ['dba:credentials:issue'] }] } })).body.credential;

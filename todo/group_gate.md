@@ -26,7 +26,7 @@ Examples:
 - A CI workload's credential for `subetha:publish` to `@acme/announcements` is confirmed every day
   by 1 member of Google group `comms`.
 
-## 2. Decisions proposed (owner to confirm; listed again in §10)
+## 2. Decisions (built as proposed; §10 lists what the owner has not yet confirmed)
 
 | # | Question | Proposal |
 |---|----------|----------|
@@ -208,125 +208,43 @@ and `dave` are the team), the same way the membership cache is.
 
 ## 10. Open questions for the owner
 
-1. Veto (any deny denies) or "deny only when n approvals can no longer be reached"? Proposed: veto.
-2. `exclude_owner` default true? Proposed: yes.
-3. Fan-out cap of 25 with random sampling above it? Or refuse groups larger than some size?
-4. The `group_invite` price (§7), and whether D37's family table should hold it (it is a gate
-   price, B7's family, not a vendor operation, so proposed: B7's table).
-5. Should approvers' own sessions have to pass their own sign-in gates to answer (a per-gate
-   `approver_gated: true`)? Proposed: later, as an option.
-6. Should a group gate be allowed in the account's own sign-in gates (A cannot sign in to DBA
-   without a teammate)? Proposed: no at first; it risks locking A out when the team is away.
+Built as proposed; the owner approved question 4 (30 µ$, in B7's gate prices) on 2026-11-29.
 
-## 11. Progress
+1. Veto (any deny denies) or "deny only when n approvals can no longer be reached"? Built: veto.
+2. `exclude_owner` default true? Built: yes.
+3. Fan-out cap of 25 with random sampling above it, or refuse groups above some size? Built: 25.
+5. Should approvers have to pass their own sign-in gates to answer (`approver_gated: true`)?
+   Proposed: later, as an option.
+6. A group gate in the account's own sign-in gates? Built: no (risks locking A out).
 
-- **2026-11-29, G1.** `src/durable-objects/roster-do.js` (binding `ROSTERS`, migration `v2`),
-  `src/services/rosters.js`, tests `src/durable-objects/roster-do.test.js` and
-  `src/rosters.test.js`. Every membership fact now goes through the organisation's roster
-  (`recordMembership` moved to `src/services/rosters.js`); a linked member's account gets its
-  record from there, the registry keeps identity → rosters (`idr:`), and linking an identity seeds
-  its records from the rosters that already know it. A role change replaces the record under the
-  old role and counts as a loss for offboarding. The local feed is `POST /api/v1/dev/roster`
-  (it replaces `/api/v1/dev/memberships`). Decisions: Claude and OpenAI organisations get rosters
-  too (group `""` only), so there is one path for every provider; an Entra fact must name the
-  identity's own tenant; rosters are not pruned by an alarm (expired rows are ignored when read
-  and replaced when written; the bounds count them until then). **Ops**: add the `RosterDO`
-  namespace id to `COST_SAFETY_DO_NAMESPACES` once the deploy has created it.
-- **2026-11-29, G2.** `group` is in `GATE_KINDS` in the three verifiers, with vectors for an
-  audience that accepts only group gates. `cleanGroupGate` and `createGate` in
-  `src/durable-objects/gates.js` (provider github/entra/google, org and group in the
-  `require.<provider>` id forms, `n` 1–5 default 1, `exclude_owner` default true); the route
-  (`src/api/gates.js`) refuses `roster_unavailable` (409, naming the consent the org admin gives)
-  and `unknown_group` (409, a group with no known member), and the account refuses
-  `not_a_member` (403) unless one of its live membership records is of that org. `GET
-  /api/v1/gates` adds each group gate's roster `members` count (unbilled, like the rest of the
-  route: at most 20 roster reads). `answerRequest` now refuses any kind it has no branch for, so a
-  group gate cannot be answered by the owner or anyone else before G4. **Group gates are
-  creatable only where `ENVIRONMENT` is `local`** (`groupGatesAvailable`) until G4 counts
-  members' answers; G4 removes that. Tests: `src/group-gates.test.js`.
-- **2026-11-29, G3.** `src/durable-objects/account/group-invites.js` (both halves, mixed into
-  AccountDO), `src/api/group-invites.js`, registry op `identity-accounts` (one call maps a
-  roster's identities to accounts), tests `src/group-invites.test.js`. After the decision answers,
-  `deliverAsync` fans out: roster members → accounts, one per account, minus A when
-  `exclude_owner`, a random 25; each invitee's account drops the invite when invites are off, A is
-  muted, the identity was unlinked, or the rate limit (30 an hour, 10 from one account) or 200 live
-  invites is reached, and otherwise stores `ginv:<id>` and pushes a notice. The gate's delivery
-  turns `failed` when nobody was invited, or when **A itself is no longer a live member of the
-  org** (an ex-member cannot keep asking its people). The invitees are kept on A's request row for
-  G4 and never shown to A. Routes (signed-in owner only; device, CLI and MCP access with G5):
-  `GET /api/v1/group-invites`, `POST …/settings { enabled }`, `POST …/:id/mute`,
-  `DELETE …/mutes/:id`; muting also deletes that asker's waiting invites, off deletes all.
-  Decision 6 is applied: a group gate cannot be in the dashboard's own sign-in gate (`invalid_gates`).
-  The fan-out is not charged beyond the `gate` price until G5's `group_invite` price; group gates
-  stay local only. Email notices for invites are left for G5.
-- **2026-11-29, G4.** `POST /api/v1/group-invites/:id/answer { decision, number? }` on the
-  invited account: the Worker re-checks the identity is still linked to that account (registry)
-  and still a live member of the group (roster), then relays it to the asking account
-  (`group-answer`), whose `answerRequest` branch (`answerAsMember` in gate-requests.js) checks the
-  member was invited, has not answered, and is not the owner when `exclude_owner`. Any deny
-  settles the entry (veto, decision 1 as proposed); `n` distinct approvals allow it. Sign-in-like
-  requests need the number, as for other approvers. Once settled, every invitee's invite is
-  deleted (best effort; invites also end at the deadline); a request settled another way leaves
-  invites until the deadline, and answering one then gets `request_settled`. A sees approvals by
-  vendor identity on the request; decisions, ID tokens (`dba_gates`) and confirmations carry
-  `approvers: [{ provider, subject }]` (credential.md §9). Tests: `src/group-answers.test.js`.
-  **Changed from G2's note**: group gates stay local only until G5, because fanning out invites
-  in production unpriced would cost more than the `gate` price covers.
-- **2026-11-29, G5.** Operation `group_invite` (src/utils/cost-policy.js; measured in
-  `src/group-costs.test.js`, which also meters `ROSTERS` now): worst case 18 µ$ per invite, floor
-  and **proposed price 30 µ$** (§7's estimate of 8 µ$ left out the rows of a member's answer,
-  which dominate). Charged per invite before fan-out (`chargeInvites`): a balance short of all of
-  them sends as many as it pays for, and none marks the gate `failed` (reason `unpaid`).
-  Production is held by the shared flag **`group_gates`** (default off, on locally); turning it on
-  (`PROVIDER_FLAGS`) is the owner's approval of the price (§10 question 4). Listing and answering
-  invites are open to a device holding `dba:approvals:answer` (its description now says so; the
-  registry keeps the old text until its next action change, as seeding adds actions only);
-  settings and mutes stay with the signed-in owner. MCP tools `list_group_invites` and
-  `answer_group_invite`; `dba approvals` lists invites and answers `ginv_…` ids; dashboard:
-  a Group invites section on Approvals (approve, deny, mute, number prompt for sign-ins, on/off)
-  and a "Members of a group" gate form on Gates that picks from the account's own memberships
-  (`frontend/js/dashboard-group-gates.js`), checked in the browser against `dev:local`.
-  Not done: email notices for invites; spec/events.md events (`gate.group_invite`,
-  `gate.group_settled`); the "can approve with DBA" count on the gate (shows known members only).
-- **2026-11-29.** The owner approved `group_invite` at 30 µ$ (§10 question 4); `group_gates` now
-  defaults on, so group gates are available in production (`{"group_gates":false}` in
-  `DBA_PROVIDER_FLAGS` turns them off). Until G6, production rosters are empty (no adapter feeds
-  them and the dev route is local only), so creating one answers `roster_unavailable`.
-- **2026-12-03 (G6, Google).** Google rosters come from a Directory sync on a workspace link
-  (`src/providers/platform/directory-google.js`, flag `google_directory`): `PUT
-  /api/v1/google/directory/<link>` names a Groups Reader admin and up to ten groups, and each day
-  the link's ProviderDO alarm reads their members (nested ones included) as that admin by
-  delegation and writes what changed into `google|<customer id>` through `recordMembership`.
-  Organisation facts are the link's domain users seen in a synced group; leaving a group or
-  suspension is written at once, other facts live 3 days and are rewritten every other day, so a
-  stopped sync lapses rather than revoking in bulk. Each run is charged `directory_sync` (40 µ$)
-  plus `directory_fact` (25 µ$) per fact, before it writes. Not tried against real Google
-  (`docs/ops/live-checks.md` §2.1c). GitHub's GH7 webhook adapter feeds rosters already (no daily
-  reconcile yet).
-- **2026-12-03 (G6, Entra).** Entra rosters come from a Graph sync on an Azure link of kind
-  `graph` (`src/providers/platform/directory-entra.js`, flag `entra_directory`): `PUT
-  /api/v1/microsoft/directory/<link>` names up to ten group object ids, and each day the link's
-  ProviderDO alarm (`microsoft:link:<id>`) reads their transitive user members with an app-only
-  token (AccountDO `app-token`; the app needs `GroupMember.Read.All` with admin consent) into
-  `entra|<tenant id>`. The Google sync's core moved to `directory-sync.js`, so both share the
-  diff, the 3-day lapse, the batches and the prices. **Decisions:** a daily read rather than Graph
-  change notifications and a delta query (one code path, no subscription to renew; a removal shows
-  within a day); a tenant link rather than the operator app MS1, which waits on D32; guests
-  (`userType` Guest) are skipped, since their object id here is not the one they sign in with; a
-  disabled account (`accountEnabled` false) is written out at once. Not tried against real Entra
-  (`docs/ops/live-checks.md` §2.2a).
-- **Dashboard group sync panel (2026-12-03).** A Google workspace link's or an Azure graph link's
-  card on the Provider links page has a group sync panel (`frontend/js/dashboard-directory.js`,
-  with the pure parts in `directory-form.js`): it loads the sync's state when opened, shows
-  counts only, and starts, changes or stops the sync once the link is verified. The
-  `google_directory` and `entra_directory` flags are now on in local dev only.
-- **GitHub reconcile (2026-12-03, G6).** GitHub rosters are now also read daily
-  (`src/providers/platform/directory-github.js`, flag `github_directory`): `PUT
-  /api/v1/github/directory/<installation id>` by an account that connected an organisation
-  installation with Members (read), naming up to ten team slugs; the installation's ProviderDO
-  alarm reads the organisation's members (owners as `admin`) and the teams with a `members: read`
-  installation token into `github|<org id>`, at the Google/Entra prices. It seeds an organisation
-  installed before anyone joined or left and repairs missed webhooks; webhook facts now live 3
-  days like the reconcile's. Not tried against real GitHub (live-checks "GitHub membership
-  reconcile").
-- **Next**: G6 is built for all three vendors; what is left is live checks and the ops items.
+## 11. Where it stands
+
+G1–G6 are built; the owner approved `group_invite` at 30 µ$ and flag `group_gates` is on in
+production.
+
+- **G1** `RosterDO` (`src/durable-objects/roster-do.js`, `src/services/rosters.js`): every
+  membership fact goes through the organisation's roster; the registry maps identity → rosters.
+  Claude and OpenAI organisations get rosters too (group `""` only). Rosters are not pruned by an
+  alarm; expired rows are ignored when read. Local feed: `POST /api/v1/dev/roster`.
+- **G2** gate kind `group` in the three verifiers and vectors; `cleanGroupGate`/`createGate` in
+  `src/durable-objects/gates.js`; refusals `roster_unavailable`, `unknown_group` (409),
+  `not_a_member` (403). A group gate cannot be a dashboard sign-in gate (decision 6).
+- **G3** invites (`src/durable-objects/account/group-invites.js`, `src/api/group-invites.js`):
+  fan-out to at most 25 random members, 30 an hour (10 from one account), 200 live; mute and
+  off. Delivery fails when nobody was invited or the asker is no longer a member.
+- **G4** `POST /api/v1/group-invites/:id/answer`: identity and membership re-checked at answer
+  time; any deny vetoes, `n` distinct approvals allow; `approvers` on decisions, ID tokens and
+  confirmations (credential.md §9).
+- **G5** `group_invite` charged per invite before fan-out; a short balance sends as many as it
+  pays for. MCP `list_group_invites`/`answer_group_invite`, `dba approvals`, dashboard Group
+  invites section and "Members of a group" gate form.
+- **G6** daily roster syncs sharing `src/providers/platform/directory-sync.js` (3-day lapse,
+  `directory_sync` 40 µ$ plus `directory_fact` 25 µ$ per fact): Google Directory on a workspace
+  link (flag `google_directory`), Entra groups on an Azure graph link (`entra_directory`; daily
+  read, not change notifications; guests skipped), GitHub organisation and teams on an
+  installation (`github_directory`, plus GH7 webhooks). Dashboard sync panel on Provider links.
+  The three directory flags are on in local dev only.
+
+**Left**: live checks against real Google, Entra and GitHub ([live-checks.md](../docs/ops/live-checks.md));
+email notices for invites; `gate.group_invite`/`gate.group_settled` events in spec/events.md; a
+"can approve with DBA" count on the gate (it shows known members only).

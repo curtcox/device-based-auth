@@ -1,64 +1,50 @@
 # Joined accounts and composite solutions — plan
 
-Status: **in progress** (STATUS B11; decisions D19, D20). Written 2026-11-29 to be picked up
-cold. It spans four repos: this one (devicebasedauth.org, "DBA"), `hashbin.org`, `cronly` and
-`subetha`, all checked out side by side under the same parent directory. Each sibling keeps its
-own plan/STATUS rows for its part; this file is the shared design and the order of work.
+Status: **in progress** (STATUS B11; decisions D19, D20). J1–J3 and J5–J9 are built; what is
+left is J7's production configuration (§16) and J4 transfers, which wait for D19. The plan spans
+four repos checked out side by side: this one (devicebasedauth.org, "DBA"), `hashbin.org`,
+`cronly` and `subetha`. Each sibling tracks its own part in its STATUS (hashbin, cronly) or
+PLAN.md (subetha); this file is the shared design and the order of work.
 
 ## 1. Goal
 
-A person who uses several of the four sites should be able to build one solution out of them
-(a static page that publishes to hashbin, schedules with cronly and notifies through subetha;
-an agent that does the same) without fighting four separate accounts, four balances, four
-consents and four API dialects. Concretely:
+A person who uses several of the four sites can build one solution out of them (a static page
+that publishes to hashbin, schedules with cronly and notifies through subetha; an agent that does
+the same) without four separate accounts, balances, consents and API dialects:
 
-1. **Joined accounts.** See every site's balance, spend and status on one DBA page and from one
-   DBA API call (and the CLI, MCP and SDK built on it).
-2. **Transfers.** Move credit between one's own site balances (owner choice 2026-11-29; D19).
+1. **Joined accounts.** Every site's balance, spend and status on one DBA page and one DBA API
+   call (and the CLI, MCP and SDK built on it).
+2. **Transfers** between one's own site balances (D19).
 3. **One consent per composite app**, with one budget across sites.
-4. **Delegated credentials for jobs**, so a cronly job calls hashbin or subetha with a narrow,
+4. **Delegated credentials for jobs**: a cronly job calls hashbin or subetha with a narrow,
    revocable DBA credential instead of a pasted API key.
-5. **A shared event fabric**: the same signed events from every site, deliverable to subetha
-   topics and webhooks and able to trigger cronly jobs.
+5. **A shared event fabric**: signed events from every site, delivered through subetha topics.
 6. **Uniform API conventions** and one discovery document across the four sites.
 
-## 2. Owner decisions taken (2026-11-29)
+## 2. Owner decisions (2026-11-29)
 
 | Question | Choice |
 |----------|--------|
-| What is joined | **The DBA account is the hub.** A joined view is one DBA account plus the hashbin, cronly and subetha accounts already linked to it (each site's link is 1:1). No grouping of several DBA accounts. |
-| How one API returns all balances | **DBA pulls server-side.** After a one-time consent, DBA holds a read-only *service credential* for the user's linked sites and fetches each site's summary with short-lived access tokens. |
-| Money | **View and transfers.** Transfers move credit between the *same person's* balances on different sites. This reopens D5 ("separate balances, no shared wallet"): balances stay separate ledgers, but credit may move between them. Needs D19 (legal/accounting) before it ships. |
-| Further phases | Composite-app consent, delegated job credentials, event fabric, uniform conventions. |
+| What is joined | **The DBA account is the hub**: one DBA account plus the hashbin, cronly and subetha accounts linked to it (each link is 1:1). No grouping of several DBA accounts. |
+| How one API returns all balances | **DBA pulls server-side.** After a one-time consent DBA holds a read-only *service credential* and fetches each site's summary with short-lived access tokens. |
+| Money | **View and transfers.** Transfers move credit between the *same person's* balances on different sites. Balances stay separate ledgers (D5). Needs D19 before it ships. |
+| History | Link to each site's own account/history page; no normalised history proxy. |
 
-## 3. What exists today (survey, 2026-11-29)
+## 3. Sites at a glance
 
 | | DBA | hashbin.org | cronly.org | subetha.us |
 |-|-----|-------------|------------|------------|
-| Account id | DBA account (`acct`) | Clerk user id | Clerk `sub` | `acct_<ulid>` + optional `@handle` |
-| Link to DBA | (hub) | `DbaLink` DO + `profile.dba_link`, both must agree | `DbaLinkDO` + `dba-link` row in AccountDO | D1 `dba_links` (1:1), 60 s KV cache |
-| Money unit | µ$ | **cents** | µ$ | µ$ (rent accrues in nano-dollars) |
-| Balance read | `GET /api/v1/account` (`account:read`) | `GET /api/balance` (`balance:read`) | `GET /api/account` (`read` — also opens jobs, runs, audit) | `GET /v1/balance`, `/v1/account` (admin only; devices 403) |
-| History | `/api/v1/transactions` | `/api/balance/history` (`transactions:read`, offset paging) | `/api/transactions` (cursor), `/api/costs` | `/v1/ledger?after=` (seq), `/v1/usage?days=` |
-| Read-only account scope a DBA grant can carry | `dba:account:read` | `hashbin:balance:read` ✅ | **none** (`cronly:read` is too broad) | **none** |
-| Accepts DBA access tokens (`dba-access+jwt`) | — | yes | yes | yes |
-| CORS for DBA-credential requests | yes | any origin | any origin (needs `Authorization: DBA`) | any origin |
-| Dry run | `?dry_run=1` | — | `?dry_run=1` | `X-Dry-Run: 1` |
-| Cost/balance on responses | `X-DBA-Cost-Microdollars`, `X-DBA-Balance-Microdollars` | — | `cost_microdollars`, `balance_microdollars` in JSON | `x-cost-micros` |
-| Outbound events | revocation webhooks (`dba-event+jwt`) | none (hashbin B4 ⬜) | none (left out) | message webhooks (HMAC), Web Push |
-| Holds/reservations | reserve-then-charge | none (debit at once) | holds | reserve/settle/release |
-| Refund policy (Terms) | refundable less card cost | **no refunds**; balance not transferable except alias sales | refundable less card cost | (check its Terms) |
-| OpenAPI / llms.txt / MCP | yes / yes / yes | **none** / **none** / **none** | yes / yes / yes (`balance` tool) | yes / yes / yes (no balance tool) |
-| Account export / deletion | export; compaction | soft delete; export by email | none (email) | (check) |
+| Link to DBA | (hub) | `DbaLink` DO + `profile.dba_link` | `DbaLinkDO` + AccountDO row | D1 `dba_links`, 60 s KV cache |
+| Ledger unit | µ$ | **cents** (µ$ fields beside them in responses) | µ$ | µ$ (rent in nano-dollars, billed weekly in arrears) |
+| Summary route | own AccountDO | `GET /api/dba/summary` | `GET /api/dba/summary` | `GET /v1/dba/summary` |
+| Holds | reserve-then-charge | none (debit at once) | holds | reserve/settle/release |
+| Refunds (Terms) | refundable less card cost | **no refunds, no transfers** | refundable less card cost | reported as not refundable pending its Terms |
 
-Gaps found while surveying, worth fixing whatever happens to this plan:
-
-- **subetha ignores `limits.spend_usd_per_month`** on DBA grants (only the vendored verify code
-  mentions it), although its `docs/static-web-apps.md` says the caveat bounds spend. Fragment Kit's
-  services contract relies on that caveat for enforcement. File in subetha.
-- cronly has no balance-only scope, so a page that only wants to show a balance must ask for
-  `cronly:read`, which also reveals jobs, runs, audit and transactions.
-- subetha devices cannot read their own account at all (`/v1/whoami` only).
+Each site publishes `/.well-known/dba-site.json` (summary, link, deposit, OpenAPI, llms.txt, MCP
+and events JWKS URLs; `service_tokens`; `credential_spend_version`;
+`credential_spend_covers_recurring`). DBA aggregates them at `/.well-known/dba-sites.json`
+(`src/services/site-discovery.js`). DBA refuses consent for a site whose live discovery does not
+advertise what the consent needs.
 
 ## 4. Architecture
 
@@ -73,74 +59,31 @@ Gaps found while surveying, worth fixing whatever happens to this plan:
             ┌────────────┼──────────────┐
             ▼            ▼              ▼
    hashbin.org      cronly.org      subetha.us
-   GET summary      GET summary     GET summary        (each answers for the local account
-                                                        linked to the token's acct)
+   GET summary      GET summary     GET summary
 ```
 
-Transfers (§7) add a signed instruction from DBA to two sites. Events (§10) add signed events
-from each site, fanned out through subetha.
+### 4.1 Service credentials
 
-### 4.1 Service credentials (new credential kind)
+A service credential has **no device key**: it is a record in the owner's AccountDO with
+`kind: "service"`, a `purpose` (`joined-view`, `events`), its audiences and only catalog actions
+flagged `service: true`, plus a status-list bit so revoking it stops the siblings honouring its
+tokens. DBA alone mints access tokens from it (`typ: dba-access+jwt`, one audience, ≤ 5 minutes,
+top-level `svc: "<purpose>"`, `device.kind: "service"`). Siblings opt in through discovery
+(`service_tokens`) and must create no device row, rent or device-list entry for a service token.
+Spec: `spec/credential.md` §6b; vectors in `spec/vectors/`.
 
-The rule "device private keys never reach the server" stays: a service credential has **no
-device key at all**. It is a credential record in the user's AccountDO with:
-
-- `kind: "service"`, `purpose: "joined-view"` (later `"transfers"`, `"events"`), the audiences it
-  covers, and grants limited to catalog actions flagged `service: true` (§5.1). Issuance refuses
-  any other action, so it can never publish, run, spend or sign in.
-- a status-list bit like any credential, so revoking it ("Stop sharing balances with
-  devicebasedauth.org") stops the siblings honouring its tokens within the status-list TTL, and
-  at once where they receive revocation webhooks (B1).
-- no `cnf`, never handed out. DBA alone mints **access tokens** from it (spec/credential.md §6
-  format: `typ: dba-access+jwt`, one audience, ≤ 5 minutes, same grants and `status`), with a
-  new top-level claim `svc: "<purpose>"` and `device: { name: "devicebasedauth.org joined view",
-  kind: "service" }`.
-
-Trust does not widen: the siblings already trust whatever the DBA issuer key signs. What changes
-is that this power becomes an explicit, visible, revocable record the user consented to, with
-read-only grants, instead of something DBA could do silently.
-
-Spec work: credential.md gains `svc` and the `service` device kind; evaluation vectors gain a
-service token. **Compatibility:** old verifiers ignore the unknown top-level `svc` claim and
-would treat the token as an ordinary access token. That is acceptable only because its grants
-are read-only; siblings must still opt in (§5.2) so they do not create a device row (subetha
-would charge daily rent for it) or count it as a user's device.
-
-### 4.2 Why pull, not push or browser fan-out
-
-- One API for scripts, the CLI, MCP and pages; the browser fan-out remains possible for pages
-  that already hold a multi-audience device credential (the frame, Fragment Kit), and costs
-  nothing new.
-- Push snapshots would need every site to send events before anything works; events come later
-  (§10) and can then invalidate DBA's cache.
-
-## 5. Phase J1 — read-only account summaries on every site
+## 5. J1 — read-only account summaries (built)
 
 ### 5.1 Catalog
 
-Add to `FIRST_PARTY` (`src/services/first-party.js`), bump the registry seed (v5), and mark the
-read-only actions a service credential may carry with `service: true`:
+`FIRST_PARTY` (`src/services/first-party.js`, seeded by `src/durable-objects/registry-do.js`) carries `hashbin:balance:read`,
+`hashbin:account:read`, `hashbin:transactions:read`, `cronly:account:read` and
+`subetha:account:read` with `service: true`, and each audience's `summary_url`.
 
-| Site | Action | New? | `service` |
-|------|--------|------|-----------|
-| dba | `dba:account:read` | exists | — (DBA reads its own DO directly) |
-| hashbin | `hashbin:balance:read`, `hashbin:transactions:read` | exist | yes |
-| cronly | `cronly:account:read` — balance, holds, today/month spend, caps; nothing about jobs | **new** | yes |
-| subetha | `subetha:account:read` — balance, reserved, caps, tier, paused/frozen, usage totals | **new** | yes |
+### 5.2 Summary shape
 
-Each audience record also gains `summary_url` (the endpoint below) so DBA and agents do not
-hard-code sibling paths. `scripts/verify-production.mjs` checks the new actions and URLs.
-
-### 5.2 One summary shape
-
-Each sibling adds one endpoint answering for the account linked to the caller's `acct`
-(403 `account_not_linked` when there is none — DBA reads that as "not joined"):
-
-- hashbin `GET /api/dba/summary` (`balance:read`), cronly `GET /api/dba/summary`
-  (`account:read`), subetha `GET /v1/dba/summary` (`account:read`).
-- It accepts device credentials, ordinary access tokens and service tokens. For a service token
-  (`svc` present) it must: create no device row, charge no device rent, show nothing in the
-  user's device list, and log the read in the site's audit as "devicebasedauth.org joined view".
+Each sibling answers for the account linked to the caller's `acct` (403 `account_not_linked`
+when there is none, which DBA reads as "not joined"):
 
 ```json
 {
@@ -153,133 +96,72 @@ Each sibling adds one endpoint answering for the account linked to the caller's 
   "spent_today_microdollars": 1200,
   "spent_month_microdollars": 98000,
   "caps": { "daily_microdollars": null, "monthly_microdollars": 5000000 },
-  "refundable": true,                  // the site's Terms allow refunds of unused balance
+  "refundable": true,
   "links": { "dashboard": "https://cronly.org/app.html", "deposit": "https://cronly.org/app.html#billing" },
   "as_of": "2026-11-29T18:00:00Z"
 }
 ```
 
-hashbin converts cents to µ$ at this boundary (×10 000) until J9 decides its unit; subetha
-rounds nano-dollar rent pending into `held_microdollars`. Every field is µ$, integer.
+Every money field is integer µ$ (hashbin multiplies cents by 10 000). A summary filtered to one
+credential adds `spent_month_by_credential` for J5. Each site charges its normal read price to
+the balance described (hashbin 1¢, its smallest unit; D20).
 
-### 5.3 Cost
+## 6. J2–J3 — joined view at DBA (built)
 
-A summary read is metered at each site's normal read price and charged to the balance it
-describes (so a site never pays for a user's reads; master plan §8.3), except that a sibling
-may waive it when the read is a service token, its cost is one DO read, and its own price-floor
-test shows the waived reads are covered elsewhere (D20). cronly's summary must not scan jobs
-(its `/api/account` does, priced at 21 µ$ + 2 µ$ per job), so it can use the base read price.
+- **Consent** (`POST/DELETE /api/v1/joined`, `SESSION` with recent sign-in, billed at `issue`):
+  issues the `joined-view` service credential for the chosen linked sites; changing sites
+  revokes the previous one. It renews at two-thirds of its 30-day life (billed at `renew`) only
+  while read in the last 30 days, else it shows as paused.
+- **Read** (`GET /api/v1/joined`, scope `joined:read` / grant `dba:joined:read`, `joined_read`
+  14 µ$, `?dry_run=1`): parallel fetches with a timeout; a failing site appears in `errors`
+  with its last good summary marked stale (`upstream_error`, outages cached 60 s). Summaries are
+  cached 60 s in the AccountDO; `?fresh=1` skips the cache.
+- **Low-balance alerts** (`PATCH /api/v1/joined` with per-site `thresholds`): hourly checks from
+  the cache only, each charged at `joined_read`, sending the existing push/email notices.
+  Insufficient balance pauses them until the owner saves thresholds again.
+- **Surfaces:** dashboard Sites page, CLI `dba balances [--json] [--fresh]`, MCP
+  `joined_balances`, SDK `dba.joined()`, docs page `frontend/docs/joined.html`.
+- **Code:** routes in `src/api/joined-routes.js`; `src/api/joined.js`, `src/services/joined.js`,
+  `src/durable-objects/account/joined.js`.
 
-### 5.4 Tests (per sibling)
-
-Route-table access tests for the new scope; summary for linked / unlinked / frozen accounts;
-service token creates no device row and no rent (subetha); cents→µ$ (hashbin); a device token
-with only `<ns>:account:read` cannot reach jobs, uploads or topics.
-
-## 6. Phase J2–J3 — joined view at DBA
-
-### 6.1 Consent (J2)
-
-Dashboard → **Sites** page (new): one row per first-party site showing linked or not (DBA
-learns this by asking each summary endpoint; there is no new link-time protocol), with "Link"
-buttons that start the sibling's existing link flow. A **"Show these balances here"** switch
-issues the service credential (`purpose: "joined-view"`, audiences = the linked sites,
-actions = their `service: true` reads). Turning it on is a sensitive change (STATUS S8: recent
-sign-in or a re-verified dashboard device, and a security notice); turning it off revokes it.
-Linking a new site later asks once more to widen it (a new service credential version).
-
-API: `POST /api/v1/joined` (`SESSION`, recent re-auth) `{ "sites": ["hashbin.org", ...] }`,
-`DELETE /api/v1/joined`. Issuance is billable (`issue` price) like any credential; renewal is
-automatic and billed at `renew` (the record must not outlive what paid for it, L15; DBA renews it
-only while the view was read in the last 30 days, else lets it expire and shows "paused").
-
-### 6.2 Read (J3)
-
-`GET /api/v1/joined` — access `joined:read` (new DBA scope and catalog action `dba:joined:read`;
-`account:read` alone is not enough, because it would let a single-site API key learn about other
-sites). Billable as `joined_read` (D20), with `?dry_run=1`.
-
-```json
-{
-  "dba_account": "user_2abc",
-  "total_balance_microdollars": 14903000,
-  "sites": [
-    { "site": "devicebasedauth.org", "joined": true, "balance_microdollars": 1950000, ... },
-    { "site": "hashbin.org", "joined": true, ... summary ... },
-    { "site": "cronly.org", "joined": true, ... },
-    { "site": "subetha.us", "joined": false, "reason": "account_not_linked", "link_url": "https://subetha.us/console/#devices" }
-  ],
-  "errors": [ { "site": "cronly.org", "code": "upstream_timeout" } ],
-  "cached": true, "as_of": "...", "cost_microdollars": 0
-}
-```
-
-- Fetches in parallel with a 3 s timeout per site; a failing site appears in `errors` with its
-  last good summary marked stale, never failing the whole response.
-- Caches each site's summary for 60 s in the AccountDO (invalidated by events, §10, later), so a
-  dashboard that polls cannot multiply sibling reads. `?fresh=1` skips the cache (full price).
-- `GET /api/v1/joined/history?site=&cursor=` proxies the site's history in one normalised shape
-  (`{ items: [{ id, at, amount_microdollars, kind, ref }], next_cursor }`), mapping hashbin's
-  offset paging and subetha's `after=seq` to an opaque cursor.
-
-### 6.3 Surfaces
-
-- Dashboard **Sites** page: one card per site (balance, month spend, caps, status, deposit link),
-  the total, low-balance warnings (threshold per site, set on DBA), and the transfers form (§7).
-  Light/dark, 390 px; escape everything (sibling responses are untrusted input).
-- CLI `dba balances [--json] [--fresh]`; MCP tool `joined_balances`; SDK `dba.joined()`.
-- OpenAPI, llms-full.txt and a docs page with a CI-executed sample (local mode: stub siblings in
-  `test-utils/`, see §12).
-- Low-balance alerts: the hourly cron checks joined accounts that set a threshold (from the cache
-  only, never forcing reads) and sends the existing push/email notices (S8; email at the `notice`
-  price).
-
-## 7. Phase J4 — transfers between one's own site balances (needs D19)
+## 7. J4 — transfers between one's own site balances (not built; needs D19)
 
 ### 7.1 Rules (proposed; D19 confirms or changes them)
 
-- **Same person only**: from one site account to another *linked to the same DBA account*. No
-  transfers to other people (hashbin's P2P plan, its B5, stays separate and undecided).
-- **Refundability travels with the credit.** Credit leaving a no-refund site (hashbin today)
-  arrives as non-refundable credit, tracked as a separate sub-balance on the receiving site, so a
-  transfer can never turn non-refundable credit into refundable credit. Until a site can hold that
-  sub-balance, transfers *out of* hashbin are refused.
-- **Settled deposits only**: credit from a deposit younger than the hold window (proposal: 7 days,
-  D19) cannot leave its site, which limits stolen-card → transfer → refund schemes. A chargeback on
-  the origin site after a transfer leaves that site negative; the user's joined view shows it and
-  new spending there is refused until repaid (each site's existing negative-balance handling).
+- **Same person only**: between site accounts linked to the same DBA account.
+- **Refundability travels with the credit.** Credit leaving a no-refund site (hashbin) arrives as
+  non-refundable credit in a separate sub-balance, so a transfer never turns non-refundable credit
+  refundable. Until a site can hold that sub-balance, transfers *out of* hashbin are refused.
+- **Settled deposits only**: credit from a deposit younger than the hold window (proposal 7 days)
+  cannot leave its site. A chargeback on the origin site after a transfer leaves that site
+  negative; the joined view shows it and that site refuses new spending until repaid.
 - Limits: minimum $1, at most $500 per day per DBA account (proposal), whole cents while hashbin
   stores cents.
-- Fee: none to the user beyond DBA's `transfer` price (D20, price-floor tested), charged to the
-  DBA balance.
-- Every transfer needs the owner's recent re-auth or gates (it moves money, like raised limits in
-  S8) and sends a security notice.
-- Terms on all four sites must say this before it ships (L11 and each sibling's Terms).
+- Fee: DBA's `transfer` price only (D20, price-floor tested), charged to the DBA balance.
+- Every transfer needs recent re-auth or gates and sends a security notice.
+- Terms on all four sites must allow it first (hashbin's currently forbid transfers).
 
 ### 7.2 Protocol
 
-A transfer touches two independent ledgers in two Workers, so it is a two-phase protocol with DBA
-as coordinator and every step idempotent on the transfer id:
+Two ledgers in two Workers, so a two-phase protocol with DBA as coordinator, every step
+idempotent on the transfer id:
 
-1. `POST /api/v1/transfers` (`SESSION` + recent re-auth, or a device with new `dba:transfers:write`
-   and gates) `{ from: "cronly.org", to: "hashbin.org", amount_microdollars, idempotency_key }`.
-   DBA reserves its own `transfer` price and records `trf_…` as `pending`.
-2. DBA sends the **source** site a signed instruction `dba-transfer+jwt` (issuer key, `typ`,
-   `jti = trf_…`, `acct`, `from`, `to`, `amount`, `phase: "hold"`, `exp` 5 min) to
-   `POST <site>/…/dba/transfers`. The source places a **hold** (cronly/subetha already have
-   holds; hashbin needs one) and answers with what it held and whether it is refundable.
-3. DBA sends the **destination** `phase: "credit"` with the refundability; the destination
-   credits (ledger kind `transfer_in`, ref `trf_…`) exactly once per `trf_…`.
-4. DBA sends the source `phase: "settle"`; the source turns the hold into a debit
-   (`transfer_out`). On any failure before step 3 succeeds, DBA sends `phase: "release"`.
-5. A transfer stuck in `pending`/`held` is retried by the AccountDO alarm with the same `trf_…`;
-   after 24 h it releases and alerts the operator. Both sites' ledgers and DBA's record cross-
-   reference `trf_…`; a reconciliation job (operator page) lists transfers whose three records
-   disagree.
+1. `POST /api/v1/transfers` (`SESSION` + recent re-auth, or a device with `dba:transfers:write`
+   and gates) `{ from, to, amount_microdollars, idempotency_key }`. DBA reserves its `transfer`
+   price and records `trf_…` as `pending`.
+2. DBA sends the **source** a signed `dba-transfer+jwt` (issuer key, `jti = trf_…`, `acct`,
+   `from`, `to`, `amount`, `phase: "hold"`, `exp` 5 min). The source places a hold (hashbin needs
+   one) and answers with what it held and whether it is refundable.
+3. DBA sends the **destination** `phase: "credit"` with the refundability; it credits
+   (`transfer_in`, ref `trf_…`) exactly once.
+4. DBA sends the source `phase: "settle"` (hold becomes `transfer_out`), or `phase: "release"`
+   on any failure before step 3 succeeds.
+5. A stuck transfer is retried by the AccountDO alarm with the same `trf_…`; after 24 h it
+   releases and alerts the operator. An operator reconciliation page lists transfers whose three
+   records disagree.
 
-The shared Stripe account is not involved: no money moves outside the operator's books, so the
-siblings' Stripe webhooks are untouched. Accounting (D19) decides how each site books
-`transfer_in`/`transfer_out` (inter-company if the sites ever stop sharing an entity, D8).
+No money moves through Stripe. D19 decides how each site books `transfer_in`/`transfer_out`.
+When built, `transfer.completed` (reserved in `spec/site-events.md`) gets producers.
 
 ### 7.3 Tests
 
@@ -287,186 +169,137 @@ Each phase retried twice gives one ledger effect; credit fails → release; sour
 insufficient, hold window, non-refundable rule); destination down → retried then released;
 hashbin cents rounding; price-floor test for `transfer`.
 
-## 8. Phase J5 — one consent per composite app
+## 8. J5 — one consent per composite app (built)
 
-Today a composite app enrolls once per audience, or asks for one multi-audience credential
-through the frame with no shared view of cost. Add an **app manifest**:
+Contract: `spec/app-manifest.md`. A `dba_app: 1` manifest (name, exact origins, purpose, one
+grant and monthly budget per site, combined budget) is passed inline to enrollment or fetched
+from the app origin's `/.well-known/dba-app.json`. The approval page shows every site, its
+balance and budget; the owner may only narrow. One credential carries all audiences and its
+`app` name/origin/budget. Each site enforces its grant's `limits.spend_usd_per_month`; DBA
+enforces the combined budget by checking `spent_month_by_credential` daily (or hourly) at
+`app_budget_check` 30 µ$ (`GET /api/v1/credentials/:cid/budget`,
+`src/durable-objects/account/app-budgets.js`), revoking or unconfirming at the limit (owner's
+choice). Composite consent requires each site's discovery to advertise
+`credential_spend_covers_recurring: true`; all three do (cronly attributes scheduled/retry runs
+to the creating credential, subetha charges device and connection rent per credential). SDK
+v1.6.0, frame v1.1+ and Fragment Kit accept manifests; the dashboard groups and revokes by app.
 
-```json
-{
-  "dba_app": 1,
-  "name": "Doorbell log",
-  "origins": ["https://doorbell.example"],
-  "purpose": "Stores each ring in hashbin, posts a nightly summary with cronly, pages you with subetha.",
-  "grants": [
-    { "aud": "hashbin.org", "actions": ["hashbin:content:write"], "budget_usd_per_month": 1 },
-    { "aud": "cronly.org", "actions": ["cronly:run"], "resources": ["job:doorbell--*"], "budget_usd_per_month": 0.5 },
-    { "aud": "subetha.us", "actions": ["subetha:publish", "subetha:notify"], "resources": ["@me/doorbell_*"], "budget_usd_per_month": 0.5 }
-  ],
-  "budget_usd_per_month": 2
-}
-```
+## 9. J6 — delegated credentials for jobs (built, in cronly)
 
-- Passed inline to enrollment (`POST /api/v1/enrollments`, SDK `enroll`, frame `connect`) or
-  fetched from `https://<origin>/.well-known/dba-app.json` (origin must match `requested_by`).
-- The approval page shows every site on one screen: link status per site with inline "Link"
-  (§6.1), the joined balance on each and whether it covers the budget, the per-site budgets the
-  user can lower, and one Approve. The result is **one** credential with all audiences.
-- **Budget enforcement.** Each grant's `limits.spend_usd_per_month` carries its site's share, which
-  each site already enforces offline (hashbin, cronly; subetha after the gap in §3 is fixed). The
-  overall `budget_usd_per_month` is enforced softly by DBA from the joined view: when the
-  credential's combined spend passes it, DBA un-confirms or revokes it (user's choice at approval).
-  Per-credential spend therefore needs a field in each summary (`spent_month_by_credential`).
-- Dashboard groups credentials by app (`app` claim = manifest name + origin) and revokes an app
-  in one click.
-- Fragment Kit's services contract (`docs/contracts.md`) adopts the manifest instead of building
-  grants itself; frame protocol v1.1 adds `manifest` to `connect` (spec/frame.md).
+A cronly job is the device: cronly generates a per-job P-256 key (sealed with its keyring,
+never leaving cronly), starts a signed DBA enrollment pinned with `requested_account` and naming
+cronly as a revocation observer (`spec/credential.md`, "First-party broker revocation
+observers"; `src/services/enrollment-observers.js`), and the owner approves on DBA. Job HTTP
+templates use `{{dba.<audience>}}` only as a whole `Authorization` header; cronly signs a fresh
+DPoP proof per request (nonce retries, same-origin redirects, at most six attempts), refuses
+cross-origin redirects and keeps broker material out of customer secret context. Renewal is
+prepaid and queued at two-thirds lifetime; deletion or unlink retires the key and self-revokes.
 
-## 9. Phase J6 — delegated credentials for jobs
+Non-obvious facts for anyone changing it (all in cronly):
 
-Implementation checkpoint and remaining broker work: [joined_jobs.md](joined_jobs.md).
+- Broker state lives in AccountDO private rows (`dba-job:<job>`, never `def:secrets:`), so
+  charging and encrypted key creation share one storage transaction. Billing receipts bind
+  operation kind, job and request hash; a duplicate receipt replays only a saved operation.
+- Issuer HTTP and verification run in Worker/queue turns, never inside a DO.
+- A cancelled enrollment can still be approved concurrently (DBA's approve/deny race), so keys
+  are retained until the last possible credential expiry, and ambiguous cases end in
+  `needs_attention`, not deletion.
+- Unknown legacy jobs cannot spend unattended or renew broker access until an explicit account
+  adoption or a fresh scoped save.
 
-A cronly job that calls hashbin or subetha today stores an API key in a cronly secret. Replace
-that with a DBA credential whose **device is the cronly job**:
+## 10. J7 — shared event fabric (built; production configuration left)
 
-1. In cronly, "Give this job access to …" generates a P-256 key inside cronly (encrypted at rest
-   like its secrets; never leaves cronly), and starts a DBA enrollment with
-   `requested_by: "cronly.org job <name>"`, `device.kind: "server"`, the requested grants and a
-   spend limit. The user approves on DBA (one screen, §8 manifest if several sites).
-2. cronly renews it at 2/3 of its lifetime (as the CLI does, S7) and answers DPoP nonces.
-3. Job templates gain `{{dba.<audience>}}`, which cronly expands at request time into
-   `Authorization: DBA …` and a fresh `DPoP` proof for that exact method and URL — never into the
-   body, never logged, refused for destinations outside the credential's audiences.
-4. Revoking it on DBA (listed as "cronly.org job nightly-backup") stops the job's access; cronly
-   receives the revocation webhook and marks the job's action as needing re-approval.
+Contract: `spec/site-events.md`. A site event is a JWS (`typ: site-event+jwt`) signed by the
+emitting site's own key from its `/.well-known/jwks.json`, verified by `verifySiteEvent`
+(JS/Python/Go, shared vectors).
 
-The same pattern serves subetha webhook deliveries that must call a sibling, and any third-party
-server: it is the documented "server as a device" flow plus a template. No DBA change beyond
-showing `requested_by` for server enrollments (exists, S16) and an `app`/job grouping on the
-dashboard.
+- **Consent** (`GET/POST/DELETE /api/v1/joined/events`, `src/api/joined-events.js`,
+  `src/durable-objects/account/joined-events.js`): a keyless `purpose: "events"` record naming
+  one subetha topic (`@me/` resolves to the subetha handle), per-source types and a whole-cent
+  monthly budget. DBA pushes a signed `events.consent` notice to each source site.
+- **Publish tokens:** sources call `POST /api/v1/joined/event-token` (scope `events:issue`,
+  `event_token` 10 µ$, charged to the site) for a 5-minute single-topic token; subetha accepts it
+  as a service principal. Publishing is paid from the user's subetha balance.
+- **Cache invalidation:** sources send published account events to
+  `POST /api/v1/joined/event-receipt` (`event_receipt` 10 µ$); DBA verifies them against the
+  site's JWKS, dedupes `(site, jti)` and marks that site's cached summary stale.
+- **Producers** (prepaid outbox, one retry): cronly `run.finished`/`run.failed` (`site_event`
+  51 µ$) and account events (`account_event` 69 µ$); hashbin `content.published`,
+  `content.expiring`, `alias.expiring` and account events (1¢ each); subetha account events,
+  `account.frozen` and `endpoint.failed` (`site_event` 44 µ$). Cronly and hashbin have no freeze,
+  so no `account.frozen`. DBA itself produces provider-link events (VX2, `spec/site-events.md`). Cronly sends no `account.link_removed` on account deletion (no balance
+  left to pay for it).
+- **Cronly triggers:** subetha's `format:cronly` webhook endpoint delivers to a cronly job
+  trigger that verifies subetha's HMAC. Transport HMAC is not producer verification: jobs that
+  act on embedded events must still verify the site event.
 
-## 10. Phase J7 — shared event fabric
+## 11. J8 — uniform conventions and discovery (built)
 
-### 10.1 One envelope
+`spec/conventions.md` is the contract (µ$ fields, `?dry_run=1`, cost/balance headers, 402 with
+`required_microdollars` and a deposit link, cursors, `Idempotency-Key`, `<ns>:account:read`,
+discovery, agent surfaces, export and deletion). All four sites implement it, keeping their older
+names as aliases.
 
-Generalise DBA's `dba-event+jwt` (spec/events.md) into a **site event**: a JWS signed by the
-emitting site's own key (each site publishes `/.well-known/jwks.json`), `typ: "site-event+jwt"`,
-claims `iss` (site origin), `acct` (DBA account), `jti`, `iat`, `type`, `data`. A small verifier
-(`verifySiteEvent`) ships in `@devicebasedauth/verify` with vectors; each site vendors it.
+## 12. J9 — local four-site stack (built)
 
-Initial types: `balance.low`, `balance.deposited`, `transfer.completed`, `account.frozen`,
-`account.link_removed` (all sites); `credential.revoked` (DBA, existing); `run.finished`,
-`run.failed` (cronly); `content.published`, `content.expiring`, `alias.expiring` (hashbin);
-`endpoint.failed` (subetha).
+`npm run dev:joined` / `npm run test:joined` (`scripts/dev-joined.mjs`, guide in
+`docs/ops/joined-local.md`) start the real four Workers with disposable funded accounts and OIDC
+links. Samples `docs/samples/joined-stack.mjs`, `joined-jobs.mjs`, `joined-events.mjs` and
+`joined-resilience.mjs` (expiry, issuer key rotation, DBA/sibling/destination outages) run there
+and in a CI job pinned to sibling commits; re-pin it when sibling behaviour changes. Not covered:
+issuer key withdrawal (verifiers keep a withdrawn key until their JWKS cache expires, up to an
+hour). Add J4 cases when transfers are built.
 
-### 10.2 Delivery through subetha
+## 13. Phases
 
-- The user picks, on the DBA Sites page, a subetha topic (default `@handle/events`) and which
-  event types each site sends. DBA turns this into a service credential `purpose: "events"` for
-  subetha with `subetha:publish` on that topic only, handed to each site as **short-lived publish
-  tokens** minted by DBA on request (`POST /api/v1/joined/event-token`, called by the site with a
-  site-to-DBA credential; sites never hold the user's long-lived credential).
-- Publishing is paid from the user's subetha balance like any message; subetha's caps apply.
-- From the topic, existing subetha transports deliver anywhere: Web Push to the user's devices,
-  webhooks (HMAC-signed) to any HTTPS URL, and **cronly triggers**: cronly's `/hook/*` already
-  accepts HTTP; add a subetha transport preset that targets a cronly trigger URL and verifies
-  subetha's HMAC signature, so "when hashbin content expires, run job X" is configuration only.
-- DBA itself subscribes (webhook) for `balance.*` and `transfer.*` to invalidate the joined-view
-  cache (§6.2).
-
-### 10.3 Order
-
-hashbin first needs outbound events at all (its B4). cronly deliberately left completion
-notifications out; this reopens that for the fabric only (no per-site webhook UI).
-
-## 11. Phase J8 — uniform conventions and discovery
-
-Agree once (a short `spec/conventions.md` here, linked from every site's AGENTS.md), then each
-site converges with aliases so nothing existing breaks:
-
-| Topic | Convention |
-|-------|------------|
-| Money | Integer µ$ in fields named `*_microdollars`. hashbin adds µ$ fields beside its cents fields (and decides separately whether to migrate storage). |
-| Dry run | `?dry_run=1` on every billable route; subetha also keeps `X-Dry-Run: 1`. A dry run returns `{ operation, price_microdollars, balance_microdollars?, sufficient? }`. |
-| Cost and balance headers | `X-Cost-Microdollars` and `X-Balance-Microdollars` on every billable response at every site (DBA keeps its `X-DBA-*` names too; subetha keeps `x-cost-micros`), exposed through CORS. |
-| Errors | JSON `{ error, code, ... }`; `402` for balance refusals with `required_microdollars` and the site's `deposit` link. |
-| Pagination | `?cursor=` → `next_cursor` (opaque); offset/seq kept as aliases. |
-| Idempotency | `Idempotency-Key` header on every billable POST. |
-| Read-only account scope | `<ns>:account:read` on every site (hashbin aliases `balance:read`). |
-| Discovery | `/.well-known/dba-site.json` on each site: name, DBA namespace, OpenAPI URL, llms.txt URL, MCP URL, `summary_url`, link and deposit URLs, events JWKS. DBA serves `/.well-known/dba-sites.json` aggregating the four, and one combined llms.txt section "Building across sites". |
-| Agent surfaces | OpenAPI, llms.txt and an MCP server on every site (hashbin has none), each with a `balance` tool. |
-| Account lifecycle | Export of the user's own data and a deletion route on every site; `account.link_removed` / DBA account closure events (§10) so the other sites and the joined view learn of it. |
-
-## 12. Local development of composite solutions
-
-Each site has its own local mode. Add a script here (`scripts/dev-joined.mjs`) that starts DBA,
-hashbin, cronly and subetha locally on fixed ports with `LocalDev` auth, points their DBA issuer
-at the local DBA, links one local user on each, and funds every balance — so composite apps,
-the joined view, transfers and events can be tested end to end, and docs samples for them run in
-CI. Unit tests here use stub siblings in `test-utils/` (summary, transfer and event endpoints).
-
-## 13. Order of work and IDs
-
-| ID | Phase | Repos | Depends on |
-|----|-------|-------|------------|
-| J1 | Read-only account scopes and summaries (§5); fix subetha's ignored spend caveat | all four | — |
-| J2 | Service credentials and consent (§4.1, §6.1); spec + vectors | DBA, then siblings opt in | J1 |
-| J3 | Joined view API, Sites page, CLI/MCP/SDK, low-balance alerts (§6.2–6.3) | DBA | J2, D20 price |
-| J4 | Transfers (§7) | all four | J3, **D19** |
-| J5 | App manifest and one consent (§8) | DBA, Fragment Kit; per-credential spend in summaries | J3 |
-| J6 | Delegated job credentials (§9) | cronly (DBA dashboard grouping) | — |
-| J7 | Site events through subetha (§10) | all four | J2; hashbin B4 |
-| J8 | Conventions and discovery (§11) | all four | start alongside J1 |
-| J9 | Composite local dev stack (§12) | DBA | J1 |
-
-J6 and J8 can run in parallel with J1–J3. Record progress in STATUS B11 here and in each
-sibling's own STATUS (hashbin, cronly) or PLAN.md (subetha).
+| ID | Phase | State |
+|----|-------|-------|
+| J1 | Read-only account scopes and summaries (§5) | built on all four |
+| J2 | Service credentials and consent (§4.1, §6) | built |
+| J3 | Joined view, Sites page, CLI/MCP/SDK, alerts (§6) | built |
+| J4 | Transfers (§7) | waits for D19 |
+| J5 | App manifest and one consent (§8) | built; all three siblings advertise recurring coverage |
+| J6 | Delegated job credentials (§9) | built (cronly) |
+| J7 | Site events through subetha (§10) | built; production configuration left (§16) |
+| J8 | Conventions and discovery (§11) | built on all four |
+| J9 | Local four-site stack (§12) | built; extend with J4 |
 
 ## 14. Open decisions
 
-- **D19 — transfers between one's own site balances.** Legal and accounting: whether moving
-  credit between sites of one operator needs anything beyond Terms changes (all four Terms;
-  hashbin's currently forbid transfers and refunds), the refundability rule, the deposit hold
-  window, limits, chargebacks after a transfer, how each site books it, and what happens if the
-  sites ever have different operators (D8). Until decided, J4 is not built.
-- **D20 — prices (owner approved 2026-11-29).** Joined reads use the lowest integer µ$ price that passes the cost-floor test; service issuance/renewal reuse existing prices; siblings charge their normal read prices. Transfer pricing remains pending D19. Cost counts must be measured before shipping. Original scope: `joined_read` (DBA's own cost: up to 3 sibling subrequests, token signing,
-  cache writes), `transfer` (three signed calls, retries, ledger rows), the service credential's
-  issue/renew, and whether siblings waive reads by service tokens. All must pass the price-floor
-  test; counts go into `OPERATIONS` and `src/cost-counts.test.js`.
-- **History (owner decided 2026-11-29):** link to each site's account/history page. The normalized history proxy is cut from this rollout; account-only consent must not silently gain broader history permissions.
-- Whether to allow grouping several DBA accounts later (declined for now, §2).
+- **D19 — transfers.** Legal and accounting: Terms on all four sites (hashbin's forbid transfers
+  and refunds), the refundability rule, hold window, limits, chargebacks after a transfer,
+  bookkeeping, and what happens if the sites ever have different operators (D8). J4 waits for it.
+- **D20 — prices.** Approved: joined reads and checks at the lowest integer µ$ passing the
+  floor, existing issue/renew prices, normal sibling reads, hashbin 1¢. Left: the `transfer`
+  price (with D19). New counts go into `OPERATIONS` and `src/cost-counts.test.js`.
 
 ## 15. Further suggestions (not phased)
 
-- **Combined activity feed**: once events exist, the Sites page can show a merged timeline.
-- **Composite quotes**: one `POST /api/v1/joined/quote` that collects the dry runs of a planned
-  sequence of calls across sites and returns the total, for agents that plan before acting.
-- **Split checkout**: one Stripe payment that tops up several site balances (all four share a
-  Stripe account). Transfers cover the need; this saves a step and a card fee per site.
-- **Shared status page** for the four services, so a composite app can tell which part is down.
-- **GitHub** as a fifth party (App-brokered access, Actions OIDC, GitHub events, provenance,
-  org/team requirements) is planned separately in [github_integration.md](github_integration.md)
-  (STATUS B12); it reuses J2 service credentials, J6 job credentials and the J7 envelope.
-- **Anthropic and Claude** (connectors with DBA as authorization server, agents, a Claude broker
-  with Linked billing, Anthropic links by workload identity, artifacts republished on hashbin) are
-  planned in [anthropic_integration.md](anthropic_integration.md) (STATUS B13); they reuse J2, J5,
-  J6 and J7.
-- **OpenAI, ChatGPT and Codex** (a shared ChatGPT/Codex plugin on the gateway, OpenAI links by
-  workload identity, the shared broker, MCP Events from the sites, ChatGPT identity links) are
-  planned in [openai_integration.md](openai_integration.md) (STATUS B14), reusing B13's pieces.
-- **Microsoft 365, Teams, SharePoint, Copilot and Azure** (an operator Entra app and keyless
-  tenant links, Graph grants and events, a Teams transport, Copilot and Power Platform connectors,
-  Office add-ins, a Foundry broker adapter, Entra identity) are planned in
-  [microsoft_integration.md](microsoft_integration.md) (STATUS B15), reusing B12–B14's pieces.
-- **Google Workspace, Gemini, Google Cloud, Android and Chrome** (an operator OAuth client
-  without restricted scopes and keyless Google links with domain-wide delegation, Workspace grants
-  and Pub/Sub events, a Google Chat transport, an Antigravity/Gemini CLI plugin, a Workspace add-on and
-  low-code connectors, a Vertex broker adapter, Google identity with a shared SSF receiver, device-
-  bound Chrome sessions and digital-ID gates) are planned in
-  [google_integration.md](google_integration.md) (STATUS B16), reusing B12–B15's pieces.
-- **Teams/shared accounts** remain out of scope on every site (cronly master plan lists them as
-  deliberately left out); joined accounts are one person's.
+- **Combined activity feed** on the Sites page from site events.
+- **Composite quotes**: `POST /api/v1/joined/quote` totalling the dry runs of a planned sequence
+  of calls across sites, for agents that plan before acting.
+- **Split checkout**: one Stripe payment topping up several site balances.
+- **Shared status page** for the four services.
+- Vendor plans reuse J2, J5, J6 and J7: [GitHub](github_integration.md) (B12),
+  [Anthropic](anthropic_integration.md) (B13), [OpenAI](openai_integration.md) (B14),
+  [Microsoft](microsoft_integration.md) (B15), [Google](google_integration.md) (B16).
+- **Teams/shared accounts** stay out of scope on every site; joined accounts are one person's.
 
-## Implementation progress
+## 16. Where it stands (2026-12-03)
 
-The dated checkpoint log lives in [joined_accounts_progress.md](joined_accounts_progress.md).
+Built and verified on the real four-Worker stack: J1–J3, J5–J9 as described above. Left:
+
+1. **J7 production configuration** (owner/operator; no code). Production JWKS on
+   cronly.org, hashbin.org and subetha.us are empty, so no site event is produced there yet:
+   - set each sibling's `SITE_EVENT_KEYS` signing keyring and `DBA_EVENTS_KEY` (a DBA API key
+     with `events:issue` for that site's audience) as secrets, then redeploy (cronly by its manual
+     "Deploy production" workflow, subetha by a `v*` tag). Each sibling's own ops doc covers this
+     (cronly `docs/ops/site-events.md`, hashbin.org `docs/site-events.md`, subetha
+     `workers/api/docs/site-events.md`; subetha's deploy workflow passes both secrets through);
+   - as DBA operator, set the hashbin.org and subetha.us audience `revocation_webhook` so
+     `events.consent` notices reach them;
+   - then check one consented event end to end in production.
+2. **J4 transfers** (§7) after D19, with the `transfer` price (D20), `transfer.completed`
+   producers and J9 cases.
+
+Do not move this plan to `done/` until J4 is built or dropped.

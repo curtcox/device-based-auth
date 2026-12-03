@@ -27,7 +27,9 @@ rewriting it.
 src/                 Worker: index.js (API_ROUTES, the only dispatch table), api/ (route handlers),
                      auth/ (Clerk, scopes, tokens, re-verification), durable-objects/ (AccountDO
                      with its operations by area in account/, StatusListDO, RegistryDO, EnrollmentDO,
-                     SafetyDO; gates.js and gate-requests.js), services/ (issuance, issuer keys,
+                     SafetyDO, RosterDO, ProviderDO; gates.js and gate-requests.js), providers/ (vendor
+                     registry, flags, GitHub/Microsoft/Google/Anthropic/OpenAI adapters, links,
+                     trust policies), services/ (issuance, issuer keys,
                      first-party audiences, attestation, gate factors, revocation webhooks, X.509,
                      email, push, address lists, OpenAPI, cost monitor), utils/ (pricing.js =
                      prices, cost-policy.js = rates and op counts)
@@ -37,16 +39,18 @@ packages/verify-python/ packages/verify-go/   Ports of the verifier; pass the sa
 packages/browser-sdk/ Browser SDK source (bundled to frontend/sdk/dba.js by scripts/build-sdk.mjs);
                      frame/ is the embeddable frame (spec/frame.md), released to frontend/frame/vN/
 packages/cli/        dba CLI: lib.js re-exports the testable modules beside it; commands/ does the I/O
+packages/plugin/     AI-client plugin and skills (one source, per-host builds in dist/, generated)
+packages/apps-script/ packages/looker-studio/   Google Apps Script client and Looker Studio connector
 spec/                Credential format, evaluation rules, events, conformance vectors
 frontend/            Static site (no build step). frontend/lib/verify/, frontend/sdk/dba.js,
                      frontend/openapi.json and frontend/llms-full.txt are generated
 docs/samples/        CI-executed samples (scripts/run-samples.mjs)
-docs/business/ docs/ops/   Pricing model; deployment and incident runbooks
+docs/business/ docs/ops/   Pricing model; deployment, live-check and incident runbooks
 docs/security/       Security review log (STATUS L12)
-integrations/        Patches/notes for sibling sites (cronly)
+integrations/        Rollout notes for the sibling sites
 scripts/             Generators, the file-size check, deploy helpers, verify-production
 test-utils/          In-memory Durable Object storage, R2, test env and device helpers
-todo/ done/          Plans in progress and finished plans
+todo/ done/          Plans in progress (each says where it stands) and finished plans
 .github/workflows/   CI (ci.yml) and the push-to-main deploy (deploy.yml); .githooks/ holds pre-push
 wrangler.toml        Production config (bindings, hourly cron, STATUS_SHARDS); wrangler.local.toml
                      is the dev:local one

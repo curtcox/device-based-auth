@@ -1,13 +1,13 @@
 # Vendor integrations: shared foundations and combined order (plan)
 
-Status: **wave 1 in progress** (wave 0 built; STATUS B17; decision D36, prices D37; progress in §9). Written 2026-11-29 to be picked up
-cold. It combines the five vendor plans into one programme:
+Status: **built through wave 3 in code, mostly behind flags; waiting on vendor registrations and
+live checks** (STATUS B17; decision D36, prices D37). What is built and what is left, per item:
+§9. Written to be picked up cold. It combines the five vendor plans into one programme:
 [github_integration.md](github_integration.md) (B12, GH1–GH9),
 [anthropic_integration.md](anthropic_integration.md) (B13, AN1–AN12),
 [openai_integration.md](openai_integration.md) (B14, OA1–OA12),
 [microsoft_integration.md](microsoft_integration.md) (B15, MS1–MS14) and
-[google_integration.md](google_integration.md) (B16, GO1–GO15, with
-[google_capabilities.md](google_capabilities.md)). Like them it spans DBA, `hashbin.org`, `cronly`
+[google_integration.md](google_integration.md) (B16, GO1–GO15). Like them it spans DBA, `hashbin.org`, `cronly`
 and `subetha` and builds on [joined_accounts.md](joined_accounts.md) (B11: J2 service credentials,
 J5 app manifests, J6 job credentials, J7 site events, J8 conventions, J9 local stack).
 
@@ -79,8 +79,7 @@ gate, Android and Chrome samples, Firebase OIDC and keyless FCM.
 ## 4. The shared foundations
 
 Each section says what is built once, the **adapter contract** a vendor fills in, and which vendor
-parts remain. Module paths are proposals; follow existing layout (`src/services/`, `src/api/`,
-`packages/verify`) where it fits better.
+parts remain. Where the code lives is in §9.
 
 ### VX1 Provider registry
 
@@ -148,10 +147,10 @@ Adapter contract: `audience(link)`, `exchange(jwt, link)`, `verifyCall(token, li
 
 ### VX3 Operator-app data-platform core
 
-Built once from GH1/MS1/GO1, in whichever of them is registered first (expected GH1):
+Built once from GH1/MS1/GO1 (all three adapters exist, ahead of their registrations):
 
-- **`ProviderDO` base** (`GitHubDO` per host+installation, `MicrosoftDO` per tenant, `GoogleDO`
-  per account or domain) with: install/consent records (admin consent per tenant, granted scopes
+- **`ProviderDO`**, one class keyed per installation (GitHub host+installation, Microsoft tenant,
+  Google account or domain) or per Google workspace link, with: install/consent records (admin consent per tenant, granted scopes
   under granular consent), the **encrypted token store** (per-account derived keys, as cronly's job
   secrets; adapter option for Google's DPoP-bound refresh tokens), handed-out token records for
   early revocation (GitHub), membership cache (VX7), route records and queue (VX4), renewals.
@@ -366,7 +365,7 @@ From GH5, AN11, OA11, MS13, GO12, all in hashbin:
 - **Sync** = a VX4 route → `hashbin:import:run`. **Living documents** = cronly + VX10 broker +
   alias + subetha notice. **Publish back** adapters: GitHub deployment/status, OneDrive/SharePoint
   upload, Drive file.
-- **Enhance** skill and `hashbin enhance --check` with one porting table whose rows come from the
+- **Enhance** skill and `dba enhance-check` with one porting table whose rows come from the
   vendors (Claude runtime calls, MCP Apps and `window.openai`, `GEMINI_API_KEY`).
 
 ### VX13 Embedded surfaces, shared origins, agent traffic
@@ -430,16 +429,15 @@ From GH5, AN11, OA11, MS13, GO12, all in hashbin:
 | **3** | VX12 sources as their vendors land; VX13 Web Bot Auth and sensitive actions; MCP Events (OA4) on the VX4 signer | GH5, AN11, OA11, MS13, GO12, OA10, GO11 agent rules | VX3, VX10 |
 | 3 | Vendor-only surfaces (§3 list) | GH8, MS6 Teams app, MS8–MS9, MS12, GO8–GO9, GO11, … | their vendor plans |
 
-**Proof of wave 0** (done 2026-12-01: `docs/samples/workload.mjs` and
-`docs/samples/joined-vendors.mjs`, both in CI; one consent covers the three sibling sites, and DBA's
-own `/mcp` takes one more): a GitHub Actions workflow
-with no stored secret publishes to hashbin, schedules a cronly check and notifies through subetha
-into a Teams Workflows URL and a Google Chat webhook; fake clients for every known-client profile connect to
-all four sites, refresh their tokens and check replay refusals (ChatGPT with signed client
-assertions); a Google link and an Azure link each return a verified token and
-refuse the probe subject.
+Waves 0, 1 and 3 are built; wave 2 is built in code but waits on the registrations and live checks
+(§9). **Wave-0 proof**, run in CI by `docs/samples/workload.mjs` (links) and
+`docs/samples/joined-vendors.mjs` (`npm run test:joined`, the real four-site stack): a GitHub
+Actions workflow with no stored secret publishes to hashbin, schedules a cronly check and notifies
+through subetha into Teams Workflows and Google Chat; every known-client profile connects to all
+four sites with one consent and through the gateway, refreshes and is refused on replay; a Google
+link and an Azure link each return a verified token and refuse the probe subject.
 
-Record progress in STATUS B17 for VX items and in B12–B16 for vendor phases; a commit that
+Record progress in §9 and STATUS B17 for VX items, and in B12–B16 for vendor phases; a commit that
 finishes a VX item that delivers a vendor phase updates both rows.
 
 ## 6. Prices by operation family (D37)
@@ -465,7 +463,13 @@ Each family has one price, set from the costliest member's worst case and checke
 | subetha `chat_delivery` (per mode) | `teams_delivery`, `google_chat`, `outlook`, `gmail`, GitHub transport |
 | hashbin `import` | `artifact_import`, `microsoft_import`, `google_import`, GitHub import |
 | vendor-only | `realtime_secret`, `entra_mfa`, `digital_credential`, Copilot connector items, moderation per message, vector-store sync |
-| operator costs (bounded, monitored) | unrouted GitHub webhooks, secret scanning, RISC events, link probes |
+| operator costs (bounded, monitored) | unrouted GitHub webhooks, secret scanning, RISC events, link probes and verification |
+
+Families added while building, each at its floor price: `provider_proxy_mib`,
+`provider_watch_event` (a delivery a watch reads or catches up), `directory_sync` +
+`directory_fact` (VX7 G6), `provenance_sign` (VX12), `operator_tokens` and `operator_media`
+(VX10 `balance`), `moderation` (OA8). Amounts are in `src/utils/pricing.js` and
+[docs/business/pricing.md](../docs/business/pricing.md).
 
 Pass-through: Google Workspace Scaled Tier per-call charges, only on routes that need that tier.
 
@@ -482,16 +486,44 @@ Pass-through: Google Workspace Scaled Tier per-call charges, only on routes that
 
 ## 8. Open questions and later
 
-- **D37** (owner/code): settled 2026-12-01 at the proposed prices (STATUS D37); families not yet priced get theirs by the floor rule when built.
-- The vendor registrations (D23, D26, D29, D32, D35) and L11 stay open as they were.
-- Spikes that decide adapter shape, each already flagged in its plan: mTLS client certificates on
-  Workers (OA §6.3), a FIC on a multi-tenant Entra app across tenants (MS §6.1), FCM with federated
-  tokens (GO §15.4), whether a single-tenant bot serves other tenants (MS §11.2).
+- The vendor registrations (D23 GitHub App, D26 Anthropic, D29 OpenAI, D32 Entra app, D35 Google
+  project and client) and L11 (Terms/Privacy) are open; almost everything left in §9 waits on one
+  of them.
+- Spikes that decide adapter shape, each flagged in its plan: mTLS client certificates on Workers
+  (OA §6.3), a FIC on a multi-tenant Entra app across tenants (MS §6.1), FCM with federated tokens
+  (GO §15.4), whether a single-tenant bot serves other tenants (MS §11.2).
 - Later: a sixth vendor as the test of §1 (GitLab trust policies and webhooks, or Slack beyond
   subetha's transport); Bedrock as a fourth `claude` route; GHES and sovereign clouds as second
   instances in VX1.
 
-## 9. Progress
+## 9. Where it stands
 
-The dated progress log, with the decisions made while building, is in
-[vendor_integrations_progress.md](vendor_integrations_progress.md).
+Everything below passes against the fakes in `test-utils/fakes/`; **no vendor's half has been
+exercised live** unless it says so. The owner's live checks are in
+[docs/ops/live-checks.md](../docs/ops/live-checks.md); record their outcomes here. Flags are in
+`src/providers/registry.js` (`GET /api/v1/providers`); "local" means on in `dev:local` only.
+Routes are declared in `src/api/vendor-routes.js`.
+
+**Production ops still open:** set `DBA_WORKLOAD_KEYS` (without it the workload and link routes
+answer 503); add `ProviderDO` and `RosterDO` to `COST_SAFETY_DO_NAMESPACES`; hashbin's
+`STEPS_KEYS_SECRET` and subetha's `TRANSFORM_KEYS_SECRET`.
+
+| ID | Built | Left |
+|----|-------|------|
+| VX1 | `src/providers/registry.js` + one descriptor per vendor; the flag table (on in production: `d37_prices`, `group_gates`). | — |
+| VX2 | Workload issuer (`/workload/jwks.json`, `src/services/workload-issuer.js`); links (`/api/v1/links`, `src/providers/links/`) for Google (including `workspace` delegation links), Azure (including `graph`), Anthropic (`anthropic_wif`) and OpenAI (`openai_wif`); verify + negative probe (free); `POST /links/:id/token`; monthly DBA fee caps (402 `link_cap_reached`); eight lifecycle event types delivered through subetha (`provider_event`); dashboard Provider links page. | Live checks of each link kind; the OpenAI adapter needs D29's issuer enablement. |
+| VX3 | `src/providers/platform/` (`core.js`, `access.js`, one adapter per vendor): install/consent, sealed token store, narrowed token handout, proxy with request matchers; GitHub App (`github_app`), Graph (`microsoft_operator_app`), Google Workspace (`google_operator_client`). | Registrations D23/D32/D35, then live checks. |
+| VX4 | (a) Routes (`/api/v1/<vendor>/routes`): GitHub webhooks; Graph subscriptions (also via Event Grid); Google Calendar/Drive channels, Forms, Chat and Meet via Pub/Sub (`google_pubsub_sources`), Gmail on a workspace link; ⅔-lifetime renewal, item reads and cursor catch-up; destinations webhook, subetha, cronly, hashbin. (b) subetha `/v1/ingest/<provider>` (GitHub, Standard Webhooks, Azure, Google). (c) Standard Webhooks in all three verifiers; MCP Events (OA4) on `/mcp/all`. | Live checks (the Google event-type strings are unconfirmed); Drive stays on channels while its Events API is a preview. |
+| VX5 | `POST /api/v1/workload/token` and trust policies (`src/providers/trust/`): `github`, `google` (service accounts, SPIFFE Agent Identity, Apps Script behind `google_apps_script_workloads`, local), `entra` (`entra_workloads`, local); bearer form; `wl.*` vectors; `dba workload token`; `setup-dba` and `hashbin-publish` in curtcox/dba-actions; `packages/apps-script/` `DBA.fetch`. | Live `setup-dba` run; live Apps Script run and a published library id; Entra live check. |
+| VX6 | Known clients (`src/auth/known-clients.js`), CIMD, DCR (public and confidential), Registered clients page with product presets, connector records (one consent, many sites), private_key_jwt from CIMD clients, step-up scope challenges, inbound assertions (Entra SSO, Google add-on, Claude ID-JAG, EMA setup `PUT /api/v1/ema/issuer`), `cnf.ca` binding (`chatgpt_mtls` + `CHATGPT_MTLS_CA`). | Live round trips with Claude (EMA, gateway) and the registered-client products; the Workers mTLS spike before `chatgpt_mtls` goes on. |
+| VX7 | `require.<vendor>` org requirements and `require.chatgpt_workspace` in all three verifiers; identities (`/api/v1/identities`, joined view, `sub_<vendor>`); vendor sign-in for GitHub, Microsoft, Google behind their operator-app flags, with Link buttons on the Account page; membership cache with offboarding; `group` gate ([group_gate.md](group_gate.md), on); G6 roster sync for GitHub (webhooks + daily reconcile, `github_directory`), Google Directory (`google_directory`) and Entra (`entra_directory`), all local, with a dashboard panel for Google and Entra; SSF receiver `POST /api/v1/ssf/<provider>` (Google RISC, off until `GOOGLE_RISC_AUDIENCES`). | Claude and ChatGPT sign-ins (no registration yet); registering the RISC stream (needs GO1); a dashboard page for GitHub installations; live checks (Directory `id` = Google `sub` is assumed). |
+| VX8 | `dba-tools/1` catalogs; gateway `/mcp/all` (`gateway_call`) with `explain_setup` and `joined_balances`; four hook-free plugin builds from `packages/plugin/` (six skills), validated offline and by `test:plugin-hosts`; `npm run package:plugins` review ZIPs, `.mcpb` and the review kit; `scripts/publish-skills.mjs`; Power Platform connectors; Looker Studio connector (`packages/looker-studio/`). | `quote_plan` (needs a J8 dry-run convention over MCP); MCP tasks for long calls; authenticated Microsoft package rules and its OAuth registration; live host checks; listings (registrations). |
+| VX9 | Agent keys `dbag_` (dashboard; `POST /api/v1/agent-keys/exchange` for one site's `/mcp`; monthly caps); `GET /api/v1/gateway/policy` for five hosts; recipes in `frontend/docs/agents.html`; `dba claude vault add`; `dba mcp` stdio bridge. | Live runs of the vault command and of an agent key in Codex cloud; a `dba agent-key` CLI. |
+| VX10 | Broker (`src/services/broker.js`): Claude, OpenAI (Responses, background, Realtime secrets), Gemini; `link` payer on Anthropic, OpenAI, Google → Vertex, Azure → Foundry links; grant limits (`spend_usd_per_month`, `max_output_tokens`, `payers`, `links`, `tools`); spend rows and usage reads (`/claude/usage`, `/azure/usage`, local `dba openai usage`); Managed Agents sessions; `balance` payer for all three families with media and OpenAI moderation (`operator_payers`, off); `POST /api/v1/openai/moderations`. Site features: cronly `ai` and `agent_session`, subetha transforms, `ask` and moderation, hashbin publish steps and dispute triage. | Linked billing (AN7, `anthropic_linked_billing`, D26); operator payers live after D26/D29/D35; OpenAI agent sessions after the Agents API re-check; subetha `route` transforms (fan-out billing undesigned); live link runs. |
+| VX11 | cronly `github`/`microsoft`/`google` actions on one operation table; subetha `webhook` mode and `as_me` endpoints (Teams, Google Chat, GitHub comments, Outlook, Gmail). | subetha `app` mode (Teams bot/feed, Google Chat app); live runs. |
+| VX12 | `spec/provenance.md` + vectors; `POST /api/v1/provenance`; `POST /api/v1/<github\|microsoft\|google>/import` (fixed versions, Excel as CSV) with `proxy`-asserted statements; hashbin import sources, sync, publish back, living documents and the provenance card; `enhance-for-hashbin` skill and `dba enhance-check`. | Live runs, including `hashbin-publish` in a workflow. |
+| VX13 | Shared origins in the frame; Web Bot Auth verifier + vectors; sensitive actions refused to agent browsers on all four sites (`agent_not_allowed`), audit `via`, the $50/day agent deposit cap. | Live check with real agent browsers. |
+| VX14 | Fakes (OIDC issuer, STS, OAuth, MCP client, GitHub, Graph, Google); vectors per abstraction; joined-stack proof in CI; live-check runbook. | — |
+| VX15 | D37 settled (§6). | Registrations D23/D26/D29/D32/D35; L11 Terms/Privacy pass. |
+
+Vendor-only surfaces (§3) are tracked in their vendor plans and STATUS rows B12–B16.

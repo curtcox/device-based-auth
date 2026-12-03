@@ -3,7 +3,7 @@
 Owner runbook (STATUS B17 VX14). Everything here is built and passes against the fakes in
 `test-utils/fakes/`, but the vendor's half was never exercised. Each check says what it needs, what
 to do, what you should see, and which open question it settles. Record the outcome (date, result,
-anything surprising) in `todo/vendor_integrations_progress.md` and fix the affected code or spec
+anything surprising) in §9 of `todo/vendor_integrations.md` and fix the affected code or spec
 before marking the item done.
 
 Use a separate test account with a small balance, never a customer's. Revoke what you create when
