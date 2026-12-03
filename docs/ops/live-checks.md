@@ -158,6 +158,21 @@ now.
 - **Settles:** the `foundry` token scope `https://ai.azure.com/.default` (MS §16.1, unverified),
   and that Azure OpenAI's v1 API accepts background responses with `store: true`.
 
+### 2.2a Entra group sync on an Azure graph link (VX7 G6; MS2, MS §12.3)
+
+- **Do:** turn on `entra_directory`. Create an Azure link of kind `graph` and verify it; give its
+  app the `GroupMember.Read.All` application permission with admin consent. `PUT
+  /api/v1/microsoft/directory/<link id>` with `{ "groups": [<group object id>] }` for a group
+  holding a nested group, a guest and a disabled user. Link your Entra identity, wait for the run,
+  and create a `group` gate on `{ provider: "entra", org: <tenant id>, group: <group id> }`.
+- **Expect:** `groups/<id>` answers the group, and
+  `groups/<id>/transitiveMembers/microsoft.graph.user?$select=id,accountEnabled,userType&$top=200`
+  lists the nested group's users. Confirm that `accountEnabled` and `userType` come back with
+  `GroupMember.Read.All` alone (if not, `User.Read.All` is needed too and the setup must say so),
+  that the disabled user is written out, the guest is skipped, removing someone shows on the next
+  run as a lost membership, and an app without the permission is refused (403
+  `directory_refused`).
+
 ### 2.3 Anthropic and OpenAI workload links (VX2; AN6, OA6)
 
 - **Needs:** each vendor's workload identity federation enabled for the operator (D26, D29), then

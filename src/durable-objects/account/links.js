@@ -350,19 +350,7 @@ export class AccountLinks {
     const fresh = t => t && t.until - TOKEN_MARGIN_S * 1000 > now && t.token_epoch === linkEpoch(link);
     const cached = this.linkTokens().get(key);
     if (fresh(cached)) return { access_token: cached.access_token, expires_in: Math.floor((cached.until - now) / 1000), user: email };
-    const scope = adapter.operations.workspace.scope;
-    let federated = this.linkTokens().get(`${id}:${scope}`);
-    try {
-      if (!fresh(federated)) {
-        const token = await this.exchangeFor(link, link.subject, scope, now);
-        federated = { access_token: token.access_token, until: now + token.expires_in * 1000, token_epoch: linkEpoch(link) };
-        this.linkTokens().set(`${id}:${scope}`, federated);
-      }
-    } catch (error) {
-      if (!(error instanceof VendorError)) throw error;
-      await this.saveLink(id, { status: 'needs_attention', last_error: { code: `${link.provider}_${error.status || 'unreachable'}`, message: error.message, at: now } }, now, 'link.failed');
-      assert(false, 'link_exchange_failed', `${link.provider} refused the exchange; the link needs attention`, 502, { provider: link.provider, vendor_status: error.status });
-    }
+    const federated = await this.linkOwnToken(link, adapter.operations.workspace.scope, now);
     let token;
     try { token = await adapter.delegate(federated, link, { user: email, scopes: wanted, fetcher: vendorFetch(this.env), now }); }
     catch (error) {
@@ -371,6 +359,39 @@ export class AccountLinks {
     }
     this.linkTokens().set(key, { access_token: token.access_token, until: now + token.expires_in * 1000, token_epoch: linkEpoch(link) });
     return { access_token: token.access_token, expires_in: token.expires_in, user: email };
+  }
+
+  /**
+   * The link's own token for `scope`, cached in memory like link tokens. A refused exchange marks
+   * the link as needing attention and answers 502 link_exchange_failed.
+   */
+  async linkOwnToken(link, scope, now) {
+    const key = `${link.id}:${scope}`;
+    const cached = this.linkTokens().get(key);
+    if (cached && cached.until - TOKEN_MARGIN_S * 1000 > now && cached.token_epoch === linkEpoch(link)) return cached;
+    try {
+      const token = await this.exchangeFor(link, link.subject, scope, now);
+      const fresh = { access_token: token.access_token, until: now + token.expires_in * 1000, token_epoch: linkEpoch(link) };
+      this.linkTokens().set(key, fresh);
+      return fresh;
+    } catch (error) {
+      if (!(error instanceof VendorError)) throw error;
+      await this.saveLink(link.id, { status: 'needs_attention', last_error: { code: `${link.provider}_${error.status || 'unreachable'}`, message: error.message, at: now } }, now, 'link.failed');
+      assert(false, 'link_exchange_failed', `${link.provider} refused the exchange; the link needs attention`, 502, { provider: link.provider, vendor_status: error.status });
+    }
+  }
+
+  /**
+   * An app-only Graph token through a live Azure `graph` link, for DBA's own use only (Entra group
+   * sync, directory-entra.js). Free here; the feature charges its own price.
+   */
+  async op_app_token({ id }, now) {
+    const link = await this.storage.get(linkKey(id));
+    assert(link, 'not_found', 'Link not found', 404);
+    assert(link.status === 'live', 'link_not_live', `This link is ${link.status}; verify it first`, 409, { status: link.status });
+    assert(link.provider === 'microsoft' && link.kinds.includes('graph'), 'operation_not_allowed', 'This is not an Azure graph link', 403);
+    const token = await this.linkOwnToken(link, linkAdapter(link.provider).operations.graph.scope, now);
+    return { access_token: token.access_token, expires_in: Math.floor((token.until - now) / 1000) };
   }
 
   /** Alarm: run weekly negative probes that are due. Returns the next due time, or null. */

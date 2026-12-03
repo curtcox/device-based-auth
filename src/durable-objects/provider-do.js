@@ -10,7 +10,7 @@
  * - Sealed handed-out installation tokens indexed for early revocation when a DBA credential
  *   is revoked or the installation is uninstalled, pruned by alarm at expiry
  * - Rate-limit / `Retry-After` backoff window and a bounded ETag cache for conditional GETs
- * - A workspace link's Google Directory sync (`dir:*`, directory-google.js)
+ * - A link's directory membership sync (`dir:*`, directory-sync.js: Google workspace, Azure graph)
  */
 import { assert, errorResponse } from '../utils/errors.js';
 import { randomId } from '../utils/ids.js';
@@ -18,7 +18,9 @@ import { sealProviderSecret, unsealProviderSecret } from '../services/sealing.js
 import { deliverRouteOutbox, refMatches } from '../providers/platform/routes.js';
 import { renewWatches, applyLifecycle, secretDigest, sameDigest, watchMode } from '../providers/platform/watches.js';
 import { syncWatchWork } from '../providers/platform/watch-sync.js';
-import { directoryOps, syncDirectory } from '../providers/platform/directory-google.js';
+import { directoryOps, syncDirectory } from '../providers/platform/directory-sync.js';
+import { googleDirectoryAdapter } from '../providers/platform/directory-google.js';
+import { entraDirectoryAdapter } from '../providers/platform/directory-entra.js';
 import { MAX_DEDUP_ENTRIES, MAX_EVENT_QUEUE, queueEvent, queuedCount, seenDelivery } from '../providers/platform/route-queue.js';
 
 export const MAX_ETAG_ENTRIES = 50;
@@ -28,6 +30,7 @@ export const MAX_ROUTES = 20;
 export { MAX_DEDUP_ENTRIES, MAX_EVENT_QUEUE };
 const ETAG_TTL_MS = 3600_000;
 const DEDUP_TTL_MS = 86_400_000;
+const DIRECTORY_ADAPTERS = Object.freeze({ google: googleDirectoryAdapter, microsoft: entraDirectoryAdapter });
 
 /** A route as its owner sees it: no sealed webhook secret, no watch secret digest or vendor cursor. */
 function publicRoute(row) {
@@ -374,7 +377,7 @@ export class ProviderDO {
     if (outbox !== null) next = Math.min(next ?? Infinity, outbox);
     const renewal = await renewWatches(this.env, this.storage, now);
     if (renewal !== null) next = Math.min(next ?? Infinity, renewal);
-    const directory = await syncDirectory(this.env, this.storage, now);
+    const directory = await syncDirectory(this.env, this.storage, now, DIRECTORY_ADAPTERS);
     if (directory !== null) next = Math.min(next ?? Infinity, directory);
     for (const prefix of ['htok:', 'etag:', 'dedup:']) {
       for (const [key, row] of await this.storage.list({ prefix, limit: 250 })) {

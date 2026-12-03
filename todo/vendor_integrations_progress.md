@@ -430,3 +430,17 @@ Earlier entries: [2026-11-29](vendor_integrations_progress_2026-11-29.md) (wave 
   counts `rowReads` (the snapshot). Not tried against real Google (live-checks §2.1c). **Next:**
   the Graph membership adapter (Entra, on MS1), a dashboard form for the sync, the dashboard Link
   button.
+- **Entra group sync (2026-12-03, VX7 G6; MS2, MS §12.3).** An Azure link of kind `graph` whose
+  app holds `GroupMember.Read.All` (application, admin consent) can sync up to ten Entra groups:
+  `PUT /api/v1/microsoft/directory/<link>` with group object ids reads each group with Graph now
+  (`trust_change`); GET shows counts only; DELETE stops it. The daily run reads
+  `transitiveMembers/microsoft.graph.user` (`id`, `accountEnabled`, `userType`; ≤ 5 pages of 200)
+  with an app-only token from the new AccountDO op `app-token` (never handed out; it shares the
+  link token cache and marks the link as needing attention on a refused exchange) and writes into
+  `entra|<tenant id>` for `microsoft|<tenant id>|<object id>`. The Google sync's diff, batches,
+  charges and routes moved to `src/providers/platform/directory-sync.js`; `directory-google.js`
+  and `directory-entra.js` are adapters, and the ProviderDO alarm picks one by the sync's
+  provider. **Decisions:** a daily read, not change notifications; a tenant link, not the MS1
+  operator app (D32); guests skipped; a disabled account written out at once; same prices as
+  Google. Not tried against real Entra (live-checks §2.2a). **Next:** a dashboard form for both
+  syncs, the dashboard Link button.

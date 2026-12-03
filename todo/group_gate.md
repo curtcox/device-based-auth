@@ -303,4 +303,16 @@ and `dave` are the team), the same way the membership cache is.
   plus `directory_fact` (25 µ$) per fact, before it writes. Not tried against real Google
   (`docs/ops/live-checks.md` §2.1c). GitHub's GH7 webhook adapter feeds rosters already (no daily
   reconcile yet).
-- **Next**: G6 for Entra (Graph group change notifications and a delta query, on MS1).
+- **2026-12-03 (G6, Entra).** Entra rosters come from a Graph sync on an Azure link of kind
+  `graph` (`src/providers/platform/directory-entra.js`, flag `entra_directory`): `PUT
+  /api/v1/microsoft/directory/<link>` names up to ten group object ids, and each day the link's
+  ProviderDO alarm (`microsoft:link:<id>`) reads their transitive user members with an app-only
+  token (AccountDO `app-token`; the app needs `GroupMember.Read.All` with admin consent) into
+  `entra|<tenant id>`. The Google sync's core moved to `directory-sync.js`, so both share the
+  diff, the 3-day lapse, the batches and the prices. **Decisions:** a daily read rather than Graph
+  change notifications and a delta query (one code path, no subscription to renew; a removal shows
+  within a day); a tenant link rather than the operator app MS1, which waits on D32; guests
+  (`userType` Guest) are skipped, since their object id here is not the one they sign in with; a
+  disabled account (`accountEnabled` false) is written out at once. Not tried against real Entra
+  (`docs/ops/live-checks.md` §2.2a).
+- **Next**: a dashboard form for the Google and Entra syncs; GitHub's daily reconcile.

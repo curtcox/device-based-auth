@@ -467,6 +467,11 @@ the chosen subetha topic. Admin consent for `GroupMember.Read.All`/`User.Read.Al
 prerequisite, stated in the setup. If Entra ever transmits SSF/CAEP events, they go to the shared
 SSF receiver (B16 §13.3) and these subscriptions become the fallback.
 
+**Built 2026-12-03 (G6, todo/group_gate.md §11):** a daily Entra group sync on a tenant's Azure
+`graph` link (`PUT /api/v1/microsoft/directory/<link>`, flag `entra_directory`) feeds the tenant's
+roster with `GroupMember.Read.All` (application). Leaving a group or a disabled account offboards
+within a day; subscriptions for faster removal are not built.
+
 ### 12.4 DBA as an Entra External MFA provider (MS12)
 
 A tenant admin adds DBA as an External MFA method: DBA receives Entra's `id_token_hint`, shows the

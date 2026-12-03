@@ -166,6 +166,6 @@ describe('Google Directory sync on workspace links (G6)', () => {
     const config = { groups: [{ id: 'g1' }] };
     const snapshot = new Map([['dir:u:1', { g: { g1: t } }]]);
     const read = { groups: [{ id: 'g1', complete: false, members: new Map() }] };
-    expect(diff(config, read, new Set(), snapshot, t + HOUR)).toEqual({ facts: [], rows: new Map() }); // an incomplete read removes nobody
+    expect(diff(config, read, snapshot, t + HOUR)).toEqual({ facts: [], rows: new Map() }); // an incomplete read removes nobody
   });
 });

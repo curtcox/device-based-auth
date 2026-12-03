@@ -18,6 +18,7 @@ import { provenanceStatement } from './provenance.js';
 import { oauthClients } from './oauth-clients.js';
 import { handleProviderPlatform } from './provider-platform.js';
 import { googleDirectory } from '../providers/platform/directory-google.js';
+import { entraDirectory } from '../providers/platform/directory-entra.js';
 
 const V1 = '/api/v1';
 
@@ -149,6 +150,10 @@ export const VENDOR_ROUTES = [
   { method: 'GET', path: `${V1}/google/directory/:link`, access: SESSION, handler: 'google-directory' },
   { method: 'PUT', path: `${V1}/google/directory/:link`, access: SESSION, handler: 'google-directory', billable: 'trust_change', d37: true },
   { method: 'DELETE', path: `${V1}/google/directory/:link`, access: SESSION, handler: 'google-directory' },
+  // G6 Entra group sync on an Azure graph link (STATUS B17 VX7; flag entra_directory).
+  { method: 'GET', path: `${V1}/microsoft/directory/:link`, access: SESSION, handler: 'entra-directory' },
+  { method: 'PUT', path: `${V1}/microsoft/directory/:link`, access: SESSION, handler: 'entra-directory', billable: 'trust_change', d37: true },
+  { method: 'DELETE', path: `${V1}/microsoft/directory/:link`, access: SESSION, handler: 'entra-directory' },
   { method: 'POST', path: `${V1}/google/token`, access: AUTHENTICATED, handler: 'provider-token', provider: 'google', billable: 'provider_token', d37: true },
   { method: 'GET', path: `${V1}/google/proxy/*path`, access: AUTHENTICATED, handler: 'provider-proxy', provider: 'google', billable: 'provider_proxy', d37: true },
   { method: 'POST', path: `${V1}/google/proxy/*path`, access: AUTHENTICATED, handler: 'provider-proxy', provider: 'google', billable: 'provider_proxy', d37: true },
@@ -174,6 +179,7 @@ export async function handleVendor(route, request, env, auth) {
     case 'providers': return providerStatus(env);
     case 'links': return links(route, request, env, auth);
     case 'google-directory': return googleDirectory(route, request, env, auth);
+    case 'entra-directory': return entraDirectory(route, request, env, auth);
     case 'trust-policies': return trustPolicies(route, request, env, auth);
     case 'workload-token': return workloadToken(request, env);
     case 'identities': return identities(route, request, env, auth);

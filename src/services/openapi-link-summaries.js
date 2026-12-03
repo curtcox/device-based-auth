@@ -8,9 +8,16 @@ export function linkSummary(route) {
   return 'Create a provider link: { provider: google|microsoft|anthropic|openai, name, kinds?, operations?, target, monthly_cap_microdollars? }. Your vendor trusts DBA\'s workload issuer for one exact subject; no stored vendor key. Returns setup snippets, then POST /links/{id}/verify. Needs recent sign-in; trust_change price. The optional cap is 1–1,000,000,000 microdollars of DBA token and broker fees each UTC month; absent/null: unlimited. Vendor usage is separate. Anthropic/OpenAI require their feature flags. D37-priced (503 prices_pending if d37_prices is off).';
 }
 
-/** G6 Google Directory sync on a workspace link (GET|PUT|DELETE /api/v1/google/directory/{link}). */
+/** G6 directory syncs: Google on a workspace link, Entra on an Azure graph link (GET|PUT|DELETE /api/v1/<provider>/directory/{link}). */
 export function directorySummary(route) {
+  if (route.handler === 'entra-directory') return entraDirectorySummary(route);
   if (route.method === 'GET') return 'Read a workspace link\'s Google Directory sync (G6, flag google_directory): admin, groups with member counts (never names), customer_id, status (off, live or stopped with stopped_reason), last and next sync times and last_error.';
   if (route.method === 'DELETE') return 'Stop a workspace link\'s Google Directory sync. Nothing more is written; the roster facts it wrote lapse within three days. Needs recent sign-in.';
   return 'Turn on a daily Google Directory sync on a live Google workspace link holding admin.directory.group.readonly and admin.directory.customer.readonly: { admin (a Groups Reader admin in the link\'s domains), groups (1–10 group emails or ids) }. Google is asked now, as that admin, for the customer id and each group. Each day the members (nested ones included) go into the Workspace customer\'s roster for group gates and require.google; leaving or suspension is written at once. Needs recent sign-in; trust_change price; each run is charged directory_sync plus directory_fact per fact written, and one the balance cannot pay stops the sync.';
+}
+
+function entraDirectorySummary(route) {
+  if (route.method === 'GET') return 'Read an Azure graph link\'s Entra group sync (G6, flag entra_directory): groups with member counts (never names), tenant_id, status (off, live or stopped with stopped_reason), last and next sync times and last_error.';
+  if (route.method === 'DELETE') return 'Stop an Azure graph link\'s Entra group sync. Nothing more is written; the roster facts it wrote lapse within three days. Needs recent sign-in.';
+  return 'Turn on a daily Entra group sync on a live Azure link of kind graph whose app holds the GroupMember.Read.All application permission with admin consent: { groups (1–10 group object ids) }. Graph is asked now for each group. Each day the tenant\'s own users among the members (nested ones included; guests are skipped) go into the tenant\'s roster for group gates and require.entra; leaving or a disabled account is written at once. Needs recent sign-in; trust_change price; each run is charged directory_sync plus directory_fact per fact written, and one the balance cannot pay stops the sync.';
 }
