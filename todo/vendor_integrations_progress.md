@@ -378,3 +378,21 @@ Earlier entries: [2026-11-29](vendor_integrations_progress_2026-11-29.md) (wave 
   disagree on in places): `docs/ops/live-checks.md` lists what to confirm. Not tried against real
   Google. **Next:** Gmail `users.watch` on a delegated `workspace` link (D33: the operator client
   holds no Gmail read scope), which needs the link's delegation token from the alarm.
+- **Google workspace links (2026-12-02, GO2 §7.3).** A Google link may be `workspace` (alone:
+  delegation reaches every user in the domain, so it gets its own service account) with
+  `target.service_account`, `domains` (1–10) and `delegated_scopes` from `WORKSPACE_SCOPES`
+  (`gmail.metadata`, `gmail.readonly`, `admin.directory.group.readonly`,
+  `admin.directory.group.member.readonly`). Its operation `workspace` exchanges at STS for the
+  federated principal only (scope `iam`, no impersonation); `delegate` has IAM `signJwt` sign
+  `{ iss: SA, sub: user, scope, aud: oauth2 token URL, exp: +1 h }` and trades it with the JWT-bearer
+  grant, so no key exists. Verification has IAM sign a JWT addressed to nobody (Token Creator is
+  in place); the super admin's grant is proven only by first use. The token is internal:
+  `POST /api/v1/links/:id/token` answers 403 `operation_not_handed_out`; the AccountDO operation
+  `delegated-token { id, user, scopes }` (free; features charge their own price) checks the user's
+  domain (`mailbox_not_in_link`) and scopes (`scope_not_delegated`), caches per user and scopes in
+  memory, marks the link `needs_attention` when STS refuses, and answers 403 `delegation_refused`
+  (link untouched) when Google refuses one user or scope. Setup snippet grants
+  `roles/iam.serviceAccountTokenCreator` and prints the client id for the Admin console; the
+  dashboard form takes domains and scopes as lists. Not tried against real Google. **Next:** Gmail
+  `users.watch` on such a link (a route whose installation is the link, the topic in the link's
+  project, `POST /api/v1/google/push/<route>`), then the Directory membership adapter (G6).

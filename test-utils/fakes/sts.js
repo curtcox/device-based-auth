@@ -26,10 +26,11 @@ const form = body => Object.fromEntries(new URLSearchParams(body));
  * @param {{ jwks: () => Promise<object>, issuer: string }} dba DBA's workload JWKS and issuer
  * @returns {{ fetcher: Function, rules: object[], calls: object[], propagating: number }}
  *   rules: { provider, audience?, tenant?, client_id?, ...match }; `propagating` makes Entra answer
- *   AADSTS70021 that many times first.
+ *   AADSTS70021 that many times first; `delegations` ({ client: service account, scopes }) are the
+ *   Workspace domain-wide delegations a super admin granted, and `signed` the JWTs IAM signed.
  */
 export function fakeSts(dba) {
-  const sts = { rules: [], calls: [], propagating: 0, minted: 0 };
+  const sts = { rules: [], calls: [], propagating: 0, minted: 0, delegations: [], signed: [] };
   async function check(provider, jwt, { audience, algs, where }) {
     let claims;
     try { ({ payload: claims } = await verifyJwt(jwt, await dba.jwks(), { issuer: dba.issuer, audience, algs })); }
@@ -48,6 +49,25 @@ export function fakeSts(dba) {
       const result = await check('google', req.subjectToken, { audience, algs: ['ES256', 'RS256'] });
       if (result.refused) return Response.json({ error: 'invalid_grant', error_description: `The given credential is rejected (${result.refused})` }, { status: 400 });
       return Response.json({ access_token: token('google-federated'), issued_token_type: 'urn:ietf:params:oauth:token-type:access_token', token_type: 'Bearer', expires_in: 3600 });
+    }
+    // Domain-wide delegation: IAM signs the delegation JWT for the federated principal (it holds
+    // Token Creator on the service account), and Google's token endpoint trades it for a token
+    // acting as the user, if a super admin granted the service account those scopes.
+    const sign = href.match(/^https:\/\/iamcredentials\.googleapis\.com\/v1\/projects\/-\/serviceAccounts\/([^/:]+):signJwt$/);
+    if (sign) {
+      if (!/^Bearer google-federated-token-/.test(init.headers?.Authorization ?? '')) return Response.json({ error: { code: 401, status: 'UNAUTHENTICATED', message: 'no token' } }, { status: 401 });
+      const payload = JSON.parse(JSON.parse(body).payload);
+      const b = v => btoa(JSON.stringify(v)).replace(/=+$/, '').replace(/\+/g, '-').replace(/\//g, '_');
+      sts.signed.push({ account: decodeURIComponent(sign[1]), payload });
+      return Response.json({ keyId: 'k1', signedJwt: `${b({ alg: 'RS256', kid: 'k1', typ: 'JWT' })}.${b({ ...payload, signer: decodeURIComponent(sign[1]) })}.sig` });
+    }
+    if (href === 'https://oauth2.googleapis.com/token') {
+      const f = form(body);
+      if (f.grant_type !== 'urn:ietf:params:oauth:grant-type:jwt-bearer') return null;
+      const claims = JSON.parse(atob(f.assertion.split('.')[1].replace(/-/g, '+').replace(/_/g, '/')));
+      const grant = sts.delegations.find(d => d.client === claims.iss && claims.signer === claims.iss && claims.scope.split(' ').every(sc => d.scopes.includes(sc)));
+      if (!grant || claims.aud !== 'https://oauth2.googleapis.com/token') return Response.json({ error: 'unauthorized_client', error_description: 'Client is unauthorized to retrieve access tokens using this method, or client not authorized for any of the scopes requested.' }, { status: 401 });
+      return Response.json({ access_token: `${token('google-delegated')}-${claims.sub}`, token_type: 'Bearer', expires_in: 3599 });
     }
     if (href.startsWith('https://iamcredentials.googleapis.com/v1/projects/-/serviceAccounts/')) {
       if (!/^Bearer google-federated-token-/.test(init.headers?.Authorization ?? '')) return Response.json({ error: { code: 401, status: 'UNAUTHENTICATED', message: 'no token' } }, { status: 401 });

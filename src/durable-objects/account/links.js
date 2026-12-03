@@ -202,7 +202,7 @@ export class AccountLinks {
     let token;
     try {
       token = await this.exchangeFor(link, link.subject, scope, now);
-      await adapter.verifyCall(token, link, { fetcher: vendorFetch(this.env) });
+      await adapter.verifyCall(token, link, { fetcher: vendorFetch(this.env), now });
     } catch (error) {
       if (!(error instanceof VendorError)) throw error;
       const waiting = !link.verified_at && link.status === 'verifying' && adapter.retryable?.(error) && now - link.created_at < adapter.retryWindowMs;
@@ -285,6 +285,7 @@ export class AccountLinks {
     assert(!adapter.flag || flagEnabled(this.env, adapter.flag), 'provider_disabled', `${link.provider} links are not enabled yet (flag ${adapter.flag})`, 503);
     assert(link.status === 'live', 'link_not_live', `This link is ${link.status}; verify it first (POST /api/v1/links/${id}/verify)`, 409, { status: link.status });
     assert(link.operations.includes(operation), 'operation_not_allowed', `This link allows only: ${link.operations.join(', ')}`, 403);
+    assert(!adapter.operations[operation].internal, 'operation_not_handed_out', `devicebasedauth.org uses ${operation} tokens itself and never hands them out`, 403);
     requireLinkBudget(link, monthSpend(await this.storage.get(`lspend:${id}`), now), price);
     const state = await readBalance(this.storage, now, { flush: false });
     assert(state.balance_microdollars >= price, 'insufficient_balance', 'Insufficient balance', 402, { needed_microdollars: price - state.balance_microdollars, price_microdollars: price });
@@ -325,6 +326,51 @@ export class AccountLinks {
     return { access_token: cached.access_token, token_type: 'Bearer', expires_in: Math.floor((cached.until - now) / 1000), provider: link.provider, operation, link: id, cost_microdollars: paid.charged, balance_microdollars: paid.balance_microdollars,
       ...(kind === 'broker_fee' ? { token_epoch: linkEpoch(link), vendor_limited_until: link.vendor_limited_until ?? null } : {}),
       ...(paid.event_cost_microdollars ? { event_cost_microdollars: paid.event_cost_microdollars } : {}) };
+  }
+
+  /**
+   * A token acting as one Workspace user through a live `workspace` link (domain-wide delegation,
+   * todo/google_integration.md §7.3), for DBA's own use only (Gmail watches, membership checks):
+   * `user` must be in the link's domains and `scopes` among its delegated scopes. Free here; the
+   * feature using it charges its own price. Tokens live in memory only, per user and scopes. A
+   * refused exchange marks the link as needing attention; a refused delegation (one user, or the
+   * super admin's grant) answers 403 `delegation_refused` and leaves the link as it is.
+   */
+  async op_delegated_token({ id, user, scopes }, now) {
+    const link = await this.storage.get(linkKey(id));
+    assert(link, 'not_found', 'Link not found', 404);
+    const adapter = linkAdapter(link.provider);
+    assert(link.status === 'live', 'link_not_live', `This link is ${link.status}; verify it first`, 409, { status: link.status });
+    assert(link.kinds.includes('workspace') && typeof adapter.delegate === 'function', 'operation_not_allowed', 'This is not a workspace link', 403);
+    const email = String(user ?? '').toLowerCase();
+    assert(/^[^@\s]{1,64}@[^@\s]{1,253}$/.test(email) && link.target.domains.includes(email.split('@')[1]), 'mailbox_not_in_link', `This link reaches only users in ${link.target.domains.join(', ')}`, 403);
+    const wanted = [...new Set(scopes ?? [])].sort();
+    assert(wanted.length && wanted.every(sc => link.target.delegated_scopes.includes(sc)), 'scope_not_delegated', `This link holds only: ${link.target.delegated_scopes.join(', ')}`, 403);
+    const key = `${id}:dlg:${email}:${wanted.join(' ')}`;
+    const fresh = t => t && t.until - TOKEN_MARGIN_S * 1000 > now && t.token_epoch === linkEpoch(link);
+    const cached = this.linkTokens().get(key);
+    if (fresh(cached)) return { access_token: cached.access_token, expires_in: Math.floor((cached.until - now) / 1000), user: email };
+    const scope = adapter.operations.workspace.scope;
+    let federated = this.linkTokens().get(`${id}:${scope}`);
+    try {
+      if (!fresh(federated)) {
+        const token = await this.exchangeFor(link, link.subject, scope, now);
+        federated = { access_token: token.access_token, until: now + token.expires_in * 1000, token_epoch: linkEpoch(link) };
+        this.linkTokens().set(`${id}:${scope}`, federated);
+      }
+    } catch (error) {
+      if (!(error instanceof VendorError)) throw error;
+      await this.saveLink(id, { status: 'needs_attention', last_error: { code: `${link.provider}_${error.status || 'unreachable'}`, message: error.message, at: now } }, now, 'link.failed');
+      assert(false, 'link_exchange_failed', `${link.provider} refused the exchange; the link needs attention`, 502, { provider: link.provider, vendor_status: error.status });
+    }
+    let token;
+    try { token = await adapter.delegate(federated, link, { user: email, scopes: wanted, fetcher: vendorFetch(this.env), now }); }
+    catch (error) {
+      if (!(error instanceof VendorError)) throw error;
+      assert(false, 'delegation_refused', `Google refused to act as ${email}: check the domain-wide delegation grant and that the user exists`, error.status >= 500 || error.status === 0 ? 502 : 403, { vendor_status: error.status, vendor_code: error.vendorCode });
+    }
+    this.linkTokens().set(key, { access_token: token.access_token, until: now + token.expires_in * 1000, token_epoch: linkEpoch(link) });
+    return { access_token: token.access_token, expires_in: token.expires_in, user: email };
   }
 
   /** Alarm: run weekly negative probes that are due. Returns the next due time, or null. */

@@ -102,6 +102,21 @@ now.
 - **Then:** widen the provider's attribute condition to accept any subject and wait for the weekly
   probe (or Verify again): the link must turn `refused` and you get a push notice.
 
+### 2.1a Google workspace link by domain-wide delegation (VX2; GO2 §7.3)
+
+- **Do:** in a test Workspace domain, create a dedicated service account, then a Google Cloud
+  link with kinds `workspace`, that service account, the domain and
+  `https://www.googleapis.com/auth/gmail.metadata`. Paste its `gcloud` lines (Token Creator for the
+  link's principal), and have a super admin add the printed client id with exactly that scope
+  under Domain-wide delegation (Google says changes may take up to 24 hours). Verify.
+- **Expect:** Verify turns it `live` from IAM signing a short JWT (no impersonation call), and
+  `POST /api/v1/links/<id>/token` with `operation: "workspace"` answers 403
+  `operation_not_handed_out`. The first feature that uses it (the Gmail watch, not built yet)
+  proves the delegation: confirm Google's token endpoint accepts an IAM-signed assertion for a
+  user in the domain, refuses one for a scope the admin did not grant (`unauthorized_client`,
+  shown as 403 `delegation_refused`), and that Gmail's API, not just the token endpoint, refuses
+  a user outside the domain.
+
 ### 2.2 Azure link with Foundry (VX2, VX10; MS2, MS11)
 
 - **Do:** create a Microsoft Azure link with the tenant and app (client) ids and your Foundry

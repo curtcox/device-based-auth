@@ -11,9 +11,11 @@ import { state, enc, flash, errorBox, confirmButton, busy, render } from './dash
 
 /** What each provider's link needs (the API's `target` members) and the kinds it can serve. */
 export const LINK_FORMS = Object.freeze({
-  google: { label: 'Google Cloud', kinds: ['vertex', 'pubsub', 'fcm'], fields: [
+  // `workspace` (domain-wide delegation) is a link of its own, with its domains and scopes as lists.
+  google: { label: 'Google Cloud', kinds: ['vertex', 'pubsub', 'fcm', 'workspace'], fields: [
     ['project_number', 'Project number (digits)', true], ['pool_id', 'Workload identity pool id', true], ['provider_id', 'Pool provider id', true],
-    ['service_account', 'Service account email (optional)'], ['project_id', 'Project id (for Vertex AI)'], ['region', 'Region (for Vertex AI, e.g. us-central1)']] },
+    ['service_account', 'Service account email (optional; required for workspace)'], ['project_id', 'Project id (for Vertex AI)'], ['region', 'Region (for Vertex AI, e.g. us-central1)'],
+    ['domains', 'Workspace domains, comma-separated (workspace only)', false, 'list'], ['delegated_scopes', 'Delegated scope URLs, comma-separated (workspace only)', false, 'list']] },
   microsoft: { label: 'Microsoft Azure', kinds: ['graph', 'foundry', 'management'], fields: [
     ['tenant_id', 'Directory (tenant) id', true], ['client_id', 'Application (client) id', true], ['subscription_id', 'Subscription id (optional)'], ['foundry_resource', 'Foundry resource name (for models)']] },
   anthropic: { label: 'Anthropic', kinds: ['messages'], fields: [['organization_id', 'Organization id', true], ['workspace_id', 'Workspace id (optional)']] },
@@ -113,7 +115,7 @@ function createForm() {
     event.preventDefault();
     busy(form, async () => {
       const spec = LINK_FORMS[provider.value];
-      const target = Object.fromEntries(spec.fields.map(([name]) => [name, field(form, name)]).filter(([, v]) => v));
+      const target = Object.fromEntries(spec.fields.map(([name, , , list]) => [name, list ? field(form, name).split(/[\s,]+/).filter(Boolean) : field(form, name)]).filter(([, v]) => v.length));
       const kinds = [...form.querySelectorAll('input[name="kind"]:checked')].map(i => i.value);
       if (!kinds.length) { replace(result, notice('error', 'Choose at least one thing DBA may do with this link.')); return; }
       try {
