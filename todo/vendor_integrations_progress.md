@@ -189,4 +189,5 @@ Earlier entries: [2026-11-29](vendor_integrations_progress_2026-11-29.md) (wave 
   Actions, provenance, leaked keys, codespaces as short-lived devices, the Copilot coding agent's
   MCP configuration with an agent key, and discovery; llms.txt has a GitHub section. **Left
   (GH9):** template repositories (they need new GitHub repositories, owner), GHCR publication,
-  the siblings' llms.txt sections, Marketplace listings (D23).
+  Marketplace listings (D23). Siblings' llms.txt GitHub sections: hashbin `99f509e`, cronly
+  `0aa3779`, subetha `2a759e8` (generated from `apps/site/build.mjs`).

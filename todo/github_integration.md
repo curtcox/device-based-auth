@@ -446,7 +446,8 @@ enrolling. Push protection then blocks commits of these keys for everyone. Costs
   `ghcr.io/curtcox/dba-actions/dba` once pushed to GHCR, rather than `ghcr.io/devicebasedauth/…`,
   which needs a GitHub organisation), DBA's `.devcontainer`, `frontend/docs/github.html` with the
   coding-agent MCP configuration (an agent key in the `copilot` environment; agent keys carry
-  actions and a monthly cap, not per-repository resources). Templates are still to do.
+  actions and a monthly cap, not per-repository resources), and a GitHub section in each sibling's
+  llms.txt. Templates are still to do.
 
 ## 14. Testing and local development
 
