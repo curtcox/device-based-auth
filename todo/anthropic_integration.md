@@ -208,7 +208,7 @@ credentials, and is listed on the dashboard as "Claude (claude.ai) — 4 sites" 
 | Site | Work |
 |------|------|
 | DBA | Its own `/mcp` already works; add tool annotations and lazy auth for `inspect_credential`, `evaluate_grants` and `quote`. |
-| hashbin | Serve protected resource metadata naming DBA; `401` with `resource_metadata`; accept DBA connector tokens on `/mcp`; add tools beyond `balance` (publish, list, get, alias, delete with `destructiveHint`); keep its own OAuth for existing apps. |
+| hashbin | Serve protected resource metadata naming DBA; `401` with `resource_metadata`; accept DBA connector tokens on `/mcp`; tools beyond `balance` (publish, list, get, alias, delete with `destructiveHint`: done, hashbin 79ae64a); keep its own OAuth for existing apps. |
 | cronly | Serve metadata naming DBA; accept connector tokens on `/mcp` (today it accepts only API keys and DPoP); keep the API-key path. |
 | subetha | Point `authorization_servers` at DBA instead of Clerk; accept connector tokens; keep `se_` tokens and the per-client daily cap (its `0007_oauth` table) for OAuth principals. |
 

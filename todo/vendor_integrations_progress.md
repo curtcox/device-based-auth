@@ -272,5 +272,12 @@ Earlier entries: [2026-11-29](vendor_integrations_progress_2026-11-29.md) (wave 
   workbook API (sessionless, `ms:files:read` on the drive, at most 256 KiB of JSON) between the two
   `eTag` reads and answers RFC 4180 CSV (`text/csv`). The `microsoft.excel` provenance kind gains an
   optional `worksheet` (JS, Python and Go verifiers; two new vectors). hashbin syncs and living
-  documents pass the two members through. Not run against live Microsoft. **Next:** Pub/Sub sources
-  (D35), Graph Event Grid, VX10 operator payers, VX7 sign-in adapters, hashbin MCP tools.
+  documents pass the two members through. Not run against live Microsoft.
+- **hashbin MCP tools (2026-12-02, VX8/AN2).** hashbin `79ae64a`: `/mcp` adds `publish` (text up to
+  256 KiB, paid like an upload), `list_uploads`, `get_content`, `list_aliases`, `set_alias` and
+  `delete_content` (both `destructiveHint`). Each runs hashbin's own API route in-process as the
+  caller verified on `/mcp`, so it needs that route's scope and keeps caveats, spend caps and money
+  headers; `/mcp` takes any tool's scope. `spec/tools/hashbin.org.json` and the gateway's generated
+  tool list are refreshed (`scripts/sync-tool-catalogs.mjs`), so `/mcp/all` exposes them as
+  `hashbin_*`. **Next:** Pub/Sub sources (D35), Graph Event Grid, VX10 operator payers, VX7 sign-in
+  adapters.

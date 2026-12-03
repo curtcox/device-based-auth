@@ -10,6 +10,7 @@
       "inputSchema": {
         "type": "object",
         "properties": {},
+        "required": [],
         "additionalProperties": false
       },
       "annotations": {
@@ -23,6 +24,223 @@
           "type": "oauth2",
           "scopes": [
             "balance:read"
+          ]
+        }
+      ],
+      "third_party_content": []
+    },
+    {
+      "name": "publish",
+      "title": "Publish text",
+      "description": "Publish text (at most 256 KiB) as immutable content-addressed content, paid from your balance like any upload. Answers its cid, url and cost. Requires content:write.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "content": {
+            "type": "string",
+            "description": "The text to publish"
+          },
+          "content_type": {
+            "type": "string",
+            "enum": [
+              "text/plain",
+              "text/markdown",
+              "text/html",
+              "text/csv",
+              "application/json"
+            ],
+            "default": "text/plain"
+          },
+          "retention_months": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 120,
+            "default": 1
+          }
+        },
+        "required": [
+          "content"
+        ],
+        "additionalProperties": false
+      },
+      "annotations": {
+        "readOnlyHint": false,
+        "destructiveHint": false,
+        "idempotentHint": false,
+        "openWorldHint": false
+      },
+      "securitySchemes": [
+        {
+          "type": "oauth2",
+          "scopes": [
+            "content:write"
+          ]
+        }
+      ],
+      "third_party_content": []
+    },
+    {
+      "name": "list_uploads",
+      "title": "List uploads",
+      "description": "List the content you uploaded, newest first. Requires uploads:read.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "limit": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 100
+          },
+          "cursor": {
+            "type": "string",
+            "maxLength": 512
+          }
+        },
+        "required": [],
+        "additionalProperties": false
+      },
+      "annotations": {
+        "readOnlyHint": true,
+        "destructiveHint": false,
+        "idempotentHint": true,
+        "openWorldHint": false
+      },
+      "securitySchemes": [
+        {
+          "type": "oauth2",
+          "scopes": [
+            "uploads:read"
+          ]
+        }
+      ],
+      "third_party_content": []
+    },
+    {
+      "name": "get_content",
+      "title": "Get content details",
+      "description": "Read one content item's public details: type, size, expiry and its URL. Free; the bytes are at the URL.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "cid": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9_-]{1,128}$",
+            "description": "Content identifier"
+          }
+        },
+        "required": [
+          "cid"
+        ],
+        "additionalProperties": false
+      },
+      "annotations": {
+        "readOnlyHint": true,
+        "destructiveHint": false,
+        "idempotentHint": true,
+        "openWorldHint": false
+      },
+      "securitySchemes": [
+        {
+          "type": "oauth2"
+        }
+      ],
+      "third_party_content": []
+    },
+    {
+      "name": "list_aliases",
+      "title": "List aliases",
+      "description": "List your personal aliases and the global aliases you own, with the cid each points at. Requires aliases:read.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {},
+        "required": [],
+        "additionalProperties": false
+      },
+      "annotations": {
+        "readOnlyHint": true,
+        "destructiveHint": false,
+        "idempotentHint": true,
+        "openWorldHint": false
+      },
+      "securitySchemes": [
+        {
+          "type": "oauth2",
+          "scopes": [
+            "aliases:read"
+          ]
+        }
+      ],
+      "third_party_content": []
+    },
+    {
+      "name": "set_alias",
+      "title": "Point an alias",
+      "description": "Point one of your personal aliases at a cid, replacing what it showed before. Requires aliases:write.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9._-]{1,63}$",
+            "description": "Personal alias name"
+          },
+          "cid": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9_-]{1,128}$",
+            "description": "Content identifier"
+          }
+        },
+        "required": [
+          "name",
+          "cid"
+        ],
+        "additionalProperties": false
+      },
+      "annotations": {
+        "readOnlyHint": false,
+        "destructiveHint": true,
+        "idempotentHint": true,
+        "openWorldHint": false
+      },
+      "securitySchemes": [
+        {
+          "type": "oauth2",
+          "scopes": [
+            "aliases:write"
+          ]
+        }
+      ],
+      "third_party_content": []
+    },
+    {
+      "name": "delete_content",
+      "title": "Delete content",
+      "description": "Delete content you uploaded. It stops being served and cannot be restored; prepaid retention is not refunded. Requires content:delete.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "cid": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9_-]{1,128}$",
+            "description": "Content identifier"
+          }
+        },
+        "required": [
+          "cid"
+        ],
+        "additionalProperties": false
+      },
+      "annotations": {
+        "readOnlyHint": false,
+        "destructiveHint": true,
+        "idempotentHint": true,
+        "openWorldHint": false
+      },
+      "securitySchemes": [
+        {
+          "type": "oauth2",
+          "scopes": [
+            "content:delete"
           ]
         }
       ],
