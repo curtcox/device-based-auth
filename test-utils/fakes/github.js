@@ -137,6 +137,14 @@ export async function createFakeGithub({
     const auth = headers.authorization || '';
     const bearer = auth.startsWith('Bearer ') ? auth.slice(7).trim() : auth.startsWith('token ') ? auth.slice(6).trim() : '';
 
+    // Delete a user token with the OAuth client's own Basic credentials (identity links keep none).
+    if (u.pathname === `/applications/${clientId}/token` && method === 'DELETE') {
+      if (auth !== `Basic ${btoa(`${clientId}:${clientSecret}`)}`) return json({ message: 'Bad credentials' }, 401);
+      if (!userTokens.delete(body?.access_token)) return json({ message: 'Not Found' }, 404);
+      revokedTokens.add(body.access_token);
+      return new Response(null, { status: 204 });
+    }
+
     // Mint narrowed installation token (requires App JWT)
     const tokenMatch = /^\/app\/installations\/(\d+)\/access_tokens$/.exec(u.pathname);
     if (tokenMatch && method === 'POST') {

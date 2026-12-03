@@ -6,6 +6,7 @@ import { workloadDiscovery, workloadJwks } from '../services/workload-issuer.js'
 import { links } from './links.js';
 import { trustPolicies, workloadToken } from './workload.js';
 import { identities, devLinkIdentity, devMembership } from './identities.js';
+import { startIdentityLink, finishIdentityLink } from '../services/identity-signin.js';
 import { groupInvites } from './group-invites.js';
 import { receiveSecurityEvent } from '../services/ssf.js';
 import { assertionIssuers, emaSetup } from './assertion-issuers.js';
@@ -43,6 +44,8 @@ export const VENDOR_ROUTES = [
   { method: 'POST', path: `${V1}/workload/token`, access: PUBLIC, handler: 'workload-token', billable: 'workload_exchange', d37: true },
   { method: 'GET', path: `${V1}/identities`, access: 'identity:read', handler: 'identities' },
   { method: 'DELETE', path: `${V1}/identities/:id`, access: 'identity:write', handler: 'identities' },
+  { method: 'POST', path: `${V1}/identities/link`, access: SESSION, handler: 'identity-link' },
+  { method: 'POST', path: `${V1}/identities/link/finish`, access: SESSION, handler: 'identity-link-finish' },
   { method: 'POST', path: `${V1}/dev/identities`, access: SESSION, handler: 'dev-identities' },
   { method: 'GET', path: `${V1}/memberships`, access: 'identity:read', handler: 'memberships' },
   { method: 'POST', path: `${V1}/dev/roster`, access: SESSION, handler: 'dev-roster' },
@@ -167,6 +170,8 @@ export async function handleVendor(route, request, env, auth) {
     case 'workload-token': return workloadToken(request, env);
     case 'identities': return identities(route, request, env, auth);
     case 'dev-identities': return devLinkIdentity(request, env, auth);
+    case 'identity-link': return startIdentityLink(request, env, auth);
+    case 'identity-link-finish': return finishIdentityLink(request, env, auth);
     case 'memberships': return rpc(env.ACCOUNTS, auth.account, 'list-memberships');
     case 'dev-roster': return devMembership(request, env);
     case 'group-invites': return groupInvites(route, request, env, auth);

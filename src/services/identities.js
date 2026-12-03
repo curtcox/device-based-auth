@@ -1,8 +1,8 @@
 /**
  * Linked identities (STATUS B17 VX7): validation, the registry claim that keeps one vendor identity
  * on at most one DBA account, and link/unlink across the registry and the account object. Vendor
- * sign-in adapters (GitHub OAuth, Entra, Google, Claude, ChatGPT; wave 2) call linkIdentity once
- * the vendor has proven the identity; a Clerk sign-in through a vendor never links by itself.
+ * sign-in adapters (identity-signin.js: GitHub, Entra, Google; Claude and ChatGPT later) call
+ * linkIdentity once the vendor has proven the identity; a Clerk sign-in through a vendor never links by itself.
  */
 import { assert, ApiError } from '../utils/errors.js';
 import { rpc } from '../utils/rpc.js';

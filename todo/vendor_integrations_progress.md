@@ -317,3 +317,20 @@ Earlier entries: [2026-11-29](vendor_integrations_progress_2026-11-29.md) (wave 
   flag `google_pubsub_sources` (off: D35, and the operator must let Forms publish to the topic).
   Not tried against real Google. **Next:** Gmail watch on a delegated link and the Workspace Events
   API (Chat, Meet, Drive), which need an index from subscription to installation.
+- **Vendor sign-in adapters (2026-12-02, VX7; GH2, MS3, GO3).** Linked identities no longer come
+  only from the local dev route. `POST /api/v1/identities/link { provider, redirect_uri? }`
+  (session, recent sign-in) answers the vendor's sign-in URL for DBA's operator OAuth client, with
+  a `state` kept on the account for ten minutes (at most five waiting) and a PKCE verifier that
+  never leaves DBA; `POST /api/v1/identities/link/finish { state, code }` takes the state once and
+  links what the vendor proves (`src/services/identity-signin.js`): GitHub `GET /user` (`id`,
+  `login`), then the token is deleted at GitHub; Microsoft's ID token from the token endpoint
+  (`aud` = the client, `iss` = `…/<tid>/v2.0`, `tid` + `oid`; scope `openid profile email` only);
+  Google OpenID userinfo (`sub`; the email shown only when verified), then the token is revoked.
+  **Decisions:** the state is bound to the account that started it, so a crafted callback with
+  someone else's code links nothing (a linked identity can pass org requirements and group gates
+  and map inbound assertions, so link CSRF would be account takeover); the return page must be on
+  DBA's own origin; linking is free, like connecting an installation; the Microsoft ID token is
+  read without a signature check because it comes straight from the token endpoint over TLS (OIDC
+  Core §3.1.3.7). Behind each vendor's operator-app flag; not tried against real vendors. **Left:**
+  a dashboard "Link" button (the API is ready), Claude and ChatGPT sign-ins (no registration yet),
+  Graph group and Google Directory membership adapters (G6).

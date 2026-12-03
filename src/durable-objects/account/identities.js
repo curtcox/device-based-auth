@@ -4,6 +4,8 @@ import { scheduleCompaction } from './shared.js';
 
 export const MAX_IDENTITIES = 20;
 const identityKey = id => `idn:${id}`;
+const linkStateKey = state => `idls:${state}`;
+const MAX_LINK_STATES = 5;
 
 /**
  * Linked identities (STATUS B17 VX7, todo/vendor_integrations.md §4): a vendor account (a GitHub
@@ -44,6 +46,32 @@ export class AccountIdentities {
     // Takeover-sensitive: a linked identity can satisfy organisation requirements and group gates.
     if (result.created) await this.alert({ title: 'Account linked', body: `${describeIdentity(result.identity)} is now linked to this account.`, path: '#identities', tag: `idn-${result.identity.id}` }, now);
     return { ...this.visibleIdentity(result.identity), created: result.created };
+  }
+
+  /**
+   * Keep a vendor sign-in's state (src/services/identity-signin.js) until it is taken or expires.
+   * At most five at once: expired ones are dropped, and the oldest live one gives way.
+   */
+  async op_identity_link_start({ state, record }, now) {
+    await this.tx(async tx => {
+      const pending = [...(await tx.list({ prefix: 'idls:' })).entries()].sort((a, b) => a[1].expires_at - b[1].expires_at);
+      const stale = pending.filter(([, r]) => r.expires_at <= now);
+      const live = pending.filter(([, r]) => r.expires_at > now);
+      for (const [key] of [...stale, ...live.slice(0, Math.max(0, live.length - MAX_LINK_STATES + 1))]) await tx.delete(key);
+      await tx.put(linkStateKey(state), record);
+    });
+    return { ok: true };
+  }
+
+  /** Take a sign-in's state once; unknown, used or expired is 400 invalid_state. */
+  async op_identity_link_take({ state }, now) {
+    const record = await this.tx(async tx => {
+      const r = await tx.get(linkStateKey(state));
+      if (r) await tx.delete(linkStateKey(state));
+      return r;
+    });
+    assert(record && record.expires_at > now, 'invalid_state', 'This sign-in was not started here, was already used, or took longer than ten minutes; start the link again', 400);
+    return record;
   }
 
   /** Unlink one identity; returns its registry key so the caller can release the claim. */

@@ -229,6 +229,18 @@ and a Calendar sync token live before 410 (expect one `resync` event), and that 
 calendar gets a sync token within four pages of 2,500 (otherwise the route stays thin, shown as
 `watch.sync_unavailable`).
 
+### Linking vendor accounts (VX7; GH2, MS3, GO3)
+
+Register `https://devicebasedauth.org/app.html` (and any other DBA page a client will pass as
+`redirect_uri`) as a callback on the GitHub App's OAuth settings, as a Web redirect URI on the
+operator Entra app, and as an authorized redirect URI on the operator Google client. With each
+vendor's flag on, `POST /api/v1/identities/link { provider }`, open the `authorize_url`, sign in,
+and post the `state` and `code` from the return page to `/api/v1/identities/link/finish`. Expect:
+GitHub accepts PKCE and `DELETE /applications/<client>/token` deletes the token afterwards; the
+Entra ID token's `iss` names the tenant (`…/<tid>/v2.0`) for work and personal accounts (personal
+tid `9188040d-…`) and carries `oid`; Google's userinfo gives `sub` and `email_verified`, and the
+token is revoked. Posting the same `state` again answers 400 `invalid_state`.
+
 ### Imports with proxy-asserted provenance (VX12; GH5, MS13, GO12)
 
 With each operator app live, call `POST /api/v1/<vendor>/import` for hashbin.org: a GitHub file by

@@ -22,7 +22,7 @@ export async function identities(route, request, env, auth) {
 
 /**
  * POST /api/v1/dev/identities (local only): link an identity as if its vendor had proven it, for
- * tests and samples until the vendor sign-in adapters exist.
+ * tests and samples (production links through `POST /api/v1/identities/link`, identity-signin.js).
  */
 export async function devLinkIdentity(request, env, auth) {
   assert(env.ENVIRONMENT === 'local', 'not_found', 'Not found', 404);

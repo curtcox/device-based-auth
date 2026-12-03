@@ -55,7 +55,11 @@ export function createFakeGraph({
         const scopeStr = entry.scopes.join(' ');
         accessTokens.set(access_token, { ...entry, scopes: new Set(entry.scopes.map(s => s.toLowerCase())), expires_at: now() + 3600_000 });
         refreshTokens.set(refresh_token, entry);
-        return json({ access_token, refresh_token, token_type: 'Bearer', expires_in: 3600, scope: scopeStr, tid: entry.tid });
+        // An unsigned ID token: DBA reads it as received over TLS from the token endpoint (OIDC Core §3.1.3.7).
+        const t = Math.floor(now() / 1000);
+        const id_token = [{ alg: 'RS256', typ: 'JWT' }, { aud: clientId, iss: `https://login.microsoftonline.com/${entry.tid}/v2.0`, tid: entry.tid, oid: entry.user.id, preferred_username: entry.user.userPrincipalName, ...(entry.user.mail ? { email: entry.user.mail } : {}), iat: t, exp: t + 3600 }]
+          .map(p => b64u(new TextEncoder().encode(JSON.stringify(p)))).join('.') + '.c2ln';
+        return json({ access_token, refresh_token, token_type: 'Bearer', expires_in: 3600, scope: scopeStr, tid: entry.tid, id_token });
       }
       if (form.grant_type === 'refresh_token') {
         const entry = refreshTokens.get(form.refresh_token);
