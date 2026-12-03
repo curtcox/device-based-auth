@@ -211,6 +211,12 @@ export default {
       action = isRead ? 'google:drive:read' : 'google:drive:write';
       resources.push(`file:${fileId}`);
       upstreamUrl = `https://www.googleapis.com/${clean}${qSuffix}`;
+    } else if (/^upload\/drive\/v3\/files\/([A-Za-z0-9_-]+)$/.test(clean) && m === 'PATCH' && searchParams.get('uploadType') === 'media') {
+      // New contents for an existing file (a new revision); creating files stays outside the proxy.
+      const fileId = /^upload\/drive\/v3\/files\/([A-Za-z0-9_-]+)$/.exec(clean)[1];
+      action = 'google:drive:write';
+      resources.push(`file:${fileId}`);
+      upstreamUrl = `https://www.googleapis.com/${clean}${qSuffix}`;
     } else if (/^sheets\/v4\/spreadsheets\/([^/]+)\/values\/([^/]+?)(?::[A-Za-z]+)?$/.test(clean)) {
       const [, sheetId, range] = /^sheets\/v4\/spreadsheets\/([^/]+)\/values\/([^/]+?)(?::[A-Za-z]+)?$/.exec(clean);
       action = 'google:sheets:write';

@@ -561,3 +561,8 @@ Earlier entries: [2026-11-29](vendor_integrations_progress_2026-11-29.md) (wave 
   that session answers 404 `import_not_found`; a `baseUrl` off `lh3.googleusercontent.com` 502.
   The operator client's consent screen does not ask for the Picker scope yet (D35). Not run
   against live Google. **Next:** hashbin Photos sources; publish back; living documents.
+- **VX3 proxy bodies as bytes (2026-12-02).** The proxy forwarded bodies as decoded text, which
+  corrupted binary uploads (a OneDrive `content` PUT of an image); it now forwards the bytes as
+  sent, still parsing JSON bodies for resource matching. The Google proxy also routes `PATCH
+  upload/drive/v3/files/<id>?uploadType=media` (new contents for an existing file, `file:<id>`,
+  `google:drive:write`) for hashbin's publish back; creating Drive files stays outside the proxy.

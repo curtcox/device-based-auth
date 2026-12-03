@@ -327,15 +327,16 @@ export async function proxyRequest(adapter, route, request, env, auth) {
   const url = new URL(request.url);
   const method = request.method.toUpperCase();
   const hasBody = !['GET', 'HEAD', 'DELETE'].includes(method);
-  const rawBody = hasBody ? await request.text() : '';
-  const bodyBytes = encoderSize(rawBody);
+  // Bytes, not text: an upload (a OneDrive file, a Drive revision) may be binary.
+  const rawBody = hasBody ? new Uint8Array(await request.arrayBuffer()) : new Uint8Array(0);
+  const bodyBytes = rawBody.byteLength;
   assert(bodyBytes <= PROXY_MAX_BYTES, 'body_too_large', `Proxy body exceeds ${PROXY_MAX_BYTES / (1024 * 1024)} MiB limit`, 413);
   const extraMib = bodyBytes > PROXY_BASE_BYTES ? Math.ceil((bodyBytes - PROXY_BASE_BYTES) / PROXY_BASE_BYTES) : 0;
   const totalFee = price('provider_proxy') + extraMib * price('provider_proxy_mib');
 
   let parsedBody = null;
-  if (rawBody) {
-    try { parsedBody = JSON.parse(rawBody); } catch { /* non-JSON body allowed if endpoint accepts it */ }
+  if (bodyBytes) {
+    try { parsedBody = JSON.parse(new TextDecoder().decode(rawBody)); } catch { /* non-JSON body allowed if endpoint accepts it */ }
   }
 
   const requestedInstall = request.headers.get('DBA-Installation-Id') || url.searchParams.get('installation_id');
@@ -363,7 +364,7 @@ export async function proxyRequest(adapter, route, request, env, auth) {
     Authorization: `Bearer ${vendorToken}`,
     Accept: request.headers.get('Accept') || adapter.defaultAccept || 'application/json',
     'User-Agent': adapter.userAgent,
-    ...(hasBody && rawBody ? { 'Content-Type': request.headers.get('Content-Type') || 'application/json' } : {}),
+    ...(hasBody && bodyBytes ? { 'Content-Type': request.headers.get('Content-Type') || 'application/json' } : {}),
     ...(cached?.etag ? { 'If-None-Match': cached.etag } : {})
   };
 
@@ -373,7 +374,7 @@ export async function proxyRequest(adapter, route, request, env, auth) {
     response = await vendorFetch(env)(matched.upstreamUrl, {
       method, redirect: 'manual', signal: AbortSignal.timeout(30_000),
       headers: upstreamHeaders,
-      ...(hasBody && rawBody ? { body: rawBody } : {})
+      ...(hasBody && bodyBytes ? { body: rawBody } : {})
     });
   } catch {
     assert(false, `${adapter.id}_unreachable`, `${adapter.name} could not be reached`, 502);
@@ -418,7 +419,6 @@ export async function proxyRequest(adapter, route, request, env, auth) {
   return new Response(respText, { status: response.status, headers: { ...dbaHeaders, 'Content-Type': contentType } });
 }
 
-function encoderSize(str) { return new TextEncoder().encode(str).byteLength; }
 
 /**
  * Receive and process a GitHub App lifecycle, membership (GH7/VX7) and routed (GH4/VX4(a))

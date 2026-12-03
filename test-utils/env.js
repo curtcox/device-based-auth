@@ -49,7 +49,7 @@ export async function settle(env) {
 export async function call(env, method, path, { auth, body, headers = {} } = {}) {
   const init = { method, headers: { ...headers } };
   if (auth) init.headers.Authorization = auth.startsWith('ApiKey ') || auth.startsWith('DBA ') || auth.startsWith('Bearer ') ? auth : `LocalDev ${auth}`;
-  if (body !== undefined) { init.body = typeof body === 'string' ? body : JSON.stringify(body); init.headers['Content-Type'] ||= 'application/json'; }
+  if (body !== undefined) { init.body = typeof body === 'string' || body instanceof Uint8Array ? body : JSON.stringify(body); init.headers['Content-Type'] ||= 'application/json'; }
   const response = await worker.fetch(new Request(`${ORIGIN}${path}`, init), env);
   const text = await response.text();
   let json; try { json = JSON.parse(text); } catch { json = text; }

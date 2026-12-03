@@ -56,8 +56,9 @@ export function createFakeGoogle({
     if (!GOOGLE_HOSTS.has(u.hostname)) return null;
     const method = (init.method || 'GET').toUpperCase();
     const headers = Object.fromEntries(new Headers(init.headers || {}).entries());
-    const rawBody = typeof init.body === 'string' ? init.body : '';
-    requests.push({ method, url: u.toString(), headers, rawBody });
+    const bytes = init.body instanceof Uint8Array ? init.body : typeof init.body === 'string' ? new TextEncoder().encode(init.body) : null;
+    const rawBody = bytes ? new TextDecoder().decode(bytes) : '';
+    requests.push({ method, url: u.toString(), headers, rawBody, bytes });
 
     if (u.hostname === 'oauth2.googleapis.com' && u.pathname === '/revoke' && method === 'POST') {
       const form = Object.fromEntries(new URLSearchParams(rawBody).entries());

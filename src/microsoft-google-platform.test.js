@@ -189,6 +189,21 @@ describe('VX3 Google Workspace operator client (B16 GO1, B17 VX3)', () => {
     expect(c1.status).toBe(200);
     expect(c1.body.host).toBe('chat.googleapis.com');
 
+    // New contents for an existing Drive file go through as bytes, unchanged (binary is not text).
+    const png = new Uint8Array([0x89, 0x50, 0x4e, 0x47, 0xff, 0xfe, 0x00, 0x80]);
+    const driveBot = await enrollFor('googleapis.com', [{ actions: ['google:drive:write'], resources: ['file:1AbCdEfGhIjKlMnOp'] }]);
+    const upload = '/api/v1/google/proxy/upload/drive/v3/files/1AbCdEfGhIjKlMnOp?uploadType=media';
+    const u1 = await call(env, 'PATCH', upload, { headers: { ...(await driveBot.device.headers('PATCH', upload, driveBot.credential)), 'Content-Type': 'image/png' }, body: png });
+    expect(u1.status, JSON.stringify(u1.body)).toBe(200);
+    const sent = google.requests.at(-1);
+    expect(sent.url).toBe('https://www.googleapis.com/upload/drive/v3/files/1AbCdEfGhIjKlMnOp?uploadType=media');
+    expect([...sent.bytes]).toEqual([...png]);
+    expect(sent.headers['content-type']).toBe('image/png');
+    const other = '/api/v1/google/proxy/upload/drive/v3/files/1ZyXwVuTsRqPoNmLk?uploadType=media';
+    expect((await call(env, 'PATCH', other, { headers: await driveBot.device.headers('PATCH', other, driveBot.credential), body: png })).status).toBe(403);
+    const multipart = '/api/v1/google/proxy/upload/drive/v3/files/1AbCdEfGhIjKlMnOp?uploadType=multipart';
+    expect((await call(env, 'PATCH', multipart, { headers: await driveBot.device.headers('PATCH', multipart, driveBot.credential), body: png })).status).toBe(403);
+
     // Disconnect calls oauth2.googleapis.com/revoke on the refresh token!
     const del = await call(env, 'DELETE', `/api/v1/google/installations/${connected.body.id}`, { auth: 'alice' });
     expect(del.status).toBe(200);
