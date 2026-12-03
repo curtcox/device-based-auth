@@ -519,3 +519,15 @@ Earlier entries: [2026-11-29](vendor_integrations_progress_2026-11-29.md) (wave 
   subetha `workers/api/test/moderation.test.ts` (fake DBA). Not run on the joined stack or live
   (the operator payer is off). **Next:** hashbin's dispute triage on the same route, or Claude and
   ChatGPT sign-ins once their vendor registrations exist.
+- **Hashbin dispute triage (2026-12-03, OA8 §11.4; hashbin `8311113`).** A new dispute of text
+  content is screened after it is filed with the route above, using `DBA_MODERATION_KEY`: a DBA
+  API key of hashbin's own account with `models:invoke` (an API key, not a device credential: the
+  site pays for its own moderation, so no per-user approval applies). The first 96 KiB is sent;
+  images, other binary content and alias disputes are not screened. **Decisions:** the verdict is
+  advisory: it is kept on the dispute as `triage` for hashbin's admins only (never on the public
+  dispute views), flagged disputes sort right after intimate-image reports, and `sexual/minors`
+  raises a critical admin alert; nothing is removed or restored without an admin. It replaces
+  the OpenRouter call planned in hashbin's `todo/content_dispute_resolution.md`; a model review
+  that decides (its Tier 2) is not built. Tests: hashbin `src/services/dispute-triage.test.js`
+  (fake DBA). Not run live (the operator payer is off). **Next:** Claude and ChatGPT sign-ins
+  once their vendor registrations exist.
