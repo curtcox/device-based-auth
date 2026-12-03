@@ -60,7 +60,7 @@ behind it yet). Most live steps wait on the Anthropic registrations (D26).
 |----|-------|------|
 | AN1 | Built: CIMD and known clients (Claude, Claude Code), loopback and Claude redirects, `offline_access`, multiple resources, connector records, confidential DCR and hand-registered clients, step-up scope challenges | Live check with Claude (live-checks §1.1) |
 | AN2 | Built: hashbin, cronly and subetha accept DBA connector tokens on `/mcp` with DBA in their metadata; tool annotations from the `dba-tools/1` catalogs | Live check |
-| AN3 | Built: gateway `/mcp/all` with `joined_balances`, `explain_setup` and `quote_plan` (J8 dry runs over MCP, spec/conventions.md) | Sibling tools marked `dry_run`; live check (§2.5) |
+| AN3 | Built: gateway `/mcp/all` with `joined_balances`, `explain_setup` and `quote_plan` (J8 dry runs over MCP, spec/conventions.md) | cronly and subetha tools marked `dry_run` (hashbin `publish` is); live check (§2.5) |
 | AN4 | Partly: plugin source in `packages/plugin/` with a gateway-only Claude build, six shared skills, `scripts/publish-skills.mjs`, `.mcpb` extension over `dba mcp`, review ZIPs | MCP Apps (§7.3); directory submissions (D26) |
 | AN5 | Built: agent keys `dbag_`, `dba claude vault add`, permission policies, recipes in `frontend/docs/agents.html` | Live runs of a vault and an agent key |
 | AN6 | Built: workload issuer and Anthropic links (behind `anthropic_wif`) | Live check (§2.3) |

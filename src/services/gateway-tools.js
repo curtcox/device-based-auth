@@ -69,7 +69,8 @@ export const GATEWAY_SITE_TOOLS = Object.freeze([
   "scopes": [
    "hashbin:content:write"
   ],
-  "third_party_content": []
+  "third_party_content": [],
+  "dry_run": true
  },
  {
   "name": "hashbin_list_uploads",

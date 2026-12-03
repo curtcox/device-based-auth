@@ -134,8 +134,7 @@ describe('gateway connector (VX8)', () => {
   it('quote_plan dry-runs only tools whose catalog says so, totals the plan and charges one gateway call per ask', async () => {
     const publish = GATEWAY_SITE_TOOLS.find(t => t.name === 'hashbin_publish');
     const runJob = GATEWAY_SITE_TOOLS.find(t => t.site === 'cronly.org' && !t.annotations.readOnlyHint);
-    publish.dry_run = true;
-    try {
+    expect(publish.dry_run).toBe(true); // hashbin.org's catalog marks it
       const tokens = await connect('hashbin:content:write hashbin:balance:read');
       siteAnswer = body => Response.json({ jsonrpc: '2.0', id: body.id, result: { content: [{ type: 'text', text: 'quote' }], structuredContent: { dry_run: true, operation: 'publish', price_microdollars: 10_000, balance_microdollars: 15_000 }, isError: false } });
       const before = (await call(env, 'GET', '/api/v1/account', { auth: 'alice' })).body.balance_microdollars;
@@ -166,7 +165,6 @@ describe('gateway connector (VX8)', () => {
       const bad = await callTool(tokens.access_token, 'quote_plan', { steps: [] });
       expect(bad.isError).toBe(true);
       expect(JSON.parse(bad.content[0].text).code).toBe('invalid_plan');
-    } finally { delete publish.dry_run; }
   });
 
   it('caps result size, reads event streams and reports unreachable sites as tool errors', async () => {
