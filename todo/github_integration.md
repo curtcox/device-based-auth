@@ -103,7 +103,8 @@ Every GitHub surface was checked for whether it helps compose the four sites. "P
 
 ### 5.2 Installations and accounts
 
-- Installing redirects to `/github/installed?installation_id=…&setup_action=…&code=…`. DBA exchanges
+- Installing redirects to the dashboard (`/app.html?installation_id=…&setup_action=…&code=…&state=…`,
+  the GitHub page, which finishes only an install it started). DBA exchanges
   the code for a user token, confirms through `GET /user/installations` that this GitHub user can
   see the installation, and records it on the user's DBA account. An installation id in a URL alone
   never proves anything.

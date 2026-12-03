@@ -15,6 +15,12 @@ export const DIRECTORY_FORMS = Object.freeze({
     kind: 'graph', path: 'microsoft', title: 'Entra group sync', admin: false, orgField: 'tenant_id', orgLabel: 'Tenant',
     groupsLabel: 'Group object ids, one per line (up to 10)',
     help: 'DBA reads these groups’ members daily with an app-only token. The link’s app needs the GroupMember.Read.All application permission with admin consent. Guests are skipped.'
+  },
+  // A GitHub organisation installation (dashboard-github.js passes it shaped as a link).
+  github: {
+    kind: 'org', path: 'github', title: 'GitHub team sync', admin: false, orgField: 'org_id', orgLabel: 'Organization id',
+    groupsLabel: 'Team slugs, one per line (up to 10; the organization’s own members are always read)',
+    help: 'DBA reads the organization’s members (owners as admin) and these teams daily with an installation token narrowed to Members (read), which the organization must grant DBA’s App. Webhooks keep it current between reads.'
   }
 });
 
@@ -40,7 +46,7 @@ export function syncRows(spec, sync, when = n => new Date(n).toISOString()) {
   if (sync[spec.orgField]) rows.push([spec.orgLabel, String(sync[spec.orgField])]);
   if (sync.admin) rows.push(['Read as', String(sync.admin)]);
   for (const g of sync.groups || []) {
-    const name = g.name || g.email || '';
+    const name = g.name || g.email || g.slug || '';
     const count = g.members == null ? 'not read yet' : `${g.members} active ${g.members === 1 ? 'member' : 'members'}${g.incomplete ? ' (more than DBA reads; the rest are skipped)' : ''}`;
     rows.push([`Group ${g.id}`, name ? `${name} · ${count}` : count]);
   }

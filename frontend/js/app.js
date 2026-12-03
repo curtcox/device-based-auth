@@ -18,8 +18,9 @@ import { sitesView } from './dashboard-sites.js';
 import { audiences } from './dashboard-audiences.js';
 import { linksView } from './dashboard-links.js';
 import { finishVendorLink } from './dashboard-identities.js';
+import { githubView, finishGithubInstall } from './dashboard-github.js';
 
-setViews({ sites: sitesView, credentials, credential, devices, approvals, gates: gatesView, issue, tokens, account: accountView, transactions, keys, audiences, links: linksView, panic }, lockView);
+setViews({ sites: sitesView, credentials, credential, devices, approvals, gates: gatesView, issue, tokens, account: accountView, transactions, keys, audiences, links: linksView, github: githubView, panic }, lockView);
 
 // ---------------------------------------------------------------------------------------------
 // Boot
@@ -28,7 +29,7 @@ async function signedIn() {
   replace($('#sign-in-area'));
   $('#app-layout').hidden = false;
   await refreshStrip();
-  await finishVendorLink();
+  if (!await finishGithubInstall()) await finishVendorLink();
   await render();
 }
 

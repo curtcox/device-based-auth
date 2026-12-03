@@ -38,3 +38,13 @@ describe('dashboard group sync form', () => {
     ]);
   });
 });
+
+describe('dashboard GitHub team sync form', () => {
+  it('shows on organisation installations only and names teams by slug', () => {
+    const { github } = DIRECTORY_FORMS;
+    expect(directoryFormFor({ provider: 'github', kinds: ['org'] })).toBe(github);
+    expect(directoryFormFor({ provider: 'github', kinds: ['user'] })).toBeNull();
+    expect(directoryBody(github, { groups: 'Core\nreviewers' })).toEqual({ groups: ['Core', 'reviewers'] });
+    expect(syncRows(github, { status: 'live', org_id: '9', groups: [{ id: '7', slug: 'core', members: 2 }] })).toContainEqual(['Group 7', 'core · 2 active members']);
+  });
+});

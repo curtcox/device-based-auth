@@ -326,6 +326,17 @@ Entra ID token's `iss` names the tenant (`…/<tid>/v2.0`) for work and personal
 tid `9188040d-…`) and carries `oid`; Google's userinfo gives `sub` and `email_verified`, and the
 token is revoked. Posting the same `state` again answers 400 `invalid_state`.
 
+### Installing the GitHub App from the dashboard (GH1, VX3)
+
+Set the App's **Setup URL** to `https://devicebasedauth.org/app.html` with "Redirect on update" on,
+and keep "Request user authorization (OAuth) during installation" on (its callback is the same
+page, registered above). On the dashboard's GitHub page, Install, choose a test account and
+repositories, and come back. Expect: the address returns with `installation_id`, `setup_action`,
+`code` and the page's own `state` (if GitHub drops `state` on this path, the page refuses the
+return and this flow needs another way to bind it); the installation appears with its permissions
+and repositories; Revoke handed-out tokens answers a count; Disconnect removes it. An organisation
+install that needs owner approval comes back with `setup_action=request` and no code.
+
 ### GitHub membership reconcile (VX7 G6; GH7)
 
 With `github_app` live and `github_directory` on, install the App on a test organisation with
