@@ -49,7 +49,7 @@ function requireLinkBudget(link, spend, price) {
  * requireModelGrant in api/broker.js). The month's spend lives on the credential's own record, so it
  * ages out with it; the vendor's usage is the link owner's own bill and not counted.
  */
-function requireCredentialBudget(cred, cap, price, now) {
+export function requireCredentialBudget(cred, cap, price, now) {
   assert(cred && !cred.revoked_at, 'revoked', 'Credential has been revoked', 401);
   const spent = cred.broker_spend?.month === monthOf(now) ? cred.broker_spend.microdollars : 0;
   assert(spent + price <= cap.limit_microdollars, 'credential_budget_reached', "This credential has reached its grant's monthly spending limit on devicebasedauth.org; wait for the next UTC month or ask the owner for a new credential", 402,

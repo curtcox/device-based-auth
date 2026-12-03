@@ -7,13 +7,15 @@
  * Wave 1 serves the `link` payer only: the account's own provider link (VX2) whose adapter can
  * serve the family (Claude: an Anthropic link, a Google link to Vertex AI or an Azure link to
  * Foundry; OpenAI: an OpenAI link or an Azure link to Azure OpenAI), so the vendor bills the user's own organization and DBA charges only
- * `broker_fee`. Linked billing (AN7) and the operator-paid `balance` payer are wave 2 (D26, D29,
- * D35). Families and routes are data here, so OpenAI and Gemini, and Claude through Foundry or
+ * `broker_fee`. The operator-paid `balance` payer is services/broker-operator.js (off until the
+ * operator registrations D26, D29, D35); Linked billing (AN7) is not built. Families and routes are data here, so OpenAI and Gemini, and Claude through Foundry or
  * Vertex, are additions to FAMILIES rather than new handlers.
  */
 import { assert } from '../utils/errors.js';
 import { extractRequestedTools } from './broker-tools.js';
 
+/** Payers a call may name (`linked`, Anthropic Linked billing, is not built yet). */
+export const PAYERS = ['link', 'balance'];
 /** Grant action for every broker call: `dba:models:invoke`, its resource `<family>/<model>`. */
 export const BROKER_SCOPE = 'models:invoke';
 /** The largest `max_tokens` (or equivalent) a call may ask for. */
@@ -192,7 +194,7 @@ export const brokerResource = (family, model) => `${family}/${model}`;
 export function cleanBrokerRequest(family, input) {
   const spec = FAMILIES[family];
   assert(input && typeof input === 'object' && !Array.isArray(input), 'invalid_request', 'The body must be a JSON object');
-  const { link, ...body } = input;
+  const { link, payer, ...body } = input;
   assert(typeof body.model === 'string' && MODEL.test(body.model), 'invalid_model', 'model must name a model or deployment, e.g. claude-sonnet-4-5 or gpt-5-mini');
   const max = spec.maxTokens(body);
   const field = spec.tokenField ?? 'max_tokens';
@@ -205,7 +207,9 @@ export function cleanBrokerRequest(family, input) {
   const tools = extractRequestedTools(family, body);
   assert(body.stream === undefined || typeof body.stream === 'boolean', 'invalid_request', 'stream must be true or false');
   assert(link === undefined || (typeof link === 'string' && LINK_ID.test(link)), 'invalid_link', 'link must be a link id (lnk_…)');
-  return { model: body.model, link, body, tools };
+  assert(payer === undefined || PAYERS.includes(payer), 'invalid_payer', `payer must be one of ${PAYERS.join(', ')}`);
+  assert(!(payer === 'balance' && link !== undefined), 'invalid_payer', 'An operator-paid call (payer balance) names no link');
+  return { model: body.model, link, payer, body, tools };
 }
 
 /**
@@ -245,7 +249,7 @@ export function chooseLink(family, links, asked, allowedLinks = null) {
     if (nonLive) return nonLive;
     assert(false, 'no_payer', `No live permitted link can pay for ${noun}. Verify one of the links named in limits.links`, 402, { payers_tried: ['link'] });
   }
-  assert(live.length, 'no_payer', `No live link can pay for ${noun}. Link your ${FAMILIES[family].vendor} organization on the Sites page (operator-paid calls are not offered yet)`, 402, { payers_tried: ['link'] });
+  assert(live.length, 'no_payer', `No live link can pay for ${noun}. Link your ${FAMILIES[family].vendor} organization on the Sites page, or name payer balance for an operator-paid call where it is offered`, 402, { payers_tried: ['link'] });
   assert(live.length === 1, 'link_required', `More than one link can serve ${noun}; name one in "link"`, 409, { links: live.map(l => l.id) });
   return live[0];
 }

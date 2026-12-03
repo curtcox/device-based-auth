@@ -1,10 +1,11 @@
-import { assert, readText } from '../utils/errors.js';
+import { assert, readText, ApiError } from '../utils/errors.js';
 import { rpc } from '../utils/rpc.js';
 import { price } from '../utils/pricing.js';
 import { vendorFetch } from '../utils/vendor-fetch.js';
 import { canAccess } from '../auth/scopes.js';
 import { evaluateGrants, toolAllowedByGrant } from '../../packages/verify/src/index.js';
-import { BROKER_MAX_BODY, BROKER_SCOPE, FAMILIES, RESPONSE_ID, brokerResource, cleanBrokerRequest, vendorError, vendorUserId } from '../services/broker.js';
+import { BROKER_MAX_BODY, BROKER_SCOPE, FAMILIES, PAYERS, RESPONSE_ID, brokerResource, cleanBrokerRequest, vendorError, vendorUserId } from '../services/broker.js';
+import { meterStream, operatorCharge, operatorHold, operatorToken, usageOfJson } from '../services/broker-operator.js';
 import { isServerTool, parseAllowedServerTools } from '../services/broker-tools.js';
 
 const VENDOR_TIMEOUT_MS = 10 * 60_000;
@@ -21,7 +22,8 @@ export async function recordLinkResult(env, auth, paid, response) {
   } catch { return paid; } // Observing a link must never hide the vendor's response.
 }
 
-const AVAILABLE_PAYERS = ['link'];
+/** Does a grant allow this payer? A grant without limits.payers allows only links. */
+const grantAllowsPayer = (grant, payer) => grant.limits?.payers === undefined ? payer === 'link' : grant.limits.payers.includes(payer);
 
 /**
  * Who may call which model. The scope models:invoke (a dashboard session, an API key or
@@ -35,7 +37,7 @@ const AVAILABLE_PAYERS = ['link'];
  * complete matching grant; when several matching grants allow the call, the most generous spend
  * cap applies (and one without a cap means none).
  */
-export function requireModelGrant(auth, family, model, maxOutputTokens, link, tools = [], allowedServerTools = []) {
+export function requireModelGrant(auth, family, model, maxOutputTokens, link, tools = [], allowedServerTools = [], payer = 'link') {
   const modelGrants = auth.device?.dba ? deviceGrants(auth, `dba:${BROKER_SCOPE}`, brokerResource(family, model)) : [];
   const sessionGrants = auth.device?.dba ? deviceGrants(auth, 'dba:session') : [];
   const sessionSet = new Set(sessionGrants);
@@ -49,8 +51,8 @@ export function requireModelGrant(auth, family, model, maxOutputTokens, link, to
     assert(usable.length, 'output_limit_exceeded', 'The requested output tokens exceed every matching grant\'s limits.max_output_tokens', 403);
   }
   if (usable.length) {
-    usable = usable.filter(grant => grant.limits?.payers === undefined || grant.limits.payers.some(p => AVAILABLE_PAYERS.includes(p)));
-    assert(usable.length, 'payer_not_granted', 'None of this credential\'s matching grants allow an available payer (only provider links are currently offered)', 403, { available_payers: AVAILABLE_PAYERS });
+    usable = usable.filter(grant => grantAllowsPayer(grant, payer));
+    assert(usable.length, 'payer_not_granted', payer === 'balance' ? 'None of this credential\'s matching grants list balance in limits.payers, so it may not make operator-paid calls' : 'None of this credential\'s matching grants allow paying through a provider link (limits.payers)', 403, { payer });
   }
   if (usable.length && link !== undefined) {
     usable = usable.filter(grant => grant.limits?.links === undefined || grant.limits.links.includes(link));
@@ -70,7 +72,7 @@ export function requireModelGrant(auth, family, model, maxOutputTokens, link, to
     }
   }
   if (!usable.length) return null;
-  if (link === undefined && usable.some(grant => grant.limits?.links !== undefined)) {
+  if (payer === 'link' && link === undefined && usable.some(grant => grant.limits?.links !== undefined)) {
     return {
       cid: auth.device.payload.cid,
       grants: usable.map(grant => ({
@@ -92,17 +94,45 @@ function deviceGrants(auth, action, resource) {
 
 /**
  * POST /api/v1/claude/messages and /api/v1/openai/responses (STATUS B17 VX10; AN7, OA7, MS11,
- * GO13 link parts): a model family's own API through one of the account's provider links. The body is Anthropic's, plus an optional `link`; the
- * answer is Anthropic's, streamed through when `stream` is true, with the payer and DBA's fee in
- * DBA-* headers. Refusals before the vendor is called cost nothing; once the fee is charged it
- * stands, whatever the vendor answers (as gateway_call).
+ * GO13 link parts): a model family's own API through one of the account's provider links, or
+ * operator-paid from the balance (`payer: "balance"`, or a device grant whose limits.payers lists
+ * it). The body is the vendor's, plus optional `link` and `payer`; the answer is the vendor's,
+ * streamed through when `stream` is true, with the payer and DBA's charges in DBA-* headers.
+ * Refusals before the vendor is called cost nothing; once the fee is charged it stands, whatever
+ * the vendor answers (as gateway_call).
  */
 export async function brokerCall(route, request, env, auth) {
   const family = route.family;
   const text = await readText(request, BROKER_MAX_BODY);
   let input;
   try { input = JSON.parse(text); } catch { assert(false, 'invalid_json', 'The body is not valid JSON'); }
-  const { model, link, body, tools } = cleanBrokerRequest(family, input);
+  const call = cleanBrokerRequest(family, input);
+  const order = call.payer ? [call.payer] : call.link !== undefined ? ['link'] : grantedPayerOrder(auth, family, call.model);
+  for (const [i, payer] of order.entries()) {
+    try { return payer === 'balance' ? await operatorCall(family, call, request, env, auth) : await linkCall(family, call, request, env, auth); }
+    catch (error) {
+      // A grant's limits.payers is an order of preference: with no live link to pay, the next
+      // listed payer is tried (never a payer the grant does not list, so never a silent balance).
+      if (!(error instanceof ApiError) || error.code !== 'no_payer' || i === order.length - 1) throw error;
+    }
+  }
+  assert(false, 'payer_not_granted', 'No payer is allowed for this call', 403);
+}
+
+/**
+ * The payers a device credential's matching grants list, in their order (the first grant listing
+ * any decides; a grant listing none means links only). Others pay through links unless the call
+ * names `payer`.
+ */
+function grantedPayerOrder(auth, family, model) {
+  if (!auth.device?.dba) return ['link'];
+  const listed = deviceGrants(auth, `dba:${BROKER_SCOPE}`, brokerResource(family, model)).find(g => Array.isArray(g.limits?.payers))?.limits.payers;
+  const order = (listed ?? ['link']).filter(p => PAYERS.includes(p));
+  return order.length ? order : ['link'];
+}
+
+/** A call paid through one of the account's provider links (wave 1). */
+async function linkCall(family, { model, link, body, tools }, request, env, auth) {
   const allowedServerTools = parseAllowedServerTools(request);
   const cap = requireModelGrant(auth, family, model, FAMILIES[family].maxTokens(body), link, tools, allowedServerTools);
   let paid = await rpc(env.ACCOUNTS, auth.account, 'broker-token', { family, link, price: price('broker_fee'), ...(cap ? { credential_cap: cap } : {}) });
@@ -125,6 +155,54 @@ export async function brokerCall(route, request, env, auth) {
   }
   if (sent.background) return rememberBackground(env, auth, { family, link: paid.link, model }, response, dba);
   return new Response(response.body, { status: response.status, headers: { ...dba, 'Content-Type': response.headers.get('Content-Type') || 'application/json' } });
+}
+
+/**
+ * An operator-paid call (payer `balance`, services/broker-operator.js): broker_fee plus a hold of
+ * the most the call can cost, the vendor called through the operator's own organization, then the
+ * reported usage charged and the rest released. A non-streamed answer carries its whole cost in
+ * DBA-Cost-Microdollars; a stream carries the fee and the hold, and is settled when it ends.
+ */
+async function operatorCall(family, { model, body, tools }, request, env, auth) {
+  assert(!body.background, 'invalid_payer', 'Background responses are paid through your own link only (the vendor keeps them in its organization)');
+  const maxTokens = FAMILIES[family].maxTokens(body);
+  const cap = requireModelGrant(auth, family, model, maxTokens, undefined, tools, [], 'balance');
+  const hold = operatorHold(env, family, model, body, maxTokens);
+  const operator = await operatorToken(env, family);
+  const held = await rpc(env.ACCOUNTS, auth.account, 'broker-hold', { family, model, fee: price('broker_fee'), hold, ...(cap ? { credential_cap: cap } : {}) });
+  const settle = async raw => {
+    const priced = raw === undefined ? null : operatorCharge(family, model, raw);
+    return rpc(env.ACCOUNTS, auth.account, 'broker-settle', { hold_id: held.hold_id, amount: priced ? priced.amount : hold, ...(priced ? { usage: priced.usage } : {}) });
+  };
+  const spec = FAMILIES[family].routes[operator.provider];
+  // The vendor sees a stable per-account id it cannot link to other vendors or reverse (VX10 hygiene).
+  const sent = { ...body, metadata: { user_id: await vendorUserId(env.TOKEN_SIGNING_KEY, FAMILIES[family].vendor, auth.account) } };
+  let response;
+  try {
+    response = await vendorFetch(env)(spec.url({ target: {} }, sent), { method: 'POST', redirect: 'manual', signal: AbortSignal.timeout(VENDOR_TIMEOUT_MS), headers: { ...spec.headers(operator.access_token, request), 'Content-Type': 'application/json' }, body: JSON.stringify(spec.body(sent)) });
+  } catch (error) {
+    // A call that timed out may have run at the vendor: charged the hold. One never sent: released.
+    const timedOut = error?.name === 'TimeoutError';
+    await rpc(env.ACCOUNTS, auth.account, 'broker-settle', { hold_id: held.hold_id, amount: timedOut ? hold : 0 }).catch(() => null);
+    assert(false, `${operator.provider}_unreachable`, `${operator.provider} could not be reached${timedOut ? '; the hold was charged because the call may have run' : ''}`, 502);
+  }
+  const dba = { 'DBA-Payer': 'balance', 'Cache-Control': 'no-store' };
+  if (response.status === 429 && response.headers.has('Retry-After')) dba['Retry-After'] = response.headers.get('Retry-After');
+  if (!response.ok) {
+    // The vendor refused the call before running it: nothing beyond the fee.
+    const done = await rpc(env.ACCOUNTS, auth.account, 'broker-settle', { hold_id: held.hold_id, amount: 0 });
+    const error = vendorError(operator.provider, response.status, (await response.text()).slice(0, 8192));
+    // The operator's own organization failing is not the caller's request.
+    const status = response.status === 401 || response.status === 403 || response.status === 429 ? 503 : error.status;
+    return new Response(JSON.stringify(error.body), { status, headers: { ...dba, 'DBA-Cost-Microdollars': String(held.cost_microdollars + done.cost_microdollars), 'Content-Type': 'application/json' } });
+  }
+  if (body.stream) {
+    const metered = meterStream(family, response.body, raw => settle(raw).catch(() => null));
+    return new Response(metered, { status: response.status, headers: { ...dba, 'DBA-Cost-Microdollars': String(held.cost_microdollars), 'DBA-Hold-Microdollars': String(hold), 'Content-Type': response.headers.get('Content-Type') || 'text/event-stream' } });
+  }
+  const answer = await response.text();
+  const done = await settle(usageOfJson(answer));
+  return new Response(answer, { status: response.status, headers: { ...dba, 'DBA-Cost-Microdollars': String(held.cost_microdollars + done.cost_microdollars), 'DBA-Token-Cost-Microdollars': String(done.cost_microdollars), 'Content-Type': response.headers.get('Content-Type') || 'application/json' } });
 }
 
 /**

@@ -19,6 +19,7 @@ export const PROVIDERS = Object.freeze(Object.fromEntries([github, anthropic, op
  */
 const SHARED_FLAGS = [
   { id: 'd37_prices', description: 'Family prices for vendor operations (D37) are settled; the owner approved them on 2026-12-01. {"d37_prices":false} turns their routes off.', default: true, fallback: 'Routes priced by D37 answer 503 prices_pending.' },
+  { id: 'operator_payers', description: 'Operator-paid model calls (VX10 payer balance): the account pays µ$ while devicebasedauth.org\'s own vendor organization is billed. Waits on the operator registrations (D26, D29, D35) and DBA_OPERATOR_PAYERS.', default: false, fallback: 'Calls naming payer balance answer 409 payer_not_available; links still pay.' },
   { id: 'group_gates', description: 'Group gates (todo/group_gate.md) are on; the owner approved the group_invite price on 2026-11-29. {"group_gates":false} turns them off.', default: true, fallback: 'Creating a group gate answers gate_kind_not_available.' }
 ];
 

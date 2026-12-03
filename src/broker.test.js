@@ -263,7 +263,7 @@ describe('model broker (VX10)', () => {
     const balanceCred = (await enroll(env, 'alice', balanceOnly, { aud: ['devicebasedauth.org'], grants: [{ actions: ['dba:models:invoke'], resources: ['claude/*'], limits: { payers: ['balance'] } }] })).approve.body.credential;
     const before = await balance('alice');
     const exchanges = sts.calls.length;
-    expect(await callAs(balanceOnly, balanceCred, { ...message, link: one.id })).toMatchObject({ status: 403, body: { code: 'payer_not_granted', available_payers: ['link'] } });
+    expect(await callAs(balanceOnly, balanceCred, { ...message, link: one.id })).toMatchObject({ status: 403, body: { code: 'payer_not_granted', payer: 'link' } });
     expect(sts.calls).toHaveLength(exchanges);
     expect(await balance('alice')).toBe(before);
 

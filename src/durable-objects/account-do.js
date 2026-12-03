@@ -22,6 +22,7 @@ import { AccountCompaction } from './account/compaction.js';
 import { AccountEmail, SECURITY_EMAIL_LEVELS } from './account/email.js';
 import { AccountAddressLists } from './account/address-lists.js';
 import { AccountLinks } from './account/links.js';
+import { AccountOperatorPayer } from './account/operator-payer.js';
 import { AccountLinkEvents } from './account/link-events.js';
 import { AccountTrustPolicies } from './account/trust-policies.js';
 import { AccountConnectors, AccountGateway } from './account/connectors.js';
@@ -251,6 +252,7 @@ export class AccountDO {
     const appBudgetsAt = await this.checkAppBudgets(now);
     const linksAt = await this.probeDueLinks(now);
     const linkEventsAt = await this.deliverLinkEvents(now);
+    const holdsAt = await this.settleDueHolds(now);
     let more = false;
     // Prune expired decisions, usage windows, step-ups and authorization codes.
     for (const [key, value] of await this.storage.list({ prefix: 'decision:', limit: 500 })) {
@@ -274,7 +276,7 @@ export class AccountDO {
     more = usage.size === 1000;
     const hasWork = (await this.storage.list({ prefix: 'decision:', limit: 1 })).size || (await this.storage.list({ prefix: 'outbox:', limit: 1 })).size;
     // The outbox's retry time wins over the daily pruning pass.
-    const next = [hasWork || more ? now + (more ? 60000 : 86400000) : null, outboxAt, compactAt, mailAt, shortLived === null ? null : Math.max(shortLived, now + 60000), pollAt, listsAt, joinedAt, joinedAlertsAt, eventsAt, consentAt, appBudgetsAt, linksAt, linkEventsAt].filter(t => t !== null);
+    const next = [hasWork || more ? now + (more ? 60000 : 86400000) : null, outboxAt, compactAt, mailAt, shortLived === null ? null : Math.max(shortLived, now + 60000), pollAt, listsAt, joinedAt, joinedAlertsAt, eventsAt, consentAt, appBudgetsAt, linksAt, linkEventsAt, holdsAt].filter(t => t !== null);
     // Other requests may queue work while an alarm awaits the network. Preserve their earlier
     // wake-up atomically, rather than overwriting it with this alarm's older work snapshot.
     if (next.length) await this.tx(tx => this.scheduleWake(tx, Math.min(...next)));
@@ -286,7 +288,7 @@ export class AccountDO {
  * `this` bound to the AccountDO, as when they were written in one class: they are copied onto its
  * prototype so op_* dispatch, the alarm and tests find them on the object itself.
  */
-const OPERATION_GROUPS = [AccountAppBudgets, AccountJoined, AccountJoinedEvents, AccountKeys, AccountCredentials, AccountNotices, AccountAuthorize, AccountGates, AccountGateDelivery, AccountSignIn, AccountReverify, AccountRecovery, AccountEmailAddress, AccountClerkLink, AccountCompaction, AccountEmail, AccountAddressLists, AccountLinks, AccountLinkEvents, AccountTrustPolicies, AccountConnectors, AccountGateway, AccountMcpEvents, AccountOAuthClients, AccountIdentities, AccountMemberships, AccountIdentitySignals, AccountAssertionIssuers, AccountGroupInvites, AccountProviderInstalls];
+const OPERATION_GROUPS = [AccountAppBudgets, AccountJoined, AccountJoinedEvents, AccountKeys, AccountCredentials, AccountNotices, AccountAuthorize, AccountGates, AccountGateDelivery, AccountSignIn, AccountReverify, AccountRecovery, AccountEmailAddress, AccountClerkLink, AccountCompaction, AccountEmail, AccountAddressLists, AccountLinks, AccountOperatorPayer, AccountLinkEvents, AccountTrustPolicies, AccountConnectors, AccountGateway, AccountMcpEvents, AccountOAuthClients, AccountIdentities, AccountMemberships, AccountIdentitySignals, AccountAssertionIssuers, AccountGroupInvites, AccountProviderInstalls];
 for (const group of OPERATION_GROUPS) {
   for (const [name, descriptor] of Object.entries(Object.getOwnPropertyDescriptors(group.prototype))) {
     if (name === 'constructor') continue;

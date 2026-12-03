@@ -268,8 +268,46 @@ export const OPERATIONS = Object.freeze({
   provider_watch: { workerRequests: 45, doRequests: 91, rowWrites: 183, cpuMs: 540, storageKBMonths: 2, r2ClassA: 0 },
   // provider_proxy_mib (VX3 proxy body surcharge per started MiB above the 1 MiB base cap).
   provider_proxy_mib: { workerRequests: 0, doRequests: 0, rowWrites: 0, cpuMs: 10, storageKBMonths: 0, r2ClassA: 0 },
+  // operator_tokens (VX10 operator payer, the fixed part of an operator-paid call's price; the
+  // tokens are priced from OPERATOR_MODELS): the hold before the call (a row, kept minutes) and the
+  // settlement after it (the account's operation: the hold released and the charge with its own
+  // ledger row and receipt, the balance row written twice, the hold deleted, a capped credential's
+  // record rewritten: 6 rows), the operator's workload exchange when its cached token is stale (one
+  // subrequest, one ES256 signature) and reading the answer's usage (~4 ms). The ledger row and
+  // receipt are kept (0.5 KB-month). The hold also sets an alarm for when it would go stale (one
+  // more DO request, which settles it in full if nothing did).
+  operator_tokens: { workerRequests: 1, doRequests: 2, rowWrites: 7, cpuMs: 8, storageKBMonths: 0.5, r2ClassA: 0 },
   workload_exchange: { workerRequests: 4, doRequests: 23, rowWrites: 30, cpuMs: 98, storageKBMonths: 6 * 13, r2ClassA: 1 }
 });
+
+/**
+ * Vendor list prices for operator-paid model calls (VX10 `balance` payer), in µ$ per million
+ * tokens: what the operator's own vendor organization pays. Claude: Anthropic's first-party rates
+ * (checked 2026-11-03). A cache write is counted at 2× input (the one-hour rate, the dearer one).
+ * `long` applies above `above` prompt tokens. A model not listed here cannot be operator-paid;
+ * OpenAI and Gemini are added with their own list prices when their operator routes are set up.
+ */
+export const OPERATOR_MODELS = Object.freeze({
+  claude: Object.freeze({
+    'claude-fable-5-2': { input: 8_000_000, output: 40_000_000, cache_read: 200_000 },
+    'claude-opus-5-5': { input: 4_000_000, output: 20_000_000, cache_read: 200_000 },
+    'claude-sonnet-5-5': { input: 2_000_000, output: 10_000_000, cache_read: 100_000 },
+    'claude-haiku-5-5': { input: 100_000, output: 500_000, cache_read: 100_000, long: { above: 100_000, input: 500_000, output: 2_500_000, cache_read: 500_000 } }
+  })
+});
+export const OPERATOR_CACHE_WRITE_FACTOR = 2;
+
+/**
+ * The vendor's list cost of one call's usage in µ$ (not rounded): usage is
+ * { input, cache_write, cache_read, output } tokens.
+ */
+export function operatorListCost(family, model, usage) {
+  const base = OPERATOR_MODELS[family]?.[model];
+  if (!base) throw new Error(`no operator rate for ${family}/${model}`);
+  const prompt = usage.input + usage.cache_write + usage.cache_read;
+  const r = base.long && prompt > base.long.above ? base.long : base;
+  return (usage.input * r.input + usage.cache_write * r.input * OPERATOR_CACHE_WRITE_FACTOR + usage.cache_read * r.cache_read + usage.output * r.output) / 1e6;
+}
 
 /** Worst-case marginal cost of one operation in micro-dollars (not rounded). */
 export function worstCaseCost(op) {

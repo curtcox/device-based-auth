@@ -289,5 +289,18 @@ Earlier entries: [2026-11-29](vendor_integrations_progress_2026-11-29.md) (wave 
   handshakes (CloudEvents `OPTIONS`, `SubscriptionValidationEvent`), CloudEvents or Event Grid
   schema in batches of up to 100, thin `azure.<type>` events without `clientState` or resource
   data. The owner authorizes Microsoft Graph as a partner in Azure and activates the partner topic.
-  Not tried against real Azure. **Next:** Pub/Sub sources (D35), VX10 operator payers, VX7 sign-in
-  adapters.
+  Not tried against real Azure.
+- **Operator payer (2026-12-02, VX10 `balance`).** `POST /api/v1/claude/messages` takes `payer:
+  "balance"`; a device grant's `limits.payers` is now an order (with no live link, the next listed
+  payer pays; never `balance` unless listed). DBA's own Anthropic organization is reached like a
+  link, by workload identity for `dba:operator:anthropic` (`DBA_OPERATOR_PAYERS`, no key stored),
+  behind flag `operator_payers` (off: D26). The account's object charges `broker_fee` and holds the
+  most the call can cost (bytes + 4096 prompt tokens at the cache-write rate, `max_tokens` output);
+  the reported usage (JSON or the stream's `message_start`/`message_delta`) is charged at
+  `ceil(1.64 × list cost) + operator_tokens` (14 µ$, its floor) and the rest released; vendor
+  refusals cost only the fee; a hold nobody settles is charged in full after 15 minutes (next hold or
+  the alarm). A capped credential's month spend counts tokens. Only text, tool and thinking content,
+  no server tools, fast mode or fallbacks, on Fable 5.2, Opus 5.5, Sonnet 5.5 and Haiku 5.5 (list
+  prices in `OPERATOR_MODELS`). The vendor sees a per-account `metadata.user_id`. Not tried against
+  a real operator organization. **Next:** OpenAI/Gemini operator list prices (need checked vendor
+  pages), Pub/Sub sources (D35), VX7 sign-in adapters.
