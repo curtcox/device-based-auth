@@ -204,8 +204,8 @@ async function handle(route, request, env, auth) {
   const dryRun = url.searchParams.get('dry_run') === '1';
   if (VENDOR_HANDLERS.has(route.handler)) return handleVendor(route, request, env, auth);
   switch (route.handler) {
-    case 'site-discovery': return siteDiscovery(FIRST_PARTY[0]);
-    case 'sites-discovery': return sitesDiscovery();
+    case 'site-discovery': return siteDiscovery(FIRST_PARTY[0], env);
+    case 'sites-discovery': return sitesDiscovery(env);
     case 'joined': return joined(request, env, auth);
     case 'joined-events': return joinedEvents(request, env, auth);
     case 'joined-event-token': return joinedEventToken(request, env, auth);

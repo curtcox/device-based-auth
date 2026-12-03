@@ -20,4 +20,12 @@ describe('cross-site discovery (B11 J8)', () => {
       expect(path === 'dba-site.json' ? body.namespace : body.sites.length).toBe(path === 'dba-site.json' ? 'dba' : 4);
     }
   });
+  it('tells GitHub users which App to install and which OIDC audience to request (GH9)', async () => {
+    const env = await testEnv({ GITHUB_APP_SLUG: 'device-based-auth' });
+    const body = await (await worker.fetch(new Request('https://devicebasedauth.org/.well-known/dba-site.json'), env)).json();
+    expect(body.github).toEqual({ app_slug: 'device-based-auth', install_url: 'https://github.com/apps/device-based-auth/installations/new', oidc_audience: env.ISSUER || 'https://devicebasedauth.org', actions_repo: 'curtcox/dba-actions' });
+    const sites = sitesDiscovery({});
+    expect(sites.sites[0].github).toMatchObject({ app_slug: null, install_url: null });
+    expect(sites.sites.slice(1).every(s => !('github' in s))).toBe(true);
+  });
 });

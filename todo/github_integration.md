@@ -441,7 +441,7 @@ enrolling. Push protection then blocks commits of these keys for everyone. Costs
   `…/template-release-pipeline`) that wire §7, §8 and §9 together, each exercised by CI.
 - **Docs**: a "Building with GitHub" page on DBA and a section in every site's llms.txt; the
   discovery document (J8 `/.well-known/dba-sites.json`) gains `github: { app_slug, install_url,
-  oidc_audience, actions_repo }`.
+  oidc_audience, actions_repo }` (built 2026-12-03 on DBA's entry; `app_slug` is `GITHUB_APP_SLUG`).
 
 ## 14. Testing and local development
 

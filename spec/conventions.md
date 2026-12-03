@@ -20,6 +20,8 @@ Implementation progress lives in each repository's status file (DBA B11).
   Hashbin retains `hashbin:balance:read` as an alias.
 - `/.well-known/dba-site.json` describes name, namespace, origin, OpenAPI, llms.txt, MCP,
   summary, link, deposit and event-JWKS URLs. Absent interfaces are `null`.
+  DBA's entry adds `github`: `app_slug` and `install_url` of DBA's GitHub App (`null` until it
+  is registered), the `oidc_audience` an Actions workflow requests, and `actions_repo`.
   DBA's `/.well-known/dba-sites.json` lists the four sites. Discovery is metadata, not a
   health check; clients must handle unavailable interfaces independently.
 - Summaries use the shape in `todo/joined_accounts.md` §5.2; an unlinked DBA account gets

@@ -175,3 +175,9 @@ Earlier entries: [2026-11-29](vendor_integrations_progress_2026-11-29.md) (wave 
   keys and trigger tokens) and subetha `POST /v1/dba/leaked-keys` (subetha 623ea97; `credential.revoked`
   site event); each verifies the notice against DBA's JWKS for its own audience. **Left:**
   checksummed `tk_`/`se_` keys before enrolment; enrolment with GitHub (D23).
+- **GitHub in discovery (2026-12-03, GH9).** DBA's entry in `/.well-known/dba-site.json` and
+  `dba-sites.json` gains `github: { app_slug, install_url, oidc_audience, actions_repo }`
+  (`src/services/site-discovery.js`): the App slug from `GITHUB_APP_SLUG` and its install URL (both
+  `null` until registered, D23), DBA's issuer as the Actions OIDC audience, `curtcox/dba-actions`.
+  Test: `src/services/site-discovery.test.js`. **Left (GH9):** dev container feature and
+  `.devcontainer`, agent configuration, template repositories, "Building with GitHub" docs.

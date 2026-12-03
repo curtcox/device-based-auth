@@ -1,7 +1,27 @@
 import { FIRST_PARTY } from './first-party.js';
+import { issuerName } from './issuer.js';
+
+/** Where `setup-dba` and the other Actions live (todo/github_integration.md §7.4). */
+export const ACTIONS_REPO = 'curtcox/dba-actions';
+
+/**
+ * How DBA meets GitHub (STATUS B12 GH9, todo/github_integration.md §13): the App to install (null
+ * until the operator registers it, D23), the `audience` a workflow requests for its Actions OIDC
+ * token (DBA's issuer) and the Actions repository.
+ */
+function githubDiscovery(env = {}) {
+  const slug = env.GITHUB_APP_SLUG || null;
+  return {
+    app_slug: slug,
+    install_url: slug ? `https://github.com/apps/${encodeURIComponent(slug)}/installations/new` : null,
+    oidc_audience: issuerName(env),
+    actions_repo: ACTIONS_REPO
+  };
+}
 
 /** Discovery metadata describes advertised interfaces, not their live availability. */
-export function siteDiscovery(site) {
+/** One site's discovery metadata; `env` fills DBA's `github` member. */
+export function siteDiscovery(site, env) {
   const origin = `https://${site.name}`;
   const dba = site.namespace === 'dba';
   return {
@@ -13,9 +33,10 @@ export function siteDiscovery(site) {
     summary_url: site.summary_url,
     link_url: site.namespace === 'hashbin' ? `${origin}/account#dba` : site.namespace === 'cronly' ? `${origin}/app.html#account` : dba ? `${origin}/app.html#sites` : site.namespace === 'subetha' ? `${origin}/console/#tab=devices` : `${origin}/app.html#devices`,
     deposit_url: site.namespace === 'hashbin' ? `${origin}/deposit.html` : site.namespace === 'cronly' ? `${origin}/app.html#account` : site.namespace === 'subetha' ? `${origin}/console/#tab=billing` : `${origin}/app.html#billing`,
-    events_jwks_url: dba ? `${origin}/.well-known/jwks.json` : null
+    events_jwks_url: dba ? `${origin}/.well-known/jwks.json` : null,
+    ...(dba ? { github: githubDiscovery(env) } : {})
   };
 }
 
 /** All first-party sites, with absent interfaces represented explicitly by null. */
-export function sitesDiscovery() { return { dba_sites: 1, sites: FIRST_PARTY.map(siteDiscovery) }; }
+export function sitesDiscovery(env) { return { dba_sites: 1, sites: FIRST_PARTY.map(site => siteDiscovery(site, env)) }; }
