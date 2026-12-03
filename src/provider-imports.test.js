@@ -125,7 +125,14 @@ describe('GitHub imports (GH5)', () => {
 
   it('imports one file of a Gist at a revision with the account\'s user token', async () => {
     const REV = 'c'.repeat(40);
-    const files = { 'notes.md': { filename: 'notes.md', type: 'text/markdown', content: '# notes' }, 'big.txt': { filename: 'big.txt', truncated: true, content: 'x' } };
+    const files = { 'notes.md': { filename: 'notes.md', type: 'text/markdown', content: '# notes' }, 'big.txt': { filename: 'big.txt', truncated: true, content: 'x', raw_url: `https://gist.githubusercontent.com/alice-gh/abc123/raw/${BLOB}/big.txt` },
+      'odd.txt': { filename: 'odd.txt', truncated: true, content: 'x', raw_url: `https://example.com/alice-gh/abc123/raw/${BLOB}/odd.txt` } };
+    const downloads = [];
+    const base = env.PROVIDER_FETCH;
+    env.PROVIDER_FETCH = async (url, init) => {
+      if (new URL(url).hostname === 'gist.githubusercontent.com') { downloads.push(init.headers); return new Response('big gist'); }
+      return base(url, init);
+    };
     gh.on('GET', /^\/gists\/abc123$/, () => ({ id: 'abc123', files, history: [{ version: REV }] }));
     gh.on('GET', new RegExp(`^/gists/abc123/${REV}$`), () => ({ id: 'abc123', files: { 'notes.md': files['notes.md'] } }));
     const { importing } = await device('github.com', [{ actions: ['github:gists:read'], resources: ['*'] }]);
@@ -136,7 +143,13 @@ describe('GitHub imports (GH5)', () => {
     const pinned = await importing('github', { site: 'hashbin.org', source: { gist_id: 'abc123', revision: REV } });
     expect((await verified(pinned, '# notes')).source.revision).toBe(REV);
     expect((await importing('github', { site: 'hashbin.org', source: { gist_id: 'abc123' } })).body.code).toBe('invalid_import');
-    expect((await importing('github', { site: 'hashbin.org', source: { gist_id: 'abc123', file: 'big.txt' } })).body.code).toBe('import_too_large');
+    // A file GitHub truncates (over 1 MiB) is read from its raw_url, without the token.
+    const big = await importing('github', { site: 'hashbin.org', source: { gist_id: 'abc123', file: 'big.txt' } });
+    expect((await verified(big, 'big gist')).source.path).toBe('big.txt');
+    expect(downloads[0].Authorization).toBeUndefined();
+    expect(Number(big.headers.get('DBA-Cost-Microdollars'))).toBe(2 * PROXY + SIGN);
+    expect((await importing('github', { site: 'hashbin.org', source: { gist_id: 'abc123', file: 'odd.txt' } })).body.code).toBe('github_redirect_not_allowed');
+    expect(downloads).toHaveLength(1);
     const reader = await device('github.com', [{ actions: ['github:contents:read'], resources: ['*'] }]);
     expect((await reader.importing('github', { site: 'hashbin.org', source: { gist_id: 'abc123', file: 'notes.md' } })).status).toBe(403);
   });

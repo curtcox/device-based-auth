@@ -22,6 +22,7 @@ import { actionMatches } from '../../../packages/verify/src/grants.js';
 import { requireRecentSignIn } from '../../auth/reverify.js';
 import { recordMembership } from '../../services/rosters.js';
 import { trimGithubEvent } from './routes.js';
+import { multipartBody } from './multipart.js';
 import { evaluateProviderAccess, grantHasProxyOnlyResources, allowedRepoIdsFromGrants } from './access.js';
 
 export { evaluateProviderAccess };
@@ -336,7 +337,9 @@ export async function proxyRequest(adapter, route, request, env, auth) {
 
   let parsedBody = null;
   if (bodyBytes) {
-    try { parsedBody = JSON.parse(new TextDecoder().decode(rawBody)); } catch { /* non-JSON body allowed if endpoint accepts it */ }
+    // A multipart upload's metadata part (a new Drive file's parents); never a JSON body posing as one.
+    parsedBody = multipartBody(request.headers.get('Content-Type'), rawBody);
+    if (!parsedBody) try { parsedBody = JSON.parse(new TextDecoder().decode(rawBody)); } catch { /* non-JSON body allowed if endpoint accepts it */ }
   }
 
   const requestedInstall = request.headers.get('DBA-Installation-Id') || url.searchParams.get('installation_id');

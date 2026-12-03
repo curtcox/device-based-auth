@@ -12,6 +12,7 @@ import { assert } from '../../utils/errors.js';
 import { vendorFetch } from '../../utils/vendor-fetch.js';
 import googleDescriptor from '../google.js';
 import { actionFor } from '../registry.js';
+import { MultipartBody } from './multipart.js';
 
 export const GOOGLE_USER_AGENT = 'devicebasedauth.org/1.0 (+https://devicebasedauth.org)';
 const AUTH_URL = 'https://accounts.google.com/o/oauth2/v2/auth';
@@ -52,6 +53,24 @@ export function missingPermissions(granted = {}, needed = {}) {
     if (!granted[scope]) missing.push(scope);
   }
   return missing;
+}
+
+const NEW_FILE_FIELDS = new Set(['name', 'mimeType', 'parents', 'description']);
+const NEW_FILE_PARAMS = new Set(['uploadType', 'fields', 'supportsAllDrives']);
+
+/**
+ * The `folder:<id>` a new Drive file goes into (B17 VX12 publish back): a multipart upload (only
+ * the proxy's strict parse counts, see multipart.js) naming exactly one parent and only plain fields.
+ */
+function newFileFolder(searchParams, body) {
+  const refuse = message => assert(false, 'google_path_not_allowed', message, 403);
+  if (searchParams.get('uploadType') !== 'multipart' || [...searchParams.keys()].some(k => !NEW_FILE_PARAMS.has(k))) refuse('Create Drive files with uploadType=multipart only');
+  if (!(body instanceof MultipartBody)) refuse('A new Drive file needs a multipart/related body: its JSON metadata, then its contents');
+  const { metadata } = body;
+  if (Object.keys(metadata).some(k => !NEW_FILE_FIELDS.has(k))) refuse('A new Drive file may set name, mimeType, parents and description only');
+  const parents = metadata.parents;
+  if (!Array.isArray(parents) || parents.length !== 1 || typeof parents[0] !== 'string' || !/^[A-Za-z0-9_-]{1,200}$/.test(parents[0])) refuse('A new Drive file names exactly one folder in parents');
+  return `folder:${parents[0]}`;
 }
 
 function parseScopes(raw) {
@@ -185,7 +204,7 @@ export default {
   },
 
   /** Map `/api/v1/google/proxy/<service>/<path>` to `{ action, resources, permissions, upstreamUrl }`. */
-  matchRequest(method, rawPath, searchParams) {
+  matchRequest(method, rawPath, searchParams, body) {
     const m = method.toUpperCase();
     const clean = cleanSubpath(rawPath);
     const qs = searchParams.toString();
@@ -212,10 +231,15 @@ export default {
       resources.push(`file:${fileId}`);
       upstreamUrl = `https://www.googleapis.com/${clean}${qSuffix}`;
     } else if (/^upload\/drive\/v3\/files\/([A-Za-z0-9_-]+)$/.test(clean) && m === 'PATCH' && searchParams.get('uploadType') === 'media') {
-      // New contents for an existing file (a new revision); creating files stays outside the proxy.
+      // New contents for an existing file (a new revision).
       const fileId = /^upload\/drive\/v3\/files\/([A-Za-z0-9_-]+)$/.exec(clean)[1];
       action = 'google:drive:write';
       resources.push(`file:${fileId}`);
+      upstreamUrl = `https://www.googleapis.com/${clean}${qSuffix}`;
+    } else if (clean === 'upload/drive/v3/files' && m === 'POST') {
+      // A new file in one folder: a multipart upload whose metadata part names that folder.
+      resources.push(newFileFolder(searchParams, body));
+      action = 'google:drive:write';
       upstreamUrl = `https://www.googleapis.com/${clean}${qSuffix}`;
     } else if (/^sheets\/v4\/spreadsheets\/([^/]+)\/values\/([^/]+?)(?::[A-Za-z]+)?$/.test(clean)) {
       const [, sheetId, range] = /^sheets\/v4\/spreadsheets\/([^/]+)\/values\/([^/]+?)(?::[A-Za-z]+)?$/.exec(clean);

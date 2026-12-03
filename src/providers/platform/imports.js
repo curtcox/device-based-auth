@@ -106,7 +106,16 @@ function session(adapter, env, auth, doId, install) {
       const bytes = await readBounded(await ctx.get(path, params, opts), JSON_LIMIT);
       try { return JSON.parse(new TextDecoder().decode(bytes)); } catch { return assert(false, 'import_failed', 'The vendor answered something that is not JSON', 502); }
     },
-    bytes: async (path, params, opts) => readBounded(await ctx.get(path, params, opts), PROXY_MAX_BYTES)
+    bytes: async (path, params, opts) => readBounded(await ctx.get(path, params, opts), PROXY_MAX_BYTES),
+    /** A content-addressed public link the vendor named (a Gist file's `raw_url`): no token, no redirects. */
+    async plain(url) {
+      assert(ctx.calls < MAX_IMPORT_CALLS, 'import_failed', 'Import needed more vendor calls than allowed', 502);
+      ctx.calls++;
+      const response = await vendorFetch(env)(url, { method: 'GET', redirect: 'manual', signal: AbortSignal.timeout(30_000), headers: { 'User-Agent': adapter.userAgent } })
+        .catch(() => assert(false, `${adapter.id}_unreachable`, `${adapter.name} could not be reached`, 502));
+      if (!response.ok) { await response.body?.cancel(); assert(false, 'import_failed', `${adapter.name} did not serve the file (${response.status})`, 502); }
+      return readBounded(response, PROXY_MAX_BYTES);
+    }
   };
   return ctx;
 }
@@ -167,9 +176,12 @@ async function githubRelease(ctx, src, install) {
   return { bytes, media_type: declared && declared !== 'application/octet-stream' ? declared : typeOf(name), source: { kind: 'github.release', repository: repo.full_name, repository_id: id, sha, tag, asset: name } };
 }
 
+const GIST_RAW = 'gist.githubusercontent.com';
+
 /**
  * One file of a Gist at a revision (the current one when none is given), read with the account's
- * GitHub user token as Gist writes are. GitHub inlines files up to 1 MiB; larger ones are refused.
+ * GitHub user token as Gist writes are. GitHub inlines files up to 1 MiB; a larger one is read from
+ * its `raw_url`, which names the file's blob by hash, without the token (one more call).
  */
 async function githubGist(ctx, src) {
   const id = str(src.gist_id, /^[A-Za-z0-9]{1,64}$/, 'gist_id');
@@ -182,9 +194,21 @@ async function githubGist(ctx, src) {
   if (src.file === undefined && files.length !== 1) invalid('This Gist has several files; name one in source.file');
   const file = src.file === undefined ? files[0] : files.find(f => f?.filename === src.file);
   assert(file && typeof file.filename === 'string', 'import_not_a_file', `The Gist has no file named ${src.file}`, 404);
-  assert(!file.truncated && typeof file.content === 'string', 'import_too_large', 'Gist files over 1 MiB cannot be imported yet', 413);
+  let bytes;
+  if (file.truncated) {
+    let raw = null;
+    try { raw = new URL(file.raw_url); } catch { /* refused below */ }
+    const parts = raw?.pathname.split('/') ?? [];
+    // https://gist.githubusercontent.com/<owner>/<gist_id>/raw/<blob sha>/<file>
+    assert(raw?.protocol === 'https:' && raw.hostname === GIST_RAW && !raw.search && parts[2] === id && parts[3] === 'raw' && SHA.test(parts[4] ?? ''),
+      'github_redirect_not_allowed', 'GitHub named an unexpected link for the Gist file', 502);
+    bytes = await ctx.plain(raw.href);
+  } else {
+    assert(typeof file.content === 'string', 'import_failed', 'GitHub did not send the Gist file', 502);
+    bytes = new TextEncoder().encode(file.content);
+  }
   const known = typeOf(file.filename);
-  return { bytes: new TextEncoder().encode(file.content), media_type: known !== 'application/octet-stream' ? known : String(file.type || known), source: { kind: 'github.gist', gist_id: id, revision, path: file.filename } };
+  return { bytes, media_type: known !== 'application/octet-stream' ? known : String(file.type || known), source: { kind: 'github.gist', gist_id: id, revision, path: file.filename } };
 }
 
 /** GitHub sources: a Gist (`gist_id`), a release asset (`tag`), or a repository file at a commit. */

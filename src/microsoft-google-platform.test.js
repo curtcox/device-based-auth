@@ -204,6 +204,30 @@ describe('VX3 Google Workspace operator client (B16 GO1, B17 VX3)', () => {
     const multipart = '/api/v1/google/proxy/upload/drive/v3/files/1AbCdEfGhIjKlMnOp?uploadType=multipart';
     expect((await call(env, 'PATCH', multipart, { headers: await driveBot.device.headers('PATCH', multipart, driveBot.credential), body: png })).status).toBe(403);
 
+    // A new file in a granted folder: the multipart metadata part names the folder the grant checks.
+    const folderBot = await enrollFor('googleapis.com', [{ actions: ['google:drive:write'], resources: ['folder:FOLDER_ok'] }]);
+    const create = '/api/v1/google/proxy/upload/drive/v3/files?uploadType=multipart';
+    const related = (metadata, { boundary = 'hb1', tail = '', head = 'Content-Type: application/json; charset=UTF-8' } = {}) => {
+      const enc = new TextEncoder();
+      const parts = [enc.encode(`--${boundary}\r\n${head}\r\n\r\n${JSON.stringify(metadata)}\r\n--${boundary}\r\nContent-Type: image/png\r\n\r\n`), png, enc.encode(`\r\n--${boundary}--${tail}`)];
+      const all = new Uint8Array(parts.reduce((n, p) => n + p.byteLength, 0)); let at = 0;
+      for (const p of parts) { all.set(p, at); at += p.byteLength; }
+      return all;
+    };
+    const creating = async (body, contentType = 'multipart/related; boundary=hb1', path = create) => call(env, 'POST', path, { headers: { ...(await folderBot.device.headers('POST', path, folderBot.credential)), 'Content-Type': contentType }, body });
+    const made = await creating(related({ name: 'report.png', mimeType: 'image/png', parents: ['FOLDER_ok'] }));
+    expect(made.status, JSON.stringify(made.body)).toBe(200);
+    expect(google.requests.at(-1).url).toBe('https://www.googleapis.com/upload/drive/v3/files?uploadType=multipart');
+    expect(google.requests.at(-1).headers['content-type']).toBe('multipart/related; boundary=hb1');
+    expect((await creating(related({ name: 'x', parents: ['FOLDER_other'] }))).status).toBe(403);
+    for (const bad of [
+      related({ name: 'x', parents: ['FOLDER_ok', 'FOLDER_other'] }), related({ name: 'x' }), related({ name: 'x', parents: ['FOLDER_ok'], writersCanShare: true }),
+      related({ name: 'x', parents: ['FOLDER_ok'] }, { tail: '\r\n--hb1\r\nContent-Type: application/json\r\n\r\n{}' }), related({ name: 'x', parents: ['FOLDER_ok'] }, { head: 'Content-Type: text/plain' })
+    ]) expect((await creating(bad)).body.code).toBe('google_path_not_allowed');
+    // A JSON body cannot pose as the metadata, and other upload types are refused.
+    expect((await creating(JSON.stringify({ name: 'x', parents: ['FOLDER_ok'] }), 'application/json')).status).toBe(403);
+    expect((await creating(related({ name: 'x', parents: ['FOLDER_ok'] }), 'multipart/related; boundary=hb1', '/api/v1/google/proxy/upload/drive/v3/files?uploadType=resumable')).status).toBe(403);
+
     // Disconnect calls oauth2.googleapis.com/revoke on the refresh token!
     const del = await call(env, 'DELETE', `/api/v1/google/installations/${connected.body.id}`, { auth: 'alice' });
     expect(del.status).toBe(200);

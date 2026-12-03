@@ -259,3 +259,13 @@ Earlier entries: [2026-11-29](vendor_integrations_progress_2026-11-29.md) (wave 
   now names the alias (`data.alias`, also for syncs), which is the subetha notice. Excel workbooks
   are not read as data (`.xlsx` bytes). Nothing run against live vendors. **Next:** VX12 leftovers
   (Gists over 1 MiB, new Drive files on publish back), enhance (`hashbin enhance --check`).
+- **VX12 leftovers (2026-12-02).** Gist files GitHub truncates (over 1 MiB) are now read from their
+  `raw_url` (`gist.githubusercontent.com/<owner>/<gist_id>/raw/<blob sha>/<file>`, checked; no
+  token, no redirects; one more proxy call) instead of answering 413. The Google proxy routes
+  `POST upload/drive/v3/files?uploadType=multipart` (`google:drive:write`, `folder:<id>`): the
+  proxy parses the `multipart/related` body strictly (`src/providers/platform/multipart.js`: no
+  preamble, CRLF, exactly two parts, a JSON first part with only `name`, `mimeType`, `parents`
+  (exactly one) and `description`), so the proxy and Google read the same parent. hashbin's publish
+  back uses it for `{ folder_id, name }` targets. Not run against live vendors. **Next:** Excel data
+  for living documents, Pub/Sub sources (D35), Graph Event Grid, VX10 operator payers, VX7 sign-in
+  adapters, hashbin MCP tools.
