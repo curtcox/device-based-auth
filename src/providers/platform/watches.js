@@ -266,9 +266,11 @@ async function renewOne(env, storage, install, route, adapter, now) {
   const channelId = `${route.id}-${randomId('c', 8).slice(2)}`;
   try {
     const token = await ownerToken(env, adapter, install, w.permissions, storageStore(env, storage, install, route.account));
+    // A Pub/Sub source made again (a suspended Workspace Events subscription) drops the old one first.
+    if (w.recreate && w.pubsub) await watch.remove(env, token, w).catch(() => {});
     const opened = w.recreate
       ? await watch.create(env, token, { source: w.source, events: route.events, urls, secret, channelId, installId: route.installation_id, now })
-      : await watch.renew(env, token, w, { urls, secret, channelId, now }).catch(async err => {
+      : await watch.renew(env, token, w, { urls, secret, channelId, now, events: route.events, installId: route.installation_id }).catch(async err => {
         if (err.code !== `${route.provider}_watch_gone`) throw err;
         return watch.create(env, token, { source: w.source, events: route.events, urls, secret, channelId, installId: route.installation_id, now });
       });

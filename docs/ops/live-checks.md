@@ -220,6 +220,20 @@ service account in `GOOGLE_PUBSUB_PUSH_ACCOUNT` (audience left as the URL). Set
 `response` event, a 401 for a push without the token, and Google's watch id accepted as DBA chose
 it (`g<sub>-<12 letters or digits>`); after five days, the same watch renewed.
 
+Chat and Meet spaces through the same topic (Workspace Events API, `watch-google-events.js`): grant
+`chat-api-push@system.gserviceaccount.com` and `meet-api-event-push@system.gserviceaccount.com` the
+Publisher role on the topic, which must be in the operator OAuth client's own Cloud project. Create
+a `space:<id>` route (events `chat.message.created`) and a `meet:<id>` route (`*`) with an account
+that consented to `chat.messages.readonly` and `meetings.space.readonly`, post a message and hold a
+short recorded meeting. Expect one event per change naming only the message or transcript, and
+check these assumptions taken from Google's guides, not yet seen: the create call answers a done
+operation whose `response` is the Subscription (otherwise DBA reads the operation once), PATCH
+`?updateMask=ttl` with `ttl: "0s"` gives the full seven days, CloudEvent attributes arrive as
+`ce-*` Pub/Sub attributes (lifecycle events too), and the event type strings match Google's
+(their own pages disagree on some). Suspend one (remove the Publisher grant, then restore it) and
+expect a new subscription at the next renewal at the latest. Also confirm whether
+Google's verification (D35) treats `chat.messages.readonly` as a restricted scope.
+
 Then the alarm's reads (`watch-sync.js`): a new message's event carries its subject and sender in
 `data.item`; a `drives/<id>/root` route and a `sites/<s>/lists/<l>` route deliver one event per
 changed file or list item (Graph sends notifications for the drive, not the file), several quick

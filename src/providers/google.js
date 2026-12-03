@@ -17,13 +17,16 @@ export default {
       'tasks:write': { permission: 'https://www.googleapis.com/auth/tasks', resources: ['tasklist'] },
       'forms:read': { permission: 'https://www.googleapis.com/auth/forms.responses.readonly', resources: ['form'] },
       'chat:send': { permission: 'https://www.googleapis.com/auth/chat.messages.create', resources: ['space'] },
+      // Event routes on a Chat or Meet space (Workspace Events API subscriptions, GO4).
+      'chat:read': { permission: 'https://www.googleapis.com/auth/chat.messages.readonly', resources: ['space'] },
+      'meet:read': { permission: 'https://www.googleapis.com/auth/meetings.space.readonly', resources: ['meet'] },
       'directory:read': { permission: 'delegated link', resources: ['group'] },
       // Only items the user picked in a Photos Picker session (the Library API stopped serving other items on 2025-03-31).
       'photos:read': { permission: 'https://www.googleapis.com/auth/photospicker.mediaitems.readonly', resources: [] }
     },
     resources: {
       mailbox: ['mailbox:me', 'mailbox:{email}'], calendar: ['calendar:{id}'], file: ['file:{id}'], folder: ['folder:{id}'],
-      sheet: ['sheet:{id}/range:{range}'], tasklist: ['tasklist:{id}'], form: ['form:{id}'], space: ['space:{id}'], group: ['group:{id}']
+      sheet: ['sheet:{id}/range:{range}'], tasklist: ['tasklist:{id}'], form: ['form:{id}'], space: ['space:{id}'], meet: ['meet:{id}'], group: ['group:{id}']
     },
     narrowable: ['mailbox', 'calendar'],
     hosts: ['www.googleapis.com', 'gmail.googleapis.com', 'sheets.googleapis.com', 'docs.googleapis.com', 'slides.googleapis.com', 'tasks.googleapis.com', 'forms.googleapis.com', 'chat.googleapis.com', 'photospicker.googleapis.com', 'lh3.googleusercontent.com']
@@ -37,7 +40,7 @@ export default {
   flags: [
     { id: 'google_apps_script_workloads', description: 'Apps Script ID-token exchange pinned to the script OAuth client id and user sub (GO9); needs a live Google check.', default: false, local: true, fallback: 'Google service account workload policies still work.' },
     { id: 'google_operator_client', description: 'The operator Google OAuth client (GO1); needs D35 verification.', default: false, fallback: 'Google links (Workload Identity Federation) only.' },
-    { id: 'google_pubsub_sources', description: 'Event routes from Pub/Sub sources (Forms responses) through the operator project\'s topic (GO4); needs D35 and GOOGLE_PUBSUB_TOPIC / GOOGLE_PUBSUB_PUSH_ACCOUNT.', default: false, fallback: 'Calendar and Drive routes by push channels.' },
+    { id: 'google_pubsub_sources', description: 'Event routes from Pub/Sub sources (Forms responses; Chat and Meet spaces by the Workspace Events API) through the operator project\'s topic (GO4); needs D35 and GOOGLE_PUBSUB_TOPIC / GOOGLE_PUBSUB_PUSH_ACCOUNT.', default: false, fallback: 'Calendar and Drive routes by push channels.' },
     { id: 'google_workspace_scaled_tier', description: 'Workspace API Scaled Tier pass-through charges (from 2027-04-01).', default: false, fallback: 'Routes stay within the free tier.' }
   ]
 };

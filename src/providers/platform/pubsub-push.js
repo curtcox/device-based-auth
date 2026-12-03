@@ -8,7 +8,9 @@
  * (GOOGLE_PUBSUB_PUSH_ACCOUNT, `email`, verified). Without one the answer is 401 and nothing is read.
  *
  * A verified push names a Forms watch (`watchId`, chosen by DBA, which names the installation), so
- * it is handed to that installation's ProviderDO, which marks the watch's route for catch-up. Pushes
+ * it is handed to that installation's ProviderDO, which marks the watch's route for catch-up. A
+ * Workspace Events CloudEvent names its subscription (`ce-source`), whose index row names the
+ * installation (`watch-google-events.js`); it is queued as it is. Pushes
  * for unknown watches (a deleted route) are acknowledged (204) so Pub/Sub stops retrying them.
  * Pub/Sub costs the operator well under 0.1 µ$ per message; the receipt is free, like a channel call,
  * and the delivery it leads to is charged `provider_watch_event`.
@@ -24,6 +26,7 @@ import { verifyJwt } from '../../../packages/verify/src/jwt.js';
 import { decodeJws } from '../../../packages/verify/src/jose.js';
 import google from './google.js';
 import { FORM_WATCH_RE } from './watch-google-forms.js';
+import { SUBSCRIPTION_RE, eventsItem, subscriptionInstall } from './watch-google-events.js';
 
 const GOOGLE_CONFIGURATION = 'https://accounts.google.com/.well-known/openid-configuration';
 const ISSUERS = ['https://accounts.google.com', 'accounts.google.com'];
@@ -57,11 +60,19 @@ export async function receivePubsub(request, env) {
   try { body = JSON.parse(await readText(request, 64 * 1024)); } catch { assert(false, 'invalid_json', 'Push body is not valid JSON'); }
   const message = body?.message;
   const attrs = message?.attributes && typeof message.attributes === 'object' ? message.attributes : {};
+  const done = () => new Response(null, { status: 204 });
+  const subscription = SUBSCRIPTION_RE.exec(cut(attrs['ce-source'], 300) || '')?.[1];
+  if (subscription) {
+    const item = eventsItem({ ...message, attributes: attrs }, subscription);
+    const install = item ? await subscriptionInstall(env, subscription) : null;
+    if (install) await rpc(env.PROVIDERS_DO, providerDoName('google', google.defaultInstance, install), 'watch-receive', { items: [item] });
+    return done();
+  }
   const watchId = cut(attrs.watchId, 64);
   const match = watchId ? FORM_WATCH_RE.exec(watchId) : null;
   const messageId = cut(message?.messageId, 100);
   // Only RESPONSES watches are made; anything else is acknowledged and dropped.
-  if (!match || !messageId || attrs.eventType !== 'RESPONSES') return new Response(null, { status: 204 });
+  if (!match || !messageId || attrs.eventType !== 'RESPONSES') return done();
   const item = {
     watch_id: watchId, pubsub: true, delivery_id: `pubsub-${messageId}`, vendor_event: 'response',
     data: { provider: 'google', event: 'response', form_id: cut(attrs.formId), message_id: messageId }

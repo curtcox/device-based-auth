@@ -126,3 +126,84 @@ describe('Google Pub/Sub sources: Forms responses', () => {
     expect(await balance()).toBe(before);
   });
 });
+
+// Workspace Events API sources (watch-google-events.js): Google names the subscription, so the push
+// finds its installation through the subscription's index row.
+describe('Google Pub/Sub sources: Chat and Meet spaces by the Workspace Events API', () => {
+  const route = (resource, events) => call(env, 'POST', '/api/v1/google/routes', {
+    auth: 'alice', body: { events, source: { resource }, destination: { kind: 'webhook', url: 'https://hooks.example/spaces' } }
+  });
+  const MESSAGE = 'google.workspace.chat.message.v1.created';
+
+  it('subscribes a Chat space through the operator topic and delivers what changed, by name', async () => {
+    const before = await balance();
+    const created = await route('space:AAAAspace1', ['chat.message.created']);
+    expect(created.status, JSON.stringify(created.body)).toBe(200);
+    expect(before - await balance()).toBe(price('trust_change'));
+    const [[id, sub]] = [...google.subscriptions.entries()];
+    expect(sub).toMatchObject({ targetResource: '//chat.googleapis.com/spaces/AAAAspace1', eventTypes: [MESSAGE], notificationEndpoint: { pubsubTopic: 'projects/dba-ops/topics/dba-events' }, payloadOptions: { includeResource: false } });
+
+    const paid = await balance();
+    const body = google.eventsPush(id, MESSAGE, { message: { name: 'spaces/AAAAspace1/messages/m1' } }, 'spaces/AAAAspace1/spaceEvents/e1');
+    expect((await push(body)).status).toBe(204);
+    expect((await push(body)).status).toBe(204); // Pub/Sub redelivers
+    // An event type the route did not ask for is not delivered.
+    expect((await push(google.eventsPush(id, 'google.workspace.chat.message.v1.deleted', { message: { name: 'spaces/AAAAspace1/messages/m0' } }))).status).toBe(204);
+    await settle();
+    const [only, ...rest] = await events();
+    expect(rest).toHaveLength(0);
+    expect(only).toMatchObject({ provider: 'google', event: 'chat.message.created', subscription: id, subject: '//chat.googleapis.com/spaces/AAAAspace1', item: { name: 'spaces/AAAAspace1/messages/m1' } });
+    expect(paid - await balance()).toBe(price('provider_watch_event'));
+  });
+
+  it('subscribes a Meet space to every meeting event for *, and refuses events of another source', async () => {
+    expect(await route('meet:meetSpace9', ['exists'])).toMatchObject({ status: 400, body: { code: 'invalid_route' } });
+    expect(await route('meet:meetSpace9', ['*'])).toMatchObject({ status: 200 });
+    const [[id, sub]] = [...google.subscriptions.entries()];
+    expect(sub.eventTypes).toEqual(['google.workspace.meet.conference.v2.started', 'google.workspace.meet.conference.v2.ended', 'google.workspace.meet.recording.v2.fileGenerated', 'google.workspace.meet.transcript.v2.fileGenerated']);
+    await push(google.eventsPush(id, 'google.workspace.meet.transcript.v2.fileGenerated', { transcript: { name: 'conferenceRecords/c1/transcripts/t1' } }));
+    await settle();
+    expect(await events()).toMatchObject([{ event: 'meet.transcript.fileGenerated', item: { name: 'conferenceRecords/c1/transcripts/t1' } }]);
+  });
+
+  it('needs a Google-signed push, and ignores subscriptions nobody has', async () => {
+    await route('space:AAAAspace1', ['*']);
+    const [[id]] = [...google.subscriptions.entries()];
+    const body = google.eventsPush(id, MESSAGE, { message: { name: 'spaces/AAAAspace1/messages/m1' } });
+    expect((await call(env, 'POST', PUSH, { body })).status).toBe(401);
+    expect((await push(google.eventsPush('sub-nobody', MESSAGE))).status).toBe(204);
+    await settle();
+    expect(deliveries).toHaveLength(0);
+  });
+
+  it('renews before seven days, makes a new subscription after suspension, and deletes it with the route', async () => {
+    const created = await route('space:AAAAspace1', ['chat.message.created']);
+    const [[id, sub]] = [...google.subscriptions.entries()];
+    const firstExpiry = sub.expireTime;
+    t += 5 * 86_400_000;
+    await runAlarms(env);
+    expect(google.subscriptions.get(id).expireTime > firstExpiry).toBe(true);
+
+    await push(google.eventsPush(id, 'google.workspace.events.subscription.v1.suspended', { subscription: { name: `subscriptions/${id}`, suspensionReason: 'ENDPOINT_PERMISSION_DENIED' } }));
+    await settle();
+    const ids = [...google.subscriptions.keys()];
+    expect(ids).toHaveLength(1);
+    expect(ids[0]).not.toBe(id);
+    // The old subscription's index row went with it; the new one delivers.
+    await push(google.eventsPush(id, MESSAGE, { message: { name: 'spaces/AAAAspace1/messages/old' } }));
+    await push(google.eventsPush(ids[0], MESSAGE, { message: { name: 'spaces/AAAAspace1/messages/new' } }));
+    await settle();
+    expect((await events()).map(e => e.item.name)).toEqual(['spaces/AAAAspace1/messages/new']);
+
+    // Suspended without a lifecycle event (Google could not publish it): the renewal replaces it.
+    google.subscriptions.get(ids[0]).state = 'SUSPENDED';
+    t += 5 * 86_400_000;
+    await runAlarms(env);
+    const [third, ...more] = [...google.subscriptions.keys()];
+    expect(more).toHaveLength(0);
+    expect(third).not.toBe(ids[0]);
+
+    expect((await call(env, 'DELETE', `/api/v1/google/routes/${created.body.id}`, { auth: 'alice' })).body.deleted).toBe(true);
+    expect(google.subscriptions.size).toBe(0);
+  });
+});

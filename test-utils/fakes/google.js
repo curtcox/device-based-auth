@@ -8,7 +8,7 @@ const GOOGLE_HOSTS = new Set([
   'oauth2.googleapis.com', 'openidconnect.googleapis.com', 'www.googleapis.com',
   'gmail.googleapis.com', 'sheets.googleapis.com', 'docs.googleapis.com',
   'slides.googleapis.com', 'tasks.googleapis.com', 'forms.googleapis.com', 'chat.googleapis.com',
-  'photospicker.googleapis.com', 'lh3.googleusercontent.com'
+  'photospicker.googleapis.com', 'workspaceevents.googleapis.com', 'lh3.googleusercontent.com'
 ]);
 
 export function createFakeGoogle({
@@ -24,6 +24,8 @@ export function createFakeGoogle({
   // Forms watches (GO4 Pub/Sub source) by watch id, and each form's responses.
   const formWatches = new Map();
   const formResponses = new Map();
+  // Workspace Events API subscriptions (GO4 Chat and Meet sources) by id.
+  const subscriptions = new Map();
   let resourceCounter = 1;
   const requests = [];
   const handlers = [];
@@ -48,6 +50,8 @@ export function createFakeGoogle({
       'https://www.googleapis.com/auth/tasks',
       'https://www.googleapis.com/auth/forms.responses.readonly',
       'https://www.googleapis.com/auth/chat.messages.create',
+      'https://www.googleapis.com/auth/chat.messages.readonly',
+      'https://www.googleapis.com/auth/meetings.space.readonly',
       'https://www.googleapis.com/auth/photospicker.mediaitems.readonly'
     ]
   } = {}) {
@@ -146,6 +150,23 @@ export function createFakeGoogle({
       if (method === 'POST' && renew) { w.expireTime = expireTime(); return json(w); }
       if (method === 'DELETE') { formWatches.delete(watchId); return json({}); }
     }
+    // Workspace Events subscriptions answer with finished long-running operations.
+    const subPath = /^\/v1\/subscriptions(?:\/([^/]+))?$/.exec(u.pathname);
+    if (u.hostname === 'workspaceevents.googleapis.com' && subPath) {
+      const expireTime = () => new Date(now() + 7 * 86_400_000).toISOString();
+      const op = sub => json({ name: `operations/op-${resourceCounter++}`, done: true, response: { '@type': 'type.googleapis.com/google.apps.events.subscriptions.v1.Subscription', ...sub } });
+      if (method === 'POST' && !subPath[1]) {
+        const body = JSON.parse(rawBody || '{}');
+        if (!/^\/\/(chat|meet)\.googleapis\.com\/spaces\/[^/]+$/.test(body.targetResource || '') || !/^projects\/[^/]+\/topics\/[^/]+$/.test(body.notificationEndpoint?.pubsubTopic || '') || !body.eventTypes?.length) return json({ error: { code: 400, message: 'Bad subscription' } }, 400);
+        const id = `sub-${resourceCounter++}`;
+        subscriptions.set(id, { ...body, name: `subscriptions/${id}`, state: 'ACTIVE', expireTime: expireTime() });
+        return op(subscriptions.get(id));
+      }
+      const sub = subscriptions.get(subPath[1]);
+      if (!sub) return json({ error: { code: 404, message: 'Subscription not found' } }, 404);
+      if (method === 'PATCH' && u.searchParams.get('updateMask') === 'ttl') { sub.expireTime = expireTime(); return op(sub); }
+      if (method === 'DELETE') { subscriptions.delete(subPath[1]); return op({}); }
+    }
     const responsesPath = /^\/v1\/forms\/([^/]+)\/responses$/.exec(u.pathname);
     if (u.hostname === 'forms.googleapis.com' && responsesPath && method === 'GET') {
       const since = /^timestamp >= (\S+)$/.exec(u.searchParams.get('filter') || '')?.[1] || '';
@@ -171,7 +192,7 @@ export function createFakeGoogle({
 
   return {
     clientId, clientSecret, requests, revokedTokens, accessTokens, refreshTokens,
-    addCode, channels, formWatches,
+    addCode, channels, formWatches, subscriptions,
     /** A form response submitted now (or at `at`), with `answers` question ids. */
     addFormResponse(formId, { id, email, answers = ['q1'], at = now() } = {}) {
       const list = formResponses.get(formId) || [];
@@ -181,6 +202,17 @@ export function createFakeGoogle({
       return r;
     },
     /** The Pub/Sub push body a Forms watch's message arrives in. */
+    /** A Workspace Events CloudEvent as Pub/Sub pushes it; `data` names the changed resource. */
+    eventsPush(subId, type, data = {}, id = `ev-${resourceCounter++}`) {
+      const sub = subscriptions.get(subId);
+      return {
+        message: {
+          attributes: { 'ce-id': id, 'ce-source': `//workspaceevents.googleapis.com/subscriptions/${subId}`, 'ce-specversion': '1.0', 'ce-subject': sub?.targetResource ?? '', 'ce-time': new Date(now()).toISOString(), 'ce-type': type },
+          data: btoa(JSON.stringify(data)), messageId: String(resourceCounter++), publishTime: new Date(now()).toISOString()
+        },
+        subscription: 'projects/dba-ops/subscriptions/dba-push'
+      };
+    },
     formPush(watchId, messageId = String(resourceCounter++)) {
       const w = formWatches.get(watchId);
       return { message: { attributes: { formId: w.formId, watchId, eventType: w.eventType }, messageId, publishTime: new Date(now()).toISOString() }, subscription: 'projects/dba-ops/subscriptions/dba-push' };

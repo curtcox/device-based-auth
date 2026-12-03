@@ -359,3 +359,22 @@ Earlier entries: [2026-11-29](vendor_integrations_progress_2026-11-29.md) (wave 
   credits are ignored. Not tried against real vendors. **Left:** free moderation screening before
   operator-paid OpenAI calls (OA7 plan §11.3), images/documents priced by a token count, Linked
   billing (AN7), live checks once the operator organizations are registered (D26/D29/D35).
+- **Pub/Sub sources: Chat and Meet spaces (2026-12-02, GO4 §8.1).** A Google route may watch
+  `space:<id>` (a Chat space, `google:chat:read` = `chat.messages.readonly`) or `meet:<id>` (a Meet
+  space, `google:meet:read` = `meetings.space.readonly`; RegistryDO seed v15) with events
+  `chat.message.created|updated|deleted` or `meet.conference.started|ended`,
+  `meet.recording.fileGenerated`, `meet.transcript.fileGenerated` (`*` = all of the source's).
+  DBA makes a Workspace Events API subscription publishing to the operator topic, without resource
+  data, so it lives seven days and each event names only what changed (`item.name`, plus the
+  CloudEvent's subject and time); nothing is read at delivery, which is charged
+  `provider_watch_event` as before. Google picks the subscription id, so each subscription has an
+  index row in its own ProviderDO (`google:subscriptions:<id>` → installation), written on create
+  and deleted on removal; `POST /api/v1/google/push` finds the installation from `ce-source`.
+  Renewal PATCHes `ttl` to 0 (the longest); `expirationReminder` renews now, `suspended`/`expired`
+  make a new subscription (dropping the old), and so does a renewal that finds it suspended, since
+  the lifecycle event cannot arrive when Google's publishing is what failed. Drive stays on its
+  push channels (its Events API is a preview). Shapes come from Google's guides (create/patch
+  answer long-running operations; `ce-*` attributes; event type strings, which Google's own pages
+  disagree on in places): `docs/ops/live-checks.md` lists what to confirm. Not tried against real
+  Google. **Next:** Gmail `users.watch` on a delegated `workspace` link (D33: the operator client
+  holds no Gmail read scope), which needs the link's delegation token from the alarm.

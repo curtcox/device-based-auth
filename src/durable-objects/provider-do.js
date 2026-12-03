@@ -269,6 +269,16 @@ export class ProviderDO {
     return { items };
   }
 
+  /**
+   * The index row of one Workspace Events subscription (instance `google:subscriptions:<id>`):
+   * `install` a string sets it, null deletes it, absent reads it.
+   */
+  async op_subscription_index({ install }, now) {
+    if (typeof install === 'string') { await this.storage.put('subscription', { install, at: now }); return { install }; }
+    if (install === null) { await this.storage.delete('subscription'); return { install: null }; }
+    return { install: (await this.storage.get('subscription'))?.install ?? null };
+  }
+
   /** Delete one VX4(a) event route owned by `account`. */
   async op_route_delete({ id, account }) {
     const row = await this.storage.get(`route:${id}`);
