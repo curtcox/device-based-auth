@@ -505,3 +505,17 @@ Earlier entries: [2026-11-29](vendor_integrations_progress_2026-11-29.md) (wave 
   in `limits.payers` (the balance pays), and its `spend_usd_per_month` caps it; off with the
   operator payer. Tests: `src/openai-moderation.test.js`. **Next:** subetha's per-topic
   moderation on it.
+- **Subetha topic moderation (2026-12-03, OA8 §11.4; subetha `94983ce`).** `kind: "moderate"`
+  in subetha's `PUT /v1/transforms` screens every unencrypted message (signed ones too: moderation
+  only reads them) through the route above on the topic's own DBA credential, whose grant names
+  only `openai/omni-moderation-latest` with `limits.payers: ["balance"]`, and refuses flagged ones
+  with 403 `forbidden` and `moderation.categories`. **Decisions:** it is a transform kind, so it
+  reuses the topic credential's approval, renewal, revocation and `on_failure` (deliver/reject
+  when DBA cannot screen) and subetha's `transform` price per message; a topic therefore has
+  either moderation or another transform, not both; subetha reuses its existing `forbidden` code
+  rather than adding an error to its spec and SDKs; subetha checks that an approved grant pays
+  exactly as asked (no `payers` for link transforms, `["balance"]` for moderation). Subetha's
+  vendored verifier was refreshed to DBA `e39fc8a` (it did not know `limits.payers`). Tests:
+  subetha `workers/api/test/moderation.test.ts` (fake DBA). Not run on the joined stack or live
+  (the operator payer is off). **Next:** hashbin's dispute triage on the same route, or Claude and
+  ChatGPT sign-ins once their vendor registrations exist.
