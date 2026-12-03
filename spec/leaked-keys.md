@@ -13,7 +13,7 @@ each sibling's keys to that site.
 | Site | Prefixes | Route |
 |------|----------|-------|
 | hashbin.org | `hbk_`, `hba_` | `/api/dba/leaked-keys` |
-| cronly.org | `crk_`, `tk_` | `/api/v1/dba/leaked-keys` |
+| cronly.org | `crk_`, `tk_` | `/api/dba/leaked-keys` |
 | subetha.us | `se_` | `/v1/dba/leaked-keys` |
 
 The body is a compact JWS, `typ: "leaked-keys+jwt"`, signed with DBA's issuer key (the keys at

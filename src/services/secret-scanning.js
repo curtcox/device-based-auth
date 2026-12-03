@@ -40,7 +40,7 @@ const KEYS_REFRESH_MS = 60_000;
 /** Each sibling's key prefixes and the route that takes its leaked-key notices. */
 export const LEAKED_KEY_SITES = Object.freeze([
   { site: 'hashbin.org', prefixes: ['hbk_', 'hba_'], path: '/api/dba/leaked-keys' },
-  { site: 'cronly.org', prefixes: ['crk_', 'tk_'], path: '/api/v1/dba/leaked-keys' },
+  { site: 'cronly.org', prefixes: ['crk_', 'tk_'], path: '/api/dba/leaked-keys' },
   { site: 'subetha.us', prefixes: ['se_'], path: '/v1/dba/leaked-keys' }
 ]);
 

@@ -169,6 +169,9 @@ Earlier entries: [2026-11-29](vendor_integrations_progress_2026-11-29.md) (wave 
   cannot be reached, is left unjudged so GitHub reports it again; an already revoked key is still
   `true_positive`; an expired enrollment token verifies as nothing (`false_positive`); hashbin's
   real prefixes are `hbk_`/`hba_` (the plan said `hb_live_`); free, operator cost (pricing doc).
-  Tests: `src/secret-scanning.test.js`, `packages/verify/src/leaked-keys.test.js`. **Left:** the
-  siblings' `…/dba/leaked-keys` routes; checksummed `tk_`/`se_` keys before enrolment; enrolment
-  with GitHub (D23).
+  Tests: `src/secret-scanning.test.js`, `packages/verify/src/leaked-keys.test.js`. Siblings'
+  routes built the same day: hashbin `POST /api/dba/leaked-keys` (hashbin 7382cc9; a leaked
+  admin key also raises a critical alert), cronly `POST /api/dba/leaked-keys` (cronly c7713eb; API
+  keys and trigger tokens) and subetha `POST /v1/dba/leaked-keys` (subetha 623ea97; `credential.revoked`
+  site event); each verifies the notice against DBA's JWKS for its own audience. **Left:**
+  checksummed `tk_`/`se_` keys before enrolment; enrolment with GitHub (D23).

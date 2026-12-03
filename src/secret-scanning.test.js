@@ -93,7 +93,7 @@ describe('GitHub secret scanning (GH8)', () => {
     expect(answered.status).toBe(200);
     expect(answered.body.map(a => a.label)).toEqual(['true_positive', 'false_positive', 'true_positive', ...Array(51).fill('true_positive')]);
     const urls = siteCalls.map(c => c.url);
-    expect(urls).toEqual(['https://hashbin.org/api/dba/leaked-keys', 'https://cronly.org/api/v1/dba/leaked-keys', 'https://cronly.org/api/v1/dba/leaked-keys', 'https://subetha.us/v1/dba/leaked-keys']);
+    expect(urls).toEqual(['https://hashbin.org/api/dba/leaked-keys', 'https://cronly.org/api/dba/leaked-keys', 'https://cronly.org/api/dba/leaked-keys', 'https://subetha.us/v1/dba/leaked-keys']);
     expect(siteCalls[1].payload.keys.map(k => k.token)).toEqual(['crk_b.fake', ...Array.from({ length: 49 }, (_, i) => `tk_${i}.real`)]);
     expect(siteCalls[0].payload.keys[0]).toEqual({ token: 'hbk_a.real', type: 'devicebasedauth_api_key', url: 'https://github.com/someone/repo/blob/main/.env', source: 'content' });
 
