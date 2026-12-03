@@ -21,6 +21,9 @@ export function createFakeGoogle({
   const accessTokens = new Map();
   const revokedTokens = new Set();
   const channels = new Map();
+  // Forms watches (GO4 Pub/Sub source) by watch id, and each form's responses.
+  const formWatches = new Map();
+  const formResponses = new Map();
   let resourceCounter = 1;
   const requests = [];
   const handlers = [];
@@ -125,6 +128,34 @@ export function createFakeGoogle({
       return new Response(null, { status: 204 });
     }
 
+    // Forms watches publish to a Pub/Sub topic (seven days); responses are listed with `timestamp >=`.
+    const watchPath = /^\/v1\/forms\/([^/]+)\/watches(?:\/([^/:]+)(:renew)?)?$/.exec(u.pathname);
+    if (u.hostname === 'forms.googleapis.com' && watchPath) {
+      const [, formId, watchId, renew] = watchPath;
+      const expireTime = () => new Date(now() + 7 * 86_400_000).toISOString();
+      if (method === 'POST' && !watchId) {
+        const body = JSON.parse(rawBody || '{}');
+        const id = u.searchParams.get('watchId');
+        if (!/^[a-z][a-z0-9-]{3,62}$/.test(id || '') || formWatches.has(id)) return json({ error: { code: 400, message: 'Bad watch id' } }, 400);
+        if (!/^projects\/[^/]+\/topics\/[^/]+$/.test(body.watch?.target?.topic?.topicName || '') || body.watch.eventType !== 'RESPONSES') return json({ error: { code: 400, message: 'Bad watch' } }, 400);
+        formWatches.set(id, { id, formId, ...body.watch, expireTime: expireTime() });
+        return json(formWatches.get(id));
+      }
+      const w = formWatches.get(watchId);
+      if (!w || w.formId !== formId) return json({ error: { code: 404, message: 'Watch not found' } }, 404);
+      if (method === 'POST' && renew) { w.expireTime = expireTime(); return json(w); }
+      if (method === 'DELETE') { formWatches.delete(watchId); return json({}); }
+    }
+    const responsesPath = /^\/v1\/forms\/([^/]+)\/responses$/.exec(u.pathname);
+    if (u.hostname === 'forms.googleapis.com' && responsesPath && method === 'GET') {
+      const since = /^timestamp >= (\S+)$/.exec(u.searchParams.get('filter') || '')?.[1] || '';
+      const all = (formResponses.get(responsesPath[1]) || []).filter(r => r.lastSubmittedTime >= since);
+      const size = Number(u.searchParams.get('pageSize')) || 5000;
+      const start = Number(u.searchParams.get('pageToken') || 0);
+      const page = all.slice(start, start + size);
+      return json({ responses: page, ...(start + size < all.length ? { nextPageToken: String(start + size) } : {}) });
+    }
+
     if (u.hostname === 'openidconnect.googleapis.com' && u.pathname === '/v1/userinfo') {
       return json(rec.user);
     }
@@ -140,7 +171,20 @@ export function createFakeGoogle({
 
   return {
     clientId, clientSecret, requests, revokedTokens, accessTokens, refreshTokens,
-    addCode, channels,
+    addCode, channels, formWatches,
+    /** A form response submitted now (or at `at`), with `answers` question ids. */
+    addFormResponse(formId, { id, email, answers = ['q1'], at = now() } = {}) {
+      const list = formResponses.get(formId) || [];
+      const time = new Date(at).toISOString();
+      const r = { responseId: id || `resp-${list.length + 1}`, createTime: time, lastSubmittedTime: time, ...(email ? { respondentEmail: email } : {}), answers: Object.fromEntries(answers.map(q => [q, { questionId: q, textAnswers: { answers: [{ value: 'secret answer' }] } }])) };
+      formResponses.set(formId, [...list, r]);
+      return r;
+    },
+    /** The Pub/Sub push body a Forms watch's message arrives in. */
+    formPush(watchId, messageId = String(resourceCounter++)) {
+      const w = formWatches.get(watchId);
+      return { message: { attributes: { formId: w.formId, watchId, eventType: w.eventType }, messageId, publishTime: new Date(now()).toISOString() }, subscription: 'projects/dba-ops/subscriptions/dba-push' };
+    },
     /** The headers Google sends on a channel call. */
     channelHeaders(id, { state = 'exists', number = 2, token } = {}) {
       const ch = channels.get(id);

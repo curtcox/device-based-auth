@@ -2,8 +2,8 @@
  * Google push-notification channels for VX4(a) event routes (STATUS B16 GO4, B17 VX4;
  * todo/google_integration.md §8.1): Calendar events and Drive files by `web_hook` channels.
  * Channels cannot be extended, so renewal opens a new channel (new id and token) and stops the old.
- * Pub/Sub sources (Gmail watch, Workspace Events API, Forms) need the operator project (D35) and
- * come later. The shared lifecycle is in `watches.js`, the alarm's fetch and catch-up in
+ * Forms responses come through the operator's Pub/Sub topic instead (`watch-google-forms.js`,
+ * `pubsub-push.js`); Gmail and the Workspace Events API come later. The shared lifecycle is in `watches.js`, the alarm's fetch and catch-up in
  * `watch-sync.js`.
  *
  * Channel calls carry no item: for a Drive file the alarm reads the file's metadata; for a
@@ -12,6 +12,7 @@
  */
 import { assert } from '../../utils/errors.js';
 import { vendorFetch } from '../../utils/vendor-fetch.js';
+import forms, { FORM_RE } from './watch-google-forms.js';
 
 const API = 'https://www.googleapis.com';
 const UA = 'devicebasedauth.org/1.0 (+https://devicebasedauth.org)';
@@ -26,11 +27,13 @@ const SOURCES = {
 
 // Calendar sends exists/not_exists; Drive sends update/trash/untrash/remove/change. Both send a
 // `sync` message when a channel opens, which is never delivered.
-export const GOOGLE_ROUTE_EVENTS = new Set(['*', 'exists', 'not_exists', 'update', 'add', 'remove', 'trash', 'untrash', 'change']);
+// Forms sends `response` (one per submitted or edited response, listed by the alarm).
+export const GOOGLE_ROUTE_EVENTS = new Set(['*', 'exists', 'not_exists', 'update', 'add', 'remove', 'trash', 'untrash', 'change', 'response']);
 
-async function googleCall(env, token, path, body) {
-  const res = await vendorFetch(env)(`${API}/${path}`, {
-    method: body === undefined ? 'GET' : 'POST', redirect: 'manual', signal: AbortSignal.timeout(10_000),
+/** One Google API call with the owner's token; `path` is under www.googleapis.com unless it is a full URL. */
+export async function googleCall(env, token, path, body, method) {
+  const res = await vendorFetch(env)(path.startsWith('https://') ? path : `${API}/${path}`, {
+    method: method || (body === undefined ? 'GET' : 'POST'), redirect: 'manual', signal: AbortSignal.timeout(10_000),
     headers: { Authorization: `Bearer ${token}`, Accept: 'application/json', 'User-Agent': UA, ...(body === undefined ? {} : { 'Content-Type': 'application/json' }) },
     ...(body === undefined ? {} : { body: JSON.stringify(body) })
   });
@@ -79,7 +82,7 @@ export default {
   receiver: 'channels',
 
   /** `sync`: list a Calendar's changes from its sync token; `fetch`: read a Drive file's metadata. */
-  mode(source) { return source.kind === 'calendar' ? 'sync' : 'fetch'; },
+  mode(source) { return source.kind === 'calendar' || source.kind === 'form' ? 'sync' : 'fetch'; },
 
   async fetchItem(env, token, watch) {
     if (watch.source.kind !== 'file') return null;
@@ -92,6 +95,7 @@ export default {
    * 2,500 events. A larger calendar gets none, and its routes deliver channel calls as they come.
    */
   async initialCursor(env, token, source) {
+    if (source.kind === 'form') return forms.initialCursor();
     let page = null;
     for (let n = 0; n < FIRST_SYNC_PAGES; n++) {
       const data = await googleCall(env, token, `${eventsPath(source.id)}?showDeleted=true&maxResults=2500&fields=nextPageToken,nextSyncToken${page ? `&pageToken=${encodeURIComponent(page)}` : ''}`);
@@ -107,6 +111,7 @@ export default {
    * A 410 means the token expired: start again from now with one `resync` event.
    */
   async changes(env, token, watch) {
+    if (watch.source.kind === 'form') return forms.changes(env, token, watch);
     const c = watch.cursor;
     if (!c?.sync_token) return { items: [], cursor: await this.initialCursor(env, token, watch.source) };
     const items = [];
@@ -128,28 +133,34 @@ export default {
     }
   },
 
-  /** `{ resource: "calendar:<id>" | "file:<id>" }` → what to check and how long a channel may live. */
+  /** `{ resource: "calendar:<id>" | "file:<id>" | "form:<id>" }` → what to check and how long a watch may live. */
   parseSource(source) {
     const resource = typeof source?.resource === 'string' ? source.resource : '';
+    if (FORM_RE.test(resource)) return forms.parseSource(resource);
     for (const [kind, s] of Object.entries(SOURCES)) {
       const m = s.re.exec(resource);
       if (m) return { resource, kind, id: m[1], action: s.action, resources: [resource], lifetime_ms: s.hours * HOUR };
     }
-    assert(false, 'invalid_route', 'source.resource must be calendar:<id> or file:<id>');
+    assert(false, 'invalid_route', 'source.resource must be calendar:<id>, file:<id> or form:<id>');
   },
 
-  async create(env, token, { source, urls, secret, channelId, now }) {
+  async create(env, token, args) {
+    if (args.source.kind === 'form') return forms.create(env, token, args);
+    const { source, urls, secret, channelId, now } = args;
     return { ...(await open(env, token, source, { urls, secret, channelId, now })), rotated: true };
   },
 
   /** Open a replacement channel, then stop the old one (best effort: it expires anyway). */
-  async renew(env, token, watch, { urls, secret, channelId, now }) {
+  async renew(env, token, watch, args) {
+    if (watch.source.kind === 'form') return forms.renew(env, token, watch, args);
+    const { urls, secret, channelId, now } = args;
     const next = await open(env, token, watch.source, { urls, secret, channelId, now });
     await this.remove(env, token, watch).catch(() => {});
     return { ...next, rotated: true };
   },
 
   async remove(env, token, watch) {
+    if (watch.source.kind === 'form') return forms.remove(env, token, watch);
     try {
       await googleCall(env, token, SOURCES[watch.source.kind].stop, { id: watch.id, resourceId: watch.resource_id });
     } catch (err) { if (err.code !== 'google_watch_gone') throw err; }

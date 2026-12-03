@@ -6,7 +6,8 @@
  * - Creating a route opens the subscription with the owner's stored user token (Graph checks the
  *   notification URL by a validation echo first) and charges `trust_change`, as a GitHub route.
  * - Its secret (Graph `clientState`, Google channel token) is random per subscription and kept
- *   only as a SHA-256 digest; every delivery must present it.
+ *   only as a SHA-256 digest; every delivery must present it. A Pub/Sub source (Forms) has none:
+ *   its deliveries prove themselves by Google's signed push token instead (`pubsub-push.js`).
  * - The ProviderDO alarm renews it at two-thirds of its lifetime (Graph: PATCH the expiry; Google:
  *   open a new channel and stop the old), recreates it when Graph removed it, and charges
  *   `provider_watch` once per 30 days of renewals. A 402 or a refused refresh token stops the
@@ -142,10 +143,10 @@ export async function createWatchRoute(adapter, request, env, auth) {
   // first catch-up takes one if this fails, at the cost of that change).
   // null: no cursor can be had (a calendar too large to list), so the route stays thin.
   const cursor = watchMode({ provider: adapter.id, destination: clean.destination, watch: { source } }) === 'sync' ? await watch.initialCursor(env, token, source).catch(() => undefined) : undefined;
-  const opened = await watch.create(env, token, { source, events: clean.events, urls, secret, channelId: `${id}-${randomId('c', 8).slice(2)}`, now });
+  const opened = await watch.create(env, token, { source, events: clean.events, urls, secret, channelId: `${id}-${randomId('c', 8).slice(2)}`, installId: install.id, now });
   const record = {
     ...(cursor ? { cursor } : cursor === null ? { sync_unavailable: true } : {}),
-    id: opened.id, ...(opened.resource_id ? { resource_id: opened.resource_id } : {}),
+    id: opened.id, ...(opened.resource_id ? { resource_id: opened.resource_id } : {}), ...(opened.pubsub ? { pubsub: true } : {}),
     source, permissions, lifetime_ms: source.lifetime_ms, secret_digest: await secretDigest(secret),
     expires_at: opened.expires_at, renew_at: nextRenewal(now, opened.expires_at), paid_until: null, status: 'live'
   };
@@ -266,10 +267,10 @@ async function renewOne(env, storage, install, route, adapter, now) {
   try {
     const token = await ownerToken(env, adapter, install, w.permissions, storageStore(env, storage, install, route.account));
     const opened = w.recreate
-      ? await watch.create(env, token, { source: w.source, events: route.events, urls, secret, channelId, now })
+      ? await watch.create(env, token, { source: w.source, events: route.events, urls, secret, channelId, installId: route.installation_id, now })
       : await watch.renew(env, token, w, { urls, secret, channelId, now }).catch(async err => {
         if (err.code !== `${route.provider}_watch_gone`) throw err;
-        return watch.create(env, token, { source: w.source, events: route.events, urls, secret, channelId, now });
+        return watch.create(env, token, { source: w.source, events: route.events, urls, secret, channelId, installId: route.installation_id, now });
       });
     const { recreate: _r, last_error: _e, ...rest } = w;
     return {

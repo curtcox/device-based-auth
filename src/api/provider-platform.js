@@ -15,6 +15,7 @@ import {
 import { listRoutes, createRoute, deleteRoute } from '../providers/platform/routes.js';
 import { WATCHES, createWatchRoute, removeWatch, receiveWatch } from '../providers/platform/watches.js';
 import { importSource } from '../providers/platform/imports.js';
+import { receivePubsub } from '../providers/platform/pubsub-push.js';
 
 export const PLATFORM_ADAPTERS = Object.freeze({ github, microsoft, google });
 
@@ -38,6 +39,9 @@ export async function handleProviderPlatform(route, request, env, auth) {
     case 'provider-watch':
     case 'provider-watch-lifecycle':
       if (WATCHES[adapter.id]) return receiveWatch(adapter, route, request, env);
+      break;
+    case 'provider-pubsub':
+      if (adapter.id === 'google') return receivePubsub(request, env);
       break;
     case 'provider-token': return handoutToken(adapter, request, env, auth);
     case 'provider-proxy': return proxyRequest(adapter, route, request, env, auth);

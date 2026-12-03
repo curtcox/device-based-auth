@@ -212,6 +212,14 @@ accepts the base64url installation segment in the notification URL, how quickly 
 `reauthorizationRequired`, and that a Drive file channel really lasts a day. Delete both routes
 and confirm the subscription and channel are gone at the vendor.
 
+Forms through Pub/Sub (`google_pubsub_sources`): create the operator topic, grant
+`forms-notifications@system.gserviceaccount.com` the Publisher role on it, and add a push
+subscription to `https://devicebasedauth.org/api/v1/google/push` with authentication by the
+service account in `GOOGLE_PUBSUB_PUSH_ACCOUNT` (audience left as the URL). Set
+`GOOGLE_PUBSUB_TOPIC`, create a `form:<id>` route on a test form and submit a response. Expect one
+`response` event, a 401 for a push without the token, and Google's watch id accepted as DBA chose
+it (`g<sub>-<12 letters or digits>`); after five days, the same watch renewed.
+
 Then the alarm's reads (`watch-sync.js`): a new message's event carries its subject and sender in
 `data.item`; a `drives/<id>/root` route and a `sites/<s>/lists/<l>` route deliver one event per
 changed file or list item (Graph sends notifications for the drive, not the file), several quick

@@ -37,6 +37,7 @@ export default {
   flags: [
     { id: 'google_apps_script_workloads', description: 'Apps Script ID-token exchange pinned to the script OAuth client id and user sub (GO9); needs a live Google check.', default: false, local: true, fallback: 'Google service account workload policies still work.' },
     { id: 'google_operator_client', description: 'The operator Google OAuth client (GO1); needs D35 verification.', default: false, fallback: 'Google links (Workload Identity Federation) only.' },
+    { id: 'google_pubsub_sources', description: 'Event routes from Pub/Sub sources (Forms responses) through the operator project\'s topic (GO4); needs D35 and GOOGLE_PUBSUB_TOPIC / GOOGLE_PUBSUB_PUSH_ACCOUNT.', default: false, fallback: 'Calendar and Drive routes by push channels.' },
     { id: 'google_workspace_scaled_tier', description: 'Workspace API Scaled Tier pass-through charges (from 2027-04-01).', default: false, fallback: 'Routes stay within the free tier.' }
   ]
 };

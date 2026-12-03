@@ -304,3 +304,16 @@ Earlier entries: [2026-11-29](vendor_integrations_progress_2026-11-29.md) (wave 
   prices in `OPERATOR_MODELS`). The vendor sees a per-account `metadata.user_id`. Not tried against
   a real operator organization. **Next:** OpenAI/Gemini operator list prices (need checked vendor
   pages), Pub/Sub sources (D35), VX7 sign-in adapters.
+- **Pub/Sub sources: Forms (2026-12-02, GO4 §8.1).** A Google route may watch `form:<id>`
+  (`google:forms:read`): DBA creates a Forms `RESPONSES` watch publishing to the operator topic
+  (`GOOGLE_PUBSUB_TOPIC`), with a watch id it chooses (`g<Google sub>-<random>`) so a push finds its
+  installation without an index; the alarm renews it at two-thirds of its seven days and the route's
+  deletion deletes it. The operator push subscription calls `POST /api/v1/google/push` (PUBLIC,
+  free) with a Google-signed OIDC token: `iss` accounts.google.com, `aud` that URL, `email` =
+  `GOOGLE_PUBSUB_PUSH_ACCOUNT`, verified; otherwise 401. A verified push only marks the route for
+  catch-up (Pub/Sub watches accept no channel calls, channel watches no pushes); the alarm lists
+  responses with `timestamp >=` the cursor and delivers one `response` event per response (id,
+  times, respondent, answer count, never answers), deduplicated, at `provider_watch_event`. Behind
+  flag `google_pubsub_sources` (off: D35, and the operator must let Forms publish to the topic).
+  Not tried against real Google. **Next:** Gmail watch on a delegated link and the Workspace Events
+  API (Chat, Meet, Drive), which need an index from subscription to installation.

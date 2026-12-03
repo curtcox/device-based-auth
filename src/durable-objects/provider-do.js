@@ -292,7 +292,10 @@ export class ProviderDO {
       for (const [n, item] of items.entries()) {
         const route = routes.find(r => r.watch.id === item?.watch_id);
         // An Event Grid route's notifications go to Event Grid, never here.
-        if (!route || watchMode(route) === 'none' || !sameDigest(digests[n], route.watch.secret_digest)) continue;
+        // A Pub/Sub watch is proven by Google's signed push token (checked by the Worker), any other by
+        // its secret; neither kind of item is ever accepted for the other kind of watch.
+        const proven = route?.watch.pubsub ? item.pubsub === true : !item?.pubsub && sameDigest(digests[n], route?.watch.secret_digest);
+        if (!route || watchMode(route) === 'none' || !proven) continue;
         accepted++;
         if (item.lifecycle && item.lifecycle !== 'missed') {
           route.watch = applyLifecycle(route.watch, item.lifecycle, now);
