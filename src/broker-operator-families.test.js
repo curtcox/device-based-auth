@@ -5,6 +5,7 @@ import { combineFetchers } from '../test-utils/fakes/oidc-issuer.js';
 import { price, operatorPrice } from './utils/pricing.js';
 import { operatorListCost, OPERATOR_MODELS } from './utils/cost-policy.js';
 import { forgetOperatorTokens, operatorHold } from './services/broker-operator.js';
+import { moderationInput, moderationTexts } from './services/operator-moderation.js';
 
 // STATUS B17 VX10 (OA7, GO13 operator parts): operator-paid OpenAI Responses and Gemini on Vertex,
 // with the list prices checked 2026-12-02 in OPERATOR_MODELS.
@@ -12,7 +13,7 @@ import { forgetOperatorTokens, operatorHold } from './services/broker-operator.j
 const FEE = price('broker_fee');
 const GOOGLE_TARGET = { project_number: '123456789', pool_id: 'dba-pool', provider_id: 'dba-prov', project_id: 'dba-operator', region: 'us-central1' };
 const VERTEX = 'https://us-central1-aiplatform.googleapis.com/v1/projects/dba-operator/locations/us-central1/publishers/google/models/';
-let env; let sts; let calls; let answer; const realNow = Date.now; let t;
+let env; let sts; let calls; let answer; let screened; let moderation; const realNow = Date.now; let t;
 
 beforeEach(async () => {
   t = realNow(); Date.now = () => t;
@@ -22,9 +23,11 @@ beforeEach(async () => {
   env.DBA_OPERATOR_PAYERS = JSON.stringify({ openai: { identity_provider_id: 'idp_operator', service_account_id: 'svc_operator' }, google: GOOGLE_TARGET });
   sts = fakeSts({ issuer: `${ORIGIN}/workload`, jwks: async () => (await call(env, 'GET', '/workload/jwks.json')).body });
   sts.rules.push({ provider: 'openai', exact: 'dba:operator:openai' }, { provider: 'google', exact: 'dba:operator:google' });
-  calls = [];
+  calls = []; screened = [];
+  moderation = () => Response.json({ id: 'modr_1', model: 'omni-moderation-latest', results: [{ flagged: false, categories: { violence: false }, category_scores: { violence: 0.01 } }] });
   const vendor = async (url, init) => {
     const u = String(url);
+    if (u === 'https://api.openai.com/v1/moderations') { screened.push({ headers: init.headers, body: JSON.parse(init.body) }); return moderation(); }
     if (u !== 'https://api.openai.com/v1/responses' && !u.startsWith(VERTEX)) return null;
     calls.push({ url: u, headers: init.headers, body: JSON.parse(init.body) });
     return answer(u);
@@ -137,5 +140,66 @@ describe('operator-paid OpenAI and Gemini calls', () => {
     const hold = operatorHold(env, 'gemini', 'gemini-4-neon', body, 200);
     const bytes = new TextEncoder().encode(JSON.stringify(body)).length + 4096;
     expect(hold).toBe(operatorPrice('gemini', 'gemini-4-neon', { input: 0, cache_write: bytes, cache_read: 0, output: 200 }));
+  });
+});
+
+describe('moderation before operator-paid OpenAI calls (OA7 §11.3)', () => {
+  const flags = (scores, flagged = Object.keys(scores)) => () => Response.json({ results: [{ flagged: true, categories: Object.fromEntries(Object.keys(scores).map(k => [k, flagged.includes(k)])), category_scores: scores }] });
+  const ok = () => Response.json({ id: 'resp_1', output: [], usage: { input_tokens: 10, output_tokens: 5 } });
+
+  it('screens every text with the operator token and refuses high-confidence flags, fee only', async () => {
+    answer = ok;
+    const body = { ...response, instructions: 'Be brief', input: [
+      { role: 'user', content: [{ type: 'input_text', text: 'first' }] },
+      { type: 'function_call', call_id: 'c1', name: 'f', arguments: '{"q":"args"}' },
+      { type: 'function_call_output', call_id: 'c1', output: 'tool said' }
+    ] };
+    expect((await respond(body)).status).toBe(200);
+    expect(screened).toHaveLength(1);
+    expect(screened[0].headers.Authorization).toMatch(/^Bearer openai-token-/);
+    expect(screened[0].body).toEqual({ model: 'omni-moderation-latest', input: ['Be brief\n\nfirst\n\n{"q":"args"}\n\ntool said'] });
+
+    moderation = flags({ violence: 0.93, harassment: 0.4 });
+    calls = [];
+    const before = await balance();
+    const refused = await respond(body);
+    expect(refused.status).toBe(400);
+    expect(refused.body).toMatchObject({ code: 'content_flagged', categories: ['violence'] });
+    expect(JSON.stringify(refused.body)).not.toContain('tool said');
+    expect(Number(refused.headers.get('DBA-Cost-Microdollars'))).toBe(FEE);
+    expect(await balance()).toBe(before - FEE);
+    expect(calls).toHaveLength(0);
+
+    // A low-confidence flag goes ahead; sexual/minors never does.
+    moderation = flags({ violence: 0.5 });
+    expect((await respond(response)).status).toBe(200);
+    moderation = flags({ 'sexual/minors': 0.2 });
+    expect((await respond(response)).body.categories).toEqual(['sexual/minors']);
+  });
+
+  it('never sends an unscreened call, and leaves Gemini alone', async () => {
+    answer = ok;
+    for (const fail of [() => new Response('{}', { status: 500 }), () => Response.json({ results: [] }), () => { throw new TypeError('down'); }]) {
+      moderation = fail;
+      const before = await balance();
+      const out = await respond(response);
+      expect(out.status).toBe(503);
+      expect(out.body.code).toBe('moderation_unavailable');
+      expect(await balance()).toBe(before - FEE);
+    }
+    expect(calls).toHaveLength(0);
+    answer = () => Response.json({ candidates: [], usageMetadata: { promptTokenCount: 5, candidatesTokenCount: 2 } });
+    screened = [];
+    expect((await generate(gemini)).status).toBe(200);
+    expect(screened).toHaveLength(0);
+  });
+
+  it('packs long requests into one request without dropping text', () => {
+    const long = 'x'.repeat(40_000);
+    expect(moderationInput([long]).map(s => s.length)).toEqual([32_768, 7_232]);
+    const huge = moderationInput(['y'.repeat(33 * 32_768 + 5)]);
+    expect(huge).toHaveLength(32);
+    expect(huge.join('').length).toBe(33 * 32_768 + 5);
+    expect(moderationTexts({ input: '   ' })).toEqual([]);
   });
 });

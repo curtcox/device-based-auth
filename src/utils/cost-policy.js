@@ -285,8 +285,10 @@ export const OPERATIONS = Object.freeze({
   // record rewritten: 6 rows), the operator's workload exchange when its cached token is stale (one
   // subrequest, one ES256 signature) and reading the answer's usage (~4 ms). The ledger row and
   // receipt are kept (0.5 KB-month). The hold also sets an alarm for when it would go stale (one
-  // more DO request, which settles it in full if nothing did).
-  operator_tokens: { workerRequests: 1, doRequests: 2, rowWrites: 7, cpuMs: 8, storageKBMonths: 0.5, r2ClassA: 0 },
+  // more DO request, which settles it in full if nothing did). An OpenAI call is first screened by
+  // OpenAI's free moderation (operator-moderation.js): one more subrequest, and up to 1 MiB of text
+  // gathered, stringified and its answer read (~10 ms). Claude and Gemini calls are not screened.
+  operator_tokens: { workerRequests: 2, doRequests: 2, rowWrites: 7, cpuMs: 18, storageKBMonths: 0.5, r2ClassA: 0 },
   workload_exchange: { workerRequests: 4, doRequests: 23, rowWrites: 30, cpuMs: 98, storageKBMonths: 6 * 13, r2ClassA: 1 }
 });
 

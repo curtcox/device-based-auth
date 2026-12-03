@@ -41,7 +41,8 @@ separate and remains within the consent's publishing budget. No selected type me
 
 Operator-paid model calls (B17 VX10 payer `balance`, flag `operator_payers`, off until DBA's own
 vendor organizations are registered) cost `broker_fee` plus `ceil(1.64 × list cost) +
-operator_tokens` (14 µ$, its floor) for the tokens the vendor reports, with list costs per model in
+operator_tokens` (15 µ$, its floor, which also covers screening an OpenAI call with OpenAI's free
+moderation first) for the tokens the vendor reports, with list costs per model in
 `OPERATOR_MODELS` (`src/utils/cost-policy.js`): Claude (Anthropic's first-party rates), OpenAI
 (gpt-6.2-astra, gpt-6.2-sol, gpt-6.1-terra, gpt-6-luna; Standard tier, dearer above 272K input
 tokens, cache writes at the 30-minute rate and 12-hour writes counted twice) and Gemini on Vertex

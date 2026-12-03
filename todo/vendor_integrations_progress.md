@@ -356,8 +356,7 @@ Earlier entries: [2026-11-29](vendor_integrations_progress_2026-11-29.md) (wave 
   -argon $4.40/$22 (their prices from 2026-12-01). **Decisions:** Gemini 3.x Flash models are left
   out while their introductory prices run (to 2026-12-31); Neon/Hydrogen cache-write rates (charged
   by Google from 2027-01-12) only bound the hold, since explicit caches are refused; promotional
-  credits are ignored. Not tried against real vendors. **Left:** free moderation screening before
-  operator-paid OpenAI calls (OA7 plan §11.3), images/documents priced by a token count, Linked
+  credits are ignored. Not tried against real vendors. **Left:** images/documents priced by a token count, Linked
   billing (AN7), live checks once the operator organizations are registered (D26/D29/D35).
 - **Pub/Sub sources: Chat and Meet spaces (2026-12-02, GO4 §8.1).** A Google route may watch
   `space:<id>` (a Chat space, `google:chat:read` = `chat.messages.readonly`) or `meet:<id>` (a Meet
@@ -480,3 +479,19 @@ Earlier entries: [2026-11-29](vendor_integrations_progress_2026-11-29.md) (wave 
   `src/github-directory.test.js`. Not tried against real GitHub (live-checks "GitHub membership
   reconcile"). **Next:** moderation screening before operator-paid OpenAI calls, or Claude and
   ChatGPT sign-ins once their vendor registrations exist.
+- **Moderation before operator-paid OpenAI calls (2026-12-03, VX10; OA7 §11.3).**
+  `src/services/operator-moderation.js`: before an operator-paid `POST /api/v1/openai/responses`
+  runs in DBA's own OpenAI organization, every text it carries (instructions, message text,
+  function arguments and outputs, custom tool input and output) is screened with OpenAI's free
+  `omni-moderation-latest`, in one request of at most 32 strings of 32 768 characters (which
+  covers the 1 MiB body), with the operator's own token. **Decisions:** refused with 400
+  `content_flagged` (the categories only, never the text) when a flagged category scores ≥ 0.8,
+  and whenever `sexual/minors` is flagged; the call is never sent unscreened (503
+  `moderation_unavailable` when OpenAI cannot screen it); `broker_fee` stands on either refusal
+  and the token hold is released, as for other vendor refusals; links are not screened (the
+  link owner's own organization), nor Claude or Gemini operator calls (their content is not sent
+  to a second vendor). The extra subrequest is counted in `operator_tokens`, which moves to its
+  new 15 µ$ floor (was 14; the payer is off in production). Tests: `src/broker-operator-families.test.js`. Not tried against real OpenAI (the
+  operator organization is not registered yet). **Next:** Claude and ChatGPT sign-ins once their
+  vendor registrations exist; subetha moderation and hashbin dispute triage (OA8) can now reuse
+  the screening.

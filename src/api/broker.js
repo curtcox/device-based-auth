@@ -5,6 +5,7 @@ import { vendorFetch } from '../utils/vendor-fetch.js';
 import { canAccess } from '../auth/scopes.js';
 import { evaluateGrants, toolAllowedByGrant } from '../../packages/verify/src/index.js';
 import { BROKER_MAX_BODY, BROKER_SCOPE, FAMILIES, PAYERS, RESPONSE_ID, brokerResource, cleanBrokerRequest, vendorError, vendorUserId } from '../services/broker.js';
+import { screenOperatorCall } from '../services/operator-moderation.js';
 import { meterStream, operatorBody, operatorCharge, operatorHold, operatorToken, usageOfJson } from '../services/broker-operator.js';
 import { isServerTool, parseAllowedServerTools } from '../services/broker-tools.js';
 
@@ -174,6 +175,18 @@ async function operatorCall(family, { model, body, tools }, request, env, auth) 
     const priced = raw === undefined ? null : operatorCharge(family, model, raw);
     return rpc(env.ACCOUNTS, auth.account, 'broker-settle', { hold_id: held.hold_id, amount: priced ? priced.amount : hold, ...(priced ? { usage: priced.usage } : {}) });
   };
+  const dba = { 'DBA-Payer': 'balance', 'Cache-Control': 'no-store' };
+  if (family === 'openai') {
+    // Screened before it runs in the operator's organization (§11.3); the fee stands either way.
+    let refused;
+    try { refused = await screenOperatorCall(env, body, operator.access_token); }
+    catch (error) { await rpc(env.ACCOUNTS, auth.account, 'broker-settle', { hold_id: held.hold_id, amount: 0 }).catch(() => null); throw error; }
+    if (refused.length) {
+      const done = await rpc(env.ACCOUNTS, auth.account, 'broker-settle', { hold_id: held.hold_id, amount: 0 });
+      const error = { error: `OpenAI's moderation flagged this request (${refused.join(', ')}), so it was not sent as an operator-paid call`, code: 'content_flagged', categories: refused };
+      return new Response(JSON.stringify(error), { status: 400, headers: { ...dba, 'DBA-Cost-Microdollars': String(held.cost_microdollars + done.cost_microdollars), 'Content-Type': 'application/json' } });
+    }
+  }
   const spec = FAMILIES[family].routes[operator.provider];
   // The vendor sees a stable per-account id it cannot link to other vendors or reverse (VX10 hygiene).
   const sent = operatorBody(family, body, await vendorUserId(env.TOKEN_SIGNING_KEY, FAMILIES[family].vendor, auth.account));
@@ -186,7 +199,6 @@ async function operatorCall(family, { model, body, tools }, request, env, auth) 
     await rpc(env.ACCOUNTS, auth.account, 'broker-settle', { hold_id: held.hold_id, amount: timedOut ? hold : 0 }).catch(() => null);
     assert(false, `${operator.provider}_unreachable`, `${operator.provider} could not be reached${timedOut ? '; the hold was charged because the call may have run' : ''}`, 502);
   }
-  const dba = { 'DBA-Payer': 'balance', 'Cache-Control': 'no-store' };
   if (response.status === 429 && response.headers.has('Retry-After')) dba['Retry-After'] = response.headers.get('Retry-After');
   if (!response.ok) {
     // The vendor refused the call before running it: nothing beyond the fee.
