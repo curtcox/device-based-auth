@@ -75,8 +75,8 @@ export default {
   allowedHosts: ALLOWED_HOSTS,
   userAgent: GOOGLE_USER_AGENT,
   accountKinds: Object.freeze({
-    workspace: { label: 'Google Workspace', features: ['gmail', 'calendar', 'drive', 'sheets', 'docs', 'slides', 'tasks', 'forms', 'chat'] },
-    personal: { label: 'Personal Google account', features: ['gmail', 'calendar', 'drive', 'sheets', 'docs', 'slides', 'tasks', 'forms'] }
+    workspace: { label: 'Google Workspace', features: ['gmail', 'calendar', 'drive', 'sheets', 'docs', 'slides', 'tasks', 'forms', 'chat', 'photos'] },
+    personal: { label: 'Personal Google account', features: ['gmail', 'calendar', 'drive', 'sheets', 'docs', 'slides', 'tasks', 'forms', 'photos'] }
   }),
 
   authorizeUrl(env, state) {
@@ -241,6 +241,14 @@ export default {
       action = 'google:chat:send';
       resources.push(`space:${spaceId}`);
       upstreamUrl = `https://chat.googleapis.com/v1/${clean.slice('chat/v1/'.length)}${qSuffix}`;
+    } else if (/^photospicker\/v1\/(?:sessions(?:\/[A-Za-z0-9_-]+)?|mediaItems)$/.test(clean) && (isRead || (m === 'POST' && clean === 'photospicker/v1/sessions') || (m === 'DELETE' && clean !== 'photospicker/v1/sessions'))) {
+      // Photos Picker: create a session, poll it, list what the user picked, delete it.
+      action = 'google:photos:read';
+      upstreamUrl = `https://photospicker.googleapis.com/${clean.slice('photospicker/'.length)}${qSuffix}`;
+    } else if (/^photos\/media\/[A-Za-z0-9_\-/=]+$/.test(clean) && isRead) {
+      // A picked item's bytes: its `baseUrl` path on lh3.googleusercontent.com, which needs the user's token.
+      action = 'google:photos:read';
+      upstreamUrl = `https://lh3.googleusercontent.com/${clean.slice('photos/media/'.length)}${qSuffix}`;
     } else {
       assert(false, 'google_path_not_allowed', `Proxying ${m} /${clean} is not supported`, 403);
     }

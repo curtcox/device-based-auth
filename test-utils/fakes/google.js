@@ -7,7 +7,8 @@ import { b64u } from '../../packages/verify/src/jose.js';
 const GOOGLE_HOSTS = new Set([
   'oauth2.googleapis.com', 'openidconnect.googleapis.com', 'www.googleapis.com',
   'gmail.googleapis.com', 'sheets.googleapis.com', 'docs.googleapis.com',
-  'slides.googleapis.com', 'tasks.googleapis.com', 'forms.googleapis.com', 'chat.googleapis.com'
+  'slides.googleapis.com', 'tasks.googleapis.com', 'forms.googleapis.com', 'chat.googleapis.com',
+  'photospicker.googleapis.com', 'lh3.googleusercontent.com'
 ]);
 
 export function createFakeGoogle({
@@ -43,7 +44,8 @@ export function createFakeGoogle({
       'https://www.googleapis.com/auth/presentations',
       'https://www.googleapis.com/auth/tasks',
       'https://www.googleapis.com/auth/forms.responses.readonly',
-      'https://www.googleapis.com/auth/chat.messages.create'
+      'https://www.googleapis.com/auth/chat.messages.create',
+      'https://www.googleapis.com/auth/photospicker.mediaitems.readonly'
     ]
   } = {}) {
     codes.set(code, { user, scopes });

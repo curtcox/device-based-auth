@@ -549,3 +549,15 @@ Earlier entries: [2026-11-29](vendor_integrations_progress_2026-11-29.md) (wave 
   that now allows an optional `path`, in all three verifiers). Gist files GitHub truncates
   (over 1 MiB) answer 413 for now. **Next:** hashbin release syncs and sources, Google Photos;
   publish back; living documents.
+- **VX12 Google Photos (2026-12-02).** The Library API only serves app-created items now, so Photos
+  come through the Photos Picker: the Google proxy routes `photospicker/v1/sessions[/<id>]` (create,
+  poll, delete) and `photospicker/v1/mediaItems` to `photospicker.googleapis.com`, and
+  `photos/media/<path>` to a picked item's `baseUrl` on `lh3.googleusercontent.com` (which needs
+  the user's token), all under the new `google:photos:read` action
+  (`photospicker.mediaitems.readonly`, RegistryDO seed v14, a `photos` feature on both account
+  kinds). `POST /api/v1/google/import` takes `{ picker_session_id, media_item_id }`: the session's
+  picked items are listed (two pages at most), the item downloaded in its original form (`=d`, or
+  `=dv` for a video) and a `google.photos` statement signed (three calls). An item not picked in
+  that session answers 404 `import_not_found`; a `baseUrl` off `lh3.googleusercontent.com` 502.
+  The operator client's consent screen does not ask for the Picker scope yet (D35). Not run
+  against live Google. **Next:** hashbin Photos sources; publish back; living documents.

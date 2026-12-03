@@ -215,4 +215,39 @@ describe('Microsoft and Google imports (MS13, GO12)', () => {
     expect((await importing('google', { site: 'hashbin.org', source: { file_id: DOC, format: 'exe' } })).body.code).toBe('invalid_import');
     expect((await importing('google', { site: 'hashbin.org', source: { file_id: PIC, format: 'pdf' } })).body.code).toBe('invalid_import');
   });
+
+  it('imports a photo picked in a Photos Picker session in its original form', async () => {
+    const item = (id, path, type = 'PHOTO') => ({ id, type, mediaFile: { baseUrl: `https://lh3.googleusercontent.com/ppa/${path}`, mimeType: type === 'VIDEO' ? 'video/mp4' : 'image/jpeg', filename: `${id}.jpg` } });
+    google.on('GET', /^\/v1\/mediaItems\?sessionId=ses1&pageSize=100$/, () => ({ mediaItems: [item('p1', 'AAA')], nextPageToken: 'pg2' }));
+    google.on('GET', /^\/v1\/mediaItems\?sessionId=ses1&pageSize=100&pageToken=pg2$/, () => ({ mediaItems: [item('p2', 'BBB'), item('v1', 'CCC', 'VIDEO')] }));
+    google.on('GET', /^\/ppa\/BBB=d$/, () => new Response('JPEGDATA'));
+    google.on('GET', /^\/ppa\/CCC=dv$/, () => new Response('MP4DATA'));
+    const { importing } = await device('googleapis.com', [{ actions: ['google:photos:read'], resources: ['*'] }]);
+    const res = await importing('google', { site: 'hashbin.org', source: { picker_session_id: 'ses1', media_item_id: 'p2' } });
+    expect(res.status).toBe(200);
+    const payload = await verified(res, 'JPEGDATA');
+    expect(payload.source).toEqual({ kind: 'google.photos', asserted_by: 'proxy', media_item_id: 'p2' });
+    expect(payload.content.media_type).toBe('image/jpeg');
+    expect(Number(res.headers.get('DBA-Cost-Microdollars'))).toBe(3 * PROXY + SIGN);
+    const media = google.requests.filter(r => r.url.startsWith('https://lh3.googleusercontent.com/'));
+    expect(media[0].headers.authorization).toMatch(/^Bearer /);
+    const video = await importing('google', { site: 'hashbin.org', source: { picker_session_id: 'ses1', media_item_id: 'v1' } });
+    expect((await verified(video, 'MP4DATA')).content.media_type).toBe('video/mp4');
+
+    // Not picked: 404 after the two list pages, which are charged.
+    const before = await balance();
+    const missing = await importing('google', { site: 'hashbin.org', source: { picker_session_id: 'ses1', media_item_id: 'nope' } });
+    expect(missing.status).toBe(404);
+    expect(missing.body.code).toBe('import_not_found');
+    expect(before - await balance()).toBe(2 * PROXY);
+    expect((await importing('google', { site: 'hashbin.org', source: { picker_session_id: 'ses1', media_item_id: 'p2', format: 'pdf' } })).body.code).toBe('invalid_import');
+
+    // A download address off lh3.googleusercontent.com is refused before any download.
+    google.on('GET', /^\/v1\/mediaItems\?sessionId=ses2&/, () => ({ mediaItems: [{ id: 'x', type: 'PHOTO', mediaFile: { baseUrl: 'https://evil.example/x', mimeType: 'image/png' } }] }));
+    expect((await importing('google', { site: 'hashbin.org', source: { picker_session_id: 'ses2', media_item_id: 'x' } })).body.code).toBe('import_failed');
+
+    // A Drive grant does not cover Photos.
+    const drive = await device('googleapis.com', [{ actions: ['google:drive:read'], resources: ['file:1AbCdEfGhIjKlMnOp'] }]);
+    expect((await drive.importing('google', { site: 'hashbin.org', source: { picker_session_id: 'ses1', media_item_id: 'p2' } })).status).toBe(403);
+  });
 });

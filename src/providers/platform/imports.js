@@ -12,7 +12,8 @@
  *   Gist at a revision (user token).
  * - Microsoft `microsoft.onedrive|sharepoint|word|excel|powerpoint`: a drive item at its `eTag`.
  * - Google `google.drive` (a stored file at its head revision) and `google.docs|sheets|slides`
- *   (exported in a chosen format, at the file's version number).
+ *   (exported in a chosen format, at the file's version number); `google.photos`: one item the user
+ *   picked in a Photos Picker session, downloaded in its original form (items do not change).
  * The version is read before and checked after the download (Microsoft, Google): a file changed in
  * between answers 409 `import_source_changed` rather than a statement about the wrong bytes.
  *
@@ -242,7 +243,32 @@ async function googleSource(ctx, src) {
   return { bytes, media_type: mediaType, source: { kind: native?.kind ?? 'google.drive', file_id: id, revision } };
 }
 
-const SOURCES = Object.freeze({ github: githubSources, microsoft: microsoftSource, google: googleSource });
+const PHOTOS_ID = /^[A-Za-z0-9_-]{1,200}$/;
+const PHOTOS_MEDIA = /^https:\/\/lh3\.googleusercontent\.com\/([A-Za-z0-9_\-/]+)$/;
+
+/** A picked Photos item: find it in its session's list (two pages at most), then download the original. */
+async function googlePhotos(ctx, src) {
+  const session = str(src.picker_session_id, PHOTOS_ID, 'picker_session_id');
+  const id = str(src.media_item_id, PHOTOS_ID, 'media_item_id');
+  if (src.format !== undefined || src.file_id !== undefined) invalid('A Photos source takes only picker_session_id and media_item_id');
+  let item = null; let pageToken;
+  do {
+    const page = await ctx.json('photospicker/v1/mediaItems', { sessionId: session, pageSize: '100', ...(pageToken ? { pageToken } : {}) });
+    item = (Array.isArray(page?.mediaItems) ? page.mediaItems : []).find(m => m?.id === id) ?? null;
+    pageToken = typeof page?.nextPageToken === 'string' && page.nextPageToken ? page.nextPageToken : undefined;
+  } while (!item && pageToken && ctx.calls < MAX_IMPORT_CALLS - 1);
+  assert(item, 'import_not_found', 'That item is not among the items picked in this Photos Picker session', 404);
+  const path = PHOTOS_MEDIA.exec(String(item.mediaFile?.baseUrl ?? ''))?.[1];
+  assert(path, 'import_failed', 'Google Photos named an unexpected download address', 502);
+  // `=d` is the original photo with its metadata, `=dv` the original video.
+  const bytes = await ctx.bytes(`photos/media/${path}=${item.type === 'VIDEO' ? 'dv' : 'd'}`, {}, { accept: '*/*' });
+  const mediaType = String(item.mediaFile?.mimeType || typeOf(String(item.mediaFile?.filename ?? '')));
+  return { bytes, media_type: mediaType, source: { kind: 'google.photos', media_item_id: id } };
+}
+
+const googleSources = (ctx, src) => (src.media_item_id !== undefined || src.picker_session_id !== undefined ? googlePhotos(ctx, src) : googleSource(ctx, src));
+
+const SOURCES = Object.freeze({ github: githubSources, microsoft: microsoftSource, google: googleSources });
 
 const hex = bytes => [...new Uint8Array(bytes)].map(b => b.toString(16).padStart(2, '0')).join('');
 

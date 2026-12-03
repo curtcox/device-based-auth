@@ -17,14 +17,16 @@ export default {
       'tasks:write': { permission: 'https://www.googleapis.com/auth/tasks', resources: ['tasklist'] },
       'forms:read': { permission: 'https://www.googleapis.com/auth/forms.responses.readonly', resources: ['form'] },
       'chat:send': { permission: 'https://www.googleapis.com/auth/chat.messages.create', resources: ['space'] },
-      'directory:read': { permission: 'delegated link', resources: ['group'] }
+      'directory:read': { permission: 'delegated link', resources: ['group'] },
+      // Only items the user picked in a Photos Picker session (the Library API stopped serving other items on 2025-03-31).
+      'photos:read': { permission: 'https://www.googleapis.com/auth/photospicker.mediaitems.readonly', resources: [] }
     },
     resources: {
       mailbox: ['mailbox:me', 'mailbox:{email}'], calendar: ['calendar:{id}'], file: ['file:{id}'], folder: ['folder:{id}'],
       sheet: ['sheet:{id}/range:{range}'], tasklist: ['tasklist:{id}'], form: ['form:{id}'], space: ['space:{id}'], group: ['group:{id}']
     },
     narrowable: ['mailbox', 'calendar'],
-    hosts: ['www.googleapis.com', 'gmail.googleapis.com', 'sheets.googleapis.com', 'docs.googleapis.com', 'slides.googleapis.com', 'tasks.googleapis.com', 'forms.googleapis.com', 'chat.googleapis.com']
+    hosts: ['www.googleapis.com', 'gmail.googleapis.com', 'sheets.googleapis.com', 'docs.googleapis.com', 'slides.googleapis.com', 'tasks.googleapis.com', 'forms.googleapis.com', 'chat.googleapis.com', 'photospicker.googleapis.com', 'lh3.googleusercontent.com']
   },
   models: ['gemini', 'claude'],
   links: [{ kind: 'vertex', description: 'Gemini and Claude on Vertex billed to your project' }, { kind: 'pubsub', description: 'Pub/Sub subscriptions you name' }, { kind: 'fcm', description: 'Firebase Cloud Messaging without a key' }, { kind: 'workspace', description: 'Workspace APIs by domain-wide delegation' }],
