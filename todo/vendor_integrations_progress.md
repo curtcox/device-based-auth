@@ -334,3 +334,28 @@ Earlier entries: [2026-11-29](vendor_integrations_progress_2026-11-29.md) (wave 
   Core §3.1.3.7). Behind each vendor's operator-app flag; not tried against real vendors. **Left:**
   a dashboard "Link" button (the API is ready), Claude and ChatGPT sign-ins (no registration yet),
   Graph group and Google Directory membership adapters (G6).
+- **Operator payer: OpenAI and Gemini (2026-12-02, VX10 `balance`; OA7, GO13 operator parts).**
+  `payer: "balance"` now works on `POST /api/v1/openai/responses` (DBA's OpenAI organization by
+  WIF, `dba:operator:openai`; `store: false` and the per-account `safety_identifier`) and
+  `POST /api/v1/gemini/generate` (Vertex in the operator's Google project, `dba:operator:google`,
+  `DBA_OPERATOR_PAYERS.google` needs `project_id` and `region`; nothing identifying the account is
+  sent). What each family may send and how its usage reads is `src/services/operator-families.js`:
+  OpenAI takes text, reasoning and function/custom tool items only, no `service_tier`, `include`
+  or any `prompt_cache…` option or breakpoint (so caching stays at the default 30 minutes); usage
+  is `input_tokens` less cached reads and writes, 12-hour writes counted twice (their rate is
+  exactly twice the 30-minute one), from the JSON or the stream's `response.completed`/
+  `incomplete`/`failed`. Gemini takes text, thought, function call/response parts (no media,
+  no `parts` inside a function response), only `functionDeclarations` tools, one text candidate;
+  usage is `usageMetadata` (prompt + tool-use prompt less cached; output = candidates + thoughts,
+  or total less prompt if larger), the last one a stream sends. `OPERATOR_MODELS` now names every
+  rate, cache writes included (Claude 2× input). **Prices** (read 2026-12-02 from
+  developers.openai.com/api/docs/pricing and cloud.google.com/model-garden/pricing, Standard tier):
+  gpt-6.2-astra $8/$40 (cached $0.40, 30-min write $10), gpt-6.2-sol $2/$10, gpt-6.1-terra $1/$5,
+  gpt-6-luna $0.10/$0.50, each at 2× input and 1.5× output above 272K input tokens; Gemini at the non-global
+  endpoint rates (10% above global): gemini-4-neon $3.30/$16.50, -hydrogen $1.65/$8.25, -carbon and
+  -argon $4.40/$22 (their prices from 2026-12-01). **Decisions:** Gemini 3.x Flash models are left
+  out while their introductory prices run (to 2026-12-31); Neon/Hydrogen cache-write rates (charged
+  by Google from 2027-01-12) only bound the hold, since explicit caches are refused; promotional
+  credits are ignored. Not tried against real vendors. **Left:** free moderation screening before
+  operator-paid OpenAI calls (OA7 plan §11.3), images/documents priced by a token count, Linked
+  billing (AN7), live checks once the operator organizations are registered (D26/D29/D35).

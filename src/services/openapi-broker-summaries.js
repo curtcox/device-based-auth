@@ -7,10 +7,10 @@ export function brokerSummary(route) {
       return `Claude Messages API broker (VX10) through an Anthropic, Google Vertex (project_id+region) or Azure Foundry (foundry_resource) link. Body is Anthropic Messages plus optional link (lnk_…) or payer (link|balance); max_tokens 1–64,000; streams when stream is true; returns DBA-Payer, DBA-Link, DBA-Cost-Microdollars. payer balance (flag operator_payers, off until the operator registrations) is operator-paid: text, tool and thinking content only on the models priced in OPERATOR_MODELS; broker_fee plus a hold of the most the call can cost, then ceil(1.64 × list cost) + operator_tokens for the reported usage (DBA-Token-Cost-Microdollars; a stream returns DBA-Hold-Microdollars and settles when it ends). Never used unless the call names it or a device grant lists it in limits.payers (tried in that order when no live link can pay). ${GRANT_RULES}`;
     }
     if (route.family === 'openai') {
-      return `OpenAI Responses API broker (VX10) through an OpenAI or Azure Foundry link. Body is OpenAI Responses plus optional link (lnk_…); max_output_tokens 1–64,000; store forced false (true only for background: true, not streamed); per-account safety_identifier set automatically. ${GRANT_RULES}`;
+      return `OpenAI Responses API broker (VX10) through an OpenAI or Azure Foundry link. Body is OpenAI Responses plus optional link (lnk_…) or payer (link|balance; balance as for Claude: text and function/custom tools only, default prompt caching, no service_tier, on the models in OPERATOR_MODELS); max_output_tokens 1–64,000; store forced false (true only for background: true, not streamed); per-account safety_identifier set automatically. ${GRANT_RULES}`;
     }
     if (route.family === 'gemini') {
-      return `Vertex AI Gemini generateContent broker (VX10) through a Google link (project_id+region). Body includes model, stream?, generationConfig.maxOutputTokens (1–64,000) and optional link (lnk_…). ${GRANT_RULES}`;
+      return `Vertex AI Gemini generateContent broker (VX10) through a Google link (project_id+region). Body includes model, stream?, generationConfig.maxOutputTokens (1–64,000) and optional link (lnk_…) or payer (link|balance; balance as for Claude, in the operator's Vertex project: text and function declarations only, one text candidate, on the models in OPERATOR_MODELS). ${GRANT_RULES}`;
     }
   }
   if (route.handler === 'broker-realtime') {

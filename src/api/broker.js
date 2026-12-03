@@ -5,7 +5,7 @@ import { vendorFetch } from '../utils/vendor-fetch.js';
 import { canAccess } from '../auth/scopes.js';
 import { evaluateGrants, toolAllowedByGrant } from '../../packages/verify/src/index.js';
 import { BROKER_MAX_BODY, BROKER_SCOPE, FAMILIES, PAYERS, RESPONSE_ID, brokerResource, cleanBrokerRequest, vendorError, vendorUserId } from '../services/broker.js';
-import { meterStream, operatorCharge, operatorHold, operatorToken, usageOfJson } from '../services/broker-operator.js';
+import { meterStream, operatorBody, operatorCharge, operatorHold, operatorToken, usageOfJson } from '../services/broker-operator.js';
 import { isServerTool, parseAllowedServerTools } from '../services/broker-tools.js';
 
 const VENDOR_TIMEOUT_MS = 10 * 60_000;
@@ -93,7 +93,7 @@ function deviceGrants(auth, action, resource) {
 }
 
 /**
- * POST /api/v1/claude/messages and /api/v1/openai/responses (STATUS B17 VX10; AN7, OA7, MS11,
+ * POST /api/v1/claude/messages, /api/v1/openai/responses and /api/v1/gemini/generate (STATUS B17 VX10; AN7, OA7, MS11,
  * GO13 link parts): a model family's own API through one of the account's provider links, or
  * operator-paid from the balance (`payer: "balance"`, or a device grant whose limits.payers lists
  * it). The body is the vendor's, plus optional `link` and `payer`; the answer is the vendor's,
@@ -176,10 +176,10 @@ async function operatorCall(family, { model, body, tools }, request, env, auth) 
   };
   const spec = FAMILIES[family].routes[operator.provider];
   // The vendor sees a stable per-account id it cannot link to other vendors or reverse (VX10 hygiene).
-  const sent = { ...body, metadata: { user_id: await vendorUserId(env.TOKEN_SIGNING_KEY, FAMILIES[family].vendor, auth.account) } };
+  const sent = operatorBody(family, body, await vendorUserId(env.TOKEN_SIGNING_KEY, FAMILIES[family].vendor, auth.account));
   let response;
   try {
-    response = await vendorFetch(env)(spec.url({ target: {} }, sent), { method: 'POST', redirect: 'manual', signal: AbortSignal.timeout(VENDOR_TIMEOUT_MS), headers: { ...spec.headers(operator.access_token, request), 'Content-Type': 'application/json' }, body: JSON.stringify(spec.body(sent)) });
+    response = await vendorFetch(env)(spec.url({ target: operator.target }, sent), { method: 'POST', redirect: 'manual', signal: AbortSignal.timeout(VENDOR_TIMEOUT_MS), headers: { ...spec.headers(operator.access_token, request), 'Content-Type': 'application/json' }, body: JSON.stringify(spec.body(sent)) });
   } catch (error) {
     // A call that timed out may have run at the vendor: charged the hold. One never sent: released.
     const timedOut = error?.name === 'TimeoutError';
@@ -201,7 +201,7 @@ async function operatorCall(family, { model, body, tools }, request, env, auth) 
     return new Response(metered, { status: response.status, headers: { ...dba, 'DBA-Cost-Microdollars': String(held.cost_microdollars), 'DBA-Hold-Microdollars': String(hold), 'Content-Type': response.headers.get('Content-Type') || 'text/event-stream' } });
   }
   const answer = await response.text();
-  const done = await settle(usageOfJson(answer));
+  const done = await settle(usageOfJson(family, answer));
   return new Response(answer, { status: response.status, headers: { ...dba, 'DBA-Cost-Microdollars': String(held.cost_microdollars + done.cost_microdollars), 'DBA-Token-Cost-Microdollars': String(done.cost_microdollars), 'Content-Type': response.headers.get('Content-Type') || 'application/json' } });
 }
 

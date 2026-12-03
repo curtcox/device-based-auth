@@ -40,7 +40,12 @@ separate and remains within the consent's publishing budget. No selected type me
 Operator-paid model calls (B17 VX10 payer `balance`, flag `operator_payers`, off until DBA's own
 vendor organizations are registered) cost `broker_fee` plus `ceil(1.64 × list cost) +
 operator_tokens` (14 µ$, its floor) for the tokens the vendor reports, with list costs per model in
-`OPERATOR_MODELS` (`src/utils/cost-policy.js`). 1.64 × 0.92 keeps more than the 1.5 margin on the
+`OPERATOR_MODELS` (`src/utils/cost-policy.js`): Claude (Anthropic's first-party rates), OpenAI
+(gpt-6.2-astra, gpt-6.2-sol, gpt-6.1-terra, gpt-6-luna; Standard tier, dearer above 272K input
+tokens, cache writes at the 30-minute rate and 12-hour writes counted twice) and Gemini on Vertex
+(gemini-4-neon, -hydrogen, -carbon, -argon at the non-global endpoint rates, which are 10% above
+global). The OpenAI and Gemini rates were read from the vendors' pages on 2026-12-02; Gemini 3.x
+Flash introductory prices end 2026-12-31, so those models are left out until then. 1.64 × 0.92 keeps more than the 1.5 margin on the
 tokens. The most a call can cost is held from the balance first and the rest released after it; a
 hold whose usage never arrives is charged in full after 15 minutes. Calls through the user's own
 link pay only `broker_fee`; the vendor bills the user.
