@@ -1,0 +1,25 @@
+{
+  // STATUS B12 GH9: the four-site local stack (npm run dev:joined, docs/ops/joined-local.md) in a
+  // dev container or codespace. post-create.sh clones hashbin.org, cronly and subetha beside this
+  // checkout when they are missing and installs every repository's dependencies.
+  "name": "devicebasedauth.org (four-site local stack)",
+  "image": "mcr.microsoft.com/devcontainers/javascript-node:22",
+  "postCreateCommand": "bash .devcontainer/post-create.sh",
+  "forwardPorts": [8787, 8788, 8789, 8790],
+  "portsAttributes": {
+    "8787": { "label": "DBA" },
+    "8788": { "label": "Hashbin" },
+    "8789": { "label": "Cronly" },
+    "8790": { "label": "Subetha" }
+  },
+  "containerEnv": { "DBA_KEY_STORE": "file", "WRANGLER_SEND_METRICS": "false" },
+  "customizations": {
+    "codespaces": {
+      "repositories": {
+        "curtcox/hashbin.org": { "permissions": { "contents": "read" } },
+        "curtcox/cronly": { "permissions": { "contents": "read" } },
+        "curtcox/subetha": { "permissions": { "contents": "read" } }
+      }
+    }
+  }
+}

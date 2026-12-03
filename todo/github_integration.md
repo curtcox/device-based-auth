@@ -442,6 +442,11 @@ enrolling. Push protection then blocks commits of these keys for everyone. Costs
 - **Docs**: a "Building with GitHub" page on DBA and a section in every site's llms.txt; the
   discovery document (J8 `/.well-known/dba-sites.json`) gains `github: { app_slug, install_url,
   oidc_audience, actions_repo }` (built 2026-12-03 on DBA's entry; `app_slug` is `GITHUB_APP_SLUG`).
+- **Built 2026-12-03:** the feature at `curtcox/dba-actions` `features/src/dba` (published name
+  `ghcr.io/curtcox/dba-actions/dba` once pushed to GHCR, rather than `ghcr.io/devicebasedauth/…`,
+  which needs a GitHub organisation), DBA's `.devcontainer`, `frontend/docs/github.html` with the
+  coding-agent MCP configuration (an agent key in the `copilot` environment; agent keys carry
+  actions and a monthly cap, not per-repository resources). Templates are still to do.
 
 ## 14. Testing and local development
 

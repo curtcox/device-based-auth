@@ -179,5 +179,14 @@ Earlier entries: [2026-11-29](vendor_integrations_progress_2026-11-29.md) (wave 
   `dba-sites.json` gains `github: { app_slug, install_url, oidc_audience, actions_repo }`
   (`src/services/site-discovery.js`): the App slug from `GITHUB_APP_SLUG` and its install URL (both
   `null` until registered, D23), DBA's issuer as the Actions OIDC audience, `curtcox/dba-actions`.
-  Test: `src/services/site-discovery.test.js`. **Left (GH9):** dev container feature and
-  `.devcontainer`, agent configuration, template repositories, "Building with GitHub" docs.
+  Test: `src/services/site-discovery.test.js`.
+- **Dev containers, agent configuration and docs (2026-12-03, GH9).** dba-actions `caa9dd8`:
+  `features/src/dba` dev container feature installs the CLI from a pinned commit with
+  `DBA_KEY_STORE=file` (tested against a local repository by `test/feature.test.sh` in CI; not yet
+  published to GHCR, which is `devcontainer features publish`, owner). DBA `.devcontainer/` clones
+  the three siblings beside the checkout and installs their dependencies for `npm run dev:joined`
+  (not yet run in a real codespace). `frontend/docs/github.html` "Building with GitHub" covers
+  Actions, provenance, leaked keys, codespaces as short-lived devices, the Copilot coding agent's
+  MCP configuration with an agent key, and discovery; llms.txt has a GitHub section. **Left
+  (GH9):** template repositories (they need new GitHub repositories, owner), GHCR publication,
+  the siblings' llms.txt sections, Marketplace listings (D23).

@@ -4,7 +4,7 @@ import { separateVisitors, signIn, uniqueName, usd } from './helpers.js';
 
 separateVisitors();
 
-const PAGES = ['/', '/app.html', '/approve.html', '/authorize.html', '/pricing.html', '/docs/', '/docs/static-web-apps.html', '/docs/agents.html', '/tools/', '/tools/inspector.html', '/tools/playground.html', '/tools/builder.html', '/tools/signer.html', '/tools/explorer.html', '/terms.html', '/privacy.html', '/sitemap.html'];
+const PAGES = ['/', '/app.html', '/approve.html', '/authorize.html', '/pricing.html', '/docs/', '/docs/static-web-apps.html', '/docs/agents.html', '/docs/github.html', '/tools/', '/tools/inspector.html', '/tools/playground.html', '/tools/builder.html', '/tools/signer.html', '/tools/explorer.html', '/terms.html', '/privacy.html', '/sitemap.html'];
 
 test('serves every page with security headers', async ({ request }) => {
   for (const path of PAGES) {
@@ -67,7 +67,7 @@ test('pages fit a phone screen without horizontal scrolling', async ({ page }) =
 
 test('docs code taken from docs/samples matches the tested samples', async ({ page }) => {
   const blocks = [];
-  for (const path of ['/docs/accounts.html', '/docs/devices.html', '/docs/agents.html', '/docs/']) {
+  for (const path of ['/docs/accounts.html', '/docs/devices.html', '/docs/agents.html', '/docs/github.html', '/docs/']) {
     await page.goto(path);
     blocks.push(...await page.locator('pre[data-sample]').evaluateAll(pres => pres.map(pre => ({ sample: pre.dataset.sample, text: pre.textContent }))));
   }

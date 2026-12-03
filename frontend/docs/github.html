@@ -1,0 +1,106 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Building with GitHub — devicebasedauth.org</title>
+<meta name="description" content="Use devicebasedauth.org from GitHub: Actions with no stored secret, publishing to Hashbin with provenance, leaked-key revocation through secret scanning, codespaces and dev containers, and coding agents.">
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="/css/site.css">
+<script type="module" src="/js/docs.js"></script>
+</head>
+<body>
+<a class="skip-link" href="#main">Skip to content</a>
+<header class="site-header"><div class="bar"><a class="brand" href="/"><img src="/favicon.svg" alt="" width="26" height="26">devicebasedauth.org</a><nav class="site-nav" aria-label="Site"><a href="/docs/" aria-current="page">Docs</a><a href="/tools/">Tools</a><a href="/pricing.html">Pricing</a><a class="button small" href="/app.html">Dashboard</a></nav></div></header>
+<main id="main">
+<h1>Building with GitHub</h1>
+<p class="lead">Workflows, codespaces and coding agents can use Hashbin, Cronly and Subetha without anyone pasting a long-lived key into a repository. Each one holds a short-lived credential that is limited to what you approved and can be revoked.</p>
+<div class="docs-layout">
+<nav class="docs-toc" aria-label="On this page"><ol>
+<li><a href="#actions">Actions with no stored secret</a></li>
+<li><a href="#publish">Publish to Hashbin with provenance</a></li>
+<li><a href="#leaks">Leaked keys</a></li>
+<li><a href="#codespaces">Codespaces and dev containers</a></li>
+<li><a href="#agents">Coding agents</a></li>
+<li><a href="#discovery">Discovery</a></li>
+</ol></nav>
+<div class="docs-body">
+<section id="actions">
+<h2>Actions with no stored secret</h2>
+<p>A workflow job exchanges its own GitHub OIDC token for a DBA <strong>workload credential</strong>. A <strong>trust policy</strong> on your account says which repository may do this, matched by its numeric id and the owner's id, never by name. It can also limit the refs, workflows and environments that qualify. The credential is bound to a key made in the runner, lasts at most an hour and is never renewed. Pull requests from forks are refused unless the policy allows them read-only.</p>
+<p>Create the policy once, on the dashboard or with the API (a recent sign-in; <code>trust_change</code> price):</p>
+<pre class="code" data-sample="workload.mjs"><code>const policy = await api(&#x27;POST&#x27;, &#x27;/api/v1/workload/trust-policies&#x27;, {
+  kind: &#x27;github&#x27;, name: &#x27;publish from main&#x27;,
+  match: { repository_id: process.env.GITHUB_REPOSITORY_ID, repository_owner_id: process.env.GITHUB_REPOSITORY_OWNER_ID, ref: [&#x27;refs/heads/main&#x27;] },
+  aud: [&#x27;hashbin.org&#x27;], grants: [{ actions: [&#x27;hashbin:content:write&#x27;] }], token_lifetime_s: 900
+});</code></pre>
+<p>Then use <a href="https://github.com/curtcox/dba-actions"><code>setup-dba</code></a> in the workflow. Pin it by commit SHA:</p>
+<pre class="code"><code>permissions:
+  id-token: write   # lets the job ask GitHub for its OIDC token
+  contents: read
+
+steps:
+  - uses: curtcox/dba-actions/setup-dba@&lt;commit sha&gt;
+    with:
+      policy: wtp_0123456789ABCDEF
+  - run: dba curl -sS -X POST --data-binary @dist/site.tar https://hashbin.org/api/content</code></pre>
+<p>Later steps run <code>dba</code> as on any device. If a step can't run <code>dba</code>, a policy created with <code>bearer_allowed: true</code> gives a five-minute bearer token for one site instead (<code>bearer: true</code>). Each exchange is paid from the policy owner's balance at the <code>workload_exchange</code> price. Deleting the policy stops all of this at once.</p>
+</section>
+
+<section id="publish">
+<h2>Publish to Hashbin with provenance</h2>
+<p><code>curtcox/dba-actions/hashbin-publish</code> publishes a file with the workload credential, then attaches a <strong>provenance statement</strong> signed by DBA. DBA takes the repository, commit, ref, workflow and run from the credential's verified GitHub claims, not from anything the job says. Hashbin checks the statement against the stored bytes and shows it on the content page. The format is <a href="https://github.com/curtcox/device-based-auth/blob/main/spec/provenance.md">spec/provenance.md</a>.</p>
+<pre class="code"><code>  - id: publish
+    uses: curtcox/dba-actions/hashbin-publish@&lt;commit sha&gt;
+    with:
+      path: dist/report.html
+      content-type: text/html</code></pre>
+</section>
+
+<section id="leaks">
+<h2>Leaked keys</h2>
+<p>devicebasedauth.org is a GitHub secret scanning partner endpoint for all four sites. When GitHub finds a key in a public repository or gist, DBA checks GitHub's signature. DBA revokes its own keys (<code>dbak_</code>, <code>dbae_</code>, <code>dbag_</code>) and records a <code>key.leaked</code> audit event with the URL where the key was found. It forwards keys for the other sites in signed notices: Hashbin revokes <code>hbk_</code> and <code>hba_</code> keys, Cronly revokes <code>crk_</code> keys and <code>tk_</code> trigger tokens, and Subetha revokes <code>se_</code> tokens. Each site tells the key's owner. You pay nothing for this. GitHub only receives a label for each key (real or not). The notice format is <a href="https://github.com/curtcox/device-based-auth/blob/main/spec/leaked-keys.md">spec/leaked-keys.md</a>.</p>
+</section>
+
+<section id="codespaces">
+<h2>Codespaces and dev containers</h2>
+<p>Codespaces get no OIDC token that DBA can trust, so enroll the codespace as a short-lived <strong>device</strong>. The <code>dba</code> dev container feature installs the CLI and keeps the key in a 0600 file inside the container:</p>
+<pre class="code"><code>{
+  &quot;image&quot;: &quot;mcr.microsoft.com/devcontainers/base:ubuntu&quot;,
+  &quot;features&quot;: {
+    &quot;ghcr.io/devcontainers/features/node:1&quot;: { &quot;version&quot;: &quot;22&quot; },
+    &quot;ghcr.io/curtcox/dba-actions/dba:0&quot;: {}
+  }
+}</code></pre>
+<p>In the codespace, ask for only what the work needs and for a short lifetime. Approve the printed link from a device you trust:</p>
+<pre class="code"><code>dba enroll --aud hashbin.org --action hashbin:content:read --name &quot;codespace $CODESPACE_NAME&quot; --lifetime 86400</code></pre>
+<p>Before deleting the codespace, run <code>dba revoke</code>, or revoke the credential on the dashboard's Credentials page. A forgotten credential still ends at its lifetime.</p>
+<p>To work on devicebasedauth.org itself, its repository has a <code>.devcontainer</code> that clones Hashbin, Cronly and Subetha beside it. It installs all four repositories' dependencies, so <code>npm run dev:joined</code> can start the four-site local stack on ports 8787–8790.</p>
+</section>
+
+<section id="agents">
+<h2>Coding agents</h2>
+<p>A coding agent that runs on GitHub (Copilot's coding agent, or any agent in Actions) reaches the sites through the gateway, <code>https://devicebasedauth.org/mcp/all</code>. It uses an <strong>agent key</strong> limited to the actions you choose, 1–90 days and a monthly spending cap; see <a href="/docs/agents.html#codex">Hosted agents</a>. Store the key as a secret of the repository's <code>copilot</code> environment named <code>COPILOT_MCP_DBA_AGENT_KEY</code>. Then add the gateway to the repository's MCP configuration (Settings → Copilot → Coding agent):</p>
+<pre class="code"><code>{
+  &quot;mcpServers&quot;: {
+    &quot;dba&quot;: {
+      &quot;type&quot;: &quot;http&quot;,
+      &quot;url&quot;: &quot;https://devicebasedauth.org/mcp/all&quot;,
+      &quot;headers&quot;: { &quot;Authorization&quot;: &quot;Bearer $COPILOT_MCP_DBA_AGENT_KEY&quot; },
+      &quot;tools&quot;: [&quot;explain_setup&quot;, &quot;joined_balances&quot;, &quot;hashbin_balance&quot;, &quot;cronly_list_jobs&quot;]
+    }
+  }
+}</code></pre>
+<p>List only the tools the agent needs. <code>GET /api/v1/gateway/policy?host=codex</code> gives the read and write tools, leaving out the destructive ones. MCP clients on your own computer (VS Code, Claude Code, Codex CLI) can sign in to the same URL with OAuth instead of a key. Add the <a href="/docs/agents.html#agents-md"><code>AGENTS.md</code> snippet</a> so agents follow the same rules. Revoking the key on the dashboard cuts the agent off on its next call.</p>
+</section>
+
+<section id="discovery">
+<h2>Discovery</h2>
+<p><code>/.well-known/dba-site.json</code> (and DBA's entry in <code>/.well-known/dba-sites.json</code>) has a <code>github</code> member with <code>app_slug</code> and <code>install_url</code> for the GitHub App (both <code>null</code> until it is registered), <code>oidc_audience</code> for the audience a workflow's OIDC token must name, and <code>actions_repo</code> (<code>curtcox/dba-actions</code>).</p>
+</section>
+</div>
+</div>
+</main>
+<footer class="site-footer"><div class="bar"><span>devicebasedauth.org</span><a href="/docs/">Docs</a><a href="/tools/">Developer tools</a><a href="/pricing.html">Pricing</a><a href="/app.html">Dashboard</a><a href="/openapi.json">OpenAPI</a><a href="/llms.txt">llms.txt</a><a href="/terms.html">Terms</a><a href="/privacy.html">Privacy</a><a href="/sitemap.html">Site map</a><a href="https://github.com/curtcox/device-based-auth">Source</a></div></footer>
+</body>
+</html>

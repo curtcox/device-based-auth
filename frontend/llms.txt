@@ -6,7 +6,7 @@ Machine-readable API: https://devicebasedauth.org/openapi.json
 Credential format: https://github.com/curtcox/device-based-auth/blob/main/spec/credential.md
 Grant evaluation rules and test vectors: https://github.com/curtcox/device-based-auth/blob/main/spec/evaluation.md
 Revocation webhook events: https://github.com/curtcox/device-based-auth/blob/main/spec/events.md
-Docs: https://devicebasedauth.org/docs/ (accounts without a password: https://devicebasedauth.org/docs/accounts.html; Android, iOS and TPM devices: https://devicebasedauth.org/docs/devices.html; network rules and address lists: https://devicebasedauth.org/docs/networks.html; static web apps through the embeddable frame: https://devicebasedauth.org/docs/static-web-apps.html; hosted agents (Managed Agents vaults, agent keys for Codex cloud): https://devicebasedauth.org/docs/agents.html)
+Docs: https://devicebasedauth.org/docs/ (accounts without a password: https://devicebasedauth.org/docs/accounts.html; Android, iOS and TPM devices: https://devicebasedauth.org/docs/devices.html; network rules and address lists: https://devicebasedauth.org/docs/networks.html; static web apps through the embeddable frame: https://devicebasedauth.org/docs/static-web-apps.html; hosted agents (Managed Agents vaults, agent keys for Codex cloud): https://devicebasedauth.org/docs/agents.html; GitHub (Actions, provenance, leaked keys, codespaces, coding agents): https://devicebasedauth.org/docs/github.html)
 Everything in one file (this summary, every route, the credential spec and evaluation rules): https://devicebasedauth.org/llms-full.txt; prices and worst-case costs: https://devicebasedauth.org/llms-pricing.txt
 MCP endpoint: POST https://devicebasedauth.org/mcp (Streamable HTTP; Authorization: ApiKey dbak_…, a device credential, or an OAuth access token: MCP clients discover /.well-known/oauth-protected-resource/mcp, register at /oauth/register, and the owner approves the scopes)
 
@@ -114,3 +114,12 @@ are null. Account/history links stay on each site. Transfers await legal/account
 Guide: https://devicebasedauth.org/docs/joined.html
 
 PATCH /api/v1/joined {thresholds:{"hashbin.org":100000}} opts into cache-only hourly alerts (14 µ$ per check, plus normal notice email price); empty thresholds disable them.
+
+## GitHub
+
+- Actions, no stored secret: a trust policy (`POST /api/v1/workload/trust-policies`, kind github, matched by repository_id and repository_owner_id) lets a job exchange its OIDC token for a workload credential (`dba workload token --policy wtp_…`, or the `curtcox/dba-actions/setup-dba` action; `bearer_allowed` gives a 5-minute bearer token for one site). `hashbin-publish` adds a DBA-signed provenance statement.
+- Leaked keys: DBA is GitHub's secret scanning partner endpoint for all four sites (`POST /api/v1/github/secret-scanning`). It revokes `dbak_`/`dbae_`/`dbag_` keys and forwards `hbk_`/`hba_`, `crk_`/`tk_` and `se_` keys to their sites in signed `leaked-keys+jwt` notices (spec/leaked-keys.md). Free to key owners.
+- Codespaces: no OIDC; the `ghcr.io/curtcox/dba-actions/dba` dev container feature installs the CLI and `dba enroll … --lifetime 86400` makes the codespace a short-lived device (`DBA_KEY_STORE=file`); `dba revoke` before deleting it.
+- Coding agents (Copilot coding agent and others): gateway `https://devicebasedauth.org/mcp/all` with an agent key (`Authorization: Bearer $COPILOT_MCP_DBA_AGENT_KEY`) and an explicit tool list from `GET /api/v1/gateway/policy?host=codex`.
+- Discovery: `/.well-known/dba-site.json` has `github: {app_slug, install_url, oidc_audience, actions_repo}`.
+Guide: https://devicebasedauth.org/docs/github.html
