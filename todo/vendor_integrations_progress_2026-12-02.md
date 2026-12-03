@@ -1,0 +1,333 @@
+# Vendor integrations: progress log, 2026-12-02 (first part)
+
+Plugins and packaging (VX8), the broker's grant limits (VX10), workload trust (VX5) and the MCP pieces of
+[vendor_integrations.md](vendor_integrations.md) (STATUS B17). Earlier entries are in
+[vendor_integrations_progress_2026-12-01.md](vendor_integrations_progress_2026-12-01.md); later ones in
+[vendor_integrations_progress.md](vendor_integrations_progress.md).
+
+- **2026-12-02, Apps Script ID tokens on the workload exchange (VX5, GO9).** A `google` trust
+  policy accepts `match: { apps_script_client_id, subject }` as an alternative to service-account
+  matching, pinning both Google's token audience (and `azp`, if present) and the effective user's
+  immutable `sub`. The adapter supplies the expected audience to the shared verifier; the shared
+  exchange, bearer record, fee and revocation path are unchanged. The resulting `wl.google` names
+  the script client and user. For jti-less ID tokens, replay keys separate script audiences while
+  preserving existing service-account/GitHub keys across deployment. Multiple audiences, mixed
+  policies, other presenters/users/scripts and expired tokens are refused before charging.
+  `google_apps_script_workloads` defaults off in production until the real Google check in
+  `docs/ops/live-checks.md` §2.6 (on locally); disabling it stops creation and exchange, leaving
+  service accounts available. Integration tests verify fees, existing cost bounds, revocation,
+  no-jti replay and cross-script isolation. **Next:** the Apps Script `DBA.fetch` library with
+  token caching and a CI-executed example, then the live check; no operator registration needed.
+
+- **2026-12-02, Apps Script `DBA.fetch` source and executable notification (GO9, VX5/VX14).**
+  `packages/apps-script/` has the library source, manifest and setup notes. `fetch(url, options)`
+  adds the bearer exchange to UrlFetchApp, taking `dba: { policy }` and deriving the audience from
+  an exact HTTPS sibling hostname. It supplies Authorization, disables redirects, requires HTTPS
+  certificate validation and never retries site writes. A user lock serializes exchanges;
+  UserProperties keeps the short-lived result (CacheService can evict early), keyed by caller
+  script id, effective user's sub, client id, policy and site, because library properties are
+  shared across including scripts. The raw Google ID token is not saved. Strict replay protection
+  is preserved: after DBA-token expiry, an unchanged Google token raises `google_token_reused`
+  until Google replaces it. This limits frequent triggers and cross-site calls; the live check
+  must settle its suitability before the production flag defaults on. The service shim executes
+  the actual library and `docs/samples/apps-script.js`; `joined-apps-script.mjs`, in
+  `npm run test:joined`, proves two Subetha notifications with one paid exchange, topic isolation
+  and policy revocation after the real verifier's status cache expires. Cost-count tests include
+  day/month rollover within the existing workload_exchange counts. The root suite passes 1,346
+  tests; lint and file sizes pass. **CI dependency:** the previously pinned Subetha build failed
+  because `docs/transforms.md` was missing from its navigation; owner-approved Subetha `3997251`
+  adds it (build, 28 site tests and its CI pass), and DBA now pins that full revision, also
+  including the prior ingest-type fix. **Left:** live Apps Script execution and ID-token refresh
+  checks, then a published, versioned library script id; production remains flagged off.
+
+- **2026-12-02, joined CI pins caught up with the existing scenarios (VX14).** Once the Subetha
+  docs build was repaired, CI reached an older Hashbin pin with no provenance route (404); its
+  Cronly pin also predated the webhook-finished sessions scenario. The pins now match the clean,
+  published revisions used by the passing local four-Worker suite: Hashbin `305b231` (provenance
+  and automatic publish steps), Cronly `c3dac88` (agent_session result mode), Subetha `3997251`
+  (ingest type tags and docs navigation fix). The local-stack runbook now says to update pins in
+  the same change as a scenario that requires newer sibling features.
+
+- **2026-12-02, signed fake MCP clients (VX14/VX6).** The reusable client driver accepts a
+  disposable RS256 assertion signer and advertises its same-host JWKS in its CIMD document. Code
+  redemption, refresh and authenticated replay each sign a fresh assertion for the discovered
+  token endpoint. Tests run ChatGPT's key-bound stable refresh against all three sibling resources:
+  a copied refresh token without the signing key is refused, while an authenticated refresh
+  succeeds with the same refresh token and a working connector access token. The public-client
+  profiles and their existing rotation/replay checks remain covered. **Next:** use the signer on
+  the real four-Worker stack and run every known-client profile there.
+
+- **2026-12-02, consistent ChatGPT refresh on DBA MCP (VX6).** Expanding the joined-client
+  proof exposed that `/mcp` always rotated refresh tokens even for ChatGPT, while sibling
+  connectors and the gateway honored its registered stable policy. DBA's own MCP refresh now
+  uses that same policy, retaining the signed token and its client-key binding for stable
+  clients. The account operation still validates its digest and client, bills each refresh and
+  checks revocation; other clients still rotate with reuse detection. Regression coverage
+  refreshes twice with signed assertions, refuses a copied token without the key, uses both
+  replacement access tokens on `/mcp`, and confirms revocation stops refresh. Existing refresh
+  cost bounds are unchanged.
+
+- **2026-12-02, all known clients on the joined stack (VX14/VX6/VX8).** The real four-Worker
+  proof now runs Claude, Claude Code, ChatGPT, Codex, Antigravity, Gemini CLI and DBA CLI profiles
+  through their CIMD or loopback DCR registration, sibling consent and gateway calls. Each
+  refreshes all three sibling resources, the gateway and DBA MCP, then uses every replacement
+  token. ChatGPT signs fresh RS256 client assertions on redemption and refresh; a copied refresh
+  token without its key is refused. Other profiles' old rotated refresh tokens end the shared
+  connector, including gateway refresh. The fake-vendor server hosts all known CIMD documents
+  and the public JWKS, retains the disposable private key, and signs only for the local token
+  endpoint when given the launch's runner secret; the scenario checks unauthenticated signing
+  is refused. Saved local contexts can rerun the proof against that same signer. This closes the
+  signed-ChatGPT fake gap recorded on 2026-12-01, without claiming live vendor validation.
+  Validation: the full four-Worker suite, 1,348 unit/integration/conformance tests, lint and file
+  sizes pass; vendor registrations and hosted-client live checks remain open.
+
+- **2026-12-02, plugin format validation (VX8).** Claude Code 2.1.326's native validator finds
+  the gateway and all five skills. Its initial directory warnings (missing privacy URL and icon)
+  are fixed with `privacyPolicyUrl` and a deterministic 512px, two-color PNG (33 KiB); the strict
+  JSON check now has no manifest warnings or directory findings. The OpenAI build initially
+  violated the canonical Agent Plugins 1.0.0 schemas: `skills` and `mcpServers` are not manifest
+  members (both paths are conventional), and `mcp.json` requires its own matching `$schema`.
+  The generator now emits compliant files. Unmodified versioned schemas, with their URLs and
+  checksums, are pinned in `test-utils/schemas/`; the normal unit suite validates the generated
+  build and refuses the old forms without network access. **Left:** Microsoft Agents Toolkit
+  validation, Gemini CLI install, live host OAuth/tool checks and publication; a format pass
+  does not claim any of those.
+
+- **2026-12-02, Microsoft schemas and native host checks (VX8/VX14).** The three Microsoft
+  package manifests pass the published Teams 1.30, declarative-agent 1.6 and plugin 2.4 schemas.
+  Their unchanged values are now offline fixtures (the Teams schema's top-level maps are split
+  to respect the data limit); normal tests compile them as draft-04 and check package references.
+  The generator explicitly opts into dynamic MCP tool discovery (`functions: []`, runtime
+  `run_for_functions: ["*"]`), which Microsoft's host guidance requires but its schema permits
+  omitting. Gemini CLI 0.72.0 installs and enables the Google build and discovers the context,
+  gateway and all five skills. `npm run test:plugin-hosts` now repeats both that install/list
+  proof and Claude Code 2.1.326's strict validation in disposable profiles with no host credentials
+  or model calls; CI installs both pinned CLIs and runs it. **Left:** Agents Toolkit validation,
+  real OAuth/tool calls from each host (including Antigravity), OAuth registration for the
+  Microsoft package, and publication/listings.
+
+- **2026-12-02, native Microsoft manifest validation in CI (VX8/VX14, MS7).** Agents Toolkit
+  1.1.19's `atk validate --manifest-file` follows the generated Teams → declarative-agent → MCP
+  action files and passes. `test:plugin-hosts` repeats it with telemetry disabled and a disposable
+  HOME and stripped environment, then proves an invalid action URL is refused by the native
+  validator. CI pins the CLI beside Claude and Gemini, with no Microsoft sign-in or model calls.
+  The success diagnostic says “validation rules,” but source inspection confirms this mode is
+  local manifest/schema validation, not Partner Center's authenticated package rules or test
+  cases. The plugin README and live-check runbook now distinguish those. **Left:** authenticated
+  package validation, Microsoft OAuth registration, all hosts' live OAuth/tool checks and listings.
+
+- **2026-12-02, Microsoft agent-scoped skills (VX8, MS7).** The Microsoft build now includes
+  the same five `SKILL.md` files as the other hosts, referenced by the declarative agent's
+  `agent_skills` after upgrading its manifest to schema 1.9. Microsoft's app-level `agentSkills`
+  is for skills exposed outside the agent in Copilot Chat; these skills need the agent's MCP
+  action, so the plans now name the scoped property precisely. The agent keeps setup instructions
+  and tells the host to load the matching skill for other workflows. Generation refuses more
+  than eight skills, instruction bodies of 20,000 characters or more and unsafe directory names;
+  drift tests check every copied byte and reference. The unchanged official 1.9 schema replaces
+  the pinned 1.6 fixture. Native validation now also proves a skill without a description is
+  refused. **Left:** authenticated package rules, OAuth registration and live Copilot workflows.
+
+- **2026-12-02, reproducible plugin review archives (VX8).** `npm run package:plugins` builds
+  one ZIP per host and Power Platform connector from the shared generator, including hidden
+  Claude manifests and Microsoft's skills and icons at their referenced paths. Sorted paths,
+  fixed timestamps and permissions, plus a SHA-256 inventory of archives and members, make the
+  review snapshot reproducible with the same Node/zlib version. Only generator outputs are
+  included, so unrelated checkout files cannot enter the archives. Artifacts stay in ignored
+  `build-reports/plugins/<version>/`; the inventory names pending live/vendor checks and the
+  Microsoft OAuth placeholder. **Left:** the common directory review cases and account/video
+  handoff, followed by the existing live checks and vendor registrations before listing.
+
+- **2026-12-02, shared directory review kit (VX8/VX14).** The package command now includes
+  five positive and three negative workflows, checked against the actual gateway tool schemas,
+  plus a handoff for a dedicated funded reviewer account, private fixtures, a video and cleanup.
+  Source legal/support URLs are copied into the review metadata. The read-only cases stay
+  read-only; the notification case requires an estimate and approval before delivery with a
+  $0.01 ceiling (gateway/read fees separate). Negative cases cover missing scope, unconnected
+  sites and revocation. An editable evidence template starts all eight cases as `not_run` for
+  each host; the original cases and instructions are checksummed separately. CI uploads the
+  bundles only after native host checks, retained for 14 days; the handoff also requires the
+  same run's other jobs to pass. No account, deposit, video, live result or submission is
+  fabricated by packaging. **Left:** owner/vendor account setup, video and actual live review
+  results; Microsoft OAuth registration and authenticated package rules; publication/listings.
+
+- **2026-12-02, broker output limits (VX10).** Device grants can carry
+  `limits.max_output_tokens` (1–64,000), validated and returned as an audience caveat by all three
+  verifiers and online authorization. The broker checks Claude's `max_tokens`, OpenAI's
+  `max_output_tokens` and Gemini's `generationConfig.maxOutputTokens` before any fee, link exchange
+  or model request; an excess is a free 403 `output_limit_exceeded`. Only grants permitting the
+  requested output contribute a spending allowance, so a short-answer grant with unlimited spend
+  cannot fund a long answer allowed by a different, budgeted grant. Dashboard-device grants obey
+  the same cap. Background-response reads and Managed Agents session operations have no requested
+  model-output count; this limit does not control an agent's internal calls. Older verifiers fail
+  closed on the new field. Server tools remain off; tool permissions and payer restrictions are
+  still separate VX10 work, and operator payers still wait on registrations.
+
+- **2026-12-02, broker payer and link restrictions (VX10).** Device grants can now carry
+  `limits.payers` (1–3 distinct values from `linked`, `link`, `balance` in preference order) and
+  `limits.links` (1–16 distinct `lnk_…` ids), validated and returned as audience caveats by all
+  three verifiers and online authorization (split into `model-limits.js` / `model_limits.py` to
+  keep `grants.js` and `grants.py` well under their 32 KiB limit). Before charging or exchanging a
+  token, the broker checks `payers` (403 `payer_not_granted` when no matching grant permits an
+  available payer) and `links` (403 `link_not_granted` for an unpermitted link on model calls,
+  background-response follow-ups and Managed Agents sessions). When a grant pins `links` and the
+  caller omits `link`, `chooseLink` restricts candidates to permitted links — auto-selecting when
+  exactly one permitted live link serves the family and never leaking unpermitted link ids in
+  `link_required`. Monthly spend caps are computed strictly from grants matching the chosen link
+  so one complete matching grant governs model, output, payer, link and spend without adding DO
+  requests. The grant builder adds `Model payers` and `Pinned provider links`. **Next:** per-grant
+  `limits.tools` allow-lists for client function tools and named server tools; operator payers
+  still wait on registrations.
+
+- **2026-12-02, broker tool permissions (VX10).** Device grants can now carry `limits.tools`
+  (1–64 distinct entries from `function`, `function:<name>`, or the five named server tools
+  `web_search`, `web_fetch`, `code_execution`, `file_search`, `image_generation`), validated and
+  returned as an audience caveat by all three verifiers and online authorization. `broker-tools.js`
+  classifies tools and `tool_choice`/`toolConfig` across Claude, OpenAI and Gemini before any
+  charge or link exchange, failing closed (400 `tools_not_allowed`) on remote MCP, containers and
+  unknown tool types. Device grants still deny all tools when `limits.tools` is absent (403
+  `tools_not_granted`), and one complete matching grant governs model, output, payer, link, tools
+  and monthly spend. Unrestricted `models:invoke` callers (sessions, API keys, and `dba:session`
+  grants without `limits.tools`) may pass client function tools by default and opt into named
+  server tools explicitly via `DBA-Allow-Server-Tools` (which can never widen a device grant). The
+  grant builder adds `Allowed model tools`. **Next:** unblocked Wave 1/3 items (VX8/VX9 recipes &
+  skill publishing, VX4/OA4 MCP Events, VX12 enhance/import helpers); operator payers still wait on
+  vendor registrations.
+
+- **2026-12-02, shared skill publisher for Anthropic and OpenAI (VX8).** Added
+  `scripts/publish-skills.mjs --provider anthropic|openai` (`npm run publish:skills`) reading the
+  single source of truth in `packages/plugin/skills/*/SKILL.md` via `readPluginSource`. Validates
+  each skill's front matter and size bounds, supports `--dry-run`, `--skill <name>`, `--update
+  <skill_id>`, `--base-url` and `--json`. Anthropic uploads multipart `files[]` with `display_title`
+  and `anthropic-beta: skills-2025-10-02` (API key or `DBA_SKILL_TOKEN` Bearer); OpenAI uploads a
+  deterministic ZIP built with `zipFiles` from `scripts/plugin-archives.mjs`. Unit tests in
+  `scripts/publish-skills.test.js` verify both providers, dry-runs, version updates, error surfaces
+  and every checked-in skill without network calls. **Next:** VX12 enhance skill and porting
+  checker, then VX9 remaining hosted-agent recipes and policy presets.
+
+- **2026-12-02, shared enhance skill and porting checker (VX12/VX8).** Added
+  `packages/plugin/skills/enhance-for-hashbin/SKILL.md` (sixth shared skill across all four plugin
+  builds, inside Microsoft's 8-skill limit) covering the unified porting table for Claude artifacts
+  (`window.storage`/`window.claude`), ChatGPT/MCP Apps (`window.openai.*`/`ui/*`), and Google AI
+  Studio / Gemini Canvas (`GEMINI_API_KEY`/`GoogleGenAI`), provenance attachment and reverse mode.
+  Added `packages/cli/enhance.js` and `dba enhance-check [--strict] [--json] <file...>` to scan
+  local HTML/JS files against that same table: embedded Anthropic, OpenAI, Google, GitHub and DBA
+  secrets fail with errors (redacted, never echoed), and host-specific runtime calls report porting
+  replacements. Rebuilt all four plugin builds and checked schemas and archives. **Next:** VX9
+  remaining hosted-agent recipes and gateway policy presets.
+
+- **2026-12-02, remaining hosted-agent recipes and gateway policy presets (VX9).** Extended
+  `GET /api/v1/gateway/policy` with `host=foundry` (`allowed_tools` + `require_approval` split) and
+  `host=adk` (`tool_filter` read-only default + `write_tools`/`destructive_tools` lists), generated
+  from the gateway tool annotations beside `managed-agents`, `responses` and `codex`. Expanded
+  `frontend/docs/agents.html` with recipes for OpenAI Responses API remote MCP, Microsoft Foundry
+  Agent Service + Azure Key Vault, Google ADK `McpToolset`, and AppSheet webhooks. **Next:**
+  remaining Wave 2/3 items as vendor registrations (D23, D26, D29, D32, D35) and live checks land.
+
+- **2026-12-02, OpenAI Realtime secrets and Anthropic usage reads on links (VX10/OA11/AN §11.2).**
+  Added `POST /api/v1/openai/realtime/client_secrets` (family `openai-realtime`, OpenAI link
+  operation `realtime`, TTL 10–120 s, per-account `OpenAI-Safety-Identifier` header, enforcing
+  `openai-realtime/<model>` grants plus `max_output_tokens` including `"inf"`, `payers`, `links`,
+  `tools` and monthly spend) and `GET /api/v1/claude/usage` (family `claude-usage`, Anthropic link
+  operation `usage`, `links:read`, supporting `report=messages|cost` with validated ISO UTC and
+  `group_by` parameters). Both share the `broker_fee` (20 µ$, D37) path and pass DO request and
+  row-write bounds in `src/broker-extras.test.js`. **Next:** Looker Studio community connector
+  package (`VX8/GO9`) and Firebase Identity Platform OIDC CI sample (`GO11`).
+
+- **2026-12-02, Looker Studio community connector source (VX8/GO9).** Added
+  `packages/looker-studio/` (`appsscript.json`, `connector.js`, `connector.test.js`, `README.md`)
+  implementing the Looker Studio OAuth2 Community Connector contract against DBA's `looker-studio`
+  registered-client preset (secrets in Script Properties, tight `urlFetchWhitelist`, no redirects,
+  HTTPS certificate validation). Exposes three datasets (`dba_spend`, `cronly_runs`,
+  `subetha_topics`) with date-range and prefix filtering and clear 401/402 user errors, verified in
+  CI by executing the real Apps Script source under a Looker Studio/OAuth2 shim. Live deployment
+  and gallery listing remain owner steps. **Next:** Firebase Identity Platform OIDC CI sample
+  (`GO11`).
+
+- **2026-12-02, Firebase Identity Platform confidential OIDC support and CI sample (VX6/GO11).**
+  Added the `firebase` redirect preset (`https://<project-id>.firebaseapp.com/__/auth/handler` and
+  `*.web.app/__/auth/handler`) to `src/auth/client-presets.js` and the dashboard Registered clients
+  page. Owner-registered confidential clients now embed their `owner` in the signed `dbamcp_` client
+  id (anonymous `/oauth/register` never does); when asked for OIDC scopes (`openid`/`profile`/`device`)
+  with no MCP `resource`, `/oauth/authorize` and `/oauth/token` run the OIDC sign-in code flow (with
+  optional PKCE S256 when authenticated by `client_secret`, enforcing PKCE whenever sent, billing
+  `login` 15 µ$ to the client owner, and serving `/oauth/userinfo`), and `frontend/js/authorize.js`
+  renders the OIDC sign-in consent screen. Added unit tests in `src/oauth-clients.test.js` and the
+  CI-executed sample `docs/samples/firebase-oidc.mjs` in `scripts/run-samples.mjs`. **Next:** OA4
+  MCP Events foundation on the `/mcp/all` gateway.
+
+- **2026-12-02, MCP Events foundation on `/mcp/all` (VX4(c)/OA4).** Added `src/services/mcp-events.js`,
+  `src/durable-objects/account/mcp-events.js`, `src/api/gateway-events.js` and `src/gateway-events.test.js`.
+  The `/mcp/all` gateway now advertises `capabilities.events` (`{ subscribe: true, refresh: true }`) in
+  `initialize`, exposes `server/discover` and `events/list` listing the J7 event types readable by the
+  connector's grants (marked `untrustedData: true`), and implements `events/subscribe` (`trust_change`
+  100 µ$, up to 8 active subscriptions per connector, public HTTPS callback URL blocklist with OpenAI
+  host pinning for ChatGPT's client, Standard Webhooks signed challenge/echo exchange with
+  `X-MCP-Subscription-Id`, AES-GCM sealed write-only `whsec_` secrets), `events/refresh` (`renew` 25 µ$)
+  and `events/unsubscribe` (free). `deliverMcpEvent` formats bounded ≤ 256 KiB untrusted-data envelopes
+  (truncating oversize payloads to a tool reference). Connector revocation cancels its subscriptions
+  atomically and AccountDO's alarm prunes expired ones. Subetha outbound fan-out wiring remains on the
+  Subetha side. **Next:** OA3 Codex / workspace admin guide and `dba openai usage` / remaining unblocked
+  Wave 3 polish.
+
+- **2026-12-02, Codex CLI, `AGENTS.md` snippet and workspace admin guide (VX8/OA3).** Expanded
+  `frontend/docs/agents.html` with `#codex-cli` (`codex mcp add`, `codex mcp login`, `config.toml`
+  with `enabled_tools`, and direct single-site MCP URLs), `#agents-md` (copy-paste repo snippet),
+  and `#workspace-admin` (ChatGPT/Codex workspace RBAC, per-tool toggles, frozen tool-list
+  republishing, verified domains, GitHub plugin import and MCP Events revocation cleanup). **Next:**
+  Wave 2 operator apps and live checks once vendor registrations (`D23`, `D26`, `D29`, `D32`, `D35`)
+  are ready.
+
+- **2026-12-02, local `dba mcp` stdio bridge and `.mcpb` desktop extension (VX9/VX8, AN4 §7.2, MS12 §12.5).**
+  Added `packages/cli/mcp.js`, `packages/cli/commands/mcp.js` and `packages/cli/mcp.test.js`:
+  `dba mcp [--site dba|hashbin|cronly|subetha|URL]` bridges newline-delimited JSON-RPC 2.0 on
+  stdin/stdout to any site's Streamable HTTP `/mcp` endpoint signed with this machine's enrolled
+  device credential and fresh ES256 DPoP proofs (private key stays in the OS keychain or TPM),
+  handling `401 use_dpop_nonce` (and timed RTT nonces), optional `DBA-Confirmation`, SSE
+  responses, notifications and structured JSON-RPC error mapping. Added the `mcpb` Desktop
+  Extension build (`manifest_version: "0.3"`, zero-dependency launcher `server/index.mjs`,
+  512px icon and README) to `scripts/plugin-builds.mjs` and reproducible `.mcpb` archive packaging
+  in `scripts/plugin-archives.mjs`. **Next:** `dba openai usage` (OA9 §12.2) and Azure Cost
+  Management spend reads (`GET /api/v1/azure/usage`, MS11 §16.3).
+
+- **2026-12-02, Azure Cost Management spend reads and local `dba openai usage` (VX10 spend rows, MS11 §16.3, OA9 §12.2).**
+  Added `GET /api/v1/azure/usage` (`links:read`, `broker_fee` 20 µ$, D37) using an Azure link's
+  `management` operation and `target.subscription_id` (requiring Cost Management Reader): defaults
+  to `MonthToDate` `ActualCost` filtered to `target.foundry_resource` when present (or
+  `scope=subscription`), with optional `Custom` `starting_at`/`ending_at`, `granularity`
+  (`None`|`Daily`) and up to two `group_by` dimensions; passes DO request and row-write bounds in
+  `src/broker-extras.test.js`. Added `packages/cli/openai-usage.js`, `packages/cli/commands/openai.js`
+  and `packages/cli/openai-usage.test.js` (`dba openai usage [--month YYYY-MM] [--project proj_…]
+  [--openai-only] [--json]`): reads OpenAI's `/v1/organization/costs` and
+  `/v1/organization/usage/completions` locally with `OPENAI_ADMIN_KEY` (never sent to DBA) and
+  prints totals beside the account's OpenAI links' monthly DBA fees. **Next:** `VX5` Entra workload
+  trust policies (`src/providers/trust/entra.js`, MS10) and Google SPIFFE Agent Identity (GO10).
+
+- **2026-12-02, Entra workload trust policies and Google SPIFFE Agent Identity (VX5, MS10, GO10).**
+  Added `src/providers/trust/entra.js` registered in `TRUST_ADAPTERS` (`kind: "entra"`): matches
+  per-tenant v2.0 issuer (`https://login.microsoftonline.com/<tid>/v2.0`), audience
+  `api://devicebasedauth.org` (or `ENTRA_WORKLOAD_AUDIENCE`), immutable `tenant_id` (`tid`),
+  `object_id` (`oid`), app role (`Workload.Exchange` default), optional `azp`/`appid`, `kind`
+  (`managed_identity|service_principal|agent_identity`) and `xms_act_fct`, refusing delegated user
+  tokens (`scp`), honoring `uti` for single-use replay protection, and gated by `entra_workloads`
+  (default off in production until the operator Entra app API exists, on locally). Extended
+  `src/providers/trust/google.js` with exact-matched SPIFFE principals (`match: { spiffe_id,
+  issuer? }` on `accounts.google.com` or `*.googleapis.com`, rejecting wildcards and dot segments)
+  producing `wl.google.spiffe_id`. Extended `dba workload token` with `--source azure` (Azure IMDS
+  and `IDENTITY_ENDPOINT`/`IDENTITY_HEADER`). Documented `wl.entra` and `wl.google.spiffe_id` in
+  `spec/credential.md` §6c. **Next:** `VX6/OA1/OA10` `require.chatgpt_workspace` and client-certificate
+  CA binding (`cnf.ca`) behind `chatgpt_mtls`.
+
+- **2026-12-02, client-certificate CA binding (`cnf.ca`) and `require.chatgpt_workspace` (VX6/VX7/OA1/OA10).**
+  Added `require.chatgpt_workspace` (4–128 chars, offline check → `chatgpt_workspace_required` after
+  `org_membership_required`) and optional `cnf.ca` validation on `at+jwt` connector tokens across
+  all three verifiers (`packages/verify`, `packages/verify-python`, `packages/verify-go`), documented
+  in `spec/evaluation.md` and `spec/credential.md` §6d, with six new conformance vectors in
+  `spec/vectors/evaluation.json` (all 244 evaluation cases passing in JS, Python and Go). Added
+  `clientCertFromRequest` (Cloudflare `request.cf.tlsClientAuth`, verified only) and
+  `clientCertMatchesCa` to `@devicebasedauth/verify`: `createVerifier` enforces `cnf.ca` on connector
+  tokens (`401 client_certificate_required` / `client_certificate_mismatch`) and ignores
+  `chatgpt_workspace` on unbound connector calls. `connectorToken` and `signGatewayToken` bind
+  `cnf.ca` for ChatGPT when `chatgpt_mtls` and `CHATGPT_MTLS_CA` are set; `/mcp/all` enforces it
+  on inbound ChatGPT calls while keeping internal gateway → site tokens unbound. **Next:** check in
+  with the owner on Wave 2 foundations (`VX3` `ProviderDO` core + `VX4(a)` routes + `VX10` operator
+  payers) and vendor registrations (`D23`, `D26`, `D29`, `D32`, `D35`).
