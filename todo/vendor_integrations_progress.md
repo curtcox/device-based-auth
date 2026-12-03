@@ -413,3 +413,20 @@ Earlier entries: [2026-11-29](vendor_integrations_progress_2026-11-29.md) (wave 
   (`stopped_reason` = the refusal code). Route lists and deletes include workspace links. Not
   tried against real Google (`docs/ops/live-checks.md` §2.1b). **Next:** the Directory
   membership adapter (G6) on workspace links.
+- **Google Directory membership sync (2026-12-03, VX7 G6; GO3 §13.2, GO2 §7.3).** A workspace
+  link holding `admin.directory.group.readonly` and `admin.directory.customer.readonly` (new in
+  `WORKSPACE_SCOPES`) can sync up to ten groups: `PUT /api/v1/google/directory/<link>` with a
+  Groups Reader `admin` in the link's domains checks the customer id and resolves each group with
+  Google now (`trust_change`); GET shows counts only; DELETE stops it. The link's ProviderDO
+  alarm runs daily: `members.list` with nested members (≤ 5 pages of 200 per group), a per-user
+  snapshot (`dir:u:<sub>`) diffed into facts for `google|<customer>` (removals first), charged
+  `directory_sync` + `directory_fact` × facts before any write, then written 50 per wake through
+  `recordMembership`. **Decisions:** the roster key is the member's Directory `id`, taken to equal
+  the Google `sub` (live check); organisation facts are the link's domain users seen active in a
+  synced group, written out only on suspension (someone may still be in another group or link);
+  facts live 3 days and are rewritten every other day, so a stopped sync lapses instead of
+  revoking in bulk; a group read only in part removes nobody; a deleted group removes everyone;
+  the link refusals, `directory_refused` and an empty balance stop the sync. `worstCaseCost` now
+  counts `rowReads` (the snapshot). Not tried against real Google (live-checks §2.1c). **Next:**
+  the Graph membership adapter (Entra, on MS1), a dashboard form for the sync, the dashboard Link
+  button.

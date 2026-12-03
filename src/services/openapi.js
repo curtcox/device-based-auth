@@ -1,5 +1,5 @@
 import { SUMMARIES } from './openapi-summaries.js';
-import { linkSummary } from './openapi-link-summaries.js';
+import { linkSummary, directorySummary } from './openapi-link-summaries.js';
 import { brokerSummary } from './openapi-broker-summaries.js';
 import { PUBLIC, SESSION, DEVICE, AUTHENTICATED } from '../auth/scopes.js';
 
@@ -59,6 +59,7 @@ const BROKER_HANDLERS = new Set(['broker', 'broker-realtime', 'broker-usage', 'b
 
 function routeSummary(route) {
   if (route.handler === 'links') return linkSummary(route);
+  if (route.handler === 'google-directory') return directorySummary(route);
   if (BROKER_HANDLERS.has(route.handler)) return brokerSummary(route);
   return SUMMARIES[route.handler] || route.handler;
 }

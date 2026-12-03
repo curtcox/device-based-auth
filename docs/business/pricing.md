@@ -60,6 +60,16 @@ event or Drive file, or the route's share of a Graph delta or Calendar sync-toke
 listing that finds nothing is not charged. A renewal refused for
 balance stops the route; it is not retried.
 
+A Google Directory sync on a workspace link (B17 VX7 G6) reads up to ten named groups once a day
+and writes what changed into the Workspace customer's group roster. Turning one on is
+`trust_change` (100 µ$). Each daily run is `directory_sync` (40 µ$, its floor: the link, the
+delegated token, up to 50 member pages, a snapshot of up to 10 000 users read and kept a day) plus
+`directory_fact` (25 µ$, its floor) for each membership fact it writes: the roster row, the
+registry index, the linked account's record and audit row, and their later deletion. Facts live
+three days and are rewritten every other day, so a steady group of n users costs about
+40 + 25 × n µ$ every other day and 40 µ$ on the days between. A run is charged before it writes; one
+the balance cannot pay stops the sync, and what it wrote lapses within three days.
+
 An import with proxy-asserted provenance (B17 VX12, `POST /api/v1/<vendor>/import`) is priced as
 its parts: `provider_proxy` (20 µ$) for each vendor call it makes (two or three: resolve or read
 the version, download, check the version again), `provider_proxy_mib` (5 µ$) per started MiB above

@@ -404,7 +404,9 @@ only; after it DBA offers "Link this account". The joined view gains `google: { 
   it is a member of the group, checked online and by periodic confirmation (B7 `confirm`) from a
   membership cache in `GoogleDO`. Membership comes from Directory `members.hasMember` on a
   delegated link (Groups Reader role; nested groups only within one domain) or Cloud Identity
-  `checkTransitiveMembership` where the edition offers it. Same form as `require.github` and
+  `checkTransitiveMembership` where the edition offers it. Built 2026-12-03 as a daily Directory
+  sync of named groups (`members.list` with nested members) on a workspace link, behind
+  `google_directory` (todo/group_gate.md G6). Same form as `require.github` and
   `require.entra`; joins them in the spec, vectors and three verifiers.
 - **Google group gate** (B7 kind `group`, VX7): "any n members of group X approve", answered on DBA
   by linked identities, as GH7's team gate and MS3's Entra group gate.

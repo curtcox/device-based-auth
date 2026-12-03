@@ -19,10 +19,11 @@ const STS = 'https://sts.googleapis.com/v1/token';
 const SCOPES = { vertex: 'https://www.googleapis.com/auth/cloud-platform', pubsub: 'https://www.googleapis.com/auth/pubsub', fcm: 'https://www.googleapis.com/auth/firebase.messaging', workspace: 'https://www.googleapis.com/auth/iam' };
 const TOKEN_URL = 'https://oauth2.googleapis.com/token';
 const DELEGATION_LIFETIME_S = 3600;
-/** The delegated scopes a workspace link may hold: Gmail watching and reading, group membership. */
+/** The delegated scopes a workspace link may hold: Gmail watching and reading, groups and members, the customer id. */
 export const WORKSPACE_SCOPES = Object.freeze([
   'https://www.googleapis.com/auth/gmail.metadata', 'https://www.googleapis.com/auth/gmail.readonly',
-  'https://www.googleapis.com/auth/admin.directory.group.readonly', 'https://www.googleapis.com/auth/admin.directory.group.member.readonly'
+  'https://www.googleapis.com/auth/admin.directory.group.readonly', 'https://www.googleapis.com/auth/admin.directory.group.member.readonly',
+  'https://www.googleapis.com/auth/admin.directory.customer.readonly'
 ]);
 const TOPIC_RE = /^(?!goog)[A-Za-z][A-Za-z0-9._~%+-]{2,254}$/;
 const GMAIL_SCOPES = ['https://www.googleapis.com/auth/gmail.metadata', 'https://www.googleapis.com/auth/gmail.readonly'];

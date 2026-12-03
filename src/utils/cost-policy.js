@@ -206,6 +206,14 @@ export const OPERATIONS = Object.freeze({
   // the item (1 row). A catch-up that finds nothing is operator cost, bounded like the free public
   // receipt that caused it (notifications coalesce to one listing per route per alarm).
   provider_watch_event: { workerRequests: 2, doRequests: 2, rowWrites: 10, cpuMs: 21, storageKBMonths: 1, r2ClassA: 0 },
+  // directory_sync (G6 Google Directory sync on a workspace link, directory-google.js), one daily
+  // run: the alarm, the link and its delegated token, the charge (4 DO requests, 5 rows), reading
+  // the snapshot (≤ 10 000 rows) and ≤ 50 member pages (~60 ms), the snapshot kept a day (≤ 1 MB).
+  directory_sync: { workerRequests: 0, doRequests: 4, rowWrites: 5, rowReads: 10000, cpuMs: 60, storageKBMonths: 34, r2ClassA: 0 },
+  // directory_fact: one roster fact written (recordMembership: roster, registry lookup and index,
+  // the account's record with its audit row and their later deletion; 4 DO requests, 10 rows), its
+  // snapshot row and later deletion, and its share of a batch wake and batch row.
+  directory_fact: { workerRequests: 0, doRequests: 5, rowWrites: 13, cpuMs: 3, storageKBMonths: 1, r2ClassA: 0 },
   // workload_exchange: an issue (the workload credential, its status index, records kept 13 months)
   // plus the public request's own lookups: the registry's policy index and the policy (2 DO
   // requests), the token's single-use row with its later prune and the policy's use counter (3
@@ -333,7 +341,7 @@ export function worstCaseCost(op) {
   const o = OPERATIONS[op];
   if (!o) throw new Error(`unknown operation ${op}`);
   const r = RATES;
-  return o.workerRequests * r.workerRequest + o.doRequests * r.doRequest + o.rowWrites * r.rowWritten + o.cpuMs * r.workerCpuMs + o.storageKBMonths * r.storageKBMonth + o.r2ClassA * r.r2ClassA + (o.r2ClassB || 0) * r.r2ClassB + (o.emails || 0) * r.emailMessage;
+  return o.workerRequests * r.workerRequest + o.doRequests * r.doRequest + o.rowWrites * r.rowWritten + (o.rowReads || 0) * r.rowRead + o.cpuMs * r.workerCpuMs + o.storageKBMonths * r.storageKBMonth + o.r2ClassA * r.r2ClassA + (o.r2ClassB || 0) * r.r2ClassB + (o.emails || 0) * r.emailMessage;
 }
 
 /** Gross up the credit to itemize card payment costs (hashbin/cronly). */

@@ -292,4 +292,15 @@ and `dave` are the team), the same way the membership cache is.
   defaults on, so group gates are available in production (`{"group_gates":false}` in
   `DBA_PROVIDER_FLAGS` turns them off). Until G6, production rosters are empty (no adapter feeds
   them and the dev route is local only), so creating one answers `roster_unavailable`.
-- **Next**: G6, the roster adapters, waits on each vendor's operator app (GH1, MS1, GO1).
+- **2026-12-03 (G6, Google).** Google rosters come from a Directory sync on a workspace link
+  (`src/providers/platform/directory-google.js`, flag `google_directory`): `PUT
+  /api/v1/google/directory/<link>` names a Groups Reader admin and up to ten groups, and each day
+  the link's ProviderDO alarm reads their members (nested ones included) as that admin by
+  delegation and writes what changed into `google|<customer id>` through `recordMembership`.
+  Organisation facts are the link's domain users seen in a synced group; leaving a group or
+  suspension is written at once, other facts live 3 days and are rewritten every other day, so a
+  stopped sync lapses rather than revoking in bulk. Each run is charged `directory_sync` (40 µ$)
+  plus `directory_fact` (25 µ$) per fact, before it writes. Not tried against real Google
+  (`docs/ops/live-checks.md` §2.1c). GitHub's GH7 webhook adapter feeds rosters already (no daily
+  reconcile yet).
+- **Next**: G6 for Entra (Graph group change notifications and a delta query, on MS1).

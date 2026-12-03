@@ -133,6 +133,20 @@ now.
   that the daily renewal returns a new expiry, and that deleting the last route on the mailbox
   calls `users.stop`.
 
+### 2.1c Google Directory sync on a workspace link (VX7 G6; GO §13.2)
+
+- **Do:** turn on `google_directory`. Give the 2.1a link `admin.directory.group.readonly` and
+  `admin.directory.customer.readonly` (the super admin adds both to the delegation), give an admin
+  user the Groups Reader role, then `PUT /api/v1/google/directory/<link id>` with that `admin` and
+  a group holding a nested group and an outside member. Link your Google identity, wait for the
+  run, and create a `group` gate on `{ provider: "google", org: <customer id>, group: <group id> }`.
+- **Expect:** `customers/my_customer` answers the `C…` id, `groups.get` resolves the email to an
+  id matching `^[0-9a-z]{6,40}$`, and `members.list` with `includeDerivedMembership=true` lists the
+  nested group's users as `type: USER` with `status`. Confirm that a member's Directory `id`
+  equals the `sub` Google sign-in gives the same user (the roster is keyed by it), what `status`
+  an outside member shows, that removing someone shows on the next run as a lost membership, and
+  that a user without Groups Reader is refused (403 `directory_refused`).
+
 ### 2.2 Azure link with Foundry (VX2, VX10; MS2, MS11)
 
 - **Do:** create a Microsoft Azure link with the tenant and app (client) ids and your Foundry

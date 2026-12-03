@@ -10,6 +10,7 @@
  * - Sealed handed-out installation tokens indexed for early revocation when a DBA credential
  *   is revoked or the installation is uninstalled, pruned by alarm at expiry
  * - Rate-limit / `Retry-After` backoff window and a bounded ETag cache for conditional GETs
+ * - A workspace link's Google Directory sync (`dir:*`, directory-google.js)
  */
 import { assert, errorResponse } from '../utils/errors.js';
 import { randomId } from '../utils/ids.js';
@@ -17,6 +18,7 @@ import { sealProviderSecret, unsealProviderSecret } from '../services/sealing.js
 import { deliverRouteOutbox, refMatches } from '../providers/platform/routes.js';
 import { renewWatches, applyLifecycle, secretDigest, sameDigest, watchMode } from '../providers/platform/watches.js';
 import { syncWatchWork } from '../providers/platform/watch-sync.js';
+import { directoryOps, syncDirectory } from '../providers/platform/directory-google.js';
 import { MAX_DEDUP_ENTRIES, MAX_EVENT_QUEUE, queueEvent, queuedCount, seenDelivery } from '../providers/platform/route-queue.js';
 
 export const MAX_ETAG_ENTRIES = 50;
@@ -280,6 +282,11 @@ export class ProviderDO {
   }
 
   /** Delete one VX4(a) event route owned by `account`. */
+  /** A workspace link's Google Directory sync (G6): save, read (its owner only) and stop. */
+  async op_directory_put(args, now) { return directoryOps.put(this.storage, at => this.scheduleWake(this.storage, at), args, now); }
+  async op_directory_get(args) { return directoryOps.get(this.storage, args); }
+  async op_directory_stop(args, now) { return directoryOps.stop(this.storage, at => this.scheduleWake(this.storage, at), args, now); }
+
   async op_route_delete({ id, account }) {
     const row = await this.storage.get(`route:${id}`);
     if (!row || (account && row.account !== account)) return { deleted: false };
@@ -367,6 +374,8 @@ export class ProviderDO {
     if (outbox !== null) next = Math.min(next ?? Infinity, outbox);
     const renewal = await renewWatches(this.env, this.storage, now);
     if (renewal !== null) next = Math.min(next ?? Infinity, renewal);
+    const directory = await syncDirectory(this.env, this.storage, now);
+    if (directory !== null) next = Math.min(next ?? Infinity, directory);
     for (const prefix of ['htok:', 'etag:', 'dedup:']) {
       for (const [key, row] of await this.storage.list({ prefix, limit: 250 })) {
         if ((row.expires_at ?? 0) <= now) await this.storage.delete(key);
