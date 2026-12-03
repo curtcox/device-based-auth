@@ -21,6 +21,7 @@ import { handleProviderPlatform } from './provider-platform.js';
 import { googleDirectory } from '../providers/platform/directory-google.js';
 import { entraDirectory } from '../providers/platform/directory-entra.js';
 import { githubDirectory } from '../providers/platform/directory-github.js';
+import { githubSecretScanning } from '../services/secret-scanning.js';
 
 const V1 = '/api/v1';
 
@@ -117,6 +118,8 @@ export const VENDOR_ROUTES = [
   // VX12 imports: one fixed version of a file with a proxy-asserted provenance statement (imports.js).
   { method: 'POST', path: `${V1}/github/import`, access: AUTHENTICATED, handler: 'provider-import', provider: 'github', billable: 'provider_import', d37: true },
   { method: 'POST', path: `${V1}/github/webhook`, access: PUBLIC, handler: 'provider-webhook', provider: 'github', free: true },
+  // GH8: GitHub secret scanning partner reports, signed by GitHub; operator cost (secret-scanning.js).
+  { method: 'POST', path: `${V1}/github/secret-scanning`, access: PUBLIC, handler: 'github-secret-scanning', free: true },
   // VX3 operator-app data platform — Microsoft Graph (STATUS B15 MS1, B17 VX3; gated by microsoft_operator_app).
   { method: 'GET', path: `${V1}/microsoft/install`, access: SESSION, handler: 'provider-install-info', provider: 'microsoft' },
   { method: 'GET', path: `${V1}/microsoft/installations`, access: SESSION, handler: 'provider-installs', provider: 'microsoft' },
@@ -188,6 +191,7 @@ export async function handleVendor(route, request, env, auth) {
     case 'google-directory': return googleDirectory(route, request, env, auth);
     case 'entra-directory': return entraDirectory(route, request, env, auth);
     case 'github-directory': return githubDirectory(route, request, env, auth);
+    case 'github-secret-scanning': return githubSecretScanning(request, env);
     case 'trust-policies': return trustPolicies(route, request, env, auth);
     case 'workload-token': return workloadToken(request, env);
     case 'identities': return identities(route, request, env, auth);

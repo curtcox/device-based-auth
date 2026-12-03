@@ -411,8 +411,9 @@ visible on DBA and revocable in one place.
 
 ## 12. Leaked keys: secret scanning partner programme (GH8)
 
-All four sites issue recognisable keys: `dbak_`, `dbae_` (DBA), `hb_live_`/`hb_test_`/`hbk_`
-(hashbin), `crk_`, `tk_` (cronly), `se_` (subetha). Join GitHub's secret scanning partner programme
+All four sites issue recognisable keys: `dbak_`, `dbae_`, `dbag_` (DBA), `hbk_`/`hba_`
+(hashbin), `crk_`, `tk_` (cronly), `se_` (subetha). Built 2026-12-03 as below, with the notice to
+the siblings specified in [spec/leaked-keys.md](../spec/leaked-keys.md). Join GitHub's secret scanning partner programme
 (ops, D23) with one endpoint at DBA, `POST /api/v1/github/secret-scanning`, that:
 
 1. verifies GitHub's ECDSA signature (`Github-Public-Key-Identifier`/`-Signature`, keys from

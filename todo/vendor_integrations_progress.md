@@ -155,3 +155,20 @@ Earlier entries: [2026-11-29](vendor_integrations_progress_2026-11-29.md) (wave 
   `token_count_unavailable` and a content it refuses to read 400 `media_refused`, both before any
   charge. Tests: `src/broker-operator-media.test.js`. Not tried against real vendors (the
   operator payer is off until D26/D29/D35); the counting endpoints' shapes are a live check.
+- **GitHub secret scanning (2026-12-03, GH8; DBA side).** `POST /api/v1/github/secret-scanning`
+  (`src/services/secret-scanning.js`, flag `github_secret_scanning`, on in local dev only) checks
+  GitHub's ECDSA P-256 signature over the raw body (keys from
+  `api.github.com/meta/public_keys/secret_scanning`, cached an hour, refetched at most once a minute
+  for an unknown identifier), revokes leaked `dbak_` API keys, `dbae_` enrollment tokens and `dbag_`
+  agent keys in their accounts (AccountDO `leaked-key`: digest compared, audit `key.leaked`, an
+  alert naming the GitHub URL) and forwards `hbk_`/`hba_`, `crk_`/`tk_` and `se_` keys to their
+  sites as `leaked-keys+jwt` notices signed with DBA's issuer key, 50 a request
+  (`packages/verify` `signLeakedKeys`/`verifyLeakedKeys`, [spec/leaked-keys.md](../spec/leaked-keys.md)).
+  GitHub gets `{ token_hash, token_type, label }` per secret judged. **Decisions:** the response
+  names secrets by SHA-256 hex, never raw; a secret whose site cannot answer, or whose account
+  cannot be reached, is left unjudged so GitHub reports it again; an already revoked key is still
+  `true_positive`; an expired enrollment token verifies as nothing (`false_positive`); hashbin's
+  real prefixes are `hbk_`/`hba_` (the plan said `hb_live_`); free, operator cost (pricing doc).
+  Tests: `src/secret-scanning.test.js`, `packages/verify/src/leaked-keys.test.js`. **Left:** the
+  siblings' `…/dba/leaked-keys` routes; checksummed `tk_`/`se_` keys before enrolment; enrolment
+  with GitHub (D23).

@@ -51,6 +51,11 @@ tokens. The most a call can cost is held from the balance first and the rest rel
 hold whose usage never arrives is charged in full after 15 minutes. Calls through the user's own
 link pay only `broker_fee`; the vendor bills the user.
 
+GitHub secret scanning reports (`POST /api/v1/github/secret-scanning`, GH8, flag
+`github_secret_scanning`) are free and the operator's cost: a security service bounded by GitHub's
+volume. Each report is one Worker request with a cached key fetch, one AccountDO operation per
+leaked DBA key (a revocation, an audit row and an alert) and one signed request per 50 sibling keys.
+
 An operator-paid call carrying inline images or documents (base64 only; at most 20, or 4 images for
 OpenAI) is held by the vendor's own free token count rather than its bytes, since a small image or
 a short PDF can cost more tokens than it has bytes. It also pays `operator_media` (4 µ$, its floor)
