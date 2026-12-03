@@ -39,6 +39,14 @@ cap refusals stay free and do not enqueue events. Insufficient DBA credit or a f
 notice. Withdrawal or delivery failure does not refund the staging fee. Subetha publishing is
 separate and remains within the consent's publishing budget. No selected type means no event fee.
 
+Operator-paid model calls (B17 VX10 payer `balance`, flag `operator_payers`, off until DBA's own
+vendor organizations are registered) cost `broker_fee` plus `ceil(1.64 × list cost) +
+operator_tokens` (14 µ$, its floor) for the tokens the vendor reports, with list costs per model in
+`OPERATOR_MODELS` (`src/utils/cost-policy.js`). 1.64 × 0.92 keeps more than the 1.5 margin on the
+tokens. The most a call can cost is held from the balance first and the rest released after it; a
+hold whose usage never arrives is charged in full after 15 minutes. Calls through the user's own
+link pay only `broker_fee`; the vendor bills the user.
+
 Microsoft Graph and Google event routes (B17 VX4(a), MS4/GO4) each keep a vendor subscription
 alive. Creating one is `trust_change` (100 µ$), as a GitHub route. Renewing it is `provider_watch`
 (362 µ$, the family floor, set by its costliest member: a Drive file channel renewed every 16
