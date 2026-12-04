@@ -1,6 +1,7 @@
 {
  "format": "dba-docs-kit-releases/1",
  "releases": {
-  "v1.0.0": "sha384-q6FppM/MonRc53+jck0T51BvVNVlNJj3mee5oYKQqWVerxbkwGvtTZizYGHXDhLD"
+  "v1.0.0": "sha384-q6FppM/MonRc53+jck0T51BvVNVlNJj3mee5oYKQqWVerxbkwGvtTZizYGHXDhLD",
+  "v1.0.1": "sha384-JfpRNHXvvK21SrKmc+AAFb3aMrqnpcHHlqMcz0c/asWQkVJ5vtDUqx3qZhX8DESZ"
  }
 }

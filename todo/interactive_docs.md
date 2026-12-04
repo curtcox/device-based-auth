@@ -608,15 +608,18 @@ browser. Translations. Video. Docs for internal admin and operator pages.
   `integrity.json`, its hash pinned in `frontend/docs-kit/releases.json`
   (`node scripts/release-docs-kit.mjs`; a test fails when the kit's sources change without a new
   version). Siblings vendor it with `node ../device-based-auth/scripts/sync-docs-kit.mjs --version
-  1.0.0` (checks every file and the pinned hash). `scripts/sync-docs-manifests.mjs` copies their
+  1.0.1` (the latest) (checks every file and the pinned hash). `scripts/sync-docs-manifests.mjs` copies their
   manifests into `docs/sibling-manifests/` once they publish them (`--check` for a nightly
   report).
 - **DX7, DBA wave 1 (started):** three more examples, all free: `discovery` (dba-sites.json,
   audiences, JWKS), `quote-table` (quotes for several operations) and `revocation-status` (the
   status claim, then inspect's authoritative revoked bit). `inspect-credential` read `check`
   where inspect answers `evaluation`, so it showed DENY for a granted action; fixed. Coverage: 8
-  of 237 operations, 22 of 35 concepts. Left for DBA: grants with `where`/`when`/`net` and
-  denials, Worker and Node verification, renewal and rotation, gates (handoffs), fleet
+  of 237 operations, 22 of 35 concepts. Then `grants-and-denials` (the runner's credential
+  carries a second grant limited by `when` and `where`; inspect explains each denial) and
+  `balance` (`GET /api/v1/account`, then what the balance covers): 9 of 237 operations. Kit
+  v1.0.1: transcripts fix calendar periods (`2026-12`, `2026-12-04`), which otherwise changed with
+  the day CI ran. Left for DBA: `net` grants, Worker and Node verification, renewal and rotation, gates (handoffs), fleet
   enrollment tokens, app manifests, address lists, OIDC sign-in, MCP tools.
   **Left (sibling repos):** DX6 adoption, then DX7–DX9 content and the siblings' share
   of DX5 and DX10.

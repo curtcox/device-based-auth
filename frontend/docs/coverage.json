@@ -1,10 +1,10 @@
 {
  "format": "dba-docs-coverage/1",
  "site": "dba",
- "kit": "1.0.0",
+ "kit": "1.0.1",
  "operations_with_examples": {
   "total": 237,
-  "covered": 8,
+  "covered": 9,
   "missing": [
    "dba:op/delete_api_v1_account_clerk_link",
    "dba:op/delete_api_v1_account_email",
@@ -36,7 +36,6 @@
    "dba:op/delete_api_v1_push_subscriptions_id",
    "dba:op/delete_api_v1_workload_trust_policies_id",
    "dba:op/get_api_public_config",
-   "dba:op/get_api_v1_account",
    "dba:op/get_api_v1_account_recovery",
    "dba:op/get_api_v1_account_settings",
    "dba:op/get_api_v1_address_lists",
@@ -580,9 +579,9 @@
   ]
  },
  "examples": {
-  "total": 7,
+  "total": 9,
   "by_status": {
-   "stable": 7
+   "stable": 9
   }
  }
 }

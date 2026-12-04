@@ -24,7 +24,7 @@ cannot pay.
 
 uses: dba:op/get_api_v1_account, dba:op/post_api_v1_signup
 see also: dba:concept/device, dba:concept/credential, dba:concept/gate
-used by: dba:guide/accounts
+used by: dba:example/balance, dba:guide/accounts
 
 ### Action (dba:concept/action)
 
@@ -38,7 +38,7 @@ actions it understands in its catalog. Actions under `dba:` act on devicebasedau
 the sensitive ones need re-verification on the dashboard.
 
 see also: dba:concept/grant, dba:concept/audience
-used by: dba:example/inspect-credential
+used by: dba:example/grants-and-denials, dba:example/inspect-credential
 
 ### Address list (dba:concept/address-list)
 
@@ -184,7 +184,7 @@ round-trip timing and DNS. See [network rules](https://devicebasedauth.org/docs/
 
 uses: dba:op/post_api_v1_inspect
 see also: dba:concept/grant, dba:concept/address-list
-used by: dba:guide/networks
+used by: dba:example/grants-and-denials, dba:guide/networks
 
 ### Credential (dba:concept/credential)
 
@@ -330,7 +330,7 @@ An unknown member makes the grant deny, so an old verifier never ignores a new r
 
 uses: dba:op/post_api_v1_inspect, dba:op/post_api_v1_authorize
 see also: dba:concept/action, dba:concept/constraint, dba:concept/caveat
-used by: dba:example/inspect-credential, dba:example/whoami, dba:guide/developer-docs
+used by: dba:example/grants-and-denials, dba:example/inspect-credential, dba:example/whoami, dba:guide/developer-docs
 
 ### Job credential (dba:concept/job-credential)
 
@@ -372,7 +372,7 @@ Add `?dry_run=1` to any billable call to get its price, and (for callers with `a
 balance and whether it suffices. Nothing else happens and nothing is charged.
 
 see also: dba:op/get_api_v1_quote
-used by: dba:example/quote-and-token, dba:example/quote-table
+used by: dba:example/balance, dba:example/quote-and-token, dba:example/quote-table
 
 ### Provenance statement (dba:concept/provenance-statement)
 
@@ -520,6 +520,38 @@ used by: dba:guide/github
 
 Each runs in CI before it is published. To run one with your own account, open its page and press Run on production: the runner prices every billable call first and waits for your confirmation. Preview replays the recorded run for free.
 
+### Read your balance and what it pays for (dba:example/balance)
+
+https://devicebasedauth.org/docs/examples/balance.html
+
+Read the account's prepaid balance and this month's spend with a device that holds dba:account:read, then work out how many reads and credential issues the balance covers.
+
+Uses: dba:op/get_api_v1_account, dba:op/get_api_v1_quote, dba:concept/account, dba:concept/microdollars. Spends at most 50 µ$.
+
+Step 1: account (http)
+
+```http
+# why: A paid read: the runner quotes it with ?dry_run=1 first, and the answer already counts its own charge.
+GET {{sites.dba}}/api/v1/account
+```
+
+Step 2: covers (javascript)
+
+```javascript
+// why: Prices are integer micro-dollars (1 µ$ = $0.000001), so the arithmetic is exact.
+export async function run(ctx) {
+  const account = ctx.state.account;
+  const balance = account.balance_microdollars;
+  ctx.log(`Balance ${balance} µ$ ($${(balance / 1e6).toFixed(6)}); spent this month ${account.month.spent_microdollars} µ$ (${JSON.stringify(account.month.by_kind)}); this read cost ${account.cost_microdollars} µ$`);
+  const rows = [];
+  for (const op of ['read', 'issue']) {
+    const { quote_microdollars: price } = await (await ctx.fetch(`${ctx.sites.dba}/api/v1/quote?op=${op}`)).json();
+    rows.push({ op, price_microdollars: price, the_balance_covers: Math.floor(balance / price) });
+  }
+  ctx.show('table', rows);
+}
+```
+
 ### Discover the sites, audiences and signing keys (dba:example/discovery)
 
 https://devicebasedauth.org/docs/examples/discovery.html
@@ -558,6 +590,56 @@ export async function run(ctx) {
   const firstParty = ctx.state.audiences.items.filter(audience => audience.first_party).map(audience => audience.name);
   ctx.log(`${ctx.state.audiences.items.length} audiences, ${firstParty.length} first-party: ${firstParty.join(', ')}`);
   ctx.show('table', ctx.state.keys.keys.map(key => ({ kid: key.kid, kty: key.kty, crv: key.crv || '', alg: key.alg || '', use: key.use || '' })));
+}
+```
+
+### Grants with when and where, and why a request is denied (dba:example/grants-and-denials)
+
+https://devicebasedauth.org/docs/examples/grants-and-denials.html
+
+The runner's credential carries a second grant limited to weekday working hours and one network. Ask the free inspect endpoint about requests at other times, from other addresses and for other actions, and read the reason codes.
+
+Uses: dba:op/post_api_v1_inspect, dba:concept/grant, dba:concept/constraint, dba:concept/action. Spends at most 0 µ$.
+
+Step 1: grants (javascript)
+
+```javascript
+// why: The grants exactly as they are signed into the credential: the approval screen showed them in plain words.
+export async function run(ctx) {
+  ctx.show('json', ctx.dba.payload.grants);
+}
+```
+
+Step 2: ask (javascript)
+
+```javascript
+// why: Inspect evaluates the credential's own grants for a request you describe. Change the times, addresses or actions.
+const TUESDAY_10_UTC = Date.UTC(2026, 11, 1, 10, 0) / 1000;
+const SATURDAY_10_UTC = Date.UTC(2026, 11, 5, 10, 0) / 1000;
+const TUESDAY_20_UTC = Date.UTC(2026, 11, 1, 20, 0) / 1000;
+
+export async function run(ctx) {
+  const requests = [
+    { label: 'read credentials, any time', action: 'dba:credentials:read', now: SATURDAY_10_UTC },
+    { label: 'read audiences, Tuesday 10:00, office network', action: 'dba:audiences:read', now: TUESDAY_10_UTC, ip: '203.0.113.7' },
+    { label: 'read audiences, Saturday 10:00, office network', action: 'dba:audiences:read', now: SATURDAY_10_UTC, ip: '203.0.113.7' },
+    { label: 'read audiences, Tuesday 20:00, office network', action: 'dba:audiences:read', now: TUESDAY_20_UTC, ip: '203.0.113.7' },
+    { label: 'read audiences, Tuesday 10:00, another network', action: 'dba:audiences:read', now: TUESDAY_10_UTC, ip: '198.51.100.9' },
+    { label: 'revoke credentials', action: 'dba:credentials:revoke', now: TUESDAY_10_UTC, ip: '203.0.113.7' }
+  ];
+  const rows = [];
+  for (const request of requests) {
+    const check = { action: request.action, now: request.now, ...(request.ip ? { location: { network: { ip: request.ip } } } : {}) };
+    const response = await ctx.fetch(`${ctx.sites.dba}/api/v1/inspect`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ credential: ctx.dba.credential, audience: 'devicebasedauth.org', check })
+    });
+    const { evaluation } = await response.json();
+    // One list of reasons per grant: the request is allowed when any grant has none.
+    rows.push({ request: request.label, result: evaluation.allow ? 'ALLOW' : 'DENY', reasons: evaluation.allow ? '' : evaluation.reasons.map((list, index) => `grant ${index}: ${list.join(', ')}`).join('; ') });
+  }
+  ctx.show('table', rows);
 }
 ```
 
@@ -781,7 +863,9 @@ export async function run(ctx) {
 
 ### Examples
 
+- dba:example/balance: Read your balance and what it pays for https://devicebasedauth.org/docs/examples/balance.html
 - dba:example/discovery: Discover the sites, audiences and signing keys https://devicebasedauth.org/docs/examples/discovery.html
+- dba:example/grants-and-denials: Grants with when and where, and why a request is denied https://devicebasedauth.org/docs/examples/grants-and-denials.html
 - dba:example/inspect-credential: Inspect a credential and check an action https://devicebasedauth.org/docs/examples/inspect-credential.html
 - dba:example/list-credentials: List your active credentials https://devicebasedauth.org/docs/examples/list-credentials.html
 - dba:example/quote-and-token: Price a call first, then make it https://devicebasedauth.org/docs/examples/quote-and-token.html

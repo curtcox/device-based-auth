@@ -1,0 +1,53 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Read your balance and what it pays for — devicebasedauth.org</title>
+<meta name="description" content="Read the account&#39;s prepaid balance and this month&#39;s spend with a device that holds dba:account:read, then work out how many reads and credential issues the balance covers.">
+<meta name="dba-docs-id" content="dba:example/balance">
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="/css/site.css">
+<link rel="stylesheet" href="/docs-kit/kit.css">
+<script type="module" src="/js/docs.js"></script>
+</head>
+<body>
+<a class="skip-link" href="#main">Skip to content</a>
+<header class="site-header"><div class="bar"><a class="brand" href="/"><img src="/favicon.svg" alt="" width="26" height="26">devicebasedauth.org</a><nav class="site-nav" aria-label="Site"><a href="/docs/" aria-current="page">Docs</a><a href="/tools/">Tools</a><a href="/pricing.html">Pricing</a><a class="button small" href="/app.html">Dashboard</a></nav></div></header>
+<main id="main" class="docs-kit docs-example" data-path="/docs/examples/balance.html">
+<p class="docs-crumbs"><a href="/docs/">Docs</a> › <a href="/docs/api/">API reference</a> · <a href="/docs/concepts/">Concepts</a> · <a href="/docs/examples/">Examples</a></p>
+<h1>Read your balance and what it pays for</h1>
+<p class="lead">Read the account&#39;s prepaid balance and this month&#39;s spend with a device that holds dba:account:read, then work out how many reads and credential issues the balance covers.</p>
+<dl class="docs-facts"><dt>Sites</dt><dd>dba</dd><dt>Costs at most</dt><dd>50 µ$ ($0.000050), each billable call priced and confirmed first</dd><dt>You need</dt><dd><ul><li>A dba account</li><li>Credit on dba (at least this example&#39;s cost)</li></ul></dd><dt>Leaves behind</dt><dd>Nothing</dd></dl>
+<div class="docs-runner" data-example="dba:example/balance" data-bundle="/docs/examples/balance.json">
+<section class="docs-cell" data-cell="0"><h2>1. account</h2><p class="docs-why">A paid read: the runner quotes it with ?dry_run=1 first, and the answer already counts its own charge.</p><pre data-language="http"><code># why: A paid read: the runner quotes it with ?dry_run=1 first, and the answer already counts its own charge.
+GET {{sites.dba}}/api/v1/account
+</code></pre></section>
+<section class="docs-cell" data-cell="1"><h2>2. covers</h2><p class="docs-why">Prices are integer micro-dollars (1 µ$ = $0.000001), so the arithmetic is exact.</p><pre data-language="javascript"><code>// why: Prices are integer micro-dollars (1 µ$ = $0.000001), so the arithmetic is exact.
+export async function run(ctx) {
+  const account = ctx.state.account;
+  const balance = account.balance_microdollars;
+  ctx.log(`Balance ${balance} µ$ ($${(balance / 1e6).toFixed(6)}); spent this month ${account.month.spent_microdollars} µ$ (${JSON.stringify(account.month.by_kind)}); this read cost ${account.cost_microdollars} µ$`);
+  const rows = [];
+  for (const op of [&#39;read&#39;, &#39;issue&#39;]) {
+    const { quote_microdollars: price } = await (await ctx.fetch(`${ctx.sites.dba}/api/v1/quote?op=${op}`)).json();
+    rows.push({ op, price_microdollars: price, the_balance_covers: Math.floor(balance / price) });
+  }
+  ctx.show(&#39;table&#39;, rows);
+}
+</code></pre></section>
+</div>
+<h2>What you should see</h2><p>From the last CI run on the local stack (ids and secrets replaced by placeholders):</p><ol class="docs-transcript">
+<li><code>GET /api/v1/account</code> → 200 <a href="/docs/api/account.html#get_api_v1_account" data-ref="dba:op/get_api_v1_account">reference</a> <span class="muted">(9 µ$)</span></li>
+<li><code>GET /api/v1/quote</code> → 200 <a href="/docs/api/discovery.html#get_api_v1_quote" data-ref="dba:op/get_api_v1_quote">reference</a></li>
+<li><code>GET /api/v1/quote</code> → 200 <a href="/docs/api/discovery.html#get_api_v1_quote" data-ref="dba:op/get_api_v1_quote">reference</a></li>
+</ol>
+<pre class="docs-output"><code>01-account.http: 200
+Balance 999902 µ$ ($0.999902); spent this month 98 µ$ ({&quot;issue&quot;:89,&quot;read&quot;:9}); this read cost 9 µ$
+[table] [{&quot;op&quot;:&quot;read&quot;,&quot;price_microdollars&quot;:9,&quot;the_balance_covers&quot;:111100},{&quot;op&quot;:&quot;issue&quot;,&quot;price_microdollars&quot;:89,&quot;the_balance_covers&quot;:11234}]</code></pre>
+<h2>Uses</h2><ul><li><a href="/docs/api/account.html#get_api_v1_account" data-ref="dba:op/get_api_v1_account">GET /api/v1/account</a> — Balance, this month&#39;s spend and today&#39;s aggregated charges.</li><li><a href="/docs/api/discovery.html#get_api_v1_quote" data-ref="dba:op/get_api_v1_quote">GET /api/v1/quote</a> — Price of an operation (op = issue, renew, decision, read, token, login, audience, gate, gate_webhook, gate_vendor, confirm, notice, address_list, address_list_day, trust_change, link_token, workload_exchange; the last three are D37 family prices).</li><li><a href="/docs/concepts/account.html" data-ref="dba:concept/account">Account</a> — An account owns devices, credentials, gates, API keys and a prepaid micro-dollar balance.</li><li><a href="/docs/concepts/microdollars.html" data-ref="dba:concept/microdollars">Micro-dollars (µ$) and dry runs</a> — Every price and balance is an integer number of micro-dollars, and any billable call can be priced first with ?dry_run=1.</li></ul>
+<h2>Examples using this</h2><p class="muted">None yet.</p>
+</main>
+<footer class="site-footer"><div class="bar"><span>devicebasedauth.org</span><a href="/docs/">Docs</a><a href="/tools/">Developer tools</a><a href="/pricing.html">Pricing</a><a href="/app.html">Dashboard</a><a href="/openapi.json">OpenAPI</a><a href="/llms.txt">llms.txt</a><a href="/terms.html">Terms</a><a href="/privacy.html">Privacy</a><a href="/sitemap.html">Site map</a><a href="https://github.com/curtcox/device-based-auth">Source</a></div></footer>
+</body>
+</html>

@@ -7,6 +7,7 @@ import { RunStopped } from './runner-core.js';
 export const TRANSCRIPT_FORMAT = 'dba-docs-transcript/1';
 /** A timestamp in a transcript: every NumericDate becomes this, so transcripts do not drift. */
 export const FIXED_TIME = 1800000000;
+const FIXED_DATE = new Date(FIXED_TIME * 1000).toISOString().slice(0, 10);
 // Server ids are a prefix and upper-case letters and digits (crd_K3J8P1W6ZQ); lower-case words
 // such as error codes and claim names (gate_webhook, sub_github) never match.
 const ID_PREFIXES = ['crd', 'dev', 'acct', 'enr', 'tok', 'lnk', 'dbak', 'dbae', 'dbag', 'sup', 'rcv', 'wtp', 'gte', 'grq', 'key', 'user', 'job', 'top', 'app', 'idn', 'dpn'];
@@ -43,6 +44,8 @@ export function createRedactor(origins = {}, literals = {}) {
     if (typeof value === 'number' && (key === 'idx' || key === 'shard')) return 0;
     if (typeof value === 'number' && key && TIME_KEYS.test(key) && value > 1e9 && value < 1e11) return FIXED_TIME;
     if (typeof value === 'number' && key && TIME_KEYS.test(key) && value > 1e12 && value < 1e14) return FIXED_TIME * 1000;
+    // Calendar periods (a month "2026-12", a day "2026-12-04") change with the day CI runs.
+    if (typeof value === 'string' && /^\d{4}-\d{2}(-\d{2})?$/.test(value)) return FIXED_DATE.slice(0, value.length);
     if (typeof value === 'string') return text(value);
     return value;
   };

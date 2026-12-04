@@ -96,4 +96,8 @@ describe('runner core', () => {
     expect(redactor.value({ cid: 'crd_K3J8P1W6ZQ', jti: 'crd_K3J8P1W6ZQ.2', code: 'gate_webhook', url: 'http://localhost:8791/status/v1/lists/7', exp: 1795017600 }))
       .toEqual({ cid: 'crd_EXAMPLE0001', jti: 'crd_EXAMPLE0001.2', code: 'gate_webhook', url: 'https://devicebasedauth.org/status/v1/lists/0', exp: 1800000000 });
   });
+  it('fixes calendar periods, which change with the day the run happens', () => {
+    expect(createRedactor().value({ month: { period: '2026-12' }, today: { period: '2026-12-04' }, version: '1.0' }))
+      .toEqual({ month: { period: '2027-01' }, today: { period: '2027-01-15' }, version: '1.0' });
+  });
 });

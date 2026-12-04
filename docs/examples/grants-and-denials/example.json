@@ -1,0 +1,21 @@
+{
+  "id": "dba:example/grants-and-denials",
+  "title": "Grants with when and where, and why a request is denied",
+  "summary": "The runner's credential carries a second grant limited to weekday working hours and one network. Ask the free inspect endpoint about requests at other times, from other addresses and for other actions, and read the reason codes.",
+  "sites": ["dba"],
+  "uses": ["dba:op/post_api_v1_inspect", "dba:concept/grant", "dba:concept/constraint", "dba:concept/action"],
+  "vendors": [],
+  "requires": ["account:dba"],
+  "grants": [
+    { "actions": ["dba:credentials:read"] },
+    {
+      "actions": ["dba:audiences:read"],
+      "when": { "tz": "UTC", "windows": [{ "days": ["mon", "tue", "wed", "thu", "fri"], "from": "09:00", "to": "17:00" }] },
+      "where": { "source": "network", "networks": ["203.0.113.0/24"] }
+    }
+  ],
+  "cost": 0,
+  "creates": [],
+  "languages": ["javascript"],
+  "status": "stable"
+}

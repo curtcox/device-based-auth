@@ -1,0 +1,14 @@
+{
+  "id": "dba:example/balance",
+  "title": "Read your balance and what it pays for",
+  "summary": "Read the account's prepaid balance and this month's spend with a device that holds dba:account:read, then work out how many reads and credential issues the balance covers.",
+  "sites": ["dba"],
+  "uses": ["dba:op/get_api_v1_account", "dba:op/get_api_v1_quote", "dba:concept/account", "dba:concept/microdollars"],
+  "vendors": [],
+  "requires": ["account:dba", "balance:dba"],
+  "grants": [{ "actions": ["dba:account:read"] }],
+  "cost": 50,
+  "creates": [],
+  "languages": ["http", "javascript"],
+  "status": "stable"
+}
