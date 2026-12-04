@@ -1,0 +1,78 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Sign in with devicebasedauth.org: what a site sets up — devicebasedauth.org</title>
+<meta name="description" content="Read the OpenID Connect discovery document and a site&#39;s redirect URIs, build its PKCE authorization request, and see the token endpoint refuse a code it never issued. Signing a person in needs them in a browser, so this stops before consent; nothing is charged.">
+<meta name="dba-docs-id" content="dba:example/oidc-sign-in">
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="/css/site.css">
+<link rel="stylesheet" href="/docs-kit/kit.css">
+<script type="module" src="/js/docs.js"></script>
+</head>
+<body>
+<a class="skip-link" href="#main">Skip to content</a>
+<header class="site-header"><div class="bar"><a class="brand" href="/"><img src="/favicon.svg" alt="" width="26" height="26">devicebasedauth.org</a><nav class="site-nav" aria-label="Site"><a href="/docs/" aria-current="page">Docs</a><a href="/tools/">Tools</a><a href="/pricing.html">Pricing</a><a class="button small" href="/app.html">Dashboard</a></nav></div></header>
+<main id="main" class="docs-kit docs-example" data-path="/docs/examples/oidc-sign-in.html">
+<p class="docs-crumbs"><a href="/docs/">Docs</a> › <a href="/docs/api/">API reference</a> · <a href="/docs/concepts/">Concepts</a> · <a href="/docs/examples/">Examples</a></p>
+<h1>Sign in with devicebasedauth.org: what a site sets up</h1>
+<p class="lead">Read the OpenID Connect discovery document and a site&#39;s redirect URIs, build its PKCE authorization request, and see the token endpoint refuse a code it never issued. Signing a person in needs them in a browser, so this stops before consent; nothing is charged.</p>
+<dl class="docs-facts"><dt>Sites</dt><dd>dba</dd><dt>Costs at most</dt><dd>0 µ$ ($0.000000), each billable call priced and confirmed first</dd><dt>You need</dt><dd><ul><li>A dba account</li></ul></dd><dt>Leaves behind</dt><dd>Nothing</dd></dl>
+<div class="docs-runner" data-example="dba:example/oidc-sign-in" data-bundle="/docs/examples/oidc-sign-in.json">
+<section class="docs-cell" data-cell="0"><h2>1. discovery</h2><p class="docs-why">Every OpenID Connect library starts here: the endpoints, the signing algorithm and what PKCE methods are accepted.</p><pre data-language="http"><code># why: Every OpenID Connect library starts here: the endpoints, the signing algorithm and what PKCE methods are accepted.
+GET {{sites.dba}}/.well-known/openid-configuration
+</code></pre></section>
+<section class="docs-cell" data-cell="1"><h2>2. client</h2><p class="docs-why">A site&#39;s client_id is its audience name; codes go only to the redirect URIs it registered.</p><pre data-language="http"><code># why: A site&#39;s client_id is its audience name; codes go only to the redirect URIs it registered.
+GET {{sites.dba}}/api/v1/audiences/hashbin.org
+</code></pre></section>
+<section class="docs-cell" data-cell="2"><h2>3. authorize</h2><p class="docs-why">The verifier below is RFC 7636&#39;s published test value so the output stays the same; a site makes a random one for every sign-in and keeps it server-side.</p><pre data-language="javascript"><code>// why: The verifier below is RFC 7636&#39;s published test value so the output stays the same; a site makes a random one for every sign-in and keeps it server-side.
+export async function run(ctx) {
+  const config = ctx.state.discovery;
+  ctx.log(`Issuer ${config.issuer}; ID tokens signed with ${config.id_token_signing_alg_values_supported.join(&#39;, &#39;)}; PKCE ${config.code_challenge_methods_supported.join(&#39;, &#39;)}`);
+  const verifier = &#39;dBjftJeZ4CVP-mJ92K9qO-ZZq9Z7lZUPcuXYZFzYSfo&#39;;
+  const digest = new Uint8Array(await crypto.subtle.digest(&#39;SHA-256&#39;, new TextEncoder().encode(verifier)));
+  const challenge = btoa(String.fromCharCode(...digest)).replaceAll(&#39;+&#39;, &#39;-&#39;).replaceAll(&#39;/&#39;, &#39;_&#39;).replaceAll(&#39;=&#39;, &#39;&#39;);
+  const client = ctx.state.client;
+  const params = { response_type: &#39;code&#39;, client_id: client.name, redirect_uri: client.redirect_uris[0], scope: &#39;openid profile device&#39;, state: &#39;example-state&#39;, nonce: &#39;example-nonce&#39;, code_challenge: challenge, code_challenge_method: &#39;S256&#39; };
+  // The challenge is shown by its length only: transcripts hide long base64url values.
+  ctx.show(&#39;table&#39;, Object.entries(params).map(([name, value]) =&gt; ({ parameter: name, value: name === &#39;code_challenge&#39; ? `SHA-256 of the verifier, ${value.length} characters` : value })));
+  ctx.state.authorize = `${config.authorization_endpoint}?${new URLSearchParams(params)}`;
+  ctx.state.token = { client_id: client.name, redirect_uri: client.redirect_uris[0], code_verifier: verifier };
+  ctx.log(`The site sends the browser to ${new URL(config.authorization_endpoint).pathname}?…; after the person approves, the code comes back to ${params.redirect_uri} with state and iss.`);
+}
+</code></pre></section>
+<section class="docs-cell" data-cell="3"><h2>4. token</h2><p class="docs-why">Codes are signed, single-use and live 60 seconds, so a made-up one is refused; with a real one the answer holds id_token and access_token.</p><pre data-language="javascript"><code>// why: Codes are signed, single-use and live 60 seconds, so a made-up one is refused; with a real one the answer holds id_token and access_token.
+export async function run(ctx) {
+  const response = await ctx.fetch(ctx.state.discovery.token_endpoint, {
+    method: &#39;POST&#39;,
+    headers: { &#39;Content-Type&#39;: &#39;application/x-www-form-urlencoded&#39; },
+    body: new URLSearchParams({ grant_type: &#39;authorization_code&#39;, code: &#39;dbac_not-a-real-code&#39;, ...ctx.state.token }).toString()
+  });
+  const answer = await response.json();
+  ctx.log(`${response.status} ${answer.error}: ${answer.error_description}`);
+  ctx.log(`With a real code: an ES256 id_token (verify it against ${new URL(ctx.state.discovery.jwks_uri).pathname}) whose sub is the account id, valid 10 minutes; the site is charged the login price.`);
+}
+</code></pre></section>
+</div>
+<h2>What you should see</h2><p>From the last CI run on the local stack (ids and secrets replaced by placeholders):</p><ol class="docs-transcript">
+<li><code>GET /.well-known/openid-configuration</code> → 200 <a href="/docs/api/discovery.html#get_well_known_openid_configuration" data-ref="dba:op/get_well_known_openid_configuration">reference</a></li>
+<li><code>GET /api/v1/audiences/hashbin.org</code> → 200 <a href="/docs/api/audiences.html#get_api_v1_audiences_name" data-ref="dba:op/get_api_v1_audiences_name">reference</a></li>
+<li><code>POST /oauth/token</code> → 400 <a href="/docs/api/audiences.html#post_oauth_token" data-ref="dba:op/post_oauth_token">reference</a></li>
+</ol>
+<pre class="docs-output"><code>01-discovery.http: 200
+02-client.http: 200
+Issuer https://devicebasedauth.org; ID tokens signed with ES256; PKCE S256
+[table] [{&quot;parameter&quot;:&quot;response_type&quot;,&quot;value&quot;:&quot;code&quot;},{&quot;parameter&quot;:&quot;client_id&quot;,&quot;value&quot;:&quot;hashbin.org&quot;},{&quot;parameter&quot;:&quot;redirect_uri&quot;,&quot;value&quot;:&quot;https://hashbin.org/auth/dba/callback&quot;},{&quot;parameter&quot;:&quot;scope&quot;,&quot;value&quot;:&quot;openid profile device&quot;},{&quot;parameter&quot;:&quot;state&quot;,&quot;value&quot;:&quot;example-state&quot;},{&quot;parameter&quot;:&quot;nonce&quot;,&quot;value&quot;:&quot;example-nonce&quot;},{&quot;parameter&quot;:&quot;code_challenge&quot;,&quot;value&quot;:&quot;SHA-256 of the verifier, 43 characters&quot;},{&quot;parameter&quot;:&quot;code_challenge_method&quot;,&quot;value&quot;:&quot;S256&quot;}]
+The site sends the browser to /oauth/authorize?…; after the person approves, the code comes back to https://hashbin.org/auth/dba/callback with state and iss.
+400 invalid_grant: Code is invalid or expired
+With a real code: an ES256 id_token (verify it against /.well-known/jwks.json) whose sub is the account id, valid 10 minutes; the site is charged the login price.</code></pre>
+<h2>In other languages</h2><p>Tested in CI; run them on your own machine.</p><ul>
+<li><a href="https://github.com/curtcox/device-based-auth/blob/main/docs/samples/firebase-oidc.mjs">firebase-oidc.mjs</a> (javascript): <code>DBA_SAMPLES_ONLY=firebase-oidc.mjs npm run test:samples</code></li>
+</ul>
+<h2>Uses</h2><ul><li><a href="/docs/api/discovery.html#get_well_known_openid_configuration" data-ref="dba:op/get_well_known_openid_configuration">GET /.well-known/openid-configuration</a> — OpenID Connect discovery document; also OAuth authorization-server metadata (RFC 8414) for MCP clients.</li><li><a href="/docs/api/audiences.html#get_api_v1_audiences_name" data-ref="dba:op/get_api_v1_audiences_name">GET /api/v1/audiences/{name}</a> — Audiences (relying parties): list, read, register (domain check, charges the audience price) and change.</li><li><a href="/docs/api/audiences.html#post_oauth_token" data-ref="dba:op/post_oauth_token">POST /oauth/token</a> — OpenID Connect token endpoint (authorization_code + PKCE S256; refresh_token).</li><li><a href="/docs/concepts/sign-in.html" data-ref="dba:concept/sign-in">Sign in with devicebasedauth.org</a> — A registered audience can sign its users in over OpenID Connect: the authorization code flow with PKCE, an ES256 ID token, and 15 µ$ charged to the site per sign-in.</li><li><a href="/docs/concepts/audience.html" data-ref="dba:concept/audience">Audience</a> — An audience is a site (a domain name) that credentials are issued for and that verifies them.</li></ul>
+<h2>Examples using this</h2><p class="muted">None yet.</p>
+</main>
+<footer class="site-footer"><div class="bar"><span>devicebasedauth.org</span><a href="/docs/">Docs</a><a href="/tools/">Developer tools</a><a href="/pricing.html">Pricing</a><a href="/app.html">Dashboard</a><a href="/openapi.json">OpenAPI</a><a href="/llms.txt">llms.txt</a><a href="/terms.html">Terms</a><a href="/privacy.html">Privacy</a><a href="/sitemap.html">Site map</a><a href="https://github.com/curtcox/device-based-auth">Source</a></div></footer>
+</body>
+</html>

@@ -87,7 +87,7 @@ Where each work item of [interactive_docs.md](interactive_docs.md) (§9) stands.
   can never rotate the runner's credential to a key it made. The harness keeps the renewed
   credential the same way. Kit v1.0.3 fixes a flaky redaction (base64url values starting or
   ending with `-` slipped past `\b`); the drift check prints the first differing line. Left for DBA:
-  Worker and Node verification, fleet enrollment tokens, address lists, OIDC sign-in. Notes on
+  Worker and Node verification, fleet enrollment tokens, address lists. Notes on
   those: verification does not fit Preview (transcripts redact the credential and status-list
   JWTs, so a signature or bit check cannot replay); only the owner or an API key may create an
   enrollment token, and its secret is shown once, so it would need a handoff that keeps the
@@ -119,3 +119,9 @@ Where each work item of [interactive_docs.md](interactive_docs.md) (§9) stands.
   since the harness refuses any call that matches no documented operation.
   **Left (sibling repos):** DX6 adoption, then DX7–DX9 content and the siblings' share
   of DX5 and DX10.
+- **OIDC sign-in (built):** `oidc-sign-in` (free) reads discovery and hashbin.org's registered
+  redirect URIs, builds the PKCE authorization request (RFC 7636's test verifier, so the output is
+  stable) and shows `/oauth/token` refusing an unknown code. Approving needs the person's session
+  on the consent page, so the flow stops there; `docs/samples/firebase-oidc.mjs` is linked for
+  the whole flow. New concept `dba:concept/sign-in`. Transcripts redact long base64url values,
+  so a step shows a PKCE challenge by its length.

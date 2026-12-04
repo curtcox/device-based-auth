@@ -1,0 +1,2 @@
+# why: Every OpenID Connect library starts here: the endpoints, the signing algorithm and what PKCE methods are accepted.
+GET {{sites.dba}}/.well-known/openid-configuration

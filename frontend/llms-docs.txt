@@ -120,7 +120,7 @@ Registering proves control of the domain with a `/.well-known/devicebasedauth.js
 
 uses: dba:op/get_api_v1_audiences, dba:op/post_api_v1_audiences
 see also: dba:concept/action, dba:concept/revocation
-used by: dba:example/discovery
+used by: dba:example/discovery, dba:example/oidc-sign-in
 
 ### Model broker (dba:concept/broker)
 
@@ -453,6 +453,24 @@ It carries `svc` (its purpose) and lives only as short-lived tokens. Because it 
 cannot sign requests or act beyond its read-only purpose.
 
 see also: dba:concept/joined-account
+
+### Sign in with devicebasedauth.org (dba:concept/sign-in)
+
+https://devicebasedauth.org/docs/concepts/sign-in.html
+
+A registered audience can sign its users in over OpenID Connect: the authorization code flow with PKCE, an ES256 ID token, and 15 µ$ charged to the site per sign-in.
+
+A site's `client_id` is its audience name, and the `redirect_uris` it registered are the only
+places a code is sent. The person approves on devicebasedauth.org, where the account's sign-in
+gates and the site's own `sign_in_gates` are asked first. The site exchanges the code within 60
+seconds at `/oauth/token` with its PKCE verifier and gets an ID token whose `sub` is the opaque
+account id (with `dev` and `cid` when a device signed in), valid for 10 minutes. The `login`
+price is charged to the site's owner, never to the person signing in. Owner-registered
+confidential clients (Firebase, for example) may use a client secret instead of PKCE.
+
+uses: dba:op/get_well_known_openid_configuration, dba:op/get_oauth_authorize, dba:op/post_oauth_token, dba:op/get_oauth_userinfo
+see also: dba:concept/audience, dba:concept/gate, dba:concept/microdollars
+used by: dba:example/oidc-sign-in
 
 ### Site event (dba:concept/site-event)
 
@@ -967,6 +985,64 @@ export async function run(ctx) {
 }
 ```
 
+### Sign in with devicebasedauth.org: what a site sets up (dba:example/oidc-sign-in)
+
+https://devicebasedauth.org/docs/examples/oidc-sign-in.html
+
+Read the OpenID Connect discovery document and a site's redirect URIs, build its PKCE authorization request, and see the token endpoint refuse a code it never issued. Signing a person in needs them in a browser, so this stops before consent; nothing is charged.
+
+Uses: dba:op/get_well_known_openid_configuration, dba:op/get_api_v1_audiences_name, dba:op/post_oauth_token, dba:concept/sign-in, dba:concept/audience. Spends at most 0 µ$.
+
+Step 1: discovery (http)
+
+```http
+# why: Every OpenID Connect library starts here: the endpoints, the signing algorithm and what PKCE methods are accepted.
+GET {{sites.dba}}/.well-known/openid-configuration
+```
+
+Step 2: client (http)
+
+```http
+# why: A site's client_id is its audience name; codes go only to the redirect URIs it registered.
+GET {{sites.dba}}/api/v1/audiences/hashbin.org
+```
+
+Step 3: authorize (javascript)
+
+```javascript
+// why: The verifier below is RFC 7636's published test value so the output stays the same; a site makes a random one for every sign-in and keeps it server-side.
+export async function run(ctx) {
+  const config = ctx.state.discovery;
+  ctx.log(`Issuer ${config.issuer}; ID tokens signed with ${config.id_token_signing_alg_values_supported.join(', ')}; PKCE ${config.code_challenge_methods_supported.join(', ')}`);
+  const verifier = 'dBjftJeZ4CVP-mJ92K9qO-ZZq9Z7lZUPcuXYZFzYSfo';
+  const digest = new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(verifier)));
+  const challenge = btoa(String.fromCharCode(...digest)).replaceAll('+', '-').replaceAll('/', '_').replaceAll('=', '');
+  const client = ctx.state.client;
+  const params = { response_type: 'code', client_id: client.name, redirect_uri: client.redirect_uris[0], scope: 'openid profile device', state: 'example-state', nonce: 'example-nonce', code_challenge: challenge, code_challenge_method: 'S256' };
+  // The challenge is shown by its length only: transcripts hide long base64url values.
+  ctx.show('table', Object.entries(params).map(([name, value]) => ({ parameter: name, value: name === 'code_challenge' ? `SHA-256 of the verifier, ${value.length} characters` : value })));
+  ctx.state.authorize = `${config.authorization_endpoint}?${new URLSearchParams(params)}`;
+  ctx.state.token = { client_id: client.name, redirect_uri: client.redirect_uris[0], code_verifier: verifier };
+  ctx.log(`The site sends the browser to ${new URL(config.authorization_endpoint).pathname}?…; after the person approves, the code comes back to ${params.redirect_uri} with state and iss.`);
+}
+```
+
+Step 4: token (javascript)
+
+```javascript
+// why: Codes are signed, single-use and live 60 seconds, so a made-up one is refused; with a real one the answer holds id_token and access_token.
+export async function run(ctx) {
+  const response = await ctx.fetch(ctx.state.discovery.token_endpoint, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+    body: new URLSearchParams({ grant_type: 'authorization_code', code: 'dbac_not-a-real-code', ...ctx.state.token }).toString()
+  });
+  const answer = await response.json();
+  ctx.log(`${response.status} ${answer.error}: ${answer.error_description}`);
+  ctx.log(`With a real code: an ES256 id_token (verify it against ${new URL(ctx.state.discovery.jwks_uri).pathname}) whose sub is the account id, valid 10 minutes; the site is charged the login price.`);
+}
+```
+
 ### Price a call first, then make it (dba:example/quote-and-token)
 
 https://devicebasedauth.org/docs/examples/quote-and-token.html
@@ -1228,6 +1304,7 @@ export async function run(ctx) {
 - dba:concept/resource: Resource https://devicebasedauth.org/docs/concepts/resource.html
 - dba:concept/revocation: Revocation https://devicebasedauth.org/docs/concepts/revocation.html
 - dba:concept/service-credential: Service credential https://devicebasedauth.org/docs/concepts/service-credential.html
+- dba:concept/sign-in: Sign in with devicebasedauth.org https://devicebasedauth.org/docs/concepts/sign-in.html
 - dba:concept/site-event: Site event https://devicebasedauth.org/docs/concepts/site-event.html
 - dba:concept/status-list: Status list https://devicebasedauth.org/docs/concepts/status-list.html
 - dba:concept/trust-policy: Trust policy https://devicebasedauth.org/docs/concepts/trust-policy.html
@@ -1257,6 +1334,7 @@ export async function run(ctx) {
 - dba:example/list-credentials: List your active credentials https://devicebasedauth.org/docs/examples/list-credentials.html
 - dba:example/mcp-tools: MCP tools: what an AI client sees https://devicebasedauth.org/docs/examples/mcp-tools.html
 - dba:example/net-grants: Network grants: allowed addresses and round-trip time https://devicebasedauth.org/docs/examples/net-grants.html
+- dba:example/oidc-sign-in: Sign in with devicebasedauth.org: what a site sets up https://devicebasedauth.org/docs/examples/oidc-sign-in.html
 - dba:example/quote-and-token: Price a call first, then make it https://devicebasedauth.org/docs/examples/quote-and-token.html
 - dba:example/quote-table: Price operations before you call them https://devicebasedauth.org/docs/examples/quote-table.html
 - dba:example/renewal: Renew a credential before it expires https://devicebasedauth.org/docs/examples/renewal.html
