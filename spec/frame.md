@@ -270,6 +270,16 @@ browser tests run the embedding code published on the "Static web apps" docs pag
 
 ## 12. Versions
 
+Release 1.3 adds one exception to the self-origin/action prohibition in §5, §6 and §10:
+`dba:circles:read` for audience `devicebasedauth.org`, exactly one `gate_[A-Za-z0-9]{8,64}`
+resource and only `limits.spend_usd_per_month` from zero to $0.01. It permits only the
+canonical `GET /api/v1/circles/<that gate>/policy`, without query, fragment, body or streaming;
+only `Accept: application/json` may be supplied. Every other DBA path/action remains refused.
+The server enforces the matching grant's monthly read-fee cap atomically on the credential
+record, across concurrent calls/restarts, resetting at the UTC month boundary. Read fees count
+even when the subsequent policy lookup fails; enrollment fees are separate. Old releases remain
+immutable. This exposes aggregate policy only; neither a private roster nor action authority.
+
 A change that an existing embedder could notice is a new major (`/frame/v2/`), served alongside
 v1. v1 releases are immutable. `ready.release` names the exact release.
 

@@ -41,6 +41,12 @@ still apply. A due projected change is no longer pending. A snapshot never autho
 future service bindings must re-check current policy and separately authorize each operation.
 It does not close account-wide credential/recovery/unlinking bypasses by itself.
 
+Frame release 1.3 can request this one exact-gate read, with a one-cent maximum monthly read
+fee cap enforced by the server on the device credential. Concurrent reads cannot exceed the
+matching grant's cap; unrelated resource grants cannot supply a larger allowance. A restart
+preserves spend; the UTC month boundary resets it. A refused lookup can still incur its read fee.
+This cap covers policy-read fees only, separately from enrollment and action-authorization fees.
+
 ## Changes
 
 The signed-in protected person may propose one change at a time. Changes carry the current

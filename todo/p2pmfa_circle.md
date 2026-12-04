@@ -52,6 +52,11 @@ owner-run staged test. No independent security review is claimed by this plan.
 
 ## Decisions and progress (2026-12-02)
 
+- App-verification prerequisite (2026-12-03): immutable frame 1.3 permits one exact-circle
+  aggregate policy GET with a server-enforced monthly read-fee cap up to one cent. All other
+  self-origin destinations/actions stay refused. Real SDK/frame, concurrency, restart and UTC
+  month-boundary tests cover the exception on `codex/p2pmfa-frame-circle-policy`. Not deployed.
+
 - Aggregate-policy prerequisite (2026-12-03): `GET /circles/:id/policy` and the narrow
   `circles:read` scope expose effective server-time policy, aggregate authority/disclosure
   counts and pending change timing. Exact-gate device resources, account isolation, private

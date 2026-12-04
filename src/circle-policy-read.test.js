@@ -2,6 +2,7 @@ import { beforeEach, afterEach, expect, it } from 'vitest';
 import { call, settle, testEnv, newDevice, enroll, meter } from '../test-utils/env.js';
 import { asDevice } from '../test-utils/signup.js';
 import { OPERATIONS } from './utils/cost-policy.js';
+import { price } from './utils/pricing.js';
 
 let env, t;
 const realNow = Date.now, DAY = 86400000;
@@ -125,4 +126,26 @@ it('reports immediate strengthening without guessing unavailable pending state',
   expect((await as('GET', path)).body.code).toBe('circle_policy_unavailable');
   await storage.delete(`circle-change:${changed}`);
   expect((await as('GET', path)).status).toBe(409);
+});
+
+it('atomically caps concurrent device policy reads without spending an unrelated grant budget', async () => {
+  t = Date.UTC(new Date(t).getUTCFullYear(), new Date(t).getUTCMonth() + 1, 1) - 30000;
+  const id = await ready(), device = await newDevice();
+  const cap = price('read') / 1e6;
+  const { approve } = await enroll(env, 'alice', device, { aud: ['devicebasedauth.org'], grants: [
+    { actions: ['dba:circles:read'], resources: [id], limits: { spend_usd_per_month: cap } },
+    { actions: ['dba:circles:read'], resources: ['gate_unrelated'], limits: { spend_usd_per_month: 1 } },
+  ] });
+  expect(approve.status).toBe(200);
+  const as = asDevice(env, device, approve.body.credential), counts = meter(env);
+  const results = await Promise.all([as('GET', `/api/v1/circles/${id}/policy`), as('GET', `/api/v1/circles/${id}/policy`)]);
+  expect(results.map(r => r.status).sort()).toEqual([200, 402]);
+  expect(results.find(r => r.status === 402).body.code).toBe('credential_budget_reached');
+  expect(counts.read().rowWrites).toBeLessThanOrEqual(2 * OPERATIONS.read.rowWrites);
+  expect((await as('GET', `/api/v1/circles/${id}/policy`)).status).toBe(402);
+  // A new UTC month restores the grant's read allowance; a restart does not reset it.
+  env.ACCOUNTS.restart('alice');
+  expect((await as('GET', `/api/v1/circles/${id}/policy`)).status).toBe(402);
+  t = Date.UTC(new Date(t).getUTCFullYear(), new Date(t).getUTCMonth() + 1, 1);
+  expect((await as('GET', `/api/v1/circles/${id}/policy`)).status).toBe(200);
 });

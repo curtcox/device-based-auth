@@ -1,0 +1,17 @@
+:root { color-scheme: light dark; --fg: #1b1f24; --muted: #5b6573; --bg: #ffffff; --accent: #1f5fbf; --warn-bg: #fff4d6; --warn-fg: #5a4300; --border: #d0d7de; }
+@media (prefers-color-scheme: dark) { :root { --fg: #e6edf3; --muted: #9aa5b1; --bg: #0d1117; --accent: #4c8dff; --warn-bg: #3a2f0b; --warn-fg: #f5dc8a; --border: #30363d; } }
+* { box-sizing: border-box; }
+html, body { margin: 0; background: var(--bg); color: var(--fg); font: 15px/1.45 system-ui, -apple-system, "Segoe UI", sans-serif; }
+/* min-width keeps the measured height sensible while the embedder still hides the iframe. */
+main { padding: 14px 16px; max-width: 560px; min-width: 280px; }
+main[hidden] { display: none; }
+h1 { font-size: 1.1rem; margin: 0 0 8px; }
+p, ul { margin: 0 0 10px; }
+ul { padding-left: 20px; }
+.origin { font-size: 1.05rem; overflow-wrap: anywhere; }
+.mono { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; overflow-wrap: anywhere; }
+.muted { color: var(--muted); font-size: 0.9rem; }
+.warn, .note { background: var(--warn-bg); color: var(--warn-fg); border-radius: 6px; padding: 8px 10px; }
+.actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; }
+button { min-height: 44px; padding: 8px 16px; border-radius: 6px; border: 1px solid var(--accent); background: var(--accent); color: #fff; font: inherit; cursor: pointer; }
+button.secondary { background: transparent; color: var(--accent); }

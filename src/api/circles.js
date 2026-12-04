@@ -4,6 +4,19 @@ import { verifyToken } from '../auth/tokens.js';
 import { assert, readJson } from '../utils/errors.js';
 import { rpc } from '../utils/rpc.js';
 import { circleGatesAvailable } from '../durable-objects/circle-gates.js';
+import { evaluateGrants } from '../../packages/verify/src/grants.js';
+
+/** A complete matching device grant governs the cap on aggregate-policy read fees. */
+export function circleReadBudget(auth, id) {
+  if (!auth.device?.dba || canAccess(auth, SESSION)) return undefined;
+  const grants = auth.device.payload.grants;
+  const result = evaluateGrants(grants, { action: 'dba:circles:read', resource: id, now: Math.floor(Date.now() / 1000),
+    location: auth.device.location, online: true, attestation: auth.device.payload.device?.attestation });
+  const usable = result.results.flatMap((r, i) => r.ok && !r.online?.uses && !r.online?.step_up && !r.online?.gates && !r.online?.gate_policy ? [grants[i]] : []);
+  assert(usable.length, 'insufficient_scope', 'Credential does not allow this circle policy', 403);
+  if (usable.some(g => g.limits?.spend_usd_per_month === undefined)) return undefined;
+  return { cid: auth.device.payload.cid, limit_microdollars: Math.round(Math.max(...usable.map(g => g.limits.spend_usd_per_month)) * 1e6) };
+}
 
 export const CIRCLE_ROUTES = [
   { method: 'GET', path: '/api/v1/circles/:id/policy', access: 'circles:read', resource: 'id', noStore: true, handler: 'circles' },

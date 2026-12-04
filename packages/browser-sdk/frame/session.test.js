@@ -74,6 +74,21 @@ const secrets = f => {
   return { text, jws: /eyJ[\w-]+\.eyJ[\w-]+\.[\w-]+/.test(text) };
 };
 
+it('reads only aggregate circle policy through a real SDK credential without leaking secrets', async () => {
+  const made = await call(env, 'POST', '/api/v1/gates', { auth: 'alice', body: { kind: 'circle', label: 'Private family', n: 1, min_wait_s: 30 } });
+  const gate = made.body.id, f = frame();
+  await connectAndApprove(f, [{ audience: 'devicebasedauth.org', actions: ['dba:circles:read'], resources: [gate], limits: { spend_usd_per_month: 0.01 } }]);
+  await f.send({ type: 'request', id: 'policy', method: 'GET', url: `${ORIGIN}/api/v1/circles/${gate}/policy` });
+  expect(f.last('head')).toMatchObject({ status: 200, headers: { 'cache-control': 'no-store' } });
+  const body = JSON.parse(new TextDecoder().decode(f.last('chunk').bytes));
+  expect(body).toMatchObject({ account: 'alice', gate: { id: gate, n: 1, min_wait_s: 30 } });
+  expect(JSON.stringify(body)).not.toContain('Private family');
+  expect(secrets(f).jws).toBe(false);
+  await f.send({ type: 'request', id: 'roster', method: 'GET', url: `${ORIGIN}/api/v1/circles/${gate}` });
+  expect(f.last('error')).toMatchObject({ id: 'roster', code: 'forbidden_destination' });
+  f.session.close();
+});
+
 describe('manifest connect (frame v1.1, B11 J5)', () => {
   it('binds one manifest to the actual embedder and retains its app budget in the frame', async () => {
     const f = frame();

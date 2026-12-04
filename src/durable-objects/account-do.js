@@ -203,9 +203,19 @@ export class AccountDO {
 
   async op_deposit({ id, amount, kind }, now) { return this.tx(tx => deposit(tx, { id, amount, kind }, now)); }
 
-  async op_charge({ id, kind, amount, aggregate, detail }, now) {
+  async op_charge({ id, kind, amount, aggregate, detail, circle_read_budget }, now) {
     return this.tx(async tx => {
+      let cred, spent = 0;
+      const month = new Date(now).toISOString().slice(0, 7);
+      if (circle_read_budget) {
+        assert(kind === 'read' && aggregate === true && Number.isSafeInteger(circle_read_budget.limit_microdollars) && circle_read_budget.limit_microdollars >= 0, 'invalid_budget', 'Invalid circle read budget');
+        cred = await tx.get(`cred:${circle_read_budget.cid}`);
+        assert(cred && !cred.revoked_at && cred.exp * 1000 > now, 'revoked', 'Credential is no longer active', 401);
+        spent = cred.circle_read_spend?.month === month ? cred.circle_read_spend.microdollars : 0;
+        assert(spent + amount <= circle_read_budget.limit_microdollars, 'credential_budget_reached', 'This device has reached its circle policy read limit for this month', 402);
+      }
       const paid = await charge(tx, { id, kind, amount, aggregate, detail }, now);
+      if (cred) await tx.put(`cred:${cred.cid}`, { ...cred, circle_read_spend: { month, microdollars: spent + paid.charged } });
       // A charge of its own (an audience change) leaves ledger and receipt rows to age out.
       if (!aggregate && !paid.duplicate) await scheduleCompaction(tx, now);
       return paid;
