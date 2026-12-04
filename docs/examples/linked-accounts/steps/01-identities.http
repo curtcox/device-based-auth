@@ -1,0 +1,2 @@
+# why: Each linked account by provider and its stable id there; linking happens on the dashboard after signing in to that provider.
+GET {{sites.dba}}/api/v1/identities

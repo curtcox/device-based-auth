@@ -149,3 +149,10 @@ Where each work item of [interactive_docs.md](interactive_docs.md) (§9) stands.
   With these, `frontend/llms-docs.txt` passed its 160 KiB limit, so its index of every entry is now
   `frontend/llms-docs-index.txt` (the kit's `llmsDocsIndex`, chosen with
   `llmsDocs.index: { path, url }` in the site config; a site without it keeps one file).
+- **Site config and linked accounts (built):** `site-config` (free) reads health, the public
+  configuration, `/.well-known/dba-site.json` and the device CA (`dba-ca.pem`, shown by its
+  certificate count); it leaves the price list to `quote-table`. `linked-accounts` reads linked
+  identities, memberships and the sign-in gate settings (three 9 µ$ reads). Not built: an
+  "agent inbox" of gate requests and group invites, since only the owner or a device holding
+  `dba:approvals:answer` may list them and the runner never holds that action. Preview replays a text response (the PEM)
+  as redacted JSON, so a step should print only what survives: a count, not a length or a type.

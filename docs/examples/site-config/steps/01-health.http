@@ -1,0 +1,2 @@
+# why: A monitor's first check: the environment and the deployed commit, so you can tell which version answered.
+GET {{sites.dba}}/health

@@ -1,0 +1,2 @@
+# why: What the dashboard and the SDK read at start: who signs credentials (issuer), the audience devicebasedauth.org's own credentials name, and where status lists are served.
+GET {{sites.dba}}/api/public/config

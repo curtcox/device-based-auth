@@ -1,0 +1,2 @@
+# why: Organisations, teams and groups the linked accounts belong to; grants and gates can name them.
+GET {{sites.dba}}/api/v1/memberships

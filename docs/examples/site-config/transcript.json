@@ -1,0 +1,407 @@
+{
+ "format": "dba-docs-transcript/1",
+ "example": "dba:example/site-config",
+ "recorded_on": "local stack",
+ "dba": {
+  "thumbprint": "<secret>",
+  "credential": "<signed-jwt>",
+  "payload": {
+   "iss": "https://devicebasedauth.org",
+   "sub": "dev_EXAMPLE0001",
+   "acct": "acct_EXAMPLE0001",
+   "aud": [
+    "devicebasedauth.org"
+   ],
+   "cid": "crd_EXAMPLE0001",
+   "jti": "crd_EXAMPLE0001.1",
+   "iat": 1800000000,
+   "nbf": 1800000000,
+   "exp": 1800000000,
+   "cnf": {
+    "jkt": "<secret>"
+   },
+   "device": {
+    "name": "devicebasedauth.org docs runner",
+    "kind": "server",
+    "key_protection": "webcrypto-nonextractable"
+   },
+   "grants": [
+    {
+     "actions": [
+      "dba:credentials:read"
+     ]
+    }
+   ],
+   "status": {
+    "status_list": {
+     "idx": 0,
+     "uri": "https://devicebasedauth.org/status/v1/lists/0"
+    }
+   },
+   "ver": 1
+  }
+ },
+ "calls": [
+  {
+   "step": "01-health.http",
+   "method": "GET",
+   "url": "https://devicebasedauth.org/health",
+   "operation": "dba:op/get_health",
+   "status": 200,
+   "quoted": null,
+   "charged": 0,
+   "response": {
+    "status": 200,
+    "body": {
+     "status": "ok",
+     "environment": "local",
+     "git_sha": "local",
+     "cost_microdollars": 0
+    }
+   }
+  },
+  {
+   "step": "02-config.http",
+   "method": "GET",
+   "url": "https://devicebasedauth.org/api/public/config",
+   "operation": "dba:op/get_api_public_config",
+   "status": 200,
+   "quoted": null,
+   "charged": 0,
+   "response": {
+    "status": 200,
+    "body": {
+     "local": true,
+     "environment": "local",
+     "issuer": "https://devicebasedauth.org",
+     "audience": "devicebasedauth.org",
+     "app_origin": "https://devicebasedauth.org",
+     "status_origin": "https://devicebasedauth.org/status",
+     "clerk_publishable_key": null,
+     "prices": {
+      "issue": 89,
+      "renew": 25,
+      "decision": 15,
+      "read": 9,
+      "joined_read": 14,
+      "event_token": 10,
+      "event_receipt": 10,
+      "provider_event": 17,
+      "provider_token": 20,
+      "provider_proxy": 20,
+      "provider_proxy_mib": 5,
+      "provider_watch": 362,
+      "provider_watch_event": 20,
+      "directory_sync": 40,
+      "directory_fact": 25,
+      "app_budget_check": 30,
+      "token": 9,
+      "login": 15,
+      "audience": 100,
+      "gate": 22,
+      "gate_webhook": 23,
+      "gate_vendor": 30,
+      "confirm": 14,
+      "notice": 200,
+      "address_list": 242,
+      "address_list_day": 15,
+      "trust_change": 100,
+      "link_token": 20,
+      "workload_exchange": 100,
+      "group_invite": 30,
+      "identity_exchange": 20,
+      "gateway_call": 20,
+      "broker_fee": 20,
+      "provenance_sign": 10,
+      "operator_tokens": 15,
+      "operator_media": 4,
+      "moderation": 10
+     },
+     "price_table": [
+      {
+       "op": "issue",
+       "price_microdollars": 89,
+       "worst_case_cost_microdollars": 54,
+       "floor_microdollars": 89
+      },
+      {
+       "op": "renew",
+       "price_microdollars": 25,
+       "worst_case_cost_microdollars": 14,
+       "floor_microdollars": 23
+      },
+      {
+       "op": "decision",
+       "price_microdollars": 15,
+       "worst_case_cost_microdollars": 9,
+       "floor_microdollars": 15
+      },
+      {
+       "op": "event_token",
+       "price_microdollars": 10,
+       "worst_case_cost_microdollars": 6,
+       "floor_microdollars": 10
+      },
+      {
+       "op": "event_receipt",
+       "price_microdollars": 10,
+       "worst_case_cost_microdollars": 6,
+       "floor_microdollars": 10
+      },
+      {
+       "op": "joined_read",
+       "price_microdollars": 14,
+       "worst_case_cost_microdollars": 8,
+       "floor_microdollars": 14
+      },
+      {
+       "op": "app_budget_check",
+       "price_microdollars": 30,
+       "worst_case_cost_microdollars": 18,
+       "floor_microdollars": 30
+      },
+      {
+       "op": "read",
+       "price_microdollars": 9,
+       "worst_case_cost_microdollars": 5,
+       "floor_microdollars": 9
+      },
+      {
+       "op": "token",
+       "price_microdollars": 9,
+       "worst_case_cost_microdollars": 5,
+       "floor_microdollars": 9
+      },
+      {
+       "op": "login",
+       "price_microdollars": 15,
+       "worst_case_cost_microdollars": 9,
+       "floor_microdollars": 15
+      },
+      {
+       "op": "gate",
+       "price_microdollars": 22,
+       "worst_case_cost_microdollars": 13,
+       "floor_microdollars": 22
+      },
+      {
+       "op": "gate_webhook",
+       "price_microdollars": 23,
+       "worst_case_cost_microdollars": 14,
+       "floor_microdollars": 23
+      },
+      {
+       "op": "gate_vendor",
+       "price_microdollars": 30,
+       "worst_case_cost_microdollars": 18,
+       "floor_microdollars": 30
+      },
+      {
+       "op": "group_invite",
+       "price_microdollars": 30,
+       "worst_case_cost_microdollars": 18,
+       "floor_microdollars": 30
+      },
+      {
+       "op": "confirm",
+       "price_microdollars": 14,
+       "worst_case_cost_microdollars": 8,
+       "floor_microdollars": 14
+      },
+      {
+       "op": "notice",
+       "price_microdollars": 200,
+       "worst_case_cost_microdollars": 117,
+       "floor_microdollars": 191
+      },
+      {
+       "op": "address_list",
+       "price_microdollars": 242,
+       "worst_case_cost_microdollars": 148,
+       "floor_microdollars": 242
+      },
+      {
+       "op": "address_list_day",
+       "price_microdollars": 15,
+       "worst_case_cost_microdollars": 9,
+       "floor_microdollars": 15
+      },
+      {
+       "op": "audience",
+       "price_microdollars": 100,
+       "worst_case_cost_microdollars": 20,
+       "floor_microdollars": 33
+      },
+      {
+       "op": "trust_change",
+       "price_microdollars": 100,
+       "worst_case_cost_microdollars": 29,
+       "floor_microdollars": 48
+      },
+      {
+       "op": "link_token",
+       "price_microdollars": 20,
+       "worst_case_cost_microdollars": 8,
+       "floor_microdollars": 14
+      },
+      {
+       "op": "provider_event",
+       "price_microdollars": 17,
+       "worst_case_cost_microdollars": 10,
+       "floor_microdollars": 17
+      },
+      {
+       "op": "provider_watch_event",
+       "price_microdollars": 20,
+       "worst_case_cost_microdollars": 12,
+       "floor_microdollars": 20
+      },
+      {
+       "op": "directory_sync",
+       "price_microdollars": 40,
+       "worst_case_cost_microdollars": 24,
+       "floor_microdollars": 40
+      },
+      {
+       "op": "directory_fact",
+       "price_microdollars": 25,
+       "worst_case_cost_microdollars": 15,
+       "floor_microdollars": 25
+      },
+      {
+       "op": "identity_exchange",
+       "price_microdollars": 20,
+       "worst_case_cost_microdollars": 7,
+       "floor_microdollars": 12
+      },
+      {
+       "op": "gateway_call",
+       "price_microdollars": 20,
+       "worst_case_cost_microdollars": 9,
+       "floor_microdollars": 15
+      },
+      {
+       "op": "broker_fee",
+       "price_microdollars": 20,
+       "worst_case_cost_microdollars": 12,
+       "floor_microdollars": 20
+      },
+      {
+       "op": "provenance_sign",
+       "price_microdollars": 10,
+       "worst_case_cost_microdollars": 5,
+       "floor_microdollars": 9
+      },
+      {
+       "op": "provider_token",
+       "price_microdollars": 20,
+       "worst_case_cost_microdollars": 9,
+       "floor_microdollars": 15
+      },
+      {
+       "op": "provider_proxy",
+       "price_microdollars": 20,
+       "worst_case_cost_microdollars": 9,
+       "floor_microdollars": 15
+      },
+      {
+       "op": "provider_watch",
+       "price_microdollars": 362,
+       "worst_case_cost_microdollars": 222,
+       "floor_microdollars": 362
+      },
+      {
+       "op": "provider_proxy_mib",
+       "price_microdollars": 5,
+       "worst_case_cost_microdollars": 1,
+       "floor_microdollars": 2
+      },
+      {
+       "op": "operator_tokens",
+       "price_microdollars": 15,
+       "worst_case_cost_microdollars": 9,
+       "floor_microdollars": 15
+      },
+      {
+       "op": "operator_media",
+       "price_microdollars": 4,
+       "worst_case_cost_microdollars": 2,
+       "floor_microdollars": 4
+      },
+      {
+       "op": "moderation",
+       "price_microdollars": 10,
+       "worst_case_cost_microdollars": 6,
+       "floor_microdollars": 10
+      },
+      {
+       "op": "workload_exchange",
+       "price_microdollars": 100,
+       "worst_case_cost_microdollars": 57,
+       "floor_microdollars": 93
+      }
+     ],
+     "minimum_deposit_cents": 500,
+     "push_public_key": "<secret>",
+     "security_email": false,
+     "cost_microdollars": 0
+    }
+   }
+  },
+  {
+   "step": "03-site.http",
+   "method": "GET",
+   "url": "https://devicebasedauth.org/.well-known/dba-site.json",
+   "operation": "dba:op/get_well_known_dba_site_json",
+   "status": 200,
+   "quoted": null,
+   "charged": 0,
+   "response": {
+    "status": 200,
+    "body": {
+     "service_tokens": [],
+     "name": "devicebasedauth.org",
+     "namespace": "dba",
+     "origin": "https://devicebasedauth.org",
+     "openapi_url": "https://devicebasedauth.org/openapi.json",
+     "llms_url": "https://devicebasedauth.org/llms.txt",
+     "mcp_url": "https://devicebasedauth.org/mcp",
+     "summary_url": "https://devicebasedauth.org/api/v1/account",
+     "link_url": "https://devicebasedauth.org/app.html#sites",
+     "deposit_url": "https://devicebasedauth.org/app.html#billing",
+     "events_jwks_url": "https://devicebasedauth.org/.well-known/jwks.json",
+     "github": {
+      "app_slug": null,
+      "install_url": null,
+      "oidc_audience": "https://devicebasedauth.org",
+      "actions_repo": "curtcox/dba-actions"
+     },
+     "cost_microdollars": 0
+    }
+   }
+  },
+  {
+   "step": "05-ca.js",
+   "method": "GET",
+   "url": "https://devicebasedauth.org/.well-known/dba-ca.pem",
+   "operation": "dba:op/get_well_known_dba_ca_pem",
+   "status": 200,
+   "quoted": null,
+   "charged": 0,
+   "response": {
+    "status": 200,
+    "body": "-----BEGIN CERTIFICATE-----\nMIIB6DCCAY2gAwIBAgIQAaV9+zwQ2gyFaFKdhMtxZDAKBggqhkjOPQQDAjBSMRww\n<secret>\n<secret>\n<secret>\n<secret>\n<secret>/uyCPqE1v\nbX3YgD/<secret>/qxvR5taNF\nMEMwEgYDVR0TAQH/BAgwBgEB/wIBADAOBgNVHQ8BAf8EBAMCAQYwHQYDVR0OBBYE\nFKV9+<secret>\nPqehTegBFiBruq6qouKv9ag2MSv2aDA2mgIhAO6aM/tl73hDCz2gWQsBcnCJlHtP\njYKXX7n3eCPIeClH\n-----END CERTIFICATE-----\n"
+   }
+  }
+ ],
+ "output": [
+  "01-health.http: 200",
+  "02-config.http: 200",
+  "03-site.http: 200",
+  "ok on local, commit local",
+  "[table] [{\"field\":\"issuer\",\"value\":\"https://devicebasedauth.org\"},{\"field\":\"audience\",\"value\":\"devicebasedauth.org\"},{\"field\":\"status lists\",\"value\":\"https://devicebasedauth.org/status\"}]",
+  "[table] [{\"key\":\"openapi_url\",\"url\":\"https://devicebasedauth.org/openapi.json\"},{\"key\":\"llms_url\",\"url\":\"https://devicebasedauth.org/llms.txt\"},{\"key\":\"mcp_url\",\"url\":\"https://devicebasedauth.org/mcp\"},{\"key\":\"link_url\",\"url\":\"https://devicebasedauth.org/app.html#sites\"},{\"key\":\"deposit_url\",\"url\":\"https://devicebasedauth.org/app.html#billing\"},{\"key\":\"events_jwks_url\",\"url\":\"https://devicebasedauth.org/.well-known/jwks.json\"}]",
+  "200: 1 PEM certificate(s); save the file and add it to the client's trust store."
+ ],
+ "spent_microdollars": 0
+}

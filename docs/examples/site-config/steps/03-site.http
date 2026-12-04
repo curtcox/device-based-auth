@@ -1,0 +1,2 @@
+# why: The site description every one of the four sites publishes: where its API description, MCP server and dashboard pages are.
+GET {{sites.dba}}/.well-known/dba-site.json

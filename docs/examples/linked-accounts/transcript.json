@@ -1,0 +1,106 @@
+{
+ "format": "dba-docs-transcript/1",
+ "example": "dba:example/linked-accounts",
+ "recorded_on": "local stack",
+ "dba": {
+  "thumbprint": "<secret>",
+  "credential": "<signed-jwt>",
+  "payload": {
+   "iss": "https://devicebasedauth.org",
+   "sub": "dev_EXAMPLE0001",
+   "acct": "acct_EXAMPLE0001",
+   "aud": [
+    "devicebasedauth.org"
+   ],
+   "cid": "crd_EXAMPLE0001",
+   "jti": "crd_EXAMPLE0001.1",
+   "iat": 1800000000,
+   "nbf": 1800000000,
+   "exp": 1800000000,
+   "cnf": {
+    "jkt": "<secret>"
+   },
+   "device": {
+    "name": "devicebasedauth.org docs runner",
+    "kind": "server",
+    "key_protection": "webcrypto-nonextractable"
+   },
+   "grants": [
+    {
+     "actions": [
+      "dba:identity:read",
+      "dba:gates:read"
+     ]
+    }
+   ],
+   "status": {
+    "status_list": {
+     "idx": 0,
+     "uri": "https://devicebasedauth.org/status/v1/lists/0"
+    }
+   },
+   "ver": 1
+  }
+ },
+ "calls": [
+  {
+   "step": "01-identities.http",
+   "method": "GET",
+   "url": "https://devicebasedauth.org/api/v1/identities",
+   "operation": "dba:op/get_api_v1_identities",
+   "status": 200,
+   "quoted": null,
+   "charged": 9,
+   "response": {
+    "status": 200,
+    "body": {
+     "items": [],
+     "cost_microdollars": 9
+    }
+   }
+  },
+  {
+   "step": "02-memberships.http",
+   "method": "GET",
+   "url": "https://devicebasedauth.org/api/v1/memberships",
+   "operation": "dba:op/get_api_v1_memberships",
+   "status": 200,
+   "quoted": null,
+   "charged": 9,
+   "response": {
+    "status": 200,
+    "body": {
+     "items": [],
+     "cost_microdollars": 9
+    }
+   }
+  },
+  {
+   "step": "03-sign-in-gates.http",
+   "method": "GET",
+   "url": "https://devicebasedauth.org/api/v1/settings/sign-in-gates",
+   "operation": "dba:op/get_api_v1_settings_sign_in_gates",
+   "status": 200,
+   "quoted": null,
+   "charged": 9,
+   "response": {
+    "status": 200,
+    "body": {
+     "default": null,
+     "audiences": {},
+     "dashboard": null,
+     "cost_microdollars": 9
+    }
+   }
+  }
+ ],
+ "output": [
+  "01-identities.http: 200",
+  "02-memberships.http: 200",
+  "03-sign-in-gates.http: 200",
+  "No linked accounts: sign in with GitHub, Google, Microsoft, Claude or ChatGPT on the dashboard to link one.",
+  "0 memberships from linked accounts.",
+  "Sign-in gates: default none, dashboard none, 0 audiences with their own."
+ ],
+ "spent_microdollars": 27
+}

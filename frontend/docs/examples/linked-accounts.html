@@ -1,0 +1,59 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Linked sign-in accounts, memberships and sign-in gates — devicebasedauth.org</title>
+<meta name="description" content="Read the outside accounts linked to this one (GitHub, Google, Microsoft, Claude, ChatGPT), the organisations and groups they make you a member of, and the gates that guard signing in to the dashboard and to each audience. Three 9 µ$ reads.">
+<meta name="dba-docs-id" content="dba:example/linked-accounts">
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="/css/site.css">
+<link rel="stylesheet" href="/docs-kit/kit.css">
+<script type="module" src="/js/docs.js"></script>
+</head>
+<body>
+<a class="skip-link" href="#main">Skip to content</a>
+<header class="site-header"><div class="bar"><a class="brand" href="/"><img src="/favicon.svg" alt="" width="26" height="26">devicebasedauth.org</a><nav class="site-nav" aria-label="Site"><a href="/docs/" aria-current="page">Docs</a><a href="/tools/">Tools</a><a href="/pricing.html">Pricing</a><a class="button small" href="/app.html">Dashboard</a></nav></div></header>
+<main id="main" class="docs-kit docs-example" data-path="/docs/examples/linked-accounts.html">
+<p class="docs-crumbs"><a href="/docs/">Docs</a> › <a href="/docs/api/">API reference</a> · <a href="/docs/concepts/">Concepts</a> · <a href="/docs/examples/">Examples</a></p>
+<h1>Linked sign-in accounts, memberships and sign-in gates</h1>
+<p class="lead">Read the outside accounts linked to this one (GitHub, Google, Microsoft, Claude, ChatGPT), the organisations and groups they make you a member of, and the gates that guard signing in to the dashboard and to each audience. Three 9 µ$ reads.</p>
+<dl class="docs-facts"><dt>Sites</dt><dd>dba</dd><dt>Costs at most</dt><dd>50 µ$ ($0.000050), each billable call priced and confirmed first</dd><dt>You need</dt><dd><ul><li>A dba account</li><li>Credit on dba (at least this example&#39;s cost)</li></ul></dd><dt>Leaves behind</dt><dd>Nothing</dd></dl>
+<div class="docs-runner" data-example="dba:example/linked-accounts" data-bundle="/docs/examples/linked-accounts.json">
+<section class="docs-cell" data-cell="0"><h2>1. identities</h2><p class="docs-why">Each linked account by provider and its stable id there; linking happens on the dashboard after signing in to that provider.</p><pre data-language="http"><code># why: Each linked account by provider and its stable id there; linking happens on the dashboard after signing in to that provider.
+GET {{sites.dba}}/api/v1/identities
+</code></pre></section>
+<section class="docs-cell" data-cell="1"><h2>2. memberships</h2><p class="docs-why">Organisations, teams and groups the linked accounts belong to; grants and gates can name them.</p><pre data-language="http"><code># why: Organisations, teams and groups the linked accounts belong to; grants and gates can name them.
+GET {{sites.dba}}/api/v1/memberships
+</code></pre></section>
+<section class="docs-cell" data-cell="2"><h2>3. sign in gates</h2><p class="docs-why">Gates that must pass before signing in: a default, one per audience, and one for the dashboard itself.</p><pre data-language="http"><code># why: Gates that must pass before signing in: a default, one per audience, and one for the dashboard itself.
+GET {{sites.dba}}/api/v1/settings/sign-in-gates
+</code></pre></section>
+<section class="docs-cell" data-cell="3"><h2>4. summary</h2><p class="docs-why">An empty account shows the shape; on yours, each linked account and gate appears here.</p><pre data-language="javascript"><code>// why: An empty account shows the shape; on yours, each linked account and gate appears here.
+export async function run(ctx) {
+  const { identities, memberships, signInGates } = ctx.state;
+  if (identities.items.length) ctx.show(&#39;table&#39;, identities.items.map(i =&gt; ({ provider: i.provider, kind: i.kind, subject: i.subject, shown_as: i.display || &#39;&#39; })));
+  else ctx.log(&#39;No linked accounts: sign in with GitHub, Google, Microsoft, Claude or ChatGPT on the dashboard to link one.&#39;);
+  ctx.log(`${memberships.items.length} memberships from linked accounts.`);
+  const audiences = Object.keys(signInGates.audiences);
+  ctx.log(`Sign-in gates: default ${signInGates.default ?? &#39;none&#39;}, dashboard ${signInGates.dashboard ?? &#39;none&#39;}, ${audiences.length} audiences with their own${audiences.length ? ` (${audiences.join(&#39;, &#39;)})` : &#39;&#39;}.`);
+}
+</code></pre></section>
+</div>
+<h2>What you should see</h2><p>From the last CI run on the local stack (ids and secrets replaced by placeholders):</p><ol class="docs-transcript">
+<li><code>GET /api/v1/identities</code> → 200 <a href="/docs/api/account-2.html#get_api_v1_identities" data-ref="dba:op/get_api_v1_identities">reference</a> <span class="muted">(9 µ$)</span></li>
+<li><code>GET /api/v1/memberships</code> → 200 <a href="/docs/api/account-2.html#get_api_v1_memberships" data-ref="dba:op/get_api_v1_memberships">reference</a> <span class="muted">(9 µ$)</span></li>
+<li><code>GET /api/v1/settings/sign-in-gates</code> → 200 <a href="/docs/api/account.html#get_api_v1_settings_sign_in_gates" data-ref="dba:op/get_api_v1_settings_sign_in_gates">reference</a> <span class="muted">(9 µ$)</span></li>
+</ol>
+<pre class="docs-output"><code>01-identities.http: 200
+02-memberships.http: 200
+03-sign-in-gates.http: 200
+No linked accounts: sign in with GitHub, Google, Microsoft, Claude or ChatGPT on the dashboard to link one.
+0 memberships from linked accounts.
+Sign-in gates: default none, dashboard none, 0 audiences with their own.</code></pre>
+<h2>Uses</h2><ul><li><a href="/docs/api/account-2.html#get_api_v1_identities" data-ref="dba:op/get_api_v1_identities">GET /api/v1/identities</a> — Linked vendor identities (VX7): GitHub, Microsoft Entra, Google, Claude and OpenAI accounts proven by their vendor&#39;s sign-in, by immutable id (display names only to show); one identity links to at most one account.</li><li><a href="/docs/api/account-2.html#get_api_v1_memberships" data-ref="dba:op/get_api_v1_memberships">GET /api/v1/memberships</a> — The membership cache (VX7): which organisations, groups and roles the linked identities belong to, as vendor adapters reported them, each counting until expires_at.</li><li><a href="/docs/api/account.html#get_api_v1_settings_sign_in_gates" data-ref="dba:op/get_api_v1_settings_sign_in_gates">GET /api/v1/settings/sign-in-gates</a> — Sign-in gates: { default, audiences: { &lt;site&gt;: entries }, dashboard } where entries are gate entries as in require.gates (not the owner gate).</li><li><a href="/docs/concepts/sign-in.html" data-ref="dba:concept/sign-in">Sign in with devicebasedauth.org</a> — A registered audience can sign its users in over OpenID Connect: the authorization code flow with PKCE, an ES256 ID token, and 15 µ$ charged to the site per sign-in.</li><li><a href="/docs/concepts/gate.html" data-ref="dba:concept/gate">Gate</a> — A gate is a second party that must approve a sensitive step: another device, a TOTP code, a passkey, a webhook or a group.</li><li><a href="/docs/concepts/account.html" data-ref="dba:concept/account">Account</a> — An account owns devices, credentials, gates, API keys and a prepaid micro-dollar balance.</li></ul>
+<h2>Examples using this</h2><p class="muted">None yet.</p>
+</main>
+<footer class="site-footer"><div class="bar"><span>devicebasedauth.org</span><a href="/docs/">Docs</a><a href="/tools/">Developer tools</a><a href="/pricing.html">Pricing</a><a href="/app.html">Dashboard</a><a href="/openapi.json">OpenAPI</a><a href="/llms.txt">llms.txt</a><a href="/terms.html">Terms</a><a href="/privacy.html">Privacy</a><a href="/sitemap.html">Site map</a><a href="https://github.com/curtcox/device-based-auth">Source</a></div></footer>
+</body>
+</html>

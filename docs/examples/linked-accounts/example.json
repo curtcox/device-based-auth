@@ -1,0 +1,14 @@
+{
+  "id": "dba:example/linked-accounts",
+  "title": "Linked sign-in accounts, memberships and sign-in gates",
+  "summary": "Read the outside accounts linked to this one (GitHub, Google, Microsoft, Claude, ChatGPT), the organisations and groups they make you a member of, and the gates that guard signing in to the dashboard and to each audience. Three 9 µ$ reads.",
+  "sites": ["dba"],
+  "uses": ["dba:op/get_api_v1_identities", "dba:op/get_api_v1_memberships", "dba:op/get_api_v1_settings_sign_in_gates", "dba:concept/sign-in", "dba:concept/gate", "dba:concept/account"],
+  "vendors": ["github", "google", "microsoft"],
+  "requires": ["account:dba", "balance:dba"],
+  "grants": [{ "actions": ["dba:identity:read", "dba:gates:read"] }],
+  "cost": 50,
+  "creates": [],
+  "languages": ["http", "javascript"],
+  "status": "stable"
+}

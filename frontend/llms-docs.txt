@@ -24,7 +24,7 @@ cannot pay.
 
 uses: dba:op/get_api_v1_account, dba:op/post_api_v1_signup
 see also: dba:concept/device, dba:concept/credential, dba:concept/gate
-used by: dba:example/balance, dba:example/joined-balances, dba:example/transactions, dba:guide/accounts
+used by: dba:example/balance, dba:example/joined-balances, dba:example/linked-accounts, dba:example/transactions, dba:guide/accounts
 
 ### Action (dba:concept/action)
 
@@ -106,7 +106,7 @@ require it. Without it, key protection is self-reported. See
 
 uses: dba:op/post_api_v1_enrollments_attestation_challenge, dba:op/post_api_v1_enrollments_tpm_activation
 see also: dba:concept/device
-used by: dba:guide/devices
+used by: dba:example/site-config, dba:guide/devices
 
 ### Audience (dba:concept/audience)
 
@@ -120,7 +120,7 @@ Registering proves control of the domain with a `/.well-known/devicebasedauth.js
 
 uses: dba:op/get_api_v1_audiences, dba:op/post_api_v1_audiences
 see also: dba:concept/action, dba:concept/revocation
-used by: dba:example/discovery, dba:example/oidc-sign-in, dba:example/vendor-links
+used by: dba:example/discovery, dba:example/oidc-sign-in, dba:example/site-config, dba:example/vendor-links
 
 ### Model broker (dba:concept/broker)
 
@@ -296,7 +296,7 @@ setting: it needs re-verification on the dashboard.
 
 uses: dba:op/get_api_v1_gates, dba:op/post_api_v1_gates, dba:op/get_api_v1_gate_requests
 see also: dba:concept/confirmation, dba:concept/account
-used by: dba:example/device-gate, dba:example/totp-gate, dba:example/webhook-gate
+used by: dba:example/device-gate, dba:example/linked-accounts, dba:example/totp-gate, dba:example/webhook-gate
 
 ### MCP gateway (dba:concept/gateway)
 
@@ -472,7 +472,7 @@ confidential clients (Firebase, for example) may use a client secret instead of 
 
 uses: dba:op/get_well_known_openid_configuration, dba:op/get_oauth_authorize, dba:op/post_oauth_token, dba:op/get_oauth_userinfo
 see also: dba:concept/audience, dba:concept/gate, dba:concept/microdollars
-used by: dba:example/oidc-sign-in
+used by: dba:example/linked-accounts, dba:example/oidc-sign-in
 
 ### Site event (dba:concept/site-event)
 
@@ -499,7 +499,7 @@ credential a verifier is checking.
 
 uses: dba:op/get_status_v1_lists_shard
 see also: dba:concept/revocation
-used by: dba:example/revocation-status, dba:guide/developer-docs
+used by: dba:example/revocation-status, dba:example/site-config, dba:guide/developer-docs
 
 ### Trust policy (dba:concept/trust-policy)
 
@@ -995,6 +995,49 @@ export async function run(ctx) {
 }
 ```
 
+### Linked sign-in accounts, memberships and sign-in gates (dba:example/linked-accounts)
+
+https://devicebasedauth.org/docs/examples/linked-accounts.html
+
+Read the outside accounts linked to this one (GitHub, Google, Microsoft, Claude, ChatGPT), the organisations and groups they make you a member of, and the gates that guard signing in to the dashboard and to each audience. Three 9 µ$ reads.
+
+Uses: dba:op/get_api_v1_identities, dba:op/get_api_v1_memberships, dba:op/get_api_v1_settings_sign_in_gates, dba:concept/sign-in, dba:concept/gate, dba:concept/account. Spends at most 50 µ$.
+
+Step 1: identities (http)
+
+```http
+# why: Each linked account by provider and its stable id there; linking happens on the dashboard after signing in to that provider.
+GET {{sites.dba}}/api/v1/identities
+```
+
+Step 2: memberships (http)
+
+```http
+# why: Organisations, teams and groups the linked accounts belong to; grants and gates can name them.
+GET {{sites.dba}}/api/v1/memberships
+```
+
+Step 3: sign-in-gates (http)
+
+```http
+# why: Gates that must pass before signing in: a default, one per audience, and one for the dashboard itself.
+GET {{sites.dba}}/api/v1/settings/sign-in-gates
+```
+
+Step 4: summary (javascript)
+
+```javascript
+// why: An empty account shows the shape; on yours, each linked account and gate appears here.
+export async function run(ctx) {
+  const { identities, memberships, signInGates } = ctx.state;
+  if (identities.items.length) ctx.show('table', identities.items.map(i => ({ provider: i.provider, kind: i.kind, subject: i.subject, shown_as: i.display || '' })));
+  else ctx.log('No linked accounts: sign in with GitHub, Google, Microsoft, Claude or ChatGPT on the dashboard to link one.');
+  ctx.log(`${memberships.items.length} memberships from linked accounts.`);
+  const audiences = Object.keys(signInGates.audiences);
+  ctx.log(`Sign-in gates: default ${signInGates.default ?? 'none'}, dashboard ${signInGates.dashboard ?? 'none'}, ${audiences.length} audiences with their own${audiences.length ? ` (${audiences.join(', ')})` : ''}.`);
+}
+```
+
 ### List your active credentials (dba:example/list-credentials)
 
 https://devicebasedauth.org/docs/examples/list-credentials.html
@@ -1318,6 +1361,63 @@ export async function run(ctx) {
   const result = await response.json();
   ctx.log(`valid: ${result.valid}, revoked: ${result.revoked}${result.problems.length ? `, problems: ${result.problems.map(problem => problem.code).join(', ')}` : ''}`);
   ctx.log('End session in the runner revokes this credential: inspect it again afterwards to see revoked: true.');
+}
+```
+
+### What a site or client reads before it starts (dba:example/site-config)
+
+https://devicebasedauth.org/docs/examples/site-config.html
+
+The public reads a site, SDK or agent makes before any account is involved: health and the deployed version, the public configuration (issuer, audience, status origin), the site description with its MCP and OpenAPI addresses, and the device CA certificate for X.509 clients. All free.
+
+Uses: dba:op/get_health, dba:op/get_api_public_config, dba:op/get_well_known_dba_site_json, dba:op/get_well_known_dba_ca_pem, dba:concept/audience, dba:concept/status-list, dba:concept/attestation. Spends at most 0 µ$.
+
+Step 1: health (http)
+
+```http
+# why: A monitor's first check: the environment and the deployed commit, so you can tell which version answered.
+GET {{sites.dba}}/health
+```
+
+Step 2: config (http)
+
+```http
+# why: What the dashboard and the SDK read at start: who signs credentials (issuer), the audience devicebasedauth.org's own credentials name, and where status lists are served.
+GET {{sites.dba}}/api/public/config
+```
+
+Step 3: site (http)
+
+```http
+# why: The site description every one of the four sites publishes: where its API description, MCP server and dashboard pages are.
+GET {{sites.dba}}/.well-known/dba-site.json
+```
+
+Step 4: summary (javascript)
+
+```javascript
+// why: The fields a client keeps; prices are in the config too, but read them with a quote (see the quote-table example) so they are always current.
+export async function run(ctx) {
+  const { health, config, site } = ctx.state;
+  ctx.log(`${health.status} on ${health.environment}, commit ${health.git_sha}`);
+  ctx.show('table', [
+    { field: 'issuer', value: config.issuer },
+    { field: 'audience', value: config.audience },
+    { field: 'status lists', value: config.status_origin }
+  ]);
+  ctx.show('table', ['openapi_url', 'llms_url', 'mcp_url', 'link_url', 'deposit_url', 'events_jwks_url'].map(key => ({ key, url: site[key] })));
+}
+```
+
+Step 5: ca (javascript)
+
+```javascript
+// why: Clients that speak X.509 (mutual TLS, OS keychains) trust this CA to check the certificates DBA issues for device keys.
+export async function run(ctx) {
+  const response = await ctx.fetch(`${ctx.sites.dba}/.well-known/dba-ca.pem`);
+  const pem = await response.text();
+  const certificates = pem.match(/-----BEGIN CERTIFICATE-----/g) || [];
+  ctx.log(`${response.status}: ${certificates.length} PEM certificate(s); save the file and add it to the client's trust store.`);
 }
 ```
 

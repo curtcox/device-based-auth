@@ -64,6 +64,7 @@
 - dba:example/grants-and-denials: Grants with when and where, and why a request is denied https://devicebasedauth.org/docs/examples/grants-and-denials.html
 - dba:example/inspect-credential: Inspect a credential and check an action https://devicebasedauth.org/docs/examples/inspect-credential.html
 - dba:example/joined-balances: Your balances on all four sites https://devicebasedauth.org/docs/examples/joined-balances.html
+- dba:example/linked-accounts: Linked sign-in accounts, memberships and sign-in gates https://devicebasedauth.org/docs/examples/linked-accounts.html
 - dba:example/list-credentials: List your active credentials https://devicebasedauth.org/docs/examples/list-credentials.html
 - dba:example/mcp-tools: MCP tools: what an AI client sees https://devicebasedauth.org/docs/examples/mcp-tools.html
 - dba:example/net-grants: Network grants: allowed addresses and round-trip time https://devicebasedauth.org/docs/examples/net-grants.html
@@ -72,6 +73,7 @@
 - dba:example/quote-table: Price operations before you call them https://devicebasedauth.org/docs/examples/quote-table.html
 - dba:example/renewal: Renew a credential before it expires https://devicebasedauth.org/docs/examples/renewal.html
 - dba:example/revocation-status: Is this credential revoked? https://devicebasedauth.org/docs/examples/revocation-status.html
+- dba:example/site-config: What a site or client reads before it starts https://devicebasedauth.org/docs/examples/site-config.html
 - dba:example/totp-gate: Add an authenticator app gate https://devicebasedauth.org/docs/examples/totp-gate.html
 - dba:example/transactions: Where the money went: transactions and the audit log https://devicebasedauth.org/docs/examples/transactions.html
 - dba:example/vendor-links: Provider links: vendors and the issuer they trust https://devicebasedauth.org/docs/examples/vendor-links.html
@@ -153,7 +155,7 @@
 - dba:op/get_api_v1_google_proxy_path: GET /api/v1/google/proxy/{path} https://devicebasedauth.org/docs/api/google.html#get_api_v1_google_proxy_path
 - dba:op/get_api_v1_google_routes: GET /api/v1/google/routes https://devicebasedauth.org/docs/api/google.html#get_api_v1_google_routes
 - dba:op/get_api_v1_group_invites: GET /api/v1/group-invites https://devicebasedauth.org/docs/api/gates.html#get_api_v1_group_invites
-- dba:op/get_api_v1_identities: GET /api/v1/identities https://devicebasedauth.org/docs/api/account.html#get_api_v1_identities
+- dba:op/get_api_v1_identities: GET /api/v1/identities https://devicebasedauth.org/docs/api/account-2.html#get_api_v1_identities
 - dba:op/get_api_v1_joined: GET /api/v1/joined https://devicebasedauth.org/docs/api/joined.html#get_api_v1_joined
 - dba:op/get_api_v1_joined_events: GET /api/v1/joined/events https://devicebasedauth.org/docs/api/joined.html#get_api_v1_joined_events
 - dba:op/get_api_v1_keys: GET /api/v1/keys https://devicebasedauth.org/docs/api/account.html#get_api_v1_keys
