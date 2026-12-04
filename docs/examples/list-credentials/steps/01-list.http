@@ -1,0 +1,2 @@
+# why: Each API read by a device costs a read (see the price beside the call).
+GET {{sites.dba}}/api/v1/credentials?status=active

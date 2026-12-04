@@ -1,0 +1,2 @@
+# why: The runner signs a DPoP proof for exactly this method and URL; edited code never sees the key.
+GET {{sites.dba}}/api/v1/whoami

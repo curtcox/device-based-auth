@@ -35,6 +35,9 @@ jobs:
         env:
           DBA_SAMPLES_STRICT: '1'
           DBA_SAMPLES_OS_KEYCHAIN: '1'
+      # Runnable docs examples: each cell through the runner's priced fetch, uses/cost/quote checks
+      # and the redacted transcript compared with docs/examples/*/transcript.json (B18 DX3).
+      - run: npm run test:examples
       - run: npx playwright install --with-deps chromium
       - run: npm run test:e2e -- --trace off
       - run: npx wrangler deploy --dry-run --outdir /tmp/dba-build

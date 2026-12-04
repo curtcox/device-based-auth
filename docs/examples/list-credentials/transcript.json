@@ -1,0 +1,103 @@
+{
+ "format": "dba-docs-transcript/1",
+ "example": "dba:example/list-credentials",
+ "recorded_on": "local stack",
+ "dba": {
+  "thumbprint": "<secret>",
+  "credential": "<signed-jwt>",
+  "payload": {
+   "iss": "https://devicebasedauth.org",
+   "sub": "dev_EXAMPLE0001",
+   "acct": "acct_EXAMPLE0001",
+   "aud": [
+    "devicebasedauth.org"
+   ],
+   "cid": "crd_EXAMPLE0001",
+   "jti": "crd_EXAMPLE0001.1",
+   "iat": 1800000000,
+   "nbf": 1800000000,
+   "exp": 1800000000,
+   "cnf": {
+    "jkt": "<secret>"
+   },
+   "device": {
+    "name": "devicebasedauth.org docs runner",
+    "kind": "server",
+    "key_protection": "webcrypto-nonextractable"
+   },
+   "grants": [
+    {
+     "actions": [
+      "dba:credentials:read"
+     ]
+    }
+   ],
+   "status": {
+    "status_list": {
+     "idx": 0,
+     "uri": "https://devicebasedauth.org/status/v1/lists/0"
+    }
+   },
+   "ver": 1
+  }
+ },
+ "calls": [
+  {
+   "step": "01-list.http",
+   "method": "GET",
+   "url": "https://devicebasedauth.org/api/v1/credentials?status=active",
+   "operation": "dba:op/get_api_v1_credentials",
+   "status": 200,
+   "quoted": null,
+   "charged": 9,
+   "response": {
+    "status": 200,
+    "body": {
+     "items": [
+      {
+       "cid": "crd_EXAMPLE0001",
+       "jti": "crd_EXAMPLE0001.1",
+       "version": 1,
+       "device_id": "dev_EXAMPLE0001",
+       "jkt": "<secret>",
+       "aud": [
+        "devicebasedauth.org"
+       ],
+       "grants": [
+        {
+         "actions": [
+          "dba:credentials:read"
+         ]
+        }
+       ],
+       "lifetime": 2592000,
+       "device": {
+        "name": "devicebasedauth.org docs runner",
+        "kind": "server",
+        "key_protection": "webcrypto-nonextractable"
+       },
+       "iat": 1800000000,
+       "exp": 1800000000,
+       "status": {
+        "shard": 0,
+        "idx": 0,
+        "uri": "https://devicebasedauth.org/status/v1/lists/0"
+       },
+       "source": "enrollment",
+       "created_at": 1800000000000,
+       "state": "active"
+      }
+     ],
+     "next_cursor": null,
+     "cost_microdollars": 9
+    }
+   }
+  }
+ ],
+ "output": [
+  "01-list.http: 200",
+  "[table] [{\"cid\":\"crd_EXAMPLE0001\",\"device\":\"devicebasedauth.org docs runner\",\"audiences\":\"devicebasedauth.org\",\"state\":\"active\"}]",
+  "1 active credential(s)"
+ ],
+ "spent_microdollars": 9
+}

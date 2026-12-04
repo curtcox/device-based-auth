@@ -1,0 +1,53 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Who am I: a signed request with DPoP — devicebasedauth.org</title>
+<meta name="description" content="Call whoami with the runner&#39;s device credential and a DPoP proof, then read back what the credential allows in plain words.">
+<meta name="dba-docs-id" content="dba:example/whoami">
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="/css/site.css">
+<link rel="stylesheet" href="/docs-kit/kit.css">
+<script type="module" src="/js/docs.js"></script>
+</head>
+<body>
+<a class="skip-link" href="#main">Skip to content</a>
+<header class="site-header"><div class="bar"><a class="brand" href="/"><img src="/favicon.svg" alt="" width="26" height="26">devicebasedauth.org</a><nav class="site-nav" aria-label="Site"><a href="/docs/" aria-current="page">Docs</a><a href="/tools/">Tools</a><a href="/pricing.html">Pricing</a><a class="button small" href="/app.html">Dashboard</a></nav></div></header>
+<main id="main" class="docs-kit docs-example" data-path="/docs/examples/whoami.html">
+<p class="docs-crumbs"><a href="/docs/">Docs</a> › <a href="/docs/api/">API reference</a> · <a href="/docs/concepts/">Concepts</a> · <a href="/docs/examples/">Examples</a></p>
+<h1>Who am I: a signed request with DPoP</h1>
+<p class="lead">Call whoami with the runner&#39;s device credential and a DPoP proof, then read back what the credential allows in plain words.</p>
+<dl class="docs-facts"><dt>Sites</dt><dd>dba</dd><dt>Costs at most</dt><dd>50 µ$ ($0.000050), each billable call priced and confirmed first</dd><dt>You need</dt><dd><ul><li>A dba account</li><li>Credit on dba (at least this example&#39;s cost)</li></ul></dd><dt>Leaves behind</dt><dd>Nothing</dd></dl>
+<div class="docs-runner" data-example="dba:example/whoami" data-bundle="/docs/examples/whoami.json">
+<section class="docs-cell" data-cell="0"><h2>1. whoami</h2><p class="docs-why">The runner signs a DPoP proof for exactly this method and URL; edited code never sees the key.</p><pre data-language="http"><code># why: The runner signs a DPoP proof for exactly this method and URL; edited code never sees the key.
+GET {{sites.dba}}/api/v1/whoami
+</code></pre></section>
+<section class="docs-cell" data-cell="1"><h2>2. describe</h2><p class="docs-why">An HTTP cell saves its response under its name, so ctx.state.whoami is the answer above.</p><pre data-language="javascript"><code>// why: An HTTP cell saves its response under its name, so ctx.state.whoami is the answer above.
+export async function run(ctx) {
+  const me = ctx.state.whoami;
+  ctx.log(`Device ${me.device_id} of account ${me.account}, credential ${me.cid}`);
+  ctx.log(`Valid for: ${me.aud.join(&#39;, &#39;)}`);
+  for (const line of me.descriptions) ctx.log(`- ${line}`);
+  ctx.show(&#39;json&#39;, me.grants);
+}
+</code></pre></section>
+</div>
+<h2>What you should see</h2><p>From the last CI run on the local stack (ids and secrets replaced by placeholders):</p><ol class="docs-transcript">
+<li><code>GET </code> → 200 <a href="/docs/api/credentials.html#get_api_v1_whoami" data-ref="dba:op/get_api_v1_whoami">reference</a> <span class="muted">(9 µ$)</span></li>
+</ol>
+<pre class="docs-output"><code>01-whoami.http: 200
+Device dev_EXAMPLE0001 of account acct_EXAMPLE0001, credential crd_EXAMPLE0001
+Valid for: devicebasedauth.org
+- May &quot;dba:credentials:read&quot;, on any resource.
+[json] [{&quot;actions&quot;:[&quot;dba:credentials:read&quot;]}]</code></pre>
+<h2>In other languages</h2><p>Tested in CI; run them on your own machine.</p><ul>
+<li><a href="https://github.com/curtcox/device-based-auth/blob/main/docs/samples/enroll-and-call.sh">enroll-and-call.sh</a> (shell): <code>bash docs/samples/enroll-and-call.sh</code></li>
+<li><a href="https://github.com/curtcox/device-based-auth/blob/main/docs/samples/python_device.py">python_device.py</a> (python): <code>python3 docs/samples/python_device.py</code></li>
+</ul>
+<h2>Uses</h2><ul><li><a href="/docs/api/credentials.html#get_api_v1_whoami" data-ref="dba:op/get_api_v1_whoami">GET /api/v1/whoami</a> — Who is calling: account, credential kind and (for devices) the grants in plain English.</li><li><a href="/docs/concepts/dpop-proof.html" data-ref="dba:concept/dpop-proof">DPoP proof</a> — A DPoP proof is a one-time JWS signed by the device key over the request method and URL, sent with every credential use.</li><li><a href="/docs/concepts/credential.html" data-ref="dba:concept/credential">Credential</a> — A credential is a signed, readable list of what one device may do, for which sites, when and where.</li><li><a href="/docs/concepts/grant.html" data-ref="dba:concept/grant">Grant</a> — A grant is one rule in a credential: actions, optionally resources, times, places, networks, limits and requirements.</li></ul>
+<h2>Examples using this</h2><p class="muted">None yet.</p>
+</main>
+<footer class="site-footer"><div class="bar"><span>devicebasedauth.org</span><a href="/docs/">Docs</a><a href="/tools/">Developer tools</a><a href="/pricing.html">Pricing</a><a href="/app.html">Dashboard</a><a href="/openapi.json">OpenAPI</a><a href="/llms.txt">llms.txt</a><a href="/terms.html">Terms</a><a href="/privacy.html">Privacy</a><a href="/sitemap.html">Site map</a><a href="https://github.com/curtcox/device-based-auth">Source</a></div></footer>
+</body>
+</html>

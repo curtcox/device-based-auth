@@ -1,0 +1,24 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Examples — devicebasedauth.org</title>
+<meta name="description" content="Runnable examples.">
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="/css/site.css">
+<link rel="stylesheet" href="/docs-kit/kit.css">
+<script type="module" src="/js/docs.js"></script>
+</head>
+<body>
+<a class="skip-link" href="#main">Skip to content</a>
+<header class="site-header"><div class="bar"><a class="brand" href="/"><img src="/favicon.svg" alt="" width="26" height="26">devicebasedauth.org</a><nav class="site-nav" aria-label="Site"><a href="/docs/" aria-current="page">Docs</a><a href="/tools/">Tools</a><a href="/pricing.html">Pricing</a><a class="button small" href="/app.html">Dashboard</a></nav></div></header>
+<main id="main" class="docs-kit docs-example" data-path="/docs/examples/index.html">
+<p class="docs-crumbs"><a href="/docs/">Docs</a> › <a href="/docs/api/">API reference</a> · <a href="/docs/concepts/">Concepts</a> · <a href="/docs/examples/">Examples</a></p>
+<h1>Examples</h1>
+<p class="lead">Every example runs in CI before it is published. Read what it does, preview it from its recorded run, or run it on production with your own account: each billable call is priced first and waits for your confirmation.</p>
+<ul class="docs-cards"><li><a href="inspect-credential.html">Inspect a credential and check an action</a><br>Ask the free inspect endpoint whether a credential allows an action, and see the reason codes when it does not.</li><li><a href="list-credentials.html">List your active credentials</a><br>Read the account&#39;s active credentials with a device that holds dba:credentials:read, and show them as a table.</li><li><a href="quote-and-token.html">Price a call first, then make it</a><br>Quote an operation with the public quote endpoint, then exchange the credential for a 10-minute access token: the runner prices it with ?dry_run=1 and waits for your confirmation.</li><li><a href="whoami.html">Who am I: a signed request with DPoP</a><br>Call whoami with the runner&#39;s device credential and a DPoP proof, then read back what the credential allows in plain words.</li></ul>
+</main>
+<footer class="site-footer"><div class="bar"><span>devicebasedauth.org</span><a href="/docs/">Docs</a><a href="/tools/">Developer tools</a><a href="/pricing.html">Pricing</a><a href="/app.html">Dashboard</a><a href="/openapi.json">OpenAPI</a><a href="/llms.txt">llms.txt</a><a href="/terms.html">Terms</a><a href="/privacy.html">Privacy</a><a href="/sitemap.html">Site map</a><a href="https://github.com/curtcox/device-based-auth">Source</a></div></footer>
+</body>
+</html>

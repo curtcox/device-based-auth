@@ -1,0 +1,18 @@
+{
+  "id": "dba:example/whoami",
+  "title": "Who am I: a signed request with DPoP",
+  "summary": "Call whoami with the runner's device credential and a DPoP proof, then read back what the credential allows in plain words.",
+  "sites": ["dba"],
+  "uses": ["dba:op/get_api_v1_whoami", "dba:concept/dpop-proof", "dba:concept/credential", "dba:concept/grant"],
+  "vendors": [],
+  "requires": ["account:dba", "balance:dba"],
+  "grants": [{ "actions": ["dba:credentials:read"] }],
+  "cost": 50,
+  "creates": [],
+  "languages": ["http", "javascript"],
+  "status": "stable",
+  "readonly": [
+    { "file": "docs/samples/enroll-and-call.sh", "language": "shell", "run": "bash docs/samples/enroll-and-call.sh" },
+    { "file": "docs/samples/python_device.py", "language": "python", "run": "python3 docs/samples/python_device.py" }
+  ]
+}

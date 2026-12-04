@@ -1,6 +1,6 @@
 # Interactive documentation for the four sites (plan)
 
-Status: **in progress** (STATUS B18; decision D38): DX1, DX2 (DBA) and DX5 (DBA) built; see §13. Written 2026-12-01 to be picked up cold. Like
+Status: **in progress** (STATUS B18; decision D38): DX1, DX2 (DBA), DX3 (DBA) and DX5 (DBA) built; see §13. Written 2026-12-01 to be picked up cold. Like
 [vendor_integrations.md](vendor_integrations.md) it spans DBA, `hashbin.org`, `cronly` and
 `subetha`; this plan lives in the DBA repo, and each sibling's STATUS points at the DX IDs here.
 
@@ -566,3 +566,12 @@ browser. Translations. Video. Docs for internal admin and operator pages.
 - **DX5 (done for DBA):** `/docs/search-index.json` (sharded), the search UI
   (`search-ui.js`, `/` to focus), sibling indexes loaded from `siblings`, CORS on the index and
   manifest, sibling origins in the docs CSP. Siblings publish their indexes in DX6.
+- **DX3 (done for DBA):** examples in `docs/examples/<slug>/` (example.json also carries the
+  `grants` the runner needs); the shared runner core (`runner-core.js`: priced fetch with dry run,
+  confirmation, allowance, idempotency key, DPoP nonce retry, 402 and request-limit stops, HTTP
+  cells) and transcripts (`transcript.js`: stable redaction, Preview fetch); the harness
+  (`node/harness.mjs`, `scripts/run-examples.mjs`, `npm run test:examples`, in CI) checks
+  observed operations = `uses`, spend ≤ `cost`, quote = charge, `creates`, redaction and transcript
+  drift. `scripts/run-examples.test.js` replays each example's Preview against its transcript.
+  Four DBA examples: whoami, inspect-credential, list-credentials, quote-and-token. An HTTP cell's
+  JSON response is saved as `ctx.state.<cell name in camelCase>`.

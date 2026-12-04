@@ -1,0 +1,14 @@
+{
+  "id": "dba:example/quote-and-token",
+  "title": "Price a call first, then make it",
+  "summary": "Quote an operation with the public quote endpoint, then exchange the credential for a 10-minute access token: the runner prices it with ?dry_run=1 and waits for your confirmation.",
+  "sites": ["dba"],
+  "uses": ["dba:op/get_api_v1_quote", "dba:op/post_api_v1_token", "dba:concept/microdollars", "dba:price/token"],
+  "vendors": [],
+  "requires": ["account:dba", "balance:dba"],
+  "grants": [{ "actions": ["dba:credentials:read"] }],
+  "cost": 100,
+  "creates": [],
+  "languages": ["http", "javascript"],
+  "status": "stable"
+}

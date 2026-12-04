@@ -1,0 +1,14 @@
+{
+  "id": "dba:example/list-credentials",
+  "title": "List your active credentials",
+  "summary": "Read the account's active credentials with a device that holds dba:credentials:read, and show them as a table.",
+  "sites": ["dba"],
+  "uses": ["dba:op/get_api_v1_credentials", "dba:concept/credential", "dba:concept/device"],
+  "vendors": [],
+  "requires": ["account:dba", "balance:dba"],
+  "grants": [{ "actions": ["dba:credentials:read"] }],
+  "cost": 50,
+  "creates": [],
+  "languages": ["http", "javascript"],
+  "status": "stable"
+}
