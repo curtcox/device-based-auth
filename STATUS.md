@@ -14,6 +14,7 @@ If another document disagrees with them, they win and the other document is stal
   legal review (L11), an independent security review (L12), npm publishing (L14), live checks on
   real devices and vendor accounts, and the open price decisions D13 and D17. Code work in
   progress: network constraints (B10).
+- **B19 local checkpoint:** persistent service-to-circle attachments and announced release are built on `codex/p2pmfa-service-binding-checkpoint`; see [spec/service-circles.md](spec/service-circles.md). Exact initial consent, mandatory uncached circle decisions and owner/operator visibility are covered. HashBin account-wide enforcement and joined acceptance remain. Not deployed.
 - Design: [`todo/master_plan.md`](todo/master_plan.md). Prices: [`docs/business/pricing.md`](docs/business/pricing.md).
 
 ---

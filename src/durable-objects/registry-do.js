@@ -5,10 +5,10 @@ export const AUDIENCE_NAME = /^(?=.{1,253}$)(?:[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9
 export const NAMESPACE = /^[a-z0-9-]{1,32}$/;
 // Bump when FIRST_PARTY or PROVIDER_AUDIENCES gains an audience or action (v3: dba:networks:read/write; v4:
 // subetha:notify, STATUS S16; v5: joined accounts, STATUS B11; v6: dba:links:* and dba:workload:*, B17;
-// v7: dba:identity:read/write, B17 VX7; v12: VX3 provider audiences github.com, graph.microsoft.com, googleapis.com).
-const SEED_VERSION = 'seeded:v13';
+// v7: dba:identity:read/write, B17 VX7; v14: hashbin:circle:manage; v12: VX3 provider audiences github.com, graph.microsoft.com, googleapis.com).
+const SEED_VERSION = 'seeded:v14';
 /** Digest of every first-party and provider audience action seeded at SEED_VERSION; a test fails when catalogs change without a bump. */
-export const SEEDED_ACTIONS_DIGEST = '69b32829ea17';
+export const SEEDED_ACTIONS_DIGEST = 'af9f293c8266';
 const RESERVED = new Set(['dba', 'hashbin', 'cronly', 'subetha', 'admin', 'system', 'test', 'example']);
 
 /**

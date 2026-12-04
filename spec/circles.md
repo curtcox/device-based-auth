@@ -92,4 +92,4 @@ the circle without fresh sign-in, even after losing every other factor. The full
 day still applies. A stolen authenticated device can therefore announce an exit; it cannot
 execute it early. Other policy changes and turning sharing on still need fresh sign-in. Other dashboard operations stay locked. After an announced circle deletion takes
 effect, its references are removed from this account's own sign-in settings; other factors
-and unrelated entries remain. External service bindings still deny the deleted reference.
+and unrelated entries remain. Credential references to the deleted gate remain denied. Explicit service attachments can be released only through their verified original binding status after the announced day (see [service-circles.md](service-circles.md)).

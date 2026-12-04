@@ -5,6 +5,8 @@ import { verifyCredential, verifyProof, VerificationError } from '../../packages
 import { evaluateGrants, actionNamespace, orgRequirements, grantCaveats } from '../../packages/verify/src/grants.js';
 import { jwks, issuerName } from '../services/issuer.js';
 import { resolveAddressLists } from '../services/address-lists.js';
+import { validateServiceCircle } from '../durable-objects/service-circles.js';
+import { circleGatesAvailable } from '../durable-objects/circle-gates.js';
 
 // Per environment (a Worker has one; tests make many), so a cached record never crosses registries.
 const audienceCaches = new WeakMap();
@@ -38,20 +40,25 @@ export function coarseCountry(location) {
  * cannot do: instant revocation, usage counters, step-up approval and a decision log.
  * Every decision is billed, including denials.
  */
-export async function authorize(request, env, auth) {
+export async function authorize(request, env, auth, binding = false) {
   const body = await readJson(request, 65536);
   assert(typeof body.audience === 'string', 'invalid_request', 'audience is required');
   assert(typeof body.action === 'string' && body.action.length <= 300, 'invalid_request', 'action is required');
   assert(body.resource === undefined || (typeof body.resource === 'string' && body.resource.length <= 1024), 'invalid_request', 'resource must be a string');
+  validateServiceCircle(body.service_circle, body.action, body.resource);
+  assert((body.service_circle?.mode === 'bind') === binding, 'invalid_circle_binding', 'Use the binding endpoint for initial service consent');
+  if (body.service_circle) assert(circleGatesAvailable(env), 'not_found', 'Service circles are local-only', 404);
   const registered = await audience(env, body.audience);
   assert(registered.owner === auth.account, 'forbidden', 'You can only ask for decisions for audiences you own', 403);
   assert(actionNamespace(body.action) === registered.namespace, 'invalid_request', `Actions for ${body.audience} start with "${registered.namespace}:"`);
-  const charged = await rpc(env.ACCOUNTS, auth.account, 'charge', { kind: 'decision', amount: price('decision'), aggregate: true, detail: { audience: body.audience } });
+  const kind = body.service_circle?.mode === 'bind' ? 'trust_change' : 'decision';
+  const charged = await rpc(env.ACCOUNTS, auth.account, 'charge', { kind, amount: price(kind), aggregate: kind === 'decision', detail: { audience: body.audience } });
   const deny = (code, message) => ({ allow: false, code, message, reasons: [], cost_microdollars: charged.charged, balance_microdollars: charged.balance_microdollars });
   const now = Math.floor(Date.now() / 1000);
   let payload; let proof = null;
   try {
     ({ payload } = await verifyCredential(body.credential, { jwks: jwks(env), issuer: issuerName(env), audience: body.audience, typ: 'any', now }));
+    if (body.service_circle && !payload.cnf) return deny('proof_required', 'Service circle decisions require a device-bound credential');
     // An audience that turned access tokens off refuses the ones issued before it did.
     if (!payload.cnf && registered.accept_access_tokens === false) return deny('access_tokens_refused', `${body.audience} does not accept access tokens`);
     if (payload.cnf) {
@@ -77,16 +84,16 @@ export async function authorize(request, env, auth) {
   const evaluation = evaluateGrants(payload.grants, { now, action: body.action, resource: body.resource, location, online: true, address_lists, memberships, attestation: payload.device?.attestation, confirmation, policy: policy?.fail_open === false ? { gates: { fail_open: false } } : undefined });
   // Gates (step-up is the owner gate) are decided by the account's gate engine.
   const candidates = evaluation.results.map((r, index) => ({ index, ok: r.ok, uses: r.online.uses, step_up: r.online.step_up, gates: r.online.gates, gates_reuse_s: r.online.gates_reuse_s, fail_open: policy?.fail_open === false ? false : r.online.fail_open, confirmation: payload.grants[index]?.require?.confirmation === true })).filter(c => c.ok).map(({ ok: _ok, ...c }) => c);
-  const decision = await rpc(env.ACCOUNTS, payload.acct, 'authorize', { account: payload.acct, cid: payload.cid, jti: payload.jti, status_list: payload.status.status_list, proof_jti: proof ? `${proof.jkt}:${proof.jti}` : null, proof_exp: now + 180, candidates, action: body.action, resource: body.resource, audience: body.audience, caller: auth.account, country: coarseCountry(location), token_namespace: payload.cnf ? null : registered.namespace, gate_policy: policy?.require ? { require: true, kinds: policy.kinds ?? null } : null });
+  const decision = await rpc(env.ACCOUNTS, payload.acct, 'authorize', { service_circle: body.service_circle, account: payload.acct, cid: payload.cid, jti: payload.jti, status_list: payload.status.status_list, proof_jti: proof ? `${proof.jkt}:${proof.jti}` : null, proof_exp: now + 180, candidates, action: body.action, resource: body.resource, audience: body.audience, caller: auth.account, country: coarseCountry(location), token_namespace: payload.cnf ? null : registered.namespace, gate_policy: policy?.require ? { require: true, kinds: policy.kinds ?? null } : null });
   const grant = decision.allow ? payload.grants[decision.grant_index] : null;
   return {
-    allow: decision.allow, code: decision.code, grant_index: decision.grant_index ?? null, reasons: decision.allow ? [] : (decision.reasons.length ? decision.reasons : evaluation.reasons.flat()),
+    allow: decision.allow, ...(decision.circle_policy ? { circle_policy: decision.circle_policy, circle_binding: decision.circle_binding } : {}), code: decision.code, grant_index: decision.grant_index ?? null, reasons: decision.allow ? [] : (decision.reasons.length ? decision.reasons : evaluation.reasons.flat()),
     per_grant_reasons: evaluation.reasons, caveats: grantCaveats(grant),
     step_up: decision.step_up ? { ...decision.step_up, approve_url: `${env.APP_ORIGIN}/app.html#approvals` } : undefined,
     gate_request: decision.gate_request, gates: decision.gates, by_timeout: decision.by_timeout || undefined,
     device_id: payload.sub, account: payload.acct, cid: payload.cid,
     // Callers may cache an allow briefly unless counters or gates were involved.
-    expires_in: decision.allow && !grant?.limits?.uses && !grant?.require?.step_up && !grant?.require?.gates ? 30 : 0,
+    expires_in: !body.service_circle && decision.allow && !grant?.limits?.uses && !grant?.require?.step_up && !grant?.require?.gates ? 30 : 0,
     cost_microdollars: charged.charged, balance_microdollars: charged.balance_microdollars
   };
 }

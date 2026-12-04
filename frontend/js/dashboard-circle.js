@@ -44,7 +44,12 @@ function createForm() {
 
 async function circlePanel(gate) {
   const review = h('div', { id: 'circle-review', 'aria-live': 'polite' });
-  const propose = change => reviewChange(gate, change, review);
+  const propose = change => reviewChange(gate, change, review, services.bindings.find(s => s.id === change.detach_service));
+  const services = await api(`${path(gate.id)}/services`);
+  const attachments = h('section', { class: 'stack', id: 'circle-services' }, h('h3', {}, 'Services using this circle'),
+    services.bindings.length ? services.bindings.map(s => h('section', { class: 'card stack' },
+      h('p', {}, `${s.audience} account ${s.service_account}: ${s.state === 'active' ? 'circle required' : 'released'}.`),
+      s.state === 'active' ? h('button', { type: 'button', class: 'secondary', onclick: () => propose({ detach_service: s.id }) }, 'Review releasing this service') : null)) : h('p', {}, 'No service has attached this circle yet.'));
   const rows = gate.members.map(m => h('section', { class: 'card stack', dataset: { member: m.account } },
     h('h3', {}, m.label), h('p', { class: 'small' }, `Account: ${m.account}`),
     h('p', {}, m.approval_announced ? 'Can approve or veto.' : 'Can watch and veto. Approval power is not on yet.'),
@@ -72,7 +77,7 @@ async function circlePanel(gate) {
   return h('section', { class: 'stack', id: 'owned-circle' }, h('h2', {}, gate.label), h('p', {}, `${gate.n} ${gate.n === 1 ? 'person' : 'people'} must approve. Minimum wait: ${gate.min_wait_s / 60} minutes. Any helper can veto while a request waits.`),
     h('p', {}, gate.state === 'active' ? 'Protection is on for services that require this circle.' : 'Not on yet. Ask enough people to join, then turn it on.'),
     h('details', {}, h('summary', {}, 'Circle reference for a service'), h('code', {}, gate.id)),
-    pending, rows.length ? rows : h('p', {}, 'No one has joined yet.'), invitationForm(gate),
+    pending, attachments, rows.length ? rows : h('p', {}, 'No one has joined yet.'), invitationForm(gate),
     gate.invitations.length ? h('section', { class: 'stack' }, h('h3', {}, 'Waiting for people to join'), gate.invitations.map(i => h('div', { class: 'row' },
       h('span', {}, `${i.label} (${i.account}) · expires ${at(i.expires_at)}`), confirmButton('Cancel invitation', `Cancel the invitation to ${i.label}?`, async () => { await api(`${path(gate.id)}/invitations/${enc(i.id)}`, { method: 'DELETE' }); await render(); })))) : null,
     gate.state === 'pending' ? h('div', { class: 'actions' }, h('button', { type: 'button', onclick: async () => {
@@ -101,7 +106,7 @@ function invitationForm(gate) {
   return form;
 }
 
-async function reviewChange(gate, change, box) {
+async function reviewChange(gate, change, box, service) {
   try {
     const quote = await api(`${path(gate.id)}/change-quote`);
     if (quote.version !== gate.policy_version) throw new Error('The circle changed. Refresh before reviewing this change.');
@@ -114,7 +119,8 @@ async function reviewChange(gate, change, box) {
       catch (error) { flash('error', error.message); yes.disabled = false; }
     });
     replace(box, h('section', { class: 'card stack' }, h('h3', {}, 'Review circle change'),
-      h('p', {}, change.delete ? 'Remove this circle and its dashboard sign-in requirement after the announced day. Services still requiring its old reference will deny.' : `Required approvals: ${change.n ?? gate.n}. Minimum wait: ${(change.min_wait_s ?? gate.min_wait_s) / 60} minutes.`),
+      h('p', {}, change.delete ? 'Remove this circle and release its attached services after the announced day. Other services still requiring its old reference will deny.' : change.detach_service ? 'Release the chosen service from this circle after the announced day. Your circle stays in place.' : `Required approvals: ${change.n ?? gate.n}. Minimum wait: ${(change.min_wait_s ?? gate.min_wait_s) / 60} minutes.`),
+      service ? h('p', {}, `Service: ${service.audience}. Account: ${service.service_account}.`) : null,
       change.remove_members?.length ? h('p', {}, 'Remove: ', change.remove_members.map(a => gate.members.find(m => m.account === a)?.label || a).join(', ')) : null,
       change.enable_members?.length ? h('p', {}, 'Give approval power to: ', change.enable_members.map(a => gate.members.find(m => m.account === a)?.label || a).join(', ')) : null,
       h('p', {}, 'Weakening waits 24 hours after change notices are stored. Adding protection applies now. No helper can block their own removal.'),
@@ -126,6 +132,7 @@ async function reviewChange(gate, change, box) {
 
 function changeDetails(change) {
   return h('div', { class: 'stack' }, h('p', {}, `Status: ${change.status}. Takes effect: ${at(change.effective_at)}.`),
+    change.change?.detach_service ? h('p', {}, `Release ${change.change.detach_service.audience} account ${change.change.detach_service.service_account} from this circle.`) : null,
     h('p', {}, `${change.delivery.reached} inbox ${change.delivery.reached === 1 ? 'notice' : 'notices'} stored. ${change.delivery.waiting} still waiting. ${change.delivery.stopped} stopped sharing.`),
     change.delivery.failed ? h('p', {}, 'Some notices could not be stored. Protection stays in place. Cancel this proposal and review a new one to try again.') : null,
     change.status === 'announcing' ? h('p', {}, 'The 24-hour clock has not started. Refresh to check the notices.') : null);
@@ -136,7 +143,7 @@ async function noticePanel(row) {
   try { change = await api(`/api/v1/circle-notices/${enc(row.owner)}/${enc(row.gate)}/${enc(row.change)}`); } catch { /* Retained summary remains useful if source history aged out. */ }
   const s = row.summary;
   return h('section', { class: 'card stack' }, h('h3', {}, row.label), h('p', {}, `From account ${row.owner}, announced ${at(row.created_at)}.`),
-    h('p', {}, s.deleted ? 'The person plans to remove this circle.' : `Required approvals: ${s.n}. Minimum wait: ${s.min_wait_s / 60} minutes. Approvers removed: ${s.removed_members}. New approvers: ${s.added_approvers}.`),
+    h('p', {}, s.deleted ? 'The person plans to remove this circle.' : s.detach_service ? `The person plans to release ${s.detach_service.audience} account ${s.detach_service.service_account} from this circle.` : `Required approvals: ${s.n}. Minimum wait: ${s.min_wait_s / 60} minutes. Approvers removed: ${s.removed_members}. New approvers: ${s.added_approvers}.`),
     change ? changeDetails(change) : h('p', {}, 'The current outcome is unavailable. This saved notice is not proof that the change took effect.'));
 }
 

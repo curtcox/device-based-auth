@@ -50,6 +50,7 @@ export const FIRST_PARTY = Object.freeze([
     name: 'hashbin.org', namespace: 'hashbin', description: 'HashBin: pay-to-publish content addressed by 256t hashes.',
     catalog: catalog('hashbin', {
       session: 'Sign in to hashbin.org.',
+      'circle:manage': 'Attach your HashBin account to one exact DBA circle. This does not grant publishing or circle-edit powers.',
       'aliases:read': 'Read your personal aliases and owned global aliases.',
       'aliases:write': 'Change alias values and renewal settings; delete personal aliases.',
       'aliases:purchase': 'Buy and renew aliases and make or withdraw offers, paid from your hashbin balance.',

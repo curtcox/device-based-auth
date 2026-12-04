@@ -1,3 +1,5 @@
+import { serviceCircleStatus } from './service-circles.js';
+import { authorize } from './authorize.js';
 import { SESSION, canAccess } from '../auth/scopes.js';
 import { requireRecentSignIn } from '../auth/reverify.js';
 import { verifyToken } from '../auth/tokens.js';
@@ -19,6 +21,9 @@ export function circleReadBudget(auth, id) {
 }
 
 export const CIRCLE_ROUTES = [
+  { method: 'POST', path: '/api/v1/service-circles/status', access: 'authorize', handler: 'circles', billable: 'decision', noStore: true },
+  { method: 'POST', path: '/api/v1/service-circles/bind', access: 'authorize', handler: 'circles', billable: 'trust_change', noStore: true },
+  { method: 'GET', path: '/api/v1/circles/:id/services', access: SESSION, handler: 'circles' },
   { method: 'GET', path: '/api/v1/circles/:id/policy', access: 'circles:read', resource: 'id', noStore: true, handler: 'circles' },
   { method: 'GET', path: '/api/v1/circles', access: SESSION, handler: 'circles' },
   { method: 'GET', path: '/api/v1/circle-notices', access: SESSION, handler: 'circles' },
@@ -40,12 +45,15 @@ export const CIRCLE_ROUTES = [
 /** No token in an API URL: membership links use a fragment and send their token in the body. */
 export async function circles(route, request, env, auth) {
   assert(circleGatesAvailable(env), 'not_found', 'Circle gates are not available on this server', 404);
+  if (route.path === '/api/v1/service-circles/bind') return authorize(request, env, auth, true);
+  if (route.path === '/api/v1/service-circles/status') return serviceCircleStatus(request, env, auth);
   if (request.method === 'GET' && new URL(request.url).pathname.endsWith('/policy')) {
     assert(canAccess(auth, 'circles:read', route.params.id), 'insufficient_scope', 'Credential does not allow this circle policy', 403);
     return rpc(env.ACCOUNTS, auth.account, 'circle-policy', { id: route.params.id });
   }
   assert(canAccess(auth, SESSION), 'session_required', 'Circle membership belongs to the signed-in person', 403);
   const path = new URL(request.url).pathname;
+  if (request.method === 'GET' && path.endsWith('/services')) return rpc(env.ACCOUNTS, auth.account, 'service-circle-list', { id: route.params.id });
   if (request.method === 'GET' && path.includes('/circle-notices')) {
     if (!route.params.owner) return rpc(env.ACCOUNTS, auth.account, 'circle-notices');
     await rpc(env.ACCOUNTS, auth.account, 'circle-notice-known', { owner: route.params.owner, gate: route.params.gate, change: route.params.change });

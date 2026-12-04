@@ -1,7 +1,46 @@
 import { test, expect } from '@playwright/test';
-import { separateVisitors, signIn, fund, uniqueName, asLocal } from './helpers.js';
+import { separateVisitors, signIn, fund, uniqueName, asLocal, enrollViaApi } from './helpers.js';
+import { createProof } from '../../packages/verify/src/index.js';
 
 separateVisitors();
+
+test('an attached service has an exact, priced release review and visible cancelable notices', async ({ browser, page, request }) => {
+  const owner = uniqueName('bound-circle'), helpers = [uniqueName('bound-pat'), uniqueName('bound-sam')];
+  for (const account of [owner, ...helpers, 'operator']) await fund(request, account);
+  const gate = (await (await request.post('/api/v1/gates', { headers: asLocal(owner), data: { kind: 'circle', label: 'My helpers', n: 2, min_wait_s: 15 } })).json()).id;
+  for (const member of helpers) {
+    const invitation = await (await request.post(`/api/v1/circles/${gate}/invitations`, { headers: { ...asLocal(owner), 'Idempotency-Key': member }, data: { account: member, label: member } })).json();
+    const token = decodeURIComponent(new URL(invitation.join_url).hash.slice('#circle-join/'.length));
+    expect((await request.post('/api/v1/circle-invitations/accept', { headers: asLocal(member), data: { token } })).ok()).toBe(true);
+  }
+  expect((await request.post(`/api/v1/gates/${gate}/activate`, { headers: asLocal(owner), data: {} })).ok()).toBe(true);
+  const binding = { binding: crypto.randomUUID(), gate, service_account: uniqueName('hashbin'), mode: 'bind' };
+  const resource = `service-circle:${binding.binding}:${gate}:${binding.service_account}`;
+  const issued = await enrollViaApi(request, owner, { grants: [{ actions: ['hashbin:circle:manage'], resources: [resource] }] });
+  const secret = (await (await request.post('/api/v1/keys', { headers: asLocal('operator'), data: { name: 'binding verifier', scopes: ['authorize'] } })).json()).secret;
+  const url = 'https://hashbin.org/api/circle';
+  const proof = await createProof({ ...issued.device, method: 'POST', url, credential: issued.credential });
+  const bound = await (await request.post('/api/v1/service-circles/bind', { headers: { Authorization: `ApiKey ${secret}` }, data: { credential: issued.credential, proof, request: { method: 'POST', url }, audience: 'hashbin.org', action: 'hashbin:circle:manage', resource, service_circle: binding } })).json();
+  expect(bound.allow, JSON.stringify(bound)).toBe(true);
+  await signIn(page, owner); await page.getByRole('link', { name: 'My circle', exact: true }).click();
+  await expect(page.locator('#circle-services')).toContainText(`hashbin.org account ${binding.service_account}: circle required.`);
+  await page.getByRole('button', { name: 'Review releasing this service', exact: true }).click();
+  await expect(page.locator('#circle-review')).toContainText(`Service: hashbin.org. Account: ${binding.service_account}.`);
+  await expect(page.locator('#circle-review')).toContainText('Total: $0.00016');
+  await page.getByRole('button', { name: 'Announce this change', exact: true }).click();
+  await page.getByRole('button', { name: 'Refresh circle', exact: true }).click();
+  await expect(page.locator('#circle-pending')).toContainText(`Release hashbin.org account ${binding.service_account}`);
+  await expect(page.locator('#circle-pending')).toContainText('waiting');
+  const context = await browser.newContext(), recipient = await context.newPage();
+  try {
+    await signIn(recipient, helpers[0]); await recipient.getByRole('link', { name: 'My circle', exact: true }).click();
+    await expect(recipient.getByText(`The person plans to release hashbin.org account ${binding.service_account} from this circle.`)).toBeVisible();
+    await page.getByRole('button', { name: 'Cancel change', exact: true }).click();
+    await page.getByRole('button', { name: 'Keep current protection', exact: true }).click();
+    await expect(page.locator('#circle-pending')).toHaveCount(0);
+    await expect(page.locator('#circle-services')).toContainText('circle required');
+  } finally { await context.close(); }
+});
 
 test('separate people explicitly join, then see announced removal and immediate disclosure controls', async ({ browser, page, request }) => {
   const owner = uniqueName('circle-owner'), helper = uniqueName('circle-helper');

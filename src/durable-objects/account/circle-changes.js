@@ -44,6 +44,11 @@ export class AccountCircleChanges {
       assert(!gate.pending_change && !gate.pending_notice, 'circle_change_pending', 'Finish or cancel the current announced change first', 409);
       assert(body.version === (gate.policy_version ?? 1), 'stale_circle', 'Circle changed; read it and review a fresh quote', 409);
       const { change, weakening } = cleanCircleChange(body, gate);
+      if (change.detach_service) {
+        const binding = await tx.get(`service-circle:${change.detach_service}`);
+        assert(binding?.gate === id && binding.state === 'active', 'not_found', 'Active service binding not found', 404);
+        change.detach_service = { id: binding.id, audience: binding.audience, service_account: binding.service_account };
+      }
       const targets = circleRecipients(gate).map(account => ({ account, state: 'pending' }));
       const amount = cost(targets.length);
       assert(Number.isSafeInteger(body.max_cost_microdollars) && body.max_cost_microdollars >= amount, 'price_changed', 'Review the current circle-change quote', 409, { price_microdollars: amount });
@@ -157,7 +162,8 @@ export class AccountCircleChanges {
           if (!circleRecipients(gate).includes(target.account)) return { account: target.account, state: 'stopped' };
           try {
             const r = await rpc(this.env.ACCOUNTS, target.account, 'circle-notice', { owner, gate: row.gate, change: row.id,
-              summary: { n: row.change.n, min_wait_s: row.change.min_wait_s, removed_members: row.change.remove_members.length, added_approvers: row.change.enable_members.length, deleted: row.change.delete, weakening: row.weakening, wait_s: row.weakening ? 86400 : 0 } });
+              summary: { n: row.change.n, min_wait_s: row.change.min_wait_s, removed_members: row.change.remove_members.length, added_approvers: row.change.enable_members.length, deleted: row.change.delete, weakening: row.weakening, wait_s: row.weakening ? 86400 : 0,
+                ...(row.change.detach_service ? { detach_service: row.change.detach_service } : {}) } });
             return { account: target.account, state: r.stored ? 'stored' : r.stopped ? 'stopped' : 'pending' };
           } catch { return target; }
         }));

@@ -62,7 +62,7 @@ export const hasFactorGates = req => req.entries.some(e => e.gates.some(g => FAC
 
 /** Requests are matched to the grant's gates exactly: a different gate list needs its own approval. */
 export function gateSignature(candidate) {
-  return JSON.stringify({ gates: candidate.gates, fail_open: candidate.fail_open !== false });
+  return JSON.stringify({ gates: candidate.gates, fail_open: candidate.fail_open !== false, ...(candidate.circle_binding ? { circle_binding: candidate.circle_binding } : {}) });
 }
 
 /** How one entry stands now: { outcome: 'allow' | 'deny', by } or null while it waits. */
