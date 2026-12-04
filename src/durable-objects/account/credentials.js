@@ -9,6 +9,7 @@ import { hasDbaAction } from '../../auth/reverify.js';
 import { checkGatesForIssue } from '../gates.js';
 import { PAGE, scheduleCompaction, enrollmentTokenState, dashboardState } from './shared.js';
 import { cancelConnectorSubscriptions } from './mcp-events.js';
+import { cancelConnectorTasks } from './mcp-tasks.js';
 import { price as operationPrice } from '../../utils/pricing.js';
 
 const EVENTS_KEPT = 50;
@@ -177,7 +178,10 @@ export class AccountCredentials {
     cred.revoked_at = now; cred.revoked_reason = reason;
     cred.events = [...cred.events, { at: now, type: 'revoked', reason }].slice(-EVENTS_KEPT);
     await tx.put(`cred:${cred.cid}`, cred);
-    if (cred.purpose === 'connector') await cancelConnectorSubscriptions(tx, cred.cid);
+    if (cred.purpose === 'connector') {
+      await cancelConnectorSubscriptions(tx, cred.cid);
+      await cancelConnectorTasks(tx, cred.cid, this.mcpTasks);
+    }
     // One outbox entry carries both jobs: publish the status bit, and tell each audience that has a
     // revocation webhook (B1). Sharing the entry keeps the success path free of extra writes.
     await tx.put(`outbox:${cred.cid}`, { shard: cred.status.shard, idx: cred.status.idx, at: now, cid: cred.cid, jti: cred.jti, exp: cred.exp, uri: cred.status.uri, hooks: [...new Set([...cred.aud, ...(cred.revocation_observers || [])])] });

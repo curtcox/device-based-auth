@@ -246,7 +246,7 @@
   ]
  },
  "errors_with_hints": {
-  "total": 328,
+  "total": 331,
   "covered": 11,
   "missing": [
    "dba:error/access_tokens_refused",
@@ -420,6 +420,7 @@
    "dba:error/invalid_subscription",
    "dba:error/invalid_summary",
    "dba:error/invalid_target",
+   "dba:error/invalid_task",
    "dba:error/invalid_thresholds",
    "dba:error/invalid_token",
    "dba:error/invalid_tool",
@@ -526,6 +527,7 @@
    "dba:error/stale_answer",
    "dba:error/store_not_allowed",
    "dba:error/superseded",
+   "dba:error/task_terminal",
    "dba:error/terms_required",
    "dba:error/token_count_unavailable",
    "dba:error/token_replayed",
@@ -545,6 +547,7 @@
    "dba:error/too_many_policies",
    "dba:error/too_many_receipts",
    "dba:error/too_many_subscriptions",
+   "dba:error/too_many_tasks",
    "dba:error/too_many_tokens",
    "dba:error/too_much_media",
    "dba:error/tools_not_allowed",

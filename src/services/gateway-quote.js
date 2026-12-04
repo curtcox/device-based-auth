@@ -62,8 +62,8 @@ export function planOutline(record, steps) {
  * Ask the sites for the outlined dry runs (in parallel; the caller has already paid one
  * gateway_call per ask) and total the plan.
  */
-export async function quotePlan(env, account, record, { outline, toAsk }) {
-  const answers = await Promise.all(toAsk.map(s => callSiteTool(env, account, record, s.siteTool, s.args, { [DRY_RUN_META]: true })));
+export async function quotePlan(env, account, record, { outline, toAsk }, options) {
+  const answers = await Promise.all(toAsk.map(s => callSiteTool(env, account, record, s.siteTool, s.args, { [DRY_RUN_META]: true }, options)));
   toAsk.forEach((s, i) => {
     const quote = dryRunQuote(answers[i]);
     delete s.siteTool; delete s.args;

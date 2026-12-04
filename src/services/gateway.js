@@ -59,15 +59,18 @@ function resultData(result) {
  * asked (not reached, no balance tool, or the scope not granted). The caller has paid one
  * gateway_call per tool called.
  */
-export async function joinedBalances(env, account, record, tools = balanceTools(record)) {
-  const answers = await Promise.all(tools.map(t => callSiteTool(env, account, record, t, {})));
+export async function joinedBalances(env, account, record, tools = balanceTools(record), options) {
+  const answers = await Promise.all(tools.map(t => callSiteTool(env, account, record, t, {}, undefined, options)));
   const sites = FIRST_PARTY.filter(s => s.namespace !== 'dba').map(s => s.name);
   const asked = tools.map((t, i) => ({ site: t.site, ...(answers[i].isError ? { error: resultData(answers[i])?.error ?? 'error' } : { balance: resultData(answers[i]) }) }));
   const why = site => !record.aud.includes(site) ? 'not connected' : !GATEWAY_SITE_TOOLS.some(t => t.site === site && t.tool === 'balance') ? 'the site has no balance tool' : 'balance read not granted';
   return { sites: asked, not_asked: sites.filter(n => !tools.some(t => t.site === n)).map(site => ({ site, reason: why(site) })) };
 }
 
-const listed = ({ name, title, description, inputSchema, annotations }) => ({ name, title, description, inputSchema, annotations: { title, ...annotations } });
+const listed = ({ name, title, description, inputSchema, annotations, site }) => ({
+  name, title, description, inputSchema, annotations: { title, ...annotations },
+  ...(site || name === 'joined_balances' || name === 'quote_plan' ? { execution: { taskSupport: 'optional' } } : {})
+});
 
 /** tools/list for a record: the composite tools and every tool of the sites it reaches. */
 export function gatewayTools(record) {
@@ -165,11 +168,16 @@ const failure = message => ({ content: [{ type: 'text', text: JSON.stringify({ e
  * MCP URL, and the site's result as it came (or an error result the client can show). `meta`
  * goes in the call's `_meta` (the J8 dry run: gateway-quote.js).
  */
-export async function callSiteTool(env, account, record, tool, args, meta) {
+export async function callSiteTool(env, account, record, tool, args, meta, { timeoutMs = SITE_TIMEOUT_MS, signal } = {}) {
   const site = FIRST_PARTY.find(s => s.name === tool.site);
   // The gateway already verified any inbound mTLS CA binding; internal gateway -> site calls do not forward client certs.
   const token = await connectorToken(env, account, record, site.name, Date.now(), GATEWAY_SITE_TOKEN_SECONDS, { bindCa: false });
-  const controller = new AbortController(); const timer = setTimeout(() => controller.abort(), SITE_TIMEOUT_MS);
+  const controller = new AbortController(); const timer = setTimeout(() => controller.abort(), timeoutMs);
+  const onAbort = () => controller.abort();
+  if (signal) {
+    if (signal.aborted) controller.abort();
+    else signal.addEventListener('abort', onAbort, { once: true });
+  }
   try {
     const response = await (env.GATEWAY_FETCH || fetch)(joinedEndpoint(env, site, siteDiscovery(site).mcp_url), {
       method: 'POST', redirect: 'manual', signal: controller.signal,
@@ -185,8 +193,9 @@ export async function callSiteTool(env, account, record, tool, args, meta) {
     if (!message?.result || JSON.stringify(message.result).length > GATEWAY_RESULT_CHARS) return failure(`${site.name}'s result is missing or larger than ${GATEWAY_RESULT_CHARS} characters`);
     return message.result;
   } catch (error) {
-    return failure(error?.name === 'AbortError' ? `${site.name} did not answer within ${SITE_TIMEOUT_MS / 1000} seconds` : `${site.name} could not be reached`);
-  } finally { clearTimeout(timer); }
+    if (signal?.aborted) return failure('Task was cancelled');
+    return failure(error?.name === 'AbortError' ? `${site.name} did not answer within ${timeoutMs / 1000} seconds` : `${site.name} could not be reached`);
+  } finally { clearTimeout(timer); signal?.removeEventListener('abort', onAbort); }
 }
 
 export { GATEWAY_SITE_TOOLS };

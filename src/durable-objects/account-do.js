@@ -28,6 +28,7 @@ import { AccountLinkEvents } from './account/link-events.js';
 import { AccountTrustPolicies } from './account/trust-policies.js';
 import { AccountConnectors, AccountGateway } from './account/connectors.js';
 import { AccountMcpEvents } from './account/mcp-events.js';
+import { AccountMcpTasks } from './account/mcp-tasks.js';
 import { AccountOAuthClients } from './account/oauth-clients.js';
 import { AccountIdentities } from './account/identities.js';
 import { AccountMemberships } from './account/memberships.js';
@@ -263,7 +264,7 @@ export class AccountDO {
     // is set for the first one still live, so none outlives it for long on an account that has
     // nothing else to do.
     let shortLived = null;
-    for (const prefix of ['gatereq:', 'code:', 'dashsess:', 'emailrec:', 'wljti:', 'jagjti:', 'mcpsub:']) for (const [key, value] of await this.storage.list({ prefix })) {
+    for (const prefix of ['gatereq:', 'code:', 'dashsess:', 'emailrec:', 'wljti:', 'jagjti:', 'mcpsub:', 'mcptask:']) for (const [key, value] of await this.storage.list({ prefix })) {
       const until = prefix === 'gatereq:' ? requestUntil(value) : prefix === 'dashsess:' || prefix === 'emailrec:' ? value.until : value.expires_at;
       if (until <= now) await this.storage.delete(key);
       else shortLived = Math.min(shortLived ?? Infinity, until);
@@ -289,7 +290,7 @@ export class AccountDO {
  * `this` bound to the AccountDO, as when they were written in one class: they are copied onto its
  * prototype so op_* dispatch, the alarm and tests find them on the object itself.
  */
-const OPERATION_GROUPS = [AccountAppBudgets, AccountJoined, AccountJoinedEvents, AccountKeys, AccountLeakedKeys, AccountCredentials, AccountNotices, AccountAuthorize, AccountGates, AccountGateDelivery, AccountSignIn, AccountReverify, AccountRecovery, AccountEmailAddress, AccountClerkLink, AccountCompaction, AccountEmail, AccountAddressLists, AccountLinks, AccountOperatorPayer, AccountLinkEvents, AccountTrustPolicies, AccountConnectors, AccountGateway, AccountMcpEvents, AccountOAuthClients, AccountIdentities, AccountMemberships, AccountIdentitySignals, AccountAssertionIssuers, AccountGroupInvites, AccountProviderInstalls];
+const OPERATION_GROUPS = [AccountAppBudgets, AccountJoined, AccountJoinedEvents, AccountKeys, AccountLeakedKeys, AccountCredentials, AccountNotices, AccountAuthorize, AccountGates, AccountGateDelivery, AccountSignIn, AccountReverify, AccountRecovery, AccountEmailAddress, AccountClerkLink, AccountCompaction, AccountEmail, AccountAddressLists, AccountLinks, AccountOperatorPayer, AccountLinkEvents, AccountTrustPolicies, AccountConnectors, AccountGateway, AccountMcpEvents, AccountMcpTasks, AccountOAuthClients, AccountIdentities, AccountMemberships, AccountIdentitySignals, AccountAssertionIssuers, AccountGroupInvites, AccountProviderInstalls];
 for (const group of OPERATION_GROUPS) {
   for (const [name, descriptor] of Object.entries(Object.getOwnPropertyDescriptors(group.prototype))) {
     if (name === 'constructor') continue;

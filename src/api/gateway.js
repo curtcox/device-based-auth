@@ -10,6 +10,7 @@ import { issuerName } from '../services/issuer.js';
 import { scopeChallenge, stepUpScope } from '../auth/step-up.js';
 import { AGENT_KEY_PREFIX, COMPOSITE_TOOLS, GATEWAY_SITE_TOOLS, balanceTools, callSiteTool, explainSetup, gatewayCaller, joinedBalances, gatewayMetadataUrl, gatewayPolicy, gatewayResource, gatewayTools } from '../services/gateway.js';
 import { GATEWAY_EVENT_METHODS, handleGatewayEventMethod } from './gateway-events.js';
+import { GATEWAY_TASK_METHODS, handleGatewayTaskCall, handleGatewayTaskMethod } from './gateway-tasks.js';
 import { planSteps, planOutline, quotePlan } from '../services/gateway-quote.js';
 
 const JSON_HEADERS = { 'Content-Type': 'application/json', 'Cache-Control': 'no-store' };
@@ -41,13 +42,15 @@ export async function gateway(request, env) {
   const message = await readJson(request, 65536);
   assert(message.jsonrpc === '2.0' && typeof message.method === 'string', 'invalid_rpc', 'Invalid JSON-RPC message');
   if (message.id === undefined) return new Response(null, { status: 202 });
-  if (message.method === 'initialize') return rpcReply(message.id, { protocolVersion: '2025-11-25', capabilities: { tools: { listChanged: false }, events: { subscribe: true, refresh: true } }, serverInfo: { name: 'devicebasedauth-gateway', version: '0.1.0' } });
+  if (message.method === 'initialize') return rpcReply(message.id, { protocolVersion: '2025-11-25', capabilities: { tools: { listChanged: false }, events: { subscribe: true, refresh: true }, tasks: { list: {}, cancel: {}, requests: { tools: { call: {} } } } }, serverInfo: { name: 'devicebasedauth-gateway', version: '0.1.0' } });
   if (message.method === 'ping') return rpcReply(message.id, {});
   if (GATEWAY_EVENT_METHODS.has(message.method)) return handleGatewayEventMethod(env, caller, message, unauthorized);
+  if (GATEWAY_TASK_METHODS.has(message.method)) return handleGatewayTaskMethod(env, caller, message, unauthorized);
   if (!['tools/list', 'tools/call'].includes(message.method)) return rpcError(message.id, -32601, 'Method not found');
   const name = message.params?.name;
   const siteTool = message.method === 'tools/call' ? GATEWAY_SITE_TOOLS.find(t => t.name === name) : null;
   if (message.method === 'tools/call' && !siteTool && !COMPOSITE_TOOLS.some(t => t.name === name)) return rpcError(message.id, -32602, 'Unknown tool');
+  if (message.method === 'tools/call' && message.params?.task !== undefined) return handleGatewayTaskCall(env, caller, message, siteTool, unauthorized);
   const op = siteTool ? 'gateway_call' : 'read';
   let found;
   try {
