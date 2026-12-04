@@ -2,24 +2,67 @@
   "id": "dba:example/webhook-gate",
   "title": "Add an approval service (a webhook gate)",
   "summary": "Prepare an approval service gate, add it on the dashboard, where the form opens filled in and changing gates needs a recent sign-in, then read it back with a device that may only read gates. A gate does nothing until a grant or an audience policy requires it.",
-  "sites": ["dba"],
-  "uses": ["dba:op/get_api_v1_gates", "dba:concept/gate", "dba:concept/grant"],
+  "sites": [
+    "dba"
+  ],
+  "uses": [
+    "dba:op/get_api_v1_gates",
+    "dba:concept/gate",
+    "dba:concept/grant"
+  ],
   "vendors": [],
-  "requires": ["account:dba", "balance:dba"],
-  "grants": [{ "actions": ["dba:gates:read"] }],
+  "requires": [
+    "account:dba",
+    "balance:dba"
+  ],
+  "grants": [
+    {
+      "actions": [
+        "dba:gates:read"
+      ]
+    }
+  ],
   "handoffs": [
     {
       "after": 0,
       "title": "Add the approval service on the dashboard",
       "page": "/app.html#gates",
       "form": "gate-webhook-form",
-      "fields": { "label": "{{state.gate.label}}", "url": "{{state.gate.url}}", "public_jwk": "{{state.gate.public_jwk}}" },
-      "api": { "method": "POST", "path": "/api/v1/gates", "body": { "kind": "webhook", "label": "{{state.gate.label}}", "url": "{{state.gate.url}}", "public_jwk": "{{state.gate.public_jwk}}" } }
+      "fields": {
+        "label": "{{state.gate.label}}",
+        "url": "{{state.gate.url}}",
+        "public_jwk": "{{state.gate.public_jwk}}"
+      },
+      "api": {
+        "method": "POST",
+        "path": "/api/v1/gates",
+        "body": {
+          "kind": "webhook",
+          "label": "{{state.gate.label}}",
+          "url": "{{state.gate.url}}",
+          "public_jwk": "{{state.gate.public_jwk}}"
+        }
+      }
     }
   ],
   "cost": 50,
   "creates": [],
   "cleanup_note": "The gate stays on your Gates page until you delete it there; it does nothing until a grant or audience policy names it.",
-  "languages": ["javascript", "http"],
-  "status": "stable"
+  "languages": [
+    "javascript",
+    "http"
+  ],
+  "status": "stable",
+  "readonly": [
+    {
+      "file": "docs/samples/gate-webhook.mjs",
+      "language": "javascript",
+      "run": "DBA_SAMPLES_ONLY=gate-webhook.mjs npm run test:samples"
+    },
+    {
+      "file": "docs/samples/gate_webhook.py",
+      "language": "python",
+      "run": "DBA_SAMPLES_ONLY=gate_webhook.py npm run test:samples"
+    }
+  ]
 }

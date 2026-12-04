@@ -50,6 +50,10 @@ export async function run(ctx) {
 [table] [{&quot;id&quot;:&quot;gate_EXAMPLE0001&quot;,&quot;kind&quot;:&quot;webhook&quot;,&quot;label&quot;:&quot;Docs example approval service&quot;,&quot;url&quot;:&quot;https://approvals.example.com/dba&quot;}]
 [json] [{&quot;actions&quot;:[&quot;hashbin:content:write&quot;],&quot;require&quot;:{&quot;gates&quot;:[{&quot;any&quot;:[&quot;gate_EXAMPLE0001&quot;],&quot;timeout_s&quot;:300,&quot;on_timeout&quot;:&quot;deny&quot;}]}}]
 Test it from the Gates page: devicebasedauth.org sends your service a signed gate.test message.</code></pre>
+<h2>In other languages</h2><p>Tested in CI; run them on your own machine.</p><ul>
+<li><a href="https://github.com/curtcox/device-based-auth/blob/main/docs/samples/gate-webhook.mjs">gate-webhook.mjs</a> (javascript): <code>DBA_SAMPLES_ONLY=gate-webhook.mjs npm run test:samples</code></li>
+<li><a href="https://github.com/curtcox/device-based-auth/blob/main/docs/samples/gate_webhook.py">gate_webhook.py</a> (python): <code>DBA_SAMPLES_ONLY=gate_webhook.py npm run test:samples</code></li>
+</ul>
 <h2>Uses</h2><ul><li><a href="/docs/api/gates.html#get_api_v1_gates" data-ref="dba:op/get_api_v1_gates">GET /api/v1/gates</a> — The account&#39;s gates: devices (and later services) that approve requests (require.gates).</li><li><a href="/docs/concepts/gate.html" data-ref="dba:concept/gate">Gate</a> — A gate is a second party that must approve a sensitive step: another device, a TOTP code, a passkey, a webhook or a group.</li><li><a href="/docs/concepts/grant.html" data-ref="dba:concept/grant">Grant</a> — A grant is one rule in a credential: actions, optionally resources, times, places, networks, limits and requirements.</li></ul>
 <h2>Examples using this</h2><p class="muted">None yet.</p>
 </main>

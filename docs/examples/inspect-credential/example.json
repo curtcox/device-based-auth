@@ -2,14 +2,47 @@
   "id": "dba:example/inspect-credential",
   "title": "Inspect a credential and check an action",
   "summary": "Ask the free inspect endpoint whether a credential allows an action, and see the reason codes when it does not.",
-  "sites": ["dba"],
-  "uses": ["dba:op/post_api_v1_inspect", "dba:concept/credential", "dba:concept/grant", "dba:concept/action"],
+  "sites": [
+    "dba"
+  ],
+  "uses": [
+    "dba:op/post_api_v1_inspect",
+    "dba:concept/credential",
+    "dba:concept/grant",
+    "dba:concept/action"
+  ],
   "vendors": [],
-  "requires": ["account:dba"],
-  "grants": [{ "actions": ["dba:credentials:read"] }],
+  "requires": [
+    "account:dba"
+  ],
+  "grants": [
+    {
+      "actions": [
+        "dba:credentials:read"
+      ]
+    }
+  ],
   "cost": 0,
   "creates": [],
-  "languages": ["javascript"],
+  "languages": [
+    "javascript"
+  ],
   "status": "stable",
-  "readonly": [{ "file": "docs/samples/verify-request.mjs", "language": "javascript", "run": "node docs/samples/verify-request.mjs" }]
+  "readonly": [
+    {
+      "file": "docs/samples/verify-request.mjs",
+      "language": "javascript",
+      "run": "node docs/samples/verify-request.mjs"
+    },
+    {
+      "file": "docs/samples/worker-middleware.mjs",
+      "language": "javascript",
+      "run": "DBA_SAMPLES_ONLY=worker-middleware.mjs npm run test:samples"
+    },
+    {
+      "file": "docs/samples/go_verify/main.go",
+      "language": "go",
+      "run": "cd docs/samples/go_verify && go run ."
+    }
+  ]
 }
