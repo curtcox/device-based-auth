@@ -584,4 +584,6 @@ browser. Translations. Video. Docs for internal admin and operator pages.
   Preview. Deviation from §5.4: unsaved edits are kept in the docs origin's localStorage, not the
   trusted frame's, since the code never runs on the docs origin and only the trusted frame signs.
   The runner stays off on production (`kit-config.json` `runner.enabled: false`) until its domain
-  is registered and deployed.
+  is registered and deployed. Problem reports: `POST /api/v1/docs/feedback` (free, under the cost
+  brake, at most 5 a day per address and 200 a day in all, kept 90 days in SafetyDO with no
+  address stored; `GET` lists them to `OPERATOR_ACCOUNT`).

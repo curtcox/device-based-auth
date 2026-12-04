@@ -31,3 +31,8 @@ function githubDirectorySummary(route) {
 
 /** GH8 (spec/leaked-keys.md). */
 export const SECRET_SCANNING_SUMMARY = 'GitHub secret scanning partner reports (GH8, flag github_secret_scanning): a JSON array of { token, type, url, source } signed by GitHub (Github-Public-Key-Identifier/-Signature, ECDSA P-256). Leaked dbak_, dbae_ and dbag_ keys are revoked and their owners told; sibling keys are forwarded to their sites as leaked-keys+jwt notices (spec/leaked-keys.md). Answers [{ token_hash, token_type, label }] for each secret judged. Free (operator cost).';
+
+/** Docs problem reports (todo/interactive_docs.md §5.7). */
+export const docsFeedbackSummary = route => route.method === 'POST'
+  ? 'An opt-in docs problem report from the example runner: { example (an example id), step?, error_code?, kit?, note? (at most 500 characters) }, nothing else. Free; at most 5 a day from one address and 200 a day in all; kept 90 days; no address is stored.'
+  : 'Docs problem reports, newest first, 100 a page (?cursor= the next_cursor). Operator account only.';

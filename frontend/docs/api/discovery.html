@@ -17,7 +17,7 @@
 <p class="docs-crumbs"><a href="/docs/">Docs</a> › <a href="/docs/api/">API reference</a> · <a href="/docs/concepts/">Concepts</a> · <a href="/docs/examples/">Examples</a></p>
 <h1>Discovery, keys and status</h1>
 <p class="lead">Public discovery documents, issuer keys, status lists, configuration and quotes.</p>
-<nav class="docs-toc" aria-label="Operations"><ul><li><a href="#get_well_known_dba_site_json"><code>GET /.well-known/dba-site.json</code></a></li><li><a href="#get_well_known_dba_sites_json"><code>GET /.well-known/dba-sites.json</code></a></li><li><a href="#get_health"><code>GET /health</code></a></li><li><a href="#get_well_known_jwks_json"><code>GET /.well-known/jwks.json</code></a></li><li><a href="#get_well_known_openid_configuration"><code>GET /.well-known/openid-configuration</code></a></li><li><a href="#get_well_known_dba_ca_pem"><code>GET /.well-known/dba-ca.pem</code></a></li><li><a href="#get_status_v1_lists_shard"><code>GET /status/v1/lists/{shard}</code></a></li><li><a href="#get_status_v1_addresses_id"><code>GET /status/v1/addresses/{id}</code></a></li><li><a href="#get_api_public_config"><code>GET /api/public/config</code></a></li><li><a href="#get_api_v1_quote"><code>GET /api/v1/quote</code></a></li><li><a href="#post_api_v1_dpop_nonce"><code>POST /api/v1/dpop-nonce</code></a></li><li><a href="#get_well_known_oauth_authorization_server"><code>GET /.well-known/oauth-authorization-server</code></a></li><li><a href="#get_well_known_oauth_protected_resource"><code>GET /.well-known/oauth-protected-resource</code></a></li><li><a href="#get_well_known_oauth_protected_resource_mcp"><code>GET /.well-known/oauth-protected-resource/mcp</code></a></li><li><a href="#get_well_known_oauth_protected_resource_mcp_all"><code>GET /.well-known/oauth-protected-resource/mcp/all</code></a></li><li><a href="#post_api_v1_ssf_provider"><code>POST /api/v1/ssf/{provider}</code></a></li></ul></nav>
+<nav class="docs-toc" aria-label="Operations"><ul><li><a href="#get_well_known_dba_site_json"><code>GET /.well-known/dba-site.json</code></a></li><li><a href="#get_well_known_dba_sites_json"><code>GET /.well-known/dba-sites.json</code></a></li><li><a href="#get_health"><code>GET /health</code></a></li><li><a href="#get_well_known_jwks_json"><code>GET /.well-known/jwks.json</code></a></li><li><a href="#get_well_known_openid_configuration"><code>GET /.well-known/openid-configuration</code></a></li><li><a href="#get_well_known_dba_ca_pem"><code>GET /.well-known/dba-ca.pem</code></a></li><li><a href="#get_status_v1_lists_shard"><code>GET /status/v1/lists/{shard}</code></a></li><li><a href="#get_status_v1_addresses_id"><code>GET /status/v1/addresses/{id}</code></a></li><li><a href="#get_api_public_config"><code>GET /api/public/config</code></a></li><li><a href="#get_api_v1_quote"><code>GET /api/v1/quote</code></a></li><li><a href="#get_api_v1_docs_feedback"><code>GET /api/v1/docs/feedback</code></a></li><li><a href="#post_api_v1_docs_feedback"><code>POST /api/v1/docs/feedback</code></a></li><li><a href="#post_api_v1_dpop_nonce"><code>POST /api/v1/dpop-nonce</code></a></li><li><a href="#get_well_known_oauth_authorization_server"><code>GET /.well-known/oauth-authorization-server</code></a></li><li><a href="#get_well_known_oauth_protected_resource"><code>GET /.well-known/oauth-protected-resource</code></a></li><li><a href="#get_well_known_oauth_protected_resource_mcp"><code>GET /.well-known/oauth-protected-resource/mcp</code></a></li><li><a href="#get_well_known_oauth_protected_resource_mcp_all"><code>GET /.well-known/oauth-protected-resource/mcp/all</code></a></li><li><a href="#post_api_v1_ssf_provider"><code>POST /api/v1/ssf/{provider}</code></a></li></ul></nav>
 <section class="docs-op" id="get_well_known_dba_site_json" data-op="dba:op/get_well_known_dba_site_json">
 <h2><span class="docs-method docs-method-get">GET</span> <code>/.well-known/dba-site.json</code></h2>
 <p>DBA site discovery metadata.</p>
@@ -126,6 +126,26 @@
 <h3>Examples using this</h3>
 <ul><li><a href="/docs/examples/quote-and-token.html" data-ref="dba:example/quote-and-token">Price a call first, then make it</a> — Quote an operation with the public quote endpoint, then exchange the credential for a 10-minute access token: the runner prices it with ?dry_run=1 and waits for your confirmation.</li></ul>
 <p><a class="button secondary small" href="/tools/explorer.html#GET/api/v1/quote">Try it</a></p>
+</section>
+<section class="docs-op" id="get_api_v1_docs_feedback" data-op="dba:op/get_api_v1_docs_feedback">
+<h2><span class="docs-method docs-method-get">GET</span> <code>/api/v1/docs/feedback</code></h2>
+<p>Docs problem reports, newest first, 100 a page (?cursor= the next_cursor). Operator account only.</p>
+<dl class="docs-facts"><dt>Access</dt><dd>Dashboard session or the dashboard device only; API keys are refused.</dd><dt>Price</dt><dd>Free</dd><dt>ID</dt><dd><code>get_api_v1_docs_feedback</code></dd></dl>
+<h3>Errors</h3>
+<p>HTTP 400, 401, 402, 403, 404, 409, 429, 503, each with a JSON body <code>{ error, code }</code>.</p>
+<h3>Examples using this</h3>
+<p class="muted">None yet.</p>
+<p><a class="button secondary small" href="/tools/explorer.html#GET/api/v1/docs/feedback">Try it</a></p>
+</section>
+<section class="docs-op" id="post_api_v1_docs_feedback" data-op="dba:op/post_api_v1_docs_feedback">
+<h2><span class="docs-method docs-method-post">POST</span> <code>/api/v1/docs/feedback</code></h2>
+<p>An opt-in docs problem report from the example runner: { example (an example id), step?, error_code?, kit?, note? (at most 500 characters) }, nothing else. Free; at most 5 a day from one address and 200 a day in all; kept 90 days; no address is stored.</p>
+<dl class="docs-facts"><dt>Access</dt><dd>Public: no sign-in.</dd><dt>Price</dt><dd>Free</dd><dt>ID</dt><dd><code>post_api_v1_docs_feedback</code></dd></dl>
+<h3>Errors</h3>
+<p>HTTP 400, 402, 403, 404, 409, 429, 503, each with a JSON body <code>{ error, code }</code>.</p>
+<h3>Examples using this</h3>
+<p class="muted">None yet.</p>
+<p><a class="button secondary small" href="/tools/explorer.html#POST/api/v1/docs/feedback">Try it</a></p>
 </section>
 <section class="docs-op" id="post_api_v1_dpop_nonce" data-op="dba:op/post_api_v1_dpop_nonce">
 <h2><span class="docs-method docs-method-post">POST</span> <code>/api/v1/dpop-nonce</code></h2>

@@ -48,7 +48,8 @@ export const RULES = [
   { label: 'conformance vectors', limit: 256 * KIB, pattern: /^spec\/vectors\/[^/]+\.json$/ },
   // Sites load the browser SDK as one script pinned by an SRI hash (frontend/sdk/integrity.json),
   // which would not cover files it imported, so it stays a single file with more room.
-  { label: 'single-file browser SDK', limit: 64 * KIB, paths: ['frontend/sdk/dba.js'] },
+  // runner-site/sdk/dba.js is the same bundle, copied into the docs runner's site by build-docs.
+  { label: 'single-file browser SDK', limit: 64 * KIB, paths: ['frontend/sdk/dba.js', 'runner-site/sdk/dba.js'] },
   { label: 'lockfile', limit: 1 * MIB, names: ['package-lock.json', 'pubspec.lock', 'yarn.lock', 'pnpm-lock.yaml', 'go.sum'] },
   { label: 'source code', limit: 32 * KIB, extensions: ['.js', '.mjs', '.cjs', '.ts', '.py', '.sh', '.go', '.java', '.dart', '.swift', '.kt', '.kts', '.h'] },
   { label: 'markup and styles', limit: 64 * KIB, extensions: ['.html', '.css'] },

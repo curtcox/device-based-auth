@@ -1,5 +1,5 @@
 import { SUMMARIES } from './openapi-summaries.js';
-import { linkSummary, directorySummary, SECRET_SCANNING_SUMMARY } from './openapi-link-summaries.js';
+import { linkSummary, directorySummary, SECRET_SCANNING_SUMMARY, docsFeedbackSummary } from './openapi-link-summaries.js';
 import { brokerSummary } from './openapi-broker-summaries.js';
 import { PUBLIC, SESSION, DEVICE, AUTHENTICATED } from '../auth/scopes.js';
 
@@ -62,6 +62,7 @@ function routeSummary(route) {
   if (['google-directory', 'entra-directory', 'github-directory'].includes(route.handler)) return directorySummary(route);
   if (BROKER_HANDLERS.has(route.handler)) return brokerSummary(route);
   if (route.handler === 'github-secret-scanning') return SECRET_SCANNING_SUMMARY;
+  if (route.handler === 'docs-feedback') return docsFeedbackSummary(route);
   return SUMMARIES[route.handler] || route.handler;
 }
 

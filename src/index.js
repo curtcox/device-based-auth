@@ -38,6 +38,7 @@ import { money } from './durable-objects/ledger.js';
 import { errorResponse, assert, readJson } from './utils/errors.js';
 import { rpc } from './utils/rpc.js';
 import { price, priceTable, PRICES, MINIMUM_DEPOSIT_CENTS } from './utils/pricing.js';
+import { docsFeedback } from './api/docs-feedback.js';
 import { VENDOR_ROUTES, VENDOR_HANDLERS, handleVendor, requireSettledPrices } from './api/vendor-routes.js';
 export { AccountDO } from './durable-objects/account-do.js';
 export { StatusListDO } from './durable-objects/status-list-do.js';
@@ -65,6 +66,8 @@ export const API_ROUTES = [
   { method: 'GET', path: '/api/public/config', access: PUBLIC, handler: 'public-config' },
   { method: 'GET', path: `${V1}/quote`, access: PUBLIC, handler: 'quote' },
   { method: 'POST', path: `${V1}/inspect`, access: PUBLIC, handler: 'inspect', free: true },
+  { method: 'POST', path: `${V1}/docs/feedback`, access: PUBLIC, handler: 'docs-feedback', free: true },
+  { method: 'GET', path: `${V1}/docs/feedback`, access: SESSION, handler: 'docs-feedback' },
   { method: 'POST', path: `${V1}/enrollments`, access: PUBLIC, handler: 'enroll-start', free: true },
   { method: 'POST', path: `${V1}/enrollments/describe`, access: PUBLIC, handler: 'enroll-describe', free: true },
   { method: 'POST', path: `${V1}/enrollments/attestation-challenge`, access: PUBLIC, handler: 'attestation-challenge', free: true },
@@ -222,6 +225,7 @@ async function handle(route, request, env, auth) {
       return { op, quote_microdollars: price(op) };
     }
     case 'inspect': return inspect(request, env);
+    case 'docs-feedback': return docsFeedback(request, env, auth);
     case 'enroll-start': return startEnrollment(request, env);
     case 'enroll-describe': return describeEnrollment(request, env);
     case 'attestation-challenge': return attestationChallenge(env);
