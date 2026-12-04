@@ -108,7 +108,7 @@ export function exampleBundle(entry) {
   const { example } = entry._render;
   return {
     format: 'dba-docs-example/1', id: entry.id, title: entry.title, summary: entry.summary, status: entry.status,
-    sites: example.meta.sites, uses: example.meta.uses, requires: example.meta.requires || [], cost: example.meta.cost,
+    sites: example.meta.sites, uses: example.meta.uses, grants: example.meta.grants || [], site_grants: example.meta.site_grants || {}, requires: example.meta.requires || [], cost: example.meta.cost,
     creates: example.meta.creates, handoffs: example.meta.handoffs || [], cleanup_note: example.meta.cleanup_note || null,
     steps: example.steps.map(({ name, file, language, source, why }) => ({ name, file, language, source, why })),
     cleanup: example.cleanup, transcript: example.transcript
@@ -143,7 +143,7 @@ export function examplePage(entry, context) {
   parts.push('</div>');
   if (example.transcript) {
     parts.push('<h2>What you should see</h2><p>From the last CI run on the local stack (ids and secrets replaced by placeholders):</p><ol class="docs-transcript">');
-    for (const call of example.transcript.calls || []) parts.push(`<li><code>${escapeHtml(call.method)} ${escapeHtml(call.path)}</code> → ${escapeHtml(call.status)}${call.operation ? ` <a href="${escapeHtml(safeHref(context.url(call.operation) || '#'))}" data-ref="${escapeHtml(call.operation)}">reference</a>` : ''}${call.charged ? ` <span class="muted">(${call.charged} µ$)</span>` : ''}</li>`);
+    for (const call of example.transcript.calls || []) parts.push(`<li><code>${escapeHtml(call.method)} ${escapeHtml(String(call.url || '').replace(/^https?:\/\/[^/]+/, '').replace(/\?.*$/, ''))}</code> → ${escapeHtml(call.status)}${call.operation ? ` <a href="${escapeHtml(safeHref(context.url(call.operation) || '#'))}" data-ref="${escapeHtml(call.operation)}">reference</a>` : ''}${call.charged ? ` <span class="muted">(${call.charged} µ$)</span>` : ''}</li>`);
     parts.push('</ol>');
     if (example.transcript.output?.length) parts.push(`<pre class="docs-output"><code>${escapeHtml(example.transcript.output.join('\n'))}</code></pre>`);
   }

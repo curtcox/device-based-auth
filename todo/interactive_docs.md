@@ -575,3 +575,13 @@ browser. Translations. Video. Docs for internal admin and operator pages.
   drift. `scripts/run-examples.test.js` replays each example's Preview against its transcript.
   Four DBA examples: whoami, inspect-credential, list-credentials, quote-and-token. An HTTP cell's
   JSON response is saved as `ctx.state.<cell name in camelCase>`.
+- **DX4 (in progress, DBA):** the runner site (`packages/docs-kit/runner/`, built into
+  `runner-site/` with its `_headers` by `node/runner-site.mjs`): a trusted frame on its own
+  registrable domain (`https://dba-run.dev`; locally `scripts/serve-runner.mjs` on 127.0.0.1:8789,
+  a different site from localhost) and a sandboxed, network-less code frame (CSP
+  `connect-src 'none'`, fetch/XHR/WebSocket removed, `ctx.fetch` by postMessage). Example pages get
+  an editor per cell, Reset, Diff, Share (`#edits=` fragment, two clicks to load and run) and Run /
+  Preview. Deviation from §5.4: unsaved edits are kept in the docs origin's localStorage, not the
+  trusted frame's, since the code never runs on the docs origin and only the trusted frame signs.
+  The runner stays off on production (`kit-config.json` `runner.enabled: false`) until its domain
+  is registered and deployed.

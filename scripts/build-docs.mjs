@@ -6,12 +6,15 @@ import { writeFileSync, mkdirSync, rmSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { buildSite, driftProblems } from '../packages/docs-kit/node/index.mjs';
 import { kitFiles } from '../packages/docs-kit/node/release.mjs';
-import { docsConfig } from './docs-config.mjs';
+import { runnerSite } from '../packages/docs-kit/node/runner-site.mjs';
+import { docsConfig, runnerSiteOptions } from './docs-config.mjs';
 
 const check = process.argv.includes('--check');
 const config = docsConfig();
 const { files, problems } = buildSite(config);
 for (const [path, content] of kitFiles(config.root)) files.set(path, content);
+// The runner's own site (served from its own domain by wrangler.runner.toml).
+for (const [path, content] of runnerSite(runnerSiteOptions())) files.set(`runner-site/${path}`, content);
 if (problems.length) {
   console.error(problems.join('\n'));
   console.error(`${problems.length} docs problem(s)`);

@@ -1,0 +1,33 @@
+{
+ "format": "dba-docs-runner-config/1",
+ "protocol": 1,
+ "kit": "1.0.0",
+ "docs_origins": [
+  "https://devicebasedauth.org",
+  "https://hashbin.org",
+  "https://cronly.org",
+  "https://subetha.us"
+ ],
+ "sites": {
+  "dba": "https://devicebasedauth.org",
+  "hashbin": "https://hashbin.org",
+  "cronly": "https://cronly.org",
+  "subetha": "https://subetha.us"
+ },
+ "preview_sites": {
+  "dba": "https://devicebasedauth.org",
+  "hashbin": "https://hashbin.org",
+  "cronly": "https://cronly.org",
+  "subetha": "https://subetha.us"
+ },
+ "audiences": {
+  "dba": "devicebasedauth.org",
+  "hashbin": "hashbin.org",
+  "cronly": "cronly.org",
+  "subetha": "subetha.us"
+ },
+ "extra_origins": [
+  "https://status.devicebasedauth.org"
+ ],
+ "dashboard": "https://devicebasedauth.org/app.html"
+}

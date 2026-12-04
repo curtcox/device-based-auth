@@ -3,7 +3,7 @@
 // scripts/build-docs.mjs and scripts/build-docs.test.js.
 import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
-import { operationEntries, firstSentence, loadSiblingManifests, collectErrors } from '../packages/docs-kit/node/index.mjs';
+import { operationEntries, firstSentence, loadSiblingManifests, collectErrors, KIT_VERSION } from '../packages/docs-kit/node/index.mjs';
 import { escapeHtml } from '../packages/docs-kit/src/escape.js';
 import { makeId } from '../packages/docs-kit/src/ids.js';
 import { PRICES } from '../src/utils/pricing.js';
@@ -75,6 +75,21 @@ export function cliEntries(commands) {
   });
 }
 
+const SITE_ORIGINS = { dba: 'https://devicebasedauth.org', hashbin: 'https://hashbin.org', cronly: 'https://cronly.org', subetha: 'https://subetha.us' };
+export const RUNNER_ORIGIN = 'https://dba-run.dev';
+
+/**
+ * The runner site's options (packages/docs-kit/node/runner-site.mjs). Production by default;
+ * scripts/serve-runner.mjs passes local origins.
+ */
+export function runnerSiteOptions({ runnerOrigin = RUNNER_ORIGIN, sites = SITE_ORIGINS, docsOrigins = Object.values(SITE_ORIGINS), extraOrigins = ['https://status.devicebasedauth.org'], dashboard = 'https://devicebasedauth.org/app.html' } = {}) {
+  return {
+    runnerOrigin, sites, docsOrigins, extraOrigins, dashboard, previewSites: SITE_ORIGINS, kit: KIT_VERSION,
+    audiences: Object.fromEntries(Object.keys(sites).map(site => [site, new URL(SITE_ORIGINS[site]).host])),
+    sdk: read('frontend/sdk/dba.js')
+  };
+}
+
 /** Everything the build needs. */
 export function docsConfig() {
   const openapi = JSON.parse(read('frontend/openapi.json'));
@@ -113,7 +128,7 @@ export function docsConfig() {
     siblingOrigins: ['https://hashbin.org', 'https://cronly.org', 'https://subetha.us'],
     // The runner's own registrable domain (D38 Q1). Off until ops registers it and deploys
     // wrangler.runner.toml (docs/ops/docs-runner.md); local pages may point at a local runner.
-    runner: { origin: 'https://dba-run.dev', enabled: false },
+    runner: { origin: RUNNER_ORIGIN, enabled: false },
     entries: [...operations, ...priceEntries, ...errors, ...tools, ...cliEntries(commands), ...vendors],
     pageUrl: file => (file === 'index.html' ? '/docs/' : `/docs/${file}`),
     tryIt: entry => `/tools/explorer.html#${entry.method}${entry.path}`,

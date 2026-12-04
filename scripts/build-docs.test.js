@@ -6,7 +6,8 @@ import { buildSite, driftProblems } from '../packages/docs-kit/node/index.mjs';
 import { kitFiles } from '../packages/docs-kit/node/release.mjs';
 import { splitArgs } from '../packages/docs-kit/node/errors.mjs';
 import { readHtmlPage } from '../packages/docs-kit/node/html-meta.mjs';
-import { docsConfig, groupOf } from './docs-config.mjs';
+import { runnerSite } from '../packages/docs-kit/node/runner-site.mjs';
+import { docsConfig, groupOf, runnerSiteOptions } from './docs-config.mjs';
 import { API_ROUTES } from '../src/index.js';
 
 const config = docsConfig();
@@ -19,6 +20,7 @@ describe('docs build', () => {
   it('matches the committed files (run node scripts/build-docs.mjs)', () => {
     const files = new Map(built.files);
     for (const [path, content] of kitFiles(config.root)) files.set(path, content);
+    for (const [path, content] of runnerSite(runnerSiteOptions())) files.set(`runner-site/${path}`, content);
     expect(driftProblems(config, files)).toEqual([]);
   });
   it('documents every operation in the OpenAPI document, on a named reference page', () => {
@@ -69,5 +71,28 @@ describe('docs kit node helpers', () => {
     expect(page.sections.map(section => section.id)).toEqual(['one', 'x', 'one-2']);
     expect(page.sections[0].text).toBe('a & b');
     expect(page.refs).toEqual(['dba:concept/grant']);
+  });
+});
+
+describe('runner site', () => {
+  const site = runnerSite(runnerSiteOptions());
+  it('gives the code frame no network and lets only the trusted frame embed it', () => {
+    const headers = site.get('_headers');
+    const code = /\/code\.html\n {2}Content-Security-Policy: ([^\n]+)/.exec(headers)[1];
+    expect(code).toMatch(/^sandbox allow-scripts;/);
+    expect(code).toContain("connect-src 'none'");
+    expect(code).toContain('script-src https://dba-run.dev/code.js blob:');
+    expect(code).toContain('frame-ancestors https://dba-run.dev https://devicebasedauth.org https://hashbin.org https://cronly.org https://subetha.us');
+    const trusted = /\n\/\n {2}Content-Security-Policy: ([^\n]+)/.exec(headers)[1];
+    expect(trusted).toContain('frame-ancestors https://devicebasedauth.org https://hashbin.org https://cronly.org https://subetha.us');
+    expect(trusted).toContain('connect-src \'self\' https://devicebasedauth.org https://hashbin.org https://cronly.org https://subetha.us https://status.devicebasedauth.org');
+    // Rules for documents never overlap (both policies would apply).
+    expect(headers).not.toMatch(/^\/\*$/m);
+  });
+  it('lists the four docs origins and production preview sites', () => {
+    const config = JSON.parse(site.get('config.json'));
+    expect(config.docs_origins).toEqual(['https://devicebasedauth.org', 'https://hashbin.org', 'https://cronly.org', 'https://subetha.us']);
+    expect(config.preview_sites.dba).toBe('https://devicebasedauth.org');
+    expect(config.audiences).toEqual({ dba: 'devicebasedauth.org', hashbin: 'hashbin.org', cronly: 'cronly.org', subetha: 'subetha.us' });
   });
 });
