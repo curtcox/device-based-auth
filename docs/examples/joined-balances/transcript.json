@@ -1,0 +1,182 @@
+{
+ "format": "dba-docs-transcript/1",
+ "example": "dba:example/joined-balances",
+ "recorded_on": "local stack",
+ "dba": {
+  "thumbprint": "<secret>",
+  "credential": "<signed-jwt>",
+  "payload": {
+   "iss": "https://devicebasedauth.org",
+   "sub": "dev_EXAMPLE0001",
+   "acct": "acct_EXAMPLE0001",
+   "aud": [
+    "devicebasedauth.org"
+   ],
+   "cid": "crd_EXAMPLE0002",
+   "jti": "crd_EXAMPLE0002.1",
+   "iat": 1800000000,
+   "nbf": 1800000000,
+   "exp": 1800000000,
+   "cnf": {
+    "jkt": "<secret>"
+   },
+   "device": {
+    "name": "devicebasedauth.org docs runner",
+    "kind": "server",
+    "key_protection": "webcrypto-nonextractable"
+   },
+   "grants": [
+    {
+     "actions": [
+      "dba:joined:read"
+     ]
+    }
+   ],
+   "status": {
+    "status_list": {
+     "idx": 0,
+     "uri": "https://devicebasedauth.org/status/v1/lists/0"
+    }
+   },
+   "ver": 1
+  }
+ },
+ "calls": [
+  {
+   "step": "02-joined.http",
+   "method": "GET",
+   "url": "https://devicebasedauth.org/api/v1/joined",
+   "operation": "dba:op/get_api_v1_joined",
+   "status": 200,
+   "quoted": 14,
+   "charged": 14,
+   "response": {
+    "status": 200,
+    "body": {
+     "thresholds": {},
+     "alerts_paused": false,
+     "local_stub": false,
+     "dba_account": "acct_EXAMPLE0001",
+     "state": "active",
+     "service_credential": {
+      "cid": "crd_EXAMPLE0001",
+      "sites": [
+       "hashbin.org",
+       "cronly.org",
+       "subetha.us"
+      ],
+      "expires_at": 1800000000
+     },
+     "total_balance_microdollars": 37736627,
+     "sites": [
+      {
+       "site": "devicebasedauth.org",
+       "joined": true,
+       "account": "acct_EXAMPLE0001",
+       "handle": null,
+       "status": "active",
+       "balance_microdollars": 5993222,
+       "held_microdollars": 0,
+       "spent_today_microdollars": 6778,
+       "spent_month_microdollars": 6778,
+       "caps": {
+        "daily_microdollars": null,
+        "monthly_microdollars": null
+       },
+       "refundable": true,
+       "links": {
+        "dashboard": "https://devicebasedauth.org/app.html",
+        "deposit": "https://devicebasedauth.org/app.html#account"
+       },
+       "as_of": "2027-01-15T08:00:00.000Z"
+      },
+      {
+       "site": "hashbin.org",
+       "account": "acct_EXAMPLE0001",
+       "handle": null,
+       "status": "active",
+       "balance_microdollars": 19760000,
+       "held_microdollars": 0,
+       "spent_today_microdollars": 160000,
+       "spent_month_microdollars": 160000,
+       "caps": {
+        "daily_microdollars": null,
+        "monthly_microdollars": null
+       },
+       "refundable": false,
+       "as_of": "2027-01-15T08:00:00.000Z",
+       "links": {
+        "dashboard": "https://hashbin.org/account#dba",
+        "deposit": "https://hashbin.org/deposit.html"
+       },
+       "joined": true
+      },
+      {
+       "site": "cronly.org",
+       "account": "acct_EXAMPLE0001",
+       "handle": null,
+       "status": "active",
+       "balance_microdollars": 6993873,
+       "held_microdollars": 0,
+       "spent_today_microdollars": 6127,
+       "spent_month_microdollars": 6127,
+       "caps": {
+        "daily_microdollars": null,
+        "monthly_microdollars": null
+       },
+       "refundable": true,
+       "as_of": "2027-01-15T08:00:00.000Z",
+       "links": {
+        "dashboard": "https://cronly.org/app.html#account",
+        "deposit": "https://cronly.org/app.html#account"
+       },
+       "joined": true
+      },
+      {
+       "site": "subetha.us",
+       "account": "acct_EXAMPLE0002",
+       "handle": "joinedowner",
+       "status": "active",
+       "balance_microdollars": 4989532,
+       "held_microdollars": 10000,
+       "spent_today_microdollars": 10468,
+       "spent_month_microdollars": 10468,
+       "caps": {
+        "daily_microdollars": null,
+        "monthly_microdollars": null
+       },
+       "refundable": false,
+       "as_of": "2027-01-15T08:00:00.000Z",
+       "links": {
+        "dashboard": "https://subetha.us/console/#tab=devices",
+        "deposit": "https://subetha.us/console/#tab=billing"
+       },
+       "joined": true
+      }
+     ],
+     "errors": [],
+     "cached": false,
+     "identities": [],
+     "as_of": "2027-01-15T08:00:00.000Z",
+     "cost_microdollars": 14
+    }
+   }
+  }
+ ],
+ "handoffs": [
+  {
+   "after": 0,
+   "title": "Turn on balance sharing on the dashboard",
+   "method": "POST",
+   "path": "/api/v1/joined",
+   "status": 200
+  }
+ ],
+ "output": [
+  "Share balances from: hashbin.org, cronly.org, subetha.us",
+  "02-joined.http: 200",
+  "[table] [{\"site\":\"devicebasedauth.org\",\"joined\":true,\"balance_microdollars\":5993222},{\"site\":\"hashbin.org\",\"joined\":true,\"balance_microdollars\":19760000},{\"site\":\"cronly.org\",\"joined\":true,\"balance_microdollars\":6993873},{\"site\":\"subetha.us\",\"joined\":true,\"balance_microdollars\":4989532}]",
+  "Total 37736627 µ$; errors: []"
+ ],
+ "spent_microdollars": 14
+}

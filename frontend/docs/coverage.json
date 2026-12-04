@@ -1,10 +1,10 @@
 {
  "format": "dba-docs-coverage/1",
  "site": "dba",
- "kit": "1.0.3",
+ "kit": "1.0.4",
  "operations_with_examples": {
   "total": 237,
-  "covered": 11,
+  "covered": 12,
   "missing": [
    "dba:op/delete_api_v1_account_clerk_link",
    "dba:op/delete_api_v1_account_email",
@@ -73,7 +73,6 @@
    "dba:op/get_api_v1_google_routes",
    "dba:op/get_api_v1_group_invites",
    "dba:op/get_api_v1_identities",
-   "dba:op/get_api_v1_joined",
    "dba:op/get_api_v1_joined_events",
    "dba:op/get_api_v1_keys",
    "dba:op/get_api_v1_links",
@@ -575,9 +574,9 @@
   ]
  },
  "examples": {
-  "total": 13,
+  "total": 14,
   "by_status": {
-   "stable": 13
+   "stable": 14
   }
  }
 }

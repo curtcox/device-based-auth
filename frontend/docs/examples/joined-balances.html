@@ -1,0 +1,53 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Your balances on all four sites — devicebasedauth.org</title>
+<meta name="description" content="Turn on balance sharing for your linked hashbin, cronly and subetha accounts on the dashboard (it needs a recent sign-in), then read every site&#39;s balance through devicebasedauth.org with a device that may only read the joined view.">
+<meta name="dba-docs-id" content="dba:example/joined-balances">
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="/css/site.css">
+<link rel="stylesheet" href="/docs-kit/kit.css">
+<script type="module" src="/js/docs.js"></script>
+</head>
+<body>
+<a class="skip-link" href="#main">Skip to content</a>
+<header class="site-header"><div class="bar"><a class="brand" href="/"><img src="/favicon.svg" alt="" width="26" height="26">devicebasedauth.org</a><nav class="site-nav" aria-label="Site"><a href="/docs/" aria-current="page">Docs</a><a href="/tools/">Tools</a><a href="/pricing.html">Pricing</a><a class="button small" href="/app.html">Dashboard</a></nav></div></header>
+<main id="main" class="docs-kit docs-example" data-path="/docs/examples/joined-balances.html">
+<p class="docs-crumbs"><a href="/docs/">Docs</a> › <a href="/docs/api/">API reference</a> · <a href="/docs/concepts/">Concepts</a> · <a href="/docs/examples/">Examples</a></p>
+<h1>Your balances on all four sites</h1>
+<p class="lead">Turn on balance sharing for your linked hashbin, cronly and subetha accounts on the dashboard (it needs a recent sign-in), then read every site&#39;s balance through devicebasedauth.org with a device that may only read the joined view.</p>
+<dl class="docs-facts"><dt>Sites</dt><dd>dba</dd><dt>Costs at most</dt><dd>200 µ$ ($0.000200), each billable call priced and confirmed first</dd><dt>You need</dt><dd><ul><li>A dba account</li><li>A hashbin account linked to devicebasedauth.org</li><li>A cronly account linked to devicebasedauth.org</li><li>A subetha account linked to devicebasedauth.org</li><li>Credit on dba (at least this example&#39;s cost)</li></ul></dd><dt>Leaves behind</dt><dd>Nothing. Sharing stays on until you stop it on the Sites page. Enabling it costs one credential issue; hashbin charges 1¢ for each fresh summary on its own balance.</dd><dt>Dashboard steps</dt><dd>Turn on balance sharing on the dashboard (you confirm these on the dashboard)</dd></dl>
+<div class="docs-runner" data-example="dba:example/joined-balances" data-bundle="/docs/examples/joined-balances.json">
+<section class="docs-cell" data-cell="0"><h2>1. choose</h2><p class="docs-why">Each sibling account must already be linked to devicebasedauth.org (sign in there with it once). Leave out a site to keep its balance private.</p><pre data-language="javascript"><code>// why: Each sibling account must already be linked to devicebasedauth.org (sign in there with it once). Leave out a site to keep its balance private.
+export async function run(ctx) {
+  ctx.state.sites = [&#39;hashbin.org&#39;, &#39;cronly.org&#39;, &#39;subetha.us&#39;];
+  ctx.log(`Share balances from: ${ctx.state.sites.join(&#39;, &#39;)}`);
+}
+</code></pre></section>
+<section class="docs-cell" data-cell="1"><h2>2. joined</h2><p class="docs-why">One paid read here; devicebasedauth.org asks each site for a summary with the joined-view service token and caches it for 60 seconds.</p><pre data-language="http"><code># why: One paid read here; devicebasedauth.org asks each site for a summary with the joined-view service token and caches it for 60 seconds.
+GET {{sites.dba}}/api/v1/joined
+</code></pre></section>
+<section class="docs-cell" data-cell="2"><h2>3. table</h2><p class="docs-why">Balances are reported in each site&#39;s own unit and converted to micro-dollars here; a site that did not answer is listed in errors.</p><pre data-language="javascript"><code>// why: Balances are reported in each site&#39;s own unit and converted to micro-dollars here; a site that did not answer is listed in errors.
+export async function run(ctx) {
+  const joined = ctx.state.joined;
+  ctx.show(&#39;table&#39;, joined.sites.map(site =&gt; ({ site: site.site, joined: site.joined, balance_microdollars: site.balance_microdollars ?? null })));
+  ctx.log(`Total ${joined.total_balance_microdollars} µ$; errors: ${JSON.stringify(joined.errors)}`);
+}
+</code></pre></section>
+</div>
+<h2>What you should see</h2><p>From the last CI run on the local stack (ids and secrets replaced by placeholders):</p><ol class="docs-transcript">
+<li><code>GET /api/v1/joined</code> → 200 <a href="/docs/api/joined.html#get_api_v1_joined" data-ref="dba:op/get_api_v1_joined">reference</a> <span class="muted">(14 µ$)</span></li>
+<li>On the dashboard: Turn on balance sharing on the dashboard <span class="muted">(after step 1; CI made <code>POST /api/v1/joined</code> as the owner)</span></li>
+</ol>
+<pre class="docs-output"><code>Share balances from: hashbin.org, cronly.org, subetha.us
+02-joined.http: 200
+[table] [{&quot;site&quot;:&quot;devicebasedauth.org&quot;,&quot;joined&quot;:true,&quot;balance_microdollars&quot;:5993222},{&quot;site&quot;:&quot;hashbin.org&quot;,&quot;joined&quot;:true,&quot;balance_microdollars&quot;:19760000},{&quot;site&quot;:&quot;cronly.org&quot;,&quot;joined&quot;:true,&quot;balance_microdollars&quot;:6993873},{&quot;site&quot;:&quot;subetha.us&quot;,&quot;joined&quot;:true,&quot;balance_microdollars&quot;:4989532}]
+Total 37736627 µ$; errors: []</code></pre>
+<h2>Uses</h2><ul><li><a href="/docs/api/joined.html#get_api_v1_joined" data-ref="dba:op/get_api_v1_joined">GET /api/v1/joined</a> — Read joined balances (joined:read, 60-second cache, fresh=1 to refresh), enable read-only service consent (POST sites; recent dashboard sign-in) or stop sharing (DELETE); PATCH thresholds opts into hourly cache-only alerts at joined_read price, plus normal email notices.</li><li><a href="/docs/concepts/joined-account.html" data-ref="dba:concept/joined-account">Joined account</a> — Joined accounts link one devicebasedauth.org account to its hashbin, cronly and subetha accounts, with revocable read-only sharing.</li><li><a href="/docs/concepts/account.html" data-ref="dba:concept/account">Account</a> — An account owns devices, credentials, gates, API keys and a prepaid micro-dollar balance.</li><li><a href="/docs/concepts/microdollars.html" data-ref="dba:concept/microdollars">Micro-dollars (µ$) and dry runs</a> — Every price and balance is an integer number of micro-dollars, and any billable call can be priced first with ?dry_run=1.</li></ul>
+<h2>Examples using this</h2><p class="muted">None yet.</p>
+</main>
+<footer class="site-footer"><div class="bar"><span>devicebasedauth.org</span><a href="/docs/">Docs</a><a href="/tools/">Developer tools</a><a href="/pricing.html">Pricing</a><a href="/app.html">Dashboard</a><a href="/openapi.json">OpenAPI</a><a href="/llms.txt">llms.txt</a><a href="/terms.html">Terms</a><a href="/privacy.html">Privacy</a><a href="/sitemap.html">Site map</a><a href="https://github.com/curtcox/device-based-auth">Source</a></div></footer>
+</body>
+</html>

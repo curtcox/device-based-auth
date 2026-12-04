@@ -15,17 +15,18 @@ import { verifyJoinedAppsScript } from '../docs/samples/joined-apps-script.mjs';
 import { verifyJoinedSessionWebhooks } from '../docs/samples/joined-agent-webhooks.mjs';
 import { verifyJoinedAi, verifyJoinedAgentSession, verifyJoinedTransform, verifyJoinedPublishSteps } from '../docs/samples/joined-ai.mjs';
 import { startSampleVendors } from './sample-vendors.mjs';
+import { runExamples, needsJoinedStack } from './examples-harness.mjs';
 
 const ROOT = fileURLToPath(new URL('..', import.meta.url));
 const OWNER = 'joined-owner';
 const args = process.argv.slice(2);
 if (args.includes('--help')) {
-  console.log('Usage: node scripts/dev-joined.mjs [--check] [--port-base N]\nSibling paths: HASHBIN_DIR, CRONLY_DIR, SUBETHA_DIR. Defaults: ../hashbin.org, ../cronly, ../subetha.\nDisposable local state; no production credentials or balances. Ctrl-C stops all four Workers.');
+  console.log('Usage: node scripts/dev-joined.mjs [--check] [--write-examples] [--port-base N]\nSibling paths: HASHBIN_DIR, CRONLY_DIR, SUBETHA_DIR. Defaults: ../hashbin.org, ../cronly, ../subetha.\nDisposable local state; no production credentials or balances. Ctrl-C stops all four Workers.');
   process.exit(0);
 }
 const option = args.indexOf('--port-base');
 const base = Number(option < 0 ? 8787 : args[option + 1]);
-if (!Number.isInteger(base) || base < 1024 || base > 65528 || args.some((arg, i) => !['--check', '--port-base'].includes(arg) && !(option >= 0 && i === option + 1))) throw new Error('Use --help for supported options (port base 1024–65528)');
+if (!Number.isInteger(base) || base < 1024 || base > 65528 || args.some((arg, i) => !['--check', '--port-base', '--write-examples'].includes(arg) && !(option >= 0 && i === option + 1))) throw new Error('Use --help for supported options (port base 1024–65528)');
 const origin = offset => `http://localhost:${base + offset}`;
 const repos = { dba: ROOT, hashbin: resolve(process.env.HASHBIN_DIR || join(ROOT, '../hashbin.org')), cronly: resolve(process.env.CRONLY_DIR || join(ROOT, '../cronly')), subetha: resolve(process.env.SUBETHA_DIR || join(ROOT, '../subetha')) };
 const origins = { 'hashbin.org': origin(1), 'cronly.org': origin(2), 'subetha.us': origin(3) };
@@ -189,6 +190,10 @@ try {
   await verifyJoinedSessionWebhooks(context, vendors);
   await verifyJoinedTransform(context, vendors);
   await verifyJoinedPublishSteps(context, vendors);
+  // The docs examples that need linked sibling accounts (todo/interactive_docs.md DX8), as the
+  // joined owner whose hashbin, cronly and subetha accounts the checks above linked.
+  const exampleProblems = await runExamples({ sites: { dba: context.dba, hashbin: context.hashbin, cronly: context.cronly, subetha: context.subetha }, select: needsJoinedStack, ownerFor: () => OWNER, write: args.includes('--write-examples') });
+  if (exampleProblems.length) throw new Error(`${exampleProblems.length} docs example problem(s) on the joined stack`);
   await writeFile(contextPath, JSON.stringify(context), { mode: 0o600 });
   if (args.includes('--check')) { await stop(); }
   else {

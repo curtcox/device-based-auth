@@ -103,6 +103,9 @@ describe('runner core', () => {
     const jws = `eyJhbGciOiJFUzI1NiJ9.eyJzdWIiOiJ4In0.${'a'.repeat(40)}-`;
     expect(createRedactor().value({ thumbprint, end: `${thumbprint.slice(1)}-`, jws })).toEqual({ thumbprint: '<secret>', end: '<secret>', jws: '<signed-jwt>' });
   });
+  it('fixes ISO date-times', () => {
+    expect(createRedactor().value({ as_of: '2026-12-04T14:56:51.220Z', at: '2026-12-04T14:56:51Z' })).toEqual({ as_of: '2027-01-15T08:00:00.000Z', at: '2027-01-15T08:00:00Z' });
+  });
   it('fixes calendar periods, which change with the day the run happens', () => {
     expect(createRedactor().value({ month: { period: '2026-12' }, today: { period: '2026-12-04' }, version: '1.0' }))
       .toEqual({ month: { period: '2027-01' }, today: { period: '2027-01-15' }, version: '1.0' });

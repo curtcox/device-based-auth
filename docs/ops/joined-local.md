@@ -58,6 +58,13 @@ When a scenario starts using a newer sibling feature, update that sibling's full
 `.github/workflows/ci.yml` to the clean revision used locally. The launcher uses your local
 checkouts, so a passing local run alone does not establish that older CI pins support the scenario.
 
+The check ends by running the docs examples that need linked sibling accounts (those that call a
+sibling or require `account:hashbin`, `account:cronly` or `account:subetha`;
+`scripts/examples-harness.mjs`) as the joined owner, and compares their transcripts. After a
+deliberate change, record them with `node scripts/dev-joined.mjs --check --write-examples`,
+against sibling checkouts at the commits CI pins (`HASHBIN_DIR`, `CRONLY_DIR`, `SUBETHA_DIR`
+pointing at clean clones of those commits), or CI will see different responses.
+
 The launcher then runs [`joined-jobs.mjs`](../samples/joined-jobs.mjs): a real Cronly job's
 server enrollment, pinned owner approval, paid Hashbin upload and topic-scoped Subetha publish,
 Root renewal with nonce handling, signed revocation delivery and queued cleanup after deletion.
