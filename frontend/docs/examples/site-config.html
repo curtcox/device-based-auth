@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>What a site or client reads before it starts — devicebasedauth.org</title>
-<meta name="description" content="The public reads a site, SDK or agent makes before any account is involved: health and the deployed version, the public configuration (issuer, audience, status origin), the site description with its MCP and OpenAPI addresses, and the device CA certificate for X.509 clients. All free.">
+<meta name="description" content="The public reads a site, SDK or agent makes before any account is involved: health and the deployed version, the public configuration (issuer, audience, status origin) and the site description with its MCP and OpenAPI addresses. All free.">
 <meta name="dba-docs-id" content="dba:example/site-config">
 <link rel="icon" href="/favicon.svg" type="image/svg+xml">
 <link rel="stylesheet" href="/css/site.css">
@@ -17,7 +17,7 @@
 <main id="main" class="docs-kit docs-example" data-path="/docs/examples/site-config.html">
 <p class="docs-crumbs"><a href="/docs/">Docs</a> › <a href="/docs/api/">API reference</a> · <a href="/docs/concepts/">Concepts</a> · <a href="/docs/examples/">Examples</a></p>
 <h1>What a site or client reads before it starts</h1>
-<p class="lead">The public reads a site, SDK or agent makes before any account is involved: health and the deployed version, the public configuration (issuer, audience, status origin), the site description with its MCP and OpenAPI addresses, and the device CA certificate for X.509 clients. All free.</p>
+<p class="lead">The public reads a site, SDK or agent makes before any account is involved: health and the deployed version, the public configuration (issuer, audience, status origin) and the site description with its MCP and OpenAPI addresses. All free.</p>
 <dl class="docs-facts"><dt>Sites</dt><dd>dba</dd><dt>Costs at most</dt><dd>0 µ$ ($0.000000), each billable call priced and confirmed first</dd><dt>You need</dt><dd><ul><li>A dba account</li></ul></dd><dt>Leaves behind</dt><dd>Nothing</dd></dl>
 <div class="docs-runner" data-example="dba:example/site-config" data-bundle="/docs/examples/site-config.json">
 <section class="docs-cell" data-cell="0"><h2>1. health</h2><p class="docs-why">A monitor&#39;s first check: the environment and the deployed commit, so you can tell which version answered.</p><pre data-language="http"><code># why: A monitor&#39;s first check: the environment and the deployed commit, so you can tell which version answered.
@@ -41,29 +41,19 @@ export async function run(ctx) {
   ctx.show(&#39;table&#39;, [&#39;openapi_url&#39;, &#39;llms_url&#39;, &#39;mcp_url&#39;, &#39;link_url&#39;, &#39;deposit_url&#39;, &#39;events_jwks_url&#39;].map(key =&gt; ({ key, url: site[key] })));
 }
 </code></pre></section>
-<section class="docs-cell" data-cell="4"><h2>5. ca</h2><p class="docs-why">Clients that speak X.509 (mutual TLS, OS keychains) trust this CA to check the certificates DBA issues for device keys.</p><pre data-language="javascript"><code>// why: Clients that speak X.509 (mutual TLS, OS keychains) trust this CA to check the certificates DBA issues for device keys.
-export async function run(ctx) {
-  const response = await ctx.fetch(`${ctx.sites.dba}/.well-known/dba-ca.pem`);
-  const pem = await response.text();
-  const certificates = pem.match(/-----BEGIN CERTIFICATE-----/g) || [];
-  ctx.log(`${response.status}: ${certificates.length} PEM certificate(s); save the file and add it to the client&#39;s trust store.`);
-}
-</code></pre></section>
 </div>
 <h2>What you should see</h2><p>From the last CI run on the local stack (ids and secrets replaced by placeholders):</p><ol class="docs-transcript">
 <li><code>GET /health</code> → 200 <a href="/docs/api/discovery.html#get_health" data-ref="dba:op/get_health">reference</a></li>
 <li><code>GET /api/public/config</code> → 200 <a href="/docs/api/discovery.html#get_api_public_config" data-ref="dba:op/get_api_public_config">reference</a></li>
 <li><code>GET /.well-known/dba-site.json</code> → 200 <a href="/docs/api/discovery.html#get_well_known_dba_site_json" data-ref="dba:op/get_well_known_dba_site_json">reference</a></li>
-<li><code>GET /.well-known/dba-ca.pem</code> → 200 <a href="/docs/api/discovery.html#get_well_known_dba_ca_pem" data-ref="dba:op/get_well_known_dba_ca_pem">reference</a></li>
 </ol>
 <pre class="docs-output"><code>01-health.http: 200
 02-config.http: 200
 03-site.http: 200
 ok on local, commit local
 [table] [{&quot;field&quot;:&quot;issuer&quot;,&quot;value&quot;:&quot;https://devicebasedauth.org&quot;},{&quot;field&quot;:&quot;audience&quot;,&quot;value&quot;:&quot;devicebasedauth.org&quot;},{&quot;field&quot;:&quot;status lists&quot;,&quot;value&quot;:&quot;https://devicebasedauth.org/status&quot;}]
-[table] [{&quot;key&quot;:&quot;openapi_url&quot;,&quot;url&quot;:&quot;https://devicebasedauth.org/openapi.json&quot;},{&quot;key&quot;:&quot;llms_url&quot;,&quot;url&quot;:&quot;https://devicebasedauth.org/llms.txt&quot;},{&quot;key&quot;:&quot;mcp_url&quot;,&quot;url&quot;:&quot;https://devicebasedauth.org/mcp&quot;},{&quot;key&quot;:&quot;link_url&quot;,&quot;url&quot;:&quot;https://devicebasedauth.org/app.html#sites&quot;},{&quot;key&quot;:&quot;deposit_url&quot;,&quot;url&quot;:&quot;https://devicebasedauth.org/app.html#billing&quot;},{&quot;key&quot;:&quot;events_jwks_url&quot;,&quot;url&quot;:&quot;https://devicebasedauth.org/.well-known/jwks.json&quot;}]
-200: 1 PEM certificate(s); save the file and add it to the client&#39;s trust store.</code></pre>
-<h2>Uses</h2><ul><li><a href="/docs/api/discovery.html#get_health" data-ref="dba:op/get_health">GET /health</a> — Service health and deployed commit.</li><li><a href="/docs/api/discovery.html#get_api_public_config" data-ref="dba:op/get_api_public_config">GET /api/public/config</a> — Public configuration and prices.</li><li><a href="/docs/api/discovery.html#get_well_known_dba_site_json" data-ref="dba:op/get_well_known_dba_site_json">GET /.well-known/dba-site.json</a> — DBA site discovery metadata.</li><li><a href="/docs/api/discovery.html#get_well_known_dba_ca_pem" data-ref="dba:op/get_well_known_dba_ca_pem">GET /.well-known/dba-ca.pem</a> — The CA certificates (PEM) that sign device client certificates, one per issuer key.</li><li><a href="/docs/concepts/audience.html" data-ref="dba:concept/audience">Audience</a> — An audience is a site (a domain name) that credentials are issued for and that verifies them.</li><li><a href="/docs/concepts/status-list.html" data-ref="dba:concept/status-list">Status list</a> — A status list is a public bit array, one bit per credential, that verifiers read to see revocations without asking anyone.</li><li><a href="/docs/concepts/attestation.html" data-ref="dba:concept/attestation">Attestation</a> — Attestation is the device proving where its key lives: Android Keystore, Apple App Attest or a TPM.</li></ul>
+[table] [{&quot;key&quot;:&quot;openapi_url&quot;,&quot;url&quot;:&quot;https://devicebasedauth.org/openapi.json&quot;},{&quot;key&quot;:&quot;llms_url&quot;,&quot;url&quot;:&quot;https://devicebasedauth.org/llms.txt&quot;},{&quot;key&quot;:&quot;mcp_url&quot;,&quot;url&quot;:&quot;https://devicebasedauth.org/mcp&quot;},{&quot;key&quot;:&quot;link_url&quot;,&quot;url&quot;:&quot;https://devicebasedauth.org/app.html#sites&quot;},{&quot;key&quot;:&quot;deposit_url&quot;,&quot;url&quot;:&quot;https://devicebasedauth.org/app.html#billing&quot;},{&quot;key&quot;:&quot;events_jwks_url&quot;,&quot;url&quot;:&quot;https://devicebasedauth.org/.well-known/jwks.json&quot;}]</code></pre>
+<h2>Uses</h2><ul><li><a href="/docs/api/discovery.html#get_health" data-ref="dba:op/get_health">GET /health</a> — Service health and deployed commit.</li><li><a href="/docs/api/discovery.html#get_api_public_config" data-ref="dba:op/get_api_public_config">GET /api/public/config</a> — Public configuration and prices.</li><li><a href="/docs/api/discovery.html#get_well_known_dba_site_json" data-ref="dba:op/get_well_known_dba_site_json">GET /.well-known/dba-site.json</a> — DBA site discovery metadata.</li><li><a href="/docs/concepts/audience.html" data-ref="dba:concept/audience">Audience</a> — An audience is a site (a domain name) that credentials are issued for and that verifies them.</li><li><a href="/docs/concepts/status-list.html" data-ref="dba:concept/status-list">Status list</a> — A status list is a public bit array, one bit per credential, that verifiers read to see revocations without asking anyone.</li></ul>
 <h2>Examples using this</h2><p class="muted">None yet.</p>
 </main>
 <footer class="site-footer"><div class="bar"><span>devicebasedauth.org</span><a href="/docs/">Docs</a><a href="/tools/">Developer tools</a><a href="/pricing.html">Pricing</a><a href="/app.html">Dashboard</a><a href="/openapi.json">OpenAPI</a><a href="/llms.txt">llms.txt</a><a href="/terms.html">Terms</a><a href="/privacy.html">Privacy</a><a href="/sitemap.html">Site map</a><a href="https://github.com/curtcox/device-based-auth">Source</a></div></footer>

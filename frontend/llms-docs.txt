@@ -106,7 +106,7 @@ require it. Without it, key protection is self-reported. See
 
 uses: dba:op/post_api_v1_enrollments_attestation_challenge, dba:op/post_api_v1_enrollments_tpm_activation
 see also: dba:concept/device
-used by: dba:example/site-config, dba:guide/devices
+used by: dba:guide/devices
 
 ### Audience (dba:concept/audience)
 
@@ -1368,9 +1368,9 @@ export async function run(ctx) {
 
 https://devicebasedauth.org/docs/examples/site-config.html
 
-The public reads a site, SDK or agent makes before any account is involved: health and the deployed version, the public configuration (issuer, audience, status origin), the site description with its MCP and OpenAPI addresses, and the device CA certificate for X.509 clients. All free.
+The public reads a site, SDK or agent makes before any account is involved: health and the deployed version, the public configuration (issuer, audience, status origin) and the site description with its MCP and OpenAPI addresses. All free.
 
-Uses: dba:op/get_health, dba:op/get_api_public_config, dba:op/get_well_known_dba_site_json, dba:op/get_well_known_dba_ca_pem, dba:concept/audience, dba:concept/status-list, dba:concept/attestation. Spends at most 0 µ$.
+Uses: dba:op/get_health, dba:op/get_api_public_config, dba:op/get_well_known_dba_site_json, dba:concept/audience, dba:concept/status-list. Spends at most 0 µ$.
 
 Step 1: health (http)
 
@@ -1406,18 +1406,6 @@ export async function run(ctx) {
     { field: 'status lists', value: config.status_origin }
   ]);
   ctx.show('table', ['openapi_url', 'llms_url', 'mcp_url', 'link_url', 'deposit_url', 'events_jwks_url'].map(key => ({ key, url: site[key] })));
-}
-```
-
-Step 5: ca (javascript)
-
-```javascript
-// why: Clients that speak X.509 (mutual TLS, OS keychains) trust this CA to check the certificates DBA issues for device keys.
-export async function run(ctx) {
-  const response = await ctx.fetch(`${ctx.sites.dba}/.well-known/dba-ca.pem`);
-  const pem = await response.text();
-  const certificates = pem.match(/-----BEGIN CERTIFICATE-----/g) || [];
-  ctx.log(`${response.status}: ${certificates.length} PEM certificate(s); save the file and add it to the client's trust store.`);
 }
 ```
 

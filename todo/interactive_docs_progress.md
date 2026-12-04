@@ -150,9 +150,9 @@ Where each work item of [interactive_docs.md](interactive_docs.md) (§9) stands.
   `frontend/llms-docs-index.txt` (the kit's `llmsDocsIndex`, chosen with
   `llmsDocs.index: { path, url }` in the site config; a site without it keeps one file).
 - **Site config and linked accounts (built):** `site-config` (free) reads health, the public
-  configuration, `/.well-known/dba-site.json` and the device CA (`dba-ca.pem`, shown by its
-  certificate count); it leaves the price list to `quote-table`. `linked-accounts` reads linked
+  configuration and `/.well-known/dba-site.json`; it leaves the price list to `quote-table`. `linked-accounts` reads linked
   identities, memberships and the sign-in gate settings (three 9 µ$ reads). Not built: an
   "agent inbox" of gate requests and group invites, since only the owner or a device holding
-  `dba:approvals:answer` may list them and the runner never holds that action. Preview replays a text response (the PEM)
-  as redacted JSON, so a step should print only what survives: a count, not a length or a type.
+  `dba:approvals:answer` may list them and the runner never holds that action. The device CA (`dba-ca.pem`) was dropped from
+  `site-config`: the local CA certificate is signed afresh on every run, so its body drifted in CI
+  (ccb082b). It can return once transcripts redact PEM blocks whole.

@@ -379,19 +379,6 @@
      "cost_microdollars": 0
     }
    }
-  },
-  {
-   "step": "05-ca.js",
-   "method": "GET",
-   "url": "https://devicebasedauth.org/.well-known/dba-ca.pem",
-   "operation": "dba:op/get_well_known_dba_ca_pem",
-   "status": 200,
-   "quoted": null,
-   "charged": 0,
-   "response": {
-    "status": 200,
-    "body": "-----BEGIN CERTIFICATE-----\nMIIB6DCCAY2gAwIBAgIQAaV9+zwQ2gyFaFKdhMtxZDAKBggqhkjOPQQDAjBSMRww\n<secret>\n<secret>\n<secret>\n<secret>\n<secret>/uyCPqE1v\nbX3YgD/<secret>/qxvR5taNF\nMEMwEgYDVR0TAQH/BAgwBgEB/wIBADAOBgNVHQ8BAf8EBAMCAQYwHQYDVR0OBBYE\nFKV9+<secret>\nPqehTegBFiBruq6qouKv9ag2MSv2aDA2mgIhAO6aM/tl73hDCz2gWQsBcnCJlHtP\njYKXX7n3eCPIeClH\n-----END CERTIFICATE-----\n"
-   }
   }
  ],
  "output": [
@@ -400,8 +387,7 @@
   "03-site.http: 200",
   "ok on local, commit local",
   "[table] [{\"field\":\"issuer\",\"value\":\"https://devicebasedauth.org\"},{\"field\":\"audience\",\"value\":\"devicebasedauth.org\"},{\"field\":\"status lists\",\"value\":\"https://devicebasedauth.org/status\"}]",
-  "[table] [{\"key\":\"openapi_url\",\"url\":\"https://devicebasedauth.org/openapi.json\"},{\"key\":\"llms_url\",\"url\":\"https://devicebasedauth.org/llms.txt\"},{\"key\":\"mcp_url\",\"url\":\"https://devicebasedauth.org/mcp\"},{\"key\":\"link_url\",\"url\":\"https://devicebasedauth.org/app.html#sites\"},{\"key\":\"deposit_url\",\"url\":\"https://devicebasedauth.org/app.html#billing\"},{\"key\":\"events_jwks_url\",\"url\":\"https://devicebasedauth.org/.well-known/jwks.json\"}]",
-  "200: 1 PEM certificate(s); save the file and add it to the client's trust store."
+  "[table] [{\"key\":\"openapi_url\",\"url\":\"https://devicebasedauth.org/openapi.json\"},{\"key\":\"llms_url\",\"url\":\"https://devicebasedauth.org/llms.txt\"},{\"key\":\"mcp_url\",\"url\":\"https://devicebasedauth.org/mcp\"},{\"key\":\"link_url\",\"url\":\"https://devicebasedauth.org/app.html#sites\"},{\"key\":\"deposit_url\",\"url\":\"https://devicebasedauth.org/app.html#billing\"},{\"key\":\"events_jwks_url\",\"url\":\"https://devicebasedauth.org/.well-known/jwks.json\"}]"
  ],
  "spent_microdollars": 0
 }

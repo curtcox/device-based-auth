@@ -1,9 +1,9 @@
 {
   "id": "dba:example/site-config",
   "title": "What a site or client reads before it starts",
-  "summary": "The public reads a site, SDK or agent makes before any account is involved: health and the deployed version, the public configuration (issuer, audience, status origin), the site description with its MCP and OpenAPI addresses, and the device CA certificate for X.509 clients. All free.",
+  "summary": "The public reads a site, SDK or agent makes before any account is involved: health and the deployed version, the public configuration (issuer, audience, status origin) and the site description with its MCP and OpenAPI addresses. All free.",
   "sites": ["dba"],
-  "uses": ["dba:op/get_health", "dba:op/get_api_public_config", "dba:op/get_well_known_dba_site_json", "dba:op/get_well_known_dba_ca_pem", "dba:concept/audience", "dba:concept/status-list", "dba:concept/attestation"],
+  "uses": ["dba:op/get_health", "dba:op/get_api_public_config", "dba:op/get_well_known_dba_site_json", "dba:concept/audience", "dba:concept/status-list"],
   "vendors": [],
   "requires": ["account:dba"],
   "grants": [{ "actions": ["dba:credentials:read"] }],

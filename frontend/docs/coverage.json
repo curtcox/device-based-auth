@@ -4,7 +4,7 @@
  "kit": "1.0.6",
  "operations_with_examples": {
   "total": 242,
-  "covered": 43,
+  "covered": 42,
   "missing": [
    "dba:op/delete_api_v1_account_clerk_link",
    "dba:op/delete_api_v1_account_email",
@@ -83,6 +83,7 @@
    "dba:op/get_oauth_userinfo",
    "dba:op/get_status_v1_addresses_id",
    "dba:op/get_status_v1_lists_shard",
+   "dba:op/get_well_known_dba_ca_pem",
    "dba:op/get_well_known_oauth_protected_resource",
    "dba:op/get_well_known_oauth_protected_resource_mcp_all",
    "dba:op/patch_api_v1_account_settings",
