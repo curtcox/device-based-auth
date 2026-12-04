@@ -52,6 +52,12 @@ owner-run staged test. No independent security review is claimed by this plan.
 
 ## Decisions and progress (2026-12-02)
 
+- Aggregate-policy prerequisite (2026-12-03): `GET /circles/:id/policy` and the narrow
+  `circles:read` scope expose effective server-time policy, aggregate authority/disclosure
+  counts and pending change timing. Exact-gate device resources, account isolation, private
+  roster exclusion and non-mutating due-policy projection are tested. This branch is
+  `codex/p2pmfa-circle-policy-read`; no account-wide binding or production deployment is claimed.
+
 - C2 is built: optional `min_wait_s` on a gate entry, preserved in all three verifiers,
   confirmation and sign-in settings. The server records `not_before` when opening a request;
   approval cannot shorten it, denial can veto while waiting, and a deleted approving gate

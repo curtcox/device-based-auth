@@ -58,6 +58,7 @@ const SUCCESS = { description: 'Success. Every JSON response includes cost_micro
 const BROKER_HANDLERS = new Set(['broker', 'broker-realtime', 'broker-usage', 'broker-azure-usage', 'broker-follow-up', 'broker-session-create', 'broker-session-read']);
 
 function routeSummary(route) {
+  if (route.handler === 'circles' && route.resource === 'id') return 'Local-only aggregate circle policy (B19). Scope circles:read; device resources name gate ids. Returns the authenticated account, server checked_at, effective gate state/version/quorum/wait, aggregate authority/disclosure counts and pending change/notice timing. No roster, invitation, approval or edit powers. No-store snapshot, not authorization; missing referenced state fails closed. See spec/circles.md.';
   if (route.handler === 'links') return linkSummary(route);
   if (BROKER_HANDLERS.has(route.handler)) return brokerSummary(route);
   return SUMMARIES[route.handler] || route.handler;

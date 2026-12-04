@@ -32,17 +32,28 @@ export function cleanCircleChange(body, gate) {
   return { change, weakening };
 }
 
+/** Pure effective-policy projection, shared by authorization and aggregate snapshots. */
+export function projectDueCircleChange(gate, row, now) {
+  if (gate?.kind !== 'circle' || !gate.pending_change || !row || row.status !== 'waiting' || row.effective_at > now) return { gate, row };
+  assert(row.version === (gate.policy_version ?? 1), 'circle_version_conflict', 'Circle changed while a policy change was pending', 409);
+  const c = row.change;
+  gate = { ...gate, n: c.n, min_wait_s: c.min_wait_s,
+    members: gate.members.filter(m => !c.remove_members.includes(m.account)).map(m => c.enable_members.includes(m.account) ? { ...m, approval_announced: true, approve_after: row.effective_at } : m) };
+  if (c.delete) { gate.state = 'deleted'; gate.invitations = []; gate.members = []; }
+  gate.policy_version = (gate.policy_version ?? 1) + 1;
+  gate.last_change = row.id; delete gate.pending_change;
+  return { gate, row: { ...row, status: 'applied', applied_at: now } };
+}
+
 /** Also used on authorization reads: a late alarm never leaves an obsolete policy in force. */
 export async function applyDueCircleChange(tx, gate, now) {
   if (gate?.kind !== 'circle' || !gate.pending_change) return gate;
-  const row = await tx.get(circleChangeKey(gate.pending_change));
-  if (!row || row.status !== 'waiting' || row.effective_at > now) return gate;
-  assert(row.version === (gate.policy_version ?? 1), 'circle_version_conflict', 'Circle changed while a policy change was pending', 409);
-  const c = row.change;
-  gate.n = c.n; gate.min_wait_s = c.min_wait_s;
-  gate.members = gate.members.filter(m => !c.remove_members.includes(m.account)).map(m => c.enable_members.includes(m.account) ? { ...m, approval_announced: true, approve_after: row.effective_at } : m);
-  if (c.delete) {
-    gate.state = 'deleted'; gate.invitations = []; gate.members = [];
+  const prior = await tx.get(circleChangeKey(gate.pending_change));
+  const projected = projectDueCircleChange(gate, prior, now);
+  if (projected.gate === gate) return gate;
+  gate = projected.gate;
+  const row = projected.row;
+  if (row.change.delete) {
     const settings = await tx.get('signin_gates');
     if (settings) {
       // Removing this circle after its announced day also removes its own sign-in bindings.
@@ -59,9 +70,6 @@ export async function applyDueCircleChange(tx, gate, now) {
       await tx.put('signin_gates', settings);
     }
   }
-  gate.policy_version = (gate.policy_version ?? 1) + 1;
-  gate.last_change = row.id; delete gate.pending_change;
-  row.status = 'applied'; row.applied_at = now;
   await tx.put(`gate:${gate.id}`, gate); await tx.put(circleChangeKey(row.id), row);
   return gate;
 }

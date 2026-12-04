@@ -11,6 +11,36 @@ Server not_before includes the circle's minimum wait. Each member counts once, t
 cannot approve, and any eligible helper may veto while an approval is waiting. A circle gate
 protects only operations whose server-side policy requires it; it cannot stop a bank payment.
 
+## Aggregate policy reads
+
+`GET /api/v1/circles/:id/policy` requires `circles:read` (or a dashboard session).
+A device uses audience `devicebasedauth.org`, action `dba:circles:read`, and a
+`resources` list naming the exact circle gate id. API keys with this scope can read
+their own account's circles. No caller supplies a different owner account.
+The scope grants no roster, invitation, dashboard, approval, credential or policy-edit powers.
+It remains local-only along with the circle feature.
+
+The version-1 response contains `account`, server milliseconds `checked_at`, and `gate`:
+`id`, `kind`, `state`, `policy_version`, `n`, `min_wait_s`, `member_count`,
+`approval_authority_count`, `receiving_approver_count`, `receiving_veto_count`.
+Authority counts distinct non-owner members whose announced approval delay has elapsed;
+receiving counts additionally require both disclosure settings to remain on. A newly
+consented veto-only helper counts toward receiving vetoes but not approval authority.
+Stopping disclosure never silently removes approval authority or lowers the quorum.
+
+`pending_change` and `pending_notice` are null or contain only `id`, `status`, `weakening`,
+`requested_at`, nullable `announced_at`/`effective_at`, and `delivery_failed`.
+No member identities, labels, invitations, tokens, proposed member lists, delivery targets,
+or action details are returned. A referenced change that is missing or inconsistent returns
+409 `circle_policy_unavailable`, rather than an inferred safe policy.
+
+This no-store snapshot projects any due change using authorization's effective-policy
+calculation, without writing the gate/change, altering sign-in bindings, broadcasting notices,
+or creating/answering/consuming an action request. Ordinary authentication and metered reads
+still apply. A due projected change is no longer pending. A snapshot never authorizes an action:
+future service bindings must re-check current policy and separately authorize each operation.
+It does not close account-wide credential/recovery/unlinking bypasses by itself.
+
 ## Changes
 
 The signed-in protected person may propose one change at a time. Changes carry the current
