@@ -71,10 +71,10 @@ export async function claudeLinkedBilling(route, request, env, auth) {
     let identity_linked = false;
     if (exchanged.organization_id) {
       try {
-        await linkIdentity(env, auth.account, { provider: 'anthropic', subject: exchanged.organization_id, display: { organization_id: exchanged.organization_id } });
+        await linkIdentity(env, auth.account, { provider: 'anthropic', subject: exchanged.organization_id, display: {} });
         identity_linked = true;
       } catch (error) {
-        if (!(error instanceof ApiError) || error.code !== 'identity_already_linked') throw error;
+        if (!(error instanceof ApiError) || error.code !== 'identity_linked_elsewhere') throw error;
       }
     }
     return { enabled: true, configured: true, ...saved, identity_linked };

@@ -30,11 +30,16 @@ import { requireAdapterEnabled } from '../providers/platform/core.js';
 import githubAdapter, { GITHUB_USER_AGENT } from '../providers/platform/github.js';
 import microsoftAdapter, { MS_USER_AGENT } from '../providers/platform/microsoft.js';
 import googleAdapter, { GOOGLE_USER_AGENT } from '../providers/platform/google.js';
+import { mintWorkloadJwt, operatorSubject } from './workload-issuer.js';
+import { LINKED_BILLING_AUDIENCE, LINKED_BILLING_ISSUER } from './claude-linked-billing.js';
 import { b64u, decodeJws } from '../../packages/verify/src/jose.js';
 
 export const LINK_STATE_MS = 10 * 60_000;
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
 const MSA_TENANT = '9188040d-6c67-4c5b-b112-36a304b66dad';
+const DBA_UA = 'devicebasedauth.org/1.0 (+https://devicebasedauth.org)';
+const CLIENT_ASSERTION_TYPE = 'urn:ietf:params:oauth:client-assertion-type:jwt-bearer';
+const audIncludes = (aud, expected) => aud === expected || (Array.isArray(aud) && aud.includes(expected));
 const form = (body, ua) => ({ method: 'POST', redirect: 'manual', headers: { 'Content-Type': 'application/x-www-form-urlencoded', Accept: 'application/json', 'User-Agent': ua }, body: new URLSearchParams(body).toString() });
 const cut = (v, len = 200) => typeof v === 'string' && v ? v.slice(0, len) : undefined;
 const jsonOf = res => res.json().catch(() => ({}));
@@ -116,6 +121,70 @@ const SIGNINS = {
         await fetcher('https://oauth2.googleapis.com/revoke', form({ token: data.access_token }, GOOGLE_USER_AGENT)).catch(() => null);
       }
     }
+  },
+  // Sign in with ChatGPT (STATUS B14 OA10, todo/openai_integration.md §13.1): OIDC + PKCE + nonce
+  // against auth.openai.com; checks iss, aud, nonce and email_verified; keeps no token.
+  openai: {
+    adapter: { flag: 'openai_signin', name: 'ChatGPT' },
+    configured: env => Boolean(env.OPENAI_SIGNIN_CLIENT_ID),
+    authorizeUrl(env, { state, nonce, challenge, redirectUri }) {
+      const url = new URL('https://auth.openai.com/oauth/authorize');
+      url.search = new URLSearchParams({ client_id: env.OPENAI_SIGNIN_CLIENT_ID, response_type: 'code', redirect_uri: redirectUri, scope: 'openid profile email', state, nonce, code_challenge: challenge, code_challenge_method: 'S256' }).toString();
+      return url.toString();
+    },
+    async identify(env, { code, verifier, nonce, redirectUri }) {
+      const fetcher = vendorFetch(env);
+      const tokenParams = { client_id: env.OPENAI_SIGNIN_CLIENT_ID, ...(env.OPENAI_SIGNIN_CLIENT_SECRET ? { client_secret: env.OPENAI_SIGNIN_CLIENT_SECRET } : {}), grant_type: 'authorization_code', code, code_verifier: verifier, redirect_uri: redirectUri };
+      const res = await fetcher('https://auth.openai.com/oauth/token', form(tokenParams, DBA_UA));
+      const data = await jsonOf(res);
+      assert(res.ok && typeof data.id_token === 'string', 'identity_signin_failed', `ChatGPT refused the sign-in (${cut(data.error, 60) || `HTTP ${res.status}`})`, 502);
+      try {
+        let claims;
+        try { ({ payload: claims } = decodeJws(data.id_token, 16384)); } catch { claims = {}; }
+        const now = Math.floor(Date.now() / 1000);
+        assert(claims.iss === 'https://auth.openai.com' && audIncludes(claims.aud, env.OPENAI_SIGNIN_CLIENT_ID)
+          && claims.nonce === nonce && /^[A-Za-z0-9_|-]{1,100}$/.test(String(claims.sub || ''))
+          && Number(claims.exp) > now - 300, 'identity_signin_failed', 'ChatGPT\'s ID token failed issuer, audience, nonce or subject checks', 502);
+        return { provider: 'openai', subject: String(claims.sub), display: claims.email_verified === true && typeof claims.email === 'string' ? { email: cut(claims.email, 254) } : {} };
+      } finally {
+        if (data.access_token) await fetcher('https://auth.openai.com/oauth/revoke', form({ client_id: env.OPENAI_SIGNIN_CLIENT_ID, ...(env.OPENAI_SIGNIN_CLIENT_SECRET ? { client_secret: env.OPENAI_SIGNIN_CLIENT_SECRET } : {}), token: data.access_token }, DBA_UA)).catch(() => null);
+      }
+    }
+  },
+  // Claude sign-in (STATUS B13 AN10): OIDC + PKCE + nonce with WIF client assertion
+  // (dba:operator:anthropic); checks iss, aud, nonce and email_verified; keeps no token.
+  anthropic: {
+    adapter: { flag: 'anthropic_signin', name: 'Claude' },
+    configured: env => Boolean(env.ANTHROPIC_OAUTH_CLIENT_ID && env.DBA_WORKLOAD_KEYS),
+    authorizeUrl(env, { state, nonce, challenge, redirectUri }) {
+      const url = new URL('https://identity.anthropic.com/oauth/authorize');
+      url.search = new URLSearchParams({ client_id: env.ANTHROPIC_OAUTH_CLIENT_ID, response_type: 'code', redirect_uri: redirectUri, scope: 'openid profile email', state, nonce, code_challenge: challenge, code_challenge_method: 'S256' }).toString();
+      return url.toString();
+    },
+    async identify(env, { code, verifier, nonce, redirectUri }) {
+      const fetcher = vendorFetch(env);
+      const assertion = await mintWorkloadJwt(env, { sub: operatorSubject('anthropic'), aud: LINKED_BILLING_AUDIENCE, alg: 'ES256' });
+      const res = await fetcher('https://identity.anthropic.com/oauth/token', form({
+        client_id: env.ANTHROPIC_OAUTH_CLIENT_ID, client_assertion_type: CLIENT_ASSERTION_TYPE, client_assertion: assertion,
+        grant_type: 'authorization_code', code, code_verifier: verifier, redirect_uri: redirectUri
+      }, DBA_UA));
+      const data = await jsonOf(res);
+      assert(res.ok && typeof data.id_token === 'string', 'identity_signin_failed', `Claude refused the sign-in (${cut(data.error, 60) || `HTTP ${res.status}`})`, 502);
+      try {
+        let claims;
+        try { ({ payload: claims } = decodeJws(data.id_token, 16384)); } catch { claims = {}; }
+        const now = Math.floor(Date.now() / 1000);
+        assert(claims.iss === LINKED_BILLING_ISSUER && audIncludes(claims.aud, env.ANTHROPIC_OAUTH_CLIENT_ID)
+          && claims.nonce === nonce && /^[A-Za-z0-9_-]{1,100}$/.test(String(claims.sub || ''))
+          && Number(claims.exp) > now - 300, 'identity_signin_failed', 'Claude\'s ID token failed issuer, audience, nonce or subject checks', 502);
+        return { provider: 'anthropic', subject: String(claims.sub), display: claims.email_verified === true && typeof claims.email === 'string' ? { email: cut(claims.email, 254) } : {} };
+      } finally {
+        if (data.access_token) {
+          const revokeAssertion = await mintWorkloadJwt(env, { sub: operatorSubject('anthropic'), aud: LINKED_BILLING_AUDIENCE, alg: 'ES256' }).catch(() => null);
+          if (revokeAssertion) await fetcher('https://identity.anthropic.com/oauth/revoke', form({ client_id: env.ANTHROPIC_OAUTH_CLIENT_ID, client_assertion_type: CLIENT_ASSERTION_TYPE, client_assertion: revokeAssertion, token: data.access_token }, DBA_UA)).catch(() => null);
+        }
+      }
+    }
   }
 };
 
@@ -145,9 +214,10 @@ export async function startIdentityLink(request, env, auth) {
   const redirectUri = redirectUriFor(env, body.redirect_uri);
   const state = b64u(crypto.getRandomValues(new Uint8Array(24)));
   const verifier = b64u(crypto.getRandomValues(new Uint8Array(32)));
+  const nonce = b64u(crypto.getRandomValues(new Uint8Array(16)));
   const expires_at = Date.now() + LINK_STATE_MS;
-  await rpc(env.ACCOUNTS, auth.account, 'identity-link-start', { state, record: { provider: body.provider, verifier, redirect_uri: redirectUri, expires_at } });
-  return { provider: body.provider, state, expires_at, redirect_uri: redirectUri, authorize_url: signin.authorizeUrl(env, { state, challenge: await challengeOf(verifier), redirectUri }) };
+  await rpc(env.ACCOUNTS, auth.account, 'identity-link-start', { state, record: { provider: body.provider, verifier, nonce, redirect_uri: redirectUri, expires_at } });
+  return { provider: body.provider, state, expires_at, redirect_uri: redirectUri, authorize_url: signin.authorizeUrl(env, { state, nonce, challenge: await challengeOf(verifier), redirectUri }) };
 }
 
 /** `POST /api/v1/identities/link/finish { state, code }`: read the vendor's proof and link it. */
@@ -158,6 +228,6 @@ export async function finishIdentityLink(request, env, auth) {
   assert(typeof body.code === 'string' && body.code.length >= 4 && body.code.length <= 2048, 'invalid_request', 'code is the vendor\'s authorization code');
   const started = await rpc(env.ACCOUNTS, auth.account, 'identity-link-take', { state: body.state });
   const signin = signinFor(started.provider, env);
-  const identity = await signin.identify(env, { code: body.code, verifier: started.verifier, redirectUri: started.redirect_uri });
+  const identity = await signin.identify(env, { code: body.code, verifier: started.verifier, nonce: started.nonce, redirectUri: started.redirect_uri });
   return linkIdentity(env, auth.account, identity);
 }

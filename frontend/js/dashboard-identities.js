@@ -11,7 +11,7 @@ import { api } from './api.js';
 import { h, $, replace, date, table } from './html.js';
 import { enc, flash, errorBox, confirmButton, render } from './dashboard.js';
 
-export const LINKABLE = Object.freeze({ github: 'GitHub', microsoft: 'Microsoft', google: 'Google' });
+export const LINKABLE = Object.freeze({ github: 'GitHub', microsoft: 'Microsoft', google: 'Google', anthropic: 'Claude', openai: 'ChatGPT' });
 const PENDING = 'dba-identity-link';
 
 const label = i => i.display?.login ?? i.display?.upn ?? i.display?.email ?? i.subject;
@@ -52,7 +52,7 @@ export async function identitiesSection() {
   try { ({ items } = await api('/api/v1/identities')); } catch (error) { return errorBox(error); }
   const out = h('div', { role: 'status' });
   return h('div', { class: 'stack', id: 'linked-accounts' },
-    h('p', { class: 'muted small' }, 'Link the accounts you sign in with at GitHub, Microsoft or Google. Group gates, organisation requirements in grants, and sites that ask who you are there use them. Linking is free; DBA keeps no token from the sign-in.'),
+    h('p', { class: 'muted small' }, 'Link the accounts you sign in with at GitHub, Microsoft, Google, Claude or ChatGPT. Group gates, organisation requirements in grants, and sites that ask who you are there use them. Linking is free; DBA keeps no token from the sign-in.'),
     items.length ? table(['Account', 'Where', 'Linked', ''], items.map(i => [
       [h('strong', {}, LINKABLE[i.provider] ?? i.provider), ' ', label(i)],
       h('span', { class: 'small mono' }, where(i)),

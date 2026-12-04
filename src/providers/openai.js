@@ -8,6 +8,7 @@ export default {
   trust: { kinds: [] },
   flags: [
     { id: 'openai_wif', description: 'OpenAI links by workload identity federation (OA6). Custom issuers need OpenAI support (D29).', default: false, fallback: 'Links cannot be created.' },
-    { id: 'chatgpt_mtls', description: 'mTLS-bound ChatGPT connector tokens (OA1, spike OA §6.3).', default: false, fallback: 'ChatGPT connects as an ordinary public client.' }
+    { id: 'chatgpt_mtls', description: 'mTLS-bound ChatGPT connector tokens (OA1, spike OA §6.3).', default: false, fallback: 'ChatGPT connects as an ordinary public client.' },
+    { id: 'openai_signin', description: 'Sign in with ChatGPT identity linking (OA10); waits on trial admission (D29).', default: false, fallback: 'ChatGPT identity linking is off.' }
   ]
 };

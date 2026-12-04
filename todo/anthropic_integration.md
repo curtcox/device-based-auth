@@ -67,7 +67,7 @@ flag; waits on D26). Most live steps wait on the Anthropic registrations (D26).
 | AN7 | Built behind flags: broker `POST /api/v1/claude/messages` with `linked` (Linked billing, `/api/v1/claude/linked-billing*`, `require_zdr`, behind `anthropic_linked_billing`), `link`, and operator `balance` (`operator_payers`) payers | D26 OAuth app & Linked Billing beta terms; live checks |
 | AN8 | Mostly: cronly `ai` and `agent_session` actions, subetha transforms and `ask`, hashbin publish steps, all on the broker | Move cronly's prose features off the operator key onto the broker (§11.3); live runs |
 | AN9 | Built: Managed Agents sessions (`/api/v1/claude/sessions`), Anthropic webhooks through subetha's ingest finishing long sessions, `GET /api/v1/claude/usage` and link spend rows | Live check |
-| AN10 | Partly: ID-JAG from registered EMA issuers, EMA express setup, `require.claude_org` | Claude sign-in link (D26); live EMA check (§2.5) |
+| AN10 | Built behind flags: ID-JAG from registered EMA issuers, EMA express setup, `require.claude_org`, Claude sign-in link (`anthropic_signin`) and org-identity link via Linked billing | D26 OAuth app registration; live EMA check (§2.5) |
 | AN11 | Mostly: `claude.artifact`/`claude.file` provenance, hashbin statements, `enhance-for-hashbin` skill, `dba enhance-check`, living documents | Files API documents to hashbin (§12.3) |
 | AN12 | Built: fakes, vectors and joined-stack proofs alongside each phase | The live checks above |
 

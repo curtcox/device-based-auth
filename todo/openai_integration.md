@@ -67,7 +67,7 @@ OpenAI organization**. Flags: `openai_wif` (OA6 links; custom issuers need OpenA
 | OA7 | Built: `POST /api/v1/openai/responses` (incl. background), Realtime client secrets, operator payer with moderation first | Live checks |
 | OA8 | Mostly: `POST /api/v1/openai/moderations`, cronly `ai` action, subetha transforms and topic moderation, hashbin publish steps and dispute triage | Batch, transcripts and vector-store sync (§11.4); live runs |
 | OA9 | Mostly: subetha `/v1/ingest/openai/<id>` (pasted secret), link spend rows, local `dba openai usage` | DBA registering webhook endpoints by API (§12.1) |
-| OA10 | Mostly: `require.openai_org`, `require.chatgpt_workspace`, Web Bot Auth, agent-browser refusals and the $50/day agent deposit cap on all four sites | Sign in with ChatGPT identity link (D29) |
+| OA10 | Built behind flags: `require.openai_org`, `require.chatgpt_workspace`, Sign in with ChatGPT identity link (`openai_signin`), Web Bot Auth, agent-browser refusals and the $50/day agent deposit cap on all four sites | D29 Sign in with ChatGPT trial admission; live checks |
 | OA11 | Partly: `chatgpt.*`/`codex` provenance sources, ChatGPT/MCP Apps in `dba enhance-check`, Realtime secrets for the frame | Reverse mode (hashbin page as MCP App, §14.2); `dba openai login` (§14.4); hashbin's AI host must drop GPT-4.1/GPT-4o before **2027-01-14** (hashbin's own STATUS) |
 | OA12 | Built: fakes, vectors and joined-stack proofs alongside each phase | The live checks above |
 

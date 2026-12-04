@@ -4,6 +4,7 @@ import { createFakeGithub } from '../test-utils/fakes/github.js';
 import { createFakeGraph } from '../test-utils/fakes/graph.js';
 import { createFakeGoogle } from '../test-utils/fakes/google.js';
 import { b64u } from '../packages/verify/src/jose.js';
+import { generateKeyPair } from '../packages/verify/src/index.js';
 import { LINK_STATE_MS } from './services/identity-signin.js';
 
 // STATUS B17 VX7 (B12 GH2, B15 MS3, B16 GO3): vendor sign-in adapters link identities through the
@@ -120,5 +121,67 @@ describe('vendor sign-in adapters (VX7)', () => {
     gh.addOAuthCode('code1', { user: { id: 1, login: 'one' } });
     expect((await finish(states[0], 'code1')).body.code).toBe('invalid_state');
     expect((await finish(states[5], 'code1')).status).toBe(200);
+  });
+
+  it('links ChatGPT (openai_signin) and Claude (anthropic_signin) by OIDC ID token with nonce, PKCE, and token revocation', async () => {
+    const pair = await generateKeyPair(true);
+    const wlKeys = JSON.stringify([{ kid: 'wl-1', alg: 'ES256', jwk: await crypto.subtle.exportKey('jwk', pair.privateKey) }]);
+    const fakeJwt = payload => `${b64u(new TextEncoder().encode(JSON.stringify({ alg: 'RS256' })))}.${b64u(new TextEncoder().encode(JSON.stringify(payload)))}.sig`;
+    const seen = { openaiRevoked: [], anthropicRevoked: [], anthropicAssertion: null };
+    let openaiClaims = null; let anthropicClaims = null;
+    env.DBA_WORKLOAD_KEYS = wlKeys;
+    env.OPENAI_SIGNIN_CLIENT_ID = 'oa_client_1';
+    env.ANTHROPIC_OAUTH_CLIENT_ID = 'cl_client_1';
+    env.PROVIDER_FLAGS = JSON.stringify({ github_app: true, microsoft_operator_app: true, google_operator_client: true, openai_signin: true, anthropic_signin: true });
+    env.PROVIDER_FETCH = async (url, init) => {
+      const href = String(url);
+      const p = Object.fromEntries(new URLSearchParams(init?.body || ''));
+      if (href === 'https://auth.openai.com/oauth/token') {
+        return Response.json({ access_token: 'oa_at_1', id_token: fakeJwt(openaiClaims) });
+      }
+      if (href === 'https://auth.openai.com/oauth/revoke') {
+        seen.openaiRevoked.push(p.token);
+        return new Response(null, { status: 200 });
+      }
+      if (href === 'https://identity.anthropic.com/oauth/token') {
+        seen.anthropicAssertion = p.client_assertion;
+        return Response.json({ access_token: 'cl_at_1', id_token: fakeJwt(anthropicClaims) });
+      }
+      if (href === 'https://identity.anthropic.com/oauth/revoke') {
+        seen.anthropicRevoked.push(p.token);
+        return new Response(null, { status: 200 });
+      }
+      return new Response('no network', { status: 599 });
+    };
+
+    // Sign in with ChatGPT: verified email + nonce checked + token revoked.
+    const oaStart = await start('openai');
+    expect(oaStart.status, JSON.stringify(oaStart.body)).toBe(200);
+    const oaUrl = new URL(oaStart.body.authorize_url);
+    expect(oaUrl.origin + oaUrl.pathname).toBe('https://auth.openai.com/oauth/authorize');
+    const oaNonce = oaUrl.searchParams.get('nonce');
+    openaiClaims = { iss: 'https://auth.openai.com', aud: 'oa_client_1', sub: 'user-oa|42', nonce: oaNonce, email: 'alice@openai.example', email_verified: true, exp: Math.floor(t / 1000) + 300 };
+    const oaLinked = await finish(oaStart.body.state, 'oa_code');
+    expect(oaLinked.status, JSON.stringify(oaLinked.body)).toBe(200);
+    expect(oaLinked.body).toMatchObject({ provider: 'openai', instance: 'chatgpt.com', subject: 'user-oa|42', display: { email: 'alice@openai.example' } });
+    expect(seen.openaiRevoked).toEqual(['oa_at_1']);
+
+    // Wrong nonce is refused without linking.
+    const oaBad = await start('openai', 'bob');
+    openaiClaims = { iss: 'https://auth.openai.com', aud: 'oa_client_1', sub: 'user-oa|99', nonce: 'wrong-nonce', email: 'bob@openai.example', email_verified: true, exp: Math.floor(t / 1000) + 300 };
+    expect((await finish(oaBad.body.state, 'oa_code', 'bob')).body.code).toBe('identity_signin_failed');
+
+    // Claude sign-in: WIF client assertion + nonce checked + unverified email omitted + token revoked.
+    const clStart = await start('anthropic');
+    expect(clStart.status, JSON.stringify(clStart.body)).toBe(200);
+    const clUrl = new URL(clStart.body.authorize_url);
+    expect(clUrl.origin + clUrl.pathname).toBe('https://identity.anthropic.com/oauth/authorize');
+    const clNonce = clUrl.searchParams.get('nonce');
+    anthropicClaims = { iss: 'https://identity.anthropic.com/users', aud: 'cl_client_1', sub: 'usr_claude_7', nonce: clNonce, email: 'alice@claude.example', email_verified: false, exp: Math.floor(t / 1000) + 300 };
+    const clLinked = await finish(clStart.body.state, 'cl_code');
+    expect(clLinked.status, JSON.stringify(clLinked.body)).toBe(200);
+    expect(clLinked.body).toMatchObject({ provider: 'anthropic', instance: 'claude.ai', subject: 'usr_claude_7', display: {} });
+    expect(seen.anthropicAssertion).toBeTruthy();
+    expect(seen.anthropicRevoked).toEqual(['cl_at_1']);
   });
 });
