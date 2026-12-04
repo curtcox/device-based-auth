@@ -626,7 +626,8 @@ export const GATEWAY_SITE_TOOLS = Object.freeze([
   "scopes": [
    "subetha:publish"
   ],
-  "third_party_content": []
+  "third_party_content": [],
+  "dry_run": true
  },
  {
   "name": "subetha_poll",
