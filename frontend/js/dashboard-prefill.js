@@ -10,7 +10,7 @@
 import { h } from './html.js';
 
 /** Form ids that a docs example may fill, with the page each is on. */
-export const PREFILL_FORMS = Object.freeze({ 'gate-webhook-form': 'gates' });
+export const PREFILL_FORMS = Object.freeze({ 'gate-webhook-form': 'gates', 'gate-totp-form': 'gates' });
 const MAX_LENGTH = 4096;
 
 /**

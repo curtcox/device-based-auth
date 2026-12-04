@@ -624,11 +624,13 @@ browser. Translations. Video. Docs for internal admin and operator pages.
 - **Handoffs (§5.2, built):** `handoffs` in `example.json` (`after`, `title`, `page`, `form`,
   `fields` templates over `ctx.state`, and `api`, the call the form makes), checked by the kit.
   The runner opens `/app.html#<page>&prefill=<json>`; `frontend/js/dashboard-prefill.js` fills
-  only forms in its `PREFILL_FORMS` list (today `gate-webhook-form`), marks the form, drops the
+  only forms in its `PREFILL_FORMS` list (`gate-webhook-form`, `gate-totp-form`; never the sign-in
+  gates form, where a bad value could lock the owner out), marks the form, drops the
   values from the address bar and never submits. Preview shows the step as a note. CI makes the
   `api` call as the local owner and the transcript lists it (`handoffs`). First example:
   `webhook-gate` (prepare an approval service, add it on the dashboard, read it back with
-  `dba:gates:read`). Kit v1.0.2 (also redacts `gate_` ids).
+  `dba:gates:read`), then `totp-gate` (only the label is prefilled; the secret is shown once on
+  the dashboard and never reaches the runner; CI's gate stays pending). Kit v1.0.2 (also redacts `gate_` ids).
 - **Renewal (built):** `renewal` renews the runner's own credential (25 µ$, priced first) and
   reads whoami back with the new version. The trusted frame keeps a renewed credential (its next
   renewal would otherwise be refused as superseded) and refuses `new_key_proof`, so edited code
@@ -636,7 +638,7 @@ browser. Translations. Video. Docs for internal admin and operator pages.
   credential the same way. Kit v1.0.3 also fixes a flaky redaction: base64url values that start
   or end with `-` slipped past `\b`, so about one run in thirty left a thumbprint in a transcript
   and failed the drift check; the drift check now prints the first differing line. Left for DBA:
-  Worker and Node verification, more gate kinds and sign-in gates (handoffs), fleet
+  Worker and Node verification, device gates (handoff), fleet
   enrollment tokens, app manifests, address lists, OIDC sign-in, MCP tools.
   **Left (sibling repos):** DX6 adoption, then DX7–DX9 content and the siblings' share
   of DX5 and DX10.

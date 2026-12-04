@@ -1,0 +1,2 @@
+# why: Reading gates never shows a TOTP secret, only each gate's kind, label and state.
+GET {{sites.dba}}/api/v1/gates

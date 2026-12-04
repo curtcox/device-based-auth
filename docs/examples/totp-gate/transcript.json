@@ -1,0 +1,93 @@
+{
+ "format": "dba-docs-transcript/1",
+ "example": "dba:example/totp-gate",
+ "recorded_on": "local stack",
+ "dba": {
+  "thumbprint": "<secret>",
+  "credential": "<signed-jwt>",
+  "payload": {
+   "iss": "https://devicebasedauth.org",
+   "sub": "dev_EXAMPLE0001",
+   "acct": "acct_EXAMPLE0001",
+   "aud": [
+    "devicebasedauth.org"
+   ],
+   "cid": "crd_EXAMPLE0001",
+   "jti": "crd_EXAMPLE0001.1",
+   "iat": 1800000000,
+   "nbf": 1800000000,
+   "exp": 1800000000,
+   "cnf": {
+    "jkt": "<secret>"
+   },
+   "device": {
+    "name": "devicebasedauth.org docs runner",
+    "kind": "server",
+    "key_protection": "webcrypto-nonextractable"
+   },
+   "grants": [
+    {
+     "actions": [
+      "dba:gates:read"
+     ]
+    }
+   ],
+   "status": {
+    "status_list": {
+     "idx": 0,
+     "uri": "https://devicebasedauth.org/status/v1/lists/0"
+    }
+   },
+   "ver": 1
+  }
+ },
+ "calls": [
+  {
+   "step": "02-gates.http",
+   "method": "GET",
+   "url": "https://devicebasedauth.org/api/v1/gates",
+   "operation": "dba:op/get_api_v1_gates",
+   "status": 200,
+   "quoted": null,
+   "charged": 9,
+   "response": {
+    "status": 200,
+    "body": {
+     "items": [
+      {
+       "id": "owner",
+       "kind": "owner",
+       "label": "Account owner (signed-in browsers and dashboard devices)",
+       "builtin": true
+      },
+      {
+       "id": "gate_EXAMPLE0001",
+       "kind": "totp",
+       "label": "Docs example authenticator",
+       "state": "pending",
+       "created_at": 1800000000000
+      }
+     ],
+     "cost_microdollars": 9
+    }
+   }
+  }
+ ],
+ "handoffs": [
+  {
+   "after": 0,
+   "title": "Add the authenticator app on the dashboard and enter its first code",
+   "method": "POST",
+   "path": "/api/v1/gates",
+   "status": 200
+  }
+ ],
+ "output": [
+  "Gate label: Docs example authenticator",
+  "02-gates.http: 200",
+  "[table] [{\"id\":\"gate_EXAMPLE0001\",\"kind\":\"totp\",\"label\":\"Docs example authenticator\",\"state\":\"pending\"}]",
+  "Waiting for its first code: finish it on the Gates page.",
+  "Secret in this response: no"
+ ],
+ "spent_microdollars": 9
+}

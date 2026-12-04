@@ -294,7 +294,7 @@ setting: it needs re-verification on the dashboard.
 
 uses: dba:op/get_api_v1_gates, dba:op/post_api_v1_gates, dba:op/get_api_v1_gate_requests
 see also: dba:concept/confirmation, dba:concept/account
-used by: dba:example/webhook-gate
+used by: dba:example/totp-gate, dba:example/webhook-gate
 
 ### MCP gateway (dba:concept/gateway)
 
@@ -852,6 +852,44 @@ export async function run(ctx) {
 }
 ```
 
+### Add an authenticator app gate (dba:example/totp-gate)
+
+https://devicebasedauth.org/docs/examples/totp-gate.html
+
+Name an authenticator app gate, add it on the dashboard, where its secret is shown once and never reaches the runner, then read it back with a device that may only read gates. It becomes active when you enter the app's first code there.
+
+Uses: dba:op/get_api_v1_gates, dba:concept/gate. Spends at most 50 µ$.
+
+Step 1: name (javascript)
+
+```javascript
+// why: Only the label travels to the dashboard. The secret is made there, shown to you once, and never sent to the runner.
+export async function run(ctx) {
+  ctx.state.label = 'Docs example authenticator';
+  ctx.log(`Gate label: ${ctx.state.label}`);
+}
+```
+
+Step 2: gates (http)
+
+```http
+# why: Reading gates never shows a TOTP secret, only each gate's kind, label and state.
+GET {{sites.dba}}/api/v1/gates
+```
+
+Step 3: state (javascript)
+
+```javascript
+// why: A new authenticator gate waits until its first code proves the app holds the secret; only then can a grant require it.
+export async function run(ctx) {
+  const gate = ctx.state.gates.items.find(item => item.kind === 'totp' && item.label === ctx.state.label);
+  if (!gate) throw new Error(`No authenticator gate named "${ctx.state.label}" yet: add it on the dashboard, then run again`);
+  ctx.show('table', [{ id: gate.id, kind: gate.kind, label: gate.label, state: gate.state }]);
+  ctx.log(gate.state === 'active' ? 'Active: require it from a grant with require.gates.' : 'Waiting for its first code: finish it on the Gates page.');
+  ctx.log(`Secret in this response: ${JSON.stringify(gate).includes('secret') ? 'yes' : 'no'}`);
+}
+```
+
 ### Add an approval service (a webhook gate) (dba:example/webhook-gate)
 
 https://devicebasedauth.org/docs/examples/webhook-gate.html
@@ -983,6 +1021,7 @@ export async function run(ctx) {
 - dba:example/quote-table: Price operations before you call them https://devicebasedauth.org/docs/examples/quote-table.html
 - dba:example/renewal: Renew a credential before it expires https://devicebasedauth.org/docs/examples/renewal.html
 - dba:example/revocation-status: Is this credential revoked? https://devicebasedauth.org/docs/examples/revocation-status.html
+- dba:example/totp-gate: Add an authenticator app gate https://devicebasedauth.org/docs/examples/totp-gate.html
 - dba:example/webhook-gate: Add an approval service (a webhook gate) https://devicebasedauth.org/docs/examples/webhook-gate.html
 - dba:example/whoami: Who am I: a signed request with DPoP https://devicebasedauth.org/docs/examples/whoami.html
 

@@ -127,7 +127,7 @@ describe('dashboard handoffs', () => {
   it('reads a prefill only for a listed form on its own page', () => {
     const raw = form => `gates&prefill=${encodeURIComponent(JSON.stringify({ form, fields: { url: 'https://a.example' } }))}`;
     expect(splitPrefill(raw('gate-webhook-form'))).toEqual({ route: 'gates', prefill: { form: 'gate-webhook-form', fields: { url: 'https://a.example' } } });
-    expect(splitPrefill(raw('gate-totp-form'))).toEqual({ route: 'gates', prefill: null });
+    expect(splitPrefill(raw('sign-in-gates-form'))).toEqual({ route: 'gates', prefill: null });
     expect(splitPrefill(raw('gate-webhook-form').replace('gates', 'tokens')).prefill).toBeNull();
     expect(splitPrefill('gates&prefill=%7Bnot json')).toEqual({ route: 'gates', prefill: null });
     expect(splitPrefill('credential/crd_X')).toEqual({ route: 'credential/crd_X', prefill: null });

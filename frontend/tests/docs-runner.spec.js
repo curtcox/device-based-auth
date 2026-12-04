@@ -204,11 +204,18 @@ test('the dashboard fills only listed forms from a prefill link', async ({ page,
   const owner = uniqueName('docs-prefill'); await fund(request, owner);
   await signIn(page, owner);
   const link = (form, fields) => `/app.html#gates&prefill=${encodeURIComponent(JSON.stringify({ form, fields }))}`;
-  await page.goto(link('gate-totp-form', { label: 'Not from here' }));
-  await expect(page.locator('#gate-totp-form')).toBeVisible();
-  await expect(page.locator('#gate-totp-form').getByLabel('Label')).not.toHaveValue('Not from here');
+  // Sign-in gates can lock the owner out: no link may fill them.
+  await page.goto(link('sign-in-gates-form', { settings: '{"default":[]}' }));
+  await expect(page.locator('#sign-in-gates-form')).toBeVisible();
+  await expect(page.locator('#sign-in-gates-form textarea[name="settings"]')).not.toHaveValue('{"default":[]}');
   await expect(page.locator('[data-prefilled]')).toHaveCount(0);
   expect(new URL(page.url()).hash).toBe('#gates');
+  // A listed form fills, and is only filled: the TOTP secret appears only after the owner submits.
+  await page.goto('about:blank');
+  await page.goto(link('gate-totp-form', { label: 'Docs example authenticator' }));
+  await expect(page.locator('#gate-totp-form').getByLabel('Label')).toHaveValue('Docs example authenticator');
+  await expect(page.locator('#gate-totp-form [data-prefilled]')).toContainText('nothing has been sent');
+  await expect(page.locator('#totp-secret')).toHaveCount(0);
 });
 
 test('a 402 stops the run and the reader may send a problem report', async ({ page, request }) => {

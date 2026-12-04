@@ -62,7 +62,7 @@
 <h3>Errors</h3>
 <p>HTTP 400, 401, 402, 403, 404, 409, 429, 503, each with a JSON body <code>{ error, code }</code>.</p>
 <h3>Examples using this</h3>
-<ul><li><a href="/docs/examples/webhook-gate.html" data-ref="dba:example/webhook-gate">Add an approval service (a webhook gate)</a> — Prepare an approval service gate, add it on the dashboard, where the form opens filled in and changing gates needs a recent sign-in, then read it back with a device that may only read gates. A gate does nothing until a grant or an audience policy requires it.</li></ul>
+<ul><li><a href="/docs/examples/totp-gate.html" data-ref="dba:example/totp-gate">Add an authenticator app gate</a> — Name an authenticator app gate, add it on the dashboard, where its secret is shown once and never reaches the runner, then read it back with a device that may only read gates. It becomes active when you enter the app&#39;s first code there.</li><li><a href="/docs/examples/webhook-gate.html" data-ref="dba:example/webhook-gate">Add an approval service (a webhook gate)</a> — Prepare an approval service gate, add it on the dashboard, where the form opens filled in and changing gates needs a recent sign-in, then read it back with a device that may only read gates. A gate does nothing until a grant or an audience policy requires it.</li></ul>
 <p><a class="button secondary small" href="/tools/explorer.html#GET/api/v1/gates">Try it</a></p>
 </section>
 <section class="docs-op" id="post_api_v1_gates" data-op="dba:op/post_api_v1_gates">

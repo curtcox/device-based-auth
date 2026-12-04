@@ -1,0 +1,25 @@
+{
+  "id": "dba:example/totp-gate",
+  "title": "Add an authenticator app gate",
+  "summary": "Name an authenticator app gate, add it on the dashboard, where its secret is shown once and never reaches the runner, then read it back with a device that may only read gates. It becomes active when you enter the app's first code there.",
+  "sites": ["dba"],
+  "uses": ["dba:op/get_api_v1_gates", "dba:concept/gate"],
+  "vendors": [],
+  "requires": ["account:dba", "balance:dba"],
+  "grants": [{ "actions": ["dba:gates:read"] }],
+  "handoffs": [
+    {
+      "after": 0,
+      "title": "Add the authenticator app on the dashboard and enter its first code",
+      "page": "/app.html#gates",
+      "form": "gate-totp-form",
+      "fields": { "label": "{{state.label}}" },
+      "api": { "method": "POST", "path": "/api/v1/gates", "body": { "kind": "totp", "label": "{{state.label}}" } }
+    }
+  ],
+  "cost": 50,
+  "creates": [],
+  "cleanup_note": "The gate stays on your Gates page until you delete it there; it does nothing until a grant or audience policy names it.",
+  "languages": ["javascript", "http"],
+  "status": "stable"
+}

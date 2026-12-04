@@ -62,8 +62,9 @@ The runner shows **Open the dashboard**, which opens `/app.html#<page>&prefill=<
 devicebasedauth.org docs example", removes the values from the address bar and submits nothing.
 The owner checks the form and submits it with the page's own checks (a recent sign-in for gates),
 then presses **I have done it, continue** in the runner, whose next step reads the result back.
-Only forms listed in `PREFILL_FORMS` can be filled (today `gate-webhook-form`), since any page can
-make such a link. CI completes the same step by making the form's API call (`api` in the
+Only forms listed in `PREFILL_FORMS` can be filled (`gate-webhook-form` and `gate-totp-form`), since any
+page can make such a link. The sign-in gates form is deliberately not listed: a wrong value there
+could lock the owner out. CI completes the same step by making the form's API call (`api` in the
 example's `handoffs`) as the local owner, and the transcript lists it.
 
 ## Problem reports

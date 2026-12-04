@@ -1,0 +1,56 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Add an authenticator app gate — devicebasedauth.org</title>
+<meta name="description" content="Name an authenticator app gate, add it on the dashboard, where its secret is shown once and never reaches the runner, then read it back with a device that may only read gates. It becomes active when you enter the app&#39;s first code there.">
+<meta name="dba-docs-id" content="dba:example/totp-gate">
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="/css/site.css">
+<link rel="stylesheet" href="/docs-kit/kit.css">
+<script type="module" src="/js/docs.js"></script>
+</head>
+<body>
+<a class="skip-link" href="#main">Skip to content</a>
+<header class="site-header"><div class="bar"><a class="brand" href="/"><img src="/favicon.svg" alt="" width="26" height="26">devicebasedauth.org</a><nav class="site-nav" aria-label="Site"><a href="/docs/" aria-current="page">Docs</a><a href="/tools/">Tools</a><a href="/pricing.html">Pricing</a><a class="button small" href="/app.html">Dashboard</a></nav></div></header>
+<main id="main" class="docs-kit docs-example" data-path="/docs/examples/totp-gate.html">
+<p class="docs-crumbs"><a href="/docs/">Docs</a> › <a href="/docs/api/">API reference</a> · <a href="/docs/concepts/">Concepts</a> · <a href="/docs/examples/">Examples</a></p>
+<h1>Add an authenticator app gate</h1>
+<p class="lead">Name an authenticator app gate, add it on the dashboard, where its secret is shown once and never reaches the runner, then read it back with a device that may only read gates. It becomes active when you enter the app&#39;s first code there.</p>
+<dl class="docs-facts"><dt>Sites</dt><dd>dba</dd><dt>Costs at most</dt><dd>50 µ$ ($0.000050), each billable call priced and confirmed first</dd><dt>You need</dt><dd><ul><li>A dba account</li><li>Credit on dba (at least this example&#39;s cost)</li></ul></dd><dt>Leaves behind</dt><dd>Nothing. The gate stays on your Gates page until you delete it there; it does nothing until a grant or audience policy names it.</dd><dt>Dashboard steps</dt><dd>Add the authenticator app on the dashboard and enter its first code (you confirm these on the dashboard)</dd></dl>
+<div class="docs-runner" data-example="dba:example/totp-gate" data-bundle="/docs/examples/totp-gate.json">
+<section class="docs-cell" data-cell="0"><h2>1. name</h2><p class="docs-why">Only the label travels to the dashboard. The secret is made there, shown to you once, and never sent to the runner.</p><pre data-language="javascript"><code>// why: Only the label travels to the dashboard. The secret is made there, shown to you once, and never sent to the runner.
+export async function run(ctx) {
+  ctx.state.label = &#39;Docs example authenticator&#39;;
+  ctx.log(`Gate label: ${ctx.state.label}`);
+}
+</code></pre></section>
+<section class="docs-cell" data-cell="1"><h2>2. gates</h2><p class="docs-why">Reading gates never shows a TOTP secret, only each gate&#39;s kind, label and state.</p><pre data-language="http"><code># why: Reading gates never shows a TOTP secret, only each gate&#39;s kind, label and state.
+GET {{sites.dba}}/api/v1/gates
+</code></pre></section>
+<section class="docs-cell" data-cell="2"><h2>3. state</h2><p class="docs-why">A new authenticator gate waits until its first code proves the app holds the secret; only then can a grant require it.</p><pre data-language="javascript"><code>// why: A new authenticator gate waits until its first code proves the app holds the secret; only then can a grant require it.
+export async function run(ctx) {
+  const gate = ctx.state.gates.items.find(item =&gt; item.kind === &#39;totp&#39; &amp;&amp; item.label === ctx.state.label);
+  if (!gate) throw new Error(`No authenticator gate named &quot;${ctx.state.label}&quot; yet: add it on the dashboard, then run again`);
+  ctx.show(&#39;table&#39;, [{ id: gate.id, kind: gate.kind, label: gate.label, state: gate.state }]);
+  ctx.log(gate.state === &#39;active&#39; ? &#39;Active: require it from a grant with require.gates.&#39; : &#39;Waiting for its first code: finish it on the Gates page.&#39;);
+  ctx.log(`Secret in this response: ${JSON.stringify(gate).includes(&#39;secret&#39;) ? &#39;yes&#39; : &#39;no&#39;}`);
+}
+</code></pre></section>
+</div>
+<h2>What you should see</h2><p>From the last CI run on the local stack (ids and secrets replaced by placeholders):</p><ol class="docs-transcript">
+<li><code>GET /api/v1/gates</code> → 200 <a href="/docs/api/gates.html#get_api_v1_gates" data-ref="dba:op/get_api_v1_gates">reference</a> <span class="muted">(9 µ$)</span></li>
+<li>On the dashboard: Add the authenticator app on the dashboard and enter its first code <span class="muted">(after step 1; CI made <code>POST /api/v1/gates</code> as the owner)</span></li>
+</ol>
+<pre class="docs-output"><code>Gate label: Docs example authenticator
+02-gates.http: 200
+[table] [{&quot;id&quot;:&quot;gate_EXAMPLE0001&quot;,&quot;kind&quot;:&quot;totp&quot;,&quot;label&quot;:&quot;Docs example authenticator&quot;,&quot;state&quot;:&quot;pending&quot;}]
+Waiting for its first code: finish it on the Gates page.
+Secret in this response: no</code></pre>
+<h2>Uses</h2><ul><li><a href="/docs/api/gates.html#get_api_v1_gates" data-ref="dba:op/get_api_v1_gates">GET /api/v1/gates</a> — The account&#39;s gates: devices (and later services) that approve requests (require.gates).</li><li><a href="/docs/concepts/gate.html" data-ref="dba:concept/gate">Gate</a> — A gate is a second party that must approve a sensitive step: another device, a TOTP code, a passkey, a webhook or a group.</li></ul>
+<h2>Examples using this</h2><p class="muted">None yet.</p>
+</main>
+<footer class="site-footer"><div class="bar"><span>devicebasedauth.org</span><a href="/docs/">Docs</a><a href="/tools/">Developer tools</a><a href="/pricing.html">Pricing</a><a href="/app.html">Dashboard</a><a href="/openapi.json">OpenAPI</a><a href="/llms.txt">llms.txt</a><a href="/terms.html">Terms</a><a href="/privacy.html">Privacy</a><a href="/sitemap.html">Site map</a><a href="https://github.com/curtcox/device-based-auth">Source</a></div></footer>
+</body>
+</html>
