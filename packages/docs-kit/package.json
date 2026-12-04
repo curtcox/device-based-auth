@@ -1,0 +1,9 @@
+{
+  "name": "@devicebasedauth/docs-kit",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Shared docs kit for devicebasedauth.org, hashbin.org, cronly and subetha: dba-docs/1 manifests, concept pages, generated API reference, federated search, example harness and the production runner client (todo/interactive_docs.md).",
+  "type": "module",
+  "exports": { ".": "./src/index.js", "./node": "./node/index.mjs" },
+  "license": "MIT"
+}

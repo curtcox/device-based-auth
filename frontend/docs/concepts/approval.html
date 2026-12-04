@@ -1,0 +1,28 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Approval — devicebasedauth.org</title>
+<meta name="description" content="An approval is the account owner deciding, on the approval page, what an enrolling device actually gets.">
+<meta name="dba-docs-id" content="dba:concept/approval">
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="/css/site.css">
+<link rel="stylesheet" href="/docs-kit/kit.css">
+<script type="module" src="/js/docs.js"></script>
+</head>
+<body>
+<a class="skip-link" href="#main">Skip to content</a>
+<header class="site-header"><div class="bar"><a class="brand" href="/"><img src="/favicon.svg" alt="" width="26" height="26">devicebasedauth.org</a><nav class="site-nav" aria-label="Site"><a href="/docs/" aria-current="page">Docs</a><a href="/tools/">Tools</a><a href="/pricing.html">Pricing</a><a class="button small" href="/app.html">Dashboard</a></nav></div></header>
+<main id="main" class="docs-kit docs-concept" data-path="/docs/concepts/approval.html">
+<p class="docs-crumbs"><a href="/docs/">Docs</a> › <a href="/docs/api/">API reference</a> · <a href="/docs/concepts/">Concepts</a> · <a href="/docs/examples/">Examples</a></p>
+<h1>Approval</h1>
+<p class="lead">An approval is the account owner deciding, on the approval page, what an enrolling device actually gets.</p>
+<p>The approval page shows who is asking (the device, the web origin, the app name) and what it asks for, in plain words. The owner can lower budgets, remove actions and shorten the lifetime before approving, or deny. Approval never happens on the device that asked.</p>
+<h2>Uses</h2><ul><li><a href="/docs/api/enrollment.html#post_api_v1_enrollments_describe" data-ref="dba:op/post_api_v1_enrollments_describe">POST /api/v1/enrollments/describe</a> — Describe a pending enrollment ticket for the approval page.</li><li><a href="/docs/api/enrollment.html#post_api_v1_enrollments_approve" data-ref="dba:op/post_api_v1_enrollments_approve">POST /api/v1/enrollments/approve</a> — Approve an enrollment (optionally narrowing grants) and issue the credential.</li><li><a href="/docs/api/enrollment.html#post_api_v1_enrollments_deny" data-ref="dba:op/post_api_v1_enrollments_deny">POST /api/v1/enrollments/deny</a> — Deny an enrollment.</li></ul>
+<h2>See also</h2><ul><li><a href="/docs/concepts/enrollment.html" data-ref="dba:concept/enrollment">Enrollment</a> — Enrollment is how a device asks for a credential: it signs a request with its new key and the account owner approves it.</li></ul>
+<h2>Examples using this</h2><p class="muted">None yet.</p>
+</main>
+<footer class="site-footer"><div class="bar"><span>devicebasedauth.org</span><a href="/docs/">Docs</a><a href="/tools/">Developer tools</a><a href="/pricing.html">Pricing</a><a href="/app.html">Dashboard</a><a href="/openapi.json">OpenAPI</a><a href="/llms.txt">llms.txt</a><a href="/terms.html">Terms</a><a href="/privacy.html">Privacy</a><a href="/sitemap.html">Site map</a><a href="https://github.com/curtcox/device-based-auth">Source</a></div></footer>
+</body>
+</html>

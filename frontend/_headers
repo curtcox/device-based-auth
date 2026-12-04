@@ -1,7 +1,7 @@
 # Security headers for every static page (Cloudflare Workers static assets). API responses are
 # produced by the Worker and are JSON only.
 /*
-  Content-Security-Policy: default-src 'self'; script-src 'self' https://cdn.jsdelivr.net https://*.clerk.accounts.dev https://clerk.devicebasedauth.org https://challenges.cloudflare.com https://*.protect.clerk.com; connect-src 'self' https://*.clerk.accounts.dev https://clerk.devicebasedauth.org https://clerk-telemetry.com https://*.protect.clerk.com https://*.protect.clerk.com:*; img-src 'self' data: https://img.clerk.com; style-src 'self' 'unsafe-inline'; font-src 'self'; worker-src 'self' blob:; frame-src https://challenges.cloudflare.com; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'
+  Content-Security-Policy: default-src 'self'; script-src 'self' https://cdn.jsdelivr.net https://*.clerk.accounts.dev https://clerk.devicebasedauth.org https://challenges.cloudflare.com https://*.protect.clerk.com; connect-src 'self' https://hashbin.org https://cronly.org https://subetha.us https://*.clerk.accounts.dev https://clerk.devicebasedauth.org https://clerk-telemetry.com https://*.protect.clerk.com https://*.protect.clerk.com:*; img-src 'self' data: https://img.clerk.com; style-src 'self' 'unsafe-inline'; font-src 'self'; worker-src 'self' blob:; frame-src https://challenges.cloudflare.com https://dba-run.dev http://127.0.0.1:8789; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'
   X-Content-Type-Options: nosniff
   Referrer-Policy: no-referrer
   X-Frame-Options: DENY
@@ -18,6 +18,15 @@
   Cache-Control: public, max-age=31536000, immutable
 
 /lib/*
+  Access-Control-Allow-Origin: *
+
+# The docs kit's search index and dba-docs/1 manifest are read by the other three sites' docs
+# (federated search and cross-site links, todo/interactive_docs.md §3.2, §6.3). Public, static data.
+/docs/search-index*
+  Access-Control-Allow-Origin: *
+/docs/manifest*
+  Access-Control-Allow-Origin: *
+/docs/kit-config.json
   Access-Control-Allow-Origin: *
 
 # The embeddable frame (spec/frame.md). /frame/* runs the Worker first (run_worker_first), which

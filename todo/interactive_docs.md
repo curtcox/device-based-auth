@@ -1,6 +1,6 @@
 # Interactive documentation for the four sites (plan)
 
-Status: **not started** (STATUS B18; decision D38). Written 2026-12-01 to be picked up cold. Like
+Status: **in progress** (STATUS B18; decision D38): DX1, DX2 (DBA) and DX5 (DBA) built; see §13. Written 2026-12-01 to be picked up cold. Like
 [vendor_integrations.md](vendor_integrations.md) it spans DBA, `hashbin.org`, `cronly` and
 `subetha`; this plan lives in the DBA repo, and each sibling's STATUS points at the DX IDs here.
 
@@ -550,3 +550,19 @@ examples call are already countable.
 
 A hosted sandbox or free test balances (D38 chose production). Python, Go or CLI execution in the
 browser. Translations. Video. Docs for internal admin and operator pages.
+
+## 13. Progress
+
+- **DX1 (done, DBA):** [spec/docs-manifest.md](../spec/docs-manifest.md) with JSON Schema and
+  vectors; the kit in `packages/docs-kit/` (ids, front matter, Markdown, manifest validation,
+  reverse links, resolver, link checker); `scripts/build-docs.mjs` builds DBA's docs from
+  `scripts/docs-config.mjs`; 35 concept files in `docs/concepts/`; the eight hand-written pages
+  carry `dba-docs` blocks. `scripts/build-docs.test.js` fails on drift and broken links.
+- **DX2 (done for DBA):** reference pages in `frontend/docs/api/` from the OpenAPI document and
+  `API_ROUTES` (access, billable, price links), error codes collected from the source
+  (`packages/docs-kit/node/errors.mjs`) with hand-written hints, prices, MCP tools, CLI commands
+  and vendors. Large groups split into numbered pages under the 64 KiB limit. hashbin and cronly
+  error tables remain (DX6).
+- **DX5 (done for DBA):** `/docs/search-index.json` (sharded), the search UI
+  (`search-ui.js`, `/` to focus), sibling indexes loaded from `siblings`, CORS on the index and
+  manifest, sibling origins in the docs CSP. Siblings publish their indexes in DX6.

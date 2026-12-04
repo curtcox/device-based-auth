@@ -1,0 +1,300 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Audiences and sign-in — API reference — devicebasedauth.org</title>
+<meta name="description" content="Registered sites (audiences), OAuth clients, OpenID Connect sign-in, assertion issuers and address lists.">
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="/css/site.css">
+<link rel="stylesheet" href="/docs-kit/kit.css">
+<script type="module" src="/js/docs.js"></script>
+</head>
+<body>
+<a class="skip-link" href="#main">Skip to content</a>
+<header class="site-header"><div class="bar"><a class="brand" href="/"><img src="/favicon.svg" alt="" width="26" height="26">devicebasedauth.org</a><nav class="site-nav" aria-label="Site"><a href="/docs/" aria-current="page">Docs</a><a href="/tools/">Tools</a><a href="/pricing.html">Pricing</a><a class="button small" href="/app.html">Dashboard</a></nav></div></header>
+<main id="main" class="docs-kit docs-reference" data-path="/docs/api/audiences.html">
+<p class="docs-crumbs"><a href="/docs/">Docs</a> › <a href="/docs/api/">API reference</a> · <a href="/docs/concepts/">Concepts</a> · <a href="/docs/examples/">Examples</a></p>
+<h1>Audiences and sign-in</h1>
+<p class="lead">Registered sites (audiences), OAuth clients, OpenID Connect sign-in, assertion issuers and address lists.</p>
+<nav class="docs-toc" aria-label="Operations"><ul><li><a href="#get_api_v1_address_lists"><code>GET /api/v1/address-lists</code></a></li><li><a href="#post_api_v1_address_lists"><code>POST /api/v1/address-lists</code></a></li><li><a href="#get_api_v1_address_lists_id"><code>GET /api/v1/address-lists/{id}</code></a></li><li><a href="#put_api_v1_address_lists_id"><code>PUT /api/v1/address-lists/{id}</code></a></li><li><a href="#delete_api_v1_address_lists_id"><code>DELETE /api/v1/address-lists/{id}</code></a></li><li><a href="#get_api_v1_audiences"><code>GET /api/v1/audiences</code></a></li><li><a href="#post_api_v1_audiences"><code>POST /api/v1/audiences</code></a></li><li><a href="#get_api_v1_audiences_name"><code>GET /api/v1/audiences/{name}</code></a></li><li><a href="#patch_api_v1_audiences_name"><code>PATCH /api/v1/audiences/{name}</code></a></li><li><a href="#get_api_v1_audiences_name_usage"><code>GET /api/v1/audiences/{name}/usage</code></a></li><li><a href="#post_api_v1_audiences_name_webhook_test"><code>POST /api/v1/audiences/{name}/webhook-test</code></a></li><li><a href="#post_oauth_register"><code>POST /oauth/register</code></a></li><li><a href="#get_oauth_client"><code>GET /oauth/client</code></a></li><li><a href="#get_oauth_authorize"><code>GET /oauth/authorize</code></a></li><li><a href="#post_oauth_authorize"><code>POST /oauth/authorize</code></a></li><li><a href="#post_oauth_token"><code>POST /oauth/token</code></a></li><li><a href="#get_oauth_userinfo"><code>GET /oauth/userinfo</code></a></li><li><a href="#get_api_v1_assertion_issuers"><code>GET /api/v1/assertion-issuers</code></a></li><li><a href="#post_api_v1_assertion_issuers"><code>POST /api/v1/assertion-issuers</code></a></li><li><a href="#delete_api_v1_assertion_issuers_id"><code>DELETE /api/v1/assertion-issuers/{id}</code></a></li><li><a href="#get_api_v1_oauth_clients"><code>GET /api/v1/oauth-clients</code></a></li><li><a href="#post_api_v1_oauth_clients"><code>POST /api/v1/oauth-clients</code></a></li><li><a href="#delete_api_v1_oauth_clients_id"><code>DELETE /api/v1/oauth-clients/{id}</code></a></li></ul></nav>
+<section class="docs-op" id="get_api_v1_address_lists" data-op="dba:op/get_api_v1_address_lists">
+<h2><span class="docs-method docs-method-get">GET</span> <code>/api/v1/address-lists</code></h2>
+<p>Named address lists for net.client.addresses.lists (spec/credential.md §7a): GET lists the account&#39;s lists (or one, with its cidrs); POST { name, cidrs } creates one (up to 10,000 ranges, 50 lists per account) and publishes it at its uri within a minute; PUT { name?, cidrs } replaces its ranges; DELETE publishes a tombstone, so every grant naming it stops matching. A create or replace charges the address_list price per started 1,000 ranges plus address_list_day for each day it extends the list&#39;s published life to 13 months from now (cost_microdollars in the answer). Replace and delete need a recent sign-in. Lists are public to anyone holding their URI.</p>
+<p>Requires scope <code>networks:read</code> (API key), a signed-in session, or a device credential with <code>dba:networks:read</code>.</p>
+<dl class="docs-facts"><dt>Access</dt><dd>Scope networks:read (API key), a session, or a device credential with dba:networks:read.</dd><dt>Price</dt><dd>Free</dd><dt>ID</dt><dd><code>get_api_v1_address_lists</code></dd></dl>
+<h3>Errors</h3>
+<p>HTTP 400, 401, 402, 403, 404, 409, 429, 503, each with a JSON body <code>{ error, code }</code>.</p>
+<h3>Examples using this</h3>
+<p class="muted">None yet.</p>
+<p><a class="button secondary small" href="/tools/explorer.html#GET/api/v1/address-lists">Try it</a></p>
+</section>
+<section class="docs-op" id="post_api_v1_address_lists" data-op="dba:op/post_api_v1_address_lists">
+<h2><span class="docs-method docs-method-post">POST</span> <code>/api/v1/address-lists</code></h2>
+<p>Named address lists for net.client.addresses.lists (spec/credential.md §7a): GET lists the account&#39;s lists (or one, with its cidrs); POST { name, cidrs } creates one (up to 10,000 ranges, 50 lists per account) and publishes it at its uri within a minute; PUT { name?, cidrs } replaces its ranges; DELETE publishes a tombstone, so every grant naming it stops matching. A create or replace charges the address_list price per started 1,000 ranges plus address_list_day for each day it extends the list&#39;s published life to 13 months from now (cost_microdollars in the answer). Replace and delete need a recent sign-in. Lists are public to anyone holding their URI.</p>
+<p>Requires scope <code>networks:write</code> (API key), a signed-in session, or a device credential with <code>dba:networks:write</code>.</p>
+<dl class="docs-facts"><dt>Access</dt><dd>Scope networks:write (API key), a session, or a device credential with dba:networks:write.</dd><dt>Price</dt><dd>Free</dd><dt>ID</dt><dd><code>post_api_v1_address_lists</code></dd></dl>
+<h3>Errors</h3>
+<p>HTTP 400, 401, 402, 403, 404, 409, 429, 503, each with a JSON body <code>{ error, code }</code>.</p>
+<h3>Examples using this</h3>
+<p class="muted">None yet.</p>
+<p><a class="button secondary small" href="/tools/explorer.html#POST/api/v1/address-lists">Try it</a></p>
+</section>
+<section class="docs-op" id="get_api_v1_address_lists_id" data-op="dba:op/get_api_v1_address_lists_id">
+<h2><span class="docs-method docs-method-get">GET</span> <code>/api/v1/address-lists/{id}</code></h2>
+<p>Named address lists for net.client.addresses.lists (spec/credential.md §7a): GET lists the account&#39;s lists (or one, with its cidrs); POST { name, cidrs } creates one (up to 10,000 ranges, 50 lists per account) and publishes it at its uri within a minute; PUT { name?, cidrs } replaces its ranges; DELETE publishes a tombstone, so every grant naming it stops matching. A create or replace charges the address_list price per started 1,000 ranges plus address_list_day for each day it extends the list&#39;s published life to 13 months from now (cost_microdollars in the answer). Replace and delete need a recent sign-in. Lists are public to anyone holding their URI.</p>
+<p>Requires scope <code>networks:read</code> (API key), a signed-in session, or a device credential with <code>dba:networks:read</code>.</p>
+<dl class="docs-facts"><dt>Access</dt><dd>Scope networks:read (API key), a session, or a device credential with dba:networks:read.</dd><dt>Price</dt><dd>Free</dd><dt>ID</dt><dd><code>get_api_v1_address_lists_id</code></dd></dl>
+<h3>Parameters</h3><table><thead><tr><th>Name</th><th>In</th><th>Required</th><th>Description</th></tr></thead><tbody>
+<tr><td><code>id</code></td><td>path</td><td>yes</td><td>string</td></tr>
+</tbody></table>
+<h3>Errors</h3>
+<p>HTTP 400, 401, 402, 403, 404, 409, 429, 503, each with a JSON body <code>{ error, code }</code>.</p>
+<h3>Examples using this</h3>
+<p class="muted">None yet.</p>
+<p><a class="button secondary small" href="/tools/explorer.html#GET/api/v1/address-lists/{id}">Try it</a></p>
+</section>
+<section class="docs-op" id="put_api_v1_address_lists_id" data-op="dba:op/put_api_v1_address_lists_id">
+<h2><span class="docs-method docs-method-put">PUT</span> <code>/api/v1/address-lists/{id}</code></h2>
+<p>Named address lists for net.client.addresses.lists (spec/credential.md §7a): GET lists the account&#39;s lists (or one, with its cidrs); POST { name, cidrs } creates one (up to 10,000 ranges, 50 lists per account) and publishes it at its uri within a minute; PUT { name?, cidrs } replaces its ranges; DELETE publishes a tombstone, so every grant naming it stops matching. A create or replace charges the address_list price per started 1,000 ranges plus address_list_day for each day it extends the list&#39;s published life to 13 months from now (cost_microdollars in the answer). Replace and delete need a recent sign-in. Lists are public to anyone holding their URI.</p>
+<p>Requires scope <code>networks:write</code> (API key), a signed-in session, or a device credential with <code>dba:networks:write</code>.</p>
+<dl class="docs-facts"><dt>Access</dt><dd>Scope networks:write (API key), a session, or a device credential with dba:networks:write.</dd><dt>Price</dt><dd>Free</dd><dt>ID</dt><dd><code>put_api_v1_address_lists_id</code></dd></dl>
+<h3>Parameters</h3><table><thead><tr><th>Name</th><th>In</th><th>Required</th><th>Description</th></tr></thead><tbody>
+<tr><td><code>id</code></td><td>path</td><td>yes</td><td>string</td></tr>
+</tbody></table>
+<h3>Errors</h3>
+<p>HTTP 400, 401, 402, 403, 404, 409, 429, 503, each with a JSON body <code>{ error, code }</code>.</p>
+<h3>Examples using this</h3>
+<p class="muted">None yet.</p>
+<p><a class="button secondary small" href="/tools/explorer.html#PUT/api/v1/address-lists/{id}">Try it</a></p>
+</section>
+<section class="docs-op" id="delete_api_v1_address_lists_id" data-op="dba:op/delete_api_v1_address_lists_id">
+<h2><span class="docs-method docs-method-delete">DELETE</span> <code>/api/v1/address-lists/{id}</code></h2>
+<p>Named address lists for net.client.addresses.lists (spec/credential.md §7a): GET lists the account&#39;s lists (or one, with its cidrs); POST { name, cidrs } creates one (up to 10,000 ranges, 50 lists per account) and publishes it at its uri within a minute; PUT { name?, cidrs } replaces its ranges; DELETE publishes a tombstone, so every grant naming it stops matching. A create or replace charges the address_list price per started 1,000 ranges plus address_list_day for each day it extends the list&#39;s published life to 13 months from now (cost_microdollars in the answer). Replace and delete need a recent sign-in. Lists are public to anyone holding their URI.</p>
+<p>Requires scope <code>networks:write</code> (API key), a signed-in session, or a device credential with <code>dba:networks:write</code>.</p>
+<dl class="docs-facts"><dt>Access</dt><dd>Scope networks:write (API key), a session, or a device credential with dba:networks:write.</dd><dt>Price</dt><dd>Free</dd><dt>ID</dt><dd><code>delete_api_v1_address_lists_id</code></dd></dl>
+<h3>Parameters</h3><table><thead><tr><th>Name</th><th>In</th><th>Required</th><th>Description</th></tr></thead><tbody>
+<tr><td><code>id</code></td><td>path</td><td>yes</td><td>string</td></tr>
+</tbody></table>
+<h3>Errors</h3>
+<p>HTTP 400, 401, 402, 403, 404, 409, 429, 503, each with a JSON body <code>{ error, code }</code>.</p>
+<h3>Examples using this</h3>
+<p class="muted">None yet.</p>
+<p><a class="button secondary small" href="/tools/explorer.html#DELETE/api/v1/address-lists/{id}">Try it</a></p>
+</section>
+<section class="docs-op" id="get_api_v1_audiences" data-op="dba:op/get_api_v1_audiences">
+<h2><span class="docs-method docs-method-get">GET</span> <code>/api/v1/audiences</code></h2>
+<p>Audiences (relying parties): list, read, register (domain check, charges the audience price) and change. revocation_webhook (https on the audience domain, or null) receives signed credentials.revoked events (spec/events.md); it is only shown to the owner. A catalog entry may carry a gate policy, gates: { require, kinds, fail_open } (spec/evaluation.md §3.8): grants for that action must have gates (of those kinds), and fail_open: false refuses allows by timeout; it applies at once, also to credentials issued before it. sign_in_gates: { require, kinds, fail_open } is the same policy for signing in to the site.</p>
+<dl class="docs-facts"><dt>Access</dt><dd>Public: no sign-in.</dd><dt>Price</dt><dd>Free</dd><dt>ID</dt><dd><code>get_api_v1_audiences</code></dd></dl>
+<h3>Errors</h3>
+<p>HTTP 400, 402, 403, 404, 409, 429, 503, each with a JSON body <code>{ error, code }</code>.</p>
+<h3>Examples using this</h3>
+<p class="muted">None yet.</p>
+<p><a class="button secondary small" href="/tools/explorer.html#GET/api/v1/audiences">Try it</a></p>
+</section>
+<section class="docs-op" id="post_api_v1_audiences" data-op="dba:op/post_api_v1_audiences">
+<h2><span class="docs-method docs-method-post">POST</span> <code>/api/v1/audiences</code></h2>
+<p>Audiences (relying parties): list, read, register (domain check, charges the audience price) and change. revocation_webhook (https on the audience domain, or null) receives signed credentials.revoked events (spec/events.md); it is only shown to the owner. A catalog entry may carry a gate policy, gates: { require, kinds, fail_open } (spec/evaluation.md §3.8): grants for that action must have gates (of those kinds), and fail_open: false refuses allows by timeout; it applies at once, also to credentials issued before it. sign_in_gates: { require, kinds, fail_open } is the same policy for signing in to the site.</p>
+<p>Requires scope <code>audiences:write</code> (API key), a signed-in session, or a device credential with <code>dba:audiences:write</code>.</p>
+<dl class="docs-facts"><dt>Access</dt><dd>Scope audiences:write (API key), a session, or a device credential with dba:audiences:write.</dd><dt>Price</dt><dd><a href="/docs/api/prices.html#audience">100 µ$</a> (<code>audience</code>); <code>?dry_run=1</code> quotes it free</dd><dt>ID</dt><dd><code>post_api_v1_audiences</code></dd></dl>
+<h3>Parameters</h3><table><thead><tr><th>Name</th><th>In</th><th>Required</th><th>Description</th></tr></thead><tbody>
+<tr><td><code>dry_run</code></td><td>query</td><td>no</td><td>1: only quote the price (the operation&#39;s x-billable op) and, for callers with account:read, the balance and whether it suffices. Nothing else happens.</td></tr>
+</tbody></table>
+<h3>Errors</h3>
+<p>HTTP 400, 401, 402, 403, 404, 409, 429, 503, each with a JSON body <code>{ error, code }</code>.</p>
+<h3>Examples using this</h3>
+<p class="muted">None yet.</p>
+<p><a class="button secondary small" href="/tools/explorer.html#POST/api/v1/audiences">Try it</a></p>
+</section>
+<section class="docs-op" id="get_api_v1_audiences_name" data-op="dba:op/get_api_v1_audiences_name">
+<h2><span class="docs-method docs-method-get">GET</span> <code>/api/v1/audiences/{name}</code></h2>
+<p>Audiences (relying parties): list, read, register (domain check, charges the audience price) and change. revocation_webhook (https on the audience domain, or null) receives signed credentials.revoked events (spec/events.md); it is only shown to the owner. A catalog entry may carry a gate policy, gates: { require, kinds, fail_open } (spec/evaluation.md §3.8): grants for that action must have gates (of those kinds), and fail_open: false refuses allows by timeout; it applies at once, also to credentials issued before it. sign_in_gates: { require, kinds, fail_open } is the same policy for signing in to the site.</p>
+<dl class="docs-facts"><dt>Access</dt><dd>Public: no sign-in.</dd><dt>Price</dt><dd>Free</dd><dt>ID</dt><dd><code>get_api_v1_audiences_name</code></dd></dl>
+<h3>Parameters</h3><table><thead><tr><th>Name</th><th>In</th><th>Required</th><th>Description</th></tr></thead><tbody>
+<tr><td><code>name</code></td><td>path</td><td>yes</td><td>string</td></tr>
+</tbody></table>
+<h3>Errors</h3>
+<p>HTTP 400, 402, 403, 404, 409, 429, 503, each with a JSON body <code>{ error, code }</code>.</p>
+<h3>Examples using this</h3>
+<p class="muted">None yet.</p>
+<p><a class="button secondary small" href="/tools/explorer.html#GET/api/v1/audiences/{name}">Try it</a></p>
+</section>
+<section class="docs-op" id="patch_api_v1_audiences_name" data-op="dba:op/patch_api_v1_audiences_name">
+<h2><span class="docs-method docs-method-patch">PATCH</span> <code>/api/v1/audiences/{name}</code></h2>
+<p>Audiences (relying parties): list, read, register (domain check, charges the audience price) and change. revocation_webhook (https on the audience domain, or null) receives signed credentials.revoked events (spec/events.md); it is only shown to the owner. A catalog entry may carry a gate policy, gates: { require, kinds, fail_open } (spec/evaluation.md §3.8): grants for that action must have gates (of those kinds), and fail_open: false refuses allows by timeout; it applies at once, also to credentials issued before it. sign_in_gates: { require, kinds, fail_open } is the same policy for signing in to the site.</p>
+<p>Requires scope <code>audiences:write</code> (API key), a signed-in session, or a device credential with <code>dba:audiences:write</code>.</p>
+<dl class="docs-facts"><dt>Access</dt><dd>Scope audiences:write (API key), a session, or a device credential with dba:audiences:write.</dd><dt>Price</dt><dd><a href="/docs/api/prices.html#audience">100 µ$</a> (<code>audience</code>); <code>?dry_run=1</code> quotes it free</dd><dt>ID</dt><dd><code>patch_api_v1_audiences_name</code></dd></dl>
+<h3>Parameters</h3><table><thead><tr><th>Name</th><th>In</th><th>Required</th><th>Description</th></tr></thead><tbody>
+<tr><td><code>name</code></td><td>path</td><td>yes</td><td>string</td></tr>
+<tr><td><code>dry_run</code></td><td>query</td><td>no</td><td>1: only quote the price (the operation&#39;s x-billable op) and, for callers with account:read, the balance and whether it suffices. Nothing else happens.</td></tr>
+</tbody></table>
+<h3>Errors</h3>
+<p>HTTP 400, 401, 402, 403, 404, 409, 429, 503, each with a JSON body <code>{ error, code }</code>.</p>
+<h3>Examples using this</h3>
+<p class="muted">None yet.</p>
+<p><a class="button secondary small" href="/tools/explorer.html#PATCH/api/v1/audiences/{name}">Try it</a></p>
+</section>
+<section class="docs-op" id="get_api_v1_audiences_name_usage" data-op="dba:op/get_api_v1_audiences_name_usage">
+<h2><span class="docs-method docs-method-get">GET</span> <code>/api/v1/audiences/{name}/usage</code></h2>
+<p>Online decisions, sign-ins and spend per month for an audience you own (this month and up to 11 before it).</p>
+<p>Requires scope <code>audiences:read</code> (API key), a signed-in session, or a device credential with <code>dba:audiences:read</code>.</p>
+<dl class="docs-facts"><dt>Access</dt><dd>Scope audiences:read (API key), a session, or a device credential with dba:audiences:read.</dd><dt>Price</dt><dd>Free</dd><dt>ID</dt><dd><code>get_api_v1_audiences_name_usage</code></dd></dl>
+<h3>Parameters</h3><table><thead><tr><th>Name</th><th>In</th><th>Required</th><th>Description</th></tr></thead><tbody>
+<tr><td><code>name</code></td><td>path</td><td>yes</td><td>string</td></tr>
+</tbody></table>
+<h3>Errors</h3>
+<p>HTTP 400, 401, 402, 403, 404, 409, 429, 503, each with a JSON body <code>{ error, code }</code>.</p>
+<h3>Examples using this</h3>
+<p class="muted">None yet.</p>
+<p><a class="button secondary small" href="/tools/explorer.html#GET/api/v1/audiences/{name}/usage">Try it</a></p>
+</section>
+<section class="docs-op" id="post_api_v1_audiences_name_webhook_test" data-op="dba:op/post_api_v1_audiences_name_webhook_test">
+<h2><span class="docs-method docs-method-post">POST</span> <code>/api/v1/audiences/{name}/webhook-test</code></h2>
+<p>Send a signed webhook.test event (typ dba-event+jwt, spec/events.md) to the audience&#39;s revocation_webhook now and report the answer. Charges the read price.</p>
+<p>Requires scope <code>audiences:write</code> (API key), a signed-in session, or a device credential with <code>dba:audiences:write</code>.</p>
+<dl class="docs-facts"><dt>Access</dt><dd>Scope audiences:write (API key), a session, or a device credential with dba:audiences:write.</dd><dt>Price</dt><dd>Free</dd><dt>ID</dt><dd><code>post_api_v1_audiences_name_webhook_test</code></dd></dl>
+<h3>Parameters</h3><table><thead><tr><th>Name</th><th>In</th><th>Required</th><th>Description</th></tr></thead><tbody>
+<tr><td><code>name</code></td><td>path</td><td>yes</td><td>string</td></tr>
+</tbody></table>
+<h3>Errors</h3>
+<p>HTTP 400, 401, 402, 403, 404, 409, 429, 503, each with a JSON body <code>{ error, code }</code>.</p>
+<h3>Examples using this</h3>
+<p class="muted">None yet.</p>
+<p><a class="button secondary small" href="/tools/explorer.html#POST/api/v1/audiences/{name}/webhook-test">Try it</a></p>
+</section>
+<section class="docs-op" id="post_oauth_register" data-op="dba:op/post_oauth_register">
+<h2><span class="docs-method docs-method-post">POST</span> <code>/oauth/register</code></h2>
+<p>Register an MCP client (RFC 7591; public clients with PKCE, or confidential ones given a client_secret once). Stateless and free: the client_id is signed, nothing is stored.</p>
+<dl class="docs-facts"><dt>Access</dt><dd>Public: no sign-in.</dd><dt>Price</dt><dd>Free</dd><dt>ID</dt><dd><code>post_oauth_register</code></dd></dl>
+<h3>Errors</h3>
+<p>HTTP 400, 402, 403, 404, 409, 429, 503, each with a JSON body <code>{ error, code }</code>.</p>
+<h3>Examples using this</h3>
+<p class="muted">None yet.</p>
+<p><a class="button secondary small" href="/tools/explorer.html#POST/oauth/register">Try it</a></p>
+</section>
+<section class="docs-op" id="get_oauth_client" data-op="dba:op/get_oauth_client">
+<h2><span class="docs-method docs-method-get">GET</span> <code>/oauth/client</code></h2>
+<p>Describe a registered MCP client (name, redirect URIs) for the consent page.</p>
+<dl class="docs-facts"><dt>Access</dt><dd>Public: no sign-in.</dd><dt>Price</dt><dd>Free</dd><dt>ID</dt><dd><code>get_oauth_client</code></dd></dl>
+<h3>Errors</h3>
+<p>HTTP 400, 402, 403, 404, 409, 429, 503, each with a JSON body <code>{ error, code }</code>.</p>
+<h3>Examples using this</h3>
+<p class="muted">None yet.</p>
+<p><a class="button secondary small" href="/tools/explorer.html#GET/oauth/client">Try it</a></p>
+</section>
+<section class="docs-op" id="get_oauth_authorize" data-op="dba:op/get_oauth_authorize">
+<h2><span class="docs-method docs-method-get">GET</span> <code>/oauth/authorize</code></h2>
+<p>OpenID Connect authorization endpoint (redirects to the consent page).</p>
+<dl class="docs-facts"><dt>Access</dt><dd>Public: no sign-in.</dd><dt>Price</dt><dd>Free</dd><dt>ID</dt><dd><code>get_oauth_authorize</code></dd></dl>
+<h3>Errors</h3>
+<p>HTTP 400, 402, 403, 404, 409, 429, 503, each with a JSON body <code>{ error, code }</code>.</p>
+<h3>Examples using this</h3>
+<p class="muted">None yet.</p>
+<p><a class="button secondary small" href="/tools/explorer.html#GET/oauth/authorize">Try it</a></p>
+</section>
+<section class="docs-op" id="post_oauth_authorize" data-op="dba:op/post_oauth_authorize">
+<h2><span class="docs-method docs-method-post">POST</span> <code>/oauth/authorize</code></h2>
+<p>Consent page submission. For a connector (resource = a first-party site&#39;s MCP URL), also: [site names] connects those sites too with their read-only defaults, and only_if_granted: true answers { consent_required: true } unless an earlier consent already grants every action asked for (spec/credential.md §6d).</p>
+<dl class="docs-facts"><dt>Access</dt><dd>Dashboard session or the dashboard device only; API keys are refused.</dd><dt>Price</dt><dd>Free</dd><dt>ID</dt><dd><code>post_oauth_authorize</code></dd></dl>
+<h3>Errors</h3>
+<p>HTTP 400, 401, 402, 403, 404, 409, 429, 503, each with a JSON body <code>{ error, code }</code>.</p>
+<h3>Examples using this</h3>
+<p class="muted">None yet.</p>
+<p><a class="button secondary small" href="/tools/explorer.html#POST/oauth/authorize">Try it</a></p>
+</section>
+<section class="docs-op" id="post_oauth_token" data-op="dba:op/post_oauth_token">
+<h2><span class="docs-method docs-method-post">POST</span> <code>/oauth/token</code></h2>
+<p>OpenID Connect token endpoint (authorization_code + PKCE S256; refresh_token). Connectors also: jwt-bearer (ID-JAG) and RFC 8693 token exchange (Entra SSO, Google add-on) for an already-connected client: a 15-minute token, no refresh (identity_exchange, D37).</p>
+<dl class="docs-facts"><dt>Access</dt><dd>Public: no sign-in.</dd><dt>Price</dt><dd>Free</dd><dt>ID</dt><dd><code>post_oauth_token</code></dd></dl>
+<h3>Errors</h3>
+<p>HTTP 400, 402, 403, 404, 409, 429, 503, each with a JSON body <code>{ error, code }</code>.</p>
+<h3>Examples using this</h3>
+<p class="muted">None yet.</p>
+<p><a class="button secondary small" href="/tools/explorer.html#POST/oauth/token">Try it</a></p>
+</section>
+<section class="docs-op" id="get_oauth_userinfo" data-op="dba:op/get_oauth_userinfo">
+<h2><span class="docs-method docs-method-get">GET</span> <code>/oauth/userinfo</code></h2>
+<p>OpenID Connect userinfo.</p>
+<dl class="docs-facts"><dt>Access</dt><dd>Public: no sign-in.</dd><dt>Price</dt><dd>Free</dd><dt>ID</dt><dd><code>get_oauth_userinfo</code></dd></dl>
+<h3>Errors</h3>
+<p>HTTP 400, 402, 403, 404, 409, 429, 503, each with a JSON body <code>{ error, code }</code>.</p>
+<h3>Examples using this</h3>
+<p class="muted">None yet.</p>
+<p><a class="button secondary small" href="/tools/explorer.html#GET/oauth/userinfo">Try it</a></p>
+</section>
+<section class="docs-op" id="get_api_v1_assertion_issuers" data-op="dba:op/get_api_v1_assertion_issuers">
+<h2><span class="docs-method docs-method-get">GET</span> <code>/api/v1/assertion-issuers</code></h2>
+<p>ID-JAG issuers this account trusts (EMA, AN10): GET lists (identity:read); POST { issuer } adds one (identity:write, recent sign-in, trust_change; one account per issuer); DELETE removes. Used by /oauth/token jwt-bearer.</p>
+<p>Requires scope <code>identity:read</code> (API key), a signed-in session, or a device credential with <code>dba:identity:read</code>.</p>
+<dl class="docs-facts"><dt>Access</dt><dd>Scope identity:read (API key), a session, or a device credential with dba:identity:read.</dd><dt>Price</dt><dd>Free</dd><dt>ID</dt><dd><code>get_api_v1_assertion_issuers</code></dd></dl>
+<h3>Errors</h3>
+<p>HTTP 400, 401, 402, 403, 404, 409, 429, 503, each with a JSON body <code>{ error, code }</code>.</p>
+<h3>Examples using this</h3>
+<p class="muted">None yet.</p>
+<p><a class="button secondary small" href="/tools/explorer.html#GET/api/v1/assertion-issuers">Try it</a></p>
+</section>
+<section class="docs-op" id="post_api_v1_assertion_issuers" data-op="dba:op/post_api_v1_assertion_issuers">
+<h2><span class="docs-method docs-method-post">POST</span> <code>/api/v1/assertion-issuers</code></h2>
+<p>ID-JAG issuers this account trusts (EMA, AN10): GET lists (identity:read); POST { issuer } adds one (identity:write, recent sign-in, trust_change; one account per issuer); DELETE removes. Used by /oauth/token jwt-bearer.</p>
+<p>Requires scope <code>identity:write</code> (API key), a signed-in session, or a device credential with <code>dba:identity:write</code>.</p>
+<dl class="docs-facts"><dt>Access</dt><dd>Scope identity:write (API key), a session, or a device credential with dba:identity:write.</dd><dt>Price</dt><dd><a href="/docs/api/prices.html#trust_change">100 µ$</a> (<code>trust_change</code>); <code>?dry_run=1</code> quotes it free</dd><dt>ID</dt><dd><code>post_api_v1_assertion_issuers</code></dd></dl>
+<h3>Parameters</h3><table><thead><tr><th>Name</th><th>In</th><th>Required</th><th>Description</th></tr></thead><tbody>
+<tr><td><code>dry_run</code></td><td>query</td><td>no</td><td>1: only quote the price (the operation&#39;s x-billable op) and, for callers with account:read, the balance and whether it suffices. Nothing else happens.</td></tr>
+</tbody></table>
+<h3>Errors</h3>
+<p>HTTP 400, 401, 402, 403, 404, 409, 429, 503, each with a JSON body <code>{ error, code }</code>.</p>
+<h3>Examples using this</h3>
+<p class="muted">None yet.</p>
+<p><a class="button secondary small" href="/tools/explorer.html#POST/api/v1/assertion-issuers">Try it</a></p>
+</section>
+<section class="docs-op" id="delete_api_v1_assertion_issuers_id" data-op="dba:op/delete_api_v1_assertion_issuers_id">
+<h2><span class="docs-method docs-method-delete">DELETE</span> <code>/api/v1/assertion-issuers/{id}</code></h2>
+<p>ID-JAG issuers this account trusts (EMA, AN10): GET lists (identity:read); POST { issuer } adds one (identity:write, recent sign-in, trust_change; one account per issuer); DELETE removes. Used by /oauth/token jwt-bearer.</p>
+<p>Requires scope <code>identity:write</code> (API key), a signed-in session, or a device credential with <code>dba:identity:write</code>.</p>
+<dl class="docs-facts"><dt>Access</dt><dd>Scope identity:write (API key), a session, or a device credential with dba:identity:write.</dd><dt>Price</dt><dd>Free</dd><dt>ID</dt><dd><code>delete_api_v1_assertion_issuers_id</code></dd></dl>
+<h3>Parameters</h3><table><thead><tr><th>Name</th><th>In</th><th>Required</th><th>Description</th></tr></thead><tbody>
+<tr><td><code>id</code></td><td>path</td><td>yes</td><td>string</td></tr>
+</tbody></table>
+<h3>Errors</h3>
+<p>HTTP 400, 401, 402, 403, 404, 409, 429, 503, each with a JSON body <code>{ error, code }</code>.</p>
+<h3>Examples using this</h3>
+<p class="muted">None yet.</p>
+<p><a class="button secondary small" href="/tools/explorer.html#DELETE/api/v1/assertion-issuers/{id}">Try it</a></p>
+</section>
+<section class="docs-op" id="get_api_v1_oauth_clients" data-op="dba:op/get_api_v1_oauth_clients">
+<h2><span class="docs-method docs-method-get">GET</span> <code>/api/v1/oauth-clients</code></h2>
+<p>Registered clients (VX6), dashboard only: confidential OAuth clients for products that ask an admin for a client id and secret. GET lists this account&#39;s memos (never the secret), each with this account&#39;s live connection for it, plus presets (teams-developer-portal, copilot-studio, power-platform, gemini-enterprise, looker-studio, firebase, other) and the endpoints to paste; POST { name, preset, redirect_uris? (a preset&#39;s own, or ones fitting its pattern; any https under other), token_endpoint_auth_method? (client_secret_post | client_secret_basic), resource? (one of the endpoints&#39; resources: the MCP server the client is for, used when an authorization names none, as Power Platform&#39;s never do; omit for OIDC sign-in with scope openid) } returns the same signed client /oauth/register gives, with client_secret once (free); DELETE …/{id} forgets the memo (the client keeps working; revoke connections under /credentials).</p>
+<dl class="docs-facts"><dt>Access</dt><dd>Dashboard session or the dashboard device only; API keys are refused.</dd><dt>Price</dt><dd>Free</dd><dt>ID</dt><dd><code>get_api_v1_oauth_clients</code></dd></dl>
+<h3>Errors</h3>
+<p>HTTP 400, 401, 402, 403, 404, 409, 429, 503, each with a JSON body <code>{ error, code }</code>.</p>
+<h3>Examples using this</h3>
+<p class="muted">None yet.</p>
+<p><a class="button secondary small" href="/tools/explorer.html#GET/api/v1/oauth-clients">Try it</a></p>
+</section>
+<section class="docs-op" id="post_api_v1_oauth_clients" data-op="dba:op/post_api_v1_oauth_clients">
+<h2><span class="docs-method docs-method-post">POST</span> <code>/api/v1/oauth-clients</code></h2>
+<p>Registered clients (VX6), dashboard only: confidential OAuth clients for products that ask an admin for a client id and secret. GET lists this account&#39;s memos (never the secret), each with this account&#39;s live connection for it, plus presets (teams-developer-portal, copilot-studio, power-platform, gemini-enterprise, looker-studio, firebase, other) and the endpoints to paste; POST { name, preset, redirect_uris? (a preset&#39;s own, or ones fitting its pattern; any https under other), token_endpoint_auth_method? (client_secret_post | client_secret_basic), resource? (one of the endpoints&#39; resources: the MCP server the client is for, used when an authorization names none, as Power Platform&#39;s never do; omit for OIDC sign-in with scope openid) } returns the same signed client /oauth/register gives, with client_secret once (free); DELETE …/{id} forgets the memo (the client keeps working; revoke connections under /credentials).</p>
+<dl class="docs-facts"><dt>Access</dt><dd>Dashboard session or the dashboard device only; API keys are refused.</dd><dt>Price</dt><dd>Free</dd><dt>ID</dt><dd><code>post_api_v1_oauth_clients</code></dd></dl>
+<h3>Errors</h3>
+<p>HTTP 400, 401, 402, 403, 404, 409, 429, 503, each with a JSON body <code>{ error, code }</code>.</p>
+<h3>Examples using this</h3>
+<p class="muted">None yet.</p>
+<p><a class="button secondary small" href="/tools/explorer.html#POST/api/v1/oauth-clients">Try it</a></p>
+</section>
+<section class="docs-op" id="delete_api_v1_oauth_clients_id" data-op="dba:op/delete_api_v1_oauth_clients_id">
+<h2><span class="docs-method docs-method-delete">DELETE</span> <code>/api/v1/oauth-clients/{id}</code></h2>
+<p>Registered clients (VX6), dashboard only: confidential OAuth clients for products that ask an admin for a client id and secret. GET lists this account&#39;s memos (never the secret), each with this account&#39;s live connection for it, plus presets (teams-developer-portal, copilot-studio, power-platform, gemini-enterprise, looker-studio, firebase, other) and the endpoints to paste; POST { name, preset, redirect_uris? (a preset&#39;s own, or ones fitting its pattern; any https under other), token_endpoint_auth_method? (client_secret_post | client_secret_basic), resource? (one of the endpoints&#39; resources: the MCP server the client is for, used when an authorization names none, as Power Platform&#39;s never do; omit for OIDC sign-in with scope openid) } returns the same signed client /oauth/register gives, with client_secret once (free); DELETE …/{id} forgets the memo (the client keeps working; revoke connections under /credentials).</p>
+<dl class="docs-facts"><dt>Access</dt><dd>Dashboard session or the dashboard device only; API keys are refused.</dd><dt>Price</dt><dd>Free</dd><dt>ID</dt><dd><code>delete_api_v1_oauth_clients_id</code></dd></dl>
+<h3>Parameters</h3><table><thead><tr><th>Name</th><th>In</th><th>Required</th><th>Description</th></tr></thead><tbody>
+<tr><td><code>id</code></td><td>path</td><td>yes</td><td>string</td></tr>
+</tbody></table>
+<h3>Errors</h3>
+<p>HTTP 400, 401, 402, 403, 404, 409, 429, 503, each with a JSON body <code>{ error, code }</code>.</p>
+<h3>Examples using this</h3>
+<p class="muted">None yet.</p>
+<p><a class="button secondary small" href="/tools/explorer.html#DELETE/api/v1/oauth-clients/{id}">Try it</a></p>
+</section>
+</main>
+<footer class="site-footer"><div class="bar"><span>devicebasedauth.org</span><a href="/docs/">Docs</a><a href="/tools/">Developer tools</a><a href="/pricing.html">Pricing</a><a href="/app.html">Dashboard</a><a href="/openapi.json">OpenAPI</a><a href="/llms.txt">llms.txt</a><a href="/terms.html">Terms</a><a href="/privacy.html">Privacy</a><a href="/sitemap.html">Site map</a><a href="https://github.com/curtcox/device-based-auth">Source</a></div></footer>
+</body>
+</html>

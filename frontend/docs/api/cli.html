@@ -1,0 +1,59 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>CLI commands — API reference — devicebasedauth.org</title>
+<meta name="description" content="Every command of the CLI.">
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="/css/site.css">
+<link rel="stylesheet" href="/docs-kit/kit.css">
+<script type="module" src="/js/docs.js"></script>
+</head>
+<body>
+<a class="skip-link" href="#main">Skip to content</a>
+<header class="site-header"><div class="bar"><a class="brand" href="/"><img src="/favicon.svg" alt="" width="26" height="26">devicebasedauth.org</a><nav class="site-nav" aria-label="Site"><a href="/docs/" aria-current="page">Docs</a><a href="/tools/">Tools</a><a href="/pricing.html">Pricing</a><a class="button small" href="/app.html">Dashboard</a></nav></div></header>
+<main id="main" class="docs-kit docs-reference" data-path="/docs/api/cli.html">
+<p class="docs-crumbs"><a href="/docs/">Docs</a> › <a href="/docs/api/">API reference</a> · <a href="/docs/concepts/">Concepts</a> · <a href="/docs/examples/">Examples</a></p>
+<h1>CLI commands</h1>
+<p class="lead">Every command of the CLI.</p>
+<nav class="docs-toc" aria-label="Entries"><ul><li><a href="#enroll"><code>enroll</code></a></li><li><a href="#signup"><code>signup</code></a></li><li><a href="#recover"><code>recover</code></a></li><li><a href="#status"><code>status</code></a></li><li><a href="#whoami"><code>whoami</code></a></li><li><a href="#inspect"><code>inspect</code></a></li><li><a href="#import"><code>import</code></a></li><li><a href="#headers"><code>headers</code></a></li><li><a href="#sign"><code>sign</code></a></li><li><a href="#token"><code>token</code></a></li><li><a href="#certificate"><code>certificate</code></a></li><li><a href="#renew"><code>renew</code></a></li><li><a href="#revoke"><code>revoke</code></a></li><li><a href="#balances"><code>balances</code></a></li><li><a href="#list"><code>list</code></a></li><li><a href="#confirm"><code>confirm</code></a></li><li><a href="#approvals"><code>approvals</code></a></li><li><a href="#gates"><code>gates</code></a></li><li><a href="#workload"><code>workload</code></a></li><li><a href="#claude"><code>claude</code></a></li><li><a href="#mcp"><code>mcp</code></a></li><li><a href="#openai"><code>openai</code></a></li><li><a href="#enhance-check"><code>enhance-check</code></a></li><li><a href="#agent-key"><code>agent-key</code></a></li></ul></nav>
+<section id="enroll" data-ref="dba:cli/enroll"><h2><code>enroll</code></h2><p>[--name &quot;My laptop&quot;] [--kind cli] [--lifetime SECONDS] [--wait SECONDS]</p><pre data-language="sh"><code>dba enroll --aud SITE[,SITE] (--action ACTION ... | --grant &#39;JSON&#39; ...)
+dba enroll --token dbae_… [--aud …] [--action …] [--name …]</code></pre></section>
+<section id="signup" data-ref="dba:cli/signup"><h2><code>signup</code></h2><p>Makes a new key, prints a Stripe Checkout link for the first deposit ($5–$20 in the first</p><pre data-language="sh"><code>dba signup --accept-terms [--deposit 5] [--name …] [--no-recovery-codes] [--wait SECONDS]</code></pre></section>
+<section id="recover" data-ref="dba:cli/recover"><h2><code>recover</code></h2><p>A passkey or another device approves.</p><pre data-language="sh"><code>dba recover --account acct_… --code XXXX-XXXX-XXXX
+dba recover --account acct_… [--via gate]
+dba recover --email you@example.com</code></pre></section>
+<section id="status" data-ref="dba:cli/status"><h2><code>status</code></h2><p>What this device may do, in plain English.</p><pre data-language="sh"><code>dba status | whoami [--online] [--json]</code></pre></section>
+<section id="whoami" data-ref="dba:cli/whoami"><h2><code>whoami</code></h2><p>What this device may do, in plain English.</p><pre data-language="sh"><code>dba status | whoami [--online] [--json]</code></pre></section>
+<section id="inspect" data-ref="dba:cli/inspect"><h2><code>inspect</code></h2><p>Decode it and ask the server about its signature and revocation.</p><pre data-language="sh"><code>dba inspect CREDENTIAL|- [--json]</code></pre></section>
+<section id="import" data-ref="dba:cli/import"><h2><code>import</code></h2><p>Save a credential issued for this profile&#39;s key.</p><pre data-language="sh"><code>dba import CREDENTIAL|-</code></pre></section>
+<section id="headers" data-ref="dba:cli/headers"><h2><code>headers</code></h2><p>Print Authorization and DPoP headers for one request.</p><pre data-language="sh"><code>dba headers METHOD URL</code></pre></section>
+<section id="sign" data-ref="dba:cli/sign"><h2><code>sign</code></h2><p>Print only the DPoP proof.</p><pre data-language="sh"><code>dba sign METHOD URL</code></pre></section>
+<section id="token" data-ref="dba:cli/token"><h2><code>token</code></h2><p>Print a 10-minute bearer token for SITE:</p><pre data-language="sh"><code>dba token --aud SITE</code></pre></section>
+<section id="certificate" data-ref="dba:cli/certificate"><h2><code>certificate</code></h2><p>Write an X.509 client certificate for this device&#39;s key</p><pre data-language="sh"><code>dba certificate [--lifetime SECONDS]</code></pre></section>
+<section id="renew" data-ref="dba:cli/renew"><h2><code>renew</code></h2><p>Renew the credential (--rotate: move to a new key;</p><pre data-language="sh"><code>dba renew [--rotate] [--if-due]</code></pre></section>
+<section id="revoke" data-ref="dba:cli/revoke"><h2><code>revoke</code></h2><p>Revoke this device&#39;s credential and delete its files.</p><pre data-language="sh"><code>dba revoke</code></pre></section>
+<section id="balances" data-ref="dba:cli/balances"><h2><code>balances</code></h2><p>Joined balances (joined:read).</p><pre data-language="sh"><code>dba balances [--json] [--fresh]</code></pre></section>
+<section id="list" data-ref="dba:cli/list"><h2><code>list</code></h2><p>Every credential on the account, 50 at a time (--all: every page).</p><pre data-language="sh"><code>dba list [--status active|expired|revoked] [--audience SITE] [--device ID] [--all] [--json]</code></pre></section>
+<section id="confirm" data-ref="dba:cli/confirm"><h2><code>confirm</code></h2><p>Ask this credential&#39;s gates to confirm it is still trusted</p><pre data-language="sh"><code>dba confirm [--wait SECONDS]</code></pre></section>
+<section id="approvals" data-ref="dba:cli/approvals"><h2><code>approvals</code></h2><p>Gate requests this device can answer as a dba-device gate,</p><pre data-language="sh"><code>dba approvals [--watch] [--json]
+dba approvals allow|deny REQUEST [--entry N] [--number NN]</code></pre></section>
+<section id="gates" data-ref="dba:cli/gates"><h2><code>gates</code></h2><p>The account&#39;s gates (DBA_API_KEY with gates:read, or this</p><pre data-language="sh"><code>dba gates [--json]
+dba gates add --kind dba-device --label TEXT --device dev_…
+dba gates add --kind webhook --label TEXT --url https://… --public-jwk JSON
+dba gates test GATE
+dba gates remove GATE</code></pre></section>
+<section id="workload" data-ref="dba:cli/workload"><h2><code>workload</code></h2><p>In CI or a cloud job: exchange the job&#39;s own OIDC token</p><pre data-language="sh"><code>dba workload token --policy wtp_…</code></pre></section>
+<section id="claude" data-ref="dba:cli/claude"><h2><code>claude</code></h2><p>Connect a Claude Managed Agents vault: approve in the</p><pre data-language="sh"><code>dba claude vault add --vault vlt_…</code></pre></section>
+<section id="mcp" data-ref="dba:cli/mcp"><h2><code>mcp</code></h2><p>Stdio MCP bridge for desktop hosts (Claude Desktop</p><pre data-language="sh"><code>dba mcp [--site dba|hashbin|cronly|subetha|URL]</code></pre></section>
+<section id="openai" data-ref="dba:cli/openai"><h2><code>openai</code></h2><p>Fetch OpenAI org Costs &amp; Completions Usage locally with</p><pre data-language="sh"><code>dba openai usage [--month YYYY-MM]</code></pre></section>
+<section id="enhance-check" data-ref="dba:cli/enhance-check"><h2><code>enhance-check</code></h2><p>Scan local HTML/JS files for embedded vendor keys (error) and</p><pre data-language="sh"><code>dba enhance-check [--strict] [--json] FILE...</code></pre></section>
+<section id="agent-key" data-ref="dba:cli/agent-key"><h2><code>agent-key</code></h2><p>Agent keys (dbag_…) for agents that call the gateway</p><pre data-language="sh"><code>dba agent-key [list] [--json]
+dba agent-key create --name NAME
+dba agent-key renew crd_… [--days N] [--cap USD|none]
+dba agent-key revoke crd_…</code></pre></section>
+</main>
+<footer class="site-footer"><div class="bar"><span>devicebasedauth.org</span><a href="/docs/">Docs</a><a href="/tools/">Developer tools</a><a href="/pricing.html">Pricing</a><a href="/app.html">Dashboard</a><a href="/openapi.json">OpenAPI</a><a href="/llms.txt">llms.txt</a><a href="/terms.html">Terms</a><a href="/privacy.html">Privacy</a><a href="/sitemap.html">Site map</a><a href="https://github.com/curtcox/device-based-auth">Source</a></div></footer>
+</body>
+</html>

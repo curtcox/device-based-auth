@@ -1,0 +1,39 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>MCP tools — API reference — devicebasedauth.org</title>
+<meta name="description" content="Every tool on the MCP server.">
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="/css/site.css">
+<link rel="stylesheet" href="/docs-kit/kit.css">
+<script type="module" src="/js/docs.js"></script>
+</head>
+<body>
+<a class="skip-link" href="#main">Skip to content</a>
+<header class="site-header"><div class="bar"><a class="brand" href="/"><img src="/favicon.svg" alt="" width="26" height="26">devicebasedauth.org</a><nav class="site-nav" aria-label="Site"><a href="/docs/" aria-current="page">Docs</a><a href="/tools/">Tools</a><a href="/pricing.html">Pricing</a><a class="button small" href="/app.html">Dashboard</a></nav></div></header>
+<main id="main" class="docs-kit docs-reference" data-path="/docs/api/tools.html">
+<p class="docs-crumbs"><a href="/docs/">Docs</a> › <a href="/docs/api/">API reference</a> · <a href="/docs/concepts/">Concepts</a> · <a href="/docs/examples/">Examples</a></p>
+<h1>MCP tools</h1>
+<p class="lead">Every tool on the MCP server.</p>
+<nav class="docs-toc" aria-label="Entries"><ul><li><a href="#whoami"><code>whoami</code></a></li><li><a href="#joined_balances"><code>joined_balances</code></a></li><li><a href="#balance"><code>balance</code></a></li><li><a href="#list_credentials"><code>list_credentials</code></a></li><li><a href="#get_credential"><code>get_credential</code></a></li><li><a href="#request_enrollment"><code>request_enrollment</code></a></li><li><a href="#revoke_credential"><code>revoke_credential</code></a></li><li><a href="#quote"><code>quote</code></a></li><li><a href="#inspect_credential"><code>inspect_credential</code></a></li><li><a href="#list_gates"><code>list_gates</code></a></li><li><a href="#list_gate_requests"><code>list_gate_requests</code></a></li><li><a href="#list_group_invites"><code>list_group_invites</code></a></li><li><a href="#answer_group_invite"><code>answer_group_invite</code></a></li><li><a href="#answer_gate_request"><code>answer_gate_request</code></a></li><li><a href="#evaluate_grants"><code>evaluate_grants</code></a></li></ul></nav>
+<section id="whoami" data-ref="dba:tool/whoami"><h2><code>whoami</code></h2><p>Describe the credential this agent is using.</p><p>Read-only.</p></section>
+<section id="joined_balances" data-ref="dba:tool/joined_balances"><h2><code>joined_balances</code></h2><p>Read balances across joined sites (joined:read).</p><p>Read-only.</p></section>
+<section id="balance" data-ref="dba:tool/balance"><h2><code>balance</code></h2><p>Read the prepaid balance and this month&#39;s spend.</p><p>Read-only.</p></section>
+<section id="list_credentials" data-ref="dba:tool/list_credentials"><h2><code>list_credentials</code></h2><p>List issued credentials (filters: status active|expired|revoked, audience, device).</p><p>Read-only.</p></section>
+<section id="get_credential" data-ref="dba:tool/get_credential"><h2><code>get_credential</code></h2><p>Read one credential with its grants in plain English and its history.</p><p>Read-only.</p></section>
+<section id="request_enrollment" data-ref="dba:tool/request_enrollment"><h2><code>request_enrollment</code></h2><p>Submit a device enrollment request (a JWS of typ dba-enroll+jwt signed by the new device key; the `dba enroll --print-request` CLI makes one).</p><p>Changes state.</p></section>
+<section id="revoke_credential" data-ref="dba:tool/revoke_credential"><h2><code>revoke_credential</code></h2><p>Revoke a credential immediately (free).</p><p>Changes state. Destructive.</p></section>
+<section id="quote" data-ref="dba:tool/quote"><h2><code>quote</code></h2><p>Price of an operation in micro-dollars (issue, renew, decision, read, token, login, audience, gate, gate_webhook, gate_vendor, confirm, notice, address_list, address_list_day).</p><p>Read-only.</p></section>
+<section id="inspect_credential" data-ref="dba:tool/inspect_credential"><h2><code>inspect_credential</code></h2><p>Decode and verify a credential; optionally check an action.</p><p>Read-only.</p></section>
+<section id="list_gates" data-ref="dba:tool/list_gates"><h2><code>list_gates</code></h2><p>List the account&#39;s gates (the owner, devices, authenticator apps, security keys, approval services, Duo, Okta Verify) with their ids for require.gates.</p><p>Read-only.</p></section>
+<section id="list_gate_requests" data-ref="dba:tool/list_gate_requests"><h2><code>list_gate_requests</code></h2><p>Gate requests waiting for this device to answer, with answer_as: [{ entry, gate }].</p><p>Read-only.</p></section>
+<section id="list_group_invites" data-ref="dba:tool/list_group_invites"><h2><code>list_group_invites</code></h2><p>Requests from other devicebasedauth.org accounts whose group gates name a vendor group this account&#39;s linked identity is in (todo/group_gate.md): who asks (their vendor identity), the gate label, how many members must approve (n), and what for.</p><p>Read-only.</p></section>
+<section id="answer_group_invite" data-ref="dba:tool/answer_group_invite"><h2><code>answer_group_invite</code></h2><p>Approve or deny a group invite as a member of the group: decision &quot;allow&quot; or &quot;deny&quot; (any deny refuses the request; n approvals allow it).</p><p>Changes state.</p></section>
+<section id="answer_gate_request" data-ref="dba:tool/answer_gate_request"><h2><code>answer_gate_request</code></h2><p>Answer a gate request as this device&#39;s own gate: decision &quot;allow&quot; or &quot;deny&quot;, with an entry and gate from answer_as.</p><p>Changes state.</p></section>
+<section id="evaluate_grants" data-ref="dba:tool/evaluate_grants"><h2><code>evaluate_grants</code></h2><p>Evaluate grants (JSON array) for an action at a time and location (and, for require.attestation, the credential&#39;s device.attestation), offline and free.</p><p>Read-only.</p></section>
+</main>
+<footer class="site-footer"><div class="bar"><span>devicebasedauth.org</span><a href="/docs/">Docs</a><a href="/tools/">Developer tools</a><a href="/pricing.html">Pricing</a><a href="/app.html">Dashboard</a><a href="/openapi.json">OpenAPI</a><a href="/llms.txt">llms.txt</a><a href="/terms.html">Terms</a><a href="/privacy.html">Privacy</a><a href="/sitemap.html">Site map</a><a href="https://github.com/curtcox/device-based-auth">Source</a></div></footer>
+</body>
+</html>

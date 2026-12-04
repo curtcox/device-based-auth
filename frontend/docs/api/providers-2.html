@@ -1,0 +1,52 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Provider links and brokers (2 of 2) — API reference — devicebasedauth.org</title>
+<meta name="description" content="Vendor links, the model brokers, the gateway, agent keys and provenance.">
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="/css/site.css">
+<link rel="stylesheet" href="/docs-kit/kit.css">
+<script type="module" src="/js/docs.js"></script>
+</head>
+<body>
+<a class="skip-link" href="#main">Skip to content</a>
+<header class="site-header"><div class="bar"><a class="brand" href="/"><img src="/favicon.svg" alt="" width="26" height="26">devicebasedauth.org</a><nav class="site-nav" aria-label="Site"><a href="/docs/" aria-current="page">Docs</a><a href="/tools/">Tools</a><a href="/pricing.html">Pricing</a><a class="button small" href="/app.html">Dashboard</a></nav></div></header>
+<main id="main" class="docs-kit docs-reference" data-path="/docs/api/providers-2.html">
+<p class="docs-crumbs"><a href="/docs/">Docs</a> › <a href="/docs/api/">API reference</a> · <a href="/docs/concepts/">Concepts</a> · <a href="/docs/examples/">Examples</a></p>
+<h1>Provider links and brokers (2 of 2)</h1>
+<p class="lead">Vendor links, the model brokers, the gateway, agent keys and provenance.</p>
+<p>Parts: <a href="providers.html">1</a> <strong>2</strong></p>
+<nav class="docs-toc" aria-label="Operations"><ul><li><a href="#get_api_v1_claude_sessions_id_events"><code>GET /api/v1/claude/sessions/{id}/events</code></a></li><li><a href="#post_api_v1_provenance"><code>POST /api/v1/provenance</code></a></li></ul></nav>
+<section class="docs-op" id="get_api_v1_claude_sessions_id_events" data-op="dba:op/get_api_v1_claude_sessions_id_events">
+<h2><span class="docs-method docs-method-get">GET</span> <code>/api/v1/claude/sessions/{id}/events</code></h2>
+<p>List events of a Managed Agents session started through the broker in the last 30 days (VX10): ?limit=1–1000, ?page=&lt;token&gt;. Uses the original link and agent grant. Charges broker_fee (D37).</p>
+<dl class="docs-facts"><dt>Access</dt><dd>Any sign-in: session, API key or device credential.</dd><dt>Price</dt><dd><a href="/docs/api/prices.html#broker_fee">20 µ$</a> (<code>broker_fee</code>); <code>?dry_run=1</code> quotes it free</dd><dt>ID</dt><dd><code>get_api_v1_claude_sessions_id_events</code></dd></dl>
+<h3>Parameters</h3><table><thead><tr><th>Name</th><th>In</th><th>Required</th><th>Description</th></tr></thead><tbody>
+<tr><td><code>id</code></td><td>path</td><td>yes</td><td>string</td></tr>
+<tr><td><code>dry_run</code></td><td>query</td><td>no</td><td>1: only quote the price (the operation&#39;s x-billable op) and, for callers with account:read, the balance and whether it suffices. Nothing else happens.</td></tr>
+</tbody></table>
+<h3>Errors</h3>
+<p>HTTP 400, 401, 402, 403, 404, 409, 429, 503, each with a JSON body <code>{ error, code }</code>.</p>
+<h3>Examples using this</h3>
+<p class="muted">None yet.</p>
+<p><a class="button secondary small" href="/tools/explorer.html#GET/api/v1/claude/sessions/{id}/events">Try it</a></p>
+</section>
+<section class="docs-op" id="post_api_v1_provenance" data-op="dba:op/post_api_v1_provenance">
+<h2><span class="docs-method docs-method-post">POST</span> <code>/api/v1/provenance</code></h2>
+<p>A provenance statement (VX12, spec/provenance.md): POST { site, content: { sha256, size?, media_type? }, source: { kind, …members } } returns { statement, payload }, a dba-provenance+jwt signed by the issuer naming this account as publisher, asserted_by publisher (DBA checks the format, not the source). Needs provenance:sign, or a GitHub Actions workload credential (DPoP) sending no source: then the source is github.actions from its verified wl.github claim, asserted_by workload, for one of its audiences; charges provenance_sign. Verify with verifyProvenance. D37 price (503 prices_pending only if the d37_prices flag is turned off).</p>
+<dl class="docs-facts"><dt>Access</dt><dd>Any sign-in: session, API key or device credential.</dd><dt>Price</dt><dd><a href="/docs/api/prices.html#provenance_sign">10 µ$</a> (<code>provenance_sign</code>); <code>?dry_run=1</code> quotes it free</dd><dt>ID</dt><dd><code>post_api_v1_provenance</code></dd></dl>
+<h3>Parameters</h3><table><thead><tr><th>Name</th><th>In</th><th>Required</th><th>Description</th></tr></thead><tbody>
+<tr><td><code>dry_run</code></td><td>query</td><td>no</td><td>1: only quote the price (the operation&#39;s x-billable op) and, for callers with account:read, the balance and whether it suffices. Nothing else happens.</td></tr>
+</tbody></table>
+<h3>Errors</h3>
+<p>HTTP 400, 401, 402, 403, 404, 409, 429, 503, each with a JSON body <code>{ error, code }</code>.</p>
+<h3>Examples using this</h3>
+<p class="muted">None yet.</p>
+<p><a class="button secondary small" href="/tools/explorer.html#POST/api/v1/provenance">Try it</a></p>
+</section>
+</main>
+<footer class="site-footer"><div class="bar"><span>devicebasedauth.org</span><a href="/docs/">Docs</a><a href="/tools/">Developer tools</a><a href="/pricing.html">Pricing</a><a href="/app.html">Dashboard</a><a href="/openapi.json">OpenAPI</a><a href="/llms.txt">llms.txt</a><a href="/terms.html">Terms</a><a href="/privacy.html">Privacy</a><a href="/sitemap.html">Site map</a><a href="https://github.com/curtcox/device-based-auth">Source</a></div></footer>
+</body>
+</html>

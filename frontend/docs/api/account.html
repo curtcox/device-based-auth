@@ -1,0 +1,667 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Account (1 of 2) — API reference — devicebasedauth.org</title>
+<meta name="description" content="Your account, settings, API keys, history, deposits, sign-up and recovery.">
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="/css/site.css">
+<link rel="stylesheet" href="/docs-kit/kit.css">
+<script type="module" src="/js/docs.js"></script>
+</head>
+<body>
+<a class="skip-link" href="#main">Skip to content</a>
+<header class="site-header"><div class="bar"><a class="brand" href="/"><img src="/favicon.svg" alt="" width="26" height="26">devicebasedauth.org</a><nav class="site-nav" aria-label="Site"><a href="/docs/" aria-current="page">Docs</a><a href="/tools/">Tools</a><a href="/pricing.html">Pricing</a><a class="button small" href="/app.html">Dashboard</a></nav></div></header>
+<main id="main" class="docs-kit docs-reference" data-path="/docs/api/account.html">
+<p class="docs-crumbs"><a href="/docs/">Docs</a> › <a href="/docs/api/">API reference</a> · <a href="/docs/concepts/">Concepts</a> · <a href="/docs/examples/">Examples</a></p>
+<h1>Account (1 of 2)</h1>
+<p class="lead">Your account, settings, API keys, history, deposits, sign-up and recovery.</p>
+<p>Parts: <strong>1</strong> <a href="account-2.html">2</a></p>
+<nav class="docs-toc" aria-label="Operations"><ul><li><a href="#get_api_v1_account"><code>GET /api/v1/account</code></a></li><li><a href="#get_api_v1_account_settings"><code>GET /api/v1/account/settings</code></a></li><li><a href="#patch_api_v1_account_settings"><code>PATCH /api/v1/account/settings</code></a></li><li><a href="#get_api_v1_push_subscriptions"><code>GET /api/v1/push-subscriptions</code></a></li><li><a href="#post_api_v1_push_subscriptions"><code>POST /api/v1/push-subscriptions</code></a></li><li><a href="#delete_api_v1_push_subscriptions_id"><code>DELETE /api/v1/push-subscriptions/{id}</code></a></li><li><a href="#get_api_v1_transactions"><code>GET /api/v1/transactions</code></a></li><li><a href="#get_api_v1_audit"><code>GET /api/v1/audit</code></a></li><li><a href="#get_api_v1_devices"><code>GET /api/v1/devices</code></a></li><li><a href="#get_api_v1_devices_id"><code>GET /api/v1/devices/{id}</code></a></li><li><a href="#post_api_v1_devices_id_revoke"><code>POST /api/v1/devices/{id}/revoke</code></a></li><li><a href="#post_api_v1_self_revoke"><code>POST /api/v1/self/revoke</code></a></li><li><a href="#get_api_v1_session"><code>GET /api/v1/session</code></a></li><li><a href="#post_api_v1_session_confirm"><code>POST /api/v1/session/confirm</code></a></li><li><a href="#post_api_v1_session_recover"><code>POST /api/v1/session/recover</code></a></li><li><a href="#post_api_v1_session_reverify"><code>POST /api/v1/session/reverify</code></a></li><li><a href="#post_api_v1_settings_recovery_codes"><code>POST /api/v1/settings/recovery-codes</code></a></li><li><a href="#get_api_v1_settings_sign_in_gates"><code>GET /api/v1/settings/sign-in-gates</code></a></li><li><a href="#put_api_v1_settings_sign_in_gates"><code>PUT /api/v1/settings/sign-in-gates</code></a></li><li><a href="#get_api_v1_keys"><code>GET /api/v1/keys</code></a></li><li><a href="#post_api_v1_keys"><code>POST /api/v1/keys</code></a></li><li><a href="#delete_api_v1_keys_id"><code>DELETE /api/v1/keys/{id}</code></a></li><li><a href="#post_api_v1_payments_checkout"><code>POST /api/v1/payments/checkout</code></a></li><li><a href="#post_api_v1_signup"><code>POST /api/v1/signup</code></a></li><li><a href="#post_api_v1_signup_complete"><code>POST /api/v1/signup/complete</code></a></li><li><a href="#post_api_v1_recover"><code>POST /api/v1/recover</code></a></li><li><a href="#post_api_v1_recover_complete"><code>POST /api/v1/recover/complete</code></a></li><li><a href="#post_api_v1_recover_email_link"><code>POST /api/v1/recover/email-link</code></a></li><li><a href="#post_api_v1_account_email"><code>POST /api/v1/account/email</code></a></li><li><a href="#delete_api_v1_account_email"><code>DELETE /api/v1/account/email</code></a></li><li><a href="#post_api_v1_account_email_verify"><code>POST /api/v1/account/email/verify</code></a></li><li><a href="#post_api_v1_account_clerk_link"><code>POST /api/v1/account/clerk-link</code></a></li><li><a href="#delete_api_v1_account_clerk_link"><code>DELETE /api/v1/account/clerk-link</code></a></li><li><a href="#get_api_v1_account_recovery"><code>GET /api/v1/account/recovery</code></a></li><li><a href="#post_api_v1_account_recovery"><code>POST /api/v1/account/recovery</code></a></li><li><a href="#get_api_v1_identities"><code>GET /api/v1/identities</code></a></li></ul></nav>
+<section class="docs-op" id="get_api_v1_account" data-op="dba:op/get_api_v1_account">
+<h2><span class="docs-method docs-method-get">GET</span> <code>/api/v1/account</code></h2>
+<p>Balance, this month&#39;s spend and today&#39;s aggregated charges.</p>
+<p>Requires scope <code>account:read</code> (API key), a signed-in session, or a device credential with <code>dba:account:read</code>.</p>
+<dl class="docs-facts"><dt>Access</dt><dd>Scope account:read (API key), a session, or a device credential with dba:account:read.</dd><dt>Price</dt><dd>Free</dd><dt>ID</dt><dd><code>get_api_v1_account</code></dd></dl>
+<h3>Errors</h3>
+<p>HTTP 400, 401, 402, 403, 404, 409, 429, 503, each with a JSON body <code>{ error, code }</code>.</p>
+<h3>Examples using this</h3>
+<p class="muted">None yet.</p>
+<p><a class="button secondary small" href="/tools/explorer.html#GET/api/v1/account">Try it</a></p>
+</section>
+<section class="docs-op" id="get_api_v1_account_settings" data-op="dba:op/get_api_v1_account_settings">
+<h2><span class="docs-method docs-method-get">GET</span> <code>/api/v1/account/settings</code></h2>
+<p>Budget guards: max_issues_per_day (default 500) and max_renewals_per_credential_per_month (default null, no cap); security_email: all (default), sensitive (takeover-sensitive events only, no hourly digest of other issuances) or off, each email charged the notice price when queued (only when the server sends email: security_email in /api/public/config, and the account has a verified address: security_email_address in /api/v1/account). PATCH changes the members given; raising a limit or turning security_email down needs a recent sign-in. Dashboard only.</p>
+<dl class="docs-facts"><dt>Access</dt><dd>Dashboard session or the dashboard device only; API keys are refused.</dd><dt>Price</dt><dd>Free</dd><dt>ID</dt><dd><code>get_api_v1_account_settings</code></dd></dl>
+<h3>Errors</h3>
+<p>HTTP 400, 401, 402, 403, 404, 409, 429, 503, each with a JSON body <code>{ error, code }</code>.</p>
+<h3>Examples using this</h3>
+<p class="muted">None yet.</p>
+<p><a class="button secondary small" href="/tools/explorer.html#GET/api/v1/account/settings">Try it</a></p>
+</section>
+<section class="docs-op" id="patch_api_v1_account_settings" data-op="dba:op/patch_api_v1_account_settings">
+<h2><span class="docs-method docs-method-patch">PATCH</span> <code>/api/v1/account/settings</code></h2>
+<p>Budget guards: max_issues_per_day (default 500) and max_renewals_per_credential_per_month (default null, no cap); security_email: all (default), sensitive (takeover-sensitive events only, no hourly digest of other issuances) or off, each email charged the notice price when queued (only when the server sends email: security_email in /api/public/config, and the account has a verified address: security_email_address in /api/v1/account). PATCH changes the members given; raising a limit or turning security_email down needs a recent sign-in. Dashboard only.</p>
+<dl class="docs-facts"><dt>Access</dt><dd>Dashboard session or the dashboard device only; API keys are refused.</dd><dt>Price</dt><dd>Free</dd><dt>ID</dt><dd><code>patch_api_v1_account_settings</code></dd></dl>
+<h3>Request body</h3><pre data-language="json"><code>{
+ &quot;type&quot;: &quot;object&quot;,
+ &quot;properties&quot;: {
+  &quot;max_issues_per_day&quot;: {
+   &quot;type&quot;: &quot;integer&quot;,
+   &quot;minimum&quot;: 1,
+   &quot;maximum&quot;: 100000
+  },
+  &quot;max_renewals_per_credential_per_month&quot;: {
+   &quot;type&quot;: [
+    &quot;integer&quot;,
+    &quot;null&quot;
+   ],
+   &quot;minimum&quot;: 1,
+   &quot;maximum&quot;: 100000
+  },
+  &quot;security_email&quot;: {
+   &quot;type&quot;: &quot;string&quot;,
+   &quot;enum&quot;: [
+    &quot;off&quot;,
+    &quot;sensitive&quot;,
+    &quot;all&quot;
+   ]
+  }
+ }
+}</code></pre>
+<h3>Errors</h3>
+<p>HTTP 400, 401, 402, 403, 404, 409, 429, 503, each with a JSON body <code>{ error, code }</code>.</p>
+<h3>Examples using this</h3>
+<p class="muted">None yet.</p>
+<p><a class="button secondary small" href="/tools/explorer.html#PATCH/api/v1/account/settings">Try it</a></p>
+</section>
+<section class="docs-op" id="get_api_v1_push_subscriptions" data-op="dba:op/get_api_v1_push_subscriptions">
+<h2><span class="docs-method docs-method-get">GET</span> <code>/api/v1/push-subscriptions</code></h2>
+<p>Browsers that get security notices (Web Push) when credentials, API keys or enrollment tokens are issued; at most 5, free, dashboard only. POST takes a PushSubscription made with push_public_key from /api/public/config and sends it a first notice; DELETE tells every subscribed browser.</p>
+<dl class="docs-facts"><dt>Access</dt><dd>Dashboard session or the dashboard device only; API keys are refused.</dd><dt>Price</dt><dd>Free</dd><dt>ID</dt><dd><code>get_api_v1_push_subscriptions</code></dd></dl>
+<h3>Errors</h3>
+<p>HTTP 400, 401, 402, 403, 404, 409, 429, 503, each with a JSON body <code>{ error, code }</code>.</p>
+<h3>Examples using this</h3>
+<p class="muted">None yet.</p>
+<p><a class="button secondary small" href="/tools/explorer.html#GET/api/v1/push-subscriptions">Try it</a></p>
+</section>
+<section class="docs-op" id="post_api_v1_push_subscriptions" data-op="dba:op/post_api_v1_push_subscriptions">
+<h2><span class="docs-method docs-method-post">POST</span> <code>/api/v1/push-subscriptions</code></h2>
+<p>Browsers that get security notices (Web Push) when credentials, API keys or enrollment tokens are issued; at most 5, free, dashboard only. POST takes a PushSubscription made with push_public_key from /api/public/config and sends it a first notice; DELETE tells every subscribed browser.</p>
+<dl class="docs-facts"><dt>Access</dt><dd>Dashboard session or the dashboard device only; API keys are refused.</dd><dt>Price</dt><dd>Free</dd><dt>ID</dt><dd><code>post_api_v1_push_subscriptions</code></dd></dl>
+<h3>Request body</h3><pre data-language="json"><code>{
+ &quot;type&quot;: &quot;object&quot;,
+ &quot;required&quot;: [
+  &quot;subscription&quot;
+ ],
+ &quot;properties&quot;: {
+  &quot;name&quot;: {
+   &quot;type&quot;: &quot;string&quot;,
+   &quot;maxLength&quot;: 64
+  },
+  &quot;subscription&quot;: {
+   &quot;type&quot;: &quot;object&quot;,
+   &quot;required&quot;: [
+    &quot;endpoint&quot;,
+    &quot;keys&quot;
+   ],
+   &quot;description&quot;: &quot;PushSubscription.toJSON() from the browser.&quot;,
+   &quot;properties&quot;: {
+    &quot;endpoint&quot;: {
+     &quot;type&quot;: &quot;string&quot;,
+     &quot;format&quot;: &quot;uri&quot;
+    },
+    &quot;keys&quot;: {
+     &quot;type&quot;: &quot;object&quot;,
+     &quot;required&quot;: [
+      &quot;p256dh&quot;,
+      &quot;auth&quot;
+     ],
+     &quot;properties&quot;: {
+      &quot;p256dh&quot;: {
+       &quot;type&quot;: &quot;string&quot;
+      },
+      &quot;auth&quot;: {
+       &quot;type&quot;: &quot;string&quot;
+      }
+     }
+    }
+   }
+  }
+ }
+}</code></pre>
+<h3>Errors</h3>
+<p>HTTP 400, 401, 402, 403, 404, 409, 429, 503, each with a JSON body <code>{ error, code }</code>.</p>
+<h3>Examples using this</h3>
+<p class="muted">None yet.</p>
+<p><a class="button secondary small" href="/tools/explorer.html#POST/api/v1/push-subscriptions">Try it</a></p>
+</section>
+<section class="docs-op" id="delete_api_v1_push_subscriptions_id" data-op="dba:op/delete_api_v1_push_subscriptions_id">
+<h2><span class="docs-method docs-method-delete">DELETE</span> <code>/api/v1/push-subscriptions/{id}</code></h2>
+<p>Browsers that get security notices (Web Push) when credentials, API keys or enrollment tokens are issued; at most 5, free, dashboard only. POST takes a PushSubscription made with push_public_key from /api/public/config and sends it a first notice; DELETE tells every subscribed browser.</p>
+<dl class="docs-facts"><dt>Access</dt><dd>Dashboard session or the dashboard device only; API keys are refused.</dd><dt>Price</dt><dd>Free</dd><dt>ID</dt><dd><code>delete_api_v1_push_subscriptions_id</code></dd></dl>
+<h3>Parameters</h3><table><thead><tr><th>Name</th><th>In</th><th>Required</th><th>Description</th></tr></thead><tbody>
+<tr><td><code>id</code></td><td>path</td><td>yes</td><td>string</td></tr>
+</tbody></table>
+<h3>Errors</h3>
+<p>HTTP 400, 401, 402, 403, 404, 409, 429, 503, each with a JSON body <code>{ error, code }</code>.</p>
+<h3>Examples using this</h3>
+<p class="muted">None yet.</p>
+<p><a class="button secondary small" href="/tools/explorer.html#DELETE/api/v1/push-subscriptions/{id}">Try it</a></p>
+</section>
+<section class="docs-op" id="get_api_v1_transactions" data-op="dba:op/get_api_v1_transactions">
+<h2><span class="docs-method docs-method-get">GET</span> <code>/api/v1/transactions</code></h2>
+<p>Ledger, newest first.</p>
+<p>Requires scope <code>transactions:read</code> (API key), a signed-in session, or a device credential with <code>dba:transactions:read</code>.</p>
+<dl class="docs-facts"><dt>Access</dt><dd>Scope transactions:read (API key), a session, or a device credential with dba:transactions:read.</dd><dt>Price</dt><dd>Free</dd><dt>ID</dt><dd><code>get_api_v1_transactions</code></dd></dl>
+<h3>Errors</h3>
+<p>HTTP 400, 401, 402, 403, 404, 409, 429, 503, each with a JSON body <code>{ error, code }</code>.</p>
+<h3>Examples using this</h3>
+<p class="muted">None yet.</p>
+<p><a class="button secondary small" href="/tools/explorer.html#GET/api/v1/transactions">Try it</a></p>
+</section>
+<section class="docs-op" id="get_api_v1_audit" data-op="dba:op/get_api_v1_audit">
+<h2><span class="docs-method docs-method-get">GET</span> <code>/api/v1/audit</code></h2>
+<p>Audit trail, newest first.</p>
+<p>Requires scope <code>transactions:read</code> (API key), a signed-in session, or a device credential with <code>dba:transactions:read</code>.</p>
+<dl class="docs-facts"><dt>Access</dt><dd>Scope transactions:read (API key), a session, or a device credential with dba:transactions:read.</dd><dt>Price</dt><dd>Free</dd><dt>ID</dt><dd><code>get_api_v1_audit</code></dd></dl>
+<h3>Errors</h3>
+<p>HTTP 400, 401, 402, 403, 404, 409, 429, 503, each with a JSON body <code>{ error, code }</code>.</p>
+<h3>Examples using this</h3>
+<p class="muted">None yet.</p>
+<p><a class="button secondary small" href="/tools/explorer.html#GET/api/v1/audit">Try it</a></p>
+</section>
+<section class="docs-op" id="get_api_v1_devices" data-op="dba:op/get_api_v1_devices">
+<h2><span class="docs-method docs-method-get">GET</span> <code>/api/v1/devices</code></h2>
+<p>Devices with their credentials.</p>
+<p>Requires scope <code>credentials:read</code> (API key), a signed-in session, or a device credential with <code>dba:credentials:read</code>.</p>
+<dl class="docs-facts"><dt>Access</dt><dd>Scope credentials:read (API key), a session, or a device credential with dba:credentials:read.</dd><dt>Price</dt><dd>Free</dd><dt>ID</dt><dd><code>get_api_v1_devices</code></dd></dl>
+<h3>Errors</h3>
+<p>HTTP 400, 401, 402, 403, 404, 409, 429, 503, each with a JSON body <code>{ error, code }</code>.</p>
+<h3>Examples using this</h3>
+<p class="muted">None yet.</p>
+<p><a class="button secondary small" href="/tools/explorer.html#GET/api/v1/devices">Try it</a></p>
+</section>
+<section class="docs-op" id="get_api_v1_devices_id" data-op="dba:op/get_api_v1_devices_id">
+<h2><span class="docs-method docs-method-get">GET</span> <code>/api/v1/devices/{id}</code></h2>
+<p>One device.</p>
+<p>Requires scope <code>credentials:read</code> (API key), a signed-in session, or a device credential with <code>dba:credentials:read</code>.</p>
+<dl class="docs-facts"><dt>Access</dt><dd>Scope credentials:read (API key), a session, or a device credential with dba:credentials:read.</dd><dt>Price</dt><dd>Free</dd><dt>ID</dt><dd><code>get_api_v1_devices_id</code></dd></dl>
+<h3>Parameters</h3><table><thead><tr><th>Name</th><th>In</th><th>Required</th><th>Description</th></tr></thead><tbody>
+<tr><td><code>id</code></td><td>path</td><td>yes</td><td>string</td></tr>
+</tbody></table>
+<h3>Errors</h3>
+<p>HTTP 400, 401, 402, 403, 404, 409, 429, 503, each with a JSON body <code>{ error, code }</code>.</p>
+<h3>Examples using this</h3>
+<p class="muted">None yet.</p>
+<p><a class="button secondary small" href="/tools/explorer.html#GET/api/v1/devices/{id}">Try it</a></p>
+</section>
+<section class="docs-op" id="post_api_v1_devices_id_revoke" data-op="dba:op/post_api_v1_devices_id_revoke">
+<h2><span class="docs-method docs-method-post">POST</span> <code>/api/v1/devices/{id}/revoke</code></h2>
+<p>Revoke every credential of a device.</p>
+<p>Requires scope <code>credentials:revoke</code> (API key), a signed-in session, or a device credential with <code>dba:credentials:revoke</code>.</p>
+<dl class="docs-facts"><dt>Access</dt><dd>Scope credentials:revoke (API key), a session, or a device credential with dba:credentials:revoke.</dd><dt>Price</dt><dd>Free</dd><dt>ID</dt><dd><code>post_api_v1_devices_id_revoke</code></dd></dl>
+<h3>Parameters</h3><table><thead><tr><th>Name</th><th>In</th><th>Required</th><th>Description</th></tr></thead><tbody>
+<tr><td><code>id</code></td><td>path</td><td>yes</td><td>string</td></tr>
+</tbody></table>
+<h3>Errors</h3>
+<p>HTTP 400, 401, 402, 403, 404, 409, 429, 503, each with a JSON body <code>{ error, code }</code>.</p>
+<h3>Examples using this</h3>
+<p class="muted">None yet.</p>
+<p><a class="button secondary small" href="/tools/explorer.html#POST/api/v1/devices/{id}/revoke">Try it</a></p>
+</section>
+<section class="docs-op" id="post_api_v1_self_revoke" data-op="dba:op/post_api_v1_self_revoke">
+<h2><span class="docs-method docs-method-post">POST</span> <code>/api/v1/self/revoke</code></h2>
+<p>A device revokes the credential it presents.</p>
+<dl class="docs-facts"><dt>Access</dt><dd>A device credential with a DPoP proof.</dd><dt>Price</dt><dd>Free</dd><dt>ID</dt><dd><code>post_api_v1_self_revoke</code></dd></dl>
+<h3>Errors</h3>
+<p>HTTP 400, 401, 402, 403, 404, 409, 429, 503, each with a JSON body <code>{ error, code }</code>.</p>
+<h3>Examples using this</h3>
+<p class="muted">None yet.</p>
+<p><a class="button secondary small" href="/tools/explorer.html#POST/api/v1/self/revoke">Try it</a></p>
+</section>
+<section class="docs-op" id="get_api_v1_session" data-op="dba:op/get_api_v1_session">
+<h2><span class="docs-method docs-method-get">GET</span> <code>/api/v1/session</code></h2>
+<p>The dashboard&#39;s own sign-in gate: GET says whether this session is open, confirmed or locked (and how many recovery codes are left); POST …/confirm opens or reads its gate request (it may carry this page&#39;s own answer: { entry?, gate, totp | webauthn }); POST …/recover { code } passes it with a one-time recovery code. A locked session gets 403 sign_in_gate_required everywhere except these, whoami and revocation.</p>
+<dl class="docs-facts"><dt>Access</dt><dd>Dashboard session or the dashboard device only; API keys are refused.</dd><dt>Price</dt><dd>Free</dd><dt>ID</dt><dd><code>get_api_v1_session</code></dd></dl>
+<h3>Errors</h3>
+<p>HTTP 400, 401, 402, 403, 404, 409, 429, 503, each with a JSON body <code>{ error, code }</code>.</p>
+<h3>Examples using this</h3>
+<p class="muted">None yet.</p>
+<p><a class="button secondary small" href="/tools/explorer.html#GET/api/v1/session">Try it</a></p>
+</section>
+<section class="docs-op" id="post_api_v1_session_confirm" data-op="dba:op/post_api_v1_session_confirm">
+<h2><span class="docs-method docs-method-post">POST</span> <code>/api/v1/session/confirm</code></h2>
+<p>The dashboard&#39;s own sign-in gate: GET says whether this session is open, confirmed or locked (and how many recovery codes are left); POST …/confirm opens or reads its gate request (it may carry this page&#39;s own answer: { entry?, gate, totp | webauthn }); POST …/recover { code } passes it with a one-time recovery code. A locked session gets 403 sign_in_gate_required everywhere except these, whoami and revocation.</p>
+<dl class="docs-facts"><dt>Access</dt><dd>Dashboard session or the dashboard device only; API keys are refused.</dd><dt>Price</dt><dd>Free</dd><dt>ID</dt><dd><code>post_api_v1_session_confirm</code></dd></dl>
+<h3>Errors</h3>
+<p>HTTP 400, 401, 402, 403, 404, 409, 429, 503, each with a JSON body <code>{ error, code }</code>.</p>
+<h3>Examples using this</h3>
+<p class="muted">None yet.</p>
+<p><a class="button secondary small" href="/tools/explorer.html#POST/api/v1/session/confirm">Try it</a></p>
+</section>
+<section class="docs-op" id="post_api_v1_session_recover" data-op="dba:op/post_api_v1_session_recover">
+<h2><span class="docs-method docs-method-post">POST</span> <code>/api/v1/session/recover</code></h2>
+<p>The dashboard&#39;s own sign-in gate: GET says whether this session is open, confirmed or locked (and how many recovery codes are left); POST …/confirm opens or reads its gate request (it may carry this page&#39;s own answer: { entry?, gate, totp | webauthn }); POST …/recover { code } passes it with a one-time recovery code. A locked session gets 403 sign_in_gate_required everywhere except these, whoami and revocation.</p>
+<dl class="docs-facts"><dt>Access</dt><dd>Dashboard session or the dashboard device only; API keys are refused.</dd><dt>Price</dt><dd>Free</dd><dt>ID</dt><dd><code>post_api_v1_session_recover</code></dd></dl>
+<h3>Errors</h3>
+<p>HTTP 400, 401, 402, 403, 404, 409, 429, 503, each with a JSON body <code>{ error, code }</code>.</p>
+<h3>Examples using this</h3>
+<p class="muted">None yet.</p>
+<p><a class="button secondary small" href="/tools/explorer.html#POST/api/v1/session/recover">Try it</a></p>
+</section>
+<section class="docs-op" id="post_api_v1_session_reverify" data-op="dba:op/post_api_v1_session_reverify">
+<h2><span class="docs-method docs-method-post">POST</span> <code>/api/v1/session/reverify</code></h2>
+<p>A dashboard device confirms it is the owner through one of the owner&#39;s passkey, security-key, authenticator-app or other-device gates, which then counts as a recent sign-in for 10 minutes. Answers pending (with the gate request and the number another device types) until a gate approves; this device may answer with its own code or security key. Body {gate?, entry?, totp?:{code}, webauthn?}.</p>
+<dl class="docs-facts"><dt>Access</dt><dd>Dashboard session or the dashboard device only; API keys are refused.</dd><dt>Price</dt><dd>Free</dd><dt>ID</dt><dd><code>post_api_v1_session_reverify</code></dd></dl>
+<h3>Request body</h3><pre data-language="json"><code>{
+ &quot;type&quot;: &quot;object&quot;,
+ &quot;properties&quot;: {
+  &quot;gate&quot;: {
+   &quot;type&quot;: &quot;string&quot;
+  },
+  &quot;entry&quot;: {
+   &quot;type&quot;: &quot;integer&quot;,
+   &quot;minimum&quot;: 0
+  },
+  &quot;totp&quot;: {
+   &quot;type&quot;: &quot;object&quot;,
+   &quot;properties&quot;: {
+    &quot;code&quot;: {
+     &quot;type&quot;: &quot;string&quot;
+    }
+   }
+  },
+  &quot;webauthn&quot;: {
+   &quot;type&quot;: &quot;object&quot;
+  }
+ }
+}</code></pre>
+<h3>Errors</h3>
+<p>HTTP 400, 401, 402, 403, 404, 409, 429, 503, each with a JSON body <code>{ error, code }</code>.</p>
+<h3>Examples using this</h3>
+<p class="muted">None yet.</p>
+<p><a class="button secondary small" href="/tools/explorer.html#POST/api/v1/session/reverify">Try it</a></p>
+</section>
+<section class="docs-op" id="post_api_v1_settings_recovery_codes" data-op="dba:op/post_api_v1_settings_recovery_codes">
+<h2><span class="docs-method docs-method-post">POST</span> <code>/api/v1/settings/recovery-codes</code></h2>
+<p>Make 10 new one-time recovery codes for the dashboard sign-in gate (shown once, stored hashed; the old ones stop working). Needs a recent sign-in.</p>
+<dl class="docs-facts"><dt>Access</dt><dd>Dashboard session or the dashboard device only; API keys are refused.</dd><dt>Price</dt><dd>Free</dd><dt>ID</dt><dd><code>post_api_v1_settings_recovery_codes</code></dd></dl>
+<h3>Errors</h3>
+<p>HTTP 400, 401, 402, 403, 404, 409, 429, 503, each with a JSON body <code>{ error, code }</code>.</p>
+<h3>Examples using this</h3>
+<p class="muted">None yet.</p>
+<p><a class="button secondary small" href="/tools/explorer.html#POST/api/v1/settings/recovery-codes">Try it</a></p>
+</section>
+<section class="docs-op" id="get_api_v1_settings_sign_in_gates" data-op="dba:op/get_api_v1_settings_sign_in_gates">
+<h2><span class="docs-method docs-method-get">GET</span> <code>/api/v1/settings/sign-in-gates</code></h2>
+<p>Sign-in gates: { default, audiences: { &lt;site&gt;: entries }, dashboard } where entries are gate entries as in require.gates (not the owner gate). A Sign in with devicebasedauth.org then waits on the consent page until they pass (POST /oauth/authorize answers { pending, gate_request } meanwhile, with the request number to match) and the ID token carries amr, acr (urn:devicebasedauth.org:acr:gated or …:gated-timeout) and dba_gates. PUT needs a recent sign-in in the dashboard (API keys and devices: 403 session_required). A change that loosens a list (removes it, adds gates that may answer, or lets an entry allow on timeout) waits for that list&#39;s current gates: 202 { status: &quot;pending&quot;, code: &quot;gate_pending&quot;, gate_request } until they approve this exact change (send it again after retry_after), 403 gate_denied or by_timeout_refused (silence never approves it).</p>
+<p>Requires scope <code>gates:read</code> (API key), a signed-in session, or a device credential with <code>dba:gates:read</code>.</p>
+<dl class="docs-facts"><dt>Access</dt><dd>Scope gates:read (API key), a session, or a device credential with dba:gates:read.</dd><dt>Price</dt><dd>Free</dd><dt>ID</dt><dd><code>get_api_v1_settings_sign_in_gates</code></dd></dl>
+<h3>Errors</h3>
+<p>HTTP 400, 401, 402, 403, 404, 409, 429, 503, each with a JSON body <code>{ error, code }</code>.</p>
+<h3>Examples using this</h3>
+<p class="muted">None yet.</p>
+<p><a class="button secondary small" href="/tools/explorer.html#GET/api/v1/settings/sign-in-gates">Try it</a></p>
+</section>
+<section class="docs-op" id="put_api_v1_settings_sign_in_gates" data-op="dba:op/put_api_v1_settings_sign_in_gates">
+<h2><span class="docs-method docs-method-put">PUT</span> <code>/api/v1/settings/sign-in-gates</code></h2>
+<p>Sign-in gates: { default, audiences: { &lt;site&gt;: entries }, dashboard } where entries are gate entries as in require.gates (not the owner gate). A Sign in with devicebasedauth.org then waits on the consent page until they pass (POST /oauth/authorize answers { pending, gate_request } meanwhile, with the request number to match) and the ID token carries amr, acr (urn:devicebasedauth.org:acr:gated or …:gated-timeout) and dba_gates. PUT needs a recent sign-in in the dashboard (API keys and devices: 403 session_required). A change that loosens a list (removes it, adds gates that may answer, or lets an entry allow on timeout) waits for that list&#39;s current gates: 202 { status: &quot;pending&quot;, code: &quot;gate_pending&quot;, gate_request } until they approve this exact change (send it again after retry_after), 403 gate_denied or by_timeout_refused (silence never approves it).</p>
+<p>Requires scope <code>gates:write</code> (API key), a signed-in session, or a device credential with <code>dba:gates:write</code>.</p>
+<dl class="docs-facts"><dt>Access</dt><dd>Scope gates:write (API key), a session, or a device credential with dba:gates:write.</dd><dt>Price</dt><dd>Free</dd><dt>ID</dt><dd><code>put_api_v1_settings_sign_in_gates</code></dd></dl>
+<h3>Errors</h3>
+<p>HTTP 400, 401, 402, 403, 404, 409, 429, 503, each with a JSON body <code>{ error, code }</code>.</p>
+<h3>Examples using this</h3>
+<p class="muted">None yet.</p>
+<p><a class="button secondary small" href="/tools/explorer.html#PUT/api/v1/settings/sign-in-gates">Try it</a></p>
+</section>
+<section class="docs-op" id="get_api_v1_keys" data-op="dba:op/get_api_v1_keys">
+<h2><span class="docs-method docs-method-get">GET</span> <code>/api/v1/keys</code></h2>
+<p>Account API keys (dbak_…). The secret is shown once.</p>
+<dl class="docs-facts"><dt>Access</dt><dd>Dashboard session or the dashboard device only; API keys are refused.</dd><dt>Price</dt><dd>Free</dd><dt>ID</dt><dd><code>get_api_v1_keys</code></dd></dl>
+<h3>Errors</h3>
+<p>HTTP 400, 401, 402, 403, 404, 409, 429, 503, each with a JSON body <code>{ error, code }</code>.</p>
+<h3>Examples using this</h3>
+<p class="muted">None yet.</p>
+<p><a class="button secondary small" href="/tools/explorer.html#GET/api/v1/keys">Try it</a></p>
+</section>
+<section class="docs-op" id="post_api_v1_keys" data-op="dba:op/post_api_v1_keys">
+<h2><span class="docs-method docs-method-post">POST</span> <code>/api/v1/keys</code></h2>
+<p>Account API keys (dbak_…). The secret is shown once.</p>
+<dl class="docs-facts"><dt>Access</dt><dd>Dashboard session or the dashboard device only; API keys are refused.</dd><dt>Price</dt><dd>Free</dd><dt>ID</dt><dd><code>post_api_v1_keys</code></dd></dl>
+<h3>Request body</h3><pre data-language="json"><code>{
+ &quot;type&quot;: &quot;object&quot;,
+ &quot;required&quot;: [
+  &quot;scopes&quot;
+ ],
+ &quot;properties&quot;: {
+  &quot;name&quot;: {
+   &quot;type&quot;: &quot;string&quot;
+  },
+  &quot;scopes&quot;: {
+   &quot;type&quot;: &quot;array&quot;,
+   &quot;items&quot;: {
+    &quot;type&quot;: &quot;string&quot;
+   }
+  }
+ }
+}</code></pre>
+<h3>Errors</h3>
+<p>HTTP 400, 401, 402, 403, 404, 409, 429, 503, each with a JSON body <code>{ error, code }</code>.</p>
+<h3>Examples using this</h3>
+<p class="muted">None yet.</p>
+<p><a class="button secondary small" href="/tools/explorer.html#POST/api/v1/keys">Try it</a></p>
+</section>
+<section class="docs-op" id="delete_api_v1_keys_id" data-op="dba:op/delete_api_v1_keys_id">
+<h2><span class="docs-method docs-method-delete">DELETE</span> <code>/api/v1/keys/{id}</code></h2>
+<p>Account API keys (dbak_…). The secret is shown once.</p>
+<dl class="docs-facts"><dt>Access</dt><dd>Dashboard session or the dashboard device only; API keys are refused.</dd><dt>Price</dt><dd>Free</dd><dt>ID</dt><dd><code>delete_api_v1_keys_id</code></dd></dl>
+<h3>Parameters</h3><table><thead><tr><th>Name</th><th>In</th><th>Required</th><th>Description</th></tr></thead><tbody>
+<tr><td><code>id</code></td><td>path</td><td>yes</td><td>string</td></tr>
+</tbody></table>
+<h3>Errors</h3>
+<p>HTTP 400, 401, 402, 403, 404, 409, 429, 503, each with a JSON body <code>{ error, code }</code>.</p>
+<h3>Examples using this</h3>
+<p class="muted">None yet.</p>
+<p><a class="button secondary small" href="/tools/explorer.html#DELETE/api/v1/keys/{id}">Try it</a></p>
+</section>
+<section class="docs-op" id="post_api_v1_payments_checkout" data-op="dba:op/post_api_v1_payments_checkout">
+<h2><span class="docs-method docs-method-post">POST</span> <code>/api/v1/payments/checkout</code></h2>
+<p>Start a Stripe Checkout for prepaid credit. ?dry_run=1 shows the card fee.</p>
+<dl class="docs-facts"><dt>Access</dt><dd>Dashboard session or the dashboard device only; API keys are refused.</dd><dt>Price</dt><dd>Free</dd><dt>ID</dt><dd><code>post_api_v1_payments_checkout</code></dd></dl>
+<h3>Parameters</h3><table><thead><tr><th>Name</th><th>In</th><th>Required</th><th>Description</th></tr></thead><tbody>
+<tr><td><code>Idempotency-Key</code></td><td>header</td><td>no</td><td>Retrying with the same key returns what the first request made, charged once. The same key with a different request is refused (422 idempotency_key_reused). Keys are per account.</td></tr>
+</tbody></table>
+<h3>Request body</h3><pre data-language="json"><code>{
+ &quot;type&quot;: &quot;object&quot;,
+ &quot;required&quot;: [
+  &quot;credit_cents&quot;
+ ],
+ &quot;properties&quot;: {
+  &quot;credit_cents&quot;: {
+   &quot;type&quot;: &quot;integer&quot;,
+   &quot;minimum&quot;: 500,
+   &quot;maximum&quot;: 100000
+  }
+ }
+}</code></pre>
+<h3>Errors</h3>
+<p>HTTP 400, 401, 402, 403, 404, 409, 429, 503, each with a JSON body <code>{ error, code }</code>.</p>
+<h3>Examples using this</h3>
+<p class="muted">None yet.</p>
+<p><a class="button secondary small" href="/tools/explorer.html#POST/api/v1/payments/checkout">Try it</a></p>
+</section>
+<section class="docs-op" id="post_api_v1_signup" data-op="dba:op/post_api_v1_signup">
+<h2><span class="docs-method docs-method-post">POST</span> <code>/api/v1/signup</code></h2>
+<p>Create an account by paying its first deposit, without a sign-in provider: opens a Stripe Checkout for a new account bound to the signing-up key and returns a ticket to complete with. Writes nothing until the payment arrives. ?dry_run=1 quotes the card fee.</p>
+<dl class="docs-facts"><dt>Access</dt><dd>Public: no sign-in.</dd><dt>Price</dt><dd>Free</dd><dt>ID</dt><dd><code>post_api_v1_signup</code></dd></dl>
+<h3>Request body</h3><pre data-language="json"><code>{
+ &quot;type&quot;: &quot;object&quot;,
+ &quot;required&quot;: [
+  &quot;request&quot;,
+  &quot;credit_cents&quot;,
+  &quot;accept_terms&quot;
+ ],
+ &quot;properties&quot;: {
+  &quot;request&quot;: {
+   &quot;type&quot;: &quot;string&quot;,
+   &quot;description&quot;: &quot;A dba-enroll+jwt signed by the new key (as for POST /api/v1/enrollments); aud and grants may be left out and are ignored: a sign-up always makes a dashboard device (dba:session).&quot;
+  },
+  &quot;credit_cents&quot;: {
+   &quot;type&quot;: &quot;integer&quot;,
+   &quot;minimum&quot;: 500,
+   &quot;maximum&quot;: 2000,
+   &quot;description&quot;: &quot;First deposit in cents ($5–$20 in an account&#39;s first week).&quot;
+  },
+  &quot;accept_terms&quot;: {
+   &quot;type&quot;: &quot;boolean&quot;,
+   &quot;const&quot;: true
+  }
+ }
+}</code></pre>
+<h3>Errors</h3>
+<p>HTTP 400, 402, 403, 404, 409, 429, 503, each with a JSON body <code>{ error, code }</code>.</p>
+<h3>Examples using this</h3>
+<p class="muted">None yet.</p>
+<p><a class="button secondary small" href="/tools/explorer.html#POST/api/v1/signup">Try it</a></p>
+</section>
+<section class="docs-op" id="post_api_v1_signup_complete" data-op="dba:op/post_api_v1_signup_complete">
+<h2><span class="docs-method docs-method-post">POST</span> <code>/api/v1/signup/complete</code></h2>
+<p>Finish a paid sign-up: with a DPoP proof by the signing-up key (ath = hash of the ticket), returns {status:&quot;pending&quot;} until the payment arrives, then the dashboard credential (dba:session), charged the issue price to the new balance. Repeating returns the same credential.</p>
+<dl class="docs-facts"><dt>Access</dt><dd>Public: no sign-in.</dd><dt>Price</dt><dd><a href="/docs/api/prices.html#issue">89 µ$</a> (<code>issue</code>); <code>?dry_run=1</code> quotes it free</dd><dt>ID</dt><dd><code>post_api_v1_signup_complete</code></dd></dl>
+<h3>Parameters</h3><table><thead><tr><th>Name</th><th>In</th><th>Required</th><th>Description</th></tr></thead><tbody>
+<tr><td><code>dry_run</code></td><td>query</td><td>no</td><td>1: only quote the price (the operation&#39;s x-billable op) and, for callers with account:read, the balance and whether it suffices. Nothing else happens.</td></tr>
+</tbody></table>
+<h3>Request body</h3><pre data-language="json"><code>{
+ &quot;type&quot;: &quot;object&quot;,
+ &quot;required&quot;: [
+  &quot;ticket&quot;
+ ],
+ &quot;properties&quot;: {
+  &quot;ticket&quot;: {
+   &quot;type&quot;: &quot;string&quot;,
+   &quot;description&quot;: &quot;The sup_… ticket from POST /api/v1/signup.&quot;
+  }
+ }
+}</code></pre>
+<h3>Errors</h3>
+<p>HTTP 400, 402, 403, 404, 409, 429, 503, each with a JSON body <code>{ error, code }</code>.</p>
+<h3>Examples using this</h3>
+<p class="muted">None yet.</p>
+<p><a class="button secondary small" href="/tools/explorer.html#POST/api/v1/signup/complete">Try it</a></p>
+</section>
+<section class="docs-op" id="post_api_v1_recover" data-op="dba:op/post_api_v1_recover">
+<h2><span class="docs-method docs-method-post">POST</span> <code>/api/v1/recover</code></h2>
+<p>Get back into an account after losing every device: body {account (not with via email), via:&quot;code&quot;|&quot;gate&quot;|&quot;email&quot;, code?, email?, request (a dba-enroll+jwt signed by the new device&#39;s key; aud and grants may be left out)}. via code uses up the recovery code and returns a dashboard credential (dba:session) for the new device at once (5 wrong codes per account per 15 minutes). via gate asks the account&#39;s passkey, security-key and device gates and returns the number approvers type, the approval page link and a ticket for POST /api/v1/recover/complete (3 per account per hour). via email emails a link to the account&#39;s verified address (the same answer whether or not it belongs to an account); once used, the device gets in after 72 hours unless a signed-in device cancels. The credential is free and counts as a recent sign-in for 10 minutes.</p>
+<dl class="docs-facts"><dt>Access</dt><dd>Public: no sign-in.</dd><dt>Price</dt><dd>Free</dd><dt>ID</dt><dd><code>post_api_v1_recover</code></dd></dl>
+<h3>Request body</h3><pre data-language="json"><code>{
+ &quot;type&quot;: &quot;object&quot;,
+ &quot;required&quot;: [
+  &quot;request&quot;
+ ],
+ &quot;properties&quot;: {
+  &quot;account&quot;: {
+   &quot;type&quot;: &quot;string&quot;
+  },
+  &quot;email&quot;: {
+   &quot;type&quot;: &quot;string&quot;,
+   &quot;format&quot;: &quot;email&quot;
+  },
+  &quot;via&quot;: {
+   &quot;enum&quot;: [
+    &quot;code&quot;,
+    &quot;gate&quot;,
+    &quot;email&quot;
+   ]
+  },
+  &quot;code&quot;: {
+   &quot;type&quot;: &quot;string&quot;,
+   &quot;maxLength&quot;: 40
+  },
+  &quot;request&quot;: {
+   &quot;type&quot;: &quot;string&quot;,
+   &quot;description&quot;: &quot;Compact JWS (ES256).&quot;
+  }
+ }
+}</code></pre>
+<h3>Errors</h3>
+<p>HTTP 400, 402, 403, 404, 409, 429, 503, each with a JSON body <code>{ error, code }</code>.</p>
+<h3>Examples using this</h3>
+<p class="muted">None yet.</p>
+<p><a class="button secondary small" href="/tools/explorer.html#POST/api/v1/recover">Try it</a></p>
+</section>
+<section class="docs-op" id="post_api_v1_recover_complete" data-op="dba:op/post_api_v1_recover_complete">
+<h2><span class="docs-method docs-method-post">POST</span> <code>/api/v1/recover/complete</code></h2>
+<p>Finish a recovery by gate or email: with a DPoP proof by the new key (ath = hash of the ticket), returns {status:&quot;pending&quot;} until a gate approves, then the new device&#39;s dashboard credential; 403 recovery_denied if refused or timed out.</p>
+<dl class="docs-facts"><dt>Access</dt><dd>Public: no sign-in.</dd><dt>Price</dt><dd>Free</dd><dt>ID</dt><dd><code>post_api_v1_recover_complete</code></dd></dl>
+<h3>Request body</h3><pre data-language="json"><code>{
+ &quot;type&quot;: &quot;object&quot;,
+ &quot;required&quot;: [
+  &quot;ticket&quot;
+ ],
+ &quot;properties&quot;: {
+  &quot;ticket&quot;: {
+   &quot;type&quot;: &quot;string&quot;,
+   &quot;description&quot;: &quot;The rcv_… ticket from POST /api/v1/recover with via gate.&quot;
+  }
+ }
+}</code></pre>
+<h3>Errors</h3>
+<p>HTTP 400, 402, 403, 404, 409, 429, 503, each with a JSON body <code>{ error, code }</code>.</p>
+<h3>Examples using this</h3>
+<p class="muted">None yet.</p>
+<p><a class="button secondary small" href="/tools/explorer.html#POST/api/v1/recover/complete">Try it</a></p>
+</section>
+<section class="docs-op" id="post_api_v1_recover_email_link" data-op="dba:op/post_api_v1_recover_email_link">
+<h2><span class="docs-method docs-method-post">POST</span> <code>/api/v1/recover/email-link</code></h2>
+<p>Use the link from a recovery email (body {token}, the erl_… token from the link): the new device gets in after a 72-hour wait unless a signed-in device cancels it.</p>
+<dl class="docs-facts"><dt>Access</dt><dd>Public: no sign-in.</dd><dt>Price</dt><dd>Free</dd><dt>ID</dt><dd><code>post_api_v1_recover_email_link</code></dd></dl>
+<h3>Request body</h3><pre data-language="json"><code>{
+ &quot;type&quot;: &quot;object&quot;,
+ &quot;required&quot;: [
+  &quot;token&quot;
+ ],
+ &quot;properties&quot;: {
+  &quot;token&quot;: {
+   &quot;type&quot;: &quot;string&quot;
+  }
+ }
+}</code></pre>
+<h3>Errors</h3>
+<p>HTTP 400, 402, 403, 404, 409, 429, 503, each with a JSON body <code>{ error, code }</code>.</p>
+<h3>Examples using this</h3>
+<p class="muted">None yet.</p>
+<p><a class="button secondary small" href="/tools/explorer.html#POST/api/v1/recover/email-link">Try it</a></p>
+</section>
+<section class="docs-op" id="post_api_v1_account_email" data-op="dba:op/post_api_v1_account_email">
+<h2><span class="docs-method docs-method-post">POST</span> <code>/api/v1/account/email</code></h2>
+<p>POST {email}: email a verification link to an address for security email and recovery by email (charged the notice price; needs a recent sign-in). DELETE: stop using the address (recent sign-in).</p>
+<dl class="docs-facts"><dt>Access</dt><dd>Dashboard session or the dashboard device only; API keys are refused.</dd><dt>Price</dt><dd>Free</dd><dt>ID</dt><dd><code>post_api_v1_account_email</code></dd></dl>
+<h3>Request body</h3><pre data-language="json"><code>{
+ &quot;type&quot;: &quot;object&quot;,
+ &quot;required&quot;: [
+  &quot;email&quot;
+ ],
+ &quot;properties&quot;: {
+  &quot;email&quot;: {
+   &quot;type&quot;: &quot;string&quot;,
+   &quot;format&quot;: &quot;email&quot;
+  }
+ }
+}</code></pre>
+<h3>Errors</h3>
+<p>HTTP 400, 401, 402, 403, 404, 409, 429, 503, each with a JSON body <code>{ error, code }</code>.</p>
+<h3>Examples using this</h3>
+<p class="muted">None yet.</p>
+<p><a class="button secondary small" href="/tools/explorer.html#POST/api/v1/account/email">Try it</a></p>
+</section>
+<section class="docs-op" id="delete_api_v1_account_email" data-op="dba:op/delete_api_v1_account_email">
+<h2><span class="docs-method docs-method-delete">DELETE</span> <code>/api/v1/account/email</code></h2>
+<p>POST {email}: email a verification link to an address for security email and recovery by email (charged the notice price; needs a recent sign-in). DELETE: stop using the address (recent sign-in).</p>
+<dl class="docs-facts"><dt>Access</dt><dd>Dashboard session or the dashboard device only; API keys are refused.</dd><dt>Price</dt><dd>Free</dd><dt>ID</dt><dd><code>delete_api_v1_account_email</code></dd></dl>
+<h3>Errors</h3>
+<p>HTTP 400, 401, 402, 403, 404, 409, 429, 503, each with a JSON body <code>{ error, code }</code>.</p>
+<h3>Examples using this</h3>
+<p class="muted">None yet.</p>
+<p><a class="button secondary small" href="/tools/explorer.html#DELETE/api/v1/account/email">Try it</a></p>
+</section>
+<section class="docs-op" id="post_api_v1_account_email_verify" data-op="dba:op/post_api_v1_account_email_verify">
+<h2><span class="docs-method docs-method-post">POST</span> <code>/api/v1/account/email/verify</code></h2>
+<p>Use a verification link (body {token}, the emv_… token from the link): the address becomes the account&#39;s security email and recovery address. 409 email_in_use if another account recovers by it.</p>
+<dl class="docs-facts"><dt>Access</dt><dd>Public: no sign-in.</dd><dt>Price</dt><dd>Free</dd><dt>ID</dt><dd><code>post_api_v1_account_email_verify</code></dd></dl>
+<h3>Request body</h3><pre data-language="json"><code>{
+ &quot;type&quot;: &quot;object&quot;,
+ &quot;required&quot;: [
+  &quot;token&quot;
+ ],
+ &quot;properties&quot;: {
+  &quot;token&quot;: {
+   &quot;type&quot;: &quot;string&quot;
+  }
+ }
+}</code></pre>
+<h3>Errors</h3>
+<p>HTTP 400, 402, 403, 404, 409, 429, 503, each with a JSON body <code>{ error, code }</code>.</p>
+<h3>Examples using this</h3>
+<p class="muted">None yet.</p>
+<p><a class="button secondary small" href="/tools/explorer.html#POST/api/v1/account/email/verify">Try it</a></p>
+</section>
+<section class="docs-op" id="post_api_v1_account_clerk_link" data-op="dba:op/post_api_v1_account_clerk_link">
+<h2><span class="docs-method docs-method-post">POST</span> <code>/api/v1/account/clerk-link</code></h2>
+<p>POST {session_token}: let the Clerk user holding that session sign in to this account (an account made without Clerk adds a password sign-in). Refused if that user opens another account or has its own with money or credentials. DELETE: unlink it, if you keep another way in. Both need a recent sign-in.</p>
+<dl class="docs-facts"><dt>Access</dt><dd>Dashboard session or the dashboard device only; API keys are refused.</dd><dt>Price</dt><dd>Free</dd><dt>ID</dt><dd><code>post_api_v1_account_clerk_link</code></dd></dl>
+<h3>Request body</h3><pre data-language="json"><code>{
+ &quot;type&quot;: &quot;object&quot;,
+ &quot;required&quot;: [
+  &quot;session_token&quot;
+ ],
+ &quot;properties&quot;: {
+  &quot;session_token&quot;: {
+   &quot;type&quot;: &quot;string&quot;,
+   &quot;description&quot;: &quot;The Clerk session token of the sign-in to link (from Clerk&#39;s browser SDK after signing in).&quot;
+  }
+ }
+}</code></pre>
+<h3>Errors</h3>
+<p>HTTP 400, 401, 402, 403, 404, 409, 429, 503, each with a JSON body <code>{ error, code }</code>.</p>
+<h3>Examples using this</h3>
+<p class="muted">None yet.</p>
+<p><a class="button secondary small" href="/tools/explorer.html#POST/api/v1/account/clerk-link">Try it</a></p>
+</section>
+<section class="docs-op" id="delete_api_v1_account_clerk_link" data-op="dba:op/delete_api_v1_account_clerk_link">
+<h2><span class="docs-method docs-method-delete">DELETE</span> <code>/api/v1/account/clerk-link</code></h2>
+<p>POST {session_token}: let the Clerk user holding that session sign in to this account (an account made without Clerk adds a password sign-in). Refused if that user opens another account or has its own with money or credentials. DELETE: unlink it, if you keep another way in. Both need a recent sign-in.</p>
+<dl class="docs-facts"><dt>Access</dt><dd>Dashboard session or the dashboard device only; API keys are refused.</dd><dt>Price</dt><dd>Free</dd><dt>ID</dt><dd><code>delete_api_v1_account_clerk_link</code></dd></dl>
+<h3>Errors</h3>
+<p>HTTP 400, 401, 402, 403, 404, 409, 429, 503, each with a JSON body <code>{ error, code }</code>.</p>
+<h3>Examples using this</h3>
+<p class="muted">None yet.</p>
+<p><a class="button secondary small" href="/tools/explorer.html#DELETE/api/v1/account/clerk-link">Try it</a></p>
+</section>
+<section class="docs-op" id="get_api_v1_account_recovery" data-op="dba:op/get_api_v1_account_recovery">
+<h2><span class="docs-method docs-method-get">GET</span> <code>/api/v1/account/recovery</code></h2>
+<p>GET: how you could get back in after losing every device (recovery codes left; whether you accepted having no way back). POST {acknowledge_no_recovery:true}: accept that losing every device loses this account.</p>
+<dl class="docs-facts"><dt>Access</dt><dd>Dashboard session or the dashboard device only; API keys are refused.</dd><dt>Price</dt><dd>Free</dd><dt>ID</dt><dd><code>get_api_v1_account_recovery</code></dd></dl>
+<h3>Errors</h3>
+<p>HTTP 400, 401, 402, 403, 404, 409, 429, 503, each with a JSON body <code>{ error, code }</code>.</p>
+<h3>Examples using this</h3>
+<p class="muted">None yet.</p>
+<p><a class="button secondary small" href="/tools/explorer.html#GET/api/v1/account/recovery">Try it</a></p>
+</section>
+<section class="docs-op" id="post_api_v1_account_recovery" data-op="dba:op/post_api_v1_account_recovery">
+<h2><span class="docs-method docs-method-post">POST</span> <code>/api/v1/account/recovery</code></h2>
+<p>GET: how you could get back in after losing every device (recovery codes left; whether you accepted having no way back). POST {acknowledge_no_recovery:true}: accept that losing every device loses this account.</p>
+<dl class="docs-facts"><dt>Access</dt><dd>Dashboard session or the dashboard device only; API keys are refused.</dd><dt>Price</dt><dd>Free</dd><dt>ID</dt><dd><code>post_api_v1_account_recovery</code></dd></dl>
+<h3>Request body</h3><pre data-language="json"><code>{
+ &quot;type&quot;: &quot;object&quot;,
+ &quot;properties&quot;: {
+  &quot;acknowledge_no_recovery&quot;: {
+   &quot;const&quot;: true
+  },
+  &quot;cancel_email_recovery&quot;: {
+   &quot;type&quot;: &quot;string&quot;
+  }
+ }
+}</code></pre>
+<h3>Errors</h3>
+<p>HTTP 400, 401, 402, 403, 404, 409, 429, 503, each with a JSON body <code>{ error, code }</code>.</p>
+<h3>Examples using this</h3>
+<p class="muted">None yet.</p>
+<p><a class="button secondary small" href="/tools/explorer.html#POST/api/v1/account/recovery">Try it</a></p>
+</section>
+<section class="docs-op" id="get_api_v1_identities" data-op="dba:op/get_api_v1_identities">
+<h2><span class="docs-method docs-method-get">GET</span> <code>/api/v1/identities</code></h2>
+<p>Linked vendor identities (VX7): GitHub, Microsoft Entra, Google, Claude and OpenAI accounts proven by their vendor&#39;s sign-in, by immutable id (display names only to show); one identity links to at most one account. GET lists them (identity:read; also in the joined view); DELETE unlinks one (identity:write, recent sign-in, security notice).</p>
+<p>Requires scope <code>identity:read</code> (API key), a signed-in session, or a device credential with <code>dba:identity:read</code>.</p>
+<dl class="docs-facts"><dt>Access</dt><dd>Scope identity:read (API key), a session, or a device credential with dba:identity:read.</dd><dt>Price</dt><dd>Free</dd><dt>ID</dt><dd><code>get_api_v1_identities</code></dd></dl>
+<h3>Errors</h3>
+<p>HTTP 400, 401, 402, 403, 404, 409, 429, 503, each with a JSON body <code>{ error, code }</code>.</p>
+<h3>Examples using this</h3>
+<p class="muted">None yet.</p>
+<p><a class="button secondary small" href="/tools/explorer.html#GET/api/v1/identities">Try it</a></p>
+</section>
+</main>
+<footer class="site-footer"><div class="bar"><span>devicebasedauth.org</span><a href="/docs/">Docs</a><a href="/tools/">Developer tools</a><a href="/pricing.html">Pricing</a><a href="/app.html">Dashboard</a><a href="/openapi.json">OpenAPI</a><a href="/llms.txt">llms.txt</a><a href="/terms.html">Terms</a><a href="/privacy.html">Privacy</a><a href="/sitemap.html">Site map</a><a href="https://github.com/curtcox/device-based-auth">Source</a></div></footer>
+</body>
+</html>

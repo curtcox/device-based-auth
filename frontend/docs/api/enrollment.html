@@ -1,0 +1,574 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Enrollment — API reference — devicebasedauth.org</title>
+<meta name="description" content="Device enrollment requests, approvals and fleet enrollment tokens.">
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="/css/site.css">
+<link rel="stylesheet" href="/docs-kit/kit.css">
+<script type="module" src="/js/docs.js"></script>
+</head>
+<body>
+<a class="skip-link" href="#main">Skip to content</a>
+<header class="site-header"><div class="bar"><a class="brand" href="/"><img src="/favicon.svg" alt="" width="26" height="26">devicebasedauth.org</a><nav class="site-nav" aria-label="Site"><a href="/docs/" aria-current="page">Docs</a><a href="/tools/">Tools</a><a href="/pricing.html">Pricing</a><a class="button small" href="/app.html">Dashboard</a></nav></div></header>
+<main id="main" class="docs-kit docs-reference" data-path="/docs/api/enrollment.html">
+<p class="docs-crumbs"><a href="/docs/">Docs</a> › <a href="/docs/api/">API reference</a> · <a href="/docs/concepts/">Concepts</a> · <a href="/docs/examples/">Examples</a></p>
+<h1>Enrollment</h1>
+<p class="lead">Device enrollment requests, approvals and fleet enrollment tokens.</p>
+<nav class="docs-toc" aria-label="Operations"><ul><li><a href="#post_api_v1_enrollments"><code>POST /api/v1/enrollments</code></a></li><li><a href="#post_api_v1_enrollments_describe"><code>POST /api/v1/enrollments/describe</code></a></li><li><a href="#post_api_v1_enrollments_attestation_challenge"><code>POST /api/v1/enrollments/attestation-challenge</code></a></li><li><a href="#post_api_v1_enrollments_tpm_activation"><code>POST /api/v1/enrollments/tpm-activation</code></a></li><li><a href="#get_api_v1_enrollments_id"><code>GET /api/v1/enrollments/{id}</code></a></li><li><a href="#post_api_v1_enrollments_approve"><code>POST /api/v1/enrollments/approve</code></a></li><li><a href="#post_api_v1_enrollments_deny"><code>POST /api/v1/enrollments/deny</code></a></li><li><a href="#post_api_v1_enrollments_redeem"><code>POST /api/v1/enrollments/redeem</code></a></li><li><a href="#get_api_v1_enrollment_tokens"><code>GET /api/v1/enrollment-tokens</code></a></li><li><a href="#post_api_v1_enrollment_tokens"><code>POST /api/v1/enrollment-tokens</code></a></li><li><a href="#delete_api_v1_enrollment_tokens_id"><code>DELETE /api/v1/enrollment-tokens/{id}</code></a></li></ul></nav>
+<section class="docs-op" id="post_api_v1_enrollments" data-op="dba:op/post_api_v1_enrollments">
+<h2><span class="docs-method docs-method-post">POST</span> <code>/api/v1/enrollments</code></h2>
+<p>Start an enrollment with a request JWS (typ dba-enroll+jwt) signed by the new device key. Returns the approval URL and a poll URL. Free; nothing is stored.</p>
+<dl class="docs-facts"><dt>Access</dt><dd>Public: no sign-in.</dd><dt>Price</dt><dd>Free</dd><dt>ID</dt><dd><code>post_api_v1_enrollments</code></dd></dl>
+<h3>Request body</h3><pre data-language="json"><code>{
+ &quot;type&quot;: &quot;object&quot;,
+ &quot;required&quot;: [
+  &quot;request&quot;
+ ],
+ &quot;properties&quot;: {
+  &quot;request&quot;: {
+   &quot;type&quot;: &quot;string&quot;,
+   &quot;description&quot;: &quot;JWS, header {typ:\&quot;dba-enroll+jwt\&quot;, alg:\&quot;ES256\&quot;, jwk}, payload {iat, aud[], grants[], manifest? (inline dba_app:1 object or requested_by + /.well-known/dba-app.json URL; supplies aud and grants), device{name,kind,key_protection}, lifetime_seconds?, return_origin?, requested_account? (broker link account; only that owner can approve), revocation_observers? (at most the requesting first-party job/webhook broker; notifications only, no added authority), requested_by? (the web page origin that asked through the embeddable frame; shown on the approval page), attestation?{format:\&quot;android-key\&quot;, challenge, x5c[] (base64 DER, leaf first)} or {format:\&quot;apple-appattest\&quot;, challenge, app_id:\&quot;TEAMID.bundle.id\&quot;, key_id (base64), object (base64 attestation object; clientDataHash = SHA-256(\&quot;&lt;challenge&gt;.&lt;JWK thumbprint&gt;\&quot;))}}.&quot;
+  }
+ }
+}</code></pre>
+<h3>Errors</h3>
+<p>HTTP 400, 402, 403, 404, 409, 429, 503, each with a JSON body <code>{ error, code }</code>.</p>
+<h3>Examples using this</h3>
+<p class="muted">None yet.</p>
+<p><a class="button secondary small" href="/tools/explorer.html#POST/api/v1/enrollments">Try it</a></p>
+</section>
+<section class="docs-op" id="post_api_v1_enrollments_describe" data-op="dba:op/post_api_v1_enrollments_describe">
+<h2><span class="docs-method docs-method-post">POST</span> <code>/api/v1/enrollments/describe</code></h2>
+<p>Describe a pending enrollment ticket for the approval page. Free.</p>
+<dl class="docs-facts"><dt>Access</dt><dd>Public: no sign-in.</dd><dt>Price</dt><dd>Free</dd><dt>ID</dt><dd><code>post_api_v1_enrollments_describe</code></dd></dl>
+<h3>Request body</h3><pre data-language="json"><code>{
+ &quot;type&quot;: &quot;object&quot;,
+ &quot;required&quot;: [
+  &quot;request&quot;
+ ],
+ &quot;properties&quot;: {
+  &quot;request&quot;: {
+   &quot;type&quot;: &quot;string&quot;,
+   &quot;description&quot;: &quot;The enr_… ticket from the approval URL fragment.&quot;
+  }
+ }
+}</code></pre>
+<h3>Errors</h3>
+<p>HTTP 400, 402, 403, 404, 409, 429, 503, each with a JSON body <code>{ error, code }</code>.</p>
+<h3>Examples using this</h3>
+<p class="muted">None yet.</p>
+<p><a class="button secondary small" href="/tools/explorer.html#POST/api/v1/enrollments/describe">Try it</a></p>
+</section>
+<section class="docs-op" id="post_api_v1_enrollments_attestation_challenge" data-op="dba:op/post_api_v1_enrollments_attestation_challenge">
+<h2><span class="docs-method docs-method-post">POST</span> <code>/api/v1/enrollments/attestation-challenge</code></h2>
+<p>A challenge for key attestation, valid 10 minutes. Android: generate the key with setAttestationChallenge(challenge as ASCII bytes), then add attestation {format:&quot;android-key&quot;, challenge, x5c[]} to the enrollment request. iOS: attestKey with clientDataHash SHA-256(&quot;&lt;challenge&gt;.&lt;JWK thumbprint of the enrolled key&gt;&quot;) and add {format:&quot;apple-appattest&quot;, challenge, app_id, key_id, object}. TPM 2.0 (Windows): TPM2_Certify the TPM-resident P-256 key with the AIK and qualifyingData SHA-256(&quot;&lt;challenge&gt;.&lt;JWK thumbprint&gt;&quot;), and add {format:&quot;tpm&quot;, challenge, alg, x5c[], sig, cert_info, pub_area}. TPM 2.0 without a Microsoft AIK certificate (Linux): see POST /api/v1/enrollments/tpm-activation. Free; stateless.</p>
+<dl class="docs-facts"><dt>Access</dt><dd>Public: no sign-in.</dd><dt>Price</dt><dd>Free</dd><dt>ID</dt><dd><code>post_api_v1_enrollments_attestation_challenge</code></dd></dl>
+<h3>Errors</h3>
+<p>HTTP 400, 402, 403, 404, 409, 429, 503, each with a JSON body <code>{ error, code }</code>.</p>
+<h3>Examples using this</h3>
+<p class="muted">None yet.</p>
+<p><a class="button secondary small" href="/tools/explorer.html#POST/api/v1/enrollments/attestation-challenge">Try it</a></p>
+</section>
+<section class="docs-op" id="post_api_v1_enrollments_tpm_activation" data-op="dba:op/post_api_v1_enrollments_tpm_activation">
+<h2><span class="docs-method docs-method-post">POST</span> <code>/api/v1/enrollments/tpm-activation</code></h2>
+<p>TPM 2.0 attestation by EK credential activation, step 1, for TPMs whose attestation key (AK) has no Microsoft certificate. Send {challenge, ek_certificate (the TPM&#39;s RSA-2048 EK certificate, DER base64; NV index 0x01c00002), ek_chain[] (optional CA certificates up to the manufacturer&#39;s), ak_pub_area (the restricted signing AK, TPM2B_PUBLIC or TPMT_PUBLIC), pub_area (the TPM-resident P-256 device key), cert_info (TPMS_ATTEST from TPM2_Certify of the device key by the AK), sig (TPMT_SIGNATURE)}. Answers a secret wrapped for that TPM (id_object, encrypted_secret, and credential_blob in tpm2_activatecredential&#39;s file format) and an activation token valid 10 minutes. Unwrap with TPM2_ActivateCredential and add attestation {format:&quot;tpm-ek&quot;, challenge, activation, secret (base64)} to the enrollment request. Free; stateless.</p>
+<dl class="docs-facts"><dt>Access</dt><dd>Public: no sign-in.</dd><dt>Price</dt><dd>Free</dd><dt>ID</dt><dd><code>post_api_v1_enrollments_tpm_activation</code></dd></dl>
+<h3>Errors</h3>
+<p>HTTP 400, 402, 403, 404, 409, 429, 503, each with a JSON body <code>{ error, code }</code>.</p>
+<h3>Examples using this</h3>
+<p class="muted">None yet.</p>
+<p><a class="button secondary small" href="/tools/explorer.html#POST/api/v1/enrollments/tpm-activation">Try it</a></p>
+</section>
+<section class="docs-op" id="get_api_v1_enrollments_id" data-op="dba:op/get_api_v1_enrollments_id">
+<h2><span class="docs-method docs-method-get">GET</span> <code>/api/v1/enrollments/{id}</code></h2>
+<p>Poll an enrollment until it is approved, denied or expired.</p>
+<dl class="docs-facts"><dt>Access</dt><dd>Public: no sign-in.</dd><dt>Price</dt><dd>Free</dd><dt>ID</dt><dd><code>get_api_v1_enrollments_id</code></dd></dl>
+<h3>Parameters</h3><table><thead><tr><th>Name</th><th>In</th><th>Required</th><th>Description</th></tr></thead><tbody>
+<tr><td><code>id</code></td><td>path</td><td>yes</td><td>string</td></tr>
+<tr><td><code>poll_token</code></td><td>query</td><td>yes</td><td>string</td></tr>
+</tbody></table>
+<h3>Errors</h3>
+<p>HTTP 400, 402, 403, 404, 409, 429, 503, each with a JSON body <code>{ error, code }</code>.</p>
+<h3>Examples using this</h3>
+<p class="muted">None yet.</p>
+<p><a class="button secondary small" href="/tools/explorer.html#GET/api/v1/enrollments/{id}">Try it</a></p>
+</section>
+<section class="docs-op" id="post_api_v1_enrollments_approve" data-op="dba:op/post_api_v1_enrollments_approve">
+<h2><span class="docs-method docs-method-post">POST</span> <code>/api/v1/enrollments/approve</code></h2>
+<p>Approve an enrollment (optionally narrowing grants) and issue the credential. Charges the issue price.</p>
+<dl class="docs-facts"><dt>Access</dt><dd>Dashboard session or the dashboard device only; API keys are refused.</dd><dt>Price</dt><dd><a href="/docs/api/prices.html#issue">89 µ$</a> (<code>issue</code>); <code>?dry_run=1</code> quotes it free</dd><dt>ID</dt><dd><code>post_api_v1_enrollments_approve</code></dd></dl>
+<h3>Parameters</h3><table><thead><tr><th>Name</th><th>In</th><th>Required</th><th>Description</th></tr></thead><tbody>
+<tr><td><code>dry_run</code></td><td>query</td><td>no</td><td>1: only quote the price (the operation&#39;s x-billable op) and, for callers with account:read, the balance and whether it suffices. Nothing else happens.</td></tr>
+</tbody></table>
+<h3>Request body</h3><pre data-language="json"><code>{
+ &quot;type&quot;: &quot;object&quot;,
+ &quot;required&quot;: [
+  &quot;request&quot;
+ ],
+ &quot;properties&quot;: {
+  &quot;budget_usd_per_month&quot;: {
+   &quot;type&quot;: &quot;number&quot;,
+   &quot;minimum&quot;: 0
+  },
+  &quot;app_budget_action&quot;: {
+   &quot;enum&quot;: [
+    &quot;revoke&quot;,
+    &quot;unconfirm&quot;
+   ]
+  },
+  &quot;app_budget_interval_seconds&quot;: {
+   &quot;enum&quot;: [
+    3600,
+    86400
+   ]
+  },
+  &quot;request&quot;: {
+   &quot;type&quot;: &quot;string&quot;
+  },
+  &quot;device_name&quot;: {
+   &quot;type&quot;: &quot;string&quot;
+  },
+  &quot;aud&quot;: {
+   &quot;type&quot;: &quot;array&quot;,
+   &quot;items&quot;: {
+    &quot;type&quot;: &quot;string&quot;
+   }
+  },
+  &quot;grants&quot;: {
+   &quot;type&quot;: &quot;array&quot;,
+   &quot;items&quot;: {
+    &quot;type&quot;: &quot;object&quot;,
+    &quot;required&quot;: [
+     &quot;actions&quot;
+    ],
+    &quot;additionalProperties&quot;: false,
+    &quot;description&quot;: &quot;See spec/evaluation.md.&quot;,
+    &quot;properties&quot;: {
+     &quot;actions&quot;: {
+      &quot;type&quot;: &quot;array&quot;,
+      &quot;items&quot;: {
+       &quot;type&quot;: &quot;string&quot;,
+       &quot;pattern&quot;: &quot;^[a-z0-9-]{1,32}(:[a-z0-9_.-]{1,64})*:([a-z0-9_.-]{1,64}|\\*)$&quot;
+      }
+     },
+     &quot;resources&quot;: {
+      &quot;type&quot;: &quot;array&quot;,
+      &quot;items&quot;: {
+       &quot;type&quot;: &quot;string&quot;
+      }
+     },
+     &quot;when&quot;: {
+      &quot;type&quot;: &quot;object&quot;,
+      &quot;properties&quot;: {
+       &quot;tz&quot;: {
+        &quot;type&quot;: &quot;string&quot;
+       },
+       &quot;windows&quot;: {
+        &quot;type&quot;: &quot;array&quot;,
+        &quot;items&quot;: {
+         &quot;type&quot;: &quot;object&quot;,
+         &quot;properties&quot;: {
+          &quot;days&quot;: {
+           &quot;type&quot;: &quot;array&quot;,
+           &quot;items&quot;: {
+            &quot;enum&quot;: [
+             &quot;sun&quot;,
+             &quot;mon&quot;,
+             &quot;tue&quot;,
+             &quot;wed&quot;,
+             &quot;thu&quot;,
+             &quot;fri&quot;,
+             &quot;sat&quot;
+            ]
+           }
+          },
+          &quot;from&quot;: {
+           &quot;type&quot;: &quot;string&quot;
+          },
+          &quot;to&quot;: {
+           &quot;type&quot;: &quot;string&quot;
+          }
+         }
+        }
+       },
+       &quot;not_before&quot;: {
+        &quot;type&quot;: &quot;integer&quot;
+       },
+       &quot;not_after&quot;: {
+        &quot;type&quot;: &quot;integer&quot;
+       }
+      }
+     },
+     &quot;where&quot;: {
+      &quot;type&quot;: &quot;object&quot;,
+      &quot;properties&quot;: {
+       &quot;source&quot;: {
+        &quot;enum&quot;: [
+         &quot;network&quot;,
+         &quot;device&quot;,
+         &quot;both&quot;
+        ]
+       },
+       &quot;countries&quot;: {
+        &quot;type&quot;: &quot;array&quot;,
+        &quot;items&quot;: {
+         &quot;type&quot;: &quot;string&quot;
+        }
+       },
+       &quot;regions&quot;: {
+        &quot;type&quot;: &quot;array&quot;,
+        &quot;items&quot;: {
+         &quot;type&quot;: &quot;string&quot;
+        }
+       },
+       &quot;areas&quot;: {
+        &quot;type&quot;: &quot;array&quot;,
+        &quot;items&quot;: {
+         &quot;type&quot;: &quot;object&quot;,
+         &quot;properties&quot;: {
+          &quot;lat&quot;: {
+           &quot;type&quot;: &quot;number&quot;
+          },
+          &quot;lon&quot;: {
+           &quot;type&quot;: &quot;number&quot;
+          },
+          &quot;radius_m&quot;: {
+           &quot;type&quot;: &quot;number&quot;
+          }
+         }
+        }
+       },
+       &quot;networks&quot;: {
+        &quot;type&quot;: &quot;array&quot;,
+        &quot;items&quot;: {
+         &quot;type&quot;: &quot;string&quot;
+        }
+       }
+      }
+     },
+     &quot;limits&quot;: {
+      &quot;type&quot;: &quot;object&quot;,
+      &quot;properties&quot;: {
+       &quot;uses&quot;: {
+        &quot;type&quot;: &quot;object&quot;,
+        &quot;properties&quot;: {
+         &quot;count&quot;: {
+          &quot;type&quot;: &quot;integer&quot;
+         },
+         &quot;per&quot;: {
+          &quot;enum&quot;: [
+           &quot;minute&quot;,
+           &quot;hour&quot;,
+           &quot;day&quot;,
+           &quot;month&quot;,
+           &quot;total&quot;
+          ]
+         }
+        }
+       },
+       &quot;spend_usd_per_month&quot;: {
+        &quot;type&quot;: &quot;number&quot;
+       }
+      }
+     },
+     &quot;require&quot;: {
+      &quot;type&quot;: &quot;object&quot;,
+      &quot;properties&quot;: {
+       &quot;online&quot;: {
+        &quot;type&quot;: &quot;boolean&quot;
+       },
+       &quot;step_up&quot;: {
+        &quot;type&quot;: &quot;boolean&quot;
+       }
+      }
+     }
+    }
+   }
+  },
+  &quot;lifetime_seconds&quot;: {
+   &quot;type&quot;: &quot;integer&quot;
+  }
+ }
+}</code></pre>
+<h3>Errors</h3>
+<p>HTTP 400, 401, 402, 403, 404, 409, 429, 503, each with a JSON body <code>{ error, code }</code>.</p>
+<h3>Examples using this</h3>
+<p class="muted">None yet.</p>
+<p><a class="button secondary small" href="/tools/explorer.html#POST/api/v1/enrollments/approve">Try it</a></p>
+</section>
+<section class="docs-op" id="post_api_v1_enrollments_deny" data-op="dba:op/post_api_v1_enrollments_deny">
+<h2><span class="docs-method docs-method-post">POST</span> <code>/api/v1/enrollments/deny</code></h2>
+<p>Deny an enrollment.</p>
+<dl class="docs-facts"><dt>Access</dt><dd>Dashboard session or the dashboard device only; API keys are refused.</dd><dt>Price</dt><dd>Free</dd><dt>ID</dt><dd><code>post_api_v1_enrollments_deny</code></dd></dl>
+<h3>Request body</h3><pre data-language="json"><code>{
+ &quot;type&quot;: &quot;object&quot;,
+ &quot;required&quot;: [
+  &quot;request&quot;
+ ],
+ &quot;properties&quot;: {
+  &quot;request&quot;: {
+   &quot;type&quot;: &quot;string&quot;
+  }
+ }
+}</code></pre>
+<h3>Errors</h3>
+<p>HTTP 400, 401, 402, 403, 404, 409, 429, 503, each with a JSON body <code>{ error, code }</code>.</p>
+<h3>Examples using this</h3>
+<p class="muted">None yet.</p>
+<p><a class="button secondary small" href="/tools/explorer.html#POST/api/v1/enrollments/deny">Try it</a></p>
+</section>
+<section class="docs-op" id="post_api_v1_enrollments_redeem" data-op="dba:op/post_api_v1_enrollments_redeem">
+<h2><span class="docs-method docs-method-post">POST</span> <code>/api/v1/enrollments/redeem</code></h2>
+<p>Enroll with an enrollment token instead of a per-device approval: body {request (the dba-enroll+jwt; aud and grants may be left out or narrow the token&#39;s), enrollment_token}. Charges the issue price to the token&#39;s account.</p>
+<dl class="docs-facts"><dt>Access</dt><dd>Public: no sign-in.</dd><dt>Price</dt><dd><a href="/docs/api/prices.html#issue">89 µ$</a> (<code>issue</code>); <code>?dry_run=1</code> quotes it free</dd><dt>ID</dt><dd><code>post_api_v1_enrollments_redeem</code></dd></dl>
+<h3>Parameters</h3><table><thead><tr><th>Name</th><th>In</th><th>Required</th><th>Description</th></tr></thead><tbody>
+<tr><td><code>dry_run</code></td><td>query</td><td>no</td><td>1: only quote the price (the operation&#39;s x-billable op) and, for callers with account:read, the balance and whether it suffices. Nothing else happens.</td></tr>
+</tbody></table>
+<h3>Request body</h3><pre data-language="json"><code>{
+ &quot;type&quot;: &quot;object&quot;,
+ &quot;required&quot;: [
+  &quot;request&quot;,
+  &quot;enrollment_token&quot;
+ ],
+ &quot;properties&quot;: {
+  &quot;request&quot;: {
+   &quot;type&quot;: &quot;string&quot;,
+   &quot;description&quot;: &quot;Compact JWS (ES256).&quot;
+  },
+  &quot;enrollment_token&quot;: {
+   &quot;type&quot;: &quot;string&quot;,
+   &quot;description&quot;: &quot;dbae_… token from POST /api/v1/enrollment-tokens.&quot;
+  }
+ }
+}</code></pre>
+<h3>Errors</h3>
+<p>HTTP 400, 402, 403, 404, 409, 429, 503, each with a JSON body <code>{ error, code }</code>.</p>
+<h3>Examples using this</h3>
+<p class="muted">None yet.</p>
+<p><a class="button secondary small" href="/tools/explorer.html#POST/api/v1/enrollments/redeem">Try it</a></p>
+</section>
+<section class="docs-op" id="get_api_v1_enrollment_tokens" data-op="dba:op/get_api_v1_enrollment_tokens">
+<h2><span class="docs-method docs-method-get">GET</span> <code>/api/v1/enrollment-tokens</code></h2>
+<p>Enrollment tokens (dbae_…): a pre-approved template (aud, grants, lifetime_seconds) for up to max_uses devices (1–10000) until expires_in_days (default 7, ≤ 90). The secret is shown once. Not available to delegating devices.</p>
+<p>Requires scope <code>credentials:issue</code> (API key), a signed-in session, or a device credential with <code>dba:credentials:issue</code>.</p>
+<dl class="docs-facts"><dt>Access</dt><dd>Scope credentials:issue (API key), a session, or a device credential with dba:credentials:issue.</dd><dt>Price</dt><dd>Free</dd><dt>ID</dt><dd><code>get_api_v1_enrollment_tokens</code></dd></dl>
+<h3>Errors</h3>
+<p>HTTP 400, 401, 402, 403, 404, 409, 429, 503, each with a JSON body <code>{ error, code }</code>.</p>
+<h3>Examples using this</h3>
+<p class="muted">None yet.</p>
+<p><a class="button secondary small" href="/tools/explorer.html#GET/api/v1/enrollment-tokens">Try it</a></p>
+</section>
+<section class="docs-op" id="post_api_v1_enrollment_tokens" data-op="dba:op/post_api_v1_enrollment_tokens">
+<h2><span class="docs-method docs-method-post">POST</span> <code>/api/v1/enrollment-tokens</code></h2>
+<p>Enrollment tokens (dbae_…): a pre-approved template (aud, grants, lifetime_seconds) for up to max_uses devices (1–10000) until expires_in_days (default 7, ≤ 90). The secret is shown once. Not available to delegating devices.</p>
+<p>Requires scope <code>credentials:issue</code> (API key), a signed-in session, or a device credential with <code>dba:credentials:issue</code>.</p>
+<dl class="docs-facts"><dt>Access</dt><dd>Scope credentials:issue (API key), a session, or a device credential with dba:credentials:issue.</dd><dt>Price</dt><dd>Free</dd><dt>ID</dt><dd><code>post_api_v1_enrollment_tokens</code></dd></dl>
+<h3>Request body</h3><pre data-language="json"><code>{
+ &quot;type&quot;: &quot;object&quot;,
+ &quot;required&quot;: [
+  &quot;aud&quot;,
+  &quot;grants&quot;
+ ],
+ &quot;properties&quot;: {
+  &quot;name&quot;: {
+   &quot;type&quot;: &quot;string&quot;
+  },
+  &quot;aud&quot;: {
+   &quot;type&quot;: &quot;array&quot;,
+   &quot;items&quot;: {
+    &quot;type&quot;: &quot;string&quot;
+   }
+  },
+  &quot;grants&quot;: {
+   &quot;type&quot;: &quot;array&quot;,
+   &quot;items&quot;: {
+    &quot;type&quot;: &quot;object&quot;,
+    &quot;required&quot;: [
+     &quot;actions&quot;
+    ],
+    &quot;additionalProperties&quot;: false,
+    &quot;description&quot;: &quot;See spec/evaluation.md.&quot;,
+    &quot;properties&quot;: {
+     &quot;actions&quot;: {
+      &quot;type&quot;: &quot;array&quot;,
+      &quot;items&quot;: {
+       &quot;type&quot;: &quot;string&quot;,
+       &quot;pattern&quot;: &quot;^[a-z0-9-]{1,32}(:[a-z0-9_.-]{1,64})*:([a-z0-9_.-]{1,64}|\\*)$&quot;
+      }
+     },
+     &quot;resources&quot;: {
+      &quot;type&quot;: &quot;array&quot;,
+      &quot;items&quot;: {
+       &quot;type&quot;: &quot;string&quot;
+      }
+     },
+     &quot;when&quot;: {
+      &quot;type&quot;: &quot;object&quot;,
+      &quot;properties&quot;: {
+       &quot;tz&quot;: {
+        &quot;type&quot;: &quot;string&quot;
+       },
+       &quot;windows&quot;: {
+        &quot;type&quot;: &quot;array&quot;,
+        &quot;items&quot;: {
+         &quot;type&quot;: &quot;object&quot;,
+         &quot;properties&quot;: {
+          &quot;days&quot;: {
+           &quot;type&quot;: &quot;array&quot;,
+           &quot;items&quot;: {
+            &quot;enum&quot;: [
+             &quot;sun&quot;,
+             &quot;mon&quot;,
+             &quot;tue&quot;,
+             &quot;wed&quot;,
+             &quot;thu&quot;,
+             &quot;fri&quot;,
+             &quot;sat&quot;
+            ]
+           }
+          },
+          &quot;from&quot;: {
+           &quot;type&quot;: &quot;string&quot;
+          },
+          &quot;to&quot;: {
+           &quot;type&quot;: &quot;string&quot;
+          }
+         }
+        }
+       },
+       &quot;not_before&quot;: {
+        &quot;type&quot;: &quot;integer&quot;
+       },
+       &quot;not_after&quot;: {
+        &quot;type&quot;: &quot;integer&quot;
+       }
+      }
+     },
+     &quot;where&quot;: {
+      &quot;type&quot;: &quot;object&quot;,
+      &quot;properties&quot;: {
+       &quot;source&quot;: {
+        &quot;enum&quot;: [
+         &quot;network&quot;,
+         &quot;device&quot;,
+         &quot;both&quot;
+        ]
+       },
+       &quot;countries&quot;: {
+        &quot;type&quot;: &quot;array&quot;,
+        &quot;items&quot;: {
+         &quot;type&quot;: &quot;string&quot;
+        }
+       },
+       &quot;regions&quot;: {
+        &quot;type&quot;: &quot;array&quot;,
+        &quot;items&quot;: {
+         &quot;type&quot;: &quot;string&quot;
+        }
+       },
+       &quot;areas&quot;: {
+        &quot;type&quot;: &quot;array&quot;,
+        &quot;items&quot;: {
+         &quot;type&quot;: &quot;object&quot;,
+         &quot;properties&quot;: {
+          &quot;lat&quot;: {
+           &quot;type&quot;: &quot;number&quot;
+          },
+          &quot;lon&quot;: {
+           &quot;type&quot;: &quot;number&quot;
+          },
+          &quot;radius_m&quot;: {
+           &quot;type&quot;: &quot;number&quot;
+          }
+         }
+        }
+       },
+       &quot;networks&quot;: {
+        &quot;type&quot;: &quot;array&quot;,
+        &quot;items&quot;: {
+         &quot;type&quot;: &quot;string&quot;
+        }
+       }
+      }
+     },
+     &quot;limits&quot;: {
+      &quot;type&quot;: &quot;object&quot;,
+      &quot;properties&quot;: {
+       &quot;uses&quot;: {
+        &quot;type&quot;: &quot;object&quot;,
+        &quot;properties&quot;: {
+         &quot;count&quot;: {
+          &quot;type&quot;: &quot;integer&quot;
+         },
+         &quot;per&quot;: {
+          &quot;enum&quot;: [
+           &quot;minute&quot;,
+           &quot;hour&quot;,
+           &quot;day&quot;,
+           &quot;month&quot;,
+           &quot;total&quot;
+          ]
+         }
+        }
+       },
+       &quot;spend_usd_per_month&quot;: {
+        &quot;type&quot;: &quot;number&quot;
+       }
+      }
+     },
+     &quot;require&quot;: {
+      &quot;type&quot;: &quot;object&quot;,
+      &quot;properties&quot;: {
+       &quot;online&quot;: {
+        &quot;type&quot;: &quot;boolean&quot;
+       },
+       &quot;step_up&quot;: {
+        &quot;type&quot;: &quot;boolean&quot;
+       }
+      }
+     }
+    }
+   }
+  },
+  &quot;lifetime_seconds&quot;: {
+   &quot;type&quot;: &quot;integer&quot;
+  },
+  &quot;max_uses&quot;: {
+   &quot;type&quot;: &quot;integer&quot;,
+   &quot;minimum&quot;: 1,
+   &quot;maximum&quot;: 10000
+  },
+  &quot;expires_in_days&quot;: {
+   &quot;type&quot;: &quot;number&quot;,
+   &quot;exclusiveMinimum&quot;: 0,
+   &quot;maximum&quot;: 90
+  }
+ }
+}</code></pre>
+<h3>Errors</h3>
+<p>HTTP 400, 401, 402, 403, 404, 409, 429, 503, each with a JSON body <code>{ error, code }</code>.</p>
+<h3>Examples using this</h3>
+<p class="muted">None yet.</p>
+<p><a class="button secondary small" href="/tools/explorer.html#POST/api/v1/enrollment-tokens">Try it</a></p>
+</section>
+<section class="docs-op" id="delete_api_v1_enrollment_tokens_id" data-op="dba:op/delete_api_v1_enrollment_tokens_id">
+<h2><span class="docs-method docs-method-delete">DELETE</span> <code>/api/v1/enrollment-tokens/{id}</code></h2>
+<p>Enrollment tokens (dbae_…): a pre-approved template (aud, grants, lifetime_seconds) for up to max_uses devices (1–10000) until expires_in_days (default 7, ≤ 90). The secret is shown once. Not available to delegating devices.</p>
+<p>Requires scope <code>credentials:issue</code> (API key), a signed-in session, or a device credential with <code>dba:credentials:issue</code>.</p>
+<dl class="docs-facts"><dt>Access</dt><dd>Scope credentials:issue (API key), a session, or a device credential with dba:credentials:issue.</dd><dt>Price</dt><dd>Free</dd><dt>ID</dt><dd><code>delete_api_v1_enrollment_tokens_id</code></dd></dl>
+<h3>Parameters</h3><table><thead><tr><th>Name</th><th>In</th><th>Required</th><th>Description</th></tr></thead><tbody>
+<tr><td><code>id</code></td><td>path</td><td>yes</td><td>string</td></tr>
+</tbody></table>
+<h3>Errors</h3>
+<p>HTTP 400, 401, 402, 403, 404, 409, 429, 503, each with a JSON body <code>{ error, code }</code>.</p>
+<h3>Examples using this</h3>
+<p class="muted">None yet.</p>
+<p><a class="button secondary small" href="/tools/explorer.html#DELETE/api/v1/enrollment-tokens/{id}">Try it</a></p>
+</section>
+</main>
+<footer class="site-footer"><div class="bar"><span>devicebasedauth.org</span><a href="/docs/">Docs</a><a href="/tools/">Developer tools</a><a href="/pricing.html">Pricing</a><a href="/app.html">Dashboard</a><a href="/openapi.json">OpenAPI</a><a href="/llms.txt">llms.txt</a><a href="/terms.html">Terms</a><a href="/privacy.html">Privacy</a><a href="/sitemap.html">Site map</a><a href="https://github.com/curtcox/device-based-auth">Source</a></div></footer>
+</body>
+</html>

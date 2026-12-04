@@ -1,0 +1,29 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>MCP gateway — devicebasedauth.org</title>
+<meta name="description" content="The gateway (/mcp/all) is one MCP server that exposes the tools of all four sites under one credential, quoting billable tools first.">
+<meta name="dba-docs-id" content="dba:concept/gateway">
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="/css/site.css">
+<link rel="stylesheet" href="/docs-kit/kit.css">
+<script type="module" src="/js/docs.js"></script>
+</head>
+<body>
+<a class="skip-link" href="#main">Skip to content</a>
+<header class="site-header"><div class="bar"><a class="brand" href="/"><img src="/favicon.svg" alt="" width="26" height="26">devicebasedauth.org</a><nav class="site-nav" aria-label="Site"><a href="/docs/" aria-current="page">Docs</a><a href="/tools/">Tools</a><a href="/pricing.html">Pricing</a><a class="button small" href="/app.html">Dashboard</a></nav></div></header>
+<main id="main" class="docs-kit docs-concept" data-path="/docs/concepts/gateway.html">
+<p class="docs-crumbs"><a href="/docs/">Docs</a> › <a href="/docs/api/">API reference</a> · <a href="/docs/concepts/">Concepts</a> · <a href="/docs/examples/">Examples</a></p>
+<h1>MCP gateway</h1>
+<p class="lead">The gateway (/mcp/all) is one MCP server that exposes the tools of all four sites under one credential, quoting billable tools first.</p>
+<p>Agents connect once and see the tools each site&#39;s catalog allows them. Billable tools can be quoted with the dry-run convention before running.</p>
+<h2>Uses</h2><ul><li><a href="/docs/api/mcp.html#post_mcp_all" data-ref="dba:op/post_mcp_all">POST /mcp/all</a> — The gateway connector (VX8, OA4): one Streamable HTTP MCP endpoint for hashbin, cronly and subetha.</li><li><a href="/docs/api/providers.html#get_api_v1_gateway_policy" data-ref="dba:op/get_api_v1_gateway_policy">GET /api/v1/gateway/policy</a> — Recommended permission policy for the gateway&#39;s tools, from their annotations: host=managed-agents (always_allow/auto/always_ask per tool), responses (require_approval), codex (enabled_tools), foundry (allowed_tools + require_approval) or adk (tool_filter + write/destructive lists).</li></ul>
+<h2>See also</h2><ul><li><a href="/docs/concepts/agent-key.html" data-ref="dba:concept/agent-key">Agent key</a> — An agent key gives a hosted agent a capped, 30-day credential for the gateway only, revocable from the dashboard or CLI.</li></ul>
+<h2>Examples using this</h2><p class="muted">None yet.</p>
+<h2>Used by</h2><ul><li><a href="/docs/agents.html" data-ref="dba:guide/agents">Hosted agents</a> — Give hosted agents narrow, capped, revocable access to the four sites.</li></ul>
+</main>
+<footer class="site-footer"><div class="bar"><span>devicebasedauth.org</span><a href="/docs/">Docs</a><a href="/tools/">Developer tools</a><a href="/pricing.html">Pricing</a><a href="/app.html">Dashboard</a><a href="/openapi.json">OpenAPI</a><a href="/llms.txt">llms.txt</a><a href="/terms.html">Terms</a><a href="/privacy.html">Privacy</a><a href="/sitemap.html">Site map</a><a href="https://github.com/curtcox/device-based-auth">Source</a></div></footer>
+</body>
+</html>

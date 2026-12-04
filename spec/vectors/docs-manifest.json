@@ -1,0 +1,33 @@
+{
+  "description": "dba-docs/1 manifests (spec/docs-manifest.md). Every valid manifest must pass both the kit's manifestProblems() and the JSON Schema; every invalid one must fail both, with the kit naming the problem given.",
+  "valid": [
+    { "name": "minimal", "manifest": { "format": "dba-docs/1", "site": "dba", "origin": "https://devicebasedauth.org", "entries": [] } },
+    { "name": "sharded", "manifest": { "format": "dba-docs/1", "site": "hashbin", "origin": "https://hashbin.org", "shards": ["/docs/manifest-operation.json", "/docs/manifest-concept.json"] } },
+    { "name": "every kind", "manifest": { "format": "dba-docs/1", "site": "dba", "origin": "https://devicebasedauth.org", "entries": [
+      { "id": "dba:concept/grant", "kind": "concept", "site": "dba", "title": "Grant", "summary": "One rule in a credential.", "url": "/docs/concepts/grant.html", "status": "stable", "links": { "see_also": ["dba:concept/action", "hashbin:concept/alias"] } },
+      { "id": "dba:op/get_api_v1_whoami", "kind": "operation", "site": "dba", "title": "GET /api/v1/whoami", "summary": "Describe the calling credential.", "url": "/docs/api/credentials.html#get_api_v1_whoami", "status": "stable", "method": "GET", "path": "/api/v1/whoami", "access": "authenticated", "billable": null, "facets": { "runnable": true } },
+      { "id": "dba:error/insufficient_balance", "kind": "error", "site": "dba", "title": "insufficient_balance", "summary": "The account cannot pay.", "url": "/docs/api/errors.html#insufficient_balance", "status": "stable", "http_status": 402 },
+      { "id": "dba:price/issue", "kind": "price", "site": "dba", "title": "Issue a credential", "summary": "Issuing one credential.", "url": "/docs/api/prices.html#issue", "status": "stable", "microdollars": 89 },
+      { "id": "dba:tool/whoami", "kind": "tool", "site": "dba", "title": "Who am I", "summary": "Describe the credential.", "url": "/docs/api/tools.html#whoami", "status": "stable" },
+      { "id": "dba:cli/enroll", "kind": "cli", "site": "dba", "title": "dba enroll", "summary": "Enroll this machine.", "url": "/docs/api/cli.html#enroll", "status": "stable" },
+      { "id": "dba:guide/joined", "kind": "guide", "site": "dba", "title": "Joined accounts", "summary": "Balances across the four sites.", "url": "/docs/joined.html", "status": "stable" },
+      { "id": "dba:example/whoami", "kind": "example", "site": "dba", "title": "Who am I", "summary": "Call whoami.", "url": "/docs/examples/whoami.html", "status": "beta", "links": { "uses": ["dba:op/get_api_v1_whoami"] }, "facets": { "languages": ["javascript"], "runnable": true, "vendors": [] } },
+      { "id": "x:example/one-credential-three-sites", "kind": "example", "site": "x", "title": "One credential, three sites", "summary": "An app manifest.", "url": "/docs/examples/one-credential-three-sites.html", "status": "not_live" },
+      { "id": "vendor:github", "kind": "vendor", "site": "vendor", "title": "GitHub", "summary": "Actions and the GitHub app.", "url": "https://devicebasedauth.org/docs/api/vendors.html#github", "status": "stable" }
+    ] } }
+  ],
+  "invalid": [
+    { "name": "wrong format", "problem": "format must be dba-docs/1", "manifest": { "format": "dba-docs/2", "site": "dba", "origin": "https://devicebasedauth.org", "entries": [] } },
+    { "name": "unknown site", "problem": "site must be one of", "manifest": { "format": "dba-docs/1", "site": "example", "origin": "https://example.com", "entries": [] } },
+    { "name": "origin with a path", "problem": "origin must be a scheme and host", "manifest": { "format": "dba-docs/1", "site": "dba", "origin": "https://devicebasedauth.org/docs", "entries": [] } },
+    { "name": "both shards and entries", "problem": "a sharded manifest lists shards, not entries", "manifest": { "format": "dba-docs/1", "site": "dba", "origin": "https://devicebasedauth.org", "shards": ["/docs/manifest-concept.json"], "entries": [] } },
+    { "name": "malformed id", "problem": "malformed id", "manifest": { "format": "dba-docs/1", "site": "dba", "origin": "https://devicebasedauth.org", "entries": [{ "id": "dba:widget/x", "kind": "concept", "site": "dba", "title": "X", "summary": "X.", "url": "/x", "status": "stable" }] } },
+    { "name": "x: id for a non-example", "problem": "malformed id", "manifest": { "format": "dba-docs/1", "site": "dba", "origin": "https://devicebasedauth.org", "entries": [{ "id": "x:concept/x", "kind": "concept", "site": "x", "title": "X", "summary": "X.", "url": "/x", "status": "stable" }] } },
+    { "name": "missing summary", "problem": "summary is required", "manifest": { "format": "dba-docs/1", "site": "dba", "origin": "https://devicebasedauth.org", "entries": [{ "id": "dba:concept/x", "kind": "concept", "site": "dba", "title": "X", "url": "/x", "status": "stable" }] } },
+    { "name": "bad status", "problem": "status must be one of", "manifest": { "format": "dba-docs/1", "site": "dba", "origin": "https://devicebasedauth.org", "entries": [{ "id": "dba:concept/x", "kind": "concept", "site": "dba", "title": "X", "summary": "X.", "url": "/x", "status": "draft" }] } },
+    { "name": "operation without a path", "problem": "path (string) is required", "manifest": { "format": "dba-docs/1", "site": "dba", "origin": "https://devicebasedauth.org", "entries": [{ "id": "dba:op/get_x", "kind": "operation", "site": "dba", "title": "GET /x", "summary": "X.", "url": "/x", "status": "stable", "method": "GET", "access": "public" }] } },
+    { "name": "error without a status", "problem": "http_status (number) is required", "manifest": { "format": "dba-docs/1", "site": "dba", "origin": "https://devicebasedauth.org", "entries": [{ "id": "dba:error/x_y", "kind": "error", "site": "dba", "title": "x_y", "summary": "X.", "url": "/x", "status": "stable" }] } },
+    { "name": "unknown link type", "problem": "unknown link type", "manifest": { "format": "dba-docs/1", "site": "dba", "origin": "https://devicebasedauth.org", "entries": [{ "id": "dba:concept/x", "kind": "concept", "site": "dba", "title": "X", "summary": "X.", "url": "/x", "status": "stable", "links": { "mentions": ["dba:concept/y"] } }] } },
+    { "name": "relative url", "problem": "url must be a path or an https URL", "manifest": { "format": "dba-docs/1", "site": "dba", "origin": "https://devicebasedauth.org", "entries": [{ "id": "dba:concept/x", "kind": "concept", "site": "dba", "title": "X", "summary": "X.", "url": "x.html", "status": "stable" }] } }
+  ]
+}

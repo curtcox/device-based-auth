@@ -1,0 +1,539 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Provider links and brokers (1 of 2) — API reference — devicebasedauth.org</title>
+<meta name="description" content="Vendor links, the model brokers, the gateway, agent keys and provenance.">
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="/css/site.css">
+<link rel="stylesheet" href="/docs-kit/kit.css">
+<script type="module" src="/js/docs.js"></script>
+</head>
+<body>
+<a class="skip-link" href="#main">Skip to content</a>
+<header class="site-header"><div class="bar"><a class="brand" href="/"><img src="/favicon.svg" alt="" width="26" height="26">devicebasedauth.org</a><nav class="site-nav" aria-label="Site"><a href="/docs/" aria-current="page">Docs</a><a href="/tools/">Tools</a><a href="/pricing.html">Pricing</a><a class="button small" href="/app.html">Dashboard</a></nav></div></header>
+<main id="main" class="docs-kit docs-reference" data-path="/docs/api/providers.html">
+<p class="docs-crumbs"><a href="/docs/">Docs</a> › <a href="/docs/api/">API reference</a> · <a href="/docs/concepts/">Concepts</a> · <a href="/docs/examples/">Examples</a></p>
+<h1>Provider links and brokers (1 of 2)</h1>
+<p class="lead">Vendor links, the model brokers, the gateway, agent keys and provenance.</p>
+<p>Parts: <strong>1</strong> <a href="providers-2.html">2</a></p>
+<nav class="docs-toc" aria-label="Operations"><ul><li><a href="#get_api_v1_providers"><code>GET /api/v1/providers</code></a></li><li><a href="#get_api_v1_links"><code>GET /api/v1/links</code></a></li><li><a href="#post_api_v1_links"><code>POST /api/v1/links</code></a></li><li><a href="#get_api_v1_links_id"><code>GET /api/v1/links/{id}</code></a></li><li><a href="#patch_api_v1_links_id"><code>PATCH /api/v1/links/{id}</code></a></li><li><a href="#delete_api_v1_links_id"><code>DELETE /api/v1/links/{id}</code></a></li><li><a href="#post_api_v1_links_id_verify"><code>POST /api/v1/links/{id}/verify</code></a></li><li><a href="#post_api_v1_links_id_token"><code>POST /api/v1/links/{id}/token</code></a></li><li><a href="#get_api_v1_gateway_policy"><code>GET /api/v1/gateway/policy</code></a></li><li><a href="#get_api_v1_agent_keys"><code>GET /api/v1/agent-keys</code></a></li><li><a href="#post_api_v1_agent_keys"><code>POST /api/v1/agent-keys</code></a></li><li><a href="#post_api_v1_agent_keys_cid_renew"><code>POST /api/v1/agent-keys/{cid}/renew</code></a></li><li><a href="#post_api_v1_agent_keys_exchange"><code>POST /api/v1/agent-keys/exchange</code></a></li><li><a href="#post_api_v1_claude_messages"><code>POST /api/v1/claude/messages</code></a></li><li><a href="#post_api_v1_openai_responses"><code>POST /api/v1/openai/responses</code></a></li><li><a href="#post_api_v1_openai_realtime_client_secrets"><code>POST /api/v1/openai/realtime/client_secrets</code></a></li><li><a href="#post_api_v1_openai_moderations"><code>POST /api/v1/openai/moderations</code></a></li><li><a href="#get_api_v1_openai_responses_id"><code>GET /api/v1/openai/responses/{id}</code></a></li><li><a href="#delete_api_v1_openai_responses_id"><code>DELETE /api/v1/openai/responses/{id}</code></a></li><li><a href="#post_api_v1_openai_responses_id_cancel"><code>POST /api/v1/openai/responses/{id}/cancel</code></a></li><li><a href="#post_api_v1_gemini_generate"><code>POST /api/v1/gemini/generate</code></a></li><li><a href="#get_api_v1_claude_usage"><code>GET /api/v1/claude/usage</code></a></li><li><a href="#get_api_v1_azure_usage"><code>GET /api/v1/azure/usage</code></a></li><li><a href="#post_api_v1_claude_sessions"><code>POST /api/v1/claude/sessions</code></a></li><li><a href="#get_api_v1_claude_sessions_id"><code>GET /api/v1/claude/sessions/{id}</code></a></li></ul></nav>
+<section class="docs-op" id="get_api_v1_providers" data-op="dba:op/get_api_v1_providers">
+<h2><span class="docs-method docs-method-get">GET</span> <code>/api/v1/providers</code></h2>
+<p>The provider registry (VX1): the vendors DBA integrates with, their first-party audiences and actions, model families, link and trust kinds, and the feature flags that hold back betas and unsettled prices.</p>
+<dl class="docs-facts"><dt>Access</dt><dd>Public: no sign-in.</dd><dt>Price</dt><dd>Free</dd><dt>ID</dt><dd><code>get_api_v1_providers</code></dd></dl>
+<h3>Errors</h3>
+<p>HTTP 400, 402, 403, 404, 409, 429, 503, each with a JSON body <code>{ error, code }</code>.</p>
+<h3>Examples using this</h3>
+<p class="muted">None yet.</p>
+<p><a class="button secondary small" href="/tools/explorer.html#GET/api/v1/providers">Try it</a></p>
+</section>
+<section class="docs-op" id="get_api_v1_links" data-op="dba:op/get_api_v1_links">
+<h2><span class="docs-method docs-method-get">GET</span> <code>/api/v1/links</code></h2>
+<p>Read provider links (VX2): Google, Azure, Anthropic or OpenAI, with setup { issuer, subject, audience, alg, snippets }, status, monthly_cap_microdollars and spend_month { month, microdollars, calls, link_token, broker_fee }. The spend is DBA token and broker fees this UTC month; vendor usage is separate. A healthy link shows at_limit when its remaining cap cannot cover a call; a new UTC month restores it automatically. limit_reason distinguishes dba_fee_cap from a recently reported vendor_429 (rate/quota refusal, no inferred bill). GET /links lists items; GET /links/{id} reads one.</p>
+<p>Requires scope <code>links:read</code> (API key), a signed-in session, or a device credential with <code>dba:links:read</code>.</p>
+<dl class="docs-facts"><dt>Access</dt><dd>Scope links:read (API key), a session, or a device credential with dba:links:read.</dd><dt>Price</dt><dd>Free</dd><dt>ID</dt><dd><code>get_api_v1_links</code></dd></dl>
+<h3>Errors</h3>
+<p>HTTP 400, 401, 402, 403, 404, 409, 429, 503, each with a JSON body <code>{ error, code }</code>.</p>
+<h3>Examples using this</h3>
+<p class="muted">None yet.</p>
+<p><a class="button secondary small" href="/tools/explorer.html#GET/api/v1/links">Try it</a></p>
+</section>
+<section class="docs-op" id="post_api_v1_links" data-op="dba:op/post_api_v1_links">
+<h2><span class="docs-method docs-method-post">POST</span> <code>/api/v1/links</code></h2>
+<p>Create a provider link: { provider: google|microsoft|anthropic|openai, name, kinds?, operations?, target, monthly_cap_microdollars? }. Your vendor trusts DBA&#39;s workload issuer for one exact subject; no stored vendor key. Returns setup snippets, then POST /links/{id}/verify. Needs recent sign-in; trust_change price. The optional cap is 1–1,000,000,000 microdollars of DBA token and broker fees each UTC month; absent/null: unlimited. Vendor usage is separate. Anthropic/OpenAI require their feature flags. D37-priced (503 prices_pending if d37_prices is off).</p>
+<p>Requires scope <code>links:write</code> (API key), a signed-in session, or a device credential with <code>dba:links:write</code>.</p>
+<dl class="docs-facts"><dt>Access</dt><dd>Scope links:write (API key), a session, or a device credential with dba:links:write.</dd><dt>Price</dt><dd><a href="/docs/api/prices.html#trust_change">100 µ$</a> (<code>trust_change</code>); <code>?dry_run=1</code> quotes it free</dd><dt>ID</dt><dd><code>post_api_v1_links</code></dd></dl>
+<h3>Parameters</h3><table><thead><tr><th>Name</th><th>In</th><th>Required</th><th>Description</th></tr></thead><tbody>
+<tr><td><code>dry_run</code></td><td>query</td><td>no</td><td>1: only quote the price (the operation&#39;s x-billable op) and, for callers with account:read, the balance and whether it suffices. Nothing else happens.</td></tr>
+</tbody></table>
+<h3>Request body</h3><pre data-language="json"><code>{
+ &quot;type&quot;: &quot;object&quot;,
+ &quot;properties&quot;: {
+  &quot;provider&quot;: {
+   &quot;enum&quot;: [
+    &quot;google&quot;,
+    &quot;microsoft&quot;,
+    &quot;anthropic&quot;,
+    &quot;openai&quot;
+   ]
+  },
+  &quot;name&quot;: {
+   &quot;type&quot;: &quot;string&quot;,
+   &quot;maxLength&quot;: 100
+  },
+  &quot;monthly_cap_microdollars&quot;: {
+   &quot;type&quot;: [
+    &quot;integer&quot;,
+    &quot;null&quot;
+   ],
+   &quot;minimum&quot;: 1,
+   &quot;maximum&quot;: 1000000000,
+   &quot;description&quot;: &quot;Monthly DBA token and broker fee cap (UTC); null or absent: unlimited. Vendor usage is separate. PATCH changes only this field, without resetting spend.&quot;
+  },
+  &quot;kinds&quot;: {
+   &quot;type&quot;: &quot;array&quot;,
+   &quot;items&quot;: {
+    &quot;type&quot;: &quot;string&quot;
+   }
+  },
+  &quot;operations&quot;: {
+   &quot;type&quot;: &quot;array&quot;,
+   &quot;items&quot;: {
+    &quot;type&quot;: &quot;string&quot;
+   }
+  },
+  &quot;target&quot;: {
+   &quot;type&quot;: &quot;object&quot;,
+   &quot;description&quot;: &quot;google: { project_number, pool_id, provider_id, service_account?, project_id?, region? }; microsoft: { tenant_id, client_id, subscription_id? }; anthropic: { organization_id, workspace_id? }; openai: { identity_provider_id, service_account_id }.&quot;
+  },
+  &quot;operation&quot;: {
+   &quot;type&quot;: &quot;string&quot;,
+   &quot;description&quot;: &quot;POST …/token: the operation to get a token for.&quot;
+  }
+ }
+}</code></pre>
+<h3>Errors</h3>
+<p>HTTP 400, 401, 402, 403, 404, 409, 429, 503, each with a JSON body <code>{ error, code }</code>.</p>
+<h3>Examples using this</h3>
+<p class="muted">None yet.</p>
+<p><a class="button secondary small" href="/tools/explorer.html#POST/api/v1/links">Try it</a></p>
+</section>
+<section class="docs-op" id="get_api_v1_links_id" data-op="dba:op/get_api_v1_links_id">
+<h2><span class="docs-method docs-method-get">GET</span> <code>/api/v1/links/{id}</code></h2>
+<p>Read provider links (VX2): Google, Azure, Anthropic or OpenAI, with setup { issuer, subject, audience, alg, snippets }, status, monthly_cap_microdollars and spend_month { month, microdollars, calls, link_token, broker_fee }. The spend is DBA token and broker fees this UTC month; vendor usage is separate. A healthy link shows at_limit when its remaining cap cannot cover a call; a new UTC month restores it automatically. limit_reason distinguishes dba_fee_cap from a recently reported vendor_429 (rate/quota refusal, no inferred bill). GET /links lists items; GET /links/{id} reads one.</p>
+<p>Requires scope <code>links:read</code> (API key), a signed-in session, or a device credential with <code>dba:links:read</code>.</p>
+<dl class="docs-facts"><dt>Access</dt><dd>Scope links:read (API key), a session, or a device credential with dba:links:read.</dd><dt>Price</dt><dd>Free</dd><dt>ID</dt><dd><code>get_api_v1_links_id</code></dd></dl>
+<h3>Parameters</h3><table><thead><tr><th>Name</th><th>In</th><th>Required</th><th>Description</th></tr></thead><tbody>
+<tr><td><code>id</code></td><td>path</td><td>yes</td><td>string</td></tr>
+</tbody></table>
+<h3>Errors</h3>
+<p>HTTP 400, 401, 402, 403, 404, 409, 429, 503, each with a JSON body <code>{ error, code }</code>.</p>
+<h3>Examples using this</h3>
+<p class="muted">None yet.</p>
+<p><a class="button secondary small" href="/tools/explorer.html#GET/api/v1/links/{id}">Try it</a></p>
+</section>
+<section class="docs-op" id="patch_api_v1_links_id" data-op="dba:op/patch_api_v1_links_id">
+<h2><span class="docs-method docs-method-patch">PATCH</span> <code>/api/v1/links/{id}</code></h2>
+<p>Change only this link&#39;s monthly DBA fee cap: { monthly_cap_microdollars } (1–1,000,000,000; null removes it). Needs recent sign-in; trust_change price. Preserves current spend and vendor health. Token and broker calls share the cap, checked atomically with charging; link_cap_reached (402) refuses without a charge. Vendor usage needs vendor-side limits. Agent browsers are refused.</p>
+<p>Requires scope <code>links:write</code> (API key), a signed-in session, or a device credential with <code>dba:links:write</code>.</p>
+<dl class="docs-facts"><dt>Access</dt><dd>Scope links:write (API key), a session, or a device credential with dba:links:write.</dd><dt>Price</dt><dd><a href="/docs/api/prices.html#trust_change">100 µ$</a> (<code>trust_change</code>); <code>?dry_run=1</code> quotes it free</dd><dt>ID</dt><dd><code>patch_api_v1_links_id</code></dd></dl>
+<h3>Parameters</h3><table><thead><tr><th>Name</th><th>In</th><th>Required</th><th>Description</th></tr></thead><tbody>
+<tr><td><code>id</code></td><td>path</td><td>yes</td><td>string</td></tr>
+<tr><td><code>dry_run</code></td><td>query</td><td>no</td><td>1: only quote the price (the operation&#39;s x-billable op) and, for callers with account:read, the balance and whether it suffices. Nothing else happens.</td></tr>
+</tbody></table>
+<h3>Request body</h3><pre data-language="json"><code>{
+ &quot;type&quot;: &quot;object&quot;,
+ &quot;properties&quot;: {
+  &quot;provider&quot;: {
+   &quot;enum&quot;: [
+    &quot;google&quot;,
+    &quot;microsoft&quot;,
+    &quot;anthropic&quot;,
+    &quot;openai&quot;
+   ]
+  },
+  &quot;name&quot;: {
+   &quot;type&quot;: &quot;string&quot;,
+   &quot;maxLength&quot;: 100
+  },
+  &quot;monthly_cap_microdollars&quot;: {
+   &quot;type&quot;: [
+    &quot;integer&quot;,
+    &quot;null&quot;
+   ],
+   &quot;minimum&quot;: 1,
+   &quot;maximum&quot;: 1000000000,
+   &quot;description&quot;: &quot;Monthly DBA token and broker fee cap (UTC); null or absent: unlimited. Vendor usage is separate. PATCH changes only this field, without resetting spend.&quot;
+  },
+  &quot;kinds&quot;: {
+   &quot;type&quot;: &quot;array&quot;,
+   &quot;items&quot;: {
+    &quot;type&quot;: &quot;string&quot;
+   }
+  },
+  &quot;operations&quot;: {
+   &quot;type&quot;: &quot;array&quot;,
+   &quot;items&quot;: {
+    &quot;type&quot;: &quot;string&quot;
+   }
+  },
+  &quot;target&quot;: {
+   &quot;type&quot;: &quot;object&quot;,
+   &quot;description&quot;: &quot;google: { project_number, pool_id, provider_id, service_account?, project_id?, region? }; microsoft: { tenant_id, client_id, subscription_id? }; anthropic: { organization_id, workspace_id? }; openai: { identity_provider_id, service_account_id }.&quot;
+  },
+  &quot;operation&quot;: {
+   &quot;type&quot;: &quot;string&quot;,
+   &quot;description&quot;: &quot;POST …/token: the operation to get a token for.&quot;
+  }
+ }
+}</code></pre>
+<h3>Errors</h3>
+<p>HTTP 400, 401, 402, 403, 404, 409, 429, 503, each with a JSON body <code>{ error, code }</code>.</p>
+<h3>Examples using this</h3>
+<p class="muted">None yet.</p>
+<p><a class="button secondary small" href="/tools/explorer.html#PATCH/api/v1/links/{id}">Try it</a></p>
+</section>
+<section class="docs-op" id="delete_api_v1_links_id" data-op="dba:op/delete_api_v1_links_id">
+<h2><span class="docs-method docs-method-delete">DELETE</span> <code>/api/v1/links/{id}</code></h2>
+<p>Delete a provider link and stop token handouts and broker calls through it immediately. Remove its trust rule at the vendor too; already issued vendor tokens live until they expire.</p>
+<p>Requires scope <code>links:write</code> (API key), a signed-in session, or a device credential with <code>dba:links:write</code>.</p>
+<dl class="docs-facts"><dt>Access</dt><dd>Scope links:write (API key), a session, or a device credential with dba:links:write.</dd><dt>Price</dt><dd>Free</dd><dt>ID</dt><dd><code>delete_api_v1_links_id</code></dd></dl>
+<h3>Parameters</h3><table><thead><tr><th>Name</th><th>In</th><th>Required</th><th>Description</th></tr></thead><tbody>
+<tr><td><code>id</code></td><td>path</td><td>yes</td><td>string</td></tr>
+</tbody></table>
+<h3>Errors</h3>
+<p>HTTP 400, 401, 402, 403, 404, 409, 429, 503, each with a JSON body <code>{ error, code }</code>.</p>
+<h3>Examples using this</h3>
+<p class="muted">None yet.</p>
+<p><a class="button secondary small" href="/tools/explorer.html#DELETE/api/v1/links/{id}">Try it</a></p>
+</section>
+<section class="docs-op" id="post_api_v1_links_id_verify" data-op="dba:op/post_api_v1_links_id_verify">
+<h2><span class="docs-method docs-method-post">POST</span> <code>/api/v1/links/{id}/verify</code></h2>
+<p>Verify a provider link: exchange a workload JWT for its exact subject, make a harmless vendor call, then probe a random subject (which must be refused). Free. Overbroad rules are refused; Google, Anthropic and OpenAI are probed weekly. Verification never resets the monthly DBA fee spend or cap. Selected lifecycle notices cost provider_event separately, even on a failed verification; event_cost_microdollars reports this fee.</p>
+<p>Requires scope <code>links:write</code> (API key), a signed-in session, or a device credential with <code>dba:links:write</code>.</p>
+<dl class="docs-facts"><dt>Access</dt><dd>Scope links:write (API key), a session, or a device credential with dba:links:write.</dd><dt>Price</dt><dd>Free</dd><dt>ID</dt><dd><code>post_api_v1_links_id_verify</code></dd></dl>
+<h3>Parameters</h3><table><thead><tr><th>Name</th><th>In</th><th>Required</th><th>Description</th></tr></thead><tbody>
+<tr><td><code>id</code></td><td>path</td><td>yes</td><td>string</td></tr>
+</tbody></table>
+<h3>Request body</h3><pre data-language="json"><code>{
+ &quot;type&quot;: &quot;object&quot;,
+ &quot;properties&quot;: {
+  &quot;provider&quot;: {
+   &quot;enum&quot;: [
+    &quot;google&quot;,
+    &quot;microsoft&quot;,
+    &quot;anthropic&quot;,
+    &quot;openai&quot;
+   ]
+  },
+  &quot;name&quot;: {
+   &quot;type&quot;: &quot;string&quot;,
+   &quot;maxLength&quot;: 100
+  },
+  &quot;monthly_cap_microdollars&quot;: {
+   &quot;type&quot;: [
+    &quot;integer&quot;,
+    &quot;null&quot;
+   ],
+   &quot;minimum&quot;: 1,
+   &quot;maximum&quot;: 1000000000,
+   &quot;description&quot;: &quot;Monthly DBA token and broker fee cap (UTC); null or absent: unlimited. Vendor usage is separate. PATCH changes only this field, without resetting spend.&quot;
+  },
+  &quot;kinds&quot;: {
+   &quot;type&quot;: &quot;array&quot;,
+   &quot;items&quot;: {
+    &quot;type&quot;: &quot;string&quot;
+   }
+  },
+  &quot;operations&quot;: {
+   &quot;type&quot;: &quot;array&quot;,
+   &quot;items&quot;: {
+    &quot;type&quot;: &quot;string&quot;
+   }
+  },
+  &quot;target&quot;: {
+   &quot;type&quot;: &quot;object&quot;,
+   &quot;description&quot;: &quot;google: { project_number, pool_id, provider_id, service_account?, project_id?, region? }; microsoft: { tenant_id, client_id, subscription_id? }; anthropic: { organization_id, workspace_id? }; openai: { identity_provider_id, service_account_id }.&quot;
+  },
+  &quot;operation&quot;: {
+   &quot;type&quot;: &quot;string&quot;,
+   &quot;description&quot;: &quot;POST …/token: the operation to get a token for.&quot;
+  }
+ }
+}</code></pre>
+<h3>Errors</h3>
+<p>HTTP 400, 401, 402, 403, 404, 409, 429, 503, each with a JSON body <code>{ error, code }</code>.</p>
+<h3>Examples using this</h3>
+<p class="muted">None yet.</p>
+<p><a class="button secondary small" href="/tools/explorer.html#POST/api/v1/links/{id}/verify">Try it</a></p>
+</section>
+<section class="docs-op" id="post_api_v1_links_id_token" data-op="dba:op/post_api_v1_links_id_token">
+<h2><span class="docs-method docs-method-post">POST</span> <code>/api/v1/links/{id}/token</code></h2>
+<p>Get a short-lived vendor token for one operation this link allows: { operation } → { access_token, token_type, expires_in, provider, operation, link, cost_microdollars }. Needs a live link; cached for its lifetime. Charges link_token within the link&#39;s monthly DBA fee cap (link_cap_reached, 402). The cap is checked before exchange and again with the charge. A selected lifecycle notice adds provider_event to cost_microdollars, itemized as event_cost_microdollars; notification fees are outside the cap. D37-priced (503 prices_pending if d37_prices is off).</p>
+<p>Requires scope <code>links:token</code> (API key), a signed-in session, or a device credential with <code>dba:links:token</code>.</p>
+<dl class="docs-facts"><dt>Access</dt><dd>Scope links:token (API key), a session, or a device credential with dba:links:token.</dd><dt>Price</dt><dd><a href="/docs/api/prices.html#link_token">20 µ$</a> (<code>link_token</code>); <code>?dry_run=1</code> quotes it free</dd><dt>ID</dt><dd><code>post_api_v1_links_id_token</code></dd></dl>
+<h3>Parameters</h3><table><thead><tr><th>Name</th><th>In</th><th>Required</th><th>Description</th></tr></thead><tbody>
+<tr><td><code>id</code></td><td>path</td><td>yes</td><td>string</td></tr>
+<tr><td><code>dry_run</code></td><td>query</td><td>no</td><td>1: only quote the price (the operation&#39;s x-billable op) and, for callers with account:read, the balance and whether it suffices. Nothing else happens.</td></tr>
+</tbody></table>
+<h3>Request body</h3><pre data-language="json"><code>{
+ &quot;type&quot;: &quot;object&quot;,
+ &quot;properties&quot;: {
+  &quot;provider&quot;: {
+   &quot;enum&quot;: [
+    &quot;google&quot;,
+    &quot;microsoft&quot;,
+    &quot;anthropic&quot;,
+    &quot;openai&quot;
+   ]
+  },
+  &quot;name&quot;: {
+   &quot;type&quot;: &quot;string&quot;,
+   &quot;maxLength&quot;: 100
+  },
+  &quot;monthly_cap_microdollars&quot;: {
+   &quot;type&quot;: [
+    &quot;integer&quot;,
+    &quot;null&quot;
+   ],
+   &quot;minimum&quot;: 1,
+   &quot;maximum&quot;: 1000000000,
+   &quot;description&quot;: &quot;Monthly DBA token and broker fee cap (UTC); null or absent: unlimited. Vendor usage is separate. PATCH changes only this field, without resetting spend.&quot;
+  },
+  &quot;kinds&quot;: {
+   &quot;type&quot;: &quot;array&quot;,
+   &quot;items&quot;: {
+    &quot;type&quot;: &quot;string&quot;
+   }
+  },
+  &quot;operations&quot;: {
+   &quot;type&quot;: &quot;array&quot;,
+   &quot;items&quot;: {
+    &quot;type&quot;: &quot;string&quot;
+   }
+  },
+  &quot;target&quot;: {
+   &quot;type&quot;: &quot;object&quot;,
+   &quot;description&quot;: &quot;google: { project_number, pool_id, provider_id, service_account?, project_id?, region? }; microsoft: { tenant_id, client_id, subscription_id? }; anthropic: { organization_id, workspace_id? }; openai: { identity_provider_id, service_account_id }.&quot;
+  },
+  &quot;operation&quot;: {
+   &quot;type&quot;: &quot;string&quot;,
+   &quot;description&quot;: &quot;POST …/token: the operation to get a token for.&quot;
+  }
+ }
+}</code></pre>
+<h3>Errors</h3>
+<p>HTTP 400, 401, 402, 403, 404, 409, 429, 503, each with a JSON body <code>{ error, code }</code>.</p>
+<h3>Examples using this</h3>
+<p class="muted">None yet.</p>
+<p><a class="button secondary small" href="/tools/explorer.html#POST/api/v1/links/{id}/token">Try it</a></p>
+</section>
+<section class="docs-op" id="get_api_v1_gateway_policy" data-op="dba:op/get_api_v1_gateway_policy">
+<h2><span class="docs-method docs-method-get">GET</span> <code>/api/v1/gateway/policy</code></h2>
+<p>Recommended permission policy for the gateway&#39;s tools, from their annotations: host=managed-agents (always_allow/auto/always_ask per tool), responses (require_approval), codex (enabled_tools), foundry (allowed_tools + require_approval) or adk (tool_filter + write/destructive lists). Free.</p>
+<dl class="docs-facts"><dt>Access</dt><dd>Public: no sign-in.</dd><dt>Price</dt><dd>Free</dd><dt>ID</dt><dd><code>get_api_v1_gateway_policy</code></dd></dl>
+<h3>Errors</h3>
+<p>HTTP 400, 402, 403, 404, 409, 429, 503, each with a JSON body <code>{ error, code }</code>.</p>
+<h3>Examples using this</h3>
+<p class="muted">None yet.</p>
+<p><a class="button secondary small" href="/tools/explorer.html#GET/api/v1/gateway/policy">Try it</a></p>
+</section>
+<section class="docs-op" id="get_api_v1_agent_keys" data-op="dba:op/get_api_v1_agent_keys">
+<h2><span class="docs-method docs-method-get">GET</span> <code>/api/v1/agent-keys</code></h2>
+<p>Agent keys (VX9) for sandboxes and CI where neither OAuth nor DPoP works: GET lists (never the key); POST { name, actions: [site actions such as cronly:run], days? (1–90, default 30), monthly_cap_microdollars? (1–1,000,000,000; null or absent: none) } creates one (recent sign-in, issue price) and returns key dbag_… once, for Authorization: Bearer at /mcp/all; POST …/{cid}/renew { days?, monthly_cap_microdollars? } extends it and may change the cap (renew price). The cap counts every gateway charge the key makes in the UTC month; at the cap, tool calls answer agent_key_cap_reached (402) as a tool error. GET shows cap_microdollars and spent_this_month_microdollars. Revoke with DELETE /api/v1/credentials/{cid}.</p>
+<p>Requires scope <code>credentials:read</code> (API key), a signed-in session, or a device credential with <code>dba:credentials:read</code>.</p>
+<dl class="docs-facts"><dt>Access</dt><dd>Scope credentials:read (API key), a session, or a device credential with dba:credentials:read.</dd><dt>Price</dt><dd>Free</dd><dt>ID</dt><dd><code>get_api_v1_agent_keys</code></dd></dl>
+<h3>Errors</h3>
+<p>HTTP 400, 401, 402, 403, 404, 409, 429, 503, each with a JSON body <code>{ error, code }</code>.</p>
+<h3>Examples using this</h3>
+<p class="muted">None yet.</p>
+<p><a class="button secondary small" href="/tools/explorer.html#GET/api/v1/agent-keys">Try it</a></p>
+</section>
+<section class="docs-op" id="post_api_v1_agent_keys" data-op="dba:op/post_api_v1_agent_keys">
+<h2><span class="docs-method docs-method-post">POST</span> <code>/api/v1/agent-keys</code></h2>
+<p>Agent keys (VX9) for sandboxes and CI where neither OAuth nor DPoP works: GET lists (never the key); POST { name, actions: [site actions such as cronly:run], days? (1–90, default 30), monthly_cap_microdollars? (1–1,000,000,000; null or absent: none) } creates one (recent sign-in, issue price) and returns key dbag_… once, for Authorization: Bearer at /mcp/all; POST …/{cid}/renew { days?, monthly_cap_microdollars? } extends it and may change the cap (renew price). The cap counts every gateway charge the key makes in the UTC month; at the cap, tool calls answer agent_key_cap_reached (402) as a tool error. GET shows cap_microdollars and spent_this_month_microdollars. Revoke with DELETE /api/v1/credentials/{cid}.</p>
+<dl class="docs-facts"><dt>Access</dt><dd>Dashboard session or the dashboard device only; API keys are refused.</dd><dt>Price</dt><dd><a href="/docs/api/prices.html#issue">89 µ$</a> (<code>issue</code>); <code>?dry_run=1</code> quotes it free</dd><dt>ID</dt><dd><code>post_api_v1_agent_keys</code></dd></dl>
+<h3>Parameters</h3><table><thead><tr><th>Name</th><th>In</th><th>Required</th><th>Description</th></tr></thead><tbody>
+<tr><td><code>dry_run</code></td><td>query</td><td>no</td><td>1: only quote the price (the operation&#39;s x-billable op) and, for callers with account:read, the balance and whether it suffices. Nothing else happens.</td></tr>
+</tbody></table>
+<h3>Errors</h3>
+<p>HTTP 400, 401, 402, 403, 404, 409, 429, 503, each with a JSON body <code>{ error, code }</code>.</p>
+<h3>Examples using this</h3>
+<p class="muted">None yet.</p>
+<p><a class="button secondary small" href="/tools/explorer.html#POST/api/v1/agent-keys">Try it</a></p>
+</section>
+<section class="docs-op" id="post_api_v1_agent_keys_cid_renew" data-op="dba:op/post_api_v1_agent_keys_cid_renew">
+<h2><span class="docs-method docs-method-post">POST</span> <code>/api/v1/agent-keys/{cid}/renew</code></h2>
+<p>Agent keys (VX9) for sandboxes and CI where neither OAuth nor DPoP works: GET lists (never the key); POST { name, actions: [site actions such as cronly:run], days? (1–90, default 30), monthly_cap_microdollars? (1–1,000,000,000; null or absent: none) } creates one (recent sign-in, issue price) and returns key dbag_… once, for Authorization: Bearer at /mcp/all; POST …/{cid}/renew { days?, monthly_cap_microdollars? } extends it and may change the cap (renew price). The cap counts every gateway charge the key makes in the UTC month; at the cap, tool calls answer agent_key_cap_reached (402) as a tool error. GET shows cap_microdollars and spent_this_month_microdollars. Revoke with DELETE /api/v1/credentials/{cid}.</p>
+<dl class="docs-facts"><dt>Access</dt><dd>Dashboard session or the dashboard device only; API keys are refused.</dd><dt>Price</dt><dd><a href="/docs/api/prices.html#renew">25 µ$</a> (<code>renew</code>); <code>?dry_run=1</code> quotes it free</dd><dt>ID</dt><dd><code>post_api_v1_agent_keys_cid_renew</code></dd></dl>
+<h3>Parameters</h3><table><thead><tr><th>Name</th><th>In</th><th>Required</th><th>Description</th></tr></thead><tbody>
+<tr><td><code>cid</code></td><td>path</td><td>yes</td><td>string</td></tr>
+<tr><td><code>dry_run</code></td><td>query</td><td>no</td><td>1: only quote the price (the operation&#39;s x-billable op) and, for callers with account:read, the balance and whether it suffices. Nothing else happens.</td></tr>
+</tbody></table>
+<h3>Errors</h3>
+<p>HTTP 400, 401, 402, 403, 404, 409, 429, 503, each with a JSON body <code>{ error, code }</code>.</p>
+<h3>Examples using this</h3>
+<p class="muted">None yet.</p>
+<p><a class="button secondary small" href="/tools/explorer.html#POST/api/v1/agent-keys/{cid}/renew">Try it</a></p>
+</section>
+<section class="docs-op" id="post_api_v1_agent_keys_exchange" data-op="dba:op/post_api_v1_agent_keys_exchange">
+<h2><span class="docs-method docs-method-post">POST</span> <code>/api/v1/agent-keys/exchange</code></h2>
+<p>An agent key (Authorization: Bearer dbag_…) trades for a connector token for one site it reaches (VX9): POST { site } or { resource } (the site&#39;s MCP URL) returns { access_token, token_type, expires_in: 3600, site, resource }, for that site&#39;s MCP server only, carrying only that site&#39;s actions; site_not_connected (403) when the key does not reach it. Charged token and counted against the key&#39;s monthly cap (agent_key_cap_reached, 402); revoking the key ends the token within minutes.</p>
+<dl class="docs-facts"><dt>Access</dt><dd>Public: no sign-in.</dd><dt>Price</dt><dd><a href="/docs/api/prices.html#token">9 µ$</a> (<code>token</code>); <code>?dry_run=1</code> quotes it free</dd><dt>ID</dt><dd><code>post_api_v1_agent_keys_exchange</code></dd></dl>
+<h3>Parameters</h3><table><thead><tr><th>Name</th><th>In</th><th>Required</th><th>Description</th></tr></thead><tbody>
+<tr><td><code>dry_run</code></td><td>query</td><td>no</td><td>1: only quote the price (the operation&#39;s x-billable op) and, for callers with account:read, the balance and whether it suffices. Nothing else happens.</td></tr>
+</tbody></table>
+<h3>Errors</h3>
+<p>HTTP 400, 402, 403, 404, 409, 429, 503, each with a JSON body <code>{ error, code }</code>.</p>
+<h3>Examples using this</h3>
+<p class="muted">None yet.</p>
+<p><a class="button secondary small" href="/tools/explorer.html#POST/api/v1/agent-keys/exchange">Try it</a></p>
+</section>
+<section class="docs-op" id="post_api_v1_claude_messages" data-op="dba:op/post_api_v1_claude_messages">
+<h2><span class="docs-method docs-method-post">POST</span> <code>/api/v1/claude/messages</code></h2>
+<p>Claude Messages API broker (VX10) through an Anthropic, Google Vertex (project_id+region) or Azure Foundry (foundry_resource) link. Body is Anthropic Messages plus optional link (lnk_…) or payer (link|balance); max_tokens 1–64,000; streams when stream is true; returns DBA-Payer, DBA-Link, DBA-Cost-Microdollars. payer balance (flag operator_payers, off until the operator registrations) is operator-paid: text, tool and thinking content only on the models priced in OPERATOR_MODELS; broker_fee plus a hold of the most the call can cost, then ceil(1.64 × list cost) + operator_tokens for the reported usage (DBA-Token-Cost-Microdollars; a stream returns DBA-Hold-Microdollars and settles when it ends). Never used unless the call names it or a device grant lists it in limits.payers (tried in that order when no live link can pay). Needs models:invoke; device grants restrict resources (&lt;family&gt;/&lt;model&gt;), limits.spend_usd_per_month (402 credential_budget_reached), limits.max_output_tokens (403 output_limit_exceeded), limits.payers (403 payer_not_granted), limits.links (403 link_not_granted; auto-selects a single permitted link) and limits.tools (403 tools_not_granted when absent; sessions/API keys allow client functions and require DBA-Allow-Server-Tools for server tools). Remote MCP, containers and unknown tool types fail closed (400 tools_not_allowed). Charges broker_fee (D37).</p>
+<dl class="docs-facts"><dt>Access</dt><dd>Any sign-in: session, API key or device credential.</dd><dt>Price</dt><dd><a href="/docs/api/prices.html#broker_fee">20 µ$</a> (<code>broker_fee</code>); <code>?dry_run=1</code> quotes it free</dd><dt>ID</dt><dd><code>post_api_v1_claude_messages</code></dd></dl>
+<h3>Parameters</h3><table><thead><tr><th>Name</th><th>In</th><th>Required</th><th>Description</th></tr></thead><tbody>
+<tr><td><code>dry_run</code></td><td>query</td><td>no</td><td>1: only quote the price (the operation&#39;s x-billable op) and, for callers with account:read, the balance and whether it suffices. Nothing else happens.</td></tr>
+</tbody></table>
+<h3>Errors</h3>
+<p>HTTP 400, 401, 402, 403, 404, 409, 429, 503, each with a JSON body <code>{ error, code }</code>.</p>
+<h3>Examples using this</h3>
+<p class="muted">None yet.</p>
+<p><a class="button secondary small" href="/tools/explorer.html#POST/api/v1/claude/messages">Try it</a></p>
+</section>
+<section class="docs-op" id="post_api_v1_openai_responses" data-op="dba:op/post_api_v1_openai_responses">
+<h2><span class="docs-method docs-method-post">POST</span> <code>/api/v1/openai/responses</code></h2>
+<p>OpenAI Responses API broker (VX10) through an OpenAI or Azure Foundry link. Body is OpenAI Responses plus optional link (lnk_…) or payer (link|balance; balance as for Claude: text and function/custom tools only, default prompt caching, no service_tier, on the models in OPERATOR_MODELS); max_output_tokens 1–64,000; store forced false (true only for background: true, not streamed); per-account safety_identifier set automatically. Needs models:invoke; device grants restrict resources (&lt;family&gt;/&lt;model&gt;), limits.spend_usd_per_month (402 credential_budget_reached), limits.max_output_tokens (403 output_limit_exceeded), limits.payers (403 payer_not_granted), limits.links (403 link_not_granted; auto-selects a single permitted link) and limits.tools (403 tools_not_granted when absent; sessions/API keys allow client functions and require DBA-Allow-Server-Tools for server tools). Remote MCP, containers and unknown tool types fail closed (400 tools_not_allowed). Charges broker_fee (D37).</p>
+<dl class="docs-facts"><dt>Access</dt><dd>Any sign-in: session, API key or device credential.</dd><dt>Price</dt><dd><a href="/docs/api/prices.html#broker_fee">20 µ$</a> (<code>broker_fee</code>); <code>?dry_run=1</code> quotes it free</dd><dt>ID</dt><dd><code>post_api_v1_openai_responses</code></dd></dl>
+<h3>Parameters</h3><table><thead><tr><th>Name</th><th>In</th><th>Required</th><th>Description</th></tr></thead><tbody>
+<tr><td><code>dry_run</code></td><td>query</td><td>no</td><td>1: only quote the price (the operation&#39;s x-billable op) and, for callers with account:read, the balance and whether it suffices. Nothing else happens.</td></tr>
+</tbody></table>
+<h3>Errors</h3>
+<p>HTTP 400, 401, 402, 403, 404, 409, 429, 503, each with a JSON body <code>{ error, code }</code>.</p>
+<h3>Examples using this</h3>
+<p class="muted">None yet.</p>
+<p><a class="button secondary small" href="/tools/explorer.html#POST/api/v1/openai/responses">Try it</a></p>
+</section>
+<section class="docs-op" id="post_api_v1_openai_realtime_client_secrets" data-op="dba:op/post_api_v1_openai_realtime_client_secrets">
+<h2><span class="docs-method docs-method-post">POST</span> <code>/api/v1/openai/realtime/client_secrets</code></h2>
+<p>Mint an ephemeral OpenAI Realtime client secret (VX10/OA11, TTL 10–120 s) through an OpenAI link with the realtime operation, injecting per-account OpenAI-Safety-Identifier. Device grants name openai-realtime/&lt;model&gt; and enforce max_output_tokens, payers, links, tools and spend. Charges broker_fee (D37).</p>
+<dl class="docs-facts"><dt>Access</dt><dd>Any sign-in: session, API key or device credential.</dd><dt>Price</dt><dd><a href="/docs/api/prices.html#broker_fee">20 µ$</a> (<code>broker_fee</code>); <code>?dry_run=1</code> quotes it free</dd><dt>ID</dt><dd><code>post_api_v1_openai_realtime_client_secrets</code></dd></dl>
+<h3>Parameters</h3><table><thead><tr><th>Name</th><th>In</th><th>Required</th><th>Description</th></tr></thead><tbody>
+<tr><td><code>dry_run</code></td><td>query</td><td>no</td><td>1: only quote the price (the operation&#39;s x-billable op) and, for callers with account:read, the balance and whether it suffices. Nothing else happens.</td></tr>
+</tbody></table>
+<h3>Errors</h3>
+<p>HTTP 400, 401, 402, 403, 404, 409, 429, 503, each with a JSON body <code>{ error, code }</code>.</p>
+<h3>Examples using this</h3>
+<p class="muted">None yet.</p>
+<p><a class="button secondary small" href="/tools/explorer.html#POST/api/v1/openai/realtime/client_secrets">Try it</a></p>
+</section>
+<section class="docs-op" id="post_api_v1_openai_moderations" data-op="dba:op/post_api_v1_openai_moderations">
+<h2><span class="docs-method docs-method-post">POST</span> <code>/api/v1/openai/moderations</code></h2>
+<p>Screen 1–32 texts (each ≤ 32,768 characters) with OpenAI&#39;s free omni-moderation-latest in devicebasedauth.org&#39;s own OpenAI organization (OA8; off with the operator payer, flag operator_payers). Body {input: string|string[], model?}. Answers {model, flagged, refused, threshold, results[{flagged, categories, category_scores}], cost_microdollars}: refused lists the categories scored ≥ threshold (0.8), and sexual/minors whenever flagged. Needs models:invoke; a device grant names openai/omni-moderation-latest, lists balance in limits.payers, and limits.spend_usd_per_month caps it. Charges moderation per call; 503 moderation_unavailable when OpenAI cannot screen. The text is not kept.</p>
+<dl class="docs-facts"><dt>Access</dt><dd>Any sign-in: session, API key or device credential.</dd><dt>Price</dt><dd><a href="/docs/api/prices.html#moderation">10 µ$</a> (<code>moderation</code>); <code>?dry_run=1</code> quotes it free</dd><dt>ID</dt><dd><code>post_api_v1_openai_moderations</code></dd></dl>
+<h3>Parameters</h3><table><thead><tr><th>Name</th><th>In</th><th>Required</th><th>Description</th></tr></thead><tbody>
+<tr><td><code>dry_run</code></td><td>query</td><td>no</td><td>1: only quote the price (the operation&#39;s x-billable op) and, for callers with account:read, the balance and whether it suffices. Nothing else happens.</td></tr>
+</tbody></table>
+<h3>Errors</h3>
+<p>HTTP 400, 401, 402, 403, 404, 409, 429, 503, each with a JSON body <code>{ error, code }</code>.</p>
+<h3>Examples using this</h3>
+<p class="muted">None yet.</p>
+<p><a class="button secondary small" href="/tools/explorer.html#POST/api/v1/openai/moderations">Try it</a></p>
+</section>
+<section class="docs-op" id="get_api_v1_openai_responses_id" data-op="dba:op/get_api_v1_openai_responses_id">
+<h2><span class="docs-method docs-method-get">GET</span> <code>/api/v1/openai/responses/{id}</code></h2>
+<p>Retrieve a background OpenAI response made through the broker in the last 30 days (VX10); ?stream=true&amp;starting_after=N resumes events. Uses the original link and model grant (models:invoke, limits.links/payers/spend). Charges broker_fee (D37).</p>
+<dl class="docs-facts"><dt>Access</dt><dd>Any sign-in: session, API key or device credential.</dd><dt>Price</dt><dd><a href="/docs/api/prices.html#broker_fee">20 µ$</a> (<code>broker_fee</code>); <code>?dry_run=1</code> quotes it free</dd><dt>ID</dt><dd><code>get_api_v1_openai_responses_id</code></dd></dl>
+<h3>Parameters</h3><table><thead><tr><th>Name</th><th>In</th><th>Required</th><th>Description</th></tr></thead><tbody>
+<tr><td><code>id</code></td><td>path</td><td>yes</td><td>string</td></tr>
+<tr><td><code>dry_run</code></td><td>query</td><td>no</td><td>1: only quote the price (the operation&#39;s x-billable op) and, for callers with account:read, the balance and whether it suffices. Nothing else happens.</td></tr>
+</tbody></table>
+<h3>Errors</h3>
+<p>HTTP 400, 401, 402, 403, 404, 409, 429, 503, each with a JSON body <code>{ error, code }</code>.</p>
+<h3>Examples using this</h3>
+<p class="muted">None yet.</p>
+<p><a class="button secondary small" href="/tools/explorer.html#GET/api/v1/openai/responses/{id}">Try it</a></p>
+</section>
+<section class="docs-op" id="delete_api_v1_openai_responses_id" data-op="dba:op/delete_api_v1_openai_responses_id">
+<h2><span class="docs-method docs-method-delete">DELETE</span> <code>/api/v1/openai/responses/{id}</code></h2>
+<p>Delete a background OpenAI response at the vendor and forget its broker record (VX10), using the original link and model grant. Charges broker_fee (D37).</p>
+<dl class="docs-facts"><dt>Access</dt><dd>Any sign-in: session, API key or device credential.</dd><dt>Price</dt><dd><a href="/docs/api/prices.html#broker_fee">20 µ$</a> (<code>broker_fee</code>); <code>?dry_run=1</code> quotes it free</dd><dt>ID</dt><dd><code>delete_api_v1_openai_responses_id</code></dd></dl>
+<h3>Parameters</h3><table><thead><tr><th>Name</th><th>In</th><th>Required</th><th>Description</th></tr></thead><tbody>
+<tr><td><code>id</code></td><td>path</td><td>yes</td><td>string</td></tr>
+<tr><td><code>dry_run</code></td><td>query</td><td>no</td><td>1: only quote the price (the operation&#39;s x-billable op) and, for callers with account:read, the balance and whether it suffices. Nothing else happens.</td></tr>
+</tbody></table>
+<h3>Errors</h3>
+<p>HTTP 400, 401, 402, 403, 404, 409, 429, 503, each with a JSON body <code>{ error, code }</code>.</p>
+<h3>Examples using this</h3>
+<p class="muted">None yet.</p>
+<p><a class="button secondary small" href="/tools/explorer.html#DELETE/api/v1/openai/responses/{id}">Try it</a></p>
+</section>
+<section class="docs-op" id="post_api_v1_openai_responses_id_cancel" data-op="dba:op/post_api_v1_openai_responses_id_cancel">
+<h2><span class="docs-method docs-method-post">POST</span> <code>/api/v1/openai/responses/{id}/cancel</code></h2>
+<p>Cancel a background OpenAI response made through the broker in the last 30 days (VX10), using the original link and model grant. Charges broker_fee (D37).</p>
+<dl class="docs-facts"><dt>Access</dt><dd>Any sign-in: session, API key or device credential.</dd><dt>Price</dt><dd><a href="/docs/api/prices.html#broker_fee">20 µ$</a> (<code>broker_fee</code>); <code>?dry_run=1</code> quotes it free</dd><dt>ID</dt><dd><code>post_api_v1_openai_responses_id_cancel</code></dd></dl>
+<h3>Parameters</h3><table><thead><tr><th>Name</th><th>In</th><th>Required</th><th>Description</th></tr></thead><tbody>
+<tr><td><code>id</code></td><td>path</td><td>yes</td><td>string</td></tr>
+<tr><td><code>dry_run</code></td><td>query</td><td>no</td><td>1: only quote the price (the operation&#39;s x-billable op) and, for callers with account:read, the balance and whether it suffices. Nothing else happens.</td></tr>
+</tbody></table>
+<h3>Errors</h3>
+<p>HTTP 400, 401, 402, 403, 404, 409, 429, 503, each with a JSON body <code>{ error, code }</code>.</p>
+<h3>Examples using this</h3>
+<p class="muted">None yet.</p>
+<p><a class="button secondary small" href="/tools/explorer.html#POST/api/v1/openai/responses/{id}/cancel">Try it</a></p>
+</section>
+<section class="docs-op" id="post_api_v1_gemini_generate" data-op="dba:op/post_api_v1_gemini_generate">
+<h2><span class="docs-method docs-method-post">POST</span> <code>/api/v1/gemini/generate</code></h2>
+<p>Vertex AI Gemini generateContent broker (VX10) through a Google link (project_id+region). Body includes model, stream?, generationConfig.maxOutputTokens (1–64,000) and optional link (lnk_…) or payer (link|balance; balance as for Claude, in the operator&#39;s Vertex project: text and function declarations only, one text candidate, on the models in OPERATOR_MODELS). Needs models:invoke; device grants restrict resources (&lt;family&gt;/&lt;model&gt;), limits.spend_usd_per_month (402 credential_budget_reached), limits.max_output_tokens (403 output_limit_exceeded), limits.payers (403 payer_not_granted), limits.links (403 link_not_granted; auto-selects a single permitted link) and limits.tools (403 tools_not_granted when absent; sessions/API keys allow client functions and require DBA-Allow-Server-Tools for server tools). Remote MCP, containers and unknown tool types fail closed (400 tools_not_allowed). Charges broker_fee (D37).</p>
+<dl class="docs-facts"><dt>Access</dt><dd>Any sign-in: session, API key or device credential.</dd><dt>Price</dt><dd><a href="/docs/api/prices.html#broker_fee">20 µ$</a> (<code>broker_fee</code>); <code>?dry_run=1</code> quotes it free</dd><dt>ID</dt><dd><code>post_api_v1_gemini_generate</code></dd></dl>
+<h3>Parameters</h3><table><thead><tr><th>Name</th><th>In</th><th>Required</th><th>Description</th></tr></thead><tbody>
+<tr><td><code>dry_run</code></td><td>query</td><td>no</td><td>1: only quote the price (the operation&#39;s x-billable op) and, for callers with account:read, the balance and whether it suffices. Nothing else happens.</td></tr>
+</tbody></table>
+<h3>Errors</h3>
+<p>HTTP 400, 401, 402, 403, 404, 409, 429, 503, each with a JSON body <code>{ error, code }</code>.</p>
+<h3>Examples using this</h3>
+<p class="muted">None yet.</p>
+<p><a class="button secondary small" href="/tools/explorer.html#POST/api/v1/gemini/generate">Try it</a></p>
+</section>
+<section class="docs-op" id="get_api_v1_claude_usage" data-op="dba:op/get_api_v1_claude_usage">
+<h2><span class="docs-method docs-method-get">GET</span> <code>/api/v1/claude/usage</code></h2>
+<p>Read Anthropic organization usage (?report=messages, default) or cost (?report=cost) through a live Anthropic link allowing the usage operation (VX10 spend rows). Query: starting_at (ISO UTC), ending_at?, bucket_width?, group_by?, limit? (1–31), page?, link?. Needs links:read; charges broker_fee (D37).</p>
+<p>Requires scope <code>links:read</code> (API key), a signed-in session, or a device credential with <code>dba:links:read</code>.</p>
+<dl class="docs-facts"><dt>Access</dt><dd>Scope links:read (API key), a session, or a device credential with dba:links:read.</dd><dt>Price</dt><dd><a href="/docs/api/prices.html#broker_fee">20 µ$</a> (<code>broker_fee</code>); <code>?dry_run=1</code> quotes it free</dd><dt>ID</dt><dd><code>get_api_v1_claude_usage</code></dd></dl>
+<h3>Parameters</h3><table><thead><tr><th>Name</th><th>In</th><th>Required</th><th>Description</th></tr></thead><tbody>
+<tr><td><code>dry_run</code></td><td>query</td><td>no</td><td>1: only quote the price (the operation&#39;s x-billable op) and, for callers with account:read, the balance and whether it suffices. Nothing else happens.</td></tr>
+</tbody></table>
+<h3>Errors</h3>
+<p>HTTP 400, 401, 402, 403, 404, 409, 429, 503, each with a JSON body <code>{ error, code }</code>.</p>
+<h3>Examples using this</h3>
+<p class="muted">None yet.</p>
+<p><a class="button secondary small" href="/tools/explorer.html#GET/api/v1/claude/usage">Try it</a></p>
+</section>
+<section class="docs-op" id="get_api_v1_azure_usage" data-op="dba:op/get_api_v1_azure_usage">
+<h2><span class="docs-method docs-method-get">GET</span> <code>/api/v1/azure/usage</code></h2>
+<p>Read Azure Cost Management actual cost (MonthToDate default, or Custom starting_at/ending_at) through a live Azure link with the management operation and subscription_id (VX10 spend rows, MS11 §16.3; needs Cost Management Reader). Query: starting_at?, ending_at?, granularity? (None|Daily), group_by? (up to 2), scope? (foundry|subscription), link?. Needs links:read; charges broker_fee (D37).</p>
+<p>Requires scope <code>links:read</code> (API key), a signed-in session, or a device credential with <code>dba:links:read</code>.</p>
+<dl class="docs-facts"><dt>Access</dt><dd>Scope links:read (API key), a session, or a device credential with dba:links:read.</dd><dt>Price</dt><dd><a href="/docs/api/prices.html#broker_fee">20 µ$</a> (<code>broker_fee</code>); <code>?dry_run=1</code> quotes it free</dd><dt>ID</dt><dd><code>get_api_v1_azure_usage</code></dd></dl>
+<h3>Parameters</h3><table><thead><tr><th>Name</th><th>In</th><th>Required</th><th>Description</th></tr></thead><tbody>
+<tr><td><code>dry_run</code></td><td>query</td><td>no</td><td>1: only quote the price (the operation&#39;s x-billable op) and, for callers with account:read, the balance and whether it suffices. Nothing else happens.</td></tr>
+</tbody></table>
+<h3>Errors</h3>
+<p>HTTP 400, 401, 402, 403, 404, 409, 429, 503, each with a JSON body <code>{ error, code }</code>.</p>
+<h3>Examples using this</h3>
+<p class="muted">None yet.</p>
+<p><a class="button secondary small" href="/tools/explorer.html#GET/api/v1/azure/usage">Try it</a></p>
+</section>
+<section class="docs-op" id="post_api_v1_claude_sessions" data-op="dba:op/post_api_v1_claude_sessions">
+<h2><span class="docs-method docs-method-post">POST</span> <code>/api/v1/claude/sessions</code></h2>
+<p>Start a Claude Managed Agents session (VX10) through an Anthropic link with the agents operation: { agent, environment_id, title?, initial_events?, budget?, metadata?, link? }. Overrides, vault_ids and resources are refused. Device grants name claude-agents/agent_… and enforce spend/payers/links. Remembered 30 days; charges broker_fee (D37).</p>
+<dl class="docs-facts"><dt>Access</dt><dd>Any sign-in: session, API key or device credential.</dd><dt>Price</dt><dd><a href="/docs/api/prices.html#broker_fee">20 µ$</a> (<code>broker_fee</code>); <code>?dry_run=1</code> quotes it free</dd><dt>ID</dt><dd><code>post_api_v1_claude_sessions</code></dd></dl>
+<h3>Parameters</h3><table><thead><tr><th>Name</th><th>In</th><th>Required</th><th>Description</th></tr></thead><tbody>
+<tr><td><code>dry_run</code></td><td>query</td><td>no</td><td>1: only quote the price (the operation&#39;s x-billable op) and, for callers with account:read, the balance and whether it suffices. Nothing else happens.</td></tr>
+</tbody></table>
+<h3>Errors</h3>
+<p>HTTP 400, 401, 402, 403, 404, 409, 429, 503, each with a JSON body <code>{ error, code }</code>.</p>
+<h3>Examples using this</h3>
+<p class="muted">None yet.</p>
+<p><a class="button secondary small" href="/tools/explorer.html#POST/api/v1/claude/sessions">Try it</a></p>
+</section>
+<section class="docs-op" id="get_api_v1_claude_sessions_id" data-op="dba:op/get_api_v1_claude_sessions_id">
+<h2><span class="docs-method docs-method-get">GET</span> <code>/api/v1/claude/sessions/{id}</code></h2>
+<p>Read a Managed Agents session started through the broker in the last 30 days (VX10), using the original link and agent grant. Charges broker_fee (D37).</p>
+<dl class="docs-facts"><dt>Access</dt><dd>Any sign-in: session, API key or device credential.</dd><dt>Price</dt><dd><a href="/docs/api/prices.html#broker_fee">20 µ$</a> (<code>broker_fee</code>); <code>?dry_run=1</code> quotes it free</dd><dt>ID</dt><dd><code>get_api_v1_claude_sessions_id</code></dd></dl>
+<h3>Parameters</h3><table><thead><tr><th>Name</th><th>In</th><th>Required</th><th>Description</th></tr></thead><tbody>
+<tr><td><code>id</code></td><td>path</td><td>yes</td><td>string</td></tr>
+<tr><td><code>dry_run</code></td><td>query</td><td>no</td><td>1: only quote the price (the operation&#39;s x-billable op) and, for callers with account:read, the balance and whether it suffices. Nothing else happens.</td></tr>
+</tbody></table>
+<h3>Errors</h3>
+<p>HTTP 400, 401, 402, 403, 404, 409, 429, 503, each with a JSON body <code>{ error, code }</code>.</p>
+<h3>Examples using this</h3>
+<p class="muted">None yet.</p>
+<p><a class="button secondary small" href="/tools/explorer.html#GET/api/v1/claude/sessions/{id}">Try it</a></p>
+</section>
+</main>
+<footer class="site-footer"><div class="bar"><span>devicebasedauth.org</span><a href="/docs/">Docs</a><a href="/tools/">Developer tools</a><a href="/pricing.html">Pricing</a><a href="/app.html">Dashboard</a><a href="/openapi.json">OpenAPI</a><a href="/llms.txt">llms.txt</a><a href="/terms.html">Terms</a><a href="/privacy.html">Privacy</a><a href="/sitemap.html">Site map</a><a href="https://github.com/curtcox/device-based-auth">Source</a></div></footer>
+</body>
+</html>

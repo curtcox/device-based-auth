@@ -1,0 +1,84 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Account (2 of 2) — API reference — devicebasedauth.org</title>
+<meta name="description" content="Your account, settings, API keys, history, deposits, sign-up and recovery.">
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="/css/site.css">
+<link rel="stylesheet" href="/docs-kit/kit.css">
+<script type="module" src="/js/docs.js"></script>
+</head>
+<body>
+<a class="skip-link" href="#main">Skip to content</a>
+<header class="site-header"><div class="bar"><a class="brand" href="/"><img src="/favicon.svg" alt="" width="26" height="26">devicebasedauth.org</a><nav class="site-nav" aria-label="Site"><a href="/docs/" aria-current="page">Docs</a><a href="/tools/">Tools</a><a href="/pricing.html">Pricing</a><a class="button small" href="/app.html">Dashboard</a></nav></div></header>
+<main id="main" class="docs-kit docs-reference" data-path="/docs/api/account-2.html">
+<p class="docs-crumbs"><a href="/docs/">Docs</a> › <a href="/docs/api/">API reference</a> · <a href="/docs/concepts/">Concepts</a> · <a href="/docs/examples/">Examples</a></p>
+<h1>Account (2 of 2)</h1>
+<p class="lead">Your account, settings, API keys, history, deposits, sign-up and recovery.</p>
+<p>Parts: <a href="account.html">1</a> <strong>2</strong></p>
+<nav class="docs-toc" aria-label="Operations"><ul><li><a href="#delete_api_v1_identities_id"><code>DELETE /api/v1/identities/{id}</code></a></li><li><a href="#post_api_v1_identities_link"><code>POST /api/v1/identities/link</code></a></li><li><a href="#post_api_v1_identities_link_finish"><code>POST /api/v1/identities/link/finish</code></a></li><li><a href="#get_api_v1_memberships"><code>GET /api/v1/memberships</code></a></li><li><a href="#put_api_v1_ema_issuer"><code>PUT /api/v1/ema/issuer</code></a></li></ul></nav>
+<section class="docs-op" id="delete_api_v1_identities_id" data-op="dba:op/delete_api_v1_identities_id">
+<h2><span class="docs-method docs-method-delete">DELETE</span> <code>/api/v1/identities/{id}</code></h2>
+<p>Linked vendor identities (VX7): GitHub, Microsoft Entra, Google, Claude and OpenAI accounts proven by their vendor&#39;s sign-in, by immutable id (display names only to show); one identity links to at most one account. GET lists them (identity:read; also in the joined view); DELETE unlinks one (identity:write, recent sign-in, security notice).</p>
+<p>Requires scope <code>identity:write</code> (API key), a signed-in session, or a device credential with <code>dba:identity:write</code>.</p>
+<dl class="docs-facts"><dt>Access</dt><dd>Scope identity:write (API key), a session, or a device credential with dba:identity:write.</dd><dt>Price</dt><dd>Free</dd><dt>ID</dt><dd><code>delete_api_v1_identities_id</code></dd></dl>
+<h3>Parameters</h3><table><thead><tr><th>Name</th><th>In</th><th>Required</th><th>Description</th></tr></thead><tbody>
+<tr><td><code>id</code></td><td>path</td><td>yes</td><td>string</td></tr>
+</tbody></table>
+<h3>Errors</h3>
+<p>HTTP 400, 401, 402, 403, 404, 409, 429, 503, each with a JSON body <code>{ error, code }</code>.</p>
+<h3>Examples using this</h3>
+<p class="muted">None yet.</p>
+<p><a class="button secondary small" href="/tools/explorer.html#DELETE/api/v1/identities/{id}">Try it</a></p>
+</section>
+<section class="docs-op" id="post_api_v1_identities_link" data-op="dba:op/post_api_v1_identities_link">
+<h2><span class="docs-method docs-method-post">POST</span> <code>/api/v1/identities/link</code></h2>
+<p>Start linking a vendor account ({ provider, redirect_uri? }): the sign-in URL and a one-time state.</p>
+<dl class="docs-facts"><dt>Access</dt><dd>Dashboard session or the dashboard device only; API keys are refused.</dd><dt>Price</dt><dd>Free</dd><dt>ID</dt><dd><code>post_api_v1_identities_link</code></dd></dl>
+<h3>Errors</h3>
+<p>HTTP 400, 401, 402, 403, 404, 409, 429, 503, each with a JSON body <code>{ error, code }</code>.</p>
+<h3>Examples using this</h3>
+<p class="muted">None yet.</p>
+<p><a class="button secondary small" href="/tools/explorer.html#POST/api/v1/identities/link">Try it</a></p>
+</section>
+<section class="docs-op" id="post_api_v1_identities_link_finish" data-op="dba:op/post_api_v1_identities_link_finish">
+<h2><span class="docs-method docs-method-post">POST</span> <code>/api/v1/identities/link/finish</code></h2>
+<p>Finish linking with the vendor&#39;s { state, code } from the same account.</p>
+<dl class="docs-facts"><dt>Access</dt><dd>Dashboard session or the dashboard device only; API keys are refused.</dd><dt>Price</dt><dd>Free</dd><dt>ID</dt><dd><code>post_api_v1_identities_link_finish</code></dd></dl>
+<h3>Errors</h3>
+<p>HTTP 400, 401, 402, 403, 404, 409, 429, 503, each with a JSON body <code>{ error, code }</code>.</p>
+<h3>Examples using this</h3>
+<p class="muted">None yet.</p>
+<p><a class="button secondary small" href="/tools/explorer.html#POST/api/v1/identities/link/finish">Try it</a></p>
+</section>
+<section class="docs-op" id="get_api_v1_memberships" data-op="dba:op/get_api_v1_memberships">
+<h2><span class="docs-method docs-method-get">GET</span> <code>/api/v1/memberships</code></h2>
+<p>The membership cache (VX7): which organisations, groups and roles the linked identities belong to, as vendor adapters reported them, each counting until expires_at. Organisation requirements in grants read it at /authorize and when a confirmation is signed.</p>
+<p>Requires scope <code>identity:read</code> (API key), a signed-in session, or a device credential with <code>dba:identity:read</code>.</p>
+<dl class="docs-facts"><dt>Access</dt><dd>Scope identity:read (API key), a session, or a device credential with dba:identity:read.</dd><dt>Price</dt><dd>Free</dd><dt>ID</dt><dd><code>get_api_v1_memberships</code></dd></dl>
+<h3>Errors</h3>
+<p>HTTP 400, 401, 402, 403, 404, 409, 429, 503, each with a JSON body <code>{ error, code }</code>.</p>
+<h3>Examples using this</h3>
+<p class="muted">None yet.</p>
+<p><a class="button secondary small" href="/tools/explorer.html#GET/api/v1/memberships">Try it</a></p>
+</section>
+<section class="docs-op" id="put_api_v1_ema_issuer" data-op="dba:op/put_api_v1_ema_issuer">
+<h2><span class="docs-method docs-method-put">PUT</span> <code>/api/v1/ema/issuer</code></h2>
+<p>EMA express setup (AN10): PUT { ema_issuer } registers a Claude issuer (identity.anthropic.com/issuers/…) on this account, as POST /assertion-issuers does. Only a token Claude&#39;s client got with ema_issuer:manage (its exact redirect; DBA&#39;s own resource); discovery names it ema_setup_endpoint. Idempotent; trust_change.</p>
+<p>Requires scope <code>ema_issuer:manage</code> (API key), a signed-in session, or a device credential with <code>dba:ema_issuer:manage</code>.</p>
+<dl class="docs-facts"><dt>Access</dt><dd>Scope ema_issuer:manage (API key), a session, or a device credential with dba:ema_issuer:manage.</dd><dt>Price</dt><dd><a href="/docs/api/prices.html#trust_change">100 µ$</a> (<code>trust_change</code>); <code>?dry_run=1</code> quotes it free</dd><dt>ID</dt><dd><code>put_api_v1_ema_issuer</code></dd></dl>
+<h3>Parameters</h3><table><thead><tr><th>Name</th><th>In</th><th>Required</th><th>Description</th></tr></thead><tbody>
+<tr><td><code>dry_run</code></td><td>query</td><td>no</td><td>1: only quote the price (the operation&#39;s x-billable op) and, for callers with account:read, the balance and whether it suffices. Nothing else happens.</td></tr>
+</tbody></table>
+<h3>Errors</h3>
+<p>HTTP 400, 401, 402, 403, 404, 409, 429, 503, each with a JSON body <code>{ error, code }</code>.</p>
+<h3>Examples using this</h3>
+<p class="muted">None yet.</p>
+<p><a class="button secondary small" href="/tools/explorer.html#PUT/api/v1/ema/issuer">Try it</a></p>
+</section>
+</main>
+<footer class="site-footer"><div class="bar"><span>devicebasedauth.org</span><a href="/docs/">Docs</a><a href="/tools/">Developer tools</a><a href="/pricing.html">Pricing</a><a href="/app.html">Dashboard</a><a href="/openapi.json">OpenAPI</a><a href="/llms.txt">llms.txt</a><a href="/terms.html">Terms</a><a href="/privacy.html">Privacy</a><a href="/sitemap.html">Site map</a><a href="https://github.com/curtcox/device-based-auth">Source</a></div></footer>
+</body>
+</html>

@@ -1,0 +1,30 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Status list — devicebasedauth.org</title>
+<meta name="description" content="A status list is a public bit array, one bit per credential, that verifiers read to see revocations without asking anyone.">
+<meta name="dba-docs-id" content="dba:concept/status-list">
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="/css/site.css">
+<link rel="stylesheet" href="/docs-kit/kit.css">
+<script type="module" src="/js/docs.js"></script>
+</head>
+<body>
+<a class="skip-link" href="#main">Skip to content</a>
+<header class="site-header"><div class="bar"><a class="brand" href="/"><img src="/favicon.svg" alt="" width="26" height="26">devicebasedauth.org</a><nav class="site-nav" aria-label="Site"><a href="/docs/" aria-current="page">Docs</a><a href="/tools/">Tools</a><a href="/pricing.html">Pricing</a><a class="button small" href="/app.html">Dashboard</a></nav></div></header>
+<main id="main" class="docs-kit docs-concept" data-path="/docs/concepts/status-list.html">
+<p class="docs-crumbs"><a href="/docs/">Docs</a> › <a href="/docs/api/">API reference</a> · <a href="/docs/concepts/">Concepts</a> · <a href="/docs/examples/">Examples</a></p>
+<h1>Status list</h1>
+<p class="lead">A status list is a public bit array, one bit per credential, that verifiers read to see revocations without asking anyone.</p>
+<p>Each credential names its bit (<code>status.status_list.idx</code>) and its list&#39;s URL. Lists are IETF OAuth Token Status Lists served from a CDN, so checking them is free and reveals nothing about which credential a verifier is checking.</p>
+<p>Rules: <a href="https://github.com/curtcox/device-based-auth/blob/main/spec/credential.md">spec/credential.md</a></p>
+<h2>Uses</h2><ul><li><a href="/docs/api/discovery.html#get_status_v1_lists_shard" data-ref="dba:op/get_status_v1_lists_shard">GET /status/v1/lists/{shard}</a> — A signed status list (IETF Token Status List).</li></ul>
+<h2>See also</h2><ul><li><a href="/docs/concepts/revocation.html" data-ref="dba:concept/revocation">Revocation</a> — Revoking a credential sets its status-list bit, notifies sites with a revocation webhook and is prepaid at issue.</li></ul>
+<h2>Examples using this</h2><p class="muted">None yet.</p>
+<h2>Used by</h2><ul><li><a href="/docs/" data-ref="dba:guide/developer-docs">Developer docs</a> — How devicebasedauth.org credentials work: the format, the browser SDK, the CLI, server verification and the API.</li></ul>
+</main>
+<footer class="site-footer"><div class="bar"><span>devicebasedauth.org</span><a href="/docs/">Docs</a><a href="/tools/">Developer tools</a><a href="/pricing.html">Pricing</a><a href="/app.html">Dashboard</a><a href="/openapi.json">OpenAPI</a><a href="/llms.txt">llms.txt</a><a href="/terms.html">Terms</a><a href="/privacy.html">Privacy</a><a href="/sitemap.html">Site map</a><a href="https://github.com/curtcox/device-based-auth">Source</a></div></footer>
+</body>
+</html>

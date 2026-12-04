@@ -1,0 +1,258 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Gates and confirmations — API reference — devicebasedauth.org</title>
+<meta name="description" content="Gates, gate requests, step-ups, group invites and confirmations.">
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="/css/site.css">
+<link rel="stylesheet" href="/docs-kit/kit.css">
+<script type="module" src="/js/docs.js"></script>
+</head>
+<body>
+<a class="skip-link" href="#main">Skip to content</a>
+<header class="site-header"><div class="bar"><a class="brand" href="/"><img src="/favicon.svg" alt="" width="26" height="26">devicebasedauth.org</a><nav class="site-nav" aria-label="Site"><a href="/docs/" aria-current="page">Docs</a><a href="/tools/">Tools</a><a href="/pricing.html">Pricing</a><a class="button small" href="/app.html">Dashboard</a></nav></div></header>
+<main id="main" class="docs-kit docs-reference" data-path="/docs/api/gates.html">
+<p class="docs-crumbs"><a href="/docs/">Docs</a> › <a href="/docs/api/">API reference</a> · <a href="/docs/concepts/">Concepts</a> · <a href="/docs/examples/">Examples</a></p>
+<h1>Gates and confirmations</h1>
+<p class="lead">Gates, gate requests, step-ups, group invites and confirmations.</p>
+<nav class="docs-toc" aria-label="Operations"><ul><li><a href="#get_api_v1_step_ups"><code>GET /api/v1/step-ups</code></a></li><li><a href="#post_api_v1_step_ups_id_approve"><code>POST /api/v1/step-ups/{id}/approve</code></a></li><li><a href="#post_api_v1_step_ups_id_deny"><code>POST /api/v1/step-ups/{id}/deny</code></a></li><li><a href="#get_api_v1_gates"><code>GET /api/v1/gates</code></a></li><li><a href="#post_api_v1_gates"><code>POST /api/v1/gates</code></a></li><li><a href="#post_api_v1_gates_id_activate"><code>POST /api/v1/gates/{id}/activate</code></a></li><li><a href="#post_api_v1_gates_id_test"><code>POST /api/v1/gates/{id}/test</code></a></li><li><a href="#delete_api_v1_gates_id"><code>DELETE /api/v1/gates/{id}</code></a></li><li><a href="#get_api_v1_gate_links_token"><code>GET /api/v1/gate-links/{token}</code></a></li><li><a href="#post_api_v1_gate_links_token_answer"><code>POST /api/v1/gate-links/{token}/answer</code></a></li><li><a href="#post_api_v1_gate_links_token_callback"><code>POST /api/v1/gate-links/{token}/callback</code></a></li><li><a href="#get_api_v1_gate_requests"><code>GET /api/v1/gate-requests</code></a></li><li><a href="#get_api_v1_gate_requests_id"><code>GET /api/v1/gate-requests/{id}</code></a></li><li><a href="#post_api_v1_gate_requests_id_answer"><code>POST /api/v1/gate-requests/{id}/answer</code></a></li><li><a href="#get_api_v1_group_invites"><code>GET /api/v1/group-invites</code></a></li><li><a href="#post_api_v1_group_invites_settings"><code>POST /api/v1/group-invites/settings</code></a></li><li><a href="#post_api_v1_group_invites_id_mute"><code>POST /api/v1/group-invites/{id}/mute</code></a></li><li><a href="#post_api_v1_group_invites_id_answer"><code>POST /api/v1/group-invites/{id}/answer</code></a></li><li><a href="#delete_api_v1_group_invites_mutes_id"><code>DELETE /api/v1/group-invites/mutes/{id}</code></a></li></ul></nav>
+<section class="docs-op" id="get_api_v1_step_ups" data-op="dba:op/get_api_v1_step_ups">
+<h2><span class="docs-method docs-method-get">GET</span> <code>/api/v1/step-ups</code></h2>
+<p>Pending step-up approval requests (gate requests the owner gate can answer).</p>
+<dl class="docs-facts"><dt>Access</dt><dd>Dashboard session or the dashboard device only; API keys are refused.</dd><dt>Price</dt><dd>Free</dd><dt>ID</dt><dd><code>get_api_v1_step_ups</code></dd></dl>
+<h3>Errors</h3>
+<p>HTTP 400, 401, 402, 403, 404, 409, 429, 503, each with a JSON body <code>{ error, code }</code>.</p>
+<h3>Examples using this</h3>
+<p class="muted">None yet.</p>
+<p><a class="button secondary small" href="/tools/explorer.html#GET/api/v1/step-ups">Try it</a></p>
+</section>
+<section class="docs-op" id="post_api_v1_step_ups_id_approve" data-op="dba:op/post_api_v1_step_ups_id_approve">
+<h2><span class="docs-method docs-method-post">POST</span> <code>/api/v1/step-ups/{id}/approve</code></h2>
+<p>Approve or deny a step-up request (an answer from the owner gate).</p>
+<dl class="docs-facts"><dt>Access</dt><dd>Dashboard session or the dashboard device only; API keys are refused.</dd><dt>Price</dt><dd>Free</dd><dt>ID</dt><dd><code>post_api_v1_step_ups_id_approve</code></dd></dl>
+<h3>Parameters</h3><table><thead><tr><th>Name</th><th>In</th><th>Required</th><th>Description</th></tr></thead><tbody>
+<tr><td><code>id</code></td><td>path</td><td>yes</td><td>string</td></tr>
+</tbody></table>
+<h3>Errors</h3>
+<p>HTTP 400, 401, 402, 403, 404, 409, 429, 503, each with a JSON body <code>{ error, code }</code>.</p>
+<h3>Examples using this</h3>
+<p class="muted">None yet.</p>
+<p><a class="button secondary small" href="/tools/explorer.html#POST/api/v1/step-ups/{id}/approve">Try it</a></p>
+</section>
+<section class="docs-op" id="post_api_v1_step_ups_id_deny" data-op="dba:op/post_api_v1_step_ups_id_deny">
+<h2><span class="docs-method docs-method-post">POST</span> <code>/api/v1/step-ups/{id}/deny</code></h2>
+<p>Approve or deny a step-up request (an answer from the owner gate).</p>
+<dl class="docs-facts"><dt>Access</dt><dd>Dashboard session or the dashboard device only; API keys are refused.</dd><dt>Price</dt><dd>Free</dd><dt>ID</dt><dd><code>post_api_v1_step_ups_id_deny</code></dd></dl>
+<h3>Parameters</h3><table><thead><tr><th>Name</th><th>In</th><th>Required</th><th>Description</th></tr></thead><tbody>
+<tr><td><code>id</code></td><td>path</td><td>yes</td><td>string</td></tr>
+</tbody></table>
+<h3>Errors</h3>
+<p>HTTP 400, 401, 402, 403, 404, 409, 429, 503, each with a JSON body <code>{ error, code }</code>.</p>
+<h3>Examples using this</h3>
+<p class="muted">None yet.</p>
+<p><a class="button secondary small" href="/tools/explorer.html#POST/api/v1/step-ups/{id}/deny">Try it</a></p>
+</section>
+<section class="docs-op" id="get_api_v1_gates" data-op="dba:op/get_api_v1_gates">
+<h2><span class="docs-method docs-method-get">GET</span> <code>/api/v1/gates</code></h2>
+<p>The account&#39;s gates: devices (and later services) that approve requests (require.gates). GET lists them with the built-in owner gate; POST adds one: { kind: &quot;dba-device&quot;, label, device_id }, { kind: &quot;totp&quot;, label } (answers with setup.secret and setup.otpauth_uri, shown once) or { kind: &quot;webauthn&quot;, label, user_verification? } (answers with setup.public_key, options for navigator.credentials.create) or { kind: &quot;webhook&quot;, label, url, public_jwk } (your approval service: DBA posts it a dba-gate+jwt per request, spec/events.md §6), { kind: &quot;duo&quot;, label, api_host, integration_key, secret_key, username } (Duo Push through your Duo Auth API application) or { kind: &quot;okta-verify&quot;, label, org_url, api_token, user_id, factor_id } (Okta Verify push), { kind: &quot;group&quot;, label, provider: &quot;github&quot;|&quot;entra&quot;|&quot;google&quot;, org, group?, n?, exclude_owner? } (n members of a vendor group approve through their own accounts; needs your own linked identity to be a member and the organisation&#39;s roster; local servers only until members can answer; GET shows its roster&#39;s member count); vendor secrets are sealed and never returned; POST …/activate finishes a TOTP gate ({ code }) or a security key ({ registration: { clientDataJSON, attestationObject } }); POST …/test sends a webhook gate a signed gate.test message and reports { delivered, status, decision } (read price); DELETE removes one. Changes need a recent sign-in.</p>
+<p>Requires scope <code>gates:read</code> (API key), a signed-in session, or a device credential with <code>dba:gates:read</code>.</p>
+<dl class="docs-facts"><dt>Access</dt><dd>Scope gates:read (API key), a session, or a device credential with dba:gates:read.</dd><dt>Price</dt><dd>Free</dd><dt>ID</dt><dd><code>get_api_v1_gates</code></dd></dl>
+<h3>Errors</h3>
+<p>HTTP 400, 401, 402, 403, 404, 409, 429, 503, each with a JSON body <code>{ error, code }</code>.</p>
+<h3>Examples using this</h3>
+<p class="muted">None yet.</p>
+<p><a class="button secondary small" href="/tools/explorer.html#GET/api/v1/gates">Try it</a></p>
+</section>
+<section class="docs-op" id="post_api_v1_gates" data-op="dba:op/post_api_v1_gates">
+<h2><span class="docs-method docs-method-post">POST</span> <code>/api/v1/gates</code></h2>
+<p>The account&#39;s gates: devices (and later services) that approve requests (require.gates). GET lists them with the built-in owner gate; POST adds one: { kind: &quot;dba-device&quot;, label, device_id }, { kind: &quot;totp&quot;, label } (answers with setup.secret and setup.otpauth_uri, shown once) or { kind: &quot;webauthn&quot;, label, user_verification? } (answers with setup.public_key, options for navigator.credentials.create) or { kind: &quot;webhook&quot;, label, url, public_jwk } (your approval service: DBA posts it a dba-gate+jwt per request, spec/events.md §6), { kind: &quot;duo&quot;, label, api_host, integration_key, secret_key, username } (Duo Push through your Duo Auth API application) or { kind: &quot;okta-verify&quot;, label, org_url, api_token, user_id, factor_id } (Okta Verify push), { kind: &quot;group&quot;, label, provider: &quot;github&quot;|&quot;entra&quot;|&quot;google&quot;, org, group?, n?, exclude_owner? } (n members of a vendor group approve through their own accounts; needs your own linked identity to be a member and the organisation&#39;s roster; local servers only until members can answer; GET shows its roster&#39;s member count); vendor secrets are sealed and never returned; POST …/activate finishes a TOTP gate ({ code }) or a security key ({ registration: { clientDataJSON, attestationObject } }); POST …/test sends a webhook gate a signed gate.test message and reports { delivered, status, decision } (read price); DELETE removes one. Changes need a recent sign-in.</p>
+<p>Requires scope <code>gates:write</code> (API key), a signed-in session, or a device credential with <code>dba:gates:write</code>.</p>
+<dl class="docs-facts"><dt>Access</dt><dd>Scope gates:write (API key), a session, or a device credential with dba:gates:write.</dd><dt>Price</dt><dd>Free</dd><dt>ID</dt><dd><code>post_api_v1_gates</code></dd></dl>
+<h3>Errors</h3>
+<p>HTTP 400, 401, 402, 403, 404, 409, 429, 503, each with a JSON body <code>{ error, code }</code>.</p>
+<h3>Examples using this</h3>
+<p class="muted">None yet.</p>
+<p><a class="button secondary small" href="/tools/explorer.html#POST/api/v1/gates">Try it</a></p>
+</section>
+<section class="docs-op" id="post_api_v1_gates_id_activate" data-op="dba:op/post_api_v1_gates_id_activate">
+<h2><span class="docs-method docs-method-post">POST</span> <code>/api/v1/gates/{id}/activate</code></h2>
+<p>The account&#39;s gates: devices (and later services) that approve requests (require.gates). GET lists them with the built-in owner gate; POST adds one: { kind: &quot;dba-device&quot;, label, device_id }, { kind: &quot;totp&quot;, label } (answers with setup.secret and setup.otpauth_uri, shown once) or { kind: &quot;webauthn&quot;, label, user_verification? } (answers with setup.public_key, options for navigator.credentials.create) or { kind: &quot;webhook&quot;, label, url, public_jwk } (your approval service: DBA posts it a dba-gate+jwt per request, spec/events.md §6), { kind: &quot;duo&quot;, label, api_host, integration_key, secret_key, username } (Duo Push through your Duo Auth API application) or { kind: &quot;okta-verify&quot;, label, org_url, api_token, user_id, factor_id } (Okta Verify push), { kind: &quot;group&quot;, label, provider: &quot;github&quot;|&quot;entra&quot;|&quot;google&quot;, org, group?, n?, exclude_owner? } (n members of a vendor group approve through their own accounts; needs your own linked identity to be a member and the organisation&#39;s roster; local servers only until members can answer; GET shows its roster&#39;s member count); vendor secrets are sealed and never returned; POST …/activate finishes a TOTP gate ({ code }) or a security key ({ registration: { clientDataJSON, attestationObject } }); POST …/test sends a webhook gate a signed gate.test message and reports { delivered, status, decision } (read price); DELETE removes one. Changes need a recent sign-in.</p>
+<p>Requires scope <code>gates:write</code> (API key), a signed-in session, or a device credential with <code>dba:gates:write</code>.</p>
+<dl class="docs-facts"><dt>Access</dt><dd>Scope gates:write (API key), a session, or a device credential with dba:gates:write.</dd><dt>Price</dt><dd>Free</dd><dt>ID</dt><dd><code>post_api_v1_gates_id_activate</code></dd></dl>
+<h3>Parameters</h3><table><thead><tr><th>Name</th><th>In</th><th>Required</th><th>Description</th></tr></thead><tbody>
+<tr><td><code>id</code></td><td>path</td><td>yes</td><td>string</td></tr>
+</tbody></table>
+<h3>Errors</h3>
+<p>HTTP 400, 401, 402, 403, 404, 409, 429, 503, each with a JSON body <code>{ error, code }</code>.</p>
+<h3>Examples using this</h3>
+<p class="muted">None yet.</p>
+<p><a class="button secondary small" href="/tools/explorer.html#POST/api/v1/gates/{id}/activate">Try it</a></p>
+</section>
+<section class="docs-op" id="post_api_v1_gates_id_test" data-op="dba:op/post_api_v1_gates_id_test">
+<h2><span class="docs-method docs-method-post">POST</span> <code>/api/v1/gates/{id}/test</code></h2>
+<p>The account&#39;s gates: devices (and later services) that approve requests (require.gates). GET lists them with the built-in owner gate; POST adds one: { kind: &quot;dba-device&quot;, label, device_id }, { kind: &quot;totp&quot;, label } (answers with setup.secret and setup.otpauth_uri, shown once) or { kind: &quot;webauthn&quot;, label, user_verification? } (answers with setup.public_key, options for navigator.credentials.create) or { kind: &quot;webhook&quot;, label, url, public_jwk } (your approval service: DBA posts it a dba-gate+jwt per request, spec/events.md §6), { kind: &quot;duo&quot;, label, api_host, integration_key, secret_key, username } (Duo Push through your Duo Auth API application) or { kind: &quot;okta-verify&quot;, label, org_url, api_token, user_id, factor_id } (Okta Verify push), { kind: &quot;group&quot;, label, provider: &quot;github&quot;|&quot;entra&quot;|&quot;google&quot;, org, group?, n?, exclude_owner? } (n members of a vendor group approve through their own accounts; needs your own linked identity to be a member and the organisation&#39;s roster; local servers only until members can answer; GET shows its roster&#39;s member count); vendor secrets are sealed and never returned; POST …/activate finishes a TOTP gate ({ code }) or a security key ({ registration: { clientDataJSON, attestationObject } }); POST …/test sends a webhook gate a signed gate.test message and reports { delivered, status, decision } (read price); DELETE removes one. Changes need a recent sign-in.</p>
+<p>Requires scope <code>gates:write</code> (API key), a signed-in session, or a device credential with <code>dba:gates:write</code>.</p>
+<dl class="docs-facts"><dt>Access</dt><dd>Scope gates:write (API key), a session, or a device credential with dba:gates:write.</dd><dt>Price</dt><dd>Free</dd><dt>ID</dt><dd><code>post_api_v1_gates_id_test</code></dd></dl>
+<h3>Parameters</h3><table><thead><tr><th>Name</th><th>In</th><th>Required</th><th>Description</th></tr></thead><tbody>
+<tr><td><code>id</code></td><td>path</td><td>yes</td><td>string</td></tr>
+</tbody></table>
+<h3>Errors</h3>
+<p>HTTP 400, 401, 402, 403, 404, 409, 429, 503, each with a JSON body <code>{ error, code }</code>.</p>
+<h3>Examples using this</h3>
+<p class="muted">None yet.</p>
+<p><a class="button secondary small" href="/tools/explorer.html#POST/api/v1/gates/{id}/test">Try it</a></p>
+</section>
+<section class="docs-op" id="delete_api_v1_gates_id" data-op="dba:op/delete_api_v1_gates_id">
+<h2><span class="docs-method docs-method-delete">DELETE</span> <code>/api/v1/gates/{id}</code></h2>
+<p>The account&#39;s gates: devices (and later services) that approve requests (require.gates). GET lists them with the built-in owner gate; POST adds one: { kind: &quot;dba-device&quot;, label, device_id }, { kind: &quot;totp&quot;, label } (answers with setup.secret and setup.otpauth_uri, shown once) or { kind: &quot;webauthn&quot;, label, user_verification? } (answers with setup.public_key, options for navigator.credentials.create) or { kind: &quot;webhook&quot;, label, url, public_jwk } (your approval service: DBA posts it a dba-gate+jwt per request, spec/events.md §6), { kind: &quot;duo&quot;, label, api_host, integration_key, secret_key, username } (Duo Push through your Duo Auth API application) or { kind: &quot;okta-verify&quot;, label, org_url, api_token, user_id, factor_id } (Okta Verify push), { kind: &quot;group&quot;, label, provider: &quot;github&quot;|&quot;entra&quot;|&quot;google&quot;, org, group?, n?, exclude_owner? } (n members of a vendor group approve through their own accounts; needs your own linked identity to be a member and the organisation&#39;s roster; local servers only until members can answer; GET shows its roster&#39;s member count); vendor secrets are sealed and never returned; POST …/activate finishes a TOTP gate ({ code }) or a security key ({ registration: { clientDataJSON, attestationObject } }); POST …/test sends a webhook gate a signed gate.test message and reports { delivered, status, decision } (read price); DELETE removes one. Changes need a recent sign-in.</p>
+<p>Requires scope <code>gates:write</code> (API key), a signed-in session, or a device credential with <code>dba:gates:write</code>.</p>
+<dl class="docs-facts"><dt>Access</dt><dd>Scope gates:write (API key), a session, or a device credential with dba:gates:write.</dd><dt>Price</dt><dd>Free</dd><dt>ID</dt><dd><code>delete_api_v1_gates_id</code></dd></dl>
+<h3>Parameters</h3><table><thead><tr><th>Name</th><th>In</th><th>Required</th><th>Description</th></tr></thead><tbody>
+<tr><td><code>id</code></td><td>path</td><td>yes</td><td>string</td></tr>
+</tbody></table>
+<h3>Errors</h3>
+<p>HTTP 400, 401, 402, 403, 404, 409, 429, 503, each with a JSON body <code>{ error, code }</code>.</p>
+<h3>Examples using this</h3>
+<p class="muted">None yet.</p>
+<p><a class="button secondary small" href="/tools/explorer.html#DELETE/api/v1/gates/{id}">Try it</a></p>
+</section>
+<section class="docs-op" id="get_api_v1_gate_links_token" data-op="dba:op/get_api_v1_gate_links_token">
+<h2><span class="docs-method docs-method-get">GET</span> <code>/api/v1/gate-links/{token}</code></h2>
+<p>The approval page&#39;s view of one gate request, named by a signed link (/gate.html#&lt;link&gt;, sent to the owner&#39;s browsers and returned as gate_request.approve_url): GET shows the request and the factors that may answer it; POST …/answer { entry?, gate, decision, totp: { code } | webauthn: { credential_id, clientDataJSON, authenticatorData, signature } } answers with a TOTP code or a security key, no sign-in needed; POST …/callback takes a webhook gate&#39;s late answer (a JWS, typ dba-gate-answer+jwt, signed with the key the gate registered). The security-key challenge is base64url(SHA-256(&quot;dba-gate-answer\n&lt;request id&gt;\n&lt;entry&gt;\n&lt;decision&gt;\n&lt;salt&gt;&quot;)).</p>
+<dl class="docs-facts"><dt>Access</dt><dd>Public: no sign-in.</dd><dt>Price</dt><dd>Free</dd><dt>ID</dt><dd><code>get_api_v1_gate_links_token</code></dd></dl>
+<h3>Parameters</h3><table><thead><tr><th>Name</th><th>In</th><th>Required</th><th>Description</th></tr></thead><tbody>
+<tr><td><code>token</code></td><td>path</td><td>yes</td><td>string</td></tr>
+</tbody></table>
+<h3>Errors</h3>
+<p>HTTP 400, 402, 403, 404, 409, 429, 503, each with a JSON body <code>{ error, code }</code>.</p>
+<h3>Examples using this</h3>
+<p class="muted">None yet.</p>
+<p><a class="button secondary small" href="/tools/explorer.html#GET/api/v1/gate-links/{token}">Try it</a></p>
+</section>
+<section class="docs-op" id="post_api_v1_gate_links_token_answer" data-op="dba:op/post_api_v1_gate_links_token_answer">
+<h2><span class="docs-method docs-method-post">POST</span> <code>/api/v1/gate-links/{token}/answer</code></h2>
+<p>The approval page&#39;s view of one gate request, named by a signed link (/gate.html#&lt;link&gt;, sent to the owner&#39;s browsers and returned as gate_request.approve_url): GET shows the request and the factors that may answer it; POST …/answer { entry?, gate, decision, totp: { code } | webauthn: { credential_id, clientDataJSON, authenticatorData, signature } } answers with a TOTP code or a security key, no sign-in needed; POST …/callback takes a webhook gate&#39;s late answer (a JWS, typ dba-gate-answer+jwt, signed with the key the gate registered). The security-key challenge is base64url(SHA-256(&quot;dba-gate-answer\n&lt;request id&gt;\n&lt;entry&gt;\n&lt;decision&gt;\n&lt;salt&gt;&quot;)).</p>
+<dl class="docs-facts"><dt>Access</dt><dd>Public: no sign-in.</dd><dt>Price</dt><dd>Free</dd><dt>ID</dt><dd><code>post_api_v1_gate_links_token_answer</code></dd></dl>
+<h3>Parameters</h3><table><thead><tr><th>Name</th><th>In</th><th>Required</th><th>Description</th></tr></thead><tbody>
+<tr><td><code>token</code></td><td>path</td><td>yes</td><td>string</td></tr>
+</tbody></table>
+<h3>Errors</h3>
+<p>HTTP 400, 402, 403, 404, 409, 429, 503, each with a JSON body <code>{ error, code }</code>.</p>
+<h3>Examples using this</h3>
+<p class="muted">None yet.</p>
+<p><a class="button secondary small" href="/tools/explorer.html#POST/api/v1/gate-links/{token}/answer">Try it</a></p>
+</section>
+<section class="docs-op" id="post_api_v1_gate_links_token_callback" data-op="dba:op/post_api_v1_gate_links_token_callback">
+<h2><span class="docs-method docs-method-post">POST</span> <code>/api/v1/gate-links/{token}/callback</code></h2>
+<p>The approval page&#39;s view of one gate request, named by a signed link (/gate.html#&lt;link&gt;, sent to the owner&#39;s browsers and returned as gate_request.approve_url): GET shows the request and the factors that may answer it; POST …/answer { entry?, gate, decision, totp: { code } | webauthn: { credential_id, clientDataJSON, authenticatorData, signature } } answers with a TOTP code or a security key, no sign-in needed; POST …/callback takes a webhook gate&#39;s late answer (a JWS, typ dba-gate-answer+jwt, signed with the key the gate registered). The security-key challenge is base64url(SHA-256(&quot;dba-gate-answer\n&lt;request id&gt;\n&lt;entry&gt;\n&lt;decision&gt;\n&lt;salt&gt;&quot;)).</p>
+<dl class="docs-facts"><dt>Access</dt><dd>Public: no sign-in.</dd><dt>Price</dt><dd>Free</dd><dt>ID</dt><dd><code>post_api_v1_gate_links_token_callback</code></dd></dl>
+<h3>Parameters</h3><table><thead><tr><th>Name</th><th>In</th><th>Required</th><th>Description</th></tr></thead><tbody>
+<tr><td><code>token</code></td><td>path</td><td>yes</td><td>string</td></tr>
+</tbody></table>
+<h3>Errors</h3>
+<p>HTTP 400, 402, 403, 404, 409, 429, 503, each with a JSON body <code>{ error, code }</code>.</p>
+<h3>Examples using this</h3>
+<p class="muted">None yet.</p>
+<p><a class="button secondary small" href="/tools/explorer.html#POST/api/v1/gate-links/{token}/callback">Try it</a></p>
+</section>
+<section class="docs-op" id="get_api_v1_gate_requests" data-op="dba:op/get_api_v1_gate_requests">
+<h2><span class="docs-method docs-method-get">GET</span> <code>/api/v1/gate-requests</code></h2>
+<p>Gate requests: list the ones waiting or approved (the owner sees all; a device holding dba:approvals:answer sees those its gates can answer, each with answer_as: [{ entry, gate }] naming its gates that may still answer), read one, or answer one: POST …/answer { gate, decision: &quot;allow&quot; | &quot;deny&quot;, entry? }. The first answer settles an entry; a device never approves its own request.</p>
+<dl class="docs-facts"><dt>Access</dt><dd>Any sign-in: session, API key or device credential.</dd><dt>Price</dt><dd>Free</dd><dt>ID</dt><dd><code>get_api_v1_gate_requests</code></dd></dl>
+<h3>Errors</h3>
+<p>HTTP 400, 401, 402, 403, 404, 409, 429, 503, each with a JSON body <code>{ error, code }</code>.</p>
+<h3>Examples using this</h3>
+<p class="muted">None yet.</p>
+<p><a class="button secondary small" href="/tools/explorer.html#GET/api/v1/gate-requests">Try it</a></p>
+</section>
+<section class="docs-op" id="get_api_v1_gate_requests_id" data-op="dba:op/get_api_v1_gate_requests_id">
+<h2><span class="docs-method docs-method-get">GET</span> <code>/api/v1/gate-requests/{id}</code></h2>
+<p>Gate requests: list the ones waiting or approved (the owner sees all; a device holding dba:approvals:answer sees those its gates can answer, each with answer_as: [{ entry, gate }] naming its gates that may still answer), read one, or answer one: POST …/answer { gate, decision: &quot;allow&quot; | &quot;deny&quot;, entry? }. The first answer settles an entry; a device never approves its own request.</p>
+<dl class="docs-facts"><dt>Access</dt><dd>Any sign-in: session, API key or device credential.</dd><dt>Price</dt><dd>Free</dd><dt>ID</dt><dd><code>get_api_v1_gate_requests_id</code></dd></dl>
+<h3>Parameters</h3><table><thead><tr><th>Name</th><th>In</th><th>Required</th><th>Description</th></tr></thead><tbody>
+<tr><td><code>id</code></td><td>path</td><td>yes</td><td>string</td></tr>
+</tbody></table>
+<h3>Errors</h3>
+<p>HTTP 400, 401, 402, 403, 404, 409, 429, 503, each with a JSON body <code>{ error, code }</code>.</p>
+<h3>Examples using this</h3>
+<p class="muted">None yet.</p>
+<p><a class="button secondary small" href="/tools/explorer.html#GET/api/v1/gate-requests/{id}">Try it</a></p>
+</section>
+<section class="docs-op" id="post_api_v1_gate_requests_id_answer" data-op="dba:op/post_api_v1_gate_requests_id_answer">
+<h2><span class="docs-method docs-method-post">POST</span> <code>/api/v1/gate-requests/{id}/answer</code></h2>
+<p>Gate requests: list the ones waiting or approved (the owner sees all; a device holding dba:approvals:answer sees those its gates can answer, each with answer_as: [{ entry, gate }] naming its gates that may still answer), read one, or answer one: POST …/answer { gate, decision: &quot;allow&quot; | &quot;deny&quot;, entry? }. The first answer settles an entry; a device never approves its own request.</p>
+<dl class="docs-facts"><dt>Access</dt><dd>Any sign-in: session, API key or device credential.</dd><dt>Price</dt><dd>Free</dd><dt>ID</dt><dd><code>post_api_v1_gate_requests_id_answer</code></dd></dl>
+<h3>Parameters</h3><table><thead><tr><th>Name</th><th>In</th><th>Required</th><th>Description</th></tr></thead><tbody>
+<tr><td><code>id</code></td><td>path</td><td>yes</td><td>string</td></tr>
+</tbody></table>
+<h3>Errors</h3>
+<p>HTTP 400, 401, 402, 403, 404, 409, 429, 503, each with a JSON body <code>{ error, code }</code>.</p>
+<h3>Examples using this</h3>
+<p class="muted">None yet.</p>
+<p><a class="button secondary small" href="/tools/explorer.html#POST/api/v1/gate-requests/{id}/answer">Try it</a></p>
+</section>
+<section class="docs-op" id="get_api_v1_group_invites" data-op="dba:op/get_api_v1_group_invites">
+<h2><span class="docs-method docs-method-get">GET</span> <code>/api/v1/group-invites</code></h2>
+<p>Group gate invites (VX7): requests from other accounts whose group gates name a group you are in, through your linked identity. GET lists the waiting ones ({ items: [{ id, asker: { provider, subject, display }, label, n, action, resource, audience, device_name, deadline }], enabled, muted }); POST …/settings { enabled } turns invites on or off; POST …/:id/answer { decision: &quot;allow&quot;|&quot;deny&quot;, number? } answers one (re-checked: your identity must still be linked and still a member; a sign-in needs the number shown where it waits; any deny refuses, n approvals allow); POST …/:id/mute stops invites from that asker; DELETE …/mutes/:id undoes it. Signed-in dashboard only.</p>
+<dl class="docs-facts"><dt>Access</dt><dd>Any sign-in: session, API key or device credential.</dd><dt>Price</dt><dd>Free</dd><dt>ID</dt><dd><code>get_api_v1_group_invites</code></dd></dl>
+<h3>Errors</h3>
+<p>HTTP 400, 401, 402, 403, 404, 409, 429, 503, each with a JSON body <code>{ error, code }</code>.</p>
+<h3>Examples using this</h3>
+<p class="muted">None yet.</p>
+<p><a class="button secondary small" href="/tools/explorer.html#GET/api/v1/group-invites">Try it</a></p>
+</section>
+<section class="docs-op" id="post_api_v1_group_invites_settings" data-op="dba:op/post_api_v1_group_invites_settings">
+<h2><span class="docs-method docs-method-post">POST</span> <code>/api/v1/group-invites/settings</code></h2>
+<p>Group gate invites (VX7): requests from other accounts whose group gates name a group you are in, through your linked identity. GET lists the waiting ones ({ items: [{ id, asker: { provider, subject, display }, label, n, action, resource, audience, device_name, deadline }], enabled, muted }); POST …/settings { enabled } turns invites on or off; POST …/:id/answer { decision: &quot;allow&quot;|&quot;deny&quot;, number? } answers one (re-checked: your identity must still be linked and still a member; a sign-in needs the number shown where it waits; any deny refuses, n approvals allow); POST …/:id/mute stops invites from that asker; DELETE …/mutes/:id undoes it. Signed-in dashboard only.</p>
+<dl class="docs-facts"><dt>Access</dt><dd>Dashboard session or the dashboard device only; API keys are refused.</dd><dt>Price</dt><dd>Free</dd><dt>ID</dt><dd><code>post_api_v1_group_invites_settings</code></dd></dl>
+<h3>Errors</h3>
+<p>HTTP 400, 401, 402, 403, 404, 409, 429, 503, each with a JSON body <code>{ error, code }</code>.</p>
+<h3>Examples using this</h3>
+<p class="muted">None yet.</p>
+<p><a class="button secondary small" href="/tools/explorer.html#POST/api/v1/group-invites/settings">Try it</a></p>
+</section>
+<section class="docs-op" id="post_api_v1_group_invites_id_mute" data-op="dba:op/post_api_v1_group_invites_id_mute">
+<h2><span class="docs-method docs-method-post">POST</span> <code>/api/v1/group-invites/{id}/mute</code></h2>
+<p>Group gate invites (VX7): requests from other accounts whose group gates name a group you are in, through your linked identity. GET lists the waiting ones ({ items: [{ id, asker: { provider, subject, display }, label, n, action, resource, audience, device_name, deadline }], enabled, muted }); POST …/settings { enabled } turns invites on or off; POST …/:id/answer { decision: &quot;allow&quot;|&quot;deny&quot;, number? } answers one (re-checked: your identity must still be linked and still a member; a sign-in needs the number shown where it waits; any deny refuses, n approvals allow); POST …/:id/mute stops invites from that asker; DELETE …/mutes/:id undoes it. Signed-in dashboard only.</p>
+<dl class="docs-facts"><dt>Access</dt><dd>Dashboard session or the dashboard device only; API keys are refused.</dd><dt>Price</dt><dd>Free</dd><dt>ID</dt><dd><code>post_api_v1_group_invites_id_mute</code></dd></dl>
+<h3>Parameters</h3><table><thead><tr><th>Name</th><th>In</th><th>Required</th><th>Description</th></tr></thead><tbody>
+<tr><td><code>id</code></td><td>path</td><td>yes</td><td>string</td></tr>
+</tbody></table>
+<h3>Errors</h3>
+<p>HTTP 400, 401, 402, 403, 404, 409, 429, 503, each with a JSON body <code>{ error, code }</code>.</p>
+<h3>Examples using this</h3>
+<p class="muted">None yet.</p>
+<p><a class="button secondary small" href="/tools/explorer.html#POST/api/v1/group-invites/{id}/mute">Try it</a></p>
+</section>
+<section class="docs-op" id="post_api_v1_group_invites_id_answer" data-op="dba:op/post_api_v1_group_invites_id_answer">
+<h2><span class="docs-method docs-method-post">POST</span> <code>/api/v1/group-invites/{id}/answer</code></h2>
+<p>Group gate invites (VX7): requests from other accounts whose group gates name a group you are in, through your linked identity. GET lists the waiting ones ({ items: [{ id, asker: { provider, subject, display }, label, n, action, resource, audience, device_name, deadline }], enabled, muted }); POST …/settings { enabled } turns invites on or off; POST …/:id/answer { decision: &quot;allow&quot;|&quot;deny&quot;, number? } answers one (re-checked: your identity must still be linked and still a member; a sign-in needs the number shown where it waits; any deny refuses, n approvals allow); POST …/:id/mute stops invites from that asker; DELETE …/mutes/:id undoes it. Signed-in dashboard only.</p>
+<dl class="docs-facts"><dt>Access</dt><dd>Any sign-in: session, API key or device credential.</dd><dt>Price</dt><dd>Free</dd><dt>ID</dt><dd><code>post_api_v1_group_invites_id_answer</code></dd></dl>
+<h3>Parameters</h3><table><thead><tr><th>Name</th><th>In</th><th>Required</th><th>Description</th></tr></thead><tbody>
+<tr><td><code>id</code></td><td>path</td><td>yes</td><td>string</td></tr>
+</tbody></table>
+<h3>Errors</h3>
+<p>HTTP 400, 401, 402, 403, 404, 409, 429, 503, each with a JSON body <code>{ error, code }</code>.</p>
+<h3>Examples using this</h3>
+<p class="muted">None yet.</p>
+<p><a class="button secondary small" href="/tools/explorer.html#POST/api/v1/group-invites/{id}/answer">Try it</a></p>
+</section>
+<section class="docs-op" id="delete_api_v1_group_invites_mutes_id" data-op="dba:op/delete_api_v1_group_invites_mutes_id">
+<h2><span class="docs-method docs-method-delete">DELETE</span> <code>/api/v1/group-invites/mutes/{id}</code></h2>
+<p>Group gate invites (VX7): requests from other accounts whose group gates name a group you are in, through your linked identity. GET lists the waiting ones ({ items: [{ id, asker: { provider, subject, display }, label, n, action, resource, audience, device_name, deadline }], enabled, muted }); POST …/settings { enabled } turns invites on or off; POST …/:id/answer { decision: &quot;allow&quot;|&quot;deny&quot;, number? } answers one (re-checked: your identity must still be linked and still a member; a sign-in needs the number shown where it waits; any deny refuses, n approvals allow); POST …/:id/mute stops invites from that asker; DELETE …/mutes/:id undoes it. Signed-in dashboard only.</p>
+<dl class="docs-facts"><dt>Access</dt><dd>Dashboard session or the dashboard device only; API keys are refused.</dd><dt>Price</dt><dd>Free</dd><dt>ID</dt><dd><code>delete_api_v1_group_invites_mutes_id</code></dd></dl>
+<h3>Parameters</h3><table><thead><tr><th>Name</th><th>In</th><th>Required</th><th>Description</th></tr></thead><tbody>
+<tr><td><code>id</code></td><td>path</td><td>yes</td><td>string</td></tr>
+</tbody></table>
+<h3>Errors</h3>
+<p>HTTP 400, 401, 402, 403, 404, 409, 429, 503, each with a JSON body <code>{ error, code }</code>.</p>
+<h3>Examples using this</h3>
+<p class="muted">None yet.</p>
+<p><a class="button secondary small" href="/tools/explorer.html#DELETE/api/v1/group-invites/mutes/{id}">Try it</a></p>
+</section>
+</main>
+<footer class="site-footer"><div class="bar"><span>devicebasedauth.org</span><a href="/docs/">Docs</a><a href="/tools/">Developer tools</a><a href="/pricing.html">Pricing</a><a href="/app.html">Dashboard</a><a href="/openapi.json">OpenAPI</a><a href="/llms.txt">llms.txt</a><a href="/terms.html">Terms</a><a href="/privacy.html">Privacy</a><a href="/sitemap.html">Site map</a><a href="https://github.com/curtcox/device-based-auth">Source</a></div></footer>
+</body>
+</html>

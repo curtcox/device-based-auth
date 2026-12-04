@@ -1,0 +1,85 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Local development — API reference — devicebasedauth.org</title>
+<meta name="description" content="Routes that exist only on a local server (npm run dev:local).">
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="/css/site.css">
+<link rel="stylesheet" href="/docs-kit/kit.css">
+<script type="module" src="/js/docs.js"></script>
+</head>
+<body>
+<a class="skip-link" href="#main">Skip to content</a>
+<header class="site-header"><div class="bar"><a class="brand" href="/"><img src="/favicon.svg" alt="" width="26" height="26">devicebasedauth.org</a><nav class="site-nav" aria-label="Site"><a href="/docs/" aria-current="page">Docs</a><a href="/tools/">Tools</a><a href="/pricing.html">Pricing</a><a class="button small" href="/app.html">Dashboard</a></nav></div></header>
+<main id="main" class="docs-kit docs-reference" data-path="/docs/api/dev.html">
+<p class="docs-crumbs"><a href="/docs/">Docs</a> › <a href="/docs/api/">API reference</a> · <a href="/docs/concepts/">Concepts</a> · <a href="/docs/examples/">Examples</a></p>
+<h1>Local development</h1>
+<p class="lead">Routes that exist only on a local server (npm run dev:local).</p>
+<nav class="docs-toc" aria-label="Operations"><ul><li><a href="#post_api_v1_dev_deposit"><code>POST /api/v1/dev/deposit</code></a></li><li><a href="#post_api_v1_dev_fresh_object"><code>POST /api/v1/dev/fresh-object</code></a></li><li><a href="#post_api_v1_dev_signup_paid"><code>POST /api/v1/dev/signup-paid</code></a></li><li><a href="#post_api_v1_dev_identities"><code>POST /api/v1/dev/identities</code></a></li><li><a href="#post_api_v1_dev_roster"><code>POST /api/v1/dev/roster</code></a></li></ul></nav>
+<section class="docs-op" id="post_api_v1_dev_deposit" data-op="dba:op/post_api_v1_dev_deposit">
+<h2><span class="docs-method docs-method-post">POST</span> <code>/api/v1/dev/deposit</code></h2>
+<p>Local development only: add credit.</p>
+<dl class="docs-facts"><dt>Access</dt><dd>Dashboard session or the dashboard device only; API keys are refused.</dd><dt>Price</dt><dd>Free</dd><dt>ID</dt><dd><code>post_api_v1_dev_deposit</code></dd></dl>
+<h3>Errors</h3>
+<p>HTTP 400, 401, 402, 403, 404, 409, 429, 503, each with a JSON body <code>{ error, code }</code>.</p>
+<h3>Examples using this</h3>
+<p class="muted">None yet.</p>
+<p><a class="button secondary small" href="/tools/explorer.html#POST/api/v1/dev/deposit">Try it</a></p>
+</section>
+<section class="docs-op" id="post_api_v1_dev_fresh_object" data-op="dba:op/post_api_v1_dev_fresh_object">
+<h2><span class="docs-method docs-method-post">POST</span> <code>/api/v1/dev/fresh-object</code></h2>
+<p>Local development only: make your account&#39;s object act as if it had just started, so the next DPoP proofs need its nonce.</p>
+<dl class="docs-facts"><dt>Access</dt><dd>Dashboard session or the dashboard device only; API keys are refused.</dd><dt>Price</dt><dd>Free</dd><dt>ID</dt><dd><code>post_api_v1_dev_fresh_object</code></dd></dl>
+<h3>Errors</h3>
+<p>HTTP 400, 401, 402, 403, 404, 409, 429, 503, each with a JSON body <code>{ error, code }</code>.</p>
+<h3>Examples using this</h3>
+<p class="muted">None yet.</p>
+<p><a class="button secondary small" href="/tools/explorer.html#POST/api/v1/dev/fresh-object">Try it</a></p>
+</section>
+<section class="docs-op" id="post_api_v1_dev_signup_paid" data-op="dba:op/post_api_v1_dev_signup_paid">
+<h2><span class="docs-method docs-method-post">POST</span> <code>/api/v1/dev/signup-paid</code></h2>
+<p>Local development only: act as the Stripe webhook for a sign-up ticket.</p>
+<dl class="docs-facts"><dt>Access</dt><dd>Public: no sign-in.</dd><dt>Price</dt><dd>Free</dd><dt>ID</dt><dd><code>post_api_v1_dev_signup_paid</code></dd></dl>
+<h3>Request body</h3><pre data-language="json"><code>{
+ &quot;type&quot;: &quot;object&quot;,
+ &quot;required&quot;: [
+  &quot;ticket&quot;
+ ],
+ &quot;properties&quot;: {
+  &quot;ticket&quot;: {
+   &quot;type&quot;: &quot;string&quot;
+  }
+ }
+}</code></pre>
+<h3>Errors</h3>
+<p>HTTP 400, 402, 403, 404, 409, 429, 503, each with a JSON body <code>{ error, code }</code>.</p>
+<h3>Examples using this</h3>
+<p class="muted">None yet.</p>
+<p><a class="button secondary small" href="/tools/explorer.html#POST/api/v1/dev/signup-paid">Try it</a></p>
+</section>
+<section class="docs-op" id="post_api_v1_dev_identities" data-op="dba:op/post_api_v1_dev_identities">
+<h2><span class="docs-method docs-method-post">POST</span> <code>/api/v1/dev/identities</code></h2>
+<p>Local development only: link a vendor identity as if its vendor had proven it ({ provider, instance?, subject, display }).</p>
+<dl class="docs-facts"><dt>Access</dt><dd>Dashboard session or the dashboard device only; API keys are refused.</dd><dt>Price</dt><dd>Free</dd><dt>ID</dt><dd><code>post_api_v1_dev_identities</code></dd></dl>
+<h3>Errors</h3>
+<p>HTTP 400, 401, 402, 403, 404, 409, 429, 503, each with a JSON body <code>{ error, code }</code>.</p>
+<h3>Examples using this</h3>
+<p class="muted">None yet.</p>
+<p><a class="button secondary small" href="/tools/explorer.html#POST/api/v1/dev/identities">Try it</a></p>
+</section>
+<section class="docs-op" id="post_api_v1_dev_roster" data-op="dba:op/post_api_v1_dev_roster">
+<h2><span class="docs-method docs-method-post">POST</span> <code>/api/v1/dev/roster</code></h2>
+<p>Local development only: record a membership fact in an organisation roster as a vendor adapter would ({ identity: { provider, subject }, provider, org, group?, role?, member, ttl_s? }); losing one offboards.</p>
+<dl class="docs-facts"><dt>Access</dt><dd>Dashboard session or the dashboard device only; API keys are refused.</dd><dt>Price</dt><dd>Free</dd><dt>ID</dt><dd><code>post_api_v1_dev_roster</code></dd></dl>
+<h3>Errors</h3>
+<p>HTTP 400, 401, 402, 403, 404, 409, 429, 503, each with a JSON body <code>{ error, code }</code>.</p>
+<h3>Examples using this</h3>
+<p class="muted">None yet.</p>
+<p><a class="button secondary small" href="/tools/explorer.html#POST/api/v1/dev/roster">Try it</a></p>
+</section>
+</main>
+<footer class="site-footer"><div class="bar"><span>devicebasedauth.org</span><a href="/docs/">Docs</a><a href="/tools/">Developer tools</a><a href="/pricing.html">Pricing</a><a href="/app.html">Dashboard</a><a href="/openapi.json">OpenAPI</a><a href="/llms.txt">llms.txt</a><a href="/terms.html">Terms</a><a href="/privacy.html">Privacy</a><a href="/sitemap.html">Site map</a><a href="https://github.com/curtcox/device-based-auth">Source</a></div></footer>
+</body>
+</html>

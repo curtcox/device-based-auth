@@ -1,0 +1,40 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "https://devicebasedauth.org/spec/docs-manifest.schema.json",
+  "title": "dba-docs/1 manifest (spec/docs-manifest.md)",
+  "type": "object",
+  "required": ["format", "site", "origin"],
+  "properties": {
+    "format": { "const": "dba-docs/1" },
+    "site": { "enum": ["dba", "hashbin", "cronly", "subetha"] },
+    "origin": { "type": "string", "pattern": "^https?://[^/]+$" },
+    "generated_by": { "type": "string" },
+    "shards": { "type": "array", "items": { "type": "string", "pattern": "^/docs/manifest-[a-z0-9-]+\\.json$" } },
+    "entries": { "type": "array", "items": { "$ref": "#/definitions/entry" } }
+  },
+  "oneOf": [{ "required": ["entries"], "not": { "required": ["shards"] } }, { "required": ["shards"], "not": { "required": ["entries"] } }],
+  "definitions": {
+    "id": { "type": "string", "pattern": "^((dba|hashbin|cronly|subetha):(concept|op|error|price|tool|cli|guide|example)|x:example)/[A-Za-z0-9][A-Za-z0-9_.-]{0,127}$|^vendor:[a-z0-9][a-z0-9-]{0,63}$" },
+    "ids": { "type": "array", "items": { "$ref": "#/definitions/id" } },
+    "entry": {
+      "type": "object",
+      "required": ["id", "kind", "site", "title", "summary", "url", "status"],
+      "properties": {
+        "id": { "$ref": "#/definitions/id" },
+        "kind": { "enum": ["concept", "operation", "error", "price", "tool", "cli", "guide", "example", "vendor"] },
+        "site": { "enum": ["dba", "hashbin", "cronly", "subetha", "x", "vendor"] },
+        "title": { "type": "string", "minLength": 1 },
+        "summary": { "type": "string", "minLength": 1, "maxLength": 300 },
+        "url": { "type": "string", "pattern": "^(/|https://)" },
+        "status": { "enum": ["stable", "beta", "not_live"] },
+        "links": { "type": "object", "additionalProperties": false, "properties": { "uses": { "$ref": "#/definitions/ids" }, "explains": { "$ref": "#/definitions/ids" }, "see_also": { "$ref": "#/definitions/ids" }, "requires": { "$ref": "#/definitions/ids" }, "used_by": { "$ref": "#/definitions/ids" } } },
+        "facets": { "type": "object", "additionalProperties": false, "properties": { "vendors": { "type": "array", "items": { "type": "string" } }, "languages": { "type": "array", "items": { "type": "string" } }, "runnable": { "type": "boolean" } } }
+      },
+      "allOf": [
+        { "if": { "properties": { "kind": { "const": "operation" } } }, "then": { "required": ["method", "path", "access"], "properties": { "method": { "type": "string" }, "path": { "type": "string" }, "access": { "type": "string" } } } },
+        { "if": { "properties": { "kind": { "const": "error" } } }, "then": { "required": ["http_status"], "properties": { "http_status": { "type": "number" } } } },
+        { "if": { "properties": { "kind": { "const": "price" } } }, "then": { "required": ["microdollars"], "properties": { "microdollars": { "type": "number" } } } }
+      ]
+    }
+  }
+}

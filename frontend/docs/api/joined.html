@@ -1,0 +1,235 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Joined accounts — API reference — devicebasedauth.org</title>
+<meta name="description" content="Balances and events shared across the four sites, and composite app budgets.">
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="/css/site.css">
+<link rel="stylesheet" href="/docs-kit/kit.css">
+<script type="module" src="/js/docs.js"></script>
+</head>
+<body>
+<a class="skip-link" href="#main">Skip to content</a>
+<header class="site-header"><div class="bar"><a class="brand" href="/"><img src="/favicon.svg" alt="" width="26" height="26">devicebasedauth.org</a><nav class="site-nav" aria-label="Site"><a href="/docs/" aria-current="page">Docs</a><a href="/tools/">Tools</a><a href="/pricing.html">Pricing</a><a class="button small" href="/app.html">Dashboard</a></nav></div></header>
+<main id="main" class="docs-kit docs-reference" data-path="/docs/api/joined.html">
+<p class="docs-crumbs"><a href="/docs/">Docs</a> › <a href="/docs/api/">API reference</a> · <a href="/docs/concepts/">Concepts</a> · <a href="/docs/examples/">Examples</a></p>
+<h1>Joined accounts</h1>
+<p class="lead">Balances and events shared across the four sites, and composite app budgets.</p>
+<nav class="docs-toc" aria-label="Operations"><ul><li><a href="#get_api_v1_joined"><code>GET /api/v1/joined</code></a></li><li><a href="#post_api_v1_joined"><code>POST /api/v1/joined</code></a></li><li><a href="#patch_api_v1_joined"><code>PATCH /api/v1/joined</code></a></li><li><a href="#delete_api_v1_joined"><code>DELETE /api/v1/joined</code></a></li><li><a href="#get_api_v1_joined_events"><code>GET /api/v1/joined/events</code></a></li><li><a href="#post_api_v1_joined_events"><code>POST /api/v1/joined/events</code></a></li><li><a href="#delete_api_v1_joined_events"><code>DELETE /api/v1/joined/events</code></a></li><li><a href="#post_api_v1_joined_event_token"><code>POST /api/v1/joined/event-token</code></a></li><li><a href="#post_api_v1_joined_event_receipt"><code>POST /api/v1/joined/event-receipt</code></a></li></ul></nav>
+<section class="docs-op" id="get_api_v1_joined" data-op="dba:op/get_api_v1_joined">
+<h2><span class="docs-method docs-method-get">GET</span> <code>/api/v1/joined</code></h2>
+<p>Read joined balances (joined:read, 60-second cache, fresh=1 to refresh), enable read-only service consent (POST sites; recent dashboard sign-in) or stop sharing (DELETE); PATCH thresholds opts into hourly cache-only alerts at joined_read price, plus normal email notices. No device key is stored; sibling tokens expire in five minutes.</p>
+<p>Requires scope <code>joined:read</code> (API key), a signed-in session, or a device credential with <code>dba:joined:read</code>.</p>
+<dl class="docs-facts"><dt>Access</dt><dd>Scope joined:read (API key), a session, or a device credential with dba:joined:read.</dd><dt>Price</dt><dd><a href="/docs/api/prices.html#joined_read">14 µ$</a> (<code>joined_read</code>); <code>?dry_run=1</code> quotes it free</dd><dt>ID</dt><dd><code>get_api_v1_joined</code></dd></dl>
+<h3>Parameters</h3><table><thead><tr><th>Name</th><th>In</th><th>Required</th><th>Description</th></tr></thead><tbody>
+<tr><td><code>dry_run</code></td><td>query</td><td>no</td><td>1: only quote the price (the operation&#39;s x-billable op) and, for callers with account:read, the balance and whether it suffices. Nothing else happens.</td></tr>
+<tr><td><code>fresh</code></td><td>query</td><td>no</td><td>Skip the 60-second sibling cache.</td></tr>
+</tbody></table>
+<h3>Errors</h3>
+<p>HTTP 400, 401, 402, 403, 404, 409, 429, 503, each with a JSON body <code>{ error, code }</code>.</p>
+<h3>Examples using this</h3>
+<p class="muted">None yet.</p>
+<p><a class="button secondary small" href="/tools/explorer.html#GET/api/v1/joined">Try it</a></p>
+</section>
+<section class="docs-op" id="post_api_v1_joined" data-op="dba:op/post_api_v1_joined">
+<h2><span class="docs-method docs-method-post">POST</span> <code>/api/v1/joined</code></h2>
+<p>Read joined balances (joined:read, 60-second cache, fresh=1 to refresh), enable read-only service consent (POST sites; recent dashboard sign-in) or stop sharing (DELETE); PATCH thresholds opts into hourly cache-only alerts at joined_read price, plus normal email notices. No device key is stored; sibling tokens expire in five minutes.</p>
+<dl class="docs-facts"><dt>Access</dt><dd>Dashboard session or the dashboard device only; API keys are refused.</dd><dt>Price</dt><dd><a href="/docs/api/prices.html#issue">89 µ$</a> (<code>issue</code>); <code>?dry_run=1</code> quotes it free</dd><dt>ID</dt><dd><code>post_api_v1_joined</code></dd></dl>
+<h3>Parameters</h3><table><thead><tr><th>Name</th><th>In</th><th>Required</th><th>Description</th></tr></thead><tbody>
+<tr><td><code>dry_run</code></td><td>query</td><td>no</td><td>1: only quote the price (the operation&#39;s x-billable op) and, for callers with account:read, the balance and whether it suffices. Nothing else happens.</td></tr>
+</tbody></table>
+<h3>Request body</h3><pre data-language="json"><code>{
+ &quot;type&quot;: &quot;object&quot;,
+ &quot;properties&quot;: {
+  &quot;thresholds&quot;: {
+   &quot;type&quot;: &quot;object&quot;,
+   &quot;additionalProperties&quot;: {
+    &quot;type&quot;: &quot;integer&quot;,
+    &quot;minimum&quot;: 0
+   },
+   &quot;description&quot;: &quot;PATCH: per-site low balance thresholds (µ$); empty disables alerts.&quot;
+  },
+  &quot;sites&quot;: {
+   &quot;type&quot;: &quot;array&quot;,
+   &quot;minItems&quot;: 1,
+   &quot;maxItems&quot;: 3,
+   &quot;uniqueItems&quot;: true,
+   &quot;items&quot;: {
+    &quot;enum&quot;: [
+     &quot;hashbin.org&quot;,
+     &quot;cronly.org&quot;,
+     &quot;subetha.us&quot;
+    ]
+   }
+  }
+ }
+}</code></pre>
+<h3>Errors</h3>
+<p>HTTP 400, 401, 402, 403, 404, 409, 429, 503, each with a JSON body <code>{ error, code }</code>.</p>
+<h3>Examples using this</h3>
+<p class="muted">None yet.</p>
+<p><a class="button secondary small" href="/tools/explorer.html#POST/api/v1/joined">Try it</a></p>
+</section>
+<section class="docs-op" id="patch_api_v1_joined" data-op="dba:op/patch_api_v1_joined">
+<h2><span class="docs-method docs-method-patch">PATCH</span> <code>/api/v1/joined</code></h2>
+<p>Read joined balances (joined:read, 60-second cache, fresh=1 to refresh), enable read-only service consent (POST sites; recent dashboard sign-in) or stop sharing (DELETE); PATCH thresholds opts into hourly cache-only alerts at joined_read price, plus normal email notices. No device key is stored; sibling tokens expire in five minutes.</p>
+<dl class="docs-facts"><dt>Access</dt><dd>Dashboard session or the dashboard device only; API keys are refused.</dd><dt>Price</dt><dd>Free</dd><dt>ID</dt><dd><code>patch_api_v1_joined</code></dd></dl>
+<h3>Request body</h3><pre data-language="json"><code>{
+ &quot;type&quot;: &quot;object&quot;,
+ &quot;properties&quot;: {
+  &quot;thresholds&quot;: {
+   &quot;type&quot;: &quot;object&quot;,
+   &quot;additionalProperties&quot;: {
+    &quot;type&quot;: &quot;integer&quot;,
+    &quot;minimum&quot;: 0
+   },
+   &quot;description&quot;: &quot;PATCH: per-site low balance thresholds (µ$); empty disables alerts.&quot;
+  },
+  &quot;sites&quot;: {
+   &quot;type&quot;: &quot;array&quot;,
+   &quot;minItems&quot;: 1,
+   &quot;maxItems&quot;: 3,
+   &quot;uniqueItems&quot;: true,
+   &quot;items&quot;: {
+    &quot;enum&quot;: [
+     &quot;hashbin.org&quot;,
+     &quot;cronly.org&quot;,
+     &quot;subetha.us&quot;
+    ]
+   }
+  }
+ }
+}</code></pre>
+<h3>Errors</h3>
+<p>HTTP 400, 401, 402, 403, 404, 409, 429, 503, each with a JSON body <code>{ error, code }</code>.</p>
+<h3>Examples using this</h3>
+<p class="muted">None yet.</p>
+<p><a class="button secondary small" href="/tools/explorer.html#PATCH/api/v1/joined">Try it</a></p>
+</section>
+<section class="docs-op" id="delete_api_v1_joined" data-op="dba:op/delete_api_v1_joined">
+<h2><span class="docs-method docs-method-delete">DELETE</span> <code>/api/v1/joined</code></h2>
+<p>Read joined balances (joined:read, 60-second cache, fresh=1 to refresh), enable read-only service consent (POST sites; recent dashboard sign-in) or stop sharing (DELETE); PATCH thresholds opts into hourly cache-only alerts at joined_read price, plus normal email notices. No device key is stored; sibling tokens expire in five minutes.</p>
+<dl class="docs-facts"><dt>Access</dt><dd>Dashboard session or the dashboard device only; API keys are refused.</dd><dt>Price</dt><dd>Free</dd><dt>ID</dt><dd><code>delete_api_v1_joined</code></dd></dl>
+<h3>Errors</h3>
+<p>HTTP 400, 401, 402, 403, 404, 409, 429, 503, each with a JSON body <code>{ error, code }</code>.</p>
+<h3>Examples using this</h3>
+<p class="muted">None yet.</p>
+<p><a class="button secondary small" href="/tools/explorer.html#DELETE/api/v1/joined">Try it</a></p>
+</section>
+<section class="docs-op" id="get_api_v1_joined_events" data-op="dba:op/get_api_v1_joined_events">
+<h2><span class="docs-method docs-method-get">GET</span> <code>/api/v1/joined/events</code></h2>
+<p>Site events through subetha (B11 J7). GET shows consent and available types; POST (recent dashboard sign-in, issue price) lets the selected first-party sources publish selected types to one subetha topic within a monthly budget, as a keyless revocable service record. Needs the joined view with sibling sources and subetha.us linked and shown; devicebasedauth.org needs no self-link and supplies provider.link_failed/link_limited types (anthropic, openai, microsoft, google). Selected DBA notices cost provider_event each when queued (two prepaid attempts; skipped without funds), separate from link token/broker caps and Subetha publishing. DELETE stops it at once (status list). Renewed at renew price only while used within 30 days.</p>
+<dl class="docs-facts"><dt>Access</dt><dd>Dashboard session or the dashboard device only; API keys are refused.</dd><dt>Price</dt><dd>Free</dd><dt>ID</dt><dd><code>get_api_v1_joined_events</code></dd></dl>
+<h3>Errors</h3>
+<p>HTTP 400, 401, 402, 403, 404, 409, 429, 503, each with a JSON body <code>{ error, code }</code>.</p>
+<h3>Examples using this</h3>
+<p class="muted">None yet.</p>
+<p><a class="button secondary small" href="/tools/explorer.html#GET/api/v1/joined/events">Try it</a></p>
+</section>
+<section class="docs-op" id="post_api_v1_joined_events" data-op="dba:op/post_api_v1_joined_events">
+<h2><span class="docs-method docs-method-post">POST</span> <code>/api/v1/joined/events</code></h2>
+<p>Site events through subetha (B11 J7). GET shows consent and available types; POST (recent dashboard sign-in, issue price) lets the selected first-party sources publish selected types to one subetha topic within a monthly budget, as a keyless revocable service record. Needs the joined view with sibling sources and subetha.us linked and shown; devicebasedauth.org needs no self-link and supplies provider.link_failed/link_limited types (anthropic, openai, microsoft, google). Selected DBA notices cost provider_event each when queued (two prepaid attempts; skipped without funds), separate from link token/broker caps and Subetha publishing. DELETE stops it at once (status list). Renewed at renew price only while used within 30 days.</p>
+<dl class="docs-facts"><dt>Access</dt><dd>Dashboard session or the dashboard device only; API keys are refused.</dd><dt>Price</dt><dd><a href="/docs/api/prices.html#issue">89 µ$</a> (<code>issue</code>); <code>?dry_run=1</code> quotes it free</dd><dt>ID</dt><dd><code>post_api_v1_joined_events</code></dd></dl>
+<h3>Parameters</h3><table><thead><tr><th>Name</th><th>In</th><th>Required</th><th>Description</th></tr></thead><tbody>
+<tr><td><code>dry_run</code></td><td>query</td><td>no</td><td>1: only quote the price (the operation&#39;s x-billable op) and, for callers with account:read, the balance and whether it suffices. Nothing else happens.</td></tr>
+</tbody></table>
+<h3>Request body</h3><pre data-language="json"><code>{
+ &quot;type&quot;: &quot;object&quot;,
+ &quot;required&quot;: [
+  &quot;topic&quot;,
+  &quot;sources&quot;,
+  &quot;budget_microdollars_per_month&quot;
+ ],
+ &quot;properties&quot;: {
+  &quot;topic&quot;: {
+   &quot;type&quot;: &quot;string&quot;,
+   &quot;description&quot;: &quot;One exact subetha topic: @me/&lt;name&gt;, @&lt;handle&gt;/&lt;name&gt; or t_&lt;26 base32&gt;.&quot;
+  },
+  &quot;sources&quot;: {
+   &quot;type&quot;: &quot;object&quot;,
+   &quot;description&quot;: &quot;Source site → event types it may send (spec/site-events.md).&quot;,
+   &quot;additionalProperties&quot;: {
+    &quot;type&quot;: &quot;array&quot;,
+    &quot;items&quot;: {
+     &quot;type&quot;: &quot;string&quot;
+    }
+   }
+  },
+  &quot;budget_microdollars_per_month&quot;: {
+   &quot;type&quot;: &quot;integer&quot;,
+   &quot;minimum&quot;: 10000,
+   &quot;maximum&quot;: 100000000,
+   &quot;multipleOf&quot;: 10000
+  }
+ }
+}</code></pre>
+<h3>Errors</h3>
+<p>HTTP 400, 401, 402, 403, 404, 409, 429, 503, each with a JSON body <code>{ error, code }</code>.</p>
+<h3>Examples using this</h3>
+<p class="muted">None yet.</p>
+<p><a class="button secondary small" href="/tools/explorer.html#POST/api/v1/joined/events">Try it</a></p>
+</section>
+<section class="docs-op" id="delete_api_v1_joined_events" data-op="dba:op/delete_api_v1_joined_events">
+<h2><span class="docs-method docs-method-delete">DELETE</span> <code>/api/v1/joined/events</code></h2>
+<p>Site events through subetha (B11 J7). GET shows consent and available types; POST (recent dashboard sign-in, issue price) lets the selected first-party sources publish selected types to one subetha topic within a monthly budget, as a keyless revocable service record. Needs the joined view with sibling sources and subetha.us linked and shown; devicebasedauth.org needs no self-link and supplies provider.link_failed/link_limited types (anthropic, openai, microsoft, google). Selected DBA notices cost provider_event each when queued (two prepaid attempts; skipped without funds), separate from link token/broker caps and Subetha publishing. DELETE stops it at once (status list). Renewed at renew price only while used within 30 days.</p>
+<dl class="docs-facts"><dt>Access</dt><dd>Dashboard session or the dashboard device only; API keys are refused.</dd><dt>Price</dt><dd>Free</dd><dt>ID</dt><dd><code>delete_api_v1_joined_events</code></dd></dl>
+<h3>Errors</h3>
+<p>HTTP 400, 401, 402, 403, 404, 409, 429, 503, each with a JSON body <code>{ error, code }</code>.</p>
+<h3>Examples using this</h3>
+<p class="muted">None yet.</p>
+<p><a class="button secondary small" href="/tools/explorer.html#DELETE/api/v1/joined/events">Try it</a></p>
+</section>
+<section class="docs-op" id="post_api_v1_joined_event_token" data-op="dba:op/post_api_v1_joined_event_token">
+<h2><span class="docs-method docs-method-post">POST</span> <code>/api/v1/joined/event-token</code></h2>
+<p>A source site (the owner of its first-party audience, scope events:issue) trades its key for a 5-minute subetha publish token for one consenting account: one exact topic, the consent&#39;s monthly budget, no device or key. Returns { token, topic, types, expires_at }; the site must publish only those types. Charged to the caller at event_token, refused answers included.</p>
+<p>Requires scope <code>events:issue</code> (API key), a signed-in session, or a device credential with <code>dba:events:issue</code>.</p>
+<dl class="docs-facts"><dt>Access</dt><dd>Scope events:issue (API key), a session, or a device credential with dba:events:issue.</dd><dt>Price</dt><dd><a href="/docs/api/prices.html#event_token">10 µ$</a> (<code>event_token</code>); <code>?dry_run=1</code> quotes it free</dd><dt>ID</dt><dd><code>post_api_v1_joined_event_token</code></dd></dl>
+<h3>Parameters</h3><table><thead><tr><th>Name</th><th>In</th><th>Required</th><th>Description</th></tr></thead><tbody>
+<tr><td><code>dry_run</code></td><td>query</td><td>no</td><td>1: only quote the price (the operation&#39;s x-billable op) and, for callers with account:read, the balance and whether it suffices. Nothing else happens.</td></tr>
+</tbody></table>
+<h3>Request body</h3><pre data-language="json"><code>{
+ &quot;type&quot;: &quot;object&quot;,
+ &quot;required&quot;: [
+  &quot;account&quot;,
+  &quot;source&quot;
+ ],
+ &quot;properties&quot;: {
+  &quot;account&quot;: {
+   &quot;type&quot;: &quot;string&quot;,
+   &quot;description&quot;: &quot;The consenting devicebasedauth.org account (from the site&#39;s link).&quot;
+  },
+  &quot;source&quot;: {
+   &quot;enum&quot;: [
+    &quot;hashbin.org&quot;,
+    &quot;cronly.org&quot;,
+    &quot;subetha.us&quot;
+   ]
+  }
+ }
+}</code></pre>
+<h3>Errors</h3>
+<p>HTTP 400, 401, 402, 403, 404, 409, 429, 503, each with a JSON body <code>{ error, code }</code>.</p>
+<h3>Examples using this</h3>
+<p class="muted">None yet.</p>
+<p><a class="button secondary small" href="/tools/explorer.html#POST/api/v1/joined/event-token">Try it</a></p>
+</section>
+<section class="docs-op" id="post_api_v1_joined_event_receipt" data-op="dba:op/post_api_v1_joined_event_receipt">
+<h2><span class="docs-method docs-method-post">POST</span> <code>/api/v1/joined/event-receipt</code></h2>
+<p>After publishing a consented account event (balance.low, balance.deposited, account.frozen, account.link_removed), the source site (scope events:issue on its audience owner&#39;s key) sends the same signed site event { event }. DBA verifies it with the site&#39;s /.well-known/jwks.json, deduplicates its id and marks that site&#39;s cached joined summary stale. Returns { invalidated, duplicate }. Charged to the caller at event_receipt, refused answers included.</p>
+<p>Requires scope <code>events:issue</code> (API key), a signed-in session, or a device credential with <code>dba:events:issue</code>.</p>
+<dl class="docs-facts"><dt>Access</dt><dd>Scope events:issue (API key), a session, or a device credential with dba:events:issue.</dd><dt>Price</dt><dd><a href="/docs/api/prices.html#event_receipt">10 µ$</a> (<code>event_receipt</code>); <code>?dry_run=1</code> quotes it free</dd><dt>ID</dt><dd><code>post_api_v1_joined_event_receipt</code></dd></dl>
+<h3>Parameters</h3><table><thead><tr><th>Name</th><th>In</th><th>Required</th><th>Description</th></tr></thead><tbody>
+<tr><td><code>dry_run</code></td><td>query</td><td>no</td><td>1: only quote the price (the operation&#39;s x-billable op) and, for callers with account:read, the balance and whether it suffices. Nothing else happens.</td></tr>
+</tbody></table>
+<h3>Errors</h3>
+<p>HTTP 400, 401, 402, 403, 404, 409, 429, 503, each with a JSON body <code>{ error, code }</code>.</p>
+<h3>Examples using this</h3>
+<p class="muted">None yet.</p>
+<p><a class="button secondary small" href="/tools/explorer.html#POST/api/v1/joined/event-receipt">Try it</a></p>
+</section>
+</main>
+<footer class="site-footer"><div class="bar"><span>devicebasedauth.org</span><a href="/docs/">Docs</a><a href="/tools/">Developer tools</a><a href="/pricing.html">Pricing</a><a href="/app.html">Dashboard</a><a href="/openapi.json">OpenAPI</a><a href="/llms.txt">llms.txt</a><a href="/terms.html">Terms</a><a href="/privacy.html">Privacy</a><a href="/sitemap.html">Site map</a><a href="https://github.com/curtcox/device-based-auth">Source</a></div></footer>
+</body>
+</html>

@@ -1,0 +1,336 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Workload credentials — API reference — devicebasedauth.org</title>
+<meta name="description" content="Trust policies and keyless credentials for CI jobs and cloud workloads.">
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="/css/site.css">
+<link rel="stylesheet" href="/docs-kit/kit.css">
+<script type="module" src="/js/docs.js"></script>
+</head>
+<body>
+<a class="skip-link" href="#main">Skip to content</a>
+<header class="site-header"><div class="bar"><a class="brand" href="/"><img src="/favicon.svg" alt="" width="26" height="26">devicebasedauth.org</a><nav class="site-nav" aria-label="Site"><a href="/docs/" aria-current="page">Docs</a><a href="/tools/">Tools</a><a href="/pricing.html">Pricing</a><a class="button small" href="/app.html">Dashboard</a></nav></div></header>
+<main id="main" class="docs-kit docs-reference" data-path="/docs/api/workload.html">
+<p class="docs-crumbs"><a href="/docs/">Docs</a> › <a href="/docs/api/">API reference</a> · <a href="/docs/concepts/">Concepts</a> · <a href="/docs/examples/">Examples</a></p>
+<h1>Workload credentials</h1>
+<p class="lead">Trust policies and keyless credentials for CI jobs and cloud workloads.</p>
+<nav class="docs-toc" aria-label="Operations"><ul><li><a href="#get_workload_well_known_openid_configuration"><code>GET /workload/.well-known/openid-configuration</code></a></li><li><a href="#get_workload_jwks_json"><code>GET /workload/jwks.json</code></a></li><li><a href="#get_api_v1_workload_trust_policies"><code>GET /api/v1/workload/trust-policies</code></a></li><li><a href="#post_api_v1_workload_trust_policies"><code>POST /api/v1/workload/trust-policies</code></a></li><li><a href="#get_api_v1_workload_trust_policies_id"><code>GET /api/v1/workload/trust-policies/{id}</code></a></li><li><a href="#delete_api_v1_workload_trust_policies_id"><code>DELETE /api/v1/workload/trust-policies/{id}</code></a></li><li><a href="#post_api_v1_workload_token"><code>POST /api/v1/workload/token</code></a></li></ul></nav>
+<section class="docs-op" id="get_workload_well_known_openid_configuration" data-op="dba:op/get_workload_well_known_openid_configuration">
+<h2><span class="docs-method docs-method-get">GET</span> <code>/workload/.well-known/openid-configuration</code></h2>
+<p>OpenID Connect discovery for the workload issuer (&lt;issuer&gt;/workload), which vendors (Google Workload Identity Federation, Entra federated credentials, Anthropic and OpenAI workload identity) trust for provider links. It signs only DBA-made subjects (dba:acct:&lt;account&gt;:link:&lt;id&gt;), one audience per vendor, for at most five minutes.</p>
+<dl class="docs-facts"><dt>Access</dt><dd>Public: no sign-in.</dd><dt>Price</dt><dd>Free</dd><dt>ID</dt><dd><code>get_workload_well_known_openid_configuration</code></dd></dl>
+<h3>Errors</h3>
+<p>HTTP 400, 402, 403, 404, 409, 429, 503, each with a JSON body <code>{ error, code }</code>.</p>
+<h3>Examples using this</h3>
+<p class="muted">None yet.</p>
+<p><a class="button secondary small" href="/tools/explorer.html#GET/workload/.well-known/openid-configuration">Try it</a></p>
+</section>
+<section class="docs-op" id="get_workload_jwks_json" data-op="dba:op/get_workload_jwks_json">
+<h2><span class="docs-method docs-method-get">GET</span> <code>/workload/jwks.json</code></h2>
+<p>The workload issuer&#39;s public keys (ES256, and RS256 for Entra), separate from the credential issuer&#39;s.</p>
+<dl class="docs-facts"><dt>Access</dt><dd>Public: no sign-in.</dd><dt>Price</dt><dd>Free</dd><dt>ID</dt><dd><code>get_workload_jwks_json</code></dd></dl>
+<h3>Errors</h3>
+<p>HTTP 400, 402, 403, 404, 409, 429, 503, each with a JSON body <code>{ error, code }</code>.</p>
+<h3>Examples using this</h3>
+<p class="muted">None yet.</p>
+<p><a class="button secondary small" href="/tools/explorer.html#GET/workload/jwks.json">Try it</a></p>
+</section>
+<section class="docs-op" id="get_api_v1_workload_trust_policies" data-op="dba:op/get_api_v1_workload_trust_policies">
+<h2><span class="docs-method docs-method-get">GET</span> <code>/api/v1/workload/trust-policies</code></h2>
+<p>Workload trust policies (VX5): which workloads may exchange their own OIDC tokens for a workload credential on this account. POST { kind: github|google|entra, name, match, aud, grants, token_lifetime_s? (300–3600, default 900), bearer_allowed? (the bearer form, spec/credential.md §6c) } (recent sign-in; security notice; trust_change price). github match: { repository_id, repository_owner_id (numeric ids), ref: [&quot;refs/heads/main&quot;, &quot;refs/tags/v*&quot;], environment?, workflow_ref?, job_workflow_ref?, event_name?, runner_environment?, issuer? (an enterprise&#39;s customised issuer) }; pull_request events are refused unless listed, and then grants must be read-only. google match: { service_account_id (unique id), email? }, { spiffe_id (exact spiffe:// principal, no wildcards), issuer? (accounts.google.com or *.googleapis.com) } or { apps_script_client_id, subject (immutable Google sub) } (Apps Script behind google_apps_script_workloads). entra match: { tenant_id, object_id (GUIDs), azp?, role? (default Workload.Exchange), kind? (managed_identity|service_principal|agent_identity), xms_act_fct? }; app-only tokens for api://devicebasedauth.org (entra_workloads flag). dba: actions cannot be granted. GET lists or reads; DELETE removes one.</p>
+<p>Requires scope <code>workload:read</code> (API key), a signed-in session, or a device credential with <code>dba:workload:read</code>.</p>
+<dl class="docs-facts"><dt>Access</dt><dd>Scope workload:read (API key), a session, or a device credential with dba:workload:read.</dd><dt>Price</dt><dd>Free</dd><dt>ID</dt><dd><code>get_api_v1_workload_trust_policies</code></dd></dl>
+<h3>Errors</h3>
+<p>HTTP 400, 401, 402, 403, 404, 409, 429, 503, each with a JSON body <code>{ error, code }</code>.</p>
+<h3>Examples using this</h3>
+<p class="muted">None yet.</p>
+<p><a class="button secondary small" href="/tools/explorer.html#GET/api/v1/workload/trust-policies">Try it</a></p>
+</section>
+<section class="docs-op" id="post_api_v1_workload_trust_policies" data-op="dba:op/post_api_v1_workload_trust_policies">
+<h2><span class="docs-method docs-method-post">POST</span> <code>/api/v1/workload/trust-policies</code></h2>
+<p>Workload trust policies (VX5): which workloads may exchange their own OIDC tokens for a workload credential on this account. POST { kind: github|google|entra, name, match, aud, grants, token_lifetime_s? (300–3600, default 900), bearer_allowed? (the bearer form, spec/credential.md §6c) } (recent sign-in; security notice; trust_change price). github match: { repository_id, repository_owner_id (numeric ids), ref: [&quot;refs/heads/main&quot;, &quot;refs/tags/v*&quot;], environment?, workflow_ref?, job_workflow_ref?, event_name?, runner_environment?, issuer? (an enterprise&#39;s customised issuer) }; pull_request events are refused unless listed, and then grants must be read-only. google match: { service_account_id (unique id), email? }, { spiffe_id (exact spiffe:// principal, no wildcards), issuer? (accounts.google.com or *.googleapis.com) } or { apps_script_client_id, subject (immutable Google sub) } (Apps Script behind google_apps_script_workloads). entra match: { tenant_id, object_id (GUIDs), azp?, role? (default Workload.Exchange), kind? (managed_identity|service_principal|agent_identity), xms_act_fct? }; app-only tokens for api://devicebasedauth.org (entra_workloads flag). dba: actions cannot be granted. GET lists or reads; DELETE removes one.</p>
+<p>Requires scope <code>workload:write</code> (API key), a signed-in session, or a device credential with <code>dba:workload:write</code>.</p>
+<dl class="docs-facts"><dt>Access</dt><dd>Scope workload:write (API key), a session, or a device credential with dba:workload:write.</dd><dt>Price</dt><dd><a href="/docs/api/prices.html#trust_change">100 µ$</a> (<code>trust_change</code>); <code>?dry_run=1</code> quotes it free</dd><dt>ID</dt><dd><code>post_api_v1_workload_trust_policies</code></dd></dl>
+<h3>Parameters</h3><table><thead><tr><th>Name</th><th>In</th><th>Required</th><th>Description</th></tr></thead><tbody>
+<tr><td><code>dry_run</code></td><td>query</td><td>no</td><td>1: only quote the price (the operation&#39;s x-billable op) and, for callers with account:read, the balance and whether it suffices. Nothing else happens.</td></tr>
+</tbody></table>
+<h3>Request body</h3><pre data-language="json"><code>{
+ &quot;type&quot;: &quot;object&quot;,
+ &quot;required&quot;: [
+  &quot;kind&quot;,
+  &quot;name&quot;,
+  &quot;match&quot;,
+  &quot;aud&quot;,
+  &quot;grants&quot;
+ ],
+ &quot;properties&quot;: {
+  &quot;kind&quot;: {
+   &quot;enum&quot;: [
+    &quot;github&quot;,
+    &quot;google&quot;,
+    &quot;entra&quot;
+   ]
+  },
+  &quot;name&quot;: {
+   &quot;type&quot;: &quot;string&quot;,
+   &quot;maxLength&quot;: 100
+  },
+  &quot;match&quot;: {
+   &quot;type&quot;: &quot;object&quot;
+  },
+  &quot;aud&quot;: {
+   &quot;type&quot;: &quot;array&quot;,
+   &quot;items&quot;: {
+    &quot;type&quot;: &quot;string&quot;
+   }
+  },
+  &quot;grants&quot;: {
+   &quot;type&quot;: &quot;array&quot;,
+   &quot;items&quot;: {
+    &quot;type&quot;: &quot;object&quot;,
+    &quot;required&quot;: [
+     &quot;actions&quot;
+    ],
+    &quot;additionalProperties&quot;: false,
+    &quot;description&quot;: &quot;See spec/evaluation.md.&quot;,
+    &quot;properties&quot;: {
+     &quot;actions&quot;: {
+      &quot;type&quot;: &quot;array&quot;,
+      &quot;items&quot;: {
+       &quot;type&quot;: &quot;string&quot;,
+       &quot;pattern&quot;: &quot;^[a-z0-9-]{1,32}(:[a-z0-9_.-]{1,64})*:([a-z0-9_.-]{1,64}|\\*)$&quot;
+      }
+     },
+     &quot;resources&quot;: {
+      &quot;type&quot;: &quot;array&quot;,
+      &quot;items&quot;: {
+       &quot;type&quot;: &quot;string&quot;
+      }
+     },
+     &quot;when&quot;: {
+      &quot;type&quot;: &quot;object&quot;,
+      &quot;properties&quot;: {
+       &quot;tz&quot;: {
+        &quot;type&quot;: &quot;string&quot;
+       },
+       &quot;windows&quot;: {
+        &quot;type&quot;: &quot;array&quot;,
+        &quot;items&quot;: {
+         &quot;type&quot;: &quot;object&quot;,
+         &quot;properties&quot;: {
+          &quot;days&quot;: {
+           &quot;type&quot;: &quot;array&quot;,
+           &quot;items&quot;: {
+            &quot;enum&quot;: [
+             &quot;sun&quot;,
+             &quot;mon&quot;,
+             &quot;tue&quot;,
+             &quot;wed&quot;,
+             &quot;thu&quot;,
+             &quot;fri&quot;,
+             &quot;sat&quot;
+            ]
+           }
+          },
+          &quot;from&quot;: {
+           &quot;type&quot;: &quot;string&quot;
+          },
+          &quot;to&quot;: {
+           &quot;type&quot;: &quot;string&quot;
+          }
+         }
+        }
+       },
+       &quot;not_before&quot;: {
+        &quot;type&quot;: &quot;integer&quot;
+       },
+       &quot;not_after&quot;: {
+        &quot;type&quot;: &quot;integer&quot;
+       }
+      }
+     },
+     &quot;where&quot;: {
+      &quot;type&quot;: &quot;object&quot;,
+      &quot;properties&quot;: {
+       &quot;source&quot;: {
+        &quot;enum&quot;: [
+         &quot;network&quot;,
+         &quot;device&quot;,
+         &quot;both&quot;
+        ]
+       },
+       &quot;countries&quot;: {
+        &quot;type&quot;: &quot;array&quot;,
+        &quot;items&quot;: {
+         &quot;type&quot;: &quot;string&quot;
+        }
+       },
+       &quot;regions&quot;: {
+        &quot;type&quot;: &quot;array&quot;,
+        &quot;items&quot;: {
+         &quot;type&quot;: &quot;string&quot;
+        }
+       },
+       &quot;areas&quot;: {
+        &quot;type&quot;: &quot;array&quot;,
+        &quot;items&quot;: {
+         &quot;type&quot;: &quot;object&quot;,
+         &quot;properties&quot;: {
+          &quot;lat&quot;: {
+           &quot;type&quot;: &quot;number&quot;
+          },
+          &quot;lon&quot;: {
+           &quot;type&quot;: &quot;number&quot;
+          },
+          &quot;radius_m&quot;: {
+           &quot;type&quot;: &quot;number&quot;
+          }
+         }
+        }
+       },
+       &quot;networks&quot;: {
+        &quot;type&quot;: &quot;array&quot;,
+        &quot;items&quot;: {
+         &quot;type&quot;: &quot;string&quot;
+        }
+       }
+      }
+     },
+     &quot;limits&quot;: {
+      &quot;type&quot;: &quot;object&quot;,
+      &quot;properties&quot;: {
+       &quot;uses&quot;: {
+        &quot;type&quot;: &quot;object&quot;,
+        &quot;properties&quot;: {
+         &quot;count&quot;: {
+          &quot;type&quot;: &quot;integer&quot;
+         },
+         &quot;per&quot;: {
+          &quot;enum&quot;: [
+           &quot;minute&quot;,
+           &quot;hour&quot;,
+           &quot;day&quot;,
+           &quot;month&quot;,
+           &quot;total&quot;
+          ]
+         }
+        }
+       },
+       &quot;spend_usd_per_month&quot;: {
+        &quot;type&quot;: &quot;number&quot;
+       }
+      }
+     },
+     &quot;require&quot;: {
+      &quot;type&quot;: &quot;object&quot;,
+      &quot;properties&quot;: {
+       &quot;online&quot;: {
+        &quot;type&quot;: &quot;boolean&quot;
+       },
+       &quot;step_up&quot;: {
+        &quot;type&quot;: &quot;boolean&quot;
+       }
+      }
+     }
+    }
+   }
+  },
+  &quot;token_lifetime_s&quot;: {
+   &quot;type&quot;: &quot;integer&quot;,
+   &quot;minimum&quot;: 300,
+   &quot;maximum&quot;: 3600
+  },
+  &quot;bearer_allowed&quot;: {
+   &quot;type&quot;: &quot;boolean&quot;,
+   &quot;default&quot;: false
+  }
+ }
+}</code></pre>
+<h3>Errors</h3>
+<p>HTTP 400, 401, 402, 403, 404, 409, 429, 503, each with a JSON body <code>{ error, code }</code>.</p>
+<h3>Examples using this</h3>
+<p class="muted">None yet.</p>
+<p><a class="button secondary small" href="/tools/explorer.html#POST/api/v1/workload/trust-policies">Try it</a></p>
+</section>
+<section class="docs-op" id="get_api_v1_workload_trust_policies_id" data-op="dba:op/get_api_v1_workload_trust_policies_id">
+<h2><span class="docs-method docs-method-get">GET</span> <code>/api/v1/workload/trust-policies/{id}</code></h2>
+<p>Workload trust policies (VX5): which workloads may exchange their own OIDC tokens for a workload credential on this account. POST { kind: github|google|entra, name, match, aud, grants, token_lifetime_s? (300–3600, default 900), bearer_allowed? (the bearer form, spec/credential.md §6c) } (recent sign-in; security notice; trust_change price). github match: { repository_id, repository_owner_id (numeric ids), ref: [&quot;refs/heads/main&quot;, &quot;refs/tags/v*&quot;], environment?, workflow_ref?, job_workflow_ref?, event_name?, runner_environment?, issuer? (an enterprise&#39;s customised issuer) }; pull_request events are refused unless listed, and then grants must be read-only. google match: { service_account_id (unique id), email? }, { spiffe_id (exact spiffe:// principal, no wildcards), issuer? (accounts.google.com or *.googleapis.com) } or { apps_script_client_id, subject (immutable Google sub) } (Apps Script behind google_apps_script_workloads). entra match: { tenant_id, object_id (GUIDs), azp?, role? (default Workload.Exchange), kind? (managed_identity|service_principal|agent_identity), xms_act_fct? }; app-only tokens for api://devicebasedauth.org (entra_workloads flag). dba: actions cannot be granted. GET lists or reads; DELETE removes one.</p>
+<p>Requires scope <code>workload:read</code> (API key), a signed-in session, or a device credential with <code>dba:workload:read</code>.</p>
+<dl class="docs-facts"><dt>Access</dt><dd>Scope workload:read (API key), a session, or a device credential with dba:workload:read.</dd><dt>Price</dt><dd>Free</dd><dt>ID</dt><dd><code>get_api_v1_workload_trust_policies_id</code></dd></dl>
+<h3>Parameters</h3><table><thead><tr><th>Name</th><th>In</th><th>Required</th><th>Description</th></tr></thead><tbody>
+<tr><td><code>id</code></td><td>path</td><td>yes</td><td>string</td></tr>
+</tbody></table>
+<h3>Errors</h3>
+<p>HTTP 400, 401, 402, 403, 404, 409, 429, 503, each with a JSON body <code>{ error, code }</code>.</p>
+<h3>Examples using this</h3>
+<p class="muted">None yet.</p>
+<p><a class="button secondary small" href="/tools/explorer.html#GET/api/v1/workload/trust-policies/{id}">Try it</a></p>
+</section>
+<section class="docs-op" id="delete_api_v1_workload_trust_policies_id" data-op="dba:op/delete_api_v1_workload_trust_policies_id">
+<h2><span class="docs-method docs-method-delete">DELETE</span> <code>/api/v1/workload/trust-policies/{id}</code></h2>
+<p>Workload trust policies (VX5): which workloads may exchange their own OIDC tokens for a workload credential on this account. POST { kind: github|google|entra, name, match, aud, grants, token_lifetime_s? (300–3600, default 900), bearer_allowed? (the bearer form, spec/credential.md §6c) } (recent sign-in; security notice; trust_change price). github match: { repository_id, repository_owner_id (numeric ids), ref: [&quot;refs/heads/main&quot;, &quot;refs/tags/v*&quot;], environment?, workflow_ref?, job_workflow_ref?, event_name?, runner_environment?, issuer? (an enterprise&#39;s customised issuer) }; pull_request events are refused unless listed, and then grants must be read-only. google match: { service_account_id (unique id), email? }, { spiffe_id (exact spiffe:// principal, no wildcards), issuer? (accounts.google.com or *.googleapis.com) } or { apps_script_client_id, subject (immutable Google sub) } (Apps Script behind google_apps_script_workloads). entra match: { tenant_id, object_id (GUIDs), azp?, role? (default Workload.Exchange), kind? (managed_identity|service_principal|agent_identity), xms_act_fct? }; app-only tokens for api://devicebasedauth.org (entra_workloads flag). dba: actions cannot be granted. GET lists or reads; DELETE removes one.</p>
+<p>Requires scope <code>workload:write</code> (API key), a signed-in session, or a device credential with <code>dba:workload:write</code>.</p>
+<dl class="docs-facts"><dt>Access</dt><dd>Scope workload:write (API key), a session, or a device credential with dba:workload:write.</dd><dt>Price</dt><dd>Free</dd><dt>ID</dt><dd><code>delete_api_v1_workload_trust_policies_id</code></dd></dl>
+<h3>Parameters</h3><table><thead><tr><th>Name</th><th>In</th><th>Required</th><th>Description</th></tr></thead><tbody>
+<tr><td><code>id</code></td><td>path</td><td>yes</td><td>string</td></tr>
+</tbody></table>
+<h3>Errors</h3>
+<p>HTTP 400, 401, 402, 403, 404, 409, 429, 503, each with a JSON body <code>{ error, code }</code>.</p>
+<h3>Examples using this</h3>
+<p class="muted">None yet.</p>
+<p><a class="button secondary small" href="/tools/explorer.html#DELETE/api/v1/workload/trust-policies/{id}">Try it</a></p>
+</section>
+<section class="docs-op" id="post_api_v1_workload_token" data-op="dba:op/post_api_v1_workload_token">
+<h2><span class="docs-method docs-method-post">POST</span> <code>/api/v1/workload/token</code></h2>
+<p>Bearer form (policies with bearer_allowed): requested_token_type …:access_token and audience instead of public_jwk returns a dba-access+jwt for one audience, at most 300 s. Otherwise: exchange a workload&#39;s own OIDC token (RFC 8693: grant_type token-exchange, subject_token_type …:jwt, subject_token with aud = this issuer (Apps Script: the policy-pinned OAuth client id), policy: wtp_…, public_jwk: a fresh P-256 key generated in the workload) for a workload credential bound to that key: device.kind &quot;workload&quot;, wl: { &lt;kind&gt;: {…ids}, policy }, the policy&#39;s audiences and grants, lifetime ≤ the policy&#39;s. Checks the issuer before fetching keys, then signature, audience, time, single use and every match field by id. Charged to the policy owner (workload_exchange, D37).</p>
+<dl class="docs-facts"><dt>Access</dt><dd>Public: no sign-in.</dd><dt>Price</dt><dd><a href="/docs/api/prices.html#workload_exchange">100 µ$</a> (<code>workload_exchange</code>); <code>?dry_run=1</code> quotes it free</dd><dt>ID</dt><dd><code>post_api_v1_workload_token</code></dd></dl>
+<h3>Parameters</h3><table><thead><tr><th>Name</th><th>In</th><th>Required</th><th>Description</th></tr></thead><tbody>
+<tr><td><code>dry_run</code></td><td>query</td><td>no</td><td>1: only quote the price (the operation&#39;s x-billable op) and, for callers with account:read, the balance and whether it suffices. Nothing else happens.</td></tr>
+</tbody></table>
+<h3>Request body</h3><pre data-language="json"><code>{
+ &quot;type&quot;: &quot;object&quot;,
+ &quot;required&quot;: [
+  &quot;grant_type&quot;,
+  &quot;subject_token_type&quot;,
+  &quot;subject_token&quot;,
+  &quot;policy&quot;,
+  &quot;public_jwk&quot;
+ ],
+ &quot;properties&quot;: {
+  &quot;grant_type&quot;: {
+   &quot;const&quot;: &quot;urn:ietf:params:oauth:grant-type:token-exchange&quot;
+  },
+  &quot;subject_token_type&quot;: {
+   &quot;const&quot;: &quot;urn:ietf:params:oauth:token-type:jwt&quot;
+  },
+  &quot;subject_token&quot;: {
+   &quot;type&quot;: &quot;string&quot;
+  },
+  &quot;policy&quot;: {
+   &quot;type&quot;: &quot;string&quot;,
+   &quot;pattern&quot;: &quot;^wtp_[0-9A-Z]{16}$&quot;
+  },
+  &quot;public_jwk&quot;: {
+   &quot;type&quot;: &quot;object&quot;,
+   &quot;description&quot;: &quot;P-256 public JWK of a key generated in the workload.&quot;
+  },
+  &quot;lifetime_seconds&quot;: {
+   &quot;type&quot;: &quot;integer&quot;,
+   &quot;minimum&quot;: 300,
+   &quot;maximum&quot;: 3600
+  }
+ }
+}</code></pre>
+<h3>Errors</h3>
+<p>HTTP 400, 402, 403, 404, 409, 429, 503, each with a JSON body <code>{ error, code }</code>.</p>
+<h3>Examples using this</h3>
+<p class="muted">None yet.</p>
+<p><a class="button secondary small" href="/tools/explorer.html#POST/api/v1/workload/token">Try it</a></p>
+</section>
+</main>
+<footer class="site-footer"><div class="bar"><span>devicebasedauth.org</span><a href="/docs/">Docs</a><a href="/tools/">Developer tools</a><a href="/pricing.html">Pricing</a><a href="/app.html">Dashboard</a><a href="/openapi.json">OpenAPI</a><a href="/llms.txt">llms.txt</a><a href="/terms.html">Terms</a><a href="/privacy.html">Privacy</a><a href="/sitemap.html">Site map</a><a href="https://github.com/curtcox/device-based-auth">Source</a></div></footer>
+</body>
+</html>

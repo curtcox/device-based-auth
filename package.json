@@ -26,7 +26,7 @@
     "publish:skills": "node scripts/publish-skills.mjs",
     "test:samples": "node scripts/run-samples.mjs",
     "vectors:generate": "node scripts/generate-vectors.mjs",
-    "docs:generate": "node scripts/generate-openapi.mjs && node scripts/generate-tool-catalog.mjs && node scripts/generate-gateway-tools.mjs && node scripts/build-plugins.mjs && node scripts/generate-llms-full.mjs && node scripts/sync-browser-lib.mjs && node scripts/build-sdk.mjs",
+    "docs:generate": "node scripts/generate-openapi.mjs && node scripts/generate-tool-catalog.mjs && node scripts/generate-gateway-tools.mjs && node scripts/build-plugins.mjs && node scripts/generate-llms-full.mjs && node scripts/sync-browser-lib.mjs && node scripts/build-sdk.mjs && node scripts/build-docs.mjs",
     "status": "grep -E '⬜|🚧|🟨|❓' STATUS.md status/decisions.md status/backlog.md",
     "prepare": "node scripts/install-git-hooks.mjs"
   },

@@ -1,0 +1,275 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Google — API reference — devicebasedauth.org</title>
+<meta name="description" content="Google Cloud links, Workspace directory and Vertex.">
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="/css/site.css">
+<link rel="stylesheet" href="/docs-kit/kit.css">
+<script type="module" src="/js/docs.js"></script>
+</head>
+<body>
+<a class="skip-link" href="#main">Skip to content</a>
+<header class="site-header"><div class="bar"><a class="brand" href="/"><img src="/favicon.svg" alt="" width="26" height="26">devicebasedauth.org</a><nav class="site-nav" aria-label="Site"><a href="/docs/" aria-current="page">Docs</a><a href="/tools/">Tools</a><a href="/pricing.html">Pricing</a><a class="button small" href="/app.html">Dashboard</a></nav></div></header>
+<main id="main" class="docs-kit docs-reference" data-path="/docs/api/google.html">
+<p class="docs-crumbs"><a href="/docs/">Docs</a> › <a href="/docs/api/">API reference</a> · <a href="/docs/concepts/">Concepts</a> · <a href="/docs/examples/">Examples</a></p>
+<h1>Google</h1>
+<p class="lead">Google Cloud links, Workspace directory and Vertex.</p>
+<nav class="docs-toc" aria-label="Operations"><ul><li><a href="#get_api_v1_google_install"><code>GET /api/v1/google/install</code></a></li><li><a href="#get_api_v1_google_installations"><code>GET /api/v1/google/installations</code></a></li><li><a href="#post_api_v1_google_installations"><code>POST /api/v1/google/installations</code></a></li><li><a href="#delete_api_v1_google_installations_id"><code>DELETE /api/v1/google/installations/{id}</code></a></li><li><a href="#get_api_v1_google_routes"><code>GET /api/v1/google/routes</code></a></li><li><a href="#post_api_v1_google_routes"><code>POST /api/v1/google/routes</code></a></li><li><a href="#delete_api_v1_google_routes_id"><code>DELETE /api/v1/google/routes/{id}</code></a></li><li><a href="#post_api_v1_google_channels_ref"><code>POST /api/v1/google/channels/{ref}</code></a></li><li><a href="#post_api_v1_google_push"><code>POST /api/v1/google/push</code></a></li><li><a href="#post_api_v1_google_push_link"><code>POST /api/v1/google/push/{link}</code></a></li><li><a href="#get_api_v1_google_directory_link"><code>GET /api/v1/google/directory/{link}</code></a></li><li><a href="#put_api_v1_google_directory_link"><code>PUT /api/v1/google/directory/{link}</code></a></li><li><a href="#delete_api_v1_google_directory_link"><code>DELETE /api/v1/google/directory/{link}</code></a></li><li><a href="#post_api_v1_google_token"><code>POST /api/v1/google/token</code></a></li><li><a href="#get_api_v1_google_proxy_path"><code>GET /api/v1/google/proxy/{path}</code></a></li><li><a href="#post_api_v1_google_proxy_path"><code>POST /api/v1/google/proxy/{path}</code></a></li><li><a href="#put_api_v1_google_proxy_path"><code>PUT /api/v1/google/proxy/{path}</code></a></li><li><a href="#patch_api_v1_google_proxy_path"><code>PATCH /api/v1/google/proxy/{path}</code></a></li><li><a href="#delete_api_v1_google_proxy_path"><code>DELETE /api/v1/google/proxy/{path}</code></a></li><li><a href="#post_api_v1_google_import"><code>POST /api/v1/google/import</code></a></li></ul></nav>
+<section class="docs-op" id="get_api_v1_google_install" data-op="dba:op/get_api_v1_google_install">
+<h2><span class="docs-method docs-method-get">GET</span> <code>/api/v1/google/install</code></h2>
+<p>VX3 operator-app install metadata: authorize URL and account-kind capability table (personal vs org). Flag-gated.</p>
+<dl class="docs-facts"><dt>Access</dt><dd>Dashboard session or the dashboard device only; API keys are refused.</dd><dt>Price</dt><dd>Free</dd><dt>ID</dt><dd><code>get_api_v1_google_install</code></dd></dl>
+<h3>Errors</h3>
+<p>HTTP 400, 401, 402, 403, 404, 409, 429, 503, each with a JSON body <code>{ error, code }</code>.</p>
+<h3>Examples using this</h3>
+<p class="muted">None yet.</p>
+<p><a class="button secondary small" href="/tools/explorer.html#GET/api/v1/google/install">Try it</a></p>
+</section>
+<section class="docs-op" id="get_api_v1_google_installations" data-op="dba:op/get_api_v1_google_installations">
+<h2><span class="docs-method docs-method-get">GET</span> <code>/api/v1/google/installations</code></h2>
+<p>VX3 operator-app installations: GET lists linked installations and their repos by immutable id; POST { installation_id, code } verifies access through the vendor and seals user tokens (recent sign-in); DELETE disconnects and revokes handed-out tokens (recent sign-in).</p>
+<dl class="docs-facts"><dt>Access</dt><dd>Dashboard session or the dashboard device only; API keys are refused.</dd><dt>Price</dt><dd>Free</dd><dt>ID</dt><dd><code>get_api_v1_google_installations</code></dd></dl>
+<h3>Errors</h3>
+<p>HTTP 400, 401, 402, 403, 404, 409, 429, 503, each with a JSON body <code>{ error, code }</code>.</p>
+<h3>Examples using this</h3>
+<p class="muted">None yet.</p>
+<p><a class="button secondary small" href="/tools/explorer.html#GET/api/v1/google/installations">Try it</a></p>
+</section>
+<section class="docs-op" id="post_api_v1_google_installations" data-op="dba:op/post_api_v1_google_installations">
+<h2><span class="docs-method docs-method-post">POST</span> <code>/api/v1/google/installations</code></h2>
+<p>VX3 operator-app installations: GET lists linked installations and their repos by immutable id; POST { installation_id, code } verifies access through the vendor and seals user tokens (recent sign-in); DELETE disconnects and revokes handed-out tokens (recent sign-in).</p>
+<dl class="docs-facts"><dt>Access</dt><dd>Dashboard session or the dashboard device only; API keys are refused.</dd><dt>Price</dt><dd>Free</dd><dt>ID</dt><dd><code>post_api_v1_google_installations</code></dd></dl>
+<h3>Errors</h3>
+<p>HTTP 400, 401, 402, 403, 404, 409, 429, 503, each with a JSON body <code>{ error, code }</code>.</p>
+<h3>Examples using this</h3>
+<p class="muted">None yet.</p>
+<p><a class="button secondary small" href="/tools/explorer.html#POST/api/v1/google/installations">Try it</a></p>
+</section>
+<section class="docs-op" id="delete_api_v1_google_installations_id" data-op="dba:op/delete_api_v1_google_installations_id">
+<h2><span class="docs-method docs-method-delete">DELETE</span> <code>/api/v1/google/installations/{id}</code></h2>
+<p>VX3 operator-app installations: GET lists linked installations and their repos by immutable id; POST { installation_id, code } verifies access through the vendor and seals user tokens (recent sign-in); DELETE disconnects and revokes handed-out tokens (recent sign-in).</p>
+<dl class="docs-facts"><dt>Access</dt><dd>Dashboard session or the dashboard device only; API keys are refused.</dd><dt>Price</dt><dd>Free</dd><dt>ID</dt><dd><code>delete_api_v1_google_installations_id</code></dd></dl>
+<h3>Parameters</h3><table><thead><tr><th>Name</th><th>In</th><th>Required</th><th>Description</th></tr></thead><tbody>
+<tr><td><code>id</code></td><td>path</td><td>yes</td><td>string</td></tr>
+</tbody></table>
+<h3>Errors</h3>
+<p>HTTP 400, 401, 402, 403, 404, 409, 429, 503, each with a JSON body <code>{ error, code }</code>.</p>
+<h3>Examples using this</h3>
+<p class="muted">None yet.</p>
+<p><a class="button secondary small" href="/tools/explorer.html#DELETE/api/v1/google/installations/{id}">Try it</a></p>
+</section>
+<section class="docs-op" id="get_api_v1_google_routes" data-op="dba:op/get_api_v1_google_routes">
+<h2><span class="docs-method docs-method-get">GET</span> <code>/api/v1/google/routes</code></h2>
+<p>VX4(a) event routes on a connected operator-app installation: GET lists routes (never secrets); POST { events[], filters?, destination: { kind: webhook|subetha|cronly|hashbin, ... } } creates a route (recent sign-in, trust_change, D37; routed deliveries charge provider_event); DELETE removes one. Microsoft and Google routes add source: { resource } and own a vendor subscription DBA renews (provider_watch per 30 days). A Microsoft route may instead have destination { kind: event_grid, azure_subscription_id, resource_group, partner_topic, location }: Graph delivers to that Event Grid partner topic in the owner&#39;s Azure and DBA only renews the subscription.</p>
+<dl class="docs-facts"><dt>Access</dt><dd>Dashboard session or the dashboard device only; API keys are refused.</dd><dt>Price</dt><dd>Free</dd><dt>ID</dt><dd><code>get_api_v1_google_routes</code></dd></dl>
+<h3>Errors</h3>
+<p>HTTP 400, 401, 402, 403, 404, 409, 429, 503, each with a JSON body <code>{ error, code }</code>.</p>
+<h3>Examples using this</h3>
+<p class="muted">None yet.</p>
+<p><a class="button secondary small" href="/tools/explorer.html#GET/api/v1/google/routes">Try it</a></p>
+</section>
+<section class="docs-op" id="post_api_v1_google_routes" data-op="dba:op/post_api_v1_google_routes">
+<h2><span class="docs-method docs-method-post">POST</span> <code>/api/v1/google/routes</code></h2>
+<p>VX4(a) event routes on a connected operator-app installation: GET lists routes (never secrets); POST { events[], filters?, destination: { kind: webhook|subetha|cronly|hashbin, ... } } creates a route (recent sign-in, trust_change, D37; routed deliveries charge provider_event); DELETE removes one. Microsoft and Google routes add source: { resource } and own a vendor subscription DBA renews (provider_watch per 30 days). A Microsoft route may instead have destination { kind: event_grid, azure_subscription_id, resource_group, partner_topic, location }: Graph delivers to that Event Grid partner topic in the owner&#39;s Azure and DBA only renews the subscription.</p>
+<dl class="docs-facts"><dt>Access</dt><dd>Dashboard session or the dashboard device only; API keys are refused.</dd><dt>Price</dt><dd><a href="/docs/api/prices.html#trust_change">100 µ$</a> (<code>trust_change</code>); <code>?dry_run=1</code> quotes it free</dd><dt>ID</dt><dd><code>post_api_v1_google_routes</code></dd></dl>
+<h3>Parameters</h3><table><thead><tr><th>Name</th><th>In</th><th>Required</th><th>Description</th></tr></thead><tbody>
+<tr><td><code>dry_run</code></td><td>query</td><td>no</td><td>1: only quote the price (the operation&#39;s x-billable op) and, for callers with account:read, the balance and whether it suffices. Nothing else happens.</td></tr>
+</tbody></table>
+<h3>Errors</h3>
+<p>HTTP 400, 401, 402, 403, 404, 409, 429, 503, each with a JSON body <code>{ error, code }</code>.</p>
+<h3>Examples using this</h3>
+<p class="muted">None yet.</p>
+<p><a class="button secondary small" href="/tools/explorer.html#POST/api/v1/google/routes">Try it</a></p>
+</section>
+<section class="docs-op" id="delete_api_v1_google_routes_id" data-op="dba:op/delete_api_v1_google_routes_id">
+<h2><span class="docs-method docs-method-delete">DELETE</span> <code>/api/v1/google/routes/{id}</code></h2>
+<p>VX4(a) event routes on a connected operator-app installation: GET lists routes (never secrets); POST { events[], filters?, destination: { kind: webhook|subetha|cronly|hashbin, ... } } creates a route (recent sign-in, trust_change, D37; routed deliveries charge provider_event); DELETE removes one. Microsoft and Google routes add source: { resource } and own a vendor subscription DBA renews (provider_watch per 30 days). A Microsoft route may instead have destination { kind: event_grid, azure_subscription_id, resource_group, partner_topic, location }: Graph delivers to that Event Grid partner topic in the owner&#39;s Azure and DBA only renews the subscription.</p>
+<dl class="docs-facts"><dt>Access</dt><dd>Dashboard session or the dashboard device only; API keys are refused.</dd><dt>Price</dt><dd>Free</dd><dt>ID</dt><dd><code>delete_api_v1_google_routes_id</code></dd></dl>
+<h3>Parameters</h3><table><thead><tr><th>Name</th><th>In</th><th>Required</th><th>Description</th></tr></thead><tbody>
+<tr><td><code>id</code></td><td>path</td><td>yes</td><td>string</td></tr>
+</tbody></table>
+<h3>Errors</h3>
+<p>HTTP 400, 401, 402, 403, 404, 409, 429, 503, each with a JSON body <code>{ error, code }</code>.</p>
+<h3>Examples using this</h3>
+<p class="muted">None yet.</p>
+<p><a class="button secondary small" href="/tools/explorer.html#DELETE/api/v1/google/routes/{id}">Try it</a></p>
+</section>
+<section class="docs-op" id="post_api_v1_google_channels_ref" data-op="dba:op/post_api_v1_google_channels_ref">
+<h2><span class="docs-method docs-method-post">POST</span> <code>/api/v1/google/channels/{ref}</code></h2>
+<p>VX4(a) watch receipt (Graph change notifications, Google channel calls): answers Graph&#39;s validationToken echo; otherwise each item must name a live route&#39;s subscription and its secret (clientState / channel token), then it is queued (202).</p>
+<dl class="docs-facts"><dt>Access</dt><dd>Public: no sign-in.</dd><dt>Price</dt><dd>Free</dd><dt>ID</dt><dd><code>post_api_v1_google_channels_ref</code></dd></dl>
+<h3>Parameters</h3><table><thead><tr><th>Name</th><th>In</th><th>Required</th><th>Description</th></tr></thead><tbody>
+<tr><td><code>ref</code></td><td>path</td><td>yes</td><td>string</td></tr>
+</tbody></table>
+<h3>Errors</h3>
+<p>HTTP 400, 402, 403, 404, 409, 429, 503, each with a JSON body <code>{ error, code }</code>.</p>
+<h3>Examples using this</h3>
+<p class="muted">None yet.</p>
+<p><a class="button secondary small" href="/tools/explorer.html#POST/api/v1/google/channels/{ref}">Try it</a></p>
+</section>
+<section class="docs-op" id="post_api_v1_google_push" data-op="dba:op/post_api_v1_google_push">
+<h2><span class="docs-method docs-method-post">POST</span> <code>/api/v1/google/push</code></h2>
+<p>VX4(a) Pub/Sub push receipt for Google event routes (Forms responses, Chat and Meet events; with a link id, Gmail mailboxes on that workspace link): needs a Google-signed OIDC token whose audience is this URL and whose email is the operator push account (the link&#39;s service account); marks the watch&#39;s route for catch-up and answers 204.</p>
+<dl class="docs-facts"><dt>Access</dt><dd>Public: no sign-in.</dd><dt>Price</dt><dd>Free</dd><dt>ID</dt><dd><code>post_api_v1_google_push</code></dd></dl>
+<h3>Errors</h3>
+<p>HTTP 400, 402, 403, 404, 409, 429, 503, each with a JSON body <code>{ error, code }</code>.</p>
+<h3>Examples using this</h3>
+<p class="muted">None yet.</p>
+<p><a class="button secondary small" href="/tools/explorer.html#POST/api/v1/google/push">Try it</a></p>
+</section>
+<section class="docs-op" id="post_api_v1_google_push_link" data-op="dba:op/post_api_v1_google_push_link">
+<h2><span class="docs-method docs-method-post">POST</span> <code>/api/v1/google/push/{link}</code></h2>
+<p>VX4(a) Pub/Sub push receipt for Google event routes (Forms responses, Chat and Meet events; with a link id, Gmail mailboxes on that workspace link): needs a Google-signed OIDC token whose audience is this URL and whose email is the operator push account (the link&#39;s service account); marks the watch&#39;s route for catch-up and answers 204.</p>
+<dl class="docs-facts"><dt>Access</dt><dd>Public: no sign-in.</dd><dt>Price</dt><dd>Free</dd><dt>ID</dt><dd><code>post_api_v1_google_push_link</code></dd></dl>
+<h3>Parameters</h3><table><thead><tr><th>Name</th><th>In</th><th>Required</th><th>Description</th></tr></thead><tbody>
+<tr><td><code>link</code></td><td>path</td><td>yes</td><td>string</td></tr>
+</tbody></table>
+<h3>Errors</h3>
+<p>HTTP 400, 402, 403, 404, 409, 429, 503, each with a JSON body <code>{ error, code }</code>.</p>
+<h3>Examples using this</h3>
+<p class="muted">None yet.</p>
+<p><a class="button secondary small" href="/tools/explorer.html#POST/api/v1/google/push/{link}">Try it</a></p>
+</section>
+<section class="docs-op" id="get_api_v1_google_directory_link" data-op="dba:op/get_api_v1_google_directory_link">
+<h2><span class="docs-method docs-method-get">GET</span> <code>/api/v1/google/directory/{link}</code></h2>
+<p>Read a workspace link&#39;s Google Directory sync (G6, flag google_directory): admin, groups with member counts (never names), customer_id, status (off, live or stopped with stopped_reason), last and next sync times and last_error.</p>
+<dl class="docs-facts"><dt>Access</dt><dd>Dashboard session or the dashboard device only; API keys are refused.</dd><dt>Price</dt><dd>Free</dd><dt>ID</dt><dd><code>get_api_v1_google_directory_link</code></dd></dl>
+<h3>Parameters</h3><table><thead><tr><th>Name</th><th>In</th><th>Required</th><th>Description</th></tr></thead><tbody>
+<tr><td><code>link</code></td><td>path</td><td>yes</td><td>string</td></tr>
+</tbody></table>
+<h3>Errors</h3>
+<p>HTTP 400, 401, 402, 403, 404, 409, 429, 503, each with a JSON body <code>{ error, code }</code>.</p>
+<h3>Examples using this</h3>
+<p class="muted">None yet.</p>
+<p><a class="button secondary small" href="/tools/explorer.html#GET/api/v1/google/directory/{link}">Try it</a></p>
+</section>
+<section class="docs-op" id="put_api_v1_google_directory_link" data-op="dba:op/put_api_v1_google_directory_link">
+<h2><span class="docs-method docs-method-put">PUT</span> <code>/api/v1/google/directory/{link}</code></h2>
+<p>Turn on a daily Google Directory sync on a live Google workspace link holding admin.directory.group.readonly and admin.directory.customer.readonly: { admin (a Groups Reader admin in the link&#39;s domains), groups (1–10 group emails or ids) }. Google is asked now, as that admin, for the customer id and each group. Each day the members (nested ones included) go into the Workspace customer&#39;s roster for group gates and require.google; leaving or suspension is written at once. Needs recent sign-in; trust_change price; each run is charged directory_sync plus directory_fact per fact written, and one the balance cannot pay stops the sync.</p>
+<dl class="docs-facts"><dt>Access</dt><dd>Dashboard session or the dashboard device only; API keys are refused.</dd><dt>Price</dt><dd><a href="/docs/api/prices.html#trust_change">100 µ$</a> (<code>trust_change</code>); <code>?dry_run=1</code> quotes it free</dd><dt>ID</dt><dd><code>put_api_v1_google_directory_link</code></dd></dl>
+<h3>Parameters</h3><table><thead><tr><th>Name</th><th>In</th><th>Required</th><th>Description</th></tr></thead><tbody>
+<tr><td><code>link</code></td><td>path</td><td>yes</td><td>string</td></tr>
+<tr><td><code>dry_run</code></td><td>query</td><td>no</td><td>1: only quote the price (the operation&#39;s x-billable op) and, for callers with account:read, the balance and whether it suffices. Nothing else happens.</td></tr>
+</tbody></table>
+<h3>Errors</h3>
+<p>HTTP 400, 401, 402, 403, 404, 409, 429, 503, each with a JSON body <code>{ error, code }</code>.</p>
+<h3>Examples using this</h3>
+<p class="muted">None yet.</p>
+<p><a class="button secondary small" href="/tools/explorer.html#PUT/api/v1/google/directory/{link}">Try it</a></p>
+</section>
+<section class="docs-op" id="delete_api_v1_google_directory_link" data-op="dba:op/delete_api_v1_google_directory_link">
+<h2><span class="docs-method docs-method-delete">DELETE</span> <code>/api/v1/google/directory/{link}</code></h2>
+<p>Stop a workspace link&#39;s Google Directory sync. Nothing more is written; the roster facts it wrote lapse within three days. Needs recent sign-in.</p>
+<dl class="docs-facts"><dt>Access</dt><dd>Dashboard session or the dashboard device only; API keys are refused.</dd><dt>Price</dt><dd>Free</dd><dt>ID</dt><dd><code>delete_api_v1_google_directory_link</code></dd></dl>
+<h3>Parameters</h3><table><thead><tr><th>Name</th><th>In</th><th>Required</th><th>Description</th></tr></thead><tbody>
+<tr><td><code>link</code></td><td>path</td><td>yes</td><td>string</td></tr>
+</tbody></table>
+<h3>Errors</h3>
+<p>HTTP 400, 401, 402, 403, 404, 409, 429, 503, each with a JSON body <code>{ error, code }</code>.</p>
+<h3>Examples using this</h3>
+<p class="muted">None yet.</p>
+<p><a class="button secondary small" href="/tools/explorer.html#DELETE/api/v1/google/directory/{link}">Try it</a></p>
+</section>
+<section class="docs-op" id="post_api_v1_google_token" data-op="dba:op/post_api_v1_google_token">
+<h2><span class="docs-method docs-method-post">POST</span> <code>/api/v1/google/token</code></h2>
+<p>VX3 token handout: mint a narrowed short-lived vendor installation token for a device or workload credential. Refuses grants with proxy-only fine-grained resources (*_grant_too_narrow_for_token). Charged provider_token (D37).</p>
+<dl class="docs-facts"><dt>Access</dt><dd>Any sign-in: session, API key or device credential.</dd><dt>Price</dt><dd><a href="/docs/api/prices.html#provider_token">20 µ$</a> (<code>provider_token</code>); <code>?dry_run=1</code> quotes it free</dd><dt>ID</dt><dd><code>post_api_v1_google_token</code></dd></dl>
+<h3>Parameters</h3><table><thead><tr><th>Name</th><th>In</th><th>Required</th><th>Description</th></tr></thead><tbody>
+<tr><td><code>dry_run</code></td><td>query</td><td>no</td><td>1: only quote the price (the operation&#39;s x-billable op) and, for callers with account:read, the balance and whether it suffices. Nothing else happens.</td></tr>
+</tbody></table>
+<h3>Errors</h3>
+<p>HTTP 400, 401, 402, 403, 404, 409, 429, 503, each with a JSON body <code>{ error, code }</code>.</p>
+<h3>Examples using this</h3>
+<p class="muted">None yet.</p>
+<p><a class="button secondary small" href="/tools/explorer.html#POST/api/v1/google/token">Try it</a></p>
+</section>
+<section class="docs-op" id="get_api_v1_google_proxy_path" data-op="dba:op/get_api_v1_google_proxy_path">
+<h2><span class="docs-method docs-method-get">GET</span> <code>/api/v1/google/proxy/{path}</code></h2>
+<p>VX3 grant-enforcing proxy: enforces DBA grants (including fine-grained ref:, path:, workflow:, environment: and GraphQL allow-list) on vendor API requests with ETag caching, Retry-After throttling and 10 MiB body cap. Charged provider_proxy + provider_proxy_mib above 1 MiB (D37).</p>
+<dl class="docs-facts"><dt>Access</dt><dd>Any sign-in: session, API key or device credential.</dd><dt>Price</dt><dd><a href="/docs/api/prices.html#provider_proxy">20 µ$</a> (<code>provider_proxy</code>); <code>?dry_run=1</code> quotes it free</dd><dt>ID</dt><dd><code>get_api_v1_google_proxy_path</code></dd></dl>
+<h3>Parameters</h3><table><thead><tr><th>Name</th><th>In</th><th>Required</th><th>Description</th></tr></thead><tbody>
+<tr><td><code>path</code></td><td>path</td><td>yes</td><td>string</td></tr>
+<tr><td><code>dry_run</code></td><td>query</td><td>no</td><td>1: only quote the price (the operation&#39;s x-billable op) and, for callers with account:read, the balance and whether it suffices. Nothing else happens.</td></tr>
+</tbody></table>
+<h3>Errors</h3>
+<p>HTTP 400, 401, 402, 403, 404, 409, 429, 503, each with a JSON body <code>{ error, code }</code>.</p>
+<h3>Examples using this</h3>
+<p class="muted">None yet.</p>
+<p><a class="button secondary small" href="/tools/explorer.html#GET/api/v1/google/proxy/{path}">Try it</a></p>
+</section>
+<section class="docs-op" id="post_api_v1_google_proxy_path" data-op="dba:op/post_api_v1_google_proxy_path">
+<h2><span class="docs-method docs-method-post">POST</span> <code>/api/v1/google/proxy/{path}</code></h2>
+<p>VX3 grant-enforcing proxy: enforces DBA grants (including fine-grained ref:, path:, workflow:, environment: and GraphQL allow-list) on vendor API requests with ETag caching, Retry-After throttling and 10 MiB body cap. Charged provider_proxy + provider_proxy_mib above 1 MiB (D37).</p>
+<dl class="docs-facts"><dt>Access</dt><dd>Any sign-in: session, API key or device credential.</dd><dt>Price</dt><dd><a href="/docs/api/prices.html#provider_proxy">20 µ$</a> (<code>provider_proxy</code>); <code>?dry_run=1</code> quotes it free</dd><dt>ID</dt><dd><code>post_api_v1_google_proxy_path</code></dd></dl>
+<h3>Parameters</h3><table><thead><tr><th>Name</th><th>In</th><th>Required</th><th>Description</th></tr></thead><tbody>
+<tr><td><code>path</code></td><td>path</td><td>yes</td><td>string</td></tr>
+<tr><td><code>dry_run</code></td><td>query</td><td>no</td><td>1: only quote the price (the operation&#39;s x-billable op) and, for callers with account:read, the balance and whether it suffices. Nothing else happens.</td></tr>
+</tbody></table>
+<h3>Errors</h3>
+<p>HTTP 400, 401, 402, 403, 404, 409, 429, 503, each with a JSON body <code>{ error, code }</code>.</p>
+<h3>Examples using this</h3>
+<p class="muted">None yet.</p>
+<p><a class="button secondary small" href="/tools/explorer.html#POST/api/v1/google/proxy/{path}">Try it</a></p>
+</section>
+<section class="docs-op" id="put_api_v1_google_proxy_path" data-op="dba:op/put_api_v1_google_proxy_path">
+<h2><span class="docs-method docs-method-put">PUT</span> <code>/api/v1/google/proxy/{path}</code></h2>
+<p>VX3 grant-enforcing proxy: enforces DBA grants (including fine-grained ref:, path:, workflow:, environment: and GraphQL allow-list) on vendor API requests with ETag caching, Retry-After throttling and 10 MiB body cap. Charged provider_proxy + provider_proxy_mib above 1 MiB (D37).</p>
+<dl class="docs-facts"><dt>Access</dt><dd>Any sign-in: session, API key or device credential.</dd><dt>Price</dt><dd><a href="/docs/api/prices.html#provider_proxy">20 µ$</a> (<code>provider_proxy</code>); <code>?dry_run=1</code> quotes it free</dd><dt>ID</dt><dd><code>put_api_v1_google_proxy_path</code></dd></dl>
+<h3>Parameters</h3><table><thead><tr><th>Name</th><th>In</th><th>Required</th><th>Description</th></tr></thead><tbody>
+<tr><td><code>path</code></td><td>path</td><td>yes</td><td>string</td></tr>
+<tr><td><code>dry_run</code></td><td>query</td><td>no</td><td>1: only quote the price (the operation&#39;s x-billable op) and, for callers with account:read, the balance and whether it suffices. Nothing else happens.</td></tr>
+</tbody></table>
+<h3>Errors</h3>
+<p>HTTP 400, 401, 402, 403, 404, 409, 429, 503, each with a JSON body <code>{ error, code }</code>.</p>
+<h3>Examples using this</h3>
+<p class="muted">None yet.</p>
+<p><a class="button secondary small" href="/tools/explorer.html#PUT/api/v1/google/proxy/{path}">Try it</a></p>
+</section>
+<section class="docs-op" id="patch_api_v1_google_proxy_path" data-op="dba:op/patch_api_v1_google_proxy_path">
+<h2><span class="docs-method docs-method-patch">PATCH</span> <code>/api/v1/google/proxy/{path}</code></h2>
+<p>VX3 grant-enforcing proxy: enforces DBA grants (including fine-grained ref:, path:, workflow:, environment: and GraphQL allow-list) on vendor API requests with ETag caching, Retry-After throttling and 10 MiB body cap. Charged provider_proxy + provider_proxy_mib above 1 MiB (D37).</p>
+<dl class="docs-facts"><dt>Access</dt><dd>Any sign-in: session, API key or device credential.</dd><dt>Price</dt><dd><a href="/docs/api/prices.html#provider_proxy">20 µ$</a> (<code>provider_proxy</code>); <code>?dry_run=1</code> quotes it free</dd><dt>ID</dt><dd><code>patch_api_v1_google_proxy_path</code></dd></dl>
+<h3>Parameters</h3><table><thead><tr><th>Name</th><th>In</th><th>Required</th><th>Description</th></tr></thead><tbody>
+<tr><td><code>path</code></td><td>path</td><td>yes</td><td>string</td></tr>
+<tr><td><code>dry_run</code></td><td>query</td><td>no</td><td>1: only quote the price (the operation&#39;s x-billable op) and, for callers with account:read, the balance and whether it suffices. Nothing else happens.</td></tr>
+</tbody></table>
+<h3>Errors</h3>
+<p>HTTP 400, 401, 402, 403, 404, 409, 429, 503, each with a JSON body <code>{ error, code }</code>.</p>
+<h3>Examples using this</h3>
+<p class="muted">None yet.</p>
+<p><a class="button secondary small" href="/tools/explorer.html#PATCH/api/v1/google/proxy/{path}">Try it</a></p>
+</section>
+<section class="docs-op" id="delete_api_v1_google_proxy_path" data-op="dba:op/delete_api_v1_google_proxy_path">
+<h2><span class="docs-method docs-method-delete">DELETE</span> <code>/api/v1/google/proxy/{path}</code></h2>
+<p>VX3 grant-enforcing proxy: enforces DBA grants (including fine-grained ref:, path:, workflow:, environment: and GraphQL allow-list) on vendor API requests with ETag caching, Retry-After throttling and 10 MiB body cap. Charged provider_proxy + provider_proxy_mib above 1 MiB (D37).</p>
+<dl class="docs-facts"><dt>Access</dt><dd>Any sign-in: session, API key or device credential.</dd><dt>Price</dt><dd><a href="/docs/api/prices.html#provider_proxy">20 µ$</a> (<code>provider_proxy</code>); <code>?dry_run=1</code> quotes it free</dd><dt>ID</dt><dd><code>delete_api_v1_google_proxy_path</code></dd></dl>
+<h3>Parameters</h3><table><thead><tr><th>Name</th><th>In</th><th>Required</th><th>Description</th></tr></thead><tbody>
+<tr><td><code>path</code></td><td>path</td><td>yes</td><td>string</td></tr>
+<tr><td><code>dry_run</code></td><td>query</td><td>no</td><td>1: only quote the price (the operation&#39;s x-billable op) and, for callers with account:read, the balance and whether it suffices. Nothing else happens.</td></tr>
+</tbody></table>
+<h3>Errors</h3>
+<p>HTTP 400, 401, 402, 403, 404, 409, 429, 503, each with a JSON body <code>{ error, code }</code>.</p>
+<h3>Examples using this</h3>
+<p class="muted">None yet.</p>
+<p><a class="button secondary small" href="/tools/explorer.html#DELETE/api/v1/google/proxy/{path}">Try it</a></p>
+</section>
+<section class="docs-op" id="post_api_v1_google_import" data-op="dba:op/post_api_v1_google_import">
+<h2><span class="docs-method docs-method-post">POST</span> <code>/api/v1/google/import</code></h2>
+<p>VX12 import (spec/provenance.md §3–4): POST { site, source, installation_id? } reads one fixed version of one file with this credential&#39;s grant, as the proxy would (GitHub github.commit: repository_id, path, sha or ref; Microsoft: drive_id, item_id at its eTag; Google: file_id at its head revision, or Docs/Sheets/Slides exported in format), and answers the bytes with DBA-Provenance: a dba-provenance+jwt for site whose source is asserted_by proxy. A file that changed while it was read answers 409 import_source_changed; over 10 MiB 413 import_too_large. Charged provider_proxy per vendor call (at most 3), provider_proxy_mib per MiB above 1 MiB and provenance_sign; the dry run quotes the most. D37 price.</p>
+<dl class="docs-facts"><dt>Access</dt><dd>Any sign-in: session, API key or device credential.</dd><dt>Price</dt><dd>Free</dd><dt>ID</dt><dd><code>post_api_v1_google_import</code></dd></dl>
+<h3>Parameters</h3><table><thead><tr><th>Name</th><th>In</th><th>Required</th><th>Description</th></tr></thead><tbody>
+<tr><td><code>dry_run</code></td><td>query</td><td>no</td><td>1: only quote the price (the operation&#39;s x-billable op) and, for callers with account:read, the balance and whether it suffices. Nothing else happens.</td></tr>
+</tbody></table>
+<h3>Errors</h3>
+<p>HTTP 400, 401, 402, 403, 404, 409, 429, 503, each with a JSON body <code>{ error, code }</code>.</p>
+<h3>Examples using this</h3>
+<p class="muted">None yet.</p>
+<p><a class="button secondary small" href="/tools/explorer.html#POST/api/v1/google/import">Try it</a></p>
+</section>
+</main>
+<footer class="site-footer"><div class="bar"><span>devicebasedauth.org</span><a href="/docs/">Docs</a><a href="/tools/">Developer tools</a><a href="/pricing.html">Pricing</a><a href="/app.html">Dashboard</a><a href="/openapi.json">OpenAPI</a><a href="/llms.txt">llms.txt</a><a href="/terms.html">Terms</a><a href="/privacy.html">Privacy</a><a href="/sitemap.html">Site map</a><a href="https://github.com/curtcox/device-based-auth">Source</a></div></footer>
+</body>
+</html>
