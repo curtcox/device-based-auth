@@ -207,7 +207,7 @@ async function startRun(mode, example) {
   render(h`<h2>${example.title}</h2>`);
   run = { mode, example, allowance: 0, deadline: Date.now() + RUN_MS, created: [], calls: [] };
   const state = {};
-  let ok = false; let error = null;
+  let ok = false; let error = null; let failure = { step: null, code: null };
   try {
     const ops = await operations();
     const sites = mode === 'preview' ? config.preview_sites : config.sites;
@@ -257,6 +257,7 @@ async function startRun(mode, example) {
     const guarded = async (url, init) => { if (Date.now() > run.deadline) throw new RunStopped('Out of time: the run passed its limit.', 'time_limit'); if (run.stopped) throw new RunStopped(run.stopped, 'stopped'); return fetcher(url, init); };
     run.frame = example.steps.some(step => step.language === 'javascript') ? await codeFrame() : null;
     for (const [index, step] of example.steps.entries()) {
+      failure.step = index;
       append(h`<h3>${index + 1}. ${step.name.replace(/-/g, ' ')}</h3>`);
       const work = step.language === 'http'
         ? runHttpCell(step.source, { state, sites, dba: dbaView }, guarded).then(result => { state[step.name.replace(/-([a-z0-9])/g, (_, c) => c.toUpperCase())] = result.body; append(showHtml('json', result.body)); })
@@ -268,6 +269,7 @@ async function startRun(mode, example) {
     append('<p class="ok">Finished.</p>');
   } catch (caught) {
     error = caught.message;
+    failure = { step: failure.step, code: caught instanceof RunStopped ? caught.code : 'step_error' };
     append(h`<p class="error">${caught.message}</p>`);
     if (caught.deposit_url) append(`<p><a href="${escapeHtml(safeHref(caught.deposit_url))}" target="_blank" rel="noopener">Add credit</a></p>`);
   } finally {
@@ -277,7 +279,7 @@ async function startRun(mode, example) {
     append(`<div class="totals"><strong>Spent this run:</strong> ${h`${spent} µ$ (${usd(spent)})`}${Object.keys(bySite).length ? ` — ${Object.entries(bySite).map(([site, amount]) => h`${new URL(site).host} ${amount} µ$`).join(', ')}` : ''}</div>`);
     if (run.created.length) append(`<div class="card"><p><strong>Created by this run</strong></p><ul>${run.created.map(item => h`<li>${item.kind}: ${item.id}</li>`).join('')}</ul>${example.cleanup_note ? h`<p>${example.cleanup_note}</p>` : ''}<p class="muted">They stay until you remove them on the dashboard.</p></div>`);
     if (!ok && mode === 'live') append('<p><button type="button" class="secondary" id="report">Report a problem</button></p>');
-    document.getElementById('report')?.addEventListener('click', () => reportPanel(example, error));
+    document.getElementById('report')?.addEventListener('click', () => reportPanel(example, failure));
     const history = JSON.parse(localStorage.getItem(HISTORY_KEY) || '[]');
     history.unshift({ at: Date.now(), id: example.id, title: example.title, mode, ok, spent });
     localStorage.setItem(HISTORY_KEY, JSON.stringify(history.slice(0, 50)));
@@ -303,8 +305,8 @@ function handoffPanel(handoff, scope) {
 }
 
 /** Opt-in problem report: shows exactly what will be sent, sends only that (§5.7). */
-function reportPanel(example, error) {
-  const report = { example: example.id, step: run?.calls?.length ?? null, error_code: /[a-z_]{3,}/.exec(error || '')?.[0] || null, kit: config.kit, note: '' };
+function reportPanel(example, failure) {
+  const report = { example: example.id, step: failure.step, error_code: /^[a-z0-9_]{1,64}$/.test(failure.code || '') ? failure.code : null, kit: config.kit, note: '' };
   append(`<div class="card" id="report-card"><p>This report sends only:</p><pre class="show">${escapeHtml(JSON.stringify({ ...report, note: '(your note)' }, null, 2))}</pre><label>Note (optional) <textarea maxlength="500" rows="3"></textarea></label><p><button type="button">Send</button></p></div>`);
   const card = document.getElementById('report-card');
   card.querySelector('button').addEventListener('click', async () => {

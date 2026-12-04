@@ -575,7 +575,7 @@ browser. Translations. Video. Docs for internal admin and operator pages.
   drift. `scripts/run-examples.test.js` replays each example's Preview against its transcript.
   Four DBA examples: whoami, inspect-credential, list-credentials, quote-and-token. An HTTP cell's
   JSON response is saved as `ctx.state.<cell name in camelCase>`.
-- **DX4 (in progress, DBA):** the runner site (`packages/docs-kit/runner/`, built into
+- **DX4 (built for DBA; live after the ops steps in [docs/ops/docs-runner.md](../docs/ops/docs-runner.md)):** the runner site (`packages/docs-kit/runner/`, built into
   `runner-site/` with its `_headers` by `node/runner-site.mjs`): a trusted frame on its own
   registrable domain (`https://dba-run.dev`; locally `scripts/serve-runner.mjs` on 127.0.0.1:8789,
   a different site from localhost) and a sandboxed, network-less code frame (CSP
@@ -587,3 +587,9 @@ browser. Translations. Video. Docs for internal admin and operator pages.
   is registered and deployed. Problem reports: `POST /api/v1/docs/feedback` (free, under the cost
   brake, at most 5 a day per address and 200 a day in all, kept 90 days in SafetyDO with no
   address stored; `GET` lists them to `OPERATOR_ACCOUNT`).
+  Deploy: `wrangler.runner.toml` (assets-only Worker on `dba-run.dev`), the last step of
+  `deploy.yml` when `DBA_RUNNER_DEPLOY_ENABLED` is `true`. `frontend/tests/docs-runner.spec.js`
+  checks Preview, the code frame's isolation (no fetch, XHR, WebSocket, storage, cookies, parent or
+  remote scripts), shared links (two clicks, nothing runs), a live run (approval popup, a fifth
+  host refused, a billable call waiting and sending nothing when refused, then charged once when
+  confirmed, End session revoking), and a 402 stop with a problem report.

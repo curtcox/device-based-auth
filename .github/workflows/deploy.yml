@@ -54,3 +54,7 @@ jobs:
       - run: node scripts/verify-production.mjs
         env:
           EXPECTED_GIT_SHA: ${{ github.sha }}
+      # The docs runner (wrangler.runner.toml, docs/ops/docs-runner.md): static files on its own
+      # domain, deployed once the owner has registered that domain and set the variable.
+      - if: vars.DBA_RUNNER_DEPLOY_ENABLED == 'true'
+        run: npx wrangler deploy --config wrangler.runner.toml

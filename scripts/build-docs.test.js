@@ -7,7 +7,7 @@ import { kitFiles } from '../packages/docs-kit/node/release.mjs';
 import { splitArgs } from '../packages/docs-kit/node/errors.mjs';
 import { readHtmlPage } from '../packages/docs-kit/node/html-meta.mjs';
 import { runnerSite } from '../packages/docs-kit/node/runner-site.mjs';
-import { docsConfig, groupOf, runnerSiteOptions } from './docs-config.mjs';
+import { docsConfig, groupOf, runnerSiteOptions, RUNNER_ORIGIN } from './docs-config.mjs';
 import { API_ROUTES } from '../src/index.js';
 
 const config = docsConfig();
@@ -76,7 +76,7 @@ describe('docs kit node helpers', () => {
 
 describe('runner site', () => {
   const site = runnerSite(runnerSiteOptions());
-  it('gives the code frame no network and lets only the trusted frame embed it', () => {
+  it('gives the code frame no network and lets it be framed only under the runner and the docs', () => {
     const headers = site.get('_headers');
     const code = /\/code\.html\n {2}Content-Security-Policy: ([^\n]+)/.exec(headers)[1];
     expect(code).toMatch(/^sandbox allow-scripts;/);
@@ -94,5 +94,12 @@ describe('runner site', () => {
     expect(config.docs_origins).toEqual(['https://devicebasedauth.org', 'https://hashbin.org', 'https://cronly.org', 'https://subetha.us']);
     expect(config.preview_sites.dba).toBe('https://devicebasedauth.org');
     expect(config.audiences).toEqual({ dba: 'devicebasedauth.org', hashbin: 'hashbin.org', cronly: 'cronly.org', subetha: 'subetha.us' });
+  });
+  it('is deployed from runner-site/ to the runner origin, only when enabled', () => {
+    const toml = readFileSync('wrangler.runner.toml', 'utf8');
+    expect(toml).toContain('directory = "./runner-site"');
+    expect(toml).toContain(`pattern = "${new URL(RUNNER_ORIGIN).host}", custom_domain = true`);
+    expect(toml).not.toMatch(/^main\s*=/m);
+    expect(readFileSync('.github/workflows/deploy.yml', 'utf8')).toMatch(/if: vars\.DBA_RUNNER_DEPLOY_ENABLED == 'true'\n\s+run: npx wrangler deploy --config wrangler\.runner\.toml/);
   });
 });
