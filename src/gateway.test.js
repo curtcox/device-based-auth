@@ -148,7 +148,8 @@ describe('gateway connector (VX8)', () => {
       ];
       const quote = (await callTool(tokens.access_token, 'quote_plan', { steps })).structuredContent;
       expect(siteCalls).toHaveLength(2);
-      expect(siteCalls[0].body.params).toEqual({ name: 'publish', arguments: { content: 'a' }, _meta: { 'org.devicebasedauth/dry_run': true } });
+      // The dry runs go out concurrently, so the site sees them in either order.
+      expect(siteCalls.map(c => c.body.params).sort((x, y) => x.arguments.content.localeCompare(y.arguments.content))).toEqual(['a', 'b'].map(content => ({ name: 'publish', arguments: { content }, _meta: { 'org.devicebasedauth/dry_run': true } })));
       expect(quote.steps.map(s => s.status)).toEqual(['quoted', 'quoted', 'unquoted', 'not_allowed', 'quoted', 'unknown_tool']);
       expect(quote.steps[3].reason).toBe('this connection does not reach cronly.org');
       expect(quote.sites).toEqual([{ site: 'hashbin.org', price_microdollars: 20_000, balance_microdollars: 15_000, sufficient: false }]);

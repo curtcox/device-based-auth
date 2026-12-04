@@ -1,4 +1,4 @@
-# Live checks for vendor integrations
+# Live checks for vendor integrations and the interactive docs
 
 Owner runbook (STATUS B17 VX14). Everything here is built and passes against the fakes in
 `test-utils/fakes/`, but the vendor's half was never exercised. Each check says what it needs, what
@@ -369,3 +369,31 @@ listings in each vendor's directory, Teams and Chat apps, RISC streams, Copilot 
 Enterprise agents, DBSC and digital IDs. Each vendor plan's live-check paragraph lists them:
 [Anthropic §14](../../todo/anthropic_integration.md), [OpenAI §15](../../todo/openai_integration.md),
 [Microsoft §18](../../todo/microsoft_integration.md), [Google §19](../../todo/google_integration.md).
+
+## 4. Interactive docs (STATUS B18 DX11)
+
+Record the outcome in §13 of [todo/interactive_docs.md](../../todo/interactive_docs.md).
+
+### 4.1 Run the published examples with a real account
+
+Needs the runner turned on ([docs-runner.md](docs-runner.md)). With a test account holding about
+$1, open each runnable example from https://devicebasedauth.org/docs/examples/ (and, once DX6–DX8
+land, one example on hashbin.org, cronly.org and subetha.us and one interop recipe). For each:
+press Preview first (nothing is charged), then Run on production. Expect: one approval for the
+runner (24 hours, only the example's actions); every billable call shows its price and waits;
+the totals match the transcript's `spent_microdollars` within the example's `cost`; the
+dashboard's activity shows the same calls under the "docs-runner" app. Then press End session and
+check on the dashboard that the runner's credentials are revoked, and remove anything the
+"Created by this run" panel listed. Send one problem report from a run you stop on purpose and
+read it back with `GET /api/v1/docs/feedback` as the operator.
+
+### 4.2 Agents read the docs
+
+In an MCP client connected to https://devicebasedauth.org/mcp, call `docs_search` with an error
+code (`insufficient_balance`), a path (`POST /api/v1/token`) and a phrase ("dpop proof"); each
+should answer the matching entry first with a devicebasedauth.org URL, and the balance should not
+change. List prompts and get `example_quote_and_token`: it should describe the steps and send the
+reader to the runner rather than call the API itself. Fetch https://devicebasedauth.org/llms-docs.txt
+and check that it lists every concept and example shown at /docs/concepts/ and /docs/examples/.
+Compare the numbers on https://devicebasedauth.org/docs/coverage.html with the last build's
+`frontend/docs/coverage.json`.

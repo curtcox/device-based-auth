@@ -75,6 +75,21 @@ describe('docs for agents (DX10)', () => {
   });
 });
 
+describe('docs coverage (DX11)', () => {
+  it('reports operations no example calls, unused concepts and unhinted errors', () => {
+    const { files, entries } = buildSite(docsConfig());
+    const report = JSON.parse(files.get('frontend/docs/coverage.json'));
+    const ops = entries.filter(e => e.kind === 'operation' && e.site === 'dba');
+    expect(report.operations_with_examples.total).toBe(ops.length);
+    expect(report.operations_with_examples.missing).not.toContain('dba:op/get_api_v1_whoami');
+    expect(report.operations_with_examples.missing).toContain('dba:op/post_api_v1_enrollments_approve');
+    expect(report.operations_with_examples.covered + report.operations_with_examples.missing.length).toBe(ops.length);
+    expect(report.examples.total).toBe(entries.filter(e => e.kind === 'example').length);
+    expect(report.errors_with_hints.missing).not.toContain('dba:error/insufficient_balance');
+    expect(files.get('frontend/docs/coverage.html')).toContain('Docs coverage');
+  });
+});
+
 describe('docs kit node helpers', () => {
   it('splits call arguments around nested brackets and quotes', () => {
     expect(splitArgs("a(b, c), 'x, y', `t ${1}`, 400)").args).toEqual(['a(b, c)', "'x, y'", '`t ${1}`', '400']);

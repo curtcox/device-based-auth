@@ -5,7 +5,7 @@ import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { operationEntries, firstSentence, loadSiblingManifests, collectErrors, KIT_VERSION } from '../packages/docs-kit/node/index.mjs';
 import { escapeHtml } from '../packages/docs-kit/src/escape.js';
-import { makeId } from '../packages/docs-kit/src/ids.js';
+import { makeId, slugOf } from '../packages/docs-kit/src/ids.js';
 import { PRICES } from '../src/utils/pricing.js';
 import { OPERATIONS as PRICE_TEXT } from '../frontend/js/prices.js';
 import { PROVIDERS } from '../src/providers/registry.js';
@@ -130,6 +130,7 @@ export function docsConfig() {
     // wrangler.runner.toml (docs/ops/docs-runner.md); local pages may point at a local runner.
     runner: { origin: RUNNER_ORIGIN, enabled: false },
     llmsDocs: { path: 'frontend/llms-docs.txt', name: 'devicebasedauth.org' },
+    errorHinted: entry => Boolean(ERROR_HINTS[slugOf(entry.id)]),
     entries: [...operations, ...priceEntries, ...errors, ...tools, ...cliEntries(commands), ...vendors],
     pageUrl: file => (file === 'index.html' ? '/docs/' : `/docs/${file}`),
     tryIt: entry => `/tools/explorer.html#${entry.method}${entry.path}`,

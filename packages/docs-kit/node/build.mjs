@@ -15,6 +15,7 @@ import { conceptPage, listSection, listToc } from './pages.mjs';
 import { exampleEntries, examplePage, exampleBundle } from './examples.mjs';
 import { escapeHtml } from '../src/escape.js';
 import { llmsDocs } from './llms.mjs';
+import { coverageReport, coverageBody } from './coverage.mjs';
 
 export const KIT_VERSION = '1.0.0';
 /** Generated files stay under the 64 KiB data and markup limits with room to spare. */
@@ -224,6 +225,10 @@ export function buildSite(config) {
   }
 
   // The kit's runtime configuration: sibling origins for search and the runner's origin.
+  // The coverage report (DX11): what no example calls and no page uses yet.
+  const coverage = coverageReport(entries, { site: config.site, kit: KIT_VERSION, hinted: config.errorHinted });
+  files.set(`${outDir}/coverage.json`, `${JSON.stringify(coverage, null, 1)}\n`);
+  files.set(`${outDir}/coverage.html`, layout('/docs/coverage.html', { title: 'Docs coverage', description: 'What the docs explain and show so far.', body: coverageBody(coverage, id => { try { return url(id); } catch { return null; } }), kind: 'reference' }));
   // The docs as one plain-text file for agents (DX10), where the site wants it.
   if (config.llmsDocs) files.set(config.llmsDocs.path, llmsDocs({ name: config.llmsDocs.name, origin: config.origin, entries, intro: config.llmsDocs.intro }));
   files.set(`${outDir}/kit-config.json`, `${JSON.stringify({ format: 'dba-docs-kit-config/1', kit: KIT_VERSION, site: config.site, origin: config.origin, siblings: config.siblingOrigins || [], runner: config.runner || null })}\n`);
@@ -270,7 +275,7 @@ export function driftProblems(config, files) {
   }
   for (const name of listFiles(join(config.root, config.outDir), '.json')) {
     const path = `${config.outDir}/${name}`;
-    if (/^(manifest|search-index)(-.+)?\.json$|^kit-config\.json$/.test(name) && !files.has(path)) problems.push(`${path} is no longer generated; delete it`);
+    if (/^(manifest|search-index)(-.+)?\.json$|^(kit-config|coverage)\.json$/.test(name) && !files.has(path)) problems.push(`${path} is no longer generated; delete it`);
   }
   return problems;
 }
