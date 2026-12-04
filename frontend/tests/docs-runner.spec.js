@@ -89,7 +89,8 @@ async function runAndApprove(page) {
   await approve.waitFor();
   await settled(page);
   const popup = page.waitForEvent('popup');
-  await approve.click();
+  // By keyboard: a coordinate click into the cross-site frame misses when it is partly out of view.
+  await approve.press('Enter');
   const approval = await popup;
   await approval.getByRole('button', { name: /^Approve for/ }).click();
   await expect(approval.getByText('Approved')).toBeVisible();
@@ -138,6 +139,47 @@ test('a live run: approve, refuse a fifth host, wait on a billable call, send no
   const mine = list.items.filter(item => item.device?.name === 'devicebasedauth.org docs runner');
   expect(mine.length).toBeGreaterThan(0);
   expect(mine.every(item => item.state === 'revoked')).toBe(true);
+});
+
+test('a handoff: the dashboard opens with the form filled in, sends nothing itself, and the run reads the result back', async ({ page, request }) => {
+  const owner = uniqueName('docs-gate'); await fund(request, owner);
+  await signIn(page, owner);
+  await page.goto(page_('webhook-gate'));
+  const frame = await runAndApprove(page);
+  const open = frame.getByRole('link', { name: 'Open the dashboard' });
+  await open.waitFor({ timeout: 30000 });
+  await settled(page);
+  const popup = page.waitForEvent('popup');
+  await open.press('Enter');
+  const dashboard = await popup;
+  const form = dashboard.locator('#gate-webhook-form');
+  await expect(form.locator('[data-prefilled]')).toContainText('Filled in by a devicebasedauth.org docs example');
+  await expect(form.getByLabel('URL')).toHaveValue('https://approvals.example.com/dba');
+  await expect(form.getByLabel('Public key (JWK) for late answers')).toHaveValue(/"kty": "EC"/);
+  expect(new URL(dashboard.url()).hash).toBe('#gates');
+  // Nothing was sent until the owner submits.
+  const webhooks = async () => (await (await request.get('/api/v1/gates', { headers: asLocal(owner) })).json()).items.filter(gate => gate.kind === 'webhook');
+  expect(await webhooks()).toEqual([]);
+  await form.getByRole('button', { name: 'Add approval service' }).click();
+  await expect(dashboard.locator('#flash')).toContainText('Added gate');
+  expect((await webhooks()).map(gate => gate.label)).toEqual(['Docs example approval service']);
+  await dashboard.close();
+
+  await settled(page);
+  await frame.getByRole('button', { name: 'I have done it, continue' }).press('Enter');
+  await expect(status(page)).toHaveText('Finished.', { timeout: 30000 });
+  await expect(frame.locator('body')).toContainText('Docs example approval service');
+});
+
+test('the dashboard fills only listed forms from a prefill link', async ({ page, request }) => {
+  const owner = uniqueName('docs-prefill'); await fund(request, owner);
+  await signIn(page, owner);
+  const link = (form, fields) => `/app.html#gates&prefill=${encodeURIComponent(JSON.stringify({ form, fields }))}`;
+  await page.goto(link('gate-totp-form', { label: 'Not from here' }));
+  await expect(page.locator('#gate-totp-form')).toBeVisible();
+  await expect(page.locator('#gate-totp-form').getByLabel('Label')).not.toHaveValue('Not from here');
+  await expect(page.locator('[data-prefilled]')).toHaveCount(0);
+  expect(new URL(page.url()).hash).toBe('#gates');
 });
 
 test('a 402 stops the run and the reader may send a problem report', async ({ page, request }) => {

@@ -608,7 +608,7 @@ browser. Translations. Video. Docs for internal admin and operator pages.
   `integrity.json`, its hash pinned in `frontend/docs-kit/releases.json`
   (`node scripts/release-docs-kit.mjs`; a test fails when the kit's sources change without a new
   version). Siblings vendor it with `node ../device-based-auth/scripts/sync-docs-kit.mjs --version
-  1.0.1` (the latest) (checks every file and the pinned hash). `scripts/sync-docs-manifests.mjs` copies their
+  1.0.2` (the latest) (checks every file and the pinned hash). `scripts/sync-docs-manifests.mjs` copies their
   manifests into `docs/sibling-manifests/` once they publish them (`--check` for a nightly
   report).
 - **DX7, DBA wave 1 (started):** three more examples, all free: `discovery` (dba-sites.json,
@@ -620,7 +620,15 @@ browser. Translations. Video. Docs for internal admin and operator pages.
   `balance` (`GET /api/v1/account`, then what the balance covers): 9 of 237 operations. Kit
   v1.0.1: transcripts fix calendar periods (`2026-12`, `2026-12-04`), which otherwise changed with
   the day CI ran. `net-grants` (allowed address ranges and a 40 ms round-trip limit, a
-  vocabulary 2 credential). Left for DBA: Worker and Node verification, renewal and rotation, gates (handoffs), fleet
+  vocabulary 2 credential).
+- **Handoffs (§5.2, built):** `handoffs` in `example.json` (`after`, `title`, `page`, `form`,
+  `fields` templates over `ctx.state`, and `api`, the call the form makes), checked by the kit.
+  The runner opens `/app.html#<page>&prefill=<json>`; `frontend/js/dashboard-prefill.js` fills
+  only forms in its `PREFILL_FORMS` list (today `gate-webhook-form`), marks the form, drops the
+  values from the address bar and never submits. Preview shows the step as a note. CI makes the
+  `api` call as the local owner and the transcript lists it (`handoffs`). First example:
+  `webhook-gate` (prepare an approval service, add it on the dashboard, read it back with
+  `dba:gates:read`). Kit v1.0.2 (also redacts `gate_` ids). Left for DBA: Worker and Node verification, renewal and rotation, more gate kinds and sign-in gates (handoffs), fleet
   enrollment tokens, app manifests, address lists, OIDC sign-in, MCP tools.
   **Left (sibling repos):** DX6 adoption, then DX7–DX9 content and the siblings' share
   of DX5 and DX10.

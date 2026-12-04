@@ -10,7 +10,7 @@ export const FIXED_TIME = 1800000000;
 const FIXED_DATE = new Date(FIXED_TIME * 1000).toISOString().slice(0, 10);
 // Server ids are a prefix and upper-case letters and digits (crd_K3J8P1W6ZQ); lower-case words
 // such as error codes and claim names (gate_webhook, sub_github) never match.
-const ID_PREFIXES = ['crd', 'dev', 'acct', 'enr', 'tok', 'lnk', 'dbak', 'dbae', 'dbag', 'sup', 'rcv', 'wtp', 'gte', 'grq', 'key', 'user', 'job', 'top', 'app', 'idn', 'dpn'];
+const ID_PREFIXES = ['crd', 'dev', 'acct', 'enr', 'tok', 'lnk', 'dbak', 'dbae', 'dbag', 'gate', 'sup', 'rcv', 'wtp', 'gte', 'grq', 'key', 'user', 'job', 'top', 'app', 'idn', 'dpn'];
 const ID = new RegExp(`\\b(${ID_PREFIXES.join('|')})_[0-9A-Z]{8,}\\b`, 'g');
 const JWS = /\beyJ[A-Za-z0-9_-]{8,}\.[A-Za-z0-9_-]{8,}\.[A-Za-z0-9_-]{8,}\b/g;
 const LONG_SECRET = /\b[A-Za-z0-9_-]{43,}\b/g;

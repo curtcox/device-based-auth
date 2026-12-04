@@ -5,7 +5,7 @@
  */
 import { pathToFileURL } from 'node:url';
 import { join } from 'node:path';
-import { createPricedFetch, runHttpCell } from '../src/runner-core.js';
+import { createPricedFetch, runHttpCell, fillTemplate } from '../src/runner-core.js';
 import { createRedactor, secretShaped, TRANSCRIPT_FORMAT } from '../src/transcript.js';
 
 /** Operations that create something an example must declare in `creates`. */
@@ -31,6 +31,8 @@ export const stateKey = name => name.replace(/-([a-z0-9])/g, (_, char) => char.t
  * @param {(method: string, url: string) => object | null} options.operationFor
  * @param {object} options.dba the runner device as ctx.dba sees it
  * @param {Record<string, string>} [options.literals] other strings to redact
+ * @param {(call: { method: string, path: string, body: unknown }) => Promise<{ status: number }>} [options.completeHandoff]
+ *   makes a handoff's API call as the owner, where the reader would submit the dashboard form
  * @returns {Promise<{ transcript: object, problems: string[], observed: string[], spent: number }>}
  */
 export async function runExample(example, options) {
@@ -55,7 +57,8 @@ export async function runExample(example, options) {
     show: (kind, data) => output.push(`[${kind}] ${redactor.text(JSON.stringify(data))}`)
   };
   let failed = null;
-  for (const cell of example.steps) {
+  const handoffs = [];
+  for (const [index, cell] of example.steps.entries()) {
     step = cell.file;
     try {
       if (cell.language === 'http') {
@@ -65,6 +68,15 @@ export async function runExample(example, options) {
       } else {
         const module = await import(`${pathToFileURL(join(options.dir, 'steps', cell.file)).href}?run=${Date.now()}`);
         await module.run(ctx);
+      }
+      for (const handoff of (example.meta.handoffs || []).filter(item => item.after === index)) {
+        if (!options.completeHandoff) throw new Error(`the handoff "${handoff.title}" needs an owner to complete it`);
+        const scope = { state, sites: ctx.sites, dba: ctx.dba };
+        const call = { method: handoff.api.method, path: fillTemplate(handoff.api.path, scope), body: fillTemplate(handoff.api.body ?? null, scope) };
+        fillTemplate(handoff.fields, scope); // every prefilled field must resolve, as in the runner
+        const result = await options.completeHandoff(call);
+        if (result.status >= 300) throw new Error(`the handoff "${handoff.title}" (${call.method} ${call.path}) answered ${result.status}`);
+        handoffs.push({ after: index, title: handoff.title, method: call.method, path: redactor.text(call.path), status: result.status });
       }
     } catch (error) {
       failed = `${cell.file}: ${error.message}`;
@@ -87,7 +99,7 @@ export async function runExample(example, options) {
   }
   const transcript = {
     format: TRANSCRIPT_FORMAT, example: example.meta.id, recorded_on: 'local stack', dba: redactor.value({ thumbprint: options.dba.thumbprint, credential: options.dba.credential, payload: options.dba.payload }),
-    calls: calls.map(({ quote_cost, ...call }) => ({ ...call, ...(quote_cost ? { quote_cost } : {}) })), output, spent_microdollars: spent
+    calls: calls.map(({ quote_cost, ...call }) => ({ ...call, ...(quote_cost ? { quote_cost } : {}) })), ...(handoffs.length ? { handoffs } : {}), output, spent_microdollars: spent
   };
   const leaked = secretShaped(JSON.stringify(transcript));
   if (leaked) problems.push(`${example.slug}: the transcript still holds something secret-shaped: ${leaked.slice(0, 40)}`);

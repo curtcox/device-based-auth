@@ -1,10 +1,10 @@
 {
  "format": "dba-docs-coverage/1",
  "site": "dba",
- "kit": "1.0.1",
+ "kit": "1.0.2",
  "operations_with_examples": {
   "total": 237,
-  "covered": 9,
+  "covered": 10,
   "missing": [
    "dba:op/delete_api_v1_account_clerk_link",
    "dba:op/delete_api_v1_account_email",
@@ -60,7 +60,6 @@
    "dba:op/get_api_v1_gate_links_token",
    "dba:op/get_api_v1_gate_requests",
    "dba:op/get_api_v1_gate_requests_id",
-   "dba:op/get_api_v1_gates",
    "dba:op/get_api_v1_gateway_policy",
    "dba:op/get_api_v1_github_directory_installation",
    "dba:op/get_api_v1_github_install",
@@ -238,7 +237,7 @@
  },
  "concepts_used": {
   "total": 35,
-  "covered": 22,
+  "covered": 23,
   "missing": [
    "dba:concept/approval",
    "dba:concept/broker",
@@ -246,7 +245,6 @@
    "dba:concept/confirmation",
    "dba:concept/delegation",
    "dba:concept/fleet-token",
-   "dba:concept/gate",
    "dba:concept/job-credential",
    "dba:concept/provider-link",
    "dba:concept/renewal",
@@ -579,9 +577,9 @@
   ]
  },
  "examples": {
-  "total": 10,
+  "total": 11,
   "by_status": {
-   "stable": 10
+   "stable": 11
   }
  }
 }

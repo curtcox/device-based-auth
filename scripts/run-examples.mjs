@@ -87,7 +87,13 @@ async function main() {
         dir, sites: { dba: ORIGIN }, shownSites: SHOWN, origins: [ORIGIN], send: request => fetch(request), operationFor,
         authorize: async (method, url, { nonce } = {}) => ({ Authorization: `DBA ${device.credential}`, DPoP: await createProof({ privateKey: device.privateKey, publicJwk: device.publicJwk, method, url, credential: device.credential, nonce }) }),
         dba: { thumbprint: device.thumbprint, publicJwk: device.publicJwk, credential: device.credential, payload: device.payload },
-        literals: { [owner]: 'acct_EXAMPLE0001' }
+        literals: { [owner]: 'acct_EXAMPLE0001' },
+        // The owner submits the dashboard form; here CI makes the same call (LocalDev, local mode only).
+        completeHandoff: async ({ method, path, body }) => {
+          const response = await fetch(`${ORIGIN}${path}`, { method, headers: { Authorization: `LocalDev ${owner}`, 'Content-Type': 'application/json' }, body: body === null ? undefined : JSON.stringify(body) });
+          if (!response.ok) console.error(`  handoff ${method} ${path}: ${await response.text()}`);
+          return { status: response.status };
+        }
       });
       const path = join(dir, 'transcript.json');
       const text = `${JSON.stringify(transcript, null, 1)}\n`;

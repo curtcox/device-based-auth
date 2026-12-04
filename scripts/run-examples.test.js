@@ -7,7 +7,9 @@ import { fileURLToPath, pathToFileURL } from 'node:url';
 import { exampleDirs, loadExample } from '../packages/docs-kit/node/index.mjs';
 import { stateKey } from '../packages/docs-kit/node/harness.mjs';
 import { transcriptFetch, secretShaped, createRedactor } from '../packages/docs-kit/src/transcript.js';
-import { runHttpCell, createPricedFetch, operationMatcher, substitute, httpForms } from '../packages/docs-kit/src/runner-core.js';
+import { runHttpCell, createPricedFetch, operationMatcher, substitute, httpForms, fillTemplate } from '../packages/docs-kit/src/runner-core.js';
+import { handoffProblems } from '../packages/docs-kit/node/examples.mjs';
+import { splitPrefill } from '../frontend/js/dashboard-prefill.js';
 
 const ROOT = fileURLToPath(new URL('..', import.meta.url));
 const SITES = { dba: 'https://devicebasedauth.org', hashbin: 'https://hashbin.org', cronly: 'https://cronly.org', subetha: 'https://subetha.us' };
@@ -99,5 +101,30 @@ describe('runner core', () => {
   it('fixes calendar periods, which change with the day the run happens', () => {
     expect(createRedactor().value({ month: { period: '2026-12' }, today: { period: '2026-12-04' }, version: '1.0' }))
       .toEqual({ month: { period: '2027-01' }, today: { period: '2027-01-15' }, version: '1.0' });
+  });
+});
+
+describe('dashboard handoffs', () => {
+  const handoff = { after: 0, title: 'Add it', page: '/app.html#gates', form: 'gate-webhook-form', fields: { url: '{{state.gate.url}}', public_jwk: '{{state.gate.jwk}}' }, api: { method: 'POST', path: '/api/v1/gates', body: { kind: 'webhook', public_jwk: '{{state.gate.jwk}}' } } };
+  it('fills templates, keeping a whole-template value as it is', () => {
+    const scope = { state: { gate: { url: 'https://a.example', jwk: { kty: 'EC' } } } };
+    expect(fillTemplate(handoff.api.body, scope)).toEqual({ kind: 'webhook', public_jwk: { kty: 'EC' } });
+    expect(fillTemplate({ note: 'at {{state.gate.url}}/x' }, scope)).toEqual({ note: 'at https://a.example/x' });
+    expect(() => fillTemplate('{{state.missing}}', scope)).toThrow(/not set/);
+  });
+  it('checks handoffs: a later step reads the result back, the page, form, fields and API call', () => {
+    expect(handoffProblems('x', [handoff], 2)).toEqual([]);
+    expect(handoffProblems('x', [handoff], 1)).toHaveLength(1);
+    expect(handoffProblems('x', [{ ...handoff, page: 'https://evil.example/' }], 2)[0]).toMatch(/page/);
+    expect(handoffProblems('x', [{ ...handoff, fields: { a: { nested: true } } }], 2)[0]).toMatch(/fields/);
+    expect(handoffProblems('x', [{ ...handoff, api: { method: 'GET', path: '/api/v1/gates' } }], 2)[0]).toMatch(/api/);
+  });
+  it('reads a prefill only for a listed form on its own page', () => {
+    const raw = form => `gates&prefill=${encodeURIComponent(JSON.stringify({ form, fields: { url: 'https://a.example' } }))}`;
+    expect(splitPrefill(raw('gate-webhook-form'))).toEqual({ route: 'gates', prefill: { form: 'gate-webhook-form', fields: { url: 'https://a.example' } } });
+    expect(splitPrefill(raw('gate-totp-form'))).toEqual({ route: 'gates', prefill: null });
+    expect(splitPrefill(raw('gate-webhook-form').replace('gates', 'tokens')).prefill).toBeNull();
+    expect(splitPrefill('gates&prefill=%7Bnot json')).toEqual({ route: 'gates', prefill: null });
+    expect(splitPrefill('credential/crd_X')).toEqual({ route: 'credential/crd_X', prefill: null });
   });
 });

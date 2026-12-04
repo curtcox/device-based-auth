@@ -294,6 +294,7 @@ setting: it needs re-verification on the dashboard.
 
 uses: dba:op/get_api_v1_gates, dba:op/post_api_v1_gates, dba:op/get_api_v1_gate_requests
 see also: dba:concept/confirmation, dba:concept/account
+used by: dba:example/webhook-gate
 
 ### MCP gateway (dba:concept/gateway)
 
@@ -330,7 +331,7 @@ An unknown member makes the grant deny, so an old verifier never ignores a new r
 
 uses: dba:op/post_api_v1_inspect, dba:op/post_api_v1_authorize
 see also: dba:concept/action, dba:concept/constraint, dba:concept/caveat
-used by: dba:example/grants-and-denials, dba:example/inspect-credential, dba:example/net-grants, dba:example/whoami, dba:guide/developer-docs
+used by: dba:example/grants-and-denials, dba:example/inspect-credential, dba:example/net-grants, dba:example/webhook-gate, dba:example/whoami, dba:guide/developer-docs
 
 ### Job credential (dba:concept/job-credential)
 
@@ -818,6 +819,46 @@ export async function run(ctx) {
 }
 ```
 
+### Add an approval service (a webhook gate) (dba:example/webhook-gate)
+
+https://devicebasedauth.org/docs/examples/webhook-gate.html
+
+Prepare an approval service gate, add it on the dashboard, where the form opens filled in and changing gates needs a recent sign-in, then read it back with a device that may only read gates. A gate does nothing until a grant or an audience policy requires it.
+
+Uses: dba:op/get_api_v1_gates, dba:concept/gate, dba:concept/grant. Spends at most 50 µ$.
+
+Step 1: prepare (javascript)
+
+```javascript
+// why: Put your own service's https URL and its public key here. The key made below is only a stand-in, and its private half is thrown away.
+export async function run(ctx) {
+  const pair = await crypto.subtle.generateKey({ name: 'ECDSA', namedCurve: 'P-256' }, true, ['sign', 'verify']);
+  const { kty, crv, x, y } = await crypto.subtle.exportKey('jwk', pair.publicKey);
+  ctx.state.gate = { label: 'Docs example approval service', url: 'https://approvals.example.com/dba', public_jwk: { kty, crv, x, y } };
+  ctx.log(`Approval service "${ctx.state.gate.label}" at ${ctx.state.gate.url}, answers late with a ${crv} key`);
+}
+```
+
+Step 2: gates (http)
+
+```http
+# why: The runner may read gates but never change them: that took your recent sign-in on the dashboard.
+GET {{sites.dba}}/api/v1/gates
+```
+
+Step 3: require (javascript)
+
+```javascript
+// why: A gate is only asked when a grant (or an audience policy) requires it; this prints the grant to copy.
+export async function run(ctx) {
+  const gate = ctx.state.gates.items.find(item => item.kind === 'webhook' && item.label === ctx.state.gate.label);
+  if (!gate) throw new Error(`No approval service named "${ctx.state.gate.label}" yet: add it on the dashboard, then run again`);
+  ctx.show('table', [{ id: gate.id, kind: gate.kind, label: gate.label, url: gate.url }]);
+  ctx.show('json', [{ actions: ['hashbin:content:write'], require: { gates: [{ any: [gate.id], timeout_s: 300, on_timeout: 'deny' }] } }]);
+  ctx.log('Test it from the Gates page: devicebasedauth.org sends your service a signed gate.test message.');
+}
+```
+
 ### Who am I: a signed request with DPoP (dba:example/whoami)
 
 https://devicebasedauth.org/docs/examples/whoami.html
@@ -908,6 +949,7 @@ export async function run(ctx) {
 - dba:example/quote-and-token: Price a call first, then make it https://devicebasedauth.org/docs/examples/quote-and-token.html
 - dba:example/quote-table: Price operations before you call them https://devicebasedauth.org/docs/examples/quote-table.html
 - dba:example/revocation-status: Is this credential revoked? https://devicebasedauth.org/docs/examples/revocation-status.html
+- dba:example/webhook-gate: Add an approval service (a webhook gate) https://devicebasedauth.org/docs/examples/webhook-gate.html
 - dba:example/whoami: Who am I: a signed request with DPoP https://devicebasedauth.org/docs/examples/whoami.html
 
 ### API operations

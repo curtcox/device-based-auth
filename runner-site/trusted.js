@@ -7,7 +7,7 @@
  * and reaches the network only by asking this frame.
  */
 import { DBA } from './sdk/dba.js';
-import { createPricedFetch, operationMatcher, runHttpCell, substitute, RunStopped } from './kit/runner-core.js';
+import { createPricedFetch, operationMatcher, runHttpCell, fillTemplate, RunStopped } from './kit/runner-core.js';
 import { transcriptFetch } from './kit/transcript.js';
 import { escapeHtml, safeHref } from './kit/escape.js';
 
@@ -263,7 +263,10 @@ async function startRun(mode, example) {
         ? runHttpCell(step.source, { state, sites, dba: dbaView }, guarded).then(result => { state[step.name.replace(/-([a-z0-9])/g, (_, c) => c.toUpperCase())] = result.body; append(showHtml('json', result.body)); })
         : runCell(run.frame, step.source, { state, sites, dba: dbaView }, guarded).then(next => Object.assign(state, next));
       await Promise.race([work, new Promise((_, reject) => { run.reject = reject; const tick = setInterval(() => { if (Date.now() > run.deadline) { clearInterval(tick); reject(new RunStopped('Out of time: the run passed its limit.', 'time_limit')); } }, 500); work.finally(() => clearInterval(tick)); })]);
-      for (const handoff of (example.handoffs || []).filter(item => item.after === index)) if (mode === 'live') await handoffPanel(handoff, { state, sites, dba: dbaView });
+      for (const handoff of (example.handoffs || []).filter(item => item.after === index)) {
+        if (mode === 'live') await handoffPanel(handoff, { state, sites, dba: dbaView });
+        else append(h`<div class="card"><p><strong>${handoff.title}</strong></p><p class="muted">On the dashboard: in a live run you make this change there yourself, and the recording continues from what CI made as the owner.</p></div>`);
+      }
     }
     ok = true;
     append('<p class="ok">Finished.</p>');
@@ -297,8 +300,9 @@ async function thumbprint(jwk) {
 /** A security-setting step is done by the reader on the dashboard, never by the runner (§5.2). */
 function handoffPanel(handoff, scope) {
   return new Promise(resolve => {
-    const fields = Object.fromEntries(Object.entries(handoff.fields || {}).map(([name, template]) => [name, substitute(String(template), scope)]));
-    const url = `${config.dashboard}${handoff.page}${handoff.page.includes('#') ? '&' : '#'}prefill=${encodeURIComponent(JSON.stringify(fields))}`;
+    // The dashboard fills only forms it allows and never submits; the reader checks and submits.
+    const prefill = { form: handoff.form, fields: fillTemplate(handoff.fields || {}, scope) };
+    const url = `${new URL(config.dashboard).origin}${handoff.page}&prefill=${encodeURIComponent(JSON.stringify(prefill))}`;
     append(`<div class="card"><p><strong>${h`${handoff.title}`}</strong></p><p>This step changes a security setting, so you make it on the dashboard, through its own re-verification. The form there is filled in from this run; check it before you submit.</p><p><a href="${escapeHtml(safeHref(url))}" target="_blank" rel="noopener">Open the dashboard</a> <button type="button" class="secondary" data-handoff>I have done it, continue</button></p></div>`);
     bodyEl().querySelector('[data-handoff]:not([disabled])').addEventListener('click', event => { event.target.disabled = true; resolve(); });
   });

@@ -7,6 +7,7 @@
 import { api } from './api.js';
 import { signOut, reauthenticate, authMode, signedInLabel, enrollDashboardDevice, currentDevice } from './auth.js';
 import { h, $, replace, usd, money, num, badge, notice } from './html.js';
+import { splitPrefill, applyPrefill } from './dashboard-prefill.js';
 
 /**
  * State shared across pages. One object rather than exported `let`s, because a module cannot
@@ -121,9 +122,18 @@ async function enrollThisBrowser(button) {
   }
 }
 
+// A docs example's form values (dashboard-prefill.js), applied once to the next page rendered.
+let pendingPrefill = null;
+
 function route() {
-  const raw = location.hash.slice(1) || 'credentials';
-  const [name, ...rest] = raw.split('/');
+  const original = location.hash.slice(1);
+  const { route: raw, prefill } = splitPrefill(original);
+  if (raw !== original) {
+    pendingPrefill = prefill;
+    // Drop the values from the address bar, so a reload or a copied link does not carry them.
+    history.replaceState(null, '', `${location.pathname}${location.search}#${raw}`);
+  }
+  const [name, ...rest] = (raw || 'credentials').split('/');
   return { name, arg: decodeURIComponent(rest.join('/')) };
 }
 
@@ -143,7 +153,10 @@ export async function render() {
   view.setAttribute('aria-busy', 'true');
   try {
     const content = await views[show](arg, () => token === renderToken);
-    if (token === renderToken) replace(view, content);
+    if (token === renderToken) {
+      replace(view, content);
+      if (pendingPrefill) { applyPrefill(view, pendingPrefill); pendingPrefill = null; }
+    }
   } catch (error) {
     if (token === renderToken && error.code === 'sign_in_gate_required') replace(view, await lockView(() => token === renderToken));
     else if (token === renderToken) replace(view, h('h1', {}, 'Something went wrong'), errorBox(error));

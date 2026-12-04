@@ -37,6 +37,26 @@ export function substitute(template, scope) {
 }
 
 /**
+ * Fill a JSON template over ctx.state: a string that is exactly one {{…}} becomes that value as
+ * it is (an object stays an object), other strings are substituted, arrays and objects are walked.
+ * Used for a handoff's prefilled fields and for the API call CI makes in its place (§5.2).
+ * @param {unknown} template
+ * @param {object} scope { state, sites, dba }
+ */
+export function fillTemplate(template, scope) {
+  if (typeof template === 'string') {
+    const whole = /^\{\{\s*([a-z_]+(?:\.[A-Za-z0-9_]+)+)\s*\}\}$/.exec(template);
+    if (!whole) return substitute(template, scope);
+    const value = whole[1].split('.').reduce((node, key) => (node == null ? undefined : node[key]), scope);
+    if (value === undefined) throw new RunStopped(`${template} is not set (an earlier step sets it)`, 'unset_variable');
+    return value;
+  }
+  if (Array.isArray(template)) return template.map(item => fillTemplate(item, scope));
+  if (template && typeof template === 'object') return Object.fromEntries(Object.entries(template).map(([key, value]) => [key, fillTemplate(value, scope)]));
+  return template;
+}
+
+/**
  * Parse an HTTP cell (the browser copy of node/examples.mjs parseHttpCell).
  * @param {string} source
  */
