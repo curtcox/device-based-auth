@@ -7,7 +7,7 @@
  * and reaches the network only by asking this frame.
  */
 import { DBA } from './sdk/dba.js';
-import { createPricedFetch, operationMatcher, runHttpCell, fillTemplate, RunStopped } from './kit/runner-core.js';
+import { createPricedFetch, operationMatcher, runHttpCell, fillTemplate, siblingManifest, RunStopped } from './kit/runner-core.js';
 import { transcriptFetch } from './kit/transcript.js';
 import { escapeHtml, safeHref } from './kit/escape.js';
 
@@ -91,16 +91,6 @@ const missingActions = (device, needed) => {
   return needed.filter(action => !held.has(action));
 };
 
-/**
- * The composite app manifest for the sibling sites (spec/app-manifest.md): this origin, one grant
- * per site with the example's actions, $0.50 a month per site and $1 combined (D38 Q2).
- */
-export function siblingManifest(example, origin) {
-  const grants = {};
-  for (const [site, list] of Object.entries(example.site_grants || {})) grants[config.audiences[site]] = { actions: actionsOf(list), budget_usd_per_month: 0.5 };
-  return { format: 'dba_app:1', name: 'devicebasedauth.org docs runner', origins: [origin], purpose: 'Run the documentation examples you choose, with each billable call priced and confirmed first.', grants, budget_usd_per_month: 1 };
-}
-
 function connectPanel(example, missing, needsSiblings) {
   return new Promise(resolve => {
     append(`<div class="card" id="connect"><p>To run this on production, approve this runner on devicebasedauth.org. It gets its own device key, kept in this browser, and ${missing.length ? h`only these actions: ${missing.join(', ')}` : 'no new actions'}${needsSiblings ? ', plus one credential for the sibling sites with $0.50 a month per site and $1 combined' : ''}, for 24 hours. Security settings are never given to the runner.</p><button type="button" id="approve">Approve on devicebasedauth.org</button> <button type="button" class="secondary" id="cancel">Cancel</button></div>`);
@@ -113,7 +103,7 @@ function connectPanel(example, missing, needsSiblings) {
           const held = dba.credential && dba.expiresIn() > 0 ? actionsOf(dba.payload.grants) : [];
           await dba.enroll({ aud: [config.audiences.dba], grants: [{ actions: [...new Set([...held, ...missing])].sort() }], device: { name: 'devicebasedauth.org docs runner', kind: 'browser' }, lifetime_seconds: 86400 });
         }
-        if (needsSiblings) await siblings.enroll({ manifest: siblingManifest(example, runnerOrigin), device: { name: 'devicebasedauth.org docs runner', kind: 'browser' }, lifetime_seconds: 86400 });
+        if (needsSiblings) await siblings.enroll({ manifest: siblingManifest(example, runnerOrigin, config.audiences), device: { name: 'devicebasedauth.org docs runner', kind: 'browser' }, lifetime_seconds: 86400 });
         resolve(true);
       } catch (error) { card.insertAdjacentHTML('beforeend', h`<p class="error">Not approved: ${error.message}</p>`); resolve(false); }
     });

@@ -7,7 +7,8 @@ import { fileURLToPath, pathToFileURL } from 'node:url';
 import { exampleDirs, loadExample } from '../packages/docs-kit/node/index.mjs';
 import { stateKey } from '../packages/docs-kit/node/harness.mjs';
 import { transcriptFetch, secretShaped, createRedactor } from '../packages/docs-kit/src/transcript.js';
-import { runHttpCell, createPricedFetch, operationMatcher, substitute, httpForms, fillTemplate } from '../packages/docs-kit/src/runner-core.js';
+import { runHttpCell, createPricedFetch, operationMatcher, substitute, httpForms, fillTemplate, siblingManifest } from '../packages/docs-kit/src/runner-core.js';
+import { appManifest } from '../packages/browser-sdk/app-manifest.js';
 import { handoffProblems } from '../packages/docs-kit/node/examples.mjs';
 import { splitPrefill } from '../frontend/js/dashboard-prefill.js';
 
@@ -136,3 +137,16 @@ describe('dashboard handoffs', () => {
     expect(splitPrefill('credential/crd_X')).toEqual({ route: 'credential/crd_X', prefill: null });
   });
 });
+
+describe('the runner\'s sibling credential', () => {
+  it('asks with a composite app manifest the server accepts: one grant per site, no wildcards, the D38 budgets', () => {
+    const example = { site_grants: { hashbin: [{ actions: ['hashbin:content:write'] }, { actions: ['hashbin:content:read', 'hashbin:content:write'] }], subetha: [{ actions: ['subetha:publish'] }] } };
+    const manifest = siblingManifest(example, 'https://dba-run.dev', { hashbin: 'hashbin.org', subetha: 'subetha.us' });
+    expect(manifest.grants).toEqual([{ aud: 'hashbin.org', actions: ['hashbin:content:read', 'hashbin:content:write'], budget_usd_per_month: 0.5 }, { aud: 'subetha.us', actions: ['subetha:publish'], budget_usd_per_month: 0.5 }]);
+    const accepted = appManifest(manifest, 'https://dba-run.dev');
+    expect(accepted.grants.map(grant => [grant.actions, grant.limits.spend_usd_per_month])).toEqual([[['hashbin:content:read', 'hashbin:content:write'], 0.5], [['subetha:publish'], 0.5]]);
+    // The shape the runner used to send is refused.
+    expect(() => appManifest({ format: 'dba_app:1', name: 'x', origins: ['https://dba-run.dev'], purpose: 'x', grants: { 'hashbin.org': { actions: ['hashbin:content:write'], budget_usd_per_month: 0.5 } }, budget_usd_per_month: 1 }, 'https://dba-run.dev')).toThrow();
+  });
+});
+

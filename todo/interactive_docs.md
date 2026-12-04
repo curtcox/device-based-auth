@@ -608,7 +608,7 @@ browser. Translations. Video. Docs for internal admin and operator pages.
   `integrity.json`, its hash pinned in `frontend/docs-kit/releases.json`
   (`node scripts/release-docs-kit.mjs`; a test fails when the kit's sources change without a new
   version). Siblings vendor it with `node ../device-based-auth/scripts/sync-docs-kit.mjs --version
-  1.0.4` (the latest) (checks every file and the pinned hash). `scripts/sync-docs-manifests.mjs` copies their
+  1.0.5` (the latest) (checks every file and the pinned hash). `scripts/sync-docs-manifests.mjs` copies their
   manifests into `docs/sibling-manifests/` once they publish them (`--check` for a nightly
   report).
 - **DX7, DBA wave 1 (started):** three more examples, all free: `discovery` (dba-sites.json,
@@ -646,7 +646,11 @@ browser. Translations. Video. Docs for internal admin and operator pages.
   against clean clones of the sibling commits CI pins. First: `joined-balances` (J1–J3): turn on
   balance sharing with a dashboard handoff (`joined-consent` added to `PREFILL_FORMS`), then read
   every site's balance with `dba:joined:read`. Kit v1.0.4 fixes ISO date-times in transcripts
-  (`as_of`). Next: recipes that call the siblings themselves (the runner's sibling credential,
-  §5.2), then J5–J7.
+  (`as_of`). Kit v1.0.5 fixes the runner's sibling credential request: it sent
+  `format: 'dba_app:1'` with grants keyed by audience, which the server refuses; it now sends the
+  spec's `dba_app: 1` with a list of `{ aud, actions, budget_usd_per_month }` (`siblingManifest`
+  in `runner-core.js`, tested against the shared validator). Next: recipes that call the siblings
+  themselves (J5–J7); they wait for the siblings' published `dba-docs/1` manifests (their DX6),
+  since the harness refuses any call that matches no documented operation.
   **Left (sibling repos):** DX6 adoption, then DX7–DX9 content and the siblings' share
   of DX5 and DX10.

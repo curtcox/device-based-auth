@@ -1,7 +1,7 @@
 {
  "format": "dba-docs-coverage/1",
  "site": "dba",
- "kit": "1.0.4",
+ "kit": "1.0.5",
  "operations_with_examples": {
   "total": 237,
   "covered": 12,

@@ -182,3 +182,19 @@ export function httpForms(source) {
   const init = { method: cell.method, ...(Object.keys(cell.headers).length ? { headers: cell.headers } : {}), ...(cell.body ? { body: cell.body } : {}) };
   return { curl, fetch: `await ctx.fetch(${JSON.stringify(cell.url)}, ${JSON.stringify(init)})` };
 }
+
+/**
+ * The composite app manifest (spec/app-manifest.md, dba_app 1) the runner enrolls for the sibling
+ * sites: the runner's origin, one grant per sibling audience with the example's actions (never
+ * wildcards), $0.50 a month per site and $1 combined (D38 Q2).
+ * @param {{ site_grants?: Record<string, { actions?: string[] }[]> }} example
+ * @param {string} origin the runner's origin (the enrollment's requested_by)
+ * @param {Record<string, string>} audiences site key → audience (hashbin → hashbin.org)
+ */
+export function siblingManifest(example, origin, audiences) {
+  const grants = Object.entries(example.site_grants || {}).map(([site, list]) => ({
+    aud: audiences[site], actions: [...new Set((list || []).flatMap(grant => grant.actions || []))].sort(), budget_usd_per_month: 0.5
+  }));
+  return { dba_app: 1, name: 'devicebasedauth.org docs runner', origins: [origin], purpose: 'Run the documentation examples you choose, with each billable call priced and confirmed first.', grants, budget_usd_per_month: 1 };
+}
+
