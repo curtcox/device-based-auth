@@ -23,7 +23,7 @@
 <p>Model Context Protocol (Streamable HTTP, JSON-RPC). An OAuth client calling a tool whose scope it lacks gets 403 with WWW-Authenticate Bearer error=&quot;insufficient_scope&quot; and scope= its scopes plus the needed one (MCP step-up); API keys get a tool error.</p>
 <dl class="docs-facts"><dt>Access</dt><dd>Any sign-in: session, API key or device credential.</dd><dt>Price</dt><dd>Free</dd><dt>ID</dt><dd><code>post_mcp</code></dd></dl>
 <h3>Errors</h3>
-<p>HTTP 400, 401, 402, 403, 404, 409, 429, 503, each with a JSON body <code>{ error, code }</code>.</p>
+<p>HTTP 401, default, each with a JSON body <code>{ error, code }</code>.</p>
 <h3>Examples using this</h3>
 <ul><li><a href="/docs/examples/mcp-tools.html" data-ref="dba:example/mcp-tools">MCP tools: what an AI client sees</a> — Talk to devicebasedauth.org&#39;s /mcp endpoint the way an AI client does: list its tools with their read-only hints, then call whoami, docs_search and evaluate_grants with the runner&#39;s device credential. Every call here is free.</li></ul>
 <p><a class="button secondary small" href="/tools/explorer.html#POST/mcp">Try it</a></p>
@@ -36,7 +36,7 @@
 <tr><td><code>dry_run</code></td><td>query</td><td>no</td><td>1: only quote the price (the operation&#39;s x-billable op) and, for callers with account:read, the balance and whether it suffices. Nothing else happens.</td></tr>
 </tbody></table>
 <h3>Errors</h3>
-<p>HTTP 400, 402, 403, 404, 409, 429, 503, each with a JSON body <code>{ error, code }</code>.</p>
+<p>HTTP 402, default, each with a JSON body <code>{ error, code }</code>.</p>
 <h3>Examples using this</h3>
 <p class="muted">None yet.</p>
 <p><a class="button secondary small" href="/tools/explorer.html#POST/mcp/all">Try it</a></p>

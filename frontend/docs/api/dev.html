@@ -23,7 +23,7 @@
 <p>Local development only: add credit.</p>
 <dl class="docs-facts"><dt>Access</dt><dd>Dashboard session or the dashboard device only; API keys are refused.</dd><dt>Price</dt><dd>Free</dd><dt>ID</dt><dd><code>post_api_v1_dev_deposit</code></dd></dl>
 <h3>Errors</h3>
-<p>HTTP 400, 401, 402, 403, 404, 409, 429, 503, each with a JSON body <code>{ error, code }</code>.</p>
+<p>HTTP 401, default, each with a JSON body <code>{ error, code }</code>.</p>
 <h3>Examples using this</h3>
 <p class="muted">None yet.</p>
 <p><a class="button secondary small" href="/tools/explorer.html#POST/api/v1/dev/deposit">Try it</a></p>
@@ -33,7 +33,7 @@
 <p>Local development only: make your account&#39;s object act as if it had just started, so the next DPoP proofs need its nonce.</p>
 <dl class="docs-facts"><dt>Access</dt><dd>Dashboard session or the dashboard device only; API keys are refused.</dd><dt>Price</dt><dd>Free</dd><dt>ID</dt><dd><code>post_api_v1_dev_fresh_object</code></dd></dl>
 <h3>Errors</h3>
-<p>HTTP 400, 401, 402, 403, 404, 409, 429, 503, each with a JSON body <code>{ error, code }</code>.</p>
+<p>HTTP 401, default, each with a JSON body <code>{ error, code }</code>.</p>
 <h3>Examples using this</h3>
 <p class="muted">None yet.</p>
 <p><a class="button secondary small" href="/tools/explorer.html#POST/api/v1/dev/fresh-object">Try it</a></p>
@@ -54,7 +54,7 @@
  }
 }</code></pre>
 <h3>Errors</h3>
-<p>HTTP 400, 402, 403, 404, 409, 429, 503, each with a JSON body <code>{ error, code }</code>.</p>
+<p>HTTP default, each with a JSON body <code>{ error, code }</code>.</p>
 <h3>Examples using this</h3>
 <p class="muted">None yet.</p>
 <p><a class="button secondary small" href="/tools/explorer.html#POST/api/v1/dev/signup-paid">Try it</a></p>
@@ -64,7 +64,7 @@
 <p>Local development only: link a vendor identity as if its vendor had proven it ({ provider, instance?, subject, display }).</p>
 <dl class="docs-facts"><dt>Access</dt><dd>Dashboard session or the dashboard device only; API keys are refused.</dd><dt>Price</dt><dd>Free</dd><dt>ID</dt><dd><code>post_api_v1_dev_identities</code></dd></dl>
 <h3>Errors</h3>
-<p>HTTP 400, 401, 402, 403, 404, 409, 429, 503, each with a JSON body <code>{ error, code }</code>.</p>
+<p>HTTP 401, default, each with a JSON body <code>{ error, code }</code>.</p>
 <h3>Examples using this</h3>
 <p class="muted">None yet.</p>
 <p><a class="button secondary small" href="/tools/explorer.html#POST/api/v1/dev/identities">Try it</a></p>
@@ -74,7 +74,7 @@
 <p>Local development only: record a membership fact in an organisation roster as a vendor adapter would ({ identity: { provider, subject }, provider, org, group?, role?, member, ttl_s? }); losing one offboards.</p>
 <dl class="docs-facts"><dt>Access</dt><dd>Dashboard session or the dashboard device only; API keys are refused.</dd><dt>Price</dt><dd>Free</dd><dt>ID</dt><dd><code>post_api_v1_dev_roster</code></dd></dl>
 <h3>Errors</h3>
-<p>HTTP 400, 401, 402, 403, 404, 409, 429, 503, each with a JSON body <code>{ error, code }</code>.</p>
+<p>HTTP 401, default, each with a JSON body <code>{ error, code }</code>.</p>
 <h3>Examples using this</h3>
 <p class="muted">None yet.</p>
 <p><a class="button secondary small" href="/tools/explorer.html#POST/api/v1/dev/roster">Try it</a></p>

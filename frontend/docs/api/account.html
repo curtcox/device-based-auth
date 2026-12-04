@@ -25,7 +25,7 @@
 <p>Requires scope <code>account:read</code> (API key), a signed-in session, or a device credential with <code>dba:account:read</code>.</p>
 <dl class="docs-facts"><dt>Access</dt><dd>Scope account:read (API key), a session, or a device credential with dba:account:read.</dd><dt>Price</dt><dd>Free</dd><dt>ID</dt><dd><code>get_api_v1_account</code></dd></dl>
 <h3>Errors</h3>
-<p>HTTP 400, 401, 402, 403, 404, 409, 429, 503, each with a JSON body <code>{ error, code }</code>.</p>
+<p>HTTP 401, default, each with a JSON body <code>{ error, code }</code>.</p>
 <h3>Examples using this</h3>
 <ul><li><a href="/docs/examples/balance.html" data-ref="dba:example/balance">Read your balance and what it pays for</a> — Read the account&#39;s prepaid balance and this month&#39;s spend with a device that holds dba:account:read, then work out how many reads and credential issues the balance covers.</li></ul>
 <p><a class="button secondary small" href="/tools/explorer.html#GET/api/v1/account">Try it</a></p>
@@ -35,7 +35,7 @@
 <p>Budget guards: max_issues_per_day (default 500) and max_renewals_per_credential_per_month (default null, no cap); security_email: all (default), sensitive (takeover-sensitive events only, no hourly digest of other issuances) or off, each email charged the notice price when queued (only when the server sends email: security_email in /api/public/config, and the account has a verified address: security_email_address in /api/v1/account). PATCH changes the members given; raising a limit or turning security_email down needs a recent sign-in. Dashboard only.</p>
 <dl class="docs-facts"><dt>Access</dt><dd>Dashboard session or the dashboard device only; API keys are refused.</dd><dt>Price</dt><dd>Free</dd><dt>ID</dt><dd><code>get_api_v1_account_settings</code></dd></dl>
 <h3>Errors</h3>
-<p>HTTP 400, 401, 402, 403, 404, 409, 429, 503, each with a JSON body <code>{ error, code }</code>.</p>
+<p>HTTP 401, default, each with a JSON body <code>{ error, code }</code>.</p>
 <h3>Examples using this</h3>
 <p class="muted">None yet.</p>
 <p><a class="button secondary small" href="/tools/explorer.html#GET/api/v1/account/settings">Try it</a></p>
@@ -67,11 +67,15 @@
     &quot;sensitive&quot;,
     &quot;all&quot;
    ]
+  },
+  &quot;require_zdr&quot;: {
+   &quot;type&quot;: &quot;boolean&quot;,
+   &quot;description&quot;: &quot;When true, refuses Claude Linked billing so Claude calls stay in your own Anthropic organization via a workload link.&quot;
   }
  }
 }</code></pre>
 <h3>Errors</h3>
-<p>HTTP 400, 401, 402, 403, 404, 409, 429, 503, each with a JSON body <code>{ error, code }</code>.</p>
+<p>HTTP 401, default, each with a JSON body <code>{ error, code }</code>.</p>
 <h3>Examples using this</h3>
 <p class="muted">None yet.</p>
 <p><a class="button secondary small" href="/tools/explorer.html#PATCH/api/v1/account/settings">Try it</a></p>
@@ -81,7 +85,7 @@
 <p>Browsers that get security notices (Web Push) when credentials, API keys or enrollment tokens are issued; at most 5, free, dashboard only. POST takes a PushSubscription made with push_public_key from /api/public/config and sends it a first notice; DELETE tells every subscribed browser.</p>
 <dl class="docs-facts"><dt>Access</dt><dd>Dashboard session or the dashboard device only; API keys are refused.</dd><dt>Price</dt><dd>Free</dd><dt>ID</dt><dd><code>get_api_v1_push_subscriptions</code></dd></dl>
 <h3>Errors</h3>
-<p>HTTP 400, 401, 402, 403, 404, 409, 429, 503, each with a JSON body <code>{ error, code }</code>.</p>
+<p>HTTP 401, default, each with a JSON body <code>{ error, code }</code>.</p>
 <h3>Examples using this</h3>
 <p class="muted">None yet.</p>
 <p><a class="button secondary small" href="/tools/explorer.html#GET/api/v1/push-subscriptions">Try it</a></p>
@@ -132,7 +136,7 @@
  }
 }</code></pre>
 <h3>Errors</h3>
-<p>HTTP 400, 401, 402, 403, 404, 409, 429, 503, each with a JSON body <code>{ error, code }</code>.</p>
+<p>HTTP 401, default, each with a JSON body <code>{ error, code }</code>.</p>
 <h3>Examples using this</h3>
 <p class="muted">None yet.</p>
 <p><a class="button secondary small" href="/tools/explorer.html#POST/api/v1/push-subscriptions">Try it</a></p>
@@ -145,7 +149,7 @@
 <tr><td><code>id</code></td><td>path</td><td>yes</td><td>string</td></tr>
 </tbody></table>
 <h3>Errors</h3>
-<p>HTTP 400, 401, 402, 403, 404, 409, 429, 503, each with a JSON body <code>{ error, code }</code>.</p>
+<p>HTTP 401, default, each with a JSON body <code>{ error, code }</code>.</p>
 <h3>Examples using this</h3>
 <p class="muted">None yet.</p>
 <p><a class="button secondary small" href="/tools/explorer.html#DELETE/api/v1/push-subscriptions/{id}">Try it</a></p>
@@ -156,7 +160,7 @@
 <p>Requires scope <code>transactions:read</code> (API key), a signed-in session, or a device credential with <code>dba:transactions:read</code>.</p>
 <dl class="docs-facts"><dt>Access</dt><dd>Scope transactions:read (API key), a session, or a device credential with dba:transactions:read.</dd><dt>Price</dt><dd>Free</dd><dt>ID</dt><dd><code>get_api_v1_transactions</code></dd></dl>
 <h3>Errors</h3>
-<p>HTTP 400, 401, 402, 403, 404, 409, 429, 503, each with a JSON body <code>{ error, code }</code>.</p>
+<p>HTTP 401, default, each with a JSON body <code>{ error, code }</code>.</p>
 <h3>Examples using this</h3>
 <p class="muted">None yet.</p>
 <p><a class="button secondary small" href="/tools/explorer.html#GET/api/v1/transactions">Try it</a></p>
@@ -167,7 +171,7 @@
 <p>Requires scope <code>transactions:read</code> (API key), a signed-in session, or a device credential with <code>dba:transactions:read</code>.</p>
 <dl class="docs-facts"><dt>Access</dt><dd>Scope transactions:read (API key), a session, or a device credential with dba:transactions:read.</dd><dt>Price</dt><dd>Free</dd><dt>ID</dt><dd><code>get_api_v1_audit</code></dd></dl>
 <h3>Errors</h3>
-<p>HTTP 400, 401, 402, 403, 404, 409, 429, 503, each with a JSON body <code>{ error, code }</code>.</p>
+<p>HTTP 401, default, each with a JSON body <code>{ error, code }</code>.</p>
 <h3>Examples using this</h3>
 <p class="muted">None yet.</p>
 <p><a class="button secondary small" href="/tools/explorer.html#GET/api/v1/audit">Try it</a></p>
@@ -178,7 +182,7 @@
 <p>Requires scope <code>credentials:read</code> (API key), a signed-in session, or a device credential with <code>dba:credentials:read</code>.</p>
 <dl class="docs-facts"><dt>Access</dt><dd>Scope credentials:read (API key), a session, or a device credential with dba:credentials:read.</dd><dt>Price</dt><dd>Free</dd><dt>ID</dt><dd><code>get_api_v1_devices</code></dd></dl>
 <h3>Errors</h3>
-<p>HTTP 400, 401, 402, 403, 404, 409, 429, 503, each with a JSON body <code>{ error, code }</code>.</p>
+<p>HTTP 401, default, each with a JSON body <code>{ error, code }</code>.</p>
 <h3>Examples using this</h3>
 <p class="muted">None yet.</p>
 <p><a class="button secondary small" href="/tools/explorer.html#GET/api/v1/devices">Try it</a></p>
@@ -192,7 +196,7 @@
 <tr><td><code>id</code></td><td>path</td><td>yes</td><td>string</td></tr>
 </tbody></table>
 <h3>Errors</h3>
-<p>HTTP 400, 401, 402, 403, 404, 409, 429, 503, each with a JSON body <code>{ error, code }</code>.</p>
+<p>HTTP 401, default, each with a JSON body <code>{ error, code }</code>.</p>
 <h3>Examples using this</h3>
 <p class="muted">None yet.</p>
 <p><a class="button secondary small" href="/tools/explorer.html#GET/api/v1/devices/{id}">Try it</a></p>
@@ -206,7 +210,7 @@
 <tr><td><code>id</code></td><td>path</td><td>yes</td><td>string</td></tr>
 </tbody></table>
 <h3>Errors</h3>
-<p>HTTP 400, 401, 402, 403, 404, 409, 429, 503, each with a JSON body <code>{ error, code }</code>.</p>
+<p>HTTP 401, default, each with a JSON body <code>{ error, code }</code>.</p>
 <h3>Examples using this</h3>
 <p class="muted">None yet.</p>
 <p><a class="button secondary small" href="/tools/explorer.html#POST/api/v1/devices/{id}/revoke">Try it</a></p>
@@ -216,7 +220,7 @@
 <p>A device revokes the credential it presents.</p>
 <dl class="docs-facts"><dt>Access</dt><dd>A device credential with a DPoP proof.</dd><dt>Price</dt><dd>Free</dd><dt>ID</dt><dd><code>post_api_v1_self_revoke</code></dd></dl>
 <h3>Errors</h3>
-<p>HTTP 400, 401, 402, 403, 404, 409, 429, 503, each with a JSON body <code>{ error, code }</code>.</p>
+<p>HTTP 401, default, each with a JSON body <code>{ error, code }</code>.</p>
 <h3>Examples using this</h3>
 <p class="muted">None yet.</p>
 <p><a class="button secondary small" href="/tools/explorer.html#POST/api/v1/self/revoke">Try it</a></p>
@@ -226,7 +230,7 @@
 <p>The dashboard&#39;s own sign-in gate: GET says whether this session is open, confirmed or locked (and how many recovery codes are left); POST …/confirm opens or reads its gate request (it may carry this page&#39;s own answer: { entry?, gate, totp | webauthn }); POST …/recover { code } passes it with a one-time recovery code. A locked session gets 403 sign_in_gate_required everywhere except these, whoami and revocation.</p>
 <dl class="docs-facts"><dt>Access</dt><dd>Dashboard session or the dashboard device only; API keys are refused.</dd><dt>Price</dt><dd>Free</dd><dt>ID</dt><dd><code>get_api_v1_session</code></dd></dl>
 <h3>Errors</h3>
-<p>HTTP 400, 401, 402, 403, 404, 409, 429, 503, each with a JSON body <code>{ error, code }</code>.</p>
+<p>HTTP 401, default, each with a JSON body <code>{ error, code }</code>.</p>
 <h3>Examples using this</h3>
 <p class="muted">None yet.</p>
 <p><a class="button secondary small" href="/tools/explorer.html#GET/api/v1/session">Try it</a></p>
@@ -236,7 +240,7 @@
 <p>The dashboard&#39;s own sign-in gate: GET says whether this session is open, confirmed or locked (and how many recovery codes are left); POST …/confirm opens or reads its gate request (it may carry this page&#39;s own answer: { entry?, gate, totp | webauthn }); POST …/recover { code } passes it with a one-time recovery code. A locked session gets 403 sign_in_gate_required everywhere except these, whoami and revocation.</p>
 <dl class="docs-facts"><dt>Access</dt><dd>Dashboard session or the dashboard device only; API keys are refused.</dd><dt>Price</dt><dd>Free</dd><dt>ID</dt><dd><code>post_api_v1_session_confirm</code></dd></dl>
 <h3>Errors</h3>
-<p>HTTP 400, 401, 402, 403, 404, 409, 429, 503, each with a JSON body <code>{ error, code }</code>.</p>
+<p>HTTP 401, default, each with a JSON body <code>{ error, code }</code>.</p>
 <h3>Examples using this</h3>
 <p class="muted">None yet.</p>
 <p><a class="button secondary small" href="/tools/explorer.html#POST/api/v1/session/confirm">Try it</a></p>
@@ -246,7 +250,7 @@
 <p>The dashboard&#39;s own sign-in gate: GET says whether this session is open, confirmed or locked (and how many recovery codes are left); POST …/confirm opens or reads its gate request (it may carry this page&#39;s own answer: { entry?, gate, totp | webauthn }); POST …/recover { code } passes it with a one-time recovery code. A locked session gets 403 sign_in_gate_required everywhere except these, whoami and revocation.</p>
 <dl class="docs-facts"><dt>Access</dt><dd>Dashboard session or the dashboard device only; API keys are refused.</dd><dt>Price</dt><dd>Free</dd><dt>ID</dt><dd><code>post_api_v1_session_recover</code></dd></dl>
 <h3>Errors</h3>
-<p>HTTP 400, 401, 402, 403, 404, 409, 429, 503, each with a JSON body <code>{ error, code }</code>.</p>
+<p>HTTP 401, default, each with a JSON body <code>{ error, code }</code>.</p>
 <h3>Examples using this</h3>
 <p class="muted">None yet.</p>
 <p><a class="button secondary small" href="/tools/explorer.html#POST/api/v1/session/recover">Try it</a></p>
@@ -279,7 +283,7 @@
  }
 }</code></pre>
 <h3>Errors</h3>
-<p>HTTP 400, 401, 402, 403, 404, 409, 429, 503, each with a JSON body <code>{ error, code }</code>.</p>
+<p>HTTP 401, default, each with a JSON body <code>{ error, code }</code>.</p>
 <h3>Examples using this</h3>
 <p class="muted">None yet.</p>
 <p><a class="button secondary small" href="/tools/explorer.html#POST/api/v1/session/reverify">Try it</a></p>
@@ -289,7 +293,7 @@
 <p>Make 10 new one-time recovery codes for the dashboard sign-in gate (shown once, stored hashed; the old ones stop working). Needs a recent sign-in.</p>
 <dl class="docs-facts"><dt>Access</dt><dd>Dashboard session or the dashboard device only; API keys are refused.</dd><dt>Price</dt><dd>Free</dd><dt>ID</dt><dd><code>post_api_v1_settings_recovery_codes</code></dd></dl>
 <h3>Errors</h3>
-<p>HTTP 400, 401, 402, 403, 404, 409, 429, 503, each with a JSON body <code>{ error, code }</code>.</p>
+<p>HTTP 401, default, each with a JSON body <code>{ error, code }</code>.</p>
 <h3>Examples using this</h3>
 <p class="muted">None yet.</p>
 <p><a class="button secondary small" href="/tools/explorer.html#POST/api/v1/settings/recovery-codes">Try it</a></p>
@@ -300,7 +304,7 @@
 <p>Requires scope <code>gates:read</code> (API key), a signed-in session, or a device credential with <code>dba:gates:read</code>.</p>
 <dl class="docs-facts"><dt>Access</dt><dd>Scope gates:read (API key), a session, or a device credential with dba:gates:read.</dd><dt>Price</dt><dd>Free</dd><dt>ID</dt><dd><code>get_api_v1_settings_sign_in_gates</code></dd></dl>
 <h3>Errors</h3>
-<p>HTTP 400, 401, 402, 403, 404, 409, 429, 503, each with a JSON body <code>{ error, code }</code>.</p>
+<p>HTTP 401, default, each with a JSON body <code>{ error, code }</code>.</p>
 <h3>Examples using this</h3>
 <p class="muted">None yet.</p>
 <p><a class="button secondary small" href="/tools/explorer.html#GET/api/v1/settings/sign-in-gates">Try it</a></p>
@@ -311,7 +315,7 @@
 <p>Requires scope <code>gates:write</code> (API key), a signed-in session, or a device credential with <code>dba:gates:write</code>.</p>
 <dl class="docs-facts"><dt>Access</dt><dd>Scope gates:write (API key), a session, or a device credential with dba:gates:write.</dd><dt>Price</dt><dd>Free</dd><dt>ID</dt><dd><code>put_api_v1_settings_sign_in_gates</code></dd></dl>
 <h3>Errors</h3>
-<p>HTTP 400, 401, 402, 403, 404, 409, 429, 503, each with a JSON body <code>{ error, code }</code>.</p>
+<p>HTTP 401, default, each with a JSON body <code>{ error, code }</code>.</p>
 <h3>Examples using this</h3>
 <p class="muted">None yet.</p>
 <p><a class="button secondary small" href="/tools/explorer.html#PUT/api/v1/settings/sign-in-gates">Try it</a></p>
@@ -321,7 +325,7 @@
 <p>Account API keys (dbak_…). The secret is shown once.</p>
 <dl class="docs-facts"><dt>Access</dt><dd>Dashboard session or the dashboard device only; API keys are refused.</dd><dt>Price</dt><dd>Free</dd><dt>ID</dt><dd><code>get_api_v1_keys</code></dd></dl>
 <h3>Errors</h3>
-<p>HTTP 400, 401, 402, 403, 404, 409, 429, 503, each with a JSON body <code>{ error, code }</code>.</p>
+<p>HTTP 401, default, each with a JSON body <code>{ error, code }</code>.</p>
 <h3>Examples using this</h3>
 <p class="muted">None yet.</p>
 <p><a class="button secondary small" href="/tools/explorer.html#GET/api/v1/keys">Try it</a></p>
@@ -348,7 +352,7 @@
  }
 }</code></pre>
 <h3>Errors</h3>
-<p>HTTP 400, 401, 402, 403, 404, 409, 429, 503, each with a JSON body <code>{ error, code }</code>.</p>
+<p>HTTP 401, default, each with a JSON body <code>{ error, code }</code>.</p>
 <h3>Examples using this</h3>
 <p class="muted">None yet.</p>
 <p><a class="button secondary small" href="/tools/explorer.html#POST/api/v1/keys">Try it</a></p>
@@ -361,7 +365,7 @@
 <tr><td><code>id</code></td><td>path</td><td>yes</td><td>string</td></tr>
 </tbody></table>
 <h3>Errors</h3>
-<p>HTTP 400, 401, 402, 403, 404, 409, 429, 503, each with a JSON body <code>{ error, code }</code>.</p>
+<p>HTTP 401, default, each with a JSON body <code>{ error, code }</code>.</p>
 <h3>Examples using this</h3>
 <p class="muted">None yet.</p>
 <p><a class="button secondary small" href="/tools/explorer.html#DELETE/api/v1/keys/{id}">Try it</a></p>
@@ -387,7 +391,7 @@
  }
 }</code></pre>
 <h3>Errors</h3>
-<p>HTTP 400, 401, 402, 403, 404, 409, 429, 503, each with a JSON body <code>{ error, code }</code>.</p>
+<p>HTTP 401, default, each with a JSON body <code>{ error, code }</code>.</p>
 <h3>Examples using this</h3>
 <p class="muted">None yet.</p>
 <p><a class="button secondary small" href="/tools/explorer.html#POST/api/v1/payments/checkout">Try it</a></p>
@@ -421,7 +425,7 @@
  }
 }</code></pre>
 <h3>Errors</h3>
-<p>HTTP 400, 402, 403, 404, 409, 429, 503, each with a JSON body <code>{ error, code }</code>.</p>
+<p>HTTP default, each with a JSON body <code>{ error, code }</code>.</p>
 <h3>Examples using this</h3>
 <p class="muted">None yet.</p>
 <p><a class="button secondary small" href="/tools/explorer.html#POST/api/v1/signup">Try it</a></p>
@@ -446,7 +450,7 @@
  }
 }</code></pre>
 <h3>Errors</h3>
-<p>HTTP 400, 402, 403, 404, 409, 429, 503, each with a JSON body <code>{ error, code }</code>.</p>
+<p>HTTP 402, default, each with a JSON body <code>{ error, code }</code>.</p>
 <h3>Examples using this</h3>
 <p class="muted">None yet.</p>
 <p><a class="button secondary small" href="/tools/explorer.html#POST/api/v1/signup/complete">Try it</a></p>
@@ -486,7 +490,7 @@
  }
 }</code></pre>
 <h3>Errors</h3>
-<p>HTTP 400, 402, 403, 404, 409, 429, 503, each with a JSON body <code>{ error, code }</code>.</p>
+<p>HTTP default, each with a JSON body <code>{ error, code }</code>.</p>
 <h3>Examples using this</h3>
 <p class="muted">None yet.</p>
 <p><a class="button secondary small" href="/tools/explorer.html#POST/api/v1/recover">Try it</a></p>
@@ -508,7 +512,7 @@
  }
 }</code></pre>
 <h3>Errors</h3>
-<p>HTTP 400, 402, 403, 404, 409, 429, 503, each with a JSON body <code>{ error, code }</code>.</p>
+<p>HTTP default, each with a JSON body <code>{ error, code }</code>.</p>
 <h3>Examples using this</h3>
 <p class="muted">None yet.</p>
 <p><a class="button secondary small" href="/tools/explorer.html#POST/api/v1/recover/complete">Try it</a></p>
@@ -529,7 +533,7 @@
  }
 }</code></pre>
 <h3>Errors</h3>
-<p>HTTP 400, 402, 403, 404, 409, 429, 503, each with a JSON body <code>{ error, code }</code>.</p>
+<p>HTTP default, each with a JSON body <code>{ error, code }</code>.</p>
 <h3>Examples using this</h3>
 <p class="muted">None yet.</p>
 <p><a class="button secondary small" href="/tools/explorer.html#POST/api/v1/recover/email-link">Try it</a></p>
@@ -551,7 +555,7 @@
  }
 }</code></pre>
 <h3>Errors</h3>
-<p>HTTP 400, 401, 402, 403, 404, 409, 429, 503, each with a JSON body <code>{ error, code }</code>.</p>
+<p>HTTP 401, default, each with a JSON body <code>{ error, code }</code>.</p>
 <h3>Examples using this</h3>
 <p class="muted">None yet.</p>
 <p><a class="button secondary small" href="/tools/explorer.html#POST/api/v1/account/email">Try it</a></p>
@@ -561,7 +565,7 @@
 <p>POST {email}: email a verification link to an address for security email and recovery by email (charged the notice price; needs a recent sign-in). DELETE: stop using the address (recent sign-in).</p>
 <dl class="docs-facts"><dt>Access</dt><dd>Dashboard session or the dashboard device only; API keys are refused.</dd><dt>Price</dt><dd>Free</dd><dt>ID</dt><dd><code>delete_api_v1_account_email</code></dd></dl>
 <h3>Errors</h3>
-<p>HTTP 400, 401, 402, 403, 404, 409, 429, 503, each with a JSON body <code>{ error, code }</code>.</p>
+<p>HTTP 401, default, each with a JSON body <code>{ error, code }</code>.</p>
 <h3>Examples using this</h3>
 <p class="muted">None yet.</p>
 <p><a class="button secondary small" href="/tools/explorer.html#DELETE/api/v1/account/email">Try it</a></p>
@@ -582,7 +586,7 @@
  }
 }</code></pre>
 <h3>Errors</h3>
-<p>HTTP 400, 402, 403, 404, 409, 429, 503, each with a JSON body <code>{ error, code }</code>.</p>
+<p>HTTP default, each with a JSON body <code>{ error, code }</code>.</p>
 <h3>Examples using this</h3>
 <p class="muted">None yet.</p>
 <p><a class="button secondary small" href="/tools/explorer.html#POST/api/v1/account/email/verify">Try it</a></p>
@@ -604,7 +608,7 @@
  }
 }</code></pre>
 <h3>Errors</h3>
-<p>HTTP 400, 401, 402, 403, 404, 409, 429, 503, each with a JSON body <code>{ error, code }</code>.</p>
+<p>HTTP 401, default, each with a JSON body <code>{ error, code }</code>.</p>
 <h3>Examples using this</h3>
 <p class="muted">None yet.</p>
 <p><a class="button secondary small" href="/tools/explorer.html#POST/api/v1/account/clerk-link">Try it</a></p>
@@ -614,7 +618,7 @@
 <p>POST {session_token}: let the Clerk user holding that session sign in to this account (an account made without Clerk adds a password sign-in). Refused if that user opens another account or has its own with money or credentials. DELETE: unlink it, if you keep another way in. Both need a recent sign-in.</p>
 <dl class="docs-facts"><dt>Access</dt><dd>Dashboard session or the dashboard device only; API keys are refused.</dd><dt>Price</dt><dd>Free</dd><dt>ID</dt><dd><code>delete_api_v1_account_clerk_link</code></dd></dl>
 <h3>Errors</h3>
-<p>HTTP 400, 401, 402, 403, 404, 409, 429, 503, each with a JSON body <code>{ error, code }</code>.</p>
+<p>HTTP 401, default, each with a JSON body <code>{ error, code }</code>.</p>
 <h3>Examples using this</h3>
 <p class="muted">None yet.</p>
 <p><a class="button secondary small" href="/tools/explorer.html#DELETE/api/v1/account/clerk-link">Try it</a></p>
@@ -624,7 +628,7 @@
 <p>GET: how you could get back in after losing every device (recovery codes left; whether you accepted having no way back). POST {acknowledge_no_recovery:true}: accept that losing every device loses this account.</p>
 <dl class="docs-facts"><dt>Access</dt><dd>Dashboard session or the dashboard device only; API keys are refused.</dd><dt>Price</dt><dd>Free</dd><dt>ID</dt><dd><code>get_api_v1_account_recovery</code></dd></dl>
 <h3>Errors</h3>
-<p>HTTP 400, 401, 402, 403, 404, 409, 429, 503, each with a JSON body <code>{ error, code }</code>.</p>
+<p>HTTP 401, default, each with a JSON body <code>{ error, code }</code>.</p>
 <h3>Examples using this</h3>
 <p class="muted">None yet.</p>
 <p><a class="button secondary small" href="/tools/explorer.html#GET/api/v1/account/recovery">Try it</a></p>
@@ -645,7 +649,7 @@
  }
 }</code></pre>
 <h3>Errors</h3>
-<p>HTTP 400, 401, 402, 403, 404, 409, 429, 503, each with a JSON body <code>{ error, code }</code>.</p>
+<p>HTTP 401, default, each with a JSON body <code>{ error, code }</code>.</p>
 <h3>Examples using this</h3>
 <p class="muted">None yet.</p>
 <p><a class="button secondary small" href="/tools/explorer.html#POST/api/v1/account/recovery">Try it</a></p>
@@ -656,7 +660,7 @@
 <p>Requires scope <code>identity:read</code> (API key), a signed-in session, or a device credential with <code>dba:identity:read</code>.</p>
 <dl class="docs-facts"><dt>Access</dt><dd>Scope identity:read (API key), a session, or a device credential with dba:identity:read.</dd><dt>Price</dt><dd>Free</dd><dt>ID</dt><dd><code>get_api_v1_identities</code></dd></dl>
 <h3>Errors</h3>
-<p>HTTP 400, 401, 402, 403, 404, 409, 429, 503, each with a JSON body <code>{ error, code }</code>.</p>
+<p>HTTP 401, default, each with a JSON body <code>{ error, code }</code>.</p>
 <h3>Examples using this</h3>
 <p class="muted">None yet.</p>
 <p><a class="button secondary small" href="/tools/explorer.html#GET/api/v1/identities">Try it</a></p>

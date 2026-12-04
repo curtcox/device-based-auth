@@ -23,7 +23,7 @@
 <p>VX3 operator-app install metadata: authorize URL and account-kind capability table (personal vs org). Flag-gated.</p>
 <dl class="docs-facts"><dt>Access</dt><dd>Dashboard session or the dashboard device only; API keys are refused.</dd><dt>Price</dt><dd>Free</dd><dt>ID</dt><dd><code>get_api_v1_google_install</code></dd></dl>
 <h3>Errors</h3>
-<p>HTTP 400, 401, 402, 403, 404, 409, 429, 503, each with a JSON body <code>{ error, code }</code>.</p>
+<p>HTTP 401, default, each with a JSON body <code>{ error, code }</code>.</p>
 <h3>Examples using this</h3>
 <p class="muted">None yet.</p>
 <p><a class="button secondary small" href="/tools/explorer.html#GET/api/v1/google/install">Try it</a></p>
@@ -33,7 +33,7 @@
 <p>VX3 operator-app installations: GET lists linked installations and their repos by immutable id; POST { installation_id, code } verifies access through the vendor and seals user tokens (recent sign-in); DELETE disconnects and revokes handed-out tokens (recent sign-in).</p>
 <dl class="docs-facts"><dt>Access</dt><dd>Dashboard session or the dashboard device only; API keys are refused.</dd><dt>Price</dt><dd>Free</dd><dt>ID</dt><dd><code>get_api_v1_google_installations</code></dd></dl>
 <h3>Errors</h3>
-<p>HTTP 400, 401, 402, 403, 404, 409, 429, 503, each with a JSON body <code>{ error, code }</code>.</p>
+<p>HTTP 401, default, each with a JSON body <code>{ error, code }</code>.</p>
 <h3>Examples using this</h3>
 <p class="muted">None yet.</p>
 <p><a class="button secondary small" href="/tools/explorer.html#GET/api/v1/google/installations">Try it</a></p>
@@ -43,7 +43,7 @@
 <p>VX3 operator-app installations: GET lists linked installations and their repos by immutable id; POST { installation_id, code } verifies access through the vendor and seals user tokens (recent sign-in); DELETE disconnects and revokes handed-out tokens (recent sign-in).</p>
 <dl class="docs-facts"><dt>Access</dt><dd>Dashboard session or the dashboard device only; API keys are refused.</dd><dt>Price</dt><dd>Free</dd><dt>ID</dt><dd><code>post_api_v1_google_installations</code></dd></dl>
 <h3>Errors</h3>
-<p>HTTP 400, 401, 402, 403, 404, 409, 429, 503, each with a JSON body <code>{ error, code }</code>.</p>
+<p>HTTP 401, default, each with a JSON body <code>{ error, code }</code>.</p>
 <h3>Examples using this</h3>
 <p class="muted">None yet.</p>
 <p><a class="button secondary small" href="/tools/explorer.html#POST/api/v1/google/installations">Try it</a></p>
@@ -56,7 +56,7 @@
 <tr><td><code>id</code></td><td>path</td><td>yes</td><td>string</td></tr>
 </tbody></table>
 <h3>Errors</h3>
-<p>HTTP 400, 401, 402, 403, 404, 409, 429, 503, each with a JSON body <code>{ error, code }</code>.</p>
+<p>HTTP 401, default, each with a JSON body <code>{ error, code }</code>.</p>
 <h3>Examples using this</h3>
 <p class="muted">None yet.</p>
 <p><a class="button secondary small" href="/tools/explorer.html#DELETE/api/v1/google/installations/{id}">Try it</a></p>
@@ -66,7 +66,7 @@
 <p>VX4(a) event routes on a connected operator-app installation: GET lists routes (never secrets); POST { events[], filters?, destination: { kind: webhook|subetha|cronly|hashbin, ... } } creates a route (recent sign-in, trust_change, D37; routed deliveries charge provider_event); DELETE removes one. Microsoft and Google routes add source: { resource } and own a vendor subscription DBA renews (provider_watch per 30 days). A Microsoft route may instead have destination { kind: event_grid, azure_subscription_id, resource_group, partner_topic, location }: Graph delivers to that Event Grid partner topic in the owner&#39;s Azure and DBA only renews the subscription.</p>
 <dl class="docs-facts"><dt>Access</dt><dd>Dashboard session or the dashboard device only; API keys are refused.</dd><dt>Price</dt><dd>Free</dd><dt>ID</dt><dd><code>get_api_v1_google_routes</code></dd></dl>
 <h3>Errors</h3>
-<p>HTTP 400, 401, 402, 403, 404, 409, 429, 503, each with a JSON body <code>{ error, code }</code>.</p>
+<p>HTTP 401, default, each with a JSON body <code>{ error, code }</code>.</p>
 <h3>Examples using this</h3>
 <p class="muted">None yet.</p>
 <p><a class="button secondary small" href="/tools/explorer.html#GET/api/v1/google/routes">Try it</a></p>
@@ -79,7 +79,7 @@
 <tr><td><code>dry_run</code></td><td>query</td><td>no</td><td>1: only quote the price (the operation&#39;s x-billable op) and, for callers with account:read, the balance and whether it suffices. Nothing else happens.</td></tr>
 </tbody></table>
 <h3>Errors</h3>
-<p>HTTP 400, 401, 402, 403, 404, 409, 429, 503, each with a JSON body <code>{ error, code }</code>.</p>
+<p>HTTP 401, 402, default, each with a JSON body <code>{ error, code }</code>.</p>
 <h3>Examples using this</h3>
 <p class="muted">None yet.</p>
 <p><a class="button secondary small" href="/tools/explorer.html#POST/api/v1/google/routes">Try it</a></p>
@@ -92,7 +92,7 @@
 <tr><td><code>id</code></td><td>path</td><td>yes</td><td>string</td></tr>
 </tbody></table>
 <h3>Errors</h3>
-<p>HTTP 400, 401, 402, 403, 404, 409, 429, 503, each with a JSON body <code>{ error, code }</code>.</p>
+<p>HTTP 401, default, each with a JSON body <code>{ error, code }</code>.</p>
 <h3>Examples using this</h3>
 <p class="muted">None yet.</p>
 <p><a class="button secondary small" href="/tools/explorer.html#DELETE/api/v1/google/routes/{id}">Try it</a></p>
@@ -105,7 +105,7 @@
 <tr><td><code>ref</code></td><td>path</td><td>yes</td><td>string</td></tr>
 </tbody></table>
 <h3>Errors</h3>
-<p>HTTP 400, 402, 403, 404, 409, 429, 503, each with a JSON body <code>{ error, code }</code>.</p>
+<p>HTTP default, each with a JSON body <code>{ error, code }</code>.</p>
 <h3>Examples using this</h3>
 <p class="muted">None yet.</p>
 <p><a class="button secondary small" href="/tools/explorer.html#POST/api/v1/google/channels/{ref}">Try it</a></p>
@@ -115,7 +115,7 @@
 <p>VX4(a) Pub/Sub push receipt for Google event routes (Forms responses, Chat and Meet events; with a link id, Gmail mailboxes on that workspace link): needs a Google-signed OIDC token whose audience is this URL and whose email is the operator push account (the link&#39;s service account); marks the watch&#39;s route for catch-up and answers 204.</p>
 <dl class="docs-facts"><dt>Access</dt><dd>Public: no sign-in.</dd><dt>Price</dt><dd>Free</dd><dt>ID</dt><dd><code>post_api_v1_google_push</code></dd></dl>
 <h3>Errors</h3>
-<p>HTTP 400, 402, 403, 404, 409, 429, 503, each with a JSON body <code>{ error, code }</code>.</p>
+<p>HTTP default, each with a JSON body <code>{ error, code }</code>.</p>
 <h3>Examples using this</h3>
 <p class="muted">None yet.</p>
 <p><a class="button secondary small" href="/tools/explorer.html#POST/api/v1/google/push">Try it</a></p>
@@ -128,7 +128,7 @@
 <tr><td><code>link</code></td><td>path</td><td>yes</td><td>string</td></tr>
 </tbody></table>
 <h3>Errors</h3>
-<p>HTTP 400, 402, 403, 404, 409, 429, 503, each with a JSON body <code>{ error, code }</code>.</p>
+<p>HTTP default, each with a JSON body <code>{ error, code }</code>.</p>
 <h3>Examples using this</h3>
 <p class="muted">None yet.</p>
 <p><a class="button secondary small" href="/tools/explorer.html#POST/api/v1/google/push/{link}">Try it</a></p>
@@ -141,7 +141,7 @@
 <tr><td><code>link</code></td><td>path</td><td>yes</td><td>string</td></tr>
 </tbody></table>
 <h3>Errors</h3>
-<p>HTTP 400, 401, 402, 403, 404, 409, 429, 503, each with a JSON body <code>{ error, code }</code>.</p>
+<p>HTTP 401, default, each with a JSON body <code>{ error, code }</code>.</p>
 <h3>Examples using this</h3>
 <p class="muted">None yet.</p>
 <p><a class="button secondary small" href="/tools/explorer.html#GET/api/v1/google/directory/{link}">Try it</a></p>
@@ -155,7 +155,7 @@
 <tr><td><code>dry_run</code></td><td>query</td><td>no</td><td>1: only quote the price (the operation&#39;s x-billable op) and, for callers with account:read, the balance and whether it suffices. Nothing else happens.</td></tr>
 </tbody></table>
 <h3>Errors</h3>
-<p>HTTP 400, 401, 402, 403, 404, 409, 429, 503, each with a JSON body <code>{ error, code }</code>.</p>
+<p>HTTP 401, 402, default, each with a JSON body <code>{ error, code }</code>.</p>
 <h3>Examples using this</h3>
 <p class="muted">None yet.</p>
 <p><a class="button secondary small" href="/tools/explorer.html#PUT/api/v1/google/directory/{link}">Try it</a></p>
@@ -168,7 +168,7 @@
 <tr><td><code>link</code></td><td>path</td><td>yes</td><td>string</td></tr>
 </tbody></table>
 <h3>Errors</h3>
-<p>HTTP 400, 401, 402, 403, 404, 409, 429, 503, each with a JSON body <code>{ error, code }</code>.</p>
+<p>HTTP 401, default, each with a JSON body <code>{ error, code }</code>.</p>
 <h3>Examples using this</h3>
 <p class="muted">None yet.</p>
 <p><a class="button secondary small" href="/tools/explorer.html#DELETE/api/v1/google/directory/{link}">Try it</a></p>
@@ -181,7 +181,7 @@
 <tr><td><code>dry_run</code></td><td>query</td><td>no</td><td>1: only quote the price (the operation&#39;s x-billable op) and, for callers with account:read, the balance and whether it suffices. Nothing else happens.</td></tr>
 </tbody></table>
 <h3>Errors</h3>
-<p>HTTP 400, 401, 402, 403, 404, 409, 429, 503, each with a JSON body <code>{ error, code }</code>.</p>
+<p>HTTP 401, 402, default, each with a JSON body <code>{ error, code }</code>.</p>
 <h3>Examples using this</h3>
 <p class="muted">None yet.</p>
 <p><a class="button secondary small" href="/tools/explorer.html#POST/api/v1/google/token">Try it</a></p>
@@ -195,7 +195,7 @@
 <tr><td><code>dry_run</code></td><td>query</td><td>no</td><td>1: only quote the price (the operation&#39;s x-billable op) and, for callers with account:read, the balance and whether it suffices. Nothing else happens.</td></tr>
 </tbody></table>
 <h3>Errors</h3>
-<p>HTTP 400, 401, 402, 403, 404, 409, 429, 503, each with a JSON body <code>{ error, code }</code>.</p>
+<p>HTTP 401, 402, default, each with a JSON body <code>{ error, code }</code>.</p>
 <h3>Examples using this</h3>
 <p class="muted">None yet.</p>
 <p><a class="button secondary small" href="/tools/explorer.html#GET/api/v1/google/proxy/{path}">Try it</a></p>
@@ -209,7 +209,7 @@
 <tr><td><code>dry_run</code></td><td>query</td><td>no</td><td>1: only quote the price (the operation&#39;s x-billable op) and, for callers with account:read, the balance and whether it suffices. Nothing else happens.</td></tr>
 </tbody></table>
 <h3>Errors</h3>
-<p>HTTP 400, 401, 402, 403, 404, 409, 429, 503, each with a JSON body <code>{ error, code }</code>.</p>
+<p>HTTP 401, 402, default, each with a JSON body <code>{ error, code }</code>.</p>
 <h3>Examples using this</h3>
 <p class="muted">None yet.</p>
 <p><a class="button secondary small" href="/tools/explorer.html#POST/api/v1/google/proxy/{path}">Try it</a></p>
@@ -223,7 +223,7 @@
 <tr><td><code>dry_run</code></td><td>query</td><td>no</td><td>1: only quote the price (the operation&#39;s x-billable op) and, for callers with account:read, the balance and whether it suffices. Nothing else happens.</td></tr>
 </tbody></table>
 <h3>Errors</h3>
-<p>HTTP 400, 401, 402, 403, 404, 409, 429, 503, each with a JSON body <code>{ error, code }</code>.</p>
+<p>HTTP 401, 402, default, each with a JSON body <code>{ error, code }</code>.</p>
 <h3>Examples using this</h3>
 <p class="muted">None yet.</p>
 <p><a class="button secondary small" href="/tools/explorer.html#PUT/api/v1/google/proxy/{path}">Try it</a></p>
@@ -237,7 +237,7 @@
 <tr><td><code>dry_run</code></td><td>query</td><td>no</td><td>1: only quote the price (the operation&#39;s x-billable op) and, for callers with account:read, the balance and whether it suffices. Nothing else happens.</td></tr>
 </tbody></table>
 <h3>Errors</h3>
-<p>HTTP 400, 401, 402, 403, 404, 409, 429, 503, each with a JSON body <code>{ error, code }</code>.</p>
+<p>HTTP 401, 402, default, each with a JSON body <code>{ error, code }</code>.</p>
 <h3>Examples using this</h3>
 <p class="muted">None yet.</p>
 <p><a class="button secondary small" href="/tools/explorer.html#PATCH/api/v1/google/proxy/{path}">Try it</a></p>
@@ -251,7 +251,7 @@
 <tr><td><code>dry_run</code></td><td>query</td><td>no</td><td>1: only quote the price (the operation&#39;s x-billable op) and, for callers with account:read, the balance and whether it suffices. Nothing else happens.</td></tr>
 </tbody></table>
 <h3>Errors</h3>
-<p>HTTP 400, 401, 402, 403, 404, 409, 429, 503, each with a JSON body <code>{ error, code }</code>.</p>
+<p>HTTP 401, 402, default, each with a JSON body <code>{ error, code }</code>.</p>
 <h3>Examples using this</h3>
 <p class="muted">None yet.</p>
 <p><a class="button secondary small" href="/tools/explorer.html#DELETE/api/v1/google/proxy/{path}">Try it</a></p>
@@ -264,7 +264,7 @@
 <tr><td><code>dry_run</code></td><td>query</td><td>no</td><td>1: only quote the price (the operation&#39;s x-billable op) and, for callers with account:read, the balance and whether it suffices. Nothing else happens.</td></tr>
 </tbody></table>
 <h3>Errors</h3>
-<p>HTTP 400, 401, 402, 403, 404, 409, 429, 503, each with a JSON body <code>{ error, code }</code>.</p>
+<p>HTTP 401, 402, default, each with a JSON body <code>{ error, code }</code>.</p>
 <h3>Examples using this</h3>
 <p class="muted">None yet.</p>
 <p><a class="button secondary small" href="/tools/explorer.html#POST/api/v1/google/import">Try it</a></p>

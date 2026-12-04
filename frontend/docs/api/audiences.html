@@ -24,7 +24,7 @@
 <p>Requires scope <code>networks:read</code> (API key), a signed-in session, or a device credential with <code>dba:networks:read</code>.</p>
 <dl class="docs-facts"><dt>Access</dt><dd>Scope networks:read (API key), a session, or a device credential with dba:networks:read.</dd><dt>Price</dt><dd>Free</dd><dt>ID</dt><dd><code>get_api_v1_address_lists</code></dd></dl>
 <h3>Errors</h3>
-<p>HTTP 400, 401, 402, 403, 404, 409, 429, 503, each with a JSON body <code>{ error, code }</code>.</p>
+<p>HTTP 401, default, each with a JSON body <code>{ error, code }</code>.</p>
 <h3>Examples using this</h3>
 <p class="muted">None yet.</p>
 <p><a class="button secondary small" href="/tools/explorer.html#GET/api/v1/address-lists">Try it</a></p>
@@ -35,7 +35,7 @@
 <p>Requires scope <code>networks:write</code> (API key), a signed-in session, or a device credential with <code>dba:networks:write</code>.</p>
 <dl class="docs-facts"><dt>Access</dt><dd>Scope networks:write (API key), a session, or a device credential with dba:networks:write.</dd><dt>Price</dt><dd>Free</dd><dt>ID</dt><dd><code>post_api_v1_address_lists</code></dd></dl>
 <h3>Errors</h3>
-<p>HTTP 400, 401, 402, 403, 404, 409, 429, 503, each with a JSON body <code>{ error, code }</code>.</p>
+<p>HTTP 401, default, each with a JSON body <code>{ error, code }</code>.</p>
 <h3>Examples using this</h3>
 <p class="muted">None yet.</p>
 <p><a class="button secondary small" href="/tools/explorer.html#POST/api/v1/address-lists">Try it</a></p>
@@ -49,7 +49,7 @@
 <tr><td><code>id</code></td><td>path</td><td>yes</td><td>string</td></tr>
 </tbody></table>
 <h3>Errors</h3>
-<p>HTTP 400, 401, 402, 403, 404, 409, 429, 503, each with a JSON body <code>{ error, code }</code>.</p>
+<p>HTTP 401, default, each with a JSON body <code>{ error, code }</code>.</p>
 <h3>Examples using this</h3>
 <p class="muted">None yet.</p>
 <p><a class="button secondary small" href="/tools/explorer.html#GET/api/v1/address-lists/{id}">Try it</a></p>
@@ -63,7 +63,7 @@
 <tr><td><code>id</code></td><td>path</td><td>yes</td><td>string</td></tr>
 </tbody></table>
 <h3>Errors</h3>
-<p>HTTP 400, 401, 402, 403, 404, 409, 429, 503, each with a JSON body <code>{ error, code }</code>.</p>
+<p>HTTP 401, default, each with a JSON body <code>{ error, code }</code>.</p>
 <h3>Examples using this</h3>
 <p class="muted">None yet.</p>
 <p><a class="button secondary small" href="/tools/explorer.html#PUT/api/v1/address-lists/{id}">Try it</a></p>
@@ -77,7 +77,7 @@
 <tr><td><code>id</code></td><td>path</td><td>yes</td><td>string</td></tr>
 </tbody></table>
 <h3>Errors</h3>
-<p>HTTP 400, 401, 402, 403, 404, 409, 429, 503, each with a JSON body <code>{ error, code }</code>.</p>
+<p>HTTP 401, default, each with a JSON body <code>{ error, code }</code>.</p>
 <h3>Examples using this</h3>
 <p class="muted">None yet.</p>
 <p><a class="button secondary small" href="/tools/explorer.html#DELETE/api/v1/address-lists/{id}">Try it</a></p>
@@ -87,7 +87,7 @@
 <p>Audiences (relying parties): list, read, register (domain check, charges the audience price) and change. revocation_webhook (https on the audience domain, or null) receives signed credentials.revoked events (spec/events.md); it is only shown to the owner. A catalog entry may carry a gate policy, gates: { require, kinds, fail_open } (spec/evaluation.md §3.8): grants for that action must have gates (of those kinds), and fail_open: false refuses allows by timeout; it applies at once, also to credentials issued before it. sign_in_gates: { require, kinds, fail_open } is the same policy for signing in to the site.</p>
 <dl class="docs-facts"><dt>Access</dt><dd>Public: no sign-in.</dd><dt>Price</dt><dd>Free</dd><dt>ID</dt><dd><code>get_api_v1_audiences</code></dd></dl>
 <h3>Errors</h3>
-<p>HTTP 400, 402, 403, 404, 409, 429, 503, each with a JSON body <code>{ error, code }</code>.</p>
+<p>HTTP default, each with a JSON body <code>{ error, code }</code>.</p>
 <h3>Examples using this</h3>
 <ul><li><a href="/docs/examples/discovery.html" data-ref="dba:example/discovery">Discover the sites, audiences and signing keys</a> — Read the public discovery documents: the four sites and their API, MCP and docs addresses, the audiences a credential can name, and the keys devicebasedauth.org signs credentials with.</li></ul>
 <p><a class="button secondary small" href="/tools/explorer.html#GET/api/v1/audiences">Try it</a></p>
@@ -101,7 +101,7 @@
 <tr><td><code>dry_run</code></td><td>query</td><td>no</td><td>1: only quote the price (the operation&#39;s x-billable op) and, for callers with account:read, the balance and whether it suffices. Nothing else happens.</td></tr>
 </tbody></table>
 <h3>Errors</h3>
-<p>HTTP 400, 401, 402, 403, 404, 409, 429, 503, each with a JSON body <code>{ error, code }</code>.</p>
+<p>HTTP 401, 402, default, each with a JSON body <code>{ error, code }</code>.</p>
 <h3>Examples using this</h3>
 <p class="muted">None yet.</p>
 <p><a class="button secondary small" href="/tools/explorer.html#POST/api/v1/audiences">Try it</a></p>
@@ -114,7 +114,7 @@
 <tr><td><code>name</code></td><td>path</td><td>yes</td><td>string</td></tr>
 </tbody></table>
 <h3>Errors</h3>
-<p>HTTP 400, 402, 403, 404, 409, 429, 503, each with a JSON body <code>{ error, code }</code>.</p>
+<p>HTTP default, each with a JSON body <code>{ error, code }</code>.</p>
 <h3>Examples using this</h3>
 <p class="muted">None yet.</p>
 <p><a class="button secondary small" href="/tools/explorer.html#GET/api/v1/audiences/{name}">Try it</a></p>
@@ -129,7 +129,7 @@
 <tr><td><code>dry_run</code></td><td>query</td><td>no</td><td>1: only quote the price (the operation&#39;s x-billable op) and, for callers with account:read, the balance and whether it suffices. Nothing else happens.</td></tr>
 </tbody></table>
 <h3>Errors</h3>
-<p>HTTP 400, 401, 402, 403, 404, 409, 429, 503, each with a JSON body <code>{ error, code }</code>.</p>
+<p>HTTP 401, 402, default, each with a JSON body <code>{ error, code }</code>.</p>
 <h3>Examples using this</h3>
 <p class="muted">None yet.</p>
 <p><a class="button secondary small" href="/tools/explorer.html#PATCH/api/v1/audiences/{name}">Try it</a></p>
@@ -143,7 +143,7 @@
 <tr><td><code>name</code></td><td>path</td><td>yes</td><td>string</td></tr>
 </tbody></table>
 <h3>Errors</h3>
-<p>HTTP 400, 401, 402, 403, 404, 409, 429, 503, each with a JSON body <code>{ error, code }</code>.</p>
+<p>HTTP 401, default, each with a JSON body <code>{ error, code }</code>.</p>
 <h3>Examples using this</h3>
 <p class="muted">None yet.</p>
 <p><a class="button secondary small" href="/tools/explorer.html#GET/api/v1/audiences/{name}/usage">Try it</a></p>
@@ -157,7 +157,7 @@
 <tr><td><code>name</code></td><td>path</td><td>yes</td><td>string</td></tr>
 </tbody></table>
 <h3>Errors</h3>
-<p>HTTP 400, 401, 402, 403, 404, 409, 429, 503, each with a JSON body <code>{ error, code }</code>.</p>
+<p>HTTP 401, default, each with a JSON body <code>{ error, code }</code>.</p>
 <h3>Examples using this</h3>
 <p class="muted">None yet.</p>
 <p><a class="button secondary small" href="/tools/explorer.html#POST/api/v1/audiences/{name}/webhook-test">Try it</a></p>
@@ -167,7 +167,7 @@
 <p>Register an MCP client (RFC 7591; public clients with PKCE, or confidential ones given a client_secret once). Stateless and free: the client_id is signed, nothing is stored.</p>
 <dl class="docs-facts"><dt>Access</dt><dd>Public: no sign-in.</dd><dt>Price</dt><dd>Free</dd><dt>ID</dt><dd><code>post_oauth_register</code></dd></dl>
 <h3>Errors</h3>
-<p>HTTP 400, 402, 403, 404, 409, 429, 503, each with a JSON body <code>{ error, code }</code>.</p>
+<p>HTTP default, each with a JSON body <code>{ error, code }</code>.</p>
 <h3>Examples using this</h3>
 <p class="muted">None yet.</p>
 <p><a class="button secondary small" href="/tools/explorer.html#POST/oauth/register">Try it</a></p>
@@ -177,7 +177,7 @@
 <p>Describe a registered MCP client (name, redirect URIs) for the consent page.</p>
 <dl class="docs-facts"><dt>Access</dt><dd>Public: no sign-in.</dd><dt>Price</dt><dd>Free</dd><dt>ID</dt><dd><code>get_oauth_client</code></dd></dl>
 <h3>Errors</h3>
-<p>HTTP 400, 402, 403, 404, 409, 429, 503, each with a JSON body <code>{ error, code }</code>.</p>
+<p>HTTP default, each with a JSON body <code>{ error, code }</code>.</p>
 <h3>Examples using this</h3>
 <p class="muted">None yet.</p>
 <p><a class="button secondary small" href="/tools/explorer.html#GET/oauth/client">Try it</a></p>
@@ -187,7 +187,7 @@
 <p>OpenID Connect authorization endpoint (redirects to the consent page).</p>
 <dl class="docs-facts"><dt>Access</dt><dd>Public: no sign-in.</dd><dt>Price</dt><dd>Free</dd><dt>ID</dt><dd><code>get_oauth_authorize</code></dd></dl>
 <h3>Errors</h3>
-<p>HTTP 400, 402, 403, 404, 409, 429, 503, each with a JSON body <code>{ error, code }</code>.</p>
+<p>HTTP default, each with a JSON body <code>{ error, code }</code>.</p>
 <h3>Examples using this</h3>
 <p class="muted">None yet.</p>
 <p><a class="button secondary small" href="/tools/explorer.html#GET/oauth/authorize">Try it</a></p>
@@ -197,7 +197,7 @@
 <p>Consent page submission. For a connector (resource = a first-party site&#39;s MCP URL), also: [site names] connects those sites too with their read-only defaults, and only_if_granted: true answers { consent_required: true } unless an earlier consent already grants every action asked for (spec/credential.md §6d).</p>
 <dl class="docs-facts"><dt>Access</dt><dd>Dashboard session or the dashboard device only; API keys are refused.</dd><dt>Price</dt><dd>Free</dd><dt>ID</dt><dd><code>post_oauth_authorize</code></dd></dl>
 <h3>Errors</h3>
-<p>HTTP 400, 401, 402, 403, 404, 409, 429, 503, each with a JSON body <code>{ error, code }</code>.</p>
+<p>HTTP 401, default, each with a JSON body <code>{ error, code }</code>.</p>
 <h3>Examples using this</h3>
 <p class="muted">None yet.</p>
 <p><a class="button secondary small" href="/tools/explorer.html#POST/oauth/authorize">Try it</a></p>
@@ -207,7 +207,7 @@
 <p>OpenID Connect token endpoint (authorization_code + PKCE S256; refresh_token). Connectors also: jwt-bearer (ID-JAG) and RFC 8693 token exchange (Entra SSO, Google add-on) for an already-connected client: a 15-minute token, no refresh (identity_exchange, D37).</p>
 <dl class="docs-facts"><dt>Access</dt><dd>Public: no sign-in.</dd><dt>Price</dt><dd>Free</dd><dt>ID</dt><dd><code>post_oauth_token</code></dd></dl>
 <h3>Errors</h3>
-<p>HTTP 400, 402, 403, 404, 409, 429, 503, each with a JSON body <code>{ error, code }</code>.</p>
+<p>HTTP default, each with a JSON body <code>{ error, code }</code>.</p>
 <h3>Examples using this</h3>
 <p class="muted">None yet.</p>
 <p><a class="button secondary small" href="/tools/explorer.html#POST/oauth/token">Try it</a></p>
@@ -217,7 +217,7 @@
 <p>OpenID Connect userinfo.</p>
 <dl class="docs-facts"><dt>Access</dt><dd>Public: no sign-in.</dd><dt>Price</dt><dd>Free</dd><dt>ID</dt><dd><code>get_oauth_userinfo</code></dd></dl>
 <h3>Errors</h3>
-<p>HTTP 400, 402, 403, 404, 409, 429, 503, each with a JSON body <code>{ error, code }</code>.</p>
+<p>HTTP default, each with a JSON body <code>{ error, code }</code>.</p>
 <h3>Examples using this</h3>
 <p class="muted">None yet.</p>
 <p><a class="button secondary small" href="/tools/explorer.html#GET/oauth/userinfo">Try it</a></p>
@@ -228,7 +228,7 @@
 <p>Requires scope <code>identity:read</code> (API key), a signed-in session, or a device credential with <code>dba:identity:read</code>.</p>
 <dl class="docs-facts"><dt>Access</dt><dd>Scope identity:read (API key), a session, or a device credential with dba:identity:read.</dd><dt>Price</dt><dd>Free</dd><dt>ID</dt><dd><code>get_api_v1_assertion_issuers</code></dd></dl>
 <h3>Errors</h3>
-<p>HTTP 400, 401, 402, 403, 404, 409, 429, 503, each with a JSON body <code>{ error, code }</code>.</p>
+<p>HTTP 401, default, each with a JSON body <code>{ error, code }</code>.</p>
 <h3>Examples using this</h3>
 <p class="muted">None yet.</p>
 <p><a class="button secondary small" href="/tools/explorer.html#GET/api/v1/assertion-issuers">Try it</a></p>
@@ -242,7 +242,7 @@
 <tr><td><code>dry_run</code></td><td>query</td><td>no</td><td>1: only quote the price (the operation&#39;s x-billable op) and, for callers with account:read, the balance and whether it suffices. Nothing else happens.</td></tr>
 </tbody></table>
 <h3>Errors</h3>
-<p>HTTP 400, 401, 402, 403, 404, 409, 429, 503, each with a JSON body <code>{ error, code }</code>.</p>
+<p>HTTP 401, 402, default, each with a JSON body <code>{ error, code }</code>.</p>
 <h3>Examples using this</h3>
 <p class="muted">None yet.</p>
 <p><a class="button secondary small" href="/tools/explorer.html#POST/api/v1/assertion-issuers">Try it</a></p>
@@ -256,7 +256,7 @@
 <tr><td><code>id</code></td><td>path</td><td>yes</td><td>string</td></tr>
 </tbody></table>
 <h3>Errors</h3>
-<p>HTTP 400, 401, 402, 403, 404, 409, 429, 503, each with a JSON body <code>{ error, code }</code>.</p>
+<p>HTTP 401, default, each with a JSON body <code>{ error, code }</code>.</p>
 <h3>Examples using this</h3>
 <p class="muted">None yet.</p>
 <p><a class="button secondary small" href="/tools/explorer.html#DELETE/api/v1/assertion-issuers/{id}">Try it</a></p>
@@ -266,7 +266,7 @@
 <p>Registered clients (VX6), dashboard only: confidential OAuth clients for products that ask an admin for a client id and secret. GET lists this account&#39;s memos (never the secret), each with this account&#39;s live connection for it, plus presets (teams-developer-portal, copilot-studio, power-platform, gemini-enterprise, looker-studio, firebase, other) and the endpoints to paste; POST { name, preset, redirect_uris? (a preset&#39;s own, or ones fitting its pattern; any https under other), token_endpoint_auth_method? (client_secret_post | client_secret_basic), resource? (one of the endpoints&#39; resources: the MCP server the client is for, used when an authorization names none, as Power Platform&#39;s never do; omit for OIDC sign-in with scope openid) } returns the same signed client /oauth/register gives, with client_secret once (free); DELETE …/{id} forgets the memo (the client keeps working; revoke connections under /credentials).</p>
 <dl class="docs-facts"><dt>Access</dt><dd>Dashboard session or the dashboard device only; API keys are refused.</dd><dt>Price</dt><dd>Free</dd><dt>ID</dt><dd><code>get_api_v1_oauth_clients</code></dd></dl>
 <h3>Errors</h3>
-<p>HTTP 400, 401, 402, 403, 404, 409, 429, 503, each with a JSON body <code>{ error, code }</code>.</p>
+<p>HTTP 401, default, each with a JSON body <code>{ error, code }</code>.</p>
 <h3>Examples using this</h3>
 <p class="muted">None yet.</p>
 <p><a class="button secondary small" href="/tools/explorer.html#GET/api/v1/oauth-clients">Try it</a></p>
@@ -276,7 +276,7 @@
 <p>Registered clients (VX6), dashboard only: confidential OAuth clients for products that ask an admin for a client id and secret. GET lists this account&#39;s memos (never the secret), each with this account&#39;s live connection for it, plus presets (teams-developer-portal, copilot-studio, power-platform, gemini-enterprise, looker-studio, firebase, other) and the endpoints to paste; POST { name, preset, redirect_uris? (a preset&#39;s own, or ones fitting its pattern; any https under other), token_endpoint_auth_method? (client_secret_post | client_secret_basic), resource? (one of the endpoints&#39; resources: the MCP server the client is for, used when an authorization names none, as Power Platform&#39;s never do; omit for OIDC sign-in with scope openid) } returns the same signed client /oauth/register gives, with client_secret once (free); DELETE …/{id} forgets the memo (the client keeps working; revoke connections under /credentials).</p>
 <dl class="docs-facts"><dt>Access</dt><dd>Dashboard session or the dashboard device only; API keys are refused.</dd><dt>Price</dt><dd>Free</dd><dt>ID</dt><dd><code>post_api_v1_oauth_clients</code></dd></dl>
 <h3>Errors</h3>
-<p>HTTP 400, 401, 402, 403, 404, 409, 429, 503, each with a JSON body <code>{ error, code }</code>.</p>
+<p>HTTP 401, default, each with a JSON body <code>{ error, code }</code>.</p>
 <h3>Examples using this</h3>
 <p class="muted">None yet.</p>
 <p><a class="button secondary small" href="/tools/explorer.html#POST/api/v1/oauth-clients">Try it</a></p>
@@ -289,7 +289,7 @@
 <tr><td><code>id</code></td><td>path</td><td>yes</td><td>string</td></tr>
 </tbody></table>
 <h3>Errors</h3>
-<p>HTTP 400, 401, 402, 403, 404, 409, 429, 503, each with a JSON body <code>{ error, code }</code>.</p>
+<p>HTTP 401, default, each with a JSON body <code>{ error, code }</code>.</p>
 <h3>Examples using this</h3>
 <p class="muted">None yet.</p>
 <p><a class="button secondary small" href="/tools/explorer.html#DELETE/api/v1/oauth-clients/{id}">Try it</a></p>

@@ -23,7 +23,7 @@
 <p>OpenID Connect discovery for the workload issuer (&lt;issuer&gt;/workload), which vendors (Google Workload Identity Federation, Entra federated credentials, Anthropic and OpenAI workload identity) trust for provider links. It signs only DBA-made subjects (dba:acct:&lt;account&gt;:link:&lt;id&gt;), one audience per vendor, for at most five minutes.</p>
 <dl class="docs-facts"><dt>Access</dt><dd>Public: no sign-in.</dd><dt>Price</dt><dd>Free</dd><dt>ID</dt><dd><code>get_workload_well_known_openid_configuration</code></dd></dl>
 <h3>Errors</h3>
-<p>HTTP 400, 402, 403, 404, 409, 429, 503, each with a JSON body <code>{ error, code }</code>.</p>
+<p>HTTP default, each with a JSON body <code>{ error, code }</code>.</p>
 <h3>Examples using this</h3>
 <p class="muted">None yet.</p>
 <p><a class="button secondary small" href="/tools/explorer.html#GET/workload/.well-known/openid-configuration">Try it</a></p>
@@ -33,7 +33,7 @@
 <p>The workload issuer&#39;s public keys (ES256, and RS256 for Entra), separate from the credential issuer&#39;s.</p>
 <dl class="docs-facts"><dt>Access</dt><dd>Public: no sign-in.</dd><dt>Price</dt><dd>Free</dd><dt>ID</dt><dd><code>get_workload_jwks_json</code></dd></dl>
 <h3>Errors</h3>
-<p>HTTP 400, 402, 403, 404, 409, 429, 503, each with a JSON body <code>{ error, code }</code>.</p>
+<p>HTTP default, each with a JSON body <code>{ error, code }</code>.</p>
 <h3>Examples using this</h3>
 <p class="muted">None yet.</p>
 <p><a class="button secondary small" href="/tools/explorer.html#GET/workload/jwks.json">Try it</a></p>
@@ -44,7 +44,7 @@
 <p>Requires scope <code>workload:read</code> (API key), a signed-in session, or a device credential with <code>dba:workload:read</code>.</p>
 <dl class="docs-facts"><dt>Access</dt><dd>Scope workload:read (API key), a session, or a device credential with dba:workload:read.</dd><dt>Price</dt><dd>Free</dd><dt>ID</dt><dd><code>get_api_v1_workload_trust_policies</code></dd></dl>
 <h3>Errors</h3>
-<p>HTTP 400, 401, 402, 403, 404, 409, 429, 503, each with a JSON body <code>{ error, code }</code>.</p>
+<p>HTTP 401, default, each with a JSON body <code>{ error, code }</code>.</p>
 <h3>Examples using this</h3>
 <p class="muted">None yet.</p>
 <p><a class="button secondary small" href="/tools/explorer.html#GET/api/v1/workload/trust-policies">Try it</a></p>
@@ -250,7 +250,7 @@
  }
 }</code></pre>
 <h3>Errors</h3>
-<p>HTTP 400, 401, 402, 403, 404, 409, 429, 503, each with a JSON body <code>{ error, code }</code>.</p>
+<p>HTTP 401, 402, default, each with a JSON body <code>{ error, code }</code>.</p>
 <h3>Examples using this</h3>
 <p class="muted">None yet.</p>
 <p><a class="button secondary small" href="/tools/explorer.html#POST/api/v1/workload/trust-policies">Try it</a></p>
@@ -264,7 +264,7 @@
 <tr><td><code>id</code></td><td>path</td><td>yes</td><td>string</td></tr>
 </tbody></table>
 <h3>Errors</h3>
-<p>HTTP 400, 401, 402, 403, 404, 409, 429, 503, each with a JSON body <code>{ error, code }</code>.</p>
+<p>HTTP 401, default, each with a JSON body <code>{ error, code }</code>.</p>
 <h3>Examples using this</h3>
 <p class="muted">None yet.</p>
 <p><a class="button secondary small" href="/tools/explorer.html#GET/api/v1/workload/trust-policies/{id}">Try it</a></p>
@@ -278,7 +278,7 @@
 <tr><td><code>id</code></td><td>path</td><td>yes</td><td>string</td></tr>
 </tbody></table>
 <h3>Errors</h3>
-<p>HTTP 400, 401, 402, 403, 404, 409, 429, 503, each with a JSON body <code>{ error, code }</code>.</p>
+<p>HTTP 401, default, each with a JSON body <code>{ error, code }</code>.</p>
 <h3>Examples using this</h3>
 <p class="muted">None yet.</p>
 <p><a class="button secondary small" href="/tools/explorer.html#DELETE/api/v1/workload/trust-policies/{id}">Try it</a></p>
@@ -325,7 +325,7 @@
  }
 }</code></pre>
 <h3>Errors</h3>
-<p>HTTP 400, 402, 403, 404, 409, 429, 503, each with a JSON body <code>{ error, code }</code>.</p>
+<p>HTTP 402, default, each with a JSON body <code>{ error, code }</code>.</p>
 <h3>Examples using this</h3>
 <p class="muted">None yet.</p>
 <p><a class="button secondary small" href="/tools/explorer.html#POST/api/v1/workload/token">Try it</a></p>

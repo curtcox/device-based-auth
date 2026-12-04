@@ -35,7 +35,7 @@
  }
 }</code></pre>
 <h3>Errors</h3>
-<p>HTTP 400, 402, 403, 404, 409, 429, 503, each with a JSON body <code>{ error, code }</code>.</p>
+<p>HTTP default, each with a JSON body <code>{ error, code }</code>.</p>
 <h3>Examples using this</h3>
 <ul><li><a href="/docs/examples/app-manifest.html" data-ref="dba:example/app-manifest">Ask for an app&#39;s credential with an app manifest</a> — Write an app manifest (one app, grants on hashbin and subetha with monthly budgets), sign an enrollment request for it with a new device key, and read back what the approval page will show the owner. Nothing is stored or charged until a person approves.</li></ul>
 <p><a class="button secondary small" href="/tools/explorer.html#POST/api/v1/enrollments">Try it</a></p>
@@ -57,7 +57,7 @@
  }
 }</code></pre>
 <h3>Errors</h3>
-<p>HTTP 400, 402, 403, 404, 409, 429, 503, each with a JSON body <code>{ error, code }</code>.</p>
+<p>HTTP default, each with a JSON body <code>{ error, code }</code>.</p>
 <h3>Examples using this</h3>
 <ul><li><a href="/docs/examples/app-manifest.html" data-ref="dba:example/app-manifest">Ask for an app&#39;s credential with an app manifest</a> — Write an app manifest (one app, grants on hashbin and subetha with monthly budgets), sign an enrollment request for it with a new device key, and read back what the approval page will show the owner. Nothing is stored or charged until a person approves.</li></ul>
 <p><a class="button secondary small" href="/tools/explorer.html#POST/api/v1/enrollments/describe">Try it</a></p>
@@ -67,7 +67,7 @@
 <p>A challenge for key attestation, valid 10 minutes. Android: generate the key with setAttestationChallenge(challenge as ASCII bytes), then add attestation {format:&quot;android-key&quot;, challenge, x5c[]} to the enrollment request. iOS: attestKey with clientDataHash SHA-256(&quot;&lt;challenge&gt;.&lt;JWK thumbprint of the enrolled key&gt;&quot;) and add {format:&quot;apple-appattest&quot;, challenge, app_id, key_id, object}. TPM 2.0 (Windows): TPM2_Certify the TPM-resident P-256 key with the AIK and qualifyingData SHA-256(&quot;&lt;challenge&gt;.&lt;JWK thumbprint&gt;&quot;), and add {format:&quot;tpm&quot;, challenge, alg, x5c[], sig, cert_info, pub_area}. TPM 2.0 without a Microsoft AIK certificate (Linux): see POST /api/v1/enrollments/tpm-activation. Free; stateless.</p>
 <dl class="docs-facts"><dt>Access</dt><dd>Public: no sign-in.</dd><dt>Price</dt><dd>Free</dd><dt>ID</dt><dd><code>post_api_v1_enrollments_attestation_challenge</code></dd></dl>
 <h3>Errors</h3>
-<p>HTTP 400, 402, 403, 404, 409, 429, 503, each with a JSON body <code>{ error, code }</code>.</p>
+<p>HTTP default, each with a JSON body <code>{ error, code }</code>.</p>
 <h3>Examples using this</h3>
 <p class="muted">None yet.</p>
 <p><a class="button secondary small" href="/tools/explorer.html#POST/api/v1/enrollments/attestation-challenge">Try it</a></p>
@@ -77,7 +77,7 @@
 <p>TPM 2.0 attestation by EK credential activation, step 1, for TPMs whose attestation key (AK) has no Microsoft certificate. Send {challenge, ek_certificate (the TPM&#39;s RSA-2048 EK certificate, DER base64; NV index 0x01c00002), ek_chain[] (optional CA certificates up to the manufacturer&#39;s), ak_pub_area (the restricted signing AK, TPM2B_PUBLIC or TPMT_PUBLIC), pub_area (the TPM-resident P-256 device key), cert_info (TPMS_ATTEST from TPM2_Certify of the device key by the AK), sig (TPMT_SIGNATURE)}. Answers a secret wrapped for that TPM (id_object, encrypted_secret, and credential_blob in tpm2_activatecredential&#39;s file format) and an activation token valid 10 minutes. Unwrap with TPM2_ActivateCredential and add attestation {format:&quot;tpm-ek&quot;, challenge, activation, secret (base64)} to the enrollment request. Free; stateless.</p>
 <dl class="docs-facts"><dt>Access</dt><dd>Public: no sign-in.</dd><dt>Price</dt><dd>Free</dd><dt>ID</dt><dd><code>post_api_v1_enrollments_tpm_activation</code></dd></dl>
 <h3>Errors</h3>
-<p>HTTP 400, 402, 403, 404, 409, 429, 503, each with a JSON body <code>{ error, code }</code>.</p>
+<p>HTTP default, each with a JSON body <code>{ error, code }</code>.</p>
 <h3>Examples using this</h3>
 <p class="muted">None yet.</p>
 <p><a class="button secondary small" href="/tools/explorer.html#POST/api/v1/enrollments/tpm-activation">Try it</a></p>
@@ -91,7 +91,7 @@
 <tr><td><code>poll_token</code></td><td>query</td><td>yes</td><td>string</td></tr>
 </tbody></table>
 <h3>Errors</h3>
-<p>HTTP 400, 402, 403, 404, 409, 429, 503, each with a JSON body <code>{ error, code }</code>.</p>
+<p>HTTP default, each with a JSON body <code>{ error, code }</code>.</p>
 <h3>Examples using this</h3>
 <ul><li><a href="/docs/examples/app-manifest.html" data-ref="dba:example/app-manifest">Ask for an app&#39;s credential with an app manifest</a> — Write an app manifest (one app, grants on hashbin and subetha with monthly budgets), sign an enrollment request for it with a new device key, and read back what the approval page will show the owner. Nothing is stored or charged until a person approves.</li></ul>
 <p><a class="button secondary small" href="/tools/explorer.html#GET/api/v1/enrollments/{id}">Try it</a></p>
@@ -294,7 +294,7 @@
  }
 }</code></pre>
 <h3>Errors</h3>
-<p>HTTP 400, 401, 402, 403, 404, 409, 429, 503, each with a JSON body <code>{ error, code }</code>.</p>
+<p>HTTP 401, 402, default, each with a JSON body <code>{ error, code }</code>.</p>
 <h3>Examples using this</h3>
 <p class="muted">None yet.</p>
 <p><a class="button secondary small" href="/tools/explorer.html#POST/api/v1/enrollments/approve">Try it</a></p>
@@ -315,7 +315,7 @@
  }
 }</code></pre>
 <h3>Errors</h3>
-<p>HTTP 400, 401, 402, 403, 404, 409, 429, 503, each with a JSON body <code>{ error, code }</code>.</p>
+<p>HTTP 401, default, each with a JSON body <code>{ error, code }</code>.</p>
 <h3>Examples using this</h3>
 <p class="muted">None yet.</p>
 <p><a class="button secondary small" href="/tools/explorer.html#POST/api/v1/enrollments/deny">Try it</a></p>
@@ -345,7 +345,7 @@
  }
 }</code></pre>
 <h3>Errors</h3>
-<p>HTTP 400, 402, 403, 404, 409, 429, 503, each with a JSON body <code>{ error, code }</code>.</p>
+<p>HTTP 402, default, each with a JSON body <code>{ error, code }</code>.</p>
 <h3>Examples using this</h3>
 <p class="muted">None yet.</p>
 <p><a class="button secondary small" href="/tools/explorer.html#POST/api/v1/enrollments/redeem">Try it</a></p>
@@ -356,7 +356,7 @@
 <p>Requires scope <code>credentials:issue</code> (API key), a signed-in session, or a device credential with <code>dba:credentials:issue</code>.</p>
 <dl class="docs-facts"><dt>Access</dt><dd>Scope credentials:issue (API key), a session, or a device credential with dba:credentials:issue.</dd><dt>Price</dt><dd>Free</dd><dt>ID</dt><dd><code>get_api_v1_enrollment_tokens</code></dd></dl>
 <h3>Errors</h3>
-<p>HTTP 400, 401, 402, 403, 404, 409, 429, 503, each with a JSON body <code>{ error, code }</code>.</p>
+<p>HTTP 401, default, each with a JSON body <code>{ error, code }</code>.</p>
 <h3>Examples using this</h3>
 <p class="muted">None yet.</p>
 <p><a class="button secondary small" href="/tools/explorer.html#GET/api/v1/enrollment-tokens">Try it</a></p>
@@ -549,7 +549,7 @@
  }
 }</code></pre>
 <h3>Errors</h3>
-<p>HTTP 400, 401, 402, 403, 404, 409, 429, 503, each with a JSON body <code>{ error, code }</code>.</p>
+<p>HTTP 401, default, each with a JSON body <code>{ error, code }</code>.</p>
 <h3>Examples using this</h3>
 <p class="muted">None yet.</p>
 <p><a class="button secondary small" href="/tools/explorer.html#POST/api/v1/enrollment-tokens">Try it</a></p>
@@ -563,7 +563,7 @@
 <tr><td><code>id</code></td><td>path</td><td>yes</td><td>string</td></tr>
 </tbody></table>
 <h3>Errors</h3>
-<p>HTTP 400, 401, 402, 403, 404, 409, 429, 503, each with a JSON body <code>{ error, code }</code>.</p>
+<p>HTTP 401, default, each with a JSON body <code>{ error, code }</code>.</p>
 <h3>Examples using this</h3>
 <p class="muted">None yet.</p>
 <p><a class="button secondary small" href="/tools/explorer.html#DELETE/api/v1/enrollment-tokens/{id}">Try it</a></p>

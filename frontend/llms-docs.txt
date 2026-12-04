@@ -1271,6 +1271,7 @@ export async function run(ctx) {
 - dba:op/delete_api_v1_account_email: DELETE /api/v1/account/email https://devicebasedauth.org/docs/api/account.html#delete_api_v1_account_email
 - dba:op/delete_api_v1_address_lists_id: DELETE /api/v1/address-lists/{id} https://devicebasedauth.org/docs/api/audiences.html#delete_api_v1_address_lists_id
 - dba:op/delete_api_v1_assertion_issuers_id: DELETE /api/v1/assertion-issuers/{id} https://devicebasedauth.org/docs/api/audiences.html#delete_api_v1_assertion_issuers_id
+- dba:op/delete_api_v1_claude_linked_billing: DELETE /api/v1/claude/linked-billing https://devicebasedauth.org/docs/api/providers.html#delete_api_v1_claude_linked_billing
 - dba:op/delete_api_v1_credentials_cid: DELETE /api/v1/credentials/{cid} https://devicebasedauth.org/docs/api/credentials.html#delete_api_v1_credentials_cid
 - dba:op/delete_api_v1_enrollment_tokens_id: DELETE /api/v1/enrollment-tokens/{id} https://devicebasedauth.org/docs/api/enrollment.html#delete_api_v1_enrollment_tokens_id
 - dba:op/delete_api_v1_gates_id: DELETE /api/v1/gates/{id} https://devicebasedauth.org/docs/api/gates.html#delete_api_v1_gates_id
@@ -1308,10 +1309,11 @@ export async function run(ctx) {
 - dba:op/get_api_v1_audiences_name: GET /api/v1/audiences/{name} https://devicebasedauth.org/docs/api/audiences.html#get_api_v1_audiences_name
 - dba:op/get_api_v1_audiences_name_usage: GET /api/v1/audiences/{name}/usage https://devicebasedauth.org/docs/api/audiences.html#get_api_v1_audiences_name_usage
 - dba:op/get_api_v1_audit: GET /api/v1/audit https://devicebasedauth.org/docs/api/account.html#get_api_v1_audit
-- dba:op/get_api_v1_azure_usage: GET /api/v1/azure/usage https://devicebasedauth.org/docs/api/providers.html#get_api_v1_azure_usage
-- dba:op/get_api_v1_claude_sessions_id: GET /api/v1/claude/sessions/{id} https://devicebasedauth.org/docs/api/providers.html#get_api_v1_claude_sessions_id
+- dba:op/get_api_v1_azure_usage: GET /api/v1/azure/usage https://devicebasedauth.org/docs/api/providers-2.html#get_api_v1_azure_usage
+- dba:op/get_api_v1_claude_linked_billing: GET /api/v1/claude/linked-billing https://devicebasedauth.org/docs/api/providers.html#get_api_v1_claude_linked_billing
+- dba:op/get_api_v1_claude_sessions_id: GET /api/v1/claude/sessions/{id} https://devicebasedauth.org/docs/api/providers-2.html#get_api_v1_claude_sessions_id
 - dba:op/get_api_v1_claude_sessions_id_events: GET /api/v1/claude/sessions/{id}/events https://devicebasedauth.org/docs/api/providers-2.html#get_api_v1_claude_sessions_id_events
-- dba:op/get_api_v1_claude_usage: GET /api/v1/claude/usage https://devicebasedauth.org/docs/api/providers.html#get_api_v1_claude_usage
+- dba:op/get_api_v1_claude_usage: GET /api/v1/claude/usage https://devicebasedauth.org/docs/api/providers-2.html#get_api_v1_claude_usage
 - dba:op/get_api_v1_credentials: GET /api/v1/credentials https://devicebasedauth.org/docs/api/credentials.html#get_api_v1_credentials
 - dba:op/get_api_v1_credentials_cid: GET /api/v1/credentials/{cid} https://devicebasedauth.org/docs/api/credentials.html#get_api_v1_credentials_cid
 - dba:op/get_api_v1_credentials_cid_budget: GET /api/v1/credentials/{cid}/budget https://devicebasedauth.org/docs/api/credentials.html#get_api_v1_credentials_cid_budget
@@ -1398,8 +1400,11 @@ export async function run(ctx) {
 - dba:op/post_api_v1_audiences_name_webhook_test: POST /api/v1/audiences/{name}/webhook-test https://devicebasedauth.org/docs/api/audiences.html#post_api_v1_audiences_name_webhook_test
 - dba:op/post_api_v1_authorize: POST /api/v1/authorize https://devicebasedauth.org/docs/api/credentials.html#post_api_v1_authorize
 - dba:op/post_api_v1_certificate: POST /api/v1/certificate https://devicebasedauth.org/docs/api/credentials.html#post_api_v1_certificate
+- dba:op/post_api_v1_claude_linked_billing_check: POST /api/v1/claude/linked-billing/check https://devicebasedauth.org/docs/api/providers.html#post_api_v1_claude_linked_billing_check
+- dba:op/post_api_v1_claude_linked_billing_finish: POST /api/v1/claude/linked-billing/finish https://devicebasedauth.org/docs/api/providers.html#post_api_v1_claude_linked_billing_finish
+- dba:op/post_api_v1_claude_linked_billing_start: POST /api/v1/claude/linked-billing/start https://devicebasedauth.org/docs/api/providers.html#post_api_v1_claude_linked_billing_start
 - dba:op/post_api_v1_claude_messages: POST /api/v1/claude/messages https://devicebasedauth.org/docs/api/providers.html#post_api_v1_claude_messages
-- dba:op/post_api_v1_claude_sessions: POST /api/v1/claude/sessions https://devicebasedauth.org/docs/api/providers.html#post_api_v1_claude_sessions
+- dba:op/post_api_v1_claude_sessions: POST /api/v1/claude/sessions https://devicebasedauth.org/docs/api/providers-2.html#post_api_v1_claude_sessions
 - dba:op/post_api_v1_credentials: POST /api/v1/credentials https://devicebasedauth.org/docs/api/credentials.html#post_api_v1_credentials
 - dba:op/post_api_v1_credentials_cid_confirm: POST /api/v1/credentials/{cid}/confirm https://devicebasedauth.org/docs/api/credentials.html#post_api_v1_credentials_cid_confirm
 - dba:op/post_api_v1_credentials_cid_renew: POST /api/v1/credentials/{cid}/renew https://devicebasedauth.org/docs/api/credentials.html#post_api_v1_credentials_cid_renew
@@ -1519,6 +1524,10 @@ export async function run(ctx) {
 - dba:error/analytics_incomplete: analytics_incomplete https://devicebasedauth.org/docs/api/errors.html#analytics_incomplete
 - dba:error/analytics_unavailable: analytics_unavailable https://devicebasedauth.org/docs/api/errors.html#analytics_unavailable
 - dba:error/analytics_unconfigured: analytics_unconfigured https://devicebasedauth.org/docs/api/errors.html#analytics_unconfigured
+- dba:error/anthropic_exchange_failed: anthropic_exchange_failed https://devicebasedauth.org/docs/api/errors.html#anthropic_exchange_failed
+- dba:error/anthropic_par_failed: anthropic_par_failed https://devicebasedauth.org/docs/api/errors.html#anthropic_par_failed
+- dba:error/anthropic_profile_failed: anthropic_profile_failed https://devicebasedauth.org/docs/api/errors.html#anthropic_profile_failed
+- dba:error/anthropic_unreachable: anthropic_unreachable https://devicebasedauth.org/docs/api/errors.html#anthropic_unreachable
 - dba:error/app_budget_exceeded: app_budget_exceeded https://devicebasedauth.org/docs/api/errors.html#app_budget_exceeded
 - dba:error/app_limit: app_limit https://devicebasedauth.org/docs/api/errors.html#app_limit
 - dba:error/app_sharing_required: app_sharing_required https://devicebasedauth.org/docs/api/errors.html#app_sharing_required
@@ -1557,6 +1566,8 @@ export async function run(ctx) {
 - dba:error/events_keys_unavailable: events_keys_unavailable https://devicebasedauth.org/docs/api/errors.html#events_keys_unavailable
 - dba:error/events_paused: events_paused https://devicebasedauth.org/docs/api/errors.html#events_paused
 - dba:error/expired: expired https://devicebasedauth.org/docs/api/errors.html#expired
+- dba:error/feature_disabled: feature_disabled https://devicebasedauth.org/docs/api/errors.html#feature_disabled
+- dba:error/feature_not_configured: feature_not_configured https://devicebasedauth.org/docs/api/errors.html#feature_not_configured
 - dba:error/forbidden: forbidden https://devicebasedauth.org/docs/api/errors.html#forbidden
 - dba:error/gate_active: gate_active https://devicebasedauth.org/docs/api/errors.html#gate_active
 - dba:error/gate_kind_not_available: gate_kind_not_available https://devicebasedauth.org/docs/api/errors.html#gate_kind_not_available
@@ -1611,12 +1622,12 @@ export async function run(ctx) {
 - dba:error/invalid_client: invalid_client https://devicebasedauth.org/docs/api/errors.html#invalid_client
 - dba:error/invalid_client_metadata: invalid_client_metadata https://devicebasedauth.org/docs/api/errors.html#invalid_client_metadata
 - dba:error/invalid_code: invalid_code https://devicebasedauth.org/docs/api/errors.html#invalid_code
-- dba:error/invalid_confirm: invalid_confirm https://devicebasedauth.org/docs/api/errors.html#invalid_confirm
-- dba:error/invalid_days: invalid_days https://devicebasedauth.org/docs/api/errors.html#invalid_days
-- dba:error/invalid_deposit: invalid_deposit https://devicebasedauth.org/docs/api/errors.html#invalid_deposit
-- dba:error/invalid_directory: invalid_directory https://devicebasedauth.org/docs/api/errors.html#invalid_directory
-- dba:error/invalid_email: invalid_email https://devicebasedauth.org/docs/api/errors.html#invalid_email
-- dba:error/invalid_enrollment: invalid_enrollment https://devicebasedauth.org/docs/api/errors.html#invalid_enrollment
+- dba:error/invalid_confirm: invalid_confirm https://devicebasedauth.org/docs/api/errors-2.html#invalid_confirm
+- dba:error/invalid_days: invalid_days https://devicebasedauth.org/docs/api/errors-2.html#invalid_days
+- dba:error/invalid_deposit: invalid_deposit https://devicebasedauth.org/docs/api/errors-2.html#invalid_deposit
+- dba:error/invalid_directory: invalid_directory https://devicebasedauth.org/docs/api/errors-2.html#invalid_directory
+- dba:error/invalid_email: invalid_email https://devicebasedauth.org/docs/api/errors-2.html#invalid_email
+- dba:error/invalid_enrollment: invalid_enrollment https://devicebasedauth.org/docs/api/errors-2.html#invalid_enrollment
 - dba:error/invalid_enrollment_token: invalid_enrollment_token https://devicebasedauth.org/docs/api/errors-2.html#invalid_enrollment_token
 - dba:error/invalid_environment: invalid_environment https://devicebasedauth.org/docs/api/errors-2.html#invalid_environment
 - dba:error/invalid_event: invalid_event https://devicebasedauth.org/docs/api/errors-2.html#invalid_event
@@ -1725,12 +1736,12 @@ export async function run(ctx) {
 - dba:error/microsoft_watch_gone: microsoft_watch_gone https://devicebasedauth.org/docs/api/errors-2.html#microsoft_watch_gone
 - dba:error/model_not_granted: model_not_granted https://devicebasedauth.org/docs/api/errors-2.html#model_not_granted
 - dba:error/model_not_offered: model_not_offered https://devicebasedauth.org/docs/api/errors-2.html#model_not_offered
-- dba:error/moderation_unavailable: moderation_unavailable https://devicebasedauth.org/docs/api/errors-2.html#moderation_unavailable
-- dba:error/namespace_taken: namespace_taken https://devicebasedauth.org/docs/api/errors-2.html#namespace_taken
-- dba:error/no_confirmation: no_confirmation https://devicebasedauth.org/docs/api/errors-2.html#no_confirmation
-- dba:error/no_grants: no_grants https://devicebasedauth.org/docs/api/errors-2.html#no_grants
-- dba:error/no_other_way_in: no_other_way_in https://devicebasedauth.org/docs/api/errors-2.html#no_other_way_in
-- dba:error/no_payer: no_payer https://devicebasedauth.org/docs/api/errors-2.html#no_payer
+- dba:error/moderation_unavailable: moderation_unavailable https://devicebasedauth.org/docs/api/errors-3.html#moderation_unavailable
+- dba:error/namespace_taken: namespace_taken https://devicebasedauth.org/docs/api/errors-3.html#namespace_taken
+- dba:error/no_confirmation: no_confirmation https://devicebasedauth.org/docs/api/errors-3.html#no_confirmation
+- dba:error/no_grants: no_grants https://devicebasedauth.org/docs/api/errors-3.html#no_grants
+- dba:error/no_other_way_in: no_other_way_in https://devicebasedauth.org/docs/api/errors-3.html#no_other_way_in
+- dba:error/no_payer: no_payer https://devicebasedauth.org/docs/api/errors-3.html#no_payer
 - dba:error/no_recovery_gate: no_recovery_gate https://devicebasedauth.org/docs/api/errors-3.html#no_recovery_gate
 - dba:error/no_reverify_gate: no_reverify_gate https://devicebasedauth.org/docs/api/errors-3.html#no_reverify_gate
 - dba:error/no_webhook: no_webhook https://devicebasedauth.org/docs/api/errors-3.html#no_webhook
@@ -1819,6 +1830,7 @@ export async function run(ctx) {
 - dba:error/too_many_tasks: too_many_tasks https://devicebasedauth.org/docs/api/errors-3.html#too_many_tasks
 - dba:error/too_many_tokens: too_many_tokens https://devicebasedauth.org/docs/api/errors-3.html#too_many_tokens
 - dba:error/too_much_media: too_much_media https://devicebasedauth.org/docs/api/errors-3.html#too_much_media
+- dba:error/tool_not_allowed_linked_billing: tool_not_allowed_linked_billing https://devicebasedauth.org/docs/api/errors-3.html#tool_not_allowed_linked_billing
 - dba:error/tools_not_allowed: tools_not_allowed https://devicebasedauth.org/docs/api/errors-3.html#tools_not_allowed
 - dba:error/tools_not_granted: tools_not_granted https://devicebasedauth.org/docs/api/errors-3.html#tools_not_granted
 - dba:error/unknown_address_list: unknown_address_list https://devicebasedauth.org/docs/api/errors-3.html#unknown_address_list
@@ -1835,9 +1847,10 @@ export async function run(ctx) {
 - dba:error/untrusted_issuer: untrusted_issuer https://devicebasedauth.org/docs/api/errors-3.html#untrusted_issuer
 - dba:error/upstream_error: upstream_error https://devicebasedauth.org/docs/api/errors-3.html#upstream_error
 - dba:error/use_dpop_nonce: use_dpop_nonce https://devicebasedauth.org/docs/api/errors-3.html#use_dpop_nonce
-- dba:error/workload_issuer_unconfigured: workload_issuer_unconfigured https://devicebasedauth.org/docs/api/errors-3.html#workload_issuer_unconfigured
-- dba:error/wrong_audience: wrong_audience https://devicebasedauth.org/docs/api/errors-3.html#wrong_audience
-- dba:error/wrong_number: wrong_number https://devicebasedauth.org/docs/api/errors-3.html#wrong_number
+- dba:error/workload_issuer_unconfigured: workload_issuer_unconfigured https://devicebasedauth.org/docs/api/errors-4.html#workload_issuer_unconfigured
+- dba:error/wrong_audience: wrong_audience https://devicebasedauth.org/docs/api/errors-4.html#wrong_audience
+- dba:error/wrong_number: wrong_number https://devicebasedauth.org/docs/api/errors-4.html#wrong_number
+- dba:error/zdr_requires_link: zdr_requires_link https://devicebasedauth.org/docs/api/errors-4.html#zdr_requires_link
 
 ### Prices
 

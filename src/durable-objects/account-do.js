@@ -23,6 +23,7 @@ import { AccountCompaction } from './account/compaction.js';
 import { AccountEmail, SECURITY_EMAIL_LEVELS } from './account/email.js';
 import { AccountAddressLists } from './account/address-lists.js';
 import { AccountLinks } from './account/links.js';
+import { AccountClaudeLinked } from './account/claude-linked.js';
 import { AccountOperatorPayer } from './account/operator-payer.js';
 import { AccountLinkEvents } from './account/link-events.js';
 import { AccountTrustPolicies } from './account/trust-policies.js';
@@ -50,8 +51,9 @@ const DECISION_RETENTION_MS = 90 * 86400000;
  * loop stops after max_renewals_per_credential_per_month (null: no cap). security_email chooses
  * which security emails the owner gets (account/email.js): all, sensitive events only, or none.
  */
-export const SETTINGS_DEFAULTS = Object.freeze({ max_issues_per_day: 500, max_renewals_per_credential_per_month: null, security_email: 'all' });
+export const SETTINGS_DEFAULTS = Object.freeze({ max_issues_per_day: 500, max_renewals_per_credential_per_month: null, security_email: 'all', require_zdr: false });
 export const SETTINGS_CHOICES = Object.freeze({ security_email: SECURITY_EMAIL_LEVELS });
+export const SETTINGS_BOOLEANS = Object.freeze(['require_zdr']);
 export const SETTINGS_LIMITS = Object.freeze({ max_issues_per_day: [1, 100000], max_renewals_per_credential_per_month: [1, 100000] });
 
 /**
@@ -253,6 +255,7 @@ export class AccountDO {
     const consentAt = await this.deliverConsent(now);
     const appBudgetsAt = await this.checkAppBudgets(now);
     const linksAt = await this.probeDueLinks(now);
+    const linkedBillingAt = await this.checkDueLinkedBilling(now);
     const linkEventsAt = await this.deliverLinkEvents(now);
     const holdsAt = await this.settleDueHolds(now);
     let more = false;
@@ -264,7 +267,7 @@ export class AccountDO {
     // is set for the first one still live, so none outlives it for long on an account that has
     // nothing else to do.
     let shortLived = null;
-    for (const prefix of ['gatereq:', 'code:', 'dashsess:', 'emailrec:', 'wljti:', 'jagjti:', 'mcpsub:', 'mcptask:']) for (const [key, value] of await this.storage.list({ prefix })) {
+    for (const prefix of ['gatereq:', 'code:', 'dashsess:', 'emailrec:', 'wljti:', 'jagjti:', 'mcpsub:', 'mcptask:', 'clinkstate:']) for (const [key, value] of await this.storage.list({ prefix })) {
       const until = prefix === 'gatereq:' ? requestUntil(value) : prefix === 'dashsess:' || prefix === 'emailrec:' ? value.until : value.expires_at;
       if (until <= now) await this.storage.delete(key);
       else shortLived = Math.min(shortLived ?? Infinity, until);
@@ -278,7 +281,7 @@ export class AccountDO {
     more = usage.size === 1000;
     const hasWork = (await this.storage.list({ prefix: 'decision:', limit: 1 })).size || (await this.storage.list({ prefix: 'outbox:', limit: 1 })).size;
     // The outbox's retry time wins over the daily pruning pass.
-    const next = [hasWork || more ? now + (more ? 60000 : 86400000) : null, outboxAt, compactAt, mailAt, shortLived === null ? null : Math.max(shortLived, now + 60000), pollAt, listsAt, joinedAt, joinedAlertsAt, eventsAt, consentAt, appBudgetsAt, linksAt, linkEventsAt, holdsAt].filter(t => t !== null);
+    const next = [hasWork || more ? now + (more ? 60000 : 86400000) : null, outboxAt, compactAt, mailAt, shortLived === null ? null : Math.max(shortLived, now + 60000), pollAt, listsAt, joinedAt, joinedAlertsAt, eventsAt, consentAt, appBudgetsAt, linksAt, linkedBillingAt, linkEventsAt, holdsAt].filter(t => t !== null);
     // Other requests may queue work while an alarm awaits the network. Preserve their earlier
     // wake-up atomically, rather than overwriting it with this alarm's older work snapshot.
     if (next.length) await this.tx(tx => this.scheduleWake(tx, Math.min(...next)));
@@ -290,7 +293,7 @@ export class AccountDO {
  * `this` bound to the AccountDO, as when they were written in one class: they are copied onto its
  * prototype so op_* dispatch, the alarm and tests find them on the object itself.
  */
-const OPERATION_GROUPS = [AccountAppBudgets, AccountJoined, AccountJoinedEvents, AccountKeys, AccountLeakedKeys, AccountCredentials, AccountNotices, AccountAuthorize, AccountGates, AccountGateDelivery, AccountSignIn, AccountReverify, AccountRecovery, AccountEmailAddress, AccountClerkLink, AccountCompaction, AccountEmail, AccountAddressLists, AccountLinks, AccountOperatorPayer, AccountLinkEvents, AccountTrustPolicies, AccountConnectors, AccountGateway, AccountMcpEvents, AccountMcpTasks, AccountOAuthClients, AccountIdentities, AccountMemberships, AccountIdentitySignals, AccountAssertionIssuers, AccountGroupInvites, AccountProviderInstalls];
+const OPERATION_GROUPS = [AccountAppBudgets, AccountJoined, AccountJoinedEvents, AccountKeys, AccountLeakedKeys, AccountCredentials, AccountNotices, AccountAuthorize, AccountGates, AccountGateDelivery, AccountSignIn, AccountReverify, AccountRecovery, AccountEmailAddress, AccountClerkLink, AccountCompaction, AccountEmail, AccountAddressLists, AccountLinks, AccountClaudeLinked, AccountOperatorPayer, AccountLinkEvents, AccountTrustPolicies, AccountConnectors, AccountGateway, AccountMcpEvents, AccountMcpTasks, AccountOAuthClients, AccountIdentities, AccountMemberships, AccountIdentitySignals, AccountAssertionIssuers, AccountGroupInvites, AccountProviderInstalls];
 for (const group of OPERATION_GROUPS) {
   for (const [name, descriptor] of Object.entries(Object.getOwnPropertyDescriptors(group.prototype))) {
     if (name === 'constructor') continue;

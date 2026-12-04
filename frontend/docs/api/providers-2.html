@@ -18,7 +18,62 @@
 <h1>Provider links and brokers (2 of 2)</h1>
 <p class="lead">Vendor links, the model brokers, the gateway, agent keys and provenance.</p>
 <p>Parts: <a href="providers.html">1</a> <strong>2</strong></p>
-<nav class="docs-toc" aria-label="Operations"><ul><li><a href="#get_api_v1_claude_sessions_id_events"><code>GET /api/v1/claude/sessions/{id}/events</code></a></li><li><a href="#post_api_v1_provenance"><code>POST /api/v1/provenance</code></a></li></ul></nav>
+<nav class="docs-toc" aria-label="Operations"><ul><li><a href="#get_api_v1_claude_usage"><code>GET /api/v1/claude/usage</code></a></li><li><a href="#get_api_v1_azure_usage"><code>GET /api/v1/azure/usage</code></a></li><li><a href="#post_api_v1_claude_sessions"><code>POST /api/v1/claude/sessions</code></a></li><li><a href="#get_api_v1_claude_sessions_id"><code>GET /api/v1/claude/sessions/{id}</code></a></li><li><a href="#get_api_v1_claude_sessions_id_events"><code>GET /api/v1/claude/sessions/{id}/events</code></a></li><li><a href="#post_api_v1_provenance"><code>POST /api/v1/provenance</code></a></li></ul></nav>
+<section class="docs-op" id="get_api_v1_claude_usage" data-op="dba:op/get_api_v1_claude_usage">
+<h2><span class="docs-method docs-method-get">GET</span> <code>/api/v1/claude/usage</code></h2>
+<p>Read Anthropic organization usage (?report=messages, default) or cost (?report=cost) through a live Anthropic link allowing the usage operation (VX10 spend rows). Query: starting_at (ISO UTC), ending_at?, bucket_width?, group_by?, limit? (1–31), page?, link?. Needs links:read; charges broker_fee (D37).</p>
+<p>Requires scope <code>links:read</code> (API key), a signed-in session, or a device credential with <code>dba:links:read</code>.</p>
+<dl class="docs-facts"><dt>Access</dt><dd>Scope links:read (API key), a session, or a device credential with dba:links:read.</dd><dt>Price</dt><dd><a href="/docs/api/prices.html#broker_fee">20 µ$</a> (<code>broker_fee</code>); <code>?dry_run=1</code> quotes it free</dd><dt>ID</dt><dd><code>get_api_v1_claude_usage</code></dd></dl>
+<h3>Parameters</h3><table><thead><tr><th>Name</th><th>In</th><th>Required</th><th>Description</th></tr></thead><tbody>
+<tr><td><code>dry_run</code></td><td>query</td><td>no</td><td>1: only quote the price (the operation&#39;s x-billable op) and, for callers with account:read, the balance and whether it suffices. Nothing else happens.</td></tr>
+</tbody></table>
+<h3>Errors</h3>
+<p>HTTP 401, 402, default, each with a JSON body <code>{ error, code }</code>.</p>
+<h3>Examples using this</h3>
+<p class="muted">None yet.</p>
+<p><a class="button secondary small" href="/tools/explorer.html#GET/api/v1/claude/usage">Try it</a></p>
+</section>
+<section class="docs-op" id="get_api_v1_azure_usage" data-op="dba:op/get_api_v1_azure_usage">
+<h2><span class="docs-method docs-method-get">GET</span> <code>/api/v1/azure/usage</code></h2>
+<p>Read Azure Cost Management actual cost (MonthToDate default, or Custom starting_at/ending_at) through a live Azure link with the management operation and subscription_id (VX10 spend rows, MS11 §16.3; needs Cost Management Reader). Query: starting_at?, ending_at?, granularity? (None|Daily), group_by? (up to 2), scope? (foundry|subscription), link?. Needs links:read; charges broker_fee (D37).</p>
+<p>Requires scope <code>links:read</code> (API key), a signed-in session, or a device credential with <code>dba:links:read</code>.</p>
+<dl class="docs-facts"><dt>Access</dt><dd>Scope links:read (API key), a session, or a device credential with dba:links:read.</dd><dt>Price</dt><dd><a href="/docs/api/prices.html#broker_fee">20 µ$</a> (<code>broker_fee</code>); <code>?dry_run=1</code> quotes it free</dd><dt>ID</dt><dd><code>get_api_v1_azure_usage</code></dd></dl>
+<h3>Parameters</h3><table><thead><tr><th>Name</th><th>In</th><th>Required</th><th>Description</th></tr></thead><tbody>
+<tr><td><code>dry_run</code></td><td>query</td><td>no</td><td>1: only quote the price (the operation&#39;s x-billable op) and, for callers with account:read, the balance and whether it suffices. Nothing else happens.</td></tr>
+</tbody></table>
+<h3>Errors</h3>
+<p>HTTP 401, 402, default, each with a JSON body <code>{ error, code }</code>.</p>
+<h3>Examples using this</h3>
+<p class="muted">None yet.</p>
+<p><a class="button secondary small" href="/tools/explorer.html#GET/api/v1/azure/usage">Try it</a></p>
+</section>
+<section class="docs-op" id="post_api_v1_claude_sessions" data-op="dba:op/post_api_v1_claude_sessions">
+<h2><span class="docs-method docs-method-post">POST</span> <code>/api/v1/claude/sessions</code></h2>
+<p>Start a Claude Managed Agents session (VX10) through an Anthropic link with the agents operation: { agent, environment_id, title?, initial_events?, budget?, metadata?, link? }. Overrides, vault_ids and resources are refused. Device grants name claude-agents/agent_… and enforce spend/payers/links. Remembered 30 days; charges broker_fee (D37).</p>
+<dl class="docs-facts"><dt>Access</dt><dd>Any sign-in: session, API key or device credential.</dd><dt>Price</dt><dd><a href="/docs/api/prices.html#broker_fee">20 µ$</a> (<code>broker_fee</code>); <code>?dry_run=1</code> quotes it free</dd><dt>ID</dt><dd><code>post_api_v1_claude_sessions</code></dd></dl>
+<h3>Parameters</h3><table><thead><tr><th>Name</th><th>In</th><th>Required</th><th>Description</th></tr></thead><tbody>
+<tr><td><code>dry_run</code></td><td>query</td><td>no</td><td>1: only quote the price (the operation&#39;s x-billable op) and, for callers with account:read, the balance and whether it suffices. Nothing else happens.</td></tr>
+</tbody></table>
+<h3>Errors</h3>
+<p>HTTP 401, 402, default, each with a JSON body <code>{ error, code }</code>.</p>
+<h3>Examples using this</h3>
+<p class="muted">None yet.</p>
+<p><a class="button secondary small" href="/tools/explorer.html#POST/api/v1/claude/sessions">Try it</a></p>
+</section>
+<section class="docs-op" id="get_api_v1_claude_sessions_id" data-op="dba:op/get_api_v1_claude_sessions_id">
+<h2><span class="docs-method docs-method-get">GET</span> <code>/api/v1/claude/sessions/{id}</code></h2>
+<p>Read a Managed Agents session started through the broker in the last 30 days (VX10), using the original link and agent grant. Charges broker_fee (D37).</p>
+<dl class="docs-facts"><dt>Access</dt><dd>Any sign-in: session, API key or device credential.</dd><dt>Price</dt><dd><a href="/docs/api/prices.html#broker_fee">20 µ$</a> (<code>broker_fee</code>); <code>?dry_run=1</code> quotes it free</dd><dt>ID</dt><dd><code>get_api_v1_claude_sessions_id</code></dd></dl>
+<h3>Parameters</h3><table><thead><tr><th>Name</th><th>In</th><th>Required</th><th>Description</th></tr></thead><tbody>
+<tr><td><code>id</code></td><td>path</td><td>yes</td><td>string</td></tr>
+<tr><td><code>dry_run</code></td><td>query</td><td>no</td><td>1: only quote the price (the operation&#39;s x-billable op) and, for callers with account:read, the balance and whether it suffices. Nothing else happens.</td></tr>
+</tbody></table>
+<h3>Errors</h3>
+<p>HTTP 401, 402, default, each with a JSON body <code>{ error, code }</code>.</p>
+<h3>Examples using this</h3>
+<p class="muted">None yet.</p>
+<p><a class="button secondary small" href="/tools/explorer.html#GET/api/v1/claude/sessions/{id}">Try it</a></p>
+</section>
 <section class="docs-op" id="get_api_v1_claude_sessions_id_events" data-op="dba:op/get_api_v1_claude_sessions_id_events">
 <h2><span class="docs-method docs-method-get">GET</span> <code>/api/v1/claude/sessions/{id}/events</code></h2>
 <p>List events of a Managed Agents session started through the broker in the last 30 days (VX10): ?limit=1–1000, ?page=&lt;token&gt;. Uses the original link and agent grant. Charges broker_fee (D37).</p>
@@ -28,7 +83,7 @@
 <tr><td><code>dry_run</code></td><td>query</td><td>no</td><td>1: only quote the price (the operation&#39;s x-billable op) and, for callers with account:read, the balance and whether it suffices. Nothing else happens.</td></tr>
 </tbody></table>
 <h3>Errors</h3>
-<p>HTTP 400, 401, 402, 403, 404, 409, 429, 503, each with a JSON body <code>{ error, code }</code>.</p>
+<p>HTTP 401, 402, default, each with a JSON body <code>{ error, code }</code>.</p>
 <h3>Examples using this</h3>
 <p class="muted">None yet.</p>
 <p><a class="button secondary small" href="/tools/explorer.html#GET/api/v1/claude/sessions/{id}/events">Try it</a></p>
@@ -41,7 +96,7 @@
 <tr><td><code>dry_run</code></td><td>query</td><td>no</td><td>1: only quote the price (the operation&#39;s x-billable op) and, for callers with account:read, the balance and whether it suffices. Nothing else happens.</td></tr>
 </tbody></table>
 <h3>Errors</h3>
-<p>HTTP 400, 401, 402, 403, 404, 409, 429, 503, each with a JSON body <code>{ error, code }</code>.</p>
+<p>HTTP 401, 402, default, each with a JSON body <code>{ error, code }</code>.</p>
 <h3>Examples using this</h3>
 <p class="muted">None yet.</p>
 <p><a class="button secondary small" href="/tools/explorer.html#POST/api/v1/provenance">Try it</a></p>

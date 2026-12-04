@@ -19,14 +19,16 @@ function settingsForm(settings) {
     h('div', { class: 'row' },
       h('label', {}, 'Credentials issued per day (UTC)', h('input', { name: 'issues', type: 'number', min: 1, max: 100000, step: 1, required: true, value: String(settings.max_issues_per_day) })),
       h('label', {}, 'Renewals per credential per month', h('span', { class: 'hint' }, ' — empty for no cap'), h('input', { name: 'renewals', type: 'number', min: 1, max: 100000, step: 1, value: cap === null ? '' : String(cap) }))),
+    h('label', { class: 'row' }, h('input', { type: 'checkbox', name: 'require_zdr', checked: Boolean(settings.require_zdr) }), 'Require ZDR/HIPAA (refuse Claude Linked billing; require my own Anthropic workload link)'),
     h('div', { class: 'actions' }, h('button', { type: 'submit' }, 'Save limits')));
   const out = h('div', {});
   form.addEventListener('submit', event => {
     event.preventDefault();
     busy(form, async () => {
       const renewals = field(form, 'renewals');
+      const require_zdr = Boolean(form.querySelector('input[name="require_zdr"]')?.checked);
       try {
-        await api('/api/v1/account/settings', { method: 'PATCH', body: { max_issues_per_day: Number(field(form, 'issues')), max_renewals_per_credential_per_month: renewals === '' ? null : Number(renewals) } });
+        await api('/api/v1/account/settings', { method: 'PATCH', body: { max_issues_per_day: Number(field(form, 'issues')), max_renewals_per_credential_per_month: renewals === '' ? null : Number(renewals), require_zdr } });
         replace(out, notice('success', 'Saved.'));
       } catch (error) { replace(out, errorBox(error)); }
     });

@@ -14,8 +14,8 @@
 import { assert } from '../utils/errors.js';
 import { extractRequestedTools } from './broker-tools.js';
 
-/** Payers a call may name (`linked`, Anthropic Linked billing, is not built yet). */
-export const PAYERS = ['link', 'balance'];
+/** Payers a call may name (STATUS B17 VX10, B13 AN7). */
+export const PAYERS = ['linked', 'link', 'balance'];
 /** Grant action for every broker call: `dba:models:invoke`, its resource `<family>/<model>`. */
 export const BROKER_SCOPE = 'models:invoke';
 /** The largest `max_tokens` (or equivalent) a call may ask for. */
@@ -209,6 +209,8 @@ export function cleanBrokerRequest(family, input) {
   assert(link === undefined || (typeof link === 'string' && LINK_ID.test(link)), 'invalid_link', 'link must be a link id (lnk_…)');
   assert(payer === undefined || PAYERS.includes(payer), 'invalid_payer', `payer must be one of ${PAYERS.join(', ')}`);
   assert(!(payer === 'balance' && link !== undefined), 'invalid_payer', 'An operator-paid call (payer balance) names no link');
+  assert(!(payer === 'linked' && link !== undefined), 'invalid_payer', 'A Linked billing call (payer linked) names no link');
+  assert(!(payer === 'linked' && family !== 'claude'), 'invalid_payer', 'Linked billing (payer linked) is only available for Claude Messages calls');
   return { model: body.model, link, payer, body, tools };
 }
 

@@ -7,6 +7,10 @@ import { evaluateGrants, toolAllowedByGrant } from '../../packages/verify/src/in
 import { BROKER_MAX_BODY, BROKER_SCOPE, FAMILIES, PAYERS, RESPONSE_ID, brokerResource, cleanBrokerRequest, vendorError, vendorUserId } from '../services/broker.js';
 import { screenOperatorCall } from '../services/operator-moderation.js';
 import { meterStream, operatorBody, operatorCharge, operatorCheck, operatorHold, operatorPromptTokens, operatorToken, usageOfJson } from '../services/broker-operator.js';
+import {
+  checkLinkedBillingConnection, classifyLinkedBillingError,
+  linkedBillingBody, linkedBillingHeaders, linkedBillingOffered
+} from '../services/claude-linked-billing.js';
 import { isServerTool, parseAllowedServerTools } from '../services/broker-tools.js';
 
 const VENDOR_TIMEOUT_MS = 10 * 60_000;
@@ -53,7 +57,10 @@ export function requireModelGrant(auth, family, model, maxOutputTokens, link, to
   }
   if (usable.length) {
     usable = usable.filter(grant => grantAllowsPayer(grant, payer));
-    assert(usable.length, 'payer_not_granted', payer === 'balance' ? 'None of this credential\'s matching grants list balance in limits.payers, so it may not make operator-paid calls' : 'None of this credential\'s matching grants allow paying through a provider link (limits.payers)', 403, { payer });
+    assert(usable.length, 'payer_not_granted',
+      payer === 'balance' ? 'None of this credential\'s matching grants list balance in limits.payers, so it may not make operator-paid calls'
+        : payer === 'linked' ? 'None of this credential\'s matching grants list linked in limits.payers, so it may not use Claude Linked billing'
+          : 'None of this credential\'s matching grants allow paying through a provider link (limits.payers)', 403, { payer });
   }
   if (usable.length && link !== undefined) {
     usable = usable.filter(grant => grant.limits?.links === undefined || grant.limits.links.includes(link));
@@ -109,11 +116,16 @@ export async function brokerCall(route, request, env, auth) {
   try { input = JSON.parse(text); } catch { assert(false, 'invalid_json', 'The body is not valid JSON'); }
   const call = cleanBrokerRequest(family, input);
   const order = call.payer ? [call.payer] : call.link !== undefined ? ['link'] : grantedPayerOrder(auth, family, call.model);
+  const explicit = Boolean(call.payer);
   for (const [i, payer] of order.entries()) {
-    try { return payer === 'balance' ? await operatorCall(family, call, request, env, auth) : await linkCall(family, call, request, env, auth); }
-    catch (error) {
-      // A grant's limits.payers is an order of preference: with no live link to pay, the next
-      // listed payer is tried (never a payer the grant does not list, so never a silent balance).
+    try {
+      if (payer === 'balance') return await operatorCall(family, call, request, env, auth);
+      if (payer === 'linked') return await linkedCall(family, call, request, env, auth, { explicit, hasFallback: i < order.length - 1 });
+      return await linkCall(family, call, request, env, auth);
+    } catch (error) {
+      // A grant's limits.payers is an order of preference: with no live link/linked connection to
+      // pay, the next listed payer is tried (never a payer the grant does not list, so never a
+      // silent balance).
       if (!(error instanceof ApiError) || error.code !== 'no_payer' || i === order.length - 1) throw error;
     }
   }
@@ -130,6 +142,73 @@ function grantedPayerOrder(auth, family, model) {
   const listed = deviceGrants(auth, `dba:${BROKER_SCOPE}`, brokerResource(family, model)).find(g => Array.isArray(g.limits?.payers))?.limits.payers;
   const order = (listed ?? ['link']).filter(p => PAYERS.includes(p));
   return order.length ? order : ['link'];
+}
+
+/** A Claude Messages call billed through the account's Linked billing connection (AN7, flag anthropic_linked_billing). */
+async function linkedCall(family, { model, body, tools }, request, env, auth, { explicit, hasFallback }) {
+  if (family !== 'claude') {
+    if (hasFallback && !explicit) assert(false, 'no_payer', 'Linked billing only serves Claude Messages calls', 402, { payers_tried: ['linked'] });
+    assert(false, 'invalid_payer', 'Linked billing (payer linked) is only available for Claude Messages calls');
+  }
+  // AN7 §11.1: billable code execution cannot be billed through Linked billing.
+  assert(!tools.includes('code_execution'), 'tool_not_allowed_linked_billing', 'Billable code execution cannot be billed through Claude Linked billing; use an Anthropic workload link or balance instead', 400);
+  const allowedServerTools = parseAllowedServerTools(request);
+  const cap = requireModelGrant(auth, family, model, FAMILIES[family].maxTokens(body), undefined, tools, allowedServerTools, 'linked');
+  if (!linkedBillingOffered(env)) {
+    if (hasFallback && !explicit) assert(false, 'no_payer', 'Claude Linked billing is not enabled on this server', 402, { payers_tried: ['linked'] });
+    assert(false, 'payer_not_available', 'Claude Linked billing is not enabled on this server (flag anthropic_linked_billing)', 409, { payer: 'linked' });
+  }
+  let paid;
+  try {
+    paid = await rpc(env.ACCOUNTS, auth.account, 'claude-linked-charge', { price: price('broker_fee'), ...(cap ? { credential_cap: cap } : {}) });
+  } catch (error) {
+    // When limits.payers falls through (e.g. ["linked", "link"]) and the account requires ZDR/HIPAA,
+    // let the next listed payer (an Anthropic workload link) handle it; explicit payer: "linked" refuses 409.
+    if (error instanceof ApiError && error.code === 'zdr_requires_link' && hasFallback && !explicit) {
+      assert(false, 'no_payer', error.message, 402, { payers_tried: ['linked'], reason: 'zdr_requires_link' });
+    }
+    throw error;
+  }
+  if (paid.needs_recheck) {
+    // AN7 §11.1: re-check connection health before the first call after a refusal.
+    const checked = await checkLinkedBillingConnection(env, { userProfileId: paid.user_profile_id, connectionId: paid.connection_id });
+    if (checked.ok) {
+      await rpc(env.ACCOUNTS, auth.account, 'claude-linked-result', { status: 'live' });
+      paid = await rpc(env.ACCOUNTS, auth.account, 'claude-linked-charge', { price: price('broker_fee'), ...(cap ? { credential_cap: cap } : {}) });
+    } else {
+      if (!checked.transient) {
+        await rpc(env.ACCOUNTS, auth.account, 'claude-linked-result', { status: 'needs_attention', code: checked.code, message: checked.message, event_kind: 'link_failed' }).catch(() => null);
+      }
+      assert(false, 'no_payer', checked.message || 'Claude Linked billing needs attention; reconnect your Claude organization on the Sites page', 402, { payers_tried: ['linked'], reason: checked.code });
+    }
+  }
+  const operator = await operatorToken(env, 'claude');
+  let response;
+  try {
+    response = await vendorFetch(env)('https://api.anthropic.com/v1/messages', {
+      method: 'POST', redirect: 'manual', signal: AbortSignal.timeout(VENDOR_TIMEOUT_MS),
+      headers: linkedBillingHeaders(operator.access_token, paid.user_profile_id, request),
+      body: JSON.stringify(linkedBillingBody(body))
+    });
+  } catch {
+    assert(false, 'anthropic_unreachable', 'anthropic could not be reached', 502);
+  }
+  const dba = { 'DBA-Payer': 'linked', 'DBA-Linked-Billing': paid.connection_id, 'DBA-Cost-Microdollars': String(paid.cost_microdollars), 'Cache-Control': 'no-store' };
+  if (response.status === 429 && response.headers.has('Retry-After')) dba['Retry-After'] = response.headers.get('Retry-After');
+  if (!response.ok) {
+    const raw = (await response.text()).slice(0, 8192);
+    const classified = classifyLinkedBillingError(response.status, raw);
+    if (classified) {
+      const updated = await rpc(env.ACCOUNTS, auth.account, 'claude-linked-result', { status: 'needs_attention', code: classified.code, message: classified.message, event_kind: classified.event_kind }).catch(() => null);
+      if (updated?.event_cost_microdollars) {
+        dba['DBA-Cost-Microdollars'] = String(paid.cost_microdollars + updated.event_cost_microdollars);
+        dba['DBA-Event-Cost-Microdollars'] = String(updated.event_cost_microdollars);
+      }
+    }
+    const error = vendorError('anthropic', response.status, raw);
+    return new Response(JSON.stringify(error.body), { status: error.status, headers: { ...dba, 'Content-Type': 'application/json' } });
+  }
+  return new Response(response.body, { status: response.status, headers: { ...dba, 'Content-Type': response.headers.get('Content-Type') || 'application/json' } });
 }
 
 /** A call paid through one of the account's provider links (wave 1). */

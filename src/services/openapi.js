@@ -24,7 +24,7 @@ const BODIES = {
   authorize: { type: 'object', required: ['credential', 'audience', 'action'], properties: { credential: jws, proof: { ...jws, description: 'The DPoP proof the device sent you (required for device credentials).' }, request: { type: 'object', properties: { method: { type: 'string' }, url: { type: 'string' } } }, audience: { type: 'string' }, action: { type: 'string' }, resource: { type: 'string' }, context: { type: 'object', properties: { network: { type: 'object', properties: { country: { type: 'string' }, region: { type: 'string' }, lat: { type: 'number' }, lon: { type: 'number' }, ip: { type: 'string' } } } } } } },
   inspect: { type: 'object', required: ['credential'], properties: { credential: jws, audience: { type: 'string' }, check: { type: 'object', properties: { action: { type: 'string' }, resource: { type: 'string' }, now: { type: 'integer' }, location: { type: 'object' }, online: { type: 'boolean' } } } } },
   'revoke-all': { type: 'object', required: ['confirm'], properties: { confirm: { const: 'revoke-all' }, audience: { type: 'string' }, reason: { type: 'string' } } },
-  'account-settings': { type: 'object', properties: { max_issues_per_day: { type: 'integer', minimum: 1, maximum: 100000 }, max_renewals_per_credential_per_month: { type: ['integer', 'null'], minimum: 1, maximum: 100000 }, security_email: { type: 'string', enum: ['off', 'sensitive', 'all'] } } },
+  'account-settings': { type: 'object', properties: { max_issues_per_day: { type: 'integer', minimum: 1, maximum: 100000 }, max_renewals_per_credential_per_month: { type: ['integer', 'null'], minimum: 1, maximum: 100000 }, security_email: { type: 'string', enum: ['off', 'sensitive', 'all'] }, require_zdr: { type: 'boolean', description: 'When true, refuses Claude Linked billing so Claude calls stay in your own Anthropic organization via a workload link.' } } },
   'push-subscriptions': { type: 'object', required: ['subscription'], properties: { name: { type: 'string', maxLength: 64 }, subscription: { type: 'object', required: ['endpoint', 'keys'], description: 'PushSubscription.toJSON() from the browser.', properties: { endpoint: { type: 'string', format: 'uri' }, keys: { type: 'object', required: ['p256dh', 'auth'], properties: { p256dh: { type: 'string' }, auth: { type: 'string' } } } } } } },
   keys: { type: 'object', required: ['scopes'], properties: { name: { type: 'string' }, scopes: { type: 'array', items: { type: 'string' } } } },
   checkout: { type: 'object', required: ['credit_cents'], properties: { credit_cents: { type: 'integer', minimum: 500, maximum: 100000 } } },
@@ -49,13 +49,14 @@ const SECURITY = {
 };
 
 const ERROR_RESPONSES = {
-  400: { description: 'Invalid request', content: { 'application/json': { schema: { $ref: '#/components/schemas/Error' } } } },
-  401: { description: 'Missing or invalid credential' }, 402: { description: 'Insufficient balance' }, 403: { description: 'Not allowed' }, 404: { description: 'Not found' }, 409: { description: 'Conflict (already decided, superseded)' }, 429: { description: 'Rate limited' }, 503: { description: 'Cost-safety brake or dependency unavailable' }
+  401: { description: 'Missing or invalid credential', content: { 'application/json': { schema: { $ref: '#/components/schemas/Error' } } } },
+  402: { description: 'Insufficient balance or spending limit reached', content: { 'application/json': { schema: { $ref: '#/components/schemas/Error' } } } },
+  Error: { description: 'Error (400 invalid request, 403 not allowed, 404 not found, 409 conflict, 429 rate limited, 503 unavailable)', content: { 'application/json': { schema: { $ref: '#/components/schemas/Error' } } } }
 };
 
 const SUCCESS = { description: 'Success. Every JSON response includes cost_microdollars.', content: { 'application/json': { schema: { type: 'object', properties: { cost_microdollars: money } } } } };
 
-const BROKER_HANDLERS = new Set(['broker', 'broker-realtime', 'broker-usage', 'broker-azure-usage', 'broker-follow-up', 'broker-session-create', 'broker-session-read', 'openai-moderation']);
+const BROKER_HANDLERS = new Set(['broker', 'claude-linked-billing', 'broker-realtime', 'broker-usage', 'broker-azure-usage', 'broker-follow-up', 'broker-session-create', 'broker-session-read', 'openai-moderation']);
 
 function routeSummary(route) {
   if (route.handler === 'links') return linkSummary(route);
@@ -80,8 +81,9 @@ export function openapi(routes) {
       responses: {
         // The success and error answers are the same everywhere: shared components keep the file small.
         200: { $ref: `#/components/responses/${route.billable ? 'Billed' : 'OK'}` },
-        // Public routes never authenticate, so they never answer 401.
-        ...Object.fromEntries(Object.keys(ERROR_RESPONSES).filter(status => route.access !== PUBLIC || status !== '401').map(status => [status, { $ref: `#/components/responses/E${status}` }]))
+        ...(route.access !== PUBLIC ? { 401: { $ref: '#/components/responses/E401' } } : {}),
+        ...(route.billable ? { 402: { $ref: '#/components/responses/E402' } } : {}),
+        default: { $ref: '#/components/responses/Error' }
       }
     };
     if (route.access !== PUBLIC && !SECURITY[route.access]) operation.description = `Requires scope \`${route.access}\` (API key), a signed-in session, or a device credential with \`dba:${route.access}\`.`;
@@ -113,7 +115,9 @@ export function openapi(routes) {
       responses: {
         OK: SUCCESS,
         Billed: { ...SUCCESS, headers: { 'X-DBA-Cost-Microdollars': { schema: money }, 'X-DBA-Balance-Microdollars': { schema: money, description: 'Remaining balance; only for callers with account:read.' } } },
-        ...Object.fromEntries(Object.entries(ERROR_RESPONSES).map(([status, response]) => [`E${status}`, response]))
+        E401: ERROR_RESPONSES[401],
+        E402: ERROR_RESPONSES[402],
+        Error: ERROR_RESPONSES.Error
       },
       securitySchemes: {
         ApiKey: { type: 'apiKey', in: 'header', name: 'Authorization', description: '"ApiKey dbak_…" — scoped account key.' },

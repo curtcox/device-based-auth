@@ -23,7 +23,7 @@
 <p>Pending step-up approval requests (gate requests the owner gate can answer).</p>
 <dl class="docs-facts"><dt>Access</dt><dd>Dashboard session or the dashboard device only; API keys are refused.</dd><dt>Price</dt><dd>Free</dd><dt>ID</dt><dd><code>get_api_v1_step_ups</code></dd></dl>
 <h3>Errors</h3>
-<p>HTTP 400, 401, 402, 403, 404, 409, 429, 503, each with a JSON body <code>{ error, code }</code>.</p>
+<p>HTTP 401, default, each with a JSON body <code>{ error, code }</code>.</p>
 <h3>Examples using this</h3>
 <p class="muted">None yet.</p>
 <p><a class="button secondary small" href="/tools/explorer.html#GET/api/v1/step-ups">Try it</a></p>
@@ -36,7 +36,7 @@
 <tr><td><code>id</code></td><td>path</td><td>yes</td><td>string</td></tr>
 </tbody></table>
 <h3>Errors</h3>
-<p>HTTP 400, 401, 402, 403, 404, 409, 429, 503, each with a JSON body <code>{ error, code }</code>.</p>
+<p>HTTP 401, default, each with a JSON body <code>{ error, code }</code>.</p>
 <h3>Examples using this</h3>
 <p class="muted">None yet.</p>
 <p><a class="button secondary small" href="/tools/explorer.html#POST/api/v1/step-ups/{id}/approve">Try it</a></p>
@@ -49,7 +49,7 @@
 <tr><td><code>id</code></td><td>path</td><td>yes</td><td>string</td></tr>
 </tbody></table>
 <h3>Errors</h3>
-<p>HTTP 400, 401, 402, 403, 404, 409, 429, 503, each with a JSON body <code>{ error, code }</code>.</p>
+<p>HTTP 401, default, each with a JSON body <code>{ error, code }</code>.</p>
 <h3>Examples using this</h3>
 <p class="muted">None yet.</p>
 <p><a class="button secondary small" href="/tools/explorer.html#POST/api/v1/step-ups/{id}/deny">Try it</a></p>
@@ -60,7 +60,7 @@
 <p>Requires scope <code>gates:read</code> (API key), a signed-in session, or a device credential with <code>dba:gates:read</code>.</p>
 <dl class="docs-facts"><dt>Access</dt><dd>Scope gates:read (API key), a session, or a device credential with dba:gates:read.</dd><dt>Price</dt><dd>Free</dd><dt>ID</dt><dd><code>get_api_v1_gates</code></dd></dl>
 <h3>Errors</h3>
-<p>HTTP 400, 401, 402, 403, 404, 409, 429, 503, each with a JSON body <code>{ error, code }</code>.</p>
+<p>HTTP 401, default, each with a JSON body <code>{ error, code }</code>.</p>
 <h3>Examples using this</h3>
 <ul><li><a href="/docs/examples/device-gate.html" data-ref="dba:example/device-gate">Make one of your devices a gate</a> — Name a device gate, add it on the dashboard, where you choose which of your devices answers (its own credential needs dba:approvals:answer), then read it back with a device that may only read gates and print a grant that requires it.</li><li><a href="/docs/examples/totp-gate.html" data-ref="dba:example/totp-gate">Add an authenticator app gate</a> — Name an authenticator app gate, add it on the dashboard, where its secret is shown once and never reaches the runner, then read it back with a device that may only read gates. It becomes active when you enter the app&#39;s first code there.</li><li><a href="/docs/examples/webhook-gate.html" data-ref="dba:example/webhook-gate">Add an approval service (a webhook gate)</a> — Prepare an approval service gate, add it on the dashboard, where the form opens filled in and changing gates needs a recent sign-in, then read it back with a device that may only read gates. A gate does nothing until a grant or an audience policy requires it.</li></ul>
 <p><a class="button secondary small" href="/tools/explorer.html#GET/api/v1/gates">Try it</a></p>
@@ -71,7 +71,7 @@
 <p>Requires scope <code>gates:write</code> (API key), a signed-in session, or a device credential with <code>dba:gates:write</code>.</p>
 <dl class="docs-facts"><dt>Access</dt><dd>Scope gates:write (API key), a session, or a device credential with dba:gates:write.</dd><dt>Price</dt><dd>Free</dd><dt>ID</dt><dd><code>post_api_v1_gates</code></dd></dl>
 <h3>Errors</h3>
-<p>HTTP 400, 401, 402, 403, 404, 409, 429, 503, each with a JSON body <code>{ error, code }</code>.</p>
+<p>HTTP 401, default, each with a JSON body <code>{ error, code }</code>.</p>
 <h3>Examples using this</h3>
 <p class="muted">None yet.</p>
 <p><a class="button secondary small" href="/tools/explorer.html#POST/api/v1/gates">Try it</a></p>
@@ -85,7 +85,7 @@
 <tr><td><code>id</code></td><td>path</td><td>yes</td><td>string</td></tr>
 </tbody></table>
 <h3>Errors</h3>
-<p>HTTP 400, 401, 402, 403, 404, 409, 429, 503, each with a JSON body <code>{ error, code }</code>.</p>
+<p>HTTP 401, default, each with a JSON body <code>{ error, code }</code>.</p>
 <h3>Examples using this</h3>
 <p class="muted">None yet.</p>
 <p><a class="button secondary small" href="/tools/explorer.html#POST/api/v1/gates/{id}/activate">Try it</a></p>
@@ -99,7 +99,7 @@
 <tr><td><code>id</code></td><td>path</td><td>yes</td><td>string</td></tr>
 </tbody></table>
 <h3>Errors</h3>
-<p>HTTP 400, 401, 402, 403, 404, 409, 429, 503, each with a JSON body <code>{ error, code }</code>.</p>
+<p>HTTP 401, default, each with a JSON body <code>{ error, code }</code>.</p>
 <h3>Examples using this</h3>
 <p class="muted">None yet.</p>
 <p><a class="button secondary small" href="/tools/explorer.html#POST/api/v1/gates/{id}/test">Try it</a></p>
@@ -113,7 +113,7 @@
 <tr><td><code>id</code></td><td>path</td><td>yes</td><td>string</td></tr>
 </tbody></table>
 <h3>Errors</h3>
-<p>HTTP 400, 401, 402, 403, 404, 409, 429, 503, each with a JSON body <code>{ error, code }</code>.</p>
+<p>HTTP 401, default, each with a JSON body <code>{ error, code }</code>.</p>
 <h3>Examples using this</h3>
 <p class="muted">None yet.</p>
 <p><a class="button secondary small" href="/tools/explorer.html#DELETE/api/v1/gates/{id}">Try it</a></p>
@@ -126,7 +126,7 @@
 <tr><td><code>token</code></td><td>path</td><td>yes</td><td>string</td></tr>
 </tbody></table>
 <h3>Errors</h3>
-<p>HTTP 400, 402, 403, 404, 409, 429, 503, each with a JSON body <code>{ error, code }</code>.</p>
+<p>HTTP default, each with a JSON body <code>{ error, code }</code>.</p>
 <h3>Examples using this</h3>
 <p class="muted">None yet.</p>
 <p><a class="button secondary small" href="/tools/explorer.html#GET/api/v1/gate-links/{token}">Try it</a></p>
@@ -139,7 +139,7 @@
 <tr><td><code>token</code></td><td>path</td><td>yes</td><td>string</td></tr>
 </tbody></table>
 <h3>Errors</h3>
-<p>HTTP 400, 402, 403, 404, 409, 429, 503, each with a JSON body <code>{ error, code }</code>.</p>
+<p>HTTP default, each with a JSON body <code>{ error, code }</code>.</p>
 <h3>Examples using this</h3>
 <p class="muted">None yet.</p>
 <p><a class="button secondary small" href="/tools/explorer.html#POST/api/v1/gate-links/{token}/answer">Try it</a></p>
@@ -152,7 +152,7 @@
 <tr><td><code>token</code></td><td>path</td><td>yes</td><td>string</td></tr>
 </tbody></table>
 <h3>Errors</h3>
-<p>HTTP 400, 402, 403, 404, 409, 429, 503, each with a JSON body <code>{ error, code }</code>.</p>
+<p>HTTP default, each with a JSON body <code>{ error, code }</code>.</p>
 <h3>Examples using this</h3>
 <p class="muted">None yet.</p>
 <p><a class="button secondary small" href="/tools/explorer.html#POST/api/v1/gate-links/{token}/callback">Try it</a></p>
@@ -162,7 +162,7 @@
 <p>Gate requests: list the ones waiting or approved (the owner sees all; a device holding dba:approvals:answer sees those its gates can answer, each with answer_as: [{ entry, gate }] naming its gates that may still answer), read one, or answer one: POST …/answer { gate, decision: &quot;allow&quot; | &quot;deny&quot;, entry? }. The first answer settles an entry; a device never approves its own request.</p>
 <dl class="docs-facts"><dt>Access</dt><dd>Any sign-in: session, API key or device credential.</dd><dt>Price</dt><dd>Free</dd><dt>ID</dt><dd><code>get_api_v1_gate_requests</code></dd></dl>
 <h3>Errors</h3>
-<p>HTTP 400, 401, 402, 403, 404, 409, 429, 503, each with a JSON body <code>{ error, code }</code>.</p>
+<p>HTTP 401, default, each with a JSON body <code>{ error, code }</code>.</p>
 <h3>Examples using this</h3>
 <p class="muted">None yet.</p>
 <p><a class="button secondary small" href="/tools/explorer.html#GET/api/v1/gate-requests">Try it</a></p>
@@ -175,7 +175,7 @@
 <tr><td><code>id</code></td><td>path</td><td>yes</td><td>string</td></tr>
 </tbody></table>
 <h3>Errors</h3>
-<p>HTTP 400, 401, 402, 403, 404, 409, 429, 503, each with a JSON body <code>{ error, code }</code>.</p>
+<p>HTTP 401, default, each with a JSON body <code>{ error, code }</code>.</p>
 <h3>Examples using this</h3>
 <p class="muted">None yet.</p>
 <p><a class="button secondary small" href="/tools/explorer.html#GET/api/v1/gate-requests/{id}">Try it</a></p>
@@ -188,7 +188,7 @@
 <tr><td><code>id</code></td><td>path</td><td>yes</td><td>string</td></tr>
 </tbody></table>
 <h3>Errors</h3>
-<p>HTTP 400, 401, 402, 403, 404, 409, 429, 503, each with a JSON body <code>{ error, code }</code>.</p>
+<p>HTTP 401, default, each with a JSON body <code>{ error, code }</code>.</p>
 <h3>Examples using this</h3>
 <p class="muted">None yet.</p>
 <p><a class="button secondary small" href="/tools/explorer.html#POST/api/v1/gate-requests/{id}/answer">Try it</a></p>
@@ -198,7 +198,7 @@
 <p>Group gate invites (VX7): requests from other accounts whose group gates name a group you are in, through your linked identity. GET lists the waiting ones ({ items: [{ id, asker: { provider, subject, display }, label, n, action, resource, audience, device_name, deadline }], enabled, muted }); POST …/settings { enabled } turns invites on or off; POST …/:id/answer { decision: &quot;allow&quot;|&quot;deny&quot;, number? } answers one (re-checked: your identity must still be linked and still a member; a sign-in needs the number shown where it waits; any deny refuses, n approvals allow); POST …/:id/mute stops invites from that asker; DELETE …/mutes/:id undoes it. Signed-in dashboard only.</p>
 <dl class="docs-facts"><dt>Access</dt><dd>Any sign-in: session, API key or device credential.</dd><dt>Price</dt><dd>Free</dd><dt>ID</dt><dd><code>get_api_v1_group_invites</code></dd></dl>
 <h3>Errors</h3>
-<p>HTTP 400, 401, 402, 403, 404, 409, 429, 503, each with a JSON body <code>{ error, code }</code>.</p>
+<p>HTTP 401, default, each with a JSON body <code>{ error, code }</code>.</p>
 <h3>Examples using this</h3>
 <p class="muted">None yet.</p>
 <p><a class="button secondary small" href="/tools/explorer.html#GET/api/v1/group-invites">Try it</a></p>
@@ -208,7 +208,7 @@
 <p>Group gate invites (VX7): requests from other accounts whose group gates name a group you are in, through your linked identity. GET lists the waiting ones ({ items: [{ id, asker: { provider, subject, display }, label, n, action, resource, audience, device_name, deadline }], enabled, muted }); POST …/settings { enabled } turns invites on or off; POST …/:id/answer { decision: &quot;allow&quot;|&quot;deny&quot;, number? } answers one (re-checked: your identity must still be linked and still a member; a sign-in needs the number shown where it waits; any deny refuses, n approvals allow); POST …/:id/mute stops invites from that asker; DELETE …/mutes/:id undoes it. Signed-in dashboard only.</p>
 <dl class="docs-facts"><dt>Access</dt><dd>Dashboard session or the dashboard device only; API keys are refused.</dd><dt>Price</dt><dd>Free</dd><dt>ID</dt><dd><code>post_api_v1_group_invites_settings</code></dd></dl>
 <h3>Errors</h3>
-<p>HTTP 400, 401, 402, 403, 404, 409, 429, 503, each with a JSON body <code>{ error, code }</code>.</p>
+<p>HTTP 401, default, each with a JSON body <code>{ error, code }</code>.</p>
 <h3>Examples using this</h3>
 <p class="muted">None yet.</p>
 <p><a class="button secondary small" href="/tools/explorer.html#POST/api/v1/group-invites/settings">Try it</a></p>
@@ -221,7 +221,7 @@
 <tr><td><code>id</code></td><td>path</td><td>yes</td><td>string</td></tr>
 </tbody></table>
 <h3>Errors</h3>
-<p>HTTP 400, 401, 402, 403, 404, 409, 429, 503, each with a JSON body <code>{ error, code }</code>.</p>
+<p>HTTP 401, default, each with a JSON body <code>{ error, code }</code>.</p>
 <h3>Examples using this</h3>
 <p class="muted">None yet.</p>
 <p><a class="button secondary small" href="/tools/explorer.html#POST/api/v1/group-invites/{id}/mute">Try it</a></p>
@@ -234,7 +234,7 @@
 <tr><td><code>id</code></td><td>path</td><td>yes</td><td>string</td></tr>
 </tbody></table>
 <h3>Errors</h3>
-<p>HTTP 400, 401, 402, 403, 404, 409, 429, 503, each with a JSON body <code>{ error, code }</code>.</p>
+<p>HTTP 401, default, each with a JSON body <code>{ error, code }</code>.</p>
 <h3>Examples using this</h3>
 <p class="muted">None yet.</p>
 <p><a class="button secondary small" href="/tools/explorer.html#POST/api/v1/group-invites/{id}/answer">Try it</a></p>
@@ -247,7 +247,7 @@
 <tr><td><code>id</code></td><td>path</td><td>yes</td><td>string</td></tr>
 </tbody></table>
 <h3>Errors</h3>
-<p>HTTP 400, 401, 402, 403, 404, 409, 429, 503, each with a JSON body <code>{ error, code }</code>.</p>
+<p>HTTP 401, default, each with a JSON body <code>{ error, code }</code>.</p>
 <h3>Examples using this</h3>
 <p class="muted">None yet.</p>
 <p><a class="button secondary small" href="/tools/explorer.html#DELETE/api/v1/group-invites/mutes/{id}">Try it</a></p>

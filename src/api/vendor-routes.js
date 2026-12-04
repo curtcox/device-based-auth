@@ -12,6 +12,7 @@ import { receiveSecurityEvent } from '../services/ssf.js';
 import { assertionIssuers, emaSetup } from './assertion-issuers.js';
 import { gateway, gatewayResourceMetadata, gatewayPolicyRoute, agentKeys, agentKeyExchange } from './gateway.js';
 import { brokerCall, brokerFollowUp } from './broker.js';
+import { claudeLinkedBilling } from './claude-linked.js';
 import { openaiModeration } from './moderation.js';
 import { brokerSessionCreate, brokerSessionRead } from './broker-sessions.js';
 import { brokerRealtimeSecret, brokerClaudeUsage, brokerAzureUsage } from './broker-extras.js';
@@ -82,6 +83,12 @@ export const VENDOR_ROUTES = [
   // The model broker (VX10): a model family's API through the account's own provider link. Access
   // is the scope models:invoke, checked by the handler against the request's model (api/broker.js).
   { method: 'POST', path: `${V1}/claude/messages`, access: AUTHENTICATED, handler: 'broker', family: 'claude', billable: 'broker_fee', d37: true },
+  // Anthropic Linked billing (STATUS B17 VX10, B13 AN7; gated by anthropic_linked_billing).
+  { method: 'GET', path: `${V1}/claude/linked-billing`, access: 'links:read', handler: 'claude-linked-billing' },
+  { method: 'POST', path: `${V1}/claude/linked-billing/start`, access: SESSION, handler: 'claude-linked-billing' },
+  { method: 'POST', path: `${V1}/claude/linked-billing/finish`, access: SESSION, handler: 'claude-linked-billing', billable: 'trust_change', d37: true },
+  { method: 'POST', path: `${V1}/claude/linked-billing/check`, access: SESSION, handler: 'claude-linked-billing' },
+  { method: 'DELETE', path: `${V1}/claude/linked-billing`, access: SESSION, handler: 'claude-linked-billing' },
   { method: 'POST', path: `${V1}/openai/responses`, access: AUTHENTICATED, handler: 'broker', family: 'openai', billable: 'broker_fee', d37: true },
   { method: 'POST', path: `${V1}/openai/realtime/client_secrets`, access: AUTHENTICATED, handler: 'broker-realtime', billable: 'broker_fee', d37: true },
   { method: 'POST', path: `${V1}/openai/moderations`, access: AUTHENTICATED, handler: 'openai-moderation', billable: 'moderation' },
@@ -210,6 +217,7 @@ export async function handleVendor(route, request, env, auth) {
     case 'agent-key-exchange': return agentKeyExchange(request, env);
     case 'oauth-clients': return oauthClients(route, request, env, auth);
     case 'broker': return brokerCall(route, request, env, auth);
+    case 'claude-linked-billing': return claudeLinkedBilling(route, request, env, auth);
     case 'openai-moderation': return openaiModeration(route, request, env, auth);
     case 'broker-realtime': return brokerRealtimeSecret(route, request, env, auth);
     case 'broker-usage': return brokerClaudeUsage(route, request, env, auth);

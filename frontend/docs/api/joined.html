@@ -28,7 +28,7 @@
 <tr><td><code>fresh</code></td><td>query</td><td>no</td><td>Skip the 60-second sibling cache.</td></tr>
 </tbody></table>
 <h3>Errors</h3>
-<p>HTTP 400, 401, 402, 403, 404, 409, 429, 503, each with a JSON body <code>{ error, code }</code>.</p>
+<p>HTTP 401, 402, default, each with a JSON body <code>{ error, code }</code>.</p>
 <h3>Examples using this</h3>
 <ul><li><a href="/docs/examples/joined-balances.html" data-ref="dba:example/joined-balances">Your balances on all four sites</a> — Turn on balance sharing for your linked hashbin, cronly and subetha accounts on the dashboard (it needs a recent sign-in), then read every site&#39;s balance through devicebasedauth.org with a device that may only read the joined view.</li></ul>
 <p><a class="button secondary small" href="/tools/explorer.html#GET/api/v1/joined">Try it</a></p>
@@ -67,7 +67,7 @@
  }
 }</code></pre>
 <h3>Errors</h3>
-<p>HTTP 400, 401, 402, 403, 404, 409, 429, 503, each with a JSON body <code>{ error, code }</code>.</p>
+<p>HTTP 401, 402, default, each with a JSON body <code>{ error, code }</code>.</p>
 <h3>Examples using this</h3>
 <p class="muted">None yet.</p>
 <p><a class="button secondary small" href="/tools/explorer.html#POST/api/v1/joined">Try it</a></p>
@@ -103,7 +103,7 @@
  }
 }</code></pre>
 <h3>Errors</h3>
-<p>HTTP 400, 401, 402, 403, 404, 409, 429, 503, each with a JSON body <code>{ error, code }</code>.</p>
+<p>HTTP 401, default, each with a JSON body <code>{ error, code }</code>.</p>
 <h3>Examples using this</h3>
 <p class="muted">None yet.</p>
 <p><a class="button secondary small" href="/tools/explorer.html#PATCH/api/v1/joined">Try it</a></p>
@@ -113,7 +113,7 @@
 <p>Read joined balances (joined:read, 60-second cache, fresh=1 to refresh), enable read-only service consent (POST sites; recent dashboard sign-in) or stop sharing (DELETE); PATCH thresholds opts into hourly cache-only alerts at joined_read price, plus normal email notices. No device key is stored; sibling tokens expire in five minutes.</p>
 <dl class="docs-facts"><dt>Access</dt><dd>Dashboard session or the dashboard device only; API keys are refused.</dd><dt>Price</dt><dd>Free</dd><dt>ID</dt><dd><code>delete_api_v1_joined</code></dd></dl>
 <h3>Errors</h3>
-<p>HTTP 400, 401, 402, 403, 404, 409, 429, 503, each with a JSON body <code>{ error, code }</code>.</p>
+<p>HTTP 401, default, each with a JSON body <code>{ error, code }</code>.</p>
 <h3>Examples using this</h3>
 <p class="muted">None yet.</p>
 <p><a class="button secondary small" href="/tools/explorer.html#DELETE/api/v1/joined">Try it</a></p>
@@ -123,7 +123,7 @@
 <p>Site events through subetha (B11 J7). GET shows consent and available types; POST (recent dashboard sign-in, issue price) lets the selected first-party sources publish selected types to one subetha topic within a monthly budget, as a keyless revocable service record. Needs the joined view with sibling sources and subetha.us linked and shown; devicebasedauth.org needs no self-link and supplies provider.link_failed/link_limited types (anthropic, openai, microsoft, google). Selected DBA notices cost provider_event each when queued (two prepaid attempts; skipped without funds), separate from link token/broker caps and Subetha publishing. DELETE stops it at once (status list). Renewed at renew price only while used within 30 days.</p>
 <dl class="docs-facts"><dt>Access</dt><dd>Dashboard session or the dashboard device only; API keys are refused.</dd><dt>Price</dt><dd>Free</dd><dt>ID</dt><dd><code>get_api_v1_joined_events</code></dd></dl>
 <h3>Errors</h3>
-<p>HTTP 400, 401, 402, 403, 404, 409, 429, 503, each with a JSON body <code>{ error, code }</code>.</p>
+<p>HTTP 401, default, each with a JSON body <code>{ error, code }</code>.</p>
 <h3>Examples using this</h3>
 <p class="muted">None yet.</p>
 <p><a class="button secondary small" href="/tools/explorer.html#GET/api/v1/joined/events">Try it</a></p>
@@ -166,7 +166,7 @@
  }
 }</code></pre>
 <h3>Errors</h3>
-<p>HTTP 400, 401, 402, 403, 404, 409, 429, 503, each with a JSON body <code>{ error, code }</code>.</p>
+<p>HTTP 401, 402, default, each with a JSON body <code>{ error, code }</code>.</p>
 <h3>Examples using this</h3>
 <p class="muted">None yet.</p>
 <p><a class="button secondary small" href="/tools/explorer.html#POST/api/v1/joined/events">Try it</a></p>
@@ -176,7 +176,7 @@
 <p>Site events through subetha (B11 J7). GET shows consent and available types; POST (recent dashboard sign-in, issue price) lets the selected first-party sources publish selected types to one subetha topic within a monthly budget, as a keyless revocable service record. Needs the joined view with sibling sources and subetha.us linked and shown; devicebasedauth.org needs no self-link and supplies provider.link_failed/link_limited types (anthropic, openai, microsoft, google). Selected DBA notices cost provider_event each when queued (two prepaid attempts; skipped without funds), separate from link token/broker caps and Subetha publishing. DELETE stops it at once (status list). Renewed at renew price only while used within 30 days.</p>
 <dl class="docs-facts"><dt>Access</dt><dd>Dashboard session or the dashboard device only; API keys are refused.</dd><dt>Price</dt><dd>Free</dd><dt>ID</dt><dd><code>delete_api_v1_joined_events</code></dd></dl>
 <h3>Errors</h3>
-<p>HTTP 400, 401, 402, 403, 404, 409, 429, 503, each with a JSON body <code>{ error, code }</code>.</p>
+<p>HTTP 401, default, each with a JSON body <code>{ error, code }</code>.</p>
 <h3>Examples using this</h3>
 <p class="muted">None yet.</p>
 <p><a class="button secondary small" href="/tools/explorer.html#DELETE/api/v1/joined/events">Try it</a></p>
@@ -210,7 +210,7 @@
  }
 }</code></pre>
 <h3>Errors</h3>
-<p>HTTP 400, 401, 402, 403, 404, 409, 429, 503, each with a JSON body <code>{ error, code }</code>.</p>
+<p>HTTP 401, 402, default, each with a JSON body <code>{ error, code }</code>.</p>
 <h3>Examples using this</h3>
 <p class="muted">None yet.</p>
 <p><a class="button secondary small" href="/tools/explorer.html#POST/api/v1/joined/event-token">Try it</a></p>
@@ -224,7 +224,7 @@
 <tr><td><code>dry_run</code></td><td>query</td><td>no</td><td>1: only quote the price (the operation&#39;s x-billable op) and, for callers with account:read, the balance and whether it suffices. Nothing else happens.</td></tr>
 </tbody></table>
 <h3>Errors</h3>
-<p>HTTP 400, 401, 402, 403, 404, 409, 429, 503, each with a JSON body <code>{ error, code }</code>.</p>
+<p>HTTP 401, 402, default, each with a JSON body <code>{ error, code }</code>.</p>
 <h3>Examples using this</h3>
 <p class="muted">None yet.</p>
 <p><a class="button secondary small" href="/tools/explorer.html#POST/api/v1/joined/event-receipt">Try it</a></p>

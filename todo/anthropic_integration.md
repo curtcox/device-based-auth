@@ -53,8 +53,8 @@ bounded by DBA grants on our side and by Anthropic's own caps on theirs. Typical
 
 Built in DBA and the siblings, proved against fakes and on the joined local stack, but **not yet
 used with a real Claude client or Anthropic organization**. Flags: `anthropic_wif` (AN6 links),
-`operator_payers` (operator-paid Claude, AN7), `anthropic_linked_billing` (AN7, nothing built
-behind it yet). Most live steps wait on the Anthropic registrations (D26).
+`operator_payers` (operator-paid Claude, AN7), `anthropic_linked_billing` (AN7, built behind the
+flag; waits on D26). Most live steps wait on the Anthropic registrations (D26).
 
 | ID | State | Left |
 |----|-------|------|
@@ -64,7 +64,7 @@ behind it yet). Most live steps wait on the Anthropic registrations (D26).
 | AN4 | Partly: plugin source in `packages/plugin/` with a gateway-only Claude build, six shared skills, `scripts/publish-skills.mjs`, `.mcpb` extension over `dba mcp`, review ZIPs | MCP Apps (§7.3); directory submissions (D26) |
 | AN5 | Built: agent keys `dbag_`, `dba claude vault add`, permission policies, recipes in `frontend/docs/agents.html` | Live runs of a vault and an agent key |
 | AN6 | Built: workload issuer and Anthropic links (behind `anthropic_wif`) | Live check (§2.3) |
-| AN7 | Partly: broker `POST /api/v1/claude/messages` with the `link` payer, and the operator `balance` payer behind `operator_payers` | Linked billing (OAuth app; D26); live checks |
+| AN7 | Built behind flags: broker `POST /api/v1/claude/messages` with `linked` (Linked billing, `/api/v1/claude/linked-billing*`, `require_zdr`, behind `anthropic_linked_billing`), `link`, and operator `balance` (`operator_payers`) payers | D26 OAuth app & Linked Billing beta terms; live checks |
 | AN8 | Mostly: cronly `ai` and `agent_session` actions, subetha transforms and `ask`, hashbin publish steps, all on the broker | Move cronly's prose features off the operator key onto the broker (§11.3); live runs |
 | AN9 | Built: Managed Agents sessions (`/api/v1/claude/sessions`), Anthropic webhooks through subetha's ingest finishing long sessions, `GET /api/v1/claude/usage` and link spend rows | Live check |
 | AN10 | Partly: ID-JAG from registered EMA issuers, EMA express setup, `require.claude_org` | Claude sign-in link (D26); live EMA check (§2.5) |
