@@ -3,6 +3,7 @@ import { resourceMetadataUrl } from './mcp-oauth.js';
 import { assert, readJson } from '../utils/errors.js';
 import { evaluateGrants, describeGrant, validateGrants } from '../../packages/verify/src/grants.js';
 import { listedTool, TOOL_CATALOG_FORMAT } from '../services/tool-catalog.js';
+import { docsSearch, listPrompts, getPrompt } from '../services/docs-mcp.js';
 
 const object = (properties = {}, required = []) => ({ type: 'object', properties, required, additionalProperties: false });
 const string = { type: 'string' };
@@ -30,6 +31,7 @@ export const MCP_TOOLS = [
   { name: 'list_group_invites', title: 'List group invites', annotations: read, thirdParty: ['items[].asker', 'items[].label', 'items[].action', 'items[].resource', 'items[].audience', 'items[].device_name'], description: 'Requests from other devicebasedauth.org accounts whose group gates name a vendor group this account\'s linked identity is in (todo/group_gate.md): who asks (their vendor identity), the gate label, how many members must approve (n), and what for. Owner or a device credential holding dba:approvals:answer.', inputSchema: object(), path: '/api/v1/group-invites' },
   { name: 'answer_group_invite', title: 'Answer group invite', annotations: write(false, false), thirdParty: [], description: 'Approve or deny a group invite as a member of the group: decision "allow" or "deny" (any deny refuses the request; n approvals allow it). Sign-ins hide their number: pass the two-digit number shown where the sign-in waits.', inputSchema: object({ id: string, decision: string, number: string }, ['id', 'decision']), path: '/api/v1/group-invites/:id/answer', method: 'POST', body: a => ({ decision: a.decision, ...(a.number !== undefined ? { number: a.number } : {}) }) },
   { name: 'answer_gate_request', title: 'Answer gate request', annotations: write(false, false), thirdParty: [], description: 'Answer a gate request as this device\'s own gate: decision "allow" or "deny", with an entry and gate from answer_as. Sign-ins hide their number: pass the two-digit number shown where the sign-in waits. Only a device credential holding dba:approvals:answer may answer.', inputSchema: object({ id: string, decision: string, gate: string, entry: { type: 'integer' }, number: string }, ['id', 'decision', 'gate']), path: '/api/v1/gate-requests/:id/answer', method: 'POST', body: a => ({ gate: a.gate, decision: a.decision, ...(a.entry !== undefined ? { entry: a.entry } : {}), ...(a.number !== undefined ? { number: a.number } : {}) }) },
+  { name: 'docs_search', title: 'Search the docs', annotations: read, thirdParty: [], description: 'Search devicebasedauth.org\'s documentation (concepts, API operations, error codes, prices, MCP tools, CLI commands, vendors, guides and runnable examples) with the docs\' own ranking; exact error codes, operation ids and paths match first. Optional kind narrows to one entry kind. Free; answers ids, titles, summaries and URLs.', inputSchema: object({ query: string, kind: string, limit: { type: 'integer' } }, ['query']), local: 'docs' },
   { name: 'evaluate_grants', title: 'Evaluate grants', annotations: read, thirdParty: ['descriptions'], description: 'Evaluate grants (JSON array) for an action at a time and location (and, for require.attestation, the credential\'s device.attestation), offline and free. Same evaluator verifiers use.', inputSchema: object({ grants: string, action: string, resource: string, now: { type: 'integer' }, location: { type: 'object' }, attestation: { type: 'object' } }, ['grants', 'action']), local: true }
 ];
 
@@ -40,9 +42,13 @@ export async function mcp(request, env, auth, invoke, routes = []) {
   assert(message.jsonrpc === '2.0' && typeof message.method === 'string', 'invalid_rpc', 'Invalid JSON-RPC message');
   if (message.id === undefined) return new Response(null, { status: 202 });
   const reply = result => Response.json({ jsonrpc: '2.0', id: message.id, result });
-  if (message.method === 'initialize') return reply({ protocolVersion: '2025-11-25', capabilities: { tools: {} }, serverInfo: { name: 'devicebasedauth', version: '0.1.0' } });
+  if (message.method === 'initialize') return reply({ protocolVersion: '2025-11-25', capabilities: { tools: {}, prompts: {} }, serverInfo: { name: 'devicebasedauth', version: '0.1.0' } });
   if (message.method === 'ping') return reply({});
   if (message.method === 'tools/list') return reply({ tools: MCP_TOOLS.map(listedTool) });
+  // The docs' examples as prompts (DX10): their steps and how to run them, from static files.
+  if (message.method === 'prompts/list' || message.method === 'prompts/get') {
+    try { return reply(message.method === 'prompts/list' ? { prompts: await listPrompts(env) } : await getPrompt(env, message.params?.name)); } catch (error) { return Response.json({ jsonrpc: '2.0', id: message.id, error: { code: error.code === 'invalid_arguments' ? -32602 : -32603, message: error.message } }); }
+  }
   if (message.method !== 'tools/call') return Response.json({ jsonrpc: '2.0', id: message.id, error: { code: -32601, message: 'Method not found' } });
   const tool = MCP_TOOLS.find(t => t.name === message.params?.name);
   if (!tool) return Response.json({ jsonrpc: '2.0', id: message.id, error: { code: -32602, message: 'Unknown tool' } });
@@ -55,6 +61,7 @@ export async function mcp(request, env, auth, invoke, routes = []) {
   try {
     const args = message.params.arguments || {};
     for (const field of tool.inputSchema.required) assert(args[field] !== undefined, 'invalid_arguments', `Missing ${field}`);
+    if (tool.local === 'docs') return text(await docsSearch(env, args));
     if (tool.local) {
       let grants; try { grants = JSON.parse(args.grants); } catch { assert(false, 'invalid_arguments', 'grants must be a JSON array'); }
       const problems = validateGrants(grants);

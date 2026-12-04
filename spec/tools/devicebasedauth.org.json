@@ -448,6 +448,41 @@
       "third_party_content": []
     },
     {
+      "name": "docs_search",
+      "title": "Search the docs",
+      "description": "Search devicebasedauth.org's documentation (concepts, API operations, error codes, prices, MCP tools, CLI commands, vendors, guides and runnable examples) with the docs' own ranking; exact error codes, operation ids and paths match first. Optional kind narrows to one entry kind. Free; answers ids, titles, summaries and URLs.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "query": {
+            "type": "string"
+          },
+          "kind": {
+            "type": "string"
+          },
+          "limit": {
+            "type": "integer"
+          }
+        },
+        "required": [
+          "query"
+        ],
+        "additionalProperties": false
+      },
+      "annotations": {
+        "readOnlyHint": true,
+        "destructiveHint": false,
+        "idempotentHint": true,
+        "openWorldHint": false
+      },
+      "securitySchemes": [
+        {
+          "type": "oauth2"
+        }
+      ],
+      "third_party_content": []
+    },
+    {
       "name": "evaluate_grants",
       "title": "Evaluate grants",
       "description": "Evaluate grants (JSON array) for an action at a time and location (and, for require.attestation, the credential's device.attestation), offline and free. Same evaluator verifiers use.",

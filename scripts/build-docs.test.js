@@ -9,6 +9,7 @@ import { readHtmlPage } from '../packages/docs-kit/node/html-meta.mjs';
 import { runnerSite } from '../packages/docs-kit/node/runner-site.mjs';
 import { docsConfig, groupOf, runnerSiteOptions, RUNNER_ORIGIN } from './docs-config.mjs';
 import { API_ROUTES } from '../src/index.js';
+import { ruleFor } from './check-file-sizes.mjs';
 
 const config = docsConfig();
 const built = buildSite(config);
@@ -40,7 +41,8 @@ describe('docs build', () => {
     expect(built.entries.filter(entry => entry.kind === 'price').length).toBeGreaterThan(30);
   });
   it('keeps every generated file under its size limit', () => {
-    for (const [path, content] of built.files) expect(Buffer.byteLength(content), path).toBeLessThanOrEqual(64 * 1024);
+    // The repository's own per-path limits (64 KiB for pages and data, 160 KiB for the LLM files).
+    for (const [path, content] of built.files) expect(Buffer.byteLength(content), path).toBeLessThanOrEqual(ruleFor(path).limit);
   });
   it('gives every hand-written docs page metadata and a summary', () => {
     const guides = built.entries.filter(entry => entry.kind === 'guide');
@@ -58,6 +60,18 @@ describe('docs build', () => {
     const headers = readFileSync(new URL('../frontend/_headers', import.meta.url), 'utf8');
     expect(headers).toMatch(/\/docs\/search-index\*\n {2}Access-Control-Allow-Origin: \*/);
     expect(headers).toMatch(/\/docs\/manifest\*\n {2}Access-Control-Allow-Origin: \*/);
+  });
+});
+
+describe('docs for agents (DX10)', () => {
+  it('puts every concept and example in llms-docs.txt and indexes every entry', () => {
+    const { files, entries } = buildSite(docsConfig());
+    const text = files.get('frontend/llms-docs.txt');
+    for (const entry of entries) expect(text, entry.id).toContain(`${entry.id}`);
+    for (const entry of entries.filter(e => e.kind === 'concept' || e.kind === 'example')) expect(text).toContain(`### ${entry.title} (${entry.id})`);
+    expect(text).toContain('GET {{sites.dba}}/api/v1/whoami');
+    expect(text).not.toMatch(/\]\(\/docs\//);
+    expect(readFileSync('frontend/llms.txt', 'utf8')).toContain('https://devicebasedauth.org/llms-docs.txt');
   });
 });
 

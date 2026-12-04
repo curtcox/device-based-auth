@@ -14,6 +14,7 @@ import { renderOperation, publicEntry } from './reference.mjs';
 import { conceptPage, listSection, listToc } from './pages.mjs';
 import { exampleEntries, examplePage, exampleBundle } from './examples.mjs';
 import { escapeHtml } from '../src/escape.js';
+import { llmsDocs } from './llms.mjs';
 
 export const KIT_VERSION = '1.0.0';
 /** Generated files stay under the 64 KiB data and markup limits with room to spare. */
@@ -223,6 +224,8 @@ export function buildSite(config) {
   }
 
   // The kit's runtime configuration: sibling origins for search and the runner's origin.
+  // The docs as one plain-text file for agents (DX10), where the site wants it.
+  if (config.llmsDocs) files.set(config.llmsDocs.path, llmsDocs({ name: config.llmsDocs.name, origin: config.origin, entries, intro: config.llmsDocs.intro }));
   files.set(`${outDir}/kit-config.json`, `${JSON.stringify({ format: 'dba-docs-kit-config/1', kit: KIT_VERSION, site: config.site, origin: config.origin, siblings: config.siblingOrigins || [], runner: config.runner || null })}\n`);
   problems.push(...checkLinks(entries, pages, resolve, config));
   return { files, manifest: whole, entries, problems };

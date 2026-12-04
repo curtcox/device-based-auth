@@ -129,6 +129,7 @@ export function docsConfig() {
     // The runner's own registrable domain (D38 Q1). Off until ops registers it and deploys
     // wrangler.runner.toml (docs/ops/docs-runner.md); local pages may point at a local runner.
     runner: { origin: RUNNER_ORIGIN, enabled: false },
+    llmsDocs: { path: 'frontend/llms-docs.txt', name: 'devicebasedauth.org' },
     entries: [...operations, ...priceEntries, ...errors, ...tools, ...cliEntries(commands), ...vendors],
     pageUrl: file => (file === 'index.html' ? '/docs/' : `/docs/${file}`),
     tryIt: entry => `/tools/explorer.html#${entry.method}${entry.path}`,
