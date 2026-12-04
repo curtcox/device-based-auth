@@ -67,7 +67,7 @@
       ],
       "expires_at": 1800000000
      },
-     "total_balance_microdollars": 37736627,
+     "total_balance_microdollars": "<varies>",
      "sites": [
       {
        "site": "devicebasedauth.org",
@@ -75,10 +75,10 @@
        "account": "acct_EXAMPLE0001",
        "handle": null,
        "status": "active",
-       "balance_microdollars": 5993222,
+       "balance_microdollars": "<varies>",
        "held_microdollars": 0,
-       "spent_today_microdollars": 6778,
-       "spent_month_microdollars": 6778,
+       "spent_today_microdollars": 6764,
+       "spent_month_microdollars": 6764,
        "caps": {
         "daily_microdollars": null,
         "monthly_microdollars": null
@@ -95,7 +95,7 @@
        "account": "acct_EXAMPLE0001",
        "handle": null,
        "status": "active",
-       "balance_microdollars": 19760000,
+       "balance_microdollars": "<varies>",
        "held_microdollars": 0,
        "spent_today_microdollars": 160000,
        "spent_month_microdollars": 160000,
@@ -116,7 +116,7 @@
        "account": "acct_EXAMPLE0001",
        "handle": null,
        "status": "active",
-       "balance_microdollars": 6993873,
+       "balance_microdollars": "<varies>",
        "held_microdollars": 0,
        "spent_today_microdollars": 6127,
        "spent_month_microdollars": 6127,
@@ -137,7 +137,7 @@
        "account": "acct_EXAMPLE0002",
        "handle": "joinedowner",
        "status": "active",
-       "balance_microdollars": 4989532,
+       "balance_microdollars": "<varies>",
        "held_microdollars": 10000,
        "spent_today_microdollars": 10468,
        "spent_month_microdollars": 10468,
@@ -175,8 +175,8 @@
  "output": [
   "Share balances from: hashbin.org, cronly.org, subetha.us",
   "02-joined.http: 200",
-  "[table] [{\"site\":\"devicebasedauth.org\",\"joined\":true,\"balance_microdollars\":5993222},{\"site\":\"hashbin.org\",\"joined\":true,\"balance_microdollars\":19760000},{\"site\":\"cronly.org\",\"joined\":true,\"balance_microdollars\":6993873},{\"site\":\"subetha.us\",\"joined\":true,\"balance_microdollars\":4989532}]",
-  "Total 37736627 µ$; errors: []"
+  "[table] [{\"site\":\"devicebasedauth.org\",\"joined\":true,\"balance_microdollars\":\"<varies>\"},{\"site\":\"hashbin.org\",\"joined\":true,\"balance_microdollars\":\"<varies>\"},{\"site\":\"cronly.org\",\"joined\":true,\"balance_microdollars\":\"<varies>\"},{\"site\":\"subetha.us\",\"joined\":true,\"balance_microdollars\":\"<varies>\"}]",
+  "Total <varies> µ$; errors: []"
  ],
  "spent_microdollars": 14
 }

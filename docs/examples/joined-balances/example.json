@@ -2,24 +2,59 @@
   "id": "dba:example/joined-balances",
   "title": "Your balances on all four sites",
   "summary": "Turn on balance sharing for your linked hashbin, cronly and subetha accounts on the dashboard (it needs a recent sign-in), then read every site's balance through devicebasedauth.org with a device that may only read the joined view.",
-  "sites": ["dba"],
-  "uses": ["dba:op/get_api_v1_joined", "dba:concept/joined-account", "dba:concept/account", "dba:concept/microdollars"],
+  "sites": [
+    "dba"
+  ],
+  "uses": [
+    "dba:op/get_api_v1_joined",
+    "dba:concept/joined-account",
+    "dba:concept/account",
+    "dba:concept/microdollars"
+  ],
   "vendors": [],
-  "requires": ["account:dba", "account:hashbin", "account:cronly", "account:subetha", "balance:dba"],
-  "grants": [{ "actions": ["dba:joined:read"] }],
+  "requires": [
+    "account:dba",
+    "account:hashbin",
+    "account:cronly",
+    "account:subetha",
+    "balance:dba"
+  ],
+  "grants": [
+    {
+      "actions": [
+        "dba:joined:read"
+      ]
+    }
+  ],
   "handoffs": [
     {
       "after": 0,
       "title": "Turn on balance sharing on the dashboard",
       "page": "/app.html#sites",
       "form": "joined-consent",
-      "fields": { "site": "{{state.sites}}" },
-      "api": { "method": "POST", "path": "/api/v1/joined", "body": { "sites": "{{state.sites}}" } }
+      "fields": {
+        "site": "{{state.sites}}"
+      },
+      "api": {
+        "method": "POST",
+        "path": "/api/v1/joined",
+        "body": {
+          "sites": "{{state.sites}}"
+        }
+      }
     }
   ],
   "cost": 200,
+  "varies": [
+    "balance_microdollars",
+    "total_balance_microdollars",
+    "balance_cents"
+  ],
   "creates": [],
   "cleanup_note": "Sharing stays on until you stop it on the Sites page. Enabling it costs one credential issue; hashbin charges 1¢ for each fresh summary on its own balance.",
-  "languages": ["javascript", "http"],
+  "languages": [
+    "javascript",
+    "http"
+  ],
   "status": "stable"
 }

@@ -645,7 +645,10 @@ browser. Translations. Video. Docs for internal admin and operator pages.
   `npm run test:examples`, which skips them), as the joined owner; `--write-examples` records them,
   against clean clones of the sibling commits CI pins. First: `joined-balances` (J1–J3): turn on
   balance sharing with a dashboard handoff (`joined-consent` added to `PREFILL_FORMS`), then read
-  every site's balance with `dba:joined:read`. Kit v1.0.4 fixes ISO date-times in transcripts
+  every site's balance with `dba:joined:read`. Balances on the shared stack depend on what ran before
+  (CI once differed by 14 µ$ from the recording), so an example may list `varies` keys in
+  `example.json`; the CI harness replaces their values with `"<varies>"` before the steps see
+  them, keeping the recording, Preview and output stable. Live runs show the real values. Kit v1.0.4 fixes ISO date-times in transcripts
   (`as_of`). Kit v1.0.5 fixes the runner's sibling credential request: it sent
   `format: 'dba_app:1'` with grants keyed by audience, which the server refuses; it now sends the
   spec's `dba_app: 1` with a list of `{ aud, actions, budget_usd_per_month }` (`siblingManifest`

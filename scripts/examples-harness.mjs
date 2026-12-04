@@ -29,6 +29,20 @@ const SIBLING_ACCOUNT = /^account:(hashbin|cronly|subetha)$/;
 export const needsJoinedStack = example => example.meta.sites.some(site => site !== 'dba') || (example.meta.requires || []).some(requirement => SIBLING_ACCOUNT.test(requirement));
 
 /**
+ * Replace the values of the keys an example lists in `varies` (balances that depend on what ran
+ * before on a shared stack) with "<varies>" before its steps see them, so its recording, its
+ * Preview and its output stay the same from run to run. Live runs see the real values.
+ */
+async function fixVarying(response, keys) {
+  if (!keys?.length || !/json/.test(response.headers.get('Content-Type') || '')) return response;
+  const walk = value => Array.isArray(value) ? value.map(walk)
+    : value && typeof value === 'object' ? Object.fromEntries(Object.entries(value).map(([key, inner]) => [key, keys.includes(key) && inner !== null ? '<varies>' : walk(inner)])) : value;
+  const body = walk(await response.json());
+  const headers = new Headers(response.headers); headers.delete('Content-Length'); headers.delete('Content-Encoding');
+  return new Response(JSON.stringify(body), { status: response.status, headers });
+}
+
+/**
  * Run the selected examples and check (or write) their transcripts.
  * @param {object} options
  * @param {Record<string, string>} options.sites site key → local origin (dba, and the siblings on the joined stack)
@@ -64,7 +78,7 @@ export async function runExamples({ sites, select, ownerFor, prepare, write = fa
       // As the runner's trusted frame does: a step that renews the runner's credential leaves
       // the runner holding the new version.
       send: async request => {
-        const response = await fetch(request);
+        const response = await fixVarying(await fetch(request), example.meta.varies);
         if (response.status === 200 && request.method === 'POST' && new URL(request.url).pathname === `/api/v1/credentials/${device.payload.cid}/renew`) {
           const body = await response.clone().json();
           if (body.credential && !body.rotated) device.credential = body.credential;
