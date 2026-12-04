@@ -1,0 +1,535 @@
+{
+ "format": "dba-docs-transcript/1",
+ "example": "dba:example/net-grants",
+ "recorded_on": "local stack",
+ "dba": {
+  "thumbprint": "<secret>",
+  "credential": "<signed-jwt>",
+  "payload": {
+   "iss": "https://devicebasedauth.org",
+   "sub": "dev_EXAMPLE0001",
+   "acct": "acct_EXAMPLE0001",
+   "aud": [
+    "devicebasedauth.org"
+   ],
+   "cid": "crd_EXAMPLE0001",
+   "jti": "crd_EXAMPLE0001.1",
+   "iat": 1800000000,
+   "nbf": 1800000000,
+   "exp": 1800000000,
+   "cnf": {
+    "jkt": "<secret>"
+   },
+   "device": {
+    "name": "devicebasedauth.org docs runner",
+    "kind": "server",
+    "key_protection": "webcrypto-nonextractable"
+   },
+   "grants": [
+    {
+     "actions": [
+      "dba:credentials:read"
+     ]
+    },
+    {
+     "actions": [
+      "dba:audiences:read"
+     ],
+     "net": {
+      "client": {
+       "addresses": {
+        "cidrs": [
+         "203.0.113.0/24",
+         "2001:db8::/32"
+        ]
+       },
+       "latency": {
+        "max_rtt_ms": 40
+       }
+      }
+     }
+    }
+   ],
+   "status": {
+    "status_list": {
+     "idx": 0,
+     "uri": "https://devicebasedauth.org/status/v1/lists/0"
+    }
+   },
+   "ver": 2
+  }
+ },
+ "calls": [
+  {
+   "step": "01-ask.js",
+   "method": "POST",
+   "url": "https://devicebasedauth.org/api/v1/inspect",
+   "operation": "dba:op/post_api_v1_inspect",
+   "status": 200,
+   "quoted": null,
+   "charged": 0,
+   "response": {
+    "status": 200,
+    "body": {
+     "header": {
+      "typ": "dba-device+jwt",
+      "kid": "local-dev-1",
+      "alg": "ES256"
+     },
+     "payload": {
+      "iss": "https://devicebasedauth.org",
+      "sub": "dev_EXAMPLE0001",
+      "acct": "acct_EXAMPLE0001",
+      "aud": [
+       "devicebasedauth.org"
+      ],
+      "cid": "crd_EXAMPLE0001",
+      "jti": "crd_EXAMPLE0001.1",
+      "iat": 1800000000,
+      "nbf": 1800000000,
+      "exp": 1800000000,
+      "cnf": {
+       "jkt": "<secret>"
+      },
+      "device": {
+       "name": "devicebasedauth.org docs runner",
+       "kind": "server",
+       "key_protection": "webcrypto-nonextractable"
+      },
+      "grants": [
+       {
+        "actions": [
+         "dba:credentials:read"
+        ]
+       },
+       {
+        "actions": [
+         "dba:audiences:read"
+        ],
+        "net": {
+         "client": {
+          "addresses": {
+           "cidrs": [
+            "203.0.113.0/24",
+            "2001:db8::/32"
+           ]
+          },
+          "latency": {
+           "max_rtt_ms": 40
+          }
+         }
+        }
+       }
+      ],
+      "status": {
+       "status_list": {
+        "idx": 0,
+        "uri": "https://devicebasedauth.org/status/v1/lists/0"
+       }
+      },
+      "ver": 2
+     },
+     "signature_valid": true,
+     "valid": true,
+     "problems": [],
+     "revoked": false,
+     "descriptions": [
+      "May \"dba:credentials:read\", on any resource.",
+      "May \"dba:audiences:read\", on any resource, only from 203.0.113.0/24 or 2001:db8::/32, only from a device answering within 40 ms."
+     ],
+     "evaluation": {
+      "allow": true,
+      "grant_index": 1,
+      "reasons": [
+       [
+        "action_not_granted"
+       ],
+       []
+      ],
+      "online_required": false
+     },
+     "cost_microdollars": 0
+    }
+   }
+  },
+  {
+   "step": "01-ask.js",
+   "method": "POST",
+   "url": "https://devicebasedauth.org/api/v1/inspect",
+   "operation": "dba:op/post_api_v1_inspect",
+   "status": 200,
+   "quoted": null,
+   "charged": 0,
+   "response": {
+    "status": 200,
+    "body": {
+     "header": {
+      "typ": "dba-device+jwt",
+      "kid": "local-dev-1",
+      "alg": "ES256"
+     },
+     "payload": {
+      "iss": "https://devicebasedauth.org",
+      "sub": "dev_EXAMPLE0001",
+      "acct": "acct_EXAMPLE0001",
+      "aud": [
+       "devicebasedauth.org"
+      ],
+      "cid": "crd_EXAMPLE0001",
+      "jti": "crd_EXAMPLE0001.1",
+      "iat": 1800000000,
+      "nbf": 1800000000,
+      "exp": 1800000000,
+      "cnf": {
+       "jkt": "<secret>"
+      },
+      "device": {
+       "name": "devicebasedauth.org docs runner",
+       "kind": "server",
+       "key_protection": "webcrypto-nonextractable"
+      },
+      "grants": [
+       {
+        "actions": [
+         "dba:credentials:read"
+        ]
+       },
+       {
+        "actions": [
+         "dba:audiences:read"
+        ],
+        "net": {
+         "client": {
+          "addresses": {
+           "cidrs": [
+            "203.0.113.0/24",
+            "2001:db8::/32"
+           ]
+          },
+          "latency": {
+           "max_rtt_ms": 40
+          }
+         }
+        }
+       }
+      ],
+      "status": {
+       "status_list": {
+        "idx": 0,
+        "uri": "https://devicebasedauth.org/status/v1/lists/0"
+       }
+      },
+      "ver": 2
+     },
+     "signature_valid": true,
+     "valid": true,
+     "problems": [],
+     "revoked": false,
+     "descriptions": [
+      "May \"dba:credentials:read\", on any resource.",
+      "May \"dba:audiences:read\", on any resource, only from 203.0.113.0/24 or 2001:db8::/32, only from a device answering within 40 ms."
+     ],
+     "evaluation": {
+      "allow": true,
+      "grant_index": 1,
+      "reasons": [
+       [
+        "action_not_granted"
+       ],
+       []
+      ],
+      "online_required": false
+     },
+     "cost_microdollars": 0
+    }
+   }
+  },
+  {
+   "step": "01-ask.js",
+   "method": "POST",
+   "url": "https://devicebasedauth.org/api/v1/inspect",
+   "operation": "dba:op/post_api_v1_inspect",
+   "status": 200,
+   "quoted": null,
+   "charged": 0,
+   "response": {
+    "status": 200,
+    "body": {
+     "header": {
+      "typ": "dba-device+jwt",
+      "kid": "local-dev-1",
+      "alg": "ES256"
+     },
+     "payload": {
+      "iss": "https://devicebasedauth.org",
+      "sub": "dev_EXAMPLE0001",
+      "acct": "acct_EXAMPLE0001",
+      "aud": [
+       "devicebasedauth.org"
+      ],
+      "cid": "crd_EXAMPLE0001",
+      "jti": "crd_EXAMPLE0001.1",
+      "iat": 1800000000,
+      "nbf": 1800000000,
+      "exp": 1800000000,
+      "cnf": {
+       "jkt": "<secret>"
+      },
+      "device": {
+       "name": "devicebasedauth.org docs runner",
+       "kind": "server",
+       "key_protection": "webcrypto-nonextractable"
+      },
+      "grants": [
+       {
+        "actions": [
+         "dba:credentials:read"
+        ]
+       },
+       {
+        "actions": [
+         "dba:audiences:read"
+        ],
+        "net": {
+         "client": {
+          "addresses": {
+           "cidrs": [
+            "203.0.113.0/24",
+            "2001:db8::/32"
+           ]
+          },
+          "latency": {
+           "max_rtt_ms": 40
+          }
+         }
+        }
+       }
+      ],
+      "status": {
+       "status_list": {
+        "idx": 0,
+        "uri": "https://devicebasedauth.org/status/v1/lists/0"
+       }
+      },
+      "ver": 2
+     },
+     "signature_valid": true,
+     "valid": true,
+     "problems": [],
+     "revoked": false,
+     "descriptions": [
+      "May \"dba:credentials:read\", on any resource.",
+      "May \"dba:audiences:read\", on any resource, only from 203.0.113.0/24 or 2001:db8::/32, only from a device answering within 40 ms."
+     ],
+     "evaluation": {
+      "allow": false,
+      "grant_index": null,
+      "reasons": [
+       [
+        "action_not_granted"
+       ],
+       [
+        "rtt_exceeded"
+       ]
+      ],
+      "online_required": false
+     },
+     "cost_microdollars": 0
+    }
+   }
+  },
+  {
+   "step": "01-ask.js",
+   "method": "POST",
+   "url": "https://devicebasedauth.org/api/v1/inspect",
+   "operation": "dba:op/post_api_v1_inspect",
+   "status": 200,
+   "quoted": null,
+   "charged": 0,
+   "response": {
+    "status": 200,
+    "body": {
+     "header": {
+      "typ": "dba-device+jwt",
+      "kid": "local-dev-1",
+      "alg": "ES256"
+     },
+     "payload": {
+      "iss": "https://devicebasedauth.org",
+      "sub": "dev_EXAMPLE0001",
+      "acct": "acct_EXAMPLE0001",
+      "aud": [
+       "devicebasedauth.org"
+      ],
+      "cid": "crd_EXAMPLE0001",
+      "jti": "crd_EXAMPLE0001.1",
+      "iat": 1800000000,
+      "nbf": 1800000000,
+      "exp": 1800000000,
+      "cnf": {
+       "jkt": "<secret>"
+      },
+      "device": {
+       "name": "devicebasedauth.org docs runner",
+       "kind": "server",
+       "key_protection": "webcrypto-nonextractable"
+      },
+      "grants": [
+       {
+        "actions": [
+         "dba:credentials:read"
+        ]
+       },
+       {
+        "actions": [
+         "dba:audiences:read"
+        ],
+        "net": {
+         "client": {
+          "addresses": {
+           "cidrs": [
+            "203.0.113.0/24",
+            "2001:db8::/32"
+           ]
+          },
+          "latency": {
+           "max_rtt_ms": 40
+          }
+         }
+        }
+       }
+      ],
+      "status": {
+       "status_list": {
+        "idx": 0,
+        "uri": "https://devicebasedauth.org/status/v1/lists/0"
+       }
+      },
+      "ver": 2
+     },
+     "signature_valid": true,
+     "valid": true,
+     "problems": [],
+     "revoked": false,
+     "descriptions": [
+      "May \"dba:credentials:read\", on any resource.",
+      "May \"dba:audiences:read\", on any resource, only from 203.0.113.0/24 or 2001:db8::/32, only from a device answering within 40 ms."
+     ],
+     "evaluation": {
+      "allow": false,
+      "grant_index": null,
+      "reasons": [
+       [
+        "action_not_granted"
+       ],
+       [
+        "rtt_required"
+       ]
+      ],
+      "online_required": false
+     },
+     "cost_microdollars": 0
+    }
+   }
+  },
+  {
+   "step": "01-ask.js",
+   "method": "POST",
+   "url": "https://devicebasedauth.org/api/v1/inspect",
+   "operation": "dba:op/post_api_v1_inspect",
+   "status": 200,
+   "quoted": null,
+   "charged": 0,
+   "response": {
+    "status": 200,
+    "body": {
+     "header": {
+      "typ": "dba-device+jwt",
+      "kid": "local-dev-1",
+      "alg": "ES256"
+     },
+     "payload": {
+      "iss": "https://devicebasedauth.org",
+      "sub": "dev_EXAMPLE0001",
+      "acct": "acct_EXAMPLE0001",
+      "aud": [
+       "devicebasedauth.org"
+      ],
+      "cid": "crd_EXAMPLE0001",
+      "jti": "crd_EXAMPLE0001.1",
+      "iat": 1800000000,
+      "nbf": 1800000000,
+      "exp": 1800000000,
+      "cnf": {
+       "jkt": "<secret>"
+      },
+      "device": {
+       "name": "devicebasedauth.org docs runner",
+       "kind": "server",
+       "key_protection": "webcrypto-nonextractable"
+      },
+      "grants": [
+       {
+        "actions": [
+         "dba:credentials:read"
+        ]
+       },
+       {
+        "actions": [
+         "dba:audiences:read"
+        ],
+        "net": {
+         "client": {
+          "addresses": {
+           "cidrs": [
+            "203.0.113.0/24",
+            "2001:db8::/32"
+           ]
+          },
+          "latency": {
+           "max_rtt_ms": 40
+          }
+         }
+        }
+       }
+      ],
+      "status": {
+       "status_list": {
+        "idx": 0,
+        "uri": "https://devicebasedauth.org/status/v1/lists/0"
+       }
+      },
+      "ver": 2
+     },
+     "signature_valid": true,
+     "valid": true,
+     "problems": [],
+     "revoked": false,
+     "descriptions": [
+      "May \"dba:credentials:read\", on any resource.",
+      "May \"dba:audiences:read\", on any resource, only from 203.0.113.0/24 or 2001:db8::/32, only from a device answering within 40 ms."
+     ],
+     "evaluation": {
+      "allow": false,
+      "grant_index": null,
+      "reasons": [
+       [
+        "action_not_granted"
+       ],
+       [
+        "address_not_allowed"
+       ]
+      ],
+      "online_required": false
+     },
+     "cost_microdollars": 0
+    }
+   }
+  }
+ ],
+ "output": [
+  "Credential vocabulary version 2 (2 because a grant uses net)",
+  "[table] [{\"request\":\"office IPv4, 12 ms\",\"result\":\"ALLOW\",\"reasons\":\"\"},{\"request\":\"office IPv6, 5 ms\",\"result\":\"ALLOW\",\"reasons\":\"\"},{\"request\":\"office IPv4, 80 ms (relayed or far away)\",\"result\":\"DENY\",\"reasons\":\"rtt_exceeded\"},{\"request\":\"office IPv4, round trip not measured\",\"result\":\"DENY\",\"reasons\":\"rtt_required\"},{\"request\":\"another network, 12 ms\",\"result\":\"DENY\",\"reasons\":\"address_not_allowed\"}]"
+ ],
+ "spent_microdollars": 0
+}

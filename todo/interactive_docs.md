@@ -619,7 +619,8 @@ browser. Translations. Video. Docs for internal admin and operator pages.
   carries a second grant limited by `when` and `where`; inspect explains each denial) and
   `balance` (`GET /api/v1/account`, then what the balance covers): 9 of 237 operations. Kit
   v1.0.1: transcripts fix calendar periods (`2026-12`, `2026-12-04`), which otherwise changed with
-  the day CI ran. Left for DBA: `net` grants, Worker and Node verification, renewal and rotation, gates (handoffs), fleet
+  the day CI ran. `net-grants` (allowed address ranges and a 40 ms round-trip limit, a
+  vocabulary 2 credential). Left for DBA: Worker and Node verification, renewal and rotation, gates (handoffs), fleet
   enrollment tokens, app manifests, address lists, OIDC sign-in, MCP tools.
   **Left (sibling repos):** DX6 adoption, then DX7–DX9 content and the siblings' share
   of DX5 and DX10.

@@ -1,0 +1,17 @@
+{
+  "id": "dba:example/net-grants",
+  "title": "Network grants: allowed addresses and round-trip time",
+  "summary": "The runner's credential carries a grant usable only from listed address ranges and within 40 ms of the verifier (a grant with net makes it a vocabulary 2 credential). Ask the free inspect endpoint about requests from other addresses and distances.",
+  "sites": ["dba"],
+  "uses": ["dba:op/post_api_v1_inspect", "dba:concept/grant", "dba:concept/constraint"],
+  "vendors": [],
+  "requires": ["account:dba"],
+  "grants": [
+    { "actions": ["dba:credentials:read"] },
+    { "actions": ["dba:audiences:read"], "net": { "client": { "addresses": { "cidrs": ["203.0.113.0/24", "2001:db8::/32"] }, "latency": { "max_rtt_ms": 40 } } } }
+  ],
+  "cost": 0,
+  "creates": [],
+  "languages": ["javascript"],
+  "status": "stable"
+}

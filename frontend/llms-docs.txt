@@ -184,7 +184,7 @@ round-trip timing and DNS. See [network rules](https://devicebasedauth.org/docs/
 
 uses: dba:op/post_api_v1_inspect
 see also: dba:concept/grant, dba:concept/address-list
-used by: dba:example/grants-and-denials, dba:guide/networks
+used by: dba:example/grants-and-denials, dba:example/net-grants, dba:guide/networks
 
 ### Credential (dba:concept/credential)
 
@@ -330,7 +330,7 @@ An unknown member makes the grant deny, so an old verifier never ignores a new r
 
 uses: dba:op/post_api_v1_inspect, dba:op/post_api_v1_authorize
 see also: dba:concept/action, dba:concept/constraint, dba:concept/caveat
-used by: dba:example/grants-and-denials, dba:example/inspect-credential, dba:example/whoami, dba:guide/developer-docs
+used by: dba:example/grants-and-denials, dba:example/inspect-credential, dba:example/net-grants, dba:example/whoami, dba:guide/developer-docs
 
 ### Job credential (dba:concept/job-credential)
 
@@ -693,6 +693,42 @@ export async function run(ctx) {
 }
 ```
 
+### Network grants: allowed addresses and round-trip time (dba:example/net-grants)
+
+https://devicebasedauth.org/docs/examples/net-grants.html
+
+The runner's credential carries a grant usable only from listed address ranges and within 40 ms of the verifier (a grant with net makes it a vocabulary 2 credential). Ask the free inspect endpoint about requests from other addresses and distances.
+
+Uses: dba:op/post_api_v1_inspect, dba:concept/grant, dba:concept/constraint. Spends at most 0 µ$.
+
+Step 1: ask (javascript)
+
+```javascript
+// why: A verifier reports the client's address and its measured round-trip time; change them to see each reason code.
+export async function run(ctx) {
+  ctx.log(`Credential vocabulary version ${ctx.dba.payload.ver} (2 because a grant uses net)`);
+  const requests = [
+    { label: 'office IPv4, 12 ms', ip: '203.0.113.9', rtt_ms: 12 },
+    { label: 'office IPv6, 5 ms', ip: '2001:db8::5', rtt_ms: 5 },
+    { label: 'office IPv4, 80 ms (relayed or far away)', ip: '203.0.113.9', rtt_ms: 80 },
+    { label: 'office IPv4, round trip not measured', ip: '203.0.113.9' },
+    { label: 'another network, 12 ms', ip: '198.51.100.1', rtt_ms: 12 }
+  ];
+  const rows = [];
+  for (const { label, ...network } of requests) {
+    const response = await ctx.fetch(`${ctx.sites.dba}/api/v1/inspect`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ credential: ctx.dba.credential, audience: 'devicebasedauth.org', check: { action: 'dba:audiences:read', location: { network } } })
+    });
+    const { evaluation } = await response.json();
+    // Grant 0 never matches this action; grant 1 holds the net constraints.
+    rows.push({ request: label, result: evaluation.allow ? 'ALLOW' : 'DENY', reasons: evaluation.allow ? '' : evaluation.reasons[1].join(', ') });
+  }
+  ctx.show('table', rows);
+}
+```
+
 ### Price a call first, then make it (dba:example/quote-and-token)
 
 https://devicebasedauth.org/docs/examples/quote-and-token.html
@@ -868,6 +904,7 @@ export async function run(ctx) {
 - dba:example/grants-and-denials: Grants with when and where, and why a request is denied https://devicebasedauth.org/docs/examples/grants-and-denials.html
 - dba:example/inspect-credential: Inspect a credential and check an action https://devicebasedauth.org/docs/examples/inspect-credential.html
 - dba:example/list-credentials: List your active credentials https://devicebasedauth.org/docs/examples/list-credentials.html
+- dba:example/net-grants: Network grants: allowed addresses and round-trip time https://devicebasedauth.org/docs/examples/net-grants.html
 - dba:example/quote-and-token: Price a call first, then make it https://devicebasedauth.org/docs/examples/quote-and-token.html
 - dba:example/quote-table: Price operations before you call them https://devicebasedauth.org/docs/examples/quote-table.html
 - dba:example/revocation-status: Is this credential revoked? https://devicebasedauth.org/docs/examples/revocation-status.html
