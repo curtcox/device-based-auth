@@ -1,0 +1,106 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>MCP tools: what an AI client sees — devicebasedauth.org</title>
+<meta name="description" content="Talk to devicebasedauth.org&#39;s /mcp endpoint the way an AI client does: list its tools with their read-only hints, then call whoami, docs_search and evaluate_grants with the runner&#39;s device credential. Every call here is free.">
+<meta name="dba-docs-id" content="dba:example/mcp-tools">
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="/css/site.css">
+<link rel="stylesheet" href="/docs-kit/kit.css">
+<script type="module" src="/js/docs.js"></script>
+</head>
+<body>
+<a class="skip-link" href="#main">Skip to content</a>
+<header class="site-header"><div class="bar"><a class="brand" href="/"><img src="/favicon.svg" alt="" width="26" height="26">devicebasedauth.org</a><nav class="site-nav" aria-label="Site"><a href="/docs/" aria-current="page">Docs</a><a href="/tools/">Tools</a><a href="/pricing.html">Pricing</a><a class="button small" href="/app.html">Dashboard</a></nav></div></header>
+<main id="main" class="docs-kit docs-example" data-path="/docs/examples/mcp-tools.html">
+<p class="docs-crumbs"><a href="/docs/">Docs</a> › <a href="/docs/api/">API reference</a> · <a href="/docs/concepts/">Concepts</a> · <a href="/docs/examples/">Examples</a></p>
+<h1>MCP tools: what an AI client sees</h1>
+<p class="lead">Talk to devicebasedauth.org&#39;s /mcp endpoint the way an AI client does: list its tools with their read-only hints, then call whoami, docs_search and evaluate_grants with the runner&#39;s device credential. Every call here is free.</p>
+<dl class="docs-facts"><dt>Sites</dt><dd>dba</dd><dt>Costs at most</dt><dd>0 µ$ ($0.000000), each billable call priced and confirmed first</dd><dt>You need</dt><dd><ul><li>A dba account</li></ul></dd><dt>Leaves behind</dt><dd>Nothing</dd></dl>
+<div class="docs-runner" data-example="dba:example/mcp-tools" data-bundle="/docs/examples/mcp-tools.json">
+<section class="docs-cell" data-cell="0"><h2>1. tools</h2><p class="docs-why">An AI client starts with initialize and tools/list; the annotations tell it which tools need the user&#39;s confirmation.</p><pre data-language="javascript"><code>// why: An AI client starts with initialize and tools/list; the annotations tell it which tools need the user&#39;s confirmation.
+export async function run(ctx) {
+  const mcp = async (method, params) =&gt; {
+    const response = await ctx.fetch(`${ctx.sites.dba}/mcp`, { method: &#39;POST&#39;, headers: { &#39;Content-Type&#39;: &#39;application/json&#39; }, body: JSON.stringify({ jsonrpc: &#39;2.0&#39;, id: 1, method, params }) });
+    const message = await response.json();
+    if (message.error) throw new Error(`${method}: ${message.error.message}`);
+    return message.result;
+  };
+  const { serverInfo, capabilities } = await mcp(&#39;initialize&#39;, {});
+  ctx.log(`Server ${serverInfo.name}, offers ${Object.keys(capabilities).join(&#39; and &#39;)}`);
+  const { tools } = await mcp(&#39;tools/list&#39;);
+  ctx.show(&#39;table&#39;, tools.map(tool =&gt; ({ tool: tool.name, &#39;read only&#39;: tool.annotations.readOnlyHint ? &#39;yes&#39; : &#39;no&#39;, destructive: tool.annotations.destructiveHint ? &#39;yes&#39; : &#39;no&#39; })));
+}
+</code></pre></section>
+<section class="docs-cell" data-cell="1"><h2>2. whoami</h2><p class="docs-why">A tool call runs the ordinary API with the caller&#39;s own credential, so the answer is the same as GET /api/v1/whoami.</p><pre data-language="javascript"><code>// why: A tool call runs the ordinary API with the caller&#39;s own credential, so the answer is the same as GET /api/v1/whoami.
+export async function run(ctx) {
+  const mcp = async (method, params) =&gt; {
+    const response = await ctx.fetch(`${ctx.sites.dba}/mcp`, { method: &#39;POST&#39;, headers: { &#39;Content-Type&#39;: &#39;application/json&#39; }, body: JSON.stringify({ jsonrpc: &#39;2.0&#39;, id: 1, method, params }) });
+    const message = await response.json();
+    if (message.error) throw new Error(`${method}: ${message.error.message}`);
+    return message.result;
+  };
+  const result = await mcp(&#39;tools/call&#39;, { name: &#39;whoami&#39;, arguments: {} });
+  const me = JSON.parse(result.content[0].text);
+  ctx.log(`isError: ${result.isError}; credential for ${me.aud.join(&#39;, &#39;)}`);
+  for (const line of me.descriptions) ctx.log(`- ${line}`);
+}
+</code></pre></section>
+<section class="docs-cell" data-cell="2"><h2>3. search</h2><p class="docs-why">docs_search answers from the same index as the search box on these pages; exact error codes and API paths rank first.</p><pre data-language="javascript"><code>// why: docs_search answers from the same index as the search box on these pages; exact error codes and API paths rank first.
+export async function run(ctx) {
+  const mcp = async (method, params) =&gt; {
+    const response = await ctx.fetch(`${ctx.sites.dba}/mcp`, { method: &#39;POST&#39;, headers: { &#39;Content-Type&#39;: &#39;application/json&#39; }, body: JSON.stringify({ jsonrpc: &#39;2.0&#39;, id: 1, method, params }) });
+    const message = await response.json();
+    if (message.error) throw new Error(`${method}: ${message.error.message}`);
+    return message.result;
+  };
+  const result = await mcp(&#39;tools/call&#39;, { name: &#39;docs_search&#39;, arguments: { query: &#39;insufficient_balance&#39;, limit: 1 } });
+  const { results } = JSON.parse(result.content[0].text);
+  ctx.show(&#39;table&#39;, results.map(entry =&gt; ({ id: entry.id, kind: entry.kind, title: entry.title })));
+}
+</code></pre></section>
+<section class="docs-cell" data-cell="3"><h2>4. evaluate</h2><p class="docs-why">evaluate_grants runs the verifiers&#39; own evaluator offline: an agent can check a grant before asking for it.</p><pre data-language="javascript"><code>// why: evaluate_grants runs the verifiers&#39; own evaluator offline: an agent can check a grant before asking for it.
+export async function run(ctx) {
+  const mcp = async (method, params) =&gt; {
+    const response = await ctx.fetch(`${ctx.sites.dba}/mcp`, { method: &#39;POST&#39;, headers: { &#39;Content-Type&#39;: &#39;application/json&#39; }, body: JSON.stringify({ jsonrpc: &#39;2.0&#39;, id: 1, method, params }) });
+    const message = await response.json();
+    if (message.error) throw new Error(`${method}: ${message.error.message}`);
+    return message.result;
+  };
+  const grants = [{ actions: [&#39;hashbin:content:write&#39;], when: { tz: &#39;UTC&#39;, windows: [{ days: [&#39;mon&#39;, &#39;tue&#39;, &#39;wed&#39;, &#39;thu&#39;, &#39;fri&#39;], from: &#39;09:00&#39;, to: &#39;17:00&#39; }] } }];
+  const rows = [];
+  let description;
+  for (const [label, now] of [[&#39;Wednesday 10:00 UTC&#39;, Date.UTC(2026, 11, 2, 10) / 1000], [&#39;Saturday 10:00 UTC&#39;, Date.UTC(2026, 11, 5, 10) / 1000]]) {
+    const result = await mcp(&#39;tools/call&#39;, { name: &#39;evaluate_grants&#39;, arguments: { grants: JSON.stringify(grants), action: &#39;hashbin:content:write&#39;, now } });
+    const answer = JSON.parse(result.content[0].text);
+    description = answer.descriptions[0];
+    rows.push({ when: label, result: answer.allow ? &#39;ALLOW&#39; : &#39;DENY&#39;, reasons: answer.allow ? &#39;&#39; : answer.reasons[0].join(&#39;, &#39;) });
+  }
+  ctx.show(&#39;table&#39;, rows);
+  ctx.log(`The grant in words: ${description}`);
+}
+</code></pre></section>
+</div>
+<h2>What you should see</h2><p>From the last CI run on the local stack (ids and secrets replaced by placeholders):</p><ol class="docs-transcript">
+<li><code>POST /mcp</code> → 200 <a href="/docs/api/mcp.html#post_mcp" data-ref="dba:op/post_mcp">reference</a></li>
+<li><code>POST /mcp</code> → 200 <a href="/docs/api/mcp.html#post_mcp" data-ref="dba:op/post_mcp">reference</a></li>
+<li><code>POST /mcp</code> → 200 <a href="/docs/api/mcp.html#post_mcp" data-ref="dba:op/post_mcp">reference</a></li>
+<li><code>POST /mcp</code> → 200 <a href="/docs/api/mcp.html#post_mcp" data-ref="dba:op/post_mcp">reference</a></li>
+<li><code>POST /mcp</code> → 200 <a href="/docs/api/mcp.html#post_mcp" data-ref="dba:op/post_mcp">reference</a></li>
+<li><code>POST /mcp</code> → 200 <a href="/docs/api/mcp.html#post_mcp" data-ref="dba:op/post_mcp">reference</a></li>
+</ol>
+<pre class="docs-output"><code>Server devicebasedauth, offers tools and prompts
+[table] [{&quot;tool&quot;:&quot;whoami&quot;,&quot;read only&quot;:&quot;yes&quot;,&quot;destructive&quot;:&quot;no&quot;},{&quot;tool&quot;:&quot;joined_balances&quot;,&quot;read only&quot;:&quot;yes&quot;,&quot;destructive&quot;:&quot;no&quot;},{&quot;tool&quot;:&quot;balance&quot;,&quot;read only&quot;:&quot;yes&quot;,&quot;destructive&quot;:&quot;no&quot;},{&quot;tool&quot;:&quot;list_credentials&quot;,&quot;read only&quot;:&quot;yes&quot;,&quot;destructive&quot;:&quot;no&quot;},{&quot;tool&quot;:&quot;get_credential&quot;,&quot;read only&quot;:&quot;yes&quot;,&quot;destructive&quot;:&quot;no&quot;},{&quot;tool&quot;:&quot;request_enrollment&quot;,&quot;read only&quot;:&quot;no&quot;,&quot;destructive&quot;:&quot;no&quot;},{&quot;tool&quot;:&quot;revoke_credential&quot;,&quot;read only&quot;:&quot;no&quot;,&quot;destructive&quot;:&quot;yes&quot;},{&quot;tool&quot;:&quot;quote&quot;,&quot;read only&quot;:&quot;yes&quot;,&quot;destructive&quot;:&quot;no&quot;},{&quot;tool&quot;:&quot;inspect_credential&quot;,&quot;read only&quot;:&quot;yes&quot;,&quot;destructive&quot;:&quot;no&quot;},{&quot;tool&quot;:&quot;list_gates&quot;,&quot;read only&quot;:&quot;yes&quot;,&quot;destructive&quot;:&quot;no&quot;},{&quot;tool&quot;:&quot;list_gate_requests&quot;,&quot;read only&quot;:&quot;yes&quot;,&quot;destructive&quot;:&quot;no&quot;},{&quot;tool&quot;:&quot;list_group_invites&quot;,&quot;read only&quot;:&quot;yes&quot;,&quot;destructive&quot;:&quot;no&quot;},{&quot;tool&quot;:&quot;answer_group_invite&quot;,&quot;read only&quot;:&quot;no&quot;,&quot;destructive&quot;:&quot;no&quot;},{&quot;tool&quot;:&quot;answer_gate_request&quot;,&quot;read only&quot;:&quot;no&quot;,&quot;destructive&quot;:&quot;no&quot;},{&quot;tool&quot;:&quot;docs_search&quot;,&quot;read only&quot;:&quot;yes&quot;,&quot;destructive&quot;:&quot;no&quot;},{&quot;tool&quot;:&quot;evaluate_grants&quot;,&quot;read only&quot;:&quot;yes&quot;,&quot;destructive&quot;:&quot;no&quot;}]
+isError: false; credential for devicebasedauth.org
+- May &quot;dba:credentials:read&quot;, on any resource.
+[table] [{&quot;id&quot;:&quot;dba:error/insufficient_balance&quot;,&quot;kind&quot;:&quot;error&quot;,&quot;title&quot;:&quot;insufficient_balance&quot;}]
+[table] [{&quot;when&quot;:&quot;Wednesday 10:00 UTC&quot;,&quot;result&quot;:&quot;ALLOW&quot;,&quot;reasons&quot;:&quot;&quot;},{&quot;when&quot;:&quot;Saturday 10:00 UTC&quot;,&quot;result&quot;:&quot;DENY&quot;,&quot;reasons&quot;:&quot;outside_time_window&quot;}]
+The grant in words: May &quot;hashbin:content:write&quot;, on any resource, weekdays 09:00–17:00 (UTC time).</code></pre>
+<h2>Uses</h2><ul><li><a href="/docs/api/mcp.html#post_mcp" data-ref="dba:op/post_mcp">POST /mcp</a> — Model Context Protocol (Streamable HTTP, JSON-RPC).</li><li><a href="/docs/api/tools.html#whoami" data-ref="dba:tool/whoami">Who am I</a> — Describe the credential this agent is using.</li><li><a href="/docs/api/tools.html#docs_search" data-ref="dba:tool/docs_search">Search the docs</a> — Search devicebasedauth.org&#39;s documentation (concepts, API operations, error codes, prices, MCP tools, CLI commands, vendors, guides and runnable examples) with the docs&#39; own ranking; exact error codes, operation ids and paths match first.</li><li><a href="/docs/api/tools.html#evaluate_grants" data-ref="dba:tool/evaluate_grants">Evaluate grants</a> — Evaluate grants (JSON array) for an action at a time and location (and, for require.attestation, the credential&#39;s device.attestation), offline and free.</li><li><a href="/docs/concepts/credential.html" data-ref="dba:concept/credential">Credential</a> — A credential is a signed, readable list of what one device may do, for which sites, when and where.</li><li><a href="/docs/concepts/grant.html" data-ref="dba:concept/grant">Grant</a> — A grant is one rule in a credential: actions, optionally resources, times, places, networks, limits and requirements.</li></ul>
+<h2>Examples using this</h2><p class="muted">None yet.</p>
+</main>
+<footer class="site-footer"><div class="bar"><span>devicebasedauth.org</span><a href="/docs/">Docs</a><a href="/tools/">Developer tools</a><a href="/pricing.html">Pricing</a><a href="/app.html">Dashboard</a><a href="/openapi.json">OpenAPI</a><a href="/llms.txt">llms.txt</a><a href="/terms.html">Terms</a><a href="/privacy.html">Privacy</a><a href="/sitemap.html">Site map</a><a href="https://github.com/curtcox/device-based-auth">Source</a></div></footer>
+</body>
+</html>

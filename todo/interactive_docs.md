@@ -635,11 +635,14 @@ browser. Translations. Video. Docs for internal admin and operator pages.
   reads whoami back with the new version. The trusted frame keeps a renewed credential (its next
   renewal would otherwise be refused as superseded) and refuses `new_key_proof`, so edited code
   can never rotate the runner's credential to a key it made. The harness keeps the renewed
-  credential the same way. Kit v1.0.3 also fixes a flaky redaction: base64url values that start
-  or end with `-` slipped past `\b`, so about one run in thirty left a thumbprint in a transcript
-  and failed the drift check; the drift check now prints the first differing line. Left for DBA:
+  credential the same way. Kit v1.0.3 fixes a flaky redaction (base64url values starting or
+  ending with `-` slipped past `\b`); the drift check prints the first differing line. Left for DBA:
   Worker and Node verification, device gates (handoff), fleet
-  enrollment tokens, app manifests, address lists, OIDC sign-in, MCP tools.
+  enrollment tokens, app manifests, address lists, OIDC sign-in.
+- **MCP tools (built):** `mcp-tools` calls `/mcp` as an AI client would (initialize, tools/list
+  with each tool's hints, `whoami`, `docs_search`, `evaluate_grants`), all free. `/mcp` now also
+  accepts the runner's origin, `DOCS_RUNNER_ORIGIN` (the gateway `/mcp/all` does not). Transcripts
+  rewrite date-shaped strings, so steps should not print values such as MCP's protocol version.
 - **DX8 (started):** examples that call a sibling or need linked sibling accounts run on the
   four-site stack: `npm run test:joined` ends with them (`scripts/examples-harness.mjs`, shared with
   `npm run test:examples`, which skips them), as the joined owner; `--write-examples` records them,

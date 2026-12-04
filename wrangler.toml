@@ -22,6 +22,8 @@ ISSUER = "https://devicebasedauth.org"
 # The R2 bucket's public custom domain: status-list cache hits never reach the Worker.
 STATUS_ORIGIN = "https://status.devicebasedauth.org"
 APP_AUDIENCE = "devicebasedauth.org"
+# The docs runner's origin (todo/interactive_docs.md §5.1): the one other origin /mcp accepts.
+DOCS_RUNNER_ORIGIN = "https://dba-run.dev"
 STATUS_SHARDS = "16"
 WORKER_NAME = "dba-worker-prod"
 

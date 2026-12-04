@@ -4,7 +4,7 @@
  "kit": "1.0.5",
  "operations_with_examples": {
   "total": 237,
-  "covered": 12,
+  "covered": 13,
   "missing": [
    "dba:op/delete_api_v1_account_clerk_link",
    "dba:op/delete_api_v1_account_email",
@@ -217,7 +217,6 @@
    "dba:op/post_api_v1_step_ups_id_deny",
    "dba:op/post_api_v1_workload_token",
    "dba:op/post_api_v1_workload_trust_policies",
-   "dba:op/post_mcp",
    "dba:op/post_mcp_all",
    "dba:op/post_oauth_authorize",
    "dba:op/post_oauth_register",
@@ -574,9 +573,9 @@
   ]
  },
  "examples": {
-  "total": 14,
+  "total": 15,
   "by_status": {
-   "stable": 14
+   "stable": 15
   }
  }
 }

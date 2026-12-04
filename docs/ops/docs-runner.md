@@ -15,6 +15,7 @@ no Run or Preview button; they say the runner is not available yet and show CI's
 | Security headers | `runner-site/_headers`, from `packages/docs-kit/node/runner-site.mjs`: the trusted frame may be framed only by the four docs origins and may connect only to the four sites' APIs and the status lists; the code frame is sandboxed, has `connect-src 'none'`, and may be framed only under the runner and the docs |
 | Deploy config | `wrangler.runner.toml`: an assets-only Worker, `dba-docs-runner-prod`, custom domain `dba-run.dev` |
 | Deploy step | `.github/workflows/deploy.yml`, last step, only when the GitHub variable `DBA_RUNNER_DEPLOY_ENABLED` is `true` |
+| MCP | `/mcp` refuses browser origins other than the app's, except `DOCS_RUNNER_ORIGIN` in `wrangler.toml` (`https://dba-run.dev`; locally `http://127.0.0.1:8789`); change it with the domain |
 | Switch on the docs | `runner: { origin, enabled }` in `scripts/docs-config.mjs`, published as `frontend/docs/kit-config.json` |
 
 ## Turning it on

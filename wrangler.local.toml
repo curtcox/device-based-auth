@@ -16,6 +16,8 @@ APP_ORIGIN = "http://localhost:8787"
 ISSUER = "http://localhost:8787"
 STATUS_ORIGIN = "http://localhost:8787/status"
 APP_AUDIENCE = "devicebasedauth.org"
+# The docs runner's origin (todo/interactive_docs.md §5.1): the one other origin /mcp accepts.
+DOCS_RUNNER_ORIGIN = "http://127.0.0.1:8789"
 OPERATOR_ACCOUNT = "operator"
 STATUS_SHARDS = "4"
 STATUS_PUBLISH_DELAY_MS = "1000"

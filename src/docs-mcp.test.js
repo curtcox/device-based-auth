@@ -27,6 +27,15 @@ describe('docs for agents (B18 DX10)', () => {
     expect((await call(env, 'GET', '/api/v1/account', { auth: 'alice' })).body.balance_microdollars).toBe(before);
   });
 
+  it('accepts the docs runner\'s origin and refuses others', async () => {
+    const send = origin => call(env, 'POST', '/mcp', { auth: 'alice', headers: { Origin: origin }, body: { jsonrpc: '2.0', id: 1, method: 'ping' } });
+    expect((await send('https://elsewhere.example')).status).toBe(403);
+    expect((await send('http://127.0.0.1:8789')).status).toBe(403);
+    env.DOCS_RUNNER_ORIGIN = 'http://127.0.0.1:8789';
+    expect((await send('http://127.0.0.1:8789')).status).toBe(200);
+    expect((await send('https://elsewhere.example')).status).toBe(403);
+  });
+
   it('refuses bad arguments as a tool error', async () => {
     const response = await rpc('tools/call', { name: 'docs_search', arguments: { query: '' } });
     expect(response.body.result.isError).toBe(true);

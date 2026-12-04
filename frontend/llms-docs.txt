@@ -204,7 +204,7 @@ revoking that id revokes every version. Verifiers allow 60 seconds of clock skew
 
 uses: dba:op/post_api_v1_inspect, dba:op/get_api_v1_credentials
 see also: dba:concept/grant, dba:concept/dpop-proof, dba:concept/revocation
-used by: dba:example/discovery, dba:example/inspect-credential, dba:example/list-credentials, dba:example/renewal, dba:example/revocation-status, dba:example/whoami, dba:guide/developer-docs
+used by: dba:example/discovery, dba:example/inspect-credential, dba:example/list-credentials, dba:example/mcp-tools, dba:example/renewal, dba:example/revocation-status, dba:example/whoami, dba:guide/developer-docs
 
 ### Delegation (dba:concept/delegation)
 
@@ -331,7 +331,7 @@ An unknown member makes the grant deny, so an old verifier never ignores a new r
 
 uses: dba:op/post_api_v1_inspect, dba:op/post_api_v1_authorize
 see also: dba:concept/action, dba:concept/constraint, dba:concept/caveat
-used by: dba:example/grants-and-denials, dba:example/inspect-credential, dba:example/net-grants, dba:example/webhook-gate, dba:example/whoami, dba:guide/developer-docs
+used by: dba:example/grants-and-denials, dba:example/inspect-credential, dba:example/mcp-tools, dba:example/net-grants, dba:example/webhook-gate, dba:example/whoami, dba:guide/developer-docs
 
 ### Job credential (dba:concept/job-credential)
 
@@ -731,6 +731,92 @@ export async function run(ctx) {
 }
 ```
 
+### MCP tools: what an AI client sees (dba:example/mcp-tools)
+
+https://devicebasedauth.org/docs/examples/mcp-tools.html
+
+Talk to devicebasedauth.org's /mcp endpoint the way an AI client does: list its tools with their read-only hints, then call whoami, docs_search and evaluate_grants with the runner's device credential. Every call here is free.
+
+Uses: dba:op/post_mcp, dba:tool/whoami, dba:tool/docs_search, dba:tool/evaluate_grants, dba:concept/credential, dba:concept/grant. Spends at most 0 µ$.
+
+Step 1: tools (javascript)
+
+```javascript
+// why: An AI client starts with initialize and tools/list; the annotations tell it which tools need the user's confirmation.
+export async function run(ctx) {
+  const mcp = async (method, params) => {
+    const response = await ctx.fetch(`${ctx.sites.dba}/mcp`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ jsonrpc: '2.0', id: 1, method, params }) });
+    const message = await response.json();
+    if (message.error) throw new Error(`${method}: ${message.error.message}`);
+    return message.result;
+  };
+  const { serverInfo, capabilities } = await mcp('initialize', {});
+  ctx.log(`Server ${serverInfo.name}, offers ${Object.keys(capabilities).join(' and ')}`);
+  const { tools } = await mcp('tools/list');
+  ctx.show('table', tools.map(tool => ({ tool: tool.name, 'read only': tool.annotations.readOnlyHint ? 'yes' : 'no', destructive: tool.annotations.destructiveHint ? 'yes' : 'no' })));
+}
+```
+
+Step 2: whoami (javascript)
+
+```javascript
+// why: A tool call runs the ordinary API with the caller's own credential, so the answer is the same as GET /api/v1/whoami.
+export async function run(ctx) {
+  const mcp = async (method, params) => {
+    const response = await ctx.fetch(`${ctx.sites.dba}/mcp`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ jsonrpc: '2.0', id: 1, method, params }) });
+    const message = await response.json();
+    if (message.error) throw new Error(`${method}: ${message.error.message}`);
+    return message.result;
+  };
+  const result = await mcp('tools/call', { name: 'whoami', arguments: {} });
+  const me = JSON.parse(result.content[0].text);
+  ctx.log(`isError: ${result.isError}; credential for ${me.aud.join(', ')}`);
+  for (const line of me.descriptions) ctx.log(`- ${line}`);
+}
+```
+
+Step 3: search (javascript)
+
+```javascript
+// why: docs_search answers from the same index as the search box on these pages; exact error codes and API paths rank first.
+export async function run(ctx) {
+  const mcp = async (method, params) => {
+    const response = await ctx.fetch(`${ctx.sites.dba}/mcp`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ jsonrpc: '2.0', id: 1, method, params }) });
+    const message = await response.json();
+    if (message.error) throw new Error(`${method}: ${message.error.message}`);
+    return message.result;
+  };
+  const result = await mcp('tools/call', { name: 'docs_search', arguments: { query: 'insufficient_balance', limit: 1 } });
+  const { results } = JSON.parse(result.content[0].text);
+  ctx.show('table', results.map(entry => ({ id: entry.id, kind: entry.kind, title: entry.title })));
+}
+```
+
+Step 4: evaluate (javascript)
+
+```javascript
+// why: evaluate_grants runs the verifiers' own evaluator offline: an agent can check a grant before asking for it.
+export async function run(ctx) {
+  const mcp = async (method, params) => {
+    const response = await ctx.fetch(`${ctx.sites.dba}/mcp`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ jsonrpc: '2.0', id: 1, method, params }) });
+    const message = await response.json();
+    if (message.error) throw new Error(`${method}: ${message.error.message}`);
+    return message.result;
+  };
+  const grants = [{ actions: ['hashbin:content:write'], when: { tz: 'UTC', windows: [{ days: ['mon', 'tue', 'wed', 'thu', 'fri'], from: '09:00', to: '17:00' }] } }];
+  const rows = [];
+  let description;
+  for (const [label, now] of [['Wednesday 10:00 UTC', Date.UTC(2026, 11, 2, 10) / 1000], ['Saturday 10:00 UTC', Date.UTC(2026, 11, 5, 10) / 1000]]) {
+    const result = await mcp('tools/call', { name: 'evaluate_grants', arguments: { grants: JSON.stringify(grants), action: 'hashbin:content:write', now } });
+    const answer = JSON.parse(result.content[0].text);
+    description = answer.descriptions[0];
+    rows.push({ when: label, result: answer.allow ? 'ALLOW' : 'DENY', reasons: answer.allow ? '' : answer.reasons[0].join(', ') });
+  }
+  ctx.show('table', rows);
+  ctx.log(`The grant in words: ${description}`);
+}
+```
+
 ### Network grants: allowed addresses and round-trip time (dba:example/net-grants)
 
 https://devicebasedauth.org/docs/examples/net-grants.html
@@ -1053,6 +1139,7 @@ export async function run(ctx) {
 - dba:example/inspect-credential: Inspect a credential and check an action https://devicebasedauth.org/docs/examples/inspect-credential.html
 - dba:example/joined-balances: Your balances on all four sites https://devicebasedauth.org/docs/examples/joined-balances.html
 - dba:example/list-credentials: List your active credentials https://devicebasedauth.org/docs/examples/list-credentials.html
+- dba:example/mcp-tools: MCP tools: what an AI client sees https://devicebasedauth.org/docs/examples/mcp-tools.html
 - dba:example/net-grants: Network grants: allowed addresses and round-trip time https://devicebasedauth.org/docs/examples/net-grants.html
 - dba:example/quote-and-token: Price a call first, then make it https://devicebasedauth.org/docs/examples/quote-and-token.html
 - dba:example/quote-table: Price operations before you call them https://devicebasedauth.org/docs/examples/quote-table.html

@@ -37,7 +37,9 @@ export const MCP_TOOLS = [
 
 /** Stateless Streamable HTTP MCP endpoint (ported from cronly). */
 export async function mcp(request, env, auth, invoke, routes = []) {
-  const origin = request.headers.get('Origin'); assert(!origin || origin === env.APP_ORIGIN, 'invalid_origin', 'Origin is not allowed', 403);
+  // The docs runner (todo/interactive_docs.md §5.1) is the one other origin allowed: its trusted
+  // frame calls /mcp with the reader's own DPoP-bound device credential, never a cookie.
+  const origin = request.headers.get('Origin'); assert(!origin || origin === env.APP_ORIGIN || (env.DOCS_RUNNER_ORIGIN && origin === env.DOCS_RUNNER_ORIGIN), 'invalid_origin', 'Origin is not allowed', 403);
   const message = await readJson(request, 65536);
   assert(message.jsonrpc === '2.0' && typeof message.method === 'string', 'invalid_rpc', 'Invalid JSON-RPC message');
   if (message.id === undefined) return new Response(null, { status: 202 });

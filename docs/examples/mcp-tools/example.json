@@ -1,0 +1,14 @@
+{
+  "id": "dba:example/mcp-tools",
+  "title": "MCP tools: what an AI client sees",
+  "summary": "Talk to devicebasedauth.org's /mcp endpoint the way an AI client does: list its tools with their read-only hints, then call whoami, docs_search and evaluate_grants with the runner's device credential. Every call here is free.",
+  "sites": ["dba"],
+  "uses": ["dba:op/post_mcp", "dba:tool/whoami", "dba:tool/docs_search", "dba:tool/evaluate_grants", "dba:concept/credential", "dba:concept/grant"],
+  "vendors": [],
+  "requires": ["account:dba"],
+  "grants": [{ "actions": ["dba:credentials:read"] }],
+  "cost": 0,
+  "creates": [],
+  "languages": ["javascript"],
+  "status": "stable"
+}
