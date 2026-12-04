@@ -1,0 +1,25 @@
+{
+  "id": "dba:example/device-gate",
+  "title": "Make one of your devices a gate",
+  "summary": "Name a device gate, add it on the dashboard, where you choose which of your devices answers (its own credential needs dba:approvals:answer), then read it back with a device that may only read gates and print a grant that requires it.",
+  "sites": ["dba"],
+  "uses": ["dba:op/get_api_v1_whoami", "dba:op/get_api_v1_gates", "dba:concept/gate", "dba:concept/device", "dba:concept/approval", "dba:concept/grant"],
+  "vendors": [],
+  "requires": ["account:dba", "balance:dba"],
+  "grants": [{ "actions": ["dba:gates:read"] }],
+  "handoffs": [
+    {
+      "after": 1,
+      "title": "Add the device gate on the dashboard and choose the device that answers",
+      "page": "/app.html#gates",
+      "form": "gate-device-form",
+      "fields": { "label": "{{state.label}}" },
+      "api": { "method": "POST", "path": "/api/v1/gates", "body": { "kind": "dba-device", "label": "{{state.label}}", "device_id": "{{state.whoami.device_id}}" } }
+    }
+  ],
+  "cost": 50,
+  "creates": [],
+  "cleanup_note": "The gate stays on your Gates page until you delete it there; it does nothing until a grant or audience policy names it.",
+  "languages": ["javascript", "http"],
+  "status": "stable"
+}

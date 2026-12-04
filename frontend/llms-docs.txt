@@ -92,7 +92,7 @@ approving, or deny. Approval never happens on the device that asked.
 
 uses: dba:op/post_api_v1_enrollments_describe, dba:op/post_api_v1_enrollments_approve, dba:op/post_api_v1_enrollments_deny
 see also: dba:concept/enrollment
-used by: dba:example/app-manifest
+used by: dba:example/app-manifest, dba:example/device-gate
 
 ### Attestation (dba:concept/attestation)
 
@@ -237,7 +237,7 @@ proved it with [attestation](dba:concept/attestation).
 
 uses: dba:op/get_api_v1_devices
 see also: dba:concept/enrollment, dba:concept/attestation
-used by: dba:example/app-manifest, dba:example/list-credentials, dba:guide/accounts, dba:guide/devices
+used by: dba:example/app-manifest, dba:example/device-gate, dba:example/list-credentials, dba:guide/accounts, dba:guide/devices
 
 ### DPoP proof (dba:concept/dpop-proof)
 
@@ -295,7 +295,7 @@ setting: it needs re-verification on the dashboard.
 
 uses: dba:op/get_api_v1_gates, dba:op/post_api_v1_gates, dba:op/get_api_v1_gate_requests
 see also: dba:concept/confirmation, dba:concept/account
-used by: dba:example/totp-gate, dba:example/webhook-gate
+used by: dba:example/device-gate, dba:example/totp-gate, dba:example/webhook-gate
 
 ### MCP gateway (dba:concept/gateway)
 
@@ -332,7 +332,7 @@ An unknown member makes the grant deny, so an old verifier never ignores a new r
 
 uses: dba:op/post_api_v1_inspect, dba:op/post_api_v1_authorize
 see also: dba:concept/action, dba:concept/constraint, dba:concept/caveat
-used by: dba:example/grants-and-denials, dba:example/inspect-credential, dba:example/mcp-tools, dba:example/net-grants, dba:example/webhook-gate, dba:example/whoami, dba:guide/developer-docs
+used by: dba:example/device-gate, dba:example/grants-and-denials, dba:example/inspect-credential, dba:example/mcp-tools, dba:example/net-grants, dba:example/webhook-gate, dba:example/whoami, dba:guide/developer-docs
 
 ### Job credential (dba:concept/job-credential)
 
@@ -619,6 +619,52 @@ export async function run(ctx) {
     rows.push({ op, price_microdollars: price, the_balance_covers: Math.floor(balance / price) });
   }
   ctx.show('table', rows);
+}
+```
+
+### Make one of your devices a gate (dba:example/device-gate)
+
+https://devicebasedauth.org/docs/examples/device-gate.html
+
+Name a device gate, add it on the dashboard, where you choose which of your devices answers (its own credential needs dba:approvals:answer), then read it back with a device that may only read gates and print a grant that requires it.
+
+Uses: dba:op/get_api_v1_whoami, dba:op/get_api_v1_gates, dba:concept/gate, dba:concept/device, dba:concept/approval, dba:concept/grant. Spends at most 50 µ$.
+
+Step 1: whoami (http)
+
+```http
+# why: The runner never holds dba:approvals:answer, so it can read gates but never answer one; a gate must be a device you control.
+GET {{sites.dba}}/api/v1/whoami
+```
+
+Step 2: name (javascript)
+
+```javascript
+// why: Only the label travels to the dashboard; you pick the device there (your phone, or a machine running the CLI).
+export async function run(ctx) {
+  ctx.state.label = 'Docs example device gate';
+  const answers = ctx.state.whoami.grants.some(grant => grant.actions.some(action => action === 'dba:approvals:answer' || action === 'dba:*' || action === '*'));
+  ctx.log(`Gate label: ${ctx.state.label}. The runner's credential ${answers ? 'could' : 'cannot'} answer gate requests.`);
+}
+```
+
+Step 3: gates (http)
+
+```http
+# why: Reading gates is all the runner may do with them; adding one took your recent sign-in on the dashboard.
+GET {{sites.dba}}/api/v1/gates
+```
+
+Step 4: require (javascript)
+
+```javascript
+// why: A gate is only asked when a grant (or an audience policy) requires it; this prints the grant to copy.
+export async function run(ctx) {
+  const gate = ctx.state.gates.items.find(item => item.kind === 'dba-device' && item.label === ctx.state.label);
+  if (!gate) throw new Error(`No device gate named "${ctx.state.label}" yet: add it on the dashboard, then run again`);
+  ctx.show('table', [{ id: gate.id, kind: gate.kind, label: gate.label, state: gate.state }]);
+  ctx.show('json', [{ actions: ['cronly:jobs:write'], require: { gates: [{ any: [gate.id], timeout_s: 120, on_timeout: 'deny' }] } }]);
+  ctx.log('The chosen device sees each request with `dba approvals` (CLI) or list_gate_requests over MCP, and answers allow or deny.');
 }
 ```
 
@@ -1203,6 +1249,7 @@ export async function run(ctx) {
 
 - dba:example/app-manifest: Ask for an app's credential with an app manifest https://devicebasedauth.org/docs/examples/app-manifest.html
 - dba:example/balance: Read your balance and what it pays for https://devicebasedauth.org/docs/examples/balance.html
+- dba:example/device-gate: Make one of your devices a gate https://devicebasedauth.org/docs/examples/device-gate.html
 - dba:example/discovery: Discover the sites, audiences and signing keys https://devicebasedauth.org/docs/examples/discovery.html
 - dba:example/grants-and-denials: Grants with when and where, and why a request is denied https://devicebasedauth.org/docs/examples/grants-and-denials.html
 - dba:example/inspect-credential: Inspect a credential and check an action https://devicebasedauth.org/docs/examples/inspect-credential.html

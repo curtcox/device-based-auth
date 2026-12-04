@@ -87,8 +87,16 @@ Where each work item of [interactive_docs.md](interactive_docs.md) (§9) stands.
   can never rotate the runner's credential to a key it made. The harness keeps the renewed
   credential the same way. Kit v1.0.3 fixes a flaky redaction (base64url values starting or
   ending with `-` slipped past `\b`); the drift check prints the first differing line. Left for DBA:
-  Worker and Node verification, device gates (handoff), fleet
-  enrollment tokens, address lists, OIDC sign-in. `app-manifest` (built, free): the cell signs an
+  Worker and Node verification, fleet enrollment tokens, address lists, OIDC sign-in. Notes on
+  those: verification does not fit Preview (transcripts redact the credential and status-list
+  JWTs, so a signature or bit check cannot replay); only the owner or an API key may create an
+  enrollment token, and its secret is shown once, so it would need a handoff that keeps the
+  secret off the runner; address lists have no dashboard form to hand off to, and deleting one
+  needs a recent sign-in, so a run would leave a list costing 15 µ$ a day.
+- **Device gates (built):** `device-gate` hands the dashboard's device-gate form (added to
+  `PREFILL_FORMS`) only a label; the reader picks the answering device there. The runner never
+  holds `dba:approvals:answer`, so edited code cannot answer a gate. CI's handoff uses the
+  runner's own device. `app-manifest` (built, free): the cell signs an
   enrollment request for a two-site manifest with a new key, then describe and poll show it pending.
 - **MCP tools (built):** `mcp-tools` calls `/mcp` as an AI client would (initialize, tools/list
   with each tool's hints, `whoami`, `docs_search`, `evaluate_grants`), all free. `/mcp` now also

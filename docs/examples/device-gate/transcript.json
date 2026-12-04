@@ -1,0 +1,129 @@
+{
+ "format": "dba-docs-transcript/1",
+ "example": "dba:example/device-gate",
+ "recorded_on": "local stack",
+ "dba": {
+  "thumbprint": "<secret>",
+  "credential": "<signed-jwt>",
+  "payload": {
+   "iss": "https://devicebasedauth.org",
+   "sub": "dev_EXAMPLE0001",
+   "acct": "acct_EXAMPLE0001",
+   "aud": [
+    "devicebasedauth.org"
+   ],
+   "cid": "crd_EXAMPLE0001",
+   "jti": "crd_EXAMPLE0001.1",
+   "iat": 1800000000,
+   "nbf": 1800000000,
+   "exp": 1800000000,
+   "cnf": {
+    "jkt": "<secret>"
+   },
+   "device": {
+    "name": "devicebasedauth.org docs runner",
+    "kind": "server",
+    "key_protection": "webcrypto-nonextractable"
+   },
+   "grants": [
+    {
+     "actions": [
+      "dba:gates:read"
+     ]
+    }
+   ],
+   "status": {
+    "status_list": {
+     "idx": 0,
+     "uri": "https://devicebasedauth.org/status/v1/lists/0"
+    }
+   },
+   "ver": 1
+  }
+ },
+ "calls": [
+  {
+   "step": "01-whoami.http",
+   "method": "GET",
+   "url": "https://devicebasedauth.org/api/v1/whoami",
+   "operation": "dba:op/get_api_v1_whoami",
+   "status": 200,
+   "quoted": null,
+   "charged": 9,
+   "response": {
+    "status": 200,
+    "body": {
+     "account": "acct_EXAMPLE0001",
+     "kind": "device",
+     "device_id": "dev_EXAMPLE0001",
+     "cid": "crd_EXAMPLE0001",
+     "jti": "crd_EXAMPLE0001.1",
+     "aud": [
+      "devicebasedauth.org"
+     ],
+     "exp": 1800000000,
+     "grants": [
+      {
+       "actions": [
+        "dba:gates:read"
+       ]
+      }
+     ],
+     "descriptions": [
+      "May \"dba:gates:read\", on any resource."
+     ],
+     "cost_microdollars": 9
+    }
+   }
+  },
+  {
+   "step": "03-gates.http",
+   "method": "GET",
+   "url": "https://devicebasedauth.org/api/v1/gates",
+   "operation": "dba:op/get_api_v1_gates",
+   "status": 200,
+   "quoted": null,
+   "charged": 9,
+   "response": {
+    "status": 200,
+    "body": {
+     "items": [
+      {
+       "id": "owner",
+       "kind": "owner",
+       "label": "Account owner (signed-in browsers and dashboard devices)",
+       "builtin": true
+      },
+      {
+       "id": "gate_EXAMPLE0001",
+       "kind": "dba-device",
+       "label": "Docs example device gate",
+       "state": "active",
+       "device_id": "dev_EXAMPLE0001",
+       "created_at": 1800000000000
+      }
+     ],
+     "cost_microdollars": 9
+    }
+   }
+  }
+ ],
+ "handoffs": [
+  {
+   "after": 1,
+   "title": "Add the device gate on the dashboard and choose the device that answers",
+   "method": "POST",
+   "path": "/api/v1/gates",
+   "status": 200
+  }
+ ],
+ "output": [
+  "01-whoami.http: 200",
+  "Gate label: Docs example device gate. The runner's credential cannot answer gate requests.",
+  "03-gates.http: 200",
+  "[table] [{\"id\":\"gate_EXAMPLE0001\",\"kind\":\"dba-device\",\"label\":\"Docs example device gate\",\"state\":\"active\"}]",
+  "[json] [{\"actions\":[\"cronly:jobs:write\"],\"require\":{\"gates\":[{\"any\":[\"gate_EXAMPLE0001\"],\"timeout_s\":120,\"on_timeout\":\"deny\"}]}}]",
+  "The chosen device sees each request with `dba approvals` (CLI) or list_gate_requests over MCP, and answers allow or deny."
+ ],
+ "spent_microdollars": 18
+}
