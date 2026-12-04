@@ -1,0 +1,2 @@
+# why: The vendor fetches these keys from jwks_uri to check DBA's tokens; nothing about your account is in them.
+GET {{sites.dba}}/workload/jwks.json

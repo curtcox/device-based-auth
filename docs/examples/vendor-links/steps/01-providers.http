@@ -1,0 +1,2 @@
+# why: Every vendor DBA knows: the audience its credentials can name, the models a broker can reach, and which kinds of link it takes.
+GET {{sites.dba}}/api/v1/providers

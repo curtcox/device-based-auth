@@ -1,0 +1,2 @@
+# why: The account's links with their status (verifying, active, failing or refused) and monthly caps; an empty list until you add one on the dashboard.
+GET {{sites.dba}}/api/v1/links

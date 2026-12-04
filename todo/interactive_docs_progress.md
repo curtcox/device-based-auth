@@ -137,3 +137,15 @@ Where each work item of [interactive_docs.md](interactive_docs.md) (§9) stands.
   client (stateless: the client_id is a signed record) and reads what the consent page shows.
   Preview matches requests by their recorded (redacted) URLs, so a step must not URL-encode a
   value that the transcript redacts: the placeholder would be encoded differently.
+- **Gateway policy, provider links, workload trust (built):** `gateway-policy` (free) reads the
+  gateway's tool policy for each agent host (Managed Agents permissions grouped, then the
+  Responses, Codex, Foundry and ADK shapes). `vendor-links` lists the vendors, the workload issuer
+  a vendor's federation trusts (discovery and keys, shown by kid) and the account's links (one
+  9 µ$ read). `workload-trust` lists trust policies (9 µ$), shows a GitHub Actions policy body,
+  and sends the RFC 8693 exchange with an id that names no policy (refused, free). The harness
+  enrolls the runner with the example's grants, so even a free public example lists one grant.
+  There is no dashboard form for links or trust policies to hand off to, so creating one stays
+  in the samples (`docs/samples/workload.mjs`).
+  With these, `frontend/llms-docs.txt` passed its 160 KiB limit, so its index of every entry is now
+  `frontend/llms-docs-index.txt` (the kit's `llmsDocsIndex`, chosen with
+  `llmsDocs.index: { path, url }` in the site config; a site without it keeps one file).

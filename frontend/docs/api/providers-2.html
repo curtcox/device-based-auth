@@ -18,7 +18,20 @@
 <h1>Provider links and brokers (2 of 2)</h1>
 <p class="lead">Vendor links, the model brokers, the gateway, agent keys and provenance.</p>
 <p>Parts: <a href="providers.html">1</a> <strong>2</strong></p>
-<nav class="docs-toc" aria-label="Operations"><ul><li><a href="#get_api_v1_claude_usage"><code>GET /api/v1/claude/usage</code></a></li><li><a href="#get_api_v1_azure_usage"><code>GET /api/v1/azure/usage</code></a></li><li><a href="#post_api_v1_claude_sessions"><code>POST /api/v1/claude/sessions</code></a></li><li><a href="#get_api_v1_claude_sessions_id"><code>GET /api/v1/claude/sessions/{id}</code></a></li><li><a href="#get_api_v1_claude_sessions_id_events"><code>GET /api/v1/claude/sessions/{id}/events</code></a></li><li><a href="#post_api_v1_provenance"><code>POST /api/v1/provenance</code></a></li></ul></nav>
+<nav class="docs-toc" aria-label="Operations"><ul><li><a href="#post_api_v1_gemini_generate"><code>POST /api/v1/gemini/generate</code></a></li><li><a href="#get_api_v1_claude_usage"><code>GET /api/v1/claude/usage</code></a></li><li><a href="#get_api_v1_azure_usage"><code>GET /api/v1/azure/usage</code></a></li><li><a href="#post_api_v1_claude_sessions"><code>POST /api/v1/claude/sessions</code></a></li><li><a href="#get_api_v1_claude_sessions_id"><code>GET /api/v1/claude/sessions/{id}</code></a></li><li><a href="#get_api_v1_claude_sessions_id_events"><code>GET /api/v1/claude/sessions/{id}/events</code></a></li><li><a href="#post_api_v1_provenance"><code>POST /api/v1/provenance</code></a></li></ul></nav>
+<section class="docs-op" id="post_api_v1_gemini_generate" data-op="dba:op/post_api_v1_gemini_generate">
+<h2><span class="docs-method docs-method-post">POST</span> <code>/api/v1/gemini/generate</code></h2>
+<p>Vertex AI Gemini generateContent broker (VX10) through a Google link (project_id+region). Body includes model, stream?, generationConfig.maxOutputTokens (1–64,000) and optional link (lnk_…) or payer (link|balance; balance as for Claude, in the operator&#39;s Vertex project: text and function declarations only, one text candidate, on the models in OPERATOR_MODELS). Needs models:invoke; device grants restrict resources (&lt;family&gt;/&lt;model&gt;), limits.spend_usd_per_month (402 credential_budget_reached), limits.max_output_tokens (403 output_limit_exceeded), limits.payers (403 payer_not_granted), limits.links (403 link_not_granted; auto-selects a single permitted link) and limits.tools (403 tools_not_granted when absent; sessions/API keys allow client functions and require DBA-Allow-Server-Tools for server tools). Remote MCP, containers and unknown tool types fail closed (400 tools_not_allowed). Charges broker_fee (D37).</p>
+<dl class="docs-facts"><dt>Access</dt><dd>Any sign-in: session, API key or device credential.</dd><dt>Price</dt><dd><a href="/docs/api/prices.html#broker_fee">20 µ$</a> (<code>broker_fee</code>); <code>?dry_run=1</code> quotes it free</dd><dt>ID</dt><dd><code>post_api_v1_gemini_generate</code></dd></dl>
+<h3>Parameters</h3><table><thead><tr><th>Name</th><th>In</th><th>Required</th><th>Description</th></tr></thead><tbody>
+<tr><td><code>dry_run</code></td><td>query</td><td>no</td><td>1: only quote the price (the operation&#39;s x-billable op) and, for callers with account:read, the balance and whether it suffices. Nothing else happens.</td></tr>
+</tbody></table>
+<h3>Errors</h3>
+<p>HTTP 401, 402, default, each with a JSON body <code>{ error, code }</code>.</p>
+<h3>Examples using this</h3>
+<p class="muted">None yet.</p>
+<p><a class="button secondary small" href="/tools/explorer.html#POST/api/v1/gemini/generate">Try it</a></p>
+</section>
 <section class="docs-op" id="get_api_v1_claude_usage" data-op="dba:op/get_api_v1_claude_usage">
 <h2><span class="docs-method docs-method-get">GET</span> <code>/api/v1/claude/usage</code></h2>
 <p>Read Anthropic organization usage (?report=messages, default) or cost (?report=cost) through a live Anthropic link allowing the usage operation (VX10 spend rows). Query: starting_at (ISO UTC), ending_at?, bucket_width?, group_by?, limit? (1–31), page?, link?. Needs links:read; charges broker_fee (D37).</p>

@@ -1,0 +1,14 @@
+{
+  "id": "dba:example/workload-trust",
+  "title": "Workload trust policies: credentials for CI with no stored secret",
+  "summary": "List the account's workload trust policies, see the policy that lets one GitHub repository's main branch get a credential, and the RFC 8693 exchange a job sends, here refused because the policy does not exist. The list is a 9 µ$ read; a refused exchange is free.",
+  "sites": ["dba"],
+  "uses": ["dba:op/get_api_v1_workload_trust_policies", "dba:op/post_api_v1_workload_token", "dba:concept/trust-policy", "dba:concept/workload-credential", "dba:concept/grant"],
+  "vendors": ["github"],
+  "requires": ["account:dba", "balance:dba"],
+  "grants": [{ "actions": ["dba:workload:read"] }],
+  "cost": 20,
+  "creates": [],
+  "languages": ["http", "javascript"],
+  "status": "stable"
+}

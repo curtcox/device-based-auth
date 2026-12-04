@@ -1,0 +1,2 @@
+# why: The issuer you enter in Google Workload Identity Federation or an Entra federated credential; it signs only DBA-made subjects, for five minutes at most.
+GET {{sites.dba}}/workload/.well-known/openid-configuration

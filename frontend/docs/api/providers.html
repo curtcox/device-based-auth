@@ -18,7 +18,7 @@
 <h1>Provider links and brokers (1 of 2)</h1>
 <p class="lead">Vendor links, the model brokers, the gateway, agent keys and provenance.</p>
 <p>Parts: <strong>1</strong> <a href="providers-2.html">2</a></p>
-<nav class="docs-toc" aria-label="Operations"><ul><li><a href="#get_api_v1_providers"><code>GET /api/v1/providers</code></a></li><li><a href="#get_api_v1_links"><code>GET /api/v1/links</code></a></li><li><a href="#post_api_v1_links"><code>POST /api/v1/links</code></a></li><li><a href="#get_api_v1_links_id"><code>GET /api/v1/links/{id}</code></a></li><li><a href="#patch_api_v1_links_id"><code>PATCH /api/v1/links/{id}</code></a></li><li><a href="#delete_api_v1_links_id"><code>DELETE /api/v1/links/{id}</code></a></li><li><a href="#post_api_v1_links_id_verify"><code>POST /api/v1/links/{id}/verify</code></a></li><li><a href="#post_api_v1_links_id_token"><code>POST /api/v1/links/{id}/token</code></a></li><li><a href="#get_api_v1_gateway_policy"><code>GET /api/v1/gateway/policy</code></a></li><li><a href="#get_api_v1_agent_keys"><code>GET /api/v1/agent-keys</code></a></li><li><a href="#post_api_v1_agent_keys"><code>POST /api/v1/agent-keys</code></a></li><li><a href="#post_api_v1_agent_keys_cid_renew"><code>POST /api/v1/agent-keys/{cid}/renew</code></a></li><li><a href="#post_api_v1_agent_keys_exchange"><code>POST /api/v1/agent-keys/exchange</code></a></li><li><a href="#post_api_v1_claude_messages"><code>POST /api/v1/claude/messages</code></a></li><li><a href="#get_api_v1_claude_linked_billing"><code>GET /api/v1/claude/linked-billing</code></a></li><li><a href="#delete_api_v1_claude_linked_billing"><code>DELETE /api/v1/claude/linked-billing</code></a></li><li><a href="#post_api_v1_claude_linked_billing_start"><code>POST /api/v1/claude/linked-billing/start</code></a></li><li><a href="#post_api_v1_claude_linked_billing_finish"><code>POST /api/v1/claude/linked-billing/finish</code></a></li><li><a href="#post_api_v1_claude_linked_billing_check"><code>POST /api/v1/claude/linked-billing/check</code></a></li><li><a href="#post_api_v1_openai_responses"><code>POST /api/v1/openai/responses</code></a></li><li><a href="#post_api_v1_openai_realtime_client_secrets"><code>POST /api/v1/openai/realtime/client_secrets</code></a></li><li><a href="#post_api_v1_openai_moderations"><code>POST /api/v1/openai/moderations</code></a></li><li><a href="#get_api_v1_openai_responses_id"><code>GET /api/v1/openai/responses/{id}</code></a></li><li><a href="#delete_api_v1_openai_responses_id"><code>DELETE /api/v1/openai/responses/{id}</code></a></li><li><a href="#post_api_v1_openai_responses_id_cancel"><code>POST /api/v1/openai/responses/{id}/cancel</code></a></li><li><a href="#post_api_v1_gemini_generate"><code>POST /api/v1/gemini/generate</code></a></li></ul></nav>
+<nav class="docs-toc" aria-label="Operations"><ul><li><a href="#get_api_v1_providers"><code>GET /api/v1/providers</code></a></li><li><a href="#get_api_v1_links"><code>GET /api/v1/links</code></a></li><li><a href="#post_api_v1_links"><code>POST /api/v1/links</code></a></li><li><a href="#get_api_v1_links_id"><code>GET /api/v1/links/{id}</code></a></li><li><a href="#patch_api_v1_links_id"><code>PATCH /api/v1/links/{id}</code></a></li><li><a href="#delete_api_v1_links_id"><code>DELETE /api/v1/links/{id}</code></a></li><li><a href="#post_api_v1_links_id_verify"><code>POST /api/v1/links/{id}/verify</code></a></li><li><a href="#post_api_v1_links_id_token"><code>POST /api/v1/links/{id}/token</code></a></li><li><a href="#get_api_v1_gateway_policy"><code>GET /api/v1/gateway/policy</code></a></li><li><a href="#get_api_v1_agent_keys"><code>GET /api/v1/agent-keys</code></a></li><li><a href="#post_api_v1_agent_keys"><code>POST /api/v1/agent-keys</code></a></li><li><a href="#post_api_v1_agent_keys_cid_renew"><code>POST /api/v1/agent-keys/{cid}/renew</code></a></li><li><a href="#post_api_v1_agent_keys_exchange"><code>POST /api/v1/agent-keys/exchange</code></a></li><li><a href="#post_api_v1_claude_messages"><code>POST /api/v1/claude/messages</code></a></li><li><a href="#get_api_v1_claude_linked_billing"><code>GET /api/v1/claude/linked-billing</code></a></li><li><a href="#delete_api_v1_claude_linked_billing"><code>DELETE /api/v1/claude/linked-billing</code></a></li><li><a href="#post_api_v1_claude_linked_billing_start"><code>POST /api/v1/claude/linked-billing/start</code></a></li><li><a href="#post_api_v1_claude_linked_billing_finish"><code>POST /api/v1/claude/linked-billing/finish</code></a></li><li><a href="#post_api_v1_claude_linked_billing_check"><code>POST /api/v1/claude/linked-billing/check</code></a></li><li><a href="#post_api_v1_openai_responses"><code>POST /api/v1/openai/responses</code></a></li><li><a href="#post_api_v1_openai_realtime_client_secrets"><code>POST /api/v1/openai/realtime/client_secrets</code></a></li><li><a href="#post_api_v1_openai_moderations"><code>POST /api/v1/openai/moderations</code></a></li><li><a href="#get_api_v1_openai_responses_id"><code>GET /api/v1/openai/responses/{id}</code></a></li><li><a href="#delete_api_v1_openai_responses_id"><code>DELETE /api/v1/openai/responses/{id}</code></a></li><li><a href="#post_api_v1_openai_responses_id_cancel"><code>POST /api/v1/openai/responses/{id}/cancel</code></a></li></ul></nav>
 <section class="docs-op" id="get_api_v1_providers" data-op="dba:op/get_api_v1_providers">
 <h2><span class="docs-method docs-method-get">GET</span> <code>/api/v1/providers</code></h2>
 <p>The provider registry (VX1): the vendors DBA integrates with, their first-party audiences and actions, model families, link and trust kinds, and the feature flags that hold back betas and unsettled prices.</p>
@@ -26,7 +26,7 @@
 <h3>Errors</h3>
 <p>HTTP default, each with a JSON body <code>{ error, code }</code>.</p>
 <h3>Examples using this</h3>
-<p class="muted">None yet.</p>
+<ul><li><a href="/docs/examples/vendor-links.html" data-ref="dba:example/vendor-links">Provider links: vendors and the issuer they trust</a> — List the vendors DBA can link to and what each offers, read the workload issuer that a vendor&#39;s federation setup trusts (its discovery document and signing keys), then the account&#39;s own provider links. Discovery is free; listing links is a 9 µ$ read.</li></ul>
 <p><a class="button secondary small" href="/tools/explorer.html#GET/api/v1/providers">Try it</a></p>
 </section>
 <section class="docs-op" id="get_api_v1_links" data-op="dba:op/get_api_v1_links">
@@ -37,7 +37,7 @@
 <h3>Errors</h3>
 <p>HTTP 401, default, each with a JSON body <code>{ error, code }</code>.</p>
 <h3>Examples using this</h3>
-<p class="muted">None yet.</p>
+<ul><li><a href="/docs/examples/vendor-links.html" data-ref="dba:example/vendor-links">Provider links: vendors and the issuer they trust</a> — List the vendors DBA can link to and what each offers, read the workload issuer that a vendor&#39;s federation setup trusts (its discovery document and signing keys), then the account&#39;s own provider links. Discovery is free; listing links is a 9 µ$ read.</li></ul>
 <p><a class="button secondary small" href="/tools/explorer.html#GET/api/v1/links">Try it</a></p>
 </section>
 <section class="docs-op" id="post_api_v1_links" data-op="dba:op/post_api_v1_links">
@@ -317,7 +317,7 @@
 <h3>Errors</h3>
 <p>HTTP default, each with a JSON body <code>{ error, code }</code>.</p>
 <h3>Examples using this</h3>
-<p class="muted">None yet.</p>
+<ul><li><a href="/docs/examples/gateway-policy.html" data-ref="dba:example/gateway-policy">Tool approval policies for agent hosts</a> — Read the gateway&#39;s tool policy in the shape each agent host expects (Claude Managed Agents, the Responses API, Codex, Foundry and ADK): which of the four sites&#39; tools run without asking, which ask first and which are left out. Free: the policy is public.</li></ul>
 <p><a class="button secondary small" href="/tools/explorer.html#GET/api/v1/gateway/policy">Try it</a></p>
 </section>
 <section class="docs-op" id="get_api_v1_agent_keys" data-op="dba:op/get_api_v1_agent_keys">
@@ -518,19 +518,6 @@
 <h3>Examples using this</h3>
 <p class="muted">None yet.</p>
 <p><a class="button secondary small" href="/tools/explorer.html#POST/api/v1/openai/responses/{id}/cancel">Try it</a></p>
-</section>
-<section class="docs-op" id="post_api_v1_gemini_generate" data-op="dba:op/post_api_v1_gemini_generate">
-<h2><span class="docs-method docs-method-post">POST</span> <code>/api/v1/gemini/generate</code></h2>
-<p>Vertex AI Gemini generateContent broker (VX10) through a Google link (project_id+region). Body includes model, stream?, generationConfig.maxOutputTokens (1–64,000) and optional link (lnk_…) or payer (link|balance; balance as for Claude, in the operator&#39;s Vertex project: text and function declarations only, one text candidate, on the models in OPERATOR_MODELS). Needs models:invoke; device grants restrict resources (&lt;family&gt;/&lt;model&gt;), limits.spend_usd_per_month (402 credential_budget_reached), limits.max_output_tokens (403 output_limit_exceeded), limits.payers (403 payer_not_granted), limits.links (403 link_not_granted; auto-selects a single permitted link) and limits.tools (403 tools_not_granted when absent; sessions/API keys allow client functions and require DBA-Allow-Server-Tools for server tools). Remote MCP, containers and unknown tool types fail closed (400 tools_not_allowed). Charges broker_fee (D37).</p>
-<dl class="docs-facts"><dt>Access</dt><dd>Any sign-in: session, API key or device credential.</dd><dt>Price</dt><dd><a href="/docs/api/prices.html#broker_fee">20 µ$</a> (<code>broker_fee</code>); <code>?dry_run=1</code> quotes it free</dd><dt>ID</dt><dd><code>post_api_v1_gemini_generate</code></dd></dl>
-<h3>Parameters</h3><table><thead><tr><th>Name</th><th>In</th><th>Required</th><th>Description</th></tr></thead><tbody>
-<tr><td><code>dry_run</code></td><td>query</td><td>no</td><td>1: only quote the price (the operation&#39;s x-billable op) and, for callers with account:read, the balance and whether it suffices. Nothing else happens.</td></tr>
-</tbody></table>
-<h3>Errors</h3>
-<p>HTTP 401, 402, default, each with a JSON body <code>{ error, code }</code>.</p>
-<h3>Examples using this</h3>
-<p class="muted">None yet.</p>
-<p><a class="button secondary small" href="/tools/explorer.html#POST/api/v1/gemini/generate">Try it</a></p>
 </section>
 </main>
 <footer class="site-footer"><div class="bar"><span>devicebasedauth.org</span><a href="/docs/">Docs</a><a href="/tools/">Developer tools</a><a href="/pricing.html">Pricing</a><a href="/app.html">Dashboard</a><a href="/openapi.json">OpenAPI</a><a href="/llms.txt">llms.txt</a><a href="/terms.html">Terms</a><a href="/privacy.html">Privacy</a><a href="/sitemap.html">Site map</a><a href="https://github.com/curtcox/device-based-auth">Source</a></div></footer>

@@ -1,0 +1,14 @@
+{
+  "id": "dba:example/gateway-policy",
+  "title": "Tool approval policies for agent hosts",
+  "summary": "Read the gateway's tool policy in the shape each agent host expects (Claude Managed Agents, the Responses API, Codex, Foundry and ADK): which of the four sites' tools run without asking, which ask first and which are left out. Free: the policy is public.",
+  "sites": ["dba"],
+  "uses": ["dba:op/get_api_v1_gateway_policy", "dba:concept/gateway", "dba:concept/approval"],
+  "vendors": [],
+  "requires": ["account:dba"],
+  "grants": [{ "actions": ["dba:credentials:read"] }],
+  "cost": 0,
+  "creates": [],
+  "languages": ["http", "javascript"],
+  "status": "stable"
+}

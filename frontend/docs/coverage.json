@@ -4,7 +4,7 @@
  "kit": "1.0.6",
  "operations_with_examples": {
   "total": 242,
-  "covered": 29,
+  "covered": 36,
   "missing": [
    "dba:op/delete_api_v1_account_clerk_link",
    "dba:op/delete_api_v1_account_email",
@@ -55,7 +55,6 @@
    "dba:op/get_api_v1_gate_links_token",
    "dba:op/get_api_v1_gate_requests",
    "dba:op/get_api_v1_gate_requests_id",
-   "dba:op/get_api_v1_gateway_policy",
    "dba:op/get_api_v1_github_directory_installation",
    "dba:op/get_api_v1_github_install",
    "dba:op/get_api_v1_github_installations",
@@ -70,7 +69,6 @@
    "dba:op/get_api_v1_identities",
    "dba:op/get_api_v1_joined_events",
    "dba:op/get_api_v1_keys",
-   "dba:op/get_api_v1_links",
    "dba:op/get_api_v1_links_id",
    "dba:op/get_api_v1_memberships",
    "dba:op/get_api_v1_microsoft_directory_link",
@@ -80,12 +78,10 @@
    "dba:op/get_api_v1_microsoft_routes",
    "dba:op/get_api_v1_oauth_clients",
    "dba:op/get_api_v1_openai_responses_id",
-   "dba:op/get_api_v1_providers",
    "dba:op/get_api_v1_push_subscriptions",
    "dba:op/get_api_v1_session",
    "dba:op/get_api_v1_settings_sign_in_gates",
    "dba:op/get_api_v1_step_ups",
-   "dba:op/get_api_v1_workload_trust_policies",
    "dba:op/get_api_v1_workload_trust_policies_id",
    "dba:op/get_health",
    "dba:op/get_oauth_authorize",
@@ -96,8 +92,6 @@
    "dba:op/get_well_known_dba_site_json",
    "dba:op/get_well_known_oauth_protected_resource",
    "dba:op/get_well_known_oauth_protected_resource_mcp_all",
-   "dba:op/get_workload_jwks_json",
-   "dba:op/get_workload_well_known_openid_configuration",
    "dba:op/patch_api_v1_account_settings",
    "dba:op/patch_api_v1_audiences_name",
    "dba:op/patch_api_v1_github_proxy_path",
@@ -206,7 +200,6 @@
    "dba:op/post_api_v1_ssf_provider",
    "dba:op/post_api_v1_step_ups_id_approve",
    "dba:op/post_api_v1_step_ups_id_deny",
-   "dba:op/post_api_v1_workload_token",
    "dba:op/post_api_v1_workload_trust_policies",
    "dba:op/post_mcp_all",
    "dba:op/post_oauth_authorize",
@@ -223,15 +216,13 @@
  },
  "concepts_used": {
   "total": 36,
-  "covered": 26,
+  "covered": 28,
   "missing": [
-   "dba:concept/broker",
    "dba:concept/caveat",
    "dba:concept/confirmation",
    "dba:concept/delegation",
    "dba:concept/fleet-token",
    "dba:concept/job-credential",
-   "dba:concept/provider-link",
    "dba:concept/resource",
    "dba:concept/service-credential",
    "dba:concept/web-bot-auth"
@@ -572,9 +563,9 @@
   ]
  },
  "examples": {
-  "total": 21,
+  "total": 24,
   "by_status": {
-   "stable": 21
+   "stable": 24
   }
  }
 }

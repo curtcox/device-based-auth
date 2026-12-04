@@ -1,0 +1,65 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Tool approval policies for agent hosts — devicebasedauth.org</title>
+<meta name="description" content="Read the gateway&#39;s tool policy in the shape each agent host expects (Claude Managed Agents, the Responses API, Codex, Foundry and ADK): which of the four sites&#39; tools run without asking, which ask first and which are left out. Free: the policy is public.">
+<meta name="dba-docs-id" content="dba:example/gateway-policy">
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="/css/site.css">
+<link rel="stylesheet" href="/docs-kit/kit.css">
+<script type="module" src="/js/docs.js"></script>
+</head>
+<body>
+<a class="skip-link" href="#main">Skip to content</a>
+<header class="site-header"><div class="bar"><a class="brand" href="/"><img src="/favicon.svg" alt="" width="26" height="26">devicebasedauth.org</a><nav class="site-nav" aria-label="Site"><a href="/docs/" aria-current="page">Docs</a><a href="/tools/">Tools</a><a href="/pricing.html">Pricing</a><a class="button small" href="/app.html">Dashboard</a></nav></div></header>
+<main id="main" class="docs-kit docs-example" data-path="/docs/examples/gateway-policy.html">
+<p class="docs-crumbs"><a href="/docs/">Docs</a> › <a href="/docs/api/">API reference</a> · <a href="/docs/concepts/">Concepts</a> · <a href="/docs/examples/">Examples</a></p>
+<h1>Tool approval policies for agent hosts</h1>
+<p class="lead">Read the gateway&#39;s tool policy in the shape each agent host expects (Claude Managed Agents, the Responses API, Codex, Foundry and ADK): which of the four sites&#39; tools run without asking, which ask first and which are left out. Free: the policy is public.</p>
+<dl class="docs-facts"><dt>Sites</dt><dd>dba</dd><dt>Costs at most</dt><dd>0 µ$ ($0.000000), each billable call priced and confirmed first</dd><dt>You need</dt><dd><ul><li>A dba account</li></ul></dd><dt>Leaves behind</dt><dd>Nothing</dd></dl>
+<div class="docs-runner" data-example="dba:example/gateway-policy" data-bundle="/docs/examples/gateway-policy.json">
+<section class="docs-cell" data-cell="0"><h2>1. managed agents</h2><p class="docs-why">Claude Managed Agents takes a permission for each tool: always_allow, always_ask, or auto (the gateway quotes it first).</p><pre data-language="http"><code># why: Claude Managed Agents takes a permission for each tool: always_allow, always_ask, or auto (the gateway quotes it first).
+GET {{sites.dba}}/api/v1/gateway/policy?host=managed-agents
+</code></pre></section>
+<section class="docs-cell" data-cell="1"><h2>2. modes</h2><p class="docs-why">Group the tools by permission so you can see what an agent may do without a person.</p><pre data-language="javascript"><code>// why: Group the tools by permission so you can see what an agent may do without a person.
+export async function run(ctx) {
+  const byMode = {};
+  for (const [tool, mode] of Object.entries(ctx.state.managedAgents.tools)) (byMode[mode] ||= []).push(tool);
+  ctx.show(&#39;table&#39;, Object.entries(byMode).map(([mode, tools]) =&gt; ({ permission: mode, tools: tools.length, examples: tools.slice(0, 4).join(&#39;, &#39;) })));
+  ctx.log(&#39;always_ask covers tools that change or delete something; auto tools cost money, so the gateway quotes them before they run.&#39;);
+}
+</code></pre></section>
+<section class="docs-cell" data-cell="2"><h2>3. other hosts</h2><p class="docs-why">The same policy, written in each host&#39;s own format; paste the response into that host&#39;s tool configuration.</p><pre data-language="javascript"><code>// why: The same policy, written in each host&#39;s own format; paste the response into that host&#39;s tool configuration.
+export async function run(ctx) {
+  const rows = [];
+  for (const host of [&#39;responses&#39;, &#39;codex&#39;, &#39;foundry&#39;, &#39;adk&#39;]) {
+    const response = await ctx.fetch(`${ctx.sites.dba}/api/v1/gateway/policy?host=${host}`);
+    const policy = await response.json();
+    const fields = Object.keys(policy).filter(key =&gt; key !== &#39;host&#39;);
+    rows.push({ host, fields: fields.join(&#39;, &#39;), note: policy.note || &#39;&#39; });
+  }
+  ctx.show(&#39;table&#39;, rows);
+  ctx.log(&#39;Codex, Foundry and ADK leave destructive tools out unless you add them yourself.&#39;);
+}
+</code></pre></section>
+</div>
+<h2>What you should see</h2><p>From the last CI run on the local stack (ids and secrets replaced by placeholders):</p><ol class="docs-transcript">
+<li><code>GET /api/v1/gateway/policy</code> → 200 <a href="/docs/api/providers.html#get_api_v1_gateway_policy" data-ref="dba:op/get_api_v1_gateway_policy">reference</a></li>
+<li><code>GET /api/v1/gateway/policy</code> → 200 <a href="/docs/api/providers.html#get_api_v1_gateway_policy" data-ref="dba:op/get_api_v1_gateway_policy">reference</a></li>
+<li><code>GET /api/v1/gateway/policy</code> → 200 <a href="/docs/api/providers.html#get_api_v1_gateway_policy" data-ref="dba:op/get_api_v1_gateway_policy">reference</a></li>
+<li><code>GET /api/v1/gateway/policy</code> → 200 <a href="/docs/api/providers.html#get_api_v1_gateway_policy" data-ref="dba:op/get_api_v1_gateway_policy">reference</a></li>
+<li><code>GET /api/v1/gateway/policy</code> → 200 <a href="/docs/api/providers.html#get_api_v1_gateway_policy" data-ref="dba:op/get_api_v1_gateway_policy">reference</a></li>
+</ol>
+<pre class="docs-output"><code>01-managed-agents.http: 200
+[table] [{&quot;permission&quot;:&quot;always_allow&quot;,&quot;tools&quot;:19,&quot;examples&quot;:&quot;explain_setup, quote_plan, joined_balances, hashbin_balance&quot;},{&quot;permission&quot;:&quot;auto&quot;,&quot;tools&quot;:4,&quot;examples&quot;:&quot;hashbin_publish, cronly_prose_to_cron, cronly_run_job, subetha_publish&quot;},{&quot;permission&quot;:&quot;always_ask&quot;,&quot;tools&quot;:4,&quot;examples&quot;:&quot;hashbin_set_alias, hashbin_delete_content, cronly_apply_change, subetha_create_topic&quot;}]
+always_ask covers tools that change or delete something; auto tools cost money, so the gateway quotes them before they run.
+[table] [{&quot;host&quot;:&quot;responses&quot;,&quot;fields&quot;:&quot;require_approval&quot;,&quot;note&quot;:&quot;&quot;},{&quot;host&quot;:&quot;codex&quot;,&quot;fields&quot;:&quot;enabled_tools, note&quot;,&quot;note&quot;:&quot;Destructive tools are left out; add them to enabled_tools to allow them.&quot;},{&quot;host&quot;:&quot;foundry&quot;,&quot;fields&quot;:&quot;allowed_tools, require_approval&quot;,&quot;note&quot;:&quot;&quot;},{&quot;host&quot;:&quot;adk&quot;,&quot;fields&quot;:&quot;tool_filter, write_tools, destructive_tools, note&quot;,&quot;note&quot;:&quot;Pass tool_filter to McpToolset for read-only agents; add write_tools explicitly when needed.&quot;}]
+Codex, Foundry and ADK leave destructive tools out unless you add them yourself.</code></pre>
+<h2>Uses</h2><ul><li><a href="/docs/api/providers.html#get_api_v1_gateway_policy" data-ref="dba:op/get_api_v1_gateway_policy">GET /api/v1/gateway/policy</a> — Recommended permission policy for the gateway&#39;s tools, from their annotations: host=managed-agents (always_allow/auto/always_ask per tool), responses (require_approval), codex (enabled_tools), foundry (allowed_tools + require_approval) or adk (tool_filter + write/destructive lists).</li><li><a href="/docs/concepts/gateway.html" data-ref="dba:concept/gateway">MCP gateway</a> — The gateway (/mcp/all) is one MCP server that exposes the tools of all four sites under one credential, quoting billable tools first.</li><li><a href="/docs/concepts/approval.html" data-ref="dba:concept/approval">Approval</a> — An approval is the account owner deciding, on the approval page, what an enrolling device actually gets.</li></ul>
+<h2>Examples using this</h2><p class="muted">None yet.</p>
+</main>
+<footer class="site-footer"><div class="bar"><span>devicebasedauth.org</span><a href="/docs/">Docs</a><a href="/tools/">Developer tools</a><a href="/pricing.html">Pricing</a><a href="/app.html">Dashboard</a><a href="/openapi.json">OpenAPI</a><a href="/llms.txt">llms.txt</a><a href="/terms.html">Terms</a><a href="/privacy.html">Privacy</a><a href="/sitemap.html">Site map</a><a href="https://github.com/curtcox/device-based-auth">Source</a></div></footer>
+</body>
+</html>

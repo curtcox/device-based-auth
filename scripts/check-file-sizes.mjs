@@ -42,7 +42,7 @@ export const RULES = [
   { label: 'generated API spec', limit: 256 * KIB, paths: ['frontend/openapi.json'] },
   // Generated from the docs by `npm run docs:generate`; llms-full.txt is one file by convention
   // (the pricing sheet is split into llms-pricing.txt to leave the route list room).
-  { label: 'generated LLM docs', limit: 160 * KIB, paths: ['frontend/llms-full.txt', 'frontend/llms-pricing.txt', 'frontend/llms-docs.txt'] },
+  { label: 'generated LLM docs', limit: 160 * KIB, paths: ['frontend/llms-full.txt', 'frontend/llms-pricing.txt', 'frontend/llms-docs.txt', 'frontend/llms-docs-index.txt'] },
   // Conformance vectors grow with every evaluation rule, and the JS, Python and Go verifiers all
   // load them, so they get room rather than a ratchet that would block new vectors.
   { label: 'conformance vectors', limit: 256 * KIB, pattern: /^spec\/vectors\/[^/]+\.json$/ },

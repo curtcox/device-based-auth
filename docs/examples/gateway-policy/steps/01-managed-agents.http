@@ -1,0 +1,2 @@
+# why: Claude Managed Agents takes a permission for each tool: always_allow, always_ask, or auto (the gateway quotes it first).
+GET {{sites.dba}}/api/v1/gateway/policy?host=managed-agents

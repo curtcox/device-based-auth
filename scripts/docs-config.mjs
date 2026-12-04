@@ -129,7 +129,8 @@ export function docsConfig() {
     // The runner's own registrable domain (D38 Q1). Off until ops registers it and deploys
     // wrangler.runner.toml (docs/ops/docs-runner.md); local pages may point at a local runner.
     runner: { origin: RUNNER_ORIGIN, enabled: false },
-    llmsDocs: { path: 'frontend/llms-docs.txt', name: 'devicebasedauth.org' },
+    // The index of every entry is a file of its own: with it, llms-docs.txt outgrew its size limit.
+    llmsDocs: { path: 'frontend/llms-docs.txt', name: 'devicebasedauth.org', index: { path: 'frontend/llms-docs-index.txt', url: '/llms-docs-index.txt' } },
     errorHinted: entry => Boolean(ERROR_HINTS[slugOf(entry.id)]),
     entries: [...operations, ...priceEntries, ...errors, ...tools, ...cliEntries(commands), ...vendors],
     pageUrl: file => (file === 'index.html' ? '/docs/' : `/docs/${file}`),

@@ -1,0 +1,14 @@
+{
+  "id": "dba:example/vendor-links",
+  "title": "Provider links: vendors and the issuer they trust",
+  "summary": "List the vendors DBA can link to and what each offers, read the workload issuer that a vendor's federation setup trusts (its discovery document and signing keys), then the account's own provider links. Discovery is free; listing links is a 9 µ$ read.",
+  "sites": ["dba"],
+  "uses": ["dba:op/get_api_v1_providers", "dba:op/get_workload_well_known_openid_configuration", "dba:op/get_workload_jwks_json", "dba:op/get_api_v1_links", "dba:concept/provider-link", "dba:concept/broker", "dba:concept/audience"],
+  "vendors": ["google", "microsoft", "anthropic", "openai"],
+  "requires": ["account:dba", "balance:dba"],
+  "grants": [{ "actions": ["dba:links:read"] }],
+  "cost": 20,
+  "creates": [],
+  "languages": ["http", "javascript"],
+  "status": "stable"
+}

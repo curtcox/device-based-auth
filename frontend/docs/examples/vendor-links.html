@@ -1,0 +1,76 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Provider links: vendors and the issuer they trust — devicebasedauth.org</title>
+<meta name="description" content="List the vendors DBA can link to and what each offers, read the workload issuer that a vendor&#39;s federation setup trusts (its discovery document and signing keys), then the account&#39;s own provider links. Discovery is free; listing links is a 9 µ$ read.">
+<meta name="dba-docs-id" content="dba:example/vendor-links">
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="/css/site.css">
+<link rel="stylesheet" href="/docs-kit/kit.css">
+<script type="module" src="/js/docs.js"></script>
+</head>
+<body>
+<a class="skip-link" href="#main">Skip to content</a>
+<header class="site-header"><div class="bar"><a class="brand" href="/"><img src="/favicon.svg" alt="" width="26" height="26">devicebasedauth.org</a><nav class="site-nav" aria-label="Site"><a href="/docs/" aria-current="page">Docs</a><a href="/tools/">Tools</a><a href="/pricing.html">Pricing</a><a class="button small" href="/app.html">Dashboard</a></nav></div></header>
+<main id="main" class="docs-kit docs-example" data-path="/docs/examples/vendor-links.html">
+<p class="docs-crumbs"><a href="/docs/">Docs</a> › <a href="/docs/api/">API reference</a> · <a href="/docs/concepts/">Concepts</a> · <a href="/docs/examples/">Examples</a></p>
+<h1>Provider links: vendors and the issuer they trust</h1>
+<p class="lead">List the vendors DBA can link to and what each offers, read the workload issuer that a vendor&#39;s federation setup trusts (its discovery document and signing keys), then the account&#39;s own provider links. Discovery is free; listing links is a 9 µ$ read.</p>
+<dl class="docs-facts"><dt>Sites</dt><dd>dba</dd><dt>Costs at most</dt><dd>20 µ$ ($0.000020), each billable call priced and confirmed first</dd><dt>You need</dt><dd><ul><li>A dba account</li><li>Credit on dba (at least this example&#39;s cost)</li></ul></dd><dt>Leaves behind</dt><dd>Nothing</dd></dl>
+<div class="docs-runner" data-example="dba:example/vendor-links" data-bundle="/docs/examples/vendor-links.json">
+<section class="docs-cell" data-cell="0"><h2>1. providers</h2><p class="docs-why">Every vendor DBA knows: the audience its credentials can name, the models a broker can reach, and which kinds of link it takes.</p><pre data-language="http"><code># why: Every vendor DBA knows: the audience its credentials can name, the models a broker can reach, and which kinds of link it takes.
+GET {{sites.dba}}/api/v1/providers
+</code></pre></section>
+<section class="docs-cell" data-cell="1"><h2>2. vendors</h2><p class="docs-why">One row per vendor; &quot;links&quot; are set up on the vendor&#39;s side, &quot;trust&quot; lets the vendor&#39;s workloads get DBA credentials.</p><pre data-language="javascript"><code>// why: One row per vendor; &quot;links&quot; are set up on the vendor&#39;s side, &quot;trust&quot; lets the vendor&#39;s workloads get DBA credentials.
+export async function run(ctx) {
+  ctx.show(&#39;table&#39;, ctx.state.providers.providers.map(p =&gt; ({
+    vendor: p.name,
+    audience: p.audience ? `${p.audience.name} (${p.audience.actions.length} actions)` : &#39;&#39;,
+    models: p.models.join(&#39;, &#39;),
+    links: p.link_kinds.join(&#39;, &#39;),
+    trust: p.trust_kinds.join(&#39;, &#39;)
+  })));
+}
+</code></pre></section>
+<section class="docs-cell" data-cell="2"><h2>3. issuer</h2><p class="docs-why">The issuer you enter in Google Workload Identity Federation or an Entra federated credential; it signs only DBA-made subjects, for five minutes at most.</p><pre data-language="http"><code># why: The issuer you enter in Google Workload Identity Federation or an Entra federated credential; it signs only DBA-made subjects, for five minutes at most.
+GET {{sites.dba}}/workload/.well-known/openid-configuration
+</code></pre></section>
+<section class="docs-cell" data-cell="3"><h2>4. keys</h2><p class="docs-why">The vendor fetches these keys from jwks_uri to check DBA&#39;s tokens; nothing about your account is in them.</p><pre data-language="http"><code># why: The vendor fetches these keys from jwks_uri to check DBA&#39;s tokens; nothing about your account is in them.
+GET {{sites.dba}}/workload/jwks.json
+</code></pre></section>
+<section class="docs-cell" data-cell="4"><h2>5. links</h2><p class="docs-why">The account&#39;s links with their status (verifying, active, failing or refused) and monthly caps; an empty list until you add one on the dashboard.</p><pre data-language="http"><code># why: The account&#39;s links with their status (verifying, active, failing or refused) and monthly caps; an empty list until you add one on the dashboard.
+GET {{sites.dba}}/api/v1/links
+</code></pre></section>
+<section class="docs-cell" data-cell="5"><h2>6. summary</h2><p class="docs-why">What a vendor&#39;s federation rule needs: the issuer, one exact subject per link, and the audience the vendor names.</p><pre data-language="javascript"><code>// why: What a vendor&#39;s federation rule needs: the issuer, one exact subject per link, and the audience the vendor names.
+export async function run(ctx) {
+  const issuer = ctx.state.issuer;
+  ctx.log(`Issuer ${issuer.issuer}, signing with ${issuer.id_token_signing_alg_values_supported.join(&#39; or &#39;)}`);
+  ctx.show(&#39;table&#39;, ctx.state.keys.keys.map(key =&gt; ({ kid: key.kid, alg: key.alg, type: key.kty })));
+  const links = ctx.state.links.items;
+  if (!links.length) ctx.log(&#39;No provider links yet. Each link gets its own subject (dba:acct:&lt;account&gt;:link:&lt;id&gt;); a rule that accepts any other subject is refused.&#39;);
+  else ctx.show(&#39;table&#39;, links.map(link =&gt; ({ link: link.name, vendor: link.provider, status: link.status, subject: link.subject, cap: link.monthly_cap_microdollars ?? &#39;none&#39; })));
+}
+</code></pre></section>
+</div>
+<h2>What you should see</h2><p>From the last CI run on the local stack (ids and secrets replaced by placeholders):</p><ol class="docs-transcript">
+<li><code>GET /api/v1/providers</code> → 200 <a href="/docs/api/providers.html#get_api_v1_providers" data-ref="dba:op/get_api_v1_providers">reference</a></li>
+<li><code>GET /workload/.well-known/openid-configuration</code> → 200 <a href="/docs/api/workload.html#get_workload_well_known_openid_configuration" data-ref="dba:op/get_workload_well_known_openid_configuration">reference</a></li>
+<li><code>GET /workload/jwks.json</code> → 200 <a href="/docs/api/workload.html#get_workload_jwks_json" data-ref="dba:op/get_workload_jwks_json">reference</a></li>
+<li><code>GET /api/v1/links</code> → 200 <a href="/docs/api/providers.html#get_api_v1_links" data-ref="dba:op/get_api_v1_links">reference</a> <span class="muted">(9 µ$)</span></li>
+</ol>
+<pre class="docs-output"><code>01-providers.http: 200
+[table] [{&quot;vendor&quot;:&quot;GitHub&quot;,&quot;audience&quot;:&quot;github.com (18 actions)&quot;,&quot;models&quot;:&quot;&quot;,&quot;links&quot;:&quot;&quot;,&quot;trust&quot;:&quot;github&quot;},{&quot;vendor&quot;:&quot;Anthropic&quot;,&quot;audience&quot;:&quot;&quot;,&quot;models&quot;:&quot;claude&quot;,&quot;links&quot;:&quot;api&quot;,&quot;trust&quot;:&quot;&quot;},{&quot;vendor&quot;:&quot;OpenAI&quot;,&quot;audience&quot;:&quot;&quot;,&quot;models&quot;:&quot;openai&quot;,&quot;links&quot;:&quot;api&quot;,&quot;trust&quot;:&quot;&quot;},{&quot;vendor&quot;:&quot;Microsoft&quot;,&quot;audience&quot;:&quot;graph.microsoft.com (13 actions)&quot;,&quot;models&quot;:&quot;claude, openai&quot;,&quot;links&quot;:&quot;graph, foundry, management&quot;,&quot;trust&quot;:&quot;entra&quot;},{&quot;vendor&quot;:&quot;Google&quot;,&quot;audience&quot;:&quot;googleapis.com (16 actions)&quot;,&quot;models&quot;:&quot;gemini, claude&quot;,&quot;links&quot;:&quot;vertex, pubsub, fcm, workspace&quot;,&quot;trust&quot;:&quot;google&quot;}]
+03-issuer.http: 200
+04-keys.http: 200
+05-links.http: 200
+Issuer https://devicebasedauth.org/workload, signing with ES256 or RS256
+[table] [{&quot;kid&quot;:&quot;local-workload-es256&quot;,&quot;alg&quot;:&quot;ES256&quot;,&quot;type&quot;:&quot;EC&quot;},{&quot;kid&quot;:&quot;local-workload-rs256&quot;,&quot;alg&quot;:&quot;RS256&quot;,&quot;type&quot;:&quot;RSA&quot;}]
+No provider links yet. Each link gets its own subject (dba:acct:&lt;account&gt;:link:&lt;id&gt;); a rule that accepts any other subject is refused.</code></pre>
+<h2>Uses</h2><ul><li><a href="/docs/api/providers.html#get_api_v1_providers" data-ref="dba:op/get_api_v1_providers">GET /api/v1/providers</a> — The provider registry (VX1): the vendors DBA integrates with, their first-party audiences and actions, model families, link and trust kinds, and the feature flags that hold back betas and unsettled prices.</li><li><a href="/docs/api/workload.html#get_workload_well_known_openid_configuration" data-ref="dba:op/get_workload_well_known_openid_configuration">GET /workload/.well-known/openid-configuration</a> — OpenID Connect discovery for the workload issuer (&lt;issuer&gt;/workload), which vendors (Google Workload Identity Federation, Entra federated credentials, Anthropic and OpenAI workload identity) trust for provider links.</li><li><a href="/docs/api/workload.html#get_workload_jwks_json" data-ref="dba:op/get_workload_jwks_json">GET /workload/jwks.json</a> — The workload issuer&#39;s public keys (ES256, and RS256 for Entra), separate from the credential issuer&#39;s.</li><li><a href="/docs/api/providers.html#get_api_v1_links" data-ref="dba:op/get_api_v1_links">GET /api/v1/links</a> — Read provider links (VX2): Google, Azure, Anthropic or OpenAI, with setup { issuer, subject, audience, alg, snippets }, status, monthly_cap_microdollars and spend_month { month, microdollars, calls, link_token, broker_fee }.</li><li><a href="/docs/concepts/provider-link.html" data-ref="dba:concept/provider-link">Provider link</a> — A provider link connects your account to a vendor (Google Cloud, Azure, Anthropic, OpenAI) without storing a vendor secret.</li><li><a href="/docs/concepts/broker.html" data-ref="dba:concept/broker">Model broker</a> — The model brokers forward a device’s model calls (Claude, OpenAI, Gemini, Azure) through your provider link or balance, enforcing the grant’s caveats.</li><li><a href="/docs/concepts/audience.html" data-ref="dba:concept/audience">Audience</a> — An audience is a site (a domain name) that credentials are issued for and that verifies them.</li></ul>
+<h2>Examples using this</h2><p class="muted">None yet.</p>
+</main>
+<footer class="site-footer"><div class="bar"><span>devicebasedauth.org</span><a href="/docs/">Docs</a><a href="/tools/">Developer tools</a><a href="/pricing.html">Pricing</a><a href="/app.html">Dashboard</a><a href="/openapi.json">OpenAPI</a><a href="/llms.txt">llms.txt</a><a href="/terms.html">Terms</a><a href="/privacy.html">Privacy</a><a href="/sitemap.html">Site map</a><a href="https://github.com/curtcox/device-based-auth">Source</a></div></footer>
+</body>
+</html>

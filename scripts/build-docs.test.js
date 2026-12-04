@@ -64,10 +64,13 @@ describe('docs build', () => {
 });
 
 describe('docs for agents (DX10)', () => {
-  it('puts every concept and example in llms-docs.txt and indexes every entry', () => {
+  it('puts every concept and example in llms-docs.txt and indexes every entry in llms-docs-index.txt', () => {
     const { files, entries } = buildSite(docsConfig());
     const text = files.get('frontend/llms-docs.txt');
-    for (const entry of entries) expect(text, entry.id).toContain(`${entry.id}`);
+    const index = files.get('frontend/llms-docs-index.txt');
+    for (const entry of entries) expect(index, entry.id).toContain(`- ${entry.id}: `);
+    expect(text).toContain('https://devicebasedauth.org/llms-docs-index.txt');
+    expect(text).not.toContain('## Index of every entry');
     for (const entry of entries.filter(e => e.kind === 'concept' || e.kind === 'example')) expect(text).toContain(`### ${entry.title} (${entry.id})`);
     expect(text).toContain('GET {{sites.dba}}/api/v1/whoami');
     expect(text).not.toMatch(/\]\(\/docs\//);

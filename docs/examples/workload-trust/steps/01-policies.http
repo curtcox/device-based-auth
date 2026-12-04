@@ -1,0 +1,2 @@
+# why: Each policy names the outside identity it trusts (by numeric ids, never by name), the audiences and grants it gives, and how often it was used.
+GET {{sites.dba}}/api/v1/workload/trust-policies

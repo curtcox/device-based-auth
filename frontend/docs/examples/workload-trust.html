@@ -1,0 +1,72 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Workload trust policies: credentials for CI with no stored secret — devicebasedauth.org</title>
+<meta name="description" content="List the account&#39;s workload trust policies, see the policy that lets one GitHub repository&#39;s main branch get a credential, and the RFC 8693 exchange a job sends, here refused because the policy does not exist. The list is a 9 µ$ read; a refused exchange is free.">
+<meta name="dba-docs-id" content="dba:example/workload-trust">
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="/css/site.css">
+<link rel="stylesheet" href="/docs-kit/kit.css">
+<script type="module" src="/js/docs.js"></script>
+</head>
+<body>
+<a class="skip-link" href="#main">Skip to content</a>
+<header class="site-header"><div class="bar"><a class="brand" href="/"><img src="/favicon.svg" alt="" width="26" height="26">devicebasedauth.org</a><nav class="site-nav" aria-label="Site"><a href="/docs/" aria-current="page">Docs</a><a href="/tools/">Tools</a><a href="/pricing.html">Pricing</a><a class="button small" href="/app.html">Dashboard</a></nav></div></header>
+<main id="main" class="docs-kit docs-example" data-path="/docs/examples/workload-trust.html">
+<p class="docs-crumbs"><a href="/docs/">Docs</a> › <a href="/docs/api/">API reference</a> · <a href="/docs/concepts/">Concepts</a> · <a href="/docs/examples/">Examples</a></p>
+<h1>Workload trust policies: credentials for CI with no stored secret</h1>
+<p class="lead">List the account&#39;s workload trust policies, see the policy that lets one GitHub repository&#39;s main branch get a credential, and the RFC 8693 exchange a job sends, here refused because the policy does not exist. The list is a 9 µ$ read; a refused exchange is free.</p>
+<dl class="docs-facts"><dt>Sites</dt><dd>dba</dd><dt>Costs at most</dt><dd>20 µ$ ($0.000020), each billable call priced and confirmed first</dd><dt>You need</dt><dd><ul><li>A dba account</li><li>Credit on dba (at least this example&#39;s cost)</li></ul></dd><dt>Leaves behind</dt><dd>Nothing</dd></dl>
+<div class="docs-runner" data-example="dba:example/workload-trust" data-bundle="/docs/examples/workload-trust.json">
+<section class="docs-cell" data-cell="0"><h2>1. policies</h2><p class="docs-why">Each policy names the outside identity it trusts (by numeric ids, never by name), the audiences and grants it gives, and how often it was used.</p><pre data-language="http"><code># why: Each policy names the outside identity it trusts (by numeric ids, never by name), the audiences and grants it gives, and how often it was used.
+GET {{sites.dba}}/api/v1/workload/trust-policies
+</code></pre></section>
+<section class="docs-cell" data-cell="1"><h2>2. github policy</h2><p class="docs-why">The body the owner posts once (on the dashboard or the API, with a recent sign-in) to trust one repository&#39;s main branch.</p><pre data-language="javascript"><code>// why: The body the owner posts once (on the dashboard or the API, with a recent sign-in) to trust one repository&#39;s main branch.
+export async function run(ctx) {
+  const existing = ctx.state.policies.items;
+  ctx.log(existing.length ? `${existing.length} policies on this account` : &#39;No trust policies on this account yet.&#39;);
+  const policy = {
+    kind: &#39;github&#39;, name: &#39;publish from main&#39;,
+    // GitHub&#39;s numeric ids survive a rename or transfer; a name would let a new owner of the name in.
+    match: { repository_id: &#39;123456789&#39;, repository_owner_id: &#39;987654&#39;, ref: [&#39;refs/heads/main&#39;] },
+    aud: [&#39;hashbin.org&#39;], grants: [{ actions: [&#39;hashbin:content:write&#39;] }], token_lifetime_s: 900
+  };
+  ctx.show(&#39;json&#39;, policy);
+  ctx.log(&#39;POST it to /api/v1/workload/trust-policies; creating one is billed as a trust change, and the owner is alerted.&#39;);
+}
+</code></pre></section>
+<section class="docs-cell" data-cell="2"><h2>3. exchange</h2><p class="docs-why">What the job sends: its own GitHub OIDC token, the policy id and a public key made in the job. This id names no policy, so it is refused before any token is checked.</p><pre data-language="javascript"><code>// why: What the job sends: its own GitHub OIDC token, the policy id and a public key made in the job. This id names no policy, so it is refused before any token is checked.
+export async function run(ctx) {
+  const response = await ctx.fetch(`${ctx.sites.dba}/api/v1/workload/token`, {
+    method: &#39;POST&#39;, headers: { &#39;Content-Type&#39;: &#39;application/json&#39; },
+    body: JSON.stringify({
+      grant_type: &#39;urn:ietf:params:oauth:grant-type:token-exchange&#39;,
+      subject_token_type: &#39;urn:ietf:params:oauth:token-type:jwt&#39;,
+      subject_token: &#39;not-a-real-github-token&#39;,
+      policy: &#39;wtp_0000000000000000&#39;
+    })
+  });
+  const body = await response.json();
+  ctx.log(`${response.status} ${body.code}: ${body.error}`);
+  ctx.log(&#39;With a real policy the token\&#39;s issuer, signature, audience, single use and every match field are checked; the credential lasts at most an hour and is never renewed.&#39;);
+}
+</code></pre></section>
+</div>
+<h2>What you should see</h2><p>From the last CI run on the local stack (ids and secrets replaced by placeholders):</p><ol class="docs-transcript">
+<li><code>GET /api/v1/workload/trust-policies</code> → 200 <a href="/docs/api/workload.html#get_api_v1_workload_trust_policies" data-ref="dba:op/get_api_v1_workload_trust_policies">reference</a> <span class="muted">(9 µ$)</span></li>
+<li><code>POST /api/v1/workload/token</code> → 404 <a href="/docs/api/workload.html#post_api_v1_workload_token" data-ref="dba:op/post_api_v1_workload_token">reference</a></li>
+</ol>
+<pre class="docs-output"><code>01-policies.http: 200
+No trust policies on this account yet.
+[json] {&quot;kind&quot;:&quot;github&quot;,&quot;name&quot;:&quot;publish from main&quot;,&quot;match&quot;:{&quot;repository_id&quot;:&quot;123456789&quot;,&quot;repository_owner_id&quot;:&quot;987654&quot;,&quot;ref&quot;:[&quot;refs/heads/main&quot;]},&quot;aud&quot;:[&quot;hashbin.org&quot;],&quot;grants&quot;:[{&quot;actions&quot;:[&quot;hashbin:content:write&quot;]}],&quot;token_lifetime_s&quot;:900}
+POST it to /api/v1/workload/trust-policies; creating one is billed as a trust change, and the owner is alerted.
+404 unknown_policy: No such trust policy
+With a real policy the token&#39;s issuer, signature, audience, single use and every match field are checked; the credential lasts at most an hour and is never renewed.</code></pre>
+<h2>Uses</h2><ul><li><a href="/docs/api/workload.html#get_api_v1_workload_trust_policies" data-ref="dba:op/get_api_v1_workload_trust_policies">GET /api/v1/workload/trust-policies</a> — Workload trust policies (VX5): which workloads may exchange their own OIDC tokens for a workload credential on this account.</li><li><a href="/docs/api/workload.html#post_api_v1_workload_token" data-ref="dba:op/post_api_v1_workload_token">POST /api/v1/workload/token</a> — Bearer form (policies with bearer_allowed): requested_token_type …:access_token and audience instead of public_jwk returns a dba-access+jwt for one audience, at most 300 s.</li><li><a href="/docs/concepts/trust-policy.html" data-ref="dba:concept/trust-policy">Trust policy</a> — A trust policy says which outside identities (a GitHub Actions job, a Google or Entra workload) may get a workload credential, and with what grants.</li><li><a href="/docs/concepts/workload-credential.html" data-ref="dba:concept/workload-credential">Workload credential</a> — A workload credential is a short-lived credential a CI job or cloud workload gets by exchanging its own identity token, with no stored secret.</li><li><a href="/docs/concepts/grant.html" data-ref="dba:concept/grant">Grant</a> — A grant is one rule in a credential: actions, optionally resources, times, places, networks, limits and requirements.</li></ul>
+<h2>Examples using this</h2><p class="muted">None yet.</p>
+</main>
+<footer class="site-footer"><div class="bar"><span>devicebasedauth.org</span><a href="/docs/">Docs</a><a href="/tools/">Developer tools</a><a href="/pricing.html">Pricing</a><a href="/app.html">Dashboard</a><a href="/openapi.json">OpenAPI</a><a href="/llms.txt">llms.txt</a><a href="/terms.html">Terms</a><a href="/privacy.html">Privacy</a><a href="/sitemap.html">Site map</a><a href="https://github.com/curtcox/device-based-auth">Source</a></div></footer>
+</body>
+</html>

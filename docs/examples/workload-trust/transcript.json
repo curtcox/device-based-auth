@@ -1,0 +1,87 @@
+{
+ "format": "dba-docs-transcript/1",
+ "example": "dba:example/workload-trust",
+ "recorded_on": "local stack",
+ "dba": {
+  "thumbprint": "<secret>",
+  "credential": "<signed-jwt>",
+  "payload": {
+   "iss": "https://devicebasedauth.org",
+   "sub": "dev_EXAMPLE0001",
+   "acct": "acct_EXAMPLE0001",
+   "aud": [
+    "devicebasedauth.org"
+   ],
+   "cid": "crd_EXAMPLE0001",
+   "jti": "crd_EXAMPLE0001.1",
+   "iat": 1800000000,
+   "nbf": 1800000000,
+   "exp": 1800000000,
+   "cnf": {
+    "jkt": "<secret>"
+   },
+   "device": {
+    "name": "devicebasedauth.org docs runner",
+    "kind": "server",
+    "key_protection": "webcrypto-nonextractable"
+   },
+   "grants": [
+    {
+     "actions": [
+      "dba:workload:read"
+     ]
+    }
+   ],
+   "status": {
+    "status_list": {
+     "idx": 0,
+     "uri": "https://devicebasedauth.org/status/v1/lists/0"
+    }
+   },
+   "ver": 1
+  }
+ },
+ "calls": [
+  {
+   "step": "01-policies.http",
+   "method": "GET",
+   "url": "https://devicebasedauth.org/api/v1/workload/trust-policies",
+   "operation": "dba:op/get_api_v1_workload_trust_policies",
+   "status": 200,
+   "quoted": null,
+   "charged": 9,
+   "response": {
+    "status": 200,
+    "body": {
+     "items": [],
+     "cost_microdollars": 9
+    }
+   }
+  },
+  {
+   "step": "03-exchange.js",
+   "method": "POST",
+   "url": "https://devicebasedauth.org/api/v1/workload/token",
+   "operation": "dba:op/post_api_v1_workload_token",
+   "status": 404,
+   "quoted": 100,
+   "charged": 0,
+   "response": {
+    "status": 404,
+    "body": {
+     "error": "No such trust policy",
+     "code": "unknown_policy"
+    }
+   }
+  }
+ ],
+ "output": [
+  "01-policies.http: 200",
+  "No trust policies on this account yet.",
+  "[json] {\"kind\":\"github\",\"name\":\"publish from main\",\"match\":{\"repository_id\":\"123456789\",\"repository_owner_id\":\"987654\",\"ref\":[\"refs/heads/main\"]},\"aud\":[\"hashbin.org\"],\"grants\":[{\"actions\":[\"hashbin:content:write\"]}],\"token_lifetime_s\":900}",
+  "POST it to /api/v1/workload/trust-policies; creating one is billed as a trust change, and the owner is alerted.",
+  "404 unknown_policy: No such trust policy",
+  "With a real policy the token's issuer, signature, audience, single use and every match field are checked; the credential lasts at most an hour and is never renewed."
+ ],
+ "spent_microdollars": 9
+}

@@ -394,6 +394,7 @@ code (`insufficient_balance`), a path (`POST /api/v1/token`) and a phrase ("dpop
 should answer the matching entry first with a devicebasedauth.org URL, and the balance should not
 change. List prompts and get `example_quote_and_token`: it should describe the steps and send the
 reader to the runner rather than call the API itself. Fetch https://devicebasedauth.org/llms-docs.txt
-and check that it lists every concept and example shown at /docs/concepts/ and /docs/examples/.
+and check that it lists every concept and example shown at /docs/concepts/ and /docs/examples/,
+and that https://devicebasedauth.org/llms-docs-index.txt lists every entry.
 Compare the numbers on https://devicebasedauth.org/docs/coverage.html with the last build's
 `frontend/docs/coverage.json`.
