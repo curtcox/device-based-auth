@@ -104,6 +104,16 @@ describe('runner core', () => {
     const jws = `eyJhbGciOiJFUzI1NiJ9.eyJzdWIiOiJ4In0.${'a'.repeat(40)}-`;
     expect(createRedactor().value({ thumbprint, end: `${thumbprint.slice(1)}-`, jws })).toEqual({ thumbprint: '<secret>', end: '<secret>', jws: '<signed-jwt>' });
   });
+  it('fixes every *_at time and redacts event ids and UUIDs stably', () => {
+    const id = '237e445f-61f9-4852-9278-b0904bd9bed5';
+    expect(createRedactor().value({ last_issued_at: 1796409177055, seen_at: 1796409177, id, again: `x ${id}`, other: 'b0904bd9-61f9-4852-9278-237e445f0000', evt: 'evt_H3TEJZ2V8N' }))
+      .toEqual({ last_issued_at: 1800000000000, seen_at: 1800000000, id: '00000000-0000-0000-0000-000000000001', again: 'x 00000000-0000-0000-0000-000000000001', other: '00000000-0000-0000-0000-000000000002', evt: 'evt_EXAMPLE0001' });
+  });
+  it('redacts JSON inside strings, as MCP tool results carry it', () => {
+    const text = JSON.stringify({ cid: 'crd_K3J8P1W6ZQ', exp: 1798999519 });
+    expect(createRedactor().value({ content: [{ type: 'text', text }, { type: 'text', text: '[not json' }] }))
+      .toEqual({ content: [{ type: 'text', text: '{"cid":"crd_EXAMPLE0001","exp":1800000000}' }, { type: 'text', text: '[not json' }] });
+  });
   it('fixes ISO date-times', () => {
     expect(createRedactor().value({ as_of: '2026-12-04T14:56:51.220Z', at: '2026-12-04T14:56:51Z' })).toEqual({ as_of: '2027-01-15T08:00:00.000Z', at: '2027-01-15T08:00:00Z' });
   });

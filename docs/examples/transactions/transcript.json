@@ -1,0 +1,116 @@
+{
+ "format": "dba-docs-transcript/1",
+ "example": "dba:example/transactions",
+ "recorded_on": "local stack",
+ "dba": {
+  "thumbprint": "<secret>",
+  "credential": "<signed-jwt>",
+  "payload": {
+   "iss": "https://devicebasedauth.org",
+   "sub": "dev_EXAMPLE0001",
+   "acct": "acct_EXAMPLE0001",
+   "aud": [
+    "devicebasedauth.org"
+   ],
+   "cid": "crd_EXAMPLE0001",
+   "jti": "crd_EXAMPLE0001.1",
+   "iat": 1800000000,
+   "nbf": 1800000000,
+   "exp": 1800000000,
+   "cnf": {
+    "jkt": "<secret>"
+   },
+   "device": {
+    "name": "devicebasedauth.org docs runner",
+    "kind": "server",
+    "key_protection": "webcrypto-nonextractable"
+   },
+   "grants": [
+    {
+     "actions": [
+      "dba:transactions:read"
+     ]
+    }
+   ],
+   "status": {
+    "status_list": {
+     "idx": 0,
+     "uri": "https://devicebasedauth.org/status/v1/lists/0"
+    }
+   },
+   "ver": 1
+  }
+ },
+ "calls": [
+  {
+   "step": "01-transactions.http",
+   "method": "GET",
+   "url": "https://devicebasedauth.org/api/v1/transactions",
+   "operation": "dba:op/get_api_v1_transactions",
+   "status": 200,
+   "quoted": null,
+   "charged": 9,
+   "response": {
+    "status": 200,
+    "body": {
+     "items": [
+      {
+       "id": "enroll-enr_EXAMPLE0001",
+       "kind": "issue",
+       "amount_microdollars": -89,
+       "created_at": 1800000000000,
+       "detail": {
+        "cid": "crd_EXAMPLE0001"
+       }
+      },
+      {
+       "id": "00000000-0000-0000-0000-000000000001",
+       "kind": "development credit",
+       "amount_microdollars": 1000000,
+       "created_at": 1800000000000
+      }
+     ],
+     "next_cursor": null,
+     "cost_microdollars": 9
+    }
+   }
+  },
+  {
+   "step": "02-audit.http",
+   "method": "GET",
+   "url": "https://devicebasedauth.org/api/v1/audit",
+   "operation": "dba:op/get_api_v1_audit",
+   "status": 200,
+   "quoted": null,
+   "charged": 9,
+   "response": {
+    "status": 200,
+    "body": {
+     "items": [
+      {
+       "id": "evt_EXAMPLE0001",
+       "type": "credential.issued",
+       "at": 1800000000000,
+       "cid": "crd_EXAMPLE0001",
+       "device_id": "dev_EXAMPLE0001",
+       "aud": [
+        "devicebasedauth.org"
+       ],
+       "source": "enrollment"
+      }
+     ],
+     "next_cursor": null,
+     "cost_microdollars": 9
+    }
+   }
+  }
+ ],
+ "output": [
+  "01-transactions.http: 200",
+  "02-audit.http: 200",
+  "[table] [{\"kind\":\"issue\",\"µ$\":-89,\"dollars\":\"-0.000089\"},{\"kind\":\"development credit\",\"µ$\":1000000,\"dollars\":\"1.000000\"}]",
+  "2 transactions; reading them cost 9 µ$.",
+  "[table] [{\"event\":\"credential.issued\",\"credential\":\"crd_EXAMPLE0001\",\"device\":\"dev_EXAMPLE0001\"}]"
+ ],
+ "spent_microdollars": 18
+}

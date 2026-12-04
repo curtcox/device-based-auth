@@ -1,0 +1,280 @@
+{
+ "format": "dba-docs-transcript/1",
+ "example": "dba:example/devices",
+ "recorded_on": "local stack",
+ "dba": {
+  "thumbprint": "<secret>",
+  "credential": "<signed-jwt>",
+  "payload": {
+   "iss": "https://devicebasedauth.org",
+   "sub": "dev_EXAMPLE0001",
+   "acct": "acct_EXAMPLE0001",
+   "aud": [
+    "devicebasedauth.org"
+   ],
+   "cid": "crd_EXAMPLE0001",
+   "jti": "crd_EXAMPLE0001.1",
+   "iat": 1800000000,
+   "nbf": 1800000000,
+   "exp": 1800000000,
+   "cnf": {
+    "jkt": "<secret>"
+   },
+   "device": {
+    "name": "devicebasedauth.org docs runner",
+    "kind": "server",
+    "key_protection": "webcrypto-nonextractable"
+   },
+   "grants": [
+    {
+     "actions": [
+      "dba:credentials:read"
+     ]
+    }
+   ],
+   "status": {
+    "status_list": {
+     "idx": 0,
+     "uri": "https://devicebasedauth.org/status/v1/lists/0"
+    }
+   },
+   "ver": 1
+  }
+ },
+ "calls": [
+  {
+   "step": "01-whoami.http",
+   "method": "GET",
+   "url": "https://devicebasedauth.org/api/v1/whoami",
+   "operation": "dba:op/get_api_v1_whoami",
+   "status": 200,
+   "quoted": null,
+   "charged": 9,
+   "response": {
+    "status": 200,
+    "body": {
+     "account": "acct_EXAMPLE0001",
+     "kind": "device",
+     "device_id": "dev_EXAMPLE0001",
+     "cid": "crd_EXAMPLE0001",
+     "jti": "crd_EXAMPLE0001.1",
+     "aud": [
+      "devicebasedauth.org"
+     ],
+     "exp": 1800000000,
+     "grants": [
+      {
+       "actions": [
+        "dba:credentials:read"
+       ]
+      }
+     ],
+     "descriptions": [
+      "May \"dba:credentials:read\", on any resource."
+     ],
+     "cost_microdollars": 9
+    }
+   }
+  },
+  {
+   "step": "02-devices.http",
+   "method": "GET",
+   "url": "https://devicebasedauth.org/api/v1/devices",
+   "operation": "dba:op/get_api_v1_devices",
+   "status": 200,
+   "quoted": null,
+   "charged": 9,
+   "response": {
+    "status": 200,
+    "body": {
+     "items": [
+      {
+       "id": "dev_EXAMPLE0001",
+       "jkt": "<secret>",
+       "public_jwk": {
+        "kty": "EC",
+        "crv": "P-256",
+        "x": "<secret>",
+        "y": "<secret>"
+       },
+       "name": "devicebasedauth.org docs runner",
+       "kind": "server",
+       "key_protection": "webcrypto-nonextractable",
+       "created_at": 1800000000000,
+       "last_issued_at": 1800000000000,
+       "credentials": [
+        {
+         "cid": "crd_EXAMPLE0001",
+         "aud": [
+          "devicebasedauth.org"
+         ],
+         "state": "active",
+         "exp": 1800000000
+        }
+       ]
+      }
+     ],
+     "cost_microdollars": 9
+    }
+   }
+  },
+  {
+   "step": "03-device.http",
+   "method": "GET",
+   "url": "https://devicebasedauth.org/api/v1/devices/dev_EXAMPLE0001",
+   "operation": "dba:op/get_api_v1_devices_id",
+   "status": 200,
+   "quoted": null,
+   "charged": 9,
+   "response": {
+    "status": 200,
+    "body": {
+     "id": "dev_EXAMPLE0001",
+     "jkt": "<secret>",
+     "public_jwk": {
+      "kty": "EC",
+      "crv": "P-256",
+      "x": "<secret>",
+      "y": "<secret>"
+     },
+     "name": "devicebasedauth.org docs runner",
+     "kind": "server",
+     "key_protection": "webcrypto-nonextractable",
+     "created_at": 1800000000000,
+     "last_issued_at": 1800000000000,
+     "credentials": [
+      {
+       "cid": "crd_EXAMPLE0001",
+       "jti": "crd_EXAMPLE0001.1",
+       "version": 1,
+       "device_id": "dev_EXAMPLE0001",
+       "jkt": "<secret>",
+       "aud": [
+        "devicebasedauth.org"
+       ],
+       "grants": [
+        {
+         "actions": [
+          "dba:credentials:read"
+         ]
+        }
+       ],
+       "lifetime": 2592000,
+       "device": {
+        "name": "devicebasedauth.org docs runner",
+        "kind": "server",
+        "key_protection": "webcrypto-nonextractable"
+       },
+       "iat": 1800000000,
+       "exp": 1800000000,
+       "status": {
+        "shard": 0,
+        "idx": 0,
+        "uri": "https://devicebasedauth.org/status/v1/lists/0"
+       },
+       "source": "enrollment",
+       "created_at": 1800000000000,
+       "events": [
+        {
+         "at": 1800000000000,
+         "type": "issued",
+         "jti": "crd_EXAMPLE0001.1",
+         "source": "enrollment"
+        }
+       ],
+       "state": "active"
+      }
+     ],
+     "cost_microdollars": 9
+    }
+   }
+  },
+  {
+   "step": "04-credential.http",
+   "method": "GET",
+   "url": "https://devicebasedauth.org/api/v1/credentials/crd_EXAMPLE0001",
+   "operation": "dba:op/get_api_v1_credentials_cid",
+   "status": 200,
+   "quoted": null,
+   "charged": 9,
+   "response": {
+    "status": 200,
+    "body": {
+     "cid": "crd_EXAMPLE0001",
+     "jti": "crd_EXAMPLE0001.1",
+     "version": 1,
+     "device_id": "dev_EXAMPLE0001",
+     "jkt": "<secret>",
+     "aud": [
+      "devicebasedauth.org"
+     ],
+     "grants": [
+      {
+       "actions": [
+        "dba:credentials:read"
+       ]
+      }
+     ],
+     "lifetime": 2592000,
+     "device": {
+      "name": "devicebasedauth.org docs runner",
+      "kind": "server",
+      "key_protection": "webcrypto-nonextractable"
+     },
+     "iat": 1800000000,
+     "exp": 1800000000,
+     "status": {
+      "shard": 0,
+      "idx": 0,
+      "uri": "https://devicebasedauth.org/status/v1/lists/0"
+     },
+     "jws": "<signed-jwt>",
+     "source": "enrollment",
+     "created_at": 1800000000000,
+     "events": [
+      {
+       "at": 1800000000000,
+       "type": "issued",
+       "jti": "crd_EXAMPLE0001.1",
+       "source": "enrollment"
+      }
+     ],
+     "state": "active",
+     "descriptions": [
+      "May \"dba:credentials:read\", on any resource."
+     ],
+     "cost_microdollars": 9
+    }
+   }
+  },
+  {
+   "step": "05-decisions.http",
+   "method": "GET",
+   "url": "https://devicebasedauth.org/api/v1/credentials/crd_EXAMPLE0001/decisions",
+   "operation": "dba:op/get_api_v1_credentials_cid_decisions",
+   "status": 200,
+   "quoted": null,
+   "charged": 9,
+   "response": {
+    "status": 200,
+    "body": {
+     "items": [],
+     "cost_microdollars": 9
+    }
+   }
+  }
+ ],
+ "output": [
+  "01-whoami.http: 200",
+  "02-devices.http: 200",
+  "03-device.http: 200",
+  "04-credential.http: 200",
+  "05-decisions.http: 200",
+  "[table] [{\"device\":\"dev_EXAMPLE0001\",\"name\":\"devicebasedauth.org docs runner\",\"key\":\"webcrypto-nonextractable\",\"credentials\":\"crd_EXAMPLE0001 (active)\"}]",
+  "Credential crd_EXAMPLE0001 version 1 for devicebasedauth.org, from enrollment, lasts 30 days between renewals",
+  "- May \"dba:credentials:read\", on any resource.",
+  "[table] [{\"event\":\"issued\",\"version\":\"1\",\"source\":\"enrollment\"}]",
+  "0 online decisions so far: sites that verify offline never ask."
+ ],
+ "spent_microdollars": 45
+}

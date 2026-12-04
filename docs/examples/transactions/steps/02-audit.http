@@ -1,0 +1,2 @@
+# why: The audit log: who changed what on the account (devices, gates, keys), separate from money.
+GET {{sites.dba}}/api/v1/audit

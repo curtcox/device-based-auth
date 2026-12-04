@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>MCP tools: what an AI client sees — devicebasedauth.org</title>
-<meta name="description" content="Talk to devicebasedauth.org&#39;s /mcp endpoint the way an AI client does: list its tools with their read-only hints, then call whoami, docs_search and evaluate_grants with the runner&#39;s device credential. Every call here is free.">
+<meta name="description" content="Talk to devicebasedauth.org&#39;s /mcp endpoint the way an AI client does: list its tools with their read-only hints, then call whoami (a 9 µ$ read), docs_search and evaluate_grants (both free) with the runner&#39;s device credential.">
 <meta name="dba-docs-id" content="dba:example/mcp-tools">
 <link rel="icon" href="/favicon.svg" type="image/svg+xml">
 <link rel="stylesheet" href="/css/site.css">
@@ -17,8 +17,8 @@
 <main id="main" class="docs-kit docs-example" data-path="/docs/examples/mcp-tools.html">
 <p class="docs-crumbs"><a href="/docs/">Docs</a> › <a href="/docs/api/">API reference</a> · <a href="/docs/concepts/">Concepts</a> · <a href="/docs/examples/">Examples</a></p>
 <h1>MCP tools: what an AI client sees</h1>
-<p class="lead">Talk to devicebasedauth.org&#39;s /mcp endpoint the way an AI client does: list its tools with their read-only hints, then call whoami, docs_search and evaluate_grants with the runner&#39;s device credential. Every call here is free.</p>
-<dl class="docs-facts"><dt>Sites</dt><dd>dba</dd><dt>Costs at most</dt><dd>0 µ$ ($0.000000), each billable call priced and confirmed first</dd><dt>You need</dt><dd><ul><li>A dba account</li></ul></dd><dt>Leaves behind</dt><dd>Nothing</dd></dl>
+<p class="lead">Talk to devicebasedauth.org&#39;s /mcp endpoint the way an AI client does: list its tools with their read-only hints, then call whoami (a 9 µ$ read), docs_search and evaluate_grants (both free) with the runner&#39;s device credential.</p>
+<dl class="docs-facts"><dt>Sites</dt><dd>dba</dd><dt>Costs at most</dt><dd>50 µ$ ($0.000050), each billable call priced and confirmed first</dd><dt>You need</dt><dd><ul><li>A dba account</li><li>Credit on dba (at least this example&#39;s cost)</li></ul></dd><dt>Leaves behind</dt><dd>Nothing</dd></dl>
 <div class="docs-runner" data-example="dba:example/mcp-tools" data-bundle="/docs/examples/mcp-tools.json">
 <section class="docs-cell" data-cell="0"><h2>1. tools</h2><p class="docs-why">An AI client starts with initialize and tools/list; the annotations tell it which tools need the user&#39;s confirmation.</p><pre data-language="javascript"><code>// why: An AI client starts with initialize and tools/list; the annotations tell it which tools need the user&#39;s confirmation.
 export async function run(ctx) {

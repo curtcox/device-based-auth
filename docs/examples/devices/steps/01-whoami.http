@@ -1,0 +1,2 @@
+# why: The runner's own device and credential ids come from whoami; the next calls read them back.
+GET {{sites.dba}}/api/v1/whoami

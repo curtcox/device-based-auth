@@ -1,10 +1,10 @@
 {
  "format": "dba-docs-coverage/1",
  "site": "dba",
- "kit": "1.0.5",
+ "kit": "1.0.6",
  "operations_with_examples": {
   "total": 242,
-  "covered": 19,
+  "covered": 25,
   "missing": [
    "dba:op/delete_api_v1_account_clerk_link",
    "dba:op/delete_api_v1_account_email",
@@ -44,17 +44,12 @@
    "dba:op/get_api_v1_agent_keys",
    "dba:op/get_api_v1_assertion_issuers",
    "dba:op/get_api_v1_audiences_name_usage",
-   "dba:op/get_api_v1_audit",
    "dba:op/get_api_v1_azure_usage",
    "dba:op/get_api_v1_claude_linked_billing",
    "dba:op/get_api_v1_claude_sessions_id",
    "dba:op/get_api_v1_claude_sessions_id_events",
    "dba:op/get_api_v1_claude_usage",
-   "dba:op/get_api_v1_credentials_cid",
    "dba:op/get_api_v1_credentials_cid_budget",
-   "dba:op/get_api_v1_credentials_cid_decisions",
-   "dba:op/get_api_v1_devices",
-   "dba:op/get_api_v1_devices_id",
    "dba:op/get_api_v1_docs_feedback",
    "dba:op/get_api_v1_enrollment_tokens",
    "dba:op/get_api_v1_gate_links_token",
@@ -90,7 +85,6 @@
    "dba:op/get_api_v1_session",
    "dba:op/get_api_v1_settings_sign_in_gates",
    "dba:op/get_api_v1_step_ups",
-   "dba:op/get_api_v1_transactions",
    "dba:op/get_api_v1_workload_trust_policies",
    "dba:op/get_api_v1_workload_trust_policies_id",
    "dba:op/get_health",
@@ -582,9 +576,9 @@
   ]
  },
  "examples": {
-  "total": 18,
+  "total": 20,
   "by_status": {
-   "stable": 18
+   "stable": 20
   }
  }
 }

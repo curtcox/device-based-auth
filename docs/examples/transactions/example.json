@@ -1,0 +1,14 @@
+{
+  "id": "dba:example/transactions",
+  "title": "Where the money went: transactions and the audit log",
+  "summary": "Read the account's ledger of deposits and charges and its audit log of changes with a device that holds dba:transactions:read, then total the charges by kind.",
+  "sites": ["dba"],
+  "uses": ["dba:op/get_api_v1_transactions", "dba:op/get_api_v1_audit", "dba:concept/account", "dba:concept/microdollars"],
+  "vendors": [],
+  "requires": ["account:dba", "balance:dba"],
+  "grants": [{ "actions": ["dba:transactions:read"] }],
+  "cost": 50,
+  "creates": [],
+  "languages": ["http", "javascript"],
+  "status": "stable"
+}

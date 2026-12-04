@@ -1,0 +1,53 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Where the money went: transactions and the audit log — devicebasedauth.org</title>
+<meta name="description" content="Read the account&#39;s ledger of deposits and charges and its audit log of changes with a device that holds dba:transactions:read, then total the charges by kind.">
+<meta name="dba-docs-id" content="dba:example/transactions">
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="/css/site.css">
+<link rel="stylesheet" href="/docs-kit/kit.css">
+<script type="module" src="/js/docs.js"></script>
+</head>
+<body>
+<a class="skip-link" href="#main">Skip to content</a>
+<header class="site-header"><div class="bar"><a class="brand" href="/"><img src="/favicon.svg" alt="" width="26" height="26">devicebasedauth.org</a><nav class="site-nav" aria-label="Site"><a href="/docs/" aria-current="page">Docs</a><a href="/tools/">Tools</a><a href="/pricing.html">Pricing</a><a class="button small" href="/app.html">Dashboard</a></nav></div></header>
+<main id="main" class="docs-kit docs-example" data-path="/docs/examples/transactions.html">
+<p class="docs-crumbs"><a href="/docs/">Docs</a> › <a href="/docs/api/">API reference</a> · <a href="/docs/concepts/">Concepts</a> · <a href="/docs/examples/">Examples</a></p>
+<h1>Where the money went: transactions and the audit log</h1>
+<p class="lead">Read the account&#39;s ledger of deposits and charges and its audit log of changes with a device that holds dba:transactions:read, then total the charges by kind.</p>
+<dl class="docs-facts"><dt>Sites</dt><dd>dba</dd><dt>Costs at most</dt><dd>50 µ$ ($0.000050), each billable call priced and confirmed first</dd><dt>You need</dt><dd><ul><li>A dba account</li><li>Credit on dba (at least this example&#39;s cost)</li></ul></dd><dt>Leaves behind</dt><dd>Nothing</dd></dl>
+<div class="docs-runner" data-example="dba:example/transactions" data-bundle="/docs/examples/transactions.json">
+<section class="docs-cell" data-cell="0"><h2>1. transactions</h2><p class="docs-why">Every deposit and charge on the account, newest first, in micro-dollars.</p><pre data-language="http"><code># why: Every deposit and charge on the account, newest first, in micro-dollars.
+GET {{sites.dba}}/api/v1/transactions
+</code></pre></section>
+<section class="docs-cell" data-cell="1"><h2>2. audit</h2><p class="docs-why">The audit log: who changed what on the account (devices, gates, keys), separate from money.</p><pre data-language="http"><code># why: The audit log: who changed what on the account (devices, gates, keys), separate from money.
+GET {{sites.dba}}/api/v1/audit
+</code></pre></section>
+<section class="docs-cell" data-cell="2"><h2>3. summary</h2><p class="docs-why">Amounts are integer micro-dollars (1 µ$ = $0.000001): deposits are positive, charges negative.</p><pre data-language="javascript"><code>// why: Amounts are integer micro-dollars (1 µ$ = $0.000001): deposits are positive, charges negative.
+export async function run(ctx) {
+  const totals = {};
+  for (const item of ctx.state.transactions.items) totals[item.kind] = (totals[item.kind] || 0) + item.amount_microdollars;
+  ctx.show(&#39;table&#39;, Object.entries(totals).map(([kind, microdollars]) =&gt; ({ kind, &#39;µ$&#39;: microdollars, dollars: (microdollars / 1e6).toFixed(6) })));
+  ctx.log(`${ctx.state.transactions.items.length} transactions${ctx.state.transactions.next_cursor ? &#39;, more with ?cursor=&#39; : &#39;&#39;}; reading them cost ${ctx.state.transactions.cost_microdollars} µ$.`);
+  ctx.show(&#39;table&#39;, ctx.state.audit.items.map(event =&gt; ({ event: event.type, credential: event.cid || &#39;&#39;, device: event.device_id || &#39;&#39; })));
+}
+</code></pre></section>
+</div>
+<h2>What you should see</h2><p>From the last CI run on the local stack (ids and secrets replaced by placeholders):</p><ol class="docs-transcript">
+<li><code>GET /api/v1/transactions</code> → 200 <a href="/docs/api/account.html#get_api_v1_transactions" data-ref="dba:op/get_api_v1_transactions">reference</a> <span class="muted">(9 µ$)</span></li>
+<li><code>GET /api/v1/audit</code> → 200 <a href="/docs/api/account.html#get_api_v1_audit" data-ref="dba:op/get_api_v1_audit">reference</a> <span class="muted">(9 µ$)</span></li>
+</ol>
+<pre class="docs-output"><code>01-transactions.http: 200
+02-audit.http: 200
+[table] [{&quot;kind&quot;:&quot;issue&quot;,&quot;µ$&quot;:-89,&quot;dollars&quot;:&quot;-0.000089&quot;},{&quot;kind&quot;:&quot;development credit&quot;,&quot;µ$&quot;:1000000,&quot;dollars&quot;:&quot;1.000000&quot;}]
+2 transactions; reading them cost 9 µ$.
+[table] [{&quot;event&quot;:&quot;credential.issued&quot;,&quot;credential&quot;:&quot;crd_EXAMPLE0001&quot;,&quot;device&quot;:&quot;dev_EXAMPLE0001&quot;}]</code></pre>
+<h2>Uses</h2><ul><li><a href="/docs/api/account.html#get_api_v1_transactions" data-ref="dba:op/get_api_v1_transactions">GET /api/v1/transactions</a> — Ledger, newest first.</li><li><a href="/docs/api/account.html#get_api_v1_audit" data-ref="dba:op/get_api_v1_audit">GET /api/v1/audit</a> — Audit trail, newest first.</li><li><a href="/docs/concepts/account.html" data-ref="dba:concept/account">Account</a> — An account owns devices, credentials, gates, API keys and a prepaid micro-dollar balance.</li><li><a href="/docs/concepts/microdollars.html" data-ref="dba:concept/microdollars">Micro-dollars (µ$) and dry runs</a> — Every price and balance is an integer number of micro-dollars, and any billable call can be priced first with ?dry_run=1.</li></ul>
+<h2>Examples using this</h2><p class="muted">None yet.</p>
+</main>
+<footer class="site-footer"><div class="bar"><span>devicebasedauth.org</span><a href="/docs/">Docs</a><a href="/tools/">Developer tools</a><a href="/pricing.html">Pricing</a><a href="/app.html">Dashboard</a><a href="/openapi.json">OpenAPI</a><a href="/llms.txt">llms.txt</a><a href="/terms.html">Terms</a><a href="/privacy.html">Privacy</a><a href="/sitemap.html">Site map</a><a href="https://github.com/curtcox/device-based-auth">Source</a></div></footer>
+</body>
+</html>

@@ -511,7 +511,7 @@
       "content": [
        {
         "type": "text",
-        "text": "{\"account\":\"acct_EXAMPLE0001\",\"kind\":\"device\",\"device_id\":\"dev_EXAMPLE0001\",\"cid\":\"crd_EXAMPLE0001\",\"jti\":\"crd_EXAMPLE0001.1\",\"aud\":[\"devicebasedauth.org\"],\"exp\":1798999519,\"grants\":[{\"actions\":[\"dba:credentials:read\"]}],\"descriptions\":[\"May \\\"dba:credentials:read\\\", on any resource.\"],\"cost_microdollars\":9}"
+        "text": "{\"account\":\"acct_EXAMPLE0001\",\"kind\":\"device\",\"device_id\":\"dev_EXAMPLE0001\",\"cid\":\"crd_EXAMPLE0001\",\"jti\":\"crd_EXAMPLE0001.1\",\"aud\":[\"devicebasedauth.org\"],\"exp\":1800000000,\"grants\":[{\"actions\":[\"dba:credentials:read\"]}],\"descriptions\":[\"May \\\"dba:credentials:read\\\", on any resource.\"],\"cost_microdollars\":9}"
        }
       ],
       "isError": false

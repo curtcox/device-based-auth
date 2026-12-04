@@ -1,0 +1,2 @@
+# why: Online decisions sites asked about this credential; a site that verifies offline leaves none.
+GET {{sites.dba}}/api/v1/credentials/{{state.whoami.cid}}/decisions

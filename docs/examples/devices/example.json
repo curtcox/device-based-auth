@@ -1,0 +1,14 @@
+{
+  "id": "dba:example/devices",
+  "title": "Your devices and a credential's history",
+  "summary": "List the account's devices, read one device and the credential it holds, with its grants in plain words and its history, then the online decisions sites asked about it. Each is a 9 µ$ read with dba:credentials:read.",
+  "sites": ["dba"],
+  "uses": ["dba:op/get_api_v1_whoami", "dba:op/get_api_v1_devices", "dba:op/get_api_v1_devices_id", "dba:op/get_api_v1_credentials_cid", "dba:op/get_api_v1_credentials_cid_decisions", "dba:concept/device", "dba:concept/credential", "dba:concept/renewal"],
+  "vendors": [],
+  "requires": ["account:dba", "balance:dba"],
+  "grants": [{ "actions": ["dba:credentials:read"] }],
+  "cost": 50,
+  "creates": [],
+  "languages": ["http", "javascript"],
+  "status": "stable"
+}

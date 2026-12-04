@@ -1,0 +1,2 @@
+# why: One device: its key thumbprint, how its key is protected and each credential it has held.
+GET {{sites.dba}}/api/v1/devices/{{state.whoami.device_id}}

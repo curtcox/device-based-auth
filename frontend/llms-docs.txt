@@ -24,7 +24,7 @@ cannot pay.
 
 uses: dba:op/get_api_v1_account, dba:op/post_api_v1_signup
 see also: dba:concept/device, dba:concept/credential, dba:concept/gate
-used by: dba:example/balance, dba:example/joined-balances, dba:guide/accounts
+used by: dba:example/balance, dba:example/joined-balances, dba:example/transactions, dba:guide/accounts
 
 ### Action (dba:concept/action)
 
@@ -205,7 +205,7 @@ revoking that id revokes every version. Verifiers allow 60 seconds of clock skew
 
 uses: dba:op/post_api_v1_inspect, dba:op/get_api_v1_credentials
 see also: dba:concept/grant, dba:concept/dpop-proof, dba:concept/revocation
-used by: dba:example/discovery, dba:example/inspect-credential, dba:example/list-credentials, dba:example/mcp-tools, dba:example/renewal, dba:example/revocation-status, dba:example/whoami, dba:guide/developer-docs
+used by: dba:example/devices, dba:example/discovery, dba:example/inspect-credential, dba:example/list-credentials, dba:example/mcp-tools, dba:example/renewal, dba:example/revocation-status, dba:example/whoami, dba:guide/developer-docs
 
 ### Delegation (dba:concept/delegation)
 
@@ -237,7 +237,7 @@ proved it with [attestation](dba:concept/attestation).
 
 uses: dba:op/get_api_v1_devices
 see also: dba:concept/enrollment, dba:concept/attestation
-used by: dba:example/app-manifest, dba:example/device-gate, dba:example/list-credentials, dba:guide/accounts, dba:guide/devices
+used by: dba:example/app-manifest, dba:example/device-gate, dba:example/devices, dba:example/list-credentials, dba:guide/accounts, dba:guide/devices
 
 ### DPoP proof (dba:concept/dpop-proof)
 
@@ -374,7 +374,7 @@ Add `?dry_run=1` to any billable call to get its price, and (for callers with `a
 balance and whether it suffices. Nothing else happens and nothing is charged.
 
 see also: dba:op/get_api_v1_quote
-used by: dba:example/balance, dba:example/joined-balances, dba:example/quote-and-token, dba:example/quote-table
+used by: dba:example/balance, dba:example/joined-balances, dba:example/quote-and-token, dba:example/quote-table, dba:example/transactions
 
 ### Provenance statement (dba:concept/provenance-statement)
 
@@ -414,7 +414,7 @@ cap renewals per credential per month.
 
 uses: dba:op/post_api_v1_credentials_cid_renew
 see also: dba:concept/credential
-used by: dba:example/renewal
+used by: dba:example/devices, dba:example/renewal
 
 ### Resource (dba:concept/resource)
 
@@ -686,6 +686,63 @@ export async function run(ctx) {
 }
 ```
 
+### Your devices and a credential's history (dba:example/devices)
+
+https://devicebasedauth.org/docs/examples/devices.html
+
+List the account's devices, read one device and the credential it holds, with its grants in plain words and its history, then the online decisions sites asked about it. Each is a 9 µ$ read with dba:credentials:read.
+
+Uses: dba:op/get_api_v1_whoami, dba:op/get_api_v1_devices, dba:op/get_api_v1_devices_id, dba:op/get_api_v1_credentials_cid, dba:op/get_api_v1_credentials_cid_decisions, dba:concept/device, dba:concept/credential, dba:concept/renewal. Spends at most 50 µ$.
+
+Step 1: whoami (http)
+
+```http
+# why: The runner's own device and credential ids come from whoami; the next calls read them back.
+GET {{sites.dba}}/api/v1/whoami
+```
+
+Step 2: devices (http)
+
+```http
+# why: Every device on the account, with its newest credential; revoked devices stay listed with when.
+GET {{sites.dba}}/api/v1/devices
+```
+
+Step 3: device (http)
+
+```http
+# why: One device: its key thumbprint, how its key is protected and each credential it has held.
+GET {{sites.dba}}/api/v1/devices/{{state.whoami.device_id}}
+```
+
+Step 4: credential (http)
+
+```http
+# why: One credential with its grants in plain words and its history (issued, renewed, revoked).
+GET {{sites.dba}}/api/v1/credentials/{{state.whoami.cid}}
+```
+
+Step 5: decisions (http)
+
+```http
+# why: Online decisions sites asked about this credential; a site that verifies offline leaves none.
+GET {{sites.dba}}/api/v1/credentials/{{state.whoami.cid}}/decisions
+```
+
+Step 6: summary (javascript)
+
+```javascript
+// why: Each response above is in ctx.state under its cell's name; change the columns to see other fields.
+export async function run(ctx) {
+  ctx.show('table', ctx.state.devices.items.map(device => ({ device: device.id, name: device.name, key: device.key_protection, credentials: device.credentials.map(c => `${c.cid} (${c.state})`).join(', ') })));
+  const credential = ctx.state.credential;
+  ctx.log(`Credential ${credential.cid} version ${credential.version} for ${credential.aud.join(', ')}, from ${credential.source}, lasts ${credential.lifetime / 86400} days between renewals`);
+  for (const line of credential.descriptions) ctx.log(`- ${line}`);
+  ctx.show('table', credential.events.map(event => ({ event: event.type, version: event.jti.split('.').pop(), source: event.source || '' })));
+  ctx.log(`${ctx.state.decisions.items.length} online decisions so far: sites that verify offline never ask.`);
+}
+```
+
 ### Discover the sites, audiences and signing keys (dba:example/discovery)
 
 https://devicebasedauth.org/docs/examples/discovery.html
@@ -867,9 +924,9 @@ export async function run(ctx) {
 
 https://devicebasedauth.org/docs/examples/mcp-tools.html
 
-Talk to devicebasedauth.org's /mcp endpoint the way an AI client does: list its tools with their read-only hints, then call whoami, docs_search and evaluate_grants with the runner's device credential. Every call here is free.
+Talk to devicebasedauth.org's /mcp endpoint the way an AI client does: list its tools with their read-only hints, then call whoami (a 9 µ$ read), docs_search and evaluate_grants (both free) with the runner's device credential.
 
-Uses: dba:op/post_mcp, dba:tool/whoami, dba:tool/docs_search, dba:tool/evaluate_grants, dba:concept/credential, dba:concept/grant. Spends at most 0 µ$.
+Uses: dba:op/post_mcp, dba:tool/whoami, dba:tool/docs_search, dba:tool/evaluate_grants, dba:concept/credential, dba:concept/grant. Spends at most 50 µ$.
 
 Step 1: tools (javascript)
 
@@ -1202,6 +1259,41 @@ export async function run(ctx) {
 }
 ```
 
+### Where the money went: transactions and the audit log (dba:example/transactions)
+
+https://devicebasedauth.org/docs/examples/transactions.html
+
+Read the account's ledger of deposits and charges and its audit log of changes with a device that holds dba:transactions:read, then total the charges by kind.
+
+Uses: dba:op/get_api_v1_transactions, dba:op/get_api_v1_audit, dba:concept/account, dba:concept/microdollars. Spends at most 50 µ$.
+
+Step 1: transactions (http)
+
+```http
+# why: Every deposit and charge on the account, newest first, in micro-dollars.
+GET {{sites.dba}}/api/v1/transactions
+```
+
+Step 2: audit (http)
+
+```http
+# why: The audit log: who changed what on the account (devices, gates, keys), separate from money.
+GET {{sites.dba}}/api/v1/audit
+```
+
+Step 3: summary (javascript)
+
+```javascript
+// why: Amounts are integer micro-dollars (1 µ$ = $0.000001): deposits are positive, charges negative.
+export async function run(ctx) {
+  const totals = {};
+  for (const item of ctx.state.transactions.items) totals[item.kind] = (totals[item.kind] || 0) + item.amount_microdollars;
+  ctx.show('table', Object.entries(totals).map(([kind, microdollars]) => ({ kind, 'µ$': microdollars, dollars: (microdollars / 1e6).toFixed(6) })));
+  ctx.log(`${ctx.state.transactions.items.length} transactions${ctx.state.transactions.next_cursor ? ', more with ?cursor=' : ''}; reading them cost ${ctx.state.transactions.cost_microdollars} µ$.`);
+  ctx.show('table', ctx.state.audit.items.map(event => ({ event: event.type, credential: event.cid || '', device: event.device_id || '' })));
+}
+```
+
 ### Add an approval service (a webhook gate) (dba:example/webhook-gate)
 
 https://devicebasedauth.org/docs/examples/webhook-gate.html
@@ -1327,6 +1419,7 @@ export async function run(ctx) {
 - dba:example/app-manifest: Ask for an app's credential with an app manifest https://devicebasedauth.org/docs/examples/app-manifest.html
 - dba:example/balance: Read your balance and what it pays for https://devicebasedauth.org/docs/examples/balance.html
 - dba:example/device-gate: Make one of your devices a gate https://devicebasedauth.org/docs/examples/device-gate.html
+- dba:example/devices: Your devices and a credential's history https://devicebasedauth.org/docs/examples/devices.html
 - dba:example/discovery: Discover the sites, audiences and signing keys https://devicebasedauth.org/docs/examples/discovery.html
 - dba:example/grants-and-denials: Grants with when and where, and why a request is denied https://devicebasedauth.org/docs/examples/grants-and-denials.html
 - dba:example/inspect-credential: Inspect a credential and check an action https://devicebasedauth.org/docs/examples/inspect-credential.html
@@ -1340,6 +1433,7 @@ export async function run(ctx) {
 - dba:example/renewal: Renew a credential before it expires https://devicebasedauth.org/docs/examples/renewal.html
 - dba:example/revocation-status: Is this credential revoked? https://devicebasedauth.org/docs/examples/revocation-status.html
 - dba:example/totp-gate: Add an authenticator app gate https://devicebasedauth.org/docs/examples/totp-gate.html
+- dba:example/transactions: Where the money went: transactions and the audit log https://devicebasedauth.org/docs/examples/transactions.html
 - dba:example/webhook-gate: Add an approval service (a webhook gate) https://devicebasedauth.org/docs/examples/webhook-gate.html
 - dba:example/whoami: Who am I: a signed request with DPoP https://devicebasedauth.org/docs/examples/whoami.html
 

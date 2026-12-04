@@ -58,7 +58,7 @@ Where each work item of [interactive_docs.md](interactive_docs.md) (§9) stands.
   `integrity.json`, its hash pinned in `frontend/docs-kit/releases.json`
   (`node scripts/release-docs-kit.mjs`; a test fails when the kit's sources change without a new
   version). Siblings vendor it with `node ../device-based-auth/scripts/sync-docs-kit.mjs --version
-  1.0.5` (the latest) (checks every file and the pinned hash). `scripts/sync-docs-manifests.mjs` copies their
+  1.0.6` (the latest) (checks every file and the pinned hash). `scripts/sync-docs-manifests.mjs` copies their
   manifests into `docs/sibling-manifests/` once they publish them (`--check` for a nightly
   report).
 - **DX7, DBA wave 1 (started):** three more examples, all free: `discovery` (dba-sites.json,
@@ -125,3 +125,10 @@ Where each work item of [interactive_docs.md](interactive_docs.md) (§9) stands.
   on the consent page, so the flow stops there; `docs/samples/firebase-oidc.mjs` is linked for
   the whole flow. New concept `dba:concept/sign-in`. Transcripts redact long base64url values,
   so a step shows a PKCE challenge by its length.
+- **Devices and transactions (built), kit v1.0.6:** `devices` (devices, one device, its credential
+  with its history, the credential's online decisions) and `transactions` (the ledger, totals by
+  kind, the audit log); each read is 9 µ$. Kit v1.0.6 redacts every `*_at` time, `evt_` ids and
+  UUIDs (numbered all-zero UUIDs), and JSON inside strings: an MCP tool result carries its answer
+  as text, so `mcp-tools` recorded whoami's real `exp` and failed the drift check in CI on every
+  run from c6115b2 until this fix. `mcp-tools` now states that its whoami call is a 9 µ$ read (the
+  harness cannot see a charge made inside `/mcp`).

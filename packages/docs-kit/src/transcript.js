@@ -11,14 +11,17 @@ const FIXED_DATE = new Date(FIXED_TIME * 1000).toISOString().slice(0, 10);
 const FIXED_ISO = new Date(FIXED_TIME * 1000).toISOString();
 // Server ids are a prefix and upper-case letters and digits (crd_K3J8P1W6ZQ); lower-case words
 // such as error codes and claim names (gate_webhook, sub_github) never match.
-const ID_PREFIXES = ['crd', 'dev', 'acct', 'enr', 'tok', 'lnk', 'dbak', 'dbae', 'dbag', 'gate', 'sup', 'rcv', 'wtp', 'gte', 'grq', 'key', 'user', 'job', 'top', 'app', 'idn', 'dpn'];
+const ID_PREFIXES = ['crd', 'dev', 'acct', 'enr', 'tok', 'lnk', 'dbak', 'dbae', 'dbag', 'gate', 'sup', 'rcv', 'wtp', 'gte', 'grq', 'key', 'user', 'job', 'top', 'app', 'idn', 'dpn', 'evt'];
 const ID = new RegExp(`\\b(${ID_PREFIXES.join('|')})_[0-9A-Z]{8,}\\b`, 'g');
 // Lookarounds, not \b: base64url values may start or end with '-', where \b finds no boundary
 // beside a quote and the match would shrink past the value's edge (about 3% of random keys).
 const B64U_EDGE_BEFORE = '(?<![A-Za-z0-9_-])'; const B64U_EDGE_AFTER = '(?![A-Za-z0-9_-])';
 const JWS = new RegExp(`${B64U_EDGE_BEFORE}eyJ[A-Za-z0-9_-]{8,}\\.[A-Za-z0-9_-]{8,}\\.[A-Za-z0-9_-]{8,}${B64U_EDGE_AFTER}`, 'g');
 const LONG_SECRET = new RegExp(`${B64U_EDGE_BEFORE}[A-Za-z0-9_-]{43,}${B64U_EDGE_AFTER}`, 'g');
-const TIME_KEYS = /^(iat|nbf|exp|t|at|time|created|created_at|updated_at|expires_at|issued_at|not_before|not_after|last_used|renew_at|ts)$/;
+// Any key ending in _at is a time (created_at, last_issued_at), as are these.
+const TIME_KEYS = /^(iat|nbf|exp|t|at|time|created|not_before|not_after|last_used|ts)$|_at$/;
+// Random UUIDs (a deposit's ledger id) become numbered all-zero ones, still UUID-shaped.
+const UUID = /\b[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}\b/g;
 
 /**
  * A redactor with stable, numbered placeholders: the same real value always maps to the same
@@ -32,6 +35,12 @@ export function createRedactor(origins = {}, literals = {}) {
     if (!map.has(value)) { counts[prefix] = (counts[prefix] || 0) + 1; map.set(value, `${prefix}_EXAMPLE${String(counts[prefix]).padStart(4, '0')}`); }
     return map.get(value);
   };
+  const uuids = new Map();
+  const uuid = value => {
+    if (/^0{8}-0{4}-0{4}-0{4}-\d{12}$/.test(value)) return value;
+    if (!uuids.has(value)) uuids.set(value, `00000000-0000-0000-0000-${String(uuids.size + 1).padStart(12, '0')}`);
+    return uuids.get(value);
+  };
   const text = value => {
     let out = String(value);
     for (const [real, shown] of Object.entries({ ...origins, ...literals })) out = out.split(real).join(shown);
@@ -39,6 +48,7 @@ export function createRedactor(origins = {}, literals = {}) {
       .replace(/\/status\/v1\/lists\/\d+/g, '/status/v1/lists/0')
       .replace(JWS, '<signed-jwt>')
       .replace(ID, (whole, prefix) => placeholder(whole, prefix))
+      .replace(UUID, whole => uuid(whole))
       .replace(LONG_SECRET, whole => (/EXAMPLE\d{4}$/.test(whole) ? whole : '<secret>'));
   };
   const walk = (value, key) => {
@@ -52,6 +62,11 @@ export function createRedactor(origins = {}, literals = {}) {
     if (typeof value === 'string' && /^\d{4}-\d{2}(-\d{2})?$/.test(value)) return FIXED_DATE.slice(0, value.length);
     // ISO date-times (as_of, checked_at): the same fixed moment, keeping the value's precision.
     if (typeof value === 'string' && /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}(:\d{2}(\.\d{1,6})?)?(Z|[+-]\d{2}:\d{2})$/.test(value)) return FIXED_ISO.slice(0, value.length - 1) + 'Z';
+    // JSON inside a string (an MCP tool result's text) is redacted as JSON, so its times are fixed too.
+    if (typeof value === 'string' && /^\s*[{[]/.test(value)) {
+      let inner; try { inner = JSON.parse(value); } catch { inner = undefined; }
+      if (inner !== undefined && typeof inner === 'object' && inner !== null) return JSON.stringify(walk(inner));
+    }
     if (typeof value === 'string') return text(value);
     return value;
   };
