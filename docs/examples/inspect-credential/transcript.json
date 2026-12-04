@@ -186,8 +186,8 @@
   }
  ],
  "output": [
-  "DENY  dba:credentials:read  reasons: undefined",
-  "DENY  dba:credentials:revoke  reasons: undefined"
+  "ALLOW dba:credentials:read",
+  "DENY  dba:credentials:revoke  reasons: [[\"action_not_granted\"]]"
  ],
  "spent_microdollars": 0
 }

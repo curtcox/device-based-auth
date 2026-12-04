@@ -1,0 +1,14 @@
+{
+  "id": "dba:example/revocation-status",
+  "title": "Is this credential revoked?",
+  "summary": "Find where a credential's revocation bit lives in its status list, then ask the free inspect endpoint, which reads the authoritative copy, whether it is still valid.",
+  "sites": ["dba"],
+  "uses": ["dba:op/post_api_v1_inspect", "dba:concept/revocation", "dba:concept/status-list", "dba:concept/credential"],
+  "vendors": [],
+  "requires": ["account:dba"],
+  "grants": [{ "actions": ["dba:credentials:read"] }],
+  "cost": 0,
+  "creates": [],
+  "languages": ["javascript"],
+  "status": "stable"
+}

@@ -1,0 +1,135 @@
+{
+ "format": "dba-docs-transcript/1",
+ "example": "dba:example/quote-table",
+ "recorded_on": "local stack",
+ "dba": {
+  "thumbprint": "<secret>",
+  "credential": "<signed-jwt>",
+  "payload": {
+   "iss": "https://devicebasedauth.org",
+   "sub": "dev_EXAMPLE0001",
+   "acct": "acct_EXAMPLE0001",
+   "aud": [
+    "devicebasedauth.org"
+   ],
+   "cid": "crd_EXAMPLE0001",
+   "jti": "crd_EXAMPLE0001.1",
+   "iat": 1800000000,
+   "nbf": 1800000000,
+   "exp": 1800000000,
+   "cnf": {
+    "jkt": "<secret>"
+   },
+   "device": {
+    "name": "devicebasedauth.org docs runner",
+    "kind": "server",
+    "key_protection": "webcrypto-nonextractable"
+   },
+   "grants": [
+    {
+     "actions": [
+      "dba:credentials:read"
+     ]
+    }
+   ],
+   "status": {
+    "status_list": {
+     "idx": 0,
+     "uri": "https://devicebasedauth.org/status/v1/lists/0"
+    }
+   },
+   "ver": 1
+  }
+ },
+ "calls": [
+  {
+   "step": "01-prices.js",
+   "method": "GET",
+   "url": "https://devicebasedauth.org/api/v1/quote?op=read",
+   "operation": "dba:op/get_api_v1_quote",
+   "status": 200,
+   "quoted": null,
+   "charged": 0,
+   "response": {
+    "status": 200,
+    "body": {
+     "op": "read",
+     "quote_microdollars": 9,
+     "cost_microdollars": 0
+    }
+   }
+  },
+  {
+   "step": "01-prices.js",
+   "method": "GET",
+   "url": "https://devicebasedauth.org/api/v1/quote?op=issue",
+   "operation": "dba:op/get_api_v1_quote",
+   "status": 200,
+   "quoted": null,
+   "charged": 0,
+   "response": {
+    "status": 200,
+    "body": {
+     "op": "issue",
+     "quote_microdollars": 89,
+     "cost_microdollars": 0
+    }
+   }
+  },
+  {
+   "step": "01-prices.js",
+   "method": "GET",
+   "url": "https://devicebasedauth.org/api/v1/quote?op=renew",
+   "operation": "dba:op/get_api_v1_quote",
+   "status": 200,
+   "quoted": null,
+   "charged": 0,
+   "response": {
+    "status": 200,
+    "body": {
+     "op": "renew",
+     "quote_microdollars": 25,
+     "cost_microdollars": 0
+    }
+   }
+  },
+  {
+   "step": "01-prices.js",
+   "method": "GET",
+   "url": "https://devicebasedauth.org/api/v1/quote?op=token",
+   "operation": "dba:op/get_api_v1_quote",
+   "status": 200,
+   "quoted": null,
+   "charged": 0,
+   "response": {
+    "status": 200,
+    "body": {
+     "op": "token",
+     "quote_microdollars": 9,
+     "cost_microdollars": 0
+    }
+   }
+  },
+  {
+   "step": "01-prices.js",
+   "method": "GET",
+   "url": "https://devicebasedauth.org/api/v1/quote?op=gate",
+   "operation": "dba:op/get_api_v1_quote",
+   "status": 200,
+   "quoted": null,
+   "charged": 0,
+   "response": {
+    "status": 200,
+    "body": {
+     "op": "gate",
+     "quote_microdollars": 22,
+     "cost_microdollars": 0
+    }
+   }
+  }
+ ],
+ "output": [
+  "[table] [{\"op\":\"read\",\"microdollars\":9,\"per_1000_calls\":\"$0.009\"},{\"op\":\"issue\",\"microdollars\":89,\"per_1000_calls\":\"$0.089\"},{\"op\":\"renew\",\"microdollars\":25,\"per_1000_calls\":\"$0.025\"},{\"op\":\"token\",\"microdollars\":9,\"per_1000_calls\":\"$0.009\"},{\"op\":\"gate\",\"microdollars\":22,\"per_1000_calls\":\"$0.022\"}]"
+ ],
+ "spent_microdollars": 0
+}

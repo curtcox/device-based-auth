@@ -6,8 +6,7 @@ export async function run(ctx) {
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ credential: ctx.dba.credential, audience: 'devicebasedauth.org', check: { action } })
     });
-    const result = await response.json();
-    const verdict = result.check?.allow ? 'ALLOW' : 'DENY ';
-    ctx.log(`${verdict} ${action}${result.check?.allow ? '' : `  reasons: ${JSON.stringify(result.check?.reasons)}`}`);
+    const { evaluation } = await response.json();
+    ctx.log(`${evaluation?.allow ? 'ALLOW' : 'DENY '} ${action}${evaluation?.allow ? '' : `  reasons: ${JSON.stringify(evaluation?.reasons)}`}`);
   }
 }

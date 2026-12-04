@@ -1,0 +1,57 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Discover the sites, audiences and signing keys — devicebasedauth.org</title>
+<meta name="description" content="Read the public discovery documents: the four sites and their API, MCP and docs addresses, the audiences a credential can name, and the keys devicebasedauth.org signs credentials with.">
+<meta name="dba-docs-id" content="dba:example/discovery">
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="/css/site.css">
+<link rel="stylesheet" href="/docs-kit/kit.css">
+<script type="module" src="/js/docs.js"></script>
+</head>
+<body>
+<a class="skip-link" href="#main">Skip to content</a>
+<header class="site-header"><div class="bar"><a class="brand" href="/"><img src="/favicon.svg" alt="" width="26" height="26">devicebasedauth.org</a><nav class="site-nav" aria-label="Site"><a href="/docs/" aria-current="page">Docs</a><a href="/tools/">Tools</a><a href="/pricing.html">Pricing</a><a class="button small" href="/app.html">Dashboard</a></nav></div></header>
+<main id="main" class="docs-kit docs-example" data-path="/docs/examples/discovery.html">
+<p class="docs-crumbs"><a href="/docs/">Docs</a> › <a href="/docs/api/">API reference</a> · <a href="/docs/concepts/">Concepts</a> · <a href="/docs/examples/">Examples</a></p>
+<h1>Discover the sites, audiences and signing keys</h1>
+<p class="lead">Read the public discovery documents: the four sites and their API, MCP and docs addresses, the audiences a credential can name, and the keys devicebasedauth.org signs credentials with.</p>
+<dl class="docs-facts"><dt>Sites</dt><dd>dba</dd><dt>Costs at most</dt><dd>0 µ$ ($0.000000), each billable call priced and confirmed first</dd><dt>You need</dt><dd><ul><li>A dba account</li></ul></dd><dt>Leaves behind</dt><dd>Nothing</dd></dl>
+<div class="docs-runner" data-example="dba:example/discovery" data-bundle="/docs/examples/discovery.json">
+<section class="docs-cell" data-cell="0"><h2>1. sites</h2><p class="docs-why">One public document lists every site that accepts devicebasedauth.org credentials.</p><pre data-language="http"><code># why: One public document lists every site that accepts devicebasedauth.org credentials.
+GET {{sites.dba}}/.well-known/dba-sites.json
+</code></pre></section>
+<section class="docs-cell" data-cell="1"><h2>2. audiences</h2><p class="docs-why">A credential&#39;s aud names one of these; first-party audiences are run by the four sites or the brokers.</p><pre data-language="http"><code># why: A credential&#39;s aud names one of these; first-party audiences are run by the four sites or the brokers.
+GET {{sites.dba}}/api/v1/audiences
+</code></pre></section>
+<section class="docs-cell" data-cell="2"><h2>3. keys</h2><p class="docs-why">Verifiers check a credential&#39;s signature against these keys, matched by the header&#39;s kid.</p><pre data-language="http"><code># why: Verifiers check a credential&#39;s signature against these keys, matched by the header&#39;s kid.
+GET {{sites.dba}}/.well-known/jwks.json
+</code></pre></section>
+<section class="docs-cell" data-cell="3"><h2>4. summary</h2><p class="docs-why">Plain reads of the three documents; change the columns to see other fields.</p><pre data-language="javascript"><code>// why: Plain reads of the three documents; change the columns to see other fields.
+export async function run(ctx) {
+  ctx.show(&#39;table&#39;, ctx.state.sites.sites.map(site =&gt; ({ name: site.name, namespace: site.namespace, origin: site.origin, mcp: site.mcp_url || &#39;&#39; })));
+  const firstParty = ctx.state.audiences.items.filter(audience =&gt; audience.first_party).map(audience =&gt; audience.name);
+  ctx.log(`${ctx.state.audiences.items.length} audiences, ${firstParty.length} first-party: ${firstParty.join(&#39;, &#39;)}`);
+  ctx.show(&#39;table&#39;, ctx.state.keys.keys.map(key =&gt; ({ kid: key.kid, kty: key.kty, crv: key.crv || &#39;&#39;, alg: key.alg || &#39;&#39;, use: key.use || &#39;&#39; })));
+}
+</code></pre></section>
+</div>
+<h2>What you should see</h2><p>From the last CI run on the local stack (ids and secrets replaced by placeholders):</p><ol class="docs-transcript">
+<li><code>GET /.well-known/dba-sites.json</code> → 200 <a href="/docs/api/discovery.html#get_well_known_dba_sites_json" data-ref="dba:op/get_well_known_dba_sites_json">reference</a></li>
+<li><code>GET /api/v1/audiences</code> → 200 <a href="/docs/api/audiences.html#get_api_v1_audiences" data-ref="dba:op/get_api_v1_audiences">reference</a></li>
+<li><code>GET /.well-known/jwks.json</code> → 200 <a href="/docs/api/discovery.html#get_well_known_jwks_json" data-ref="dba:op/get_well_known_jwks_json">reference</a></li>
+</ol>
+<pre class="docs-output"><code>01-sites.http: 200
+02-audiences.http: 200
+03-keys.http: 200
+[table] [{&quot;name&quot;:&quot;devicebasedauth.org&quot;,&quot;namespace&quot;:&quot;dba&quot;,&quot;origin&quot;:&quot;https://devicebasedauth.org&quot;,&quot;mcp&quot;:&quot;https://devicebasedauth.org/mcp&quot;},{&quot;name&quot;:&quot;hashbin.org&quot;,&quot;namespace&quot;:&quot;hashbin&quot;,&quot;origin&quot;:&quot;https://hashbin.org&quot;,&quot;mcp&quot;:&quot;https://hashbin.org/mcp&quot;},{&quot;name&quot;:&quot;cronly.org&quot;,&quot;namespace&quot;:&quot;cronly&quot;,&quot;origin&quot;:&quot;https://cronly.org&quot;,&quot;mcp&quot;:&quot;https://cronly.org/mcp&quot;},{&quot;name&quot;:&quot;subetha.us&quot;,&quot;namespace&quot;:&quot;subetha&quot;,&quot;origin&quot;:&quot;https://subetha.us&quot;,&quot;mcp&quot;:&quot;https://subetha.us/mcp&quot;}]
+7 audiences, 7 first-party: cronly.org, devicebasedauth.org, github.com, googleapis.com, graph.microsoft.com, hashbin.org, subetha.us
+[table] [{&quot;kid&quot;:&quot;local-dev-1&quot;,&quot;kty&quot;:&quot;EC&quot;,&quot;crv&quot;:&quot;P-256&quot;,&quot;alg&quot;:&quot;ES256&quot;,&quot;use&quot;:&quot;sig&quot;}]</code></pre>
+<h2>Uses</h2><ul><li><a href="/docs/api/discovery.html#get_well_known_dba_sites_json" data-ref="dba:op/get_well_known_dba_sites_json">GET /.well-known/dba-sites.json</a> — Discovery metadata for all four first-party sites.</li><li><a href="/docs/api/audiences.html#get_api_v1_audiences" data-ref="dba:op/get_api_v1_audiences">GET /api/v1/audiences</a> — Audiences (relying parties): list, read, register (domain check, charges the audience price) and change.</li><li><a href="/docs/api/discovery.html#get_well_known_jwks_json" data-ref="dba:op/get_well_known_jwks_json">GET /.well-known/jwks.json</a> — Issuer public keys (JWKS).</li><li><a href="/docs/concepts/audience.html" data-ref="dba:concept/audience">Audience</a> — An audience is a site (a domain name) that credentials are issued for and that verifies them.</li><li><a href="/docs/concepts/credential.html" data-ref="dba:concept/credential">Credential</a> — A credential is a signed, readable list of what one device may do, for which sites, when and where.</li></ul>
+<h2>Examples using this</h2><p class="muted">None yet.</p>
+</main>
+<footer class="site-footer"><div class="bar"><span>devicebasedauth.org</span><a href="/docs/">Docs</a><a href="/tools/">Developer tools</a><a href="/pricing.html">Pricing</a><a href="/app.html">Dashboard</a><a href="/openapi.json">OpenAPI</a><a href="/llms.txt">llms.txt</a><a href="/terms.html">Terms</a><a href="/privacy.html">Privacy</a><a href="/sitemap.html">Site map</a><a href="https://github.com/curtcox/device-based-auth">Source</a></div></footer>
+</body>
+</html>

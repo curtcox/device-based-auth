@@ -1,0 +1,2 @@
+# why: Verifiers check a credential's signature against these keys, matched by the header's kid.
+GET {{sites.dba}}/.well-known/jwks.json

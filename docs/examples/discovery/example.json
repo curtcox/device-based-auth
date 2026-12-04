@@ -1,0 +1,14 @@
+{
+  "id": "dba:example/discovery",
+  "title": "Discover the sites, audiences and signing keys",
+  "summary": "Read the public discovery documents: the four sites and their API, MCP and docs addresses, the audiences a credential can name, and the keys devicebasedauth.org signs credentials with.",
+  "sites": ["dba"],
+  "uses": ["dba:op/get_well_known_dba_sites_json", "dba:op/get_api_v1_audiences", "dba:op/get_well_known_jwks_json", "dba:concept/audience", "dba:concept/credential"],
+  "vendors": [],
+  "requires": ["account:dba"],
+  "grants": [{ "actions": ["dba:credentials:read"] }],
+  "cost": 0,
+  "creates": [],
+  "languages": ["http", "javascript"],
+  "status": "stable"
+}

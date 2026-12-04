@@ -1,0 +1,14 @@
+{
+  "id": "dba:example/quote-table",
+  "title": "Price operations before you call them",
+  "summary": "Ask the public quote endpoint for several operations and show the prices in micro-dollars and per thousand calls. Every billable route also takes ?dry_run=1, which the runner uses before each charge.",
+  "sites": ["dba"],
+  "uses": ["dba:op/get_api_v1_quote", "dba:concept/microdollars"],
+  "vendors": [],
+  "requires": ["account:dba"],
+  "grants": [{ "actions": ["dba:credentials:read"] }],
+  "cost": 0,
+  "creates": [],
+  "languages": ["javascript"],
+  "status": "stable"
+}

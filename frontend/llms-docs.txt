@@ -119,6 +119,7 @@ Registering proves control of the domain with a `/.well-known/devicebasedauth.js
 
 uses: dba:op/get_api_v1_audiences, dba:op/post_api_v1_audiences
 see also: dba:concept/action, dba:concept/revocation
+used by: dba:example/discovery
 
 ### Model broker (dba:concept/broker)
 
@@ -203,7 +204,7 @@ revoking that id revokes every version. Verifiers allow 60 seconds of clock skew
 
 uses: dba:op/post_api_v1_inspect, dba:op/get_api_v1_credentials
 see also: dba:concept/grant, dba:concept/dpop-proof, dba:concept/revocation
-used by: dba:example/inspect-credential, dba:example/list-credentials, dba:example/whoami, dba:guide/developer-docs
+used by: dba:example/discovery, dba:example/inspect-credential, dba:example/list-credentials, dba:example/revocation-status, dba:example/whoami, dba:guide/developer-docs
 
 ### Delegation (dba:concept/delegation)
 
@@ -371,7 +372,7 @@ Add `?dry_run=1` to any billable call to get its price, and (for callers with `a
 balance and whether it suffices. Nothing else happens and nothing is charged.
 
 see also: dba:op/get_api_v1_quote
-used by: dba:example/quote-and-token
+used by: dba:example/quote-and-token, dba:example/quote-table
 
 ### Provenance statement (dba:concept/provenance-statement)
 
@@ -437,6 +438,7 @@ name and origin.
 
 uses: dba:op/delete_api_v1_credentials_cid, dba:op/post_api_v1_revoke_app, dba:op/post_api_v1_revoke_all
 see also: dba:concept/status-list, dba:concept/credential
+used by: dba:example/revocation-status
 
 ### Service credential (dba:concept/service-credential)
 
@@ -474,7 +476,7 @@ credential a verifier is checking.
 
 uses: dba:op/get_status_v1_lists_shard
 see also: dba:concept/revocation
-used by: dba:guide/developer-docs
+used by: dba:example/revocation-status, dba:guide/developer-docs
 
 ### Trust policy (dba:concept/trust-policy)
 
@@ -518,6 +520,47 @@ used by: dba:guide/github
 
 Each runs in CI before it is published. To run one with your own account, open its page and press Run on production: the runner prices every billable call first and waits for your confirmation. Preview replays the recorded run for free.
 
+### Discover the sites, audiences and signing keys (dba:example/discovery)
+
+https://devicebasedauth.org/docs/examples/discovery.html
+
+Read the public discovery documents: the four sites and their API, MCP and docs addresses, the audiences a credential can name, and the keys devicebasedauth.org signs credentials with.
+
+Uses: dba:op/get_well_known_dba_sites_json, dba:op/get_api_v1_audiences, dba:op/get_well_known_jwks_json, dba:concept/audience, dba:concept/credential. Spends at most 0 µ$.
+
+Step 1: sites (http)
+
+```http
+# why: One public document lists every site that accepts devicebasedauth.org credentials.
+GET {{sites.dba}}/.well-known/dba-sites.json
+```
+
+Step 2: audiences (http)
+
+```http
+# why: A credential's aud names one of these; first-party audiences are run by the four sites or the brokers.
+GET {{sites.dba}}/api/v1/audiences
+```
+
+Step 3: keys (http)
+
+```http
+# why: Verifiers check a credential's signature against these keys, matched by the header's kid.
+GET {{sites.dba}}/.well-known/jwks.json
+```
+
+Step 4: summary (javascript)
+
+```javascript
+// why: Plain reads of the three documents; change the columns to see other fields.
+export async function run(ctx) {
+  ctx.show('table', ctx.state.sites.sites.map(site => ({ name: site.name, namespace: site.namespace, origin: site.origin, mcp: site.mcp_url || '' })));
+  const firstParty = ctx.state.audiences.items.filter(audience => audience.first_party).map(audience => audience.name);
+  ctx.log(`${ctx.state.audiences.items.length} audiences, ${firstParty.length} first-party: ${firstParty.join(', ')}`);
+  ctx.show('table', ctx.state.keys.keys.map(key => ({ kid: key.kid, kty: key.kty, crv: key.crv || '', alg: key.alg || '', use: key.use || '' })));
+}
+```
+
 ### Inspect a credential and check an action (dba:example/inspect-credential)
 
 https://devicebasedauth.org/docs/examples/inspect-credential.html
@@ -537,9 +580,8 @@ export async function run(ctx) {
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ credential: ctx.dba.credential, audience: 'devicebasedauth.org', check: { action } })
     });
-    const result = await response.json();
-    const verdict = result.check?.allow ? 'ALLOW' : 'DENY ';
-    ctx.log(`${verdict} ${action}${result.check?.allow ? '' : `  reasons: ${JSON.stringify(result.check?.reasons)}`}`);
+    const { evaluation } = await response.json();
+    ctx.log(`${evaluation?.allow ? 'ALLOW' : 'DENY '} ${action}${evaluation?.allow ? '' : `  reasons: ${JSON.stringify(evaluation?.reasons)}`}`);
   }
 }
 ```
@@ -597,6 +639,64 @@ export async function run(ctx) {
   });
   const body = await response.json();
   ctx.log(`${response.status}: a ${body.token_type || 'bearer'} token for ${body.expires_in} s, charged ${response.headers.get('X-DBA-Cost-Microdollars')} µ$`);
+}
+```
+
+### Price operations before you call them (dba:example/quote-table)
+
+https://devicebasedauth.org/docs/examples/quote-table.html
+
+Ask the public quote endpoint for several operations and show the prices in micro-dollars and per thousand calls. Every billable route also takes ?dry_run=1, which the runner uses before each charge.
+
+Uses: dba:op/get_api_v1_quote, dba:concept/microdollars. Spends at most 0 µ$.
+
+Step 1: prices (javascript)
+
+```javascript
+// why: Quotes are public and free. Add any operation name from the price list to the array.
+export async function run(ctx) {
+  const rows = [];
+  for (const op of ['read', 'issue', 'renew', 'token', 'gate']) {
+    const response = await ctx.fetch(`${ctx.sites.dba}/api/v1/quote?op=${op}`);
+    const { quote_microdollars: price } = await response.json();
+    rows.push({ op, microdollars: price, per_1000_calls: `$${(price * 1000 / 1e6).toFixed(3)}` });
+  }
+  ctx.show('table', rows);
+}
+```
+
+### Is this credential revoked? (dba:example/revocation-status)
+
+https://devicebasedauth.org/docs/examples/revocation-status.html
+
+Find where a credential's revocation bit lives in its status list, then ask the free inspect endpoint, which reads the authoritative copy, whether it is still valid.
+
+Uses: dba:op/post_api_v1_inspect, dba:concept/revocation, dba:concept/status-list, dba:concept/credential. Spends at most 0 µ$.
+
+Step 1: where (javascript)
+
+```javascript
+// why: The status claim names a published list and a bit index; verifiers fetch the list and read that bit.
+export async function run(ctx) {
+  const { uri, idx } = ctx.dba.payload.status.status_list;
+  ctx.log(`Revocation bit: ${Number.isSafeInteger(idx) ? 'index in status.status_list.idx' : 'missing'} of the list at ${uri}`);
+  ctx.log('Past its exp the credential stops working whether revoked or not, so lists only need to cover credentials that have not yet expired.');
+}
+```
+
+Step 2: check (javascript)
+
+```javascript
+// why: Inspect reads the bit from the authoritative shard, so a revocation shows at once, before the next list is published.
+export async function run(ctx) {
+  const response = await ctx.fetch(`${ctx.sites.dba}/api/v1/inspect`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ credential: ctx.dba.credential, audience: 'devicebasedauth.org' })
+  });
+  const result = await response.json();
+  ctx.log(`valid: ${result.valid}, revoked: ${result.revoked}${result.problems.length ? `, problems: ${result.problems.map(problem => problem.code).join(', ')}` : ''}`);
+  ctx.log('End session in the runner revokes this credential: inspect it again afterwards to see revoked: true.');
 }
 ```
 
@@ -681,9 +781,12 @@ export async function run(ctx) {
 
 ### Examples
 
+- dba:example/discovery: Discover the sites, audiences and signing keys https://devicebasedauth.org/docs/examples/discovery.html
 - dba:example/inspect-credential: Inspect a credential and check an action https://devicebasedauth.org/docs/examples/inspect-credential.html
 - dba:example/list-credentials: List your active credentials https://devicebasedauth.org/docs/examples/list-credentials.html
 - dba:example/quote-and-token: Price a call first, then make it https://devicebasedauth.org/docs/examples/quote-and-token.html
+- dba:example/quote-table: Price operations before you call them https://devicebasedauth.org/docs/examples/quote-table.html
+- dba:example/revocation-status: Is this credential revoked? https://devicebasedauth.org/docs/examples/revocation-status.html
 - dba:example/whoami: Who am I: a signed request with DPoP https://devicebasedauth.org/docs/examples/whoami.html
 
 ### API operations

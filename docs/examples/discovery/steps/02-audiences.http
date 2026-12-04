@@ -1,0 +1,2 @@
+# why: A credential's aud names one of these; first-party audiences are run by the four sites or the brokers.
+GET {{sites.dba}}/api/v1/audiences

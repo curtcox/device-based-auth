@@ -22,7 +22,7 @@
 <p>Rules: <a href="https://github.com/curtcox/device-based-auth/blob/main/spec/credential.md">spec/credential.md</a></p>
 <h2>Uses</h2><ul><li><a href="/docs/api/discovery.html#get_status_v1_lists_shard" data-ref="dba:op/get_status_v1_lists_shard">GET /status/v1/lists/{shard}</a> — A signed status list (IETF Token Status List).</li></ul>
 <h2>See also</h2><ul><li><a href="/docs/concepts/revocation.html" data-ref="dba:concept/revocation">Revocation</a> — Revoking a credential sets its status-list bit, notifies sites with a revocation webhook and is prepaid at issue.</li></ul>
-<h2>Examples using this</h2><p class="muted">None yet.</p>
+<h2>Examples using this</h2><ul><li><a href="/docs/examples/revocation-status.html" data-ref="dba:example/revocation-status">Is this credential revoked?</a> — Find where a credential&#39;s revocation bit lives in its status list, then ask the free inspect endpoint, which reads the authoritative copy, whether it is still valid.</li></ul>
 <h2>Used by</h2><ul><li><a href="/docs/" data-ref="dba:guide/developer-docs">Developer docs</a> — How devicebasedauth.org credentials work: the format, the browser SDK, the CLI, server verification and the API.</li></ul>
 </main>
 <footer class="site-footer"><div class="bar"><span>devicebasedauth.org</span><a href="/docs/">Docs</a><a href="/tools/">Developer tools</a><a href="/pricing.html">Pricing</a><a href="/app.html">Dashboard</a><a href="/openapi.json">OpenAPI</a><a href="/llms.txt">llms.txt</a><a href="/terms.html">Terms</a><a href="/privacy.html">Privacy</a><a href="/sitemap.html">Site map</a><a href="https://github.com/curtcox/device-based-auth">Source</a></div></footer>

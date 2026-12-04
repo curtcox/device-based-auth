@@ -1,0 +1,2 @@
+# why: One public document lists every site that accepts devicebasedauth.org credentials.
+GET {{sites.dba}}/.well-known/dba-sites.json
