@@ -81,3 +81,21 @@ Unit regressions cover exact consent, atomic denial, duplicate identity, origina
 old and alternative credentials, no cache, one-use approvals, disclosure loss, local-only
 guards, permanent capacity, restart, server-day boundaries, canceled release, failed
 announcements and the existing cost-family request/write ceilings.
+
+## App review metadata
+
+Operator status also returns `release: null` or an exact attachment release summary:
+`id`, `kind` (`detach-service` or `delete-circle`), `status` (`announcing` or `waiting`),
+`requested_at`, nullable `announced_at`/`effective_at`, and `delivery_failed`. It contains no
+private roster. A change to another attachment or to members alone is not this attachment's
+release. Waiting release timing must retain the full announced day. Cancellation clears the
+summary; due status projects the authoritative released binding, including after restart.
+The status call remains within the existing decision operation budget; it does not consent
+to or shorten a release.
+
+The HashBin action catalog includes `hashbin:circle:read` and `hashbin:circle:check`, naming
+one exact `service-circle:<binding>:<gate>:<service_account>` resource. Read is for local
+attachment state and separately requested provider review. Check updates HashBin only from
+its original authenticated binding status. Neither grants circle edits, release initiation,
+publishing, or permission to waive the server wait. HashBin's own session is still required
+to prepare the initial attachment draft.

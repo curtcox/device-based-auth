@@ -102,3 +102,32 @@ it('keeps every new API local-only', async () => {
   expect((await s.status()).status).toBe(404);
   expect((await call(env, 'GET', `/api/v1/circles/${s.gate}/services`, { auth: 'alice' })).status).toBe(401);
 });
+
+it('reports only this attachment release with full server timing, cancellation and due-state projection', async () => {
+  const s = await serviceCircle(env); expect((await s.ask()).body.allow).toBe(true);
+  expect((await s.status()).body.release).toBeNull();
+  const other = crypto.randomUUID(), store = env.ACCOUNTS.get('alice').storage;
+  await store.put(`service-circle:${other}`, { id: other, gate: s.gate, audience: 'hashbin.org', service_account: 'other_hashbin', state: 'active', created_at: t });
+  const unrelated = await s.propose({ detach_service: other }); expect(unrelated.status).toBe(200);
+  expect((await s.status()).body.release).toBeNull();
+  await call(env, 'DELETE', `/api/v1/circles/${s.gate}/changes/${unrelated.body.id}`, { auth: 'alice' });
+  const proposed = await s.propose({ detach_service: s.binding.binding }); expect(proposed.status).toBe(200);
+  const count = meter(env); count.reset();
+  const reviewed = await s.status();
+  expect(reviewed.body.release).toMatchObject({ id: proposed.body.id, kind: 'detach-service', status: 'waiting', announced_at: t, effective_at: t + 86400000, delivery_failed: false });
+  expect(reviewed.body.binding.state).toBe('active');
+  expect(JSON.stringify(reviewed.body)).not.toMatch(/bob|carol/);
+  expect(count.read().doRequests).toBeLessThanOrEqual(OPERATIONS.decision.doRequests);
+  expect(count.read().rowWrites).toBeLessThanOrEqual(OPERATIONS.decision.rowWrites);
+  t += 86399999; expect((await s.status()).body.binding.state).toBe('active');
+  t++; env.ACCOUNTS.restart('alice');
+  const released = await s.status(); expect(released.body.binding.state).toBe('released'); expect(released.body.release).toBeNull();
+});
+
+it('identifies circle deletion as releasing this account, and a cancelled release disappears', async () => {
+  const s = await serviceCircle(env); await s.ask();
+  const change = await s.propose({ delete: true });
+  expect((await s.status()).body.release).toMatchObject({ id: change.body.id, kind: 'delete-circle', effective_at: t + 86400000 });
+  await call(env, 'DELETE', `/api/v1/circles/${s.gate}/changes/${change.body.id}`, { auth: 'alice' });
+  const status = await s.status(); expect(status.body.release).toBeNull(); expect(status.body.binding.state).toBe('active');
+});
