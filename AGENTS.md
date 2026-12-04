@@ -73,6 +73,8 @@ Node 22+. `npm install` (an `.npmrc` sets `legacy-peer-deps`).
 | `npm run docs:generate` | Regenerate openapi.json, llms-full.txt, the browser copy of verify, and the SDK bundle. Tests fail on drift. |
 | `node scripts/build-sdk.mjs --release` | Cut an immutable `frontend/sdk/vX.Y.Z/` release (bump `VERSION` in `packages/browser-sdk/dba.js` first). |
 | `node scripts/build-frame.mjs --release` | Release the embeddable frame to an immutable `frontend/frame/v<release>/` (bump `RELEASE` in `packages/browser-sdk/frame/main.js` first; a test fails when the frame's sources changed since their release). |
+| `node scripts/release-docs-kit.mjs` | Release the docs kit's browser modules to an immutable `frontend/docs-kit/vX.Y.Z/` pinned in `releases.json` (bump `KIT_VERSION` in `packages/docs-kit/node/build.mjs` first; a test fails when the kit's sources changed since their release). Siblings vendor it with `scripts/sync-docs-kit.mjs`. |
+| `node scripts/sync-docs-manifests.mjs` | Copy the sibling sites' `dba-docs/1` manifests into `docs/sibling-manifests/` (`--root ..` reads checkouts; `--check` only reports differences). |
 | `npm run vectors:generate` | Rewrite evaluation vectors (signature vectors only with `--resign`). |
 | `npm run status` | List the status rows (STATUS.md, status/*.md) that are not done. |
 

@@ -36,3 +36,31 @@ export function integrity(files, version) {
 
 /** True when a release directory already exists (releases are immutable). */
 export const released = (root, version, dir = 'frontend/docs-kit') => existsSync(join(root, dir, `v${version}`));
+
+export const RELEASES_FORMAT = 'dba-docs-kit-releases/1';
+
+/**
+ * Check a vendored or downloaded release against its integrity list and, when given, the hash of
+ * that list pinned in the publisher's releases.json.
+ * @param {Map<string, string>} files name → content, integrity.json included
+ * @param {string} version e.g. '1.0.0'
+ * @param {string} [pinned] sha384 of integrity.json from releases.json
+ * @returns {string[]} problems
+ */
+export function releaseProblems(files, version, pinned) {
+  const problems = [];
+  const listText = files.get('integrity.json');
+  if (!listText) return ['integrity.json is missing'];
+  if (pinned && sri(listText) !== pinned) problems.push('integrity.json does not match the hash pinned in releases.json');
+  let list;
+  try { list = JSON.parse(listText); } catch { return [...problems, 'integrity.json is not JSON']; }
+  if (list.format !== 'dba-docs-kit-integrity/1' || list.version !== version) problems.push(`integrity.json is not the list for v${version}`);
+  const names = new Set([...files.keys()].filter(name => name !== 'integrity.json'));
+  for (const [name, hash] of Object.entries(list.files || {})) {
+    if (!names.has(name)) problems.push(`${name} is missing`);
+    else if (sri(files.get(name)) !== hash) problems.push(`${name} does not match its integrity hash`);
+    names.delete(name);
+  }
+  for (const name of names) problems.push(`${name} is not in integrity.json`);
+  return problems;
+}

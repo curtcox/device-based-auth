@@ -604,3 +604,11 @@ browser. Translations. Video. Docs for internal admin and operator pages.
   example calls, concepts no guide or example uses, error codes without a hint, examples by status
   (at first 5 of 237 operations, 20 of 35 concepts, 11 of 328 error codes). The live checks are
   §4 of [docs/ops/live-checks.md](../docs/ops/live-checks.md).
+- **DX6, DBA side (done):** kit v1.0.0 released to `frontend/docs-kit/v1.0.0/` with
+  `integrity.json`, its hash pinned in `frontend/docs-kit/releases.json`
+  (`node scripts/release-docs-kit.mjs`; a test fails when the kit's sources change without a new
+  version). Siblings vendor it with `node ../device-based-auth/scripts/sync-docs-kit.mjs --version
+  1.0.0` (checks every file and the pinned hash). `scripts/sync-docs-manifests.mjs` copies their
+  manifests into `docs/sibling-manifests/` once they publish them (`--check` for a nightly
+  report). **Left (sibling repos):** DX6 adoption, then DX7–DX9 content and the siblings' share
+  of DX5 and DX10.
