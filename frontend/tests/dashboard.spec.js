@@ -114,7 +114,9 @@ test('devices, API keys, audiences and the panic button', async ({ page, request
   await page.getByRole('button', { name: 'Forget' }).first().click();
   await page.getByRole('button', { name: 'Yes, forget' }).click();
   await expect(page.locator('#flash')).toContainText('Forgot Flows');
-  await page.getByRole('button', { name: 'Forget' }).click();
+  // The flash shows before the list re-renders; wait for the old confirmation to go.
+  await expect(page.getByRole('button', { name: 'Yes, forget' })).toHaveCount(0);
+  await page.getByRole('button', { name: 'Forget', exact: true }).click();
   await page.getByRole('button', { name: 'Yes, forget' }).click();
   await expect(page.locator('#flash')).toContainText('Forgot Teams <i>agent</i>');
 
