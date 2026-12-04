@@ -1,0 +1,14 @@
+{
+  "id": "dba:example/connect-ai-client",
+  "title": "Connect an AI client: OAuth discovery and registration",
+  "summary": "Follow the steps an AI client takes before its user sees a consent screen: the MCP server's protected resource metadata, the authorization server's metadata, dynamic client registration, and what the consent page will show about the client. All free; nothing is stored.",
+  "sites": ["dba"],
+  "uses": ["dba:op/get_well_known_oauth_protected_resource_mcp", "dba:op/get_well_known_oauth_authorization_server", "dba:op/post_oauth_register", "dba:op/get_oauth_client", "dba:concept/action"],
+  "vendors": [],
+  "requires": ["account:dba"],
+  "grants": [{ "actions": ["dba:credentials:read"] }],
+  "cost": 0,
+  "creates": [],
+  "languages": ["http", "javascript"],
+  "status": "stable"
+}

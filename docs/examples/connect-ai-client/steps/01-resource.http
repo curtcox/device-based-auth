@@ -1,0 +1,2 @@
+# why: An unauthenticated call to /mcp answers 401 with a WWW-Authenticate header pointing here; this names the authorization server and the scopes.
+GET {{sites.dba}}/.well-known/oauth-protected-resource/mcp

@@ -1,0 +1,2 @@
+# why: The authorization server's endpoints: registration, authorize and token, with PKCE S256 required.
+GET {{sites.dba}}/.well-known/oauth-authorization-server

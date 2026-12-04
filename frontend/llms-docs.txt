@@ -38,7 +38,7 @@ actions it understands in its catalog. Actions under `dba:` act on devicebasedau
 the sensitive ones need re-verification on the dashboard.
 
 see also: dba:concept/grant, dba:concept/audience
-used by: dba:example/grants-and-denials, dba:example/inspect-credential
+used by: dba:example/connect-ai-client, dba:example/grants-and-denials, dba:example/inspect-credential
 
 ### Address list (dba:concept/address-list)
 
@@ -637,6 +637,60 @@ export async function run(ctx) {
     rows.push({ op, price_microdollars: price, the_balance_covers: Math.floor(balance / price) });
   }
   ctx.show('table', rows);
+}
+```
+
+### Connect an AI client: OAuth discovery and registration (dba:example/connect-ai-client)
+
+https://devicebasedauth.org/docs/examples/connect-ai-client.html
+
+Follow the steps an AI client takes before its user sees a consent screen: the MCP server's protected resource metadata, the authorization server's metadata, dynamic client registration, and what the consent page will show about the client. All free; nothing is stored.
+
+Uses: dba:op/get_well_known_oauth_protected_resource_mcp, dba:op/get_well_known_oauth_authorization_server, dba:op/post_oauth_register, dba:op/get_oauth_client, dba:concept/action. Spends at most 0 µ$.
+
+Step 1: resource (http)
+
+```http
+# why: An unauthenticated call to /mcp answers 401 with a WWW-Authenticate header pointing here; this names the authorization server and the scopes.
+GET {{sites.dba}}/.well-known/oauth-protected-resource/mcp
+```
+
+Step 2: server (http)
+
+```http
+# why: The authorization server's endpoints: registration, authorize and token, with PKCE S256 required.
+GET {{sites.dba}}/.well-known/oauth-authorization-server
+```
+
+Step 3: register (javascript)
+
+```javascript
+// why: Registration is stateless: the client_id is itself a signed record of the name and redirect URIs, so registering stores nothing and costs nothing.
+export async function run(ctx) {
+  const { resource, scopes_supported: scopes } = ctx.state.resource;
+  ctx.log(`${resource} is protected by ${ctx.state.resource.authorization_servers.join(', ')}; ${scopes.length} scopes, for example ${scopes.slice(0, 3).join(', ')}`);
+  const response = await ctx.fetch(ctx.state.server.registration_endpoint, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ client_name: 'Docs example agent', redirect_uris: ['http://127.0.0.1:33418/callback'], token_endpoint_auth_method: 'none' })
+  });
+  const client = await response.json();
+  ctx.log(`${response.status}: registered "${client.client_name}", a public client (${client.token_endpoint_auth_method}) using PKCE`);
+  ctx.state.clientId = client.client_id;
+}
+```
+
+Step 4: consent (javascript)
+
+```javascript
+// why: The consent page reads this to show the person who is asking, where the code will go and what each scope allows.
+export async function run(ctx) {
+  // Client ids are URL-safe (base64url and dots), so they go into the query as they are.
+  const response = await ctx.fetch(`${ctx.sites.dba}/oauth/client?client_id=${ctx.state.clientId}`);
+  const client = await response.json();
+  ctx.log(`"${client.client_name}" (${client.registration}), code goes to ${client.redirect_hosts.join(', ')}${client.loopback_only ? ': only this computer can receive it' : ''}`);
+  ctx.show('table', client.default_scopes.map(scope => ({ 'asked by default': scope, means: client.scopes[scope] || '' })));
+  ctx.log('The person approves on devicebasedauth.org (connecting an app needs a recent sign-in); the client then trades the code at the token endpoint with its PKCE verifier.');
 }
 ```
 
@@ -1418,6 +1472,7 @@ export async function run(ctx) {
 
 - dba:example/app-manifest: Ask for an app's credential with an app manifest https://devicebasedauth.org/docs/examples/app-manifest.html
 - dba:example/balance: Read your balance and what it pays for https://devicebasedauth.org/docs/examples/balance.html
+- dba:example/connect-ai-client: Connect an AI client: OAuth discovery and registration https://devicebasedauth.org/docs/examples/connect-ai-client.html
 - dba:example/device-gate: Make one of your devices a gate https://devicebasedauth.org/docs/examples/device-gate.html
 - dba:example/devices: Your devices and a credential's history https://devicebasedauth.org/docs/examples/devices.html
 - dba:example/discovery: Discover the sites, audiences and signing keys https://devicebasedauth.org/docs/examples/discovery.html

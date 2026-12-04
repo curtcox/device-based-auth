@@ -1,0 +1,72 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Connect an AI client: OAuth discovery and registration — devicebasedauth.org</title>
+<meta name="description" content="Follow the steps an AI client takes before its user sees a consent screen: the MCP server&#39;s protected resource metadata, the authorization server&#39;s metadata, dynamic client registration, and what the consent page will show about the client. All free; nothing is stored.">
+<meta name="dba-docs-id" content="dba:example/connect-ai-client">
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="/css/site.css">
+<link rel="stylesheet" href="/docs-kit/kit.css">
+<script type="module" src="/js/docs.js"></script>
+</head>
+<body>
+<a class="skip-link" href="#main">Skip to content</a>
+<header class="site-header"><div class="bar"><a class="brand" href="/"><img src="/favicon.svg" alt="" width="26" height="26">devicebasedauth.org</a><nav class="site-nav" aria-label="Site"><a href="/docs/" aria-current="page">Docs</a><a href="/tools/">Tools</a><a href="/pricing.html">Pricing</a><a class="button small" href="/app.html">Dashboard</a></nav></div></header>
+<main id="main" class="docs-kit docs-example" data-path="/docs/examples/connect-ai-client.html">
+<p class="docs-crumbs"><a href="/docs/">Docs</a> › <a href="/docs/api/">API reference</a> · <a href="/docs/concepts/">Concepts</a> · <a href="/docs/examples/">Examples</a></p>
+<h1>Connect an AI client: OAuth discovery and registration</h1>
+<p class="lead">Follow the steps an AI client takes before its user sees a consent screen: the MCP server&#39;s protected resource metadata, the authorization server&#39;s metadata, dynamic client registration, and what the consent page will show about the client. All free; nothing is stored.</p>
+<dl class="docs-facts"><dt>Sites</dt><dd>dba</dd><dt>Costs at most</dt><dd>0 µ$ ($0.000000), each billable call priced and confirmed first</dd><dt>You need</dt><dd><ul><li>A dba account</li></ul></dd><dt>Leaves behind</dt><dd>Nothing</dd></dl>
+<div class="docs-runner" data-example="dba:example/connect-ai-client" data-bundle="/docs/examples/connect-ai-client.json">
+<section class="docs-cell" data-cell="0"><h2>1. resource</h2><p class="docs-why">An unauthenticated call to /mcp answers 401 with a WWW-Authenticate header pointing here; this names the authorization server and the scopes.</p><pre data-language="http"><code># why: An unauthenticated call to /mcp answers 401 with a WWW-Authenticate header pointing here; this names the authorization server and the scopes.
+GET {{sites.dba}}/.well-known/oauth-protected-resource/mcp
+</code></pre></section>
+<section class="docs-cell" data-cell="1"><h2>2. server</h2><p class="docs-why">The authorization server&#39;s endpoints: registration, authorize and token, with PKCE S256 required.</p><pre data-language="http"><code># why: The authorization server&#39;s endpoints: registration, authorize and token, with PKCE S256 required.
+GET {{sites.dba}}/.well-known/oauth-authorization-server
+</code></pre></section>
+<section class="docs-cell" data-cell="2"><h2>3. register</h2><p class="docs-why">Registration is stateless: the client_id is itself a signed record of the name and redirect URIs, so registering stores nothing and costs nothing.</p><pre data-language="javascript"><code>// why: Registration is stateless: the client_id is itself a signed record of the name and redirect URIs, so registering stores nothing and costs nothing.
+export async function run(ctx) {
+  const { resource, scopes_supported: scopes } = ctx.state.resource;
+  ctx.log(`${resource} is protected by ${ctx.state.resource.authorization_servers.join(&#39;, &#39;)}; ${scopes.length} scopes, for example ${scopes.slice(0, 3).join(&#39;, &#39;)}`);
+  const response = await ctx.fetch(ctx.state.server.registration_endpoint, {
+    method: &#39;POST&#39;,
+    headers: { &#39;Content-Type&#39;: &#39;application/json&#39; },
+    body: JSON.stringify({ client_name: &#39;Docs example agent&#39;, redirect_uris: [&#39;http://127.0.0.1:33418/callback&#39;], token_endpoint_auth_method: &#39;none&#39; })
+  });
+  const client = await response.json();
+  ctx.log(`${response.status}: registered &quot;${client.client_name}&quot;, a public client (${client.token_endpoint_auth_method}) using PKCE`);
+  ctx.state.clientId = client.client_id;
+}
+</code></pre></section>
+<section class="docs-cell" data-cell="3"><h2>4. consent</h2><p class="docs-why">The consent page reads this to show the person who is asking, where the code will go and what each scope allows.</p><pre data-language="javascript"><code>// why: The consent page reads this to show the person who is asking, where the code will go and what each scope allows.
+export async function run(ctx) {
+  // Client ids are URL-safe (base64url and dots), so they go into the query as they are.
+  const response = await ctx.fetch(`${ctx.sites.dba}/oauth/client?client_id=${ctx.state.clientId}`);
+  const client = await response.json();
+  ctx.log(`&quot;${client.client_name}&quot; (${client.registration}), code goes to ${client.redirect_hosts.join(&#39;, &#39;)}${client.loopback_only ? &#39;: only this computer can receive it&#39; : &#39;&#39;}`);
+  ctx.show(&#39;table&#39;, client.default_scopes.map(scope =&gt; ({ &#39;asked by default&#39;: scope, means: client.scopes[scope] || &#39;&#39; })));
+  ctx.log(&#39;The person approves on devicebasedauth.org (connecting an app needs a recent sign-in); the client then trades the code at the token endpoint with its PKCE verifier.&#39;);
+}
+</code></pre></section>
+</div>
+<h2>What you should see</h2><p>From the last CI run on the local stack (ids and secrets replaced by placeholders):</p><ol class="docs-transcript">
+<li><code>GET /.well-known/oauth-protected-resource/mcp</code> → 200 <a href="/docs/api/discovery.html#get_well_known_oauth_protected_resource_mcp" data-ref="dba:op/get_well_known_oauth_protected_resource_mcp">reference</a></li>
+<li><code>GET /.well-known/oauth-authorization-server</code> → 200 <a href="/docs/api/discovery.html#get_well_known_oauth_authorization_server" data-ref="dba:op/get_well_known_oauth_authorization_server">reference</a></li>
+<li><code>POST /oauth/register</code> → 201 <a href="/docs/api/audiences.html#post_oauth_register" data-ref="dba:op/post_oauth_register">reference</a></li>
+<li><code>GET /oauth/client</code> → 200 <a href="/docs/api/audiences.html#get_oauth_client" data-ref="dba:op/get_oauth_client">reference</a></li>
+</ol>
+<pre class="docs-output"><code>01-resource.http: 200
+02-server.http: 200
+https://devicebasedauth.org/mcp is protected by https://devicebasedauth.org; 24 scopes, for example joined:read, events:issue, account:read
+201: registered &quot;Docs example agent&quot;, a public client (none) using PKCE
+&quot;Docs example agent&quot; (dcr), code goes to 127.0.0.1:33418: only this computer can receive it
+[table] [{&quot;asked by default&quot;:&quot;account:read&quot;,&quot;means&quot;:&quot;Read the account balance and monthly spend.&quot;},{&quot;asked by default&quot;:&quot;credentials:read&quot;,&quot;means&quot;:&quot;List and read devices, credentials and decisions.&quot;},{&quot;asked by default&quot;:&quot;transactions:read&quot;,&quot;means&quot;:&quot;Read the account ledger and audit trail.&quot;}]
+The person approves on devicebasedauth.org (connecting an app needs a recent sign-in); the client then trades the code at the token endpoint with its PKCE verifier.</code></pre>
+<h2>Uses</h2><ul><li><a href="/docs/api/discovery.html#get_well_known_oauth_protected_resource_mcp" data-ref="dba:op/get_well_known_oauth_protected_resource_mcp">GET /.well-known/oauth-protected-resource/mcp</a> — OAuth protected-resource metadata (RFC 9728) for the MCP server at /mcp.</li><li><a href="/docs/api/discovery.html#get_well_known_oauth_authorization_server" data-ref="dba:op/get_well_known_oauth_authorization_server">GET /.well-known/oauth-authorization-server</a> — OpenID Connect discovery document; also OAuth authorization-server metadata (RFC 8414) for MCP clients.</li><li><a href="/docs/api/audiences.html#post_oauth_register" data-ref="dba:op/post_oauth_register">POST /oauth/register</a> — Register an MCP client (RFC 7591; public clients with PKCE, or confidential ones given a client_secret once).</li><li><a href="/docs/api/audiences.html#get_oauth_client" data-ref="dba:op/get_oauth_client">GET /oauth/client</a> — Describe a registered MCP client (name, redirect URIs) for the consent page.</li><li><a href="/docs/concepts/action.html" data-ref="dba:concept/action">Action</a> — An action names one thing a credential may do at an audience, such as hashbin:content:write.</li></ul>
+<h2>Examples using this</h2><p class="muted">None yet.</p>
+</main>
+<footer class="site-footer"><div class="bar"><span>devicebasedauth.org</span><a href="/docs/">Docs</a><a href="/tools/">Developer tools</a><a href="/pricing.html">Pricing</a><a href="/app.html">Dashboard</a><a href="/openapi.json">OpenAPI</a><a href="/llms.txt">llms.txt</a><a href="/terms.html">Terms</a><a href="/privacy.html">Privacy</a><a href="/sitemap.html">Site map</a><a href="https://github.com/curtcox/device-based-auth">Source</a></div></footer>
+</body>
+</html>

@@ -132,3 +132,8 @@ Where each work item of [interactive_docs.md](interactive_docs.md) (§9) stands.
   as text, so `mcp-tools` recorded whoami's real `exp` and failed the drift check in CI on every
   run from c6115b2 until this fix. `mcp-tools` now states that its whoami call is a 9 µ$ read (the
   harness cannot see a charge made inside `/mcp`).
+- **Connecting an AI client (built, free):** `connect-ai-client` follows an MCP client's OAuth
+  discovery (protected resource metadata, authorization server metadata), registers a public
+  client (stateless: the client_id is a signed record) and reads what the consent page shows.
+  Preview matches requests by their recorded (redacted) URLs, so a step must not URL-encode a
+  value that the transcript redacts: the placeholder would be encoded differently.
