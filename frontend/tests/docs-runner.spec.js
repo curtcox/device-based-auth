@@ -171,6 +171,35 @@ test('a handoff: the dashboard opens with the form filled in, sends nothing itse
   await expect(frame.locator('body')).toContainText('Docs example approval service');
 });
 
+test('a step may renew the runner\'s credential, which the runner keeps, but never rotate it', async ({ page, request }) => {
+  const owner = uniqueName('docs-renew'); await fund(request, owner);
+  await signIn(page, owner);
+  await page.goto(page_('renewal'));
+  const frame = await runAndApprove(page);
+  const confirmRenewal = async () => {
+    const confirm = frame.getByRole('button', { name: 'Confirm', exact: true });
+    await confirm.waitFor({ timeout: 30000 });
+    await settled(page);
+    await confirm.press('Enter');
+  };
+  await confirmRenewal();
+  await expect(status(page)).toHaveText('Finished.', { timeout: 30000 });
+  await expect(frame.locator('pre.log', { hasText: 'rotated: false' })).toContainText('.1 → ');
+  // Again: only possible because the runner now holds version 2 (version 1 is refused as superseded).
+  await page.getByRole('button', { name: 'Run on production' }).press('Enter');
+  await confirmRenewal();
+  await expect(status(page)).toHaveText('Finished.', { timeout: 30000 });
+  await expect(frame.locator('pre.log', { hasText: '.2 → ' })).toContainText('.3');
+
+  await edit(page, 'Step 1: renew', `export async function run(ctx) {
+  await ctx.fetch(\`\${ctx.sites.dba}/api/v1/credentials/\${ctx.dba.payload.cid}/renew\`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ new_key_proof: 'x.y.z' }) });
+}`);
+  await page.getByRole('button', { name: 'Run on production' }).press('Enter');
+  await expect(status(page)).toHaveText(/^Stopped: Refused: the runner keeps its own key/, { timeout: 30000 });
+  const list = await (await request.get('/api/v1/credentials', { headers: asLocal(owner) })).json();
+  expect(list.items.filter(item => item.device?.name === 'devicebasedauth.org docs runner').map(item => item.jti.split('.').at(-1))).toEqual(['3']);
+});
+
 test('the dashboard fills only listed forms from a prefill link', async ({ page, request }) => {
   const owner = uniqueName('docs-prefill'); await fund(request, owner);
   await signIn(page, owner);

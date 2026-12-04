@@ -84,7 +84,17 @@ async function main() {
       await api('POST', '/api/v1/dev/deposit', { amount_microdollars: 1_000_000 }, owner);
       const device = await runnerDevice(owner, example.meta.grants || [{ actions: ['dba:credentials:read'] }]);
       const { transcript, problems, spent } = await runExample(example, {
-        dir, sites: { dba: ORIGIN }, shownSites: SHOWN, origins: [ORIGIN], send: request => fetch(request), operationFor,
+        dir, sites: { dba: ORIGIN }, shownSites: SHOWN, origins: [ORIGIN], operationFor,
+        // As the runner's trusted frame does: a step that renews the runner's credential leaves
+        // the runner holding the new version.
+        send: async request => {
+          const response = await fetch(request);
+          if (response.status === 200 && request.method === 'POST' && new URL(request.url).pathname === `/api/v1/credentials/${device.payload.cid}/renew`) {
+            const body = await response.clone().json();
+            if (body.credential && !body.rotated) device.credential = body.credential;
+          }
+          return response;
+        },
         authorize: async (method, url, { nonce } = {}) => ({ Authorization: `DBA ${device.credential}`, DPoP: await createProof({ privateKey: device.privateKey, publicJwk: device.publicJwk, method, url, credential: device.credential, nonce }) }),
         dba: { thumbprint: device.thumbprint, publicJwk: device.publicJwk, credential: device.credential, payload: device.payload },
         literals: { [owner]: 'acct_EXAMPLE0001' },
@@ -98,7 +108,12 @@ async function main() {
       const path = join(dir, 'transcript.json');
       const text = `${JSON.stringify(transcript, null, 1)}\n`;
       if (WRITE) await writeFile(path, text);
-      else if (!existsSync(path) || await readFile(path, 'utf8') !== text) problems.push(`${example.slug}: transcript.json is out of date (run npm run test:examples -- --write)`);
+      else if (!existsSync(path)) problems.push(`${example.slug}: transcript.json is missing (run npm run test:examples -- --write)`);
+      else {
+        const recorded = (await readFile(path, 'utf8')).split('\n'); const now = text.split('\n');
+        const at = now.findIndex((line, index) => line !== recorded[index]);
+        if (at >= 0 || recorded.length !== now.length) problems.push(`${example.slug}: transcript.json is out of date (run npm run test:examples -- --write); first difference at line ${at + 1}:\n    recorded: ${recorded[at] ?? '(end)'}\n    this run: ${now[at] ?? '(end)'}`);
+      }
       if (problems.length) { failures.push(...problems); console.log(`FAIL ${example.slug}\n  ${problems.join('\n  ')}`); }
       else console.log(`ok   ${example.slug} (${transcript.calls.length} calls, ${spent} µ$)`);
     }

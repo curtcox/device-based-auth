@@ -12,8 +12,11 @@ const FIXED_DATE = new Date(FIXED_TIME * 1000).toISOString().slice(0, 10);
 // such as error codes and claim names (gate_webhook, sub_github) never match.
 const ID_PREFIXES = ['crd', 'dev', 'acct', 'enr', 'tok', 'lnk', 'dbak', 'dbae', 'dbag', 'gate', 'sup', 'rcv', 'wtp', 'gte', 'grq', 'key', 'user', 'job', 'top', 'app', 'idn', 'dpn'];
 const ID = new RegExp(`\\b(${ID_PREFIXES.join('|')})_[0-9A-Z]{8,}\\b`, 'g');
-const JWS = /\beyJ[A-Za-z0-9_-]{8,}\.[A-Za-z0-9_-]{8,}\.[A-Za-z0-9_-]{8,}\b/g;
-const LONG_SECRET = /\b[A-Za-z0-9_-]{43,}\b/g;
+// Lookarounds, not \b: base64url values may start or end with '-', where \b finds no boundary
+// beside a quote and the match would shrink past the value's edge (about 3% of random keys).
+const B64U_EDGE_BEFORE = '(?<![A-Za-z0-9_-])'; const B64U_EDGE_AFTER = '(?![A-Za-z0-9_-])';
+const JWS = new RegExp(`${B64U_EDGE_BEFORE}eyJ[A-Za-z0-9_-]{8,}\\.[A-Za-z0-9_-]{8,}\\.[A-Za-z0-9_-]{8,}${B64U_EDGE_AFTER}`, 'g');
+const LONG_SECRET = new RegExp(`${B64U_EDGE_BEFORE}[A-Za-z0-9_-]{43,}${B64U_EDGE_AFTER}`, 'g');
 const TIME_KEYS = /^(iat|nbf|exp|t|at|time|created|created_at|updated_at|expires_at|issued_at|not_before|not_after|last_used|renew_at|ts)$/;
 
 /**

@@ -1,0 +1,14 @@
+{
+  "id": "dba:example/renewal",
+  "title": "Renew a credential before it expires",
+  "summary": "Renew the runner's own credential: the same id, key and grants with a new version and a fresh expiry, priced with ?dry_run=1 first. The runner keeps the new version; a step may renew it but never rotate it to a key the code made.",
+  "sites": ["dba"],
+  "uses": ["dba:op/post_api_v1_credentials_cid_renew", "dba:op/get_api_v1_whoami", "dba:concept/renewal", "dba:concept/credential", "dba:price/renew"],
+  "vendors": [],
+  "requires": ["account:dba", "balance:dba"],
+  "grants": [{ "actions": ["dba:credentials:read"] }],
+  "cost": 60,
+  "creates": [],
+  "languages": ["javascript", "http"],
+  "status": "stable"
+}

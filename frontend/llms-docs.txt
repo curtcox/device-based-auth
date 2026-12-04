@@ -204,7 +204,7 @@ revoking that id revokes every version. Verifiers allow 60 seconds of clock skew
 
 uses: dba:op/post_api_v1_inspect, dba:op/get_api_v1_credentials
 see also: dba:concept/grant, dba:concept/dpop-proof, dba:concept/revocation
-used by: dba:example/discovery, dba:example/inspect-credential, dba:example/list-credentials, dba:example/revocation-status, dba:example/whoami, dba:guide/developer-docs
+used by: dba:example/discovery, dba:example/inspect-credential, dba:example/list-credentials, dba:example/renewal, dba:example/revocation-status, dba:example/whoami, dba:guide/developer-docs
 
 ### Delegation (dba:concept/delegation)
 
@@ -413,6 +413,7 @@ cap renewals per credential per month.
 
 uses: dba:op/post_api_v1_credentials_cid_renew
 see also: dba:concept/credential
+used by: dba:example/renewal
 
 ### Resource (dba:concept/resource)
 
@@ -784,6 +785,38 @@ export async function run(ctx) {
 }
 ```
 
+### Renew a credential before it expires (dba:example/renewal)
+
+https://devicebasedauth.org/docs/examples/renewal.html
+
+Renew the runner's own credential: the same id, key and grants with a new version and a fresh expiry, priced with ?dry_run=1 first. The runner keeps the new version; a step may renew it but never rotate it to a key the code made.
+
+Uses: dba:op/post_api_v1_credentials_cid_renew, dba:op/get_api_v1_whoami, dba:concept/renewal, dba:concept/credential, dba:price/renew. Spends at most 60 µ$.
+
+Step 1: renew (javascript)
+
+```javascript
+// why: Only the credential's own device may renew it, and only its current version. The SDK does this by itself at two thirds of the lifetime.
+export async function run(ctx) {
+  const { cid, jti } = ctx.dba.payload;
+  const response = await ctx.fetch(`${ctx.sites.dba}/api/v1/credentials/${cid}/renew`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: '{}'
+  });
+  const result = await response.json();
+  if (!response.ok) throw new Error(`${response.status} ${result.code}: ${result.error}`);
+  ctx.log(`${jti} → ${result.jti}: same id and key (rotated: ${result.rotated}), charged ${result.cost_microdollars} µ$`);
+}
+```
+
+Step 2: whoami (http)
+
+```http
+# why: The runner now presents the new version: jti ends in .2.
+GET {{sites.dba}}/api/v1/whoami
+```
+
 ### Is this credential revoked? (dba:example/revocation-status)
 
 https://devicebasedauth.org/docs/examples/revocation-status.html
@@ -948,6 +981,7 @@ export async function run(ctx) {
 - dba:example/net-grants: Network grants: allowed addresses and round-trip time https://devicebasedauth.org/docs/examples/net-grants.html
 - dba:example/quote-and-token: Price a call first, then make it https://devicebasedauth.org/docs/examples/quote-and-token.html
 - dba:example/quote-table: Price operations before you call them https://devicebasedauth.org/docs/examples/quote-table.html
+- dba:example/renewal: Renew a credential before it expires https://devicebasedauth.org/docs/examples/renewal.html
 - dba:example/revocation-status: Is this credential revoked? https://devicebasedauth.org/docs/examples/revocation-status.html
 - dba:example/webhook-gate: Add an approval service (a webhook gate) https://devicebasedauth.org/docs/examples/webhook-gate.html
 - dba:example/whoami: Who am I: a signed request with DPoP https://devicebasedauth.org/docs/examples/whoami.html

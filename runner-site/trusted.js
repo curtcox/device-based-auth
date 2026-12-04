@@ -249,12 +249,20 @@ async function startRun(mode, example) {
           run.calls.push(entry); append(callHtml(entry, ops));
           const kind = CREATING[entry.operation];
           if (kind && entry.status < 300) entry.response?.clone().json().then(body => { run.created.push({ kind, id: body.cid || body.id || body.name || '?' }); }).catch(() => {});
+          // The runner's own credential renewed by a step: keep the new version, or the runner's
+          // next renewal would be refused as superseded.
+          if (entry.status === 200 && entry.method === 'POST' && new URL(entry.url).pathname === `/api/v1/credentials/${dba.payload?.cid}/renew`) {
+            entry.response?.clone().json().then(async body => { if (body.credential && !body.rotated) { dba.state = { ...dba.state, credential: body.credential }; await dba.save(); } }).catch(() => {});
+          }
         }
       });
       fetcher = priced.fetch; run.priced = priced;
       dbaView = { thumbprint: dba.state?.publicJwk ? await thumbprint(dba.state.publicJwk) : null, publicJwk: dba.state?.publicJwk || null, credential: dba.credential, payload: dba.payload };
     }
-    const guarded = async (url, init) => { if (Date.now() > run.deadline) throw new RunStopped('Out of time: the run passed its limit.', 'time_limit'); if (run.stopped) throw new RunStopped(run.stopped, 'stopped'); return fetcher(url, init); };
+    const guarded = async (url, init) => {
+      // Rotation would bind the runner's credential to a key the edited code made and holds.
+      if (/\/api\/v1\/credentials\/[^/]+\/renew$/.test(new URL(url).pathname) && String(init?.body || '').includes('new_key_proof')) throw new RunStopped('Refused: the runner keeps its own key, so a step may renew its credential but not rotate it.', 'rotation_refused');
+      if (Date.now() > run.deadline) throw new RunStopped('Out of time: the run passed its limit.', 'time_limit'); if (run.stopped) throw new RunStopped(run.stopped, 'stopped'); return fetcher(url, init); };
     run.frame = example.steps.some(step => step.language === 'javascript') ? await codeFrame() : null;
     for (const [index, step] of example.steps.entries()) {
       failure.step = index;

@@ -1,10 +1,10 @@
 {
  "format": "dba-docs-coverage/1",
  "site": "dba",
- "kit": "1.0.2",
+ "kit": "1.0.3",
  "operations_with_examples": {
   "total": 237,
-  "covered": 10,
+  "covered": 11,
   "missing": [
    "dba:op/delete_api_v1_account_clerk_link",
    "dba:op/delete_api_v1_account_email",
@@ -133,7 +133,6 @@
    "dba:op/post_api_v1_claude_sessions",
    "dba:op/post_api_v1_credentials",
    "dba:op/post_api_v1_credentials_cid_confirm",
-   "dba:op/post_api_v1_credentials_cid_renew",
    "dba:op/post_api_v1_credentials_cid_unconfirm",
    "dba:op/post_api_v1_dev_deposit",
    "dba:op/post_api_v1_dev_fresh_object",
@@ -237,7 +236,7 @@
  },
  "concepts_used": {
   "total": 35,
-  "covered": 23,
+  "covered": 24,
   "missing": [
    "dba:concept/approval",
    "dba:concept/broker",
@@ -247,7 +246,6 @@
    "dba:concept/fleet-token",
    "dba:concept/job-credential",
    "dba:concept/provider-link",
-   "dba:concept/renewal",
    "dba:concept/resource",
    "dba:concept/service-credential",
    "dba:concept/web-bot-auth"
@@ -577,9 +575,9 @@
   ]
  },
  "examples": {
-  "total": 11,
+  "total": 12,
   "by_status": {
-   "stable": 11
+   "stable": 12
   }
  }
 }

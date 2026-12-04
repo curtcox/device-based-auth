@@ -21,7 +21,7 @@
 <p>Devices renew before expiry (the SDK and CLI do it automatically at about two-thirds of the lifetime). A rotation proves possession of a new key and moves the credential to it. Accounts can cap renewals per credential per month.</p>
 <h2>Uses</h2><ul><li><a href="/docs/api/credentials.html#post_api_v1_credentials_cid_renew" data-ref="dba:op/post_api_v1_credentials_cid_renew">POST /api/v1/credentials/{cid}/renew</a> — Renew the presented credential (same key), or rotate to a new key with new_key_proof.</li></ul>
 <h2>See also</h2><ul><li><a href="/docs/concepts/credential.html" data-ref="dba:concept/credential">Credential</a> — A credential is a signed, readable list of what one device may do, for which sites, when and where.</li></ul>
-<h2>Examples using this</h2><p class="muted">None yet.</p>
+<h2>Examples using this</h2><ul><li><a href="/docs/examples/renewal.html" data-ref="dba:example/renewal">Renew a credential before it expires</a> — Renew the runner&#39;s own credential: the same id, key and grants with a new version and a fresh expiry, priced with ?dry_run=1 first. The runner keeps the new version; a step may renew it but never rotate it to a key the code made.</li></ul>
 </main>
 <footer class="site-footer"><div class="bar"><span>devicebasedauth.org</span><a href="/docs/">Docs</a><a href="/tools/">Developer tools</a><a href="/pricing.html">Pricing</a><a href="/app.html">Dashboard</a><a href="/openapi.json">OpenAPI</a><a href="/llms.txt">llms.txt</a><a href="/terms.html">Terms</a><a href="/privacy.html">Privacy</a><a href="/sitemap.html">Site map</a><a href="https://github.com/curtcox/device-based-auth">Source</a></div></footer>
 </body>
