@@ -1,0 +1,89 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Ask for an app&#39;s credential with an app manifest — devicebasedauth.org</title>
+<meta name="description" content="Write an app manifest (one app, grants on hashbin and subetha with monthly budgets), sign an enrollment request for it with a new device key, and read back what the approval page will show the owner. Nothing is stored or charged until a person approves.">
+<meta name="dba-docs-id" content="dba:example/app-manifest">
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="/css/site.css">
+<link rel="stylesheet" href="/docs-kit/kit.css">
+<script type="module" src="/js/docs.js"></script>
+</head>
+<body>
+<a class="skip-link" href="#main">Skip to content</a>
+<header class="site-header"><div class="bar"><a class="brand" href="/"><img src="/favicon.svg" alt="" width="26" height="26">devicebasedauth.org</a><nav class="site-nav" aria-label="Site"><a href="/docs/" aria-current="page">Docs</a><a href="/tools/">Tools</a><a href="/pricing.html">Pricing</a><a class="button small" href="/app.html">Dashboard</a></nav></div></header>
+<main id="main" class="docs-kit docs-example" data-path="/docs/examples/app-manifest.html">
+<p class="docs-crumbs"><a href="/docs/">Docs</a> › <a href="/docs/api/">API reference</a> · <a href="/docs/concepts/">Concepts</a> · <a href="/docs/examples/">Examples</a></p>
+<h1>Ask for an app&#39;s credential with an app manifest</h1>
+<p class="lead">Write an app manifest (one app, grants on hashbin and subetha with monthly budgets), sign an enrollment request for it with a new device key, and read back what the approval page will show the owner. Nothing is stored or charged until a person approves.</p>
+<dl class="docs-facts"><dt>Sites</dt><dd>dba</dd><dt>Costs at most</dt><dd>0 µ$ ($0.000000), each billable call priced and confirmed first</dd><dt>You need</dt><dd><ul><li>A dba account</li></ul></dd><dt>Leaves behind</dt><dd><code>dba:credential</code>. Nothing is created unless you open the approval link and approve; if you did, revoke the Doorbell example app on your dashboard.</dd></dl>
+<div class="docs-runner" data-example="dba:example/app-manifest" data-bundle="/docs/examples/app-manifest.json">
+<section class="docs-cell" data-cell="0"><h2>1. request</h2><p class="docs-why">The app&#39;s new key signs the request, so the credential the owner approves is bound to that key; its private half never leaves the app.</p><pre data-language="javascript"><code>// why: The app&#39;s new key signs the request, so the credential the owner approves is bound to that key; its private half never leaves the app.
+export async function run(ctx) {
+  const manifest = {
+    dba_app: 1, name: &#39;Doorbell example&#39;, origins: [&#39;https://doorbell.example&#39;], purpose: &#39;Store each ring and notify its owner.&#39;,
+    grants: [
+      { aud: &#39;hashbin.org&#39;, actions: [&#39;hashbin:content:write&#39;], budget_usd_per_month: 1 },
+      { aud: &#39;subetha.us&#39;, actions: [&#39;subetha:publish&#39;], resources: [&#39;@me/doorbell_*&#39;], budget_usd_per_month: 1 }
+    ],
+    budget_usd_per_month: 1
+  };
+  const pair = await crypto.subtle.generateKey({ name: &#39;ECDSA&#39;, namedCurve: &#39;P-256&#39; }, false, [&#39;sign&#39;, &#39;verify&#39;]);
+  const { kty, crv, x, y } = await crypto.subtle.exportKey(&#39;jwk&#39;, pair.publicKey);
+  const base64url = bytes =&gt; btoa(String.fromCharCode(...bytes)).replaceAll(&#39;+&#39;, &#39;-&#39;).replaceAll(&#39;/&#39;, &#39;_&#39;).replaceAll(&#39;=&#39;, &#39;&#39;);
+  const part = value =&gt; base64url(new TextEncoder().encode(JSON.stringify(value)));
+  const header = { alg: &#39;ES256&#39;, typ: &#39;dba-enroll+jwt&#39;, jwk: { kty, crv, x, y } };
+  const payload = { iat: Math.floor(Date.now() / 1000), manifest, requested_by: manifest.origins[0], device: { name: &#39;Doorbell example&#39;, kind: &#39;server&#39; } };
+  const input = `${part(header)}.${part(payload)}`;
+  const signature = new Uint8Array(await crypto.subtle.sign({ name: &#39;ECDSA&#39;, hash: &#39;SHA-256&#39; }, pair.privateKey, new TextEncoder().encode(input)));
+  const response = await ctx.fetch(`${ctx.sites.dba}/api/v1/enrollments`, {
+    method: &#39;POST&#39;,
+    headers: { &#39;Content-Type&#39;: &#39;application/json&#39; },
+    body: JSON.stringify({ request: `${input}.${base64url(signature)}` })
+  });
+  ctx.state.started = await response.json();
+  ctx.log(`Enrollment started; the owner approves at ${new URL(ctx.state.started.approval_url).pathname} within ${ctx.state.started.expires_in / 60} minutes`);
+}
+</code></pre></section>
+<section class="docs-cell" data-cell="1"><h2>2. describe</h2><p class="docs-why">The approval page shows exactly this: who asks, from which origin, each site&#39;s actions and budget, and the price of approving.</p><pre data-language="javascript"><code>// why: The approval page shows exactly this: who asks, from which origin, each site&#39;s actions and budget, and the price of approving.
+export async function run(ctx) {
+  const response = await ctx.fetch(`${ctx.sites.dba}/api/v1/enrollments/describe`, {
+    method: &#39;POST&#39;,
+    headers: { &#39;Content-Type&#39;: &#39;application/json&#39; },
+    body: JSON.stringify({ request: ctx.state.started.request })
+  });
+  const described = await response.json();
+  ctx.log(`${described.manifest.name} from ${described.requested_by}: &quot;${described.manifest.purpose}&quot;`);
+  ctx.show(&#39;table&#39;, described.manifest.grants.map(grant =&gt; ({ site: grant.aud, actions: grant.actions.join(&#39;, &#39;), resources: (grant.resources || [&#39;any&#39;]).join(&#39;, &#39;), &#39;budget a month&#39;: `$${grant.budget_usd_per_month}` })));
+  ctx.log(`Approving costs ${described.price_microdollars} µ$ (the credential and the first budget check); each later check costs ${described.budget_check_price_microdollars} µ$. The owner may narrow the actions and lower the budgets.`);
+}
+</code></pre></section>
+<section class="docs-cell" data-cell="2"><h2>3. poll</h2><p class="docs-why">The app polls with its poll token until the owner decides; the credential arrives in the poll answer.</p><pre data-language="javascript"><code>// why: The app polls with its poll token until the owner decides; the credential arrives in the poll answer.
+export async function run(ctx) {
+  const response = await ctx.fetch(ctx.state.started.poll_url);
+  const poll = await response.json();
+  ctx.log(`status: ${poll.status}. Nothing is stored or charged unless the owner approves; unanswered, the request expires.`);
+}
+</code></pre></section>
+</div>
+<h2>What you should see</h2><p>From the last CI run on the local stack (ids and secrets replaced by placeholders):</p><ol class="docs-transcript">
+<li><code>POST /api/v1/enrollments</code> → 200 <a href="/docs/api/enrollment.html#post_api_v1_enrollments" data-ref="dba:op/post_api_v1_enrollments">reference</a></li>
+<li><code>POST /api/v1/enrollments/describe</code> → 200 <a href="/docs/api/enrollment.html#post_api_v1_enrollments_describe" data-ref="dba:op/post_api_v1_enrollments_describe">reference</a></li>
+<li><code>GET /api/v1/enrollments/enr_EXAMPLE0001</code> → 200 <a href="/docs/api/enrollment.html#get_api_v1_enrollments_id" data-ref="dba:op/get_api_v1_enrollments_id">reference</a></li>
+</ol>
+<pre class="docs-output"><code>Enrollment started; the owner approves at /approve.html within 15 minutes
+Doorbell example from https://doorbell.example: &quot;Store each ring and notify its owner.&quot;
+[table] [{&quot;site&quot;:&quot;hashbin.org&quot;,&quot;actions&quot;:&quot;hashbin:content:write&quot;,&quot;resources&quot;:&quot;any&quot;,&quot;budget a month&quot;:&quot;$1&quot;},{&quot;site&quot;:&quot;subetha.us&quot;,&quot;actions&quot;:&quot;subetha:publish&quot;,&quot;resources&quot;:&quot;@me/doorbell_*&quot;,&quot;budget a month&quot;:&quot;$1&quot;}]
+Approving costs 119 µ$ (the credential and the first budget check); each later check costs 30 µ$. The owner may narrow the actions and lower the budgets.
+status: pending. Nothing is stored or charged unless the owner approves; unanswered, the request expires.</code></pre>
+<h2>In other languages</h2><p>Tested in CI; run them on your own machine.</p><ul>
+<li><a href="https://github.com/curtcox/device-based-auth/blob/main/docs/samples/app-manifest.mjs">app-manifest.mjs</a> (javascript): <code>DBA_SAMPLES_ONLY=app-manifest.mjs npm run test:samples</code></li>
+</ul>
+<h2>Uses</h2><ul><li><a href="/docs/api/enrollment.html#post_api_v1_enrollments" data-ref="dba:op/post_api_v1_enrollments">POST /api/v1/enrollments</a> — Start an enrollment with a request JWS (typ dba-enroll+jwt) signed by the new device key.</li><li><a href="/docs/api/enrollment.html#post_api_v1_enrollments_describe" data-ref="dba:op/post_api_v1_enrollments_describe">POST /api/v1/enrollments/describe</a> — Describe a pending enrollment ticket for the approval page.</li><li><a href="/docs/api/enrollment.html#get_api_v1_enrollments_id" data-ref="dba:op/get_api_v1_enrollments_id">GET /api/v1/enrollments/{id}</a> — Poll an enrollment until it is approved, denied or expired.</li><li><a href="/docs/concepts/app-manifest.html" data-ref="dba:concept/app-manifest">App manifest</a> — A dba_app:1 manifest asks for one credential for up to three sibling sites, each with its own grant and monthly budget.</li><li><a href="/docs/concepts/enrollment.html" data-ref="dba:concept/enrollment">Enrollment</a> — Enrollment is how a device asks for a credential: it signs a request with its new key and the account owner approves it.</li><li><a href="/docs/concepts/approval.html" data-ref="dba:concept/approval">Approval</a> — An approval is the account owner deciding, on the approval page, what an enrolling device actually gets.</li><li><a href="/docs/concepts/device.html" data-ref="dba:concept/device">Device</a> — A device is a key pair that one machine, browser, phone or agent generated itself; the private key never leaves it.</li></ul>
+<h2>Examples using this</h2><p class="muted">None yet.</p>
+</main>
+<footer class="site-footer"><div class="bar"><span>devicebasedauth.org</span><a href="/docs/">Docs</a><a href="/tools/">Developer tools</a><a href="/pricing.html">Pricing</a><a href="/app.html">Dashboard</a><a href="/openapi.json">OpenAPI</a><a href="/llms.txt">llms.txt</a><a href="/terms.html">Terms</a><a href="/privacy.html">Privacy</a><a href="/sitemap.html">Site map</a><a href="https://github.com/curtcox/device-based-auth">Source</a></div></footer>
+</body>
+</html>

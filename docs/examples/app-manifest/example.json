@@ -1,0 +1,18 @@
+{
+  "id": "dba:example/app-manifest",
+  "title": "Ask for an app's credential with an app manifest",
+  "summary": "Write an app manifest (one app, grants on hashbin and subetha with monthly budgets), sign an enrollment request for it with a new device key, and read back what the approval page will show the owner. Nothing is stored or charged until a person approves.",
+  "sites": ["dba"],
+  "uses": ["dba:op/post_api_v1_enrollments", "dba:op/post_api_v1_enrollments_describe", "dba:op/get_api_v1_enrollments_id", "dba:concept/app-manifest", "dba:concept/enrollment", "dba:concept/approval", "dba:concept/device"],
+  "vendors": [],
+  "requires": ["account:dba"],
+  "grants": [{ "actions": ["dba:credentials:read"] }],
+  "cost": 0,
+  "creates": ["dba:credential"],
+  "cleanup_note": "Nothing is created unless you open the approval link and approve; if you did, revoke the Doorbell example app on your dashboard.",
+  "languages": ["javascript"],
+  "status": "stable",
+  "readonly": [
+    { "file": "docs/samples/app-manifest.mjs", "language": "javascript", "run": "DBA_SAMPLES_ONLY=app-manifest.mjs npm run test:samples" }
+  ]
+}
