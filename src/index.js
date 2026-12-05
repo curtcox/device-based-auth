@@ -32,6 +32,7 @@ import { frameAsset } from './api/frame.js';
 import { oidcConfiguration, oidcAuthorize, oidcToken, oidcUserinfo } from './api/oidc.js';
 import { mcp } from './api/mcp.js';
 import { protectedResourceMetadata, registerClient, describeClient, resourceMetadataUrl } from './api/mcp-oauth.js';
+import { siteLink } from './api/site-link.js';
 import { runCostMonitor, costMonitorDue, brakeActive } from './services/cost-monitor.js';
 import { jwks, issuerName, appAudience } from './services/issuer.js';
 import { money } from './durable-objects/ledger.js';
@@ -164,6 +165,7 @@ export const API_ROUTES = [
   { method: 'GET', path: '/.well-known/oauth-protected-resource/mcp', access: PUBLIC, handler: 'oauth-resource' },
   { method: 'POST', path: '/oauth/register', access: PUBLIC, handler: 'oauth-register', free: true },
   { method: 'GET', path: '/oauth/client', access: PUBLIC, handler: 'oauth-client', free: true },
+  { method: 'GET', path: `${V1}/oauth/site-link`, access: SESSION, handler: 'oauth-site-link' },
   { method: 'GET', path: '/oauth/authorize', access: PUBLIC, handler: 'oidc-authorize-page' },
   { method: 'POST', path: '/oauth/authorize', access: SESSION, handler: 'oidc-authorize' },
   { method: 'POST', path: '/oauth/token', access: PUBLIC, handler: 'oidc-token' },
@@ -301,6 +303,7 @@ async function handle(route, request, env, auth) {
     case 'oauth-resource': return protectedResourceMetadata(env);
     case 'oauth-register': return registerClient(request, env);
     case 'oauth-client': return describeClient(request, env);
+    case 'oauth-site-link': return siteLink(request, env, auth);
     case 'oidc-authorize-page': return Response.redirect(`${env.APP_ORIGIN}/authorize.html${url.search}`, 302);
     case 'oidc-authorize': return oidcAuthorize(request, env, auth);
     case 'oidc-token': return oidcToken(request, env);

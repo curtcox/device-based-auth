@@ -247,6 +247,7 @@ Access: PUBLIC needs nothing; SESSION is the dashboard (Clerk session or a DBA b
 - `GET /.well-known/oauth-protected-resource/mcp` (public): OAuth protected-resource metadata (RFC 9728) for the MCP server at /mcp.
 - `POST /oauth/register` (public): Register an MCP client (RFC 7591; public clients with PKCE, or confidential ones given a client_secret once). Stateless and free: the client_id is signed, nothing is stored.
 - `GET /oauth/client` (public): Describe a registered MCP client (name, redirect URIs) for the consent page.
+- `GET /api/v1/oauth/site-link` (session): Dashboard session: is the signed-in account linked at the first-party site an AI client is being approved for? GET ?resource=<the site's MCP URL> returns { site, linked (true, false, or null when the site cannot say), link_url, signin_url }. DBA asks the site's link_status_url with a one-minute dba-link-check+jwt, only if its dba-site.json lists link-check in service_tokens. The consent page uses it to offer creating or linking an account before approving.
 - `GET /oauth/authorize` (public): OpenID Connect authorization endpoint (redirects to the consent page).
 - `POST /oauth/authorize` (session): Consent page submission. For a connector (resource = a first-party site's MCP URL), also: [site names] connects those sites too with their read-only defaults, and only_if_granted: true answers { consent_required: true } unless an earlier consent already grants every action asked for (spec/credential.md §6d).
 - `POST /oauth/token` (public): OpenID Connect token endpoint (authorization_code + PKCE S256; refresh_token). Connectors also: jwt-bearer (ID-JAG) and RFC 8693 token exchange (Entra SSO, Google add-on) for an already-connected client: a 15-minute token, no refresh (identity_exchange, D37).
@@ -405,7 +406,10 @@ Implementation progress lives in each repository's status file (DBA B11).
 - `<namespace>:account:read` permits account summaries, never content, jobs or topics.
   Hashbin retains `hashbin:balance:read` as an alias.
 - `/.well-known/dba-site.json` describes name, namespace, origin, OpenAPI, llms.txt, MCP,
-  summary, link, deposit and event-JWKS URLs. Absent interfaces are `null`.
+  summary, link, deposit and event-JWKS URLs. Absent interfaces are `null`. A site that answers
+  link checks (`link-check` in `service_tokens`, `spec/credential.md` §6d) also gives
+  `link_status_url` and `signin_url`, the page where signing in with DBA creates a linked
+  account; both are `null` elsewhere.
   DBA's entry adds `github`: `app_slug` and `install_url` of DBA's GitHub App (`null` until it
   is registered), the `oidc_audience` an Actions workflow requests, and `actions_repo`.
   DBA's `/.well-known/dba-sites.json` lists the four sites. Discovery is metadata, not a
@@ -875,7 +879,20 @@ list) and reports `kind: "connector"`; the Python (`accept_connector_tokens=True
 on their MCP endpoint unless they decide otherwise, and MUST still enforce the grant's actions
 and spend caps.
 
-**Inbound assertions.** A client the owner already connected may also get a record's token without
+**Link checks.** Before the owner approves a client for a site, the consent page asks
+`GET /api/v1/oauth/site-link?resource=…` (dashboard session) whether the account is linked
+there, and when the answer is no it offers the site's `signin_url` (create an account by signing
+in with DBA) and `link_url` (link an existing one). Approval is never blocked. DBA asks only a
+site whose `dba-site.json` lists `link-check` in `service_tokens` and gives `link_status_url`:
+it sends `GET` there with `Authorization: Bearer` and a JWS it signs with its issuer key,
+header `typ: "dba-link-check+jwt"`, payload `{ iss, aud: [site], acct, svc: "link-check", jti,
+iat, exp }` with a 60-second lifetime, and no status list. The site verifies it with the issuer's
+JWKS (issuer, audience, type, lifetime of at most 120 seconds, `svc`) and answers
+`{ site, linked: boolean }`, nothing more, uncached. Anything else (no opt-in, an error, a
+redirect, a slow or malformed answer) is `linked: null`, and the page says nothing. subetha.us
+answers at `/v1/dba/link-status`.
+
+ may also get a record's token without
 a consent screen by presenting, at `/oauth/token`, a vendor's assertion about the owner: an RFC
 8693 token exchange with an Entra SSO access token for DBA's API or a Google Workspace add-on ID
 token (naming a linked identity), or an RFC 7523 `jwt-bearer` grant with an ID-JAG

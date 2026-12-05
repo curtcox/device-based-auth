@@ -91,6 +91,32 @@ test('an AI client connecting to a site sees that site\'s actions and one connec
   expect(new URL(page.url()).searchParams.get('code')).toMatch(/^dbac_/);
 });
 
+test('connecting to a site with no account linked there offers to create or link one first (B17 VX6)', async ({ page }) => {
+  const owner = uniqueName('link');
+  const redirect = 'https://agent.example/oauth/callback';
+  const registered = await (await page.request.post('/oauth/register', { data: { client_name: 'Site Agent', redirect_uris: [redirect] } })).json();
+  await page.route('https://agent.example/**', route => route.fulfill({ status: 200, contentType: 'text/plain', body: 'back at the agent' }));
+  // What subetha would answer, through DBA (the local stack has no subetha to ask).
+  let linked = false;
+  const asked = [];
+  await page.route('**/api/v1/oauth/site-link?**', route => { asked.push(new URL(route.request().url()).searchParams.get('resource')); return route.fulfill({ json: { site: 'subetha.us', linked, link_url: 'https://subetha.us/console/#tab=devices', signin_url: 'https://subetha.us/console/#signin=dba', cost_microdollars: 0 } }); });
+  const app = new URLSearchParams({ client_id: registered.client_id, redirect_uri: redirect, response_type: 'code', state: 'st-l', code_challenge: challenge, code_challenge_method: 'S256', resource: 'https://subetha.us/mcp' });
+  await page.goto(`/oauth/authorize?${app}`);
+  await page.getByLabel('Local account name').fill(owner);
+  await page.getByRole('button', { name: 'Use local account' }).click();
+  await expect(page.locator('#site-link')).toContainText('You don’t have a subetha.us account linked to devicebasedauth.org yet.');
+  await expect(page.locator('#site-signup')).toHaveAttribute('href', 'https://subetha.us/console/#signin=dba');
+  await expect(page.locator('#site-link-existing')).toHaveAttribute('href', 'https://subetha.us/console/#tab=devices');
+  expect(asked).toEqual(['https://subetha.us/mcp']);
+  linked = true;
+  await page.getByRole('button', { name: 'Check again' }).click();
+  await expect(page.locator('#site-link')).toContainText('Your subetha.us account is linked.');
+  // Approval was never blocked.
+  await page.getByRole('button', { name: /^Allow / }).click();
+  await page.waitForURL(url => url.hostname === 'agent.example');
+  expect(new URL(page.url()).searchParams.get('code')).toMatch(/^dbac_/);
+});
+
 test('one consent connects the other sites too; the next site returns without a screen (B17 VX6)', async ({ page }) => {
   const owner = uniqueName('conn2');
   await fund(page.request, owner);

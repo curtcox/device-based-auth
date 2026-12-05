@@ -168,6 +168,7 @@
 - dba:op/get_api_v1_microsoft_proxy_path: GET /api/v1/microsoft/proxy/{path} https://devicebasedauth.org/docs/api/microsoft.html#get_api_v1_microsoft_proxy_path
 - dba:op/get_api_v1_microsoft_routes: GET /api/v1/microsoft/routes https://devicebasedauth.org/docs/api/microsoft.html#get_api_v1_microsoft_routes
 - dba:op/get_api_v1_oauth_clients: GET /api/v1/oauth-clients https://devicebasedauth.org/docs/api/audiences.html#get_api_v1_oauth_clients
+- dba:op/get_api_v1_oauth_site_link: GET /api/v1/oauth/site-link https://devicebasedauth.org/docs/api/audiences.html#get_api_v1_oauth_site_link
 - dba:op/get_api_v1_openai_responses_id: GET /api/v1/openai/responses/{id} https://devicebasedauth.org/docs/api/providers.html#get_api_v1_openai_responses_id
 - dba:op/get_api_v1_providers: GET /api/v1/providers https://devicebasedauth.org/docs/api/providers.html#get_api_v1_providers
 - dba:op/get_api_v1_push_subscriptions: GET /api/v1/push-subscriptions https://devicebasedauth.org/docs/api/account.html#get_api_v1_push_subscriptions
@@ -493,6 +494,7 @@
 - dba:error/invalid_redirect_uri: invalid_redirect_uri https://devicebasedauth.org/docs/api/errors-2.html#invalid_redirect_uri
 - dba:error/invalid_redirect_uris: invalid_redirect_uris https://devicebasedauth.org/docs/api/errors-2.html#invalid_redirect_uris
 - dba:error/invalid_request: invalid_request https://devicebasedauth.org/docs/api/errors-2.html#invalid_request
+- dba:error/invalid_resource: invalid_resource https://devicebasedauth.org/docs/api/errors-2.html#invalid_resource
 - dba:error/invalid_response_id: invalid_response_id https://devicebasedauth.org/docs/api/errors-2.html#invalid_response_id
 - dba:error/invalid_route: invalid_route https://devicebasedauth.org/docs/api/errors-2.html#invalid_route
 - dba:error/invalid_rpc: invalid_rpc https://devicebasedauth.org/docs/api/errors-2.html#invalid_rpc

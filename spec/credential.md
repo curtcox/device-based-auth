@@ -450,7 +450,20 @@ list) and reports `kind: "connector"`; the Python (`accept_connector_tokens=True
 on their MCP endpoint unless they decide otherwise, and MUST still enforce the grant's actions
 and spend caps.
 
-**Inbound assertions.** A client the owner already connected may also get a record's token without
+**Link checks.** Before the owner approves a client for a site, the consent page asks
+`GET /api/v1/oauth/site-link?resource=…` (dashboard session) whether the account is linked
+there, and when the answer is no it offers the site's `signin_url` (create an account by signing
+in with DBA) and `link_url` (link an existing one). Approval is never blocked. DBA asks only a
+site whose `dba-site.json` lists `link-check` in `service_tokens` and gives `link_status_url`:
+it sends `GET` there with `Authorization: Bearer` and a JWS it signs with its issuer key,
+header `typ: "dba-link-check+jwt"`, payload `{ iss, aud: [site], acct, svc: "link-check", jti,
+iat, exp }` with a 60-second lifetime, and no status list. The site verifies it with the issuer's
+JWKS (issuer, audience, type, lifetime of at most 120 seconds, `svc`) and answers
+`{ site, linked: boolean }`, nothing more, uncached. Anything else (no opt-in, an error, a
+redirect, a slow or malformed answer) is `linked: null`, and the page says nothing. subetha.us
+answers at `/v1/dba/link-status`.
+
+ may also get a record's token without
 a consent screen by presenting, at `/oauth/token`, a vendor's assertion about the owner: an RFC
 8693 token exchange with an Entra SSO access token for DBA's API or a Google Workspace add-on ID
 token (naming a linked identity), or an RFC 7523 `jwt-bearer` grant with an ID-JAG

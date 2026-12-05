@@ -119,6 +119,31 @@ function redirectMatches(registered, presented) {
   } catch { return false; }
 }
 
+/** Only web addresses become links, whatever the server says. */
+const webLink = (href, text, id) => { try { const u = new URL(href); return ['https:', 'http:'].includes(u.protocol) ? h('a', { href: u.href, target: '_blank', rel: 'noopener', id }, text) : null; } catch { return null; } };
+
+/**
+ * A site the account has no account linked at yet (STATUS B17 VX6): say so before approval, with
+ * the site's own ways to create or link one, and check again on request. The client may still be
+ * allowed (its calls are refused until the account is linked). Says nothing when the site can't tell.
+ */
+function siteLinkNotice(client, resource) {
+  const box = h('div', { id: 'site-link' });
+  const check = async () => {
+    const r = await api(`/api/v1/oauth/site-link?resource=${encodeURIComponent(resource)}`).catch(() => null);
+    if (!r || r.linked !== false) { replace(box, r?.linked === true && box.childElementCount ? notice('success', `Your ${r.site} account is linked.`) : null); return; }
+    const create = r.signin_url && webLink(r.signin_url, `create a ${r.site} account`, 'site-signup');
+    const link = webLink(r.link_url, 'link the account you have', 'site-link-existing');
+    replace(box, notice('warn',
+      h('strong', {}, `You don’t have a ${r.site} account linked to devicebasedauth.org yet.`),
+      ` ${client.client_name} can connect, but it can’t do anything on ${r.site} until you `,
+      create ? [create, ' (sign in there with devicebasedauth.org) or '] : null, link ?? 'link one there', '. ',
+      h('button', { type: 'button', class: 'link', id: 'site-link-again', onclick: check }, 'Check again')));
+  };
+  check();
+  return box;
+}
+
 /** An MCP client asks to act for the account with some of its API scopes. */
 async function appConsent() {
   const query = `client_id=${encodeURIComponent(request.client_id)}${request.resource ? `&resource=${encodeURIComponent(request.resource)}` : ''}`;
@@ -150,6 +175,7 @@ async function appConsent() {
       client.known
         ? h('p', { id: 'known-client' }, h('strong', {}, `${client.client_name} by ${client.known.vendor}`), ` — ${client.known.consent} It wants to use ${target}.`)
         : h('p', {}, 'An app that calls itself ', h('strong', {}, client.client_name), ` wants to use ${target}. The name is the app’s own claim; check the return address below.`),
+      site && !site.gateway && client.resource ? siteLinkNotice(client, client.resource) : null,
       client.loopback_only ? notice('warn', 'This app can only receive the answer on this computer (a local address). Allow it only if you just started it yourself, here.') : null,
       h('h3', {}, 'It will be able to'),
       h('ul', { id: 'app-scopes' }, scopes.map(s => h('li', {}, h('code', {}, s), ` — ${known[s] || 'unknown permission (the request will be refused)'}`))),

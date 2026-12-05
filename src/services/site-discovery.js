@@ -25,13 +25,17 @@ export function siteDiscovery(site, env) {
   const origin = `https://${site.name}`;
   const dba = site.namespace === 'dba';
   return {
-    service_tokens: dba ? [] : ['joined-view'],
+    service_tokens: dba ? [] : site.namespace === 'subetha' ? ['joined-view', 'link-check'] : ['joined-view'],
     name: site.name, namespace: site.namespace, origin,
     openapi_url: `${origin}/openapi.json`,
     llms_url: `${origin}/llms.txt`,
     mcp_url: `${origin}/mcp`,
     summary_url: site.summary_url,
     link_url: site.namespace === 'hashbin' ? `${origin}/account#dba` : site.namespace === 'cronly' ? `${origin}/app.html#account` : dba ? `${origin}/app.html#sites` : site.namespace === 'subetha' ? `${origin}/console/#tab=devices` : `${origin}/app.html#devices`,
+    // subetha answers link checks (GET /v1/dba/link-status) and signs people up from DBA: the
+    // connector consent page uses both before an AI client is approved (STATUS B17 VX6).
+    link_status_url: site.namespace === 'subetha' ? `${origin}/v1/dba/link-status` : null,
+    signin_url: site.namespace === 'subetha' ? `${origin}/console/#signin=dba` : null,
     deposit_url: site.namespace === 'hashbin' ? `${origin}/deposit.html` : site.namespace === 'cronly' ? `${origin}/app.html#account` : site.namespace === 'subetha' ? `${origin}/console/#tab=billing` : `${origin}/app.html#billing`,
     events_jwks_url: dba ? `${origin}/.well-known/jwks.json` : null,
     ...(dba ? { github: githubDiscovery(env) } : {})

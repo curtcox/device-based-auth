@@ -62,7 +62,7 @@ export function cleanSummary(body, site, env = {}) {
 }
 
 /** Parse a bounded response body, including streamed/chunked bodies. */
-async function boundedJson(response, limit) {
+export async function boundedJson(response, limit) {
   const reader = response.body?.getReader(); let text = ''; let size = 0;
   if (reader) {
     const decoder = new TextDecoder();

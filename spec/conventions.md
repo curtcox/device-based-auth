@@ -26,7 +26,10 @@ Implementation progress lives in each repository's status file (DBA B11).
 - `<namespace>:account:read` permits account summaries, never content, jobs or topics.
   Hashbin retains `hashbin:balance:read` as an alias.
 - `/.well-known/dba-site.json` describes name, namespace, origin, OpenAPI, llms.txt, MCP,
-  summary, link, deposit and event-JWKS URLs. Absent interfaces are `null`.
+  summary, link, deposit and event-JWKS URLs. Absent interfaces are `null`. A site that answers
+  link checks (`link-check` in `service_tokens`, `spec/credential.md` §6d) also gives
+  `link_status_url` and `signin_url`, the page where signing in with DBA creates a linked
+  account; both are `null` elsewhere.
   DBA's entry adds `github`: `app_slug` and `install_url` of DBA's GitHub App (`null` until it
   is registered), the `oidc_audience` an Actions workflow requests, and `actions_repo`.
   DBA's `/.well-known/dba-sites.json` lists the four sites. Discovery is metadata, not a
