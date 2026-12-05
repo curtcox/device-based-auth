@@ -368,6 +368,8 @@
      "mcp_url": "https://devicebasedauth.org/mcp",
      "summary_url": "https://devicebasedauth.org/api/v1/account",
      "link_url": "https://devicebasedauth.org/app.html#sites",
+     "link_status_url": null,
+     "signin_url": null,
      "deposit_url": "https://devicebasedauth.org/app.html#billing",
      "events_jwks_url": "https://devicebasedauth.org/.well-known/jwks.json",
      "github": {

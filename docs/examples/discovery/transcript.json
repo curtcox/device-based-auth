@@ -65,6 +65,8 @@
        "mcp_url": "https://devicebasedauth.org/mcp",
        "summary_url": "https://devicebasedauth.org/api/v1/account",
        "link_url": "https://devicebasedauth.org/app.html#sites",
+       "link_status_url": null,
+       "signin_url": null,
        "deposit_url": "https://devicebasedauth.org/app.html#billing",
        "events_jwks_url": "https://devicebasedauth.org/.well-known/jwks.json",
        "github": {
@@ -86,6 +88,8 @@
        "mcp_url": "https://hashbin.org/mcp",
        "summary_url": "https://hashbin.org/api/dba/summary",
        "link_url": "https://hashbin.org/account#dba",
+       "link_status_url": null,
+       "signin_url": null,
        "deposit_url": "https://hashbin.org/deposit.html",
        "events_jwks_url": null
       },
@@ -101,12 +105,15 @@
        "mcp_url": "https://cronly.org/mcp",
        "summary_url": "https://cronly.org/api/dba/summary",
        "link_url": "https://cronly.org/app.html#account",
+       "link_status_url": null,
+       "signin_url": null,
        "deposit_url": "https://cronly.org/app.html#account",
        "events_jwks_url": null
       },
       {
        "service_tokens": [
-        "joined-view"
+        "joined-view",
+        "link-check"
        ],
        "name": "subetha.us",
        "namespace": "subetha",
@@ -116,6 +123,8 @@
        "mcp_url": "https://subetha.us/mcp",
        "summary_url": "https://subetha.us/v1/dba/summary",
        "link_url": "https://subetha.us/console/#tab=devices",
+       "link_status_url": "https://subetha.us/v1/dba/link-status",
+       "signin_url": "https://subetha.us/console/#signin=dba",
        "deposit_url": "https://subetha.us/console/#tab=billing",
        "events_jwks_url": null
       }
