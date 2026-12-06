@@ -4,11 +4,20 @@
  */
 import { createInterface } from 'node:readline';
 import { createMcpBridge, mcpEndpoint } from '../mcp.js';
-import { note, usableDevice } from './profile.js';
+import { buildWindowsAgentManifest } from '../windows-agent.js';
+import { out, note, usableDevice } from './profile.js';
 import { usableConfirmation } from './gates.js';
 
-/** Run the stdio JSON-RPC loop until stdin closes. */
+/** Run the stdio JSON-RPC loop until stdin closes, or print the Windows ODR manifest with `--windows-manifest`. */
 export async function mcpCommand(profile, { options, positionals }) {
+  if (options['windows-manifest']) {
+    const manifest = buildWindowsAgentManifest({
+      site: options.site ?? positionals[0] ?? 'gateway',
+      profile: profile.name || 'default'
+    });
+    out(JSON.stringify(manifest, null, 2));
+    return;
+  }
   const url = mcpEndpoint(profile.origin, options.site ?? positionals[0] ?? 'dba');
   // Fail fast if this profile has no enrolled credential yet.
   await usableDevice(profile);

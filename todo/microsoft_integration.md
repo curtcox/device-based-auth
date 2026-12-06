@@ -77,7 +77,7 @@ operator app's API registration), `entra_directory` (Entra group sync on MS2 lin
 | MS9 | Built: Office add-in (`packages/office-addin/`: unified manifest, Word/PowerPoint/Excel publish+provenance, Outlook no-body-by-default actions, Excel `DBA.BALANCE`/`CRONLY.NEXTRUN`/`HASHBIN.URL`) and SPFx web parts (`packages/spfx/`: HashBin embed, Cronly board, SubEtha topic, read-only shared-origin grants, §14) | Marketplace & tenant catalog submissions (D32); live check |
 | MS10 | Built: Entra workload trust policies (behind `entra_workloads`), `dba workload token --source azure`, Foundry agent recipe | Live check |
 | MS11 | Built: Foundry broker adapter (Claude, Azure OpenAI) on Azure links, `GET /api/v1/azure/usage` | Live check (§2.2) |
-| MS12 | Partly: Entra External MFA provider (`/entra-mfa` discovery, RS256 + `x5c` JWKS, `id_token_hint` verification, `/api/v1/entra-mfa/complete` with `amr`/`acr` and `form_post`, behind `entra_external_mfa`, §12.4) | Tenant External MFA registration (D32) and live check; winget and Windows agent registry (§12.5) |
+| MS12 | Built: Entra External MFA (`/entra-mfa`, RS256 + `x5c`, `id_token_hint`, `/api/v1/entra-mfa/complete`, flag `entra_external_mfa`, §12.4); `winget` manifests (`packaging/winget/`) & Windows ODR manifest (`dba mcp --windows-manifest`, §12.5) | Tenant External MFA reg (D32), release SHA-256 + `winget-pkgs` PR, Windows live check |
 | MS13 | Partly: `POST /api/v1/microsoft/import` (drive item at its eTag, worksheet as CSV) with provenance; hashbin import sources, sync and publish back | Living workbooks (§15); live check |
 | MS14 | Built: fakes, vectors and joined-stack proofs alongside each phase | The live checks above |
 

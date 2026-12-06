@@ -4,7 +4,7 @@
   "description": "dba: enroll devices, inspect, revoke and use devicebasedauth.org credentials from the command line",
   "type": "module",
   "bin": { "dba": "dba.js" },
-  "files": ["dba.js", "lib.js", "vault.js", "enhance.js", "mcp.js", "openai-usage.js", "openai-login.js", "errors.js", "args.js", "enrollment.js", "device-key.js", "client.js", "credentials.js", "gates.js", "curl.js", "account.js", "workload.js", "agent-keys.js", "powershell.js", "tpm.js", "tpm-node.js", "windows-tpm.js", "commands/"],
+  "files": ["dba.js", "lib.js", "vault.js", "enhance.js", "mcp.js", "openai-usage.js", "openai-login.js", "errors.js", "args.js", "enrollment.js", "device-key.js", "client.js", "credentials.js", "gates.js", "curl.js", "account.js", "workload.js", "agent-keys.js", "windows-agent.js", "powershell.js", "tpm.js", "tpm-node.js", "windows-tpm.js", "commands/"],
   "engines": { "node": ">=22" },
   "dependencies": { "@devicebasedauth/verify": "0.1.0" },
   "optionalDependencies": { "@anthropic-ai/sdk": "^1.15.0" },

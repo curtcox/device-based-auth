@@ -22,3 +22,4 @@ export * from './mcp.js';
 export * from './openai-usage.js';
 export * from './openai-login.js';
 export * from './agent-keys.js';
+export * from './windows-agent.js';

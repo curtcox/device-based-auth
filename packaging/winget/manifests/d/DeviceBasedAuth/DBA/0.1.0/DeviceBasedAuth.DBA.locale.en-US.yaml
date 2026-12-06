@@ -1,0 +1,20 @@
+# yaml-language-server: $schema=https://aka.ms/winget-manifest.defaultLocale.1.9.0.schema.json
+PackageIdentifier: DeviceBasedAuth.DBA
+PackageVersion: 0.1.0
+PackageLocale: en-US
+Publisher: devicebasedauth.org
+PublisherUrl: https://devicebasedauth.org
+PublisherSupportUrl: https://devicebasedauth.org/docs/
+PrivacyUrl: https://devicebasedauth.org/privacy.html
+PackageName: devicebasedauth.org CLI (dba)
+PackageUrl: https://github.com/curtcox/device-based-auth
+License: MIT
+ShortDescription: Enroll devices, inspect and use devicebasedauth.org credentials, and run the local dba mcp bridge.
+Tags:
+  - auth
+  - cli
+  - dpop
+  - mcp
+  - tpm
+ManifestType: defaultLocale
+ManifestVersion: 1.9.0
