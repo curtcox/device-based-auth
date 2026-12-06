@@ -58,6 +58,16 @@ registered actions, and resources passed through (the owner may narrow `notjustm
 `secret:<id>` when approving). Until then the kit sends plain grants whenever notjustme is
 configured. Kit side: `src/connect/index.js` (`servicesManifest` refuses notjustme).
 
+### FK5 (found in not-just-me K2): the app origin as a signed credential claim
+
+A credential issued through the frame for plain `grants` records `requested_by` (the embedder's
+origin) on the enrollment only; the credential itself names no app (manifest credentials carry
+`app`). A site that wants to tell its own users "Pages Online at https://pages.hashbin.page asks"
+(notjustme.us shows approvers which app opened a request, its STATUS K2) has nothing trustworthy to
+show: the device name is self-asserted. Ask: when an enrollment has `requested_by`, put it in the
+credential as a signed claim (for example `app: { origin }`, matching manifest credentials), and
+document that sites may show it. Until then notjustme.us lets such apps open drills only.
+
 ## Tests
 
 Frame conformance for `pending`, `gate_status`, `resume` (matching, mismatched body, wrong
