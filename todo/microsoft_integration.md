@@ -74,7 +74,7 @@ operator app's API registration), `entra_directory` (Entra group sync on MS2 lin
 | MS6 | Partly: subetha Teams `webhook` (Workflows) mode and `as_me` channel posts | Teams app, activity feed and bot spike (§11.2); store listing (D32) |
 | MS7 | Mostly: clients, Entra SSO, M365 app package (validated locally), Copilot connector Graph proxy (`ms:copilot:connections`/`ms:copilot:items` + `copilot-connector.js`, §10.4) | Authenticated package validation, Agent 365/Store listing (D32); hashbin publish hook |
 | MS8 | Built: Power Platform MCP connectors for the gateway, DBA and each site | Certification (D32); live flow |
-| MS9 | Not started: Office add-in, SPFx web parts (§14) | All |
+| MS9 | Built: Office add-in (`packages/office-addin/`: unified manifest, Word/PowerPoint/Excel publish+provenance, Outlook no-body-by-default actions, Excel `DBA.BALANCE`/`CRONLY.NEXTRUN`/`HASHBIN.URL`) and SPFx web parts (`packages/spfx/`: HashBin embed, Cronly board, SubEtha topic, read-only shared-origin grants, §14) | Marketplace & tenant catalog submissions (D32); live check |
 | MS10 | Built: Entra workload trust policies (behind `entra_workloads`), `dba workload token --source azure`, Foundry agent recipe | Live check |
 | MS11 | Built: Foundry broker adapter (Claude, Azure OpenAI) on Azure links, `GET /api/v1/azure/usage` | Live check (§2.2) |
 | MS12 | Partly: Entra External MFA provider (`/entra-mfa` discovery, RS256 + `x5c` JWKS, `id_token_hint` verification, `/api/v1/entra-mfa/complete` with `amr`/`acr` and `form_post`, behind `entra_external_mfa`, §12.4) | Tenant External MFA registration (D32) and live check; winget and Windows agent registry (§12.5) |

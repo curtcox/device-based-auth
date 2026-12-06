@@ -1,0 +1,32 @@
+{
+  "schema": "spfx-webparts/1",
+  "name": "@devicebasedauth/spfx",
+  "version": "1.0.0",
+  "sharedOrigin": "*.sharepoint.com",
+  "approvalOrigin": "https://devicebasedauth.org",
+  "recommendedGrants": [
+    { "actions": ["hashbin:uploads:read"], "resources": ["*"] },
+    { "actions": ["cronly:read"], "resources": ["*"] },
+    { "actions": ["subetha:subscribe"], "resources": ["*"] }
+  ],
+  "webParts": [
+    {
+      "id": "e1a2b3c4-1111-4222-8333-444455556601",
+      "alias": "HashbinEmbedWebPart",
+      "title": "HashBin Page Embed",
+      "description": "Display a content-addressed HashBin page inside a sandboxed frame on a SharePoint page."
+    },
+    {
+      "id": "e1a2b3c4-1111-4222-8333-444455556602",
+      "alias": "CronlyStatusWebPart",
+      "title": "Cronly Status Board",
+      "description": "Display read-only Cronly job statuses and recent runs using a read-only DBA credential."
+    },
+    {
+      "id": "e1a2b3c4-1111-4222-8333-444455556603",
+      "alias": "SubethaTopicWebPart",
+      "title": "SubEtha Live Topic",
+      "description": "Stream or poll read-only messages from a SubEtha topic on a SharePoint page."
+    }
+  ]
+}

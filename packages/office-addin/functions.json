@@ -1,0 +1,32 @@
+{
+  "functions": [
+    {
+      "id": "BALANCE",
+      "name": "DBA.BALANCE",
+      "description": "Return the enrolled devicebasedauth.org account balance in USD.",
+      "helpUrl": "https://devicebasedauth.org/docs/",
+      "result": { "type": "number", "dimensionality": "scalar" },
+      "parameters": []
+    },
+    {
+      "id": "NEXTRUN",
+      "name": "CRONLY.NEXTRUN",
+      "description": "Return the next scheduled ISO-8601 run time for a public Cronly job.",
+      "helpUrl": "https://cronly.org/docs/",
+      "result": { "type": "string", "dimensionality": "scalar" },
+      "parameters": [
+        { "name": "job", "description": "Public Cronly job identifier or slug", "type": "string" }
+      ]
+    },
+    {
+      "id": "URL",
+      "name": "HASHBIN.URL",
+      "description": "Resolve a public HashBin alias to its canonical https://hashbin.org/ URL.",
+      "helpUrl": "https://hashbin.org/docs/",
+      "result": { "type": "string", "dimensionality": "scalar" },
+      "parameters": [
+        { "name": "alias", "description": "Public HashBin alias name", "type": "string" }
+      ]
+    }
+  ]
+}

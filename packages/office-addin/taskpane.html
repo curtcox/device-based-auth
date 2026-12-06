@@ -1,0 +1,26 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>devicebasedauth.org for Microsoft 365</title>
+  <style>
+    :root { color-scheme: light dark; font-family: system-ui, -apple-system, sans-serif; font-size: 14px; }
+    body { margin: 0; padding: 14px; background: Canvas; color: CanvasText; }
+    h1 { font-size: 16px; margin: 0 0 8px; }
+    p { margin: 0 0 10px; line-height: 1.4; }
+    button { display: block; width: 100%; margin: 6px 0; padding: 8px 12px; font: inherit; cursor: pointer; }
+    .muted { opacity: 0.72; font-size: 12px; }
+  </style>
+</head>
+<body>
+  <main>
+    <h1>devicebasedauth.org</h1>
+    <p id="status" class="muted">Checking enrollment…</p>
+    <button id="enrollBtn" type="button">Enroll on devicebasedauth.org</button>
+    <button id="publishBtn" type="button">Publish current document / range to HashBin</button>
+    <p class="muted">Device keys stay non-extractable in this origin. Approvals and gates open on devicebasedauth.org via the Office Dialog API.</p>
+  </main>
+  <script type="module" src="./taskpane.js"></script>
+</body>
+</html>

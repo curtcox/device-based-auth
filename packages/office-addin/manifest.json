@@ -1,0 +1,86 @@
+{
+  "$schema": "https://developer.microsoft.com/json-schemas/teams/v1.17/MicrosoftTeams.schema.json",
+  "manifestVersion": "1.17",
+  "id": "b7c9e6d0-4a1f-4d2e-9b5a-8e3c1f2a4b6d",
+  "version": "1.0.0",
+  "developer": {
+    "name": "devicebasedauth.org",
+    "websiteUrl": "https://devicebasedauth.org",
+    "privacyUrl": "https://devicebasedauth.org/privacy.html",
+    "termsOfUseUrl": "https://devicebasedauth.org/terms.html"
+  },
+  "name": {
+    "short": "devicebasedauth.org",
+    "full": "devicebasedauth.org for Microsoft 365"
+  },
+  "description": {
+    "short": "Publish to HashBin, schedule with Cronly, and notify via SubEtha.",
+    "full": "Publish Word, PowerPoint, and Excel content to hashbin.org with signed provenance, schedule follow-ups on cronly.org, notify through subetha.org, and query DBA/Cronly/HashBin from Excel custom functions using device-bound credentials."
+  },
+  "accentColor": "#0F172A",
+  "validDomains": [
+    "office.devicebasedauth.org",
+    "devicebasedauth.org",
+    "hashbin.org",
+    "cronly.org",
+    "subetha.org"
+  ],
+  "extensions": [
+    {
+      "requirements": {
+        "scopes": ["document", "presentation", "workbook", "mail"]
+      },
+      "runtimes": [
+        {
+          "id": "TaskpaneRuntime",
+          "type": "general",
+          "code": {
+            "page": "https://office.devicebasedauth.org/taskpane.html"
+          },
+          "lifetime": "short",
+          "actions": [
+            { "id": "openTaskpane", "type": "openPage", "view": "taskpane", "multiselect": false }
+          ]
+        },
+        {
+          "id": "ExcelFunctionsRuntime",
+          "type": "general",
+          "code": {
+            "page": "https://office.devicebasedauth.org/taskpane.html",
+            "script": "https://office.devicebasedauth.org/core.js"
+          },
+          "lifetime": "long",
+          "actions": [
+            { "id": "DBA.BALANCE", "type": "executeFunction" },
+            { "id": "CRONLY.NEXTRUN", "type": "executeFunction" },
+            { "id": "HASHBIN.URL", "type": "executeFunction" }
+          ]
+        }
+      ],
+      "ribbons": [
+        {
+          "contexts": ["document", "presentation", "workbook", "mailRead", "mailCompose"],
+          "tabs": [
+            {
+              "builtInTabId": "TabHome",
+              "groups": [
+                {
+                  "id": "DbaGroup",
+                  "label": "devicebasedauth.org",
+                  "controls": [
+                    {
+                      "id": "OpenDbaTaskpane",
+                      "type": "button",
+                      "label": "Publish / Notify / Schedule",
+                      "actionId": "openTaskpane"
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}
