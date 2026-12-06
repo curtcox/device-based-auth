@@ -2,7 +2,7 @@
  * Reusable in-process fake of Google OAuth 2.0 + Workspace APIs (STATUS B17 VX14, B16 GO1).
  * No test talks to oauth2.googleapis.com or *.googleapis.com.
  */
-import { b64u } from '../../packages/verify/src/jose.js';
+import { b64u, decodeJws, jwkThumbprint, verifyJws } from '../../packages/verify/src/jose.js';
 
 const GOOGLE_HOSTS = new Set([
   'oauth2.googleapis.com', 'openidconnect.googleapis.com', 'www.googleapis.com',
@@ -29,8 +29,29 @@ export function createFakeGoogle({
   let resourceCounter = 1;
   const requests = [];
   const handlers = [];
+  const seenDpopJtis = new Set();
+  let nextDpopNonce = null;
   let throttleNext = null;
   let etagCounter = 1;
+
+  async function verifyTokenDpop(headerValue) {
+    let decoded;
+    try { decoded = decodeJws(headerValue); } catch { return { error: 'invalid_dpop_proof', description: 'Malformed DPoP proof' }; }
+    if (decoded.header.typ !== 'dpop+jwt' || !decoded.header.jwk) return { error: 'invalid_dpop_proof', description: 'Bad DPoP header' };
+    const verified = await verifyJws(headerValue, decoded.header.jwk).catch(() => null);
+    if (!verified) return { error: 'invalid_dpop_proof', description: 'Bad DPoP signature' };
+    const { htm, htu, jti, iat, nonce } = verified.payload;
+    if (htm !== 'POST' || htu !== 'https://oauth2.googleapis.com/token' || typeof jti !== 'string' || !jti || typeof iat !== 'number') {
+      return { error: 'invalid_dpop_proof', description: 'Bad DPoP claims' };
+    }
+    if (seenDpopJtis.has(jti)) return { error: 'invalid_dpop_proof', description: 'Replayed DPoP jti' };
+    if (nextDpopNonce) {
+      if (nonce !== nextDpopNonce) return { error: 'use_dpop_nonce', nonce: nextDpopNonce };
+      nextDpopNonce = null;
+    }
+    seenDpopJtis.add(jti);
+    return { jkt: await jwkThumbprint(decoded.header.jwk) };
+  }
 
   const tok = prefix => `${prefix}_${b64u(crypto.getRandomValues(new Uint8Array(16)))}`;
   const json = (data, status = 200, headers = {}) =>
@@ -83,16 +104,30 @@ export function createFakeGoogle({
       if (form.grant_type === 'authorization_code') {
         const entry = codes.get(form.code);
         if (!entry) return json({ error: 'invalid_grant', error_description: 'Invalid code' }, 400);
+        let dpopJkt = null;
+        if (headers.dpop) {
+          const check = await verifyTokenDpop(headers.dpop);
+          if (check.error === 'use_dpop_nonce') return json({ error: 'use_dpop_nonce', error_description: 'Supply DPoP-Nonce' }, 400, { 'DPoP-Nonce': check.nonce });
+          if (check.error) return json({ error: check.error, error_description: check.description }, 400);
+          dpopJkt = check.jkt;
+        }
         codes.delete(form.code);
         const access_token = tok('ya29');
         const refresh_token = tok('1//r');
         accessTokens.set(access_token, { ...entry, expires_at: now() + 3600_000 });
-        refreshTokens.set(refresh_token, entry);
+        refreshTokens.set(refresh_token, { ...entry, ...(dpopJkt ? { dpopJkt } : {}) });
         return json({ access_token, refresh_token, token_type: 'Bearer', expires_in: 3600, scope: entry.scopes.join(' ') });
       }
       if (form.grant_type === 'refresh_token') {
         const entry = refreshTokens.get(form.refresh_token);
         if (!entry) return json({ error: 'invalid_grant', error_description: 'Token revoked' }, 400);
+        if (entry.dpopJkt) {
+          if (!headers.dpop) return json({ error: 'invalid_dpop_proof', error_description: 'DPoP proof required for bound refresh token' }, 400);
+          const check = await verifyTokenDpop(headers.dpop);
+          if (check.error === 'use_dpop_nonce') return json({ error: 'use_dpop_nonce', error_description: 'Supply DPoP-Nonce' }, 400, { 'DPoP-Nonce': check.nonce });
+          if (check.error) return json({ error: check.error, error_description: check.description }, 400);
+          if (check.jkt !== entry.dpopJkt) return json({ error: 'invalid_dpop_proof', error_description: 'DPoP key mismatch' }, 400);
+        }
         const access_token = tok('ya29');
         accessTokens.set(access_token, { ...entry, expires_at: now() + 3600_000 });
         return json({ access_token, token_type: 'Bearer', expires_in: 3600, scope: entry.scopes.join(' ') });
@@ -225,6 +260,7 @@ export function createFakeGoogle({
     /** Answer `method` requests whose path and query match `re` with `fn(url, rawBody)` → Response or JSON value. */
     on(method, re, fn) { handlers.push({ method, re, fn: async (url, raw) => { const out = await fn(url, raw); return out instanceof Response ? out : json(out); } }); },
     throttleOnce(retryAfter = 60) { throttleNext = retryAfter; },
+    requireDpopNonceOnce(nonce = 'g-nonce-1') { nextDpopNonce = nonce; },
     bumpEtag() { etagCounter++; },
     fetcher
   };

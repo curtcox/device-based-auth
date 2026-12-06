@@ -9,10 +9,12 @@
  *   `tasklist:`, `form:`, `space:`) and allow-listed `*.googleapis.com` hosts
  */
 import { assert } from '../../utils/errors.js';
+import { randomId } from '../../utils/ids.js';
 import { vendorFetch } from '../../utils/vendor-fetch.js';
 import googleDescriptor from '../google.js';
-import { actionFor } from '../registry.js';
+import { actionFor, flagEnabled } from '../registry.js';
 import { MultipartBody } from './multipart.js';
+import { generateKeyPair, importJwk, publicJwk, signJws } from '../../../packages/verify/src/jose.js';
 
 export const GOOGLE_USER_AGENT = 'devicebasedauth.org/1.0 (+https://devicebasedauth.org)';
 const AUTH_URL = 'https://accounts.google.com/o/oauth2/v2/auth';
@@ -79,6 +81,35 @@ function parseScopes(raw) {
   return perms;
 }
 
+async function createDpopPrivateJwk() {
+  const { privateKey } = await generateKeyPair(true);
+  const jwk = await crypto.subtle.exportKey('jwk', privateKey);
+  return { kty: 'EC', crv: 'P-256', x: jwk.x, y: jwk.y, d: jwk.d };
+}
+
+async function signTokenDpop(dpopKey, nonce) {
+  const key = await importJwk(dpopKey, 'sign');
+  const payload = { jti: randomId('dp'), htm: 'POST', htu: TOKEN_URL, iat: Math.floor(Date.now() / 1000), ...(nonce ? { nonce } : {}) };
+  return signJws({ typ: 'dpop+jwt', jwk: publicJwk(dpopKey) }, payload, key);
+}
+
+/** POST to Google's token endpoint, attaching a DPoP proof (with one use_dpop_nonce retry) when bound. */
+async function postGoogleToken(env, form, dpopKey) {
+  const send = async nonce => {
+    const headers = { 'Content-Type': 'application/x-www-form-urlencoded', Accept: 'application/json', 'User-Agent': GOOGLE_USER_AGENT };
+    if (dpopKey) headers.DPoP = await signTokenDpop(dpopKey, nonce);
+    const res = await vendorFetch(env)(TOKEN_URL, { method: 'POST', redirect: 'manual', headers, body: form.toString() });
+    const data = await res.json().catch(() => ({}));
+    return { res, data };
+  };
+  const first = await send();
+  if (dpopKey && first.res.status === 400 && first.data.error === 'use_dpop_nonce') {
+    const nonce = first.res.headers.get('DPoP-Nonce');
+    if (nonce) return send(nonce);
+  }
+  return first;
+}
+
 export default {
   id: 'google',
   name: 'Google',
@@ -86,6 +117,7 @@ export default {
   requiresInstallationId: false,
   usesRepositories: false,
   usesUserRefresh: true,
+  usesDpopRefresh: true,
   defaultAccept: 'application/json',
   audience: googleDescriptor.audience.name,
   namespace: googleDescriptor.audience.namespace,
@@ -121,19 +153,16 @@ export default {
       ...(body.redirect_uri || env.GOOGLE_OPERATOR_REDIRECT_URI ? { redirect_uri: body.redirect_uri || env.GOOGLE_OPERATOR_REDIRECT_URI } : {}),
       ...(body.code_verifier ? { code_verifier: body.code_verifier } : {})
     });
-    const res = await vendorFetch(env)(TOKEN_URL, {
-      method: 'POST', redirect: 'manual',
-      headers: { 'Content-Type': 'application/x-www-form-urlencoded', Accept: 'application/json', 'User-Agent': GOOGLE_USER_AGENT },
-      body: form.toString()
-    });
-    const data = await res.json().catch(() => ({}));
+    const dpopKey = flagEnabled(env, 'google_dpop_refresh') ? await createDpopPrivateJwk() : null;
+    const { res, data } = await postGoogleToken(env, form, dpopKey);
     assert(res.ok && data.access_token, 'google_oauth_failed', data.error_description || data.error || `Google answered HTTP ${res.status}`, 502);
     const now = Date.now();
     return {
       access_token: data.access_token,
       expires_at: now + (Number(data.expires_in) || 3600) * 1000,
       refresh_token: data.refresh_token || null,
-      scope: data.scope || ''
+      scope: data.scope || '',
+      ...(dpopKey && data.refresh_token ? { dpop_key: dpopKey } : {})
     };
   },
 
@@ -161,7 +190,7 @@ export default {
     return resources;
   },
 
-  async mintUserScopedToken(env, storedToken, neededPerms) {
+  async mintUserScopedToken(env, storedToken, neededPerms, _install, dpopKey = null) {
     assert(env.GOOGLE_OPERATOR_CLIENT_ID && env.GOOGLE_OPERATOR_CLIENT_SECRET, 'provider_not_configured', 'Google operator client credentials are not configured', 503);
     assert(storedToken.refresh_token, 'google_invalid_grant', 'Google refresh token missing; reconnect Google', 401);
     const form = new URLSearchParams({
@@ -170,12 +199,7 @@ export default {
       grant_type: 'refresh_token',
       refresh_token: storedToken.refresh_token
     });
-    const res = await vendorFetch(env)(TOKEN_URL, {
-      method: 'POST', redirect: 'manual',
-      headers: { 'Content-Type': 'application/x-www-form-urlencoded', Accept: 'application/json', 'User-Agent': GOOGLE_USER_AGENT },
-      body: form.toString()
-    });
-    const data = await res.json().catch(() => ({}));
+    const { res, data } = await postGoogleToken(env, form, dpopKey);
     if (!res.ok || !data.access_token) {
       if (data.error === 'invalid_grant' || res.status === 400 || res.status === 401) {
         assert(false, 'google_invalid_grant', data.error_description || 'Google refresh token rejected; reconnect Google', 401);

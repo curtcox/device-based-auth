@@ -30,7 +30,7 @@ import { randomId } from '../../utils/ids.js';
 import { price } from '../../utils/pricing.js';
 import { flagEnabled } from '../registry.js';
 import { providerDoName } from '../../durable-objects/provider-do.js';
-import { sealProviderSecret, unsealProviderSecret } from '../../services/sealing.js';
+import { sealProviderSecret, unsealProviderSecret, unsealProviderDpopKey } from '../../services/sealing.js';
 import { issuerName } from '../../services/issuer.js';
 import { requireRecentSignIn } from '../../auth/reverify.js';
 import { b64u, unb64u } from '../../../packages/verify/src/jose.js';
@@ -92,9 +92,10 @@ const newSecret = () => b64u(crypto.getRandomValues(new Uint8Array(32)));
  * `store` reads and writes the sealed user token (an RPC from the Worker, storage in the DO).
  */
 export async function ownerToken(env, adapter, install, permissions, store) {
-  const token = await store.get();
+  const pair = store.getPair ? await store.getPair() : { token: await store.get(), dpop_key: null };
+  const token = pair.token;
   assert(token?.refresh_token, `${adapter.id}_invalid_grant`, `No ${adapter.name} user token is stored; reconnect ${adapter.name}`, 401);
-  const minted = await adapter.mintUserScopedToken(env, token, permissions, install);
+  const minted = await adapter.mintUserScopedToken(env, token, permissions, install, pair.dpop_key ?? null);
   if (minted.rotated_refresh_token && minted.rotated_refresh_token !== token.refresh_token) {
     await store.put({ ...token, access_token: minted.access_token, expires_at: minted.expires_at_ms, refresh_token: minted.rotated_refresh_token });
   }
@@ -115,17 +116,21 @@ export async function watchToken(env, adapter, install, { account, source, permi
 }
 
 const rpcStore = (env, doId, adapter, install, account) => ({
-  get: async () => (await rpc(env.PROVIDERS_DO, doId, 'get-user-token', { provider: adapter.id, instance: install.instance, id: install.id, account })).token,
+  getPair: () => rpc(env.PROVIDERS_DO, doId, 'get-user-token', { provider: adapter.id, instance: install.instance, id: install.id, account, include_dpop: Boolean(adapter.usesDpopRefresh) }),
   put: token => rpc(env.PROVIDERS_DO, doId, 'put-user-token', { provider: adapter.id, instance: install.instance, id: install.id, account, token })
 });
 
 /** The same store read straight from ProviderDO storage (inside its alarm). */
 export function storageStore(env, storage, install, account) {
   const ctx = { provider: install.provider, instance: install.instance, installationId: String(install.id), kind: `utok:${account}` };
+  const dpopCtx = { provider: install.provider, instance: install.instance, installationId: String(install.id), account };
   return {
-    get: async () => {
+    getPair: async () => {
       const row = await storage.get(`utok:${account}`);
-      return row?.sealed ? unsealProviderSecret(env, ctx, row.sealed) : null;
+      const token = row?.sealed ? await unsealProviderSecret(env, ctx, row.sealed) : null;
+      const keyRow = token ? await storage.get(`dpop:${account}`) : null;
+      const dpop_key = keyRow?.sealed ? await unsealProviderDpopKey(env, dpopCtx, keyRow.sealed) : null;
+      return { token, dpop_key };
     },
     put: async token => storage.put(`utok:${account}`, { sealed: await sealProviderSecret(env, ctx, token), updated_at: Date.now() })
   };

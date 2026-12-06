@@ -62,14 +62,15 @@ solutions:
 ## 3. Where it stands
 
 Built pieces have not run against real Google services. Flags: `google_operator_client` (GO1 and
-everything on it; needs verification, D35), `google_pubsub_sources` (Forms, Chat and Meet sources;
+everything on it; needs verification, D35), `google_dpop_refresh` (GO1 DPoP-bound refresh tokens;
+local), `google_pubsub_sources` (Forms, Chat and Meet sources;
 needs D35 and the operator topic), `google_directory` (Directory sync on GO2 workspace links),
 `google_apps_script_workloads` (GO9), `google_workspace_scaled_tier` (from 2027-04-01). The RISC
 receiver is off until `GOOGLE_RISC_AUDIENCES` is set. Google links (GO2) need no registration.
 
 | ID | State | Left |
 |----|-------|------|
-| GO1 | Built: operator OAuth client adapter on the shared `ProviderDO`, `googleapis.com` audience, `workspace`/`personal` accounts, `POST /api/v1/google/token`, grant-enforcing `/api/v1/google/proxy/*path` (Gmail send, Calendar, Drive incl. uploads to granted files and folders, Sheets, Docs, Slides, Tasks, Forms, Chat, Photos Picker), `test-utils/fakes/google.js` | Verification (D35); DPoP-bound refresh tokens (§6.3); live check |
+| GO1 | Built: operator OAuth client adapter on the shared `ProviderDO`, `googleapis.com` audience, `workspace`/`personal` accounts, DPoP-bound refresh tokens (ES256, per-account key sealed apart from tokens behind `google_dpop_refresh`, §6.3), `POST /api/v1/google/token`, grant-enforcing `/api/v1/google/proxy/*path` (Gmail send, Calendar, Drive incl. uploads to granted files and folders, Sheets, Docs, Slides, Tasks, Forms, Chat, Photos Picker), `test-utils/fakes/google.js` | Verification (D35); live check (including DPoP refresh) |
 | GO2 | Built: Google links (`vertex`, `pubsub`, `fcm`, and `workspace` by domain-wide delegation through IAM `signJwt`, no key) | Live checks (live-checks §2.1, §2.1a) |
 | GO3 | Built: Google sign-in link, `require.google`, `group` gates, RISC receiver `POST /api/v1/ssf/google`, daily Directory sync (`PUT /api/v1/google/directory/<link>`) | Register the RISC stream (needs GO1); live checks (§2.1c) |
 | GO4 | Mostly: routes `/api/v1/google/routes` for Calendar and Drive channels, Forms/Chat/Meet through Pub/Sub (`POST /api/v1/google/push`), Gmail watch on workspace links (`POST /api/v1/google/push/<link>`) | subetha `google` ingest for customer Pub/Sub (§8.3); live checks (§2.1b) |

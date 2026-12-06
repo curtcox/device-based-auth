@@ -15,7 +15,7 @@
  */
 import { assert, errorResponse } from '../utils/errors.js';
 import { randomId } from '../utils/ids.js';
-import { sealProviderSecret, unsealProviderSecret } from '../services/sealing.js';
+import { sealProviderSecret, unsealProviderSecret, sealProviderDpopKey, unsealProviderDpopKey } from '../services/sealing.js';
 import { deliverRouteOutbox, refMatches } from '../providers/platform/routes.js';
 import { renewWatches, applyLifecycle, secretDigest, sameDigest, watchMode } from '../providers/platform/watches.js';
 import { syncWatchWork } from '../providers/platform/watch-sync.js';
@@ -109,11 +109,12 @@ export class ProviderDO {
     return { install, throttle: activeThrottle, etag };
   }
 
-  /** Unlink a DBA account from this installation and drop its sealed user token. */
+  /** Unlink a DBA account from this installation and drop its sealed user token and DPoP key. */
   async op_unlink_account({ account }, now) {
     return this.storage.transaction(async tx => {
       const install = await tx.get('install');
       await tx.delete(`utok:${account}`);
+      await tx.delete(`dpop:${account}`);
       if (!install) return { unlinked: false };
       const accounts = (install.accounts || []).filter(a => a !== account);
       const updated = { ...install, accounts, updated_at: now };
@@ -154,23 +155,33 @@ export class ProviderDO {
   }
 
   /** Seal and store a user-to-server token pair for one DBA account (never returned raw). */
-  async op_put_user_token({ provider, instance, id, account, token }, now) {
+  async op_put_user_token({ provider, instance, id, account, token, dpop_key }, now) {
     const sealed = await sealProviderSecret(this.env, { provider, instance, installationId: String(id), kind: `utok:${account}` }, token);
     await this.storage.put(`utok:${account}`, { sealed, updated_at: now });
+    if (dpop_key) {
+      const sealedKey = await sealProviderDpopKey(this.env, { provider, instance, installationId: String(id), account }, dpop_key);
+      await this.storage.put(`dpop:${account}`, { sealed: sealedKey, updated_at: now });
+    }
     return { stored: true };
   }
 
-  /** Unseal a stored user-to-server token pair for internal server use only. */
-  async op_get_user_token({ provider, instance, id, account }) {
+  /** Unseal a stored user-to-server token pair (and optionally its separate DPoP key) for server use only. */
+  async op_get_user_token({ provider, instance, id, account, include_dpop = false }) {
     const row = await this.storage.get(`utok:${account}`);
-    if (!row?.sealed) return { token: null };
+    if (!row?.sealed) return { token: null, dpop_key: null };
     const token = await unsealProviderSecret(this.env, { provider, instance, installationId: String(id), kind: `utok:${account}` }, row.sealed);
-    return { token };
+    let dpop_key = null;
+    if (include_dpop) {
+      const keyRow = await this.storage.get(`dpop:${account}`);
+      if (keyRow?.sealed) dpop_key = await unsealProviderDpopKey(this.env, { provider, instance, installationId: String(id), account }, keyRow.sealed);
+    }
+    return { token, dpop_key };
   }
 
-  /** Delete one account's stored user token (revocation or invalid_grant). */
+  /** Delete one account's stored user token and any bound DPoP key (revocation or invalid_grant). */
   async op_delete_user_token({ account }) {
     await this.storage.delete(`utok:${account}`);
+    await this.storage.delete(`dpop:${account}`);
     return { deleted: true };
   }
 

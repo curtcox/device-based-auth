@@ -86,3 +86,44 @@ export async function unsealProviderSecret(env, scope, blob) {
   const plain = await crypto.subtle.decrypt({ name: 'AES-GCM', iv: unb64u(blob.iv), additionalData: providerAad(scope) }, key.key, unb64u(blob.ct));
   return JSON.parse(new TextDecoder().decode(plain));
 }
+
+let providerDpopCache = { source: null, keys: [] };
+
+async function providerDpopKeys(env) {
+  const rawSource = env.PROVIDER_DPOP_SEALING_KEYS || env.PROVIDER_SEALING_KEYS || env.GATE_SEALING_KEYS;
+  if (providerDpopCache.source !== rawSource) {
+    let list;
+    try { list = JSON.parse(rawSource || '[]'); } catch { list = []; }
+    if (!Array.isArray(list) || !list.length) throw new Error('PROVIDER_DPOP_SEALING_KEYS (or PROVIDER_SEALING_KEYS/GATE_SEALING_KEYS) is missing or invalid');
+    const imported = [];
+    for (const { kid, key } of list) {
+      const raw = Uint8Array.from(atob(String(key)), c => c.charCodeAt(0));
+      if (typeof kid !== 'string' || raw.length !== 32) throw new Error('Sealing key entries need a kid and a 32-byte base64 key');
+      imported.push({ kid, key: await crypto.subtle.importKey('raw', raw, 'AES-GCM', false, ['encrypt', 'decrypt']) });
+    }
+    providerDpopCache = { source: rawSource, keys: imported };
+  }
+  return providerDpopCache.keys;
+}
+
+const providerDpopAad = ({ provider, instance, installationId, account }) =>
+  encoder.encode(`dba-provider-dpop\n${provider}\n${instance}\n${installationId}\n${account}`);
+
+/**
+ * Seal a per-account provider DPoP private key apart from the refresh token (B17 VX3, B16 GO1 §6.3).
+ * Uses PROVIDER_DPOP_SEALING_KEYS when set so leaking the token sealing key alone cannot open it.
+ */
+export async function sealProviderDpopKey(env, scope, jwk) {
+  const [active] = await providerDpopKeys(env);
+  const iv = crypto.getRandomValues(new Uint8Array(12));
+  const ct = new Uint8Array(await crypto.subtle.encrypt({ name: 'AES-GCM', iv, additionalData: providerDpopAad(scope) }, active.key, encoder.encode(JSON.stringify(jwk))));
+  return { kid: active.kid, iv: b64u(iv), ct: b64u(ct) };
+}
+
+/** Open a sealed per-account provider DPoP private key. */
+export async function unsealProviderDpopKey(env, scope, blob) {
+  const key = (await providerDpopKeys(env)).find(k => k.kid === blob?.kid);
+  if (!key) throw new Error(`provider DPoP sealing key ${blob?.kid} is not configured`);
+  const plain = await crypto.subtle.decrypt({ name: 'AES-GCM', iv: unb64u(blob.iv), additionalData: providerDpopAad(scope) }, key.key, unb64u(blob.ct));
+  return JSON.parse(new TextDecoder().decode(plain));
+}

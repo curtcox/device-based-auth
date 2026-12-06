@@ -96,8 +96,9 @@ export async function connectInstallation(adapter, request, env, auth) {
   const instance = adapter.defaultInstance;
   const doId = providerDoName(adapter.id, instance, verified.id);
 
+  const { dpop_key, ...tokenOnly } = userToken;
   await rpc(env.PROVIDERS_DO, doId, 'put-user-token', {
-    provider: adapter.id, instance, id: verified.id, account: auth.account, token: userToken
+    provider: adapter.id, instance, id: verified.id, account: auth.account, token: tokenOnly, ...(dpop_key ? { dpop_key } : {})
   });
   const install = await rpc(env.PROVIDERS_DO, doId, 'save-install', {
     provider: adapter.id, instance, id: verified.id,
@@ -199,9 +200,9 @@ export async function vendorTokenFor(adapter, env, doId, install, account, match
   if (adapter.usesUserRefresh) {
     const missing = adapter.missingPermissions(install.permissions, matched.permissions);
     assert(missing.length === 0, `${adapter.id}_scope_missing`, `Installation lacks required permissions: ${missing.join(', ')}`, 403, { missing, grant_more: `/api/v1/${adapter.id}/install` });
-    const { token } = await rpc(env.PROVIDERS_DO, doId, 'get-user-token', { provider: adapter.id, instance: install.instance, id: install.id, account });
+    const { token, dpop_key } = await rpc(env.PROVIDERS_DO, doId, 'get-user-token', { provider: adapter.id, instance: install.instance, id: install.id, account, include_dpop: Boolean(adapter.usesDpopRefresh) });
     assert(token?.refresh_token || token?.access_token, `${adapter.id}_scope_missing`, `No ${adapter.name} user token stored for this account; reconnect ${adapter.name}`, 403);
-    const minted = await adapter.mintUserScopedToken(env, token, matched.permissions, install);
+    const minted = await adapter.mintUserScopedToken(env, token, matched.permissions, install, dpop_key);
     if (minted.rotated_refresh_token && minted.rotated_refresh_token !== token.refresh_token) {
       await rpc(env.PROVIDERS_DO, doId, 'put-user-token', {
         provider: adapter.id, instance: install.instance, id: install.id, account,
@@ -285,9 +286,9 @@ export async function handoutToken(adapter, request, env, auth) {
 
   let minted;
   if (adapter.usesUserRefresh) {
-    const { token } = await rpc(env.PROVIDERS_DO, doId, 'get-user-token', { provider: adapter.id, instance: install.instance, id: install.id, account: auth.account });
+    const { token, dpop_key } = await rpc(env.PROVIDERS_DO, doId, 'get-user-token', { provider: adapter.id, instance: install.instance, id: install.id, account: auth.account, include_dpop: Boolean(adapter.usesDpopRefresh) });
     assert(token?.refresh_token || token?.access_token, `${adapter.id}_scope_missing`, `No ${adapter.name} user token stored for this account; reconnect ${adapter.name}`, 403);
-    minted = await adapter.mintUserScopedToken(env, token, neededPerms, install);
+    minted = await adapter.mintUserScopedToken(env, token, neededPerms, install, dpop_key);
     if (minted.rotated_refresh_token && minted.rotated_refresh_token !== token.refresh_token) {
       await rpc(env.PROVIDERS_DO, doId, 'put-user-token', {
         provider: adapter.id, instance: install.instance, id: install.id, account: auth.account,

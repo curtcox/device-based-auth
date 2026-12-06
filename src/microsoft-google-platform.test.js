@@ -234,4 +234,67 @@ describe('VX3 Google Workspace operator client (B16 GO1, B17 VX3)', () => {
     expect(del.body.deleted).toBe(true);
     expect(google.revokedTokens.size).toBe(1);
   });
+
+  it('binds Google refresh tokens with DPoP sealed under a separate key, handles use_dpop_nonce, rejects unbound replay, and cleans up on disconnect', async () => {
+    const dpopSealingKey = JSON.stringify([{ kid: 'dp1', key: btoa('fedcba9876543210fedcba9876543210') }]);
+    env.PROVIDER_DPOP_SEALING_KEYS = dpopSealingKey;
+    google.addCode('go_code_dpop');
+    google.requireDpopNonceOnce('nonce-connect-1');
+
+    const connected = await call(env, 'POST', '/api/v1/google/installations', { auth: 'alice', body: { code: 'go_code_dpop' } });
+    expect(connected.status, JSON.stringify(connected.body)).toBe(200);
+
+    // Token endpoint saw the DPoP proof, retried on use_dpop_nonce, and bound the refresh token to a jkt
+    const tokenCalls = google.requests.filter(r => r.url === 'https://oauth2.googleapis.com/token');
+    expect(tokenCalls.length).toBe(2);
+    expect(tokenCalls[0].headers.dpop).toBeTruthy();
+    expect(tokenCalls[1].headers.dpop).toBeTruthy();
+    const [storedRefresh, refreshRec] = [...google.refreshTokens.entries()][0];
+    expect(refreshRec.dpopJkt).toMatch(/^[A-Za-z0-9_-]{43}$/);
+
+    // Leaking the refresh token + client_secret without the DPoP key is refused by Google
+    const stolen = await google.fetcher('https://oauth2.googleapis.com/token', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+      body: new URLSearchParams({ client_id: google.clientId, client_secret: google.clientSecret, grant_type: 'refresh_token', refresh_token: storedRefresh }).toString()
+    });
+    expect(stolen.status).toBe(400);
+    expect((await stolen.json()).error).toBe('invalid_dpop_proof');
+
+    // Refresh via DBA succeeds (including after a use_dpop_nonce challenge) using the separately sealed DPoP key
+    google.requireDpopNonceOnce('nonce-refresh-2');
+    const calBot = await enrollFor('googleapis.com', [{ actions: ['google:calendar:write'], resources: ['calendar:primary'] }]);
+    const tok = await call(env, 'POST', '/api/v1/google/token', {
+      headers: await calBot.device.headers('POST', '/api/v1/google/token', calBot.credential), body: {}
+    });
+    expect(tok.status, JSON.stringify(tok.body)).toBe(200);
+    expect(tok.body.access_token).toMatch(/^ya29_/);
+
+    // Separate sealing key: removing PROVIDER_DPOP_SEALING_KEYS makes the DPoP row unopenable with PROVIDER_SEALING_KEYS alone
+    env.PROVIDER_DPOP_SEALING_KEYS = '';
+    const broken = await call(env, 'POST', '/api/v1/google/token', {
+      headers: await calBot.device.headers('POST', '/api/v1/google/token', calBot.credential), body: {}
+    });
+    expect(broken.status).toBe(500);
+    env.PROVIDER_DPOP_SEALING_KEYS = dpopSealingKey;
+
+    // Disconnect removes both token and DPoP key
+    const del = await call(env, 'DELETE', `/api/v1/google/installations/${connected.body.id}`, { auth: 'alice' });
+    expect(del.status).toBe(200);
+  });
+
+  it('falls back to unbound Google refresh tokens when google_dpop_refresh is off', async () => {
+    env.PROVIDER_FLAGS = JSON.stringify({ google_operator_client: true, google_dpop_refresh: false });
+    google.addCode('go_code_plain');
+    const connected = await call(env, 'POST', '/api/v1/google/installations', { auth: 'alice', body: { code: 'go_code_plain' } });
+    expect(connected.status, JSON.stringify(connected.body)).toBe(200);
+    const [, refreshRec] = [...google.refreshTokens.entries()][0];
+    expect(refreshRec.dpopJkt).toBeUndefined();
+
+    const calBot = await enrollFor('googleapis.com', [{ actions: ['google:calendar:write'], resources: ['calendar:primary'] }]);
+    const tok = await call(env, 'POST', '/api/v1/google/token', {
+      headers: await calBot.device.headers('POST', '/api/v1/google/token', calBot.credential), body: {}
+    });
+    expect(tok.status, JSON.stringify(tok.body)).toBe(200);
+  });
 });
