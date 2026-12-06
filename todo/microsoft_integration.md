@@ -77,7 +77,7 @@ operator app's API registration), `entra_directory` (Entra group sync on MS2 lin
 | MS9 | Not started: Office add-in, SPFx web parts (§14) | All |
 | MS10 | Built: Entra workload trust policies (behind `entra_workloads`), `dba workload token --source azure`, Foundry agent recipe | Live check |
 | MS11 | Built: Foundry broker adapter (Claude, Azure OpenAI) on Azure links, `GET /api/v1/azure/usage` | Live check (§2.2) |
-| MS12 | Not started: External MFA provider, winget, Windows agent registry (§12.4–12.5) | All |
+| MS12 | Partly: Entra External MFA provider (`/entra-mfa` discovery, RS256 + `x5c` JWKS, `id_token_hint` verification, `/api/v1/entra-mfa/complete` with `amr`/`acr` and `form_post`, behind `entra_external_mfa`, §12.4) | Tenant External MFA registration (D32) and live check; winget and Windows agent registry (§12.5) |
 | MS13 | Partly: `POST /api/v1/microsoft/import` (drive item at its eTag, worksheet as CSV) with provenance; hashbin import sources, sync and publish back | Living workbooks (§15); live check |
 | MS14 | Built: fakes, vectors and joined-stack proofs alongside each phase | The live checks above |
 

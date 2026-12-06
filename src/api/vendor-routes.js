@@ -25,6 +25,7 @@ import { entraDirectory } from '../providers/platform/directory-entra.js';
 import { githubDirectory } from '../providers/platform/directory-github.js';
 import { githubSecretScanning } from '../services/secret-scanning.js';
 import { verifyGithubAttestation } from '../services/sigstore.js';
+import { entraMfaDiscovery, entraMfaJwks, entraMfaAuthorize, entraMfaComplete } from '../services/entra-mfa.js';
 
 const V1 = '/api/v1';
 
@@ -37,6 +38,12 @@ const V1 = '/api/v1';
 export const VENDOR_ROUTES = [
   { method: 'GET', path: '/workload/.well-known/openid-configuration', access: PUBLIC, handler: 'workload-discovery' },
   { method: 'GET', path: '/workload/jwks.json', access: PUBLIC, handler: 'workload-jwks' },
+  // MS12 §12.4: Microsoft Entra External MFA provider (dedicated RS256 + x5c issuer /entra-mfa; flag entra_external_mfa).
+  { method: 'GET', path: '/entra-mfa/.well-known/openid-configuration', access: PUBLIC, handler: 'entra-mfa-discovery', free: true },
+  { method: 'GET', path: '/entra-mfa/jwks.json', access: PUBLIC, handler: 'entra-mfa-jwks', free: true },
+  { method: 'GET', path: '/entra-mfa/authorize', access: PUBLIC, handler: 'entra-mfa-authorize', free: true },
+  { method: 'POST', path: '/entra-mfa/authorize', access: PUBLIC, handler: 'entra-mfa-authorize', free: true },
+  { method: 'POST', path: `${V1}/entra-mfa/complete`, access: AUTHENTICATED, handler: 'entra-mfa-complete', billable: 'login' },
   { method: 'GET', path: `${V1}/providers`, access: PUBLIC, handler: 'providers' },
   { method: 'GET', path: `${V1}/links`, access: 'links:read', handler: 'links' },
   { method: 'POST', path: `${V1}/links`, access: 'links:write', handler: 'links', billable: 'trust_change', d37: true },
@@ -200,6 +207,10 @@ export async function handleVendor(route, request, env, auth) {
   switch (route.handler) {
     case 'workload-discovery': return Response.json(workloadDiscovery(env), { headers: { 'Cache-Control': 'public, max-age=3600', 'Access-Control-Allow-Origin': '*' } });
     case 'workload-jwks': return Response.json(await workloadJwks(env), { headers: { 'Cache-Control': 'public, max-age=300', 'Access-Control-Allow-Origin': '*' } });
+    case 'entra-mfa-discovery': return Response.json(entraMfaDiscovery(env), { headers: { 'Cache-Control': 'public, max-age=3600', 'Access-Control-Allow-Origin': '*' } });
+    case 'entra-mfa-jwks': return Response.json(await entraMfaJwks(env), { headers: { 'Cache-Control': 'public, max-age=300', 'Access-Control-Allow-Origin': '*' } });
+    case 'entra-mfa-authorize': return entraMfaAuthorize(request, env);
+    case 'entra-mfa-complete': return entraMfaComplete(request, env, auth);
     case 'providers': return providerStatus(env);
     case 'links': return links(route, request, env, auth);
     case 'google-directory': return googleDirectory(route, request, env, auth);

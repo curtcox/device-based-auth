@@ -17,7 +17,7 @@
 <p class="docs-crumbs"><a href="/docs/">Docs</a> › <a href="/docs/api/">API reference</a> · <a href="/docs/concepts/">Concepts</a> · <a href="/docs/examples/">Examples</a></p>
 <h1>Discovery, keys and status</h1>
 <p class="lead">Public discovery documents, issuer keys, status lists, configuration and quotes.</p>
-<nav class="docs-toc" aria-label="Operations"><ul><li><a href="#get_well_known_dba_site_json"><code>GET /.well-known/dba-site.json</code></a></li><li><a href="#get_well_known_dba_sites_json"><code>GET /.well-known/dba-sites.json</code></a></li><li><a href="#get_health"><code>GET /health</code></a></li><li><a href="#get_well_known_jwks_json"><code>GET /.well-known/jwks.json</code></a></li><li><a href="#get_well_known_openid_configuration"><code>GET /.well-known/openid-configuration</code></a></li><li><a href="#get_well_known_dba_ca_pem"><code>GET /.well-known/dba-ca.pem</code></a></li><li><a href="#get_status_v1_lists_shard"><code>GET /status/v1/lists/{shard}</code></a></li><li><a href="#get_status_v1_addresses_id"><code>GET /status/v1/addresses/{id}</code></a></li><li><a href="#get_api_public_config"><code>GET /api/public/config</code></a></li><li><a href="#get_api_v1_quote"><code>GET /api/v1/quote</code></a></li><li><a href="#get_api_v1_docs_feedback"><code>GET /api/v1/docs/feedback</code></a></li><li><a href="#post_api_v1_docs_feedback"><code>POST /api/v1/docs/feedback</code></a></li><li><a href="#post_api_v1_dpop_nonce"><code>POST /api/v1/dpop-nonce</code></a></li><li><a href="#get_well_known_oauth_authorization_server"><code>GET /.well-known/oauth-authorization-server</code></a></li><li><a href="#get_well_known_oauth_protected_resource"><code>GET /.well-known/oauth-protected-resource</code></a></li><li><a href="#get_well_known_oauth_protected_resource_mcp"><code>GET /.well-known/oauth-protected-resource/mcp</code></a></li><li><a href="#get_well_known_oauth_protected_resource_mcp_all"><code>GET /.well-known/oauth-protected-resource/mcp/all</code></a></li><li><a href="#post_api_v1_ssf_provider"><code>POST /api/v1/ssf/{provider}</code></a></li></ul></nav>
+<nav class="docs-toc" aria-label="Operations"><ul><li><a href="#get_well_known_dba_site_json"><code>GET /.well-known/dba-site.json</code></a></li><li><a href="#get_well_known_dba_sites_json"><code>GET /.well-known/dba-sites.json</code></a></li><li><a href="#get_health"><code>GET /health</code></a></li><li><a href="#get_well_known_jwks_json"><code>GET /.well-known/jwks.json</code></a></li><li><a href="#get_well_known_openid_configuration"><code>GET /.well-known/openid-configuration</code></a></li><li><a href="#get_well_known_dba_ca_pem"><code>GET /.well-known/dba-ca.pem</code></a></li><li><a href="#get_status_v1_lists_shard"><code>GET /status/v1/lists/{shard}</code></a></li><li><a href="#get_status_v1_addresses_id"><code>GET /status/v1/addresses/{id}</code></a></li><li><a href="#get_api_public_config"><code>GET /api/public/config</code></a></li><li><a href="#get_api_v1_quote"><code>GET /api/v1/quote</code></a></li><li><a href="#get_api_v1_docs_feedback"><code>GET /api/v1/docs/feedback</code></a></li><li><a href="#post_api_v1_docs_feedback"><code>POST /api/v1/docs/feedback</code></a></li><li><a href="#post_api_v1_dpop_nonce"><code>POST /api/v1/dpop-nonce</code></a></li><li><a href="#get_well_known_oauth_authorization_server"><code>GET /.well-known/oauth-authorization-server</code></a></li><li><a href="#get_well_known_oauth_protected_resource"><code>GET /.well-known/oauth-protected-resource</code></a></li><li><a href="#get_well_known_oauth_protected_resource_mcp"><code>GET /.well-known/oauth-protected-resource/mcp</code></a></li><li><a href="#get_entra_mfa_well_known_openid_configuration"><code>GET /entra-mfa/.well-known/openid-configuration</code></a></li><li><a href="#get_entra_mfa_jwks_json"><code>GET /entra-mfa/jwks.json</code></a></li><li><a href="#get_entra_mfa_authorize"><code>GET /entra-mfa/authorize</code></a></li><li><a href="#post_entra_mfa_authorize"><code>POST /entra-mfa/authorize</code></a></li><li><a href="#post_api_v1_entra_mfa_complete"><code>POST /api/v1/entra-mfa/complete</code></a></li><li><a href="#get_well_known_oauth_protected_resource_mcp_all"><code>GET /.well-known/oauth-protected-resource/mcp/all</code></a></li><li><a href="#post_api_v1_ssf_provider"><code>POST /api/v1/ssf/{provider}</code></a></li></ul></nav>
 <section class="docs-op" id="get_well_known_dba_site_json" data-op="dba:op/get_well_known_dba_site_json">
 <h2><span class="docs-method docs-method-get">GET</span> <code>/.well-known/dba-site.json</code></h2>
 <p>DBA site discovery metadata.</p>
@@ -186,6 +186,59 @@
 <h3>Examples using this</h3>
 <ul><li><a href="/docs/examples/connect-ai-client.html" data-ref="dba:example/connect-ai-client">Connect an AI client: OAuth discovery and registration</a> — Follow the steps an AI client takes before its user sees a consent screen: the MCP server&#39;s protected resource metadata, the authorization server&#39;s metadata, dynamic client registration, and what the consent page will show about the client. All free; nothing is stored.</li></ul>
 <p><a class="button secondary small" href="/tools/explorer.html#GET/.well-known/oauth-protected-resource/mcp">Try it</a></p>
+</section>
+<section class="docs-op" id="get_entra_mfa_well_known_openid_configuration" data-op="dba:op/get_entra_mfa_well_known_openid_configuration">
+<h2><span class="docs-method docs-method-get">GET</span> <code>/entra-mfa/.well-known/openid-configuration</code></h2>
+<p>OIDC discovery document for DBA&#39;s dedicated Microsoft Entra External MFA issuer (/entra-mfa, MS12 §12.4, flag entra_external_mfa). Free.</p>
+<dl class="docs-facts"><dt>Access</dt><dd>Public: no sign-in.</dd><dt>Price</dt><dd>Free</dd><dt>ID</dt><dd><code>get_entra_mfa_well_known_openid_configuration</code></dd></dl>
+<h3>Errors</h3>
+<p>HTTP default, each with a JSON body <code>{ error, code }</code>.</p>
+<h3>Examples using this</h3>
+<p class="muted">None yet.</p>
+<p><a class="button secondary small" href="/tools/explorer.html#GET/entra-mfa/.well-known/openid-configuration">Try it</a></p>
+</section>
+<section class="docs-op" id="get_entra_mfa_jwks_json" data-op="dba:op/get_entra_mfa_jwks_json">
+<h2><span class="docs-method docs-method-get">GET</span> <code>/entra-mfa/jwks.json</code></h2>
+<p>RS256 JWKS with X.509 x5c certificates for DBA&#39;s dedicated Microsoft Entra External MFA issuer (/entra-mfa, MS12 §12.4, flag entra_external_mfa). Separate from DBA&#39;s main and workload issuer keys. Free.</p>
+<dl class="docs-facts"><dt>Access</dt><dd>Public: no sign-in.</dd><dt>Price</dt><dd>Free</dd><dt>ID</dt><dd><code>get_entra_mfa_jwks_json</code></dd></dl>
+<h3>Errors</h3>
+<p>HTTP default, each with a JSON body <code>{ error, code }</code>.</p>
+<h3>Examples using this</h3>
+<p class="muted">None yet.</p>
+<p><a class="button secondary small" href="/tools/explorer.html#GET/entra-mfa/jwks.json">Try it</a></p>
+</section>
+<section class="docs-op" id="get_entra_mfa_authorize" data-op="dba:op/get_entra_mfa_authorize">
+<h2><span class="docs-method docs-method-get">GET</span> <code>/entra-mfa/authorize</code></h2>
+<p>Microsoft Entra External MFA authorization endpoint (OIDC implicit + form_post, MS12 §12.4, flag entra_external_mfa): verifies Entra&#39;s signed id_token_hint against the tenant JWKS, resolves the linked DBA account for microsoft|&lt;tid&gt;|&lt;oid&gt; (never creates an account), and returns a short-lived emfa_ challenge ticket. Free.</p>
+<dl class="docs-facts"><dt>Access</dt><dd>Public: no sign-in.</dd><dt>Price</dt><dd>Free</dd><dt>ID</dt><dd><code>get_entra_mfa_authorize</code></dd></dl>
+<h3>Errors</h3>
+<p>HTTP default, each with a JSON body <code>{ error, code }</code>.</p>
+<h3>Examples using this</h3>
+<p class="muted">None yet.</p>
+<p><a class="button secondary small" href="/tools/explorer.html#GET/entra-mfa/authorize">Try it</a></p>
+</section>
+<section class="docs-op" id="post_entra_mfa_authorize" data-op="dba:op/post_entra_mfa_authorize">
+<h2><span class="docs-method docs-method-post">POST</span> <code>/entra-mfa/authorize</code></h2>
+<p>Microsoft Entra External MFA authorization endpoint (OIDC implicit + form_post, MS12 §12.4, flag entra_external_mfa): verifies Entra&#39;s signed id_token_hint against the tenant JWKS, resolves the linked DBA account for microsoft|&lt;tid&gt;|&lt;oid&gt; (never creates an account), and returns a short-lived emfa_ challenge ticket. Free.</p>
+<dl class="docs-facts"><dt>Access</dt><dd>Public: no sign-in.</dd><dt>Price</dt><dd>Free</dd><dt>ID</dt><dd><code>post_entra_mfa_authorize</code></dd></dl>
+<h3>Errors</h3>
+<p>HTTP default, each with a JSON body <code>{ error, code }</code>.</p>
+<h3>Examples using this</h3>
+<p class="muted">None yet.</p>
+<p><a class="button secondary small" href="/tools/explorer.html#POST/entra-mfa/authorize">Try it</a></p>
+</section>
+<section class="docs-op" id="post_api_v1_entra_mfa_complete" data-op="dba:op/post_api_v1_entra_mfa_complete">
+<h2><span class="docs-method docs-method-post">POST</span> <code>/api/v1/entra-mfa/complete</code></h2>
+<p>Complete a Microsoft Entra External MFA challenge (MS12 §12.4, flag entra_external_mfa) with an enrolled DBA device holding dba:approvals:answer (or a recently verified DBA session): mints an RS256 id_token (with x5c, amr [&quot;hwk&quot;]|[&quot;pop&quot;], acr &quot;possessionorinherence&quot;) and auto-submitting form_post HTML back to Entra. Charges login; agent browsers are refused.</p>
+<dl class="docs-facts"><dt>Access</dt><dd>Any sign-in: session, API key or device credential.</dd><dt>Price</dt><dd><a href="/docs/api/prices.html#login">15 µ$</a> (<code>login</code>); <code>?dry_run=1</code> quotes it free</dd><dt>ID</dt><dd><code>post_api_v1_entra_mfa_complete</code></dd></dl>
+<h3>Parameters</h3><table><thead><tr><th>Name</th><th>In</th><th>Required</th><th>Description</th></tr></thead><tbody>
+<tr><td><code>dry_run</code></td><td>query</td><td>no</td><td>1: only quote the price (the operation&#39;s x-billable op) and, for callers with account:read, the balance and whether it suffices. Nothing else happens.</td></tr>
+</tbody></table>
+<h3>Errors</h3>
+<p>HTTP 401, 402, default, each with a JSON body <code>{ error, code }</code>.</p>
+<h3>Examples using this</h3>
+<p class="muted">None yet.</p>
+<p><a class="button secondary small" href="/tools/explorer.html#POST/api/v1/entra-mfa/complete">Try it</a></p>
 </section>
 <section class="docs-op" id="get_well_known_oauth_protected_resource_mcp_all" data-op="dba:op/get_well_known_oauth_protected_resource_mcp_all">
 <h2><span class="docs-method docs-method-get">GET</span> <code>/.well-known/oauth-protected-resource/mcp/all</code></h2>

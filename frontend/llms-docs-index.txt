@@ -182,6 +182,9 @@
 - dba:op/get_api_v1_whoami: GET /api/v1/whoami https://devicebasedauth.org/docs/api/credentials.html#get_api_v1_whoami
 - dba:op/get_api_v1_workload_trust_policies: GET /api/v1/workload/trust-policies https://devicebasedauth.org/docs/api/workload.html#get_api_v1_workload_trust_policies
 - dba:op/get_api_v1_workload_trust_policies_id: GET /api/v1/workload/trust-policies/{id} https://devicebasedauth.org/docs/api/workload.html#get_api_v1_workload_trust_policies_id
+- dba:op/get_entra_mfa_authorize: GET /entra-mfa/authorize https://devicebasedauth.org/docs/api/discovery.html#get_entra_mfa_authorize
+- dba:op/get_entra_mfa_jwks_json: GET /entra-mfa/jwks.json https://devicebasedauth.org/docs/api/discovery.html#get_entra_mfa_jwks_json
+- dba:op/get_entra_mfa_well_known_openid_configuration: GET /entra-mfa/.well-known/openid-configuration https://devicebasedauth.org/docs/api/discovery.html#get_entra_mfa_well_known_openid_configuration
 - dba:op/get_health: GET /health https://devicebasedauth.org/docs/api/discovery.html#get_health
 - dba:op/get_oauth_authorize: GET /oauth/authorize https://devicebasedauth.org/docs/api/audiences.html#get_oauth_authorize
 - dba:op/get_oauth_client: GET /oauth/client https://devicebasedauth.org/docs/api/audiences.html#get_oauth_client
@@ -244,6 +247,7 @@
 - dba:op/post_api_v1_enrollments_describe: POST /api/v1/enrollments/describe https://devicebasedauth.org/docs/api/enrollment.html#post_api_v1_enrollments_describe
 - dba:op/post_api_v1_enrollments_redeem: POST /api/v1/enrollments/redeem https://devicebasedauth.org/docs/api/enrollment.html#post_api_v1_enrollments_redeem
 - dba:op/post_api_v1_enrollments_tpm_activation: POST /api/v1/enrollments/tpm-activation https://devicebasedauth.org/docs/api/enrollment.html#post_api_v1_enrollments_tpm_activation
+- dba:op/post_api_v1_entra_mfa_complete: POST /api/v1/entra-mfa/complete https://devicebasedauth.org/docs/api/discovery.html#post_api_v1_entra_mfa_complete
 - dba:op/post_api_v1_gate_links_token_answer: POST /api/v1/gate-links/{token}/answer https://devicebasedauth.org/docs/api/gates.html#post_api_v1_gate_links_token_answer
 - dba:op/post_api_v1_gate_links_token_callback: POST /api/v1/gate-links/{token}/callback https://devicebasedauth.org/docs/api/gates.html#post_api_v1_gate_links_token_callback
 - dba:op/post_api_v1_gate_requests_id_answer: POST /api/v1/gate-requests/{id}/answer https://devicebasedauth.org/docs/api/gates.html#post_api_v1_gate_requests_id_answer
@@ -316,6 +320,7 @@
 - dba:op/post_api_v1_token: POST /api/v1/token https://devicebasedauth.org/docs/api/credentials.html#post_api_v1_token
 - dba:op/post_api_v1_workload_token: POST /api/v1/workload/token https://devicebasedauth.org/docs/api/workload.html#post_api_v1_workload_token
 - dba:op/post_api_v1_workload_trust_policies: POST /api/v1/workload/trust-policies https://devicebasedauth.org/docs/api/workload.html#post_api_v1_workload_trust_policies
+- dba:op/post_entra_mfa_authorize: POST /entra-mfa/authorize https://devicebasedauth.org/docs/api/discovery.html#post_entra_mfa_authorize
 - dba:op/post_mcp: POST /mcp https://devicebasedauth.org/docs/api/mcp.html#post_mcp
 - dba:op/post_mcp_all: POST /mcp/all https://devicebasedauth.org/docs/api/mcp.html#post_mcp_all
 - dba:op/post_oauth_authorize: POST /oauth/authorize https://devicebasedauth.org/docs/api/audiences.html#post_oauth_authorize
@@ -384,6 +389,7 @@
 - dba:error/email_mismatch: email_mismatch https://devicebasedauth.org/docs/api/errors.html#email_mismatch
 - dba:error/email_unavailable: email_unavailable https://devicebasedauth.org/docs/api/errors.html#email_unavailable
 - dba:error/enrollment_token_inactive: enrollment_token_inactive https://devicebasedauth.org/docs/api/errors.html#enrollment_token_inactive
+- dba:error/entra_mfa_unconfigured: entra_mfa_unconfigured https://devicebasedauth.org/docs/api/errors.html#entra_mfa_unconfigured
 - dba:error/events_keys_unavailable: events_keys_unavailable https://devicebasedauth.org/docs/api/errors.html#events_keys_unavailable
 - dba:error/events_paused: events_paused https://devicebasedauth.org/docs/api/errors.html#events_paused
 - dba:error/expired: expired https://devicebasedauth.org/docs/api/errors.html#expired
@@ -440,9 +446,10 @@
 - dba:error/invalid_budget: invalid_budget https://devicebasedauth.org/docs/api/errors.html#invalid_budget
 - dba:error/invalid_cap: invalid_cap https://devicebasedauth.org/docs/api/errors.html#invalid_cap
 - dba:error/invalid_catalog: invalid_catalog https://devicebasedauth.org/docs/api/errors.html#invalid_catalog
+- dba:error/invalid_challenge: invalid_challenge https://devicebasedauth.org/docs/api/errors.html#invalid_challenge
 - dba:error/invalid_client: invalid_client https://devicebasedauth.org/docs/api/errors.html#invalid_client
-- dba:error/invalid_client_metadata: invalid_client_metadata https://devicebasedauth.org/docs/api/errors.html#invalid_client_metadata
-- dba:error/invalid_code: invalid_code https://devicebasedauth.org/docs/api/errors.html#invalid_code
+- dba:error/invalid_client_metadata: invalid_client_metadata https://devicebasedauth.org/docs/api/errors-2.html#invalid_client_metadata
+- dba:error/invalid_code: invalid_code https://devicebasedauth.org/docs/api/errors-2.html#invalid_code
 - dba:error/invalid_confirm: invalid_confirm https://devicebasedauth.org/docs/api/errors-2.html#invalid_confirm
 - dba:error/invalid_days: invalid_days https://devicebasedauth.org/docs/api/errors-2.html#invalid_days
 - dba:error/invalid_deposit: invalid_deposit https://devicebasedauth.org/docs/api/errors-2.html#invalid_deposit
@@ -461,6 +468,7 @@
 - dba:error/invalid_grant: invalid_grant https://devicebasedauth.org/docs/api/errors-2.html#invalid_grant
 - dba:error/invalid_grants: invalid_grants https://devicebasedauth.org/docs/api/errors-2.html#invalid_grants
 - dba:error/invalid_host: invalid_host https://devicebasedauth.org/docs/api/errors-2.html#invalid_host
+- dba:error/invalid_id_token_hint: invalid_id_token_hint https://devicebasedauth.org/docs/api/errors-2.html#invalid_id_token_hint
 - dba:error/invalid_idempotency_key: invalid_idempotency_key https://devicebasedauth.org/docs/api/errors-2.html#invalid_idempotency_key
 - dba:error/invalid_identity: invalid_identity https://devicebasedauth.org/docs/api/errors-2.html#invalid_identity
 - dba:error/invalid_import: invalid_import https://devicebasedauth.org/docs/api/errors-2.html#invalid_import
@@ -554,10 +562,10 @@
 - dba:error/microsoft_oauth_failed: microsoft_oauth_failed https://devicebasedauth.org/docs/api/errors-2.html#microsoft_oauth_failed
 - dba:error/microsoft_path_not_allowed: microsoft_path_not_allowed https://devicebasedauth.org/docs/api/errors-2.html#microsoft_path_not_allowed
 - dba:error/microsoft_profile_failed: microsoft_profile_failed https://devicebasedauth.org/docs/api/errors-2.html#microsoft_profile_failed
-- dba:error/microsoft_resync_required: microsoft_resync_required https://devicebasedauth.org/docs/api/errors-2.html#microsoft_resync_required
-- dba:error/microsoft_watch_gone: microsoft_watch_gone https://devicebasedauth.org/docs/api/errors-2.html#microsoft_watch_gone
-- dba:error/model_not_granted: model_not_granted https://devicebasedauth.org/docs/api/errors-2.html#model_not_granted
-- dba:error/model_not_offered: model_not_offered https://devicebasedauth.org/docs/api/errors-2.html#model_not_offered
+- dba:error/microsoft_resync_required: microsoft_resync_required https://devicebasedauth.org/docs/api/errors-3.html#microsoft_resync_required
+- dba:error/microsoft_watch_gone: microsoft_watch_gone https://devicebasedauth.org/docs/api/errors-3.html#microsoft_watch_gone
+- dba:error/model_not_granted: model_not_granted https://devicebasedauth.org/docs/api/errors-3.html#model_not_granted
+- dba:error/model_not_offered: model_not_offered https://devicebasedauth.org/docs/api/errors-3.html#model_not_offered
 - dba:error/moderation_unavailable: moderation_unavailable https://devicebasedauth.org/docs/api/errors-3.html#moderation_unavailable
 - dba:error/namespace_taken: namespace_taken https://devicebasedauth.org/docs/api/errors-3.html#namespace_taken
 - dba:error/no_confirmation: no_confirmation https://devicebasedauth.org/docs/api/errors-3.html#no_confirmation
@@ -589,6 +597,7 @@
 - dba:error/parent_expiring: parent_expiring https://devicebasedauth.org/docs/api/errors-3.html#parent_expiring
 - dba:error/payer_not_available: payer_not_available https://devicebasedauth.org/docs/api/errors-3.html#payer_not_available
 - dba:error/payer_not_granted: payer_not_granted https://devicebasedauth.org/docs/api/errors-3.html#payer_not_granted
+- dba:error/payload_too_large: payload_too_large https://devicebasedauth.org/docs/api/errors-3.html#payload_too_large
 - dba:error/payments_unavailable: payments_unavailable https://devicebasedauth.org/docs/api/errors-3.html#payments_unavailable
 - dba:error/policy_exists: policy_exists https://devicebasedauth.org/docs/api/errors-3.html#policy_exists
 - dba:error/policy_mismatch: policy_mismatch https://devicebasedauth.org/docs/api/errors-3.html#policy_mismatch
@@ -663,12 +672,12 @@
 - dba:error/unknown_audience: unknown_audience https://devicebasedauth.org/docs/api/errors-3.html#unknown_audience
 - dba:error/unknown_credential: unknown_credential https://devicebasedauth.org/docs/api/errors-3.html#unknown_credential
 - dba:error/unknown_device: unknown_device https://devicebasedauth.org/docs/api/errors-3.html#unknown_device
-- dba:error/unknown_gate: unknown_gate https://devicebasedauth.org/docs/api/errors-3.html#unknown_gate
-- dba:error/unknown_group: unknown_group https://devicebasedauth.org/docs/api/errors-3.html#unknown_group
-- dba:error/unknown_operation: unknown_operation https://devicebasedauth.org/docs/api/errors-3.html#unknown_operation
-- dba:error/unknown_policy: unknown_policy https://devicebasedauth.org/docs/api/errors-3.html#unknown_policy
-- dba:error/unknown_shard: unknown_shard https://devicebasedauth.org/docs/api/errors-3.html#unknown_shard
-- dba:error/unsupported_grant_type: unsupported_grant_type https://devicebasedauth.org/docs/api/errors-3.html#unsupported_grant_type
+- dba:error/unknown_gate: unknown_gate https://devicebasedauth.org/docs/api/errors-4.html#unknown_gate
+- dba:error/unknown_group: unknown_group https://devicebasedauth.org/docs/api/errors-4.html#unknown_group
+- dba:error/unknown_operation: unknown_operation https://devicebasedauth.org/docs/api/errors-4.html#unknown_operation
+- dba:error/unknown_policy: unknown_policy https://devicebasedauth.org/docs/api/errors-4.html#unknown_policy
+- dba:error/unknown_shard: unknown_shard https://devicebasedauth.org/docs/api/errors-4.html#unknown_shard
+- dba:error/unsupported_grant_type: unsupported_grant_type https://devicebasedauth.org/docs/api/errors-4.html#unsupported_grant_type
 - dba:error/unsupported_response_type: unsupported_response_type https://devicebasedauth.org/docs/api/errors-4.html#unsupported_response_type
 - dba:error/untrusted_issuer: untrusted_issuer https://devicebasedauth.org/docs/api/errors-4.html#untrusted_issuer
 - dba:error/upstream_error: upstream_error https://devicebasedauth.org/docs/api/errors-4.html#upstream_error

@@ -35,6 +35,14 @@ export const SECRET_SCANNING_SUMMARY = 'GitHub secret scanning partner reports (
 /** GH5 §9.3 (Sigstore build-provenance attestation verification). */
 export const SIGSTORE_VERIFY_SUMMARY = 'Verify a GitHub Artifact Attestation Sigstore bundle (v0.2/v0.3, actions/attest-build-provenance) against a content sha256 and configured trusted Fulcio roots (SIGSTORE_TRUSTED_ROOTS): { bundle, sha256, repository? }. Checks the X.509 CA chain, DSSE PAE signature, Fulcio GitHub Actions OID extensions, in-toto/SLSA v1 subject digest, and cross-checks repository and commit between certificate and predicate. Answers { verified, summary, repository, sha, ref, workflow, ... } or { verified: false, code, error }. Stateless, offline and free.';
 
+/** MS12 §12.4 (Microsoft Entra External MFA provider). */
+export function entraMfaSummary(route) {
+  if (route.handler === 'entra-mfa-discovery') return 'OIDC discovery document for DBA\'s dedicated Microsoft Entra External MFA issuer (/entra-mfa, MS12 §12.4, flag entra_external_mfa). Free.';
+  if (route.handler === 'entra-mfa-jwks') return 'RS256 JWKS with X.509 x5c certificates for DBA\'s dedicated Microsoft Entra External MFA issuer (/entra-mfa, MS12 §12.4, flag entra_external_mfa). Separate from DBA\'s main and workload issuer keys. Free.';
+  if (route.handler === 'entra-mfa-authorize') return 'Microsoft Entra External MFA authorization endpoint (OIDC implicit + form_post, MS12 §12.4, flag entra_external_mfa): verifies Entra\'s signed id_token_hint against the tenant JWKS, resolves the linked DBA account for microsoft|<tid>|<oid> (never creates an account), and returns a short-lived emfa_ challenge ticket. Free.';
+  return 'Complete a Microsoft Entra External MFA challenge (MS12 §12.4, flag entra_external_mfa) with an enrolled DBA device holding dba:approvals:answer (or a recently verified DBA session): mints an RS256 id_token (with x5c, amr ["hwk"]|["pop"], acr "possessionorinherence") and auto-submitting form_post HTML back to Entra. Charges login; agent browsers are refused.';
+}
+
 /** Docs problem reports (todo/interactive_docs.md §5.7). */
 export const docsFeedbackSummary = route => route.method === 'POST'
   ? 'An opt-in docs problem report from the example runner: { example (an example id), step?, error_code?, kit?, note? (at most 500 characters) }, nothing else. Free; at most 5 a day from one address and 200 a day in all; kept 90 days; no address is stored.'

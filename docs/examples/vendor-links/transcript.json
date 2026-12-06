@@ -323,6 +323,13 @@
        "fallback": "Entra group gates and require.entra wait for rosters."
       },
       {
+       "id": "entra_external_mfa",
+       "provider": "microsoft",
+       "enabled": true,
+       "description": "DBA as a Microsoft Entra External MFA provider (/entra-mfa, RS256 + x5c, MS12 §12.4); needs tenant admin registration and D32.",
+       "fallback": "Entra External MFA endpoints answer 503 provider_not_available."
+      },
+      {
        "id": "entra_flexible_fic",
        "provider": "microsoft",
        "enabled": false,
