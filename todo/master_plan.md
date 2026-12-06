@@ -663,6 +663,7 @@ Each has its own plan, written to be picked up cold; status in STATUS.md and sta
 | The `group` gate: approvals by members of a vendor group | [group_gate.md](group_gate.md) | B17 (VX7) |
 | Interactive documentation across the four sites | [interactive_docs.md](interactive_docs.md) | B18 |
 | Circle gates, minimum waits and delayed weakening for P2PMFA | [p2pmfa_circle.md](p2pmfa_circle.md) | B19 |
+| Fragment Kit Slice C: durable gates in the frame, circles and vault procedures | [fragment_kit_slice_c.md](fragment_kit_slice_c.md) | B20 |
 
 The repository layout is in [AGENTS.md](../AGENTS.md).
 

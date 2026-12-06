@@ -1,0 +1,55 @@
+# Fragment Kit Slice C: durable gates in the frame, circles and vault procedures
+
+Backlog **B20**. Requested 2026-12-06 by the Fragment Kit (its
+`todo/p2pmfa_notjustme_plan.md`, asks D-1…D-3; contract draft in its `docs/contracts.md`,
+"Services, Slice C"). **Nothing built.** Owner decisions on the kit side: N1–N5, accepted
+2026-12-06. Written to be picked up cold.
+
+## Why
+
+Kit apps (Pages Online first) call cronly, subetha and HashBin through the embeddable frame.
+When the user protects an account with a P2PMFA circle (B19) or a notjustme.us procedure, a
+paid request is held by a gate whose wait is 24 hours or more. Frame 1.2 waits the SDK's five
+minutes and then ends the request with `gate_timeout`; the app cannot pick it up again after a
+reload, and retrying makes a new gate request. The kit will keep only non-secret ids
+(gate request id, body digest, idempotency key) and re-supply the body on resume.
+
+## Deliverables
+
+### FK1 (kit ask D-1): frame release 1.4, durable gate requests
+
+- When a request becomes `gate_pending`, the frame answers the embedder with a `pending`
+  message instead of waiting: `{id, gate_request, not_before, expires_at, missing}`.
+  `gate_request` is the id `authorize` already returns; `missing` is bounded plain text
+  (≤ 200 characters, e.g. "2 of 3 approvals; earliest 2026-12-08 09:00 UTC").
+- New embedder messages: `gate_status({gate_request})`, `resume({gate_request, request})` and
+  `cancel_gate({gate_request})`. `resume` carries the same `request` shape as today; the frame
+  refuses it (`gate_mismatch`) unless method, URL and SHA-256 of the body equal what the gate
+  request recorded, and unless the gate now allows it. It reuses the original
+  `Idempotency-Key`. Cancel withdraws the gate request for its requester only.
+- The gate request is bound to the embedding origin and the credential that made it; another
+  origin's frame cannot see or resume it. Bounded number of open gate requests per origin.
+- Embedders asking for v1.2 or v1.3 behaviour keep the five-minute wait. No silent switch.
+- Spec section in `spec/frame.md`, conformance tests, published bytes and hashes as for 1.2.
+
+### FK2 (kit ask D-2): ship B19 and frame 1.3
+
+Merge and deploy the circle work already planned in `p2pmfa_circle.md` (C1–C4) and the frame
+1.3 capped `dba:circles:read` policy read (`codex/p2pmfa-frame-circle-policy`). The kit quotes
+a gated action's quorum and minimum wait from that read before the user's click.
+No new scope here; this row only records the kit's dependency.
+
+### FK3 (kit ask D-3): `webhook` gates for long waits, bound to the request
+
+For notjustme.us procedure-only secrets (kit decision N2): confirm, or add, that a `webhook`
+gate can stay pending for days (up to the gate's own expiry, not the SDK's five minutes) and
+that the webhook call carries the protected request's digest (method, audience URL, body
+hash) and the gate request id, so the vault can bind its procedure request to exactly that
+action. The vault answers allow/deny later; a missing answer at expiry denies.
+
+## Tests
+
+Frame conformance for `pending`, `gate_status`, `resume` (matching, mismatched body, wrong
+origin, not yet allowed, already used), `cancel_gate`, reload in between, and the per-origin
+bound; webhook gate pending across a long wait, late allow, deny, expiry. A joined test against
+the kit's browser contracts once the kit's C2 lands.
