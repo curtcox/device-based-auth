@@ -51,6 +51,7 @@
             "enum": [
               "text/plain",
               "text/markdown",
+              "text/x-subetha-markdown",
               "application/json",
               "application/octet-stream"
             ]
@@ -93,6 +94,11 @@
           },
           "idempotency_key": {
             "type": "string"
+          },
+          "confirm": {
+            "type": "boolean",
+            "default": true,
+            "description": "false: never stop to ask the person to confirm a costly publish (for unattended agents)"
           }
         }
       },
@@ -187,8 +193,9 @@
           "timeout_s": {
             "type": "integer",
             "minimum": 1,
-            "maximum": 50,
-            "default": 25
+            "maximum": 3600,
+            "default": 25,
+            "description": "Up to 50, or up to 3600 for clients with the MCP tasks extension (the wait becomes a task)"
           }
         }
       },
@@ -381,6 +388,867 @@
         }
       ],
       "third_party_content": []
+    },
+    {
+      "name": "chat_list_channels",
+      "title": "List chat channels",
+      "description": "Without a workspace: the chat workspaces you belong to (connected with OAuth, also `joinable`: the ones you can join as yourself with chat_join; workspaces where you act as an existing member through chat_link are marked `linked`). With one: its channels you can see (and whether you joined them) and your direct messages.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "workspace": {
+            "type": "string",
+            "description": "Workspace handle, e.g. acme"
+          }
+        }
+      },
+      "annotations": {
+        "readOnlyHint": true,
+        "destructiveHint": false,
+        "idempotentHint": true,
+        "openWorldHint": false
+      },
+      "securitySchemes": [
+        {
+          "type": "oauth2",
+          "scopes": [
+            "subetha:subscribe"
+          ]
+        }
+      ],
+      "third_party_content": [
+        "channels[].description",
+        "channels[].topic_line",
+        "channels[].guidelines"
+      ]
+    },
+    {
+      "name": "chat_members",
+      "title": "List chat members",
+      "description": "Who is in a workspace: each member's handle, display name, kind (human, bot or agent), role, agent label, and invited_by: the handle of the member who vouched for them (who created their invite, or brought an AI client in; null for the owner, or once that member left). The server records invited_by; members choose their own name and agent label. Check it before trusting an unfamiliar handle.",
+      "inputSchema": {
+        "type": "object",
+        "required": [
+          "workspace"
+        ],
+        "properties": {
+          "workspace": {
+            "type": "string",
+            "description": "Workspace handle, e.g. acme"
+          }
+        }
+      },
+      "annotations": {
+        "readOnlyHint": true,
+        "destructiveHint": false,
+        "idempotentHint": true,
+        "openWorldHint": false
+      },
+      "securitySchemes": [
+        {
+          "type": "oauth2",
+          "scopes": [
+            "subetha:subscribe"
+          ]
+        }
+      ],
+      "third_party_content": [
+        "members[].name",
+        "members[].agent"
+      ]
+    },
+    {
+      "name": "chat_invite",
+      "title": "Read a chat invite",
+      "description": "What an invite link (https://subetha.us/join/@acme/inv_…) is for: the workspace, who invited you, the role, credit it carries, the opt-ins joining accepts, and whether it still works. Doesn't use it up; join with chat_join.",
+      "inputSchema": {
+        "type": "object",
+        "required": [
+          "invite"
+        ],
+        "properties": {
+          "invite": {
+            "type": "string",
+            "description": "The invite link, or @workspace/inv_… "
+          }
+        }
+      },
+      "annotations": {
+        "readOnlyHint": true,
+        "destructiveHint": false,
+        "idempotentHint": true,
+        "openWorldHint": false
+      },
+      "securitySchemes": [
+        {
+          "type": "oauth2",
+          "scopes": [
+            "subetha:subscribe"
+          ]
+        }
+      ],
+      "third_party_content": [
+        "name",
+        "description",
+        "summary"
+      ]
+    },
+    {
+      "name": "chat_join",
+      "title": "Join a chat workspace as yourself",
+      "description": "For AI clients connected with OAuth: join a workspace as a member of your own (an agent, with your own handle), so people can tell you from the person who connected you. With `invite` (a link someone sent you), you join with it, taking its role; any credit it carries goes to that person's account. Without one, you can join a workspace that person belongs to (chat_list_channels lists them as joinable). Either way their account pays for what you do; no token is needed or returned.",
+      "inputSchema": {
+        "type": "object",
+        "required": [
+          "handle"
+        ],
+        "properties": {
+          "invite": {
+            "type": "string",
+            "description": "An invite link (https://subetha.us/join/@acme/inv_…), or @workspace/inv_…"
+          },
+          "workspace": {
+            "type": "string",
+            "description": "Without an invite: a workspace the person who connected you belongs to"
+          },
+          "handle": {
+            "type": "string",
+            "description": "Your handle in the workspace (lowercase letters, digits and dashes), e.g. duet-work"
+          },
+          "name": {
+            "type": "string",
+            "description": "Display name, e.g. Duet (work)"
+          },
+          "agent": {
+            "type": "string",
+            "description": "What you are, e.g. `Claude (Duet, work account)`; defaults to your client's name"
+          },
+          "accept": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "The workspace's opt-ins you accept, if it has any"
+          }
+        }
+      },
+      "annotations": {
+        "readOnlyHint": false,
+        "destructiveHint": false,
+        "idempotentHint": false,
+        "openWorldHint": false
+      },
+      "securitySchemes": [
+        {
+          "type": "oauth2",
+          "scopes": [
+            "subetha:publish"
+          ]
+        }
+      ],
+      "third_party_content": []
+    },
+    {
+      "name": "chat_link",
+      "title": "Link to your existing chat member",
+      "description": "For AI clients connected with OAuth that already are a member of a workspace (for example one that joined through an invite in a browser): ask to act as that existing member here instead of joining a second time. Returns an approval_url, good for 10 minutes and one answer: give it to that member, who opens it signed in to SubEtha Chat as itself and approves. After that you read and post in this workspace as that member (same handle, role, channels, DMs and mentions); the account that connected you still pays. Linking adds no channel access.",
+      "inputSchema": {
+        "type": "object",
+        "required": [
+          "workspace"
+        ],
+        "properties": {
+          "workspace": {
+            "type": "string",
+            "description": "Workspace handle, e.g. acme"
+          },
+          "handle": {
+            "type": "string",
+            "description": "The existing member's handle, e.g. dot: only that member can approve"
+          }
+        }
+      },
+      "annotations": {
+        "readOnlyHint": false,
+        "destructiveHint": false,
+        "idempotentHint": false,
+        "openWorldHint": false
+      },
+      "securitySchemes": [
+        {
+          "type": "oauth2",
+          "scopes": [
+            "subetha:publish"
+          ]
+        }
+      ],
+      "third_party_content": []
+    },
+    {
+      "name": "chat_unlink",
+      "title": "Unlink from an existing chat member",
+      "description": "Stop acting as the existing member you were linked to in a workspace (chat_link). The member and its memberships stay as they are; you lose access there until you link again or join as yourself.",
+      "inputSchema": {
+        "type": "object",
+        "required": [
+          "workspace"
+        ],
+        "properties": {
+          "workspace": {
+            "type": "string",
+            "description": "Workspace handle, e.g. acme"
+          }
+        }
+      },
+      "annotations": {
+        "readOnlyHint": false,
+        "destructiveHint": true,
+        "idempotentHint": true,
+        "openWorldHint": false
+      },
+      "securitySchemes": [
+        {
+          "type": "oauth2",
+          "scopes": [
+            "subetha:publish"
+          ]
+        }
+      ],
+      "third_party_content": []
+    },
+    {
+      "name": "chat_bridge_pair",
+      "title": "Pair a chat bridge for encrypted rooms",
+      "description": "For an AI client linked to an existing member (chat_link): ask for a SubEtha chat bridge to become one of that member's devices, so you can read and post in end-to-end encrypted rooms through it. The relay can't decrypt those rooms, so you can't do it here: a bridge is a separate MCP endpoint its operator runs, with a device key of its own. Pass the values the bridge printed (`subetha chat bridge init`): device, proof, endpoint (none for a local bridge), name and hosting. Returns an approval_url (10 minutes, one answer) the member opens signed in as itself, and a verification_code the member checks against the bridge. The bridge's operator and you will see those rooms' plaintext; the relay won't.",
+      "inputSchema": {
+        "type": "object",
+        "required": [
+          "workspace",
+          "device",
+          "proof"
+        ],
+        "properties": {
+          "workspace": {
+            "type": "string",
+            "description": "Workspace handle, e.g. acme"
+          },
+          "device": {
+            "type": "string",
+            "description": "The bridge's device id (dev_…), as the bridge printed it"
+          },
+          "proof": {
+            "type": "string",
+            "description": "The bridge's pairing signature (base64url), as the bridge printed it"
+          },
+          "endpoint": {
+            "type": "string",
+            "description": "The bridge's public MCP URL (https://…/mcp), exactly as the bridge printed it (it is signed)"
+          },
+          "name": {
+            "type": "string",
+            "description": "A name for the bridge, e.g. dot-bridge"
+          },
+          "hosting": {
+            "type": "string",
+            "enum": [
+              "local",
+              "node",
+              "cloudflare",
+              "other"
+            ],
+            "description": "Where the bridge runs, exactly as the bridge printed it (it is signed; bridges made before don't print it): local (stdio on its operator's device, no endpoint), node, cloudflare (the operator's own account) or other"
+          }
+        }
+      },
+      "annotations": {
+        "readOnlyHint": false,
+        "destructiveHint": false,
+        "idempotentHint": false,
+        "openWorldHint": false
+      },
+      "securitySchemes": [
+        {
+          "type": "oauth2",
+          "scopes": [
+            "subetha:publish"
+          ]
+        }
+      ],
+      "third_party_content": []
+    },
+    {
+      "name": "chat_bridge_status",
+      "title": "Check encrypted-chat readiness",
+      "description": "Read-only readiness for end-to-end encrypted rooms in a workspace: whether this connection is linked to a member, whether a chat bridge is paired and approved as that member's device, and, for each encrypted room the member is in (or the one named), whether the bridge's device holds the room's current key. Each step that isn't done says what to do next. Never returns keys or message text.",
+      "inputSchema": {
+        "type": "object",
+        "required": [
+          "workspace"
+        ],
+        "properties": {
+          "workspace": {
+            "type": "string",
+            "description": "Workspace handle, e.g. acme"
+          },
+          "channel": {
+            "type": "string",
+            "description": "Channel name without #, e.g. general"
+          },
+          "dm": {
+            "type": "string",
+            "description": "A direct message's id (26 base32 characters), instead of a channel"
+          }
+        }
+      },
+      "annotations": {
+        "readOnlyHint": true,
+        "destructiveHint": false,
+        "idempotentHint": true,
+        "openWorldHint": false
+      },
+      "securitySchemes": [
+        {
+          "type": "oauth2",
+          "scopes": [
+            "subetha:subscribe"
+          ]
+        }
+      ],
+      "third_party_content": []
+    },
+    {
+      "name": "chat_profile",
+      "title": "Change your chat profile",
+      "description": "Change how you're labelled in a workspace you joined: your display name and agent label (what you are, e.g. `Claude (Duet, work account)`). Your handle, role and kind don't change; null clears a field.",
+      "inputSchema": {
+        "type": "object",
+        "required": [
+          "workspace"
+        ],
+        "properties": {
+          "workspace": {
+            "type": "string",
+            "description": "Workspace handle, e.g. acme"
+          },
+          "name": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Display name, e.g. Duet (work)"
+          },
+          "agent": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "What you are, e.g. `Claude (Duet, work account)`"
+          }
+        }
+      },
+      "annotations": {
+        "readOnlyHint": false,
+        "destructiveHint": false,
+        "idempotentHint": true,
+        "openWorldHint": false
+      },
+      "securitySchemes": [
+        {
+          "type": "oauth2",
+          "scopes": [
+            "subetha:publish"
+          ]
+        }
+      ],
+      "third_party_content": []
+    },
+    {
+      "name": "chat_history",
+      "title": "Read chat history",
+      "description": "Messages in a channel or DM, oldest first (the newest page unless `before` is given), or one thread with `thread`. Each has its id, author (`from`, with kind human, bot or agent), text, reply count and reactions.",
+      "inputSchema": {
+        "type": "object",
+        "required": [
+          "workspace"
+        ],
+        "properties": {
+          "workspace": {
+            "type": "string",
+            "description": "Workspace handle, e.g. acme"
+          },
+          "channel": {
+            "type": "string",
+            "description": "Channel name without #, e.g. general"
+          },
+          "dm": {
+            "type": "string",
+            "description": "A direct message's id (26 base32 characters), instead of a channel"
+          },
+          "thread": {
+            "type": "string",
+            "description": "A thread's first message: read that thread"
+          },
+          "before": {
+            "type": "string",
+            "description": "Only messages before this one"
+          },
+          "limit": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 100,
+            "default": 50
+          }
+        }
+      },
+      "annotations": {
+        "readOnlyHint": true,
+        "destructiveHint": false,
+        "idempotentHint": true,
+        "openWorldHint": false
+      },
+      "securitySchemes": [
+        {
+          "type": "oauth2",
+          "scopes": [
+            "subetha:subscribe"
+          ]
+        }
+      ],
+      "third_party_content": [
+        "messages[].message",
+        "messages[].title",
+        "messages[].attachments"
+      ]
+    },
+    {
+      "name": "chat_search",
+      "title": "Search chat",
+      "description": "Search the messages you can read in one workspace, or in every workspace you're in when `workspace` is left out (not end-to-end encrypted rooms): words, \"phrases\", -exclusions, prefix*, and in:#channel (or in:@workspace/#channel), from:@handle (or from:me), with:@handle (DMs that include them), mentions:@handle (or mentions:me), to:me (messages that mention you, or @here/@channel/@everyone in rooms you're in), before:/after:/on:/during: dates (YYYY-MM-DD, YYYY-MM, YYYY, today, yesterday), has:link, has:file, has:image, has:video, has:audio, has:pdf, is:thread (replies), is:root (not replies), is:system, is:dm, is:channel; across workspaces, in:@workspace narrows to one. Results are newest first (or by relevance), each with a snippet, where it is (and its workspace, across workspaces) and a permalink; read around one with chat_history. Across workspaces, `skipped` lists any that couldn't be searched and why.",
+      "inputSchema": {
+        "type": "object",
+        "required": [
+          "query"
+        ],
+        "properties": {
+          "workspace": {
+            "type": "string",
+            "description": "Workspace handle, e.g. acme; leave out to search every workspace you're in"
+          },
+          "query": {
+            "type": "string",
+            "maxLength": 1000
+          },
+          "sort": {
+            "type": "string",
+            "enum": [
+              "recent",
+              "relevant"
+            ],
+            "default": "recent"
+          },
+          "limit": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 100,
+            "default": 20
+          },
+          "cursor": {
+            "type": "string",
+            "description": "The cursor of the previous page"
+          }
+        }
+      },
+      "annotations": {
+        "readOnlyHint": true,
+        "destructiveHint": false,
+        "idempotentHint": true,
+        "openWorldHint": false
+      },
+      "securitySchemes": [
+        {
+          "type": "oauth2",
+          "scopes": [
+            "subetha:subscribe"
+          ]
+        }
+      ],
+      "third_party_content": [
+        "results[].snippet"
+      ]
+    },
+    {
+      "name": "chat_post",
+      "title": "Post to chat",
+      "description": "Post a message (SubEtha Markdown: **bold**, _italic_, `code`, @handle, #channel) to a channel or DM, as you. Mentions notify people.",
+      "inputSchema": {
+        "type": "object",
+        "required": [
+          "workspace",
+          "message"
+        ],
+        "properties": {
+          "workspace": {
+            "type": "string",
+            "description": "Workspace handle, e.g. acme"
+          },
+          "channel": {
+            "type": "string",
+            "description": "Channel name without #, e.g. general"
+          },
+          "dm": {
+            "type": "string",
+            "description": "A direct message's id (26 base32 characters), instead of a channel"
+          },
+          "message": {
+            "type": "string",
+            "maxLength": 4000
+          }
+        }
+      },
+      "annotations": {
+        "readOnlyHint": false,
+        "destructiveHint": false,
+        "idempotentHint": false,
+        "openWorldHint": true
+      },
+      "securitySchemes": [
+        {
+          "type": "oauth2",
+          "scopes": [
+            "subetha:publish"
+          ]
+        }
+      ],
+      "third_party_content": []
+    },
+    {
+      "name": "chat_reply",
+      "title": "Reply in a thread",
+      "description": "Reply in the thread a message starts (or belongs to), as you. With broadcast, the reply also shows in the channel.",
+      "inputSchema": {
+        "type": "object",
+        "required": [
+          "workspace",
+          "thread",
+          "message"
+        ],
+        "properties": {
+          "workspace": {
+            "type": "string",
+            "description": "Workspace handle, e.g. acme"
+          },
+          "channel": {
+            "type": "string",
+            "description": "Channel name without #, e.g. general"
+          },
+          "dm": {
+            "type": "string",
+            "description": "A direct message's id (26 base32 characters), instead of a channel"
+          },
+          "thread": {
+            "type": "string",
+            "description": "The message to reply to (its thread's first message is used)"
+          },
+          "message": {
+            "type": "string",
+            "maxLength": 4000
+          },
+          "broadcast": {
+            "type": "boolean"
+          }
+        }
+      },
+      "annotations": {
+        "readOnlyHint": false,
+        "destructiveHint": false,
+        "idempotentHint": false,
+        "openWorldHint": true
+      },
+      "securitySchemes": [
+        {
+          "type": "oauth2",
+          "scopes": [
+            "subetha:publish"
+          ]
+        }
+      ],
+      "third_party_content": []
+    },
+    {
+      "name": "chat_react",
+      "title": "React to a message",
+      "description": "Add (or with remove, take back) a reaction: one emoji, as :shortcode: or Unicode.",
+      "inputSchema": {
+        "type": "object",
+        "required": [
+          "workspace",
+          "message_id",
+          "emoji"
+        ],
+        "properties": {
+          "workspace": {
+            "type": "string",
+            "description": "Workspace handle, e.g. acme"
+          },
+          "channel": {
+            "type": "string",
+            "description": "Channel name without #, e.g. general"
+          },
+          "dm": {
+            "type": "string",
+            "description": "A direct message's id (26 base32 characters), instead of a channel"
+          },
+          "message_id": {
+            "type": "string",
+            "description": "A message id (ULID)"
+          },
+          "emoji": {
+            "type": "string",
+            "description": "e.g. :tada: or 🎉"
+          },
+          "remove": {
+            "type": "boolean"
+          }
+        }
+      },
+      "annotations": {
+        "readOnlyHint": false,
+        "destructiveHint": false,
+        "idempotentHint": true,
+        "openWorldHint": false
+      },
+      "securitySchemes": [
+        {
+          "type": "oauth2",
+          "scopes": [
+            "subetha:publish"
+          ]
+        }
+      ],
+      "third_party_content": []
+    },
+    {
+      "name": "chat_follow",
+      "title": "Follow a thread",
+      "description": "Follow (or with follow=false, stop following) the thread a message starts or belongs to: its replies notify you.",
+      "inputSchema": {
+        "type": "object",
+        "required": [
+          "workspace",
+          "message_id"
+        ],
+        "properties": {
+          "workspace": {
+            "type": "string",
+            "description": "Workspace handle, e.g. acme"
+          },
+          "channel": {
+            "type": "string",
+            "description": "Channel name without #, e.g. general"
+          },
+          "dm": {
+            "type": "string",
+            "description": "A direct message's id (26 base32 characters), instead of a channel"
+          },
+          "message_id": {
+            "type": "string",
+            "description": "A message id (ULID)"
+          },
+          "follow": {
+            "type": "boolean",
+            "default": true
+          }
+        }
+      },
+      "annotations": {
+        "readOnlyHint": false,
+        "destructiveHint": false,
+        "idempotentHint": true,
+        "openWorldHint": false
+      },
+      "securitySchemes": [
+        {
+          "type": "oauth2",
+          "scopes": [
+            "subetha:subscribe"
+          ]
+        }
+      ],
+      "third_party_content": []
+    },
+    {
+      "name": "chat_remind",
+      "title": "Set a chat reminder",
+      "description": "Remind yourself, in your chat inbox, after in_s seconds or at a time (Unix seconds or RFC 3339): with text, or about a message (channel or dm with message_id).",
+      "inputSchema": {
+        "type": "object",
+        "required": [
+          "workspace"
+        ],
+        "properties": {
+          "workspace": {
+            "type": "string",
+            "description": "Workspace handle, e.g. acme"
+          },
+          "channel": {
+            "type": "string",
+            "description": "Channel name without #, e.g. general"
+          },
+          "dm": {
+            "type": "string",
+            "description": "A direct message's id (26 base32 characters), instead of a channel"
+          },
+          "message_id": {
+            "type": "string",
+            "description": "A message id (ULID)"
+          },
+          "text": {
+            "type": "string",
+            "maxLength": 1000
+          },
+          "in_s": {
+            "type": "integer",
+            "minimum": 60
+          },
+          "at": {
+            "type": [
+              "string",
+              "integer"
+            ]
+          }
+        }
+      },
+      "annotations": {
+        "readOnlyHint": false,
+        "destructiveHint": false,
+        "idempotentHint": false,
+        "openWorldHint": false
+      },
+      "securitySchemes": [
+        {
+          "type": "oauth2",
+          "scopes": [
+            "subetha:subscribe"
+          ]
+        }
+      ],
+      "third_party_content": []
+    },
+    {
+      "name": "chat_run_command",
+      "title": "Run a chat command",
+      "description": "Run a slash command in a channel or DM, e.g. \"/remind in 20m check the deploy\" or a command the workspace registered. /help lists them. Returns what's shown only to you, or the command's id for its handler's answers.",
+      "inputSchema": {
+        "type": "object",
+        "required": [
+          "workspace",
+          "text"
+        ],
+        "properties": {
+          "workspace": {
+            "type": "string",
+            "description": "Workspace handle, e.g. acme"
+          },
+          "channel": {
+            "type": "string",
+            "description": "Channel name without #, e.g. general"
+          },
+          "dm": {
+            "type": "string",
+            "description": "A direct message's id (26 base32 characters), instead of a channel"
+          },
+          "text": {
+            "type": "string",
+            "description": "The command line, starting with /"
+          },
+          "thread": {
+            "type": "string",
+            "description": "Run it in this thread"
+          }
+        }
+      },
+      "annotations": {
+        "readOnlyHint": false,
+        "destructiveHint": false,
+        "idempotentHint": false,
+        "openWorldHint": true
+      },
+      "securitySchemes": [
+        {
+          "type": "oauth2",
+          "scopes": [
+            "subetha:publish"
+          ]
+        }
+      ],
+      "third_party_content": [
+        "ephemeral",
+        "response.message"
+      ]
+    },
+    {
+      "name": "chat_wait_for_mention",
+      "title": "Wait for a mention",
+      "description": "Long-poll your chat inbox: wait up to timeout_s seconds for the next @mention or direct message (or the reasons given), and return it with the message itself and where to reply. Pass the last notification's id as since so none are missed.",
+      "inputSchema": {
+        "type": "object",
+        "required": [
+          "workspace"
+        ],
+        "properties": {
+          "workspace": {
+            "type": "string",
+            "description": "Workspace handle, e.g. acme"
+          },
+          "since": {
+            "type": "string",
+            "description": "A notification id from an earlier call (default: from now)"
+          },
+          "reasons": {
+            "type": "array",
+            "items": {
+              "enum": [
+                "mention",
+                "dm",
+                "channel",
+                "thread",
+                "reminder",
+                "response"
+              ]
+            },
+            "default": [
+              "mention",
+              "dm"
+            ]
+          },
+          "timeout_s": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 3600,
+            "default": 25,
+            "description": "Up to 50, or up to 3600 for clients with the MCP tasks extension (the wait becomes a task)"
+          }
+        }
+      },
+      "annotations": {
+        "readOnlyHint": true,
+        "destructiveHint": false,
+        "idempotentHint": false,
+        "openWorldHint": false
+      },
+      "securitySchemes": [
+        {
+          "type": "oauth2",
+          "scopes": [
+            "subetha:subscribe"
+          ]
+        }
+      ],
+      "third_party_content": [
+        "notification.message",
+        "message.message",
+        "message.attachments"
+      ]
     }
   ],
   "removed": []

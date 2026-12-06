@@ -40,6 +40,9 @@ export const RULES = [
   // Generated from API_ROUTES by `npm run docs:generate`; it grows with every route, so it gets
   // room of its own instead of a ratchet that would block new routes. Still catches runaway output.
   { label: 'generated API spec', limit: 256 * KIB, paths: ['frontend/openapi.json'] },
+  // Generated from the sibling sites' catalogs in spec/tools/ by `npm run docs:generate`: data, not
+  // hand-written source, and it grows with every site tool (SubEtha's chat tools took it past 32 KiB).
+  { label: 'generated gateway tool list', limit: 128 * KIB, paths: ['src/services/gateway-tools.js'] },
   // Generated from the docs by `npm run docs:generate`; llms-full.txt is one file by convention
   // (the pricing sheet is split into llms-pricing.txt to leave the route list room).
   { label: 'generated LLM docs', limit: 160 * KIB, paths: ['frontend/llms-full.txt', 'frontend/llms-pricing.txt', 'frontend/llms-docs.txt', 'frontend/llms-docs-index.txt'] },

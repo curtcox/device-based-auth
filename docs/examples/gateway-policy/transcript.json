@@ -81,7 +81,25 @@
       "subetha_ask": "always_allow",
       "subetha_list_topics": "always_allow",
       "subetha_create_topic": "always_ask",
-      "subetha_estimate_cost": "always_allow"
+      "subetha_estimate_cost": "always_allow",
+      "subetha_chat_list_channels": "always_allow",
+      "subetha_chat_members": "always_allow",
+      "subetha_chat_invite": "always_allow",
+      "subetha_chat_join": "auto",
+      "subetha_chat_link": "auto",
+      "subetha_chat_unlink": "always_ask",
+      "subetha_chat_bridge_pair": "auto",
+      "subetha_chat_bridge_status": "always_allow",
+      "subetha_chat_profile": "auto",
+      "subetha_chat_history": "always_allow",
+      "subetha_chat_search": "always_allow",
+      "subetha_chat_post": "auto",
+      "subetha_chat_reply": "auto",
+      "subetha_chat_react": "auto",
+      "subetha_chat_follow": "auto",
+      "subetha_chat_remind": "auto",
+      "subetha_chat_run_command": "auto",
+      "subetha_chat_wait_for_mention": "always_allow"
      }
     }
    }
@@ -119,7 +137,14 @@
         "subetha_wait_for_message",
         "subetha_ask",
         "subetha_list_topics",
-        "subetha_estimate_cost"
+        "subetha_estimate_cost",
+        "subetha_chat_list_channels",
+        "subetha_chat_members",
+        "subetha_chat_invite",
+        "subetha_chat_bridge_status",
+        "subetha_chat_history",
+        "subetha_chat_search",
+        "subetha_chat_wait_for_mention"
        ]
       }
      }
@@ -158,10 +183,27 @@
       "subetha_ask",
       "subetha_list_topics",
       "subetha_estimate_cost",
+      "subetha_chat_list_channels",
+      "subetha_chat_members",
+      "subetha_chat_invite",
+      "subetha_chat_bridge_status",
+      "subetha_chat_history",
+      "subetha_chat_search",
+      "subetha_chat_wait_for_mention",
       "hashbin_publish",
       "cronly_prose_to_cron",
       "cronly_run_job",
-      "subetha_publish"
+      "subetha_publish",
+      "subetha_chat_join",
+      "subetha_chat_link",
+      "subetha_chat_bridge_pair",
+      "subetha_chat_profile",
+      "subetha_chat_post",
+      "subetha_chat_reply",
+      "subetha_chat_react",
+      "subetha_chat_follow",
+      "subetha_chat_remind",
+      "subetha_chat_run_command"
      ],
      "note": "Destructive tools are left out; add them to enabled_tools to allow them."
     }
@@ -199,10 +241,27 @@
       "subetha_ask",
       "subetha_list_topics",
       "subetha_estimate_cost",
+      "subetha_chat_list_channels",
+      "subetha_chat_members",
+      "subetha_chat_invite",
+      "subetha_chat_bridge_status",
+      "subetha_chat_history",
+      "subetha_chat_search",
+      "subetha_chat_wait_for_mention",
       "hashbin_publish",
       "cronly_prose_to_cron",
       "cronly_run_job",
-      "subetha_publish"
+      "subetha_publish",
+      "subetha_chat_join",
+      "subetha_chat_link",
+      "subetha_chat_bridge_pair",
+      "subetha_chat_profile",
+      "subetha_chat_post",
+      "subetha_chat_reply",
+      "subetha_chat_react",
+      "subetha_chat_follow",
+      "subetha_chat_remind",
+      "subetha_chat_run_command"
      ],
      "require_approval": {
       "never": [
@@ -224,17 +283,35 @@
        "subetha_wait_for_message",
        "subetha_ask",
        "subetha_list_topics",
-       "subetha_estimate_cost"
+       "subetha_estimate_cost",
+       "subetha_chat_list_channels",
+       "subetha_chat_members",
+       "subetha_chat_invite",
+       "subetha_chat_bridge_status",
+       "subetha_chat_history",
+       "subetha_chat_search",
+       "subetha_chat_wait_for_mention"
       ],
       "always": [
        "hashbin_publish",
        "cronly_prose_to_cron",
        "cronly_run_job",
        "subetha_publish",
+       "subetha_chat_join",
+       "subetha_chat_link",
+       "subetha_chat_bridge_pair",
+       "subetha_chat_profile",
+       "subetha_chat_post",
+       "subetha_chat_reply",
+       "subetha_chat_react",
+       "subetha_chat_follow",
+       "subetha_chat_remind",
+       "subetha_chat_run_command",
        "hashbin_set_alias",
        "hashbin_delete_content",
        "cronly_apply_change",
-       "subetha_create_topic"
+       "subetha_create_topic",
+       "subetha_chat_unlink"
       ]
      }
     }
@@ -271,19 +348,37 @@
       "subetha_wait_for_message",
       "subetha_ask",
       "subetha_list_topics",
-      "subetha_estimate_cost"
+      "subetha_estimate_cost",
+      "subetha_chat_list_channels",
+      "subetha_chat_members",
+      "subetha_chat_invite",
+      "subetha_chat_bridge_status",
+      "subetha_chat_history",
+      "subetha_chat_search",
+      "subetha_chat_wait_for_mention"
      ],
      "write_tools": [
       "hashbin_publish",
       "cronly_prose_to_cron",
       "cronly_run_job",
-      "subetha_publish"
+      "subetha_publish",
+      "subetha_chat_join",
+      "subetha_chat_link",
+      "subetha_chat_bridge_pair",
+      "subetha_chat_profile",
+      "subetha_chat_post",
+      "subetha_chat_reply",
+      "subetha_chat_react",
+      "subetha_chat_follow",
+      "subetha_chat_remind",
+      "subetha_chat_run_command"
      ],
      "destructive_tools": [
       "hashbin_set_alias",
       "hashbin_delete_content",
       "cronly_apply_change",
-      "subetha_create_topic"
+      "subetha_create_topic",
+      "subetha_chat_unlink"
      ],
      "note": "Pass tool_filter to McpToolset for read-only agents; add write_tools explicitly when needed."
     }
@@ -292,7 +387,7 @@
  ],
  "output": [
   "01-managed-agents.http: 200",
-  "[table] [{\"permission\":\"always_allow\",\"tools\":19,\"examples\":\"explain_setup, quote_plan, joined_balances, hashbin_balance\"},{\"permission\":\"auto\",\"tools\":4,\"examples\":\"hashbin_publish, cronly_prose_to_cron, cronly_run_job, subetha_publish\"},{\"permission\":\"always_ask\",\"tools\":4,\"examples\":\"hashbin_set_alias, hashbin_delete_content, cronly_apply_change, subetha_create_topic\"}]",
+  "[table] [{\"permission\":\"always_allow\",\"tools\":26,\"examples\":\"explain_setup, quote_plan, joined_balances, hashbin_balance\"},{\"permission\":\"auto\",\"tools\":14,\"examples\":\"hashbin_publish, cronly_prose_to_cron, cronly_run_job, subetha_publish\"},{\"permission\":\"always_ask\",\"tools\":5,\"examples\":\"hashbin_set_alias, hashbin_delete_content, cronly_apply_change, subetha_create_topic\"}]",
   "always_ask covers tools that change or delete something; auto tools cost money, so the gateway quotes them before they run.",
   "[table] [{\"host\":\"responses\",\"fields\":\"require_approval\",\"note\":\"\"},{\"host\":\"codex\",\"fields\":\"enabled_tools, note\",\"note\":\"Destructive tools are left out; add them to enabled_tools to allow them.\"},{\"host\":\"foundry\",\"fields\":\"allowed_tools, require_approval\",\"note\":\"\"},{\"host\":\"adk\",\"fields\":\"tool_filter, write_tools, destructive_tools, note\",\"note\":\"Pass tool_filter to McpToolset for read-only agents; add write_tools explicitly when needed.\"}]",
   "Codex, Foundry and ADK leave destructive tools out unless you add them yourself."

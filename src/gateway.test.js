@@ -133,8 +133,8 @@ describe('gateway connector (VX8)', () => {
 
   it('quote_plan dry-runs only tools whose catalog says so, totals the plan and charges one gateway call per ask', async () => {
     const runJob = GATEWAY_SITE_TOOLS.find(t => t.site === 'cronly.org' && !t.annotations.readOnlyHint);
-    // The sites' catalogs mark the tools that answer the J8 meta; cronly's join once it deploys.
-    expect(GATEWAY_SITE_TOOLS.filter(t => t.dry_run).map(t => t.name).sort()).toEqual(['hashbin_publish', 'subetha_publish']);
+    // The sites' catalogs mark the tools that answer the J8 meta.
+    expect(GATEWAY_SITE_TOOLS.filter(t => t.dry_run).map(t => t.name).sort()).toEqual(['cronly_prose_to_cron', 'cronly_run_job', 'hashbin_publish', 'subetha_publish']);
       const tokens = await connect('hashbin:content:write hashbin:balance:read');
       siteAnswer = body => Response.json({ jsonrpc: '2.0', id: body.id, result: { content: [{ type: 'text', text: 'quote' }], structuredContent: { dry_run: true, operation: 'publish', price_microdollars: 10_000, balance_microdollars: 15_000 }, isError: false } });
       const before = (await call(env, 'GET', '/api/v1/account', { auth: 'alice' })).body.balance_microdollars;
