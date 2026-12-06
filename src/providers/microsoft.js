@@ -17,13 +17,16 @@ export default {
       'teams:send': { permission: 'ChannelMessage.Send', resources: ['channel', 'chat'] },
       'teams:notify': { permission: 'TeamsActivity.Send', resources: ['user', 'team'] },
       'directory:read': { permission: 'GroupMember.Read.All', resources: ['group'] },
-      'excel:write': { permission: 'Files.ReadWrite', resources: ['drive'] }
+      'excel:write': { permission: 'Files.ReadWrite', resources: ['drive'] },
+      'copilot:connections': { permission: 'ExternalConnection.ReadWrite.OwnedBy', resources: ['connection'] },
+      'copilot:items': { permission: 'ExternalItem.ReadWrite.OwnedBy', resources: ['connection'] }
     },
     resources: {
       mailbox: ['mailbox:me', 'mailbox:{email}'], calendar: ['calendar:me'],
       drive: ['drive:{id}', 'drive:{id}/path:{glob}', 'drive:{id}/item:{item}/table:{name}'], site: ['site:{id}'],
       list: ['list:{site}/{id}'], plan: ['plan:{id}'], todo: ['todo:me'],
-      channel: ['channel:{team}/{id}'], chat: ['chat:{id}'], user: ['user:{id}'], team: ['team:{id}'], group: ['group:{id}']
+      channel: ['channel:{team}/{id}'], chat: ['chat:{id}'], user: ['user:{id}'], team: ['team:{id}'], group: ['group:{id}'],
+      connection: ['connection:{id}']
     },
     narrowable: ['mailbox', 'calendar', 'todo'],
     hosts: ['graph.microsoft.com']

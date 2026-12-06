@@ -72,7 +72,7 @@ operator app's API registration), `entra_directory` (Entra group sync on MS2 lin
 | MS4 | Built: Graph change-notification routes (`/api/v1/microsoft/routes`) with lifecycle, renewal and delta catch-up; `event_grid` destination; subetha `azure` ingest | Live checks, including a real Event Grid partner topic |
 | MS5 | Built: cronly `microsoft` actions; subetha `as_me` Outlook mail | Live check |
 | MS6 | Partly: subetha Teams `webhook` (Workflows) mode and `as_me` channel posts | Teams app, activity feed and bot spike (§11.2); store listing (D32) |
-| MS7 | Partly: confidential and registered clients, Entra SSO exchange, Microsoft 365 app package (declarative agent with all five shared skills, validated locally) | Authenticated package validation, Agent 365 and Agent Store listing (D32); Copilot connector for hashbin (§10.4) |
+| MS7 | Mostly: confidential and registered clients, Entra SSO exchange, Microsoft 365 app package (declarative agent with all five shared skills, validated locally), Copilot connector Graph actions (`ms:copilot:connections`/`ms:copilot:items` + `src/providers/platform/copilot-connector.js` Entra ACL builders, §10.4) | Authenticated package validation, Agent 365 and Agent Store listing (D32); hashbin publish-hook wiring |
 | MS8 | Built: Power Platform MCP connectors for the gateway, DBA and each site | Certification (D32); live flow |
 | MS9 | Not started: Office add-in, SPFx web parts (§14) | All |
 | MS10 | Built: Entra workload trust policies (behind `entra_workloads`), `dba workload token --source azure`, Foundry agent recipe | Live check |

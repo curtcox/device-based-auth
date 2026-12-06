@@ -80,7 +80,7 @@ export default {
   allowedHosts: ALLOWED_HOSTS,
   userAgent: MS_USER_AGENT,
   accountKinds: Object.freeze({
-    work: { label: 'Work or school (Microsoft 365)', features: ['mail', 'calendar', 'files', 'lists', 'teams', 'tasks', 'directory', 'excel'] },
+    work: { label: 'Work or school (Microsoft 365)', features: ['mail', 'calendar', 'files', 'lists', 'teams', 'tasks', 'directory', 'excel', 'copilot'] },
     personal: { label: 'Personal Microsoft account', features: ['mail', 'calendar', 'files', 'tasks', 'excel'] }
   }),
 
@@ -239,6 +239,17 @@ export default {
       const [, groupId] = /^groups\/([^/]+)/.exec(clean);
       action = 'ms:directory:read';
       resources.push(`group:${groupId}`);
+    } else if (clean === 'external/connections' && (isRead || m === 'POST')) {
+      action = 'ms:copilot:connections';
+      resources.push('connection:collection');
+    } else if (/^external\/connections\/([A-Za-z0-9]{3,32})\/items\/([^/]+)$/.test(clean) && (isRead || m === 'PUT' || m === 'PATCH' || m === 'DELETE')) {
+      const [, connId] = /^external\/connections\/([A-Za-z0-9]{3,32})\/items\//.exec(clean);
+      action = 'ms:copilot:items';
+      resources.push(`connection:${connId}`);
+    } else if (/^external\/connections\/([A-Za-z0-9]{3,32})(?:\/(?:schema|operations\/[^/]+))?$/.test(clean) && (isRead || m === 'POST' || m === 'PATCH' || m === 'DELETE')) {
+      const [, connId] = /^external\/connections\/([A-Za-z0-9]{3,32})/.exec(clean);
+      action = 'ms:copilot:connections';
+      resources.push(`connection:${connId}`);
     } else {
       assert(false, 'microsoft_path_not_allowed', `Proxying ${m} /v1.0/${clean} is not supported`, 403);
     }

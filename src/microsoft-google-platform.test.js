@@ -127,6 +127,32 @@ describe('VX3 Microsoft Graph operator app (B15 MS1, B17 VX3)', () => {
     expect(del.status).toBe(200);
     expect(del.body.deleted).toBe(true);
   });
+
+  it('enforces Copilot connector scopes and connection grants on the Graph proxy (MS7 §10.4)', async () => {
+    graph.addCode('ms_code_copilot', {
+      scopes: ['ExternalConnection.ReadWrite.OwnedBy', 'ExternalItem.ReadWrite.OwnedBy']
+    });
+    const connected = await call(env, 'POST', '/api/v1/microsoft/installations', { auth: 'alice', body: { code: 'ms_code_copilot' } });
+    expect(connected.status, JSON.stringify(connected.body)).toBe(200);
+
+    const indexer = await enrollFor('graph.microsoft.com', [
+      { actions: ['ms:copilot:connections', 'ms:copilot:items'], resources: ['connection:hashbinDocs01'] }
+    ]);
+    const okItem = '/api/v1/microsoft/proxy/external/connections/hashbinDocs01/items/ops-runbook';
+    const rOk = await call(env, 'PUT', okItem, {
+      headers: await indexer.device.headers('PUT', okItem, indexer.credential),
+      body: { id: 'ops-runbook', acl: [{ type: 'everyone', value: 'everyone', accessType: 'grant' }], content: { type: 'text', value: 'hi' } }
+    });
+    expect(rOk.status, JSON.stringify(rOk.body)).toBe(200);
+
+    // Another connection id is denied by the grant
+    const wrongConn = '/api/v1/microsoft/proxy/external/connections/otherConn/items/ops-runbook';
+    const rDeny = await call(env, 'PUT', wrongConn, {
+      headers: await indexer.device.headers('PUT', wrongConn, indexer.credential),
+      body: { id: 'ops-runbook' }
+    });
+    expect(rDeny.status).toBe(403);
+  });
 });
 
 describe('VX3 Google Workspace operator client (B16 GO1, B17 VX3)', () => {
