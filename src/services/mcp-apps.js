@@ -17,8 +17,15 @@ export const MCP_APP_CSP = Object.freeze({ connectDomains: [], resourceDomains: 
 export const BALANCE_CARD_URI = 'ui://devicebasedauth.org/balance-card';
 export const QUOTE_CARD_URI = 'ui://devicebasedauth.org/quote-card';
 export const APPROVAL_STATUS_URI = 'ui://devicebasedauth.org/approval-status';
+export const CRONLY_TIMELINE_URI = 'ui://devicebasedauth.org/cronly-timeline';
+export const HASHBIN_PREVIEW_URI = 'ui://devicebasedauth.org/hashbin-preview';
 
-export const GATEWAY_APP_URIS = Object.freeze([BALANCE_CARD_URI, QUOTE_CARD_URI]);
+export const GATEWAY_APP_URIS = Object.freeze([
+  BALANCE_CARD_URI,
+  QUOTE_CARD_URI,
+  CRONLY_TIMELINE_URI,
+  HASHBIN_PREVIEW_URI
+]);
 export const DBA_APP_URIS = Object.freeze([BALANCE_CARD_URI, QUOTE_CARD_URI, APPROVAL_STATUS_URI]);
 
 const BASE_CSS = [
@@ -132,6 +139,60 @@ const APPROVAL_SCRIPT = `initBridge(data=>{
   root.appendChild(tbl);
 });`;
 
+const CRONLY_TIMELINE_SCRIPT = `initBridge(data=>{
+  const root=$("root"); root.textContent=""; root.className="";
+  if(!data){root.textContent="No schedule or run data.";return;}
+  const rows=Array.isArray(data.runs)?data.runs:Array.isArray(data.upcoming)?data.upcoming:Array.isArray(data.jobs)?data.jobs:data.id?[data]:[];
+  if(!rows.length){root.textContent="No Cronly runs or jobs returned.";return;}
+  const tbl=el("table"); const hd=el("tr");
+  for(const h of ["Job / Run","When","Status"])hd.appendChild(el("th","",h));
+  tbl.appendChild(hd);
+  for(const r of rows.slice(0,50)){
+    const tr=el("tr");
+    tr.appendChild(el("td","",r.name||r.job_name||r.job_id||r.id||""));
+    tr.appendChild(el("td","",r.next_run||r.started_at||r.scheduled_at||r.schedule||"—"));
+    const st=String(r.status||r.last_status||(r.enabled===false?"paused":"scheduled"));
+    const cls=/ok|success|complete|enabled|scheduled/i.test(st)?"ok":/fail|error|timeout/i.test(st)?"bad":"warn";
+    tr.appendChild(el("td",cls,st));
+    tbl.appendChild(tr);
+  }
+  root.appendChild(tbl);
+});`;
+
+const HASHBIN_PREVIEW_SCRIPT = `initBridge(data=>{
+  const root=$("root"); root.textContent=""; root.className="";
+  if(!data){root.textContent="No HashBin content data.";return;}
+  const list=Array.isArray(data.uploads)?data.uploads:Array.isArray(data.aliases)?data.aliases:null;
+  if(list){
+    if(!list.length){root.textContent="No items found.";return;}
+    const tbl=el("table"); const hd=el("tr");
+    for(const h of ["Alias / CID","Type","Link"])hd.appendChild(el("th","",h));
+    tbl.appendChild(hd);
+    for(const it of list.slice(0,50)){
+      const tr=el("tr");
+      const key=String(it.alias||it.cid||it.hash||"");
+      tr.appendChild(el("td","",key));
+      tr.appendChild(el("td","",it.content_type||it.contentType||"—"));
+      const td=el("td");
+      if(/^[A-Za-z0-9._-]{1,128}$/.test(key)){
+        const a=el("a","","Open"); a.href="https://hashbin.org/"+encodeURIComponent(key); a.target="_blank"; a.rel="noopener noreferrer"; td.appendChild(a);
+      } else { td.textContent="—"; }
+      tr.appendChild(td); tbl.appendChild(tr);
+    }
+    root.appendChild(tbl); return;
+  }
+  const tbl=el("table");
+  const meta=[["Alias",data.alias],["CID",data.cid||data.hash],["Content-Type",data.content_type||data.contentType],["Size",typeof data.size==="number"?data.size+" bytes":null]];
+  for(const [k,v] of meta){if(v){const tr=el("tr");tr.appendChild(el("td","",k));tr.appendChild(el("td","",v));tbl.appendChild(tr);}}
+  if(tbl.childNodes.length)root.appendChild(tbl);
+  const body=typeof data.content==="string"?data.content:typeof data.text==="string"?data.text:"";
+  if(body){const pre=el("pre","",body.slice(0,4000)); pre.style.whiteSpace="pre-wrap"; pre.style.wordBreak="break-word"; pre.style.fontSize="12px"; root.appendChild(pre);}
+  const ref=data.alias||data.cid||data.hash;
+  if(typeof ref==="string"&&/^[A-Za-z0-9._-]{1,128}$/.test(ref)){
+    const p=el("p"); const a=el("a","","Open on hashbin.org"); a.href="https://hashbin.org/"+encodeURIComponent(ref); a.target="_blank"; a.rel="noopener noreferrer"; p.appendChild(a); root.appendChild(p);
+  }
+});`;
+
 const RESOURCES = Object.freeze([
   Object.freeze({
     uri: BALANCE_CARD_URI,
@@ -156,6 +217,22 @@ const RESOURCES = Object.freeze([
     description: 'Read-only status of pending enrollments and gate requests. Approvals happen only on devicebasedauth.org.',
     mimeType: MCP_APP_MIME,
     html: widgetHtml('Approval status', APPROVAL_SCRIPT)
+  }),
+  Object.freeze({
+    uri: CRONLY_TIMELINE_URI,
+    name: 'cronly-timeline',
+    title: 'Cronly schedule & run timeline',
+    description: 'Read-only timeline of Cronly jobs, upcoming schedules and recent runs.',
+    mimeType: MCP_APP_MIME,
+    html: widgetHtml('Cronly timeline', CRONLY_TIMELINE_SCRIPT)
+  }),
+  Object.freeze({
+    uri: HASHBIN_PREVIEW_URI,
+    name: 'hashbin-preview',
+    title: 'HashBin page & upload preview',
+    description: 'Read-only preview card for HashBin pages, uploads and aliases (reverse-mode MCP App).',
+    mimeType: MCP_APP_MIME,
+    html: widgetHtml('HashBin preview', HASHBIN_PREVIEW_SCRIPT)
   })
 ]);
 

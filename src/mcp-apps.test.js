@@ -2,7 +2,7 @@ import { describe, it, expect, beforeEach } from 'vitest';
 import { testEnv, call, worker, ORIGIN } from '../test-utils/env.js';
 import { sha256b64u } from '../packages/verify/src/index.js';
 import { clearCimdCache } from './auth/cimd.js';
-import { APPROVAL_STATUS_URI, BALANCE_CARD_URI, MCP_APP_DOMAIN, MCP_APP_MIME, QUOTE_CARD_URI } from './services/mcp-apps.js';
+import { APPROVAL_STATUS_URI, BALANCE_CARD_URI, CRONLY_TIMELINE_URI, HASHBIN_PREVIEW_URI, MCP_APP_DOMAIN, MCP_APP_MIME, QUOTE_CARD_URI } from './services/mcp-apps.js';
 import { validateToolCatalog, TOOL_CATALOG_FORMAT } from './services/tool-catalog.js';
 
 // STATUS B17 VX8, B13 AN4 §7.3, B14 OA2 §7.1 / OA3 §7.2: MCP Apps UI resources and _meta["mcp/www_authenticate"].
@@ -83,9 +83,17 @@ describe('MCP Apps and _meta["mcp/www_authenticate"] on /mcp/all (VX8, OA2 §7.1
     expect(init.body.result.capabilities.resources).toEqual({ listChanged: false });
 
     const resList = await gwRpc(token, 'resources/list');
-    expect(resList.body.result.resources.map(r => r.uri)).toEqual([BALANCE_CARD_URI, QUOTE_CARD_URI]);
+    expect(resList.body.result.resources.map(r => r.uri)).toEqual([
+      BALANCE_CARD_URI, QUOTE_CARD_URI, CRONLY_TIMELINE_URI, HASHBIN_PREVIEW_URI
+    ]);
     const card = await gwRpc(token, 'resources/read', { uri: QUOTE_CARD_URI });
     expect(card.body.result.contents[0].mimeType).toBe(MCP_APP_MIME);
+    const cronlyCard = await gwRpc(token, 'resources/read', { uri: CRONLY_TIMELINE_URI });
+    expect(cronlyCard.body.result.contents[0].text).not.toContain('innerHTML');
+    expect(cronlyCard.body.result.contents[0]._meta.ui.csp.connectDomains).toEqual([]);
+    const hashbinCard = await gwRpc(token, 'resources/read', { uri: HASHBIN_PREVIEW_URI });
+    expect(hashbinCard.body.result.contents[0].text).not.toContain('innerHTML');
+    expect(hashbinCard.body.result.contents[0]._meta.ui.csp.connectDomains).toEqual([]);
     // DBA-only approval-status is not served by the gateway
     expect((await gwRpc(token, 'resources/read', { uri: APPROVAL_STATUS_URI })).body.error.code).toBe(-32002);
 
@@ -93,6 +101,8 @@ describe('MCP Apps and _meta["mcp/www_authenticate"] on /mcp/all (VX8, OA2 §7.1
     const byName = Object.fromEntries(tools.map(t => [t.name, t]));
     expect(byName.joined_balances._meta.ui.resourceUri).toBe(BALANCE_CARD_URI);
     expect(byName.quote_plan._meta.ui.resourceUri).toBe(QUOTE_CARD_URI);
+    expect(byName.cronly_list_jobs._meta.ui.resourceUri).toBe(CRONLY_TIMELINE_URI);
+    expect(byName.cronly_recent_runs._meta.ui.resourceUri).toBe(CRONLY_TIMELINE_URI);
     expect(byName.quote_plan._meta['openai/toolInvocation/invoking'].length).toBeLessThanOrEqual(64);
 
     // Step-up 403 carries both WWW-Authenticate header and _meta["mcp/www_authenticate"]

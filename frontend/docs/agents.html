@@ -107,6 +107,15 @@ enabled_tools = ["explain_setup", "joined_balances", "hashbin_balance", "cronly_
 <li><strong>Revocation and MCP Events:</strong> Revoking a connector on the DBA dashboard cuts off the gateway on the next call, expires site tokens within minutes, and automatically cancels all of that connector's <code>events/subscribe</code> webhooks.</li>
 </ul>
 
+<h2 id="gemini-enterprise">Gemini Enterprise admin guide</h2>
+<ul>
+<li><strong>Org policy and egress allow-list:</strong> In Google Cloud / Gemini Enterprise, allow custom Streamable HTTP MCP data stores and add <code>devicebasedauth.org</code>, <code>hashbin.org</code>, <code>cronly.org</code>, and <code>subetha.us</code> to the allowed egress hosts.</li>
+<li><strong>Confidential OAuth client:</strong> On the DBA dashboard's Registered clients page, choose the <strong>Gemini Enterprise</strong> preset (redirect URI <code>https://vertexaisearch.cloud.google.com/oauth-redirect</code>) to issue a confidential <code>client_id</code> and rotatable secret.</li>
+<li><strong>Adding the gateway data store:</strong> Register <code>https://devicebasedauth.org/mcp/all</code> (Streamable HTTP) with authorization URL <code>https://devicebasedauth.org/oauth/authorize</code> and token URL <code>https://devicebasedauth.org/oauth/token</code>. Use <code>GET /api/v1/gateway/policy?host=adk</code> to start users on read-only tools and require explicit approval for writes or destructive calls.</li>
+<li><strong>Agent Runtime workloads:</strong> For unattended agents running on Vertex AI Agent Runtime instead of per-user OAuth, create a <code>google</code> trust policy pinning the agent's exact SPIFFE Agent Identity (no static secret stored in the agent).</li>
+<li><strong>Alongside Google's Workspace MCP servers:</strong> Keep Google's first-party Workspace MCP servers connected directly for Gmail, Drive, Docs, Sheets, Calendar and Chat; the DBA gateway governs only the four DBA sites.</li>
+</ul>
+
 <h2>Cutting an agent off</h2>
 <p>Revoke the connection (a vault) or the key on the dashboard's Credentials page. The gateway refuses it on the next call; the tokens it handed sites stop within minutes, when the sites next read DBA's status list (each lasts an hour at most).</p>
 </main>

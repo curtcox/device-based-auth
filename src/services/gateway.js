@@ -19,7 +19,7 @@ import { joinedEndpoint } from './joined-local-origins.js';
 import { connectorToken, connectorMtlsCa } from './connectors.js';
 import { clientCertFromRequest, clientCertMatchesCa } from '../../packages/verify/src/verifier.js';
 import { GATEWAY_SITE_TOOLS } from './gateway-tools.js';
-import { BALANCE_CARD_URI, QUOTE_CARD_URI, toolUiMeta } from './mcp-apps.js';
+import { BALANCE_CARD_URI, CRONLY_TIMELINE_URI, HASHBIN_PREVIEW_URI, QUOTE_CARD_URI, toolUiMeta } from './mcp-apps.js';
 
 export const GATEWAY_TOKEN_SECONDS = 3600;
 /** Site tokens the gateway mints for one call (the J3 pattern). */
@@ -68,9 +68,20 @@ export async function joinedBalances(env, account, record, tools = balanceTools(
   return { sites: asked, not_asked: sites.filter(n => !tools.some(t => t.site === n)).map(site => ({ site, reason: why(site) })) };
 }
 
+const SIBLING_UI_RESOURCE = Object.freeze({
+  cronly_list_jobs: CRONLY_TIMELINE_URI,
+  cronly_upcoming: CRONLY_TIMELINE_URI,
+  cronly_recent_runs: CRONLY_TIMELINE_URI,
+  cronly_get_run: CRONLY_TIMELINE_URI,
+  hashbin_get_content: HASHBIN_PREVIEW_URI,
+  hashbin_list_uploads: HASHBIN_PREVIEW_URI,
+  hashbin_list_aliases: HASHBIN_PREVIEW_URI
+});
+
 const listed = tool => {
   const { name, title, description, inputSchema, annotations, site } = tool;
-  const _meta = toolUiMeta(tool);
+  const ui_resource = tool.ui_resource || SIBLING_UI_RESOURCE[name];
+  const _meta = toolUiMeta(ui_resource ? { ...tool, ui_resource } : tool);
   return {
     name, title, description, inputSchema, annotations: { title, ...annotations },
     ...(site || name === 'joined_balances' || name === 'quote_plan' ? { execution: { taskSupport: 'optional' } } : {}),
