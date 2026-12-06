@@ -7,9 +7,12 @@
  * Each site generates its own catalog; DBA keeps copies in spec/tools/ (scripts/sync-tool-catalogs.mjs)
  * for the gateway and plugin builds, and checks them all with validateToolCatalog.
  */
+import { toolUiMeta } from './mcp-apps.js';
+
 export const TOOL_CATALOG_FORMAT = 'dba-tools/1';
 export const HINTS = Object.freeze(['readOnlyHint', 'destructiveHint', 'idempotentHint', 'openWorldHint']);
 const NAME = /^[a-z][a-z0-9_]{1,63}$/;
+const UI_URI = /^ui:\/\/[a-z0-9.-]+\.[a-z]{2,}\/[a-z0-9-]+$/;
 
 /**
  * Problems with a catalog (empty when valid).
@@ -36,6 +39,10 @@ export function validateToolCatalog(catalog) {
     if (!Array.isArray(tool.securitySchemes) || !tool.securitySchemes.length || tool.securitySchemes.some(s => !['oauth2', 'noauth'].includes(s?.type))) problems.push(`${at}: securitySchemes must list oauth2 and/or noauth`);
     if (!Array.isArray(tool.third_party_content)) problems.push(`${at}: third_party_content must list result fields (empty when none)`);
     if (tool.dry_run !== undefined && typeof tool.dry_run !== 'boolean') problems.push(`${at}: dry_run must be true or false (true: the site answers the J8 dry-run meta without side effects)`);
+    if (tool.ui_resource !== undefined && (typeof tool.ui_resource !== 'string' || !UI_URI.test(tool.ui_resource))) problems.push(`${at}: ui_resource must be a ui://<site>/<slug> URI`);
+    for (const field of ['invoking', 'invoked']) {
+      if (tool[field] !== undefined && (typeof tool[field] !== 'string' || !tool[field] || tool[field].length > 64)) problems.push(`${at}: ${field} must be a non-empty string of at most 64 characters`);
+    }
   }
   for (const removed of catalog.removed ?? []) {
     if (names.has(removed?.name)) problems.push(`removed ${removed?.name}: still listed as a tool`);
@@ -44,7 +51,9 @@ export function validateToolCatalog(catalog) {
   return problems;
 }
 
-/** The tools/list entry an MCP server returns for a catalog tool (annotations included). */
-export function listedTool({ name, title, description, inputSchema, annotations }) {
-  return { name, title, description, inputSchema, annotations: { title, ...annotations } };
+/** The tools/list entry an MCP server returns for a catalog tool (annotations and UI metadata included). */
+export function listedTool(tool) {
+  const { name, title, description, inputSchema, annotations } = tool;
+  const _meta = toolUiMeta(tool);
+  return { name, title, description, inputSchema, annotations: { title, ...annotations }, ...(_meta ? { _meta } : {}) };
 }

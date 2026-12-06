@@ -1,9 +1,10 @@
-import { scopeChallenge, stepUpScope } from '../auth/step-up.js';
+import { scopeChallenge, stepUpScope, wwwAuthenticateChallenge } from '../auth/step-up.js';
 import { resourceMetadataUrl } from './mcp-oauth.js';
 import { assert, readJson } from '../utils/errors.js';
 import { evaluateGrants, describeGrant, validateGrants } from '../../packages/verify/src/grants.js';
 import { listedTool, TOOL_CATALOG_FORMAT } from '../services/tool-catalog.js';
 import { docsSearch, listPrompts, getPrompt } from '../services/docs-mcp.js';
+import { APPROVAL_STATUS_URI, BALANCE_CARD_URI, DBA_APP_URIS, QUOTE_CARD_URI, listMcpAppResources, readMcpAppResource } from '../services/mcp-apps.js';
 
 const object = (properties = {}, required = []) => ({ type: 'object', properties, required, additionalProperties: false });
 const string = { type: 'string' };
@@ -15,22 +16,22 @@ const write = (destructive, idempotent) => ({ readOnlyHint: false, destructiveHi
 /** MCP tools: each one calls the ordinary API with the caller's own credential. */
 export const MCP_TOOLS = [
   { name: 'whoami', title: 'Who am I', annotations: read, thirdParty: [], description: 'Describe the credential this agent is using.', inputSchema: object(), path: '/api/v1/whoami' },
-  { name: 'joined_balances', title: 'Joined balances', annotations: read, thirdParty: [], description: 'Read balances across joined sites (joined:read). Charged joined_read; fresh=true bypasses the 60-second cache.', inputSchema: object({ fresh: { type: 'boolean' } }), path: '/api/v1/joined' },
-  { name: 'balance', title: 'Balance', annotations: read, thirdParty: [], description: 'Read the prepaid balance and this month\'s spend.', inputSchema: object(), path: '/api/v1/account' },
+  { name: 'joined_balances', title: 'Joined balances', annotations: read, thirdParty: [], ui_resource: BALANCE_CARD_URI, invoking: 'Checking balances across joined sites…', invoked: 'Joined balances loaded', description: 'Read balances across joined sites (joined:read). Charged joined_read; fresh=true bypasses the 60-second cache.', inputSchema: object({ fresh: { type: 'boolean' } }), path: '/api/v1/joined' },
+  { name: 'balance', title: 'Balance', annotations: read, thirdParty: [], ui_resource: BALANCE_CARD_URI, description: 'Read the prepaid balance and this month\'s spend.', inputSchema: object(), path: '/api/v1/account' },
   { name: 'list_credentials', title: 'List credentials', annotations: read, thirdParty: ['items[].device.name'], description: 'List issued credentials (filters: status active|expired|revoked, audience, device).', inputSchema: object({ status: string, audience: string, device: string }), path: '/api/v1/credentials' },
   { name: 'get_credential', title: 'Get credential', annotations: read, thirdParty: ['device.name'], description: 'Read one credential with its grants in plain English and its history.', inputSchema: object({ cid: string }, ['cid']), path: '/api/v1/credentials/:cid' },
-  { name: 'request_enrollment', title: 'Request enrollment', annotations: write(false, false), thirdParty: ['device.name'], description: 'Submit a device enrollment request (a JWS of typ dba-enroll+jwt signed by the new device key; the `dba enroll --print-request` CLI makes one). Returns an approval_url a human must open to approve it. Nothing is charged until a human approves.', inputSchema: object({ request: string }, ['request']), path: '/api/v1/enrollments', method: 'POST' },
-  { name: 'revoke_credential', title: 'Revoke credential', annotations: write(true, true), thirdParty: [], description: 'Revoke a credential immediately (free).', inputSchema: object({ cid: string }, ['cid']), path: '/api/v1/credentials/:cid', method: 'DELETE' },
-  { name: 'quote', title: 'Quote a price', annotations: read, thirdParty: [], description: 'Price of an operation in micro-dollars (issue, renew, decision, read, token, login, audience, gate, gate_webhook, gate_vendor, confirm, notice, address_list, address_list_day).', inputSchema: object({ op: string }, ['op']), path: '/api/v1/quote' },
+  { name: 'request_enrollment', title: 'Request enrollment', annotations: write(false, false), thirdParty: ['device.name'], ui_resource: APPROVAL_STATUS_URI, invoking: 'Submitting enrollment request…', invoked: 'Enrollment request created', description: 'Submit a device enrollment request (a JWS of typ dba-enroll+jwt signed by the new device key; the `dba enroll --print-request` CLI makes one). Returns an approval_url a human must open to approve it. Nothing is charged until a human approves.', inputSchema: object({ request: string }, ['request']), path: '/api/v1/enrollments', method: 'POST' },
+  { name: 'revoke_credential', title: 'Revoke credential', annotations: write(true, true), thirdParty: [], invoking: 'Revoking credential…', invoked: 'Credential revoked', description: 'Revoke a credential immediately (free).', inputSchema: object({ cid: string }, ['cid']), path: '/api/v1/credentials/:cid', method: 'DELETE' },
+  { name: 'quote', title: 'Quote a price', annotations: read, thirdParty: [], ui_resource: QUOTE_CARD_URI, description: 'Price of an operation in micro-dollars (issue, renew, decision, read, token, login, audience, gate, gate_webhook, gate_vendor, confirm, notice, address_list, address_list_day).', inputSchema: object({ op: string }, ['op']), path: '/api/v1/quote' },
   { name: 'inspect_credential', title: 'Inspect credential', annotations: read, thirdParty: ['payload', 'problems'], description: 'Decode and verify a credential; optionally check an action.', inputSchema: object({ credential: string, action: string, resource: string }, ['credential']), path: '/api/v1/inspect', method: 'POST', body: a => ({ credential: a.credential, ...(a.action ? { check: { action: a.action, resource: a.resource } } : {}) }) },
   // Gates (STATUS B7). Answering is for a device holding dba:approvals:answer, as its own dba-device
   // gate: the server refuses API keys and apps connected over MCP OAuth, so an agent can never pose
   // as the owner, an authenticator or another device.
   { name: 'list_gates', title: 'List gates', annotations: read, thirdParty: ['items[].label'], description: 'List the account\'s gates (the owner, devices, authenticator apps, security keys, approval services, Duo, Okta Verify) with their ids for require.gates.', inputSchema: object(), path: '/api/v1/gates' },
-  { name: 'list_gate_requests', title: 'List gate requests', annotations: read, thirdParty: ['items[].what', 'items[].requester'], description: 'Gate requests waiting for this device to answer, with answer_as: [{ entry, gate }]. Only for a device credential holding dba:approvals:answer; API keys cannot see or answer gate requests.', inputSchema: object(), path: '/api/v1/gate-requests' },
-  { name: 'list_group_invites', title: 'List group invites', annotations: read, thirdParty: ['items[].asker', 'items[].label', 'items[].action', 'items[].resource', 'items[].audience', 'items[].device_name'], description: 'Requests from other devicebasedauth.org accounts whose group gates name a vendor group this account\'s linked identity is in (todo/group_gate.md): who asks (their vendor identity), the gate label, how many members must approve (n), and what for. Owner or a device credential holding dba:approvals:answer.', inputSchema: object(), path: '/api/v1/group-invites' },
-  { name: 'answer_group_invite', title: 'Answer group invite', annotations: write(false, false), thirdParty: [], description: 'Approve or deny a group invite as a member of the group: decision "allow" or "deny" (any deny refuses the request; n approvals allow it). Sign-ins hide their number: pass the two-digit number shown where the sign-in waits.', inputSchema: object({ id: string, decision: string, number: string }, ['id', 'decision']), path: '/api/v1/group-invites/:id/answer', method: 'POST', body: a => ({ decision: a.decision, ...(a.number !== undefined ? { number: a.number } : {}) }) },
-  { name: 'answer_gate_request', title: 'Answer gate request', annotations: write(false, false), thirdParty: [], description: 'Answer a gate request as this device\'s own gate: decision "allow" or "deny", with an entry and gate from answer_as. Sign-ins hide their number: pass the two-digit number shown where the sign-in waits. Only a device credential holding dba:approvals:answer may answer.', inputSchema: object({ id: string, decision: string, gate: string, entry: { type: 'integer' }, number: string }, ['id', 'decision', 'gate']), path: '/api/v1/gate-requests/:id/answer', method: 'POST', body: a => ({ gate: a.gate, decision: a.decision, ...(a.entry !== undefined ? { entry: a.entry } : {}), ...(a.number !== undefined ? { number: a.number } : {}) }) },
+  { name: 'list_gate_requests', title: 'List gate requests', annotations: read, thirdParty: ['items[].what', 'items[].requester'], ui_resource: APPROVAL_STATUS_URI, description: 'Gate requests waiting for this device to answer, with answer_as: [{ entry, gate }]. Only for a device credential holding dba:approvals:answer; API keys cannot see or answer gate requests.', inputSchema: object(), path: '/api/v1/gate-requests' },
+  { name: 'list_group_invites', title: 'List group invites', annotations: read, thirdParty: ['items[].asker', 'items[].label', 'items[].action', 'items[].resource', 'items[].audience', 'items[].device_name'], ui_resource: APPROVAL_STATUS_URI, description: 'Requests from other devicebasedauth.org accounts whose group gates name a vendor group this account\'s linked identity is in (todo/group_gate.md): who asks (their vendor identity), the gate label, how many members must approve (n), and what for. Owner or a device credential holding dba:approvals:answer.', inputSchema: object(), path: '/api/v1/group-invites' },
+  { name: 'answer_group_invite', title: 'Answer group invite', annotations: write(false, false), thirdParty: [], invoking: 'Submitting group decision…', invoked: 'Group decision recorded', description: 'Approve or deny a group invite as a member of the group: decision "allow" or "deny" (any deny refuses the request; n approvals allow it). Sign-ins hide their number: pass the two-digit number shown where the sign-in waits.', inputSchema: object({ id: string, decision: string, number: string }, ['id', 'decision']), path: '/api/v1/group-invites/:id/answer', method: 'POST', body: a => ({ decision: a.decision, ...(a.number !== undefined ? { number: a.number } : {}) }) },
+  { name: 'answer_gate_request', title: 'Answer gate request', annotations: write(false, false), thirdParty: [], invoking: 'Submitting gate decision…', invoked: 'Gate decision recorded', description: 'Answer a gate request as this device\'s own gate: decision "allow" or "deny", with an entry and gate from answer_as. Sign-ins hide their number: pass the two-digit number shown where the sign-in waits. Only a device credential holding dba:approvals:answer may answer.', inputSchema: object({ id: string, decision: string, gate: string, entry: { type: 'integer' }, number: string }, ['id', 'decision', 'gate']), path: '/api/v1/gate-requests/:id/answer', method: 'POST', body: a => ({ gate: a.gate, decision: a.decision, ...(a.entry !== undefined ? { entry: a.entry } : {}), ...(a.number !== undefined ? { number: a.number } : {}) }) },
   { name: 'docs_search', title: 'Search the docs', annotations: read, thirdParty: [], description: 'Search devicebasedauth.org\'s documentation (concepts, API operations, error codes, prices, MCP tools, CLI commands, vendors, guides and runnable examples) with the docs\' own ranking; exact error codes, operation ids and paths match first. Optional kind narrows to one entry kind. Free; answers ids, titles, summaries and URLs.', inputSchema: object({ query: string, kind: string, limit: { type: 'integer' } }, ['query']), local: 'docs' },
   { name: 'evaluate_grants', title: 'Evaluate grants', annotations: read, thirdParty: ['descriptions'], description: 'Evaluate grants (JSON array) for an action at a time and location (and, for require.attestation, the credential\'s device.attestation), offline and free. Same evaluator verifiers use.', inputSchema: object({ grants: string, action: string, resource: string, now: { type: 'integer' }, location: { type: 'object' }, attestation: { type: 'object' } }, ['grants', 'action']), local: true }
 ];
@@ -44,9 +45,16 @@ export async function mcp(request, env, auth, invoke, routes = []) {
   assert(message.jsonrpc === '2.0' && typeof message.method === 'string', 'invalid_rpc', 'Invalid JSON-RPC message');
   if (message.id === undefined) return new Response(null, { status: 202 });
   const reply = result => Response.json({ jsonrpc: '2.0', id: message.id, result });
-  if (message.method === 'initialize') return reply({ protocolVersion: '2025-11-25', capabilities: { tools: {}, prompts: {} }, serverInfo: { name: 'devicebasedauth', version: '0.1.0' } });
+  if (message.method === 'initialize') return reply({ protocolVersion: '2025-11-25', capabilities: { tools: {}, prompts: {}, resources: {} }, serverInfo: { name: 'devicebasedauth', version: '0.1.0' } });
   if (message.method === 'ping') return reply({});
   if (message.method === 'tools/list') return reply({ tools: MCP_TOOLS.map(listedTool) });
+  // MCP Apps UI resources (B17 VX8, B13 AN4 §7.3, B14 OA3 §7.2): read-only cards, zero network.
+  if (message.method === 'resources/list') return reply({ resources: listMcpAppResources(DBA_APP_URIS) });
+  if (message.method === 'resources/read') {
+    const resource = readMcpAppResource(message.params?.uri, DBA_APP_URIS);
+    if (!resource) return Response.json({ jsonrpc: '2.0', id: message.id, error: { code: -32002, message: 'Resource not found' } });
+    return reply(resource);
+  }
   // The docs' examples as prompts (DX10): their steps and how to run them, from static files.
   if (message.method === 'prompts/list' || message.method === 'prompts/get') {
     try { return reply(message.method === 'prompts/list' ? { prompts: await listPrompts(env) } : await getPrompt(env, message.params?.name)); } catch (error) { return Response.json({ jsonrpc: '2.0', id: message.id, error: { code: error.code === 'invalid_arguments' ? -32602 : -32603, message: error.message } }); }
@@ -75,7 +83,12 @@ export async function mcp(request, env, auth, invoke, routes = []) {
     if (method === 'GET') { const query = new URLSearchParams(Object.entries(args).filter(([k]) => !tool.path.includes(`:${k}`))); if (query.has('fresh')) { if (args.fresh) query.set('fresh', '1'); else query.delete('fresh'); } if (query.size) path += `?${query}`; }
     const body = method === 'GET' || method === 'DELETE' ? undefined : tool.body ? tool.body(args) : args;
     const response = await invoke(path, method, body);
-    return text(await response.json(), !response.ok);
+    const data = await response.json();
+    if (!response.ok && response.status === 403 && data?.code === 'insufficient_scope' && auth.oauth) {
+      const challenge = wwwAuthenticateChallenge({ metadata: resourceMetadataUrl(env), scope: stepUpScope(auth.scopes, scope ? [scope] : []), description: data.error || `${tool.name} needs more scope` });
+      return reply({ content: [{ type: 'text', text: JSON.stringify(data) }], isError: true, _meta: { 'mcp/www_authenticate': [challenge] } });
+    }
+    return text(data, !response.ok);
   } catch (error) { return text({ error: error.message, code: error.code }, true); }
 }
 
@@ -97,7 +110,13 @@ export function toolCatalog(routes) {
     tools: MCP_TOOLS.map(tool => {
       const scope = scopeOf(tool);
       // Every tool needs a sign-in today (/mcp is AUTHENTICATED); free tools gain noauth with lazy auth (AN2).
-      return { name: tool.name, title: tool.title, description: tool.description, inputSchema: tool.inputSchema, annotations: tool.annotations, securitySchemes: [{ type: 'oauth2', ...(scope ? { scopes: [scope] } : {}) }], third_party_content: tool.thirdParty };
+      return {
+        name: tool.name, title: tool.title, description: tool.description, inputSchema: tool.inputSchema, annotations: tool.annotations,
+        securitySchemes: [{ type: 'oauth2', ...(scope ? { scopes: [scope] } : {}) }], third_party_content: tool.thirdParty,
+        ...(tool.ui_resource ? { ui_resource: tool.ui_resource } : {}),
+        ...(tool.invoking ? { invoking: tool.invoking } : {}),
+        ...(tool.invoked ? { invoked: tool.invoked } : {})
+      };
     }),
     removed: []
   };

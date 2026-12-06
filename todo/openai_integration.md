@@ -59,7 +59,7 @@ OpenAI organization**. Flags: `openai_wif` (OA6 links; custom issuers need OpenA
 | ID | State | Left |
 |----|-------|------|
 | OA1 | Built: ChatGPT and Codex known clients (CIMD, `private_key_jwt` binding stable refresh tokens), `offline_access`, `cnf.ca` mTLS binding behind `chatgpt_mtls` | Live check; whether Workers see ChatGPT's client certificate (§6.3) |
-| OA2 | Mostly: connector tokens on every site's `/mcp`, explicit hints, `securitySchemes` | `_meta["mcp/www_authenticate"]` on tool errors; live check |
+| OA2 | Built: connector tokens on every site's `/mcp`, explicit hints, `securitySchemes`, `openai/toolInvocation/invoking\|invoked`, `_meta["mcp/www_authenticate"]` on step-up and site 403 tool errors | Live check |
 | OA3 | Built: ChatGPT/Codex plugin build (validated offline), skills uploadable with `scripts/publish-skills.mjs --provider openai`, Codex CLI and `AGENTS.md` recipes, workspace admin guide | Directory submission (D29) |
 | OA4 | Partly: MCP Events on the gateway (`events/subscribe`, Standard Webhooks challenge, ≤ 256 KiB deliveries, cancelled with the connector) | subetha's MCP server advertising events; live check from ChatGPT |
 | OA5 | Partly: Responses API, Codex cloud and Codex CLI recipes, agent keys | Agents API sessions (re-check the API first, §9.2); live run in Codex cloud |

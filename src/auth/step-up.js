@@ -20,16 +20,23 @@ export function stepUpScope(granted, needed) {
   return [...new Set([...granted, ...needed])].join(' ');
 }
 
+/** Build the RFC 6750 Bearer insufficient_scope challenge header value. */
+export function wwwAuthenticateChallenge({ metadata, scope, description }) {
+  return `Bearer error="insufficient_scope", scope="${quoted(scope)}", resource_metadata="${quoted(metadata)}", error_description="${quoted(description)}"`;
+}
+
 /**
- * The 403 answer. `metadata` is the resource's RFC 9728 metadata URL.
+ * The 403 answer. `metadata` is the resource's RFC 9728 metadata URL. Also includes
+ * `_meta["mcp/www_authenticate"]` (OA2 §7.1) for clients reading tool-error metadata.
  * @param {{ metadata: string, scope: string, description: string, headers?: object }} args
  */
 export function scopeChallenge({ metadata, scope, description, headers = {} }) {
-  return new Response(JSON.stringify({ error: description, code: 'insufficient_scope', scope }), {
+  const challenge = wwwAuthenticateChallenge({ metadata, scope, description });
+  return new Response(JSON.stringify({ error: description, code: 'insufficient_scope', scope, _meta: { 'mcp/www_authenticate': [challenge] } }), {
     status: 403,
     headers: {
       'Content-Type': 'application/json', 'Cache-Control': 'no-store', ...headers,
-      'WWW-Authenticate': `Bearer error="insufficient_scope", scope="${quoted(scope)}", resource_metadata="${quoted(metadata)}", error_description="${quoted(description)}"`
+      'WWW-Authenticate': challenge
     }
   });
 }

@@ -344,6 +344,13 @@
        "fallback": "Google group gates and require.google wait for rosters."
       },
       {
+       "id": "google_dpop_refresh",
+       "provider": "google",
+       "enabled": true,
+       "description": "Bind stored Google OAuth refresh tokens with DPoP (ES256, per-account key sealed apart from tokens; GO1 §6.3); needs a live check with Google.",
+       "fallback": "Google refresh tokens stay unbound (standard client_secret exchange)."
+      },
+      {
        "id": "google_operator_client",
        "provider": "google",
        "enabled": false,

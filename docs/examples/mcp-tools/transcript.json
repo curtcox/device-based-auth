@@ -59,7 +59,8 @@
       "protocolVersion": "2027-01-15",
       "capabilities": {
        "tools": {},
-       "prompts": {}
+       "prompts": {},
+       "resources": {}
       },
       "serverInfo": {
        "name": "devicebasedauth",
@@ -122,6 +123,14 @@
          "destructiveHint": false,
          "idempotentHint": true,
          "openWorldHint": false
+        },
+        "_meta": {
+         "ui": {
+          "resourceUri": "ui://devicebasedauth.org/balance-card"
+         },
+         "openai/outputTemplate": "ui://devicebasedauth.org/balance-card",
+         "openai/toolInvocation/invoking": "Checking balances across joined sites…",
+         "openai/toolInvocation/invoked": "Joined balances loaded"
         }
        },
        {
@@ -140,6 +149,12 @@
          "destructiveHint": false,
          "idempotentHint": true,
          "openWorldHint": false
+        },
+        "_meta": {
+         "ui": {
+          "resourceUri": "ui://devicebasedauth.org/balance-card"
+         },
+         "openai/outputTemplate": "ui://devicebasedauth.org/balance-card"
         }
        },
        {
@@ -216,6 +231,14 @@
          "destructiveHint": false,
          "idempotentHint": false,
          "openWorldHint": false
+        },
+        "_meta": {
+         "ui": {
+          "resourceUri": "ui://devicebasedauth.org/approval-status"
+         },
+         "openai/outputTemplate": "ui://devicebasedauth.org/approval-status",
+         "openai/toolInvocation/invoking": "Submitting enrollment request…",
+         "openai/toolInvocation/invoked": "Enrollment request created"
         }
        },
        {
@@ -240,6 +263,10 @@
          "destructiveHint": true,
          "idempotentHint": true,
          "openWorldHint": false
+        },
+        "_meta": {
+         "openai/toolInvocation/invoking": "Revoking credential…",
+         "openai/toolInvocation/invoked": "Credential revoked"
         }
        },
        {
@@ -264,6 +291,12 @@
          "destructiveHint": false,
          "idempotentHint": true,
          "openWorldHint": false
+        },
+        "_meta": {
+         "ui": {
+          "resourceUri": "ui://devicebasedauth.org/quote-card"
+         },
+         "openai/outputTemplate": "ui://devicebasedauth.org/quote-card"
         }
        },
        {
@@ -330,6 +363,12 @@
          "destructiveHint": false,
          "idempotentHint": true,
          "openWorldHint": false
+        },
+        "_meta": {
+         "ui": {
+          "resourceUri": "ui://devicebasedauth.org/approval-status"
+         },
+         "openai/outputTemplate": "ui://devicebasedauth.org/approval-status"
         }
        },
        {
@@ -348,6 +387,12 @@
          "destructiveHint": false,
          "idempotentHint": true,
          "openWorldHint": false
+        },
+        "_meta": {
+         "ui": {
+          "resourceUri": "ui://devicebasedauth.org/approval-status"
+         },
+         "openai/outputTemplate": "ui://devicebasedauth.org/approval-status"
         }
        },
        {
@@ -379,6 +424,10 @@
          "destructiveHint": false,
          "idempotentHint": false,
          "openWorldHint": false
+        },
+        "_meta": {
+         "openai/toolInvocation/invoking": "Submitting group decision…",
+         "openai/toolInvocation/invoked": "Group decision recorded"
         }
        },
        {
@@ -417,6 +466,10 @@
          "destructiveHint": false,
          "idempotentHint": false,
          "openWorldHint": false
+        },
+        "_meta": {
+         "openai/toolInvocation/invoking": "Submitting gate decision…",
+         "openai/toolInvocation/invoked": "Gate decision recorded"
         }
        },
        {
@@ -596,7 +649,7 @@
   }
  ],
  "output": [
-  "Server devicebasedauth, offers tools and prompts",
+  "Server devicebasedauth, offers tools and prompts and resources",
   "[table] [{\"tool\":\"whoami\",\"read only\":\"yes\",\"destructive\":\"no\"},{\"tool\":\"joined_balances\",\"read only\":\"yes\",\"destructive\":\"no\"},{\"tool\":\"balance\",\"read only\":\"yes\",\"destructive\":\"no\"},{\"tool\":\"list_credentials\",\"read only\":\"yes\",\"destructive\":\"no\"},{\"tool\":\"get_credential\",\"read only\":\"yes\",\"destructive\":\"no\"},{\"tool\":\"request_enrollment\",\"read only\":\"no\",\"destructive\":\"no\"},{\"tool\":\"revoke_credential\",\"read only\":\"no\",\"destructive\":\"yes\"},{\"tool\":\"quote\",\"read only\":\"yes\",\"destructive\":\"no\"},{\"tool\":\"inspect_credential\",\"read only\":\"yes\",\"destructive\":\"no\"},{\"tool\":\"list_gates\",\"read only\":\"yes\",\"destructive\":\"no\"},{\"tool\":\"list_gate_requests\",\"read only\":\"yes\",\"destructive\":\"no\"},{\"tool\":\"list_group_invites\",\"read only\":\"yes\",\"destructive\":\"no\"},{\"tool\":\"answer_group_invite\",\"read only\":\"no\",\"destructive\":\"no\"},{\"tool\":\"answer_gate_request\",\"read only\":\"no\",\"destructive\":\"no\"},{\"tool\":\"docs_search\",\"read only\":\"yes\",\"destructive\":\"no\"},{\"tool\":\"evaluate_grants\",\"read only\":\"yes\",\"destructive\":\"no\"}]",
   "isError: false; credential for devicebasedauth.org",
   "- May \"dba:credentials:read\", on any resource.",

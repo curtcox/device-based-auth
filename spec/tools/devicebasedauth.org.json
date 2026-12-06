@@ -54,7 +54,10 @@
           ]
         }
       ],
-      "third_party_content": []
+      "third_party_content": [],
+      "ui_resource": "ui://devicebasedauth.org/balance-card",
+      "invoking": "Checking balances across joined sites…",
+      "invoked": "Joined balances loaded"
     },
     {
       "name": "balance",
@@ -80,7 +83,8 @@
           ]
         }
       ],
-      "third_party_content": []
+      "third_party_content": [],
+      "ui_resource": "ui://devicebasedauth.org/balance-card"
     },
     {
       "name": "list_credentials",
@@ -183,7 +187,10 @@
       ],
       "third_party_content": [
         "device.name"
-      ]
+      ],
+      "ui_resource": "ui://devicebasedauth.org/approval-status",
+      "invoking": "Submitting enrollment request…",
+      "invoked": "Enrollment request created"
     },
     {
       "name": "revoke_credential",
@@ -215,7 +222,9 @@
           ]
         }
       ],
-      "third_party_content": []
+      "third_party_content": [],
+      "invoking": "Revoking credential…",
+      "invoked": "Credential revoked"
     },
     {
       "name": "quote",
@@ -244,7 +253,8 @@
           "type": "oauth2"
         }
       ],
-      "third_party_content": []
+      "third_party_content": [],
+      "ui_resource": "ui://devicebasedauth.org/quote-card"
     },
     {
       "name": "inspect_credential",
@@ -336,7 +346,8 @@
       "third_party_content": [
         "items[].what",
         "items[].requester"
-      ]
+      ],
+      "ui_resource": "ui://devicebasedauth.org/approval-status"
     },
     {
       "name": "list_group_invites",
@@ -366,7 +377,8 @@
         "items[].resource",
         "items[].audience",
         "items[].device_name"
-      ]
+      ],
+      "ui_resource": "ui://devicebasedauth.org/approval-status"
     },
     {
       "name": "answer_group_invite",
@@ -402,7 +414,9 @@
           "type": "oauth2"
         }
       ],
-      "third_party_content": []
+      "third_party_content": [],
+      "invoking": "Submitting group decision…",
+      "invoked": "Group decision recorded"
     },
     {
       "name": "answer_gate_request",
@@ -445,7 +459,9 @@
           "type": "oauth2"
         }
       ],
-      "third_party_content": []
+      "third_party_content": [],
+      "invoking": "Submitting gate decision…",
+      "invoked": "Gate decision recorded"
     },
     {
       "name": "docs_search",

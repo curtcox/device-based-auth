@@ -12,6 +12,7 @@ import { AGENT_KEY_PREFIX, COMPOSITE_TOOLS, GATEWAY_SITE_TOOLS, balanceTools, ca
 import { GATEWAY_EVENT_METHODS, handleGatewayEventMethod } from './gateway-events.js';
 import { GATEWAY_TASK_METHODS, handleGatewayTaskCall, handleGatewayTaskMethod } from './gateway-tasks.js';
 import { planSteps, planOutline, quotePlan } from '../services/gateway-quote.js';
+import { GATEWAY_APP_URIS, listMcpAppResources, readMcpAppResource } from '../services/mcp-apps.js';
 
 const JSON_HEADERS = { 'Content-Type': 'application/json', 'Cache-Control': 'no-store' };
 const rpcReply = (id, result) => new Response(JSON.stringify({ jsonrpc: '2.0', id, result }), { headers: JSON_HEADERS });
@@ -42,8 +43,14 @@ export async function gateway(request, env) {
   const message = await readJson(request, 65536);
   assert(message.jsonrpc === '2.0' && typeof message.method === 'string', 'invalid_rpc', 'Invalid JSON-RPC message');
   if (message.id === undefined) return new Response(null, { status: 202 });
-  if (message.method === 'initialize') return rpcReply(message.id, { protocolVersion: '2025-11-25', capabilities: { tools: { listChanged: false }, events: { subscribe: true, refresh: true }, tasks: { list: {}, cancel: {}, requests: { tools: { call: {} } } } }, serverInfo: { name: 'devicebasedauth-gateway', version: '0.1.0' } });
+  if (message.method === 'initialize') return rpcReply(message.id, { protocolVersion: '2025-11-25', capabilities: { tools: { listChanged: false }, resources: { listChanged: false }, events: { subscribe: true, refresh: true }, tasks: { list: {}, cancel: {}, requests: { tools: { call: {} } } } }, serverInfo: { name: 'devicebasedauth-gateway', version: '0.1.0' } });
   if (message.method === 'ping') return rpcReply(message.id, {});
+  if (message.method === 'resources/list') return rpcReply(message.id, { resources: listMcpAppResources(GATEWAY_APP_URIS) });
+  if (message.method === 'resources/read') {
+    const resource = readMcpAppResource(message.params?.uri, GATEWAY_APP_URIS);
+    if (!resource) return rpcError(message.id, -32002, 'Resource not found');
+    return rpcReply(message.id, resource);
+  }
   if (GATEWAY_EVENT_METHODS.has(message.method)) return handleGatewayEventMethod(env, caller, message, unauthorized);
   if (GATEWAY_TASK_METHODS.has(message.method)) return handleGatewayTaskMethod(env, caller, message, unauthorized);
   if (!['tools/list', 'tools/call'].includes(message.method)) return rpcError(message.id, -32601, 'Method not found');
