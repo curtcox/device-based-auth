@@ -77,8 +77,8 @@
        "status": "active",
        "balance_microdollars": "<varies>",
        "held_microdollars": 0,
-       "spent_today_microdollars": 6764,
-       "spent_month_microdollars": 6764,
+       "spent_today_microdollars": 6836,
+       "spent_month_microdollars": 6836,
        "caps": {
         "daily_microdollars": null,
         "monthly_microdollars": null
