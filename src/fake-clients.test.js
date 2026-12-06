@@ -1,4 +1,5 @@
-import { describe, it, expect, beforeEach } from 'vitest';
+import { describe, it, expect, beforeEach, vi } from 'vitest';
+import { REFRESH_REUSE_GRACE_MS } from './durable-objects/account/refresh-rotation.js';
 import { testEnv, call, worker, ORIGIN } from '../test-utils/env.js';
 import { createFakeMcpClient } from '../test-utils/fakes/mcp-client.js';
 import { createSiteAuth, decodeJws } from '../packages/verify/src/index.js';
@@ -56,10 +57,16 @@ describe('fake MCP clients, one per known-client profile', () => {
 
       const original = client.tokens.get(first.resource).refresh_token;
       expect((await client.refresh(first.resource)).status).toBe(200);
-      const replayed = await client.replay(original, first.resource);
+      // A retry (or a racing copy) inside the grace window gets the same token the client now holds.
+      const retried = await client.replay(original, first.resource);
+      expect(retried.status).toBe(200);
+      expect(retried.body.refresh_token).toBe(client.tokens.get(first.resource).refresh_token);
+      const spy = vi.spyOn(Date, 'now').mockReturnValue(Date.now() + REFRESH_REUSE_GRACE_MS + 1000);
+      let replayed;
+      try { replayed = await client.replay(original, first.resource); } finally { spy.mockRestore(); }
       if (profile.refresh === 'stable') expect(replayed.status).toBe(200);
       else {
-        // A rotating client's old refresh token presented again ends the record at every site (sites
+        // After the window, a rotating client's old refresh token ends the record at every site (sites
         // see it in the status list once their cached copy expires; connectors.test.js checks that).
         expect(replayed.body.error).toBe('invalid_grant');
         expect((await client.refresh(rest[0].resource)).body.error).toBe('invalid_grant');

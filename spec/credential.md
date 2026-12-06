@@ -410,7 +410,8 @@ ChatGPT, Claude Code, …) to a first-party site's MCP server with DBA as the au
 There is one record per client: a service credential (`kind: "service"`, `purpose: "connector"`)
 with a status-list bit, a synthetic `dev_…` subject, no device key, and one grant per site the
 owner allowed. A consent for another site's MCP URL extends the same record; revoking it (one
-Revoke under Credentials, or a refresh token presented twice) ends every site.
+Revoke under Credentials, or a rotated-away refresh token presented again outside its grace
+window) ends every site.
 
 **Client-certificate CA binding (`cnf.ca`, VX6/OA1 §6.3).** A connector token (`at+jwt`) MAY carry
 `cnf: { "ca": "<CA identifier>" }` (a non-empty string up to 256 characters naming the expected
@@ -438,8 +439,11 @@ access token (§6) plus:
 - a lifetime of at most 3,600 seconds and no `cnf`.
 
 The client renews it with a refresh token for that site, which rotates on every use (ChatGPT's
-stays the same: its known-client entry asks for stable refresh tokens). A record lasts a year from
-its latest consent.
+stays the same: its known-client entry asks for stable refresh tokens). For 120 seconds after a
+rotation, while its successor is unused, the token just rotated away still works and gets exactly
+the same successor again (each successor is derived from its predecessor), so racing or retried
+refreshes from one client converge instead of revoking the record. A record lasts a year from its
+latest consent.
 
 Sites opt in: `createVerifier({ …, acceptConnectorTokens: true })` (or `createSiteAuth`) claims
 `Authorization: Bearer` tokens whose header is `at+jwt` and whose payload says

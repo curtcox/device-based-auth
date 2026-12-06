@@ -4,6 +4,7 @@ import { randomId } from '../../utils/ids.js';
 import { noticeText } from '../../services/push.js';
 import { scheduleCompaction } from './shared.js';
 import { CONNECTOR_LIFETIME, MAX_CONNECTORS } from '../../services/connectors.js';
+import { classifyRefresh, rotatedSlot } from './refresh-rotation.js';
 
 const refreshKey = (cid, site) => `${cid}|${site}`;
 
@@ -82,10 +83,6 @@ export class AccountConnectors {
   }
 
   /**
-   * Rotate one site's refresh token (or keep it, for clients with stable refresh). An old token
-   * presented again means a copy leaked or the client raced itself: the whole record is revoked.
-   */
-  /**
    * An inbound assertion (src/auth/assertions.js) named this account's linked identity: the
    * client's live record must already reach the site. Charged identity_exchange; nothing changes.
    */
@@ -99,18 +96,26 @@ export class AccountConnectors {
     });
   }
 
+  /**
+   * Rotate one site's refresh token (or keep it, for clients with stable refresh). The token just
+   * rotated away stays good for a short grace window (refresh-rotation.js); any other old token
+   * presented again means a copy leaked, and the whole record is revoked.
+   */
   async op_connector_refresh({ cid, site, client, hash, new_hash, price }, now) {
     const outcome = await this.tx(async tx => {
       const record = await tx.get(`cred:${cid}`);
       if (!record || record.purpose !== 'connector' || record.revoked_at || record.exp * 1000 <= now || record.client !== client || (site !== 'gateway' && !record.aud.includes(site))) return { refused: true };
       const state = await readBalance(tx, now, { flush: false });
-      if (state.refresh?.[refreshKey(cid, site)]?.hash !== hash) {
+      const seen = classifyRefresh(state.refresh?.[refreshKey(cid, site)], { hash, new_hash, now });
+      // A race or a retry inside the grace window: the same successor again, nothing written or charged.
+      if (seen === 'replay') return { record, replayed: true };
+      if (seen === 'reused') {
         await this.revokeOne(tx, record, now, 'refresh token reused');
         await forgetConnectorRefresh(tx, cid, now);
         await scheduleCompaction(tx, now);
         return { refused: true, revoked: true };
       }
-      await charge(tx, { kind: 'token', amount: price, aggregate: true, annotate: s => { (s.refresh ||= {})[refreshKey(cid, site)] = { hash: new_hash, at: now }; } }, now);
+      await charge(tx, { kind: 'token', amount: price, aggregate: true, annotate: s => { (s.refresh ||= {})[refreshKey(cid, site)] = rotatedSlot(hash, new_hash, now); } }, now);
       return { record };
     });
     if (outcome.revoked) await this.deliverOutbox(now, { send: false });

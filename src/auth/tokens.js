@@ -8,6 +8,12 @@ export async function digest(value) { return b64u(new Uint8Array(await crypto.su
 
 async function hmacKey(secret) { return crypto.subtle.importKey('raw', encoder.encode(secret), { name: 'HMAC', hash: 'SHA-256' }, false, ['sign', 'verify']); }
 
+/** A value only this server can compute from `label` (HMAC-SHA256 under `secret`), base64url. */
+export async function deriveValue(secret, label) {
+  if (!secret) throw new Error('Missing signing key');
+  return b64u(new Uint8Array(await crypto.subtle.sign('HMAC', await hmacKey(secret), encoder.encode(label))));
+}
+
 /** Sign a payload into "<prefix><body>.<tag>". */
 export async function signToken(prefix, payload, secret) {
   if (!secret) throw new Error('Missing signing key');

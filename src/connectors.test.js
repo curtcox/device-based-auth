@@ -1,4 +1,5 @@
-import { describe, it, expect, beforeEach } from 'vitest';
+import { describe, it, expect, beforeEach, vi } from 'vitest';
+import { REFRESH_REUSE_GRACE_MS } from './durable-objects/account/refresh-rotation.js';
 import { testEnv, call, worker, meter, ORIGIN } from '../test-utils/env.js';
 import { sha256b64u, createVerifier, createSiteAuth, decodeJws } from '../packages/verify/src/index.js';
 import { clearCimdCache } from './auth/cimd.js';
@@ -95,13 +96,43 @@ describe('connector records', () => {
     // The wrong client, or another site's resource, is refused without harming the record.
     expect((await form({ grant_type: 'refresh_token', refresh_token: refreshed.body.refresh_token, client_id: CHATGPT })).body.error).toBe('invalid_grant');
     expect((await form({ grant_type: 'refresh_token', refresh_token: refreshed.body.refresh_token, client_id: CLAUDE, resource: 'https://cronly.org/mcp' })).body.error).toBe('invalid_grant');
-    // Reuse of the first refresh token: everything stops.
+    // A retry of the first refresh inside the grace window gets the same successor, free.
+    const retried = await form({ grant_type: 'refresh_token', refresh_token: tokens.body.refresh_token, client_id: CLAUDE, resource: 'https://hashbin.org/mcp' });
+    expect(retried.status).toBe(200);
+    expect(retried.body.refresh_token).toBe(refreshed.body.refresh_token);
+    expect(await balance()).toBe(before - price('token'));
+    // Once the successor has rotated, reuse of the first refresh token stops everything.
+    const third = await form({ grant_type: 'refresh_token', refresh_token: refreshed.body.refresh_token, client_id: CLAUDE });
+    expect(third.status).toBe(200);
     expect((await form({ grant_type: 'refresh_token', refresh_token: tokens.body.refresh_token, client_id: CLAUDE })).body.error).toBe('invalid_grant');
-    expect((await form({ grant_type: 'refresh_token', refresh_token: refreshed.body.refresh_token, client_id: CLAUDE })).body.error).toBe('invalid_grant');
-    expect(await site('hashbin.org', 'hashbin', ['balance:read']).authenticate(bearer(refreshed.body.access_token))).toMatchObject({ ok: false, code: 'revoked' });
+    expect((await form({ grant_type: 'refresh_token', refresh_token: third.body.refresh_token, client_id: CLAUDE })).body.error).toBe('invalid_grant');
+    expect(await site('hashbin.org', 'hashbin', ['balance:read']).authenticate(bearer(third.body.access_token))).toMatchObject({ ok: false, code: 'revoked' });
     // Connecting again makes a new record.
     const again = await connect('https://hashbin.org/mcp');
     expect(decodeJws(again.body.access_token).payload.cid).not.toBe(decodeJws(tokens.body.access_token).payload.cid);
+  });
+
+  it('racing refreshes converge on one successor; reuse after the grace window revokes', async () => {
+    const tokens = await connect('https://subetha.us/mcp', 'subetha:publish subetha:subscribe');
+    expect(tokens.status).toBe(200);
+    const before = await balance();
+    const params = { grant_type: 'refresh_token', refresh_token: tokens.body.refresh_token, client_id: CLAUDE, resource: 'https://subetha.us/mcp' };
+    const [a, b] = await Promise.all([form(params), form(params)]);
+    expect([a.status, b.status]).toEqual([200, 200]);
+    expect(a.body.refresh_token).toBe(b.body.refresh_token);
+    expect(await balance()).toBe(before - price('token'));
+    // The converged successor keeps working.
+    const next = await form({ ...params, refresh_token: a.body.refresh_token });
+    expect(next.status).toBe(200);
+    // A fresh chain: its first token presented again after the window is a leaked copy.
+    const later = await form({ ...params, refresh_token: next.body.refresh_token });
+    const spy = vi.spyOn(Date, 'now').mockReturnValue(Date.now() + REFRESH_REUSE_GRACE_MS + 1000);
+    try {
+      expect((await form({ ...params, refresh_token: next.body.refresh_token })).body.error).toBe('invalid_grant');
+      expect((await form({ ...params, refresh_token: later.body.refresh_token })).body.error).toBe('invalid_grant');
+    } finally { spy.mockRestore(); }
+    const [cred] = (await call(env, 'GET', '/api/v1/credentials', { auth: 'alice' })).body.items.filter(c => c.purpose === 'connector');
+    expect(cred?.revoked_reason ?? cred?.revoked_at).toBeTruthy();
   });
 
   it('one Revoke in the dashboard ends every site; ChatGPT keeps a stable refresh token', async () => {

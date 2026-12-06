@@ -1,4 +1,5 @@
-import { describe, it, expect, beforeEach } from 'vitest';
+import { describe, it, expect, beforeEach, vi } from 'vitest';
+import { REFRESH_REUSE_GRACE_MS } from './durable-objects/account/refresh-rotation.js';
 import { testEnv, call, worker, ORIGIN, meter } from '../test-utils/env.js';
 import { OPERATIONS } from './utils/cost-policy.js';
 import { sha256b64u, decodeJws } from '../packages/verify/src/index.js';
@@ -121,9 +122,15 @@ describe('MCP OAuth authorization and tokens', () => {
     // Another client cannot use it.
     const other = (await register({ client_name: 'Other', redirect_uris: [REDIRECT] })).body.client_id;
     expect((await form({ grant_type: 'refresh_token', refresh_token: second.body.refresh_token, client_id: other })).body.error).toBe('invalid_grant');
-    // Replaying the first refresh token (a leaked copy) revokes the whole connection.
-    expect((await form({ grant_type: 'refresh_token', refresh_token: first.refresh_token, client_id: first.client_id })).body.error).toBe('invalid_grant');
-    expect((await form({ grant_type: 'refresh_token', refresh_token: second.body.refresh_token, client_id: first.client_id })).body.error).toBe('invalid_grant');
+    // A retry inside the grace window gets the same successor; after it, the first token is a leaked copy.
+    const retried = await form({ grant_type: 'refresh_token', refresh_token: first.refresh_token, client_id: first.client_id });
+    expect(retried.status).toBe(200);
+    expect(retried.body.refresh_token).toBe(second.body.refresh_token);
+    const spy = vi.spyOn(Date, 'now').mockReturnValue(Date.now() + REFRESH_REUSE_GRACE_MS + 1000);
+    try {
+      expect((await form({ grant_type: 'refresh_token', refresh_token: first.refresh_token, client_id: first.client_id })).body.error).toBe('invalid_grant');
+      expect((await form({ grant_type: 'refresh_token', refresh_token: second.body.refresh_token, client_id: first.client_id })).body.error).toBe('invalid_grant');
+    } finally { spy.mockRestore(); }
     const cut = await call(env, 'POST', '/mcp', { auth: `Bearer ${second.body.access_token}`, body: { jsonrpc: '2.0', id: 1, method: 'tools/list' } });
     expect(cut.status).toBe(401);
     expect(cut.headers.get('WWW-Authenticate')).toContain('error="invalid_token"');

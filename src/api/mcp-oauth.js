@@ -2,7 +2,7 @@
  * OAuth for the MCP server (master plan §7.4: "remote, OAuth-protected"), following the MCP
  * authorization spec: protected-resource metadata (RFC 9728), dynamic client registration
  * (RFC 7591), authorization code + PKCE with a `resource` indicator (RFC 8707), and rotating
- * refresh tokens.
+ * refresh tokens with a short reuse grace window (durable-objects/account/refresh-rotation.js).
  *
  * Registration is stateless, like anonymous enrollment starts (§5.1): the client_id is an
  * HMAC-signed record of the client's name and redirect URIs, so a flood of registrations writes
@@ -15,7 +15,7 @@ import { price } from '../utils/pricing.js';
 import { assert, ApiError } from '../utils/errors.js';
 import { rpc } from '../utils/rpc.js';
 import { randomId } from '../utils/ids.js';
-import { signToken, verifyToken, digest } from '../auth/tokens.js';
+import { signToken, verifyToken, digest, deriveValue } from '../auth/tokens.js';
 import { USER_SCOPES, EMA_SCOPE, EMA_SCOPE_TEXT } from '../auth/scopes.js';
 import { DBA_SCOPES } from '../services/first-party.js';
 import { signJws, decodeJws, verifyJws } from '../../packages/verify/src/jose.js';
@@ -212,7 +212,7 @@ export async function refreshMcpTokens(env, params, { assertion = false } = {}) 
   if (data?.account && data.c && data.s) return refreshConnectorTokens(env, params, data, assertion);
   if (!data?.account || !data.id) return null;
   // The same client policy applies to DBA's own MCP server and to sibling connectors.
-  const refresh = stableRefresh(params.client_id) ? params.refresh_token : await signToken(REFRESH_PREFIX, { account: data.account, id: data.id, n: randomId('r', 12), ...bound(assertion) }, env.TOKEN_SIGNING_KEY);
+  const refresh = stableRefresh(params.client_id) ? params.refresh_token : await signToken(REFRESH_PREFIX, { account: data.account, id: data.id, n: await successorNonce(env, data), ...bound(assertion) }, env.TOKEN_SIGNING_KEY);
   let key;
   try {
     key = await rpc(env.ACCOUNTS, data.account, 'rotate-oauth-key', { id: data.id, hash: await digest(params.refresh_token), client: await clientDigest(params.client_id || ''), new_hash: await digest(refresh), scopes: params.scope ? mcpScopes(params.scope, { ema: true }) : undefined, price: price('token') });
@@ -260,6 +260,17 @@ export async function authenticateMcpToken(token, env) {
 const stableRefresh = clientId => knownClientByCimd(clientId)?.refresh === 'stable';
 
 /**
+ * The random part of a rotated refresh token's successor, derived from the token being spent
+ * rather than drawn fresh: a racing or retried refresh inside the grace window then gets the very
+ * same successor (src/durable-objects/account/refresh-rotation.js), so the client's copies agree.
+ * Only this server can compute it; the first token of a chain is still random.
+ */
+async function successorNonce(env, data) {
+  const label = `dbar-successor|${data.account}|${data.c ?? ''}|${data.s ?? ''}|${data.id ?? ''}|${data.n}`;
+  return `r${(await deriveValue(env.TOKEN_SIGNING_KEY, label)).slice(0, 22)}`;
+}
+
+/**
  * A consent for a first-party site's MCP URL was redeemed: create or extend the client's connector
  * record, then sign that site's first token. The refresh token names the record and the site; its
  * random part's digest is what the record checks, so the record id can come back from the account.
@@ -280,7 +291,7 @@ async function issueConnectorTokens(env, account, code, assertion = false) {
 async function refreshConnectorTokens(env, params, data, assertion = false) {
   if (params.resource !== undefined && (data.s === GATEWAY_SLOT ? params.resource !== gatewayResource(env) : connectorSite(params.resource)?.name !== data.s)) return null;
   const stable = stableRefresh(params.client_id);
-  const n = stable ? data.n : randomId('r', 16);
+  const n = stable ? data.n : await successorNonce(env, data);
   let result;
   try {
     result = await rpc(env.ACCOUNTS, data.account, 'connector-refresh', { cid: data.c, site: data.s, client: await clientDigest(params.client_id || ''), hash: await digest(String(data.n)), new_hash: await digest(n), price: price('token') });

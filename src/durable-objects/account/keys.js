@@ -2,6 +2,7 @@ import { assert } from '../../utils/errors.js';
 import { charge, readBalance } from '../ledger.js';
 import { noticeText } from '../../services/push.js';
 import { scheduleCompaction, enrollmentTokenState } from './shared.js';
+import { classifyRefresh, rotatedSlot } from './refresh-rotation.js';
 
 /**
  * API keys, connected apps (MCP OAuth) and enrollment tokens. Mixed into AccountDO
@@ -53,8 +54,15 @@ export class AccountKeys {
       if (!key || key.kind !== 'oauth' || key.revoked_at || key.oauth.client !== client) return { refused: true };
       // The current refresh token's digest lives on the balance row once the app has refreshed
       // (see below); before that, on the key record.
-      const current = (await readBalance(tx, now, { flush: false })).refresh?.[id]?.hash ?? key.hash;
-      if (current !== hash) {
+      const slot = (await readBalance(tx, now, { flush: false })).refresh?.[id];
+      const seen = classifyRefresh(slot, { hash, new_hash, current: key.hash, now });
+      // A race or a retry inside the grace window (refresh-rotation.js): the same successor again,
+      // with no write and no charge.
+      if (seen === 'replay') {
+        const again = scopes ?? key.scopes;
+        return again.every(s => key.scopes.includes(s)) ? { scopes: again, charged: 0, replayed: true } : { refused: true, scope: true };
+      }
+      if (seen === 'reused') {
         key.revoked_at = now; key.revoked_reason = 'refresh token reused';
         await tx.put(`key:${id}`, key); await this.audit(tx, now, 'key.revoked', { key_id: id, reason: key.revoked_reason });
         await scheduleCompaction(tx, now);
@@ -65,7 +73,7 @@ export class AccountKeys {
       if (!granted.every(s => key.scopes.includes(s))) return { refused: true, scope: true };
       // A refresh issues an hour's access token: charged as a token. The new digest rides on the
       // balance row the charge writes anyway, so the refresh costs no row of its own.
-      const paid = await charge(tx, { kind: 'token', amount: price, aggregate: true, annotate: state => { (state.refresh ||= {})[id] = { hash: new_hash, at: now }; } }, now);
+      const paid = await charge(tx, { kind: 'token', amount: price, aggregate: true, annotate: state => { (state.refresh ||= {})[id] = rotatedSlot(hash, new_hash, now); } }, now);
       return { scopes: granted, charged: paid.charged };
     });
     assert(!outcome.scope, 'invalid_scope', 'scope must be within what was approved', 400);
