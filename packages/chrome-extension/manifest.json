@@ -1,0 +1,27 @@
+{
+  "manifest_version": 3,
+  "name": "devicebasedauth.org",
+  "version": "0.1.0",
+  "description": "Publish pages or selections to hashbin.org, watch pages with cronly.org, and receive subetha.org notifications using a device-bound key.",
+  "action": {
+    "default_popup": "popup.html",
+    "default_title": "devicebasedauth.org"
+  },
+  "background": {
+    "service_worker": "service-worker.js",
+    "type": "module"
+  },
+  "permissions": [
+    "contextMenus",
+    "notifications",
+    "storage",
+    "alarms",
+    "tabs"
+  ],
+  "host_permissions": [
+    "https://devicebasedauth.org/*",
+    "https://hashbin.org/*",
+    "https://cronly.org/*",
+    "https://subetha.org/*"
+  ]
+}

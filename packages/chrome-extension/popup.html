@@ -1,0 +1,35 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <title>devicebasedauth.org</title>
+  <style>
+    body { font: 13px/1.4 system-ui, sans-serif; width: 280px; margin: 0; padding: 12px; color: #0f172a; }
+    h1 { font-size: 15px; margin: 0 0 8px; }
+    p { margin: 0 0 10px; color: #475569; }
+    button { display: block; width: 100%; margin: 6px 0; padding: 7px 10px; border: 1px solid #cbd5e1; border-radius: 6px; background: #fff; cursor: pointer; text-align: left; }
+    button:hover { background: #f8fafc; }
+    button.primary { background: #0f172a; color: #fff; border-color: #0f172a; }
+    label { display: block; font-weight: 600; margin-top: 10px; }
+    input { width: 100%; box-sizing: border-box; margin: 4px 0 6px; padding: 6px 8px; border: 1px solid #cbd5e1; border-radius: 6px; }
+    #status { font-weight: 600; color: #0f172a; }
+    #feedback { min-height: 18px; color: #0369a1; word-break: break-word; }
+  </style>
+</head>
+<body>
+  <h1>devicebasedauth.org</h1>
+  <p id="status">Checking device…</p>
+  <button id="enrollBtn" class="primary" hidden>Enroll device on devicebasedauth.org</button>
+  <button id="publishBtn" hidden>Publish this page to hashbin.org</button>
+  <button id="watchBtn" hidden>Watch this page with cronly.org</button>
+  <div id="topicBox" hidden>
+    <label for="topicInput">subetha.org topic</label>
+    <input id="topicInput" type="text" placeholder="my-alerts" maxlength="128">
+    <button id="saveTopicBtn">Save notification topic</button>
+  </div>
+  <button id="dashboardBtn">Open devicebasedauth.org dashboard</button>
+  <button id="disconnectBtn" hidden>Disconnect extension device</button>
+  <p id="feedback"></p>
+  <script type="module" src="popup.js"></script>
+</body>
+</html>
