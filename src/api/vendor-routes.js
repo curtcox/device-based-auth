@@ -15,6 +15,7 @@ import { brokerCall, brokerFollowUp } from './broker.js';
 import { claudeLinkedBilling } from './claude-linked.js';
 import { openaiModeration } from './moderation.js';
 import { openaiWebhooks } from './openai-webhooks.js';
+import { brokerBatches } from './broker-batches.js';
 import { brokerSessionCreate, brokerSessionRead } from './broker-sessions.js';
 import { brokerRealtimeSecret, brokerClaudeUsage, brokerAzureUsage } from './broker-extras.js';
 import { provenanceStatement } from './provenance.js';
@@ -111,6 +112,15 @@ export const VENDOR_ROUTES = [
   { method: 'GET', path: `${V1}/openai/responses/:id`, access: AUTHENTICATED, handler: 'broker-follow-up', billable: 'broker_fee', d37: true },
   { method: 'POST', path: `${V1}/openai/responses/:id/cancel`, access: AUTHENTICATED, handler: 'broker-follow-up', billable: 'broker_fee', d37: true },
   { method: 'DELETE', path: `${V1}/openai/responses/:id`, access: AUTHENTICATED, handler: 'broker-follow-up', billable: 'broker_fee', d37: true },
+  // OpenAI Batches & Anthropic Message Batches on the shared broker (VX10, OA8 §11.4, AN8).
+  { method: 'GET', path: `${V1}/openai/batches`, access: AUTHENTICATED, handler: 'broker-batches', family: 'openai-batches', billable: 'broker_fee', d37: true },
+  { method: 'POST', path: `${V1}/openai/batches`, access: AUTHENTICATED, handler: 'broker-batches', family: 'openai-batches', billable: 'broker_fee', d37: true },
+  { method: 'GET', path: `${V1}/openai/batches/:id`, access: AUTHENTICATED, handler: 'broker-batches', family: 'openai-batches', billable: 'broker_fee', d37: true },
+  { method: 'POST', path: `${V1}/openai/batches/:id/cancel`, access: AUTHENTICATED, handler: 'broker-batches', family: 'openai-batches', billable: 'broker_fee', d37: true },
+  { method: 'GET', path: `${V1}/claude/batches`, access: AUTHENTICATED, handler: 'broker-batches', family: 'claude-batches', billable: 'broker_fee', d37: true },
+  { method: 'POST', path: `${V1}/claude/batches`, access: AUTHENTICATED, handler: 'broker-batches', family: 'claude-batches', billable: 'broker_fee', d37: true },
+  { method: 'GET', path: `${V1}/claude/batches/:id`, access: AUTHENTICATED, handler: 'broker-batches', family: 'claude-batches', billable: 'broker_fee', d37: true },
+  { method: 'POST', path: `${V1}/claude/batches/:id/cancel`, access: AUTHENTICATED, handler: 'broker-batches', family: 'claude-batches', billable: 'broker_fee', d37: true },
   { method: 'POST', path: `${V1}/gemini/generate`, access: AUTHENTICATED, handler: 'broker', family: 'gemini', billable: 'broker_fee', d37: true },
   // Managed Agents sessions and usage reports through provider links (VX10).
   { method: 'GET', path: `${V1}/claude/usage`, access: 'links:read', handler: 'broker-usage', billable: 'broker_fee', d37: true },
@@ -245,6 +255,7 @@ export async function handleVendor(route, request, env, auth) {
     case 'claude-linked-billing': return claudeLinkedBilling(route, request, env, auth);
     case 'openai-moderation': return openaiModeration(route, request, env, auth);
     case 'openai-webhooks': return openaiWebhooks(route, request, env, auth);
+    case 'broker-batches': return brokerBatches(route, request, env, auth);
     case 'broker-realtime': return brokerRealtimeSecret(route, request, env, auth);
     case 'broker-usage': return brokerClaudeUsage(route, request, env, auth);
     case 'broker-azure-usage': return brokerAzureUsage(route, request, env, auth);

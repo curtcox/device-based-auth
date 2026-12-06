@@ -31,6 +31,16 @@ export function brokerSummary(route) {
   if (route.handler === 'broker-realtime') {
     return 'Mint an ephemeral OpenAI Realtime client secret (VX10/OA11, TTL 10–120 s) through an OpenAI link with the realtime operation, injecting per-account OpenAI-Safety-Identifier. Device grants name openai-realtime/<model> and enforce max_output_tokens, payers, links, tools and spend. Charges broker_fee (D37).';
   }
+  if (route.handler === 'broker-batches') {
+    const isOpenai = route.family === 'openai-batches';
+    const label = isOpenai ? 'OpenAI Batch API (OA8 §11.4, OpenAI batches link or Azure Foundry link)' : 'Anthropic Message Batches API (AN8, Anthropic batches link)';
+    if (route.method === 'GET' && !route.path.includes(':id')) return `List batches via ${label}. Needs models:invoke (device grants: ${route.family}/*); charges broker_fee (D37).`;
+    if (route.method === 'GET') return `Retrieve one batch via ${label}. Needs models:invoke (device grants: ${route.family}/*); charges broker_fee (D37).`;
+    if (route.path.endsWith('/cancel')) return `Cancel an in-progress batch via ${label}. Needs models:invoke (device grants: ${route.family}/*); charges broker_fee (D37).`;
+    return isOpenai
+      ? `Create a batch job via ${label}: { link?, input_file_id, endpoint (/v1/responses|/v1/chat/completions|/v1/embeddings), completion_window? ("24h"), metadata? }. Device grants name openai-batches/<endpoint>; charges broker_fee (D37).`
+      : `Create a message batch via ${label}: { link?, requests: [{ custom_id, params: { model, max_tokens, messages, ... } }] } (1–1000 items; mcp_servers/container/metadata refused). Device grants name claude-batches/<model> and enforce max_output_tokens, links and spend; charges broker_fee (D37).`;
+  }
   if (route.handler === 'broker-usage') {
     return 'Read Anthropic organization usage (?report=messages, default) or cost (?report=cost) through a live Anthropic link allowing the usage operation (VX10 spend rows). Query: starting_at (ISO UTC), ending_at?, bucket_width?, group_by?, limit? (1–31), page?, link?. Needs links:read; charges broker_fee (D37).';
   }

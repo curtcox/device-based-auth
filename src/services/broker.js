@@ -127,6 +127,36 @@ export const FAMILIES = Object.freeze({
       }
     }
   },
+  // OpenAI Batch API (VX10 / OA8 §11.4): bulk async jobs through an OpenAI link (`batches`) or Azure Foundry link.
+  'openai-batches': {
+    vendor: 'openai', noun: 'OpenAI batches',
+    routes: {
+      openai: {
+        operation: 'batches',
+        serves: () => true,
+        url: () => 'https://api.openai.com/v1/batches',
+        headers: token => ({ Authorization: `Bearer ${token}` })
+      },
+      microsoft: {
+        operation: 'foundry',
+        serves: link => Boolean(link.target?.foundry_resource),
+        url: link => `https://${link.target.foundry_resource}.openai.azure.com/openai/v1/batches`,
+        headers: token => ({ Authorization: `Bearer ${token}` })
+      }
+    }
+  },
+  // Anthropic Message Batches API (VX10 / AN8): bulk async jobs through an Anthropic link (`batches`).
+  'claude-batches': {
+    vendor: 'anthropic', noun: 'Claude message batches',
+    routes: {
+      anthropic: {
+        operation: 'batches',
+        serves: () => true,
+        url: () => 'https://api.anthropic.com/v1/messages/batches',
+        headers: (token, request) => ({ Authorization: `Bearer ${token}`, 'anthropic-version': versionHeader(request) })
+      }
+    }
+  },
   // Anthropic usage & cost reports (VX10 spend rows, AN §11.2): read-only organization spend
   // through an Anthropic link's `usage` operation.
   'claude-usage': {

@@ -127,6 +127,8 @@
 - dba:op/get_api_v1_audiences_name_usage: GET /api/v1/audiences/{name}/usage https://devicebasedauth.org/docs/api/audiences.html#get_api_v1_audiences_name_usage
 - dba:op/get_api_v1_audit: GET /api/v1/audit https://devicebasedauth.org/docs/api/account.html#get_api_v1_audit
 - dba:op/get_api_v1_azure_usage: GET /api/v1/azure/usage https://devicebasedauth.org/docs/api/providers-2.html#get_api_v1_azure_usage
+- dba:op/get_api_v1_claude_batches: GET /api/v1/claude/batches https://devicebasedauth.org/docs/api/providers-2.html#get_api_v1_claude_batches
+- dba:op/get_api_v1_claude_batches_id: GET /api/v1/claude/batches/{id} https://devicebasedauth.org/docs/api/providers-2.html#get_api_v1_claude_batches_id
 - dba:op/get_api_v1_claude_linked_billing: GET /api/v1/claude/linked-billing https://devicebasedauth.org/docs/api/providers.html#get_api_v1_claude_linked_billing
 - dba:op/get_api_v1_claude_sessions_id: GET /api/v1/claude/sessions/{id} https://devicebasedauth.org/docs/api/providers-2.html#get_api_v1_claude_sessions_id
 - dba:op/get_api_v1_claude_sessions_id_events: GET /api/v1/claude/sessions/{id}/events https://devicebasedauth.org/docs/api/providers-2.html#get_api_v1_claude_sessions_id_events
@@ -170,6 +172,8 @@
 - dba:op/get_api_v1_microsoft_routes: GET /api/v1/microsoft/routes https://devicebasedauth.org/docs/api/microsoft.html#get_api_v1_microsoft_routes
 - dba:op/get_api_v1_oauth_clients: GET /api/v1/oauth-clients https://devicebasedauth.org/docs/api/audiences.html#get_api_v1_oauth_clients
 - dba:op/get_api_v1_oauth_site_link: GET /api/v1/oauth/site-link https://devicebasedauth.org/docs/api/audiences.html#get_api_v1_oauth_site_link
+- dba:op/get_api_v1_openai_batches: GET /api/v1/openai/batches https://devicebasedauth.org/docs/api/providers-2.html#get_api_v1_openai_batches
+- dba:op/get_api_v1_openai_batches_id: GET /api/v1/openai/batches/{id} https://devicebasedauth.org/docs/api/providers-2.html#get_api_v1_openai_batches_id
 - dba:op/get_api_v1_openai_responses_id: GET /api/v1/openai/responses/{id} https://devicebasedauth.org/docs/api/providers.html#get_api_v1_openai_responses_id
 - dba:op/get_api_v1_openai_webhooks: GET /api/v1/openai/webhooks https://devicebasedauth.org/docs/api/providers.html#get_api_v1_openai_webhooks
 - dba:op/get_api_v1_providers: GET /api/v1/providers https://devicebasedauth.org/docs/api/providers.html#get_api_v1_providers
@@ -223,6 +227,8 @@
 - dba:op/post_api_v1_audiences_name_webhook_test: POST /api/v1/audiences/{name}/webhook-test https://devicebasedauth.org/docs/api/audiences.html#post_api_v1_audiences_name_webhook_test
 - dba:op/post_api_v1_authorize: POST /api/v1/authorize https://devicebasedauth.org/docs/api/credentials.html#post_api_v1_authorize
 - dba:op/post_api_v1_certificate: POST /api/v1/certificate https://devicebasedauth.org/docs/api/credentials.html#post_api_v1_certificate
+- dba:op/post_api_v1_claude_batches: POST /api/v1/claude/batches https://devicebasedauth.org/docs/api/providers-2.html#post_api_v1_claude_batches
+- dba:op/post_api_v1_claude_batches_id_cancel: POST /api/v1/claude/batches/{id}/cancel https://devicebasedauth.org/docs/api/providers-2.html#post_api_v1_claude_batches_id_cancel
 - dba:op/post_api_v1_claude_linked_billing_check: POST /api/v1/claude/linked-billing/check https://devicebasedauth.org/docs/api/providers.html#post_api_v1_claude_linked_billing_check
 - dba:op/post_api_v1_claude_linked_billing_finish: POST /api/v1/claude/linked-billing/finish https://devicebasedauth.org/docs/api/providers.html#post_api_v1_claude_linked_billing_finish
 - dba:op/post_api_v1_claude_linked_billing_start: POST /api/v1/claude/linked-billing/start https://devicebasedauth.org/docs/api/providers.html#post_api_v1_claude_linked_billing_start
@@ -295,6 +301,8 @@
 - dba:op/post_api_v1_microsoft_routes: POST /api/v1/microsoft/routes https://devicebasedauth.org/docs/api/microsoft.html#post_api_v1_microsoft_routes
 - dba:op/post_api_v1_microsoft_token: POST /api/v1/microsoft/token https://devicebasedauth.org/docs/api/microsoft.html#post_api_v1_microsoft_token
 - dba:op/post_api_v1_oauth_clients: POST /api/v1/oauth-clients https://devicebasedauth.org/docs/api/audiences.html#post_api_v1_oauth_clients
+- dba:op/post_api_v1_openai_batches: POST /api/v1/openai/batches https://devicebasedauth.org/docs/api/providers-2.html#post_api_v1_openai_batches
+- dba:op/post_api_v1_openai_batches_id_cancel: POST /api/v1/openai/batches/{id}/cancel https://devicebasedauth.org/docs/api/providers-2.html#post_api_v1_openai_batches_id_cancel
 - dba:op/post_api_v1_openai_moderations: POST /api/v1/openai/moderations https://devicebasedauth.org/docs/api/providers.html#post_api_v1_openai_moderations
 - dba:op/post_api_v1_openai_realtime_client_secrets: POST /api/v1/openai/realtime/client_secrets https://devicebasedauth.org/docs/api/providers.html#post_api_v1_openai_realtime_client_secrets
 - dba:op/post_api_v1_openai_responses: POST /api/v1/openai/responses https://devicebasedauth.org/docs/api/providers.html#post_api_v1_openai_responses
