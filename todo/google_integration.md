@@ -63,7 +63,7 @@ solutions:
 
 Built pieces have not run against real Google services. Flags: `google_operator_client` (GO1 and
 everything on it; needs verification, D35), `google_dpop_refresh` (GO1 DPoP-bound refresh tokens;
-local), `google_pubsub_sources` (Forms, Chat and Meet sources;
+local), `google_digital_credentials` (GO11 `digital_credential` gate; local, needs `DIGITAL_CREDENTIAL_TRUST_ROOTS` and D35), `google_pubsub_sources` (Forms, Chat and Meet sources;
 needs D35 and the operator topic), `google_directory` (Directory sync on GO2 workspace links),
 `google_apps_script_workloads` (GO9), `google_workspace_scaled_tier` (from 2027-04-01). The RISC
 receiver is off until `GOOGLE_RISC_AUDIENCES` is set. Google links (GO2) need no registration.
@@ -80,7 +80,7 @@ receiver is off until `GOOGLE_RISC_AUDIENCES` is set. Google links (GO2) need no
 | GO8 | Not started: Workspace add-on, link previews, Marketplace (§12.1) | All (needs GO1, D35) |
 | GO9 | Partly: Apps Script ID-token exchange and `DBA.fetch` library source (behind `google_apps_script_workloads`), Data Studio connector source (`packages/looker-studio/`), AppSheet recipe | Workspace Studio steps (needs GO8); Sheets functions; library publication; live check (§2.6) |
 | GO10 | Built: `google` trust policies, including exact SPIFFE Agent Identity | Live check |
-| GO11 | Partly: Firebase Identity Platform OIDC preset and CI sample; `Google-Agent` Web Bot Auth; DBSC helpers in `@devicebasedauth/verify` (`packages/verify/src/dbsc.js`: `Secure-Session-Registration`, `Secure-Session-Challenge`, ES256/RS256 `dbsc+jwt` proof verification, Session Instructions, §15.1) | Wiring DBSC endpoints in sibling sites + live Chrome check (§15.1); `digital_credential` gate (§15.2); Android sample sign-in and Chrome extension (§15.3); keyless FCM (§15.4) |
+| GO11 | Partly: Firebase Identity Platform OIDC preset and CI sample; `Google-Agent` Web Bot Auth; DBSC helpers in `@devicebasedauth/verify` (`packages/verify/src/dbsc.js`: `Secure-Session-Registration`, `Secure-Session-Challenge`, ES256/RS256 `dbsc+jwt` proof verification, Session Instructions, §15.1); `digital_credential` gate kind behind `google_digital_credentials` (`src/services/digital-credentials.js`: OpenID4VP DC API + ISO 18013-5 mdoc COSE_Sign1/MSO/X.509 trust-list/holder-binding verifier storing only verdict and issuer, §15.2) | Wiring DBSC endpoints in sibling sites + live Chrome check (§15.1); `DIGITAL_CREDENTIAL_TRUST_ROOTS` + D35 relying-party registration + approval-page browser hookup (§15.2); Android sample sign-in and Chrome extension (§15.3); keyless FCM (§15.4) |
 | GO12 | Mostly: `POST /api/v1/google/import` (Drive file at a revision, Doc/Sheet/Slides export, Photos Picker item) with provenance; hashbin import sources, sync and publish back; AI Studio and Canvas in `dba enhance-check` | Live check |
 | GO13 | Built: Vertex adapter (`POST /api/v1/gemini/generate`, Claude on Vertex through `claude:*`), operator-paid Gemini behind `operator_payers` | Live check (§2.1) |
 | GO14 | Built: cronly `ai`, subetha transforms and hashbin steps take `provider: google` | Live runs |

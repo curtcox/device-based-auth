@@ -16,11 +16,12 @@ import { activeSigner, issuerName } from '../services/issuer.js';
 import { cleanVendorInput } from '../services/vendors.js';
 import { ORG_REQUIREMENTS, validateOrgRequirements } from '../../packages/verify/src/org-requirements.js';
 import { flagEnabled } from '../providers/registry.js';
+import { cleanDigitalCredentialGate } from '../services/digital-credentials.js';
 
 /** Gates an account may register (the built-in `owner` gate is not stored). */
 export const MAX_GATES = 20;
-/** Kinds an account can register (`group`: behind the group_gates flag). */
-export const STORED_KINDS = Object.freeze(['dba-device', 'totp', 'webauthn', 'webhook', 'duo', 'okta-verify', 'group']);
+/** Kinds an account can register (`group`: behind group_gates; `digital_credential`: behind google_digital_credentials). */
+export const STORED_KINDS = Object.freeze(['dba-device', 'totp', 'webauthn', 'webhook', 'duo', 'okta-verify', 'group', 'digital_credential']);
 /**
  * Group gates (STATUS B17 VX7, todo/group_gate.md): approvals by n members of a vendor group,
  * through their own accounts. Providers with groups and rosters; at most this many approvers.
@@ -37,15 +38,15 @@ export const GATE_EVENT_TYP = 'dba-gate+jwt';
 export const GATE_ANSWER_TYP = 'dba-gate-answer+jwt';
 /** How long DBA waits for a webhook gate's response (an unanswered POST is "failed"). */
 export const WEBHOOK_TIMEOUT_MS = 10000;
-/** Kinds answered with a factor (a code, a security key) on the approval page, without a session. */
-export const FACTOR_KINDS = Object.freeze(['totp', 'webauthn']);
+/** Kinds answered with a factor (a code, a security key, a digital credential) on the approval page, without a session. */
+export const FACTOR_KINDS = Object.freeze(['totp', 'webauthn', 'digital_credential']);
 /** A TOTP or security-key registration must be finished within this long. */
 export const SETUP_TTL_MS = 15 * 60000;
 
 /** Authentication context classes for sign-ins (done/additional_gates.md §5.1). */
 export const ACR = Object.freeze({ gated: 'urn:devicebasedauth.org:acr:gated', gatedTimeout: 'urn:devicebasedauth.org:acr:gated-timeout', session: 'urn:devicebasedauth.org:acr:session' });
 // RFC 8176 authentication method references for each kind of gate that answered.
-const AMR_FOR_KIND = { totp: 'otp', webauthn: 'hwk', 'dba-device': 'swk', webhook: 'mfa' };
+const AMR_FOR_KIND = { totp: 'otp', webauthn: 'hwk', 'dba-device': 'swk', webhook: 'mfa', digital_credential: 'hwk' };
 
 /**
  * What a passed sign-in adds to the ID token: amr values for the gates that answered ("mfa" when
@@ -77,6 +78,7 @@ export function visibleGate(gate) {
     ...(gate.kind === 'duo' ? { api_host: gate.api_host, integration_key: gate.integration_key, username: gate.username } : {}),
     ...(gate.kind === 'okta-verify' ? { org_url: gate.org_url, user_id: gate.user_id, factor_id: gate.factor_id } : {}),
     ...(gate.kind === 'group' ? { provider: gate.provider, org: gate.org, ...(gate.group ? { group: gate.group } : {}), n: gate.n, exclude_owner: gate.exclude_owner } : {}),
+    ...(gate.kind === 'digital_credential' ? { doctype: gate.doctype, namespace: gate.namespace, claims: gate.claims, ...(gate.issuers ? { issuers: gate.issuers } : {}) } : {}),
     created_at: gate.created_at, ...(gate.activated_at ? { activated_at: gate.activated_at } : {})
   };
 }
@@ -110,6 +112,7 @@ export function cleanGateInput(body, env = {}) {
   }
   if (VENDOR_KINDS.includes(body.kind)) return { kind: body.kind, label, ...cleanVendorInput(body) };
   if (body.kind === 'group') return { kind: body.kind, label, ...cleanGroupGate(body, env) };
+  if (body.kind === 'digital_credential') return { kind: body.kind, label, ...cleanDigitalCredentialGate(body, env) };
   if (body.kind === 'webhook') {
     let key;
     try { key = publicJwk(body.public_jwk); } catch { assert(false, 'invalid_gate', 'public_jwk must be the P-256 public key (JWK) your service signs late answers with'); }
@@ -160,6 +163,8 @@ export async function createGate(tx, input, now, { env, account }) {
     const member = [...(await tx.list({ prefix: 'mbr:' })).values()].some(r => r.provider === input.provider && r.org === input.org && r.group === undefined && r.member && r.expires_at > now);
     assert(member, 'not_a_member', `None of your linked ${input.provider} identities is a member of that organisation; link one that is first`, 403);
     Object.assign(gate, { provider: input.provider, org: input.org, ...(input.group !== undefined ? { group: input.group } : {}), n: input.n, exclude_owner: input.exclude_owner, state: 'active' });
+  } else if (input.kind === 'digital_credential') {
+    Object.assign(gate, { doctype: input.doctype, namespace: input.namespace, claims: input.claims, ...(input.issuers ? { issuers: input.issuers } : {}), state: 'active' });
   } else if (VENDOR_KINDS.includes(input.kind)) {
     // The vendor's secret (Duo secret key, Okta API token) is sealed and never returned (plan §7).
     assert(env.GATE_SEALING_KEYS, 'gate_kind_unavailable', 'Duo and Okta gates are not available on this server (no sealing key configured)', 503);

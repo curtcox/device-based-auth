@@ -65,7 +65,7 @@ async function testGate(route, env, auth) {
   return { gate: gate.id, url: gate.url, delivered: result.delivered, status: result.status, decision: result.decision ?? null, ...(result.error ? { error: result.error } : {}), cost_microdollars: price('read') };
 }
 
-/** A TOTP code or a security-key assertion offered as proof with an answer. */
+/** A TOTP code, security-key assertion, or digital-credential presentation offered as proof with an answer. */
 function cleanProof(body) {
   const proof = {};
   if (body.number !== undefined) { assert(/^\d{2}$/.test(String(body.number)), 'invalid_answer', 'number must be the two-digit number shown where the sign-in waits'); proof.number = String(body.number); }
@@ -74,6 +74,14 @@ function cleanProof(body) {
     const w = body.webauthn;
     assert(w && ['credential_id', 'clientDataJSON', 'authenticatorData', 'signature'].every(k => typeof w[k] === 'string' && w[k].length <= 8192), 'invalid_answer', 'webauthn must carry credential_id, clientDataJSON, authenticatorData and signature (base64url)');
     proof.webauthn = { credential_id: w.credential_id, clientDataJSON: w.clientDataJSON, authenticatorData: w.authenticatorData, signature: w.signature };
+  }
+  if (body.digital_credential !== undefined) {
+    const dc = body.digital_credential;
+    const tok = dc?.vp_token;
+    const ok = typeof tok === 'string' ? tok.length > 0 && tok.length <= 90000
+      : (tok && typeof tok === 'object' && typeof tok.cred_0 === 'string' && tok.cred_0.length > 0 && tok.cred_0.length <= 90000);
+    assert(ok, 'invalid_answer', 'digital_credential.vp_token must be a base64url mdoc presentation (or { cred_0 })');
+    proof.digital_credential = { vp_token: typeof tok === 'string' ? tok : { cred_0: tok.cred_0 } };
   }
   return proof;
 }
@@ -96,7 +104,7 @@ export async function gateLinks(route, request, env) {
   if (request.method === 'GET') return rpc(env.ACCOUNTS, link.a, 'link-gate-request', { id: link.r });
   // A webhook gate's late answer, signed with the key it registered (spec/events.md §6).
   if (new URL(request.url).pathname.endsWith('/callback')) return rpc(env.ACCOUNTS, link.a, 'webhook-gate-answer', { id: link.r, jws: await readText(request, 8192), account: link.a });
-  const answer = cleanAnswer(await readJson(request, 32768));
+  const answer = cleanAnswer(await readJson(request, 98304));
   return rpc(env.ACCOUNTS, link.a, 'answer-gate-request', { id: link.r, ...answer, answerer: { kind: 'link', device_id: null }, account: link.a });
 }
 
@@ -117,6 +125,6 @@ export async function gateRequests(route, request, env, auth) {
   const device_id = who.kind === 'device' ? who.device_id : undefined;
   if (request.method === 'GET' && !route.params.id) return rpc(env.ACCOUNTS, auth.account, 'list-gate-requests', { device_id, account: auth.account });
   if (request.method === 'GET') return rpc(env.ACCOUNTS, auth.account, 'get-gate-request', { id: route.params.id, device_id });
-  const answer = cleanAnswer(await readJson(request, 32768));
+  const answer = cleanAnswer(await readJson(request, 98304));
   return rpc(env.ACCOUNTS, auth.account, 'answer-gate-request', { id: route.params.id, ...answer, answerer: who, account: auth.account });
 }

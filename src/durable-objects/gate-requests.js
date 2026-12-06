@@ -14,6 +14,7 @@ import { signToken } from '../auth/tokens.js';
 import { unseal } from '../services/sealing.js';
 import { matchStep } from '../services/totp.js';
 import { verifyAssertion, answerChallenge, rpIdFor, WebAuthnError } from '../services/webauthn.js';
+import { verifyDigitalCredential, digitalCredentialRequest, DigitalCredentialError } from '../services/digital-credentials.js';
 import { OWNER_GATE, VENDOR_KINDS, FACTOR_KINDS, gateKey, gateActive, loadGates } from './gates.js';
 
 /** Wrong codes or assertions per gate per 15 minutes before it refuses for a while (guessing). */
@@ -171,7 +172,9 @@ export function howPassed(req) {
   return req.entries.map(e => ({
     kind: e.answer ? (e.gates.find(g => g.id === e.answer.gate)?.kind ?? 'owner') : null, by: e.by === 'timeout' ? 'timeout' : 'answer',
     // Who approved a group gate, by immutable vendor id, so a site can audit it (decision 9).
-    ...(e.answer?.approvers ? { approvers: e.answer.approvers.map(a => ({ provider: a.provider, subject: a.subject })) } : {})
+    ...(e.answer?.approvers ? { approvers: e.answer.approvers.map(a => ({ provider: a.provider, subject: a.subject })) } : {}),
+    // Which trusted issuer backed a digital_credential gate (never the document or claim values).
+    ...(e.answer?.issuer ? { issuer: e.answer.issuer } : {})
   }));
 }
 
@@ -187,7 +190,7 @@ export function visibleRequest(req, now) {
     entries: req.entries.map(e => ({
       any: e.any, timeout_s: e.timeout_s, on_timeout: e.on_timeout, deadline: e.deadline, expires_in: Math.max(0, Math.ceil((e.deadline - now) / 1000)),
       gates: e.gates.map(g => ({ id: g.id, kind: g.kind, delivery: g.state, ...(g.approvals ? { approvals: g.approvals.map(publicMember) } : {}) })), outcome: e.outcome, by: e.by ?? null,
-      answer: e.answer ? { gate: e.answer.gate, decision: e.answer.decision, at: e.answer.at, ...(e.answer.member ? { member: e.answer.member } : {}), ...(e.answer.approvers ? { approvers: e.answer.approvers } : {}) } : null
+      answer: e.answer ? { gate: e.answer.gate, decision: e.answer.decision, at: e.answer.at, ...(e.answer.member ? { member: e.answer.member } : {}), ...(e.answer.approvers ? { approvers: e.answer.approvers } : {}), ...(e.answer.issuer ? { issuer: e.answer.issuer, doctype: e.answer.doctype } : {}) } : null
     }))
   };
 }
@@ -219,6 +222,7 @@ export async function answerRequest(tx, req, { entry: entryIndex, gate: gateId, 
   assert(e && !req.outcome, 'request_settled', `This request has already been ${req.outcome === 'allow' ? 'allowed' : 'denied'}`, 409);
   const gate = gateId === 'owner' ? OWNER_GATE : await tx.get(gateKey(gateId));
   assert(gate, 'not_a_gate', `Gate ${gateId} no longer exists`, 403);
+  let factorResult = null;
   if (gate.kind === 'owner') {
     assert(answerer.kind === 'owner', 'not_the_gate', 'Only the account owner (a signed-in browser or dashboard device) answers for the owner gate', 403);
   } else if (gate.kind === 'dba-device') {
@@ -231,9 +235,9 @@ export async function answerRequest(tx, req, { entry: entryIndex, gate: gateId, 
   } else if (gate.kind === 'webhook') {
     assert(answerer.kind === 'webhook' && answerer.gate === gate.id, 'not_the_gate', `Only the service behind gate ${gate.id} answers for it`, 403);
   } else if (FACTOR_KINDS.includes(gate.kind)) {
-    // The factor is the authentication: whoever holds the authenticator app or the security key
-    // answers, signed in or not (plan §4.3). Each wrong try counts against the gate.
-    await checkFactor(tx, gate, req, index, decision, proof, now, factors);
+    // The factor is the authentication: whoever holds the authenticator app, security key, or
+    // digital credential answers, signed in or not (plan §4.3). Each wrong try counts against the gate.
+    factorResult = await checkFactor(tx, gate, req, index, decision, proof, now, factors);
   } else if (gate.kind === 'group') {
     assert(answerer.kind === 'member', 'not_the_gate', `Gate ${gate.id} is answered by members of its group, from their own accounts`, 403);
   } else {
@@ -249,7 +253,7 @@ export async function answerRequest(tx, req, { entry: entryIndex, gate: gateId, 
   if (gate.kind === 'group') return answerAsMember(tx, req, e, gate, decision, answerer, now);
   // A device that asked may refuse its own request but never approve it.
   assert(decision === 'deny' || !answerer.device_id || answerer.device_id !== req.device_id, 'self_approval', 'A device cannot approve its own request; approve it from another device or a signed-in browser', 403);
-  e.answer = { gate: gateId, decision, at: now, by: answerer.device_id ?? 'session' };
+  e.answer = { gate: gateId, decision, at: now, by: answerer.device_id ?? 'session', ...(factorResult?.issuer ? { issuer: factorResult.issuer, doctype: factorResult.doctype } : {}) };
   await refreshRequest(tx, req, now);
   await tx.put(requestKey(req.id), req);
   return req;
@@ -280,7 +284,7 @@ async function answerAsMember(tx, req, e, gate, decision, answerer, now) {
 /** A member as the asking account and audiences see them: the vendor identity, never an account id. */
 const publicMember = m => ({ provider: m.provider, subject: m.subject, ...(m.display && Object.keys(m.display).length ? { display: m.display } : {}), at: m.at });
 
-/** Check a TOTP code or a security-key assertion for one answer, and remember what it used. */
+/** Check a TOTP code, security-key assertion, or digital-credential presentation for one answer. */
 async function checkFactor(tx, gate, req, index, decision, proof, now, { env, account, failures }) {
   const key = `${gate.id}`;
   const recent = (failures?.get(key) || []).filter(at => at > now - 15 * 60000);
@@ -291,26 +295,36 @@ async function checkFactor(tx, gate, req, index, decision, proof, now, { env, ac
     const step = await matchStep(await unseal(env, { account, gateId: gate.id }, gate.secret), String(proof?.totp?.code ?? ''), now, gate.last_step ?? -1);
     if (step === null) wrong('invalid_code', 'That code is not right, or was already used');
     gate.last_step = step;
-  } else {
-    const challenge = await answerChallenge({ requestId: req.id, entry: index, decision, salt: req.salt });
-    try {
-      const result = await verifyAssertion(proof?.webauthn, { challenge, origin: env.APP_ORIGIN, rpId: rpIdFor(env.APP_ORIGIN), credential: gate.credential, requireUV: gate.user_verification === 'required' });
-      gate.credential.sign_count = result.sign_count;
-    } catch (error) { if (error instanceof WebAuthnError) wrong('invalid_webauthn', error.message); throw error; }
+    await tx.put(gateKey(gate.id), gate);
+    return null;
   }
+  if (gate.kind === 'digital_credential') {
+    try {
+      return await verifyDigitalCredential(proof?.digital_credential, { gate, requestId: req.id, entry: index, decision, salt: req.salt, origin: env.APP_ORIGIN, env, now });
+    } catch (error) { if (error instanceof DigitalCredentialError) wrong('invalid_digital_credential', error.message); throw error; }
+  }
+  const challenge = await answerChallenge({ requestId: req.id, entry: index, decision, salt: req.salt });
+  try {
+    const result = await verifyAssertion(proof?.webauthn, { challenge, origin: env.APP_ORIGIN, rpId: rpIdFor(env.APP_ORIGIN), credential: gate.credential, requireUV: gate.user_verification === 'required' });
+    gate.credential.sign_count = result.sign_count;
+  } catch (error) { if (error instanceof WebAuthnError) wrong('invalid_webauthn', error.message); throw error; }
   await tx.put(gateKey(gate.id), gate);
+  return null;
 }
 
-/** What the approval page needs to offer factors: per entry, its security keys and challenge salt. */
+/** What the approval page needs to offer factors: per entry, its security keys, digital-credential requests and challenge salt. */
 export async function factorView(tx, req, env) {
   const gates = await loadGates(tx, req.entries.flatMap(e => e.gates.map(g => g.id)));
-  return {
-    rp_id: rpIdFor(env.APP_ORIGIN), salt: req.salt,
-    entries: req.entries.map(e => ({
-      gates: e.gates.filter(g => g.state !== 'deleted').map(g => {
-        const gate = gates.get(g.id);
-        return { id: g.id, kind: g.kind, label: gate?.label ?? (g.id === 'owner' ? 'Account owner' : null), ...(gate?.kind === 'webauthn' && gate.credential ? { credential_id: gate.credential.credential_id, user_verification: gate.user_verification } : {}) };
-      })
+  const entries = await Promise.all(req.entries.map(async (e, entryIndex) => ({
+    gates: await Promise.all(e.gates.filter(g => g.state !== 'deleted').map(async g => {
+      const gate = gates.get(g.id);
+      if (gate?.kind === 'digital_credential') {
+        const allow = await digitalCredentialRequest({ gate, requestId: req.id, entry: entryIndex, decision: 'allow', salt: req.salt, origin: env.APP_ORIGIN });
+        const deny = await digitalCredentialRequest({ gate, requestId: req.id, entry: entryIndex, decision: 'deny', salt: req.salt, origin: env.APP_ORIGIN });
+        return { id: g.id, kind: g.kind, label: gate.label, doctype: gate.doctype, namespace: gate.namespace, claims: gate.claims, requests: { allow, deny } };
+      }
+      return { id: g.id, kind: g.kind, label: gate?.label ?? (g.id === 'owner' ? 'Account owner' : null), ...(gate?.kind === 'webauthn' && gate.credential ? { credential_id: gate.credential.credential_id, user_verification: gate.user_verification } : {}) };
     }))
-  };
+  })));
+  return { rp_id: rpIdFor(env.APP_ORIGIN), salt: req.salt, entries };
 }

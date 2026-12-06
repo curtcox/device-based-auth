@@ -344,6 +344,13 @@
        "fallback": "Google service account workload policies still work."
       },
       {
+       "id": "google_digital_credentials",
+       "provider": "google",
+       "enabled": true,
+       "description": "Digital-credential gates (ISO 18013-5 mdoc / OpenID4VP over the browser Digital Credentials API, GO11 §15.2); needs DIGITAL_CREDENTIAL_TRUST_ROOTS and D35 relying-party registration.",
+       "fallback": "Other gate kinds (TOTP, security keys, webhooks, devices, groups) still work."
+      },
+      {
        "id": "google_directory",
        "provider": "google",
        "enabled": true,

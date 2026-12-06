@@ -34,7 +34,7 @@ const GATE_ID = /^gate_[A-Za-z0-9]{8,64}$/;
 /** Bounds on gate entries (spec/evaluation.md §3.6). */
 export const GATE_LIMITS = Object.freeze({ entries: 3, gates: 5, minTimeout: 10, maxTimeout: 86400, defaultTimeout: 300, maxReuse: 3600 });
 /** The gate kinds an audience policy can name. `owner` is the built-in step-up approver. */
-export const GATE_KINDS = Object.freeze(['owner', 'dba-device', 'totp', 'webauthn', 'webhook', 'duo', 'okta-verify', 'group']);
+export const GATE_KINDS = Object.freeze(['owner', 'dba-device', 'totp', 'webauthn', 'webhook', 'duo', 'okta-verify', 'group', 'digital_credential']);
 /** `require.step_up: true` is exactly this gate list. */
 export const STEP_UP_GATES = Object.freeze([Object.freeze({ any: Object.freeze(['owner']), timeout_s: 600, on_timeout: 'deny' })]);
 // Confirmations (spec/credential.md §9) get the same clock skew as credentials.

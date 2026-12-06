@@ -41,7 +41,7 @@ REQUIRE_KEYS = {"online", "step_up", "attestation", "verified_boot", "app_ids", 
 GATE_ENTRY_KEYS = {"any", "timeout_s", "on_timeout"}
 GATE_LIMITS = {"entries": 3, "gates": 5, "minTimeout": 10, "maxTimeout": 86400, "defaultTimeout": 300, "maxReuse": 3600}
 #: The gate kinds an audience policy can name; ``owner`` is the built-in step-up approver.
-GATE_KINDS = ["owner", "dba-device", "totp", "webauthn", "webhook", "duo", "okta-verify", "group"]
+GATE_KINDS = ["owner", "dba-device", "totp", "webauthn", "webhook", "duo", "okta-verify", "group", "digital_credential"]
 #: ``require.step_up: true`` is exactly this gate list.
 STEP_UP_GATES = [{"any": ["owner"], "timeout_s": 600, "on_timeout": "deny"}]
 CONFIRMATION_SKEW = 60
