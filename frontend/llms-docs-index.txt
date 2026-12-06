@@ -251,6 +251,7 @@
 - dba:op/post_api_v1_gates_id_activate: POST /api/v1/gates/{id}/activate https://devicebasedauth.org/docs/api/gates.html#post_api_v1_gates_id_activate
 - dba:op/post_api_v1_gates_id_test: POST /api/v1/gates/{id}/test https://devicebasedauth.org/docs/api/gates.html#post_api_v1_gates_id_test
 - dba:op/post_api_v1_gemini_generate: POST /api/v1/gemini/generate https://devicebasedauth.org/docs/api/providers-2.html#post_api_v1_gemini_generate
+- dba:op/post_api_v1_github_attestations_verify: POST /api/v1/github/attestations/verify https://devicebasedauth.org/docs/api/github.html#post_api_v1_github_attestations_verify
 - dba:op/post_api_v1_github_import: POST /api/v1/github/import https://devicebasedauth.org/docs/api/github.html#post_api_v1_github_import
 - dba:op/post_api_v1_github_installations: POST /api/v1/github/installations https://devicebasedauth.org/docs/api/github.html#post_api_v1_github_installations
 - dba:op/post_api_v1_github_installations_id_revoke_tokens: POST /api/v1/github/installations/{id}/revoke-tokens https://devicebasedauth.org/docs/api/github.html#post_api_v1_github_installations_id_revoke_tokens
@@ -622,6 +623,7 @@
 - dba:error/setup_expired: setup_expired https://devicebasedauth.org/docs/api/errors-3.html#setup_expired
 - dba:error/shard_full: shard_full https://devicebasedauth.org/docs/api/errors-3.html#shard_full
 - dba:error/sign_in_gate_required: sign_in_gate_required https://devicebasedauth.org/docs/api/errors-3.html#sign_in_gate_required
+- dba:error/sigstore_not_configured: sigstore_not_configured https://devicebasedauth.org/docs/api/errors-3.html#sigstore_not_configured
 - dba:error/site_not_connected: site_not_connected https://devicebasedauth.org/docs/api/errors-3.html#site_not_connected
 - dba:error/site_unavailable: site_unavailable https://devicebasedauth.org/docs/api/errors-3.html#site_unavailable
 - dba:error/source_not_allowed: source_not_allowed https://devicebasedauth.org/docs/api/errors-3.html#source_not_allowed
@@ -667,7 +669,7 @@
 - dba:error/unknown_policy: unknown_policy https://devicebasedauth.org/docs/api/errors-3.html#unknown_policy
 - dba:error/unknown_shard: unknown_shard https://devicebasedauth.org/docs/api/errors-3.html#unknown_shard
 - dba:error/unsupported_grant_type: unsupported_grant_type https://devicebasedauth.org/docs/api/errors-3.html#unsupported_grant_type
-- dba:error/unsupported_response_type: unsupported_response_type https://devicebasedauth.org/docs/api/errors-3.html#unsupported_response_type
+- dba:error/unsupported_response_type: unsupported_response_type https://devicebasedauth.org/docs/api/errors-4.html#unsupported_response_type
 - dba:error/untrusted_issuer: untrusted_issuer https://devicebasedauth.org/docs/api/errors-4.html#untrusted_issuer
 - dba:error/upstream_error: upstream_error https://devicebasedauth.org/docs/api/errors-4.html#upstream_error
 - dba:error/use_dpop_nonce: use_dpop_nonce https://devicebasedauth.org/docs/api/errors-4.html#use_dpop_nonce

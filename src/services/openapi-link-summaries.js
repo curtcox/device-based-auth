@@ -32,6 +32,9 @@ function githubDirectorySummary(route) {
 /** GH8 (spec/leaked-keys.md). */
 export const SECRET_SCANNING_SUMMARY = 'GitHub secret scanning partner reports (GH8, flag github_secret_scanning): a JSON array of { token, type, url, source } signed by GitHub (Github-Public-Key-Identifier/-Signature, ECDSA P-256). Leaked dbak_, dbae_ and dbag_ keys are revoked and their owners told; sibling keys are forwarded to their sites as leaked-keys+jwt notices (spec/leaked-keys.md). Answers [{ token_hash, token_type, label }] for each secret judged. Free (operator cost).';
 
+/** GH5 §9.3 (Sigstore build-provenance attestation verification). */
+export const SIGSTORE_VERIFY_SUMMARY = 'Verify a GitHub Artifact Attestation Sigstore bundle (v0.2/v0.3, actions/attest-build-provenance) against a content sha256 and configured trusted Fulcio roots (SIGSTORE_TRUSTED_ROOTS): { bundle, sha256, repository? }. Checks the X.509 CA chain, DSSE PAE signature, Fulcio GitHub Actions OID extensions, in-toto/SLSA v1 subject digest, and cross-checks repository and commit between certificate and predicate. Answers { verified, summary, repository, sha, ref, workflow, ... } or { verified: false, code, error }. Stateless, offline and free.';
+
 /** Docs problem reports (todo/interactive_docs.md §5.7). */
 export const docsFeedbackSummary = route => route.method === 'POST'
   ? 'An opt-in docs problem report from the example runner: { example (an example id), step?, error_code?, kit?, note? (at most 500 characters) }, nothing else. Free; at most 5 a day from one address and 200 a day in all; kept 90 days; no address is stored.'

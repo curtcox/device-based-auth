@@ -3,7 +3,7 @@
  "site": "dba",
  "kit": "1.0.6",
  "operations_with_examples": {
-  "total": 246,
+  "total": 247,
   "covered": 42,
   "missing": [
    "dba:op/delete_api_v1_account_clerk_link",
@@ -138,6 +138,7 @@
    "dba:op/post_api_v1_gates_id_activate",
    "dba:op/post_api_v1_gates_id_test",
    "dba:op/post_api_v1_gemini_generate",
+   "dba:op/post_api_v1_github_attestations_verify",
    "dba:op/post_api_v1_github_import",
    "dba:op/post_api_v1_github_installations",
    "dba:op/post_api_v1_github_installations_id_revoke_tokens",
@@ -227,7 +228,7 @@
   ]
  },
  "errors_with_hints": {
-  "total": 343,
+  "total": 344,
   "covered": 11,
   "missing": [
    "dba:error/access_tokens_refused",
@@ -509,6 +510,7 @@
    "dba:error/setup_expired",
    "dba:error/shard_full",
    "dba:error/sign_in_gate_required",
+   "dba:error/sigstore_not_configured",
    "dba:error/site_not_connected",
    "dba:error/site_unavailable",
    "dba:error/source_not_allowed",

@@ -24,6 +24,7 @@ import { googleDirectory } from '../providers/platform/directory-google.js';
 import { entraDirectory } from '../providers/platform/directory-entra.js';
 import { githubDirectory } from '../providers/platform/directory-github.js';
 import { githubSecretScanning } from '../services/secret-scanning.js';
+import { verifyGithubAttestation } from '../services/sigstore.js';
 
 const V1 = '/api/v1';
 
@@ -131,6 +132,8 @@ export const VENDOR_ROUTES = [
   { method: 'POST', path: `${V1}/github/webhook`, access: PUBLIC, handler: 'provider-webhook', provider: 'github', free: true },
   // GH8: GitHub secret scanning partner reports, signed by GitHub; operator cost (secret-scanning.js).
   { method: 'POST', path: `${V1}/github/secret-scanning`, access: PUBLIC, handler: 'github-secret-scanning', free: true },
+  // GH5 §9.3: Sigstore build-provenance attestation verification (stateless, offline, free).
+  { method: 'POST', path: `${V1}/github/attestations/verify`, access: PUBLIC, handler: 'github-attestation-verify', free: true },
   // VX3 operator-app data platform — Microsoft Graph (STATUS B15 MS1, B17 VX3; gated by microsoft_operator_app).
   { method: 'GET', path: `${V1}/microsoft/install`, access: SESSION, handler: 'provider-install-info', provider: 'microsoft' },
   { method: 'GET', path: `${V1}/microsoft/installations`, access: SESSION, handler: 'provider-installs', provider: 'microsoft' },
@@ -203,6 +206,7 @@ export async function handleVendor(route, request, env, auth) {
     case 'entra-directory': return entraDirectory(route, request, env, auth);
     case 'github-directory': return githubDirectory(route, request, env, auth);
     case 'github-secret-scanning': return githubSecretScanning(request, env);
+    case 'github-attestation-verify': return verifyGithubAttestation(request, env);
     case 'trust-policies': return trustPolicies(route, request, env, auth);
     case 'workload-token': return workloadToken(request, env);
     case 'identities': return identities(route, request, env, auth);

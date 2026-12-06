@@ -332,6 +332,8 @@ export default {
       action = isRead ? 'github:contents:read' : 'github:contents:write';
       const ref = normalizeRef(searchParams.get('ref') || body?.ref || body?.target_commitish);
       if (ref) resources.push(`ref:${ref}`);
+    } else if (/^attestations\/sha256:[0-9a-f]{64}$/.test(subpath) && isRead) {
+      action = 'github:contents:read';
     } else if (/^issues(?:\/|$)/.test(subpath)) {
       action = isRead ? 'github:issues:read' : 'github:issues:write';
     } else if (/^pulls(?:\/|$)/.test(subpath)) {
