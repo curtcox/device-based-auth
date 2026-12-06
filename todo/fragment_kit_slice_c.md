@@ -47,6 +47,17 @@ that the webhook call carries the protected request's digest (method, audience U
 hash) and the gate request id, so the vault can bind its procedure request to exactly that
 action. The vault answers allow/deny later; a missing answer at expiry denies.
 
+### FK4 (kit, found in C3): app manifests that name notjustme.us
+
+Frame 1.1+ composite manifests accept only the sibling sites (cronly.org, subetha.us,
+hashbin.org) as `aud`. An app that also asks for `notjustme:request` must therefore fall back
+to plain `grants`, which loses the combined monthly budget DBA monitors for manifests (the kit
+says so on its consent dialog). Ask: let a manifest name any registered audience, notjustme.us
+first, with the same per-grant `budget_usd_per_month`, actions checked against the audience's
+registered actions, and resources passed through (the owner may narrow `notjustme:request` to
+`secret:<id>` when approving). Until then the kit sends plain grants whenever notjustme is
+configured. Kit side: `src/connect/index.js` (`servicesManifest` refuses notjustme).
+
 ## Tests
 
 Frame conformance for `pending`, `gate_status`, `resume` (matching, mismatched body, wrong
