@@ -91,3 +91,50 @@ function error_(code, message) {
 function reusedToken_() {
   return error_('google_token_reused', 'Google reused an already exchanged ID token; wait for Google to issue a fresh one. DBA bearer tokens last at most five minutes; do not retry this write automatically');
 }
+
+/**
+ * Resolve a public hashbin.org alias to its canonical URL (B16 GO9 §12.2).
+ * Public data only: custom Sheets functions run without user authorization and never send credentials.
+ *
+ * @param {string} alias Public hashbin.org alias name.
+ * @return {string} Canonical https://hashbin.org/... URL.
+ * @customfunction
+ */
+// eslint-disable-next-line no-unused-vars -- Apps Script exports enumerable global functions.
+function HASHBIN_URL(alias) {
+  const clean = typeof alias === 'string' ? alias.trim() : '';
+  if (!/^[A-Za-z0-9._-]{1,128}$/.test(clean)) throw error_('invalid_alias', 'Pass a public hashbin.org alias (letters, digits, ., _, -)');
+  const response = UrlFetchApp.fetch(`https://hashbin.org/api/aliases/${encodeURIComponent(clean)}`, {
+    method: 'get', followRedirects: false, validateHttpsCertificates: true, muteHttpExceptions: true
+  });
+  if (response.getResponseCode() !== 200) throw error_('not_found', `hashbin alias "${clean}" was not found or is not public`);
+  let body;
+  try { body = JSON.parse(response.getContentText()); } catch { throw error_('invalid_response', 'hashbin returned an unreadable response'); }
+  const url = typeof body?.url === 'string' ? body.url : (typeof body?.cid === 'string' && /^[A-Za-z0-9_-]{8,128}$/.test(body.cid) ? `https://hashbin.org/${body.cid}` : '');
+  if (!/^https:\/\/hashbin\.org\/[^\s#\\]+$/.test(url)) throw error_('invalid_response', 'hashbin did not return a canonical hashbin.org URL');
+  return url;
+}
+
+/**
+ * Return the next scheduled run time (ISO-8601 UTC) for a public cronly.org job (B16 GO9 §12.2).
+ * Public data only: custom Sheets functions run without user authorization and never send credentials.
+ *
+ * @param {string} job Public cronly.org job id or slug.
+ * @return {string} Next scheduled run timestamp (ISO-8601).
+ * @customfunction
+ */
+// eslint-disable-next-line no-unused-vars -- Apps Script exports enumerable global functions.
+function CRONLY_NEXT_RUN(job) {
+  const clean = typeof job === 'string' ? job.trim() : '';
+  if (!/^[A-Za-z0-9._-]{1,128}$/.test(clean)) throw error_('invalid_job', 'Pass a public cronly.org job id or slug');
+  const response = UrlFetchApp.fetch(`https://cronly.org/api/public/jobs/${encodeURIComponent(clean)}`, {
+    method: 'get', followRedirects: false, validateHttpsCertificates: true, muteHttpExceptions: true
+  });
+  if (response.getResponseCode() !== 200) throw error_('not_found', `cronly job "${clean}" was not found or is not public`);
+  let body;
+  try { body = JSON.parse(response.getContentText()); } catch { throw error_('invalid_response', 'cronly returned an unreadable response'); }
+  if (typeof body?.next_run !== 'string' || !/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(?:\.\d+)?Z$/.test(body.next_run)) {
+    throw error_('invalid_response', 'cronly did not return a valid ISO-8601 next_run timestamp');
+  }
+  return body.next_run;
+}

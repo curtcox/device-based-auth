@@ -36,5 +36,9 @@ export function appsScriptHarness({ identity, fetcher, scriptId = 'sample-script
   runInContext(readFileSync(new URL('../../packages/apps-script/dba.js', import.meta.url), 'utf8'), context);
   context.DBA = { fetch: context.fetch };
   runInContext(readFileSync(new URL('../../docs/samples/apps-script.js', import.meta.url), 'utf8'), context);
-  return { fetch: context.fetch, notify: context.notifyFromScript, calls, properties, locked: () => held };
+  return {
+    fetch: context.fetch, notify: context.notifyFromScript,
+    HASHBIN_URL: context.HASHBIN_URL, CRONLY_NEXT_RUN: context.CRONLY_NEXT_RUN,
+    calls, properties, locked: () => held
+  };
 }

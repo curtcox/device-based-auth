@@ -123,4 +123,23 @@ describe('DBA.fetch for Apps Script (B16 GO9)', () => {
     expect(runtime.fetch(URL, { ...options, muteHttpExceptions: true })).toBe(refused);
     expect(runtime.calls).toHaveLength(2);
   });
+
+  it('resolves public HASHBIN_URL and CRONLY_NEXT_RUN Sheets custom functions without user authorization', () => {
+    const runtime = harness({
+      identity: null,
+      fetcher: url => {
+        if (url === 'https://hashbin.org/api/aliases/release-notes') return appsScriptResponse(200, { cid: 'cid_abcdef123456' });
+        if (url === 'https://cronly.org/api/public/jobs/nightly-build') return appsScriptResponse(200, { next_run: '2026-12-07T00:00:00Z' });
+        return appsScriptResponse(404, { error: 'not found' });
+      }
+    });
+    expect(runtime.HASHBIN_URL('release-notes')).toBe('https://hashbin.org/cid_abcdef123456');
+    expect(runtime.CRONLY_NEXT_RUN('nightly-build')).toBe('2026-12-07T00:00:00Z');
+    for (const sent of runtime.calls) {
+      expect(sent.options.headers).toBeUndefined();
+      expect(sent.options).toMatchObject({ followRedirects: false, validateHttpsCertificates: true });
+    }
+    expect(() => runtime.HASHBIN_URL('../evil')).toThrow(expect.objectContaining({ code: 'invalid_alias' }));
+    expect(() => runtime.CRONLY_NEXT_RUN('private-job')).toThrow(expect.objectContaining({ code: 'not_found' }));
+  });
 });
