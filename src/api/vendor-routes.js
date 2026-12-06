@@ -26,6 +26,7 @@ import { githubDirectory } from '../providers/platform/directory-github.js';
 import { githubSecretScanning } from '../services/secret-scanning.js';
 import { verifyGithubAttestation } from '../services/sigstore.js';
 import { entraMfaDiscovery, entraMfaJwks, entraMfaAuthorize, entraMfaComplete } from '../services/entra-mfa.js';
+import { workspaceAddonManifest, workspaceAddonEvent } from '../services/google-workspace-addon.js';
 
 const V1 = '/api/v1';
 
@@ -44,6 +45,9 @@ export const VENDOR_ROUTES = [
   { method: 'GET', path: '/entra-mfa/authorize', access: PUBLIC, handler: 'entra-mfa-authorize', free: true },
   { method: 'POST', path: '/entra-mfa/authorize', access: PUBLIC, handler: 'entra-mfa-authorize', free: true },
   { method: 'POST', path: `${V1}/entra-mfa/complete`, access: AUTHENTICATED, handler: 'entra-mfa-complete', billable: 'login' },
+  // GO8/GO9 §12.1–§12.2: Google Workspace HTTP-runtime add-on, link previews and Workspace Studio steps (flag google_workspace_addon).
+  { method: 'GET', path: '/workspace-addon/manifest.json', access: PUBLIC, handler: 'workspace-addon-manifest', free: true },
+  { method: 'POST', path: '/workspace-addon/event', access: PUBLIC, handler: 'workspace-addon-event', free: true },
   { method: 'GET', path: `${V1}/providers`, access: PUBLIC, handler: 'providers' },
   { method: 'GET', path: `${V1}/links`, access: 'links:read', handler: 'links' },
   { method: 'POST', path: `${V1}/links`, access: 'links:write', handler: 'links', billable: 'trust_change', d37: true },
@@ -211,6 +215,8 @@ export async function handleVendor(route, request, env, auth) {
     case 'entra-mfa-jwks': return Response.json(await entraMfaJwks(env), { headers: { 'Cache-Control': 'public, max-age=300', 'Access-Control-Allow-Origin': '*' } });
     case 'entra-mfa-authorize': return entraMfaAuthorize(request, env);
     case 'entra-mfa-complete': return entraMfaComplete(request, env, auth);
+    case 'workspace-addon-manifest': return Response.json(workspaceAddonManifest(env), { headers: { 'Cache-Control': 'public, max-age=3600' } });
+    case 'workspace-addon-event': return Response.json(await workspaceAddonEvent(request, env));
     case 'providers': return providerStatus(env);
     case 'links': return links(route, request, env, auth);
     case 'google-directory': return googleDirectory(route, request, env, auth);

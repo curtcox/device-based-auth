@@ -43,6 +43,12 @@ export function entraMfaSummary(route) {
   return 'Complete a Microsoft Entra External MFA challenge (MS12 §12.4, flag entra_external_mfa) with an enrolled DBA device holding dba:approvals:answer (or a recently verified DBA session): mints an RS256 id_token (with x5c, amr ["hwk"]|["pop"], acr "possessionorinherence") and auto-submitting form_post HTML back to Entra. Charges login; agent browsers are refused.';
 }
 
+/** GO8/GO9 §12.1–§12.2 (Google Workspace HTTP-runtime add-on, link previews and Workspace Studio steps). */
+export function workspaceAddonSummary(route) {
+  if (route.handler === 'workspace-addon-manifest') return 'Google Workspace HTTP-runtime add-on deployment manifest (GO8/GO9 §12.1–§12.2, flag google_workspace_addon): Gmail, Calendar, Drive, Docs, Sheets, Slides, Chat, link previews for hashbin.org and cronly.org, and Workspace Studio workflow actions/triggers. Free.';
+  return 'Google Workspace HTTP-runtime add-on callback (GO8/GO9 §12.1–§12.2, flag google_workspace_addon): verifies Google-signed system and user ID tokens against Google JWKS, maps google|accounts.google.com|<sub> to an existing linked DBA account (never creates an account), and returns Card v2 (Gmail, Calendar, Drive/Docs/Sheets/Slides, link previews, or link-account prompt) or Workspace Studio workflowAction output variables. Approvals stay on devicebasedauth.org. Free.';
+}
+
 /** Docs problem reports (todo/interactive_docs.md §5.7). */
 export const docsFeedbackSummary = route => route.method === 'POST'
   ? 'An opt-in docs problem report from the example runner: { example (an example id), step?, error_code?, kit?, note? (at most 500 characters) }, nothing else. Free; at most 5 a day from one address and 200 a day in all; kept 90 days; no address is stored.'

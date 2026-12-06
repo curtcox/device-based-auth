@@ -202,6 +202,7 @@
 - dba:op/get_well_known_openid_configuration: GET /.well-known/openid-configuration https://devicebasedauth.org/docs/api/discovery.html#get_well_known_openid_configuration
 - dba:op/get_workload_jwks_json: GET /workload/jwks.json https://devicebasedauth.org/docs/api/workload.html#get_workload_jwks_json
 - dba:op/get_workload_well_known_openid_configuration: GET /workload/.well-known/openid-configuration https://devicebasedauth.org/docs/api/workload.html#get_workload_well_known_openid_configuration
+- dba:op/get_workspace_addon_manifest_json: GET /workspace-addon/manifest.json https://devicebasedauth.org/docs/api/discovery.html#get_workspace_addon_manifest_json
 - dba:op/patch_api_v1_account_settings: PATCH /api/v1/account/settings https://devicebasedauth.org/docs/api/account.html#patch_api_v1_account_settings
 - dba:op/patch_api_v1_audiences_name: PATCH /api/v1/audiences/{name} https://devicebasedauth.org/docs/api/audiences.html#patch_api_v1_audiences_name
 - dba:op/patch_api_v1_github_proxy_path: PATCH /api/v1/github/proxy/{path} https://devicebasedauth.org/docs/api/github.html#patch_api_v1_github_proxy_path
@@ -326,6 +327,7 @@
 - dba:op/post_oauth_authorize: POST /oauth/authorize https://devicebasedauth.org/docs/api/audiences.html#post_oauth_authorize
 - dba:op/post_oauth_register: POST /oauth/register https://devicebasedauth.org/docs/api/audiences.html#post_oauth_register
 - dba:op/post_oauth_token: POST /oauth/token https://devicebasedauth.org/docs/api/audiences.html#post_oauth_token
+- dba:op/post_workspace_addon_event: POST /workspace-addon/event https://devicebasedauth.org/docs/api/discovery.html#post_workspace_addon_event
 - dba:op/put_api_v1_address_lists_id: PUT /api/v1/address-lists/{id} https://devicebasedauth.org/docs/api/audiences.html#put_api_v1_address_lists_id
 - dba:op/put_api_v1_ema_issuer: PUT /api/v1/ema/issuer https://devicebasedauth.org/docs/api/account-2.html#put_api_v1_ema_issuer
 - dba:op/put_api_v1_github_directory_installation: PUT /api/v1/github/directory/{installation} https://devicebasedauth.org/docs/api/github.html#put_api_v1_github_directory_installation
@@ -668,10 +670,11 @@
 - dba:error/tool_not_allowed_linked_billing: tool_not_allowed_linked_billing https://devicebasedauth.org/docs/api/errors-3.html#tool_not_allowed_linked_billing
 - dba:error/tools_not_allowed: tools_not_allowed https://devicebasedauth.org/docs/api/errors-3.html#tools_not_allowed
 - dba:error/tools_not_granted: tools_not_granted https://devicebasedauth.org/docs/api/errors-3.html#tools_not_granted
+- dba:error/unauthorized: unauthorized https://devicebasedauth.org/docs/api/errors-3.html#unauthorized
 - dba:error/unknown_address_list: unknown_address_list https://devicebasedauth.org/docs/api/errors-3.html#unknown_address_list
 - dba:error/unknown_audience: unknown_audience https://devicebasedauth.org/docs/api/errors-3.html#unknown_audience
 - dba:error/unknown_credential: unknown_credential https://devicebasedauth.org/docs/api/errors-3.html#unknown_credential
-- dba:error/unknown_device: unknown_device https://devicebasedauth.org/docs/api/errors-3.html#unknown_device
+- dba:error/unknown_device: unknown_device https://devicebasedauth.org/docs/api/errors-4.html#unknown_device
 - dba:error/unknown_gate: unknown_gate https://devicebasedauth.org/docs/api/errors-4.html#unknown_gate
 - dba:error/unknown_group: unknown_group https://devicebasedauth.org/docs/api/errors-4.html#unknown_group
 - dba:error/unknown_operation: unknown_operation https://devicebasedauth.org/docs/api/errors-4.html#unknown_operation

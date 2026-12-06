@@ -44,6 +44,7 @@ export default {
     { id: 'google_dpop_refresh', description: 'Bind stored Google OAuth refresh tokens with DPoP (ES256, per-account key sealed apart from tokens; GO1 §6.3); needs a live check with Google.', default: false, local: true, fallback: 'Google refresh tokens stay unbound (standard client_secret exchange).' },
     { id: 'google_operator_client', description: 'The operator Google OAuth client (GO1); needs D35 verification.', default: false, fallback: 'Google links (Workload Identity Federation) only.' },
     { id: 'google_pubsub_sources', description: 'Event routes from Pub/Sub sources (Forms responses; Chat and Meet spaces by the Workspace Events API) through the operator project\'s topic (GO4); needs D35 and GOOGLE_PUBSUB_TOPIC / GOOGLE_PUBSUB_PUSH_ACCOUNT.', default: false, fallback: 'Calendar and Drive routes by push channels.' },
+    { id: 'google_workspace_addon', description: 'Google Workspace HTTP-runtime add-on, link previews and Workspace Studio steps (/workspace-addon/*, GO8/GO9 §12.1–§12.2); needs D35 Marketplace listing and GOOGLE_WORKSPACE_ADDON_AUDIENCE.', default: false, local: true, fallback: 'Use the sites directly or through the MCP plugin.' },
     { id: 'google_workspace_scaled_tier', description: 'Workspace API Scaled Tier pass-through charges (from 2027-04-01).', default: false, fallback: 'Routes stay within the free tier.' }
   ]
 };

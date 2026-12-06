@@ -379,6 +379,13 @@
        "fallback": "Calendar and Drive routes by push channels."
       },
       {
+       "id": "google_workspace_addon",
+       "provider": "google",
+       "enabled": true,
+       "description": "Google Workspace HTTP-runtime add-on, link previews and Workspace Studio steps (/workspace-addon/*, GO8/GO9 §12.1–§12.2); needs D35 Marketplace listing and GOOGLE_WORKSPACE_ADDON_AUDIENCE.",
+       "fallback": "Use the sites directly or through the MCP plugin."
+      },
+      {
        "id": "google_workspace_scaled_tier",
        "provider": "google",
        "enabled": false,
