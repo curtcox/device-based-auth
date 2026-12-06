@@ -24,6 +24,11 @@ const STUDIO_ACTIONS = Object.freeze({
   notify_subetha: { id: 'notify_subetha', name: 'Notify through subetha', site: 'subetha.org', action: 'subetha:message:publish' },
   schedule_cronly: { id: 'schedule_cronly', name: 'Schedule with cronly', site: 'cronly.org', action: 'cronly:job:write' }
 });
+const CHAT_COMMANDS = Object.freeze([
+  Object.freeze({ id: 1, name: '/hashbin', description: 'Find or publish content on hashbin.org' }),
+  Object.freeze({ id: 2, name: '/cronly', description: 'Check status or run a job on cronly.org' }),
+  Object.freeze({ id: 3, name: '/subetha', description: 'Subscribe to a subetha.org topic' })
+]);
 
 function requireEnabled(env) {
   assert(flagEnabled(env, 'google_workspace_addon'), 'provider_not_available', 'Google Workspace add-on is not enabled yet (flag google_workspace_addon)', 503);
@@ -79,7 +84,16 @@ export function workspaceAddonManifest(env) {
       },
       sheets: { homepageTrigger: { runFunction: endpoint } },
       slides: { homepageTrigger: { runFunction: endpoint } },
-      chat: { homepageTrigger: { runFunction: endpoint } },
+      chat: {
+        homepageTrigger: { runFunction: endpoint },
+        appCommands: CHAT_COMMANDS.map(cmd => ({
+          commandId: cmd.id,
+          name: cmd.name,
+          description: cmd.description,
+          commandType: 'SLASH_COMMAND',
+          runFunction: endpoint
+        }))
+      },
       flows: {
         workflowElements: [
           { id: 'publish_hashbin', name: 'Publish to hashbin', workflowAction: { onExecuteEndpoint: endpoint } },
@@ -109,17 +123,148 @@ function cardResponse(header, sections) {
   };
 }
 
-/** Build a link-account prompt when no DBA account is linked to this Google `sub`. */
-function unlinkedCard(origin) {
-  return cardResponse(
-    { title: 'devicebasedauth.org', subtitle: 'Link your Google account' },
+/** Wrap a Card v2 into a Google Chat Workspace add-on `createMessageAction` response (GO6 §10.2). */
+function chatCardResponse(cardId, header, sections, text = '') {
+  return {
+    hostAppDataAction: {
+      chatDataAction: {
+        createMessageAction: {
+          message: {
+            ...(text ? { text } : {}),
+            cardsV2: [{ cardId, card: { header, sections } }]
+          }
+        }
+      }
+    }
+  };
+}
+
+/** Sanitize user-supplied slash-command arguments (strip control chars, bound length). */
+function cleanChatArg(raw) {
+  let out = '';
+  for (const ch of String(raw ?? '')) {
+    const code = ch.charCodeAt(0);
+    if (code >= 0x20 && code !== 0x7f) out += ch;
+    if (out.length >= 128) break;
+  }
+  return out.trim();
+}
+
+const isChatEvent = event => Boolean(event?.chat) || String(event?.commonEventObject?.hostApp || '').toUpperCase() === 'CHAT';
+
+/** Build a Google Chat Card v2 response for `/hashbin`, `/cronly`, `/subetha`, or space events (GO6 §10.2). */
+function chatLinkedCard(event, { origin, account, email }) {
+  const chat = event?.chat || {};
+  const cmdId = Number(chat?.appCommandPayload?.appCommandMetadata?.appCommandId ?? 0);
+  const rawMsg = chat?.appCommandPayload?.message?.argumentText
+    ?? chat?.messagePayload?.message?.argumentText
+    ?? chat?.messagePayload?.message?.text
+    ?? '';
+  const cleaned = cleanChatArg(rawMsg);
+  const firstToken = cleaned.split(/\s+/)[0]?.toLowerCase() || '';
+  const argAfterCmd = firstToken.startsWith('/') ? cleanChatArg(cleaned.slice(firstToken.length)) : cleaned;
+
+  const resolvedCmd = cmdId === 1 || firstToken === '/hashbin' ? 'hashbin'
+    : cmdId === 2 || firstToken === '/cronly' ? 'cronly'
+    : cmdId === 3 || firstToken === '/subetha' ? 'subetha'
+    : null;
+
+  if (resolvedCmd === 'hashbin') {
+    const query = argAfterCmd ? `?q=${encodeURIComponent(argAfterCmd)}` : '';
+    return chatCardResponse(
+      'dba-chat-hashbin',
+      { title: 'hashbin.org', subtitle: argAfterCmd ? `Query: ${argAfterCmd}` : 'Find or publish content' },
+      [{
+        widgets: [
+          { textParagraph: { text: `Linked DBA account: ${email || account}. Approvals and spending happen only on devicebasedauth.org.` } },
+          {
+            buttonList: {
+              buttons: [
+                openLinkButton(argAfterCmd ? 'Find on hashbin.org' : 'Open hashbin.org', `https://hashbin.org/${query}`),
+                openLinkButton('Publish on hashbin.org', 'https://hashbin.org/publish')
+              ]
+            }
+          }
+        ]
+      }]
+    );
+  }
+
+  if (resolvedCmd === 'cronly') {
+    const query = argAfterCmd ? `?job=${encodeURIComponent(argAfterCmd)}` : '';
+    return chatCardResponse(
+      'dba-chat-cronly',
+      { title: 'cronly.org', subtitle: argAfterCmd ? `Job: ${argAfterCmd}` : 'Schedules & status' },
+      [{
+        widgets: [
+          { textParagraph: { text: `Linked DBA account: ${email || account}. Job runs and approvals open on cronly.org and devicebasedauth.org.` } },
+          {
+            buttonList: {
+              buttons: [
+                openLinkButton('View status on cronly.org', `https://cronly.org/${query}`),
+                openLinkButton('Run or edit on cronly.org', `https://cronly.org/jobs${query}`)
+              ]
+            }
+          }
+        ]
+      }]
+    );
+  }
+
+  if (resolvedCmd === 'subetha') {
+    const subMatch = argAfterCmd.match(/^subscribe(?:\s+(.+))?$/i);
+    const topic = cleanChatArg(subMatch ? (subMatch[1] || '') : argAfterCmd);
+    const query = topic ? `?topic=${encodeURIComponent(topic)}` : '';
+    return chatCardResponse(
+      'dba-chat-subetha',
+      { title: 'subetha.org', subtitle: topic ? `Topic: ${topic}` : 'Subscribe to a topic' },
+      [{
+        widgets: [
+          { textParagraph: { text: topic ? `Subscribe this space or inspect "${topic}" on subetha.org (linked as ${email || account}).` : `Use /subetha subscribe <topic> to open a topic on subetha.org (linked as ${email || account}).` } },
+          {
+            buttonList: {
+              buttons: [
+                openLinkButton(topic ? 'Subscribe on subetha.org' : 'Open subetha.org', `https://subetha.org/${query}`),
+                openLinkButton('Manage grants on DBA', `${origin}/dashboard.html#connectors`)
+              ]
+            }
+          }
+        ]
+      }]
+    );
+  }
+
+  return chatCardResponse(
+    'dba-chat-help',
+    { title: 'devicebasedauth.org', subtitle: chat?.addedToSpacePayload ? 'Added to space' : 'Chat commands' },
     [{
       widgets: [
-        { textParagraph: { text: 'No devicebasedauth.org account is linked to this Google identity yet. Link it on devicebasedauth.org so this add-on can act under your own grants.' } },
-        { buttonList: { buttons: [openLinkButton('Link Google on devicebasedauth.org', `${origin}/dashboard.html#identities`)] } }
+        { textParagraph: { text: `Connected as ${email || account}. Available slash commands: /hashbin (find or publish), /cronly (status or run), /subetha subscribe <topic>. Gates and approvals are always answered on devicebasedauth.org.` } },
+        {
+          buttonList: {
+            buttons: [
+              openLinkButton('Open DBA dashboard', `${origin}/dashboard.html`),
+              openLinkButton('hashbin.org', 'https://hashbin.org/'),
+              openLinkButton('cronly.org', 'https://cronly.org/'),
+              openLinkButton('subetha.org', 'https://subetha.org/')
+            ]
+          }
+        }
       ]
     }]
   );
+}
+
+/** Build a link-account prompt when no DBA account is linked to this Google `sub`. */
+function unlinkedCard(origin, chatMode = false) {
+  const header = { title: 'devicebasedauth.org', subtitle: 'Link your Google account' };
+  const sections = [{
+    widgets: [
+      { textParagraph: { text: 'No devicebasedauth.org account is linked to this Google identity yet. Link it on devicebasedauth.org so this add-on can act under your own grants.' } },
+      { buttonList: { buttons: [openLinkButton('Link Google on devicebasedauth.org', `${origin}/dashboard.html#identities`)] } }
+    ]
+  }];
+  return chatMode ? chatCardResponse('dba-chat-unlinked', header, sections) : cardResponse(header, sections);
 }
 
 /** Parse and validate a link-preview URL for hashbin.org or cronly.org. */
@@ -255,8 +400,9 @@ export async function workspaceAddonEvent(request, env, now = Date.now()) {
   const event = await readJson(request, 65536);
   assert(event && typeof event === 'object', 'invalid_request', 'Workspace event body must be a JSON object', 400);
 
+  const chatMode = isChatEvent(event);
   const userToken = event?.authorizationEventObject?.userIdToken;
-  if (!userToken) return unlinkedCard(env.APP_ORIGIN);
+  if (!userToken) return unlinkedCard(env.APP_ORIGIN, chatMode);
 
   const userClaims = await verifyGoogleIdToken(userToken, {
     expectedAud: env.GOOGLE_WORKSPACE_ADDON_USER_AUDIENCE || expectedSystemAud,
@@ -269,7 +415,7 @@ export async function workspaceAddonEvent(request, env, now = Date.now()) {
   const lookup = await rpc(env.REGISTRY, 'global', 'identity-account', {
     key: `google|accounts.google.com|${userClaims.sub}`
   });
-  if (!lookup?.account) return unlinkedCard(env.APP_ORIGIN);
+  if (!lookup?.account) return unlinkedCard(env.APP_ORIGIN, chatMode);
 
   // Workspace Studio workflowAction step (GO9 §12.2).
   const studioStepId = event?.workflowAction?.actionId || event?.commonEventObject?.parameters?.workflow_action;
@@ -292,6 +438,8 @@ export async function workspaceAddonEvent(request, env, now = Date.now()) {
       }
     };
   }
+
+  if (chatMode) return chatLinkedCard(event, { origin: env.APP_ORIGIN, account: lookup.account, email: userClaims.email ?? null });
 
   return linkedCard(event, { origin: env.APP_ORIGIN, account: lookup.account, email: userClaims.email ?? null });
 }

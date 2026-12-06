@@ -50,6 +50,7 @@ describe('Google Workspace HTTP-runtime Add-on (GO8/GO9 §12.1–§12.2)', () =>
     expect(res.body.addOns.flows.workflowElements.map(w => w.id)).toEqual([
       'publish_hashbin', 'notify_subetha', 'schedule_cronly', 'subetha_topic_trigger'
     ]);
+    expect(res.body.addOns.chat.appCommands.map(c => c.name)).toEqual(['/hashbin', '/cronly', '/subetha']);
   });
 
   it('verifies Google ID tokens, prompts unlinked users without creating accounts, and serves host cards + Studio actions', async () => {
@@ -139,5 +140,78 @@ describe('Google Workspace HTTP-runtime Add-on (GO8/GO9 §12.1–§12.2)', () =>
       body: { authorizationEventObject: { userIdToken: aliceToken }, workflowAction: { actionId: 'unknown_step' } }
     });
     expect(badStudio.status).toBe(400);
+
+    // Google Chat app (GO6 §10.2): unlinked user gets a Chat Card v2 linking to DBA (no account created).
+    const chatUnlinked = await call(env, 'POST', '/workspace-addon/event', {
+      headers,
+      body: {
+        authorizationEventObject: { userIdToken: unlinkedUserToken },
+        commonEventObject: { hostApp: 'CHAT' },
+        chat: { appCommandPayload: { appCommandMetadata: { appCommandId: 1 } } }
+      }
+    });
+    expect(chatUnlinked.status).toBe(200);
+    const chatUnlinkedCard = chatUnlinked.body.hostAppDataAction.chatDataAction.createMessageAction.message.cardsV2[0];
+    expect(chatUnlinkedCard.cardId).toBe('dba-chat-unlinked');
+    expect(chatUnlinkedCard.card.sections[0].widgets[1].buttonList.buttons[0].onClick.openLink.url).toBe(`${env.APP_ORIGIN}/dashboard.html#identities`);
+
+    // Google Chat slash commands: /hashbin, /cronly, /subetha subscribe <topic>.
+    const chatHashbin = await call(env, 'POST', '/workspace-addon/event', {
+      headers,
+      body: {
+        authorizationEventObject: { userIdToken: aliceToken },
+        commonEventObject: { hostApp: 'CHAT' },
+        chat: {
+          appCommandPayload: {
+            appCommandMetadata: { appCommandId: 1 },
+            message: { argumentText: ' release-notes ' }
+          }
+        }
+      }
+    });
+    expect(chatHashbin.status).toBe(200);
+    const hashbinCard = chatHashbin.body.hostAppDataAction.chatDataAction.createMessageAction.message.cardsV2[0];
+    expect(hashbinCard.cardId).toBe('dba-chat-hashbin');
+    expect(hashbinCard.card.sections[0].widgets[1].buttonList.buttons[0].onClick.openLink.url).toBe('https://hashbin.org/?q=release-notes');
+
+    const chatCronly = await call(env, 'POST', '/workspace-addon/event', {
+      headers,
+      body: {
+        authorizationEventObject: { userIdToken: aliceToken },
+        chat: { messagePayload: { message: { text: '/cronly nightly-sync' } } }
+      }
+    });
+    expect(chatCronly.status).toBe(200);
+    const cronlyCard = chatCronly.body.hostAppDataAction.chatDataAction.createMessageAction.message.cardsV2[0];
+    expect(cronlyCard.cardId).toBe('dba-chat-cronly');
+    expect(cronlyCard.card.sections[0].widgets[1].buttonList.buttons[0].onClick.openLink.url).toBe('https://cronly.org/?job=nightly-sync');
+
+    const chatSubetha = await call(env, 'POST', '/workspace-addon/event', {
+      headers,
+      body: {
+        authorizationEventObject: { userIdToken: aliceToken },
+        chat: {
+          appCommandPayload: {
+            appCommandMetadata: { appCommandId: 3 },
+            message: { argumentText: 'subscribe ops-alerts' }
+          }
+        }
+      }
+    });
+    expect(chatSubetha.status).toBe(200);
+    const subethaCard = chatSubetha.body.hostAppDataAction.chatDataAction.createMessageAction.message.cardsV2[0];
+    expect(subethaCard.cardId).toBe('dba-chat-subetha');
+    expect(subethaCard.card.sections[0].widgets[1].buttonList.buttons[0].onClick.openLink.url).toBe('https://subetha.org/?topic=ops-alerts');
+
+    // Added-to-space help card.
+    const chatWelcome = await call(env, 'POST', '/workspace-addon/event', {
+      headers,
+      body: {
+        authorizationEventObject: { userIdToken: aliceToken },
+        chat: { addedToSpacePayload: { space: { name: 'spaces/AAA' } } }
+      }
+    });
+    expect(chatWelcome.status).toBe(200);
+    expect(chatWelcome.body.hostAppDataAction.chatDataAction.createMessageAction.message.cardsV2[0].cardId).toBe('dba-chat-help');
   });
 });
