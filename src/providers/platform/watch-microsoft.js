@@ -11,20 +11,25 @@
  */
 import { assert } from '../../utils/errors.js';
 import { vendorFetch } from '../../utils/vendor-fetch.js';
+import { applyEntraWatchRoster } from './entra-watch-roster.js';
 
 const GRAPH = 'https://graph.microsoft.com/v1.0';
 const UA = 'devicebasedauth.org/1.0 (+https://devicebasedauth.org)';
 const MINUTE = 60_000;
 const ID = '[A-Za-z0-9!._=-]{1,200}';
+const GUID = '[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}';
 
 // Graph's maximum subscription lifetimes, less ten minutes of margin (Graph docs, "subscription
-// lifetime"): Outlook mail and events 10,080 minutes; drive root and lists 42,300 minutes.
+// lifetime"): Outlook mail and events 10,080 minutes; drive root and lists 42,300 minutes;
+// Entra directory users and group members 4,230 minutes (MS3 §12.3).
 const SOURCES = [
   { re: /^me\/messages$/, kind: 'mail', action: 'ms:mail:read', resources: () => ['mailbox:me'], minutes: 10_070 },
   { re: new RegExp(`^me/mailFolders/(${ID})/messages$`), kind: 'mail', action: 'ms:mail:read', resources: () => ['mailbox:me'], minutes: 10_070 },
   { re: /^me\/events$/, kind: 'calendar', action: 'ms:calendar:read', resources: () => ['calendar:me'], minutes: 10_070 },
   { re: new RegExp(`^drives/(${ID})/root$`), kind: 'file', action: 'ms:files:read', resources: m => [`drive:${m[1]}`], minutes: 42_290 },
-  { re: new RegExp(`^sites/(${ID})/lists/(${ID})$`), kind: 'list', action: 'ms:lists:read', resources: m => [`list:${m[1]}/${m[2]}`], minutes: 42_290 }
+  { re: new RegExp(`^sites/(${ID})/lists/(${ID})$`), kind: 'list', action: 'ms:lists:read', resources: m => [`list:${m[1]}/${m[2]}`], minutes: 42_290 },
+  { re: new RegExp(`^groups/(${GUID})/members$`), kind: 'group', action: 'ms:directory:read', resources: m => [`group:${m[1].toLowerCase()}`], minutes: 4_220 },
+  { re: new RegExp(`^users/(${GUID})$`), kind: 'user', action: 'ms:directory:read', resources: m => [`user:${m[1].toLowerCase()}`], minutes: 4_220 }
 ];
 
 export const MICROSOFT_ROUTE_EVENTS = new Set(['*', 'created', 'updated', 'deleted']);
@@ -40,6 +45,10 @@ const FETCH = {
   calendar: {
     path: id => `me/events/${encodeURIComponent(id)}?$select=subject,start,end,organizer,isCancelled,webLink`,
     trim: e => ({ id: cut(e.id), subject: cut(e.subject), start: when(e.start), end: when(e.end), organizer: cut(e.organizer?.emailAddress?.address, 120), cancelled: e.isCancelled === true, web_link: cut(e.webLink, 400) })
+  },
+  user: {
+    path: id => `users/${encodeURIComponent(id)}?$select=id,accountEnabled,userType,userPrincipalName`,
+    trim: u => ({ id: cut(u.id), account_enabled: u.accountEnabled !== false, user_type: cut(u.userType, 32), upn: cut(u.userPrincipalName, 200) })
   }
 };
 const DELTA = { file: resource => `${resource}/delta`, list: resource => `${resource}/items/delta` };
@@ -148,7 +157,7 @@ export default {
       const m = s.re.exec(resource);
       if (m) return { resource, kind: s.kind, action: s.action, resources: s.resources(m), lifetime_ms: s.minutes * MINUTE };
     }
-    assert(false, 'invalid_route', 'source.resource must be me/messages, me/mailFolders/<id>/messages, me/events, drives/<id>/root or sites/<site>/lists/<list>');
+    assert(false, 'invalid_route', 'source.resource must be me/messages, me/mailFolders/<id>/messages, me/events, drives/<id>/root, sites/<site>/lists/<list>, groups/<guid>/members or users/<guid>');
   },
 
   /** Create a Graph subscription; Graph checks the notification URL (validation echo) before answering. */
@@ -174,6 +183,8 @@ export default {
     try { await graphCall(env, token, 'DELETE', `subscriptions/${encodeURIComponent(watch.id)}`); } catch (err) { if (err.code !== 'microsoft_watch_gone') throw err; }
   },
 
+  applyRoster: applyEntraWatchRoster,
+
   /**
    * One Graph notification (or lifecycle notification) → what the ProviderDO matches and trims.
    * Graph sends no delivery id; a retry repeats the same item, so its digest is the dedupe key.
@@ -181,17 +192,27 @@ export default {
   async item(n, { lifecycle }) {
     const raw = new TextEncoder().encode(JSON.stringify(n));
     const hash = [...new Uint8Array(await crypto.subtle.digest('SHA-256', raw))].slice(0, 16).map(b => b.toString(16).padStart(2, '0')).join('');
+    const isDirectory = !lifecycle && typeof n.resource === 'string' && /^(?:v1\.0\/)?(?:groups|users)\//i.test(n.resource.replace(/^\/+/, ''));
+    const rawDelta = Array.isArray(n.resourceData?.['members@delta']) ? n.resourceData['members@delta'].slice(0, 50) : null;
+    const membersDelta = rawDelta
+      ? rawDelta
+        .filter(e => typeof e?.id === 'string' && e.id.length <= 64)
+        .map(e => ({ id: e.id.toLowerCase(), removed: Boolean(e['@removed']) }))
+      : null;
+    const resourceId = typeof n.resourceData?.id === 'string' ? cut(n.resourceData.id) : undefined;
+    const shouldFetch = (!lifecycle && n.changeType !== 'deleted' && Boolean(resourceId)) || isDirectory;
     return {
       watch_id: cut(n.subscriptionId, 128), secret: cut(n.clientState, 256), delivery_id: `ms-${hash}`,
-      ...(!lifecycle && n.changeType !== 'deleted' && typeof n.resourceData?.id === 'string' ? { fetch: { id: cut(n.resourceData.id) } } : {}),
+      ...(shouldFetch ? { fetch: { id: resourceId || '' } } : {}),
       lifecycle: lifecycle ? cut(n.lifecycleEvent, 40) : undefined,
       vendor_event: lifecycle ? cut(n.lifecycleEvent, 40) : cut(n.changeType, 40),
       data: {
         provider: 'microsoft', subscription_id: cut(n.subscriptionId, 128),
         event: lifecycle ? `lifecycle.${cut(n.lifecycleEvent, 40)}` : cut(n.changeType, 40),
         ...(n.resource ? { resource: cut(n.resource) } : {}),
-        ...(n.resourceData?.id ? { resource_id: cut(n.resourceData.id) } : {}),
-        ...(n.tenantId ? { tenant_id: cut(n.tenantId, 64) } : {})
+        ...(resourceId ? { resource_id: resourceId } : {}),
+        ...(n.tenantId ? { tenant_id: cut(n.tenantId, 64) } : {}),
+        ...(membersDelta?.length ? { members_delta: membersDelta } : {})
       }
     };
   }

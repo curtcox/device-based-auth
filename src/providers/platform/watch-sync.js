@@ -38,23 +38,34 @@ export async function syncWatchWork(env, storage, now) {
     return tokens.get(route.id);
   };
   const usable = route => route?.watch?.status === 'live' && ADAPTERS[route.provider] && flagEnabled(env, ADAPTERS[route.provider].flag);
-  await fetchQueued(env, storage, usable, tokenFor);
+  await fetchQueued(env, storage, install, usable, tokenFor);
   return catchUp(env, storage, now, usable, tokenFor);
 }
 
 // At most MAX_EVENT_QUEUE (50) reads per alarm, one per queued event.
-async function fetchQueued(env, storage, usable, tokenFor) {
+async function fetchQueued(env, storage, install, usable, tokenFor) {
   for (const [key, item] of await storage.list({ prefix: 'evq:', limit: MAX_EVENT_QUEUE })) {
     if (!item.fetch) continue;
     const { fetch, ...rest } = item;
     let data = item.data;
     const route = await storage.get(`route:${item.route_id}`);
     if (usable(route)) {
+      const watchAdapter = WATCHES[route.provider];
+      let token = null;
       try {
-        const found = await WATCHES[route.provider].fetchItem(env, await tokenFor(route), route.watch, fetch);
+        token = await tokenFor(route);
+        const found = await watchAdapter.fetchItem(env, token, route.watch, fetch);
         if (found) data = { ...data, item: found };
       } catch (err) {
         data = { ...data, item_unavailable: String(err.code || 'error').slice(0, 64) };
+      }
+      if (token && watchAdapter.applyRoster) {
+        try {
+          const roster = await watchAdapter.applyRoster(env, token, route.watch, { ...rest, data }, install);
+          if (roster) data = { ...data, roster };
+        } catch (err) {
+          data = { ...data, roster_unavailable: String(err.code || 'error').slice(0, 64) };
+        }
       }
     }
     await storage.put(key, { ...rest, data });

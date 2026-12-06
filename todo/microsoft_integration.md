@@ -68,7 +68,7 @@ operator app's API registration), `entra_directory` (Entra group sync on MS2 lin
 |----|-------|------|
 | MS1 | Built: operator Entra app adapter on the shared `ProviderDO`, `graph.microsoft.com` audience, `work`/`personal` accounts, `POST /api/v1/microsoft/token`, grant-enforcing `/api/v1/microsoft/proxy/*path`, `test-utils/fakes/graph.js` | Registration and publisher verification (D32); live check |
 | MS2 | Built: RS256 workload key, Azure links (`graph`, `foundry`, `management`), daily Entra group sync (`PUT /api/v1/microsoft/directory/<link>`) | Live checks (live-checks §2.2, §2.2a) |
-| MS3 | Partly: Entra sign-in link (`POST /api/v1/identities/link`), `require.entra`, `group` gates | Graph membership adapter on the operator app (§12.2); live check of the sign-in |
+| MS3 | Built: Entra sign-in link (`POST /api/v1/identities/link`), `require.entra`, `group` gates, operator-app Graph group/user watch membership & immediate offboarding (`entra-watch-roster.js`, §12.2–§12.3) | Live check |
 | MS4 | Built: Graph change-notification routes (`/api/v1/microsoft/routes`) with lifecycle, renewal and delta catch-up; `event_grid` destination; subetha `azure` ingest | Live checks, including a real Event Grid partner topic |
 | MS5 | Built: cronly `microsoft` actions; subetha `as_me` Outlook mail | Live check |
 | MS6 | Partly: subetha Teams `webhook` (Workflows) mode and `as_me` channel posts | Teams app, activity feed and bot spike (§11.2); store listing (D32) |
@@ -465,10 +465,7 @@ the chosen subetha topic. Admin consent for `GroupMember.Read.All`/`User.Read.Al
 prerequisite, stated in the setup. If Entra ever transmits SSF/CAEP events, they go to the shared
 SSF receiver (B16 §13.3) and these subscriptions become the fallback.
 
-As built ([group_gate.md](group_gate.md) G6): a daily Entra group sync on a tenant's Azure `graph`
-link (`PUT /api/v1/microsoft/directory/<link>`, flag `entra_directory`) feeds the tenant's roster
-with `GroupMember.Read.All` (application), so leaving a group or a disabled account offboards
-within a day. The subscriptions above, for faster removal, are not built.
+As built ([group_gate.md](group_gate.md) G6): daily Entra group sync on an Azure `graph` link (`PUT /api/v1/microsoft/directory/<link>`, flag `entra_directory`) plus operator-app Graph subscriptions on `groups/<guid>/members` and `users/<guid>` (`entra-watch-roster.js`) for immediate removal/disablement offboarding.
 
 ### 12.4 DBA as an Entra External MFA provider (MS12)
 
