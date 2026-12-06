@@ -154,7 +154,7 @@ export async function approveEnrollment(request, env, auth) {
   const issued = await reinstatingIssue(auth, reinstate => issueCredential(env, auth.account, {
     public_jwk: data.jwk, device: { ...data.device, ...(body.device_name ? { name: body.device_name } : {}) },
     aud: body.aud ?? data.aud, grants: body.grants ?? data.grants, lifetime_seconds: body.lifetime_seconds ?? data.lifetime, ...(body.confirm ? { confirm: body.confirm } : {})
-  }, { source: 'enrollment', chargeId: `enroll-${data.id}`, attestation: data.attestation, reinstate, observers: data.revocation_observers, ...appOptions }));
+  }, { source: 'enrollment', chargeId: `enroll-${data.id}`, attestation: data.attestation, reinstate, observers: data.revocation_observers, ...(data.requested_by ? { requestedBy: data.requested_by } : {}), ...appOptions }));
   await rpc(env.ENROLLMENTS, data.id, 'put', { result: { status: 'approved', credential: issued.credential, cid: issued.cid, device_id: issued.device_id, account: auth.account } });
   return { status: 'approved', credential: issued.credential, cid: issued.cid, device_id: issued.device_id, return_origin: data.return_origin, ...(data.requested_by ? { requested_by: data.requested_by } : {}), enrollment_id: data.id, cost_microdollars: issued.charged, balance_microdollars: issued.balance_microdollars };
 }

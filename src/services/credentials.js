@@ -149,7 +149,7 @@ export async function requireFunds(env, account, amount) {
  * Issue a credential: validate, check funds, allocate a status index, sign, then charge and store
  * atomically in the account. Returns { credential, cid, payload, charged }.
  */
-export async function issueCredential(env, account, request, { source, chargeId, parentGrants, parentAud, maxExp, parentCid, enrollmentToken, attestation, app, appBudget, observers = [], reinstate = false, free = false, op = 'issue', workload, now = Date.now() }) {
+export async function issueCredential(env, account, request, { source, chargeId, parentGrants, parentAud, maxExp, parentCid, enrollmentToken, attestation, app, appBudget, observers = [], requestedBy, reinstate = false, free = false, op = 'issue', workload, now = Date.now() }) {
   const jwk = cleanJwk(request.public_jwk);
   // `attestation` comes only from a verified key attestation (services/attestation.js), never
   // from a request body: cleanDevice drops anything else the caller put in device.
@@ -180,10 +180,10 @@ export async function issueCredential(env, account, request, { source, chargeId,
   const iat = Math.floor(now / 1000);
   const exp = Math.min(iat + lifetime, maxExp ?? Infinity);
   assert(exp > iat + 60, 'parent_expiring', 'The delegating credential expires too soon to issue from', 409);
-  const payload = { iss: issuerName(env), sub: deviceId, acct: account, aud, cid, jti: `${cid}.1`, iat, nbf: iat, exp, cnf: { jkt }, device, grants, status: { status_list: { idx: status.idx, uri: status.uri } }, ver: grantsNeedVersion2(grants) ? 2 : 1, ...(observers.length ? { revocation_observers: observers } : {}), ...(app ? { app: { ...app, budget_usd_per_month: appBudget.limit_microdollars / 1e6 } } : {}), ...(confirm ? { confirm } : {}), ...(workload ? { wl: workload } : {}), ...subjects?.claims };
+  const payload = { iss: issuerName(env), sub: deviceId, acct: account, aud, cid, jti: `${cid}.1`, iat, nbf: iat, exp, cnf: { jkt }, device, grants, status: { status_list: { idx: status.idx, uri: status.uri } }, ver: grantsNeedVersion2(grants) ? 2 : 1, ...(observers.length ? { revocation_observers: observers } : {}), ...(requestedBy ? { requested_by: requestedBy } : {}), ...(app ? { app: { ...app, budget_usd_per_month: appBudget.limit_microdollars / 1e6 } } : {}), ...(confirm ? { confirm } : {}), ...(workload ? { wl: workload } : {}), ...subjects?.claims };
   const credential = await signCredential(payload, await activeSigner(env));
   const usageFrom = parentGrants ? sharedUsage(grants, parentGrants) : undefined;
-  const record = { cid, jti: payload.jti, version: 1, device_id: deviceId, jkt, aud, grants, lifetime, device, iat, exp, status, jws: credential, source, ...(observers.length ? { revocation_observers: observers } : {}), ...(app ? { app, app_budget: { ...appBudget, prepaid: true, state: 'pending', next_check_at: now + 1000 } } : {}), ...(confirm ? { confirm, confirmed_until: null } : {}), ...(maxExp ? { max_exp: maxExp } : {}), ...(parentCid ? { parent_cid: parentCid } : {}), ...(usageFrom ? { usage_from: usageFrom } : {}), ...(subjects ? { subject_identities: subjects.ids } : {}) };
+  const record = { cid, jti: payload.jti, version: 1, device_id: deviceId, jkt, aud, grants, lifetime, device, iat, exp, status, jws: credential, source, ...(observers.length ? { revocation_observers: observers } : {}), ...(requestedBy ? { requested_by: requestedBy } : {}), ...(app ? { app, app_budget: { ...appBudget, prepaid: true, state: 'pending', next_check_at: now + 1000 } } : {}), ...(confirm ? { confirm, confirmed_until: null } : {}), ...(maxExp ? { max_exp: maxExp } : {}), ...(parentCid ? { parent_cid: parentCid } : {}), ...(usageFrom ? { usage_from: usageFrom } : {}), ...(subjects ? { subject_identities: subjects.ids } : {}) };
   // With a caller's charge id (Idempotency-Key, an enrollment's id) a retry gets the first
   // credential back; the fingerprint tells a retry from a different request reusing the key.
   const fingerprint = chargeId ? await sha256b64u(JSON.stringify({ jkt, aud, grants, lifetime, device: cleanDevice(request.device), parentCid: parentCid ?? null, ...(observers.length ? { observers } : {}), ...(app ? { app, appBudget } : {}) })) : undefined;

@@ -124,6 +124,11 @@ describe('enrollment and offline verification', () => {
     expect((await call(env, 'POST', '/api/v1/enrollments/describe', { body: { request: app.body.request } })).body).toMatchObject({ requested_by: 'https://app.example', shared_origin: false });
     const approved = await call(env, 'POST', '/api/v1/enrollments/approve', { auth: 'carol', body: { request: app.body.request } });
     expect(approved.body).toMatchObject({ status: 'approved', requested_by: 'https://app.example', cost_microdollars: price('issue') });
+    // B20 FK5: the credential itself names the app origin the owner approved, so a site can show it.
+    const claims = jws => JSON.parse(Buffer.from(jws.split('.')[1], 'base64url').toString());
+    expect(claims(approved.body.credential).requested_by).toBe('https://app.example');
+    const unframed = await call(env, 'POST', '/api/v1/enrollments/approve', { auth: 'carol', body: { request: plain.body.request } });
+    expect(claims(unframed.body.credential)).not.toHaveProperty('requested_by');
   });
 
   it('enrolls a device, charges the issue price and verifies offline', async () => {
