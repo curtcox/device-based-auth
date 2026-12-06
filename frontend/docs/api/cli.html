@@ -47,7 +47,9 @@ dba gates remove GATE</code></pre></section>
 <section id="workload" data-ref="dba:cli/workload"><h2><code>workload</code></h2><p>In CI or a cloud job: exchange the job&#39;s own OIDC token</p><pre data-language="sh"><code>dba workload token --policy wtp_…</code></pre></section>
 <section id="claude" data-ref="dba:cli/claude"><h2><code>claude</code></h2><p>Connect a Claude Managed Agents vault: approve in the</p><pre data-language="sh"><code>dba claude vault add --vault vlt_…</code></pre></section>
 <section id="mcp" data-ref="dba:cli/mcp"><h2><code>mcp</code></h2><p>Stdio MCP bridge for desktop hosts (Claude Desktop</p><pre data-language="sh"><code>dba mcp [--site dba|hashbin|cronly|subetha|URL]</code></pre></section>
-<section id="openai" data-ref="dba:cli/openai"><h2><code>openai</code></h2><p>Fetch OpenAI org Costs &amp; Completions Usage locally with</p><pre data-language="sh"><code>dba openai usage [--month YYYY-MM]</code></pre></section>
+<section id="openai" data-ref="dba:cli/openai"><h2><code>openai</code></h2><p>Fetch OpenAI org Costs &amp; Completions Usage locally with</p><pre data-language="sh"><code>dba openai usage [--month YYYY-MM]
+dba openai login|status|logout
+dba openai draft --kind grant|manifest</code></pre></section>
 <section id="enhance-check" data-ref="dba:cli/enhance-check"><h2><code>enhance-check</code></h2><p>Scan local HTML/JS files for embedded vendor keys (error) and</p><pre data-language="sh"><code>dba enhance-check [--strict] [--json] FILE...</code></pre></section>
 <section id="agent-key" data-ref="dba:cli/agent-key"><h2><code>agent-key</code></h2><p>Agent keys (dbag_…) for agents that call the gateway</p><pre data-language="sh"><code>dba agent-key [list] [--json]
 dba agent-key create --name NAME

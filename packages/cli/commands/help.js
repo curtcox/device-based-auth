@@ -84,6 +84,9 @@ Use the credential:
   dba openai usage [--month YYYY-MM]        Fetch OpenAI org Costs & Completions Usage locally with
     [--project proj_…] [--openai-only]      OPENAI_ADMIN_KEY (never sent to DBA) and print totals
     [--json]                                beside your DBA OpenAI link fees.
+  dba openai login|status|logout            Sign in with ChatGPT plan tokens kept locally in the OS
+  dba openai draft --kind grant|manifest    keychain (never sent to DBA; store:false + streaming) to
+    "<description>"                         draft grants or app manifests locally.
 
 Gates and confirmation:
   dba confirm [--wait SECONDS]              Ask this credential's gates to confirm it is still trusted

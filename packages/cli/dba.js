@@ -43,7 +43,7 @@ const COMMANDS = {
   workload: { values: ['policy', 'source', 'lifetime', 'audience'], booleans: ['print', 'bearer'] },
   claude: { values: ['vault', 'resource', 'scope'], booleans: ['print', 'json'] },
   mcp: { values: ['site'] },
-  openai: { values: ['month', 'project', 'openai-origin'], booleans: ['openai-only', 'json'] },
+  openai: { values: ['month', 'project', 'openai-origin', 'auth-origin', 'client-id', 'scope', 'key-store', 'kind', 'model'], booleans: ['openai-only', 'json'] },
   'enhance-check': { booleans: ['strict', 'json'] },
   'agent-key': { values: ['name', 'days', 'cap'], repeatable: ['action'], booleans: ['json'] },
   help: {}

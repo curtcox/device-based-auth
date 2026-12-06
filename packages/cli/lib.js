@@ -20,4 +20,5 @@ export * from './vault.js';
 export * from './enhance.js';
 export * from './mcp.js';
 export * from './openai-usage.js';
+export * from './openai-login.js';
 export * from './agent-keys.js';
