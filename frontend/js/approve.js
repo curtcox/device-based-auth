@@ -10,6 +10,7 @@ import { initAuth, renderSignIn, signedInLabel } from './auth.js';
 import { h, $, replace, usd, money, date, relative, pretty, badge, notice, dl, field, describeKey } from './html.js';
 import { validateGrants, describeGrant } from '/lib/verify/index.js';
 import { preciseAreas, coarsenGrants, PRECISE_AREA_WARNING } from './places.js';
+import { githubPagesOwner, matchesLinkedGithubLogin } from './github-pages.js';
 
 const ticket = location.hash.slice(1);
 const root = $('#approve-root');
@@ -67,13 +68,25 @@ function describe() {
  */
 function requestedBy() {
   if (!info.requested_by) return null;
+  const ghOwner = githubPagesOwner(info.requested_by);
   return h('section', { id: 'requested-by', class: 'panel' },
     h('p', { class: 'small muted' }, 'Requested by the web page at'),
     h('p', { class: 'requested-origin' }, h('strong', { class: 'mono' }, info.requested_by)),
+    ghOwner ? h('p', { id: 'github-pages-owner', class: 'small' }, 'github.io — GitHub user ', h('strong', {}, ghOwner), h('span', { id: 'github-pages-own' })) : null,
     h('p', {}, 'It asks for a credential bound to the requesting device key. Approve only if you trust the app at this origin. ',
       h('strong', {}, `Approving costs ${money(info.price_microdollars)}, paid from your devicebasedauth.org account`), ' (the account you sign in with below), and so does anything the grants allow it to spend.'),
     info.shared_origin ? notice('warn', h('p', { id: 'shared-origin-warning' }, h('strong', {}, 'Shared address. '),
       `Many different apps can be served from ${info.requested_by}. Every app on that address can use this device, not only the one you are looking at. Approve only if you trust them all, and keep the grants narrow.`)) : null);
+}
+
+/** When signed in and the requester is on *.github.io, note if it matches the approver's own linked GitHub login (GH5 §9.4). */
+function markOwnGithubPages() {
+  const ghOwner = githubPagesOwner(info?.requested_by);
+  if (!ghOwner) return;
+  api('/api/v1/identities').then(res => {
+    const slot = $('#github-pages-own');
+    if (slot && matchesLinkedGithubLogin(ghOwner, res?.items)) replace(slot, ' ', badge('active', 'your own GitHub Pages'));
+  }).catch(() => {});
 }
 
 function approvalForm() {
@@ -218,7 +231,7 @@ async function boot() {
     replace(root, summary, notice('warn', `This request was already ${info.status}. Nothing more to do here.`));
     return;
   }
-  const showForm = () => { replace(signInArea); replace(root, summary, approvalForm()); };
+  const showForm = () => { replace(signInArea); replace(root, summary, approvalForm()); markOwnGithubPages(); };
   if (mode) showForm();
   else {
     replace(root, summary);

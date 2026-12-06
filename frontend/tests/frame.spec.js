@@ -225,7 +225,17 @@ test('the approval page warns that every app on a shared origin can use the devi
   await signIn(page, owner);
   await page.goto(`/approve.html#${start.request}`);
   await expect(page.locator('#requested-by')).toContainText('https://someone.github.io');
+  await expect(page.locator('#github-pages-owner')).toContainText('github.io — GitHub user someone');
+  await expect(page.locator('#github-pages-own')).not.toContainText('your own GitHub Pages');
   await expect(page.locator('#shared-origin-warning')).toContainText('Every app on that address can use this device');
+  // When the approver has linked GitHub identity "someone", the approval page marks it as their own Pages.
+  const linked = await request.post('/api/v1/dev/identities', {
+    headers: { Authorization: `LocalDev ${owner}` },
+    data: { provider: 'github', instance: 'github.com', subject: String(Date.now()), display: { login: 'someone' } }
+  });
+  expect(linked.status()).toBe(200);
+  await page.reload();
+  await expect(page.locator('#github-pages-own')).toContainText('your own GitHub Pages');
   // An ordinary enrollment shows no "requested by" block.
   const plain = await startEnrollment(request);
   await page.goto(`/approve.html#${plain.request}`);
