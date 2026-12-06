@@ -72,7 +72,7 @@ operator app's API registration), `entra_directory` (Entra group sync on MS2 lin
 | MS4 | Built: Graph change-notification routes (`/api/v1/microsoft/routes`) with lifecycle, renewal and delta catch-up; `event_grid` destination; subetha `azure` ingest | Live checks, including a real Event Grid partner topic |
 | MS5 | Built: cronly `microsoft` actions; subetha `as_me` Outlook mail | Live check |
 | MS6 | Partly: subetha Teams `webhook` (Workflows) mode and `as_me` channel posts | Teams app, activity feed and bot spike (§11.2); store listing (D32) |
-| MS7 | Mostly: confidential and registered clients, Entra SSO exchange, Microsoft 365 app package (declarative agent with all five shared skills, validated locally), Copilot connector Graph actions (`ms:copilot:connections`/`ms:copilot:items` + `src/providers/platform/copilot-connector.js` Entra ACL builders, §10.4) | Authenticated package validation, Agent 365 and Agent Store listing (D32); hashbin publish-hook wiring |
+| MS7 | Mostly: clients, Entra SSO, M365 app package (validated locally), Copilot connector Graph proxy (`ms:copilot:connections`/`ms:copilot:items` + `copilot-connector.js`, §10.4) | Authenticated package validation, Agent 365/Store listing (D32); hashbin publish hook |
 | MS8 | Built: Power Platform MCP connectors for the gateway, DBA and each site | Certification (D32); live flow |
 | MS9 | Not started: Office add-in, SPFx web parts (§14) | All |
 | MS10 | Built: Entra workload trust policies (behind `entra_workloads`), `dba workload token --source azure`, Foundry agent recipe | Live check |
@@ -620,15 +620,10 @@ resource and Microsoft registrations are fixed operator costs (L10 monitor).
 
 ## 20. Open decisions and later ideas
 
-- **D32 — Microsoft registrations and terms** (ops/legal): the operator Entra tenant and app;
-  Microsoft AI Cloud Partner Program enrolment and **publisher verification** (Partner One ID,
-  DNS-verified domain); Microsoft 365 App Compliance **Publisher Attestation**; Teams store,
-  Marketplace (list-only), add-in and Agent Store/Partner Center submissions; MCP server
-  certification (β); the Azure Bot resource and the operator Azure subscription it needs; certified
-  Power Platform connector; External MFA provider documentation; Terms/Privacy on all four sites for
-  Microsoft identity links (tid, oid, UPN), encrypted delegated refresh tokens, membership caches,
-  Graph content passing through the proxy, Copilot connector indexing and Microsoft as a
-  subprocessor for Foundry calls (L11).
+- **D32 — Microsoft registrations and terms** (ops/legal): operator Entra tenant/app; Partner
+  Program + publisher verification; M365 App Compliance Publisher Attestation; store/add-in/Agent
+  Store submissions; MCP server certification (β); Azure Bot resource; certified Power Platform
+  connector; External MFA docs; Terms/Privacy on all four sites (L11).
 - **Preview and unverified exposure.** Single-tenant bots across tenants, FIC on a multi-tenant app
   for cross-tenant tokens, Agent 365 BYO MCP, MCP certification, Power Platform trigger details,
   Windows agent registry and NAA in Word/Excel/PowerPoint each sit behind a feature flag with a

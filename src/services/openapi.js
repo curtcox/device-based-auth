@@ -56,7 +56,7 @@ const ERROR_RESPONSES = {
 
 const SUCCESS = { description: 'Success. Every JSON response includes cost_microdollars.', content: { 'application/json': { schema: { type: 'object', properties: { cost_microdollars: money } } } } };
 
-const BROKER_HANDLERS = new Set(['broker', 'claude-linked-billing', 'broker-realtime', 'openai-audio', 'broker-batches', 'broker-usage', 'broker-azure-usage', 'broker-follow-up', 'broker-session-create', 'broker-session-read', 'openai-moderation', 'openai-webhooks']);
+const BROKER_HANDLERS = new Set(['broker', 'claude-linked-billing', 'broker-realtime', 'openai-audio', 'broker-batches', 'openai-vector-stores', 'claude-files', 'broker-usage', 'broker-azure-usage', 'broker-follow-up', 'broker-session-create', 'broker-session-read', 'openai-moderation', 'openai-webhooks']);
 
 function routeSummary(route) {
   if (route.handler === 'links') return linkSummary(route);

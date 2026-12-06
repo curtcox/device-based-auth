@@ -44,6 +44,21 @@ export function brokerSummary(route) {
       ? `Create a batch job via ${label}: { link?, input_file_id, endpoint (/v1/responses|/v1/chat/completions|/v1/embeddings), completion_window? ("24h"), metadata? }. Device grants name openai-batches/<endpoint>; charges broker_fee (D37).`
       : `Create a message batch via ${label}: { link?, requests: [{ custom_id, params: { model, max_tokens, messages, ... } }] } (1–1000 items; mcp_servers/container/metadata refused). Device grants name claude-batches/<model> and enforce max_output_tokens, links and spend; charges broker_fee (D37).`;
   }
+  if (route.handler === 'openai-vector-stores') {
+    if (route.path.endsWith('/files/:file_id')) return 'Detach a vector-store file (OA8; OpenAI/Foundry link; DBA-ZDR-Eligible: false; grant openai-vector-stores/<id>; broker_fee).';
+    if (route.path.endsWith('/files') && route.method === 'POST') return 'Attach file_id or upload+sync inline content to a vector store (OA8; acknowledge_non_zdr: true; DBA-ZDR-Eligible: false; grant openai-vector-stores/<id>; broker_fee).';
+    if (route.path.endsWith('/files')) return 'List files in an OpenAI vector store (OA8; DBA-ZDR-Eligible: false; grant openai-vector-stores/<id>; broker_fee).';
+    if (route.path.includes(':id') && route.method === 'DELETE') return 'Delete an OpenAI vector store (OA8; DBA-ZDR-Eligible: false; grant openai-vector-stores/<id>; broker_fee).';
+    if (route.path.includes(':id')) return 'Retrieve an OpenAI vector store (OA8; DBA-ZDR-Eligible: false; grant openai-vector-stores/<id>; broker_fee).';
+    if (route.method === 'POST') return 'Create an OpenAI vector store (OA8; acknowledge_non_zdr: true; DBA-ZDR-Eligible: false; grant openai-vector-stores/new; broker_fee).';
+    return 'List OpenAI vector stores (OA8; DBA-ZDR-Eligible: false; grant openai-vector-stores/*; broker_fee).';
+  }
+  if (route.handler === 'claude-files') {
+    if (route.path.endsWith('/content')) return 'Download a Claude Files API file (≤ 10 MiB, DBA-Content-SHA256; AN11; Anthropic files link; grant claude-files/<id>; broker_fee).';
+    if (route.path.includes(':id') && route.method === 'DELETE') return 'Delete a Claude Files API file (AN11; Anthropic files link; grant claude-files/<id>; broker_fee).';
+    if (route.path.includes(':id')) return 'Retrieve Claude Files API metadata (AN11; Anthropic files link; grant claude-files/<id>; broker_fee).';
+    return 'List Claude Files API files (AN11; Anthropic files link; grant claude-files/*; broker_fee).';
+  }
   if (route.handler === 'broker-usage') {
     return 'Read Anthropic organization usage (?report=messages, default) or cost (?report=cost) through a live Anthropic link allowing the usage operation (VX10 spend rows). Query: starting_at (ISO UTC), ending_at?, bucket_width?, group_by?, limit? (1–31), page?, link?. Needs links:read; charges broker_fee (D37).';
   }

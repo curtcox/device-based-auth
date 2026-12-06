@@ -87,6 +87,7 @@
 - dba:op/delete_api_v1_account_email: DELETE /api/v1/account/email https://devicebasedauth.org/docs/api/account.html#delete_api_v1_account_email
 - dba:op/delete_api_v1_address_lists_id: DELETE /api/v1/address-lists/{id} https://devicebasedauth.org/docs/api/audiences.html#delete_api_v1_address_lists_id
 - dba:op/delete_api_v1_assertion_issuers_id: DELETE /api/v1/assertion-issuers/{id} https://devicebasedauth.org/docs/api/audiences.html#delete_api_v1_assertion_issuers_id
+- dba:op/delete_api_v1_claude_files_id: DELETE /api/v1/claude/files/{id} https://devicebasedauth.org/docs/api/providers-2.html#delete_api_v1_claude_files_id
 - dba:op/delete_api_v1_claude_linked_billing: DELETE /api/v1/claude/linked-billing https://devicebasedauth.org/docs/api/providers.html#delete_api_v1_claude_linked_billing
 - dba:op/delete_api_v1_credentials_cid: DELETE /api/v1/credentials/{cid} https://devicebasedauth.org/docs/api/credentials.html#delete_api_v1_credentials_cid
 - dba:op/delete_api_v1_enrollment_tokens_id: DELETE /api/v1/enrollment-tokens/{id} https://devicebasedauth.org/docs/api/enrollment.html#delete_api_v1_enrollment_tokens_id
@@ -111,6 +112,8 @@
 - dba:op/delete_api_v1_microsoft_routes_id: DELETE /api/v1/microsoft/routes/{id} https://devicebasedauth.org/docs/api/microsoft.html#delete_api_v1_microsoft_routes_id
 - dba:op/delete_api_v1_oauth_clients_id: DELETE /api/v1/oauth-clients/{id} https://devicebasedauth.org/docs/api/audiences.html#delete_api_v1_oauth_clients_id
 - dba:op/delete_api_v1_openai_responses_id: DELETE /api/v1/openai/responses/{id} https://devicebasedauth.org/docs/api/providers-2.html#delete_api_v1_openai_responses_id
+- dba:op/delete_api_v1_openai_vector_stores_id: DELETE /api/v1/openai/vector_stores/{id} https://devicebasedauth.org/docs/api/providers-2.html#delete_api_v1_openai_vector_stores_id
+- dba:op/delete_api_v1_openai_vector_stores_id_files_file_id: DELETE /api/v1/openai/vector_stores/{id}/files/{file_id} https://devicebasedauth.org/docs/api/providers-2.html#delete_api_v1_openai_vector_stores_id_files_file_id
 - dba:op/delete_api_v1_openai_webhooks_id: DELETE /api/v1/openai/webhooks/{id} https://devicebasedauth.org/docs/api/providers.html#delete_api_v1_openai_webhooks_id
 - dba:op/delete_api_v1_push_subscriptions_id: DELETE /api/v1/push-subscriptions/{id} https://devicebasedauth.org/docs/api/account.html#delete_api_v1_push_subscriptions_id
 - dba:op/delete_api_v1_workload_trust_policies_id: DELETE /api/v1/workload/trust-policies/{id} https://devicebasedauth.org/docs/api/workload.html#delete_api_v1_workload_trust_policies_id
@@ -129,6 +132,9 @@
 - dba:op/get_api_v1_azure_usage: GET /api/v1/azure/usage https://devicebasedauth.org/docs/api/providers-2.html#get_api_v1_azure_usage
 - dba:op/get_api_v1_claude_batches: GET /api/v1/claude/batches https://devicebasedauth.org/docs/api/providers-2.html#get_api_v1_claude_batches
 - dba:op/get_api_v1_claude_batches_id: GET /api/v1/claude/batches/{id} https://devicebasedauth.org/docs/api/providers-2.html#get_api_v1_claude_batches_id
+- dba:op/get_api_v1_claude_files: GET /api/v1/claude/files https://devicebasedauth.org/docs/api/providers-2.html#get_api_v1_claude_files
+- dba:op/get_api_v1_claude_files_id: GET /api/v1/claude/files/{id} https://devicebasedauth.org/docs/api/providers-2.html#get_api_v1_claude_files_id
+- dba:op/get_api_v1_claude_files_id_content: GET /api/v1/claude/files/{id}/content https://devicebasedauth.org/docs/api/providers-2.html#get_api_v1_claude_files_id_content
 - dba:op/get_api_v1_claude_linked_billing: GET /api/v1/claude/linked-billing https://devicebasedauth.org/docs/api/providers.html#get_api_v1_claude_linked_billing
 - dba:op/get_api_v1_claude_sessions_id: GET /api/v1/claude/sessions/{id} https://devicebasedauth.org/docs/api/providers-2.html#get_api_v1_claude_sessions_id
 - dba:op/get_api_v1_claude_sessions_id_events: GET /api/v1/claude/sessions/{id}/events https://devicebasedauth.org/docs/api/providers-2.html#get_api_v1_claude_sessions_id_events
@@ -175,6 +181,9 @@
 - dba:op/get_api_v1_openai_batches: GET /api/v1/openai/batches https://devicebasedauth.org/docs/api/providers-2.html#get_api_v1_openai_batches
 - dba:op/get_api_v1_openai_batches_id: GET /api/v1/openai/batches/{id} https://devicebasedauth.org/docs/api/providers-2.html#get_api_v1_openai_batches_id
 - dba:op/get_api_v1_openai_responses_id: GET /api/v1/openai/responses/{id} https://devicebasedauth.org/docs/api/providers-2.html#get_api_v1_openai_responses_id
+- dba:op/get_api_v1_openai_vector_stores: GET /api/v1/openai/vector_stores https://devicebasedauth.org/docs/api/providers-2.html#get_api_v1_openai_vector_stores
+- dba:op/get_api_v1_openai_vector_stores_id: GET /api/v1/openai/vector_stores/{id} https://devicebasedauth.org/docs/api/providers-2.html#get_api_v1_openai_vector_stores_id
+- dba:op/get_api_v1_openai_vector_stores_id_files: GET /api/v1/openai/vector_stores/{id}/files https://devicebasedauth.org/docs/api/providers-2.html#get_api_v1_openai_vector_stores_id_files
 - dba:op/get_api_v1_openai_webhooks: GET /api/v1/openai/webhooks https://devicebasedauth.org/docs/api/providers.html#get_api_v1_openai_webhooks
 - dba:op/get_api_v1_providers: GET /api/v1/providers https://devicebasedauth.org/docs/api/providers.html#get_api_v1_providers
 - dba:op/get_api_v1_push_subscriptions: GET /api/v1/push-subscriptions https://devicebasedauth.org/docs/api/account.html#get_api_v1_push_subscriptions
@@ -308,6 +317,8 @@
 - dba:op/post_api_v1_openai_realtime_client_secrets: POST /api/v1/openai/realtime/client_secrets https://devicebasedauth.org/docs/api/providers.html#post_api_v1_openai_realtime_client_secrets
 - dba:op/post_api_v1_openai_responses: POST /api/v1/openai/responses https://devicebasedauth.org/docs/api/providers.html#post_api_v1_openai_responses
 - dba:op/post_api_v1_openai_responses_id_cancel: POST /api/v1/openai/responses/{id}/cancel https://devicebasedauth.org/docs/api/providers-2.html#post_api_v1_openai_responses_id_cancel
+- dba:op/post_api_v1_openai_vector_stores: POST /api/v1/openai/vector_stores https://devicebasedauth.org/docs/api/providers-2.html#post_api_v1_openai_vector_stores
+- dba:op/post_api_v1_openai_vector_stores_id_files: POST /api/v1/openai/vector_stores/{id}/files https://devicebasedauth.org/docs/api/providers-2.html#post_api_v1_openai_vector_stores_id_files
 - dba:op/post_api_v1_openai_webhooks: POST /api/v1/openai/webhooks https://devicebasedauth.org/docs/api/providers.html#post_api_v1_openai_webhooks
 - dba:op/post_api_v1_payments_checkout: POST /api/v1/payments/checkout https://devicebasedauth.org/docs/api/account.html#post_api_v1_payments_checkout
 - dba:op/post_api_v1_provenance: POST /api/v1/provenance https://devicebasedauth.org/docs/api/providers-2.html#post_api_v1_provenance
@@ -586,6 +597,7 @@
 - dba:error/no_recovery_gate: no_recovery_gate https://devicebasedauth.org/docs/api/errors-3.html#no_recovery_gate
 - dba:error/no_reverify_gate: no_reverify_gate https://devicebasedauth.org/docs/api/errors-3.html#no_reverify_gate
 - dba:error/no_webhook: no_webhook https://devicebasedauth.org/docs/api/errors-3.html#no_webhook
+- dba:error/non_zdr_not_acknowledged: non_zdr_not_acknowledged https://devicebasedauth.org/docs/api/errors-3.html#non_zdr_not_acknowledged
 - dba:error/not_a_gate: not_a_gate https://devicebasedauth.org/docs/api/errors-3.html#not_a_gate
 - dba:error/not_a_member: not_a_member https://devicebasedauth.org/docs/api/errors-3.html#not_a_member
 - dba:error/not_an_account_event: not_an_account_event https://devicebasedauth.org/docs/api/errors-3.html#not_an_account_event
@@ -600,6 +612,7 @@
 - dba:error/not_the_gate: not_the_gate https://devicebasedauth.org/docs/api/errors-3.html#not_the_gate
 - dba:error/openai_missing_secret: openai_missing_secret https://devicebasedauth.org/docs/api/errors-3.html#openai_missing_secret
 - dba:error/openai_unreachable: openai_unreachable https://devicebasedauth.org/docs/api/errors-3.html#openai_unreachable
+- dba:error/openai_upstream_error: openai_upstream_error https://devicebasedauth.org/docs/api/errors-3.html#openai_upstream_error
 - dba:error/operation_not_allowed: operation_not_allowed https://devicebasedauth.org/docs/api/errors-3.html#operation_not_allowed
 - dba:error/operation_not_handed_out: operation_not_handed_out https://devicebasedauth.org/docs/api/errors-3.html#operation_not_handed_out
 - dba:error/operator_not_allowed: operator_not_allowed https://devicebasedauth.org/docs/api/errors-3.html#operator_not_allowed
@@ -681,8 +694,8 @@
 - dba:error/tools_not_granted: tools_not_granted https://devicebasedauth.org/docs/api/errors-3.html#tools_not_granted
 - dba:error/unauthorized: unauthorized https://devicebasedauth.org/docs/api/errors-3.html#unauthorized
 - dba:error/unknown_address_list: unknown_address_list https://devicebasedauth.org/docs/api/errors-3.html#unknown_address_list
-- dba:error/unknown_audience: unknown_audience https://devicebasedauth.org/docs/api/errors-3.html#unknown_audience
-- dba:error/unknown_credential: unknown_credential https://devicebasedauth.org/docs/api/errors-3.html#unknown_credential
+- dba:error/unknown_audience: unknown_audience https://devicebasedauth.org/docs/api/errors-4.html#unknown_audience
+- dba:error/unknown_credential: unknown_credential https://devicebasedauth.org/docs/api/errors-4.html#unknown_credential
 - dba:error/unknown_device: unknown_device https://devicebasedauth.org/docs/api/errors-4.html#unknown_device
 - dba:error/unknown_gate: unknown_gate https://devicebasedauth.org/docs/api/errors-4.html#unknown_gate
 - dba:error/unknown_group: unknown_group https://devicebasedauth.org/docs/api/errors-4.html#unknown_group

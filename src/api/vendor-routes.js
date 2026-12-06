@@ -17,6 +17,8 @@ import { openaiModeration } from './moderation.js';
 import { openaiWebhooks } from './openai-webhooks.js';
 import { openaiAudioTranscriptions } from './openai-audio.js';
 import { brokerBatches } from './broker-batches.js';
+import { openaiVectorStores, claudeFiles } from './broker-files-vectors.js';
+import { BROKER_ROUTES } from './broker-routes.js';
 import { brokerSessionCreate, brokerSessionRead } from './broker-sessions.js';
 import { brokerRealtimeSecret, brokerClaudeUsage, brokerAzureUsage } from './broker-extras.js';
 import { provenanceStatement } from './provenance.js';
@@ -95,41 +97,7 @@ export const VENDOR_ROUTES = [
   { method: 'GET', path: `${V1}/oauth-clients`, access: SESSION, handler: 'oauth-clients' },
   { method: 'POST', path: `${V1}/oauth-clients`, access: SESSION, handler: 'oauth-clients', free: true },
   { method: 'DELETE', path: `${V1}/oauth-clients/:id`, access: SESSION, handler: 'oauth-clients' },
-  // The model broker (VX10): a model family's API through the account's own provider link. Access
-  // is the scope models:invoke, checked by the handler against the request's model (api/broker.js).
-  { method: 'POST', path: `${V1}/claude/messages`, access: AUTHENTICATED, handler: 'broker', family: 'claude', billable: 'broker_fee', d37: true },
-  // Anthropic Linked billing (STATUS B17 VX10, B13 AN7; gated by anthropic_linked_billing).
-  { method: 'GET', path: `${V1}/claude/linked-billing`, access: 'links:read', handler: 'claude-linked-billing' },
-  { method: 'POST', path: `${V1}/claude/linked-billing/start`, access: SESSION, handler: 'claude-linked-billing' },
-  { method: 'POST', path: `${V1}/claude/linked-billing/finish`, access: SESSION, handler: 'claude-linked-billing', billable: 'trust_change', d37: true },
-  { method: 'POST', path: `${V1}/claude/linked-billing/check`, access: SESSION, handler: 'claude-linked-billing' },
-  { method: 'DELETE', path: `${V1}/claude/linked-billing`, access: SESSION, handler: 'claude-linked-billing' },
-  { method: 'POST', path: `${V1}/openai/responses`, access: AUTHENTICATED, handler: 'broker', family: 'openai', billable: 'broker_fee', d37: true },
-  { method: 'POST', path: `${V1}/openai/realtime/client_secrets`, access: AUTHENTICATED, handler: 'broker-realtime', billable: 'broker_fee', d37: true },
-  { method: 'POST', path: `${V1}/openai/audio/transcriptions`, access: AUTHENTICATED, handler: 'openai-audio', billable: 'broker_fee', d37: true },
-  { method: 'POST', path: `${V1}/openai/moderations`, access: AUTHENTICATED, handler: 'openai-moderation', billable: 'moderation' },
-  { method: 'GET', path: `${V1}/openai/webhooks`, access: 'links:read', handler: 'openai-webhooks', billable: 'broker_fee', d37: true },
-  { method: 'POST', path: `${V1}/openai/webhooks`, access: SESSION, handler: 'openai-webhooks', billable: 'trust_change', d37: true },
-  { method: 'DELETE', path: `${V1}/openai/webhooks/:id`, access: SESSION, handler: 'openai-webhooks', billable: 'broker_fee', d37: true },
-  { method: 'GET', path: `${V1}/openai/responses/:id`, access: AUTHENTICATED, handler: 'broker-follow-up', billable: 'broker_fee', d37: true },
-  { method: 'POST', path: `${V1}/openai/responses/:id/cancel`, access: AUTHENTICATED, handler: 'broker-follow-up', billable: 'broker_fee', d37: true },
-  { method: 'DELETE', path: `${V1}/openai/responses/:id`, access: AUTHENTICATED, handler: 'broker-follow-up', billable: 'broker_fee', d37: true },
-  // OpenAI Batches & Anthropic Message Batches on the shared broker (VX10, OA8 §11.4, AN8).
-  { method: 'GET', path: `${V1}/openai/batches`, access: AUTHENTICATED, handler: 'broker-batches', family: 'openai-batches', billable: 'broker_fee', d37: true },
-  { method: 'POST', path: `${V1}/openai/batches`, access: AUTHENTICATED, handler: 'broker-batches', family: 'openai-batches', billable: 'broker_fee', d37: true },
-  { method: 'GET', path: `${V1}/openai/batches/:id`, access: AUTHENTICATED, handler: 'broker-batches', family: 'openai-batches', billable: 'broker_fee', d37: true },
-  { method: 'POST', path: `${V1}/openai/batches/:id/cancel`, access: AUTHENTICATED, handler: 'broker-batches', family: 'openai-batches', billable: 'broker_fee', d37: true },
-  { method: 'GET', path: `${V1}/claude/batches`, access: AUTHENTICATED, handler: 'broker-batches', family: 'claude-batches', billable: 'broker_fee', d37: true },
-  { method: 'POST', path: `${V1}/claude/batches`, access: AUTHENTICATED, handler: 'broker-batches', family: 'claude-batches', billable: 'broker_fee', d37: true },
-  { method: 'GET', path: `${V1}/claude/batches/:id`, access: AUTHENTICATED, handler: 'broker-batches', family: 'claude-batches', billable: 'broker_fee', d37: true },
-  { method: 'POST', path: `${V1}/claude/batches/:id/cancel`, access: AUTHENTICATED, handler: 'broker-batches', family: 'claude-batches', billable: 'broker_fee', d37: true },
-  { method: 'POST', path: `${V1}/gemini/generate`, access: AUTHENTICATED, handler: 'broker', family: 'gemini', billable: 'broker_fee', d37: true },
-  // Managed Agents sessions and usage reports through provider links (VX10).
-  { method: 'GET', path: `${V1}/claude/usage`, access: 'links:read', handler: 'broker-usage', billable: 'broker_fee', d37: true },
-  { method: 'GET', path: `${V1}/azure/usage`, access: 'links:read', handler: 'broker-azure-usage', billable: 'broker_fee', d37: true },
-  { method: 'POST', path: `${V1}/claude/sessions`, access: AUTHENTICATED, handler: 'broker-session-create', billable: 'broker_fee', d37: true },
-  { method: 'GET', path: `${V1}/claude/sessions/:id`, access: AUTHENTICATED, handler: 'broker-session-read', billable: 'broker_fee', d37: true },
-  { method: 'GET', path: `${V1}/claude/sessions/:id/events`, access: AUTHENTICATED, handler: 'broker-session-read', events: true, billable: 'broker_fee', d37: true },
+  ...BROKER_ROUTES,
   // RFC 8935 push delivery of Security Event Tokens (VX7). Free: a bounded operator cost.
   // Provenance statements (VX12, spec/provenance.md): provenance:sign, or a GitHub Actions workload
   // credential whose wl.github claim is the source (checked by the handler).
@@ -259,6 +227,8 @@ export async function handleVendor(route, request, env, auth) {
     case 'openai-webhooks': return openaiWebhooks(route, request, env, auth);
     case 'openai-audio': return openaiAudioTranscriptions(route, request, env, auth);
     case 'broker-batches': return brokerBatches(route, request, env, auth);
+    case 'openai-vector-stores': return openaiVectorStores(route, request, env, auth);
+    case 'claude-files': return claudeFiles(route, request, env, auth);
     case 'broker-realtime': return brokerRealtimeSecret(route, request, env, auth);
     case 'broker-usage': return brokerClaudeUsage(route, request, env, auth);
     case 'broker-azure-usage': return brokerAzureUsage(route, request, env, auth);

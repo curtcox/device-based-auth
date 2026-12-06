@@ -9,7 +9,7 @@ import { postForm, vendorJson, lifetimeOf, TOKEN_EXCHANGE, JWT_TOKEN_TYPE } from
 
 export default {
   provider: 'anthropic', alg: 'ES256', kinds: ['api'], flag: 'anthropic_wif',
-  operations: { messages: { kind: 'api' }, batches: { kind: 'api' }, agents: { kind: 'api' }, usage: { kind: 'api' } },
+  operations: { messages: { kind: 'api' }, batches: { kind: 'api' }, agents: { kind: 'api' }, usage: { kind: 'api' }, files: { kind: 'api' } },
   probePolicy: { weekly: true },
 
   cleanTarget(body) {
