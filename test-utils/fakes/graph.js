@@ -3,10 +3,13 @@
  * No test talks to login.microsoftonline.com or graph.microsoft.com.
  */
 import { b64u } from '../../packages/verify/src/jose.js';
+import { verifyJwt } from '../../packages/verify/src/jwt.js';
 
 export function createFakeGraph({
   clientId = 'ms-operator-client-id',
   clientSecret = 'ms-operator-client-secret',
+  // Optional keyless FIC verifier: `{ jwks: async () => ..., issuer: 'https://.../workload' }`.
+  fic = null,
   now = () => Date.now(),
   // Called as Graph does before answering a subscription create: (notificationUrl, token) → echoed text.
   validate = null
@@ -43,7 +46,27 @@ export function createFakeGraph({
 
     if (u.hostname === 'login.microsoftonline.com' && u.pathname.endsWith('/oauth2/v2.0/token') && method === 'POST') {
       const form = Object.fromEntries(new URLSearchParams(rawBody).entries());
-      if (form.client_id !== clientId || form.client_secret !== clientSecret) {
+      if (form.client_id !== clientId) {
+        return json({ error: 'invalid_client', error_description: 'Bad client id' }, 401);
+      }
+      if (form.client_assertion) {
+        if (form.client_assertion_type !== 'urn:ietf:params:oauth:client-assertion-type:jwt-bearer' || !fic) {
+          return json({ error: 'invalid_client', error_description: 'FIC assertion not accepted' }, 401);
+        }
+        try {
+          const jwks = typeof fic.jwks === 'function' ? await fic.jwks() : fic.jwks;
+          const verified = await verifyJwt(form.client_assertion, jwks, {
+            algs: ['RS256'],
+            issuer: fic.issuer,
+            audience: 'api://AzureADTokenExchange',
+            now: Math.floor(now() / 1000),
+            maxLifetime: 600
+          });
+          if (verified.payload.sub !== 'dba:operator:microsoft') throw new Error('unexpected sub');
+        } catch (err) {
+          return json({ error: 'invalid_client', error_description: `Bad FIC assertion: ${err.message}` }, 401);
+        }
+      } else if (form.client_secret !== clientSecret) {
         return json({ error: 'invalid_client', error_description: 'Bad client credentials' }, 401);
       }
       if (form.grant_type === 'authorization_code') {

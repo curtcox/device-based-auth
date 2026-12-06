@@ -1,5 +1,5 @@
 import { describe, it, expect, beforeEach, afterEach } from 'vitest';
-import { testEnv, call, newDevice, enroll } from '../test-utils/env.js';
+import { testEnv, call, newDevice, enroll, ORIGIN } from '../test-utils/env.js';
 import { createFakeGraph } from '../test-utils/fakes/graph.js';
 import { createFakeGoogle } from '../test-utils/fakes/google.js';
 
@@ -152,6 +152,55 @@ describe('VX3 Microsoft Graph operator app (B15 MS1, B17 VX3)', () => {
       body: { id: 'ops-runbook' }
     });
     expect(rDeny.status).toBe(403);
+  });
+
+  it('authenticates the Microsoft operator app keylessly via RS256 FIC client_assertion and exposes admin_consent_url (MS1 §6.1, VX2)', async () => {
+    let ficEnv;
+    const ficGraph = createFakeGraph({
+      now: () => t,
+      fic: {
+        issuer: `${ORIGIN}/workload`,
+        jwks: async () => (await call(ficEnv, 'GET', '/workload/jwks.json')).body
+      }
+    });
+    ficGraph.addCode('ms_fic_code_1');
+    ficEnv = await testEnv({
+      PROVIDER_FLAGS: JSON.stringify({ microsoft_operator_app: true }),
+      MS_OPERATOR_CLIENT_ID: ficGraph.clientId,
+      // Intentionally no MS_OPERATOR_CLIENT_SECRET — forces keyless RS256 FIC client_assertion.
+      MS_OPERATOR_REDIRECT_URI: 'https://devicebasedauth.org/callback/microsoft',
+      PROVIDER_SEALING_KEYS: SEALING_KEY,
+      PROVIDER_FETCH: ficGraph.fetcher
+    });
+    await call(ficEnv, 'POST', '/api/v1/dev/deposit', { auth: 'alice', body: { amount_microdollars: 1_000_000 } });
+
+    const info = await call(ficEnv, 'GET', '/api/v1/microsoft/install', { auth: 'alice' });
+    expect(info.status).toBe(200);
+    expect(info.body.admin_consent_url).toContain('login.microsoftonline.com/common/adminconsent');
+    expect(info.body.admin_consent_url).toContain(`client_id=${ficGraph.clientId}`);
+
+    const connected = await call(ficEnv, 'POST', '/api/v1/microsoft/installations', { auth: 'alice', body: { code: 'ms_fic_code_1' } });
+    expect(connected.status, JSON.stringify(connected.body)).toBe(200);
+
+    // Refresh-token handout also uses keyless RS256 FIC client_assertion (never client_secret).
+    const dev = await newDevice();
+    const { approve } = await enroll(ficEnv, 'alice', dev, {
+      aud: ['graph.microsoft.com'],
+      grants: [{ actions: ['ms:mail:send'], resources: ['mailbox:me'] }]
+    });
+    const tok = await call(ficEnv, 'POST', '/api/v1/microsoft/token', {
+      headers: await dev.headers('POST', '/api/v1/microsoft/token', approve.body.credential),
+      body: {}
+    });
+    expect(tok.status, JSON.stringify(tok.body)).toBe(200);
+    expect(tok.body.access_token).toMatch(/^msa_/);
+
+    const tokenReqs = ficGraph.requests.filter(r => r.url.endsWith('/oauth2/v2.0/token'));
+    expect(tokenReqs.length).toBeGreaterThanOrEqual(2);
+    for (const r of tokenReqs) {
+      expect(r.rawBody).toContain('client_assertion_type=urn%3Aietf%3Aparams%3Aoauth%3Aclient-assertion-type%3Ajwt-bearer');
+      expect(r.rawBody).not.toContain('client_secret');
+    }
   });
 });
 

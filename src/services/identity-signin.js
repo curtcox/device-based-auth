@@ -28,7 +28,7 @@ import { issuerName } from './issuer.js';
 import { linkIdentity } from './identities.js';
 import { requireAdapterEnabled } from '../providers/platform/core.js';
 import githubAdapter, { GITHUB_USER_AGENT } from '../providers/platform/github.js';
-import microsoftAdapter, { MS_USER_AGENT } from '../providers/platform/microsoft.js';
+import microsoftAdapter, { MS_USER_AGENT, msOperatorClientAuth, msOperatorConfigured } from '../providers/platform/microsoft.js';
 import googleAdapter, { GOOGLE_USER_AGENT } from '../providers/platform/google.js';
 import { mintWorkloadJwt, operatorSubject } from './workload-issuer.js';
 import { LINKED_BILLING_AUDIENCE, LINKED_BILLING_ISSUER } from './claude-linked-billing.js';
@@ -79,14 +79,15 @@ const SIGNINS = {
   },
   microsoft: {
     adapter: microsoftAdapter,
-    configured: env => env.MS_OPERATOR_CLIENT_ID && env.MS_OPERATOR_CLIENT_SECRET,
+    configured: env => msOperatorConfigured(env),
     authorizeUrl(env, { state, challenge, redirectUri }) {
       const url = new URL('https://login.microsoftonline.com/common/oauth2/v2.0/authorize');
       url.search = new URLSearchParams({ client_id: env.MS_OPERATOR_CLIENT_ID, response_type: 'code', redirect_uri: redirectUri, response_mode: 'query', scope: 'openid profile email', state, code_challenge: challenge, code_challenge_method: 'S256', prompt: 'select_account' }).toString();
       return url.toString();
     },
     async identify(env, { code, verifier, redirectUri }) {
-      const res = await vendorFetch(env)('https://login.microsoftonline.com/common/oauth2/v2.0/token', form({ client_id: env.MS_OPERATOR_CLIENT_ID, client_secret: env.MS_OPERATOR_CLIENT_SECRET, grant_type: 'authorization_code', code, code_verifier: verifier, redirect_uri: redirectUri, scope: 'openid profile email' }, MS_USER_AGENT));
+      const clientAuth = await msOperatorClientAuth(env);
+      const res = await vendorFetch(env)('https://login.microsoftonline.com/common/oauth2/v2.0/token', form({ ...clientAuth, grant_type: 'authorization_code', code, code_verifier: verifier, redirect_uri: redirectUri, scope: 'openid profile email' }, MS_USER_AGENT));
       const data = await jsonOf(res);
       assert(res.ok && typeof data.id_token === 'string', 'identity_signin_failed', `Microsoft refused the sign-in (${cut(data.error, 60) || `HTTP ${res.status}`})`, 502);
       let claims;

@@ -10,14 +10,45 @@
  */
 import { assert } from '../../utils/errors.js';
 import { vendorFetch } from '../../utils/vendor-fetch.js';
+import { mintWorkloadJwt, operatorSubject } from '../../services/workload-issuer.js';
 import microsoftDescriptor from '../microsoft.js';
 import { actionFor } from '../registry.js';
 
 export const MS_USER_AGENT = 'devicebasedauth.org/1.0 (+https://devicebasedauth.org)';
+export const ENTRA_FIC_AUDIENCE = 'api://AzureADTokenExchange';
+const JWT_BEARER_ASSERTION = 'urn:ietf:params:oauth:client-assertion-type:jwt-bearer';
 const LOGIN_ORIGIN = 'https://login.microsoftonline.com';
 const GRAPH_ORIGIN = 'https://graph.microsoft.com';
 const MSA_TENANT = '9188040d-6c67-4c5b-b112-36a304b66dad';
 const ALLOWED_HOSTS = new Set(microsoftDescriptor.audience.hosts);
+
+/** True when the Microsoft operator app has a client id plus either workload keys (FIC) or a fallback secret. */
+export function msOperatorConfigured(env) {
+  return Boolean(env.MS_OPERATOR_CLIENT_ID && (env.MS_OPERATOR_CLIENT_SECRET || env.WORKLOAD_KEYS || env.ENVIRONMENT === 'local'));
+}
+
+/**
+ * Client authentication fields for Entra's `/oauth2/v2.0/token` endpoint (B15 MS1 §6.1, B17 VX2):
+ * keyless RS256 Federated Identity Credential (`client_assertion` signed by DBA's workload issuer
+ * for `dba:operator:microsoft` → `api://AzureADTokenExchange`) whenever `MS_OPERATOR_CLIENT_SECRET`
+ * is unset or `MS_OPERATOR_AUTH_MODE === 'fic'`; falls back to `client_secret` only when explicitly set.
+ */
+export async function msOperatorClientAuth(env) {
+  assert(env.MS_OPERATOR_CLIENT_ID, 'provider_not_configured', 'MS_OPERATOR_CLIENT_ID is not configured', 503);
+  if (env.MS_OPERATOR_CLIENT_SECRET && env.MS_OPERATOR_AUTH_MODE !== 'fic') {
+    return { client_id: env.MS_OPERATOR_CLIENT_ID, client_secret: env.MS_OPERATOR_CLIENT_SECRET };
+  }
+  const assertion = await mintWorkloadJwt(env, {
+    sub: operatorSubject('microsoft'),
+    aud: ENTRA_FIC_AUDIENCE,
+    alg: 'RS256'
+  });
+  return {
+    client_id: env.MS_OPERATOR_CLIENT_ID,
+    client_assertion_type: JWT_BEARER_ASSERTION,
+    client_assertion: assertion
+  };
+}
 
 function hasControlChar(s) {
   for (let i = 0; i < s.length; i++) {
@@ -95,11 +126,20 @@ export default {
     return url.toString();
   },
 
+  /** Tenant admin-consent URL for org-wide scopes (GroupMember.Read.All, ExternalConnection/ExternalItem). */
+  adminConsentUrl(env, state) {
+    assert(env.MS_OPERATOR_CLIENT_ID, 'provider_not_configured', 'MS_OPERATOR_CLIENT_ID is not configured', 503);
+    const url = new URL(`${LOGIN_ORIGIN}/common/adminconsent`);
+    url.searchParams.set('client_id', env.MS_OPERATOR_CLIENT_ID);
+    if (env.MS_OPERATOR_REDIRECT_URI) url.searchParams.set('redirect_uri', env.MS_OPERATOR_REDIRECT_URI);
+    if (state) url.searchParams.set('state', state);
+    return url.toString();
+  },
+
   async exchangeCode(env, code, body = {}) {
-    assert(env.MS_OPERATOR_CLIENT_ID && env.MS_OPERATOR_CLIENT_SECRET, 'provider_not_configured', 'Microsoft operator app credentials are not configured', 503);
+    const clientAuth = await msOperatorClientAuth(env);
     const form = new URLSearchParams({
-      client_id: env.MS_OPERATOR_CLIENT_ID,
-      client_secret: env.MS_OPERATOR_CLIENT_SECRET,
+      ...clientAuth,
       grant_type: 'authorization_code',
       code,
       ...(body.redirect_uri || env.MS_OPERATOR_REDIRECT_URI ? { redirect_uri: body.redirect_uri || env.MS_OPERATOR_REDIRECT_URI } : {}),
@@ -149,8 +189,8 @@ export default {
 
   /** Exchange sealed refresh token for a scope-narrowed Graph access token. */
   async mintUserScopedToken(env, storedToken, neededPerms, install) {
-    assert(env.MS_OPERATOR_CLIENT_ID && env.MS_OPERATOR_CLIENT_SECRET, 'provider_not_configured', 'Microsoft operator app credentials are not configured', 503);
     assert(storedToken.refresh_token, 'microsoft_invalid_grant', 'Microsoft refresh token missing; reconnect Microsoft', 401);
+    const clientAuth = await msOperatorClientAuth(env);
     const have = new Map(Object.keys(install.permissions || {}).filter(k => install.permissions[k]).map(k => [k.toLowerCase(), k]));
     const scopes = Object.keys(neededPerms).map(s => {
       const low = s.toLowerCase();
@@ -160,8 +200,7 @@ export default {
     });
     const tenant = install.target?.tenant_id || 'common';
     const form = new URLSearchParams({
-      client_id: env.MS_OPERATOR_CLIENT_ID,
-      client_secret: env.MS_OPERATOR_CLIENT_SECRET,
+      ...clientAuth,
       grant_type: 'refresh_token',
       refresh_token: storedToken.refresh_token,
       scope: ['offline_access', ...scopes].join(' ')
@@ -235,10 +274,14 @@ export default {
       const [, chatId] = /^chats\/([^/]+)/.exec(clean);
       action = 'ms:teams:send';
       resources.push(`chat:${chatId}`);
-    } else if (/^groups\/([^/]+)\/members(?:\/|$)/.test(clean) && isRead) {
+    } else if (/^groups\/([^/]+)\/(?:members|transitiveMembers)(?:\/|$)/.test(clean) && isRead) {
       const [, groupId] = /^groups\/([^/]+)/.exec(clean);
       action = 'ms:directory:read';
       resources.push(`group:${groupId}`);
+    } else if (/^users\/([^/]+)$/.test(clean) && isRead) {
+      const [, userId] = /^users\/([^/]+)$/.exec(clean);
+      action = 'ms:directory:read';
+      resources.push(`user:${userId}`);
     } else if (clean === 'external/connections' && (isRead || m === 'POST')) {
       action = 'ms:copilot:connections';
       resources.push('connection:collection');

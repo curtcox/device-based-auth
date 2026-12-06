@@ -70,11 +70,16 @@ export function parseThrottleUntil(response, now) {
 export function installInfo(adapter, env) {
   requireAdapterEnabled(adapter, env);
   let authorizeUrl = null;
+  let adminConsentUrl = null;
   try { authorizeUrl = adapter.authorizeUrl(env); } catch { authorizeUrl = null; }
+  if (adapter.adminConsentUrl) {
+    try { adminConsentUrl = adapter.adminConsentUrl(env); } catch { adminConsentUrl = null; }
+  }
   return {
     provider: adapter.id,
     instance: adapter.defaultInstance,
     authorize_url: authorizeUrl,
+    ...(adminConsentUrl ? { admin_consent_url: adminConsentUrl } : {}),
     account_kinds: adapter.accountKinds
   };
 }
