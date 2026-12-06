@@ -181,6 +181,12 @@ export async function verifyJoinedVendors(context) {
       assert.equal((await client.refresh(resource)).status, 200, `${profile.name}: refresh failed`);
       assert((await mcp(url, client.tokens.get(resource).access_token, 'tools/list')).tools.length > 0, `${profile.name}: refreshed token failed at ${url}`);
     }
+    // A retry (or a racing copy) of that refresh inside the grace window gets the token the client holds.
+    const retried = await client.replay(original, resourceOf('hashbin'));
+    assert.equal(retried.status, 200, `${profile.name}: a retried refresh inside the grace window was refused`);
+    assert.equal(retried.body.refresh_token, client.tokens.get(resourceOf('hashbin')).refresh_token, `${profile.name}: a retried refresh got another token`);
+    // Once that successor has rotated in turn, the first token is a leaked copy.
+    assert.equal((await client.refresh(resourceOf('hashbin'))).status, 200, `${profile.name}: second refresh failed`);
     const replayed = await client.replay(original, resourceOf('hashbin'));
     if (profile.refresh === 'stable') assert.equal(replayed.status, 200, 'Stable refresh stopped working');
     else {
