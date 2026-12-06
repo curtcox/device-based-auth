@@ -32,6 +32,12 @@ reload, and retrying makes a new gate request. The kit will keep only non-secret
 - Embedders asking for v1.2 or v1.3 behaviour keep the five-minute wait. No silent switch.
 - Spec section in `spec/frame.md`, conformance tests, published bytes and hashes as for 1.2.
 
+**Status (2026-12-06): not built; sized.** The frame's `session.js` maps the server's `gate_pending`
+(`gate_request {id, retry_after, deadline}`) to `gate_timeout` after five minutes. The server side
+(`gate-requests.js`) already keeps requests durably; it lacks the recorded method/URL/body digest and
+the per-origin binding. Needs an immutable frame release `frontend/frame/v1.4/` from
+`packages/browser-sdk/frame/`, spec and conformance tests. Waiting on the owner's go-ahead.
+
 ### FK2 (kit ask D-2): ship B19 and frame 1.3
 
 Merge and deploy the circle work already planned in `p2pmfa_circle.md` (C1–C4) and the frame
@@ -47,6 +53,12 @@ that the webhook call carries the protected request's digest (method, audience U
 hash) and the gate request id, so the vault can bind its procedure request to exactly that
 action. The vault answers allow/deny later; a missing answer at expiry denies.
 
+**Status (2026-12-06): not built; sized.** Today a gate entry waits at most `GATE_LIMITS.maxTimeout`
+= 86400 s (one day; `packages/verify/src/grants.js`), and the signed `gate.request` event
+(`signGateEvent`) carries the request id, action, resource and audience but no method or body hash.
+Needs a longer limit for webhook entries (a verifier-visible change) and the FK1 body digest in the
+event. Depends on FK1.
+
 ### FK4 (kit, found in C3): app manifests that name notjustme.us
 
 Frame 1.1+ composite manifests accept only the sibling sites (cronly.org, subetha.us,
@@ -58,6 +70,11 @@ registered actions, and resources passed through (the owner may narrow `notjustm
 `secret:<id>` when approving). Until then the kit sends plain grants whenever notjustme is
 configured. Kit side: `src/connect/index.js` (`servicesManifest` refuses notjustme).
 
+**Status (2026-12-06): blocked on an owner decision.** A manifest's combined budget needs every
+site in it to be a joined site reporting per-credential spend (`credential_spend_version: 1`);
+notjustme.us is neither. Either notjustme.us joins and reports spend, or DBA defines manifests with
+unmetered audiences. The kit keeps sending plain grants meanwhile.
+
 ### FK5 (found in not-just-me K2): the app origin as a signed credential claim
 
 A credential issued through the frame for plain `grants` records `requested_by` (the embedder's
@@ -67,6 +84,12 @@ origin) on the enrollment only; the credential itself names no app (manifest cre
 show: the device name is self-asserted. Ask: when an enrollment has `requested_by`, put it in the
 credential as a signed claim (for example `app: { origin }`, matching manifest credentials), and
 document that sites may show it. Until then notjustme.us lets such apps open drills only.
+
+**Status (2026-12-06): built, local, not deployed.** Approving an enrollment that has
+`requested_by` (the frame always sends the embedder origin) issues the credential with a signed
+`requested_by` claim (`spec/credential.md` §claims). Renewals keep it; existing credentials get it
+only when re-enrolled. Named `requested_by`, not `app`, so verifiers never mistake it for a
+manifest's app with a budget.
 
 ## Tests
 
