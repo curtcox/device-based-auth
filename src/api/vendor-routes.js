@@ -15,6 +15,7 @@ import { brokerCall, brokerFollowUp } from './broker.js';
 import { claudeLinkedBilling } from './claude-linked.js';
 import { openaiModeration } from './moderation.js';
 import { openaiWebhooks } from './openai-webhooks.js';
+import { openaiAudioTranscriptions } from './openai-audio.js';
 import { brokerBatches } from './broker-batches.js';
 import { brokerSessionCreate, brokerSessionRead } from './broker-sessions.js';
 import { brokerRealtimeSecret, brokerClaudeUsage, brokerAzureUsage } from './broker-extras.js';
@@ -105,6 +106,7 @@ export const VENDOR_ROUTES = [
   { method: 'DELETE', path: `${V1}/claude/linked-billing`, access: SESSION, handler: 'claude-linked-billing' },
   { method: 'POST', path: `${V1}/openai/responses`, access: AUTHENTICATED, handler: 'broker', family: 'openai', billable: 'broker_fee', d37: true },
   { method: 'POST', path: `${V1}/openai/realtime/client_secrets`, access: AUTHENTICATED, handler: 'broker-realtime', billable: 'broker_fee', d37: true },
+  { method: 'POST', path: `${V1}/openai/audio/transcriptions`, access: AUTHENTICATED, handler: 'openai-audio', billable: 'broker_fee', d37: true },
   { method: 'POST', path: `${V1}/openai/moderations`, access: AUTHENTICATED, handler: 'openai-moderation', billable: 'moderation' },
   { method: 'GET', path: `${V1}/openai/webhooks`, access: 'links:read', handler: 'openai-webhooks', billable: 'broker_fee', d37: true },
   { method: 'POST', path: `${V1}/openai/webhooks`, access: SESSION, handler: 'openai-webhooks', billable: 'trust_change', d37: true },
@@ -255,6 +257,7 @@ export async function handleVendor(route, request, env, auth) {
     case 'claude-linked-billing': return claudeLinkedBilling(route, request, env, auth);
     case 'openai-moderation': return openaiModeration(route, request, env, auth);
     case 'openai-webhooks': return openaiWebhooks(route, request, env, auth);
+    case 'openai-audio': return openaiAudioTranscriptions(route, request, env, auth);
     case 'broker-batches': return brokerBatches(route, request, env, auth);
     case 'broker-realtime': return brokerRealtimeSecret(route, request, env, auth);
     case 'broker-usage': return brokerClaudeUsage(route, request, env, auth);

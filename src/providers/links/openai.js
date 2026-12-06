@@ -8,7 +8,7 @@ import { postForm, vendorJson, lifetimeOf, TOKEN_EXCHANGE, JWT_TOKEN_TYPE } from
 
 export default {
   provider: 'openai', alg: 'ES256', kinds: ['api'], flag: 'openai_wif',
-  operations: { responses: { kind: 'api' }, batches: { kind: 'api' }, realtime: { kind: 'api' }, webhooks: { kind: 'api' } },
+  operations: { responses: { kind: 'api' }, batches: { kind: 'api' }, realtime: { kind: 'api' }, audio: { kind: 'api' }, webhooks: { kind: 'api' } },
   probePolicy: { weekly: true },
 
   cleanTarget(body) {

@@ -115,6 +115,24 @@ export const FAMILIES = Object.freeze({
       }
     }
   },
+  // OpenAI Audio Transcriptions (VX10 / OA8 §11.4): voice-note transcription through an OpenAI link (`audio`) or Azure Foundry link.
+  'openai-audio': {
+    vendor: 'openai', noun: 'OpenAI audio transcriptions',
+    routes: {
+      openai: {
+        operation: 'audio',
+        serves: () => true,
+        url: () => 'https://api.openai.com/v1/audio/transcriptions',
+        headers: (token, _request, safetyIdentifier) => ({ Authorization: `Bearer ${token}`, 'OpenAI-Safety-Identifier': safetyIdentifier })
+      },
+      microsoft: {
+        operation: 'foundry',
+        serves: link => Boolean(link.target?.foundry_resource),
+        url: link => `https://${link.target.foundry_resource}.openai.azure.com/openai/v1/audio/transcriptions`,
+        headers: (token, _request, safetyIdentifier) => ({ Authorization: `Bearer ${token}`, 'OpenAI-Safety-Identifier': safetyIdentifier })
+      }
+    }
+  },
   // OpenAI webhook endpoint management through an OpenAI link (VX4(b) / OA9 §12.1).
   'openai-webhooks': {
     vendor: 'openai', noun: 'OpenAI webhook endpoints',

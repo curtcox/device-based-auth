@@ -31,6 +31,9 @@ export function brokerSummary(route) {
   if (route.handler === 'broker-realtime') {
     return 'Mint an ephemeral OpenAI Realtime client secret (VX10/OA11, TTL 10–120 s) through an OpenAI link with the realtime operation, injecting per-account OpenAI-Safety-Identifier. Device grants name openai-realtime/<model> and enforce max_output_tokens, payers, links, tools and spend. Charges broker_fee (D37).';
   }
+  if (route.handler === 'openai-audio') {
+    return 'Transcribe audio (multipart/form-data, ≤ 10 MiB, gpt-4o-transcribe / gpt-4o-mini-transcribe / gpt-transcribe / whisper-1) through an OpenAI link with the audio operation or an Azure Foundry link (VX10/OA8 §11.4), injecting per-account OpenAI-Safety-Identifier. Neither audio nor transcripts are stored. Device grants name openai-audio/<model>; charges broker_fee (D37).';
+  }
   if (route.handler === 'broker-batches') {
     const isOpenai = route.family === 'openai-batches';
     const label = isOpenai ? 'OpenAI Batch API (OA8 §11.4, OpenAI batches link or Azure Foundry link)' : 'Anthropic Message Batches API (AN8, Anthropic batches link)';

@@ -3,7 +3,7 @@
  "site": "dba",
  "kit": "1.0.6",
  "operations_with_examples": {
-  "total": 262,
+  "total": 263,
   "covered": 42,
   "missing": [
    "dba:op/delete_api_v1_account_clerk_link",
@@ -187,6 +187,7 @@
    "dba:op/post_api_v1_microsoft_routes",
    "dba:op/post_api_v1_microsoft_token",
    "dba:op/post_api_v1_oauth_clients",
+   "dba:op/post_api_v1_openai_audio_transcriptions",
    "dba:op/post_api_v1_openai_batches",
    "dba:op/post_api_v1_openai_batches_id_cancel",
    "dba:op/post_api_v1_openai_moderations",
