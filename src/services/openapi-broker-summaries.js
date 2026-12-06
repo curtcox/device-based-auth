@@ -23,6 +23,11 @@ export function brokerSummary(route) {
   if (route.handler === 'openai-moderation') {
     return 'Screen 1–32 texts (each ≤ 32,768 characters) with OpenAI\'s free omni-moderation-latest in devicebasedauth.org\'s own OpenAI organization (OA8; off with the operator payer, flag operator_payers). Body {input: string|string[], model?}. Answers {model, flagged, refused, threshold, results[{flagged, categories, category_scores}], cost_microdollars}: refused lists the categories scored ≥ threshold (0.8), and sexual/minors whenever flagged. Needs models:invoke; a device grant names openai/omni-moderation-latest, lists balance in limits.payers, and limits.spend_usd_per_month caps it. Charges moderation per call; 503 moderation_unavailable when OpenAI cannot screen. The text is not kept.';
   }
+  if (route.handler === 'openai-webhooks') {
+    if (route.method === 'GET') return 'List OpenAI project webhook endpoints through a live OpenAI link allowing the webhooks operation (VX4(b), OA9 §12.1, flag openai_wif). Never returns signing secrets. Needs links:read; charges broker_fee (D37).';
+    if (route.method === 'DELETE') return 'Delete an OpenAI project webhook endpoint through a live OpenAI link (VX4(b), OA9 §12.1, flag openai_wif). Needs recent sign-in; charges broker_fee (D37). Agent browsers are refused.';
+    return 'Register an OpenAI project webhook endpoint (POST /v1/webhook_endpoints) through a live OpenAI link allowing webhooks (VX4(b), OA9 §12.1, flag openai_wif): { link?, name, url, events[], subetha?: { secret_url, authorization } }. When subetha is given, the returned Standard Webhooks secret is handed straight to SubEtha write-only (rolled back on failure) and never echoed in the response; otherwise it is returned once with Cache-Control: no-store. Needs recent sign-in; charges trust_change (D37). Agent browsers are refused.';
+  }
   if (route.handler === 'broker-realtime') {
     return 'Mint an ephemeral OpenAI Realtime client secret (VX10/OA11, TTL 10–120 s) through an OpenAI link with the realtime operation, injecting per-account OpenAI-Safety-Identifier. Device grants name openai-realtime/<model> and enforce max_output_tokens, payers, links, tools and spend. Charges broker_fee (D37).';
   }

@@ -27,6 +27,7 @@ export const SENSITIVE_ROUTES = Object.freeze(new Set([
   `POST ${V1}/keys`, `POST ${V1}/agent-keys`, `POST ${V1}/agent-keys/:cid/renew`,
   `POST ${V1}/links`, `PATCH ${V1}/links/:id`, `POST ${V1}/links/:id/verify`, `POST ${V1}/workload/trust-policies`, `POST ${V1}/assertion-issuers`, `PUT ${V1}/ema/issuer`,
   `POST ${V1}/claude/linked-billing/start`, `POST ${V1}/claude/linked-billing/finish`, `DELETE ${V1}/claude/linked-billing`,
+  `POST ${V1}/openai/webhooks`, `DELETE ${V1}/openai/webhooks/:id`,
   `POST ${V1}/github/installations`, `DELETE ${V1}/github/installations/:id`, `POST ${V1}/github/routes`, `DELETE ${V1}/github/routes/:id`,
   `POST ${V1}/microsoft/installations`, `DELETE ${V1}/microsoft/installations/:id`, `POST ${V1}/microsoft/routes`, `DELETE ${V1}/microsoft/routes/:id`,
   `POST ${V1}/google/installations`, `DELETE ${V1}/google/installations/:id`, `POST ${V1}/google/routes`, `DELETE ${V1}/google/routes/:id`,

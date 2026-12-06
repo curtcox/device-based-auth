@@ -115,6 +115,18 @@ export const FAMILIES = Object.freeze({
       }
     }
   },
+  // OpenAI webhook endpoint management through an OpenAI link (VX4(b) / OA9 §12.1).
+  'openai-webhooks': {
+    vendor: 'openai', noun: 'OpenAI webhook endpoints',
+    routes: {
+      openai: {
+        operation: 'webhooks',
+        serves: () => true,
+        url: () => 'https://api.openai.com/v1/webhook_endpoints',
+        headers: token => ({ Authorization: `Bearer ${token}` })
+      }
+    }
+  },
   // Anthropic usage & cost reports (VX10 spend rows, AN §11.2): read-only organization spend
   // through an Anthropic link's `usage` operation.
   'claude-usage': {
