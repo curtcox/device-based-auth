@@ -77,8 +77,8 @@
        "status": "active",
        "balance_microdollars": "<varies>",
        "held_microdollars": 0,
-       "spent_today_microdollars": 6836,
-       "spent_month_microdollars": 6836,
+       "spent_today_microdollars": "<varies>",
+       "spent_month_microdollars": "<varies>",
        "caps": {
         "daily_microdollars": null,
         "monthly_microdollars": null
@@ -97,8 +97,8 @@
        "status": "active",
        "balance_microdollars": "<varies>",
        "held_microdollars": 0,
-       "spent_today_microdollars": 160000,
-       "spent_month_microdollars": 160000,
+       "spent_today_microdollars": "<varies>",
+       "spent_month_microdollars": "<varies>",
        "caps": {
         "daily_microdollars": null,
         "monthly_microdollars": null
@@ -118,8 +118,8 @@
        "status": "active",
        "balance_microdollars": "<varies>",
        "held_microdollars": 0,
-       "spent_today_microdollars": 6127,
-       "spent_month_microdollars": 6127,
+       "spent_today_microdollars": "<varies>",
+       "spent_month_microdollars": "<varies>",
        "caps": {
         "daily_microdollars": null,
         "monthly_microdollars": null
@@ -139,8 +139,8 @@
        "status": "active",
        "balance_microdollars": "<varies>",
        "held_microdollars": 10000,
-       "spent_today_microdollars": 10468,
-       "spent_month_microdollars": 10468,
+       "spent_today_microdollars": "<varies>",
+       "spent_month_microdollars": "<varies>",
        "caps": {
         "daily_microdollars": null,
         "monthly_microdollars": null
