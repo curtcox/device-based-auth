@@ -32,11 +32,20 @@ reload, and retrying makes a new gate request. The kit will keep only non-secret
 - Embedders asking for v1.2 or v1.3 behaviour keep the five-minute wait. No silent switch.
 - Spec section in `spec/frame.md`, conformance tests, published bytes and hashes as for 1.2.
 
-**Status (2026-12-06): not built; sized.** The frame's `session.js` maps the server's `gate_pending`
-(`gate_request {id, retry_after, deadline}`) to `gate_timeout` after five minutes. The server side
-(`gate-requests.js`) already keeps requests durably; it lacks the recorded method/URL/body digest and
-the per-origin binding. Needs an immutable frame release `frontend/frame/v1.4/` from
-`packages/browser-sdk/frame/`, spec and conformance tests. Waiting on the owner's go-ahead.
+**Status (2026-12-06): built, local, not deployed.** Frame release 1.4 at `frontend/frame/v1.4/`
+(`7f40c07`), opt-in with `request { durable: true }`; spec `spec/frame.md` "Protocol v1.4 extension".
+Server: the asking credential reads its own request (`GET /api/v1/gate-requests/:id`) and withdraws
+it (`POST …/cancel`) with no dba:* action (`7690f58`). As built, differently from the ask above:
+the method/URL/body digest is kept by the frame in the embedder's slot, not by DBA (DBA's
+`/authorize` never sees bodies; a resume that differs is refused in the frame); `pending.missing` is
+null and `gate_status` carries the text; a resume before approval answers `pending` again. An
+approval must still be used within five minutes (`APPROVED_TTL_MS`), so embedders resume as soon as
+`gate_status` says `allowed`; entries still last at most a day (FK3). Release 1.3 (B19) stays on
+`codex/p2pmfa-frame-circle-policy`: merging it will conflict in `main.js` `RELEASE`,
+`release.json` and `integrity.json`, and a 1.5 then carries both. `frontend/llms-full.txt` has 11
+bytes left under its limit. Browser tests: 5 of 6 `frame.spec.js` tests pass on v1.4 in Chromium
+148; the sixth (nested opaque iframe) fails the same way on v1. The durable flow is covered by
+Node tests (`packages/browser-sdk/frame/durable.test.js`), not yet in a browser.
 
 ### FK2 (kit ask D-2): ship B19 and frame 1.3
 
