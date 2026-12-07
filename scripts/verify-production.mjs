@@ -5,7 +5,8 @@ const origin = process.env.DBA_ORIGIN || 'https://devicebasedauth.org';
 const failures = [];
 const sleep = ms => new Promise(resolve => setTimeout(resolve, ms));
 // Right after `wrangler deploy` the edge can still serve the previous version for a while, so the
-// checks that see a new deploy's bytes (its commit, new frame files) retry before failing.
+// checks that see a new deploy's bytes (its commit, new frame files, a catalog the registry seeds on
+// its first request under the new code) retry before failing.
 const check = async (name, fn, { tries = 1 } = {}) => {
   for (let attempt = 1; ; attempt++) {
     try { await fn(); console.log(`ok   ${name}`); return; } catch (error) {
@@ -26,7 +27,7 @@ for (const expected of FIRST_PARTY) await check(`audience ${expected.name}`, asy
   const actions = new Set(audience.catalog?.map(entry => entry.action));
   for (const entry of expected.catalog) if (!actions.has(entry.action)) throw new Error(`missing action ${entry.action}`);
   for (const uri of expected.redirect_uris) if (!audience.redirect_uris?.includes(uri)) throw new Error(`missing redirect ${uri}`);
-});
+}, { tries: 12 });
 await check('quote', async () => { const q = await json('/api/v1/quote?op=issue'); if (!Number.isSafeInteger(q.quote_microdollars)) throw new Error('no quote'); });
 await check('status list', async () => { const r = await fetch(`${origin}/status/v1/lists/0`); if (!r.ok || !(await r.text()).startsWith('ey')) throw new Error(String(r.status)); });
 await check('local auth refused', async () => { const r = await fetch(`${origin}/api/v1/account`, { headers: { Authorization: 'LocalDev x' } }); if (r.status !== 401) throw new Error(String(r.status)); });

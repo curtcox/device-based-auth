@@ -229,12 +229,17 @@ function windowsDpapiStore({ run, files, dir, check, checkSecret }) {
  * (read back to be sure: a locked or absent keyring can report success), else in key.json.
  * Returns { file, keyProtection, store } where `file` is the key.json contents and `store` the
  * secret-store entry ({ backend, account }) or null. Throws for mode "os" without a working store.
+ * A store that fails the read-back is tried again: GNOME Keyring now and then refuses a write that
+ * follows another closely (seen in CI on `dba renew --rotate`), and works a moment later.
  */
-export async function saveDeviceKey(key, { mode = 'auto', secrets, now = new Date() } = {}) {
+export async function saveDeviceKey(key, { mode = 'auto', secrets, now = new Date(), attempts = 3, retryDelayMs = 250 } = {}) {
   if (mode !== 'file' && secrets) {
     const account = await jwkThumbprint(key.publicJwk);
     let saved = false;
-    try { saved = await secrets.save(account, key.privateJwk.d) && await secrets.load(account) === key.privateJwk.d; } catch { saved = false; }
+    for (let attempt = 1; !saved && attempt <= attempts; attempt++) {
+      if (attempt > 1) await new Promise(resolve => setTimeout(resolve, retryDelayMs));
+      try { saved = await secrets.save(account, key.privateJwk.d) && await secrets.load(account) === key.privateJwk.d; } catch { saved = false; }
+    }
     if (saved) {
       const store = { backend: secrets.backend, account };
       return { file: keyFile(key, now, store), keyProtection: KEYCHAIN_PROTECTION, store };

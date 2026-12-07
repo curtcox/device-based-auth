@@ -197,6 +197,10 @@
         {
          "action": "subetha:notify",
          "description": "Register Web Push endpoints owned by this device and subscribe them to topics (resources: topic names or patterns such as \"@me/pages_*\", as for subetha:subscribe; each topic must pass both). Deleted when the device's credential is revoked."
+        },
+        {
+         "action": "subetha:topics:setup",
+         "description": "Create topics and set whether anyone may read them, how long they are kept, and their spending caps and rate limits (resources: topic names or patterns such as \"@me/pages_*\"). Who may publish or read, transports and other settings stay with the account."
         }
        ]
       }

@@ -110,6 +110,6 @@ describe('seed version', () => {
     const { SEEDED_ACTIONS_DIGEST } = await import('./registry-do.js');
     const actions = [...FIRST_PARTY, ...PROVIDER_AUDIENCES].flatMap(s => s.catalog.map(c => c.action)).sort().join('\n');
     const digest = [...new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(actions)))].map(b => b.toString(16).padStart(2, '0')).join('').slice(0, 12);
-    expect(digest, 'FIRST_PARTY/PROVIDER_AUDIENCES actions changed: bump SEED_VERSION in registry-do.js and set SEEDED_ACTIONS_DIGEST to this digest').toBe(SEEDED_ACTIONS_DIGEST);
+    expect(digest, 'FIRST_PARTY/PROVIDER_AUDIENCES actions changed: bump SEED_VERSION in registry-do.js and set SEEDED_ACTIONS_DIGEST to this digest; docs examples that show a catalog need re-recording too (npm run test:examples -- --write, and node scripts/dev-joined.mjs --check --write-examples)').toBe(SEEDED_ACTIONS_DIGEST);
   });
 });

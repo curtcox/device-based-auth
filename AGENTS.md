@@ -100,6 +100,10 @@ Pushing to `main` deploys production (the GitHub variable `DBA_DEPLOY_ENABLED` i
 - **The credential evaluator has one implementation** (`packages/verify`) used by the Worker,
   the dev tools and the SDK, and it must pass every vector in `spec/vectors/`.
 - **Docs samples are executed in CI**; never paste an untested sample into a docs page.
+  `docs/examples/*/transcript.json` record real responses, so a change to a response or a catalog
+  needs `npm run test:examples -- --write` (and the joined ones, see `docs/ops/joined-local.md`)
+  before pushing; `npm test` does not run them. A value that depends on what ran before on the
+  shared stack goes in the example's `varies`, not in a re-recording.
 - **Frontend:** no framework, no bundler. Escape anything dynamic before `innerHTML`; the
   credential inspector renders untrusted input.
 - **File sizes** have per-type limits (source code 32 KiB, HTML/CSS 64 KiB, prose 48 KiB, data

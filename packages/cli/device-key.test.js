@@ -112,6 +112,18 @@ describe('OS secret store', () => {
     expect(unused.removed).toEqual([]);
   });
 
+  it('tries the store again when a write does not read back the first time', async () => {
+    const key = await newDeviceKey();
+    const flaky = memoryStore();
+    const save = flaky.save.bind(flaky);
+    let calls = 0;
+    flaky.save = async (account, secret) => ++calls === 1 ? true : save(account, secret); // first write lost
+    const saved = await saveDeviceKey(key, { mode: 'os', secrets: flaky, retryDelayMs: 0 });
+    expect(calls).toBe(2);
+    expect(saved.keyProtection).not.toBe('software');
+    expect(flaky.entries.get(await jwkThumbprint(key.publicJwk))).toBe(key.privateJwk.d);
+  });
+
   /**
    * A stand-in for powershell.exe that checks the -EncodedCommand is one of the two DPAPI scripts
    * and "seals" by tagging the input with the entry's entropy, so a blob only unseals for its entry.
