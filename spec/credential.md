@@ -45,7 +45,7 @@ base64url-decoding its middle segment.
 | `ver` | yes | Grant vocabulary version: `1`, or `2` when any grant has `net` (evaluation.md §3.10; a credential with `net` and `ver` 1 is invalid). Issuers use `1` whenever they can, so older verifiers keep accepting those credentials. |
 | `svc` | no | Issuer-managed service purpose (`joined-view`, §6b; `connector`, §6d); only on short-lived tokens. No device key exists for a service record. |
 | `sub_<provider>` | no | The owner's linked identity at a vendor (`sub_github`, `sub_microsoft`, `sub_google`, `sub_anthropic`, `sub_openai`), present if and only if a grant asks for it with `require.subject` (§3b). |
-| `requested_by` | no | The origin that asked for this device through the [frame](frame.md), as the owner approved it. Kept across renewals. Sites may show it; it is not proof a page there holds the key and adds no authority. |
+| `requested_by` | no | The origin that asked for this device through the embeddable frame, as the owner approved it. Kept across renewals. Sites may show it; it is not proof a page there holds the key and adds no authority. |
 | `confirm` | no | `{ gates, every_s }`: the credential authenticates only while the device holds a confirmation (§9) issued within the last `every_s` seconds (300–604 800). `gates` lists the gate entries that confirm it ([evaluation.md](evaluation.md) §3.6). When present, every grant also carries `require.confirmation: true`, so verifiers that predate confirmations deny the credential instead of ignoring this claim. |
 
 Unknown top-level claims MUST be ignored. Unknown **grant** members MUST make that grant deny.

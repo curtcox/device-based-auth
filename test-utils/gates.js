@@ -37,7 +37,7 @@ export function gateHelpers(getEnv) {
     const credential = issued.body.credential;
     const url = 'https://hashbin.org/api/content';
     const ask = async (action = 'hashbin:content:delete', resource) => (await call(env, 'POST', '/api/v1/authorize', { auth: `ApiKey ${key}`, body: { credential, proof: await createProof({ privateKey: device.privateKey, publicJwk: device.publicJwk, method: 'POST', url, credential }), request: { method: 'POST', url }, audience: 'hashbin.org', action, resource } })).body;
-    return { ask, credential, deviceId: inspectCredential(credential).payload.sub };
+    return { ask, credential, device, deviceId: inspectCredential(credential).payload.sub };
   }
 
   return { balance, audit, phoneGate, asker };

@@ -267,6 +267,7 @@
 - dba:op/post_api_v1_gate_links_token_answer: POST /api/v1/gate-links/{token}/answer https://devicebasedauth.org/docs/api/gates.html#post_api_v1_gate_links_token_answer
 - dba:op/post_api_v1_gate_links_token_callback: POST /api/v1/gate-links/{token}/callback https://devicebasedauth.org/docs/api/gates.html#post_api_v1_gate_links_token_callback
 - dba:op/post_api_v1_gate_requests_id_answer: POST /api/v1/gate-requests/{id}/answer https://devicebasedauth.org/docs/api/gates.html#post_api_v1_gate_requests_id_answer
+- dba:op/post_api_v1_gate_requests_id_cancel: POST /api/v1/gate-requests/{id}/cancel https://devicebasedauth.org/docs/api/gates.html#post_api_v1_gate_requests_id_cancel
 - dba:op/post_api_v1_gates: POST /api/v1/gates https://devicebasedauth.org/docs/api/gates.html#post_api_v1_gates
 - dba:op/post_api_v1_gates_id_activate: POST /api/v1/gates/{id}/activate https://devicebasedauth.org/docs/api/gates.html#post_api_v1_gates_id_activate
 - dba:op/post_api_v1_gates_id_test: POST /api/v1/gates/{id}/test https://devicebasedauth.org/docs/api/gates.html#post_api_v1_gates_id_test

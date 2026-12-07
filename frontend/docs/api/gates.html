@@ -17,7 +17,7 @@
 <p class="docs-crumbs"><a href="/docs/">Docs</a> › <a href="/docs/api/">API reference</a> · <a href="/docs/concepts/">Concepts</a> · <a href="/docs/examples/">Examples</a></p>
 <h1>Gates and confirmations</h1>
 <p class="lead">Gates, gate requests, step-ups, group invites and confirmations.</p>
-<nav class="docs-toc" aria-label="Operations"><ul><li><a href="#get_api_v1_step_ups"><code>GET /api/v1/step-ups</code></a></li><li><a href="#post_api_v1_step_ups_id_approve"><code>POST /api/v1/step-ups/{id}/approve</code></a></li><li><a href="#post_api_v1_step_ups_id_deny"><code>POST /api/v1/step-ups/{id}/deny</code></a></li><li><a href="#get_api_v1_gates"><code>GET /api/v1/gates</code></a></li><li><a href="#post_api_v1_gates"><code>POST /api/v1/gates</code></a></li><li><a href="#post_api_v1_gates_id_activate"><code>POST /api/v1/gates/{id}/activate</code></a></li><li><a href="#post_api_v1_gates_id_test"><code>POST /api/v1/gates/{id}/test</code></a></li><li><a href="#delete_api_v1_gates_id"><code>DELETE /api/v1/gates/{id}</code></a></li><li><a href="#get_api_v1_gate_links_token"><code>GET /api/v1/gate-links/{token}</code></a></li><li><a href="#post_api_v1_gate_links_token_answer"><code>POST /api/v1/gate-links/{token}/answer</code></a></li><li><a href="#post_api_v1_gate_links_token_callback"><code>POST /api/v1/gate-links/{token}/callback</code></a></li><li><a href="#get_api_v1_gate_requests"><code>GET /api/v1/gate-requests</code></a></li><li><a href="#get_api_v1_gate_requests_id"><code>GET /api/v1/gate-requests/{id}</code></a></li><li><a href="#post_api_v1_gate_requests_id_answer"><code>POST /api/v1/gate-requests/{id}/answer</code></a></li><li><a href="#get_api_v1_group_invites"><code>GET /api/v1/group-invites</code></a></li><li><a href="#post_api_v1_group_invites_settings"><code>POST /api/v1/group-invites/settings</code></a></li><li><a href="#post_api_v1_group_invites_id_mute"><code>POST /api/v1/group-invites/{id}/mute</code></a></li><li><a href="#post_api_v1_group_invites_id_answer"><code>POST /api/v1/group-invites/{id}/answer</code></a></li><li><a href="#delete_api_v1_group_invites_mutes_id"><code>DELETE /api/v1/group-invites/mutes/{id}</code></a></li></ul></nav>
+<nav class="docs-toc" aria-label="Operations"><ul><li><a href="#get_api_v1_step_ups"><code>GET /api/v1/step-ups</code></a></li><li><a href="#post_api_v1_step_ups_id_approve"><code>POST /api/v1/step-ups/{id}/approve</code></a></li><li><a href="#post_api_v1_step_ups_id_deny"><code>POST /api/v1/step-ups/{id}/deny</code></a></li><li><a href="#get_api_v1_gates"><code>GET /api/v1/gates</code></a></li><li><a href="#post_api_v1_gates"><code>POST /api/v1/gates</code></a></li><li><a href="#post_api_v1_gates_id_activate"><code>POST /api/v1/gates/{id}/activate</code></a></li><li><a href="#post_api_v1_gates_id_test"><code>POST /api/v1/gates/{id}/test</code></a></li><li><a href="#delete_api_v1_gates_id"><code>DELETE /api/v1/gates/{id}</code></a></li><li><a href="#get_api_v1_gate_links_token"><code>GET /api/v1/gate-links/{token}</code></a></li><li><a href="#post_api_v1_gate_links_token_answer"><code>POST /api/v1/gate-links/{token}/answer</code></a></li><li><a href="#post_api_v1_gate_links_token_callback"><code>POST /api/v1/gate-links/{token}/callback</code></a></li><li><a href="#get_api_v1_gate_requests"><code>GET /api/v1/gate-requests</code></a></li><li><a href="#get_api_v1_gate_requests_id"><code>GET /api/v1/gate-requests/{id}</code></a></li><li><a href="#post_api_v1_gate_requests_id_answer"><code>POST /api/v1/gate-requests/{id}/answer</code></a></li><li><a href="#post_api_v1_gate_requests_id_cancel"><code>POST /api/v1/gate-requests/{id}/cancel</code></a></li><li><a href="#get_api_v1_group_invites"><code>GET /api/v1/group-invites</code></a></li><li><a href="#post_api_v1_group_invites_settings"><code>POST /api/v1/group-invites/settings</code></a></li><li><a href="#post_api_v1_group_invites_id_mute"><code>POST /api/v1/group-invites/{id}/mute</code></a></li><li><a href="#post_api_v1_group_invites_id_answer"><code>POST /api/v1/group-invites/{id}/answer</code></a></li><li><a href="#delete_api_v1_group_invites_mutes_id"><code>DELETE /api/v1/group-invites/mutes/{id}</code></a></li></ul></nav>
 <section class="docs-op" id="get_api_v1_step_ups" data-op="dba:op/get_api_v1_step_ups">
 <h2><span class="docs-method docs-method-get">GET</span> <code>/api/v1/step-ups</code></h2>
 <p>Pending step-up approval requests (gate requests the owner gate can answer).</p>
@@ -159,7 +159,7 @@
 </section>
 <section class="docs-op" id="get_api_v1_gate_requests" data-op="dba:op/get_api_v1_gate_requests">
 <h2><span class="docs-method docs-method-get">GET</span> <code>/api/v1/gate-requests</code></h2>
-<p>Gate requests: list the ones waiting or approved (the owner sees all; a device holding dba:approvals:answer sees those its gates can answer, each with answer_as: [{ entry, gate }] naming its gates that may still answer), read one, or answer one: POST …/answer { gate, decision: &quot;allow&quot; | &quot;deny&quot;, entry? }. The first answer settles an entry; a device never approves its own request.</p>
+<p>Gate requests: list the ones waiting or approved (the owner sees all; a device holding dba:approvals:answer sees those its gates can answer, each with answer_as: [{ entry, gate }] naming its gates that may still answer), read one, or answer one: POST …/answer { gate, decision: &quot;allow&quot; | &quot;deny&quot;, entry? }. The first answer settles an entry; a device never approves its own request. Its asker may read or cancel it.</p>
 <dl class="docs-facts"><dt>Access</dt><dd>Any sign-in: session, API key or device credential.</dd><dt>Price</dt><dd>Free</dd><dt>ID</dt><dd><code>get_api_v1_gate_requests</code></dd></dl>
 <h3>Errors</h3>
 <p>HTTP 401, default, each with a JSON body <code>{ error, code }</code>.</p>
@@ -169,7 +169,7 @@
 </section>
 <section class="docs-op" id="get_api_v1_gate_requests_id" data-op="dba:op/get_api_v1_gate_requests_id">
 <h2><span class="docs-method docs-method-get">GET</span> <code>/api/v1/gate-requests/{id}</code></h2>
-<p>Gate requests: list the ones waiting or approved (the owner sees all; a device holding dba:approvals:answer sees those its gates can answer, each with answer_as: [{ entry, gate }] naming its gates that may still answer), read one, or answer one: POST …/answer { gate, decision: &quot;allow&quot; | &quot;deny&quot;, entry? }. The first answer settles an entry; a device never approves its own request.</p>
+<p>Gate requests: list the ones waiting or approved (the owner sees all; a device holding dba:approvals:answer sees those its gates can answer, each with answer_as: [{ entry, gate }] naming its gates that may still answer), read one, or answer one: POST …/answer { gate, decision: &quot;allow&quot; | &quot;deny&quot;, entry? }. The first answer settles an entry; a device never approves its own request. Its asker may read or cancel it.</p>
 <dl class="docs-facts"><dt>Access</dt><dd>Any sign-in: session, API key or device credential.</dd><dt>Price</dt><dd>Free</dd><dt>ID</dt><dd><code>get_api_v1_gate_requests_id</code></dd></dl>
 <h3>Parameters</h3><table><thead><tr><th>Name</th><th>In</th><th>Required</th><th>Description</th></tr></thead><tbody>
 <tr><td><code>id</code></td><td>path</td><td>yes</td><td>string</td></tr>
@@ -182,7 +182,7 @@
 </section>
 <section class="docs-op" id="post_api_v1_gate_requests_id_answer" data-op="dba:op/post_api_v1_gate_requests_id_answer">
 <h2><span class="docs-method docs-method-post">POST</span> <code>/api/v1/gate-requests/{id}/answer</code></h2>
-<p>Gate requests: list the ones waiting or approved (the owner sees all; a device holding dba:approvals:answer sees those its gates can answer, each with answer_as: [{ entry, gate }] naming its gates that may still answer), read one, or answer one: POST …/answer { gate, decision: &quot;allow&quot; | &quot;deny&quot;, entry? }. The first answer settles an entry; a device never approves its own request.</p>
+<p>Gate requests: list the ones waiting or approved (the owner sees all; a device holding dba:approvals:answer sees those its gates can answer, each with answer_as: [{ entry, gate }] naming its gates that may still answer), read one, or answer one: POST …/answer { gate, decision: &quot;allow&quot; | &quot;deny&quot;, entry? }. The first answer settles an entry; a device never approves its own request. Its asker may read or cancel it.</p>
 <dl class="docs-facts"><dt>Access</dt><dd>Any sign-in: session, API key or device credential.</dd><dt>Price</dt><dd>Free</dd><dt>ID</dt><dd><code>post_api_v1_gate_requests_id_answer</code></dd></dl>
 <h3>Parameters</h3><table><thead><tr><th>Name</th><th>In</th><th>Required</th><th>Description</th></tr></thead><tbody>
 <tr><td><code>id</code></td><td>path</td><td>yes</td><td>string</td></tr>
@@ -192,6 +192,19 @@
 <h3>Examples using this</h3>
 <p class="muted">None yet.</p>
 <p><a class="button secondary small" href="/tools/explorer.html#POST/api/v1/gate-requests/{id}/answer">Try it</a></p>
+</section>
+<section class="docs-op" id="post_api_v1_gate_requests_id_cancel" data-op="dba:op/post_api_v1_gate_requests_id_cancel">
+<h2><span class="docs-method docs-method-post">POST</span> <code>/api/v1/gate-requests/{id}/cancel</code></h2>
+<p>Gate requests: list the ones waiting or approved (the owner sees all; a device holding dba:approvals:answer sees those its gates can answer, each with answer_as: [{ entry, gate }] naming its gates that may still answer), read one, or answer one: POST …/answer { gate, decision: &quot;allow&quot; | &quot;deny&quot;, entry? }. The first answer settles an entry; a device never approves its own request. Its asker may read or cancel it.</p>
+<dl class="docs-facts"><dt>Access</dt><dd>Any sign-in: session, API key or device credential.</dd><dt>Price</dt><dd>Free</dd><dt>ID</dt><dd><code>post_api_v1_gate_requests_id_cancel</code></dd></dl>
+<h3>Parameters</h3><table><thead><tr><th>Name</th><th>In</th><th>Required</th><th>Description</th></tr></thead><tbody>
+<tr><td><code>id</code></td><td>path</td><td>yes</td><td>string</td></tr>
+</tbody></table>
+<h3>Errors</h3>
+<p>HTTP 401, default, each with a JSON body <code>{ error, code }</code>.</p>
+<h3>Examples using this</h3>
+<p class="muted">None yet.</p>
+<p><a class="button secondary small" href="/tools/explorer.html#POST/api/v1/gate-requests/{id}/cancel">Try it</a></p>
 </section>
 <section class="docs-op" id="get_api_v1_group_invites" data-op="dba:op/get_api_v1_group_invites">
 <h2><span class="docs-method docs-method-get">GET</span> <code>/api/v1/group-invites</code></h2>

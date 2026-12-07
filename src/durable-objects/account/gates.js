@@ -220,6 +220,36 @@ export class AccountGates {
     return found;
   }
 
+  /** A device's own request, made with credential `cid` (frame 1.4 gate_status). */
+  async op_get_own_gate_request({ id, device_id, cid }, now) {
+    const byTimeout = [];
+    const found = await this.tx(async tx => {
+      byTimeout.length = 0;
+      const req = await tx.get(requestKey(id));
+      assert(req && requestUntil(req) > now && req.purpose === 'authorize' && req.device_id === device_id && req.cid === cid, 'not_found', 'Gate request not found or expired', 404);
+      return visibleRequest(await this.refreshed(tx, req, now, byTimeout), now);
+    });
+    this.announceTimeouts(byTimeout, now);
+    return found;
+  }
+
+  /**
+   * The asking device withdraws its own request while it still waits (frame 1.4 cancel_gate). The
+   * row goes: approvers' links then find nothing, and asking again opens a new request (counted
+   * against GATE_REQUESTS_PER_HOUR like any other). A settled request is not withdrawn.
+   */
+  async op_cancel_gate_request({ id, device_id, cid }, now) {
+    return this.tx(async tx => {
+      const req = await tx.get(requestKey(id));
+      assert(req && requestUntil(req) > now && req.purpose === 'authorize' && req.device_id === device_id && req.cid === cid, 'not_found', 'Gate request not found or expired', 404);
+      await refreshRequest(tx, req, now);
+      assert(!req.outcome, 'request_settled', `This request has already been ${req.outcome === 'allow' ? 'allowed' : 'denied'}`, 409);
+      await tx.delete(requestKey(id));
+      await this.audit(tx, now, 'gate.withdrawn', { id, cid, action: req.action, audience: req.audience, by: device_id });
+      return { id, status: 'withdrawn' };
+    });
+  }
+
   async op_answer_gate_request({ id, entry, gate, decision, answerer, proof, account }, now) {
     const byTimeout = [];
     const req = await this.tx(async tx => {

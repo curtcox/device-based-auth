@@ -119,8 +119,23 @@ function answerer(auth) {
   assert(false, 'insufficient_scope', 'Gate requests are seen and answered by the account owner or by a device holding dba:approvals:answer', 403);
 }
 
-/** GET /gate-requests, GET /gate-requests/:id, POST /gate-requests/:id/answer. */
+/**
+ * The device that asked, reading or withdrawing its own request with the credential that asked
+ * (frame 1.4 durable gate requests, spec/frame.md §5.5). It needs no dba:* action: it sees only
+ * requests that credential made.
+ */
+function requester(auth) {
+  return auth.device && !auth.device.dba ? { device_id: auth.device.payload.sub, cid: auth.device.payload.cid } : null;
+}
+
+/** GET /gate-requests, GET /gate-requests/:id, POST /gate-requests/:id/answer, POST /gate-requests/:id/cancel. */
 export async function gateRequests(route, request, env, auth) {
+  const own = requester(auth);
+  if (route.params.id && (route.path.endsWith('/cancel') || (request.method === 'GET' && own && !canAccess(auth, 'approvals:answer')))) {
+    assert(own, 'insufficient_scope', 'A gate request is withdrawn by the device credential that asked for it', 403);
+    if (request.method === 'GET') return rpc(env.ACCOUNTS, auth.account, 'get-own-gate-request', { id: route.params.id, ...own });
+    return rpc(env.ACCOUNTS, auth.account, 'cancel-gate-request', { id: route.params.id, ...own });
+  }
   const who = answerer(auth);
   const device_id = who.kind === 'device' ? who.device_id : undefined;
   if (request.method === 'GET' && !route.params.id) return rpc(env.ACCOUNTS, auth.account, 'list-gate-requests', { device_id, account: auth.account });

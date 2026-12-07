@@ -135,6 +135,7 @@ export const API_ROUTES = [
   { method: 'GET', path: `${V1}/gate-requests`, access: AUTHENTICATED, handler: 'gate-requests' },
   { method: 'GET', path: `${V1}/gate-requests/:id`, access: AUTHENTICATED, handler: 'gate-requests' },
   { method: 'POST', path: `${V1}/gate-requests/:id/answer`, access: AUTHENTICATED, handler: 'gate-requests' },
+  { method: 'POST', path: `${V1}/gate-requests/:id/cancel`, access: AUTHENTICATED, handler: 'gate-requests' },
   { method: 'GET', path: `${V1}/audiences`, access: PUBLIC, handler: 'audiences' },
   { method: 'GET', path: `${V1}/audiences/:name`, access: PUBLIC, handler: 'audiences' },
   { method: 'GET', path: `${V1}/audiences/:name/usage`, access: 'audiences:read', handler: 'audience-usage' },
@@ -287,8 +288,7 @@ async function handle(route, request, env, auth) {
     // A client that cannot retry (`dba curl`, `dba headers`) asks for the nonce first; free, and
     // a fresh object answers it with the 401 use_dpop_nonce that carries the same nonce.
     case 'dpop-nonce': return new Response(JSON.stringify({ dpop_nonce: auth.device.dpop_nonce, cost_microdollars: 0 }), { headers: { 'Content-Type': 'application/json', 'DPoP-Nonce': auth.device.dpop_nonce, ...CORS } });
-    // Local only: make the caller's account object behave as if it had just started (the samples
-    // harness does this before each sample, so every client meets a nonce challenge).
+    // Local only: the samples harness makes the account object act just started (a nonce challenge).
     case 'dev-fresh-object': {
       assert(env.ENVIRONMENT === 'local', 'not_found', 'Not found', 404);
       return rpc(env.ACCOUNTS, auth.account, 'dev-fresh-object', {});
