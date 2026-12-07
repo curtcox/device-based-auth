@@ -93,7 +93,8 @@ export const FIRST_PARTY = Object.freeze([
       'account:read': 'Read balance, reservations, caps, account status and usage totals.',
       publish: 'Publish messages to topics (resources: topic names or "@handle/*"), paid from your subetha balance.',
       subscribe: 'Receive messages from topics (resources: topic names or "@handle/*").',
-      notify: 'Register Web Push endpoints owned by this device and subscribe them to topics (resources: topic names or patterns such as "@me/pages_*", as for subetha:subscribe; each topic must pass both). Deleted when the device\'s credential is revoked.'
+      notify: 'Register Web Push endpoints owned by this device and subscribe them to topics (resources: topic names or patterns such as "@me/pages_*", as for subetha:subscribe; each topic must pass both). Deleted when the device\'s credential is revoked.',
+      'topics:setup': 'Create topics and set whether anyone may read them, how long they are kept, and their spending caps and rate limits (resources: topic names or patterns such as "@me/pages_*"). Who may publish or read, transports and other settings stay with the account.'
     }),
     summary_url: 'https://subetha.us/v1/dba/summary',
     // The linking callback in production and staging, and Clerk's callback for DBA as a custom
