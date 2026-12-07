@@ -6,6 +6,7 @@
  */
 import { LIMITS, REQUEST_ID, frameError, messageSize, checkConnect, covers, checkRequest, filterResponseHeaders } from './policy.js';
 import { appManifest } from '../app-manifest.js';
+import { GATE_REQUEST, STATUS_INTERVAL_S, bodyDigest, newRecord, recordLive, sameRequest, withIdempotencyKey, missingText, viewExpiresAt } from './durable.js';
 
 const FORGET_PATH = 'forget.html';
 
@@ -93,6 +94,9 @@ export class FrameSession {
       case 'connect': return this.connect(data);
       case 'request': return this.request(data);
       case 'abort': return this.open.get(data.id)?.abort(true);
+      case 'gate_status': return this.gateStatus(data, id);
+      case 'resume': return this.resume(data, id);
+      case 'cancel_gate': return this.cancelGate(data, id);
       case 'disconnect': return this.disconnect();
       case 'forget': return this.forget();
       default: return this.error('unknown_type');
@@ -234,6 +238,21 @@ export class FrameSession {
     if (this.state !== 'active' && this.state !== 'gate_pending') return this.error('not_connected', id);
     const checked = checkRequest(data, { payload: this.dba.payload, development: this.embedder.development, selfOrigin: this.selfOrigin, selfAudience: this.selfAudience });
     if (checked.code) return this.error(checked.code, id);
+    if (data.durable === true && this.gateRecords().length >= LIMITS.gateRequests) return this.error('limit_exceeded', id);
+    return this.send(id, checked, { streaming, durable: data.durable === true });
+  }
+
+  /**
+   * Send a checked request and pass the response on (§5.2). `durable` (1.4, §5.5): when a gate has
+   * not decided, answer `pending` at once and keep a record instead of waiting; `record` is the
+   * record a `resume` matched, whose Idempotency-Key the request reuses.
+   */
+  async send(id, checked, { streaming, durable = false, record = null }) {
+    let digest = null;
+    if (durable) {
+      digest = await bodyDigest(checked.body);
+      if (record) checked = { ...checked, headers: withIdempotencyKey(checked.headers, record.idempotency_key) };
+    }
     const controller = new AbortController();
     let told = false;
     const entry = { streaming, abort: tell => { if (controller.signal.aborted) return; told = tell; controller.abort(); } };
@@ -252,13 +271,24 @@ export class FrameSession {
         catch (error) { endGate(); return this.error(error?.code === 'gate_denied' ? 'gate_denied' : error?.code === 'confirmation_timeout' ? 'gate_timeout' : 'network_error', id); }
       }
       const init = { method: checked.method, headers: checked.headers, body: checked.body, credentials: 'omit', redirect: 'error', referrerPolicy: 'no-referrer', cache: 'no-store', signal: controller.signal };
-      const response = await this.dba.fetchWithGates(checked.url, init, { onPending });
+      const response = await this.dba.fetchWithGates(checked.url, init, durable ? { timeoutMs: 0 } : { onPending });
+      if (durable && response.status === 403) {
+        const body = await response.clone().json().catch(() => null);
+        if (body?.code === 'gate_pending' && typeof body.gate_request?.id === 'string' && GATE_REQUEST.test(body.gate_request.id)) {
+          await response.body?.cancel().catch(() => {});
+          return this.pending(id, body.gate_request, checked, digest, record);
+        }
+        if (record) await this.dropGate(record.gate_request);
+        if (body?.code === 'gate_denied' || body?.code === 'step_up_denied') { await response.body?.cancel().catch(() => {}); return this.error('gate_denied', id); }
+      }
       if (gated && response.status === 403) {
         const code = (await response.clone().json().catch(() => null))?.code;
         if (code === 'gate_pending') { endGate(); await response.body?.cancel().catch(() => {}); return this.error('gate_timeout', id); }
         if (code === 'gate_denied' || code === 'step_up_denied') { endGate(); await response.body?.cancel().catch(() => {}); return this.error('gate_denied', id); }
       }
       endGate();
+      // The gate request is spent (or the audience answered otherwise): it cannot be resumed again.
+      if (record) await this.dropGate(record.gate_request);
       const head = { type: 'head', id, status: response.status, headers: filterResponseHeaders(response.headers) };
       const reader = response.body?.getReader();
       if (streaming) {
@@ -281,5 +311,83 @@ export class FrameSession {
     } finally {
       this.open.delete(id);
     }
+  }
+
+  // --- durable gate requests (1.4, §5.5) ----------------------------------------------------
+
+  /** This credential's live records; others (another credential, or past use) are dropped. */
+  gateRecords() {
+    const now = Math.floor(Date.now() / 1000); const cid = this.dba.payload?.cid;
+    const all = this.dba.state?.gates || [];
+    const live = all.filter(r => r.cid === cid && recordLive(r, now));
+    if (this.dba.state && live.length !== all.length) this.dba.state.gates = live;
+    return live;
+  }
+
+  async saveGates(records) { if (!this.dba.state) return; this.dba.state.gates = records; await this.dba.save().catch(() => {}); }
+  async dropGate(gateRequest) { await this.saveGates(this.gateRecords().filter(r => r.gate_request !== gateRequest)); }
+
+  /** The record for a message's gate_request, or null after posting the error. */
+  gateRecord(data, id) {
+    if (this.state !== 'active' && this.state !== 'gate_pending') { this.error(this.state === 'revoked' ? 'revoked' : 'not_connected', id); return null; }
+    const found = typeof data.gate_request === 'string' && GATE_REQUEST.test(data.gate_request) ? this.gateRecords().find(r => r.gate_request === data.gate_request) : null;
+    if (!found) this.error('gate_not_found', id);
+    return found ?? null;
+  }
+
+  async pending(id, gate, checked, digest, record) {
+    const now = Math.floor(Date.now() / 1000);
+    const next = newRecord({ gate, cid: this.dba.payload.cid, checked, digest, nowS: now });
+    if (record?.idempotency_key) next.idempotency_key = record.idempotency_key;
+    await this.saveGates([...this.gateRecords().filter(r => r.gate_request !== next.gate_request && r.gate_request !== record?.gate_request), next]);
+    this.post({ type: 'pending', id, gate_request: next.gate_request, not_before: next.not_before, expires_at: next.expires_at, missing: null });
+  }
+
+  /** gate_status: DBA's view of the request, read with the credential that asked (§5.5). */
+  async gateStatus(data, id) {
+    const record = this.gateRecord(data, id);
+    if (!record) return;
+    const now = Math.floor(Date.now() / 1000);
+    if (!(record.checked_at + STATUS_INTERVAL_S > now)) {
+      let view;
+      try { view = await this.dba.api(`/api/v1/gate-requests/${record.gate_request}`, { auth: true }); }
+      catch (error) {
+        if (error?.status !== 404) return this.error('network_error', id);
+        view = { status: 'expired' };
+      }
+      record.last = { status: ['pending', 'allowed', 'denied'].includes(view.status) ? view.status : 'expired', expires_at: viewExpiresAt(view) ?? record.expires_at, missing: missingText(view) };
+      record.checked_at = now;
+      if (record.last.status === 'denied' || record.last.status === 'expired') await this.dropGate(record.gate_request);
+      else await this.saveGates(this.gateRecords().map(r => r.gate_request === record.gate_request ? record : r));
+    }
+    this.post({ type: 'gate_status', ...(id === undefined ? {} : { id }), gate_request: record.gate_request, ...record.last });
+  }
+
+  /** resume: send the request the gate was asked about, unchanged, once it may pass (§5.5). */
+  async resume(data, id) {
+    if (typeof id !== 'string' || this.open.has(id)) return this.error('limit_exceeded', id);
+    if (this.open.size >= LIMITS.openRequests) return this.error('limit_exceeded', id);
+    const record = this.gateRecord(data, id);
+    if (!record) return;
+    const request = data.request;
+    if (!request || typeof request !== 'object') return this.error('gate_mismatch', id);
+    const checked = checkRequest(request, { payload: this.dba.payload, development: this.embedder.development, selfOrigin: this.selfOrigin, selfAudience: this.selfAudience });
+    if (checked.code) return this.error(checked.code, id);
+    if (!sameRequest(record, checked, await bodyDigest(checked.body))) return this.error('gate_mismatch', id);
+    return this.send(id, checked, { streaming: request.stream === true, durable: true, record });
+  }
+
+  /** cancel_gate: withdraw the request at DBA while it waits, and forget it here (§5.5). */
+  async cancelGate(data, id) {
+    const record = this.gateRecord(data, id);
+    if (!record) return;
+    let withdrawn = true;
+    try { await this.dba.api(`/api/v1/gate-requests/${record.gate_request}/cancel`, { method: 'POST', auth: true }); }
+    catch (error) {
+      if (error?.status !== 404 && error?.status !== 409) return this.error('network_error', id);
+      withdrawn = false;
+    }
+    await this.dropGate(record.gate_request);
+    this.post({ type: 'gate_cancelled', ...(id === undefined ? {} : { id }), gate_request: record.gate_request, withdrawn });
   }
 }

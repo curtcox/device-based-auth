@@ -62,7 +62,7 @@ describe('frame limits (§4)', () => {
 
   it('has fixed error text that never echoes input', () => {
     expect(frameError('aborted', 'r1')).toEqual({ type: 'error', id: 'r1', code: 'aborted', message: ERRORS.aborted });
-    expect(Object.keys(ERRORS).sort()).toEqual(['aborted', 'consent_declined', 'enrollment_expired', 'forbidden_action', 'forbidden_destination', 'forbidden_header', 'gate_denied', 'gate_timeout', 'invalid_manifest', 'limit_exceeded', 'network_error', 'not_connected', 'response_too_large', 'revoked', 'storage_unavailable', 'unknown_type']);
+    expect(Object.keys(ERRORS).sort()).toEqual(['aborted', 'consent_declined', 'enrollment_expired', 'forbidden_action', 'forbidden_destination', 'forbidden_header', 'gate_denied', 'gate_mismatch', 'gate_not_found', 'gate_timeout', 'invalid_manifest', 'limit_exceeded', 'network_error', 'not_connected', 'response_too_large', 'revoked', 'storage_unavailable', 'unknown_type']);
   });
 });
 

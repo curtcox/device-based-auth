@@ -82,6 +82,8 @@
 // → { type: &#x27;end&#x27;, id: &#x27;run-1&#x27; }                        or { type: &#x27;error&#x27;, id, code }
 send({ type: &#x27;abort&#x27;, id: &#x27;run-1&#x27; });                    // → { type: &#x27;error&#x27;, id, code: &#x27;aborted&#x27; }</code></pre>
 <p>Without <code>stream</code> the frame buffers the body (up to 4 MiB) and sends one <code>chunk</code>. With <code>stream: true</code> it sends chunks of at most 64 KiB as they arrive (for subetha's NDJSON subscriptions, for example), reading the next piece from the network only after posting the last one. HTTP errors from the audience are not frame errors: they arrive as <code>head</code> with their status. Response headers are those the browser lets the frame see (the CORS-safelisted ones and those the audience exposes, such as subetha's <code>x-cost-micros</code>), without <code>DPoP-Nonce</code>, <code>WWW-Authenticate</code> or <code>Set-Cookie</code>.</p>
+<h3 id="durable">Long gate waits (release 1.4)</h3>
+<p>From <a href="/frame/v1.4/">release 1.4</a>, add <code>durable: true</code> to a request to leave a gate request open instead of waiting five minutes. When a gate has not decided, the frame answers <code>{ type: 'pending', id, gate_request, not_before, expires_at, missing: null }</code> at once and keeps the request's method, URL, body hash and <code>Idempotency-Key</code> (at most 8 per origin, across reloads). <code>{ type: 'gate_status', gate_request }</code> answers with <code>status</code> (<code>pending</code>, <code>allowed</code>, <code>denied</code>, <code>expired</code>) and a short <code>missing</code> text. Once allowed, send <code>{ type: 'resume', id, gate_request, request }</code> with the same request within five minutes: the frame refuses any other method, URL or body (<code>gate_mismatch</code>) and reuses the original <code>Idempotency-Key</code>. <code>{ type: 'cancel_gate', gate_request }</code> withdraws it. Without <code>durable</code>, 1.4 waits exactly as 1.2 does.</p>
 </section>
 
 <section id="limits">
@@ -121,6 +123,7 @@ send({ type: &#x27;abort&#x27;, id: &#x27;run-1&#x27; });                    // 
 <tr><td><code>forbidden_action</code></td><td>A grant the frame never asks for, or a grant without a spend cap.</td></tr>
 <tr><td><code>consent_declined</code>, <code>enrollment_expired</code></td><td>The person declined, or did not decide within 15 minutes.</td></tr>
 <tr><td><code>gate_denied</code>, <code>gate_timeout</code></td><td>A gate refused the request, or did not decide in time.</td></tr>
+<tr><td><code>gate_not_found</code>, <code>gate_mismatch</code></td><td>Release 1.4: no such open gate request for this origin, or a <code>resume</code> that is not the request the gate was asked about.</td></tr>
 <tr><td><code>revoked</code></td><td>The device was forgotten; <code>connect</code> again to enroll a new one.</td></tr>
 <tr><td><code>storage_unavailable</code>, <code>network_error</code></td><td>The frame could not keep or use the key, or the request failed before a response.</td></tr>
 <tr><td><code>response_too_large</code>, <code>aborted</code></td><td>A buffered response over 4 MiB, or a request you aborted (or disconnected).</td></tr>

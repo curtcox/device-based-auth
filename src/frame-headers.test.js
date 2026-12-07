@@ -20,7 +20,7 @@ const get = path => worker.fetch(new Request(`${ORIGIN}${path}`), env);
 it('lets any origin frame the frame document, with connect-src limited to registered audiences', async () => {
   await call(env, 'POST', '/api/v1/dev/deposit', { auth: 'alice', body: { amount_microdollars: 1_000_000 } });
   expect((await call(env, 'POST', '/api/v1/audiences', { auth: 'alice', body: { name: 'localhost:8790', namespace: 'framee2e', catalog: [{ action: 'framee2e:read', description: 'Read.' }] } })).status).toBe(200);
-  for (const path of ['/frame/v1/', '/frame/v1/index.html', '/frame/v1.2/']) {
+  for (const path of ['/frame/v1/', '/frame/v1/index.html', '/frame/v1.2/', '/frame/v1.4/']) {
     const response = await get(path);
     const csp = response.headers.get('Content-Security-Policy');
     expect(csp, path).toContain('frame-ancestors *');

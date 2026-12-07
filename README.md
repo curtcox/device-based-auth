@@ -25,7 +25,7 @@ what is left: [STATUS.md](STATUS.md).
 | The service (Cloudflare Worker + Durable Objects), vendor adapters in `src/providers/` | [src/](src/) |
 | `@devicebasedauth/verify`: zero-dependency verifier and site helpers | [packages/verify/](packages/verify/) |
 | Python and Go verifiers (same vectors) | [packages/verify-python/](packages/verify-python/), [packages/verify-go/](packages/verify-go/) |
-| Browser SDK (`/sdk/v1.6.0/dba.js`, SRI-pinnable) and embeddable frame (`/frame/v1.2/`) | [packages/browser-sdk/](packages/browser-sdk/) |
+| Browser SDK (`/sdk/v1.6.0/dba.js`, SRI-pinnable) and embeddable frame (`/frame/v1.2/`; `/frame/v1.4/` adds durable gate requests) | [packages/browser-sdk/](packages/browser-sdk/) |
 | `dba` command-line tool | [packages/cli/](packages/cli/) |
 | AI-client plugin and skills; Apps Script and Looker Studio connectors | [packages/plugin/](packages/plugin/), [packages/apps-script/](packages/apps-script/), [packages/looker-studio/](packages/looker-studio/) |
 | Website: dashboard, approval page, developer tools, docs, pricing | [frontend/](frontend/) |

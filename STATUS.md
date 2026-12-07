@@ -69,4 +69,4 @@ left; history is in git.
 | S13 | CLI keys in the OS secret store or TPM | code | 🟨 | macOS, Linux Secret Service, Windows DPAPI, TPM (attested on Linux). **Left**: checks on a Windows PC and a physical Linux TPM |
 | S14 | Operation counts checked against the code | code | ✅ | `src/cost-counts.test.js` |
 | S15 | subetha accepts DBA devices, sign-in and enrollment | owner | ✅ 2026-11-28 | Live-checked, including a real deposit |
-| S16 | Embeddable frame for static apps ([spec](spec/frame.md)) | owner | 🟨 | Release 1.2 at `/frame/v1.2/`. **Left**: live check with a real embedder on cronly or subetha |
+| S16 | Embeddable frame for static apps ([spec](spec/frame.md)) | owner | 🟨 | Release 1.2 at `/frame/v1.2/`; 1.4 (durable gate requests, B20 FK1) built at `/frame/v1.4/`, not deployed. **Left**: live check with a real embedder on cronly or subetha |

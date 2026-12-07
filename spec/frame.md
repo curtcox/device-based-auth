@@ -238,6 +238,7 @@ after the person cancelled in the panel is revoked at once.
 
 `code` is one of: `unknown_type`, `limit_exceeded`, `not_connected`, `forbidden_destination`,
 `forbidden_header`, `forbidden_action`, `consent_declined`, `enrollment_expired`, `gate_denied`,
+`gate_not_found` and `gate_mismatch` (1.4),
 `gate_timeout`, `revoked`, `storage_unavailable`, `network_error`, `response_too_large`,
 `aborted`. `message` is fixed text per code; it never contains a credential, proof, key, URL query
 or response body. HTTP error responses from an audience are not frame errors: they arrive as
@@ -264,7 +265,9 @@ non-HTTPS refusal; every limit in §4; destination, method and header refusals; 
 secret actions refused; reuse and replacement in §6.2; no secret in any message; abort on the end
 of the session (`disconnect` and removing the iframe in browsers; the port's `close` in unit
 tests); streaming backpressure; `requested_by` on the approval page; the shared-origin warning;
-`forget` revoking the credential. They live in `packages/browser-sdk/frame/*.test.js`,
+`forget` revoking the credential. Release 1.4 adds `pending`, `gate_status`, `resume` (matching, mismatched body, another origin,
+not yet allowed, already used), `cancel_gate`, a reload in between and the per-origin bound.
+They live in `packages/browser-sdk/frame/*.test.js`,
 `src/frame-headers.test.js`, `scripts/build-frame.test.js` and `frontend/tests/frame.spec.js`; the
 browser tests run the embedding code published on the "Static web apps" docs page.
 
@@ -290,3 +293,50 @@ requires approval again. `invalid_manifest` has fixed text and never echoes untr
 The owner chooses daily (default) or hourly paid budget checks on the approval page; each site’s
 hard cap applies independently. Shared-origin warnings and the one-device-per-origin rule remain.
 The new `app-manifest.js` dependency participates in the frame release fingerprint.
+
+## Protocol v1.4 extension: durable gate requests (B20 FK1)
+
+Release 1.4 keeps every v1 message and adds a way to leave a gate request open across reloads
+and long waits, instead of the five-minute wait of §5.2. Nothing changes for an embedder that does
+not ask: a `request` without `durable: true` waits exactly as in 1.2. (Release 1.3, the capped
+circle-policy read of B19, is released separately; 1.4 does not include it.)
+
+**Opening.** `request { …, durable: true }`. When the audience answers `gate_pending`, the frame
+does not wait or show the gate panel: it answers at once
+
+`pending { id, gate_request, not_before, expires_at, missing: null }`
+
+with DBA's gate request id, the earliest time (Unix seconds) worth asking again, and the latest
+entry deadline. It keeps a record in the embedder's slot (§7, so it survives a reload when the
+storage is `persistent`): the gate request id, the credential's `cid`, the method, the URL, the
+SHA-256 of the body and the request's `Idempotency-Key`. At most 8 records per embedder origin;
+a ninth durable request is refused with `limit_exceeded` before anything is sent. A record lasts
+until its last deadline plus five minutes, and only for the credential that made it.
+
+**`gate_status { id?, gate_request }`** answers `gate_status { id?, gate_request, status,
+expires_at, missing }`: `status` is `pending`, `allowed`, `denied` or `expired`; `missing` is plain
+text of at most 200 characters ("1 of 2 gate entries waiting; decided by 2026-12-08 09:00 UTC"),
+empty once settled. The frame reads it from DBA with the credential that asked
+(`GET /api/v1/gate-requests/:id`, which answers that credential for its own request; one metered
+read) and at most once per 2 seconds per request, answering repeats from the last read. A denied or
+expired request's record is dropped.
+
+**`resume { id, gate_request, request }`** sends the recorded request again. `request` has the
+fields of `request` (§4.1) and passes the same policy (§5.1); the frame refuses it with
+`gate_mismatch` unless its method, URL and body SHA-256 equal the record's, and sends it with the
+record's `Idempotency-Key` whatever the embedder put there. The response arrives as for any
+request (`head`, `chunk`, `end`); the record is then spent. Still undecided, the answer is
+`pending` again for the same gate request; denied, `error { gate_denied }`. DBA keeps an approval
+only five minutes (longer when the grant has `gates_reuse_s`), so an embedder that sees
+`allowed` SHOULD resume at once.
+
+**`cancel_gate { id?, gate_request }`** withdraws the request at DBA while it still waits
+(`POST /api/v1/gate-requests/:id/cancel`, only for the credential that asked) and drops the
+record; it answers `gate_cancelled { id?, gate_request, withdrawn }`, with `withdrawn: false` when
+DBA had already settled or forgotten it.
+
+**Binding.** Records live in the embedder's own slot, so another origin's frame has none to read,
+resume or cancel (`gate_not_found`), and DBA answers status and withdrawal only to the device and
+credential that opened the request. New error codes: `gate_not_found`, `gate_mismatch` (fixed
+text, as in §9). Gate entries still last at most a day (`timeout_s` ≤ 86400); waits of days are
+B20 FK3.

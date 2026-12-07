@@ -11,7 +11,7 @@ const KIB = 1024; const MIB = 1024 * KIB;
 /** spec/frame.md §4. */
 export const LIMITS = Object.freeze({
   message: MIB, openRequests: 16, openStreams: 4, requestBody: MIB, responseBody: 4 * MIB, chunk: 64 * KIB,
-  grants: 16, actions: 16, resources: 64, headers: 16
+  grants: 16, actions: 16, resources: 64, headers: 16, gateRequests: 8
 });
 
 export const REQUEST_ID = /^[A-Za-z0-9_-]{1,64}$/;
@@ -32,6 +32,8 @@ export const ERRORS = Object.freeze({
   enrollment_expired: 'The approval request expired.',
   gate_denied: 'A gate refused the request.',
   gate_timeout: 'Gave up waiting for a gate to decide.',
+  gate_not_found: 'The frame keeps no such gate request for this app.',
+  gate_mismatch: 'That is not the request the gate was asked about.',
   revoked: 'This device was revoked.',
   storage_unavailable: 'The browser does not let the frame keep a device here.',
   network_error: 'The request failed before a response arrived.',
