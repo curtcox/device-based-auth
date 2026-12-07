@@ -21,7 +21,9 @@ beforeEach(async () => {
   await call(env, 'POST', '/api/v1/dev/deposit', { auth: 'alice', body: { amount_microdollars: 1_000_000 } });
 });
 const add = input => call(env, 'POST', '/api/v1/workload/trust-policies', { auth: 'alice', body: input ?? policyInput() });
-const token = (claims = {}) => google.token({ aud: CLIENT, azp: CLIENT, sub: SUBJECT, jti: undefined, ...claims }, { lifetime: 3600 });
+// lifetime 3600 is the exchange's maximum, so a token pinned to an `iat` must sign at that time
+// too (`now`): signing a second later would make exp − iat 3601 and the token would be refused.
+const token = (claims = {}, options = {}) => google.token({ aud: CLIENT, azp: CLIENT, sub: SUBJECT, jti: undefined, ...claims }, { lifetime: 3600, ...options });
 const exchange = (policy, subjectToken, extra = {}) => call(env, 'POST', '/api/v1/workload/token', { body: {
   grant_type: 'urn:ietf:params:oauth:grant-type:token-exchange',
   subject_token_type: 'urn:ietf:params:oauth:token-type:id_token',
@@ -72,9 +74,9 @@ describe('Apps Script workload trust (B17 VX5, B16 GO9)', () => {
     const one = (await add()).body;
     const two = (await add(policyInput({ apps_script_client_id: other, subject: SUBJECT }))).body;
     const iat = Math.floor(Date.now() / 1000);
-    const first = await token({ iat });
+    const first = await token({}, { now: iat });
     expect((await exchange(one.id, first)).status).toBe(200);
-    expect((await exchange(two.id, await token({ aud: other, azp: other, iat }))).status).toBe(200);
+    expect((await exchange(two.id, await token({ aud: other, azp: other }, { now: iat }))).status).toBe(200);
     // A second policy for the same script cannot bypass replay protection.
     const duplicate = (await add()).body;
     expect((await exchange(duplicate.id, first)).body.code).toBe('token_replayed');
