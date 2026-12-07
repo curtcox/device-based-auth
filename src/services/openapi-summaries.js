@@ -1,7 +1,9 @@
 import { JOINED_SUMMARIES } from './openapi-summaries-joined.js';
+import { CIRCLE_SUMMARIES } from './openapi-circles.js';
 /** Public route descriptions, separate from the OpenAPI request and response schemas. */
 export const SUMMARIES = {
   ...JOINED_SUMMARIES,
+  ...CIRCLE_SUMMARIES,
   'app-budget-check': 'Check one app credential’s combined monthly budget (SESSION), or resume its paused monitoring. Charges app_budget_check before sibling reads; setup prepays the first check. Missing funds or sharing pauses checks. Per-site limits remain hard caps; this combined check is delayed.',
   'revoke-app': 'Revoke every credential for an exact app name and origin, including credentials on other list pages. Revocation is prepaid by issuance.',
   'site-discovery': 'DBA site discovery metadata.', 'sites-discovery': 'Discovery metadata for all four first-party sites.',

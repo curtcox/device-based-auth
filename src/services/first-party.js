@@ -31,6 +31,7 @@ export const DBA_SCOPES = Object.freeze({
   'identity:read': 'List the vendor accounts (GitHub, Microsoft, Google, Claude, OpenAI) linked to this account, by their immutable ids.',
   'identity:write': 'Unlink vendor accounts from this account (needs a recent sign-in).',
   'gates:read': 'List the account\'s gates (devices and services that approve requests).',
+  'circles:read': 'Read aggregate circle policy, quorum, waiting periods and change timing, without names, invitations or approval powers. Device resources name exact gate ids.',
   'gates:write': 'Add and remove gates (needs a recent sign-in).',
   'approvals:answer': 'Answer gate requests as a DBA device gate (devices only: a device answers for the gates that name it), and the account\'s group gate invites from other accounts.'
 });
@@ -49,6 +50,9 @@ export const FIRST_PARTY = Object.freeze([
     name: 'hashbin.org', namespace: 'hashbin', description: 'HashBin: pay-to-publish content addressed by 256t hashes.',
     catalog: catalog('hashbin', {
       session: 'Sign in to hashbin.org.',
+      'circle:read': 'Read one exact HashBin circle attachment and its announced release timing, without publishing or circle-edit powers.',
+      'circle:check': 'Update one exact HashBin attachment from its original DBA status. This cannot request release or skip its wait.',
+      'circle:manage': 'Attach your HashBin account to one exact DBA circle. This does not grant publishing or circle-edit powers.',
       'aliases:read': 'Read your personal aliases and owned global aliases.',
       'aliases:write': 'Change alias values and renewal settings; delete personal aliases.',
       'aliases:purchase': 'Buy and renew aliases and make or withdraw offers, paid from your hashbin balance.',

@@ -31,7 +31,7 @@ export function groupInvitesSection(current) {
       }
       try {
         const r = await api(`/api/v1/group-invites/${enc(invite.id)}/answer`, { method: 'POST', body: { decision, ...(number ? { number } : {}) } });
-        flash('success', decision === 'deny' ? 'Denied.' : r.status === 'allowed' ? 'Approved: that was the last approval needed.' : 'Approved; other members must still approve.');
+        flash('success', decision === 'deny' ? 'Denied.' : r.status === 'allowed' ? 'Approved: that was the last approval needed.' : 'Approval recorded; remaining approvals and mandatory waits still apply.');
       } catch (error) { flash('error', error.message); }
       await load();
     };
@@ -39,7 +39,8 @@ export function groupInvitesSection(current) {
       [h('strong', {}, who(i.asker)), h('div', { class: 'small muted' }, `for “${i.label}” · ${i.n} must approve`)],
       [h('span', { class: 'mono' }, i.action), h('div', { class: 'small muted' }, `on ${i.audience}${i.resource ? ` · resource ${i.resource}` : ''}${i.device_name ? ` · from ${i.device_name}` : ''}`)],
       relative(Math.floor(i.deadline / 1000)),
-      i.answered ? h('span', { class: 'muted small' }, i.answered.decision === 'allow' ? 'You approved' : 'You denied') : h('div', { class: 'actions' },
+      i.answered ? h('div', {}, h('span', { class: 'muted small' }, i.answered.decision === 'allow' ? 'You approved' : 'You denied'),
+        i.answered.decision === 'allow' && i.not_before > Date.now() ? h('button', { type: 'button', class: 'secondary small', onclick: () => answer(i, 'deny') }, 'Deny during the wait') : null) : h('div', { class: 'actions' },
         h('button', { type: 'button', class: 'small', onclick: () => answer(i, 'allow') }, 'Approve'),
         h('button', { type: 'button', class: 'secondary small', onclick: () => answer(i, 'deny') }, 'Deny'),
         confirmButton('Mute', `Stop all invites from ${who(i.asker)}?`, async () => { await api(`/api/v1/group-invites/${enc(i.id)}/mute`, { method: 'POST' }); await load(); }, { confirmLabel: 'Yes, mute' }))

@@ -44,8 +44,9 @@ export const RULES = [
   // hand-written source, and it grows with every site tool (SubEtha's chat tools took it past 32 KiB).
   { label: 'generated gateway tool list', limit: 128 * KIB, paths: ['src/services/gateway-tools.js'] },
   // Generated from the docs by `npm run docs:generate`; llms-full.txt is one file by convention
-  // (the pricing sheet is split into llms-pricing.txt to leave the route list room).
-  { label: 'generated LLM docs', limit: 160 * KIB, paths: ['frontend/llms-full.txt', 'frontend/llms-pricing.txt', 'frontend/llms-docs.txt', 'frontend/llms-docs-index.txt'] },
+  // (the pricing sheet and evaluation rules are split into llms-pricing.txt and llms-evaluation.txt
+  // to leave the route list room).
+  { label: 'generated LLM docs', limit: 160 * KIB, paths: ['frontend/llms-full.txt', 'frontend/llms-pricing.txt', 'frontend/llms-evaluation.txt', 'frontend/llms-docs.txt', 'frontend/llms-docs-index.txt'] },
   // Conformance vectors grow with every evaluation rule, and the JS, Python and Go verifiers all
   // load them, so they get room rather than a ratchet that would block new vectors.
   { label: 'conformance vectors', limit: 256 * KIB, pattern: /^spec\/vectors\/[^/]+\.json$/ },

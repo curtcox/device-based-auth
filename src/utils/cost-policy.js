@@ -134,6 +134,8 @@ export const OPERATIONS = Object.freeze({
   // Per request, charged in full to each invite (one invite is the worst case): the roster's
   // member list and the registry's identity → account lookup (2 DO requests), the charge (balance
   // and the day's aggregate rows) and the request row recording the invitees (3 rows).
+  // B19 also prepays each durable circle-change notice: <=3 claimed attempts, one idempotent
+  // recipient row + audit, source delivery progress and later deletes. Measured in circle-changes.test.js.
   group_invite: withNonceChallenge({ workerRequests: 1, doRequests: 1 + 1 + 6 + 2, rowWrites: 2 + 1 + 4 + 2 + 3, cpuMs: 10 + 5, storageKBMonths: 2 * 0.5 * 13, r2ClassA: 0 }),
   // Issuing a confirmation (its gates are charged as gate requests): the device's request
   // (credential status with the rate limit, the account's confirm), the credential row's
@@ -182,6 +184,7 @@ export const OPERATIONS = Object.freeze({
   // allocates a status index (1 DO request, 1 row) and writes its service record (1 row, 1 KB).
   // Verifying a link and the weekly negative probe are free and counted as bounded operator costs
   // (cost monitor), not here. Optional lifecycle events prepay their own provider_event work.
+  // B19 invitation/change creation fits this family; recipient notices prepay group_invite separately.
   trust_change: withNonceChallenge({ workerRequests: 1, doRequests: 6, rowWrites: 13, cpuMs: 18, storageKBMonths: 5 * 13, r2ClassA: 0 }),
   // link_token: authentication (with the rate limit), the account's operation, the charge on the
   // balance row and the day's aggregate (with the month summary archive): 3 rows. A cache miss signs

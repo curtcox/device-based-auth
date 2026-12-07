@@ -3,6 +3,7 @@ import { periodSeconds, actionNamespace } from '../../../packages/verify/src/gra
 import { meetsPolicy, loadGates } from '../gates.js';
 import { RETRY_AFTER_S, approvalLink, findRequest, gateSignature, hasFactorGates, howPassed, requestKey } from '../gate-requests.js';
 import { PAGE } from './shared.js';
+import { prepareServiceCircle, serviceCircleKey, visibleServiceCircle } from '../service-circles.js';
 
 const pad = n => String(n).padStart(15, '0');
 
@@ -16,7 +17,7 @@ export class AccountAuthorize {
    * gate) and usage counters. candidates: grant indexes that passed every static check, in order,
    * with their online needs ({ index, uses, step_up, gates, gates_reuse_s, fail_open }).
    */
-  async op_authorize({ account = null, cid, jti, status_list, proof_jti, proof_exp, candidates, action, resource, audience, caller, country, token_namespace = null, gate_policy = null }, now) {
+  async op_authorize({ account = null, cid, jti, status_list, proof_jti, proof_exp, candidates, action, resource, audience, caller, country, token_namespace = null, gate_policy = null, service_circle }, now) {
     const nowSeconds = Math.floor(now / 1000);
     for (const [key, exp] of this.proofs) { if (exp > nowSeconds) break; this.proofs.delete(key); }
     let asked = null; let byTimeout = [];
@@ -32,6 +33,14 @@ export class AccountAuthorize {
       else if (proof_jti && this.proofs.has(proof_jti)) decision = { allow: false, code: 'replayed_proof', reasons: ['replayed_proof'] };
       else {
         if (proof_jti) this.proofs.set(proof_jti, proof_exp);
+        const circle = service_circle ? await prepareServiceCircle(tx, service_circle, audience, now) : null;
+        if (circle && service_circle.mode === 'enforce') candidates = candidates.map(c => {
+          const gates = [...(c.gates || [])];
+          if (!gates.some(e => e.any.length === 1 && e.any[0] === service_circle.gate && e.on_timeout !== 'allow')) {
+            gates.push({ any: [service_circle.gate], min_wait_s: 15, timeout_s: 300, on_timeout: 'deny' });
+          }
+          return { ...c, gates, gates_reuse_s: 0, fail_open: false, circle_binding: service_circle.binding };
+        });
         const reasons = []; let chosen = null; let needed = null; let denied = null;
         const subject = { cid, action, resource, audience };
         for (const candidate of candidates) {
@@ -99,6 +108,10 @@ export class AccountAuthorize {
         } else if (denied) {
           decision = { allow: false, code: reasons.includes('by_timeout_refused') ? 'by_timeout_refused' : denied.candidate.step_up ? 'step_up_denied' : 'gate_denied', reasons, gate_request: { id: denied.req.id } };
         } else decision = { allow: false, code: 'forbidden', reasons: reasons.length ? reasons : ['no_grant_matched'] };
+        if (decision.allow && circle) {
+          if (circle.create) await tx.put(serviceCircleKey(circle.row.id), circle.row);
+          decision.circle_policy = circle.policy; decision.circle_binding = visibleServiceCircle(circle.row);
+        }
       }
       if (cred) await tx.put(`decision:${cid}:${pad(now)}:${randomId('d', 6)}`, { at: now, audience, action, resource: resource ?? null, country: country ?? null, allow: decision.allow, code: decision.code, grant_index: decision.grant_index ?? null, caller, jti, ...(decision.by_timeout ? { by_timeout: true } : {}) });
       const alarm = await tx.getAlarm();

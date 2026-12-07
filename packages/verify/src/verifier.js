@@ -363,9 +363,10 @@ export function createVerifier(options = {}) {
     if (!options.online?.apiKey) throw new Error('verifyOnline needs options.online.apiKey');
     const found = credentialFromRequest(request);
     if (!found) return { allow: false, status: 401, code: 'credential_required', reasons: [] };
-    const response = await fetcher(`${issuer}/api/v1/authorize`, {
+    const endpoint = check.service_circle?.mode === 'bind' ? 'service-circles/bind' : 'authorize';
+    const response = await fetcher(`${issuer}/api/v1/${endpoint}`, {
       method: 'POST', headers: { Authorization: `ApiKey ${options.online.apiKey}`, 'Content-Type': 'application/json' },
-      body: JSON.stringify({ credential: found.credential, proof: found.proof, request: { method: request.method, url: request.url }, audience, action: check.action, resource: check.resource, context: { network: check.location?.network ?? networkLocation(request) } })
+      body: JSON.stringify({ credential: found.credential, proof: found.proof, request: { method: request.method, url: request.url }, audience, action: check.action, resource: check.resource, ...(check.service_circle ? { service_circle: check.service_circle } : {}), context: { network: check.location?.network ?? networkLocation(request) } })
     });
     const body = await response.json();
     if (!response.ok) return { allow: false, status: response.status === 402 ? 503 : response.status, code: body.code, message: body.error, reasons: [] };

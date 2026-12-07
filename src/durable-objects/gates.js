@@ -17,11 +17,13 @@ import { cleanVendorInput } from '../services/vendors.js';
 import { ORG_REQUIREMENTS, validateOrgRequirements } from '../../packages/verify/src/org-requirements.js';
 import { flagEnabled } from '../providers/registry.js';
 import { cleanDigitalCredentialGate } from '../services/digital-credentials.js';
+import { applyDueCircleChange } from './circle-policy.js';
+import { cleanCircleInput, visibleCircle } from './circle-gates.js';
 
 /** Gates an account may register (the built-in `owner` gate is not stored). */
 export const MAX_GATES = 20;
 /** Kinds an account can register (`group`: behind group_gates; `digital_credential`: behind google_digital_credentials). */
-export const STORED_KINDS = Object.freeze(['dba-device', 'totp', 'webauthn', 'webhook', 'duo', 'okta-verify', 'group', 'digital_credential']);
+export const STORED_KINDS = Object.freeze(['dba-device', 'totp', 'webauthn', 'webhook', 'duo', 'okta-verify', 'group', 'digital_credential', 'circle']);
 /**
  * Group gates (STATUS B17 VX7, todo/group_gate.md): approvals by n members of a vendor group,
  * through their own accounts. Providers with groups and rosters; at most this many approvers.
@@ -79,6 +81,7 @@ export function visibleGate(gate) {
     ...(gate.kind === 'okta-verify' ? { org_url: gate.org_url, user_id: gate.user_id, factor_id: gate.factor_id } : {}),
     ...(gate.kind === 'group' ? { provider: gate.provider, org: gate.org, ...(gate.group ? { group: gate.group } : {}), n: gate.n, exclude_owner: gate.exclude_owner } : {}),
     ...(gate.kind === 'digital_credential' ? { doctype: gate.doctype, namespace: gate.namespace, claims: gate.claims, ...(gate.issuers ? { issuers: gate.issuers } : {}) } : {}),
+    ...(gate.kind === 'circle' ? visibleCircle(gate) : {}),
     created_at: gate.created_at, ...(gate.activated_at ? { activated_at: gate.activated_at } : {})
   };
 }
@@ -113,6 +116,7 @@ export function cleanGateInput(body, env = {}) {
   if (VENDOR_KINDS.includes(body.kind)) return { kind: body.kind, label, ...cleanVendorInput(body) };
   if (body.kind === 'group') return { kind: body.kind, label, ...cleanGroupGate(body, env) };
   if (body.kind === 'digital_credential') return { kind: body.kind, label, ...cleanDigitalCredentialGate(body, env) };
+  if (body.kind === 'circle') return { kind: body.kind, label, ...cleanCircleInput(body, env) };
   if (body.kind === 'webhook') {
     let key;
     try { key = publicJwk(body.public_jwk); } catch { assert(false, 'invalid_gate', 'public_jwk must be the P-256 public key (JWK) your service signs late answers with'); }
@@ -157,6 +161,9 @@ export async function createGate(tx, input, now, { env, account }) {
     gate.device_id = input.device_id; gate.state = 'active';
   } else if (input.kind === 'webhook') {
     gate.url = input.url; gate.public_jwk = input.public_jwk; gate.state = 'active';
+  } else if (input.kind === 'circle') {
+    assert(![...existing.values()].some(g => g.kind === 'circle' && g.state !== 'deleted'), 'circle_exists', 'This account already has a circle', 409);
+    Object.assign(gate, { n: input.n, min_wait_s: input.min_wait_s, state: 'pending', members: [], invitations: [], exclude_owner: true });
   } else if (input.kind === 'group') {
     // Only a member may point a gate at an organisation's people (todo/group_gate.md decision 4):
     // one of this account's linked identities holds a live membership record of the org.
@@ -191,6 +198,11 @@ export async function activateGate(tx, id, body, now, { env, account }) {
   const gate = await tx.get(gateKey(id));
   assert(gate, 'not_found', 'Gate not found', 404);
   assert(gate.state === 'pending', 'gate_active', 'This gate is already set up', 409);
+  if (gate.kind === 'circle') {
+    assert(gate.members.filter(m => m.sharing && m.approve_after <= now).length >= gate.n, 'circle_not_ready', 'Enough chosen people must accept before activation', 409);
+    gate.state = 'active'; gate.activated_at = now;
+    await tx.put(gateKey(id), gate); return gate;
+  }
   assert(gate.setup_until > now, 'setup_expired', 'Setting up this gate took too long; delete it and add it again', 410);
   if (gate.kind === 'totp') {
     const step = await matchStep(await unseal(env, { account, gateId: id }, gate.secret), String(body?.code ?? ''), now);
@@ -212,7 +224,7 @@ export async function loadGates(tx, ids) {
   const gates = new Map();
   for (const id of new Set(ids)) {
     if (id === 'owner') { gates.set(id, OWNER_GATE); continue; }
-    const gate = await tx.get(gateKey(id));
+    const gate = await applyDueCircleChange(tx, await tx.get(gateKey(id)), Date.now());
     if (gate) gates.set(id, gate);
   }
   return gates;
@@ -256,7 +268,7 @@ export function meetsPolicy(entries, kinds, gates) {
 export function atLeastAsStrict(current, next) {
   if (!current?.length) return true;
   if (!next?.length) return false;
-  return current.every(c => next.some(n => n.any.every(id => c.any.includes(id)) && (c.on_timeout === 'allow' || n.on_timeout !== 'allow')));
+  return current.every(c => next.some(n => n.any.every(id => c.any.includes(id)) && (c.on_timeout === 'allow' || n.on_timeout !== 'allow') && (n.min_wait_s || 0) >= (c.min_wait_s || 0)));
 }
 
 /**

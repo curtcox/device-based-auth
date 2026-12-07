@@ -16,11 +16,12 @@ import { issue, keys, tokens } from './dashboard-api-access.js';
 import { accountView, transactions } from './dashboard-account.js';
 import { sitesView } from './dashboard-sites.js';
 import { audiences } from './dashboard-audiences.js';
+import { circleView, circleJoinView } from './dashboard-circle.js';
 import { linksView } from './dashboard-links.js';
 import { finishVendorLink } from './dashboard-identities.js';
 import { githubView, finishGithubInstall } from './dashboard-github.js';
 
-setViews({ sites: sitesView, credentials, credential, devices, approvals, gates: gatesView, issue, tokens, account: accountView, transactions, keys, audiences, links: linksView, github: githubView, panic }, lockView);
+setViews({ circle: circleView, 'circle-join': circleJoinView, sites: sitesView, credentials, credential, devices, approvals, gates: gatesView, issue, tokens, account: accountView, transactions, keys, audiences, links: linksView, github: githubView, panic }, lockView);
 
 // ---------------------------------------------------------------------------------------------
 // Boot
@@ -28,6 +29,7 @@ setViews({ sites: sitesView, credentials, credential, devices, approvals, gates:
 async function signedIn() {
   replace($('#sign-in-area'));
   $('#app-layout').hidden = false;
+  $('#circle-nav').hidden = !state.config.local;
   await refreshStrip();
   if (!await finishGithubInstall()) await finishVendorLink();
   await render();

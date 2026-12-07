@@ -33,15 +33,17 @@ export async function approvals(_arg, current) {
   const gateName = g => g.id === 'owner' ? 'You (this dashboard)' : `${labels.get(g.id) || g.id} (${GATE_KINDS[g.kind] || g.kind})`;
   const entryCell = (r, e, index) => {
     const waiting = r.status === 'pending' && !e.answer && !e.outcome && e.expires_in > 0;
+    const waitingForTime = r.status === 'pending' && e.answer?.decision === 'allow' && e.wait_remaining_s > 0 && e.expires_in > 0;
     const owner = e.gates.some(g => g.id === 'owner');
     const factor = e.gates.some(g => g.kind === 'totp' || g.kind === 'webauthn');
     return h('div', { class: 'stack small', dataset: { entry: index } },
       h('div', {}, e.gates.map(gateName).join(' or ')),
-      h('div', { class: 'muted' }, e.answer ? `${e.answer.decision === 'allow' ? 'Allowed' : 'Denied'} by ${e.answer.gate === 'owner' ? 'you' : labels.get(e.answer.gate) || e.answer.gate}`
+      e.wait_remaining_s > 0 ? h('div', { class: 'muted' }, `Mandatory wait: ${e.wait_remaining_s} seconds remain. Approval cannot shorten it.`) : null,
+      h('div', { class: 'muted' }, e.answer ? `${e.answer.decision === 'allow' ? (waitingForTime ? 'Approved; waiting' : 'Allowed') : 'Denied'} by ${e.answer.gate === 'owner' ? 'you' : labels.get(e.answer.gate) || e.answer.gate}`
         : e.outcome ? ({ timeout: `${e.outcome === 'allow' ? 'Allowed' : 'Denied'}: nobody answered`, by_timeout_refused: 'Denied: nobody answered, and the site refuses allows by timeout' }[e.by] || (e.outcome === 'allow' ? 'Allowed' : 'Denied'))
           : waiting ? `${e.on_timeout === 'allow' ? 'Allowed' : 'Denied'} ${relative(Math.floor(Date.now() / 1000) + e.expires_in)} unless answered` : 'No longer waiting'),
-      waiting && owner ? h('div', { class: 'actions' },
-        h('button', { type: 'button', class: 'small', onclick: () => decide(r, index, true) }, 'Approve'),
+      (waiting || waitingForTime) && owner ? h('div', { class: 'actions' },
+        waiting ? h('button', { type: 'button', class: 'small', onclick: () => decide(r, index, true) }, 'Approve') : null,
         h('button', { type: 'button', class: 'secondary small', onclick: () => decide(r, index, false) }, 'Deny')) : null,
       waiting && factor && r.approve_url ? h('a', { href: r.approve_url, class: 'button small secondary' }, 'Answer with a code or security key') : null);
   };
@@ -61,7 +63,7 @@ export async function approvals(_arg, current) {
   const decide = async (r, entry, approve) => {
     try {
       const answered = await api(`/api/v1/gate-requests/${enc(r.id)}/answer`, { method: 'POST', body: { entry, gate: 'owner', decision: approve ? 'allow' : 'deny' } });
-      flash('success', !approve ? 'Denied.' : answered.status === 'allowed' ? 'Approved for the next use.' : 'Approved; other gates must still answer.');
+      flash('success', !approve ? 'Denied.' : answered.status === 'allowed' ? 'Approved for the next use.' : 'Approval recorded; remaining gates and mandatory waits still apply.');
     } catch (error) { flash('error', error.message); }
     await load();
   };
@@ -81,7 +83,7 @@ export async function approvals(_arg, current) {
 // ---------------------------------------------------------------------------------------------
 // Gates (STATUS B7): devices and factors that approve requests named in require.gates
 
-const GATE_KINDS = { owner: 'Account owner', 'dba-device': 'Device', totp: 'Authenticator app (TOTP)', webauthn: 'Security key or passkey', webhook: 'Approval service (webhook)', duo: 'Duo Push', 'okta-verify': 'Okta Verify push', group: 'Members of a vendor group', digital_credential: 'Digital credential (ID / mDL)' };
+const GATE_KINDS = { owner: 'Account owner', 'dba-device': 'Device', totp: 'Authenticator app (TOTP)', webauthn: 'Security key or passkey', webhook: 'Approval service (webhook)', duo: 'Duo Push', 'okta-verify': 'Okta Verify push', circle: 'My chosen circle', group: 'Members of a vendor group', digital_credential: 'Digital credential (ID / mDL)' };
 
 /** Send a webhook gate a signed gate.test message and say what its service answered. */
 function testGateButton(gate) {
@@ -107,7 +109,7 @@ export async function gatesView(_arg, current) {
     [h('strong', {}, g.label), h('div', { class: 'small muted' }, GATE_KINDS[g.kind] || g.kind, g.kind === 'group' ? ` · ${g.n} of ${g.members} known member${g.members === 1 ? '' : 's'}${g.exclude_owner ? '' : ', you included'}` : '')],
     h('span', { class: 'mono small' }, g.id),
     g.builtin ? badge('active', 'built in') : badge(g.state === 'active' ? 'active' : 'pending', g.state),
-    g.builtin ? '' : [g.kind === 'webhook' ? testGateButton(g) : null, confirmButton('Delete', `Delete gate “${g.label}”? Grants that name only this gate will deny.`, async () => {
+    g.builtin ? '' : g.kind === 'circle' ? h('a', { href: '#circle' }, 'Manage circle') : [g.kind === 'webhook' ? testGateButton(g) : null, confirmButton('Delete', `Delete gate “${g.label}”? Grants that name only this gate will deny.`, async () => {
       await api(`/api/v1/gates/${enc(g.id)}`, { method: 'DELETE' });
       flash('success', `Deleted gate “${g.label}”.`); await render();
     }, { confirmLabel: 'Yes, delete' })]

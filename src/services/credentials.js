@@ -60,7 +60,7 @@ export function cleanConfirm(confirm) {
   assert(Number.isSafeInteger(confirm.every_s) && confirm.every_s >= 300 && confirm.every_s <= 604800, 'invalid_confirm', 'confirm.every_s must be an integer from 300 to 604,800 seconds');
   const problems = validateGrants([{ actions: ['x:y'], require: { gates: confirm.gates } }]).map(p => p.replace('grants[0].require.gates', 'confirm.gates'));
   assert(!problems.length, 'invalid_confirm', problems.join('; '));
-  return { gates: confirm.gates.map(e => ({ any: [...e.any], ...(e.timeout_s !== undefined ? { timeout_s: e.timeout_s } : {}), ...(e.on_timeout !== undefined ? { on_timeout: e.on_timeout } : {}) })), every_s: confirm.every_s };
+  return { gates: confirm.gates.map(e => ({ any: [...e.any], ...(e.timeout_s !== undefined ? { timeout_s: e.timeout_s } : {}), ...(e.on_timeout !== undefined ? { on_timeout: e.on_timeout } : {}), ...(e.min_wait_s !== undefined ? { min_wait_s: e.min_wait_s } : {}) })), every_s: confirm.every_s };
 }
 
 export async function validateIssue(env, { aud, grants, lifetime_seconds, confirm: request_confirm }) {

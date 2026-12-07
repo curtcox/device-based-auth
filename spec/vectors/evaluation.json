@@ -3952,6 +3952,146 @@
       }
     },
     {
+      "name": "minimum wait requires online enforcement",
+      "grants": [
+        {
+          "actions": [
+            "hashbin:content:write"
+          ],
+          "require": {
+            "gates": [
+              {
+                "any": [
+                  "gate_PHONE0001"
+                ],
+                "timeout_s": 120,
+                "min_wait_s": 60
+              }
+            ]
+          }
+        }
+      ],
+      "context": {
+        "now": 1795014000,
+        "action": "hashbin:content:write",
+        "resource": "doc-1"
+      },
+      "expected": {
+        "allow": false,
+        "grant_index": null,
+        "reasons": [
+          [
+            "online_required"
+          ]
+        ]
+      }
+    },
+    {
+      "name": "minimum wait passes the online evaluator for the gate engine",
+      "grants": [
+        {
+          "actions": [
+            "hashbin:content:write"
+          ],
+          "require": {
+            "gates": [
+              {
+                "any": [
+                  "gate_PHONE0001"
+                ],
+                "timeout_s": 120,
+                "min_wait_s": 60
+              }
+            ]
+          }
+        }
+      ],
+      "context": {
+        "now": 1795014000,
+        "action": "hashbin:content:write",
+        "resource": "doc-1",
+        "online": true
+      },
+      "expected": {
+        "allow": true,
+        "grant_index": 0,
+        "reasons": [
+          []
+        ]
+      }
+    },
+    {
+      "name": "minimum wait cannot exceed the approval deadline",
+      "grants": [
+        {
+          "actions": [
+            "hashbin:content:write"
+          ],
+          "require": {
+            "gates": [
+              {
+                "any": [
+                  "gate_PHONE0001"
+                ],
+                "timeout_s": 60,
+                "min_wait_s": 61
+              }
+            ]
+          }
+        }
+      ],
+      "context": {
+        "now": 1795014000,
+        "action": "hashbin:content:write",
+        "resource": "doc-1",
+        "online": true
+      },
+      "expected": {
+        "allow": false,
+        "grant_index": null,
+        "reasons": [
+          [
+            "invalid_grant"
+          ]
+        ]
+      }
+    },
+    {
+      "name": "minimum wait cannot be null",
+      "grants": [
+        {
+          "actions": [
+            "hashbin:content:write"
+          ],
+          "require": {
+            "gates": [
+              {
+                "any": [
+                  "gate_PHONE0001"
+                ],
+                "min_wait_s": null
+              }
+            ]
+          }
+        }
+      ],
+      "context": {
+        "now": 1795014000,
+        "action": "hashbin:content:write",
+        "resource": "doc-1",
+        "online": true
+      },
+      "expected": {
+        "allow": false,
+        "grant_index": null,
+        "reasons": [
+          [
+            "invalid_grant"
+          ]
+        ]
+      }
+    },
+    {
       "name": "on_timeout is deny or allow",
       "grants": [
         {

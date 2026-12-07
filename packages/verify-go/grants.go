@@ -45,7 +45,7 @@ var (
 	maxGrantTools     = 64
 	usesKeys          = keySet("count", "per")
 	requireKeys       = keySet("online", "step_up", "attestation", "verified_boot", "app_ids", "gates", "gates_reuse_s", "confirmation")
-	gateEntryKeys     = keySet("any", "timeout_s", "on_timeout")
+	gateEntryKeys     = keySet("any", "timeout_s", "on_timeout", "min_wait_s")
 	gateIDPattern     = regexp.MustCompile(`^gate_[A-Za-z0-9]{8,64}$`)
 
 	maxAppIDs = 16
@@ -66,7 +66,7 @@ var (
 var GateLimits = struct{ Entries, Gates, MinTimeout, MaxTimeout, DefaultTimeout, MaxReuse int }{3, 5, 10, 86400, 300, 3600}
 
 // GateKinds are the gate kinds an audience policy can name; "owner" is the built-in step-up approver.
-var GateKinds = []string{"owner", "dba-device", "totp", "webauthn", "webhook", "duo", "okta-verify", "group", "digital_credential"}
+var GateKinds = []string{"owner", "dba-device", "totp", "webauthn", "webhook", "duo", "okta-verify", "group", "digital_credential", "circle"}
 
 // GateEntry is one entry of require.gates with defaults filled in: one allow from any of its
 // gates satisfies it; with no answer by TimeoutS it settles as OnTimeout.
@@ -74,6 +74,7 @@ type GateEntry struct {
 	Any       []string `json:"any"`
 	TimeoutS  int      `json:"timeout_s"`
 	OnTimeout string   `json:"on_timeout"`
+	MinWaitS  int      `json:"min_wait_s,omitempty"`
 }
 
 // confirmationSkew is the clock skew allowed on confirmations, as on credentials.

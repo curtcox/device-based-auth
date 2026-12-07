@@ -27,9 +27,9 @@ export function parseScopes(input) {
  * usage counter, step-up approval or other gate counts: this check cannot enforce either, and treating such
  * a grant as unlimited would ignore the limit its owner wrote (issuance refuses them too).
  */
-function deviceAllows(auth, action) {
+function deviceAllows(auth, action, resource) {
   if (!auth.device?.dba) return false;
-  const result = evaluateGrants(auth.device.payload.grants, { now: Math.floor(Date.now() / 1000), action, location: auth.device.location, online: true, attestation: auth.device.payload.device?.attestation });
+  const result = evaluateGrants(auth.device.payload.grants, { now: Math.floor(Date.now() / 1000), action, resource, location: auth.device.location, online: true, attestation: auth.device.payload.device?.attestation });
   return result.results.some(r => r.ok && !r.online?.uses && !r.online?.step_up && !r.online?.gates && !r.online?.gate_policy);
 }
 
@@ -42,19 +42,21 @@ export function isDashboardSession(auth) {
  * Routes a dashboard session may use while its sign-in gate has not confirmed it (plan §5.2):
  * the gate flow itself, who am I, and revocation (the panic button must always work).
  */
-export const UNLOCKED_WHILE_GATED = new Set(['dashboard-session', 'whoami', 'revoke-credential', 'revoke-device', 'revoke-all', 'revoke-self', 'unconfirm']);
+// Circle disclosure controls and announced exits must remain available to an authenticated
+// person even when the circle itself holds their dashboard sign-in. Weakening still waits 24h.
+export const UNLOCKED_WHILE_GATED = new Set(['circles', 'dashboard-session', 'whoami', 'revoke-credential', 'revoke-device', 'revoke-all', 'revoke-self', 'unconfirm']);
 
 /** Check route access; undeclared access always denies. */
-export function canAccess(auth, access) {
+export function canAccess(auth, access, resource) {
   if (access === PUBLIC) return true;
   if (!auth) return false;
-  if (Array.isArray(access)) return access.some(scope => canAccess(auth, scope));
+  if (Array.isArray(access)) return access.some(scope => canAccess(auth, scope, resource));
   if (access === DEVICE) return !!auth.device;
   if (access === AUTHENTICATED) return true;
   if (access === SESSION) return auth.session === true || deviceAllows(auth, 'dba:session');
   if (access === EMA_SCOPE) return auth.oauth === true && !!auth.scopes?.includes(EMA_SCOPE);
   if (!USER_SCOPES.includes(access)) return false;
-  return auth.session === true || !!auth.scopes?.includes(access) || deviceAllows(auth, `dba:${access}`) || deviceAllows(auth, 'dba:session');
+  return auth.session === true || !!auth.scopes?.includes(access) || deviceAllows(auth, `dba:${access}`, resource) || deviceAllows(auth, 'dba:session');
 }
 
 /**

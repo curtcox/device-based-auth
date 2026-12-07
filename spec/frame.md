@@ -273,6 +273,18 @@ browser tests run the embedding code published on the "Static web apps" docs pag
 
 ## 12. Versions
 
+Release 1.3 adds one exception to the self-origin/action prohibition in §5, §6 and §10:
+`dba:circles:read` for audience `devicebasedauth.org`, exactly one `gate_[A-Za-z0-9]{8,64}`
+resource and only `limits.spend_usd_per_month` from zero to $0.01. It permits only the
+canonical `GET /api/v1/circles/<that gate>/policy`, without query, fragment, body or streaming;
+only `Accept: application/json` may be supplied. Every other DBA path/action remains refused.
+The server enforces the matching grant's monthly read-fee cap atomically on the credential
+record, across concurrent calls/restarts, resetting at the UTC month boundary. Read fees count
+even when the subsequent policy lookup fails; enrollment fees are separate. Old releases remain
+immutable. This exposes aggregate policy only; neither a private roster nor action authority.
+
+Release 1.4 adds durable gate requests (below) without the 1.3 exception; release 1.5 has both.
+
 A change that an existing embedder could notice is a new major (`/frame/v2/`), served alongside
 v1. v1 releases are immutable. `ready.release` names the exact release.
 
@@ -299,7 +311,8 @@ The new `app-manifest.js` dependency participates in the frame release fingerpri
 Release 1.4 keeps every v1 message and adds a way to leave a gate request open across reloads
 and long waits, instead of the five-minute wait of §5.2. Nothing changes for an embedder that does
 not ask: a `request` without `durable: true` waits exactly as in 1.2. (Release 1.3, the capped
-circle-policy read of B19, is released separately; 1.4 does not include it.)
+circle-policy read of B19, was released separately; 1.4 does not include it. Release 1.5 carries
+both: the 1.3 circle-policy read and the 1.4 durable gate requests, with nothing else new.)
 
 **Opening.** `request { …, durable: true }`. When the audience answers `gate_pending`, the frame
 does not wait or show the gate panel: it answers at once

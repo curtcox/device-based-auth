@@ -45,6 +45,7 @@ export async function lockView(current) {
     h('h1', {}, 'Confirm this sign-in'),
     h('p', { class: 'muted' }, 'Your account asks a gate to confirm every dashboard sign-in. Until it does, you can only revoke credentials (the panic button always works).'),
     out,
+    state.config.local ? h('p', {}, h('a', { href: '#circle' }, 'Stop circle sharing or start an announced 24-hour exit')) : null,
     h('h2', {}, 'Lost your gate?'),
     recover,
     h('p', {}, h('a', { href: '#panic', class: 'danger-link' }, 'Revoke everything'))

@@ -7,6 +7,13 @@ import { testEnv, call, newDevice, enroll } from '../../test-utils/env.js';
 const device = grants => ({ session: false, device: { dba: true, payload: { grants }, location: {} } });
 
 describe('device grants on devicebasedauth.org\'s own API', () => {
+  it('requires the resource bound to a circle-policy grant, including scope alternatives', () => {
+    const auth = device([{ actions: ['dba:circles:read'], resources: ['gate_exact'] }]);
+    expect(canAccess(auth, 'circles:read', 'gate_exact')).toBe(true);
+    expect(canAccess(auth, ['account:read', 'circles:read'], 'gate_exact')).toBe(true);
+    expect(canAccess(auth, 'circles:read', 'gate_other')).toBe(false);
+    expect(canAccess(auth, 'circles:read')).toBe(false);
+  });
   it('allows a plain dba:* grant', () => {
     expect(canAccess(device([{ actions: ['dba:credentials:read'] }]), 'credentials:read')).toBe(true);
   });

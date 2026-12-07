@@ -1,7 +1,8 @@
 # P2PMFA: circle gates, minimum waits and delayed weakening
 
 Owner accepted this dependency work on 2026-12-02 (P2PMFA D9). P2PMFA's design is
-`../P2PMFA/todo/master_plan.md` §8; this plan is DBA B19. **Not implemented.** Do not
+`../P2PMFA/todo/master_plan.md` §8; this plan is DBA B19. **In progress on
+`codex/p2pmfa-circle-waits`; not deployed.** Do not
 advertise family approvals as enforced until the service and real-stack tests pass.
 
 ## Deliverables
@@ -48,3 +49,61 @@ immediate stop-sharing while approval remains; provider outage/no funds; bounded
 A real joined-stack P2PMFA test must show a protected person cannot cancel a wait alone and
 removing an approver is delayed and announced. Live two-minute alert acceptance remains an
 owner-run staged test. No independent security review is claimed by this plan.
+
+## Decisions and progress (2026-12-02)
+
+- App-verification prerequisite (2026-12-03): immutable frame 1.3 permits one exact-circle
+  aggregate policy GET with a server-enforced monthly read-fee cap up to one cent. All other
+  self-origin destinations/actions stay refused. Real SDK/frame, concurrency, restart and UTC
+  month-boundary tests cover the exception on `codex/p2pmfa-frame-circle-policy`. Not deployed.
+
+- Aggregate-policy prerequisite (2026-12-03): `GET /circles/:id/policy` and the narrow
+  `circles:read` scope expose effective server-time policy, aggregate authority/disclosure
+  counts and pending change timing. Exact-gate device resources, account isolation, private
+  roster exclusion and non-mutating due-policy projection are tested. This branch is
+  `codex/p2pmfa-circle-policy-read`; no account-wide binding or production deployment is claimed.
+
+- C2 is built: optional `min_wait_s` on a gate entry, preserved in all three verifiers,
+  confirmation and sign-in settings. The server records `not_before` when opening a request;
+  approval cannot shorten it, denial can veto while waiting, and a deleted approving gate
+  denies. Shortening the field is recognized as weakening. Shared vectors and unit/browser
+  tests cover the time boundary, cold restart and veto. Full suite and port conformance pass.
+- C3 owner decision: weakening takes effect automatically after an **announced 24-hour
+  wait**. Old-circle approval is not required: an approver must not be able to prevent their
+  own removal indefinitely. Stopping disclosure is immediate. Cancelling a pending weakening
+  preserves stronger protection and can be immediate. This does not let the owner cancel a
+  protected action's wait in order to execute it early.
+- Adding people who can approve an n-of-m request can expand the set of approving coalitions.
+  After activation, give such new approval authority the same announced delay; a new watcher
+  or veto-only helper does not gain approval power merely by joining.
+
+- C1 API checkpoint: target-bound, expiring invitations with hashed tokens and idempotent
+  prepaid creation; consented DBA-account roster, self exclusion and n-of-m veto; immediate
+  independent source/recipient sharing controls. API integration tests cover replay, expiry,
+  cancellation and blocked new approval authority after activation. Circle gates remain local-only;
+  the UI and announced delayed changes are not complete.
+
+- C3 runtime checkpoint: versioned changes, reviewed total quotes, idempotent charges, immediate
+  strengthening, announced 24-hour automatic weakening, cancellation, durable bounded delivery
+  retries and transactional lazy/alarm activation. Policy changes deny outstanding requests,
+  requiring a fresh full wait. Source/recipient disclosure opt-outs remain immediate. The API
+  contract is `spec/circles.md`. Full suite: 1,482 passing, five skipped. UI and broader
+  recovery/service-binding bypass acceptance remain; this is not a production-ready C3 claim.
+
+- C1/C3/C4 UI checkpoint: local dashboard setup, private invitation links, explicit consent,
+  roster/role visibility, immediate disclosure controls, quoted change review, notice inbox and
+  pending-change cancellation. Ten real Worker/browser gate tests pass, including two new circle
+  flows in separate browser accounts and a 390px layout check (no horizontal overflow).
+  Full unit/integration suite: 1,483 passing, five skipped. Circle features remain local-only.
+
+- Recovery/enforcement checkpoint: a real recovery-code-issued dashboard credential retains the
+  circle and pending deadline; ordinary deletion and parallel-circle creation cannot bypass it.
+  Audience-enforced circle-only policies reject old ungated grants and owner-gate alternatives.
+  A locked dashboard still exposes circle visibility, immediate opt-out and announced exits.
+  After an announced deletion, its own sign-in bindings are removed, preserving other factors.
+  Browser clock changes cannot end the server wait. Full suite: 1,487 pass, five skipped;
+  three circle browser flows pass, alongside the earlier eight gate browser cases.
+- Owner decision 2026-12-02: an authenticated DBA dashboard device may start a full announced
+  24-hour circle deletion without fresh sign-in, even after losing other factors. A stolen
+  authenticated device could also announce an exit, but cannot execute it early. The exception
+  does not permit other policy changes or turning disclosure back on without fresh sign-in.

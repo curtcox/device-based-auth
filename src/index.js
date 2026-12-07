@@ -10,6 +10,7 @@ import { clerkLink } from './api/clerk-link.js';
 import { joined } from './api/joined.js';
 import { joinedEvents, joinedEventToken, joinedEventReceipt } from './api/joined-events.js';
 import { JOINED_ROUTES } from './api/joined-routes.js';
+import { GATE_ROUTES } from './api/gate-routes.js';
 import { dryRunPrice } from './api/dry-run.js';
 import { keys } from './api/keys.js';
 import { startEnrollment, describeEnrollment, approveEnrollment, denyEnrollment, pollEnrollment, attestationChallenge, tpmActivation } from './api/enrollments.js';
@@ -20,6 +21,7 @@ import { authorize } from './api/authorize.js';
 import { audiences, audienceUsage, audienceWebhookTest } from './api/audiences.js';
 import { accountSettings } from './api/settings.js';
 import { gates, gateRequests, gateLinks } from './api/gates.js';
+import { CIRCLE_ROUTES, circles, circleReadBudget } from './api/circles.js';
 import { signInGates, dashboardSession, recoveryCodes, sessionReverify } from './api/sign-in-gates.js';
 import { pushSubscriptions, pushPublicKey } from './api/push.js';
 import { emailConfigured } from './services/email.js';
@@ -56,6 +58,7 @@ const V1 = '/api/v1';
 // `idempotent: true` marks routes that honour an Idempotency-Key: a retry with the same key
 // returns what the first request made (src/idempotency.test.js).
 export const API_ROUTES = [
+  ...CIRCLE_ROUTES,
   { method: 'GET', path: '/.well-known/dba-site.json', access: PUBLIC, handler: 'site-discovery' },
   { method: 'GET', path: '/.well-known/dba-sites.json', access: PUBLIC, handler: 'sites-discovery' },
   { method: 'GET', path: '/health', access: PUBLIC, handler: 'health' },
@@ -117,25 +120,7 @@ export const API_ROUTES = [
   { method: 'GET', path: `${V1}/address-lists/:id`, access: 'networks:read', handler: 'address-lists' },
   { method: 'PUT', path: `${V1}/address-lists/:id`, access: 'networks:write', handler: 'address-lists' },
   { method: 'DELETE', path: `${V1}/address-lists/:id`, access: 'networks:write', handler: 'address-lists' },
-  { method: 'GET', path: `${V1}/gates`, access: 'gates:read', handler: 'gates' },
-  { method: 'POST', path: `${V1}/gates`, access: 'gates:write', handler: 'gates' },
-  { method: 'POST', path: `${V1}/gates/:id/activate`, access: 'gates:write', handler: 'gates' },
-  { method: 'POST', path: `${V1}/gates/:id/test`, access: 'gates:write', handler: 'gates' },
-  { method: 'DELETE', path: `${V1}/gates/:id`, access: 'gates:write', handler: 'gates' },
-  { method: 'GET', path: `${V1}/gate-links/:token`, access: PUBLIC, handler: 'gate-links', free: true },
-  { method: 'POST', path: `${V1}/gate-links/:token/answer`, access: PUBLIC, handler: 'gate-links', free: true },
-  { method: 'POST', path: `${V1}/gate-links/:token/callback`, access: PUBLIC, handler: 'gate-links', free: true },
-  { method: 'GET', path: `${V1}/session`, access: SESSION, handler: 'dashboard-session' },
-  { method: 'POST', path: `${V1}/session/confirm`, access: SESSION, handler: 'dashboard-session' },
-  { method: 'POST', path: `${V1}/session/recover`, access: SESSION, handler: 'dashboard-session' },
-  { method: 'POST', path: `${V1}/session/reverify`, access: SESSION, handler: 'session-reverify' },
-  { method: 'POST', path: `${V1}/settings/recovery-codes`, access: SESSION, handler: 'recovery-codes' },
-  { method: 'GET', path: `${V1}/settings/sign-in-gates`, access: 'gates:read', handler: 'sign-in-gates' },
-  { method: 'PUT', path: `${V1}/settings/sign-in-gates`, access: 'gates:write', handler: 'sign-in-gates' },
-  { method: 'GET', path: `${V1}/gate-requests`, access: AUTHENTICATED, handler: 'gate-requests' },
-  { method: 'GET', path: `${V1}/gate-requests/:id`, access: AUTHENTICATED, handler: 'gate-requests' },
-  { method: 'POST', path: `${V1}/gate-requests/:id/answer`, access: AUTHENTICATED, handler: 'gate-requests' },
-  { method: 'POST', path: `${V1}/gate-requests/:id/cancel`, access: AUTHENTICATED, handler: 'gate-requests' },
+  ...GATE_ROUTES,
   { method: 'GET', path: `${V1}/audiences`, access: PUBLIC, handler: 'audiences' },
   { method: 'GET', path: `${V1}/audiences/:name`, access: PUBLIC, handler: 'audiences' },
   { method: 'GET', path: `${V1}/audiences/:name/usage`, access: 'audiences:read', handler: 'audience-usage' },
@@ -262,6 +247,7 @@ async function handle(route, request, env, auth) {
     case 'step-up-decide': return rpc(env.ACCOUNTS, auth.account, 'decide-step-up', { id: route.params.id, approve: url.pathname.endsWith('/approve'), approver_device: auth.device?.payload.sub });
     case 'address-lists': return addressLists(route, request, env, auth);
     case 'gates': return gates(route, request, env, auth);
+    case 'circles': return circles(route, request, env, auth);
     case 'gate-requests': return gateRequests(route, request, env, auth);
     case 'gate-links': return gateLinks(route, request, env);
     case 'sign-in-gates': return signInGates(route, request, env, auth);
@@ -356,7 +342,7 @@ const worker = {
       refuseSensitiveToAgents(route, request);
       if (route.free) assert(!(await brakeActive(env)), 'cost_brake', 'This free endpoint is paused by the cost-safety brake; paid endpoints keep working', 503);
       const auth = route.access === PUBLIC ? null : authenticated.get(request) ?? await authenticate(request, env, { anyAudience: route.access === DEVICE || route.access === AUTHENTICATED, recovery: route.handler === 'renew' });
-      assert(canAccess(auth, route.access), 'insufficient_scope', 'Credential does not allow this operation', 403);
+      assert(canAccess(auth, route.access, route.resource ? route.params[route.resource] : undefined), 'insufficient_scope', 'Credential does not allow this operation', 403);
       // The dashboard's sign-in gate (STATUS B7): an unconfirmed dashboard session can only confirm
       // itself, ask who it is, and revoke.
       assert(!(auth?.dashboard === 'locked' && isDashboardSession(auth) && !UNLOCKED_WHILE_GATED.has(route.handler)), 'sign_in_gate_required', 'Confirm this sign-in first: your dashboard sign-in gate has not approved it yet (POST /api/v1/session/confirm)', 403);
@@ -376,14 +362,14 @@ const worker = {
         }
         return Response.json({ ...data, cost_microdollars: cost }, { headers: { ...CORS, 'X-DBA-Cost-Microdollars': String(cost), 'X-Cost-Microdollars': String(cost), ...(balance === undefined ? {} : { 'X-DBA-Balance-Microdollars': String(balance), 'X-Balance-Microdollars': String(balance) }) } });
       }
-      if (meteredRead(request, auth) && !route.billable && !['joined', 'app-budget-check'].includes(route.handler)) ({ charged: cost, balance_microdollars: balance } = await rpc(env.ACCOUNTS, auth.account, 'charge', { kind: 'read', amount: price('read'), aggregate: true }));
+      if (meteredRead(request, auth) && !route.billable && !['joined', 'app-budget-check'].includes(route.handler)) ({ charged: cost, balance_microdollars: balance } = await rpc(env.ACCOUNTS, auth.account, 'charge', { kind: 'read', amount: price('read'), aggregate: true, ...(route.resource && route.handler === 'circles' ? { circle_read_budget: circleReadBudget(auth, route.params.id) } : {}) }));
       const data = await withAgent(request, () => handle(route, request, env, auth));
       if (data instanceof Response) return data;
       const total = cost + (data?.cost_microdollars ?? 0);
       const { balance_microdollars: reported, ...rest } = data ?? {};
       balance = reported ?? balance;
       const shown = balance !== undefined && seesBalance(auth);
-      return Response.json({ ...rest, ...(shown ? { balance_microdollars: balance } : {}), cost_microdollars: total }, { headers: { ...CORS, 'X-DBA-Cost-Microdollars': String(total), 'X-Cost-Microdollars': String(total), ...(shown ? { 'X-DBA-Balance-Microdollars': String(balance), 'X-Balance-Microdollars': String(balance) } : {}) } });
+      return Response.json({ ...rest, ...(shown ? { balance_microdollars: balance } : {}), cost_microdollars: total }, { headers: { ...CORS, ...(route.noStore ? { 'Cache-Control': 'no-store' } : {}), 'X-DBA-Cost-Microdollars': String(total), 'X-Cost-Microdollars': String(total), ...(shown ? { 'X-DBA-Balance-Microdollars': String(balance), 'X-Balance-Microdollars': String(balance) } : {}) } });
     } catch (error) {
       const response = errorResponse(error);
       for (const [k, v] of Object.entries(CORS)) response.headers.set(k, v);

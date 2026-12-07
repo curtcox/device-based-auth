@@ -33,14 +33,14 @@ export async function run(ctx) {
 </code></pre></section>
 </div>
 <h2>What you should see</h2><p>From the last CI run on the local stack (ids and secrets replaced by placeholders):</p><ol class="docs-transcript">
-<li><code>GET /api/v1/quote</code> → 200 <a href="/docs/api/discovery.html#get_api_v1_quote" data-ref="dba:op/get_api_v1_quote">reference</a></li>
-<li><code>GET /api/v1/quote</code> → 200 <a href="/docs/api/discovery.html#get_api_v1_quote" data-ref="dba:op/get_api_v1_quote">reference</a></li>
-<li><code>GET /api/v1/quote</code> → 200 <a href="/docs/api/discovery.html#get_api_v1_quote" data-ref="dba:op/get_api_v1_quote">reference</a></li>
-<li><code>GET /api/v1/quote</code> → 200 <a href="/docs/api/discovery.html#get_api_v1_quote" data-ref="dba:op/get_api_v1_quote">reference</a></li>
-<li><code>GET /api/v1/quote</code> → 200 <a href="/docs/api/discovery.html#get_api_v1_quote" data-ref="dba:op/get_api_v1_quote">reference</a></li>
+<li><code>GET /api/v1/quote</code> → 200 <a href="/docs/api/discovery-2.html#get_api_v1_quote" data-ref="dba:op/get_api_v1_quote">reference</a></li>
+<li><code>GET /api/v1/quote</code> → 200 <a href="/docs/api/discovery-2.html#get_api_v1_quote" data-ref="dba:op/get_api_v1_quote">reference</a></li>
+<li><code>GET /api/v1/quote</code> → 200 <a href="/docs/api/discovery-2.html#get_api_v1_quote" data-ref="dba:op/get_api_v1_quote">reference</a></li>
+<li><code>GET /api/v1/quote</code> → 200 <a href="/docs/api/discovery-2.html#get_api_v1_quote" data-ref="dba:op/get_api_v1_quote">reference</a></li>
+<li><code>GET /api/v1/quote</code> → 200 <a href="/docs/api/discovery-2.html#get_api_v1_quote" data-ref="dba:op/get_api_v1_quote">reference</a></li>
 </ol>
 <pre class="docs-output"><code>[table] [{&quot;op&quot;:&quot;read&quot;,&quot;microdollars&quot;:9,&quot;per_1000_calls&quot;:&quot;$0.009&quot;},{&quot;op&quot;:&quot;issue&quot;,&quot;microdollars&quot;:89,&quot;per_1000_calls&quot;:&quot;$0.089&quot;},{&quot;op&quot;:&quot;renew&quot;,&quot;microdollars&quot;:25,&quot;per_1000_calls&quot;:&quot;$0.025&quot;},{&quot;op&quot;:&quot;token&quot;,&quot;microdollars&quot;:9,&quot;per_1000_calls&quot;:&quot;$0.009&quot;},{&quot;op&quot;:&quot;gate&quot;,&quot;microdollars&quot;:22,&quot;per_1000_calls&quot;:&quot;$0.022&quot;}]</code></pre>
-<h2>Uses</h2><ul><li><a href="/docs/api/discovery.html#get_api_v1_quote" data-ref="dba:op/get_api_v1_quote">GET /api/v1/quote</a> — Price of an operation (op = issue, renew, decision, read, token, login, audience, gate, gate_webhook, gate_vendor, confirm, notice, address_list, address_list_day, trust_change, link_token, workload_exchange; the last three are D37 family prices).</li><li><a href="/docs/concepts/microdollars.html" data-ref="dba:concept/microdollars">Micro-dollars (µ$) and dry runs</a> — Every price and balance is an integer number of micro-dollars, and any billable call can be priced first with ?dry_run=1.</li></ul>
+<h2>Uses</h2><ul><li><a href="/docs/api/discovery-2.html#get_api_v1_quote" data-ref="dba:op/get_api_v1_quote">GET /api/v1/quote</a> — Price of an operation (op = issue, renew, decision, read, token, login, audience, gate, gate_webhook, gate_vendor, confirm, notice, address_list, address_list_day, trust_change, link_token, workload_exchange; the last three are D37 family prices).</li><li><a href="/docs/concepts/microdollars.html" data-ref="dba:concept/microdollars">Micro-dollars (µ$) and dry runs</a> — Every price and balance is an integer number of micro-dollars, and any billable call can be priced first with ?dry_run=1.</li></ul>
 <h2>Examples using this</h2><p class="muted">None yet.</p>
 </main>
 <footer class="site-footer"><div class="bar"><span>devicebasedauth.org</span><a href="/docs/">Docs</a><a href="/tools/">Developer tools</a><a href="/pricing.html">Pricing</a><a href="/app.html">Dashboard</a><a href="/openapi.json">OpenAPI</a><a href="/llms.txt">llms.txt</a><a href="/terms.html">Terms</a><a href="/privacy.html">Privacy</a><a href="/sitemap.html">Site map</a><a href="https://github.com/curtcox/device-based-auth">Source</a></div></footer>

@@ -19,6 +19,7 @@ export async function gates(route, request, env, auth) {
   if (request.method === 'DELETE') return rpc(env.ACCOUNTS, auth.account, 'delete-gate', { id: route.params.id });
   if (route.params.id) return rpc(env.ACCOUNTS, auth.account, 'activate-gate', { id: route.params.id, body: await readJson(request, 16384), account: auth.account });
   const input = cleanGateInput(await readJson(request, 8192), env);
+  if (input.kind === 'circle') assert(canAccess(auth, SESSION), 'session_required', 'Circle setup belongs to the signed-in person', 403);
   if (input.kind === 'group') await checkRoster(env, input);
   return rpc(env.ACCOUNTS, auth.account, 'create-gate', { input, account: auth.account });
 }

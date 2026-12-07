@@ -1,6 +1,7 @@
 import { SUMMARIES } from './openapi-summaries.js';
 import { linkSummary, directorySummary, SECRET_SCANNING_SUMMARY, SIGSTORE_VERIFY_SUMMARY, entraMfaSummary, workspaceAddonSummary, docsFeedbackSummary, GATEWAY_SUMMARY } from './openapi-link-summaries.js';
 import { brokerSummary } from './openapi-broker-summaries.js';
+import { serviceCircle, serviceCircleStatusBody, serviceCircleSummary } from './openapi-circles.js';
 import { PUBLIC, SESSION, DEVICE, AUTHENTICATED } from '../auth/scopes.js';
 
 const money = { type: 'integer', minimum: 0, description: 'Integer micro-dollars (1 USD = 1,000,000).' };
@@ -21,7 +22,7 @@ const BODIES = {
   renew: { type: 'object', properties: { new_key_proof: { ...jws, description: 'Optional, for rotation: JWS typ dba-rotate+jwt over {cid, iat}, signed by the new key, its jwk in the header.' } } },
   certificate: { type: 'object', properties: { lifetime_seconds: { type: 'integer', minimum: 300, maximum: 86400 } } },
   token: { type: 'object', required: ['audience'], properties: { audience: { type: 'string' } } },
-  authorize: { type: 'object', required: ['credential', 'audience', 'action'], properties: { credential: jws, proof: { ...jws, description: 'The DPoP proof the device sent you (required for device credentials).' }, request: { type: 'object', properties: { method: { type: 'string' }, url: { type: 'string' } } }, audience: { type: 'string' }, action: { type: 'string' }, resource: { type: 'string' }, context: { type: 'object', properties: { network: { type: 'object', properties: { country: { type: 'string' }, region: { type: 'string' }, lat: { type: 'number' }, lon: { type: 'number' }, ip: { type: 'string' } } } } } } },
+  authorize: { type: 'object', required: ['credential', 'audience', 'action'], properties: { service_circle: serviceCircle, credential: jws, proof: { ...jws, description: 'The DPoP proof the device sent you (required for device credentials).' }, request: { type: 'object', properties: { method: { type: 'string' }, url: { type: 'string' } } }, audience: { type: 'string' }, action: { type: 'string' }, resource: { type: 'string' }, context: { type: 'object', properties: { network: { type: 'object', properties: { country: { type: 'string' }, region: { type: 'string' }, lat: { type: 'number' }, lon: { type: 'number' }, ip: { type: 'string' } } } } } } },
   inspect: { type: 'object', required: ['credential'], properties: { credential: jws, audience: { type: 'string' }, check: { type: 'object', properties: { action: { type: 'string' }, resource: { type: 'string' }, now: { type: 'integer' }, location: { type: 'object' }, online: { type: 'boolean' } } } } },
   'revoke-all': { type: 'object', required: ['confirm'], properties: { confirm: { const: 'revoke-all' }, audience: { type: 'string' }, reason: { type: 'string' } } },
   'account-settings': { type: 'object', properties: { max_issues_per_day: { type: 'integer', minimum: 1, maximum: 100000 }, max_renewals_per_credential_per_month: { type: ['integer', 'null'], minimum: 1, maximum: 100000 }, security_email: { type: 'string', enum: ['off', 'sensitive', 'all'] }, require_zdr: { type: 'boolean', description: 'When true, refuses Claude Linked billing so Claude calls stay in your own Anthropic organization via a workload link.' } } },
@@ -59,6 +60,8 @@ const SUCCESS = { description: 'Success. Every JSON response includes cost_micro
 const BROKER_HANDLERS = new Set(['broker', 'claude-linked-billing', 'broker-realtime', 'openai-audio', 'broker-batches', 'openai-vector-stores', 'claude-files', 'broker-usage', 'broker-azure-usage', 'broker-follow-up', 'broker-session-create', 'broker-session-read', 'openai-moderation', 'openai-webhooks']);
 
 function routeSummary(route) {
+  const service = serviceCircleSummary(route); if (service) return service;
+  if (route.handler === 'circles' && route.resource === 'id') return 'Local-only aggregate circle policy (B19). Scope circles:read; device resources name gate ids. Returns the authenticated account, server checked_at, effective gate state/version/quorum/wait, aggregate authority/disclosure counts and pending change/notice timing. No roster, invitation, approval or edit powers. No-store snapshot, not authorization; missing referenced state fails closed. See spec/circles.md.';
   if (route.handler === 'links') return linkSummary(route);
   if (['google-directory', 'entra-directory', 'github-directory'].includes(route.handler)) return directorySummary(route);
   if (BROKER_HANDLERS.has(route.handler)) return brokerSummary(route);
@@ -92,7 +95,8 @@ export function openapi(routes) {
     if (route.access !== PUBLIC && !SECURITY[route.access]) operation.description = `Requires scope \`${route.access}\` (API key), a signed-in session, or a device credential with \`dba:${route.access}\`.`;
     // Shared parameters are references, like the responses: one copy keeps the file small.
     if (route.idempotent) operation.parameters.push({ $ref: '#/components/parameters/IdempotencyKey' });
-    if (BODIES[route.handler] && route.method !== 'GET' && route.method !== 'DELETE') operation.requestBody = { required: true, content: { 'application/json': { schema: BODIES[route.handler] } } };
+    const body = route.path === '/api/v1/service-circles/status' ? serviceCircleStatusBody : route.path === '/api/v1/service-circles/bind' ? BODIES.authorize : BODIES[route.handler];
+    if (body && route.method !== 'GET' && route.method !== 'DELETE') operation.requestBody = { required: true, content: { 'application/json': { schema: body } } };
     if (route.billable) {
       operation.parameters.push({ $ref: '#/components/parameters/DryRun' });
       operation['x-billable'] = route.billable;

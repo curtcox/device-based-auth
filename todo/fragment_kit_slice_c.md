@@ -40,9 +40,8 @@ the method/URL/body digest is kept by the frame in the embedder's slot, not by D
 `/authorize` never sees bodies; a resume that differs is refused in the frame); `pending.missing` is
 null and `gate_status` carries the text; a resume before approval answers `pending` again. An
 approval must still be used within five minutes (`APPROVED_TTL_MS`), so embedders resume as soon as
-`gate_status` says `allowed`; entries still last at most a day (FK3). Release 1.3 (B19) stays on
-`codex/p2pmfa-frame-circle-policy`: merging it will conflict in `main.js` `RELEASE`,
-`release.json` and `integrity.json`, and a 1.5 then carries both. `frontend/llms-full.txt` has 11
+`gate_status` says `allowed`; entries still last at most a day (FK3). Release 1.3 (B19) is now
+merged into local `main` beside 1.4, and release 1.5 (`frontend/frame/v1.5/`) carries both. `frontend/llms-full.txt` has 11
 bytes left under its limit. Browser tests: 5 of 6 `frame.spec.js` tests pass on v1.4 in Chromium
 148; the sixth (nested opaque iframe) fails the same way on v1. The durable flow is covered by
 Node tests (`packages/browser-sdk/frame/durable.test.js`), not yet in a browser.
@@ -53,6 +52,9 @@ Merge and deploy the circle work already planned in `p2pmfa_circle.md` (C1–C4)
 1.3 capped `dba:circles:read` policy read (`codex/p2pmfa-frame-circle-policy`). The kit quotes
 a gated action's quorum and minimum wait from that read before the user's click.
 No new scope here; this row only records the kit's dependency.
+
+**Status (2026-12-06): merged locally, not deployed.** The B19 stack (`codex/p2pmfa-binding-review`)
+is merged into local `main`; frame 1.3 is kept as released and 1.5 adds it to 1.4. Deploy remains.
 
 ### FK3 (kit ask D-3): `webhook` gates for long waits, bound to the request
 

@@ -1,0 +1,217 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Discovery, keys and status (2 of 2) — API reference — devicebasedauth.org</title>
+<meta name="description" content="Public discovery documents, issuer keys, status lists, configuration and quotes.">
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="/css/site.css">
+<link rel="stylesheet" href="/docs-kit/kit.css">
+<script type="module" src="/js/docs.js"></script>
+</head>
+<body>
+<a class="skip-link" href="#main">Skip to content</a>
+<header class="site-header"><div class="bar"><a class="brand" href="/"><img src="/favicon.svg" alt="" width="26" height="26">devicebasedauth.org</a><nav class="site-nav" aria-label="Site"><a href="/docs/" aria-current="page">Docs</a><a href="/tools/">Tools</a><a href="/pricing.html">Pricing</a><a class="button small" href="/app.html">Dashboard</a></nav></div></header>
+<main id="main" class="docs-kit docs-reference" data-path="/docs/api/discovery-2.html">
+<p class="docs-crumbs"><a href="/docs/">Docs</a> › <a href="/docs/api/">API reference</a> · <a href="/docs/concepts/">Concepts</a> · <a href="/docs/examples/">Examples</a></p>
+<h1>Discovery, keys and status (2 of 2)</h1>
+<p class="lead">Public discovery documents, issuer keys, status lists, configuration and quotes.</p>
+<p>Parts: <a href="discovery.html">1</a> <strong>2</strong></p>
+<nav class="docs-toc" aria-label="Operations"><ul><li><a href="#get_status_v1_addresses_id"><code>GET /status/v1/addresses/{id}</code></a></li><li><a href="#get_api_public_config"><code>GET /api/public/config</code></a></li><li><a href="#get_api_v1_quote"><code>GET /api/v1/quote</code></a></li><li><a href="#get_api_v1_docs_feedback"><code>GET /api/v1/docs/feedback</code></a></li><li><a href="#post_api_v1_docs_feedback"><code>POST /api/v1/docs/feedback</code></a></li><li><a href="#post_api_v1_dpop_nonce"><code>POST /api/v1/dpop-nonce</code></a></li><li><a href="#get_well_known_oauth_authorization_server"><code>GET /.well-known/oauth-authorization-server</code></a></li><li><a href="#get_well_known_oauth_protected_resource"><code>GET /.well-known/oauth-protected-resource</code></a></li><li><a href="#get_well_known_oauth_protected_resource_mcp"><code>GET /.well-known/oauth-protected-resource/mcp</code></a></li><li><a href="#get_entra_mfa_well_known_openid_configuration"><code>GET /entra-mfa/.well-known/openid-configuration</code></a></li><li><a href="#get_entra_mfa_jwks_json"><code>GET /entra-mfa/jwks.json</code></a></li><li><a href="#get_entra_mfa_authorize"><code>GET /entra-mfa/authorize</code></a></li><li><a href="#post_entra_mfa_authorize"><code>POST /entra-mfa/authorize</code></a></li><li><a href="#post_api_v1_entra_mfa_complete"><code>POST /api/v1/entra-mfa/complete</code></a></li><li><a href="#get_workspace_addon_manifest_json"><code>GET /workspace-addon/manifest.json</code></a></li><li><a href="#post_workspace_addon_event"><code>POST /workspace-addon/event</code></a></li><li><a href="#get_well_known_oauth_protected_resource_mcp_all"><code>GET /.well-known/oauth-protected-resource/mcp/all</code></a></li><li><a href="#post_api_v1_ssf_provider"><code>POST /api/v1/ssf/{provider}</code></a></li></ul></nav>
+<section class="docs-op" id="get_status_v1_addresses_id" data-op="dba:op/get_status_v1_addresses_id">
+<h2><span class="docs-method docs-method-get">GET</span> <code>/status/v1/addresses/{id}</code></h2>
+<p>A published named address list: a signed dba-addresses+jwt { iss, sub (this URI), id, ver, iat, exp, cidrs } (or a tombstone with deleted: true, which matches nothing). Verifiers cache it at most 60 s and never accept a lower ver than one seen.</p>
+<dl class="docs-facts"><dt>Access</dt><dd>Public: no sign-in.</dd><dt>Price</dt><dd>Free</dd><dt>ID</dt><dd><code>get_status_v1_addresses_id</code></dd></dl>
+<h3>Parameters</h3><table><thead><tr><th>Name</th><th>In</th><th>Required</th><th>Description</th></tr></thead><tbody>
+<tr><td><code>id</code></td><td>path</td><td>yes</td><td>string</td></tr>
+</tbody></table>
+<h3>Errors</h3>
+<p>HTTP default, each with a JSON body <code>{ error, code }</code>.</p>
+<h3>Examples using this</h3>
+<p class="muted">None yet.</p>
+<p><a class="button secondary small" href="/tools/explorer.html#GET/status/v1/addresses/{id}">Try it</a></p>
+</section>
+<section class="docs-op" id="get_api_public_config" data-op="dba:op/get_api_public_config">
+<h2><span class="docs-method docs-method-get">GET</span> <code>/api/public/config</code></h2>
+<p>Public configuration and prices.</p>
+<dl class="docs-facts"><dt>Access</dt><dd>Public: no sign-in.</dd><dt>Price</dt><dd>Free</dd><dt>ID</dt><dd><code>get_api_public_config</code></dd></dl>
+<h3>Errors</h3>
+<p>HTTP default, each with a JSON body <code>{ error, code }</code>.</p>
+<h3>Examples using this</h3>
+<ul><li><a href="/docs/examples/site-config.html" data-ref="dba:example/site-config">What a site or client reads before it starts</a> — The public reads a site, SDK or agent makes before any account is involved: health and the deployed version, the public configuration (issuer, audience, status origin) and the site description with its MCP and OpenAPI addresses. All free.</li></ul>
+<p><a class="button secondary small" href="/tools/explorer.html#GET/api/public/config">Try it</a></p>
+</section>
+<section class="docs-op" id="get_api_v1_quote" data-op="dba:op/get_api_v1_quote">
+<h2><span class="docs-method docs-method-get">GET</span> <code>/api/v1/quote</code></h2>
+<p>Price of an operation (op = issue, renew, decision, read, token, login, audience, gate, gate_webhook, gate_vendor, confirm, notice, address_list, address_list_day, trust_change, link_token, workload_exchange; the last three are D37 family prices).</p>
+<dl class="docs-facts"><dt>Access</dt><dd>Public: no sign-in.</dd><dt>Price</dt><dd>Free</dd><dt>ID</dt><dd><code>get_api_v1_quote</code></dd></dl>
+<h3>Parameters</h3><table><thead><tr><th>Name</th><th>In</th><th>Required</th><th>Description</th></tr></thead><tbody>
+<tr><td><code>op</code></td><td>query</td><td>yes</td><td>string</td></tr>
+</tbody></table>
+<h3>Errors</h3>
+<p>HTTP default, each with a JSON body <code>{ error, code }</code>.</p>
+<h3>Examples using this</h3>
+<ul><li><a href="/docs/examples/balance.html" data-ref="dba:example/balance">Read your balance and what it pays for</a> — Read the account&#39;s prepaid balance and this month&#39;s spend with a device that holds dba:account:read, then work out how many reads and credential issues the balance covers.</li><li><a href="/docs/examples/quote-and-token.html" data-ref="dba:example/quote-and-token">Price a call first, then make it</a> — Quote an operation with the public quote endpoint, then exchange the credential for a 10-minute access token: the runner prices it with ?dry_run=1 and waits for your confirmation.</li><li><a href="/docs/examples/quote-table.html" data-ref="dba:example/quote-table">Price operations before you call them</a> — Ask the public quote endpoint for several operations and show the prices in micro-dollars and per thousand calls. Every billable route also takes ?dry_run=1, which the runner uses before each charge.</li></ul>
+<p><a class="button secondary small" href="/tools/explorer.html#GET/api/v1/quote">Try it</a></p>
+</section>
+<section class="docs-op" id="get_api_v1_docs_feedback" data-op="dba:op/get_api_v1_docs_feedback">
+<h2><span class="docs-method docs-method-get">GET</span> <code>/api/v1/docs/feedback</code></h2>
+<p>Docs problem reports, newest first, 100 a page (?cursor= the next_cursor). Operator account only.</p>
+<dl class="docs-facts"><dt>Access</dt><dd>Dashboard session or the dashboard device only; API keys are refused.</dd><dt>Price</dt><dd>Free</dd><dt>ID</dt><dd><code>get_api_v1_docs_feedback</code></dd></dl>
+<h3>Errors</h3>
+<p>HTTP 401, default, each with a JSON body <code>{ error, code }</code>.</p>
+<h3>Examples using this</h3>
+<p class="muted">None yet.</p>
+<p><a class="button secondary small" href="/tools/explorer.html#GET/api/v1/docs/feedback">Try it</a></p>
+</section>
+<section class="docs-op" id="post_api_v1_docs_feedback" data-op="dba:op/post_api_v1_docs_feedback">
+<h2><span class="docs-method docs-method-post">POST</span> <code>/api/v1/docs/feedback</code></h2>
+<p>An opt-in docs problem report from the example runner: { example (an example id), step?, error_code?, kit?, note? (at most 500 characters) }, nothing else. Free; at most 5 a day from one address and 200 a day in all; kept 90 days; no address is stored.</p>
+<dl class="docs-facts"><dt>Access</dt><dd>Public: no sign-in.</dd><dt>Price</dt><dd>Free</dd><dt>ID</dt><dd><code>post_api_v1_docs_feedback</code></dd></dl>
+<h3>Errors</h3>
+<p>HTTP default, each with a JSON body <code>{ error, code }</code>.</p>
+<h3>Examples using this</h3>
+<p class="muted">None yet.</p>
+<p><a class="button secondary small" href="/tools/explorer.html#POST/api/v1/docs/feedback">Try it</a></p>
+</section>
+<section class="docs-op" id="post_api_v1_dpop_nonce" data-op="dba:op/post_api_v1_dpop_nonce">
+<h2><span class="docs-method docs-method-post">POST</span> <code>/api/v1/dpop-nonce</code></h2>
+<p>The DPoP nonce of the presented credential&#39;s account, for clients that cannot send a request twice (dba curl, dba headers). Free. An account object that started less than a minute ago asks every proof for its nonce (401 use_dpop_nonce, with the nonce in the DPoP-Nonce header and dpop_nonce); this answers the same nonce either way.</p>
+<dl class="docs-facts"><dt>Access</dt><dd>A device credential with a DPoP proof.</dd><dt>Price</dt><dd>Free</dd><dt>ID</dt><dd><code>post_api_v1_dpop_nonce</code></dd></dl>
+<h3>Errors</h3>
+<p>HTTP 401, default, each with a JSON body <code>{ error, code }</code>.</p>
+<h3>Examples using this</h3>
+<p class="muted">None yet.</p>
+<p><a class="button secondary small" href="/tools/explorer.html#POST/api/v1/dpop-nonce">Try it</a></p>
+</section>
+<section class="docs-op" id="get_well_known_oauth_authorization_server" data-op="dba:op/get_well_known_oauth_authorization_server">
+<h2><span class="docs-method docs-method-get">GET</span> <code>/.well-known/oauth-authorization-server</code></h2>
+<p>OpenID Connect discovery document; also OAuth authorization-server metadata (RFC 8414) for MCP clients.</p>
+<dl class="docs-facts"><dt>Access</dt><dd>Public: no sign-in.</dd><dt>Price</dt><dd>Free</dd><dt>ID</dt><dd><code>get_well_known_oauth_authorization_server</code></dd></dl>
+<h3>Errors</h3>
+<p>HTTP default, each with a JSON body <code>{ error, code }</code>.</p>
+<h3>Examples using this</h3>
+<ul><li><a href="/docs/examples/connect-ai-client.html" data-ref="dba:example/connect-ai-client">Connect an AI client: OAuth discovery and registration</a> — Follow the steps an AI client takes before its user sees a consent screen: the MCP server&#39;s protected resource metadata, the authorization server&#39;s metadata, dynamic client registration, and what the consent page will show about the client. All free; nothing is stored.</li></ul>
+<p><a class="button secondary small" href="/tools/explorer.html#GET/.well-known/oauth-authorization-server">Try it</a></p>
+</section>
+<section class="docs-op" id="get_well_known_oauth_protected_resource" data-op="dba:op/get_well_known_oauth_protected_resource">
+<h2><span class="docs-method docs-method-get">GET</span> <code>/.well-known/oauth-protected-resource</code></h2>
+<p>OAuth protected-resource metadata (RFC 9728) for the MCP server at /mcp.</p>
+<dl class="docs-facts"><dt>Access</dt><dd>Public: no sign-in.</dd><dt>Price</dt><dd>Free</dd><dt>ID</dt><dd><code>get_well_known_oauth_protected_resource</code></dd></dl>
+<h3>Errors</h3>
+<p>HTTP default, each with a JSON body <code>{ error, code }</code>.</p>
+<h3>Examples using this</h3>
+<p class="muted">None yet.</p>
+<p><a class="button secondary small" href="/tools/explorer.html#GET/.well-known/oauth-protected-resource">Try it</a></p>
+</section>
+<section class="docs-op" id="get_well_known_oauth_protected_resource_mcp" data-op="dba:op/get_well_known_oauth_protected_resource_mcp">
+<h2><span class="docs-method docs-method-get">GET</span> <code>/.well-known/oauth-protected-resource/mcp</code></h2>
+<p>OAuth protected-resource metadata (RFC 9728) for the MCP server at /mcp.</p>
+<dl class="docs-facts"><dt>Access</dt><dd>Public: no sign-in.</dd><dt>Price</dt><dd>Free</dd><dt>ID</dt><dd><code>get_well_known_oauth_protected_resource_mcp</code></dd></dl>
+<h3>Errors</h3>
+<p>HTTP default, each with a JSON body <code>{ error, code }</code>.</p>
+<h3>Examples using this</h3>
+<ul><li><a href="/docs/examples/connect-ai-client.html" data-ref="dba:example/connect-ai-client">Connect an AI client: OAuth discovery and registration</a> — Follow the steps an AI client takes before its user sees a consent screen: the MCP server&#39;s protected resource metadata, the authorization server&#39;s metadata, dynamic client registration, and what the consent page will show about the client. All free; nothing is stored.</li></ul>
+<p><a class="button secondary small" href="/tools/explorer.html#GET/.well-known/oauth-protected-resource/mcp">Try it</a></p>
+</section>
+<section class="docs-op" id="get_entra_mfa_well_known_openid_configuration" data-op="dba:op/get_entra_mfa_well_known_openid_configuration">
+<h2><span class="docs-method docs-method-get">GET</span> <code>/entra-mfa/.well-known/openid-configuration</code></h2>
+<p>OIDC discovery document for DBA&#39;s dedicated Microsoft Entra External MFA issuer (/entra-mfa, MS12 §12.4, flag entra_external_mfa). Free.</p>
+<dl class="docs-facts"><dt>Access</dt><dd>Public: no sign-in.</dd><dt>Price</dt><dd>Free</dd><dt>ID</dt><dd><code>get_entra_mfa_well_known_openid_configuration</code></dd></dl>
+<h3>Errors</h3>
+<p>HTTP default, each with a JSON body <code>{ error, code }</code>.</p>
+<h3>Examples using this</h3>
+<p class="muted">None yet.</p>
+<p><a class="button secondary small" href="/tools/explorer.html#GET/entra-mfa/.well-known/openid-configuration">Try it</a></p>
+</section>
+<section class="docs-op" id="get_entra_mfa_jwks_json" data-op="dba:op/get_entra_mfa_jwks_json">
+<h2><span class="docs-method docs-method-get">GET</span> <code>/entra-mfa/jwks.json</code></h2>
+<p>RS256 JWKS with X.509 x5c certificates for DBA&#39;s dedicated Microsoft Entra External MFA issuer (/entra-mfa, MS12 §12.4, flag entra_external_mfa). Separate from DBA&#39;s main and workload issuer keys. Free.</p>
+<dl class="docs-facts"><dt>Access</dt><dd>Public: no sign-in.</dd><dt>Price</dt><dd>Free</dd><dt>ID</dt><dd><code>get_entra_mfa_jwks_json</code></dd></dl>
+<h3>Errors</h3>
+<p>HTTP default, each with a JSON body <code>{ error, code }</code>.</p>
+<h3>Examples using this</h3>
+<p class="muted">None yet.</p>
+<p><a class="button secondary small" href="/tools/explorer.html#GET/entra-mfa/jwks.json">Try it</a></p>
+</section>
+<section class="docs-op" id="get_entra_mfa_authorize" data-op="dba:op/get_entra_mfa_authorize">
+<h2><span class="docs-method docs-method-get">GET</span> <code>/entra-mfa/authorize</code></h2>
+<p>Microsoft Entra External MFA authorization endpoint (OIDC implicit + form_post, MS12 §12.4, flag entra_external_mfa): verifies Entra&#39;s signed id_token_hint against the tenant JWKS, resolves the linked DBA account for microsoft|&lt;tid&gt;|&lt;oid&gt; (never creates an account), and returns a short-lived emfa_ challenge ticket. Free.</p>
+<dl class="docs-facts"><dt>Access</dt><dd>Public: no sign-in.</dd><dt>Price</dt><dd>Free</dd><dt>ID</dt><dd><code>get_entra_mfa_authorize</code></dd></dl>
+<h3>Errors</h3>
+<p>HTTP default, each with a JSON body <code>{ error, code }</code>.</p>
+<h3>Examples using this</h3>
+<p class="muted">None yet.</p>
+<p><a class="button secondary small" href="/tools/explorer.html#GET/entra-mfa/authorize">Try it</a></p>
+</section>
+<section class="docs-op" id="post_entra_mfa_authorize" data-op="dba:op/post_entra_mfa_authorize">
+<h2><span class="docs-method docs-method-post">POST</span> <code>/entra-mfa/authorize</code></h2>
+<p>Microsoft Entra External MFA authorization endpoint (OIDC implicit + form_post, MS12 §12.4, flag entra_external_mfa): verifies Entra&#39;s signed id_token_hint against the tenant JWKS, resolves the linked DBA account for microsoft|&lt;tid&gt;|&lt;oid&gt; (never creates an account), and returns a short-lived emfa_ challenge ticket. Free.</p>
+<dl class="docs-facts"><dt>Access</dt><dd>Public: no sign-in.</dd><dt>Price</dt><dd>Free</dd><dt>ID</dt><dd><code>post_entra_mfa_authorize</code></dd></dl>
+<h3>Errors</h3>
+<p>HTTP default, each with a JSON body <code>{ error, code }</code>.</p>
+<h3>Examples using this</h3>
+<p class="muted">None yet.</p>
+<p><a class="button secondary small" href="/tools/explorer.html#POST/entra-mfa/authorize">Try it</a></p>
+</section>
+<section class="docs-op" id="post_api_v1_entra_mfa_complete" data-op="dba:op/post_api_v1_entra_mfa_complete">
+<h2><span class="docs-method docs-method-post">POST</span> <code>/api/v1/entra-mfa/complete</code></h2>
+<p>Complete a Microsoft Entra External MFA challenge (MS12 §12.4, flag entra_external_mfa) with an enrolled DBA device holding dba:approvals:answer (or a recently verified DBA session): mints an RS256 id_token (with x5c, amr [&quot;hwk&quot;]|[&quot;pop&quot;], acr &quot;possessionorinherence&quot;) and auto-submitting form_post HTML back to Entra. Charges login; agent browsers are refused.</p>
+<dl class="docs-facts"><dt>Access</dt><dd>Any sign-in: session, API key or device credential.</dd><dt>Price</dt><dd><a href="/docs/api/prices.html#login">15 µ$</a> (<code>login</code>); <code>?dry_run=1</code> quotes it free</dd><dt>ID</dt><dd><code>post_api_v1_entra_mfa_complete</code></dd></dl>
+<h3>Parameters</h3><table><thead><tr><th>Name</th><th>In</th><th>Required</th><th>Description</th></tr></thead><tbody>
+<tr><td><code>dry_run</code></td><td>query</td><td>no</td><td>1: only quote the price (the operation&#39;s x-billable op) and, for callers with account:read, the balance and whether it suffices. Nothing else happens.</td></tr>
+</tbody></table>
+<h3>Errors</h3>
+<p>HTTP 401, 402, default, each with a JSON body <code>{ error, code }</code>.</p>
+<h3>Examples using this</h3>
+<p class="muted">None yet.</p>
+<p><a class="button secondary small" href="/tools/explorer.html#POST/api/v1/entra-mfa/complete">Try it</a></p>
+</section>
+<section class="docs-op" id="get_workspace_addon_manifest_json" data-op="dba:op/get_workspace_addon_manifest_json">
+<h2><span class="docs-method docs-method-get">GET</span> <code>/workspace-addon/manifest.json</code></h2>
+<p>Google Workspace HTTP-runtime add-on deployment manifest (GO8/GO9 §12.1–§12.2, flag google_workspace_addon): Gmail, Calendar, Drive, Docs, Sheets, Slides, Chat, link previews for hashbin.org and cronly.org, and Workspace Studio workflow actions/triggers. Free.</p>
+<dl class="docs-facts"><dt>Access</dt><dd>Public: no sign-in.</dd><dt>Price</dt><dd>Free</dd><dt>ID</dt><dd><code>get_workspace_addon_manifest_json</code></dd></dl>
+<h3>Errors</h3>
+<p>HTTP default, each with a JSON body <code>{ error, code }</code>.</p>
+<h3>Examples using this</h3>
+<p class="muted">None yet.</p>
+<p><a class="button secondary small" href="/tools/explorer.html#GET/workspace-addon/manifest.json">Try it</a></p>
+</section>
+<section class="docs-op" id="post_workspace_addon_event" data-op="dba:op/post_workspace_addon_event">
+<h2><span class="docs-method docs-method-post">POST</span> <code>/workspace-addon/event</code></h2>
+<p>Google Workspace HTTP-runtime add-on callback (GO8/GO9 §12.1–§12.2, flag google_workspace_addon): verifies Google-signed system and user ID tokens against Google JWKS, maps google|accounts.google.com|&lt;sub&gt; to an existing linked DBA account (never creates an account), and returns Card v2 (Gmail, Calendar, Drive/Docs/Sheets/Slides, link previews, or link-account prompt) or Workspace Studio workflowAction output variables. Approvals stay on devicebasedauth.org. Free.</p>
+<dl class="docs-facts"><dt>Access</dt><dd>Public: no sign-in.</dd><dt>Price</dt><dd>Free</dd><dt>ID</dt><dd><code>post_workspace_addon_event</code></dd></dl>
+<h3>Errors</h3>
+<p>HTTP default, each with a JSON body <code>{ error, code }</code>.</p>
+<h3>Examples using this</h3>
+<p class="muted">None yet.</p>
+<p><a class="button secondary small" href="/tools/explorer.html#POST/workspace-addon/event">Try it</a></p>
+</section>
+<section class="docs-op" id="get_well_known_oauth_protected_resource_mcp_all" data-op="dba:op/get_well_known_oauth_protected_resource_mcp_all">
+<h2><span class="docs-method docs-method-get">GET</span> <code>/.well-known/oauth-protected-resource/mcp/all</code></h2>
+<p>RFC 9728 protected-resource metadata for /mcp/all.</p>
+<dl class="docs-facts"><dt>Access</dt><dd>Public: no sign-in.</dd><dt>Price</dt><dd>Free</dd><dt>ID</dt><dd><code>get_well_known_oauth_protected_resource_mcp_all</code></dd></dl>
+<h3>Errors</h3>
+<p>HTTP default, each with a JSON body <code>{ error, code }</code>.</p>
+<h3>Examples using this</h3>
+<p class="muted">None yet.</p>
+<p><a class="button secondary small" href="/tools/explorer.html#GET/.well-known/oauth-protected-resource/mcp/all">Try it</a></p>
+</section>
+<section class="docs-op" id="post_api_v1_ssf_provider" data-op="dba:op/post_api_v1_ssf_provider">
+<h2><span class="docs-method docs-method-post">POST</span> <code>/api/v1/ssf/{provider}</code></h2>
+<p>Shared Signals receiver (RFC 8417/8935, application/secevent+jwt; google: RISC). Events about a linked identity expire its memberships or revoke credentials relying on it. 202 once verified; 400 with err otherwise.</p>
+<dl class="docs-facts"><dt>Access</dt><dd>Public: no sign-in.</dd><dt>Price</dt><dd>Free</dd><dt>ID</dt><dd><code>post_api_v1_ssf_provider</code></dd></dl>
+<h3>Parameters</h3><table><thead><tr><th>Name</th><th>In</th><th>Required</th><th>Description</th></tr></thead><tbody>
+<tr><td><code>provider</code></td><td>path</td><td>yes</td><td>string</td></tr>
+</tbody></table>
+<h3>Errors</h3>
+<p>HTTP default, each with a JSON body <code>{ error, code }</code>.</p>
+<h3>Examples using this</h3>
+<p class="muted">None yet.</p>
+<p><a class="button secondary small" href="/tools/explorer.html#POST/api/v1/ssf/{provider}">Try it</a></p>
+</section>
+</main>
+<footer class="site-footer"><div class="bar"><span>devicebasedauth.org</span><a href="/docs/">Docs</a><a href="/tools/">Developer tools</a><a href="/pricing.html">Pricing</a><a href="/app.html">Dashboard</a><a href="/openapi.json">OpenAPI</a><a href="/llms.txt">llms.txt</a><a href="/terms.html">Terms</a><a href="/privacy.html">Privacy</a><a href="/sitemap.html">Site map</a><a href="https://github.com/curtcox/device-based-auth">Source</a></div></footer>
+</body>
+</html>

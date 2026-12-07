@@ -144,7 +144,7 @@ export class AccountSignIn {
       assert(cred && !cred.revoked_at, 'revoked', 'Credential has been revoked', 403);
       assert(cred.app_budget?.exceeded_month !== new Date(now).toISOString().slice(0, 7), 'app_budget_exceeded', 'This app reached its combined monthly budget; confirmation is paused until next month', 403);
       assert(cred.confirm, 'no_confirmation', 'This credential does not need confirmation', 409);
-      const candidate = { gates: cred.confirm.gates.map(e => ({ any: e.any, timeout_s: e.timeout_s ?? 300, on_timeout: e.on_timeout ?? 'deny' })), fail_open: true };
+      const candidate = { gates: cred.confirm.gates.map(e => ({ any: e.any, timeout_s: e.timeout_s ?? 300, on_timeout: e.on_timeout ?? 'deny', ...(e.min_wait_s ? { min_wait_s: e.min_wait_s } : {}) })), fail_open: true };
       const subject = { purpose: 'confirm', action: 'confirm', audience: 'devicebasedauth.org', cid, requester: cid, signature: gateSignature(candidate) };
       let req = await findRequest(tx, subject, now);
       if (req) await this.refreshed(tx, req, now, byTimeout);

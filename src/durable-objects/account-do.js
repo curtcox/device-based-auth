@@ -36,6 +36,10 @@ import { AccountMemberships } from './account/memberships.js';
 import { AccountIdentitySignals } from './account/identity-signals.js';
 import { AccountAssertionIssuers } from './account/assertion-issuers.js';
 import { AccountGroupInvites } from './account/group-invites.js';
+import { AccountCircleChanges } from './account/circle-changes.js';
+import { AccountCircles } from './account/circles.js';
+import { AccountServiceCircles } from './service-circles.js';
+import { AccountCirclePolicyRead } from './account/circle-policy-read.js';
 import { AccountProviderInstalls } from './account/provider-installs.js';
 import { cleanEmailAddress } from '../services/email.js';
 
@@ -205,9 +209,19 @@ export class AccountDO {
 
   async op_deposit({ id, amount, kind }, now) { return this.tx(tx => deposit(tx, { id, amount, kind }, now)); }
 
-  async op_charge({ id, kind, amount, aggregate, detail }, now) {
+  async op_charge({ id, kind, amount, aggregate, detail, circle_read_budget }, now) {
     return this.tx(async tx => {
+      let cred, spent = 0;
+      const month = new Date(now).toISOString().slice(0, 7);
+      if (circle_read_budget) {
+        assert(kind === 'read' && aggregate === true && Number.isSafeInteger(circle_read_budget.limit_microdollars) && circle_read_budget.limit_microdollars >= 0, 'invalid_budget', 'Invalid circle read budget');
+        cred = await tx.get(`cred:${circle_read_budget.cid}`);
+        assert(cred && !cred.revoked_at && cred.exp * 1000 > now, 'revoked', 'Credential is no longer active', 401);
+        spent = cred.circle_read_spend?.month === month ? cred.circle_read_spend.microdollars : 0;
+        assert(spent + amount <= circle_read_budget.limit_microdollars, 'credential_budget_reached', 'This device has reached its circle policy read limit for this month', 402);
+      }
       const paid = await charge(tx, { id, kind, amount, aggregate, detail }, now);
+      if (cred) await tx.put(`cred:${cred.cid}`, { ...cred, circle_read_spend: { month, microdollars: spent + paid.charged } });
       // A charge of its own (an audience change) leaves ledger and receipt rows to age out.
       if (!aggregate && !paid.duplicate) await scheduleCompaction(tx, now);
       return paid;
@@ -258,6 +272,7 @@ export class AccountDO {
     const linkedBillingAt = await this.checkDueLinkedBilling(now);
     const linkEventsAt = await this.deliverLinkEvents(now);
     const holdsAt = await this.settleDueHolds(now);
+    const circlesAt = await this.deliverCircleChanges(now);
     let more = false;
     // Prune expired decisions, usage windows, step-ups and authorization codes.
     for (const [key, value] of await this.storage.list({ prefix: 'decision:', limit: 500 })) {
@@ -281,7 +296,7 @@ export class AccountDO {
     more = usage.size === 1000;
     const hasWork = (await this.storage.list({ prefix: 'decision:', limit: 1 })).size || (await this.storage.list({ prefix: 'outbox:', limit: 1 })).size;
     // The outbox's retry time wins over the daily pruning pass.
-    const next = [hasWork || more ? now + (more ? 60000 : 86400000) : null, outboxAt, compactAt, mailAt, shortLived === null ? null : Math.max(shortLived, now + 60000), pollAt, listsAt, joinedAt, joinedAlertsAt, eventsAt, consentAt, appBudgetsAt, linksAt, linkedBillingAt, linkEventsAt, holdsAt].filter(t => t !== null);
+    const next = [hasWork || more ? now + (more ? 60000 : 86400000) : null, outboxAt, compactAt, mailAt, shortLived === null ? null : Math.max(shortLived, now + 60000), pollAt, listsAt, joinedAt, joinedAlertsAt, eventsAt, consentAt, appBudgetsAt, linksAt, linkedBillingAt, linkEventsAt, holdsAt, circlesAt].filter(t => t !== null);
     // Other requests may queue work while an alarm awaits the network. Preserve their earlier
     // wake-up atomically, rather than overwriting it with this alarm's older work snapshot.
     if (next.length) await this.tx(tx => this.scheduleWake(tx, Math.min(...next)));
@@ -293,7 +308,7 @@ export class AccountDO {
  * `this` bound to the AccountDO, as when they were written in one class: they are copied onto its
  * prototype so op_* dispatch, the alarm and tests find them on the object itself.
  */
-const OPERATION_GROUPS = [AccountAppBudgets, AccountJoined, AccountJoinedEvents, AccountKeys, AccountLeakedKeys, AccountCredentials, AccountNotices, AccountAuthorize, AccountGates, AccountGateDelivery, AccountSignIn, AccountReverify, AccountRecovery, AccountEmailAddress, AccountClerkLink, AccountCompaction, AccountEmail, AccountAddressLists, AccountLinks, AccountClaudeLinked, AccountOperatorPayer, AccountLinkEvents, AccountTrustPolicies, AccountConnectors, AccountGateway, AccountMcpEvents, AccountMcpTasks, AccountOAuthClients, AccountIdentities, AccountMemberships, AccountIdentitySignals, AccountAssertionIssuers, AccountGroupInvites, AccountProviderInstalls];
+const OPERATION_GROUPS = [AccountAppBudgets, AccountJoined, AccountJoinedEvents, AccountKeys, AccountLeakedKeys, AccountCredentials, AccountNotices, AccountAuthorize, AccountGates, AccountGateDelivery, AccountSignIn, AccountReverify, AccountRecovery, AccountEmailAddress, AccountClerkLink, AccountCompaction, AccountEmail, AccountAddressLists, AccountLinks, AccountClaudeLinked, AccountOperatorPayer, AccountLinkEvents, AccountTrustPolicies, AccountConnectors, AccountGateway, AccountMcpEvents, AccountMcpTasks, AccountOAuthClients, AccountIdentities, AccountMemberships, AccountIdentitySignals, AccountAssertionIssuers, AccountGroupInvites, AccountCircles, AccountCirclePolicyRead, AccountServiceCircles, AccountCircleChanges, AccountProviderInstalls];
 for (const group of OPERATION_GROUPS) {
   for (const [name, descriptor] of Object.entries(Object.getOwnPropertyDescriptors(group.prototype))) {
     if (name === 'constructor') continue;

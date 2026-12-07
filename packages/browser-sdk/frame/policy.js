@@ -91,6 +91,13 @@ export function forbiddenAction(action) {
   return action.startsWith('dba:') || action.endsWith(':session') || action === 'cronly:secrets:write' || action.includes('*');
 }
 
+/** The sole self-origin exception: one exact circle, read-only, at most one cent monthly. */
+const circleGrant = (grant, selfAudience) => grant.audience === selfAudience &&
+  JSON.stringify(grant.actions) === '["dba:circles:read"]' && grant.resources?.length === 1 &&
+  /^gate_[A-Za-z0-9]{8,64}$/.test(grant.resources[0]) && isPlainObject(grant.limits) &&
+  Object.keys(grant.limits).join(',') === 'spend_usd_per_month' &&
+  Number.isFinite(grant.limits.spend_usd_per_month) && grant.limits.spend_usd_per_month >= 0 && grant.limits.spend_usd_per_month <= 0.01;
+
 /**
  * Check connect.grants (§6.1). Returns { code } when refused, else { aud, grants } in credential
  * form (grants carry no audience; actions are namespaced). `selfAudience` is the frame's own
@@ -106,7 +113,7 @@ export function checkConnect(requested, { selfAudience = 'devicebasedauth.org' }
     if (grant.actions.length < 1 || grant.actions.length > LIMITS.actions) return { code: 'limit_exceeded' };
     if (grant.resources !== undefined && (!Array.isArray(grant.resources) || grant.resources.length > LIMITS.resources)) return { code: 'limit_exceeded' };
     if (!grant.actions.every(a => typeof a === 'string')) return { code: 'forbidden_action' };
-    if (grant.audience === selfAudience || grant.actions.some(forbiddenAction)) return { code: 'forbidden_action' };
+    if (!circleGrant(grant, selfAudience) && (grant.audience === selfAudience || grant.actions.some(forbiddenAction))) return { code: 'forbidden_action' };
     // Every audience may have billable actions as far as the frame can tell, so every grant
     // carries a monthly spend cap (§6.1).
     if (!isPlainObject(grant.limits) || grant.limits.spend_usd_per_month === undefined) return { code: 'forbidden_action' };
@@ -153,7 +160,15 @@ export function checkRequest(message, { payload, development = false, selfOrigin
   if (!METHODS.includes(method)) return { code: 'forbidden_destination' };
   let url;
   try { url = new URL(message.url); } catch { return { code: 'forbidden_destination' }; }
-  if (typeof message.url !== 'string' || url.username || url.password || url.origin === selfOrigin) return { code: 'forbidden_destination' };
+  if (typeof message.url !== 'string' || url.username || url.password) return { code: 'forbidden_destination' };
+  if (url.origin === selfOrigin) {
+    const gate = /^\/api\/v1\/circles\/(gate_[A-Za-z0-9]{8,64})\/policy$/.exec(url.pathname)?.[1];
+    if (!gate || url.href !== `${selfOrigin}/api/v1/circles/${gate}/policy` || message.url !== url.href ||
+        method !== 'GET' || message.body !== undefined || message.stream === true ||
+        !payload?.aud?.includes(selfAudience) || !payload.grants?.some(g => circleGrant({ ...g, audience: selfAudience }, selfAudience) && g.resources[0] === gate) ||
+        message.headers !== undefined && (!isPlainObject(message.headers) || Object.entries(message.headers).some(([k, v]) => k.toLowerCase() !== 'accept' || v !== 'application/json'))) return { code: 'forbidden_destination' };
+    return { url: url.href, method, headers: { Accept: 'application/json' }, body: undefined };
+  }
   const allowed = (payload?.aud || []).filter(name => name !== selfAudience && (development || !isLoopbackAudience(name))).map(audienceOrigin);
   if (!allowed.includes(url.origin) || !(url.protocol === 'https:' || (development && url.protocol === 'http:'))) return { code: 'forbidden_destination' };
   const headers = {};

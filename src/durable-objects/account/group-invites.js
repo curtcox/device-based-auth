@@ -5,6 +5,7 @@ import { noticeText } from '../../services/push.js';
 import { price } from '../../utils/pricing.js';
 import { charge, readBalance } from '../ledger.js';
 import { gateKey } from '../gates.js';
+import { circleConsentKey } from '../circle-gates.js';
 import { answerRequest, requestKey, requestUntil, visibleRequest } from '../gate-requests.js';
 
 /**
@@ -33,7 +34,7 @@ const inviteKey = id => `ginv:${id}`;
 const muteKey = account => `gmute:${account}`;
 
 /** Group gates of a request still to be fanned out. */
-export const groupTargets = req => req.entries.flatMap((e, i) => e.gates.filter(g => g.kind === 'group' && g.state === 'sent' && !g.invites).map(g => ({ entry: i, gate: g.id })));
+export const groupTargets = req => req.entries.flatMap((e, i) => e.gates.filter(g => (g.kind === 'group' || g.kind === 'circle') && g.state === 'sent' && !g.invites).map(g => ({ entry: i, gate: g.id })));
 
 export class AccountGroupInvites {
   // ---- The asking account ------------------------------------------------------
@@ -58,8 +59,8 @@ export class AccountGroupInvites {
       const chosen = eligible.slice(0, paid);
       const e = req.entries[entry];
       const invite = {
-        from_account: account, request: req.id, entry, gate: gateId, asker, label: gate.label, provider: gate.provider, org: gate.org, ...(gate.group ? { group: gate.group } : {}), n: gate.n,
-        purpose: req.purpose, action: req.action, resource: req.resource, audience: req.audience, device_name: req.device_name, deadline: e.deadline
+        from_account: account, request: req.id, entry, gate: gateId, asker, label: gate.label, provider: gate.kind === 'circle' ? 'dba' : gate.provider, org: gate.kind === 'circle' ? account : gate.org, ...(gate.group ? { group: gate.group } : {}), n: gate.n,
+        purpose: req.purpose, action: req.action, resource: req.resource, audience: req.audience, device_name: req.device_name, deadline: e.deadline, ...(e.not_before ? { not_before: e.not_before } : {})
       };
       const sent = await Promise.all(chosen.map(c => rpc(this.env.ACCOUNTS, c.account, 'group-invite', { ...invite, identity: c.identity }).then(r => r.invite ? { account: c.account, identity: c.identity, invite: r.invite } : null, () => null)));
       const invitees = sent.filter(Boolean);
@@ -98,6 +99,7 @@ export class AccountGroupInvites {
    * of its organisation ({ provider, subject, display }), or null when A has none any more.
    */
   async groupAsker(gate, now) {
+    if (gate.kind === 'circle') return { provider: 'dba', subject: (await this.storage.get('profile')).account, display: { name: gate.label } };
     const records = [...(await this.storage.list({ prefix: 'mbr:' })).values()].filter(r => r.provider === gate.provider && r.org === gate.org && r.group === undefined && r.member && r.expires_at > now);
     for (const identity of (await this.storage.list({ prefix: 'idn:' })).values()) {
       if (records.some(r => r.identity === identity.id)) return { provider: identity.provider, subject: identity.subject, display: identity.display ?? {} };
@@ -107,6 +109,7 @@ export class AccountGroupInvites {
 
   /** The accounts that may approve for a group gate: [{ account, identity }], one per account. */
   async groupEligible(gate, account) {
+    if (gate.kind === 'circle') return gate.members.filter(m => m.account !== account && m.sharing && m.receiving !== false).map(m => ({ account: m.account, identity: `dba:${m.account}` }));
     const { members } = await rpc(this.env.ROSTERS, `${gate.provider}|${gate.org}`, 'roster-members', { group: gate.group ?? '' });
     if (!members.length) return [];
     const { accounts } = await rpc(this.env.REGISTRY, 'global', 'identity-accounts', { keys: members.map(m => m.identity) });
@@ -153,6 +156,12 @@ export class AccountGroupInvites {
   async op_group_invite_for_answer({ id }, now) {
     const invite = await this.storage.get(inviteKey(id));
     assert(invite && invite.deadline > now, 'not_found', 'Invite not found or expired', 404);
+    if (invite.provider === 'dba') {
+      const consent = await this.storage.get(circleConsentKey(invite.from_account, invite.gate));
+      const account = (await this.storage.get('profile')).account;
+      assert(consent?.sharing && !consent.owner_blocked && invite.identity === `dba:${account}`, 'not_a_member', 'Circle sharing is off or was not accepted', 403);
+      return { invite, identity: { key: `dba:${account}`, provider: 'dba', subject: account, display: {} } };
+    }
     const identity = [...(await this.storage.list({ prefix: 'idn:' })).values()].find(i => i.key === invite.identity);
     assert(identity, 'identity_not_linked', 'The identity this invite was for is no longer linked to your account', 403);
     return { invite, identity: { key: identity.key, provider: identity.provider, subject: identity.subject, display: identity.display ?? {} } };
@@ -184,7 +193,11 @@ export class AccountGroupInvites {
       if ((await tx.get(SETTINGS))?.enabled === false) return { dropped: 'off' };
       if (await tx.get(muteKey(invite.from_account))) return { dropped: 'muted' };
       // The roster said this account linked the identity; it may have been unlinked since.
-      if (![...(await tx.list({ prefix: 'idn:' })).values()].some(i => i.key === invite.identity)) return { dropped: 'unlinked' };
+      if (invite.provider === 'dba') {
+        const consent = await tx.get(circleConsentKey(invite.from_account, invite.gate));
+        const account = (await tx.get('profile')).account;
+        if (!consent?.sharing || consent.owner_blocked || invite.identity !== `dba:${account}`) return { dropped: 'not_consented' };
+      } else if (![...(await tx.list({ prefix: 'idn:' })).values()].some(i => i.key === invite.identity)) return { dropped: 'unlinked' };
       if (invite.deadline <= now) return { dropped: 'expired' };
       const rate = ((await tx.get(RATE)) ?? []).filter(r => r.at > now - HOUR);
       if (rate.length >= GROUP_INVITE_LIMITS.perHour || rate.filter(r => r.from === invite.from_account).length >= GROUP_INVITE_LIMITS.perHourFromOne) return { dropped: 'throttled' };
@@ -260,7 +273,7 @@ function cleanInvite(i) {
   return {
     from_account: i.from_account, request: i.request, entry: i.entry, gate: i.gate, identity: i.identity, asker: i.asker,
     label: i.label, provider: i.provider, org: i.org, ...(i.group ? { group: i.group } : {}), n: i.n, purpose: i.purpose,
-    action: i.action, resource: i.resource ?? null, audience: i.audience, device_name: i.device_name ?? null, deadline: i.deadline
+    action: i.action, resource: i.resource ?? null, audience: i.audience, device_name: i.device_name ?? null, deadline: i.deadline, ...(i.not_before ? { not_before: i.not_before } : {})
   };
 }
 
@@ -268,6 +281,7 @@ function cleanInvite(i) {
 const visibleInvite = r => ({
   id: r.id, asker: r.asker, label: r.label, provider: r.provider, org: r.org, ...(r.group ? { group: r.group } : {}), n: r.n,
   purpose: r.purpose, action: r.action, resource: r.resource, audience: r.audience, device_name: r.device_name, created_at: r.created_at, deadline: r.deadline,
+  ...(r.not_before ? { not_before: r.not_before } : {}),
   ...(r.answered ? { answered: r.answered } : {})
 });
 

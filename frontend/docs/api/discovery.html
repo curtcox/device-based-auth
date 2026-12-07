@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Discovery, keys and status — API reference — devicebasedauth.org</title>
+<title>Discovery, keys and status (1 of 2) — API reference — devicebasedauth.org</title>
 <meta name="description" content="Public discovery documents, issuer keys, status lists, configuration and quotes.">
 <link rel="icon" href="/favicon.svg" type="image/svg+xml">
 <link rel="stylesheet" href="/css/site.css">
@@ -15,9 +15,367 @@
 <header class="site-header"><div class="bar"><a class="brand" href="/"><img src="/favicon.svg" alt="" width="26" height="26">devicebasedauth.org</a><nav class="site-nav" aria-label="Site"><a href="/docs/" aria-current="page">Docs</a><a href="/tools/">Tools</a><a href="/pricing.html">Pricing</a><a class="button small" href="/app.html">Dashboard</a></nav></div></header>
 <main id="main" class="docs-kit docs-reference" data-path="/docs/api/discovery.html">
 <p class="docs-crumbs"><a href="/docs/">Docs</a> › <a href="/docs/api/">API reference</a> · <a href="/docs/concepts/">Concepts</a> · <a href="/docs/examples/">Examples</a></p>
-<h1>Discovery, keys and status</h1>
+<h1>Discovery, keys and status (1 of 2)</h1>
 <p class="lead">Public discovery documents, issuer keys, status lists, configuration and quotes.</p>
-<nav class="docs-toc" aria-label="Operations"><ul><li><a href="#get_well_known_dba_site_json"><code>GET /.well-known/dba-site.json</code></a></li><li><a href="#get_well_known_dba_sites_json"><code>GET /.well-known/dba-sites.json</code></a></li><li><a href="#get_health"><code>GET /health</code></a></li><li><a href="#get_well_known_jwks_json"><code>GET /.well-known/jwks.json</code></a></li><li><a href="#get_well_known_openid_configuration"><code>GET /.well-known/openid-configuration</code></a></li><li><a href="#get_well_known_dba_ca_pem"><code>GET /.well-known/dba-ca.pem</code></a></li><li><a href="#get_status_v1_lists_shard"><code>GET /status/v1/lists/{shard}</code></a></li><li><a href="#get_status_v1_addresses_id"><code>GET /status/v1/addresses/{id}</code></a></li><li><a href="#get_api_public_config"><code>GET /api/public/config</code></a></li><li><a href="#get_api_v1_quote"><code>GET /api/v1/quote</code></a></li><li><a href="#get_api_v1_docs_feedback"><code>GET /api/v1/docs/feedback</code></a></li><li><a href="#post_api_v1_docs_feedback"><code>POST /api/v1/docs/feedback</code></a></li><li><a href="#post_api_v1_dpop_nonce"><code>POST /api/v1/dpop-nonce</code></a></li><li><a href="#get_well_known_oauth_authorization_server"><code>GET /.well-known/oauth-authorization-server</code></a></li><li><a href="#get_well_known_oauth_protected_resource"><code>GET /.well-known/oauth-protected-resource</code></a></li><li><a href="#get_well_known_oauth_protected_resource_mcp"><code>GET /.well-known/oauth-protected-resource/mcp</code></a></li><li><a href="#get_entra_mfa_well_known_openid_configuration"><code>GET /entra-mfa/.well-known/openid-configuration</code></a></li><li><a href="#get_entra_mfa_jwks_json"><code>GET /entra-mfa/jwks.json</code></a></li><li><a href="#get_entra_mfa_authorize"><code>GET /entra-mfa/authorize</code></a></li><li><a href="#post_entra_mfa_authorize"><code>POST /entra-mfa/authorize</code></a></li><li><a href="#post_api_v1_entra_mfa_complete"><code>POST /api/v1/entra-mfa/complete</code></a></li><li><a href="#get_workspace_addon_manifest_json"><code>GET /workspace-addon/manifest.json</code></a></li><li><a href="#post_workspace_addon_event"><code>POST /workspace-addon/event</code></a></li><li><a href="#get_well_known_oauth_protected_resource_mcp_all"><code>GET /.well-known/oauth-protected-resource/mcp/all</code></a></li><li><a href="#post_api_v1_ssf_provider"><code>POST /api/v1/ssf/{provider}</code></a></li></ul></nav>
+<p>Parts: <strong>1</strong> <a href="discovery-2.html">2</a></p>
+<nav class="docs-toc" aria-label="Operations"><ul><li><a href="#post_api_v1_service_circles_status"><code>POST /api/v1/service-circles/status</code></a></li><li><a href="#post_api_v1_service_circles_bind"><code>POST /api/v1/service-circles/bind</code></a></li><li><a href="#get_api_v1_circles_id_services"><code>GET /api/v1/circles/{id}/services</code></a></li><li><a href="#get_api_v1_circles_id_policy"><code>GET /api/v1/circles/{id}/policy</code></a></li><li><a href="#get_api_v1_circles"><code>GET /api/v1/circles</code></a></li><li><a href="#get_api_v1_circle_notices"><code>GET /api/v1/circle-notices</code></a></li><li><a href="#get_api_v1_circle_notices_owner_gate_change"><code>GET /api/v1/circle-notices/{owner}/{gate}/{change}</code></a></li><li><a href="#get_api_v1_circles_id_change_quote"><code>GET /api/v1/circles/{id}/change-quote</code></a></li><li><a href="#get_api_v1_circles_id_changes_change"><code>GET /api/v1/circles/{id}/changes/{change}</code></a></li><li><a href="#delete_api_v1_circles_id_changes_change"><code>DELETE /api/v1/circles/{id}/changes/{change}</code></a></li><li><a href="#post_api_v1_circles_id_changes"><code>POST /api/v1/circles/{id}/changes</code></a></li><li><a href="#get_api_v1_circles_id"><code>GET /api/v1/circles/{id}</code></a></li><li><a href="#post_api_v1_circles_id_invitations"><code>POST /api/v1/circles/{id}/invitations</code></a></li><li><a href="#delete_api_v1_circles_id_invitations_invitation"><code>DELETE /api/v1/circles/{id}/invitations/{invitation}</code></a></li><li><a href="#put_api_v1_circles_id_members_member_sharing"><code>PUT /api/v1/circles/{id}/members/{member}/sharing</code></a></li><li><a href="#post_api_v1_circle_invitations_inspect"><code>POST /api/v1/circle-invitations/inspect</code></a></li><li><a href="#post_api_v1_circle_invitations_accept"><code>POST /api/v1/circle-invitations/accept</code></a></li><li><a href="#get_api_v1_circle_memberships"><code>GET /api/v1/circle-memberships</code></a></li><li><a href="#put_api_v1_circle_memberships_owner_gate_sharing"><code>PUT /api/v1/circle-memberships/{owner}/{gate}/sharing</code></a></li><li><a href="#get_well_known_dba_site_json"><code>GET /.well-known/dba-site.json</code></a></li><li><a href="#get_well_known_dba_sites_json"><code>GET /.well-known/dba-sites.json</code></a></li><li><a href="#get_health"><code>GET /health</code></a></li><li><a href="#get_well_known_jwks_json"><code>GET /.well-known/jwks.json</code></a></li><li><a href="#get_well_known_openid_configuration"><code>GET /.well-known/openid-configuration</code></a></li><li><a href="#get_well_known_dba_ca_pem"><code>GET /.well-known/dba-ca.pem</code></a></li><li><a href="#get_status_v1_lists_shard"><code>GET /status/v1/lists/{shard}</code></a></li></ul></nav>
+<section class="docs-op" id="post_api_v1_service_circles_status" data-op="dba:op/post_api_v1_service_circles_status">
+<h2><span class="docs-method docs-method-post">POST</span> <code>/api/v1/service-circles/status</code></h2>
+<p>Local-only attachment read by its registered audience operator (authorize scope). Original account and binding UUID required. Returns aggregate active/released status, exact service account and release time, without a private roster. Applies due announced release transactionally. Charges decision; no-store. Errors never prove release. See spec/service-circles.md.</p>
+<p>Requires scope <code>authorize</code> (API key), a signed-in session, or a device credential with <code>dba:authorize</code>.</p>
+<dl class="docs-facts"><dt>Access</dt><dd>Scope authorize (API key), a session, or a device credential with dba:authorize.</dd><dt>Price</dt><dd><a href="/docs/api/prices.html#decision">15 µ$</a> (<code>decision</code>); <code>?dry_run=1</code> quotes it free</dd><dt>ID</dt><dd><code>post_api_v1_service_circles_status</code></dd></dl>
+<h3>Parameters</h3><table><thead><tr><th>Name</th><th>In</th><th>Required</th><th>Description</th></tr></thead><tbody>
+<tr><td><code>dry_run</code></td><td>query</td><td>no</td><td>1: only quote the price (the operation&#39;s x-billable op) and, for callers with account:read, the balance and whether it suffices. Nothing else happens.</td></tr>
+</tbody></table>
+<h3>Request body</h3><pre data-language="json"><code>{
+ &quot;type&quot;: &quot;object&quot;,
+ &quot;additionalProperties&quot;: false,
+ &quot;required&quot;: [
+  &quot;account&quot;,
+  &quot;audience&quot;,
+  &quot;binding&quot;
+ ],
+ &quot;properties&quot;: {
+  &quot;account&quot;: {
+   &quot;type&quot;: &quot;string&quot;
+  },
+  &quot;audience&quot;: {
+   &quot;const&quot;: &quot;hashbin.org&quot;
+  },
+  &quot;binding&quot;: {
+   &quot;type&quot;: &quot;string&quot;,
+   &quot;format&quot;: &quot;uuid&quot;
+  }
+ }
+}</code></pre>
+<h3>Errors</h3>
+<p>HTTP 401, 402, default, each with a JSON body <code>{ error, code }</code>.</p>
+<h3>Examples using this</h3>
+<p class="muted">None yet.</p>
+<p><a class="button secondary small" href="/tools/explorer.html#POST/api/v1/service-circles/status">Try it</a></p>
+</section>
+<section class="docs-op" id="post_api_v1_service_circles_bind" data-op="dba:op/post_api_v1_service_circles_bind">
+<h2><span class="docs-method docs-method-post">POST</span> <code>/api/v1/service-circles/bind</code></h2>
+<p>Local-only HashBin attachment (B19). The audience operator submits a device-bound credential with hashbin:circle:manage on service-circle:&lt;binding UUID&gt;:&lt;gate&gt;:&lt;service account&gt; and service_circle.mode=bind. Requires an active consenting circle with at least two approvers and a 15-second wait; no pending change. Saves the exact attachment atomically with authorization. Charges trust_change, including denials; dry_run quotes it. Never cache the result. See spec/service-circles.md.</p>
+<p>Requires scope <code>authorize</code> (API key), a signed-in session, or a device credential with <code>dba:authorize</code>.</p>
+<dl class="docs-facts"><dt>Access</dt><dd>Scope authorize (API key), a session, or a device credential with dba:authorize.</dd><dt>Price</dt><dd><a href="/docs/api/prices.html#trust_change">100 µ$</a> (<code>trust_change</code>); <code>?dry_run=1</code> quotes it free</dd><dt>ID</dt><dd><code>post_api_v1_service_circles_bind</code></dd></dl>
+<h3>Parameters</h3><table><thead><tr><th>Name</th><th>In</th><th>Required</th><th>Description</th></tr></thead><tbody>
+<tr><td><code>dry_run</code></td><td>query</td><td>no</td><td>1: only quote the price (the operation&#39;s x-billable op) and, for callers with account:read, the balance and whether it suffices. Nothing else happens.</td></tr>
+</tbody></table>
+<h3>Request body</h3><pre data-language="json"><code>{
+ &quot;type&quot;: &quot;object&quot;,
+ &quot;required&quot;: [
+  &quot;credential&quot;,
+  &quot;audience&quot;,
+  &quot;action&quot;
+ ],
+ &quot;properties&quot;: {
+  &quot;service_circle&quot;: {
+   &quot;type&quot;: &quot;object&quot;,
+   &quot;additionalProperties&quot;: false,
+   &quot;required&quot;: [
+    &quot;binding&quot;,
+    &quot;gate&quot;,
+    &quot;service_account&quot;,
+    &quot;mode&quot;
+   ],
+   &quot;properties&quot;: {
+    &quot;binding&quot;: {
+     &quot;type&quot;: &quot;string&quot;,
+     &quot;format&quot;: &quot;uuid&quot;
+    },
+    &quot;gate&quot;: {
+     &quot;type&quot;: &quot;string&quot;
+    },
+    &quot;service_account&quot;: {
+     &quot;type&quot;: &quot;string&quot;,
+     &quot;maxLength&quot;: 128
+    },
+    &quot;mode&quot;: {
+     &quot;enum&quot;: [
+      &quot;bind&quot;,
+      &quot;enforce&quot;
+     ]
+    }
+   }
+  },
+  &quot;credential&quot;: {
+   &quot;type&quot;: &quot;string&quot;,
+   &quot;description&quot;: &quot;Compact JWS (ES256).&quot;
+  },
+  &quot;proof&quot;: {
+   &quot;type&quot;: &quot;string&quot;,
+   &quot;description&quot;: &quot;The DPoP proof the device sent you (required for device credentials).&quot;
+  },
+  &quot;request&quot;: {
+   &quot;type&quot;: &quot;object&quot;,
+   &quot;properties&quot;: {
+    &quot;method&quot;: {
+     &quot;type&quot;: &quot;string&quot;
+    },
+    &quot;url&quot;: {
+     &quot;type&quot;: &quot;string&quot;
+    }
+   }
+  },
+  &quot;audience&quot;: {
+   &quot;type&quot;: &quot;string&quot;
+  },
+  &quot;action&quot;: {
+   &quot;type&quot;: &quot;string&quot;
+  },
+  &quot;resource&quot;: {
+   &quot;type&quot;: &quot;string&quot;
+  },
+  &quot;context&quot;: {
+   &quot;type&quot;: &quot;object&quot;,
+   &quot;properties&quot;: {
+    &quot;network&quot;: {
+     &quot;type&quot;: &quot;object&quot;,
+     &quot;properties&quot;: {
+      &quot;country&quot;: {
+       &quot;type&quot;: &quot;string&quot;
+      },
+      &quot;region&quot;: {
+       &quot;type&quot;: &quot;string&quot;
+      },
+      &quot;lat&quot;: {
+       &quot;type&quot;: &quot;number&quot;
+      },
+      &quot;lon&quot;: {
+       &quot;type&quot;: &quot;number&quot;
+      },
+      &quot;ip&quot;: {
+       &quot;type&quot;: &quot;string&quot;
+      }
+     }
+    }
+   }
+  }
+ }
+}</code></pre>
+<h3>Errors</h3>
+<p>HTTP 401, 402, default, each with a JSON body <code>{ error, code }</code>.</p>
+<h3>Examples using this</h3>
+<p class="muted">None yet.</p>
+<p><a class="button secondary small" href="/tools/explorer.html#POST/api/v1/service-circles/bind">Try it</a></p>
+</section>
+<section class="docs-op" id="get_api_v1_circles_id_services" data-op="dba:op/get_api_v1_circles_id_services">
+<h2><span class="docs-method docs-method-get">GET</span> <code>/api/v1/circles/{id}/services</code></h2>
+<p>Local-only owner dashboard list of retained circle service attachments, including released history. Releasing one uses the separately quoted announced circle change with detach_service, and the full 24-hour wait. See spec/service-circles.md.</p>
+<dl class="docs-facts"><dt>Access</dt><dd>Dashboard session or the dashboard device only; API keys are refused.</dd><dt>Price</dt><dd>Free</dd><dt>ID</dt><dd><code>get_api_v1_circles_id_services</code></dd></dl>
+<h3>Parameters</h3><table><thead><tr><th>Name</th><th>In</th><th>Required</th><th>Description</th></tr></thead><tbody>
+<tr><td><code>id</code></td><td>path</td><td>yes</td><td>string</td></tr>
+</tbody></table>
+<h3>Errors</h3>
+<p>HTTP 401, default, each with a JSON body <code>{ error, code }</code>.</p>
+<h3>Examples using this</h3>
+<p class="muted">None yet.</p>
+<p><a class="button secondary small" href="/tools/explorer.html#GET/api/v1/circles/{id}/services">Try it</a></p>
+</section>
+<section class="docs-op" id="get_api_v1_circles_id_policy" data-op="dba:op/get_api_v1_circles_id_policy">
+<h2><span class="docs-method docs-method-get">GET</span> <code>/api/v1/circles/{id}/policy</code></h2>
+<p>Local-only aggregate circle policy (B19). Scope circles:read; device resources name gate ids. Returns the authenticated account, server checked_at, effective gate state/version/quorum/wait, aggregate authority/disclosure counts and pending change/notice timing. No roster, invitation, approval or edit powers. No-store snapshot, not authorization; missing referenced state fails closed. See spec/circles.md.</p>
+<p>Requires scope <code>circles:read</code> (API key), a signed-in session, or a device credential with <code>dba:circles:read</code>.</p>
+<dl class="docs-facts"><dt>Access</dt><dd>Scope circles:read (API key), a session, or a device credential with dba:circles:read.</dd><dt>Price</dt><dd>Free</dd><dt>ID</dt><dd><code>get_api_v1_circles_id_policy</code></dd></dl>
+<h3>Parameters</h3><table><thead><tr><th>Name</th><th>In</th><th>Required</th><th>Description</th></tr></thead><tbody>
+<tr><td><code>id</code></td><td>path</td><td>yes</td><td>string</td></tr>
+</tbody></table>
+<h3>Errors</h3>
+<p>HTTP 401, default, each with a JSON body <code>{ error, code }</code>.</p>
+<h3>Examples using this</h3>
+<p class="muted">None yet.</p>
+<p><a class="button secondary small" href="/tools/explorer.html#GET/api/v1/circles/{id}/policy">Try it</a></p>
+</section>
+<section class="docs-op" id="get_api_v1_circles" data-op="dba:op/get_api_v1_circles">
+<h2><span class="docs-method docs-method-get">GET</span> <code>/api/v1/circles</code></h2>
+<p>Local development only (B19, not enabled in production): consented circle roster. GET /circles/:id shows members and independent sharing flags; POST /circles/:id/invitations { account, label } needs Idempotency-Key and costs trust_change (replays return the original private fragment link). DELETE an invitation cancels it. POST /circle-invitations/inspect or /accept { token } inspects or explicitly accepts a target-bound link. GET /circle-memberships lists accepted roles; PUT the member or membership sharing route { enabled } stops disclosure immediately without removing the approval role. Changes: GET /circles/:id/change-quote; POST /circles/:id/changes with Idempotency-Key and { version, max_cost_microdollars, n?, min_wait_s?, remove_members?, enable_members?, delete? }. Strengthening applies immediately; weakening waits 24 hours after durable inbox announcements. GET or DELETE /circles/:id/changes/:change reads or cancels a pending change; GET /circle-notices lists your announcements. Silence denies circle actions; policy changes invalidate outstanding approvals. See spec/circles.md.</p>
+<dl class="docs-facts"><dt>Access</dt><dd>Dashboard session or the dashboard device only; API keys are refused.</dd><dt>Price</dt><dd>Free</dd><dt>ID</dt><dd><code>get_api_v1_circles</code></dd></dl>
+<h3>Errors</h3>
+<p>HTTP 401, default, each with a JSON body <code>{ error, code }</code>.</p>
+<h3>Examples using this</h3>
+<p class="muted">None yet.</p>
+<p><a class="button secondary small" href="/tools/explorer.html#GET/api/v1/circles">Try it</a></p>
+</section>
+<section class="docs-op" id="get_api_v1_circle_notices" data-op="dba:op/get_api_v1_circle_notices">
+<h2><span class="docs-method docs-method-get">GET</span> <code>/api/v1/circle-notices</code></h2>
+<p>Local development only (B19, not enabled in production): consented circle roster. GET /circles/:id shows members and independent sharing flags; POST /circles/:id/invitations { account, label } needs Idempotency-Key and costs trust_change (replays return the original private fragment link). DELETE an invitation cancels it. POST /circle-invitations/inspect or /accept { token } inspects or explicitly accepts a target-bound link. GET /circle-memberships lists accepted roles; PUT the member or membership sharing route { enabled } stops disclosure immediately without removing the approval role. Changes: GET /circles/:id/change-quote; POST /circles/:id/changes with Idempotency-Key and { version, max_cost_microdollars, n?, min_wait_s?, remove_members?, enable_members?, delete? }. Strengthening applies immediately; weakening waits 24 hours after durable inbox announcements. GET or DELETE /circles/:id/changes/:change reads or cancels a pending change; GET /circle-notices lists your announcements. Silence denies circle actions; policy changes invalidate outstanding approvals. See spec/circles.md.</p>
+<dl class="docs-facts"><dt>Access</dt><dd>Dashboard session or the dashboard device only; API keys are refused.</dd><dt>Price</dt><dd>Free</dd><dt>ID</dt><dd><code>get_api_v1_circle_notices</code></dd></dl>
+<h3>Errors</h3>
+<p>HTTP 401, default, each with a JSON body <code>{ error, code }</code>.</p>
+<h3>Examples using this</h3>
+<p class="muted">None yet.</p>
+<p><a class="button secondary small" href="/tools/explorer.html#GET/api/v1/circle-notices">Try it</a></p>
+</section>
+<section class="docs-op" id="get_api_v1_circle_notices_owner_gate_change" data-op="dba:op/get_api_v1_circle_notices_owner_gate_change">
+<h2><span class="docs-method docs-method-get">GET</span> <code>/api/v1/circle-notices/{owner}/{gate}/{change}</code></h2>
+<p>Local development only (B19, not enabled in production): consented circle roster. GET /circles/:id shows members and independent sharing flags; POST /circles/:id/invitations { account, label } needs Idempotency-Key and costs trust_change (replays return the original private fragment link). DELETE an invitation cancels it. POST /circle-invitations/inspect or /accept { token } inspects or explicitly accepts a target-bound link. GET /circle-memberships lists accepted roles; PUT the member or membership sharing route { enabled } stops disclosure immediately without removing the approval role. Changes: GET /circles/:id/change-quote; POST /circles/:id/changes with Idempotency-Key and { version, max_cost_microdollars, n?, min_wait_s?, remove_members?, enable_members?, delete? }. Strengthening applies immediately; weakening waits 24 hours after durable inbox announcements. GET or DELETE /circles/:id/changes/:change reads or cancels a pending change; GET /circle-notices lists your announcements. Silence denies circle actions; policy changes invalidate outstanding approvals. See spec/circles.md.</p>
+<dl class="docs-facts"><dt>Access</dt><dd>Dashboard session or the dashboard device only; API keys are refused.</dd><dt>Price</dt><dd>Free</dd><dt>ID</dt><dd><code>get_api_v1_circle_notices_owner_gate_change</code></dd></dl>
+<h3>Parameters</h3><table><thead><tr><th>Name</th><th>In</th><th>Required</th><th>Description</th></tr></thead><tbody>
+<tr><td><code>owner</code></td><td>path</td><td>yes</td><td>string</td></tr>
+<tr><td><code>gate</code></td><td>path</td><td>yes</td><td>string</td></tr>
+<tr><td><code>change</code></td><td>path</td><td>yes</td><td>string</td></tr>
+</tbody></table>
+<h3>Errors</h3>
+<p>HTTP 401, default, each with a JSON body <code>{ error, code }</code>.</p>
+<h3>Examples using this</h3>
+<p class="muted">None yet.</p>
+<p><a class="button secondary small" href="/tools/explorer.html#GET/api/v1/circle-notices/{owner}/{gate}/{change}">Try it</a></p>
+</section>
+<section class="docs-op" id="get_api_v1_circles_id_change_quote" data-op="dba:op/get_api_v1_circles_id_change_quote">
+<h2><span class="docs-method docs-method-get">GET</span> <code>/api/v1/circles/{id}/change-quote</code></h2>
+<p>Local development only (B19, not enabled in production): consented circle roster. GET /circles/:id shows members and independent sharing flags; POST /circles/:id/invitations { account, label } needs Idempotency-Key and costs trust_change (replays return the original private fragment link). DELETE an invitation cancels it. POST /circle-invitations/inspect or /accept { token } inspects or explicitly accepts a target-bound link. GET /circle-memberships lists accepted roles; PUT the member or membership sharing route { enabled } stops disclosure immediately without removing the approval role. Changes: GET /circles/:id/change-quote; POST /circles/:id/changes with Idempotency-Key and { version, max_cost_microdollars, n?, min_wait_s?, remove_members?, enable_members?, delete? }. Strengthening applies immediately; weakening waits 24 hours after durable inbox announcements. GET or DELETE /circles/:id/changes/:change reads or cancels a pending change; GET /circle-notices lists your announcements. Silence denies circle actions; policy changes invalidate outstanding approvals. See spec/circles.md.</p>
+<dl class="docs-facts"><dt>Access</dt><dd>Dashboard session or the dashboard device only; API keys are refused.</dd><dt>Price</dt><dd>Free</dd><dt>ID</dt><dd><code>get_api_v1_circles_id_change_quote</code></dd></dl>
+<h3>Parameters</h3><table><thead><tr><th>Name</th><th>In</th><th>Required</th><th>Description</th></tr></thead><tbody>
+<tr><td><code>id</code></td><td>path</td><td>yes</td><td>string</td></tr>
+</tbody></table>
+<h3>Errors</h3>
+<p>HTTP 401, default, each with a JSON body <code>{ error, code }</code>.</p>
+<h3>Examples using this</h3>
+<p class="muted">None yet.</p>
+<p><a class="button secondary small" href="/tools/explorer.html#GET/api/v1/circles/{id}/change-quote">Try it</a></p>
+</section>
+<section class="docs-op" id="get_api_v1_circles_id_changes_change" data-op="dba:op/get_api_v1_circles_id_changes_change">
+<h2><span class="docs-method docs-method-get">GET</span> <code>/api/v1/circles/{id}/changes/{change}</code></h2>
+<p>Local development only (B19, not enabled in production): consented circle roster. GET /circles/:id shows members and independent sharing flags; POST /circles/:id/invitations { account, label } needs Idempotency-Key and costs trust_change (replays return the original private fragment link). DELETE an invitation cancels it. POST /circle-invitations/inspect or /accept { token } inspects or explicitly accepts a target-bound link. GET /circle-memberships lists accepted roles; PUT the member or membership sharing route { enabled } stops disclosure immediately without removing the approval role. Changes: GET /circles/:id/change-quote; POST /circles/:id/changes with Idempotency-Key and { version, max_cost_microdollars, n?, min_wait_s?, remove_members?, enable_members?, delete? }. Strengthening applies immediately; weakening waits 24 hours after durable inbox announcements. GET or DELETE /circles/:id/changes/:change reads or cancels a pending change; GET /circle-notices lists your announcements. Silence denies circle actions; policy changes invalidate outstanding approvals. See spec/circles.md.</p>
+<dl class="docs-facts"><dt>Access</dt><dd>Dashboard session or the dashboard device only; API keys are refused.</dd><dt>Price</dt><dd>Free</dd><dt>ID</dt><dd><code>get_api_v1_circles_id_changes_change</code></dd></dl>
+<h3>Parameters</h3><table><thead><tr><th>Name</th><th>In</th><th>Required</th><th>Description</th></tr></thead><tbody>
+<tr><td><code>id</code></td><td>path</td><td>yes</td><td>string</td></tr>
+<tr><td><code>change</code></td><td>path</td><td>yes</td><td>string</td></tr>
+</tbody></table>
+<h3>Errors</h3>
+<p>HTTP 401, default, each with a JSON body <code>{ error, code }</code>.</p>
+<h3>Examples using this</h3>
+<p class="muted">None yet.</p>
+<p><a class="button secondary small" href="/tools/explorer.html#GET/api/v1/circles/{id}/changes/{change}">Try it</a></p>
+</section>
+<section class="docs-op" id="delete_api_v1_circles_id_changes_change" data-op="dba:op/delete_api_v1_circles_id_changes_change">
+<h2><span class="docs-method docs-method-delete">DELETE</span> <code>/api/v1/circles/{id}/changes/{change}</code></h2>
+<p>Local development only (B19, not enabled in production): consented circle roster. GET /circles/:id shows members and independent sharing flags; POST /circles/:id/invitations { account, label } needs Idempotency-Key and costs trust_change (replays return the original private fragment link). DELETE an invitation cancels it. POST /circle-invitations/inspect or /accept { token } inspects or explicitly accepts a target-bound link. GET /circle-memberships lists accepted roles; PUT the member or membership sharing route { enabled } stops disclosure immediately without removing the approval role. Changes: GET /circles/:id/change-quote; POST /circles/:id/changes with Idempotency-Key and { version, max_cost_microdollars, n?, min_wait_s?, remove_members?, enable_members?, delete? }. Strengthening applies immediately; weakening waits 24 hours after durable inbox announcements. GET or DELETE /circles/:id/changes/:change reads or cancels a pending change; GET /circle-notices lists your announcements. Silence denies circle actions; policy changes invalidate outstanding approvals. See spec/circles.md.</p>
+<dl class="docs-facts"><dt>Access</dt><dd>Dashboard session or the dashboard device only; API keys are refused.</dd><dt>Price</dt><dd>Free</dd><dt>ID</dt><dd><code>delete_api_v1_circles_id_changes_change</code></dd></dl>
+<h3>Parameters</h3><table><thead><tr><th>Name</th><th>In</th><th>Required</th><th>Description</th></tr></thead><tbody>
+<tr><td><code>id</code></td><td>path</td><td>yes</td><td>string</td></tr>
+<tr><td><code>change</code></td><td>path</td><td>yes</td><td>string</td></tr>
+</tbody></table>
+<h3>Errors</h3>
+<p>HTTP 401, default, each with a JSON body <code>{ error, code }</code>.</p>
+<h3>Examples using this</h3>
+<p class="muted">None yet.</p>
+<p><a class="button secondary small" href="/tools/explorer.html#DELETE/api/v1/circles/{id}/changes/{change}">Try it</a></p>
+</section>
+<section class="docs-op" id="post_api_v1_circles_id_changes" data-op="dba:op/post_api_v1_circles_id_changes">
+<h2><span class="docs-method docs-method-post">POST</span> <code>/api/v1/circles/{id}/changes</code></h2>
+<p>Local development only (B19, not enabled in production): consented circle roster. GET /circles/:id shows members and independent sharing flags; POST /circles/:id/invitations { account, label } needs Idempotency-Key and costs trust_change (replays return the original private fragment link). DELETE an invitation cancels it. POST /circle-invitations/inspect or /accept { token } inspects or explicitly accepts a target-bound link. GET /circle-memberships lists accepted roles; PUT the member or membership sharing route { enabled } stops disclosure immediately without removing the approval role. Changes: GET /circles/:id/change-quote; POST /circles/:id/changes with Idempotency-Key and { version, max_cost_microdollars, n?, min_wait_s?, remove_members?, enable_members?, delete? }. Strengthening applies immediately; weakening waits 24 hours after durable inbox announcements. GET or DELETE /circles/:id/changes/:change reads or cancels a pending change; GET /circle-notices lists your announcements. Silence denies circle actions; policy changes invalidate outstanding approvals. See spec/circles.md.</p>
+<dl class="docs-facts"><dt>Access</dt><dd>Dashboard session or the dashboard device only; API keys are refused.</dd><dt>Price</dt><dd><a href="/docs/api/prices.html#trust_change">100 µ$</a> (<code>trust_change</code>); <code>?dry_run=1</code> quotes it free</dd><dt>ID</dt><dd><code>post_api_v1_circles_id_changes</code></dd></dl>
+<h3>Parameters</h3><table><thead><tr><th>Name</th><th>In</th><th>Required</th><th>Description</th></tr></thead><tbody>
+<tr><td><code>id</code></td><td>path</td><td>yes</td><td>string</td></tr>
+<tr><td><code>dry_run</code></td><td>query</td><td>no</td><td>1: only quote the price (the operation&#39;s x-billable op) and, for callers with account:read, the balance and whether it suffices. Nothing else happens.</td></tr>
+</tbody></table>
+<h3>Errors</h3>
+<p>HTTP 401, 402, default, each with a JSON body <code>{ error, code }</code>.</p>
+<h3>Examples using this</h3>
+<p class="muted">None yet.</p>
+<p><a class="button secondary small" href="/tools/explorer.html#POST/api/v1/circles/{id}/changes">Try it</a></p>
+</section>
+<section class="docs-op" id="get_api_v1_circles_id" data-op="dba:op/get_api_v1_circles_id">
+<h2><span class="docs-method docs-method-get">GET</span> <code>/api/v1/circles/{id}</code></h2>
+<p>Local development only (B19, not enabled in production): consented circle roster. GET /circles/:id shows members and independent sharing flags; POST /circles/:id/invitations { account, label } needs Idempotency-Key and costs trust_change (replays return the original private fragment link). DELETE an invitation cancels it. POST /circle-invitations/inspect or /accept { token } inspects or explicitly accepts a target-bound link. GET /circle-memberships lists accepted roles; PUT the member or membership sharing route { enabled } stops disclosure immediately without removing the approval role. Changes: GET /circles/:id/change-quote; POST /circles/:id/changes with Idempotency-Key and { version, max_cost_microdollars, n?, min_wait_s?, remove_members?, enable_members?, delete? }. Strengthening applies immediately; weakening waits 24 hours after durable inbox announcements. GET or DELETE /circles/:id/changes/:change reads or cancels a pending change; GET /circle-notices lists your announcements. Silence denies circle actions; policy changes invalidate outstanding approvals. See spec/circles.md.</p>
+<dl class="docs-facts"><dt>Access</dt><dd>Dashboard session or the dashboard device only; API keys are refused.</dd><dt>Price</dt><dd>Free</dd><dt>ID</dt><dd><code>get_api_v1_circles_id</code></dd></dl>
+<h3>Parameters</h3><table><thead><tr><th>Name</th><th>In</th><th>Required</th><th>Description</th></tr></thead><tbody>
+<tr><td><code>id</code></td><td>path</td><td>yes</td><td>string</td></tr>
+</tbody></table>
+<h3>Errors</h3>
+<p>HTTP 401, default, each with a JSON body <code>{ error, code }</code>.</p>
+<h3>Examples using this</h3>
+<p class="muted">None yet.</p>
+<p><a class="button secondary small" href="/tools/explorer.html#GET/api/v1/circles/{id}">Try it</a></p>
+</section>
+<section class="docs-op" id="post_api_v1_circles_id_invitations" data-op="dba:op/post_api_v1_circles_id_invitations">
+<h2><span class="docs-method docs-method-post">POST</span> <code>/api/v1/circles/{id}/invitations</code></h2>
+<p>Local development only (B19, not enabled in production): consented circle roster. GET /circles/:id shows members and independent sharing flags; POST /circles/:id/invitations { account, label } needs Idempotency-Key and costs trust_change (replays return the original private fragment link). DELETE an invitation cancels it. POST /circle-invitations/inspect or /accept { token } inspects or explicitly accepts a target-bound link. GET /circle-memberships lists accepted roles; PUT the member or membership sharing route { enabled } stops disclosure immediately without removing the approval role. Changes: GET /circles/:id/change-quote; POST /circles/:id/changes with Idempotency-Key and { version, max_cost_microdollars, n?, min_wait_s?, remove_members?, enable_members?, delete? }. Strengthening applies immediately; weakening waits 24 hours after durable inbox announcements. GET or DELETE /circles/:id/changes/:change reads or cancels a pending change; GET /circle-notices lists your announcements. Silence denies circle actions; policy changes invalidate outstanding approvals. See spec/circles.md.</p>
+<dl class="docs-facts"><dt>Access</dt><dd>Dashboard session or the dashboard device only; API keys are refused.</dd><dt>Price</dt><dd><a href="/docs/api/prices.html#trust_change">100 µ$</a> (<code>trust_change</code>); <code>?dry_run=1</code> quotes it free</dd><dt>ID</dt><dd><code>post_api_v1_circles_id_invitations</code></dd></dl>
+<h3>Parameters</h3><table><thead><tr><th>Name</th><th>In</th><th>Required</th><th>Description</th></tr></thead><tbody>
+<tr><td><code>id</code></td><td>path</td><td>yes</td><td>string</td></tr>
+<tr><td><code>dry_run</code></td><td>query</td><td>no</td><td>1: only quote the price (the operation&#39;s x-billable op) and, for callers with account:read, the balance and whether it suffices. Nothing else happens.</td></tr>
+</tbody></table>
+<h3>Errors</h3>
+<p>HTTP 401, 402, default, each with a JSON body <code>{ error, code }</code>.</p>
+<h3>Examples using this</h3>
+<p class="muted">None yet.</p>
+<p><a class="button secondary small" href="/tools/explorer.html#POST/api/v1/circles/{id}/invitations">Try it</a></p>
+</section>
+<section class="docs-op" id="delete_api_v1_circles_id_invitations_invitation" data-op="dba:op/delete_api_v1_circles_id_invitations_invitation">
+<h2><span class="docs-method docs-method-delete">DELETE</span> <code>/api/v1/circles/{id}/invitations/{invitation}</code></h2>
+<p>Local development only (B19, not enabled in production): consented circle roster. GET /circles/:id shows members and independent sharing flags; POST /circles/:id/invitations { account, label } needs Idempotency-Key and costs trust_change (replays return the original private fragment link). DELETE an invitation cancels it. POST /circle-invitations/inspect or /accept { token } inspects or explicitly accepts a target-bound link. GET /circle-memberships lists accepted roles; PUT the member or membership sharing route { enabled } stops disclosure immediately without removing the approval role. Changes: GET /circles/:id/change-quote; POST /circles/:id/changes with Idempotency-Key and { version, max_cost_microdollars, n?, min_wait_s?, remove_members?, enable_members?, delete? }. Strengthening applies immediately; weakening waits 24 hours after durable inbox announcements. GET or DELETE /circles/:id/changes/:change reads or cancels a pending change; GET /circle-notices lists your announcements. Silence denies circle actions; policy changes invalidate outstanding approvals. See spec/circles.md.</p>
+<dl class="docs-facts"><dt>Access</dt><dd>Dashboard session or the dashboard device only; API keys are refused.</dd><dt>Price</dt><dd>Free</dd><dt>ID</dt><dd><code>delete_api_v1_circles_id_invitations_invitation</code></dd></dl>
+<h3>Parameters</h3><table><thead><tr><th>Name</th><th>In</th><th>Required</th><th>Description</th></tr></thead><tbody>
+<tr><td><code>id</code></td><td>path</td><td>yes</td><td>string</td></tr>
+<tr><td><code>invitation</code></td><td>path</td><td>yes</td><td>string</td></tr>
+</tbody></table>
+<h3>Errors</h3>
+<p>HTTP 401, default, each with a JSON body <code>{ error, code }</code>.</p>
+<h3>Examples using this</h3>
+<p class="muted">None yet.</p>
+<p><a class="button secondary small" href="/tools/explorer.html#DELETE/api/v1/circles/{id}/invitations/{invitation}">Try it</a></p>
+</section>
+<section class="docs-op" id="put_api_v1_circles_id_members_member_sharing" data-op="dba:op/put_api_v1_circles_id_members_member_sharing">
+<h2><span class="docs-method docs-method-put">PUT</span> <code>/api/v1/circles/{id}/members/{member}/sharing</code></h2>
+<p>Local development only (B19, not enabled in production): consented circle roster. GET /circles/:id shows members and independent sharing flags; POST /circles/:id/invitations { account, label } needs Idempotency-Key and costs trust_change (replays return the original private fragment link). DELETE an invitation cancels it. POST /circle-invitations/inspect or /accept { token } inspects or explicitly accepts a target-bound link. GET /circle-memberships lists accepted roles; PUT the member or membership sharing route { enabled } stops disclosure immediately without removing the approval role. Changes: GET /circles/:id/change-quote; POST /circles/:id/changes with Idempotency-Key and { version, max_cost_microdollars, n?, min_wait_s?, remove_members?, enable_members?, delete? }. Strengthening applies immediately; weakening waits 24 hours after durable inbox announcements. GET or DELETE /circles/:id/changes/:change reads or cancels a pending change; GET /circle-notices lists your announcements. Silence denies circle actions; policy changes invalidate outstanding approvals. See spec/circles.md.</p>
+<dl class="docs-facts"><dt>Access</dt><dd>Dashboard session or the dashboard device only; API keys are refused.</dd><dt>Price</dt><dd>Free</dd><dt>ID</dt><dd><code>put_api_v1_circles_id_members_member_sharing</code></dd></dl>
+<h3>Parameters</h3><table><thead><tr><th>Name</th><th>In</th><th>Required</th><th>Description</th></tr></thead><tbody>
+<tr><td><code>id</code></td><td>path</td><td>yes</td><td>string</td></tr>
+<tr><td><code>member</code></td><td>path</td><td>yes</td><td>string</td></tr>
+</tbody></table>
+<h3>Errors</h3>
+<p>HTTP 401, default, each with a JSON body <code>{ error, code }</code>.</p>
+<h3>Examples using this</h3>
+<p class="muted">None yet.</p>
+<p><a class="button secondary small" href="/tools/explorer.html#PUT/api/v1/circles/{id}/members/{member}/sharing">Try it</a></p>
+</section>
+<section class="docs-op" id="post_api_v1_circle_invitations_inspect" data-op="dba:op/post_api_v1_circle_invitations_inspect">
+<h2><span class="docs-method docs-method-post">POST</span> <code>/api/v1/circle-invitations/inspect</code></h2>
+<p>Local development only (B19, not enabled in production): consented circle roster. GET /circles/:id shows members and independent sharing flags; POST /circles/:id/invitations { account, label } needs Idempotency-Key and costs trust_change (replays return the original private fragment link). DELETE an invitation cancels it. POST /circle-invitations/inspect or /accept { token } inspects or explicitly accepts a target-bound link. GET /circle-memberships lists accepted roles; PUT the member or membership sharing route { enabled } stops disclosure immediately without removing the approval role. Changes: GET /circles/:id/change-quote; POST /circles/:id/changes with Idempotency-Key and { version, max_cost_microdollars, n?, min_wait_s?, remove_members?, enable_members?, delete? }. Strengthening applies immediately; weakening waits 24 hours after durable inbox announcements. GET or DELETE /circles/:id/changes/:change reads or cancels a pending change; GET /circle-notices lists your announcements. Silence denies circle actions; policy changes invalidate outstanding approvals. See spec/circles.md.</p>
+<dl class="docs-facts"><dt>Access</dt><dd>Dashboard session or the dashboard device only; API keys are refused.</dd><dt>Price</dt><dd>Free</dd><dt>ID</dt><dd><code>post_api_v1_circle_invitations_inspect</code></dd></dl>
+<h3>Errors</h3>
+<p>HTTP 401, default, each with a JSON body <code>{ error, code }</code>.</p>
+<h3>Examples using this</h3>
+<p class="muted">None yet.</p>
+<p><a class="button secondary small" href="/tools/explorer.html#POST/api/v1/circle-invitations/inspect">Try it</a></p>
+</section>
+<section class="docs-op" id="post_api_v1_circle_invitations_accept" data-op="dba:op/post_api_v1_circle_invitations_accept">
+<h2><span class="docs-method docs-method-post">POST</span> <code>/api/v1/circle-invitations/accept</code></h2>
+<p>Local development only (B19, not enabled in production): consented circle roster. GET /circles/:id shows members and independent sharing flags; POST /circles/:id/invitations { account, label } needs Idempotency-Key and costs trust_change (replays return the original private fragment link). DELETE an invitation cancels it. POST /circle-invitations/inspect or /accept { token } inspects or explicitly accepts a target-bound link. GET /circle-memberships lists accepted roles; PUT the member or membership sharing route { enabled } stops disclosure immediately without removing the approval role. Changes: GET /circles/:id/change-quote; POST /circles/:id/changes with Idempotency-Key and { version, max_cost_microdollars, n?, min_wait_s?, remove_members?, enable_members?, delete? }. Strengthening applies immediately; weakening waits 24 hours after durable inbox announcements. GET or DELETE /circles/:id/changes/:change reads or cancels a pending change; GET /circle-notices lists your announcements. Silence denies circle actions; policy changes invalidate outstanding approvals. See spec/circles.md.</p>
+<dl class="docs-facts"><dt>Access</dt><dd>Dashboard session or the dashboard device only; API keys are refused.</dd><dt>Price</dt><dd>Free</dd><dt>ID</dt><dd><code>post_api_v1_circle_invitations_accept</code></dd></dl>
+<h3>Errors</h3>
+<p>HTTP 401, default, each with a JSON body <code>{ error, code }</code>.</p>
+<h3>Examples using this</h3>
+<p class="muted">None yet.</p>
+<p><a class="button secondary small" href="/tools/explorer.html#POST/api/v1/circle-invitations/accept">Try it</a></p>
+</section>
+<section class="docs-op" id="get_api_v1_circle_memberships" data-op="dba:op/get_api_v1_circle_memberships">
+<h2><span class="docs-method docs-method-get">GET</span> <code>/api/v1/circle-memberships</code></h2>
+<p>Local development only (B19, not enabled in production): consented circle roster. GET /circles/:id shows members and independent sharing flags; POST /circles/:id/invitations { account, label } needs Idempotency-Key and costs trust_change (replays return the original private fragment link). DELETE an invitation cancels it. POST /circle-invitations/inspect or /accept { token } inspects or explicitly accepts a target-bound link. GET /circle-memberships lists accepted roles; PUT the member or membership sharing route { enabled } stops disclosure immediately without removing the approval role. Changes: GET /circles/:id/change-quote; POST /circles/:id/changes with Idempotency-Key and { version, max_cost_microdollars, n?, min_wait_s?, remove_members?, enable_members?, delete? }. Strengthening applies immediately; weakening waits 24 hours after durable inbox announcements. GET or DELETE /circles/:id/changes/:change reads or cancels a pending change; GET /circle-notices lists your announcements. Silence denies circle actions; policy changes invalidate outstanding approvals. See spec/circles.md.</p>
+<dl class="docs-facts"><dt>Access</dt><dd>Dashboard session or the dashboard device only; API keys are refused.</dd><dt>Price</dt><dd>Free</dd><dt>ID</dt><dd><code>get_api_v1_circle_memberships</code></dd></dl>
+<h3>Errors</h3>
+<p>HTTP 401, default, each with a JSON body <code>{ error, code }</code>.</p>
+<h3>Examples using this</h3>
+<p class="muted">None yet.</p>
+<p><a class="button secondary small" href="/tools/explorer.html#GET/api/v1/circle-memberships">Try it</a></p>
+</section>
+<section class="docs-op" id="put_api_v1_circle_memberships_owner_gate_sharing" data-op="dba:op/put_api_v1_circle_memberships_owner_gate_sharing">
+<h2><span class="docs-method docs-method-put">PUT</span> <code>/api/v1/circle-memberships/{owner}/{gate}/sharing</code></h2>
+<p>Local development only (B19, not enabled in production): consented circle roster. GET /circles/:id shows members and independent sharing flags; POST /circles/:id/invitations { account, label } needs Idempotency-Key and costs trust_change (replays return the original private fragment link). DELETE an invitation cancels it. POST /circle-invitations/inspect or /accept { token } inspects or explicitly accepts a target-bound link. GET /circle-memberships lists accepted roles; PUT the member or membership sharing route { enabled } stops disclosure immediately without removing the approval role. Changes: GET /circles/:id/change-quote; POST /circles/:id/changes with Idempotency-Key and { version, max_cost_microdollars, n?, min_wait_s?, remove_members?, enable_members?, delete? }. Strengthening applies immediately; weakening waits 24 hours after durable inbox announcements. GET or DELETE /circles/:id/changes/:change reads or cancels a pending change; GET /circle-notices lists your announcements. Silence denies circle actions; policy changes invalidate outstanding approvals. See spec/circles.md.</p>
+<dl class="docs-facts"><dt>Access</dt><dd>Dashboard session or the dashboard device only; API keys are refused.</dd><dt>Price</dt><dd>Free</dd><dt>ID</dt><dd><code>put_api_v1_circle_memberships_owner_gate_sharing</code></dd></dl>
+<h3>Parameters</h3><table><thead><tr><th>Name</th><th>In</th><th>Required</th><th>Description</th></tr></thead><tbody>
+<tr><td><code>owner</code></td><td>path</td><td>yes</td><td>string</td></tr>
+<tr><td><code>gate</code></td><td>path</td><td>yes</td><td>string</td></tr>
+</tbody></table>
+<h3>Errors</h3>
+<p>HTTP 401, default, each with a JSON body <code>{ error, code }</code>.</p>
+<h3>Examples using this</h3>
+<p class="muted">None yet.</p>
+<p><a class="button secondary small" href="/tools/explorer.html#PUT/api/v1/circle-memberships/{owner}/{gate}/sharing">Try it</a></p>
+</section>
 <section class="docs-op" id="get_well_known_dba_site_json" data-op="dba:op/get_well_known_dba_site_json">
 <h2><span class="docs-method docs-method-get">GET</span> <code>/.well-known/dba-site.json</code></h2>
 <p>DBA site discovery metadata.</p>
@@ -90,198 +448,6 @@
 <h3>Examples using this</h3>
 <p class="muted">None yet.</p>
 <p><a class="button secondary small" href="/tools/explorer.html#GET/status/v1/lists/{shard}">Try it</a></p>
-</section>
-<section class="docs-op" id="get_status_v1_addresses_id" data-op="dba:op/get_status_v1_addresses_id">
-<h2><span class="docs-method docs-method-get">GET</span> <code>/status/v1/addresses/{id}</code></h2>
-<p>A published named address list: a signed dba-addresses+jwt { iss, sub (this URI), id, ver, iat, exp, cidrs } (or a tombstone with deleted: true, which matches nothing). Verifiers cache it at most 60 s and never accept a lower ver than one seen.</p>
-<dl class="docs-facts"><dt>Access</dt><dd>Public: no sign-in.</dd><dt>Price</dt><dd>Free</dd><dt>ID</dt><dd><code>get_status_v1_addresses_id</code></dd></dl>
-<h3>Parameters</h3><table><thead><tr><th>Name</th><th>In</th><th>Required</th><th>Description</th></tr></thead><tbody>
-<tr><td><code>id</code></td><td>path</td><td>yes</td><td>string</td></tr>
-</tbody></table>
-<h3>Errors</h3>
-<p>HTTP default, each with a JSON body <code>{ error, code }</code>.</p>
-<h3>Examples using this</h3>
-<p class="muted">None yet.</p>
-<p><a class="button secondary small" href="/tools/explorer.html#GET/status/v1/addresses/{id}">Try it</a></p>
-</section>
-<section class="docs-op" id="get_api_public_config" data-op="dba:op/get_api_public_config">
-<h2><span class="docs-method docs-method-get">GET</span> <code>/api/public/config</code></h2>
-<p>Public configuration and prices.</p>
-<dl class="docs-facts"><dt>Access</dt><dd>Public: no sign-in.</dd><dt>Price</dt><dd>Free</dd><dt>ID</dt><dd><code>get_api_public_config</code></dd></dl>
-<h3>Errors</h3>
-<p>HTTP default, each with a JSON body <code>{ error, code }</code>.</p>
-<h3>Examples using this</h3>
-<ul><li><a href="/docs/examples/site-config.html" data-ref="dba:example/site-config">What a site or client reads before it starts</a> — The public reads a site, SDK or agent makes before any account is involved: health and the deployed version, the public configuration (issuer, audience, status origin) and the site description with its MCP and OpenAPI addresses. All free.</li></ul>
-<p><a class="button secondary small" href="/tools/explorer.html#GET/api/public/config">Try it</a></p>
-</section>
-<section class="docs-op" id="get_api_v1_quote" data-op="dba:op/get_api_v1_quote">
-<h2><span class="docs-method docs-method-get">GET</span> <code>/api/v1/quote</code></h2>
-<p>Price of an operation (op = issue, renew, decision, read, token, login, audience, gate, gate_webhook, gate_vendor, confirm, notice, address_list, address_list_day, trust_change, link_token, workload_exchange; the last three are D37 family prices).</p>
-<dl class="docs-facts"><dt>Access</dt><dd>Public: no sign-in.</dd><dt>Price</dt><dd>Free</dd><dt>ID</dt><dd><code>get_api_v1_quote</code></dd></dl>
-<h3>Parameters</h3><table><thead><tr><th>Name</th><th>In</th><th>Required</th><th>Description</th></tr></thead><tbody>
-<tr><td><code>op</code></td><td>query</td><td>yes</td><td>string</td></tr>
-</tbody></table>
-<h3>Errors</h3>
-<p>HTTP default, each with a JSON body <code>{ error, code }</code>.</p>
-<h3>Examples using this</h3>
-<ul><li><a href="/docs/examples/balance.html" data-ref="dba:example/balance">Read your balance and what it pays for</a> — Read the account&#39;s prepaid balance and this month&#39;s spend with a device that holds dba:account:read, then work out how many reads and credential issues the balance covers.</li><li><a href="/docs/examples/quote-and-token.html" data-ref="dba:example/quote-and-token">Price a call first, then make it</a> — Quote an operation with the public quote endpoint, then exchange the credential for a 10-minute access token: the runner prices it with ?dry_run=1 and waits for your confirmation.</li><li><a href="/docs/examples/quote-table.html" data-ref="dba:example/quote-table">Price operations before you call them</a> — Ask the public quote endpoint for several operations and show the prices in micro-dollars and per thousand calls. Every billable route also takes ?dry_run=1, which the runner uses before each charge.</li></ul>
-<p><a class="button secondary small" href="/tools/explorer.html#GET/api/v1/quote">Try it</a></p>
-</section>
-<section class="docs-op" id="get_api_v1_docs_feedback" data-op="dba:op/get_api_v1_docs_feedback">
-<h2><span class="docs-method docs-method-get">GET</span> <code>/api/v1/docs/feedback</code></h2>
-<p>Docs problem reports, newest first, 100 a page (?cursor= the next_cursor). Operator account only.</p>
-<dl class="docs-facts"><dt>Access</dt><dd>Dashboard session or the dashboard device only; API keys are refused.</dd><dt>Price</dt><dd>Free</dd><dt>ID</dt><dd><code>get_api_v1_docs_feedback</code></dd></dl>
-<h3>Errors</h3>
-<p>HTTP 401, default, each with a JSON body <code>{ error, code }</code>.</p>
-<h3>Examples using this</h3>
-<p class="muted">None yet.</p>
-<p><a class="button secondary small" href="/tools/explorer.html#GET/api/v1/docs/feedback">Try it</a></p>
-</section>
-<section class="docs-op" id="post_api_v1_docs_feedback" data-op="dba:op/post_api_v1_docs_feedback">
-<h2><span class="docs-method docs-method-post">POST</span> <code>/api/v1/docs/feedback</code></h2>
-<p>An opt-in docs problem report from the example runner: { example (an example id), step?, error_code?, kit?, note? (at most 500 characters) }, nothing else. Free; at most 5 a day from one address and 200 a day in all; kept 90 days; no address is stored.</p>
-<dl class="docs-facts"><dt>Access</dt><dd>Public: no sign-in.</dd><dt>Price</dt><dd>Free</dd><dt>ID</dt><dd><code>post_api_v1_docs_feedback</code></dd></dl>
-<h3>Errors</h3>
-<p>HTTP default, each with a JSON body <code>{ error, code }</code>.</p>
-<h3>Examples using this</h3>
-<p class="muted">None yet.</p>
-<p><a class="button secondary small" href="/tools/explorer.html#POST/api/v1/docs/feedback">Try it</a></p>
-</section>
-<section class="docs-op" id="post_api_v1_dpop_nonce" data-op="dba:op/post_api_v1_dpop_nonce">
-<h2><span class="docs-method docs-method-post">POST</span> <code>/api/v1/dpop-nonce</code></h2>
-<p>The DPoP nonce of the presented credential&#39;s account, for clients that cannot send a request twice (dba curl, dba headers). Free. An account object that started less than a minute ago asks every proof for its nonce (401 use_dpop_nonce, with the nonce in the DPoP-Nonce header and dpop_nonce); this answers the same nonce either way.</p>
-<dl class="docs-facts"><dt>Access</dt><dd>A device credential with a DPoP proof.</dd><dt>Price</dt><dd>Free</dd><dt>ID</dt><dd><code>post_api_v1_dpop_nonce</code></dd></dl>
-<h3>Errors</h3>
-<p>HTTP 401, default, each with a JSON body <code>{ error, code }</code>.</p>
-<h3>Examples using this</h3>
-<p class="muted">None yet.</p>
-<p><a class="button secondary small" href="/tools/explorer.html#POST/api/v1/dpop-nonce">Try it</a></p>
-</section>
-<section class="docs-op" id="get_well_known_oauth_authorization_server" data-op="dba:op/get_well_known_oauth_authorization_server">
-<h2><span class="docs-method docs-method-get">GET</span> <code>/.well-known/oauth-authorization-server</code></h2>
-<p>OpenID Connect discovery document; also OAuth authorization-server metadata (RFC 8414) for MCP clients.</p>
-<dl class="docs-facts"><dt>Access</dt><dd>Public: no sign-in.</dd><dt>Price</dt><dd>Free</dd><dt>ID</dt><dd><code>get_well_known_oauth_authorization_server</code></dd></dl>
-<h3>Errors</h3>
-<p>HTTP default, each with a JSON body <code>{ error, code }</code>.</p>
-<h3>Examples using this</h3>
-<ul><li><a href="/docs/examples/connect-ai-client.html" data-ref="dba:example/connect-ai-client">Connect an AI client: OAuth discovery and registration</a> — Follow the steps an AI client takes before its user sees a consent screen: the MCP server&#39;s protected resource metadata, the authorization server&#39;s metadata, dynamic client registration, and what the consent page will show about the client. All free; nothing is stored.</li></ul>
-<p><a class="button secondary small" href="/tools/explorer.html#GET/.well-known/oauth-authorization-server">Try it</a></p>
-</section>
-<section class="docs-op" id="get_well_known_oauth_protected_resource" data-op="dba:op/get_well_known_oauth_protected_resource">
-<h2><span class="docs-method docs-method-get">GET</span> <code>/.well-known/oauth-protected-resource</code></h2>
-<p>OAuth protected-resource metadata (RFC 9728) for the MCP server at /mcp.</p>
-<dl class="docs-facts"><dt>Access</dt><dd>Public: no sign-in.</dd><dt>Price</dt><dd>Free</dd><dt>ID</dt><dd><code>get_well_known_oauth_protected_resource</code></dd></dl>
-<h3>Errors</h3>
-<p>HTTP default, each with a JSON body <code>{ error, code }</code>.</p>
-<h3>Examples using this</h3>
-<p class="muted">None yet.</p>
-<p><a class="button secondary small" href="/tools/explorer.html#GET/.well-known/oauth-protected-resource">Try it</a></p>
-</section>
-<section class="docs-op" id="get_well_known_oauth_protected_resource_mcp" data-op="dba:op/get_well_known_oauth_protected_resource_mcp">
-<h2><span class="docs-method docs-method-get">GET</span> <code>/.well-known/oauth-protected-resource/mcp</code></h2>
-<p>OAuth protected-resource metadata (RFC 9728) for the MCP server at /mcp.</p>
-<dl class="docs-facts"><dt>Access</dt><dd>Public: no sign-in.</dd><dt>Price</dt><dd>Free</dd><dt>ID</dt><dd><code>get_well_known_oauth_protected_resource_mcp</code></dd></dl>
-<h3>Errors</h3>
-<p>HTTP default, each with a JSON body <code>{ error, code }</code>.</p>
-<h3>Examples using this</h3>
-<ul><li><a href="/docs/examples/connect-ai-client.html" data-ref="dba:example/connect-ai-client">Connect an AI client: OAuth discovery and registration</a> — Follow the steps an AI client takes before its user sees a consent screen: the MCP server&#39;s protected resource metadata, the authorization server&#39;s metadata, dynamic client registration, and what the consent page will show about the client. All free; nothing is stored.</li></ul>
-<p><a class="button secondary small" href="/tools/explorer.html#GET/.well-known/oauth-protected-resource/mcp">Try it</a></p>
-</section>
-<section class="docs-op" id="get_entra_mfa_well_known_openid_configuration" data-op="dba:op/get_entra_mfa_well_known_openid_configuration">
-<h2><span class="docs-method docs-method-get">GET</span> <code>/entra-mfa/.well-known/openid-configuration</code></h2>
-<p>OIDC discovery document for DBA&#39;s dedicated Microsoft Entra External MFA issuer (/entra-mfa, MS12 §12.4, flag entra_external_mfa). Free.</p>
-<dl class="docs-facts"><dt>Access</dt><dd>Public: no sign-in.</dd><dt>Price</dt><dd>Free</dd><dt>ID</dt><dd><code>get_entra_mfa_well_known_openid_configuration</code></dd></dl>
-<h3>Errors</h3>
-<p>HTTP default, each with a JSON body <code>{ error, code }</code>.</p>
-<h3>Examples using this</h3>
-<p class="muted">None yet.</p>
-<p><a class="button secondary small" href="/tools/explorer.html#GET/entra-mfa/.well-known/openid-configuration">Try it</a></p>
-</section>
-<section class="docs-op" id="get_entra_mfa_jwks_json" data-op="dba:op/get_entra_mfa_jwks_json">
-<h2><span class="docs-method docs-method-get">GET</span> <code>/entra-mfa/jwks.json</code></h2>
-<p>RS256 JWKS with X.509 x5c certificates for DBA&#39;s dedicated Microsoft Entra External MFA issuer (/entra-mfa, MS12 §12.4, flag entra_external_mfa). Separate from DBA&#39;s main and workload issuer keys. Free.</p>
-<dl class="docs-facts"><dt>Access</dt><dd>Public: no sign-in.</dd><dt>Price</dt><dd>Free</dd><dt>ID</dt><dd><code>get_entra_mfa_jwks_json</code></dd></dl>
-<h3>Errors</h3>
-<p>HTTP default, each with a JSON body <code>{ error, code }</code>.</p>
-<h3>Examples using this</h3>
-<p class="muted">None yet.</p>
-<p><a class="button secondary small" href="/tools/explorer.html#GET/entra-mfa/jwks.json">Try it</a></p>
-</section>
-<section class="docs-op" id="get_entra_mfa_authorize" data-op="dba:op/get_entra_mfa_authorize">
-<h2><span class="docs-method docs-method-get">GET</span> <code>/entra-mfa/authorize</code></h2>
-<p>Microsoft Entra External MFA authorization endpoint (OIDC implicit + form_post, MS12 §12.4, flag entra_external_mfa): verifies Entra&#39;s signed id_token_hint against the tenant JWKS, resolves the linked DBA account for microsoft|&lt;tid&gt;|&lt;oid&gt; (never creates an account), and returns a short-lived emfa_ challenge ticket. Free.</p>
-<dl class="docs-facts"><dt>Access</dt><dd>Public: no sign-in.</dd><dt>Price</dt><dd>Free</dd><dt>ID</dt><dd><code>get_entra_mfa_authorize</code></dd></dl>
-<h3>Errors</h3>
-<p>HTTP default, each with a JSON body <code>{ error, code }</code>.</p>
-<h3>Examples using this</h3>
-<p class="muted">None yet.</p>
-<p><a class="button secondary small" href="/tools/explorer.html#GET/entra-mfa/authorize">Try it</a></p>
-</section>
-<section class="docs-op" id="post_entra_mfa_authorize" data-op="dba:op/post_entra_mfa_authorize">
-<h2><span class="docs-method docs-method-post">POST</span> <code>/entra-mfa/authorize</code></h2>
-<p>Microsoft Entra External MFA authorization endpoint (OIDC implicit + form_post, MS12 §12.4, flag entra_external_mfa): verifies Entra&#39;s signed id_token_hint against the tenant JWKS, resolves the linked DBA account for microsoft|&lt;tid&gt;|&lt;oid&gt; (never creates an account), and returns a short-lived emfa_ challenge ticket. Free.</p>
-<dl class="docs-facts"><dt>Access</dt><dd>Public: no sign-in.</dd><dt>Price</dt><dd>Free</dd><dt>ID</dt><dd><code>post_entra_mfa_authorize</code></dd></dl>
-<h3>Errors</h3>
-<p>HTTP default, each with a JSON body <code>{ error, code }</code>.</p>
-<h3>Examples using this</h3>
-<p class="muted">None yet.</p>
-<p><a class="button secondary small" href="/tools/explorer.html#POST/entra-mfa/authorize">Try it</a></p>
-</section>
-<section class="docs-op" id="post_api_v1_entra_mfa_complete" data-op="dba:op/post_api_v1_entra_mfa_complete">
-<h2><span class="docs-method docs-method-post">POST</span> <code>/api/v1/entra-mfa/complete</code></h2>
-<p>Complete a Microsoft Entra External MFA challenge (MS12 §12.4, flag entra_external_mfa) with an enrolled DBA device holding dba:approvals:answer (or a recently verified DBA session): mints an RS256 id_token (with x5c, amr [&quot;hwk&quot;]|[&quot;pop&quot;], acr &quot;possessionorinherence&quot;) and auto-submitting form_post HTML back to Entra. Charges login; agent browsers are refused.</p>
-<dl class="docs-facts"><dt>Access</dt><dd>Any sign-in: session, API key or device credential.</dd><dt>Price</dt><dd><a href="/docs/api/prices.html#login">15 µ$</a> (<code>login</code>); <code>?dry_run=1</code> quotes it free</dd><dt>ID</dt><dd><code>post_api_v1_entra_mfa_complete</code></dd></dl>
-<h3>Parameters</h3><table><thead><tr><th>Name</th><th>In</th><th>Required</th><th>Description</th></tr></thead><tbody>
-<tr><td><code>dry_run</code></td><td>query</td><td>no</td><td>1: only quote the price (the operation&#39;s x-billable op) and, for callers with account:read, the balance and whether it suffices. Nothing else happens.</td></tr>
-</tbody></table>
-<h3>Errors</h3>
-<p>HTTP 401, 402, default, each with a JSON body <code>{ error, code }</code>.</p>
-<h3>Examples using this</h3>
-<p class="muted">None yet.</p>
-<p><a class="button secondary small" href="/tools/explorer.html#POST/api/v1/entra-mfa/complete">Try it</a></p>
-</section>
-<section class="docs-op" id="get_workspace_addon_manifest_json" data-op="dba:op/get_workspace_addon_manifest_json">
-<h2><span class="docs-method docs-method-get">GET</span> <code>/workspace-addon/manifest.json</code></h2>
-<p>Google Workspace HTTP-runtime add-on deployment manifest (GO8/GO9 §12.1–§12.2, flag google_workspace_addon): Gmail, Calendar, Drive, Docs, Sheets, Slides, Chat, link previews for hashbin.org and cronly.org, and Workspace Studio workflow actions/triggers. Free.</p>
-<dl class="docs-facts"><dt>Access</dt><dd>Public: no sign-in.</dd><dt>Price</dt><dd>Free</dd><dt>ID</dt><dd><code>get_workspace_addon_manifest_json</code></dd></dl>
-<h3>Errors</h3>
-<p>HTTP default, each with a JSON body <code>{ error, code }</code>.</p>
-<h3>Examples using this</h3>
-<p class="muted">None yet.</p>
-<p><a class="button secondary small" href="/tools/explorer.html#GET/workspace-addon/manifest.json">Try it</a></p>
-</section>
-<section class="docs-op" id="post_workspace_addon_event" data-op="dba:op/post_workspace_addon_event">
-<h2><span class="docs-method docs-method-post">POST</span> <code>/workspace-addon/event</code></h2>
-<p>Google Workspace HTTP-runtime add-on callback (GO8/GO9 §12.1–§12.2, flag google_workspace_addon): verifies Google-signed system and user ID tokens against Google JWKS, maps google|accounts.google.com|&lt;sub&gt; to an existing linked DBA account (never creates an account), and returns Card v2 (Gmail, Calendar, Drive/Docs/Sheets/Slides, link previews, or link-account prompt) or Workspace Studio workflowAction output variables. Approvals stay on devicebasedauth.org. Free.</p>
-<dl class="docs-facts"><dt>Access</dt><dd>Public: no sign-in.</dd><dt>Price</dt><dd>Free</dd><dt>ID</dt><dd><code>post_workspace_addon_event</code></dd></dl>
-<h3>Errors</h3>
-<p>HTTP default, each with a JSON body <code>{ error, code }</code>.</p>
-<h3>Examples using this</h3>
-<p class="muted">None yet.</p>
-<p><a class="button secondary small" href="/tools/explorer.html#POST/workspace-addon/event">Try it</a></p>
-</section>
-<section class="docs-op" id="get_well_known_oauth_protected_resource_mcp_all" data-op="dba:op/get_well_known_oauth_protected_resource_mcp_all">
-<h2><span class="docs-method docs-method-get">GET</span> <code>/.well-known/oauth-protected-resource/mcp/all</code></h2>
-<p>RFC 9728 protected-resource metadata for /mcp/all.</p>
-<dl class="docs-facts"><dt>Access</dt><dd>Public: no sign-in.</dd><dt>Price</dt><dd>Free</dd><dt>ID</dt><dd><code>get_well_known_oauth_protected_resource_mcp_all</code></dd></dl>
-<h3>Errors</h3>
-<p>HTTP default, each with a JSON body <code>{ error, code }</code>.</p>
-<h3>Examples using this</h3>
-<p class="muted">None yet.</p>
-<p><a class="button secondary small" href="/tools/explorer.html#GET/.well-known/oauth-protected-resource/mcp/all">Try it</a></p>
-</section>
-<section class="docs-op" id="post_api_v1_ssf_provider" data-op="dba:op/post_api_v1_ssf_provider">
-<h2><span class="docs-method docs-method-post">POST</span> <code>/api/v1/ssf/{provider}</code></h2>
-<p>Shared Signals receiver (RFC 8417/8935, application/secevent+jwt; google: RISC). Events about a linked identity expire its memberships or revoke credentials relying on it. 202 once verified; 400 with err otherwise.</p>
-<dl class="docs-facts"><dt>Access</dt><dd>Public: no sign-in.</dd><dt>Price</dt><dd>Free</dd><dt>ID</dt><dd><code>post_api_v1_ssf_provider</code></dd></dl>
-<h3>Parameters</h3><table><thead><tr><th>Name</th><th>In</th><th>Required</th><th>Description</th></tr></thead><tbody>
-<tr><td><code>provider</code></td><td>path</td><td>yes</td><td>string</td></tr>
-</tbody></table>
-<h3>Errors</h3>
-<p>HTTP default, each with a JSON body <code>{ error, code }</code>.</p>
-<h3>Examples using this</h3>
-<p class="muted">None yet.</p>
-<p><a class="button secondary small" href="/tools/explorer.html#POST/api/v1/ssf/{provider}">Try it</a></p>
 </section>
 </main>
 <footer class="site-footer"><div class="bar"><span>devicebasedauth.org</span><a href="/docs/">Docs</a><a href="/tools/">Developer tools</a><a href="/pricing.html">Pricing</a><a href="/app.html">Dashboard</a><a href="/openapi.json">OpenAPI</a><a href="/llms.txt">llms.txt</a><a href="/terms.html">Terms</a><a href="/privacy.html">Privacy</a><a href="/sitemap.html">Site map</a><a href="https://github.com/curtcox/device-based-auth">Source</a></div></footer>

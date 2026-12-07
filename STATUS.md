@@ -12,7 +12,8 @@ This file, [status/decisions.md](status/decisions.md) (`D…`) and [status/backl
 - **Left:** mostly owner work — legal review (L11), an independent security review (L12), npm
   publishing (L14), live checks on real devices and vendor accounts
   ([live-checks.md](docs/ops/live-checks.md)), vendor registrations, and open decisions (D2, D8,
-  D10, D13, D17, D19). Code in progress: network constraints (B10) and the vendor phases (B12–B17).
+  D10, D13, D17, D19). Code in progress: network constraints (B10), the vendor phases (B12–B17),
+  P2PMFA circles (B19) and Fragment Kit Slice C (B20); B19 and frame 1.3–1.5 are merged locally, not deployed.
 
 ## How these files work
 
@@ -69,4 +70,4 @@ left; history is in git.
 | S13 | CLI keys in the OS secret store or TPM | code | 🟨 | macOS, Linux Secret Service, Windows DPAPI, TPM (attested on Linux). **Left**: checks on a Windows PC and a physical Linux TPM |
 | S14 | Operation counts checked against the code | code | ✅ | `src/cost-counts.test.js` |
 | S15 | subetha accepts DBA devices, sign-in and enrollment | owner | ✅ 2026-11-28 | Live-checked, including a real deposit |
-| S16 | Embeddable frame for static apps ([spec](spec/frame.md)) | owner | 🟨 | Release 1.2 at `/frame/v1.2/`; 1.4 (durable gate requests, B20 FK1) built at `/frame/v1.4/`, not deployed. **Left**: live check with a real embedder on cronly or subetha |
+| S16 | Embeddable frame for static apps ([spec](spec/frame.md)) | owner | 🟨 | Release 1.2 at `/frame/v1.2/`; 1.3 (B19 circle-policy read) at `/frame/v1.3/`, 1.4 (durable gate requests, B20 FK1) at `/frame/v1.4/` and 1.5 (both) at `/frame/v1.5/` built, not deployed. **Left**: live check with a real embedder on cronly or subetha |
