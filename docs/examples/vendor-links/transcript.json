@@ -154,7 +154,9 @@
          "ms:teams:send",
          "ms:teams:notify",
          "ms:directory:read",
-         "ms:excel:write"
+         "ms:excel:write",
+         "ms:copilot:connections",
+         "ms:copilot:items"
         ]
        },
        "models": [
@@ -484,7 +486,7 @@
  ],
  "output": [
   "01-providers.http: 200",
-  "[table] [{\"vendor\":\"GitHub\",\"audience\":\"github.com (18 actions)\",\"models\":\"\",\"links\":\"\",\"trust\":\"github\"},{\"vendor\":\"Anthropic\",\"audience\":\"\",\"models\":\"claude\",\"links\":\"api\",\"trust\":\"\"},{\"vendor\":\"OpenAI\",\"audience\":\"\",\"models\":\"openai\",\"links\":\"api\",\"trust\":\"\"},{\"vendor\":\"Microsoft\",\"audience\":\"graph.microsoft.com (13 actions)\",\"models\":\"claude, openai\",\"links\":\"graph, foundry, management\",\"trust\":\"entra\"},{\"vendor\":\"Google\",\"audience\":\"googleapis.com (16 actions)\",\"models\":\"gemini, claude\",\"links\":\"vertex, pubsub, fcm, workspace\",\"trust\":\"google\"}]",
+  "[table] [{\"vendor\":\"GitHub\",\"audience\":\"github.com (18 actions)\",\"models\":\"\",\"links\":\"\",\"trust\":\"github\"},{\"vendor\":\"Anthropic\",\"audience\":\"\",\"models\":\"claude\",\"links\":\"api\",\"trust\":\"\"},{\"vendor\":\"OpenAI\",\"audience\":\"\",\"models\":\"openai\",\"links\":\"api\",\"trust\":\"\"},{\"vendor\":\"Microsoft\",\"audience\":\"graph.microsoft.com (15 actions)\",\"models\":\"claude, openai\",\"links\":\"graph, foundry, management\",\"trust\":\"entra\"},{\"vendor\":\"Google\",\"audience\":\"googleapis.com (16 actions)\",\"models\":\"gemini, claude\",\"links\":\"vertex, pubsub, fcm, workspace\",\"trust\":\"google\"}]",
   "03-issuer.http: 200",
   "04-keys.http: 200",
   "05-links.http: 200",

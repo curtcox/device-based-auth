@@ -589,7 +589,7 @@
       "content": [
        {
         "type": "text",
-        "text": "{\"query\":\"insufficient_balance\",\"results\":[{\"id\":\"dba:error/insufficient_balance\",\"kind\":\"error\",\"title\":\"insufficient_balance\",\"summary\":\"The account cannot pay for this operation.\",\"url\":\"https://devicebasedauth.org/docs/api/errors.html#insufficient_balance\"}]}"
+        "text": "{\"query\":\"insufficient_balance\",\"results\":[{\"id\":\"dba:error/insufficient_balance\",\"kind\":\"error\",\"title\":\"insufficient_balance\",\"summary\":\"The account cannot pay for this operation.\",\"url\":\"https://devicebasedauth.org/docs/api/errors-2.html#insufficient_balance\"}]}"
        }
       ],
       "isError": false

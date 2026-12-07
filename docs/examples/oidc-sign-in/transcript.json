@@ -111,6 +111,7 @@
       "identity:read",
       "identity:write",
       "gates:read",
+      "circles:read",
       "gates:write",
       "approvals:answer",
       "ema_issuer:manage"
@@ -161,6 +162,18 @@
       {
        "action": "hashbin:session",
        "description": "Sign in to hashbin.org."
+      },
+      {
+       "action": "hashbin:circle:read",
+       "description": "Read one exact HashBin circle attachment and its announced release timing, without publishing or circle-edit powers."
+      },
+      {
+       "action": "hashbin:circle:check",
+       "description": "Update one exact HashBin attachment from its original DBA status. This cannot request release or skip its wait."
+      },
+      {
+       "action": "hashbin:circle:manage",
+       "description": "Attach your HashBin account to one exact DBA circle. This does not grant publishing or circle-edit powers."
       },
       {
        "action": "hashbin:aliases:read",
