@@ -127,3 +127,69 @@ Pushing to `main` deploys production (the GitHub variable `DBA_DEPLOY_ENABLED` i
 - A change that finishes, starts or discovers an item updates its STATUS row in the same commit.
 - `todo/<plan>.md` files are written to be picked up cold. When a plan is fully done, `git mv` it
   to `done/`.
+
+## Ecosystem principles
+
+This repository is part of the 256t ecosystem and follows
+[PRINCIPLES.md](https://github.com/curtcox/Tools-for-pages-with-state-in-URL-fragments/blob/main/PRINCIPLES.md).
+Where these instructions and the principles disagree, the principles win unless a deviation below
+says otherwise. Do not add an undeclared deviation: if a task needs one, ask the owner, and record
+it here once approved (PRINCIPLES.md §13).
+
+### Deviations
+
+From the first audit against the default branch on 2026-12-09. Each entry is backed by evidence in
+this repository; rules not yet checked are listed separately. Remove an entry when it is fixed.
+
+- **§4.2.2** Three SKUs are above the 50% ceiling with no reason listed (`src/utils/pricing.js`,
+  `docs/business/pricing.md`): `audience` (100 µ$ against 22, about 76%), `trust_change` (100
+  against 31, about 66%) and `identity_exchange` (20 against 9, about 51%).
+  `src/utils/pricing.test.js` checks only the floor. Plan: lower them toward their floors or record
+  each one's reason, and add a CI warning above 50%.
+- **§9.2, §3.3.2** Deploying requires a Clerk app: `scripts/check-deployment-secrets.mjs` fails
+  without the Clerk keys, and `OPERATOR_ACCOUNT` must be a Clerk user id. Clerk code lives in
+  `src/auth/`, `src/api/clerk-link.js` and the account Durable Object, not in `src/providers/`.
+  Plan: make Clerk optional at deploy, allow a DBA operator account, and put Clerk behind a sign-in
+  provider adapter.
+- **§8.3.2, §8.3.4** `POST /api/v1/payments/checkout` was removed from `/api/v1/` with no
+  deprecation window; it now returns 404 (`src/signup.test.js`). The public docs still point to it
+  (`frontend/docs/index.html`). Plan: answer 410 with a typed code and the `topup_url` through a
+  published deprecation window, and fix the docs.
+- **§3.1.1** The only documented export is credentials as CSV or JSON. Gates, audiences, trust
+  policies, links, identities, address lists, API keys, audit and settings have no documented
+  export. Plan: an account-wide `GET /api/v1/export` with its schema in `spec/`.
+- **§4.3.1, §4.3.2** No loss budget is stated. The cost brake (`src/services/cost-monitor.js`,
+  $25 a month) covers only Worker and Durable Object usage, not R2, SES or vendor spend.
+  `COST_SAFETY_FAIL_OPEN=true` turns a stale report into "no brake". Plan: state a loss budget,
+  document provider-side caps or alerts, and remove the fail-open switch or justify it.
+- **§4.2.2a** Fixed costs (the domain, plus Clerk above its free tier) are meant to come from
+  per-operation margin, not a top-up fee (`docs/business/pricing.md`). Plan: publish them and the
+  tally top-up fee that covers them (owner to decide on the fee).
+- **§4.1.7, §4.3.3, §4.3.4, §4.3.5** There is no reserve target, no invoice reconciliation, no
+  published books and no review log. Plan: add a reserve model (without user balances), monthly
+  reconciliation, a books page and a quarterly review log.
+- **§3.3.3, §3.2.3, §3.3.4** There is no self-hosting guide (`docs/ops/deployment.md` is the owner's
+  runbook). First-party sites and their URLs are hard-coded in `src/services/first-party.js`, and
+  the OpenAPI server URL in `src/services/openapi.js`. Plan: write a self-hosting guide and move
+  first-party sites and origins into configuration.
+- **§4.1.2, §4.1.4** Several operations and standing records that cost money are free, with no
+  documented cost comparison:
+  - public endpoints (inspection, enrollment start and poll, attestation, DPoP nonces, sign-up,
+    MCP registration);
+  - handling GitHub secret-scanning reports;
+  - records kept forever without rent (revoked devices, deposits, aggregates).
+
+  Plan: document each exception with its comparison, or fold it into a priced operation.
+- **§4.1.6, §4.2.3** Prices are hand-set constants, not generated from the cost model. They are
+  served inside `GET /api/public/config`, without operator or platform labels. Plan: generate them
+  and serve a labeled prices endpoint.
+- **§10.1, §10.4** `frontend/privacy.html` is marked "DRAFT — not in effect", with legal-review
+  placeholders, while production is live. Plan: the owner and counsel finalize it.
+- **§13.3 and AGENTS.md** The status text in README.md and STATUS.md ("payments open") contradicts
+  STATUS L9 (paid work answers 503 until tally is deployed), and `docs/business/pricing.md` still
+  describes Stripe deposits. AGENTS.md also presents Clerk as the sign-in (§9.1) and makes sibling
+  repos the tie-breaker ("do what those repos do"). Read both as subordinate to PRINCIPLES.md. Plan:
+  correct the status text.
+
+Not yet audited: §3.1.3, §3.3.1 (the service API beyond credential and evaluation vectors), §4.1.3,
+§8.3.3 (the SDK keeps keys on the embedding site's origin), §9.3, §9.4, §10.2, §11.
