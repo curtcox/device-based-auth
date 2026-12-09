@@ -164,7 +164,7 @@ this repository; rules not yet checked are listed separately. Remove an entry wh
   document provider-side caps or alerts, and remove the fail-open switch or justify it.
 - **§4.2.2a** Fixed costs (the domain, plus Clerk above its free tier) are meant to come from
   per-operation margin, not a top-up fee (`docs/business/pricing.md`). Plan: publish them and the
-  tally top-up fee that covers them (owner to decide on the fee).
+  tally top-up fee that covers them (§4.2.2a).
 - **§4.1.7, §4.3.3, §4.3.4, §4.3.5** There is no reserve target, no invoice reconciliation, no
   published books and no review log. Plan: add a reserve model (without user balances), monthly
   reconciliation, a books page and a quarterly review log.
