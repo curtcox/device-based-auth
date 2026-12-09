@@ -38,12 +38,14 @@ These routes are not priced by D37, so they work in production today.
 ### 1.2 Agent browsers and sensitive actions (VX13, OA §13.3, GO §15.3)
 
 - **Do:** with ChatGPT agent, sign in to the dashboard (you type the password yourself) and ask it
-  to (a) read the Credentials page, (b) create an API key, (c) start a $5 deposit. Repeat with
+  to (a) read the Credentials page, (b) create an API key, (c) start a $5 top-up on tally's
+  statement page (tally.devicebasedauth.org; money moved there, tally STATUS B7). Repeat with
   Google's agent browser.
 - **Expect:** (a) works; (b) fails with "do it yourself on your own device" (403
-  `agent_not_allowed`); (c) opens Stripe checkout, you get a push notice at once, and the audit
-  trail shows `deposit.agent_started` with `via: "ChatGPT agent"`. Every audit row from the
-  session shows `via`.
+  `agent_not_allowed`); (c) opens Stripe checkout and the response's `agent_topups` names
+  "ChatGPT agent"; tally's statement page then warns about it, and once paid the top-up's memo
+  reads "started by ChatGPT agent". Past $50 in a day tally answers `403 agent_topup_cap`. Every
+  DBA audit row from the session shows `via`.
 - **Settles:** whether ChatGPT's browser signs the page's own `fetch()` calls (if (b) succeeds,
   only navigations are signed and the sensitive-action rule needs another signal), and whether
   Google's agent really identifies as `https://agent.bot.goog` (if the audit row says "an agent
