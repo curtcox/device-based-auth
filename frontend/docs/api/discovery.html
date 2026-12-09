@@ -23,7 +23,7 @@
 <h2><span class="docs-method docs-method-post">POST</span> <code>/api/v1/service-circles/status</code></h2>
 <p>Local-only attachment read by its registered audience operator (authorize scope). Original account and binding UUID required. Returns aggregate active/released status, exact service account and release time, without a private roster. Applies due announced release transactionally. Charges decision; no-store. Errors never prove release. See spec/service-circles.md.</p>
 <p>Requires scope <code>authorize</code> (API key), a signed-in session, or a device credential with <code>dba:authorize</code>.</p>
-<dl class="docs-facts"><dt>Access</dt><dd>Scope authorize (API key), a session, or a device credential with dba:authorize.</dd><dt>Price</dt><dd><a href="/docs/api/prices.html#decision">15 µ$</a> (<code>decision</code>); <code>?dry_run=1</code> quotes it free</dd><dt>ID</dt><dd><code>post_api_v1_service_circles_status</code></dd></dl>
+<dl class="docs-facts"><dt>Access</dt><dd>Scope authorize (API key), a session, or a device credential with dba:authorize.</dd><dt>Price</dt><dd><a href="/docs/api/prices.html#decision">18 µ$</a> (<code>decision</code>); <code>?dry_run=1</code> quotes it free</dd><dt>ID</dt><dd><code>post_api_v1_service_circles_status</code></dd></dl>
 <h3>Parameters</h3><table><thead><tr><th>Name</th><th>In</th><th>Required</th><th>Description</th></tr></thead><tbody>
 <tr><td><code>dry_run</code></td><td>query</td><td>no</td><td>1: only quote the price (the operation&#39;s x-billable op) and, for callers with account:read, the balance and whether it suffices. Nothing else happens.</td></tr>
 </tbody></table>

@@ -89,7 +89,8 @@ export class AccountGroupInvites {
       const now = Date.now();
       const affordable = Math.min(count, Math.floor((await readBalance(tx, now)).balance_microdollars / each));
       if (affordable <= 0) return 0;
-      await charge(tx, { kind: 'group_invite', amount: affordable * each, aggregate: true, detail: { gate, request, invites: affordable } }, now);
+      try { await charge(tx, { kind: 'group_invite', amount: affordable * each, aggregate: true, detail: { gate, request, invites: affordable } }, now); }
+      catch (error) { if (this.softRefusal(error)) return 0; throw error; }
       return affordable;
     });
   }

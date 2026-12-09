@@ -1,5 +1,5 @@
 import { beforeEach, afterEach, describe, expect, it } from 'vitest';
-import { testEnv, call, runAlarms, meter, ORIGIN } from '../test-utils/env.js';
+import { testEnv, call, runAlarms, meter, ORIGIN, setFunds } from '../test-utils/env.js';
 import { joinedSummary } from '../test-utils/joined.js';
 import { fakeSts } from '../test-utils/fakes/sts.js';
 import { combineFetchers } from '../test-utils/fakes/oidc-issuer.js';
@@ -198,7 +198,7 @@ describe('provider link lifecycle events (B17 VX2)', () => {
     expect(Number(generated.headers.get('DBA-Cost-Microdollars'))).toBe(price('broker_fee') + price('provider_event'));
     expect(await balance()).toBe(before - price('broker_fee') - price('provider_event'));
     const [queued] = await pending();
-    expect(queued.data).toMatchObject({ link: made.id, reason: 'dba_fee_cap', status: 'at_limit', cap_microdollars: 40, spent_microdollars: 40, month: '2026-01' });
+    expect(queued.data).toMatchObject({ link: made.id, reason: 'dba_fee_cap', status: 'at_limit', cap_microdollars: price('link_token') + price('broker_fee'), spent_microdollars: price('link_token') + price('broker_fee'), month: '2026-01' });
     const capped = await balance();
     expect((await token(made.id)).body.code).toBe('link_cap_reached');
     expect((await token(made.id)).body.code).toBe('link_cap_reached');
@@ -237,7 +237,7 @@ describe('provider link lifecycle events (B17 VX2)', () => {
     expect(await balance()).toBe(before);
     await consent();
     const fresh = await link(google, price('link_token'));
-    const row = await storage().get('balance'); await storage().put('balance', { ...row, balance_microdollars: price('link_token') });
+    await setFunds(env, 'alice', price('link_token'));
     expect((await token(fresh.id)).body).toMatchObject({ cost_microdollars: price('link_token'), balance_microdollars: 0 });
     expect(await pending()).toHaveLength(0);
     // A failing verify may still save the health state when its event cannot be funded.

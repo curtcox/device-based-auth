@@ -22,7 +22,7 @@
 <section class="docs-op" id="get_api_v1_openai_responses_id" data-op="dba:op/get_api_v1_openai_responses_id">
 <h2><span class="docs-method docs-method-get">GET</span> <code>/api/v1/openai/responses/{id}</code></h2>
 <p>Retrieve a background OpenAI response made through the broker in the last 30 days (VX10); ?stream=true&amp;starting_after=N resumes events. Uses the original link and model grant (models:invoke, limits.links/payers/spend). Charges broker_fee (D37).</p>
-<dl class="docs-facts"><dt>Access</dt><dd>Any sign-in: session, API key or device credential.</dd><dt>Price</dt><dd><a href="/docs/api/prices.html#broker_fee">20 µ$</a> (<code>broker_fee</code>); <code>?dry_run=1</code> quotes it free</dd><dt>ID</dt><dd><code>get_api_v1_openai_responses_id</code></dd></dl>
+<dl class="docs-facts"><dt>Access</dt><dd>Any sign-in: session, API key or device credential.</dd><dt>Price</dt><dd><a href="/docs/api/prices.html#broker_fee">23 µ$</a> (<code>broker_fee</code>); <code>?dry_run=1</code> quotes it free</dd><dt>ID</dt><dd><code>get_api_v1_openai_responses_id</code></dd></dl>
 <h3>Parameters</h3><table><thead><tr><th>Name</th><th>In</th><th>Required</th><th>Description</th></tr></thead><tbody>
 <tr><td><code>id</code></td><td>path</td><td>yes</td><td>string</td></tr>
 <tr><td><code>dry_run</code></td><td>query</td><td>no</td><td>1: only quote the price (the operation&#39;s x-billable op) and, for callers with account:read, the balance and whether it suffices. Nothing else happens.</td></tr>
@@ -36,7 +36,7 @@
 <section class="docs-op" id="delete_api_v1_openai_responses_id" data-op="dba:op/delete_api_v1_openai_responses_id">
 <h2><span class="docs-method docs-method-delete">DELETE</span> <code>/api/v1/openai/responses/{id}</code></h2>
 <p>Delete a background OpenAI response at the vendor and forget its broker record (VX10), using the original link and model grant. Charges broker_fee (D37).</p>
-<dl class="docs-facts"><dt>Access</dt><dd>Any sign-in: session, API key or device credential.</dd><dt>Price</dt><dd><a href="/docs/api/prices.html#broker_fee">20 µ$</a> (<code>broker_fee</code>); <code>?dry_run=1</code> quotes it free</dd><dt>ID</dt><dd><code>delete_api_v1_openai_responses_id</code></dd></dl>
+<dl class="docs-facts"><dt>Access</dt><dd>Any sign-in: session, API key or device credential.</dd><dt>Price</dt><dd><a href="/docs/api/prices.html#broker_fee">23 µ$</a> (<code>broker_fee</code>); <code>?dry_run=1</code> quotes it free</dd><dt>ID</dt><dd><code>delete_api_v1_openai_responses_id</code></dd></dl>
 <h3>Parameters</h3><table><thead><tr><th>Name</th><th>In</th><th>Required</th><th>Description</th></tr></thead><tbody>
 <tr><td><code>id</code></td><td>path</td><td>yes</td><td>string</td></tr>
 <tr><td><code>dry_run</code></td><td>query</td><td>no</td><td>1: only quote the price (the operation&#39;s x-billable op) and, for callers with account:read, the balance and whether it suffices. Nothing else happens.</td></tr>
@@ -50,7 +50,7 @@
 <section class="docs-op" id="post_api_v1_openai_responses_id_cancel" data-op="dba:op/post_api_v1_openai_responses_id_cancel">
 <h2><span class="docs-method docs-method-post">POST</span> <code>/api/v1/openai/responses/{id}/cancel</code></h2>
 <p>Cancel a background OpenAI response made through the broker in the last 30 days (VX10), using the original link and model grant. Charges broker_fee (D37).</p>
-<dl class="docs-facts"><dt>Access</dt><dd>Any sign-in: session, API key or device credential.</dd><dt>Price</dt><dd><a href="/docs/api/prices.html#broker_fee">20 µ$</a> (<code>broker_fee</code>); <code>?dry_run=1</code> quotes it free</dd><dt>ID</dt><dd><code>post_api_v1_openai_responses_id_cancel</code></dd></dl>
+<dl class="docs-facts"><dt>Access</dt><dd>Any sign-in: session, API key or device credential.</dd><dt>Price</dt><dd><a href="/docs/api/prices.html#broker_fee">23 µ$</a> (<code>broker_fee</code>); <code>?dry_run=1</code> quotes it free</dd><dt>ID</dt><dd><code>post_api_v1_openai_responses_id_cancel</code></dd></dl>
 <h3>Parameters</h3><table><thead><tr><th>Name</th><th>In</th><th>Required</th><th>Description</th></tr></thead><tbody>
 <tr><td><code>id</code></td><td>path</td><td>yes</td><td>string</td></tr>
 <tr><td><code>dry_run</code></td><td>query</td><td>no</td><td>1: only quote the price (the operation&#39;s x-billable op) and, for callers with account:read, the balance and whether it suffices. Nothing else happens.</td></tr>
@@ -64,7 +64,7 @@
 <section class="docs-op" id="get_api_v1_openai_batches" data-op="dba:op/get_api_v1_openai_batches">
 <h2><span class="docs-method docs-method-get">GET</span> <code>/api/v1/openai/batches</code></h2>
 <p>List batches via OpenAI Batch API (OA8 §11.4, OpenAI batches link or Azure Foundry link). Needs models:invoke (device grants: openai-batches/*); charges broker_fee (D37).</p>
-<dl class="docs-facts"><dt>Access</dt><dd>Any sign-in: session, API key or device credential.</dd><dt>Price</dt><dd><a href="/docs/api/prices.html#broker_fee">20 µ$</a> (<code>broker_fee</code>); <code>?dry_run=1</code> quotes it free</dd><dt>ID</dt><dd><code>get_api_v1_openai_batches</code></dd></dl>
+<dl class="docs-facts"><dt>Access</dt><dd>Any sign-in: session, API key or device credential.</dd><dt>Price</dt><dd><a href="/docs/api/prices.html#broker_fee">23 µ$</a> (<code>broker_fee</code>); <code>?dry_run=1</code> quotes it free</dd><dt>ID</dt><dd><code>get_api_v1_openai_batches</code></dd></dl>
 <h3>Parameters</h3><table><thead><tr><th>Name</th><th>In</th><th>Required</th><th>Description</th></tr></thead><tbody>
 <tr><td><code>dry_run</code></td><td>query</td><td>no</td><td>1: only quote the price (the operation&#39;s x-billable op) and, for callers with account:read, the balance and whether it suffices. Nothing else happens.</td></tr>
 </tbody></table>
@@ -77,7 +77,7 @@
 <section class="docs-op" id="post_api_v1_openai_batches" data-op="dba:op/post_api_v1_openai_batches">
 <h2><span class="docs-method docs-method-post">POST</span> <code>/api/v1/openai/batches</code></h2>
 <p>Create a batch job via OpenAI Batch API (OA8 §11.4, OpenAI batches link or Azure Foundry link): { link?, input_file_id, endpoint (/v1/responses|/v1/chat/completions|/v1/embeddings), completion_window? (&quot;24h&quot;), metadata? }. Device grants name openai-batches/&lt;endpoint&gt;; charges broker_fee (D37).</p>
-<dl class="docs-facts"><dt>Access</dt><dd>Any sign-in: session, API key or device credential.</dd><dt>Price</dt><dd><a href="/docs/api/prices.html#broker_fee">20 µ$</a> (<code>broker_fee</code>); <code>?dry_run=1</code> quotes it free</dd><dt>ID</dt><dd><code>post_api_v1_openai_batches</code></dd></dl>
+<dl class="docs-facts"><dt>Access</dt><dd>Any sign-in: session, API key or device credential.</dd><dt>Price</dt><dd><a href="/docs/api/prices.html#broker_fee">23 µ$</a> (<code>broker_fee</code>); <code>?dry_run=1</code> quotes it free</dd><dt>ID</dt><dd><code>post_api_v1_openai_batches</code></dd></dl>
 <h3>Parameters</h3><table><thead><tr><th>Name</th><th>In</th><th>Required</th><th>Description</th></tr></thead><tbody>
 <tr><td><code>dry_run</code></td><td>query</td><td>no</td><td>1: only quote the price (the operation&#39;s x-billable op) and, for callers with account:read, the balance and whether it suffices. Nothing else happens.</td></tr>
 </tbody></table>
@@ -90,7 +90,7 @@
 <section class="docs-op" id="get_api_v1_openai_batches_id" data-op="dba:op/get_api_v1_openai_batches_id">
 <h2><span class="docs-method docs-method-get">GET</span> <code>/api/v1/openai/batches/{id}</code></h2>
 <p>Retrieve one batch via OpenAI Batch API (OA8 §11.4, OpenAI batches link or Azure Foundry link). Needs models:invoke (device grants: openai-batches/*); charges broker_fee (D37).</p>
-<dl class="docs-facts"><dt>Access</dt><dd>Any sign-in: session, API key or device credential.</dd><dt>Price</dt><dd><a href="/docs/api/prices.html#broker_fee">20 µ$</a> (<code>broker_fee</code>); <code>?dry_run=1</code> quotes it free</dd><dt>ID</dt><dd><code>get_api_v1_openai_batches_id</code></dd></dl>
+<dl class="docs-facts"><dt>Access</dt><dd>Any sign-in: session, API key or device credential.</dd><dt>Price</dt><dd><a href="/docs/api/prices.html#broker_fee">23 µ$</a> (<code>broker_fee</code>); <code>?dry_run=1</code> quotes it free</dd><dt>ID</dt><dd><code>get_api_v1_openai_batches_id</code></dd></dl>
 <h3>Parameters</h3><table><thead><tr><th>Name</th><th>In</th><th>Required</th><th>Description</th></tr></thead><tbody>
 <tr><td><code>id</code></td><td>path</td><td>yes</td><td>string</td></tr>
 <tr><td><code>dry_run</code></td><td>query</td><td>no</td><td>1: only quote the price (the operation&#39;s x-billable op) and, for callers with account:read, the balance and whether it suffices. Nothing else happens.</td></tr>
@@ -104,7 +104,7 @@
 <section class="docs-op" id="post_api_v1_openai_batches_id_cancel" data-op="dba:op/post_api_v1_openai_batches_id_cancel">
 <h2><span class="docs-method docs-method-post">POST</span> <code>/api/v1/openai/batches/{id}/cancel</code></h2>
 <p>Cancel an in-progress batch via OpenAI Batch API (OA8 §11.4, OpenAI batches link or Azure Foundry link). Needs models:invoke (device grants: openai-batches/*); charges broker_fee (D37).</p>
-<dl class="docs-facts"><dt>Access</dt><dd>Any sign-in: session, API key or device credential.</dd><dt>Price</dt><dd><a href="/docs/api/prices.html#broker_fee">20 µ$</a> (<code>broker_fee</code>); <code>?dry_run=1</code> quotes it free</dd><dt>ID</dt><dd><code>post_api_v1_openai_batches_id_cancel</code></dd></dl>
+<dl class="docs-facts"><dt>Access</dt><dd>Any sign-in: session, API key or device credential.</dd><dt>Price</dt><dd><a href="/docs/api/prices.html#broker_fee">23 µ$</a> (<code>broker_fee</code>); <code>?dry_run=1</code> quotes it free</dd><dt>ID</dt><dd><code>post_api_v1_openai_batches_id_cancel</code></dd></dl>
 <h3>Parameters</h3><table><thead><tr><th>Name</th><th>In</th><th>Required</th><th>Description</th></tr></thead><tbody>
 <tr><td><code>id</code></td><td>path</td><td>yes</td><td>string</td></tr>
 <tr><td><code>dry_run</code></td><td>query</td><td>no</td><td>1: only quote the price (the operation&#39;s x-billable op) and, for callers with account:read, the balance and whether it suffices. Nothing else happens.</td></tr>
@@ -118,7 +118,7 @@
 <section class="docs-op" id="get_api_v1_claude_batches" data-op="dba:op/get_api_v1_claude_batches">
 <h2><span class="docs-method docs-method-get">GET</span> <code>/api/v1/claude/batches</code></h2>
 <p>List batches via Anthropic Message Batches API (AN8, Anthropic batches link). Needs models:invoke (device grants: claude-batches/*); charges broker_fee (D37).</p>
-<dl class="docs-facts"><dt>Access</dt><dd>Any sign-in: session, API key or device credential.</dd><dt>Price</dt><dd><a href="/docs/api/prices.html#broker_fee">20 µ$</a> (<code>broker_fee</code>); <code>?dry_run=1</code> quotes it free</dd><dt>ID</dt><dd><code>get_api_v1_claude_batches</code></dd></dl>
+<dl class="docs-facts"><dt>Access</dt><dd>Any sign-in: session, API key or device credential.</dd><dt>Price</dt><dd><a href="/docs/api/prices.html#broker_fee">23 µ$</a> (<code>broker_fee</code>); <code>?dry_run=1</code> quotes it free</dd><dt>ID</dt><dd><code>get_api_v1_claude_batches</code></dd></dl>
 <h3>Parameters</h3><table><thead><tr><th>Name</th><th>In</th><th>Required</th><th>Description</th></tr></thead><tbody>
 <tr><td><code>dry_run</code></td><td>query</td><td>no</td><td>1: only quote the price (the operation&#39;s x-billable op) and, for callers with account:read, the balance and whether it suffices. Nothing else happens.</td></tr>
 </tbody></table>
@@ -131,7 +131,7 @@
 <section class="docs-op" id="post_api_v1_claude_batches" data-op="dba:op/post_api_v1_claude_batches">
 <h2><span class="docs-method docs-method-post">POST</span> <code>/api/v1/claude/batches</code></h2>
 <p>Create a message batch via Anthropic Message Batches API (AN8, Anthropic batches link): { link?, requests: [{ custom_id, params: { model, max_tokens, messages, ... } }] } (1–1000 items; mcp_servers/container/metadata refused). Device grants name claude-batches/&lt;model&gt; and enforce max_output_tokens, links and spend; charges broker_fee (D37).</p>
-<dl class="docs-facts"><dt>Access</dt><dd>Any sign-in: session, API key or device credential.</dd><dt>Price</dt><dd><a href="/docs/api/prices.html#broker_fee">20 µ$</a> (<code>broker_fee</code>); <code>?dry_run=1</code> quotes it free</dd><dt>ID</dt><dd><code>post_api_v1_claude_batches</code></dd></dl>
+<dl class="docs-facts"><dt>Access</dt><dd>Any sign-in: session, API key or device credential.</dd><dt>Price</dt><dd><a href="/docs/api/prices.html#broker_fee">23 µ$</a> (<code>broker_fee</code>); <code>?dry_run=1</code> quotes it free</dd><dt>ID</dt><dd><code>post_api_v1_claude_batches</code></dd></dl>
 <h3>Parameters</h3><table><thead><tr><th>Name</th><th>In</th><th>Required</th><th>Description</th></tr></thead><tbody>
 <tr><td><code>dry_run</code></td><td>query</td><td>no</td><td>1: only quote the price (the operation&#39;s x-billable op) and, for callers with account:read, the balance and whether it suffices. Nothing else happens.</td></tr>
 </tbody></table>
@@ -144,7 +144,7 @@
 <section class="docs-op" id="get_api_v1_claude_batches_id" data-op="dba:op/get_api_v1_claude_batches_id">
 <h2><span class="docs-method docs-method-get">GET</span> <code>/api/v1/claude/batches/{id}</code></h2>
 <p>Retrieve one batch via Anthropic Message Batches API (AN8, Anthropic batches link). Needs models:invoke (device grants: claude-batches/*); charges broker_fee (D37).</p>
-<dl class="docs-facts"><dt>Access</dt><dd>Any sign-in: session, API key or device credential.</dd><dt>Price</dt><dd><a href="/docs/api/prices.html#broker_fee">20 µ$</a> (<code>broker_fee</code>); <code>?dry_run=1</code> quotes it free</dd><dt>ID</dt><dd><code>get_api_v1_claude_batches_id</code></dd></dl>
+<dl class="docs-facts"><dt>Access</dt><dd>Any sign-in: session, API key or device credential.</dd><dt>Price</dt><dd><a href="/docs/api/prices.html#broker_fee">23 µ$</a> (<code>broker_fee</code>); <code>?dry_run=1</code> quotes it free</dd><dt>ID</dt><dd><code>get_api_v1_claude_batches_id</code></dd></dl>
 <h3>Parameters</h3><table><thead><tr><th>Name</th><th>In</th><th>Required</th><th>Description</th></tr></thead><tbody>
 <tr><td><code>id</code></td><td>path</td><td>yes</td><td>string</td></tr>
 <tr><td><code>dry_run</code></td><td>query</td><td>no</td><td>1: only quote the price (the operation&#39;s x-billable op) and, for callers with account:read, the balance and whether it suffices. Nothing else happens.</td></tr>
@@ -158,7 +158,7 @@
 <section class="docs-op" id="post_api_v1_claude_batches_id_cancel" data-op="dba:op/post_api_v1_claude_batches_id_cancel">
 <h2><span class="docs-method docs-method-post">POST</span> <code>/api/v1/claude/batches/{id}/cancel</code></h2>
 <p>Cancel an in-progress batch via Anthropic Message Batches API (AN8, Anthropic batches link). Needs models:invoke (device grants: claude-batches/*); charges broker_fee (D37).</p>
-<dl class="docs-facts"><dt>Access</dt><dd>Any sign-in: session, API key or device credential.</dd><dt>Price</dt><dd><a href="/docs/api/prices.html#broker_fee">20 µ$</a> (<code>broker_fee</code>); <code>?dry_run=1</code> quotes it free</dd><dt>ID</dt><dd><code>post_api_v1_claude_batches_id_cancel</code></dd></dl>
+<dl class="docs-facts"><dt>Access</dt><dd>Any sign-in: session, API key or device credential.</dd><dt>Price</dt><dd><a href="/docs/api/prices.html#broker_fee">23 µ$</a> (<code>broker_fee</code>); <code>?dry_run=1</code> quotes it free</dd><dt>ID</dt><dd><code>post_api_v1_claude_batches_id_cancel</code></dd></dl>
 <h3>Parameters</h3><table><thead><tr><th>Name</th><th>In</th><th>Required</th><th>Description</th></tr></thead><tbody>
 <tr><td><code>id</code></td><td>path</td><td>yes</td><td>string</td></tr>
 <tr><td><code>dry_run</code></td><td>query</td><td>no</td><td>1: only quote the price (the operation&#39;s x-billable op) and, for callers with account:read, the balance and whether it suffices. Nothing else happens.</td></tr>
@@ -172,7 +172,7 @@
 <section class="docs-op" id="get_api_v1_openai_vector_stores" data-op="dba:op/get_api_v1_openai_vector_stores">
 <h2><span class="docs-method docs-method-get">GET</span> <code>/api/v1/openai/vector_stores</code></h2>
 <p>List OpenAI vector stores (OA8; DBA-ZDR-Eligible: false; grant openai-vector-stores/*; broker_fee).</p>
-<dl class="docs-facts"><dt>Access</dt><dd>Any sign-in: session, API key or device credential.</dd><dt>Price</dt><dd><a href="/docs/api/prices.html#broker_fee">20 µ$</a> (<code>broker_fee</code>); <code>?dry_run=1</code> quotes it free</dd><dt>ID</dt><dd><code>get_api_v1_openai_vector_stores</code></dd></dl>
+<dl class="docs-facts"><dt>Access</dt><dd>Any sign-in: session, API key or device credential.</dd><dt>Price</dt><dd><a href="/docs/api/prices.html#broker_fee">23 µ$</a> (<code>broker_fee</code>); <code>?dry_run=1</code> quotes it free</dd><dt>ID</dt><dd><code>get_api_v1_openai_vector_stores</code></dd></dl>
 <h3>Parameters</h3><table><thead><tr><th>Name</th><th>In</th><th>Required</th><th>Description</th></tr></thead><tbody>
 <tr><td><code>dry_run</code></td><td>query</td><td>no</td><td>1: only quote the price (the operation&#39;s x-billable op) and, for callers with account:read, the balance and whether it suffices. Nothing else happens.</td></tr>
 </tbody></table>
@@ -185,7 +185,7 @@
 <section class="docs-op" id="post_api_v1_openai_vector_stores" data-op="dba:op/post_api_v1_openai_vector_stores">
 <h2><span class="docs-method docs-method-post">POST</span> <code>/api/v1/openai/vector_stores</code></h2>
 <p>Create an OpenAI vector store (OA8; acknowledge_non_zdr: true; DBA-ZDR-Eligible: false; grant openai-vector-stores/new; broker_fee).</p>
-<dl class="docs-facts"><dt>Access</dt><dd>Any sign-in: session, API key or device credential.</dd><dt>Price</dt><dd><a href="/docs/api/prices.html#broker_fee">20 µ$</a> (<code>broker_fee</code>); <code>?dry_run=1</code> quotes it free</dd><dt>ID</dt><dd><code>post_api_v1_openai_vector_stores</code></dd></dl>
+<dl class="docs-facts"><dt>Access</dt><dd>Any sign-in: session, API key or device credential.</dd><dt>Price</dt><dd><a href="/docs/api/prices.html#broker_fee">23 µ$</a> (<code>broker_fee</code>); <code>?dry_run=1</code> quotes it free</dd><dt>ID</dt><dd><code>post_api_v1_openai_vector_stores</code></dd></dl>
 <h3>Parameters</h3><table><thead><tr><th>Name</th><th>In</th><th>Required</th><th>Description</th></tr></thead><tbody>
 <tr><td><code>dry_run</code></td><td>query</td><td>no</td><td>1: only quote the price (the operation&#39;s x-billable op) and, for callers with account:read, the balance and whether it suffices. Nothing else happens.</td></tr>
 </tbody></table>
@@ -198,7 +198,7 @@
 <section class="docs-op" id="get_api_v1_openai_vector_stores_id" data-op="dba:op/get_api_v1_openai_vector_stores_id">
 <h2><span class="docs-method docs-method-get">GET</span> <code>/api/v1/openai/vector_stores/{id}</code></h2>
 <p>Retrieve an OpenAI vector store (OA8; DBA-ZDR-Eligible: false; grant openai-vector-stores/&lt;id&gt;; broker_fee).</p>
-<dl class="docs-facts"><dt>Access</dt><dd>Any sign-in: session, API key or device credential.</dd><dt>Price</dt><dd><a href="/docs/api/prices.html#broker_fee">20 µ$</a> (<code>broker_fee</code>); <code>?dry_run=1</code> quotes it free</dd><dt>ID</dt><dd><code>get_api_v1_openai_vector_stores_id</code></dd></dl>
+<dl class="docs-facts"><dt>Access</dt><dd>Any sign-in: session, API key or device credential.</dd><dt>Price</dt><dd><a href="/docs/api/prices.html#broker_fee">23 µ$</a> (<code>broker_fee</code>); <code>?dry_run=1</code> quotes it free</dd><dt>ID</dt><dd><code>get_api_v1_openai_vector_stores_id</code></dd></dl>
 <h3>Parameters</h3><table><thead><tr><th>Name</th><th>In</th><th>Required</th><th>Description</th></tr></thead><tbody>
 <tr><td><code>id</code></td><td>path</td><td>yes</td><td>string</td></tr>
 <tr><td><code>dry_run</code></td><td>query</td><td>no</td><td>1: only quote the price (the operation&#39;s x-billable op) and, for callers with account:read, the balance and whether it suffices. Nothing else happens.</td></tr>
@@ -212,7 +212,7 @@
 <section class="docs-op" id="delete_api_v1_openai_vector_stores_id" data-op="dba:op/delete_api_v1_openai_vector_stores_id">
 <h2><span class="docs-method docs-method-delete">DELETE</span> <code>/api/v1/openai/vector_stores/{id}</code></h2>
 <p>Delete an OpenAI vector store (OA8; DBA-ZDR-Eligible: false; grant openai-vector-stores/&lt;id&gt;; broker_fee).</p>
-<dl class="docs-facts"><dt>Access</dt><dd>Any sign-in: session, API key or device credential.</dd><dt>Price</dt><dd><a href="/docs/api/prices.html#broker_fee">20 µ$</a> (<code>broker_fee</code>); <code>?dry_run=1</code> quotes it free</dd><dt>ID</dt><dd><code>delete_api_v1_openai_vector_stores_id</code></dd></dl>
+<dl class="docs-facts"><dt>Access</dt><dd>Any sign-in: session, API key or device credential.</dd><dt>Price</dt><dd><a href="/docs/api/prices.html#broker_fee">23 µ$</a> (<code>broker_fee</code>); <code>?dry_run=1</code> quotes it free</dd><dt>ID</dt><dd><code>delete_api_v1_openai_vector_stores_id</code></dd></dl>
 <h3>Parameters</h3><table><thead><tr><th>Name</th><th>In</th><th>Required</th><th>Description</th></tr></thead><tbody>
 <tr><td><code>id</code></td><td>path</td><td>yes</td><td>string</td></tr>
 <tr><td><code>dry_run</code></td><td>query</td><td>no</td><td>1: only quote the price (the operation&#39;s x-billable op) and, for callers with account:read, the balance and whether it suffices. Nothing else happens.</td></tr>
@@ -226,7 +226,7 @@
 <section class="docs-op" id="get_api_v1_openai_vector_stores_id_files" data-op="dba:op/get_api_v1_openai_vector_stores_id_files">
 <h2><span class="docs-method docs-method-get">GET</span> <code>/api/v1/openai/vector_stores/{id}/files</code></h2>
 <p>List files in an OpenAI vector store (OA8; DBA-ZDR-Eligible: false; grant openai-vector-stores/&lt;id&gt;; broker_fee).</p>
-<dl class="docs-facts"><dt>Access</dt><dd>Any sign-in: session, API key or device credential.</dd><dt>Price</dt><dd><a href="/docs/api/prices.html#broker_fee">20 µ$</a> (<code>broker_fee</code>); <code>?dry_run=1</code> quotes it free</dd><dt>ID</dt><dd><code>get_api_v1_openai_vector_stores_id_files</code></dd></dl>
+<dl class="docs-facts"><dt>Access</dt><dd>Any sign-in: session, API key or device credential.</dd><dt>Price</dt><dd><a href="/docs/api/prices.html#broker_fee">23 µ$</a> (<code>broker_fee</code>); <code>?dry_run=1</code> quotes it free</dd><dt>ID</dt><dd><code>get_api_v1_openai_vector_stores_id_files</code></dd></dl>
 <h3>Parameters</h3><table><thead><tr><th>Name</th><th>In</th><th>Required</th><th>Description</th></tr></thead><tbody>
 <tr><td><code>id</code></td><td>path</td><td>yes</td><td>string</td></tr>
 <tr><td><code>dry_run</code></td><td>query</td><td>no</td><td>1: only quote the price (the operation&#39;s x-billable op) and, for callers with account:read, the balance and whether it suffices. Nothing else happens.</td></tr>
@@ -240,7 +240,7 @@
 <section class="docs-op" id="post_api_v1_openai_vector_stores_id_files" data-op="dba:op/post_api_v1_openai_vector_stores_id_files">
 <h2><span class="docs-method docs-method-post">POST</span> <code>/api/v1/openai/vector_stores/{id}/files</code></h2>
 <p>Attach file_id or upload+sync inline content to a vector store (OA8; acknowledge_non_zdr: true; DBA-ZDR-Eligible: false; grant openai-vector-stores/&lt;id&gt;; broker_fee).</p>
-<dl class="docs-facts"><dt>Access</dt><dd>Any sign-in: session, API key or device credential.</dd><dt>Price</dt><dd><a href="/docs/api/prices.html#broker_fee">20 µ$</a> (<code>broker_fee</code>); <code>?dry_run=1</code> quotes it free</dd><dt>ID</dt><dd><code>post_api_v1_openai_vector_stores_id_files</code></dd></dl>
+<dl class="docs-facts"><dt>Access</dt><dd>Any sign-in: session, API key or device credential.</dd><dt>Price</dt><dd><a href="/docs/api/prices.html#broker_fee">23 µ$</a> (<code>broker_fee</code>); <code>?dry_run=1</code> quotes it free</dd><dt>ID</dt><dd><code>post_api_v1_openai_vector_stores_id_files</code></dd></dl>
 <h3>Parameters</h3><table><thead><tr><th>Name</th><th>In</th><th>Required</th><th>Description</th></tr></thead><tbody>
 <tr><td><code>id</code></td><td>path</td><td>yes</td><td>string</td></tr>
 <tr><td><code>dry_run</code></td><td>query</td><td>no</td><td>1: only quote the price (the operation&#39;s x-billable op) and, for callers with account:read, the balance and whether it suffices. Nothing else happens.</td></tr>
@@ -254,7 +254,7 @@
 <section class="docs-op" id="delete_api_v1_openai_vector_stores_id_files_file_id" data-op="dba:op/delete_api_v1_openai_vector_stores_id_files_file_id">
 <h2><span class="docs-method docs-method-delete">DELETE</span> <code>/api/v1/openai/vector_stores/{id}/files/{file_id}</code></h2>
 <p>Detach a vector-store file (OA8; OpenAI/Foundry link; DBA-ZDR-Eligible: false; grant openai-vector-stores/&lt;id&gt;; broker_fee).</p>
-<dl class="docs-facts"><dt>Access</dt><dd>Any sign-in: session, API key or device credential.</dd><dt>Price</dt><dd><a href="/docs/api/prices.html#broker_fee">20 µ$</a> (<code>broker_fee</code>); <code>?dry_run=1</code> quotes it free</dd><dt>ID</dt><dd><code>delete_api_v1_openai_vector_stores_id_files_file_id</code></dd></dl>
+<dl class="docs-facts"><dt>Access</dt><dd>Any sign-in: session, API key or device credential.</dd><dt>Price</dt><dd><a href="/docs/api/prices.html#broker_fee">23 µ$</a> (<code>broker_fee</code>); <code>?dry_run=1</code> quotes it free</dd><dt>ID</dt><dd><code>delete_api_v1_openai_vector_stores_id_files_file_id</code></dd></dl>
 <h3>Parameters</h3><table><thead><tr><th>Name</th><th>In</th><th>Required</th><th>Description</th></tr></thead><tbody>
 <tr><td><code>id</code></td><td>path</td><td>yes</td><td>string</td></tr>
 <tr><td><code>file_id</code></td><td>path</td><td>yes</td><td>string</td></tr>
@@ -269,7 +269,7 @@
 <section class="docs-op" id="get_api_v1_claude_files" data-op="dba:op/get_api_v1_claude_files">
 <h2><span class="docs-method docs-method-get">GET</span> <code>/api/v1/claude/files</code></h2>
 <p>List Claude Files API files (AN11; Anthropic files link; grant claude-files/*; broker_fee).</p>
-<dl class="docs-facts"><dt>Access</dt><dd>Any sign-in: session, API key or device credential.</dd><dt>Price</dt><dd><a href="/docs/api/prices.html#broker_fee">20 µ$</a> (<code>broker_fee</code>); <code>?dry_run=1</code> quotes it free</dd><dt>ID</dt><dd><code>get_api_v1_claude_files</code></dd></dl>
+<dl class="docs-facts"><dt>Access</dt><dd>Any sign-in: session, API key or device credential.</dd><dt>Price</dt><dd><a href="/docs/api/prices.html#broker_fee">23 µ$</a> (<code>broker_fee</code>); <code>?dry_run=1</code> quotes it free</dd><dt>ID</dt><dd><code>get_api_v1_claude_files</code></dd></dl>
 <h3>Parameters</h3><table><thead><tr><th>Name</th><th>In</th><th>Required</th><th>Description</th></tr></thead><tbody>
 <tr><td><code>dry_run</code></td><td>query</td><td>no</td><td>1: only quote the price (the operation&#39;s x-billable op) and, for callers with account:read, the balance and whether it suffices. Nothing else happens.</td></tr>
 </tbody></table>
@@ -282,7 +282,7 @@
 <section class="docs-op" id="get_api_v1_claude_files_id" data-op="dba:op/get_api_v1_claude_files_id">
 <h2><span class="docs-method docs-method-get">GET</span> <code>/api/v1/claude/files/{id}</code></h2>
 <p>Retrieve Claude Files API metadata (AN11; Anthropic files link; grant claude-files/&lt;id&gt;; broker_fee).</p>
-<dl class="docs-facts"><dt>Access</dt><dd>Any sign-in: session, API key or device credential.</dd><dt>Price</dt><dd><a href="/docs/api/prices.html#broker_fee">20 µ$</a> (<code>broker_fee</code>); <code>?dry_run=1</code> quotes it free</dd><dt>ID</dt><dd><code>get_api_v1_claude_files_id</code></dd></dl>
+<dl class="docs-facts"><dt>Access</dt><dd>Any sign-in: session, API key or device credential.</dd><dt>Price</dt><dd><a href="/docs/api/prices.html#broker_fee">23 µ$</a> (<code>broker_fee</code>); <code>?dry_run=1</code> quotes it free</dd><dt>ID</dt><dd><code>get_api_v1_claude_files_id</code></dd></dl>
 <h3>Parameters</h3><table><thead><tr><th>Name</th><th>In</th><th>Required</th><th>Description</th></tr></thead><tbody>
 <tr><td><code>id</code></td><td>path</td><td>yes</td><td>string</td></tr>
 <tr><td><code>dry_run</code></td><td>query</td><td>no</td><td>1: only quote the price (the operation&#39;s x-billable op) and, for callers with account:read, the balance and whether it suffices. Nothing else happens.</td></tr>
@@ -296,7 +296,7 @@
 <section class="docs-op" id="delete_api_v1_claude_files_id" data-op="dba:op/delete_api_v1_claude_files_id">
 <h2><span class="docs-method docs-method-delete">DELETE</span> <code>/api/v1/claude/files/{id}</code></h2>
 <p>Delete a Claude Files API file (AN11; Anthropic files link; grant claude-files/&lt;id&gt;; broker_fee).</p>
-<dl class="docs-facts"><dt>Access</dt><dd>Any sign-in: session, API key or device credential.</dd><dt>Price</dt><dd><a href="/docs/api/prices.html#broker_fee">20 µ$</a> (<code>broker_fee</code>); <code>?dry_run=1</code> quotes it free</dd><dt>ID</dt><dd><code>delete_api_v1_claude_files_id</code></dd></dl>
+<dl class="docs-facts"><dt>Access</dt><dd>Any sign-in: session, API key or device credential.</dd><dt>Price</dt><dd><a href="/docs/api/prices.html#broker_fee">23 µ$</a> (<code>broker_fee</code>); <code>?dry_run=1</code> quotes it free</dd><dt>ID</dt><dd><code>delete_api_v1_claude_files_id</code></dd></dl>
 <h3>Parameters</h3><table><thead><tr><th>Name</th><th>In</th><th>Required</th><th>Description</th></tr></thead><tbody>
 <tr><td><code>id</code></td><td>path</td><td>yes</td><td>string</td></tr>
 <tr><td><code>dry_run</code></td><td>query</td><td>no</td><td>1: only quote the price (the operation&#39;s x-billable op) and, for callers with account:read, the balance and whether it suffices. Nothing else happens.</td></tr>
@@ -310,7 +310,7 @@
 <section class="docs-op" id="get_api_v1_claude_files_id_content" data-op="dba:op/get_api_v1_claude_files_id_content">
 <h2><span class="docs-method docs-method-get">GET</span> <code>/api/v1/claude/files/{id}/content</code></h2>
 <p>Download a Claude Files API file (≤ 10 MiB, DBA-Content-SHA256; AN11; Anthropic files link; grant claude-files/&lt;id&gt;; broker_fee).</p>
-<dl class="docs-facts"><dt>Access</dt><dd>Any sign-in: session, API key or device credential.</dd><dt>Price</dt><dd><a href="/docs/api/prices.html#broker_fee">20 µ$</a> (<code>broker_fee</code>); <code>?dry_run=1</code> quotes it free</dd><dt>ID</dt><dd><code>get_api_v1_claude_files_id_content</code></dd></dl>
+<dl class="docs-facts"><dt>Access</dt><dd>Any sign-in: session, API key or device credential.</dd><dt>Price</dt><dd><a href="/docs/api/prices.html#broker_fee">23 µ$</a> (<code>broker_fee</code>); <code>?dry_run=1</code> quotes it free</dd><dt>ID</dt><dd><code>get_api_v1_claude_files_id_content</code></dd></dl>
 <h3>Parameters</h3><table><thead><tr><th>Name</th><th>In</th><th>Required</th><th>Description</th></tr></thead><tbody>
 <tr><td><code>id</code></td><td>path</td><td>yes</td><td>string</td></tr>
 <tr><td><code>dry_run</code></td><td>query</td><td>no</td><td>1: only quote the price (the operation&#39;s x-billable op) and, for callers with account:read, the balance and whether it suffices. Nothing else happens.</td></tr>
@@ -324,7 +324,7 @@
 <section class="docs-op" id="post_api_v1_gemini_generate" data-op="dba:op/post_api_v1_gemini_generate">
 <h2><span class="docs-method docs-method-post">POST</span> <code>/api/v1/gemini/generate</code></h2>
 <p>Vertex AI Gemini generateContent broker (VX10) through a Google link (project_id+region). Body includes model, stream?, generationConfig.maxOutputTokens (1–64,000) and optional link (lnk_…) or payer (link|balance; balance as for Claude, in the operator&#39;s Vertex project: text and function declarations only, one text candidate, on the models in OPERATOR_MODELS). Needs models:invoke; device grants restrict resources (&lt;family&gt;/&lt;model&gt;), limits.spend_usd_per_month (402 credential_budget_reached), limits.max_output_tokens (403 output_limit_exceeded), limits.payers (403 payer_not_granted), limits.links (403 link_not_granted; auto-selects a single permitted link) and limits.tools (403 tools_not_granted when absent; sessions/API keys allow client functions and require DBA-Allow-Server-Tools for server tools). Remote MCP, containers and unknown tool types fail closed (400 tools_not_allowed). Charges broker_fee (D37).</p>
-<dl class="docs-facts"><dt>Access</dt><dd>Any sign-in: session, API key or device credential.</dd><dt>Price</dt><dd><a href="/docs/api/prices.html#broker_fee">20 µ$</a> (<code>broker_fee</code>); <code>?dry_run=1</code> quotes it free</dd><dt>ID</dt><dd><code>post_api_v1_gemini_generate</code></dd></dl>
+<dl class="docs-facts"><dt>Access</dt><dd>Any sign-in: session, API key or device credential.</dd><dt>Price</dt><dd><a href="/docs/api/prices.html#broker_fee">23 µ$</a> (<code>broker_fee</code>); <code>?dry_run=1</code> quotes it free</dd><dt>ID</dt><dd><code>post_api_v1_gemini_generate</code></dd></dl>
 <h3>Parameters</h3><table><thead><tr><th>Name</th><th>In</th><th>Required</th><th>Description</th></tr></thead><tbody>
 <tr><td><code>dry_run</code></td><td>query</td><td>no</td><td>1: only quote the price (the operation&#39;s x-billable op) and, for callers with account:read, the balance and whether it suffices. Nothing else happens.</td></tr>
 </tbody></table>
@@ -338,7 +338,7 @@
 <h2><span class="docs-method docs-method-get">GET</span> <code>/api/v1/claude/usage</code></h2>
 <p>Read Anthropic organization usage (?report=messages, default) or cost (?report=cost) through a live Anthropic link allowing the usage operation (VX10 spend rows). Query: starting_at (ISO UTC), ending_at?, bucket_width?, group_by?, limit? (1–31), page?, link?. Needs links:read; charges broker_fee (D37).</p>
 <p>Requires scope <code>links:read</code> (API key), a signed-in session, or a device credential with <code>dba:links:read</code>.</p>
-<dl class="docs-facts"><dt>Access</dt><dd>Scope links:read (API key), a session, or a device credential with dba:links:read.</dd><dt>Price</dt><dd><a href="/docs/api/prices.html#broker_fee">20 µ$</a> (<code>broker_fee</code>); <code>?dry_run=1</code> quotes it free</dd><dt>ID</dt><dd><code>get_api_v1_claude_usage</code></dd></dl>
+<dl class="docs-facts"><dt>Access</dt><dd>Scope links:read (API key), a session, or a device credential with dba:links:read.</dd><dt>Price</dt><dd><a href="/docs/api/prices.html#broker_fee">23 µ$</a> (<code>broker_fee</code>); <code>?dry_run=1</code> quotes it free</dd><dt>ID</dt><dd><code>get_api_v1_claude_usage</code></dd></dl>
 <h3>Parameters</h3><table><thead><tr><th>Name</th><th>In</th><th>Required</th><th>Description</th></tr></thead><tbody>
 <tr><td><code>dry_run</code></td><td>query</td><td>no</td><td>1: only quote the price (the operation&#39;s x-billable op) and, for callers with account:read, the balance and whether it suffices. Nothing else happens.</td></tr>
 </tbody></table>
@@ -352,7 +352,7 @@
 <h2><span class="docs-method docs-method-get">GET</span> <code>/api/v1/azure/usage</code></h2>
 <p>Read Azure Cost Management actual cost (MonthToDate default, or Custom starting_at/ending_at) through a live Azure link with the management operation and subscription_id (VX10 spend rows, MS11 §16.3; needs Cost Management Reader). Query: starting_at?, ending_at?, granularity? (None|Daily), group_by? (up to 2), scope? (foundry|subscription), link?. Needs links:read; charges broker_fee (D37).</p>
 <p>Requires scope <code>links:read</code> (API key), a signed-in session, or a device credential with <code>dba:links:read</code>.</p>
-<dl class="docs-facts"><dt>Access</dt><dd>Scope links:read (API key), a session, or a device credential with dba:links:read.</dd><dt>Price</dt><dd><a href="/docs/api/prices.html#broker_fee">20 µ$</a> (<code>broker_fee</code>); <code>?dry_run=1</code> quotes it free</dd><dt>ID</dt><dd><code>get_api_v1_azure_usage</code></dd></dl>
+<dl class="docs-facts"><dt>Access</dt><dd>Scope links:read (API key), a session, or a device credential with dba:links:read.</dd><dt>Price</dt><dd><a href="/docs/api/prices.html#broker_fee">23 µ$</a> (<code>broker_fee</code>); <code>?dry_run=1</code> quotes it free</dd><dt>ID</dt><dd><code>get_api_v1_azure_usage</code></dd></dl>
 <h3>Parameters</h3><table><thead><tr><th>Name</th><th>In</th><th>Required</th><th>Description</th></tr></thead><tbody>
 <tr><td><code>dry_run</code></td><td>query</td><td>no</td><td>1: only quote the price (the operation&#39;s x-billable op) and, for callers with account:read, the balance and whether it suffices. Nothing else happens.</td></tr>
 </tbody></table>
@@ -365,7 +365,7 @@
 <section class="docs-op" id="post_api_v1_claude_sessions" data-op="dba:op/post_api_v1_claude_sessions">
 <h2><span class="docs-method docs-method-post">POST</span> <code>/api/v1/claude/sessions</code></h2>
 <p>Start a Claude Managed Agents session (VX10) through an Anthropic link with the agents operation: { agent, environment_id, title?, initial_events?, budget?, metadata?, link? }. Overrides, vault_ids and resources are refused. Device grants name claude-agents/agent_… and enforce spend/payers/links. Remembered 30 days; charges broker_fee (D37).</p>
-<dl class="docs-facts"><dt>Access</dt><dd>Any sign-in: session, API key or device credential.</dd><dt>Price</dt><dd><a href="/docs/api/prices.html#broker_fee">20 µ$</a> (<code>broker_fee</code>); <code>?dry_run=1</code> quotes it free</dd><dt>ID</dt><dd><code>post_api_v1_claude_sessions</code></dd></dl>
+<dl class="docs-facts"><dt>Access</dt><dd>Any sign-in: session, API key or device credential.</dd><dt>Price</dt><dd><a href="/docs/api/prices.html#broker_fee">23 µ$</a> (<code>broker_fee</code>); <code>?dry_run=1</code> quotes it free</dd><dt>ID</dt><dd><code>post_api_v1_claude_sessions</code></dd></dl>
 <h3>Parameters</h3><table><thead><tr><th>Name</th><th>In</th><th>Required</th><th>Description</th></tr></thead><tbody>
 <tr><td><code>dry_run</code></td><td>query</td><td>no</td><td>1: only quote the price (the operation&#39;s x-billable op) and, for callers with account:read, the balance and whether it suffices. Nothing else happens.</td></tr>
 </tbody></table>
@@ -378,7 +378,7 @@
 <section class="docs-op" id="get_api_v1_claude_sessions_id" data-op="dba:op/get_api_v1_claude_sessions_id">
 <h2><span class="docs-method docs-method-get">GET</span> <code>/api/v1/claude/sessions/{id}</code></h2>
 <p>Read a Managed Agents session started through the broker in the last 30 days (VX10), using the original link and agent grant. Charges broker_fee (D37).</p>
-<dl class="docs-facts"><dt>Access</dt><dd>Any sign-in: session, API key or device credential.</dd><dt>Price</dt><dd><a href="/docs/api/prices.html#broker_fee">20 µ$</a> (<code>broker_fee</code>); <code>?dry_run=1</code> quotes it free</dd><dt>ID</dt><dd><code>get_api_v1_claude_sessions_id</code></dd></dl>
+<dl class="docs-facts"><dt>Access</dt><dd>Any sign-in: session, API key or device credential.</dd><dt>Price</dt><dd><a href="/docs/api/prices.html#broker_fee">23 µ$</a> (<code>broker_fee</code>); <code>?dry_run=1</code> quotes it free</dd><dt>ID</dt><dd><code>get_api_v1_claude_sessions_id</code></dd></dl>
 <h3>Parameters</h3><table><thead><tr><th>Name</th><th>In</th><th>Required</th><th>Description</th></tr></thead><tbody>
 <tr><td><code>id</code></td><td>path</td><td>yes</td><td>string</td></tr>
 <tr><td><code>dry_run</code></td><td>query</td><td>no</td><td>1: only quote the price (the operation&#39;s x-billable op) and, for callers with account:read, the balance and whether it suffices. Nothing else happens.</td></tr>
@@ -392,7 +392,7 @@
 <section class="docs-op" id="get_api_v1_claude_sessions_id_events" data-op="dba:op/get_api_v1_claude_sessions_id_events">
 <h2><span class="docs-method docs-method-get">GET</span> <code>/api/v1/claude/sessions/{id}/events</code></h2>
 <p>List events of a Managed Agents session started through the broker in the last 30 days (VX10): ?limit=1–1000, ?page=&lt;token&gt;. Uses the original link and agent grant. Charges broker_fee (D37).</p>
-<dl class="docs-facts"><dt>Access</dt><dd>Any sign-in: session, API key or device credential.</dd><dt>Price</dt><dd><a href="/docs/api/prices.html#broker_fee">20 µ$</a> (<code>broker_fee</code>); <code>?dry_run=1</code> quotes it free</dd><dt>ID</dt><dd><code>get_api_v1_claude_sessions_id_events</code></dd></dl>
+<dl class="docs-facts"><dt>Access</dt><dd>Any sign-in: session, API key or device credential.</dd><dt>Price</dt><dd><a href="/docs/api/prices.html#broker_fee">23 µ$</a> (<code>broker_fee</code>); <code>?dry_run=1</code> quotes it free</dd><dt>ID</dt><dd><code>get_api_v1_claude_sessions_id_events</code></dd></dl>
 <h3>Parameters</h3><table><thead><tr><th>Name</th><th>In</th><th>Required</th><th>Description</th></tr></thead><tbody>
 <tr><td><code>id</code></td><td>path</td><td>yes</td><td>string</td></tr>
 <tr><td><code>dry_run</code></td><td>query</td><td>no</td><td>1: only quote the price (the operation&#39;s x-billable op) and, for callers with account:read, the balance and whether it suffices. Nothing else happens.</td></tr>
@@ -406,7 +406,7 @@
 <section class="docs-op" id="post_api_v1_provenance" data-op="dba:op/post_api_v1_provenance">
 <h2><span class="docs-method docs-method-post">POST</span> <code>/api/v1/provenance</code></h2>
 <p>A provenance statement (VX12, spec/provenance.md): POST { site, content: { sha256, size?, media_type? }, source: { kind, …members } } returns { statement, payload }, a dba-provenance+jwt signed by the issuer naming this account as publisher, asserted_by publisher (DBA checks the format, not the source). Needs provenance:sign, or a GitHub Actions workload credential (DPoP) sending no source: then the source is github.actions from its verified wl.github claim, asserted_by workload, for one of its audiences; charges provenance_sign. Verify with verifyProvenance. D37 price (503 prices_pending only if the d37_prices flag is turned off).</p>
-<dl class="docs-facts"><dt>Access</dt><dd>Any sign-in: session, API key or device credential.</dd><dt>Price</dt><dd><a href="/docs/api/prices.html#provenance_sign">10 µ$</a> (<code>provenance_sign</code>); <code>?dry_run=1</code> quotes it free</dd><dt>ID</dt><dd><code>post_api_v1_provenance</code></dd></dl>
+<dl class="docs-facts"><dt>Access</dt><dd>Any sign-in: session, API key or device credential.</dd><dt>Price</dt><dd><a href="/docs/api/prices.html#provenance_sign">12 µ$</a> (<code>provenance_sign</code>); <code>?dry_run=1</code> quotes it free</dd><dt>ID</dt><dd><code>post_api_v1_provenance</code></dd></dl>
 <h3>Parameters</h3><table><thead><tr><th>Name</th><th>In</th><th>Required</th><th>Description</th></tr></thead><tbody>
 <tr><td><code>dry_run</code></td><td>query</td><td>no</td><td>1: only quote the price (the operation&#39;s x-billable op) and, for callers with account:read, the balance and whether it suffices. Nothing else happens.</td></tr>
 </tbody></table>

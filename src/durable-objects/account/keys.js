@@ -1,5 +1,5 @@
 import { assert } from '../../utils/errors.js';
-import { charge, readBalance } from '../ledger.js';
+import { charge, readBalance, saveBalance } from '../ledger.js';
 import { noticeText } from '../../services/push.js';
 import { scheduleCompaction, enrollmentTokenState } from './shared.js';
 import { classifyRefresh, rotatedSlot } from './refresh-rotation.js';
@@ -143,7 +143,7 @@ async function forgetRefresh(tx, id, now) {
   const state = await readBalance(tx, now, { flush: true });
   if (!state.refresh?.[id]) return;
   delete state.refresh[id];
-  await tx.put('balance', state);
+  await saveBalance(tx, state);
 }
 
 function visibleToken({ hash: _hash, ...token }, now) { return { ...token, state: enrollmentTokenState(token, now) }; }

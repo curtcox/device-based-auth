@@ -474,12 +474,12 @@
    "operation": "dba:op/get_api_v1_links",
    "status": 200,
    "quoted": null,
-   "charged": 9,
+   "charged": 12,
    "response": {
     "status": 200,
     "body": {
      "items": [],
-     "cost_microdollars": 9
+     "cost_microdollars": 12
     }
    }
   }
@@ -494,5 +494,5 @@
   "[table] [{\"kid\":\"local-workload-es256\",\"alg\":\"ES256\",\"type\":\"EC\"},{\"kid\":\"local-workload-rs256\",\"alg\":\"RS256\",\"type\":\"RSA\"}]",
   "No provider links yet. Each link gets its own subject (dba:acct:<account>:link:<id>); a rule that accepts any other subject is refused."
  ],
- "spent_microdollars": 9
+ "spent_microdollars": 12
 }

@@ -15,6 +15,7 @@
 // The TPM sample runs on a software TPM whose EK certificate comes from a throwaway CA made here;
 // the server trusts that CA through TPM_EK_TEST_CA, which only a local server reads.
 import { spawn, spawnSync } from 'node:child_process';
+import { startFakeTally, tallyVars } from './fake-tally-server.mjs';
 import { createServer } from 'node:http';
 import { mkdtemp, rm, readFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
@@ -38,7 +39,7 @@ const TPM_TOOLS = ['swtpm', 'swtpm_setup', 'swtpm_localca', 'tpm2_createek', 'tp
 const hasTpmTools = () => TPM_TOOLS.every(tool => has('sh', ['-c', `command -v ${tool}`]));
 let tpmCaDir = null;
 /** Fake GitHub, Google and Microsoft endpoints (scripts/sample-vendors.mjs); the server reaches them through LOCAL_VENDOR_ORIGIN. */
-let vendors = null;
+let vendors = null; let tally = null;
 
 /**
  * Each sample: a command to run (or an in-process function), the toolchain it needs, and the
@@ -156,7 +157,7 @@ async function makeTpmCa(dir) {
 function startServer(persistDir, extraVars = {}) {
   const args = ['wrangler', 'dev', '--config', 'wrangler.local.toml', '--local', '--port', String(PORT), '--persist-to', persistDir,
     '--var', `APP_ORIGIN:${ORIGIN}`, '--var', `ISSUER:${ORIGIN}`, '--var', `STATUS_ORIGIN:${ORIGIN}/status`,
-    ...Object.entries(extraVars).flatMap(([name, value]) => ['--var', `${name}:${value}`])];
+    ...Object.entries(extraVars).flatMap(([name, value]) => ['--var', `${name}:${value}`]), ...tallyVars(tally.port)];
   // Its own process group, so stopping it also stops workerd underneath npx and wrangler.
   const child = spawn('npx', args, { cwd: ROOT, stdio: ['ignore', 'pipe', 'pipe'], detached: true });
   const log = [];
@@ -324,10 +325,12 @@ async function main() {
     const ca = await makeTpmCa(dir);
     if (ca) { tpmCaDir = dir; extraVars.TPM_EK_TEST_CA = ca; }
   }
+  // Money lives in tally: a fake one in this process stands in for it.
+  tally = await startFakeTally(Number(process.env.DBA_SAMPLES_TALLY_PORT || 8794));
   vendors = await startSampleVendors({ dbaOrigin: ORIGIN });
   extraVars.LOCAL_VENDOR_ORIGIN = vendors.origin;
   const server = startServer(persistDir, extraVars);
-  const stopAll = () => { server.stop(); vendors.close(); };
+  const stopAll = () => { server.stop(); vendors.close(); tally.close(); };
   process.on('SIGINT', () => { stopAll(); process.exit(130); });
   const failures = []; const skipped = [];
   try {

@@ -1,5 +1,6 @@
 import { describe, it, expect, beforeEach } from 'vitest';
 import { testEnv, call, worker, ORIGIN } from '../test-utils/env.js';
+import { price } from './utils/pricing.js';
 import { sha256b64u, decodeJws, verifyJws } from '../packages/verify/src/index.js';
 import { CLIENT_PRESETS, clientPreset, presetAllows } from './auth/client-presets.js';
 
@@ -157,7 +158,7 @@ describe('registered clients (VX6)', () => {
 
     const afterAlice = (await call(env, 'GET', '/api/v1/account', { auth: 'alice' })).body.balance_microdollars;
     const afterBob = (await call(env, 'GET', '/api/v1/account', { auth: 'bob' })).body.balance_microdollars;
-    expect(afterAlice).toBe(beforeAlice - 15);
+    expect(afterAlice).toBe(beforeAlice - price('login'));
     expect(afterBob).toBe(beforeBob);
 
     // When PKCE S256 is also sent, it is enforced at /oauth/token.

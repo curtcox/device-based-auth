@@ -141,8 +141,8 @@ export function sharedUsage(grants, parentGrants) {
 
 /** Refuse early (before allocating or signing) when the balance cannot cover the price. */
 export async function requireFunds(env, account, amount) {
-  const state = await rpc(env.ACCOUNTS, account, 'account', { funds_check: true });
-  assert(state.balance_microdollars >= amount, 'insufficient_balance', 'Insufficient balance', 402, { needed_microdollars: amount - state.balance_microdollars, price_microdollars: amount });
+  // Renews the account's tally lease when it does not cover `amount` (402 if tally refuses).
+  await rpc(env.ACCOUNTS, account, 'require-funds', { amount });
 }
 
 /**

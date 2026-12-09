@@ -1,6 +1,6 @@
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
 import { readFileSync } from 'node:fs';
-import { testEnv, call, meter } from '../test-utils/env.js';
+import { testEnv, call, meter, settleTally } from '../test-utils/env.js';
 import { OPERATIONS } from './utils/cost-policy.js';
 import { price, floorPrice } from './utils/pricing.js';
 import { joinedSummary } from '../test-utils/joined.js';
@@ -20,7 +20,7 @@ afterEach(() => { Date.now = realNow; vi.restoreAllMocks(); });
 
 async function measured(op) {
   await op();
-  t += DAY; m.reset();
+  t += DAY; await settleTally(env); m.reset();
   const result = await op();
   return { ...m.read(), result };
 }
@@ -77,7 +77,7 @@ describe.each([15, 31])('site event costs match the code (starting January %i)',
     const queue = () => object.tx(tx => object.queueLinkEvent(tx, { id: 'lnk_0123456789ABCDEF', provider: 'google' }, 'link_failed', { status: 'needs_attention', reason: 'exchange_refused' }, t));
     await queue();
     await object.deliverLinkEvents(t + 1000); await object.deliverLinkEvents(t + 61_000);
-    t += DAY; m.reset(); calls = 0;
+    t += DAY; await settleTally(env); m.reset(); calls = 0;
     const queued = await queue();
     expect(queued.cost_microdollars).toBe(price('provider_event'));
     await object.deliverLinkEvents(t + 1000); await object.deliverLinkEvents(t + 61_000);

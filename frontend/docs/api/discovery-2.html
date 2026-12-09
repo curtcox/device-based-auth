@@ -158,7 +158,7 @@
 <section class="docs-op" id="post_api_v1_entra_mfa_complete" data-op="dba:op/post_api_v1_entra_mfa_complete">
 <h2><span class="docs-method docs-method-post">POST</span> <code>/api/v1/entra-mfa/complete</code></h2>
 <p>Complete a Microsoft Entra External MFA challenge (MS12 §12.4, flag entra_external_mfa) with an enrolled DBA device holding dba:approvals:answer (or a recently verified DBA session): mints an RS256 id_token (with x5c, amr [&quot;hwk&quot;]|[&quot;pop&quot;], acr &quot;possessionorinherence&quot;) and auto-submitting form_post HTML back to Entra. Charges login; agent browsers are refused.</p>
-<dl class="docs-facts"><dt>Access</dt><dd>Any sign-in: session, API key or device credential.</dd><dt>Price</dt><dd><a href="/docs/api/prices.html#login">15 µ$</a> (<code>login</code>); <code>?dry_run=1</code> quotes it free</dd><dt>ID</dt><dd><code>post_api_v1_entra_mfa_complete</code></dd></dl>
+<dl class="docs-facts"><dt>Access</dt><dd>Any sign-in: session, API key or device credential.</dd><dt>Price</dt><dd><a href="/docs/api/prices.html#login">18 µ$</a> (<code>login</code>); <code>?dry_run=1</code> quotes it free</dd><dt>ID</dt><dd><code>post_api_v1_entra_mfa_complete</code></dd></dl>
 <h3>Parameters</h3><table><thead><tr><th>Name</th><th>In</th><th>Required</th><th>Description</th></tr></thead><tbody>
 <tr><td><code>dry_run</code></td><td>query</td><td>no</td><td>1: only quote the price (the operation&#39;s x-billable op) and, for callers with account:read, the balance and whether it suffices. Nothing else happens.</td></tr>
 </tbody></table>

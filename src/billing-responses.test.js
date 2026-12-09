@@ -41,13 +41,13 @@ describe('dry runs', () => {
     const { cid } = inspectCredential(credential).payload;
     const path = `/api/v1/credentials/${cid}/renew`;
     const renew = await call(env, 'POST', `${path}?dry_run=1`, { headers: await device.headers('POST', path, credential), body: {} });
-    expect(renew.body).toEqual({ dry_run: true, op: 'renew', operation: 'renew', price_microdollars: 25, cost_microdollars: 0 });
+    expect(renew.body).toEqual({ dry_run: true, op: 'renew', operation: 'renew', price_microdollars: price('renew'), cost_microdollars: 0 });
     const keyProof = await signJws({ typ: 'dba-rotate+jwt', jwk: next.publicJwk }, { cid, iat: Math.floor(Date.now() / 1000) }, next.privateKey);
     const rotate = await call(env, 'POST', `${path}?dry_run=1`, { headers: await device.headers('POST', path, credential), body: { new_key_proof: keyProof } });
     expect(rotate.body).toMatchObject({ op: 'issue', price_microdollars: price('issue') });
     // Nothing happened: the credential is still version 1 and renews for real afterwards.
     const real = await call(env, 'POST', path, { headers: await device.headers('POST', path, credential), body: {} });
-    expect(real.body).toMatchObject({ jti: `${cid}.2`, cost_microdollars: 25 });
+    expect(real.body).toMatchObject({ jti: `${cid}.2`, cost_microdollars: price('renew') });
     expect(real.body.balance_microdollars).toBeUndefined();
   });
 

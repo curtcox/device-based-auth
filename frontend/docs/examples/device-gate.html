@@ -44,8 +44,8 @@ export async function run(ctx) {
 </code></pre></section>
 </div>
 <h2>What you should see</h2><p>From the last CI run on the local stack (ids and secrets replaced by placeholders):</p><ol class="docs-transcript">
-<li><code>GET /api/v1/whoami</code> → 200 <a href="/docs/api/credentials.html#get_api_v1_whoami" data-ref="dba:op/get_api_v1_whoami">reference</a> <span class="muted">(9 µ$)</span></li>
-<li><code>GET /api/v1/gates</code> → 200 <a href="/docs/api/gates.html#get_api_v1_gates" data-ref="dba:op/get_api_v1_gates">reference</a> <span class="muted">(9 µ$)</span></li>
+<li><code>GET /api/v1/whoami</code> → 200 <a href="/docs/api/credentials.html#get_api_v1_whoami" data-ref="dba:op/get_api_v1_whoami">reference</a> <span class="muted">(12 µ$)</span></li>
+<li><code>GET /api/v1/gates</code> → 200 <a href="/docs/api/gates.html#get_api_v1_gates" data-ref="dba:op/get_api_v1_gates">reference</a> <span class="muted">(12 µ$)</span></li>
 <li>On the dashboard: Add the device gate on the dashboard and choose the device that answers <span class="muted">(after step 2; CI made <code>POST /api/v1/gates</code> as the owner)</span></li>
 </ol>
 <pre class="docs-output"><code>01-whoami.http: 200

@@ -1,6 +1,6 @@
 import { describe, it, expect, beforeEach, afterEach } from 'vitest';
 import { newDevice, call, ORIGIN } from '../test-utils/env.js';
-import { clerkFreeEnv, signUp, asDevice, paidEvent, sendWebhook } from '../test-utils/signup.js';
+import { clerkFreeEnv, signUp, asDevice } from '../test-utils/signup.js';
 import { softAuthenticator } from '../test-utils/authenticator.js';
 import { inspectCredential } from '../packages/verify/src/index.js';
 import { answerChallenge } from './services/webauthn.js';
@@ -14,11 +14,11 @@ import { canAccess, SESSION } from './auth/scopes.js';
 // Clerk, it fails here.
 
 const MINUTE = 60000;
-let env; let stripe; let clerkReads; const realNow = Date.now; let t;
+let env; let tally; let clerkReads; const realNow = Date.now; let t;
 beforeEach(async () => {
   t = realNow(); Date.now = () => t;
   let raw;
-  ({ env: raw, stripe } = await clerkFreeEnv());
+  ({ env: raw, tally } = await clerkFreeEnv());
   clerkReads = new Set();
   env = new Proxy(raw, { get(target, name, receiver) { if (typeof name === 'string' && name.startsWith('CLERK_')) clerkReads.add(name); return Reflect.get(target, name, receiver); } });
 });
@@ -32,8 +32,8 @@ describe('a paid account without Clerk, from sign-up to recovery (B9)', () => {
   it('lives its whole life with a device and a card', async () => {
     // 1. Sign up: pay the first deposit with a new browser key.
     const laptop = await newDevice();
-    const { account, credential } = await signUp(env, stripe, laptop);
-    ['POST /api/v1/signup', 'POST /webhooks/stripe', 'POST /api/v1/signup/complete'].forEach(r => used.add(r));
+    const { account, credential } = await signUp(env, tally, laptop);
+    ['POST /api/v1/signup', 'POST /api/v1/signup/complete'].forEach(r => used.add(r));
     expect(account).toMatch(/^acct_/);
     const as = (device, cred) => { const call_ = asDevice(env, device, cred); return (method, path, options) => { track(method, path); return call_(method, path, options); }; };
     const laptopCall = as(laptop, credential);
@@ -52,9 +52,9 @@ describe('a paid account without Clerk, from sign-up to recovery (B9)', () => {
     const server = await newDevice();
     const issued = (await laptopCall('POST', '/api/v1/credentials', { body: { public_jwk: server.publicJwk, aud: ['hashbin.org'], grants: [{ actions: ['hashbin:content:write'] }], device: { name: 'Build server' } } })).body;
     expect(inspectCredential(issued.credential).payload.acct).toBe(account);
-    expect((await laptopCall('POST', '/api/v1/payments/checkout', { body: { credit_cents: 1000 }, headers: { 'Idempotency-Key': 'top-up' } })).status).toBe(200);
-    await sendWebhook(env, paidEvent(stripe.sessions.at(-1)));
-    expect((await laptopCall('GET', '/api/v1/transactions')).body.items.filter(i => i.kind === 'deposit')).toHaveLength(2);
+    // More money goes in at tally, with no DBA route at all.
+    tally.fund(account, 10_000_000);
+    expect(tally.hold(account)).toBeGreaterThan(20_000_000);
 
     // 4. Later, account control needs a confirmation: the passkey gives it.
     t += 30 * MINUTE;

@@ -49,7 +49,7 @@
    "operation": "dba:op/get_api_v1_whoami",
    "status": 200,
    "quoted": null,
-   "charged": 9,
+   "charged": 12,
    "response": {
     "status": 200,
     "body": {
@@ -72,7 +72,7 @@
      "descriptions": [
       "May \"dba:gates:read\", on any resource."
      ],
-     "cost_microdollars": 9
+     "cost_microdollars": 12
     }
    }
   },
@@ -83,7 +83,7 @@
    "operation": "dba:op/get_api_v1_gates",
    "status": 200,
    "quoted": null,
-   "charged": 9,
+   "charged": 12,
    "response": {
     "status": 200,
     "body": {
@@ -103,7 +103,7 @@
        "created_at": 1800000000000
       }
      ],
-     "cost_microdollars": 9
+     "cost_microdollars": 12
     }
    }
   }
@@ -125,5 +125,5 @@
   "[json] [{\"actions\":[\"cronly:jobs:write\"],\"require\":{\"gates\":[{\"any\":[\"gate_EXAMPLE0001\"],\"timeout_s\":120,\"on_timeout\":\"deny\"}]}}]",
   "The chosen device sees each request with `dba approvals` (CLI) or list_gate_requests over MCP, and answers allow or deny."
  ],
- "spent_microdollars": 18
+ "spent_microdollars": 24
 }

@@ -1,18 +1,17 @@
 import { describe, it, expect, beforeEach } from 'vitest';
 import { testEnv, call, newDevice, ORIGIN } from '../test-utils/env.js';
-import { fakeStripe, clerkFreeEnv, paidEvent, sendWebhook, startSignup, completeSignup, asDevice as asDeviceIn } from '../test-utils/signup.js';
+import { clerkFreeEnv, startSignup, completeSignup, asDevice as asDeviceIn } from '../test-utils/signup.js';
 import { createProof, inspectCredential } from '../packages/verify/src/index.js';
 import { grossUp } from './utils/cost-policy.js';
 import { price } from './utils/pricing.js';
 
 // Paid accounts without Clerk, phase A1 (done/clerk_free_accounts.md §3.2, STATUS B9): a device
-// pays the first deposit, the signed Stripe webhook creates the account, and the device completes
-// its sign-up to get a dashboard credential. Everything here runs as production with every
-// CLERK_* variable unset; Stripe's API is faked through env.STRIPE_FETCH and its webhooks are
-// really signed.
+// pays the first money through tally (tally T14), which moves it into the new account's DBA
+// allowance, and the device completes its sign-up to get a dashboard credential. Everything here
+// runs as production with every CLERK_* variable unset, against the fake tally.
 
-let env; let stripe;
-beforeEach(async () => { ({ env, stripe } = await clerkFreeEnv()); });
+let env; let tally;
+beforeEach(async () => { ({ env, tally } = await clerkFreeEnv()); });
 
 const start = (device, options) => startSignup(env, device, options);
 const complete = (device, ticket, { key = device } = {}) => completeSignup(env, key, ticket);
@@ -27,21 +26,17 @@ describe('sign-up by paying, without Clerk (B9, phase A1)', () => {
     expect(account).toMatch(/^acct_[0-9A-Z]{26}$/);
     expect(url).toBe('https://checkout.stripe.com/c/pay/cs_test_1');
     expect(started.body).toMatchObject({ credit_cents: 2000, total_cents: grossUp(2000), interval: 3 });
-    // The Checkout session names the new account, the sign-up and the key; nothing is stored yet.
-    const [opened] = stripe.sessions;
-    expect(opened.form.get('client_reference_id')).toBe(account);
-    expect(opened.form.get('metadata[kind]')).toBe('signup');
-    expect(opened.form.get('metadata[signup]')).toBe(signupId);
-    expect(opened.form.get('metadata[jkt]')).toBe(device.jkt);
-    expect(opened.idempotencyKey).toBe(`dba:signup:${signupId}`);
+    // tally opens the payment for the reserved account; nothing is stored in DBA yet.
+    const [opened] = tally.signups;
+    expect(opened).toMatchObject({ account, credit_microdollars: 2000 * 10000, key: `dba-signup-${signupId}`, return_url: expect.stringContaining('/signup.html#paid') });
     expect(env.ACCOUNTS.objects.size).toBe(0);
 
     // Before the payment arrives the device is told to wait, and still nothing is stored.
     expect((await complete(device, ticket)).body).toMatchObject({ status: 'pending', account, interval: 3 });
     expect([...env.ACCOUNTS.objects.values()].map(o => o.storage.rows.size)).toEqual([0]);
 
-    // Stripe's signed webhook creates the account and credits it.
-    expect((await sendWebhook(env, paidEvent(opened))).body).toMatchObject({ received: true });
+    // tally's webhook funds the new account's DBA allowance; completing creates the account.
+    tally.paySignup(opened);
     const done = await complete(device, ticket);
     expect(done.body).toMatchObject({ status: 'complete', account, cost_microdollars: price('issue') });
     const credential = done.body.credential;
@@ -56,20 +51,16 @@ describe('sign-up by paying, without Clerk (B9, phase A1)', () => {
     const issued = await as('POST', '/api/v1/credentials', { body: { public_jwk: other.publicJwk, aud: ['hashbin.org'], grants: [{ actions: ['hashbin:content:write'] }] } });
     expect(issued.status).toBe(200);
     expect(inspectCredential(issued.body.credential).payload.acct).toBe(account);
-    // And deposits more through Checkout like any other account.
-    const more = await as('POST', '/api/v1/payments/checkout', { body: { credit_cents: 1000 }, headers: { 'Idempotency-Key': 'top-up' } });
-    expect(more.status).toBe(200);
-    expect(stripe.sessions[1].form.get('client_reference_id')).toBe(account);
-    expect(stripe.sessions[1].form.get('metadata[kind]')).toBeNull();
-    await sendWebhook(env, paidEvent(stripe.sessions[1]));
-    expect((await as('GET', '/api/v1/account')).body.balance_microdollars).toBe(3000 * 10000 - 2 * price('issue'));
+    // And adds more at tally like any other account; DBA has no payment route.
+    expect((await as('GET', '/api/v1/account')).body.topup_url).toMatch(/service=dba/);
+    expect((await as('POST', '/api/v1/payments/checkout', { body: { credit_cents: 1000 } })).status).toBe(404);
   });
 
   it('returns the same credential when asked again, and charges once', async () => {
     const device = await newDevice();
     const { ticket } = (await start(device)).body;
-    await sendWebhook(env, paidEvent(stripe.sessions[0]));
-    await sendWebhook(env, paidEvent(stripe.sessions[0])); // Stripe retries; nothing changes.
+    tally.paySignup();
+    tally.paySignup(); // A redelivered webhook; nothing changes.
     const first = await complete(device, ticket);
     const again = await complete(device, ticket);
     expect(again.body.credential).toBe(first.body.credential);
@@ -88,13 +79,13 @@ describe('sign-up by paying, without Clerk (B9, phase A1)', () => {
     expect((await call(env, 'POST', '/api/v1/signup', { body: { request: 'not-a-jws', credit_cents: 500, accept_terms: true } })).body.code).toBe('invalid_request');
     delete env.LAUNCH_APPROVED;
     expect((await start(device)).body.code).toBe('launch_pending');
-    expect(stripe.sessions).toHaveLength(0);
+    expect(tally.signups).toHaveLength(0);
   });
 
   it('makes a dashboard device whatever the request asked for', async () => {
     const device = await newDevice();
     const { ticket } = (await start(device, { payload: { aud: ['hashbin.org'], grants: [{ actions: ['hashbin:content:write'] }] } })).body;
-    await sendWebhook(env, paidEvent(stripe.sessions[0]));
+    tally.paySignup();
     const { payload } = inspectCredential((await complete(device, ticket)).body.credential);
     expect(payload.aud).toEqual(['devicebasedauth.org']);
     expect(payload.grants).toEqual([{ actions: ['dba:session'] }]);
@@ -103,7 +94,7 @@ describe('sign-up by paying, without Clerk (B9, phase A1)', () => {
   it('completes only for the key that signed up, with a real ticket', async () => {
     const device = await newDevice();
     const { ticket } = (await start(device)).body;
-    await sendWebhook(env, paidEvent(stripe.sessions[0]));
+    tally.paySignup();
     const thief = await newDevice();
     expect((await complete(device, ticket, { key: thief })).body.code).toBe('key_mismatch');
     expect((await call(env, 'POST', '/api/v1/signup/complete', { body: { ticket } })).body.code).toBe('proof_required');
@@ -114,36 +105,25 @@ describe('sign-up by paying, without Clerk (B9, phase A1)', () => {
     expect((await call(env, 'POST', path, { body: { ticket }, headers: { DPoP: wrongAth } })).body.code).toBe('invalid_proof');
   });
 
-  it('never attaches a sign-up to an account that already exists, or to a forged event', async () => {
+  it('completes only once its own allowance is funded', async () => {
     const device = await newDevice();
-    const { ticket, account } = (await start(device)).body;
-    const opened = stripe.sessions[0];
-    // A sign-up event naming an account that is not a sign-up id is refused.
-    const clerkLike = paidEvent(opened, { client_reference_id: 'user_2abc' });
-    clerkLike.data.object.metadata.account = 'user_2abc';
-    expect((await sendWebhook(env, clerkLike)).body.code).toBe('invalid_payment');
-    expect((await sendWebhook(env, paidEvent(opened, { metadata: { ...paidEvent(opened).data.object.metadata, kind: 'gift' } }))).body.code).toBe('invalid_payment');
-    // An unsigned event credits nothing and creates nothing.
-    expect((await call(env, 'POST', '/webhooks/stripe', { body: JSON.stringify(paidEvent(opened)) })).body.code).toBe('invalid_signature');
+    const { ticket } = (await start(device)).body;
     expect((await complete(device, ticket)).body.status).toBe('pending');
-    // The account exists from its first paid event; a second sign-up for the same id cannot rebind it.
-    await sendWebhook(env, paidEvent(opened));
-    const other = await newDevice();
-    const forged = paidEvent(opened, { id: 'cs_test_other' });
-    forged.data.object.metadata.jkt = other.jkt;
-    await sendWebhook(env, forged);
-    const status = await env.ACCOUNTS.get(account).fetch(new Request('http://do/', { method: 'POST', body: JSON.stringify({ op: 'signup-status', id: forged.data.object.metadata.signup, jkt: other.jkt }) }));
-    expect((await status.json()).paid).toBe(false);
+    // Money in tally for some other account does not complete this one.
+    tally.fund('acct_SOMEONE_ELSE', 5_000_000);
+    expect((await complete(device, ticket)).body.status).toBe('pending');
+    tally.paySignup();
     expect((await complete(device, ticket)).body.status).toBe('complete');
   });
 });
 
 describe('local development sign-up', () => {
-  it('lets the dev route stand in for Stripe in local mode only', async () => {
-    const local = await testEnv({ STRIPE_SECRET_KEY: 'sk_test_dba', STRIPE_FETCH: fakeStripe().fetch });
+  it('lets the dev route stand in for tally\'s payment in local mode only', async () => {
+    const local = await testEnv();
     const device = await newDevice();
     const started = await call(local, 'POST', '/api/v1/signup', { body: { request: await device.enrollRequest({ device: { name: 'cli' } }), credit_cents: 500, accept_terms: true } });
     expect((await call(local, 'POST', '/api/v1/dev/signup-paid', { body: { ticket: started.body.ticket } })).body).toMatchObject({ status: 'paid', account: started.body.account });
+    expect(local.TALLY.hold(started.body.account)).toBe(500 * 10000);
     expect((await call(env, 'POST', '/api/v1/dev/signup-paid', { body: { ticket: started.body.ticket } })).status).toBe(404);
   });
 });

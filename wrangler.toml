@@ -26,6 +26,8 @@ APP_AUDIENCE = "devicebasedauth.org"
 DOCS_RUNNER_ORIGIN = "https://dba-run.dev"
 STATUS_SHARDS = "16"
 WORKER_NAME = "dba-worker-prod"
+# tally, the shared ledger that holds users' money (../tally; docs/ops/deployment.md §4).
+TALLY_ORIGIN = "https://tally.devicebasedauth.org"
 
 # Secrets, pushed by .github/workflows/deploy.yml (see docs/ops/deployment.md):
 # ISSUER_KEYS            JSON [{ "kid", "jwk" (private P-256), "retired"?, "withdrawn"? }]; the first
@@ -33,7 +35,7 @@ WORKER_NAME = "dba-worker-prod"
 # TOKEN_SIGNING_KEY      HMAC key for API keys, enrollment, sign-up and recovery tickets, poll tokens, OIDC
 #                        codes, MCP client ids and refresh tokens, gate and email links
 # CLERK_SECRET_KEY, CLERK_PUBLISHABLE_KEY, CLERK_WEBHOOK_SECRET
-# STRIPE_SECRET_KEY, STRIPE_WEBHOOK_SECRET (+ vars STRIPE_CREDIT_PRODUCT_ID, STRIPE_CARD_COST_PRODUCT_ID)
+# TALLY_KEY              tally's service key for dba (tly_dba_…); without it paid work answers 503
 # OPERATOR_ACCOUNT       Clerk user id that owns the first-party audiences (and pays their decisions/logins)
 # CLOUDFLARE_ANALYTICS_TOKEN, CLOUDFLARE_ACCOUNT_ID, COST_SAFETY_DO_NAMESPACES (cost-safety brake)
 # PUSH_VAPID_KEY         private P-256 JWK signing security notices (Web Push); without it they are off

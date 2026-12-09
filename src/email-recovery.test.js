@@ -12,15 +12,15 @@ import { EMAIL_RECOVERY_WAIT_MS } from './durable-objects/account/email-address.
 
 const SES = { EMAIL_PROVIDER: 'ses', SES_REGION: 'us-east-1', SES_ACCESS_KEY_ID: 'AKIDTEST', SES_SECRET_ACCESS_KEY: 'secret', EMAIL_FROM: 'devicebasedauth.org <security@devicebasedauth.org>' };
 const MINUTE = 60000; const HOUR = 60 * MINUTE;
-let env; let stripe; let sent; const realNow = Date.now; let t;
+let env; let tally; let sent; const realNow = Date.now; let t;
 let account; let laptop; let as;
 beforeEach(async () => {
   t = realNow(); Date.now = () => t;
   sent = [];
-  ({ env, stripe } = await clerkFreeEnv({ ...SES, EMAIL_FETCH: async (url, init) => { sent.push(JSON.parse(init.body)); return new Response(JSON.stringify({ MessageId: 'm' }), { status: 200 }); } }));
+  ({ env, tally } = await clerkFreeEnv({ ...SES, EMAIL_FETCH: async (url, init) => { sent.push(JSON.parse(init.body)); return new Response(JSON.stringify({ MessageId: 'm' }), { status: 200 }); } }));
   laptop = await newDevice();
   let credential;
-  ({ account, credential } = await signUp(env, stripe, laptop));
+  ({ account, credential } = await signUp(env, tally, laptop));
   as = asDevice(env, laptop, credential);
 });
 afterEach(() => { Date.now = realNow; });
@@ -67,7 +67,7 @@ describe('a security email address verified here (B9, phase A5)', () => {
     expect((await call(env, 'POST', '/api/v1/account/email/verify', { body: { token } })).body.code).toBe('invalid_link');
     // A second account cannot take the same address for recovery.
     const other = await newDevice();
-    const second = asDevice(env, other, (await signUp(env, stripe, other)).credential);
+    const second = asDevice(env, other, (await signUp(env, tally, other)).credential);
     await second('POST', '/api/v1/account/email', { body: { email: 'OWNER@example.com' } });
     expect((await call(env, 'POST', '/api/v1/account/email/verify', { body: { token: tokenIn((await mail()).at(-1).text, 'emv_') } })).body.code).toBe('email_in_use');
     expect((await as('POST', '/api/v1/account/email', { body: { email: 'not an address' } })).body.code).toBe('invalid_email');

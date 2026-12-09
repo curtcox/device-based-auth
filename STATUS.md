@@ -43,7 +43,7 @@ left; history is in git.
 | L6 | Online authorize, usage counters, step-up, audience registry | code | ✅ | Decision log keeps only a coarse country |
 | L7 | Docs with CI-executed samples, OpenAPI, llms.txt, MCP | code | ✅ | Generated files are drift-tested |
 | L8 | OIDC provider; dashboard signs in with DBA credentials | code | ✅ | |
-| L9 | Production: Cloudflare, R2 + `status.` domain, Clerk, Stripe, secrets, deploys | ops | 🚧 | Live, deploying and taking payments; `scripts/verify-production` passes. **Left**: live checks in [deployment.md](docs/ops/deployment.md) §3–§4 |
+| L9 | Production: Cloudflare, R2 + `status.` domain, Clerk, tally, secrets, deploys | ops | 🚧 | Live and deploying; `scripts/verify-production` passes. Money moved to tally on 2026-12-09 (tally Phase 2, T13, T14): DBA's Stripe Checkout and webhook are gone, and paid work answers 503 until tally is deployed and `DBA_TALLY_KEY` is set. **Left**: [deployment.md](docs/ops/deployment.md) §4 (register `dba` with tally, the key, the owner's opening balance), live checks §3–§4 |
 | L10 | Cost-safety brake and monitoring | code/ops | 🟨 | Daily cost monitor (rerun hourly while missing or failed); alert at 80% of status-list capacity. **Left**: watch the first real reports |
 | L11 | Terms, Privacy, acceptable use | legal | 🟨 | Drafts with entity placeholders. **Left**: legal review; `support@devicebasedauth.org` has no MX record; the Terms still say reviewed terms come before production payments |
 | L12 | Security review of issuance, revocation, verification | owner | 🟨 | Self-review and fixes in [review-log.md](docs/security/review-log.md). Known limit: online `/authorize`'s replay cache is in memory. **Left**: independent review |

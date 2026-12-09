@@ -10,14 +10,14 @@ import { answerChallenge } from './services/webauthn.js';
 // with a passkey or another of their devices approving.
 
 const MINUTE = 60000;
-let env; let stripe; const realNow = Date.now; let t;
+let env; let tally; const realNow = Date.now; let t;
 let account; let laptop; let as; let codes;
 beforeEach(async () => {
   t = realNow(); Date.now = () => t;
-  ({ env, stripe } = await clerkFreeEnv());
+  ({ env, tally } = await clerkFreeEnv());
   laptop = await newDevice();
   let credential;
-  ({ account, credential } = await signUp(env, stripe, laptop));
+  ({ account, credential } = await signUp(env, tally, laptop));
   as = asDevice(env, laptop, credential);
   const made = await as('POST', '/api/v1/settings/recovery-codes');
   expect(made.body).toMatchObject({ account, codes: expect.any(Array) });
@@ -200,7 +200,7 @@ describe('recovery by passkey or another device (B9, phase A4)', () => {
   });
 
   it('counts a passkey or device gate as a way back in', async () => {
-    const status = (await call(env, 'GET', '/api/v1/account/recovery', { headers: await laptop.headers('GET', '/api/v1/account/recovery', (await signUp(env, stripe, laptop)).credential) })).body;
+    const status = (await call(env, 'GET', '/api/v1/account/recovery', { headers: await laptop.headers('GET', '/api/v1/account/recovery', (await signUp(env, tally, laptop)).credential) })).body;
     expect(status).toMatchObject({ recovery_codes_left: 0, recovery_gates: [], at_risk: true });
     expect((await as('GET', '/api/v1/account/recovery')).body).toMatchObject({ recovery_codes_left: 10, recovery_gates: [{ id: passkeyGate, kind: 'webauthn', label: 'Passkey' }], at_risk: false });
   });

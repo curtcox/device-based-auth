@@ -49,7 +49,7 @@
    "operation": "dba:op/get_api_v1_transactions",
    "status": 200,
    "quoted": null,
-   "charged": 9,
+   "charged": 12,
    "response": {
     "status": 200,
     "body": {
@@ -57,21 +57,15 @@
       {
        "id": "enroll-enr_EXAMPLE0001",
        "kind": "issue",
-       "amount_microdollars": -89,
+       "amount_microdollars": -93,
        "created_at": 1800000000000,
        "detail": {
         "cid": "crd_EXAMPLE0001"
        }
-      },
-      {
-       "id": "00000000-0000-0000-0000-000000000001",
-       "kind": "development credit",
-       "amount_microdollars": 1000000,
-       "created_at": 1800000000000
       }
      ],
      "next_cursor": null,
-     "cost_microdollars": 9
+     "cost_microdollars": 12
     }
    }
   },
@@ -82,7 +76,7 @@
    "operation": "dba:op/get_api_v1_audit",
    "status": 200,
    "quoted": null,
-   "charged": 9,
+   "charged": 12,
    "response": {
     "status": 200,
     "body": {
@@ -100,7 +94,7 @@
       }
      ],
      "next_cursor": null,
-     "cost_microdollars": 9
+     "cost_microdollars": 12
     }
    }
   }
@@ -108,9 +102,9 @@
  "output": [
   "01-transactions.http: 200",
   "02-audit.http: 200",
-  "[table] [{\"kind\":\"issue\",\"µ$\":-89,\"dollars\":\"-0.000089\"},{\"kind\":\"development credit\",\"µ$\":1000000,\"dollars\":\"1.000000\"}]",
-  "2 transactions; reading them cost 9 µ$.",
+  "[table] [{\"kind\":\"issue\",\"µ$\":-93,\"dollars\":\"-0.000093\"}]",
+  "1 transactions; reading them cost 12 µ$.",
   "[table] [{\"event\":\"credential.issued\",\"credential\":\"crd_EXAMPLE0001\",\"device\":\"dev_EXAMPLE0001\"}]"
  ],
- "spent_microdollars": 18
+ "spent_microdollars": 24
 }

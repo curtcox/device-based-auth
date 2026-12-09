@@ -57,9 +57,9 @@ describe('record compaction', () => {
     expect(keys(account, 'audit:')).toHaveLength(0);
     expect(keys(account, 'receipt:')).toHaveLength(0);
     expect(charges()).toHaveLength(0);
-    // The deposit's ledger row and the balance are untouched.
-    expect(keys(account, 'ledger:').length).toBeGreaterThan(0);
+    // Money is in tally now: no ledger row of a charge is left, and the meter state stays.
     expect(keys(account, 'ledger:').every(k => account.storage.rows.get(k).amount_microdollars > 0)).toBe(true);
+    expect(keys(account, 'tally:a:').length).toBe(1);
     expect((await call(env, 'GET', '/api/v1/account', { auth: 'alice' })).body.balance_microdollars).toBe(1_000_000 - price('issue'));
     expect((await call(env, 'GET', `/api/v1/credentials/${cid}`, { auth: 'alice' })).status).toBe(404);
   });

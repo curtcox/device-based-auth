@@ -203,7 +203,7 @@ export class DBA {
   /**
    * Create a devicebasedauth.org account by paying its first deposit; no sign-in provider needed.
    * The new key's sign-up waits in this slot (across page loads) until finish(). Resolves with the
-   * server's answer: send the person to `url` (Stripe Checkout), or with `local_payment` (a local
+   * server's answer: send the person to `url` (tally's payment page, on Stripe Checkout), or with `local_payment` (a local
    * development server) pay through POST /api/v1/dev/signup-paid; then call finish().
    * @param {{ creditCents: number, acceptTerms: boolean, device?: object, replace?: boolean }} options
    */

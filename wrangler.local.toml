@@ -16,6 +16,8 @@ APP_ORIGIN = "http://localhost:8787"
 ISSUER = "http://localhost:8787"
 STATUS_ORIGIN = "http://localhost:8787/status"
 APP_AUDIENCE = "devicebasedauth.org"
+# A local tally (cd ../tally && npm run dev:local) holds the money in local development.
+TALLY_ORIGIN = "http://localhost:8790"
 # The docs runner's origin (todo/interactive_docs.md §5.1): the one other origin /mcp accepts.
 DOCS_RUNNER_ORIGIN = "http://127.0.0.1:8789"
 OPERATOR_ACCOUNT = "operator"

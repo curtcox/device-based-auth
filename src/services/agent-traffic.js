@@ -40,9 +40,6 @@ export const SENSITIVE_ROUTES = Object.freeze(new Set([
   'POST /oauth/authorize'
 ]));
 
-/** Deposits agents may start per account in 24 hours (OA §13.3 proposal: $50). */
-export const AGENT_DEPOSIT_CAP_CENTS = 5000;
-export const AGENT_DEPOSIT_WINDOW_MS = 86_400_000;
 
 /**
  * Whether the request comes from an agent browser: { agent, name } with `agent` the claimed

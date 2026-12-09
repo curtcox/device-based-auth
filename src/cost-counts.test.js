@@ -1,6 +1,6 @@
 // Circle cost-family regressions live in circle-gates.test.js and circle-changes.test.js.
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
-import { testEnv, call, newDevice, enroll, meter, ORIGIN, runAlarms } from '../test-utils/env.js';
+import { testEnv, call, newDevice, enroll, meter, ORIGIN, runAlarms, settleTally } from '../test-utils/env.js';
 import { inspectCredential, createProof, signJws, sha256b64u, b64u } from '../packages/verify/src/index.js';
 import { OPERATIONS } from './utils/cost-policy.js';
 import { joinedSummary } from '../test-utils/joined.js';
@@ -25,7 +25,7 @@ afterEach(() => { Date.now = realNow; vi.restoreAllMocks(); });
 /** Run `op` once to warm up, move to the next day (so the measured run flushes yesterday's aggregate row), measure it. */
 async function measured(op) {
   await op();
-  t += DAY; m.reset();
+  t += DAY; await settleTally(env); m.reset();
   const result = await op();
   return { ...m.read(), result };
 }
@@ -105,7 +105,7 @@ describe.each([15, 31])('cost policy matches the code (starting January %i)', da
     await call(env, 'POST', '/api/v1/joined', { auth: 'alice', body: { sites: ['hashbin.org'] } });
     await call(env, 'GET', '/api/v1/joined', { auth: 'alice' });
     await call(env, 'PATCH', '/api/v1/joined', { auth: 'alice', body: { thresholds: { 'hashbin.org': 1 } } });
-    t += DAY; m.reset();
+    t += DAY; await settleTally(env); m.reset();
     await env.ACCOUNTS.objects.get('alice').alertJoinedBalances(t);
     within('joined_read', m.read(), later(0, 1)); // the alarm saves its next wake-up
   });
@@ -196,7 +196,6 @@ describe.each([15, 31])('cost policy matches the code (starting January %i)', da
   });
 
   it('issue by completing a paid sign-up (B9)', async () => {
-    Object.assign(env, { STRIPE_SECRET_KEY: 'sk_test', STRIPE_FETCH: async () => new Response(JSON.stringify({ id: 'cs_test_1', url: 'https://checkout.stripe.com/c/pay/cs_test_1' }), { headers: { 'Content-Type': 'application/json' } }) });
     const device = await newDevice();
     const { ticket } = (await call(env, 'POST', '/api/v1/signup', { body: { request: await device.enrollRequest({ device: { name: 'a' } }), credit_cents: 500, accept_terms: true } })).body;
     await call(env, 'POST', '/api/v1/dev/signup-paid', { body: { ticket } });
@@ -408,7 +407,7 @@ describe.each([15, 31])('day rollover (starting January %i)', day => {
   it('writes yesterday\'s aggregate rows once, however often the account is read', async () => {
     const key = (await call(env, 'POST', '/api/v1/keys', { auth: 'alice', body: { name: 'k', scopes: ['credentials:read'] } })).body.secret;
     await call(env, 'GET', '/api/v1/credentials', { auth: `ApiKey ${key}` }); // a metered read: yesterday's aggregate
-    t += DAY; m.reset();
+    t += DAY; await settleTally(env); m.reset();
     await call(env, 'GET', '/api/v1/account', { auth: 'alice' });
     const first = m.read().rowWrites;
     // The aggregate ledger row, the rolled balance row, and (at a month boundary) the summary.

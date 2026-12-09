@@ -20,9 +20,12 @@ export class AccountAuthorize {
   async op_authorize({ account = null, cid, jti, status_list, proof_jti, proof_exp, candidates, action, resource, audience, caller, country, token_namespace = null, gate_policy = null, service_circle }, now) {
     const nowSeconds = Math.floor(now / 1000);
     for (const [key, exp] of this.proofs) { if (exp > nowSeconds) break; this.proofs.delete(key); }
-    let asked = null; let byTimeout = [];
+    let asked = null; let byTimeout = []; let seen = false;
     const decision = await this.tx(async tx => {
       asked = null; byTimeout = [];
+      // A pass that AccountDO.tx runs again (after renewing the tally lease) is the same request:
+      // forget the proof the earlier pass recorded, or it would look replayed.
+      if (seen) { this.proofs.delete(proof_jti); seen = false; }
       const cred = await tx.get(`cred:${cid}`);
       let decision;
       if (!cred) decision = { allow: false, code: 'unknown_credential', reasons: ['unknown_credential'] };
@@ -32,7 +35,7 @@ export class AccountAuthorize {
       else if (status_list && !sameStatusEntry(cred.status, status_list)) decision = { allow: false, code: 'revoked', reasons: ['revoked'] };
       else if (proof_jti && this.proofs.has(proof_jti)) decision = { allow: false, code: 'replayed_proof', reasons: ['replayed_proof'] };
       else {
-        if (proof_jti) this.proofs.set(proof_jti, proof_exp);
+        if (proof_jti) { this.proofs.set(proof_jti, proof_exp); seen = true; }
         const circle = service_circle ? await prepareServiceCircle(tx, service_circle, audience, now) : null;
         if (circle && service_circle.mode === 'enforce') candidates = candidates.map(c => {
           const gates = [...(c.gates || [])];

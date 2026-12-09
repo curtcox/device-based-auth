@@ -49,12 +49,13 @@
    "operation": "dba:op/get_api_v1_account",
    "status": 200,
    "quoted": null,
-   "charged": 9,
+   "charged": 12,
    "response": {
     "status": 200,
     "body": {
      "account": "acct_EXAMPLE0001",
      "created_at": 1800000000000,
+     "topup_url": "http://127.0.0.1:8793/?service=dba",
      "security_email_address": null,
      "security_email_source": null,
      "security_email_pending": null,
@@ -62,10 +63,10 @@
      "clerk_linked": false,
      "month": {
       "period": "2027-01",
-      "spent_microdollars": 98,
+      "spent_microdollars": 105,
       "by_kind": {
-       "issue": 89,
-       "read": 9
+       "issue": 93,
+       "read": 12
       },
       "counts": {
        "issue": 1,
@@ -77,17 +78,17 @@
       "aggregates": {
        "read": {
         "count": 1,
-        "amount": 9
+        "amount": 12
        }
       },
-      "spent_microdollars": 98,
+      "spent_microdollars": 105,
       "counts": {
        "issue": 1,
        "read": 1
       }
      },
-     "balance_microdollars": 999902,
-     "cost_microdollars": 9
+     "balance_microdollars": 999895,
+     "cost_microdollars": 12
     }
    }
   },
@@ -103,7 +104,7 @@
     "status": 200,
     "body": {
      "op": "read",
-     "quote_microdollars": 9,
+     "quote_microdollars": 12,
      "cost_microdollars": 0
     }
    }
@@ -120,7 +121,7 @@
     "status": 200,
     "body": {
      "op": "issue",
-     "quote_microdollars": 89,
+     "quote_microdollars": 93,
      "cost_microdollars": 0
     }
    }
@@ -128,8 +129,8 @@
  ],
  "output": [
   "01-account.http: 200",
-  "Balance 999902 µ$ ($0.999902); spent this month 98 µ$ ({\"issue\":89,\"read\":9}); this read cost 9 µ$",
-  "[table] [{\"op\":\"read\",\"price_microdollars\":9,\"the_balance_covers\":111100},{\"op\":\"issue\",\"price_microdollars\":89,\"the_balance_covers\":11234}]"
+  "Balance 999895 µ$ ($0.999895); spent this month 105 µ$ ({\"issue\":93,\"read\":12}); this read cost 12 µ$",
+  "[table] [{\"op\":\"read\",\"price_microdollars\":12,\"the_balance_covers\":83324},{\"op\":\"issue\",\"price_microdollars\":93,\"the_balance_covers\":10751}]"
  ],
- "spent_microdollars": 9
+ "spent_microdollars": 12
 }

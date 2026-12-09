@@ -18,18 +18,7 @@
 <h1>Account (2 of 2)</h1>
 <p class="lead">Your account, settings, API keys, history, deposits, sign-up and recovery.</p>
 <p>Parts: <a href="account.html">1</a> <strong>2</strong></p>
-<nav class="docs-toc" aria-label="Operations"><ul><li><a href="#get_api_v1_identities"><code>GET /api/v1/identities</code></a></li><li><a href="#delete_api_v1_identities_id"><code>DELETE /api/v1/identities/{id}</code></a></li><li><a href="#post_api_v1_identities_link"><code>POST /api/v1/identities/link</code></a></li><li><a href="#post_api_v1_identities_link_finish"><code>POST /api/v1/identities/link/finish</code></a></li><li><a href="#get_api_v1_memberships"><code>GET /api/v1/memberships</code></a></li><li><a href="#put_api_v1_ema_issuer"><code>PUT /api/v1/ema/issuer</code></a></li></ul></nav>
-<section class="docs-op" id="get_api_v1_identities" data-op="dba:op/get_api_v1_identities">
-<h2><span class="docs-method docs-method-get">GET</span> <code>/api/v1/identities</code></h2>
-<p>Linked vendor identities (VX7): GitHub, Microsoft Entra, Google, Claude and OpenAI accounts proven by their vendor&#39;s sign-in, by immutable id (display names only to show); one identity links to at most one account. GET lists them (identity:read; also in the joined view); DELETE unlinks one (identity:write, recent sign-in, security notice).</p>
-<p>Requires scope <code>identity:read</code> (API key), a signed-in session, or a device credential with <code>dba:identity:read</code>.</p>
-<dl class="docs-facts"><dt>Access</dt><dd>Scope identity:read (API key), a session, or a device credential with dba:identity:read.</dd><dt>Price</dt><dd>Free</dd><dt>ID</dt><dd><code>get_api_v1_identities</code></dd></dl>
-<h3>Errors</h3>
-<p>HTTP 401, default, each with a JSON body <code>{ error, code }</code>.</p>
-<h3>Examples using this</h3>
-<ul><li><a href="/docs/examples/linked-accounts.html" data-ref="dba:example/linked-accounts">Linked sign-in accounts, memberships and sign-in gates</a> — Read the outside accounts linked to this one (GitHub, Google, Microsoft, Claude, ChatGPT), the organisations and groups they make you a member of, and the gates that guard signing in to the dashboard and to each audience. Three 9 µ$ reads.</li></ul>
-<p><a class="button secondary small" href="/tools/explorer.html#GET/api/v1/identities">Try it</a></p>
-</section>
+<nav class="docs-toc" aria-label="Operations"><ul><li><a href="#delete_api_v1_identities_id"><code>DELETE /api/v1/identities/{id}</code></a></li><li><a href="#post_api_v1_identities_link"><code>POST /api/v1/identities/link</code></a></li><li><a href="#post_api_v1_identities_link_finish"><code>POST /api/v1/identities/link/finish</code></a></li><li><a href="#get_api_v1_memberships"><code>GET /api/v1/memberships</code></a></li><li><a href="#put_api_v1_ema_issuer"><code>PUT /api/v1/ema/issuer</code></a></li></ul></nav>
 <section class="docs-op" id="delete_api_v1_identities_id" data-op="dba:op/delete_api_v1_identities_id">
 <h2><span class="docs-method docs-method-delete">DELETE</span> <code>/api/v1/identities/{id}</code></h2>
 <p>Linked vendor identities (VX7): GitHub, Microsoft Entra, Google, Claude and OpenAI accounts proven by their vendor&#39;s sign-in, by immutable id (display names only to show); one identity links to at most one account. GET lists them (identity:read; also in the joined view); DELETE unlinks one (identity:write, recent sign-in, security notice).</p>

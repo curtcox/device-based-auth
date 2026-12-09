@@ -38,10 +38,10 @@ GET {{sites.dba}}/api/v1/whoami
 </code></pre></section>
 </div>
 <h2>What you should see</h2><p>From the last CI run on the local stack (ids and secrets replaced by placeholders):</p><ol class="docs-transcript">
-<li><code>POST /api/v1/credentials/crd_EXAMPLE0001/renew</code> → 200 <a href="/docs/api/credentials.html#post_api_v1_credentials_cid_renew" data-ref="dba:op/post_api_v1_credentials_cid_renew">reference</a> <span class="muted">(25 µ$)</span></li>
-<li><code>GET /api/v1/whoami</code> → 200 <a href="/docs/api/credentials.html#get_api_v1_whoami" data-ref="dba:op/get_api_v1_whoami">reference</a> <span class="muted">(9 µ$)</span></li>
+<li><code>POST /api/v1/credentials/crd_EXAMPLE0001/renew</code> → 200 <a href="/docs/api/credentials.html#post_api_v1_credentials_cid_renew" data-ref="dba:op/post_api_v1_credentials_cid_renew">reference</a> <span class="muted">(27 µ$)</span></li>
+<li><code>GET /api/v1/whoami</code> → 200 <a href="/docs/api/credentials.html#get_api_v1_whoami" data-ref="dba:op/get_api_v1_whoami">reference</a> <span class="muted">(12 µ$)</span></li>
 </ol>
-<pre class="docs-output"><code>crd_EXAMPLE0001.1 → crd_EXAMPLE0001.2: same id and key (rotated: false), charged 25 µ$
+<pre class="docs-output"><code>crd_EXAMPLE0001.1 → crd_EXAMPLE0001.2: same id and key (rotated: false), charged 27 µ$
 02-whoami.http: 200</code></pre>
 <h2>Uses</h2><ul><li><a href="/docs/api/credentials.html#post_api_v1_credentials_cid_renew" data-ref="dba:op/post_api_v1_credentials_cid_renew">POST /api/v1/credentials/{cid}/renew</a> — Renew the presented credential (same key), or rotate to a new key with new_key_proof.</li><li><a href="/docs/api/credentials.html#get_api_v1_whoami" data-ref="dba:op/get_api_v1_whoami">GET /api/v1/whoami</a> — Who is calling: account, credential kind and (for devices) the grants in plain English.</li><li><a href="/docs/concepts/renewal.html" data-ref="dba:concept/renewal">Renewal</a> — Renewal gives a credential a fresh expiry with the same id, key and grants, optionally rotating to a new key.</li><li><a href="/docs/concepts/credential.html" data-ref="dba:concept/credential">Credential</a> — A credential is a signed, readable list of what one device may do, for which sites, when and where.</li><li><a href="/docs/api/prices.html#renew" data-ref="dba:price/renew">Renew a credential</a> — Same key, same grants, a fresh expiry.</li></ul>
 <h2>Examples using this</h2><p class="muted">None yet.</p>

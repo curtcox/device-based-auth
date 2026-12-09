@@ -7,12 +7,16 @@ import { verifyProof, VerificationError } from '../../packages/verify/src/creden
 import { cleanDevice, issueCredential } from '../services/credentials.js';
 import { appAudience } from '../services/issuer.js';
 import { readEnrollRequest } from './enrollments.js';
-import { quoteDeposit, openCheckout, creditSignup } from './payments.js';
+import { grossUp, COST_POLICY } from '../utils/cost-policy.js';
+import { MINIMUM_DEPOSIT_CENTS, MAXIMUM_DEPOSIT_CENTS } from '../utils/pricing.js';
+import { devFund, tallyFetch, tallyOrigin } from '../durable-objects/tally.js';
 
 // Paid accounts without Clerk (done/clerk_free_accounts.md §3.2, STATUS B9): a device pays the
-// first deposit and the signed Stripe webhook creates the account, bound to that device's key.
-// Starting writes nothing (the request travels in a signed ticket, as anonymous enrollment
-// starts do); storage is written only when money arrives.
+// first money and the account is created, bound to that device's key, once it arrives. Money
+// lives in tally (tally DECISIONS T14): DBA reserves the new `acct_` id and asks tally to open
+// the payment; tally's webhook moves the whole credit into the new account's DBA allowance, and
+// completing the sign-up activates the account when DBA sees that allowance. Starting writes
+// nothing (the request travels in a signed ticket, as anonymous enrollment starts do).
 
 const TICKET_PREFIX = 'sup_';
 const TICKET_DAYS = 30;
@@ -21,23 +25,57 @@ const POLL_INTERVAL = 3;
 export const DASHBOARD_GRANTS = Object.freeze([{ actions: ['dba:session'] }]);
 
 /**
+ * Check a first payment and quote it: $5 to the first-week cap ($20), with the card cost on top
+ * (tally's top-up terms, T3).
+ */
+export function quoteDeposit(credit) {
+  assert(Number.isSafeInteger(credit) && credit >= MINIMUM_DEPOSIT_CENTS && credit <= MAXIMUM_DEPOSIT_CENTS, 'invalid_deposit', 'Deposit must be $5–$1,000');
+  assert(credit <= COST_POLICY.newAccountDepositCapCents, 'deposit_cap', 'New accounts may deposit at most $20 per payment in their first week');
+  const total = grossUp(credit);
+  return { credit_cents: credit, card_cost_cents: total - credit, total_cents: total };
+}
+
+/** Ask tally (a service call) to open the sign-up payment for the reserved `account`. */
+async function openTallySignup(env, { account, credit, id }) {
+  const send = tallyFetch(env);
+  assert(send && env.TALLY_KEY, 'payments_unavailable', 'Payments are not configured', 503);
+  const response = await send(new Request(`${tallyOrigin(env)}/v1/service/signups`, {
+    method: 'POST', headers: { Authorization: `Service ${env.TALLY_KEY}`, 'Content-Type': 'application/json', 'Idempotency-Key': `dba-signup-${id}` },
+    body: JSON.stringify({ account, credit_microdollars: credit * 10000, return_url: `${env.APP_ORIGIN}/signup.html#paid` })
+  }));
+  const body = await response.json().catch(() => ({}));
+  assert(response.ok && typeof body.checkout_url === 'string', body.code === 'topups_closed' ? 'launch_pending' : 'payments_unavailable', 'Payments are not available right now', 503);
+  return { url: body.checkout_url };
+}
+
+/** The new account's DBA allowance as tally reports it (0 before the payment arrives). */
+async function signupAllowance(env, account) {
+  const send = tallyFetch(env);
+  if (!send || !env.TALLY_KEY) return 0;
+  const response = await send(new Request(`${tallyOrigin(env)}/v1/service/accounts/${encodeURIComponent(account)}`, { headers: { Authorization: `Service ${env.TALLY_KEY}` } }));
+  if (!response.ok) return 0;
+  const view = await response.json().catch(() => ({}));
+  return Number.isSafeInteger(view.held_microdollars) ? view.held_microdollars : 0;
+}
+
+/**
  * Start a sign-up: body { request (a dba-enroll+jwt signed by the new key; aud and grants may be
- * left out), credit_cents, accept_terms: true }. Opens a Stripe Checkout for a new account and
+ * left out), credit_cents, accept_terms: true }. Opens tally's payment for a new account and
  * returns its URL with a signed ticket the device keeps to complete. ?dry_run=1 only quotes.
  */
 export async function startSignup(request, env, dryRun) {
   const body = await readJson(request, 32768);
-  const quote = quoteDeposit(body.credit_cents, { newAccount: true });
+  const quote = quoteDeposit(body.credit_cents);
   if (dryRun) return { dry_run: true, ...quote };
   assert(body.accept_terms === true, 'terms_required', 'Accept the terms of service and privacy policy (accept_terms: true) to create an account');
   const { jwk, payload, lifetime, attestation } = await readEnrollRequest(body.request, { env, defaults: { aud: [appAudience(env)], grants: DASHBOARD_GRANTS } });
   const account = randomId('acct', 26); const id = randomId('sup');
   const jkt = await jwkThumbprint(jwk);
-  // A local server without Stripe (npm run dev:local, the browser tests) pays through
-  // POST /api/v1/dev/signup-paid instead of Checkout.
-  const local = env.ENVIRONMENT === 'local' && !env.STRIPE_SECRET_KEY;
-  const opened = local ? { url: `${env.APP_ORIGIN}/signup.html#paid`, local_payment: true, ...quote }
-    : await openCheckout(env, { account, credit: quote.credit_cents, metadata: { kind: 'signup', signup: id, jkt, terms_accepted: 'true' }, returnPath: '/signup.html#paid', idempotencyKey: `dba:signup:${id}` });
+  // A local server (npm run dev:local, the browser tests) pays through
+  // POST /api/v1/dev/signup-paid instead, which funds the local tally.
+  assert(env.ENVIRONMENT === 'local' || env.LAUNCH_APPROVED === 'true', 'launch_pending', 'Paid sign-up opens at launch', 503);
+  const opened = env.ENVIRONMENT === 'local' ? { url: `${env.APP_ORIGIN}/signup.html#paid`, local_payment: true, ...quote }
+    : { ...await openTallySignup(env, { account, credit: quote.credit_cents, id }), ...quote };
   const exp = Math.floor(Date.now() / 1000) + TICKET_DAYS * 86400;
   const ticket = await signToken(TICKET_PREFIX, { id, account, jwk, jkt, device: cleanDevice(payload.device), attestation, lifetime, credit_cents: quote.credit_cents, exp }, env.TOKEN_SIGNING_KEY);
   return { account, signup_id: id, ...opened, ticket, complete_url: `${env.APP_ORIGIN}/api/v1/signup/complete`, interval: POLL_INTERVAL, expires_at: exp };
@@ -63,16 +101,22 @@ export async function completeSignup(request, env) {
   // A replayed proof can only fetch the same credential again, which is useless without the key.
   try { await verifyProof(proof, { method: request.method, url: request.url, credential: body.ticket, jkt: data.jkt }); }
   catch (error) { if (error instanceof VerificationError) assert(false, error.code, error.message, 401); throw error; }
-  const state = await rpc(env.ACCOUNTS, data.account, 'signup-status', { id: data.id, jkt: data.jkt });
+  let state = await rpc(env.ACCOUNTS, data.account, 'signup-status', { id: data.id, jkt: data.jkt });
+  if (!state.paid && await signupAllowance(env, data.account) > 0) {
+    // The money arrived in tally: create the account, bound to this key, and load its allowance.
+    await rpc(env.ACCOUNTS, data.account, 'init', { account: data.account, signup: { id: data.id, jkt: data.jkt } });
+    await rpc(env.ACCOUNTS, data.account, 'tally-refresh');
+    state = await rpc(env.ACCOUNTS, data.account, 'signup-status', { id: data.id, jkt: data.jkt });
+  }
   if (!state.paid) return { status: 'pending', account: data.account, interval: POLL_INTERVAL };
   const issued = await issueCredential(env, data.account, { public_jwk: data.jwk, device: data.device, aud: [appAudience(env)], grants: DASHBOARD_GRANTS, lifetime_seconds: data.lifetime }, { source: 'signup', chargeId: `signup-${data.id}`, attestation: data.attestation });
   return { status: 'complete', account: data.account, credential: issued.credential, cid: issued.cid, device_id: issued.device_id, cost_microdollars: issued.charged };
 }
 
-/** Local development only: do what the Stripe webhook does when a sign-up is paid. */
+/** Local development only: pay a sign-up into the local tally, as tally's webhook would. */
 export async function devSignupPaid(request, env) {
   assert(env.ENVIRONMENT === 'local', 'not_found', 'Not found', 404);
   const data = await readTicket(env, (await readJson(request, 32768)).ticket);
-  await creditSignup(env, { account: data.account, signup: data.id, jkt: data.jkt, deposit: `dev-${data.id}`, amount: data.credit_cents * 10000, kind: 'development credit' });
+  await devFund(env, data.account, data.credit_cents * 10000, `signup-${data.id}`);
   return { status: 'paid', account: data.account };
 }

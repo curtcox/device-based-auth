@@ -48,8 +48,8 @@
    "url": "https://devicebasedauth.org/api/v1/credentials/crd_EXAMPLE0001/renew",
    "operation": "dba:op/post_api_v1_credentials_cid_renew",
    "status": 200,
-   "quoted": 25,
-   "charged": 25,
+   "quoted": 27,
+   "charged": 27,
    "response": {
     "status": 200,
     "body": {
@@ -58,8 +58,8 @@
      "jti": "crd_EXAMPLE0001.2",
      "exp": 1800000000,
      "rotated": false,
-     "charged": 25,
-     "cost_microdollars": 25
+     "charged": 27,
+     "cost_microdollars": 27
     }
    }
   },
@@ -70,7 +70,7 @@
    "operation": "dba:op/get_api_v1_whoami",
    "status": 200,
    "quoted": null,
-   "charged": 9,
+   "charged": 12,
    "response": {
     "status": 200,
     "body": {
@@ -93,14 +93,14 @@
      "descriptions": [
       "May \"dba:credentials:read\", on any resource."
      ],
-     "cost_microdollars": 9
+     "cost_microdollars": 12
     }
    }
   }
  ],
  "output": [
-  "crd_EXAMPLE0001.1 → crd_EXAMPLE0001.2: same id and key (rotated: false), charged 25 µ$",
+  "crd_EXAMPLE0001.1 → crd_EXAMPLE0001.2: same id and key (rotated: false), charged 27 µ$",
   "02-whoami.http: 200"
  ],
- "spent_microdollars": 34
+ "spent_microdollars": 39
 }

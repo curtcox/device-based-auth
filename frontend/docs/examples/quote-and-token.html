@@ -38,11 +38,11 @@ export async function run(ctx) {
 </div>
 <h2>What you should see</h2><p>From the last CI run on the local stack (ids and secrets replaced by placeholders):</p><ol class="docs-transcript">
 <li><code>GET /api/v1/quote</code> → 200 <a href="/docs/api/discovery-2.html#get_api_v1_quote" data-ref="dba:op/get_api_v1_quote">reference</a></li>
-<li><code>POST /api/v1/token</code> → 200 <a href="/docs/api/credentials.html#post_api_v1_token" data-ref="dba:op/post_api_v1_token">reference</a> <span class="muted">(9 µ$)</span></li>
+<li><code>POST /api/v1/token</code> → 200 <a href="/docs/api/credentials.html#post_api_v1_token" data-ref="dba:op/post_api_v1_token">reference</a> <span class="muted">(12 µ$)</span></li>
 </ol>
 <pre class="docs-output"><code>01-quote.http: 200
-A token costs 9 µ$
-200: a Bearer token for 600 s, charged 9 µ$</code></pre>
+A token costs 12 µ$
+200: a Bearer token for 600 s, charged 12 µ$</code></pre>
 <h2>Uses</h2><ul><li><a href="/docs/api/discovery-2.html#get_api_v1_quote" data-ref="dba:op/get_api_v1_quote">GET /api/v1/quote</a> — Price of an operation (op = issue, renew, decision, read, token, login, audience, gate, gate_webhook, gate_vendor, confirm, notice, address_list, address_list_day, trust_change, link_token, workload_exchange; the last three are D37 family prices).</li><li><a href="/docs/api/credentials.html#post_api_v1_token" data-ref="dba:op/post_api_v1_token">POST /api/v1/token</a> — Exchange the presented device credential for a ≤10-minute bearer access token for one audience.</li><li><a href="/docs/concepts/microdollars.html" data-ref="dba:concept/microdollars">Micro-dollars (µ$) and dry runs</a> — Every price and balance is an integer number of micro-dollars, and any billable call can be priced first with ?dry_run=1.</li><li><a href="/docs/api/prices.html#token" data-ref="dba:price/token">Access-token exchange</a> — Trade a credential for a 10-minute bearer token for scripts.</li></ul>
 <h2>Examples using this</h2><p class="muted">None yet.</p>
 </main>

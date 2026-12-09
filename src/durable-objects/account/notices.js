@@ -1,6 +1,5 @@
 import { assert } from '../../utils/errors.js';
 import { MAX_SUBSCRIPTIONS, broadcast, noticeText } from '../../services/push.js';
-import { AGENT_DEPOSIT_CAP_CENTS, AGENT_DEPOSIT_WINDOW_MS } from '../../services/agent-traffic.js';
 
 /**
  * Security notices by Web Push (master plan §10). Mixed into AccountDO (account-do.js): `this` is
@@ -18,28 +17,6 @@ export class AccountNotices {
       const results = await broadcast(this.env, subs, { title, body, url: url || `${this.env.APP_ORIGIN || ''}/app.html${path || ''}`, tag }, now);
       await this.dropGone(results.filter(r => r.gone).map(r => r.id));
     })());
-  }
-
-  /**
-   * An agent browser opens a deposit (STATUS B17 VX13, OA §13.3): at most AGENT_DEPOSIT_CAP_CENTS
-   * started in 24 hours (abandoned checkouts count too), written to the audit trail and announced
-   * to every subscribed browser at once.
-   */
-  async op_agent_checkout({ agent, name, credit_cents: credit }, now) {
-    const used = await this.tx(async tx => {
-      let sum = 0;
-      const old = [];
-      for (const [key, row] of await tx.list({ prefix: 'agentdep:' })) {
-        if (row.at <= now - AGENT_DEPOSIT_WINDOW_MS) old.push(key); else sum += row.credit_cents;
-      }
-      if (old.length) await tx.delete(old);
-      assert(sum + credit <= AGENT_DEPOSIT_CAP_CENTS, 'agent_deposit_cap', `Deposits started by an agent browser are capped at $${AGENT_DEPOSIT_CAP_CENTS / 100} a day; deposit the rest yourself`, 403, { used_cents: sum, cap_cents: AGENT_DEPOSIT_CAP_CENTS });
-      await tx.put(`agentdep:${new Date(now).toISOString()}:${crypto.randomUUID()}`, { at: now, credit_cents: credit, agent });
-      await this.audit(tx, now, 'deposit.agent_started', { agent, credit_cents: credit });
-      return sum + credit;
-    });
-    this.notify({ title: 'A deposit was started by an agent', body: `${noticeText(name)} opened a $${(credit / 100).toFixed(2)} deposit to your balance. If you did not ask for it, do not pay it.`, path: '#account', tag: 'agent-deposit' }, now);
-    return { used_cents: used, cap_cents: AGENT_DEPOSIT_CAP_CENTS };
   }
 
   async dropGone(ids) {

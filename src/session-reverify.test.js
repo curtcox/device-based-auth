@@ -12,13 +12,13 @@ import { call } from '../test-utils/env.js';
 const MINUTE = 60000;
 const unbase32 = text => { const A = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ234567'; let bits = 0; let value = 0; const out = []; for (const c of text) { value = (value << 5) | A.indexOf(c); bits += 5; if (bits >= 8) { out.push((value >>> (bits - 8)) & 255); bits -= 8; } } return new Uint8Array(out); };
 
-let env; let stripe; const realNow = Date.now; let t;
+let env; let tally; const realNow = Date.now; let t;
 let laptop; let as;
 beforeEach(async () => {
   t = realNow(); Date.now = () => t;
-  ({ env, stripe } = await clerkFreeEnv());
+  ({ env, tally } = await clerkFreeEnv());
   laptop = await newDevice();
-  const { credential } = await signUp(env, stripe, laptop);
+  const { credential } = await signUp(env, tally, laptop);
   as = asDevice(env, laptop, credential);
 });
 afterEach(() => { Date.now = realNow; });

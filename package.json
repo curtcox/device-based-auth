@@ -34,8 +34,7 @@
   "author": "Curt Cox",
   "license": "MIT",
   "dependencies": {
-    "@clerk/backend": "2.33.9",
-    "stripe": "14.25.0"
+    "@clerk/backend": "2.33.9"
   },
   "devDependencies": {
     "@playwright/test": "1.65.2",

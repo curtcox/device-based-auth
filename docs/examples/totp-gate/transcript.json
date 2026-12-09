@@ -49,7 +49,7 @@
    "operation": "dba:op/get_api_v1_gates",
    "status": 200,
    "quoted": null,
-   "charged": 9,
+   "charged": 12,
    "response": {
     "status": 200,
     "body": {
@@ -68,7 +68,7 @@
        "created_at": 1800000000000
       }
      ],
-     "cost_microdollars": 9
+     "cost_microdollars": 12
     }
    }
   }
@@ -89,5 +89,5 @@
   "Waiting for its first code: finish it on the Gates page.",
   "Secret in this response: no"
  ],
- "spent_microdollars": 9
+ "spent_microdollars": 12
 }

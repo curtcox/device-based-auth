@@ -1,5 +1,6 @@
 import { assert, errorResponse, ApiError } from '../utils/errors.js';
-import { charge, deposit, readBalance, money } from './ledger.js';
+import { charge, readBalance, money } from './ledger.js';
+import { tallyMeter, tallyAccount, refusalError, topupUrl } from './tally.js';
 import { randomId } from '../utils/ids.js';
 import { runVia, currentVia } from '../utils/request-context.js';
 import { requestUntil } from './gate-requests.js';
@@ -102,7 +103,54 @@ export class AccountDO {
     } catch (error) { return errorResponse(error); }
   }
 
-  tx(fn) { return this.storage.transaction(fn); }
+  /**
+   * Run `fn` in a storage transaction. A charge the local tally lease cannot cover rolls the
+   * transaction back with `error.lease`; the lease is then renewed from tally (outside any
+   * transaction: it is a network call) and `fn` runs again. Refusals become 402 or 503.
+   */
+  async tx(fn) {
+    let refused = null;
+    for (let attempt = 0; ; attempt++) {
+      try { return await this.storage.transaction(fn); } catch (error) {
+        if (!error?.lease) throw error;
+        if (refused || attempt >= 2) throw refusalError(refused || { code: 'allowance_exhausted', required_microdollars: error.lease.amount }, this.env, error.details);
+        const renewed = await this.meter().ensure(error.lease.account, error.lease.amount);
+        if (!renewed.ok) {
+          // Run once more so work that treats no money as an outcome (softRefusal) can record it;
+          // work that needs the money is refused on the next pass.
+          refused = renewed; this.leaseRefusedUntil = Date.now() + 10_000;
+          if (renewed.code === 'ledger_unavailable') throw refusalError(renewed, this.env, error.details);
+        }
+      }
+    }
+  }
+
+  /**
+   * For work that records "not paid" instead of failing (gate requests, group invites): true when
+   * `error` means the account has no money for it. A short lease that tally has not refused yet is
+   * not that: it is rethrown so AccountDO.tx renews the lease and runs the work again.
+   */
+  softRefusal(error) {
+    if (error?.code !== 'insufficient_balance') return false;
+    return !error.lease || (this.leaseRefusedUntil ?? 0) > Date.now();
+  }
+
+  /** tally's meter for this object (settlement and lease renewal); created once. */
+  meter() { return (this.tallyMeter ||= tallyMeter(this.env, this.storage)); }
+
+  /**
+   * A funds check outside any transaction, before work that cannot be undone (a vendor call):
+   * renews the lease if it does not cover `amount`, else refuses with 402 (or 503).
+   */
+  async op_require_funds({ amount }) { money(amount); await this.requireFunds(amount); return { ok: true }; }
+
+  async requireFunds(amount, details = {}) {
+    const account = await tallyAccount(this.storage);
+    const refusal = { code: 'allowance_exhausted', required_microdollars: amount, available_microdollars: 0 };
+    if (!account) throw refusalError(refusal, this.env, details);
+    const renewed = await this.meter().ensure(account, amount);
+    if (!renewed.ok) throw refusalError(renewed, this.env, details);
+  }
 
   async audit(tx, now, type, detail = {}) {
     const id = randomId('evt', 10);
@@ -179,7 +227,7 @@ export class AccountDO {
     return this.tx(async tx => {
       const profile = (await tx.get('profile')) || {};
       const state = await readBalance(tx, now, funds_check ? { flush: false } : undefined);
-      return { account: profile.account, created_at: profile.created_at, security_email_address: profile.email ?? null, security_email_source: profile.email ? profile.email_source ?? 'clerk' : null, security_email_pending: profile.email_pending && profile.email_pending.expires_at > now ? profile.email_pending.address : null, created_via: profile.created_via ?? 'clerk', clerk_linked: !!profile.clerk_sub, balance_microdollars: state.balance_microdollars, month: state.month, today: state.day };
+      return { account: profile.account, created_at: profile.created_at, topup_url: topupUrl(this.env), ...(state.pre_tally_balance_microdollars ? { pre_tally_balance_microdollars: state.pre_tally_balance_microdollars } : {}), security_email_address: profile.email ?? null, security_email_source: profile.email ? profile.email_source ?? 'clerk' : null, security_email_pending: profile.email_pending && profile.email_pending.expires_at > now ? profile.email_pending.address : null, created_via: profile.created_via ?? 'clerk', clerk_linked: !!profile.clerk_sub, balance_microdollars: state.balance_microdollars, month: state.month, today: state.day };
     });
   }
 
@@ -207,7 +255,15 @@ export class AccountDO {
     return { fresh: true };
   }
 
-  async op_deposit({ id, amount, kind }, now) { return this.tx(tx => deposit(tx, { id, amount, kind }, now)); }
+  /**
+   * Re-read the account's allowance from tally (after local development funding, or when a user
+   * says they added money). Outside any transaction: it is a network call.
+   */
+  async op_tally_refresh(_args, now) {
+    const account = await tallyAccount(this.storage);
+    if (account) await this.meter().refresh(account);
+    return { balance_microdollars: (await this.tx(tx => readBalance(tx, now, { flush: false }))).balance_microdollars };
+  }
 
   async op_charge({ id, kind, amount, aggregate, detail, circle_read_budget }, now) {
     return this.tx(async tx => {
@@ -273,6 +329,8 @@ export class AccountDO {
     const linkEventsAt = await this.deliverLinkEvents(now);
     const holdsAt = await this.settleDueHolds(now);
     const circlesAt = await this.deliverCircleChanges(now);
+    // Settle what this account spent with tally (batched; failures keep their own backoff).
+    const { next_at: settleAt } = await this.meter().flush();
     let more = false;
     // Prune expired decisions, usage windows, step-ups and authorization codes.
     for (const [key, value] of await this.storage.list({ prefix: 'decision:', limit: 500 })) {
@@ -296,7 +354,7 @@ export class AccountDO {
     more = usage.size === 1000;
     const hasWork = (await this.storage.list({ prefix: 'decision:', limit: 1 })).size || (await this.storage.list({ prefix: 'outbox:', limit: 1 })).size;
     // The outbox's retry time wins over the daily pruning pass.
-    const next = [hasWork || more ? now + (more ? 60000 : 86400000) : null, outboxAt, compactAt, mailAt, shortLived === null ? null : Math.max(shortLived, now + 60000), pollAt, listsAt, joinedAt, joinedAlertsAt, eventsAt, consentAt, appBudgetsAt, linksAt, linkedBillingAt, linkEventsAt, holdsAt, circlesAt].filter(t => t !== null);
+    const next = [hasWork || more ? now + (more ? 60000 : 86400000) : null, outboxAt, compactAt, mailAt, shortLived === null ? null : Math.max(shortLived, now + 60000), pollAt, listsAt, joinedAt, joinedAlertsAt, eventsAt, consentAt, appBudgetsAt, linksAt, linkedBillingAt, linkEventsAt, holdsAt, circlesAt, settleAt === null ? null : Math.max(settleAt, now + 1000)].filter(t => t !== null && t !== undefined);
     // Other requests may queue work while an alarm awaits the network. Preserve their earlier
     // wake-up atomically, rather than overwriting it with this alarm's older work snapshot.
     if (next.length) await this.tx(tx => this.scheduleWake(tx, Math.min(...next)));

@@ -29,7 +29,7 @@ Enroll this machine:
 
 Create an account, or get back into one (no password or sign-in provider):
   dba signup --accept-terms [--deposit 5] [--name …] [--no-recovery-codes] [--wait SECONDS]
-      Makes a new key, prints a Stripe Checkout link for the first deposit ($5–$20 in the first
+      Makes a new key, prints a payment link (tally, on Stripe Checkout) for the first deposit ($5–$20 in the first
       week), and once it is paid saves a dashboard credential (dba:session) for the new account.
       Prints a recovery sheet (account id and ten one-time codes) unless --no-recovery-codes.
       Interrupted? \`dba signup --resume\`.

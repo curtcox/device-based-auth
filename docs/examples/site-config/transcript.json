@@ -79,269 +79,270 @@
      "status_origin": "https://devicebasedauth.org/status",
      "clerk_publishable_key": null,
      "prices": {
-      "issue": 89,
-      "renew": 25,
-      "decision": 15,
-      "read": 9,
-      "joined_read": 14,
-      "event_token": 10,
-      "event_receipt": 10,
-      "provider_event": 17,
+      "issue": 93,
+      "renew": 27,
+      "decision": 18,
+      "read": 12,
+      "joined_read": 17,
+      "event_token": 14,
+      "event_receipt": 14,
+      "provider_event": 20,
       "provider_token": 20,
       "provider_proxy": 20,
       "provider_proxy_mib": 5,
-      "provider_watch": 362,
-      "provider_watch_event": 20,
-      "directory_sync": 40,
-      "directory_fact": 25,
-      "app_budget_check": 30,
-      "token": 9,
-      "login": 15,
+      "provider_watch": 366,
+      "provider_watch_event": 23,
+      "directory_sync": 43,
+      "directory_fact": 28,
+      "app_budget_check": 33,
+      "token": 12,
+      "login": 18,
       "audience": 100,
-      "gate": 22,
-      "gate_webhook": 23,
-      "gate_vendor": 30,
-      "confirm": 14,
+      "gate": 25,
+      "gate_webhook": 27,
+      "gate_vendor": 33,
+      "confirm": 17,
       "notice": 200,
-      "address_list": 242,
-      "address_list_day": 15,
+      "address_list": 245,
+      "address_list_day": 18,
       "trust_change": 100,
       "link_token": 20,
       "workload_exchange": 100,
-      "group_invite": 30,
+      "group_invite": 33,
       "identity_exchange": 20,
       "gateway_call": 20,
-      "broker_fee": 20,
-      "provenance_sign": 10,
-      "operator_tokens": 15,
-      "operator_media": 4,
-      "moderation": 10
+      "broker_fee": 23,
+      "provenance_sign": 12,
+      "operator_tokens": 18,
+      "operator_media": 7,
+      "moderation": 14
      },
      "price_table": [
       {
        "op": "issue",
-       "price_microdollars": 89,
-       "worst_case_cost_microdollars": 54,
-       "floor_microdollars": 89
+       "price_microdollars": 93,
+       "worst_case_cost_microdollars": 56,
+       "floor_microdollars": 93
       },
       {
        "op": "renew",
-       "price_microdollars": 25,
-       "worst_case_cost_microdollars": 14,
-       "floor_microdollars": 23
+       "price_microdollars": 27,
+       "worst_case_cost_microdollars": 15,
+       "floor_microdollars": 27
       },
       {
        "op": "decision",
-       "price_microdollars": 15,
-       "worst_case_cost_microdollars": 9,
-       "floor_microdollars": 15
+       "price_microdollars": 18,
+       "worst_case_cost_microdollars": 10,
+       "floor_microdollars": 18
       },
       {
        "op": "event_token",
-       "price_microdollars": 10,
-       "worst_case_cost_microdollars": 6,
-       "floor_microdollars": 10
+       "price_microdollars": 14,
+       "worst_case_cost_microdollars": 7,
+       "floor_microdollars": 14
       },
       {
        "op": "event_receipt",
-       "price_microdollars": 10,
-       "worst_case_cost_microdollars": 6,
-       "floor_microdollars": 10
+       "price_microdollars": 14,
+       "worst_case_cost_microdollars": 7,
+       "floor_microdollars": 14
       },
       {
        "op": "joined_read",
-       "price_microdollars": 14,
-       "worst_case_cost_microdollars": 8,
-       "floor_microdollars": 14
+       "price_microdollars": 17,
+       "worst_case_cost_microdollars": 9,
+       "floor_microdollars": 17
       },
       {
        "op": "app_budget_check",
-       "price_microdollars": 30,
-       "worst_case_cost_microdollars": 18,
-       "floor_microdollars": 30
+       "price_microdollars": 33,
+       "worst_case_cost_microdollars": 19,
+       "floor_microdollars": 33
       },
       {
        "op": "read",
-       "price_microdollars": 9,
-       "worst_case_cost_microdollars": 5,
-       "floor_microdollars": 9
+       "price_microdollars": 12,
+       "worst_case_cost_microdollars": 6,
+       "floor_microdollars": 12
       },
       {
        "op": "token",
-       "price_microdollars": 9,
-       "worst_case_cost_microdollars": 5,
-       "floor_microdollars": 9
+       "price_microdollars": 12,
+       "worst_case_cost_microdollars": 6,
+       "floor_microdollars": 12
       },
       {
        "op": "login",
-       "price_microdollars": 15,
-       "worst_case_cost_microdollars": 9,
-       "floor_microdollars": 15
+       "price_microdollars": 18,
+       "worst_case_cost_microdollars": 10,
+       "floor_microdollars": 18
       },
       {
        "op": "gate",
-       "price_microdollars": 22,
-       "worst_case_cost_microdollars": 13,
-       "floor_microdollars": 22
+       "price_microdollars": 25,
+       "worst_case_cost_microdollars": 14,
+       "floor_microdollars": 25
       },
       {
        "op": "gate_webhook",
-       "price_microdollars": 23,
-       "worst_case_cost_microdollars": 14,
-       "floor_microdollars": 23
+       "price_microdollars": 27,
+       "worst_case_cost_microdollars": 15,
+       "floor_microdollars": 27
       },
       {
        "op": "gate_vendor",
-       "price_microdollars": 30,
-       "worst_case_cost_microdollars": 18,
-       "floor_microdollars": 30
+       "price_microdollars": 33,
+       "worst_case_cost_microdollars": 19,
+       "floor_microdollars": 33
       },
       {
        "op": "group_invite",
-       "price_microdollars": 30,
-       "worst_case_cost_microdollars": 18,
-       "floor_microdollars": 30
+       "price_microdollars": 33,
+       "worst_case_cost_microdollars": 19,
+       "floor_microdollars": 33
       },
       {
        "op": "confirm",
-       "price_microdollars": 14,
-       "worst_case_cost_microdollars": 8,
-       "floor_microdollars": 14
+       "price_microdollars": 17,
+       "worst_case_cost_microdollars": 9,
+       "floor_microdollars": 17
       },
       {
        "op": "notice",
        "price_microdollars": 200,
-       "worst_case_cost_microdollars": 117,
-       "floor_microdollars": 191
+       "worst_case_cost_microdollars": 118,
+       "floor_microdollars": 195
       },
       {
        "op": "address_list",
-       "price_microdollars": 242,
-       "worst_case_cost_microdollars": 148,
-       "floor_microdollars": 242
+       "price_microdollars": 245,
+       "worst_case_cost_microdollars": 149,
+       "floor_microdollars": 245
       },
       {
        "op": "address_list_day",
-       "price_microdollars": 15,
-       "worst_case_cost_microdollars": 9,
-       "floor_microdollars": 15
+       "price_microdollars": 18,
+       "worst_case_cost_microdollars": 10,
+       "floor_microdollars": 18
       },
       {
        "op": "audience",
        "price_microdollars": 100,
-       "worst_case_cost_microdollars": 20,
-       "floor_microdollars": 33
+       "worst_case_cost_microdollars": 21,
+       "floor_microdollars": 36
       },
       {
        "op": "trust_change",
        "price_microdollars": 100,
-       "worst_case_cost_microdollars": 29,
-       "floor_microdollars": 48
+       "worst_case_cost_microdollars": 30,
+       "floor_microdollars": 51
       },
       {
        "op": "link_token",
        "price_microdollars": 20,
-       "worst_case_cost_microdollars": 8,
-       "floor_microdollars": 14
-      },
-      {
-       "op": "provider_event",
-       "price_microdollars": 17,
-       "worst_case_cost_microdollars": 10,
+       "worst_case_cost_microdollars": 9,
        "floor_microdollars": 17
       },
       {
-       "op": "provider_watch_event",
+       "op": "provider_event",
        "price_microdollars": 20,
-       "worst_case_cost_microdollars": 12,
+       "worst_case_cost_microdollars": 11,
        "floor_microdollars": 20
       },
       {
+       "op": "provider_watch_event",
+       "price_microdollars": 23,
+       "worst_case_cost_microdollars": 13,
+       "floor_microdollars": 23
+      },
+      {
        "op": "directory_sync",
-       "price_microdollars": 40,
-       "worst_case_cost_microdollars": 24,
-       "floor_microdollars": 40
+       "price_microdollars": 43,
+       "worst_case_cost_microdollars": 25,
+       "floor_microdollars": 43
       },
       {
        "op": "directory_fact",
-       "price_microdollars": 25,
-       "worst_case_cost_microdollars": 15,
-       "floor_microdollars": 25
+       "price_microdollars": 28,
+       "worst_case_cost_microdollars": 16,
+       "floor_microdollars": 28
       },
       {
        "op": "identity_exchange",
        "price_microdollars": 20,
-       "worst_case_cost_microdollars": 7,
-       "floor_microdollars": 12
+       "worst_case_cost_microdollars": 8,
+       "floor_microdollars": 15
       },
       {
        "op": "gateway_call",
        "price_microdollars": 20,
-       "worst_case_cost_microdollars": 9,
-       "floor_microdollars": 15
+       "worst_case_cost_microdollars": 10,
+       "floor_microdollars": 18
       },
       {
        "op": "broker_fee",
-       "price_microdollars": 20,
-       "worst_case_cost_microdollars": 12,
-       "floor_microdollars": 20
+       "price_microdollars": 23,
+       "worst_case_cost_microdollars": 13,
+       "floor_microdollars": 23
       },
       {
        "op": "provenance_sign",
-       "price_microdollars": 10,
-       "worst_case_cost_microdollars": 5,
-       "floor_microdollars": 9
+       "price_microdollars": 12,
+       "worst_case_cost_microdollars": 6,
+       "floor_microdollars": 12
       },
       {
        "op": "provider_token",
        "price_microdollars": 20,
-       "worst_case_cost_microdollars": 9,
-       "floor_microdollars": 15
+       "worst_case_cost_microdollars": 10,
+       "floor_microdollars": 18
       },
       {
        "op": "provider_proxy",
        "price_microdollars": 20,
-       "worst_case_cost_microdollars": 9,
-       "floor_microdollars": 15
+       "worst_case_cost_microdollars": 10,
+       "floor_microdollars": 18
       },
       {
        "op": "provider_watch",
-       "price_microdollars": 362,
-       "worst_case_cost_microdollars": 222,
-       "floor_microdollars": 362
+       "price_microdollars": 366,
+       "worst_case_cost_microdollars": 223,
+       "floor_microdollars": 366
       },
       {
        "op": "provider_proxy_mib",
        "price_microdollars": 5,
-       "worst_case_cost_microdollars": 1,
-       "floor_microdollars": 2
+       "worst_case_cost_microdollars": 2,
+       "floor_microdollars": 5
       },
       {
        "op": "operator_tokens",
-       "price_microdollars": 15,
-       "worst_case_cost_microdollars": 9,
-       "floor_microdollars": 15
+       "price_microdollars": 18,
+       "worst_case_cost_microdollars": 10,
+       "floor_microdollars": 18
       },
       {
        "op": "operator_media",
-       "price_microdollars": 4,
-       "worst_case_cost_microdollars": 2,
-       "floor_microdollars": 4
+       "price_microdollars": 7,
+       "worst_case_cost_microdollars": 3,
+       "floor_microdollars": 7
       },
       {
        "op": "moderation",
-       "price_microdollars": 10,
-       "worst_case_cost_microdollars": 6,
-       "floor_microdollars": 10
+       "price_microdollars": 14,
+       "worst_case_cost_microdollars": 7,
+       "floor_microdollars": 14
       },
       {
        "op": "workload_exchange",
        "price_microdollars": 100,
-       "worst_case_cost_microdollars": 57,
-       "floor_microdollars": 93
+       "worst_case_cost_microdollars": 58,
+       "floor_microdollars": 97
       }
      ],
      "minimum_deposit_cents": 500,
+     "topup_url": "http://127.0.0.1:8793/?service=dba",
      "push_public_key": "<secret>",
      "security_email": false,
      "cost_microdollars": 0

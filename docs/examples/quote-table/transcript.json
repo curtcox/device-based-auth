@@ -54,7 +54,7 @@
     "status": 200,
     "body": {
      "op": "read",
-     "quote_microdollars": 9,
+     "quote_microdollars": 12,
      "cost_microdollars": 0
     }
    }
@@ -71,7 +71,7 @@
     "status": 200,
     "body": {
      "op": "issue",
-     "quote_microdollars": 89,
+     "quote_microdollars": 93,
      "cost_microdollars": 0
     }
    }
@@ -88,7 +88,7 @@
     "status": 200,
     "body": {
      "op": "renew",
-     "quote_microdollars": 25,
+     "quote_microdollars": 27,
      "cost_microdollars": 0
     }
    }
@@ -105,7 +105,7 @@
     "status": 200,
     "body": {
      "op": "token",
-     "quote_microdollars": 9,
+     "quote_microdollars": 12,
      "cost_microdollars": 0
     }
    }
@@ -122,14 +122,14 @@
     "status": 200,
     "body": {
      "op": "gate",
-     "quote_microdollars": 22,
+     "quote_microdollars": 25,
      "cost_microdollars": 0
     }
    }
   }
  ],
  "output": [
-  "[table] [{\"op\":\"read\",\"microdollars\":9,\"per_1000_calls\":\"$0.009\"},{\"op\":\"issue\",\"microdollars\":89,\"per_1000_calls\":\"$0.089\"},{\"op\":\"renew\",\"microdollars\":25,\"per_1000_calls\":\"$0.025\"},{\"op\":\"token\",\"microdollars\":9,\"per_1000_calls\":\"$0.009\"},{\"op\":\"gate\",\"microdollars\":22,\"per_1000_calls\":\"$0.022\"}]"
+  "[table] [{\"op\":\"read\",\"microdollars\":12,\"per_1000_calls\":\"$0.012\"},{\"op\":\"issue\",\"microdollars\":93,\"per_1000_calls\":\"$0.093\"},{\"op\":\"renew\",\"microdollars\":27,\"per_1000_calls\":\"$0.027\"},{\"op\":\"token\",\"microdollars\":12,\"per_1000_calls\":\"$0.012\"},{\"op\":\"gate\",\"microdollars\":25,\"per_1000_calls\":\"$0.025\"}]"
  ],
  "spent_microdollars": 0
 }

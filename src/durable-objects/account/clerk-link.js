@@ -1,4 +1,5 @@
 import { assert } from '../../utils/errors.js';
+import { readBalance } from '../ledger.js';
 import { gateActive } from '../gates.js';
 import { RECOVERY_KINDS } from './recovery.js';
 
@@ -18,7 +19,8 @@ export class AccountClerkLink {
   async op_clerk_history({ for_account }) {
     const profile = await this.storage.get('profile');
     if (!profile) return { has_history: false };
-    const balance = (await this.storage.get('balance'))?.balance_microdollars ?? 0;
+    // Money in its DBA allowance (tally) counts as history.
+    const balance = (await readBalance(this.storage, Date.now(), { flush: false })).balance_microdollars;
     const any = async prefix => (await this.storage.list({ prefix, limit: 1 })).size > 0;
     return { has_history: balance > 0 || (!!profile.linked_to && profile.linked_to !== for_account) || await any('ledger:') || await any('cred:') || await any('key:') };
   }

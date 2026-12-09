@@ -175,7 +175,7 @@
 - dba:op/get_api_v1_google_proxy_path: GET /api/v1/google/proxy/{path} https://devicebasedauth.org/docs/api/google.html#get_api_v1_google_proxy_path
 - dba:op/get_api_v1_google_routes: GET /api/v1/google/routes https://devicebasedauth.org/docs/api/google.html#get_api_v1_google_routes
 - dba:op/get_api_v1_group_invites: GET /api/v1/group-invites https://devicebasedauth.org/docs/api/gates.html#get_api_v1_group_invites
-- dba:op/get_api_v1_identities: GET /api/v1/identities https://devicebasedauth.org/docs/api/account-2.html#get_api_v1_identities
+- dba:op/get_api_v1_identities: GET /api/v1/identities https://devicebasedauth.org/docs/api/account.html#get_api_v1_identities
 - dba:op/get_api_v1_joined: GET /api/v1/joined https://devicebasedauth.org/docs/api/joined.html#get_api_v1_joined
 - dba:op/get_api_v1_joined_events: GET /api/v1/joined/events https://devicebasedauth.org/docs/api/joined.html#get_api_v1_joined_events
 - dba:op/get_api_v1_keys: GET /api/v1/keys https://devicebasedauth.org/docs/api/account.html#get_api_v1_keys
@@ -336,7 +336,6 @@
 - dba:op/post_api_v1_openai_vector_stores: POST /api/v1/openai/vector_stores https://devicebasedauth.org/docs/api/providers-2.html#post_api_v1_openai_vector_stores
 - dba:op/post_api_v1_openai_vector_stores_id_files: POST /api/v1/openai/vector_stores/{id}/files https://devicebasedauth.org/docs/api/providers-2.html#post_api_v1_openai_vector_stores_id_files
 - dba:op/post_api_v1_openai_webhooks: POST /api/v1/openai/webhooks https://devicebasedauth.org/docs/api/providers.html#post_api_v1_openai_webhooks
-- dba:op/post_api_v1_payments_checkout: POST /api/v1/payments/checkout https://devicebasedauth.org/docs/api/account.html#post_api_v1_payments_checkout
 - dba:op/post_api_v1_provenance: POST /api/v1/provenance https://devicebasedauth.org/docs/api/providers-2.html#post_api_v1_provenance
 - dba:op/post_api_v1_push_subscriptions: POST /api/v1/push-subscriptions https://devicebasedauth.org/docs/api/account.html#post_api_v1_push_subscriptions
 - dba:op/post_api_v1_recover: POST /api/v1/recover https://devicebasedauth.org/docs/api/account.html#post_api_v1_recover
@@ -383,7 +382,6 @@
 - dba:error/access_tokens_refused: access_tokens_refused https://devicebasedauth.org/docs/api/errors.html#access_tokens_refused
 - dba:error/account_id_too_long: account_id_too_long https://devicebasedauth.org/docs/api/errors.html#account_id_too_long
 - dba:error/account_mismatch: account_mismatch https://devicebasedauth.org/docs/api/errors.html#account_mismatch
-- dba:error/agent_deposit_cap: agent_deposit_cap https://devicebasedauth.org/docs/api/errors.html#agent_deposit_cap
 - dba:error/agent_key_cap_reached: agent_key_cap_reached https://devicebasedauth.org/docs/api/errors.html#agent_key_cap_reached
 - dba:error/agent_not_allowed: agent_not_allowed https://devicebasedauth.org/docs/api/errors.html#agent_not_allowed
 - dba:error/already_answered: already_answered https://devicebasedauth.org/docs/api/errors.html#already_answered
@@ -490,7 +488,7 @@
 - dba:error/import_not_found: import_not_found https://devicebasedauth.org/docs/api/errors.html#import_not_found
 - dba:error/import_source_changed: import_source_changed https://devicebasedauth.org/docs/api/errors.html#import_source_changed
 - dba:error/import_too_large: import_too_large https://devicebasedauth.org/docs/api/errors.html#import_too_large
-- dba:error/installation_required: installation_required https://devicebasedauth.org/docs/api/errors-2.html#installation_required
+- dba:error/installation_required: installation_required https://devicebasedauth.org/docs/api/errors.html#installation_required
 - dba:error/insufficient_balance: insufficient_balance https://devicebasedauth.org/docs/api/errors-2.html#insufficient_balance
 - dba:error/insufficient_scope: insufficient_scope https://devicebasedauth.org/docs/api/errors-2.html#insufficient_scope
 - dba:error/invalid_account: invalid_account https://devicebasedauth.org/docs/api/errors-2.html#invalid_account
@@ -558,7 +556,6 @@
 - dba:error/invalid_origin: invalid_origin https://devicebasedauth.org/docs/api/errors-2.html#invalid_origin
 - dba:error/invalid_path: invalid_path https://devicebasedauth.org/docs/api/errors-2.html#invalid_path
 - dba:error/invalid_payer: invalid_payer https://devicebasedauth.org/docs/api/errors-2.html#invalid_payer
-- dba:error/invalid_payment: invalid_payment https://devicebasedauth.org/docs/api/errors-2.html#invalid_payment
 - dba:error/invalid_plan: invalid_plan https://devicebasedauth.org/docs/api/errors-2.html#invalid_plan
 - dba:error/invalid_policy: invalid_policy https://devicebasedauth.org/docs/api/errors-2.html#invalid_policy
 - dba:error/invalid_poll_token: invalid_poll_token https://devicebasedauth.org/docs/api/errors-2.html#invalid_poll_token
@@ -604,12 +601,14 @@
 - dba:error/invalid_webhook: invalid_webhook https://devicebasedauth.org/docs/api/errors-2.html#invalid_webhook
 - dba:error/issuance_limit: issuance_limit https://devicebasedauth.org/docs/api/errors-2.html#issuance_limit
 - dba:error/issuer_registered_elsewhere: issuer_registered_elsewhere https://devicebasedauth.org/docs/api/errors-2.html#issuer_registered_elsewhere
-- dba:error/issuer_unavailable: issuer_unavailable https://devicebasedauth.org/docs/api/errors-3.html#issuer_unavailable
-- dba:error/joined_changed: joined_changed https://devicebasedauth.org/docs/api/errors-3.html#joined_changed
+- dba:error/issuer_unavailable: issuer_unavailable https://devicebasedauth.org/docs/api/errors-2.html#issuer_unavailable
+- dba:error/joined_changed: joined_changed https://devicebasedauth.org/docs/api/errors-2.html#joined_changed
 - dba:error/joined_paused: joined_paused https://devicebasedauth.org/docs/api/errors-3.html#joined_paused
 - dba:error/joined_required: joined_required https://devicebasedauth.org/docs/api/errors-3.html#joined_required
 - dba:error/key_in_use: key_in_use https://devicebasedauth.org/docs/api/errors-3.html#key_in_use
 - dba:error/launch_pending: launch_pending https://devicebasedauth.org/docs/api/errors-3.html#launch_pending
+- dba:error/ledger_refused: ledger_refused https://devicebasedauth.org/docs/api/errors-3.html#ledger_refused
+- dba:error/ledger_unavailable: ledger_unavailable https://devicebasedauth.org/docs/api/errors-3.html#ledger_unavailable
 - dba:error/link_cannot_serve: link_cannot_serve https://devicebasedauth.org/docs/api/errors-3.html#link_cannot_serve
 - dba:error/link_cap_reached: link_cap_reached https://devicebasedauth.org/docs/api/errors-3.html#link_cap_reached
 - dba:error/link_changed: link_changed https://devicebasedauth.org/docs/api/errors-3.html#link_changed

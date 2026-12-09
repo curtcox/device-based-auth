@@ -60,8 +60,8 @@ export class AccountProviderInstalls {
    * needs no extra DO round trip.
    */
   async op_provider_preflight({ provider, amount }, now) {
-    const state = await readBalance(this.storage, now, { flush: false });
-    assert(state.balance_microdollars >= amount, 'insufficient_balance', 'Insufficient balance', 402, { needed_microdollars: amount - state.balance_microdollars, price_microdollars: amount });
+    await this.requireFunds(amount, { price_microdollars: amount });
+    const state = await this.tx(tx => readBalance(tx, now, { flush: false }));
     const items = [...(await this.storage.list({ prefix: `pinst:${provider}:` })).values()];
     return { balance_microdollars: state.balance_microdollars, installations: items };
   }

@@ -1,5 +1,5 @@
 import { assert } from '../../utils/errors.js';
-import { charge, readBalance } from '../ledger.js';
+import { charge, readBalance, saveBalance } from '../ledger.js';
 import { price } from '../../utils/pricing.js';
 import { JOINED_SITES, fetchJoinedSummary } from '../../services/joined.js';
 
@@ -44,7 +44,7 @@ export class AccountAppBudgets {
       const balance = await readBalance(tx, now, { flush: false });
       const index = { ...balance.app_budgets };
       if (!cred || cred.revoked_at || cred.exp * 1000 <= now) {
-        delete index[cid]; await tx.put('balance', { ...balance, app_budgets: index });
+        delete index[cid]; await saveBalance(tx, { ...balance, app_budgets: index });
         return { result: { cid, state: cred?.revoked_at ? 'revoked' : 'expired', cost_microdollars: 0 } };
       }
       assert(cred.app_budget, 'not_found', 'Monitored app credential not found', 404);
@@ -55,13 +55,13 @@ export class AccountAppBudgets {
         const reason = service ? 'insufficient_balance' : 'sharing_disabled';
         const budget = { ...cred.app_budget, state: 'paused', pause_reason: reason, next_check_at: null };
         await tx.put(`cred:${cid}`, { ...cred, app_budget: budget });
-        await tx.put('balance', { ...balance, app_budgets: { ...index, [cid]: null } });
+        await saveBalance(tx, { ...balance, app_budgets: { ...index, [cid]: null } });
         return { result: { cid, ...budget, cost_microdollars: 0 }, refusal: force ? reason : null,
           pauseNotice: cred.app_budget.state !== 'paused' ? { title: 'App budget monitoring paused', body: `${cred.app.name} (${cred.app.origin}): ${reason === 'insufficient_balance' ? 'add DBA funds' : 'restore joined sharing'}, then resume its budget checks. Per-site caps still apply; the combined limit is not being checked.`, path: `#credential/${cid}`, tag: `app-budget-${cid}` } : null };
       }
       const next = now + cred.app_budget.interval_seconds * 1000;
       let paid = { charged: 0 };
-      if (cred.app_budget.prepaid) await tx.put('balance', { ...balance, app_budgets: { ...index, [cid]: next } });
+      if (cred.app_budget.prepaid) await saveBalance(tx, { ...balance, app_budgets: { ...index, [cid]: next } });
       else paid = await charge(tx, { kind: 'app_budget_check', amount: price('app_budget_check'), aggregate: true, annotate: state => { state.app_budgets = { ...state.app_budgets, [cid]: next }; } }, now);
       // Consume payment before signing a token or contacting a sibling. Setup prepays check one.
       await tx.put(`cred:${cid}`, { ...cred, app_budget: { ...cred.app_budget, prepaid: false, next_check_at: next } });
@@ -100,7 +100,7 @@ export class AccountAppBudgets {
         const next = budget.action === 'unconfirm' ? Date.UTC(new Date(now).getUTCFullYear(), new Date(now).getUTCMonth() + 1, 1) : null;
         budget.next_check_at = next;
         await tx.put(`cred:${cid}`, { ...updated, app_budget: budget });
-        await tx.put('balance', { ...balance, app_budgets: { ...balance.app_budgets, [cid]: next } });
+        await saveBalance(tx, { ...balance, app_budgets: { ...balance.app_budgets, [cid]: next } });
         if (next) await this.scheduleWake(tx, next);
       }
       if (state !== current.app_budget.state && (exceeded || state === 'unavailable')) notice = {

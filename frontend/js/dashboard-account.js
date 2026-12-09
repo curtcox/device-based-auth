@@ -158,34 +158,16 @@ function localDeposit() {
   return [notice('info', 'Local development mode: credit is free and not real money.'), form, out];
 }
 
+/**
+ * Money lives in tally, the shared ledger of devicebasedauth.org, hashbin.org, cronly.org and
+ * subetha.us: adding credit, moving it between services and refunds all happen there.
+ */
 function cardDeposit() {
-  const minimum = state.config.minimum_deposit_cents / 100;
-  const form = h('form', { class: 'row', id: 'deposit-form' },
-    h('label', {}, 'Credit to add (USD)', h('input', { name: 'dollars', type: 'number', min: String(minimum), max: '1000', step: '0.01', value: String(minimum), required: true })),
-    h('div', { class: 'shrink' }, h('button', { type: 'submit', class: 'secondary' }, 'Review deposit')));
-  const out = h('div', {});
-  form.addEventListener('submit', event => {
-    event.preventDefault();
-    busy(form, async () => {
-      const credit = Math.round(Number(field(form, 'dollars')) * 100);
-      try {
-        const quote = await api('/api/v1/payments/checkout?dry_run=1', { method: 'POST', body: { credit_cents: credit } });
-        const key = crypto.randomUUID();
-        const pay = h('button', { type: 'button' }, `Pay ${usd(quote.total_cents * 10000)} with a card`);
-        pay.addEventListener('click', async () => {
-          pay.disabled = true;
-          try { const session = await api('/api/v1/payments/checkout', { method: 'POST', body: { credit_cents: credit }, idempotencyKey: key }); location.assign(session.url); }
-          catch (error) { replace(out, errorBox(error)); }
-        });
-        replace(out, h('div', { class: 'panel' }, dl([
-          ['Credit', usd(quote.credit_cents * 10000)],
-          ['Card payment cost', [usd(quote.card_cost_cents * 10000), h('span', { class: 'muted small' }, ' (itemized, non-refundable)')]],
-          ['Total charged', h('strong', {}, usd(quote.total_cents * 10000))]
-        ]), pay, h('p', { class: 'muted small' }, 'Payment is handled by Stripe. Credit appears once Stripe confirms the payment.')));
-      } catch (error) { replace(out, errorBox(error)); }
-    });
-  });
-  return [h('p', { class: 'muted' }, `Prepaid, no subscription. Minimum ${usd(state.config.minimum_deposit_cents * 10000)}; new accounts may add at most $20 per payment in their first week. Unused credit never expires while your account exists.`), form, out];
+  const url = state.config.topup_url;
+  return [
+    h('p', { class: 'muted' }, 'Your balance for devicebasedauth.org is your allowance in tally, the prepaid ledger shared by devicebasedauth.org, hashbin.org, cronly.org and subetha.us. Add credit or move it between services there; it appears here within a minute.'),
+    url ? h('p', {}, h('a', { class: 'button', href: url }, 'Add credit in tally')) : notice('info', 'Payments are not configured on this server.')
+  ];
 }
 
 // ---------------------------------------------------------------------------------------------
@@ -219,7 +201,9 @@ export async function transactions(arg) {
     h('div', { class: 'tabs' },
       h('a', { href: '#transactions', class: `button small ${tab === 'ledger' ? '' : 'secondary'}` }, 'Ledger'),
       h('a', { href: '#transactions/audit', class: `button small ${tab === 'audit' ? '' : 'secondary'}` }, 'Audit trail')),
-    h('p', { class: 'muted' }, tab === 'audit' ? 'Every issue, renewal, revocation, key change and approval, newest first.' : 'Deposits and charges in micro-dollars, newest first.'),
+    tab === 'audit' ? h('p', { class: 'muted' }, 'Every issue, renewal, revocation, key change and approval, newest first.')
+      : h('p', { class: 'muted', id: 'ledger-note' }, 'Charges here in micro-dollars, newest first. Deposits, transfers and refunds are in ',
+        state.config.topup_url ? h('a', { href: state.config.topup_url }, 'your tally statement') : 'tally', '.'),
     wrap
   ];
 }

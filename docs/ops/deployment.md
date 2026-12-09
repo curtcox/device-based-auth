@@ -5,8 +5,9 @@ Everything below needs dashboard or credential access, so only the project owner
 run in `.github/workflows/deploy.yml`.
 
 **Production state.** §1–§5 are done: production is live, every push to `main` deploys, and
-payments are open (`DBA_STRIPE_WEBHOOK_SECRET` set, `DBA_LAUNCH_APPROVED=true`). Left (STATUS L9,
-L14): a first real payment, the post-deploy checks in §3 and §4, and §6. The steps stay written
+payments were open on DBA's own Stripe Checkout until 2026-12-09, when money moved to tally (§4).
+Left (STATUS L9, L14): tally's own deploy and DBA's service key (§4), a first real payment, the
+post-deploy checks in §3 and §4, and §6. The steps stay written
 for a fresh deploy (a new account, or rebuilding after a loss).
 
 ## How configuration reaches the Worker
@@ -35,9 +36,8 @@ GitHub name → Worker name (S = secret, V = variable; **required** ones are che
 | S `DBA_CLERK_SECRET_KEY`, `DBA_CLERK_PUBLISHABLE_KEY`, `DBA_CLERK_WEBHOOK_SECRET` (**required**) | `CLERK_SECRET_KEY`, `CLERK_PUBLISHABLE_KEY`, `CLERK_WEBHOOK_SECRET` | §3 |
 | V `DBA_OPERATOR_ACCOUNT` (**required**) | `OPERATOR_ACCOUNT` | §3 |
 | V `DBA_EMAIL_PROVIDER`, `DBA_SES_REGION`, `DBA_EMAIL_FROM`; S `DBA_SES_ACCESS_KEY_ID`, `DBA_SES_SECRET_ACCESS_KEY` (all or none) | `EMAIL_PROVIDER`, `SES_REGION`, `EMAIL_FROM`, `SES_ACCESS_KEY_ID`, `SES_SECRET_ACCESS_KEY` | §3a |
-| S `STRIPE_SECRET_KEY` (shared with the sibling sites), `DBA_STRIPE_WEBHOOK_SECRET` | `STRIPE_SECRET_KEY`, `STRIPE_WEBHOOK_SECRET` | §4 |
-| V `DBA_STRIPE_CREDIT_PRODUCT_ID`, `DBA_STRIPE_CARD_COST_PRODUCT_ID` | `STRIPE_CREDIT_PRODUCT_ID`, `STRIPE_CARD_COST_PRODUCT_ID` | §4 |
-| V `DBA_LAUNCH_APPROVED` | `LAUNCH_APPROVED` (`true` opens payments) | §4 |
+| S `DBA_TALLY_KEY` | `TALLY_KEY` (tally's service key for `dba`, `tly_dba_…`; without it paid work answers 503) | §4 |
+| V `DBA_LAUNCH_APPROVED` | `LAUNCH_APPROVED` (`true` opens paid sign-up) | §4 |
 | V `DBA_DEPLOY_ENABLED` | — (push deploys on) | §5 |
 | S `ALERT_WEBHOOK_URL` | `ALERT_WEBHOOK_URL` | §7 |
 | V `DBA_COST_SAFETY_HARD_STOP` | `COST_SAFETY_HARD_STOP` (`true` stops the free endpoints) | §7 |
@@ -172,26 +172,36 @@ Web Push notices still work.
 4. Check after deploying: with a funded account, create an API key and expect an email within a
    minute; the ledger shows a `notice` charge and the audit trail `email.sent`.
 
-## 4. Stripe
+## 4. Money: tally
 
-Reuse the shared Stripe account. Create two products ("devicebasedauth.org prepaid credit" and
-"Card payment cost (non-refundable)") and set `DBA_STRIPE_CREDIT_PRODUCT_ID` /
-`DBA_STRIPE_CARD_COST_PRODUCT_ID` variables (live-mode IDs). Add a webhook endpoint
-`https://devicebasedauth.org/webhooks/stripe` for `checkout.session.completed` and
-`checkout.session.async_payment_succeeded`; store its secret as `DBA_STRIPE_WEBHOOK_SECRET`.
-`STRIPE_SECRET_KEY` is the shared secret. In production, payments answer 503 `launch_pending`
-until `DBA_LAUNCH_APPROVED=true`. A quick check that the webhook secret is in place: an unsigned
-POST to the webhook answers `invalid_signature`.
+Balances, deposits, refunds and Stripe live in tally (`../tally`, `https://tally.devicebasedauth.org`),
+the ledger shared with hashbin.org, cronly.org and subetha.us. DBA charges each operation against
+a lease of the user's DBA allowance (`hold:<account>:dba`) and settles with tally in batches from
+the account's alarm (`src/durable-objects/tally.js`). DBA has no Stripe keys or webhook any more;
+`wrangler.toml` sets `TALLY_ORIGIN`.
 
-Sign-up by payment (STATUS B9) uses the same products and webhook: the Checkout session's metadata
-has `kind: signup`, and the webhook creates the account. Check after deploying: on
-`/signup.html`, pay $5, come back signed in, and see the deposit and the account id on the Account
-page (a test card needs test-mode products, webhook and key, so in production this is a real $5).
+1. **Register DBA with tally** (tally's operator route), with weekly settlement and 30-day leases,
+   which the price floors assume (docs/business/pricing.md, "Money in tally"):
+   `POST /v1/admin/services {"id": "dba", "name": "devicebasedauth.org", "settings":
+   {"settle_max_age_ms": 604800000, "lease_ttl_ms": 2592000000}}`. Store the returned key as the
+   GitHub secret `DBA_TALLY_KEY` (shown once). Until it is set, paid work answers 503
+   `ledger_unavailable` and free work goes on.
+2. **Add DBA's origin** to tally's `RETURN_ORIGINS`, so tally's checkout may return to
+   `https://devicebasedauth.org` (paid sign-up returns to `/signup.html#paid`).
+3. **Opening balances.** Balances kept here before the move are not spent any more; each account
+   shows its last one as `pre_tally_balance_microdollars` (`GET /api/v1/account`). Post it once as
+   a tally opening entry for the same account (tally `POST /v1/admin/opening`; tally T5, T16: not
+   refundable). Only the owner's account had a balance at the move.
+4. **Paid sign-up** (STATUS B9, tally T14): DBA reserves the `acct_` id and asks tally
+   (`POST /v1/service/signups`) to open the payment. tally's webhook moves the whole credit into
+   the new account's DBA allowance, and completing the sign-up creates the account once DBA sees
+   it. In production it answers 503 `launch_pending` until `DBA_LAUNCH_APPROVED=true`; tally has its
+   own `LAUNCH_APPROVED`. Check after deploying: on `/signup.html`, pay $5, come back signed in,
+   and see the balance and the account id on the Account page.
 
 **Refunding a sign-up that was paid but never completed** (the person closed the page and lost the
-browser's key, so nobody holds the account): find the Checkout session in Stripe (metadata `kind:
-signup`; `client_reference_id` is the account id, which has a balance and no credentials), refund
-it there per the terms, and leave the account empty; it is closed with other dormant accounts (D8).
+browser's key, so nobody holds the account): the payment and the allowance are in tally under the
+`acct_` id; refund it there (tally's operator refund) per the terms. DBA stored nothing for it.
 
 ## 5. Deploy
 

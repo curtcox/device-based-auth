@@ -49,7 +49,7 @@
    "operation": "dba:op/get_api_v1_whoami",
    "status": 200,
    "quoted": null,
-   "charged": 9,
+   "charged": 12,
    "response": {
     "status": 200,
     "body": {
@@ -72,7 +72,7 @@
      "descriptions": [
       "May \"dba:credentials:read\", on any resource."
      ],
-     "cost_microdollars": 9
+     "cost_microdollars": 12
     }
    }
   },
@@ -83,7 +83,7 @@
    "operation": "dba:op/get_api_v1_devices",
    "status": 200,
    "quoted": null,
-   "charged": 9,
+   "charged": 12,
    "response": {
     "status": 200,
     "body": {
@@ -114,7 +114,7 @@
        ]
       }
      ],
-     "cost_microdollars": 9
+     "cost_microdollars": 12
     }
    }
   },
@@ -125,7 +125,7 @@
    "operation": "dba:op/get_api_v1_devices_id",
    "status": 200,
    "quoted": null,
-   "charged": 9,
+   "charged": 12,
    "response": {
     "status": 200,
     "body": {
@@ -185,7 +185,7 @@
        "state": "active"
       }
      ],
-     "cost_microdollars": 9
+     "cost_microdollars": 12
     }
    }
   },
@@ -196,7 +196,7 @@
    "operation": "dba:op/get_api_v1_credentials_cid",
    "status": 200,
    "quoted": null,
-   "charged": 9,
+   "charged": 12,
    "response": {
     "status": 200,
     "body": {
@@ -243,7 +243,7 @@
      "descriptions": [
       "May \"dba:credentials:read\", on any resource."
      ],
-     "cost_microdollars": 9
+     "cost_microdollars": 12
     }
    }
   },
@@ -254,12 +254,12 @@
    "operation": "dba:op/get_api_v1_credentials_cid_decisions",
    "status": 200,
    "quoted": null,
-   "charged": 9,
+   "charged": 12,
    "response": {
     "status": 200,
     "body": {
      "items": [],
-     "cost_microdollars": 9
+     "cost_microdollars": 12
     }
    }
   }
@@ -276,5 +276,5 @@
   "[table] [{\"event\":\"issued\",\"version\":\"1\",\"source\":\"enrollment\"}]",
   "0 online decisions so far: sites that verify offline never ask."
  ],
- "spent_microdollars": 45
+ "spent_microdollars": 60
 }

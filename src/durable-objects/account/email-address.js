@@ -2,7 +2,7 @@ import { assert } from '../../utils/errors.js';
 import { randomId } from '../../utils/ids.js';
 import { price } from '../../utils/pricing.js';
 import { signToken } from '../../auth/tokens.js';
-import { readBalance } from '../ledger.js';
+import { readBalance, requireFunds } from '../ledger.js';
 import { cleanEmailAddress, emailConfigured, emailLine } from '../../services/email.js';
 import { recentRecoveryStarts, withRecoveryStart } from './recovery.js';
 
@@ -35,7 +35,7 @@ export class AccountEmailAddress {
     const id = randomId('mail', 10);
     const state = await readBalance(tx, now, { flush: false });
     if (state.balance_microdollars >= price('notice')) await this.chargeNotice(tx, id, 'account', now);
-    else assert(!mustPay, 'insufficient_balance', 'Insufficient balance', 402, { needed_microdollars: price('notice') - state.balance_microdollars, price_microdollars: price('notice') });
+    else if (mustPay) { requireFunds(state, price('notice'), { price_microdollars: price('notice') }); await this.chargeNotice(tx, id, 'account', now); }
     await tx.put(`mailq:${new Date(now).toISOString()}:${id}`, { id, ...(to ? { to } : {}), subject: emailLine(subject), text, at: now, send_at: now, attempts: 0 });
     await this.scheduleWake(tx, now);
   }

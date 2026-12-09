@@ -5,8 +5,10 @@ current instead of copying it.
 
 devicebasedauth.org ("DBA") issues revocable, device-bound credentials: signed, readable lists of
 what a device may do, for which site, when and where. It runs on Cloudflare Workers, Durable
-Objects and R2, with Clerk for sign-in and Stripe for deposits into a prepaid micro-dollar
-balance.
+Objects and R2, with Clerk for sign-in. Money lives in tally (`../tally`), the prepaid
+micro-dollar ledger shared with hashbin.org, cronly.org and subetha.us: DBA charges against a lease
+of the user's DBA allowance and settles with tally in batches (`src/durable-objects/tally.js`).
+Tests use `test-utils/fake-tally.js`; `setFunds(env, account, µ$)` sets an account's allowance.
 
 It is a sibling of [hashbin.org](https://github.com/curtcox/hashbin.org) and
 [cronly](https://github.com/curtcox/cronly). When in doubt about a convention, do what those repos
@@ -66,7 +68,7 @@ Node 22+. `npm install` (an `.npmrc` sets `legacy-peer-deps`).
 | `npm test` | Unit, integration and conformance tests (Vitest). Run before every commit. |
 | `npm run lint` | ESLint; must be clean. |
 | `npm run check:file-sizes` | Per-type file size limits and the ratchet (also run by the pre-push hook, the tests and CI). |
-| `npm run dev:local` | Full local stack at http://localhost:8787. `Authorization: LocalDev <name>`; `POST /api/v1/dev/deposit` adds credit. |
+| `npm run dev:local` | Full local stack at http://localhost:8787. `Authorization: LocalDev <name>`; `POST /api/v1/dev/deposit` adds credit through a local tally (`npm run dev:local` in `../tally`, or `node scripts/fake-tally-server.mjs`). |
 | `npm run dev:joined` / `npm run test:joined` | Four real local Workers with disposable funded accounts and OIDC links; the check also runs the docs examples that need linked sibling accounts (`--write-examples` records them); see `docs/ops/joined-local.md`. `-- --port-base N` avoids occupied ports. |
 | `npm run test:samples` | Runs docs/samples against a fresh local server on port 8788; a sample whose toolchain is missing (python3 with cryptography+requests, go, a JDK, swtpm/tpm2-tools, Swift) is skipped unless `DBA_SAMPLES_STRICT=1`. |
 | `npm run test:e2e` | Playwright browser tests (starts the local server). |

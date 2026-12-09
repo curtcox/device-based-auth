@@ -2,6 +2,9 @@
 const required = ['CLOUDFLARE_API_TOKEN', 'CLOUDFLARE_ACCOUNT_ID', 'ISSUER_KEYS', 'TOKEN_SIGNING_KEY', 'CLERK_SECRET_KEY', 'CLERK_PUBLISHABLE_KEY', 'CLERK_WEBHOOK_SECRET', 'OPERATOR_ACCOUNT'];
 const missing = required.filter(name => !process.env[name]);
 const problems = missing.map(name => `${name} is not set`);
+// Money lives in tally. Until TALLY_KEY is set paid work fails closed (503), so it is optional,
+// but a key for another service would be refused by tally on every call.
+if (process.env.TALLY_KEY && !/^tly_dba_[A-Za-z0-9_-]+$/.test(process.env.TALLY_KEY)) problems.push('TALLY_KEY must be a tally service key for dba (tly_dba_…)');
 try {
   const keys = JSON.parse(process.env.ISSUER_KEYS || '[]');
   if (!Array.isArray(keys) || !keys.some(k => !k.retired && !k.withdrawn && k.jwk?.crv === 'P-256' && k.jwk?.d)) problems.push('ISSUER_KEYS needs an active P-256 private JWK');

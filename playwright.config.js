@@ -7,6 +7,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
 const PORT = 8787;
+const TALLY_PORT = 8792;
 // Workers re-load this file; reuse the directory the main process made (inherited env).
 process.env.DBA_E2E_STATE ||= mkdtempSync(join(tmpdir(), 'dba-e2e-'));
 
@@ -22,12 +23,20 @@ export default defineConfig({
     trace: 'off',
     launchOptions: process.env.PW_CHROMIUM_PATH ? { executablePath: process.env.PW_CHROMIUM_PATH } : {}
   },
-  webServer: {
-    command: `npx wrangler dev --config wrangler.local.toml --local --port ${PORT} --persist-to ${process.env.DBA_E2E_STATE}`,
+  // Money lives in tally: a fake one (scripts/fake-tally-server.mjs) stands in for it.
+  webServer: [{
+    command: `node scripts/fake-tally-server.mjs ${TALLY_PORT}`,
+    url: `http://127.0.0.1:${TALLY_PORT}/health`,
+    reuseExistingServer: false,
+    timeout: 30000,
+    stdout: 'ignore',
+    stderr: 'pipe'
+  }, {
+    command: `npx wrangler dev --config wrangler.local.toml --local --port ${PORT} --persist-to ${process.env.DBA_E2E_STATE} --var TALLY_ORIGIN:http://127.0.0.1:${TALLY_PORT} --var TALLY_KEY:tly_dba_test`,
     url: `http://localhost:${PORT}/health`,
     reuseExistingServer: false,
     timeout: 120000,
     stdout: 'ignore',
     stderr: 'pipe'
-  }
+  }]
 });

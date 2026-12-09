@@ -232,7 +232,7 @@ describe('renewal, rotation and access tokens', () => {
     const { cid, status } = inspectCredential(credential).payload;
     const path = `/api/v1/credentials/${cid}/renew`;
     const renewed = await call(env, 'POST', path, { headers: await device.headers('POST', path, credential), body: {} });
-    expect(renewed.body).toMatchObject({ cid, jti: `${cid}.2`, rotated: false, cost_microdollars: 25 });
+    expect(renewed.body).toMatchObject({ cid, jti: `${cid}.2`, rotated: false, cost_microdollars: price('renew') });
     expect(inspectCredential(renewed.body.credential).payload.status).toEqual(status);
     const again = await call(env, 'POST', path, { headers: await device.headers('POST', path, credential), body: {} });
     expect(again.body.code).toBe('superseded');

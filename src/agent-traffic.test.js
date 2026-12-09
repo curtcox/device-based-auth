@@ -1,22 +1,12 @@
 import { describe, it, expect, beforeEach } from 'vitest';
 import { testEnv, call } from '../test-utils/env.js';
 import { API_ROUTES } from './index.js';
-import { SENSITIVE_ROUTES, AGENT_DEPOSIT_CAP_CENTS, agentOf } from './services/agent-traffic.js';
+import { SENSITIVE_ROUTES, agentOf } from './services/agent-traffic.js';
 
 // Agent traffic (STATUS B17 VX13, OA §13.3): agent browsers keep the session's reads and ordinary
-// actions, never the sensitive ones; deposits they start are capped per day and announced.
+// actions, never the sensitive ones. Deposits happen in tally, not here.
 
 const CHATGPT = { 'Signature-Agent': '"https://chatgpt.com"', 'Signature-Input': 'sig1=("@authority" "signature-agent");created=1;expires=2;keyid="k";tag="web-bot-auth"', Signature: 'sig1=:AAAA:' };
-
-function fakeStripe() {
-  const requests = [];
-  const fetch = async (url, init) => {
-    requests.push(new URLSearchParams(init.body));
-    const id = `cs_test_${requests.length}`;
-    return new Response(JSON.stringify({ id, object: 'checkout.session', url: `https://checkout.stripe.com/c/pay/${id}` }), { status: 200, headers: { 'Content-Type': 'application/json' } });
-  };
-  return { requests, fetch };
-}
 
 let env;
 beforeEach(async () => {
@@ -55,27 +45,6 @@ describe('agent traffic', () => {
     expect((await call(env, 'GET', '/api/v1/keys', asAgent)).status).toBe(200);
     // The same request from the person's own browser works.
     expect((await call(env, 'POST', '/api/v1/keys', { auth: 'alice', body: { name: 'mine', scopes: ['account:read'] } })).status).toBe(200);
-  });
-
-  it('caps the deposits an agent starts per day and records them', async () => {
-    const stripe = fakeStripe();
-    Object.assign(env, { STRIPE_SECRET_KEY: 'sk_test_dba', STRIPE_FETCH: stripe.fetch });
-    const deposit = (credit, headers = CHATGPT) => call(env, 'POST', '/api/v1/payments/checkout', { auth: 'alice', headers, body: { credit_cents: credit } });
-    const first = await deposit(2000);
-    expect(first.body).toMatchObject({ url: expect.any(String) });
-    expect(stripe.requests[0].get('metadata[agent]')).toBe('https://chatgpt.com');
-    expect((await deposit(2000)).status).toBe(200);
-    expect((await deposit(1000)).status).toBe(200);
-    const over = await deposit(500);
-    expect(over.status).toBe(403);
-    expect(over.body).toMatchObject({ code: 'agent_deposit_cap', used_cents: AGENT_DEPOSIT_CAP_CENTS, cap_cents: AGENT_DEPOSIT_CAP_CENTS });
-    expect(stripe.requests).toHaveLength(3);
-    // The person's own deposits are not capped by this rule.
-    expect((await deposit(2000, {})).status).toBe(200);
-    expect(stripe.requests[3].get('metadata[agent]')).toBeNull();
-    const audit = (await call(env, 'GET', '/api/v1/audit', { auth: 'alice' })).body.items;
-    expect(audit.filter(a => a.type === 'deposit.agent_started').map(a => a.credit_cents).sort()).toEqual([1000, 2000, 2000]);
-    expect(audit.filter(a => a.type === 'deposit.agent_started').every(a => a.via === 'ChatGPT agent')).toBe(true);
   });
 
   it('records the agent on the audit rows of what it may do, and nothing for the person', async () => {

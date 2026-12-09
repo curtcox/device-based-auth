@@ -50,12 +50,12 @@
    "operation": "dba:op/get_api_v1_identities",
    "status": 200,
    "quoted": null,
-   "charged": 9,
+   "charged": 12,
    "response": {
     "status": 200,
     "body": {
      "items": [],
-     "cost_microdollars": 9
+     "cost_microdollars": 12
     }
    }
   },
@@ -66,12 +66,12 @@
    "operation": "dba:op/get_api_v1_memberships",
    "status": 200,
    "quoted": null,
-   "charged": 9,
+   "charged": 12,
    "response": {
     "status": 200,
     "body": {
      "items": [],
-     "cost_microdollars": 9
+     "cost_microdollars": 12
     }
    }
   },
@@ -82,14 +82,14 @@
    "operation": "dba:op/get_api_v1_settings_sign_in_gates",
    "status": 200,
    "quoted": null,
-   "charged": 9,
+   "charged": 12,
    "response": {
     "status": 200,
     "body": {
      "default": null,
      "audiences": {},
      "dashboard": null,
-     "cost_microdollars": 9
+     "cost_microdollars": 12
     }
    }
   }
@@ -102,5 +102,5 @@
   "0 memberships from linked accounts.",
   "Sign-in gates: default none, dashboard none, 0 audiences with their own."
  ],
- "spent_microdollars": 27
+ "spent_microdollars": 36
 }

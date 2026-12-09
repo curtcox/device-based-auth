@@ -54,7 +54,7 @@
     "status": 200,
     "body": {
      "op": "token",
-     "quote_microdollars": 9,
+     "quote_microdollars": 12,
      "cost_microdollars": 0
     }
    }
@@ -65,8 +65,8 @@
    "url": "https://devicebasedauth.org/api/v1/token",
    "operation": "dba:op/post_api_v1_token",
    "status": 200,
-   "quoted": 9,
-   "charged": 9,
+   "quoted": 12,
+   "charged": 12,
    "response": {
     "status": 200,
     "body": {
@@ -74,15 +74,15 @@
      "token_type": "Bearer",
      "expires_in": 600,
      "audience": "devicebasedauth.org",
-     "cost_microdollars": 9
+     "cost_microdollars": 12
     }
    }
   }
  ],
  "output": [
   "01-quote.http: 200",
-  "A token costs 9 µ$",
-  "200: a Bearer token for 600 s, charged 9 µ$"
+  "A token costs 12 µ$",
+  "200: a Bearer token for 600 s, charged 12 µ$"
  ],
- "spent_microdollars": 9
+ "spent_microdollars": 12
 }

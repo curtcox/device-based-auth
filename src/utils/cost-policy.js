@@ -27,7 +27,7 @@ const withNonceChallenge = o => ({ ...o, workerRequests: o.workerRequests + 1, d
  * Durable Object requests, rows written (including later pruning deletes), CPU ms,
  * KB-months of storage it prepays, and R2 writes.
  */
-export const OPERATIONS = Object.freeze({
+const COUNTED = {
   // Enrollment approval: rate limit, registry, funds check, status allocation, store, enrollment
   // get/put and its expiry alarm (8 DO requests); 13 months of device/credential/audit/ledger
   // records; plus a prepaid revocation (worker request, account + shard DO requests, 5 rows,
@@ -41,8 +41,9 @@ export const OPERATIONS = Object.freeze({
   // Security notices (master plan §10): one encrypted Web Push to each of up to 5 subscribed
   // browsers (ECDH, HKDF, AES-GCM; the VAPID signature is reused for hours), ~2 ms each, sent by
   // the account's DO after it answers; whether to send rides on the balance row (no extra write).
-  // Completing a paid sign-up (B9) reads the account's sign-up instead of the enrollment get/put;
-  // the sign-up's own writes (the profile and the deposit) are a deposit's, which are free.
+  // Completing a paid sign-up (B9) reads the account's sign-up instead of the enrollment get/put,
+  // and creates the account once tally shows its allowance funded: the profile is free (it
+  // replaces the enrollment rows) and loading the allowance writes the meter state (1 row).
   // Recovering onto a new device with a recovery code is an issue given free (an empty balance must
   // not lock the owner out); each costs one code, ten per sheet, and a sheet needs a recent sign-in.
   // Recovering by gate is a gate request (charged as one, D13) plus such an issue, at most three an
@@ -53,7 +54,7 @@ export const OPERATIONS = Object.freeze({
   // sites ride the same prepaid webhook rounds as its one revocation audience (4 of the 8 counted),
   // on enable, on change and on stop (each replaces the pending notice; at most one per site).
   // Include recovery across a month boundary allocating a previously unused status shard.
-  issue: withNonceChallenge({ workerRequests: 3, doRequests: 20, rowWrites: 27, cpuMs: 91, storageKBMonths: 6 * 13, r2ClassA: 1 }),
+  issue: withNonceChallenge({ workerRequests: 3, doRequests: 20, rowWrites: 28, cpuMs: 91, storageKBMonths: 6 * 13, r2ClassA: 1 }),
   // Credential status (auth, with the rate limit), credential status (renew), funds check, renew; later
   // compaction deletes its ledger, receipt and audit rows; month rollover archives its summary.
   renew: withNonceChallenge({ workerRequests: 1, doRequests: 5, rowWrites: 9, cpuMs: 10, storageKBMonths: 1 * 13, r2ClassA: 0 }),
@@ -302,7 +303,14 @@ export const OPERATIONS = Object.freeze({
   // subrequest, one ES256 signature), the OpenAI subrequest, ≤ 256 KiB of text (~6 ms).
   moderation: withNonceChallenge({ workerRequests: 3, doRequests: 2, rowWrites: 4, cpuMs: 8, storageKBMonths: 0, r2ClassA: 0 }),
   workload_exchange: { workerRequests: 4, doRequests: 23, rowWrites: 30, cpuMs: 98, storageKBMonths: 6 * 13, r2ClassA: 1 }
-});
+};
+
+/**
+ * Money is metered against tally (tally's PLAN §6): each charge also saves the account's meter
+ * state, one row more than the operation's own. The daily settlement and lease renewal run in the
+ * account's alarm, once per account a day, and tally's own cost is the ledger term of the floor.
+ */
+export const OPERATIONS = Object.freeze(Object.fromEntries(Object.entries(COUNTED).map(([name, o]) => [name, Object.freeze({ ...o, rowWrites: o.rowWrites + 1 })])));
 
 export { OPERATOR_MODELS, operatorListCost } from './operator-models.js';
 

@@ -4,6 +4,7 @@
 // checked is described in scripts/examples-harness.mjs. `--write` rewrites the transcripts; names
 // after the options run only those examples.
 import { spawn } from 'node:child_process';
+import { startFakeTally, tallyVars } from './fake-tally-server.mjs';
 import { mkdtemp, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
@@ -16,9 +17,9 @@ const ORIGIN = `http://localhost:${PORT}`;
 const WRITE = process.argv.includes('--write');
 const ONLY = process.argv.slice(2).filter(arg => !arg.startsWith('--'));
 
-function startServer(persistDir) {
+function startServer(persistDir, tallyPort) {
   const args = ['wrangler', 'dev', '--config', 'wrangler.local.toml', '--local', '--port', String(PORT), '--persist-to', persistDir,
-    '--var', `APP_ORIGIN:${ORIGIN}`, '--var', `ISSUER:${ORIGIN}`, '--var', `STATUS_ORIGIN:${ORIGIN}/status`];
+    '--var', `APP_ORIGIN:${ORIGIN}`, '--var', `ISSUER:${ORIGIN}`, '--var', `STATUS_ORIGIN:${ORIGIN}/status`, ...tallyVars(tallyPort)];
   const child = spawn('npx', args, { cwd: ROOT, stdio: ['ignore', 'pipe', 'pipe'], detached: true });
   const log = [];
   child.stdout.on('data', d => log.push(d)); child.stderr.on('data', d => log.push(d));
@@ -38,8 +39,11 @@ async function waitForHealth(server, timeoutMs = 90_000) {
 async function main() {
   try { await fetch(`${ORIGIN}/health`); console.error(`Something is already listening on ${ORIGIN}; stop it or set DBA_EXAMPLES_PORT.`); return 1; } catch { /* free */ }
   const persistDir = await mkdtemp(join(tmpdir(), 'dba-examples-'));
-  const server = startServer(persistDir);
-  process.on('SIGINT', () => { server.stop(); process.exit(130); });
+  // Money lives in tally: a fake one in this process stands in for it.
+  // A fixed port: transcripts record the top-up link it makes.
+  const tally = await startFakeTally(Number(process.env.DBA_EXAMPLES_TALLY_PORT || 8793));
+  const server = startServer(persistDir, tally.port);
+  process.on('SIGINT', () => { server.stop(); tally.close(); process.exit(130); });
   let failures = [];
   try {
     await waitForHealth(server);
@@ -55,7 +59,7 @@ async function main() {
     console.error(`FAIL harness: ${error.message}\n---- wrangler log ----\n${server.log()}`);
     failures.push('harness');
   } finally {
-    server.stop();
+    server.stop(); tally.close();
     await rm(persistDir, { recursive: true, force: true });
   }
   if (failures.length) { console.error(`${failures.length} example problem(s)`); return 1; }

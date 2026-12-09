@@ -24,8 +24,9 @@ test('local sign-in, development deposit, and the account page', async ({ page }
   await expect(page.locator('#view')).toContainText('Saved.');
   const settings = await (await page.request.get('/api/v1/account/settings', { headers: { Authorization: `LocalDev ${owner}` } })).json();
   expect(settings).toMatchObject({ max_issues_per_day: 20, max_renewals_per_credential_per_month: 40 });
+  // Deposits are kept in tally; the ledger here lists charges and says where deposits are.
   await page.getByRole('link', { name: 'Transactions', exact: true }).click();
-  await expect(page.locator('#view table')).toContainText('development credit');
+  await expect(page.locator('#ledger-note')).toContainText('Deposits, transfers and refunds are in');
 });
 
 test('security emails: the address and the level picker', async ({ page }) => {

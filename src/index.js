@@ -2,7 +2,7 @@ import { PUBLIC, SESSION, DEVICE, AUTHENTICATED, canAccess, paysForReads, isDash
 import { authenticate } from './auth/middleware.js';
 import { refuseSensitiveToAgents, withAgent } from './services/agent-traffic.js';
 import { clerkWebhook } from './auth/clerk-webhook.js';
-import { checkout, stripeWebhook } from './api/payments.js';
+import { devFund, topupUrl } from './durable-objects/tally.js';
 import { startSignup, completeSignup, devSignupPaid } from './api/signup.js';
 import { recoverAccount, completeRecovery, confirmEmailRecovery, accountRecovery } from './api/recovery.js';
 import { accountEmail, verifyEmail } from './api/email-address.js';
@@ -130,7 +130,6 @@ export const API_ROUTES = [
   { method: 'GET', path: `${V1}/keys`, access: SESSION, handler: 'keys' },
   { method: 'POST', path: `${V1}/keys`, access: SESSION, handler: 'keys' },
   { method: 'DELETE', path: `${V1}/keys/:id`, access: SESSION, handler: 'keys' },
-  { method: 'POST', path: `${V1}/payments/checkout`, access: SESSION, handler: 'checkout', idempotent: true },
   { method: 'POST', path: `${V1}/dev/deposit`, access: SESSION, handler: 'dev-deposit' },
   { method: 'POST', path: `${V1}/dev/fresh-object`, access: SESSION, handler: 'dev-fresh-object' },
   { method: 'POST', path: `${V1}/signup`, access: PUBLIC, handler: 'signup', free: true },
@@ -158,7 +157,6 @@ export const API_ROUTES = [
   { method: 'GET', path: '/oauth/userinfo', access: PUBLIC, handler: 'oidc-userinfo' },
   { method: 'POST', path: '/mcp', access: AUTHENTICATED, handler: 'mcp' },
   { method: 'POST', path: '/webhooks/clerk', access: PUBLIC, handler: 'clerk-webhook' },
-  { method: 'POST', path: '/webhooks/stripe', access: PUBLIC, handler: 'stripe-webhook' },
   ...VENDOR_ROUTES
 ];
 
@@ -206,7 +204,7 @@ async function handle(route, request, env, auth) {
     case 'jwks': return new Response(JSON.stringify(jwks(env)), { headers: { 'Content-Type': 'application/json', 'Cache-Control': 'public, max-age=3600', ...CORS } });
     case 'status-list': return statusList(route, env);
     case 'published-address-list': return publishedAddressList(route, env);
-    case 'public-config': return { local: env.ENVIRONMENT === 'local', environment: env.ENVIRONMENT, issuer: issuerName(env), audience: appAudience(env), app_origin: env.APP_ORIGIN, status_origin: env.STATUS_ORIGIN, clerk_publishable_key: env.CLERK_PUBLISHABLE_KEY || null, prices: PRICES, price_table: priceTable(), minimum_deposit_cents: MINIMUM_DEPOSIT_CENTS, push_public_key: await pushPublicKey(env), security_email: emailConfigured(env) };
+    case 'public-config': return { local: env.ENVIRONMENT === 'local', environment: env.ENVIRONMENT, issuer: issuerName(env), audience: appAudience(env), app_origin: env.APP_ORIGIN, status_origin: env.STATUS_ORIGIN, clerk_publishable_key: env.CLERK_PUBLISHABLE_KEY || null, prices: PRICES, price_table: priceTable(), minimum_deposit_cents: MINIMUM_DEPOSIT_CENTS, topup_url: topupUrl(env), push_public_key: await pushPublicKey(env), security_email: emailConfigured(env) };
     case 'quote': {
       const op = url.searchParams.get('op');
       assert(Object.hasOwn(PRICES, op || ''), 'invalid_operation', `op must be one of ${Object.keys(PRICES).join(', ')}`);
@@ -260,7 +258,6 @@ async function handle(route, request, env, auth) {
     case 'account-settings': return accountSettings(route, request, env, auth);
     case 'push-subscriptions': return pushSubscriptions(route, request, env, auth);
     case 'keys': return keys(route, request, env, auth);
-    case 'checkout': return checkout(request, env, auth, dryRun);
     case 'signup': return startSignup(request, env, dryRun);
     case 'signup-complete': return completeSignup(request, env);
     case 'dev-signup-paid': return devSignupPaid(request, env);
@@ -283,7 +280,11 @@ async function handle(route, request, env, auth) {
       assert(env.ENVIRONMENT === 'local', 'not_found', 'Not found', 404);
       const body = await readJson(request); money(body.amount_microdollars);
       assert(body.amount_microdollars <= 100_000_000, 'invalid_money', 'At most $100 of development credit at a time');
-      return rpc(env.ACCOUNTS, auth.account, 'deposit', { id: request.headers.get('Idempotency-Key') || crypto.randomUUID(), amount: body.amount_microdollars, kind: 'development credit' });
+      // Money lives in tally: fund the local tally, then re-read the allowance.
+      await rpc(env.ACCOUNTS, auth.account, 'init', { account: auth.account });
+      await devFund(env, auth.account, body.amount_microdollars, request.headers.get('Idempotency-Key') || crypto.randomUUID());
+      const { balance_microdollars } = await rpc(env.ACCOUNTS, auth.account, 'tally-refresh');
+      return { development_credit_microdollars: body.amount_microdollars, balance_microdollars, cost_microdollars: 0 };
     }
     case 'oidc-configuration': return oidcConfiguration(env);
     case 'oauth-resource': return protectedResourceMetadata(env);
@@ -301,7 +302,6 @@ async function handle(route, request, env, auth) {
       return worker.fetch(inner, env);
     }, API_ROUTES);
     case 'clerk-webhook': return clerkWebhook(request, env);
-    case 'stripe-webhook': return stripeWebhook(request, env);
   }
   assert(false, 'not_found', 'Not found', 404);
 }

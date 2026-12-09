@@ -37,13 +37,13 @@ export async function run(ctx) {
 </code></pre></section>
 </div>
 <h2>What you should see</h2><p>From the last CI run on the local stack (ids and secrets replaced by placeholders):</p><ol class="docs-transcript">
-<li><code>GET /api/v1/transactions</code> → 200 <a href="/docs/api/account.html#get_api_v1_transactions" data-ref="dba:op/get_api_v1_transactions">reference</a> <span class="muted">(9 µ$)</span></li>
-<li><code>GET /api/v1/audit</code> → 200 <a href="/docs/api/account.html#get_api_v1_audit" data-ref="dba:op/get_api_v1_audit">reference</a> <span class="muted">(9 µ$)</span></li>
+<li><code>GET /api/v1/transactions</code> → 200 <a href="/docs/api/account.html#get_api_v1_transactions" data-ref="dba:op/get_api_v1_transactions">reference</a> <span class="muted">(12 µ$)</span></li>
+<li><code>GET /api/v1/audit</code> → 200 <a href="/docs/api/account.html#get_api_v1_audit" data-ref="dba:op/get_api_v1_audit">reference</a> <span class="muted">(12 µ$)</span></li>
 </ol>
 <pre class="docs-output"><code>01-transactions.http: 200
 02-audit.http: 200
-[table] [{&quot;kind&quot;:&quot;issue&quot;,&quot;µ$&quot;:-89,&quot;dollars&quot;:&quot;-0.000089&quot;},{&quot;kind&quot;:&quot;development credit&quot;,&quot;µ$&quot;:1000000,&quot;dollars&quot;:&quot;1.000000&quot;}]
-2 transactions; reading them cost 9 µ$.
+[table] [{&quot;kind&quot;:&quot;issue&quot;,&quot;µ$&quot;:-93,&quot;dollars&quot;:&quot;-0.000093&quot;}]
+1 transactions; reading them cost 12 µ$.
 [table] [{&quot;event&quot;:&quot;credential.issued&quot;,&quot;credential&quot;:&quot;crd_EXAMPLE0001&quot;,&quot;device&quot;:&quot;dev_EXAMPLE0001&quot;}]</code></pre>
 <h2>Uses</h2><ul><li><a href="/docs/api/account.html#get_api_v1_transactions" data-ref="dba:op/get_api_v1_transactions">GET /api/v1/transactions</a> — Ledger, newest first.</li><li><a href="/docs/api/account.html#get_api_v1_audit" data-ref="dba:op/get_api_v1_audit">GET /api/v1/audit</a> — Audit trail, newest first.</li><li><a href="/docs/concepts/account.html" data-ref="dba:concept/account">Account</a> — An account owns devices, credentials, gates, API keys and a prepaid micro-dollar balance.</li><li><a href="/docs/concepts/microdollars.html" data-ref="dba:concept/microdollars">Micro-dollars (µ$) and dry runs</a> — Every price and balance is an integer number of micro-dollars, and any billable call can be priced first with ?dry_run=1.</li></ul>
 <h2>Examples using this</h2><p class="muted">None yet.</p>

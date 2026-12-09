@@ -270,11 +270,11 @@
       "name": "Doorbell example",
       "origin": "https://doorbell.example"
      },
-     "budget_check_price_microdollars": 30,
-     "joined_read_price_microdollars": 14,
+     "budget_check_price_microdollars": 33,
+     "joined_read_price_microdollars": 17,
      "budget_check_interval_seconds": 86400,
      "status": "pending",
-     "price_microdollars": 119,
+     "price_microdollars": 126,
      "cost_microdollars": 0
     }
    }
@@ -301,7 +301,7 @@
   "Enrollment started; the owner approves at /approve.html within 15 minutes",
   "Doorbell example from https://doorbell.example: \"Store each ring and notify its owner.\"",
   "[table] [{\"site\":\"hashbin.org\",\"actions\":\"hashbin:content:write\",\"resources\":\"any\",\"budget a month\":\"$1\"},{\"site\":\"subetha.us\",\"actions\":\"subetha:publish\",\"resources\":\"@me/doorbell_*\",\"budget a month\":\"$1\"}]",
-  "Approving costs 119 µ$ (the credential and the first budget check); each later check costs 30 µ$. The owner may narrow the actions and lower the budgets.",
+  "Approving costs 126 µ$ (the credential and the first budget check); each later check costs 33 µ$. The owner may narrow the actions and lower the budgets.",
   "status: pending. Nothing is stored or charged unless the owner approves; unanswered, the request expires."
  ],
  "spent_microdollars": 0

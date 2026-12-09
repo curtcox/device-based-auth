@@ -1,5 +1,5 @@
 import { beforeEach, afterEach, describe, it, expect, vi } from 'vitest';
-import { testEnv, call, newDevice } from '../test-utils/env.js';
+import { testEnv, call, newDevice, setFunds } from '../test-utils/env.js';
 import { inspectCredential } from '../packages/verify/src/credential.js';
 import { price, floorPrice } from './utils/pricing.js';
 import { joinedSummary } from '../test-utils/joined.js';
@@ -48,7 +48,7 @@ describe('composite app enrollment and soft budgets (B11 J5)', () => {
     });
     expect((await check(result.body.cid)).body.errors).toHaveLength(4);
     await call(env, 'POST', '/api/v1/joined', { auth: 'alice', body: { sites: ['hashbin.org', 'cronly.org', 'subetha.us'] } });
-    const balance = await storage().get('balance'); await storage().put('balance', { ...balance, balance_microdollars: 0 });
+    await setFunds(env, 'alice', 0);
     expect((await check(result.body.cid)).status).toBe(402);
     const record = await storage().get(`cred:${result.body.cid}`);
     // Use actual stored fields so new metadata enlarges this measurement. Upscale numbers
@@ -148,7 +148,7 @@ describe('composite app enrollment and soft budgets (B11 J5)', () => {
   });
   it('pauses without fetching when funds run out, then resumes only on an owner check', async () => {
     const app = await issued(); await check(app.cid); fetcher.mockClear();
-    const balance = await storage().get('balance'); await storage().put('balance', { ...balance, balance_microdollars: 0 });
+    await setFunds(env, 'alice', 0);
     const result = await check(app.cid); expect(result.status).toBe(402); expect(fetcher).not.toHaveBeenCalled();
     expect((await storage().get(`cred:${app.cid}`)).app_budget).toMatchObject({ state: 'paused', next_check_at: null });
     await call(env, 'POST', '/api/v1/dev/deposit', { auth: 'alice', body: { amount_microdollars: 1000 } });

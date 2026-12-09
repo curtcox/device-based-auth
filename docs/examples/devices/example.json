@@ -7,7 +7,7 @@
   "vendors": [],
   "requires": ["account:dba", "balance:dba"],
   "grants": [{ "actions": ["dba:credentials:read"] }],
-  "cost": 50,
+  "cost": 75,
   "creates": [],
   "languages": ["http", "javascript"],
   "status": "stable"

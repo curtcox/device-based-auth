@@ -1,5 +1,5 @@
 import { beforeEach, afterEach, expect, it } from 'vitest';
-import { call, settle, testEnv, meter, newDevice } from '../test-utils/env.js';
+import { call, settle, testEnv, meter, newDevice, setFunds } from '../test-utils/env.js';
 import { OPERATIONS } from './utils/cost-policy.js';
 import { asDevice } from '../test-utils/signup.js';
 import { gateHelpers } from '../test-utils/gates.js';
@@ -34,7 +34,7 @@ const notices = async auth => (await call(env, 'GET', '/api/v1/circle-notices', 
 
 it('announces removal, waits the full server day, then applies without old-circle approval', async () => {
   const id = await ready(); const r = await propose(id, { n: 1, remove_members: ['bob'] });
-  expect(r.status, JSON.stringify(r.body)).toBe(200); expect(r.body.cost_microdollars).toBe(160);
+  expect(r.status, JSON.stringify(r.body)).toBe(200); expect(r.body.cost_microdollars).toBe(166);
   await settle(env); const change = await status(id, r.body.id);
   expect(change).toMatchObject({ status: 'waiting', effective_at: t + DAY, delivery: { reached: 2, waiting: 0 } });
   expect(await notices('bob')).toHaveLength(1); expect(await notices('carol')).toHaveLength(1);
@@ -81,7 +81,7 @@ it('activates a newly consented helper’s approval power only after a separatel
 it('stops disclosure immediately during removal without shortening its wait', async () => {
   const id = await ready();
   await call(env, 'PUT', `/api/v1/circles/${id}/members/bob/sharing`, { auth: 'alice', body: { enabled: false } });
-  const r = await propose(id, { n: 1, remove_members: ['bob'] }); expect(r.body.cost_microdollars).toBe(130);
+  const r = await propose(id, { n: 1, remove_members: ['bob'] }); expect(r.body.cost_microdollars).toBe(133);
   await settle(env); expect(await notices('bob')).toEqual([]); expect(await notices('carol')).toHaveLength(1);
   expect((await circle(id)).members).toHaveLength(2); expect((await status(id, r.body.id)).effective_at).toBe(t + DAY);
 });
@@ -103,9 +103,9 @@ it('keeps the clock stopped on a failed announcement and bounds retries across r
 
 it('quotes all notices and makes no partial change when funding or the reviewed price is short', async () => {
   const id = await ready();
-  const dry = await call(env, 'POST', `/api/v1/circles/${id}/changes?dry_run=1`, { auth: 'alice' }); expect(dry.body.price_microdollars).toBe(160);
-  expect((await propose(id, { n: 1, max_cost_microdollars: 159 })).body.code).toBe('price_changed');
-  const b = await env.ACCOUNTS.get('alice').storage.get('balance'); b.balance_microdollars = 159; await env.ACCOUNTS.get('alice').storage.put('balance', b);
+  const dry = await call(env, 'POST', `/api/v1/circles/${id}/changes?dry_run=1`, { auth: 'alice' }); expect(dry.body.price_microdollars).toBe(166);
+  expect((await propose(id, { n: 1, max_cost_microdollars: 165 })).body.code).toBe('price_changed');
+  await setFunds(env, 'alice', 165);
   expect((await propose(id, { n: 1 })).status).toBe(402);
   expect((await circle(id)).pending_change).toBeNull(); expect(await notices('bob')).toEqual([]);
 });

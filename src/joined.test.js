@@ -1,5 +1,5 @@
 import { beforeEach, afterEach, describe, it, expect, vi } from 'vitest';
-import { testEnv, call, newDevice, enroll, ORIGIN, meter, runAlarms } from '../test-utils/env.js';
+import { testEnv, call, newDevice, enroll, ORIGIN, meter, runAlarms, setFunds, funds } from '../test-utils/env.js';
 import { joinedSummary } from '../test-utils/joined.js';
 import { verifyCredential } from '../packages/verify/src/credential.js';
 import { jwks } from './services/issuer.js';
@@ -179,7 +179,7 @@ describe('joined balances (B11 J2/J3)', () => {
     fetcher.mockClear();
     expect((await read('?dry_run=1')).body.price_microdollars).toBe(price('joined_read'));
     expect(fetcher).not.toHaveBeenCalled();
-    await storage().put('balance', { balance_microdollars: 0 });
+    await setFunds(env, 'alice', 0);
     expect((await read()).status).toBe(402); expect(fetcher).not.toHaveBeenCalled();
     expect((await enable()).status).toBe(402);
   });
@@ -215,13 +215,13 @@ describe('joined balances (B11 J2/J3)', () => {
     const object = env.ACCOUNTS.objects.get('alice'); const alert = vi.spyOn(object, 'alert').mockResolvedValue();
     const saved = await call(env, 'PATCH', '/api/v1/joined', { auth: 'alice', body: { thresholds: { 'hashbin.org': 2000000 } } });
     expect(saved.status).toBe(200);
-    const before = (await storage().get('balance')).balance_microdollars; const now = Date.now() + 3600001;
+    const before = await funds(env, 'alice'); const now = Date.now() + 3600001;
     vi.spyOn(Date, 'now').mockReturnValue(now);
     fetcher.mockClear(); await object.alarm();
     expect(fetcher).not.toHaveBeenCalled(); expect(alert).toHaveBeenCalledTimes(1);
-    expect((await storage().get('balance')).balance_microdollars).toBe(before - price('joined_read'));
+    expect(await funds(env, 'alice')).toBe(before - price('joined_read'));
     vi.spyOn(Date, 'now').mockReturnValue(now + 3600001); await object.alarm(); expect(alert).toHaveBeenCalledTimes(1);
-    await storage().put('balance', { balance_microdollars: 0 });
+    await setFunds(env, 'alice', 0);
     vi.spyOn(Date, 'now').mockReturnValue(now + 7200002); await object.alarm();
     expect((await storage().get('joined')).alerts_paused).toBe(true);
     expect((await storage().get('joined')).next_alert_at).toBeNull();

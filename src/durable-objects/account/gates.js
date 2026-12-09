@@ -56,7 +56,7 @@ export class AccountGates {
       const amount = contacted.reduce((sum, id) => sum + priceOf(gates.get(id)?.kind), 0);
       try { await charge(tx, { kind: 'gate', amount, aggregate: true }, now); }
       catch (error) {
-        if (error.code !== 'insufficient_balance') throw error;
+        if (!this.softRefusal(error)) throw error;
         for (const entry of req.entries) for (const g of entry.gates) if (g.state === 'sent' || g.state === 'failed') g.state = 'unpaid';
         req.unpaid = true;
       }

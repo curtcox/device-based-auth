@@ -18,7 +18,7 @@
 <p class="docs-crumbs"><a href="/docs/">Docs</a> › <a href="/docs/api/">API reference</a> · <a href="/docs/concepts/">Concepts</a> · <a href="/docs/examples/">Examples</a></p>
 <h1>Your devices and a credential&#39;s history</h1>
 <p class="lead">List the account&#39;s devices, read one device and the credential it holds, with its grants in plain words and its history, then the online decisions sites asked about it. Each is a 9 µ$ read with dba:credentials:read.</p>
-<dl class="docs-facts"><dt>Sites</dt><dd>dba</dd><dt>Costs at most</dt><dd>50 µ$ ($0.000050), each billable call priced and confirmed first</dd><dt>You need</dt><dd><ul><li>A dba account</li><li>Credit on dba (at least this example&#39;s cost)</li></ul></dd><dt>Leaves behind</dt><dd>Nothing</dd></dl>
+<dl class="docs-facts"><dt>Sites</dt><dd>dba</dd><dt>Costs at most</dt><dd>75 µ$ ($0.000075), each billable call priced and confirmed first</dd><dt>You need</dt><dd><ul><li>A dba account</li><li>Credit on dba (at least this example&#39;s cost)</li></ul></dd><dt>Leaves behind</dt><dd>Nothing</dd></dl>
 <div class="docs-runner" data-example="dba:example/devices" data-bundle="/docs/examples/devices.json">
 <section class="docs-cell" data-cell="0"><h2>1. whoami</h2><p class="docs-why">The runner&#39;s own device and credential ids come from whoami; the next calls read them back.</p><pre data-language="http"><code># why: The runner&#39;s own device and credential ids come from whoami; the next calls read them back.
 GET {{sites.dba}}/api/v1/whoami
@@ -47,11 +47,11 @@ export async function run(ctx) {
 </code></pre></section>
 </div>
 <h2>What you should see</h2><p>From the last CI run on the local stack (ids and secrets replaced by placeholders):</p><ol class="docs-transcript">
-<li><code>GET /api/v1/whoami</code> → 200 <a href="/docs/api/credentials.html#get_api_v1_whoami" data-ref="dba:op/get_api_v1_whoami">reference</a> <span class="muted">(9 µ$)</span></li>
-<li><code>GET /api/v1/devices</code> → 200 <a href="/docs/api/account.html#get_api_v1_devices" data-ref="dba:op/get_api_v1_devices">reference</a> <span class="muted">(9 µ$)</span></li>
-<li><code>GET /api/v1/devices/dev_EXAMPLE0001</code> → 200 <a href="/docs/api/account.html#get_api_v1_devices_id" data-ref="dba:op/get_api_v1_devices_id">reference</a> <span class="muted">(9 µ$)</span></li>
-<li><code>GET /api/v1/credentials/crd_EXAMPLE0001</code> → 200 <a href="/docs/api/credentials.html#get_api_v1_credentials_cid" data-ref="dba:op/get_api_v1_credentials_cid">reference</a> <span class="muted">(9 µ$)</span></li>
-<li><code>GET /api/v1/credentials/crd_EXAMPLE0001/decisions</code> → 200 <a href="/docs/api/credentials.html#get_api_v1_credentials_cid_decisions" data-ref="dba:op/get_api_v1_credentials_cid_decisions">reference</a> <span class="muted">(9 µ$)</span></li>
+<li><code>GET /api/v1/whoami</code> → 200 <a href="/docs/api/credentials.html#get_api_v1_whoami" data-ref="dba:op/get_api_v1_whoami">reference</a> <span class="muted">(12 µ$)</span></li>
+<li><code>GET /api/v1/devices</code> → 200 <a href="/docs/api/account.html#get_api_v1_devices" data-ref="dba:op/get_api_v1_devices">reference</a> <span class="muted">(12 µ$)</span></li>
+<li><code>GET /api/v1/devices/dev_EXAMPLE0001</code> → 200 <a href="/docs/api/account.html#get_api_v1_devices_id" data-ref="dba:op/get_api_v1_devices_id">reference</a> <span class="muted">(12 µ$)</span></li>
+<li><code>GET /api/v1/credentials/crd_EXAMPLE0001</code> → 200 <a href="/docs/api/credentials.html#get_api_v1_credentials_cid" data-ref="dba:op/get_api_v1_credentials_cid">reference</a> <span class="muted">(12 µ$)</span></li>
+<li><code>GET /api/v1/credentials/crd_EXAMPLE0001/decisions</code> → 200 <a href="/docs/api/credentials.html#get_api_v1_credentials_cid_decisions" data-ref="dba:op/get_api_v1_credentials_cid_decisions">reference</a> <span class="muted">(12 µ$)</span></li>
 </ol>
 <pre class="docs-output"><code>01-whoami.http: 200
 02-devices.http: 200

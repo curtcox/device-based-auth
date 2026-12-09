@@ -159,7 +159,7 @@ test('the API explorer calls endpoints as the dashboard user, anonymously, and w
   await page.getByLabel('Nobody').check();
   await page.getByLabel(/^op \(query/).fill('renew');
   await page.getByRole('button', { name: 'Send request' }).click();
-  await expect(page.locator('#response-body')).toContainText('"quote_microdollars": 25');
+  await expect(page.locator('#response-body')).toContainText('"quote_microdollars": 27');
   await expect(page).toHaveURL(/#GET\/api\/v1\/quote$/);
 
   // An API key, kept in the page and sent as ApiKey.

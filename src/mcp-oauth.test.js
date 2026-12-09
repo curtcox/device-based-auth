@@ -1,6 +1,6 @@
 import { describe, it, expect, beforeEach, vi } from 'vitest';
 import { REFRESH_REUSE_GRACE_MS } from './durable-objects/account/refresh-rotation.js';
-import { testEnv, call, worker, ORIGIN, meter } from '../test-utils/env.js';
+import { testEnv, call, worker, ORIGIN, meter, setFunds, funds } from '../test-utils/env.js';
 import { OPERATIONS } from './utils/cost-policy.js';
 import { sha256b64u, decodeJws } from '../packages/verify/src/index.js';
 import { price } from './utils/pricing.js';
@@ -150,10 +150,10 @@ describe('MCP OAuth authorization and tokens', () => {
     expect(keys[0].refreshed_at).toBeGreaterThan(0);
     // Empty balance: refused without rotating, so the same refresh token works after a deposit.
     const account = [...env.ACCOUNTS.objects.values()].find(o => o.storage.rows.has('profile') && o.storage.rows.get('profile').account === 'alice');
-    const balance = account.storage.rows.get('balance'); const kept = balance.balance_microdollars; balance.balance_microdollars = 0;
+    const kept = await funds(env, 'alice'); await setFunds(env, 'alice', 0);
     const empty = await form({ grant_type: 'refresh_token', refresh_token: second.body.refresh_token, client_id: first.client_id });
     expect(empty).toMatchObject({ status: 503, body: { error: 'temporarily_unavailable' } });
-    account.storage.rows.get('balance').balance_microdollars = kept;
+    await setFunds(env, 'alice', kept);
     expect((await form({ grant_type: 'refresh_token', refresh_token: second.body.refresh_token, client_id: first.client_id })).status).toBe(200);
     // Revoking the connection drops its refresh state from the balance row.
     await call(env, 'DELETE', `/api/v1/keys/${keys[0].id}`, { auth: 'alice' });

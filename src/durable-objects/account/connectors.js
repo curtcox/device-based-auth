@@ -1,5 +1,5 @@
 import { assert } from '../../utils/errors.js';
-import { charge, readBalance } from '../ledger.js';
+import { charge, readBalance, saveBalance } from '../ledger.js';
 import { randomId } from '../../utils/ids.js';
 import { noticeText } from '../../services/push.js';
 import { scheduleCompaction } from './shared.js';
@@ -230,5 +230,5 @@ export async function forgetConnectorRefresh(tx, cid, now) {
   const keys = Object.keys(state.refresh || {}).filter(k => k.startsWith(`${cid}|`));
   if (!keys.length) return;
   for (const k of keys) delete state.refresh[k];
-  await tx.put('balance', state);
+  await saveBalance(tx, state);
 }

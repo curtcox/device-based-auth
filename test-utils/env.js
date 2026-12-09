@@ -1,4 +1,5 @@
 import { namespace } from './storage.js';
+import { withTally } from './fake-tally.js';
 import { AccountDO } from '../src/durable-objects/account-do.js';
 import { StatusListDO } from '../src/durable-objects/status-list-do.js';
 import { RegistryDO } from '../src/durable-objects/registry-do.js';
@@ -25,6 +26,7 @@ export async function testEnv(overrides = {}) {
     issuerKeysJson = JSON.stringify([{ kid: 'test-1', jwk: await crypto.subtle.exportKey('jwk', pair.privateKey) }]);
   }
   const env = { ENVIRONMENT: 'local', APP_ORIGIN: ORIGIN, ISSUER: ORIGIN, STATUS_ORIGIN: `${ORIGIN}/status`, STATUS_SHARDS: '2', TOKEN_SIGNING_KEY: 'test-token-key', GATE_SEALING_KEYS: JSON.stringify([{ kid: 'test-sealing-1', key: btoa(String.fromCharCode(...new Uint8Array(32).fill(7))) }]), ISSUER_KEYS: issuerKeysJson, OPERATOR_ACCOUNT: 'operator', JOINED_STUBS: 'true', STATUS_BUCKET: memoryBucket(), ...overrides };
+  withTally(env);
   env.ACCOUNTS = namespace(AccountDO, env); env.STATUS = namespace(StatusListDO, env); env.REGISTRY = namespace(RegistryDO, env); env.ENROLLMENTS = namespace(EnrollmentDO, env); env.SAFETY = namespace(SafetyDO, env); env.ROSTERS = namespace(RosterDO, env); env.PROVIDERS_DO = namespace(ProviderDO, env);
   return env;
 }
@@ -34,6 +36,31 @@ export async function runAlarms(env) {
   for (const ns of [env.ACCOUNTS, env.STATUS, env.ENROLLMENTS, env.PROVIDERS_DO]) for (const object of ns.objects.values()) {
     if (object.storage.alarm !== null && object.alarm) { object.storage.alarm = null; await object.alarm(); }
   }
+}
+
+/**
+ * Do what each account's alarm does for tally when its settlement falls due: settle and, with the
+ * settlement, renew the lease. Cost tests run it before measuring a day later, as production's
+ * alarm would have, so an operation is charged for its own writes and not the daily settlement.
+ */
+export async function settleTally(env) {
+  for (const object of env.ACCOUNTS.objects.values()) if (object.tallyMeter) await object.tallyMeter.flush();
+}
+
+/**
+ * Set `account`'s DBA allowance in the fake tally to `amount` µ$ and have its object start over
+ * from it (the local lease and unsettled consumption are dropped), as after money moved in tally.
+ */
+export async function setFunds(env, account, amount) {
+  env.TALLY.setHold(account, amount);
+  const object = env.ACCOUNTS.get(account);
+  await object.storage.delete(`tally:a:${account}`); object.leaseRefusedUntil = 0;
+  return object.op_tally_refresh({}, Date.now());
+}
+
+/** `account`'s DBA allowance as its object shows it (tally's hold less what is not settled yet). */
+export async function funds(env, account) {
+  return (await env.ACCOUNTS.get(account).op_account({}, Date.now())).balance_microdollars;
 }
 
 /** Wait for work Durable Objects run after responding (security notices). */

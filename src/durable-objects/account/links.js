@@ -1,7 +1,7 @@
 import { assert } from '../../utils/errors.js';
 import { vendorFetch } from '../../utils/vendor-fetch.js';
 import { randomId } from '../../utils/ids.js';
-import { charge, readBalance } from '../ledger.js';
+import { charge } from '../ledger.js';
 import { price as operationPrice } from '../../utils/pricing.js';
 import { scheduleCompaction } from './shared.js';
 import { linkAdapter } from '../../providers/links/index.js';
@@ -287,8 +287,7 @@ export class AccountLinks {
     assert(link.operations.includes(operation), 'operation_not_allowed', `This link allows only: ${link.operations.join(', ')}`, 403);
     assert(!adapter.operations[operation].internal, 'operation_not_handed_out', `devicebasedauth.org uses ${operation} tokens itself and never hands them out`, 403);
     requireLinkBudget(link, monthSpend(await this.storage.get(`lspend:${id}`), now), price);
-    const state = await readBalance(this.storage, now, { flush: false });
-    assert(state.balance_microdollars >= price, 'insufficient_balance', 'Insufficient balance', 402, { needed_microdollars: price - state.balance_microdollars, price_microdollars: price });
+    await this.requireFunds(price, { price_microdollars: price });
     const scope = adapter.operations[operation].scope;
     const cacheKey = `${id}:${scope ?? ''}`;
     let cached = this.linkTokens().get(cacheKey);

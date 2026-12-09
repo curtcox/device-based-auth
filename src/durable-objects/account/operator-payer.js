@@ -1,12 +1,13 @@
-import { assert } from '../../utils/errors.js';
 import { randomId } from '../../utils/ids.js';
-import { charge, readBalance, money } from '../ledger.js';
+import { charge, readBalance, requireFunds, settleBy, money } from '../ledger.js';
+import { localFunds, leaseShort } from '../tally.js';
 import { requireCredentialBudget } from './links.js';
 
 /**
  * Operator-paid model calls (STATUS B17 VX10 payer `balance`; src/services/broker-operator.js):
- * broker_fee is charged and the most the call can cost is held from the balance before the vendor
- * is called; the vendor's reported usage is charged after it and the rest released. A hold nobody
+ * broker_fee is charged and the most the call can cost is reserved on the account's tally lease
+ * before the vendor is called; the vendor's reported usage is committed after it and the rest
+ * released. A hold nobody
  * settles (the Worker stopped mid-stream) is charged in full once it is older than the longest a
  * call may run, by the next hold or by the alarm. Mixed into AccountDO (account-do.js).
  */
@@ -35,14 +36,15 @@ export class AccountOperatorPayer {
       const cred = credential_cap ? await tx.get(`cred:${credential_cap.cid}`) : null;
       if (credential_cap) requireCredentialBudget(cred, credential_cap, fee + hold, now);
       const state = await readBalance(tx, now, { flush: false });
-      assert(state.balance_microdollars >= fee + hold, 'insufficient_balance', 'Insufficient balance for the most this call can cost', 402,
-        { needed_microdollars: fee + hold - state.balance_microdollars, price_microdollars: fee, hold_microdollars: hold });
-      const paid = await charge(tx, { kind: 'broker_fee', amount: fee, aggregate: true, annotate: s => { s.balance_microdollars -= hold; s.held_microdollars = (s.held_microdollars || 0) + hold; } }, now);
+      requireFunds(state, fee + hold, { price_microdollars: fee, hold_microdollars: hold });
+      const paid = await charge(tx, { kind: 'broker_fee', amount: fee, aggregate: true }, now);
       const id = randomId('bhold_');
-      await tx.put(holdKey(id), { id, family, model, amount: hold, cid: credential_cap?.cid ?? null, created_at: now });
+      const held = await localFunds(tx, now).reserve(state.tally_account, hold, { id });
+      if (!held.ok) throw leaseShort(state.tally_account, fee + hold, { price_microdollars: fee, hold_microdollars: hold });
+      await tx.put(holdKey(id), { id, family, model, amount: hold, account: state.tally_account, cid: credential_cap?.cid ?? null, created_at: now });
       await moveCredentialSpend(tx, credential_cap?.cid, fee + hold, now);
       await this.scheduleWake(tx, now + HOLD_STALE_MS);
-      return { hold_id: id, cost_microdollars: paid.charged, hold_microdollars: hold, balance_microdollars: paid.balance_microdollars };
+      return { hold_id: id, cost_microdollars: paid.charged, hold_microdollars: hold, balance_microdollars: Math.max(paid.balance_microdollars - hold, 0) };
     });
   }
 
@@ -55,9 +57,6 @@ export class AccountOperatorPayer {
     return this.tx(async tx => {
       const cred = credential_cap ? await tx.get(`cred:${credential_cap.cid}`) : null;
       if (credential_cap) requireCredentialBudget(cred, credential_cap, price, now);
-      const state = await readBalance(tx, now, { flush: false });
-      assert(state.balance_microdollars >= price, 'insufficient_balance', 'Insufficient balance for moderation', 402,
-        { needed_microdollars: price - state.balance_microdollars, price_microdollars: price });
       const paid = await charge(tx, { kind: 'moderation', amount: price, aggregate: true }, now);
       await moveCredentialSpend(tx, credential_cap?.cid, price, now);
       return { cost_microdollars: paid.charged, balance_microdollars: paid.balance_microdollars };
@@ -74,11 +73,14 @@ export class AccountOperatorPayer {
     const row = await tx.get(holdKey(id));
     if (!row) return { settled: false };
     const charged = Math.min(amount, row.amount);
-    const state = await readBalance(tx, now, { flush: true });
-    state.balance_microdollars += row.amount;
-    state.held_microdollars = Math.max(0, (state.held_microdollars || 0) - row.amount);
-    await tx.put('balance', state);
-    const paid = await charge(tx, { id: row.id, kind: 'operator_tokens', amount: charged, detail: { family: row.family, model: row.model, ...(usage ? { usage } : { usage: 'unreported' }) } }, now);
+    // Commit the reservation: the reported price is charged to the lease, the rest freed. A hold
+    // made before money moved to tally (no `account`) was already taken from the old balance.
+    if (row.account) {
+      const before = (await readBalance(tx, now, { flush: false })).meter;
+      const committed = await localFunds(tx, now).commit({ id: row.id, account: row.account }, charged);
+      if (committed.ok) await settleBy(tx, before, committed);
+    }
+    const paid = await charge(tx, { id: row.id, kind: 'operator_tokens', amount: charged, metered: true, detail: { family: row.family, model: row.model, ...(usage ? { usage } : { usage: 'unreported' }) } }, now);
     await tx.delete(holdKey(id));
     await moveCredentialSpend(tx, row.cid, charged - row.amount, now);
     return { settled: true, cost_microdollars: charged, released_microdollars: row.amount - charged, balance_microdollars: paid.balance_microdollars };

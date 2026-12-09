@@ -49,7 +49,7 @@
    "operation": "dba:op/get_api_v1_credentials",
    "status": 200,
    "quoted": null,
-   "charged": 9,
+   "charged": 12,
    "response": {
     "status": 200,
     "body": {
@@ -89,7 +89,7 @@
       }
      ],
      "next_cursor": null,
-     "cost_microdollars": 9
+     "cost_microdollars": 12
     }
    }
   }
@@ -99,5 +99,5 @@
   "[table] [{\"cid\":\"crd_EXAMPLE0001\",\"device\":\"devicebasedauth.org docs runner\",\"audiences\":\"devicebasedauth.org\",\"state\":\"active\"}]",
   "1 active credential(s)"
  ],
- "spent_microdollars": 9
+ "spent_microdollars": 12
 }

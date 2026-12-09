@@ -1,5 +1,6 @@
 import { describe, it, expect, beforeEach, afterEach } from 'vitest';
 import { testEnv, call, newDevice, runAlarms, ORIGIN } from '../test-utils/env.js';
+import { price } from './utils/pricing.js';
 import { createFakeGithub } from '../test-utils/fakes/github.js';
 import { verifySiteEvent, verifyStandardWebhook, newWebhookSecret, inspectCredential } from '../packages/verify/src/index.js';
 import { joinedSummary } from '../test-utils/joined.js';
@@ -208,7 +209,7 @@ describe('VX4(a) GitHub event routes (B12 GH4, B17 VX4)', () => {
     await runAlarms(env);
 
     const afterBal = (await call(env, 'GET', '/api/v1/account', { auth: 'alice' })).body.balance_microdollars;
-    expect(beforeBal - afterBal).toBe(4 * 17); // 4 events × provider_event (17 µ$), retry not double-charged
+    expect(beforeBal - afterBal).toBe(4 * price('provider_event')); // 4 events, the retry not charged twice
 
     // Verify webhook delivery: valid site-event+jwt AND valid Standard Webhooks signature, trimmed <= 2 KiB
     const whDeliveries = deliveries.filter(d => d.kind === 'webhook');

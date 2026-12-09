@@ -1,5 +1,5 @@
 import { describe, it, expect, beforeEach, afterEach } from 'vitest';
-import { call, newDevice, enroll } from '../test-utils/env.js';
+import { call, newDevice, enroll, setFunds } from '../test-utils/env.js';
 import { clerkFreeEnv, signUp, asDevice } from '../test-utils/signup.js';
 import { rpc } from './utils/rpc.js';
 
@@ -14,14 +14,14 @@ const WEBHOOK_SECRET = `whsec_${btoa(String.fromCharCode(...WEBHOOK_KEY))}`;
 const session = (sub, extra = {}) => btoa(JSON.stringify({ sub, sid: `sess_${sub}`, fva: [1, -1], ...extra }));
 const bearer = (sub, extra) => `Bearer ${session(sub, extra)}`;
 
-let env; let stripe; let clerkCalls; let clerkAnswer; const realNow = Date.now; let t;
+let env; let tally; let clerkCalls; let clerkAnswer; const realNow = Date.now; let t;
 let account; let laptop; let as;
 beforeEach(async () => {
   t = realNow(); Date.now = () => t;
-  ({ env, stripe } = await clerkFreeEnv());
+  ({ env, tally } = await clerkFreeEnv());
   laptop = await newDevice();
   let credential;
-  ({ account, credential } = await signUp(env, stripe, laptop));
+  ({ account, credential } = await signUp(env, tally, laptop));
   as = asDevice(env, laptop, credential);
   // Later the operator turns on password sign-in (Clerk).
   clerkCalls = []; clerkAnswer = () => new Response('{}', { status: 200 });
@@ -56,7 +56,7 @@ describe('linking a password sign-in to an account made without Clerk (B9, phase
   it('refuses a sign-in that opens another account, has its own, or comes without a recent sign-in', async () => {
     expect((await link('user_x', { dba_account: 'acct_ANOTHER0000000000000000000' })).body.code).toBe('clerk_user_linked');
     await rpc(env.ACCOUNTS, 'user_old', 'init', { account: 'user_old' });
-    await rpc(env.ACCOUNTS, 'user_old', 'deposit', { id: 'd1', amount: 1_000_000 });
+    await setFunds(env, 'user_old', 1_000_000);
     expect((await link('user_old')).body.code).toBe('clerk_user_has_account');
     // An empty account Clerk's webhook made for the new user is fine.
     await rpc(env.ACCOUNTS, 'user_fresh', 'init', { account: 'user_fresh', email: 'fresh@example.com' });
@@ -100,7 +100,7 @@ describe('linking a password sign-in to an account made without Clerk (B9, phase
     expect((await as('POST', '/api/v1/settings/recovery-codes')).status).toBe(200);
     expect((await as('DELETE', '/api/v1/account/clerk-link')).body).toMatchObject({ linked: false });
     const other = await newDevice();
-    const signed = await signUp(env, stripe, other);
+    const signed = await signUp(env, tally, other);
     const asOther = asDevice(env, other, signed.credential);
     expect((await asOther('POST', '/api/v1/account/clerk-link', { body: { session_token: session('user_new') } })).body).toMatchObject({ linked: true });
     expect((await call(env, 'GET', '/api/v1/whoami', { auth: bearer('user_new', { dba_account: signed.account }) })).body.account).toBe(signed.account);
@@ -130,7 +130,7 @@ describe('Clerk webhooks and linked or Clerk-free accounts', () => {
 
   it('keeps a Clerk account working with only its devices after its Clerk user is deleted', async () => {
     await webhook(userEvent('user.created', 'user_c', { email: 'c@example.com' }));
-    await rpc(env.ACCOUNTS, 'user_c', 'deposit', { id: 'd1', amount: 1_000_000 });
+    await setFunds(env, 'user_c', 1_000_000);
     const phone = await newDevice();
     const credential = (await enroll(env, bearer('user_c'), phone, { aud: ['devicebasedauth.org'], grants: [{ actions: ['dba:session'] }] })).approve.body.credential;
     await webhook(userEvent('user.deleted', 'user_c'));
