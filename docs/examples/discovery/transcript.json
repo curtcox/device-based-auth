@@ -186,6 +186,12 @@
        "namespace": "subetha",
        "description": "SubEtha: send and receive messages between any devices over any transport, paid per message.",
        "first_party": true
+      },
+      {
+       "name": "tally.devicebasedauth.org",
+       "namespace": "tally",
+       "description": "tally: the balance and allowances your pay-as-you-go services share.",
+       "first_party": true
       }
      ],
      "cost_microdollars": 0
@@ -223,7 +229,7 @@
   "02-audiences.http: 200",
   "03-keys.http: 200",
   "[table] [{\"name\":\"devicebasedauth.org\",\"namespace\":\"dba\",\"origin\":\"https://devicebasedauth.org\",\"mcp\":\"https://devicebasedauth.org/mcp\"},{\"name\":\"hashbin.org\",\"namespace\":\"hashbin\",\"origin\":\"https://hashbin.org\",\"mcp\":\"https://hashbin.org/mcp\"},{\"name\":\"cronly.org\",\"namespace\":\"cronly\",\"origin\":\"https://cronly.org\",\"mcp\":\"https://cronly.org/mcp\"},{\"name\":\"subetha.us\",\"namespace\":\"subetha\",\"origin\":\"https://subetha.us\",\"mcp\":\"https://subetha.us/mcp\"}]",
-  "7 audiences, 7 first-party: cronly.org, devicebasedauth.org, github.com, googleapis.com, graph.microsoft.com, hashbin.org, subetha.us",
+  "8 audiences, 8 first-party: cronly.org, devicebasedauth.org, github.com, googleapis.com, graph.microsoft.com, hashbin.org, subetha.us, tally.devicebasedauth.org",
   "[table] [{\"kid\":\"local-dev-1\",\"kty\":\"EC\",\"crv\":\"P-256\",\"alg\":\"ES256\",\"use\":\"sig\"}]"
  ],
  "spent_microdollars": 0
