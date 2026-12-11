@@ -2,6 +2,7 @@ import { assert, readJson } from '../utils/errors.js';
 import { rpc } from '../utils/rpc.js';
 import { randomId } from '../utils/ids.js';
 import { price } from '../utils/pricing.js';
+import { isLedgerOnly } from '../services/first-party.js';
 import { signToken, verifyToken } from '../auth/tokens.js';
 import { decodeJws, verifyJws, jwkThumbprint } from '../../packages/verify/src/jose.js';
 import { describeGrant, validateGrants } from '../../packages/verify/src/grants.js';
@@ -90,6 +91,7 @@ async function readTicket(env, ticket) {
 export async function enrollmentPrice(request, env) {
   const body = await readJson(request.clone(), 65536).catch(() => ({}));
   const data = typeof body.request === 'string' ? await verifyToken(body.request, 'enr_', env.TOKEN_SIGNING_KEY) : null;
+  if (isLedgerOnly(body.aud ?? data?.aud) && !data.manifest) return 0;
   return price('issue') + (data?.manifest ? price('app_budget_check') : 0);
 }
 
@@ -127,7 +129,7 @@ export async function describeEnrollment(request, env) {
     requested_by: data.requested_by ?? null, shared_origin: data.requested_by ? isSharedOrigin(data.requested_by) : false,
     revocation_observers: data.revocation_observers || [], requested_account: data.requested_account || null,
     ...(data.manifest ? { manifest: data.manifest, app: readAppManifest(data.manifest, data.requested_by).app, budget_check_price_microdollars: price('app_budget_check'), joined_read_price_microdollars: price('joined_read'), budget_check_interval_seconds: DEFAULT_APP_BUDGET_INTERVAL_SECONDS } : {}),
-    status: decision.status, price_microdollars: price('issue') + (data.manifest ? price('app_budget_check') : 0)
+    status: decision.status, price_microdollars: isLedgerOnly(data.aud) && !data.manifest ? 0 : price('issue') + (data.manifest ? price('app_budget_check') : 0)
   };
 }
 
@@ -154,7 +156,7 @@ export async function approveEnrollment(request, env, auth) {
   const issued = await reinstatingIssue(auth, reinstate => issueCredential(env, auth.account, {
     public_jwk: data.jwk, device: { ...data.device, ...(body.device_name ? { name: body.device_name } : {}) },
     aud: body.aud ?? data.aud, grants: body.grants ?? data.grants, lifetime_seconds: body.lifetime_seconds ?? data.lifetime, ...(body.confirm ? { confirm: body.confirm } : {})
-  }, { source: 'enrollment', chargeId: `enroll-${data.id}`, attestation: data.attestation, reinstate, observers: data.revocation_observers, ...(data.requested_by ? { requestedBy: data.requested_by } : {}), ...appOptions }));
+  }, { source: 'enrollment', chargeId: `enroll-${data.id}`, freeLedger: isLedgerOnly(body.aud ?? data.aud) && !data.manifest, attestation: data.attestation, reinstate, observers: data.revocation_observers, ...(data.requested_by ? { requestedBy: data.requested_by } : {}), ...appOptions }));
   await rpc(env.ENROLLMENTS, data.id, 'put', { result: { status: 'approved', credential: issued.credential, cid: issued.cid, device_id: issued.device_id, account: auth.account } });
   return { status: 'approved', credential: issued.credential, cid: issued.cid, device_id: issued.device_id, return_origin: data.return_origin, ...(data.requested_by ? { requested_by: data.requested_by } : {}), enrollment_id: data.id, cost_microdollars: issued.charged, balance_microdollars: issued.balance_microdollars };
 }

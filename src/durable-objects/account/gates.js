@@ -1,6 +1,7 @@
 import { assert, ApiError } from '../../utils/errors.js';
 import { charge } from '../ledger.js';
 import { price } from '../../utils/pricing.js';
+import { isLedgerOnly } from '../../services/first-party.js';
 import { noticeText } from '../../services/push.js';
 import { OWNER_GATE, FACTOR_KINDS, VENDOR_KINDS, activateGate, createGate, gateKey, loadGates, visibleGate } from '../gates.js';
 import { GATE_REQUESTS_PER_HOUR, answerRequest, approvalLink, contactedGates, factorView, hasFactorGates, newRequest, refreshRequest, requestKey, requestUntil, visibleRequest, withAnswerAs } from '../gate-requests.js';
@@ -53,7 +54,10 @@ export class AccountGates {
     if (contacted.length) {
       // Webhook gates cost more (a signed subrequest; plan §9), so each gate is priced by its kind.
       const priceOf = kind => price(kind === 'webhook' ? 'gate_webhook' : VENDOR_KINDS.includes(kind) ? 'gate_vendor' : 'gate');
-      const amount = contacted.reduce((sum, id) => sum + priceOf(gates.get(id)?.kind), 0);
+      // Confirming a credential for tally alone is free, as issuing it was (first-party.js).
+      // Gates that reach someone else (a webhook, a vendor, a group) still cost what they cost.
+      const free = kind => subject.purpose === 'confirm' && isLedgerOnly(cred.aud) && (kind === undefined || kind === 'owner' || kind === 'dba-device' || FACTOR_KINDS.includes(kind));
+      const amount = contacted.reduce((sum, id) => sum + (free(gates.get(id)?.kind) ? 0 : priceOf(gates.get(id)?.kind)), 0);
       try { await charge(tx, { kind: 'gate', amount, aggregate: true }, now); }
       catch (error) {
         if (!this.softRefusal(error)) throw error;

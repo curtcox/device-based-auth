@@ -123,3 +123,30 @@ export const PROVIDER_AUDIENCES = Object.freeze(
     redirect_uris: []
   }))
 );
+
+/**
+ * tally, the shared ledger. An audience, but not in FIRST_PARTY: it has no MCP server or joined
+ * balance yet, so the connector, gateway and joined view leave it out. DBA's own pay-as-you-go
+ * money is in tally, so signing in to it costs nothing (isLedgerOnly): an account with no
+ * allowance has to reach tally to set one, and the operator to open the book.
+ */
+export const LEDGER_AUDIENCE = Object.freeze({
+  name: 'tally.devicebasedauth.org',
+  namespace: 'tally',
+  description: 'tally: the balance and allowances your pay-as-you-go services share.',
+  catalog: [
+    { action: 'tally:statement:read', description: 'Read your statement and download your data.' },
+    { action: 'tally:account:read', description: 'Read your balance and a summary of your spending.' },
+    { action: 'tally:topup', description: 'Start a top-up and set auto-recharge from a saved card.' },
+    { action: 'tally:allowance:write', description: 'Move money between your balance and each service\'s allowance.' },
+    { action: 'tally:transfer:write', description: 'Send money from your balance to another account.' },
+    { action: 'tally:admin', description: 'Run the ledger (its operator only).' }
+  ],
+  redirect_uris: []
+});
+
+/** Sign-ins to the ledger one account may approve free in a UTC day. */
+export const FREE_LEDGER_ISSUES_PER_DAY = 5;
+
+/** True for a credential that names the ledger and nothing else. */
+export const isLedgerOnly = aud => Array.isArray(aud) && aud.length === 1 && aud[0] === LEDGER_AUDIENCE.name;

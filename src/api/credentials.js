@@ -5,7 +5,6 @@ import { issueCredential, renewCredential, exchangeToken } from '../services/cre
 import { activeSigner, issuerName } from '../services/issuer.js';
 import { signJws } from '../../packages/verify/src/jose.js';
 import { CONFIRMATION_TYP } from '../../packages/verify/src/credential.js';
-import { price } from '../utils/pricing.js';
 import { canAccess, SESSION } from '../auth/scopes.js';
 import { requireRecentSignIn, hasDbaAction, reinstatingIssue, requireDbaActionsWithinScopes } from '../auth/reverify.js';
 import { parseAppOrigin } from '../../packages/browser-sdk/frame/origins.js';
@@ -99,7 +98,7 @@ export async function confirmCredential(route, env, auth) {
   if (result.status !== 'confirmed') return result;
   const signer = await activeSigner(env);
   const confirmation = await signJws({ typ: CONFIRMATION_TYP, kid: signer.kid }, { iss: issuerName(env), ...result.claims }, signer.key);
-  return { status: 'confirmed', confirmation, expires_at: result.claims.exp, by_timeout: result.claims.by_timeout, cost_microdollars: price('confirm') };
+  return { status: 'confirmed', confirmation, expires_at: result.claims.exp, by_timeout: result.claims.by_timeout, cost_microdollars: result.charged };
 }
 
 /** POST /api/v1/credentials/:cid/unconfirm: stop trusting a device now (online audiences). */

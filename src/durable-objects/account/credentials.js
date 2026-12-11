@@ -10,6 +10,7 @@ import { checkGatesForIssue } from '../gates.js';
 import { PAGE, scheduleCompaction, enrollmentTokenState, dashboardState } from './shared.js';
 import { cancelConnectorSubscriptions } from './mcp-events.js';
 import { cancelConnectorTasks } from './mcp-tasks.js';
+import { FREE_LEDGER_ISSUES_PER_DAY } from '../../services/first-party.js';
 import { price as operationPrice } from '../../utils/pricing.js';
 
 const EVENTS_KEPT = 50;
@@ -31,7 +32,7 @@ export class AccountCredentials {
    * Charge and store a newly signed credential (and its device). The Worker signs first so the
    * stored JWS is exactly what the device receives; if the charge fails nothing is kept.
    */
-  async op_store_credential({ record, gate_policies = [], extra_gates = [], device, price, charge_id, fingerprint, reinstate = false, source, enrollment_token }, now) {
+  async op_store_credential({ record, gate_policies = [], extra_gates = [], device, price, charge_id, fingerprint, reinstate = false, source, enrollment_token, free_ledger = false }, now) {
     let announce = 0; let reinstated = false;
     const urgent = hasDbaAction(record.grants);
     const stored = await this.tx(async tx => {
@@ -45,8 +46,11 @@ export class AccountCredentials {
       }
       await checkGatesForIssue(tx, [...record.grants, ...(extra_gates.length ? [{ require: { gates: [{ any: extra_gates }] } }] : [])], record.device_id, gate_policies);
       await checkListsForIssue(tx, record.grants, now);
-      const issuedToday = (await readBalance(tx, now, { flush: false })).day.counts?.issue || 0; // before this charge counts
-      const paid = await charge(tx, { id: charge_id, kind: 'issue', amount: price, detail: { cid: record.cid }, receipt: { cid: record.cid, ...(fingerprint ? { fingerprint } : {}) }, annotate: subscribed ? state => { announce = nextNotice(state, now, urgent); } : undefined }, now);
+      const { issue: issuedToday = 0, issue_ledger: freeToday = 0 } = (await readBalance(tx, now, { flush: false })).day.counts ?? {}; // before this charge counts
+      const paid = await charge(tx, { id: charge_id, kind: 'issue', amount: price, detail: { cid: record.cid }, receipt: { cid: record.cid, ...(fingerprint ? { fingerprint } : {}) }, annotate: state => {
+        if (subscribed) announce = nextNotice(state, now, urgent);
+        if (free_ledger) (state.day.counts ||= {}).issue_ledger = freeToday + 1;
+      } }, now);
       // The same charge id again (an Idempotency-Key retry, two approvals of one enrollment racing):
       // hand back what the first request issued. Storing this one would be a credential nobody paid for.
       if (paid.duplicate) return this.issuedBefore(tx, paid, fingerprint, now);
@@ -73,6 +77,7 @@ export class AccountCredentials {
         await tx.put(`etok:${token.id}`, token);
         record = { ...record, enrollment_token: token.id };
       }
+      assert(!free_ledger || freeToday < FREE_LEDGER_ISSUES_PER_DAY, 'issuance_limit', `An account may sign in to tally from ${FREE_LEDGER_ISSUES_PER_DAY} devices a day (UTC)`, 429, { limit: FREE_LEDGER_ISSUES_PER_DAY });
       assert(issuedToday < settings.max_issues_per_day, 'issuance_limit', `This account may issue ${settings.max_issues_per_day} credentials a day (UTC); the owner can raise the limit in the dashboard`, 429, { limit: settings.max_issues_per_day });
       const existing = await tx.get(`device:${device.id}`);
       // A revoked device stays revoked unless a person who signed in recently issues to it again

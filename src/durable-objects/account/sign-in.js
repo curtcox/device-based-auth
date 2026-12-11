@@ -3,6 +3,7 @@ import { randomId } from '../../utils/ids.js';
 import { b64u } from '../../../packages/verify/src/jose.js';
 import { price } from '../../utils/pricing.js';
 import { charge } from '../ledger.js';
+import { isLedgerOnly } from '../../services/first-party.js';
 import { ACR, FACTOR_KINDS, gateKey, loadGates, looseningEntries, meetsAcr, meetsPolicy, signInClaims } from '../gates.js';
 import { RETRY_AFTER_S, answerRequest, approvalLink, factorView, findRequest, gateSignature, hasFactorGates, howPassed, requestKey, visibleRequest } from '../gate-requests.js';
 import { dashboardState } from './shared.js';
@@ -156,7 +157,7 @@ export class AccountSignIn {
       }
       if (req.outcome === 'deny') return { status: 'denied', code: 'gate_denied' };
       if (req.outcome === 'allow') {
-        await charge(tx, { kind: 'confirm', amount: price('confirm'), aggregate: true }, now);
+        await charge(tx, { kind: 'confirm', amount: isLedgerOnly(cred.aud) ? 0 : price('confirm'), aggregate: true }, now);
         await tx.delete(requestKey(req.id));
         const gates = howPassed(req);
         cred.confirmed_at = now; cred.confirmed_until = now + cred.confirm.every_s * 1000; cred.confirmed_by_timeout = !!req.by_timeout;
@@ -166,7 +167,7 @@ export class AccountSignIn {
         if (orgs) cred.confirmed_orgs = true;
         await tx.put(`cred:${cid}`, cred);
         await this.audit(tx, now, req.by_timeout ? 'credential.confirmed_by_timeout' : 'credential.confirmed', { cid, until: cred.confirmed_until });
-        return { status: 'confirmed', claims: { sub: cred.device_id, aud: cred.aud, cid, cnf: { jkt: cred.jkt }, iat: Math.floor(now / 1000), exp: Math.floor(cred.confirmed_until / 1000), gates, by_timeout: !!req.by_timeout, ...(orgs ? { orgs: true } : {}) } };
+        return { status: 'confirmed', charged: isLedgerOnly(cred.aud) ? 0 : price('confirm'), claims: { sub: cred.device_id, aud: cred.aud, cid, cnf: { jkt: cred.jkt }, iat: Math.floor(now / 1000), exp: Math.floor(cred.confirmed_until / 1000), gates, by_timeout: !!req.by_timeout, ...(orgs ? { orgs: true } : {}) } };
       }
       return { status: 'pending', gate_request: { ...visibleRequest(req, now), retry_after: RETRY_AFTER_S, ...(hasFactorGates(req) ? { approve_url: await approvalLink(this.env, account, req) } : {}) } };
     });

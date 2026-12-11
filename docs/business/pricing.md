@@ -13,6 +13,11 @@ named address lists (D17); they are implemented and charged at the proposed pric
 Rates are cronly's provider list prices (checked 2026-11-15/16) and hashbin's price-floor sheet.
 Re-count `OPERATIONS` whenever a handler adds a Durable Object call or a storage write.
 
+**Free on purpose (proposed):** a credential for tally alone, approved by a person, and confirming
+it (at most 5 issued per account per UTC day, `FREE_LEDGER_ISSUES_PER_DAY`). Money moves in tally,
+so charging to reach it would lock out an account with no DBA allowance, and tally's operator
+before DBA has a tally key.
+
 ## Rules
 
 - Money is integer micro-dollars (µ$): $1 = 1,000,000 µ$.
