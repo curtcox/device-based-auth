@@ -230,3 +230,11 @@ their next request (STATUS D15).
   skipped, and existing credentials keep their lists. Never lower it (lists of live credentials
   would stop being served).
 - **Issuer key compromise:** [issuer-key-compromise.md](issuer-key-compromise.md).
+
+### tally joined view (2026-12-12)
+
+The ledger is now available as an explicit Sites consent alongside the three siblings. Registry
+seed v20 marks only `tally:account:read` as a service action and publishes tally’s summary URL.
+The joined view mints a five-minute, one-audience token only after consent. tally has no MCP
+server, so it remains outside the connector and gateway catalogs. Its discovery marks absent
+interfaces as null. Local stacks keep tally links on localhost:8790 unless explicitly overridden.

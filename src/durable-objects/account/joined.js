@@ -4,7 +4,6 @@ import { price } from '../../utils/pricing.js';
 import { randomId } from '../../utils/ids.js';
 import { scheduleCompaction } from './shared.js';
 import { JOINED_SITES, JOINED_LIFETIME, JOINED_CACHE_MS, fetchJoinedSummary, joinedGrants, joinedSiteLinks } from '../../services/joined.js';
-import { FIRST_PARTY } from '../../services/first-party.js';
 
 const monthOf = now => new Date(now).toISOString().slice(0, 7);
 const DAY = 86400000;
@@ -14,7 +13,7 @@ export class AccountJoined {
   /** Store service consent atomically with its charge and the previous version's revocation. */
   async op_joined_enable({ sites, grants, status }, now) {
     // Internal RPC is trusted, but service records must never widen even through another caller.
-    const catalog = Object.fromEntries(FIRST_PARTY.map(s => [s.name, { ...s, first_party: true, accept_access_tokens: true }]));
+    const catalog = Object.fromEntries(JOINED_SITES.map(s => [s.name, { ...s, first_party: true, accept_access_tokens: true }]));
     assert(JSON.stringify(grants) === JSON.stringify(joinedGrants(sites, catalog)), 'invalid_service_grants', 'Only read-only service actions are allowed');
     const cid = randomId('crd');
     const result = await this.tx(async tx => {
@@ -47,7 +46,7 @@ export class AccountJoined {
   /** Opt-in cache-only alerts; checking hourly is metered as a joined read. */
   async op_joined_thresholds({ thresholds }, now) {
     assert(thresholds && typeof thresholds === 'object' && !Array.isArray(thresholds), 'invalid_thresholds', 'thresholds must be an object');
-    const allowed = new Set(FIRST_PARTY.map(s => s.name));
+    const allowed = new Set(['devicebasedauth.org', ...JOINED_SITES.map(s => s.name)]);
     for (const [site, value] of Object.entries(thresholds)) assert(allowed.has(site) && Number.isSafeInteger(value) && value >= 0, 'invalid_thresholds', 'Each threshold must be a nonnegative integer micro-dollar amount for a first-party site');
     return this.tx(async tx => {
       const state = await tx.get('joined');

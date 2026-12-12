@@ -1,4 +1,4 @@
-import { FIRST_PARTY } from './first-party.js';
+import { FIRST_PARTY, LEDGER_AUDIENCE } from './first-party.js';
 import { issuerName } from './issuer.js';
 
 /** Where `setup-dba` and the other Actions live (todo/github_integration.md §7.4). */
@@ -24,6 +24,12 @@ function githubDiscovery(env = {}) {
 export function siteDiscovery(site, env) {
   const origin = `https://${site.name}`;
   const dba = site.namespace === 'dba';
+  if (site.namespace === 'tally') return {
+    name: site.name, namespace: site.namespace, origin, summary_url: site.summary_url,
+    service_tokens: ['joined-view'], openapi_url: null, llms_url: null, mcp_url: null,
+    link_url: `${origin}/`, deposit_url: `${origin}/`, link_status_url: null,
+    signin_url: null, events_jwks_url: null
+  };
   return {
     service_tokens: dba ? [] : site.namespace === 'subetha' ? ['joined-view', 'link-check'] : ['joined-view'],
     name: site.name, namespace: site.namespace, origin,
@@ -43,4 +49,4 @@ export function siteDiscovery(site, env) {
 }
 
 /** All first-party sites, with absent interfaces represented explicitly by null. */
-export function sitesDiscovery(env) { return { dba_sites: 1, sites: FIRST_PARTY.map(site => siteDiscovery(site, env)) }; }
+export function sitesDiscovery(env) { return { dba_sites: 1, sites: [...FIRST_PARTY, LEDGER_AUDIENCE].map(site => siteDiscovery(site, env)) }; }

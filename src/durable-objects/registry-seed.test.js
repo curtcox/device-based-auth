@@ -7,6 +7,20 @@ const make = storage => new RegistryDO({ storage }, { OPERATOR_ACCOUNT: 'acct_op
 const ask = async (registry, args) => (await registry.fetch(new Request('http://registry/', { method: 'POST', body: JSON.stringify(args) }))).json();
 
 describe('first-party audience seeding', () => {
+  it('upgrades the existing tally audience to an opt-in summary without granting admin service access', async () => {
+    const storage = new MemoryStorage();
+    const old = { ...LEDGER_AUDIENCE, owner: 'acct_operator', first_party: true,
+      catalog: LEDGER_AUDIENCE.catalog.map(({ service: _service, ...entry }) => entry) };
+    delete old.summary_url;
+    await storage.put('aud:tally.devicebasedauth.org', old);
+    await storage.put('ns:tally', 'tally.devicebasedauth.org');
+    await storage.put('seeded:v19', true);
+    const current = await ask(make(storage), { op: 'get', name: 'tally.devicebasedauth.org' });
+    expect(current.summary_url).toBe('https://tally.devicebasedauth.org/v1/dba/summary');
+    expect(current.catalog.filter(entry => entry.service).map(entry => entry.action)).toEqual(['tally:account:read']);
+    expect(current.catalog.find(entry => entry.action === 'tally:admin').service).toBeUndefined();
+  });
+
   it('seeds every first-party and provider audience, owned by the operator', async () => {
     const registry = make(new MemoryStorage());
     for (const { name, namespace } of [...FIRST_PARTY, LEDGER_AUDIENCE, ...PROVIDER_AUDIENCES]) {

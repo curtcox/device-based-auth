@@ -4,7 +4,7 @@ import { createServer } from 'node:net';
 import { access, mkdtemp, rm, writeFile } from 'node:fs/promises';
 import { join, resolve } from 'node:path';
 import { tmpdir } from 'node:os';
-import { fileURLToPath } from 'node:url';
+import { fileURLToPath, pathToFileURL } from 'node:url';
 import { verifyJoinedStack } from '../docs/samples/joined-stack.mjs';
 import { verifyJoinedJobs } from '../docs/samples/joined-jobs.mjs';
 import { verifyJoinedEvents } from '../docs/samples/joined-events.mjs';
@@ -16,6 +16,7 @@ import { verifyJoinedSessionWebhooks } from '../docs/samples/joined-agent-webhoo
 import { verifyJoinedAi, verifyJoinedAgentSession, verifyJoinedTransform, verifyJoinedPublishSteps } from '../docs/samples/joined-ai.mjs';
 import { startSampleVendors } from './sample-vendors.mjs';
 import { runExamples, needsJoinedStack } from './examples-harness.mjs';
+import { startFakeTally } from './fake-tally-server.mjs';
 
 const ROOT = fileURLToPath(new URL('..', import.meta.url));
 const OWNER = 'joined-owner';
@@ -33,6 +34,7 @@ const origins = { 'hashbin.org': origin(1), 'cronly.org': origin(2), 'subetha.us
 const children = [];
 let state;
 let vendors;
+const ledgers = [];
 let stopping = false;
 let stopPromise;
 const runtimeEnv = { ...process.env, CI: '1', WRANGLER_SEND_METRICS: 'false', CLOUDFLARE_LOAD_DEV_VARS_FROM_DOT_ENV: 'false', CLOUDFLARE_INCLUDE_PROCESS_ENV: 'false' };
@@ -52,6 +54,7 @@ function stop() {
     }));
     if (state) await rm(state, { recursive: true, force: true });
     await vendors?.close();
+    for (const ledger of ledgers) ledger.close();
   })();
   return stopPromise;
 }
@@ -131,8 +134,19 @@ try {
   // webhook receivers (B17 VX14): DBA reaches them through LOCAL_VENDOR_ORIGIN, Subetha's chat
   // deliveries through LOCAL_CHAT_ORIGIN. Both are honoured in local mode only.
   vendors = await startSampleVendors({ dbaOrigin: origin(0) });
+  // Migrated checkouts meter against tally; older CI-pinned siblings still own their local
+  // ledger. Start each migrated site's existing fake transport, never production credentials.
+  const tallyBindings = {};
+  for (const [name, relative] of Object.entries({ dba: 'test-utils/fake-tally.js', hashbin: 'test-utils/fake-tally.js', cronly: 'test-utils/fake-tally.js', subetha: 'workers/api/test/fake-tally.ts' })) {
+    const path = join(repos[name], relative);
+    try { await access(path); } catch { continue; }
+    const { fakeTally } = await import(pathToFileURL(path).href);
+    const ledger = await startFakeTally(0, fakeTally());
+    ledgers.push(ledger);
+    tallyBindings[name] = { TALLY_ORIGIN: `http://127.0.0.1:${ledger.port}`, TALLY_KEY: `tly_${name}_test` };
+  }
   const workers = {};
-  const launch = (name, cwd, config, port, vars) => { workers[name] = { cwd, config, port, vars, task: start(name, cwd, config, port, vars) }; return workers[name].task; };
+  const launch = (name, cwd, config, port, vars) => { vars = { ...tallyBindings[name], ...vars }; workers[name] = { cwd, config, port, vars, task: start(name, cwd, config, port, vars) }; return workers[name].task; };
   const health = { dba: '/health', hashbin: '/health', cronly: '/health', subetha: '/v1/status' };
   // Stop and restart one Worker on its own state, for the outage and rotation cases.
   const control = {

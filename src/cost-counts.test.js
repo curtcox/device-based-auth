@@ -59,13 +59,13 @@ describe.each([15, 31])('cost policy matches the code (starting January %i)', da
     expect(got.rowWrites + after.rowWrites, `${ops.join('+')} rows written`).toBeLessThanOrEqual(sum('rowWrites'));
   };
 
-  it('joined read: three signed sibling reads, cache writes and month/day rollover (B11)', async () => {
+  it('joined read: four signed service reads, cache writes and month/day rollover (B11)', async () => {
     env.JOINED_FETCH = async url => Response.json(joinedSummary(new URL(url).hostname));
-    const enabled = await call(env, 'POST', '/api/v1/joined', { auth: 'alice', body: { sites: ['hashbin.org', 'cronly.org', 'subetha.us'] } });
+    const enabled = await call(env, 'POST', '/api/v1/joined', { auth: 'alice', body: { sites: ['hashbin.org', 'cronly.org', 'subetha.us', 'tally.devicebasedauth.org'] } });
     expect(enabled.status).toBe(200);
     const key = (await call(env, 'POST', '/api/v1/keys', { auth: 'alice', body: { scopes: ['joined:read'] } })).body.secret;
     const got = await measured(() => call(env, 'GET', '/api/v1/joined?fresh=1', { auth: `ApiKey ${key}` }));
-    expect(got.result.body.sites.filter(s => s.joined)).toHaveLength(4);
+    expect(got.result.body.sites.filter(s => s.joined)).toHaveLength(5);
     within('joined_read', got);
   });
 
@@ -83,7 +83,7 @@ describe.each([15, 31])('cost policy matches the code (starting January %i)', da
       const u = new URL(url); const ids = u.searchParams.get('credentials')?.split(',') || [];
       return Response.json({ ...joinedSummary(u.hostname), credential_spend_version: 1, credential_spend_month: new Date(t).toISOString().slice(0, 7), spent_month_by_credential: Object.fromEntries(ids.map(cid => [cid, 0])) });
     };
-    await call(env, 'POST', '/api/v1/joined', { auth: 'alice', body: { sites: ['hashbin.org', 'cronly.org', 'subetha.us'] } });
+    await call(env, 'POST', '/api/v1/joined', { auth: 'alice', body: { sites: ['hashbin.org', 'cronly.org', 'subetha.us', 'tally.devicebasedauth.org'] } });
     const device = await newDevice();
     const manifest = { dba_app: 1, name: 'Cost probe', purpose: 'Measure bounded combined app budget checks.', origins: ['https://app.example'], grants: [
       { aud: 'hashbin.org', actions: ['hashbin:content:write'], budget_usd_per_month: 1 },

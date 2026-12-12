@@ -14,9 +14,8 @@ import { fakeTally } from '../test-utils/fake-tally.js';
 /** The `--var`s that point a local `wrangler dev` at a fake tally on `port`. */
 export const tallyVars = port => ['--var', `TALLY_ORIGIN:http://127.0.0.1:${port}`, '--var', 'TALLY_KEY:tly_dba_test'];
 
-/** Starts a fake tally on `port` (0 picks a free one). Resolves to { port, close }. */
-export function startFakeTally(port = 0) {
-  const tally = fakeTally();
+/** Starts a test ledger on `port` (0 picks a free one), with an optional sibling transport. */
+export function startFakeTally(port = 0, tally = fakeTally()) {
   const server = createServer(async (req, res) => {
     try {
       const chunks = []; for await (const chunk of req) chunks.push(chunk);

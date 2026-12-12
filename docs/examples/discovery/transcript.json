@@ -127,6 +127,23 @@
        "signin_url": "https://subetha.us/console/#signin=dba",
        "deposit_url": "https://subetha.us/console/#tab=billing",
        "events_jwks_url": null
+      },
+      {
+       "name": "tally.devicebasedauth.org",
+       "namespace": "tally",
+       "origin": "https://tally.devicebasedauth.org",
+       "summary_url": "https://tally.devicebasedauth.org/v1/dba/summary",
+       "service_tokens": [
+        "joined-view"
+       ],
+       "openapi_url": null,
+       "llms_url": null,
+       "mcp_url": null,
+       "link_url": "https://tally.devicebasedauth.org/",
+       "deposit_url": "https://tally.devicebasedauth.org/",
+       "link_status_url": null,
+       "signin_url": null,
+       "events_jwks_url": null
       }
      ],
      "cost_microdollars": 0
@@ -228,7 +245,7 @@
   "01-sites.http: 200",
   "02-audiences.http: 200",
   "03-keys.http: 200",
-  "[table] [{\"name\":\"devicebasedauth.org\",\"namespace\":\"dba\",\"origin\":\"https://devicebasedauth.org\",\"mcp\":\"https://devicebasedauth.org/mcp\"},{\"name\":\"hashbin.org\",\"namespace\":\"hashbin\",\"origin\":\"https://hashbin.org\",\"mcp\":\"https://hashbin.org/mcp\"},{\"name\":\"cronly.org\",\"namespace\":\"cronly\",\"origin\":\"https://cronly.org\",\"mcp\":\"https://cronly.org/mcp\"},{\"name\":\"subetha.us\",\"namespace\":\"subetha\",\"origin\":\"https://subetha.us\",\"mcp\":\"https://subetha.us/mcp\"}]",
+  "[table] [{\"name\":\"devicebasedauth.org\",\"namespace\":\"dba\",\"origin\":\"https://devicebasedauth.org\",\"mcp\":\"https://devicebasedauth.org/mcp\"},{\"name\":\"hashbin.org\",\"namespace\":\"hashbin\",\"origin\":\"https://hashbin.org\",\"mcp\":\"https://hashbin.org/mcp\"},{\"name\":\"cronly.org\",\"namespace\":\"cronly\",\"origin\":\"https://cronly.org\",\"mcp\":\"https://cronly.org/mcp\"},{\"name\":\"subetha.us\",\"namespace\":\"subetha\",\"origin\":\"https://subetha.us\",\"mcp\":\"https://subetha.us/mcp\"},{\"name\":\"tally.devicebasedauth.org\",\"namespace\":\"tally\",\"origin\":\"https://tally.devicebasedauth.org\",\"mcp\":\"\"}]",
   "8 audiences, 8 first-party: cronly.org, devicebasedauth.org, github.com, googleapis.com, graph.microsoft.com, hashbin.org, subetha.us, tally.devicebasedauth.org",
   "[table] [{\"kid\":\"local-dev-1\",\"kty\":\"EC\",\"crv\":\"P-256\",\"alg\":\"ES256\",\"use\":\"sig\"}]"
  ],

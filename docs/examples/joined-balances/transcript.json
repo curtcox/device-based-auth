@@ -48,8 +48,8 @@
    "url": "https://devicebasedauth.org/api/v1/joined",
    "operation": "dba:op/get_api_v1_joined",
    "status": 200,
-   "quoted": 14,
-   "charged": 14,
+   "quoted": 17,
+   "charged": 17,
    "response": {
     "status": 200,
     "body": {
@@ -152,13 +152,19 @@
         "deposit": "https://subetha.us/console/#tab=billing"
        },
        "joined": true
+      },
+      {
+       "site": "tally.devicebasedauth.org",
+       "joined": false,
+       "reason": "consent_required",
+       "link_url": "http://localhost:8790/"
       }
      ],
      "errors": [],
      "cached": false,
      "identities": [],
      "as_of": "2027-01-15T08:00:00.000Z",
-     "cost_microdollars": 14
+     "cost_microdollars": 17
     }
    }
   }
@@ -175,8 +181,8 @@
  "output": [
   "Share balances from: hashbin.org, cronly.org, subetha.us",
   "02-joined.http: 200",
-  "[table] [{\"site\":\"devicebasedauth.org\",\"joined\":true,\"balance_microdollars\":\"<varies>\"},{\"site\":\"hashbin.org\",\"joined\":true,\"balance_microdollars\":\"<varies>\"},{\"site\":\"cronly.org\",\"joined\":true,\"balance_microdollars\":\"<varies>\"},{\"site\":\"subetha.us\",\"joined\":true,\"balance_microdollars\":\"<varies>\"}]",
+  "[table] [{\"site\":\"devicebasedauth.org\",\"joined\":true,\"balance_microdollars\":\"<varies>\"},{\"site\":\"hashbin.org\",\"joined\":true,\"balance_microdollars\":\"<varies>\"},{\"site\":\"cronly.org\",\"joined\":true,\"balance_microdollars\":\"<varies>\"},{\"site\":\"subetha.us\",\"joined\":true,\"balance_microdollars\":\"<varies>\"},{\"site\":\"tally.devicebasedauth.org\",\"joined\":false,\"balance_microdollars\":null}]",
   "Total <varies> µ$; errors: []"
  ],
- "spent_microdollars": 14
+ "spent_microdollars": 17
 }

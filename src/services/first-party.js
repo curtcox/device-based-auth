@@ -125,18 +125,19 @@ export const PROVIDER_AUDIENCES = Object.freeze(
 );
 
 /**
- * tally, the shared ledger. An audience, but not in FIRST_PARTY: it has no MCP server or joined
- * balance yet, so the connector, gateway and joined view leave it out. DBA's own pay-as-you-go
+ * tally, the shared ledger. Its read-only summary joins the balance view. It has no MCP server,
+ * so FIRST_PARTY's connector and gateway catalogs still leave it out. DBA's own pay-as-you-go
  * money is in tally, so signing in to it costs nothing (isLedgerOnly): an account with no
  * allowance has to reach tally to set one, and the operator to open the book.
  */
 export const LEDGER_AUDIENCE = Object.freeze({
   name: 'tally.devicebasedauth.org',
   namespace: 'tally',
+  summary_url: 'https://tally.devicebasedauth.org/v1/dba/summary',
   description: 'tally: the balance and allowances your pay-as-you-go services share.',
   catalog: [
     { action: 'tally:statement:read', description: 'Read your statement and download your data.' },
-    { action: 'tally:account:read', description: 'Read your balance and a summary of your spending.' },
+    { action: 'tally:account:read', service: true, description: 'Read your balance and a summary of your spending.' },
     { action: 'tally:topup', description: 'Start a top-up and set auto-recharge from a saved card.' },
     { action: 'tally:allowance:write', description: 'Move money between your balance and each service\'s allowance.' },
     { action: 'tally:transfer:write', description: 'Send money from your balance to another account.' },

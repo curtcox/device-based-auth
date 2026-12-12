@@ -19,3 +19,10 @@ it('fails closed for incomplete mappings and non-loopback or ambiguous destinati
   }
   expect(() => joinedEndpoint({ ENVIRONMENT: 'local', LOCAL_JOINED_ORIGINS: '{' }, site, endpoint)).toThrow();
 });
+
+it('keeps an unconfigured local tally link on loopback and accepts an explicit ledger origin', () => {
+  const ledger = { name: 'tally.devicebasedauth.org' };
+  const summary = 'https://tally.devicebasedauth.org/v1/dba/summary';
+  expect(joinedEndpoint(env(origins), ledger, summary)).toBe('http://localhost:8790/v1/dba/summary');
+  expect(joinedEndpoint(env({ ...origins, [ledger.name]: 'http://localhost:18874' }), ledger, summary)).toBe('http://localhost:18874/v1/dba/summary');
+});

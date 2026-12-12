@@ -1,13 +1,13 @@
 import { localJoinedSummary } from './joined-local.js';
 import { joinedEndpoint } from './joined-local-origins.js';
 import { assert } from '../utils/errors.js';
-import { FIRST_PARTY } from './first-party.js';
+import { FIRST_PARTY, LEDGER_AUDIENCE } from './first-party.js';
 import { siteDiscovery } from './site-discovery.js';
 import { activeSigner, issuerName } from './issuer.js';
 import { signAccessToken } from '../../packages/verify/src/issuer.js';
 import { randomId } from '../utils/ids.js';
 
-export const JOINED_SITES = FIRST_PARTY.filter(s => s.namespace !== 'dba');
+export const JOINED_SITES = [...FIRST_PARTY.filter(s => s.namespace !== 'dba'), LEDGER_AUDIENCE];
 export const JOINED_LIFETIME = 30 * 86400;
 export const JOINED_CACHE_MS = 60000;
 
@@ -19,10 +19,10 @@ export function joinedSiteLinks(env, site) {
 
 /** Explicit, first-party, read-only service grants; no wildcard or caller-supplied grants. */
 export function joinedGrants(sites, audiences) {
-  assert(Array.isArray(sites) && sites.length >= 1 && sites.length <= 3 && new Set(sites).size === sites.length, 'invalid_sites', 'sites must list 1–3 different first-party sites');
+  assert(Array.isArray(sites) && sites.length >= 1 && sites.length <= JOINED_SITES.length && new Set(sites).size === sites.length, 'invalid_sites', `sites must list 1–${JOINED_SITES.length} different first-party sites`);
   return sites.map(name => {
     const trusted = JOINED_SITES.find(s => s.name === name);
-    assert(trusted, 'invalid_sites', 'Only hashbin.org, cronly.org and subetha.us may be joined');
+    assert(trusted, 'invalid_sites', `Only ${JOINED_SITES.map(s => s.name).join(', ')} may be joined`);
     const actions = trusted.catalog.filter(e => e.service === true).map(e => e.action);
     const current = audiences[name];
     assert(current?.first_party && current.accept_access_tokens && actions.every(action => current.catalog.some(e => e.action === action && e.service === true && !e.gates?.require)), 'service_unavailable', `${name} has not enabled read-only service credentials`, 409);

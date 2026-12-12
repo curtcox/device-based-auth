@@ -92,7 +92,9 @@ export async function verifyJoinedResilience(context, control) {
   const published = (await (await fetch(`${context.dba}/.well-known/jwks.json`)).json()).keys.map(k => k.kid);
   assert.ok(published.includes(newKid) && published.includes(oldKid), 'the JWKS lists the new key and the retired one');
   // DBA now signs summary tokens with a kid the siblings have not seen; each must refetch the JWKS.
-  const rotated = await api('dba', '/api/v1/joined?fresh=1');
+  // The preceding issuer outage can leave a verifier's documented 30-second fetch backoff.
+  // Require recovery after that bounded window while still refusing unverified tokens.
+  const rotated = await until(() => api('dba', '/api/v1/joined?fresh=1'), value => value.errors.length === 0, 'siblings to refresh the rotated JWKS', 45000);
   assert.deepEqual(rotated.errors, [], 'every sibling accepts tokens from the new key');
   for (const site of Object.keys(SITES)) {
     await accepted(site, await token(site, { kid: oldKid }), 'a token from the retired key');

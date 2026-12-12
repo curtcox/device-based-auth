@@ -1,7 +1,6 @@
 import { readJson } from '../utils/errors.js';
 import { requireRecentSignIn } from '../auth/reverify.js';
 import { rpc } from '../utils/rpc.js';
-import { FIRST_PARTY } from '../services/first-party.js';
 import { joinedGrants, JOINED_SITES, requireServiceOptIn } from '../services/joined.js';
 import { allocateStatus, requireFunds } from '../services/credentials.js';
 import { price } from '../utils/pricing.js';
@@ -14,7 +13,7 @@ export async function joined(request, env, auth) {
   requireRecentSignIn(auth, 'share linked balances with devicebasedauth.org');
   const { sites } = await readJson(request, 4096);
   // Validate before the registry lookup so untrusted site names never reach a fetch.
-  joinedGrants(sites, Object.fromEntries(FIRST_PARTY.map(s => [s.name, { ...s, first_party: true, accept_access_tokens: true }])));
+  joinedGrants(sites, Object.fromEntries(JOINED_SITES.map(s => [s.name, { ...s, first_party: true, accept_access_tokens: true }])));
   const audiences = await rpc(env.REGISTRY, 'global', 'get-many', { names: sites });
   const grants = joinedGrants(sites, audiences);
   await requireFunds(env, auth.account, price('issue'));

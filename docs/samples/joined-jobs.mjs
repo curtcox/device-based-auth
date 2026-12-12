@@ -80,6 +80,8 @@ export async function verifyJoinedJobs(context) {
   const sent = await execute(approved.credential); assert.equal(sent.http_status, 200);
   const inboxResponse = await fetch(`${context.subetha}/${topic}/json?poll=1`, { headers: { Authorization: `Bearer ${context.subetha_token}` }, signal: AbortSignal.timeout(10000) });
   assert.equal(inboxResponse.status, 200); assert((await inboxResponse.text()).includes(message));
+  const { prices: dbaPrices } = await api('dba', '/api/public/config');
+  assert(Number.isSafeInteger(dbaPrices.renew));
   const rootBefore = await api('dba', '/api/v1/account'); const cronBefore = await api('cronly', '/api/account');
   const prior = await api('dba', `/api/v1/credentials/${active.cid}`); const renewalId = crypto.randomUUID();
   let renewed;
@@ -90,7 +92,7 @@ export async function verifyJoinedJobs(context) {
   assert.equal(renewed.status, 'active'); assert(!renewed.maintenance_operation_id, 'Renewal did not finish within its nonce/retry budget');
   const next = await api('dba', `/api/v1/credentials/${active.cid}`); assert.notEqual(next.jti, prior.jti);
   assert.equal(next.device_id, prior.device_id); assert.equal(renewed.jkt, active.jkt);
-  assert.equal(rootBefore.balance_microdollars - (await api('dba', '/api/v1/account')).balance_microdollars, 25);
+  assert.equal(rootBefore.balance_microdollars - (await api('dba', '/api/v1/account')).balance_microdollars, dbaPrices.renew);
   assert.equal(cronBefore.balance_microdollars - (await api('cronly', '/api/account')).balance_microdollars, 100);
   await api('dba', `/api/v1/credentials/${active.cid}`, 'DELETE');
   await until(() => api('cronly', brokerPath), value => value.status === 'needs_reapproval', 'real signed revocation callback');

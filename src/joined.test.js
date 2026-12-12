@@ -21,6 +21,21 @@ const read = (query = '') => call(env, 'GET', `/api/v1/joined${query}`, { auth: 
 const storage = () => env.ACCOUNTS.objects.get('alice').storage;
 
 describe('joined balances (B11 J2/J3)', () => {
+  it('joins tally only with explicit consent and one read-only five-minute grant', async () => {
+    const ledger = 'tally.devicebasedauth.org';
+    expect((await read()).body.sites.find(s => s.site === ledger)).toMatchObject({ joined: false, reason: 'consent_required' });
+    expect((await enable(['hashbin.org', 'cronly.org', 'subetha.us', ledger])).status).toBe(200);
+    const result = await read('?fresh=1');
+    expect(result.body.sites.find(s => s.site === ledger)).toMatchObject({ joined: true, links: { dashboard: `https://${ledger}/`, deposit: `https://${ledger}/` } });
+    const [url, init] = fetcher.mock.calls.find(([url]) => new URL(url).hostname === ledger);
+    expect(new URL(url).pathname).toBe('/v1/dba/summary');
+    const { payload } = await verifyCredential(init.headers.Authorization.slice(7), { jwks: jwks(env), issuer: ORIGIN, audience: ledger, typ: 'access' });
+    expect(payload.grants).toEqual([{ actions: ['tally:account:read'] }]);
+    expect(payload.svc).toBe('joined-view');
+    expect(payload.exp - payload.iat).toBeLessThanOrEqual(300);
+    expect(FIRST_PARTY.some(s => s.namespace === 'tally')).toBe(false);
+  });
+
   it('keeps real-stack account/deposit links local and preserves production links elsewhere', async () => {
     env.LOCAL_JOINED_ORIGINS = JSON.stringify({ 'hashbin.org': 'http://localhost:18871', 'cronly.org': 'http://localhost:18872', 'subetha.us': 'http://localhost:18873' });
     const summary = joinedSummary('hashbin.org');
@@ -57,7 +72,7 @@ describe('joined balances (B11 J2/J3)', () => {
     expect(second.body.cost_microdollars).toBe(price('joined_read')); expect(price('joined_read')).toBe(floorPrice('joined_read'));
     await read('?fresh=1'); expect(fetcher).toHaveBeenCalledTimes(6);
     expect(first.headers.get('X-Cost-Microdollars')).toBe(String(price('joined_read')));
-    expect(first.body.total_balance_microdollars).toBe(first.body.sites.reduce((n, s) => n + s.balance_microdollars, 0));
+    expect(first.body.total_balance_microdollars).toBe(first.body.sites.filter(s => s.joined).reduce((n, s) => n + s.balance_microdollars, 0));
   });
 
   it('isolates unlinked sites, network failures and malformed summaries with stale fallback', async () => {
