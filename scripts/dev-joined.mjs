@@ -166,7 +166,10 @@ try {
       await ready(worker.task, `${origin(worker.port - base)}${health[name]}`);
     }
   };
-  const dba = launch('dba', repos.dba, 'wrangler.local.toml', base, { APP_ORIGIN: origin(0), ISSUER: origin(0), STATUS_ORIGIN: `${origin(0)}/status`, JOINED_STUBS: 'false', LOCAL_JOINED_ORIGINS: JSON.stringify(origins), ISSUER_KEYS: JSON.stringify(issuerKeys), LOCAL_VENDOR_ORIGIN: vendors.origin, PROVIDER_FLAGS: JSON.stringify({ anthropic_wif: true }) });
+  // Tally is not opted into this four-site fixture. Give its unopened link a distinct local
+  // origin so the default port 8790 cannot alias Subetha when recording the docs examples.
+  const joinedOrigins = { ...origins, 'tally.devicebasedauth.org': origin(4) };
+  const dba = launch('dba', repos.dba, 'wrangler.local.toml', base, { APP_ORIGIN: origin(0), ISSUER: origin(0), STATUS_ORIGIN: `${origin(0)}/status`, JOINED_STUBS: 'false', LOCAL_JOINED_ORIGINS: JSON.stringify(joinedOrigins), ISSUER_KEYS: JSON.stringify(issuerKeys), LOCAL_VENDOR_ORIGIN: vendors.origin, PROVIDER_FLAGS: JSON.stringify({ anthropic_wif: true }) });
   // cronly needs a site-events key from the running DBA (operator, events:issue) and its own
   // disposable signing key, so DBA starts first.
   await ready(dba, `${origin(0)}/health`);
@@ -206,7 +209,7 @@ try {
   await verifyJoinedPublishSteps(context, vendors);
   // The docs examples that need linked sibling accounts (todo/interactive_docs.md DX8), as the
   // joined owner whose hashbin, cronly and subetha accounts the checks above linked.
-  const exampleProblems = await runExamples({ sites: { dba: context.dba, hashbin: context.hashbin, cronly: context.cronly, subetha: context.subetha }, select: needsJoinedStack, ownerFor: () => OWNER, write: args.includes('--write-examples') });
+  const exampleProblems = await runExamples({ sites: { dba: context.dba, hashbin: context.hashbin, cronly: context.cronly, subetha: context.subetha, tally: origin(4) }, select: needsJoinedStack, ownerFor: () => OWNER, write: args.includes('--write-examples') });
   if (exampleProblems.length) throw new Error(`${exampleProblems.length} docs example problem(s) on the joined stack`);
   await writeFile(contextPath, JSON.stringify(context), { mode: 0o600 });
   if (args.includes('--check')) { await stop(); }

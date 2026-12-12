@@ -157,7 +157,7 @@
        "site": "tally.devicebasedauth.org",
        "joined": false,
        "reason": "consent_required",
-       "link_url": "http://localhost:8790/"
+       "link_url": "https://tally.devicebasedauth.org/"
       }
      ],
      "errors": [],

@@ -11,11 +11,13 @@ for (const colorScheme of ['light', 'dark']) test(`Sites page at 390px (${colorS
   await expect(page.getByRole('heading', { name: 'Sites', exact: true })).toBeVisible();
   await expect(page.locator('#joined-total')).toContainText('µ$');
   await expect(page.getByText('Sharing is off.', { exact: false })).toBeVisible();
-  await expect(page.locator('#joined-consent input[type=checkbox]')).toHaveCount(3);
+  await expect(page.locator('#joined-consent input[type=checkbox]')).toHaveCount(4);
+  await expect(page.locator('input[value="tally.devicebasedauth.org"]')).not.toBeChecked();
   await page.locator('input[value="hashbin.org"]').check();
   await page.getByRole('button', { name: 'Save balance sharing', exact: true }).click();
   await expect(page.getByText('Sharing is active.', { exact: false })).toBeVisible();
   await expect(page.locator('input[value="hashbin.org"]')).toBeChecked();
+  await expect(page.locator('input[value="tally.devicebasedauth.org"]')).not.toBeChecked();
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
   await page.getByRole('link', { name: 'Credentials', exact: true }).click();
   await page.getByRole('link', { name: 'devicebasedauth.org joined view', exact: true }).click();

@@ -11,6 +11,10 @@ export const JOINED_SITES = [...FIRST_PARTY.filter(s => s.namespace !== 'dba'), 
 export const JOINED_LIFETIME = 30 * 86400;
 export const JOINED_CACHE_MS = 60000;
 
+// Same-zone route fetches skip the target Worker. Keep other sites and local fixtures on HTTPS.
+const siteFetch = (env, site) => env.ENVIRONMENT !== 'local' && site.namespace === 'tally' && env.TALLY?.fetch
+  ? (url, init) => env.TALLY.fetch(new Request(url, init)) : fetch;
+
 /** Operator-controlled account links follow the real local stack's origins in local mode. */
 export function joinedSiteLinks(env, site) {
   const metadata = siteDiscovery(site);
@@ -83,7 +87,7 @@ export async function requireServiceOptIn(env, site, signal, { credentialSpend =
   if (env.ENVIRONMENT === 'local' && (env.JOINED_STUBS === 'true' || env.JOINED_FETCH)) return;
   // An unreachable or failing site is an outage, not a missing opt-in: say so (J9 outage case).
   let response;
-  try { response = await (env.JOINED_DISCOVERY_FETCH || fetch)(joinedEndpoint(env, site, `https://${site.name}/.well-known/dba-site.json`), { redirect: 'manual', signal }); }
+  try { response = await (env.JOINED_DISCOVERY_FETCH || siteFetch(env, site))(joinedEndpoint(env, site, `https://${site.name}/.well-known/dba-site.json`), { redirect: 'manual', signal }); }
   catch { assert(false, 'site_unavailable', `${site.name} is unreachable or timed out; try again later`, 503); }
   if (response.status >= 500) { await response.body?.cancel(); assert(false, 'site_unavailable', `${site.name} is unavailable (${response.status}); try again later`, 503); }
   try {
@@ -104,7 +108,7 @@ export async function fetchJoinedSummary(env, account, record, site, now, { cred
   try {
     await requireServiceOptIn(env, site, controller.signal, { credentialSpend: credentials.length > 0 });
     const token = await joinedToken(env, account, record, site.name, now);
-    const fetcher = env.JOINED_FETCH || (env.ENVIRONMENT === 'local' && env.JOINED_STUBS === 'true' ? url => localJoinedSummary(account, url) : fetch);
+    const fetcher = env.JOINED_FETCH || (env.ENVIRONMENT === 'local' && env.JOINED_STUBS === 'true' ? url => localJoinedSummary(account, url) : siteFetch(env, site));
     const url = new URL(joinedEndpoint(env, site, site.summary_url));
     if (credentials.length) url.searchParams.set('credentials', credentials.join(','));
     const response = await fetcher(url.href, { headers: { Authorization: `Bearer ${token}` }, redirect: 'manual', signal: controller.signal });

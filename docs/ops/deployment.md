@@ -238,3 +238,6 @@ seed v20 marks only `tally:account:read` as a service action and publishes tally
 The joined view mints a five-minute, one-audience token only after consent. tally has no MCP
 server, so it remains outside the connector and gateway catalogs. Its discovery marks absent
 interfaces as null. Local stacks keep tally links on localhost:8790 unless explicitly overridden.
+The production `TALLY` service binding reaches the ledger for metering, discovery and summary
+reads: both Workers use routes in the same Cloudflare zone, where global fetch skips the target
+Worker. Local fixtures keep their explicitly configured loopback transport.

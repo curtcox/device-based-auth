@@ -22,7 +22,7 @@ import { operationMatcher } from '../packages/docs-kit/src/runner-core.js';
 import { docsConfig } from './docs-config.mjs';
 
 const ROOT = fileURLToPath(new URL('..', import.meta.url));
-const SHOWN = { dba: 'https://devicebasedauth.org', hashbin: 'https://hashbin.org', cronly: 'https://cronly.org', subetha: 'https://subetha.us' };
+const SHOWN = { dba: 'https://devicebasedauth.org', hashbin: 'https://hashbin.org', cronly: 'https://cronly.org', subetha: 'https://subetha.us', tally: 'https://tally.devicebasedauth.org' };
 const SIBLING_ACCOUNT = /^account:(hashbin|cronly|subetha)$/;
 
 /** True when an example needs the joined stack: it calls a sibling, or needs a linked sibling account. */

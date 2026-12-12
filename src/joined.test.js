@@ -3,9 +3,9 @@ import { testEnv, call, newDevice, enroll, ORIGIN, meter, runAlarms, setFunds, f
 import { joinedSummary } from '../test-utils/joined.js';
 import { verifyCredential } from '../packages/verify/src/credential.js';
 import { jwks } from './services/issuer.js';
-import { joinedGrants, joinedToken, cleanSummary } from './services/joined.js';
+import { joinedGrants, joinedToken, cleanSummary, fetchJoinedSummary } from './services/joined.js';
 import { siteDiscovery } from './services/site-discovery.js';
-import { FIRST_PARTY } from './services/first-party.js';
+import { FIRST_PARTY, LEDGER_AUDIENCE } from './services/first-party.js';
 import { OPERATIONS } from './utils/cost-policy.js';
 import { price, floorPrice } from './utils/pricing.js';
 
@@ -21,6 +21,23 @@ const read = (query = '') => call(env, 'GET', `/api/v1/joined${query}`, { auth: 
 const storage = () => env.ACCOUNTS.objects.get('alice').storage;
 
 describe('joined balances (B11 J2/J3)', () => {
+  it('uses the tally service binding for production discovery and the signed summary', async () => {
+    const consent = await enable([LEDGER_AUDIENCE.name]);
+    const record = await storage().get(`cred:${consent.body.cid}`);
+    const requests = [];
+    const TALLY = { fetch: vi.fn(async request => {
+      requests.push(request);
+      return Response.json(new URL(request.url).pathname === '/.well-known/dba-site.json'
+        ? { name: LEDGER_AUDIENCE.name, summary_url: LEDGER_AUDIENCE.summary_url, service_tokens: ['joined-view'] }
+        : joinedSummary(LEDGER_AUDIENCE.name));
+    }) };
+    const result = await fetchJoinedSummary({ ...env, ENVIRONMENT: 'production', JOINED_FETCH: undefined, JOINED_DISCOVERY_FETCH: undefined, TALLY }, 'alice', record, LEDGER_AUDIENCE, Date.now());
+    expect(result).toMatchObject({ joined: true, site: LEDGER_AUDIENCE.name });
+    expect(requests.map(r => new URL(r.url).pathname)).toEqual(['/.well-known/dba-site.json', '/v1/dba/summary']);
+    expect(requests[0].headers.has('Authorization')).toBe(false);
+    expect(requests[1].headers.get('Authorization')).toMatch(/^Bearer /);
+  });
+
   it('joins tally only with explicit consent and one read-only five-minute grant', async () => {
     const ledger = 'tally.devicebasedauth.org';
     expect((await read()).body.sites.find(s => s.site === ledger)).toMatchObject({ joined: false, reason: 'consent_required' });
