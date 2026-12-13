@@ -116,7 +116,8 @@ export function openapi(routes) {
     info: { title: 'devicebasedauth.org API', version: '1.0.0', description: 'Revocable, device-bound credentials. Prepaid, no subscription; prices in integer micro-dollars. Credential format: https://github.com/curtcox/device-based-auth/blob/main/spec/credential.md' },
     // Scoped routes inherit this; the others say who may call them (an empty list: anyone).
     security: [{ ApiKey: [] }, { Session: [] }, { DeviceCredential: [] }],
-    servers: [{ url: 'https://devicebasedauth.org' }], paths,
+    // Relative, so the same document describes any instance that serves it (PRINCIPLES.md §3.3.4).
+    servers: [{ url: '/' }], paths,
     components: {
       parameters: {
         DryRun: { name: 'dry_run', in: 'query', schema: { enum: ['1'] }, description: "1: only quote the price (the operation's x-billable op) and, for callers with account:read, the balance and whether it suffices. Nothing else happens." },

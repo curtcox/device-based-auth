@@ -277,7 +277,7 @@
   ]
  },
  "errors_with_hints": {
-  "total": 380,
+  "total": 381,
   "covered": 11,
   "missing": [
    "dba:error/access_tokens_refused",
@@ -474,6 +474,7 @@
    "dba:error/invalid_session_id",
    "dba:error/invalid_setting",
    "dba:error/invalid_sharing",
+   "dba:error/invalid_sibling_origins",
    "dba:error/invalid_signature",
    "dba:error/invalid_signup",
    "dba:error/invalid_site",

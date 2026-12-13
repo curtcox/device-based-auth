@@ -331,8 +331,9 @@ parts: `^loss-budget` (L10), `^privacy-final` (L11).
   §4.2.2a. The domain, plus Clerk above its free tier, are meant to come from per-operation margin (`docs/business/pricing.md`).
 - [ ] Reserve model, monthly invoice reconciliation, a books page and a quarterly review log ^reserves needs:decide who:curt
   §4.1.7, §4.3.3, §4.3.4, §4.3.5. The reserve model excludes user balances.
-- [/] Self-hosting guide; first-party sites and origins in configuration ^self-hosting who:claude
+- [x] Self-hosting guide; first-party sites and origins in configuration ^self-hosting who:claude done:2026-12-13
   §3.3.3, §3.2.3, §3.3.4. Sites are hard-coded in `src/services/first-party.js`, the OpenAPI server URL in `src/services/openapi.js`.
+  docs/ops/self-hosting.md; SIBLING_ORIGINS (any environment, exact https); relative OpenAPI server; first-party list split to ^first-party-config
 - [x] Document each free costly operation with its cost comparison, or price it ^free-operations who:claude done:2026-12-13
   §4.1.2, §4.1.4. Public endpoints (inspection, enrollment start and poll, attestation, DPoP nonces, sign-up, MCP registration); GitHub secret-scanning reports; records kept forever without rent.
   Folding one into a priced operation is the owner's call.
@@ -345,3 +346,4 @@ parts: `^loss-budget` (L10), `^privacy-final` (L11).
   README and pricing.md describe tally, not Stripe; AGENTS.md: Clerk optional, PRINCIPLES.md wins; deviation removed
 - [ ] Fold the storage of records kept forever into a price, or charge rent (§4.1.4) ^record-rent needs:decide who:curt
   Comparison and sizes: docs/business/pricing.md "Records kept without rent"; open question 4
+- [ ] Move the first-party site list (src/services/first-party.js) into configuration for self-hosted instances ^first-party-config
