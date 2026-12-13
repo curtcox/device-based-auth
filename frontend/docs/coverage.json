@@ -276,7 +276,7 @@
   ]
  },
  "errors_with_hints": {
-  "total": 381,
+  "total": 382,
   "covered": 11,
   "missing": [
    "dba:error/access_tokens_refused",
@@ -461,6 +461,7 @@
    "dba:error/invalid_recovery_code",
    "dba:error/invalid_redirect_uri",
    "dba:error/invalid_redirect_uris",
+   "dba:error/invalid_relay",
    "dba:error/invalid_request",
    "dba:error/invalid_resource",
    "dba:error/invalid_response_id",

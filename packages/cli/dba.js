@@ -20,6 +20,7 @@ import { enhanceCheck } from './commands/enhance.js';
 import { mcpCommand } from './commands/mcp.js';
 import { openaiCommand } from './commands/openai.js';
 import { agentKeyCommand } from './commands/agent-key.js';
+import { relay } from './commands/relay.js';
 
 const COMMANDS = {
   enroll: { values: ['name', 'kind', 'lifetime', 'wait', 'token', 'key-store'], repeatable: ['aud', 'grant', 'action'], booleans: ['print-request', 'force', 'resume'] },
@@ -46,6 +47,7 @@ const COMMANDS = {
   openai: { values: ['month', 'project', 'openai-origin', 'auth-origin', 'client-id', 'scope', 'key-store', 'kind', 'model'], booleans: ['openai-only', 'json'] },
   'enhance-check': { booleans: ['strict', 'json'] },
   'agent-key': { values: ['name', 'days', 'cap'], repeatable: ['action'], booleans: ['json'] },
+  relay: { values: ['upstream', 'port', 'host'] },
   help: {}
 };
 const GLOBAL = { values: ['profile', 'origin'], booleans: ['help', 'no-renew'] };
@@ -53,7 +55,7 @@ const GLOBAL = { values: ['profile', 'origin'], booleans: ['help', 'no-renew'] }
 // `dba status | head -2` closes the pipe early; that is the reader's choice, not an error.
 process.stdout.on('error', error => { if (error.code === 'EPIPE') process.exit(process.exitCode ?? 0); else throw error; });
 
-const HANDLERS = { balances, list, confirm, approvals, gates: gatesCommand, enroll, signup, recover, status, whoami: status, inspect, import: importCredential, headers, sign, token, certificate, renew, revoke, workload: workloadToken, claude, mcp: mcpCommand, openai: openaiCommand, 'enhance-check': enhanceCheck, 'agent-key': agentKeyCommand };
+const HANDLERS = { relay, balances, list, confirm, approvals, gates: gatesCommand, enroll, signup, recover, status, whoami: status, inspect, import: importCredential, headers, sign, token, certificate, renew, revoke, workload: workloadToken, claude, mcp: mcpCommand, openai: openaiCommand, 'enhance-check': enhanceCheck, 'agent-key': agentKeyCommand };
 
 async function main(argv) {
   const { globals, command, rest } = splitCommand(argv);

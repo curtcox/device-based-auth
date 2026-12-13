@@ -45,6 +45,9 @@ Use the credential:
   dba status | whoami [--online] [--json]   What this device may do, in plain English.
   dba headers METHOD URL                    Print Authorization and DPoP headers for one request.
   dba sign METHOD URL                       Print only the DPoP proof.
+  dba relay [--upstream ORIGIN] [--port N]  Run this machine as a relay (its credential needs relay egress):
+                                            forward to ORIGIN adding a signed hop, and answer tunnel
+                                            devices at /.well-known/dba-hop?ath=… (spec/relays.md).
   dba curl CURL-ARGS...                     Run curl (7.55+) with the headers added (from a private file, not argv).
                                             --dba-wait[=SECONDS] (anywhere among them): while the site
                                             answers 403 gate_pending, send the request again with a

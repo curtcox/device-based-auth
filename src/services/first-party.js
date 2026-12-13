@@ -21,6 +21,7 @@ export const DBA_SCOPES = Object.freeze({
   'authorize': 'Ask for online authorization decisions for audiences you own (paid from the balance).',
   'networks:read': 'List and read the account\'s named address lists.',
   'networks:write': 'Create, replace and delete named address lists (replacing and deleting need a recent sign-in).',
+  'relay:forward': 'Forward devices\' requests as a relay and sign a hop for each (net.client.route); a grant\'s resources name the audiences it may forward to. Needs relay egress ranges set by the owner.',
   'links:read': 'List and read the account\'s provider links (Google, Azure, Anthropic, OpenAI) and their setup.',
   'links:write': 'Create, verify, cap and delete provider links (creating or changing a cap needs a recent sign-in).',
   'links:token': 'Get a short-lived vendor access token through a live provider link, for an operation it allows (paid from the balance).',

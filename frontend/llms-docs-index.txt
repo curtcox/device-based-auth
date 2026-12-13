@@ -572,6 +572,7 @@
 - dba:error/invalid_recovery_code: invalid_recovery_code https://devicebasedauth.org/docs/api/errors-2.html#invalid_recovery_code
 - dba:error/invalid_redirect_uri: invalid_redirect_uri https://devicebasedauth.org/docs/api/errors-2.html#invalid_redirect_uri
 - dba:error/invalid_redirect_uris: invalid_redirect_uris https://devicebasedauth.org/docs/api/errors-2.html#invalid_redirect_uris
+- dba:error/invalid_relay: invalid_relay https://devicebasedauth.org/docs/api/errors-2.html#invalid_relay
 - dba:error/invalid_request: invalid_request https://devicebasedauth.org/docs/api/errors-2.html#invalid_request
 - dba:error/invalid_resource: invalid_resource https://devicebasedauth.org/docs/api/errors-2.html#invalid_resource
 - dba:error/invalid_response_id: invalid_response_id https://devicebasedauth.org/docs/api/errors-2.html#invalid_response_id
@@ -606,7 +607,7 @@
 - dba:error/invalid_webauthn: invalid_webauthn https://devicebasedauth.org/docs/api/errors-2.html#invalid_webauthn
 - dba:error/invalid_webhook: invalid_webhook https://devicebasedauth.org/docs/api/errors-2.html#invalid_webhook
 - dba:error/issuance_limit: issuance_limit https://devicebasedauth.org/docs/api/errors-2.html#issuance_limit
-- dba:error/issuer_registered_elsewhere: issuer_registered_elsewhere https://devicebasedauth.org/docs/api/errors-2.html#issuer_registered_elsewhere
+- dba:error/issuer_registered_elsewhere: issuer_registered_elsewhere https://devicebasedauth.org/docs/api/errors-3.html#issuer_registered_elsewhere
 - dba:error/issuer_unavailable: issuer_unavailable https://devicebasedauth.org/docs/api/errors-3.html#issuer_unavailable
 - dba:error/joined_changed: joined_changed https://devicebasedauth.org/docs/api/errors-3.html#joined_changed
 - dba:error/joined_paused: joined_paused https://devicebasedauth.org/docs/api/errors-3.html#joined_paused
@@ -717,7 +718,7 @@
 - dba:error/stale_circle: stale_circle https://devicebasedauth.org/docs/api/errors-3.html#stale_circle
 - dba:error/store_not_allowed: store_not_allowed https://devicebasedauth.org/docs/api/errors-3.html#store_not_allowed
 - dba:error/subetha_ingest_failed: subetha_ingest_failed https://devicebasedauth.org/docs/api/errors-3.html#subetha_ingest_failed
-- dba:error/superseded: superseded https://devicebasedauth.org/docs/api/errors-3.html#superseded
+- dba:error/superseded: superseded https://devicebasedauth.org/docs/api/errors-4.html#superseded
 - dba:error/task_terminal: task_terminal https://devicebasedauth.org/docs/api/errors-4.html#task_terminal
 - dba:error/terms_required: terms_required https://devicebasedauth.org/docs/api/errors-4.html#terms_required
 - dba:error/token_count_unavailable: token_count_unavailable https://devicebasedauth.org/docs/api/errors-4.html#token_count_unavailable
@@ -844,6 +845,7 @@
 - dba:cli/mcp: dba mcp https://devicebasedauth.org/docs/api/cli.html#mcp
 - dba:cli/openai: dba openai https://devicebasedauth.org/docs/api/cli.html#openai
 - dba:cli/recover: dba recover https://devicebasedauth.org/docs/api/cli.html#recover
+- dba:cli/relay: dba relay https://devicebasedauth.org/docs/api/cli.html#relay
 - dba:cli/renew: dba renew https://devicebasedauth.org/docs/api/cli.html#renew
 - dba:cli/revoke: dba revoke https://devicebasedauth.org/docs/api/cli.html#revoke
 - dba:cli/sign: dba sign https://devicebasedauth.org/docs/api/cli.html#sign

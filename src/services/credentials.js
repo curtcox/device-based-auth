@@ -10,6 +10,7 @@ import { CREDENTIAL_TYP, inspectCredential } from '../../packages/verify/src/cre
 import { requestedSubjects } from '../../packages/verify/src/subjects.js';
 import { activeSigner, issuerName, statusUri } from './issuer.js';
 import { subjectClaimsFor } from './identities.js';
+import { cleanRelay } from './relays.js';
 
 export const DEVICE_KINDS = ['browser', 'phone', 'desktop', 'server', 'cli', 'agent', 'iot', 'workload', 'other'];
 export const KEY_PROTECTION = ['webcrypto-nonextractable', 'secure-enclave', 'android-keystore', 'tpm', 'os-keychain', 'software'];
@@ -153,9 +154,11 @@ export async function issueCredential(env, account, request, { source, chargeId,
   const jwk = cleanJwk(request.public_jwk);
   // `attestation` comes only from a verified key attestation (services/attestation.js), never
   // from a request body: cleanDevice drops anything else the caller put in device.
-  const device = withAttestation(cleanDevice(request.device), attestation, Math.floor(now / 1000));
   const validated = await validateIssue(env, request);
   const { aud, lifetime, gatePolicies, confirm } = validated;
+  // A relay's egress (B10 N5) is the owner's word, beside the device claim the device sent.
+  const relay = cleanRelay(request.relay, validated.grants, { delegated: !!parentGrants, workload: !!workload });
+  const device = withAttestation({ ...cleanDevice(request.device), ...(relay ? { relay } : {}) }, attestation, Math.floor(now / 1000));
   assert(Array.isArray(observers) && observers.length <= 1 && observers.every(name => ['cronly.org', 'subetha.us'].includes(name)) && new Set([...aud, ...observers]).size <= 8, 'invalid_observer', 'Invalid first-party revocation observer');
   // A confirm block makes every grant need a current confirmation, so verifiers that do not know
   // confirmations deny the credential instead of ignoring the block (spec/credential.md §3).
@@ -188,7 +191,7 @@ export async function issueCredential(env, account, request, { source, chargeId,
   const record = { cid, jti: payload.jti, version: 1, device_id: deviceId, jkt, aud, grants, lifetime, device, iat, exp, status, jws: credential, source, ...(observers.length ? { revocation_observers: observers } : {}), ...(requestedBy ? { requested_by: requestedBy } : {}), ...(app ? { app, app_budget: { ...appBudget, prepaid: true, state: 'pending', next_check_at: now + 1000 } } : {}), ...(confirm ? { confirm, confirmed_until: null } : {}), ...(maxExp ? { max_exp: maxExp } : {}), ...(parentCid ? { parent_cid: parentCid } : {}), ...(usageFrom ? { usage_from: usageFrom } : {}), ...(subjects ? { subject_identities: subjects.ids } : {}) };
   // With a caller's charge id (Idempotency-Key, an enrollment's id) a retry gets the first
   // credential back; the fingerprint tells a retry from a different request reusing the key.
-  const fingerprint = chargeId ? await sha256b64u(JSON.stringify({ jkt, aud, grants, lifetime, device: cleanDevice(request.device), parentCid: parentCid ?? null, ...(observers.length ? { observers } : {}), ...(app ? { app, appBudget } : {}) })) : undefined;
+  const fingerprint = chargeId ? await sha256b64u(JSON.stringify({ jkt, aud, grants, lifetime, device: cleanDevice(request.device), ...(relay ? { relay } : {}), parentCid: parentCid ?? null, ...(observers.length ? { observers } : {}), ...(app ? { app, appBudget } : {}) })) : undefined;
   const stored = await rpc(env.ACCOUNTS, account, 'store-credential', { record, extra_gates: confirm ? confirm.gates.flatMap(e => e.any) : [], gate_policies: gatePolicies, device: { id: deviceId, jkt, public_jwk: jwk, ...device }, price: amount, ...(freeLedger ? { free_ledger: true } : {}), charge_id: chargeId || `issue-${cid}`, fingerprint, reinstate, source, ...(enrollmentToken ? { enrollment_token: enrollmentToken } : {}), now });
   if (stored.duplicate) return { credential: stored.jws, cid: stored.cid, device_id: stored.device_id, payload: inspectCredential(stored.jws).payload, charged: 0, balance_microdollars: stored.balance_microdollars, replay: true };
   return { credential, cid, device_id: deviceId, payload, charged: stored.charged, balance_microdollars: stored.balance_microdollars };

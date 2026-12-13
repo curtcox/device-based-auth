@@ -288,7 +288,7 @@ reason to allow.
   `client` only). `cidrs`, `lists` (by `id`), `names` and `relays` have no duplicates.
 - `route`: `relays` (1–16 device ids `dev_` + 8–64 letters and digits), `min_hops` and
   `max_hops` (integers 1–4, defaults 1 and 4, `min_hops ≤ max_hops`), `require_attested`
-  (boolean).
+  (boolean). Relays, hops and how a verifier checks them: spec/relays.md.
 - `latency`: `max_rtt_ms` (integer 1–5000, required), `samples` (1–5), `reuse_s` (0–300).
   `samples` and `reuse_s` tell the verifier how to measure (the minimum of `samples` timed
   challenges; a passing measurement reused for `reuse_s` for the same key and peer address); the

@@ -11,6 +11,7 @@ import { verifyEvent } from './events.js';
 import { createRttChallenger, rttChallengeNeeded } from './rtt.js';
 import { createDohResolver, grantDnsNames } from './dns.js';
 import { createAddressListResolver, grantAddressLists } from './address-lists.js';
+import { routeFromHeaders, verifyRoute } from './route.js';
 
 /** Bitwise OR of two status lists (the longer length). */
 function unionBits(a, b) {
@@ -120,6 +121,9 @@ export function credentialFromRequest(request) {
  *               proxy that sets CF-Connecting-IP and strips a client's own), so the header may give
  *               the client's address off Workers. On Workers it is trusted anyway (request.cf);
  *               elsewhere, without this, it is ignored and address rules need check.location.network.
+ *   relayAudience — the audience relay credentials name (default devicebasedauth.org; a
+ *               self-hosted issuer passes its own). Relay hops are checked for grants with
+ *               net.client.route (spec/relays.md).
  *   addressLists — named address lists in net.client.addresses.lists are fetched from the URI the
  *               grant names, checked against the issuer's keys and cached (createAddressListResolver:
  *               60 s fresh, 10 minutes stale while fetches fail, never an older ver). Pass options
@@ -141,6 +145,7 @@ export function createVerifier(options = {}) {
   const fetcher = options.fetch || ((...args) => globalThis.fetch(...args));
   const clock = options.now || (() => Math.floor(Date.now() / 1000));
   const where = request => networkLocation(request, { trustProxyHeaders: options.trustProxyHeaders === true });
+  const relayAudience = options.relayAudience || 'devicebasedauth.org';
   const jwksTtl = options.jwksTtl ?? 3600; const statusTtl = options.statusTtl ?? 300;
   const replay = options.replay === false ? null : options.replay || new ReplayCache();
   let jwksCache = null; const statusCache = new Map();
@@ -248,15 +253,15 @@ export function createVerifier(options = {}) {
   }
 
   /** Verify signature, claims and revocation. */
-  async function verify(credential, { typ = 'device' } = {}) {
+  async function verify(credential, { typ = 'device', aud = audience } = {}) {
     // Reject malformed input before any network fetch.
     try { decodeJws(credential); } catch { throw new VerificationError('invalid_format', 'Not a compact JWS'); }
     let keys = await jwks(); let result;
-    try { result = await verifyCredential(credential, { jwks: keys, issuer, audience, now: clock(), typ }); }
+    try { result = await verifyCredential(credential, { jwks: keys, issuer, audience: aud, now: clock(), typ }); }
     catch (error) {
       // A new signing key may have been published since the cache was filled.
       if (error.code !== 'unknown_kid') throw error;
-      keys = await jwks(true); result = await verifyCredential(credential, { jwks: keys, issuer, audience, now: clock(), typ });
+      keys = await jwks(true); result = await verifyCredential(credential, { jwks: keys, issuer, audience: aud, now: clock(), typ });
     }
     if (await isRevoked(result.payload)) throw new VerificationError('revoked', 'Credential has been revoked');
     return result;
@@ -318,9 +323,22 @@ export function createVerifier(options = {}) {
     const names = dns ? grantDnsNames(auth.payload.grants) : [];
     const lists = addressLists ? grantAddressLists(auth.payload.grants) : [];
     const [dnsAnswers, listCopies] = await Promise.all([names.length ? dns.resolveAll(names) : null, lists.length ? addressLists.resolveAll(lists) : null]);
-    const resolved = { ...(dnsAnswers ? { dns: dnsAnswers } : {}), ...(listCopies ? { address_lists: listCopies } : {}) };
+    const resolved = { ...(dnsAnswers ? { dns: dnsAnswers } : {}), ...(listCopies ? { address_lists: listCopies } : {}), ...await checkRoute(auth, check, request) };
     if (!rtt || auth.kind !== 'device') return decide(auth.payload, check, { request, proof: auth.proof, confirmation: auth.confirmation, resolved, clientCert: auth.clientCert });
     return decideTimed(auth, check, request, resolved);
+  }
+
+  /**
+   * Relay hops (net.client.route, spec/relays.md): checked only when a grant asks for a route and
+   * the request carries DBA-Route; relay credentials are verified like any credential, for the
+   * issuer's own audience (relayAudience, default devicebasedauth.org). { route } or { route_error }.
+   */
+  async function checkRoute(auth, check, request) {
+    if (auth.kind !== 'device' || !auth.payload.grants?.some(g => g?.net?.client?.route || g?.net?.client?.addresses?.of === 'origin')) return {};
+    const carried = routeFromHeaders(request.headers);
+    if (!carried) return {};
+    const peer = (check.location?.network ?? where(request))?.ip;
+    return verifyRoute({ ...carried, proof: request.headers.get('DPoP'), peer, audience, account: auth.payload.acct, now: clock(), verifyRelay: async jws => (await verify(jws, { aud: relayAudience })).payload });
   }
 
   /** decide, with the device's round trip measured by a timed DPoP nonce (net.client.latency). */
@@ -379,7 +397,7 @@ export function createVerifier(options = {}) {
     const endpoint = check.service_circle?.mode === 'bind' ? 'service-circles/bind' : 'authorize';
     const response = await fetcher(`${issuer}/api/v1/${endpoint}`, {
       method: 'POST', headers: { Authorization: `ApiKey ${options.online.apiKey}`, 'Content-Type': 'application/json' },
-      body: JSON.stringify({ credential: found.credential, proof: found.proof, request: { method: request.method, url: request.url }, audience, action: check.action, resource: check.resource, ...(check.service_circle ? { service_circle: check.service_circle } : {}), context: { network: check.location?.network ?? where(request) } })
+      body: JSON.stringify({ credential: found.credential, proof: found.proof, request: { method: request.method, url: request.url }, audience, action: check.action, resource: check.resource, ...(check.service_circle ? { service_circle: check.service_circle } : {}), ...(routeFromHeaders(request.headers) ? { route: routeFromHeaders(request.headers) } : {}), context: { network: check.location?.network ?? where(request) } })
     });
     const body = await response.json();
     if (!response.ok) return { allow: false, status: response.status === 402 ? 503 : response.status, code: body.code, message: body.error, reasons: [] };

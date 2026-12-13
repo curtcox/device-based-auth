@@ -55,6 +55,11 @@
 <p>A source the verifier could not consult (a list it cannot fetch, a name that does not resolve) matches nothing: network rules never allow by failing.</p>
 </section>
 
+<section id="relays">
+<h2>Relays</h2>
+<p>A grant with <code>net.client.route</code> allows a request only when it came through relays you list: devices of your account that carry other devices' requests and sign a hop for each. Issue a relay's credential with a <code>dba:relay:forward</code> grant (its resources name the sites it may forward to) and <code>"relay": { "egress": ["198.51.100.0/24"] }</code>, the addresses it sends from. Run <code>dba relay --upstream https://hashbin.org</code> on it, or <code>dba relay</code> alone beside a VPN or CONNECT proxy for its <code>/.well-known/dba-hop</code> endpoint. Verifiers check each hop's signature, its relay's credential, and that every relay sent from inside its egress, so hops copied and replayed from elsewhere fail. <code>"of": "origin"</code> in <code>addresses</code> then checks where the request started instead of the last relay. Format and checks: <code>spec/relays.md</code>.</p>
+</section>
+
 <section id="lists">
 <h2>Named address lists</h2>
 <p>A named address list is a set of up to 10,000 IPv4 and IPv6 ranges that your account owns (at most 50 lists). devicebasedauth.org publishes each one as a signed <code>dba-addresses+jwt</code> at <code>https://status.devicebasedauth.org/v1/addresses/{id}</code> (<a href="https://github.com/curtcox/device-based-auth/blob/main/spec/credential.md">spec §7a</a>), so any verifier can enforce it offline. Changes are published within about a minute, and verifiers cache a copy for 60 seconds.</p>
