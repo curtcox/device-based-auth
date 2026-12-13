@@ -1,7 +1,7 @@
 /**
  * devicebasedauth.org browser SDK.
  *
- *   import { DBA } from 'https://devicebasedauth.org/sdk/v1.6.0/dba.js';
+ *   import { DBA } from 'https://devicebasedauth.org/sdk/v1.6.1/dba.js';
  *   const dba = new DBA();
  *   if (!await dba.ready()) await dba.enroll({ aud: ['example.com'], grants: [{ actions: ['example:read'] }] });
  *   const response = await dba.fetch('https://example.com/api/things');
@@ -16,9 +16,14 @@ import { generateKeyPair, exportPublicJwk, signJws } from '../verify/src/jose.js
 import { createProof, inspectCredential } from '../verify/src/credential.js';
 import { describeGrant, evaluateGrants } from '../verify/src/grants.js';
 
-export const VERSION = '1.6.0';
+export const VERSION = '1.6.1';
 const DB = 'devicebasedauth';
 const STORE = 'devices';
+
+function approvalSeconds(timeoutMs) {
+  if (!Number.isSafeInteger(timeoutMs) || timeoutMs < 1 || timeoutMs > 96 * 3600000) throw new DBAError('Approval timeout must be positive and at most 96 hours', 'invalid_timeout');
+  return Math.ceil(timeoutMs / 1000);
+}
 
 function openDb() {
   return new Promise((resolve, reject) => {
@@ -146,10 +151,12 @@ export class DBA {
    * click handler so it is not blocked) and resolves with the credential.
    * @param {object} request { aud: string[], grants: object[], device?: {name, kind}, lifetime_seconds? }
    * @param {object} [options] { popup: true, onApprovalUrl(url), timeoutMs, enrollmentToken }
+   *   timeoutMs sets both the server approval window and local wait (default 15 minutes, up to 96 hours).
    *   enrollmentToken: a dbae_… token the owner created (kiosks, fleets); the credential is issued
    *   at once without a popup, and aud/grants may be left out to take the token's.
    */
   async enroll(request, { popup = true, onApprovalUrl, timeoutMs = 15 * 60000, enrollmentToken } = {}) {
+    const approval_timeout_seconds = approvalSeconds(timeoutMs);
     const signed = await this.enrollmentRequest(request);
     if (enrollmentToken) {
       // Pre-approved by the owner (a kiosk or fleet): issued at once, no approval popup.
@@ -157,7 +164,7 @@ export class DBA {
       this.state.credential = issued.credential; await this.save();
       return issued.credential;
     }
-    const started = await this.api('/api/v1/enrollments', { method: 'POST', body: { request: signed } });
+    const started = await this.api('/api/v1/enrollments', { method: 'POST', body: { request: signed, approval_timeout_seconds } });
     const win = popup ? window.open(started.approval_url, 'devicebasedauth-approve', 'popup,width=520,height=760') : null;
     if (!win && onApprovalUrl) onApprovalUrl(started.approval_url);
     else if (!win && popup) throw new DBAError('The approval popup was blocked; call enroll() from a click handler or pass onApprovalUrl', 'popup_blocked', { approval_url: started.approval_url });
@@ -331,18 +338,19 @@ export class DBA {
    * `confirm`; 14 µ$ when one is issued), waiting while they decide. Resolves with
    * { confirmation, expires_at, by_timeout } and keeps the confirmation for headers(); rejects with
    * DBAError 'gate_denied' or 'confirmation_timeout'. Concurrent calls share one wait.
-   * @param {object} [options] { timeoutMs (default 5 minutes), onPending(gate_request) }
+   * @param {object} [options] { timeoutMs (default 15 minutes, up to 96 hours), onPending(gate_request) }
    */
-  confirm({ timeoutMs = 5 * 60000, onPending } = {}) {
+  confirm({ timeoutMs = 15 * 60000, onPending } = {}) {
     this.confirming ||= this.waitForConfirmation(timeoutMs, onPending).finally(() => { this.confirming = null; });
     return this.confirming;
   }
 
   async waitForConfirmation(timeoutMs, onPending) {
+    const approval_timeout_seconds = approvalSeconds(timeoutMs);
     const p = this.payload; if (!p) throw new DBAError('No credential to confirm', 'no_credential');
     const deadline = Date.now() + timeoutMs; let told = false;
     for (;;) {
-      const result = await this.api(`/api/v1/credentials/${p.cid}/confirm`, { method: 'POST', body: {}, auth: true, confirm: false });
+      const result = await this.api(`/api/v1/credentials/${p.cid}/confirm`, { method: 'POST', body: { approval_timeout_seconds }, auth: true, confirm: false });
       if (result.status === 'confirmed') {
         this.state = { ...this.state, confirmation: result.confirmation }; await this.save();
         return result;

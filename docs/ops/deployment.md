@@ -251,6 +251,8 @@ approval window, so an agent usage-window interruption does not discard the requ
 also saves its private pending state for `dba --profile NAME enroll --resume`, preserving its
 key and approval link; long enrollment receipts remain collectable for the requested window
 after the owner decides. Explicit automatic-allow deadlines retain the signed gate policy.
+Browser SDK 1.6.1 uses `timeoutMs` for both the server approval window and local enrollment or
+confirmation wait, defaulting to 15 minutes and accepting up to 96 hours.
 The confirmation's validity and tally's recent-sign-in requirement are separate controls.
 
 DBA's explicit account read refreshes its allowance from tally before opening the storage

@@ -6,7 +6,7 @@ This file, [status/decisions.md](status/decisions.md) (`D…`) and [status/backl
 - **Last audited:** 2026-12-03
 - **Production:** live at https://devicebasedauth.org since 2026-11-22; payments open since
   2026-11-25; pushes to `main` deploy ([deployment.md](docs/ops/deployment.md)).
-- **Built and tested:** the service, verifiers (JS, Python, Go), browser SDK 1.6.0, embeddable
+- **Built and tested:** the service, verifiers (JS, Python, Go), browser SDK 1.6.1, embeddable
   frame 1.2, CLI, MCP server, OIDC provider, gates, accounts without Clerk, attestation, joined
   accounts and most of the vendor integrations (behind flags).
 - **Left:** mostly owner work — legal review (L11), an independent security review (L12), npm
