@@ -12,7 +12,7 @@ the only source of truth for what is done, in progress and left. Agents: see "Wo
 - **Left:** mostly owner work — legal review (L11), an independent security review (L12), npm
   publishing (L14), live checks on real devices and vendor accounts
   ([live-checks.md](docs/ops/live-checks.md)), vendor registrations, and open decisions (D2, D8,
-  D10, D13, D17, D19). Code in progress: network constraints (B10), the vendor phases (B12–B17),
+  D10, D13, D17, D19). Code in progress: the vendor phases (B12–B17),
   P2PMFA circles (B19) and Fragment Kit Slice C (B20); B19 and frame 1.3–1.5 are merged locally, not deployed.
 
 Tasks keep the IDs the status files gave them: `L…` launch blockers, `S…` soon after launch,
@@ -241,12 +241,12 @@ and live in `src/utils/pricing.js`; derivations in [pricing.md](docs/business/pr
 - [/] Paid accounts without Clerk ^B9 needs:legal,decide who:curt
   ([done/clerk_free_accounts.md](done/clerk_free_accounts.md), [docs](frontend/docs/accounts.html)): pay to create; recover by codes, passkey, another device or a verified email after 72 h; Clerk sign-ins can be linked.
   **Left**: legal review of the wording, open questions O2–O6, live checks
-- [/] Network constraints ^B10 who:claude
+- [x] Network constraints ^B10 who:claude done:2026-12-13
   ([plan](todo/network_constraints.md) §13a, N1–N9).
-  **Built**: N1 `net` rule in the spec and three verifiers; N2 timed round trips; N3 named address lists; N4 DNS addresses in the verify library; N5 relays and signed hops (`dba relay`); N6 webhook address check online; online DNS; N7 server rules in the CLI and SDK; N8 net on dba:* grants, confirm.net and sign-in CIDRs; N9 `dba address-lists`, `dba net test`, SDK v1.7.0, the dashboard's Address lists page, builder `net`, playground inputs, the verify-net, rtt-echo and relay samples, playground routes and net vectors.
-  **Gaps**: server routes refused by every client; SDK bundle near its limit.
-  **Next**: N9 Python address-webhook sample; later, sign-in lists/DNS/latency and a dashboard rule
+  **Built**: N1 `net` rule in the spec and three verifiers; N2 timed round trips; N3 named address lists; N4 DNS addresses in the verify library; N5 relays and signed hops (`dba relay`); N6 webhook address check online; online DNS; N7 server rules in the CLI and SDK; N8 net on dba:* grants, confirm.net and sign-in CIDRs; N9 `dba address-lists`, `dba net test`, SDK v1.7.0, the dashboard's Address lists page, builder `net`, playground inputs, the verify-net, rtt-echo, relay and Python address-webhook samples, playground routes and net vectors.
+  What is left is ^net-followups.
   Verifier IP source safe off Workers (trustProxyHeaders) and N6 done 2026-12-13; address_check price proposed (D17)
+  N1–N9 built and tested (vitest, Playwright, CI samples, net vectors); follow-ups in ^net-followups
 - [/] Tally launch and joined accounts ^B11
   Joined accounts ([plan](todo/joined_accounts.md) §16); J1–J3, J5, J6, J8, J9 built on all four sites and verified on the real four-Worker stack.
   Full row: [todo/joined_accounts_status.md](todo/joined_accounts_status.md).
@@ -309,6 +309,8 @@ and live in `src/utils/pricing.js`; derivations in [pricing.md](docs/business/pr
   frame 1.4 durable gate requests, B19 and frame 1.3 shipped, `webhook` gates for long waits bound to the request, manifests naming notjustme.us (FK4), the app origin as a credential claim (FK5) ([plan](todo/fragment_kit_slice_c.md)); requested 2026-12-06; FK5 and FK1 (frame 1.4) built; FK2: B19 merged and frame 1.5 (1.3 + 1.4) released locally; none deployed.
   FK3 sized, FK4 blocked on joined spend reporting for notjustme.us
 - [ ] Remove the retired checkout route (src/api/retired-routes.js) once its 410 window ends 2027-12-09 ^checkout-retire
+- [ ] Network constraints follow-ups ^net-followups who:claude
+  ([plan](todo/network_constraints.md) §13a "Left"): sign-in lists, DNS and latency (latency needs a design) and a dashboard sign-in rule; server routes (response hops); audience lists; RTT, DoH and lists in Python and Go; room in the SDK bundle.
 
 
 ## Ecosystem principles

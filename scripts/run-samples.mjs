@@ -23,6 +23,7 @@ import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { enrollDevice, signedRequest } from '../docs/samples/device.mjs';
 import { startSampleVendors } from './sample-vendors.mjs';
+import { addressSamples } from './samples-address.mjs';
 
 const ROOT = fileURLToPath(new URL('..', import.meta.url));
 const PORT = Number(process.env.DBA_SAMPLES_PORT || 8788);
@@ -90,7 +91,11 @@ const SAMPLES = [
   },
   { name: 'worker-middleware.mjs', run: workerMiddleware },
   { name: 'gate-webhook.mjs', run: gateWebhook },
-  { name: 'address-webhook.mjs', run: addressWebhook },
+  { name: 'address-webhook.mjs', run: () => addressSamples(harness).node() },
+  {
+    name: 'address_webhook.py', run: () => addressSamples(harness).python(),
+    needs: () => has('python3', ['-c', 'import cryptography, requests']) || 'python3 with cryptography and requests'
+  },
   {
     name: 'gate_webhook.py', run: gateWebhookPython,
     needs: () => has('python3', ['-c', 'import cryptography, requests']) || 'python3 with cryptography and requests',
@@ -160,6 +165,8 @@ async function api(method, path, body, as = OWNER) {
 
 /** What the account owner does on the approval page. */
 const approve = request => api('POST', '/api/v1/enrollments/approve', { request });
+/** What sample checks kept in other modules need from this harness. */
+const harness = { ORIGIN, ROOT, api: (...args) => api(...args), approve };
 
 /** A throwaway EK CA for the TPM sample's swtpm; returns its certificate (DER, base64) or null. */
 async function makeTpmCa(dir) {
@@ -338,34 +345,6 @@ async function checkGateService(service, label) {
  * online decision allows the range without asking, allows what the service allows (once, then
  * from the cache), refuses what it refuses, and refuses when the service is gone.
  */
-async function addressWebhook() {
-  const { startAddressService } = await import('../docs/samples/address-webhook.mjs');
-  const service = await startAddressService({ origin: ORIGIN, allow: check => check.addr.startsWith('203.0.113.') });
-  const lines = []; let ok = true;
-  const check = (label, pass, detail) => { ok &&= pass; lines.push(`${pass ? 'ok  ' : 'FAIL'} ${label}: ${detail}`); };
-  try {
-    const gate = await api('POST', '/api/v1/gates', { kind: 'webhook', purpose: 'address', label: 'Sample address service', url: service.url, public_jwk: service.publicJwk });
-    const device = await enrollDevice({ origin: ORIGIN, aud: ['hashbin.org'], grants: [{ actions: ['hashbin:content:write'], net: { client: { addresses: { cidrs: ['198.51.100.0/24'], webhook: gate.id } } } }], name: 'address sample', onApprovalUrl: url => approve(new URL(url).hash.slice(1)) });
-    await api('POST', '/api/v1/dev/deposit', { amount_microdollars: 1_000_000 }, 'operator');
-    const key = await api('POST', '/api/v1/keys', { name: 'address sample verifier', scopes: ['authorize'] }, 'operator');
-    const ask = async ip => {
-      const request = await signedRequest(device, 'POST', 'https://hashbin.org/api/content');
-      const response = await fetch(`${ORIGIN}/api/v1/authorize`, { method: 'POST', headers: { Authorization: `ApiKey ${key.secret}`, 'Content-Type': 'application/json' }, body: JSON.stringify({ credential: device.credential, proof: request.headers.get('DPoP'), request: { method: 'POST', url: request.url }, audience: 'hashbin.org', action: 'hashbin:content:write', context: { network: { ip } } }) });
-      return response.json();
-    };
-    const inline = await ask('198.51.100.7');
-    check('allows the inline range without asking', inline.allow === true && service.seen.length === 0, JSON.stringify({ allow: inline.allow, asked: service.seen.length }));
-    const allowed = await ask('203.0.113.9'); const again = await ask('203.0.113.9');
-    check('allows what the service allows, then from the cache', allowed.allow === true && again.allow === true && service.seen.length === 1, JSON.stringify({ allow: [allowed.allow, again.allow], asked: service.seen.length }));
-    const refused = await ask('192.0.2.1');
-    check('refuses what the service refuses', refused.allow === false, refused.code);
-    service.close();
-    const gone = await ask('203.0.113.10');
-    check('refuses when the service cannot be reached', gone.allow === false, gone.code);
-  } finally { service.close(); }
-  return { code: ok ? 0 : 1, output: `${lines.join('\n')}\n` };
-}
-
 async function main() {
   try { await fetch(`${ORIGIN}/health`); console.error(`Something is already listening on ${ORIGIN}; stop it or set DBA_SAMPLES_PORT.`); return 1; } catch { /* free */ }
   const persistDir = await mkdtemp(join(tmpdir(), 'dba-samples-'));

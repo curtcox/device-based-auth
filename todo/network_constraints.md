@@ -1,6 +1,6 @@
 # Network constraints: address, route and latency
 
-Status: STATUS **B10** (in progress: N1–N4 done, §13a), **D16** (owner's choices),
+Status: STATUS **B10** (N1–N9 done, 2026-12-13), **net-followups** (what is left, §13a), **D16** (owner's choices),
 **D17** (prices, proposed; implemented for address lists). Design summary in the master plan
 §3.6. This file is written to be picked up cold.
 
@@ -453,12 +453,12 @@ task updated in TASKS.md.
 | N5 ✅ | Relays: `dba:relay:forward`, egress at enrollment, `dba-hop+jwt`, inline and tunnel modes, `dba relay`, route verification | e2e through a local inline relay and a CONNECT relay; direct send with replayed hops denied by the egress check |
 | N6 ✅ | Webhook address check on `/authorize` (gate registry `purpose: "address"`, cache) | CI sample service allows and denies; unreachable and unpaid deny (`docs/samples/address-webhook.mjs`, `src/address-check.test.js`) |
 | N7 ✅ | Server direction: audience `server_keys`, `rttEcho`, SDK/CLI `net.server` (addresses, route, latency) | CLI refuses a server outside its ranges; browser SDK times a signed echo and refuses unenforceable grants |
-| N8 ⬜ | Sign-in and confirmation `net` settings; ID token `dba_net`; the account object's RTT nonce standing in for its D15 epoch nonce (§7.1.1); address lists, DNS and latency for `dba:*` grants on DBA's own API | Playwright: sign-in refused from an address outside the account's setting |
-| N9 ⬜ | Tools and docs (§12) not already done per phase; SDK release | Every docs sample runs in CI |
+| N8 ✅ | Sign-in and confirmation `net` settings; ID token `dba_net`; the account object's RTT nonce standing in for its D15 epoch nonce (§7.1.1); address lists, DNS and latency for `dba:*` grants on DBA's own API | Playwright: sign-in refused from an address outside the account's setting |
+| N9 ✅ | Tools and docs (§12) not already done per phase; SDK release | Every docs sample runs in CI |
 
 ## 13a. Where things stand
 
-**Built (N1–N7).**
+**Built (N1–N9).**
 
 - N1: `net` in spec/evaluation.md §3.10 with its vectors; the evaluator in JS
   (`packages/verify/src/net.js`: `validateNet`, `checkNetClient`, `describeNet`; addresses in
@@ -507,7 +507,8 @@ task updated in TASKS.md.
   `/authorize` asks at most two, only for grants that fail on the address alone
   (`src/services/address-check.js`), from the Worker with a 3 s limit; the account's object
   charges `address_check` (12 µ$, proposed) and caches answers per gate (≤ 256 addresses,
-  ≤ 300 s; `account/address-check.js`). Sample: `docs/samples/address-webhook.mjs`.
+  ≤ 300 s; `account/address-check.js`). Samples: `docs/samples/address-webhook.mjs`,
+  `docs/samples/address_webhook.py`.
 
 **Gaps in what is built** (none blocks N5; each fails closed):
 
@@ -517,28 +518,16 @@ task updated in TASKS.md.
 - The SDK bundle is 63.4 of its 64 KB: the next SDK feature needs room first.
 - Address webhooks (N6) are asked online only; offline such grants answer `online_required`.
 - Lists of other accounts and audience lists (§4 `kind: "audience"`) are refused at issuance.
-- No dashboard editor for lists, and no list of the credentials naming a list before it is deleted.
 
-**Next: N9 last piece**: the address webhook service in Python (`docs/samples/address_webhook.py`, like `gate_webhook.py`). Then N9 is done. Built since: `docs/samples/rtt-echo.mjs` (a server adding `rttEcho`), `docs/samples/relay.mjs` (a relay in front of a service), playground route inputs. Earlier pickup notes for N5: Picking up N5 cold:
+**Left (task `^net-followups`).** N1–N9 are done. Not built, each failing closed today:
 
-1. Spec first (spec/credential.md): the relay grant `dba:relay:forward` (add it to `DBA_SCOPES`
-   in `src/services/first-party.js`, which also makes it an API-key scope; decide whether the
-   relay names audiences as resources), `device.relay.egress` (CIDRs, ≤ 16), the `dba-hop+jwt`
-   format and the `DBA-Route` / `DBA-Route-Credentials` headers (§6), plus signature vectors.
-   The evaluator side already exists: it reads `context.route` / `context.route_error` (§8).
-2. Issuance: accept `device.relay.egress` from the owner at enrollment approval (`cleanDevice`
-   in `src/services/credentials.js` keeps only name, kind and key protection) and on
-   `POST /api/v1/credentials`; refuse it without `dba:relay:forward`; same-account relays only
-   (§14).
-3. Verify library: a route verifier (§6.3) that parses the headers, verifies each relay
-   credential through the same JWKS/status path as the device's, checks hop signatures, `iat`,
-   `ath` against the device proof, `n` order and the egress chain against the peer address, and
-   hands the evaluator `{ relays, origin, attested }` or a `route_error`. Python and Go take the
-   result as context, as for lists.
-4. `/authorize`: let the relying party pass the hops (its request headers) so DBA can run the
-   same route verifier online.
-5. CLI `dba relay`: an inline HTTP relay that appends its hop, and the tunnel hop endpoint
-   (`GET /.well-known/dba-hop?ath=…`, §6.2). Exit criteria in §13.
+1. Sign-in rules beyond CIDRs: named lists and DNS names (the account object would resolve them
+   as `/authorize` does), latency (a browser session has no DPoP key to time: needs a design),
+   and a rule for the dashboard's own sign-in.
+2. Server routes (§6.4): response hops, so a device can check `net.server.route`.
+3. Audience lists (§4 `kind: "audience"`) and lists of other accounts (§14).
+4. Python and Go: RTT nonces, DoH and list fetching (they evaluate `net` from context today).
+5. Room in the SDK bundle (63.4 of 64 KB) before its next feature.
 
 ## 14. Open questions for later
 

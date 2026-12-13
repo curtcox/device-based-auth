@@ -143,3 +143,24 @@ test('one consent connects the other sites too; the next site returns without a 
   await page.goto(`/oauth/authorize?${ask('https://subetha.us/mcp')}`);
   await expect(page.getByRole('button', { name: /^Allow / })).toBeVisible();
 });
+
+test('sign-in is refused from an address outside the account\'s network rule, and allowed inside it (task B10 N8)', async ({ page }) => {
+  const owner = uniqueName('signin-net');
+  await page.route('https://cronly.org/**', route => route.fulfill({ status: 200, contentType: 'text/plain', body: 'back at cronly' }));
+  const rule = cidrs => page.request.put('/api/v1/settings/sign-in-gates', { headers: { Authorization: `LocalDev ${owner}` }, data: { net: { default: { client: { addresses: { cidrs } } } } } });
+  expect((await rule(['203.0.113.0/24'])).ok()).toBe(true);
+  await page.goto(`/oauth/authorize?${query}`);
+  await page.getByLabel('Local account name').fill(owner);
+  await page.getByRole('button', { name: 'Use local account' }).click();
+  await page.getByRole('button', { name: 'Sign in to cronly.org' }).click();
+  await page.waitForURL(url => url.hostname === 'cronly.org');
+  expect(new URL(page.url()).searchParams.get('error')).toBe('access_denied');
+  // Every address (the local server's client address varies by machine); widening the rule
+  // applies at once when no sign-in gates are set.
+  const widened = await rule(['0.0.0.0/0', '::/0']);
+  expect(widened.ok(), await widened.text()).toBe(true);
+  await page.goto(`/authorize.html?${query}`);
+  await page.getByRole('button', { name: 'Sign in to cronly.org' }).click();
+  await page.waitForURL(url => url.hostname === 'cronly.org');
+  expect(new URL(page.url()).searchParams.get('code')).toMatch(/^dbac_/);
+});
