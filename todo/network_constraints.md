@@ -521,9 +521,10 @@ task updated in TASKS.md.
 
 **Left (task `^net-followups`).** N1–N9 are done. Not built, each failing closed today:
 
-1. Sign-in rules beyond CIDRs: named lists and DNS names (the account object would resolve them
-   as `/authorize` does), latency (a browser session has no DPoP key to time: needs a design),
-   and a rule for the dashboard's own sign-in.
+1. Sign-in rules: latency (a browser session has no DPoP key to time: needs a design), and a
+   rule for the dashboard's own sign-in. (Lists and DNS names are built: the account object
+   reads its own lists and resolves names before each sign-in; a list a sign-in rule names
+   refuses changes, 409 `address_list_in_sign_in_rule`.)
 2. Server routes (§6.4): response hops, so a device can check `net.server.route`.
 3. Audience lists (§4 `kind: "audience"`) and lists of other accounts (§14).
 4. Python and Go: RTT nonces, DoH and list fetching (they evaluate `net` from context today).

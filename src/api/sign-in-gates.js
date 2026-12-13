@@ -4,6 +4,7 @@ import { requireRecentSignIn } from '../auth/reverify.js';
 import { validateGrant, grantGates } from '../../packages/verify/src/grants.js';
 import { AUDIENCE_NAME } from '../durable-objects/registry-do.js';
 import { validateNet } from '../../packages/verify/src/net.js';
+import { addressListUri } from '../services/address-lists.js';
 
 /**
  * Gate entries for sign-in (done/additional_gates.md §3.3): the same shape as require.gates.
@@ -18,17 +19,22 @@ export function cleanSignInEntries(entries, path) {
 }
 
 /**
- * A sign-in network rule (B10 N8, todo/network_constraints.md §9): `{ client: { addresses:
- * { cidrs } } }`, checked against the address the sign-in comes from. Only literal CIDRs: the
- * account's object checks it inside the sign-in it already decides, without lookups.
+ * A sign-in network rule (B10 N8, net-followups; todo/network_constraints.md §9):
+ * `{ client: { addresses: { cidrs?, lists?, dns? } } }`, checked against the address the sign-in
+ * comes from. Lists are the account's own (named by their canonical URI) and are read by the
+ * account's object; DNS names are resolved at each sign-in. Webhooks, relays and latency are not
+ * checked at sign-in (a browser session has no DPoP key to time).
  */
-export function cleanSignInNet(net, path) {
+export function cleanSignInNet(net, path, env) {
   if (net === null) return null;
   const problems = validateNet(net, path);
   assert(!problems.length, 'invalid_net', problems.join('; '));
   const keys = o => Object.keys(o || {});
-  assert(keys(net).join() === 'client' && keys(net.client).join() === 'addresses' && keys(net.client.addresses).join() === 'cidrs', 'invalid_net', `${path}: a sign-in network rule is { client: { addresses: { cidrs } } } (lists, DNS names, webhooks, relays and latency are not checked at sign-in yet)`);
-  return { client: { addresses: { cidrs: [...net.client.addresses.cidrs] } } };
+  const sources = keys(net.client?.addresses);
+  assert(keys(net).join() === 'client' && keys(net.client).join() === 'addresses' && sources.length && sources.every(k => ['cidrs', 'lists', 'dns'].includes(k)), 'invalid_net', `${path}: a sign-in network rule is { client: { addresses: { cidrs, lists, dns } } } (webhooks, relays and latency are not checked at sign-in)`);
+  const { cidrs, lists, dns } = net.client.addresses;
+  for (const l of lists || []) assert(l.uri === addressListUri(env, l.id), 'invalid_net', `${path}: address list ${l.id} must be named with its URI ${addressListUri(env, l.id)}`);
+  return { client: { addresses: { ...(cidrs ? { cidrs: [...cidrs] } : {}), ...(lists ? { lists: lists.map(l => ({ id: l.id, uri: l.uri })) } : {}), ...(dns ? { dns: { names: [...dns.names], ...(dns.dnssec ? { dnssec: true } : {}) } } : {}) } } };
 }
 
 /**
@@ -59,10 +65,10 @@ export async function signInGates(route, request, env, auth) {
     assert(n && typeof n === 'object' && !Array.isArray(n) && Object.keys(n).every(k => ['default', 'audiences'].includes(k)), 'invalid_net', 'net is { default, audiences: { <site>: rule } }');
     const audiences = n.audiences ?? {};
     assert(audiences && typeof audiences === 'object' && !Array.isArray(audiences) && Object.keys(audiences).length <= 50, 'invalid_net', 'net.audiences maps up to 50 site names to network rules');
-    settings.net = { default: cleanSignInNet(n.default ?? null, 'net.default'), audiences: {} };
+    settings.net = { default: cleanSignInNet(n.default ?? null, 'net.default', env), audiences: {} };
     for (const [name, rule] of Object.entries(audiences)) {
       assert(AUDIENCE_NAME.test(name), 'invalid_net', `net.audiences: ${name.slice(0, 80)} is not a site name`);
-      settings.net.audiences[name] = cleanSignInNet(rule, `net.audiences["${name}"]`);
+      settings.net.audiences[name] = cleanSignInNet(rule, `net.audiences["${name}"]`, env);
     }
   }
   const result = await rpc(env.ACCOUNTS, auth.account, 'put-sign-in-gates', { settings, account: auth.account });

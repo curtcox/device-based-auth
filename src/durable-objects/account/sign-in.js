@@ -2,6 +2,8 @@ import { assert } from '../../utils/errors.js';
 import { randomId } from '../../utils/ids.js';
 import { b64u } from '../../../packages/verify/src/jose.js';
 import { ipInCidr } from '../../../packages/verify/src/ip.js';
+import { checkNetClient } from '../../../packages/verify/src/net.js';
+import { onlineResolver } from '../../services/online-dns.js';
 import { price } from '../../utils/pricing.js';
 import { charge } from '../ledger.js';
 import { isLedgerOnly } from '../../services/first-party.js';
@@ -53,6 +55,10 @@ export class AccountSignIn {
         if (req.outcome !== 'allow') return { status: 'pending', gate_request: { ...visibleRequest(req, now), retry_after: RETRY_AFTER_S, ...(hasFactorGates(req) ? { approve_url: await approvalLink(this.env, account, req) } : {}) } };
         await tx.delete(requestKey(req.id));
       }
+      // A rule may name only the account's own live address lists.
+      for (const rule of [merged.net?.default, ...Object.values(merged.net?.audiences || {})]) {
+        for (const l of rule?.client.addresses.lists || []) { const meta = await tx.get(`adl:${l.id}`); assert(meta && !meta.deleted_at, 'unknown_address_list', `Address list ${l.id} is not one of this account's lists`, 400); }
+      }
       const lists = [merged.default, merged.dashboard, ...Object.values(merged.audiences)].filter(Boolean);
       const gates = await loadGates(tx, lists.flatMap(entries => entries.flatMap(e => e.any)));
       for (const id of new Set(lists.flatMap(entries => entries.flatMap(e => e.any)))) assert(gates.get(id) && (gates.get(id).state ?? 'active') === 'active', 'unknown_gate', `Gate ${id} does not exist or is not set up yet`, 400);
@@ -83,16 +89,31 @@ export class AccountSignIn {
    * claims to put in the ID token. One account request either way, as before gates.
    * Returns { status: 'stored' | 'pending' | 'denied', … }.
    */
+  /** Does the sign-in's address pass the rule: its CIDRs, the account's own lists, or the resolved names? */
+  async signInAddressAllowed(tx, net, addr, dns) {
+    if (typeof addr !== 'string') return false;
+    const a = net.client.addresses;
+    if ((a.cidrs || []).some(c => ipInCidr(addr, c))) return true;
+    const lists = {};
+    for (const l of a.lists || []) { const meta = await tx.get(`adl:${l.id}`); if (meta && !meta.deleted_at) lists[l.id] = { cidrs: await this.loadCidrs(tx, meta) }; }
+    const reasons = [];
+    checkNetClient({ addresses: a }, { location: { network: { ip: addr } }, address_lists: lists, dns, online: false }, reasons, {});
+    return reasons.length === 0;
+  }
+
   async op_sign_in({ account, client_id, policy = null, acr_values = '', requester, device_id = null, device_name = null, code, addr = null }, now) {
     let asked = null; const byTimeout = [];
     const wanted = acr_values.split(' ').filter(Boolean);
+    // DNS names in the network rule are resolved before the transaction (a fetch cannot wait inside it).
+    const names = signInNet((await this.storage.get('signin_gates')) || {}, client_id)?.client.addresses.dns?.names ?? [];
+    const dns = names.length && typeof addr === 'string' ? await onlineResolver(this.env).resolveAll(names) : {};
     const result = await this.tx(async tx => {
       asked = null; byTimeout.length = 0;
       const settings = (await tx.get('signin_gates')) || {};
       const entries = settings.audiences?.[client_id] ?? settings.default ?? null;
       // The account's sign-in network rule (B10 N8): checked before any gate is asked.
       const net = signInNet(settings, client_id);
-      if (net && !(typeof addr === 'string' && net.client.addresses.cidrs.some(c => ipInCidr(addr, c)))) return { status: 'denied', code: 'net_not_allowed', message: `Your devicebasedauth.org account allows signing in to ${client_id} only from the networks you listed` };
+      if (net && !await this.signInAddressAllowed(tx, net, addr, dns)) return { status: 'denied', code: 'net_not_allowed', message: `Your devicebasedauth.org account allows signing in to ${client_id} only from the networks you listed` };
       const store = async claims => {
         await tx.put(`code:${code.id}`, { ...code, ...claims, ...(net ? { dba_net: { addr_ok: true } } : {}), amr: [...new Set([...code.amr, ...(claims.amr || [])])], created_at: now });
         const alarm = await tx.getAlarm();
@@ -318,8 +339,9 @@ function signInNet(settings, client_id) {
 
 /**
  * Removing or changing a sign-in network rule loosens it unless the new one allows no more
- * addresses (each new CIDR inside an old one). Such a change waits for the gates that guard that
- * sign-in (the site's own list, else the default), like loosening the gates themselves.
+ * addresses: each new CIDR inside an old one, no list or host name the old one did not name, and
+ * DNSSEC still required if it was. Such a change waits for the gates that guard that sign-in (the
+ * site's own list, else the default), like loosening the gates themselves.
  */
 function netLoosening(current, merged) {
   const out = [];
@@ -328,11 +350,24 @@ function netLoosening(current, merged) {
     const before = site === null ? current.net?.default ?? null : signInNet(current, site);
     if (!before) continue;
     const after = site === null ? merged.net?.default ?? null : signInNet(merged, site);
-    const inside = c => before.client.addresses.cidrs.some(o => cidrInside(c, o));
-    if (after && after.client.addresses.cidrs.every(inside)) continue;
+    if (after && narrower(after.client.addresses, before.client.addresses)) continue;
     out.push(...((site === null ? current.default : current.audiences?.[site] ?? current.default) || []));
   }
   return out;
+}
+
+/** Does address source `a` allow no address that `b` does not? */
+function narrower(a, b) {
+  const inside = c => (b.cidrs || []).some(o => cidrInside(c, o));
+  const listIds = new Set((b.lists || []).map(l => l.id));
+  const names = new Set(b.dns?.names || []);
+  return (a.cidrs || []).every(inside) && (a.lists || []).every(l => listIds.has(l.id))
+    && (a.dns?.names || []).every(n => names.has(n)) && (!a.dns || !b.dns?.dnssec || a.dns.dnssec === true);
+}
+
+/** The ids of the address lists any sign-in network rule names (they may not be changed while named). */
+export function signInListIds(settings) {
+  return new Set([settings?.net?.default, ...Object.values(settings?.net?.audiences || {})].flatMap(rule => (rule?.client.addresses.lists || []).map(l => l.id)));
 }
 
 function cidrInside(inner, outer) {

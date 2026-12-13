@@ -76,6 +76,35 @@ describe('sign-in gates (G6)', () => {
     expect((await put({ net: { audiences: {} } })).status).toBe(200);
   });
 
+  it('sign-in rules may name the account\'s own address lists and DNS names (net-followups)', async () => {
+    env.DNS_FETCH = async url => {
+      const u = new URL(url);
+      const answer = u.searchParams.get('name') === 'vpn.example.com' && u.searchParams.get('type') === 'A' ? [{ type: 1, data: '192.0.2.44', TTL: 60 }] : [];
+      return Response.json({ Status: 0, AD: false, Answer: answer });
+    };
+    const put = body => call(env, 'PUT', '/api/v1/settings/sign-in-gates', { auth: 'alice', body });
+    const list = (await call(env, 'POST', '/api/v1/address-lists', { auth: 'alice', body: { name: 'Office', cidrs: ['198.51.100.0/24'] } })).body;
+    const bobs = (await call(env, 'POST', '/api/v1/address-lists', { auth: 'operator', body: { name: 'Not hers', cidrs: ['10.0.0.0/8'] } })).body;
+    const rule = addresses => ({ net: { default: { client: { addresses } } } });
+    expect((await put(rule({ lists: [{ id: bobs.id, uri: bobs.uri }] }))).body.code).toBe('unknown_address_list');
+    expect((await put(rule({ lists: [{ id: list.id, uri: 'https://evil.example/list' }] }))).body.code).toBe('invalid_net');
+    expect((await put(rule({ webhook: 'gate_ABCDEFGHJK' }))).body.code).toBe('invalid_net');
+    expect((await put(rule({ lists: [{ id: list.id, uri: list.uri }], dns: { names: ['vpn.example.com'] } }))).status).toBe(200);
+    expect((await signIn({}, 'alice', '198.51.100.7')).id_token).toMatchObject({ dba_net: { addr_ok: true } });
+    expect((await signIn({}, 'alice', '192.0.2.44')).id_token).toMatchObject({ dba_net: { addr_ok: true } });
+    expect((await signIn({}, 'alice', '203.0.113.7')).denied).toBe('net_not_allowed');
+    // A list a sign-in rule names cannot be widened behind the rule's back.
+    const replaced = await call(env, 'PUT', `/api/v1/address-lists/${list.id}`, { auth: 'alice', body: { cidrs: ['0.0.0.0/0'] } });
+    expect(replaced.status).toBe(409);
+    expect(replaced.body.code).toBe('address_list_in_sign_in_rule');
+    // With a gate guarding sign-ins, dropping a source tightens (at once); naming a new one waits.
+    const { gate } = await phoneGate();
+    expect((await put({ default: [{ any: [gate], timeout_s: 120 }] })).status).toBe(200);
+    expect((await put(rule({ lists: [{ id: list.id, uri: list.uri }] }))).status).toBe(200);
+    expect((await put(rule({ lists: [{ id: list.id, uri: list.uri }], dns: { names: ['vpn.example.com'] } }))).status).toBe(202);
+    expect((await put(rule({ cidrs: ['198.51.100.0/25'] }))).status).toBe(202);
+  });
+
   it('returns access_denied when the gate refuses, and honours acr_values against a timeout', async () => {
     const { gate, as } = await phoneGate();
     await call(env, 'PUT', '/api/v1/settings/sign-in-gates', { auth: 'alice', body: { default: [{ any: [gate], timeout_s: 30, on_timeout: 'allow' }] } });

@@ -277,12 +277,13 @@
   ]
  },
  "errors_with_hints": {
-  "total": 385,
+  "total": 386,
   "covered": 11,
   "missing": [
    "dba:error/access_tokens_refused",
    "dba:error/account_id_too_long",
    "dba:error/account_mismatch",
+   "dba:error/address_list_in_sign_in_rule",
    "dba:error/agent_not_allowed",
    "dba:error/already_answered",
    "dba:error/already_decided",

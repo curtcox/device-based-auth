@@ -102,7 +102,10 @@ const COUNTED = {
   token: withNonceChallenge({ workerRequests: 1, doRequests: 4, rowWrites: 3, cpuMs: 5, storageKBMonths: 0, r2ClassA: 0 }),
   // Consent (session check with the rate limit, registry, code put, code alarm) + token (take
   // code, registry, charge). Rows: code put, code taken, code deleted, balance, daily aggregate.
-  login: withNonceChallenge({ workerRequests: 2, doRequests: 7, rowWrites: 6, cpuMs: 10, storageKBMonths: 0, r2ClassA: 0 }),
+  // A sign-in network rule (B10) may name up to 8 address lists, read from the account's rows
+  // (meta and up to 10 chunks each) and matched (up to 80,000 ranges, ~20 ms); its DNS names are
+  // DoH subrequests (not billed).
+  login: withNonceChallenge({ workerRequests: 2, doRequests: 7, rowWrites: 6, rowReads: 90, cpuMs: 30, storageKBMonths: 0, r2ClassA: 0 }),
   // One gate contacted by a gate request (task B7, D13), billed to the account whose gates they
   // are. Creating it rides on the decision that asks (no extra request), but adds the charge
   // (balance row and the day's aggregate row) and the request row. Its answer is a request of its

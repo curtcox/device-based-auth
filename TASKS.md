@@ -310,7 +310,7 @@ and live in `src/utils/pricing.js`; derivations in [pricing.md](docs/business/pr
   FK3 sized, FK4 blocked on joined spend reporting for notjustme.us
 - [ ] Remove the retired checkout route (src/api/retired-routes.js) once its 410 window ends 2027-12-09 ^checkout-retire
 - [ ] Network constraints follow-ups ^net-followups who:claude
-  ([plan](todo/network_constraints.md) §13a "Left"): sign-in lists, DNS and latency (latency needs a design) and a dashboard sign-in rule; server routes (response hops); audience lists; RTT, DoH and lists in Python and Go; room in the SDK bundle.
+  ([plan](todo/network_constraints.md) §13a "Left"): sign-in latency (needs a design) and a dashboard sign-in rule (sign-in lists and DNS done 2026-12-13); server routes (response hops); audience lists; RTT, DoH and lists in Python and Go; room in the SDK bundle.
 
 
 ## Ecosystem principles

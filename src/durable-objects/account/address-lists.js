@@ -4,6 +4,7 @@ import { charge } from '../ledger.js';
 import { price } from '../../utils/pricing.js';
 import { RECORD_RETENTION_MS } from './shared.js';
 import { credentialState } from './credentials.js';
+import { signInListIds } from './sign-in.js';
 import { ADDRESS_LIST_LIMITS, PUBLISH_INTERVAL_MS, REPUBLISH_AFTER_MS, ADDRESS_LIST_LIFETIME_S, addressListUri, addressListKey, addressListUnits, extensionDays, publishAddressList } from '../../services/address-lists.js';
 
 const metaKey = id => `adl:${id}`;
@@ -117,6 +118,9 @@ export class AccountAddressLists {
   async op_replace_address_list({ id, input }, now) {
     const cost = await this.tx(async tx => {
       const meta = await this.liveList(tx, id);
+      // Widening a list a sign-in rule names would loosen that rule without its sign-in gates:
+      // take it out of the rule first (that tightens), change it, then name it again (which waits).
+      assert(!signInListIds(await tx.get('signin_gates')).has(id), 'address_list_in_sign_in_rule', 'A sign-in network rule names this list: remove it from the rule before changing it, then name it again', 409);
       const priced = addressListPrice(input.cidrs.length, meta.paid_until, now);
       await charge(tx, { kind: 'address_list', amount: priced.amount, detail: { list: id, units: priced.units, days: priced.days } }, now);
       const before = meta.count;
