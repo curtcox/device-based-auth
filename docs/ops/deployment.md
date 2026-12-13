@@ -33,7 +33,7 @@ GitHub name → Worker name (S = secret, V = variable; **required** ones are che
 | S `DBA_GATE_SEALING_KEYS` | `GATE_SEALING_KEYS` | §2 |
 | S `DBA_WORKLOAD_KEYS` | `WORKLOAD_KEYS` (the workload issuer, B17) | §2 |
 | V `DBA_PROVIDER_FLAGS` | `PROVIDER_FLAGS` (JSON `{flag: true}`; GET /api/v1/providers lists flags) | §2 |
-| S `DBA_CLERK_SECRET_KEY`, `DBA_CLERK_PUBLISHABLE_KEY`, `DBA_CLERK_WEBHOOK_SECRET` (**required**) | `CLERK_SECRET_KEY`, `CLERK_PUBLISHABLE_KEY`, `CLERK_WEBHOOK_SECRET` | §3 |
+| S `DBA_CLERK_SECRET_KEY`, `DBA_CLERK_PUBLISHABLE_KEY`, `DBA_CLERK_WEBHOOK_SECRET` (all or none) | `CLERK_SECRET_KEY`, `CLERK_PUBLISHABLE_KEY`, `CLERK_WEBHOOK_SECRET` | §3 |
 | V `DBA_OPERATOR_ACCOUNT` (**required**) | `OPERATOR_ACCOUNT` | §3 |
 | V `DBA_EMAIL_PROVIDER`, `DBA_SES_REGION`, `DBA_EMAIL_FROM`; S `DBA_SES_ACCESS_KEY_ID`, `DBA_SES_SECRET_ACCESS_KEY` (all or none) | `EMAIL_PROVIDER`, `SES_REGION`, `EMAIL_FROM`, `SES_ACCESS_KEY_ID`, `SES_SECRET_ACCESS_KEY` | §3a |
 | S `DBA_TALLY_KEY` | `TALLY_KEY` (tally's service key for `dba`, `tly_dba_…`; without it paid work answers 503) | §4 |
@@ -117,16 +117,19 @@ the routes they price are on; `{"d37_prices":false}` takes all of them off at on
 off (on since the `group_invite` price was approved). The current state of every flag is public
 at `GET /api/v1/providers`.
 
-## 3. Clerk
+## 3. Clerk (optional) and the operator account
 
-Create a separate Clerk application for devicebasedauth.org (Google and GitHub sign-in, like
+Clerk is an optional sign-in provider (`src/providers/sign-in/`). Without it the dashboard signs in
+with devices only and accounts are made by paying with a device; `/webhooks/clerk` answers 404 and
+linking a Clerk sign-in answers 503 `clerk_unavailable`. To offer it, create a separate Clerk application for devicebasedauth.org (Google and GitHub sign-in, like
 hashbin, with email addresses still collected) and its production instance for the domain: add
 the DNS records Clerk lists as CNAMEs with the Cloudflare proxy **off**, and give Google and
 GitHub production OAuth credentials of your own. Secrets: `DBA_CLERK_SECRET_KEY`,
 `DBA_CLERK_PUBLISHABLE_KEY`; add a webhook to `https://devicebasedauth.org/webhooks/clerk` for
 `user.created`/`user.updated`/`user.deleted` and store its signing secret as
-`DBA_CLERK_WEBHOOK_SECRET`. Set the GitHub variable `DBA_OPERATOR_ACCOUNT` to your own Clerk user
-id: that account owns the first-party audiences (devicebasedauth.org, hashbin.org, cronly.org,
+`DBA_CLERK_WEBHOOK_SECRET`. Set the GitHub variable `DBA_OPERATOR_ACCOUNT` to your own account id, a
+devicebasedauth.org account (`acct_…`, from paying to sign up with a device) or, with Clerk, your
+Clerk user id (`user_…`): that account owns the first-party audiences (devicebasedauth.org, hashbin.org, cronly.org,
 subetha.us) and pays for their online decisions and OpenID Connect sign-ins, so keep it funded.
 
 Use session token version 2 (the default for new Clerk applications): its `fva` claim says how many

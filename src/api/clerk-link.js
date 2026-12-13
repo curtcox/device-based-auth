@@ -1,8 +1,8 @@
 import { assert, readJson } from '../utils/errors.js';
 import { rpc } from '../utils/rpc.js';
 import { requireRecentSignIn } from '../auth/reverify.js';
-import { verifyClerkSession, clerkAccount } from '../auth/middleware.js';
-import { setClerkAccountLink } from '../auth/clerk-api.js';
+import { verifyClerkSession, clerkAccount } from '../providers/sign-in/clerk.js';
+import { setClerkAccountLink } from '../providers/sign-in/clerk-api.js';
 
 /**
  * POST /api/v1/account/clerk-link { session_token }: let the Clerk user who holds that session sign

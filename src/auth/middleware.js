@@ -1,11 +1,10 @@
-import { verifyToken as verifyClerkToken } from '@clerk/backend';
 import { assert } from '../utils/errors.js';
 import { rpc } from '../utils/rpc.js';
 import { digest, verifyToken } from './tokens.js';
 import { verifyCredential, verifyProof, VerificationError, ACCESS_TYP, PROOF_MAX_AGE, CLOCK_SKEW } from '../../packages/verify/src/credential.js';
 import { networkLocation } from '../../packages/verify/src/verifier.js';
 import { jwks, withdrawnJwks, issuerName, appAudience } from '../services/issuer.js';
-import { factorAgeMinutes } from './reverify.js';
+import { sessionProvider } from '../providers/sign-in/index.js';
 import { isMcpAccessToken, authenticateMcpToken } from '../api/mcp-oauth.js';
 import { sameStatusEntry } from '../durable-objects/account-do.js';
 
@@ -16,7 +15,7 @@ export const API_KEY_PREFIX = 'dbak_';
 const SESSION_RATE = 300; const RATE = 120;
 
 /**
- * Authenticate: LocalDev (local only), Clerk session JWTs, API keys (dbak_…), and
+ * Authenticate: LocalDev (local only), a sign-in provider's session tokens (Clerk; optional), API keys (dbak_…), and
  * devicebasedauth.org's own device credentials ("Authorization: DBA" + DPoP) — DBA is its own
  * first relying party. Returns { account, session, scopes?, key_id?, device? }.
  */
@@ -37,13 +36,16 @@ export async function authenticate(request, env, { anyAudience = false, recovery
     const token = header.slice(7).trim();
     // An app connected through the MCP OAuth flow: acts like an API key with the approved scopes.
     if (isMcpAccessToken(token)) return authenticateMcpToken(token, env);
-    const claims = await verifyClerkSession(env, token);
-    const session_key = `sid:${claims.sid}`;
-    // A Clerk user linked to an account made without Clerk names it in `dba_account`; that
-    // account must name this user back (op_init checks it), so the claim alone opens nothing.
-    const account = clerkAccount(claims);
-    const init = await rpc(env.ACCOUNTS, account, 'init', { account, rate: { id: 'session', limit: SESSION_RATE }, session: session_key, ...(account !== claims.sub ? { link_sub: claims.sub } : {}) });
-    return { account, session: true, kind: 'clerk', factor_age_minutes: factorAgeMinutes(claims), rated: true, session_key, dashboard: init.dashboard };
+    const provider = sessionProvider(env);
+    assert(provider, 'invalid_auth', 'Session sign-in is not configured', 401);
+    const signedIn = await provider.session(env, token);
+    const session_key = `sid:${signedIn.sid}`;
+    // A provider user linked to an account made without it names that account (Clerk's
+    // `dba_account`); the account must name this user back (op_init checks it), so the claim alone
+    // opens nothing.
+    const { account } = signedIn;
+    const init = await rpc(env.ACCOUNTS, account, 'init', { account, rate: { id: 'session', limit: SESSION_RATE }, session: session_key, ...(account !== signedIn.sub ? { link_sub: signedIn.sub } : {}) });
+    return { account, session: true, kind: provider.id, factor_age_minutes: signedIn.factor_age_minutes, rated: true, session_key, dashboard: init.dashboard };
   }
   if (header.startsWith('ApiKey ')) {
     const token = header.slice(7).trim();
@@ -54,20 +56,6 @@ export async function authenticate(request, env, { anyAudience = false, recovery
   }
   assert(false, 'auth_required', 'Authentication required', 401);
 }
-
-/** Verify a Clerk session token; its claims, or a 401. */
-export async function verifyClerkSession(env, token) {
-  assert(env.CLERK_SECRET_KEY, 'invalid_auth', 'Session sign-in is not configured', 401);
-  let claims;
-  // env.CLERK_VERIFY_TOKEN replaces Clerk's verifier in tests only.
-  const verify = env.CLERK_VERIFY_TOKEN || verifyClerkToken;
-  try { claims = await verify(token, { secretKey: env.CLERK_SECRET_KEY, authorizedParties: [env.APP_ORIGIN] }); } catch { claims = null; }
-  assert(claims?.sub && claims.sid, 'invalid_auth', 'Invalid session', 401);
-  return claims;
-}
-
-/** The account a Clerk user signs in to: the linked one (`dba_account`), or their own. */
-export const clerkAccount = claims => typeof claims.dba_account === 'string' && /^[A-Za-z0-9_-]{1,128}$/.test(claims.dba_account) ? claims.dba_account : claims.sub;
 
 /**
  * A credential signed by a withdrawn issuer key, checked against that key. Only the renew route

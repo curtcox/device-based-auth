@@ -1,4 +1,4 @@
-import { assert } from '../utils/errors.js';
+import { assert } from '../../utils/errors.js';
 
 /**
  * Name (or with null, forget) the devicebasedauth.org account a Clerk user signs in to, in the

@@ -28,11 +28,12 @@ payments, ledger, local mode, cost policy) rather than rewriting it.
 
 ```
 src/                 Worker: index.js (API_ROUTES, the only dispatch table), api/ (route handlers),
-                     auth/ (Clerk, scopes, tokens, re-verification), durable-objects/ (AccountDO
+                     auth/ (sessions, scopes, tokens, re-verification), durable-objects/ (AccountDO
                      with its operations by area in account/, StatusListDO, RegistryDO, EnrollmentDO,
-                     SafetyDO, RosterDO, ProviderDO; gates.js and gate-requests.js), providers/ (vendor
-                     registry, flags, GitHub/Microsoft/Google/Anthropic/OpenAI adapters, links,
-                     trust policies), services/ (issuance, issuer keys,
+                     SafetyDO, RosterDO, ProviderDO; gates.js and gate-requests.js), providers/
+                     (sign-in/ for optional sign-in providers such as Clerk, vendor registry, flags,
+                     GitHub/Microsoft/Google/Anthropic/OpenAI adapters, links, trust policies),
+                     services/ (issuance, issuer keys,
                      first-party audiences, attestation, gate factors, revocation webhooks, X.509,
                      email, push, address lists, OpenAPI, cost monitor), utils/ (pricing.js =
                      prices, cost-policy.js = rates and op counts)
@@ -177,11 +178,6 @@ this repository; rules not yet checked are listed separately. Remove an entry wh
   against 31, about 66%) and `identity_exchange` (20 against 9, about 51%).
   CI warns for each (`npm run check:price-ceiling`). Plan: lower them toward their floors or record
   each one's reason. Task: `^sku-ceiling`.
-- **§9.2, §3.3.2** Deploying requires a Clerk app: `scripts/check-deployment-secrets.mjs` fails
-  without the Clerk keys, and `OPERATOR_ACCOUNT` must be a Clerk user id. Clerk code lives in
-  `src/auth/`, `src/api/clerk-link.js` and the account Durable Object, not in `src/providers/`.
-  Plan: make Clerk optional at deploy, allow a DBA operator account, and put Clerk behind a sign-in
-  provider adapter. Task: `^clerk-optional`.
 - **§4.3.1, §4.3.2** No loss budget is stated. The cost brake (`src/services/cost-monitor.js`,
   $25 a month) covers only Worker and Durable Object usage, not R2, SES or vendor spend.
   `COST_SAFETY_FAIL_OPEN=true` turns a stale report into "no brake". Plan: state a loss budget,

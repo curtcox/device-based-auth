@@ -35,9 +35,9 @@ local ledger. `npm run dev:joined` adds local copies of the sibling sites (see
 | An issuer key | Signs every credential | `ISSUER_KEYS` (`node scripts/generate-issuer-key.mjs <kid>`) |
 | A token signing key | API keys, tickets, links | `TOKEN_SIGNING_KEY` (32+ random characters) |
 | A ledger | Money: balances and allowances live in a tally instance, not here | `TALLY_ORIGIN` and its service key `TALLY_KEY` ([tally](https://github.com/curtcox/tally)) |
-| A Clerk application | Today the deploy check still requires it (task `^clerk-optional`); people can also sign up with only a device | `CLERK_*`, `OPERATOR_ACCOUNT` |
+| An operator account | Owns the first-party audiences and pays for their decisions: an `acct_…` account (sign up by paying with a device) | `OPERATOR_ACCOUNT` |
 
-Optional: Amazon SES for security email (`EMAIL_*`, `SES_*`), a VAPID key for Web Push, gate
+Optional: Clerk as a second way to sign in (`CLERK_*`, all three or none), Amazon SES for security email (`EMAIL_*`, `SES_*`), a VAPID key for Web Push, gate
 sealing keys for TOTP gates, workload keys for vendor links, and the vendor flags
 (`PROVIDER_FLAGS`). Each is described in [deployment.md](deployment.md); the feature it serves is
 off without it.

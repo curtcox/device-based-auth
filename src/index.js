@@ -1,7 +1,7 @@
 import { PUBLIC, SESSION, DEVICE, AUTHENTICATED, canAccess, paysForReads, isDashboardSession, UNLOCKED_WHILE_GATED } from './auth/scopes.js';
 import { authenticate } from './auth/middleware.js';
 import { refuseSensitiveToAgents, withAgent } from './services/agent-traffic.js';
-import { clerkWebhook } from './auth/clerk-webhook.js';
+import { clerkWebhook } from './providers/sign-in/clerk-webhook.js';
 import { devFund, topupUrl } from './durable-objects/tally.js';
 import { startSignup, completeSignup, devSignupPaid } from './api/signup.js';
 import { recoverAccount, completeRecovery, confirmEmailRecovery, accountRecovery } from './api/recovery.js';

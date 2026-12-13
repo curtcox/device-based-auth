@@ -1,6 +1,6 @@
 import { verifyWebhook } from '@clerk/backend/webhooks';
-import { assert, readText } from '../utils/errors.js';
-import { rpc } from '../utils/rpc.js';
+import { assert, readText } from '../../utils/errors.js';
+import { rpc } from '../../utils/rpc.js';
 
 /**
  * Clerk verifies Svix signatures and timestamps. user.created/user.updated create the account (or
@@ -9,6 +9,7 @@ import { rpc } from '../utils/rpc.js';
  * account: it forgets the link and the address that came from Clerk (task B9).
  */
 export async function clerkWebhook(request, env) {
+  assert(env.CLERK_WEBHOOK_SECRET, 'not_found', 'This server has no Clerk sign-in', 404);
   let event; const payload = await readText(request);
   const bounded = new Request(request.url, { method: 'POST', headers: request.headers, body: payload });
   try { event = await verifyWebhook(bounded, { signingSecret: env.CLERK_WEBHOOK_SECRET }); }
