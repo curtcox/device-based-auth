@@ -148,9 +148,11 @@ var errInvalidFormat = errors.New("invalid_format")
 
 // DecodeJWS splits and decodes a compact JWS without verifying it. Use it to display a
 // credential; never act on what it says until it verifies.
-func DecodeJWS(jws string) (*DecodedJWS, error) {
+func DecodeJWS(jws string) (*DecodedJWS, error) { return decodeJWSLimit(jws, 65536) }
+
+func decodeJWSLimit(jws string, maxLength int) (*DecodedJWS, error) {
 	// The JavaScript limit counts UTF-16 units; any non-ASCII input fails base64url anyway.
-	if jsLength(jws) > 65536 {
+	if jsLength(jws) > maxLength {
 		return nil, errInvalidFormat
 	}
 	parts := strings.Split(jws, ".")
@@ -195,8 +197,10 @@ func decodeSegment(s string) (any, error) {
 // VerifyJWS verifies a compact ES256 JWS against a public JWK. It returns ErrInvalidSignature
 // when the token is malformed, is not ES256, or the signature does not verify, and a different
 // error when the key itself is unusable.
-func VerifyJWS(jws string, jwk any) (*DecodedJWS, error) {
-	decoded, err := DecodeJWS(jws)
+func VerifyJWS(jws string, jwk any) (*DecodedJWS, error) { return verifyJWSLimit(jws, jwk, 65536) }
+
+func verifyJWSLimit(jws string, jwk any, maxLength int) (*DecodedJWS, error) {
+	decoded, err := decodeJWSLimit(jws, maxLength)
 	if err != nil {
 		return nil, ErrInvalidSignature
 	}

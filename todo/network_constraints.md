@@ -423,8 +423,9 @@ Still to do (phase in brackets):
   relay) [N5].
 - `@devicebasedauth/verify`: route verification [N5], `site.rttEcho()` [N7]; browser copy and SDK
   bundle regenerated. (A safe default IP source outside Workers, `trustProxyHeaders`, is built: §10.)
-  Python and Go: they evaluate `net` from context today; RTT nonces, DoH and list fetching are
-  JS-only.
+  Python and Go: RTT nonces, DoH and signed list fetching built into their verifiers
+  (2026-12-13), with RTT nonce and address list vectors in `spec/vectors/net.json`; relay routes
+  stay JS-only.
 - SDK: time server echoes, evaluate `net.server`; refuse grants it cannot enforce in a browser
   [N7]. New SDK release [N9].
 - CLI: `dba relay` (run an inline relay or the tunnel hop endpoint) [N5], `dba address-lists
@@ -527,7 +528,8 @@ task updated in TASKS.md.
    refuses changes, 409 `address_list_in_sign_in_rule`.)
 2. Server routes (§6.4): response hops, so a device can check `net.server.route`.
 3. Audience lists (§4 `kind: "audience"`) and lists of other accounts (§14).
-4. Python and Go: RTT nonces, DoH and list fetching (they evaluate `net` from context today).
+4. ~~Python and Go: RTT nonces, DoH and list fetching~~ (built 2026-12-13; relay route checks
+   stay JS-only).
 5. Room in the SDK bundle (63.4 of 64 KB) before its next feature.
 
 ## 14. Open questions for later

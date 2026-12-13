@@ -57,8 +57,16 @@ Other things to know:
 - **Audience policy.** `catalog=[{"action": …, "gates": {"require": True, …}}]` applies your
   action catalog's gate policy offline (spec/evaluation.md §3.8); without it the policy is
   enforced only online.
-- **Not in this port:** revocation webhooks (`handleEvent`), and fetching address lists, resolving
-  DNS names or timing round trips for `net` grants. The JavaScript library does those.
+- **Network constraints.** `verify_request` fetches the address lists a grant names (signed
+  `dba-addresses+jwt` documents, cached 60 s and served 10 minutes stale while the issuer is
+  unreachable; `address_lists=False` turns this off). DNS names in grants are resolved over
+  DNS-over-HTTPS only with `dns=True` (Cloudflare's resolver), `dns={"endpoint": …}`, or your own
+  object with `resolve_all(names)`. `rtt={"secret": <32+ bytes>}` times devices for `latency`
+  grants: a request that needs a round trip gets status 401, code `use_dpop_nonce`, a
+  `dpop_nonce` and the `headers` to send (`DPoP-Nonce`); the device retries at once with it. Use
+  the same secret on every server that may see the retry. Nonces match the JavaScript library's
+  byte for byte (spec/vectors/net.json).
+- **Not in this port:** revocation webhooks (`handleEvent`) and relay routes (`verifyRoute`).
 
 ## Evaluate grants
 
@@ -78,9 +86,9 @@ Grants that use the `net` constraint (vocabulary 2: such credentials carry `ver:
 on facts you resolve first and pass in the context: `location.network.ip` and `rtt_ms`, `route`
 (`{relays, attested, origin}`) or `route_error`, `address_lists` (`{id: {cidrs}}`) and `dns`
 (`{name: {addrs, dnssec}}`). Anything not resolved denies with its reason (`rtt_required`,
-`address_list_unavailable:<id>`, `dns_unresolved:<name>` …). `Verifier` passes only the network
-location, so grants that need lists, DNS or a route deny through `verify_request`; call
-`evaluate_grants` with a resolved context for those. A grant whose address may only be allowed by
+`address_list_unavailable:<id>`, `dns_unresolved:<name>` …). `Verifier` resolves lists, DNS names
+and round trips itself (above); a route you verify yourself goes to `decide(…, resolved={"route":
+…})`. A grant whose address may only be allowed by
 a webhook is online-only. `validate_net` and `describe_net` explain a `net` member;
 spec/evaluation.md §3.10 has the rules.
 

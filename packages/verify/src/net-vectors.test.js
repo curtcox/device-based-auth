@@ -3,6 +3,9 @@ import { expect, it } from 'vitest';
 import { verifyRoute } from './route.js';
 import { verifyRttEcho } from './server-net.js';
 import { verifyCredential } from './credential.js';
+import { createRttChallenger } from './rtt.js';
+import { verifyAddressList } from './address-lists.js';
+import { unb64u } from './jose.js';
 
 // spec/vectors/net.json (task B10 N9): relay hops and server round-trip echoes. Other verifiers
 // that check routes or echoes should pass the same cases.
@@ -22,6 +25,17 @@ for (const item of vectors.routes) it(`route: ${item.name}`, async () => {
 
 for (const item of vectors.echoes) it(`rtt echo: ${item.name}`, async () => {
   expect({ valid: await verifyRttEcho(item.echo, { keys: vectors.server_keys, ...item.input }) }).toEqual(item.expected);
+});
+
+const rttAt = ms => createRttChallenger({ secret: unb64u(vectors.rtt.secret), now: () => ms });
+for (const item of vectors.rtt.issues) it(`rtt nonce issued: ${JSON.stringify(item.args)}`, async () => {
+  expect(await rttAt(vectors.rtt.issued_ms).issue({ ...item.args, peer: item.args.peer ?? undefined })).toBe(item.nonce);
+});
+for (const item of vectors.rtt.checks) it(`rtt nonce checked: ${item.name}`, async () => {
+  expect(await rttAt(item.input.now_ms).check(item.nonce, { jkt: item.input.jkt, peer: item.input.peer ?? undefined })).toEqual(item.expected);
+});
+for (const item of vectors.address_lists) it(`address list: ${item.name}`, async () => {
+  expect(await verifyAddressList(item.jwt, { ...item.input, keys: fixture.jwks })).toEqual(item.expected);
 });
 
 it('covers a valid and a refused case of each kind', () => {

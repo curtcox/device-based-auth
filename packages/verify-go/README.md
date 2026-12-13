@@ -101,10 +101,14 @@ Grants with `net` (vocabulary 2, spec/evaluation.md §3.10) are evaluated from w
 first: `NetworkLocation.RttMs` for `latency`, and `Context.Route`, `RouteError`, `AddressLists`,
 `DNS` and `AddressWebhook` (parsed JSON, shaped as in spec/vectors/evaluation.json). Anything not
 resolved denies with its reason (`route_required`, `rtt_required`, `address_list_unavailable:<id>`,
-`dns_unresolved:<name>` …). `Verifier` passes only `NetworkLocation`: it does not fetch address
-lists, resolve DNS names or check routes, so grants that need them deny through `VerifyRequest`;
-call `EvaluateGrants` with a resolved `Context` for those. `net.server` is validated but never
-evaluated by verifiers.
+`dns_unresolved:<name>` …). `Verifier` fetches the signed address lists grants name (cached 60 s,
+served 10 minutes stale while the issuer is unreachable; `DisableAddressLists` turns it off),
+resolves DNS names over DNS-over-HTTPS with `ResolveDNS` (or your own `DNS` resolver), and times
+devices for `latency` with `RttSecret` (32+ bytes, the same on every server that may see the
+retry): a request that needs a round trip gets status 401, code `use_dpop_nonce` and a
+`DPoPNonce`, which `Middleware` sends as the `DPoP-Nonce` header. Nonces match the JavaScript
+library's byte for byte (spec/vectors/net.json). It does not check relay routes: pass one you
+verified in `Check.Net.Route`. `net.server` is validated but never evaluated by verifiers.
 
 Lower-level functions mirror the JavaScript exports: `VerifyCredential`, `VerifyProof`,
 `VerifyConfirmation`, `DecodeStatusList`, `GetBit`, `EvaluateGrants`, `JWKThumbprint`, `VerifyJWS`, and, for tests and

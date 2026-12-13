@@ -1,9 +1,9 @@
 // Conformance vectors for network constraints (task B10 N9, spec/relays.md, spec/net-server.md):
 // relay hops (`dba-hop+jwt`, verifyRoute) and server round-trip echoes (`dba-rtt+jwt`,
-// verifyRttEcho). Frozen: relay credentials use only the published TEST-ONLY conformance issuer
+// verifyRttEcho), RTT nonces (rtt.js) and signed address lists (address-lists.js). Frozen: relay credentials use only the published TEST-ONLY conformance issuer
 // key in credentials.json; the relay and server keys below are TEST-ONLY too.
 import { existsSync, readFileSync, writeFileSync } from 'node:fs';
-import { issuerSigner, signCredential, signJws, b64u, generateKeyPair, exportPublicJwk, importJwk, jwkThumbprint, createProof, signHop, verifyRoute, verifyCredential, rttEcho, verifyRttEcho, HOP_TYP, RTT_ECHO_TYP } from '../packages/verify/src/index.js';
+import { issuerSigner, signCredential, signJws, b64u, createRttChallenger, verifyAddressList, ADDRESS_LIST_TYP, generateKeyPair, exportPublicJwk, importJwk, jwkThumbprint, createProof, signHop, verifyRoute, verifyCredential, rttEcho, verifyRttEcho, HOP_TYP, RTT_ECHO_TYP } from '../packages/verify/src/index.js';
 
 const file = 'spec/vectors/net.json';
 if (existsSync(file) && !process.argv.includes('--resign')) { console.log(`${file} exists; pass --resign to regenerate`); process.exit(0); }
@@ -74,8 +74,51 @@ addEcho('wrong type', await signJws({ typ: HOP_TYP, kid: 'srv-vectors-1' }, { ch
 addEcho('not a JWS', 'not.a.jws!');
 for (const item of echoes) item.expected = { valid: await verifyRttEcho(item.echo, { keys: [serverJwk], ...item.input }) };
 
+// RTT nonces (rtt.js): deterministic for a secret and a clock, so every language must issue and
+// check the very same strings.
+const rttSecret = new Uint8Array(32).map((_, i) => i + 1);
+const issuedMs = 1795017610123; const jkt = fixture.device_jkt; const peer = '203.0.113.7';
+const at = ms => createRttChallenger({ secret: rttSecret, now: () => ms });
+const issues = [];
+for (const args of [{ jkt, peer }, { jkt, peer, samples: 1, best_ms: 17.2 }, { jkt, peer: undefined, samples: 4, best_ms: 3 }, { jkt, peer, samples: 300, best_ms: 1e9 }]) {
+  issues.push({ args: { ...args, peer: args.peer ?? null }, nonce: await at(issuedMs).issue(args) });
+}
+const checks = [];
+const addCheck = async (name, nonce, input) => checks.push({ name, nonce, input, expected: await at(input.now_ms).check(nonce, { jkt: input.jkt, peer: input.peer ?? undefined }) });
+await addCheck('answered 12 ms later', issues[0].nonce, { jkt, peer, now_ms: issuedMs + 12 });
+await addCheck('the best of earlier samples counts', issues[1].nonce, { jkt, peer, now_ms: issuedMs + 40 });
+await addCheck('a faster answer beats the earlier best', issues[1].nonce, { jkt, peer, now_ms: issuedMs + 9 });
+await addCheck('no peer address', issues[2].nonce, { jkt, peer: null, now_ms: issuedMs + 5 });
+await addCheck('another key', issues[0].nonce, { jkt: 'another-thumbprint', peer, now_ms: issuedMs + 12 });
+await addCheck('another address', issues[0].nonce, { jkt, peer: '198.51.100.1', now_ms: issuedMs + 12 });
+await addCheck('too old', issues[0].nonce, { jkt, peer, now_ms: issuedMs + 10001 });
+await addCheck('from the future', issues[0].nonce, { jkt, peer, now_ms: issuedMs - 1 });
+await addCheck('tampered', `${issues[0].nonce.slice(0, -2)}AA`, { jkt, peer, now_ms: issuedMs + 12 });
+await addCheck('not a timed nonce', 'dpn_abc', { jkt, peer, now_ms: issuedMs + 12 });
+
+// Signed address lists (address-lists.js, spec/credential.md §7a).
+const listId = 'adl_VECTORS00001'; const listUri = `https://status.devicebasedauth.org/v1/addresses/${listId}`; const listNow = now;
+const listPayload = { iss: fixture.issuer, sub: listUri, id: listId, ver: 3, iat: listNow - 60, exp: listNow + 86400, cidrs: ['198.51.100.0/24', '2001:db8::/32'] };
+const signList = (payload, header = {}) => signJws({ typ: ADDRESS_LIST_TYP, kid: signer.kid, ...header }, payload, signer.key);
+const lists = [];
+const addList = async (name, jwt, input = {}) => { const i = { id: listId, uri: listUri, issuer: fixture.issuer, now: listNow, ...input }; lists.push({ name, jwt, input: i, expected: await verifyAddressList(jwt, { ...i, keys: fixture.jwks }) }); };
+await addList('valid list', await signList(listPayload));
+await addList('deleted list (tombstone)', await signList({ ...listPayload, ver: 4, deleted: true, cidrs: [] }));
+await addList('another list id', await signList(listPayload), { id: 'adl_OTHER0000001' });
+await addList('another URI', await signList(listPayload), { uri: 'https://status.devicebasedauth.org/v1/addresses/adl_OTHER0000001' });
+await addList('another issuer', await signList({ ...listPayload, iss: 'https://evil.example' }));
+await addList('expired beyond the skew', await signList({ ...listPayload, exp: listNow - 61 }));
+await addList('expired within the skew', await signList({ ...listPayload, exp: listNow - 60 }));
+await addList('wrong type', await signList(listPayload, { typ: 'dba-device+jwt' }));
+await addList('unknown kid', await signList(listPayload, { kid: 'nope' }));
+await addList('a range that is not a string', await signList({ ...listPayload, cidrs: ['198.51.100.0/24', 7] }));
+await addList('version not an integer', await signList({ ...listPayload, ver: 1.5 }));
+{ const [h, , sig] = (await signList(listPayload)).split('.'); await addList('tampered ranges', `${h}.${b64u(JSON.stringify({ ...listPayload, cidrs: ['0.0.0.0/0'] }))}.${sig}`); }
+
 writeFileSync(file, JSON.stringify({
   description: `Network constraint conformance: relay hops (${HOP_TYP}, spec/relays.md) and server round-trip echoes (${RTT_ECHO_TYP}, spec/net-server.md). Relay credentials are signed with the TEST-ONLY issuer key in credentials.json; check them for audience devicebasedauth.org at the case's now, and refuse the cids in revoked. All keys here are TEST-ONLY.`,
-  routes, server_keys: [serverJwk], test_only_relay_private_jwks: relayKeys.map(k => k.privateJwk), test_only_server_private_jwk: server.privateJwk, echoes
+  routes, server_keys: [serverJwk], test_only_relay_private_jwks: relayKeys.map(k => k.privateJwk), test_only_server_private_jwk: server.privateJwk, echoes,
+  rtt: { secret: b64u(rttSecret), issued_ms: issuedMs, issues, checks },
+  address_lists: lists
 }, null, 2) + '\n');
-console.log(`wrote ${routes.length} route and ${echoes.length} echo cases`);
+console.log(`wrote ${routes.length} route, ${echoes.length} echo, ${issues.length + checks.length} RTT and ${lists.length} address list cases`);

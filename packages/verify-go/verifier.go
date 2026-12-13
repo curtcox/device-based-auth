@@ -76,6 +76,16 @@ type Options struct {
 	// spec/evaluation.md §3.8). Gated actions become online only. Without it, an audience's policy
 	// is enforced online only.
 	Catalog map[string]any
+	// Network constraints (todo/network_constraints.md; verifier_net.go). Named address lists are
+	// fetched (signed by the issuer) unless DisableAddressLists. DNS names in grants match only
+	// with a DNS resolver: set ResolveDNS for DNS-over-HTTPS through 1.1.1.1, or DNS for your own.
+	// RttSecret (32+ bytes, shared by every verifier that may see the retry) times devices for
+	// net.client.latency with DPoP nonces; RttNow is its millisecond clock (default time.Now).
+	DisableAddressLists bool
+	ResolveDNS          bool
+	DNS                 DNSResolver
+	RttSecret           []byte
+	RttNow              func() int64
 }
 
 // Verifier verifies credentials and requests for one audience. It is safe for concurrent use.
@@ -95,6 +105,11 @@ type Verifier struct {
 	jwksFailure    *fetchFailure
 	statusCache    map[string]statusEntry
 	statusFailures map[string]fetchFailure
+
+	lists    *AddressListResolver
+	dns      DNSResolver
+	rtt      *RttChallenger
+	rttReuse map[string]rttReuseEntry
 }
 
 type jwksEntry struct {
@@ -143,6 +158,9 @@ func NewVerifier(opts Options) (*Verifier, error) {
 		if v.replay == nil {
 			v.replay = NewReplayCache(0, 0)
 		}
+	}
+	if err := v.setUpNet(); err != nil {
+		return nil, err
 	}
 	return v, nil
 }
@@ -530,6 +548,9 @@ type Check struct {
 	// Location overrides: a nil Network uses Options.NetworkLocation(request); a nil Device
 	// uses the verified proof's loc claim.
 	Location Location
+	// Net is what the net rules looked up (VerifyRequest fills it from ResolveNet); set it
+	// yourself when calling Decide directly with grants that name lists, DNS names or a route.
+	Net *NetResolved
 }
 
 // Decision is the outcome of VerifyRequest or Decide.
@@ -549,6 +570,11 @@ type Decision struct {
 	Device         string      `json:"device,omitempty"`
 	Account        string      `json:"account,omitempty"`
 	CredentialID   string      `json:"credential_id,omitempty"`
+	// DPoPNonce is set with Code "use_dpop_nonce" (status 401): a timed nonce for the device to
+	// retry with at once (send it as the DPoP-Nonce header); RttSamplesLeft says how many more
+	// round trips the grant allows.
+	DPoPNonce      string `json:"dpop_nonce,omitempty"`
+	RttSamplesLeft int    `json:"rtt_samples_left,omitempty"`
 }
 
 // VerifyRequest verifies a request end to end and decides one action. A returned error is not
@@ -564,7 +590,15 @@ func (v *Verifier) VerifyRequest(r *http.Request, check Check) (*Decision, error
 	if auth.Confirmation != nil && check.Confirmation == nil {
 		check.Confirmation = auth.Confirmation
 	}
-	d := v.Decide(auth.Credential, check, r, auth.Proof)
+	if check.Net == nil {
+		check.Net = v.ResolveNet(r.Context(), auth.Credential)
+	}
+	var d *Decision
+	if v.rtt != nil && auth.Kind == "device" {
+		d = v.decideTimed(auth, check, r)
+	} else {
+		d = v.Decide(auth.Credential, check, r, auth.Proof)
+	}
 	d.Kind = auth.Kind
 	return d, nil
 }
@@ -593,7 +627,11 @@ func (v *Verifier) Decide(cred *Credential, check Check, r *http.Request, proof 
 	grants, _ := cred.Payload.Get("grants")
 	device, _ := cred.Payload.Get("device")
 	attestation, _ := get(device, "attestation")
-	result := EvaluateGrants(grants, Context{Now: v.clock(), Action: check.Action, Resource: check.Resource, Location: location, Attestation: attestation, Policy: v.opts.Catalog[check.Action], Confirmation: confirmationClaims(check.Confirmation)})
+	ctx := Context{Now: v.clock(), Action: check.Action, Resource: check.Resource, Location: location, Attestation: attestation, Policy: v.opts.Catalog[check.Action], Confirmation: confirmationClaims(check.Confirmation)}
+	if n := check.Net; n != nil {
+		ctx.AddressLists, ctx.DNS, ctx.Route, ctx.RouteError = n.AddressLists, n.DNS, n.Route, n.RouteError
+	}
+	result := EvaluateGrants(grants, ctx)
 	d := &Decision{Allow: result.Allow, Status: 403, Code: "forbidden", Reasons: result.Reasons, GrantIndex: result.GrantIndex, Grant: result.Grant,
 		Caveats: result.Caveats, OnlineRequired: result.OnlineRequired, Credential: cred, Proof: proof,
 		Device: cred.Claims.Subject, Account: cred.Claims.Account, CredentialID: cred.Claims.CredentialID}
@@ -777,6 +815,10 @@ func (v *Verifier) Middleware(check func(*http.Request) Check) func(http.Handler
 				return
 			}
 			if !d.Allow {
+				if d.DPoPNonce != "" {
+					w.Header().Set("WWW-Authenticate", `DPoP error="use_dpop_nonce", algs="ES256"`)
+					w.Header().Set("DPoP-Nonce", d.DPoPNonce)
+				}
 				writeError(w, d.Status, d.Code, d.Message, map[string]any{"reasons": d.Reasons})
 				return
 			}

@@ -123,13 +123,13 @@ def sign_jws(header: dict, payload: dict, private_key: ec.EllipticCurvePrivateKe
     return f"{signing_input}.{b64u(r.to_bytes(32, 'big') + s.to_bytes(32, 'big'))}"
 
 
-def decode_jws(jws) -> dict:
+def decode_jws(jws, max_length: int = 65536) -> dict:
     """
     Split and decode a compact JWS without verifying it. Use this to read a credential; never
     trust what it says until verify_jws succeeds. Returns {header, payload, signature,
     signing_input}; raises ValueError('invalid_format').
     """
-    if not isinstance(jws, str) or len(jws) > 65536:
+    if not isinstance(jws, str) or len(jws) > max_length:
         raise ValueError("invalid_format")
     parts = jws.split(".")
     if len(parts) != 3:
@@ -146,14 +146,14 @@ def decode_jws(jws) -> dict:
     return {"header": header, "payload": payload, "signature": signature, "signing_input": f"{parts[0]}.{parts[1]}"}
 
 
-def verify_jws(jws, key):
+def verify_jws(jws, key, max_length: int = 65536):
     """
     Verify a compact JWS against a public key (cryptography key or JWK dict).
     Returns the decoded parts, or None when it does not verify. A JWK that cannot be imported
     raises ValueError, as WebCrypto's importKey throws in the JS.
     """
     try:
-        decoded = decode_jws(jws)
+        decoded = decode_jws(jws, max_length)
     except ValueError:
         return None
     header = decoded["header"]

@@ -13,6 +13,7 @@ dict keys) works, and ``Request`` is provided for convenience. Fetching is injec
 from __future__ import annotations
 
 import json
+import math
 import time
 import urllib.error
 import urllib.request
@@ -25,6 +26,9 @@ from .credential import (CLOCK_SKEW, DEFAULT_ISSUER, STATUS_LIST_TYP, ReplayCach
 from .grants import evaluate_grants
 from .jose import decode_jws, parse_json, unb64u_json, verify_jws
 from .status_list import decode_status_list, get_bit
+from .address_lists import AddressListResolver, grant_address_lists
+from .dns import DohResolver, grant_dns_names
+from .rtt import RttChallenger, rtt_challenge_needed
 
 USER_AGENT = "devicebasedauth-verify-python/0.1.0"
 MAX_RESPONSE_BYTES = 32 * 1024 * 1024
@@ -175,7 +179,7 @@ class Verifier:
                  failure_backoff: int = 30, jwks_cooldown: int = 30, accept_access_tokens: bool = True,
                  accept_connector_tokens: bool = False, refuse_workloads: bool = False,
                  online_api_key: Optional[str] = None, catalog: Optional[list] = None,
-                 trust_proxy_headers: bool = False):
+                 trust_proxy_headers: bool = False, address_lists=True, dns=None, rtt: Optional[dict] = None):
         if not audience:
             raise ValueError("Verifier needs an audience")
         self.audience = audience
@@ -201,6 +205,26 @@ class Verifier:
         # spec/evaluation.md §3.8): gated actions become online only. Without it, an audience's
         # policy is enforced online only.
         self.catalog = {e["action"]: e for e in (catalog or []) if isinstance(e, dict) and isinstance(e.get("action"), str)}
+        # Network constraints (todo/network_constraints.md): named address lists are fetched (signed
+        # by the issuer) unless address_lists=False; DNS names are resolved over DoH only with
+        # dns=True (Cloudflare's 1.1.1.1), dns={...} options, or a resolver with resolve_all(names);
+        # rtt={"secret": 32+ bytes} times devices for net.client.latency with DPoP nonces.
+        fetcher = lambda url, **kw: self._get(url, **kw)  # noqa: E731
+        if address_lists is False or address_lists is None:
+            self.address_lists = None
+        elif hasattr(address_lists, "resolve_all"):
+            self.address_lists = address_lists
+        else:
+            self.address_lists = AddressListResolver(issuer=issuer, fetch=fetcher, jwks=lambda force: self.jwks(force), now=lambda: self._clock(),
+                                                     **(address_lists if isinstance(address_lists, dict) else {}))
+        if not dns:
+            self.dns = None
+        elif hasattr(dns, "resolve_all"):
+            self.dns = dns
+        else:
+            self.dns = DohResolver(fetch=fetcher, now=lambda: self._clock(), **(dns if isinstance(dns, dict) else {}))
+        self.rtt = RttChallenger(rtt["secret"], rtt.get("now")) if isinstance(rtt, dict) else None
+        self._rtt_reuse: dict = {}
         self._jwks_cache: Optional[dict] = None
         self._jwks_failure: Optional[dict] = None
         self._status_cache: dict = {}
@@ -353,15 +377,70 @@ class Verifier:
         auth = self.authenticate_request(request)
         if not auth["ok"]:
             return {"allow": False, "status": auth["status"], "code": auth["code"], "message": auth.get("message"), "reasons": []}
-        return self.decide(auth["payload"], action, resource=resource, location=location, request=request, proof=auth["proof"], confirmation=auth.get("confirmation"))
+        resolved = self.resolve_net(auth["payload"].get("grants"))
+        if self.rtt is None or auth["kind"] != "device":
+            return self.decide(auth["payload"], action, resource=resource, location=location, request=request, proof=auth["proof"],
+                               confirmation=auth.get("confirmation"), resolved=resolved)
+        return self._decide_timed(auth, action, resource, location, request, resolved)
+
+    def resolve_net(self, grants) -> dict:
+        """The named lists and DNS answers the grants' net rules need: {address_lists?, dns?}."""
+        out = {}
+        lists = grant_address_lists(grants) if self.address_lists else []
+        if lists:
+            out["address_lists"] = self.address_lists.resolve_all(lists)
+        names = grant_dns_names(grants) if self.dns else []
+        if names:
+            out["dns"] = self.dns.resolve_all(names)
+        return out
+
+    def _decide_timed(self, auth, action, resource, location, request, resolved) -> dict:
+        """decide, with the device's round trip measured by a timed DPoP nonce (net.client.latency)."""
+        location = dict(location or {})
+        network = location.get("network")
+        if network is None:
+            network = network_location(request, self.trust_proxy_headers) or {}
+        payload = auth["payload"]
+        jkt, peer = payload["cnf"]["jkt"], network.get("ip")
+        reuse_key, now = f"{jkt} {peer or ''}", self._clock()
+        remembered = self._rtt_reuse.get(reuse_key)
+        if remembered and remembered["until"] <= now:
+            self._rtt_reuse.pop(reuse_key, None)
+            remembered = None
+        measured = self.rtt.check((auth.get("proof") or {}).get("nonce"), jkt, peer)
+        if measured is None and remembered:
+            measured = {"rtt_ms": remembered["rtt_ms"], "samples": math.inf}
+        if measured is not None and "rtt_ms" not in network:
+            location["network"] = {**network, "rtt_ms": measured["rtt_ms"]}
+        result = self.decide(payload, action, resource=resource, location=location, request=request, proof=auth["proof"],
+                             confirmation=auth.get("confirmation"), resolved=resolved)
+        finite = measured is not None and math.isfinite(measured["samples"])
+        if result["allow"]:
+            latency = (((result.get("grant") or {}).get("net") or {}).get("client") or {}).get("latency") or {}
+            reuse = latency.get("reuse_s") or 0
+            if finite and reuse > 0:
+                if len(self._rtt_reuse) >= 10_000:
+                    self._rtt_reuse.pop(next(iter(self._rtt_reuse)))
+                self._rtt_reuse[reuse_key] = {"rtt_ms": measured["rtt_ms"], "until": now + reuse}
+            return result
+        needed = rtt_challenge_needed(payload["grants"], result["reasons"], measured if finite else None)
+        if not needed:
+            return result
+        nonce = self.rtt.issue(jkt, peer, samples=measured["samples"] if finite else 0, best_ms=measured["rtt_ms"] if measured else None)
+        return {**result, "status": 401, "code": "use_dpop_nonce", "dpop_nonce": nonce, "rtt": needed,
+                "headers": {"WWW-Authenticate": 'DPoP error="use_dpop_nonce", algs="ES256"', "DPoP-Nonce": nonce}}
 
     def allowed_actions(self, payload: dict, actions: list, *, request=None, proof=None, location=None) -> list:
         """Which of these actions does a verified credential allow right now (offline checks only)?"""
         return [a for a in actions if self.decide(payload, a, location=location, request=request, proof=proof)["allow"]]
 
     def decide(self, payload: dict, action: str, *, resource: Optional[str] = None, location: Optional[dict] = None,
-               request=None, proof: Optional[dict] = None, confirmation: Optional[dict] = None) -> dict:
-        """Evaluate grants for an already-verified payload (and its verified confirmation's claims, if any), with the verifier's clock (never the device's)."""
+               request=None, proof: Optional[dict] = None, confirmation: Optional[dict] = None, resolved: Optional[dict] = None) -> dict:
+        """
+        Evaluate grants for an already-verified payload (and its verified confirmation's claims, if
+        any), with the verifier's clock (never the device's). ``resolved`` carries what the net
+        rules looked up: {address_lists, dns, route, route_error} (resolve_net gives the first two).
+        """
         location = location or {}
         network = location.get("network")
         if network is None and request is not None:
@@ -380,6 +459,9 @@ class Verifier:
             context["policy"] = self.catalog[action]
         if confirmation is not None:
             context["confirmation"] = confirmation
+        for key in ("address_lists", "dns", "route", "route_error"):
+            if resolved and key in resolved:
+                context[key] = resolved[key]
         result = evaluate_grants(payload["grants"], context)
         return {
             "allow": result["allow"], "status": 200 if result["allow"] else 403,
