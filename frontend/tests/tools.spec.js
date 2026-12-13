@@ -71,6 +71,21 @@ test('the playground explains online-only grants and network rules', async ({ pa
   await expect(page.locator('#grant-results')).toContainText('network_not_allowed');
 });
 
+test('the playground takes a round trip, address lists and DNS answers (task B10 N9)', async ({ page }) => {
+  await page.goto('/tools/playground.html');
+  await page.getByRole('button', { name: 'Office list or VPN, within 40 ms' }).click();
+  await expect(page.locator('#verdict')).toHaveText('Allow');
+  await page.getByLabel('Round trip (ms)').fill('55');
+  await expect(page.locator('#grant-results')).toContainText('rtt_exceeded');
+  await page.getByLabel('Round trip (ms)').fill('');
+  await expect(page.locator('#grant-results')).toContainText('rtt_required');
+  await page.getByLabel('Round trip (ms)').fill('12');
+  await page.getByLabel('IP', { exact: true }).fill('198.51.100.4');
+  await expect(page.locator('#verdict')).toHaveText('Allow');
+  await page.getByLabel('DNS answers, one per line').fill('');
+  await expect(page.locator('#grant-results')).toContainText('address_not_allowed');
+});
+
 test('the grant builder produces valid JSON, a CLI command and an SDK snippet', async ({ page }) => {
   await page.goto('/tools/builder.html');
   await page.getByLabel(/hashbin:content:write/).check();
@@ -104,6 +119,24 @@ test('the grant builder produces valid JSON, a CLI command and an SDK snippet', 
   expect(JSON.parse(await page.locator('#grant-json').textContent()).limits).toEqual({ spend_usd_per_month: 3, payers: ['linked', 'link'], links: ['lnk_0123456789ABCDEF'], tools: ['function:calc', 'web_search'] });
   await page.getByLabel(/Countries/).fill('usa');
   await expect(page.locator('#problems')).toContainText('ISO 3166-1');
+});
+
+test('the grant builder writes net rules and warns when signing leaves no network budget (task B10 N9)', async ({ page }) => {
+  await page.goto('/tools/builder.html');
+  await page.getByLabel(/hashbin:content:write/).check();
+  await page.getByLabel(/^Address ranges/).fill('203.0.113.0/24');
+  await page.getByLabel(/^Address lists/).fill('adl_0123456789ABCDEFGHJKMNPQRS');
+  await page.getByLabel(/^Host names/).fill('VPN.example.com');
+  await page.getByLabel('Longest round trip (ms)').fill('40');
+  await page.getByLabel('Samples').fill('3');
+  const grant = JSON.parse(await page.locator('#grant-json').textContent());
+  expect(grant.net).toEqual({ client: { addresses: { cidrs: ['203.0.113.0/24'], lists: [{ id: 'adl_0123456789ABCDEFGHJKMNPQRS', uri: expect.stringMatching(/\/status\/v1\/addresses\/adl_0123456789ABCDEFGHJKMNPQRS$/) }], dns: { names: ['vpn.example.com'] } }, latency: { max_rtt_ms: 40, samples: 3 } } });
+  await expect(page.locator('#english')).toContainText('within 40 ms');
+  await page.getByRole('button', { name: /Measure this browser/ }).click();
+  await expect(page.locator('#signing-time')).toContainText('ms per signature');
+  await expect(page.locator('#rtt-budget')).toBeEmpty();
+  await page.getByLabel('Longest round trip (ms)').fill('1');
+  await expect(page.locator('#rtt-budget')).toContainText('left for the network after signing');
 });
 
 test('the grant builder warns about areas that pinpoint a place and coarsens them', async ({ page }) => {

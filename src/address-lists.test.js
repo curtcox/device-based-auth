@@ -153,6 +153,18 @@ describe('grants naming address lists', () => {
     expect((await issueTo(device, listGrant(mine))).body.code).toBe('unknown_address_list');
   });
 
+  it('names the live credentials that use a list, for the dashboard to show before a delete (N9)', async () => {
+    const list = (await create({ name: 'Office', cidrs: ['203.0.113.0/24'] })).body;
+    expect((await call(env, 'GET', `/api/v1/address-lists/${list.id}`, { auth: 'alice' })).body.used_by).toEqual([]);
+    const using = (await issueTo(await newDevice(), listGrant(list))).body;
+    await issueTo(await newDevice(), [{ actions: ['hashbin:content:write'] }]);
+    const revoked = (await issueTo(await newDevice(), listGrant(list))).body;
+    await call(env, 'DELETE', `/api/v1/credentials/${revoked.cid}`, { auth: 'alice' });
+    const { used_by } = (await call(env, 'GET', `/api/v1/address-lists/${list.id}`, { auth: 'alice' })).body;
+    expect(used_by.map(c => c.cid)).toEqual([using.cid]);
+    expect(used_by[0]).toMatchObject({ aud: ['hashbin.org'] });
+  });
+
   it('online decisions allow only addresses in the list', async () => {
     const device = await newDevice();
     const list = (await create({ name: 'Office', cidrs: ['203.0.113.0/24'] })).body;

@@ -3,6 +3,7 @@ import { randomId } from '../../utils/ids.js';
 import { charge } from '../ledger.js';
 import { price } from '../../utils/pricing.js';
 import { RECORD_RETENTION_MS } from './shared.js';
+import { credentialState } from './credentials.js';
 import { ADDRESS_LIST_LIMITS, PUBLISH_INTERVAL_MS, REPUBLISH_AFTER_MS, ADDRESS_LIST_LIFETIME_S, addressListUri, addressListKey, addressListUnits, extensionDays, publishAddressList } from '../../services/address-lists.js';
 
 const metaKey = id => `adl:${id}`;
@@ -58,8 +59,14 @@ export class AccountAddressLists {
     return { items: [...rows.values()].filter(m => !m.deleted_at).map(m => this.visibleList(m)) };
   }
 
-  async op_get_address_list({ id }) {
-    return this.tx(async tx => { const meta = await this.liveList(tx, id); return { ...this.visibleList(meta), cidrs: await this.loadCidrs(tx, meta) }; });
+  /** The list with its entries, and the live credentials naming it (to show before a change or delete). */
+  async op_get_address_list({ id }, now) {
+    return this.tx(async tx => {
+      const meta = await this.liveList(tx, id);
+      const names = cred => cred.grants?.some(g => g?.net?.client?.addresses?.lists?.some(l => l?.id === id));
+      const used_by = [...(await tx.list({ prefix: 'cred:' })).values()].filter(c => credentialState(c, now) === 'active' && names(c)).map(c => ({ cid: c.cid, device_id: c.device_id, aud: c.aud, exp: c.exp }));
+      return { ...this.visibleList(meta), cidrs: await this.loadCidrs(tx, meta), used_by };
+    });
   }
 
   /** Store the entries, replacing any earlier chunks. */

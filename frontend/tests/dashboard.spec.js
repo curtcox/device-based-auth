@@ -202,3 +202,30 @@ test('step-up approvals appear in the dashboard and approving lets the next use 
   await page.goto(`/app.html#credential/${issued.cid}`);
   await expect(page.locator('#view')).toContainText('step_up_required');
 });
+
+test('address lists: create, see the credentials naming one, change and delete it (task B10 N9)', async ({ page }) => {
+  const owner = uniqueName('lists');
+  await fund(page.request, owner);
+  await signIn(page, owner);
+  await page.getByRole('link', { name: 'Address lists', exact: true }).click();
+  await expect(page.locator('#view')).toContainText('No address lists yet.');
+  await page.getByLabel('Name').fill('Office');
+  await page.getByLabel(/^Address ranges/).fill('203.0.113.0/24 # main office\n198.51.100.0/24');
+  await page.getByRole('button', { name: 'Create list' }).click();
+  await expect(page.locator('#address-list')).toHaveText('Office');
+  await expect(page.locator('#list-used-by')).toContainText('No live credential names this list.');
+  const list = await (await page.request.get('/api/v1/address-lists', { headers: asLocal(owner) })).json();
+  const { id, uri } = list.items[0];
+  expect(list.items[0].count).toBe(2);
+  const enrolled = await enrollViaApi(page.request, owner, { grants: [{ actions: ['hashbin:content:write'], net: { client: { addresses: { lists: [{ id, uri }] } } } }] });
+  await page.reload();
+  await expect(page.locator('#list-used-by')).toContainText('1 live credential names this list');
+  await expect(page.locator('#list-used-by')).toContainText(enrolled.cid);
+  await page.getByLabel(/^Address ranges/).fill('192.0.2.0/24');
+  await page.getByRole('button', { name: 'Save ranges' }).click();
+  await expect(page.locator('#flash')).toContainText('Saved Office: 1 ranges, version 2');
+  await page.getByRole('button', { name: 'Delete list' }).click();
+  await expect(page.locator('#view')).toContainText('1 live credential(s) named above stop working through it.');
+  await page.getByRole('button', { name: 'Yes, delete list' }).click();
+  await expect(page.locator('#view')).toContainText('No address lists yet.');
+});

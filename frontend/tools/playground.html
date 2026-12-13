@@ -42,11 +42,19 @@
 <label>Country<input name="country" placeholder="US" maxlength="2"></label>
 <label>Region<input name="region" placeholder="US-MO"></label>
 <label>IP<input name="ip" placeholder="203.0.113.7"></label>
+<label>Round trip (ms)<input name="rtt" type="number" step="any" min="0" placeholder="timed by the verifier"></label>
 </div>
 <div class="row">
 <label>Latitude<input name="net_lat" type="number" step="any" placeholder="38.63"></label>
 <label>Longitude<input name="net_lon" type="number" step="any" placeholder="-90.20"></label>
 </div>
+</fieldset>
+<fieldset><legend>Lookups (what the verifier fetched for <code>net</code>)</legend>
+<div class="row">
+<label>Address lists, one per line<textarea name="lists" rows="3" spellcheck="false" placeholder="adl_OFFICE0001 203.0.113.0/24 198.51.100.0/24"></textarea></label>
+<label>DNS answers, one per line<textarea name="dns" rows="3" spellcheck="false" placeholder="vpn.example.com 203.0.113.9 dnssec"></textarea></label>
+</div>
+<p class="hint">A list or name missing here matches nothing, as when a verifier cannot fetch it.</p>
 </fieldset>
 <fieldset><legend>Device location (the proof's <code>loc</code>)</legend>
 <div class="row">

@@ -30,6 +30,12 @@ export const PRESETS = [
     action: 'hashbin:content:write', time: '2026-11-18T03:00', tz: 'UTC', network: {}, device: {}
   },
   {
+    id: 'office-list', label: 'Office list or VPN, within 40 ms',
+    grants: [{ actions: ['hashbin:content:write'], net: { client: { addresses: { lists: [{ id: 'adl_OFFICE0001', uri: 'https://status.devicebasedauth.org/v1/addresses/adl_OFFICE0001' }], dns: { names: ['vpn.example.com'] } }, latency: { max_rtt_ms: 40 } } } }],
+    action: 'hashbin:content:write', time: '2026-11-18T10:00', tz: 'UTC', network: { ip: '203.0.113.7', rtt_ms: 12 }, device: {},
+    lists: 'adl_OFFICE0001 203.0.113.0/24', dns: 'vpn.example.com 198.51.100.4'
+  },
+  {
     id: 'confirmed', label: 'Works only while confirmed by a phone',
     grants: [{ actions: ['hashbin:content:write'], require: { confirmation: true } }],
     action: 'hashbin:content:write', time: '2026-11-18T10:00', tz: 'UTC', network: {}, device: {}, confirmed: true
@@ -42,7 +48,8 @@ function applyPreset(preset) {
   form.elements.grants.value = pretty(preset.grants);
   setValue('action', preset.action); setValue('resource', '');
   setValue('tz', preset.tz); setValue('time', preset.time);
-  setValue('country', preset.network.country); setValue('region', preset.network.region); setValue('ip', preset.network.ip);
+  setValue('country', preset.network.country); setValue('region', preset.network.region); setValue('ip', preset.network.ip); setValue('rtt', preset.network.rtt_ms);
+  setValue('lists', preset.lists); setValue('dns', preset.dns);
   setValue('net_lat', preset.network.lat); setValue('net_lon', preset.network.lon);
   setValue('dev_lat', preset.device.lat); setValue('dev_lon', preset.device.lon); setValue('dev_acc', preset.device.acc_m); setValue('dev_age', 0);
   form.elements.online.checked = false;
@@ -65,10 +72,22 @@ function readGrants() {
 }
 
 function location(now) {
-  const network = { country: form.elements.country.value.trim().toUpperCase() || undefined, region: form.elements.region.value.trim().toUpperCase() || undefined, ip: form.elements.ip.value.trim() || undefined, lat: numberOrUndefined(form.elements.net_lat.value), lon: numberOrUndefined(form.elements.net_lon.value) };
+  const network = { country: form.elements.country.value.trim().toUpperCase() || undefined, region: form.elements.region.value.trim().toUpperCase() || undefined, ip: form.elements.ip.value.trim() || undefined, rtt_ms: numberOrUndefined(form.elements.rtt.value), lat: numberOrUndefined(form.elements.net_lat.value), lon: numberOrUndefined(form.elements.net_lon.value) };
   const lat = numberOrUndefined(form.elements.dev_lat.value); const lon = numberOrUndefined(form.elements.dev_lon.value);
   const device = lat === undefined || lon === undefined ? undefined : { lat, lon, acc_m: numberOrUndefined(form.elements.dev_acc.value), t: now - (numberOrUndefined(form.elements.dev_age.value) ?? 0) };
   return { network: Object.values(network).some(v => v !== undefined) ? network : undefined, device };
+}
+
+/** Lines of "id-or-name value value … [dnssec]" from a textarea, as { key: [values], flags }. */
+function lines(text) {
+  return text.split('\n').map(line => line.trim().split(/[\s,]+/).filter(Boolean)).filter(words => words.length);
+}
+
+/** The address lists and DNS answers a verifier would have fetched (net.client.addresses). */
+function lookups() {
+  const address_lists = Object.fromEntries(lines(form.elements.lists.value).map(([id, ...cidrs]) => [id, { cidrs }]));
+  const dns = Object.fromEntries(lines(form.elements.dns.value).map(([name, ...rest]) => [name.toLowerCase(), { addrs: rest.filter(w => w.toLowerCase() !== 'dnssec'), dnssec: rest.some(w => w.toLowerCase() === 'dnssec') }]));
+  return { address_lists, dns };
 }
 
 /** The simulated confirmation's { iat, exp, by_timeout }, as a verifier passes a verified one. */
@@ -88,7 +107,7 @@ function evaluate() {
   const action = form.elements.action.value.trim();
   if (!action) { replace(result, notice('info', 'Enter an action to evaluate.')); return; }
   if (now === null) { replace(result, notice('info', 'Choose a date and time.')); return; }
-  const outcome = evaluateGrants(grants, { now, action, resource: form.elements.resource.value.trim() || undefined, location: location(now), online: form.elements.online.checked, confirmation: confirmation(now) });
+  const outcome = evaluateGrants(grants, { now, action, resource: form.elements.resource.value.trim() || undefined, location: location(now), ...lookups(), online: form.elements.online.checked, confirmation: confirmation(now) });
   const problems = validateGrants(grants);
   replace(result, h('div', { class: 'panel', id: 'verdict-panel' },
     h('p', {}, h('span', { class: `verdict ${outcome.allow ? 'allow' : 'deny'}`, id: 'verdict' }, outcome.allow ? 'Allow' : 'Deny'), ' ',

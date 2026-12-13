@@ -73,6 +73,11 @@ const SAMPLES = [
     name: 'workload.mjs', command: ['node', 'docs/samples/workload.mjs'], env: () => vendors.runnerEnv, watch: output => vendors.apply(output),
     expect: [/^ok workload credential for sample-org\/site on refs\/heads\/main, no stored secret$/m, /^ok google link live \(a random subject was refused\), vertex token for \d+ s$/m, /^ok microsoft link live \(a random subject was refused\), foundry token for \d+ s$/m]
   },
+  {
+    // Network rules enforced offline: the address from the socket, the round trip timed (task B10 N9).
+    name: 'verify-net.mjs', command: ['node', 'docs/samples/verify-net.mjs'],
+    expect: [/^ALLOW write from loopback \(timed\)$/m, /^DENY {2}write from a slow device: 403 forbidden .*rtt_exceeded/m, /^DENY {2}delete from loopback: 403 forbidden .*address_not_allowed/m, /^DENY {2}delete claiming 203\.0\.113\.7: 403 forbidden .*address_not_allowed/m]
+  },
   { name: 'worker-middleware.mjs', run: workerMiddleware },
   { name: 'gate-webhook.mjs', run: gateWebhook },
   { name: 'address-webhook.mjs', run: addressWebhook },

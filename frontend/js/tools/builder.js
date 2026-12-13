@@ -5,7 +5,7 @@
  */
 import { api } from '../api.js';
 import { h, $, replace, notice, copyButton, pretty } from '../html.js';
-import { validateGrant, describeGrant, DAYS } from '/lib/verify/index.js';
+import { validateGrant, describeGrant, DAYS, generateKeyPair, signJws } from '/lib/verify/index.js';
 import { timeZones, localZone, zonedToEpoch, listOrUndefined, numberOrUndefined } from './common.js';
 import { isPreciseArea, coarsenArea, PRECISE_AREA_WARNING } from '../places.js';
 
@@ -66,6 +66,8 @@ export function readGrant() {
     const networks = listOrUndefined(form.elements.networks.value); if (networks) where.networks = networks;
     grant.where = where;
   }
+  const net = readNet();
+  if (net) grant.net = net;
   const limits = {};
   const count = numberOrUndefined(form.elements.uses_count.value);
   if (count !== undefined) limits.uses = { count, per: form.elements.uses_per.value };
@@ -100,6 +102,52 @@ export function readGrant() {
   if (appIds.length) require.app_ids = appIds;
   if (Object.keys(require).length) grant.require = require;
   return grant;
+}
+
+/** Where named address lists are published: the issuer's status origin. */
+const listUri = id => location.origin === 'https://devicebasedauth.org' ? `https://status.devicebasedauth.org/v1/addresses/${id}` : `${location.origin}/status/v1/addresses/${id}`;
+
+/** The form's net.client (todo/network_constraints.md), or undefined when it sets nothing. */
+function readNet() {
+  const addresses = {};
+  const cidrs = listOrUndefined(form.elements.net_cidrs.value); if (cidrs) addresses.cidrs = cidrs;
+  const lists = listOrUndefined(form.elements.net_lists.value); if (lists) addresses.lists = lists.map(id => ({ id, uri: listUri(id) }));
+  const names = listOrUndefined(form.elements.net_dns.value.toLowerCase()); if (names) addresses.dns = { names };
+  const client = {};
+  if (Object.keys(addresses).length) client.addresses = addresses;
+  const max = numberOrUndefined(form.elements.net_rtt.value);
+  if (max !== undefined) {
+    client.latency = { max_rtt_ms: max };
+    const samples = numberOrUndefined(form.elements.net_samples.value); if (samples !== undefined) client.latency.samples = samples;
+    const reuse = numberOrUndefined(form.elements.net_reuse.value); if (reuse !== undefined) client.latency.reuse_s = reuse;
+  }
+  return Object.keys(client).length ? { client } : undefined;
+}
+
+let signingMs = null;
+
+/** This browser's ES256 signing time (the median of 15), which every timed round trip includes. */
+async function measureSigning() {
+  $('#signing-time').textContent = 'Measuring…';
+  const { privateKey } = await generateKeyPair(false);
+  const times = [];
+  for (let i = 0; i < 15; i++) {
+    const start = performance.now();
+    await signJws({ typ: 'dpop+jwt' }, { i }, privateKey);
+    times.push(performance.now() - start);
+  }
+  signingMs = times.sort((a, b) => a - b)[7];
+  $('#signing-time').textContent = `${signingMs.toFixed(1)} ms per signature with a WebCrypto key here; a hardware key is slower.`;
+  build();
+}
+
+/** Warn when the round-trip limit leaves under 10 ms for the network after signing. */
+function showRttBudget(grant) {
+  const max = grant.net?.client?.latency?.max_rtt_ms;
+  const budget = typeof max === 'number' && signingMs !== null ? max - signingMs : null;
+  replace($('#rtt-budget'), budget !== null && budget < 10
+    ? notice('warn', `Only ${Math.max(0, budget).toFixed(1)} ms is left for the network after signing (${signingMs.toFixed(1)} ms). Jitter alone can exceed that; raise the limit or use more samples.`)
+    : null);
 }
 
 /** The audiences a credential with this grant must name: one per action namespace. */
@@ -148,6 +196,7 @@ function build() {
     : notice('success', 'Valid grant.'));
   replace($('#english'), h('li', {}, describeGrant(grant)));
   showAreaPrivacy();
+  showRttBudget(grant);
   const aud = audiencesFor(grant);
   const name = form.elements.device_name.value.trim() || 'My device';
   const days = Math.round(Number(form.elements.days.value) || 30);
@@ -186,6 +235,7 @@ async function init() {
   form.elements.tz.value = localZone();
   $('#windows').append(windowRow());
   $('#add-window').addEventListener('click', () => { $('#windows').append(windowRow()); form.elements.use_windows.checked = true; build(); });
+  $('#measure-signing').addEventListener('click', () => measureSigning().catch(error => { $('#signing-time').textContent = `Could not measure: ${error.message}`; }));
   $('#add-area').addEventListener('click', () => { $('#areas').append(areaRow()); build(); });
   form.elements.source.addEventListener('change', () => { $('#where-fields').hidden = !form.elements.source.value; });
   form.addEventListener('input', build);

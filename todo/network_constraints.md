@@ -143,7 +143,7 @@ vouches for (cross-account relays are an open question, §14).
 The measured time includes the device's signing time. Hardware keys are slow (TPM ES256 signing
 can take 50–200 ms; StrongBox 30–100 ms; WebCrypto and Secure Enclave a few ms). The grant
 builder is to show the measured signing time of the enrolling device and warn when `max_rtt_ms`
-leaves less than 10 ms of network budget (N9; not built).
+leaves less than 10 ms of network budget (N9: `frontend/js/tools/builder.js` measures the browser's own WebCrypto signing; a hardware key's time is not known to the page).
 
 ## 4. Named address lists
 
@@ -167,7 +167,7 @@ leaves less than 10 ms of network budget (N9; not built).
   matches nothing. A list with a lower `ver` than one already seen is ignored (no rollback).
 - Deleting a list publishes a signed tombstone (`deleted: true`), which matches nothing and is
   purged two days later. Every credential naming it denies through that source; the dashboard
-  is to list those credentials before the delete (N9).
+  lists those credentials before the delete (N9: `GET /api/v1/address-lists/:id` answers `used_by`; `frontend/js/dashboard-networks.js`).
 - Lists are readable by anyone who has the URI, which every audience shown the credential has.
   The UI says so ("this list of addresses is visible to the sites you use it with"). An account
   that wants its addresses private uses the webhook source instead.
@@ -492,7 +492,10 @@ task updated in TASKS.md.
   browser session has no DPoP key to time), and a rule for the dashboard's own sign-in.
 - N9 (part): `dba address-lists` and `dba net test` (GET /api/v1/net-test, timed); timed retries
   raised to 5 in the CLI and SDK (grants allow 5 samples); SDK v1.7.0 released with N2's timed
-  challenges and N7's server checks.
+  challenges and N7's server checks. Site: the dashboard's Address lists page
+  (`frontend/js/dashboard-networks.js`, with `used_by` on GET), the grant builder's `net` section
+  with measured signing time, playground inputs for RTT, lists and DNS answers, and
+  `docs/samples/verify-net.mjs` (an offline verifier enforcing address and RTT, run in CI).
 - N7: server direction (spec/net-server.md): audience `server_keys`, `dba-rtt+jwt` echoes
   (`rttEcho`, `verifyRttEcho`, `checkNetServer` in `packages/verify/src/server-net.js`); the CLI
   checks `curl`/`headers`/`sign` (`packages/cli/server-check.js`: addresses pin curl, latency by a
@@ -514,7 +517,7 @@ task updated in TASKS.md.
 - Lists of other accounts and audience lists (§4 `kind: "audience"`) are refused at issuance.
 - No dashboard editor for lists, and no list of the credentials naming a list before it is deleted.
 
-**Next: N9 site pieces**: the dashboard list editor (with the credentials naming a list), the grant builder's `net` section with measured signing time, playground inputs, and a CI-executed sample of an offline verifier enforcing address and RTT. Earlier pickup notes for N5: Picking up N5 cold:
+**Next: N9 vectors and samples**: signature vectors for hops (`dba-hop+jwt`) and RTT echoes (`dba-rtt+jwt`) in `spec/vectors/` with verifier-side route checks (chain break, wrong `ath`, revoked relay); samples of a relay in front of a service and a server adding `rttEcho`; playground inputs for routes. Earlier pickup notes for N5: Picking up N5 cold:
 
 1. Spec first (spec/credential.md): the relay grant `dba:relay:forward` (add it to `DBA_SCOPES`
    in `src/services/first-party.js`, which also makes it an API-key scope; decide whether the

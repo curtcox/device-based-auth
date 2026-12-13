@@ -56,6 +56,19 @@
 <p class="hint">Network location can be moved with a VPN; device location is only as honest as the device. Treat both as evidence, not proof.</p>
 </div>
 </fieldset>
+<fieldset><legend>Network (<code>net.client</code>)</legend>
+<label>Address ranges<span class="hint"> — CIDRs, one per line; the connection's address must be in one (or in a list or name below)</span><textarea name="net_cidrs" rows="2" spellcheck="false" placeholder="203.0.113.0/24"></textarea></label>
+<label>Address lists<span class="hint"> — ids from <code>dba address-lists</code> (<code>adl_…</code>); anyone you show the credential can read a list</span><input name="net_lists" placeholder="adl_…" autocomplete="off" spellcheck="false"></label>
+<label>Host names<span class="hint"> — the addresses they resolve to, e.g. a VPN gateway</span><input name="net_dns" placeholder="vpn.example.com" autocomplete="off" spellcheck="false"></label>
+<div class="row">
+<label>Longest round trip (ms)<input type="number" name="net_rtt" min="1" max="10000" step="1" placeholder="no limit"></label>
+<label>Samples<input type="number" name="net_samples" min="1" max="5" step="1" placeholder="1"></label>
+<label>Reuse a measurement for (s)<input type="number" name="net_reuse" min="0" max="300" step="1" placeholder="0"></label>
+</div>
+<div class="actions"><button type="button" class="secondary small" id="measure-signing">Measure this browser's signing time</button><span class="small muted" id="signing-time"></span></div>
+<div id="rtt-budget"></div>
+<p class="hint">The round trip includes the device's signing time: hardware keys (a TPM, StrongBox) can take 50–200 ms. Leave room for the network.</p>
+</fieldset>
 <fieldset><legend>Limits and approval</legend>
 <div class="row">
 <label>At most<input type="number" name="uses_count" min="1" step="1" placeholder="no limit"></label>

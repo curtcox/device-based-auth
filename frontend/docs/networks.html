@@ -60,10 +60,16 @@
 <p>A grant with <code>net.client.route</code> allows a request only when it came through relays you list: devices of your account that carry other devices' requests and sign a hop for each. Issue a relay's credential with a <code>dba:relay:forward</code> grant (its resources name the sites it may forward to) and <code>"relay": { "egress": ["198.51.100.0/24"] }</code>, the addresses it sends from. Run <code>dba relay --upstream https://hashbin.org</code> on it, or <code>dba relay</code> alone beside a VPN or CONNECT proxy for its <code>/.well-known/dba-hop</code> endpoint. Verifiers check each hop's signature, its relay's credential, and that every relay sent from inside its egress, so hops copied and replayed from elsewhere fail. <code>"of": "origin"</code> in <code>addresses</code> then checks where the request started instead of the last relay. Format and checks: <code>spec/relays.md</code>.</p>
 </section>
 
+<section id="offline">
+<h2>Enforcing them on your own site</h2>
+<p>An offline verifier enforces <code>addresses</code> and <code>latency</code> by itself. Pass the client's address as <code>location.network.ip</code>, read from the connection, never from a header the client could set (on Workers, or behind a proxy you trust with <code>trustProxyHeaders</code>, the verifier reads it for you). Create the verifier with <code>rtt: { secret }</code> and it answers a latency grant's first request with <code>401 use_dpop_nonce</code>; send <code>result.headers</code> back, and the device's retry is timed. A device too slow for <code>max_rtt_ms</code> is refused with <code>rtt_exceeded</code>, one from elsewhere with <code>address_not_allowed</code>. Sample, run in CI: <code>docs/samples/verify-net.mjs</code>.</p>
+</section>
+
 <section id="cli">
 <h2>From the command line</h2>
 <p><code>dba net test</code> shows the address and round trip devicebasedauth.org sees from this machine and whether each grant's <code>net.client</code> rules pass from here (<code>--samples 1-5</code> takes the best of several; the time includes signing). It uses <code>GET /api/v1/net-test</code>, which answers a timed DPoP nonce challenge first. Relying parties may see a different address or time: a proxy in between changes both.</p>
 <p><code>dba address-lists list</code>, <code>show ID</code>, <code>create --name NAME --cidrs A,B</code> (or <code>--file F</code>, one range per line, <code>#</code> comments), <code>set ID</code> and <code>delete ID</code> manage the account's named lists; <code>show</code> prints the <code>lists</code> entry to paste into a grant. Changing or deleting a list needs a recent sign-in, or <code>DBA_API_KEY</code>.</p>
+<p>On the site: the dashboard's <a href="/app.html#networks">Address lists</a> page creates, edits and deletes lists and shows the live credentials naming each one before you change it; the <a href="/tools/builder.html">grant builder</a> writes <code>net.client</code> and measures this browser's signing time, warning when a round-trip limit leaves under 10 ms for the network; the <a href="/tools/playground.html">playground</a> takes a round trip, address lists and DNS answers.</p>
 <p>The browser SDK answers timed challenges and checks <code>net.server</code> from v1.7.0.</p>
 </section>
 
