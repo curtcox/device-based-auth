@@ -97,6 +97,15 @@ export class AccountAddressLists {
     return { ...this.visibleList(await this.storage.get(metaKey(meta.id))), cost_microdollars: meta.cost_microdollars };
   }
 
+  /**
+   * What a create (no id) or a replace of list `id` with `count` ranges would cost now: the dry
+   * run's quote (?dry_run=1 on POST/PUT /api/v1/address-lists). Charges and changes nothing.
+   */
+  async op_address_list_quote({ id, count }, now) {
+    const paidUntil = id === undefined ? 0 : (await this.tx(tx => this.liveList(tx, id))).paid_until;
+    return { price_microdollars: addressListPrice(count, paidUntil, now).amount };
+  }
+
   /** Replace the entries (and the name, if sent). Widening a list widens every grant naming it. */
   async op_replace_address_list({ id, input }, now) {
     const cost = await this.tx(async tx => {

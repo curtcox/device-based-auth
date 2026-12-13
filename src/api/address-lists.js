@@ -5,7 +5,7 @@ import { ADDRESS_LIST_ID } from '../../packages/verify/src/net.js';
 import { cleanAddressListInput, addressListKey } from '../services/address-lists.js';
 
 // 10,000 ranges of up to 43 characters each, quoted and separated.
-const BODY_LIMIT = 600 * 1024;
+export const ADDRESS_LIST_BODY_LIMIT = 600 * 1024;
 
 /**
  * Named address lists (task B10 N3, todo/network_constraints.md §4). GET lists or reads them;
@@ -17,10 +17,10 @@ export async function addressLists(route, request, env, auth) {
   const id = route.params.id;
   assert(id === undefined || ADDRESS_LIST_ID.test(id), 'not_found', 'Address list not found', 404);
   if (request.method === 'GET') return id ? rpc(env.ACCOUNTS, auth.account, 'get-address-list', { id }) : rpc(env.ACCOUNTS, auth.account, 'list-address-lists');
-  if (request.method === 'POST') return rpc(env.ACCOUNTS, auth.account, 'create-address-list', { input: cleanAddressListInput(await readJson(request, BODY_LIMIT), { create: true }) });
+  if (request.method === 'POST') return rpc(env.ACCOUNTS, auth.account, 'create-address-list', { input: cleanAddressListInput(await readJson(request, ADDRESS_LIST_BODY_LIMIT), { create: true }) });
   if (request.method === 'PUT') {
     requireRecentSignIn(auth, 'change an address list');
-    return rpc(env.ACCOUNTS, auth.account, 'replace-address-list', { id, input: cleanAddressListInput(await readJson(request, BODY_LIMIT), { create: false }) });
+    return rpc(env.ACCOUNTS, auth.account, 'replace-address-list', { id, input: cleanAddressListInput(await readJson(request, ADDRESS_LIST_BODY_LIMIT), { create: false }) });
   }
   requireRecentSignIn(auth, 'delete an address list');
   return rpc(env.ACCOUNTS, auth.account, 'delete-address-list', { id });

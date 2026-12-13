@@ -94,8 +94,8 @@ and live in `src/utils/pricing.js`; derivations in [pricing.md](docs/business/pr
 - [x] Issuer-key compromise recovery ^S9
   [Runbook](docs/ops/issuer-key-compromise.md).
   Gap: status-list shards re-sign within ~12 h of a withdrawal, not at once
-- [/] `?dry_run=1` and balance on billable routes ^S10 who:claude
-  **Gap**: `POST`/`PUT /api/v1/address-lists` charge but are not declared `billable`, so have no dry run
+- [x] `?dry_run=1` and balance on billable routes ^S10 who:claude done:2026-12-13
+  POST/PUT /api/v1/address-lists declared billable; dry run quotes size and prepaid days (address-list-quote); test in src/address-lists.test.js
 - [x] CLI `dba list` ^S11
 - [/] MCP server protected by OAuth ^S12 needs:ops who:curt
   **Left**: live check with a real MCP client

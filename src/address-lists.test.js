@@ -108,6 +108,27 @@ describe('address lists', () => {
     expect(decodeJws(published(made.body.id)).payload.iat).toBe(last.iat);
   });
 
+  it('quotes a create and a replace with ?dry_run=1 and changes nothing (S10)', async () => {
+    const cidrs = Array.from({ length: 1500 }, (_, i) => `10.${i >> 8 & 255}.${i & 255}.0/24`);
+    const before = await balance('alice');
+    const quote = await call(env, 'POST', '/api/v1/address-lists?dry_run=1', { auth: 'alice', body: { name: 'Big', cidrs } });
+    expect(quote.body).toEqual({ dry_run: true, op: 'address_list', operation: 'address_list', price_microdollars: 2 * price('address_list') + 395 * price('address_list_day'), balance_microdollars: before, sufficient: true, cost_microdollars: 0 });
+    expect((await call(env, 'GET', '/api/v1/address-lists', { auth: 'alice' })).body.items).toEqual([]);
+    expect(await balance('alice')).toBe(before);
+
+    // A replace quote matches what the replace then charges: one unit and the day it extends.
+    const made = await create({ name: 'Office', cidrs: ['203.0.113.0/24'] });
+    t += DAY;
+    const path = `/api/v1/address-lists/${made.body.id}`;
+    const replaceQuote = await call(env, 'PUT', `${path}?dry_run=1`, { auth: 'alice', body: { cidrs: ['192.0.2.0/24'] } });
+    expect(replaceQuote.body.price_microdollars).toBe(price('address_list') + price('address_list_day'));
+    expect((await call(env, 'GET', path, { auth: 'alice' })).body.ver).toBe(1);
+    const replaced = await call(env, 'PUT', path, { auth: 'alice', body: { cidrs: ['192.0.2.0/24'] } });
+    expect(replaced.body.cost_microdollars).toBe(replaceQuote.body.price_microdollars);
+    // An unknown list has no price to quote.
+    expect((await call(env, 'PUT', '/api/v1/address-lists/adl_00000000000000000000000000?dry_run=1', { auth: 'alice', body: { cidrs: [] } })).status).toBe(404);
+  });
+
   it('caps lists per account', async () => {
     for (let i = 0; i < 50; i++) expect((await create({ name: `l${i}`, cidrs: [] })).status).toBe(200);
     expect((await create({ name: 'one more', cidrs: [] })).body.code).toBe('too_many_address_lists');

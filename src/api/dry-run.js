@@ -2,6 +2,8 @@ import { rpc } from '../utils/rpc.js';
 import { enrollmentPrice } from './enrollments.js';
 import { price } from '../utils/pricing.js';
 import { importMaxPrice } from '../providers/platform/imports.js';
+import { readJson } from '../utils/errors.js';
+import { ADDRESS_LIST_BODY_LIMIT } from './address-lists.js';
 
 /**
  * The price a dry run quotes. A renewal with new_key_proof rotates (the issue price); a recovery
@@ -11,6 +13,14 @@ export async function dryRunPrice(route, request, auth, env) {
   if (route.handler === 'circles' && new URL(request.url).pathname.endsWith('/changes')) {
     const quote = await rpc(env.ACCOUNTS, auth.account, 'circle-change-quote', { id: route.params.id });
     return { op: 'trust_change', price: quote.price_microdollars };
+  }
+  // A list is priced by its size and, on a replace, by the prepaid days it already has
+  // (account/address-lists.js addressListPrice). Unreadable bodies quote the smallest list.
+  if (route.handler === 'address-lists') {
+    const body = await readJson(request.clone(), ADDRESS_LIST_BODY_LIMIT).catch(() => ({}));
+    const count = Array.isArray(body.cidrs) ? body.cidrs.length : 0;
+    const quote = await rpc(env.ACCOUNTS, auth.account, 'address-list-quote', { id: route.params.id, count });
+    return { op: 'address_list', price: quote.price_microdollars };
   }
   if (route.handler === 'enroll-approve') return { op: 'issue', price: await enrollmentPrice(request, env) };
   // An import is priced by its vendor calls and size: quote the most it can cost (imports.js).
