@@ -19,6 +19,17 @@ dba token --aud hashbin.org                 # a 10-minute bearer token for plain
 dba revoke
 ```
 
+Enrollment and confirmation waits default to 15 minutes. Choose a server approval window and
+CLI wait of up to 96 hours with `--wait 345600` on `enroll` or `confirm`. Agent launch work uses
+that explicit 96-hour preference to survive interruptions. A confirmation's signed
+validity and any automatic-allow deadline still follow the owner's policy. Credential lifetimes
+are separate; the server's default is 30 days.
+
+An interrupted enrollment keeps its key and private polling state. Run
+`dba --profile NAME enroll --resume` to collect the same approval. The pending file is mode 0600
+and contains a polling token; keep it private. A normal enrollment refuses to replace that key
+while a request is pending. `--force` deliberately replaces it.
+
 Other commands: `signup` and `recover` (an account with no password or sign-in provider),
 `renew`, `certificate` (an X.509 client certificate for mTLS), `confirm`, `approvals` and `gates`
 (gates and periodic confirmation), `list`, `inspect` and `import`. `dba --help` describes each.

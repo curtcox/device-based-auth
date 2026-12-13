@@ -1,4 +1,5 @@
 import { assert, errorResponse } from '../utils/errors.js';
+import { approvalTimeout } from '../services/approval-timeout.js';
 
 const KEEP_MS = 3600000;
 
@@ -9,10 +10,11 @@ export class EnrollmentDO {
     try {
       const args = await request.json(); const now = args.now ?? Date.now();
       if (args.op === 'put') {
+        const keepMs = approvalTimeout(args.keep_seconds, KEEP_MS / 1000) * 1000;
         const prior = await this.storage.get('result');
         assert(!prior, 'already_decided', 'This enrollment was already approved or denied', 409);
         await this.storage.put('result', { ...args.result, decided_at: now });
-        await this.storage.setAlarm(now + KEEP_MS);
+        await this.storage.setAlarm(now + keepMs);
         return Response.json({ ok: true });
       }
       assert(args.op === 'get', 'unknown_operation', 'Unknown enrollment operation', 500);

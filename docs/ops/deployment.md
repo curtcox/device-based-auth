@@ -241,3 +241,17 @@ interfaces as null. Local stacks keep tally links on localhost:8790 unless expli
 The production `TALLY` service binding reaches the ledger for metering, discovery and summary
 reads: both Workers use routes in the same Cloudflare zone, where global fetch skips the target
 Worker. Local fixtures keep their explicitly configured loopback transport.
+
+### Long owner approval windows (2026-12-12)
+
+Approval windows default to 15 minutes and accept a user preference up to 96 hours. For agent
+launch work, the owner requests the full 96 hours explicitly: use `enroll --wait 345600` or
+`confirm --wait 345600`, and credential lifetimes of at least 96 hours. The CLI sends that server
+approval window, so an agent usage-window interruption does not discard the request. Enrollment
+also saves its private pending state for `dba --profile NAME enroll --resume`, preserving its
+key and approval link; long enrollment receipts remain collectable for the requested window
+after the owner decides. Explicit automatic-allow deadlines retain the signed gate policy.
+The confirmation's validity and tally's recent-sign-in requirement are separate controls.
+
+DBA's explicit account read refreshes its allowance from tally before opening the storage
+transaction, at most once a minute, so a restored migration allowance appears within a minute.

@@ -92,9 +92,10 @@ export async function token(request, env, auth) {
  * confirmation request; once its gates pass, a dba-confirmation+jwt to send as DBA-Confirmation
  * (spec/credential.md §9). Ask again every retry_after seconds while it waits.
  */
-export async function confirmCredential(route, env, auth) {
+export async function confirmCredential(route, request, env, auth) {
   assert(auth.device?.payload.cid === route.params.cid, 'forbidden', 'A credential is confirmed by its own device (present it with a DPoP proof)', 403);
-  const result = await rpc(env.ACCOUNTS, auth.account, 'confirm-credential', { account: auth.account, cid: route.params.cid });
+  const body = request.body === null ? {} : await readJson(request, 4096);
+  const result = await rpc(env.ACCOUNTS, auth.account, 'confirm-credential', { account: auth.account, cid: route.params.cid, approval_timeout_seconds: body.approval_timeout_seconds });
   if (result.status !== 'confirmed') return result;
   const signer = await activeSigner(env);
   const confirmation = await signJws({ typ: CONFIRMATION_TYP, kid: signer.kid }, { iss: issuerName(env), ...result.claims }, signer.key);

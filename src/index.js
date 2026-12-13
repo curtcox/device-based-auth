@@ -235,7 +235,7 @@ async function handle(route, request, env, auth) {
     case 'revoke-all': return revoke(route, request, env, auth);
     case 'revoke-self': return revokeSelf(env, auth);
     case 'renew': return renew(route, request, env, auth);
-    case 'confirm': return confirmCredential(route, env, auth);
+    case 'confirm': return confirmCredential(route, request, env, auth);
     case 'unconfirm': return unconfirmCredential(route, env, auth);
     case 'token': return token(request, env, auth);
     case 'certificate': return deviceCertificateFor(request, env, auth);

@@ -84,6 +84,12 @@ Pushing to `main` deploys production (the GitHub variable `DBA_DEPLOY_ENABLED` i
 [`docs/ops/deployment.md`](docs/ops/deployment.md)). Production has real customers and money: keep
 `main` green.
 
+Approval windows default to 15 minutes and support preferences up to 96 hours. For owner launch
+operations, explicitly use `enroll --wait 345600` or `confirm --wait 345600`, and credential
+lifetimes of at least 96 hours (owner instruction 2026-12-12). Resume pending enrollments with
+`enroll --resume --wait 345600` to preserve their key and approval. Pending windows do not change
+signed confirmation validity or a relying service's recent-sign-in requirement.
+
 ## Conventions
 
 - **JavaScript:** ES modules, async/await, JSDoc on exported functions. Files kebab-case,

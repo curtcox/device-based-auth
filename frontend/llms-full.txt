@@ -162,7 +162,7 @@ Access: PUBLIC needs nothing; SESSION is the dashboard (Clerk session or a DBA b
 - `POST /api/v1/inspect` (public): Decode and check a credential; optionally evaluate an action. Free.
 - `POST /api/v1/docs/feedback` (public): An opt-in docs problem report from the example runner: { example (an example id), step?, error_code?, kit?, note? (at most 500 characters) }, nothing else. Free; at most 5 a day from one address and 200 a day in all; kept 90 days; no address is stored.
 - `GET /api/v1/docs/feedback` (session): Docs problem reports, newest first, 100 a page (?cursor= the next_cursor). Operator account only.
-- `POST /api/v1/enrollments` (public): Start an enrollment with a request JWS (typ dba-enroll+jwt) signed by the new device key. Returns the approval URL and a poll URL. Free; nothing is stored.
+- `POST /api/v1/enrollments` (public): Start an enrollment with a request JWS (typ dba-enroll+jwt) signed by the new device key. Returns the approval URL and a poll URL. Optional approval_timeout_seconds (default 15 minutes; up to 96 hours) keeps the request and its later decision receipt available across interruptions. Free; nothing is stored before a decision.
 - `POST /api/v1/enrollments/describe` (public): Describe a pending enrollment ticket for the approval page. Free.
 - `POST /api/v1/enrollments/attestation-challenge` (public): A challenge for key attestation, valid 10 minutes. Android: generate the key with setAttestationChallenge(challenge as ASCII bytes), then add attestation {format:"android-key", challenge, x5c[]} to the enrollment request. iOS: attestKey with clientDataHash SHA-256("<challenge>.<JWK thumbprint of the enrolled key>") and add {format:"apple-appattest", challenge, app_id, key_id, object}. TPM 2.0 (Windows): TPM2_Certify the TPM-resident P-256 key with the AIK and qualifyingData SHA-256("<challenge>.<JWK thumbprint>"), and add {format:"tpm", challenge, alg, x5c[], sig, cert_info, pub_area}. TPM 2.0 without a Microsoft AIK certificate (Linux): see POST /api/v1/enrollments/tpm-activation. Free; stateless.
 - `POST /api/v1/enrollments/tpm-activation` (public): TPM 2.0 attestation by EK credential activation, step 1, for TPMs whose attestation key (AK) has no Microsoft certificate. Send {challenge, ek_certificate (the TPM's RSA-2048 EK certificate, DER base64; NV index 0x01c00002), ek_chain[] (optional CA certificates up to the manufacturer's), ak_pub_area (the restricted signing AK, TPM2B_PUBLIC or TPMT_PUBLIC), pub_area (the TPM-resident P-256 device key), cert_info (TPMS_ATTEST from TPM2_Certify of the device key by the AK), sig (TPMT_SIGNATURE)}. Answers a secret wrapped for that TPM (id_object, encrypted_secret, and credential_blob in tpm2_activatecredential's file format) and an activation token valid 10 minutes. Unwrap with TPM2_ActivateCredential and add attestation {format:"tpm-ek", challenge, activation, secret (base64)} to the enrollment request. Free; stateless.
@@ -198,7 +198,7 @@ Access: PUBLIC needs nothing; SESSION is the dashboard (Clerk session or a DBA b
 - `GET /api/v1/credentials/{cid}/budget` (session): Check one app credential’s combined monthly budget (SESSION), or resume its paused monitoring. Charges app_budget_check before sibling reads; setup prepays the first check. Missing funds or sharing pauses checks. Per-site limits remain hard caps; this combined check is delayed.
 - `GET /api/v1/credentials/{cid}/decisions` (credentials:read): Online authorization decisions for a credential (kept 90 days).
 - `POST /api/v1/credentials/{cid}/renew` (device): Renew the presented credential (same key), or rotate to a new key with new_key_proof. Device credential + DPoP. Also accepts a credential signed by a withdrawn issuer key if it is exactly the one stored; that renewal is free and answers recovered: true.
-- `POST /api/v1/credentials/{cid}/confirm` (device): Confirm a credential that carries confirm: { gates, every_s } (spec/credential.md §9), from its own device: opens (or reads) a gate request for its confirm gates; once they pass, answers { status: "confirmed", confirmation } — a dba-confirmation+jwt to send as the DBA-Confirmation header, valid every_s seconds. Ask again every retry_after seconds while it waits. Charges the confirmation price when one is issued.
+- `POST /api/v1/credentials/{cid}/confirm` (device): Confirm this device credential (DPoP), waiting for its confirm.gates. Poll every retry_after seconds; success returns a signed confirmation valid every_s seconds. Optional approval_timeout_seconds (default 15 minutes; up to 96 hours) extends pending deny-on-timeout gates. Automatic-allow deadlines retain the signed policy. Charges the confirmation price on issuance. See spec/credential.md §9.
 - `POST /api/v1/credentials/{cid}/unconfirm` (credentials:revoke): Stop trusting a device now: ends the credential's current confirmation for online checks (/authorize) at once. Offline verifiers accept its last confirmation until that expires; revoke the credential to stop those too.
 - `GET /api/v1/devices` (credentials:read): Devices with their credentials.
 - `GET /api/v1/devices/{id}` (credentials:read): One device.
@@ -1053,6 +1053,17 @@ a DPoP proof. DBA opens a gate request for the credential's `confirm.gates` and 
 `{ status: "pending", gate_request }` until they pass (ask again every `retry_after` seconds), then
 `{ status: "confirmed", confirmation, expires_at }`; a refusal is `{ status: "denied" }`. Devices
 should ask again at about two thirds of `every_s`, early enough for the gates' timeouts.
+
+For an interrupted interactive workflow, enrollment start and confirmation requests may include
+`approval_timeout_seconds`, an integer from 1 to 345600 (96 hours), defaulting to 900 (15 minutes). Enrollment
+tickets remain approvable for that window. With an explicit preference, the decision receipt
+remains pollable for the same window after approval or denial; omitted preferences retain the
+existing one-hour receipt retention. Periodic confirmation extends only gates that deny on
+timeout; an explicitly signed automatic-allow deadline is preserved. This controls the pending
+request, not the issued credential's lifetime or the confirmation's `every_s` validity. Omitting
+the field uses 15 minutes for enrollment and pending deny-on-timeout confirmation gates
+(or a longer signed gate deadline). The CLI also defaults to 15 minutes; use `--wait 345600`
+when a 96-hour approval window is preferred.
 
 **What needs one.** Every grant of a credential with `confirm` carries `require.confirmation`
 (issuance adds it; it cannot be set by hand), so its offline and online uses need a current

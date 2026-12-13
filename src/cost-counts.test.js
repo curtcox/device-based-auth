@@ -410,8 +410,8 @@ describe.each([15, 31])('day rollover (starting January %i)', day => {
     t += DAY; await settleTally(env); m.reset();
     await call(env, 'GET', '/api/v1/account', { auth: 'alice' });
     const first = m.read().rowWrites;
-    // The aggregate ledger row, the rolled balance row, and (at a month boundary) the summary.
-    expect(first).toBe(day === 31 ? 3 : 2);
+    // The aggregate, rolled balance, refreshed tally view, and the month-boundary summary.
+    expect(first).toBe(day === 31 ? 4 : 3);
     m.reset();
     for (let i = 0; i < 3; i++) await call(env, 'GET', '/api/v1/account', { auth: 'alice' });
     expect(m.read().rowWrites).toBe(0);

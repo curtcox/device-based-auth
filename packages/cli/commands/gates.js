@@ -2,6 +2,7 @@
 import { inspectCredential } from '@devicebasedauth/verify';
 import { UsageError, ApiError } from '../errors.js';
 import { secondsOption } from '../args.js';
+import { DEFAULT_APPROVAL_WAIT_SECONDS } from '../approval-wait.js';
 import { relativeTime, autoRenewEnabled } from '../credentials.js';
 import { needsConfirmation, currentConfirmation, waitForConfirmation, formatGateList, gateInputFromOptions, describeGateRequest, answerFor } from '../gates.js';
 import { out, note, readTextFile, writePrivate, usableDevice } from './profile.js';
@@ -38,12 +39,12 @@ export async function usableConfirmation(profile, device) {
     note('dba: this credential needs a current confirmation and has none; run `dba confirm` (sites will refuse it until then).');
     return null;
   }
-  return (await obtainConfirmation(profile, device, 300)).confirmation;
+  return (await obtainConfirmation(profile, device, DEFAULT_APPROVAL_WAIT_SECONDS)).confirmation;
 }
 
 /** `dba confirm`: ask this credential's gates to confirm it is still trusted, and save the confirmation. */
 export async function confirm(profile, { options }) {
-  const waitSeconds = secondsOption(options.wait, 'wait') ?? 300;
+  const waitSeconds = secondsOption(options.wait, 'wait') ?? DEFAULT_APPROVAL_WAIT_SECONDS;
   const device = await usableDevice(profile);
   const payload = inspectCredential(device.credential).payload;
   if (!needsConfirmation(payload)) throw new UsageError(`${payload.cid} was not issued with "confirm": it needs no confirmation.`);

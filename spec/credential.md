@@ -575,6 +575,17 @@ a DPoP proof. DBA opens a gate request for the credential's `confirm.gates` and 
 `{ status: "confirmed", confirmation, expires_at }`; a refusal is `{ status: "denied" }`. Devices
 should ask again at about two thirds of `every_s`, early enough for the gates' timeouts.
 
+For an interrupted interactive workflow, enrollment start and confirmation requests may include
+`approval_timeout_seconds`, an integer from 1 to 345600 (96 hours), defaulting to 900 (15 minutes). Enrollment
+tickets remain approvable for that window. With an explicit preference, the decision receipt
+remains pollable for the same window after approval or denial; omitted preferences retain the
+existing one-hour receipt retention. Periodic confirmation extends only gates that deny on
+timeout; an explicitly signed automatic-allow deadline is preserved. This controls the pending
+request, not the issued credential's lifetime or the confirmation's `every_s` validity. Omitting
+the field uses 15 minutes for enrollment and pending deny-on-timeout confirmation gates
+(or a longer signed gate deadline). The CLI also defaults to 15 minutes; use `--wait 345600`
+when a 96-hour approval window is preferred.
+
 **What needs one.** Every grant of a credential with `confirm` carries `require.confirmation`
 (issuance adds it; it cannot be set by hand), so its offline and online uses need a current
 confirmation. Renewal and rotation need one too. Access tokens (§6) and X.509 certificates (§6a)

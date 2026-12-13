@@ -20,7 +20,7 @@
 <nav class="docs-toc" aria-label="Operations"><ul><li><a href="#post_api_v1_enrollments"><code>POST /api/v1/enrollments</code></a></li><li><a href="#post_api_v1_enrollments_describe"><code>POST /api/v1/enrollments/describe</code></a></li><li><a href="#post_api_v1_enrollments_attestation_challenge"><code>POST /api/v1/enrollments/attestation-challenge</code></a></li><li><a href="#post_api_v1_enrollments_tpm_activation"><code>POST /api/v1/enrollments/tpm-activation</code></a></li><li><a href="#get_api_v1_enrollments_id"><code>GET /api/v1/enrollments/{id}</code></a></li><li><a href="#post_api_v1_enrollments_approve"><code>POST /api/v1/enrollments/approve</code></a></li><li><a href="#post_api_v1_enrollments_deny"><code>POST /api/v1/enrollments/deny</code></a></li><li><a href="#post_api_v1_enrollments_redeem"><code>POST /api/v1/enrollments/redeem</code></a></li><li><a href="#get_api_v1_enrollment_tokens"><code>GET /api/v1/enrollment-tokens</code></a></li><li><a href="#post_api_v1_enrollment_tokens"><code>POST /api/v1/enrollment-tokens</code></a></li><li><a href="#delete_api_v1_enrollment_tokens_id"><code>DELETE /api/v1/enrollment-tokens/{id}</code></a></li></ul></nav>
 <section class="docs-op" id="post_api_v1_enrollments" data-op="dba:op/post_api_v1_enrollments">
 <h2><span class="docs-method docs-method-post">POST</span> <code>/api/v1/enrollments</code></h2>
-<p>Start an enrollment with a request JWS (typ dba-enroll+jwt) signed by the new device key. Returns the approval URL and a poll URL. Free; nothing is stored.</p>
+<p>Start an enrollment with a request JWS (typ dba-enroll+jwt) signed by the new device key. Returns the approval URL and a poll URL. Optional approval_timeout_seconds (default 15 minutes; up to 96 hours) keeps the request and its later decision receipt available across interruptions. Free; nothing is stored before a decision.</p>
 <dl class="docs-facts"><dt>Access</dt><dd>Public: no sign-in.</dd><dt>Price</dt><dd>Free</dd><dt>ID</dt><dd><code>post_api_v1_enrollments</code></dd></dl>
 <h3>Request body</h3><pre data-language="json"><code>{
  &quot;type&quot;: &quot;object&quot;,
@@ -28,6 +28,13 @@
   &quot;request&quot;
  ],
  &quot;properties&quot;: {
+  &quot;approval_timeout_seconds&quot;: {
+   &quot;type&quot;: &quot;integer&quot;,
+   &quot;minimum&quot;: 1,
+   &quot;maximum&quot;: 345600,
+   &quot;default&quot;: 900,
+   &quot;description&quot;: &quot;Pending approval window: defaults to 15 minutes, up to 96 hours. Does not extend credential or confirmation validity.&quot;
+  },
   &quot;request&quot;: {
    &quot;type&quot;: &quot;string&quot;,
    &quot;description&quot;: &quot;JWS, header {typ:\&quot;dba-enroll+jwt\&quot;, alg:\&quot;ES256\&quot;, jwk}, payload {iat, aud[], grants[], manifest? (inline dba_app:1 object or requested_by + /.well-known/dba-app.json URL; supplies aud and grants), device{name,kind,key_protection}, lifetime_seconds?, return_origin?, requested_account? (broker link account; only that owner can approve), revocation_observers? (at most the requesting first-party job/webhook broker; notifications only, no added authority), requested_by? (the web page origin that asked through the embeddable frame; shown on the approval page), attestation?{format:\&quot;android-key\&quot;, challenge, x5c[] (base64 DER, leaf first)} or {format:\&quot;apple-appattest\&quot;, challenge, app_id:\&quot;TEAMID.bundle.id\&quot;, key_id (base64), object (base64 attestation object; clientDataHash = SHA-256(\&quot;&lt;challenge&gt;.&lt;JWK thumbprint&gt;\&quot;))}}.&quot;

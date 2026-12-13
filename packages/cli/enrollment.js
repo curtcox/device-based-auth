@@ -5,6 +5,7 @@
 import { signJws, validateGrants } from '@devicebasedauth/verify';
 import { UsageError } from './errors.js';
 import { KEY_PROTECTION } from './device-key.js';
+import { DEFAULT_APPROVAL_WAIT_SECONDS } from './approval-wait.js';
 
 export const ENROLL_TYP = 'dba-enroll+jwt';
 export const ROTATE_TYP = 'dba-rotate+jwt';
@@ -70,7 +71,7 @@ export function rotationProof(newKey, cid, now = Math.floor(Date.now() / 1000)) 
  * are retried until the deadline (a laptop may change networks during a 15-minute wait); error
  * responses are not. Returns the last poll body, or { status: 'timeout' }.
  */
-export async function pollEnrollment(client, start, { waitSeconds = 900, sleep = ms => new Promise(r => setTimeout(r, ms)), clock = () => Date.now() } = {}) {
+export async function pollEnrollment(client, start, { waitSeconds = DEFAULT_APPROVAL_WAIT_SECONDS, sleep = ms => new Promise(r => setTimeout(r, ms)), clock = () => Date.now() } = {}) {
   const deadline = clock() + waitSeconds * 1000;
   let interval = start.interval || 3;
   while (clock() < deadline) {

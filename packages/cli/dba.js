@@ -22,7 +22,7 @@ import { openaiCommand } from './commands/openai.js';
 import { agentKeyCommand } from './commands/agent-key.js';
 
 const COMMANDS = {
-  enroll: { values: ['name', 'kind', 'lifetime', 'wait', 'token', 'key-store'], repeatable: ['aud', 'grant', 'action'], booleans: ['print-request', 'force'] },
+  enroll: { values: ['name', 'kind', 'lifetime', 'wait', 'token', 'key-store'], repeatable: ['aud', 'grant', 'action'], booleans: ['print-request', 'force', 'resume'] },
   signup: { values: ['deposit', 'name', 'kind', 'wait', 'key-store'], booleans: ['accept-terms', 'force', 'resume', 'no-recovery-codes'] },
   recover: { values: ['account', 'code', 'email', 'via', 'name', 'kind', 'wait', 'key-store'], booleans: ['force', 'resume'] },
   status: { booleans: ['online', 'json'] },

@@ -5,6 +5,7 @@
  */
 import { inspectCredential } from '@devicebasedauth/verify';
 import { UsageError } from './errors.js';
+import { DEFAULT_APPROVAL_WAIT_SECONDS, approvalWindow } from './approval-wait.js';
 
 export const cleanText = text => String(text ?? '').replace(/[\p{Cc}\p{Cf}]/gu, '');
 
@@ -33,14 +34,14 @@ export function currentConfirmation(jwt, credentialPayload, { now = Math.floor(D
  * retried until the deadline. Returns { status: 'confirmed', confirmation, expires_at, by_timeout },
  * { status: 'denied', code } or { status: 'timeout', gate_request }.
  */
-export async function waitForConfirmation(client, device, { waitSeconds = 300, onPending = () => {}, sleep = ms => new Promise(r => setTimeout(r, ms)), clock = () => Date.now() } = {}) {
+export async function waitForConfirmation(client, device, { waitSeconds = DEFAULT_APPROVAL_WAIT_SECONDS, onPending = () => {}, sleep = ms => new Promise(r => setTimeout(r, ms)), clock = () => Date.now() } = {}) {
   const { cid } = inspectCredential(device.credential).payload;
   const path = `/api/v1/credentials/${encodeURIComponent(cid)}/confirm`;
   const deadline = clock() + waitSeconds * 1000;
   let told = false; let last = null;
   for (;;) {
     let result = null;
-    try { result = await client.request('POST', path, { device, body: {} }); } catch (error) { if (error.code !== 'network_error') throw error; }
+    try { result = await client.request('POST', path, { device, body: { approval_timeout_seconds: approvalWindow(waitSeconds) } }); } catch (error) { if (error.code !== 'network_error') throw error; }
     if (result && result.status !== 'pending') return result;
     if (result) {
       last = result.gate_request;
@@ -134,7 +135,7 @@ export function pendingGate(status, bodyText) {
  * seconds while the site answers gate_pending, as the browser SDK's fetchWithGates does. Returns
  * { response, gaveUp } where gaveUp is true when it stopped still pending after waitSeconds.
  */
-export async function waitThroughGates(attempt, { waitSeconds = 300, onPending = () => {}, sleep = ms => new Promise(r => setTimeout(r, ms)), clock = () => Date.now() } = {}) {
+export async function waitThroughGates(attempt, { waitSeconds = DEFAULT_APPROVAL_WAIT_SECONDS, onPending = () => {}, sleep = ms => new Promise(r => setTimeout(r, ms)), clock = () => Date.now() } = {}) {
   const deadline = clock() + waitSeconds * 1000;
   let told = false;
   for (;;) {

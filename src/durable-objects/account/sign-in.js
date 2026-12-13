@@ -7,6 +7,7 @@ import { isLedgerOnly } from '../../services/first-party.js';
 import { ACR, FACTOR_KINDS, gateKey, loadGates, looseningEntries, meetsAcr, meetsPolicy, signInClaims } from '../gates.js';
 import { RETRY_AFTER_S, answerRequest, approvalLink, factorView, findRequest, gateSignature, hasFactorGates, howPassed, requestKey, visibleRequest } from '../gate-requests.js';
 import { dashboardState } from './shared.js';
+import { approvalTimeout } from '../../services/approval-timeout.js';
 
 // A confirmed dashboard session stays confirmed this long (Clerk sessions last at most a week).
 const CONFIRMED_SESSION_MS = 7 * 86400000;
@@ -137,7 +138,8 @@ export class AccountSignIn {
    * gates pass, record confirmed_until (now + every_s) and return the claims the Worker signs into
    * a dba-confirmation+jwt. Charged the confirmation price when one is issued.
    */
-  async op_confirm_credential({ account, cid }, now) {
+  async op_confirm_credential({ account, cid, approval_timeout_seconds }, now) {
+    const approvalSeconds = approvalTimeout(approval_timeout_seconds);
     let asked = null; const byTimeout = [];
     const result = await this.tx(async tx => {
       asked = null; byTimeout.length = 0;
@@ -145,7 +147,12 @@ export class AccountSignIn {
       assert(cred && !cred.revoked_at, 'revoked', 'Credential has been revoked', 403);
       assert(cred.app_budget?.exceeded_month !== new Date(now).toISOString().slice(0, 7), 'app_budget_exceeded', 'This app reached its combined monthly budget; confirmation is paused until next month', 403);
       assert(cred.confirm, 'no_confirmation', 'This credential does not need confirmation', 409);
-      const candidate = { gates: cred.confirm.gates.map(e => ({ any: e.any, timeout_s: e.timeout_s ?? 300, on_timeout: e.on_timeout ?? 'deny', ...(e.min_wait_s ? { min_wait_s: e.min_wait_s } : {}) })), fail_open: true };
+      const candidate = { gates: cred.confirm.gates.map(e => ({ any: e.any, timeout_s: e.timeout_s ?? 900, on_timeout: e.on_timeout ?? 'deny', ...(e.min_wait_s ? { min_wait_s: e.min_wait_s } : {}) })), fail_open: true };
+      // A pending-window preference still requires an explicit gate answer.
+      // Keep automatic allow deadlines exactly as the owner signed them.
+      if (approvalSeconds !== undefined) for (const entry of candidate.gates) {
+        if (entry.on_timeout === 'deny') entry.timeout_s = Math.max(entry.timeout_s, approvalSeconds);
+      }
       const subject = { purpose: 'confirm', action: 'confirm', audience: 'devicebasedauth.org', cid, requester: cid, signature: gateSignature(candidate) };
       let req = await findRequest(tx, subject, now);
       if (req) await this.refreshed(tx, req, now, byTimeout);

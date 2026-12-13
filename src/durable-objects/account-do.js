@@ -224,6 +224,13 @@ export class AccountDO {
 
   /** The account summary. `funds_check: true` (a pre-check before a charge) writes nothing. */
   async op_account({ funds_check = false }, now) {
+    if (!funds_check && now - (this.balanceRefreshAt ?? -Infinity) >= 60000) {
+      this.balanceRefresh ||= (async () => {
+        const account = await tallyAccount(this.storage);
+        if (account && (await this.meter().refresh(account)).ok) this.balanceRefreshAt = now;
+      })().finally(() => { this.balanceRefresh = null; });
+      await this.balanceRefresh;
+    }
     return this.tx(async tx => {
       const profile = (await tx.get('profile')) || {};
       const state = await readBalance(tx, now, funds_check ? { flush: false } : undefined);

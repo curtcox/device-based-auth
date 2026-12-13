@@ -14,6 +14,7 @@ import { parseAppOrigin, isSharedOrigin } from '../../packages/browser-sdk/frame
 import { resolveAppManifest, readAppManifest, approveManifest, DEFAULT_APP_BUDGET_INTERVAL_SECONDS } from '../services/app-manifest.js';
 import { JOINED_SITES, requireServiceOptIn } from '../services/joined.js';
 import { enrollmentObservers, requestedAccount } from '../services/enrollment-observers.js';
+import { approvalTimeout } from '../services/approval-timeout.js';
 
 export const ENROLL_TYP = 'dba-enroll+jwt';
 const ENROLLMENT_SECONDS = 900;
@@ -72,13 +73,15 @@ export async function readEnrollRequest(jws, { defaults, env, allowManifest = fa
  */
 export async function startEnrollment(request, env) {
   const body = await readJson(request, 32768);
+  const approvalSeconds = approvalTimeout(body.approval_timeout_seconds, ENROLLMENT_SECONDS);
   const { jwk, payload, lifetime, returnOrigin, requestedBy, observers, account, attestation } = await readEnrollRequest(body.request, { env, allowManifest: true });
   const now = Math.floor(Date.now() / 1000);
   const id = randomId('enr');
-  const exp = now + ENROLLMENT_SECONDS;
-  const ticket = await signToken('enr_', { id, jwk, jkt: await jwkThumbprint(jwk), aud: payload.aud, grants: payload.grants, ...(observers.length ? { revocation_observers: observers } : {}), ...(account ? { requested_account: account } : {}), ...(payload.manifest ? { manifest: payload.manifest } : {}), device: cleanDevice(payload.device), attestation, lifetime, return_origin: returnOrigin, ...(requestedBy ? { requested_by: requestedBy } : {}), exp }, env.TOKEN_SIGNING_KEY);
-  const poll = await signToken('enp_', { id, exp: exp + 3600 }, env.TOKEN_SIGNING_KEY);
-  return { enrollment_id: id, approval_url: `${env.APP_ORIGIN}/approve.html#${ticket}`, request: ticket, poll_url: `${env.APP_ORIGIN}/api/v1/enrollments/${id}?poll_token=${encodeURIComponent(poll)}`, poll_token: poll, interval: POLL_INTERVAL, expires_in: ENROLLMENT_SECONDS };
+  const exp = now + approvalSeconds;
+  const receiptSeconds = body.approval_timeout_seconds === undefined ? 3600 : approvalSeconds;
+  const ticket = await signToken('enr_', { id, jwk, jkt: await jwkThumbprint(jwk), aud: payload.aud, grants: payload.grants, ...(observers.length ? { revocation_observers: observers } : {}), ...(account ? { requested_account: account } : {}), ...(payload.manifest ? { manifest: payload.manifest } : {}), device: cleanDevice(payload.device), attestation, lifetime, return_origin: returnOrigin, ...(requestedBy ? { requested_by: requestedBy } : {}), ...(body.approval_timeout_seconds === undefined ? {} : { receipt_seconds: receiptSeconds }), exp }, env.TOKEN_SIGNING_KEY);
+  const poll = await signToken('enp_', { id, approval_expires_at: exp, exp: exp + receiptSeconds }, env.TOKEN_SIGNING_KEY);
+  return { enrollment_id: id, approval_url: `${env.APP_ORIGIN}/approve.html#${ticket}`, request: ticket, poll_url: `${env.APP_ORIGIN}/api/v1/enrollments/${id}?poll_token=${encodeURIComponent(poll)}`, poll_token: poll, interval: POLL_INTERVAL, expires_in: approvalSeconds };
 }
 
 async function readTicket(env, ticket) {
@@ -157,14 +160,14 @@ export async function approveEnrollment(request, env, auth) {
     public_jwk: data.jwk, device: { ...data.device, ...(body.device_name ? { name: body.device_name } : {}) },
     aud: body.aud ?? data.aud, grants: body.grants ?? data.grants, lifetime_seconds: body.lifetime_seconds ?? data.lifetime, ...(body.confirm ? { confirm: body.confirm } : {})
   }, { source: 'enrollment', chargeId: `enroll-${data.id}`, freeLedger: isLedgerOnly(body.aud ?? data.aud) && !data.manifest, attestation: data.attestation, reinstate, observers: data.revocation_observers, ...(data.requested_by ? { requestedBy: data.requested_by } : {}), ...appOptions }));
-  await rpc(env.ENROLLMENTS, data.id, 'put', { result: { status: 'approved', credential: issued.credential, cid: issued.cid, device_id: issued.device_id, account: auth.account } });
+  await rpc(env.ENROLLMENTS, data.id, 'put', { keep_seconds: data.receipt_seconds, result: { status: 'approved', credential: issued.credential, cid: issued.cid, device_id: issued.device_id, account: auth.account } });
   return { status: 'approved', credential: issued.credential, cid: issued.cid, device_id: issued.device_id, return_origin: data.return_origin, ...(data.requested_by ? { requested_by: data.requested_by } : {}), enrollment_id: data.id, cost_microdollars: issued.charged, balance_microdollars: issued.balance_microdollars };
 }
 
 export async function denyEnrollment(request, env) {
   const body = await readJson(request, 65536);
   const data = await readTicket(env, body.request);
-  await rpc(env.ENROLLMENTS, data.id, 'put', { result: { status: 'denied' } });
+  await rpc(env.ENROLLMENTS, data.id, 'put', { keep_seconds: data.receipt_seconds, result: { status: 'denied' } });
   return { status: 'denied', enrollment_id: data.id, return_origin: data.return_origin };
 }
 
@@ -174,7 +177,7 @@ export async function pollEnrollment(route, request, env) {
   const data = await verifyToken(token || '', 'enp_', env.TOKEN_SIGNING_KEY);
   assert(data && data.id === route.params.id, 'invalid_poll_token', 'Invalid or expired poll token', 401);
   const result = await rpc(env.ENROLLMENTS, data.id, 'get');
-  if (result.status === 'pending' && data.exp - 3600 < Math.floor(Date.now() / 1000)) return { status: 'expired', interval: POLL_INTERVAL };
+  if (result.status === 'pending' && (data.approval_expires_at ?? data.exp - 3600) < Math.floor(Date.now() / 1000)) return { status: 'expired', interval: POLL_INTERVAL };
   const { account: _account, ...visible } = result;
   return { ...visible, interval: POLL_INTERVAL };
 }

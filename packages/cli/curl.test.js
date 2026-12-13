@@ -32,7 +32,7 @@ describe('curl handling', () => {
 describe('dba curl --dba-wait (STATUS B7 G9)', () => {
   it('takes --dba-wait out of curl\'s arguments and refuses options that hide the response', () => {
     expect(curlWaitOption(['-sS', 'https://x.org/'])).toEqual({ args: ['-sS', 'https://x.org/'], waitSeconds: null });
-    expect(curlWaitOption(['--dba-wait', '-X', 'DELETE', 'https://x.org/'])).toEqual({ args: ['-X', 'DELETE', 'https://x.org/'], waitSeconds: 300 });
+    expect(curlWaitOption(['--dba-wait', '-X', 'DELETE', 'https://x.org/'])).toEqual({ args: ['-X', 'DELETE', 'https://x.org/'], waitSeconds: 900 });
     expect(curlWaitOption(['https://x.org/', '--dba-wait=45']).waitSeconds).toBe(45);
     expect(() => curlWaitOption(['--dba-wait=soon', 'https://x.org/'])).toThrow(UsageError);
     for (const bad of [['-o', 'out'], ['--output=out'], ['-O'], ['-i'], ['--fail'], ['-sSf'], ['-D', '-'], ['-w', '%{http_code}']]) {

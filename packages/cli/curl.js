@@ -4,6 +4,7 @@
  */
 import { UsageError } from './errors.js';
 import { secondsOption } from './args.js';
+import { DEFAULT_APPROVAL_WAIT_SECONDS } from './approval-wait.js';
 
 // curl options whose value is the next argument, so it is never mistaken for the URL.
 const CURL_VALUE_OPTIONS = new Set(['-X', '--request', '-H', '--header', '-d', '--data', '--data-raw', '--data-binary', '--data-ascii', '--data-urlencode', '--json',
@@ -60,14 +61,14 @@ const WAIT_CONFLICT_LETTERS = new Set(['o', 'O', 'J', 'D', 'w', 'i', 'f']);
 
 /**
  * Take dba's own `--dba-wait[=SECONDS]` out of `dba curl`'s arguments (a name curl will never
- * use). Returns { args, waitSeconds } with waitSeconds null when it was not given (default 300).
+ * use). Returns { args, waitSeconds } with waitSeconds null when it was not given (default 15 minutes).
  * While waiting, dba reads the response itself, so options that redirect it are refused.
  */
 export function curlWaitOption(args) {
   let waitSeconds = null;
   const rest = [];
   for (const arg of args) {
-    if (arg === '--dba-wait') waitSeconds = 300;
+    if (arg === '--dba-wait') waitSeconds = DEFAULT_APPROVAL_WAIT_SECONDS;
     else if (arg.startsWith('--dba-wait=')) waitSeconds = secondsOption(arg.slice('--dba-wait='.length), 'dba-wait');
     else rest.push(arg);
   }
