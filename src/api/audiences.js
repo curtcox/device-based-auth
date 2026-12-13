@@ -7,6 +7,7 @@ import { authenticate } from '../auth/middleware.js';
 import { canAccess, paysForReads } from '../auth/scopes.js';
 import { cleanWebhookUrl, signEvent, postEvent } from '../services/webhooks.js';
 import { GATE_KINDS } from '../../packages/verify/src/grants.js';
+import { publicJwk } from '../../packages/verify/src/jose.js';
 
 const ACTION_SUFFIX = /^[a-z0-9_.-]{1,64}(?::[a-z0-9_.-]{1,64})*$/;
 
@@ -91,6 +92,24 @@ export async function audienceWebhookTest(route, request, env, auth) {
 }
 
 /** Public audience record: the webhook URL is the owner's business. */
+/**
+ * The audience's server keys (B10 N7): 1–4 public P-256 JWKs, each with a kid, that sign its
+ * `DBA-RTT` echoes so devices can time the site (net.server.latency). Public, like the catalog;
+ * null removes them.
+ */
+export function cleanServerKeys(keys) {
+  if (keys === null) return null;
+  assert(Array.isArray(keys) && keys.length >= 1 && keys.length <= 4, 'invalid_server_keys', 'server_keys must list 1–4 public P-256 JWKs, each with a kid');
+  const out = keys.map((key, i) => {
+    let jwk;
+    try { jwk = publicJwk(key); } catch { assert(false, 'invalid_server_keys', `server_keys[${i}] must be a public P-256 JWK`); }
+    assert(typeof key.kid === 'string' && /^[A-Za-z0-9._-]{1,64}$/.test(key.kid), 'invalid_server_keys', `server_keys[${i}].kid must be 1–64 letters, digits, dots, dashes or underscores`);
+    return { ...jwk, kid: key.kid };
+  });
+  assert(new Set(out.map(k => k.kid)).size === out.length, 'invalid_server_keys', 'server_keys must not repeat a kid');
+  return out;
+}
+
 function publicAudience({ revocation_webhook: _hook, ...audience }) { return audience; }
 
 export async function audiences(route, request, env, auth) {
@@ -111,6 +130,7 @@ export async function audiences(route, request, env, auth) {
     const namespace = String(body.namespace ?? '');
     const record = { name, namespace, description: String(body.description ?? '').slice(0, 300), catalog: cleanCatalog(namespace, body.catalog), redirect_uris: cleanRedirects(body.redirect_uris), accept_access_tokens: body.accept_access_tokens !== false, verified: true };
     if (body.sign_in_gates) record.sign_in_gates = cleanGatePolicy(body.sign_in_gates, 'sign_in_gates');
+    if (body.server_keys) record.server_keys = cleanServerKeys(body.server_keys);
     if (body.revocation_webhook) record.revocation_webhook = cleanWebhookUrl(body.revocation_webhook, name, env);
     await verifyDomain(env, name, auth.account);
     const paid = await rpc(env.ACCOUNTS, auth.account, 'charge', { id: `audience-${name}`, kind: 'audience', amount: price('audience') });
@@ -126,6 +146,7 @@ export async function audiences(route, request, env, auth) {
   // The site's own demand for sign-in gates (done/additional_gates.md §6); null removes it.
   if (body.sign_in_gates !== undefined) changes.sign_in_gates = body.sign_in_gates === null ? null : cleanGatePolicy(body.sign_in_gates, 'sign_in_gates') ?? null;
   if (body.revocation_webhook !== undefined) changes.revocation_webhook = cleanWebhookUrl(body.revocation_webhook, current.name, env);
+  if (body.server_keys !== undefined) changes.server_keys = cleanServerKeys(body.server_keys);
   const paid = await rpc(env.ACCOUNTS, auth.account, 'charge', { id: `audience-${current.name}-${Date.now()}`, kind: 'audience', amount: price('audience') });
   return { ...(await rpc(env.REGISTRY, 'global', 'update', { name: current.name, owner: auth.account, changes })), cost_microdollars: paid.duplicate ? 0 : paid.charged, balance_microdollars: paid.balance_microdollars };
 }

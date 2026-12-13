@@ -273,7 +273,8 @@ the connection, not proof of identity; the device key still proves who is talkin
 every one present must pass. **Verifiers evaluate only `client`.** `server` binds the device's own
 SDK or CLI (which checks the relying party before sending), is validated like the rest, and is
 ignored by verifiers: a relying party never treats a device's report about the server as a
-reason to allow.
+reason to allow. How devices check it (server keys, the timed `dba-rtt+jwt` echo, what each
+client can enforce): spec/net-server.md.
 
 **Shape** (anything else is `invalid_grant`; unknown members at any level are
 `unknown_constraint:net.…`):

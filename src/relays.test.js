@@ -147,3 +147,17 @@ describe('route verification (B10 N5)', () => {
   });
 });
 
+describe('audience server keys (B10 N7)', () => {
+  it('registers, publishes and removes server keys', async () => {
+    const { generateKeyPair, exportPublicJwk } = await import('../packages/verify/src/index.js');
+    await call(env, 'POST', '/api/v1/dev/deposit', { auth: 'operator', body: { amount_microdollars: 1_000_000 } });
+    const jwk = { ...await exportPublicJwk((await generateKeyPair(false)).publicKey), kid: 'srv-1' };
+    const set = await call(env, 'PATCH', '/api/v1/audiences/hashbin.org', { auth: 'operator', body: { server_keys: [jwk] } });
+    expect(set.status, JSON.stringify(set.body)).toBe(200);
+    expect((await call(env, 'GET', '/api/v1/audiences/hashbin.org')).body.server_keys).toEqual([jwk]);
+    expect((await call(env, 'PATCH', '/api/v1/audiences/hashbin.org', { auth: 'operator', body: { server_keys: [{ ...jwk, d: 'secret' }] } })).body.server_keys?.[0]?.d).toBeUndefined();
+    expect((await call(env, 'PATCH', '/api/v1/audiences/hashbin.org', { auth: 'operator', body: { server_keys: [{ ...jwk, kid: '' }] } })).body.code).toBe('invalid_server_keys');
+    expect((await call(env, 'PATCH', '/api/v1/audiences/hashbin.org', { auth: 'operator', body: { server_keys: null } })).body.server_keys).toBeNull();
+  });
+});
+

@@ -15,6 +15,7 @@
 import { generateKeyPair, exportPublicJwk, signJws } from '../verify/src/jose.js';
 import { createProof, inspectCredential } from '../verify/src/credential.js';
 import { describeGrant, evaluateGrants } from '../verify/src/grants.js';
+import { serverRules, meetsServerRules, newRttChallenge, verifyRttEcho } from '../verify/src/server-net.js';
 
 export const VERSION = '1.6.1';
 const DB = 'devicebasedauth';
@@ -156,6 +157,8 @@ export class DBA {
    *   at once without a popup, and aud/grants may be left out to take the token's.
    */
   async enroll(request, { popup = true, onApprovalUrl, timeoutMs = 15 * 60000, enrollmentToken } = {}) {
+    // A browser can enforce only server latency (net.server, B10 N7): refuse the rest up front.
+    if ((request?.grants || []).some(g => g?.net?.server?.addresses || g?.net?.server?.route)) throw new DBAError('A browser cannot check server addresses or relays (net.server.addresses, net.server.route); enroll this device without them', 'server_rules_unenforceable');
     const approval_timeout_seconds = approvalSeconds(timeoutMs);
     const signed = await this.enrollmentRequest(request);
     if (enrollmentToken) {
@@ -284,11 +287,38 @@ export class DBA {
   }
 
   /**
+   * The credential's server rules (net.server, B10 N7) for the site at `url`, checked before the
+   * credential is sent. A browser cannot see server addresses or choose relays, so only latency
+   * rules can pass: the site answers DBA-RTT-Challenge with a DBA-RTT its audience's server_keys
+   * signed, and the round trip is timed. Throws server_rules_unenforceable or server_rules_not_met.
+   */
+  async checkServer(url) {
+    const target = new URL(url, globalThis.location?.href);
+    const aud = (this.payload.aud || []).find(a => target.hostname === a || target.hostname.endsWith(`.${a}`));
+    this.audiences ||= new Map();
+    if (aud && !this.audiences.has(aud)) this.audiences.set(aud, await fetch(`${this.origin}/api/v1/audiences/${encodeURIComponent(aud)}`).then(r => r.ok ? r.json() : null, () => null));
+    const record = aud ? this.audiences.get(aud) : null;
+    const rules = serverRules(this.payload.grants, record?.namespace);
+    if (rules === null) return;
+    const usable = rules.filter(r => !r.addresses && !r.route);
+    if (!usable.length) throw new DBAError('This credential talks only to servers at listed addresses or through relays (net.server), which a browser cannot check', 'server_rules_unenforceable');
+    let rtt_ms;
+    if (Array.isArray(record?.server_keys) && record.server_keys.length) {
+      const challenge = newRttChallenge(); const started = performance.now();
+      const response = await fetch(target.href, { method: 'HEAD', headers: { 'DBA-RTT-Challenge': challenge } }).catch(() => null);
+      const elapsed = performance.now() - started;
+      if (response && await verifyRttEcho(response.headers.get('DBA-RTT'), { keys: record.server_keys, challenge, method: 'HEAD', url: target.href })) rtt_ms = Math.round(elapsed);
+    }
+    if (!meetsServerRules(usable, { rtt_ms }).ok) throw new DBAError(`${target.host} did not answer a signed, timed round trip within this credential's limit (net.server.latency)`, 'server_rules_not_met', { rtt_ms });
+  }
+
+  /**
    * fetch() with the credential and a proof attached. init.dba: { location, confirm }. Sent again
    * with a fresh proof when the server answers with a DPoP nonce challenge (see answerNonces).
    */
   async fetch(input, init = {}) {
     const original = new Request(input, init);
+    await this.checkServer(original.url);
     const send = async () => {
       const request = original.clone();
       const headers = new Headers(request.headers);

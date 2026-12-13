@@ -452,13 +452,13 @@ task updated in TASKS.md.
 | N4 ✅ | DNS source (DoH, DNSSEC flag, TTL bounds) | Tested against a stub resolver incl. unvalidated and failing answers |
 | N5 ✅ | Relays: `dba:relay:forward`, egress at enrollment, `dba-hop+jwt`, inline and tunnel modes, `dba relay`, route verification | e2e through a local inline relay and a CONNECT relay; direct send with replayed hops denied by the egress check |
 | N6 ✅ | Webhook address check on `/authorize` (gate registry `purpose: "address"`, cache) | CI sample service allows and denies; unreachable and unpaid deny (`docs/samples/address-webhook.mjs`, `src/address-check.test.js`) |
-| N7 ⬜ | Server direction: audience `server_keys`, `rttEcho`, SDK/CLI `net.server` (addresses, route, latency) | CLI refuses a server outside its ranges; browser SDK times a signed echo and refuses unenforceable grants |
+| N7 ✅ | Server direction: audience `server_keys`, `rttEcho`, SDK/CLI `net.server` (addresses, route, latency) | CLI refuses a server outside its ranges; browser SDK times a signed echo and refuses unenforceable grants |
 | N8 ⬜ | Sign-in and confirmation `net` settings; ID token `dba_net`; the account object's RTT nonce standing in for its D15 epoch nonce (§7.1.1); address lists, DNS and latency for `dba:*` grants on DBA's own API | Playwright: sign-in refused from an address outside the account's setting |
 | N9 ⬜ | Tools and docs (§12) not already done per phase; SDK release | Every docs sample runs in CI |
 
 ## 13a. Where things stand
 
-**Built (N1–N6).**
+**Built (N1–N7).**
 
 - N1: `net` in spec/evaluation.md §3.10 with its vectors; the evaluator in JS
   (`packages/verify/src/net.js`: `validateNet`, `checkNetClient`, `describeNet`; addresses in
@@ -481,6 +481,11 @@ task updated in TASKS.md.
   read); same-account relays only. `dba relay` (`packages/cli/relay.js`): inline forwarding and
   the tunnel hop endpoint. End to end through a real relay in `src/relays.test.js`. No CONNECT
   proxy of our own (any carrier can run `dba relay` for its hop endpoint).
+- N7: server direction (spec/net-server.md): audience `server_keys`, `dba-rtt+jwt` echoes
+  (`rttEcho`, `verifyRttEcho`, `checkNetServer` in `packages/verify/src/server-net.js`); the CLI
+  checks `curl`/`headers`/`sign` (`packages/cli/server-check.js`: addresses pin curl, latency by a
+  timed echo); the browser SDK times echoes and refuses address and route rules, at enrollment
+  too. Server routes (§6.4) are refused everywhere: no client follows one yet.
 - N6: address webhooks (§5, spec/events.md §6a): webhook gates with `purpose: "address"`;
   `/authorize` asks at most two, only for grants that fail on the address alone
   (`src/services/address-check.js`), from the Worker with a 3 s limit; the account's object
@@ -492,8 +497,8 @@ task updated in TASKS.md.
 - `/authorize` takes `rtt_ms` and the address from the relying party's `context.network` (it
   resolves lists and, since 2026-12-13, DNS names itself: `src/services/online-dns.js`).
 - DBA's own API does not resolve lists or DNS for `dba:*` grants (they deny there) [N8].
-- `net.server` is accepted at issuance and, as designed, ignored by verifiers, but no SDK or CLI
-  enforces it yet, so it protects nothing [N7]. Consider refusing it at issuance until then.
+- `net.server.route` is refused by every client (no response hops yet, §6.4).
+- The SDK bundle is 63.4 of its 64 KB: the next SDK feature needs room first (N9).
 - Address webhooks (N6) are asked online only; offline such grants answer `online_required`.
 - Lists of other accounts and audience lists (§4 `kind: "audience"`) are refused at issuance.
 - No CLI or dashboard editor for lists yet [N9].
@@ -501,7 +506,7 @@ task updated in TASKS.md.
   release carries any `net` client support: N2's timed-challenge answering is only in the
   unversioned `frontend/sdk/dba.js` (v1.4.0 has the D15 nonces only) [N9].
 
-**Next: N7 server direction** (or N8 sign-in settings, N9 tools). Earlier pickup notes for N5: Picking up N5 cold:
+**Next: N8 sign-in settings** (or N9 tools and the SDK release). Earlier pickup notes for N5: Picking up N5 cold:
 
 1. Spec first (spec/credential.md): the relay grant `dba:relay:forward` (add it to `DBA_SCOPES`
    in `src/services/first-party.js`, which also makes it an API-key scope; decide whether the

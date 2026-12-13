@@ -276,7 +276,7 @@
   ]
  },
  "errors_with_hints": {
-  "total": 382,
+  "total": 383,
   "covered": 11,
   "missing": [
    "dba:error/access_tokens_refused",
@@ -470,6 +470,7 @@
    "dba:error/invalid_scope",
    "dba:error/invalid_scopes",
    "dba:error/invalid_secret",
+   "dba:error/invalid_server_keys",
    "dba:error/invalid_service_grants",
    "dba:error/invalid_session_id",
    "dba:error/invalid_setting",

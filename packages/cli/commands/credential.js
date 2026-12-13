@@ -8,6 +8,8 @@ import { inspectCredential, createProof } from '@devicebasedauth/verify';
 import { UsageError } from '../errors.js';
 import { secondsOption } from '../args.js';
 import { deviceHeaders } from '../device-key.js';
+import { lookup } from 'node:dns/promises';
+import { serverCheck, curlResolve } from '../server-check.js';
 import { describeCredential, timedGrantProblem, shouldRenew, relativeTime, listQuery, formatCredentialList } from '../credentials.js';
 import { curlRequest, curlArgs, curlHeaderFile, curlWaitOption } from '../curl.js';
 import { confirmationHeaders, waitThroughGates, describePendingGate } from '../gates.js';
@@ -49,6 +51,14 @@ function requestTarget(positionals, command) {
 }
 
 /** Refuse (or warn about) a credential whose grants need a timed challenge (see timedGrantProblem). */
+/** What serverCheck reads and resolves, for real: system DNS, fetch, the issuer's public audience records. */
+const serverIo = profile => ({
+  lookup: async host => (await lookup(host, { all: true })).map(a => a.address),
+  fetch: (...args) => fetch(...args),
+  audience: name => profile.client.request('GET', `/api/v1/audiences/${encodeURIComponent(name)}`),
+  now: () => Math.floor(Date.now() / 1000), clock: () => performance.now()
+});
+
 function checkUntimed(credential, command) {
   const problem = timedGrantProblem(inspectCredential(credential).payload, command);
   if (problem?.refuse) throw new UsageError(problem.refuse);
@@ -60,6 +70,7 @@ export async function headers(profile, { positionals }) {
   const { method, url } = requestTarget(positionals, 'headers');
   const device = await usableDevice(profile);
   checkUntimed(device.credential, 'headers');
+  await serverCheck({ credential: device.credential, url, canPin: false }, serverIo(profile));
   const nonce = await profile.client.nonceFor(device, url);
   const all = { ...await deviceHeaders({ ...device, method, url, nonce }), ...confirmationHeaders(await usableConfirmation(profile, device)) };
   for (const [name, value] of Object.entries(all)) out(`${name}: ${value}`);
@@ -70,6 +81,7 @@ export async function sign(profile, { positionals }) {
   const { method, url } = requestTarget(positionals, 'sign');
   const device = await usableDevice(profile);
   checkUntimed(device.credential, 'sign');
+  await serverCheck({ credential: device.credential, url, canPin: false }, serverIo(profile));
   const { key, credential } = device;
   out(await createProof({ privateKey: key.privateKey, publicJwk: key.publicJwk, method, url, credential, nonce: await profile.client.nonceFor(device, url) }));
 }
@@ -87,10 +99,13 @@ function runCurl(args, { capture = false } = {}) {
 
 /** `dba curl`: run curl with the headers added, waiting through gates with --dba-wait. Returns the exit code. */
 export async function curl(profile, allArgs) {
-  const { args, waitSeconds } = curlWaitOption(allArgs);
-  const { method, url } = curlRequest(args);
+  const { args: given, waitSeconds } = curlWaitOption(allArgs);
+  const { method, url } = curlRequest(given);
   const device = await usableDevice(profile);
   checkUntimed(device.credential, 'curl');
+  // net.server (B10 N7): check the site first; an address rule pins curl to an allowed address.
+  const { pin } = await serverCheck({ credential: device.credential, url, canPin: true }, serverIo(profile));
+  const args = pin ? [...curlResolve(url, pin), ...given] : given;
   // The headers go to curl in a file only this user can read (see curlArgs), removed afterwards.
   const dir = await mkdtemp(join(tmpdir(), 'dba-curl-'));
   try {
