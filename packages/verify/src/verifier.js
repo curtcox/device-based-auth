@@ -20,10 +20,17 @@ function unionBits(a, b) {
   return out;
 }
 
-/** Read Cloudflare's request.cf (when present) into a network location. */
-export function networkLocation(request) {
-  const cf = request.cf || {};
-  const ip = request.headers.get('CF-Connecting-IP') || undefined;
+/**
+ * Read Cloudflare's request.cf (when present) into a network location. The client address comes
+ * from the CF-Connecting-IP header only where Cloudflare set it: on Cloudflare Workers, whose
+ * requests carry `request.cf`, or when the caller says a proxy it trusts sets the header
+ * (`trustProxyHeaders`). Anywhere else a client could send the header itself and pass an address
+ * rule, so it is ignored; pass the socket's address as check.location.network.ip instead.
+ */
+export function networkLocation(request, { trustProxyHeaders = false } = {}) {
+  const onCloudflare = request.cf !== null && typeof request.cf === 'object';
+  const cf = onCloudflare ? request.cf : {};
+  const ip = (onCloudflare || trustProxyHeaders === true) ? request.headers.get('CF-Connecting-IP') || undefined : undefined;
   const lat = cf.latitude !== undefined ? Number(cf.latitude) : undefined;
   const lon = cf.longitude !== undefined ? Number(cf.longitude) : undefined;
   if (!cf.country && !ip && lat === undefined) return undefined;
@@ -108,6 +115,10 @@ export function credentialFromRequest(request) {
  *               1.1.1.1 through this verifier's fetch), { endpoint, … } for another resolver
  *               (see createDohResolver), or a resolver of your own ({ resolveAll(names) }).
  *               Without it, such names are unresolved and match nothing.
+ *   trustProxyHeaders — true when every request reaches this server through Cloudflare (or a
+ *               proxy that sets CF-Connecting-IP and strips a client's own), so the header may give
+ *               the client's address off Workers. On Workers it is trusted anyway (request.cf);
+ *               elsewhere, without this, it is ignored and address rules need check.location.network.
  *   addressLists — named address lists in net.client.addresses.lists are fetched from the URI the
  *               grant names, checked against the issuer's keys and cached (createAddressListResolver:
  *               60 s fresh, 10 minutes stale while fetches fail, never an older ver). Pass options
@@ -128,6 +139,7 @@ export function createVerifier(options = {}) {
   if (!audience) throw new Error('createVerifier needs an audience');
   const fetcher = options.fetch || ((...args) => globalThis.fetch(...args));
   const clock = options.now || (() => Math.floor(Date.now() / 1000));
+  const where = request => networkLocation(request, { trustProxyHeaders: options.trustProxyHeaders === true });
   const jwksTtl = options.jwksTtl ?? 3600; const statusTtl = options.statusTtl ?? 300;
   const replay = options.replay === false ? null : options.replay || new ReplayCache();
   let jwksCache = null; const statusCache = new Map();
@@ -312,7 +324,7 @@ export function createVerifier(options = {}) {
 
   /** decide, with the device's round trip measured by a timed DPoP nonce (net.client.latency). */
   async function decideTimed(auth, check, request, resolved) {
-    const network = check.location?.network ?? networkLocation(request) ?? {};
+    const network = check.location?.network ?? where(request) ?? {};
     const bind = { jkt: auth.payload.cnf.jkt, peer: network.ip };
     const reuseKey = `${bind.jkt} ${bind.peer ?? ''}`; const now = clock();
     const remembered = rttReuse.get(reuseKey);
@@ -344,7 +356,7 @@ export function createVerifier(options = {}) {
    * `resolved` holds what the verifier looked up for net (spec/evaluation.md §3.10), e.g. { dns }.
    */
   function decide(payload, check, { request, proof, confirmation, resolved, clientCert } = {}) {
-    const location = { network: check.location?.network ?? (request ? networkLocation(request) : undefined), device: check.location?.device ?? proof?.loc };
+    const location = { network: check.location?.network ?? (request ? where(request) : undefined), device: check.location?.device ?? proof?.loc };
     // OA10 §13.2: ChatGPT workspace metadata is trusted only on mTLS CA-bound connector calls.
     const workspace = (payload.svc === 'connector' && !clientCert?.verified) ? undefined : check.chatgpt_workspace;
     const result = evaluateGrants(payload.grants, { now: clock(), action: check.action, resource: check.resource, location, online: false, attestation: payload.device?.attestation, confirmation: confirmation ?? undefined, policy: catalog.get(check.action), ...(workspace !== undefined ? { chatgpt_workspace: workspace } : {}), ...resolved });
@@ -366,7 +378,7 @@ export function createVerifier(options = {}) {
     const endpoint = check.service_circle?.mode === 'bind' ? 'service-circles/bind' : 'authorize';
     const response = await fetcher(`${issuer}/api/v1/${endpoint}`, {
       method: 'POST', headers: { Authorization: `ApiKey ${options.online.apiKey}`, 'Content-Type': 'application/json' },
-      body: JSON.stringify({ credential: found.credential, proof: found.proof, request: { method: request.method, url: request.url }, audience, action: check.action, resource: check.resource, ...(check.service_circle ? { service_circle: check.service_circle } : {}), context: { network: check.location?.network ?? networkLocation(request) } })
+      body: JSON.stringify({ credential: found.credential, proof: found.proof, request: { method: request.method, url: request.url }, audience, action: check.action, resource: check.resource, ...(check.service_circle ? { service_circle: check.service_circle } : {}), context: { network: check.location?.network ?? where(request) } })
     });
     const body = await response.json();
     if (!response.ok) return { allow: false, status: response.status === 402 ? 503 : response.status, code: body.code, message: body.error, reasons: [] };

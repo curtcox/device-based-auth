@@ -366,12 +366,13 @@ SDK and CLI evaluate it with the same code and the same reasons prefixed `server
 ## 10. Security, abuse and privacy
 
 - **IP source**: verifiers take the peer address from the platform: `CF-Connecting-IP` on
-  Workers (Cloudflare sets it), the socket address elsewhere; a `trustProxies` option must be set
-  explicitly to honour `X-Forwarded-For`, and then only from listed proxy ranges. As built, the Go
-  verifier makes the caller choose (`RemoteAddrLocation` or `CloudflareLocation`), but the JS
-  `createVerifier` and the Python verifier (`network_location`) read `CF-Connecting-IP` whenever
-  the caller passes no network location, which is only safe behind Cloudflare, and neither has
-  `trustProxies` (§13a).
+  Workers (Cloudflare sets it; the request carries `cf`), the socket address elsewhere, which the
+  caller passes as `location.network.ip`. The Go verifier makes the caller choose
+  (`RemoteAddrLocation` or `CloudflareLocation`); the JS and Python verifiers ignore the header off
+  Workers unless the caller sets `trustProxyHeaders` / `trust_proxy_headers` (every request comes
+  through Cloudflare). `X-Forwarded-For` from listed proxy ranges is not offered: a fetch-API
+  request does not carry the socket address it would be checked against, so the caller resolves
+  it and passes the result.
 - **Relay keys** are device keys: never on DBA's server; relays should be attested
   (`require_attested`) and short-lived; the dashboard shows each relay's recent hop counts.
 - **Challenge abuse**: RTT nonces cost the verifier an HMAC and no storage. The verify library
@@ -420,8 +421,8 @@ Still to do (phase in brackets):
   `dba-rtt+jwt` and audience `server_keys` [N7]. Signature vectors for hops [N5] and RTT echoes
   [N7]; vectors for the verifier-side route checks (egress chain break, wrong `ath`, revoked
   relay) [N5].
-- `@devicebasedauth/verify`: route verification [N5], `site.rttEcho()` [N7], `trustProxies` and
-  a safe default IP source outside Workers (§10); browser copy and SDK bundle regenerated.
+- `@devicebasedauth/verify`: route verification [N5], `site.rttEcho()` [N7]; browser copy and SDK
+  bundle regenerated. (A safe default IP source outside Workers, `trustProxyHeaders`, is built: §10.)
   Python and Go: they evaluate `net` from context today; RTT nonces, DoH and list fetching are
   JS-only.
 - SDK: time server echoes, evaluate `net.server`; refuse grants it cannot enforce in a browser
@@ -474,12 +475,8 @@ task updated in TASKS.md.
   carry AD, TTL bounded to 30–300 s, failures cached 5 s, at most 16 names per request) and
   `createVerifier({ dns })`.
 
-**Gaps in what is built** (none blocks N5; each fails closed except the first):
+**Gaps in what is built** (none blocks N5; each fails closed):
 
-- The JS and Python verifiers' default IP source is the `CF-Connecting-IP` header (§10). Off
-  Cloudflare a client can set it and pass an address rule, unless the caller passes the network
-  location (`ip` from the socket). Needs a safe default or a required option, and
-  `trustProxies`; until then the README and docs should say so.
 - `/authorize` resolves address lists but not DNS names, so a grant that relies on `dns` alone
   denies online (`dns_unresolved`); it takes `rtt_ms` and the address from the relying party's
   `context.network`.
@@ -490,8 +487,7 @@ task updated in TASKS.md.
   until N5 / N6.
 - Lists of other accounts and audience lists (§4 `kind: "audience"`) are refused at issuance.
 - No CLI or dashboard editor for lists yet [N9].
-- **SDK bundle is 65,454 of its 65,536-byte limit**: the next SDK change needs room first
-  (minify whitespace in scripts/build-sdk.mjs, or keep `describeGrant` out of the bundle). No SDK
+- No SDK
   release carries any `net` client support: N2's timed-challenge answering is only in the
   unversioned `frontend/sdk/dba.js` (v1.4.0 has the D15 nonces only) [N9].
 

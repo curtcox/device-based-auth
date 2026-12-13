@@ -222,6 +222,11 @@ class VerifierTest(unittest.TestCase):
         self.assertEqual(network_location(request), {"country": "US", "region": "US-MO", "lat": 38.6, "lon": -90.2, "ip": "203.0.113.9"})
         self.assertIsNone(network_location(Request("GET", URL, {})))
 
+    def test_cf_connecting_ip_only_where_cloudflare_set_it(self):
+        spoofed = Request("GET", URL, {"CF-Connecting-IP": "203.0.113.9"})
+        self.assertIsNone(network_location(spoofed))
+        self.assertEqual(network_location(spoofed, trust_proxy_headers=True), {"ip": "203.0.113.9"})
+
     def test_dict_requests_and_header_lists_work(self):
         headers = self.issuer.headers("POST", URL)
         request = {"method": "POST", "url": URL, "headers": list(headers.items())}

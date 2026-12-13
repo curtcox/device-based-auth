@@ -246,6 +246,7 @@ and live in `src/utils/pricing.js`; derivations in [pricing.md](docs/business/pr
   **Built**: N1 `net` rule in the spec and three verifiers; N2 timed round trips; N3 named address lists; N4 DNS addresses in the verify library.
   **Gaps**: verifiers trust `CF-Connecting-IP` unless given the address (forgeable off Cloudflare); `net.server` unenforced until N7; `route` and webhook rules deny until N5/N6; online `/authorize` does not resolve DNS.
   **Next**: N5 relays or N6 webhook check
+  Verifier IP source safe off Workers (trustProxyHeaders, done 2026-12-13); next: N5 relays or N6 webhook address check
 - [/] Tally launch and joined accounts ^B11
   Joined accounts ([plan](todo/joined_accounts.md) §16); J1–J3, J5, J6, J8, J9 built on all four sites and verified on the real four-Worker stack.
   Full row: [todo/joined_accounts_status.md](todo/joined_accounts_status.md).

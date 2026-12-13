@@ -86,10 +86,17 @@ def header(request, name: str) -> Optional[str]:
     return None
 
 
-def network_location(request) -> Optional[dict]:
-    """Read Cloudflare's request.cf (when present) and CF-Connecting-IP into a network location."""
-    cf = _field(request, "cf") or {}
-    ip = header(request, "CF-Connecting-IP") or None
+def network_location(request, trust_proxy_headers: bool = False) -> Optional[dict]:
+    """
+    Read Cloudflare's request.cf (when present) and CF-Connecting-IP into a network location. The
+    header gives the client's address only where Cloudflare set it: when the request carries
+    ``cf`` (Python Workers) or the caller trusts the proxy in front (``trust_proxy_headers``).
+    Elsewhere a client could send it itself and pass an address rule, so it is ignored.
+    """
+    raw_cf = _field(request, "cf")
+    on_cloudflare = isinstance(raw_cf, dict)
+    cf = raw_cf if on_cloudflare else {}
+    ip = (header(request, "CF-Connecting-IP") or None) if (on_cloudflare or trust_proxy_headers is True) else None
     country, region_code = cf.get("country"), cf.get("regionCode")
     lat = _js.to_number(cf["latitude"]) if cf.get("latitude", _js.MISSING) is not _js.MISSING else None
     lon = _js.to_number(cf["longitude"]) if cf.get("longitude", _js.MISSING) is not _js.MISSING else None
@@ -167,7 +174,8 @@ class Verifier:
                  now: Optional[Callable[[], int]] = None, jwks_ttl: int = 3600, status_ttl: int = 300, replay=None,
                  failure_backoff: int = 30, jwks_cooldown: int = 30, accept_access_tokens: bool = True,
                  accept_connector_tokens: bool = False, refuse_workloads: bool = False,
-                 online_api_key: Optional[str] = None, catalog: Optional[list] = None):
+                 online_api_key: Optional[str] = None, catalog: Optional[list] = None,
+                 trust_proxy_headers: bool = False):
         if not audience:
             raise ValueError("Verifier needs an audience")
         self.audience = audience
@@ -186,6 +194,9 @@ class Verifier:
         # workload_not_accepted when the site reserves its actions for people.
         self.refuse_workloads = refuse_workloads
         self.online_api_key = online_api_key
+        # True when every request arrives through Cloudflare (or a proxy that sets CF-Connecting-IP
+        # and strips a client's own): only then does the header name the client off Workers.
+        self.trust_proxy_headers = trust_proxy_headers is True
         # Your action catalog's gate policies ([{action, gates: {require, kinds, fail_open}}],
         # spec/evaluation.md §3.8): gated actions become online only. Without it, an audience's
         # policy is enforced online only.
@@ -354,7 +365,7 @@ class Verifier:
         location = location or {}
         network = location.get("network")
         if network is None and request is not None:
-            network = network_location(request)
+            network = network_location(request, self.trust_proxy_headers)
         device = location.get("device")
         if device is None and proof:
             device = proof.get("loc")
@@ -388,7 +399,7 @@ class Verifier:
         found = credential_from_request(request)
         if not found:
             return {"allow": False, "status": 401, "code": "credential_required", "reasons": []}
-        network = (location or {}).get("network") or network_location(request)
+        network = (location or {}).get("network") or network_location(request, self.trust_proxy_headers)
         body = {"credential": found["credential"], "proof": found.get("proof"),
                 "request": {"method": _field(request, "method"), "url": _field(request, "url")},
                 "audience": self.audience, "action": action, "resource": resource,

@@ -45,11 +45,12 @@ Other things to know:
   (spec/credential.md §6d), the bearer tokens DBA gives an MCP client (Claude, ChatGPT, …) its owner
   connected to your site; `authenticate_request` reports `kind: "connector"` and the payload's
   `client_id` names the client. Refused (`connector_tokens_not_accepted`) by default.
-- **Where a request came from.** By default the network location (for `where` and `net` grants)
-  is read from Cloudflare's `request.cf` and the `CF-Connecting-IP` header, which a client can set
-  itself when you are not behind Cloudflare. Elsewhere, pass
-  `location={"network": {"ip": <the socket's peer address>}}` to `verify_request`; without a
-  location, network-restricted grants deny.
+- **Where a request came from.** The network location (for `where` and `net` grants) is read
+  from Cloudflare's `request.cf` and the `CF-Connecting-IP` header only when the request carries
+  `cf` (Python Workers): elsewhere a client could send the header itself. Pass
+  `location={"network": {"ip": <the socket's peer address>}}` to `verify_request`, or
+  `create_verifier(audience, trust_proxy_headers=True)` when every request reaches you through
+  Cloudflare; without either, network-restricted grants deny.
 - **Confirmations.** A `DBA-Confirmation` header (spec/credential.md §9) is verified with the
   credential and its claims passed to the grants; one that does not verify is refused
   (`confirmation_<code>`).

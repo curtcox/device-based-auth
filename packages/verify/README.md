@@ -42,10 +42,11 @@ lifetimes, default 3600 s and 300 s), `replay` (a shared cache such as
 and for `net` grants `rtt: { secret }` (round-trip timing), `dns` and `addressLists`. The JSDoc
 on `createVerifier` in `src/verifier.js` describes each.
 
-Where a request came from (for `where` and `net` grants) is read by default from Cloudflare's
-`request.cf` and the `CF-Connecting-IP` header, which a client can set itself when you are not
-behind Cloudflare. Elsewhere, pass `{ location: { network: { ip } } }` with the socket's peer
-address in the check given to `verifyRequest`.
+Where a request came from (for `where` and `net` grants) is read on Cloudflare Workers from
+`request.cf` and the `CF-Connecting-IP` header. Elsewhere a client could send that header itself,
+so it is ignored: pass `{ location: { network: { ip } } }` with the socket's peer address in the
+check given to `verifyRequest`, or `createVerifier({ trustProxyHeaders: true })` when every request
+reaches you through Cloudflare (or a proxy that sets the header and strips a client's own).
 
 ## Other exports
 
