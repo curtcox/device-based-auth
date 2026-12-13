@@ -21,9 +21,9 @@ before DBA has a tally key.
 ## Rules
 
 - Money is integer micro-dollars (µ$): $1 = 1,000,000 µ$.
-- Prepaid balance, no subscription. Deposits of $5 to $1,000 of credit, card fee itemized on top:
-  `ceil((credit¢ + 30) / 0.971)` — a $5 credit costs $5.46. New accounts: at most $20 per payment
-  in their first week. Credit is granted only by the verified Stripe webhook.
+- Prepaid balance, no subscription, held in tally: people top up there (tally's own limits and
+  card fee apply) and give DBA an allowance. DBA takes no card payments and keeps no balance of
+  its own; it charges against a lease of the allowance (see "Money in tally" below).
 - A balance never goes negative: every charge checks funds in the same storage transaction.
   Issuance additionally checks funds **before** allocating a status index or signing.
 - **Price-floor test:** `price × 0.92 ≥ 1.5 × ceil(worst-case marginal cost)` (0.92 = revenue kept
@@ -201,7 +201,7 @@ compaction alarm (1 DO request, 1 row); renewals and audience changes count the 
 own rows. Compaction runs at most weekly, so one wake-up serves everything that fell due in
 between, and stops waking an account that has nothing left to age out. Kept for good: revoked
 devices (a revoked key must never return without a recent sign-in; about 0.1 µ$ a month each),
-deposits, the daily aggregate ledger rows and the monthly summaries (one per day or month, not
+deposits made before the move to tally, the daily aggregate ledger rows and the monthly summaries (one per day or month, not
 per operation).
 
 ### How the counts are checked
@@ -281,7 +281,7 @@ read (12 µ$).
 | Site doing 10 M online decisions | 10 M × 18 µ$ = **$180** |
 | Script polling the API 1 M times | 1 M × 12 µ$ = **$12** |
 
-A $5 deposit covers about 57,000 issuances, 200,000 renewals, or about 357,000 online decisions.
+$5 of DBA allowance covers about 57,000 issuances, 200,000 renewals, or about 357,000 online decisions.
 
 ### Money in tally (2026-12-09)
 

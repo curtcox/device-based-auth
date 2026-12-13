@@ -5,15 +5,16 @@ current instead of copying it.
 
 devicebasedauth.org ("DBA") issues revocable, device-bound credentials: signed, readable lists of
 what a device may do, for which site, when and where. It runs on Cloudflare Workers, Durable
-Objects and R2, with Clerk for sign-in. Money lives in tally (`../tally`), the prepaid
+Objects and R2. Clerk is one way to sign in; accounts can also be made with only a device and a
+payment ([accounts](frontend/docs/accounts.html)). Money lives in tally (`../tally`), the prepaid
 micro-dollar ledger shared with hashbin.org, cronly.org and subetha.us: DBA charges against a lease
 of the user's DBA allowance and settles with tally in batches (`src/durable-objects/tally.js`).
 Tests use `test-utils/fake-tally.js`; `setFunds(env, account, µ$)` sets an account's allowance.
 
 It is a sibling of [hashbin.org](https://github.com/curtcox/hashbin.org) and
-[cronly](https://github.com/curtcox/cronly). When in doubt about a convention, do what those repos
-do, and port their code (auth, scopes, payments, ledger, local mode, cost policy) rather than
-rewriting it.
+[cronly](https://github.com/curtcox/cronly). When in doubt about a convention that
+PRINCIPLES.md (below) does not settle, do what those repos do, and port their code (auth, scopes,
+payments, ledger, local mode, cost policy) rather than rewriting it.
 
 ## Start here
 
@@ -215,11 +216,6 @@ this repository; rules not yet checked are listed separately. Remove an entry wh
   and serve a labeled prices endpoint. Task: `^generated-prices`.
 - **§10.1, §10.4** `frontend/privacy.html` is marked "DRAFT — not in effect", with legal-review
   placeholders, while production is live. Plan: the owner and counsel finalize it. Task: `^privacy-final`.
-- **§13.3 and AGENTS.md** The status text in README.md ("payments open") contradicts
-  task L9 (paid work answers 503 until tally is deployed), and `docs/business/pricing.md` still
-  describes Stripe deposits. AGENTS.md also presents Clerk as the sign-in (§9.1) and makes sibling
-  repos the tie-breaker ("do what those repos do"). Read both as subordinate to PRINCIPLES.md. Plan:
-  correct the status text. Task: `^status-text`.
 
 Not yet audited: §3.1.3, §3.3.1 (the service API beyond credential and evaluation vectors), §4.1.3,
 §8.3.3 (the SDK keeps keys on the embedding site's origin), §9.3, §9.4, §10.2, §11.
