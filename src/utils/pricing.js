@@ -51,6 +51,19 @@ export function passesFloor(op) {
   return passes(price(op), op);
 }
 
+/** PRINCIPLES.md §4.2.2: no price SHOULD keep more than half of what it brings in as margin. */
+export const MARGIN_CEILING = 0.5;
+
+/**
+ * The share of a price left after payment losses, tally's share and the worst-case cost: the
+ * margin §4.2.2 caps (CI warns above MARGIN_CEILING, scripts/check-price-ceiling.mjs).
+ */
+export function margin(op) {
+  const p = price(op);
+  const kept = p * COST_POLICY.revenueKept;
+  return (kept - Math.ceil(worstCaseCost(op)) - ledgerCost(p)) / kept;
+}
+
 /** A table for the pricing page and /api/public/config. */
 export function priceTable() {
   return Object.keys(OPERATIONS).map(op => ({ op, price_microdollars: price(op), worst_case_cost_microdollars: Math.ceil(worstCaseCost(op)), floor_microdollars: floorPrice(op) }));

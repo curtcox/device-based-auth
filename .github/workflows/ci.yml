@@ -12,6 +12,7 @@ jobs:
       - run: npm ci
       - run: npm run check:file-sizes
       - run: npm run lint
+      - run: npm run check:price-ceiling
       - run: npm test
       - run: npm audit --omit=dev
       - uses: actions/setup-python@v5

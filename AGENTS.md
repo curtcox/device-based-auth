@@ -175,8 +175,8 @@ this repository; rules not yet checked are listed separately. Remove an entry wh
 - **§4.2.2** Three SKUs are above the 50% ceiling with no reason listed (`src/utils/pricing.js`,
   `docs/business/pricing.md`): `audience` (100 µ$ against 22, about 76%), `trust_change` (100
   against 31, about 66%) and `identity_exchange` (20 against 9, about 51%).
-  `src/utils/pricing.test.js` checks only the floor. Plan: lower them toward their floors or record
-  each one's reason, and add a CI warning above 50%. Task: `^sku-ceiling`.
+  CI warns for each (`npm run check:price-ceiling`). Plan: lower them toward their floors or record
+  each one's reason. Task: `^sku-ceiling`.
 - **§9.2, §3.3.2** Deploying requires a Clerk app: `scripts/check-deployment-secrets.mjs` fails
   without the Clerk keys, and `OPERATOR_ACCOUNT` must be a Clerk user id. Clerk code lives in
   `src/auth/`, `src/api/clerk-link.js` and the account Durable Object, not in `src/providers/`.

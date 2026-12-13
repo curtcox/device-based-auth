@@ -20,6 +20,7 @@
     "test": "vitest run",
     "test:unit": "vitest run",
     "check:file-sizes": "node scripts/check-file-sizes.mjs",
+    "check:price-ceiling": "node scripts/check-price-ceiling.mjs",
     "test:e2e": "playwright test",
     "test:plugin-hosts": "node scripts/check-plugin-hosts.mjs",
     "package:plugins": "node scripts/package-plugins.mjs",
