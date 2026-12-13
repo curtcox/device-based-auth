@@ -6,6 +6,7 @@ import { evaluateGrants, actionNamespace, orgRequirements, grantCaveats } from '
 import { jwks, issuerName } from '../services/issuer.js';
 import { resolveAddressLists } from '../services/address-lists.js';
 import { resolveAddressWebhooks } from '../services/address-check.js';
+import { resolveOnlineDns } from '../services/online-dns.js';
 import { validateServiceCircle } from '../durable-objects/service-circles.js';
 import { circleGatesAvailable } from '../durable-objects/circle-gates.js';
 
@@ -84,6 +85,9 @@ export async function authorize(request, env, auth, binding = false) {
   const memberships = requirements.length ? (await rpc(env.ACCOUNTS, payload.acct, 'memberships-for', { requirements })).memberships : undefined;
   const context = { now, action: body.action, resource: body.resource, location, online: true, address_lists, memberships, attestation: payload.device?.attestation, confirmation, policy: policy?.fail_open === false ? { gates: { fail_open: false } } : undefined };
   let evaluation = evaluateGrants(payload.grants, context);
+  // DNS names (net.client.addresses.dns) are resolved only for grants that fail on the address alone.
+  const dns = await resolveOnlineDns(env, payload.grants, evaluation.results);
+  if (Object.keys(dns).length) { context.dns = dns; evaluation = evaluateGrants(payload.grants, context); }
   // Address webhooks (B10 N6) are asked only when one could pass a grant that fails on the address
   // alone; each question costs the credential's account address_check, and any failure allows nothing.
   const address_webhook = await resolveAddressWebhooks(env, payload, { results: evaluation.results, action: body.action, audience: body.audience, addr: location.network?.ip });

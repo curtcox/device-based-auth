@@ -244,7 +244,7 @@ and live in `src/utils/pricing.js`; derivations in [pricing.md](docs/business/pr
 - [/] Network constraints ^B10 who:claude
   ([plan](todo/network_constraints.md) §13a, N1–N9).
   **Built**: N1 `net` rule in the spec and three verifiers; N2 timed round trips; N3 named address lists; N4 DNS addresses in the verify library; N6 webhook address check online.
-  **Gaps**: `net.server` unenforced until N7; `route` rules deny until N5; online `/authorize` does not resolve DNS.
+  **Gaps**: `net.server` unenforced until N7; `route` rules deny until N5.
   **Next**: N5 relays
   Verifier IP source safe off Workers (trustProxyHeaders) and N6 done 2026-12-13; address_check price proposed (D17)
 - [/] Tally launch and joined accounts ^B11

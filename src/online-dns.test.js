@@ -1,0 +1,52 @@
+import { it, expect, beforeEach, afterEach } from 'vitest';
+import { testEnv, call, newDevice } from '../test-utils/env.js';
+import { createProof } from '../packages/verify/src/index.js';
+
+// B10 gap closed 2026-12-13: online decisions resolve net.client.addresses.dns names (DoH), only
+// for grants that fail on the address alone, through one per-isolate TTL cache.
+
+let env; let queries; const realNow = Date.now; let t;
+beforeEach(async () => {
+  t = realNow(); Date.now = () => t;
+  env = await testEnv(); queries = [];
+  for (const who of ['alice', 'operator']) await call(env, 'POST', '/api/v1/dev/deposit', { auth: who, body: { amount_microdollars: 1_000_000 } });
+  const zone = { 'vpn.example.com': { A: ['203.0.113.9'], AAAA: ['2001:db8::9'], ad: true }, 'plain.example.com': { A: ['198.51.100.4'], AAAA: [], ad: false } };
+  env.DNS_FETCH = async url => {
+    const u = new URL(url); const name = u.searchParams.get('name'); const type = u.searchParams.get('type');
+    queries.push(`${name} ${type}`);
+    const z = zone[name];
+    if (!z) return Response.json({ Status: 3, AD: false });
+    return Response.json({ Status: 0, AD: z.ad, Answer: z[type].map(data => ({ type: type === 'A' ? 1 : 28, data, TTL: 60 })) });
+  };
+});
+afterEach(() => { Date.now = realNow; });
+
+async function asker(addresses) {
+  const device = await newDevice();
+  const issued = (await call(env, 'POST', '/api/v1/credentials', { auth: 'alice', body: { public_jwk: device.publicJwk, aud: ['hashbin.org'], grants: [{ actions: ['hashbin:content:write'], net: { client: { addresses } } }] } })).body;
+  expect(issued.credential, JSON.stringify(issued)).toBeTruthy();
+  const key = (await call(env, 'POST', '/api/v1/keys', { auth: 'operator', body: { name: 'v', scopes: ['authorize'] } })).body.secret;
+  const url = 'https://hashbin.org/api/content';
+  return async ip => (await call(env, 'POST', '/api/v1/authorize', { auth: `ApiKey ${key}`, body: { credential: issued.credential, proof: await createProof({ privateKey: device.privateKey, publicJwk: device.publicJwk, method: 'POST', url, credential: issued.credential }), request: { method: 'POST', url }, audience: 'hashbin.org', action: 'hashbin:content:write', context: { network: { ip } } } })).body;
+}
+
+it('allows the addresses a DNS name resolves to, online, and caches the answer', async () => {
+  const ask = await asker({ cidrs: ['192.0.2.0/24'], dns: { names: ['vpn.example.com'] } });
+  expect((await ask('192.0.2.5')).allow).toBe(true);
+  expect(queries).toEqual([]);
+  expect((await ask('203.0.113.9')).allow).toBe(true);
+  expect((await ask('2001:db8::9')).allow).toBe(true);
+  expect(queries).toHaveLength(2);
+  const denied = await ask('198.51.100.1');
+  expect(denied.allow).toBe(false);
+  expect(denied.per_grant_reasons[0]).toEqual(['address_not_allowed']);
+});
+
+it('needs DNSSEC when the grant says so, and denies names that do not resolve', async () => {
+  const ask = await asker({ dns: { names: ['plain.example.com', 'missing.example.com'], dnssec: true } });
+  const denied = await ask('198.51.100.4');
+  expect(denied.allow).toBe(false);
+  expect(denied.per_grant_reasons[0]).toContain('dns_unvalidated:plain.example.com');
+  const loose = await asker({ dns: { names: ['plain.example.com'] } });
+  expect((await loose('198.51.100.4')).allow).toBe(true);
+});

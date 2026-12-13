@@ -18,6 +18,12 @@ export const ADDRESS_CHECKS_PER_DECISION = 2;
 // follow address_not_allowed only say why the other sources did not match.
 const ADDRESS_ONLY = /^(address_not_allowed|address_list_unavailable:|dns_unresolved:|dns_unvalidated:)/;
 
+/** Does this per-grant result (evaluateGrants' `results[i]`) fail only on the address? */
+export function failsOnAddressAlone(result) {
+  const reasons = result?.reasons;
+  return Array.isArray(reasons) && reasons.length > 0 && reasons.every(r => typeof r === 'string' && ADDRESS_ONLY.test(r));
+}
+
 /**
  * The address webhooks whose answer could change this decision: named by
  * `net.client.addresses.webhook` (peer address; `of: "origin"` needs a relay route, which
@@ -28,9 +34,7 @@ export function addressWebhooks(grants, results) {
   const ids = new Set();
   (Array.isArray(grants) ? grants : []).forEach((g, i) => {
     const a = g?.net?.client?.addresses;
-    if (typeof a?.webhook !== 'string' || a.of === 'origin') return;
-    const reasons = results?.[i]?.reasons;
-    if (Array.isArray(reasons) && reasons.length && reasons.every(r => typeof r === 'string' && ADDRESS_ONLY.test(r))) ids.add(a.webhook);
+    if (typeof a?.webhook === 'string' && a.of !== 'origin' && failsOnAddressAlone(results?.[i])) ids.add(a.webhook);
   });
   return [...ids].slice(0, ADDRESS_CHECKS_PER_DECISION);
 }

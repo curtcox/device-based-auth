@@ -482,9 +482,8 @@ task updated in TASKS.md.
 
 **Gaps in what is built** (none blocks N5; each fails closed):
 
-- `/authorize` resolves address lists but not DNS names, so a grant that relies on `dns` alone
-  denies online (`dns_unresolved`); it takes `rtt_ms` and the address from the relying party's
-  `context.network`.
+- `/authorize` takes `rtt_ms` and the address from the relying party's `context.network` (it
+  resolves lists and, since 2026-12-13, DNS names itself: `src/services/online-dns.js`).
 - DBA's own API does not resolve lists or DNS for `dba:*` grants (they deny there) [N8].
 - `net.server` is accepted at issuance and, as designed, ignored by verifiers, but no SDK or CLI
   enforces it yet, so it protects nothing [N7]. Consider refusing it at issuance until then.

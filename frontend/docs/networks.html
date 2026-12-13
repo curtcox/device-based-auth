@@ -92,7 +92,7 @@ if (!result.allow) {
   return Response.json({ error: &#39;Not allowed&#39;, code: result.code, reasons: result.reasons, rtt: result.rtt, dpop_nonce: result.dpop_nonce },
     { status: result.status, headers: result.headers });
 }</code></pre>
-<p>Without <code>rtt</code>, pass <code>location.network.rtt_ms</code> yourself or latency grants deny with <code>rtt_required</code>. Without <code>dns</code>, names are unresolved and match nothing. <code>addressLists: false</code> stops fetching lists (they then match nothing); you can also pass your own resolvers (<code>createDohResolver</code>, <code>createAddressListResolver</code>, <code>createRttChallenger</code> are exported). Online, <code>POST /api/v1/authorize</code> reads named address lists itself and takes the peer address (and a measured <code>rtt_ms</code>, if you have one) from <code>context.network</code>; it does not resolve DNS names.</p>
+<p>Without <code>rtt</code>, pass <code>location.network.rtt_ms</code> yourself or latency grants deny with <code>rtt_required</code>. Without <code>dns</code>, names are unresolved and match nothing. <code>addressLists: false</code> stops fetching lists (they then match nothing); you can also pass your own resolvers (<code>createDohResolver</code>, <code>createAddressListResolver</code>, <code>createRttChallenger</code> are exported). Online, <code>POST /api/v1/authorize</code> reads named address lists and resolves DNS names itself (DNS-over-HTTPS, only when the other sources do not allow the address), asks address webhooks, and takes the peer address (and a measured <code>rtt_ms</code>, if you have one) from <code>context.network</code>.</p>
 </section>
 
 <section id="reasons">
