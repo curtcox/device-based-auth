@@ -320,9 +320,11 @@ and live in `src/utils/pricing.js`; derivations in [pricing.md](docs/business/pr
   Owner 2026-12-13: FK3 webhook gate entries may wait up to 7 days (timeout_s ≤ 604800, webhook entries only); other kinds keep 1 day
   FK3 built 2026-12-13 (local): webhook entries wait up to 7 days (ver 2), authorize request.body_sha256 binds gate requests and reaches webhooks as http
   2026-12-13: FK1, FK2 (B19 + frame 1.5), FK3 and FK5 are on main and deployed (frame v1.4/v1.5 served in production); only FK4 is left, blocked on the owner's manifest decision
+  Owner 2026-12-13 (FK4): notjustme.us joins and reports per-credential spend (credential_spend_version 1); then manifests may name it. Work starts on notjustme.us's side
 - [ ] Remove the retired checkout route (src/api/retired-routes.js) once its 410 window ends 2027-12-09 ^checkout-retire
 - [ ] Network constraints follow-ups ^net-followups who:claude
   ([plan](todo/network_constraints.md) §13a "Left"): sign-in latency (needs a design) and a dashboard sign-in rule (sign-in lists and DNS done 2026-12-13); server routes (response hops); audience lists; room in the SDK bundle. (RTT, DoH and lists in Python and Go done 2026-12-13.)
+  Owner 2026-12-13: next is the dashboard's own sign-in network rule
 
 
 ## Ecosystem principles
@@ -365,4 +367,5 @@ parts: `^loss-budget` (L10), `^privacy-final` (L11).
   README and pricing.md describe tally, not Stripe; AGENTS.md: Clerk optional, PRINCIPLES.md wins; deviation removed
 - [ ] Fold the storage of records kept forever into a price, or charge rent (§4.1.4) ^record-rent needs:decide who:curt
   Comparison and sizes: docs/business/pricing.md "Records kept without rent"; open question 4
-- [ ] Move the first-party site list (src/services/first-party.js) into configuration for self-hosted instances ^first-party-config
+- [/] Move the first-party site list (src/services/first-party.js) into configuration for self-hosted instances ^first-party-config who:claude
+  Owner 2026-12-13: an env var FIRST_PARTY_SITES picks which built-in sites are first-party (default all); catalogs stay in code
