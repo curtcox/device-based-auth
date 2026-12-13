@@ -375,7 +375,7 @@ Add `?dry_run=1` to any billable call to get its price, and (for callers with `a
 balance and whether it suffices. Nothing else happens and nothing is charged.
 
 see also: dba:op/get_api_v1_quote
-used by: dba:example/balance, dba:example/joined-balances, dba:example/quote-and-token, dba:example/quote-table, dba:example/transactions
+used by: dba:example/address-lists, dba:example/balance, dba:example/joined-balances, dba:example/quote-and-token, dba:example/quote-table, dba:example/transactions
 
 ### Provenance statement (dba:concept/provenance-statement)
 
@@ -542,6 +542,38 @@ used by: dba:example/workload-trust, dba:guide/github
 ## Runnable examples
 
 Each runs in CI before it is published. To run one with your own account, open its page and press Run on production: the runner prices every billable call first and waits for your confirmation. Preview replays the recorded run for free.
+
+### Named address lists: what you have and what one costs (dba:example/address-lists)
+
+https://devicebasedauth.org/docs/examples/address-lists.html
+
+List the account's named address lists with a device that holds dba:networks:read, then price lists of different sizes from the public quotes: one unit per started 1,000 ranges plus a day of published life for each day a change extends it.
+
+Uses: dba:op/get_api_v1_address_lists, dba:op/get_api_v1_quote, dba:price/address_list, dba:price/address_list_day, dba:concept/microdollars. Spends at most 50 µ$.
+
+Step 1: lists (http)
+
+```http
+# why: A paid read; each list shows its size, version and the URI where its signed copy is published.
+GET {{sites.dba}}/api/v1/address-lists
+```
+
+Step 2: price (javascript)
+
+```javascript
+// why: A create pays its size and 13 months of published life up front; a later change pays only the days it adds.
+export async function run(ctx) {
+  ctx.log(`This account has ${ctx.state.lists.items.length} address list(s)`);
+  const quote = async op => (await (await ctx.fetch(`${ctx.sites.dba}/api/v1/quote?op=${op}`)).json()).quote_microdollars;
+  const unit = await quote('address_list'); const day = await quote('address_list_day');
+  const rows = [];
+  for (const ranges of [10, 2500, 10000]) {
+    const units = Math.max(1, Math.ceil(ranges / 1000));
+    rows.push({ ranges, create_microdollars: units * unit + 395 * day, replace_a_day_later_microdollars: units * unit + day });
+  }
+  ctx.show('table', rows);
+}
+```
 
 ### Ask for an app's credential with an app manifest (dba:example/app-manifest)
 

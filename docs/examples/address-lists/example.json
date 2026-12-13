@@ -1,0 +1,14 @@
+{
+  "id": "dba:example/address-lists",
+  "title": "Named address lists: what you have and what one costs",
+  "summary": "List the account's named address lists with a device that holds dba:networks:read, then price lists of different sizes from the public quotes: one unit per started 1,000 ranges plus a day of published life for each day a change extends it.",
+  "sites": ["dba"],
+  "uses": ["dba:op/get_api_v1_address_lists", "dba:op/get_api_v1_quote", "dba:price/address_list", "dba:price/address_list_day", "dba:concept/microdollars"],
+  "vendors": [],
+  "requires": ["account:dba", "balance:dba"],
+  "grants": [{ "actions": ["dba:networks:read"] }],
+  "cost": 50,
+  "creates": [],
+  "languages": ["http", "javascript"],
+  "status": "stable"
+}

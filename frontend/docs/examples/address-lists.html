@@ -1,0 +1,53 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Named address lists: what you have and what one costs — devicebasedauth.org</title>
+<meta name="description" content="List the account&#39;s named address lists with a device that holds dba:networks:read, then price lists of different sizes from the public quotes: one unit per started 1,000 ranges plus a day of published life for each day a change extends it.">
+<meta name="dba-docs-id" content="dba:example/address-lists">
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="/css/site.css">
+<link rel="stylesheet" href="/docs-kit/kit.css">
+<script type="module" src="/js/docs.js"></script>
+</head>
+<body>
+<a class="skip-link" href="#main">Skip to content</a>
+<header class="site-header"><div class="bar"><a class="brand" href="/"><img src="/logo.svg" alt="" width="43" height="28">devicebasedauth.org</a><nav class="site-nav" aria-label="Site"><a href="/docs/" aria-current="page">Docs</a><a href="/tools/">Tools</a><a href="/pricing.html">Pricing</a><a class="button small" href="/app.html">Dashboard</a></nav></div></header>
+<main id="main" class="docs-kit docs-example" data-path="/docs/examples/address-lists.html">
+<p class="docs-crumbs"><a href="/docs/">Docs</a> › <a href="/docs/api/">API reference</a> · <a href="/docs/concepts/">Concepts</a> · <a href="/docs/examples/">Examples</a></p>
+<h1>Named address lists: what you have and what one costs</h1>
+<p class="lead">List the account&#39;s named address lists with a device that holds dba:networks:read, then price lists of different sizes from the public quotes: one unit per started 1,000 ranges plus a day of published life for each day a change extends it.</p>
+<dl class="docs-facts"><dt>Sites</dt><dd>dba</dd><dt>Costs at most</dt><dd>50 µ$ ($0.000050), each billable call priced and confirmed first</dd><dt>You need</dt><dd><ul><li>A dba account</li><li>Credit on dba (at least this example&#39;s cost)</li></ul></dd><dt>Leaves behind</dt><dd>Nothing</dd></dl>
+<div class="docs-runner" data-example="dba:example/address-lists" data-bundle="/docs/examples/address-lists.json">
+<section class="docs-cell" data-cell="0"><h2>1. lists</h2><p class="docs-why">A paid read; each list shows its size, version and the URI where its signed copy is published.</p><pre data-language="http"><code># why: A paid read; each list shows its size, version and the URI where its signed copy is published.
+GET {{sites.dba}}/api/v1/address-lists
+</code></pre></section>
+<section class="docs-cell" data-cell="1"><h2>2. price</h2><p class="docs-why">A create pays its size and 13 months of published life up front; a later change pays only the days it adds.</p><pre data-language="javascript"><code>// why: A create pays its size and 13 months of published life up front; a later change pays only the days it adds.
+export async function run(ctx) {
+  ctx.log(`This account has ${ctx.state.lists.items.length} address list(s)`);
+  const quote = async op =&gt; (await (await ctx.fetch(`${ctx.sites.dba}/api/v1/quote?op=${op}`)).json()).quote_microdollars;
+  const unit = await quote(&#39;address_list&#39;); const day = await quote(&#39;address_list_day&#39;);
+  const rows = [];
+  for (const ranges of [10, 2500, 10000]) {
+    const units = Math.max(1, Math.ceil(ranges / 1000));
+    rows.push({ ranges, create_microdollars: units * unit + 395 * day, replace_a_day_later_microdollars: units * unit + day });
+  }
+  ctx.show(&#39;table&#39;, rows);
+}
+</code></pre></section>
+</div>
+<h2>What you should see</h2><p>From the last CI run on the local stack (ids and secrets replaced by placeholders):</p><ol class="docs-transcript">
+<li><code>GET /api/v1/address-lists</code> → 200 <a href="/docs/api/audiences.html#get_api_v1_address_lists" data-ref="dba:op/get_api_v1_address_lists">reference</a> <span class="muted">(12 µ$)</span></li>
+<li><code>GET /api/v1/quote</code> → 200 <a href="/docs/api/discovery-2.html#get_api_v1_quote" data-ref="dba:op/get_api_v1_quote">reference</a></li>
+<li><code>GET /api/v1/quote</code> → 200 <a href="/docs/api/discovery-2.html#get_api_v1_quote" data-ref="dba:op/get_api_v1_quote">reference</a></li>
+</ol>
+<pre class="docs-output"><code>01-lists.http: 200
+This account has 0 address list(s)
+[table] [{&quot;ranges&quot;:10,&quot;create_microdollars&quot;:7355,&quot;replace_a_day_later_microdollars&quot;:263},{&quot;ranges&quot;:2500,&quot;create_microdollars&quot;:7845,&quot;replace_a_day_later_microdollars&quot;:753},{&quot;ranges&quot;:10000,&quot;create_microdollars&quot;:9560,&quot;replace_a_day_later_microdollars&quot;:2468}]</code></pre>
+<h2>Uses</h2><ul><li><a href="/docs/api/audiences.html#get_api_v1_address_lists" data-ref="dba:op/get_api_v1_address_lists">GET /api/v1/address-lists</a> — Named address lists for net.client.addresses.lists (spec/credential.md §7a): GET lists the account&#39;s lists (or one, with its cidrs); POST { name, cidrs } creates one (up to 10,000 ranges, 50 lists per account) and publishes it at its uri within a minute; PUT { name?, cidrs } replaces its ranges; …</li><li><a href="/docs/api/discovery-2.html#get_api_v1_quote" data-ref="dba:op/get_api_v1_quote">GET /api/v1/quote</a> — Price of an operation (op = issue, renew, decision, read, token, login, audience, gate, gate_webhook, gate_vendor, confirm, notice, address_list, address_list_day, trust_change, link_token, workload_exchange; the last three are D37 family prices).</li><li><a href="/docs/api/prices.html#address_list" data-ref="dba:price/address_list">Address list</a> — Register an address list (published network ranges for net constraints).</li><li><a href="/docs/api/prices.html#address_list_day" data-ref="dba:price/address_list_day">Address list day</a> — Each day a published address list is kept and served.</li><li><a href="/docs/concepts/microdollars.html" data-ref="dba:concept/microdollars">Micro-dollars (µ$) and dry runs</a> — Every price and balance is an integer number of micro-dollars, and any billable call can be priced first with ?dry_run=1.</li></ul>
+<h2>Examples using this</h2><p class="muted">None yet.</p>
+</main>
+<footer class="site-footer"><div class="bar"><span>devicebasedauth.org</span><a href="/docs/">Docs</a><a href="/tools/">Developer tools</a><a href="/pricing.html">Pricing</a><a href="/app.html">Dashboard</a><a href="/openapi.json">OpenAPI</a><a href="/llms.txt">llms.txt</a><a href="/terms.html">Terms</a><a href="/privacy.html">Privacy</a><a href="/sitemap.html">Site map</a><a href="https://github.com/curtcox/device-based-auth">Source</a></div></footer>
+</body>
+</html>

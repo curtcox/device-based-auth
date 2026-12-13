@@ -1,0 +1,2 @@
+# why: A paid read; each list shows its size, version and the URI where its signed copy is published.
+GET {{sites.dba}}/api/v1/address-lists

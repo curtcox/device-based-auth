@@ -293,6 +293,7 @@ and live in `src/utils/pricing.js`; derivations in [pricing.md](docs/business/pr
   Interactive documentation for the four sites ([plan](todo/interactive_docs.md), DX1–DX11; D38); progress in [todo/interactive_docs_progress.md](todo/interactive_docs_progress.md).
   Full row: [todo/interactive_docs_status.md](todo/interactive_docs_status.md).
   - [/] More DBA wave-1 examples: worker verification, enrollment tokens, address lists who:claude
+    address-lists example done (read + priced from public quotes; ?dry_run=1 steps would trip the runner's quote confirmation). Left: worker verification, enrollment tokens
   - [ ] DX6–DX9 in the sibling repos (vendor kit v1.0.0, publish manifests and indexes), then sync their manifests here
   - [ ] Register `dba-run.dev` and turn the runner on (docs/ops/docs-runner.md) needs:ops who:curt #external
 - [/] P2PMFA circle gates, minimum waits and delayed weakening ^B19

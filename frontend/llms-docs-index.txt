@@ -54,6 +54,7 @@
 
 ### Examples
 
+- dba:example/address-lists: Named address lists: what you have and what one costs https://devicebasedauth.org/docs/examples/address-lists.html
 - dba:example/app-manifest: Ask for an app's credential with an app manifest https://devicebasedauth.org/docs/examples/app-manifest.html
 - dba:example/balance: Read your balance and what it pays for https://devicebasedauth.org/docs/examples/balance.html
 - dba:example/connect-ai-client: Connect an AI client: OAuth discovery and registration https://devicebasedauth.org/docs/examples/connect-ai-client.html
