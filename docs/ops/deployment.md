@@ -255,3 +255,7 @@ The confirmation's validity and tally's recent-sign-in requirement are separate 
 
 DBA's explicit account read refreshes its allowance from tally before opening the storage
 transaction, at most once a minute, so a restored migration allowance appears within a minute.
+
+Tally-only joined sharing was approved and accepted live on 2026-12-12 after fresh sign-in.
+The ledger summary is active and matches the reconciled shared/held credit; the three sibling
+sharing choices remain off. Production tally top-ups remain closed.
