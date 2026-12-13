@@ -40,7 +40,7 @@ the method/URL/body digest is kept by the frame in the embedder's slot, not by D
 `/authorize` never sees bodies; a resume that differs is refused in the frame); `pending.missing` is
 null and `gate_status` carries the text; a resume before approval answers `pending` again. An
 approval must still be used within five minutes (`APPROVED_TTL_MS`), so embedders resume as soon as
-`gate_status` says `allowed`; entries still last at most a day (FK3). Release 1.3 (B19) is now
+`gate_status` says `allowed`; webhook entries may now wait a week (FK3). Release 1.3 (B19) is now
 merged into local `main` beside 1.4, and release 1.5 (`frontend/frame/v1.5/`) carries both. `frontend/llms-full.txt` has 11
 bytes left under its limit. Browser tests: 5 of 6 `frame.spec.js` tests pass on v1.4 in Chromium
 148; the sixth (nested opaque iframe) fails the same way on v1. The durable flow is covered by
@@ -64,11 +64,17 @@ that the webhook call carries the protected request's digest (method, audience U
 hash) and the gate request id, so the vault can bind its procedure request to exactly that
 action. The vault answers allow/deny later; a missing answer at expiry denies.
 
-**Status (2026-12-06): not built; sized.** Today a gate entry waits at most `GATE_LIMITS.maxTimeout`
-= 86400 s (one day; `packages/verify/src/grants.js`), and the signed `gate.request` event
-(`signGateEvent`) carries the request id, action, resource and audience but no method or body hash.
-Needs a longer limit for webhook entries (a verifier-visible change) and the FK1 body digest in the
-event. Depends on FK1.
+**Status (2026-12-13): built, local, not deployed.** Owner decision: webhook entries only, up to
+7 days. The vocabulary allows `timeout_s` up to 604800 (`GATE_LIMITS.maxWebhookTimeout`, in JS,
+Python and Go, with vectors); a credential with such an entry carries `ver` 2. Issuance refuses an
+entry over a day unless every gate in it is a webhook (`gate_timeout_too_long`); sign-in and
+confirm gates stay at a day; a gate request opened for a non-webhook entry is clamped to a day.
+`POST /api/v1/authorize` takes `request.body_sha256`: the gate request is then keyed by method, URL
+and body hash (an approval for one body never lets another through), shown as `http` on the request,
+and sent to webhooks as the `http` claim of `gate.request` (spec/events.md §6). `verifyOnline` in
+JS (`check.body_sha256`), Python (`body_sha256=`) and Go (`Check.BodySHA256`) pass it. No price
+change: a request row kept a week is within `gate_webhook`'s storage allowance. Tests:
+`src/gates-long-webhook.test.js`. Left for the kit: compute the hash on the vault side and send it.
 
 ### FK4 (kit, found in C3): app manifests that name notjustme.us
 

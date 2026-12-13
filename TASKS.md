@@ -310,6 +310,7 @@ and live in `src/utils/pricing.js`; derivations in [pricing.md](docs/business/pr
   frame 1.4 durable gate requests, B19 and frame 1.3 shipped, `webhook` gates for long waits bound to the request, manifests naming notjustme.us (FK4), the app origin as a credential claim (FK5) ([plan](todo/fragment_kit_slice_c.md)); requested 2026-12-06; FK5 and FK1 (frame 1.4) built; FK2: B19 merged and frame 1.5 (1.3 + 1.4) released locally; none deployed.
   FK3 sized, FK4 blocked on joined spend reporting for notjustme.us
   Owner 2026-12-13: FK3 webhook gate entries may wait up to 7 days (timeout_s ≤ 604800, webhook entries only); other kinds keep 1 day
+  FK3 built 2026-12-13 (local): webhook entries wait up to 7 days (ver 2), authorize request.body_sha256 binds gate requests and reaches webhooks as http
 - [ ] Remove the retired checkout route (src/api/retired-routes.js) once its 410 window ends 2027-12-09 ^checkout-retire
 - [ ] Network constraints follow-ups ^net-followups who:claude
   ([plan](todo/network_constraints.md) §13a "Left"): sign-in latency (needs a design) and a dashboard sign-in rule (sign-in lists and DNS done 2026-12-13); server routes (response hops); audience lists; room in the SDK bundle. (RTT, DoH and lists in Python and Go done 2026-12-13.)

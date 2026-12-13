@@ -1,7 +1,7 @@
 import { assert, readJson } from '../utils/errors.js';
 import { rpc } from '../utils/rpc.js';
 import { requireRecentSignIn } from '../auth/reverify.js';
-import { validateGrant, grantGates } from '../../packages/verify/src/grants.js';
+import { validateGrant, grantGates, GATE_LIMITS } from '../../packages/verify/src/grants.js';
 import { AUDIENCE_NAME } from '../durable-objects/registry-do.js';
 import { validateNet } from '../../packages/verify/src/net.js';
 import { addressListUri } from '../services/address-lists.js';
@@ -14,6 +14,7 @@ export function cleanSignInEntries(entries, path) {
   if (entries === null) return null;
   const problems = validateGrant({ actions: ['x:y'], require: { gates: entries } }, path).map(p => p.replace(`${path}.require.gates`, path));
   assert(!problems.length, 'invalid_gates', problems.join('; '));
+  assert(!entries.some(e => e.timeout_s > GATE_LIMITS.maxTimeout), 'invalid_gates', `${path}: a sign-in gate entry waits at most ${GATE_LIMITS.maxTimeout} s (one day)`);
   assert(!entries.some(e => e.any.includes('owner')), 'invalid_gates', `${path}: the owner gate cannot gate a sign-in (the owner is who signs in); use a device, an authenticator app, a security key or a webhook`);
   return grantGates({ require: { gates: entries } });
 }

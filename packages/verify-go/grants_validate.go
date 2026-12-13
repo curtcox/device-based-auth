@@ -144,8 +144,8 @@ func validateGates(require any, path string, errs *[]string) {
 				if !valid {
 					*errs = append(*errs, fmt.Sprintf(`%s.any must list 1–%d different gates ("owner" or gate ids like "gate_01JE…")`, ep, GateLimits.Gates))
 				}
-				if t, ok := get(entry, "timeout_s"); ok && !(isSafeInteger(t) && t.(float64) >= float64(GateLimits.MinTimeout) && t.(float64) <= float64(GateLimits.MaxTimeout)) {
-					*errs = append(*errs, fmt.Sprintf("%s.timeout_s must be an integer from %d to %d", ep, GateLimits.MinTimeout, GateLimits.MaxTimeout))
+				if t, ok := get(entry, "timeout_s"); ok && !(isSafeInteger(t) && t.(float64) >= float64(GateLimits.MinTimeout) && t.(float64) <= float64(GateLimits.MaxWebhookTimeout)) {
+					*errs = append(*errs, fmt.Sprintf("%s.timeout_s must be an integer from %d to %d (over %d only for webhook gates)", ep, GateLimits.MinTimeout, GateLimits.MaxWebhookTimeout, GateLimits.MaxTimeout))
 				}
 				if w, ok := get(entry, "min_wait_s"); ok {
 					timeout := float64(GateLimits.DefaultTimeout)

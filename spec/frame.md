@@ -351,5 +351,6 @@ DBA had already settled or forgotten it.
 **Binding.** Records live in the embedder's own slot, so another origin's frame has none to read,
 resume or cancel (`gate_not_found`), and DBA answers status and withdrawal only to the device and
 credential that opened the request. New error codes: `gate_not_found`, `gate_mismatch` (fixed
-text, as in §9). Gate entries still last at most a day (`timeout_s` ≤ 86400); waits of days are
-B20 FK3.
+text, as in §9). Gate entries last at most a day (`timeout_s` ≤ 86400), or a week (604800) when every gate in
+the entry is a webhook gate (B20 FK3); a site that passes `request.body_sha256` to `authorize`
+binds the gate request to the request the frame recorded.

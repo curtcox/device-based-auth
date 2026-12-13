@@ -134,6 +134,7 @@ opens a gate request and POSTs the service a compact JWS:
 | `action`, `resource`, `audience` | What it asks to do, on what, at which site. |
 | `on_timeout` | `deny` or `allow`: what happens if no answer arrives by `exp`. |
 | `callback` | Where to send a late answer. |
+| `http` | Present when the site bound its decision to the protected request (`request.body_sha256` at `POST /api/v1/authorize`): `{ method, url, body_sha256 }`, the body's SHA-256 as base64url. A service can tie its own procedure to exactly that request. A request with another body is another gate request. |
 
 The service answers in one of two ways:
 

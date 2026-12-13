@@ -3,7 +3,7 @@ import { assert } from '../utils/errors.js';
 import { rpc } from '../utils/rpc.js';
 import { randomId, derivedId } from '../utils/ids.js';
 import { price } from '../utils/pricing.js';
-import { validateGrants, actionNamespace, grantsNarrow, isNarrowing, grantsNeedVersion2 } from '../../packages/verify/src/grants.js';
+import { validateGrants, actionNamespace, grantsNarrow, isNarrowing, grantsNeedVersion2, GATE_LIMITS } from '../../packages/verify/src/grants.js';
 import { jwkThumbprint, publicJwk, verifyJws, decodeJws, sha256b64u } from '../../packages/verify/src/jose.js';
 import { signCredential, signAccessToken } from '../../packages/verify/src/issuer.js';
 import { CREDENTIAL_TYP, inspectCredential } from '../../packages/verify/src/credential.js';
@@ -61,6 +61,7 @@ export function cleanConfirm(confirm) {
   assert(Number.isSafeInteger(confirm.every_s) && confirm.every_s >= 300 && confirm.every_s <= 604800, 'invalid_confirm', 'confirm.every_s must be an integer from 300 to 604,800 seconds');
   const problems = validateGrants([{ actions: ['x:y'], require: { gates: confirm.gates } }]).map(p => p.replace('grants[0].require.gates', 'confirm.gates'));
   assert(!problems.length, 'invalid_confirm', problems.join('; '));
+  assert(!confirm.gates.some(e => e.timeout_s > GATE_LIMITS.maxTimeout), 'invalid_confirm', `confirm.gates: an entry waits at most ${GATE_LIMITS.maxTimeout} s (one day)`);
   return { gates: confirm.gates.map(e => ({ any: [...e.any], ...(e.timeout_s !== undefined ? { timeout_s: e.timeout_s } : {}), ...(e.on_timeout !== undefined ? { on_timeout: e.on_timeout } : {}), ...(e.min_wait_s !== undefined ? { min_wait_s: e.min_wait_s } : {}) })), every_s: confirm.every_s, ...(confirm.net !== undefined ? { net: cleanConfirmNet(confirm.net) } : {}) };
 }
 

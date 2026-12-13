@@ -43,12 +43,25 @@ export function coarseCountry(location) {
  * cannot do: instant revocation, usage counters, step-up approval and a decision log.
  * Every decision is billed, including denials.
  */
+/**
+ * The protected request a gate request is bound to (FK3): `request.body_sha256` with its method and
+ * URL. Given, a gate request is opened (and an approval used) only for that exact request, and
+ * webhook gates are told it, so a service can bind its own procedure to exactly that action.
+ */
+export function requestDigest(request) {
+  if (request?.body_sha256 === undefined) return null;
+  assert(typeof request.body_sha256 === 'string' && /^[A-Za-z0-9_-]{43}$/.test(request.body_sha256), 'invalid_request', 'request.body_sha256 must be the SHA-256 of the body as base64url (43 characters; an empty body hashes as 47DEQpj8HBSa-_TImW-5JCeuQeRkm5NMpJWZG3hSuFU)');
+  assert(typeof request.method === 'string' && request.method.length <= 16 && typeof request.url === 'string' && request.url.length <= 2048, 'invalid_request', 'request.body_sha256 needs request.method and request.url');
+  return { method: request.method.toUpperCase(), url: request.url, body_sha256: request.body_sha256 };
+}
+
 export async function authorize(request, env, auth, binding = false) {
   const body = await readJson(request, 65536);
   assert(typeof body.audience === 'string', 'invalid_request', 'audience is required');
   assert(typeof body.action === 'string' && body.action.length <= 300, 'invalid_request', 'action is required');
   assert(body.resource === undefined || (typeof body.resource === 'string' && body.resource.length <= 1024), 'invalid_request', 'resource must be a string');
   validateServiceCircle(body.service_circle, body.action, body.resource);
+  const http = requestDigest(body.request);
   assert((body.service_circle?.mode === 'bind') === binding, 'invalid_circle_binding', 'Use the binding endpoint for initial service consent');
   if (body.service_circle) assert(circleGatesAvailable(env), 'not_found', 'Service circles are local-only', 404);
   const registered = await audience(env, body.audience);
@@ -97,7 +110,7 @@ export async function authorize(request, env, auth, binding = false) {
   if (Object.keys(address_webhook).length) evaluation = evaluateGrants(payload.grants, { ...context, address_webhook });
   // Gates (step-up is the owner gate) are decided by the account's gate engine.
   const candidates = evaluation.results.map((r, index) => ({ index, ok: r.ok, uses: r.online.uses, step_up: r.online.step_up, gates: r.online.gates, gates_reuse_s: r.online.gates_reuse_s, fail_open: policy?.fail_open === false ? false : r.online.fail_open, confirmation: payload.grants[index]?.require?.confirmation === true })).filter(c => c.ok).map(({ ok: _ok, ...c }) => c);
-  const decision = await rpc(env.ACCOUNTS, payload.acct, 'authorize', { service_circle: body.service_circle, account: payload.acct, cid: payload.cid, jti: payload.jti, status_list: payload.status.status_list, proof_jti: proof ? `${proof.jkt}:${proof.jti}` : null, proof_exp: now + 180, candidates, action: body.action, resource: body.resource, audience: body.audience, caller: auth.account, country: coarseCountry(location), token_namespace: payload.cnf ? null : registered.namespace, gate_policy: policy?.require ? { require: true, kinds: policy.kinds ?? null } : null });
+  const decision = await rpc(env.ACCOUNTS, payload.acct, 'authorize', { service_circle: body.service_circle, account: payload.acct, cid: payload.cid, jti: payload.jti, status_list: payload.status.status_list, proof_jti: proof ? `${proof.jkt}:${proof.jti}` : null, proof_exp: now + 180, candidates, action: body.action, resource: body.resource, audience: body.audience, http, caller: auth.account, country: coarseCountry(location), token_namespace: payload.cnf ? null : registered.namespace, gate_policy: policy?.require ? { require: true, kinds: policy.kinds ?? null } : null });
   const grant = decision.allow ? payload.grants[decision.grant_index] : null;
   return {
     allow: decision.allow, ...(decision.circle_policy ? { circle_policy: decision.circle_policy, circle_binding: decision.circle_binding } : {}), code: decision.code, grant_index: decision.grant_index ?? null, reasons: decision.allow ? [] : (decision.reasons.length ? decision.reasons : evaluation.reasons.flat()),

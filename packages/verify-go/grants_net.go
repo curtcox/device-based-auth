@@ -353,8 +353,31 @@ func validateGrantNet(g *Object, path string, errs *[]string) {
 	*errs = append(*errs, ValidateNet(net, path+".net")...)
 }
 
-// GrantsNeedVersion2 reports whether any grant needs vocabulary 2 (uses net).
-func GrantsNeedVersion2(grants any) bool {
+// GrantsNeedVersion2 reports whether any grant needs vocabulary 2 (uses net or waits over a day
+// for a gate).
+func GrantsNeedVersion2(grants any) bool { return GrantsUseNet(grants) || GrantsWaitLong(grants) }
+
+// GrantsWaitLong reports whether a gate entry waits longer than a day (only webhook gates may).
+func GrantsWaitLong(grants any) bool {
+	list, _ := normalizeGo(grants).([]any)
+	for _, g := range list {
+		require, _ := get(g, "require")
+		if _, isObj := asObject(require); !isObj {
+			continue
+		}
+		gates, _ := get(require, "gates")
+		entries, _ := gates.([]any)
+		for _, e := range entries {
+			if t, ok := get(e, "timeout_s"); ok && isSafeInteger(t) && t.(float64) > float64(GateLimits.MaxTimeout) {
+				return true
+			}
+		}
+	}
+	return false
+}
+
+// GrantsUseNet reports whether a grant uses net.
+func GrantsUseNet(grants any) bool {
 	list, ok := normalizeGo(grants).([]any)
 	if !ok {
 		return false

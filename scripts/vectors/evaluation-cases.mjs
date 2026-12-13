@@ -118,6 +118,8 @@ export const cases = [
   ['a gate may appear once per entry', [{ actions: W, require: { gates: [{ any: [PHONE, PHONE] }] } }], ctx({ online: true }), false, null, [['invalid_grant']]],
   ['gate ids look like gate_…', [{ actions: W, require: { gates: [{ any: ['phone'] }] } }], ctx({ online: true }), false, null, [['invalid_grant']]],
   ['gate timeouts are 10 s to 1 day', [{ actions: W, require: { gates: [{ any: [PHONE], timeout_s: 5 }] } }], ctx({ online: true }), false, null, [['invalid_grant']]],
+  ['gate timeouts may be up to a week (the issuer allows over a day only for webhook gates)', [{ actions: W, require: { gates: [{ any: [PHONE], timeout_s: 604800, on_timeout: 'deny' }] } }], ctx({ online: true }), true, 0, [[]]],
+  ['gate timeouts over a week are an invalid grant', [{ actions: W, require: { gates: [{ any: [PHONE], timeout_s: 604801 }] } }], ctx({ online: true }), false, null, [['invalid_grant']]],
   ['minimum wait requires online enforcement', [{ actions: W, require: { gates: [{ any: [PHONE], timeout_s: 120, min_wait_s: 60 }] } }], ctx(), false, null, [['online_required']]],
   ['minimum wait passes the online evaluator for the gate engine', [{ actions: W, require: { gates: [{ any: [PHONE], timeout_s: 120, min_wait_s: 60 }] } }], ctx({ online: true }), true, 0, [[]]],
   ['minimum wait cannot exceed the approval deadline', [{ actions: W, require: { gates: [{ any: [PHONE], timeout_s: 60, min_wait_s: 61 }] } }], ctx({ online: true }), false, null, [['invalid_grant']]],

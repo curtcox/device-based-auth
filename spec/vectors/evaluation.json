@@ -3952,6 +3952,75 @@
       }
     },
     {
+      "name": "gate timeouts may be up to a week (the issuer allows over a day only for webhook gates)",
+      "grants": [
+        {
+          "actions": [
+            "hashbin:content:write"
+          ],
+          "require": {
+            "gates": [
+              {
+                "any": [
+                  "gate_PHONE0001"
+                ],
+                "timeout_s": 604800,
+                "on_timeout": "deny"
+              }
+            ]
+          }
+        }
+      ],
+      "context": {
+        "now": 1795014000,
+        "action": "hashbin:content:write",
+        "resource": "doc-1",
+        "online": true
+      },
+      "expected": {
+        "allow": true,
+        "grant_index": 0,
+        "reasons": [
+          []
+        ]
+      }
+    },
+    {
+      "name": "gate timeouts over a week are an invalid grant",
+      "grants": [
+        {
+          "actions": [
+            "hashbin:content:write"
+          ],
+          "require": {
+            "gates": [
+              {
+                "any": [
+                  "gate_PHONE0001"
+                ],
+                "timeout_s": 604801
+              }
+            ]
+          }
+        }
+      ],
+      "context": {
+        "now": 1795014000,
+        "action": "hashbin:content:write",
+        "resource": "doc-1",
+        "online": true
+      },
+      "expected": {
+        "allow": false,
+        "grant_index": null,
+        "reasons": [
+          [
+            "invalid_grant"
+          ]
+        ]
+      }
+    },
+    {
       "name": "minimum wait requires online enforcement",
       "grants": [
         {

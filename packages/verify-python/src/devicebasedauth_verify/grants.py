@@ -20,13 +20,12 @@ from ._js import MISSING, get, includes, is_finite, is_object, is_safe_integer, 
 from .org_requirements import ORG_REQUIRE_KEYS, check_org_requirements, check_workspace_requirement, validate_org_requirements, validate_workspace_requirement
 from .subjects import validate_subject_requirement
 from .model_limits import MODEL_LIMIT_KEYS, grant_caveats, validate_model_limits
+from .vocabulary import (GATE_LIMITS, VOCABULARY_VERSION, VOCABULARY_VERSIONS, grants_need_version2,  # noqa: F401 - re-exported
+                         grants_use_net, grants_wait_long)
 from .ip import ip_in_cidr, parse_cidr, parse_ip, same_ip  # noqa: F401 - re-exported, as grants.js does
 from .net import (ADDRESS_LIST_ID, NET_LIMITS, check_net_client, describe_net, net_unknown_keys,  # noqa: F401
                   valid_host_name, validate_net)
 
-#: Vocabulary 1, or 2 when a grant uses ``net`` (spec/credential.md).
-VOCABULARY_VERSION = 1
-VOCABULARY_VERSIONS = (1, 2)
 DAYS = ["sun", "mon", "tue", "wed", "thu", "fri", "sat"]
 USE_PERIODS = ["minute", "hour", "day", "month", "total"]
 PERIOD_SECONDS = {"minute": 60, "hour": 3600, "day": 86400, "month": 2592000}
@@ -39,7 +38,6 @@ LIMIT_KEYS = {"uses", "spend_usd_per_month", *MODEL_LIMIT_KEYS}
 USES_KEYS = {"count", "per"}
 REQUIRE_KEYS = {"online", "step_up", "attestation", "verified_boot", "app_ids", "gates", "gates_reuse_s", "confirmation", "subject", "chatgpt_workspace", *ORG_REQUIRE_KEYS}
 GATE_ENTRY_KEYS = {"any", "timeout_s", "on_timeout", "min_wait_s"}
-GATE_LIMITS = {"entries": 3, "gates": 5, "minTimeout": 10, "maxTimeout": 86400, "defaultTimeout": 300, "maxReuse": 3600}
 #: The gate kinds an audience policy can name; ``owner`` is the built-in step-up approver.
 GATE_KINDS = ["owner", "dba-device", "totp", "webauthn", "webhook", "duo", "okta-verify", "group", "digital_credential", "circle"]
 #: ``require.step_up: true`` is exactly this gate list.
@@ -316,8 +314,8 @@ def _validate_gates(require, path, errors) -> None:
                 ):
                     errors.append(f'{ep}.any must list 1–{GATE_LIMITS["gates"]} different gates ("owner" or gate ids like "gate_01JE…")')
                 timeout = get(entry, "timeout_s")
-                if timeout is not MISSING and not (is_safe_integer(timeout) and GATE_LIMITS["minTimeout"] <= timeout <= GATE_LIMITS["maxTimeout"]):
-                    errors.append(f"{ep}.timeout_s must be an integer from {GATE_LIMITS['minTimeout']} to {GATE_LIMITS['maxTimeout']}")
+                if timeout is not MISSING and not (is_safe_integer(timeout) and GATE_LIMITS["minTimeout"] <= timeout <= GATE_LIMITS["maxWebhookTimeout"]):
+                    errors.append(f"{ep}.timeout_s must be an integer from {GATE_LIMITS['minTimeout']} to {GATE_LIMITS['maxWebhookTimeout']} (over {GATE_LIMITS['maxTimeout']} only for webhook gates)")
                 wait = get(entry, "min_wait_s")
                 effective_timeout = timeout if is_safe_integer(timeout) else GATE_LIMITS["defaultTimeout"]
                 if wait is not MISSING and not (is_safe_integer(wait) and 0 <= wait <= effective_timeout):
@@ -358,9 +356,6 @@ def _gate_policy(policy):
     return gates if is_object(gates) else None
 
 
-def grants_need_version2(grants) -> bool:
-    """True when any grant needs vocabulary 2 (it uses ``net``)."""
-    return isinstance(grants, list) and any(is_object(g) and present(g, "net") for g in grants)
 
 
 def validate_grants(grants) -> list:

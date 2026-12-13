@@ -387,7 +387,9 @@ export function createVerifier(options = {}) {
 
   /**
    * Ask devicebasedauth.org (metered; billed to your audience account). Needed for grants with
-   * usage limits, step-up or require.online, and for instant revocation.
+   * usage limits, step-up or require.online, and for instant revocation. `check.body_sha256`
+   * (base64url SHA-256 of the body) binds a gate request to this exact request; webhook gates are
+   * told it.
    */
   async function verifyOnline(request, check) {
     if (!options.online?.apiKey) throw new Error('verifyOnline needs options.online.apiKey');
@@ -396,7 +398,7 @@ export function createVerifier(options = {}) {
     const endpoint = check.service_circle?.mode === 'bind' ? 'service-circles/bind' : 'authorize';
     const response = await fetcher(`${issuer}/api/v1/${endpoint}`, {
       method: 'POST', headers: { Authorization: `ApiKey ${options.online.apiKey}`, 'Content-Type': 'application/json' },
-      body: JSON.stringify({ credential: found.credential, proof: found.proof, request: { method: request.method, url: request.url }, audience, action: check.action, resource: check.resource, ...(check.service_circle ? { service_circle: check.service_circle } : {}), ...(routeFromHeaders(request.headers) ? { route: routeFromHeaders(request.headers) } : {}), context: { network: check.location?.network ?? where(request) } })
+      body: JSON.stringify({ credential: found.credential, proof: found.proof, request: { method: request.method, url: request.url, ...(check.body_sha256 ? { body_sha256: check.body_sha256 } : {}) }, audience, action: check.action, resource: check.resource, ...(check.service_circle ? { service_circle: check.service_circle } : {}), ...(routeFromHeaders(request.headers) ? { route: routeFromHeaders(request.headers) } : {}), context: { network: check.location?.network ?? where(request) } })
     });
     const body = await response.json();
     if (!response.ok) return { allow: false, status: response.status === 402 ? 503 : response.status, code: body.code, message: body.error, reasons: [] };

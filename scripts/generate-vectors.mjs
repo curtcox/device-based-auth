@@ -135,6 +135,18 @@ if (!frozen.credentials.some(c => c.name === 'subject claim asked for')) {
   added += 8;
 }
 
+// A gate entry may wait up to a week (webhook gates, FK3), which needs vocabulary 2.
+if (!frozen.credentials.some(c => c.name === 'week-long gate wait with ver 2')) {
+  const grants = [{ actions: ['hashbin:content:write'], require: { gates: [{ any: ['gate_VAULTHOOK1'], timeout_s: 604800, on_timeout: 'deny' }] } }];
+  const sign = p => signJws({ typ: CREDENTIAL_TYP, kid: appendSigner.kid }, p, appendSigner.key);
+  const at = { audience: 'hashbin.org', now: validPayload.nbf + 10 };
+  frozen.credentials.push(
+    { name: 'week-long gate wait with ver 2', jws: await sign({ ...validPayload, grants, ver: 2 }), ...at, expected: { valid: true } },
+    { name: 'week-long gate wait with ver 1', jws: await sign({ ...validPayload, grants, ver: 1 }), ...at, expected: { valid: false, code: 'invalid_claims' } }
+  );
+  added += 2;
+}
+
 // Confirmations (spec/credential.md §9) for the valid credential. Checked against that credential's
 // payload; time is the evaluator's job (evaluation vectors), so these test only signature and binding.
 if (!frozen.confirmations) {

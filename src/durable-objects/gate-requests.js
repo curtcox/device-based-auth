@@ -16,6 +16,7 @@ import { matchStep } from '../services/totp.js';
 import { verifyAssertion, answerChallenge, rpIdFor, WebAuthnError } from '../services/webauthn.js';
 import { verifyDigitalCredential, digitalCredentialRequest, DigitalCredentialError } from '../services/digital-credentials.js';
 import { OWNER_GATE, VENDOR_KINDS, FACTOR_KINDS, gateKey, gateActive, loadGates } from './gates.js';
+import { GATE_LIMITS } from '../../packages/verify/src/grants.js';
 
 /** Wrong codes or assertions per gate per 15 minutes before it refuses for a while (guessing). */
 export const FACTOR_FAILURES = 5;
@@ -123,10 +124,11 @@ export async function refreshRequest(tx, req, now) {
  * What makes two requests the same thing to approve: an online decision's credential, action,
  * resource and audience, or a sign-in's site and requester, plus the exact gate list.
  */
-export function requestKeyFor({ purpose = 'authorize', cid, action, resource, audience, requester, signature }) {
+export function requestKeyFor({ purpose = 'authorize', cid, action, resource, audience, requester, signature, http }) {
   return purpose === 'sign_in' || purpose === 'dashboard' || purpose === 'settings' || purpose === 'reverify' || purpose === 'recover'
     ? [purpose, audience, requester, signature].join('\n')
-    : ['authorize', cid, action, resource ?? '', audience, signature].join('\n');
+    // A request bound to its HTTP digest (FK3) matches only the same method, URL and body.
+    : ['authorize', cid, action, resource ?? '', audience, signature, ...(http ? [http.method, http.url, http.body_sha256] : [])].join('\n');
 }
 
 /**
@@ -149,11 +151,16 @@ export async function findRequest(tx, subject, now) {
  * reach the gate ('sent' or 'failed'); `paid` false marks every gate 'unpaid' (DBA sends nothing,
  * plan §2: an entry then waits for its timeout).
  */
-export function newRequest({ cred, purpose = 'authorize', cid, action, resource, audience, requester, candidate, gates, now, delivery }) {
+export function newRequest({ cred, purpose = 'authorize', cid, action, resource, audience, requester, http = null, candidate, gates, now, delivery }) {
   const entries = candidate.gates.map(original => {
     const minWait = Math.max(original.min_wait_s || 0, ...original.any.map(id => gates.get(id)?.kind === 'circle' ? gates.get(id).min_wait_s : 0));
     const circle = original.any.some(id => gates.get(id)?.kind === 'circle');
-    const entry = { ...original, ...(circle ? { on_timeout: 'deny' } : {}), min_wait_s: minWait, timeout_s: Math.max(original.timeout_s, minWait) };
+    // A grant's wait over a day is for webhook gates only (checked at issuance); one whose gates
+    // changed kind since still waits at most a day. (Confirmations and enrollments have their own
+    // approval windows, up to 96 hours.)
+    const webhooks = original.any.every(id => gates.get(id)?.kind === 'webhook');
+    const longest = purpose !== 'authorize' ? Infinity : webhooks ? GATE_LIMITS.maxWebhookTimeout : GATE_LIMITS.maxTimeout;
+    const entry = { ...original, ...(circle ? { on_timeout: 'deny' } : {}), min_wait_s: minWait, timeout_s: Math.min(Math.max(original.timeout_s, minWait), Math.max(longest, minWait)) };
     return ({
     any: entry.any, timeout_s: entry.timeout_s, on_timeout: entry.on_timeout, deadline: now + entry.timeout_s * 1000,
     ...(entry.min_wait_s ? { min_wait_s: entry.min_wait_s, not_before: now + entry.min_wait_s * 1000 } : {}),
@@ -169,7 +176,8 @@ export function newRequest({ cred, purpose = 'authorize', cid, action, resource,
   return {
     id: randomId('gtr', 16), purpose, step_up: !!candidate.step_up, cid: cid ?? null, device_id: cred.device_id ?? null, device_name: cred.device?.name ?? null,
     action, resource: resource ?? null, audience, signature: gateSignature(candidate), fail_open: candidate.fail_open !== false,
-    key: requestKeyFor({ purpose, cid, action, resource, audience, requester, signature: gateSignature(candidate) }),
+    key: requestKeyFor({ purpose, cid, action, resource, audience, requester, http, signature: gateSignature(candidate) }),
+    ...(http ? { http } : {}),
     reuse_s: entries.some(e => e.gates.some(g => g.kind === 'circle')) ? 0 : candidate.gates_reuse_s || 0, entries, number: String(10 + Math.floor(Math.random() * 90)), created_at: now, outcome: null,
     // Security-key answers sign a challenge made from the request, entry, decision and this salt.
     salt: b64u(crypto.getRandomValues(new Uint8Array(16)))
@@ -196,7 +204,7 @@ export function howPassed(req) {
 export function visibleRequest(req, now) {
   return {
     id: req.id, purpose: req.purpose, cid: req.cid, device_id: req.device_id, device_name: req.device_name,
-    audience: req.audience, action: req.action, resource: req.resource, created_at: req.created_at,
+    audience: req.audience, action: req.action, resource: req.resource, created_at: req.created_at, ...(req.http ? { http: req.http } : {}),
     // A sign-in's number is shown only where the sign-in waits; approvers type it (number matching).
     ...(SIGN_IN_LIKE.has(req.purpose) ? {} : { number: req.number }),
     status: req.outcome === 'allow' ? 'allowed' : req.outcome === 'deny' ? 'denied' : 'pending',

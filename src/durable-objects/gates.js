@@ -9,6 +9,7 @@
 import { assert, ApiError } from '../utils/errors.js';
 import { randomId } from '../utils/ids.js';
 import { b64u, publicJwk, verifyJws, decodeJws, signJws } from '../../packages/verify/src/jose.js';
+import { GATE_LIMITS } from '../../packages/verify/src/grants.js';
 import { seal, unseal } from '../services/sealing.js';
 import { matchStep, otpauthUri, base32 } from '../services/totp.js';
 import { creationOptions, verifyRegistration, rpIdFor, WebAuthnError } from '../services/webauthn.js';
@@ -247,6 +248,12 @@ export async function checkGatesForIssue(tx, grants, deviceId, policies = []) {
     assert(gateActive(gate), 'gate_not_active', `Gate ${id} is not set up yet; finish its setup first`, 400);
     assert(!(gate.kind === 'dba-device' && gate.device_id === deviceId), 'self_gate', `Gate ${id} is the device this credential is for; a device cannot approve its own requests`, 400);
   }
+  // Only a service can be expected to answer days later (FK3, owner 2026-12-13): an entry that
+  // waits over a day must name webhook gates only.
+  (grants || []).forEach((g, i) => (Array.isArray(g?.require?.gates) ? g.require.gates : []).forEach((e, j) => {
+    if (!(e.timeout_s > GATE_LIMITS.maxTimeout)) return;
+    assert(e.any.every(id => gates.get(id)?.kind === 'webhook'), 'gate_timeout_too_long', `grants[${i}].require.gates[${j}] waits ${e.timeout_s} s; only an entry of webhook gates may wait more than ${GATE_LIMITS.maxTimeout} s (one day)`, 400);
+  }));
   for (const { grant_index: i, action, kinds } of policies) {
     assert(meetsPolicy(grantEntries(grants[i]), kinds, gates), 'gate_required', `grants[${i}]: ${action} requires a gate entry whose gates are all of kind ${kinds?.join(' or ') ?? 'any'}`, 400, { grant_index: i, action, policy: { require: true, ...(kinds ? { kinds } : {}) } });
   }
@@ -301,7 +308,7 @@ export async function signGateEvent(env, { req, entryIndex, gate, account, callb
     iss: issuerName(env), aud: gate.url, iat: Math.floor(Date.now() / 1000), exp: Math.ceil(entry.deadline / 1000), jti: randomId('gev', 16),
     type: 'gate.request', account, gate: gate.id, request: req.id, entry: entryIndex, number: req.number,
     device: { id: req.device_id, name: req.device_name }, action: req.action, resource: req.resource, audience: req.audience,
-    on_timeout: entry.on_timeout, callback
+    on_timeout: entry.on_timeout, callback, ...(req.http ? { http: req.http } : {})
   };
   return signJws({ typ: GATE_EVENT_TYP, kid: signer.kid }, payload, signer.key);
 }

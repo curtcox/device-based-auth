@@ -9,16 +9,13 @@ import { ORG_REQUIRE_KEYS, validateOrgRequirements, checkOrgRequirements, descri
 import { validateSubjectRequirement, describeSubjectRequirement } from './subjects.js';
 import { MODEL_LIMIT_KEYS, validateModelLimits, grantCaveats, describeModelLimits } from './model-limits.js';
 
+import { GATE_LIMITS, STEP_UP_GATES } from './vocabulary.js';
+export { VOCABULARY_VERSION, VOCABULARY_VERSIONS, GATE_LIMITS, GATE_KINDS, STEP_UP_GATES, grantsUseNet, grantsWaitLong, grantsNeedVersion2 } from './vocabulary.js';
 export { parseIp, parseCidr, ipInCidr, sameIp } from './ip.js';
 export { validateNet, describeNet, validHostName, NET_LIMITS, ADDRESS_LIST_ID } from './net.js';
 export { ORG_REQUIREMENTS, ORG_REQUIRE_KEYS, orgRequirements, membershipSatisfies } from './org-requirements.js';
 export { SUBJECT_PROVIDERS, requestedSubjects, subjectClaims } from './subjects.js';
 export { BROKER_PAYERS, BROKER_SERVER_TOOLS, MAX_OUTPUT_TOKENS, MAX_GRANT_LINKS, MAX_GRANT_TOOLS, GRANT_LINK_ID, GRANT_TOOL_FUNCTION, CAVEAT_KEYS, grantCaveats, validGrantTool, toolAllowedByGrant } from './model-limits.js';
-/** Vocabulary 1, or 2 when a grant uses `net` (spec/credential.md). */
-export const VOCABULARY_VERSION = 1;
-export const VOCABULARY_VERSIONS = Object.freeze([1, 2]);
-/** True when any grant needs vocabulary 2. */
-export const grantsNeedVersion2 = grants => Array.isArray(grants) && grants.some(g => isObject(g) && g.net !== undefined);
 export const DAYS = ['sun', 'mon', 'tue', 'wed', 'thu', 'fri', 'sat'];
 export const USE_PERIODS = ['minute', 'hour', 'day', 'month', 'total'];
 const PERIOD_SECONDS = { minute: 60, hour: 3600, day: 86400, month: 2592000 };
@@ -32,12 +29,6 @@ const USES_KEYS = new Set(['count', 'per']);
 const REQUIRE_KEYS = new Set(['online', 'step_up', 'attestation', 'verified_boot', 'app_ids', 'gates', 'gates_reuse_s', 'confirmation', 'subject', 'chatgpt_workspace', ...ORG_REQUIRE_KEYS]);
 const GATE_ENTRY_KEYS = new Set(['any', 'timeout_s', 'on_timeout', 'min_wait_s']);
 const GATE_ID = /^gate_[A-Za-z0-9]{8,64}$/;
-/** Bounds on gate entries (spec/evaluation.md §3.6). */
-export const GATE_LIMITS = Object.freeze({ entries: 3, gates: 5, minTimeout: 10, maxTimeout: 86400, defaultTimeout: 300, maxReuse: 3600 });
-/** The gate kinds an audience policy can name. `owner` is the built-in step-up approver. */
-export const GATE_KINDS = Object.freeze(['owner', 'dba-device', 'totp', 'webauthn', 'webhook', 'duo', 'okta-verify', 'group', 'digital_credential', 'circle']);
-/** `require.step_up: true` is exactly this gate list. */
-export const STEP_UP_GATES = Object.freeze([Object.freeze({ any: Object.freeze(['owner']), timeout_s: 600, on_timeout: 'deny' })]);
 // Confirmations (spec/credential.md §9) get the same clock skew as credentials.
 const CONFIRMATION_SKEW = 60;
 const ATTESTATION_LEVELS = { hardware: ['tee', 'strongbox', 'secure_enclave', 'tpm'], strongbox: ['strongbox'] };
@@ -173,7 +164,7 @@ function validateGates(require, path, errors) {
       if (!checkKeys(entry, GATE_ENTRY_KEYS, ep, errors)) return;
       const any = entry.any;
       if (!(Array.isArray(any) && any.length >= 1 && any.length <= GATE_LIMITS.gates && any.every(g => typeof g === 'string' && (g === 'owner' || GATE_ID.test(g))) && new Set(any).size === any.length)) errors.push(`${ep}.any must list 1–${GATE_LIMITS.gates} different gates ("owner" or gate ids like "gate_01JE…")`);
-      if (entry.timeout_s !== undefined && !(Number.isSafeInteger(entry.timeout_s) && entry.timeout_s >= GATE_LIMITS.minTimeout && entry.timeout_s <= GATE_LIMITS.maxTimeout)) errors.push(`${ep}.timeout_s must be an integer from ${GATE_LIMITS.minTimeout} to ${GATE_LIMITS.maxTimeout}`);
+      if (entry.timeout_s !== undefined && !(Number.isSafeInteger(entry.timeout_s) && entry.timeout_s >= GATE_LIMITS.minTimeout && entry.timeout_s <= GATE_LIMITS.maxWebhookTimeout)) errors.push(`${ep}.timeout_s must be an integer from ${GATE_LIMITS.minTimeout} to ${GATE_LIMITS.maxWebhookTimeout} (over ${GATE_LIMITS.maxTimeout} only for webhook gates)`);
       if (entry.min_wait_s !== undefined && !(Number.isSafeInteger(entry.min_wait_s) && entry.min_wait_s >= 0 && entry.min_wait_s <= (Number.isSafeInteger(entry.timeout_s) ? entry.timeout_s : GATE_LIMITS.defaultTimeout))) errors.push(`${ep}.min_wait_s must be an integer from 0 to timeout_s`);
       if (entry.on_timeout !== undefined && entry.on_timeout !== 'deny' && entry.on_timeout !== 'allow') errors.push(`${ep}.on_timeout must be "deny" or "allow"`);
     });

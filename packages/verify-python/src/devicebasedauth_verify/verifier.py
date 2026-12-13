@@ -471,10 +471,13 @@ class Verifier:
             "credential": payload, "device": payload.get("sub"), "account": payload.get("acct"), "credential_id": payload.get("cid"),
         }
 
-    def verify_online(self, request, action: str, resource: Optional[str] = None, location: Optional[dict] = None) -> dict:
+    def verify_online(self, request, action: str, resource: Optional[str] = None, location: Optional[dict] = None,
+                      body_sha256: Optional[str] = None) -> dict:
         """
         Ask devicebasedauth.org (metered; billed to your audience account). Needed for grants with
-        usage limits, step-up or require.online, and for instant revocation.
+        usage limits, step-up or require.online, and for instant revocation. ``body_sha256``
+        (base64url SHA-256 of the body) binds a gate request to this exact request; webhook gates
+        are told it.
         """
         if not self.online_api_key:
             raise ValueError("verify_online needs online_api_key")
@@ -483,7 +486,8 @@ class Verifier:
             return {"allow": False, "status": 401, "code": "credential_required", "reasons": []}
         network = (location or {}).get("network") or network_location(request, self.trust_proxy_headers)
         body = {"credential": found["credential"], "proof": found.get("proof"),
-                "request": {"method": _field(request, "method"), "url": _field(request, "url")},
+                "request": {"method": _field(request, "method"), "url": _field(request, "url"),
+                            **({"body_sha256": body_sha256} if body_sha256 else {})},
                 "audience": self.audience, "action": action, "resource": resource,
                 "context": {"network": network} if network is not None else {}}
         body = {k: v for k, v in body.items() if v is not None}  # JSON.stringify drops undefined

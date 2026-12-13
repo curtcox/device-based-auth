@@ -17,7 +17,7 @@ export class AccountAuthorize {
    * gate) and usage counters. candidates: grant indexes that passed every static check, in order,
    * with their online needs ({ index, uses, step_up, gates, gates_reuse_s, fail_open }).
    */
-  async op_authorize({ account = null, cid, jti, status_list, proof_jti, proof_exp, candidates, action, resource, audience, caller, country, token_namespace = null, gate_policy = null, service_circle }, now) {
+  async op_authorize({ account = null, cid, jti, status_list, proof_jti, proof_exp, candidates, action, resource, audience, http = null, caller, country, token_namespace = null, gate_policy = null, service_circle }, now) {
     const nowSeconds = Math.floor(now / 1000);
     for (const [key, exp] of this.proofs) { if (exp > nowSeconds) break; this.proofs.delete(key); }
     let asked = null; let byTimeout = []; let seen = false;
@@ -45,7 +45,7 @@ export class AccountAuthorize {
           return { ...c, gates, gates_reuse_s: 0, fail_open: false, circle_binding: service_circle.binding };
         });
         const reasons = []; let chosen = null; let needed = null; let denied = null;
-        const subject = { cid, action, resource, audience };
+        const subject = { cid, action, resource, audience, ...(http ? { http } : {}) };
         for (const candidate of candidates) {
           // Check both before spending either, so a grant that is out of uses does not burn the
           // owner's approval (nor a refusal count as a use).

@@ -551,6 +551,9 @@ type Check struct {
 	// Net is what the net rules looked up (VerifyRequest fills it from ResolveNet); set it
 	// yourself when calling Decide directly with grants that name lists, DNS names or a route.
 	Net *NetResolved
+	// BodySHA256 (base64url SHA-256 of the body) binds VerifyOnline's gate request to this exact
+	// request; webhook gates are told it.
+	BodySHA256 string
 }
 
 // Decision is the outcome of VerifyRequest or Decide.
@@ -677,8 +680,9 @@ func (v *Verifier) VerifyOnline(r *http.Request, check Check) (*OnlineDecision, 
 		network = v.opts.NetworkLocation(r)
 	}
 	type requestInfo struct {
-		Method string `json:"method"`
-		URL    string `json:"url"`
+		Method     string `json:"method"`
+		URL        string `json:"url"`
+		BodySHA256 string `json:"body_sha256,omitempty"`
 	}
 	body, err := json.Marshal(struct {
 		Credential string         `json:"credential"`
@@ -688,7 +692,7 @@ func (v *Verifier) VerifyOnline(r *http.Request, check Check) (*OnlineDecision, 
 		Action     string         `json:"action"`
 		Resource   string         `json:"resource,omitempty"`
 		Context    map[string]any `json:"context"`
-	}{found.Credential, found.Proof, requestInfo{r.Method, v.requestURL(r)}, v.opts.Audience, check.Action, check.Resource, onlineContext(network)})
+	}{found.Credential, found.Proof, requestInfo{r.Method, v.requestURL(r), check.BodySHA256}, v.opts.Audience, check.Action, check.Resource, onlineContext(network)})
 	if err != nil {
 		return nil, err
 	}

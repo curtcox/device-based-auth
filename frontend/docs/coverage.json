@@ -277,7 +277,7 @@
   ]
  },
  "errors_with_hints": {
-  "total": 386,
+  "total": 387,
   "covered": 11,
   "missing": [
    "dba:error/access_tokens_refused",
@@ -356,6 +356,7 @@
    "dba:error/gate_kind_unavailable",
    "dba:error/gate_not_active",
    "dba:error/gate_required",
+   "dba:error/gate_timeout_too_long",
    "dba:error/github_graphql_operation_not_allowed",
    "dba:error/github_install_check_failed",
    "dba:error/github_installation_not_accessible",

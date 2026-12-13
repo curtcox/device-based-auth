@@ -62,8 +62,9 @@ var (
 	regionPattern  = regexp.MustCompile(`^[A-Z]{2}-[A-Z0-9]{1,3}$`)
 )
 
-// GateLimits bound gate entries (spec/evaluation.md §3.6).
-var GateLimits = struct{ Entries, Gates, MinTimeout, MaxTimeout, DefaultTimeout, MaxReuse int }{3, 5, 10, 86400, 300, 3600}
+// GateLimits bound gate entries (spec/evaluation.md §3.6). An entry waits at most MaxTimeout, or
+// MaxWebhookTimeout when every gate in it is a webhook gate (the issuer checks kinds).
+var GateLimits = struct{ Entries, Gates, MinTimeout, MaxTimeout, MaxWebhookTimeout, DefaultTimeout, MaxReuse int }{3, 5, 10, 86400, 604800, 300, 3600}
 
 // GateKinds are the gate kinds an audience policy can name; "owner" is the built-in step-up approver.
 var GateKinds = []string{"owner", "dba-device", "totp", "webauthn", "webhook", "duo", "okta-verify", "group", "digital_credential", "circle"}

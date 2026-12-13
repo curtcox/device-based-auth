@@ -149,7 +149,10 @@ signed credential.
   - `any`: 1–5 different gates of the issuing account, each `"owner"` (any browser signed in to
     the account, or a dashboard device: today's step-up) or a gate id `gate_` + 8–64 letters and
     digits. One allow from any of them satisfies the entry.
-  - `timeout_s`: integer 10–86 400, default 300.
+  - `timeout_s`: integer 10–604 800, default 300. Over 86 400 (a day) only when every gate in
+    `any` is a webhook gate: the issuer refuses others (`gate_timeout_too_long`), and such a
+    credential carries `ver` 2 (credential.md). A service can be expected to answer days later; a
+    person waiting on a device cannot.
   - `min_wait_s`: optional integer 0–`timeout_s`, default 0. The gate engine records a
     server-time not-before instant when the request opens. An early approval cannot allow
     execution before it. A denial remains immediate, including a veto after early approval
