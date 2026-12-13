@@ -304,6 +304,7 @@ and live in `src/utils/pricing.js`; derivations in [pricing.md](docs/business/pr
 - [/] Fragment Kit Slice C ^B20
   frame 1.4 durable gate requests, B19 and frame 1.3 shipped, `webhook` gates for long waits bound to the request, manifests naming notjustme.us (FK4), the app origin as a credential claim (FK5) ([plan](todo/fragment_kit_slice_c.md)); requested 2026-12-06; FK5 and FK1 (frame 1.4) built; FK2: B19 merged and frame 1.5 (1.3 + 1.4) released locally; none deployed.
   FK3 sized, FK4 blocked on joined spend reporting for notjustme.us
+- [ ] Remove the retired checkout route (src/api/retired-routes.js) once its 410 window ends 2027-12-09 ^checkout-retire
 
 
 ## Ecosystem principles
@@ -318,9 +319,10 @@ parts: `^loss-budget` (L10), `^privacy-final` (L11).
 - [ ] Make Clerk optional at deploy and put it behind a sign-in provider adapter ^clerk-optional
   §9.2, §3.3.2. `scripts/check-deployment-secrets.mjs` fails without the Clerk keys, and `OPERATOR_ACCOUNT` must be a Clerk user id.
   Plan: make Clerk optional at deploy, allow a DBA operator account, and move Clerk code into `src/providers/`.
-- [/] Answer the removed checkout route with 410 through a deprecation window, and fix the docs ^checkout-410 who:claude
+- [x] Answer the removed checkout route with 410 through a deprecation window, and fix the docs ^checkout-410 who:claude done:2026-12-13
   §8.3.2, §8.3.4. `POST /api/v1/payments/checkout` returns 404 (`src/signup.test.js`); `frontend/docs/index.html` still points to it.
   Plan: a typed code and the `topup_url`.
+  POST /api/v1/payments/checkout answers 410 checkout_moved with topup_url until 2027-12-09 (src/api/retired-routes.js); docs fixed; deviation removed
 - [ ] Account-wide export, `GET /api/v1/export`, with its schema in `spec/` ^account-export
   §3.1.1. Only credentials export today (CSV or JSON).
 - [ ] Publish fixed costs and the tally top-up fee that covers them (tally task topup-fee) ^fixed-costs needs:decide who:curt

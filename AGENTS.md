@@ -182,10 +182,6 @@ this repository; rules not yet checked are listed separately. Remove an entry wh
   `src/auth/`, `src/api/clerk-link.js` and the account Durable Object, not in `src/providers/`.
   Plan: make Clerk optional at deploy, allow a DBA operator account, and put Clerk behind a sign-in
   provider adapter. Task: `^clerk-optional`.
-- **§8.3.2, §8.3.4** `POST /api/v1/payments/checkout` was removed from `/api/v1/` with no
-  deprecation window; it now returns 404 (`src/signup.test.js`). The public docs still point to it
-  (`frontend/docs/index.html`). Plan: answer 410 with a typed code and the `topup_url` through a
-  published deprecation window, and fix the docs. Task: `^checkout-410`.
 - **§3.1.1** The only documented export is credentials as CSV or JSON. Gates, audiences, trust
   policies, links, identities, address lists, API keys, audit and settings have no documented
   export. Plan: an account-wide `GET /api/v1/export` with its schema in `spec/`. Task: `^account-export`.

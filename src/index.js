@@ -10,6 +10,7 @@ import { clerkLink } from './api/clerk-link.js';
 import { joined } from './api/joined.js';
 import { joinedEvents, joinedEventToken, joinedEventReceipt } from './api/joined-events.js';
 import { JOINED_ROUTES } from './api/joined-routes.js';
+import { RETIRED_ROUTES, retired } from './api/retired-routes.js';
 import { GATE_ROUTES } from './api/gate-routes.js';
 import { dryRunPrice } from './api/dry-run.js';
 import { keys } from './api/keys.js';
@@ -85,6 +86,7 @@ export const API_ROUTES = [
   { method: 'DELETE', path: `${V1}/enrollment-tokens/:id`, access: 'credentials:issue', handler: 'enrollment-tokens' },
   { method: 'GET', path: `${V1}/whoami`, access: AUTHENTICATED, handler: 'whoami' },
   ...JOINED_ROUTES,
+  ...RETIRED_ROUTES,
   { method: 'GET', path: `${V1}/account`, access: 'account:read', handler: 'account' },
   { method: 'GET', path: `${V1}/account/settings`, access: SESSION, handler: 'account-settings' },
   { method: 'PATCH', path: `${V1}/account/settings`, access: SESSION, handler: 'account-settings' },
@@ -258,6 +260,7 @@ async function handle(route, request, env, auth) {
     case 'account-settings': return accountSettings(route, request, env, auth);
     case 'push-subscriptions': return pushSubscriptions(route, request, env, auth);
     case 'keys': return keys(route, request, env, auth);
+    case 'retired': return retired(route, env);
     case 'signup': return startSignup(request, env, dryRun);
     case 'signup-complete': return completeSignup(request, env);
     case 'dev-signup-paid': return devSignupPaid(request, env);

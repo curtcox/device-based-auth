@@ -51,9 +51,15 @@ describe('sign-up by paying, without Clerk (B9, phase A1)', () => {
     const issued = await as('POST', '/api/v1/credentials', { body: { public_jwk: other.publicJwk, aud: ['hashbin.org'], grants: [{ actions: ['hashbin:content:write'] }] } });
     expect(issued.status).toBe(200);
     expect(inspectCredential(issued.body.credential).payload.acct).toBe(account);
-    // And adds more at tally like any other account; DBA has no payment route.
-    expect((await as('GET', '/api/v1/account')).body.topup_url).toMatch(/service=dba/);
-    expect((await as('POST', '/api/v1/payments/checkout', { body: { credit_cents: 1000 } })).status).toBe(404);
+    // And adds more at tally like any other account; DBA's old checkout route says where to go
+    // (410 with a typed code through its deprecation window, ^checkout-410).
+    const topup = (await as('GET', '/api/v1/account')).body.topup_url;
+    expect(topup).toMatch(/service=dba/);
+    const gone = await as('POST', '/api/v1/payments/checkout', { body: { credit_cents: 1000 } });
+    expect(gone.status).toBe(410);
+    expect(gone.body).toMatchObject({ code: 'checkout_moved', topup_url: topup, removed_on: '2026-12-09', gone_until: '2027-12-09' });
+    // Anyone may ask, signed in or not.
+    expect((await call(env, 'POST', '/api/v1/payments/checkout', { body: {} })).status).toBe(410);
   });
 
   it('returns the same credential when asked again, and charges once', async () => {
