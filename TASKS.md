@@ -322,7 +322,7 @@ and live in `src/utils/pricing.js`; derivations in [pricing.md](docs/business/pr
   2026-12-13: FK1, FK2 (B19 + frame 1.5), FK3 and FK5 are on main and deployed (frame v1.4/v1.5 served in production); only FK4 is left, blocked on the owner's manifest decision
   Owner 2026-12-13 (FK4): notjustme.us joins and reports per-credential spend (credential_spend_version 1); then manifests may name it. Work starts on notjustme.us's side
 - [ ] Remove the retired checkout route (src/api/retired-routes.js) once its 410 window ends 2027-12-09 ^checkout-retire
-- [ ] Network constraints follow-ups ^net-followups who:claude
+- [/] Network constraints follow-ups ^net-followups who:claude
   ([plan](todo/network_constraints.md) §13a "Left"): sign-in latency (needs a design) and a dashboard sign-in rule (sign-in lists and DNS done 2026-12-13); server routes (response hops); audience lists; room in the SDK bundle. (RTT, DoH and lists in Python and Go done 2026-12-13.)
   Owner 2026-12-13: next is the dashboard's own sign-in network rule
   Dashboard sign-in rule designed: todo/dashboard_net_rule.md (DN1 server, DN2 clients/docs)
