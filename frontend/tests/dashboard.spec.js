@@ -85,8 +85,23 @@ test('devices, API keys, audiences and the panic button', async ({ page, request
   const agentKey = await page.locator('#agent-key-secret').textContent();
   expect((await request.get('/api/v1/credentials', { headers: { Authorization: `Bearer ${agentKey}` } })).status()).toBe(401);
   await expect(page.locator('#view')).toContainText('hashbin:balance:read');
-  await page.getByRole('button', { name: /^Renew/ }).click();
+  // Hold the refreshed key list: a completion notice must not expose controls from the old
+  // view which will disappear underneath the user's next confirmation click.
+  let reloading = false, finishReload;
+  const reloadAllowed = new Promise(resolve => { finishReload = resolve; });
+  const waitForReload = async route => {
+    if (route.request().method() === 'GET') { reloading = true; await reloadAllowed; }
+    await route.continue();
+  };
+  await page.route('**/api/v1/agent-keys', waitForReload);
+  try {
+    await page.getByRole('button', { name: /^Renew/ }).click();
+    await expect.poll(() => reloading).toBe(true);
+    await expect(page.getByRole('button', { name: 'Revoke' }).last()).toBeDisabled();
+    await expect(page.locator('#flash')).not.toContainText('Renewed managed agent');
+  } finally { finishReload(); }
   await expect(page.locator('#flash')).toContainText('Renewed managed agent');
+  await page.unroute('**/api/v1/agent-keys', waitForReload);
   await page.getByRole('button', { name: 'Revoke' }).last().click();
   await page.getByRole('button', { name: 'Yes, revoke' }).click();
   await expect(page.locator('#flash')).toContainText('Revoked managed agent');

@@ -42,10 +42,13 @@ export async function agentKeysSection() {
   const rows = data.items.map(k => [
     h('strong', {}, k.name), h('span', { class: 'mono small' }, k.actions.join(' ')), k.cap_microdollars === null ? [usd(k.spent_this_month_microdollars), h('span', { class: 'muted small' }, ' (no cap)')] : `${usd(k.spent_this_month_microdollars)} of ${usd(k.cap_microdollars)}`, date(k.expires_at, true),
     k.revoked_at ? badge('revoked') : !k.live ? badge('expired') : h('div', { class: 'actions' },
-      h('button', { type: 'button', class: 'secondary small', onclick: async () => {
-        try { await api(`/api/v1/agent-keys/${enc(k.cid)}/renew`, { method: 'POST', body: {} }); flash('success', `Renewed ${k.name} for 30 days.`); } catch (error) { flash('error', error.message); }
-        await render();
-      } }, `Renew (${usd(state.config.prices.renew)})`),
+      h('button', { type: 'button', class: 'secondary small', onclick: event => busy(event.currentTarget.parentElement, async () => {
+        try {
+          await api(`/api/v1/agent-keys/${enc(k.cid)}/renew`, { method: 'POST', body: {} });
+          await render();
+          flash('success', `Renewed ${k.name} for 30 days.`);
+        } catch (error) { flash('error', error.message); }
+      }) }, `Renew (${usd(state.config.prices.renew)})`),
       confirmButton('Revoke', `Revoke agent key “${k.name}”? Agents using it stop within minutes.`, async () => {
         await api(`/api/v1/credentials/${enc(k.cid)}`, { method: 'DELETE' });
         flash('success', `Revoked ${k.name}.`); await render();
