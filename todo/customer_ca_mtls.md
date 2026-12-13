@@ -5,7 +5,10 @@ openssl-signed chains from `scripts/generate-ca-fixtures.mjs`). CA2 built: route
 `src/api/certificate-authorities.js` (`CA_ROUTES`), records in `src/durable-objects/account/certificate-authorities.js`,
 scopes `certificates:read/write` (registry `seeded:v22`), prices `ca_create` 35 and `ca_upload` 111 µ$ (floors,
 proposed; counts in `src/utils/cost-policy-ca.js`), tests in `src/certificate-authorities.test.js` and
-`src/cost-counts-ca.test.js` (a JS test PKI in `test-utils/ca.js`). Next is CA3: `POST /api/v1/certificate { ca }`. Owner decisions 2026-12-13: an account
+`src/cost-counts-ca.test.js` (a JS test PKI in `test-utils/ca.js`). CA3 built: `POST /api/v1/certificate { ca }` (`src/api/certificates.js`; the account's
+`issue-under-ca` checks state and audiences, charges the token price and counts in one step; the key
+is unsealed in the Worker for that request only); `openssl verify -x509_strict` passes the chain to a test root.
+Next is CA4: dashboard, CLI, docs page, spec, sample. Owner decisions 2026-12-13: an account
 brings its own CA or intermediate, and `POST /api/v1/certificate` issues device client certificates
 chained to it (mTLS for IoT devices and Cloudflare API Shield); CSR only, no private key uploads;
 a year of storage is folded into `ca_create` and `ca_upload` (§9).
@@ -115,7 +118,7 @@ issuances per CA (`GET` shows the count) and audits nothing per certificate (as 
 |------|------|-----------|
 | CA1 ✅ | DER reader; certificate and CSR parsing; chain checks (§4) with vectors from openssl-made chains (EC and RSA parents) | Unit tests pass on good and bad chains |
 | CA2 ✅ | `POST /api/v1/cas` (key, sealed; CSR), `PUT …/certificate`, GET, DELETE; scopes, audit, prices | Integration tests; price-floor test |
-| CA3 | `POST /api/v1/certificate { ca }`, chain in the answer, audience restriction, caps | Integration test verifies chain to a test root |
+| CA3 ✅ | `POST /api/v1/certificate { ca }`, chain in the answer, audience restriction, caps | Integration test verifies chain to a test root |
 | CA4 | Dashboard page, CLI, docs page, OpenAPI, sample | Samples pass in CI; Playwright test |
 
 ## 9. Owner decisions (2026-12-13)

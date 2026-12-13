@@ -78,6 +78,25 @@ export class AccountCertificateAuthorities {
     });
   }
 
+  /**
+   * Issuing a device certificate under this CA (CA3): it must be active, and when it lists
+   * audiences, the credential must be for one of them. Charges the certificate (the token price)
+   * and counts it; answers what the Worker needs to sign: the sealed key, the CA's name and chain.
+   */
+  async op_issue_under_ca({ id, aud, amount }, now) {
+    return this.tx(async tx => {
+      const ca = await this.liveCa(tx, id);
+      const state = caState(ca, now);
+      assert(state !== 'pending', 'ca_not_active', 'This certificate authority has no signed certificate yet: upload it (PUT /api/v1/cas/{id}/certificate)', 409);
+      assert(state !== 'expired', 'ca_expired', 'This certificate authority\'s certificate has expired: upload a renewed one', 409);
+      assert(!ca.audiences.length || (aud || []).some(a => ca.audiences.includes(a)), 'ca_audience_mismatch', `This certificate authority issues only to credentials for ${ca.audiences.join(', ')}`, 403);
+      const paid = await charge(tx, { kind: 'token', amount, aggregate: true, detail: { ca: id } }, now);
+      ca.issued += 1;
+      await tx.put(key(id), ca);
+      return { sealed_key: ca.sealed_key, public_jwk: ca.public_jwk, issuer_name: ca.issuer_name, chain: ca.chain, not_after: ca.not_after, ...paid };
+    });
+  }
+
   /** Delete: the sealed key goes with the record. Certificates already issued live at most 24 hours. */
   async op_delete_ca({ id }, now) {
     await this.tx(async tx => {

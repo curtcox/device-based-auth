@@ -1,5 +1,10 @@
 import { describe, it, expect, beforeEach, afterEach } from 'vitest';
-import { testEnv, call, runAlarms } from '../test-utils/env.js';
+import { X509Certificate } from 'node:crypto';
+import { execFileSync, spawnSync } from 'node:child_process';
+import { mkdtempSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { testEnv, call, runAlarms, newDevice, enroll } from '../test-utils/env.js';
 import { makeRoot, signedChain, TEST_CA_OID } from '../test-utils/ca.js';
 import { price } from './utils/pricing.js';
 import { unseal } from './services/sealing.js';
@@ -112,5 +117,60 @@ describe('customer certificate authorities', () => {
     t += 365 * DAY; await runAlarms(env);
     expect((await call(env, 'GET', '/api/v1/cas', { auth: 'alice' })).body.items).toEqual([]);
     expect(await auditTypes()).toContain('ca.expired_deleted');
+  });
+});
+
+describe('device certificates under a customer CA (CA3)', () => {
+  const hasOpenssl = spawnSync('openssl', ['version']).status === 0;
+  async function device(aud = ['hashbin.org']) {
+    const d = await newDevice();
+    const credential = (await enroll(env, 'alice', d, { aud })).approve.body.credential;
+    const path = '/api/v1/certificate';
+    return { d, ask: async body => call(env, 'POST', path, { headers: await d.headers('POST', path, credential), body }) };
+  }
+
+  it('signs the device key with the CA, chained to the owner\'s root, never past the CA certificate', async () => {
+    const root = await makeRoot();
+    const made = (await create({ label: 'Example Fleet', audiences: ['hashbin.org'] })).body;
+    const caNotAfter = t + 2 * DAY;
+    expect((await upload(made.id, await signedChain(root, made, { notAfter: caNotAfter }))).status).toBe(200);
+    const { d, ask } = await device();
+    const answer = await ask({ ca: made.id, lifetime_seconds: 86400 });
+    expect(answer.status, JSON.stringify(answer.body)).toBe(200);
+    expect(answer.body).toMatchObject({ ca_id: made.id, cost_microdollars: price('token') });
+    const leaf = new X509Certificate(answer.body.certificate);
+    const [caCert, rootCert] = pemCertificates(answer.body.chain_pem).map(der => new X509Certificate(Buffer.from(der)));
+    expect(new X509Certificate(answer.body.ca).fingerprint256).toBe(caCert.fingerprint256);
+    expect(leaf.checkIssued(caCert)).toBe(true);
+    expect(leaf.verify(caCert.publicKey)).toBe(true);
+    expect(caCert.verify(rootCert.publicKey)).toBe(true);
+    expect(leaf.issuer).toBe('CN=Example Fleet (DBA)');
+    expect(leaf.publicKey.export({ format: 'jwk' }).x).toBe(d.publicJwk.x);
+    expect(Date.parse(leaf.validTo)).toBe(Math.floor(Math.min(t + 86400000, caNotAfter) / 1000) * 1000);
+    if (hasOpenssl) {
+      const dir = mkdtempSync(join(tmpdir(), 'dba-ca-'));
+      writeFileSync(join(dir, 'root.pem'), root.pem); writeFileSync(join(dir, 'chain.pem'), answer.body.chain_pem); writeFileSync(join(dir, 'leaf.pem'), answer.body.certificate);
+      expect(execFileSync('openssl', ['verify', '-x509_strict', '-purpose', 'sslclient', '-CAfile', join(dir, 'root.pem'), '-untrusted', join(dir, 'chain.pem'), join(dir, 'leaf.pem')]).toString()).toContain(': OK');
+    }
+    expect((await call(env, 'GET', `/api/v1/cas/${made.id}`, { auth: 'alice' })).body.issued).toBe(1);
+    // Without ca, DBA's own CA as before.
+    expect((await ask({})).body.chain_pem).toBeUndefined();
+  });
+
+  it('refuses a pending, expired, foreign or other-audience CA', async () => {
+    const root = await makeRoot();
+    const { ask } = await device();
+    const pending = (await create({ label: 'Pending' })).body;
+    expect((await ask({ ca: pending.id })).body.code).toBe('ca_not_active');
+    const mqtt = (await create({ label: 'MQTT', audiences: ['mqtt.example.com'] })).body;
+    await upload(mqtt.id, await signedChain(root, mqtt));
+    expect((await ask({ ca: mqtt.id })).status).toBe(403);
+    const bobs = (await create({ label: 'Bob' }, 'bob')).body;
+    expect((await ask({ ca: bobs.id })).status).toBe(404);
+    expect((await ask({ ca: 'nope' })).status).toBe(404);
+    const short = (await create({ label: 'Short' })).body;
+    await upload(short.id, await signedChain(root, short, { notAfter: t + 2 * DAY }));
+    t += 2 * DAY;
+    expect((await ask({ ca: short.id })).body.code).toBe('ca_expired');
   });
 });

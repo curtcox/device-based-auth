@@ -282,8 +282,8 @@
   ]
  },
  "errors_with_hints": {
-  "total": 390,
-  "covered": 11,
+  "total": 393,
+  "covered": 15,
   "missing": [
    "dba:error/access_tokens_refused",
    "dba:error/account_id_too_long",
@@ -312,7 +312,6 @@
    "dba:error/balance_overflow",
    "dba:error/bearer_not_allowed",
    "dba:error/bearer_revoked",
-   "dba:error/ca_chain_invalid",
    "dba:error/capacity",
    "dba:error/change_applied",
    "dba:error/change_expired",

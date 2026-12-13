@@ -1,5 +1,5 @@
 import { describe, it, expect, beforeEach, afterEach } from 'vitest';
-import { testEnv, call, meter, settleTally, runAlarms } from '../test-utils/env.js';
+import { testEnv, call, meter, settleTally, runAlarms, newDevice, enroll } from '../test-utils/env.js';
 import { makeRoot, signedChain } from '../test-utils/ca.js';
 import { OPERATIONS } from './utils/cost-policy.js';
 import { passesFloor } from './utils/pricing.js';
@@ -41,6 +41,14 @@ describe('customer CA costs match the code', () => {
     const uploaded = await measured(async () => call(env, 'PUT', `/api/v1/cas/${ca.id}/certificate`, { auth: 'alice', body: { chain: await signedChain(root, ca) } }));
     expect(uploaded.result.status).toBe(200);
     within('ca_upload', uploaded, 5, 1);
+
+    // A device certificate under the CA (CA3) fits the token price's counts, as without one.
+    const device = await newDevice();
+    const credential = (await enroll(env, 'alice', device)).approve.body.credential;
+    const ask = async () => call(env, 'POST', '/api/v1/certificate', { headers: await device.headers('POST', '/api/v1/certificate', credential), body: { ca: ca.id } });
+    const certificate = await measured(ask);
+    expect(certificate.result.status, JSON.stringify(certificate.result.body)).toBe(200);
+    within('token', certificate);
 
     m.reset();
     t += 800 * DAY; await runAlarms(env);
