@@ -8,8 +8,9 @@ const OID = { ecdsaSha256: '1.2.840.10045.4.3.2', cn: '2.5.4.3', subjectKeyId: '
 const DAY = 86400000;
 const name = cn => seq(set(seq(oid(OID.cn), utf8(cn))));
 const ext = (id, value, critical = true) => seq(oid(id), ...(critical ? [bool(true)] : []), octets(value));
-// The key identifier DBA's device certificates name as authority (src/services/x509.js keyId).
-const keyId = async jwk => new Uint8Array(await crypto.subtle.digest('SHA-256', Uint8Array.from([4, ...unb64u(jwk.x), ...unb64u(jwk.y)]))).slice(0, 20);
+// Key identifiers as openssl makes them (RFC 5280 §4.2.1.2 method 1, SHA-1 of the public key),
+// not as DBA does (src/services/x509.js keyId), so tests see that device certificates use the CA's.
+const keyId = async jwk => new Uint8Array(await crypto.subtle.digest('SHA-1', Uint8Array.from([4, ...unb64u(jwk.x), ...unb64u(jwk.y)])));
 
 async function signed(tbs, privateKey) {
   const raw = new Uint8Array(await crypto.subtle.sign({ name: 'ECDSA', hash: 'SHA-256' }, privateKey, tbs));
@@ -19,7 +20,7 @@ async function signed(tbs, privateKey) {
 /**
  * A certificate for `publicJwk` named `subject`, signed by `issuer` ({ name, privateKey, publicJwk }),
  * or by `privateKey` itself when absent. Options: ca (default true), pathLen, eku (an OID list),
- * notBefore, notAfter. Key identifiers are DBA's (src/services/x509.js), as `-x509_strict` wants.
+ * notBefore, notAfter. Key identifiers are openssl's, as `-x509_strict` wants them present.
  */
 export async function certificate({ subject, publicJwk, issuer, privateKey, ca = true, pathLen, eku, notBefore = Date.now() - DAY, notAfter = Date.now() + 365 * DAY }) {
   const constraints = ca ? seq(bool(true), ...(pathLen === undefined ? [] : [integer(Uint8Array.of(pathLen))])) : seq();

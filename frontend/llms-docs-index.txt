@@ -45,6 +45,7 @@
 
 - dba:guide/accounts: Accounts without a password https://devicebasedauth.org/docs/accounts.html
 - dba:guide/agents: Hosted agents https://devicebasedauth.org/docs/agents.html
+- dba:guide/certificates: mTLS with your own PKI https://devicebasedauth.org/docs/certificates.html
 - dba:guide/developer-docs: Developer docs https://devicebasedauth.org/docs/
 - dba:guide/devices: Phones and PCs: Android, iOS and TPM https://devicebasedauth.org/docs/devices.html
 - dba:guide/github: Building with GitHub https://devicebasedauth.org/docs/github.html
@@ -852,6 +853,7 @@
 - dba:cli/agent-key: dba agent-key https://devicebasedauth.org/docs/api/cli.html#agent-key
 - dba:cli/approvals: dba approvals https://devicebasedauth.org/docs/api/cli.html#approvals
 - dba:cli/balances: dba balances https://devicebasedauth.org/docs/api/cli.html#balances
+- dba:cli/ca: dba ca https://devicebasedauth.org/docs/api/cli.html#ca
 - dba:cli/certificate: dba certificate https://devicebasedauth.org/docs/api/cli.html#certificate
 - dba:cli/claude: dba claude https://devicebasedauth.org/docs/api/cli.html#claude
 - dba:cli/confirm: dba confirm https://devicebasedauth.org/docs/api/cli.html#confirm

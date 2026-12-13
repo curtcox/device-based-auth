@@ -231,13 +231,14 @@ and live in `src/utils/pricing.js`; derivations in [pricing.md](docs/business/pr
 - [/] Device attestation in `device.attestation` ^B5 needs:ops who:curt
   required by grants (`require.attestation`, `verified_boot`, `app_ids`) and checked offline by all three verifiers: Android Key Attestation, Apple App Attest, TPM 2.0 (Microsoft AIK or EK credential activation).
   **Left**: live checks on a real Android phone, iPhone app, Windows PC and physical TPM; Play Integrity waits on D10
-- [/] Customer-supplied issuer CAs ^B6 who:claude
+- [x] Customer-supplied issuer CAs ^B6 who:claude done:2026-12-13
   Owner 2026-12-13: an account's own CA (or intermediate) uploaded, and POST /api/v1/certificate issues device client certs chained to it (mTLS for IoT, API Shield).
-  [Plan](todo/customer_ca_mtls.md) CA1–CA4: DBA makes the CA key and a CSR, the owner signs it in their PKI. Owner 2026-12-13: CSR only (no key uploads); a year of storage folded into ca_create/ca_upload
+  [Plan](done/customer_ca_mtls.md) CA1–CA4: DBA makes the CA key and a CSR, the owner signs it in their PKI. Owner 2026-12-13: CSR only (no key uploads); a year of storage folded into ca_create/ca_upload
   CA1 done 2026-12-13: src/services/customer-ca.js (key, CSR, chain checks), fixtures from scripts/generate-ca-fixtures.mjs; next CA2 (routes, storage, prices)
   CA2 next: pattern is address lists (src/api/address-lists.js, account/address-lists.js); new scopes certificates:read/write in first-party.js need a registry SEED_VERSION bump + digest; prices in pricing.js + cost-policy.js + cost-counts.test.js + node scripts/generate-prices.mjs
   CA2 done 2026-12-13: /api/v1/cas routes, sealed keys, certificates:read/write (seeded:v22), ca_create 35/ca_upload 111 µ$ proposed; next CA3 (POST /api/v1/certificate { ca }: unseal key, issuer_name from the record, cap at not_after, audiences)
   CA3 done 2026-12-13: POST /api/v1/certificate { ca } signs under the customer CA (fits token counts); next CA4 (dashboard page, dba ca CLI, docs page + spec §6a, Python sample)
+  CA1–CA4 done 2026-12-13: /api/v1/cas, POST /api/v1/certificate { ca }, dashboard #cas, dba ca, docs/certificates.html, spec §6a, CI sample customer-ca.mjs (openssl verify + mTLS server trusting only the owner's root); prices ca_create/ca_upload proposed
 - [/] Pending enrollment and confirmation windows; additional gates ^B7 needs:ops after:D13 who:curt
   Pending enrollment/confirmation windows default to 15 minutes and support user preferences up to 96 hours (agent launch work explicitly requests 96 hours; owner request 2026-12-12), with saved CLI enrollment resumption and long decision receipt retention; browser SDK 1.6.1 forwards its selected timeout to the server for enrollment and confirmation; issued confirmation validity and automatic-allow deadlines retain their policies.
   Additional gates ([done/additional_gates.md](done/additional_gates.md)): `require.gates`; kinds owner, device, TOTP, passkey, webhook, Duo, Okta Verify, `group` (B17) and `digital_credential` (B16, behind `google_digital_credentials`); sign-in gates with recovery codes; periodic confirmation; audience policies.

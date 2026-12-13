@@ -823,6 +823,31 @@ holds a device key that devicebasedauth.org vouched for within the last day. Rel
 the credential named in the subjectAltName (or require the credential as well) to decide actions,
 and keep certificate lifetimes short.
 
+### Under the account's own certificate authority
+
+An account may register certificate authorities of its own (`/api/v1/cas`, up to 10): devicebasedauth.org
+makes each one's P-256 key, keeps it sealed and never returns it, and answers a PKCS#10 CSR asking for
+`basicConstraints CA:TRUE, pathLenConstraint 0` and `keyUsage keyCertSign, cRLSign`. The owner signs it
+in their own PKI and uploads the chain (the CA certificate first, then its parents, at most 5). The chain
+must be for that key, every certificate a CA allowed to sign what is below it (path lengths, keyUsage,
+extendedKeyUsage including `clientAuth` when present), each signed by the next with ECDSA or RSA PKCS#1
+v1.5 over SHA-256 or more, all valid now and the CA certificate for at least another day. Name
+constraints on URIs or directory names are refused (the device certificate's names could not meet them).
+
+`POST /api/v1/certificate` with `{ "ca": "ca_…" }` then issues the same certificate as above, except:
+
+| Field | Value |
+|-------|-------|
+| Signature | `ecdsa-with-SHA256` by the account's CA key |
+| Issuer | The CA certificate's subject, byte for byte |
+| Validity | Also never past the CA certificate's `notAfter` |
+| Authority key identifier | The CA certificate's subjectKeyIdentifier (when it has none, as above) |
+
+The answer adds `chain_pem` (the uploaded chain) for the client to present after its certificate. The
+CA must be the credential's own account's and active; when it lists audiences, one of the credential's
+audiences must be among them (`403 ca_audience_mismatch`). A relying party trusts the owner's root, not
+devicebasedauth.org's CA, so it accepts only that account's devices.
+
 ## 6b. Issuer-managed service credentials
 
 A joined-view service credential is an explicit, revocable record in the consenting owner's

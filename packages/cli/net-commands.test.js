@@ -15,3 +15,13 @@ it('reads ranges from --cidrs or a file, and lists address lists', () => {
   expect(() => cidrsFrom({ cidrs: 'a', file: 'b' })).toThrow(/not both/);
   expect(formatAddressLists([{ id: 'adl_ABCDEFGH', count: 1, ver: 2, name: 'Office' }])).toEqual(['adl_ABCDEFGH       1 range   v2  Office']);
 });
+
+it('lists certificate authorities and says how to sign a new one', async () => {
+  const { formatCas, signingSteps } = await import('./commands/ca.js');
+  expect(formatCas([])[0]).toMatch(/dba ca create/);
+  expect(formatCas([{ id: 'ca_X', state: 'active', not_after: 1798761600, issued: 3, label: 'Fleet' }])).toEqual(['ca_X  active   until 2027-01-01      3 issued  Fleet']);
+  expect(formatCas([{ id: 'ca_Y', state: 'pending', not_after: null, issued: 0, label: 'New' }])[0]).toContain('unsigned');
+  const steps = signingSteps({ id: 'ca_X', label: 'Fleet' }, 'fleet.csr');
+  expect(steps[1]).toContain('-in fleet.csr');
+  expect(steps.at(-1)).toContain('dba ca upload ca_X --file chain.pem');
+});

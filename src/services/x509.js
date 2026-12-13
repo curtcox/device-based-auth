@@ -72,7 +72,8 @@ export const deviceUris = ({ sub, cid, acct }) => [`urn:devicebasedauth:device:$
 /**
  * A client certificate for a device key: subject CN is the device id; subjectAltName URIs name
  * the device, credential and account; extended key usage clientAuth only. `issuer.name` (DER) is
- * a customer CA's subject (task B6); without it, the issuer key's own CA name.
+ * a customer CA's subject (task B6), and `issuer.keyId` its certificate's subjectKeyIdentifier;
+ * without them, the issuer key's own CA name and key identifier.
  */
 export async function deviceCertificate({ devicePublicJwk, payload, notBefore, notAfter, issuer }) {
   const serial = crypto.getRandomValues(new Uint8Array(16)); serial[0] = (serial[0] & 0x7f) | 0x01;
@@ -85,7 +86,7 @@ export async function deviceCertificate({ devicePublicJwk, payload, notBefore, n
       extension(OID.extKeyUsage, false, seq(oid(OID.clientAuth))),
       extension(OID.subjectAltName, false, seq(...deviceUris(payload).map(uri => tlv(0x86, enc.encode(uri))))),
       extension(OID.subjectKeyId, false, octets(await keyId(devicePublicJwk))),
-      extension(OID.authorityKeyId, false, seq(tlv(0x80, await keyId(issuer.publicJwk))))
+      extension(OID.authorityKeyId, false, seq(tlv(0x80, issuer.keyId ?? await keyId(issuer.publicJwk))))
     )));
   return { der: await sign(tbs, issuer.privateKey), serial: [...serial].map(b => b.toString(16).padStart(2, '0')).join('') };
 }

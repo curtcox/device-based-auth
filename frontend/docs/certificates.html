@@ -1,0 +1,81 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>mTLS with your own PKI — devicebasedauth.org</title>
+<meta name="description" content="Issue device client certificates that chain to your own root: devicebasedauth.org keeps the issuing CA's key, your PKI signs it, and your mTLS servers trust only your root.">
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="/css/site.css">
+<script type="module" src="/js/docs.js"></script>
+<link rel="stylesheet" href="/docs-kit/kit.css">
+<script type="application/json" id="dba-docs">{"id": "dba:guide/certificates", "kind": "guide", "summary": "Device client certificates that chain to your own root, for mTLS brokers, load balancers and API Shield.", "links": {"explains": ["dba:concept/device", "dba:concept/revocation"], "uses": ["dba:op/post_api_v1_cas", "dba:op/put_api_v1_cas_id_certificate", "dba:op/post_api_v1_certificate"]}}</script>
+</head>
+<body>
+<a class="skip-link" href="#main">Skip to content</a>
+<header class="site-header"><div class="bar"><a class="brand" href="/"><img src="/logo.svg" alt="" width="43" height="28">devicebasedauth.org</a><nav class="site-nav" aria-label="Site"><a href="/docs/" aria-current="page">Docs</a><a href="/tools/">Tools</a><a href="/pricing.html">Pricing</a><a class="button small" href="/app.html">Dashboard</a></nav></div></header>
+<main id="main">
+<h1>mTLS with your own PKI</h1>
+<p class="lead">A device can trade its credential for a short-lived X.509 client certificate over its own key. By default that certificate chains to devicebasedauth.org's device CA, which every account's devices share. With a <em>certificate authority of your own</em>, it chains to your root instead: your MQTT broker, load balancer or Cloudflare API Shield trusts only your root, and accepts only your approved devices.</p>
+<div class="docs-layout">
+<nav class="docs-toc" aria-label="On this page"><ol>
+<li><a href="#shape">How it fits together</a></li>
+<li><a href="#create">Create a CA and sign its CSR</a></li>
+<li><a href="#upload">Upload the chain</a></li>
+<li><a href="#issue">Certificates for devices</a></li>
+<li><a href="#server">Your server</a></li>
+<li><a href="#lifecycle">Renewal, deletion and prices</a></li>
+<li><a href="#errors">Errors</a></li>
+</ol></nav>
+<div class="docs-body">
+<section id="shape">
+<h2>How it fits together</h2>
+<pre class="code"><code>your root ──signs──▶ issuing CA (key made and kept sealed by devicebasedauth.org) ──signs──▶ device certificate (device key)</code></pre>
+<p>devicebasedauth.org makes the issuing CA's key and gives you a certificate signing request (CSR). You sign it with your root or an intermediate, offline, in your own PKI; your root's key never reaches devicebasedauth.org, and the issuing CA's key never leaves it. You decide how far that CA reaches through what you write into the certificate you sign: its lifetime, <code>pathlen:0</code>, an <code>extendedKeyUsage</code> of <code>clientAuth</code>. devicebasedauth.org never takes a CA private key it did not make.</p>
+<p>A device certificate carries no grants and mTLS cannot see revocation, so certificates live at most 24 hours. Revoking a device stops it getting new ones; decide actions from the credential named in the certificate (<a href="https://github.com/curtcox/device-based-auth/blob/main/spec/credential.md">spec §6a</a>).</p>
+</section>
+<section id="create">
+<h2>Create a CA and sign its CSR</h2>
+<p><code>POST /api/v1/cas</code> with <code>{ "label", "subject": { "cn", "o" }, "audiences": [...] }</code> (subject and audiences optional; the CN defaults to <code>&lt;label&gt; (DBA)</code>) answers <code>{ "id": "ca_…", "state": "pending", "csr" }</code>. It needs an API key with <code>certificates:write</code>, the dashboard, or a device holding <code>dba:certificates:write</code> after a recent sign-in. Up to 10 per account. From the CLI:</p>
+<pre class="code"><code>dba ca create --label "Fleet devices" --audience mqtt.example.com --out fleet.csr
+openssl x509 -req -in fleet.csr -CA root.crt -CAkey root.key -days 365 -copy_extensions copy -out fleet-ca.crt</code></pre>
+<p>The CSR asks for <code>basicConstraints CA:TRUE, pathlen:0</code> and <code>keyUsage keyCertSign, cRLSign</code>; <code>-copy_extensions copy</code> (OpenSSL 3) keeps them. Any CA tool will do, as long as the certificate it makes is a CA certificate for that key.</p>
+</section>
+<section id="upload">
+<h2>Upload the chain</h2>
+<p><code>PUT /api/v1/cas/{id}/certificate</code> with <code>{ "chain" }</code>: PEM, the certificate you signed first, then its parents (up to 5 in all; the root itself may be left out). devicebasedauth.org checks that the first certificate is for the key it made, that each certificate may sign what is below it (CA, path length, key usage, and <code>clientAuth</code> if it lists extended key usages), that each is signed by the next (ECDSA, or RSA PKCS#1 v1.5, with SHA-256 or more), and that all are valid now and the CA certificate for at least another day. A refused chain answers <code>400 ca_chain_invalid</code> with <code>check</code> naming what failed, and costs nothing. Name constraints on URIs or directory names are refused: device certificates name the device id and <code>urn:devicebasedauth:</code> URIs, which they could not meet.</p>
+<pre class="code"><code>cat fleet-ca.crt root.crt &gt; chain.pem
+dba ca upload ca_… --file chain.pem</code></pre>
+</section>
+<section id="issue">
+<h2>Certificates for devices</h2>
+<p>A device of the account asks <code>POST /api/v1/certificate</code> with <code>{ "ca": "ca_…" }</code> (and <code>lifetime_seconds</code>, 5 minutes to 24 hours, default 1 hour). The answer is as without a CA, signed by yours, plus <code>chain_pem</code>: present it after the device certificate. The certificate never outlives the credential or your CA certificate. When the CA lists <code>audiences</code>, only credentials for one of them get certificates.</p>
+<pre class="code"><code>dba certificate --ca ca_…        # client.crt, client.key, and ca.crt holding the chain
+curl --cert ~/.config/dba/default/client.crt --key ~/.config/dba/default/client.key https://broker.example.com/</code></pre>
+<p>The certificate's CN is the device id; its subjectAltName holds <code>urn:devicebasedauth:device:…</code>, <code>…:credential:…</code> and <code>…:account:…</code> URIs.</p>
+</section>
+<section id="server">
+<h2>Your server</h2>
+<p>Trust your root, not devicebasedauth.org's bundle: in Cloudflare API Shield upload <em>your</em> root as the mTLS CA; in nginx, <code>ssl_client_certificate root.crt</code> with <code>ssl_verify_depth 2</code>; in Mosquitto, <code>cafile root.crt</code> and <code>require_certificate true</code>. A sample run in CI does all of it with openssl and Node: makes a root, signs the CSR, uploads the chain, gets a device certificate, checks it with <code>openssl verify -x509_strict -purpose sslclient</code>, and connects to a TLS server that trusts only that root (<code>docs/samples/customer-ca.mjs</code>).</p>
+</section>
+<section id="lifecycle">
+<h2>Renewal, deletion and prices</h2>
+<p>Renew by signing the same CSR again (<code>GET /api/v1/cas/{id}</code> shows it) and uploading the new chain; it replaces the old one. <code>DELETE /api/v1/cas/{id}</code> destroys the key; certificates it issued expire within a day. Creating a CA costs <code>ca_create</code> and each upload <code>ca_upload</code> (see <a href="/pricing.html">prices</a>); each prepays a year of the CA's record. A CA is deleted a year after its last payment or a year after its certificate expired, whichever is later. Device certificates cost the token price, with or without a CA.</p>
+</section>
+<section id="errors">
+<h2>Errors</h2>
+<table><thead><tr><th>Code</th><th>Meaning</th></tr></thead><tbody>
+<tr><td><code>ca_chain_invalid</code> (400)</td><td>The uploaded chain was refused; <code>check</code> is <code>format</code>, <code>key</code>, <code>constraints</code>, <code>name_constraints</code>, <code>signature</code> or <code>validity</code>.</td></tr>
+<tr><td><code>unknown_ca</code> (404)</td><td>No such CA on this account.</td></tr>
+<tr><td><code>ca_not_active</code> (409)</td><td>The CA has no signed certificate yet.</td></tr>
+<tr><td><code>ca_expired</code> (409)</td><td>The CA certificate has expired, or expires within a minute: upload a renewed one.</td></tr>
+<tr><td><code>ca_audience_mismatch</code> (403)</td><td>The CA issues only to credentials for its listed audiences.</td></tr>
+<tr><td><code>too_many_cas</code> (409)</td><td>The account has 10 CAs; delete one first.</td></tr>
+</tbody></table>
+</section>
+</div>
+</div>
+</main>
+<footer class="site-footer"><div class="bar"><span>devicebasedauth.org</span><a href="/docs/">Docs</a><a href="/tools/">Developer tools</a><a href="/pricing.html">Pricing</a><a href="/app.html">Dashboard</a><a href="/openapi.json">OpenAPI</a><a href="/llms.txt">llms.txt</a><a href="/terms.html">Terms</a><a href="/privacy.html">Privacy</a><a href="/sitemap.html">Site map</a><a href="https://github.com/curtcox/device-based-auth">Source</a></div></footer>
+</body>
+</html>

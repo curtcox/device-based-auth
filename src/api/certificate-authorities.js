@@ -8,7 +8,7 @@ import { pem } from '../services/x509.js';
 import { makeCaKey, caCsr, checkCaChain, CA_CHAIN } from '../services/customer-ca.js';
 
 const V1 = '/api/v1';
-/** Customer certificate authorities (task B6 CA2, todo/customer_ca_mtls.md §3). */
+/** Customer certificate authorities (task B6 CA2, done/customer_ca_mtls.md §3). */
 export const CA_ROUTES = [
   { method: 'GET', path: `${V1}/cas`, access: 'certificates:read', handler: 'cas', summary: 'List the account\'s certificate authorities (mTLS with your own PKI): state, csr, chain summary, not_after, issued count; never keys.' },
   { method: 'POST', path: `${V1}/cas`, access: 'certificates:write', handler: 'cas', billable: 'ca_create', summary: 'Make a CA: { label, subject?: { cn, o? }, audiences? }. DBA makes and seals a P-256 key and answers its PKCS#10 csr (state pending) for your root to sign (CA:TRUE, pathlen 0). Up to 10; recent sign-in.' },
@@ -66,7 +66,8 @@ export async function certificateAuthorities(route, request, env, auth) {
     const checked = await checkCaChain({ chain: body.chain, publicJwk: ca.public_jwk });
     return rpc(env.ACCOUNTS, auth.account, 'set-ca-chain', {
       id, public_x: ca.public_jwk.x, chain: checked.certificates.map(der => pem(der)).join(''), summary: checked.summary,
-      not_after: checked.not_after, issuer_name: btoa(String.fromCharCode(...checked.subject))
+      not_after: checked.not_after, issuer_name: btoa(String.fromCharCode(...checked.subject)),
+      key_id: checked.key_id ? btoa(String.fromCharCode(...checked.key_id)) : null
     });
   }
   requireRecentSignIn(auth, 'delete a certificate authority');

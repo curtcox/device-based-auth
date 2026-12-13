@@ -22,6 +22,7 @@ import { openaiCommand } from './commands/openai.js';
 import { agentKeyCommand } from './commands/agent-key.js';
 import { relay } from './commands/relay.js';
 import { addressListsCommand } from './commands/address-lists.js';
+import { caCommand } from './commands/ca.js';
 import { netCommand } from './commands/net.js';
 
 const COMMANDS = {
@@ -35,7 +36,7 @@ const COMMANDS = {
   headers: {},
   sign: {},
   token: { values: ['aud'] },
-  certificate: { values: ['lifetime'] },
+  certificate: { values: ['lifetime', 'ca'] },
   renew: { booleans: ['rotate', 'if-due'] },
   revoke: {},
   balances: { booleans: ['json', 'fresh'] },
@@ -51,6 +52,7 @@ const COMMANDS = {
   'agent-key': { values: ['name', 'days', 'cap'], repeatable: ['action'], booleans: ['json'] },
   relay: { values: ['upstream', 'port', 'host'] },
   'address-lists': { values: ['name', 'cidrs', 'file'], booleans: ['json'] },
+  ca: { values: ['label', 'cn', 'o', 'out', 'file'], repeatable: ['audience'], booleans: ['json'] },
   net: { values: ['samples'], booleans: ['json'] },
   help: {}
 };
@@ -59,7 +61,7 @@ const GLOBAL = { values: ['profile', 'origin'], booleans: ['help', 'no-renew'] }
 // `dba status | head -2` closes the pipe early; that is the reader's choice, not an error.
 process.stdout.on('error', error => { if (error.code === 'EPIPE') process.exit(process.exitCode ?? 0); else throw error; });
 
-const HANDLERS = { relay, 'address-lists': addressListsCommand, net: netCommand, balances, list, confirm, approvals, gates: gatesCommand, enroll, signup, recover, status, whoami: status, inspect, import: importCredential, headers, sign, token, certificate, renew, revoke, workload: workloadToken, claude, mcp: mcpCommand, openai: openaiCommand, 'enhance-check': enhanceCheck, 'agent-key': agentKeyCommand };
+const HANDLERS = { relay, 'address-lists': addressListsCommand, ca: caCommand, net: netCommand, balances, list, confirm, approvals, gates: gatesCommand, enroll, signup, recover, status, whoami: status, inspect, import: importCredential, headers, sign, token, certificate, renew, revoke, workload: workloadToken, claude, mcp: mcpCommand, openai: openaiCommand, 'enhance-check': enhanceCheck, 'agent-key': agentKeyCommand };
 
 async function main(argv) {
   const { globals, command, rest } = splitCommand(argv);

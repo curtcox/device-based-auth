@@ -238,7 +238,7 @@ proved it with [attestation](dba:concept/attestation).
 
 uses: dba:op/get_api_v1_devices
 see also: dba:concept/enrollment, dba:concept/attestation
-used by: dba:example/app-manifest, dba:example/device-gate, dba:example/devices, dba:example/list-credentials, dba:guide/accounts, dba:guide/devices
+used by: dba:example/app-manifest, dba:example/device-gate, dba:example/devices, dba:example/list-credentials, dba:guide/accounts, dba:guide/certificates, dba:guide/devices
 
 ### DPoP proof (dba:concept/dpop-proof)
 
@@ -443,7 +443,7 @@ name and origin.
 
 uses: dba:op/delete_api_v1_credentials_cid, dba:op/post_api_v1_revoke_app, dba:op/post_api_v1_revoke_all
 see also: dba:concept/status-list, dba:concept/credential
-used by: dba:example/revocation-status
+used by: dba:example/revocation-status, dba:guide/certificates
 
 ### Service credential (dba:concept/service-credential)
 

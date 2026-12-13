@@ -1,4 +1,4 @@
-// Worst-case counts for customer certificate authorities (task B6 CA2, todo/customer_ca_mtls.md
+// Worst-case counts for customer certificate authorities (task B6 CA2, done/customer_ca_mtls.md
 // §6), kept apart from cost-policy.js, which spreads them into OPERATIONS with the DPoP nonce
 // challenge added (a device with dba:certificates:write can ask too).
 export const CA_COUNTS = {

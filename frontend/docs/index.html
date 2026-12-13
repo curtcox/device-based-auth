@@ -27,6 +27,7 @@
 <li><a href="#browser">Quick start: browser SDK</a></li>
 <li><a href="#cli">Quick start: CLI</a></li>
 <li><a href="/docs/networks.html">Network rules and address lists</a></li>
+<li><a href="/docs/certificates.html">mTLS with your own PKI</a></li>
 <li><a href="/docs/static-web-apps.html">Static web apps (the frame)</a></li>
 <li><a href="/docs/agents.html">Hosted agents (Managed Agents, Codex cloud)</a></li>
 <li><a href="/docs/github.html">Building with GitHub</a></li>
@@ -378,7 +379,7 @@ const tokens = await fetch(&#39;https://devicebasedauth.org/oauth/token&#39;, {
 <p>Sites that authenticate with mutual TLS, such as Cloudflare API Shield, can trust devicebasedauth.org's device CA: add <a href="/.well-known/dba-ca.pem"><code>/.well-known/dba-ca.pem</code></a> to the trust store. A device then trades its credential for a certificate over its own key with <code>POST /api/v1/certificate</code> (<code>{"lifetime_seconds"}</code>, 5 minutes to 24 hours, default 1 hour; the token price), or from the CLI:</p>
 <pre class="code"><code>dba certificate                  # writes client.crt, client.key and ca.crt in the profile directory
 curl --cert ~/.config/dba/default/client.crt --key ~/.config/dba/default/client.key https://api.example.com/</code></pre>
-<p>The certificate's CN is the device id and its subjectAltName holds <code>urn:devicebasedauth:device:…</code>, <code>…:credential:…</code> and <code>…:account:…</code> URIs. It carries no grants and mTLS cannot see revocation, so it only proves the client holds a device key vouched for in the last day; decide actions from the credential (<a href="https://github.com/curtcox/device-based-auth/blob/main/spec/credential.md">spec §6a</a>).</p>
+<p>The certificate's CN is the device id and its subjectAltName holds <code>urn:devicebasedauth:device:…</code>, <code>…:credential:…</code> and <code>…:account:…</code> URIs. It carries no grants and mTLS cannot see revocation, so it only proves the client holds a device key vouched for in the last day; decide actions from the credential (<a href="https://github.com/curtcox/device-based-auth/blob/main/spec/credential.md">spec §6a</a>). To have certificates chain to your own root instead, see <a href="/docs/certificates.html">mTLS with your own PKI</a>.</p>
 </section>
 
 <section id="api">

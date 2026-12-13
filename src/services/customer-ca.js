@@ -1,4 +1,4 @@
-// Customer certificate authorities (task B6, todo/customer_ca_mtls.md CA1): DBA makes an issuing
+// Customer certificate authorities (task B6, done/customer_ca_mtls.md CA1): DBA makes an issuing
 // CA key, hands the owner a certificate signing request, and checks the chain the owner's PKI
 // signed before it issues device client certificates under it. The owner's root key never reaches
 // DBA; DBA never takes a CA private key it did not make (owner decision 2026-12-13).
@@ -12,7 +12,7 @@ export const CA_CHAIN = Object.freeze({ maxCerts: 5, maxCertBytes: 8192, maxPemB
 
 const OID = {
   ecdsaSha256: '1.2.840.10045.4.3.2', cn: '2.5.4.3', o: '2.5.4.10', extensionRequest: '1.2.840.113549.1.9.14',
-  basicConstraints: '2.5.29.19', keyUsage: '2.5.29.15', extKeyUsage: '2.5.29.37', nameConstraints: '2.5.29.30',
+  basicConstraints: '2.5.29.19', keyUsage: '2.5.29.15', subjectKeyId: '2.5.29.14', extKeyUsage: '2.5.29.37', nameConstraints: '2.5.29.30',
   clientAuth: '1.3.6.1.5.5.7.3.2', anyExtendedKeyUsage: '2.5.29.37.0'
 };
 const NAME_ATTRIBUTES = { '2.5.4.3': 'CN', '2.5.4.10': 'O', '2.5.4.11': 'OU', '2.5.4.6': 'C', '2.5.4.8': 'ST', '2.5.4.7': 'L' };
@@ -107,10 +107,11 @@ function unsupportedNameConstraint(cert) {
 }
 
 /**
- * Check an uploaded chain for the CA whose key DBA made (todo/customer_ca_mtls.md §4): the first
+ * Check an uploaded chain for the CA whose key DBA made (done/customer_ca_mtls.md §4): the first
  * certificate is for that key, every certificate may sign the ones below it (with the device
  * certificate DBA will add at the bottom), each is signed by the next, all are valid now and the
- * CA certificate for at least another day. Returns { certificates: [DER], summary, not_after }.
+ * CA certificate for at least another day. Returns { certificates: [DER], summary, not_after,
+ * subject, key_id } (key_id: the CA certificate's subjectKeyIdentifier, or null).
  * Throws ApiError 400 ca_chain_invalid with `check` naming what failed.
  */
 export async function checkCaChain({ chain, publicJwk, now = Date.now() }) {
@@ -145,6 +146,10 @@ export async function checkCaChain({ chain, publicJwk, now = Date.now() }) {
     subject: nameText(cert.subject), issuer: nameText(cert.issuer), not_after: Math.floor(cert.notAfter / 1000),
     sha256: hex(new Uint8Array(await crypto.subtle.digest('SHA-256', ders[i])))
   })));
-  return { certificates: ders, summary, not_after: certs[0].notAfter, subject: certs[0].subject };
+  // Device certificates name the CA by its own key identifier (openssl and most CA tools make it a
+  // SHA-1 of the key; a different one in authorityKeyIdentifier fails chain building).
+  let keyId = null;
+  try { const ski = certs[0].extensions.get(OID.subjectKeyId); if (ski) keyId = expectTag(parseOne(ski), 4, 'SubjectKeyIdentifier').content; } catch { throw invalid('constraints', 'certificate 0: unreadable subjectKeyIdentifier'); }
+  return { certificates: ders, summary, not_after: certs[0].notAfter, subject: certs[0].subject, key_id: keyId };
 }
 

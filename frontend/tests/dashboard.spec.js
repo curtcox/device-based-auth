@@ -1,6 +1,7 @@
 import { test, expect } from '@playwright/test';
 import { separateVisitors, signIn, fund, uniqueName, enrollViaApi, asLocal } from './helpers.js';
 import { createProof } from '../../packages/verify/src/index.js';
+import { makeRoot, signedChain } from '../../test-utils/ca.js';
 
 separateVisitors();
 
@@ -228,4 +229,30 @@ test('address lists: create, see the credentials naming one, change and delete i
   await expect(page.locator('#view')).toContainText('1 live credential(s) named above stop working through it.');
   await page.getByRole('button', { name: 'Yes, delete list' }).click();
   await expect(page.locator('#view')).toContainText('No address lists yet.');
+});
+
+test('certificate authorities: create one, upload its signed chain, delete it (task B6)', async ({ page }) => {
+  const owner = uniqueName('cas');
+  await fund(page.request, owner);
+  await signIn(page, owner);
+  await page.getByRole('link', { name: 'Certificate authorities', exact: true }).click();
+  await expect(page.locator('#view')).toContainText('No certificate authorities yet.');
+  await page.getByLabel(/^Label/).fill('Fleet devices');
+  await page.getByLabel(/^Only for sites/).fill('hashbin.org');
+  await page.getByRole('button', { name: 'Create certificate authority' }).click();
+  await expect(page.locator('#ca-title')).toHaveText('Fleet devices');
+  await expect(page.locator('#view')).toContainText('Waiting for its signed certificate');
+  await expect(page.locator('#download-csr')).toHaveAttribute('download', /^ca_[0-9A-Z]{26}\.csr$/);
+  const [ca] = (await (await page.request.get('/api/v1/cas', { headers: asLocal(owner) })).json()).items;
+  await page.getByLabel(/^Signed chain/).fill((await makeRoot()).pem);
+  await page.getByRole('button', { name: 'Upload chain' }).click();
+  await expect(page.locator('#ca-upload-result')).toContainText('the first certificate is not for this CA');
+  await page.getByLabel(/^Signed chain/).fill(await signedChain(await makeRoot(), ca));
+  await page.getByRole('button', { name: 'Upload chain' }).click();
+  await expect(page.locator('#flash')).toContainText('Fleet devices is active until');
+  await expect(page.locator('#ca-chain')).toContainText('CN=Example Fleet Root');
+  await expect(page.locator('#view')).toContainText(`dba certificate --ca ${ca.id}`);
+  await page.getByRole('button', { name: 'Delete certificate authority' }).click();
+  await page.getByRole('button', { name: /^Yes, delete/ }).click();
+  await expect(page.locator('#view')).toContainText('No certificate authorities yet.');
 });

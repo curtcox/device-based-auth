@@ -59,10 +59,14 @@ Use the credential:
                                             if they have not). Prints the final body; no -o, -i, -f.
   dba token --aud SITE                      Print a 10-minute bearer token for SITE:
                                               curl -H "Authorization: Bearer $(dba token --aud hashbin.org)" ...
-  dba certificate [--lifetime SECONDS]      Write an X.509 client certificate for this device's key
+  dba certificate [--lifetime S] [--ca ID] Write an X.509 client certificate for this device's key
                                             (client.crt, client.key, ca.crt in the profile
                                             directory) for mTLS: curl --cert … --key …. Valid 1 hour
-                                            by default, at most 24; 9 µ$.
+                                            by default, at most 24; 12 µ$. --ca: signed by one of the
+                                            account's own CAs (ca.crt is then its chain).
+  dba ca [list|show ID|delete ID]           The account's own certificate authorities: create --label L
+                                            [--cn NAME] [--o ORG] [--audience SITE]... [--out F] makes
+                                            one and writes its CSR; upload ID --file CHAIN.pem.
   dba renew [--rotate] [--if-due]           Renew the credential (--rotate: move to a new key;
                                             --if-due: only once 2/3 of its lifetime has passed,
                                             for a daily cron job on rarely used devices).

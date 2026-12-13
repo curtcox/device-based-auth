@@ -75,6 +75,11 @@ const SAMPLES = [
     expect: [/^ok workload credential for sample-org\/site on refs\/heads\/main, no stored secret$/m, /^ok google link live \(a random subject was refused\), vertex token for \d+ s$/m, /^ok microsoft link live \(a random subject was refused\), foundry token for \d+ s$/m]
   },
   {
+    // Device client certificates under the account's own CA, accepted by an mTLS server that trusts only the owner's root (task B6).
+    name: 'customer-ca.mjs', command: ['node', 'docs/samples/customer-ca.mjs'], needs: () => has('openssl', ['version']) || 'openssl 3+',
+    expect: [/^CA ca_[0-9A-Z]{26} is active: CN=Example Fleet \(DBA\) <- CN=Example Fleet Root$/m, /^refused root\.crt as the CA certificate: 400 ca_chain_invalid \(key\)$/m, /^openssl: device\.crt: OK$/m, /^mTLS server trusting only our root: hello dev_\S+ \(URI:urn:devicebasedauth:account:sample-owner\)$/m, /^ok customer CA/m]
+  },
+  {
     // Network rules enforced offline: the address from the socket, the round trip timed (task B10 N9).
     name: 'verify-net.mjs', command: ['node', 'docs/samples/verify-net.mjs'],
     expect: [/^ALLOW write from loopback \(timed\)$/m, /^DENY {2}write from a slow device: 403 forbidden .*rtt_exceeded/m, /^DENY {2}delete from loopback: 403 forbidden .*address_not_allowed/m, /^DENY {2}delete claiming 203\.0\.113\.7: 403 forbidden .*address_not_allowed/m]

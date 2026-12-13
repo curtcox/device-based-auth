@@ -8,7 +8,7 @@ const YEAR_MS = 365 * 86400000;
 const key = id => `ca:${id}`;
 
 /**
- * When a CA's record is deleted, its sealed key destroyed (todo/customer_ca_mtls.md §6, owner
+ * When a CA's record is deleted, its sealed key destroyed (done/customer_ca_mtls.md §6, owner
  * decision §9 Q2): each create or upload prepays a year (RECORD_RETENTION_MS, as other records),
  * and a CA is kept until its certificate has been expired a year.
  */
@@ -64,13 +64,13 @@ export class AccountCertificateAuthorities {
    * so a CA deleted and remade meanwhile is not given another key's chain). Replaces any earlier
    * chain: renewal is the owner re-signing the same CSR.
    */
-  async op_set_ca_chain({ id, public_x, chain, summary, not_after, issuer_name }, now) {
+  async op_set_ca_chain({ id, public_x, chain, summary, not_after, issuer_name, key_id = null }, now) {
     return this.tx(async tx => {
       const ca = await this.liveCa(tx, id);
       assert(ca.public_jwk.x === public_x, 'unknown_ca', 'Certificate authority not found', 404);
       const paid = await charge(tx, { kind: 'ca_upload', amount: price('ca_upload'), detail: { ca: id } }, now);
       const renewed = !!ca.chain;
-      Object.assign(ca, { chain, summary, not_after, issuer_name, updated_at: now, paid_at: now });
+      Object.assign(ca, { chain, summary, not_after, issuer_name, key_id, updated_at: now, paid_at: now });
       await tx.put(key(id), ca);
       await this.scheduleWake(tx, purgeAt(ca));
       await this.audit(tx, now, renewed ? 'ca.certificate_replaced' : 'ca.certificate_uploaded', { id, not_after: Math.floor(not_after / 1000), sha256: summary[0]?.sha256 });
@@ -93,7 +93,7 @@ export class AccountCertificateAuthorities {
       const paid = await charge(tx, { kind: 'token', amount, aggregate: true, detail: { ca: id } }, now);
       ca.issued += 1;
       await tx.put(key(id), ca);
-      return { sealed_key: ca.sealed_key, public_jwk: ca.public_jwk, issuer_name: ca.issuer_name, chain: ca.chain, not_after: ca.not_after, ...paid };
+      return { sealed_key: ca.sealed_key, public_jwk: ca.public_jwk, issuer_name: ca.issuer_name, key_id: ca.key_id ?? null, chain: ca.chain, not_after: ca.not_after, ...paid };
     });
   }
 

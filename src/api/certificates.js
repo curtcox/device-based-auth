@@ -39,7 +39,8 @@ export async function caBundle(env) {
 async function customerIssuer(env, account, id, issued) {
   const privateJwk = JSON.parse(new TextDecoder().decode(await unseal(env, { account, gateId: id }, issued.sealed_key)));
   const privateKey = await crypto.subtle.importKey('jwk', privateJwk, { name: 'ECDSA', namedCurve: 'P-256' }, false, ['sign']);
-  return { publicJwk: issued.public_jwk, privateKey, name: Uint8Array.from(atob(issued.issuer_name), c => c.charCodeAt(0)) };
+  const bytes = text => Uint8Array.from(atob(text), c => c.charCodeAt(0));
+  return { publicJwk: issued.public_jwk, privateKey, name: bytes(issued.issuer_name), ...(issued.key_id ? { keyId: bytes(issued.key_id) } : {}) };
 }
 
 /**

@@ -1,6 +1,7 @@
 # Device client certificates from a customer's own CA (^B6)
 
-Status (2026-12-13): CA1 built (`src/services/customer-ca.js`: CA key, CSR, chain checks; 21 tests on
+Status (2026-12-13): **done** (CA1–CA4). The prices `ca_create` and `ca_upload` await the owner's
+approval with the other proposed prices (docs/business/pricing.md, open questions). CA1 built (`src/services/customer-ca.js`: CA key, CSR, chain checks; 21 tests on
 openssl-signed chains from `scripts/generate-ca-fixtures.mjs`). CA2 built: routes in
 `src/api/certificate-authorities.js` (`CA_ROUTES`), records in `src/durable-objects/account/certificate-authorities.js`,
 scopes `certificates:read/write` (registry `seeded:v22`), prices `ca_create` 35 and `ca_upload` 111 µ$ (floors,
@@ -8,7 +9,11 @@ proposed; counts in `src/utils/cost-policy-ca.js`), tests in `src/certificate-au
 `src/cost-counts-ca.test.js` (a JS test PKI in `test-utils/ca.js`). CA3 built: `POST /api/v1/certificate { ca }` (`src/api/certificates.js`; the account's
 `issue-under-ca` checks state and audiences, charges the token price and counts in one step; the key
 is unsealed in the Worker for that request only); `openssl verify -x509_strict` passes the chain to a test root.
-Next is CA4: dashboard, CLI, docs page, spec, sample. Owner decisions 2026-12-13: an account
+CA4 built: dashboard page `#cas` (`frontend/js/dashboard-cas.js`, Playwright test), `dba ca` and
+`dba certificate --ca` (`packages/cli/commands/ca.js`), the guide `frontend/docs/certificates.html`,
+spec/credential.md §6a, and the CI sample `docs/samples/customer-ca.mjs` (openssl root, `openssl verify
+-x509_strict`, a TLS server trusting only that root). The sample found that device certificates must
+name the CA by its own certificate's subjectKeyIdentifier (openssl's is SHA-1), now kept at upload. Owner decisions 2026-12-13: an account
 brings its own CA or intermediate, and `POST /api/v1/certificate` issues device client certificates
 chained to it (mTLS for IoT devices and Cloudflare API Shield); CSR only, no private key uploads;
 a year of storage is folded into `ca_create` and `ca_upload` (§9).
@@ -107,7 +112,7 @@ issuances per CA (`GET` shows the count) and audits nothing per certificate (as 
 - CLI: `dba ca create|upload|list|delete`, `dba certificate --ca ca_…` (prints cert + chain PEM).
 - Docs: a page on mTLS with your own PKI (API Shield: upload *your* root, not DBA's bundle), the
   OpenAPI summaries, spec/credential.md §6a (customer CAs), errors catalog.
-- Samples (CI-executed): Python with `cryptography` makes a throwaway root, signs the CSR, uploads
+- Samples (CI-executed; as built in Node with openssl rather than Python): makes a throwaway root, signs the CSR, uploads
   the chain, gets a device certificate and verifies the chain to its root; a second run shows a
   CA certificate with `pathLenConstraint` 0 and name constraints accepted, and one without
   `CA: true` refused.
@@ -119,7 +124,7 @@ issuances per CA (`GET` shows the count) and audits nothing per certificate (as 
 | CA1 ✅ | DER reader; certificate and CSR parsing; chain checks (§4) with vectors from openssl-made chains (EC and RSA parents) | Unit tests pass on good and bad chains |
 | CA2 ✅ | `POST /api/v1/cas` (key, sealed; CSR), `PUT …/certificate`, GET, DELETE; scopes, audit, prices | Integration tests; price-floor test |
 | CA3 ✅ | `POST /api/v1/certificate { ca }`, chain in the answer, audience restriction, caps | Integration test verifies chain to a test root |
-| CA4 | Dashboard page, CLI, docs page, OpenAPI, sample | Samples pass in CI; Playwright test |
+| CA4 ✅ | Dashboard page, CLI, docs page, OpenAPI, sample | Samples pass in CI; Playwright test |
 
 ## 9. Owner decisions (2026-12-13)
 

@@ -394,7 +394,7 @@ Paid operations keep working: they are prepaid with margin.
 
 ### Customer certificate authorities (proposed, task B6)
 
-An account can have up to 10 certificate authorities of its own (todo/customer_ca_mtls.md): DBA makes
+An account can have up to 10 certificate authorities of its own (done/customer_ca_mtls.md): DBA makes
 each CA's key and answers a CSR the owner's PKI signs. Creating one (`ca_create`) and uploading or
 renewing its signed certificate (`ca_upload`) are each at their floor and each prepay a year of the
 record (owner decision 2026-12-13): a CA is deleted a year after its last payment or a year after

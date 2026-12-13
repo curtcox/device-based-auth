@@ -4,7 +4,7 @@ import { makeCaKey, caCsr, checkCaChain, pemCertificates, nameText, CA_CHAIN } f
 import { children, parseOne, decodeOid } from './der.js';
 import { signedBy, parseCertificate } from './attestation.js';
 
-// Task B6 CA1 (todo/customer_ca_mtls.md §4). Chains were made by openssl signing a CSR from this
+// Task B6 CA1 (done/customer_ca_mtls.md §4). Chains were made by openssl signing a CSR from this
 // module (scripts/generate-ca-fixtures.mjs); they are checked at the recorded time.
 const fixture = JSON.parse(readFileSync(new URL('../../test-utils/fixtures/customer-ca.json', import.meta.url), 'utf8'));
 

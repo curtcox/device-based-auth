@@ -151,16 +151,18 @@ export async function certificate(profile, { options }) {
   const lifetime = secondsOption(options.lifetime, 'lifetime');
   const device = await usableDevice(profile);
   if (!device.key.privateJwk) throw new UsageError('This device\'s key is in the TPM and cannot be written to a file for curl. Use `dba curl`, or a TLS stack with a TPM provider (tpm2-openssl).');
-  const result = await profile.client.request('POST', '/api/v1/certificate', { device, body: lifetime ? { lifetime_seconds: lifetime } : {} });
+  const body = { ...(lifetime ? { lifetime_seconds: lifetime } : {}), ...(options.ca ? { ca: options.ca } : {}) };
+  const result = await profile.client.request('POST', '/api/v1/certificate', { device, body });
   // curl and most TLS stacks want the key as PKCS#8 PEM; it is the same key as key.json.
   const keyPem = createPrivateKey({ key: device.key.privateJwk, format: 'jwk' }).export({ type: 'pkcs8', format: 'pem' });
   await writePrivate(profile.paths.certificateKey, keyPem);
   await writePrivate(profile.paths.certificate, result.certificate);
-  await writePrivate(profile.paths.ca, result.ca);
+  // Under the account's own CA (dba ca), the chain to present after the certificate.
+  await writePrivate(profile.paths.ca, result.chain_pem ?? result.ca);
   out(`Client certificate for ${result.subject}, valid until ${result.not_after}:`);
   out(`  certificate  ${profile.paths.certificate}`);
   out(`  private key  ${profile.paths.certificateKey}`);
-  out(`  issuing CA   ${profile.paths.ca}`);
+  out(`  ${result.chain_pem ? 'CA chain    ' : 'issuing CA  '} ${profile.paths.ca}`);
   out('');
   out(`curl --cert ${profile.paths.certificate} --key ${profile.paths.certificateKey} https://…`);
 }
