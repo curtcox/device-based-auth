@@ -1,3 +1,5 @@
+<p align="center"><img src="frontend/logo.svg" alt="DBA logo" width="360"></p>
+
 # devicebasedauth.org
 
 Revocable, device-bound authentication and authorization as a simple pay-as-you-go web service.
