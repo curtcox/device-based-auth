@@ -334,5 +334,5 @@ parts: `^loss-budget` (L10), `^privacy-final` (L11).
   Folding one into a priced operation is the owner's call.
 - [ ] Generate prices from the cost model and serve a labeled prices endpoint ^generated-prices
   §4.1.6, §4.2.3. Today they are hand-set constants inside `GET /api/public/config`.
-- [ ] Correct the status text: README's "payments open", Stripe deposits in `docs/business/pricing.md` ^status-text
+- [/] Correct the status text: README's "payments open", Stripe deposits in `docs/business/pricing.md` ^status-text who:claude
   §13.3. Check it against L9 first.
