@@ -320,7 +320,7 @@ parts: `^loss-budget` (L10), `^privacy-final` (L11).
   §4.2.2. `audience` is 100 µ$ against 22 (about 76%), `trust_change` 100 against 31 (about 66%), `identity_exchange` 20 against 9 (about 51%); CI warns for each (`npm run check:price-ceiling`).
   - [x] Warn in CI when a price is above 50% of its floor who:claude done:2026-12-13
     scripts/check-price-ceiling.mjs warns (GitHub annotations) for margins above 50%; margin() in pricing.js; CI step after lint
-- [ ] Make Clerk optional at deploy and put it behind a sign-in provider adapter ^clerk-optional
+- [/] Make Clerk optional at deploy and put it behind a sign-in provider adapter ^clerk-optional who:claude
   §9.2, §3.3.2. `scripts/check-deployment-secrets.mjs` fails without the Clerk keys, and `OPERATOR_ACCOUNT` must be a Clerk user id.
   Plan: make Clerk optional at deploy, allow a DBA operator account, and move Clerk code into `src/providers/`.
 - [x] Answer the removed checkout route with 410 through a deprecation window, and fix the docs ^checkout-410 who:claude done:2026-12-13
