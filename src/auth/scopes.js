@@ -9,7 +9,7 @@ export const DEVICE = 'device';
 export const AUTHENTICATED = 'authenticated';
 export const USER_SCOPES = Object.freeze(Object.keys(DBA_SCOPES));
 /**
- * Enterprise Managed Auth express setup (STATUS B17 VX6, AN10): granted only to Claude's own
+ * Enterprise Managed Auth express setup (task B17 VX6, AN10): granted only to Claude's own
  * client at its exact redirect, never to API keys, devices or other apps, and good only for
  * PUT /api/v1/ema/issuer. It is not a USER_SCOPE, so no key or credential can name it.
  */

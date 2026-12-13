@@ -1,7 +1,7 @@
 import { describe, it, expect } from 'vitest';
 import { qrEncode, byteCapacity, alignmentPositions, formatBits, versionBits } from '../frontend/js/qr.js';
 
-// The dashboard's QR encoder (frontend/js/qr.js, STATUS B7 G9) checked against constants from
+// The dashboard's QR encoder (frontend/js/qr.js, task B7 G9) checked against constants from
 // ISO/IEC 18004 and by a reader written separately here: it finds the mask from the format bits,
 // unmasks, reads the zigzag, de-interleaves with the standard's block table, checks every
 // Reed–Solomon block's syndromes are zero, and parses the byte segment back to text.
@@ -95,7 +95,7 @@ function read(m) {
   return { mask, text: new TextDecoder().decode(new Uint8Array([...Array(length)].map(() => take(8)))) };
 }
 
-describe('QR encoder (TOTP setup, STATUS B7 G9)', () => {
+describe('QR encoder (TOTP setup, task B7 G9)', () => {
   it('matches the standard\'s capacities, alignment positions, format and version bits', () => {
     expect([1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 20, 40].map(byteCapacity)).toEqual([14, 26, 42, 62, 84, 106, 122, 152, 180, 213, 666, 2331]);
     expect(alignmentPositions(2)).toEqual([6, 18]);

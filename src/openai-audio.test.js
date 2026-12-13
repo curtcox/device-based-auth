@@ -5,7 +5,7 @@ import { combineFetchers } from '../test-utils/fakes/oidc-issuer.js';
 import { price } from './utils/pricing.js';
 import worker from './index.js';
 
-// STATUS B14 OA8 §11.4, B17 VX10: OpenAI Audio Transcriptions on the broker.
+// task B14 OA8 §11.4, B17 VX10: OpenAI Audio Transcriptions on the broker.
 
 let env; let sts; let calls;
 

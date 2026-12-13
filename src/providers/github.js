@@ -1,4 +1,4 @@
-/** GitHub (STATUS B12, todo/github_integration.md §6.1). Data only: read by every foundation. */
+/** GitHub (task B12, todo/github_integration.md §6.1). Data only: read by every foundation. */
 export default {
   id: 'github', name: 'GitHub',
   instance: { key: 'github_host', default: 'github.com', values: ['github.com'] },

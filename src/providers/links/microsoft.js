@@ -1,5 +1,5 @@
 /**
- * Azure links (STATUS B15 MS2, todo/microsoft_integration.md §7): a federated identity credential
+ * Azure links (task B15 MS2, todo/microsoft_integration.md §7): a federated identity credential
  * on the user's own app registration or user-assigned managed identity trusts DBA's workload
  * issuer, with the exact subject and audience `api://AzureADTokenExchange`. Entra trusts only
  * RS256 federated issuers. A new credential fails with AADSTS70021 for some minutes, so

@@ -126,7 +126,7 @@ export async function credential(cid) {
     h('h2', {}, 'History'), table(['When', 'Event', 'Detail'], (cred.events || []).slice().reverse().map(e => [date(e.at), EVENT_LABELS[e.type] || e.type, e.reason || e.source || e.jti || '']))
   ];
 
-  // Periodic confirmation (STATUS B7): when it was last confirmed, and "stop trusting now".
+  // Periodic confirmation (task B7): when it was last confirmed, and "stop trusting now".
   const confirmedUntil = cred.confirmed_until ? cred.confirmed_until / 1000 : 0;
   const confirmation = cred.confirm && cred.state === 'active'
     ? h('div', { class: 'panel', id: 'confirmation-area' },

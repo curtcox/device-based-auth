@@ -1,4 +1,4 @@
-// Hand-written cases for organisation requirements (spec/evaluation.md §3.6a, STATUS B17 VX7).
+// Hand-written cases for organisation requirements (spec/evaluation.md §3.6a, task B17 VX7).
 // Expectations are stated here, never computed from the implementation.
 const NOW = 1795017600;
 const W = ['hashbin:content:write'];

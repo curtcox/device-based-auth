@@ -9,7 +9,7 @@ import { circleConsentKey } from '../circle-gates.js';
 import { answerRequest, requestKey, requestUntil, visibleRequest } from '../gate-requests.js';
 
 /**
- * Group gate invites (STATUS B17 VX7, todo/group_gate.md §4.1–§4.2, G3). Both halves are mixed
+ * Group gate invites (task B17 VX7, todo/group_gate.md §4.1–§4.2, G3). Both halves are mixed
  * into AccountDO (account-do.js):
  *
  * - **The asking account (A)**: after a request naming a group gate opens, find the gate's

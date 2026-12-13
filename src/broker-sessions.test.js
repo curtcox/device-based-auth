@@ -7,7 +7,7 @@ import { price } from './utils/pricing.js';
 import { OPERATIONS } from './utils/cost-policy.js';
 import { cleanSessionRequest } from './api/broker-sessions.js';
 
-// STATUS B17 VX10 sessions adapter: Claude Managed Agents sessions through an Anthropic link,
+// task B17 VX10 sessions adapter: Claude Managed Agents sessions through an Anthropic link,
 // against the fake STS (VX14) and a fake Sessions API.
 
 let env; let sts; let calls; let sessions;

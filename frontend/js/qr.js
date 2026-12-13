@@ -1,6 +1,6 @@
 /**
  * A small QR code encoder (ISO/IEC 18004), written here so the TOTP setup page can show its
- * otpauth: URI as a code without shipping third-party code to every visitor (STATUS B7 G9).
+ * otpauth: URI as a code without shipping third-party code to every visitor (task B7 G9).
  *
  * Only what that needs: byte mode, error correction level M (15% damage), versions 1–40, mask
  * chosen by the standard penalty rules. No dependencies and no DOM except in qrSvg().

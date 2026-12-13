@@ -104,7 +104,7 @@ export const FIRST_PARTY = Object.freeze([
 ]);
 
 /**
- * DBA-enforced vendor audiences (STATUS B17 VX1/VX3): github.com, graph.microsoft.com,
+ * DBA-enforced vendor audiences (task B17 VX1/VX3): github.com, graph.microsoft.com,
  * googleapis.com, derived directly from the VX1 provider descriptors so action tables have one
  * source of truth. Kept separate from FIRST_PARTY so sibling-only views (joined balances, MCP
  * connectors, gateway) stay scoped to the four DBA sites.

@@ -1,5 +1,5 @@
 /**
- * Helpers for tests of paid accounts without Clerk (STATUS B9). Money lives in tally (tally
+ * Helpers for tests of paid accounts without Clerk (task B9). Money lives in tally (tally
  * DECISIONS T14): sign-up opens a payment through the fake tally's sign-up route, and
  * `env.TALLY.paySignup()` does what tally's webhook does when it is paid.
  */

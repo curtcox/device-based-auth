@@ -1,7 +1,7 @@
 # Anthropic and Claude in composite solutions — plan
 
-STATUS B13; decisions D24 and D26 (prices: D37). It spans DBA, `hashbin.org`, `cronly` and
-`subetha`, checked out side by side; each sibling records its part in its own STATUS or PLAN. It
+task B13; decisions D24 and D26 (prices: D37). It spans DBA, `hashbin.org`, `cronly` and
+`subetha`, checked out side by side; each sibling records its part in its own TASKS.md. It
 builds on B11 ([joined_accounts.md](joined_accounts.md): J2 service credentials, J5 app
 manifests, J6 job credentials, J7 events, J8 conventions) and S12 (DBA's OAuth-protected MCP
 server). [openai_integration.md](openai_integration.md) (B14),
@@ -565,7 +565,7 @@ Code `claude mcp add`, a Managed Agents vault, a linked test customer, a WIF lin
 | AN11 | Artifacts and documents: connector tools for artifacts, import/provenance/enhance, living documents (§12) | hashbin, DBA | AN2; AN7 for broker-backed features |
 | AN12 | Fakes, vectors, local stack and live checks (§14) | DBA | alongside each phase |
 
-Progress is recorded in STATUS B13 (and B17 for the shared pieces) and in each sibling's own STATUS
+Progress is recorded in task B13 (and B17 for the shared pieces) and in each sibling's own STATUS
 or PLAN.md.
 
 ## 16. Cost and pricing (D37)

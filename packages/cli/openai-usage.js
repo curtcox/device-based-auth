@@ -1,5 +1,5 @@
 /**
- * Local OpenAI organization usage & cost helper (`dba openai usage`, STATUS B17 VX10, OA9 §12.2):
+ * Local OpenAI organization usage & cost helper (`dba openai usage`, task B17 VX10, OA9 §12.2):
  * runs strictly on the user's machine with their own OPENAI_ADMIN_KEY (never sent to DBA) and
  * displays OpenAI's Costs and Completions Usage API totals beside DBA's OpenAI link spend.
  */

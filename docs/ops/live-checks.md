@@ -1,6 +1,6 @@
 # Live checks for vendor integrations and the interactive docs
 
-Owner runbook (STATUS B17 VX14). Everything here is built and passes against the fakes in
+Owner runbook (task B17 VX14). Everything here is built and passes against the fakes in
 `test-utils/fakes/`, but the vendor's half was never exercised. Each check says what it needs, what
 to do, what you should see, and which open question it settles. Record the outcome (date, result,
 anything surprising) in §9 of `todo/vendor_integrations.md` and fix the affected code or spec
@@ -372,7 +372,7 @@ Enterprise agents, DBSC and digital IDs. Each vendor plan's live-check paragraph
 [Anthropic §14](../../todo/anthropic_integration.md), [OpenAI §15](../../todo/openai_integration.md),
 [Microsoft §18](../../todo/microsoft_integration.md), [Google §19](../../todo/google_integration.md).
 
-## 4. Interactive docs (STATUS B18 DX11)
+## 4. Interactive docs (task B18 DX11)
 
 Record the outcome in §13 of [todo/interactive_docs.md](../../todo/interactive_docs.md).
 

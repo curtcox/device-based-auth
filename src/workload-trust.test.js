@@ -5,7 +5,7 @@ import { inspectCredential, createVerifier, isWorkload } from '../packages/verif
 import { clearIssuerKeys } from './services/oidc-keys.js';
 import { price } from './utils/pricing.js';
 
-// STATUS B17 VX5 (todo/vendor_integrations.md §4, todo/github_integration.md §7): workload trust
+// task B17 VX5 (todo/vendor_integrations.md §4, todo/github_integration.md §7): workload trust
 // policies and the one exchange endpoint, with the `github` and `google` issuer kinds, and the
 // abuse cases the exchange must refuse.
 

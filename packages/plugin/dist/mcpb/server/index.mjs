@@ -1,4 +1,4 @@
-// Desktop Extension (.mcpb) launcher for `dba mcp` (STATUS B17 VX9, AN4 §7.2).
+// Desktop Extension (.mcpb) launcher for `dba mcp` (task B17 VX9, AN4 §7.2).
 import { spawn } from 'node:child_process';
 
 const site = (process.env.DBA_MCP_SITE || 'dba').trim() || 'dba';

@@ -1,4 +1,4 @@
-// Writes spec/tools/devicebasedauth.org.json, DBA's own MCP tool catalog (STATUS B17 VX8), from
+// Writes spec/tools/devicebasedauth.org.json, DBA's own MCP tool catalog (task B17 VX8), from
 // MCP_TOOLS and API_ROUTES. src/services/tool-catalog.test.js fails on drift.
 import { writeFileSync } from 'node:fs';
 import { API_ROUTES } from '../src/index.js';

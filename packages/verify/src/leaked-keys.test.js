@@ -4,7 +4,7 @@ import { signLeakedKeys, verifyLeakedKeys, validateLeakedKeysPayload, LEAKED_KEY
 import { signSiteEvent } from './site-events.js';
 import { issuerSigner } from './issuer.js';
 
-// STATUS B12 GH8: leaked-key notices from devicebasedauth.org to a sibling site.
+// task B12 GH8: leaked-key notices from devicebasedauth.org to a sibling site.
 const fixture = JSON.parse(readFileSync(new URL('../../../spec/vectors/credentials.json', import.meta.url)));
 const issuer = 'https://devicebasedauth.org';
 const now = 1_800_000_000;

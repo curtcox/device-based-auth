@@ -3,7 +3,7 @@ import { testEnv, call, runAlarms } from '../test-utils/env.js';
 import { createFakeGithub } from '../test-utils/fakes/github.js';
 import { price } from './utils/pricing.js';
 
-// STATUS B12 GH7, B17 VX7 G6 (directory-github.js): GitHub's daily membership reconcile reads an
+// task B12 GH7, B17 VX7 G6 (directory-github.js): GitHub's daily membership reconcile reads an
 // organisation installation's members (owners as role admin) and named teams with a members:read
 // installation token, and writes what changed into the organisation's roster, repairing what the
 // membership webhooks missed or never said (who was already a member at install time).

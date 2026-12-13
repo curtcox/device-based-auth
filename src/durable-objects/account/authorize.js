@@ -136,7 +136,7 @@ export class AccountAuthorize {
 
 /**
  * The usage counter ("<cid>:<grant index>") a grant of this credential spends, for online
- * decisions. Two things keep a `limits.uses` from multiplying (STATUS L12):
+ * decisions. Two things keep a `limits.uses` from multiplying (task L12):
  * - An access token carries only the grants in its audience's namespace (exchangeToken), so its
  *   grant indexes are mapped back to the credential's; otherwise a token's uses would land on
  *   another grant's counter, or a fresh one.

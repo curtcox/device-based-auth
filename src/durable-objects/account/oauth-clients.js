@@ -6,7 +6,7 @@ export const MAX_OAUTH_CLIENTS = 20;
 const visible = row => ({ id: row.id, client_id: row.client_id, name: row.name, preset: row.preset, redirect_uris: row.redirect_uris, token_endpoint_auth_method: row.method, resource: row.resource ?? null, created_at: row.created_at });
 
 /**
- * Registered clients (STATUS B17 VX6, src/api/oauth-clients.js). Mixed into AccountDO. `ocl:<id>`
+ * Registered clients (task B17 VX6, src/api/oauth-clients.js). Mixed into AccountDO. `ocl:<id>`
  * is a memo of a client this account registered on the dashboard: never its secret or the
  * secret's digest, and nothing the token endpoint reads.
  */

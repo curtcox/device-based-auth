@@ -1,4 +1,4 @@
-// TPM 2.0 key attestation through EK credential activation (STATUS B5), for TPMs whose attestation
+// TPM 2.0 key attestation through EK credential activation (task B5), for TPMs whose attestation
 // key has no Microsoft certificate: most Linux machines, and Windows ones outside Windows' own AIK
 // enrollment. tpm-attestation.js covers the Microsoft-certified case in one step; this takes two.
 //

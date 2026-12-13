@@ -3,7 +3,7 @@ import { testEnv, call, newDevice, worker, ORIGIN, runAlarms } from '../test-uti
 import { inspectCredential, createProof, decodeJws, createVerifier } from '../packages/verify/src/index.js';
 import { gateHelpers } from '../test-utils/gates.js';
 
-// STATUS B17 VX7: the membership cache behind organisation requirements: /authorize reads it,
+// task B17 VX7: the membership cache behind organisation requirements: /authorize reads it,
 // confirmations say `orgs: true` only when it holds, and losing a membership (or unlinking the
 // identity) revokes credentials whose devices may hold such a confirmation (offboarding).
 

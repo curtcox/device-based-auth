@@ -1,5 +1,5 @@
 /**
- * Per model family, what an operator-paid call (STATUS B17 VX10 `balance`; broker-operator.js) may
+ * Per model family, what an operator-paid call (task B17 VX10 `balance`; broker-operator.js) may
  * send and how its vendor reports usage. The hold before the call is bounded by the request's
  * bytes and its output limit (or, for a call carrying inline images or documents, by the vendor's
  * own token count: operator-media.js), so every family refuses what neither can bound: media by

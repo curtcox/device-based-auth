@@ -1,4 +1,4 @@
-// Keyless workloads and provider links (STATUS B17, wave 0): a CI job gets a credential with no
+// Keyless workloads and provider links (task B17, wave 0): a CI job gets a credential with no
 // stored secret, and DBA reaches Google Cloud and Azure with no stored key either.
 //
 // Run against dev:local (`npm run test:samples` runs it with fake GitHub, Google and Microsoft

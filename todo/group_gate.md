@@ -1,6 +1,6 @@
 # The `group` gate: approvals by members of a vendor group (plan)
 
-STATUS B17 VX7 (with B7's gate engine). Design and order of work for one gate kind, `group`, that
+task B17 VX7 (with B7's gate engine). Design and order of work for one gate kind, `group`, that
 replaces the three separately named gates of the vendor plans (GitHub team, Entra group, Google
 group): "this needs approval from any *n* members of team X". Written to be picked up cold; the
 shared design it builds on is [vendor_integrations.md](vendor_integrations.md) §4 VX7, and the

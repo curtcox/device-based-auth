@@ -1,6 +1,6 @@
 # devicebasedauth.org Chrome Extension (Manifest V3)
 
-Manifest V3 browser extension for [devicebasedauth.org](https://devicebasedauth.org) (STATUS B16 GO11 §15.3):
+Manifest V3 browser extension for [devicebasedauth.org](https://devicebasedauth.org) (task B16 GO11 §15.3):
 
 - **Publish this page or selection to hashbin.org** (context menu or toolbar popup).
 - **Watch this page with cronly.org** (context menu or toolbar popup).

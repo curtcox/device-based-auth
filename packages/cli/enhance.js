@@ -1,5 +1,5 @@
 /**
- * Unified vendor porting and embedded-secret checker for hashbin.org enhancements (STATUS B17 VX12;
+ * Unified vendor porting and embedded-secret checker for hashbin.org enhancements (task B17 VX12;
  * todo/vendor_integrations.md §4 VX12, todo/anthropic_integration.md §12.2,
  * todo/openai_integration.md §14.2, todo/google_integration.md §16).
  *

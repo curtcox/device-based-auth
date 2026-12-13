@@ -1,5 +1,5 @@
 /**
- * The gateway connector (STATUS B17 VX8, todo/anthropic_integration.md §6, AN3/OA3): one MCP
+ * The gateway connector (task B17 VX8, todo/anthropic_integration.md §6, AN3/OA3): one MCP
  * endpoint, `/mcp/all`, for people who want a single connector instead of one per site. Its tools
  * are the sites' own, flat (`hashbin_balance`, `cronly_run_job`, `subetha_publish`), generated from
  * their catalogs in spec/tools/ (gateway-tools.js), plus composite tools only DBA can answer.

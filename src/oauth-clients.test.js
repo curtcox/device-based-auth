@@ -4,7 +4,7 @@ import { price } from './utils/pricing.js';
 import { sha256b64u, decodeJws, verifyJws } from '../packages/verify/src/index.js';
 import { CLIENT_PRESETS, clientPreset, presetAllows } from './auth/client-presets.js';
 
-// STATUS B17 VX6 (MS §10.1): confidential clients registered by hand on the dashboard for
+// task B17 VX6 (MS §10.1): confidential clients registered by hand on the dashboard for
 // products that ask an admin for a client id and secret. The client is the same signed client
 // /oauth/register gives; the account keeps a memo, never the secret.
 

@@ -3,7 +3,7 @@ import { h, money, notice, replace, date } from './html.js';
 import { state, errorBox, busy, render, flash } from './dashboard.js';
 
 /**
- * Site events through subetha (STATUS B11 J7): which linked sites may publish which event types to
+ * Site events through subetha (task B11 J7): which linked sites may publish which event types to
  * one subetha topic, within a monthly budget. Everything shown comes from DBA's own API.
  */
 export async function siteEventsForm(joined, feedback) {

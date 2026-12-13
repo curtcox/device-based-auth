@@ -1,4 +1,4 @@
-/** Gates and confirmation (STATUS B7): `dba confirm`, `dba gates` and `dba approvals`. */
+/** Gates and confirmation (task B7): `dba confirm`, `dba gates` and `dba approvals`. */
 import { inspectCredential } from '@devicebasedauth/verify';
 import { UsageError, ApiError } from '../errors.js';
 import { secondsOption } from '../args.js';

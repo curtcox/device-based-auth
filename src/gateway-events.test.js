@@ -5,7 +5,7 @@ import { cleanEventCallbackUrl, deliverMcpEvent, MCP_EVENT_MAX_BYTES } from './s
 import { OPERATIONS } from './utils/cost-policy.js';
 import { unseal } from './services/sealing.js';
 
-// STATUS B17 VX4(c) OA4 (todo/openai_integration.md §8): MCP Events on /mcp/all.
+// task B17 VX4(c) OA4 (todo/openai_integration.md §8): MCP Events on /mcp/all.
 
 const CHATGPT = 'https://chatgpt.com/oauth/client.json';
 const CHATGPT_CB = 'https://chatgpt.com/connector_platform_oauth_redirect';

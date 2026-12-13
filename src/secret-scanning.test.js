@@ -3,7 +3,7 @@ import { testEnv, call, ORIGIN } from '../test-utils/env.js';
 import { derToRaw, forgetScanningKeys, GITHUB_SCANNING_KEYS_URL } from './services/secret-scanning.js';
 import { verifyLeakedKeys } from '../packages/verify/src/leaked-keys.js';
 
-// STATUS B12 GH8: GitHub secret scanning partner reports (todo/github_integration.md §12).
+// task B12 GH8: GitHub secret scanning partner reports (todo/github_integration.md §12).
 
 let env; let github; let siteCalls; let siteAnswer; let keysFetched;
 

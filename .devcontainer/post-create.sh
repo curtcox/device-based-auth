@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Dev container set-up for `npm run dev:joined` (STATUS B12 GH9): the sibling checkouts beside this
+# Dev container set-up for `npm run dev:joined` (task B12 GH9): the sibling checkouts beside this
 # one (or HASHBIN_DIR, CRONLY_DIR, SUBETHA_DIR), and every repository's dependencies, as
 # docs/ops/joined-local.md lists them. Safe to run again.
 set -euo pipefail

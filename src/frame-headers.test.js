@@ -1,4 +1,4 @@
-// Headers for the embeddable frame (spec/frame.md §2, STATUS S16): only the frame document may be
+// Headers for the embeddable frame (spec/frame.md §2, task S16): only the frame document may be
 // framed, by any origin, with connect-src narrowed to the registered audiences.
 import { it, expect, beforeEach } from 'vitest';
 import { readFileSync } from 'node:fs';

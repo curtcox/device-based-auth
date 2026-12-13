@@ -1,4 +1,4 @@
-// Fake vendors for the docs samples (STATUS B17, VX14): one HTTP server that stands in for GitHub
+// Fake vendors for the docs samples (task B17, VX14): one HTTP server that stands in for GitHub
 // Actions' OIDC issuer and token request endpoint, Google STS and IAM Credentials, and Entra's
 // token endpoint, built from the in-process fakes in test-utils/fakes/.
 //

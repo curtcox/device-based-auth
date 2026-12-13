@@ -1,5 +1,5 @@
 /**
- * Membership facts (STATUS B17 VX7, todo/group_gate.md §3): every fact a vendor adapter learns
+ * Membership facts (task B17 VX7, todo/group_gate.md §3): every fact a vendor adapter learns
  * ("identity I is, or is no longer, a member of group G of organisation O") lands in that
  * organisation's roster (RosterDO), which is the one source of truth. From there:
  *

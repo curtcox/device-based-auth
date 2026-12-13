@@ -7,7 +7,7 @@ import { price } from './utils/pricing.js';
 import { OPERATIONS } from './utils/cost-policy.js';
 import { links } from './api/links.js';
 
-// STATUS B17 VX2 (todo/vendor_integrations.md §4): the workload issuer, provider links and their
+// task B17 VX2 (todo/vendor_integrations.md §4): the workload issuer, provider links and their
 // one lifecycle for every vendor, the negative probe and the link token service, against the fake
 // STS of VX14.
 

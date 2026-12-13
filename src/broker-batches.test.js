@@ -4,7 +4,7 @@ import { fakeSts } from '../test-utils/fakes/sts.js';
 import { combineFetchers } from '../test-utils/fakes/oidc-issuer.js';
 import { price } from './utils/pricing.js';
 
-// STATUS B14 OA8 §11.4, B13 AN8, B17 VX10: OpenAI Batches and Anthropic Message Batches on the broker.
+// task B14 OA8 §11.4, B13 AN8, B17 VX10: OpenAI Batches and Anthropic Message Batches on the broker.
 
 let env; let sts; let openaiBatches; let claudeBatches;
 

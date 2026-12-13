@@ -3,7 +3,7 @@ import { testEnv, call } from '../test-utils/env.js';
 import { API_ROUTES } from './index.js';
 import { SENSITIVE_ROUTES, agentOf } from './services/agent-traffic.js';
 
-// Agent traffic (STATUS B17 VX13, OA §13.3): agent browsers keep the session's reads and ordinary
+// Agent traffic (task B17 VX13, OA §13.3): agent browsers keep the session's reads and ordinary
 // actions, never the sensitive ones. Deposits happen in tally, not here.
 
 const CHATGPT = { 'Signature-Agent': '"https://chatgpt.com"', 'Signature-Input': 'sig1=("@authority" "signature-agent");created=1;expires=2;keyid="k";tag="web-bot-auth"', Signature: 'sig1=:AAAA:' };

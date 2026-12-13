@@ -1,7 +1,7 @@
 import { describe, it, expect } from 'vitest';
 import { installUrl, installReturn } from '../frontend/js/github-install.js';
 
-// STATUS B12 GH1: the dashboard's GitHub page adds its state to the install address and reads
+// task B12 GH1: the dashboard's GitHub page adds its state to the install address and reads
 // GitHub's return; anything else in the address is not an install return.
 
 describe('GitHub App install round trip', () => {

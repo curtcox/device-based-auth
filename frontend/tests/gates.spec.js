@@ -3,7 +3,7 @@ import { separateVisitors, signIn, fund, uniqueName, enrollViaApi, asLocal } fro
 import { createProof } from '../../packages/verify/src/index.js';
 import { hotp } from '../../src/services/totp.js';
 
-// STATUS B7, phase G4: TOTP and security-key gates, set up in the dashboard and answered on the
+// task B7, phase G4: TOTP and security-key gates, set up in the dashboard and answered on the
 // approval page (/gate.html) with a TOTP code and a virtual authenticator.
 
 separateVisitors();
@@ -205,7 +205,7 @@ test('the dashboard waits for its sign-in gate, and a recovery code opens it onc
   await expect(third.locator('#flash')).toContainText('not valid');
 });
 
-test('Duo Push and Okta Verify gates are added from the Gates page, their secrets never shown again (STATUS B7 G9)', async ({ page, request }) => {
+test('Duo Push and Okta Verify gates are added from the Gates page, their secrets never shown again (task B7 G9)', async ({ page, request }) => {
   const owner = uniqueName('vendor');
   await fund(request, owner);
   await signIn(page, owner);
@@ -242,7 +242,7 @@ test('Duo Push and Okta Verify gates are added from the Gates page, their secret
   await expect(page.locator('#flash')).toContainText('api_host must be your Duo API hostname');
 });
 
-test('a webhook gate can be tested from the Gates page (STATUS B7 G9)', async ({ page, request }) => {
+test('a webhook gate can be tested from the Gates page (task B7 G9)', async ({ page, request }) => {
   const owner = uniqueName('hooktest');
   await fund(request, owner);
   const { generateKeyPair, exportPublicJwk } = await import('../../packages/verify/src/index.js');

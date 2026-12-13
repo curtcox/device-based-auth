@@ -109,7 +109,7 @@ describe('enrollment and offline verification', () => {
     for (const origin of ['https://app.example', 'http://localhost:9000']) expect((await start(origin)).status, origin).toBe(200);
   });
 
-  it('records requested_by (the embeddable frame\'s embedder), validated like return_origin, for the approval page (STATUS S16)', async () => {
+  it('records requested_by (the embeddable frame\'s embedder), validated like return_origin, for the approval page (task S16)', async () => {
     await fund(env, 'carol');
     const device = await newDevice();
     const start = async extra => call(env, 'POST', '/api/v1/enrollments', { body: { request: await device.enrollRequest({ aud: ['hashbin.org'], grants: [{ actions: ['hashbin:content:write'] }], return_origin: 'http://localhost:8787', ...extra }) } });

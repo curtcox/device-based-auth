@@ -8,7 +8,7 @@ import { price } from './utils/pricing.js';
 import { OPERATIONS } from './utils/cost-policy.js';
 import { LINKED_BILLING_BETA, LINKED_BILLING_CHECK_INTERVAL_MS } from './services/claude-linked-billing.js';
 
-// STATUS B17 VX10, B13 AN7: Anthropic Linked billing (flag anthropic_linked_billing).
+// task B17 VX10, B13 AN7: Anthropic Linked billing (flag anthropic_linked_billing).
 
 const CLIENT_ID = 'clapp_dba_linked_test';
 const MESSAGE = { model: 'claude-sonnet-5-5', max_tokens: 64, messages: [{ role: 'user', content: 'hi' }] };

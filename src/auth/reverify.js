@@ -1,7 +1,7 @@
 import { ApiError, assert } from '../utils/errors.js';
 import { actionMatches } from '../../packages/verify/src/grants.js';
 
-/** How recent a sign-in must be for account-control operations (master plan §10, STATUS S8). */
+/** How recent a sign-in must be for account-control operations (master plan §10, task S8). */
 export const REVERIFY_MINUTES = 10;
 
 /**

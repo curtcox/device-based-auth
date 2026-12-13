@@ -1,5 +1,5 @@
 /**
- * GitHub Actions as a workload issuer (STATUS B12 GH3, todo/github_integration.md §7). Everything
+ * GitHub Actions as a workload issuer (task B12 GH3, todo/github_integration.md §7). Everything
  * is matched by immutable id (repository and owner ids), never by name. Pull-request events are
  * refused unless the policy lists them, and then only read-only grants are allowed.
  */

@@ -36,7 +36,7 @@ async function chargeConnector(tx, record, cid, kind, price, now) {
 }
 
 /**
- * MCP Event subscriptions bound to a connector record (STATUS B17 VX4(c) OA4). Mixed into
+ * MCP Event subscriptions bound to a connector record (task B17 VX4(c) OA4). Mixed into
  * AccountDO. Secrets are sealed write-only blobs and are never returned or logged.
  */
 export class AccountMcpEvents {

@@ -1,5 +1,5 @@
 /**
- * GitHub secret scanning partner endpoint (STATUS B12 GH8; todo/github_integration.md §12).
+ * GitHub secret scanning partner endpoint (task B12 GH8; todo/github_integration.md §12).
  * GitHub posts the secrets it found in public (repositories, gists, issues) whose shape matches a
  * pattern the operator registered for the four sites' keys, signed with one of its published
  * ECDSA P-256 keys. DBA:

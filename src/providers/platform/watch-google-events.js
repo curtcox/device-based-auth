@@ -1,5 +1,5 @@
 /**
- * Google Workspace Events API subscriptions for VX4(a) event routes (STATUS B16 GO4, B17 VX4;
+ * Google Workspace Events API subscriptions for VX4(a) event routes (task B16 GO4, B17 VX4;
  * todo/google_integration.md §8.1): Chat spaces (`space:<id>`) and Meet spaces (`meet:<id>`),
  * publishing CloudEvents to the operator topic (GOOGLE_PUBSUB_TOPIC, which must be in the same
  * Cloud project as the operator OAuth client) and pushed back through `pubsub-push.js`. Behind the

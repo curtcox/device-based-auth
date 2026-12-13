@@ -468,7 +468,7 @@ STATUS row updated.
   and factor). Tested against recorded vendor responses.
 - Tools and docs (G9): §10.
 
-Owner steps left (STATUS B7): the D13 prices, live checks with a real Duo Auth API application
+Owner steps left (task B7): the D13 prices, live checks with a real Duo Auth API application
 and a real Okta org, and scanning a TOTP QR code with a real phone app once.
 
 ## 12. Open questions for later

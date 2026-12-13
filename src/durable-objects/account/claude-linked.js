@@ -49,7 +49,7 @@ function visibleLinked(record, settings, now) {
 }
 
 /**
- * Anthropic Linked billing state on one account (STATUS B17 VX10, B13 AN7). Mixed into AccountDO.
+ * Anthropic Linked billing state on one account (task B17 VX10, B13 AN7). Mixed into AccountDO.
  * Stores the user profile id (`uprof_`), connection id (`ocon_`), sealed refresh token, health
  * state, and monthly broker-fee spend. Daily health checks run from `AccountDO.alarm()`.
  */

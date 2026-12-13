@@ -1,6 +1,6 @@
 // Generated from packages/verify/src/subjects.js by scripts/sync-browser-lib.mjs. Do not edit.
 /**
- * Subject claims (STATUS B17 VX7, spec/credential.md §3b): a grant may ask, with
+ * Subject claims (task B17 VX7, spec/credential.md §3b): a grant may ask, with
  * `require.subject: ["github", …]`, that the credential carry the owner's linked identity at that
  * vendor as `sub_<provider>: { instance, id, … }`, so an audience can tell offline which GitHub
  * user (Entra user, Google account, …) owns the device. devicebasedauth.org fills the claims from

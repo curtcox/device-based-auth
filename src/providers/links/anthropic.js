@@ -1,5 +1,5 @@
 /**
- * Anthropic links (STATUS B13 AN6, todo/anthropic_integration.md §9): a federation issuer and an
+ * Anthropic links (task B13 AN6, todo/anthropic_integration.md §9): a federation issuer and an
  * exact-subject rule in the user's Claude Console organization. Behind the `anthropic_wif` flag:
  * the request shape below follows RFC 8693 and must be re-checked against Anthropic's WIF
  * reference in the live check (AN12) before the flag is turned on.

@@ -6,7 +6,7 @@ import { price } from './utils/pricing.js';
 import { OPERATIONS } from './utils/cost-policy.js';
 import { MAX_MCP_TASKS_PER_CONNECTOR, RELATED_TASK_META, MIN_TASK_TTL_MS, MAX_TASK_TTL_MS, DEFAULT_TASK_TTL_MS } from './services/mcp-tasks.js';
 
-// STATUS B17 VX8: MCP Tasks (2025-11-25) for long calls on the gateway connector (/mcp/all).
+// task B17 VX8: MCP Tasks (2025-11-25) for long calls on the gateway connector (/mcp/all).
 
 const CLIENT = 'https://claude.ai/oauth/mcp-oauth-client-metadata';
 const CALLBACK = 'https://claude.ai/api/mcp/auth_callback';

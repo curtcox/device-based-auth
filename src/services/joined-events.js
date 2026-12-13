@@ -1,4 +1,4 @@
-// Shared site events through subetha (STATUS B11 J7, spec/site-events.md): the account's explicit
+// Shared site events through subetha (task B11 J7, spec/site-events.md): the account's explicit
 // consent and the short-lived single-topic publish tokens DBA mints from it for one source site.
 import { assert, ApiError } from '../utils/errors.js';
 import { JOINED_SITES } from './joined.js';

@@ -1,5 +1,5 @@
 /**
- * GitHub's daily membership reconcile (STATUS B12 GH7, B17 VX7 G6; todo/group_gate.md §3) for
+ * GitHub's daily membership reconcile (task B12 GH7, B17 VX7 G6; todo/group_gate.md §3) for
  * directory-sync.js. GitHub's `organization` and `membership` webhooks write roster facts as they
  * happen, but they only say what changed: an organisation that installs DBA's GitHub App has an
  * empty roster until someone joins or leaves, and a webhook GitHub failed to deliver is never

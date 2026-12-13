@@ -1,6 +1,6 @@
 /**
  * `POST /api/v1/google/push` (PUBLIC): Pub/Sub push deliveries from the operator project's
- * subscription (STATUS B16 GO4, B17 VX4; todo/google_integration.md §8.1). Behind the flags
+ * subscription (task B16 GO4, B17 VX4; todo/google_integration.md §8.1). Behind the flags
  * `google_operator_client` and `google_pubsub_sources`.
  *
  * Every push carries a Google-signed OIDC token. It must be issued by accounts.google.com for

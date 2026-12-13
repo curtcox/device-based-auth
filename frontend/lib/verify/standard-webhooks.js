@@ -1,6 +1,6 @@
 // Generated from packages/verify/src/standard-webhooks.js by scripts/sync-browser-lib.mjs. Do not edit.
 /**
- * Standard Webhooks (https://www.standardwebhooks.com) signing and verification (STATUS B17,
+ * Standard Webhooks (https://www.standardwebhooks.com) signing and verification (task B17,
  * VX4(c)): HMAC-SHA256 over "<id>.<timestamp>.<body>", sent as `webhook-id`, `webhook-timestamp`
  * and `webhook-signature: v1,<base64>` (several space-separated during a secret rotation).
  * Anthropic and OpenAI sign their webhooks this way; DBA, subetha and MCP Events deliveries use the

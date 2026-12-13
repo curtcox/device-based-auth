@@ -1,5 +1,5 @@
 /**
- * The dashboard's sign-in gate (STATUS B7): a new sign-in waits on this page until a gate confirms
+ * The dashboard's sign-in gate (task B7): a new sign-in waits on this page until a gate confirms
  * it, or a recovery code opens it.
  */
 import { api } from './api.js';

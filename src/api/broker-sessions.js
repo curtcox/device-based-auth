@@ -70,7 +70,7 @@ async function forward(env, auth, request, paid, url, init) {
 }
 
 /**
- * POST /api/v1/claude/sessions (STATUS B17 VX10 sessions adapter; AN §13.1): start a session of
+ * POST /api/v1/claude/sessions (task B17 VX10 sessions adapter; AN §13.1): start a session of
  * one of the user's own Managed Agents through their Anthropic link. Needs models:invoke; a device
  * grant names the agents it may start as resources (claude-agents/agent_…). The answer is
  * Anthropic's session object; DBA remembers which link and agent made it (nothing of its content)

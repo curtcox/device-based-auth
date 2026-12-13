@@ -1,5 +1,5 @@
 /**
- * MCP Apps UI resources (STATUS B17 VX8, B13 AN4 §7.3, B14 OA3 §7.2): read-only interactive cards
+ * MCP Apps UI resources (task B17 VX8, B13 AN4 §7.3, B14 OA3 §7.2): read-only interactive cards
  * served over MCP `resources/list` and `resources/read` (`text/html;profile=mcp-app`) on both
  * `/mcp` and `/mcp/all`.
  *

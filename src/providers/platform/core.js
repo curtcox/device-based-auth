@@ -1,5 +1,5 @@
 /**
- * Shared VX3 operator-app data-platform core (STATUS B17 VX3; todo/vendor_integrations.md §4 VX3).
+ * Shared VX3 operator-app data-platform core (task B17 VX3; todo/vendor_integrations.md §4 VX3).
  *
  * One vendor-neutral implementation serving every registered operator-app adapter (GitHub GH1
  * first; later Microsoft MS1 and Google GO1):

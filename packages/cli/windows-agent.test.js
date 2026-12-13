@@ -8,7 +8,7 @@ import {
   buildWingetManifests
 } from './windows-agent.js';
 
-// STATUS B15 MS12 §12.5: winget package manifests & Windows On-Device Agent Registry manifest.
+// task B15 MS12 §12.5: winget package manifests & Windows On-Device Agent Registry manifest.
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '../..');
 const WINGET_DIR = join(ROOT, 'packaging/winget/manifests/d/DeviceBasedAuth/DBA/0.1.0');

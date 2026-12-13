@@ -1,5 +1,5 @@
 /**
- * MCP Tasks JSON-RPC handlers on POST /mcp/all (STATUS B17 VX8; MCP 2025-11-25 Tasks):
+ * MCP Tasks JSON-RPC handlers on POST /mcp/all (task B17 VX8; MCP 2025-11-25 Tasks):
  * task-augmented `tools/call` plus `tasks/get`, `tasks/result`, `tasks/list`, `tasks/cancel`.
  */
 import { ApiError } from '../utils/errors.js';

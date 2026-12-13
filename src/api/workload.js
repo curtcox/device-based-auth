@@ -22,7 +22,7 @@ const TOKEN_EXCHANGE = 'urn:ietf:params:oauth:grant-type:token-exchange';
 const JWT_TYPES = ['urn:ietf:params:oauth:token-type:jwt', 'urn:ietf:params:oauth:token-type:id_token'];
 
 /**
- * Workload trust policies (STATUS B17 VX5): GET lists them (or one); POST creates one (a
+ * Workload trust policies (task B17 VX5): GET lists them (or one); POST creates one (a
  * takeover-sensitive change: recent sign-in, security notice, trust_change price); DELETE removes
  * one. The policy id is also indexed in the registry so the public exchange can find its account.
  */

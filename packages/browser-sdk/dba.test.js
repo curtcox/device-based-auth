@@ -67,7 +67,7 @@ describe('browser SDK auto-renewal', () => {
   });
 });
 
-describe('browser SDK confirmations and gates (STATUS B7 G9)', () => {
+describe('browser SDK confirmations and gates (task B7 G9)', () => {
   afterEach(() => { vi.unstubAllGlobals(); });
 
   it('asks for a confirmation, sends it, and waits while a site says gate_pending', async () => {
@@ -131,7 +131,7 @@ describe('browser SDK confirmations and gates (STATUS B7 G9)', () => {
   }, 20000);
 });
 
-describe('browser SDK DPoP nonces (STATUS D15)', () => {
+describe('browser SDK DPoP nonces (task D15)', () => {
   afterEach(() => { vi.unstubAllGlobals(); });
 
   it('sends a request once more with the nonce a just-started account object asks for, and to sites that ask', async () => {

@@ -1,5 +1,5 @@
 /**
- * A link card's group sync panel (STATUS B17 VX7 G6): on a Google workspace link or an Azure
+ * A link card's group sync panel (task B17 VX7 G6): on a Google workspace link or an Azure
  * graph link, the owner names groups whose members DBA reads daily into the organization's roster,
  * which group gates and require.google / require.entra read. The state loads when the panel opens,
  * so the links page costs one request however many links there are. Group names come from the

@@ -1,7 +1,7 @@
 # The interactive docs' runner (owner steps)
 
 The runner runs the docs' examples on production with the reader's own account
-(todo/interactive_docs.md §5, STATUS B18 DX4). It is static files on its own registrable domain,
+(todo/interactive_docs.md §5, task B18 DX4). It is static files on its own registrable domain,
 `dba-run.dev`, so the runner credential it holds and the reader's edited code never share a site
 with devicebasedauth.org or the sibling sites. Until the steps below are done, example pages offer
 no Run or Preview button; they say the runner is not available yet and show CI's transcript.
@@ -43,7 +43,7 @@ no Run or Preview button; they say the runner is not available yet and show CI's
    https://cronly.org https://subetha.us`. The second must start with `sandbox allow-scripts` and
    contain `connect-src 'none'`.
 5. Set `enabled: true` in `runner` in `scripts/docs-config.mjs`, run `npm run docs:generate`, and
-   commit with a STATUS B18 note. Example pages then show Run and Preview.
+   commit with a task B18 note. Example pages then show Run and Preview.
 6. Open https://devicebasedauth.org/docs/examples/whoami.html, press Preview (it spends nothing),
    then Run on production with a funded account: approve the runner, confirm the 9 µ$ read, and
    check that End session revokes the runner's credential on the dashboard.

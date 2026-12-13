@@ -1,5 +1,5 @@
 /**
- * Link adapters by provider (STATUS B17, VX2). Each fills the same contract:
+ * Link adapters by provider (task B17, VX2). Each fills the same contract:
  * { provider, alg, kinds, operations, probePolicy, cleanTarget(body), audience(link, env),
  *   exchange(jwt, link, { fetcher, scope, now }), verifyCall(token, link, { fetcher }),
  *   setupSnippets(link, { issuer, subject, audience }), flag?, retryWindowMs?, retryable? }.

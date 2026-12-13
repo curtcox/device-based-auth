@@ -1,4 +1,4 @@
-/** Microsoft 365, Entra and Azure (STATUS B15, todo/microsoft_integration.md §6.4, §7). Data only. */
+/** Microsoft 365, Entra and Azure (task B15, todo/microsoft_integration.md §6.4, §7). Data only. */
 export default {
   id: 'microsoft', name: 'Microsoft',
   instance: { key: 'cloud', default: 'global', values: ['global'] },

@@ -1,7 +1,7 @@
 # Interactive documentation: progress
 
-Where each work item of [interactive_docs.md](interactive_docs.md) (§9) stands. Status rows: B18 in
-[status/backlog.md](../status/backlog.md).
+Where each work item of [interactive_docs.md](interactive_docs.md) (§9) stands. Tracked as `^B18` in
+[TASKS.md](../TASKS.md).
 
 - **DX1 (done, DBA):** [spec/docs-manifest.md](../spec/docs-manifest.md) with JSON Schema and
   vectors; the kit in `packages/docs-kit/` (ids, front matter, Markdown, manifest validation,

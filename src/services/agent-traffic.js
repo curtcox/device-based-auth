@@ -1,5 +1,5 @@
 /**
- * Agent traffic (STATUS B17 VX13; OA §13.3, GO §15.3): an agent browser (ChatGPT agent, Google's
+ * Agent traffic (task B17 VX13; OA §13.3, GO §15.3): an agent browser (ChatGPT agent, Google's
  * agents) may read and use a signed-in session, but the sensitive actions stay with the person on
  * their own device, and deposits an agent starts are capped per day and announced at once.
  *

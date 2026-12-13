@@ -1,6 +1,6 @@
 # Docs manifest, version 1 (`dba-docs/1`)
 
-Status: built (STATUS B18 DX1, decision D38). The contract between the docs of
+Status: built (task B18 DX1, decision D38). The contract between the docs of
 devicebasedauth.org, hashbin.org, cronly and subetha ([plan](../todo/interactive_docs.md) §3).
 Each site publishes `/docs/manifest.json`, generated at docs build time by the shared docs kit
 (`packages/docs-kit/`); it is never edited by hand. Links between the four sites' docs, federated

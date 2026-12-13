@@ -1,5 +1,5 @@
 /**
- * Model-broker tool inspection (STATUS B17 VX10): classifies tools declared on Claude, OpenAI
+ * Model-broker tool inspection (task B17 VX10): classifies tools declared on Claude, OpenAI
  * and Gemini broker calls into vendor-neutral permissions (`function:<name>` for client-side
  * function tools, or a named server tool from BROKER_SERVER_TOOLS). Unknown tool types, remote
  * MCP servers and containers fail closed before any charge or link exchange.

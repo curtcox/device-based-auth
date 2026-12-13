@@ -8,7 +8,7 @@ const linkStateKey = state => `idls:${state}`;
 const MAX_LINK_STATES = 5;
 
 /**
- * Linked identities (STATUS B17 VX7, todo/vendor_integrations.md §4): a vendor account (a GitHub
+ * Linked identities (task B17 VX7, todo/vendor_integrations.md §4): a vendor account (a GitHub
  * user, an Entra user in a tenant, a Google account, a Claude or OpenAI user) proven to belong to
  * this account by that vendor's own sign-in. Matched by the vendor's immutable id, never by login
  * or email, which are kept only to show. The registry holds the global index that keeps one

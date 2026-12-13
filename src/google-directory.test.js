@@ -7,7 +7,7 @@ import { price } from './utils/pricing.js';
 import { OPERATIONS } from './utils/cost-policy.js';
 import { diff } from './providers/platform/directory-google.js';
 
-// STATUS B17 VX7 G6, B16 GO2 (directory-google.js): a workspace link's Google Directory sync reads
+// task B17 VX7 G6, B16 GO2 (directory-google.js): a workspace link's Google Directory sync reads
 // named groups daily as a Groups Reader admin and writes what changed into the customer's roster,
 // which group gates and require.google read; losing a membership offboards.
 

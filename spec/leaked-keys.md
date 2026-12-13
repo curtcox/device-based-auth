@@ -1,6 +1,6 @@
 # Leaked-key notices
 
-STATUS B12 GH8 ([todo/github_integration.md](../todo/github_integration.md) §12). devicebasedauth.org
+task B12 GH8 ([todo/github_integration.md](../todo/github_integration.md) §12). devicebasedauth.org
 is the one endpoint of GitHub's secret scanning partner programme for all four sites. GitHub posts
 the secrets it found in public to `POST /api/v1/github/secret-scanning`, signed with its ECDSA
 P-256 keys; DBA checks the signature, revokes its own keys (`dbak_`, `dbae_`, `dbag_`) and forwards

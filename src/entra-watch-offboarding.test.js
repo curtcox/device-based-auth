@@ -4,7 +4,7 @@ import { createFakeGraph } from '../test-utils/fakes/graph.js';
 import { verifySiteEvent, inspectCredential } from '../packages/verify/src/index.js';
 import { gateHelpers } from '../test-utils/gates.js';
 
-// STATUS B15 MS3 §12.2–§12.3, B17 VX7: operator-app Graph change-notification membership & offboarding.
+// task B15 MS3 §12.2–§12.3, B17 VX7: operator-app Graph change-notification membership & offboarding.
 
 const SEALING_KEY = JSON.stringify([{ kid: 'p1', key: btoa('0123456789abcdef0123456789abcdef') }]);
 const TENANT_ID = '11111111-2222-3333-4444-555555555555';

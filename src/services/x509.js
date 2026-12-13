@@ -1,4 +1,4 @@
-// X.509 client certificates for device keys (STATUS B3), for sites that authenticate with mTLS
+// X.509 client certificates for device keys (task B3), for sites that authenticate with mTLS
 // (for example Cloudflare API Shield). A certificate is another short-lived form of a credential,
 // like an access token: it binds the device's own public key to its device, credential and
 // account ids, signed by a CA certificate derived from the issuer key. It carries no grants.

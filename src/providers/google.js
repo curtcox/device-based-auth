@@ -1,4 +1,4 @@
-/** Google Workspace, Cloud and Gemini (STATUS B16, todo/google_integration.md §6.4, §7). Data only. */
+/** Google Workspace, Cloud and Gemini (task B16, todo/google_integration.md §6.4, §7). Data only. */
 export default {
   id: 'google', name: 'Google',
   instance: { key: 'region', default: 'global', values: ['global'] },

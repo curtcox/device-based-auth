@@ -2,7 +2,7 @@ import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
 import { testEnv, call, newDevice, enroll } from '../test-utils/env.js';
 import { createProof, inspectCredential, signJws } from '../packages/verify/src/index.js';
 
-// STATUS L12: status-list indexes are per shard, so a credential rotated into another shard can get
+// task L12: status-list indexes are per shard, so a credential rotated into another shard can get
 // the same index it had before. Only the (index, list) pair identifies its entry; comparing the
 // index alone let the replaced key keep using the old, unexpired version.
 
@@ -58,7 +58,7 @@ describe('a rotated-away credential version', () => {
 });
 
 describe('DPoP proofs on devicebasedauth.org\'s own API', () => {
-  it('accepts each proof once, so captured headers cannot be replayed with another body (STATUS L12)', async () => {
+  it('accepts each proof once, so captured headers cannot be replayed with another body (task L12)', async () => {
     const device = await newDevice();
     const credential = (await enroll(env, 'alice', device, { aud: ['hashbin.org', 'cronly.org'], grants: [{ actions: ['hashbin:content:write', 'cronly:run'] }] })).approve.body.credential;
     const headers = await device.headers('POST', '/api/v1/token', credential);

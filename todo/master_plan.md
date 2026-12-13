@@ -1,6 +1,6 @@
 # devicebasedauth.org — master plan
 
-Status of every item lives in [`STATUS.md`](../STATUS.md). Prices and the cost model live in
+Status of every item lives in [`TASKS.md`](../TASKS.md). Prices and the cost model live in
 [`docs/business/pricing.md`](../docs/business/pricing.md). This file is the design, and describes
 the system as built unless a passage says otherwise; it is written to be picked up cold.
 
@@ -49,7 +49,7 @@ cost policy, route table) rather than rewriting it.
 
 | Term | Meaning |
 |------|---------|
-| **Account** | A DBA customer holding a prepaid balance (µ$): created by paying with a device (no password; STATUS B9, [done/clerk_free_accounts.md](../done/clerk_free_accounts.md)), or by signing in with Clerk. |
+| **Account** | A DBA customer holding a prepaid balance (µ$): created by paying with a device (no password; task B9, [done/clerk_free_accounts.md](../done/clerk_free_accounts.md)), or by signing in with Clerk. |
 | **Device** | Anything that can hold a private key: browser profile, phone, desktop, server, CLI, CI job, AI agent. Identified by `dev_…` and its public-key thumbprint. |
 | **Audience (relying party)** | A site or API that accepts DBA credentials, e.g. `hashbin.org`. Registers an **action catalog** (its vocabulary of actions). |
 | **Action** | A namespaced verb from an audience's catalog: `hashbin:content:write`, `cronly:run`, `dba:credentials:issue`. |
@@ -202,7 +202,7 @@ location beyond "the key is in hardware of this kind".
 
 ### 3.6 Network constraints — address, route, latency (decision D16)
 
-Detailed plan: [`todo/network_constraints.md`](network_constraints.md) (STATUS B10; owner's
+Detailed plan: [`todo/network_constraints.md`](network_constraints.md) (task B10; owner's
 choices D16, prices D17). Where `where` constrains the *place*, `net` constrains the
 *connection*: when present, communication is valid only if the other end of the connection
 
@@ -392,7 +392,7 @@ convenience only for minutes. Audiences decide whether to accept these tokens.
 
 ### 6.4 Additional gates (authentication and authorization)
 
-Detailed plan: [`done/additional_gates.md`](../done/additional_gates.md) (STATUS B7; owner's choices D12,
+Detailed plan: [`done/additional_gates.md`](../done/additional_gates.md) (task B7; owner's choices D12,
 prices D13). Generalizes `require.step_up`.
 
 - **Authorization gate**: *this action is allowed as long as it is approved by this device or
@@ -534,7 +534,7 @@ proposed (D13), address-list prices too (D17). Summary (`PRICES` in `src/utils/p
 - **Clerk monthly retained users** are the one per-user cost not tied to an operation (free up to
   50,000 MRU). Mitigations: after first sign-in, users can sign into the DBA dashboard with their
   own DBA browser credential (no Clerk session, so no MRU); accounts created by paying with a device
-  never become Clerk users (STATUS B9). Closing accounts with zero balance and no live
+  never become Clerk users (task B9). Closing accounts with zero balance and no live
   credentials after 12 months idle, after notice, is decided in principle (D8) but not built.
 - The cost-safety brake (`SafetyDO`, ported from hashbin/cronly): the hourly cron measures cost
   from Cloudflare analytics once a day (and again while that report is missing or stale), alerts at a projected month-end variable cost, then latches a brake
@@ -550,7 +550,7 @@ operator account). Each catalog mirrors the site's own scope list (hashbin `USER
 `hashbin:content:write` …; cronly scopes → `cronly:run` …; subetha's token scopes →
 `subetha:publish`/`subetha:subscribe` with topics as resources), so a DBA grant maps 1:1 onto
 the scope checks the sites already make. `<ns>:session` means "may sign in to the site's web UI".
-Progress per site: STATUS S1 (cronly), S2 (hashbin), S15 (subetha).
+Progress per site: task S1 (cronly), S2 (hashbin), S15 (subetha).
 
 ### 9.1 DBA-issued API keys (device-bound) on each site
 
@@ -653,7 +653,7 @@ packages, conformance vectors and the first-party catalogs.
 
 ## 11. Beyond the core
 
-Each has its own plan, written to be picked up cold; status in STATUS.md and status/backlog.md.
+Each has its own plan, written to be picked up cold; status in TASKS.md.
 
 | Area | Plan | Backlog |
 |------|------|---------|

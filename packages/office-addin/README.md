@@ -1,6 +1,6 @@
 # devicebasedauth.org Office Add-in (`packages/office-addin`)
 
-Unified Microsoft 365 add-in (STATUS B15 MS9 §14), hosted at `https://office.devicebasedauth.org`:
+Unified Microsoft 365 add-in (task B15 MS9 §14), hosted at `https://office.devicebasedauth.org`:
 
 - **Word & PowerPoint**: Publish open documents to `hashbin.org` with DBA-signed provenance (`microsoft.word` / `microsoft.powerpoint`).
 - **Outlook**: Notify via `subetha.org` or schedule a follow-up on `cronly.org` from the message's `itemId` and subject (never sends the message body unless the user explicitly checks "include body").

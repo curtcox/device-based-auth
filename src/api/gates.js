@@ -8,7 +8,7 @@ import { verifyToken } from '../auth/tokens.js';
 import { rosterName } from '../services/rosters.js';
 
 /**
- * The account's gates (STATUS B7): GET lists them (with the built-in owner gate), POST adds one,
+ * The account's gates (task B7): GET lists them (with the built-in owner gate), POST adds one,
  * DELETE removes one. Changing gates needs a recent sign-in (plan §8): a stolen session must not
  * be able to swap a phone's gate for its own device.
  */

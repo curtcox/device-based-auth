@@ -1,6 +1,6 @@
 # devicebasedauth plugin (source)
 
-One source, four hook-free builds and the Power Platform connectors (STATUS B17 VX8; design in
+One source, four hook-free builds and the Power Platform connectors (task B17 VX8; design in
 [todo/anthropic_integration.md](../../todo/anthropic_integration.md) §7.1,
 [todo/openai_integration.md](../../todo/openai_integration.md) §7.2,
 [todo/microsoft_integration.md](../../todo/microsoft_integration.md) §10.1 and

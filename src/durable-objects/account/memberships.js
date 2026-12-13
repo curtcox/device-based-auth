@@ -9,7 +9,7 @@ const recordKey = r => `mbr:${r.provider}|${r.org}|${r.group ?? ''}|${r.role ?? 
 export const credentialRequirements = cred => (Array.isArray(cred?.grants) ? cred.grants : []).flatMap(g => orgRequirements(g?.require));
 
 /**
- * The membership cache (STATUS B17 VX7, spec/evaluation.md §3.6a): what this account's linked
+ * The membership cache (task B17 VX7, spec/evaluation.md §3.6a): what this account's linked
  * identities are members of, as vendor adapters report it (GitHub org and team events, Graph group
  * subscriptions, Google Directory checks, Claude and OpenAI sign-in freshness). Each record is
  * `{ provider, org, group?, role?, member, identity, source, as_of, expires_at }` and counts only

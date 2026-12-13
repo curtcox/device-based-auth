@@ -1,5 +1,5 @@
 // Long Claude Managed Agents sessions finished by Anthropic's webhooks instead of polling, on the
-// real four-site stack (STATUS B17 VX10/VX4(b), anthropic_integration.md §13.2):
+// real four-site stack (task B17 VX10/VX4(b), anthropic_integration.md §13.2):
 //   1. A Cronly job starts a session through DBA's broker with `wait: false`.
 //   2. Anthropic's webhook (signed here with the Console's whsec_ secret, as Anthropic would)
 //      reaches a Subetha ingest source, which verifies it and republishes a thin event on the

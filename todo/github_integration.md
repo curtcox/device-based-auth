@@ -1,7 +1,7 @@
 # GitHub in composite solutions — plan
 
-STATUS B12; decisions D21 and D23 (prices: D37). It spans DBA, `hashbin.org`, `cronly` and
-`subetha`, checked out side by side; each sibling records its part in its own STATUS or PLAN. It
+task B12; decisions D21 and D23 (prices: D37). It spans DBA, `hashbin.org`, `cronly` and
+`subetha`, checked out side by side; each sibling records its part in its own TASKS.md. It
 builds on B11 ([joined_accounts.md](joined_accounts.md)): service credentials (J2), job
 credentials (J6), the site event fabric (J7) and conventions (J8).
 
@@ -75,7 +75,7 @@ Every GitHub surface was checked for whether it helps compose the four sites. "P
 | **Secret scanning partner program, push protection** | Leaked `dbak_`/`hb_live_`/`crk_`/`se_`/`tk_`/`dbae_` keys revoked automatically (§12) | GH8 |
 | **Codespaces, dev containers** | `dba` CLI and the four-site local stack in a dev container (§13) | GH9 |
 | **Copilot coding agent and other agents (MCP)** | The four MCP servers used from a repository's agent configuration, with an approved DBA credential (§13) | GH9 |
-| **npm/GitHub Packages trusted publishing** | Publishing `@devicebasedauth/*` with provenance (STATUS L14); not a user feature | (L14) |
+| **npm/GitHub Packages trusted publishing** | Publishing `@devicebasedauth/*` with provenance (task L14); not a user feature | (L14) |
 | **Marketplace (paid plans), Sponsors** | Not used for money (D21) | — |
 | **Repository/org secrets and variables** | Replaced by OIDC for the four sites; documented as the fallback for API keys | GH3 docs |
 | **Deploy keys, SSH keys, GPG/SSH signing keys** | Not needed: the App covers repository access. A later idea: accept a user's GitHub-registered signing key as an extra DBA gate | — |
@@ -482,7 +482,7 @@ enrolling. Push protection then blocks commits of these keys for everyone. Costs
 | GH8 | Secret scanning partner endpoint and per-site leaked-key routes (§12) | all four | D23 enrolment |
 | GH9 | Dev container feature, agent configuration, template repositories, docs, discovery, Marketplace listings (§13) | DBA, actions repo | GH3–GH6 |
 
-Progress is recorded in STATUS B12 and in each sibling's own STATUS (hashbin, cronly) or PLAN.md
+Progress is recorded in task B12 and in each sibling's own STATUS (hashbin, cronly) or PLAN.md
 (subetha), referencing these IDs.
 
 ## 16. Cost and pricing (D37)

@@ -4,7 +4,7 @@ import { sha256b64u } from '../packages/verify/src/index.js';
 import { clearCimdCache } from './auth/cimd.js';
 import { clearAssertionKeys, ASSERTION_TYPE } from './auth/client-assertion.js';
 
-// STATUS B17 VX6: private_key_jwt client assertions (RFC 7523) from CIMD clients with a key set,
+// task B17 VX6: private_key_jwt client assertions (RFC 7523) from CIMD clients with a key set,
 // as ChatGPT's document declares (RS256, https://chatgpt.com/oauth/jwks.json, "none" also
 // supported). Verified when sent; a refresh token issued with one is bound to the client's key.
 

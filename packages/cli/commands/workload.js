@@ -1,4 +1,4 @@
-/** `dba workload token`: a workload credential for CI and cloud jobs, with no stored secret (STATUS B17 VX5). */
+/** `dba workload token`: a workload credential for CI and cloud jobs, with no stored secret (task B17 VX5). */
 import { inspectCredential } from '@devicebasedauth/verify';
 import { secondsOption } from '../args.js';
 import { newDeviceKey, saveDeviceKey } from '../device-key.js';

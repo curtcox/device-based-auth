@@ -1,6 +1,6 @@
 /**
  * Windows distribution (`winget`) and Windows On-Device Agent Registry (ODR) manifest builders
- * for `dba` (STATUS B15 MS12 §12.5).
+ * for `dba` (task B15 MS12 §12.5).
  *
  * Registers `dba mcp` with the Windows On-Device Agent Registry so Windows AI agents reach
  * devicebasedauth.org, hashbin.org, cronly.org and subetha.org using the TPM-held device key

@@ -1,6 +1,6 @@
 # DBA for Google Apps Script
 
-Source for `DBA.fetch(url, options)` (STATUS B17 VX5/VX14, B16 GO9). It trades the effective
+Source for `DBA.fetch(url, options)` (task B17 VX5/VX14, B16 GO9). It trades the effective
 user's Google ID token for a policy-scoped DBA bearer token, then calls Hashbin, Cronly or Subetha.
 No vendor API key or device private key is needed. The exchange costs the existing
 `workload_exchange` price; the target site charges its ordinary fees to the linked account.

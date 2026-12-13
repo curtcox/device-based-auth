@@ -1,5 +1,5 @@
 /**
- * Gates, approvals and periodic confirmation (STATUS B7, done/additional_gates.md §10): asking for
+ * Gates, approvals and periodic confirmation (task B7, done/additional_gates.md §10): asking for
  * and keeping a confirmation, listing and adding gates, answering gate requests, and waiting
  * while a site answers gate_pending.
  */

@@ -6,7 +6,7 @@ import { usageCounter } from './durable-objects/account-do.js';
 
 // A `limits.uses` must not multiply: not through delegation (each delegate used to get its own
 // counter) and not through access tokens (whose grant indexes differ from the credential's).
-// STATUS L12.
+// task L12.
 
 const fund = (env, account) => call(env, 'POST', '/api/v1/dev/deposit', { auth: account, body: { amount_microdollars: 1_000_000 } });
 const URL_ = 'https://hashbin.org/api/content';

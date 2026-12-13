@@ -1,5 +1,5 @@
 /**
- * Identity Assertion JWT Authorization Grants (ID-JAG) for Enterprise Managed Auth (STATUS B17
+ * Identity Assertion JWT Authorization Grants (ID-JAG) for Enterprise Managed Auth (task B17
  * VX6, todo/anthropic_integration.md §10, AN10): `grant_type=urn:ietf:params:oauth:grant-type:
  * jwt-bearer` with an `oauth-id-jag+jwt` assertion from an issuer an account registered (Claude
  * or the owner's IdP). The same rule as every inbound assertion (assertions.js): it reaches only a

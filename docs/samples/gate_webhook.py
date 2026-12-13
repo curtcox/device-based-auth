@@ -1,4 +1,4 @@
-"""A webhook gate (STATUS B7) in Python: your own approval service.
+"""A webhook gate (task B7) in Python: your own approval service.
 
 devicebasedauth.org POSTs it a signed gate request (typ dba-gate+jwt, signed with an issuer key from
 the JWKS) whenever a grant that names the gate is used. It answers at once with

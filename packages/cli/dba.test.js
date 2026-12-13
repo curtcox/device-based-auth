@@ -74,7 +74,7 @@ describe.runIf(process.platform === 'linux')('dba enroll with the OS secret stor
   });
 });
 
-describe.runIf(process.platform === 'linux')('dba curl --dba-wait (STATUS B7 G9)', () => {
+describe.runIf(process.platform === 'linux')('dba curl --dba-wait (task B7 G9)', () => {
   it('sends the request again with a fresh proof while the site answers gate_pending, until the owner approves', async () => {
     const { testEnv, call } = await import('../../test-utils/env.js');
     const { createServer } = await import('node:http');

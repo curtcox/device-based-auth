@@ -158,7 +158,7 @@ const LEVELS = { tee: 'trusted execution environment', strongbox: 'StrongBox sec
 const BOOT = { verified: 'verified boot', self_signed: 'custom OS (self-signed boot)', unverified: 'unverified boot', failed: 'boot verification failed', unknown: 'boot state unknown' };
 
 /**
- * Where a device's key lives, in words: verified by platform attestation (STATUS B5) when the
+ * Where a device's key lives, in words: verified by platform attestation (task B5) when the
  * credential carries device.attestation, otherwise as the device reported it.
  */
 export function describeKey(device) {

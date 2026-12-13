@@ -1,5 +1,5 @@
 /**
- * Create an account with this browser and a card (STATUS B9, done/clerk_free_accounts.md §3.2):
+ * Create an account with this browser and a card (task B9, done/clerk_free_accounts.md §3.2):
  * the SDK makes a non-extractable key in the dashboard's device slot, the person pays the first
  * deposit through tally (the shared ledger, which takes the card on Stripe Checkout), and the
  * account is created bound to that key once the payment reaches its DBA allowance. The

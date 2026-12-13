@@ -48,12 +48,12 @@ class_name = "EnrollmentDO"
 name = "SAFETY"
 class_name = "SafetyDO"
 
-# Vendor organisation rosters (STATUS B17 VX7, todo/group_gate.md §3)
+# Vendor organisation rosters (task B17 VX7, todo/group_gate.md §3)
 [[durable_objects.bindings]]
 name = "ROSTERS"
 class_name = "RosterDO"
 
-# Operator-app vendor installations, sealed tokens, ETag/throttle state (STATUS B17 VX3)
+# Operator-app vendor installations, sealed tokens, ETag/throttle state (task B17 VX3)
 [[durable_objects.bindings]]
 name = "PROVIDERS_DO"
 class_name = "ProviderDO"

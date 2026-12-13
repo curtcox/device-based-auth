@@ -1,5 +1,5 @@
 /**
- * Sigstore build-provenance attestation verifier (STATUS B12 GH5 §9.3, B17 VX12;
+ * Sigstore build-provenance attestation verifier (task B12 GH5 §9.3, B17 VX12;
  * todo/github_integration.md §9.3): verifies `actions/attest-build-provenance` Sigstore bundles
  * (v0.2 / v0.3) against a content SHA-256 and trusted Fulcio CA roots (public-good Sigstore for
  * public repositories, GitHub's root for private repositories).

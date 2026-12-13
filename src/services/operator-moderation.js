@@ -1,5 +1,5 @@
 /**
- * Moderation screening before operator-paid OpenAI calls (STATUS B17 VX10, OA7;
+ * Moderation screening before operator-paid OpenAI calls (task B17 VX10, OA7;
  * todo/openai_integration.md §11.3). An operator-paid call runs in devicebasedauth.org's own
  * OpenAI organization, so what it sends counts against the operator's standing, not the caller's.
  * Every text the request carries is screened first with OpenAI's free `omni-moderation-latest`, in

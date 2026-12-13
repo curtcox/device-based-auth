@@ -1,5 +1,5 @@
 /**
- * Microsoft Entra as a workload issuer (STATUS B15 MS10, todo/microsoft_integration.md §13.1):
+ * Microsoft Entra as a workload issuer (task B15 MS10, todo/microsoft_integration.md §13.1):
  * an Entra app-only access token issued for DBA's operator app API (`api://devicebasedauth.org`,
  * or `ENTRA_WORKLOAD_AUDIENCE`) to an Azure managed identity, service principal or Agent 365
  * agent identity holding the assigned app role (`Workload.Exchange` by default). Matched strictly

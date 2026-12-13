@@ -1,5 +1,5 @@
 /**
- * Gates (STATUS B7, done/additional_gates.md): named devices or services that must say yes before
+ * Gates (task B7, done/additional_gates.md): named devices or services that must say yes before
  * devicebasedauth.org lets something happen. This module holds the account's gate registry rows
  * (`gate:<id>`), the checks made when a grant or sign-in names gates, and the signed messages
  * exchanged with webhook gates. The request engine (`gatereq:<id>`) the AccountDO runs is in
@@ -25,7 +25,7 @@ export const MAX_GATES = 20;
 /** Kinds an account can register (`group`: behind group_gates; `digital_credential`: behind google_digital_credentials). */
 export const STORED_KINDS = Object.freeze(['dba-device', 'totp', 'webauthn', 'webhook', 'duo', 'okta-verify', 'group', 'digital_credential', 'circle']);
 /**
- * Group gates (STATUS B17 VX7, todo/group_gate.md): approvals by n members of a vendor group,
+ * Group gates (task B17 VX7, todo/group_gate.md): approvals by n members of a vendor group,
  * through their own accounts. Providers with groups and rosters; at most this many approvers.
  */
 export const GROUP_PROVIDERS = Object.freeze(['github', 'entra', 'google']);

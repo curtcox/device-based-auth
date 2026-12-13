@@ -1,5 +1,5 @@
 /**
- * Digital credentials as a gate (STATUS B7 / B16 GO11, todo/google_integration.md §15.2):
+ * Digital credentials as a gate (task B7 / B16 GO11, todo/google_integration.md §15.2):
  * OpenID4VP over the browser Digital Credentials API (ISO 18013-5 mdoc). DBA asks the wallet for
  * only the claims configured on the gate, checks the issuer's COSE_Sign1 Mobile Security Object
  * against a pinned trust list (e.g. AAMVA IACA roots), checks holder DeviceAuthentication bound

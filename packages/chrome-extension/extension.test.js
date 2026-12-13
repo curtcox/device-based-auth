@@ -8,7 +8,7 @@ import {
   publishToHashbin, watchWithCronly, pollSubethaTopic, cleanPageUrl
 } from './core.js';
 
-// STATUS B16 GO11 §15.3: Manifest V3 Chrome extension tests.
+// task B16 GO11 §15.3: Manifest V3 Chrome extension tests.
 
 const DIR = dirname(fileURLToPath(import.meta.url));
 

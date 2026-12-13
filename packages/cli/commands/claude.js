@@ -1,5 +1,5 @@
 /**
- * `dba claude vault add` (STATUS B17 VX9, AN5 §8.1): the I/O around vault.js. A loopback server
+ * `dba claude vault add` (task B17 VX9, AN5 §8.1): the I/O around vault.js. A loopback server
  * on 127.0.0.1 receives the code, DBA's token endpoint redeems it, and the Anthropic SDK in this
  * process (the owner's own `ant auth login` profile or ANTHROPIC_API_KEY, never sent to DBA)
  * stores the tokens in the vault. With --print the credential is written to stdout instead, for

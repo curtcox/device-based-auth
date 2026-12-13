@@ -1,7 +1,7 @@
 # OpenAI, ChatGPT and Codex in composite solutions — plan
 
-STATUS B14; decisions D27 and D29 (prices: D37). It spans DBA, `hashbin.org`, `cronly` and
-`subetha`, checked out side by side; each sibling records its part in its own STATUS or PLAN. It
+task B14; decisions D27 and D29 (prices: D37). It spans DBA, `hashbin.org`, `cronly` and
+`subetha`, checked out side by side; each sibling records its part in its own TASKS.md. It
 builds on B11 ([joined_accounts.md](joined_accounts.md): J2, J5, J6, J7, J8) and **reuses most of
 [anthropic_integration.md](anthropic_integration.md)'s machinery** (B13, §5 here).
 
@@ -538,8 +538,8 @@ server in a test Business workspace, `codex mcp login`, a link in a test OpenAI 
 | OA11 | ChatGPT sources in import/provenance/enhance, Realtime secrets via the frame, local plan usage (§14) | hashbin, DBA, CLI | AN11, OA7 |
 | OA12 | Fakes, vectors, local stack, live checks (§15) | DBA | alongside each phase |
 
-Progress is recorded in STATUS B14 (and B17 for the shared pieces) and in each sibling's STATUS or
-PLAN.md. hashbin's AI host model refresh (§14.4) is due before 2027-01-14 regardless of this plan.
+Progress is recorded in task B14 (and B17 for the shared pieces) and in each sibling's
+TASKS.md. hashbin's AI host model refresh (§14.4) is due before 2027-01-14 regardless of this plan.
 
 ## 17. Cost and pricing (D37)
 

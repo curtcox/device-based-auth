@@ -5,7 +5,7 @@ import { fakeOidcIssuer, combineFetchers } from '../test-utils/fakes/oidc-issuer
 import { clearIssuerKeys } from './services/oidc-keys.js';
 import { OPERATIONS } from './utils/cost-policy.js';
 
-// The D37 family operations (STATUS B17, todo/vendor_integrations.md §6) measured against their
+// The D37 family operations (task B17, todo/vendor_integrations.md §6) measured against their
 // worst cases in src/utils/cost-policy.js, as src/cost-counts.test.js does for the others.
 
 const DAY = 86400000;

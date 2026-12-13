@@ -54,12 +54,12 @@ const SAMPLES = [
     expect: [/^Approved\. Saved the credential\./m, /^Authorization: DBA ey[\w-]+\.[\w-]+\.[\w-]+$/m, /^DPoP: ey[\w-]+\.[\w-]+\.[\w-]+$/m, /"kind":"device"/, /^Type: +dba-access\+jwt$/m, /^Verdict: +valid$/m]
   },
   {
-    // An account made by paying, with no sign-in provider (STATUS B9); the local server takes no card.
+    // An account made by paying, with no sign-in provider (task B9); the local server takes no card.
     name: 'signup-and-recover.sh', command: ['bash', 'docs/samples/signup-and-recover.sh'],
     expect: [/^Account acct_[0-9A-Z]{26} created; this machine is its first device\./m, /^Recovery sheet for account acct_[0-9A-Z]{26}/m, /"account":"acct_[0-9A-Z]{26}"/, /"balance_microdollars":\d+/, /^Recovered account acct_[0-9A-Z]{26} onto this machine \(9 recovery codes left\)/m, /"kind":"device"/]
   },
   {
-    // A hosted agent with an agent key: 30 days, a monthly cap, the gateway only (STATUS B17 VX9).
+    // A hosted agent with an agent key: 30 days, a monthly cap, the gateway only (task B17 VX9).
     name: 'agent-key.sh', command: ['bash', 'docs/samples/agent-key.sh'],
     expect: [/^Agent key for http:\/\/localhost:\d+\/mcp\/all, cap \d+ µ\$ a month$/m, /^Tools enabled for Codex: \d+$/m, /^Site token for https:\/\/cronly\.org\/mcp, 3600 s$/m, /^Tools: explain_setup .*cronly_run_job/m, /^Refused: .*"code":"agent_key_cap_reached"/m]
   },
@@ -68,7 +68,7 @@ const SAMPLES = [
     expect: [/^ALLOW publish: hashbin:content:write by account sample-owner/m, /^DENY {2}replayed request: 401 replayed_proof/m, /^DENY {2}delete: 403 forbidden \[\["action_not_granted"\]\]/m, /^DENY {2}anonymous: 401 credential_required/m]
   },
   {
-    // A CI job with no stored secret, and Google and Azure links (STATUS B17 wave 0). The job gets
+    // A CI job with no stored secret, and Google and Azure links (task B17 wave 0). The job gets
     // the environment a GitHub runner sets; the harness adds the vendor rules the sample prints.
     name: 'workload.mjs', command: ['node', 'docs/samples/workload.mjs'], env: () => vendors.runnerEnv, watch: output => vendors.apply(output),
     expect: [/^ok workload credential for sample-org\/site on refs\/heads\/main, no stored secret$/m, /^ok google link live \(a random subject was refused\), vertex token for \d+ s$/m, /^ok microsoft link live \(a random subject was refused\), foundry token for \d+ s$/m]
@@ -356,7 +356,7 @@ async function main() {
         continue;
       }
       // As if the owner's account object had just started (an eviction, a deploy): every client
-      // then meets a DPoP nonce challenge (401 use_dpop_nonce) and must answer it (STATUS D15).
+      // then meets a DPoP nonce challenge (401 use_dpop_nonce) and must answer it (task D15).
       await api('POST', '/api/v1/dev/fresh-object');
       const started = Date.now();
       let result;

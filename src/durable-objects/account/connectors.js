@@ -9,7 +9,7 @@ import { classifyRefresh, rotatedSlot } from './refresh-rotation.js';
 const refreshKey = (cid, site) => `${cid}|${site}`;
 
 /**
- * Connector records (STATUS B17 VX6, src/services/connectors.js). Mixed into AccountDO. A record
+ * Connector records (task B17 VX6, src/services/connectors.js). Mixed into AccountDO. A record
  * is `cred:<cid>` of kind "service", purpose "connector"; `connector:<client digest>` points at
  * the client's live record. Refresh-token digests ride on the balance row, as connected apps' do
  * (keys.js), so an hourly refresh costs no row of its own.
@@ -124,7 +124,7 @@ export class AccountConnectors {
   }
 }
 
-// ---- Gateway calls and agent keys (STATUS B17 VX8, VX9) ---------------------------------------
+// ---- Gateway calls and agent keys (task B17 VX8, VX9) ---------------------------------------
 
 /** Is this a live connector record the caller may use (its OAuth client, or its agent key)? */
 function usable(record, { client, key_hash }, now) {

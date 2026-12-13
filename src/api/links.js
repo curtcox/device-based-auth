@@ -15,7 +15,7 @@ function monthlyCap(value) {
 }
 
 /**
- * Provider links (STATUS B17 VX2): GET lists them (or one, with the issuer, subject, audience and
+ * Provider links (task B17 VX2): GET lists them (or one, with the issuer, subject, audience and
  * setup snippets to register at the vendor); POST creates one (recent sign-in, trust_change
  * price); POST …/verify runs the exchange, a harmless call and the negative probe; POST …/token
  * hands out a vendor access token for one operation the link allows (link_token price); DELETE

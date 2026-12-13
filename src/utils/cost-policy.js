@@ -15,7 +15,7 @@ export const COST_POLICY = Object.freeze({
 
 /**
  * A device's request to devicebasedauth.org's own API can first be answered 401 use_dpop_nonce
- * (its account's object started less than a minute ago and asks for its nonce, STATUS D15), so
+ * (its account's object started less than a minute ago and asks for its nonce, task D15), so
  * each operation a device can ask for with a DPoP proof counts that challenge too: one more Worker
  * request, its authentication (1 DO request, with the rate limit) and ~2 ms to check the proof.
  * `dba curl` and `dba headers` ask POST /api/v1/dpop-nonce first instead, which costs DBA the same (the caller pays nothing for it).
@@ -100,7 +100,7 @@ const COUNTED = {
   // Consent (session check with the rate limit, registry, code put, code alarm) + token (take
   // code, registry, charge). Rows: code put, code taken, code deleted, balance, daily aggregate.
   login: withNonceChallenge({ workerRequests: 2, doRequests: 7, rowWrites: 6, cpuMs: 10, storageKBMonths: 0, r2ClassA: 0 }),
-  // One gate contacted by a gate request (STATUS B7, D13), billed to the account whose gates they
+  // One gate contacted by a gate request (task B7, D13), billed to the account whose gates they
   // are. Creating it rides on the decision that asks (no extra request), but adds the charge
   // (balance row and the day's aggregate row) and the request row. Its answer is a request of its
   // own (Worker, authentication with the rate limit, the account's answer: 2 DO requests) that
@@ -124,7 +124,7 @@ const COUNTED = {
   // wake-up of the account (1 DO request, ~2 ms incl. unsealing the vendor secret); poll times are
   // kept in memory, so a poll writes nothing until the answer arrives (already counted).
   gate_vendor: withNonceChallenge({ workerRequests: 1, doRequests: 3 + 24, rowWrites: 10, cpuMs: 28 + 48, storageKBMonths: 0.5 * 13, r2ClassA: 0 }),
-  // One member invited by a group gate's request (STATUS B17 VX7, todo/group_gate.md §7), billed
+  // One member invited by a group gate's request (task B17 VX7, todo/group_gate.md §7), billed
   // to the asking account on top of the gate itself. The invite: the asking account's call to the
   // member's account (1 DO request), its invite row and rate row (2 rows), a push to up to 5
   // browsers (10 ms), and the invite's later delete by the settle notice (1 DO request) or by
@@ -143,7 +143,7 @@ const COUNTED = {
   // confirmed_until, the charge on the balance row and the day's aggregate, an audit row (and its
   // deletion after 13 months), and signing the confirmation JWS.
   confirm: withNonceChallenge({ workerRequests: 1, doRequests: 2, rowWrites: 5, cpuMs: 5, storageKBMonths: 0.5 * 13, r2ClassA: 0 }),
-  // One security email (STATUS S8, D9), charged to the account when it is queued, so it is
+  // One security email (task S8, D9), charged to the account when it is queued, so it is
   // prepaid before anything is sent. Queueing rides on the request that caused it (an issuance,
   // an API key...): the charge (balance row, ledger and receipt rows, both deleted by compaction
   // after 13 months: 5 rows) and the queue row with its alarm (2 rows). Sending: up to 3 alarm
@@ -158,7 +158,7 @@ const COUNTED = {
   notice: { workerRequests: 0, doRequests: 3, rowWrites: 15, cpuMs: 10, storageKBMonths: 0.5 * 13, r2ClassA: 0, emails: 1 },
   // Authentication (with the rate limit), registry read, charge, registry write; 4 KB of catalog kept 13 months; compaction later deletes
   // the charge's ledger and receipt rows and the audit row.
-  // Named address lists (STATUS B10 N3, D17), per started 1,000 ranges of a create or replace:
+  // Named address lists (task B10 N3, D17), per started 1,000 ranges of a create or replace:
   // the request (authentication with the rate limit, the account's operation) and, worst case, a
   // debounced publish from the account's alarm (1 DO request); rows: the list's row, its chunk of
   // ranges, the charge (balance, ledger, receipt) and the audit row, each deleted later by
@@ -174,7 +174,7 @@ const COUNTED = {
   // to 600 KB (~5 ms), the row update and the next alarm (2 rows) and one R2 put.
   address_list_day: { workerRequests: 0, doRequests: 1.2, rowWrites: 2.4, cpuMs: 6, storageKBMonths: 0, r2ClassA: 1.2 },
   audience: withNonceChallenge({ workerRequests: 1, doRequests: 4, rowWrites: 8, cpuMs: 5, storageKBMonths: 4 * 13, r2ClassA: 0 }),
-  // Vendor operation families (STATUS B17, D37 proposed; todo/vendor_integrations.md §6).
+  // Vendor operation families (task B17, D37 proposed; todo/vendor_integrations.md §6).
   // trust_change: creating a provider link or a workload trust policy, or changing a link cap. Authentication (with the
   // rate limit), the registry (a policy's grants are validated against the catalog, and its id is
   // indexed for the public exchange, then unindexed if the account refuses it: 3 DO requests), the

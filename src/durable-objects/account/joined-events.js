@@ -14,7 +14,7 @@ const RECEIPT_WINDOW_S = 660;
 const MAX_RECEIPTS = 32;
 const live = (record, now) => record && !record.revoked_at && record.exp * 1000 > now;
 
-/** Site events through subetha (STATUS B11 J7): explicit consent and publish tokens. Mixed into AccountDO. */
+/** Site events through subetha (task B11 J7): explicit consent and publish tokens. Mixed into AccountDO. */
 export class AccountJoinedEvents {
   /** Owner view of the consent; no secrets, no tokens. */
   async op_joined_events_get(_args, now) {

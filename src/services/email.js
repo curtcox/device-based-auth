@@ -1,5 +1,5 @@
 /**
- * Security email (STATUS S8, D9; master plan §10) through Amazon SES's v2 HTTP API, signed with
+ * Security email (task S8, D9; master plan §10) through Amazon SES's v2 HTTP API, signed with
  * AWS Signature Version 4 in WebCrypto (no SDK in the Worker).
  *
  * Configured by EMAIL_PROVIDER=ses, SES_REGION, EMAIL_FROM and the secrets SES_ACCESS_KEY_ID and

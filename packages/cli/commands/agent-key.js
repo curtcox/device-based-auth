@@ -1,4 +1,4 @@
-/** `dba agent-key`: list, create, renew and revoke agent keys (dbag_…) for the gateway (STATUS B17 VX9). */
+/** `dba agent-key`: list, create, renew and revoke agent keys (dbag_…) for the gateway (task B17 VX9). */
 import { UsageError } from '../errors.js';
 import { relativeTime } from '../credentials.js';
 import { agentKeyBody, agentKeyId, capOption, daysOption, formatAgentKeys, withRecentSignIn } from '../agent-keys.js';

@@ -2,7 +2,7 @@ import { describe, it, expect, beforeEach } from 'vitest';
 import { testEnv, call, worker, ORIGIN } from '../../test-utils/env.js';
 import { checkVaultId, mcpTarget, pkcePair, newState, registrationBody, authorizeUrl, callbackCode, tokenRequest, vaultCredential, redactedCredential } from './lib.js';
 
-// `dba claude vault add` (STATUS B17 VX9, AN5 §8.1): DBA's OAuth on this machine, then the tokens
+// `dba claude vault add` (task B17 VX9, AN5 §8.1): DBA's OAuth on this machine, then the tokens
 // as a Managed Agents mcp_oauth vault credential that Anthropic refreshes.
 
 const VAULT = 'vlt_011CZkZDLs7fYzm1hXNPeRjv';

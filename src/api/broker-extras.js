@@ -69,7 +69,7 @@ export function cleanRealtimeRequest(input) {
 }
 
 /**
- * POST /api/v1/openai/realtime/client_secrets (STATUS B17 VX10, OA11): mint a short-lived
+ * POST /api/v1/openai/realtime/client_secrets (task B17 VX10, OA11): mint a short-lived
  * (≤ 120 s) OpenAI Realtime client secret through an OpenAI link with the `realtime` operation.
  */
 export async function brokerRealtimeSecret(_route, request, env, auth) {
@@ -138,7 +138,7 @@ export function cleanUsageQuery(params) {
 }
 
 /**
- * GET /api/v1/claude/usage (STATUS B17 VX10 spend rows, AN §11.2): read organization usage or cost
+ * GET /api/v1/claude/usage (task B17 VX10 spend rows, AN §11.2): read organization usage or cost
  * from Anthropic through a live Anthropic link that allows the `usage` operation. Needs links:read.
  */
 export async function brokerClaudeUsage(_route, request, env, auth) {
@@ -209,7 +209,7 @@ export function azureUsageBody(query, target, now = Date.now()) {
 }
 
 /**
- * GET /api/v1/azure/usage (STATUS B17 VX10 spend rows, MS11 §16.3): read month-to-date or custom
+ * GET /api/v1/azure/usage (task B17 VX10 spend rows, MS11 §16.3): read month-to-date or custom
  * Azure Cost Management actual cost for a live Azure link's subscription (and Foundry resource,
  * when configured). Needs links:read and Cost Management Reader on the subscription.
  */

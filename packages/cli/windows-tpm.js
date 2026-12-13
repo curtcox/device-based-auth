@@ -1,5 +1,5 @@
 /**
- * Device keys inside the TPM on Windows, for `dba enroll --key-store tpm` there (STATUS S13).
+ * Device keys inside the TPM on Windows, for `dba enroll --key-store tpm` there (task S13).
  * Windows has no tpm2-tools; it reaches the TPM through CNG's Microsoft Platform Crypto Provider
  * (PCP), which makes a P-256 key inside the TPM and keeps it, TPM-wrapped, under the signed-in
  * user's profile. The private key cannot be exported (export policy none), so every signature,

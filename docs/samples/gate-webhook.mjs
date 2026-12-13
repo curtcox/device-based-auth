@@ -1,4 +1,4 @@
-// A webhook gate (STATUS B7): your own approval service. devicebasedauth.org POSTs it a signed
+// A webhook gate (task B7): your own approval service. devicebasedauth.org POSTs it a signed
 // gate request (typ dba-gate+jwt, signed with the issuer key from the JWKS) whenever a grant that
 // names the gate is used; it answers at once with {"decision": "allow" | "deny"}, or with 202 and
 // later POSTs a JWS signed with its own key (typ dba-gate-answer+jwt) to the request's callback.

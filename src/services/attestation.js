@@ -1,4 +1,4 @@
-// Device key attestation (STATUS B5): evidence from the platform that a device key was generated
+// Device key attestation (task B5): evidence from the platform that a device key was generated
 // inside secure hardware. Android Key Attestation here; Apple App Attest in apple-attestation.js,
 // TPM 2.0 in tpm-attestation.js. A verified attestation becomes
 // `device.attestation` in the credential, set only by the issuer (spec/credential.md §3a).

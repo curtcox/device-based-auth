@@ -1,5 +1,5 @@
 /**
- * Helpers shared by the gate tests (src/gates-*.test.js, STATUS B7). Each test file builds its own
+ * Helpers shared by the gate tests (src/gates-*.test.js, task B7). Each test file builds its own
  * env and fake clock in beforeEach, so the helpers read the env through a getter rather than
  * holding one that the next test would replace.
  */

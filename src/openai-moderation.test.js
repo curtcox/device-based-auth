@@ -5,7 +5,7 @@ import { combineFetchers } from '../test-utils/fakes/oidc-issuer.js';
 import { price } from './utils/pricing.js';
 import { forgetOperatorTokens } from './services/broker-operator.js';
 
-// STATUS B17 VX10, OA8 §11.4: POST /api/v1/openai/moderations runs OpenAI's free moderation in
+// task B17 VX10, OA8 §11.4: POST /api/v1/openai/moderations runs OpenAI's free moderation in
 // devicebasedauth.org's own OpenAI organization for sites screening what their users publish.
 
 let env; let sts; let screened; let verdicts; const realNow = Date.now; let t;

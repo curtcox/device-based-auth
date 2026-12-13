@@ -5,7 +5,7 @@ import { combineFetchers } from '../test-utils/fakes/oidc-issuer.js';
 import { createFakeEntraDirectory } from '../test-utils/fakes/entra-directory.js';
 import { price } from './utils/pricing.js';
 
-// STATUS B17 VX7 G6, B15 MS2 (directory-entra.js): an Azure graph link's Entra group sync reads
+// task B17 VX7 G6, B15 MS2 (directory-entra.js): an Azure graph link's Entra group sync reads
 // named groups daily with an app-only Graph token and writes what changed into the tenant's
 // roster, which group gates and require.entra read; losing a membership offboards.
 

@@ -1,7 +1,7 @@
 import { describe, it, expect, beforeEach, afterEach } from 'vitest';
 import { testEnv, call, newDevice, enroll } from '../test-utils/env.js';
 
-// DPoP nonces (STATUS L12, D15): the account's object keeps the proofs it has seen in memory, which
+// DPoP nonces (task L12, D15): the account's object keeps the proofs it has seen in memory, which
 // starts empty when the object starts (an eviction after idle, a deploy, a move). For the first
 // CLOCK_SKEW seconds it cannot rule out that a proof was used before, so it asks for its own nonce
 // (RFC 9449 §8), which no earlier object could have handed out.

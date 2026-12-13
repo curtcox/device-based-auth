@@ -118,9 +118,9 @@ export async function keys() {
 }
 
 // ---------------------------------------------------------------------------------------------
-// Enrollment tokens (STATUS B2)
+// Enrollment tokens (task B2)
 
-/** Page #tokens: create and revoke enrollment tokens (STATUS B2). */
+/** Page #tokens: create and revoke enrollment tokens (task B2). */
 export async function tokens() {
   const [data, audiences] = await Promise.all([api('/api/v1/enrollment-tokens'), api('/api/v1/audiences', { auth: false })]);
   const created = h('div', { id: 'new-token' });

@@ -67,7 +67,7 @@ export async function oidcAuthorize(request, env, auth) {
   if (body.state !== undefined) redirect.searchParams.set('state', String(body.state));
   if (!body.approve) { redirect.searchParams.set('error', 'access_denied'); redirect.searchParams.set('iss', issuerName(env)); return { redirect: redirect.toString() }; }
   assert(body.response_type === 'code', 'unsupported_response_type', 'response_type must be code');
-  // Confidential OIDC sign-in (STATUS B17 GO11): an owner-registered confidential client with no
+  // Confidential OIDC sign-in (task B17 GO11): an owner-registered confidential client with no
   // MCP resource asking only for OIDC scopes (e.g. Firebase Identity Platform) authenticates with
   // its client_secret at /oauth/token, so PKCE is verified when sent and optional when omitted.
   const askedScopes = String(body.scope || '').split(' ').filter(Boolean);
@@ -78,7 +78,7 @@ export async function oidcAuthorize(request, env, auth) {
   if (app && !confidentialOidc) return mcpAuthorize(env, auth, app, body, redirect);
   const scopes = confidentialOidc ? askedScopes : String(body.scope || 'openid').split(' ').filter(Boolean);
   assert(scopes.includes('openid') && scopes.every(s => SCOPES.includes(s)), 'invalid_scope', `scope must include openid and only ${SCOPES.join(', ')}`);
-  // Sign-in gates (STATUS B7): the account's own, and whatever the site demands, decided in the
+  // Sign-in gates (task B7): the account's own, and whatever the site demands, decided in the
   // same account request that stores the code. While they wait the consent page shows the request
   // and asks again; a refusal returns access_denied.
   const id = randomId('code', 12);
@@ -105,12 +105,12 @@ export async function oidcAuthorize(request, env, auth) {
 
 /**
  * An app asks to use the MCP server as this account. It gets API-key powers, so it needs the same
- * recent sign-in as creating an API key (STATUS S8).
+ * recent sign-in as creating an API key (task S8).
  */
 async function mcpAuthorize(env, auth, app, body, redirect) {
   // A client registered for one resource (Power Platform connectors never send `resource`).
   const resource = body.resource ?? app.resource ?? mcpResource(env);
-  // DBA's own MCP server, a first-party site's (a connector record, STATUS B17 VX6), or the
+  // DBA's own MCP server, a first-party site's (a connector record, task B17 VX6), or the
   // gateway to all of them (VX8): one record whose consent names every site's actions exactly.
   const gateway = resource === gatewayResource(env) ? gatewayActions(body.scope) : null;
   const site = gateway ? FIRST_PARTY.find(s => s.name === gateway[0].site) : resource === mcpResource(env) ? null : connectorSite(resource);

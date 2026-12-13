@@ -254,7 +254,7 @@ export async function authenticateMcpToken(token, env) {
   return { account: p.sub, key_id: p.key_id, scopes, session: false, kind: 'key', oauth: true, rated: true };
 }
 
-// ---- Connector records (STATUS B17 VX6, src/services/connectors.js) -----------------------------
+// ---- Connector records (task B17 VX6, src/services/connectors.js) -----------------------------
 
 /** A stable refresh token (ChatGPT) is kept across refreshes; every other client's rotates. */
 const stableRefresh = clientId => knownClientByCimd(clientId)?.refresh === 'stable';

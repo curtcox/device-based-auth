@@ -176,7 +176,7 @@ export async function reauthenticate() {
 }
 
 /**
- * A Clerk session token for linking a password sign-in to this account (STATUS B9): loads Clerk
+ * A Clerk session token for linking a password sign-in to this account (task B9): loads Clerk
  * if needed, opens its sign-up window when nobody is signed in to it, and waits for the sign-in.
  * The dashboard keeps using this browser's device; the token is only sent to be linked.
  */

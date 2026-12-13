@@ -1,4 +1,4 @@
-// Apple App Attest (STATUS B5), the iOS counterpart of Android Key Attestation in attestation.js.
+// Apple App Attest (task B5), the iOS counterpart of Android Key Attestation in attestation.js.
 //
 // App Attest cannot attest an arbitrary key: Apple attests a key of its own (DCAppAttestService)
 // and says which app on a genuine Apple device holds it. So the iOS app generates its DBA key in

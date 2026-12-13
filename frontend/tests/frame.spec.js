@@ -1,4 +1,4 @@
-// The embeddable frame (spec/frame.md §11, STATUS S16) in a real browser: an embedder page on a
+// The embeddable frame (spec/frame.md §11, task S16) in a real browser: an embedder page on a
 // second loopback origin (http://127.0.0.1:<port>, a different site from the frame at
 // localhost:8787) and a fake audience registered as localhost:<port>.
 import { test, expect } from '@playwright/test';

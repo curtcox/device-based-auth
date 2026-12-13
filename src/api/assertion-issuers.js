@@ -7,7 +7,7 @@ import { cleanAssertionIssuer } from '../auth/id-jag.js';
 const ISSUER_ID = /^asi_[0-9A-Z]{16}$/;
 
 /**
- * Enterprise Managed Auth issuers (STATUS B17 VX6, AN10): GET lists them (identity:read); POST
+ * Enterprise Managed Auth issuers (task B17 VX6, AN10): GET lists them (identity:read); POST
  * { issuer } trusts one (identity:write, recent sign-in, trust_change); DELETE …/:id stops.
  * Each issuer is trusted by at most one account (409 issuer_registered_elsewhere).
  */

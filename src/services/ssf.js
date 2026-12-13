@@ -1,5 +1,5 @@
 /**
- * The shared Shared Signals receiver (STATUS B17 VX7; todo/vendor_integrations.md §4,
+ * The shared Shared Signals receiver (task B17 VX7; todo/vendor_integrations.md §4,
  * todo/google_integration.md §13.3): `POST /api/v1/ssf/<provider>` takes RFC 8417 Security Event
  * Tokens pushed per RFC 8935, from any provider whose descriptor has an `ssf` block (Google's RISC
  * stream now; Entra if it ever transmits). Events about a linked identity go to its account

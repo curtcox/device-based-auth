@@ -6,7 +6,7 @@ import { price } from './utils/pricing.js';
 import { OPERATIONS } from './utils/cost-policy.js';
 import { cleanOpenaiWebhookCreate } from './api/openai-webhooks.js';
 
-// STATUS B17 VX4(b), B14 OA9 §12.1: OpenAI webhook endpoint registration by API through an OpenAI link.
+// task B17 VX4(b), B14 OA9 §12.1: OpenAI webhook endpoint registration by API through an OpenAI link.
 
 let env; let sts; let openaiCalls; let subethaCalls; let endpoints; let subethaOk;
 

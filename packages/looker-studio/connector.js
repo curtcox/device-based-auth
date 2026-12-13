@@ -2,7 +2,7 @@
 
 /**
  * Looker Studio / Data Studio Community Connector for devicebasedauth.org, cronly.org and
- * subetha.us (STATUS B17 VX8, B16 GO9; todo/google_integration.md §12.2).
+ * subetha.us (task B17 VX8, B16 GO9; todo/google_integration.md §12.2).
  *
  * Authenticates via OAuth2 using a confidential client registered on the DBA dashboard
  * (preset: `looker-studio`, redirect `https://script.google.com/macros/d/<scriptId>/usercallback`).

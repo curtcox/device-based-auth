@@ -1,5 +1,5 @@
 /**
- * Workload credentials from the CLI (STATUS B17 VX5): `dba workload token` gets the environment's
+ * Workload credentials from the CLI (task B17 VX5): `dba workload token` gets the environment's
  * own OIDC token (GitHub Actions, a Google Cloud metadata server, or one handed in), makes a fresh
  * key, and exchanges both at POST /api/v1/workload/token under a trust policy. Pure parts only;
  * commands/workload.js does the files.

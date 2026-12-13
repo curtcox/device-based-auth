@@ -3,7 +3,7 @@ import { testEnv, call, newDevice, runAlarms, worker, ORIGIN } from '../test-uti
 import { createVerifier, createProof, decodeJws, verifyAddressList, ADDRESS_LIST_TYP } from '../packages/verify/src/index.js';
 import { price } from './utils/pricing.js';
 
-// STATUS B10 N3 (todo/network_constraints.md §4): named address lists, their publishing on R2,
+// task B10 N3 (todo/network_constraints.md §4): named address lists, their publishing on R2,
 // issuance and online decisions that use them, and an offline verifier following a change.
 
 const DAY = 86400000;

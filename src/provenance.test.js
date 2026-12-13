@@ -6,7 +6,7 @@ import { verifyProvenance } from '../packages/verify/src/provenance.js';
 import { OPERATIONS } from './utils/cost-policy.js';
 import { price } from './utils/pricing.js';
 
-// POST /api/v1/provenance (STATUS B17 VX12, spec/provenance.md): a statement signed for the
+// POST /api/v1/provenance (task B17 VX12, spec/provenance.md): a statement signed for the
 // publisher's own content, always asserted_by publisher, verified with DBA's JWKS.
 
 const SHA = 'b5bb9d8014a0f9b1d61e21e796d78dccdf1352f23cd32812f4850b878ae4944c';

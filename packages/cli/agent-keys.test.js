@@ -1,7 +1,7 @@
 import { describe, it, expect } from 'vitest';
 import { agentKeyBody, agentKeyId, capOption, daysOption, formatAgentKeys, reverifyDevice, withRecentSignIn, ApiError } from './lib.js';
 
-// `dba agent-key` (STATUS B17 VX9): option checks, the list it prints, and re-verification.
+// `dba agent-key` (task B17 VX9): option checks, the list it prints, and re-verification.
 
 describe('agent-key options', () => {
   it('builds the create body from repeated or comma-separated actions', () => {

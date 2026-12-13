@@ -1,5 +1,5 @@
 /**
- * Known AI and integration clients (STATUS B17 VX6, todo/vendor_integrations.md §4): data only.
+ * Known AI and integration clients (task B17 VX6, todo/vendor_integrations.md §4): data only.
  * A known client is shown on the consent page by name with what it is, and its redirect patterns
  * are pinned: a CIMD document at a known URL that lists another redirect is refused. Any other
  * client still works through CIMD or DCR, shown as unverified.

@@ -1,4 +1,4 @@
-// The four builds of the devicebasedauth plugin (STATUS B17 VX8; todo/anthropic_integration.md
+// The four builds of the devicebasedauth plugin (task B17 VX8; todo/anthropic_integration.md
 // §7.1, todo/openai_integration.md §7.2, todo/microsoft_integration.md §10.1,
 // todo/google_integration.md §11.1) from one source in packages/plugin/: plugin.json and
 // skills/<name>/SKILL.md. All hook-free. scripts/build-plugins.mjs writes them to
@@ -130,7 +130,7 @@ export function buildPlugins({ plugin, skills: files }) {
 
 /** Zero-dependency launcher bundled inside the .mcpb archive; invokes `dba mcp` without a shell. */
 function mcpbLauncher() {
-  return `// Desktop Extension (.mcpb) launcher for \`dba mcp\` (STATUS B17 VX9, AN4 §7.2).
+  return `// Desktop Extension (.mcpb) launcher for \`dba mcp\` (task B17 VX9, AN4 §7.2).
 import { spawn } from 'node:child_process';
 
 const site = (process.env.DBA_MCP_SITE || 'dba').trim() || 'dba';

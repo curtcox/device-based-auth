@@ -8,7 +8,7 @@ import {
   buildHashbinEmbedConfig, loadCronlyStatusBoard, loadSubethaLiveTopic
 } from './core.js';
 
-// STATUS B15 MS9 §14: SharePoint Framework (SPFx) web parts tests.
+// task B15 MS9 §14: SharePoint Framework (SPFx) web parts tests.
 
 const DIR = dirname(fileURLToPath(import.meta.url));
 

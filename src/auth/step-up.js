@@ -1,5 +1,5 @@
 /**
- * Step-up authorization for MCP clients (STATUS B17 VX6; MCP authorization, "scope challenge
+ * Step-up authorization for MCP clients (task B17 VX6; MCP authorization, "scope challenge
  * handling"; RFC 6750 §3.1): when an OAuth client's token lacks a scope a tool needs, answer 403
  * with `WWW-Authenticate: Bearer error="insufficient_scope", scope="…"` naming everything the
  * client already has plus what it needs, so it can send the owner back to the consent screen

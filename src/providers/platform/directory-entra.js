@@ -1,5 +1,5 @@
 /**
- * Entra membership adapter (STATUS B17 VX7 G6, B15 MS2; todo/group_gate.md §3,
+ * Entra membership adapter (task B17 VX7 G6, B15 MS2; todo/group_gate.md §3,
  * todo/microsoft_integration.md) for directory-sync.js: an Azure link of kind `graph` (the
  * tenant's own app registration, trusting DBA's issuer by a federated credential) whose app holds
  * the `GroupMember.Read.All` application permission with admin consent. The link's owner names up

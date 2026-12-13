@@ -1,5 +1,5 @@
 /**
- * Pure WebCrypto + DBA/sibling API helpers for the Chrome extension (STATUS B16 GO11 §15.3).
+ * Pure WebCrypto + DBA/sibling API helpers for the Chrome extension (task B16 GO11 §15.3).
  *
  * The extension's P-256 device keypair is generated with `extractable: false` and stored in
  * IndexedDB in the extension's own origin. The private key never leaves the extension; approvals

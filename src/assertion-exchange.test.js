@@ -7,7 +7,7 @@ import { clearCimdCache } from './auth/cimd.js';
 import { price } from './utils/pricing.js';
 import { OPERATIONS } from './utils/cost-policy.js';
 
-// STATUS B17 VX6: inbound assertions (src/auth/assertions.js). An Entra SSO access token or a
+// task B17 VX6: inbound assertions (src/auth/assertions.js). An Entra SSO access token or a
 // Google add-on ID token for a linked identity, from a client its account already connected,
 // becomes a 15-minute connector token; nothing is ever created from one.
 

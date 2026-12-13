@@ -1,5 +1,5 @@
 /**
- * HTTP route dispatcher for VX3 operator-app data platforms (STATUS B17 VX3, B12 GH1).
+ * HTTP route dispatcher for VX3 operator-app data platforms (task B17 VX3, B12 GH1).
  *
  * Each registered vendor adapter (`github`, and later `microsoft` MS1 and `google` GO1) shares the
  * same vendor-neutral core (`src/providers/platform/core.js`) and Durable Object (`ProviderDO`).

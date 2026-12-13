@@ -1,5 +1,5 @@
 /**
- * OpenAI links (STATUS B14 OA6, todo/openai_integration.md §10): workload identity federation at
+ * OpenAI links (task B14 OA6, todo/openai_integration.md §10): workload identity federation at
  * auth.openai.com with an identity provider and service account the user sets up in the dashboard.
  * Custom issuers need OpenAI support (D29), so this adapter is behind the `openai_wif` flag.
  */

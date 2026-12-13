@@ -1,5 +1,5 @@
 /**
- * Core logic for the Microsoft 365 Office Add-in (STATUS B15 MS9 §14).
+ * Core logic for the Microsoft 365 Office Add-in (task B15 MS9 §14).
  *
  * Hosted at `https://office.devicebasedauth.org`. Device private keys stay non-extractable inside
  * the add-in's own origin; enrollments, approvals and gates open `https://devicebasedauth.org`

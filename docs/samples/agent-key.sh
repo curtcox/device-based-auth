@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # A hosted agent (Codex cloud, a Managed Agents environment variable, any sandbox that can only
 # send a header) reaches hashbin, cronly and subetha through the gateway with an agent key: a
-# dbag_ key limited to chosen actions, 30 days and a monthly spending cap (STATUS B17 VX9).
+# dbag_ key limited to chosen actions, 30 days and a monthly spending cap (task B17 VX9).
 #
 #   DBA_ORIGIN=http://localhost:8787 bash docs/samples/agent-key.sh
 #

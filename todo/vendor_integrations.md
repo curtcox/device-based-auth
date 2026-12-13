@@ -1,7 +1,7 @@
 # Vendor integrations: shared foundations and combined order (plan)
 
 Status: **built through wave 3 in code, mostly behind flags; waiting on vendor registrations and
-live checks** (STATUS B17; decision D36, prices D37). What is built and what is left, per item:
+live checks** (task B17; decision D36, prices D37). What is built and what is left, per item:
 §9. Written to be picked up cold. It combines the five vendor plans into one programme:
 [github_integration.md](github_integration.md) (B12, GH1–GH9),
 [anthropic_integration.md](anthropic_integration.md) (B13, AN1–AN12),
@@ -437,7 +437,7 @@ through subetha into Teams Workflows and Google Chat; every known-client profile
 four sites with one consent and through the gateway, refreshes and is refused on replay; a Google
 link and an Azure link each return a verified token and refuse the probe subject.
 
-Record progress in §9 and STATUS B17 for VX items, and in B12–B16 for vendor phases; a commit that
+Record progress in §9 and task B17 for VX items, and in B12–B16 for vendor phases; a commit that
 finishes a VX item that delivers a vendor phase updates both rows.
 
 ## 6. Prices by operation family (D37)
@@ -526,4 +526,4 @@ answer 503); add `ProviderDO` and `RosterDO` to `COST_SAFETY_DO_NAMESPACES`; has
 | VX14 | Fakes (OIDC issuer, STS, OAuth, MCP client, GitHub, Graph, Google); vectors per abstraction; joined-stack proof in CI; live-check runbook. | — |
 | VX15 | D37 settled (§6). | Registrations D23/D26/D29/D32/D35; L11 Terms/Privacy pass. |
 
-Vendor-only surfaces (§3) are tracked in their vendor plans and STATUS rows B12–B16.
+Vendor-only surfaces (§3) are tracked in their vendor plans and tasks B12–B16.

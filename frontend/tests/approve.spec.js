@@ -77,7 +77,7 @@ test('the approval page warns about a grant that pinpoints a place and offers a 
   expect(credentials.items[0].grants[0].where.areas).toEqual([{ lat: 38.63, lon: -90.2, radius_m: 1000 }]);
 });
 
-test('the owner can require periodic confirmation by one of their gates when approving (STATUS B7 G9)', async ({ page, request }) => {
+test('the owner can require periodic confirmation by one of their gates when approving (task B7 G9)', async ({ page, request }) => {
   const owner = uniqueName('confirmer');
   await fund(request, owner);
   const phone = await enrollViaApi(request, owner, { aud: ['devicebasedauth.org'], grants: [{ actions: ['dba:approvals:answer'] }], name: 'Phone' });

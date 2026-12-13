@@ -1,5 +1,5 @@
 /**
- * MCP Tasks for long gateway calls on POST /mcp/all (STATUS B17 VX8; MCP 2025-11-25 Tasks):
+ * MCP Tasks for long gateway calls on POST /mcp/all (task B17 VX8; MCP 2025-11-25 Tasks):
  * clients may augment a gateway `tools/call` with `params.task` to receive a task handle
  * immediately while the upstream site call runs asynchronously (up to 240 s), then poll with
  * `tasks/get`, fetch the outcome with `tasks/result`, enumerate with `tasks/list`, or abort with

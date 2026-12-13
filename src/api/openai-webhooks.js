@@ -1,5 +1,5 @@
 /**
- * OpenAI webhook endpoint registration by API through an OpenAI link (STATUS B17 VX4(b), B14 OA9
+ * OpenAI webhook endpoint registration by API through an OpenAI link (task B17 VX4(b), B14 OA9
  * §12.1): lists, registers (`POST /v1/webhook_endpoints`) and deletes OpenAI project webhook
  * endpoints without storing an OpenAI API key. When `subetha` is supplied on create, DBA forwards
  * the returned Standard Webhooks signing secret (`whsec_…`) straight to SubEtha write-only and
@@ -78,7 +78,7 @@ async function vendorCall(env, url, init) {
 }
 
 /**
- * GET|POST /api/v1/openai/webhooks and DELETE /api/v1/openai/webhooks/:id (STATUS B17 VX4(b),
+ * GET|POST /api/v1/openai/webhooks and DELETE /api/v1/openai/webhooks/:id (task B17 VX4(b),
  * B14 OA9 §12.1): manage OpenAI project webhook endpoints through a live OpenAI link.
  */
 export async function openaiWebhooks(route, request, env, auth) {

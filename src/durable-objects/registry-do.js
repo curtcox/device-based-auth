@@ -4,7 +4,7 @@ import { FIRST_PARTY, LEDGER_AUDIENCE, PROVIDER_AUDIENCES } from '../services/fi
 export const AUDIENCE_NAME = /^(?=.{1,253}$)(?:[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\.)+[a-z]{2,63}$|^localhost(?::\d{1,5})?$|^[a-z0-9-]+\.localhost(?::\d{1,5})?$/;
 export const NAMESPACE = /^[a-z0-9-]{1,32}$/;
 // Bump when FIRST_PARTY or PROVIDER_AUDIENCES gains an audience or action (v3: dba:networks:read/write; v4:
-// subetha:notify, STATUS S16; v5: joined accounts, STATUS B11; v6: dba:links:* and dba:workload:*, B17;
+// subetha:notify, task S16; v5: joined accounts, task B11; v6: dba:links:* and dba:workload:*, B17;
 // v7: dba:identity:read/write, B17 VX7; v12: VX3 provider audiences github.com, graph.microsoft.com, googleapis.com; v13: github:gists:read; v14: google:photos:read; v15: google:chat:read, google:meet:read; v16: ms:copilot:connections, ms:copilot:items; v17: hashbin:circle:manage, hashbin:circle:read/check, B19; v18: subetha:topics:setup; v19: tally, the ledger; v20: tally joined-view summary and service read).
 const SEED_VERSION = 'seeded:v20';
 /** Digest of every first-party and provider audience action seeded at SEED_VERSION; a test fails when catalogs change without a bump. */
@@ -99,7 +99,7 @@ export class RegistryDO {
             if ((await tx.get(`email:${args.hash}`)) === args.account) await tx.delete(`email:${args.hash}`);
             return { ok: true };
           }
-          // Workload trust policy ids to the account that owns them (STATUS B17 VX5), so the public
+          // Workload trust policy ids to the account that owns them (task B17 VX5), so the public
           // exchange finds a policy from its id alone.
           case 'trust-policy-index': {
             assert(!(await tx.get(`wtp:${args.id}`)), 'policy_exists', 'Trust policy id already in use', 409);
@@ -115,7 +115,7 @@ export class RegistryDO {
             if ((await tx.get(`wtp:${args.id}`)) === args.account) await tx.delete(`wtp:${args.id}`);
             return { ok: true };
           }
-          // Linked vendor identities to their one account (STATUS B17 VX7).
+          // Linked vendor identities to their one account (task B17 VX7).
           case 'identity-claim': {
             const holder = await tx.get(`idn:${args.key}`);
             assert(!holder || holder === args.account, 'identity_linked_elsewhere', 'This vendor account is linked to another devicebasedauth.org account; unlink it there first', 409);
@@ -123,7 +123,7 @@ export class RegistryDO {
             return { created: !holder };
           }
           case 'identity-account': return { account: (await tx.get(`idn:${args.key}`)) ?? null };
-          // EMA assertion issuers to their one account (STATUS B17 VX6, AN10).
+          // EMA assertion issuers to their one account (task B17 VX6, AN10).
           case 'assertion-issuer-claim': {
             const holder = await tx.get(`asi:${args.issuer}`);
             assert(!holder || holder === args.account, 'issuer_registered_elsewhere', 'Another devicebasedauth.org account already trusts this issuer', 409);

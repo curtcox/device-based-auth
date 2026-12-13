@@ -1,10 +1,10 @@
 /**
  * Model-broker Vector Stores & Files API routes on the shared VX10 core:
- * - OpenAI Vector Stores (STATUS B14 OA8 §11.4, through an OpenAI `vector_stores` or Azure Foundry link):
+ * - OpenAI Vector Stores (task B14 OA8 §11.4, through an OpenAI `vector_stores` or Azure Foundry link):
  *   GET/POST /api/v1/openai/vector_stores, GET/DELETE /api/v1/openai/vector_stores/:id,
  *   GET/POST /api/v1/openai/vector_stores/:id/files, DELETE /api/v1/openai/vector_stores/:id/files/:file_id
  *   Always discloses non-ZDR eligibility (`DBA-ZDR-Eligible: false`) and requires `acknowledge_non_zdr: true` on writes.
- * - Anthropic Files API (STATUS B13 AN11 §12.3, through an Anthropic `files` link):
+ * - Anthropic Files API (task B13 AN11 §12.3, through an Anthropic `files` link):
  *   GET /api/v1/claude/files, GET/DELETE /api/v1/claude/files/:id, GET /api/v1/claude/files/:id/content
  *   Streams generated documents (≤ 10 MiB) with `DBA-Content-SHA256` for publishing to HashBin with `claude.file` provenance.
  */

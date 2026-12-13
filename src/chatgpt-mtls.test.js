@@ -6,7 +6,7 @@ import { clearCimdCache } from './auth/cimd.js';
 import { createVerifier, inspectCredential, clientCertFromRequest, clientCertMatchesCa } from '../packages/verify/src/index.js';
 import { connectorToken } from './services/connectors.js';
 
-// STATUS B17 VX6/VX7/OA1/OA10: client-certificate CA binding (`cnf.ca`, behind `chatgpt_mtls`)
+// task B17 VX6/VX7/OA1/OA10: client-certificate CA binding (`cnf.ca`, behind `chatgpt_mtls`)
 // on ChatGPT connector and gateway tokens, and offline `require.chatgpt_workspace` enforcement.
 
 const OPENAI_CA = 'a1b2c3d4e5f6a1b2c3d4e5f6a1b2c3d4e5f6a1b2';

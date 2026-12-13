@@ -1,5 +1,5 @@
 /**
- * Microsoft Graph operator-app adapter for VX3 (STATUS B15 MS1, B17 VX3;
+ * Microsoft Graph operator-app adapter for VX3 (task B15 MS1, B17 VX3;
  * todo/microsoft_integration.md §6–§7). Gated behind `microsoft_operator_app`.
  *
  * - Multi-tenant Entra v2.0 OAuth code exchange + scope-narrowed refresh-token exchange

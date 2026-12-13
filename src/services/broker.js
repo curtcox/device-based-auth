@@ -1,5 +1,5 @@
 /**
- * The model broker core (STATUS B17 VX10, todo/vendor_integrations.md §4 VX10,
+ * The model broker core (task B17 VX10, todo/vendor_integrations.md §4 VX10,
  * todo/anthropic_integration.md §11.2): sites and devices call a model family through DBA, which
  * checks the grant, picks the payer, charges its fee and forwards the request; no prompt or output
  * is logged or stored.
@@ -14,7 +14,7 @@
 import { assert } from '../utils/errors.js';
 import { extractRequestedTools } from './broker-tools.js';
 
-/** Payers a call may name (STATUS B17 VX10, B13 AN7). */
+/** Payers a call may name (task B17 VX10, B13 AN7). */
 export const PAYERS = ['linked', 'link', 'balance'];
 /** Grant action for every broker call: `dba:models:invoke`, its resource `<family>/<model>`. */
 export const BROKER_SCOPE = 'models:invoke';

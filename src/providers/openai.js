@@ -1,4 +1,4 @@
-/** OpenAI, ChatGPT and Codex (STATUS B14, todo/openai_integration.md). Data only. */
+/** OpenAI, ChatGPT and Codex (task B14, todo/openai_integration.md). Data only. */
 export default {
   id: 'openai', name: 'OpenAI',
   instance: { key: 'region', default: 'global', values: ['global'] },

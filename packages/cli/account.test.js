@@ -5,7 +5,7 @@ import { createClient } from './client.js';
 import { newDeviceKey } from './device-key.js';
 import { depositCents, recoveryVia, startSignup, startRecovery, pollTicket } from './account.js';
 
-// `dba signup` and `dba recover` (STATUS B9): their network part against the real Worker in
+// `dba signup` and `dba recover` (task B9): their network part against the real Worker in
 // memory, through the CLI's own HTTP client. A local server without Stripe pays through the
 // development route, as the command does.
 

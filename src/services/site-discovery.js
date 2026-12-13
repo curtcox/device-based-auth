@@ -5,7 +5,7 @@ import { issuerName } from './issuer.js';
 export const ACTIONS_REPO = 'curtcox/dba-actions';
 
 /**
- * How DBA meets GitHub (STATUS B12 GH9, todo/github_integration.md §13): the App to install (null
+ * How DBA meets GitHub (task B12 GH9, todo/github_integration.md §13): the App to install (null
  * until the operator registers it, D23), the `audience` a workflow requests for its Actions OIDC
  * token (DBA's issuer) and the Actions repository.
  */
@@ -39,7 +39,7 @@ export function siteDiscovery(site, env) {
     summary_url: site.summary_url,
     link_url: site.namespace === 'hashbin' ? `${origin}/account#dba` : site.namespace === 'cronly' ? `${origin}/app.html#account` : dba ? `${origin}/app.html#sites` : site.namespace === 'subetha' ? `${origin}/console/#tab=devices` : `${origin}/app.html#devices`,
     // subetha answers link checks (GET /v1/dba/link-status) and signs people up from DBA: the
-    // connector consent page uses both before an AI client is approved (STATUS B17 VX6).
+    // connector consent page uses both before an AI client is approved (task B17 VX6).
     link_status_url: site.namespace === 'subetha' ? `${origin}/v1/dba/link-status` : null,
     signin_url: site.namespace === 'subetha' ? `${origin}/console/#signin=dba` : null,
     deposit_url: site.namespace === 'hashbin' ? `${origin}/deposit.html` : site.namespace === 'cronly' ? `${origin}/app.html#account` : site.namespace === 'subetha' ? `${origin}/console/#tab=billing` : `${origin}/app.html#billing`,

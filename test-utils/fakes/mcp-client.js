@@ -1,5 +1,5 @@
 /**
- * A fake MCP client (STATUS B17 VX14, todo/vendor_integrations.md §4) driven by a known-client
+ * A fake MCP client (task B17 VX14, todo/vendor_integrations.md §4) driven by a known-client
  * profile from src/auth/known-clients.js: it discovers DBA's authorization server, registers the
  * way that client does (a Client ID Metadata Document, or dynamic registration for loopback CLIs),
  * runs code + PKCE with a `resource` per site, checks RFC 9207 `iss`, and refreshes as the profile

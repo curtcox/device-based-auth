@@ -5,7 +5,7 @@ export const SIGNALS_KEPT = 32;
 const identityKey = id => `idn:${id}`;
 
 /**
- * Security signals about a linked identity (STATUS B17 VX7, the shared SSF receiver,
+ * Security signals about a linked identity (task B17 VX7, the shared SSF receiver,
  * src/services/ssf.js): a vendor saying its user's sessions were revoked, their credentials must
  * change, or the account was disabled. Mixed into AccountDO.
  *

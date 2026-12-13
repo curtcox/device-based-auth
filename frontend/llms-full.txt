@@ -481,7 +481,7 @@ before consent issuance and each summary refresh, before sending any bearer toke
 
 Status: in production. Implemented by `packages/verify` (JavaScript, the reference), with ports in
 `packages/verify-python` and `packages/verify-go`; the choice of JWS awaits the owner's approval
-(STATUS D2). Conformance vectors: [`vectors/credentials.json`](https://github.com/curtcox/device-based-auth/blob/main/spec/vectors/credentials.json) (signatures),
+(task D2). Conformance vectors: [`vectors/credentials.json`](https://github.com/curtcox/device-based-auth/blob/main/spec/vectors/credentials.json) (signatures),
 [`vectors/evaluation.json`](https://github.com/curtcox/device-based-auth/blob/main/spec/vectors/evaluation.json) (grant evaluation; see
 [evaluation.md](https://github.com/curtcox/device-based-auth/blob/main/spec/evaluation.md)).
 
@@ -836,7 +836,7 @@ grants preserve their authorization behavior. Services MUST still enforce the to
 
 ## 6c. Workload credentials
 
-A workload credential (STATUS B17 VX5) is an ordinary device credential issued to a key a workload
+A workload credential (task B17 VX5) is an ordinary device credential issued to a key a workload
 generated for itself (a GitHub Actions runner, a Google service account's job) in exchange for the
 workload's own OIDC token, under a **trust policy** the account owner created
 (`POST /api/v1/workload/trust-policies`, then `POST /api/v1/workload/token`). It differs only in:
@@ -885,7 +885,7 @@ result until its expiry; Google may return the same ID token on repeated calls. 
 
 ## 6d. Connector tokens
 
-A connector record (STATUS B17 VX6) is what an owner creates by connecting an MCP client (Claude,
+A connector record (task B17 VX6) is what an owner creates by connecting an MCP client (Claude,
 ChatGPT, Claude Code, …) to a first-party site's MCP server with DBA as the authorization server.
 There is one record per client: a service credential (`kind: "service"`, `purpose: "connector"`)
 with a status-list bit, a synthetic `dev_…` subject, no device key, and one grant per site the

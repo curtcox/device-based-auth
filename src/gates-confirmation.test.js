@@ -4,7 +4,7 @@ import { inspectCredential, createProof, decodeJws } from '../packages/verify/sr
 import { price } from './utils/pricing.js';
 import { gateHelpers } from '../test-utils/gates.js';
 
-// STATUS B7 (done/additional_gates.md): periodic confirmation (G7), where a credential's grants
+// task B7 (done/additional_gates.md): periodic confirmation (G7), where a credential's grants
 // hold only while its gates have confirmed it recently.
 
 let env; const realNow = Date.now; let t;

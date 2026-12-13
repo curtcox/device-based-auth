@@ -8,7 +8,7 @@ import { OPERATIONS } from './utils/cost-policy.js';
 import { chooseLink, cleanBrokerRequest } from './services/broker.js';
 import { requireModelGrant } from './api/broker.js';
 
-// STATUS B17 VX10: the model broker's core with the link payer, against the fake STS (VX14) and a
+// task B17 VX10: the model broker's core with the link payer, against the fake STS (VX14) and a
 // fake Anthropic Messages endpoint.
 
 let env; let sts; let vendorCalls; let vendorAnswer;

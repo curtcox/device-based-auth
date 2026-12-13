@@ -1,5 +1,5 @@
 /**
- * HTTP routes for Anthropic Linked billing (STATUS B17 VX10, B13 AN7):
+ * HTTP routes for Anthropic Linked billing (task B17 VX10, B13 AN7):
  * - GET /api/v1/claude/linked-billing
  * - POST /api/v1/claude/linked-billing/start
  * - POST /api/v1/claude/linked-billing/finish

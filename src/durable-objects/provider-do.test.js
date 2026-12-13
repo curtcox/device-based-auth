@@ -3,7 +3,7 @@ import { testEnv, runAlarms } from '../../test-utils/env.js';
 import { rpc } from '../utils/rpc.js';
 import { providerDoName, MAX_ETAG_ENTRIES } from './provider-do.js';
 
-describe('ProviderDO (STATUS B17 VX3)', () => {
+describe('ProviderDO (task B17 VX3)', () => {
   let env;
   const doId = providerDoName('github', 'github.com', '1001');
 

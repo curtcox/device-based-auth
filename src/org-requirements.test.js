@@ -2,7 +2,7 @@ import { describe, it, expect, beforeEach } from 'vitest';
 import { testEnv, call, newDevice, enroll } from '../test-utils/env.js';
 import { createProof, decodeJws } from '../packages/verify/src/index.js';
 
-// STATUS B17 VX7: organisation requirements in grants. Until the membership cache and the vendor
+// task B17 VX7: organisation requirements in grants. Until the membership cache and the vendor
 // identity adapters exist, DBA knows no memberships: such grants are accepted but never allow,
 // online or offline, and no confirmation claims to have checked them.
 

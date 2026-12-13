@@ -6,7 +6,7 @@ import { verifySiteEvent } from '../packages/verify/src/index.js';
 import { price } from './utils/pricing.js';
 import { OPERATIONS } from './utils/cost-policy.js';
 
-// VX4(a) watch routes, the alarm's part (STATUS B17 VX4, B15 MS4, B16 GO4; watch-sync.js): the
+// VX4(a) watch routes, the alarm's part (task B17 VX4, B15 MS4, B16 GO4; watch-sync.js): the
 // changed item fetched with the owner's token, and catch-up from a Graph delta link or a Calendar
 // sync token after notifications, `missed`, a recreated subscription or an expired cursor.
 

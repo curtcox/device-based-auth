@@ -1,5 +1,5 @@
 /**
- * Google links (STATUS B16 GO2, todo/google_integration.md §7): the user's Google Cloud project
+ * Google links (task B16 GO2, todo/google_integration.md §7): the user's Google Cloud project
  * trusts DBA's workload issuer through a Workload Identity Federation pool provider whose attribute
  * condition is `assertion.sub == "<subject>"`. DBA exchanges at sts.googleapis.com, and, when the
  * link names a service account, impersonates it through IAM Credentials. Conditions are CEL the

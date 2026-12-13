@@ -1,4 +1,4 @@
-// Writes spec/vectors/web-bot-auth.json (STATUS B17 VX13/VX14) from the JavaScript reference.
+// Writes spec/vectors/web-bot-auth.json (task B17 VX13/VX14) from the JavaScript reference.
 // Keys are TEST-ONLY and kept from the existing file, so re-running changes nothing unless the
 // cases change. Run: node scripts/generate-web-bot-auth-vectors.mjs
 import { existsSync, readFileSync, writeFileSync } from 'node:fs';
@@ -58,7 +58,7 @@ for (const c of cases) {
   verify.push({ ...c, expected: result.ok ? { ok: true, agent: result.agent, keyid: result.keyid, label: result.label, nonce: result.nonce } : { ok: false, reason: result.reason } });
 }
 const out = {
-  description: 'Web Bot Auth (RFC 9421, the IETF web-bot-auth profile) verification vectors (STATUS B17, VX13/VX14). Keys are TEST-ONLY. Each case verifies `request` with `directories` at `now` against the known agents https://chatgpt.com and https://agent.bot.goog; https://stranger.example has a directory but is not a known agent.',
+  description: 'Web Bot Auth (RFC 9421, the IETF web-bot-auth profile) verification vectors (task B17, VX13/VX14). Keys are TEST-ONLY. Each case verifies `request` with `directories` at `now` against the known agents https://chatgpt.com and https://agent.bot.goog; https://stranger.example has a directory but is not a known agent.',
   max_validity_s: WEB_BOT_AUTH_MAX_VALIDITY_S,
   skew_s: WEB_BOT_AUTH_SKEW_S,
   keyids: { chatgpt: await ed25519Thumbprint(keys.chatgpt), google: await ed25519Thumbprint(keys.google) },

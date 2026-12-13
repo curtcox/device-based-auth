@@ -7,7 +7,7 @@ import { DEFAULT_DOCTYPE, DEFAULT_NAMESPACE, verifyDigitalCredential } from './s
 import { testEnv, call } from '../test-utils/env.js';
 import { gateHelpers } from '../test-utils/gates.js';
 
-// STATUS B7 / B16 GO11 §15.2: Digital credentials as a gate (ISO 18013-5 mdoc / OpenID4VP).
+// task B7 / B16 GO11 §15.2: Digital credentials as a gate (ISO 18013-5 mdoc / OpenID4VP).
 
 const SIG_ALG = seq(oid('1.2.840.10045.4.3.2')); // ecdsa-with-SHA256
 const toBase64 = bytes => btoa(String.fromCharCode(...bytes));

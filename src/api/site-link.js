@@ -20,7 +20,7 @@ export async function linkCheckToken(env, account, audience, now = Date.now()) {
 
 /**
  * GET /api/v1/oauth/site-link?resource=… (dashboard session): is the signed-in account linked at
- * the first-party site an AI client is being approved for (STATUS B17 VX6)? The consent page asks
+ * the first-party site an AI client is being approved for (task B17 VX6)? The consent page asks
  * so it can offer to create or link an account there before the client is refused with
  * account_not_linked. `linked` is true or false when the site answered, and null when it can't
  * say (no link_status_url, no link-check opt-in, unreachable, slow, or a malformed answer): the

@@ -1,4 +1,4 @@
-// The wave-0 proof on the real four-site stack (STATUS B17, todo/vendor_integrations.md §5):
+// The wave-0 proof on the real four-site stack (task B17, todo/vendor_integrations.md §5):
 //   1. A GitHub Actions job with no stored secret gets a workload credential (VX5), publishes to
 //      Hashbin, schedules a Cronly check and notifies through Subetha into a Teams Workflows URL
 //      and a Google Chat webhook (VX11 `webhook` mode). It also gets a provenance statement for

@@ -6,7 +6,7 @@ import { verifySiteEvent } from '../packages/verify/src/index.js';
 import { clearIssuerKeys } from './services/oidc-keys.js';
 import { price } from './utils/pricing.js';
 
-// VX4(a) Pub/Sub sources (STATUS B16 GO4, B17 VX4; watch-google-forms.js, pubsub-push.js): a
+// VX4(a) Pub/Sub sources (task B16 GO4, B17 VX4; watch-google-forms.js, pubsub-push.js): a
 // Forms response watch publishing to the operator topic, pushed back with a Google-signed token.
 
 const SEALING_KEY = JSON.stringify([{ kid: 'p1', key: btoa('0123456789abcdef0123456789abcdef') }]);

@@ -1,5 +1,5 @@
 /**
- * SharePoint Framework (SPFx) web parts core (STATUS B15 MS9 §14):
+ * SharePoint Framework (SPFx) web parts core (task B15 MS9 §14):
  * - HashBin page embed
  * - Cronly status board
  * - SubEtha live topic

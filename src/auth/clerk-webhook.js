@@ -6,7 +6,7 @@ import { rpc } from '../utils/rpc.js';
  * Clerk verifies Svix signatures and timestamps. user.created/user.updated create the account (or
  * update the one the user is linked to, `public_metadata.dba_account`, which must name the user
  * back: account/clerk-link.js) and carry the address Clerk verified. user.deleted never closes an
- * account: it forgets the link and the address that came from Clerk (STATUS B9).
+ * account: it forgets the link and the address that came from Clerk (task B9).
  */
 export async function clerkWebhook(request, env) {
   let event; const payload = await readText(request);
@@ -15,7 +15,7 @@ export async function clerkWebhook(request, env) {
   catch { assert(false, 'invalid_signature', 'Invalid webhook signature', 400); }
   const user = event.data?.id;
   if (event.type === 'user.created' || event.type === 'user.updated') {
-    // The primary address Clerk verified is where security emails go (STATUS S8); none clears it.
+    // The primary address Clerk verified is where security emails go (task S8); none clears it.
     const primary = (event.data.email_addresses || []).find(e => e.id === event.data.primary_email_address_id);
     const verified = primary?.verification?.status === 'verified' ? primary.email_address : null;
     const linked = event.data.public_metadata?.dba_account;

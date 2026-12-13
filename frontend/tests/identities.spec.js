@@ -3,7 +3,7 @@ import { separateVisitors, signIn, asLocal, uniqueName } from './helpers.js';
 
 separateVisitors();
 
-// STATUS B17 VX7 (GH2, MS3, GO3): the Account page lists linked vendor accounts, unlinks them, and
+// task B17 VX7 (GH2, MS3, GO3): the Account page lists linked vendor accounts, unlinks them, and
 // starts a vendor sign-in from a Link button; on the way back it finishes only a sign-in this
 // browser started. Local mode has no operator apps, so the vendor round trip itself is not run.
 

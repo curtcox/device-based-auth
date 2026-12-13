@@ -4,7 +4,7 @@ import { localFunds, leaseShort } from '../tally.js';
 import { requireCredentialBudget } from './links.js';
 
 /**
- * Operator-paid model calls (STATUS B17 VX10 payer `balance`; src/services/broker-operator.js):
+ * Operator-paid model calls (task B17 VX10 payer `balance`; src/services/broker-operator.js):
  * broker_fee is charged and the most the call can cost is reserved on the account's tally lease
  * before the vendor is called; the vendor's reported usage is committed after it and the rest
  * released. A hold nobody

@@ -1,6 +1,6 @@
 # Joined accounts and composite solutions — plan
 
-Status: **in progress** (STATUS B11; decisions D19, D20). J1–J3 and J5–J9 are built; what is
+Status: **in progress** (task B11; decisions D19, D20). J1–J3 and J5–J9 are built; what is
 left is J7's production configuration (§16) and J4 transfers, which wait for D19. The plan spans
 four repos checked out side by side: this one (devicebasedauth.org, "DBA"), `hashbin.org`,
 `cronly` and `subetha`. Each sibling tracks its own part in its STATUS (hashbin, cronly) or

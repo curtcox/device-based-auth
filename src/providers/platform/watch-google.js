@@ -1,5 +1,5 @@
 /**
- * Google push-notification channels for VX4(a) event routes (STATUS B16 GO4, B17 VX4;
+ * Google push-notification channels for VX4(a) event routes (task B16 GO4, B17 VX4;
  * todo/google_integration.md §8.1): Calendar events and Drive files by `web_hook` channels.
  * Channels cannot be extended, so renewal opens a new channel (new id and token) and stops the old.
  * Forms responses come through the operator's Pub/Sub topic instead (`watch-google-forms.js`,

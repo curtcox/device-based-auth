@@ -7,7 +7,7 @@ import { price } from './utils/pricing.js';
 import { OPERATIONS } from './utils/cost-policy.js';
 import { BROKER_RESPONSE_TTL_MS } from './services/broker.js';
 
-// STATUS B17 VX10: OpenAI background responses through the broker, against the fake STS (VX14) and
+// task B17 VX10: OpenAI background responses through the broker, against the fake STS (VX14) and
 // a fake Responses endpoint that keeps background responses until they are deleted.
 
 let env; let sts; let vendorCalls; let kept;

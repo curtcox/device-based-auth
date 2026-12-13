@@ -9,7 +9,7 @@ import { newDeviceKey } from './device-key.js';
 import { inspectCredential } from '../verify/src/index.js';
 import { testEnv, call, worker, ORIGIN } from '../../test-utils/env.js';
 
-describe('gates, approvals and confirmation (STATUS B7 G9)', () => {
+describe('gates, approvals and confirmation (task B7 G9)', () => {
   it('builds gate bodies from options and refuses kinds that need the dashboard', () => {
     expect(gateInputFromOptions({ kind: 'dba-device', label: 'Phone', device: 'dev_abcdefgh' })).toEqual({ kind: 'dba-device', label: 'Phone', device_id: 'dev_abcdefgh' });
     expect(gateInputFromOptions({ kind: 'webhook', label: 'Ops', url: 'https://ops.example.com/dba', 'public-jwk': '{"kty":"EC"}' })).toEqual({ kind: 'webhook', label: 'Ops', url: 'https://ops.example.com/dba', public_jwk: { kty: 'EC' } });
@@ -110,7 +110,7 @@ describe('gates, approvals and confirmation (STATUS B7 G9)', () => {
 });
 
 // The gate_pending side of `dba curl --dba-wait`; curl.test.js tests the option itself.
-describe('dba curl --dba-wait (STATUS B7 G9)', () => {
+describe('dba curl --dba-wait (task B7 G9)', () => {
   it('knows a gate_pending answer from any other', () => {
     expect(pendingGate(403, JSON.stringify({ code: 'gate_pending', gate_request: { id: 'gtr_1', retry_after: 2 } }))).toEqual({ id: 'gtr_1', retry_after: 2 });
     expect(pendingGate(403, JSON.stringify({ code: 'gate_pending' }))).toEqual({});

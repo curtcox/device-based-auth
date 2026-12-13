@@ -52,7 +52,7 @@ The body is a compact JWS signed with the issuer key, exactly like a credential:
 | `jti` | Event id. A retried delivery of the same batch has a new `jti`. |
 | `type` | `credentials.revoked`, `events.consent` or `webhook.test` |
 | `credentials` | `credentials.revoked` only: 1–100 entries `{ cid, jti, exp, revoked_at, status: { idx, uri } }` |
-| `account`, `types`, `version` | `events.consent` only (STATUS B11 J7, [site-events.md](site-events.md)): the DBA account, the site-event types this audience may now publish for it (at most 12; empty means none), and a positive integer version (ms). Keep the highest version per account; an older one arriving late changes nothing. A later publish-token refusal (`events_paused`, `source_not_allowed`) also means none. |
+| `account`, `types`, `version` | `events.consent` only (task B11 J7, [site-events.md](site-events.md)): the DBA account, the site-event types this audience may now publish for it (at most 12; empty means none), and a positive integer version (ms). Keep the highest version per account; an older one arriving late changes nothing. A later publish-token refusal (`events_paused`, `source_not_allowed`) also means none. |
 
 `status` is the credential's `status.status_list` claim; `jti` and `exp` are those of the version
 current when it was revoked. Every version of a credential shares its status entry (until key
@@ -111,7 +111,7 @@ return new Response(null, { status: result.ok ? 204 : result.status });
 
 ## 6. Gate requests (webhook gates)
 
-A **webhook gate** (STATUS B7, `POST /api/v1/gates { kind: "webhook", label, url, public_jwk }`)
+A **webhook gate** (task B7, `POST /api/v1/gates { kind: "webhook", label, url, public_jwk }`)
 is the account owner's own approval service. When a grant that names it is used, devicebasedauth.org
 opens a gate request and POSTs the service a compact JWS:
 

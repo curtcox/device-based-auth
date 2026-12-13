@@ -1,6 +1,6 @@
 // Generated from packages/verify/src/web-bot-auth.js by scripts/sync-browser-lib.mjs. Do not edit.
 /**
- * Web Bot Auth (STATUS B17 VX13; RFC 9421 HTTP Message Signatures with the IETF web-bot-auth
+ * Web Bot Auth (task B17 VX13; RFC 9421 HTTP Message Signatures with the IETF web-bot-auth
  * profile): tell a signed agent browser (ChatGPT agent, Google's agents) from a person's browser,
  * so a site can name the agent in its audit rows and refuse it the sensitive actions.
  *

@@ -194,7 +194,7 @@ limits bound it. An unknown account answers like a failure and stores nothing.
 ### 3.7 Security email
 
 The profile records `email_source: 'clerk' | 'verified'`. The Clerk webhook overwrites only an
-address that came from Clerk. Everything else about email (STATUS S8) is the same for both kinds
+address that came from Clerk. Everything else about email (task S8) is the same for both kinds
 of account.
 
 ### 3.8 Clients (A7)

@@ -1,5 +1,5 @@
 // Generated from packages/verify/src/replay-do.js by scripts/sync-browser-lib.mjs. Do not edit.
-// A replay cache shared by every isolate of a relying party's Worker (STATUS B4).
+// A replay cache shared by every isolate of a relying party's Worker (task B4).
 //
 // The default ReplayCache lives in one isolate, so a captured DPoP proof could be replayed once
 // against each other isolate (or Worker location) within its ~2-minute life. Deploy

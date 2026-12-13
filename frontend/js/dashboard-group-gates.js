@@ -1,5 +1,5 @@
 /**
- * Dashboard parts for group gates (STATUS B17 VX7, todo/group_gate.md): the Group invites section
+ * Dashboard parts for group gates (task B17 VX7, todo/group_gate.md): the Group invites section
  * of the Approvals page (requests from other accounts' group gates naming a group you are in) and
  * the form that adds a group gate on the Gates page. Every field of an invite is another
  * account's text: h() sets it as text, never as HTML.

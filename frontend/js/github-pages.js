@@ -1,5 +1,5 @@
 /**
- * GitHub Pages origin identification for the approval page (STATUS B12 GH5 §9.4, B17 VX13):
+ * GitHub Pages origin identification for the approval page (task B12 GH5 §9.4, B17 VX13):
  * `github.io` is on the public suffix list so `user.github.io` belongs to GitHub user/org `user`,
  * while every repository under `user` shares that origin.
  */

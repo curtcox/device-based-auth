@@ -47,6 +47,6 @@ keys are trusted nowhere, except for the recovery renewal in step 2.
 5. **Remove the withdrawn key** from `DBA_ISSUER_KEYS` once the longest credential lifetime
    (400 days at most; check `max(exp)` in the audit trail) has passed. Until then keep it: without
    it, recovery renewal is impossible.
-6. Record the incident in `STATUS.md` and the audit trail.
+6. Record the incident in `TASKS.md` and the audit trail.
 
-Prevention: STATUS S6 (keep the issuer key in an external KMS/HSM so the Worker never holds it).
+Prevention: task S6 (keep the issuer key in an external KMS/HSM so the Worker never holds it).

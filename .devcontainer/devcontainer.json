@@ -1,5 +1,5 @@
 {
-  // STATUS B12 GH9: the four-site local stack (npm run dev:joined, docs/ops/joined-local.md) in a
+  // task B12 GH9: the four-site local stack (npm run dev:joined, docs/ops/joined-local.md) in a
   // dev container or codespace. post-create.sh clones hashbin.org, cronly and subetha beside this
   // checkout when they are missing and installs every repository's dependencies.
   "name": "devicebasedauth.org (four-site local stack)",

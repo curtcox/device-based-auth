@@ -10,7 +10,7 @@ export const MAX_TRUST_POLICIES = 50;
 const policyKey = id => `wtp:${id}`;
 
 /**
- * Workload trust policies (STATUS B17 VX5, todo/vendor_integrations.md §4): which workloads (a
+ * Workload trust policies (task B17 VX5, todo/vendor_integrations.md §4): which workloads (a
  * GitHub repository's workflows, a Google service account) may exchange their own OIDC tokens
  * for a short-lived workload credential on this account, and with which grants. Also the
  * single-use record of each exchanged token's `jti`. Mixed into AccountDO (account-do.js).

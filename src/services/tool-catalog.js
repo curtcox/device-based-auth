@@ -1,5 +1,5 @@
 /**
- * Tool catalogs (STATUS B17 VX8, todo/vendor_integrations.md §4): one `dba-tools/1` document per
+ * Tool catalogs (task B17 VX8, todo/vendor_integrations.md §4): one `dba-tools/1` document per
  * site describing its MCP tools for every AI client at once (Claude, ChatGPT, Copilot, Gemini):
  * name, title, description, input schema, all four annotation hints set explicitly, the OAuth
  * scopes a call needs, and which result fields carry third-party content. A tool name never

@@ -3,7 +3,7 @@ import { separateVisitors, signIn, uniqueName } from './helpers.js';
 
 separateVisitors();
 
-// STATUS B12 GH1, B17 VX3: the dashboard's GitHub page. Local mode has no GitHub App (github_app is
+// task B12 GH1, B17 VX3: the dashboard's GitHub page. Local mode has no GitHub App (github_app is
 // off), so the page says so; GitHub's install return is finished only for an install this browser
 // started, and the address is cleaned either way.
 

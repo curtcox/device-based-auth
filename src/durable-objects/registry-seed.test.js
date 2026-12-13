@@ -69,7 +69,7 @@ describe('first-party audience seeding', () => {
     expect((await ask(make(storage), { op: 'get', name: audience.name })).catalog).toEqual(current.catalog);
   });
 
-  it('adds subetha:notify and subetha:topics:setup to a subetha.us catalog seeded at v3, keeping its gate policies and settings (STATUS S16)', async () => {
+  it('adds subetha:notify and subetha:topics:setup to a subetha.us catalog seeded at v3, keeping its gate policies and settings (task S16)', async () => {
     const storage = new MemoryStorage();
     const audience = FIRST_PARTY.find(a => a.name === 'subetha.us');
     expect(audience.catalog.map(entry => entry.action)).toEqual(['subetha:session', 'subetha:account:read', 'subetha:publish', 'subetha:subscribe', 'subetha:notify', 'subetha:topics:setup']);

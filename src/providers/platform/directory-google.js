@@ -1,5 +1,5 @@
 /**
- * Google Directory membership adapter (STATUS B17 VX7 G6, B16 GO2; todo/group_gate.md §3,
+ * Google Directory membership adapter (task B17 VX7 G6, B16 GO2; todo/group_gate.md §3,
  * todo/google_integration.md §13.2) for directory-sync.js: a workspace link's owner names up to
  * ten Google groups and an admin user holding the Groups Reader role, and DBA reads those groups'
  * members daily with a delegated token for that admin (`admin.directory.customer.readonly` for the

@@ -1,5 +1,5 @@
 /**
- * Redirect presets for clients registered by hand on the dashboard (STATUS B17 VX6, MS §10.1,
+ * Redirect presets for clients registered by hand on the dashboard (task B17 VX6, MS §10.1,
  * GO §11–§12, §15.4): the products that need an admin to paste a client id and secret, with where
  * each sends the code back. Data only; the dashboard offers these and `src/api/oauth-clients.js`
  * checks a chosen preset's redirects against them.

@@ -4,7 +4,7 @@ import { fakeSts } from '../test-utils/fakes/sts.js';
 import { combineFetchers } from '../test-utils/fakes/oidc-issuer.js';
 import { price } from './utils/pricing.js';
 
-// STATUS B14 OA8 §11.4, B13 AN11 §12.3, B17 VX10: OpenAI Vector Stores and Anthropic Files API on the broker.
+// task B14 OA8 §11.4, B13 AN11 §12.3, B17 VX10: OpenAI Vector Stores and Anthropic Files API on the broker.
 
 let env; let sts; let vectorStores; let vsFiles; let claudeFilesStore; let lastHeaders;
 

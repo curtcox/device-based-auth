@@ -1,7 +1,7 @@
 import { describe, it, expect } from 'vitest';
 import { DIRECTORY_FORMS, directoryFormFor, directoryBody, syncRows } from '../frontend/js/directory-form.js';
 
-// STATUS B17 VX7 G6: the dashboard's group sync panel shows on links that can carry a sync, sends
+// task B17 VX7 G6: the dashboard's group sync panel shows on links that can carry a sync, sends
 // what the API takes, and reads a sync's state as counts only.
 
 const { google, microsoft } = DIRECTORY_FORMS;

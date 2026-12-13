@@ -3,7 +3,7 @@ import { SESSION } from '../auth/scopes.js';
 const V1 = '/api/v1';
 
 /**
- * Joined accounts (STATUS B11, todo/joined_accounts.md), declared literally here and spread into
+ * Joined accounts (task B11, todo/joined_accounts.md), declared literally here and spread into
  * API_ROUTES (src/index.js), which stays the only dispatch table.
  */
 export const JOINED_ROUTES = [

@@ -1,5 +1,5 @@
 /**
- * Microsoft 365 Copilot connector payload builders for HashBin aliases (STATUS B15 MS7 §10.4).
+ * Microsoft 365 Copilot connector payload builders for HashBin aliases (task B15 MS7 §10.4).
  *
  * A tenant admin grants the operator app `ExternalConnection.ReadWrite.OwnedBy` and
  * `ExternalItem.ReadWrite.OwnedBy` (admin consent) and indexes chosen HashBin aliases through

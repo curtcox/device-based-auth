@@ -30,7 +30,7 @@ export function gatewayResourceMetadata(env) {
 }
 
 /**
- * POST /mcp/all (STATUS B17 VX8): stateless Streamable HTTP. initialize and ping check only the
+ * POST /mcp/all (task B17 VX8): stateless Streamable HTTP. initialize and ping check only the
  * token's signature; tools/list and explain_setup check the record and cost a read (joined_balances
  * and quote_plan too, plus one gateway_call per site they ask); a site tool
  * checks the record, charges gateway_call, then proxies (the charge stands if the site fails).
@@ -135,7 +135,7 @@ const days = value => {
 };
 
 /**
- * Agent keys (STATUS B17 VX9, AN5/OA5): GET lists; POST { name, actions: ["hashbin:content:write",
+ * Agent keys (task B17 VX9, AN5/OA5): GET lists; POST { name, actions: ["hashbin:content:write",
  * …], days?, monthly_cap_microdollars? } creates one (recent sign-in; issue price) and returns the key once; POST
  * …/:cid/renew { days? } extends it (renew price). Revoke with DELETE /api/v1/credentials/:cid.
  */
@@ -162,7 +162,7 @@ export async function agentKeys(route, request, env, auth) {
 }
 
 /**
- * POST /api/v1/agent-keys/exchange (STATUS B17 VX9): an agent key (Bearer dbag_…) trades for a
+ * POST /api/v1/agent-keys/exchange (task B17 VX9): an agent key (Bearer dbag_…) trades for a
  * connector token for one site it reaches ({ site } or { resource }, the site's MCP URL), so an
  * agent can call that site's own MCP server directly, as an OAuth connector does, without the
  * gateway. The token is the one an OAuth connector refreshes into: an hour, that site's actions

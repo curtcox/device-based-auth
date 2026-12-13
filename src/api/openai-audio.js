@@ -1,5 +1,5 @@
 /**
- * OpenAI Audio Transcriptions on the shared VX10 broker (STATUS B14 OA8 §11.4):
+ * OpenAI Audio Transcriptions on the shared VX10 broker (task B14 OA8 §11.4):
  * `POST /api/v1/openai/audio/transcriptions` (multipart/form-data) through a live OpenAI link
  * allowing `audio` (or an Azure OpenAI Foundry link), injecting per-account
  * `OpenAI-Safety-Identifier`. Neither audio bytes nor transcripts are logged or stored.
@@ -23,7 +23,7 @@ export const MAX_AUDIO_BYTES = 10 * 1024 * 1024;
 const ALLOWED_FIELDS = new Set(['file', 'model', 'language', 'prompt', 'response_format', 'link']);
 
 /**
- * POST /api/v1/openai/audio/transcriptions (STATUS B14 OA8 §11.4): transcribe an audio clip
+ * POST /api/v1/openai/audio/transcriptions (task B14 OA8 §11.4): transcribe an audio clip
  * (≤ 10 MiB) using `gpt-4o-transcribe`, `gpt-4o-mini-transcribe`, `gpt-transcribe` or `whisper-1`.
  */
 export async function openaiAudioTranscriptions(_route, request, env, auth) {

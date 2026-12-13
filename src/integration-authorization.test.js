@@ -57,7 +57,7 @@ describe('online authorization', () => {
     expect((await call(env, 'POST', '/api/v1/authorize', { auth: `ApiKey ${key.body.secret}`, body: { ...body, proof: proof2 } })).body.code).toBe('revoked');
   });
 
-  it('refuses a credential version whose key was rotated away (STATUS L12)', async () => {
+  it('refuses a credential version whose key was rotated away (task L12)', async () => {
     const { ask, credential, device } = await setup([{ actions: ['hashbin:content:write'] }]);
     const { cid } = inspectCredential(credential).payload;
     const next = await newDevice();
@@ -91,7 +91,7 @@ describe('online authorization', () => {
     expect((await call(env, 'GET', '/api/v1/step-ups', { auth: 'alice' })).body.items).toHaveLength(0);
   });
 
-  it('refuses require.confirmation set by hand, and gates that do not exist (STATUS B7)', async () => {
+  it('refuses require.confirmation set by hand, and gates that do not exist (task B7)', async () => {
     await fund(env, 'alice');
     for (const [require, code] of [[{ confirmation: true }, 'invalid_grants'], [{ gates: [{ any: ['gate_NOSUCHGATE1'] }] }, 'unknown_gate']]) {
       const { approve } = await enroll(env, 'alice', await newDevice(), { grants: [{ actions: ['hashbin:content:write'], require }] });
@@ -111,7 +111,7 @@ describe('online authorization', () => {
     expect((await ask('hashbin:content:delete')).body.code).toBe('step_up_required');
   });
 
-  it('does not let a dashboard device approve its own step-up request (STATUS L12)', async () => {
+  it('does not let a dashboard device approve its own step-up request (task L12)', async () => {
     await fund(env, 'alice'); await fund(env, 'operator');
     const key = await call(env, 'POST', '/api/v1/keys', { auth: 'operator', body: { name: 'k', scopes: ['authorize'] } });
     const device = await newDevice();

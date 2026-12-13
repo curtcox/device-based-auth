@@ -1,5 +1,5 @@
 /**
- * Registered clients (STATUS B17 VX6, MS §10.1, todo/vendor_integrations.md §4): the dashboard's
+ * Registered clients (task B17 VX6, MS §10.1, todo/vendor_integrations.md §4): the dashboard's
  * Clients section, where an admin registers a confidential OAuth client by hand for a product that
  * asks for a client id and secret (Teams Developer Portal, Copilot Studio manual mode, Power
  * Platform connectors, Gemini Enterprise, Looker Studio connectors).

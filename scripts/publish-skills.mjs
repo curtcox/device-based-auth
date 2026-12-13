@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 /**
  * Upload the shared plugin skills (`packages/plugin/skills/<name>/SKILL.md`) to Anthropic's Agent
- * Skills API or OpenAI's Skills API using the caller's own credentials (STATUS B17 VX8;
+ * Skills API or OpenAI's Skills API using the caller's own credentials (task B17 VX8;
  * todo/anthropic_integration.md §7.1, todo/openai_integration.md §7.2).
  *
  * Usage:

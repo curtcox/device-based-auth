@@ -7,7 +7,7 @@ import { OWNER_GATE, FACTOR_KINDS, VENDOR_KINDS, activateGate, createGate, gateK
 import { GATE_REQUESTS_PER_HOUR, answerRequest, approvalLink, contactedGates, factorView, hasFactorGates, newRequest, refreshRequest, requestKey, requestUntil, visibleRequest, withAnswerAs } from '../gate-requests.js';
 
 /**
- * Gates (STATUS B7): the gate registry, and the gate requests every gated operation opens, reads
+ * Gates (task B7): the gate registry, and the gate requests every gated operation opens, reads
  * and answers (online decisions, sign-ins, confirmations, settings changes). Mixed into AccountDO
  * (account-do.js): `this` is the account's Durable Object.
  */
@@ -28,7 +28,7 @@ export class AccountGates {
   /**
    * Open a gate request: rate limit, charge the account (whose gates they are) for each gate
    * contacted, and record it. A request the balance cannot pay for is recorded but not sent, so
-   * its entries wait for their timeouts (plan §2, STATUS D13).
+   * its entries wait for their timeouts (plan §2, task D13).
    */
   async openGateRequest(tx, cred, subject, candidate, now, rateKey = cred.device_id) {
     const gates = await loadGates(tx, candidate.gates.flatMap(e => e.any));
@@ -131,7 +131,7 @@ export class AccountGates {
     }
   }
 
-  // ---- Gate registry and requests (STATUS B7) -----------------------------------
+  // ---- Gate registry and requests (task B7) -----------------------------------
 
   async op_list_gates() {
     const rows = await this.storage.list({ prefix: 'gate:' });

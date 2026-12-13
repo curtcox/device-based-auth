@@ -6,7 +6,7 @@ import {
   dbscSessionConfig, dbscClearSessionConfig
 } from './dbsc.js';
 
-// STATUS B16 GO11 §15.1: Chrome Device Bound Session Credentials (DBSC) helpers in @devicebasedauth/verify.
+// task B16 GO11 §15.1: Chrome Device Bound Session Credentials (DBSC) helpers in @devicebasedauth/verify.
 
 describe('Chrome Device Bound Session Credentials (GO11 §15.1)', () => {
   it('formats Secure-Session-Registration and Secure-Session-Challenge headers and Session Instructions', () => {

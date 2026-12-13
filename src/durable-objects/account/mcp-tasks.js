@@ -44,7 +44,7 @@ function waitUpTo(promise, ms) {
 }
 
 /**
- * MCP Tasks for long gateway calls (STATUS B17 VX8; MCP 2025-11-25 Tasks). Mixed into AccountDO.
+ * MCP Tasks for long gateway calls (task B17 VX8; MCP 2025-11-25 Tasks). Mixed into AccountDO.
  * Running the upstream site call inside AccountDO.background() keeps the task alive past the HTTP
  * response (up to TASK_SITE_TIMEOUT_MS), lets `tasks/cancel` abort the fetch immediately, and lets
  * `tasks/result` await an in-flight call even across Worker isolates.

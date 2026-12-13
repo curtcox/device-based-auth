@@ -58,7 +58,7 @@ export const usd = micro => new Intl.NumberFormat('en-US', { style: 'currency', 
 
 /**
  * Send a request signed by a device, like the SDK and CLI do: once more with the nonce when a
- * just-started account object answers 401 use_dpop_nonce (STATUS D15).
+ * just-started account object answers 401 use_dpop_nonce (task D15).
  */
 export async function sendSigned(request, { privateKey, publicJwk, credential, method, url, data }) {
   const send = async nonce => request.fetch(url, { method, data, headers: { Authorization: `DBA ${credential}`, DPoP: await createProof({ privateKey, publicJwk, method, url, credential, nonce }) } });

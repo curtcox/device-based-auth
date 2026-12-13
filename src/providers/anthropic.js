@@ -1,4 +1,4 @@
-/** Anthropic and Claude (STATUS B13, todo/anthropic_integration.md). Data only. */
+/** Anthropic and Claude (task B13, todo/anthropic_integration.md). Data only. */
 export default {
   id: 'anthropic', name: 'Anthropic',
   instance: { key: 'region', default: 'global', values: ['global'] },

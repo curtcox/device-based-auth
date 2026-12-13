@@ -1,6 +1,6 @@
 /**
  * Google Workspace HTTP-runtime Add-on, Link Previews and Workspace Studio steps
- * (STATUS B16 GO8/GO9, todo/google_integration.md §12.1–§12.2).
+ * (task B16 GO8/GO9, todo/google_integration.md §12.1–§12.2).
  *
  * Served behind `google_workspace_addon` (default false in production until D35 Marketplace
  * listing and `GOOGLE_WORKSPACE_ADDON_AUDIENCE` are set). Every Google request carries a

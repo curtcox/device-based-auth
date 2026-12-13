@@ -5,7 +5,7 @@ import { clearCimdCache } from './auth/cimd.js';
 import { APPROVAL_STATUS_URI, BALANCE_CARD_URI, CRONLY_TIMELINE_URI, HASHBIN_PREVIEW_URI, MCP_APP_DOMAIN, MCP_APP_MIME, QUOTE_CARD_URI } from './services/mcp-apps.js';
 import { validateToolCatalog, TOOL_CATALOG_FORMAT } from './services/tool-catalog.js';
 
-// STATUS B17 VX8, B13 AN4 §7.3, B14 OA2 §7.1 / OA3 §7.2: MCP Apps UI resources and _meta["mcp/www_authenticate"].
+// task B17 VX8, B13 AN4 §7.3, B14 OA2 §7.1 / OA3 §7.2: MCP Apps UI resources and _meta["mcp/www_authenticate"].
 
 const CLIENT = 'https://claude.ai/oauth/mcp-oauth-client-metadata';
 const CALLBACK = 'https://claude.ai/api/mcp/auth_callback';

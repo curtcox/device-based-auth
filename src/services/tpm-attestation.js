@@ -1,4 +1,4 @@
-// TPM 2.0 key attestation (STATUS B5), the PC counterpart of Android Key Attestation and Apple App
+// TPM 2.0 key attestation (task B5), the PC counterpart of Android Key Attestation and Apple App
 // Attest. The device creates its P-256 signing key inside the TPM, then has the TPM's attestation
 // identity key (AIK) certify it with TPM2_Certify, passing
 //   qualifyingData = SHA-256("<challenge>.<JWK thumbprint of the device key>")

@@ -47,7 +47,7 @@ test('the playground allows inside a time window and denies outside it', async (
   await expect(page.locator('#grant-results')).toContainText('action_not_granted');
 });
 
-test('the playground simulates a confirmation: current, expired, missing (STATUS B7 G9)', async ({ page }) => {
+test('the playground simulates a confirmation: current, expired, missing (task B7 G9)', async ({ page }) => {
   await page.goto('/tools/playground.html');
   await page.getByRole('button', { name: 'Works only while confirmed by a phone' }).click();
   await expect(page.locator('#verdict')).toHaveText('Allow');
@@ -174,7 +174,7 @@ test('the API explorer calls endpoints as the dashboard user, anonymously, and w
   await expect(page.locator('#response-cost')).toContainText('µ$');
 });
 
-test('the grant builder writes gates, and the inspector explains confirm and confirmations (STATUS B7 G9)', async ({ page, request }) => {
+test('the grant builder writes gates, and the inspector explains confirm and confirmations (task B7 G9)', async ({ page, request }) => {
   await page.goto('/tools/builder.html');
   await page.getByLabel(/hashbin:content:write/).check();
   await page.getByLabel(/Gates that approve each use/).fill('gate_abcdefgh, owner');

@@ -1,6 +1,6 @@
 # Interactive documentation for the four sites (plan)
 
-Status: **in progress** (STATUS B18; decision D38): DX1, DX2 (DBA), DX3 (DBA) and DX5 (DBA) built; see §13. Written 2026-12-01 to be picked up cold. Like
+Status: **in progress** (task B18; decision D38): DX1, DX2 (DBA), DX3 (DBA) and DX5 (DBA) built; see §13. Written 2026-12-01 to be picked up cold. Like
 [vendor_integrations.md](vendor_integrations.md) it spans DBA, `hashbin.org`, `cronly` and
 `subetha`; this plan lives in the DBA repo, and each sibling's STATUS points at the DX IDs here.
 
@@ -399,7 +399,7 @@ for isolation and money.
 
 ## 10. Coverage
 
-Only built features get runnable examples. Each list grows with the STATUS rows. A feature whose
+Only built features get runnable examples. Each list grows with the tasks. A feature whose
 live check is open (🟨 in STATUS) is documented with status `not_live`, and its page says so.
 
 ### 10.1 Wave 1: each service on its own

@@ -2,7 +2,7 @@ import { describe, it, expect, beforeEach } from 'vitest';
 import { canAccess } from './scopes.js';
 import { testEnv, call, newDevice, enroll } from '../../test-utils/env.js';
 
-// STATUS L12: devicebasedauth.org checks a device's dba:* grants per request and keeps no usage
+// task L12: devicebasedauth.org checks a device's dba:* grants per request and keeps no usage
 // counters or step-up approvals for them, so a grant that needs either must not count as allowing.
 const device = grants => ({ session: false, device: { dba: true, payload: { grants }, location: {} } });
 

@@ -1,5 +1,5 @@
 /**
- * Reusable in-process fake of Entra v2.0 OAuth + Microsoft Graph `/v1.0` (STATUS B17 VX14, B15 MS1).
+ * Reusable in-process fake of Entra v2.0 OAuth + Microsoft Graph `/v1.0` (task B17 VX14, B15 MS1).
  * No test talks to login.microsoftonline.com or graph.microsoft.com.
  */
 import { b64u } from '../../packages/verify/src/jose.js';

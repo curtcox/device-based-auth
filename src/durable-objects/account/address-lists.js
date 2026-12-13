@@ -11,7 +11,7 @@ const chunkKey = (id, n) => `adlc:${id}:${String(n).padStart(2, '0')}`;
 const PURGE_AFTER_MS = ADDRESS_LIST_LIFETIME_S * 1000 + 86400000;
 
 /**
- * What a create or replace costs (STATUS D17, proposed): one `address_list` per started 1,000
+ * What a create or replace costs (task D17, proposed): one `address_list` per started 1,000
  * ranges, and one `address_list_day` for each day it extends the list's prepaid published life
  * (re-signed about daily until 13 months after its last change; plan §11).
  */
@@ -34,7 +34,7 @@ export async function checkListsForIssue(tx, grants, now) {
 }
 
 /**
- * Named address lists (STATUS B10 N3): the account's lists, their entries in chunks of 1,000, and
+ * Named address lists (task B10 N3): the account's lists, their entries in chunks of 1,000, and
  * their publishing to R2. Mixed into AccountDO (account-do.js): `this` is the account's object.
  */
 export class AccountAddressLists {

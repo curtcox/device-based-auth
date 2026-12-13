@@ -1,7 +1,7 @@
 import { describe, it, expect } from 'vitest';
 import { loadSkills, parseArgs, publishSkills } from './publish-skills.mjs';
 
-// STATUS B17 VX8: scripts/publish-skills.mjs uploads the shared packages/plugin/skills/ source
+// task B17 VX8: scripts/publish-skills.mjs uploads the shared packages/plugin/skills/ source
 // to Anthropic's Agent Skills API or OpenAI's Skills API without touching live endpoints in tests.
 
 describe('publish-skills (VX8)', () => {

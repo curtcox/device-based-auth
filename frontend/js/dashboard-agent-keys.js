@@ -1,5 +1,5 @@
 /**
- * The Agent keys section of the API keys page (STATUS B17 VX9, AN5/OA5): dbag_ keys that let a
+ * The Agent keys section of the API keys page (task B17 VX9, AN5/OA5): dbag_ keys that let a
  * hosted agent (Claude Managed Agents, the Responses API, Codex cloud) use the gateway connector
  * /mcp/all with the site actions chosen here. Creating one needs a recent sign-in, so only the
  * dashboard can; revoking one is revoking its credential.

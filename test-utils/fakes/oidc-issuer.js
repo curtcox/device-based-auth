@@ -1,5 +1,5 @@
 /**
- * A fake OIDC issuer (STATUS B17, VX14): RS256 and ES256 keys, a discovery document and JWKS
+ * A fake OIDC issuer (task B17, VX14): RS256 and ES256 keys, a discovery document and JWKS
  * served through `fetcher`, and `token(claims)` to sign whatever a test needs. One fake stands in
  * for GitHub Actions, Google ID and Pub/Sub tokens, Entra, Claude ID-JAG and Sign in with ChatGPT.
  */

@@ -1,5 +1,5 @@
 /**
- * Leaked keys (STATUS B12 GH8; todo/github_integration.md §12): GitHub's secret scanning found one
+ * Leaked keys (task B12 GH8; todo/github_integration.md §12): GitHub's secret scanning found one
  * of this account's secrets in public, so it is revoked at once and the owner told where it was
  * found. Kinds: an API key (`dbak_`), an enrollment token (`dbae_`) and an agent key (`dbag_`).
  * Only the secret's digest is compared: a key that does not exist here, or whose digest differs,

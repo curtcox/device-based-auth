@@ -8,7 +8,7 @@ import { APPROVAL_STATUS_URI, BALANCE_CARD_URI, DBA_APP_URIS, QUOTE_CARD_URI, li
 
 const object = (properties = {}, required = []) => ({ type: 'object', properties, required, additionalProperties: false });
 const string = { type: 'string' };
-// Annotation hints (STATUS B17 VX8), all four explicit: every AI client reads them to decide what
+// Annotation hints (task B17 VX8), all four explicit: every AI client reads them to decide what
 // needs the user's confirmation. Nothing here reaches outside the four first-party sites.
 const read = { readOnlyHint: true, destructiveHint: false, idempotentHint: true, openWorldHint: false };
 const write = (destructive, idempotent) => ({ readOnlyHint: false, destructiveHint: destructive, idempotentHint: idempotent, openWorldHint: false });
@@ -24,7 +24,7 @@ export const MCP_TOOLS = [
   { name: 'revoke_credential', title: 'Revoke credential', annotations: write(true, true), thirdParty: [], invoking: 'Revoking credential…', invoked: 'Credential revoked', description: 'Revoke a credential immediately (free).', inputSchema: object({ cid: string }, ['cid']), path: '/api/v1/credentials/:cid', method: 'DELETE' },
   { name: 'quote', title: 'Quote a price', annotations: read, thirdParty: [], ui_resource: QUOTE_CARD_URI, description: 'Price of an operation in micro-dollars (issue, renew, decision, read, token, login, audience, gate, gate_webhook, gate_vendor, confirm, notice, address_list, address_list_day).', inputSchema: object({ op: string }, ['op']), path: '/api/v1/quote' },
   { name: 'inspect_credential', title: 'Inspect credential', annotations: read, thirdParty: ['payload', 'problems'], description: 'Decode and verify a credential; optionally check an action.', inputSchema: object({ credential: string, action: string, resource: string }, ['credential']), path: '/api/v1/inspect', method: 'POST', body: a => ({ credential: a.credential, ...(a.action ? { check: { action: a.action, resource: a.resource } } : {}) }) },
-  // Gates (STATUS B7). Answering is for a device holding dba:approvals:answer, as its own dba-device
+  // Gates (task B7). Answering is for a device holding dba:approvals:answer, as its own dba-device
   // gate: the server refuses API keys and apps connected over MCP OAuth, so an agent can never pose
   // as the owner, an authenticator or another device.
   { name: 'list_gates', title: 'List gates', annotations: read, thirdParty: ['items[].label'], description: 'List the account\'s gates (the owner, devices, authenticator apps, security keys, approval services, Duo, Okta Verify) with their ids for require.gates.', inputSchema: object(), path: '/api/v1/gates' },
@@ -99,7 +99,7 @@ export function toolScope(tool, routes) {
 }
 
 /**
- * DBA's own tool catalog (dba-tools/1, STATUS B17 VX8). The OAuth scope of each tool is the access
+ * DBA's own tool catalog (dba-tools/1, task B17 VX8). The OAuth scope of each tool is the access
  * of the API route it calls (none named for routes any signed-in caller may use).
  * @param {Array<{method: string, path: string, access: string}>} routes API_ROUTES
  */

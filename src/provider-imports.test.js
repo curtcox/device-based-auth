@@ -9,7 +9,7 @@ import { unb64u } from '../packages/verify/src/jose.js';
 import { price } from './utils/pricing.js';
 import { importMaxPrice } from './providers/platform/imports.js';
 
-// POST /api/v1/<vendor>/import (STATUS B17 VX12; B12 GH5, B15 MS13, B16 GO12): one fixed version of
+// POST /api/v1/<vendor>/import (task B17 VX12; B12 GH5, B15 MS13, B16 GO12): one fixed version of
 // one file, read with the caller's grant, answered with a proxy-asserted provenance statement.
 
 const SEALING_KEY = JSON.stringify([{ kid: 'p1', key: btoa('0123456789abcdef0123456789abcdef') }]);

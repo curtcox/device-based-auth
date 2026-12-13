@@ -1,5 +1,5 @@
 /**
- * Google Forms response watches for VX4(a) event routes (STATUS B16 GO4, B17 VX4;
+ * Google Forms response watches for VX4(a) event routes (task B16 GO4, B17 VX4;
  * todo/google_integration.md §8.1): the first Pub/Sub source. A Forms watch publishes to a topic in
  * the operator's Google Cloud project (GOOGLE_PUBSUB_TOPIC, D35), whose push subscription calls
  * `POST /api/v1/google/push` with a Google-signed token (`pubsub-push.js`). Behind the flag

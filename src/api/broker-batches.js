@@ -1,5 +1,5 @@
 /**
- * Model-broker Batch API routes on the shared VX10 core (STATUS B14 OA8 §11.4, B13 AN8):
+ * Model-broker Batch API routes on the shared VX10 core (task B14 OA8 §11.4, B13 AN8):
  * - OpenAI Batches (through an OpenAI link with `batches`, or Azure OpenAI Foundry link):
  *   POST/GET /api/v1/openai/batches, GET /api/v1/openai/batches/:id, POST /api/v1/openai/batches/:id/cancel
  * - Anthropic Message Batches (through an Anthropic link with `batches`):

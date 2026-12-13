@@ -7,7 +7,7 @@ import { answerChallenge } from './services/webauthn.js';
 import { softAuthenticator } from '../test-utils/authenticator.js';
 import { gateHelpers } from '../test-utils/gates.js';
 
-// STATUS B7 (done/additional_gates.md): gate kinds beyond a dba device, namely TOTP and security
+// task B7 (done/additional_gates.md): gate kinds beyond a dba device, namely TOTP and security
 // keys (G4), webhooks (G5), and Duo and Okta Verify (G8).
 
 let env; const realNow = Date.now; let t;

@@ -1,5 +1,5 @@
 /**
- * Chrome Device Bound Session Credentials (DBSC) helpers (STATUS B16 GO11 §15.1;
+ * Chrome Device Bound Session Credentials (DBSC) helpers (task B16 GO11 §15.1;
  * todo/google_integration.md §15.1; W3C DBSC / Chrome 146+).
  *
  * Shared via `@devicebasedauth/verify` so every site issuing short-lived cookies from

@@ -1,5 +1,5 @@
 /**
- * In-process fake of the Gmail API calls a mailbox watch makes (STATUS B16 GO4): users.watch,
+ * In-process fake of the Gmail API calls a mailbox watch makes (task B16 GO4): users.watch,
  * users.stop, users.getProfile, users.history.list (INBOX messageAdded) and messages.get
  * (`format=metadata`). It answers only delegated tokens from the STS fake
  * (`google-delegated-token-N-<user>`) for the mailbox they act as.

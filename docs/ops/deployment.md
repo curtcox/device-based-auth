@@ -1,12 +1,12 @@
 # Deploying devicebasedauth.org (owner steps)
 
 Everything below needs dashboard or credential access, so only the project owner can do it
-(STATUS L9). Code-side checks (`scripts/check-deployment-secrets.mjs`, `scripts/verify-production.mjs`)
+(task L9). Code-side checks (`scripts/check-deployment-secrets.mjs`, `scripts/verify-production.mjs`)
 run in `.github/workflows/deploy.yml`.
 
 **Production state.** §1–§5 are done: production is live, every push to `main` deploys, and
 payments were open on DBA's own Stripe Checkout until 2026-12-09, when money moved to tally (§4).
-Left (STATUS L9, L14): tally's own deploy and DBA's service key (§4), a first real payment, the
+Left (task L9, L14): tally's own deploy and DBA's service key (§4), a first real payment, the
 post-deploy checks in §3 and §4, and §6. The steps stay written
 for a fresh deploy (a new account, or rebuilding after a loss).
 
@@ -92,14 +92,14 @@ tokens are issued, master plan §10) need a VAPID key: store the output of
 subscribe to this exact key, so replacing it silently ends every subscription (owners would have to
 turn notices on again). Without it the dashboard does not offer notices.
 
-TOTP gates (STATUS B7) keep each authenticator app's seed sealed with AES-256-GCM. Store
+TOTP gates (task B7) keep each authenticator app's seed sealed with AES-256-GCM. Store
 `[{"kid":"gate-YYYY-MM","key":"<output of openssl rand -base64 32>"}]` as `DBA_GATE_SEALING_KEYS`.
 To rotate, put a new key **first** (it seals; every listed key still opens) and keep the old one
 until no gate uses it. A leaked sealing key together with a copy of the Durable Object storage
 exposes every TOTP seed: delete and re-add every TOTP gate after rotating. Without the secret the
 dashboard cannot add TOTP gates (other gates work).
 
-The workload issuer (`https://devicebasedauth.org/workload`, STATUS B17 VX2) signs the short-lived
+The workload issuer (`https://devicebasedauth.org/workload`, task B17 VX2) signs the short-lived
 JWTs that users' Google projects, Azure tenants and Anthropic/OpenAI organizations trust for
 provider links. It has keys of its own, never the credential issuer's: store the output of
 `node scripts/generate-workload-keys.mjs wl-YYYY-MM` (an ES256 and an RS256 key) as
@@ -131,7 +131,7 @@ subetha.us) and pays for their online decisions and OpenID Connect sign-ins, so 
 
 Use session token version 2 (the default for new Clerk applications): its `fva` claim says how many
 minutes ago the user last verified a factor. Creating API keys, approving or issuing `dba:*`
-credentials, and raising budget limits need `fva` within 10 minutes (STATUS S8); without the claim
+credentials, and raising budget limits need `fva` within 10 minutes (task S8); without the claim
 those operations are refused. Check after deploying: sign in, wait 11 minutes, try to create an API
 key (expect "Please confirm it is you"), sign in again, and it succeeds.
 
@@ -140,7 +140,7 @@ Clerk has verified it, it is where security emails go (next section), unless the
 address with devicebasedauth.org itself. `user.deleted` never closes an account: it forgets the
 link and the address that came from Clerk.
 
-**Linking a password sign-in to an account made without Clerk (STATUS B9).** Customize the session
+**Linking a password sign-in to an account made without Clerk (task B9).** Customize the session
 token (Clerk dashboard → Sessions → Customize session token) with:
 
 ```json
@@ -152,7 +152,7 @@ sign-in, and accepts the claim only when that account names the same Clerk user 
 deploying: create an account by paying (no Clerk), add a password sign-in on its Account page, sign
 out, and sign in with that password sign-in: the dashboard opens the same account id.
 
-## 3a. Security email (Amazon SES, optional; STATUS S8, D9)
+## 3a. Security email (Amazon SES, optional; task S8, D9)
 
 Takeover-sensitive events (credentials that can act on the account, API keys and connected apps,
 enrollment tokens, gates, sign-in gates and recovery codes, raised limits, reinstated devices)
@@ -192,7 +192,7 @@ the account's alarm (`src/durable-objects/tally.js`). DBA has no Stripe keys or 
    shows its last one as `pre_tally_balance_microdollars` (`GET /api/v1/account`). Post it once as
    a tally opening entry for the same account (tally `POST /v1/admin/opening`; tally T5, T16: not
    refundable). Only the owner's account had a balance at the move.
-4. **Paid sign-up** (STATUS B9, tally T14): DBA reserves the `acct_` id and asks tally
+4. **Paid sign-up** (task B9, tally T14): DBA reserves the `acct_` id and asks tally
    (`POST /v1/service/signups`) to open the payment. tally's webhook moves the whole credit into
    the new account's DBA allowance, and completing the sign-up creates the account once DBA sees
    it. In production it answers 503 `launch_pending` until `DBA_LAUNCH_APPROVED=true`; tally has its
@@ -210,19 +210,19 @@ workflow by hand from `main`). The workflow lints, tests, checks secrets, deploy
 (`wrangler deploy`), pushes secrets and runs `scripts/verify-production.mjs` (health and deployed
 commit, public-only JWKS, OpenID configuration, a price quote, a status list, `LocalDev` refused,
 the home page). A deploy restarts every account object, so devices meet a DPoP nonce challenge on
-their next request (STATUS D15).
+their next request (task D15).
 
 ## 6. Publish the packages
 
 `npm publish --access public` in `packages/verify` (and then `packages/cli`) under the
 `@devicebasedauth` npm scope, so relying parties can `npm install @devicebasedauth/verify`
-(STATUS L14). Until then they can vendor `packages/verify/src` (zero dependencies).
+(task L14). Until then they can vendor `packages/verify/src` (zero dependencies).
 
 ## 7. After launch
 
 - Watch the cost report (SafetyDO) and alerts (`ALERT_WEBHOOK_URL`, posted when the brake turns
   on and for the status-list capacity alert below).
-- Recalibrate prices from a month of measured costs (STATUS S3).
+- Recalibrate prices from a month of measured costs (task S3).
 - **Status-list capacity.** Every issuance and rotation takes a status index for good (indexes are
   never reused), and there are `STATUS_SHARDS` × 262,144 of them (16 shards: about 4.2 million).
   A daily alert fires at 80% allocated; when every shard is full, issuance answers 503 `capacity`.

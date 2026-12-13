@@ -6,7 +6,7 @@ export const MAX_ASSERTION_ISSUERS = 5;
 const issuerKey = id => `asi:${id}`;
 
 /**
- * Enterprise Managed Auth issuers (STATUS B17 VX6, todo/anthropic_integration.md §10, AN10): an
+ * Enterprise Managed Auth issuers (task B17 VX6, todo/anthropic_integration.md §10, AN10): an
  * issuer of ID-JAG assertions (Claude's `https://identity.anthropic.com/issuers/<id>`, or the
  * owner's own IdP) this account trusts to say "this user is you" to clients it already connected.
  * The registry keeps each issuer on one account. Assertions are matched by the account's verified

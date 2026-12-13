@@ -154,17 +154,17 @@ emails do not include it.
 
 Every price except the security email and audience changes now sits exactly at its floor (the thinnest margin the rule allows). Any upward correction
 found when re-counting raises their prices. Online `/authorize` (paid by the site) does not ask for
-DPoP nonces (STATUS L12, docs/security/review-log.md).
+DPoP nonces (task L12, docs/security/review-log.md).
 
 Month-rollover accounting (D18, 2026-11-27) adds the previously omitted archive write for
 renewals, decisions, reads, tokens and sign-ins. Renewals still clear the floor at 25 µ$; the
 required floor formula raises decisions/sign-ins to 15 µ$ and reads/tokens to 9 µ$. Counts
 are tested across both day and month boundaries on fixed clocks.
 
-### Gate requests (proposed, STATUS D13)
+### Gate requests (proposed, task D13)
 
 A grant with `require.gates` (or `require.step_up`, which is the built-in owner gate) makes each
-use wait for an approval (STATUS B7). The gate request is charged to the account whose gates they
+use wait for an approval (task B7). The gate request is charged to the account whose gates they
 are, once per distinct gate DBA contacts, when the request is opened (retries reuse it); the
 audience still pays its online decision, and answering is free. If that account cannot pay, DBA
 sends nothing and records the gates as `unpaid`: the request still exists, the owner can answer
@@ -175,9 +175,9 @@ is part of D13. A step-up request's rows are paid by the gate price, not the dec
 A `dba-device` gate learns of requests by polling `GET /api/v1/gate-requests`, a free read like
 the dashboard's own lists (rate-limited per account).
 
-### Named address lists (proposed, STATUS D17)
+### Named address lists (proposed, task D17)
 
-A grant can name address lists (`net.client.addresses.lists`, STATUS B10 N3). Each list is
+A grant can name address lists (`net.client.addresses.lists`, task B10 N3). Each list is
 published as a signed document beside the status lists and re-signed about daily, so offline
 verifiers can enforce it. A create or replace is charged once per started 1,000 ranges, plus one
 day of publishing for each day it extends the list's published life to 13 months from now: a new
@@ -231,7 +231,7 @@ no extra row. Subscribing a browser is free (a signed-in owner only, at most 5, 
 
 An email costs more than a whole issuance (SES list price $0.10 per 1,000 is 100 µ$; Postmark-class
 providers about 1,500 µ$), so "an email per issuance" would break the price-floor rule. Instead
-(STATUS S8, D9): takeover-sensitive events are emailed at once (credentials with `dba:*` actions
+(task S8, D9): takeover-sensitive events are emailed at once (credentials with `dba:*` actions
 and their rotations, reinstated devices, API keys and app connections, enrollment tokens, gates
 added or removed, sign-in gate changes, new or used recovery codes, raised limits), and other
 issuances and rotations at most once an hour, in one digest read from the audit trail when it is
@@ -335,9 +335,9 @@ Paid operations keep working: they are prepaid with margin.
 ## Open questions for the owner
 
 1. Renew is 3 µ$ above its floor (22) and could go down to it (D6). Recalibrate all prices from a
-   month of measured costs (STATUS S3).
+   month of measured costs (task S3).
 2. Approve or change the proposed gate and confirmation prices (D13) and address list prices (D17).
 3. Clerk monthly retained users are the one per-user cost not tied to an operation. Mitigations in
    place: dashboard sign-in with a DBA browser credential (no Clerk session), and accounts created
-   by paying with a device, which never become Clerk users at all (STATUS B9). Proposed (D8, not
+   by paying with a device, which never become Clerk users at all (task B9). Proposed (D8, not
    built): close zero-balance accounts with no live credentials after 12 idle months.

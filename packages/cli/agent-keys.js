@@ -1,5 +1,5 @@
 /**
- * `dba agent-key` (STATUS B17 VX9): agent keys (dbag_…) from the command line, the same calls the
+ * `dba agent-key` (task B17 VX9): agent keys (dbag_…) from the command line, the same calls the
  * dashboard's Agent keys panel makes. Creating one needs a recent sign-in; a dashboard device gets
  * that from its own gates (POST /api/v1/session/reverify), which `reverifyDevice` waits for.
  */

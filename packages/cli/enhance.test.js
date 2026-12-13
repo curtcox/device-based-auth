@@ -1,7 +1,7 @@
 import { describe, it, expect } from 'vitest';
 import { checkEnhanceSource, formatEnhanceReport, PORTING_RULES } from './enhance.js';
 
-// STATUS B17 VX12: unified porting and secret checker for hashbin.org enhancements.
+// task B17 VX12: unified porting and secret checker for hashbin.org enhancements.
 
 describe('enhance-check porting table (VX12)', () => {
   it('passes clean standalone HTML that uses the DBA embeddable frame', () => {

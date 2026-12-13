@@ -3,13 +3,13 @@ import { AUTHENTICATED, SESSION } from '../auth/scopes.js';
 const V1 = '/api/v1';
 
 /**
- * Model-broker routes (STATUS B17 VX10), spread into VENDOR_ROUTES → API_ROUTES (`src/index.js`).
+ * Model-broker routes (task B17 VX10), spread into VENDOR_ROUTES → API_ROUTES (`src/index.js`).
  */
 export const BROKER_ROUTES = [
   // The model broker (VX10): a model family's API through the account's own provider link. Access
   // is the scope models:invoke, checked by the handler against the request's model (api/broker.js).
   { method: 'POST', path: `${V1}/claude/messages`, access: AUTHENTICATED, handler: 'broker', family: 'claude', billable: 'broker_fee', d37: true },
-  // Anthropic Linked billing (STATUS B17 VX10, B13 AN7; gated by anthropic_linked_billing).
+  // Anthropic Linked billing (task B17 VX10, B13 AN7; gated by anthropic_linked_billing).
   { method: 'GET', path: `${V1}/claude/linked-billing`, access: 'links:read', handler: 'claude-linked-billing' },
   { method: 'POST', path: `${V1}/claude/linked-billing/start`, access: SESSION, handler: 'claude-linked-billing' },
   { method: 'POST', path: `${V1}/claude/linked-billing/finish`, access: SESSION, handler: 'claude-linked-billing', billable: 'trust_change', d37: true },

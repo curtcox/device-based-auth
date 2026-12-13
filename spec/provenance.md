@@ -1,6 +1,6 @@
 # Provenance statements
 
-Status: draft, STATUS B17 VX12. Conformance vectors: [`vectors/provenance.json`](vectors/provenance.json),
+Status: draft, task B17 VX12. Conformance vectors: [`vectors/provenance.json`](vectors/provenance.json),
 passed by the JavaScript (`verifyProvenance`), Python (`verify_provenance`) and Go
 (`VerifyProvenance`) verifiers.
 

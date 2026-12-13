@@ -8,7 +8,7 @@ concurrency:
   cancel-in-progress: false
 jobs:
   deploy:
-    # Deploys only when the owner has finished ops setup (STATUS L9) and set DBA_DEPLOY_ENABLED.
+    # Deploys only when the owner has finished ops setup (task L9) and set DBA_DEPLOY_ENABLED.
     if: github.ref == 'refs/heads/main' && (github.event_name == 'workflow_dispatch' || vars.DBA_DEPLOY_ENABLED == 'true')
     runs-on: ubuntu-24.04
     environment: production

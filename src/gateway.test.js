@@ -8,7 +8,7 @@ import { GATEWAY_SITE_TOOLS } from './services/gateway.js';
 import { buildGatewayTools } from '../scripts/gateway-tools.mjs';
 import { readFileSync } from 'node:fs';
 
-// STATUS B17 VX8 (the gateway connector /mcp/all, AN3/OA3) and VX9 (agent keys, AN5/OA5).
+// task B17 VX8 (the gateway connector /mcp/all, AN3/OA3) and VX9 (agent keys, AN5/OA5).
 
 const CLIENT = 'https://claude.ai/oauth/mcp-oauth-client-metadata';
 const CALLBACK = 'https://claude.ai/api/mcp/auth_callback';

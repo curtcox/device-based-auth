@@ -2,7 +2,7 @@ import { describe, it, expect, vi, afterEach } from 'vitest';
 import { vendorFetch, localVendorFetch } from './vendor-fetch.js';
 import { cimdClient, clearCimdCache } from '../auth/cimd.js';
 
-// STATUS B17 VX14: the docs samples point vendor calls at local fakes; production never can.
+// task B17 VX14: the docs samples point vendor calls at local fakes; production never can.
 afterEach(() => vi.unstubAllGlobals());
 
 describe('vendorFetch', () => {

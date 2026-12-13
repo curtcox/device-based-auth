@@ -1,5 +1,5 @@
 /**
- * quote_plan, the gateway's composite quote (STATUS B17 VX8, AN3; todo/joined_accounts.md §15):
+ * quote_plan, the gateway's composite quote (task B17 VX8, AN3; todo/joined_accounts.md §15):
  * an agent that plans before acting prices a sequence of gateway tool calls without doing any of
  * them, and gets one answer: DBA's own fee per step, each site's price where the site can quote
  * that tool, each site's balance against its total, and the steps this connection may not call.

@@ -1,5 +1,5 @@
 /**
- * Linked accounts on the Account page (STATUS B17 VX7; B12 GH2, B15 MS3, B16 GO3): the owner's
+ * Linked accounts on the Account page (task B17 VX7; B12 GH2, B15 MS3, B16 GO3): the owner's
  * GitHub, Microsoft and Google identities, which org requirements, group gates and sites'
  * `sub_<provider>` claims read. "Link" starts the vendor's sign-in through DBA's operator app
  * (`POST /api/v1/identities/link`); the vendor sends the browser back to /app.html with

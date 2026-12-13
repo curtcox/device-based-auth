@@ -5,7 +5,7 @@ import { clearIssuerKeys } from '../../src/services/oidc-keys.js';
 import { inspectCredential } from '../verify/src/index.js';
 import { tokenSource, workloadOidcToken, workloadExchangeBody, createClient, newDeviceKey } from './lib.js';
 
-// `dba workload token` (STATUS B17 VX5): getting the job's own OIDC token and exchanging it.
+// `dba workload token` (task B17 VX5): getting the job's own OIDC token and exchanging it.
 
 describe('workload token sources', () => {
   it('picks the environment\'s source and refuses when there is none', () => {

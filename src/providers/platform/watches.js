@@ -1,5 +1,5 @@
 /**
- * Vendor-subscription ("watch") event routes for VX4(a) (STATUS B17 VX4, B15 MS4, B16 GO4;
+ * Vendor-subscription ("watch") event routes for VX4(a) (task B17 VX4, B15 MS4, B16 GO4;
  * todo/vendor_integrations.md §4 VX4(a)). GitHub sends every App event unasked; Microsoft Graph and
  * Google only send what DBA subscribed to, so each of their routes owns one vendor subscription:
  *

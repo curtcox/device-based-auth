@@ -3,7 +3,7 @@ import { PUBLIC, SESSION, AUTHENTICATED } from '../auth/scopes.js';
 const V1 = '/api/v1';
 
 /**
- * Gates, gate links, the dashboard's sign-in gate and gate requests (STATUS B7), declared literally
+ * Gates, gate links, the dashboard's sign-in gate and gate requests (task B7), declared literally
  * here and spread into API_ROUTES (src/index.js), which stays the only dispatch table.
  */
 export const GATE_ROUTES = [

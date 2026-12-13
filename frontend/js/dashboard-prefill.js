@@ -1,5 +1,5 @@
 /**
- * Dashboard handoffs from the interactive docs (todo/interactive_docs.md §5.2, STATUS B18): an
+ * Dashboard handoffs from the interactive docs (todo/interactive_docs.md §5.2, task B18): an
  * example that changes a security setting opens a dashboard page as `#<page>&prefill=<json>`,
  * where json is `{ form, fields }`. The values fill that form, which is then marked as filled in
  * from elsewhere. Nothing is ever submitted: the owner reads the form and submits it through the

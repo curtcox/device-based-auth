@@ -2,7 +2,7 @@ import { describe, it, expect } from 'vitest';
 import { readFileSync } from 'node:fs';
 import vm from 'node:vm';
 
-// STATUS B17 VX8, B16 GO9: execute the real Apps Script Looker Studio connector under a minimal
+// task B17 VX8, B16 GO9: execute the real Apps Script Looker Studio connector under a minimal
 // Looker Studio / OAuth2 / UrlFetchApp shim to verify auth, schemas, filtering and safety rules.
 
 const SOURCE = readFileSync('packages/looker-studio/connector.js', 'utf8');

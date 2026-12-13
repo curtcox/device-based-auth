@@ -7,7 +7,7 @@ import { OPERATIONS, COST_POLICY } from './utils/cost-policy.js';
 import { forgetOperatorTokens, operatorHold } from './services/broker-operator.js';
 import { HOLD_STALE_MS } from './durable-objects/account/operator-payer.js';
 
-// STATUS B17 VX10: operator-paid model calls (payer `balance`) against the fake STS (VX14) and a
+// task B17 VX10: operator-paid model calls (payer `balance`) against the fake STS (VX14) and a
 // fake Anthropic Messages endpoint. The operator's organization trusts dba:operator:anthropic.
 
 const FEE = price('broker_fee');

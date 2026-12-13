@@ -1,5 +1,5 @@
 /**
- * Dashboard pages for gates (STATUS B7): the Approvals page lists gate requests, the Gates page sets
+ * Dashboard pages for gates (task B7): the Approvals page lists gate requests, the Gates page sets
  * up the devices and factors that answer them and the sign-in gates.
  */
 import { api } from './api.js';
@@ -10,7 +10,7 @@ import { groupInvitesSection, groupGateForm } from './dashboard-group-gates.js';
 import { state, enc, flash, errorBox, confirmButton, busy, refreshStrip, render } from './dashboard.js';
 
 // ---------------------------------------------------------------------------------------------
-// Approvals: every gate request still waiting or approved (step-up is the owner gate, STATUS B7)
+// Approvals: every gate request still waiting or approved (step-up is the owner gate, task B7)
 
 /** What a gate request asks for, in words. */
 function requestSubject(r) {
@@ -81,7 +81,7 @@ export async function approvals(_arg, current) {
 }
 
 // ---------------------------------------------------------------------------------------------
-// Gates (STATUS B7): devices and factors that approve requests named in require.gates
+// Gates (task B7): devices and factors that approve requests named in require.gates
 
 const GATE_KINDS = { owner: 'Account owner', 'dba-device': 'Device', totp: 'Authenticator app (TOTP)', webauthn: 'Security key or passkey', webhook: 'Approval service (webhook)', duo: 'Duo Push', 'okta-verify': 'Okta Verify push', circle: 'My chosen circle', group: 'Members of a vendor group', digital_credential: 'Digital credential (ID / mDL)' };
 
@@ -187,7 +187,7 @@ export async function gatesView(_arg, current) {
       catch (error) { flash('error', error.message); }
     });
   });
-  // Duo Push and Okta Verify (STATUS B7 G8): the secret is sealed on the server and never shown again.
+  // Duo Push and Okta Verify (task B7 G8): the secret is sealed on the server and never shown again.
   const vendorForm = (id, title, intro, fields, kind, button) => {
     const form = h('form', { class: 'stack', id }, h('h3', {}, title), h('p', { class: 'muted small' }, intro), label('label', title), fields, h('div', { class: 'actions' }, h('button', { type: 'submit' }, button)));
     form.addEventListener('submit', event => {

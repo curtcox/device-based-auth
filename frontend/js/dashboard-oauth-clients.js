@@ -1,5 +1,5 @@
 /**
- * The Registered clients section of the API keys page (STATUS B17 VX6, MS §10.1): confidential
+ * The Registered clients section of the API keys page (task B17 VX6, MS §10.1): confidential
  * OAuth clients for products that ask an admin for a client id and secret (Teams Developer Portal,
  * Copilot Studio manual mode, Power Platform connectors, Gemini Enterprise, Looker Studio). The
  * secret is shown once; the list is a memo, and a connection made with a client is revoked under

@@ -441,7 +441,7 @@ Still to do (phase in brackets):
 ## 13. Phases
 
 Each phase ends with `npm test`, `npm run lint`, samples and e2e green, docs regenerated, and its
-STATUS row updated.
+task updated in TASKS.md.
 
 | Phase | Deliverable | Exit criteria |
 |-------|-------------|---------------|

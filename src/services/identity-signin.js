@@ -1,5 +1,5 @@
 /**
- * Vendor sign-in adapters for linked identities (STATUS B17 VX7; B12 GH2, B15 MS3, B16 GO3).
+ * Vendor sign-in adapters for linked identities (task B17 VX7; B12 GH2, B15 MS3, B16 GO3).
  *
  * `POST /api/v1/identities/link { provider, redirect_uri? }` starts a sign-in at the vendor through
  * DBA's operator app (the same client as the vendor's installations, behind its flag), with a
@@ -123,7 +123,7 @@ const SIGNINS = {
       }
     }
   },
-  // Sign in with ChatGPT (STATUS B14 OA10, todo/openai_integration.md §13.1): OIDC + PKCE + nonce
+  // Sign in with ChatGPT (task B14 OA10, todo/openai_integration.md §13.1): OIDC + PKCE + nonce
   // against auth.openai.com; checks iss, aud, nonce and email_verified; keeps no token.
   openai: {
     adapter: { flag: 'openai_signin', name: 'ChatGPT' },
@@ -152,7 +152,7 @@ const SIGNINS = {
       }
     }
   },
-  // Claude sign-in (STATUS B13 AN10): OIDC + PKCE + nonce with WIF client assertion
+  // Claude sign-in (task B13 AN10): OIDC + PKCE + nonce with WIF client assertion
   // (dba:operator:anthropic); checks iss, aud, nonce and email_verified; keeps no token.
   anthropic: {
     adapter: { flag: 'anthropic_signin', name: 'Claude' },

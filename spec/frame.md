@@ -1,6 +1,6 @@
 # Embeddable frame, protocol version 1
 
-Status: **implemented**: immutable release 1.0 at `/frame/v1/`; release 1.1 adds composite manifests at `/frame/v1.1/` (STATUS S16/B11). See STATUS for deployment. Source:
+Status: **implemented**: immutable release 1.0 at `/frame/v1/`; release 1.1 adds composite manifests at `/frame/v1.1/` (task S16/B11). See STATUS for deployment. Source:
 `packages/browser-sdk/frame/`; release with `node scripts/build-frame.mjs --release`. The first consumer is Fragment Kit's `src/connect/`
 (its `docs/contracts.md`, "Services"), which uses the frame to reach cronly.org and subetha.us.
 

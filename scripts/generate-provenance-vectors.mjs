@@ -1,4 +1,4 @@
-// Writes spec/vectors/provenance.json (STATUS B17 VX12/VX14), signed with the TEST-ONLY issuer key
+// Writes spec/vectors/provenance.json (task B17 VX12/VX14), signed with the TEST-ONLY issuer key
 // of spec/vectors/credentials.json. ES256 signatures differ on every run, so the file is frozen
 // once written: pass --resign to rewrite it. Run: node scripts/generate-provenance-vectors.mjs
 import { existsSync, readFileSync, writeFileSync } from 'node:fs';
@@ -53,7 +53,7 @@ for (const c of cases) {
   verify.push({ ...c, expected });
 }
 writeFileSync(FILE, `${JSON.stringify({
-  description: 'Provenance statement vectors (spec/provenance.md; STATUS B17, VX12/VX14). Verify each statement with the issuer and JWKS of spec/vectors/credentials.json (its TEST-ONLY issuer key signed them) and the options given (audience, sha256).',
+  description: 'Provenance statement vectors (spec/provenance.md; task B17, VX12/VX14). Verify each statement with the issuer and JWKS of spec/vectors/credentials.json (its TEST-ONLY issuer key signed them) and the options given (audience, sha256).',
   issuer: ISSUER,
   verify
 }, null, 2)}\n`);

@@ -13,7 +13,7 @@ const MAX_USES = 10000;
 const MAX_DAYS = 90;
 
 /**
- * Enrollment tokens (STATUS B2): the owner pre-approves a template once (audiences, grants,
+ * Enrollment tokens (task B2): the owner pre-approves a template once (audiences, grants,
  * lifetime, how many devices, until when) and hands the token to a fleet. Each device still makes
  * its own key and signs its own request; the token replaces only the per-device approval click.
  * The secret is shown once; the account stores only its digest.

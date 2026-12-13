@@ -1,5 +1,5 @@
 /**
- * `dba mcp` (STATUS B17 VX9, AN4 §7.2): stdio MCP bridge signed with this machine's device key
+ * `dba mcp` (task B17 VX9, AN4 §7.2): stdio MCP bridge signed with this machine's device key
  * and DPoP proofs. Everything on stdout is JSON-RPC 2.0; diagnostics go only to stderr.
  */
 import { createInterface } from 'node:readline';

@@ -1,5 +1,5 @@
 /**
- * Account-level index of operator-app provider installations (STATUS B17 VX3) and billing for
+ * Account-level index of operator-app provider installations (task B17 VX3) and billing for
  * `provider_token` / `provider_proxy` calls. Mixed into AccountDO (account-do.js).
  */
 import { assert } from '../../utils/errors.js';

@@ -5,7 +5,7 @@ import { gateHelpers } from '../test-utils/gates.js';
 import { fakeOidcIssuer, combineFetchers } from '../test-utils/fakes/oidc-issuer.js';
 import { clearIssuerKeys } from './services/oidc-keys.js';
 
-// STATUS B17 VX7: the shared SSF receiver (POST /api/v1/ssf/<provider>, RFC 8417/8935), with
+// task B17 VX7: the shared SSF receiver (POST /api/v1/ssf/<provider>, RFC 8417/8935), with
 // Google's RISC stream as its first transmitter (todo/google_integration.md §13.3).
 
 const RISC = 'https://schemas.openid.net/secevent/risc/event-type/';

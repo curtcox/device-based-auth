@@ -7,7 +7,7 @@ import { NOTICE_INTERVAL_MS } from './services/push.js';
 import { signAwsV4, cleanEmailAddress, emailLine } from './services/email.js';
 import { EMAIL_RETRY_MS } from './durable-objects/account/email.js';
 
-// STATUS S8, D9: takeover-sensitive events are emailed at once, other issuances at most hourly
+// task S8, D9: takeover-sensitive events are emailed at once, other issuances at most hourly
 // in a digest; each email is charged the notice price when queued.
 
 const SES = { EMAIL_PROVIDER: 'ses', SES_REGION: 'us-east-1', SES_ACCESS_KEY_ID: 'AKIDTEST', SES_SECRET_ACCESS_KEY: 'secret', EMAIL_FROM: 'devicebasedauth.org <security@devicebasedauth.org>' };

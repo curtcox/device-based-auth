@@ -4,7 +4,7 @@ import { canAccess, SESSION } from '../auth/scopes.js';
 import { rosterName } from '../services/rosters.js';
 
 /**
- * Group gate invites on the invited account (STATUS B17 VX7, todo/group_gate.md §4.2): GET lists
+ * Group gate invites on the invited account (task B17 VX7, todo/group_gate.md §4.2): GET lists
  * the waiting invites with the setting and the muted askers; POST …/settings { enabled } turns
  * invites on or off; POST …/:id/mute mutes the account that sent an invite; DELETE
  * …/mutes/:id unmutes; POST …/:id/answer { decision, number? } answers (G4). Listing and answering

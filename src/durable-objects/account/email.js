@@ -16,7 +16,7 @@ const DIGEST_TYPES = new Set(['credential.issued', 'credential.rotated']);
 export const SECURITY_EMAIL_LEVELS = Object.freeze(['off', 'sensitive', 'all']);
 
 /**
- * Security email (STATUS S8, D9; master plan §10). Mixed into AccountDO (account-do.js).
+ * Security email (task S8, D9; master plan §10). Mixed into AccountDO (account-do.js).
  *
  * Takeover-sensitive events (credentials that can act on the account, API keys and connected
  * apps, enrollment tokens, gates, sign-in gates and recovery codes, raised limits, reinstated

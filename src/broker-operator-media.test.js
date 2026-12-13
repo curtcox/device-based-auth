@@ -5,7 +5,7 @@ import { combineFetchers } from '../test-utils/fakes/oidc-issuer.js';
 import { price, operatorPrice, passesFloor } from './utils/pricing.js';
 import { forgetOperatorTokens, OPERATOR_OVERHEAD_TOKENS } from './services/broker-operator.js';
 
-// STATUS B17 VX10: inline images and documents in operator-paid calls, held by the vendor's own
+// task B17 VX10: inline images and documents in operator-paid calls, held by the vendor's own
 // token count (operator-media.js) instead of the request's bytes.
 
 const FEE = price('broker_fee');

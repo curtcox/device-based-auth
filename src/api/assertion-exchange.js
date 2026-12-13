@@ -1,5 +1,5 @@
 /**
- * `grant_type=urn:ietf:params:oauth:grant-type:token-exchange` at `/oauth/token` (STATUS B17
+ * `grant_type=urn:ietf:params:oauth:grant-type:token-exchange` at `/oauth/token` (task B17
  * VX6, src/auth/assertions.js): a vendor token for an existing linked identity, from a client
  * that identity's account already connected, becomes a 15-minute connector token for one site.
  * `grant_type=…:jwt-bearer` does the same for an ID-JAG from a registered EMA issuer (id-jag.js).

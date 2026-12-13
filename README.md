@@ -15,7 +15,7 @@ Sibling of [hashbin.org](https://github.com/curtcox/hashbin.org) and
 (optional), Stripe, a prepaid balance and no subscription.
 
 **Status:** live at https://devicebasedauth.org since 2026-11-22, with payments open. What is done and
-what is left: [STATUS.md](STATUS.md).
+what is left: [TASKS.md](TASKS.md).
 
 ## What's here
 

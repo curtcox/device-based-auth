@@ -6,7 +6,7 @@ import { siteDiscovery } from './services/site-discovery.js';
 import { FIRST_PARTY } from './services/first-party.js';
 import { siteLink } from './api/site-link.js';
 
-// STATUS B17 VX6: before approving an AI client for a first-party site, the connector consent page
+// task B17 VX6: before approving an AI client for a first-party site, the connector consent page
 // asks whether the account is linked there (src/api/site-link.js), so it can offer to create or
 // link an account first. subetha answers at link_status_url (its workers/api/src/dba.ts).
 

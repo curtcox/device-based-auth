@@ -1,5 +1,5 @@
 /**
- * What the dashboard's group sync panel needs to know per provider (STATUS B17 VX7 G6): which
+ * What the dashboard's group sync panel needs to know per provider (task B17 VX7 G6): which
  * link kind carries a sync, what the owner types, and how a sync's state reads. No DOM here, so
  * the tests can check it directly; dashboard-directory.js draws it.
  */

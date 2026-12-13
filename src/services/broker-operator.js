@@ -1,5 +1,5 @@
 /**
- * The model broker's operator payer (STATUS B17 VX10 `balance`; todo/vendor_integrations.md VX10,
+ * The model broker's operator payer (task B17 VX10 `balance`; todo/vendor_integrations.md VX10,
  * todo/anthropic_integration.md §11.2): a call the account pays from its µ$ balance while the
  * vendor bills devicebasedauth.org's own organization. No vendor key is stored: the operator's
  * organization trusts DBA's workload issuer for the subject `dba:operator:<vendor>`, exactly as a

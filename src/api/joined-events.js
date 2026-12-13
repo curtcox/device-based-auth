@@ -6,7 +6,7 @@ import { ACCOUNT_ID, EVENTS_AUDIENCE, eventConsent, eventSource, verifyReceipt }
 import { allocateStatus, requireFunds } from '../services/credentials.js';
 import { price } from '../utils/pricing.js';
 
-/** Owner consent for site events (STATUS B11 J7): read, enable (paid like an issue), stop. */
+/** Owner consent for site events (task B11 J7): read, enable (paid like an issue), stop. */
 export async function joinedEvents(request, env, auth) {
   if (request.method === 'GET') return rpc(env.ACCOUNTS, auth.account, 'joined-events-get', {});
   if (request.method === 'DELETE') return rpc(env.ACCOUNTS, auth.account, 'joined-events-disable', {});

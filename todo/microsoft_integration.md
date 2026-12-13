@@ -1,7 +1,7 @@
 # Microsoft 365, Teams, SharePoint, Copilot and Azure in composite solutions — plan
 
-STATUS B15; decisions D30 and D32 (prices: D37). It spans DBA, `hashbin.org`, `cronly` and
-`subetha`, checked out side by side; each sibling records its part in its own STATUS or PLAN.
+task B15; decisions D30 and D32 (prices: D37). It spans DBA, `hashbin.org`, `cronly` and
+`subetha`, checked out side by side; each sibling records its part in its own TASKS.md.
 Microsoft is both a **data platform** (as GitHub, [github_integration.md](github_integration.md):
 an operator app, grants, a proxy, events, identity) and an **AI client and model host** (as
 [anthropic_integration.md](anthropic_integration.md) and
@@ -587,8 +587,8 @@ subscription, Azure's own month-to-date cost for the Foundry resource.
 | MS13 | OneDrive/SharePoint import, sync, living workbooks, publish back (§15) | hashbin | MS1, MS4 |
 | MS14 | Fakes, vectors, local stack, live checks (§18) | DBA | alongside each phase |
 
-Progress is recorded in STATUS B15 (and B17 for the shared pieces) and in each sibling's STATUS or
-PLAN.md.
+Progress is recorded in task B15 (and B17 for the shared pieces) and in each sibling's
+TASKS.md.
 
 ## 18. Testing and local development (MS14)
 

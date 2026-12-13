@@ -6,7 +6,7 @@ import { verifySiteEvent, verifyStandardWebhook, newWebhookSecret } from '../pac
 import { price } from './utils/pricing.js';
 import { OPERATIONS } from './utils/cost-policy.js';
 
-// VX4(a) watch routes (STATUS B17 VX4, B15 MS4, B16 GO4): Graph change notifications and Google
+// VX4(a) watch routes (task B17 VX4, B15 MS4, B16 GO4): Graph change notifications and Google
 // push channels, each route owning one vendor subscription that DBA renews.
 
 const SEALING_KEY = JSON.stringify([{ kid: 'p1', key: btoa('0123456789abcdef0123456789abcdef') }]);

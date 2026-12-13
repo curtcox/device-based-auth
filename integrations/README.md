@@ -1,7 +1,7 @@
 # Sibling sign-in rollout
 
 The owner chose direct DBA sign-in alongside Clerk (D7). All three integrations are merged and
-deployed in their own repos. Status: [STATUS.md](../STATUS.md) S1 (cronly, live check left), S2
+deployed in their own repos. Status: [TASKS.md](../TASKS.md) S1 (cronly, live check left), S2
 (hashbin, done), S15 (subetha, done).
 
 | Site | Sign-in | Account association | Revocation |

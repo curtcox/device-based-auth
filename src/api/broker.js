@@ -101,7 +101,7 @@ function deviceGrants(auth, action, resource) {
 }
 
 /**
- * POST /api/v1/claude/messages, /api/v1/openai/responses and /api/v1/gemini/generate (STATUS B17 VX10; AN7, OA7, MS11,
+ * POST /api/v1/claude/messages, /api/v1/openai/responses and /api/v1/gemini/generate (task B17 VX10; AN7, OA7, MS11,
  * GO13 link parts): a model family's own API through one of the account's provider links, or
  * operator-paid from the balance (`payer: "balance"`, or a device grant whose limits.payers lists
  * it). The body is the vendor's, plus optional `link` and `payer`; the answer is the vendor's,
@@ -335,7 +335,7 @@ function resumeQuery(params) {
 const FOLLOW_UPS = { GET: { method: 'GET', suffix: '' }, POST: { method: 'POST', suffix: '/cancel' }, DELETE: { method: 'DELETE', suffix: '' } };
 
 /**
- * GET /api/v1/openai/responses/:id, POST …/:id/cancel and DELETE …/:id (STATUS B17 VX10): a
+ * GET /api/v1/openai/responses/:id, POST …/:id/cancel and DELETE …/:id (task B17 VX10): a
  * background response made through the broker, through the link that made it and under the same
  * model grant; each call is one broker_fee. Deleting it at the vendor also forgets it here.
  */

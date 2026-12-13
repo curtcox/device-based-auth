@@ -1,5 +1,5 @@
 /**
- * Microsoft Graph change-notification subscriptions for VX4(a) event routes (STATUS B15 MS4,
+ * Microsoft Graph change-notification subscriptions for VX4(a) event routes (task B15 MS4,
  * B17 VX4; todo/microsoft_integration.md §8.1). Basic notifications only (no resource data, no
  * encryption certificate). The shared lifecycle (create, ⅔-lifetime renewal, removal, receipt) is
  * in `watches.js`, the alarm's fetch and catch-up in `watch-sync.js`; this file only knows Graph's

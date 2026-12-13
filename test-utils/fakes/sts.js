@@ -1,5 +1,5 @@
 /**
- * A fake security token service (STATUS B17, VX14) for all four workload-federation exchanges:
+ * A fake security token service (task B17, VX14) for all four workload-federation exchanges:
  * Google STS (+ IAM Credentials impersonation), Entra's token endpoint with a client assertion,
  * Anthropic's and OpenAI's token endpoints. Each verifies the presented JWT against DBA's workload
  * JWKS and then applies its rules, so the negative probe is tested once for every vendor.

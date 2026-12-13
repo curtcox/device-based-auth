@@ -1,5 +1,5 @@
 /**
- * Gmail mailbox watches on workspace links for VX4(a) event routes (STATUS B16 GO4 GO2, B17 VX4;
+ * Gmail mailbox watches on workspace links for VX4(a) event routes (task B16 GO4 GO2, B17 VX4;
  * todo/google_integration.md §7.3, §8.1): `mailbox:<email>` in one of a workspace link's domains,
  * watched with a delegated token (`delegated-token`, never handed out) for the scope the link holds
  * (`gmail.metadata`, else `gmail.readonly`). This is the only route to Gmail watching (D33): the

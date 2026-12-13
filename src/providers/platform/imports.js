@@ -1,5 +1,5 @@
 /**
- * Imports with proxy-asserted provenance (STATUS B17 VX12; B12 GH5, B15 MS13, B16 GO12;
+ * Imports with proxy-asserted provenance (task B17 VX12; B12 GH5, B15 MS13, B16 GO12;
  * spec/provenance.md §3–4). `POST /api/v1/<vendor>/import` reads one fixed version of one file with
  * the caller's grant, through the same steps as the proxy (`matchRequest`, the grant check, the
  * narrowed vendor token), hashes the bytes and answers them with a provenance statement whose

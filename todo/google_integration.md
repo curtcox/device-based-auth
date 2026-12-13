@@ -1,7 +1,7 @@
 # Google Workspace, Gemini, Google Cloud, Android and Chrome in composite solutions — plan
 
-STATUS B16; decisions D33 and D35 (prices: D37). It spans DBA, `hashbin.org`, `cronly` and
-`subetha`, checked out side by side; each sibling records its part in its own STATUS or PLAN.
+task B16; decisions D33 and D35 (prices: D37). It spans DBA, `hashbin.org`, `cronly` and
+`subetha`, checked out side by side; each sibling records its part in its own TASKS.md.
 Google is, like Microsoft ([microsoft_integration.md](microsoft_integration.md), B15, whose
 structure this plan mirrors), both a **data platform** and an **AI client and model host**, and
 adds a **device platform** (Android, Chrome). It reuses the pieces of B12–B15 (§5).
@@ -583,8 +583,8 @@ broker spend by payer and, when the link's project sends Cloud Billing budget no
 | GO14 | AI features on Gemini: cronly `ai` action provider `google`, subetha transforms, hashbin steps | cronly, subetha, hashbin | GO13 |
 | GO15 | Fakes, vectors, local stack, live checks (§19) | DBA | alongside each phase |
 
-Progress is recorded in STATUS B16 (and B17 for the shared pieces) and in each sibling's STATUS or
-PLAN.md.
+Progress is recorded in task B16 (and B17 for the shared pieces) and in each sibling's
+TASKS.md.
 
 ## 19. Testing and local development (GO15)
 

@@ -1,5 +1,5 @@
 /**
- * The Provider links page (STATUS B17 VX2, VX10 spend rows): the account's links to its own
+ * The Provider links page (task B17 VX2, VX10 spend rows): the account's links to its own
  * Google Cloud, Azure, Anthropic and OpenAI organizations, through which DBA mints short-lived
  * vendor tokens (no stored secret), with each link's state, the setup to paste at the vendor, and
  * what it cost in DBA's fees this month. Usage the vendor bills goes to the owner's organization

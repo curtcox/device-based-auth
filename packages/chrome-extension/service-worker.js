@@ -1,6 +1,6 @@
 /* global chrome */
 /**
- * MV3 service worker for the devicebasedauth.org Chrome extension (STATUS B16 GO11 §15.3).
+ * MV3 service worker for the devicebasedauth.org Chrome extension (task B16 GO11 §15.3).
  * Stateless across restarts: all settings and credentials live in chrome.storage.local, and the
  * non-extractable P-256 device keypair lives in IndexedDB (key-store.js).
  */

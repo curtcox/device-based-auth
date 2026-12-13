@@ -5,7 +5,7 @@ import { toolCatalog, MCP_TOOLS } from '../api/mcp.js';
 import { API_ROUTES } from '../index.js';
 import { testEnv, call } from '../../test-utils/env.js';
 
-// STATUS B17 VX8: every site's tool catalog (spec/tools/), DBA's own generated from MCP_TOOLS.
+// task B17 VX8: every site's tool catalog (spec/tools/), DBA's own generated from MCP_TOOLS.
 
 const files = readdirSync('spec/tools').filter(f => f.endsWith('.json'));
 

@@ -1,5 +1,5 @@
 /**
- * Fake Anthropic Linked billing & Claude Platform OAuth server (STATUS B17 VX10/VX14, B13 AN7):
+ * Fake Anthropic Linked billing & Claude Platform OAuth server (task B17 VX10/VX14, B13 AN7):
  * verifies WIF client assertions (`dba:operator:anthropic`) against DBA's workload JWKS, supports
  * user_profiles, PAR, code exchange with PKCE S256, connection health checks, token revocation,
  * and Messages calls carrying `anthropic-user-profile-id` + `billing_policy.bill_to = "user_profile"`.

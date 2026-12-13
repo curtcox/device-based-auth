@@ -6,7 +6,7 @@ import { clearCimdCache } from './auth/cimd.js';
 import { price } from './utils/pricing.js';
 import { OPERATIONS } from './utils/cost-policy.js';
 
-// STATUS B17 VX6 (todo/vendor_integrations.md §4, todo/anthropic_integration.md §5.2): connector
+// task B17 VX6 (todo/vendor_integrations.md §4, todo/anthropic_integration.md §5.2): connector
 // records. One record per MCP client, grants per first-party site, one status bit, one Revoke.
 
 const verifier = 'v'.repeat(50);

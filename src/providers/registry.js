@@ -1,5 +1,5 @@
 /**
- * Provider registry (STATUS B17, todo/vendor_integrations.md VX1): one data descriptor per vendor,
+ * Provider registry (task B17, todo/vendor_integrations.md VX1): one data descriptor per vendor,
  * read by every shared foundation (links, trust policies, handout, proxy, events, broker), plus
  * the one table of feature flags for betas and unverified items. Adding a vendor means adding a
  * descriptor here and an adapter per foundation it uses.

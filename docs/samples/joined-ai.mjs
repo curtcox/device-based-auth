@@ -1,4 +1,4 @@
-// Real DBA and Cronly Workers (STATUS B17 VX10, cronly B4): a Cronly `ai` action calls a model
+// Real DBA and Cronly Workers (task B17 VX10, cronly B4): a Cronly `ai` action calls a model
 // through devicebasedauth.org's broker with the job's own DBA credential, paid by the owner's
 // Google link. Only Google's STS and the Vertex model are fake (scripts/sample-vendors.mjs); their
 // controls are passed in-process by scripts/dev-joined.mjs.
@@ -67,7 +67,7 @@ export async function verifyJoinedAi(context, vendors) {
 
 /**
  * A Cronly `agent_session` action starts one of the owner's Claude Managed Agents through the
- * broker (STATUS B17 VX10 sessions adapter, cronly B4), paid by an Anthropic link. Anthropic's STS
+ * broker (task B17 VX10 sessions adapter, cronly B4), paid by an Anthropic link. Anthropic's STS
  * and Sessions API are the fakes in scripts/sample-vendors.mjs.
  */
 export async function verifyJoinedAgentSession(context, vendors) {
@@ -122,7 +122,7 @@ export async function verifyJoinedAgentSession(context, vendors) {
 }
 
 /**
- * A Subetha topic transform (STATUS B17 VX10 site feature): the topic gets its own DBA credential,
+ * A Subetha topic transform (task B17 VX10 site feature): the topic gets its own DBA credential,
  * approved on DBA for one model, and every message is classified through the broker before
  * delivery, then answers a question from the topic's messages (ask), paid by the owner's Google
  * link. Google's STS and Vertex are the fakes.
@@ -187,7 +187,7 @@ export async function verifyJoinedTransform(context, vendors) {
 }
 
 /**
- * Hashbin publish steps (STATUS B17 VX10 site feature): the account gets its own DBA credential,
+ * Hashbin publish steps (task B17 VX10 site feature): the account gets its own DBA credential,
  * approved on DBA for one model, and the publisher has a summary and keywords written for content
  * they published, through the broker on their Google link. Google's STS and Vertex are the fakes.
  */

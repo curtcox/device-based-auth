@@ -1,5 +1,5 @@
 /**
- * Client ID Metadata Documents (STATUS B17 VX6; draft-ietf-oauth-client-id-metadata-document, the
+ * Client ID Metadata Documents (task B17 VX6; draft-ietf-oauth-client-id-metadata-document, the
  * MCP authorization spec's preferred registration): an `https` URL is the client_id, and DBA
  * fetches the JSON document there for the client's name and redirect URIs. Safeguards: https on
  * port 443 only, no IP-literal or local host names, no redirects, 5-second timeout, 16 KiB cap,

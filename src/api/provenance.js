@@ -23,7 +23,7 @@ function workloadSource(github) {
 }
 
 /**
- * POST /api/v1/provenance (STATUS B17 VX12, spec/provenance.md §4): a signed statement that the
+ * POST /api/v1/provenance (task B17 VX12, spec/provenance.md §4): a signed statement that the
  * caller's account published content with this hash on `site`. Two callers:
  * - a credential holding provenance:sign gives `source`; DBA checks its format only, so the
  *   statement is `asserted_by: "publisher"`;

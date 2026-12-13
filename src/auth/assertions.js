@@ -1,5 +1,5 @@
 /**
- * Inbound assertion exchange (STATUS B17 VX6; todo/vendor_integrations.md §4 VX6,
+ * Inbound assertion exchange (task B17 VX6; todo/vendor_integrations.md §4 VX6,
  * todo/microsoft_integration.md §10.1, todo/google_integration.md §12.1). An MCP client that
  * already holds a vendor's token for its user (an Entra access token for DBA's API from a
  * declarative agent configured for Entra SSO; a Google ID token from the Workspace add-on) trades

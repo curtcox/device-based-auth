@@ -1,6 +1,6 @@
 /**
  * Reusable in-process fake of GitHub's App, OAuth, REST, GraphQL and webhook surfaces
- * (STATUS B17 VX14, todo/github_integration.md §14). No test talks to github.com.
+ * (task B17 VX14, todo/github_integration.md §14). No test talks to github.com.
  *
  * Verifies real RS256 App JWTs, issues repository- and permission-narrowed installation tokens,
  * honours `DELETE /installation/token` immediately, enforces `User-Agent`, simulates rate limits

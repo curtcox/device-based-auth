@@ -1,5 +1,5 @@
 /**
- * Shared operator-app data-platform Durable Object (`ProviderDO`, STATUS B17 VX3).
+ * Shared operator-app data-platform Durable Object (`ProviderDO`, task B17 VX3).
  *
  * One instance per `<provider>:<instance>:<installation_or_tenant_id>` (e.g.
  * `github:github.com:12345678`, later `microsoft:global:<tid>`, `google:global:<acct>`).

@@ -1,5 +1,5 @@
 /**
- * Connector records (STATUS B17 VX6, todo/vendor_integrations.md §4 VX6, todo/anthropic_integration.md
+ * Connector records (task B17 VX6, todo/vendor_integrations.md §4 VX6, todo/anthropic_integration.md
  * §5.2). An MCP client the owner connects (Claude, ChatGPT, Claude Code, …) gets one record per
  * client in the owner's account: grants per site, one status-list bit and one Revoke. Each consent
  * for another site's MCP URL extends the same record. Sites verify the record's tokens offline

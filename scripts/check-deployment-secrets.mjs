@@ -20,7 +20,7 @@ if (process.env.GATE_SEALING_KEYS) {
     if (keys.some(k => k.kid?.startsWith('local-'))) problems.push('GATE_SEALING_KEYS contains the local development key');
   } catch { problems.push('GATE_SEALING_KEYS is not JSON'); }
 }
-// Security email (STATUS S8, D9) is optional, but half a configuration would silently send nothing.
+// Security email (task S8, D9) is optional, but half a configuration would silently send nothing.
 const email = ['EMAIL_PROVIDER', 'SES_REGION', 'EMAIL_FROM', 'SES_ACCESS_KEY_ID', 'SES_SECRET_ACCESS_KEY'];
 if (email.some(name => process.env[name])) {
   for (const name of email) if (!process.env[name]) problems.push(`${name} is not set (security email needs all of ${email.join(', ')})`);

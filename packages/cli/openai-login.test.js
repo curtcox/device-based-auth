@@ -8,7 +8,7 @@ import {
 } from './openai-login.js';
 import { UsageError } from './errors.js';
 
-// STATUS B14 OA11 §14.4: local Sign in with ChatGPT plan tokens in the OS keychain (never sent to DBA).
+// task B14 OA11 §14.4: local Sign in with ChatGPT plan tokens in the OS keychain (never sent to DBA).
 
 function fakeJwt(payload) {
   return `${b64u(JSON.stringify({ alg: 'RS256', typ: 'JWT' }))}.${b64u(JSON.stringify(payload))}.${b64u('sig')}`;

@@ -66,7 +66,7 @@ function describeGatePolicy(policy) {
 /**
  * Gate policies for an audience the owner registered: per catalog action, and for signing in.
  * Each row: require gates, optionally of some kinds, and refuse approvals that passed by timeout.
- * They apply at once, also to credentials issued before (STATUS B7 G3).
+ * They apply at once, also to credentials issued before (task B7 G3).
  */
 function audienceGatePolicies(audience) {
   const out = h('div', {});

@@ -1,5 +1,5 @@
 /**
- * Directory membership syncs on a provider link (STATUS B17 VX7 G6; todo/group_gate.md §3): the
+ * Directory membership syncs on a provider link (task B17 VX7 G6; todo/group_gate.md §3): the
  * link's owner names up to ten groups, and DBA reads their members daily and writes what changed
  * into the organisation's roster through recordMembership, so group gates and `require.<provider>`
  * see it, and losing a membership offboards. The vendor halves are adapters:

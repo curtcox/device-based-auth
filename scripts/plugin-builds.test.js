@@ -6,7 +6,7 @@ import { CONNECTOR_SITES } from '../src/services/connectors.js';
 import { GATEWAY_SITE_TOOLS, COMPOSITE_TOOLS } from '../src/services/gateway.js';
 import { API_ROUTES } from '../src/index.js';
 
-// STATUS B17 VX8: the plugin's four builds (Claude, ChatGPT/Codex, Microsoft 365, Antigravity and
+// task B17 VX8: the plugin's four builds (Claude, ChatGPT/Codex, Microsoft 365, Antigravity and
 // Gemini CLI) come from one source and must not drift from it.
 
 const source = readPluginSource();

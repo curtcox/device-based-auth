@@ -6,7 +6,7 @@ import { parseCertificate } from './services/attestation.js';
 import { clearIssuerKeys } from './services/oidc-keys.js';
 import { price } from './utils/pricing.js';
 
-// STATUS B15 MS12 §12.4: DBA as a Microsoft Entra External MFA provider (/entra-mfa, RS256 + x5c).
+// task B15 MS12 §12.4: DBA as a Microsoft Entra External MFA provider (/entra-mfa, RS256 + x5c).
 
 const TENANT_ID = '11111111-2222-4333-8444-555555555555';
 const USER_OID = 'aaaaaaaa-bbbb-4ccc-8ddd-eeeeeeeeeeee';

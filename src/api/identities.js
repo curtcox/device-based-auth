@@ -10,7 +10,7 @@ const IDENTITY_ID = /^idl_[0-9A-Z]{16}$/;
  * GET /api/v1/identities lists the account's linked vendor identities (identity:read, so a
  * sibling site with `dba:identity:read` can show "GitHub: alice" and match owners by id);
  * DELETE /api/v1/identities/:id unlinks one (identity:write, recent sign-in, security notice).
- * Linking happens only through a vendor's own sign-in (STATUS B17 VX7).
+ * Linking happens only through a vendor's own sign-in (task B17 VX7).
  */
 export async function identities(route, request, env, auth) {
   if (request.method === 'GET') return rpc(env.ACCOUNTS, auth.account, 'list-identities');

@@ -4,7 +4,7 @@ import { sha256b64u } from '../packages/verify/src/index.js';
 import { clearCimdCache } from './auth/cimd.js';
 import { price } from './utils/pricing.js';
 
-// STATUS B17 VX6, AN10: Enterprise Managed Auth express setup. Claude's own client, at its exact
+// task B17 VX6, AN10: Enterprise Managed Auth express setup. Claude's own client, at its exact
 // redirect, may be granted ema_issuer:manage on DBA's consent page, and with that token PUT the
 // organization's Claude issuer to ema_setup_endpoint. No other client, key or device can.
 

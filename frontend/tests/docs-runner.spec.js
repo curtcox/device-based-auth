@@ -1,4 +1,4 @@
-// The interactive docs' runner (todo/interactive_docs.md §5, STATUS B18 DX4), served locally by
+// The interactive docs' runner (todo/interactive_docs.md §5, task B18 DX4), served locally by
 // scripts/serve-runner.mjs on 127.0.0.1:8789: a different site from the docs on localhost, as
 // dba-run.dev is on production. The docs page's CSP allows exactly that frame origin.
 import { test, expect } from '@playwright/test';

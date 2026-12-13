@@ -5,7 +5,7 @@ import { combineFetchers } from '../test-utils/fakes/oidc-issuer.js';
 import { price } from './utils/pricing.js';
 import { extractRequestedTools } from './services/broker-tools.js';
 
-// STATUS B17 VX10: per-grant `limits.tools` enforcement across Claude, OpenAI and Gemini,
+// task B17 VX10: per-grant `limits.tools` enforcement across Claude, OpenAI and Gemini,
 // plus client-function default and explicit server-tool opt-in for unrestricted callers.
 
 let env; let sts; let vendorCalls;

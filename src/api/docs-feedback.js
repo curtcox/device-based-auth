@@ -1,5 +1,5 @@
 /**
- * Docs problem reports (todo/interactive_docs.md §5.7, STATUS B18 DX4). The runner's opt-in
+ * Docs problem reports (todo/interactive_docs.md §5.7, task B18 DX4). The runner's opt-in
  * **Report a problem** button posts exactly what it showed the reader: example id, failing step,
  * error code, kit version and an optional note. Free and unauthenticated, so it sits under the
  * cost-safety brake and the per-IP request limiter, and SafetyDO caps it per caller and per day.

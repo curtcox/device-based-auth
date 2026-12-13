@@ -1,5 +1,5 @@
 /**
- * Shared VX4(a) event routes and bounded async delivery (STATUS B17 VX4, B12 GH4;
+ * Shared VX4(a) event routes and bounded async delivery (task B17 VX4, B12 GH4;
  * todo/vendor_integrations.md §4 VX4).
  *
  * Routes attach to a connected VX3 operator-app installation (`ProviderDO`):
@@ -108,7 +108,7 @@ export function validateRouteInput(adapter, body, env, allowed = GITHUB_ROUTE_EV
 }
 
 /**
- * A Graph route that delivers to an Event Grid partner topic in the owner's Azure (STATUS B15 MS4;
+ * A Graph route that delivers to an Event Grid partner topic in the owner's Azure (task B15 MS4;
  * todo/microsoft_integration.md §8.3). DBA only keeps the subscription alive; Graph sends every
  * notification to Event Grid, and an Event Grid subscription takes them on (subetha's `azure`
  * ingest, or the owner's own handler). The owner authorizes Microsoft Graph as a partner in that

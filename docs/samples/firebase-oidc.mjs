@@ -1,4 +1,4 @@
-// Firebase Identity Platform OIDC provider sample (STATUS B17 GO11, todo/google_integration.md §15.4).
+// Firebase Identity Platform OIDC provider sample (task B17 GO11, todo/google_integration.md §15.4).
 //
 // Shows what Firebase Identity Platform's OIDC code flow does against devicebasedauth.org:
 //   1. The app owner registers a confidential client with the `firebase` preset on the Clients page

@@ -1,5 +1,5 @@
 /**
- * MCP Events JSON-RPC handlers on POST /mcp/all (STATUS B17 VX4(c) OA4):
+ * MCP Events JSON-RPC handlers on POST /mcp/all (task B17 VX4(c) OA4):
  * server/discover, events/list, events/subscribe, events/refresh, events/unsubscribe.
  */
 import { ApiError } from '../utils/errors.js';

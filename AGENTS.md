@@ -19,7 +19,7 @@ rewriting it.
 
 | Question | Answer lives in |
 |----------|-----------------|
-| What is done, what blocks launch, what's next? | [`STATUS.md`](STATUS.md) with [`status/decisions.md`](status/decisions.md) and [`status/backlog.md`](status/backlog.md) (the only source of truth for status) |
+| What is done, what blocks launch, what's next? | [`TASKS.md`](TASKS.md), the only source of truth for status (see Work tracking) |
 | Design | [`todo/master_plan.md`](todo/master_plan.md) |
 | Prices, costs and why | [`docs/business/pricing.md`](docs/business/pricing.md) |
 
@@ -49,7 +49,7 @@ frontend/            Static site (no build step). frontend/lib/verify/, frontend
                      frontend/openapi.json and frontend/llms-full.txt are generated
 docs/samples/        CI-executed samples (scripts/run-samples.mjs)
 docs/business/ docs/ops/   Pricing model; deployment, docs-runner, live-check and incident runbooks
-docs/security/       Security review log (STATUS L12)
+docs/security/       Security review log (task L12)
 integrations/        Rollout notes for the sibling sites
 scripts/             Generators, the file-size check, deploy helpers, verify-production
 test-utils/          In-memory Durable Object storage, R2, test env and device helpers
@@ -78,7 +78,7 @@ Node 22+. `npm install` (an `.npmrc` sets `legacy-peer-deps`).
 | `node scripts/release-docs-kit.mjs` | Release the docs kit's browser modules to an immutable `frontend/docs-kit/vX.Y.Z/` pinned in `releases.json` (bump `KIT_VERSION` in `packages/docs-kit/node/build.mjs` first; a test fails when the kit's sources changed since their release). Siblings vendor it with `scripts/sync-docs-kit.mjs`. |
 | `node scripts/sync-docs-manifests.mjs` | Copy the sibling sites' `dba-docs/1` manifests into `docs/sibling-manifests/` (`--root ..` reads checkouts; `--check` only reports differences). |
 | `npm run vectors:generate` | Rewrite evaluation vectors (signature vectors only with `--resign`). |
-| `npm run status` | List the status rows (STATUS.md, status/*.md) that are not done. |
+| `npm run status` | List the tasks that are not done (`tasklines next --limit 0`). |
 
 Pushing to `main` deploys production (the GitHub variable `DBA_DEPLOY_ENABLED` is `true`; see
 [`docs/ops/deployment.md`](docs/ops/deployment.md)). Production has real customers and money: keep
@@ -126,13 +126,37 @@ signed confirmation validity or a relying service's recent-sign-in requirement.
 - **Errors** are JSON `{ error, code, ... }` with the right HTTP status; `402` for balance refusals.
 - **Secrets** never appear in logs, responses or the repo.
 
-## Plans and status
+## Work tracking
 
-- STATUS rows have stable IDs (`D…`, `L…`, `S…`, `B…`). Reference them in commits. `L…` and `S…`
-  rows are in `STATUS.md`, `D…` in `status/decisions.md`, `B…` in `status/backlog.md`.
-- A change that finishes, starts or discovers an item updates its STATUS row in the same commit.
+Work is tracked in [TASKS.md](TASKS.md), a
+[Tasklines](https://github.com/curtcox/todo/blob/v0.1.0/docs/formats/tasklines.md) list:
+the only record of what is done, in progress and left. Plans in `todo/` hold the design; their tasks link to them. Run the command line as `npx tasklines` (below
+as `tl`). Use it instead of editing the list by hand when it can make the change:
+its edits are read back and refused if anything else would change.
+
+1. At the start, `tl next --who claude` lists what you can do (a hook prints it).
+   `tl show REF` explains a task.
+2. Before working on a listed task, claim it: `tl start REF --who claude`. Commit
+   the claim on its own.
+3. Add a note for the next session only when there is something it needs:
+   `tl note REF "…"`, one line.
+4. Finish with evidence, in the commit with the work: `tl done REF --note "…"`.
+   Or give it back with a reason: `tl release REF --who claude --note "…"`. Name
+   the task's `^id` in the commit message.
+5. New work found along the way: `tl add "Title" [fields]`, with `after:` or
+   `needs:` if it waits on something. Don't start it unless asked.
+
+- Never tick a task assigned to someone else, or tagged `#external`; add a note
+  instead. Tasks needing secrets, dashboards, payment or legal decisions are
+  `who:curt`: prepare what can be prepared in code, then say what is left.
+- Never use `--force` to get past a refusal without saying why in a note.
+- Steps within one session stay in the session's own todo list, not here.
+- Never put secrets in the list. Name what is needed: `needs:"npm token"`.
+- CI runs `tl check --strict`, so the list must stay free of warnings.
+- Tasks keep stable IDs (`L…`, `S…`, `D…`, `B…`, and names for newer work). Reference them in
+  commits.
 - `todo/<plan>.md` files are written to be picked up cold. When a plan is fully done, `git mv` it
-  to `done/`.
+  to `done/` in the same commit that ticks its task.
 
 ## Ecosystem principles
 
@@ -151,33 +175,33 @@ this repository; rules not yet checked are listed separately. Remove an entry wh
   `docs/business/pricing.md`): `audience` (100 µ$ against 22, about 76%), `trust_change` (100
   against 31, about 66%) and `identity_exchange` (20 against 9, about 51%).
   `src/utils/pricing.test.js` checks only the floor. Plan: lower them toward their floors or record
-  each one's reason, and add a CI warning above 50%.
+  each one's reason, and add a CI warning above 50%. Task: `^sku-ceiling`.
 - **§9.2, §3.3.2** Deploying requires a Clerk app: `scripts/check-deployment-secrets.mjs` fails
   without the Clerk keys, and `OPERATOR_ACCOUNT` must be a Clerk user id. Clerk code lives in
   `src/auth/`, `src/api/clerk-link.js` and the account Durable Object, not in `src/providers/`.
   Plan: make Clerk optional at deploy, allow a DBA operator account, and put Clerk behind a sign-in
-  provider adapter.
+  provider adapter. Task: `^clerk-optional`.
 - **§8.3.2, §8.3.4** `POST /api/v1/payments/checkout` was removed from `/api/v1/` with no
   deprecation window; it now returns 404 (`src/signup.test.js`). The public docs still point to it
   (`frontend/docs/index.html`). Plan: answer 410 with a typed code and the `topup_url` through a
-  published deprecation window, and fix the docs.
+  published deprecation window, and fix the docs. Task: `^checkout-410`.
 - **§3.1.1** The only documented export is credentials as CSV or JSON. Gates, audiences, trust
   policies, links, identities, address lists, API keys, audit and settings have no documented
-  export. Plan: an account-wide `GET /api/v1/export` with its schema in `spec/`.
+  export. Plan: an account-wide `GET /api/v1/export` with its schema in `spec/`. Task: `^account-export`.
 - **§4.3.1, §4.3.2** No loss budget is stated. The cost brake (`src/services/cost-monitor.js`,
   $25 a month) covers only Worker and Durable Object usage, not R2, SES or vendor spend.
   `COST_SAFETY_FAIL_OPEN=true` turns a stale report into "no brake". Plan: state a loss budget,
-  document provider-side caps or alerts, and remove the fail-open switch or justify it.
+  document provider-side caps or alerts, and remove the fail-open switch or justify it. Task: `^loss-budget`.
 - **§4.2.2a** Fixed costs (the domain, plus Clerk above its free tier) are meant to come from
   per-operation margin, not a top-up fee (`docs/business/pricing.md`). Plan: publish them and the
-  tally top-up fee that covers them (§4.2.2a).
+  tally top-up fee that covers them (§4.2.2a). Task: `^fixed-costs`.
 - **§4.1.7, §4.3.3, §4.3.4, §4.3.5** There is no reserve target, no invoice reconciliation, no
   published books and no review log. Plan: add a reserve model (without user balances), monthly
-  reconciliation, a books page and a quarterly review log.
+  reconciliation, a books page and a quarterly review log. Task: `^reserves`.
 - **§3.3.3, §3.2.3, §3.3.4** There is no self-hosting guide (`docs/ops/deployment.md` is the owner's
   runbook). First-party sites and their URLs are hard-coded in `src/services/first-party.js`, and
   the OpenAPI server URL in `src/services/openapi.js`. Plan: write a self-hosting guide and move
-  first-party sites and origins into configuration.
+  first-party sites and origins into configuration. Task: `^self-hosting`.
 - **§4.1.2, §4.1.4** Several operations and standing records that cost money are free, with no
   documented cost comparison:
   - public endpoints (inspection, enrollment start and poll, attestation, DPoP nonces, sign-up,
@@ -185,17 +209,17 @@ this repository; rules not yet checked are listed separately. Remove an entry wh
   - handling GitHub secret-scanning reports;
   - records kept forever without rent (revoked devices, deposits, aggregates).
 
-  Plan: document each exception with its comparison, or fold it into a priced operation.
+  Plan: document each exception with its comparison, or fold it into a priced operation. Task: `^free-operations`.
 - **§4.1.6, §4.2.3** Prices are hand-set constants, not generated from the cost model. They are
   served inside `GET /api/public/config`, without operator or platform labels. Plan: generate them
-  and serve a labeled prices endpoint.
+  and serve a labeled prices endpoint. Task: `^generated-prices`.
 - **§10.1, §10.4** `frontend/privacy.html` is marked "DRAFT — not in effect", with legal-review
-  placeholders, while production is live. Plan: the owner and counsel finalize it.
-- **§13.3 and AGENTS.md** The status text in README.md and STATUS.md ("payments open") contradicts
-  STATUS L9 (paid work answers 503 until tally is deployed), and `docs/business/pricing.md` still
+  placeholders, while production is live. Plan: the owner and counsel finalize it. Task: `^privacy-final`.
+- **§13.3 and AGENTS.md** The status text in README.md ("payments open") contradicts
+  task L9 (paid work answers 503 until tally is deployed), and `docs/business/pricing.md` still
   describes Stripe deposits. AGENTS.md also presents Clerk as the sign-in (§9.1) and makes sibling
   repos the tie-breaker ("do what those repos do"). Read both as subordinate to PRINCIPLES.md. Plan:
-  correct the status text.
+  correct the status text. Task: `^status-text`.
 
 Not yet audited: §3.1.3, §3.3.1 (the service API beyond credential and evaluation vectors), §4.1.3,
 §8.3.3 (the SDK keeps keys on the embedding site's origin), §9.3, §9.4, §10.2, §11.

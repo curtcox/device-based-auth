@@ -4,7 +4,7 @@ import { inspectCredential } from '../packages/verify/src/index.js';
 import { price } from './utils/pricing.js';
 import { gateHelpers } from '../test-utils/gates.js';
 
-// STATUS B7 (done/additional_gates.md): the gate registry and request engine (G2), audience gate
+// task B7 (done/additional_gates.md): the gate registry and request engine (G2), audience gate
 // policy (G3) and the MCP gate tools (G9). Gate tests share their helpers through test-utils/gates.js.
 
 let env; const realNow = Date.now; let t;

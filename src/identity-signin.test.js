@@ -7,7 +7,7 @@ import { b64u } from '../packages/verify/src/jose.js';
 import { generateKeyPair } from '../packages/verify/src/index.js';
 import { LINK_STATE_MS } from './services/identity-signin.js';
 
-// STATUS B17 VX7 (B12 GH2, B15 MS3, B16 GO3): vendor sign-in adapters link identities through the
+// task B17 VX7 (B12 GH2, B15 MS3, B16 GO3): vendor sign-in adapters link identities through the
 // operator apps' OAuth clients, with a one-time account-bound state and PKCE.
 
 const TENANT = '11111111-2222-3333-4444-555555555555';

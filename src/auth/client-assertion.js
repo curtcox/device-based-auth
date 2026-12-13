@@ -1,6 +1,6 @@
 /**
  * private_key_jwt client authentication (RFC 7523 §2.2, RFC 7521) for Client ID Metadata Document
- * clients that publish a key set (STATUS B17 VX6). ChatGPT's document names private_key_jwt with
+ * clients that publish a key set (task B17 VX6). ChatGPT's document names private_key_jwt with
  * RS256 and https://chatgpt.com/oauth/jwks.json, and lists "none" too, so DBA takes it as a public
  * client (PKCE binds the code) and verifies an assertion only when one is sent.
  *

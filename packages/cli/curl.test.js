@@ -29,7 +29,7 @@ describe('curl handling', () => {
   });
 });
 
-describe('dba curl --dba-wait (STATUS B7 G9)', () => {
+describe('dba curl --dba-wait (task B7 G9)', () => {
   it('takes --dba-wait out of curl\'s arguments and refuses options that hide the response', () => {
     expect(curlWaitOption(['-sS', 'https://x.org/'])).toEqual({ args: ['-sS', 'https://x.org/'], waitSeconds: null });
     expect(curlWaitOption(['--dba-wait', '-X', 'DELETE', 'https://x.org/'])).toEqual({ args: ['-X', 'DELETE', 'https://x.org/'], waitSeconds: 900 });

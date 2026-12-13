@@ -1,4 +1,4 @@
-// Prints a WORKLOAD_KEYS value for the workload issuer (STATUS B17 VX2, docs/ops/deployment.md §2):
+// Prints a WORKLOAD_KEYS value for the workload issuer (task B17 VX2, docs/ops/deployment.md §2):
 // one ES256 key and one RS256 key (Entra trusts only RS256 federated issuers). Usage:
 //   node scripts/generate-workload-keys.mjs wl-2026-12 > workload-keys.json   (keep it out of the repo)
 // Rotation: add new entries FIRST and mark the old ones "retired": true; they stay in the JWKS

@@ -1,6 +1,6 @@
 // Generated from packages/verify/src/model-limits.js by scripts/sync-browser-lib.mjs. Do not edit.
 /**
- * Model-broker grant caveats (STATUS B17 VX10, spec/evaluation.md §3.5): audience-enforced limits
+ * Model-broker grant caveats (task B17 VX10, spec/evaluation.md §3.5): audience-enforced limits
  * on model calls — output token caps, allowed payers in preference order, pinned provider link
  * ids, and allowed model tools. Validated by every verifier and returned in `caveats`.
  */

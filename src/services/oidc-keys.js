@@ -1,5 +1,5 @@
 /**
- * Keys of outside OIDC issuers (STATUS B17, VX5): discovery → jwks_uri → JWKS, cached per isolate
+ * Keys of outside OIDC issuers (task B17, VX5): discovery → jwks_uri → JWKS, cached per isolate
  * for ten minutes, refetched at most once a minute when a token names an unknown key (rotation).
  * Only https issuers on an allow-list the caller decides (an adapter's issuers) are ever fetched.
  */

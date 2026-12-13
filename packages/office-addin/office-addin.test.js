@@ -10,7 +10,7 @@ import {
   excelDbaBalance, excelCronlyNextRun, excelHashbinUrl
 } from './core.js';
 
-// STATUS B15 MS9 §14: Microsoft 365 Office add-in tests.
+// task B15 MS9 §14: Microsoft 365 Office add-in tests.
 
 const DIR = dirname(fileURLToPath(import.meta.url));
 

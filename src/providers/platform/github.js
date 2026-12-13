@@ -1,5 +1,5 @@
 /**
- * GitHub App adapter for the VX3 operator-app data-platform core (STATUS B12 GH1, B17 VX3;
+ * GitHub App adapter for the VX3 operator-app data-platform core (task B12 GH1, B17 VX3;
  * todo/github_integration.md §5–§6).
  *
  * Implements the shared VX3 adapter contract:

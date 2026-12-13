@@ -1,5 +1,5 @@
 /**
- * Local stdio MCP bridge (STATUS B17 VX9, AN4 §7.2, MS12 §12.5): reads JSON-RPC 2.0 lines from a
+ * Local stdio MCP bridge (task B17 VX9, AN4 §7.2, MS12 §12.5): reads JSON-RPC 2.0 lines from a
  * desktop MCP host (Claude Desktop via .mcpb, local agents, Windows Agent Registry) and forwards
  * each message to a site's Streamable HTTP /mcp endpoint signed with this machine's device
  * credential and a fresh ES256 DPoP proof. Private keys never leave the OS keychain or TPM.

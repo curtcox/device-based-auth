@@ -5,7 +5,7 @@ import { sha256b64u } from '../packages/verify/src/index.js';
 import { clearCimdCache, isCimdClientId } from './auth/cimd.js';
 import { redirectMatches } from './auth/known-clients.js';
 
-// STATUS B17 VX6 (todo/vendor_integrations.md §4, todo/anthropic_integration.md §5.1,
+// task B17 VX6 (todo/vendor_integrations.md §4, todo/anthropic_integration.md §5.1,
 // todo/openai_integration.md §6.1): Client ID Metadata Documents, the known-client registry,
 // loopback redirects on any port, offline_access and CIMD in discovery.
 

@@ -7,7 +7,7 @@ import { joinedSummary } from '../test-utils/joined.js';
 import { signSiteEvent } from '../packages/verify/src/site-events.js';
 import { issuerSigner } from '../packages/verify/src/issuer.js';
 
-// Site-event operations (STATUS B11 J7) measured against their counted worst case, as in
+// Site-event operations (task B11 J7) measured against their counted worst case, as in
 // src/cost-counts.test.js, whose harness this repeats.
 const DAY = 86400000;
 let env; let m; const realNow = Date.now; let t;

@@ -1,4 +1,4 @@
-// STATUS B17 VX14: disposable CIMD client keys, never an actual vendor credential.
+// task B17 VX14: disposable CIMD client keys, never an actual vendor credential.
 import { signJwt, publicKeyJwk } from '../../packages/verify/src/jwt.js';
 
 /** Make an RS256 client assertion signer and its public, same-host JWKS document. */

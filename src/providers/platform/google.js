@@ -1,5 +1,5 @@
 /**
- * Google Workspace operator-client adapter for VX3 (STATUS B16 GO1, B17 VX3;
+ * Google Workspace operator-client adapter for VX3 (task B16 GO1, B17 VX3;
  * todo/google_integration.md §6–§7). Gated behind `google_operator_client`.
  *
  * - Google OAuth 2.0 code exchange, refresh-token exchange, and token revocation on disconnect

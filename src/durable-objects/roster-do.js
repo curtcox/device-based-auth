@@ -5,7 +5,7 @@ export const ROSTER_LIMITS = Object.freeze({ identities: 10000, groups: 1000, gr
 const memberKey = (group, identity) => `m:${group}|${identity}`;
 
 /**
- * One vendor organisation's roster (STATUS B17 VX7, todo/group_gate.md §3), named
+ * One vendor organisation's roster (task B17 VX7, todo/group_gate.md §3), named
  * `<provider>|<org>` (a GitHub organisation, an Entra tenant, a Google Workspace customer): which
  * linked-or-not vendor identities are live members of the organisation (group "") and of each of
  * its groups, as the vendor adapters report it. It is where membership facts land; the service in

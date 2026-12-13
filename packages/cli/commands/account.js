@@ -1,5 +1,5 @@
 /**
- * `dba signup` and `dba recover` (STATUS B9): an account made by paying, with this machine as its
+ * `dba signup` and `dba recover` (task B9): an account made by paying, with this machine as its
  * first device; and getting back into an account after losing every device.
  */
 import { rm } from 'node:fs/promises';

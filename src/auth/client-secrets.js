@@ -1,5 +1,5 @@
 /**
- * Confidential clients from dynamic registration (STATUS B17 VX6, todo/vendor_integrations.md §4):
+ * Confidential clients from dynamic registration (task B17 VX6, todo/vendor_integrations.md §4):
  * Microsoft 365 Copilot declarative agents, Copilot Studio and Power Platform connectors register
  * with `token_endpoint_auth_method` `client_secret_post` or `client_secret_basic` and expect a
  * client secret back.

@@ -1,6 +1,6 @@
 /**
  * Operator-app Microsoft Graph change-notification membership & offboarding adapter
- * (STATUS B15 MS3 §12.2–§12.3, B17 VX7).
+ * (task B15 MS3 §12.2–§12.3, B17 VX7).
  *
  * Processes Graph notifications on `groups/<guid>/members` and `users/<guid>` from `watch-sync.js`,
  * writing facts into `RosterDO` (`entra|<tenant_id>`) via `recordMembership()` so group removal,

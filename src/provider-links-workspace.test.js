@@ -4,7 +4,7 @@ import { fakeSts } from '../test-utils/fakes/sts.js';
 import { combineFetchers } from '../test-utils/fakes/oidc-issuer.js';
 import { rpc } from './utils/rpc.js';
 
-// STATUS B16 GO2, B17 VX2 (todo/google_integration.md §7.3): workspace links by domain-wide
+// task B16 GO2, B17 VX2 (todo/google_integration.md §7.3): workspace links by domain-wide
 // delegation. IAM signs the delegation JWT for the federated principal, Google's token endpoint
 // trades it, and the token is DBA's own: never handed out, one user in the link's domains at a time.
 

@@ -6,7 +6,7 @@ import { FULCIO_OID, GITHUB_OIDC_ISSUER, dssePae, verifySigstoreBundle } from '.
 import { testEnv, call } from '../test-utils/env.js';
 import githubAdapter from './providers/platform/github.js';
 
-// STATUS B12 GH5 §9.3, B17 VX12: Sigstore build-provenance attestation verification.
+// task B12 GH5 §9.3, B17 VX12: Sigstore build-provenance attestation verification.
 
 const enc = new TextEncoder();
 const SIG_ALG = seq(oid('1.2.840.10045.4.3.2')); // ecdsa-with-SHA256

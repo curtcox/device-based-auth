@@ -11,7 +11,7 @@ import { grossUp, COST_POLICY } from '../utils/cost-policy.js';
 import { MINIMUM_DEPOSIT_CENTS, MAXIMUM_DEPOSIT_CENTS } from '../utils/pricing.js';
 import { devFund, tallyFetch, tallyOrigin } from '../durable-objects/tally.js';
 
-// Paid accounts without Clerk (done/clerk_free_accounts.md §3.2, STATUS B9): a device pays the
+// Paid accounts without Clerk (done/clerk_free_accounts.md §3.2, task B9): a device pays the
 // first money and the account is created, bound to that device's key, once it arrives. Money
 // lives in tally (tally DECISIONS T14): DBA reserves the new `acct_` id and asks tally to open
 // the payment; tally's webhook moves the whole credit into the new account's DBA allowance, and

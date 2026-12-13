@@ -3,7 +3,7 @@ import { testEnv, call, newDevice, enroll } from '../test-utils/env.js';
 import { inspectCredential, decodeJws } from '../packages/verify/src/index.js';
 import { gateHelpers } from '../test-utils/gates.js';
 
-// STATUS B7 (done/additional_gates.md): gates on signing in (G6), loosening them (finished in G9),
+// task B7 (done/additional_gates.md): gates on signing in (G6), loosening them (finished in G9),
 // and the dashboard sign-in gate with its recovery codes.
 
 let env; const realNow = Date.now; let t;

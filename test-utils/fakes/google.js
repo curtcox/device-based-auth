@@ -1,5 +1,5 @@
 /**
- * Reusable in-process fake of Google OAuth 2.0 + Workspace APIs (STATUS B17 VX14, B16 GO1).
+ * Reusable in-process fake of Google OAuth 2.0 + Workspace APIs (task B17 VX14, B16 GO1).
  * No test talks to oauth2.googleapis.com or *.googleapis.com.
  */
 import { b64u, decodeJws, jwkThumbprint, verifyJws } from '../../packages/verify/src/jose.js';

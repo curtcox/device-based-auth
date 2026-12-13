@@ -1,5 +1,5 @@
 /**
- * The GitHub App install round trip as the dashboard's GitHub page reads it (STATUS B12 GH1): no
+ * The GitHub App install round trip as the dashboard's GitHub page reads it (task B12 GH1): no
  * DOM here, so the tests can check it directly; dashboard-github.js uses it.
  */
 

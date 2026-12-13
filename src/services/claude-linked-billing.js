@@ -1,5 +1,5 @@
 /**
- * Anthropic Linked billing (STATUS B17 VX10, B13 AN7; todo/anthropic_integration.md §11.1–11.4):
+ * Anthropic Linked billing (task B17 VX10, B13 AN7; todo/anthropic_integration.md §11.1–11.4):
  * DBA's Claude Platform OAuth app (authenticated by WIF `dba:operator:anthropic`, no static client
  * secret) links a user's Claude Console organization via PAR + PKCE (`billing:attribution
  * offline_access`) so Messages calls run in the operator's org while billing the customer's org

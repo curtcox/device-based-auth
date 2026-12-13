@@ -18,7 +18,7 @@ const TOKEN_MARGIN_S = 60;
 const linkKey = id => `lnk:${id}`;
 
 /**
- * Provider links (STATUS B17 VX2, todo/vendor_integrations.md §4): the account's links to its own
+ * Provider links (task B17 VX2, todo/vendor_integrations.md §4): the account's links to its own
  * Google project, Azure tenant, Anthropic or OpenAI organization, each trusting DBA's workload
  * issuer for one exact subject. One state machine for every vendor:
  * verifying → live (exchange, a harmless call, and a negative probe passed) → needs_attention

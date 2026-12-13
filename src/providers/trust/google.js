@@ -1,5 +1,5 @@
 /**
- * Google as a workload issuer (STATUS B16 GO10, todo/google_integration.md §14.1):
+ * Google as a workload issuer (task B16 GO10, todo/google_integration.md §14.1):
  * - a Google service account ID token (Cloud Run, GKE, Compute Engine, `gcloud auth print-identity-token`),
  *   matched by its immutable unique id (`service_account_id`);
  * - a Google Agent Identity / Workload Identity SPIFFE principal (`spiffe_id`, exact match, no wildcards),

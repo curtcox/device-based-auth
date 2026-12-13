@@ -1,5 +1,5 @@
 /**
- * DBA as a Microsoft Entra External MFA (External Authentication Method) provider (STATUS B15
+ * DBA as a Microsoft Entra External MFA (External Authentication Method) provider (task B15
  * MS12 §12.4; todo/microsoft_integration.md §12.4).
  *
  * Dedicated issuer `<issuer>/entra-mfa` with its own RS256 signing keys and X.509 `x5c` chain

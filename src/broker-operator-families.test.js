@@ -7,7 +7,7 @@ import { operatorListCost, OPERATOR_MODELS } from './utils/cost-policy.js';
 import { forgetOperatorTokens, operatorHold } from './services/broker-operator.js';
 import { moderationInput, moderationTexts } from './services/operator-moderation.js';
 
-// STATUS B17 VX10 (OA7, GO13 operator parts): operator-paid OpenAI Responses and Gemini on Vertex,
+// task B17 VX10 (OA7, GO13 operator parts): operator-paid OpenAI Responses and Gemini on Vertex,
 // with the list prices checked 2026-12-02 in OPERATOR_MODELS.
 
 const FEE = price('broker_fee');

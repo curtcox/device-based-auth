@@ -7,7 +7,7 @@ import { verifySiteEvent } from '../packages/verify/src/index.js';
 import { clearIssuerKeys } from './services/oidc-keys.js';
 import { price } from './utils/pricing.js';
 
-// STATUS B16 GO4 GO2, B17 VX4 (watch-google-gmail.js): Gmail mailbox routes on a workspace link.
+// task B16 GO4 GO2, B17 VX4 (watch-google-gmail.js): Gmail mailbox routes on a workspace link.
 // Gmail publishes to the link's own topic, its push subscription calls /api/v1/google/push/<link>
 // with a token for the link's service account, and the alarm lists INBOX messages added since the
 // route's history id with a delegated token for that mailbox.

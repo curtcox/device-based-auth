@@ -1,13 +1,13 @@
-# Security review log (STATUS L12)
+# Security review log (task L12)
 
 Findings from reviewing issuance, revocation and verification, and the fix for each. Every fix
-has a test and its commit mentions L12. STATUS L12 holds the overall state; this file keeps the
+has a test and its commit mentions L12. task L12 holds the overall state; this file keeps the
 detail. Add new findings to the end of "Found and fixed", and keep "Known limits" true to the code.
 
 ## Standing measures
 
 - Self-review of issuance, revocation, delegation and verification done; an **independent review
-  is still needed** (STATUS L12).
+  is still needed** (task L12).
 - Budget guards in the dashboard: daily issuance limit and per-credential monthly renewal cap
   (master plan §5.4, §10).
 - HMAC-signed tokens (`dbae_`, `dbamcp_`, poll tokens…) accept only the canonical base64url tag, so

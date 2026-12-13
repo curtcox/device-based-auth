@@ -1,5 +1,5 @@
 /**
- * The workload issuer (STATUS B17, todo/vendor_integrations.md VX2): `<issuer>/workload`, with its
+ * The workload issuer (task B17, todo/vendor_integrations.md VX2): `<issuer>/workload`, with its
  * own discovery document and JWKS. Vendors (Google, Entra, Anthropic, OpenAI) trust JWTs it signs,
  * so it signs only what DBA's own code decides: per-link workload tokens and the operator's own
  * client assertions. Never credentials, id_tokens or access tokens, and no user-supplied value in

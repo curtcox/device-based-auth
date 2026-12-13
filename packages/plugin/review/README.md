@@ -1,6 +1,6 @@
 # Plugin directory review handoff
 
-This checklist travels with `npm run package:plugins` (STATUS B17 VX8). `review.json` names the
+This checklist travels with `npm run package:plugins` (task B17 VX8). `review.json` names the
 version, gateway, legal/support URLs and five positive and three negative cases. `results.json`
 starts with every live outcome **not_run**. Record the host version, date, result and evidence
 for each case; a unit or fake-stack pass is not a live host result.

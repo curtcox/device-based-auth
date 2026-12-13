@@ -1,5 +1,5 @@
 /**
- * MCP Events on the /mcp/all gateway (STATUS B17 VX4(c), todo/openai_integration.md §8 OA4):
+ * MCP Events on the /mcp/all gateway (task B17 VX4(c), todo/openai_integration.md §8 OA4):
  * advertises the J7 site event types a connector's grants may read, validates public HTTPS
  * callback URLs (and OpenAI-owned hosts for the ChatGPT client), performs Standard Webhooks
  * challenge/echo verification, and formats bounded untrusted-data deliveries (≤ 256 KiB).

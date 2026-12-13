@@ -1,5 +1,5 @@
 /**
- * The gate request engine (STATUS B7, done/additional_gates.md): one `gatereq:<id>` row per thing
+ * The gate request engine (task B7, done/additional_gates.md): one `gatereq:<id>` row per thing
  * waiting for gates to say yes (an online decision, a sign-in, a confirmation, a settings change),
  * its entries, answers and approval links. The gate registry it reads is in gates.js.
  *

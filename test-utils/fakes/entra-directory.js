@@ -1,5 +1,5 @@
 /**
- * In-process fake of the Microsoft Graph calls the Entra group sync makes (STATUS B17 VX7 G6):
+ * In-process fake of the Microsoft Graph calls the Entra group sync makes (task B17 VX7 G6):
  * groups/{id} and groups/{id}/transitiveMembers/microsoft.graph.user (`$select`, `$top`, paged by
  * @odata.nextLink). It answers app-only tokens from the STS fake (`entra-token-N`); `refuse` makes
  * it answer 403 as Graph does for an app without GroupMember.Read.All.

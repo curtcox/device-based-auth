@@ -1,7 +1,7 @@
 import { describe, it, expect } from 'vitest';
 import { githubPagesOwner, matchesLinkedGithubLogin } from '../frontend/js/github-pages.js';
 
-// STATUS B12 GH5 §9.4, B17 VX13: approval-page GitHub Pages owner display.
+// task B12 GH5 §9.4, B17 VX13: approval-page GitHub Pages owner display.
 
 describe('GitHub Pages owner helper (GH5 §9.4)', () => {
   it('extracts valid single-label *.github.io owners over https', () => {

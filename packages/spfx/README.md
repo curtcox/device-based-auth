@@ -1,6 +1,6 @@
 # devicebasedauth.org SharePoint Framework (SPFx) Web Parts (`packages/spfx`)
 
-SharePoint web parts for Microsoft 365 tenant app catalogs (STATUS B15 MS9 §14):
+SharePoint web parts for Microsoft 365 tenant app catalogs (task B15 MS9 §14):
 
 1. **HashBin Page Embed (`HashbinEmbedWebPart`)** — embeds a content-addressed `hashbin.org` page inside a sandboxed iframe (`sandbox="allow-scripts"`, `referrerpolicy="no-referrer"`).
 2. **Cronly Status Board (`CronlyStatusWebPart`)** — read-only display of `cronly.org` job statuses and next runs.

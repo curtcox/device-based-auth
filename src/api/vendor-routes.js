@@ -35,7 +35,7 @@ import { workspaceAddonManifest, workspaceAddonEvent } from '../services/google-
 const V1 = '/api/v1';
 
 /**
- * The vendor-integration routes (STATUS B17, todo/vendor_integrations.md), declared literally here
+ * The vendor-integration routes (task B17, todo/vendor_integrations.md), declared literally here
  * and spread into API_ROUTES (src/index.js), which stays the only dispatch table. `d37: true`
  * marks routes priced by the D37 family prices (settled 2026-12-01): with the flag d37_prices
  * turned off they answer 503 prices_pending, dry runs included.
@@ -103,7 +103,7 @@ export const VENDOR_ROUTES = [
   // credential whose wl.github claim is the source (checked by the handler).
   { method: 'POST', path: `${V1}/provenance`, access: AUTHENTICATED, handler: 'provenance', billable: 'provenance_sign', d37: true },
   { method: 'POST', path: `${V1}/ssf/:provider`, access: PUBLIC, handler: 'ssf', free: true },
-  // VX3 operator-app data platform — GitHub App (STATUS B12 GH1, B17 VX3; gated by github_app).
+  // VX3 operator-app data platform — GitHub App (task B12 GH1, B17 VX3; gated by github_app).
   { method: 'GET', path: `${V1}/github/install`, access: SESSION, handler: 'provider-install-info', provider: 'github' },
   { method: 'GET', path: `${V1}/github/installations`, access: SESSION, handler: 'provider-installs', provider: 'github' },
   { method: 'POST', path: `${V1}/github/installations`, access: SESSION, handler: 'provider-installs', provider: 'github' },
@@ -125,12 +125,12 @@ export const VENDOR_ROUTES = [
   { method: 'POST', path: `${V1}/github/secret-scanning`, access: PUBLIC, handler: 'github-secret-scanning', free: true },
   // GH5 §9.3: Sigstore build-provenance attestation verification (stateless, offline, free).
   { method: 'POST', path: `${V1}/github/attestations/verify`, access: PUBLIC, handler: 'github-attestation-verify', free: true },
-  // VX3 operator-app data platform — Microsoft Graph (STATUS B15 MS1, B17 VX3; gated by microsoft_operator_app).
+  // VX3 operator-app data platform — Microsoft Graph (task B15 MS1, B17 VX3; gated by microsoft_operator_app).
   { method: 'GET', path: `${V1}/microsoft/install`, access: SESSION, handler: 'provider-install-info', provider: 'microsoft' },
   { method: 'GET', path: `${V1}/microsoft/installations`, access: SESSION, handler: 'provider-installs', provider: 'microsoft' },
   { method: 'POST', path: `${V1}/microsoft/installations`, access: SESSION, handler: 'provider-installs', provider: 'microsoft' },
   { method: 'DELETE', path: `${V1}/microsoft/installations/:id`, access: SESSION, handler: 'provider-installs', provider: 'microsoft' },
-  // VX4(a) watch routes — Graph change notifications (STATUS B15 MS4). The receipts are public.
+  // VX4(a) watch routes — Graph change notifications (task B15 MS4). The receipts are public.
   { method: 'GET', path: `${V1}/microsoft/routes`, access: SESSION, handler: 'provider-routes', provider: 'microsoft' },
   { method: 'POST', path: `${V1}/microsoft/routes`, access: SESSION, handler: 'provider-routes', provider: 'microsoft', billable: 'trust_change', d37: true },
   { method: 'DELETE', path: `${V1}/microsoft/routes/:id`, access: SESSION, handler: 'provider-routes', provider: 'microsoft' },
@@ -143,12 +143,12 @@ export const VENDOR_ROUTES = [
   { method: 'PATCH', path: `${V1}/microsoft/proxy/*path`, access: AUTHENTICATED, handler: 'provider-proxy', provider: 'microsoft', billable: 'provider_proxy', d37: true },
   { method: 'DELETE', path: `${V1}/microsoft/proxy/*path`, access: AUTHENTICATED, handler: 'provider-proxy', provider: 'microsoft', billable: 'provider_proxy', d37: true },
   { method: 'POST', path: `${V1}/microsoft/import`, access: AUTHENTICATED, handler: 'provider-import', provider: 'microsoft', billable: 'provider_import', d37: true },
-  // VX3 operator-app data platform — Google Workspace (STATUS B16 GO1, B17 VX3; gated by google_operator_client).
+  // VX3 operator-app data platform — Google Workspace (task B16 GO1, B17 VX3; gated by google_operator_client).
   { method: 'GET', path: `${V1}/google/install`, access: SESSION, handler: 'provider-install-info', provider: 'google' },
   { method: 'GET', path: `${V1}/google/installations`, access: SESSION, handler: 'provider-installs', provider: 'google' },
   { method: 'POST', path: `${V1}/google/installations`, access: SESSION, handler: 'provider-installs', provider: 'google' },
   { method: 'DELETE', path: `${V1}/google/installations/:id`, access: SESSION, handler: 'provider-installs', provider: 'google' },
-  // VX4(a) watch routes — Calendar and Drive push channels (STATUS B16 GO4). The receipt is public.
+  // VX4(a) watch routes — Calendar and Drive push channels (task B16 GO4). The receipt is public.
   { method: 'GET', path: `${V1}/google/routes`, access: SESSION, handler: 'provider-routes', provider: 'google' },
   { method: 'POST', path: `${V1}/google/routes`, access: SESSION, handler: 'provider-routes', provider: 'google', billable: 'trust_change', d37: true },
   { method: 'DELETE', path: `${V1}/google/routes/:id`, access: SESSION, handler: 'provider-routes', provider: 'google' },
@@ -157,15 +157,15 @@ export const VENDOR_ROUTES = [
   { method: 'POST', path: `${V1}/google/push`, access: PUBLIC, handler: 'provider-pubsub', provider: 'google', free: true },
   // Gmail pushes from a workspace link's own project; a Google-signed token for the link's service account.
   { method: 'POST', path: `${V1}/google/push/:link`, access: PUBLIC, handler: 'provider-pubsub', provider: 'google', free: true },
-  // G6 Google Directory membership sync on a workspace link (STATUS B17 VX7; flag google_directory).
+  // G6 Google Directory membership sync on a workspace link (task B17 VX7; flag google_directory).
   { method: 'GET', path: `${V1}/google/directory/:link`, access: SESSION, handler: 'google-directory' },
   { method: 'PUT', path: `${V1}/google/directory/:link`, access: SESSION, handler: 'google-directory', billable: 'trust_change', d37: true },
   { method: 'DELETE', path: `${V1}/google/directory/:link`, access: SESSION, handler: 'google-directory' },
-  // G6 Entra group sync on an Azure graph link (STATUS B17 VX7; flag entra_directory).
+  // G6 Entra group sync on an Azure graph link (task B17 VX7; flag entra_directory).
   { method: 'GET', path: `${V1}/microsoft/directory/:link`, access: SESSION, handler: 'entra-directory' },
   { method: 'PUT', path: `${V1}/microsoft/directory/:link`, access: SESSION, handler: 'entra-directory', billable: 'trust_change', d37: true },
   { method: 'DELETE', path: `${V1}/microsoft/directory/:link`, access: SESSION, handler: 'entra-directory' },
-  // GH7 G6 GitHub's daily membership reconcile on an organisation installation (STATUS B12, B17 VX7; flag github_directory).
+  // GH7 G6 GitHub's daily membership reconcile on an organisation installation (task B12, B17 VX7; flag github_directory).
   { method: 'GET', path: `${V1}/github/directory/:installation`, access: SESSION, handler: 'github-directory' },
   { method: 'PUT', path: `${V1}/github/directory/:installation`, access: SESSION, handler: 'github-directory', billable: 'trust_change', d37: true },
   { method: 'DELETE', path: `${V1}/github/directory/:installation`, access: SESSION, handler: 'github-directory' },

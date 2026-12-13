@@ -6,7 +6,7 @@ import { price } from './utils/pricing.js';
 import { OPERATIONS } from './utils/cost-policy.js';
 import { cleanRealtimeRequest, cleanUsageQuery, cleanAzureUsageQuery } from './api/broker-extras.js';
 
-// STATUS B17 VX10: OpenAI Realtime ephemeral client secrets (OA11), Anthropic organization
+// task B17 VX10: OpenAI Realtime ephemeral client secrets (OA11), Anthropic organization
 // usage/cost report reads (AN §11.2) and Azure Cost Management spend reads (MS11 §16.3)
 // on the shared broker core.
 

@@ -1,5 +1,5 @@
 /**
- * Pure VX3 grant evaluation and resource-narrowing helpers (STATUS B17 VX3).
+ * Pure VX3 grant evaluation and resource-narrowing helpers (task B17 VX3).
  *
  * Shared by token handout (`handoutToken`) and the grant-enforcing proxy (`proxyRequest`)
  * across GitHub, Microsoft Graph and Google Workspace operator-app adapters.

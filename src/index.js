@@ -343,7 +343,7 @@ const worker = {
       if (route.free) assert(!(await brakeActive(env)), 'cost_brake', 'This free endpoint is paused by the cost-safety brake; paid endpoints keep working', 503);
       const auth = route.access === PUBLIC ? null : authenticated.get(request) ?? await authenticate(request, env, { anyAudience: route.access === DEVICE || route.access === AUTHENTICATED, recovery: route.handler === 'renew' });
       assert(canAccess(auth, route.access, route.resource ? route.params[route.resource] : undefined), 'insufficient_scope', 'Credential does not allow this operation', 403);
-      // The dashboard's sign-in gate (STATUS B7): an unconfirmed dashboard session can only confirm
+      // The dashboard's sign-in gate (task B7): an unconfirmed dashboard session can only confirm
       // itself, ask who it is, and revoke.
       assert(!(auth?.dashboard === 'locked' && isDashboardSession(auth) && !UNLOCKED_WHILE_GATED.has(route.handler)), 'sign_in_gate_required', 'Confirm this sign-in first: your dashboard sign-in gate has not approved it yet (POST /api/v1/session/confirm)', 403);
       let cost = 0; let balance;

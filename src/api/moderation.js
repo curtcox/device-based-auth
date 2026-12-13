@@ -1,5 +1,5 @@
 /**
- * POST /api/v1/openai/moderations (STATUS B17 VX10, OA8 §11.4): OpenAI's free
+ * POST /api/v1/openai/moderations (task B17 VX10, OA8 §11.4): OpenAI's free
  * `omni-moderation-latest` run in devicebasedauth.org's own OpenAI organization, for sites that
  * screen what their users publish (subetha's topic moderation, later hashbin's dispute triage).
  * OpenAI charges nothing; the account pays `moderation` per call from its balance, so a device

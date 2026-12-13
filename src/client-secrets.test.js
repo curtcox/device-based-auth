@@ -2,7 +2,7 @@ import { describe, it, expect, beforeEach } from 'vitest';
 import { testEnv, call, worker, ORIGIN } from '../test-utils/env.js';
 import { sha256b64u } from '../packages/verify/src/index.js';
 
-// STATUS B17 VX6: confidential clients from dynamic registration (Copilot declarative agents,
+// task B17 VX6: confidential clients from dynamic registration (Copilot declarative agents,
 // Copilot Studio, Power Platform). The secret is returned once and checked at the token endpoint,
 // by Basic or in the body; PKCE is still required.
 

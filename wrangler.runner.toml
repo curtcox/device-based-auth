@@ -1,4 +1,4 @@
-# The interactive docs' runner (todo/interactive_docs.md §5.1, STATUS B18 DX4): static files only,
+# The interactive docs' runner (todo/interactive_docs.md §5.1, task B18 DX4): static files only,
 # on its own registrable domain so the reader's runner credential and the code it runs never share
 # a site with devicebasedauth.org. Built into runner-site/ by scripts/build-docs.mjs; its security
 # headers are runner-site/_headers. Deployed by .github/workflows/deploy.yml only when the GitHub

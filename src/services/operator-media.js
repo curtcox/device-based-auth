@@ -1,5 +1,5 @@
 /**
- * Images and documents in operator-paid calls (STATUS B17 VX10 `balance`; todo/vendor_integrations.md
+ * Images and documents in operator-paid calls (task B17 VX10 `balance`; todo/vendor_integrations.md
  * VX10: "a max-cost estimator per adapter (token counting endpoint, else a byte bound)"). A media
  * item's bytes do not bound its tokens (a small, very compressible image or a short PDF of many
  * pages costs more tokens than it has bytes), so a call that carries one is held by the vendor's

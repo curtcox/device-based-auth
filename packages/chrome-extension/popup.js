@@ -1,6 +1,6 @@
 /* global chrome */
 /**
- * Popup script for the devicebasedauth.org Chrome extension (STATUS B16 GO11 §15.3).
+ * Popup script for the devicebasedauth.org Chrome extension (task B16 GO11 §15.3).
  * Uses textContent only (never innerHTML) and opens devicebasedauth.org for all approvals.
  */
 

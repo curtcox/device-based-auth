@@ -28,7 +28,7 @@
     "test:examples": "node scripts/run-examples.mjs",
     "vectors:generate": "node scripts/generate-vectors.mjs",
     "docs:generate": "node scripts/generate-openapi.mjs && node scripts/generate-tool-catalog.mjs && node scripts/generate-gateway-tools.mjs && node scripts/build-plugins.mjs && node scripts/generate-llms-full.mjs && node scripts/sync-browser-lib.mjs && node scripts/build-sdk.mjs && node scripts/build-docs.mjs",
-    "status": "grep -E '⬜|🚧|🟨|❓' STATUS.md status/decisions.md status/backlog.md",
+    "status": "tasklines next --limit 0",
     "prepare": "node scripts/install-git-hooks.mjs"
   },
   "author": "Curt Cox",
@@ -43,6 +43,7 @@
     "ajv-formats": "3.0.1",
     "esbuild": "0.28.2",
     "eslint": "8.57.1",
+    "todo": "github:curtcox/todo#v0.1.0",
     "vite": "8.3.8",
     "vitest": "5.0.3",
     "wrangler": "4.153.0"

@@ -2,7 +2,7 @@ import { describe, it, expect, beforeEach, afterEach } from 'vitest';
 import { testEnv, call } from '../test-utils/env.js';
 import { gateHelpers } from '../test-utils/gates.js';
 
-// STATUS B20 FK1 (todo/fragment_kit_slice_c.md): the device credential that asked reads and
+// task B20 FK1 (todo/fragment_kit_slice_c.md): the device credential that asked reads and
 // withdraws its own gate request, as frame 1.4's gate_status and cancel_gate do.
 
 let env; const realNow = Date.now; let t;

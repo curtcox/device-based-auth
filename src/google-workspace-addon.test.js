@@ -4,7 +4,7 @@ import { signJwt } from '../packages/verify/src/jwt.js';
 import { clearIssuerKeys } from './services/oidc-keys.js';
 import { testEnv, call } from '../test-utils/env.js';
 
-// STATUS B16 GO8/GO9 §12.1–§12.2: Google Workspace HTTP-runtime Add-on, link previews & Studio steps.
+// task B16 GO8/GO9 §12.1–§12.2: Google Workspace HTTP-runtime Add-on, link previews & Studio steps.
 
 beforeEach(() => clearIssuerKeys());
 

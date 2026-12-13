@@ -1,5 +1,5 @@
 /**
- * Watch-route work done by the ProviderDO alarm before delivery (STATUS B17 VX4, B15 MS4,
+ * Watch-route work done by the ProviderDO alarm before delivery (task B17 VX4, B15 MS4,
  * B16 GO4; todo/vendor_integrations.md §4 VX4(a) "enrich through the VX3 proxy with the route
  * owner's grant"). Two jobs, both with the route owner's stored user token:
  *

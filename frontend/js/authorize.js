@@ -24,7 +24,7 @@ const seconds = n => n % 60 === 0 ? `${n / 60} minute${n === 60 ? '' : 's'}` : `
 let waiting = null;
 
 /**
- * The sign-in waits for its gates (STATUS B7): show the request's number (the approver types it),
+ * The sign-in waits for its gates (task B7): show the request's number (the approver types it),
  * offer this page's own answers (an authenticator code or a security key) for entries that deny
  * on timeout, and ask again until the server returns where to go.
  */
@@ -77,7 +77,7 @@ function follow(redirect) {
 }
 
 /**
- * A connector the owner already allowed (perhaps on another site's screen, STATUS B17 VX6): the
+ * A connector the owner already allowed (perhaps on another site's screen, task B17 VX6): the
  * server answers with the redirect at once, or says the screen is needed. Any failure shows it.
  */
 async function alreadyAllowed() {
@@ -123,7 +123,7 @@ function redirectMatches(registered, presented) {
 const webLink = (href, text, id) => { try { const u = new URL(href); return ['https:', 'http:'].includes(u.protocol) ? h('a', { href: u.href, target: '_blank', rel: 'noopener', id }, text) : null; } catch { return null; } };
 
 /**
- * A site the account has no account linked at yet (STATUS B17 VX6): say so before approval, with
+ * A site the account has no account linked at yet (task B17 VX6): say so before approval, with
  * the site's own ways to create or link one, and check again on request. The client may still be
  * allowed (its calls are refused until the account is linked). Says nothing when the site can't tell.
  */
@@ -150,7 +150,7 @@ async function appConsent() {
   const client = await api(`/oauth/client?${query}`, { auth: false }).catch(error => ({ error }));
   if (client.error) { replace(root, notice('error', 'This app registration is not valid. Ask the app to connect again.')); return; }
   if (!client.redirect_uris.some(r => redirectMatches(r, request.redirect_uri))) { replace(root, notice('error', `The return address ${request.redirect_uri} is not one this app registered. For your safety you will not be sent there.`)); return; }
-  // Confidential OIDC sign-in (e.g. Firebase Identity Platform, STATUS B17 GO11): no MCP resource,
+  // Confidential OIDC sign-in (e.g. Firebase Identity Platform, task B17 GO11): no MCP resource,
   // only OIDC scopes (openid / profile / device).
   const rawScopes = (request.scope || '').split(' ').filter(Boolean);
   if (client.oidc_capable && !request.resource && !client.connector && rawScopes.includes('openid') && rawScopes.every(s => SCOPE_TEXT[s])) {

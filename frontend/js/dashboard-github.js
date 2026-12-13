@@ -1,5 +1,5 @@
 /**
- * The GitHub page (STATUS B12 GH1, B17 VX3/VX7): the account's GitHub App installations, with
+ * The GitHub page (task B12 GH1, B17 VX3/VX7): the account's GitHub App installations, with
  * Install, Disconnect, early revocation of handed-out tokens, and the team sync on organisation
  * installations. Installing goes to GitHub with a `state` this browser keeps in sessionStorage;
  * GitHub sends the browser back to /app.html with `installation_id`, `code` and that `state`, and

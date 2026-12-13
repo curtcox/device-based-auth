@@ -2,7 +2,7 @@ import { describe, it, expect, beforeEach } from 'vitest';
 import { testEnv, call, newDevice, enroll } from '../test-utils/env.js';
 import { inspectCredential, validateCredentialPayload, describeGrant, subjectClaims, ACCESS_TYP } from '../packages/verify/src/index.js';
 
-// STATUS B17 VX7: `require.subject` (spec/credential.md §3b). A credential carries the owner's
+// task B17 VX7: `require.subject` (spec/credential.md §3b). A credential carries the owner's
 // linked identity as `sub_<provider>` exactly when a grant asks, filled from the account's linked
 // identities at issuance; unlinking the identity revokes it.
 

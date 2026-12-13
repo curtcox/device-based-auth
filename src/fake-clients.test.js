@@ -9,7 +9,7 @@ import { clearCimdCache } from './auth/cimd.js';
 import { clearAssertionKeys } from './auth/client-assertion.js';
 import { fakeClientAssertion } from '../test-utils/fakes/client-assertion.js';
 
-// STATUS B17 VX14: every known-client profile (VX6) runs against every first-party site's MCP
+// task B17 VX14: every known-client profile (VX6) runs against every first-party site's MCP
 // resource through one fake client: register as that client does, one consent for all sites, the
 // other sites without a screen, offline verification at each site, refresh per profile, and a
 // replayed refresh token.

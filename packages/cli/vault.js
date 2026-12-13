@@ -1,5 +1,5 @@
 /**
- * `dba claude vault add` (STATUS B17 VX9, AN5 §8.1): connect a Claude Managed Agents vault to the
+ * `dba claude vault add` (task B17 VX9, AN5 §8.1): connect a Claude Managed Agents vault to the
  * gateway connector (or one site's MCP server) through DBA's OAuth on this machine, then hand
  * Anthropic the tokens as an `mcp_oauth` vault credential that Anthropic refreshes itself.
  *

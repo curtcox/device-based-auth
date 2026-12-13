@@ -3,7 +3,7 @@ import { separateVisitors, signIn, fund, uniqueName } from './helpers.js';
 
 separateVisitors();
 
-// STATUS B17 VX2/VX10: the Provider links page lists a link with its setup and this month's fees,
+// task B17 VX2/VX10: the Provider links page lists a link with its setup and this month's fees,
 // creates one from the form, and deletes it. Verifying needs a vendor, so it stays unverified here.
 test('provider links: create, see the setup and fees, delete', async ({ page }) => {
   const owner = uniqueName('links');
@@ -38,7 +38,7 @@ test('provider links: create, see the setup and fees, delete', async ({ page }) 
   await expect(page.locator('#view')).toContainText('No provider links yet.');
 });
 
-// STATUS B17 VX7 G6: an Azure graph link's card has an Entra group sync panel that loads its state
+// task B17 VX7 G6: an Azure graph link's card has an Entra group sync panel that loads its state
 // when opened; starting a sync waits until the link is verified.
 test('provider links: the Entra group sync panel on a graph link', async ({ page }) => {
   const owner = uniqueName('dirsync');
