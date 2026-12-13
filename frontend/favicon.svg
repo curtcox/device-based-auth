@@ -1,190 +1,26 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="52 -22 280 280" role="img" aria-label="3D Topologically Intertwined Steel D B A Logo">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="52 -22 280 280" role="img" aria-label="devicebasedauth.org">
+  <!-- Flat version of logo.svg for small sizes, where its steel shading turns to mud: the same
+       D, B and A centre lines as solid strokes on a tile, each with a dark under-stroke. They
+       weave as in the logo: B over A except at A's crossbar and foot, D over both except where
+       B's stem and A's left leg cross it. -->
   <defs>
-    
-    <linearGradient id="grad-D" gradientUnits="userSpaceOnUse" x1="65" y1="24" x2="245" y2="110">
-      <stop offset="0%" stop-color="#F8FAFC" />
-      <stop offset="22%" stop-color="#CBD5E1" />
-      <stop offset="48%" stop-color="#64748B" />
-      <stop offset="72%" stop-color="#94A3B8" />
-      <stop offset="100%" stop-color="#334155" />
-    </linearGradient>
-
-    <linearGradient id="grad-B" gradientUnits="userSpaceOnUse" x1="175" y1="20" x2="285" y2="205">
-      <stop offset="0%" stop-color="#F1F5F9" />
-      <stop offset="25%" stop-color="#94A3B8" />
-      <stop offset="52%" stop-color="#475569" />
-      <stop offset="76%" stop-color="#CBD5E1" />
-      <stop offset="100%" stop-color="#1E293B" />
-    </linearGradient>
-
-    <linearGradient id="grad-A" gradientUnits="userSpaceOnUse" x1="184" y1="212" x2="316" y2="22">
-      <stop offset="0%" stop-color="#E2E8F0" />
-      <stop offset="24%" stop-color="#94A3B8" />
-      <stop offset="50%" stop-color="#475569" />
-      <stop offset="74%" stop-color="#CBD5E1" />
-      <stop offset="100%" stop-color="#1E293B" />
-    </linearGradient>
-
-    
-    <filter id="logo-shadow" x="-15%" y="-15%" width="130%" height="130%">
-      <feDropShadow dx="0" dy="4" stdDeviation="3.5" flood-color="#000000" flood-opacity="0.38" />
-    </filter>
-
-    
-    <filter id="contact-blur" x="-20%" y="-20%" width="140%" height="140%">
-      <feGaussianBlur stdDeviation="2.4" />
-    </filter>
-
-    
-    
-    <path id="shape-D" fill-rule="evenodd" d="M 68 25.2 L 155 25.2 C 280 25.2, 278 108.3, 155 108.3 L 84 108.3
-             Q 78.8 108.3, 79.8 103.5 L 61.3 33.4 Q 59.8 25.2, 68 25.2 Z
-             M 76.5 38.8 L 155 38.8 C 263 38.8, 266 99.7, 155 99.7 L 87.4 99.7 Z" />
-
-    
-    <path id="path-D" d="M 68 32 L 155 32 C 272 32, 272 104, 155 104 L 84 104 Z" />
-
-    
-    <path id="path-B" d="M 180 24 L 222 24 C 284 24, 284 112, 222 112 L 180 112
-                         M 180 112 L 226 112 C 292 112, 292 200, 226 200 L 180 200
-                         M 180 24 L 180 200" />
-
-    
-    <path id="shape-A" fill-rule="evenodd" d="M 240.0 20.7 A 4.2 4.2 0 0 1 247.9 20.5
-             L 322.5 209.5 A 7.0 7.0 0 0 1 309.5 214.5
-             L 289.0 158.1 L 207.5 158.1
-             L 190.7 214.1 A 7.0 7.0 0 0 1 177.3 209.9 Z
-             M 244.4 35.4 L 284.5 145.9 L 211.2 145.9 Z" />
-
-    
-    <path id="path-A" d="M 184 212 L 244 22 L 316 212
-                         M 203 152 L 293 152" />
-
-    
-    <g id="tube-D">
-      <use href="#shape-D" fill="url(#grad-D)" stroke="#0F172A" stroke-width="2.4" stroke-linejoin="round" />
-      <use href="#path-D" fill="none" stroke="#E2E8F0" stroke-width="4.2" stroke-opacity="0.62" stroke-linecap="round" stroke-linejoin="round" transform="translate(-0.8, -1.0)" />
-      <use href="#path-D" fill="none" stroke="#FFFFFF" stroke-width="1.5" stroke-opacity="0.88" stroke-linecap="round" stroke-linejoin="round" transform="translate(-1.2, -1.5)" />
-    </g>
-
-    <g id="tube-B" fill="none" stroke-linecap="round" stroke-linejoin="round">
-      <use href="#path-B" stroke="#0F172A" stroke-width="13.5" />
-      <use href="#path-B" stroke="url(#grad-B)" stroke-width="11.2" />
-      <use href="#path-B" stroke="#E2E8F0" stroke-width="4.6" stroke-opacity="0.62" transform="translate(-0.9, -1.1)" />
-      <use href="#path-B" stroke="#FFFFFF" stroke-width="1.6" stroke-opacity="0.88" transform="translate(-1.3, -1.6)" />
-    </g>
-
-    <g id="tube-A">
-      <use href="#shape-A" fill="url(#grad-A)" stroke="#0F172A" stroke-width="2.4" stroke-linejoin="round" />
-      <use href="#path-A" fill="none" stroke="#E2E8F0" stroke-width="4.2" stroke-opacity="0.62" stroke-linecap="round" stroke-linejoin="round" transform="translate(-0.8, -1.0)" />
-      <use href="#path-A" fill="none" stroke="#FFFFFF" stroke-width="1.5" stroke-opacity="0.88" stroke-linecap="round" stroke-linejoin="round" transform="translate(-1.2, -1.5)" />
-    </g>
-
-    
-    <mask id="sil-D" maskUnits="userSpaceOnUse" x="0" y="0" width="360" height="236">
-      <use href="#shape-D" fill="#ffffff" stroke="#ffffff" stroke-width="2.4" stroke-linejoin="round" />
-    </mask>
-
-    <mask id="sil-B" maskUnits="userSpaceOnUse" x="0" y="0" width="360" height="236">
-      <use href="#path-B" fill="none" stroke="#ffffff" stroke-width="13.5" stroke-linecap="round" stroke-linejoin="round" />
-    </mask>
-
-    <mask id="sil-A" maskUnits="userSpaceOnUse" x="0" y="0" width="360" height="236">
-      <use href="#shape-A" fill="#ffffff" stroke="#ffffff" stroke-width="2.4" stroke-linejoin="round" />
-    </mask>
-
-    
-    
-    <radialGradient id="fade-B-over-D" gradientUnits="userSpaceOnUse" cx="180" cy="101" r="20">
-      <stop offset="0%" stop-color="#ffffff" stop-opacity="1" />
-      <stop offset="60%" stop-color="#ffffff" stop-opacity="1" />
-      <stop offset="100%" stop-color="#ffffff" stop-opacity="0" />
-    </radialGradient>
-    <mask id="mask-B-over-D" maskUnits="userSpaceOnUse" x="0" y="0" width="360" height="236">
-      <circle cx="180" cy="101" r="20" fill="url(#fade-B-over-D)" />
-    </mask>
-
-    
-    <radialGradient id="fade-A-over-D" gradientUnits="userSpaceOnUse" cx="221" cy="93" r="14">
-      <stop offset="0%" stop-color="#ffffff" stop-opacity="1" />
-      <stop offset="58%" stop-color="#ffffff" stop-opacity="1" />
-      <stop offset="100%" stop-color="#ffffff" stop-opacity="0" />
-    </radialGradient>
-    <mask id="mask-A-over-D" maskUnits="userSpaceOnUse" x="0" y="0" width="360" height="236">
-      <circle cx="221" cy="93" r="14" fill="url(#fade-A-over-D)" />
-    </mask>
-
-    
-    <radialGradient id="fade-A-over-B-cross" gradientUnits="userSpaceOnUse" cx="272" cy="152" r="22">
-      <stop offset="0%" stop-color="#ffffff" stop-opacity="1" />
-      <stop offset="60%" stop-color="#ffffff" stop-opacity="1" />
-      <stop offset="100%" stop-color="#ffffff" stop-opacity="0" />
-    </radialGradient>
-    <radialGradient id="fade-A-over-B-foot" gradientUnits="userSpaceOnUse" cx="188" cy="200" r="24">
-      <stop offset="0%" stop-color="#ffffff" stop-opacity="1" />
-      <stop offset="60%" stop-color="#ffffff" stop-opacity="1" />
-      <stop offset="100%" stop-color="#ffffff" stop-opacity="0" />
-    </radialGradient>
-    <mask id="mask-A-over-B" maskUnits="userSpaceOnUse" x="0" y="0" width="360" height="236">
-      <circle cx="272" cy="152" r="22" fill="url(#fade-A-over-B-cross)" />
-      <circle cx="188" cy="200" r="24" fill="url(#fade-A-over-B-foot)" />
-    </mask>
-
-    
-    <mask id="mask-D-upper" maskUnits="userSpaceOnUse" x="0" y="0" width="360" height="236">
-      <rect x="160" y="16" width="95" height="48" fill="#ffffff" />
-    </mask>
+    <path id="a" d="M 184 212 L 244 22 L 316 212 M 203 152 L 293 152"/>
+    <path id="b" d="M 180 24 L 222 24 C 284 24, 284 112, 222 112 L 180 112 M 180 112 L 226 112 C 292 112, 292 200, 226 200 L 180 200 M 180 24 L 180 200"/>
+    <path id="d" d="M 68 32 L 155 32 C 272 32, 272 104, 155 104 L 84 104 Z"/>
+    <g id="A"><use href="#a" stroke="#1E293B" stroke-width="26"/><use href="#a" stroke="#94A3B8" stroke-width="16"/></g>
+    <g id="B"><use href="#b" stroke="#1E293B" stroke-width="26"/><use href="#b" stroke="#F8FAFC" stroke-width="16"/></g>
+    <g id="D"><use href="#d" stroke="#1E293B" stroke-width="26"/><use href="#d" stroke="#CBD5E1" stroke-width="16"/></g>
+    <clipPath id="a-over-b"><circle cx="272" cy="152" r="20"/><circle cx="188" cy="200" r="20"/></clipPath>
+    <clipPath id="b-over-d"><circle cx="180" cy="101" r="18"/></clipPath>
+    <clipPath id="a-over-d"><circle cx="221" cy="93" r="18"/></clipPath>
   </defs>
-
-  <g filter="url(#logo-shadow)">
-    
-    <use href="#tube-A" />
-
-    
-    <g mask="url(#sil-A)">
-      <use href="#path-B" fill="none" stroke="#000000" stroke-width="13.5" stroke-opacity="0.58" stroke-linecap="round" stroke-linejoin="round" transform="translate(0, 2)" filter="url(#contact-blur)" />
-    </g>
-
-    
-    <use href="#tube-B" />
-
-    
-    <g mask="url(#sil-B)">
-      <g mask="url(#mask-D-upper)">
-        <use href="#shape-D" fill="#000000" stroke="#000000" stroke-width="2.4" fill-opacity="0.58" stroke-opacity="0.58" stroke-linejoin="round" transform="translate(0, 2)" filter="url(#contact-blur)" />
-      </g>
-    </g>
-    <g mask="url(#sil-A)">
-      <g mask="url(#mask-D-upper)">
-        <use href="#shape-D" fill="#000000" stroke="#000000" stroke-width="2.4" fill-opacity="0.58" stroke-opacity="0.58" stroke-linejoin="round" transform="translate(0, 2)" filter="url(#contact-blur)" />
-      </g>
-    </g>
-
-    
-    <use href="#tube-D" />
-
-    
-    <g mask="url(#sil-D)">
-      <g mask="url(#mask-B-over-D)">
-        <use href="#path-B" fill="none" stroke="#000000" stroke-width="13.5" stroke-opacity="0.62" stroke-linecap="round" stroke-linejoin="round" transform="translate(0, 2)" filter="url(#contact-blur)" />
-      </g>
-    </g>
-    <use href="#tube-B" mask="url(#mask-B-over-D)" />
-
-    
-    <g mask="url(#sil-D)">
-      <g mask="url(#mask-A-over-D)">
-        <use href="#shape-A" fill="#000000" stroke="#000000" stroke-width="2.4" fill-opacity="0.62" stroke-opacity="0.62" stroke-linejoin="round" transform="translate(0, 2)" filter="url(#contact-blur)" />
-      </g>
-    </g>
-    <use href="#tube-A" mask="url(#mask-A-over-D)" />
-
-    
-    <g mask="url(#sil-B)">
-      <g mask="url(#mask-A-over-B)">
-        <use href="#shape-A" fill="#000000" stroke="#000000" stroke-width="2.4" fill-opacity="0.62" stroke-opacity="0.62" stroke-linejoin="round" transform="translate(0, 2)" filter="url(#contact-blur)" />
-      </g>
-    </g>
-    <use href="#tube-A" mask="url(#mask-A-over-B)" />
+  <rect x="52" y="-22" width="280" height="280" rx="56" fill="#1E293B"/>
+  <g fill="none" stroke-linecap="round" stroke-linejoin="round">
+    <use href="#A"/>
+    <use href="#B"/>
+    <use href="#A" clip-path="url(#a-over-b)"/>
+    <use href="#D"/>
+    <use href="#B" clip-path="url(#b-over-d)"/>
+    <use href="#A" clip-path="url(#a-over-d)"/>
   </g>
 </svg>
