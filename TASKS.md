@@ -315,7 +315,7 @@ parts: `^loss-budget` (L10), `^privacy-final` (L11).
 
 - [ ] Bring `audience`, `trust_change` and `identity_exchange` under the 50% ceiling, or record why ^sku-ceiling needs:decide who:curt
   §4.2.2. `audience` is 100 µ$ against 22 (about 76%), `trust_change` 100 against 31 (about 66%), `identity_exchange` 20 against 9 (about 51%); `src/utils/pricing.test.js` checks only the floor.
-  - [ ] Warn in CI when a price is above 50% of its floor
+  - [/] Warn in CI when a price is above 50% of its floor who:claude
 - [ ] Make Clerk optional at deploy and put it behind a sign-in provider adapter ^clerk-optional
   §9.2, §3.3.2. `scripts/check-deployment-secrets.mjs` fails without the Clerk keys, and `OPERATOR_ACCOUNT` must be a Clerk user id.
   Plan: make Clerk optional at deploy, allow a DBA operator account, and move Clerk code into `src/providers/`.
