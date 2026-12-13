@@ -63,8 +63,9 @@ and live in `src/utils/pricing.js`; derivations in [pricing.md](docs/business/pr
   Playwright in CI; light/dark; phone width
 - [ ] Publish `@devicebasedauth/verify` and the CLI to npm ^L14
   Code ready.
-  **Left**: add the LICENSE file (both say MIT), then `npm publish -w packages/verify`, then `-w packages/cli`
-  - [/] Add the LICENSE file both packages name (MIT) who:claude
+  **Left**: `npm publish -w packages/verify`, then `-w packages/cli`
+  - [x] Add the LICENSE file both packages name (MIT) who:claude done:2026-12-13
+    packages/verify and packages/cli carry the root MIT LICENSE; npm pack --dry-run lists it; scripts/package-licenses.test.js guards drift
   - [ ] Publish `@devicebasedauth/verify`, then the CLI, to npm needs:ops,secrets who:curt #external
 - [x] Records do not outlive what paid for them ^L15
   `AccountDO.compact()` drops expired records after 13 months; deletes are priced in
