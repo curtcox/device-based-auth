@@ -1,5 +1,5 @@
 import { it, expect, beforeEach, afterEach } from 'vitest';
-import { testEnv, call, newDevice } from '../test-utils/env.js';
+import { testEnv, call, newDevice, worker, ORIGIN } from '../test-utils/env.js';
 import { createProof } from '../packages/verify/src/index.js';
 
 // B10 gap closed 2026-12-13: online decisions resolve net.client.addresses.dns names (DoH), only
@@ -50,3 +50,37 @@ it('needs DNSSEC when the grant says so, and denies names that do not resolve', 
   const loose = await asker({ dns: { names: ['plain.example.com'] } });
   expect((await loose('198.51.100.4')).allow).toBe(true);
 });
+
+it('lets a dba:* grant use DNS names on devicebasedauth.org\'s own API (B10 N8)', async () => {
+  const device = await newDevice();
+  const issued = (await call(env, 'POST', '/api/v1/credentials', { auth: 'alice', body: { public_jwk: device.publicJwk, aud: ['devicebasedauth.org'], grants: [{ actions: ['dba:credentials:read'], net: { client: { addresses: { dns: { names: ['vpn.example.com'] } } } } }] } })).body;
+  expect(issued.credential, JSON.stringify(issued)).toBeTruthy();
+  const list = async ip => {
+    const request = new Request(`${ORIGIN}/api/v1/credentials`, { headers: { ...await device.headers('GET', '/api/v1/credentials', issued.credential), 'CF-Connecting-IP': ip } });
+    // As on Cloudflare: request.cf is present, so CF-Connecting-IP is the client's address.
+    Object.defineProperty(request, 'cf', { value: { country: 'US' } });
+    return worker.fetch(request, env);
+  };
+  expect((await list('203.0.113.9')).status).toBe(200);
+  expect((await list('198.51.100.1')).status).toBe(403);
+});
+
+it('times a round trip for a dba:* latency grant on devicebasedauth.org\'s own API (B10 N8)', async () => {
+  const device = await newDevice();
+  const issued = (await call(env, 'POST', '/api/v1/credentials', { auth: 'alice', body: { public_jwk: device.publicJwk, aud: ['devicebasedauth.org'], grants: [{ actions: ['dba:credentials:read'], net: { client: { latency: { max_rtt_ms: 2000 } } } }] } })).body;
+  const list = async nonce => worker.fetch(new Request(`${ORIGIN}/api/v1/credentials`, { headers: await device.headers('GET', '/api/v1/credentials', issued.credential, nonce) }), env);
+  // The account's object may first ask for its own epoch nonce (D15); answer that like any client.
+  let first = await list();
+  if (first.status === 401 && (await first.clone().json()).dpop_nonce?.startsWith('dpn_')) first = await list(first.headers.get('DPoP-Nonce'));
+  expect(first.status).toBe(401);
+  const challenge = await first.json();
+  expect(challenge).toMatchObject({ code: 'use_dpop_nonce', rtt: { samples_left: 1 } });
+  expect(first.headers.get('DPoP-Nonce')).toBe(challenge.dpop_nonce);
+  expect((await list(challenge.dpop_nonce)).status).toBe(200);
+  // Too slow: the retry comes 3 s after the challenge.
+  const again = await (await list()).json();
+  t += 3000;
+  const slow = await list(again.dpop_nonce);
+  expect(slow.status).toBe(403);
+});
+

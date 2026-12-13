@@ -13,7 +13,7 @@ describe('RTT challenges', () => {
     const nonce = await rtt.issue(bind);
     expect(nonce.startsWith(RTT_NONCE_PREFIX)).toBe(true);
     ms += 37;
-    expect(await rtt.check(nonce, bind)).toEqual({ rtt_ms: 37, samples: 1 });
+    expect(await rtt.check(nonce, bind)).toEqual({ rtt_ms: 37, samples: 1, issued_at: ms - 37 });
   });
 
   it('binds the nonce to the key, the peer address and the secret', async () => {
@@ -47,7 +47,7 @@ describe('RTT challenges', () => {
     const second = await rtt.issue({ jkt: 'k', samples: one.samples, best_ms: one.rtt_ms }); ms += 30;
     const two = await rtt.check(second, { jkt: 'k' });
     const third = await rtt.issue({ jkt: 'k', samples: two.samples, best_ms: two.rtt_ms }); ms += 120;
-    expect(await rtt.check(third, { jkt: 'k' })).toEqual({ rtt_ms: 30, samples: 3 });
+    expect(await rtt.check(third, { jkt: 'k' })).toMatchObject({ rtt_ms: 30, samples: 3 });
   });
 
   it('refuses a short secret', () => {

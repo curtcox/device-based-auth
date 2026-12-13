@@ -276,7 +276,7 @@
   ]
  },
  "errors_with_hints": {
-  "total": 383,
+  "total": 384,
   "covered": 11,
   "missing": [
    "dba:error/access_tokens_refused",
@@ -531,6 +531,7 @@
    "dba:error/model_not_offered",
    "dba:error/moderation_unavailable",
    "dba:error/namespace_taken",
+   "dba:error/net_not_allowed",
    "dba:error/no_confirmation",
    "dba:error/no_grants",
    "dba:error/no_other_way_in",

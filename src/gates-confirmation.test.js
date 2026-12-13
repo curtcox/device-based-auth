@@ -17,17 +17,25 @@ afterEach(() => { Date.now = realNow; });
 const { balance, phoneGate } = gateHelpers(() => env);
 
 describe('periodic confirmation (G7)', () => {
-  async function confirmable(gate, every_s = 600) {
+  async function confirmable(gate, every_s = 600, net) {
     const device = await newDevice();
     const { approve } = await (async () => {
       const start = await call(env, 'POST', '/api/v1/enrollments', { body: { request: await device.enrollRequest({ aud: ['hashbin.org'], grants: [{ actions: ['hashbin:content:write'] }], device: { name: 'Kiosk', kind: 'cli' } }) } });
-      return { approve: await call(env, 'POST', '/api/v1/enrollments/approve', { auth: 'alice', body: { request: start.body.request, confirm: { gates: [{ any: [gate], timeout_s: 120 }], every_s } } }) };
+      return { approve: await call(env, 'POST', '/api/v1/enrollments/approve', { auth: 'alice', body: { request: start.body.request, confirm: { gates: [{ any: [gate], timeout_s: 120 }], every_s, ...(net ? { net } : {}) } } }) };
     })();
     expect(approve.status, JSON.stringify(approve.body)).toBe(200);
     const credential = approve.body.credential;
     const { cid } = inspectCredential(credential).payload;
     const confirm = async () => (await call(env, 'POST', `/api/v1/credentials/${cid}/confirm`, { headers: await device.headers('POST', `/api/v1/credentials/${cid}/confirm`, credential), body: {} })).body;
-    return { device, credential, cid, confirm };
+    /** The confirm request as it reaches the Worker on Cloudflare, from address `ip`. */
+    const confirmFrom = async (ip, nonce) => {
+      const { worker, ORIGIN } = await import('../test-utils/env.js');
+      const request = new Request(`${ORIGIN}/api/v1/credentials/${cid}/confirm`, { method: 'POST', body: '{}', headers: { 'Content-Type': 'application/json', 'CF-Connecting-IP': ip, ...await device.headers('POST', `/api/v1/credentials/${cid}/confirm`, credential, nonce) } });
+      Object.defineProperty(request, 'cf', { value: { country: 'US' } });
+      const response = await worker.fetch(request, env);
+      return { status: response.status, body: await response.json() };
+    };
+    return { device, credential, cid, confirm, confirmFrom };
   }
 
   it('issues every grant with require.confirmation and the confirm block', async () => {
@@ -82,5 +90,18 @@ describe('periodic confirmation (G7)', () => {
     expect(await ask()).toMatchObject({ allow: false, reasons: ['confirmation_expired'] });
     const renewPath = `/api/v1/credentials/${cid}/renew`;
     expect((await call(env, 'POST', renewPath, { headers: await device.headers('POST', renewPath, credential), body: {} })).body.code).toBe('confirmation_required');
+  });
+
+  it('confirm.net limits where and how close the confirm request may come from (B10 N8)', async () => {
+    const { gate } = await phoneGate();
+    const bad = await call(env, 'POST', '/api/v1/credentials', { auth: 'alice', body: { public_jwk: (await newDevice()).publicJwk, aud: ['hashbin.org'], grants: [{ actions: ['hashbin:content:write'] }], confirm: { gates: [{ any: [gate] }], every_s: 600, net: { client: { route: { relays: ['dev_RELAY00001'] } } } } } });
+    expect(bad.body.code).toBe('invalid_confirm');
+    const { confirmFrom, credential } = await confirmable(gate, 600, { client: { addresses: { cidrs: ['203.0.113.0/24'] }, latency: { max_rtt_ms: 2000 } } });
+    expect(inspectCredential(credential).payload.confirm.net).toEqual({ client: { addresses: { cidrs: ['203.0.113.0/24'] }, latency: { max_rtt_ms: 2000 } } });
+    expect((await confirmFrom('198.51.100.7')).body).toMatchObject({ code: 'net_not_allowed' });
+    let first = await confirmFrom('203.0.113.7');
+    if (first.body.dpop_nonce?.startsWith('dpn_')) first = await confirmFrom('203.0.113.7', first.body.dpop_nonce);
+    expect(first.body).toMatchObject({ code: 'use_dpop_nonce', rtt: { samples_left: 1 } });
+    expect((await confirmFrom('203.0.113.7', first.body.dpop_nonce)).body).toMatchObject({ status: 'pending' });
   });
 });

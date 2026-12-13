@@ -1,4 +1,5 @@
 import { PUBLIC, SESSION, DEVICE, AUTHENTICATED, canAccess, paysForReads, isDashboardSession, UNLOCKED_WHILE_GATED } from './auth/scopes.js';
+import { requireAccess } from './auth/dba-net.js';
 import { authenticate } from './auth/middleware.js';
 import { refuseSensitiveToAgents, withAgent } from './services/agent-traffic.js';
 import { clerkWebhook } from './providers/sign-in/clerk-webhook.js';
@@ -351,7 +352,7 @@ const worker = {
       refuseSensitiveToAgents(route, request);
       if (route.free) assert(!(await brakeActive(env)), 'cost_brake', 'This free endpoint is paused by the cost-safety brake; paid endpoints keep working', 503);
       const auth = route.access === PUBLIC ? null : authenticated.get(request) ?? await authenticate(request, env, { anyAudience: route.access === DEVICE || route.access === AUTHENTICATED, recovery: route.handler === 'renew' });
-      assert(canAccess(auth, route.access, route.resource ? route.params[route.resource] : undefined), 'insufficient_scope', 'Credential does not allow this operation', 403);
+      await requireAccess(env, auth, route.access, route.resource ? route.params[route.resource] : undefined);
       // The dashboard's sign-in gate (task B7): an unconfirmed dashboard session can only confirm
       // itself, ask who it is, and revoke.
       assert(!(auth?.dashboard === 'locked' && isDashboardSession(auth) && !UNLOCKED_WHILE_GATED.has(route.handler)), 'sign_in_gate_required', 'Confirm this sign-in first: your dashboard sign-in gate has not approved it yet (POST /api/v1/session/confirm)', 403);

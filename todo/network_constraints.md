@@ -481,6 +481,12 @@ task updated in TASKS.md.
   read); same-account relays only. `dba relay` (`packages/cli/relay.js`): inline forwarding and
   the tunnel hop endpoint. End to end through a real relay in `src/relays.test.js`. No CONNECT
   proxy of our own (any carrier can run `dba relay` for its hop endpoint).
+- N8 (part): `dba:*` grants on DBA's own API resolve named lists and DNS names
+  (`src/auth/dba-net.js` resolveDbaNet) and answer latency rules with timed RTT nonces keyed by
+  a hash of TOKEN_SIGNING_KEY (requireAccess); a timed nonce issued after the account object
+  started does the D15 epoch nonce's job (§7.1.1). `confirm.net` (cidrs, DNS, latency) is checked
+  on the confirm request (checkConfirmNet; spec/credential.md §9). Still to build: the sign-in
+  setting (§9) and the ID token's `dba_net` claim.
 - N7: server direction (spec/net-server.md): audience `server_keys`, `dba-rtt+jwt` echoes
   (`rttEcho`, `verifyRttEcho`, `checkNetServer` in `packages/verify/src/server-net.js`); the CLI
   checks `curl`/`headers`/`sign` (`packages/cli/server-check.js`: addresses pin curl, latency by a
@@ -506,7 +512,7 @@ task updated in TASKS.md.
   release carries any `net` client support: N2's timed-challenge answering is only in the
   unversioned `frontend/sdk/dba.js` (v1.4.0 has the D15 nonces only) [N9].
 
-**Next: N8 sign-in settings** (or N9 tools and the SDK release). Earlier pickup notes for N5: Picking up N5 cold:
+**Next: N8 sign-in setting** (§9; browser sessions have no DPoP key, so latency there needs its own timed challenge), then N9 tools and the SDK release. Earlier pickup notes for N5: Picking up N5 cold:
 
 1. Spec first (spec/credential.md): the relay grant `dba:relay:forward` (add it to `DBA_SCOPES`
    in `src/services/first-party.js`, which also makes it an API-key scope; decide whether the

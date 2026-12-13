@@ -60,6 +60,11 @@
 <p>A grant with <code>net.client.route</code> allows a request only when it came through relays you list: devices of your account that carry other devices' requests and sign a hop for each. Issue a relay's credential with a <code>dba:relay:forward</code> grant (its resources name the sites it may forward to) and <code>"relay": { "egress": ["198.51.100.0/24"] }</code>, the addresses it sends from. Run <code>dba relay --upstream https://hashbin.org</code> on it, or <code>dba relay</code> alone beside a VPN or CONNECT proxy for its <code>/.well-known/dba-hop</code> endpoint. Verifiers check each hop's signature, its relay's credential, and that every relay sent from inside its egress, so hops copied and replayed from elsewhere fail. <code>"of": "origin"</code> in <code>addresses</code> then checks where the request started instead of the last relay. Format and checks: <code>spec/relays.md</code>.</p>
 </section>
 
+<section id="own-api">
+<h2>On devicebasedauth.org itself</h2>
+<p>A <code>dba:*</code> grant's <code>net.client</code> is checked on every API call it allows: named address lists and DNS names are looked up, and a <code>latency</code> rule answers with a timed DPoP nonce challenge (<code>401 use_dpop_nonce</code> with <code>rtt.samples_left</code>), which the CLI and browser SDK answer by themselves. A credential's <code>confirm.net</code> limits where its periodic confirmation can be refreshed from (cidrs, DNS names and latency), so a device that leaves the office stops being trusted within <code>every_s</code>.</p>
+</section>
+
 <section id="server">
 <h2>The server side</h2>
 <p><code>net.server</code> is checked by the device before it sends its credential: the CLI and the browser SDK refuse a site that does not meet it. It protects your device, not the site. <code>latency</code> times a signed echo: register <code>server_keys</code> on your audience and answer <code>DBA-RTT-Challenge</code> with <code>rttEcho(request, { privateKey, kid })</code> from @devicebasedauth/verify. <code>dba curl</code> also checks <code>addresses</code> against the host's resolved addresses and pins the connection; <code>dba headers</code>, <code>dba sign</code> and browsers cannot pin, so they refuse address rules, and no client follows a server <code>route</code> yet. Details: <code>spec/net-server.md</code>.</p>

@@ -158,14 +158,17 @@ export class AccountCredentials {
    * an iat up to CLOCK_SKEW in its future), so it must carry this object's nonce, and gets
    * { nonce_required, dpop_nonce } otherwise (the Worker answers 401 use_dpop_nonce).
    */
-  async op_credential_status({ cid, with_jws = false, proof_key, proof_exp, proof_iat, proof_nonce, rate, session }, now) {
+  async op_credential_status({ cid, with_jws = false, proof_key, proof_exp, proof_iat, proof_nonce, proof_nonce_issued_at, rate, session }, now) {
     if (rate) await this.op_rate_limit(rate, now);
     const cred = await this.storage.get(`cred:${cid}`);
     // A dashboard device (dba:session) is a sign-in too: report whether the dashboard gate holds it.
     const dashboard = session ? await dashboardState(this.storage, session, now) : undefined;
     if (!cred) return { exists: false, revoked: true };
     if (proof_key) {
-      const fresh = proof_nonce === this.dpopNonce || (Number.isFinite(proof_iat) && proof_iat * 1000 >= this.startedAt + CLOCK_SKEW * 1000);
+      // An RTT nonce the Worker checked (B10 N8) was issued after this object started, so no proof
+      // made before a restart can carry it: it does the epoch nonce's job (network_constraints §7.1.1).
+      const fresh = proof_nonce === this.dpopNonce || (Number.isFinite(proof_iat) && proof_iat * 1000 >= this.startedAt + CLOCK_SKEW * 1000)
+        || (Number.isFinite(proof_nonce_issued_at) && proof_nonce_issued_at >= this.startedAt);
       if (!fresh) return { exists: true, nonce_required: true, dpop_nonce: this.dpopNonce };
       const nowSeconds = Math.floor(now / 1000);
       for (const [key, exp] of this.proofs) { if (exp > nowSeconds) break; this.proofs.delete(key); }

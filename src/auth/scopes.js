@@ -29,7 +29,7 @@ export function parseScopes(input) {
  */
 function deviceAllows(auth, action, resource) {
   if (!auth.device?.dba) return false;
-  const result = evaluateGrants(auth.device.payload.grants, { now: Math.floor(Date.now() / 1000), action, resource, location: auth.device.location, online: true, attestation: auth.device.payload.device?.attestation });
+  const result = evaluateGrants(auth.device.payload.grants, { now: Math.floor(Date.now() / 1000), action, resource, location: auth.device.location, online: true, attestation: auth.device.payload.device?.attestation, ...auth.device.resolved });
   return result.results.some(r => r.ok && !r.online?.uses && !r.online?.step_up && !r.online?.gates && !r.online?.gate_policy);
 }
 

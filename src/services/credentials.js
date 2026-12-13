@@ -57,11 +57,26 @@ export function cleanJwk(jwk) {
  */
 export function cleanConfirm(confirm) {
   if (confirm === undefined || confirm === null) return null;
-  assert(confirm && typeof confirm === 'object' && !Array.isArray(confirm) && Object.keys(confirm).every(k => ['gates', 'every_s'].includes(k)), 'invalid_confirm', 'confirm must be { gates, every_s }');
+  assert(confirm && typeof confirm === 'object' && !Array.isArray(confirm) && Object.keys(confirm).every(k => ['gates', 'every_s', 'net'].includes(k)), 'invalid_confirm', 'confirm must be { gates, every_s, net? }');
   assert(Number.isSafeInteger(confirm.every_s) && confirm.every_s >= 300 && confirm.every_s <= 604800, 'invalid_confirm', 'confirm.every_s must be an integer from 300 to 604,800 seconds');
   const problems = validateGrants([{ actions: ['x:y'], require: { gates: confirm.gates } }]).map(p => p.replace('grants[0].require.gates', 'confirm.gates'));
   assert(!problems.length, 'invalid_confirm', problems.join('; '));
-  return { gates: confirm.gates.map(e => ({ any: [...e.any], ...(e.timeout_s !== undefined ? { timeout_s: e.timeout_s } : {}), ...(e.on_timeout !== undefined ? { on_timeout: e.on_timeout } : {}), ...(e.min_wait_s !== undefined ? { min_wait_s: e.min_wait_s } : {}) })), every_s: confirm.every_s };
+  return { gates: confirm.gates.map(e => ({ any: [...e.any], ...(e.timeout_s !== undefined ? { timeout_s: e.timeout_s } : {}), ...(e.on_timeout !== undefined ? { on_timeout: e.on_timeout } : {}), ...(e.min_wait_s !== undefined ? { min_wait_s: e.min_wait_s } : {}) })), every_s: confirm.every_s, ...(confirm.net !== undefined ? { net: cleanConfirmNet(confirm.net) } : {}) };
+}
+
+/**
+ * confirm.net (B10 N8): where and how close the device must be to refresh its confirmation,
+ * checked on the confirm request itself. Only net.client with literal cidrs, DNS names and
+ * latency: named lists, address webhooks and relays are not checked on this route.
+ */
+function cleanConfirmNet(net) {
+  const problems = validateGrants([{ actions: ['x:y'], net }]).map(p => p.replace(/grants\[0\]\.net|grant\.net/g, 'confirm.net'));
+  assert(!problems.length, 'invalid_confirm', problems.join('; '));
+  const client = net.client;
+  assert(client && net.server === undefined, 'invalid_confirm', 'confirm.net takes only client (the device\'s side of the confirm request)');
+  const a = client.addresses;
+  assert(client.route === undefined && !a?.lists && !a?.webhook && a?.of === undefined, 'invalid_confirm', 'confirm.net.client supports addresses.cidrs, addresses.dns and latency (not lists, webhook, of or route)');
+  return JSON.parse(JSON.stringify(net));
 }
 
 export async function validateIssue(env, { aud, grants, lifetime_seconds, confirm: request_confirm }) {

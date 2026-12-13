@@ -528,7 +528,7 @@ base64url-decoding its middle segment.
 | `svc` | no | Issuer-managed service purpose (`joined-view`, §6b; `connector`, §6d); only on short-lived tokens. No device key exists for a service record. |
 | `sub_<provider>` | no | The owner's linked identity at a vendor (`sub_github`, `sub_microsoft`, `sub_google`, `sub_anthropic`, `sub_openai`), present if and only if a grant asks for it with `require.subject` (§3b). |
 | `requested_by` | no | The origin that asked for this device through the embeddable frame, as the owner approved it. Kept across renewals. Sites may show it; it is not proof a page there holds the key and adds no authority. |
-| `confirm` | no | `{ gates, every_s }`: the credential authenticates only while the device holds a confirmation (§9) issued within the last `every_s` seconds (300–604 800). `gates` lists the gate entries that confirm it ([evaluation.md](https://github.com/curtcox/device-based-auth/blob/main/spec/evaluation.md) §3.6). When present, every grant also carries `require.confirmation: true`, so verifiers that predate confirmations deny the credential instead of ignoring this claim. |
+| `confirm` | no | `{ gates, every_s, net? }`: the credential authenticates only while the device holds a confirmation (§9) issued within the last `every_s` seconds (300–604 800). `gates` lists the gate entries that confirm it ([evaluation.md](https://github.com/curtcox/device-based-auth/blob/main/spec/evaluation.md) §3.6). When present, every grant also carries `require.confirmation: true`, so verifiers that predate confirmations deny the credential instead of ignoring this claim. |
 
 Unknown top-level claims MUST be ignored. Unknown **grant** members MUST make that grant deny.
 
@@ -1056,6 +1056,12 @@ a DPoP proof. DBA opens a gate request for the credential's `confirm.gates` and 
 `{ status: "pending", gate_request }` until they pass (ask again every `retry_after` seconds), then
 `{ status: "confirmed", confirmation, expires_at }`; a refusal is `{ status: "denied" }`. Devices
 should ask again at about two thirds of `every_s`, early enough for the gates' timeouts.
+
+**Where from.** `confirm.net` (optional) is a `net` block with only `client`, using
+`addresses.cidrs`, `addresses.dns` and `latency` (evaluation.md §3.10): the confirm request itself
+must come from an allowed address, and with `latency` answer a timed DPoP nonce challenge
+(`401 use_dpop_nonce` with `rtt`) in time. Otherwise `403 net_not_allowed` with `reasons`, and no
+gate request is opened, so a device away from the office cannot refresh its confirmation.
 
 For an interrupted interactive workflow, enrollment start and confirmation requests may include
 `approval_timeout_seconds`, an integer from 1 to 345600 (96 hours), defaulting to 900 (15 minutes). Enrollment

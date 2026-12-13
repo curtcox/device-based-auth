@@ -9,6 +9,7 @@ import { canAccess, SESSION } from '../auth/scopes.js';
 import { requireRecentSignIn, hasDbaAction, reinstatingIssue, requireDbaActionsWithinScopes } from '../auth/reverify.js';
 import { parseAppOrigin } from '../../packages/browser-sdk/frame/origins.js';
 import { revokeProviderTokensForCids } from './provider-platform.js';
+import { checkConfirmNet } from '../auth/dba-net.js';
 
 /** Issue by API (fleets, CI, agents provisioned by a trusted device). */
 export async function createCredential(request, env, auth) {
@@ -95,6 +96,7 @@ export async function token(request, env, auth) {
 export async function confirmCredential(route, request, env, auth) {
   assert(auth.device?.payload.cid === route.params.cid, 'forbidden', 'A credential is confirmed by its own device (present it with a DPoP proof)', 403);
   const body = request.body === null ? {} : await readJson(request, 4096);
+  await checkConfirmNet(env, auth);
   const result = await rpc(env.ACCOUNTS, auth.account, 'confirm-credential', { account: auth.account, cid: route.params.cid, approval_timeout_seconds: body.approval_timeout_seconds });
   if (result.status !== 'confirmed') return result;
   const signer = await activeSigner(env);
