@@ -199,14 +199,10 @@ this repository; rules not yet checked are listed separately. Remove an entry wh
   runbook). First-party sites and their URLs are hard-coded in `src/services/first-party.js`, and
   the OpenAPI server URL in `src/services/openapi.js`. Plan: write a self-hosting guide and move
   first-party sites and origins into configuration. Task: `^self-hosting`.
-- **§4.1.2, §4.1.4** Several operations and standing records that cost money are free, with no
-  documented cost comparison:
-  - public endpoints (inspection, enrollment start and poll, attestation, DPoP nonces, sign-up,
-    MCP registration);
-  - handling GitHub secret-scanning reports;
-  - records kept forever without rent (revoked devices, deposits, aggregates).
-
-  Plan: document each exception with its comparison, or fold it into a priced operation. Task: `^free-operations`.
+- **§4.1.4** Records kept forever without rent: revoked devices, pre-tally deposits, daily
+  aggregate ledger rows and monthly summaries. The free operations (§4.1.2) are documented with
+  their cost comparison in `docs/business/pricing.md` ("Free operations and what metering them would
+  cost"). Plan: the owner chooses to fold their storage into a price or charge rent. Task: `^record-rent`.
 - **§4.1.6, §4.2.3** Prices are hand-set constants, not generated from the cost model. They are
   served inside `GET /api/public/config`, without operator or platform labels. Plan: generate them
   and serve a labeled prices endpoint. Task: `^generated-prices`.

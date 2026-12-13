@@ -319,6 +319,55 @@ cronly): the domain (~$11/year ≈ $0.92/month) plus Clerk if it ever exceeds 50
 users. Break-even on $1/month is roughly 36,000 issuances, 113,000 renewals, or 180,000 online
 decisions per month.
 
+## Free operations and what metering them would cost
+
+PRINCIPLES.md §4.1.2 lets a cost go unmetered when metering it would cost substantially more than
+the use, provided the comparison is written down; §4.1.4 asks for rent on what is kept. This is
+that comparison. Worst-case counts live in `FREE_PATHS` (`src/utils/free-paths.js`), at the rates
+in `src/utils/cost-policy.js`; `src/free-paths.test.js` measures each path and fails if this table
+falls out of date.
+
+Metering one call costs at least **1.15 µ$**: the account's object (1 DO request) and its
+meter row (1 row). Most of these callers have no account to charge yet: they are enrolling, signing
+up or registering.
+
+| Path | Worst case per call | Metering ÷ call | Routes | Recovered by | Capped by |
+|------|---------------------|-----------------|--------|--------------|-----------|
+| `inspect` | 0.55 µ$ | 2.1× | `POST /api/v1/inspect` | margin on paid operations | PUBLIC_LIMITER and the cost brake |
+| `enrollment_start` | 0.80 µ$ | 1.4× | `POST /api/v1/enrollments` | margin on issue (the approval it leads to) | PUBLIC_LIMITER and the cost brake; nothing stored (a signed ticket) |
+| `enrollment_describe` | 0.70 µ$ | 1.6× | `POST /api/v1/enrollments/describe` | margin on issue | PUBLIC_LIMITER and the cost brake |
+| `attestation_challenge` | 0.50 µ$ | 2.3× | `POST /api/v1/enrollments/attestation-challenge`, `POST /api/v1/enrollments/tpm-activation` | margin on issue | PUBLIC_LIMITER and the cost brake; stateless |
+| `dpop_nonce` | 0.55 µ$ | 2.1× | `POST /api/v1/dpop-nonce` | the nonce challenge counted in every device operation (withNonceChallenge) | the device's own request limit |
+| `signup_start` | 0.40 µ$ | 2.9× | `POST /api/v1/signup` | margin on the issue that completes the sign-up | PUBLIC_LIMITER and the cost brake; tally pays for its own checkout |
+| `mcp_registration` | 0.40 µ$ | 2.9× | `POST /oauth/register`, `GET /oauth/client` | margin on the token and decision calls an MCP client makes | PUBLIC_LIMITER and the cost brake; stateless (signed client ids) |
+| `secret_scanning_secret` | 4.21 µ$ | — | `POST /api/v1/github/secret-scanning (per DBA secret)` | the operator, as a security service | GitHub's signature (only GitHub can send) and 1,000 secrets a report |
+
+Every path but secret scanning costs less than metering it would, so they stay free and their
+cost is recovered from the margin on the paid operations they lead to. A GitHub secret-scanning
+report costs more per secret (revoking writes rows), but only GitHub can send one, a revocation it
+causes was prepaid when the key or credential was made, and it protects the owner; the operator
+bears it. Gate links (`/api/v1/gate-links/*`) are not listed: answering a gate request is paid by
+the `gate` price when the request is made.
+
+### Records kept without rent
+
+Compaction deletes priced records after 13 months; these stay (estimates at 0.2 µ$ per KB-month):
+
+| Record | Size | Rent | Why kept |
+|--------|------|------|----------|
+| Revoked device | ~0.5 KB | ~0.1 µ$ a month | A revoked key must never come back without a recent sign-in |
+| Daily aggregate ledger row (one per kind of small charge per active day) | ~0.2 KB | ~0.04 µ$ a month | The account's history of reads, decisions and tokens |
+| Monthly summary | ~0.5 KB | ~0.1 µ$ a month | Statements |
+| Deposit made before the move to tally (no new ones) | ~0.3 KB | ~0.06 µ$ a month | Statements |
+
+Charging rent monthly would cost 1.15 µ$ an account (its alarm and meter row), the rent of about
+11 revoked devices or 29 aggregate rows. Most accounts keep fewer, so rent would cost more to
+collect than it brings in; a busy account that lives for years keeps more (up to 365 aggregate
+rows a year for each kind of small charge). §4.1.4 still asks for rent, so this stays an open
+deviation: folding the storage into the price that writes the record (for example ten more years
+of a revoked device in `issue`, about 12 µ$) or charging rent past a threshold is the owner's call
+(open question 4).
+
 ## Free paths and the cost brake
 
 Free public endpoints (inspection, enrollment start and describe, attestation challenges, TPM
@@ -341,3 +390,6 @@ Paid operations keep working: they are prepaid with margin.
    place: dashboard sign-in with a DBA browser credential (no Clerk session), and accounts created
    by paying with a device, which never become Clerk users at all (task B9). Proposed (D8, not
    built): close zero-balance accounts with no live credentials after 12 idle months.
+4. Records kept without rent (revoked devices, daily aggregate rows, monthly summaries): fold
+   their storage into the price that writes them, or keep them as a documented exception
+   ("Free operations and what metering them would cost").

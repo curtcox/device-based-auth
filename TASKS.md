@@ -332,11 +332,14 @@ parts: `^loss-budget` (L10), `^privacy-final` (L11).
   §4.1.7, §4.3.3, §4.3.4, §4.3.5. The reserve model excludes user balances.
 - [ ] Self-hosting guide; first-party sites and origins in configuration ^self-hosting
   §3.3.3, §3.2.3, §3.3.4. Sites are hard-coded in `src/services/first-party.js`, the OpenAPI server URL in `src/services/openapi.js`.
-- [/] Document each free costly operation with its cost comparison, or price it ^free-operations who:claude
+- [x] Document each free costly operation with its cost comparison, or price it ^free-operations who:claude done:2026-12-13
   §4.1.2, §4.1.4. Public endpoints (inspection, enrollment start and poll, attestation, DPoP nonces, sign-up, MCP registration); GitHub secret-scanning reports; records kept forever without rent.
   Folding one into a priced operation is the owner's call.
+  FREE_PATHS (src/utils/free-paths.js) measured by src/free-paths.test.js; table in pricing.md; records without rent split to ^record-rent
 - [ ] Generate prices from the cost model and serve a labeled prices endpoint ^generated-prices
   §4.1.6, §4.2.3. Today they are hand-set constants inside `GET /api/public/config`.
 - [x] Correct the status text: README's "payments open", Stripe deposits in `docs/business/pricing.md` ^status-text who:claude done:2026-12-13
   §13.3. Check it against L9 first.
   README and pricing.md describe tally, not Stripe; AGENTS.md: Clerk optional, PRINCIPLES.md wins; deviation removed
+- [ ] Fold the storage of records kept forever into a price, or charge rent (§4.1.4) ^record-rent needs:decide who:curt
+  Comparison and sizes: docs/business/pricing.md "Records kept without rent"; open question 4

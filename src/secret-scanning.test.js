@@ -1,5 +1,6 @@
 import { describe, it, expect, beforeEach } from 'vitest';
-import { testEnv, call, ORIGIN } from '../test-utils/env.js';
+import { testEnv, call, ORIGIN, meter } from '../test-utils/env.js';
+import { FREE_PATHS } from './utils/free-paths.js';
 import { derToRaw, forgetScanningKeys, GITHUB_SCANNING_KEYS_URL } from './services/secret-scanning.js';
 import { verifyLeakedKeys } from '../packages/verify/src/leaked-keys.js';
 
@@ -47,6 +48,15 @@ const leak = (token, url = 'https://github.com/someone/repo/blob/main/.env') => 
 const hex = async v => [...new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(v)))].map(b => b.toString(16).padStart(2, '0')).join('');
 
 describe('GitHub secret scanning (GH8)', () => {
+  it('a leaked API key costs what FREE_PATHS counts per secret (§4.1.2, pricing.md)', async () => {
+    const apiKey = (await call(env, 'POST', '/api/v1/keys', { auth: 'alice', body: { name: 'deploy', scopes: ['account:read'] } })).body.secret;
+    const m = meter(env);
+    expect((await report([leak(apiKey)])).body[0].label).toBe('true_positive');
+    const got = m.read();
+    expect(got.doRequests, got.ops.join(' ')).toBeLessThanOrEqual(FREE_PATHS.secret_scanning_secret.doRequests);
+    expect(got.rowWrites).toBeLessThanOrEqual(FREE_PATHS.secret_scanning_secret.rowWrites);
+  });
+
   it('converts DER signatures, rejecting malformed ones', () => {
     const raw = Uint8Array.from({ length: 64 }, (_, i) => (i === 0 || i === 32 ? 0x80 : i));
     expect(derToRaw(rawToDer(raw))).toEqual(raw);
