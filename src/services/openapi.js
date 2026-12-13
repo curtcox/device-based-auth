@@ -148,3 +148,37 @@ export function openapi(routes) {
     }
   };
 }
+
+/**
+ * The spec as written to frontend/openapi.json: an operation whose long summary repeats an earlier
+ * one's (routes sharing a handler) says "See `METHOD /path`." and names that operation in
+ * x-summary-of, as llms-full.txt does, keeping the file under its size limit. expandSummaries
+ * undoes it (the docs build renders every operation's summary in full).
+ */
+export function compactSummaries(spec) {
+  const out = structuredClone(spec);
+  const seen = new Map();
+  for (const [path, operations] of Object.entries(out.paths)) {
+    for (const [method, op] of Object.entries(operations)) {
+      if (op.summary.length <= 80) continue;
+      const prior = seen.get(op.summary);
+      if (!prior) { seen.set(op.summary, { id: op.operationId, label: `${method.toUpperCase()} ${path}` }); continue; }
+      op.summary = `See \`${prior.label}\`.`;
+      op['x-summary-of'] = prior.id;
+    }
+  }
+  return out;
+}
+
+/** The full summaries back in a spec written by compactSummaries. */
+export function expandSummaries(spec) {
+  const out = structuredClone(spec);
+  const operations = Object.values(out.paths).flatMap(Object.values);
+  const byId = new Map(operations.map(op => [op.operationId, op]));
+  for (const op of operations) {
+    if (!op['x-summary-of']) continue;
+    op.summary = byId.get(op['x-summary-of']).summary;
+    delete op['x-summary-of'];
+  }
+  return out;
+}

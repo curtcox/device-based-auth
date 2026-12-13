@@ -61,6 +61,22 @@
       "margin": 0.338,
       "status": "in effect"
     },
+    "ca_create": {
+      "price_microdollars": 35,
+      "worst_case_cost_microdollars": 20,
+      "floor_microdollars": 35,
+      "ceiling_microdollars": 45,
+      "margin": 0.348,
+      "status": "in effect"
+    },
+    "ca_upload": {
+      "price_microdollars": 111,
+      "worst_case_cost_microdollars": 67,
+      "floor_microdollars": 111,
+      "ceiling_microdollars": 147,
+      "margin": 0.334,
+      "status": "in effect"
+    },
     "confirm": {
       "price_microdollars": 17,
       "worst_case_cost_microdollars": 9,

@@ -1,9 +1,16 @@
 import { it, expect } from 'vitest';
 import { readFileSync } from 'node:fs';
 import { API_ROUTES } from '../index.js';
-import { openapi } from './openapi.js';
+import { openapi, compactSummaries, expandSummaries } from './openapi.js';
 it('matches the checked-in frontend/openapi.json (npm run docs:generate)', () => {
-  expect(JSON.parse(readFileSync('frontend/openapi.json', 'utf8'))).toEqual(openapi(API_ROUTES));
+  expect(JSON.parse(readFileSync('frontend/openapi.json', 'utf8'))).toEqual(compactSummaries(openapi(API_ROUTES)));
+});
+it('writes a repeated summary once and expands it back for the docs', () => {
+  const spec = openapi(API_ROUTES);
+  const compact = compactSummaries(spec);
+  expect(JSON.stringify(compact).length).toBeLessThan(JSON.stringify(spec).length);
+  expect(Object.values(compact.paths).flatMap(Object.values).some(op => op['x-summary-of'])).toBe(true);
+  expect(expandSummaries(compact)).toEqual(spec);
 });
 it('documents every non-webhook route with a summary', () => {
   const spec = openapi(API_ROUTES);

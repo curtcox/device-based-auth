@@ -117,9 +117,23 @@
       "provenance_sign": 12,
       "operator_tokens": 18,
       "operator_media": 7,
-      "moderation": 14
+      "moderation": 14,
+      "ca_create": 35,
+      "ca_upload": 111
      },
      "price_table": [
+      {
+       "op": "ca_create",
+       "price_microdollars": 35,
+       "worst_case_cost_microdollars": 20,
+       "floor_microdollars": 35
+      },
+      {
+       "op": "ca_upload",
+       "price_microdollars": 111,
+       "worst_case_cost_microdollars": 67,
+       "floor_microdollars": 111
+      },
       {
        "op": "issue",
        "price_microdollars": 93,

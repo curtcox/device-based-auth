@@ -101,6 +101,8 @@
       "authorize",
       "networks:read",
       "networks:write",
+      "certificates:read",
+      "certificates:write",
       "relay:forward",
       "links:read",
       "links:write",

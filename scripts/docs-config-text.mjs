@@ -30,7 +30,9 @@ export const PRICE_SUMMARIES = {
   provenance_sign: ['Provenance signature', 'One provenance statement signed for a publish.'],
   operator_tokens: ['Operator-paid tokens', 'The fixed part of an operator-paid model call; usage is billed at 1.64 × the vendor list price.'],
   operator_media: ['Operator-paid media', 'An operator-paid model call that carries inline images or documents.'],
-  moderation: ['Moderation', 'One OpenAI moderation call in the operator organization.']
+  moderation: ['Moderation', 'One OpenAI moderation call in the operator organization.'],
+  ca_create: ['Certificate authority', 'Create a certificate authority of your own (its key and CSR), with a year of its record.'],
+  ca_upload: ['CA certificate upload', 'Upload or renew the signed certificate of your certificate authority, with a year of its record.']
 };
 
 /** Error codes worth a hand-written summary and what to do about them. */

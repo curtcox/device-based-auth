@@ -27,6 +27,7 @@ import { audiences, audienceUsage, audienceWebhookTest } from './api/audiences.j
 import { accountSettings } from './api/settings.js';
 import { gates, gateRequests, gateLinks } from './api/gates.js';
 import { CIRCLE_ROUTES, circles, circleReadBudget } from './api/circles.js';
+import { CA_ROUTES, certificateAuthorities } from './api/certificate-authorities.js';
 import { signInGates, dashboardSession, recoveryCodes, sessionReverify } from './api/sign-in-gates.js';
 import { pushSubscriptions, pushPublicKey } from './api/push.js';
 import { emailConfigured } from './services/email.js';
@@ -65,6 +66,7 @@ const V1 = '/api/v1';
 // returns what the first request made (src/idempotency.test.js).
 export const API_ROUTES = [
   ...CIRCLE_ROUTES,
+  ...CA_ROUTES,
   { method: 'GET', path: '/.well-known/dba-site.json', access: PUBLIC, handler: 'site-discovery' },
   { method: 'GET', path: '/.well-known/dba-sites.json', access: PUBLIC, handler: 'sites-discovery' },
   { method: 'GET', path: '/health', access: PUBLIC, handler: 'health' },
@@ -249,6 +251,7 @@ async function handle(route, request, env, auth) {
     case 'token': return token(request, env, auth);
     case 'certificate': return deviceCertificateFor(request, env, auth);
     case 'ca-bundle': return caBundle(env);
+    case 'cas': return certificateAuthorities(route, request, env, auth);
     case 'authorize': return authorize(request, env, auth);
     case 'step-ups': return rpc(env.ACCOUNTS, auth.account, 'list-step-ups');
     case 'step-up-decide': return rpc(env.ACCOUNTS, auth.account, 'decide-step-up', { id: route.params.id, approve: url.pathname.endsWith('/approve'), approver_device: auth.device?.payload.sub });

@@ -149,6 +149,11 @@ Access: PUBLIC needs nothing; SESSION is the dashboard (Clerk session or a DBA b
 - `POST /api/v1/circle-invitations/accept` (session): See `GET /api/v1/circles`.
 - `GET /api/v1/circle-memberships` (session): See `GET /api/v1/circles`.
 - `PUT /api/v1/circle-memberships/{owner}/{gate}/sharing` (session): See `GET /api/v1/circles`.
+- `GET /api/v1/cas` (certificates:read): List the account's certificate authorities (mTLS with your own PKI): state, csr, chain summary, not_after, issued count; never keys.
+- `POST /api/v1/cas` (certificates:write): Make a CA: { label, subject?: { cn, o? }, audiences? }. DBA makes and seals a P-256 key and answers its PKCS#10 csr (state pending) for your root to sign (CA:TRUE, pathlen 0). Up to 10; recent sign-in.
+- `GET /api/v1/cas/{id}` (certificates:read): One certificate authority: state (pending, active, expired), csr, chain summary, delete_after.
+- `DELETE /api/v1/cas/{id}` (certificates:write): Delete a certificate authority and destroy its key; certificates it issued expire within 24 hours. Recent sign-in.
+- `PUT /api/v1/cas/{id}/certificate` (certificates:write): Upload { chain }: PEM, the signed CA certificate first, then parents (up to 5). Checked (400 ca_chain_invalid with check, not charged); the CA turns active. A later upload renews. Recent sign-in.
 - `GET /.well-known/dba-site.json` (public): DBA site discovery metadata.
 - `GET /.well-known/dba-sites.json` (public): Discovery metadata for all four first-party sites.
 - `GET /health` (public): Service health and deployed commit.

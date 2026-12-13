@@ -1,7 +1,11 @@
 # Device client certificates from a customer's own CA (^B6)
 
 Status (2026-12-13): CA1 built (`src/services/customer-ca.js`: CA key, CSR, chain checks; 21 tests on
-openssl-signed chains from `scripts/generate-ca-fixtures.mjs`); next is CA2. Owner decisions 2026-12-13: an account
+openssl-signed chains from `scripts/generate-ca-fixtures.mjs`). CA2 built: routes in
+`src/api/certificate-authorities.js` (`CA_ROUTES`), records in `src/durable-objects/account/certificate-authorities.js`,
+scopes `certificates:read/write` (registry `seeded:v22`), prices `ca_create` 35 and `ca_upload` 111 µ$ (floors,
+proposed; counts in `src/utils/cost-policy-ca.js`), tests in `src/certificate-authorities.test.js` and
+`src/cost-counts-ca.test.js` (a JS test PKI in `test-utils/ca.js`). Next is CA3: `POST /api/v1/certificate { ca }`. Owner decisions 2026-12-13: an account
 brings its own CA or intermediate, and `POST /api/v1/certificate` issues device client certificates
 chained to it (mTLS for IoT devices and Cloudflare API Shield); CSR only, no private key uploads;
 a year of storage is folded into `ca_create` and `ca_upload` (§9).
@@ -85,6 +89,13 @@ issuances per CA (`GET` shows the count) and audits nothing per certificate (as 
   marked proposed, each including a year of the record's storage (§9 Q2); issuing under a CA stays
   the `token` price unless its CPU count says otherwise (one ECDSA signature, as today). A CA whose
   certificate expired more than a year ago, with no upload since, is deleted (its key destroyed).
+  As built (CA2): kept until a year after its last payment (create or upload) or a year after its
+  certificate's notAfter, whichever is later; the account's alarm deletes it (`ca.expired_deleted`).
+- As built (CA2): the key is made and sealed in the Worker (sealing AAD binds account and CA id),
+  so the account's object never holds it in the clear. The chain is checked in the Worker before
+  the account's object charges `ca_upload`: a refused chain costs nothing, like other input
+  validation; the rate limit bounds its CPU. The CA certificate's subject (DER) is kept as
+  `issuer_name` for CA3's device certificates.
 
 ## 7. Surfaces
 
@@ -103,7 +114,7 @@ issuances per CA (`GET` shows the count) and audits nothing per certificate (as 
 | Step | What | Done when |
 |------|------|-----------|
 | CA1 ✅ | DER reader; certificate and CSR parsing; chain checks (§4) with vectors from openssl-made chains (EC and RSA parents) | Unit tests pass on good and bad chains |
-| CA2 | `POST /api/v1/cas` (key, sealed; CSR), `PUT …/certificate`, GET, DELETE; scopes, audit, prices | Integration tests; price-floor test |
+| CA2 ✅ | `POST /api/v1/cas` (key, sealed; CSR), `PUT …/certificate`, GET, DELETE; scopes, audit, prices | Integration tests; price-floor test |
 | CA3 | `POST /api/v1/certificate { ca }`, chain in the answer, audience restriction, caps | Integration test verifies chain to a test root |
 | CA4 | Dashboard page, CLI, docs page, OpenAPI, sample | Samples pass in CI; Playwright test |
 

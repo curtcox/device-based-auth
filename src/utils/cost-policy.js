@@ -1,6 +1,8 @@
 // Provider list prices as used by cronly (checked 2026-11-15/16) and hashbin's price-floor sheet
 // (2026-10-24). Operation counts come from reading this repository's code; re-audit them when
 // handlers change (docs/business/pricing.md).
+import { CA_COUNTS } from './cost-policy-ca.js';
+
 export const RATES = Object.freeze({
   workerRequest: 0.30, workerCpuMs: 0.02, doRequest: 0.15, rowWritten: 1, rowRead: 0.001,
   storageKBMonth: 0.2, r2ClassA: 4.5, r2ClassB: 0.36,
@@ -28,6 +30,7 @@ const withNonceChallenge = o => ({ ...o, workerRequests: o.workerRequests + 1, d
  * KB-months of storage it prepays, and R2 writes.
  */
 const COUNTED = {
+  ...Object.fromEntries(Object.entries(CA_COUNTS).map(([op, o]) => [op, withNonceChallenge(o)])),
   // Enrollment approval: rate limit, registry, funds check, status allocation, store, enrollment
   // get/put and its expiry alarm (8 DO requests); 13 months of device/credential/audit/ledger
   // records; plus a prepaid revocation (worker request, account + shard DO requests, 5 rows,

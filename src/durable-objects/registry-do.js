@@ -5,10 +5,10 @@ export const AUDIENCE_NAME = /^(?=.{1,253}$)(?:[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9
 export const NAMESPACE = /^[a-z0-9-]{1,32}$/;
 // Bump when FIRST_PARTY or PROVIDER_AUDIENCES gains an audience or action (v3: dba:networks:read/write; v4:
 // subetha:notify, task S16; v5: joined accounts, task B11; v6: dba:links:* and dba:workload:*, B17;
-// v7: dba:identity:read/write, B17 VX7; v12: VX3 provider audiences github.com, graph.microsoft.com, googleapis.com; v13: github:gists:read; v14: google:photos:read; v15: google:chat:read, google:meet:read; v16: ms:copilot:connections, ms:copilot:items; v17: hashbin:circle:manage, hashbin:circle:read/check, B19; v18: subetha:topics:setup; v19: tally, the ledger; v20: tally joined-view summary and service read).
-const SEED_VERSION = 'seeded:v21';
+// v7: dba:identity:read/write, B17 VX7; v12: VX3 provider audiences github.com, graph.microsoft.com, googleapis.com; v13: github:gists:read; v14: google:photos:read; v15: google:chat:read, google:meet:read; v16: ms:copilot:connections, ms:copilot:items; v17: hashbin:circle:manage, hashbin:circle:read/check, B19; v18: subetha:topics:setup; v19: tally, the ledger; v20: tally joined-view summary and service read; v22: dba:certificates:read/write, B6).
+const SEED_VERSION = 'seeded:v22';
 /** Digest of every first-party and provider audience action seeded at SEED_VERSION; a test fails when catalogs change without a bump. */
-export const SEEDED_ACTIONS_DIGEST = '9f781a621420';
+export const SEEDED_ACTIONS_DIGEST = 'ba8d9391a5bd';
 const RESERVED = new Set(['dba', 'hashbin', 'cronly', 'subetha', 'tally', 'admin', 'system', 'test', 'example']);
 
 /**

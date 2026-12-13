@@ -7,6 +7,7 @@ import { operationEntries, firstSentence, loadSiblingManifests, collectErrors, K
 import { escapeHtml } from '../packages/docs-kit/src/escape.js';
 import { makeId, slugOf } from '../packages/docs-kit/src/ids.js';
 import { PRICES } from '../src/utils/pricing.js';
+import { expandSummaries } from '../src/services/openapi.js';
 import { OPERATIONS as PRICE_TEXT } from '../frontend/js/prices.js';
 import { PROVIDERS } from '../src/providers/registry.js';
 import { HELP } from '../packages/cli/commands/help.js';
@@ -37,7 +38,7 @@ export const REFERENCE_GROUPS = {
 const SEGMENTS = {
   discovery: ['.well-known', 'health', 'config', 'status', 'quote', 'dpop-nonce', 'public', 'ssf'],
   account: ['account', 'settings', 'keys', 'transactions', 'audit', 'payments', 'signup', 'recover', 'session', 'self', 'identities', 'push-subscriptions', 'memberships', 'devices', 'ema'],
-  credentials: ['credentials', 'revoke-app', 'revoke-all', 'certificate', 'token', 'whoami', 'inspect', 'authorize'],
+  credentials: ['credentials', 'revoke-app', 'revoke-all', 'certificate', 'cas', 'token', 'whoami', 'inspect', 'authorize'],
   enrollment: ['enrollments', 'enrollment-tokens'],
   gates: ['gates', 'gate-requests', 'gate-links', 'step-ups', 'group-invites'],
   audiences: ['audiences', 'oauth-clients', 'assertion-issuers', 'oauth', 'address-lists'],
@@ -92,7 +93,7 @@ export function runnerSiteOptions({ runnerOrigin = RUNNER_ORIGIN, sites = SITE_O
 
 /** Everything the build needs. */
 export function docsConfig() {
-  const openapi = JSON.parse(read('frontend/openapi.json'));
+  const openapi = expandSummaries(JSON.parse(read('frontend/openapi.json')));
   const priceEntries = Object.entries(PRICES).map(([op, microdollars]) => ({
     id: makeId(SITE, 'price', op), kind: 'price', site: SITE, title: PRICE_TEXT[op]?.label || PRICE_SUMMARIES[op]?.[0] || op,
     summary: firstSentence(PRICE_TEXT[op]?.detail || PRICE_SUMMARIES[op]?.[1] || `The ${op} price.`), url: `/docs/api/prices.html#${op}`,
