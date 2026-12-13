@@ -1,6 +1,7 @@
 # Device client certificates from a customer's own CA (^B6)
 
-Status (2026-12-13): planned, not built; next is CA1. Owner decisions 2026-12-13: an account
+Status (2026-12-13): CA1 built (`src/services/customer-ca.js`: CA key, CSR, chain checks; 21 tests on
+openssl-signed chains from `scripts/generate-ca-fixtures.mjs`); next is CA2. Owner decisions 2026-12-13: an account
 brings its own CA or intermediate, and `POST /api/v1/certificate` issues device client certificates
 chained to it (mTLS for IoT devices and Cloudflare API Shield); CSR only, no private key uploads;
 a year of storage is folded into `ca_create` and `ca_upload` (§9).
@@ -56,8 +57,8 @@ All with WebCrypto in the Worker; a small DER *reader* joins the existing writer
 2. It has `basicConstraints` `CA: true`, with no `pathLenConstraint` or one that allows 0 below
    it; `keyUsage` includes `keyCertSign` if present; if `extKeyUsage` is present it includes
    clientAuth.
-3. Each certificate is signed by the next (ECDSA P-256/P-384, RSA PKCS#1 v1.5 or PSS with SHA-256
-   or more; nothing weaker), issuer names chain, and the last is self-signed or simply the last
+3. Each certificate is signed by the next (ECDSA P-256/P-384/P-521 or RSA PKCS#1 v1.5, with SHA-256
+   or more; nothing weaker; RSA-PSS parents are not read yet), issuer names chain, and the last is self-signed or simply the last
    given (the customer's trust anchor need not be uploaded; then 3 checks only what was given).
 4. Every certificate is valid now and the CA certificate for at least another day.
 5. If the CA certificate has name constraints, DBA's device certificate names (§5) must satisfy
@@ -101,7 +102,7 @@ issuances per CA (`GET` shows the count) and audits nothing per certificate (as 
 
 | Step | What | Done when |
 |------|------|-----------|
-| CA1 | DER reader; certificate and CSR parsing; chain checks (§4) with vectors from openssl-made chains (EC and RSA parents) | Unit tests pass on good and bad chains |
+| CA1 ✅ | DER reader; certificate and CSR parsing; chain checks (§4) with vectors from openssl-made chains (EC and RSA parents) | Unit tests pass on good and bad chains |
 | CA2 | `POST /api/v1/cas` (key, sealed; CSR), `PUT …/certificate`, GET, DELETE; scopes, audit, prices | Integration tests; price-floor test |
 | CA3 | `POST /api/v1/certificate { ca }`, chain in the answer, audience restriction, caps | Integration test verifies chain to a test root |
 | CA4 | Dashboard page, CLI, docs page, OpenAPI, sample | Samples pass in CI; Playwright test |

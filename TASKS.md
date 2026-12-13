@@ -234,6 +234,7 @@ and live in `src/utils/pricing.js`; derivations in [pricing.md](docs/business/pr
 - [/] Customer-supplied issuer CAs ^B6 who:claude
   Owner 2026-12-13: an account's own CA (or intermediate) uploaded, and POST /api/v1/certificate issues device client certs chained to it (mTLS for IoT, API Shield).
   [Plan](todo/customer_ca_mtls.md) CA1–CA4: DBA makes the CA key and a CSR, the owner signs it in their PKI. Owner 2026-12-13: CSR only (no key uploads); a year of storage folded into ca_create/ca_upload
+  CA1 done 2026-12-13: src/services/customer-ca.js (key, CSR, chain checks), fixtures from scripts/generate-ca-fixtures.mjs; next CA2 (routes, storage, prices)
 - [/] Pending enrollment and confirmation windows; additional gates ^B7 needs:ops after:D13 who:curt
   Pending enrollment/confirmation windows default to 15 minutes and support user preferences up to 96 hours (agent launch work explicitly requests 96 hours; owner request 2026-12-12), with saved CLI enrollment resumption and long decision receipt retention; browser SDK 1.6.1 forwards its selected timeout to the server for enrollment and confirmation; issued confirmation validity and automatic-allow deadlines retain their policies.
   Additional gates ([done/additional_gates.md](done/additional_gates.md)): `require.gates`; kinds owner, device, TOTP, passkey, webhook, Duo, Okta Verify, `group` (B17) and `digital_credential` (B16, behind `google_digital_credentials`); sign-in gates with recovery codes; periodic confirmation; audience policies.
