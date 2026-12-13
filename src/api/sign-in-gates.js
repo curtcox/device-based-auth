@@ -5,6 +5,7 @@ import { validateGrant, grantGates, GATE_LIMITS } from '../../packages/verify/sr
 import { AUDIENCE_NAME } from '../durable-objects/registry-do.js';
 import { validateNet } from '../../packages/verify/src/net.js';
 import { addressListUri } from '../services/address-lists.js';
+import { clientAddress } from '../auth/middleware.js';
 
 /**
  * Gate entries for sign-in (done/additional_gates.md §3.3): the same shape as require.gates.
@@ -26,7 +27,7 @@ export function cleanSignInEntries(entries, path) {
  * account's object; DNS names are resolved at each sign-in. Webhooks, relays and latency are not
  * checked at sign-in (a browser session has no DPoP key to time).
  */
-export function cleanSignInNet(net, path, env) {
+export function cleanSignInNet(net, path, env, { dns: dnsAllowed = true } = {}) {
   if (net === null) return null;
   const problems = validateNet(net, path);
   assert(!problems.length, 'invalid_net', problems.join('; '));
@@ -34,6 +35,8 @@ export function cleanSignInNet(net, path, env) {
   const sources = keys(net.client?.addresses);
   assert(keys(net).join() === 'client' && keys(net.client).join() === 'addresses' && sources.length && sources.every(k => ['cidrs', 'lists', 'dns'].includes(k)), 'invalid_net', `${path}: a sign-in network rule is { client: { addresses: { cidrs, lists, dns } } } (webhooks, relays and latency are not checked at sign-in)`);
   const { cidrs, lists, dns } = net.client.addresses;
+  // Resolving names on every dashboard request would be a DNS fetch per request (todo/dashboard_net_rule.md §3).
+  assert(dnsAllowed || !dns, 'invalid_net', `${path}: DNS names are not supported in the dashboard rule yet; use CIDRs or an address list`);
   for (const l of lists || []) assert(l.uri === addressListUri(env, l.id), 'invalid_net', `${path}: address list ${l.id} must be named with its URI ${addressListUri(env, l.id)}`);
   return { client: { addresses: { ...(cidrs ? { cidrs: [...cidrs] } : {}), ...(lists ? { lists: lists.map(l => ({ id: l.id, uri: l.uri })) } : {}), ...(dns ? { dns: { names: [...dns.names], ...(dns.dnssec ? { dnssec: true } : {}) } } : {}) } } };
 }
@@ -49,7 +52,7 @@ export async function signInGates(route, request, env, auth) {
   assert(auth.session === true, 'session_required', 'Sign-in gates are changed from the dashboard by the signed-in owner, not with an API key or a device', 403);
   requireRecentSignIn(auth, 'change your sign-in gates');
   const body = await readJson(request, 16384);
-  for (const key of Object.keys(body)) assert(['default', 'audiences', 'dashboard', 'net'].includes(key), 'invalid_gates', `${key} is not a sign-in gate setting (default, audiences, dashboard, net)`);
+  for (const key of Object.keys(body)) assert(['default', 'audiences', 'dashboard', 'net', 'confirm_excludes_me'].includes(key), 'invalid_gates', `${key} is not a sign-in gate setting (default, audiences, dashboard, net, confirm_excludes_me)`);
   const settings = {};
   if (body.default !== undefined) settings.default = cleanSignInEntries(body.default, 'default');
   if (body.dashboard !== undefined) settings.dashboard = cleanSignInEntries(body.dashboard, 'dashboard');
@@ -63,16 +66,18 @@ export async function signInGates(route, request, env, auth) {
   }
   if (body.net !== undefined) {
     const n = body.net;
-    assert(n && typeof n === 'object' && !Array.isArray(n) && Object.keys(n).every(k => ['default', 'audiences'].includes(k)), 'invalid_net', 'net is { default, audiences: { <site>: rule } }');
+    assert(n && typeof n === 'object' && !Array.isArray(n) && Object.keys(n).every(k => ['default', 'audiences', 'dashboard'].includes(k)), 'invalid_net', 'net is { default, audiences: { <site>: rule }, dashboard }');
     const audiences = n.audiences ?? {};
     assert(audiences && typeof audiences === 'object' && !Array.isArray(audiences) && Object.keys(audiences).length <= 50, 'invalid_net', 'net.audiences maps up to 50 site names to network rules');
-    settings.net = { default: cleanSignInNet(n.default ?? null, 'net.default', env), audiences: {} };
+    // Leaving net.dashboard out keeps the dashboard's rule as it is.
+    settings.net = { default: cleanSignInNet(n.default ?? null, 'net.default', env), audiences: {}, ...(n.dashboard !== undefined ? { dashboard: cleanSignInNet(n.dashboard, 'net.dashboard', env, { dns: false }) } : {}) };
     for (const [name, rule] of Object.entries(audiences)) {
       assert(AUDIENCE_NAME.test(name), 'invalid_net', `net.audiences: ${name.slice(0, 80)} is not a site name`);
       settings.net.audiences[name] = cleanSignInNet(rule, `net.audiences["${name}"]`, env);
     }
   }
-  const result = await rpc(env.ACCOUNTS, auth.account, 'put-sign-in-gates', { settings, account: auth.account });
+  assert(body.confirm_excludes_me === undefined || typeof body.confirm_excludes_me === 'boolean', 'invalid_gates', 'confirm_excludes_me is true or false');
+  const result = await rpc(env.ACCOUNTS, auth.account, 'put-sign-in-gates', { settings, account: auth.account, addr: auth.client_address ?? clientAddress(request), confirm_excludes_me: body.confirm_excludes_me === true });
   // Loosening waits for the current gates (202, send the same change again after retry_after);
   // a refusal is 403. Anything else is the saved settings.
   if (result.status === 'pending') return Response.json({ ...result, error: 'This change loosens your sign-in gates, so their current gates must approve it first; send it again once they have', code: 'gate_pending' }, { status: 202 });
@@ -89,11 +94,11 @@ export async function signInGates(route, request, env, auth) {
 export async function dashboardSession(route, request, env, auth) {
   assert(auth.session_key, 'insufficient_scope', 'Only a dashboard sign-in has a session to confirm', 403);
   const path = new URL(request.url).pathname;
-  if (request.method === 'GET') return rpc(env.ACCOUNTS, auth.account, 'dashboard-status', { session: auth.session_key });
+  if (request.method === 'GET') return rpc(env.ACCOUNTS, auth.account, 'dashboard-status', { session: auth.session_key, addr: auth.client_address ?? clientAddress(request) });
   const body = await readJson(request, 32768);
   if (path.endsWith('/recover')) {
     assert(typeof body.code === 'string' && body.code.length <= 40, 'invalid_recovery_code', 'code is required');
-    return rpc(env.ACCOUNTS, auth.account, 'dashboard-recover', { session: auth.session_key, code: body.code });
+    return rpc(env.ACCOUNTS, auth.account, 'dashboard-recover', { session: auth.session_key, code: body.code, addr: auth.client_address ?? clientAddress(request) });
   }
   return rpc(env.ACCOUNTS, auth.account, 'dashboard-confirm', { account: auth.account, session: auth.session_key, device_id: auth.device?.payload.sub ?? null, device_name: auth.device?.payload.device?.name ?? null, answer: factorAnswer(body) });
 }

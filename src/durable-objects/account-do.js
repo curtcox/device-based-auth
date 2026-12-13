@@ -24,6 +24,7 @@ import { AccountCompaction } from './account/compaction.js';
 import { AccountEmail, SECURITY_EMAIL_LEVELS } from './account/email.js';
 import { AccountAddressLists } from './account/address-lists.js';
 import { AccountCertificateAuthorities } from './account/certificate-authorities.js';
+import { AccountDashboardNet } from './account/dashboard-net.js';
 import { AccountExport } from './account/export.js';
 import { AccountAddressCheck } from './account/address-check.js';
 import { AccountRelayStatus } from './account/relay-status.js';
@@ -198,13 +199,14 @@ export class AccountDO {
    * webhook naming this account through `dba_account`) must be the Clerk user linked here
    * (account/clerk-link.js); otherwise nothing is created and the session is refused.
    */
-  async op_init({ account, rate, session, email, signup, link_sub }, now) {
+  async op_init({ account, rate, session, email, signup, link_sub, addr }, now) {
     if (rate) await this.op_rate_limit(rate, now);
     const address = email === undefined ? undefined : cleanEmailAddress(email);
-    return this.tx(async tx => {
+    const result = await this.tx(async tx => {
       let profile = await tx.get('profile');
       if (link_sub !== undefined) assert(profile?.clerk_sub === link_sub, 'invalid_auth', 'This sign-in is not linked to that account', 401);
       const dashboard = session ? await dashboardState(tx, session, now) : undefined;
+      const dashboard_net = session ? await this.dashboardNet(tx, session, addr, now) : undefined;
       if (!profile) { profile = { account, created_at: now, ...(signup ? { created_via: 'signup', signup: { id: signup.id, jkt: signup.jkt }, terms_accepted_at: now } : {}) }; await tx.put('profile', profile); }
       if (address !== undefined && profile.email_source !== 'verified' && (profile.email ?? null) !== address) {
         const had = !!profile.email;
@@ -213,8 +215,10 @@ export class AccountDO {
         await tx.put('profile', profile);
         await this.audit(tx, now, 'account.email_changed', { had_address: had, has_address: !!address });
       }
-      return { ...profile, dashboard };
+      return { ...profile, dashboard, ...(dashboard_net ? { dashboard_net } : {}) };
     });
+    if (result.dashboard_net === 'denied') await this.noteDashboardDenial(addr, now);
+    return result;
   }
 
   /**
@@ -352,8 +356,8 @@ export class AccountDO {
     // is set for the first one still live, so none outlives it for long on an account that has
     // nothing else to do.
     let shortLived = null;
-    for (const prefix of ['gatereq:', 'code:', 'dashsess:', 'emailrec:', 'wljti:', 'jagjti:', 'mcpsub:', 'mcptask:', 'clinkstate:']) for (const [key, value] of await this.storage.list({ prefix })) {
-      const until = prefix === 'gatereq:' ? requestUntil(value) : prefix === 'dashsess:' || prefix === 'emailrec:' ? value.until : value.expires_at;
+    for (const prefix of ['gatereq:', 'code:', 'dashsess:', 'dashnet:', 'emailrec:', 'wljti:', 'jagjti:', 'mcpsub:', 'mcptask:', 'clinkstate:']) for (const [key, value] of await this.storage.list({ prefix })) {
+      const until = prefix === 'gatereq:' ? requestUntil(value) : prefix === 'dashsess:' || prefix === 'dashnet:' || prefix === 'emailrec:' ? value.until : value.expires_at;
       if (until <= now) await this.storage.delete(key);
       else shortLived = Math.min(shortLived ?? Infinity, until);
     }
@@ -378,7 +382,7 @@ export class AccountDO {
  * `this` bound to the AccountDO, as when they were written in one class: they are copied onto its
  * prototype so op_* dispatch, the alarm and tests find them on the object itself.
  */
-const OPERATION_GROUPS = [AccountAppBudgets, AccountJoined, AccountJoinedEvents, AccountKeys, AccountLeakedKeys, AccountCredentials, AccountNotices, AccountAuthorize, AccountGates, AccountGateDelivery, AccountSignIn, AccountReverify, AccountRecovery, AccountEmailAddress, AccountClerkLink, AccountCompaction, AccountEmail, AccountAddressLists, AccountExport, AccountAddressCheck, AccountRelayStatus, AccountLinks, AccountClaudeLinked, AccountOperatorPayer, AccountLinkEvents, AccountTrustPolicies, AccountConnectors, AccountGateway, AccountMcpEvents, AccountMcpTasks, AccountOAuthClients, AccountIdentities, AccountMemberships, AccountIdentitySignals, AccountAssertionIssuers, AccountGroupInvites, AccountCircles, AccountCirclePolicyRead, AccountServiceCircles, AccountCircleChanges, AccountProviderInstalls, AccountCertificateAuthorities];
+const OPERATION_GROUPS = [AccountAppBudgets, AccountJoined, AccountJoinedEvents, AccountKeys, AccountLeakedKeys, AccountCredentials, AccountNotices, AccountAuthorize, AccountGates, AccountGateDelivery, AccountSignIn, AccountReverify, AccountRecovery, AccountEmailAddress, AccountClerkLink, AccountCompaction, AccountEmail, AccountAddressLists, AccountExport, AccountAddressCheck, AccountRelayStatus, AccountLinks, AccountClaudeLinked, AccountOperatorPayer, AccountLinkEvents, AccountTrustPolicies, AccountConnectors, AccountGateway, AccountMcpEvents, AccountMcpTasks, AccountOAuthClients, AccountIdentities, AccountMemberships, AccountIdentitySignals, AccountAssertionIssuers, AccountGroupInvites, AccountCircles, AccountCirclePolicyRead, AccountServiceCircles, AccountCircleChanges, AccountProviderInstalls, AccountCertificateAuthorities, AccountDashboardNet];
 for (const group of OPERATION_GROUPS) {
   for (const [name, descriptor] of Object.entries(Object.getOwnPropertyDescriptors(group.prototype))) {
     if (name === 'constructor') continue;

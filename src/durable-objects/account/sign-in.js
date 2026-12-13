@@ -10,6 +10,7 @@ import { isLedgerOnly } from '../../services/first-party.js';
 import { ACR, FACTOR_KINDS, gateKey, loadGates, looseningEntries, meetsAcr, meetsPolicy, signInClaims } from '../gates.js';
 import { RETRY_AFTER_S, answerRequest, approvalLink, factorView, findRequest, gateSignature, hasFactorGates, howPassed, requestKey, visibleRequest } from '../gate-requests.js';
 import { dashboardState } from './shared.js';
+import { DASHBOARD_NET_PASS_MS } from './dashboard-net.js';
 import { approvalTimeout } from '../../services/approval-timeout.js';
 
 // A confirmed dashboard session stays confirmed this long (Clerk sessions last at most a week).
@@ -29,7 +30,7 @@ export class AccountSignIn {
   }
 
   /** Store sign-in gate settings (cleaned by the Worker); every gate must exist and be set up. */
-  async op_put_sign_in_gates({ settings, account }, now) {
+  async op_put_sign_in_gates({ settings, account, addr = null, confirm_excludes_me = false }, now) {
     // A change that loosens a list (removes it, or lets more gates or a timeout pass) waits for the
     // current gates of that list, so a stolen session cannot switch them off (plan §3.3). The
     // request is keyed by the exact change: approving one change approves only that one.
@@ -39,6 +40,8 @@ export class AccountSignIn {
       asked = null; byTimeout.length = 0;
       const current = (await tx.get('signin_gates')) || { default: null, audiences: {}, dashboard: null };
       const merged = { ...current, ...settings, audiences: settings.audiences ?? current.audiences ?? {} };
+      // A change to the site rules that leaves net.dashboard out keeps the dashboard's rule.
+      if (settings.net && settings.net.dashboard === undefined) merged.net = { ...settings.net, dashboard: current.net?.dashboard ?? null };
       const loosening = [...looseningEntries(current, merged), ...netLoosening(current, merged)].filter((e, i, all) => all.findIndex(x => JSON.stringify(x) === JSON.stringify(e)) === i).slice(0, 3);
       if (loosening.length) {
         const candidate = { gates: loosening, fail_open: false };
@@ -56,7 +59,7 @@ export class AccountSignIn {
         await tx.delete(requestKey(req.id));
       }
       // A rule may name only the account's own live address lists.
-      for (const rule of [merged.net?.default, ...Object.values(merged.net?.audiences || {})]) {
+      for (const rule of [merged.net?.default, merged.net?.dashboard, ...Object.values(merged.net?.audiences || {})]) {
         for (const l of rule?.client.addresses.lists || []) { const meta = await tx.get(`adl:${l.id}`); assert(meta && !meta.deleted_at, 'unknown_address_list', `Address list ${l.id} is not one of this account's lists`, 400); }
       }
       const lists = [merged.default, merged.dashboard, ...Object.values(merged.audiences)].filter(Boolean);
@@ -67,6 +70,13 @@ export class AccountSignIn {
       assert(!merged.dashboard?.some(e => e.any.some(id => gates.get(id)?.kind === 'group')), 'invalid_gates', 'A group gate cannot guard your own dashboard sign-in', 400);
       // A dashboard gate that denies on timeout could lock the owner out (a lost phone): it needs
       // recovery codes first (plan §5.2).
+      // The dashboard's network rule (todo/dashboard_net_rule.md §5): recovery codes are the way
+      // back in from elsewhere, and a rule that shuts out this very request must be confirmed.
+      const dashNet = merged.net?.dashboard ?? null;
+      if (dashNet) assert(((await tx.get('recovery'))?.hashes?.length ?? 0) > 0, 'recovery_codes_required', 'Make recovery codes first (POST /api/v1/settings/recovery-codes): they are how you get into your dashboard from outside its networks', 409);
+      if (dashNet && JSON.stringify(dashNet) !== JSON.stringify(current.net?.dashboard ?? null) && !confirm_excludes_me && !await this.dashboardAddrAllowed(tx, dashNet, addr)) {
+        assert(false, 'net_rule_excludes_you', `This rule does not include the address you are using now (${addr ?? 'unknown'}): your next dashboard request would be refused. Send it again with confirm_excludes_me: true if that is what you want.`, 409, { address: addr });
+      }
       if (merged.dashboard?.some(e => e.on_timeout !== 'allow')) assert(((await tx.get('recovery'))?.hashes?.length ?? 0) > 0, 'recovery_codes_required', 'Make recovery codes first (POST /api/v1/settings/recovery-codes): a dashboard gate that denies on timeout could otherwise lock you out', 409);
       await tx.put('signin_gates', merged);
       await this.audit(tx, now, 'sign_in_gates.changed', { before: current, after: merged, ...(loosening.length ? { approved_by_gates: true } : {}) });
@@ -226,8 +236,10 @@ export class AccountSignIn {
 
   // ---- The dashboard's own sign-in gate (done/additional_gates.md §5.2) -----------------
 
-  async op_dashboard_status({ session }, now) {
-    return { dashboard: await dashboardState(this.storage, session, now), recovery_codes_left: ((await this.storage.get('recovery'))?.hashes?.length ?? 0) };
+  async op_dashboard_status({ session, addr = null }, now) {
+    const dashboard_net = await this.dashboardNet(this.storage, session, addr, now);
+    return { dashboard: await dashboardState(this.storage, session, now), recovery_codes_left: ((await this.storage.get('recovery'))?.hashes?.length ?? 0),
+      ...(dashboard_net ? { dashboard_net, address: addr, dashboard_net_denials: await this.dashboardDenials() } : {}) };
   }
 
   /**
@@ -288,8 +300,10 @@ export class AccountSignIn {
   }
 
   /** Pass the dashboard gate with a recovery code (once per code), announced to every browser. */
-  async op_dashboard_recover({ session, code }, now) {
+  async op_dashboard_recover({ session, code, addr = null }, now) {
+    let passed = false;
     const left = await this.tx(async tx => {
+      passed = false;
       const recovery = await tx.get('recovery');
       const hash = await recoveryHash(code);
       const i = recovery?.hashes?.indexOf(hash) ?? -1;
@@ -298,11 +312,18 @@ export class AccountSignIn {
       await tx.put('recovery', recovery);
       await tx.put(`dashsess:${session}`, { confirmed_at: now, until: now + CONFIRMED_SESSION_MS, by: [{ kind: 'recovery_code', by: 'answer' }] });
       await this.audit(tx, now, 'recovery_code.used', { session_kind: session.split(':')[0], left: recovery.hashes.length });
+      // From outside the dashboard's network rule the code also lets this one session in, for an hour.
+      if (await this.dashboardNet(tx, session, addr, now) === 'denied') {
+        passed = true;
+        await tx.put(`dashnet:${session}`, { at: now, until: now + DASHBOARD_NET_PASS_MS, address: addr });
+        await this.audit(tx, now, 'dashboard.net_recovered', { address: addr });
+      }
       await this.scheduleWake(tx, now + CONFIRMED_SESSION_MS);
       return recovery.hashes.length;
     });
-    await this.alert({ title: 'A recovery code was used', body: `Someone opened your dashboard with a recovery code (${left} left). If that was not you, revoke everything and change your sign-in.`, path: '#gates', tag: `recovery-used-${now}` }, now);
-    return { status: 'confirmed', recovery_codes_left: left };
+    const where = passed ? `, from ${addr ?? 'an unknown address'} outside the networks your dashboard allows,` : '';
+    await this.alert({ title: 'A recovery code was used', body: `Someone opened your dashboard${where} with a recovery code (${left} left). If that was not you, revoke everything and change your sign-in.`, path: '#gates', tag: `recovery-used-${now}` }, now);
+    return { status: 'confirmed', recovery_codes_left: left, ...(passed ? { dashboard_net: 'pass', pass_until: now + DASHBOARD_NET_PASS_MS } : {}) };
   }
 
   // ---- OpenID Connect authorization codes ------------------------------------
@@ -345,6 +366,9 @@ function signInNet(settings, client_id) {
  */
 function netLoosening(current, merged) {
   const out = [];
+  // The dashboard's own rule waits for the dashboard gate (none: the change applies at once).
+  const before = current.net?.dashboard ?? null; const after = merged.net?.dashboard ?? null;
+  if (before && !(after && narrower(after.client.addresses, before.client.addresses))) out.push(...(current.dashboard || []));
   const sites = new Set([null, ...Object.keys(current.net?.audiences || {})]);
   for (const site of sites) {
     const before = site === null ? current.net?.default ?? null : signInNet(current, site);
@@ -367,7 +391,7 @@ function narrower(a, b) {
 
 /** The ids of the address lists any sign-in network rule names (they may not be changed while named). */
 export function signInListIds(settings) {
-  return new Set([settings?.net?.default, ...Object.values(settings?.net?.audiences || {})].flatMap(rule => (rule?.client.addresses.lists || []).map(l => l.id)));
+  return new Set([settings?.net?.default, settings?.net?.dashboard, ...Object.values(settings?.net?.audiences || {})].flatMap(rule => (rule?.client.addresses.lists || []).map(l => l.id)));
 }
 
 function cidrInside(inner, outer) {

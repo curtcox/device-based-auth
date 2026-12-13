@@ -1,3 +1,4 @@
+import { assert } from '../utils/errors.js';
 import { DBA_SCOPES } from '../services/first-party.js';
 import { evaluateGrants } from '../../packages/verify/src/grants.js';
 
@@ -45,6 +46,21 @@ export function isDashboardSession(auth) {
 // Circle disclosure controls and announced exits must remain available to an authenticated
 // person even when the circle itself holds their dashboard sign-in. Weakening still waits 24h.
 export const UNLOCKED_WHILE_GATED = new Set(['circles', 'dashboard-session', 'whoami', 'revoke-credential', 'revoke-device', 'revoke-all', 'revoke-self', 'unconfirm']);
+
+/** Routes a dashboard session from outside its network rule may use: who am I, and the recovery-code escape. */
+export const OPEN_OUTSIDE_NETWORK = new Set(['dashboard-session', 'whoami']);
+
+/**
+ * A dashboard session passes the dashboard's network rule (todo/dashboard_net_rule.md), then its
+ * sign-in gate. Outside the rule even revocation is closed: a session from elsewhere is what the
+ * rule exists to stop, and a recovery code (POST /api/v1/session/recover) lets the owner in.
+ */
+export function requireDashboardUnlocked(auth, handler) {
+  if (!auth?.dashboard_net && auth?.dashboard !== 'locked') return;
+  if (!isDashboardSession(auth)) return;
+  assert(auth.dashboard_net !== 'denied' || OPEN_OUTSIDE_NETWORK.has(handler), 'dashboard_net_not_allowed', `Your devicebasedauth.org account allows its dashboard only from the networks you set; this request came from ${auth.client_address ?? 'an unknown address'}. Use a recovery code (POST /api/v1/session/recover) to get in from here.`, 403, { address: auth.client_address ?? null });
+  assert(auth.dashboard !== 'locked' || UNLOCKED_WHILE_GATED.has(handler), 'sign_in_gate_required', 'Confirm this sign-in first: your dashboard sign-in gate has not approved it yet (POST /api/v1/session/confirm)', 403);
+}
 
 /** Check route access; undeclared access always denies. */
 export function canAccess(auth, access, resource) {

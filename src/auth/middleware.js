@@ -29,8 +29,8 @@ export async function authenticate(request, env, { anyAudience = false, recovery
     assert(env.ENVIRONMENT === 'local', 'invalid_auth', 'Local authentication is disabled', 401);
     assert(/^[a-zA-Z0-9_-]{1,128}$/.test(account) && /^[a-zA-Z0-9_-]{1,64}$/.test(sessionName) && extra === undefined, 'invalid_auth', 'Invalid local user', 401);
     const session_key = `local:${sessionName}`;
-    const init = await rpc(env.ACCOUNTS, account, 'init', { account, rate: { id: 'session', limit: SESSION_RATE }, session: session_key });
-    return { account, session: true, kind: 'local', rated: true, session_key, dashboard: init.dashboard };
+    const init = await rpc(env.ACCOUNTS, account, 'init', { account, rate: { id: 'session', limit: SESSION_RATE }, session: session_key, addr: clientAddress(request) });
+    return { account, session: true, kind: 'local', rated: true, session_key, dashboard: init.dashboard, ...dashboardNet(init, request) };
   }
   if (header.startsWith('DBA ')) return authenticateDevice(request, env, header.slice(4).trim(), { anyAudience, recovery });
   if (header.startsWith('Bearer ')) {
@@ -45,8 +45,8 @@ export async function authenticate(request, env, { anyAudience = false, recovery
     // `dba_account`); the account must name this user back (op_init checks it), so the claim alone
     // opens nothing.
     const { account } = signedIn;
-    const init = await rpc(env.ACCOUNTS, account, 'init', { account, rate: { id: 'session', limit: SESSION_RATE }, session: session_key, ...(account !== signedIn.sub ? { link_sub: signedIn.sub } : {}) });
-    return { account, session: true, kind: provider.id, factor_age_minutes: signedIn.factor_age_minutes, rated: true, session_key, dashboard: init.dashboard };
+    const init = await rpc(env.ACCOUNTS, account, 'init', { account, rate: { id: 'session', limit: SESSION_RATE }, session: session_key, addr: clientAddress(request), ...(account !== signedIn.sub ? { link_sub: signedIn.sub } : {}) });
+    return { account, session: true, kind: provider.id, factor_age_minutes: signedIn.factor_age_minutes, rated: true, session_key, dashboard: init.dashboard, ...dashboardNet(init, request) };
   }
   if (header.startsWith('ApiKey ')) {
     const token = header.slice(7).trim();
@@ -96,7 +96,7 @@ async function authenticateDevice(request, env, credential, { anyAudience, recov
     // A proof answering this server's timed challenge (dba:* latency, B10 N8) measured a round trip.
     const network = networkLocation(request);
     const timed = await measureDbaRtt(env, payload, verifiedProof, network?.ip);
-    const status = await rpc(env.ACCOUNTS, payload.acct, 'credential-status', { cid: payload.cid, rate: { id: payload.cid, limit: RATE }, proof_key: `${verifiedProof.jkt}:${verifiedProof.jti}`, proof_exp: now + PROOF_MAX_AGE + 2 * CLOCK_SKEW, ...(timed ? { proof_nonce_issued_at: timed.issued_at } : {}), proof_iat: verifiedProof.iat, proof_nonce: verifiedProof.nonce, ...(dba ? { session: `cid:${payload.cid}` } : {}) });
+    const status = await rpc(env.ACCOUNTS, payload.acct, 'credential-status', { cid: payload.cid, rate: { id: payload.cid, limit: RATE }, proof_key: `${verifiedProof.jkt}:${verifiedProof.jti}`, proof_exp: now + PROOF_MAX_AGE + 2 * CLOCK_SKEW, ...(timed ? { proof_nonce_issued_at: timed.issued_at } : {}), proof_iat: verifiedProof.iat, proof_nonce: verifiedProof.nonce, ...(dba ? { session: `cid:${payload.cid}`, addr: network?.ip ?? null } : {}) });
     // The account's object started a moment ago and cannot rule this proof out (credentials.js):
     // make a new proof with this nonce (RFC 9449 §8). The SDK, the CLI and the samples retry once.
     assert(!status.nonce_required, 'use_dpop_nonce', 'Make a new DPoP proof with the nonce in the DPoP-Nonce header (dpop_nonce) and send the request again', 401, { dpop_nonce: status.dpop_nonce });
@@ -106,12 +106,18 @@ async function authenticateDevice(request, env, credential, { anyAudience, recov
     assert(dba || anyAudience, 'wrong_audience', `Credential is not valid for ${appAudience(env)}`, 401);
     // Address lists and DNS names in dba:* grants (B10 N8), for the scope checks that follow.
     const resolved = dba ? await resolveDbaNet(env, payload.grants) : {};
-    return { account: payload.acct, session: false, kind: 'device', rated: true, ...(dba ? { session_key: `cid:${payload.cid}`, dashboard: status.dashboard } : {}), device: { payload, credential, proof: verifiedProof, dba, confirmation: { required: !!status.confirm, until: status.confirmed_until ?? 0, ...(status.confirm?.net ? { net: status.confirm.net } : {}) }, ...(recovered ? { recovery: true } : {}), ...(status.parent_cid ? { delegated_by: status.parent_cid } : {}), location: { network: timed ? { ...network, rtt_ms: timed.rtt_ms } : network, device: verifiedProof.loc }, resolved, ...(timed ? { rtt: timed } : {}), signed_in_at: status.signed_in_at ?? null, dpop_nonce: status.dpop_nonce ?? null } };
+    return { account: payload.acct, session: false, kind: 'device', rated: true, ...(dba ? { session_key: `cid:${payload.cid}`, dashboard: status.dashboard, ...dashboardNet(status, request) } : {}), device: { payload, credential, proof: verifiedProof, dba, confirmation: { required: !!status.confirm, until: status.confirmed_until ?? 0, ...(status.confirm?.net ? { net: status.confirm.net } : {}) }, ...(recovered ? { recovery: true } : {}), ...(status.parent_cid ? { delegated_by: status.parent_cid } : {}), location: { network: timed ? { ...network, rtt_ms: timed.rtt_ms } : network, device: verifiedProof.loc }, resolved, ...(timed ? { rtt: timed } : {}), signed_in_at: status.signed_in_at ?? null, dpop_nonce: status.dpop_nonce ?? null } };
   } catch (error) {
     if (error instanceof VerificationError) assert(false, error.code, error.message, 401);
     throw error;
   }
 }
+
+/** The address Cloudflare saw (the dashboard network rule's input), or null. */
+export const clientAddress = request => networkLocation(request)?.ip ?? null;
+
+/** The dashboard network rule's verdict for this session (todo/dashboard_net_rule.md), with the address it saw. */
+const dashboardNet = (reply, request) => reply.dashboard_net ? { dashboard_net: reply.dashboard_net, client_address: clientAddress(request) } : {};
 
 /** Does this bearer token look like a DBA access token (rather than a Clerk session)? */
 export function isAccessToken(token) {

@@ -44,6 +44,8 @@ export const ERROR_HINTS = {
   invalid_json: { summary: 'The request body is not a JSON object.' },
   body_too_large: { summary: 'The request body is larger than the route accepts.' },
   not_found: { summary: 'The thing named does not exist, or is not yours.' },
+  dashboard_net_not_allowed: { summary: 'A dashboard request came from outside the networks the account allows for its dashboard.', hint: 'The answer\'s address is what devicebasedauth.org saw. Sign in from an allowed network, or use a recovery code (POST /api/v1/session/recover) to let this session in for an hour and change the rule. API keys are not covered by the rule.' },
+  net_rule_excludes_you: { summary: 'A new dashboard network rule would refuse the request that sets it.', hint: 'The answer\'s address is the one you are using now. Add it (or its network) to the rule, or send the change again with confirm_excludes_me: true.' },
   ca_chain_invalid: { summary: 'The uploaded certificate chain for a certificate authority was refused.', hint: 'The answer\'s check names what failed (format, key, constraints, name_constraints, signature, validity): sign the CSR DBA gave you as a CA (CA:TRUE, pathlen 0), valid at least another day, and send it first, then its parents.' },
   ca_not_active: { summary: 'The certificate authority has no signed certificate yet.', hint: 'Sign its CSR and upload the chain with PUT /api/v1/cas/{id}/certificate.' },
   ca_expired: { summary: 'The certificate authority\'s certificate has expired.', hint: 'Re-sign the same CSR and upload the renewed chain.' },

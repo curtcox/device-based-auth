@@ -158,11 +158,13 @@ export class AccountCredentials {
    * an iat up to CLOCK_SKEW in its future), so it must carry this object's nonce, and gets
    * { nonce_required, dpop_nonce } otherwise (the Worker answers 401 use_dpop_nonce).
    */
-  async op_credential_status({ cid, with_jws = false, proof_key, proof_exp, proof_iat, proof_nonce, proof_nonce_issued_at, rate, session }, now) {
+  async op_credential_status({ cid, with_jws = false, proof_key, proof_exp, proof_iat, proof_nonce, proof_nonce_issued_at, rate, session, addr }, now) {
     if (rate) await this.op_rate_limit(rate, now);
     const cred = await this.storage.get(`cred:${cid}`);
     // A dashboard device (dba:session) is a sign-in too: report whether the dashboard gate holds it.
     const dashboard = session ? await dashboardState(this.storage, session, now) : undefined;
+    const dashboard_net = session ? await this.dashboardNet(this.storage, session, addr, now) : undefined;
+    if (dashboard_net === 'denied') await this.noteDashboardDenial(addr, now);
     if (!cred) return { exists: false, revoked: true };
     if (proof_key) {
       // An RTT nonce the Worker checked (B10 N8) was issued after this object started, so no proof
@@ -178,7 +180,7 @@ export class AccountCredentials {
     // When this credential's holder last proved it is the owner: re-verified through a gate, or
     // issued by paying for a sign-up or by a recovery (done/clerk_free_accounts.md §3.3–§3.5).
     const signedInAt = Math.max(cred.reverified_at ?? 0, FRESH_SOURCES.includes(cred.source) ? cred.created_at ?? 0 : 0) || null;
-    return { exists: true, dpop_nonce: this.dpopNonce, signed_in_at: signedInAt, ...(dashboard ? { dashboard } : {}), ...(cred.confirm ? { confirm: cred.confirm, confirmed_until: cred.confirmed_until ?? 0 } : {}), ...(with_jws ? { jws: cred.jws } : {}), revoked: !!cred.revoked_at, state: credentialState(cred, now), jti: cred.jti, exp: cred.exp, grants: cred.grants, aud: cred.aud, device_id: cred.device_id, jkt: cred.jkt, lifetime: cred.lifetime, max_exp: cred.max_exp, status: cred.status, device: cred.device, ...(cred.parent_cid ? { parent_cid: cred.parent_cid } : {}) };
+    return { exists: true, dpop_nonce: this.dpopNonce, signed_in_at: signedInAt, ...(dashboard ? { dashboard } : {}), ...(dashboard_net ? { dashboard_net } : {}), ...(cred.confirm ? { confirm: cred.confirm, confirmed_until: cred.confirmed_until ?? 0 } : {}), ...(with_jws ? { jws: cred.jws } : {}), revoked: !!cred.revoked_at, state: credentialState(cred, now), jti: cred.jti, exp: cred.exp, grants: cred.grants, aud: cred.aud, device_id: cred.device_id, jkt: cred.jkt, lifetime: cred.lifetime, max_exp: cred.max_exp, status: cred.status, device: cred.device, ...(cred.parent_cid ? { parent_cid: cred.parent_cid } : {}) };
   }
 
   async revokeOne(tx, cred, now, reason) {
