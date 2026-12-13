@@ -523,7 +523,7 @@ task updated in TASKS.md.
 **Left (task `^net-followups`).** N1–N9 are done. Not built, each failing closed today:
 
 1. Sign-in rules: latency (a browser session has no DPoP key to time: needs a design), and a
-   rule for the dashboard's own sign-in. (Lists and DNS names are built: the account object
+   rule for the dashboard's own sign-in (designed: [dashboard_net_rule.md](dashboard_net_rule.md)). (Lists and DNS names are built: the account object
    reads its own lists and resolves names before each sign-in; a list a sign-in rule names
    refuses changes, 409 `address_list_in_sign_in_rule`.)
 2. Server routes (§6.4): response hops, so a device can check `net.server.route`.
