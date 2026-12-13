@@ -13,7 +13,7 @@ import { deviceHeaders } from './device-key.js';
  * todo/network_constraints.md §7.1.1, with `rtt.samples_left`) is answered at once each time it
  * comes, at most MAX_TIMED_RETRIES times.
  */
-export const MAX_TIMED_RETRIES = 3;
+export const MAX_TIMED_RETRIES = 5;
 export function createClient({ origin, fetch = (...args) => globalThis.fetch(...args) }) {
   const nonces = new Map();
   async function send(method, url, { body, device, apiKey }) {

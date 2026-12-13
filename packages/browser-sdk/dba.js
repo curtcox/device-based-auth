@@ -1,7 +1,7 @@
 /**
  * devicebasedauth.org browser SDK.
  *
- *   import { DBA } from 'https://devicebasedauth.org/sdk/v1.6.1/dba.js';
+ *   import { DBA } from 'https://devicebasedauth.org/sdk/v1.7.0/dba.js';
  *   const dba = new DBA();
  *   if (!await dba.ready()) await dba.enroll({ aud: ['example.com'], grants: [{ actions: ['example:read'] }] });
  *   const response = await dba.fetch('https://example.com/api/things');
@@ -17,7 +17,7 @@ import { createProof, inspectCredential } from '../verify/src/credential.js';
 import { describeGrant, evaluateGrants } from '../verify/src/grants.js';
 import { serverRules, meetsServerRules, newRttChallenge, verifyRttEcho } from '../verify/src/server-net.js';
 
-export const VERSION = '1.6.1';
+export const VERSION = '1.7.0';
 const DB = 'devicebasedauth';
 const STORE = 'devices';
 
@@ -94,7 +94,7 @@ export class DBA {
     for (let tries = 0; ; tries++) {
       const asked = await this.nonceChallenge(url, response);
       timed ||= asked === 'timed';
-      if (!asked || tries >= (asked === 'timed' ? 3 : 1)) {
+      if (!asked || tries >= (asked === 'timed' ? 5 : 1)) {
         if (timed) this.nonces.delete(new URL(url, location.href).origin);
         return response;
       }

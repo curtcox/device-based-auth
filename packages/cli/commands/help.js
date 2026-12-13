@@ -48,6 +48,10 @@ Use the credential:
   dba relay [--upstream ORIGIN] [--port N]  Run this machine as a relay (its credential needs relay egress):
                                             forward to ORIGIN adding a signed hop, and answer tunnel
                                             devices at /.well-known/dba-hop?ath=… (spec/relays.md).
+  dba net test [--samples N] [--json]       The address and round trip devicebasedauth.org sees, and
+                                            whether each grant's net.client rules pass from here.
+  dba address-lists [list|show ID|delete ID] The account's named address lists; create --name NAME and
+                                            set ID replace ranges from --cidrs A,B or --file F.
   dba curl CURL-ARGS...                     Run curl (7.55+) with the headers added (from a private file, not argv).
                                             --dba-wait[=SECONDS] (anywhere among them): while the site
                                             answers 403 gate_pending, send the request again with a

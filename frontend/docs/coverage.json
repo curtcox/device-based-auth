@@ -3,7 +3,7 @@
  "site": "dba",
  "kit": "1.0.6",
  "operations_with_examples": {
-  "total": 296,
+  "total": 297,
   "covered": 43,
   "missing": [
    "dba:op/delete_api_v1_account_clerk_link",
@@ -93,6 +93,7 @@
    "dba:op/get_api_v1_microsoft_installations",
    "dba:op/get_api_v1_microsoft_proxy_path",
    "dba:op/get_api_v1_microsoft_routes",
+   "dba:op/get_api_v1_net_test",
    "dba:op/get_api_v1_oauth_clients",
    "dba:op/get_api_v1_oauth_site_link",
    "dba:op/get_api_v1_openai_batches",

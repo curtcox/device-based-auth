@@ -170,10 +170,10 @@ describe('the client answers timed challenges (B10 N2)', () => {
     expect(outcome).toEqual({ ok: true });
     expect(nonces).toEqual([undefined, 'rtt1.a', 'rtt1.b']);
   });
-  it('stops after three retries', async () => {
-    const { outcome, nonces } = await run([challenge('n1', 5), challenge('n2', 5), challenge('n3', 5), challenge('n4', 5), challenge('n5', 5)]);
+  it('stops after five retries (the most samples a grant can ask for)', async () => {
+    const { outcome, nonces } = await run([1, 2, 3, 4, 5, 6, 7].map(i => challenge(`n${i}`, 5)));
     expect(outcome).toBe('use_dpop_nonce');
-    expect(nonces).toEqual([undefined, 'n1', 'n2', 'n3']);
+    expect(nonces).toEqual([undefined, 'n1', 'n2', 'n3', 'n4', 'n5']);
   });
   it('retries a plain nonce challenge once', async () => {
     const { outcome, nonces } = await run([challenge('dpn_1'), challenge('dpn_2'), new Response('{}', { status: 200 })]);

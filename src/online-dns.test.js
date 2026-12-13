@@ -84,3 +84,26 @@ it('times a round trip for a dba:* latency grant on devicebasedauth.org\'s own A
   expect(slow.status).toBe(403);
 });
 
+
+it('net-test reports the address, a timed round trip and each grant against them (B10 N9)', async () => {
+  const device = await newDevice();
+  const issued = (await call(env, 'POST', '/api/v1/credentials', { auth: 'alice', body: { public_jwk: device.publicJwk, aud: ['hashbin.org'], grants: [
+    { actions: ['hashbin:content:write'], resources: ['*'] },
+    { actions: ['hashbin:content:write'], net: { client: { addresses: { dns: { names: ['vpn.example.com'] } }, latency: { max_rtt_ms: 50 } } } }
+  ] } })).body;
+  expect(issued.credential, JSON.stringify(issued)).toBeTruthy();
+  const test = async (ip, nonce) => {
+    const request = new Request(`${ORIGIN}/api/v1/net-test?samples=1`, { headers: { ...await device.headers('GET', '/api/v1/net-test?samples=1', issued.credential, nonce), 'CF-Connecting-IP': ip } });
+    Object.defineProperty(request, 'cf', { value: { country: 'US' } });
+    const response = await worker.fetch(request, env);
+    return response.json();
+  };
+  let first = await test('203.0.113.9');
+  if (first.dpop_nonce?.startsWith('dpn_')) first = await test('203.0.113.9', first.dpop_nonce);
+  expect(first).toMatchObject({ code: 'use_dpop_nonce', rtt: { samples_left: 1 } });
+  t += 20;
+  expect(await test('203.0.113.9', first.dpop_nonce)).toMatchObject({ address: '203.0.113.9', rtt_ms: 20, samples: 1, grants: [{ index: 0, net: false, ok: true }, { index: 1, net: true, ok: true, reasons: [] }] });
+  const again = await test('198.51.100.1');
+  t += 80;
+  expect((await test('198.51.100.1', again.dpop_nonce)).grants[1]).toMatchObject({ ok: false, reasons: ['address_not_allowed', 'rtt_exceeded'] });
+});

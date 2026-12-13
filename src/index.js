@@ -32,6 +32,7 @@ import { pushSubscriptions, pushPublicKey } from './api/push.js';
 import { emailConfigured } from './services/email.js';
 import { statusList, republishStatusLists, alertStatusCapacity } from './api/status.js';
 import { addressLists, publishedAddressList } from './api/address-lists.js';
+import { netTest } from './api/net-test.js';
 import { inspect } from './api/inspect.js';
 import { sitesDiscovery, siteDiscovery } from './services/site-discovery.js';
 import { FIRST_PARTY } from './services/first-party.js';
@@ -117,6 +118,7 @@ export const API_ROUTES = [
   { method: 'POST', path: `${V1}/self/revoke`, access: DEVICE, handler: 'revoke-self' },
   { method: 'POST', path: `${V1}/token`, access: DEVICE, handler: 'token', billable: 'token' },
   { method: 'POST', path: `${V1}/dpop-nonce`, access: DEVICE, handler: 'dpop-nonce', free: true },
+  { method: 'GET', path: `${V1}/net-test`, access: DEVICE, handler: 'net-test' },
   { method: 'POST', path: `${V1}/certificate`, access: DEVICE, handler: 'certificate', billable: 'token' },
   { method: 'POST', path: `${V1}/authorize`, access: 'authorize', handler: 'authorize', billable: 'decision' },
   { method: 'GET', path: `${V1}/step-ups`, access: SESSION, handler: 'step-ups' },
@@ -251,6 +253,7 @@ async function handle(route, request, env, auth) {
     case 'step-ups': return rpc(env.ACCOUNTS, auth.account, 'list-step-ups');
     case 'step-up-decide': return rpc(env.ACCOUNTS, auth.account, 'decide-step-up', { id: route.params.id, approve: url.pathname.endsWith('/approve'), approver_device: auth.device?.payload.sub });
     case 'address-lists': return addressLists(route, request, env, auth);
+    case 'net-test': return netTest(request, env, auth);
     case 'gates': return gates(route, request, env, auth);
     case 'circles': return circles(route, request, env, auth);
     case 'gate-requests': return gateRequests(route, request, env, auth);

@@ -54,7 +54,8 @@ const actionsFor = access => (Array.isArray(access) ? access : [access]).flatMap
  * timed challenge (401 use_dpop_nonce with an RTT nonce and rtt.samples_left) instead of 403;
  * the CLI and SDK answer it by sending the request again with a proof carrying that nonce.
  */
-async function rttChallenge(env, device, needed) {
+/** Throw 401 use_dpop_nonce with a fresh RTT nonce for this device (rtt: needed in the body). */
+export async function rttChallenge(env, device, needed) {
   const measured = device.rtt ?? null;
   const nonce = await (await dbaRtt(env)).issue({ jkt: device.payload.cnf.jkt, peer: device.location?.network?.ip, samples: measured?.samples ?? 0, best_ms: measured?.rtt_ms });
   assert(false, 'use_dpop_nonce', 'This grant limits the round-trip time: send the request again at once with a new DPoP proof carrying this nonce', 401, { dpop_nonce: nonce, rtt: needed });

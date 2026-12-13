@@ -490,6 +490,9 @@ task updated in TASKS.md.
   in the sign-in it already decides; the ID token's `dba_net: { addr_ok }`; widening waits for
   the site's sign-in gates (netLoosening). Not built: lists, DNS and latency for sign-ins (a
   browser session has no DPoP key to time), and a rule for the dashboard's own sign-in.
+- N9 (part): `dba address-lists` and `dba net test` (GET /api/v1/net-test, timed); timed retries
+  raised to 5 in the CLI and SDK (grants allow 5 samples); SDK v1.7.0 released with N2's timed
+  challenges and N7's server checks.
 - N7: server direction (spec/net-server.md): audience `server_keys`, `dba-rtt+jwt` echoes
   (`rttEcho`, `verifyRttEcho`, `checkNetServer` in `packages/verify/src/server-net.js`); the CLI
   checks `curl`/`headers`/`sign` (`packages/cli/server-check.js`: addresses pin curl, latency by a
@@ -505,17 +508,13 @@ task updated in TASKS.md.
 
 - `/authorize` takes `rtt_ms` and the address from the relying party's `context.network` (it
   resolves lists and, since 2026-12-13, DNS names itself: `src/services/online-dns.js`).
-- DBA's own API does not resolve lists or DNS for `dba:*` grants (they deny there) [N8].
 - `net.server.route` is refused by every client (no response hops yet, §6.4).
-- The SDK bundle is 63.4 of its 64 KB: the next SDK feature needs room first (N9).
+- The SDK bundle is 63.4 of its 64 KB: the next SDK feature needs room first.
 - Address webhooks (N6) are asked online only; offline such grants answer `online_required`.
 - Lists of other accounts and audience lists (§4 `kind: "audience"`) are refused at issuance.
-- No CLI or dashboard editor for lists yet [N9].
-- No SDK
-  release carries any `net` client support: N2's timed-challenge answering is only in the
-  unversioned `frontend/sdk/dba.js` (v1.4.0 has the D15 nonces only) [N9].
+- No dashboard editor for lists, and no list of the credentials naming a list before it is deleted.
 
-**Next: N9** tools and the SDK release (`dba address-lists`, `dba net test`). Earlier pickup notes for N5: Picking up N5 cold:
+**Next: N9 site pieces**: the dashboard list editor (with the credentials naming a list), the grant builder's `net` section with measured signing time, playground inputs, and a CI-executed sample of an offline verifier enforcing address and RTT. Earlier pickup notes for N5: Picking up N5 cold:
 
 1. Spec first (spec/credential.md): the relay grant `dba:relay:forward` (add it to `DBA_SCOPES`
    in `src/services/first-party.js`, which also makes it an API-key scope; decide whether the

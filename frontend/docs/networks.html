@@ -60,6 +60,13 @@
 <p>A grant with <code>net.client.route</code> allows a request only when it came through relays you list: devices of your account that carry other devices' requests and sign a hop for each. Issue a relay's credential with a <code>dba:relay:forward</code> grant (its resources name the sites it may forward to) and <code>"relay": { "egress": ["198.51.100.0/24"] }</code>, the addresses it sends from. Run <code>dba relay --upstream https://hashbin.org</code> on it, or <code>dba relay</code> alone beside a VPN or CONNECT proxy for its <code>/.well-known/dba-hop</code> endpoint. Verifiers check each hop's signature, its relay's credential, and that every relay sent from inside its egress, so hops copied and replayed from elsewhere fail. <code>"of": "origin"</code> in <code>addresses</code> then checks where the request started instead of the last relay. Format and checks: <code>spec/relays.md</code>.</p>
 </section>
 
+<section id="cli">
+<h2>From the command line</h2>
+<p><code>dba net test</code> shows the address and round trip devicebasedauth.org sees from this machine and whether each grant's <code>net.client</code> rules pass from here (<code>--samples 1-5</code> takes the best of several; the time includes signing). It uses <code>GET /api/v1/net-test</code>, which answers a timed DPoP nonce challenge first. Relying parties may see a different address or time: a proxy in between changes both.</p>
+<p><code>dba address-lists list</code>, <code>show ID</code>, <code>create --name NAME --cidrs A,B</code> (or <code>--file F</code>, one range per line, <code>#</code> comments), <code>set ID</code> and <code>delete ID</code> manage the account's named lists; <code>show</code> prints the <code>lists</code> entry to paste into a grant. Changing or deleting a list needs a recent sign-in, or <code>DBA_API_KEY</code>.</p>
+<p>The browser SDK answers timed challenges and checks <code>net.server</code> from v1.7.0.</p>
+</section>
+
 <section id="own-api">
 <h2>On devicebasedauth.org itself</h2>
 <p>A <code>dba:*</code> grant's <code>net.client</code> is checked on every API call it allows: named address lists and DNS names are looked up, and a <code>latency</code> rule answers with a timed DPoP nonce challenge (<code>401 use_dpop_nonce</code> with <code>rtt.samples_left</code>), which the CLI and browser SDK answer by themselves. A credential's <code>confirm.net</code> limits where its periodic confirmation can be refreshed from (cidrs, DNS names and latency), so a device that leaves the office stops being trusted within <code>every_s</code>.</p>
