@@ -241,7 +241,7 @@ and live in `src/utils/pricing.js`; derivations in [pricing.md](docs/business/pr
 - [/] Paid accounts without Clerk ^B9 needs:legal,decide who:curt
   ([done/clerk_free_accounts.md](done/clerk_free_accounts.md), [docs](frontend/docs/accounts.html)): pay to create; recover by codes, passkey, another device or a verified email after 72 h; Clerk sign-ins can be linked.
   **Left**: legal review of the wording, open questions O2–O6, live checks
-- [/] Network constraints ^B10
+- [/] Network constraints ^B10 who:claude
   ([plan](todo/network_constraints.md) §13a, N1–N9).
   **Built**: N1 `net` rule in the spec and three verifiers; N2 timed round trips; N3 named address lists; N4 DNS addresses in the verify library.
   **Gaps**: verifiers trust `CF-Connecting-IP` unless given the address (forgeable off Cloudflare); `net.server` unenforced until N7; `route` and webhook rules deny until N5/N6; online `/authorize` does not resolve DNS.
