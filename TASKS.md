@@ -332,7 +332,7 @@ parts: `^loss-budget` (L10), `^privacy-final` (L11).
   §4.1.7, §4.3.3, §4.3.4, §4.3.5. The reserve model excludes user balances.
 - [ ] Self-hosting guide; first-party sites and origins in configuration ^self-hosting
   §3.3.3, §3.2.3, §3.3.4. Sites are hard-coded in `src/services/first-party.js`, the OpenAPI server URL in `src/services/openapi.js`.
-- [ ] Document each free costly operation with its cost comparison, or price it ^free-operations
+- [/] Document each free costly operation with its cost comparison, or price it ^free-operations who:claude
   §4.1.2, §4.1.4. Public endpoints (inspection, enrollment start and poll, attestation, DPoP nonces, sign-up, MCP registration); GitHub secret-scanning reports; records kept forever without rent.
   Folding one into a priced operation is the owner's call.
 - [ ] Generate prices from the cost model and serve a labeled prices endpoint ^generated-prices
