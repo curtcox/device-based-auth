@@ -2,6 +2,8 @@
 
 Status: built (task B10 N7, 2026-12-13). Design: todo/network_constraints.md §3.1, §7.3.
 The grant shape is in spec/evaluation.md §3.10.
+Conformance vectors: [`vectors/net.json`](vectors/net.json) (`echoes`), regenerated only explicitly with
+`node scripts/generate-net-vectors.mjs --resign`.
 
 `net.server` binds the **device**: before it sends its credential to a site, its SDK or the CLI
 checks the site against the rule. It protects the device (a phished page, a hijacked name), never

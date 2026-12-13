@@ -78,6 +78,16 @@ const SAMPLES = [
     name: 'verify-net.mjs', command: ['node', 'docs/samples/verify-net.mjs'],
     expect: [/^ALLOW write from loopback \(timed\)$/m, /^DENY {2}write from a slow device: 403 forbidden .*rtt_exceeded/m, /^DENY {2}delete from loopback: 403 forbidden .*address_not_allowed/m, /^DENY {2}delete claiming 203\.0\.113\.7: 403 forbidden .*address_not_allowed/m]
   },
+  {
+    // A site signing round-trip echoes, and the device's net.server check (task B10 N9).
+    name: 'rtt-echo.mjs', command: ['node', 'docs/samples/rtt-echo.mjs'],
+    expect: [/^ok {3}signed echo: answered within the limit$/m, /^no {3}echo of another challenge: rtt_required$/m, /^no {3}echo checked against another site's key: rtt_required$/m]
+  },
+  {
+    // A relay in front of a service (task B10 N9): the first approval is the gateway, given its egress.
+    name: 'relay.mjs', command: ['node', 'docs/samples/relay.mjs'], approveWith: index => index === 0 ? { relay: { egress: ['127.0.0.0/8'] } } : {},
+    expect: [/^ALLOW through the gateway$/m, /^DENY {2}straight to the service: 403 forbidden .*route_required/m, /^DENY {2}with a hop the device signed itself: 403 forbidden .*route_invalid:hop_key_mismatch/m]
+  },
   { name: 'worker-middleware.mjs', run: workerMiddleware },
   { name: 'gate-webhook.mjs', run: gateWebhook },
   { name: 'address-webhook.mjs', run: addressWebhook },

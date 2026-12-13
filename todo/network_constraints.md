@@ -496,6 +496,8 @@ task updated in TASKS.md.
   (`frontend/js/dashboard-networks.js`, with `used_by` on GET), the grant builder's `net` section
   with measured signing time, playground inputs for RTT, lists and DNS answers, and
   `docs/samples/verify-net.mjs` (an offline verifier enforcing address and RTT, run in CI).
+  Vectors: `spec/vectors/net.json` (15 route cases: chain breaks, wrong `ath`, revoked relay and
+  more; 10 echo cases), `scripts/generate-net-vectors.mjs`, `packages/verify/src/net-vectors.test.js`.
 - N7: server direction (spec/net-server.md): audience `server_keys`, `dba-rtt+jwt` echoes
   (`rttEcho`, `verifyRttEcho`, `checkNetServer` in `packages/verify/src/server-net.js`); the CLI
   checks `curl`/`headers`/`sign` (`packages/cli/server-check.js`: addresses pin curl, latency by a
@@ -517,7 +519,7 @@ task updated in TASKS.md.
 - Lists of other accounts and audience lists (§4 `kind: "audience"`) are refused at issuance.
 - No dashboard editor for lists, and no list of the credentials naming a list before it is deleted.
 
-**Next: N9 vectors and samples**: signature vectors for hops (`dba-hop+jwt`) and RTT echoes (`dba-rtt+jwt`) in `spec/vectors/` with verifier-side route checks (chain break, wrong `ath`, revoked relay); samples of a relay in front of a service and a server adding `rttEcho`; playground inputs for routes. Earlier pickup notes for N5: Picking up N5 cold:
+**Next: N9 last piece**: the address webhook service in Python (`docs/samples/address_webhook.py`, like `gate_webhook.py`). Then N9 is done. Built since: `docs/samples/rtt-echo.mjs` (a server adding `rttEcho`), `docs/samples/relay.mjs` (a relay in front of a service), playground route inputs. Earlier pickup notes for N5: Picking up N5 cold:
 
 1. Spec first (spec/credential.md): the relay grant `dba:relay:forward` (add it to `DBA_SCOPES`
    in `src/services/first-party.js`, which also makes it an API-key scope; decide whether the

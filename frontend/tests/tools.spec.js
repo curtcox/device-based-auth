@@ -84,6 +84,15 @@ test('the playground takes a round trip, address lists and DNS answers (task B10
   await expect(page.locator('#verdict')).toHaveText('Allow');
   await page.getByLabel('DNS answers, one per line').fill('');
   await expect(page.locator('#grant-results')).toContainText('address_not_allowed');
+  // Routes: the relays a verifier found in valid hops, and the address before the first one.
+  await page.getByRole('button', { name: 'Only through the office gateway' }).click();
+  await expect(page.locator('#verdict')).toHaveText('Allow');
+  await page.getByLabel('Origin address').fill('203.0.113.1');
+  await expect(page.locator('#grant-results')).toContainText('address_not_allowed');
+  await page.getByLabel('Relays it came through').fill('');
+  await expect(page.locator('#grant-results')).toContainText('route_required');
+  await page.getByLabel('Relays it came through').fill('dev_OTHERRELAY01');
+  await expect(page.locator('#grant-results')).toContainText('route_relay_not_allowed');
 });
 
 test('the grant builder produces valid JSON, a CLI command and an SDK snippet', async ({ page }) => {

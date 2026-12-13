@@ -54,7 +54,12 @@
 <label>Address lists, one per line<textarea name="lists" rows="3" spellcheck="false" placeholder="adl_OFFICE0001 203.0.113.0/24 198.51.100.0/24"></textarea></label>
 <label>DNS answers, one per line<textarea name="dns" rows="3" spellcheck="false" placeholder="vpn.example.com 203.0.113.9 dnssec"></textarea></label>
 </div>
-<p class="hint">A list or name missing here matches nothing, as when a verifier cannot fetch it.</p>
+<div class="row">
+<label>Relays it came through<input name="route_relays" placeholder="dev_GATEWAY01, … (verified hops, device side first)" autocomplete="off" spellcheck="false"></label>
+<label>Origin address<input name="route_origin" placeholder="the first relay's prev, e.g. 192.0.2.10" autocomplete="off" spellcheck="false"></label>
+<label class="check"><input type="checkbox" name="route_attested"> Relays attested</label>
+</div>
+<p class="hint">A list or name missing here matches nothing, as when a verifier cannot fetch it. Relays are what a verifier found in valid hops; leave them empty for a request with no route.</p>
 </fieldset>
 <fieldset><legend>Device location (the proof's <code>loc</code>)</legend>
 <div class="row">

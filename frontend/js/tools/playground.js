@@ -36,6 +36,12 @@ export const PRESETS = [
     lists: 'adl_OFFICE0001 203.0.113.0/24', dns: 'vpn.example.com 198.51.100.4'
   },
   {
+    id: 'gateway', label: 'Only through the office gateway',
+    grants: [{ actions: ['hashbin:content:write'], net: { client: { route: { relays: ['dev_GATEWAY0001'] }, addresses: { of: 'origin', cidrs: ['192.0.2.0/24'] } } } }],
+    action: 'hashbin:content:write', time: '2026-11-18T10:00', tz: 'UTC', network: { ip: '198.51.100.20' }, device: {},
+    route: { relays: 'dev_GATEWAY0001', origin: '192.0.2.10' }
+  },
+  {
     id: 'confirmed', label: 'Works only while confirmed by a phone',
     grants: [{ actions: ['hashbin:content:write'], require: { confirmation: true } }],
     action: 'hashbin:content:write', time: '2026-11-18T10:00', tz: 'UTC', network: {}, device: {}, confirmed: true
@@ -50,6 +56,7 @@ function applyPreset(preset) {
   setValue('tz', preset.tz); setValue('time', preset.time);
   setValue('country', preset.network.country); setValue('region', preset.network.region); setValue('ip', preset.network.ip); setValue('rtt', preset.network.rtt_ms);
   setValue('lists', preset.lists); setValue('dns', preset.dns);
+  setValue('route_relays', preset.route?.relays); setValue('route_origin', preset.route?.origin); form.elements.route_attested.checked = false;
   setValue('net_lat', preset.network.lat); setValue('net_lon', preset.network.lon);
   setValue('dev_lat', preset.device.lat); setValue('dev_lon', preset.device.lon); setValue('dev_acc', preset.device.acc_m); setValue('dev_age', 0);
   form.elements.online.checked = false;
@@ -87,7 +94,9 @@ function lines(text) {
 function lookups() {
   const address_lists = Object.fromEntries(lines(form.elements.lists.value).map(([id, ...cidrs]) => [id, { cidrs }]));
   const dns = Object.fromEntries(lines(form.elements.dns.value).map(([name, ...rest]) => [name.toLowerCase(), { addrs: rest.filter(w => w.toLowerCase() !== 'dnssec'), dnssec: rest.some(w => w.toLowerCase() === 'dnssec') }]));
-  return { address_lists, dns };
+  const relays = form.elements.route_relays.value.split(/[\s,]+/).filter(Boolean);
+  const route = relays.length ? { relays, origin: form.elements.route_origin.value.trim() || undefined, attested: relays.map(() => form.elements.route_attested.checked) } : undefined;
+  return { address_lists, dns, ...(route ? { route } : {}) };
 }
 
 /** The simulated confirmation's { iat, exp, by_timeout }, as a verifier passes a verified one. */
