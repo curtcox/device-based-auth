@@ -308,6 +308,12 @@ const COUNTED = {
   // ledger) and the registry's owned-audience list. Reads: every small section's rows (each capped
   // per account) plus 4 × 200 paged and the credential scan, at most 5,000 rows; ~60 ms to build
   // and serialize up to ~1 MB of JSON. Its ledger row is kept 13 months.
+  // A webhook address check (B10 N6), inside an online decision whose Worker request is already
+  // counted: the account's prepare (cache read, aggregate charge: balance and day rows) and store
+  // (the gate's cache row, rewritten), signing the check and verifying the answer (~3 ms). The
+  // Worker waits on the webhook, never a Durable Object. The cache row (≤ 256 answers, ~16 KB)
+  // lives as long as the gate; its storage is prepaid for 13 months.
+  address_check: { workerRequests: 0, doRequests: 2, rowWrites: 4, cpuMs: 4, storageKBMonths: 16 * 13 / 256, r2ClassA: 0 },
   export: withNonceChallenge({ workerRequests: 1, doRequests: 4, rowWrites: 4, rowReads: 5000, cpuMs: 60, storageKBMonths: 0.5 * 13, r2ClassA: 0 }),
   workload_exchange: { workerRequests: 4, doRequests: 23, rowWrites: 30, cpuMs: 98, storageKBMonths: 6 * 13, r2ClassA: 1 }
 };

@@ -106,6 +106,7 @@
       "address_list": 245,
       "address_list_day": 18,
       "export": 25,
+      "address_check": 12,
       "trust_change": 100,
       "link_token": 20,
       "workload_exchange": 100,
@@ -334,6 +335,12 @@
        "price_microdollars": 14,
        "worst_case_cost_microdollars": 7,
        "floor_microdollars": 14
+      },
+      {
+       "op": "address_check",
+       "price_microdollars": 12,
+       "worst_case_cost_microdollars": 6,
+       "floor_microdollars": 12
       },
       {
        "op": "export",

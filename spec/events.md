@@ -154,3 +154,39 @@ service answers is reported back to the caller and decides nothing.
 Runnable services are in
 [`docs/samples/gate-webhook.mjs`](../docs/samples/gate-webhook.mjs) (Node) and
 [`docs/samples/gate_webhook.py`](../docs/samples/gate_webhook.py) (Python).
+
+## 6a. Address checks (address webhooks)
+
+A webhook gate registered with `purpose: "address"` (`POST /api/v1/gates { kind: "webhook",
+purpose: "address", label, url, public_jwk }`) answers address checks instead of gate requests (task
+B10 N6, todo/network_constraints.md §5). A grant names it in `net.client.addresses.webhook`
+(spec/evaluation.md §3.10). Only online decisions (`POST /api/v1/authorize`) ask it, and only
+when the grant covers the action and fails on the address alone (its `cidrs`, `lists` and `dns`
+do not allow the address the relying party passed as `context.network.ip`). At most two address
+webhooks are asked per decision.
+
+DBA POSTs the service a compact JWS, `typ: dba-addrcheck+jwt`, signed like a gate request (§6;
+`User-Agent: devicebasedauth.org-address-check/1`, no redirects), and waits at most **3 seconds**:
+
+| Claim | Meaning |
+|-------|---------|
+| `iss`, `aud`, `iat`, `exp`, `jti` | The issuer, the service's registered URL, issue time, expiry (60 s), the check's id. |
+| `type` | `address.check`. |
+| `gate` | The address webhook's gate id. |
+| `addr`, `of` | The address to check, and where it came from (`peer`: what the relying party saw). |
+| `account`, `cid`, `sub` | The credential's account, credential id and device. |
+| `audience`, `action` | The site asking and the action. |
+
+The service answers **200** with a compact JWS (body only, `Content-Type: application/jwt`, at
+most 4 KB), `typ: dba-addrcheck-answer+jwt`, `alg: ES256`, signed by the key the gate registered:
+`{ "jti": <the check's jti>, "allow": true | false, "cache_s": 0–300 }`. DBA reuses the answer for
+that address for `cache_s` seconds (at most 300).
+
+**Fail closed.** No answer within 3 seconds, any other status, a body that is not such a JWS, a
+signature by another key, another `jti`, or an `allow` that is not a boolean allows nothing; so
+does an account that cannot pay for the check. Another source in the grant may still allow. Each
+question actually sent costs the account that owns the webhook `address_check` (cached answers
+are free). Offline verifiers cannot ask: a grant whose only way to pass is the webhook answers
+`online_required` there.
+
+A runnable service is in [`docs/samples/address-webhook.mjs`](../docs/samples/address-webhook.mjs) (Node).

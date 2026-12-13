@@ -160,7 +160,7 @@ and live in `src/utils/pricing.js`; derivations in [pricing.md](docs/business/pr
   [Plan](todo/network_constraints.md) §2.
 - [ ] Network constraint prices ^D17 needs:decide who:curt
   Implemented for address lists
-  Address list 242 per started 1,000 ranges plus 15 per day of published life; delete and verifier-side checks free; webhook check priced with N6.
+  Address list 242 per started 1,000 ranges plus 15 per day of published life; delete and verifier-side checks free; webhook check (`address_check`) 12 at its floor, proposed with N6.
 - [x] Month-rollover writes in the cost model ^D18 done:2026-11-27
   Floor correction: reads/tokens 9, decisions/sign-ins 15, issue/rotate 89.
 - [ ] Transfers between one person's own site balances ^D19 needs:legal,decide who:curt
@@ -243,10 +243,10 @@ and live in `src/utils/pricing.js`; derivations in [pricing.md](docs/business/pr
   **Left**: legal review of the wording, open questions O2–O6, live checks
 - [/] Network constraints ^B10 who:claude
   ([plan](todo/network_constraints.md) §13a, N1–N9).
-  **Built**: N1 `net` rule in the spec and three verifiers; N2 timed round trips; N3 named address lists; N4 DNS addresses in the verify library.
-  **Gaps**: verifiers trust `CF-Connecting-IP` unless given the address (forgeable off Cloudflare); `net.server` unenforced until N7; `route` and webhook rules deny until N5/N6; online `/authorize` does not resolve DNS.
-  **Next**: N5 relays or N6 webhook check
-  Verifier IP source safe off Workers (trustProxyHeaders, done 2026-12-13); next: N5 relays or N6 webhook address check
+  **Built**: N1 `net` rule in the spec and three verifiers; N2 timed round trips; N3 named address lists; N4 DNS addresses in the verify library; N6 webhook address check online.
+  **Gaps**: `net.server` unenforced until N7; `route` rules deny until N5; online `/authorize` does not resolve DNS.
+  **Next**: N5 relays
+  Verifier IP source safe off Workers (trustProxyHeaders) and N6 done 2026-12-13; address_check price proposed (D17)
 - [/] Tally launch and joined accounts ^B11
   Joined accounts ([plan](todo/joined_accounts.md) §16); J1–J3, J5, J6, J8, J9 built on all four sites and verified on the real four-Worker stack.
   Full row: [todo/joined_accounts_status.md](todo/joined_accounts_status.md).

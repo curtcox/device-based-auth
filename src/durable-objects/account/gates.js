@@ -185,6 +185,7 @@ export class AccountGates {
       assert(found, 'not_found', 'Gate not found', 404);
       assert(found.kind !== 'circle' || found.state !== 'active', 'circle_change_required', 'An active circle can only be removed through its announced weakening delay', 409);
       await tx.delete(gateKey(id));
+      await tx.delete(`addrcache:${id}`);
       await this.audit(tx, now, 'gate.deleted', { id, kind: found.kind });
       return found;
     });

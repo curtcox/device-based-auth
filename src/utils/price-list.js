@@ -6,7 +6,7 @@ import { PRICES, MARGIN_CEILING, LEDGER_SHARE_PER_10000, floorPrice, margin, mar
  * requests and confirmations, D17 named address lists, and the account export priced at its floor).
  * Every other price is in effect.
  */
-const PROPOSED = Object.freeze({ gate: 'D13', gate_webhook: 'D13', gate_vendor: 'D13', confirm: 'D13', address_list: 'D17', address_list_day: 'D17', export: 'owner, 2026-12-13: at its floor' });
+const PROPOSED = Object.freeze({ gate: 'D13', gate_webhook: 'D13', gate_vendor: 'D13', confirm: 'D13', address_list: 'D17', address_list_day: 'D17', export: 'owner, 2026-12-13: at its floor', address_check: 'D17' });
 
 /** Highest price whose margin stays at or under the §4.2.2 ceiling. */
 export function ceilingPrice(op) {

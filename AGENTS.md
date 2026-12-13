@@ -9,7 +9,7 @@ Objects and R2. Clerk is one way to sign in; accounts can also be made with only
 payment ([accounts](frontend/docs/accounts.html)). Money lives in tally (`../tally`), the prepaid
 micro-dollar ledger shared with hashbin.org, cronly.org and subetha.us: DBA charges against a lease
 of the user's DBA allowance and settles with tally in batches (`src/durable-objects/tally.js`).
-Tests use `test-utils/fake-tally.js`; `setFunds(env, account, µ$)` sets an account's allowance.
+Tests use `test-utils/fake-tally.js`; `setFunds(env, account, µ$)` (from `test-utils/env.js`) sets an account's allowance.
 
 It is a sibling of [hashbin.org](https://github.com/curtcox/hashbin.org) and
 [cronly](https://github.com/curtcox/cronly). When in doubt about a convention that

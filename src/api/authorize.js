@@ -5,6 +5,7 @@ import { verifyCredential, verifyProof, VerificationError } from '../../packages
 import { evaluateGrants, actionNamespace, orgRequirements, grantCaveats } from '../../packages/verify/src/grants.js';
 import { jwks, issuerName } from '../services/issuer.js';
 import { resolveAddressLists } from '../services/address-lists.js';
+import { resolveAddressWebhooks } from '../services/address-check.js';
 import { validateServiceCircle } from '../durable-objects/service-circles.js';
 import { circleGatesAvailable } from '../durable-objects/circle-gates.js';
 
@@ -81,7 +82,12 @@ export async function authorize(request, env, auth, binding = false) {
   // Organisation requirements (VX7) read the account's membership cache: one call, only when needed.
   const requirements = payload.grants.flatMap(g => orgRequirements(g?.require));
   const memberships = requirements.length ? (await rpc(env.ACCOUNTS, payload.acct, 'memberships-for', { requirements })).memberships : undefined;
-  const evaluation = evaluateGrants(payload.grants, { now, action: body.action, resource: body.resource, location, online: true, address_lists, memberships, attestation: payload.device?.attestation, confirmation, policy: policy?.fail_open === false ? { gates: { fail_open: false } } : undefined });
+  const context = { now, action: body.action, resource: body.resource, location, online: true, address_lists, memberships, attestation: payload.device?.attestation, confirmation, policy: policy?.fail_open === false ? { gates: { fail_open: false } } : undefined };
+  let evaluation = evaluateGrants(payload.grants, context);
+  // Address webhooks (B10 N6) are asked only when one could pass a grant that fails on the address
+  // alone; each question costs the credential's account address_check, and any failure allows nothing.
+  const address_webhook = await resolveAddressWebhooks(env, payload, { results: evaluation.results, action: body.action, audience: body.audience, addr: location.network?.ip });
+  if (Object.keys(address_webhook).length) evaluation = evaluateGrants(payload.grants, { ...context, address_webhook });
   // Gates (step-up is the owner gate) are decided by the account's gate engine.
   const candidates = evaluation.results.map((r, index) => ({ index, ok: r.ok, uses: r.online.uses, step_up: r.online.step_up, gates: r.online.gates, gates_reuse_s: r.online.gates_reuse_s, fail_open: policy?.fail_open === false ? false : r.online.fail_open, confirmation: payload.grants[index]?.require?.confirmation === true })).filter(c => c.ok).map(({ ok: _ok, ...c }) => c);
   const decision = await rpc(env.ACCOUNTS, payload.acct, 'authorize', { service_circle: body.service_circle, account: payload.acct, cid: payload.cid, jti: payload.jti, status_list: payload.status.status_list, proof_jti: proof ? `${proof.jkt}:${proof.jti}` : null, proof_exp: now + 180, candidates, action: body.action, resource: body.resource, audience: body.audience, caller: auth.account, country: coarseCountry(location), token_namespace: payload.cnf ? null : registered.namespace, gate_policy: policy?.require ? { require: true, kinds: policy.kinds ?? null } : null });

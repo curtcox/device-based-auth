@@ -75,6 +75,7 @@ const SAMPLES = [
   },
   { name: 'worker-middleware.mjs', run: workerMiddleware },
   { name: 'gate-webhook.mjs', run: gateWebhook },
+  { name: 'address-webhook.mjs', run: addressWebhook },
   {
     name: 'gate_webhook.py', run: gateWebhookPython,
     needs: () => has('python3', ['-c', 'import cryptography, requests']) || 'python3 with cryptography and requests',
@@ -312,6 +313,40 @@ async function checkGateService(service, label) {
     check('refused at once', del.code === 'gate_denied', del.code);
     const late = await settle('hashbin:content:write', 'later:doc-2');
     check('approved by a late, signed answer', late.allow === true, JSON.stringify({ allow: late.allow, code: late.code }));
+  } finally { service.close(); }
+  return { code: ok ? 0 : 1, output: `${lines.join('\n')}\n` };
+}
+
+/**
+ * The address webhook sample (B10 N6): register it as an address gate, enroll a device whose
+ * grant allows one range inline and asks the service for the rest, and check that hashbin.org's
+ * online decision allows the range without asking, allows what the service allows (once, then
+ * from the cache), refuses what it refuses, and refuses when the service is gone.
+ */
+async function addressWebhook() {
+  const { startAddressService } = await import('../docs/samples/address-webhook.mjs');
+  const service = await startAddressService({ origin: ORIGIN, allow: check => check.addr.startsWith('203.0.113.') });
+  const lines = []; let ok = true;
+  const check = (label, pass, detail) => { ok &&= pass; lines.push(`${pass ? 'ok  ' : 'FAIL'} ${label}: ${detail}`); };
+  try {
+    const gate = await api('POST', '/api/v1/gates', { kind: 'webhook', purpose: 'address', label: 'Sample address service', url: service.url, public_jwk: service.publicJwk });
+    const device = await enrollDevice({ origin: ORIGIN, aud: ['hashbin.org'], grants: [{ actions: ['hashbin:content:write'], net: { client: { addresses: { cidrs: ['198.51.100.0/24'], webhook: gate.id } } } }], name: 'address sample', onApprovalUrl: url => approve(new URL(url).hash.slice(1)) });
+    await api('POST', '/api/v1/dev/deposit', { amount_microdollars: 1_000_000 }, 'operator');
+    const key = await api('POST', '/api/v1/keys', { name: 'address sample verifier', scopes: ['authorize'] }, 'operator');
+    const ask = async ip => {
+      const request = await signedRequest(device, 'POST', 'https://hashbin.org/api/content');
+      const response = await fetch(`${ORIGIN}/api/v1/authorize`, { method: 'POST', headers: { Authorization: `ApiKey ${key.secret}`, 'Content-Type': 'application/json' }, body: JSON.stringify({ credential: device.credential, proof: request.headers.get('DPoP'), request: { method: 'POST', url: request.url }, audience: 'hashbin.org', action: 'hashbin:content:write', context: { network: { ip } } }) });
+      return response.json();
+    };
+    const inline = await ask('198.51.100.7');
+    check('allows the inline range without asking', inline.allow === true && service.seen.length === 0, JSON.stringify({ allow: inline.allow, asked: service.seen.length }));
+    const allowed = await ask('203.0.113.9'); const again = await ask('203.0.113.9');
+    check('allows what the service allows, then from the cache', allowed.allow === true && again.allow === true && service.seen.length === 1, JSON.stringify({ allow: [allowed.allow, again.allow], asked: service.seen.length }));
+    const refused = await ask('192.0.2.1');
+    check('refuses what the service refuses', refused.allow === false, refused.code);
+    service.close();
+    const gone = await ask('203.0.113.10');
+    check('refuses when the service cannot be reached', gone.allow === false, gone.code);
   } finally { service.close(); }
   return { code: ok ? 0 : 1, output: `${lines.join('\n')}\n` };
 }

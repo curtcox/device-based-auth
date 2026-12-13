@@ -395,7 +395,7 @@ docs/business/pricing.md.
 |-----------|--------------------|-------|-------|
 | Address list create / replace (`address_list`) | per started 1,000 ranges: the request, a debounced publish, the later free delete with its tombstone and purge, list and chunk rows, 2 R2 writes | 242 µ$ (proposed) | Owning account |
 | Address list published life (`address_list_day`) | re-signing every 20 h up to 13 months after the last change; each create or replace pays for the days it adds (a new list ≈ 6,200 µ$). Lists unchanged for 13 months stop being re-signed and expire (deny) | 15 µ$ per day (proposed) | Owning account |
-| Webhook address check (N6) | a signed subrequest + DO cache write | to count | Account that owns the webhook (the issuer) |
+| Webhook address check (`address_check`, N6) | prepare (cache read, aggregate charge) and store (cache row), signing and verifying; the Worker waits, not a DO | 12 µ$ (proposed, its floor) | Account that owns the webhook (the issuer) |
 | Relay credential | ordinary issue / renew | 89 / 25 µ$ | Relay's account |
 | CIDR, DNS, route and latency checks | verifier-side | free to DBA | — |
 | Online decision with `net` | lists read through a per-isolate cache; no extra row writes | 14 µ$ (unchanged) | Audience |
@@ -451,14 +451,14 @@ task updated in TASKS.md.
 | N3 ✅ | Named address lists: CRUD, signed publishing on R2, verifier fetch/cache/stale/rollback rules, D17 prices in cost policy | Changing a list changes an offline verifier's decision within 60 s + cache; cost-count test covers the new ops |
 | N4 ✅ | DNS source (DoH, DNSSEC flag, TTL bounds) | Tested against a stub resolver incl. unvalidated and failing answers |
 | N5 ⬜ | Relays: `dba:relay:forward`, egress at enrollment, `dba-hop+jwt`, inline and tunnel modes, `dba relay`, route verification | e2e through a local inline relay and a CONNECT relay; direct send with replayed hops denied by the egress check |
-| N6 ⬜ | Webhook address check on `/authorize` (gate registry `purpose: "address"`, cache) | CI sample service allows and denies; unreachable and unpaid deny |
+| N6 ✅ | Webhook address check on `/authorize` (gate registry `purpose: "address"`, cache) | CI sample service allows and denies; unreachable and unpaid deny (`docs/samples/address-webhook.mjs`, `src/address-check.test.js`) |
 | N7 ⬜ | Server direction: audience `server_keys`, `rttEcho`, SDK/CLI `net.server` (addresses, route, latency) | CLI refuses a server outside its ranges; browser SDK times a signed echo and refuses unenforceable grants |
 | N8 ⬜ | Sign-in and confirmation `net` settings; ID token `dba_net`; the account object's RTT nonce standing in for its D15 epoch nonce (§7.1.1); address lists, DNS and latency for `dba:*` grants on DBA's own API | Playwright: sign-in refused from an address outside the account's setting |
 | N9 ⬜ | Tools and docs (§12) not already done per phase; SDK release | Every docs sample runs in CI |
 
 ## 13a. Where things stand
 
-**Built (N1–N4).**
+**Built (N1–N4, N6).**
 
 - N1: `net` in spec/evaluation.md §3.10 with its vectors; the evaluator in JS
   (`packages/verify/src/net.js`: `validateNet`, `checkNetClient`, `describeNet`; addresses in
@@ -474,6 +474,11 @@ task updated in TASKS.md.
 - N4: `createDohResolver` (`dns.js`: DoH JSON API, A and AAAA, DNSSEC only when both answers
   carry AD, TTL bounded to 30–300 s, failures cached 5 s, at most 16 names per request) and
   `createVerifier({ dns })`.
+- N6: address webhooks (§5, spec/events.md §6a): webhook gates with `purpose: "address"`;
+  `/authorize` asks at most two, only for grants that fail on the address alone
+  (`src/services/address-check.js`), from the Worker with a 3 s limit; the account's object
+  charges `address_check` (12 µ$, proposed) and caches answers per gate (≤ 256 addresses,
+  ≤ 300 s; `account/address-check.js`). Sample: `docs/samples/address-webhook.mjs`.
 
 **Gaps in what is built** (none blocks N5; each fails closed):
 
@@ -483,15 +488,15 @@ task updated in TASKS.md.
 - DBA's own API does not resolve lists or DNS for `dba:*` grants (they deny there) [N8].
 - `net.server` is accepted at issuance and, as designed, ignored by verifiers, but no SDK or CLI
   enforces it yet, so it protects nothing [N7]. Consider refusing it at issuance until then.
-- Issuance accepts `route` and address `webhook` rules; grants that need them deny everywhere
-  until N5 / N6.
+- Issuance accepts `route` rules; grants that need them deny everywhere until N5. Address
+  webhooks (N6) are asked online only; offline such grants answer `online_required`.
 - Lists of other accounts and audience lists (§4 `kind: "audience"`) are refused at issuance.
 - No CLI or dashboard editor for lists yet [N9].
 - No SDK
   release carries any `net` client support: N2's timed-challenge answering is only in the
   unversioned `frontend/sdk/dba.js` (v1.4.0 has the D15 nonces only) [N9].
 
-**Next: N5 relays** (or N6, whose price also waits on D17). Picking up N5 cold:
+**Next: N5 relays.** Picking up N5 cold:
 
 1. Spec first (spec/credential.md): the relay grant `dba:relay:forward` (add it to `DBA_SCOPES`
    in `src/services/first-party.js`, which also makes it an API-key scope; decide whether the

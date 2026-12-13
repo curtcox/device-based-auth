@@ -13,6 +13,14 @@
     "margin_ceiling": 0.5
   },
   "skus": {
+    "address_check": {
+      "price_microdollars": 12,
+      "worst_case_cost_microdollars": 6,
+      "floor_microdollars": 12,
+      "ceiling_microdollars": 15,
+      "margin": 0.366,
+      "status": "proposed (D17)"
+    },
     "address_list": {
       "price_microdollars": 245,
       "worst_case_cost_microdollars": 149,

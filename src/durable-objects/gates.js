@@ -38,6 +38,8 @@ export const VENDOR_KINDS = Object.freeze(['duo', 'okta-verify']);
 export const GATE_EVENT_TYP = 'dba-gate+jwt';
 /** typ of a webhook gate's signed late answer. */
 export const GATE_ANSWER_TYP = 'dba-gate-answer+jwt';
+/** What a webhook gate answers: gate requests (approval) or address checks (address). */
+export const WEBHOOK_PURPOSES = Object.freeze(['approval', 'address']);
 /** How long DBA waits for a webhook gate's response (an unanswered POST is "failed"). */
 export const WEBHOOK_TIMEOUT_MS = 10000;
 /** Kinds answered with a factor (a code, a security key, a digital credential) on the approval page, without a session. */
@@ -76,7 +78,7 @@ export function visibleGate(gate) {
     id: gate.id, kind: gate.kind, label: gate.label, state: gate.state ?? 'active',
     ...(gate.device_id ? { device_id: gate.device_id } : {}),
     ...(gate.kind === 'webauthn' ? { user_verification: gate.user_verification } : {}),
-    ...(gate.kind === 'webhook' ? { url: gate.url, public_jwk: gate.public_jwk } : {}),
+    ...(gate.kind === 'webhook' ? { url: gate.url, public_jwk: gate.public_jwk, purpose: gate.purpose ?? 'approval' } : {}),
     ...(gate.kind === 'duo' ? { api_host: gate.api_host, integration_key: gate.integration_key, username: gate.username } : {}),
     ...(gate.kind === 'okta-verify' ? { org_url: gate.org_url, user_id: gate.user_id, factor_id: gate.factor_id } : {}),
     ...(gate.kind === 'group' ? { provider: gate.provider, org: gate.org, ...(gate.group ? { group: gate.group } : {}), n: gate.n, exclude_owner: gate.exclude_owner } : {}),
@@ -120,7 +122,9 @@ export function cleanGateInput(body, env = {}) {
   if (body.kind === 'webhook') {
     let key;
     try { key = publicJwk(body.public_jwk); } catch { assert(false, 'invalid_gate', 'public_jwk must be the P-256 public key (JWK) your service signs late answers with'); }
-    return { kind: body.kind, label, url: cleanGateWebhookUrl(body.url, env), public_jwk: key };
+    // "address": it answers address checks (net.client.addresses.webhook, B10 N6), not gate requests.
+    assert(body.purpose === undefined || WEBHOOK_PURPOSES.includes(body.purpose), 'invalid_gate', `purpose must be one of ${WEBHOOK_PURPOSES.join(', ')}`);
+    return { kind: body.kind, label, url: cleanGateWebhookUrl(body.url, env), public_jwk: key, purpose: body.purpose ?? 'approval' };
   }
   if (body.kind === 'webauthn') {
     assert(body.user_verification === undefined || ['required', 'preferred'].includes(body.user_verification), 'invalid_gate', 'user_verification must be "required" or "preferred"');
@@ -160,7 +164,7 @@ export async function createGate(tx, input, now, { env, account }) {
     assert(device && !device.revoked_at, 'unknown_device', 'device_id must name one of your devices that is not revoked', 400);
     gate.device_id = input.device_id; gate.state = 'active';
   } else if (input.kind === 'webhook') {
-    gate.url = input.url; gate.public_jwk = input.public_jwk; gate.state = 'active';
+    gate.url = input.url; gate.public_jwk = input.public_jwk; gate.purpose = input.purpose ?? 'approval'; gate.state = 'active';
   } else if (input.kind === 'circle') {
     assert(![...existing.values()].some(g => g.kind === 'circle' && g.state !== 'deleted'), 'circle_exists', 'This account already has a circle', 409);
     Object.assign(gate, { n: input.n, min_wait_s: input.min_wait_s, state: 'pending', members: [], invitations: [], exclude_owner: true });

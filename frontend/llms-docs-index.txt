@@ -767,6 +767,7 @@
 
 ### Prices
 
+- dba:price/address_check: address_check https://devicebasedauth.org/docs/api/prices.html#address_check
 - dba:price/address_list: Address list https://devicebasedauth.org/docs/api/prices.html#address_list
 - dba:price/address_list_day: Address list day https://devicebasedauth.org/docs/api/prices.html#address_list_day
 - dba:price/app_budget_check: Combined app budget check https://devicebasedauth.org/docs/api/prices.html#app_budget_check
