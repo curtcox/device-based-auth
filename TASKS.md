@@ -109,8 +109,9 @@ and live in `src/utils/pricing.js`; derivations in [pricing.md](docs/business/pr
 - [/] Embeddable frame for static apps ([spec](spec/frame.md)) ^S16 needs:ops who:curt
   Release 1.2 at `/frame/v1.2/`; 1.3 (B19 circle-policy read) at `/frame/v1.3/`, 1.4 (durable gate requests, B20 FK1) at `/frame/v1.4/` and 1.5 (both) at `/frame/v1.5/` built, not deployed.
   **Left**: live check with a real embedder on cronly or subetha
-- [/] Fix the open Dependabot alerts (cross-spawn critical/high, glob moderate in package-lock.json) ^dependabot who:claude
+- [x] Fix the open Dependabot alerts (cross-spawn critical/high, glob moderate in package-lock.json) ^dependabot who:claude done:2026-12-13
   https://github.com/curtcox/device-based-auth/security/dependabot; patched: cross-spawn 7.1.1, glob 14.0.6
+  npm overrides: cross-spawn ^7.1.1, rimraf ^6.1.5 (glob 15), ws ^8.23.0; npm audit 0; lint, tests and wrangler dev OK
 
 ## Decisions
 
