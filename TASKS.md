@@ -331,7 +331,7 @@ parts: `^loss-budget` (L10), `^privacy-final` (L11).
   §4.2.2a. The domain, plus Clerk above its free tier, are meant to come from per-operation margin (`docs/business/pricing.md`).
 - [ ] Reserve model, monthly invoice reconciliation, a books page and a quarterly review log ^reserves needs:decide who:curt
   §4.1.7, §4.3.3, §4.3.4, §4.3.5. The reserve model excludes user balances.
-- [ ] Self-hosting guide; first-party sites and origins in configuration ^self-hosting
+- [/] Self-hosting guide; first-party sites and origins in configuration ^self-hosting who:claude
   §3.3.3, §3.2.3, §3.3.4. Sites are hard-coded in `src/services/first-party.js`, the OpenAPI server URL in `src/services/openapi.js`.
 - [x] Document each free costly operation with its cost comparison, or price it ^free-operations who:claude done:2026-12-13
   §4.1.2, §4.1.4. Public endpoints (inspection, enrollment start and poll, attestation, DPoP nonces, sign-up, MCP registration); GitHub secret-scanning reports; records kept forever without rent.
