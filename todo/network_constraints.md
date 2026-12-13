@@ -485,8 +485,11 @@ task updated in TASKS.md.
   (`src/auth/dba-net.js` resolveDbaNet) and answer latency rules with timed RTT nonces keyed by
   a hash of TOKEN_SIGNING_KEY (requireAccess); a timed nonce issued after the account object
   started does the D15 epoch nonce's job (§7.1.1). `confirm.net` (cidrs, DNS, latency) is checked
-  on the confirm request (checkConfirmNet; spec/credential.md §9). Still to build: the sign-in
-  setting (§9) and the ID token's `dba_net` claim.
+  on the confirm request (checkConfirmNet; spec/credential.md §9). The sign-in setting (§9):
+  `net` in the sign-in gate settings, CIDRs per site or default, checked by the account object
+  in the sign-in it already decides; the ID token's `dba_net: { addr_ok }`; widening waits for
+  the site's sign-in gates (netLoosening). Not built: lists, DNS and latency for sign-ins (a
+  browser session has no DPoP key to time), and a rule for the dashboard's own sign-in.
 - N7: server direction (spec/net-server.md): audience `server_keys`, `dba-rtt+jwt` echoes
   (`rttEcho`, `verifyRttEcho`, `checkNetServer` in `packages/verify/src/server-net.js`); the CLI
   checks `curl`/`headers`/`sign` (`packages/cli/server-check.js`: addresses pin curl, latency by a
@@ -512,7 +515,7 @@ task updated in TASKS.md.
   release carries any `net` client support: N2's timed-challenge answering is only in the
   unversioned `frontend/sdk/dba.js` (v1.4.0 has the D15 nonces only) [N9].
 
-**Next: N8 sign-in setting** (§9; browser sessions have no DPoP key, so latency there needs its own timed challenge), then N9 tools and the SDK release. Earlier pickup notes for N5: Picking up N5 cold:
+**Next: N9** tools and the SDK release (`dba address-lists`, `dba net test`). Earlier pickup notes for N5: Picking up N5 cold:
 
 1. Spec first (spec/credential.md): the relay grant `dba:relay:forward` (add it to `DBA_SCOPES`
    in `src/services/first-party.js`, which also makes it an API-key scope; decide whether the

@@ -18,11 +18,11 @@ const { audit, phoneGate } = gateHelpers(() => env);
 describe('sign-in gates (G6)', () => {
   const redirect_uri = 'https://cronly.org/auth/dba/callback';
   /** Sign in to cronly.org as alice: POST /oauth/authorize, and the token exchange when it passes. */
-  async function signIn(extra = {}, as = 'alice') {
+  async function signIn(extra = {}, as = 'alice', from) {
     const verifier = 'v'.repeat(43);
     const challenge = await (await import('../packages/verify/src/index.js')).sha256b64u(verifier);
     const body = { client_id: 'cronly.org', redirect_uri, response_type: 'code', scope: 'openid', code_challenge: challenge, code_challenge_method: 'S256', approve: true, ...extra };
-    const consent = await call(env, 'POST', '/oauth/authorize', { auth: as, body });
+    const consent = await call(env, 'POST', '/oauth/authorize', { auth: as, body, ...(from ? { headers: { 'CF-Connecting-IP': from }, cf: { country: 'US' } } : {}) });
     if (consent.body.pending || !new URL(consent.body.redirect).searchParams.get('code')) return consent.body;
     const form = new URLSearchParams({ grant_type: 'authorization_code', code: new URL(consent.body.redirect).searchParams.get('code'), redirect_uri, client_id: 'cronly.org', code_verifier: verifier });
     const token = await call(env, 'POST', '/oauth/token', { body: form.toString(), headers: { 'Content-Type': 'application/x-www-form-urlencoded' } });
@@ -56,6 +56,24 @@ describe('sign-in gates (G6)', () => {
     expect(done.id_token).toMatchObject({ acr: 'urn:devicebasedauth.org:acr:gated', amr: ['session', 'swk', 'mfa'], dba_gates: [{ kind: 'dba-device', by: 'answer' }] });
     // Spent: the next sign-in asks again.
     expect((await signIn()).pending).toBe(true);
+  });
+
+  it('limits where sign-ins come from, and loosening that waits for the gates (B10 N8)', async () => {
+    const put = body => call(env, 'PUT', '/api/v1/settings/sign-in-gates', { auth: 'alice', body });
+    expect((await put({ net: { default: { client: { addresses: { lists: [{ id: 'adl_ABCDEFGH', uri: 'x' }] } } } } })).body.code).toBe('invalid_net');
+    expect((await put({ net: { audiences: { 'cronly.org': { client: { addresses: { cidrs: ['203.0.113.0/24'] } } } } } })).status).toBe(200);
+    const denied = await signIn({}, 'alice', '198.51.100.7');
+    expect(new URL(denied.redirect).searchParams.get('error')).toBe('access_denied');
+    expect(denied.denied).toBe('net_not_allowed');
+    expect((await signIn({}, 'alice', '203.0.113.7')).id_token).toMatchObject({ dba_net: { addr_ok: true } });
+    // With a gate guarding cronly.org sign-ins, widening the rule needs that gate; narrowing does not.
+    const { gate, as } = await phoneGate();
+    expect((await put({ audiences: { 'cronly.org': [{ any: [gate], timeout_s: 120 }] } })).status).toBe(200);
+    expect((await put({ net: { audiences: { 'cronly.org': { client: { addresses: { cidrs: ['203.0.113.0/25'] } } } } } })).status).toBe(200);
+    const widen = await put({ net: { audiences: {} } });
+    expect(widen.status).toBe(202);
+    await as('POST', `/api/v1/gate-requests/${widen.body.gate_request.id}/answer`, { gate, decision: 'allow' });
+    expect((await put({ net: { audiences: {} } })).status).toBe(200);
   });
 
   it('returns access_denied when the gate refuses, and honours acr_values against a timeout', async () => {

@@ -243,9 +243,9 @@ and live in `src/utils/pricing.js`; derivations in [pricing.md](docs/business/pr
   **Left**: legal review of the wording, open questions O2–O6, live checks
 - [/] Network constraints ^B10 who:claude
   ([plan](todo/network_constraints.md) §13a, N1–N9).
-  **Built**: N1 `net` rule in the spec and three verifiers; N2 timed round trips; N3 named address lists; N4 DNS addresses in the verify library; N5 relays and signed hops (`dba relay`); N6 webhook address check online; online DNS; N7 server rules in the CLI and SDK; N8 net on dba:* grants and confirm.net.
+  **Built**: N1 `net` rule in the spec and three verifiers; N2 timed round trips; N3 named address lists; N4 DNS addresses in the verify library; N5 relays and signed hops (`dba relay`); N6 webhook address check online; online DNS; N7 server rules in the CLI and SDK; N8 net on dba:* grants, confirm.net and sign-in CIDRs.
   **Gaps**: server routes refused by every client; SDK bundle near its limit.
-  **Next**: N8 sign-in setting and dba_net claim, N9 tools and SDK release
+  **Next**: N9 tools and SDK release; later, sign-in lists/DNS/latency and a dashboard rule
   Verifier IP source safe off Workers (trustProxyHeaders) and N6 done 2026-12-13; address_check price proposed (D17)
 - [/] Tally launch and joined accounts ^B11
   Joined accounts ([plan](todo/joined_accounts.md) §16); J1–J3, J5, J6, J8, J9 built on all four sites and verified on the real four-Worker stack.

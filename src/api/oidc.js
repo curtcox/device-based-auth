@@ -13,6 +13,7 @@ import { connectorSite, connectorActions, connectorAlso, gatewayActions } from '
 import { gatewayResource } from '../services/gateway.js';
 import { FIRST_PARTY } from '../services/first-party.js';
 import { ACR } from '../durable-objects/gates.js';
+import { networkLocation } from '../../packages/verify/src/verifier.js';
 import { TOKEN_EXCHANGE, assertionsEnabled } from '../auth/assertions.js';
 import { exchangeAssertion, exchangeIdJag } from './assertion-exchange.js';
 import { JWT_BEARER } from '../auth/id-jag.js';
@@ -34,7 +35,7 @@ export function oidcConfiguration(env) {
     subject_types_supported: ['public'], id_token_signing_alg_values_supported: ['ES256'], code_challenge_methods_supported: ['S256'],
     token_endpoint_auth_methods_supported: ['none', ...SECRET_METHODS], scopes_supported: [...SCOPES, 'offline_access', ...USER_SCOPES, EMA_SCOPE], authorization_response_iss_parameter_supported: true,
     client_id_metadata_document_supported: true, ema_setup_endpoint: `${env.APP_ORIGIN}/api/v1/ema/issuer`,
-    claims_supported: ['iss', 'sub', 'aud', 'exp', 'iat', 'auth_time', 'nonce', 'amr', 'acr', 'dba_gates', 'acct', 'dev', 'cid', 'device_name'],
+    claims_supported: ['iss', 'sub', 'aud', 'exp', 'iat', 'auth_time', 'nonce', 'amr', 'acr', 'dba_gates', 'dba_net', 'acct', 'dev', 'cid', 'device_name'],
     acr_values_supported: [ACR.gated, ACR.gatedTimeout, ACR.session], claims_parameter_supported: false
   }), { headers: { 'Content-Type': 'application/json', 'Cache-Control': 'public, max-age=3600', 'Access-Control-Allow-Origin': '*' } });
 }
@@ -86,7 +87,7 @@ export async function oidcAuthorize(request, env, auth) {
   const clientId = confidentialOidc ? app.client_id : audience.name;
   const device = auth.device ? { dev: auth.device.payload.sub, cid: auth.device.payload.cid, device_name: auth.device.payload.device?.name } : {};
   const signIn = await rpc(env.ACCOUNTS, auth.account, 'sign-in', {
-    account: auth.account, client_id: clientId, policy: audience?.sign_in_gates ?? null, acr_values: String(body.acr_values ?? '').slice(0, 512),
+    account: auth.account, client_id: clientId, addr: networkLocation(request)?.ip ?? null, policy: audience?.sign_in_gates ?? null, acr_values: String(body.acr_values ?? '').slice(0, 512),
     requester: auth.device ? auth.device.payload.sub : 'session', device_id: auth.device?.payload.sub ?? null, device_name: auth.device?.payload.device?.name ?? null,
     code: { id, client_id: clientId, redirect_uri: body.redirect_uri, ...(body.code_challenge ? { code_challenge: body.code_challenge } : {}), ...(confidentialOidc ? { owner: app.owner } : {}), nonce: body.nonce ? String(body.nonce).slice(0, 256) : undefined, scope: scopes.join(' '), auth_time: Math.floor(now / 1000), amr: [auth.device ? 'dba_device' : 'session'], ...device, expires_at: now + CODE_SECONDS * 1000 }
   });
@@ -175,7 +176,7 @@ export async function oidcToken(request, env) {
   catch (error) { if (error instanceof ApiError && error.status === 402) return oauthError('temporarily_unavailable', 'The site\'s devicebasedauth.org balance is empty', 503); throw error; }
   const signer = await activeSigner(env); const now = Math.floor(Date.now() / 1000);
   const identity = { acct: codeData.account, ...(code.dev ? { dev: code.dev, cid: code.cid, device_name: code.device_name } : {}) };
-  const idToken = await signJws({ typ: 'JWT', kid: signer.kid }, { iss: issuerName(env), sub: codeData.account, aud: code.client_id, iat: now, exp: now + TOKEN_SECONDS, auth_time: code.auth_time, amr: code.amr, ...(code.acr ? { acr: code.acr } : {}), ...(code.dba_gates ? { dba_gates: code.dba_gates } : {}), ...(code.nonce ? { nonce: code.nonce } : {}), ...identity }, signer.key);
+  const idToken = await signJws({ typ: 'JWT', kid: signer.kid }, { iss: issuerName(env), sub: codeData.account, aud: code.client_id, iat: now, exp: now + TOKEN_SECONDS, auth_time: code.auth_time, amr: code.amr, ...(code.acr ? { acr: code.acr } : {}), ...(code.dba_gates ? { dba_gates: code.dba_gates } : {}), ...(code.dba_net ? { dba_net: code.dba_net } : {}), ...(code.nonce ? { nonce: code.nonce } : {}), ...identity }, signer.key);
   const accessToken = await signJws({ typ: 'at+jwt', kid: signer.kid }, { iss: issuerName(env), sub: codeData.account, aud: code.client_id, client_id: code.client_id, scope: code.scope, iat: now, exp: now + TOKEN_SECONDS, jti: randomId('at'), ...identity }, signer.key);
   return new Response(JSON.stringify({ access_token: accessToken, token_type: 'Bearer', expires_in: TOKEN_SECONDS, id_token: idToken, scope: code.scope }), { headers: { 'Content-Type': 'application/json', 'Cache-Control': 'no-store', 'Access-Control-Allow-Origin': '*' } });
 }

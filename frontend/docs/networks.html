@@ -63,6 +63,7 @@
 <section id="own-api">
 <h2>On devicebasedauth.org itself</h2>
 <p>A <code>dba:*</code> grant's <code>net.client</code> is checked on every API call it allows: named address lists and DNS names are looked up, and a <code>latency</code> rule answers with a timed DPoP nonce challenge (<code>401 use_dpop_nonce</code> with <code>rtt.samples_left</code>), which the CLI and browser SDK answer by themselves. A credential's <code>confirm.net</code> limits where its periodic confirmation can be refreshed from (cidrs, DNS names and latency), so a device that leaves the office stops being trusted within <code>every_s</code>.</p>
+<p><strong>Signing in.</strong> <code>PUT /api/v1/settings/sign-in-gates</code> with <code>net: { default, audiences: { "example.com": { client: { addresses: { cidrs: ["203.0.113.0/24"] } } } } }</code> lets <em>Sign in with devicebasedauth.org</em> succeed only from those addresses; anything else returns <code>access_denied</code>, and the ID token says <code>dba_net: { addr_ok: true }</code> when a rule was checked. Widening or removing a rule waits for that site's sign-in gates, like loosening the gates. Sign-in rules take CIDRs only for now, and the dashboard's own sign-in is not covered.</p>
 </section>
 
 <section id="server">

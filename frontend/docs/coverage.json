@@ -276,7 +276,7 @@
   ]
  },
  "errors_with_hints": {
-  "total": 384,
+  "total": 385,
   "covered": 11,
   "missing": [
    "dba:error/access_tokens_refused",
@@ -445,6 +445,7 @@
    "dba:error/invalid_money",
    "dba:error/invalid_name",
    "dba:error/invalid_namespace",
+   "dba:error/invalid_net",
    "dba:error/invalid_observer",
    "dba:error/invalid_operation",
    "dba:error/invalid_origin",

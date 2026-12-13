@@ -73,11 +73,14 @@ export async function settle(env) {
 }
 
 /** Call the Worker like a client would. */
-export async function call(env, method, path, { auth, body, headers = {} } = {}) {
+export async function call(env, method, path, { auth, body, headers = {}, cf } = {}) {
   const init = { method, headers: { ...headers } };
   if (auth) init.headers.Authorization = auth.startsWith('ApiKey ') || auth.startsWith('DBA ') || auth.startsWith('Bearer ') ? auth : `LocalDev ${auth}`;
   if (body !== undefined) { init.body = typeof body === 'string' || body instanceof Uint8Array ? body : JSON.stringify(body); init.headers['Content-Type'] ||= 'application/json'; }
-  const response = await worker.fetch(new Request(`${ORIGIN}${path}`, init), env);
+  const request = new Request(`${ORIGIN}${path}`, init);
+  // As on Cloudflare: with request.cf set, CF-Connecting-IP is the client's address.
+  if (cf) Object.defineProperty(request, 'cf', { value: cf });
+  const response = await worker.fetch(request, env);
   const text = await response.text();
   let json; try { json = JSON.parse(text); } catch { json = text; }
   return { status: response.status, body: json, headers: response.headers };

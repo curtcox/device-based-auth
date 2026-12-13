@@ -1,6 +1,7 @@
 import { assert } from '../../utils/errors.js';
 import { randomId } from '../../utils/ids.js';
 import { b64u } from '../../../packages/verify/src/jose.js';
+import { ipInCidr } from '../../../packages/verify/src/ip.js';
 import { price } from '../../utils/pricing.js';
 import { charge } from '../ledger.js';
 import { isLedgerOnly } from '../../services/first-party.js';
@@ -36,7 +37,7 @@ export class AccountSignIn {
       asked = null; byTimeout.length = 0;
       const current = (await tx.get('signin_gates')) || { default: null, audiences: {}, dashboard: null };
       const merged = { ...current, ...settings, audiences: settings.audiences ?? current.audiences ?? {} };
-      const loosening = looseningEntries(current, merged);
+      const loosening = [...looseningEntries(current, merged), ...netLoosening(current, merged)].filter((e, i, all) => all.findIndex(x => JSON.stringify(x) === JSON.stringify(e)) === i).slice(0, 3);
       if (loosening.length) {
         const candidate = { gates: loosening, fail_open: false };
         const subject = { purpose: 'settings', action: 'sign_in_gates', audience: 'devicebasedauth.org', requester: `settings:${change}`, signature: gateSignature(candidate) };
@@ -82,15 +83,18 @@ export class AccountSignIn {
    * claims to put in the ID token. One account request either way, as before gates.
    * Returns { status: 'stored' | 'pending' | 'denied', … }.
    */
-  async op_sign_in({ account, client_id, policy = null, acr_values = '', requester, device_id = null, device_name = null, code }, now) {
+  async op_sign_in({ account, client_id, policy = null, acr_values = '', requester, device_id = null, device_name = null, code, addr = null }, now) {
     let asked = null; const byTimeout = [];
     const wanted = acr_values.split(' ').filter(Boolean);
     const result = await this.tx(async tx => {
       asked = null; byTimeout.length = 0;
       const settings = (await tx.get('signin_gates')) || {};
       const entries = settings.audiences?.[client_id] ?? settings.default ?? null;
+      // The account's sign-in network rule (B10 N8): checked before any gate is asked.
+      const net = signInNet(settings, client_id);
+      if (net && !(typeof addr === 'string' && net.client.addresses.cidrs.some(c => ipInCidr(addr, c)))) return { status: 'denied', code: 'net_not_allowed', message: `Your devicebasedauth.org account allows signing in to ${client_id} only from the networks you listed` };
       const store = async claims => {
-        await tx.put(`code:${code.id}`, { ...code, ...claims, amr: [...new Set([...code.amr, ...(claims.amr || [])])], created_at: now });
+        await tx.put(`code:${code.id}`, { ...code, ...claims, ...(net ? { dba_net: { addr_ok: true } } : {}), amr: [...new Set([...code.amr, ...(claims.amr || [])])], created_at: now });
         const alarm = await tx.getAlarm();
         if (!alarm || alarm > now + 600000) await tx.setAlarm(now + 600000);
         return { status: 'stored' };
@@ -305,3 +309,34 @@ export async function recoveryHash(code) {
   const normalized = String(code ?? '').toUpperCase().replace(/[^0-9A-Z]/g, '');
   return b64u(new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(`dba-recovery\n${normalized}`))));
 }
+
+/** The sign-in network rule for a site: its own, else the default (null when neither is set). */
+function signInNet(settings, client_id) {
+  const audiences = settings.net?.audiences || {};
+  return Object.hasOwn(audiences, client_id) ? audiences[client_id] : settings.net?.default ?? null;
+}
+
+/**
+ * Removing or changing a sign-in network rule loosens it unless the new one allows no more
+ * addresses (each new CIDR inside an old one). Such a change waits for the gates that guard that
+ * sign-in (the site's own list, else the default), like loosening the gates themselves.
+ */
+function netLoosening(current, merged) {
+  const out = [];
+  const sites = new Set([null, ...Object.keys(current.net?.audiences || {})]);
+  for (const site of sites) {
+    const before = site === null ? current.net?.default ?? null : signInNet(current, site);
+    if (!before) continue;
+    const after = site === null ? merged.net?.default ?? null : signInNet(merged, site);
+    const inside = c => before.client.addresses.cidrs.some(o => cidrInside(c, o));
+    if (after && after.client.addresses.cidrs.every(inside)) continue;
+    out.push(...((site === null ? current.default : current.audiences?.[site] ?? current.default) || []));
+  }
+  return out;
+}
+
+function cidrInside(inner, outer) {
+  const [ia, ib] = inner.split('/'); const [, ob] = outer.split('/');
+  return ipInCidr(ia, outer) && Number(ib) >= Number(ob) && ia.includes(':') === outer.includes(':');
+}
+

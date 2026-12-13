@@ -3,6 +3,7 @@ import { rpc } from '../utils/rpc.js';
 import { requireRecentSignIn } from '../auth/reverify.js';
 import { validateGrant, grantGates } from '../../packages/verify/src/grants.js';
 import { AUDIENCE_NAME } from '../durable-objects/registry-do.js';
+import { validateNet } from '../../packages/verify/src/net.js';
 
 /**
  * Gate entries for sign-in (done/additional_gates.md §3.3): the same shape as require.gates.
@@ -17,6 +18,20 @@ export function cleanSignInEntries(entries, path) {
 }
 
 /**
+ * A sign-in network rule (B10 N8, todo/network_constraints.md §9): `{ client: { addresses:
+ * { cidrs } } }`, checked against the address the sign-in comes from. Only literal CIDRs: the
+ * account's object checks it inside the sign-in it already decides, without lookups.
+ */
+export function cleanSignInNet(net, path) {
+  if (net === null) return null;
+  const problems = validateNet(net, path);
+  assert(!problems.length, 'invalid_net', problems.join('; '));
+  const keys = o => Object.keys(o || {});
+  assert(keys(net).join() === 'client' && keys(net.client).join() === 'addresses' && keys(net.client.addresses).join() === 'cidrs', 'invalid_net', `${path}: a sign-in network rule is { client: { addresses: { cidrs } } } (lists, DNS names, webhooks, relays and latency are not checked at sign-in yet)`);
+  return { client: { addresses: { cidrs: [...net.client.addresses.cidrs] } } };
+}
+
+/**
  * GET/PUT /api/v1/settings/sign-in-gates: { default, audiences: { <client>: entries }, dashboard }.
  * Changing them needs a recent sign-in and is announced (plan §3.3, §8).
  */
@@ -27,7 +42,7 @@ export async function signInGates(route, request, env, auth) {
   assert(auth.session === true, 'session_required', 'Sign-in gates are changed from the dashboard by the signed-in owner, not with an API key or a device', 403);
   requireRecentSignIn(auth, 'change your sign-in gates');
   const body = await readJson(request, 16384);
-  for (const key of Object.keys(body)) assert(['default', 'audiences', 'dashboard'].includes(key), 'invalid_gates', `${key} is not a sign-in gate setting (default, audiences, dashboard)`);
+  for (const key of Object.keys(body)) assert(['default', 'audiences', 'dashboard', 'net'].includes(key), 'invalid_gates', `${key} is not a sign-in gate setting (default, audiences, dashboard, net)`);
   const settings = {};
   if (body.default !== undefined) settings.default = cleanSignInEntries(body.default, 'default');
   if (body.dashboard !== undefined) settings.dashboard = cleanSignInEntries(body.dashboard, 'dashboard');
@@ -37,6 +52,17 @@ export async function signInGates(route, request, env, auth) {
     for (const [name, entries] of Object.entries(body.audiences)) {
       assert(AUDIENCE_NAME.test(name), 'invalid_gates', `audiences: ${name.slice(0, 80)} is not a site name`);
       settings.audiences[name] = cleanSignInEntries(entries, `audiences["${name}"]`);
+    }
+  }
+  if (body.net !== undefined) {
+    const n = body.net;
+    assert(n && typeof n === 'object' && !Array.isArray(n) && Object.keys(n).every(k => ['default', 'audiences'].includes(k)), 'invalid_net', 'net is { default, audiences: { <site>: rule } }');
+    const audiences = n.audiences ?? {};
+    assert(audiences && typeof audiences === 'object' && !Array.isArray(audiences) && Object.keys(audiences).length <= 50, 'invalid_net', 'net.audiences maps up to 50 site names to network rules');
+    settings.net = { default: cleanSignInNet(n.default ?? null, 'net.default'), audiences: {} };
+    for (const [name, rule] of Object.entries(audiences)) {
+      assert(AUDIENCE_NAME.test(name), 'invalid_net', `net.audiences: ${name.slice(0, 80)} is not a site name`);
+      settings.net.audiences[name] = cleanSignInNet(rule, `net.audiences["${name}"]`);
     }
   }
   const result = await rpc(env.ACCOUNTS, auth.account, 'put-sign-in-gates', { settings, account: auth.account });
