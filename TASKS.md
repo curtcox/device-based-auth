@@ -232,6 +232,7 @@ and live in `src/utils/pricing.js`; derivations in [pricing.md](docs/business/pr
   required by grants (`require.attestation`, `verified_boot`, `app_ids`) and checked offline by all three verifiers: Android Key Attestation, Apple App Attest, TPM 2.0 (Microsoft AIK or EK credential activation).
   **Left**: live checks on a real Android phone, iPhone app, Windows PC and physical TPM; Play Integrity waits on D10
 - [ ] Customer-supplied issuer CAs ^B6
+  Owner 2026-12-13: an account's own CA (or intermediate) uploaded, and POST /api/v1/certificate issues device client certs chained to it (mTLS for IoT, API Shield); needs a plan
 - [/] Pending enrollment and confirmation windows; additional gates ^B7 needs:ops after:D13 who:curt
   Pending enrollment/confirmation windows default to 15 minutes and support user preferences up to 96 hours (agent launch work explicitly requests 96 hours; owner request 2026-12-12), with saved CLI enrollment resumption and long decision receipt retention; browser SDK 1.6.1 forwards its selected timeout to the server for enrollment and confirmation; issued confirmation validity and automatic-allow deadlines retain their policies.
   Additional gates ([done/additional_gates.md](done/additional_gates.md)): `require.gates`; kinds owner, device, TOTP, passkey, webhook, Duo, Okta Verify, `group` (B17) and `digital_credential` (B16, behind `google_digital_credentials`); sign-in gates with recovery codes; periodic confirmation; audience policies.
@@ -308,6 +309,7 @@ and live in `src/utils/pricing.js`; derivations in [pricing.md](docs/business/pr
 - [/] Fragment Kit Slice C ^B20
   frame 1.4 durable gate requests, B19 and frame 1.3 shipped, `webhook` gates for long waits bound to the request, manifests naming notjustme.us (FK4), the app origin as a credential claim (FK5) ([plan](todo/fragment_kit_slice_c.md)); requested 2026-12-06; FK5 and FK1 (frame 1.4) built; FK2: B19 merged and frame 1.5 (1.3 + 1.4) released locally; none deployed.
   FK3 sized, FK4 blocked on joined spend reporting for notjustme.us
+  Owner 2026-12-13: FK3 webhook gate entries may wait up to 7 days (timeout_s ≤ 604800, webhook entries only); other kinds keep 1 day
 - [ ] Remove the retired checkout route (src/api/retired-routes.js) once its 410 window ends 2027-12-09 ^checkout-retire
 - [ ] Network constraints follow-ups ^net-followups who:claude
   ([plan](todo/network_constraints.md) §13a "Left"): sign-in latency (needs a design) and a dashboard sign-in rule (sign-in lists and DNS done 2026-12-13); server routes (response hops); audience lists; RTT, DoH and lists in Python and Go; room in the SDK bundle.
