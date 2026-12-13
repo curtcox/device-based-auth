@@ -318,7 +318,7 @@ parts: `^loss-budget` (L10), `^privacy-final` (L11).
 - [ ] Make Clerk optional at deploy and put it behind a sign-in provider adapter ^clerk-optional
   §9.2, §3.3.2. `scripts/check-deployment-secrets.mjs` fails without the Clerk keys, and `OPERATOR_ACCOUNT` must be a Clerk user id.
   Plan: make Clerk optional at deploy, allow a DBA operator account, and move Clerk code into `src/providers/`.
-- [ ] Answer the removed checkout route with 410 through a deprecation window, and fix the docs ^checkout-410
+- [/] Answer the removed checkout route with 410 through a deprecation window, and fix the docs ^checkout-410 who:claude
   §8.3.2, §8.3.4. `POST /api/v1/payments/checkout` returns 404 (`src/signup.test.js`); `frontend/docs/index.html` still points to it.
   Plan: a typed code and the `topup_url`.
 - [ ] Account-wide export, `GET /api/v1/export`, with its schema in `spec/` ^account-export
