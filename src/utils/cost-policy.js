@@ -302,6 +302,13 @@ const COUNTED = {
   // month spend: 4 rows), the operator's workload exchange when its cached token is stale (one
   // subrequest, one ES256 signature), the OpenAI subrequest, ≤ 256 KiB of text (~6 ms).
   moderation: withNonceChallenge({ workerRequests: 3, doRequests: 2, rowWrites: 4, cpuMs: 8, storageKBMonths: 0, r2ClassA: 0 }),
+  // Account-wide export, one page (^account-export, GET /api/v1/export): authentication and rate
+  // limit, the account's export-page (charge first, then the owner-visible views of every small
+  // section on the first page and up to 200 records of each of credentials, devices, audit and
+  // ledger) and the registry's owned-audience list. Reads: every small section's rows (each capped
+  // per account) plus 4 × 200 paged and the credential scan, at most 5,000 rows; ~60 ms to build
+  // and serialize up to ~1 MB of JSON. Its ledger row is kept 13 months.
+  export: withNonceChallenge({ workerRequests: 1, doRequests: 4, rowWrites: 4, rowReads: 5000, cpuMs: 60, storageKBMonths: 0.5 * 13, r2ClassA: 0 }),
   workload_exchange: { workerRequests: 4, doRequests: 23, rowWrites: 30, cpuMs: 98, storageKBMonths: 6 * 13, r2ClassA: 1 }
 };
 

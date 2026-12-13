@@ -101,6 +101,14 @@
       "margin": 0.379,
       "status": "in effect"
     },
+    "export": {
+      "price_microdollars": 25,
+      "worst_case_cost_microdollars": 14,
+      "floor_microdollars": 25,
+      "ceiling_microdollars": 32,
+      "margin": 0.348,
+      "status": "proposed (owner, 2026-12-13: at its floor)"
+    },
     "gate": {
       "price_microdollars": 25,
       "worst_case_cost_microdollars": 14,

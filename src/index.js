@@ -11,7 +11,9 @@ import { joined } from './api/joined.js';
 import { joinedEvents, joinedEventToken, joinedEventReceipt } from './api/joined-events.js';
 import { JOINED_ROUTES } from './api/joined-routes.js';
 import { RETIRED_ROUTES, retired } from './api/retired-routes.js';
+import { ACCOUNT_DATA_ROUTES } from './api/account-data-routes.js';
 import { labeledPriceList } from './utils/price-list.js';
+import { accountExport } from './api/export.js';
 import { GATE_ROUTES } from './api/gate-routes.js';
 import { dryRunPrice } from './api/dry-run.js';
 import { keys } from './api/keys.js';
@@ -70,7 +72,6 @@ export const API_ROUTES = [
   { method: 'GET', path: '/status/v1/lists/:shard', access: PUBLIC, handler: 'status-list' },
   { method: 'GET', path: '/status/v1/addresses/:id', access: PUBLIC, handler: 'published-address-list' },
   { method: 'GET', path: '/api/public/config', access: PUBLIC, handler: 'public-config' },
-  { method: 'GET', path: `${V1}/prices`, access: PUBLIC, handler: 'prices', summary: 'The price list generated from the cost model, labeled with operator and platform: per operation its price, worst-case cost, floor, 50% ceiling, margin and status (PRINCIPLES.md §4.1.6, §4.2.4; pricing/prices.json).' },
   { method: 'GET', path: `${V1}/quote`, access: PUBLIC, handler: 'quote' },
   { method: 'POST', path: `${V1}/inspect`, access: PUBLIC, handler: 'inspect', free: true },
   { method: 'POST', path: `${V1}/docs/feedback`, access: PUBLIC, handler: 'docs-feedback', free: true },
@@ -89,6 +90,7 @@ export const API_ROUTES = [
   { method: 'GET', path: `${V1}/whoami`, access: AUTHENTICATED, handler: 'whoami' },
   ...JOINED_ROUTES,
   ...RETIRED_ROUTES,
+  ...ACCOUNT_DATA_ROUTES,
   { method: 'GET', path: `${V1}/account`, access: 'account:read', handler: 'account' },
   { method: 'GET', path: `${V1}/account/settings`, access: SESSION, handler: 'account-settings' },
   { method: 'PATCH', path: `${V1}/account/settings`, access: SESSION, handler: 'account-settings' },
@@ -264,6 +266,7 @@ async function handle(route, request, env, auth) {
     case 'keys': return keys(route, request, env, auth);
     case 'retired': return retired(route, env);
     case 'prices': return labeledPriceList(env);
+    case 'export': return accountExport(request, env, auth);
     case 'signup': return startSignup(request, env, dryRun);
     case 'signup-complete': return completeSignup(request, env);
     case 'dev-signup-paid': return devSignupPaid(request, env);

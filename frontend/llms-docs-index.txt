@@ -159,6 +159,7 @@
 - dba:op/get_api_v1_docs_feedback: GET /api/v1/docs/feedback https://devicebasedauth.org/docs/api/discovery-2.html#get_api_v1_docs_feedback
 - dba:op/get_api_v1_enrollment_tokens: GET /api/v1/enrollment-tokens https://devicebasedauth.org/docs/api/enrollment.html#get_api_v1_enrollment_tokens
 - dba:op/get_api_v1_enrollments_id: GET /api/v1/enrollments/{id} https://devicebasedauth.org/docs/api/enrollment.html#get_api_v1_enrollments_id
+- dba:op/get_api_v1_export: GET /api/v1/export https://devicebasedauth.org/docs/api/discovery-2.html#get_api_v1_export
 - dba:op/get_api_v1_gate_links_token: GET /api/v1/gate-links/{token} https://devicebasedauth.org/docs/api/gates.html#get_api_v1_gate_links_token
 - dba:op/get_api_v1_gate_requests: GET /api/v1/gate-requests https://devicebasedauth.org/docs/api/gates.html#get_api_v1_gate_requests
 - dba:op/get_api_v1_gate_requests_id: GET /api/v1/gate-requests/{id} https://devicebasedauth.org/docs/api/gates.html#get_api_v1_gate_requests_id
@@ -514,6 +515,7 @@
 - dba:error/invalid_client_metadata: invalid_client_metadata https://devicebasedauth.org/docs/api/errors-2.html#invalid_client_metadata
 - dba:error/invalid_code: invalid_code https://devicebasedauth.org/docs/api/errors-2.html#invalid_code
 - dba:error/invalid_confirm: invalid_confirm https://devicebasedauth.org/docs/api/errors-2.html#invalid_confirm
+- dba:error/invalid_cursor: invalid_cursor https://devicebasedauth.org/docs/api/errors-2.html#invalid_cursor
 - dba:error/invalid_days: invalid_days https://devicebasedauth.org/docs/api/errors-2.html#invalid_days
 - dba:error/invalid_deposit: invalid_deposit https://devicebasedauth.org/docs/api/errors-2.html#invalid_deposit
 - dba:error/invalid_directory: invalid_directory https://devicebasedauth.org/docs/api/errors-2.html#invalid_directory
@@ -605,7 +607,7 @@
 - dba:error/issuer_registered_elsewhere: issuer_registered_elsewhere https://devicebasedauth.org/docs/api/errors-2.html#issuer_registered_elsewhere
 - dba:error/issuer_unavailable: issuer_unavailable https://devicebasedauth.org/docs/api/errors-2.html#issuer_unavailable
 - dba:error/joined_changed: joined_changed https://devicebasedauth.org/docs/api/errors-2.html#joined_changed
-- dba:error/joined_paused: joined_paused https://devicebasedauth.org/docs/api/errors-2.html#joined_paused
+- dba:error/joined_paused: joined_paused https://devicebasedauth.org/docs/api/errors-3.html#joined_paused
 - dba:error/joined_required: joined_required https://devicebasedauth.org/docs/api/errors-3.html#joined_required
 - dba:error/key_in_use: key_in_use https://devicebasedauth.org/docs/api/errors-3.html#key_in_use
 - dba:error/launch_pending: launch_pending https://devicebasedauth.org/docs/api/errors-3.html#launch_pending
@@ -716,7 +718,7 @@
 - dba:error/superseded: superseded https://devicebasedauth.org/docs/api/errors-3.html#superseded
 - dba:error/task_terminal: task_terminal https://devicebasedauth.org/docs/api/errors-3.html#task_terminal
 - dba:error/terms_required: terms_required https://devicebasedauth.org/docs/api/errors-3.html#terms_required
-- dba:error/token_count_unavailable: token_count_unavailable https://devicebasedauth.org/docs/api/errors-3.html#token_count_unavailable
+- dba:error/token_count_unavailable: token_count_unavailable https://devicebasedauth.org/docs/api/errors-4.html#token_count_unavailable
 - dba:error/token_replayed: token_replayed https://devicebasedauth.org/docs/api/errors-4.html#token_replayed
 - dba:error/too_many_address_lists: too_many_address_lists https://devicebasedauth.org/docs/api/errors-4.html#too_many_address_lists
 - dba:error/too_many_agent_keys: too_many_agent_keys https://devicebasedauth.org/docs/api/errors-4.html#too_many_agent_keys
@@ -774,6 +776,7 @@
 - dba:price/directory_sync: Directory sync https://devicebasedauth.org/docs/api/prices.html#directory_sync
 - dba:price/event_receipt: Site event receipt https://devicebasedauth.org/docs/api/prices.html#event_receipt
 - dba:price/event_token: Site event token https://devicebasedauth.org/docs/api/prices.html#event_token
+- dba:price/export: export https://devicebasedauth.org/docs/api/prices.html#export
 - dba:price/gate: Gate request https://devicebasedauth.org/docs/api/prices.html#gate
 - dba:price/gate_vendor: Vendor gate request https://devicebasedauth.org/docs/api/prices.html#gate_vendor
 - dba:price/gate_webhook: Webhook gate request https://devicebasedauth.org/docs/api/prices.html#gate_webhook

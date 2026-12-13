@@ -324,8 +324,9 @@ parts: `^loss-budget` (L10), `^privacy-final` (L11).
   §8.3.2, §8.3.4. `POST /api/v1/payments/checkout` returns 404 (`src/signup.test.js`); `frontend/docs/index.html` still points to it.
   Plan: a typed code and the `topup_url`.
   POST /api/v1/payments/checkout answers 410 checkout_moved with topup_url until 2027-12-09 (src/api/retired-routes.js); docs fixed; deviation removed
-- [/] Account-wide export, `GET /api/v1/export`, with its schema in `spec/` ^account-export who:claude
+- [x] Account-wide export, `GET /api/v1/export`, with its schema in `spec/` ^account-export who:claude done:2026-12-13
   §3.1.1. Only credentials export today (CSV or JSON).
+  GET /api/v1/export (src/api/export.js, account/export.js), dba-account-export/1 in spec/account-export.md; export priced 25 µ$/page at its floor, proposed
 - [ ] Publish fixed costs and the tally top-up fee that covers them (tally task topup-fee) ^fixed-costs needs:decide who:curt
   §4.2.2a. The domain, plus Clerk above its free tier, are meant to come from per-operation margin (`docs/business/pricing.md`).
 - [ ] Reserve model, monthly invoice reconciliation, a books page and a quarterly review log ^reserves needs:decide who:curt

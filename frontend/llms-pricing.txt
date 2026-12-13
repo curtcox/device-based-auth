@@ -396,7 +396,8 @@ Paid operations keep working: they are prepaid with margin.
 
 1. Renew is 3 µ$ above its floor (22) and could go down to it (D6). Recalibrate all prices from a
    month of measured costs (task S3).
-2. Approve or change the proposed gate and confirmation prices (D13) and address list prices (D17).
+2. Approve or change the proposed gate and confirmation prices (D13), address list prices (D17)
+   and the account export (`export`, 25 µ$ a page at its floor; ^account-export, 2026-12-13).
 3. Clerk monthly retained users are the one per-user cost not tied to an operation. Mitigations in
    place: dashboard sign-in with a DBA browser credential (no Clerk session), and accounts created
    by paying with a device, which never become Clerk users at all (task B9). Proposed (D8, not

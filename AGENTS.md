@@ -182,9 +182,6 @@ this repository; rules not yet checked are listed separately. Remove an entry wh
   `src/auth/`, `src/api/clerk-link.js` and the account Durable Object, not in `src/providers/`.
   Plan: make Clerk optional at deploy, allow a DBA operator account, and put Clerk behind a sign-in
   provider adapter. Task: `^clerk-optional`.
-- **§3.1.1** The only documented export is credentials as CSV or JSON. Gates, audiences, trust
-  policies, links, identities, address lists, API keys, audit and settings have no documented
-  export. Plan: an account-wide `GET /api/v1/export` with its schema in `spec/`. Task: `^account-export`.
 - **§4.3.1, §4.3.2** No loss budget is stated. The cost brake (`src/services/cost-monitor.js`,
   $25 a month) covers only Worker and Durable Object usage, not R2, SES or vendor spend.
   `COST_SAFETY_FAIL_OPEN=true` turns a stale report into "no brake". Plan: state a loss budget,
