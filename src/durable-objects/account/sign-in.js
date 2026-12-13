@@ -40,8 +40,8 @@ export class AccountSignIn {
       asked = null; byTimeout.length = 0;
       const current = (await tx.get('signin_gates')) || { default: null, audiences: {}, dashboard: null };
       const merged = { ...current, ...settings, audiences: settings.audiences ?? current.audiences ?? {} };
-      // A change to the site rules that leaves net.dashboard out keeps the dashboard's rule.
-      if (settings.net && settings.net.dashboard === undefined) merged.net = { ...settings.net, dashboard: current.net?.dashboard ?? null };
+      // Each net key replaces its own rule; one left out keeps it.
+      if (settings.net) merged.net = { default: null, audiences: {}, dashboard: null, ...current.net, ...settings.net };
       const loosening = [...looseningEntries(current, merged), ...netLoosening(current, merged)].filter((e, i, all) => all.findIndex(x => JSON.stringify(x) === JSON.stringify(e)) === i).slice(0, 3);
       if (loosening.length) {
         const candidate = { gates: loosening, fail_open: false };
@@ -70,7 +70,7 @@ export class AccountSignIn {
       assert(!merged.dashboard?.some(e => e.any.some(id => gates.get(id)?.kind === 'group')), 'invalid_gates', 'A group gate cannot guard your own dashboard sign-in', 400);
       // A dashboard gate that denies on timeout could lock the owner out (a lost phone): it needs
       // recovery codes first (plan §5.2).
-      // The dashboard's network rule (todo/dashboard_net_rule.md §5): recovery codes are the way
+      // The dashboard's network rule (done/dashboard_net_rule.md §5): recovery codes are the way
       // back in from elsewhere, and a rule that shuts out this very request must be confirmed.
       const dashNet = merged.net?.dashboard ?? null;
       if (dashNet) assert(((await tx.get('recovery'))?.hashes?.length ?? 0) > 0, 'recovery_codes_required', 'Make recovery codes first (POST /api/v1/settings/recovery-codes): they are how you get into your dashboard from outside its networks', 409);
@@ -239,7 +239,7 @@ export class AccountSignIn {
   async op_dashboard_status({ session, addr = null }, now) {
     const dashboard_net = await this.dashboardNet(this.storage, session, addr, now);
     return { dashboard: await dashboardState(this.storage, session, now), recovery_codes_left: ((await this.storage.get('recovery'))?.hashes?.length ?? 0),
-      ...(dashboard_net ? { dashboard_net, address: addr, dashboard_net_denials: await this.dashboardDenials() } : {}) };
+      address: addr, ...(dashboard_net ? { dashboard_net, dashboard_net_denials: await this.dashboardDenials() } : {}) };
   }
 
   /**

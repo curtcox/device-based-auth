@@ -116,7 +116,7 @@ async function authenticateDevice(request, env, credential, { anyAudience, recov
 /** The address Cloudflare saw (the dashboard network rule's input), or null. */
 export const clientAddress = request => networkLocation(request)?.ip ?? null;
 
-/** The dashboard network rule's verdict for this session (todo/dashboard_net_rule.md), with the address it saw. */
+/** The dashboard network rule's verdict for this session (done/dashboard_net_rule.md), with the address it saw. */
 const dashboardNet = (reply, request) => reply.dashboard_net ? { dashboard_net: reply.dashboard_net, client_address: clientAddress(request) } : {};
 
 /** Does this bearer token look like a DBA access token (rather than a Clerk session)? */

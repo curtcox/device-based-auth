@@ -256,3 +256,28 @@ test('certificate authorities: create one, upload its signed chain, delete it (t
   await page.getByRole('button', { name: /^Yes, delete/ }).click();
   await expect(page.locator('#view')).toContainText('No certificate authorities yet.');
 });
+
+test('the dashboard network rule: set it, get shut out, and come back with a recovery code', async ({ page }) => {
+  const owner = uniqueName('dashnet');
+  await signIn(page, owner);
+  const headers = { Authorization: `LocalDev ${owner}` };
+  const { codes } = await (await page.request.post('/api/v1/settings/recovery-codes', { headers, data: {} })).json();
+  await page.getByRole('link', { name: 'Gates', exact: true }).click();
+  const address = (await page.locator('#dashboard-net-address').textContent()).trim();
+  expect(address).not.toBe('');
+  // A rule that leaves this address out asks first; accepting it shuts this browser out.
+  page.once('dialog', dialog => dialog.accept());
+  await page.getByLabel('Address ranges').fill('192.0.2.0/24');
+  await page.getByRole('button', { name: 'Save dashboard networks' }).click();
+  await expect(page.locator('#view')).toContainText('Not from this network');
+  await expect(page.locator('#net-lock-address')).toHaveText(address);
+  await page.getByLabel('Recovery code').fill(codes[0]);
+  await page.getByRole('button', { name: 'Use recovery code' }).click();
+  await expect(page.locator('#flash')).toContainText('Opened for an hour');
+  await page.getByRole('link', { name: 'Gates', exact: true }).click();
+  await expect(page.locator('#view')).toContainText('outside the rule (a recovery code let you in)');
+  await expect(page.locator('#dashboard-net-denials')).toContainText(address);
+  await page.getByRole('button', { name: 'Remove the rule' }).click();
+  await expect(page.locator('#flash')).toContainText('Removed the dashboard network rule');
+  await expect(page.locator('#view')).toContainText('No rule is set');
+});

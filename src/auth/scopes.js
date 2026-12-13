@@ -51,7 +51,7 @@ export const UNLOCKED_WHILE_GATED = new Set(['circles', 'dashboard-session', 'wh
 export const OPEN_OUTSIDE_NETWORK = new Set(['dashboard-session', 'whoami']);
 
 /**
- * A dashboard session passes the dashboard's network rule (todo/dashboard_net_rule.md), then its
+ * A dashboard session passes the dashboard's network rule (done/dashboard_net_rule.md), then its
  * sign-in gate. Outside the rule even revocation is closed: a session from elsewhere is what the
  * rule exists to stop, and a recovery code (POST /api/v1/session/recover) lets the owner in.
  */

@@ -1,9 +1,12 @@
 # The dashboard's own sign-in network rule
 
 Status: DN1 (server) built 2026-12-13 (`src/durable-objects/account/dashboard-net.js`,
-`requireDashboardUnlocked` in `src/auth/scopes.js`, `src/dashboard-net.test.js`); DN2 (dashboard
-page, CLI, guide) not built. Task `^net-followups` (item 1 of
-[network_constraints.md](network_constraints.md) §13a "Left"). Owner 2026-12-13: build this next.
+`requireDashboardUnlocked` in `src/auth/scopes.js`, `src/dashboard-net.test.js`); DN2 built 2026-12-13: the
+Gates page section and the page shown outside the rule (`frontend/js/dashboard-net.js`), the
+networks guide (`frontend/docs/networks.html#dashboard-net`). No CLI option: sign-in gate settings
+are changed only from a signed-in browser session (`session_required` for devices and keys), so a
+stolen device cannot loosen them; `dba net test` already shows the address the server sees. Task `^net-followups` (item 1 of
+[network_constraints.md](../todo/network_constraints.md) §13a "Left"). Owner 2026-12-13: build this next.
 
 ## 1. What and why
 

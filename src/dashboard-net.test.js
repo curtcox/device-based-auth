@@ -2,7 +2,7 @@ import { describe, it, expect, beforeEach, afterEach } from 'vitest';
 import { testEnv, call, newDevice, enroll } from '../test-utils/env.js';
 import { gateHelpers } from '../test-utils/gates.js';
 
-// The dashboard's own sign-in network rule (todo/dashboard_net_rule.md, ^net-followups DN1).
+// The dashboard's own sign-in network rule (done/dashboard_net_rule.md, ^net-followups DN1).
 
 let env; const realNow = Date.now; let t;
 beforeEach(async () => {
@@ -32,6 +32,12 @@ describe('dashboard network rule', () => {
     expect((await put(rule({ cidrs: ['203.0.113.0/24'] }))).status).toBe(200);
     // A change to the site rules alone keeps the dashboard's.
     expect((await put({ net: { default: null } })).status).toBe(200);
+    // And a dashboard-only change keeps the site rules.
+    expect((await put({ net: { audiences: { 'cronly.org': { client: { addresses: { cidrs: ['203.0.113.0/24'] } } } } } })).status).toBe(200);
+    expect((await put(rule({ cidrs: ['203.0.113.0/25'] }))).status).toBe(200);
+    expect((await as('GET', '/api/v1/settings/sign-in-gates', OFFICE)).body.net.audiences).toHaveProperty(['cronly.org']);
+    expect((await as('GET', '/api/v1/session', CAFE)).body.address).toBe(CAFE);
+    expect((await put(rule({ cidrs: ['203.0.113.0/24'] }))).status).toBe(200);
     expect((await as('GET', '/api/v1/settings/sign-in-gates', OFFICE)).body.net.dashboard).toEqual({ client: { addresses: { cidrs: ['203.0.113.0/24'] } } });
   });
 

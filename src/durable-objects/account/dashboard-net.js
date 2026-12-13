@@ -1,5 +1,5 @@
 /**
- * The dashboard's own sign-in network rule (todo/dashboard_net_rule.md, ^net-followups DN1):
+ * The dashboard's own sign-in network rule (done/dashboard_net_rule.md, ^net-followups DN1):
  * `net.dashboard` in the sign-in gate settings. Every dashboard session request (a browser session,
  * LocalDev, or a dashboard device) is checked against the address Cloudflare saw. A session from
  * outside the rule is `denied` unless a recovery code gave it a pass. Mixed into AccountDO.

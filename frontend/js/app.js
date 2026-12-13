@@ -10,6 +10,7 @@ import { initAuth, renderSignIn, preloadSdk } from './auth.js';
 import { $, replace } from './html.js';
 import { state, setViews, render, refreshStrip, clearFlash, errorBox } from './dashboard.js';
 import { lockView } from './dashboard-lock.js';
+import { netLockView } from './dashboard-net.js';
 import { credentials, credential, devices, panic } from './dashboard-credentials.js';
 import { approvals, gatesView } from './dashboard-gates.js';
 import { issue, keys, tokens } from './dashboard-api-access.js';
@@ -23,7 +24,7 @@ import { networksView } from './dashboard-networks.js';
 import { casView } from './dashboard-cas.js';
 import { githubView, finishGithubInstall } from './dashboard-github.js';
 
-setViews({ circle: circleView, 'circle-join': circleJoinView, sites: sitesView, credentials, credential, devices, approvals, gates: gatesView, issue, tokens, account: accountView, transactions, keys, audiences, links: linksView, networks: networksView, cas: casView, github: githubView, panic }, lockView);
+setViews({ circle: circleView, 'circle-join': circleJoinView, sites: sitesView, credentials, credential, devices, approvals, gates: gatesView, issue, tokens, account: accountView, transactions, keys, audiences, links: linksView, networks: networksView, cas: casView, github: githubView, panic }, lockView, netLockView);
 
 // ---------------------------------------------------------------------------------------------
 // Boot

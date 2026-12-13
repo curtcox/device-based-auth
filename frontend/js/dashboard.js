@@ -22,7 +22,7 @@ export const enc = encodeURIComponent;
 
 let renderToken = 0;
 let views = {};
-let lockView = null;
+let lockView = null; let netLockView = null;
 
 /**
  * Register the pages, keyed by the first #hash segment, and the page shown while the dashboard's
@@ -30,7 +30,7 @@ let lockView = null;
  * @param {Record<string, (arg: string, current: () => boolean) => Promise<any>>} pages
  * @param {(current: () => boolean) => Promise<any>} locked
  */
-export function setViews(pages, locked) { views = pages; lockView = locked; }
+export function setViews(pages, locked, netLocked) { views = pages; lockView = locked; netLockView = netLocked; }
 
 // ---------------------------------------------------------------------------------------------
 // Flash messages, errors and form helpers
@@ -88,7 +88,8 @@ export async function refreshStrip() {
   const strip = $('#account-strip');
   try { state.accountInfo = await api('/api/v1/account'); } catch (error) {
     state.accountInfo = null;
-    if (error.code === 'sign_in_gate_required') replace(strip, h('strong', {}, 'Waiting for your sign-in gate'), h('span', { class: 'spacer' }), h('button', { type: 'button', class: 'secondary small', onclick: () => signOut() }, 'Sign out'));
+    if (error.code === 'dashboard_net_not_allowed') replace(strip, h('strong', {}, 'Not from an allowed network'), h('span', { class: 'spacer' }), h('button', { type: 'button', class: 'secondary small', onclick: () => signOut() }, 'Sign out'));
+    else if (error.code === 'sign_in_gate_required') replace(strip, h('strong', {}, 'Waiting for your sign-in gate'), h('span', { class: 'spacer' }), h('button', { type: 'button', class: 'secondary small', onclick: () => signOut() }, 'Sign out'));
     else replace(strip, errorBox(error));
     strip.hidden = false; return;
   }
@@ -159,6 +160,7 @@ export async function render() {
     }
   } catch (error) {
     if (token === renderToken && error.code === 'sign_in_gate_required') replace(view, await lockView(() => token === renderToken));
+    else if (token === renderToken && error.code === 'dashboard_net_not_allowed') replace(view, netLockView(error));
     else if (token === renderToken) replace(view, h('h1', {}, 'Something went wrong'), errorBox(error));
   } finally { if (token === renderToken) view.removeAttribute('aria-busy'); }
 }

@@ -7,6 +7,7 @@ import { h, replace, usd, relative, copyButton, badge, notice, table, field } fr
 import { b64u, unb64u } from '/lib/verify/index.js';
 import { qrSvg } from './qr.js';
 import { groupInvitesSection, groupGateForm } from './dashboard-group-gates.js';
+import { dashboardNetSection } from './dashboard-net.js';
 import { state, enc, flash, errorBox, confirmButton, busy, refreshStrip, render } from './dashboard.js';
 
 // ---------------------------------------------------------------------------------------------
@@ -216,6 +217,7 @@ export async function gatesView(_arg, current) {
   ], 'okta-verify', 'Add Okta Verify');
   const groupForm = await groupGateForm();
   const signIn = await api('/api/v1/settings/sign-in-gates');
+  const netSection = await dashboardNetSection(signIn);
   const settingsBox = h('textarea', { name: 'settings', rows: 8, spellcheck: 'false', value: JSON.stringify({ default: signIn.default, audiences: signIn.audiences, dashboard: signIn.dashboard }, null, 2) });
   const settingsForm = h('form', { class: 'stack', id: 'sign-in-gates-form' },
     h('label', {}, 'Sign-in gates (JSON)', h('span', { class: 'hint' }, ' — default and per site for Sign in with devicebasedauth.org, and dashboard for this dashboard; entries as in require.gates'), settingsBox),
@@ -251,7 +253,8 @@ export async function gatesView(_arg, current) {
     h('h2', {}, 'Sign-in gates'),
     settingsForm,
     h('h3', {}, 'Recovery codes'),
-    h('p', { class: 'muted small' }, 'A dashboard gate that denies on timeout needs recovery codes first, so a lost phone cannot lock you out.'),
-    makeCodes, codesOut
+    h('p', { class: 'muted small' }, 'A dashboard gate that denies on timeout, or a dashboard network rule, needs recovery codes first, so a lost phone or a new network cannot lock you out.'),
+    makeCodes, codesOut,
+    netSection
   ];
 }

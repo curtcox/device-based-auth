@@ -35,7 +35,7 @@ export function cleanSignInNet(net, path, env, { dns: dnsAllowed = true } = {}) 
   const sources = keys(net.client?.addresses);
   assert(keys(net).join() === 'client' && keys(net.client).join() === 'addresses' && sources.length && sources.every(k => ['cidrs', 'lists', 'dns'].includes(k)), 'invalid_net', `${path}: a sign-in network rule is { client: { addresses: { cidrs, lists, dns } } } (webhooks, relays and latency are not checked at sign-in)`);
   const { cidrs, lists, dns } = net.client.addresses;
-  // Resolving names on every dashboard request would be a DNS fetch per request (todo/dashboard_net_rule.md §3).
+  // Resolving names on every dashboard request would be a DNS fetch per request (done/dashboard_net_rule.md §3).
   assert(dnsAllowed || !dns, 'invalid_net', `${path}: DNS names are not supported in the dashboard rule yet; use CIDRs or an address list`);
   for (const l of lists || []) assert(l.uri === addressListUri(env, l.id), 'invalid_net', `${path}: address list ${l.id} must be named with its URI ${addressListUri(env, l.id)}`);
   return { client: { addresses: { ...(cidrs ? { cidrs: [...cidrs] } : {}), ...(lists ? { lists: lists.map(l => ({ id: l.id, uri: l.uri })) } : {}), ...(dns ? { dns: { names: [...dns.names], ...(dns.dnssec ? { dnssec: true } : {}) } } : {}) } } };
@@ -69,9 +69,13 @@ export async function signInGates(route, request, env, auth) {
     assert(n && typeof n === 'object' && !Array.isArray(n) && Object.keys(n).every(k => ['default', 'audiences', 'dashboard'].includes(k)), 'invalid_net', 'net is { default, audiences: { <site>: rule }, dashboard }');
     const audiences = n.audiences ?? {};
     assert(audiences && typeof audiences === 'object' && !Array.isArray(audiences) && Object.keys(audiences).length <= 50, 'invalid_net', 'net.audiences maps up to 50 site names to network rules');
-    // Leaving net.dashboard out keeps the dashboard's rule as it is.
-    settings.net = { default: cleanSignInNet(n.default ?? null, 'net.default', env), audiences: {}, ...(n.dashboard !== undefined ? { dashboard: cleanSignInNet(n.dashboard, 'net.dashboard', env, { dns: false }) } : {}) };
-    for (const [name, rule] of Object.entries(audiences)) {
+    // Each key replaces its own rule; a key left out keeps the rule it names as it is.
+    settings.net = {
+      ...(n.default !== undefined ? { default: cleanSignInNet(n.default, 'net.default', env) } : {}),
+      ...(n.audiences !== undefined ? { audiences: {} } : {}),
+      ...(n.dashboard !== undefined ? { dashboard: cleanSignInNet(n.dashboard, 'net.dashboard', env, { dns: false }) } : {})
+    };
+    for (const [name, rule] of Object.entries(n.audiences ?? {})) {
       assert(AUDIENCE_NAME.test(name), 'invalid_net', `net.audiences: ${name.slice(0, 80)} is not a site name`);
       settings.net.audiences[name] = cleanSignInNet(rule, `net.audiences["${name}"]`, env);
     }
