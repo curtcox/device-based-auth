@@ -307,7 +307,7 @@ and live in `src/utils/pricing.js`; derivations in [pricing.md](docs/business/pr
   - [ ] DX6–DX9 in the sibling repos (vendor kit v1.0.0, publish manifests and indexes), then sync their manifests here
   - [ ] Register `dba-run.dev` and turn the runner on (docs/ops/docs-runner.md) needs:ops who:curt #external
   2026-12-13: certificate-authorities wave-1 example added (list CAs + quotes, dba:certificates:read). Worker verification and enrollment tokens still blocked as the progress notes say (redacted JWTs cannot replay; the runner would need credentials:issue)
-- [/] P2PMFA circle gates, minimum waits and delayed weakening ^B19
+- [/] P2PMFA circle gates, minimum waits and delayed weakening ^B19 who:claude
   ([plan](todo/p2pmfa_circle.md), [service circles](spec/service-circles.md)).
   **Built, merged into local `main`, not deployed**: `min_wait_s` with veto until release in the gate engine and JS/Python/Go verifiers (shared vectors); `circle` gate kind with consented roster, paid invitations, distinct-account quorum/veto and disclosure controls; changes strengthen at once and weaken 24 h after consented announcements (bounded retries, cancellation, stale-approval invalidation); dashboard setup/consent/change review; recovery and locked-sign-in exits; capped aggregate policy read `GET /api/v1/circles/:gate/policy` (`dba:circles:read`, frame 1.3); persistent service-circle attachments with exact consent, uncached per-operation decisions and announced release (`hashbin:circle:*`, RegistryDO seed v17).
   **Left**: deploy, HashBin account-wide enforcement in production, joined acceptance, provider links
