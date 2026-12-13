@@ -28,7 +28,7 @@ export async function linkCheckToken(env, account, audience, now = Date.now()) {
  */
 export async function siteLink(request, env, auth) {
   const resource = new URL(request.url).searchParams.get('resource');
-  const site = resource ? connectorSite(resource) : null;
+  const site = resource ? connectorSite(resource, env) : null;
   assert(site, 'invalid_resource', 'resource must be a first-party site\'s MCP server', 400);
   const meta = siteDiscovery(site, env);
   const answer = linked => ({ site: site.name, linked, link_url: joinedEndpoint(env, site, meta.link_url), signin_url: meta.signin_url ? joinedEndpoint(env, site, meta.signin_url) : null });

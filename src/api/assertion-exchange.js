@@ -26,7 +26,7 @@ export async function exchangeAssertion(env, params) {
   catch { return { error: 'temporarily_unavailable', error_description: 'This exchange is built but its price (D37) is not settled yet', status: 503 }; }
   if (!SUBJECT_TOKEN_TYPES.includes(params.subject_token_type)) return { error: 'invalid_request', error_description: 'subject_token_type must be an access_token, id_token or jwt token type' };
   if (params.requested_token_type !== undefined && params.requested_token_type !== ACCESS_TOKEN_TYPE) return { error: 'invalid_request', error_description: 'Only access tokens are issued' };
-  const site = typeof params.resource === 'string' ? connectorSite(params.resource) : null;
+  const site = typeof params.resource === 'string' ? connectorSite(params.resource, env) : null;
   if (!site) return { error: 'invalid_target', error_description: 'resource must be the MCP URL of a site devicebasedauth.org connects' };
   if (typeof params.client_id !== 'string' || !params.client_id) return { error: 'invalid_client', error_description: 'client_id is required', status: 401 };
   let account; let result;
@@ -58,7 +58,7 @@ export async function exchangeIdJag(env, params) {
     const claims = await verifyIdJag(params.assertion, { issuer, kid, audience: issuerName(env), clientId: params.client_id, fetcher: vendorFetch(env) });
     const resource = params.resource ?? claims.resource;
     if (params.resource !== undefined && claims.resource !== undefined && claims.resource !== params.resource) return { error: 'invalid_target', error_description: 'resource differs from the assertion\'s' };
-    site = typeof resource === 'string' ? connectorSite(resource) : null;
+    site = typeof resource === 'string' ? connectorSite(resource, env) : null;
     if (!site) return { error: 'invalid_target', error_description: 'resource must be the MCP URL of a site devicebasedauth.org connects' };
     result = await rpc(env.ACCOUNTS, account, 'jag-exchange', { issuer, email: claims.email, jti_key: await sha256b64u(`${issuer}\n${claims.jti}`), expires_at: claims.exp * 1000, client: await digest(params.client_id), site: site.name, price: price('identity_exchange') });
   } catch (error) {

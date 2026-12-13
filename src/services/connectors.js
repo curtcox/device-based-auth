@@ -12,7 +12,7 @@
  */
 import { assert } from '../utils/errors.js';
 import { randomId } from '../utils/ids.js';
-import { FIRST_PARTY } from './first-party.js';
+import { FIRST_PARTY, firstPartySiblings } from './first-party.js';
 import { siteDiscovery } from './site-discovery.js';
 import { activeSigner, issuerName } from './issuer.js';
 import { signConnectorToken } from '../../packages/verify/src/issuer.js';
@@ -29,14 +29,23 @@ export const MAX_CONNECTORS = 25;
 // subetha answers MCP on its own host and on mcp.subetha.us (subetha workers/api/src/mcp.ts).
 const EXTRA_RESOURCES = { 'subetha.us': ['https://mcp.subetha.us/mcp'] };
 
-/** The sites an MCP client can connect to through DBA, with the MCP URLs that name them. */
+/**
+ * Every built-in site an MCP client could connect to through DBA, with the MCP URLs that name it
+ * (for build scripts and lookups by name); what this instance offers is connectorSites(env).
+ */
 export const CONNECTOR_SITES = Object.freeze(FIRST_PARTY.filter(s => s.namespace !== 'dba').map(site => ({
   site, resources: [siteDiscovery(site).mcp_url, ...(EXTRA_RESOURCES[site.name] || [])]
 })));
 
-/** The first-party site whose MCP URL this is, or null. */
-export function connectorSite(resource) {
-  return CONNECTOR_SITES.find(s => s.resources.includes(resource))?.site ?? null;
+/** The connector sites of this instance: its configured first-party siblings (FIRST_PARTY_SITES). */
+export function connectorSites(env) {
+  const names = new Set(firstPartySiblings(env).map(s => s.name));
+  return CONNECTOR_SITES.filter(s => names.has(s.site.name));
+}
+
+/** The configured first-party site whose MCP URL this is, or null. */
+export function connectorSite(resource, env) {
+  return connectorSites(env).find(s => s.resources.includes(resource))?.site ?? null;
 }
 
 // Beyond the service reads, the read each site's MCP tools need to be useful: cronly's jobs and
@@ -66,12 +75,13 @@ export function connectorActions(site, scope) {
  * The other sites an owner allowed on one consent screen (`also`: site names), each with its
  * read-only default actions: [{ site, actions }].
  */
-export function connectorAlso(site, also) {
+export function connectorAlso(site, also, env) {
   if (also === undefined || also === null) return [];
-  assert(Array.isArray(also) && also.length <= CONNECTOR_SITES.length && also.every(n => typeof n === 'string'), 'invalid_request', 'also must be a list of site names');
+  const offered = connectorSites(env);
+  assert(Array.isArray(also) && also.length <= offered.length && also.every(n => typeof n === 'string'), 'invalid_request', 'also must be a list of site names');
   return [...new Set(also)].filter(n => n !== site.name).map(name => {
-    const other = CONNECTOR_SITES.find(s => s.site.name === name)?.site;
-    assert(other, 'invalid_request', `also may only name ${CONNECTOR_SITES.map(s => s.site.name).join(', ')}`);
+    const other = offered.find(s => s.site.name === name)?.site;
+    assert(other, 'invalid_request', `also may only name ${offered.map(s => s.site.name).join(', ')}`);
     return { site: other.name, actions: defaultConnectorActions(other) };
   });
 }
@@ -81,32 +91,33 @@ export function connectorAlso(site, also) {
  * ("hashbin:content:write"); none means every site's read-only default. [{ site, actions }],
  * one entry per site named.
  */
-export function gatewayActions(scope) {
+export function gatewayActions(scope, env) {
+  const offered = connectorSites(env);
   const asked = String(scope ?? '').split(' ').filter(s => s && s !== 'openid' && s !== 'offline_access');
-  if (!asked.length) return CONNECTOR_SITES.map(({ site }) => ({ site: site.name, actions: defaultConnectorActions(site) }));
+  if (!asked.length) return offered.map(({ site }) => ({ site: site.name, actions: defaultConnectorActions(site) }));
   const ofSite = site => asked.filter(a => a.startsWith(`${site.namespace}:`));
-  assert(asked.every(a => CONNECTOR_SITES.some(({ site }) => a.startsWith(`${site.namespace}:`))), 'invalid_scope', `gateway scopes are site actions such as hashbin:content:write (sites: ${CONNECTOR_SITES.map(s => s.site.name).join(', ')})`);
-  return CONNECTOR_SITES.filter(({ site }) => ofSite(site).length).map(({ site }) => ({ site: site.name, actions: connectorActions(site, ofSite(site).join(' ')) }));
+  assert(asked.every(a => offered.some(({ site }) => a.startsWith(`${site.namespace}:`))), 'invalid_scope', `gateway scopes are site actions such as hashbin:content:write (sites: ${offered.map(s => s.site.name).join(', ')})`);
+  return offered.filter(({ site }) => ofSite(site).length).map(({ site }) => ({ site: site.name, actions: connectorActions(site, ofSite(site).join(' ')) }));
 }
 
 /** What the consent page shows for the gateway: every site's actions, by full name. */
-export function describeGateway() {
+export function describeGateway(env) {
   const actions = {}; const defaults = [];
-  for (const { site } of CONNECTOR_SITES) {
+  for (const { site } of connectorSites(env)) {
     for (const e of site.catalog) if (e.action !== `${site.namespace}:session`) actions[e.action] = `${site.name}: ${e.description}`;
     defaults.push(...defaultConnectorActions(site));
   }
-  return { site: CONNECTOR_SITES.map(s => s.site.name).join(', '), gateway: true, description: 'One connector for every site, through devicebasedauth.org\'s gateway.', actions, default_actions: defaults, others: [] };
+  return { site: connectorSites(env).map(s => s.site.name).join(', '), gateway: true, description: 'One connector for every site, through devicebasedauth.org\'s gateway.', actions, default_actions: defaults, others: [] };
 }
 
 /** What the consent page shows for a site resource. */
-export function describeConnectorSite(site) {
+export function describeConnectorSite(site, env) {
   return {
     site: site.name, description: site.description,
     actions: Object.fromEntries(site.catalog.filter(e => e.action !== `${site.namespace}:session`).map(e => [e.action.slice(site.namespace.length + 1), e.description])),
     default_actions: defaultConnectorActions(site).map(a => a.slice(site.namespace.length + 1)),
     // The other sites the same screen can connect at once, with what they would get.
-    others: CONNECTOR_SITES.filter(s => s.site !== site).map(({ site: other }) => ({
+    others: connectorSites(env).filter(s => s.site !== site).map(({ site: other }) => ({
       site: other.name, description: other.description,
       default_actions: Object.fromEntries(defaultConnectorActions(other).map(a => [a.slice(other.namespace.length + 1), other.catalog.find(e => e.action === a)?.description ?? a]))
     }))

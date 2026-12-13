@@ -65,8 +65,23 @@ SIBLING_ORIGINS = '{"hashbin.org":"https://hashbin.example.net","tally.devicebas
 ```
 
 Each value must be an exact `https` origin. Siblings you do not name are reached at their usual
-origins. Which sites count as first-party (their catalogs and seeded audiences) is still fixed in
-`src/services/first-party.js` (task `^first-party-config`).
+origins.
+
+Which of them this instance treats as first-party is `FIRST_PARTY_SITES`: a comma-separated list
+of the built-in sibling sites (`hashbin.org`, `cronly.org`, `subetha.us`). Unset means all three;
+an empty value or `none` means none, for an instance that runs alone.
+
+```toml
+FIRST_PARTY_SITES = 'hashbin.org'
+```
+
+Only the sites it names are seeded as first-party audiences (owned by `OPERATOR_ACCOUNT`), listed
+in `/.well-known/dba-sites.json`, offered for joined balances, and offered as MCP connectors and
+through the gateway. devicebasedauth.org itself and the ledger (`tally.devicebasedauth.org`) always
+are. Naming a site later seeds it on the next request; a site taken out stays registered, but is no
+longer offered. An unknown name is an error: requests that need the list fail with a message naming the built-in
+sites, so a misspelling never quietly drops a site. The
+sites' action catalogs stay in `src/services/first-party.js`.
 
 ## Deploying
 

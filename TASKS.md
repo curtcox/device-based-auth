@@ -367,5 +367,6 @@ parts: `^loss-budget` (L10), `^privacy-final` (L11).
   README and pricing.md describe tally, not Stripe; AGENTS.md: Clerk optional, PRINCIPLES.md wins; deviation removed
 - [ ] Fold the storage of records kept forever into a price, or charge rent (§4.1.4) ^record-rent needs:decide who:curt
   Comparison and sizes: docs/business/pricing.md "Records kept without rent"; open question 4
-- [/] Move the first-party site list (src/services/first-party.js) into configuration for self-hosted instances ^first-party-config who:claude
+- [x] Move the first-party site list (src/services/first-party.js) into configuration for self-hosted instances ^first-party-config who:claude done:2026-12-13
   Owner 2026-12-13: an env var FIRST_PARTY_SITES picks which built-in sites are first-party (default all); catalogs stay in code
+  FIRST_PARTY_SITES picks the built-in siblings (unset all, none/empty none): registry seed (re-seeds when the list grows), dba-sites.json, joined sites, connectors, gateway, agent keys, OAuth client resources, frame fallback; src/first-party-config.test.js; docs/ops/self-hosting.md; AGENTS.md deviation §3.2.3/§3.3.4 removed

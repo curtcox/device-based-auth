@@ -13,7 +13,7 @@ import { randomId } from '../utils/ids.js';
 import { signJws, decodeJws, verifyJws } from '../../packages/verify/src/jose.js';
 import { activeSigner, issuerName, jwks } from './issuer.js';
 import { verifyToken } from '../auth/tokens.js';
-import { FIRST_PARTY } from './first-party.js';
+import { FIRST_PARTY, firstPartySiblings } from './first-party.js';
 import { siteDiscovery } from './site-discovery.js';
 import { joinedEndpoint } from './joined-local-origins.js';
 import { connectorToken, connectorMtlsCa } from './connectors.js';
@@ -62,7 +62,7 @@ function resultData(result) {
  */
 export async function joinedBalances(env, account, record, tools = balanceTools(record), options) {
   const answers = await Promise.all(tools.map(t => callSiteTool(env, account, record, t, {}, undefined, options)));
-  const sites = FIRST_PARTY.filter(s => s.namespace !== 'dba').map(s => s.name);
+  const sites = firstPartySiblings(env).map(s => s.name);
   const asked = tools.map((t, i) => ({ site: t.site, ...(answers[i].isError ? { error: resultData(answers[i])?.error ?? 'error' } : { balance: resultData(answers[i]) }) }));
   const why = site => !record.aud.includes(site) ? 'not connected' : !GATEWAY_SITE_TOOLS.some(t => t.site === site && t.tool === 'balance') ? 'the site has no balance tool' : 'balance read not granted';
   return { sites: asked, not_asked: sites.filter(n => !tools.some(t => t.site === n)).map(site => ({ site, reason: why(site) })) };
@@ -95,8 +95,8 @@ export function gatewayTools(record) {
 }
 
 /** The composite tool's answer. */
-export function explainSetup(record) {
-  const sites = FIRST_PARTY.filter(s => s.namespace !== 'dba');
+export function explainSetup(record, env) {
+  const sites = firstPartySiblings(env);
   return {
     client: record.client_name ?? record.device?.name, expires_at: record.exp,
     sites: record.aud.map(site => ({ site, actions: record.grants.flatMap(g => g.actions).filter(a => a.startsWith(`${sites.find(s => s.name === site)?.namespace}:`)) })),

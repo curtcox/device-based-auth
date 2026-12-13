@@ -5,7 +5,7 @@ import { digest, signToken } from '../auth/tokens.js';
 import { randomId } from '../utils/ids.js';
 import { requireRecentSignIn } from '../auth/reverify.js';
 import { allocateStatus } from '../services/credentials.js';
-import { CONNECTOR_SITES, CONNECTOR_TOKEN_SECONDS, connectorActions, connectorToken } from '../services/connectors.js';
+import { CONNECTOR_SITES, connectorSites, CONNECTOR_TOKEN_SECONDS, connectorActions, connectorToken } from '../services/connectors.js';
 import { issuerName } from '../services/issuer.js';
 import { scopeChallenge, stepUpScope } from '../auth/step-up.js';
 import { AGENT_KEY_PREFIX, COMPOSITE_TOOLS, GATEWAY_SITE_TOOLS, balanceTools, callSiteTool, explainSetup, gatewayCaller, joinedBalances, gatewayMetadataUrl, gatewayPolicy, gatewayResource, gatewayTools } from '../services/gateway.js';
@@ -24,8 +24,8 @@ const unauthorized = (env, presented) => new Response(JSON.stringify({ error: 'A
 /** RFC 9728 metadata for the gateway resource. */
 export function gatewayResourceMetadata(env) {
   return new Response(JSON.stringify({
-    resource: gatewayResource(env), authorization_servers: [issuerName(env)], scopes_supported: CONNECTOR_SITES.flatMap(({ site }) => site.catalog.map(e => e.action).filter(a => a !== `${site.namespace}:session`)),
-    bearer_methods_supported: ['header'], resource_name: 'devicebasedauth.org gateway (hashbin, cronly, subetha)', resource_documentation: `${env.APP_ORIGIN}/docs/#agents`
+    resource: gatewayResource(env), authorization_servers: [issuerName(env)], scopes_supported: connectorSites(env).flatMap(({ site }) => site.catalog.map(e => e.action).filter(a => a !== `${site.namespace}:session`)),
+    bearer_methods_supported: ['header'], resource_name: `devicebasedauth.org gateway (${connectorSites(env).map(s => s.site.namespace).join(', ')})`, resource_documentation: `${env.APP_ORIGIN}/docs/#agents`
   }), { headers: { 'Content-Type': 'application/json', 'Cache-Control': 'public, max-age=3600', 'Access-Control-Allow-Origin': '*' } });
 }
 
@@ -106,7 +106,7 @@ export async function gateway(request, env) {
     if (refused) return refused;
     return structured({ ...await quotePlan(env, caller.account, record, plan), quote_cost_microdollars: price('read') + price('gateway_call') * plan.toAsk.length });
   }
-  if (!siteTool) return rpcReply(message.id, { content: [{ type: 'text', text: JSON.stringify(explainSetup(record)) }], structuredContent: explainSetup(record), isError: false });
+  if (!siteTool) return rpcReply(message.id, { content: [{ type: 'text', text: JSON.stringify(explainSetup(record, env)) }], structuredContent: explainSetup(record, env), isError: false });
   const args = message.params?.arguments ?? {};
   if (typeof args !== 'object' || Array.isArray(args)) return rpcError(message.id, -32602, 'arguments must be an object');
   return rpcReply(message.id, await callSiteTool(env, caller.account, record, siteTool, args));
@@ -150,11 +150,11 @@ export async function agentKeys(route, request, env, auth) {
   const name = String(body.name ?? '').replace(/[\p{Cc}\p{Cf}]/gu, '').trim().slice(0, 80);
   assert(name, 'invalid_name', 'name is required');
   assert(Array.isArray(body.actions) && body.actions.length >= 1 && body.actions.length <= 64 && body.actions.every(a => typeof a === 'string'), 'invalid_actions', 'actions must list site actions such as hashbin:content:write');
-  const entries = CONNECTOR_SITES.map(({ site }) => {
+  const entries = connectorSites(env).map(({ site }) => {
     const mine = body.actions.filter(a => a.startsWith(`${site.namespace}:`));
     return mine.length ? { site: site.name, actions: connectorActions(site, mine.join(' ')) } : null;
   }).filter(Boolean);
-  assert(entries.flatMap(e => e.actions).length === new Set(body.actions).size, 'invalid_actions', `actions must be actions of ${CONNECTOR_SITES.map(s => s.site.name).join(', ')}`);
+  assert(entries.flatMap(e => e.actions).length === new Set(body.actions).size, 'invalid_actions', `actions must be actions of ${connectorSites(env).map(s => s.site.name).join(', ')}`);
   const cid = randomId('crd');
   const key = await signToken(AGENT_KEY_PREFIX, { a: auth.account, c: cid, n: randomId('k', 16) }, env.TOKEN_SIGNING_KEY);
   const created = await rpc(env.ACCOUNTS, auth.account, 'agent-key-create', { cid, name, aud: entries.map(e => e.site), grants: entries.map(e => ({ actions: e.actions })), days: days(body.days), cap: cap(body.monthly_cap_microdollars), hash: await digest(key), status: await allocateStatus(env), price: price('issue') });
@@ -173,8 +173,8 @@ export async function agentKeyExchange(request, env) {
   const refuse = () => new Response(JSON.stringify({ error: 'An agent key (Authorization: Bearer dbag_…) is required', code: 'invalid_token' }), { status: 401, headers: { ...JSON_HEADERS, 'WWW-Authenticate': 'Bearer error="invalid_token"' } });
   if (!caller?.key) return refuse();
   const body = await readJson(request, 4096);
-  const target = CONNECTOR_SITES.find(({ site, resources }) => site.name === body.site || resources.includes(body.resource));
-  assert(target, 'invalid_target', `Name one site: site ${CONNECTOR_SITES.map(s => s.site.name).join(', ')}, or its MCP URL as resource`);
+  const target = connectorSites(env).find(({ site, resources }) => site.name === body.site || resources.includes(body.resource));
+  assert(target, 'invalid_target', `Name one site: site ${connectorSites(env).map(s => s.site.name).join(', ')}, or its MCP URL as resource`);
   let found;
   try {
     found = await rpc(env.ACCOUNTS, caller.account, 'connector-gateway', { cid: caller.cid, key_hash: await digest(caller.key), kind: 'token', price: price('token'), need: { site: target.site.name, actions: [] } });

@@ -20,7 +20,7 @@ import { CLIENT_PRESETS, clientPreset, presetAllows } from '../auth/client-prese
 import { MAX_REDIRECTS, cleanRedirectUri, issueClient, mcpResource } from './mcp-oauth.js';
 import { issuerName } from '../services/issuer.js';
 import { gatewayResource } from '../services/gateway.js';
-import { CONNECTOR_SITES } from '../services/connectors.js';
+import { connectorSites } from '../services/connectors.js';
 
 /** What a product's admin pastes besides the id and secret. */
 const endpoints = env => ({
@@ -28,7 +28,7 @@ const endpoints = env => ({
   authorization_endpoint: `${env.APP_ORIGIN}/oauth/authorize`,
   token_endpoint: `${env.APP_ORIGIN}/oauth/token`,
   refresh_endpoint: `${env.APP_ORIGIN}/oauth/token`,
-  resources: { mcp: mcpResource(env), gateway: gatewayResource(env), ...Object.fromEntries(CONNECTOR_SITES.map(s => [s.site.name, s.resources[0]])) }
+  resources: { mcp: mcpResource(env), gateway: gatewayResource(env), ...Object.fromEntries(connectorSites(env).map(s => [s.site.name, s.resources[0]])) }
 });
 
 /** GET, POST and DELETE /api/v1/oauth-clients[/:id] (SESSION). */

@@ -188,10 +188,6 @@ this repository; rules not yet checked are listed separately. Remove an entry wh
 - **§4.1.7, §4.3.3, §4.3.4, §4.3.5** There is no reserve target, no invoice reconciliation, no
   published books and no review log. Plan: add a reserve model (without user balances), monthly
   reconciliation, a books page and a quarterly review log. Task: `^reserves`.
-- **§3.2.3, §3.3.4** Which sites are first-party, with their catalogs and seeded audiences, is
-  fixed in `src/services/first-party.js`. Where they are reached is configuration
-  (`SIBLING_ORIGINS`), and the self-hosting guide is `docs/ops/self-hosting.md`. Plan: move the
-  first-party site list into configuration. Task: `^first-party-config`.
 - **§4.1.4** Records kept forever without rent: revoked devices, pre-tally deposits, daily
   aggregate ledger rows and monthly summaries. The free operations (§4.1.2) are documented with
   their cost comparison in `docs/business/pricing.md` ("Free operations and what metering them would

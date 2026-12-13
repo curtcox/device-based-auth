@@ -154,3 +154,30 @@ export const FREE_LEDGER_ISSUES_PER_DAY = 5;
 
 /** True for a credential that names the ledger and nothing else. */
 export const isLedgerOnly = aud => Array.isArray(aud) && aud.length === 1 && aud[0] === LEDGER_AUDIENCE.name;
+
+/** The sibling sites built in (FIRST_PARTY without devicebasedauth.org itself). */
+export const BUILT_IN_SIBLINGS = Object.freeze(FIRST_PARTY.filter(s => s.namespace !== 'dba').map(s => s.name));
+const configured = new Map();
+
+/**
+ * The first-party sites of this instance (PRINCIPLES.md §3.2.3, ^first-party-config):
+ * devicebasedauth.org itself, then the built-in sibling sites FIRST_PARTY_SITES names
+ * (comma-separated; unset means every built-in site, empty or "none" means none). Only these are
+ * seeded as first-party audiences, may be joined, or are offered as connectors and through the
+ * gateway. Catalogs stay in code; where the siblings are reached is SIBLING_ORIGINS. An unknown
+ * name throws, so a misspelt setting fails loudly instead of quietly dropping a site.
+ */
+export function firstParty(env) {
+  const raw = env?.FIRST_PARTY_SITES;
+  if (raw === undefined || raw === null) return FIRST_PARTY;
+  if (!configured.has(raw)) {
+    const names = String(raw).trim() === 'none' ? [] : String(raw).split(',').map(s => s.trim()).filter(Boolean);
+    const unknown = names.filter(n => !BUILT_IN_SIBLINGS.includes(n));
+    if (unknown.length) throw new Error(`FIRST_PARTY_SITES names ${unknown.join(', ')}; built-in sites are ${BUILT_IN_SIBLINGS.join(', ')}`);
+    configured.set(raw, Object.freeze(FIRST_PARTY.filter(s => s.namespace === 'dba' || names.includes(s.name))));
+  }
+  return configured.get(raw);
+}
+
+/** The configured sibling sites (firstParty without devicebasedauth.org itself). */
+export const firstPartySiblings = env => firstParty(env).filter(s => s.namespace !== 'dba');

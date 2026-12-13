@@ -3,7 +3,7 @@ import { charge, readBalance } from '../ledger.js';
 import { price } from '../../utils/pricing.js';
 import { randomId } from '../../utils/ids.js';
 import { scheduleCompaction } from './shared.js';
-import { JOINED_SITES, JOINED_LIFETIME, JOINED_CACHE_MS, fetchJoinedSummary, joinedGrants, joinedSiteLinks } from '../../services/joined.js';
+import { joinedSites, JOINED_LIFETIME, JOINED_CACHE_MS, fetchJoinedSummary, joinedGrants, joinedSiteLinks } from '../../services/joined.js';
 
 const monthOf = now => new Date(now).toISOString().slice(0, 7);
 const DAY = 86400000;
@@ -13,8 +13,8 @@ export class AccountJoined {
   /** Store service consent atomically with its charge and the previous version's revocation. */
   async op_joined_enable({ sites, grants, status }, now) {
     // Internal RPC is trusted, but service records must never widen even through another caller.
-    const catalog = Object.fromEntries(JOINED_SITES.map(s => [s.name, { ...s, first_party: true, accept_access_tokens: true }]));
-    assert(JSON.stringify(grants) === JSON.stringify(joinedGrants(sites, catalog)), 'invalid_service_grants', 'Only read-only service actions are allowed');
+    const catalog = Object.fromEntries(joinedSites(this.env).map(s => [s.name, { ...s, first_party: true, accept_access_tokens: true }]));
+    assert(JSON.stringify(grants) === JSON.stringify(joinedGrants(sites, catalog, this.env)), 'invalid_service_grants', 'Only read-only service actions are allowed');
     const cid = randomId('crd');
     const result = await this.tx(async tx => {
       const settings = await this.settings(tx);
@@ -46,7 +46,7 @@ export class AccountJoined {
   /** Opt-in cache-only alerts; checking hourly is metered as a joined read. */
   async op_joined_thresholds({ thresholds }, now) {
     assert(thresholds && typeof thresholds === 'object' && !Array.isArray(thresholds), 'invalid_thresholds', 'thresholds must be an object');
-    const allowed = new Set(['devicebasedauth.org', ...JOINED_SITES.map(s => s.name)]);
+    const allowed = new Set(['devicebasedauth.org', ...joinedSites(this.env).map(s => s.name)]);
     for (const [site, value] of Object.entries(thresholds)) assert(allowed.has(site) && Number.isSafeInteger(value) && value >= 0, 'invalid_thresholds', 'Each threshold must be a nonnegative integer micro-dollar amount for a first-party site');
     return this.tx(async tx => {
       const state = await tx.get('joined');
@@ -162,7 +162,7 @@ export class AccountJoined {
     });
     const active = record && !record.revoked_at && record.exp * 1000 > now;
     let cached = true; const errors = [];
-    const results = await Promise.all(JOINED_SITES.map(async site => {
+    const results = await Promise.all(joinedSites(this.env).map(async site => {
       const link_url = joinedSiteLinks(this.env, site).dashboard;
       if (!active || !record.aud.includes(site.name)) return { site: site.name, joined: false, reason: active ? 'consent_required' : record ? 'paused' : 'consent_required', link_url };
       const previous = state.cache?.[site.name];

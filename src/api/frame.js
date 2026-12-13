@@ -5,7 +5,7 @@
  * origins. Every other page keeps frame-ancestors 'none' and X-Frame-Options: DENY (_headers).
  */
 import { rpc } from '../utils/rpc.js';
-import { FIRST_PARTY } from '../services/first-party.js';
+import { firstParty } from '../services/first-party.js';
 import { appAudience } from '../services/issuer.js';
 import { audienceOrigin } from '../../packages/browser-sdk/frame/origins.js';
 
@@ -24,7 +24,7 @@ let cached = null;
 export async function frameOrigins(env, now = Date.now()) {
   if (cached && cached.env === env && now - cached.at < CACHE_MS && env.ENVIRONMENT !== 'local') return cached.origins;
   const self = appAudience(env);
-  const names = await rpc(env.REGISTRY, 'global', 'list', {}).then(r => r.items.map(a => a.name), () => FIRST_PARTY.map(a => a.name));
+  const names = await rpc(env.REGISTRY, 'global', 'list', {}).then(r => r.items.map(a => a.name), () => firstParty(env).map(a => a.name));
   const origins = [...new Set(names.filter(name => name !== self).map(audienceOrigin))].sort();
   cached = { env, at: now, origins };
   return origins;

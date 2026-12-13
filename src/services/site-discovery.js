@@ -1,4 +1,4 @@
-import { FIRST_PARTY, LEDGER_AUDIENCE } from './first-party.js';
+import { LEDGER_AUDIENCE, firstParty } from './first-party.js';
 import { issuerName } from './issuer.js';
 
 /** Where `setup-dba` and the other Actions live (todo/github_integration.md §7.4). */
@@ -49,4 +49,4 @@ export function siteDiscovery(site, env) {
 }
 
 /** All first-party sites, with absent interfaces represented explicitly by null. */
-export function sitesDiscovery(env) { return { dba_sites: 1, sites: [...FIRST_PARTY, LEDGER_AUDIENCE].map(site => siteDiscovery(site, env)) }; }
+export function sitesDiscovery(env) { return { dba_sites: 1, sites: [...firstParty(env), LEDGER_AUDIENCE].map(site => siteDiscovery(site, env)) }; }

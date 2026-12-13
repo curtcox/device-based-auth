@@ -160,10 +160,10 @@ export async function describeClient(request, env) {
   // A registered client may name its resource (clientResource), for products that never send one.
   const asked = query.get('resource') ?? client.resource ?? null;
   const gateway = asked === gatewayResource(env);
-  const site = asked && !gateway ? connectorSite(asked) : null;
+  const site = asked && !gateway ? connectorSite(asked, env) : null;
   // The consent page shows where the code goes, and warns when only this computer can receive it.
   const loopbackOnly = client.redirect_uris.every(r => isLoopback(new URL(r)));
-  return { kind: 'mcp', client_name: client.client_name, redirect_uris: client.redirect_uris, redirect_hosts: [...new Set(client.redirect_uris.map(r => new URL(r).host))], loopback_only: loopbackOnly, registration: client.cimd ? 'cimd' : 'dcr', confidential: Boolean(client.secret_hash), oidc_capable: Boolean(client.owner && client.secret_hash && !client.resource), known: client.known ?? null, resource: mcpResource(env), scopes: { ...Object.fromEntries(USER_SCOPES.map(s => [s, DBA_SCOPES[s]])), ...(client.known?.id === 'claude' && !site && !gateway ? { [EMA_SCOPE]: EMA_SCOPE_TEXT } : {}) }, default_scopes: MCP_DEFAULT_SCOPES, ...(site || gateway ? { resource: asked, connector: gateway ? describeGateway() : describeConnectorSite(site) } : {}) };
+  return { kind: 'mcp', client_name: client.client_name, redirect_uris: client.redirect_uris, redirect_hosts: [...new Set(client.redirect_uris.map(r => new URL(r).host))], loopback_only: loopbackOnly, registration: client.cimd ? 'cimd' : 'dcr', confidential: Boolean(client.secret_hash), oidc_capable: Boolean(client.owner && client.secret_hash && !client.resource), known: client.known ?? null, resource: mcpResource(env), scopes: { ...Object.fromEntries(USER_SCOPES.map(s => [s, DBA_SCOPES[s]])), ...(client.known?.id === 'claude' && !site && !gateway ? { [EMA_SCOPE]: EMA_SCOPE_TEXT } : {}) }, default_scopes: MCP_DEFAULT_SCOPES, ...(site || gateway ? { resource: asked, connector: gateway ? describeGateway(env) : describeConnectorSite(site, env) } : {}) };
 }
 
 /**
@@ -289,7 +289,7 @@ async function issueConnectorTokens(env, account, code, assertion = false) {
 }
 
 async function refreshConnectorTokens(env, params, data, assertion = false) {
-  if (params.resource !== undefined && (data.s === GATEWAY_SLOT ? params.resource !== gatewayResource(env) : connectorSite(params.resource)?.name !== data.s)) return null;
+  if (params.resource !== undefined && (data.s === GATEWAY_SLOT ? params.resource !== gatewayResource(env) : connectorSite(params.resource, env)?.name !== data.s)) return null;
   const stable = stableRefresh(params.client_id);
   const n = stable ? data.n : await successorNonce(env, data);
   let result;

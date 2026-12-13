@@ -1,13 +1,16 @@
 import { localJoinedSummary } from './joined-local.js';
 import { joinedEndpoint } from './joined-local-origins.js';
 import { assert } from '../utils/errors.js';
-import { FIRST_PARTY, LEDGER_AUDIENCE } from './first-party.js';
+import { FIRST_PARTY, LEDGER_AUDIENCE, firstPartySiblings } from './first-party.js';
 import { siteDiscovery } from './site-discovery.js';
 import { activeSigner, issuerName } from './issuer.js';
 import { signAccessToken } from '../../packages/verify/src/issuer.js';
 import { randomId } from '../utils/ids.js';
 
+/** Every site that can be joined, built in: for looking a site up by name. What may be joined here is joinedSites(env). */
 export const JOINED_SITES = [...FIRST_PARTY.filter(s => s.namespace !== 'dba'), LEDGER_AUDIENCE];
+/** The sites this instance lets accounts join: its configured siblings and the ledger. */
+export const joinedSites = env => [...firstPartySiblings(env), LEDGER_AUDIENCE];
 export const JOINED_LIFETIME = 30 * 86400;
 export const JOINED_CACHE_MS = 60000;
 
@@ -22,11 +25,12 @@ export function joinedSiteLinks(env, site) {
 }
 
 /** Explicit, first-party, read-only service grants; no wildcard or caller-supplied grants. */
-export function joinedGrants(sites, audiences) {
-  assert(Array.isArray(sites) && sites.length >= 1 && sites.length <= JOINED_SITES.length && new Set(sites).size === sites.length, 'invalid_sites', `sites must list 1–${JOINED_SITES.length} different first-party sites`);
+export function joinedGrants(sites, audiences, env) {
+  const joinable = joinedSites(env);
+  assert(Array.isArray(sites) && sites.length >= 1 && sites.length <= joinable.length && new Set(sites).size === sites.length, 'invalid_sites', `sites must list 1–${joinable.length} different first-party sites`);
   return sites.map(name => {
-    const trusted = JOINED_SITES.find(s => s.name === name);
-    assert(trusted, 'invalid_sites', `Only ${JOINED_SITES.map(s => s.name).join(', ')} may be joined`);
+    const trusted = joinable.find(s => s.name === name);
+    assert(trusted, 'invalid_sites', `Only ${joinable.map(s => s.name).join(', ')} may be joined`);
     const actions = trusted.catalog.filter(e => e.service === true).map(e => e.action);
     const current = audiences[name];
     assert(current?.first_party && current.accept_access_tokens && actions.every(action => current.catalog.some(e => e.action === action && e.service === true && !e.gates?.require)), 'service_unavailable', `${name} has not enabled read-only service credentials`, 409);

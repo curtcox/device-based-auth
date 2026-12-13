@@ -113,13 +113,13 @@ async function mcpAuthorize(env, auth, app, body, redirect) {
   const resource = body.resource ?? app.resource ?? mcpResource(env);
   // DBA's own MCP server, a first-party site's (a connector record, task B17 VX6), or the
   // gateway to all of them (VX8): one record whose consent names every site's actions exactly.
-  const gateway = resource === gatewayResource(env) ? gatewayActions(body.scope) : null;
-  const site = gateway ? FIRST_PARTY.find(s => s.name === gateway[0].site) : resource === mcpResource(env) ? null : connectorSite(resource);
+  const gateway = resource === gatewayResource(env) ? gatewayActions(body.scope, env) : null;
+  const site = gateway ? FIRST_PARTY.find(s => s.name === gateway[0].site) : resource === mcpResource(env) ? null : connectorSite(resource, env);
   assert(resource === mcpResource(env) || site, 'invalid_target', `resource must be ${mcpResource(env)}, ${gatewayResource(env)} or a first-party site's MCP URL`);
   const scopes = gateway ? gateway[0].actions : site ? connectorActions(site, body.scope) : mcpScopes(body.scope, { ema: emaClient(app, body.redirect_uri) });
   // The other sites the owner ticked on the same screen get their read-only defaults (one consent
   // for many audiences); each client still fetches that site's tokens with its own authorization.
-  const also = gateway ? gateway.slice(1) : site ? connectorAlso(site, body.also) : [];
+  const also = gateway ? gateway.slice(1) : site ? connectorAlso(site, body.also, env) : [];
   const silent = site && body.only_if_granted === true;
   if (silent) {
     // The consent page asks first whether an earlier consent already covers this request. It

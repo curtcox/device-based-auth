@@ -1,5 +1,5 @@
 import { assert, errorResponse } from '../utils/errors.js';
-import { FIRST_PARTY, LEDGER_AUDIENCE, PROVIDER_AUDIENCES } from '../services/first-party.js';
+import { LEDGER_AUDIENCE, PROVIDER_AUDIENCES, firstParty } from '../services/first-party.js';
 
 export const AUDIENCE_NAME = /^(?=.{1,253}$)(?:[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\.)+[a-z]{2,63}$|^localhost(?::\d{1,5})?$|^[a-z0-9-]+\.localhost(?::\d{1,5})?$/;
 export const NAMESPACE = /^[a-z0-9-]{1,32}$/;
@@ -25,8 +25,12 @@ export class RegistryDO {
    * first-party catalogs gain new actions without changing their policies or other settings.
    */
   async seed(tx) {
-    if (await tx.get(SEED_VERSION)) return;
-    for (const audience of [...FIRST_PARTY, LEDGER_AUDIENCE, ...PROVIDER_AUDIENCES]) {
+    // Only this instance's first-party sites (FIRST_PARTY_SITES); naming another site later seeds
+    // it on the next request, as a version bump would. A site taken out stays registered.
+    const sites = firstParty(this.env);
+    const marker = this.env?.FIRST_PARTY_SITES === undefined || this.env?.FIRST_PARTY_SITES === null ? SEED_VERSION : `${SEED_VERSION}:${sites.map(s => s.name).join(',')}`;
+    if (await tx.get(marker)) return;
+    for (const audience of [...sites, LEDGER_AUDIENCE, ...PROVIDER_AUDIENCES]) {
       const current = await tx.get(`aud:${audience.name}`);
       const namespaceOwner = await tx.get(`ns:${audience.namespace}`);
       if (current) {
@@ -43,7 +47,7 @@ export class RegistryDO {
       await tx.put(`aud:${audience.name}`, { ...audience, owner: this.env.OPERATOR_ACCOUNT || 'operator', first_party: true, verified: true, accept_access_tokens: true, created_at: 0 });
       await tx.put(`ns:${audience.namespace}`, audience.name);
     }
-    await tx.put(SEED_VERSION, true);
+    await tx.put(marker, true);
   }
 
   async fetch(request) {
