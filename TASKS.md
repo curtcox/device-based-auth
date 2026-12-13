@@ -295,6 +295,7 @@ and live in `src/utils/pricing.js`; derivations in [pricing.md](docs/business/pr
   - [ ] More DBA wave-1 examples: worker verification, enrollment tokens (address lists done)
     address-lists example done (read + priced from public quotes; ?dry_run=1 steps would trip the runner's quote confirmation). Left: worker verification, enrollment tokens
     address-lists done. Enrollment tokens: reading them back needs dba:credentials:issue, too much for the runner; owner call: let GET /api/v1/enrollment-tokens accept credentials:read? Worker verification cannot replay in Preview (redacted JWTs)
+    Owner 2026-12-13: keep enrollment-token reads behind credentials:issue; no enrollment-token example
   - [ ] DX6–DX9 in the sibling repos (vendor kit v1.0.0, publish manifests and indexes), then sync their manifests here
   - [ ] Register `dba-run.dev` and turn the runner on (docs/ops/docs-runner.md) needs:ops who:curt #external
 - [/] P2PMFA circle gates, minimum waits and delayed weakening ^B19
