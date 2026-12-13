@@ -24,6 +24,7 @@ it('each free path stays within its counted resources', async () => {
     attestation_challenge: () => call(env, 'POST', '/api/v1/enrollments/attestation-challenge'),
     dpop_nonce: async () => call(env, 'POST', '/api/v1/dpop-nonce', { headers: await device.headers('POST', '/api/v1/dpop-nonce', credential) }),
     signup_start: async () => call(env, 'POST', '/api/v1/signup', { body: { request: await (await newDevice()).enrollRequest({ device: { name: 'cli' } }), credit_cents: 500, accept_terms: true } }),
+    prices: () => call(env, 'GET', '/api/v1/prices'),
     mcp_registration: () => call(env, 'POST', '/oauth/register', { body: { client_name: 'Agent', redirect_uris: ['https://example.com/cb'] } }),
   };
   for (const [name, run] of Object.entries(calls)) {
@@ -34,6 +35,14 @@ it('each free path stays within its counted resources', async () => {
     expect(got.doRequests, `${name}: ${got.ops.join(' ')}`).toBeLessThanOrEqual(FREE_PATHS[name].doRequests);
     expect(got.rowWrites, name).toBeLessThanOrEqual(FREE_PATHS[name].rowWrites);
   }
+});
+
+it('serves the generated price list labeled with operator and platform (§4.1.6)', async () => {
+  const env = await testEnv();
+  const list = (await call(env, 'GET', '/api/v1/prices')).body;
+  expect(list).toMatchObject({ operator: 'devicebasedauth.org', platform: 'cloudflare-workers', version: 1, unit: 'microdollars' });
+  expect(list.skus.issue).toMatchObject({ price_microdollars: 93, status: 'in effect' });
+  expect((await call({ ...env, PRICES_OPERATOR: 'example.org', PRICES_PLATFORM: 'self-hosted' }, 'GET', '/api/v1/prices')).body).toMatchObject({ operator: 'example.org', platform: 'self-hosted' });
 });
 
 it('metering any one would cost more than the call itself', () => {

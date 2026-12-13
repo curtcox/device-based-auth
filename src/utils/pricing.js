@@ -59,7 +59,11 @@ export const MARGIN_CEILING = 0.5;
  * margin §4.2.2 caps (CI warns above MARGIN_CEILING, scripts/check-price-ceiling.mjs).
  */
 export function margin(op) {
-  const p = price(op);
+  return marginAt(op, price(op));
+}
+
+/** The margin `op` would keep at price `p` µ$. */
+export function marginAt(op, p) {
   const kept = p * COST_POLICY.revenueKept;
   return (kept - Math.ceil(worstCaseCost(op)) - ledgerCost(p)) / kept;
 }

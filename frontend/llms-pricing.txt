@@ -7,6 +7,14 @@ Prices live only in `src/utils/pricing.js`; rates and per-operation resource cou
 and `src/cost-counts.test.js` fails if an operation does more work than `OPERATIONS` counts. The
 public pricing page and `GET /api/public/config` (`price_table`) read the same constants.
 
+**Generated price list.** `node scripts/generate-prices.mjs` writes `pricing/prices.json` from the
+cost model: for each operation its worst-case cost, the band the model allows (the floor, and the
+highest price at or under a 50% margin) and the price charged; a test fails when it is stale, and
+`GET /api/v1/prices` serves it labeled with the operator and platform (`PRICES_OPERATOR`,
+`PRICES_PLATFORM`; PRINCIPLES.md §4.1.6, §4.2.4). The prices themselves are the owner's, set in
+`PRICES` within or above the band (owner decision 2026-12-13): CI fails below the floor and warns
+above the ceiling (`npm run check:price-ceiling`).
+
 **Approval (STATUS decisions).** Approved by the owner: issue/rotate, renew, online decision,
 metered read, token, OpenID Connect sign-in and audience (D6, D11, D15), and the security email
 `notice` price (D9). Joined reads (D20, 2026-11-29) use the lowest integer µ$ floor; service issuance/renewal reuse the existing prices, and sibling reads are charged normally. **Proposed, awaiting approval:** gate requests and confirmations (D13) and
@@ -342,6 +350,7 @@ up or registering.
 | `dpop_nonce` | 0.55 µ$ | 2.1× | `POST /api/v1/dpop-nonce` | the nonce challenge counted in every device operation (withNonceChallenge) | the device's own request limit |
 | `signup_start` | 0.40 µ$ | 2.9× | `POST /api/v1/signup` | margin on the issue that completes the sign-up | PUBLIC_LIMITER and the cost brake; tally pays for its own checkout |
 | `mcp_registration` | 0.40 µ$ | 2.9× | `POST /oauth/register`, `GET /oauth/client` | margin on the token and decision calls an MCP client makes | PUBLIC_LIMITER and the cost brake; stateless (signed client ids) |
+| `prices` | 0.34 µ$ | 3.4× | `GET /api/v1/prices`, `GET /api/public/config` | margin on paid operations (§4.2.4 requires the list to be public) | PUBLIC_LIMITER; computed, nothing stored |
 | `secret_scanning_secret` | 4.21 µ$ | — | `POST /api/v1/github/secret-scanning (per DBA secret)` | the operator, as a security service | GitHub's signature (only GitHub can send) and 1,000 secrets a report |
 
 Every path but secret scanning costs less than metering it would, so they stay free and their

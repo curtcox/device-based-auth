@@ -203,9 +203,10 @@ this repository; rules not yet checked are listed separately. Remove an entry wh
   aggregate ledger rows and monthly summaries. The free operations (§4.1.2) are documented with
   their cost comparison in `docs/business/pricing.md` ("Free operations and what metering them would
   cost"). Plan: the owner chooses to fold their storage into a price or charge rent. Task: `^record-rent`.
-- **§4.1.6, §4.2.3** Prices are hand-set constants, not generated from the cost model. They are
-  served inside `GET /api/public/config`, without operator or platform labels. Plan: generate them
-  and serve a labeled prices endpoint. Task: `^generated-prices`.
+- **§4.2.3, §4.2.3a** (approved by the owner 2026-12-13) Prices are not generated outright: the
+  cost model generates each operation's band (floor to 50% ceiling, `pricing/prices.json`, served
+  labeled at `GET /api/v1/prices`), and the prices charged are the owner's overrides in
+  `src/utils/pricing.js`, checked against it (CI fails below the floor, warns above the ceiling).
 - **§10.1, §10.4** `frontend/privacy.html` is marked "DRAFT — not in effect", with legal-review
   placeholders, while production is live. Plan: the owner and counsel finalize it. Task: `^privacy-final`.
 

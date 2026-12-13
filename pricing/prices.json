@@ -1,0 +1,313 @@
+{
+  "version": 1,
+  "currency": "USD",
+  "unit": "microdollars",
+  "generated_from": [
+    "src/utils/cost-policy.js",
+    "src/utils/pricing.js"
+  ],
+  "rules": {
+    "revenue_kept": 0.92,
+    "minimum_margin_multiple": 1.5,
+    "ledger_share_per_10000": 21,
+    "margin_ceiling": 0.5
+  },
+  "skus": {
+    "address_list": {
+      "price_microdollars": 245,
+      "worst_case_cost_microdollars": 149,
+      "floor_microdollars": 245,
+      "ceiling_microdollars": 326,
+      "margin": 0.335,
+      "status": "proposed (D17)"
+    },
+    "address_list_day": {
+      "price_microdollars": 18,
+      "worst_case_cost_microdollars": 10,
+      "floor_microdollars": 18,
+      "ceiling_microdollars": 23,
+      "margin": 0.336,
+      "status": "proposed (D17)"
+    },
+    "app_budget_check": {
+      "price_microdollars": 33,
+      "worst_case_cost_microdollars": 19,
+      "floor_microdollars": 33,
+      "ceiling_microdollars": 43,
+      "margin": 0.341,
+      "status": "in effect"
+    },
+    "audience": {
+      "price_microdollars": 100,
+      "worst_case_cost_microdollars": 21,
+      "floor_microdollars": 36,
+      "ceiling_microdollars": 47,
+      "margin": 0.761,
+      "status": "in effect"
+    },
+    "broker_fee": {
+      "price_microdollars": 23,
+      "worst_case_cost_microdollars": 13,
+      "floor_microdollars": 23,
+      "ceiling_microdollars": 30,
+      "margin": 0.338,
+      "status": "in effect"
+    },
+    "confirm": {
+      "price_microdollars": 17,
+      "worst_case_cost_microdollars": 9,
+      "floor_microdollars": 17,
+      "ceiling_microdollars": 21,
+      "margin": 0.361,
+      "status": "proposed (D13)"
+    },
+    "decision": {
+      "price_microdollars": 18,
+      "worst_case_cost_microdollars": 10,
+      "floor_microdollars": 18,
+      "ceiling_microdollars": 23,
+      "margin": 0.336,
+      "status": "in effect"
+    },
+    "directory_fact": {
+      "price_microdollars": 28,
+      "worst_case_cost_microdollars": 16,
+      "floor_microdollars": 28,
+      "ceiling_microdollars": 36,
+      "margin": 0.34,
+      "status": "in effect"
+    },
+    "directory_sync": {
+      "price_microdollars": 43,
+      "worst_case_cost_microdollars": 25,
+      "floor_microdollars": 43,
+      "ceiling_microdollars": 56,
+      "margin": 0.343,
+      "status": "in effect"
+    },
+    "event_receipt": {
+      "price_microdollars": 14,
+      "worst_case_cost_microdollars": 7,
+      "floor_microdollars": 14,
+      "ceiling_microdollars": 17,
+      "margin": 0.379,
+      "status": "in effect"
+    },
+    "event_token": {
+      "price_microdollars": 14,
+      "worst_case_cost_microdollars": 7,
+      "floor_microdollars": 14,
+      "ceiling_microdollars": 17,
+      "margin": 0.379,
+      "status": "in effect"
+    },
+    "gate": {
+      "price_microdollars": 25,
+      "worst_case_cost_microdollars": 14,
+      "floor_microdollars": 25,
+      "ceiling_microdollars": 32,
+      "margin": 0.348,
+      "status": "proposed (D13)"
+    },
+    "gate_vendor": {
+      "price_microdollars": 33,
+      "worst_case_cost_microdollars": 19,
+      "floor_microdollars": 33,
+      "ceiling_microdollars": 43,
+      "margin": 0.341,
+      "status": "proposed (D13)"
+    },
+    "gate_webhook": {
+      "price_microdollars": 27,
+      "worst_case_cost_microdollars": 15,
+      "floor_microdollars": 27,
+      "ceiling_microdollars": 34,
+      "margin": 0.356,
+      "status": "proposed (D13)"
+    },
+    "gateway_call": {
+      "price_microdollars": 20,
+      "worst_case_cost_microdollars": 10,
+      "floor_microdollars": 18,
+      "ceiling_microdollars": 23,
+      "margin": 0.402,
+      "status": "in effect"
+    },
+    "group_invite": {
+      "price_microdollars": 33,
+      "worst_case_cost_microdollars": 19,
+      "floor_microdollars": 33,
+      "ceiling_microdollars": 43,
+      "margin": 0.341,
+      "status": "in effect"
+    },
+    "identity_exchange": {
+      "price_microdollars": 20,
+      "worst_case_cost_microdollars": 8,
+      "floor_microdollars": 15,
+      "ceiling_microdollars": 19,
+      "margin": 0.511,
+      "status": "in effect"
+    },
+    "issue": {
+      "price_microdollars": 93,
+      "worst_case_cost_microdollars": 56,
+      "floor_microdollars": 93,
+      "ceiling_microdollars": 123,
+      "margin": 0.334,
+      "status": "in effect"
+    },
+    "joined_read": {
+      "price_microdollars": 17,
+      "worst_case_cost_microdollars": 9,
+      "floor_microdollars": 17,
+      "ceiling_microdollars": 21,
+      "margin": 0.361,
+      "status": "in effect"
+    },
+    "link_token": {
+      "price_microdollars": 20,
+      "worst_case_cost_microdollars": 9,
+      "floor_microdollars": 17,
+      "ceiling_microdollars": 21,
+      "margin": 0.457,
+      "status": "in effect"
+    },
+    "login": {
+      "price_microdollars": 18,
+      "worst_case_cost_microdollars": 10,
+      "floor_microdollars": 18,
+      "ceiling_microdollars": 23,
+      "margin": 0.336,
+      "status": "in effect"
+    },
+    "moderation": {
+      "price_microdollars": 14,
+      "worst_case_cost_microdollars": 7,
+      "floor_microdollars": 14,
+      "ceiling_microdollars": 17,
+      "margin": 0.379,
+      "status": "in effect"
+    },
+    "notice": {
+      "price_microdollars": 200,
+      "worst_case_cost_microdollars": 118,
+      "floor_microdollars": 195,
+      "ceiling_microdollars": 258,
+      "margin": 0.353,
+      "status": "in effect"
+    },
+    "operator_media": {
+      "price_microdollars": 7,
+      "worst_case_cost_microdollars": 3,
+      "floor_microdollars": 7,
+      "ceiling_microdollars": 8,
+      "margin": 0.379,
+      "status": "in effect"
+    },
+    "operator_tokens": {
+      "price_microdollars": 18,
+      "worst_case_cost_microdollars": 10,
+      "floor_microdollars": 18,
+      "ceiling_microdollars": 23,
+      "margin": 0.336,
+      "status": "in effect"
+    },
+    "provenance_sign": {
+      "price_microdollars": 12,
+      "worst_case_cost_microdollars": 6,
+      "floor_microdollars": 12,
+      "ceiling_microdollars": 15,
+      "margin": 0.366,
+      "status": "in effect"
+    },
+    "provider_event": {
+      "price_microdollars": 20,
+      "worst_case_cost_microdollars": 11,
+      "floor_microdollars": 20,
+      "ceiling_microdollars": 26,
+      "margin": 0.348,
+      "status": "in effect"
+    },
+    "provider_proxy": {
+      "price_microdollars": 20,
+      "worst_case_cost_microdollars": 10,
+      "floor_microdollars": 18,
+      "ceiling_microdollars": 23,
+      "margin": 0.402,
+      "status": "in effect"
+    },
+    "provider_proxy_mib": {
+      "price_microdollars": 5,
+      "worst_case_cost_microdollars": 2,
+      "floor_microdollars": 5,
+      "ceiling_microdollars": 6,
+      "margin": 0.348,
+      "status": "in effect"
+    },
+    "provider_token": {
+      "price_microdollars": 20,
+      "worst_case_cost_microdollars": 10,
+      "floor_microdollars": 18,
+      "ceiling_microdollars": 23,
+      "margin": 0.402,
+      "status": "in effect"
+    },
+    "provider_watch": {
+      "price_microdollars": 366,
+      "worst_case_cost_microdollars": 223,
+      "floor_microdollars": 366,
+      "ceiling_microdollars": 489,
+      "margin": 0.335,
+      "status": "in effect"
+    },
+    "provider_watch_event": {
+      "price_microdollars": 23,
+      "worst_case_cost_microdollars": 13,
+      "floor_microdollars": 23,
+      "ceiling_microdollars": 30,
+      "margin": 0.338,
+      "status": "in effect"
+    },
+    "read": {
+      "price_microdollars": 12,
+      "worst_case_cost_microdollars": 6,
+      "floor_microdollars": 12,
+      "ceiling_microdollars": 15,
+      "margin": 0.366,
+      "status": "in effect"
+    },
+    "renew": {
+      "price_microdollars": 27,
+      "worst_case_cost_microdollars": 15,
+      "floor_microdollars": 27,
+      "ceiling_microdollars": 34,
+      "margin": 0.356,
+      "status": "in effect"
+    },
+    "token": {
+      "price_microdollars": 12,
+      "worst_case_cost_microdollars": 6,
+      "floor_microdollars": 12,
+      "ceiling_microdollars": 15,
+      "margin": 0.366,
+      "status": "in effect"
+    },
+    "trust_change": {
+      "price_microdollars": 100,
+      "worst_case_cost_microdollars": 30,
+      "floor_microdollars": 51,
+      "ceiling_microdollars": 67,
+      "margin": 0.663,
+      "status": "in effect"
+    },
+    "workload_exchange": {
+      "price_microdollars": 100,
+      "worst_case_cost_microdollars": 58,
+      "floor_microdollars": 97,
+      "ceiling_microdollars": 128,
+      "margin": 0.359,
+      "status": "in effect"
+    }
+  }
+}
