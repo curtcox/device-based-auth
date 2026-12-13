@@ -1,0 +1,14 @@
+{
+  "id": "dba:example/certificate-authorities",
+  "title": "Your own certificate authorities: what you have and what they cost",
+  "summary": "List the account's certificate authorities (for device client certificates that chain to your own root) with a device that holds dba:certificates:read, then price a CA's first year and its device certificates from the public quotes.",
+  "sites": ["dba"],
+  "uses": ["dba:op/get_api_v1_cas", "dba:op/get_api_v1_quote", "dba:price/ca_create", "dba:price/ca_upload", "dba:price/token", "dba:guide/certificates"],
+  "vendors": [],
+  "requires": ["account:dba", "balance:dba"],
+  "grants": [{ "actions": ["dba:certificates:read"] }],
+  "cost": 50,
+  "creates": [],
+  "languages": ["http", "javascript"],
+  "status": "stable"
+}

@@ -1,0 +1,2 @@
+# why: A paid read; each CA shows its state, its certificate's end and how many device certificates it issued, never its key.
+GET {{sites.dba}}/api/v1/cas

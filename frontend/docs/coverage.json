@@ -4,7 +4,7 @@
  "kit": "1.0.6",
  "operations_with_examples": {
   "total": 302,
-  "covered": 43,
+  "covered": 44,
   "missing": [
    "dba:op/delete_api_v1_account_clerk_link",
    "dba:op/delete_api_v1_account_email",
@@ -50,7 +50,6 @@
    "dba:op/get_api_v1_assertion_issuers",
    "dba:op/get_api_v1_audiences_name_usage",
    "dba:op/get_api_v1_azure_usage",
-   "dba:op/get_api_v1_cas",
    "dba:op/get_api_v1_cas_id",
    "dba:op/get_api_v1_circle_memberships",
    "dba:op/get_api_v1_circle_notices",
@@ -666,9 +665,9 @@
   ]
  },
  "examples": {
-  "total": 27,
+  "total": 28,
   "by_status": {
-   "stable": 27
+   "stable": 28
   }
  }
 }

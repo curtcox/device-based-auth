@@ -674,6 +674,39 @@ export async function run(ctx) {
 }
 ```
 
+### Your own certificate authorities: what you have and what they cost (dba:example/certificate-authorities)
+
+https://devicebasedauth.org/docs/examples/certificate-authorities.html
+
+List the account's certificate authorities (for device client certificates that chain to your own root) with a device that holds dba:certificates:read, then price a CA's first year and its device certificates from the public quotes.
+
+Uses: dba:op/get_api_v1_cas, dba:op/get_api_v1_quote, dba:price/ca_create, dba:price/ca_upload, dba:price/token, dba:guide/certificates. Spends at most 50 µ$.
+
+Step 1: cas (http)
+
+```http
+# why: A paid read; each CA shows its state, its certificate's end and how many device certificates it issued, never its key.
+GET {{sites.dba}}/api/v1/cas
+```
+
+Step 2: price (javascript)
+
+```javascript
+// why: Creating a CA and uploading its signed certificate each prepay a year of its record; device certificates cost the token price, with or without your CA.
+export async function run(ctx) {
+  ctx.log(`This account has ${ctx.state.cas.items.length} certificate authorit${ctx.state.cas.items.length === 1 ? 'y' : 'ies'}`);
+  const quote = async op => (await (await ctx.fetch(`${ctx.sites.dba}/api/v1/quote?op=${op}`)).json()).quote_microdollars;
+  const create = await quote('ca_create'); const upload = await quote('ca_upload'); const certificate = await quote('token');
+  const rows = [];
+  for (const devices of [10, 1000]) {
+    // Each device renews its hourly certificate around the clock for a year.
+    const certificates = devices * 24 * 365;
+    rows.push({ devices, first_year_ca_microdollars: create + upload, certificates_a_year: certificates, certificates_microdollars: certificates * certificate });
+  }
+  ctx.show('table', rows);
+}
+```
+
 ### Connect an AI client: OAuth discovery and registration (dba:example/connect-ai-client)
 
 https://devicebasedauth.org/docs/examples/connect-ai-client.html

@@ -1,0 +1,119 @@
+{
+ "format": "dba-docs-transcript/1",
+ "example": "dba:example/certificate-authorities",
+ "recorded_on": "local stack",
+ "dba": {
+  "thumbprint": "<secret>",
+  "credential": "<signed-jwt>",
+  "payload": {
+   "iss": "https://devicebasedauth.org",
+   "sub": "dev_EXAMPLE0001",
+   "acct": "acct_EXAMPLE0001",
+   "aud": [
+    "devicebasedauth.org"
+   ],
+   "cid": "crd_EXAMPLE0001",
+   "jti": "crd_EXAMPLE0001.1",
+   "iat": 1800000000,
+   "nbf": 1800000000,
+   "exp": 1800000000,
+   "cnf": {
+    "jkt": "<secret>"
+   },
+   "device": {
+    "name": "devicebasedauth.org docs runner",
+    "kind": "server",
+    "key_protection": "webcrypto-nonextractable"
+   },
+   "grants": [
+    {
+     "actions": [
+      "dba:certificates:read"
+     ]
+    }
+   ],
+   "status": {
+    "status_list": {
+     "idx": 0,
+     "uri": "https://devicebasedauth.org/status/v1/lists/0"
+    }
+   },
+   "ver": 1
+  }
+ },
+ "calls": [
+  {
+   "step": "01-cas.http",
+   "method": "GET",
+   "url": "https://devicebasedauth.org/api/v1/cas",
+   "operation": "dba:op/get_api_v1_cas",
+   "status": 200,
+   "quoted": null,
+   "charged": 12,
+   "response": {
+    "status": 200,
+    "body": {
+     "items": [],
+     "cost_microdollars": 12
+    }
+   }
+  },
+  {
+   "step": "02-price.js",
+   "method": "GET",
+   "url": "https://devicebasedauth.org/api/v1/quote?op=ca_create",
+   "operation": "dba:op/get_api_v1_quote",
+   "status": 200,
+   "quoted": null,
+   "charged": 0,
+   "response": {
+    "status": 200,
+    "body": {
+     "op": "ca_create",
+     "quote_microdollars": 35,
+     "cost_microdollars": 0
+    }
+   }
+  },
+  {
+   "step": "02-price.js",
+   "method": "GET",
+   "url": "https://devicebasedauth.org/api/v1/quote?op=ca_upload",
+   "operation": "dba:op/get_api_v1_quote",
+   "status": 200,
+   "quoted": null,
+   "charged": 0,
+   "response": {
+    "status": 200,
+    "body": {
+     "op": "ca_upload",
+     "quote_microdollars": 111,
+     "cost_microdollars": 0
+    }
+   }
+  },
+  {
+   "step": "02-price.js",
+   "method": "GET",
+   "url": "https://devicebasedauth.org/api/v1/quote?op=token",
+   "operation": "dba:op/get_api_v1_quote",
+   "status": 200,
+   "quoted": null,
+   "charged": 0,
+   "response": {
+    "status": 200,
+    "body": {
+     "op": "token",
+     "quote_microdollars": 12,
+     "cost_microdollars": 0
+    }
+   }
+  }
+ ],
+ "output": [
+  "01-cas.http: 200",
+  "This account has 0 certificate authorities",
+  "[table] [{\"devices\":10,\"first_year_ca_microdollars\":146,\"certificates_a_year\":87600,\"certificates_microdollars\":1051200},{\"devices\":1000,\"first_year_ca_microdollars\":146,\"certificates_a_year\":8760000,\"certificates_microdollars\":105120000}]"
+ ],
+ "spent_microdollars": 12
+}

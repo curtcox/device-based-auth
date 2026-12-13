@@ -1,0 +1,55 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Your own certificate authorities: what you have and what they cost — devicebasedauth.org</title>
+<meta name="description" content="List the account&#39;s certificate authorities (for device client certificates that chain to your own root) with a device that holds dba:certificates:read, then price a CA&#39;s first year and its device certificates from the public quotes.">
+<meta name="dba-docs-id" content="dba:example/certificate-authorities">
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="/css/site.css">
+<link rel="stylesheet" href="/docs-kit/kit.css">
+<script type="module" src="/js/docs.js"></script>
+</head>
+<body>
+<a class="skip-link" href="#main">Skip to content</a>
+<header class="site-header"><div class="bar"><a class="brand" href="/"><img src="/logo.svg" alt="" width="43" height="28">devicebasedauth.org</a><nav class="site-nav" aria-label="Site"><a href="/docs/" aria-current="page">Docs</a><a href="/tools/">Tools</a><a href="/pricing.html">Pricing</a><a class="button small" href="/app.html">Dashboard</a></nav></div></header>
+<main id="main" class="docs-kit docs-example" data-path="/docs/examples/certificate-authorities.html">
+<p class="docs-crumbs"><a href="/docs/">Docs</a> › <a href="/docs/api/">API reference</a> · <a href="/docs/concepts/">Concepts</a> · <a href="/docs/examples/">Examples</a></p>
+<h1>Your own certificate authorities: what you have and what they cost</h1>
+<p class="lead">List the account&#39;s certificate authorities (for device client certificates that chain to your own root) with a device that holds dba:certificates:read, then price a CA&#39;s first year and its device certificates from the public quotes.</p>
+<dl class="docs-facts"><dt>Sites</dt><dd>dba</dd><dt>Costs at most</dt><dd>50 µ$ ($0.000050), each billable call priced and confirmed first</dd><dt>You need</dt><dd><ul><li>A dba account</li><li>Credit on dba (at least this example&#39;s cost)</li></ul></dd><dt>Leaves behind</dt><dd>Nothing</dd></dl>
+<div class="docs-runner" data-example="dba:example/certificate-authorities" data-bundle="/docs/examples/certificate-authorities.json">
+<section class="docs-cell" data-cell="0"><h2>1. cas</h2><p class="docs-why">A paid read; each CA shows its state, its certificate&#39;s end and how many device certificates it issued, never its key.</p><pre data-language="http"><code># why: A paid read; each CA shows its state, its certificate&#39;s end and how many device certificates it issued, never its key.
+GET {{sites.dba}}/api/v1/cas
+</code></pre></section>
+<section class="docs-cell" data-cell="1"><h2>2. price</h2><p class="docs-why">Creating a CA and uploading its signed certificate each prepay a year of its record; device certificates cost the token price, with or without your CA.</p><pre data-language="javascript"><code>// why: Creating a CA and uploading its signed certificate each prepay a year of its record; device certificates cost the token price, with or without your CA.
+export async function run(ctx) {
+  ctx.log(`This account has ${ctx.state.cas.items.length} certificate authorit${ctx.state.cas.items.length === 1 ? &#39;y&#39; : &#39;ies&#39;}`);
+  const quote = async op =&gt; (await (await ctx.fetch(`${ctx.sites.dba}/api/v1/quote?op=${op}`)).json()).quote_microdollars;
+  const create = await quote(&#39;ca_create&#39;); const upload = await quote(&#39;ca_upload&#39;); const certificate = await quote(&#39;token&#39;);
+  const rows = [];
+  for (const devices of [10, 1000]) {
+    // Each device renews its hourly certificate around the clock for a year.
+    const certificates = devices * 24 * 365;
+    rows.push({ devices, first_year_ca_microdollars: create + upload, certificates_a_year: certificates, certificates_microdollars: certificates * certificate });
+  }
+  ctx.show(&#39;table&#39;, rows);
+}
+</code></pre></section>
+</div>
+<h2>What you should see</h2><p>From the last CI run on the local stack (ids and secrets replaced by placeholders):</p><ol class="docs-transcript">
+<li><code>GET /api/v1/cas</code> → 200 <a href="/docs/api/credentials.html#get_api_v1_cas" data-ref="dba:op/get_api_v1_cas">reference</a> <span class="muted">(12 µ$)</span></li>
+<li><code>GET /api/v1/quote</code> → 200 <a href="/docs/api/discovery-2.html#get_api_v1_quote" data-ref="dba:op/get_api_v1_quote">reference</a></li>
+<li><code>GET /api/v1/quote</code> → 200 <a href="/docs/api/discovery-2.html#get_api_v1_quote" data-ref="dba:op/get_api_v1_quote">reference</a></li>
+<li><code>GET /api/v1/quote</code> → 200 <a href="/docs/api/discovery-2.html#get_api_v1_quote" data-ref="dba:op/get_api_v1_quote">reference</a></li>
+</ol>
+<pre class="docs-output"><code>01-cas.http: 200
+This account has 0 certificate authorities
+[table] [{&quot;devices&quot;:10,&quot;first_year_ca_microdollars&quot;:146,&quot;certificates_a_year&quot;:87600,&quot;certificates_microdollars&quot;:1051200},{&quot;devices&quot;:1000,&quot;first_year_ca_microdollars&quot;:146,&quot;certificates_a_year&quot;:8760000,&quot;certificates_microdollars&quot;:105120000}]</code></pre>
+<h2>Uses</h2><ul><li><a href="/docs/api/credentials.html#get_api_v1_cas" data-ref="dba:op/get_api_v1_cas">GET /api/v1/cas</a> — List the account&#39;s certificate authorities (mTLS with your own PKI): state, csr, chain summary, not_after, issued count; never keys.</li><li><a href="/docs/api/discovery-2.html#get_api_v1_quote" data-ref="dba:op/get_api_v1_quote">GET /api/v1/quote</a> — Price of an operation (op = issue, renew, decision, read, token, login, audience, gate, gate_webhook, gate_vendor, confirm, notice, address_list, address_list_day, trust_change, link_token, workload_exchange; the last three are D37 family prices).</li><li><a href="/docs/api/prices.html#ca_create" data-ref="dba:price/ca_create">Certificate authority</a> — Create a certificate authority of your own (its key and CSR), with a year of its record.</li><li><a href="/docs/api/prices.html#ca_upload" data-ref="dba:price/ca_upload">CA certificate upload</a> — Upload or renew the signed certificate of your certificate authority, with a year of its record.</li><li><a href="/docs/api/prices.html#token" data-ref="dba:price/token">Access-token exchange</a> — Trade a credential for a 10-minute bearer token for scripts.</li><li><a href="/docs/certificates.html" data-ref="dba:guide/certificates">mTLS with your own PKI</a> — Device client certificates that chain to your own root, for mTLS brokers, load balancers and API Shield.</li></ul>
+<h2>Examples using this</h2><p class="muted">None yet.</p>
+</main>
+<footer class="site-footer"><div class="bar"><span>devicebasedauth.org</span><a href="/docs/">Docs</a><a href="/tools/">Developer tools</a><a href="/pricing.html">Pricing</a><a href="/app.html">Dashboard</a><a href="/openapi.json">OpenAPI</a><a href="/llms.txt">llms.txt</a><a href="/terms.html">Terms</a><a href="/privacy.html">Privacy</a><a href="/sitemap.html">Site map</a><a href="https://github.com/curtcox/device-based-auth">Source</a></div></footer>
+</body>
+</html>
