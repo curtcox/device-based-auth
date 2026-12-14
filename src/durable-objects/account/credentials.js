@@ -1,4 +1,4 @@
-import { checkListsForIssue } from './address-lists.js';
+import { checkListsForIssue, checkAudienceListsForIssue } from './address-lists.js';
 import { assert } from '../../utils/errors.js';
 import { CLOCK_SKEW } from '../../../packages/verify/src/credential.js';
 import { rpc } from '../../utils/rpc.js';
@@ -35,6 +35,7 @@ export class AccountCredentials {
   async op_store_credential({ record, gate_policies = [], extra_gates = [], device, price, charge_id, fingerprint, reinstate = false, source, enrollment_token, free_ledger = false }, now) {
     let announce = 0; let reinstated = false;
     const urgent = hasDbaAction(record.grants);
+    const audienceLists = await checkAudienceListsForIssue(this.env, this.storage, record, now);
     const stored = await this.tx(async tx => {
       announce = 0; reinstated = false;
       const subscribed = (await tx.get('push:subs'))?.length > 0;
@@ -45,7 +46,7 @@ export class AccountCredentials {
         assert(token && token.hash === enrollment_token.hash, 'invalid_enrollment_token', 'Enrollment token is invalid', 401);
       }
       await checkGatesForIssue(tx, [...record.grants, ...(extra_gates.length ? [{ require: { gates: [{ any: extra_gates }] } }] : [])], record.device_id, gate_policies);
-      await checkListsForIssue(tx, record.grants, now);
+      await checkListsForIssue(tx, record.grants, now, audienceLists);
       const { issue: issuedToday = 0, issue_ledger: freeToday = 0 } = (await readBalance(tx, now, { flush: false })).day.counts ?? {}; // before this charge counts
       const paid = await charge(tx, { id: charge_id, kind: 'issue', amount: price, detail: { cid: record.cid }, receipt: { cid: record.cid, ...(fingerprint ? { fingerprint } : {}) }, annotate: state => {
         if (subscribed) announce = nextNotice(state, now, urgent);

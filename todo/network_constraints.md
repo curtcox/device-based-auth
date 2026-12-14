@@ -171,9 +171,16 @@ leaves less than 10 ms of network budget (N9: `frontend/js/tools/builder.js` mea
 - Lists are readable by anyone who has the URI, which every audience shown the credential has.
   The UI says so ("this list of addresses is visible to the sites you use it with"). An account
   that wants its addresses private uses the webhook source instead.
-- `kind: "audience"` lists (not built): an audience may publish lists too (e.g. "hashbin's own
-  relays"), so account owners can name them in grants. Same format, owned by the audience's
-  account.
+- Audience lists (built 2026-12-13, `^net-followups`): the account that owns a registered
+  audience (it proved the domain) may create a list with `audience: "<name>"`, e.g. hashbin's own
+  relays. It is published like any list, with `audience` and `namespace` claims, and indexed in
+  the registry, so `GET /api/v1/audiences/{name}` shows it (`address_lists`). Any account may name
+  it in a grant, but only where every action of that grant is in the audience's namespace and the
+  credential's `aud` includes the audience (`400 audience_list_scope`): the list's owner can
+  widen only what reaches its own site, which it decides anyway. The owner's prices apply as for
+  any list. Deleting it publishes the tombstone, so other accounts' grants naming it deny
+  through that source; `used_by` shows only the owner's own credentials. Sign-in rules still
+  accept only the account's own lists, and lists of other accounts stay refused.
 
 ## 5. Webhook address check
 
@@ -518,7 +525,7 @@ task updated in TASKS.md.
 - `net.server.route` is refused by every client (no response hops yet, §6.4).
 - The SDK bundle is 48 of its 64 KB since its local names are minified (2026-12-13).
 - Address webhooks (N6) are asked online only; offline such grants answer `online_required`.
-- Lists of other accounts and audience lists (§4 `kind: "audience"`) are refused at issuance.
+- Lists of other accounts (other than audience lists, §4) are refused at issuance.
 
 **Left (task `^net-followups`).** N1–N9 are done. Not built, each failing closed today:
 
@@ -527,7 +534,7 @@ task updated in TASKS.md.
    reads its own lists and resolves names before each sign-in; a list a sign-in rule names
    refuses changes, 409 `address_list_in_sign_in_rule`.)
 2. Server routes (§6.4): response hops, so a device can check `net.server.route`.
-3. Audience lists (§4 `kind: "audience"`) and lists of other accounts (§14).
+3. ~~Audience lists~~ (built 2026-12-13, §4); lists of other accounts stay refused (§14).
 4. ~~Python and Go: RTT nonces, DoH and list fetching~~ (built 2026-12-13; relay route checks
    stay JS-only).
 5. ~~Room in the SDK bundle~~ (done 2026-12-13: minified identifiers and syntax, 63.4 → 48 KB;

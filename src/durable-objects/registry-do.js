@@ -90,6 +90,17 @@ export class RegistryDO {
             await tx.put(`aud:${args.name}`, next);
             return next;
           }
+          // Audience address lists (todo/network_constraints.md §4): the audience's owner adds or
+          // removes { id, name } entries, shown on the public audience record (at most 50).
+          case 'audience-address-list': {
+            const current = await tx.get(`aud:${args.name}`);
+            assert(current, 'unknown_audience', 'Unknown audience', 404);
+            assert(current.owner === args.owner, 'not_audience_owner', 'Only the account that owns this audience can publish address lists for it', 403);
+            const lists = (current.address_lists || []).filter(l => l.id !== (args.add?.id ?? args.remove));
+            if (args.add) lists.push({ id: args.add.id, name: args.add.name, uri: args.add.uri });
+            await tx.put(`aud:${args.name}`, { ...current, address_lists: lists.slice(-50) });
+            return { address_lists: lists };
+          }
           // Verified email addresses (by SHA-256 of the lower-cased address) to the one account that
           // may be recovered by email there (done/clerk_free_accounts.md §3.5).
           case 'email-get': return { account: (await tx.get(`email:${args.hash}`)) ?? null };

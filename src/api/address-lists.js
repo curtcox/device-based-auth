@@ -17,13 +17,38 @@ export async function addressLists(route, request, env, auth) {
   const id = route.params.id;
   assert(id === undefined || ADDRESS_LIST_ID.test(id), 'not_found', 'Address list not found', 404);
   if (request.method === 'GET') return id ? rpc(env.ACCOUNTS, auth.account, 'get-address-list', { id }) : rpc(env.ACCOUNTS, auth.account, 'list-address-lists');
-  if (request.method === 'POST') return rpc(env.ACCOUNTS, auth.account, 'create-address-list', { input: cleanAddressListInput(await readJson(request, ADDRESS_LIST_BODY_LIMIT), { create: true }) });
+  if (request.method === 'POST') {
+    const input = cleanAddressListInput(await readJson(request, ADDRESS_LIST_BODY_LIMIT), { create: true });
+    // An audience list (plan §4): only the audience's owner, who proved its domain, may publish one.
+    let audience = null;
+    if (input.audience) {
+      const record = await rpc(env.REGISTRY, 'global', 'get', { name: input.audience });
+      assert(record.owner === auth.account, 'not_audience_owner', 'Only the account that owns this audience can publish address lists for it', 403);
+      audience = { name: record.name, namespace: record.namespace };
+    }
+    const created = await rpc(env.ACCOUNTS, auth.account, 'create-address-list', { input, audience });
+    if (audience) await indexAudienceList(env, auth.account, audience.name, { add: { id: created.id, name: created.name, uri: created.uri } });
+    return created;
+  }
   if (request.method === 'PUT') {
     requireRecentSignIn(auth, 'change an address list');
-    return rpc(env.ACCOUNTS, auth.account, 'replace-address-list', { id, input: cleanAddressListInput(await readJson(request, ADDRESS_LIST_BODY_LIMIT), { create: false }) });
+    const replaced = await rpc(env.ACCOUNTS, auth.account, 'replace-address-list', { id, input: cleanAddressListInput(await readJson(request, ADDRESS_LIST_BODY_LIMIT), { create: false }) });
+    if (replaced.audience) await indexAudienceList(env, auth.account, replaced.audience, { add: { id, name: replaced.name, uri: replaced.uri } });
+    return replaced;
   }
   requireRecentSignIn(auth, 'delete an address list');
-  return rpc(env.ACCOUNTS, auth.account, 'delete-address-list', { id });
+  const deleted = await rpc(env.ACCOUNTS, auth.account, 'delete-address-list', { id });
+  if (deleted.audience) await indexAudienceList(env, auth.account, deleted.audience, { remove: id });
+  return deleted;
+}
+
+/**
+ * Keep the audience's public record (GET /api/v1/audiences/{name}: address_lists) in step. The
+ * list works without it (its published copy carries the audience), so a failure is only logged.
+ */
+async function indexAudienceList(env, owner, name, change) {
+  try { await rpc(env.REGISTRY, 'global', 'audience-address-list', { name, owner, ...change }); }
+  catch (error) { console.error('audience address list index failed', name, error?.message); }
 }
 
 const HEADERS = { 'Content-Type': 'application/jwt', 'Cache-Control': 'public, max-age=60', 'Access-Control-Allow-Origin': '*' };

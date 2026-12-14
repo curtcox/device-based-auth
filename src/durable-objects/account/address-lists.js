@@ -1,11 +1,12 @@
 import { assert } from '../../utils/errors.js';
+import { rpc } from '../../utils/rpc.js';
 import { randomId } from '../../utils/ids.js';
 import { charge } from '../ledger.js';
 import { price } from '../../utils/pricing.js';
 import { RECORD_RETENTION_MS } from './shared.js';
 import { credentialState } from './credentials.js';
 import { signInListIds } from './sign-in.js';
-import { ADDRESS_LIST_LIMITS, PUBLISH_INTERVAL_MS, REPUBLISH_AFTER_MS, ADDRESS_LIST_LIFETIME_S, addressListUri, addressListKey, addressListUnits, extensionDays, publishAddressList } from '../../services/address-lists.js';
+import { ADDRESS_LIST_LIMITS, PUBLISH_INTERVAL_MS, REPUBLISH_AFTER_MS, ADDRESS_LIST_LIFETIME_S, addressListUri, addressListKey, addressListUnits, extensionDays, publishAddressList, readAddressList } from '../../services/address-lists.js';
 
 const metaKey = id => `adl:${id}`;
 const chunkKey = (id, n) => `adlc:${id}:${String(n).padStart(2, '0')}`;
@@ -23,12 +24,36 @@ export function addressListPrice(count, paidUntil, now) {
 }
 
 /**
- * Issuance: every list the grants name must be one of this account's live lists (named lists
- * other accounts publish for this purpose, plan §4 "kind: audience", are not offered yet).
+ * Issuance, before the transaction: the lists the grants name that are not this account's own
+ * must be live audience lists (plan §4: published copy and registry entry), and may be named only
+ * in a grant whose every action is in that audience's namespace, by a credential for that
+ * audience (400 audience_list_scope). Returns the ids it accepted; checkListsForIssue requires
+ * every other list to be the account's own.
  */
-export async function checkListsForIssue(tx, grants, now) {
+export async function checkAudienceListsForIssue(env, storage, record, now) {
+  const accepted = new Set();
+  for (const [i, grant] of record.grants.entries()) {
+    for (const l of grant?.net?.client?.addresses?.lists || []) {
+      if (await storage.get(metaKey(l.id))) continue;
+      const list = await readAddressList(env, l.id, now);
+      // The published copy lags a delete by up to a minute (publishing is debounced); the
+      // audience's registry entry drops the list at once, so it decides whether the list is live.
+      const listed = list?.audience && (await rpc(env.REGISTRY, 'global', 'get', { name: list.audience }).catch(() => null))?.address_lists?.some(x => x.id === l.id);
+      assert(listed, 'unknown_address_list', `grants[${i}]: address list ${l.id} is neither one of this account's lists nor a live audience list`, 400);
+      const actions = Array.isArray(grant.actions) ? grant.actions : [];
+      assert(actions.length > 0 && actions.every(a => typeof a === 'string' && a.startsWith(`${list.namespace}:`)) && (record.aud || []).includes(list.audience), 'audience_list_scope',
+        `grants[${i}]: address list ${l.id} belongs to ${list.audience}, so it may only be named in a grant whose actions are all ${list.namespace}:… on a credential for ${list.audience}`, 400, { audience: list.audience });
+      accepted.add(l.id);
+    }
+  }
+  return accepted;
+}
+
+/** Issuance, in the transaction: every other list must be one of this account's live lists. */
+export async function checkListsForIssue(tx, grants, now, audienceLists = new Set()) {
   for (const [i, grant] of grants.entries()) {
     for (const l of grant?.net?.client?.addresses?.lists || []) {
+      if (audienceLists.has(l.id)) continue;
       const meta = await tx.get(metaKey(l.id));
       assert(meta && !meta.deleted_at && meta.paid_until > now, 'unknown_address_list', `grants[${i}]: address list ${l.id} is not one of this account's lists (GET /api/v1/address-lists lists them)`, 400);
     }
@@ -41,7 +66,7 @@ export async function checkListsForIssue(tx, grants, now) {
  */
 export class AccountAddressLists {
   visibleList(meta) {
-    return { id: meta.id, name: meta.name, uri: addressListUri(this.env, meta.id), count: meta.count, ver: meta.ver, created_at: meta.created_at, updated_at: meta.updated_at, published_at: meta.published_at ?? null, published_until: meta.paid_until };
+    return { id: meta.id, name: meta.name, uri: addressListUri(this.env, meta.id), count: meta.count, ver: meta.ver, created_at: meta.created_at, updated_at: meta.updated_at, published_at: meta.published_at ?? null, published_until: meta.paid_until, audience: meta.audience ?? null };
   }
 
   async loadCidrs(tx, meta) {
@@ -87,18 +112,18 @@ export class AccountAddressLists {
     if (meta.publish_due > now) await this.scheduleWake(tx, meta.publish_due);
   }
 
-  async op_create_address_list({ input }, now) {
+  async op_create_address_list({ input, audience }, now) {
     const meta = await this.tx(async tx => {
       const live = [...(await tx.list({ prefix: 'adl:' })).values()].filter(m => !m.deleted_at).length;
       assert(live < ADDRESS_LIST_LIMITS.perAccount, 'too_many_address_lists', `An account can have up to ${ADDRESS_LIST_LIMITS.perAccount} address lists; delete one first`, 409);
       const id = randomId('adl', 26); // 130 random bits
       const cost = addressListPrice(input.cidrs.length, 0, now);
       await charge(tx, { kind: 'address_list', amount: cost.amount, detail: { list: id, units: cost.units, days: cost.days } }, now);
-      const created = { id, name: input.name, ver: 1, count: input.cidrs.length, created_at: now, updated_at: now, published_at: null, paid_until: now + RECORD_RETENTION_MS, cost_microdollars: cost.amount };
+      const created = { id, name: input.name, ...(audience ? { audience: audience.name, namespace: audience.namespace } : {}), ver: 1, count: input.cidrs.length, created_at: now, updated_at: now, published_at: null, paid_until: now + RECORD_RETENTION_MS, cost_microdollars: cost.amount };
       await this.writeChunks(tx, created, input.cidrs);
       await this.publishAt(tx, created, now);
       await tx.put(metaKey(id), created);
-      await this.audit(tx, now, 'address_list.created', { id, count: created.count });
+      await this.audit(tx, now, 'address_list.created', { id, count: created.count, ...(audience ? { audience: audience.name } : {}) });
       return created;
     });
     await this.publishDueLists(now);
@@ -137,16 +162,17 @@ export class AccountAddressLists {
 
   /** Delete: a signed tombstone replaces the list, so every grant naming it stops matching. */
   async op_delete_address_list({ id }, now) {
-    await this.tx(async tx => {
+    const audience = await this.tx(async tx => {
       const meta = await this.liveList(tx, id);
       for (let n = 0; n < (meta.chunks || 0); n++) await tx.delete(chunkKey(id, n));
       Object.assign(meta, { ver: meta.ver + 1, count: 0, chunks: 0, deleted_at: now, updated_at: now });
       await this.publishAt(tx, meta, now);
       await tx.put(metaKey(id), meta);
       await this.audit(tx, now, 'address_list.deleted', { id });
+      return meta.audience ?? null;
     });
     await this.publishDueLists(now);
-    return { id, deleted: true };
+    return { id, deleted: true, audience };
   }
 
   /**
@@ -174,7 +200,7 @@ export class AccountAddressLists {
       if ((meta.publish_due !== null && meta.publish_due <= now) || resign) {
         try {
           const cidrs = meta.deleted_at ? [] : await this.loadCidrs(this.storage, meta);
-          await publishAddressList(this.env, { id: meta.id, ver: meta.ver, cidrs, deleted: !!meta.deleted_at }, now);
+          await publishAddressList(this.env, { id: meta.id, ver: meta.ver, cidrs, deleted: !!meta.deleted_at, audience: meta.audience, namespace: meta.namespace }, now);
         } catch (error) {
           console.error('address list publish failed', meta.id, error?.message);
           later(now + 60000);

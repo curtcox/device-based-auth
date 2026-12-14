@@ -282,8 +282,8 @@
   ]
  },
  "errors_with_hints": {
-  "total": 397,
-  "covered": 17,
+  "total": 399,
+  "covered": 19,
   "missing": [
    "dba:error/access_tokens_refused",
    "dba:error/account_id_too_long",

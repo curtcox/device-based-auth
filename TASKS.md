@@ -335,6 +335,7 @@ and live in `src/utils/pricing.js`; derivations in [pricing.md](docs/business/pr
   DN1 built 2026-12-13 (dashboard network rule, server side); DN2 built the same day: Gates page section, locked page, networks guide; no CLI option (sign-in gates are browser-session only)
   Dashboard rule done (DN1+DN2); left: sign-in latency (needs a design), server routes, audience lists, SDK room
   SDK room done 2026-12-13: bundle minified (identifiers, syntax) 63.4 → 48 KB; left: sign-in latency (design), server routes, audience lists
+  Audience lists built 2026-12-13 (POST /api/v1/address-lists { audience }, owner only; named only in grants for that audience); left: sign-in latency (design), server routes (design); no dashboard form for audience lists yet (API only)
 
 
 ## Ecosystem principles

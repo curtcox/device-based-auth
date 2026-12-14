@@ -43,7 +43,7 @@ function cleanCidr(cidr, i) {
  */
 export function cleanAddressListInput(body, { create }) {
   assert(body && typeof body === 'object' && !Array.isArray(body), 'invalid_address_list', 'Send { name, cidrs }');
-  for (const key of Object.keys(body)) assert(['name', 'cidrs'].includes(key), 'invalid_address_list', `Unknown field ${key}`);
+  for (const key of Object.keys(body)) assert(['name', 'cidrs', ...(create ? ['audience'] : [])].includes(key), 'invalid_address_list', `Unknown field ${key}`);
   const out = {};
   if (body.name !== undefined || create) {
     assert(typeof body.name === 'string' && body.name.trim().length >= 1 && body.name.length <= ADDRESS_LIST_LIMITS.nameLength && ![...body.name].some(c => c.charCodeAt(0) < 32), 'invalid_address_list', `name must be 1–${ADDRESS_LIST_LIMITS.nameLength} characters`);
@@ -51,6 +51,10 @@ export function cleanAddressListInput(body, { create }) {
   }
   assert(Array.isArray(body.cidrs) && body.cidrs.length <= ADDRESS_LIST_LIMITS.cidrs, 'invalid_address_list', `cidrs must be a list of up to ${ADDRESS_LIST_LIMITS.cidrs.toLocaleString('en-US')} ranges (it may be empty)`);
   out.cidrs = [...new Set(body.cidrs.map(cleanCidr))].sort();
+  if (body.audience !== undefined) {
+    assert(typeof body.audience === 'string' && body.audience.length <= 253 && /^[a-z0-9.-]+$/.test(body.audience), 'invalid_address_list', 'audience must be the name of an audience you own');
+    out.audience = body.audience;
+  }
   return out;
 }
 
@@ -64,10 +68,10 @@ export function extensionDays(paidUntil, newUntil) { return Math.max(0, Math.cei
  * Sign the list as it stands and put it on R2. A deleted list is published as a tombstone that
  * matches nothing, so verifiers holding the old copy drop it at their next fetch.
  */
-export async function publishAddressList(env, { id, ver, cidrs, deleted }, now) {
+export async function publishAddressList(env, { id, ver, cidrs, deleted, audience, namespace }, now) {
   const signer = await activeSigner(env);
   const iat = Math.floor(now / 1000);
-  const payload = { iss: issuerName(env), sub: addressListUri(env, id), id, ver, iat, exp: iat + ADDRESS_LIST_LIFETIME_S, ...(deleted ? { deleted: true, cidrs: [] } : { cidrs }) };
+  const payload = { iss: issuerName(env), sub: addressListUri(env, id), id, ver, iat, exp: iat + ADDRESS_LIST_LIFETIME_S, ...(audience ? { audience, namespace } : {}), ...(deleted ? { deleted: true, cidrs: [] } : { cidrs }) };
   const jwt = await signJws({ typ: ADDRESS_LIST_TYP, kid: signer.kid }, payload, signer.key);
   await env.STATUS_BUCKET.put(addressListKey(id), jwt, { httpMetadata: { contentType: 'application/jwt', cacheControl: 'public, max-age=60' } });
   return jwt;
@@ -76,7 +80,8 @@ export async function publishAddressList(env, { id, ver, cidrs, deleted }, now) 
 /**
  * The published copy of a list as devicebasedauth.org itself reads it (issuance, online
  * decisions): straight from R2, which only this Worker writes, so its signature is not checked.
- * Returns { cidrs, ver } for a live list, or null when it is missing, deleted or expired.
+ * Returns { cidrs, ver, audience?, namespace? } for a live list, or null when it is missing,
+ * deleted or expired.
  */
 export async function readAddressList(env, id, now = Date.now()) {
   if (typeof id !== 'string' || !ADDRESS_LIST_ID.test(id)) return null;
@@ -85,7 +90,7 @@ export async function readAddressList(env, id, now = Date.now()) {
   let payload;
   try { ({ payload } = decodeJws((await object.text()).trim(), 4 * 1024 * 1024)); } catch { return null; }
   if (payload.deleted || !Array.isArray(payload.cidrs) || !(payload.exp * 1000 > now)) return null;
-  return { cidrs: payload.cidrs, ver: payload.ver };
+  return { cidrs: payload.cidrs, ver: payload.ver, ...(payload.audience ? { audience: payload.audience, namespace: payload.namespace } : {}) };
 }
 
 // Per environment (a Worker has one; tests make many): id -> { list, until }. A list is read from
