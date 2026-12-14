@@ -214,7 +214,7 @@ describe('provider links', () => {
     expect((await token(link.id, 'pubsub')).body.code).toBe('operation_not_allowed');
     // DBA's own fees on this link this month (VX10 spend rows): two paid tokens, not the refusal.
     const month = new Date(t).toISOString().slice(0, 7);
-    expect((await call(env, 'GET', `/api/v1/links/${link.id}`, { auth: 'alice' })).body.spend_month).toEqual({ month, microdollars: 2 * price('link_token'), calls: 2, link_token: 2, broker_fee: 0 });
+    expect((await call(env, 'GET', `/api/v1/links/${link.id}`, { auth: 'alice' })).body.spend_month).toEqual({ month, microdollars: 2 * price('link_token'), calls: 2, link_token: 2, broker_fee: 0, link_call: 0 });
     expect((await call(env, 'GET', '/api/v1/links', { auth: 'alice' })).body.items[0].spend_month.calls).toBe(2);
     t += 40 * DAY;
     expect((await call(env, 'GET', '/api/v1/links', { auth: 'alice' })).body.items[0].spend_month).toMatchObject({ month: new Date(t).toISOString().slice(0, 7), microdollars: 0, calls: 0 });

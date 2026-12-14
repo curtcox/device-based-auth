@@ -21,7 +21,11 @@ export const LINK_FORMS = Object.freeze({
   microsoft: { label: 'Microsoft Azure', kinds: ['graph', 'foundry', 'management'], fields: [
     ['tenant_id', 'Directory (tenant) id', true], ['client_id', 'Application (client) id', true], ['subscription_id', 'Subscription id (optional)'], ['foundry_resource', 'Foundry resource name (for models)']] },
   anthropic: { label: 'Anthropic', kinds: ['messages'], fields: [['organization_id', 'Organization id', true], ['workspace_id', 'Workspace id (optional)']] },
-  openai: { label: 'OpenAI', kinds: ['responses'], fields: [['identity_provider_id', 'Identity provider id', true], ['service_account_id', 'Service account id', true]] }
+  openai: { label: 'OpenAI', kinds: ['responses'], fields: [['identity_provider_id', 'Identity provider id', true], ['service_account_id', 'Service account id', true]] },
+  // Secret links (B19 C5): no workload identity, so the form also takes the vendor secret, which
+  // is sent once and sealed; no page ever shows it again.
+  twilio: { label: 'Twilio (SMS and calls)', kinds: ['messaging'], secret: 'Auth token, or API key secret', fields: [['account_sid', 'Account SID (AC…)', true], ['from', 'Your Twilio number (+15551234567)', true], ['api_key_sid', 'API key SID (SK…, optional)']] },
+  elevenlabs: { label: 'ElevenLabs (text to speech)', kinds: ['speech'], secret: 'API key', fields: [['voice_id', 'Default voice id (optional)']] }
 });
 
 const STATUS_BADGE = { live: 'ok', verifying: 'pending', needs_attention: 'warn', at_limit: 'warn', refused: 'denied' };
@@ -95,7 +99,8 @@ function targetFields(provider) {
   return [
     h('fieldset', {}, h('legend', {}, 'What DBA may do with it'),
       spec.kinds.map((kind, i) => h('label', { class: 'check' }, h('input', { type: 'checkbox', name: 'kind', value: kind, checked: i === 0 }), h('code', {}, kind)))),
-    spec.fields.map(([name, label, required]) => h('label', {}, label, h('input', { name, required: Boolean(required), maxlength: 200, autocomplete: 'off' })))
+    spec.fields.map(([name, label, required]) => h('label', {}, label, h('input', { name, required: Boolean(required), maxlength: 200, autocomplete: 'off' }))),
+    spec.secret ? h('label', {}, `${spec.secret} (sealed; never shown again)`, h('input', { name: 'secret', type: 'password', required: true, maxlength: 200, autocomplete: 'off' })) : null
   ];
 }
 
@@ -122,7 +127,7 @@ function createForm() {
       const kinds = [...form.querySelectorAll('input[name="kind"]:checked')].map(i => i.value);
       if (!kinds.length) { replace(result, notice('error', 'Choose at least one thing DBA may do with this link.')); return; }
       try {
-        const link = await api('/api/v1/links', { method: 'POST', body: { provider: provider.value, name: field(form, 'name'), kinds, target, monthly_cap_microdollars: formCap(form) } });
+        const link = await api('/api/v1/links', { method: 'POST', body: { provider: provider.value, name: field(form, 'name'), kinds, target, monthly_cap_microdollars: formCap(form), ...(spec.secret ? { secret: field(form, 'secret') } : {}) } });
         flash('success', `Created ${link.name}. Paste its setup at the vendor, then verify it.`);
         await render();
         $(`#link-${link.id} details`)?.setAttribute('open', '');

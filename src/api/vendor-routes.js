@@ -60,6 +60,7 @@ export const VENDOR_ROUTES = [
   { method: 'DELETE', path: `${V1}/links/:id`, access: 'links:write', handler: 'links' },
   { method: 'POST', path: `${V1}/links/:id/verify`, access: 'links:write', handler: 'links' },
   { method: 'POST', path: `${V1}/links/:id/token`, access: 'links:token', handler: 'links', billable: 'link_token', d37: true },
+  { method: 'POST', path: `${V1}/links/:id/call`, access: 'links:token', handler: 'links', billable: 'link_call' },
   { method: 'GET', path: `${V1}/workload/trust-policies`, access: 'workload:read', handler: 'trust-policies' },
   { method: 'POST', path: `${V1}/workload/trust-policies`, access: 'workload:write', handler: 'trust-policies', billable: 'trust_change', d37: true },
   { method: 'GET', path: `${V1}/workload/trust-policies/:id`, access: 'workload:read', handler: 'trust-policies' },

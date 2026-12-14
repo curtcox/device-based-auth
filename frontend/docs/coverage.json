@@ -3,7 +3,7 @@
  "site": "dba",
  "kit": "1.0.6",
  "operations_with_examples": {
-  "total": 302,
+  "total": 303,
   "covered": 44,
   "missing": [
    "dba:op/delete_api_v1_account_clerk_link",
@@ -207,6 +207,7 @@
    "dba:op/post_api_v1_joined_events",
    "dba:op/post_api_v1_keys",
    "dba:op/post_api_v1_links",
+   "dba:op/post_api_v1_links_id_call",
    "dba:op/post_api_v1_links_id_token",
    "dba:op/post_api_v1_links_id_verify",
    "dba:op/post_api_v1_microsoft_import",
@@ -281,7 +282,7 @@
   ]
  },
  "errors_with_hints": {
-  "total": 395,
+  "total": 397,
   "covered": 17,
   "missing": [
    "dba:error/access_tokens_refused",
@@ -436,6 +437,7 @@
    "dba:error/invalid_identity",
    "dba:error/invalid_import",
    "dba:error/invalid_index",
+   "dba:error/invalid_input",
    "dba:error/invalid_invitation",
    "dba:error/invalid_issuer",
    "dba:error/invalid_key",
@@ -658,6 +660,7 @@
    "dba:error/untrusted_issuer",
    "dba:error/upstream_error",
    "dba:error/use_dpop_nonce",
+   "dba:error/vendor_refused",
    "dba:error/workload_issuer_unconfigured",
    "dba:error/wrong_audience",
    "dba:error/wrong_number",

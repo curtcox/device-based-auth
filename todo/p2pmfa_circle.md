@@ -139,3 +139,7 @@ Target fields: Twilio `{ account_sid: AC…, from: +E.164, api_key_sid?: SK… }
 `{ voice_id? }` (the default voice). Verify calls a harmless read (Twilio's account resource,
 ElevenLabs' `/v1/user`). Both adapters sit behind flags (`twilio_links`, `elevenlabs_links`,
 default off, on in local mode) until a live check.
+
+C5 built 2026-12-13: `src/providers/links/twilio.js`, `elevenlabs.js`, `POST /api/v1/links/:id/call`,
+`link_call` 17 µ$ (proposed, floor), the dashboard form, `src/provider-links-secret.test.js`. Left: a live
+check with real vendor accounts before the flags go on (`^secret-links-live`).

@@ -4,6 +4,8 @@ import { price } from '../utils/pricing.js';
 import { requireRecentSignIn } from '../auth/reverify.js';
 import { linkAdapter, LINK_ADAPTERS } from '../providers/links/index.js';
 import { flagEnabled } from '../providers/registry.js';
+import { vendorFetch } from '../utils/vendor-fetch.js';
+import { VendorError } from '../providers/links/http.js';
 
 const LINK_ID = /^lnk_[0-9A-Z]{16}$/;
 const MAX_CAP = 1_000_000_000;
@@ -40,6 +42,7 @@ export async function links(route, request, env, auth) {
     assert(typeof body.operation === 'string' && /^[a-z_]{1,40}$/.test(body.operation), 'invalid_request', 'operation is required (one the link allows)');
     return rpc(env.ACCOUNTS, auth.account, 'link-token', { id, operation: body.operation, price: price('link_token') });
   }
+  if (id && action === 'call') return linkCall(env, auth, id, await readJson(request, 8192));
   requireRecentSignIn(auth, 'create a provider link');
   return rpc(env.ACCOUNTS, auth.account, 'create-link', { input: cleanLink(env, await readJson(request, 16 * 1024)), price: price('trust_change') });
 }
@@ -55,5 +58,32 @@ function cleanLink(env, body) {
   const offered = Object.entries(adapter.operations).filter(([, o]) => kinds.includes(o.kind)).map(([name]) => name);
   const operations = body.operations ?? offered;
   assert(Array.isArray(operations) && operations.length >= 1 && new Set(operations).size === operations.length && operations.every(o => offered.includes(o)), 'invalid_link', `operations must list some of ${offered.join(', ')}`);
-  return { provider: adapter.provider, name, kinds, operations, target: adapter.cleanTarget(body), monthly_cap_microdollars: monthlyCap(body.monthly_cap_microdollars) };
+  const secret = adapter.secret ? adapter.cleanSecret(body.secret) : undefined;
+  assert(adapter.secret || body.secret === undefined, 'invalid_link', `${adapter.provider} links use workload identity and take no secret`);
+  return { provider: adapter.provider, name, kinds, operations, target: adapter.cleanTarget(body), monthly_cap_microdollars: monthlyCap(body.monthly_cap_microdollars), ...(secret ? { secret } : {}) };
 }
+
+/**
+ * POST /api/v1/links/:id/call (task B19 C5): devicebasedauth.org makes one call with a secret
+ * link (a Twilio SMS or spoken call, ElevenLabs speech), so the owner's vendor secret never leaves
+ * it. The input is checked first, then link_call is charged (and counted in the link's monthly fee
+ * cap) before the vendor is called; a vendor refusal after the charge is not refunded.
+ */
+async function linkCall(env, auth, id, body) {
+  assert(typeof body.operation === 'string' && /^[a-z_]{1,40}$/.test(body.operation), 'invalid_request', 'operation is required (one the link allows)');
+  const link = await rpc(env.ACCOUNTS, auth.account, 'get-link', { id });
+  const adapter = linkAdapter(link.provider);
+  assert(adapter?.call && adapter.operations[body.operation], 'operation_not_allowed', `${link.provider} links have no operation ${body.operation} to call`, 403);
+  const input = adapter.cleanInput(body.operation, body.input && typeof body.input === 'object' ? body.input : {}, link);
+  const paid = await rpc(env.ACCOUNTS, auth.account, 'link-token', { id, operation: body.operation, price: price('link_call'), kind: 'link_call' });
+  let answer;
+  try { answer = await adapter.call({ access_token: paid.access_token }, { ...link, target: paid.target }, body.operation, input, { fetcher: vendorFetch(env) }); }
+  catch (error) {
+    if (!(error instanceof VendorError)) throw error;
+    assert(false, 'vendor_refused', `${link.provider} refused the call (${error.status || 'unreachable'}): ${error.message}`, 502, { provider: link.provider, vendor_status: error.status, cost_microdollars: paid.cost_microdollars, balance_microdollars: paid.balance_microdollars });
+  }
+  const cost = { 'X-Cost-Microdollars': String(paid.cost_microdollars), 'X-Balance-Microdollars': String(paid.balance_microdollars) };
+  if (answer.body) return new Response(answer.body, { headers: { 'Content-Type': answer.contentType, 'Cache-Control': 'no-store', ...cost } });
+  return Response.json({ ...answer.json, provider: link.provider, operation: body.operation, link: id, cost_microdollars: paid.cost_microdollars, balance_microdollars: paid.balance_microdollars }, { headers: cost });
+}
+

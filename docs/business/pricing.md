@@ -154,6 +154,7 @@ emails do not include it.
 | Named address list, each day its published life is extended to 13 months after a create or replace (**proposed, D17**) | Account that owns the list | Re-signing every 20 hours (1.2 a day): an alarm wake-up, 2 rows, ~5 ms to sign up to 600 KB, one R2 write | 10 | 18 | **18** |
 | Certificate authority created (**proposed, B6**) | Account that owns the CA | 2 Worker req, 4 DO req (authentication with the rate limit, the create, the purge's alarm wake-up, the nonce challenge), 13 rows (CA record, charge rows, audit row, purge alarm, and their later deletion), 10 ms (P-256 key, sealing, CSR), 2 KB × 13 months | 20 | 35 | **35** |
 | Certificate authority certificate uploaded or renewed (**proposed, B6**) | Account that owns the CA | 2 Worker req, 5 DO req (authentication, reading the CA, storing the chain, the purge's wake-up, the nonce challenge), 13 rows, 16 ms (up to 5 certificates parsed and signatures checked), 20 KB × 13 months | 67 | 111 | **111** |
+| Provider link call (**proposed, B19 C5**) | Account that owns the link | 2 Worker req, 4 DO req (authentication with the rate limit, reading the link, the charge, the nonce challenge), 7 rows (balance, day aggregate with month archive, link month spend, nonce), 24 ms (unsealing the secret, checking input, one vendor subrequest, up to 2 MB of audio passed through) | 9 | 17 | **17** |
 | Security email (D9) | Account it is sent to, when it is queued | 3 DO req (up to 3 alarm wake-ups, one per attempt), 15 rows (charge: balance, ledger and receipt rows and their later deletion; queue row and alarm; attempts' rewrites or deletion and next alarms; an audit row and its deletion; the digest's last-sent row), 10 ms (SigV4 signing per attempt), 0.5 KB × 13 months, **1 SES email** (100 µ$; retried only when SES answered that it did not take it, so at most one is billed) | 118 | 195 | **200** |
 | Joined balance read (D20) | Caller, including dashboard | 2 Worker requests, 3 DO requests, 5 writes, 17 ms CPU, 6 KB-months of bounded cache; three public deployment opt-in checks and up to three signed sibling requests, each billed separately by its site | 9 | 17 | **17** |
 | Metered API read (API key or non-dashboard device) | Caller | 2 Worker req, 5 DO req (authentication with the rate limit, charge, up to two for the read, the nonce challenge), 3 rows (balance, daily aggregate row, month summary), 5 ms | 6 | 12 | **12** |
@@ -392,6 +393,14 @@ or failed. The brake is on when a day of measured Cloudflare cost × 30 exceeds
 than 36 hours (unless `COST_SAFETY_FAIL_OPEN=true`); `COST_SAFETY_HARD_STOP=true` forces it on.
 Paid operations keep working: they are prepaid with margin.
 
+### Secret provider links (proposed, task B19 C5)
+
+Twilio and ElevenLabs have no workload identity federation, so their links hold the owner's own
+API secret, sealed. devicebasedauth.org makes each call itself (`POST /api/v1/links/{id}/call`: an
+SMS, a call speaking a fixed message, or text to speech) and charges `link_call`, at its floor
+(owner decision 2026-12-13), counted in the link's monthly fee cap. The vendor bills its own usage
+to the owner's vendor account. Creating a link is `trust_change`, as for every link; verifying is free.
+
 ### Customer certificate authorities (proposed, task B6)
 
 An account can have up to 10 certificate authorities of its own (done/customer_ca_mtls.md): DBA makes
@@ -408,6 +417,7 @@ costs nothing (its CPU is bounded by the rate limit). Device certificates under 
    month of measured costs (task S3).
 2. Approve or change the proposed gate and confirmation prices (D13), address list prices (D17),
    the customer CA prices (`ca_create` 35 µ$ and `ca_upload` 111 µ$, both at their floor; B6),
+   the secret link call (`link_call`, 17 µ$ at its floor; B19 C5),
    the account export (`export`, 25 µ$ a page at its floor; ^account-export, 2026-12-13) and the
    webhook address check (`address_check`, 12 µ$ at its floor, paid by the account that owns the
    webhook for each question actually sent; cached answers are free; B10 N6, 2026-12-13).

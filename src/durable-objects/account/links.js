@@ -7,6 +7,7 @@ import { scheduleCompaction } from './shared.js';
 import { linkAdapter } from '../../providers/links/index.js';
 import { VendorError } from '../../providers/links/http.js';
 import { flagEnabled } from '../../providers/registry.js';
+import { sealProviderSecret, unsealProviderSecret } from '../../services/sealing.js';
 import { BROKER_RESPONSE_TTL_MS, chooseLink, FAMILIES } from '../../services/broker.js';
 import { withLinkEventPayment, linkEpoch } from './link-events.js';
 import { mintWorkloadJwt, workloadIssuer, linkSubject, probeSubject, MAX_SUBJECT_BYTES } from '../../services/workload-issuer.js';
@@ -16,6 +17,8 @@ export const PROBE_INTERVAL_MS = 7 * 86400000;
 // A vendor token is handed out only while it has at least this long left.
 const TOKEN_MARGIN_S = 60;
 const linkKey = id => `lnk:${id}`;
+// The AAD of a secret link's sealed secret: bound to the link, so it cannot be moved to another.
+const linkSealScope = link => ({ provider: link.provider, instance: 'link', installationId: link.subject, kind: `lnk:${link.id}` });
 
 /**
  * Provider links (task B17 VX2, todo/vendor_integrations.md §4): the account's links to its own
@@ -35,8 +38,8 @@ const monthOf = now => new Date(now).toISOString().slice(0, 7);
  */
 function monthSpend(row, now) {
   const month = monthOf(now);
-  if (row?.month !== month) return { month, microdollars: 0, calls: 0, link_token: 0, broker_fee: 0 };
-  return { month, microdollars: row.microdollars, calls: row.calls, link_token: row.link_token ?? 0, broker_fee: row.broker_fee ?? 0 };
+  if (row?.month !== month) return { month, microdollars: 0, calls: 0, link_token: 0, broker_fee: 0, link_call: 0 };
+  return { month, microdollars: row.microdollars, calls: row.calls, link_token: row.link_token ?? 0, broker_fee: row.broker_fee ?? 0, link_call: row.link_call ?? 0 };
 }
 
 function requireLinkBudget(link, spend, price) {
@@ -100,6 +103,7 @@ export class AccountLinks {
     const subject = linkSubject((await this.storage.get('profile'))?.account ?? 'unknown', id);
     assert(new TextEncoder().encode(subject).length <= MAX_SUBJECT_BYTES, 'account_id_too_long', 'This account id is too long for a vendor subject (127 bytes)', 400);
     const link = { id, provider: input.provider, name: input.name, kinds: input.kinds, operations: input.operations, target: input.target, monthly_cap_microdollars: input.monthly_cap_microdollars ?? null, subject, audience: adapter.audience({ target: input.target, kinds: input.kinds }, this.env), status: 'verifying', created_at: now };
+    if (adapter.secret) link.sealed_secret = await sealProviderSecret(this.env, linkSealScope(link), { secret: input.secret });
     const paid = await this.tx(async tx => {
       assert((await tx.list({ prefix: 'lnk:' })).size < MAX_LINKS, 'too_many_links', `An account can have at most ${MAX_LINKS} links`, 409);
       const paid = await charge(tx, { id: `link-${id}`, kind: 'trust_change', amount: price, detail: { link: id, provider: link.provider } }, now);
@@ -142,6 +146,9 @@ export class AccountLinks {
   /** Mint a workload JWT for `sub` and exchange it at the vendor. Throws VendorError. */
   async exchangeFor(link, sub, scope, now) {
     const adapter = linkAdapter(link.provider);
+    // A secret link's "token" is the owner's sealed vendor secret (task B19 C5); it never leaves
+    // the Worker: every operation is internal and called by POST /api/v1/links/:id/call.
+    if (adapter.secret) return { access_token: (await unsealProviderSecret(this.env, linkSealScope(link), link.sealed_secret)).secret, expires_in: 3600 };
     const jwt = await mintWorkloadJwt(this.env, { sub, aud: link.audience, alg: adapter.alg, now });
     return adapter.exchange(jwt, link, { fetcher: vendorFetch(this.env), scope, now });
   }
@@ -151,6 +158,7 @@ export class AccountLinks {
    * Returns 'refused' (good), 'accepted' (the rule is too broad) or 'inconclusive'.
    */
   async probe(link, now) {
+    if (linkAdapter(link.provider).secret) return 'refused'; // no subject rule to be too broad
     const scope = linkAdapter(link.provider).operations[link.operations[0]]?.scope;
     try { await this.exchangeFor(link, probeSubject(), scope, now); return 'accepted'; }
     catch (error) {
@@ -279,13 +287,15 @@ export class AccountLinks {
    * exchanged and cached for the token's lifetime. Charges `price` (link_token) on success only.
    */
   async op_link_token({ id, operation, price, kind = 'link_token', credential_cap }, now) {
+    // kind link_call: the Worker makes the call itself (api/links.js), so internal operations are
+    // allowed and the secret stays inside devicebasedauth.org.
     const link = await this.storage.get(linkKey(id));
     assert(link, 'not_found', 'Link not found', 404);
     const adapter = linkAdapter(link.provider);
     assert(!adapter.flag || flagEnabled(this.env, adapter.flag), 'provider_disabled', `${link.provider} links are not enabled yet (flag ${adapter.flag})`, 503);
     assert(link.status === 'live', 'link_not_live', `This link is ${link.status}; verify it first (POST /api/v1/links/${id}/verify)`, 409, { status: link.status });
     assert(link.operations.includes(operation), 'operation_not_allowed', `This link allows only: ${link.operations.join(', ')}`, 403);
-    assert(!adapter.operations[operation].internal, 'operation_not_handed_out', `devicebasedauth.org uses ${operation} tokens itself and never hands them out`, 403);
+    assert(kind === 'link_call' ? Boolean(adapter.call) : !adapter.operations[operation].internal, 'operation_not_handed_out', `devicebasedauth.org uses ${operation} tokens itself and never hands them out`, 403);
     requireLinkBudget(link, monthSpend(await this.storage.get(`lspend:${id}`), now), price);
     await this.requireFunds(price, { price_microdollars: price });
     const scope = adapter.operations[operation].scope;
@@ -324,6 +334,7 @@ export class AccountLinks {
     });
     return { access_token: cached.access_token, token_type: 'Bearer', expires_in: Math.floor((cached.until - now) / 1000), provider: link.provider, operation, link: id, cost_microdollars: paid.charged, balance_microdollars: paid.balance_microdollars,
       ...(kind === 'broker_fee' ? { token_epoch: linkEpoch(link), vendor_limited_until: link.vendor_limited_until ?? null } : {}),
+      ...(kind === 'link_call' ? { target: link.target } : {}),
       ...(paid.event_cost_microdollars ? { event_cost_microdollars: paid.event_cost_microdollars } : {}) };
   }
 

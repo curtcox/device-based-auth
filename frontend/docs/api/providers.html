@@ -18,7 +18,7 @@
 <h1>Provider links and brokers (1 of 2)</h1>
 <p class="lead">Vendor links, the model brokers, the gateway, agent keys and provenance.</p>
 <p>Parts: <strong>1</strong> <a href="providers-2.html">2</a></p>
-<nav class="docs-toc" aria-label="Operations"><ul><li><a href="#get_api_v1_providers"><code>GET /api/v1/providers</code></a></li><li><a href="#get_api_v1_links"><code>GET /api/v1/links</code></a></li><li><a href="#post_api_v1_links"><code>POST /api/v1/links</code></a></li><li><a href="#get_api_v1_links_id"><code>GET /api/v1/links/{id}</code></a></li><li><a href="#patch_api_v1_links_id"><code>PATCH /api/v1/links/{id}</code></a></li><li><a href="#delete_api_v1_links_id"><code>DELETE /api/v1/links/{id}</code></a></li><li><a href="#post_api_v1_links_id_verify"><code>POST /api/v1/links/{id}/verify</code></a></li><li><a href="#post_api_v1_links_id_token"><code>POST /api/v1/links/{id}/token</code></a></li><li><a href="#get_api_v1_gateway_policy"><code>GET /api/v1/gateway/policy</code></a></li><li><a href="#get_api_v1_agent_keys"><code>GET /api/v1/agent-keys</code></a></li><li><a href="#post_api_v1_agent_keys"><code>POST /api/v1/agent-keys</code></a></li><li><a href="#post_api_v1_agent_keys_cid_renew"><code>POST /api/v1/agent-keys/{cid}/renew</code></a></li><li><a href="#post_api_v1_agent_keys_exchange"><code>POST /api/v1/agent-keys/exchange</code></a></li><li><a href="#post_api_v1_claude_messages"><code>POST /api/v1/claude/messages</code></a></li><li><a href="#get_api_v1_claude_linked_billing"><code>GET /api/v1/claude/linked-billing</code></a></li><li><a href="#delete_api_v1_claude_linked_billing"><code>DELETE /api/v1/claude/linked-billing</code></a></li><li><a href="#post_api_v1_claude_linked_billing_start"><code>POST /api/v1/claude/linked-billing/start</code></a></li><li><a href="#post_api_v1_claude_linked_billing_finish"><code>POST /api/v1/claude/linked-billing/finish</code></a></li><li><a href="#post_api_v1_claude_linked_billing_check"><code>POST /api/v1/claude/linked-billing/check</code></a></li><li><a href="#post_api_v1_openai_responses"><code>POST /api/v1/openai/responses</code></a></li><li><a href="#post_api_v1_openai_realtime_client_secrets"><code>POST /api/v1/openai/realtime/client_secrets</code></a></li><li><a href="#post_api_v1_openai_audio_transcriptions"><code>POST /api/v1/openai/audio/transcriptions</code></a></li><li><a href="#post_api_v1_openai_moderations"><code>POST /api/v1/openai/moderations</code></a></li><li><a href="#get_api_v1_openai_webhooks"><code>GET /api/v1/openai/webhooks</code></a></li><li><a href="#post_api_v1_openai_webhooks"><code>POST /api/v1/openai/webhooks</code></a></li><li><a href="#delete_api_v1_openai_webhooks_id"><code>DELETE /api/v1/openai/webhooks/{id}</code></a></li></ul></nav>
+<nav class="docs-toc" aria-label="Operations"><ul><li><a href="#get_api_v1_providers"><code>GET /api/v1/providers</code></a></li><li><a href="#get_api_v1_links"><code>GET /api/v1/links</code></a></li><li><a href="#post_api_v1_links"><code>POST /api/v1/links</code></a></li><li><a href="#get_api_v1_links_id"><code>GET /api/v1/links/{id}</code></a></li><li><a href="#patch_api_v1_links_id"><code>PATCH /api/v1/links/{id}</code></a></li><li><a href="#delete_api_v1_links_id"><code>DELETE /api/v1/links/{id}</code></a></li><li><a href="#post_api_v1_links_id_verify"><code>POST /api/v1/links/{id}/verify</code></a></li><li><a href="#post_api_v1_links_id_token"><code>POST /api/v1/links/{id}/token</code></a></li><li><a href="#post_api_v1_links_id_call"><code>POST /api/v1/links/{id}/call</code></a></li><li><a href="#get_api_v1_gateway_policy"><code>GET /api/v1/gateway/policy</code></a></li><li><a href="#get_api_v1_agent_keys"><code>GET /api/v1/agent-keys</code></a></li><li><a href="#post_api_v1_agent_keys"><code>POST /api/v1/agent-keys</code></a></li><li><a href="#post_api_v1_agent_keys_cid_renew"><code>POST /api/v1/agent-keys/{cid}/renew</code></a></li><li><a href="#post_api_v1_agent_keys_exchange"><code>POST /api/v1/agent-keys/exchange</code></a></li><li><a href="#post_api_v1_claude_messages"><code>POST /api/v1/claude/messages</code></a></li><li><a href="#get_api_v1_claude_linked_billing"><code>GET /api/v1/claude/linked-billing</code></a></li><li><a href="#delete_api_v1_claude_linked_billing"><code>DELETE /api/v1/claude/linked-billing</code></a></li><li><a href="#post_api_v1_claude_linked_billing_start"><code>POST /api/v1/claude/linked-billing/start</code></a></li><li><a href="#post_api_v1_claude_linked_billing_finish"><code>POST /api/v1/claude/linked-billing/finish</code></a></li><li><a href="#post_api_v1_claude_linked_billing_check"><code>POST /api/v1/claude/linked-billing/check</code></a></li><li><a href="#post_api_v1_openai_responses"><code>POST /api/v1/openai/responses</code></a></li><li><a href="#post_api_v1_openai_realtime_client_secrets"><code>POST /api/v1/openai/realtime/client_secrets</code></a></li><li><a href="#post_api_v1_openai_audio_transcriptions"><code>POST /api/v1/openai/audio/transcriptions</code></a></li><li><a href="#post_api_v1_openai_moderations"><code>POST /api/v1/openai/moderations</code></a></li><li><a href="#get_api_v1_openai_webhooks"><code>GET /api/v1/openai/webhooks</code></a></li></ul></nav>
 <section class="docs-op" id="get_api_v1_providers" data-op="dba:op/get_api_v1_providers">
 <h2><span class="docs-method docs-method-get">GET</span> <code>/api/v1/providers</code></h2>
 <p>The provider registry (VX1): the vendors DBA integrates with, their first-party audiences and actions, model families, link and trust kinds, and the feature flags that hold back betas and unsettled prices.</p>
@@ -42,7 +42,7 @@
 </section>
 <section class="docs-op" id="post_api_v1_links" data-op="dba:op/post_api_v1_links">
 <h2><span class="docs-method docs-method-post">POST</span> <code>/api/v1/links</code></h2>
-<p>Create a provider link: { provider: google|microsoft|anthropic|openai, name, kinds?, operations?, target, monthly_cap_microdollars? }. Your vendor trusts DBA&#39;s workload issuer for one exact subject; no stored vendor key. Returns setup snippets, then POST /links/{id}/verify. Needs recent sign-in; trust_change price. The optional cap is 1–1,000,000,000 microdollars of DBA token and broker fees each UTC month; absent/null: unlimited. Vendor usage is separate. Anthropic/OpenAI require their feature flags. D37-priced (503 prices_pending if d37_prices is off).</p>
+<p>Create a provider link: { provider: google|microsoft|anthropic|openai|twilio|elevenlabs, name, kinds?, operations?, target, monthly_cap_microdollars? }. Your vendor trusts DBA&#39;s workload issuer for one exact subject; no stored vendor key. Returns setup snippets, then POST /links/{id}/verify. Needs recent sign-in; trust_change price. The optional cap is 1–1,000,000,000 microdollars of DBA token and broker fees each UTC month; absent/null: unlimited. Vendor usage is separate. Anthropic/OpenAI require their feature flags. D37-priced (503 prices_pending if d37_prices is off).</p>
 <p>Requires scope <code>links:write</code> (API key), a signed-in session, or a device credential with <code>dba:links:write</code>.</p>
 <dl class="docs-facts"><dt>Access</dt><dd>Scope links:write (API key), a session, or a device credential with dba:links:write.</dd><dt>Price</dt><dd><a href="/docs/api/prices.html#trust_change">100 µ$</a> (<code>trust_change</code>); <code>?dry_run=1</code> quotes it free</dd><dt>ID</dt><dd><code>post_api_v1_links</code></dd></dl>
 <h3>Parameters</h3><table><thead><tr><th>Name</th><th>In</th><th>Required</th><th>Description</th></tr></thead><tbody>
@@ -310,6 +310,67 @@
 <p class="muted">None yet.</p>
 <p><a class="button secondary small" href="/tools/explorer.html#POST/api/v1/links/{id}/token">Try it</a></p>
 </section>
+<section class="docs-op" id="post_api_v1_links_id_call" data-op="dba:op/post_api_v1_links_id_call">
+<h2><span class="docs-method docs-method-post">POST</span> <code>/api/v1/links/{id}/call</code></h2>
+<p>Make one call with a Twilio or ElevenLabs link (B19 C5), which holds your sealed API secret: { operation: sms, input: { to, body } } or { operation: call, input: { to, say } } → { sid, status }; { operation: tts, input: { text, voice_id? } } → audio/mpeg. Input is checked first; then link_call is charged and counted in the link&#39;s monthly cap. 502 vendor_refused keeps the charge. The vendor bills its usage to you.</p>
+<p>Requires scope <code>links:token</code> (API key), a signed-in session, or a device credential with <code>dba:links:token</code>.</p>
+<dl class="docs-facts"><dt>Access</dt><dd>Scope links:token (API key), a session, or a device credential with dba:links:token.</dd><dt>Price</dt><dd><a href="/docs/api/prices.html#link_call">17 µ$</a> (<code>link_call</code>); <code>?dry_run=1</code> quotes it free</dd><dt>ID</dt><dd><code>post_api_v1_links_id_call</code></dd></dl>
+<h3>Parameters</h3><table><thead><tr><th>Name</th><th>In</th><th>Required</th><th>Description</th></tr></thead><tbody>
+<tr><td><code>id</code></td><td>path</td><td>yes</td><td>string</td></tr>
+<tr><td><code>dry_run</code></td><td>query</td><td>no</td><td>1: only quote the price (the operation&#39;s x-billable op) and, for callers with account:read, the balance and whether it suffices. Nothing else happens.</td></tr>
+</tbody></table>
+<h3>Request body</h3><pre data-language="json"><code>{
+ &quot;type&quot;: &quot;object&quot;,
+ &quot;properties&quot;: {
+  &quot;provider&quot;: {
+   &quot;enum&quot;: [
+    &quot;google&quot;,
+    &quot;microsoft&quot;,
+    &quot;anthropic&quot;,
+    &quot;openai&quot;
+   ]
+  },
+  &quot;name&quot;: {
+   &quot;type&quot;: &quot;string&quot;,
+   &quot;maxLength&quot;: 100
+  },
+  &quot;monthly_cap_microdollars&quot;: {
+   &quot;type&quot;: [
+    &quot;integer&quot;,
+    &quot;null&quot;
+   ],
+   &quot;minimum&quot;: 1,
+   &quot;maximum&quot;: 1000000000,
+   &quot;description&quot;: &quot;Monthly DBA token and broker fee cap (UTC); null or absent: unlimited. Vendor usage is separate. PATCH changes only this field, without resetting spend.&quot;
+  },
+  &quot;kinds&quot;: {
+   &quot;type&quot;: &quot;array&quot;,
+   &quot;items&quot;: {
+    &quot;type&quot;: &quot;string&quot;
+   }
+  },
+  &quot;operations&quot;: {
+   &quot;type&quot;: &quot;array&quot;,
+   &quot;items&quot;: {
+    &quot;type&quot;: &quot;string&quot;
+   }
+  },
+  &quot;target&quot;: {
+   &quot;type&quot;: &quot;object&quot;,
+   &quot;description&quot;: &quot;google: { project_number, pool_id, provider_id, service_account?, project_id?, region? }; microsoft: { tenant_id, client_id, subscription_id? }; anthropic: { organization_id, workspace_id? }; openai: { identity_provider_id, service_account_id }.&quot;
+  },
+  &quot;operation&quot;: {
+   &quot;type&quot;: &quot;string&quot;,
+   &quot;description&quot;: &quot;POST …/token: the operation to get a token for.&quot;
+  }
+ }
+}</code></pre>
+<h3>Errors</h3>
+<p>HTTP 401, 402, default, each with a JSON body <code>{ error, code }</code>.</p>
+<h3>Examples using this</h3>
+<p class="muted">None yet.</p>
+<p><a class="button secondary small" href="/tools/explorer.html#POST/api/v1/links/{id}/call">Try it</a></p>
+</section>
 <section class="docs-op" id="get_api_v1_gateway_policy" data-op="dba:op/get_api_v1_gateway_policy">
 <h2><span class="docs-method docs-method-get">GET</span> <code>/api/v1/gateway/policy</code></h2>
 <p>Recommended permission policy for the gateway&#39;s tools, from their annotations: host=managed-agents (always_allow/auto/always_ask per tool), responses (require_approval), codex (enabled_tools), foundry (allowed_tools + require_approval) or adk (tool_filter + write/destructive lists). Free.</p>
@@ -503,33 +564,6 @@
 <h3>Examples using this</h3>
 <p class="muted">None yet.</p>
 <p><a class="button secondary small" href="/tools/explorer.html#GET/api/v1/openai/webhooks">Try it</a></p>
-</section>
-<section class="docs-op" id="post_api_v1_openai_webhooks" data-op="dba:op/post_api_v1_openai_webhooks">
-<h2><span class="docs-method docs-method-post">POST</span> <code>/api/v1/openai/webhooks</code></h2>
-<p>Register an OpenAI project webhook endpoint (POST /v1/webhook_endpoints) through a live OpenAI link allowing webhooks (VX4(b), OA9 §12.1, flag openai_wif): { link?, name, url, events[], subetha?: { secret_url, authorization } }. When subetha is given, the returned Standard Webhooks secret is handed straight to SubEtha write-only (rolled back on failure) and never echoed in the response; otherwise it is returned once with Cache-Control: no-store. Needs recent sign-in; charges trust_change (D37). Agent browsers are refused.</p>
-<dl class="docs-facts"><dt>Access</dt><dd>Dashboard session or the dashboard device only; API keys are refused.</dd><dt>Price</dt><dd><a href="/docs/api/prices.html#trust_change">100 µ$</a> (<code>trust_change</code>); <code>?dry_run=1</code> quotes it free</dd><dt>ID</dt><dd><code>post_api_v1_openai_webhooks</code></dd></dl>
-<h3>Parameters</h3><table><thead><tr><th>Name</th><th>In</th><th>Required</th><th>Description</th></tr></thead><tbody>
-<tr><td><code>dry_run</code></td><td>query</td><td>no</td><td>1: only quote the price (the operation&#39;s x-billable op) and, for callers with account:read, the balance and whether it suffices. Nothing else happens.</td></tr>
-</tbody></table>
-<h3>Errors</h3>
-<p>HTTP 401, 402, default, each with a JSON body <code>{ error, code }</code>.</p>
-<h3>Examples using this</h3>
-<p class="muted">None yet.</p>
-<p><a class="button secondary small" href="/tools/explorer.html#POST/api/v1/openai/webhooks">Try it</a></p>
-</section>
-<section class="docs-op" id="delete_api_v1_openai_webhooks_id" data-op="dba:op/delete_api_v1_openai_webhooks_id">
-<h2><span class="docs-method docs-method-delete">DELETE</span> <code>/api/v1/openai/webhooks/{id}</code></h2>
-<p>Delete an OpenAI project webhook endpoint through a live OpenAI link (VX4(b), OA9 §12.1, flag openai_wif). Needs recent sign-in; charges broker_fee (D37). Agent browsers are refused.</p>
-<dl class="docs-facts"><dt>Access</dt><dd>Dashboard session or the dashboard device only; API keys are refused.</dd><dt>Price</dt><dd><a href="/docs/api/prices.html#broker_fee">23 µ$</a> (<code>broker_fee</code>); <code>?dry_run=1</code> quotes it free</dd><dt>ID</dt><dd><code>delete_api_v1_openai_webhooks_id</code></dd></dl>
-<h3>Parameters</h3><table><thead><tr><th>Name</th><th>In</th><th>Required</th><th>Description</th></tr></thead><tbody>
-<tr><td><code>id</code></td><td>path</td><td>yes</td><td>string</td></tr>
-<tr><td><code>dry_run</code></td><td>query</td><td>no</td><td>1: only quote the price (the operation&#39;s x-billable op) and, for callers with account:read, the balance and whether it suffices. Nothing else happens.</td></tr>
-</tbody></table>
-<h3>Errors</h3>
-<p>HTTP 401, 402, default, each with a JSON body <code>{ error, code }</code>.</p>
-<h3>Examples using this</h3>
-<p class="muted">None yet.</p>
-<p><a class="button secondary small" href="/tools/explorer.html#DELETE/api/v1/openai/webhooks/{id}">Try it</a></p>
 </section>
 </main>
 <footer class="site-footer"><div class="bar"><span>devicebasedauth.org</span><a href="/docs/">Docs</a><a href="/tools/">Developer tools</a><a href="/pricing.html">Pricing</a><a href="/app.html">Dashboard</a><a href="/openapi.json">OpenAPI</a><a href="/llms.txt">llms.txt</a><a href="/terms.html">Terms</a><a href="/privacy.html">Privacy</a><a href="/sitemap.html">Site map</a><a href="https://github.com/curtcox/device-based-auth">Source</a></div></footer>

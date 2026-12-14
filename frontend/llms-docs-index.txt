@@ -120,7 +120,7 @@
 - dba:op/delete_api_v1_openai_responses_id: DELETE /api/v1/openai/responses/{id} https://devicebasedauth.org/docs/api/providers-2.html#delete_api_v1_openai_responses_id
 - dba:op/delete_api_v1_openai_vector_stores_id: DELETE /api/v1/openai/vector_stores/{id} https://devicebasedauth.org/docs/api/providers-2.html#delete_api_v1_openai_vector_stores_id
 - dba:op/delete_api_v1_openai_vector_stores_id_files_file_id: DELETE /api/v1/openai/vector_stores/{id}/files/{file_id} https://devicebasedauth.org/docs/api/providers-2.html#delete_api_v1_openai_vector_stores_id_files_file_id
-- dba:op/delete_api_v1_openai_webhooks_id: DELETE /api/v1/openai/webhooks/{id} https://devicebasedauth.org/docs/api/providers.html#delete_api_v1_openai_webhooks_id
+- dba:op/delete_api_v1_openai_webhooks_id: DELETE /api/v1/openai/webhooks/{id} https://devicebasedauth.org/docs/api/providers-2.html#delete_api_v1_openai_webhooks_id
 - dba:op/delete_api_v1_push_subscriptions_id: DELETE /api/v1/push-subscriptions/{id} https://devicebasedauth.org/docs/api/account.html#delete_api_v1_push_subscriptions_id
 - dba:op/delete_api_v1_workload_trust_policies_id: DELETE /api/v1/workload/trust-policies/{id} https://devicebasedauth.org/docs/api/workload.html#delete_api_v1_workload_trust_policies_id
 - dba:op/get_api_public_config: GET /api/public/config https://devicebasedauth.org/docs/api/discovery-2.html#get_api_public_config
@@ -326,6 +326,7 @@
 - dba:op/post_api_v1_joined_events: POST /api/v1/joined/events https://devicebasedauth.org/docs/api/joined.html#post_api_v1_joined_events
 - dba:op/post_api_v1_keys: POST /api/v1/keys https://devicebasedauth.org/docs/api/account.html#post_api_v1_keys
 - dba:op/post_api_v1_links: POST /api/v1/links https://devicebasedauth.org/docs/api/providers.html#post_api_v1_links
+- dba:op/post_api_v1_links_id_call: POST /api/v1/links/{id}/call https://devicebasedauth.org/docs/api/providers.html#post_api_v1_links_id_call
 - dba:op/post_api_v1_links_id_token: POST /api/v1/links/{id}/token https://devicebasedauth.org/docs/api/providers.html#post_api_v1_links_id_token
 - dba:op/post_api_v1_links_id_verify: POST /api/v1/links/{id}/verify https://devicebasedauth.org/docs/api/providers.html#post_api_v1_links_id_verify
 - dba:op/post_api_v1_microsoft_import: POST /api/v1/microsoft/import https://devicebasedauth.org/docs/api/microsoft.html#post_api_v1_microsoft_import
@@ -345,7 +346,7 @@
 - dba:op/post_api_v1_openai_responses_id_cancel: POST /api/v1/openai/responses/{id}/cancel https://devicebasedauth.org/docs/api/providers-2.html#post_api_v1_openai_responses_id_cancel
 - dba:op/post_api_v1_openai_vector_stores: POST /api/v1/openai/vector_stores https://devicebasedauth.org/docs/api/providers-2.html#post_api_v1_openai_vector_stores
 - dba:op/post_api_v1_openai_vector_stores_id_files: POST /api/v1/openai/vector_stores/{id}/files https://devicebasedauth.org/docs/api/providers-2.html#post_api_v1_openai_vector_stores_id_files
-- dba:op/post_api_v1_openai_webhooks: POST /api/v1/openai/webhooks https://devicebasedauth.org/docs/api/providers.html#post_api_v1_openai_webhooks
+- dba:op/post_api_v1_openai_webhooks: POST /api/v1/openai/webhooks https://devicebasedauth.org/docs/api/providers-2.html#post_api_v1_openai_webhooks
 - dba:op/post_api_v1_payments_checkout: POST /api/v1/payments/checkout https://devicebasedauth.org/docs/api/account.html#post_api_v1_payments_checkout
 - dba:op/post_api_v1_provenance: POST /api/v1/provenance https://devicebasedauth.org/docs/api/providers-2.html#post_api_v1_provenance
 - dba:op/post_api_v1_push_subscriptions: POST /api/v1/push-subscriptions https://devicebasedauth.org/docs/api/account.html#post_api_v1_push_subscriptions
@@ -554,6 +555,7 @@
 - dba:error/invalid_identity: invalid_identity https://devicebasedauth.org/docs/api/errors-2.html#invalid_identity
 - dba:error/invalid_import: invalid_import https://devicebasedauth.org/docs/api/errors-2.html#invalid_import
 - dba:error/invalid_index: invalid_index https://devicebasedauth.org/docs/api/errors-2.html#invalid_index
+- dba:error/invalid_input: invalid_input https://devicebasedauth.org/docs/api/errors-2.html#invalid_input
 - dba:error/invalid_invitation: invalid_invitation https://devicebasedauth.org/docs/api/errors-2.html#invalid_invitation
 - dba:error/invalid_issuer: invalid_issuer https://devicebasedauth.org/docs/api/errors-2.html#invalid_issuer
 - dba:error/invalid_json: invalid_json https://devicebasedauth.org/docs/api/errors-2.html#invalid_json
@@ -612,8 +614,8 @@
 - dba:error/invalid_state: invalid_state https://devicebasedauth.org/docs/api/errors-2.html#invalid_state
 - dba:error/invalid_subscription: invalid_subscription https://devicebasedauth.org/docs/api/errors-2.html#invalid_subscription
 - dba:error/invalid_summary: invalid_summary https://devicebasedauth.org/docs/api/errors-2.html#invalid_summary
-- dba:error/invalid_target: invalid_target https://devicebasedauth.org/docs/api/errors-2.html#invalid_target
-- dba:error/invalid_task: invalid_task https://devicebasedauth.org/docs/api/errors-2.html#invalid_task
+- dba:error/invalid_target: invalid_target https://devicebasedauth.org/docs/api/errors-3.html#invalid_target
+- dba:error/invalid_task: invalid_task https://devicebasedauth.org/docs/api/errors-3.html#invalid_task
 - dba:error/invalid_thresholds: invalid_thresholds https://devicebasedauth.org/docs/api/errors-3.html#invalid_thresholds
 - dba:error/invalid_token: invalid_token https://devicebasedauth.org/docs/api/errors-3.html#invalid_token
 - dba:error/invalid_tool: invalid_tool https://devicebasedauth.org/docs/api/errors-3.html#invalid_tool
@@ -723,8 +725,8 @@
 - dba:error/self_gate: self_gate https://devicebasedauth.org/docs/api/errors-3.html#self_gate
 - dba:error/service_not_enabled: service_not_enabled https://devicebasedauth.org/docs/api/errors-3.html#service_not_enabled
 - dba:error/service_unavailable: service_unavailable https://devicebasedauth.org/docs/api/errors-3.html#service_unavailable
-- dba:error/session_required: session_required https://devicebasedauth.org/docs/api/errors-3.html#session_required
-- dba:error/setup_expired: setup_expired https://devicebasedauth.org/docs/api/errors-3.html#setup_expired
+- dba:error/session_required: session_required https://devicebasedauth.org/docs/api/errors-4.html#session_required
+- dba:error/setup_expired: setup_expired https://devicebasedauth.org/docs/api/errors-4.html#setup_expired
 - dba:error/shard_full: shard_full https://devicebasedauth.org/docs/api/errors-4.html#shard_full
 - dba:error/sign_in_gate_required: sign_in_gate_required https://devicebasedauth.org/docs/api/errors-4.html#sign_in_gate_required
 - dba:error/sigstore_not_configured: sigstore_not_configured https://devicebasedauth.org/docs/api/errors-4.html#sigstore_not_configured
@@ -782,6 +784,7 @@
 - dba:error/untrusted_issuer: untrusted_issuer https://devicebasedauth.org/docs/api/errors-4.html#untrusted_issuer
 - dba:error/upstream_error: upstream_error https://devicebasedauth.org/docs/api/errors-4.html#upstream_error
 - dba:error/use_dpop_nonce: use_dpop_nonce https://devicebasedauth.org/docs/api/errors-4.html#use_dpop_nonce
+- dba:error/vendor_refused: vendor_refused https://devicebasedauth.org/docs/api/errors-4.html#vendor_refused
 - dba:error/workload_issuer_unconfigured: workload_issuer_unconfigured https://devicebasedauth.org/docs/api/errors-4.html#workload_issuer_unconfigured
 - dba:error/wrong_audience: wrong_audience https://devicebasedauth.org/docs/api/errors-4.html#wrong_audience
 - dba:error/wrong_number: wrong_number https://devicebasedauth.org/docs/api/errors-4.html#wrong_number
@@ -812,6 +815,7 @@
 - dba:price/identity_exchange: Identity exchange https://devicebasedauth.org/docs/api/prices.html#identity_exchange
 - dba:price/issue: Issue a credential https://devicebasedauth.org/docs/api/prices.html#issue
 - dba:price/joined_read: Joined balances https://devicebasedauth.org/docs/api/prices.html#joined_read
+- dba:price/link_call: Provider link call https://devicebasedauth.org/docs/api/prices.html#link_call
 - dba:price/link_token: Link token https://devicebasedauth.org/docs/api/prices.html#link_token
 - dba:price/login: Sign in with devicebasedauth.org https://devicebasedauth.org/docs/api/prices.html#login
 - dba:price/moderation: Moderation https://devicebasedauth.org/docs/api/prices.html#moderation

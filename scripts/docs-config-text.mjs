@@ -32,7 +32,8 @@ export const PRICE_SUMMARIES = {
   operator_media: ['Operator-paid media', 'An operator-paid model call that carries inline images or documents.'],
   moderation: ['Moderation', 'One OpenAI moderation call in the operator organization.'],
   ca_create: ['Certificate authority', 'Create a certificate authority of your own (its key and CSR), with a year of its record.'],
-  ca_upload: ['CA certificate upload', 'Upload or renew the signed certificate of your certificate authority, with a year of its record.']
+  ca_upload: ['CA certificate upload', 'Upload or renew the signed certificate of your certificate authority, with a year of its record.'],
+  link_call: ['Provider link call', 'One SMS, spoken call or text to speech made with your own Twilio or ElevenLabs link; the vendor bills its usage to you.']
 };
 
 /** Error codes worth a hand-written summary and what to do about them. */

@@ -220,6 +220,20 @@
      ],
      "flags": [
       {
+       "id": "twilio_links",
+       "provider": null,
+       "enabled": true,
+       "description": "Twilio links holding the owner's sealed API secret, for an SMS or a spoken call made by devicebasedauth.org (task B19 C5). Off until checked against live Twilio.",
+       "fallback": "Creating or using a Twilio link answers 503 provider_disabled."
+      },
+      {
+       "id": "elevenlabs_links",
+       "provider": null,
+       "enabled": true,
+       "description": "ElevenLabs links holding the owner's sealed API key, for text to speech made by devicebasedauth.org (task B19 C5). Off until checked against live ElevenLabs.",
+       "fallback": "Creating or using an ElevenLabs link answers 503 provider_disabled."
+      },
+      {
        "id": "d37_prices",
        "provider": null,
        "enabled": true,

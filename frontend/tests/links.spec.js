@@ -59,3 +59,22 @@ test('provider links: the Entra group sync panel on a graph link', async ({ page
   await expect(panel).toContainText('Statusoff');
   await expect(panel).toContainText('Verify this link before starting a sync.');
 });
+
+// task B19 C5: a Twilio link takes its secret in a password field, sends it once, and never shows it.
+test('provider links: a Twilio link seals its secret', async ({ page }) => {
+  const owner = uniqueName('twilio');
+  await signIn(page, owner);
+  await fund(page.request, owner);
+  await page.getByRole('link', { name: 'Provider links', exact: true }).click();
+  await page.locator('select[name="provider"]').selectOption('twilio');
+  await page.getByLabel('Link name').fill('Guarded line');
+  await page.getByLabel('Account SID (AC…)').fill(`AC${'a'.repeat(32)}`);
+  await page.getByLabel('Your Twilio number (+15551234567)').fill('+15550001111');
+  const secret = page.getByLabel(/Auth token, or API key secret/);
+  await expect(secret).toHaveAttribute('type', 'password');
+  await secret.fill('b'.repeat(32));
+  await page.getByRole('button', { name: /Create link for/ }).click();
+  const card = page.locator('article.card').filter({ hasText: 'Guarded line' });
+  await expect(card).toContainText('verifying');
+  await expect(page.locator('#view')).not.toContainText('b'.repeat(32));
+});

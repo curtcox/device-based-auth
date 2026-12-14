@@ -119,7 +119,8 @@
       "operator_media": 7,
       "moderation": 14,
       "ca_create": 35,
-      "ca_upload": 111
+      "ca_upload": 111,
+      "link_call": 17
      },
      "price_table": [
       {
@@ -133,6 +134,12 @@
        "price_microdollars": 111,
        "worst_case_cost_microdollars": 67,
        "floor_microdollars": 111
+      },
+      {
+       "op": "link_call",
+       "price_microdollars": 17,
+       "worst_case_cost_microdollars": 9,
+       "floor_microdollars": 17
       },
       {
        "op": "issue",
