@@ -17,6 +17,7 @@ import { networkLocation } from '../../packages/verify/src/verifier.js';
 import { TOKEN_EXCHANGE, assertionsEnabled } from '../auth/assertions.js';
 import { exchangeAssertion, exchangeIdJag } from './assertion-exchange.js';
 import { JWT_BEARER } from '../auth/id-jag.js';
+import { checkSignInRtt, issueSignInRtt, rttChallenge, RTT_KEY } from '../auth/dba-net.js';
 
 const CODE_SECONDS = 60;
 const TOKEN_SECONDS = 600;
@@ -86,12 +87,22 @@ export async function oidcAuthorize(request, env, auth) {
   const now = Date.now();
   const clientId = confidentialOidc ? app.client_id : audience.name;
   const device = auth.device ? { dev: auth.device.payload.sub, cid: auth.device.payload.cid, device_name: auth.device.payload.device?.name } : {};
+  // Sign-in latency (done/signin_latency.md): a device's proof carries its own RTT nonce; a
+  // browser session sends back the nonce this server gave its page (rtt_key binds it).
+  const peer = networkLocation(request)?.ip ?? null;
+  const rttKey = RTT_KEY.test(body.rtt_key ?? '') ? body.rtt_key : '';
+  const rtt = auth.device ? auth.device.rtt ?? null : body.rtt_nonce ? await checkSignInRtt(env, { nonce: String(body.rtt_nonce), key: rttKey, peer }) : null;
   const signIn = await rpc(env.ACCOUNTS, auth.account, 'sign-in', {
-    account: auth.account, client_id: clientId, addr: networkLocation(request)?.ip ?? null, policy: audience?.sign_in_gates ?? null, acr_values: String(body.acr_values ?? '').slice(0, 512),
+    account: auth.account, client_id: clientId, addr: peer, rtt: rtt ? { rtt_ms: rtt.rtt_ms, samples: rtt.samples } : null, policy: audience?.sign_in_gates ?? null, acr_values: String(body.acr_values ?? '').slice(0, 512),
     requester: auth.device ? auth.device.payload.sub : 'session', device_id: auth.device?.payload.sub ?? null, device_name: auth.device?.payload.device?.name ?? null,
     code: { id, client_id: clientId, redirect_uri: body.redirect_uri, ...(body.code_challenge ? { code_challenge: body.code_challenge } : {}), ...(confidentialOidc ? { owner: app.owner } : {}), nonce: body.nonce ? String(body.nonce).slice(0, 256) : undefined, scope: scopes.join(' '), auth_time: Math.floor(now / 1000), amr: [auth.device ? 'dba_device' : 'session'], ...device, expires_at: now + CODE_SECONDS * 1000 }
   });
   if (signIn.status === 'pending') return { pending: true, gate_request: signIn.gate_request };
+  if (signIn.status === 'rtt_needed') {
+    if (auth.device) await rttChallenge(env, auth.device, { samples_left: signIn.rtt.samples_left });
+    const nonce = await issueSignInRtt(env, { key: rttKey, peer, samples: rtt?.samples ?? 0, best_ms: rtt?.rtt_ms });
+    assert(false, 'use_rtt_nonce', 'This sign-in is allowed only within a round-trip time of devicebasedauth.org: send rtt_nonce back at once (POST /api/v1/rtt for another sample, or this request again with rtt_nonce and rtt_key)', 401, { rtt_nonce: nonce, rtt: signIn.rtt });
+  }
   if (signIn.status !== 'stored') {
     redirect.searchParams.set('error', 'access_denied');
     redirect.searchParams.set('error_description', signIn.message);
@@ -172,7 +183,9 @@ export async function oidcToken(request, env) {
   }
   const payer = code.owner ?? (await rpc(env.REGISTRY, 'global', 'get', { name: code.client_id }))?.owner;
   if (!payer) return oauthError('invalid_client', 'Unknown client_id', 401);
-  try { await rpc(env.ACCOUNTS, payer, 'charge', { kind: 'login', amount: price('login'), aggregate: true, detail: { audience: code.owner ? 'oidc_client' : code.client_id } }); }
+  // A sign-in the user's latency rule timed costs the site login_timed (done/signin_latency.md).
+  const kind = code.dba_net?.rtt_ms !== undefined ? 'login_timed' : 'login';
+  try { await rpc(env.ACCOUNTS, payer, 'charge', { kind, amount: price(kind), aggregate: true, detail: { audience: code.owner ? 'oidc_client' : code.client_id } }); }
   catch (error) { if (error instanceof ApiError && error.status === 402) return oauthError('temporarily_unavailable', 'The site\'s devicebasedauth.org balance is empty', 503); throw error; }
   const signer = await activeSigner(env); const now = Math.floor(Date.now() / 1000);
   const identity = { acct: codeData.account, ...(code.dev ? { dev: code.dev, cid: code.cid, device_name: code.device_name } : {}) };

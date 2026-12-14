@@ -120,7 +120,8 @@
       "moderation": 14,
       "ca_create": 35,
       "ca_upload": 111,
-      "link_call": 17
+      "link_call": 17,
+      "login_timed": 20
      },
      "price_table": [
       {
@@ -140,6 +141,12 @@
        "price_microdollars": 17,
        "worst_case_cost_microdollars": 9,
        "floor_microdollars": 17
+      },
+      {
+       "op": "login_timed",
+       "price_microdollars": 20,
+       "worst_case_cost_microdollars": 11,
+       "floor_microdollars": 20
       },
       {
        "op": "issue",

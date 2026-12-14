@@ -45,6 +45,8 @@ export const ERROR_HINTS = {
   invalid_json: { summary: 'The request body is not a JSON object.' },
   body_too_large: { summary: 'The request body is larger than the route accepts.' },
   not_found: { summary: 'The thing named does not exist, or is not yours.' },
+  use_rtt_nonce: { summary: 'The account\'s sign-in rule for this site limits the round trip, so the sign-in is being timed.', hint: 'Send rtt_nonce back at once: POST /api/v1/rtt { key, nonce } for each further sample (rtt.samples_left), then /oauth/authorize again with rtt_key and the last rtt_nonce. The consent page does this itself.' },
+  rtt_nonce_invalid: { summary: 'The round-trip nonce was not given to this page at this address in the last 10 seconds.', hint: 'Send each nonce back as soon as it arrives, from the same network, with the same key.' },
   dashboard_net_not_allowed: { summary: 'A dashboard request came from outside the networks the account allows for its dashboard.', hint: 'The answer\'s address is what devicebasedauth.org saw. Sign in from an allowed network, or use a recovery code (POST /api/v1/session/recover) to let this session in for an hour and change the rule. API keys are not covered by the rule.' },
   server_route_unsupported: { summary: 'A grant may only be used through its owner\'s relays (net.server.route), and this client cannot send through one.', hint: 'Use dba curl --dba-relay=URL with an inline dba relay whose upstream is the site; dba headers, dba sign and browsers cannot.' },
   not_audience_owner: { summary: 'Only the account that owns an audience can publish address lists for it.', hint: 'Sign in as the account that registered the audience (GET /api/v1/audiences?mine=1 lists yours), or leave out audience for a list of your own.' },

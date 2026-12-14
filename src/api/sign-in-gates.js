@@ -24,21 +24,30 @@ export function cleanSignInEntries(entries, path) {
  * A sign-in network rule (B10 N8, net-followups; todo/network_constraints.md §9):
  * `{ client: { addresses: { cidrs?, lists?, dns? } } }`, checked against the address the sign-in
  * comes from. Lists are the account's own (named by their canonical URI) and are read by the
- * account's object; DNS names are resolved at each sign-in. Webhooks, relays and latency are not
- * checked at sign-in (a browser session has no DPoP key to time).
+ * account's object; DNS names are resolved at each sign-in. A site rule may also hold `latency`
+ * (done/signin_latency.md): the sign-in is timed with RTT nonces, at most SIGN_IN_RTT_SAMPLES
+ * samples so the login price covers them. Webhooks and relays are not checked at sign-in, and
+ * the dashboard's rule takes addresses only.
  */
-export function cleanSignInNet(net, path, env, { dns: dnsAllowed = true } = {}) {
+export const SIGN_IN_RTT_SAMPLES = 2;
+export function cleanSignInNet(net, path, env, { dns: dnsAllowed = true, latency: latencyAllowed = true } = {}) {
   if (net === null) return null;
   const problems = validateNet(net, path);
   assert(!problems.length, 'invalid_net', problems.join('; '));
   const keys = o => Object.keys(o || {});
   const sources = keys(net.client?.addresses);
-  assert(keys(net).join() === 'client' && keys(net.client).join() === 'addresses' && sources.length && sources.every(k => ['cidrs', 'lists', 'dns'].includes(k)), 'invalid_net', `${path}: a sign-in network rule is { client: { addresses: { cidrs, lists, dns } } } (webhooks, relays and latency are not checked at sign-in)`);
+  const parts = keys(net.client);
+  assert(keys(net).join() === 'client' && parts.length && parts.every(k => k === 'addresses' || (latencyAllowed && k === 'latency')) && (!net.client.addresses || (sources.length && sources.every(k => ['cidrs', 'lists', 'dns'].includes(k)))), 'invalid_net',
+    `${path}: a sign-in network rule is { client: { addresses: { cidrs, lists, dns }${latencyAllowed ? ', latency: { max_rtt_ms, samples }' : ''} } } (webhooks and relays are not checked at sign-in${latencyAllowed ? '' : '; the dashboard rule takes addresses only'})`);
+  const latency = net.client.latency;
+  if (latency) assert(keys(latency).every(k => ['max_rtt_ms', 'samples'].includes(k)) && (latency.samples ?? 1) <= SIGN_IN_RTT_SAMPLES, 'invalid_net', `${path}.latency: a sign-in takes max_rtt_ms and samples (1–${SIGN_IN_RTT_SAMPLES})`);
+  const timed = latency ? { latency: { max_rtt_ms: latency.max_rtt_ms, samples: latency.samples ?? 1 } } : {};
+  if (!net.client.addresses) return { client: timed };
   const { cidrs, lists, dns } = net.client.addresses;
   // Resolving names on every dashboard request would be a DNS fetch per request (done/dashboard_net_rule.md §3).
   assert(dnsAllowed || !dns, 'invalid_net', `${path}: DNS names are not supported in the dashboard rule yet; use CIDRs or an address list`);
   for (const l of lists || []) assert(l.uri === addressListUri(env, l.id), 'invalid_net', `${path}: address list ${l.id} must be named with its URI ${addressListUri(env, l.id)}`);
-  return { client: { addresses: { ...(cidrs ? { cidrs: [...cidrs] } : {}), ...(lists ? { lists: lists.map(l => ({ id: l.id, uri: l.uri })) } : {}), ...(dns ? { dns: { names: [...dns.names], ...(dns.dnssec ? { dnssec: true } : {}) } } : {}) } } };
+  return { client: { addresses: { ...(cidrs ? { cidrs: [...cidrs] } : {}), ...(lists ? { lists: lists.map(l => ({ id: l.id, uri: l.uri })) } : {}), ...(dns ? { dns: { names: [...dns.names], ...(dns.dnssec ? { dnssec: true } : {}) } } : {}) }, ...timed } };
 }
 
 /**
@@ -73,7 +82,7 @@ export async function signInGates(route, request, env, auth) {
     settings.net = {
       ...(n.default !== undefined ? { default: cleanSignInNet(n.default, 'net.default', env) } : {}),
       ...(n.audiences !== undefined ? { audiences: {} } : {}),
-      ...(n.dashboard !== undefined ? { dashboard: cleanSignInNet(n.dashboard, 'net.dashboard', env, { dns: false }) } : {})
+      ...(n.dashboard !== undefined ? { dashboard: cleanSignInNet(n.dashboard, 'net.dashboard', env, { dns: false, latency: false }) } : {})
     };
     for (const [name, rule] of Object.entries(n.audiences ?? {})) {
       assert(AUDIENCE_NAME.test(name), 'invalid_net', `net.audiences: ${name.slice(0, 80)} is not a site name`);

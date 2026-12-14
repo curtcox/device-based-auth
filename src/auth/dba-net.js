@@ -93,3 +93,23 @@ export async function requireAccess(env, auth, access, resource) {
   }
   assert(false, 'insufficient_scope', 'Credential does not allow this operation', 403);
 }
+
+/**
+ * Sign-in latency for a browser session (done/signin_latency.md): no key to bind the nonce to,
+ * so it is bound to a random key the consent page chose (`rtt_key`) and, as for devices, to the
+ * address. The address binding is what matters: a nonce answered from anywhere else is no
+ * measurement, so a helper near devicebasedauth.org cannot answer for a far-away page.
+ */
+const signInBinding = key => `signin:${typeof key === 'string' ? key : ''}`;
+export const RTT_KEY = /^[A-Za-z0-9_-]{16,64}$/;
+
+/** { rtt_ms, samples } for a sign-in nonce sent back from `peer`, or null. */
+export async function checkSignInRtt(env, { nonce, key, peer }) {
+  const measured = await (await dbaRtt(env)).check(nonce, { jkt: signInBinding(key), peer });
+  return measured ? { rtt_ms: measured.rtt_ms, samples: measured.samples } : null;
+}
+
+/** A sign-in nonce carrying the samples taken and the best so far. */
+export async function issueSignInRtt(env, { key, peer, samples = 0, best_ms }) {
+  return (await dbaRtt(env)).issue({ jkt: signInBinding(key), peer, samples, best_ms });
+}

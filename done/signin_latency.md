@@ -1,7 +1,7 @@
 # Sign-in latency (net.client.latency for sign-ins)
 
-Status: **designed 2026-12-13; owner decided §7 the same day (1a, 2a, 3a); building** (task
-`^net-followups`, the last item of [network_constraints.md](network_constraints.md) §13a).
+Status: **built 2026-12-13** (task `^net-followups`, the last item of
+[network_constraints.md](network_constraints.md) §13a). Owner decisions: §7; as built: §8.
 
 ## 1. What is missing
 
@@ -112,3 +112,26 @@ of 1 ms (refused after the samples), the latter with a page route that delays th
 3. **Price.** (a) Keep `login` at 18 µ$ with at most 3 samples per sign-in (recommended), or
    (b) allow 5 samples and add a `login_timed` price (about 20 µ$) for sign-ins whose rule has
    latency.
+
+Owner 2026-12-13, after the floor was measured: no timed sign-in fits the 18 µ$ `login` (the
+floor allows at most 10.0 µ$ worst case; the timing adds about 1.1), so a timed sign-in is
+charged `login_timed`, 20 µ$ at its floor, to the site's owner, with at most 2 samples.
+
+## 8. As built
+
+- Rule: `latency: { max_rtt_ms, samples }`, samples 1–2, **default 1** (as for grants), no
+  `reuse_s`; addresses optional. The dashboard's own rule refuses latency.
+- Nonces: the Worker's RTT challenger, bound to `signin:<rtt_key>` (a random key the consent
+  page chose) and the address; at most 10 s old (the challenger's own limit). The address is the
+  binding that matters: a helper elsewhere cannot answer for the page.
+- `POST /api/v1/rtt { key, nonce }` (PUBLIC) only rotates a nonce it is given (no unauthenticated
+  issuing), refusing past the second sample (`rtt_samples_taken`).
+- `op_sign_in` takes `rtt`; returns `rtt_needed` until the samples are taken; a gated sign-in is
+  timed only when its request opens (`req.rtt_ms` is kept for the ID token).
+- Charging: `login_timed` when the code carries `dba_net.rtt_ms` (src/api/oidc.js); usage counts
+  both as logins. Counts: src/utils/cost-policy-sign-in.js.
+- Clients: the consent page (frontend/js/authorize.js `timeRoundTrips`); the dashboard's api()
+  answers up to 5 nonce challenges and never treats one as a revoked credential. CLI and SDK
+  devices answer `use_dpop_nonce` as before.
+- Not built: a dashboard editor for site sign-in rules. Address rules have none either; both
+  are set with the API (task added).

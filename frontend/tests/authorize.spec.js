@@ -1,6 +1,6 @@
 import { test, expect } from '@playwright/test';
 import { createHash } from 'node:crypto';
-import { separateVisitors, signIn, uniqueName, fund } from './helpers.js';
+import { separateVisitors, signIn, uniqueName, fund, asLocal } from './helpers.js';
 
 separateVisitors();
 
@@ -28,6 +28,29 @@ test('the consent page names the site and returns a code or an error', async ({ 
   const back = new URL(page.url());
   expect(back.searchParams.get('code')).toMatch(/^dbac_/);
   expect(back.searchParams.get('state')).toBe('st-123');
+});
+
+test('a sign-in latency rule times the consent page, and refuses it when too slow (done/signin_latency.md)', async ({ page }) => {
+  const owner = uniqueName('oidc-rtt');
+  const rule = latency => page.request.put('/api/v1/settings/sign-in-gates', { headers: asLocal(owner), data: { net: { audiences: { 'cronly.org': { client: { latency } } } } } });
+  expect((await rule({ max_rtt_ms: 5000, samples: 2 })).ok()).toBeTruthy();
+  await page.route('https://cronly.org/**', route => route.fulfill({ status: 200, contentType: 'text/plain', body: 'back at cronly' }));
+  const samples = [];
+  page.on('request', r => { if (r.url().endsWith('/api/v1/rtt')) samples.push(r.url()); });
+  await signIn(page, owner);
+  await page.goto(`/authorize.html?${query}`);
+  await page.getByRole('button', { name: 'Sign in to cronly.org' }).click();
+  await page.waitForURL(url => url.hostname === 'cronly.org');
+  expect(new URL(page.url()).searchParams.get('code')).toMatch(/^dbac_/);
+  expect(samples).toHaveLength(1);
+  // Lowering the limit applies at once; a slow answer is refused, and the site hears access_denied.
+  expect((await rule({ max_rtt_ms: 1 })).ok()).toBeTruthy();
+  await page.route('**/oauth/authorize', async route => { if (route.request().postDataJSON()?.rtt_nonce) await new Promise(r => setTimeout(r, 50)); await route.continue(); });
+  await page.goto(`/authorize.html?${query}`);
+  await page.getByRole('button', { name: 'Sign in to cronly.org' }).click();
+  await page.waitForURL(url => url.hostname === 'cronly.org');
+  expect(new URL(page.url()).searchParams.get('error')).toBe('access_denied');
+  expect(new URL(page.url()).searchParams.get('error_description')).toMatch(/only within 1 ms/);
 });
 
 test('the consent page refuses an unregistered redirect', async ({ page }) => {

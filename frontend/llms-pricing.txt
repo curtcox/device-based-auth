@@ -403,6 +403,15 @@ SMS, a call speaking a fixed message, or text to speech) and charges `link_call`
 (owner decision 2026-12-13), counted in the link's monthly fee cap. The vendor bills its own usage
 to the owner's vendor account. Creating a link is `trust_change`, as for every link; verifying is free.
 
+### Timed sign-ins (proposed, net-followups)
+
+A user's sign-in rule may limit the round trip to devicebasedauth.org (done/signin_latency.md).
+Timing it takes a first `/oauth/authorize` answered `401 use_rtt_nonce` and up to one more sample
+(`POST /api/v1/rtt`, Worker only): about 1.1 µ$ more than a sign-in, which `login` (18 µ$, with
+9.83 µ$ worst case) cannot absorb. A timed sign-in is charged `login_timed` instead, at its floor
+(20 µ$), to the site's owner like `login` (owner decision 2026-12-13); samples are capped at 2 to
+keep it there. Untimed sign-ins stay at `login`.
+
 ### Customer certificate authorities (proposed, task B6)
 
 An account can have up to 10 certificate authorities of its own (done/customer_ca_mtls.md): DBA makes
@@ -419,7 +428,8 @@ costs nothing (its CPU is bounded by the rate limit). Device certificates under 
    month of measured costs (task S3).
 2. Approve or change the proposed gate and confirmation prices (D13), address list prices (D17),
    the customer CA prices (`ca_create` 35 µ$ and `ca_upload` 111 µ$, both at their floor; B6),
-   the secret link call (`link_call`, 17 µ$ at its floor; B19 C5),
+   the secret link call (`link_call`, 17 µ$ at its floor; B19 C5), the timed sign-in
+   (`login_timed`, 20 µ$ at its floor, net-followups),
    the account export (`export`, 25 µ$ a page at its floor; ^account-export, 2026-12-13) and the
    webhook address check (`address_check`, 12 µ$ at its floor, paid by the account that owns the
    webhook for each question actually sent; cached answers are free; B10 N6, 2026-12-13).

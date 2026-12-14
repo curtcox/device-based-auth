@@ -90,12 +90,36 @@ async function alreadyAllowed() {
   } catch { return false; }
 }
 
+/** Binds this page's round-trip nonces to it (a sign-in latency rule, done/signin_latency.md). */
+const rttKey = Array.from(crypto.getRandomValues(new Uint8Array(16)), b => b.toString(16).padStart(2, '0')).join('');
+
+/**
+ * A sign-in the account's latency rule times (401 use_rtt_nonce): take the samples it still
+ * wants at once, each a round trip to /api/v1/rtt, and give back the nonce /oauth/authorize
+ * reads the best time from. Nothing renders between them, so each is one network round trip.
+ */
+async function timeRoundTrips(challenge, out) {
+  replace(out, notice('info', 'Checking your connection to devicebasedauth.org…'));
+  let nonce = challenge.rtt_nonce;
+  for (let left = challenge.rtt?.samples_left ?? 1; left > 1; left--) {
+    nonce = (await api('/api/v1/rtt', { method: 'POST', body: { key: rttKey, nonce }, auth: false })).nonce;
+  }
+  return { rtt_key: rttKey, rtt_nonce: nonce };
+}
+
 /** Allow or deny, then follow the redirect the server returns. */
 function decider(out, extra = () => ({})) {
   const decide = async (approve, again = false) => {
     if (!again) for (const b of root.querySelectorAll('button')) b.disabled = true;
     try {
-      const result = await api('/oauth/authorize', { method: 'POST', body: { ...request, ...(approve ? extra() : {}), approve } });
+      const post = timing => api('/oauth/authorize', { method: 'POST', body: { ...request, ...(approve ? extra() : {}), approve, rtt_key: rttKey, ...timing } });
+      let result;
+      try { result = await post({}); }
+      catch (error) {
+        // Timed once: a second challenge means the samples came too late (a stale nonce).
+        if (error.code !== 'use_rtt_nonce') throw error;
+        result = await post(await timeRoundTrips(error.details, out));
+      }
       if (result.pending) { showWaiting(result.gate_request, out, decide); return; }
       clearTimeout(waiting);
       replace(out, notice('info', approve ? (result.denied ? 'Not approved; returning to the app…' : 'Returning to the app…') : 'Returning without access…'));

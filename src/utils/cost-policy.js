@@ -3,6 +3,7 @@
 // handlers change (docs/business/pricing.md).
 import { CA_COUNTS } from './cost-policy-ca.js';
 import { SECRET_LINK_COUNTS } from './cost-policy-links.js';
+import { SIGN_IN_COUNTS } from './cost-policy-sign-in.js';
 
 export const RATES = Object.freeze({
   workerRequest: 0.30, workerCpuMs: 0.02, doRequest: 0.15, rowWritten: 1, rowRead: 0.001,
@@ -31,7 +32,7 @@ const withNonceChallenge = o => ({ ...o, workerRequests: o.workerRequests + 1, d
  * KB-months of storage it prepays, and R2 writes.
  */
 const COUNTED = {
-  ...Object.fromEntries(Object.entries({ ...CA_COUNTS, ...SECRET_LINK_COUNTS }).map(([op, o]) => [op, withNonceChallenge(o)])),
+  ...Object.fromEntries(Object.entries({ ...CA_COUNTS, ...SECRET_LINK_COUNTS, ...SIGN_IN_COUNTS }).map(([op, o]) => [op, withNonceChallenge(o)])),
   // Enrollment approval: rate limit, registry, funds check, status allocation, store, enrollment
   // get/put and its expiry alarm (8 DO requests); 13 months of device/credential/audit/ledger
   // records; plus a prepaid revocation (worker request, account + shard DO requests, 5 rows,
@@ -108,7 +109,7 @@ const COUNTED = {
   // code, registry, charge). Rows: code put, code taken, code deleted, balance, daily aggregate.
   // A sign-in network rule (B10) may name up to 8 address lists, read from the account's rows
   // (meta and up to 10 chunks each) and matched (up to 80,000 ranges, ~20 ms); its DNS names are
-  // DoH subrequests (not billed).
+  // DoH subrequests (not billed). A sign-in a latency rule timed is login_timed (cost-policy-sign-in.js).
   login: withNonceChallenge({ workerRequests: 2, doRequests: 7, rowWrites: 6, rowReads: 90, cpuMs: 30, storageKBMonths: 0, r2ClassA: 0 }),
   // One gate contacted by a gate request (task B7, D13), billed to the account whose gates they
   // are. Creating it rides on the decision that asks (no extra request), but adds the charge

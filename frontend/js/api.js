@@ -10,6 +10,12 @@ export class ApiError extends Error {
   constructor(message, { code, status, details } = {}) { super(message); this.name = 'ApiError'; this.code = code; this.status = status; this.details = details || {}; }
 }
 
+/** A 401 asking for a nonce (DPoP, or a sign-in's round-trip timing), not a bad credential. */
+async function isChallenge(response) {
+  const body = await response.clone().json().catch(() => null);
+  return ['use_dpop_nonce', 'use_rtt_nonce'].includes(body?.code);
+}
+
 /**
  * Call the API.
  * @param {string} path e.g. "/api/v1/credentials?status=active"
@@ -27,11 +33,12 @@ export async function api(path, { method = 'GET', body, auth = true, idempotency
     return fetch(url, { method, headers, body: body === undefined ? undefined : JSON.stringify(body) });
   };
   let response = await send();
-  // An account object that just started asks a dashboard device for its DPoP nonce: send again
-  // with it (never a reason to sign out).
-  if (response.status === 401 && auth && await nonceChallenge(url, response)) response = await send();
-  // A revoked dashboard device credential falls back to another sign-in, once.
-  if (response.status === 401 && auth && await handleUnauthorized()) response = await send();
+  // An account object that just started asks a dashboard device for its DPoP nonce, and a timed
+  // challenge (a latency rule, up to 5 samples) for several: send again with each (never a
+  // reason to sign out).
+  for (let tries = 0; tries < 5 && response.status === 401 && auth && await nonceChallenge(url, response); tries++) response = await send();
+  // A revoked dashboard device credential falls back to another sign-in, once; a challenge is not that.
+  if (response.status === 401 && auth && !await isChallenge(response) && await handleUnauthorized()) response = await send();
   const text = await response.text();
   let data;
   try { data = text ? JSON.parse(text) : {}; } catch { data = { error: text.slice(0, 200) || `HTTP ${response.status}` }; }

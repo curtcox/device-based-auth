@@ -182,7 +182,7 @@
 - dba:op/get_api_v1_google_proxy_path: GET /api/v1/google/proxy/{path} https://devicebasedauth.org/docs/api/google.html#get_api_v1_google_proxy_path
 - dba:op/get_api_v1_google_routes: GET /api/v1/google/routes https://devicebasedauth.org/docs/api/google.html#get_api_v1_google_routes
 - dba:op/get_api_v1_group_invites: GET /api/v1/group-invites https://devicebasedauth.org/docs/api/gates.html#get_api_v1_group_invites
-- dba:op/get_api_v1_identities: GET /api/v1/identities https://devicebasedauth.org/docs/api/account.html#get_api_v1_identities
+- dba:op/get_api_v1_identities: GET /api/v1/identities https://devicebasedauth.org/docs/api/account-2.html#get_api_v1_identities
 - dba:op/get_api_v1_joined: GET /api/v1/joined https://devicebasedauth.org/docs/api/joined.html#get_api_v1_joined
 - dba:op/get_api_v1_joined_events: GET /api/v1/joined/events https://devicebasedauth.org/docs/api/joined.html#get_api_v1_joined_events
 - dba:op/get_api_v1_keys: GET /api/v1/keys https://devicebasedauth.org/docs/api/account.html#get_api_v1_keys
@@ -355,6 +355,7 @@
 - dba:op/post_api_v1_recover_email_link: POST /api/v1/recover/email-link https://devicebasedauth.org/docs/api/account.html#post_api_v1_recover_email_link
 - dba:op/post_api_v1_revoke_all: POST /api/v1/revoke-all https://devicebasedauth.org/docs/api/credentials.html#post_api_v1_revoke_all
 - dba:op/post_api_v1_revoke_app: POST /api/v1/revoke-app https://devicebasedauth.org/docs/api/credentials.html#post_api_v1_revoke_app
+- dba:op/post_api_v1_rtt: POST /api/v1/rtt https://devicebasedauth.org/docs/api/discovery-2.html#post_api_v1_rtt
 - dba:op/post_api_v1_self_revoke: POST /api/v1/self/revoke https://devicebasedauth.org/docs/api/account.html#post_api_v1_self_revoke
 - dba:op/post_api_v1_service_circles_bind: POST /api/v1/service-circles/bind https://devicebasedauth.org/docs/api/discovery.html#post_api_v1_service_circles_bind
 - dba:op/post_api_v1_service_circles_status: POST /api/v1/service-circles/status https://devicebasedauth.org/docs/api/discovery.html#post_api_v1_service_circles_status
@@ -722,9 +723,11 @@
 - dba:error/roster_full: roster_full https://devicebasedauth.org/docs/api/errors-3.html#roster_full
 - dba:error/roster_unavailable: roster_unavailable https://devicebasedauth.org/docs/api/errors-3.html#roster_unavailable
 - dba:error/route_limit: route_limit https://devicebasedauth.org/docs/api/errors-3.html#route_limit
+- dba:error/rtt_nonce_invalid: rtt_nonce_invalid https://devicebasedauth.org/docs/api/errors-3.html#rtt_nonce_invalid
+- dba:error/rtt_samples_taken: rtt_samples_taken https://devicebasedauth.org/docs/api/errors-3.html#rtt_samples_taken
 - dba:error/scope_not_delegated: scope_not_delegated https://devicebasedauth.org/docs/api/errors-3.html#scope_not_delegated
-- dba:error/self_approval: self_approval https://devicebasedauth.org/docs/api/errors-3.html#self_approval
-- dba:error/self_gate: self_gate https://devicebasedauth.org/docs/api/errors-3.html#self_gate
+- dba:error/self_approval: self_approval https://devicebasedauth.org/docs/api/errors-4.html#self_approval
+- dba:error/self_gate: self_gate https://devicebasedauth.org/docs/api/errors-4.html#self_gate
 - dba:error/service_not_enabled: service_not_enabled https://devicebasedauth.org/docs/api/errors-4.html#service_not_enabled
 - dba:error/service_unavailable: service_unavailable https://devicebasedauth.org/docs/api/errors-4.html#service_unavailable
 - dba:error/session_required: session_required https://devicebasedauth.org/docs/api/errors-4.html#session_required
@@ -786,6 +789,7 @@
 - dba:error/untrusted_issuer: untrusted_issuer https://devicebasedauth.org/docs/api/errors-4.html#untrusted_issuer
 - dba:error/upstream_error: upstream_error https://devicebasedauth.org/docs/api/errors-4.html#upstream_error
 - dba:error/use_dpop_nonce: use_dpop_nonce https://devicebasedauth.org/docs/api/errors-4.html#use_dpop_nonce
+- dba:error/use_rtt_nonce: use_rtt_nonce https://devicebasedauth.org/docs/api/errors-4.html#use_rtt_nonce
 - dba:error/vendor_refused: vendor_refused https://devicebasedauth.org/docs/api/errors-4.html#vendor_refused
 - dba:error/workload_issuer_unconfigured: workload_issuer_unconfigured https://devicebasedauth.org/docs/api/errors-4.html#workload_issuer_unconfigured
 - dba:error/wrong_audience: wrong_audience https://devicebasedauth.org/docs/api/errors-4.html#wrong_audience
@@ -820,6 +824,7 @@
 - dba:price/link_call: Provider link call https://devicebasedauth.org/docs/api/prices.html#link_call
 - dba:price/link_token: Link token https://devicebasedauth.org/docs/api/prices.html#link_token
 - dba:price/login: Sign in with devicebasedauth.org https://devicebasedauth.org/docs/api/prices.html#login
+- dba:price/login_timed: login_timed https://devicebasedauth.org/docs/api/prices.html#login_timed
 - dba:price/moderation: Moderation https://devicebasedauth.org/docs/api/prices.html#moderation
 - dba:price/notice: Security email https://devicebasedauth.org/docs/api/prices.html#notice
 - dba:price/operator_media: Operator-paid media https://devicebasedauth.org/docs/api/prices.html#operator_media

@@ -257,7 +257,7 @@ export class AccountDO {
       const earlier = older > 0 ? [...(await tx.list({ prefix: 'month:', reverse: true, limit: older })).values()] : [];
       const items = [state.month, ...earlier].map(m => {
         const usage = m.by_audience?.[audience] || { counts: {}, spent_microdollars: 0 };
-        return { period: m.period, decisions: usage.counts.decision || 0, logins: usage.counts.login || 0, spent_microdollars: usage.spent_microdollars };
+        return { period: m.period, decisions: usage.counts.decision || 0, logins: (usage.counts.login || 0) + (usage.counts.login_timed || 0), spent_microdollars: usage.spent_microdollars };
       });
       return { audience, items };
     });

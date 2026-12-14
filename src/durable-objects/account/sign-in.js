@@ -60,7 +60,7 @@ export class AccountSignIn {
       }
       // A rule may name only the account's own live address lists.
       for (const rule of [merged.net?.default, merged.net?.dashboard, ...Object.values(merged.net?.audiences || {})]) {
-        for (const l of rule?.client.addresses.lists || []) { const meta = await tx.get(`adl:${l.id}`); assert(meta && !meta.deleted_at, 'unknown_address_list', `Address list ${l.id} is not one of this account's lists`, 400); }
+        for (const l of rule?.client.addresses?.lists || []) { const meta = await tx.get(`adl:${l.id}`); assert(meta && !meta.deleted_at, 'unknown_address_list', `Address list ${l.id} is not one of this account's lists`, 400); }
       }
       const lists = [merged.default, merged.dashboard, ...Object.values(merged.audiences)].filter(Boolean);
       const gates = await loadGates(tx, lists.flatMap(entries => entries.flatMap(e => e.any)));
@@ -111,11 +111,11 @@ export class AccountSignIn {
     return reasons.length === 0;
   }
 
-  async op_sign_in({ account, client_id, policy = null, acr_values = '', requester, device_id = null, device_name = null, code, addr = null }, now) {
+  async op_sign_in({ account, client_id, policy = null, acr_values = '', requester, device_id = null, device_name = null, code, addr = null, rtt = null }, now) {
     let asked = null; const byTimeout = [];
     const wanted = acr_values.split(' ').filter(Boolean);
     // DNS names in the network rule are resolved before the transaction (a fetch cannot wait inside it).
-    const names = signInNet((await this.storage.get('signin_gates')) || {}, client_id)?.client.addresses.dns?.names ?? [];
+    const names = signInNet((await this.storage.get('signin_gates')) || {}, client_id)?.client.addresses?.dns?.names ?? [];
     const dns = names.length && typeof addr === 'string' ? await onlineResolver(this.env).resolveAll(names) : {};
     const result = await this.tx(async tx => {
       asked = null; byTimeout.length = 0;
@@ -123,9 +123,20 @@ export class AccountSignIn {
       const entries = settings.audiences?.[client_id] ?? settings.default ?? null;
       // The account's sign-in network rule (B10 N8): checked before any gate is asked.
       const net = signInNet(settings, client_id);
-      if (net && !await this.signInAddressAllowed(tx, net, addr, dns)) return { status: 'denied', code: 'net_not_allowed', message: `Your devicebasedauth.org account allows signing in to ${client_id} only from the networks you listed` };
-      const store = async claims => {
-        await tx.put(`code:${code.id}`, { ...code, ...claims, ...(net ? { dba_net: { addr_ok: true } } : {}), amr: [...new Set([...code.amr, ...(claims.amr || [])])], created_at: now });
+      if (net?.client.addresses && !await this.signInAddressAllowed(tx, net, addr, dns)) return { status: 'denied', code: 'net_not_allowed', message: `Your devicebasedauth.org account allows signing in to ${client_id} only from the networks you listed` };
+      // Latency (done/signin_latency.md): the Worker times the sign-in with RTT nonces; until
+      // the rule's samples are taken, ask for another instead of deciding. A gated sign-in is
+      // timed once, when its request opens (the page's later polls are not timed again).
+      const latency = net?.client.latency;
+      const timing = () => {
+        if (!latency || rtt?.rtt_ms <= latency.max_rtt_ms) return null;
+        const left = latency.samples - (rtt?.samples ?? 0);
+        if (left > 0) return { status: 'rtt_needed', rtt: { max_rtt_ms: latency.max_rtt_ms, samples_left: left } };
+        return { status: 'denied', code: 'net_not_allowed', message: `Your devicebasedauth.org account allows signing in to ${client_id} only within ${latency.max_rtt_ms} ms of devicebasedauth.org (best measured: ${rtt?.rtt_ms ?? 'none'} ms)` };
+      };
+      const dbaNet = rttMs => net ? { ...(net.client.addresses ? { addr_ok: true } : {}), ...(latency ? { rtt_ms: rttMs } : {}) } : null;
+      const store = async (claims, rttMs = rtt?.rtt_ms) => {
+        await tx.put(`code:${code.id}`, { ...code, ...claims, ...(net ? { dba_net: dbaNet(rttMs) } : {}), amr: [...new Set([...code.amr, ...(claims.amr || [])])], created_at: now });
         const alarm = await tx.getAlarm();
         if (!alarm || alarm > now + 600000) await tx.setAlarm(now + 600000);
         return { status: 'stored' };
@@ -133,6 +144,8 @@ export class AccountSignIn {
       if (!entries) {
         if (policy?.require) return { status: 'denied', code: 'gate_required', message: `${client_id} requires a sign-in gate; add one for it in your devicebasedauth.org dashboard` };
         if (!meetsAcr(ACR.session, wanted)) return { status: 'denied', code: 'acr_not_met', message: `${client_id} asked for a gated sign-in (acr_not_met); add a sign-in gate in your devicebasedauth.org dashboard` };
+        const timed = timing();
+        if (timed) return timed;
         return store({ acr: ACR.session });
       }
       const candidate = { gates: entries, fail_open: policy?.fail_open !== false };
@@ -141,8 +154,11 @@ export class AccountSignIn {
       let req = await findRequest(tx, subject, now);
       if (req) await this.refreshed(tx, req, now, byTimeout);
       else {
+        const timed = timing();
+        if (timed) return timed;
         req = await this.openGateRequest(tx, { device_id, device: { name: device_name } }, subject, candidate, now, requester);
         if (req.rate_limited) return { status: 'denied', code: 'gate_rate_limited', message: 'Too many sign-in approvals were asked for; wait and try again' };
+        if (latency) { req.rtt_ms = rtt.rtt_ms; await tx.put(requestKey(req.id), req); }
         await this.refreshed(tx, req, now, byTimeout);
         if (!req.outcome) asked = req;
       }
@@ -154,7 +170,7 @@ export class AccountSignIn {
         const claims = signInClaims(howPassed(req), !!req.by_timeout);
         if (!meetsAcr(claims.acr, wanted)) return { status: 'denied', code: 'acr_not_met', message: `${client_id} asked for a sign-in approved by an answer (acr_not_met), but nobody answered in time` };
         await tx.delete(requestKey(req.id));
-        return store(claims);
+        return store(claims, req.rtt_ms);
       }
       return { status: 'pending', gate_request: { ...visibleRequest(req, now), number: req.number, retry_after: RETRY_AFTER_S, ...(hasFactorGates(req) ? { approve_url: await approvalLink(this.env, account, req), factors: await factorView(tx, req, this.env) } : {}) } };
     });
@@ -368,16 +384,23 @@ function netLoosening(current, merged) {
   const out = [];
   // The dashboard's own rule waits for the dashboard gate (none: the change applies at once).
   const before = current.net?.dashboard ?? null; const after = merged.net?.dashboard ?? null;
-  if (before && !(after && narrower(after.client.addresses, before.client.addresses))) out.push(...(current.dashboard || []));
+  if (before && !(after && ruleNarrower(after, before))) out.push(...(current.dashboard || []));
   const sites = new Set([null, ...Object.keys(current.net?.audiences || {})]);
   for (const site of sites) {
     const before = site === null ? current.net?.default ?? null : signInNet(current, site);
     if (!before) continue;
     const after = site === null ? merged.net?.default ?? null : signInNet(merged, site);
-    if (after && narrower(after.client.addresses, before.client.addresses)) continue;
+    if (after && ruleNarrower(after, before)) continue;
     out.push(...((site === null ? current.default : current.audiences?.[site] ?? current.default) || []));
   }
   return out;
+}
+
+/** Does rule `a` allow no sign-in that `b` refuses: addresses as narrow, latency as strict (as low, as few samples)? */
+function ruleNarrower(a, b) {
+  const addresses = !b.client.addresses || (a.client.addresses && narrower(a.client.addresses, b.client.addresses));
+  const lb = b.client.latency; const la = a.client.latency;
+  return addresses && (!lb || (la && la.max_rtt_ms <= lb.max_rtt_ms && la.samples <= lb.samples));
 }
 
 /** Does address source `a` allow no address that `b` does not? */
@@ -391,7 +414,7 @@ function narrower(a, b) {
 
 /** The ids of the address lists any sign-in network rule names (they may not be changed while named). */
 export function signInListIds(settings) {
-  return new Set([settings?.net?.default, settings?.net?.dashboard, ...Object.values(settings?.net?.audiences || {})].flatMap(rule => (rule?.client.addresses.lists || []).map(l => l.id)));
+  return new Set([settings?.net?.default, settings?.net?.dashboard, ...Object.values(settings?.net?.audiences || {})].flatMap(rule => (rule?.client.addresses?.lists || []).map(l => l.id)));
 }
 
 function cidrInside(inner, outer) {
