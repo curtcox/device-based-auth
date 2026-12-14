@@ -83,8 +83,11 @@ Node 22+. `npm install` (an `.npmrc` sets `legacy-peer-deps`).
 | `npm run status` | List the tasks that are not done (`tasklines next --limit 0`). |
 
 Pushing to `main` deploys production (the GitHub variable `DBA_DEPLOY_ENABLED` is `true`; see
-[`docs/ops/deployment.md`](docs/ops/deployment.md)). Production has real customers and money: keep
-`main` green.
+[`docs/ops/deployment.md`](docs/ops/deployment.md)). Work directly on `main`: commit and push
+without asking, in small commits. There is one real user (the owner), and easy iteration matters
+more than keeping the site up, so fix a broken deploy forward. This is money code, so run the
+tests before every push. Use a branch or pull request only when the owner asks for one or a change
+needs their review first.
 
 Approval windows default to 15 minutes and support preferences up to 96 hours. For owner launch
 operations, explicitly use `enroll --wait 345600` or `confirm --wait 345600`, and credential
