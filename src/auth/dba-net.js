@@ -37,7 +37,7 @@ function dbaRtt(env) {
 }
 
 /**
- * The round trip a DBA proof measured (B10 N8, todo/network_constraints.md §7.1.1): its nonce is
+ * The round trip a DBA proof measured (B10 N8, done/network_constraints.md §7.1.1): its nonce is
  * an RTT nonce this server issued to this key and address. { rtt_ms, samples, issued_at } or null.
  * issued_at lets the account's object accept it as the D15 replay nonce when it postdates the
  * object's start.

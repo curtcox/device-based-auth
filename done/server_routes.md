@@ -110,7 +110,7 @@ when it can buffer the response (`--max-filesize` bound), and otherwise relies o
   `docs/samples/server-route.mjs` run in CI (a local site, a local relay, a credential whose
   grant needs the route; passes through the relay, refuses direct and through an unlisted relay).
 - **SR4** Specs (spec/relays.md §2a, spec/net-server.md §3 table), the networks guide, error
-  hints; update todo/network_constraints.md §13a item 2.
+  hints; update done/network_constraints.md §13a item 2.
 
 No prices: nothing here runs on devicebasedauth.org's servers.
 

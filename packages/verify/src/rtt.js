@@ -1,5 +1,5 @@
 /**
- * Round-trip-time challenges for `net.client.latency` (todo/network_constraints.md §7.1).
+ * Round-trip-time challenges for `net.client.latency` (done/network_constraints.md §7.1).
  *
  * The verifier answers a request it cannot yet allow with a DPoP nonce (RFC 9449 §8) that encodes
  * its own clock reading; the device re-sends at once with a proof carrying that nonce, and the

@@ -6,7 +6,7 @@ Gates page section and the page shown outside the rule (`frontend/js/dashboard-n
 networks guide (`frontend/docs/networks.html#dashboard-net`). No CLI option: sign-in gate settings
 are changed only from a signed-in browser session (`session_required` for devices and keys), so a
 stolen device cannot loosen them; `dba net test` already shows the address the server sees. Task `^net-followups` (item 1 of
-[network_constraints.md](../todo/network_constraints.md) §13a "Left"). Owner 2026-12-13: build this next.
+[network_constraints.md](../done/network_constraints.md) §13a "Left"). Owner 2026-12-13: build this next.
 
 ## 1. What and why
 

@@ -10,7 +10,7 @@ import { deviceHeaders } from './device-key.js';
  * DPoP nonces (RFC 9449 §8, task D15): an account object that started less than a minute ago
  * answers 401 use_dpop_nonce with its nonce; the request is sent once more with it, and the nonce
  * goes into later proofs to the same origin. A timed challenge (net.client.latency,
- * todo/network_constraints.md §7.1.1, with `rtt.samples_left`) is answered at once each time it
+ * done/network_constraints.md §7.1.1, with `rtt.samples_left`) is answered at once each time it
  * comes, at most MAX_TIMED_RETRIES times.
  */
 export const MAX_TIMED_RETRIES = 5;

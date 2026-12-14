@@ -8,7 +8,7 @@ export const ADDRESS_CACHE_ENTRIES = 256;
 const cacheKey = id => `addrcache:${id}`;
 
 /**
- * Webhook address checks (B10 N6, todo/network_constraints.md §5), in the account that owns the
+ * Webhook address checks (B10 N6, done/network_constraints.md §5), in the account that owns the
  * webhooks. The Worker posts the checks itself, so no Durable Object waits on a customer's
  * server: prepare reads the cache and charges for each question to send, store caches answers.
  * Mixed into AccountDO (account-do.js): `this` is the account's Durable Object.

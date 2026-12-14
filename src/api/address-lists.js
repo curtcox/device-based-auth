@@ -8,7 +8,7 @@ import { cleanAddressListInput, addressListKey } from '../services/address-lists
 export const ADDRESS_LIST_BODY_LIMIT = 600 * 1024;
 
 /**
- * Named address lists (task B10 N3, todo/network_constraints.md §4). GET lists or reads them;
+ * Named address lists (task B10 N3, done/network_constraints.md §4). GET lists or reads them;
  * POST creates one; PUT replaces its ranges (and name); DELETE publishes a tombstone. Replacing
  * and deleting need a recent sign-in, as gate changes do: widening a list widens every grant that
  * names it, and deleting one stops them all.

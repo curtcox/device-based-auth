@@ -5,7 +5,7 @@ import { USER_SCOPES } from './auth/scopes.js';
 import { createServer } from 'node:http';
 import { startRelay, peerAddress } from '../packages/cli/relay.js';
 
-// B10 N5 (todo/network_constraints.md §6, spec/relays.md): relay credentials and their egress.
+// B10 N5 (done/network_constraints.md §6, spec/relays.md): relay credentials and their egress.
 
 let env;
 beforeEach(async () => {

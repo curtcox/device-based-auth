@@ -7,7 +7,7 @@ import { parseIp } from '../../packages/verify/src/ip.js';
 /** The check DBA posts to an address webhook, and the answer it must get back (spec/events.md §6a). */
 export const ADDRESS_CHECK_TYP = 'dba-addrcheck+jwt';
 export const ADDRESS_ANSWER_TYP = 'dba-addrcheck-answer+jwt';
-/** No late answers: a webhook that has not answered within this denies (todo/network_constraints.md §5). */
+/** No late answers: a webhook that has not answered within this denies (done/network_constraints.md §5). */
 export const ADDRESS_CHECK_TIMEOUT_MS = 3000;
 /** An answer may be reused for at most this long. */
 export const ADDRESS_CACHE_MAX_S = 300;

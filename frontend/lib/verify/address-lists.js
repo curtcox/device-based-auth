@@ -1,6 +1,6 @@
 // Generated from packages/verify/src/address-lists.js by scripts/sync-browser-lib.mjs. Do not edit.
 /**
- * The named-list source of `net.client.addresses` (todo/network_constraints.md §4): lists are
+ * The named-list source of `net.client.addresses` (done/network_constraints.md §4): lists are
  * published by the issuer as signed `dba-addresses+jwt` documents at the URI the grant names.
  *
  * - A copy is used for at most `maxAge` seconds (the publisher's Cache-Control is 60 s).

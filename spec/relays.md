@@ -1,6 +1,6 @@
 # Relays and signed hops
 
-Status: built (task B10 N5, 2026-12-13). Design and reasons: todo/network_constraints.md §6.
+Status: built (task B10 N5, 2026-12-13). Design and reasons: done/network_constraints.md §6.
 The grant side (`net.client.route`, `addresses.of: "origin"`) is in spec/evaluation.md §3.10.
 Conformance vectors: [`vectors/net.json`](vectors/net.json) (`routes`), regenerated only explicitly with
 `node scripts/generate-net-vectors.mjs --resign`. Sample, run in CI: `docs/samples/relay.mjs`.

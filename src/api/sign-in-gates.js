@@ -21,7 +21,7 @@ export function cleanSignInEntries(entries, path) {
 }
 
 /**
- * A sign-in network rule (B10 N8, net-followups; todo/network_constraints.md §9):
+ * A sign-in network rule (B10 N8, net-followups; done/network_constraints.md §9):
  * `{ client: { addresses: { cidrs?, lists?, dns? } } }`, checked against the address the sign-in
  * comes from. Lists are the account's own (named by their canonical URI) and are read by the
  * account's object; DNS names are resolved at each sign-in. A site rule may also hold `latency`

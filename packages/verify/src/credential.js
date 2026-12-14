@@ -147,7 +147,7 @@ export class ReplayCache {
  * Verify a DPoP proof for a request.
  * options: { method, url, credential (compact string; checks ath), jkt (expected thumbprint),
  *            now, nonce (the required value, or a check `value => ({ ok, rtt_ms? })` such as a
- *            stateless timed nonce, todo/network_constraints.md §7.1.1), replay (ReplayCache or { check(key, now) → boolean | Promise<boolean> }) }
+ *            stateless timed nonce, done/network_constraints.md §7.1.1), replay (ReplayCache or { check(key, now) → boolean | Promise<boolean> }) }
  * Returns the proof payload (including any device-reported loc, and rtt_ms from a nonce check).
  */
 export async function verifyProof(proof, { method, url, credential, jkt, now = Math.floor(Date.now() / 1000), nonce, replay }) {

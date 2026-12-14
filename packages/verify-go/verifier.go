@@ -76,7 +76,7 @@ type Options struct {
 	// spec/evaluation.md §3.8). Gated actions become online only. Without it, an audience's policy
 	// is enforced online only.
 	Catalog map[string]any
-	// Network constraints (todo/network_constraints.md; verifier_net.go). Named address lists are
+	// Network constraints (done/network_constraints.md; verifier_net.go). Named address lists are
 	// fetched (signed by the issuer) unless DisableAddressLists. DNS names in grants match only
 	// with a DNS resolver: set ResolveDNS for DNS-over-HTTPS through 1.1.1.1, or DNS for your own.
 	// RttSecret (32+ bytes, shared by every verifier that may see the retry) times devices for

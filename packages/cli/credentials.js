@@ -126,7 +126,7 @@ export async function renewIfDue({ client, device, save, withdrawn = false, now 
 
 /**
  * Commands that hand a proof to another program (`dba headers`, `dba sign`, `dba curl`) cannot
- * answer a timed challenge for it (todo/network_constraints.md §7.1.1). Returns { refuse } when
+ * answer a timed challenge for it (done/network_constraints.md §7.1.1). Returns { refuse } when
  * every grant limits the round-trip time, { warn } when some do, or null.
  */
 export function timedGrantProblem(payload, command) {

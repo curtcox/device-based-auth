@@ -5,7 +5,7 @@ import { price } from './utils/pricing.js';
 import { OPERATIONS } from './utils/cost-policy.js';
 import { ADDRESS_CHECK_TYP, ADDRESS_ANSWER_TYP } from './services/address-check.js';
 
-// Task B10 N6 (todo/network_constraints.md §5): a webhook gate with purpose "address" decides
+// Task B10 N6 (done/network_constraints.md §5): a webhook gate with purpose "address" decides
 // whether an address may act, during online decisions only, failing closed.
 
 let env; const realNow = Date.now; let t;

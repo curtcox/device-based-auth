@@ -205,7 +205,7 @@ class Verifier:
         # spec/evaluation.md §3.8): gated actions become online only. Without it, an audience's
         # policy is enforced online only.
         self.catalog = {e["action"]: e for e in (catalog or []) if isinstance(e, dict) and isinstance(e.get("action"), str)}
-        # Network constraints (todo/network_constraints.md): named address lists are fetched (signed
+        # Network constraints (done/network_constraints.md): named address lists are fetched (signed
         # by the issuer) unless address_lists=False; DNS names are resolved over DoH only with
         # dns=True (Cloudflare's 1.1.1.1), dns={...} options, or a resolver with resolve_all(names);
         # rtt={"secret": 32+ bytes} times devices for net.client.latency with DPoP nonces.
