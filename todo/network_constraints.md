@@ -516,7 +516,7 @@ task updated in TASKS.md.
 - `/authorize` takes `rtt_ms` and the address from the relying party's `context.network` (it
   resolves lists and, since 2026-12-13, DNS names itself: `src/services/online-dns.js`).
 - `net.server.route` is refused by every client (no response hops yet, §6.4).
-- The SDK bundle is 63.4 of its 64 KB: the next SDK feature needs room first.
+- The SDK bundle is 48 of its 64 KB since its local names are minified (2026-12-13).
 - Address webhooks (N6) are asked online only; offline such grants answer `online_required`.
 - Lists of other accounts and audience lists (§4 `kind: "audience"`) are refused at issuance.
 
@@ -530,7 +530,8 @@ task updated in TASKS.md.
 3. Audience lists (§4 `kind: "audience"`) and lists of other accounts (§14).
 4. ~~Python and Go: RTT nonces, DoH and list fetching~~ (built 2026-12-13; relay route checks
    stay JS-only).
-5. Room in the SDK bundle (63.4 of 64 KB) before its next feature.
+5. ~~Room in the SDK bundle~~ (done 2026-12-13: minified identifiers and syntax, 63.4 → 48 KB;
+   `scripts/sdk-build-options.mjs`).
 
 ## 14. Open questions for later
 

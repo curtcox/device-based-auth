@@ -1,11 +1,12 @@
 // Bundles packages/browser-sdk/dba.js (with the verify library) into one ES module, so sites can
 // pin it with Subresource Integrity. `--release` also writes the immutable versioned copy.
 import { build } from 'esbuild';
+import { sdkBuildOptions } from './sdk-build-options.mjs';
 import { readFileSync, writeFileSync, mkdirSync, existsSync } from 'node:fs';
 import { createHash } from 'node:crypto';
 
 const VERSION = readFileSync('packages/browser-sdk/dba.js', 'utf8').match(/export const VERSION = '([\d.]+)'/)[1];
-const result = await build({ entryPoints: ['packages/browser-sdk/dba.js'], bundle: true, format: 'esm', target: 'es2022', write: false, minifyWhitespace: true, legalComments: 'none', banner: { js: `// devicebasedauth.org browser SDK v${VERSION}. Built by scripts/build-sdk.mjs from packages/browser-sdk and packages/verify. MIT.` } });
+const result = await build(sdkBuildOptions(VERSION));
 const code = result.outputFiles[0].text;
 mkdirSync('frontend/sdk', { recursive: true });
 writeFileSync('frontend/sdk/dba.js', code);
