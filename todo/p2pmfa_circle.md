@@ -107,3 +107,35 @@ owner-run staged test. No independent security review is claimed by this plan.
   24-hour circle deletion without fresh sign-in, even after losing other factors. A stolen
   authenticated device could also announce an exit, but cannot execute it early. The exception
   does not permit other policy changes or turning disclosure back on without fresh sign-in.
+- Joined acceptance (2026-12-13): `docs/samples/joined-circle.mjs`, run last by
+  `npm run test:joined`, on the real local DBA and Hashbin Workers. Hashbin binds the owner's
+  account to a two-person circle with a 20 s minimum wait; a Hashbin session cannot publish
+  (`circle_device_required`); the owner cannot approve their own request or delete the circle
+  (`circle_change_required`); both approvals still wait out the minimum wait; removing an
+  approver is delivered to both and waits a full day while Hashbin still requires the circle.
+  CI's Hashbin pin predates circle binding, so there the check prints a skip until
+  `^joined-hashbin-pin` moves it.
+
+## C5 design (owner 2026-12-13: minimal operations, fees at their floor, proposed)
+
+Twilio and ElevenLabs have no keyless workload identity, so these links hold the user's own API
+secret. They reuse the provider-link record, lifecycle and caps (`src/providers/links/`,
+`account/links.js`) with three differences:
+
+- **Sealed secret.** `POST /api/v1/links` takes `secret` (Twilio: the auth token or an API key
+  secret; ElevenLabs: an API key). The account object seals it at once (`seal`, context
+  `lnk:<id>`) and stores only the sealed bytes; no response, log, audit row or export ever holds
+  it. The adapter's `exchange` is "unseal"; there is no negative probe (no subject rule exists).
+- **No token handout.** Every operation is `internal`, so `POST …/token` refuses them. DBA makes
+  the call itself: `POST /api/v1/links/:id/call` `{ operation, input }` (scope `links:token`, the
+  scope that already lets a caller use a link), billable `link_call`, charged before the vendor
+  call like `link_token`, counted in the link's monthly DBA fee cap.
+- **Operations.** Twilio `sms` `{ to, body ≤ 320 }` and `call` `{ to, say ≤ 500 }` (a fixed
+  spoken message as escaped TwiML `<Say>`), from the link's `from` number. ElevenLabs `tts`
+  `{ text ≤ 1000, voice_id? }`, answering the audio (≤ 2 MB). Numbers are E.164. The vendor's own
+  charges go to the user's vendor account.
+
+Target fields: Twilio `{ account_sid: AC…, from: +E.164, api_key_sid?: SK… }`; ElevenLabs
+`{ voice_id? }` (the default voice). Verify calls a harmless read (Twilio's account resource,
+ElevenLabs' `/v1/user`). Both adapters sit behind flags (`twilio_links`, `elevenlabs_links`,
+default off, on in local mode) until a live check.

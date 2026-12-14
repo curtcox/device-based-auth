@@ -13,6 +13,7 @@ import { verifyJoinedVendors } from '../docs/samples/joined-vendors.mjs';
 import { verifyJoinedLinkEvents } from '../docs/samples/joined-link-events.mjs';
 import { verifyJoinedAppsScript } from '../docs/samples/joined-apps-script.mjs';
 import { verifyJoinedSessionWebhooks } from '../docs/samples/joined-agent-webhooks.mjs';
+import { verifyJoinedCircle } from '../docs/samples/joined-circle.mjs';
 import { verifyJoinedAi, verifyJoinedAgentSession, verifyJoinedTransform, verifyJoinedPublishSteps } from '../docs/samples/joined-ai.mjs';
 import { startSampleVendors } from './sample-vendors.mjs';
 import { runExamples, needsJoinedStack } from './examples-harness.mjs';
@@ -190,27 +191,38 @@ try {
   const sub = await api(origin(3), '', '/v1/dev/bootstrap', { secret: 'joined-local-only', handle: 'joinedowner', credit_usd: 5 });
   await api(origin(0), 'LocalDev operator', '/api/v1/audiences/cronly.org', { revocation_webhook: `${origin(2)}/api/dba/events` }, 'PATCH');
   await link(origin(1), `LocalDev ${OWNER}`, '/api/auth/dba/link');
+  // A Hashbin on tally pays from the linked DBA account's hashbin allowance: fund it in Hashbin's
+  // local ledger (older pins keep their own balance, funded by dev-deposit above).
+  if (tallyBindings.hashbin) {
+    for (const [path, body] of [['/v1/dev/topups', { credit_microdollars: 10_000_000 }], ['/v1/allowances/hashbin', { amount_microdollars: 10_000_000 }]]) {
+      const r = await fetch(`${tallyBindings.hashbin.TALLY_ORIGIN}${path}`, { method: 'POST', headers: { Authorization: `LocalDev ${OWNER}`, 'Content-Type': 'application/json', 'Idempotency-Key': `joined-${path}` }, body: JSON.stringify(body) });
+      if (!r.ok) throw new Error(`Hashbin's local ledger ${path}: ${r.status}`);
+    }
+  }
   await link(origin(2), `LocalDev ${OWNER}`, '/api/dba/link');
   await link(origin(3), `Bearer ${sub.token}`, '/v1/dba/link');
   const context = { dba: origin(0), hashbin: origin(1), cronly: origin(2), subetha: origin(3), owner: OWNER, subetha_account: sub.account_id, subetha_token: sub.token, issuer_keys: issuerKeys, vendors: vendors.origin, runner_env: vendors.runnerEnv };
   const contextPath = join(state, 'context.json');
   await writeFile(contextPath, JSON.stringify(context), { mode: 0o600 });
-  await verifyJoinedStack(context);
-  await verifyJoinedJobs(context);
-  await verifyJoinedEvents(context);
-  await verifyJoinedResilience(context, control);
-  await verifyJoinedVendors(context);
-  await verifyJoinedAppsScript(context);
-  await verifyJoinedLinkEvents(context, vendors);
-  await verifyJoinedAi(context, vendors);
-  await verifyJoinedAgentSession(context, vendors);
-  await verifyJoinedSessionWebhooks(context, vendors);
-  await verifyJoinedTransform(context, vendors);
-  await verifyJoinedPublishSteps(context, vendors);
+  // DBA_JOINED_ONLY=circle,jobs runs only those checks (and no docs examples), for working on one.
+  const only = process.env.DBA_JOINED_ONLY ? new Set(process.env.DBA_JOINED_ONLY.split(',')) : null;
+  const checks = {
+    stack: () => verifyJoinedStack(context), jobs: () => verifyJoinedJobs(context), events: () => verifyJoinedEvents(context),
+    resilience: () => verifyJoinedResilience(context, control), vendors: () => verifyJoinedVendors(context),
+    'apps-script': () => verifyJoinedAppsScript(context), 'link-events': () => verifyJoinedLinkEvents(context, vendors),
+    ai: () => verifyJoinedAi(context, vendors), 'agent-session': () => verifyJoinedAgentSession(context, vendors),
+    'session-webhooks': () => verifyJoinedSessionWebhooks(context, vendors), transform: () => verifyJoinedTransform(context, vendors),
+    'publish-steps': () => verifyJoinedPublishSteps(context, vendors)
+  };
+  for (const [name, check] of Object.entries(checks)) if (!only || only.has(name)) await check();
   // The docs examples that need linked sibling accounts (todo/interactive_docs.md DX8), as the
   // joined owner whose hashbin, cronly and subetha accounts the checks above linked.
-  const exampleProblems = await runExamples({ sites: { dba: context.dba, hashbin: context.hashbin, cronly: context.cronly, subetha: context.subetha, tally: origin(4) }, select: needsJoinedStack, ownerFor: () => OWNER, write: args.includes('--write-examples') });
-  if (exampleProblems.length) throw new Error(`${exampleProblems.length} docs example problem(s) on the joined stack`);
+  if (!only) {
+    const exampleProblems = await runExamples({ sites: { dba: context.dba, hashbin: context.hashbin, cronly: context.cronly, subetha: context.subetha, tally: origin(4) }, select: needsJoinedStack, ownerFor: () => OWNER, write: args.includes('--write-examples') });
+    if (exampleProblems.length) throw new Error(`${exampleProblems.length} docs example problem(s) on the joined stack`);
+  }
+  // Last: it binds the owner's Hashbin account to a circle for good (B19 joined acceptance).
+  if (!only || only.has('circle')) await verifyJoinedCircle(context, control);
   await writeFile(contextPath, JSON.stringify(context), { mode: 0o600 });
   if (args.includes('--check')) { await stop(); }
   else {

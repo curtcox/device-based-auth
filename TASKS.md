@@ -314,6 +314,9 @@ and live in `src/utils/pricing.js`; derivations in [pricing.md](docs/business/pr
   - [ ] Deploy, then HashBin account-wide enforcement in production
   - [ ] Joined acceptance and provider links
   2026-12-13: the B19 stack is on main and deployed (production serves frame v1.5); left: HashBin account-wide enforcement (hashbin repo), joined acceptance and provider links
+  Owner 2026-12-13 (C5): minimal Twilio (SMS, call with fixed spoken text) and ElevenLabs (text-to-speech) links holding the user's own sealed API secret; DBA's fee per call at its floor, marked proposed
+  - [ ] Move CI's hashbin pin past circle binding so the joined circle check runs in CI ^joined-hashbin-pin
+    At hashbin f28c602 the joined summary needs the hashbin tally allowance (dev-joined now funds it) and joined-events then fails with source_not_linked; fix that, then bump .github/workflows/ci.yml
 - [/] Fragment Kit Slice C ^B20
   frame 1.4 durable gate requests, B19 and frame 1.3 shipped, `webhook` gates for long waits bound to the request, manifests naming notjustme.us (FK4), the app origin as a credential claim (FK5) ([plan](todo/fragment_kit_slice_c.md)); requested 2026-12-06; FK5 and FK1 (frame 1.4) built; FK2: B19 merged and frame 1.5 (1.3 + 1.4) released locally; none deployed.
   FK3 sized, FK4 blocked on joined spend reporting for notjustme.us

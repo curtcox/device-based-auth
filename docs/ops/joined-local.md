@@ -54,6 +54,18 @@ Run `npm run test:joined` to start the stack, execute
 revisions and runs this command. The sample verifies actual OIDC links, public discovery,
 four account summaries, a scoped joined-read key, cache behavior, exactly 1¢ per real Hashbin
 refresh, and disabling consent. It also verifies that fictional summaries are disabled.
+Last, [`joined-circle.mjs`](../samples/joined-circle.mjs) (B19) restarts Hashbin with a
+hashbin.org operator key, binds the owner's Hashbin account to a DBA circle of two other local
+accounts, and checks that a plain Hashbin sign-in cannot publish around it, that the owner can
+neither approve nor delete their way out, that full approval still waits out the minimum wait,
+and that removing an approver is announced to both and held a full day. It runs last because the
+binding stays on the owner's Hashbin account.
+With a Hashbin checkout older than circle binding (CI's pin, until `^joined-hashbin-pin`) it
+prints `skip circle acceptance` instead.
+
+`DBA_JOINED_ONLY=circle,jobs npm run test:joined` runs only the named checks (`stack`, `jobs`,
+`events`, `resilience`, `vendors`, `apps-script`, `link-events`, `ai`, `agent-session`,
+`session-webhooks`, `transform`, `publish-steps`, `circle`) and no docs examples.
 When a scenario starts using a newer sibling feature, update that sibling's full commit pin in
 `.github/workflows/ci.yml` to the clean revision used locally. The launcher uses your local
 checkouts, so a passing local run alone does not establish that older CI pins support the scenario.
