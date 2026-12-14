@@ -1,7 +1,7 @@
 # Sign-in latency (net.client.latency for sign-ins)
 
-Status: **designed 2026-12-13, not built** (task `^net-followups`, the last item of
-[network_constraints.md](network_constraints.md) §13a). Owner decisions: §7.
+Status: **designed 2026-12-13; owner decided §7 the same day (1a, 2a, 3a); building** (task
+`^net-followups`, the last item of [network_constraints.md](network_constraints.md) §13a).
 
 ## 1. What is missing
 
@@ -103,7 +103,7 @@ of 1 ms (refused after the samples), the latter with a page route that delays th
 - Rate: `POST /api/v1/rtt` is public and costs one Worker request and an HMAC. It needs the
   same per-address limit as other public routes.
 
-## 7. Owner decisions
+## 7. Owner decisions (2026-12-13: site sign-ins only; `dba_net.rtt_ms`; 18 µ$, ≤3 samples)
 
 1. **Scope.** (a) Site sign-ins only (recommended), or (b) also the dashboard's own rule, timed
    once per dashboard pass.
