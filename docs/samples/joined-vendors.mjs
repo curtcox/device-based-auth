@@ -86,7 +86,9 @@ export async function verifyJoinedVendors(context) {
     const made = await job('dba', '/api/v1/provenance', { method: 'POST', body: { site: SITES.hashbin, content: { sha256, size: Buffer.byteLength(report), media_type: 'text/plain' } } });
     assert.deepEqual([made.payload.source.kind, made.payload.source.asserted_by, made.payload.source.repository_id], ['github.actions', 'workload', SAMPLE_REPOSITORY.id]);
     const attached = await job('hashbin', `/api/content/${published.cid}/provenance`, { method: 'POST', body: { statement: made.statement }, expected: 201 });
-    assert.equal(attached.cost_cents, 1);
+    // Hashbin's generated provenance price in µ$ (GET /v1/prices); older pins charged 1¢.
+    const prices = await fetch(`${context.hashbin}/v1/prices`).then(r => r.ok ? r.json() : null, () => null);
+    assert.equal(Math.round(attached.cost_cents * 10_000), prices?.skus?.provenance?.price_microdollars ?? 10_000);
     await job('hashbin', `/api/content/${published.cid}/provenance`, { method: 'POST', body: { statement: made.statement.replace(/\.([A-Za-z0-9_-])([^.]*)$/, (_, c, rest) => `.${c === 'A' ? 'B' : 'A'}${rest}`) }, expected: 400 });
     const shown = await (await fetch(`${context.hashbin}/api/content/${published.cid}/provenance`)).json();
     assert.equal(shown.statements.length, 1, 'Hashbin does not show the statement');

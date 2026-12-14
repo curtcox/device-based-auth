@@ -177,7 +177,11 @@ try {
   const eventsKey = (await api(origin(0), 'LocalDev operator', '/api/v1/keys', { name: 'local site events', scopes: ['events:issue'] })).secret;
   const signing = await crypto.subtle.generateKey({ name: 'ECDSA', namedCurve: 'P-256' }, true, ['sign', 'verify']);
   const siteEventKeys = JSON.stringify([{ kid: 'cronly-local-events', jwk: await crypto.subtle.exportKey('jwk', signing.privateKey) }]);
-  const hashbin = launch('hashbin', repos.hashbin, 'wrangler.local.toml', base + 1, { DBA_ISSUER: origin(0), CONTENT_DOMAIN: origin(1), RUN_DOMAIN: `localhost:${base + 1}`, LOG_LEVEL: 'warn' });
+  // Hashbin signs its own events with an independent key and posts them to the local subetha.
+  const hashbinSigning = await crypto.subtle.generateKey({ name: 'ECDSA', namedCurve: 'P-256' }, true, ['sign', 'verify']);
+  const hashbinEventKeys = JSON.stringify([{ kid: 'hashbin-local-events', jwk: await crypto.subtle.exportKey('jwk', hashbinSigning.privateKey) }]);
+  const hashbin = launch('hashbin', repos.hashbin, 'wrangler.local.toml', base + 1, { DBA_ISSUER: origin(0), CONTENT_DOMAIN: origin(1), RUN_DOMAIN: `localhost:${base + 1}`, LOG_LEVEL: 'warn',
+    DBA_EVENTS_KEY: eventsKey, SITE_EVENT_KEYS: hashbinEventKeys, LOCAL_SUBETHA_ORIGIN: origin(3) });
   const cronly = launch('cronly', repos.cronly, 'wrangler.local.toml', base + 2, { DBA_ISSUER: origin(0), APP_ORIGIN: origin(2), LOCAL_JOINED_ORIGINS: JSON.stringify(origins), DBA_EVENTS_KEY: eventsKey, SITE_EVENT_KEYS: siteEventKeys });
   const subApi = join(repos.subetha, 'workers/api');
   const localBin = join(subApi, 'node_modules/.bin/wrangler');
@@ -190,6 +194,7 @@ try {
   await api(origin(2), `LocalDev ${OWNER}`, '/api/dev/deposit', { amount_microdollars: 5000000 });
   const sub = await api(origin(3), '', '/v1/dev/bootstrap', { secret: 'joined-local-only', handle: 'joinedowner', credit_usd: 5 });
   await api(origin(0), 'LocalDev operator', '/api/v1/audiences/cronly.org', { revocation_webhook: `${origin(2)}/api/dba/events` }, 'PATCH');
+  await api(origin(0), 'LocalDev operator', '/api/v1/audiences/hashbin.org', { revocation_webhook: `${origin(1)}/api/dba/events` }, 'PATCH');
   await link(origin(1), `LocalDev ${OWNER}`, '/api/auth/dba/link');
   // A Hashbin on tally pays from the linked DBA account's hashbin allowance: fund it in Hashbin's
   // local ledger (older pins keep their own balance, funded by dev-deposit above).

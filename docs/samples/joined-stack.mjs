@@ -40,12 +40,17 @@ export async function verifyJoinedStack(context) {
     }
     const cached = await api('dba', 'GET', '/api/v1/joined', undefined, auth);
     assert.equal(cached.cached, true);
+    // Hashbin charges its generated dba_summary price in µ$ (GET /v1/prices); older pins charged 1¢.
+    const prices = await fetch(`${context.hashbin}/v1/prices`).then(r => r.ok ? r.json() : null, () => null);
+    const summaryPrice = prices?.skus?.dba_summary?.price_microdollars;
+    const spent = after => summaryPrice === undefined ? (before.balance_cents - after.balance_cents) * 10_000 : before.balance_microdollars - after.balance_microdollars;
+    const price = summaryPrice ?? 10_000;
     const afterCached = await api('hashbin', 'GET', '/api/balance');
-    assert.equal(before.balance_cents - afterCached.balance_cents, 1, 'A cache hit must not charge another Hashbin refresh');
+    assert.equal(spent(afterCached), price, 'A cache hit must not charge another Hashbin refresh');
     const fresh = await api('dba', 'GET', '/api/v1/joined?fresh=1', undefined, auth);
     assert.equal(fresh.cached, false); assert.deepEqual(fresh.errors, []);
     const afterFresh = await api('hashbin', 'GET', '/api/balance');
-    assert.equal(before.balance_cents - afterFresh.balance_cents, 2, 'A fresh real Hashbin summary costs exactly one cent');
+    assert.equal(spent(afterFresh), 2 * price, 'A fresh real Hashbin summary costs exactly its published price');
     await api('dba', 'GET', '/api/v1/credentials', undefined, auth, 403);
     await api('dba', 'DELETE', '/api/v1/joined');
     assert.equal((await api('dba', 'GET', '/api/v1/joined', undefined, auth)).state, 'off');
