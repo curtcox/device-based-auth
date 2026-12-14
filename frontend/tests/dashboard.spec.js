@@ -288,7 +288,7 @@ test('the dashboard network rule: set it, get shut out, and come back with a rec
   expect(address).not.toBe('');
   // A rule that leaves this address out asks first; accepting it shuts this browser out.
   page.once('dialog', dialog => dialog.accept());
-  await page.getByLabel('Address ranges').fill('192.0.2.0/24');
+  await page.locator('#dashboard-net-form').getByLabel('Address ranges').fill('192.0.2.0/24');
   await page.getByRole('button', { name: 'Save dashboard networks' }).click();
   await expect(page.locator('#view')).toContainText('Not from this network');
   await expect(page.locator('#net-lock-address')).toHaveText(address);
@@ -301,4 +301,28 @@ test('the dashboard network rule: set it, get shut out, and come back with a rec
   await page.getByRole('button', { name: 'Remove the rule' }).click();
   await expect(page.locator('#flash')).toContainText('Removed the dashboard network rule');
   await expect(page.locator('#view')).toContainText('No rule is set');
+});
+
+test('sign-in rules: set one per site with a round-trip limit, tighten it and remove it (net-followups)', async ({ page }) => {
+  const owner = uniqueName('signnet');
+  await signIn(page, owner);
+  await page.getByRole('link', { name: 'Gates', exact: true }).click();
+  await expect(page.locator('#view')).toContainText('No sign-in rules: sign-ins work from anywhere.');
+  const form = page.locator('#sign-in-net-form');
+  await form.getByLabel(/^Site/).fill('cronly.org');
+  await form.getByLabel(/^Address ranges/).fill('203.0.113.0/24');
+  await form.getByLabel(/^Round trip at most/).fill('300');
+  await form.getByLabel('Samples').selectOption('2');
+  await form.getByRole('button', { name: 'Save sign-in rule' }).click();
+  await expect(page.locator('#flash')).toContainText('sign-ins to cronly.org now follow this rule');
+  await expect(page.locator('#sign-in-net-rules')).toContainText('within 300 ms (2 samples)');
+  const saved = await (await page.request.get('/api/v1/settings/sign-in-gates', { headers: { Authorization: `LocalDev ${owner}` } })).json();
+  expect(saved.net.audiences['cronly.org']).toEqual({ client: { addresses: { cidrs: ['203.0.113.0/24'] }, latency: { max_rtt_ms: 300, samples: 2 } } });
+  // A default rule beside it, latency only.
+  await form.getByLabel(/^Round trip at most/).fill('500');
+  await form.getByRole('button', { name: 'Save sign-in rule' }).click();
+  await expect(page.locator('#sign-in-net-rules')).toContainText('Every site without its own rule');
+  await page.locator('#sign-in-net-rules tr', { hasText: 'cronly.org' }).getByRole('button', { name: 'Remove' }).click();
+  await expect(page.locator('#flash')).toContainText('Removed the sign-in rule for cronly.org');
+  await expect(page.locator('#sign-in-net-rules')).not.toContainText('cronly.org');
 });

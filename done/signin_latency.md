@@ -133,5 +133,6 @@ charged `login_timed`, 20 µ$ at its floor, to the site's owner, with at most 2 
 - Clients: the consent page (frontend/js/authorize.js `timeRoundTrips`); the dashboard's api()
   answers up to 5 nonce challenges and never treats one as a revoked credential. CLI and SDK
   devices answer `use_dpop_nonce` as before.
-- Not built: a dashboard editor for site sign-in rules. Address rules have none either; both
-  are set with the API (task added).
+- Dashboard: the Gates page's "Where sign-ins work" section (frontend/js/dashboard-signin-net.js)
+  sets default and per-site rules (ranges, the account's lists, a round-trip limit); host names
+  stay API only.

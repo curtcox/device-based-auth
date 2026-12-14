@@ -341,7 +341,8 @@ and live in `src/utils/pricing.js`; derivations in [pricing.md](docs/business/pr
   Server routes built 2026-12-13 (response hops, dba relay, dba curl --dba-relay; done/server_routes.md); left: sign-in latency (design), dashboard form for audience lists
   Dashboard form for audience lists done 2026-12-13 (Address lists page: Belongs to); left: sign-in latency (needs a design)
   Sign-in latency designed: todo/signin_latency.md (SL1–SL4); waiting on owner decisions §7 (scope, ID token claim, price)
-  - [ ] Dashboard editor for site sign-in network rules (addresses and latency; API only today, done/signin_latency.md §8) ^dashboard-editor-for
+  - [x] Dashboard editor for site sign-in network rules (addresses and latency; API only today, done/signin_latency.md §8) ^dashboard-editor-for done:2026-12-13
+    Gates page 'Where sign-ins work' (frontend/js/dashboard-signin-net.js): default and per-site rules with ranges, the account's lists and a round-trip limit; Playwright test; host names stay API only
   Sign-in latency built 2026-12-13 (done/signin_latency.md; login_timed 20 µ$ proposed); left: a dashboard editor for site sign-in rules
 
 
