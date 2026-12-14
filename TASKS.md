@@ -343,8 +343,9 @@ and live in `src/utils/pricing.js`; derivations in [pricing.md](docs/business/pr
   Sign-in latency designed: todo/signin_latency.md (SL1–SL4); waiting on owner decisions §7 (scope, ID token claim, price)
   - [ ] Dashboard editor for site sign-in network rules (addresses and latency; API only today, done/signin_latency.md §8) ^dashboard-editor-for
   Sign-in latency built 2026-12-13 (done/signin_latency.md; login_timed 20 µ$ proposed); left: a dashboard editor for site sign-in rules
-- [/] Update vendored tally client to client-v0.1.1 ^tally-client-0-1-1 needs:js who:claude
+- [x] Update vendored tally client to client-v0.1.1 ^tally-client-0-1-1 needs:js who:claude done:2026-12-13
   Baseline: 2081 tests passed; the generated site-config example is stale after the existing login_timed pricing change. Regenerate it with the rollout before publishing.
+  Synced and hash-pinned client-v0.1.1. 2083 unit tests (5 optional skips), 82 browser checks, 24 portable vectors, lint and size checks pass. Regenerated the stale existing login_timed docs example. Deployment tracked by tally client-0-1-1-rollout.
 
 
 ## Ecosystem principles
