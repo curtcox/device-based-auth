@@ -60,8 +60,7 @@ accounts, and checks that a plain Hashbin sign-in cannot publish around it, that
 neither approve nor delete their way out, that full approval still waits out the minimum wait,
 and that removing an approver is announced to both and held a full day. It runs last because the
 binding stays on the owner's Hashbin account.
-With a Hashbin checkout older than circle binding (CI's pin, until `^joined-hashbin-pin`) it
-prints `skip circle acceptance` instead.
+With a Hashbin checkout older than circle binding it prints `skip circle acceptance` instead.
 
 `DBA_JOINED_ONLY=circle,jobs npm run test:joined` runs only the named checks (`stack`, `jobs`,
 `events`, `resilience`, `vendors`, `apps-script`, `link-events`, `ai`, `agent-session`,

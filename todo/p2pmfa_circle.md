@@ -113,8 +113,7 @@ owner-run staged test. No independent security review is claimed by this plan.
   (`circle_device_required`); the owner cannot approve their own request or delete the circle
   (`circle_change_required`); both approvals still wait out the minimum wait; removing an
   approver is delivered to both and waits a full day while Hashbin still requires the circle.
-  CI's Hashbin pin predates circle binding, so there the check prints a skip until
-  `^joined-hashbin-pin` moves it.
+  CI's Hashbin pin is f28c602, the first with circle binding (`^joined-hashbin-pin`).
 
 ## C5 design (owner 2026-12-13: minimal operations, fees at their floor, proposed)
 
