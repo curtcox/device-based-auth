@@ -4,6 +4,7 @@ import { ADDRESS_LIST_ID } from '../../packages/verify/src/net.js';
 import { signJws, decodeJws } from '../../packages/verify/src/jose.js';
 import { ADDRESS_LIST_TYP, grantAddressLists } from '../../packages/verify/src/address-lists.js';
 import { activeSigner, issuerName } from './issuer.js';
+import { AUDIENCE_NAME } from '../durable-objects/registry-do.js';
 
 /**
  * Named address lists (task B10 N3, todo/network_constraints.md §4): account-owned sets of CIDR
@@ -52,7 +53,7 @@ export function cleanAddressListInput(body, { create }) {
   assert(Array.isArray(body.cidrs) && body.cidrs.length <= ADDRESS_LIST_LIMITS.cidrs, 'invalid_address_list', `cidrs must be a list of up to ${ADDRESS_LIST_LIMITS.cidrs.toLocaleString('en-US')} ranges (it may be empty)`);
   out.cidrs = [...new Set(body.cidrs.map(cleanCidr))].sort();
   if (body.audience !== undefined) {
-    assert(typeof body.audience === 'string' && body.audience.length <= 253 && /^[a-z0-9.-]+$/.test(body.audience), 'invalid_address_list', 'audience must be the name of an audience you own');
+    assert(typeof body.audience === 'string' && AUDIENCE_NAME.test(body.audience), 'invalid_address_list', 'audience must be the name of an audience you own');
     out.audience = body.audience;
   }
   return out;

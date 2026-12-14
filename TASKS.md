@@ -338,6 +338,7 @@ and live in `src/utils/pricing.js`; derivations in [pricing.md](docs/business/pr
   Audience lists built 2026-12-13 (POST /api/v1/address-lists { audience }, owner only; named only in grants for that audience); left: sign-in latency (design), server routes (design); no dashboard form for audience lists yet (API only)
   Server routes designed: todo/server_routes.md (SR1–SR4); owner decisions: inline relays only first, preflight check
   Server routes built 2026-12-13 (response hops, dba relay, dba curl --dba-relay; done/server_routes.md); left: sign-in latency (design), dashboard form for audience lists
+  Dashboard form for audience lists done 2026-12-13 (Address lists page: Belongs to); left: sign-in latency (needs a design)
 
 
 ## Ecosystem principles

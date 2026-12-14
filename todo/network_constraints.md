@@ -535,7 +535,8 @@ task updated in TASKS.md.
    refuses changes, 409 `address_list_in_sign_in_rule`.)
 2. ~~Server routes (§6.4)~~ (built 2026-12-13: response hops, `dba curl --dba-relay`;
    [server_routes.md](../done/server_routes.md)).
-3. ~~Audience lists~~ (built 2026-12-13, §4); lists of other accounts stay refused (§14).
+3. ~~Audience lists~~ (built 2026-12-13, §4; the dashboard's Address lists page offers
+   "Belongs to" for audiences the account owns); lists of other accounts stay refused (§14).
 4. ~~Python and Go: RTT nonces, DoH and list fetching~~ (built 2026-12-13; relay route checks
    stay JS-only).
 5. ~~Room in the SDK bundle~~ (done 2026-12-13: minified identifiers and syntax, 63.4 → 48 KB;

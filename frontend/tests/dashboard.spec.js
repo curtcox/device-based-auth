@@ -204,6 +204,27 @@ test('step-up approvals appear in the dashboard and approving lets the next use 
   await expect(page.locator('#view')).toContainText('step_up_required');
 });
 
+test('address lists: a list for a site the account owns (audience list, plan §4)', async ({ page }) => {
+  const owner = uniqueName('audlists');
+  await fund(page.request, owner);
+  const namespace = `al${crypto.randomUUID().slice(0, 6).replace(/-/g, '')}`;
+  const site = `localhost:${20000 + Math.floor(Math.random() * 20000)}`;
+  const registered = await page.request.post('/api/v1/audiences', { headers: asLocal(owner), data: { name: site, namespace, catalog: [{ action: `${namespace}:read`, description: 'Read things.' }] } });
+  expect(registered.ok()).toBeTruthy();
+  await signIn(page, owner);
+  await page.getByRole('link', { name: 'Address lists', exact: true }).click();
+  await page.getByLabel('Name').fill('Partner offices');
+  await page.getByLabel(/^Address ranges/).fill('203.0.113.0/24');
+  await page.getByLabel(/^Belongs to/).selectOption(site);
+  await page.getByRole('button', { name: 'Create list' }).click();
+  await expect(page.locator('#list-audience')).toContainText(`Belongs to ${site}`);
+  await expect(page.locator('#list-audience')).toContainText(`${namespace}:…`);
+  const audience = await (await page.request.get(`/api/v1/audiences/${encodeURIComponent(site)}`)).json();
+  expect(audience.address_lists.map(l => l.name)).toEqual(['Partner offices']);
+  await page.getByRole('link', { name: '← Address lists' }).click();
+  await expect(page.locator('#address-lists')).toContainText(site);
+});
+
 test('address lists: create, see the credentials naming one, change and delete it (task B10 N9)', async ({ page }) => {
   const owner = uniqueName('lists');
   await fund(page.request, owner);

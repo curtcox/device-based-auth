@@ -66,7 +66,7 @@ export async function checkListsForIssue(tx, grants, now, audienceLists = new Se
  */
 export class AccountAddressLists {
   visibleList(meta) {
-    return { id: meta.id, name: meta.name, uri: addressListUri(this.env, meta.id), count: meta.count, ver: meta.ver, created_at: meta.created_at, updated_at: meta.updated_at, published_at: meta.published_at ?? null, published_until: meta.paid_until, audience: meta.audience ?? null };
+    return { id: meta.id, name: meta.name, uri: addressListUri(this.env, meta.id), count: meta.count, ver: meta.ver, created_at: meta.created_at, updated_at: meta.updated_at, published_at: meta.published_at ?? null, published_until: meta.paid_until, audience: meta.audience ?? null, ...(meta.namespace ? { namespace: meta.namespace } : {}) };
   }
 
   async loadCidrs(tx, meta) {
