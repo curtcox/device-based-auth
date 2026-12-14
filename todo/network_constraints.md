@@ -533,7 +533,8 @@ task updated in TASKS.md.
    dashboard's own rule is built (2026-12-13, [dashboard_net_rule.md](../done/dashboard_net_rule.md)). (Lists and DNS names are built: the account object
    reads its own lists and resolves names before each sign-in; a list a sign-in rule names
    refuses changes, 409 `address_list_in_sign_in_rule`.)
-2. Server routes (§6.4): response hops, so a device can check `net.server.route`.
+2. Server routes (§6.4): response hops, so a device can check `net.server.route`. Designed
+   2026-12-13 in [server_routes.md](server_routes.md) (SR1–SR4), waiting on its two decisions.
 3. ~~Audience lists~~ (built 2026-12-13, §4); lists of other accounts stay refused (§14).
 4. ~~Python and Go: RTT nonces, DoH and list fetching~~ (built 2026-12-13; relay route checks
    stay JS-only).
