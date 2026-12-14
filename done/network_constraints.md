@@ -1,6 +1,6 @@
 # Network constraints: address, route and latency
 
-Status: STATUS **B10** (N1–N9 done, 2026-12-13), **net-followups** (what is left, §13a), **D16** (owner's choices),
+Status: **done** (2026-12-13): **B10** (N1–N9) and **net-followups** (§13a, all built), **D16** (owner's choices),
 **D17** (prices, proposed; implemented for address lists). Design summary in the master plan
 §3.6. This file is written to be picked up cold.
 
@@ -496,8 +496,8 @@ task updated in TASKS.md.
   on the confirm request (checkConfirmNet; spec/credential.md §9). The sign-in setting (§9):
   `net` in the sign-in gate settings, CIDRs per site or default, checked by the account object
   in the sign-in it already decides; the ID token's `dba_net: { addr_ok }`; widening waits for
-  the site's sign-in gates (netLoosening). Not built: lists, DNS and latency for sign-ins (a
-  browser session has no DPoP key to time), and a rule for the dashboard's own sign-in.
+  the site's sign-in gates (netLoosening). Built later (net-followups): lists, DNS and latency for sign-ins
+  (done/signin_latency.md), and a rule for the dashboard's own sign-in (done/dashboard_net_rule.md).
 - N9 (part): `dba address-lists` and `dba net test` (GET /api/v1/net-test, timed); timed retries
   raised to 5 in the CLI and SDK (grants allow 5 samples); SDK v1.7.0 released with N2's timed
   challenges and N7's server checks. Site: the dashboard's Address lists page
@@ -527,7 +527,7 @@ task updated in TASKS.md.
 - Address webhooks (N6) are asked online only; offline such grants answer `online_required`.
 - Lists of other accounts (other than audience lists, §4) are refused at issuance.
 
-**Left (task `^net-followups`).** N1–N9 are done. Not built, each failing closed today:
+**Follow-ups (task `^net-followups`, all built 2026-12-13).** N1–N9 are done, and so is each of these:
 
 1. ~~Sign-in rules: latency~~ (built 2026-12-13: [signin_latency.md](../done/signin_latency.md),
    nonces bound to the consent page and its address; `login_timed`). The

@@ -1,6 +1,6 @@
 # The server direction of `net`
 
-Status: built (task B10 N7, 2026-12-13; routes 2026-12-13, `^net-followups`). Design: todo/network_constraints.md §3.1, §7.3.
+Status: built (task B10 N7, 2026-12-13; routes 2026-12-13, `^net-followups`). Design: done/network_constraints.md §3.1, §7.3.
 The grant shape is in spec/evaluation.md §3.10.
 Conformance vectors: [`vectors/net.json`](vectors/net.json) (`echoes`), regenerated only explicitly with
 `node scripts/generate-net-vectors.mjs --resign`.

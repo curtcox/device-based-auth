@@ -1,4 +1,4 @@
-// A relying party enforcing a grant's network rules offline (todo/network_constraints.md): where a
+// A relying party enforcing a grant's network rules offline (done/network_constraints.md): where a
 // request comes from (net.client.addresses) and how fast the device answers (net.client.latency).
 // The site runs a plain Node HTTP server, takes the client's address from the socket (never from
 // a header the client could set), and lets the verifier time the device with a DPoP nonce.

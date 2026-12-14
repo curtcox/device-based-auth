@@ -4,7 +4,7 @@ import { htu } from './credential.js';
 import { checkNetClient } from './net.js';
 
 /**
- * The server direction of `net` (todo/network_constraints.md §7.3, task B10 N7): the device checks
+ * The server direction of `net` (done/network_constraints.md §7.3, task B10 N7): the device checks
  * the relying party it is about to send its credential to. These rules protect the device, never
  * the relying party: verifiers ignore `net.server`, and a modified device can skip them.
  *

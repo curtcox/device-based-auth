@@ -160,7 +160,7 @@ Runnable services are in
 
 A webhook gate registered with `purpose: "address"` (`POST /api/v1/gates { kind: "webhook",
 purpose: "address", label, url, public_jwk }`) answers address checks instead of gate requests (task
-B10 N6, todo/network_constraints.md §5). A grant names it in `net.client.addresses.webhook`
+B10 N6, done/network_constraints.md §5). A grant names it in `net.client.addresses.webhook`
 (spec/evaluation.md §3.10). Only online decisions (`POST /api/v1/authorize`) ask it, and only
 when the grant covers the action and fails on the address alone (its `cidrs`, `lists` and `dns`
 do not allow the address the relying party passed as `context.network.ip`). At most two address

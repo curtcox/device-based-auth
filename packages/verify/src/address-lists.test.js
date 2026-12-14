@@ -2,7 +2,7 @@ import { describe, it, expect, beforeEach } from 'vitest';
 import { createAddressListResolver, grantAddressLists, ADDRESS_LIST_TYP } from './address-lists.js';
 import { generateKeyPair, exportPublicJwk, signJws } from './jose.js';
 
-// todo/network_constraints.md §4: verifiers cache a list at most 60 s, serve a stale copy up to
+// done/network_constraints.md §4: verifiers cache a list at most 60 s, serve a stale copy up to
 // 10 minutes while fetches fail, never go back to a lower ver, and a tombstone matches nothing.
 
 const ISSUER = 'https://devicebasedauth.org';

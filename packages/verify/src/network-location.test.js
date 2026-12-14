@@ -1,7 +1,7 @@
 import { it, expect } from 'vitest';
 import { networkLocation } from './verifier.js';
 
-// todo/network_constraints.md §10: off Cloudflare a client can send CF-Connecting-IP itself, so
+// done/network_constraints.md §10: off Cloudflare a client can send CF-Connecting-IP itself, so
 // the header gives the client's address only on Workers (request.cf) or when the caller trusts it.
 
 const request = (headers, cf) => Object.assign(new Request('https://site.example/', { headers }), cf === undefined ? {} : { cf });

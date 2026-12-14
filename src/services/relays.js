@@ -4,7 +4,7 @@ import { RELAY_ACTION } from '../../packages/verify/src/route.js';
 
 /** The action a relay's credential needs (spec/relays.md §2); its resources name the audiences it may carry requests to. */
 export { RELAY_ACTION };
-/** At most this many egress ranges per relay (todo/network_constraints.md §6). */
+/** At most this many egress ranges per relay (done/network_constraints.md §6). */
 export const RELAY_EGRESS_MAX = 16;
 
 /**

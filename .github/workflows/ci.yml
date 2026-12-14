@@ -31,8 +31,20 @@ jobs:
           java-version: '17'
       - run: sudo apt-get update && sudo apt-get install -y --no-install-recommends swtpm swtpm-tools tpm2-tools gnome-keyring libsecret-tools dbus-daemon dbus-bin
       # A private session bus with an unlocked GNOME Keyring, so os-keychain.sh stores the CLI's
-      # key through the real Secret Service (secret-tool), as on a Linux desktop.
-      - run: dbus-run-session -- bash -c 'printf ci-keyring | gnome-keyring-daemon --unlock --components=secrets >/dev/null && npm run test:samples'
+      # key through the real Secret Service (secret-tool), as on a Linux desktop. The daemon can
+      # take a moment to answer after it starts (os-keychain.sh failed now and then within its
+      # first second), so wait until a probe entry can be stored before running the samples.
+      - run: |
+          dbus-run-session -- bash -c '
+            eval "$(printf ci-keyring | gnome-keyring-daemon --unlock --components=secrets)"
+            export GNOME_KEYRING_CONTROL
+            for i in $(seq 1 40); do
+              printf probe | secret-tool store --label=probe service dba-ci-probe account probe 2>/dev/null && break
+              sleep 0.25
+            done
+            secret-tool lookup service dba-ci-probe account probe >/dev/null || { echo "Secret Service keyring is not answering"; exit 1; }
+            secret-tool clear service dba-ci-probe account probe
+            npm run test:samples'
         env:
           DBA_SAMPLES_STRICT: '1'
           DBA_SAMPLES_OS_KEYCHAIN: '1'

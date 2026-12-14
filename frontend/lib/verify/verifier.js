@@ -109,7 +109,7 @@ export function credentialFromRequest(request) {
  *               [{ action, gates: { require, kinds, fail_open } }]. Actions whose entry requires
  *               gates are then online only, and confirmations that passed by timeout are refused
  *               where fail_open is false. Without it, an audience's policy is enforced online only.
- *   rtt       — { secret } to measure round trips for net.client.latency (todo/network_constraints.md
+ *   rtt       — { secret } to measure round trips for net.client.latency (done/network_constraints.md
  *               §7.1): verifyRequest then answers 401 use_dpop_nonce with a timed nonce in
  *               result.headers, and the device's retry is timed. Without it, pass
  *               check.location.network.rtt_ms yourself or such grants deny with rtt_required.

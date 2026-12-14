@@ -2,7 +2,7 @@ import { describe, it, expect, beforeEach, afterEach } from 'vitest';
 import { testEnv, call, newDevice } from '../test-utils/env.js';
 import { createProof, decodeJws } from '../packages/verify/src/index.js';
 
-// Audience address lists (todo/network_constraints.md §4, ^net-followups): the account owning an
+// Audience address lists (done/network_constraints.md §4, ^net-followups): the account owning an
 // audience publishes lists other accounts may name, only in grants for that audience.
 
 let env; const realNow = Date.now; let t;

@@ -107,7 +107,7 @@ export function readGrant() {
 /** Where named address lists are published: the issuer's status origin. */
 const listUri = id => location.origin === 'https://devicebasedauth.org' ? `https://status.devicebasedauth.org/v1/addresses/${id}` : `${location.origin}/status/v1/addresses/${id}`;
 
-/** The form's net.client (todo/network_constraints.md), or undefined when it sets nothing. */
+/** The form's net.client (done/network_constraints.md), or undefined when it sets nothing. */
 function readNet() {
   const addresses = {};
   const cidrs = listOrUndefined(form.elements.net_cidrs.value); if (cidrs) addresses.cidrs = cidrs;

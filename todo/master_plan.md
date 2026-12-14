@@ -202,7 +202,7 @@ location beyond "the key is in hardware of this kind".
 
 ### 3.6 Network constraints — address, route, latency (decision D16)
 
-Detailed plan: [`todo/network_constraints.md`](network_constraints.md) (task B10; owner's
+Detailed plan: [`done/network_constraints.md`](../done/network_constraints.md) (task B10; owner's
 choices D16, prices D17). Where `where` constrains the *place*, `net` constrains the
 *connection*: when present, communication is valid only if the other end of the connection
 
@@ -657,7 +657,7 @@ Each has its own plan, written to be picked up cold; status in TASKS.md.
 
 | Area | Plan | Backlog |
 |------|------|---------|
-| Network constraints on address, route and latency (§3.6) | [network_constraints.md](network_constraints.md) | B10 |
+| Network constraints on address, route and latency (§3.6) | [network_constraints.md](../done/network_constraints.md) | B10 |
 | Joined accounts: one person's accounts across the four sites, composite apps, jobs, events | [joined_accounts.md](joined_accounts.md) | B11 |
 | Vendor integrations: shared pieces (VX1–VX15) and GitHub, Anthropic, OpenAI, Microsoft, Google | [vendor_integrations.md](vendor_integrations.md) and one plan per vendor | B12–B17 |
 | The `group` gate: approvals by members of a vendor group | [group_gate.md](group_gate.md) | B17 (VX7) |

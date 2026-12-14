@@ -7,7 +7,7 @@ import { activeSigner, issuerName } from './issuer.js';
 import { AUDIENCE_NAME } from '../durable-objects/registry-do.js';
 
 /**
- * Named address lists (task B10 N3, todo/network_constraints.md §4): account-owned sets of CIDR
+ * Named address lists (task B10 N3, done/network_constraints.md §4): account-owned sets of CIDR
  * ranges a grant names in net.client.addresses.lists. Each is published as a signed
  * `dba-addresses+jwt` beside the status lists, so any verifier can enforce it offline.
  */

@@ -1,5 +1,5 @@
 /**
- * Address lists page (task B10 N9, todo/network_constraints.md §4): the account's named lists of
+ * Address lists page (task B10 N9, done/network_constraints.md §4): the account's named lists of
  * address ranges that grants name in net.client.addresses.lists. Create, edit (replace the ranges)
  * and delete; before a delete or an edit, the live credentials naming the list are shown, since
  * changing it changes where each of them works. A list can instead belong to a site the account

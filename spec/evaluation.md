@@ -256,7 +256,7 @@ right after those of `where` (§3.4) and before `limits`; `confirmation_*` come 
 
 Rules about the *connection* a request arrives on rather than the place it comes from: from
 which addresses, through which relays, and how far away in round-trip time. Design:
-[todo/network_constraints.md](../todo/network_constraints.md). Network rules are evidence about
+[done/network_constraints.md](../done/network_constraints.md). Network rules are evidence about
 the connection, not proof of identity; the device key still proves who is talking.
 
 ```json

@@ -5,7 +5,7 @@ import { evaluateGrants } from './grants.js';
 import { NET_LIMITS } from './net.js';
 
 /**
- * Signed relay hops (spec/relays.md, todo/network_constraints.md §6, task B10 N5). Each relay that
+ * Signed relay hops (spec/relays.md, done/network_constraints.md §6, task B10 N5). Each relay that
  * forwards a device's request adds a `dba-hop+jwt` signed with its own device key, and its own
  * DBA credential, in the DBA-Route and DBA-Route-Credentials headers. verifyRoute checks them
  * and gives the evaluator `context.route` ({ relays, origin, attested }) or `context.route_error`.
@@ -41,7 +41,7 @@ export async function signHop({ privateKey, publicJwk, relay, rcid, prev, proof,
  * (signature, expiry, status; audience devicebasedauth.org) and returns its payload, or throws.
  * `proof` is the device's DPoP proof, `peer` the address this verifier saw the request come from,
  * `audience` the site deciding, `account` the device credential's account: relays belong to the
- * same account (todo/network_constraints.md §14). Returns { route } or { route_error }; never
+ * same account (done/network_constraints.md §14). Returns { route } or { route_error }; never
  * throws for bad input.
  */
 export async function verifyRoute({ hops, credentials, proof, peer, audience, account, now = Math.floor(Date.now() / 1000), verifyRelay }) {

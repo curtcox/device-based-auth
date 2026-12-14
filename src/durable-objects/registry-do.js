@@ -90,7 +90,7 @@ export class RegistryDO {
             await tx.put(`aud:${args.name}`, next);
             return next;
           }
-          // Audience address lists (todo/network_constraints.md §4): the audience's owner adds or
+          // Audience address lists (done/network_constraints.md §4): the audience's owner adds or
           // removes { id, name } entries, shown on the public audience record (at most 50).
           case 'audience-address-list': {
             const current = await tx.get(`aud:${args.name}`);

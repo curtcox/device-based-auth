@@ -157,7 +157,7 @@ and live in `src/utils/pricing.js`; derivations in [pricing.md](docs/business/pr
   Online `/authorize`'s replay cache stays in memory (review log, Known limits).
 - [x] Network constraints (master plan §3.6) ^D16 done:2026-11-19
   Both directions (`net.client`, `net.server`); addresses from CIDRs, named lists, DNS or a webhook (online only); routes only by signed relay hops; latency as a maximum timed round trip.
-  [Plan](todo/network_constraints.md) §2.
+  [Plan](done/network_constraints.md) §2.
 - [ ] Network constraint prices ^D17 needs:decide who:curt
   Implemented for address lists
   Address list 242 per started 1,000 ranges plus 15 per day of published life; delete and verifier-side checks free; webhook check (`address_check`) 12 at its floor, proposed with N6.
@@ -249,7 +249,7 @@ and live in `src/utils/pricing.js`; derivations in [pricing.md](docs/business/pr
   ([done/clerk_free_accounts.md](done/clerk_free_accounts.md), [docs](frontend/docs/accounts.html)): pay to create; recover by codes, passkey, another device or a verified email after 72 h; Clerk sign-ins can be linked.
   **Left**: legal review of the wording, open questions O2–O6, live checks
 - [x] Network constraints ^B10 who:claude done:2026-12-13
-  ([plan](todo/network_constraints.md) §13a, N1–N9).
+  ([plan](done/network_constraints.md) §13a, N1–N9).
   **Built**: N1 `net` rule in the spec and three verifiers; N2 timed round trips; N3 named address lists; N4 DNS addresses in the verify library; N5 relays and signed hops (`dba relay`); N6 webhook address check online; online DNS; N7 server rules in the CLI and SDK; N8 net on dba:* grants, confirm.net and sign-in CIDRs; N9 `dba address-lists`, `dba net test`, SDK v1.7.0, the dashboard's Address lists page, builder `net`, playground inputs, the verify-net, rtt-echo, relay and Python address-webhook samples, playground routes and net vectors.
   What is left is ^net-followups.
   Verifier IP source safe off Workers (trustProxyHeaders) and N6 done 2026-12-13; address_check price proposed (D17)
@@ -329,8 +329,8 @@ and live in `src/utils/pricing.js`; derivations in [pricing.md](docs/business/pr
   2026-12-13: FK1, FK2 (B19 + frame 1.5), FK3 and FK5 are on main and deployed (frame v1.4/v1.5 served in production); only FK4 is left, blocked on the owner's manifest decision
   Owner 2026-12-13 (FK4): notjustme.us joins and reports per-credential spend (credential_spend_version 1); then manifests may name it. Work starts on notjustme.us's side
 - [ ] Remove the retired checkout route (src/api/retired-routes.js) once its 410 window ends 2027-12-09 ^checkout-retire
-- [ ] Network constraints follow-ups ^net-followups
-  ([plan](todo/network_constraints.md) §13a "Left"): sign-in latency (needs a design) and a dashboard sign-in rule (sign-in lists and DNS done 2026-12-13); server routes (response hops); audience lists; room in the SDK bundle. (RTT, DoH and lists in Python and Go done 2026-12-13.)
+- [x] Network constraints follow-ups ^net-followups done:2026-12-13
+  ([plan](done/network_constraints.md) §13a "Left"): sign-in latency (needs a design) and a dashboard sign-in rule (sign-in lists and DNS done 2026-12-13); server routes (response hops); audience lists; room in the SDK bundle. (RTT, DoH and lists in Python and Go done 2026-12-13.)
   Owner 2026-12-13: next is the dashboard's own sign-in network rule
   Dashboard sign-in rule designed: done/dashboard_net_rule.md (DN1 server, DN2 clients/docs)
   DN1 built 2026-12-13 (dashboard network rule, server side); DN2 built the same day: Gates page section, locked page, networks guide; no CLI option (sign-in gates are browser-session only)
@@ -341,11 +341,12 @@ and live in `src/utils/pricing.js`; derivations in [pricing.md](docs/business/pr
   Server routes built 2026-12-13 (response hops, dba relay, dba curl --dba-relay; done/server_routes.md); left: sign-in latency (design), dashboard form for audience lists
   Dashboard form for audience lists done 2026-12-13 (Address lists page: Belongs to); left: sign-in latency (needs a design)
   Sign-in latency designed: todo/signin_latency.md (SL1–SL4); waiting on owner decisions §7 (scope, ID token claim, price)
-  - [ ] Dashboard editor for site sign-in network rules (addresses and latency; API only today, done/signin_latency.md §8) ^dashboard-editor-for
+  - [x] Dashboard editor for site sign-in network rules (addresses and latency; API only today, done/signin_latency.md §8) ^dashboard-editor-for done:2026-12-13
+    Gates page 'Where sign-ins work' (frontend/js/dashboard-signin-net.js): default and per-site rules with ranges, the account's lists and a round-trip limit; Playwright test; host names stay API only
   Sign-in latency built 2026-12-13 (done/signin_latency.md; login_timed 20 µ$ proposed); left: a dashboard editor for site sign-in rules
+  All §13a items built 2026-12-13 (sign-in lists/DNS/latency, dashboard rule and editor, server routes, audience lists with dashboard form, Python/Go RTT and lists, SDK room); plan moved to done/network_constraints.md
 - [x] Update vendored tally client to client-v0.1.1 ^tally-client-0-1-1 needs:js who:claude done:2026-12-13
-  Baseline: 2081 tests passed; the generated site-config example is stale after the existing login_timed pricing change. Regenerate it with the rollout before publishing.
-  Synced and hash-pinned client-v0.1.1. 2083 unit tests (5 optional skips), 82 browser checks, 24 portable vectors, lint and size checks pass. Regenerated the stale existing login_timed docs example. Deployment tracked by tally client-0-1-1-rollout.
+  Combined with current main; 2083 unit tests (5 optional skips), 83 browser checks, lint, size limits and strict Tasklines pass. All five client-v0.1.1 files remain pinned; deployment tracked by tally.
 
 
 ## Ecosystem principles
