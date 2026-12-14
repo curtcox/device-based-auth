@@ -316,7 +316,7 @@ and live in `src/utils/pricing.js`; derivations in [pricing.md](docs/business/pr
     Joined circle check (docs/samples/joined-circle.mjs) and C5 secret links (Twilio sms/call, ElevenLabs tts; POST /api/v1/links/:id/call, link_call 17 µ$ proposed; flags twilio_links/elevenlabs_links off outside local)
   2026-12-13: the B19 stack is on main and deployed (production serves frame v1.5); left: HashBin account-wide enforcement (hashbin repo), joined acceptance and provider links
   Owner 2026-12-13 (C5): minimal Twilio (SMS, call with fixed spoken text) and ElevenLabs (text-to-speech) links holding the user's own sealed API secret; DBA's fee per call at its floor, marked proposed
-  - [ ] Move CI's hashbin pin past circle binding so the joined circle check runs in CI ^joined-hashbin-pin
+  - [/] Move CI's hashbin pin past circle binding so the joined circle check runs in CI ^joined-hashbin-pin who:claude
     At hashbin f28c602 the joined summary needs the hashbin tally allowance (dev-joined now funds it) and joined-events then fails with source_not_linked; fix that, then bump .github/workflows/ci.yml
   - [ ] Check Twilio and ElevenLabs links against live vendors, then turn on twilio_links and elevenlabs_links ^secret-links-live needs:secrets,ops who:curt
 - [/] Fragment Kit Slice C ^B20
