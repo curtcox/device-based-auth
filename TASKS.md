@@ -345,6 +345,8 @@ and live in `src/utils/pricing.js`; derivations in [pricing.md](docs/business/pr
     Gates page 'Where sign-ins work' (frontend/js/dashboard-signin-net.js): default and per-site rules with ranges, the account's lists and a round-trip limit; Playwright test; host names stay API only
   Sign-in latency built 2026-12-13 (done/signin_latency.md; login_timed 20 µ$ proposed); left: a dashboard editor for site sign-in rules
   All §13a items built 2026-12-13 (sign-in lists/DNS/latency, dashboard rule and editor, server routes, audience lists with dashboard form, Python/Go RTT and lists, SDK room); plan moved to done/network_constraints.md
+- [x] Update vendored tally client to client-v0.1.1 ^tally-client-0-1-1 needs:js who:claude done:2026-12-13
+  Combined with current main; 2083 unit tests (5 optional skips), 83 browser checks, lint, size limits and strict Tasklines pass. All five client-v0.1.1 files remain pinned; deployment tracked by tally.
 
 
 ## Ecosystem principles
