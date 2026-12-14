@@ -71,13 +71,17 @@ export function serverNeeds(rules) {
 /**
  * Reasons one `net.server` rule fails for this connection (none: it passes). `context`:
  * { address (the server address the device connects to), rtt_ms (a timed, signed echo),
- * address_lists, dns }. A server `route` is refused: no device client enforces it yet.
+ * address_lists, dns, route / route_error (from verifyResponseRoute) }. With a `route`, the
+ * rule's addresses are the last relay's `upstream`, since the device does not see the site itself
+ * (done/server_routes.md §1); the route itself is checked as the evaluator checks a client route.
  */
 export function checkNetServer(rule, context = {}) {
   const reasons = [];
-  if (rule?.route) reasons.push('server_route_unsupported');
-  checkNetClient({ ...(rule?.addresses ? { addresses: rule.addresses } : {}), ...(rule?.latency ? { latency: rule.latency } : {}) },
-    { location: { network: { ip: context.address, rtt_ms: context.rtt_ms } }, address_lists: context.address_lists, dns: context.dns, online: false }, reasons, {});
+  const routed = Boolean(rule?.route);
+  const ip = routed ? (context.route?.upstream ?? undefined) : context.address;
+  checkNetClient({ ...(rule?.addresses ? { addresses: rule.addresses } : {}), ...(rule?.latency ? { latency: rule.latency } : {}), ...(routed ? { route: rule.route } : {}) },
+    { location: { network: { ip, rtt_ms: context.rtt_ms } }, address_lists: context.address_lists, dns: context.dns, online: false,
+      ...(routed ? { route: context.route, route_error: context.route_error ?? (context.route ? null : 'server_route_missing') } : {}) }, reasons, {});
   return reasons;
 }
 

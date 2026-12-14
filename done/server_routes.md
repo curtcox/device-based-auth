@@ -1,6 +1,6 @@
 # Server routes: response hops for `net.server.route`
 
-Status: **designed 2026-12-13, not built** (task `^net-followups` item 2). Builds on relays
+Status: **built 2026-12-13** (task `^net-followups` item 2; owner chose both §6 recommendations). Builds on relays
 (spec/relays.md, N5) and the server direction (spec/net-server.md, N7). Picked up cold: read
 those two specs first; this file says what to add and why.
 
@@ -120,3 +120,21 @@ No prices: nothing here runs on devicebasedauth.org's servers.
    endpoint's response hop now.
 2. Preflight check (recommended, as N7 latency) versus requiring a verified hop on every real
    response, which would make `dba curl` buffer whole responses.
+
+## 7. As built (where it differs from the design above)
+
+- **Position.** A route check carries no credential or DPoP proof, so relays add no request hops;
+  each passes `DBA-Route-Depth` on plus one instead, and signs its response hop with the depth it
+  received (0 next to the device).
+- **`htu`.** In a chain of reverse-proxy relays each forwards to the next relay's URL, so only
+  the **last** hop's `htu` must be the site's URL; every hop's `chal` and `htm` must match.
+- **`require_attested`** keeps its client-route meaning: every relay's key is in attested
+  hardware (`device.attestation` on its credential), not "inline versus tunnel".
+- **Forwarding.** `dba relay` forwards with node:http/https (not fetch), so it knows the address
+  it connected to (`upstream`); an `https` upstream's certificate is checked for its host name.
+- **CLI.** `dba curl --dba-relay=URL` (the option is taken out of curl's arguments, like
+  `--dba-wait`); a `latency` rule is timed on the same `HEAD` through the relay. Code:
+  packages/verify/src/response-route.js, packages/cli/relay.js, packages/cli/server-check.js.
+- **Vectors.** `response_routes` in spec/vectors/net.json, written by
+  scripts/generate-response-route-vectors.mjs with the relay keys already frozen there.
+- **Sample.** docs/samples/server-route.mjs (run by scripts/run-samples.mjs).

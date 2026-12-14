@@ -54,3 +54,18 @@ it('reports IPv4-mapped peers as IPv4', () => {
   expect(peerAddress({ remoteAddress: '::ffff:192.0.2.7' })).toBe('192.0.2.7');
   expect(peerAddress({ remoteAddress: '2001:db8::1' })).toBe('2001:db8::1');
 });
+
+it('signs response hops for a route challenge, nearest the device first, with the address it reached', async () => {
+  const up = await upstream();
+  const second = await startRelay({ device: await relayDevice('dev_RELAY2'), upstream: up.url }); servers.push(second.server);
+  const first = await startRelay({ device: await relayDevice('dev_RELAY1'), upstream: second.url }); servers.push(first.server);
+  const chal = 'c'.repeat(43);
+  const response = await fetch(`${first.url}/api/content?x=1`, { method: 'HEAD', headers: { 'DBA-Route-Challenge': chal } });
+  expect(response.status).toBe(201);
+  expect(up.seen[0]['dba-route']).toBeUndefined(); // no proof, so no request hops
+  const hops = response.headers.get('dba-route-response').split(', ').map(h => decodeJws(h));
+  expect(hops.map(h => [h.header.typ, h.payload.relay, h.payload.n, h.payload.chal, h.payload.htm, h.payload.status])).toEqual([['dba-rhop+jwt', 'dev_RELAY1', 0, chal, 'HEAD', 201], ['dba-rhop+jwt', 'dev_RELAY2', 1, chal, 'HEAD', 201]]);
+  expect(hops[1].payload).toMatchObject({ htu: `${up.url}/api/content`, upstream: '127.0.0.1', prev: '127.0.0.1' });
+  expect(hops[0].payload.htu).toBe(`${second.url}/api/content`);
+  expect(response.headers.get('dba-route-response-credentials').split(', ')).toHaveLength(2);
+});

@@ -57,6 +57,9 @@ Use the credential:
                                             answers 403 gate_pending, send the request again with a
                                             fresh proof until its gates decide (default 15 minutes, up to 96 hours; exits 1
                                             if they have not). Prints the final body; no -o, -i, -f.
+                                            --dba-relay=URL: for grants with net.server.route, check the
+                                            relays' response hops on a HEAD through this inline dba relay
+                                            (upstream: the site), then send through it.
   dba token --aud SITE                      Print a 10-minute bearer token for SITE:
                                               curl -H "Authorization: Bearer $(dba token --aud hashbin.org)" ...
   dba certificate [--lifetime S] [--ca ID] Write an X.509 client certificate for this device's key

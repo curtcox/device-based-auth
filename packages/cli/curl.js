@@ -59,6 +59,22 @@ export function curlHeaderFile(headers) {
 const WAIT_CONFLICTS = new Set(['-o', '--output', '-O', '--remote-name', '--remote-name-all', '-J', '--remote-header-name', '-D', '--dump-header', '-w', '--write-out', '-i', '--include', '-f', '--fail', '--fail-with-body', '--output-dir']);
 const WAIT_CONFLICT_LETTERS = new Set(['o', 'O', 'J', 'D', 'w', 'i', 'f']);
 
+/** `--dba-relay=URL` (net.server.route): the inline relay to send through, taken out of curl's arguments. */
+export function curlRelayOption(args) {
+  let relay = null; const rest = [];
+  for (const arg of args) {
+    if (arg.startsWith('--dba-relay=')) relay = arg.slice('--dba-relay='.length);
+    else if (arg === '--dba-relay') throw new UsageError('Give the relay as --dba-relay=URL');
+    else rest.push(arg);
+  }
+  return { args: rest, relay };
+}
+
+/** curl's arguments with the request URL (positional or --url) replaced. */
+export function replaceCurlUrl(args, url, next) {
+  return args.map((arg, i) => arg === url && (i === 0 || args[i - 1] !== '-H') ? next : arg === `--url=${url}` ? `--url=${next}` : arg);
+}
+
 /**
  * Take dba's own `--dba-wait[=SECONDS]` out of `dba curl`'s arguments (a name curl will never
  * use). Returns { args, waitSeconds } with waitSeconds null when it was not given (default 15 minutes).

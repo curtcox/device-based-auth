@@ -829,5 +829,390 @@
       },
       "expected": null
     }
+  ],
+  "response_routes_description": "Response hops (dba-rhop+jwt, done/server_routes.md): check them as verifyResponseRoute does, relay credentials as for routes. Like request routes they are checked by the JS CLI and SDK only; the Python and Go verifiers need not pass them.",
+  "response_routes": [
+    {
+      "name": "one hop",
+      "input": {
+        "chal": "BQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQU",
+        "method": "HEAD",
+        "url": "https://hashbin.org/api/content",
+        "audience": "hashbin.org",
+        "account": "acct_vectors",
+        "now": 1795017610,
+        "revoked": [],
+        "hops": [
+          "eyJ0eXAiOiJkYmEtcmhvcCtqd3QiLCJqd2siOnsia3R5IjoiRUMiLCJjcnYiOiJQLTI1NiIsIngiOiJMdkxZMnVwNTdxaUZ0czBvNE50cVVKcTZBMzctR2tUZjFiNjB6dkpLTU04IiwieSI6InFxaHZ3Y0JUVVMwUVUzVzQ4Q3hxQjVHNkZfVW5lbFJrYTR1bTJoR3ROYWsifSwiYWxnIjoiRVMyNTYifQ.eyJyZWxheSI6ImRldl9SRUxBWTAwMDAiLCJyY2lkIjoiY3JkX1JFTEFZMDAwMC4xIiwibiI6MCwiY2hhbCI6IkJRVUZCUVVGQlFVRkJRVUZCUVVGQlFVRkJRVUZCUVVGQlFVRkJRVUZCUVUiLCJodG0iOiJIRUFEIiwiaHR1IjoiaHR0cHM6Ly9oYXNoYmluLm9yZy9hcGkvY29udGVudCIsInByZXYiOiIyMDMuMC4xMTMuNyIsInVwc3RyZWFtIjoiMTkyLjAuMi44MCIsInN0YXR1cyI6MjAwLCJpYXQiOjE3OTUwMTc2MTAsImp0aSI6InJob3AtMCJ9.k_y7P_bAB5q_7bW3OKNd5GHoO1D-S0d1D4jBM6_YdBZa7uyBzzBM6R7JNu1i5EeuCbPjLx_oZQJjzdpCV3Pq2g"
+        ],
+        "credentials": [
+          "eyJ0eXAiOiJkYmEtZGV2aWNlK2p3dCIsImtpZCI6InRlc3QtdmVjdG9ycy0xIiwiYWxnIjoiRVMyNTYifQ.eyJpc3MiOiJodHRwczovL2RldmljZWJhc2VkYXV0aC5vcmciLCJzdWIiOiJkZXZfUkVMQVkwMDAwIiwiYWNjdCI6ImFjY3RfdmVjdG9ycyIsImF1ZCI6WyJkZXZpY2ViYXNlZGF1dGgub3JnIl0sImNpZCI6ImNyZF9SRUxBWTAwMDAiLCJqdGkiOiJjcmRfUkVMQVkwMDAwLjEiLCJpYXQiOjE3OTUwMTcwMTAsIm5iZiI6MTc5NTAxNzAxMCwiZXhwIjoxNzk1MTA0MDEwLCJjbmYiOnsiamt0IjoiV2Y5RldsQjBETVNidWJON1EwSHRNNTBOWEtJLW15d1ktWFZONmxrWmozTSJ9LCJkZXZpY2UiOnsibmFtZSI6IlZlY3RvciByZWxheSAwIiwia2luZCI6InNlcnZlciIsImtleV9wcm90ZWN0aW9uIjoic29mdHdhcmUiLCJyZWxheSI6eyJlZ3Jlc3MiOlsiMTk4LjUxLjEwMC4wLzI4Il19fSwiZ3JhbnRzIjpbeyJhY3Rpb25zIjpbImRiYTpyZWxheTpmb3J3YXJkIl0sInJlc291cmNlcyI6WyJoYXNoYmluLm9yZyJdfV0sInN0YXR1cyI6eyJzdGF0dXNfbGlzdCI6eyJpZHgiOjEwLCJ1cmkiOiJodHRwczovL2RldmljZWJhc2VkYXV0aC5vcmcvc3RhdHVzL3YxL2xpc3RzLzAifX0sInZlciI6MX0.B6FD574RqLbKbN_zTiVK8dz-XyKODHKyD7NFQNpLPF9EL3Kcx3fM99ZKNOL4x4KL05XK30qheJq4Kzy_9CN7ZQ"
+        ]
+      },
+      "expected": {
+        "route": {
+          "relays": [
+            "dev_RELAY0000"
+          ],
+          "origin": "203.0.113.7",
+          "upstream": "192.0.2.80",
+          "attested": [
+            false
+          ]
+        }
+      }
+    },
+    {
+      "name": "two hops",
+      "input": {
+        "chal": "BQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQU",
+        "method": "HEAD",
+        "url": "https://hashbin.org/api/content",
+        "audience": "hashbin.org",
+        "account": "acct_vectors",
+        "now": 1795017610,
+        "revoked": [],
+        "hops": [
+          "eyJ0eXAiOiJkYmEtcmhvcCtqd3QiLCJqd2siOnsia3R5IjoiRUMiLCJjcnYiOiJQLTI1NiIsIngiOiJMdkxZMnVwNTdxaUZ0czBvNE50cVVKcTZBMzctR2tUZjFiNjB6dkpLTU04IiwieSI6InFxaHZ3Y0JUVVMwUVUzVzQ4Q3hxQjVHNkZfVW5lbFJrYTR1bTJoR3ROYWsifSwiYWxnIjoiRVMyNTYifQ.eyJyZWxheSI6ImRldl9SRUxBWTAwMDAiLCJyY2lkIjoiY3JkX1JFTEFZMDAwMC4xIiwibiI6MCwiY2hhbCI6IkJRVUZCUVVGQlFVRkJRVUZCUVVGQlFVRkJRVUZCUVVGQlFVRkJRVUZCUVUiLCJodG0iOiJIRUFEIiwiaHR1IjoiaHR0cHM6Ly9oYXNoYmluLm9yZy9hcGkvY29udGVudCIsInByZXYiOiIyMDMuMC4xMTMuNyIsInVwc3RyZWFtIjoiMTk4LjUxLjEwMC4yMCIsInN0YXR1cyI6MjAwLCJpYXQiOjE3OTUwMTc2MTAsImp0aSI6InJob3AtMCJ9.4iG85t6yTvha37WtKpmhNYDPnUtUAdvSFhAXBmoD4OOolP_ptnbjyZikxOm6K4CtClKBUO2GZ9JhXbzlcL8aCw",
+          "eyJ0eXAiOiJkYmEtcmhvcCtqd3QiLCJqd2siOnsia3R5IjoiRUMiLCJjcnYiOiJQLTI1NiIsIngiOiJUWS1DTGNIamtYTmd0aXhyUUwxTHNrQ3ZoZ3JHWWI2RG5DVHhNOFFiUjhBIiwieSI6ImtzU1JzdUxDY25ab1RRNmFhSXlEZzRlZnhEUGY5U1NaMldlY0IwUlRmWk0ifSwiYWxnIjoiRVMyNTYifQ.eyJyZWxheSI6ImRldl9SRUxBWTAwMDEiLCJyY2lkIjoiY3JkX1JFTEFZMDAwMS4xIiwibiI6MSwiY2hhbCI6IkJRVUZCUVVGQlFVRkJRVUZCUVVGQlFVRkJRVUZCUVVGQlFVRkJRVUZCUVUiLCJodG0iOiJIRUFEIiwiaHR1IjoiaHR0cHM6Ly9oYXNoYmluLm9yZy9hcGkvY29udGVudCIsInByZXYiOiIxOTguNTEuMTAwLjUiLCJ1cHN0cmVhbSI6IjE5Mi4wLjIuODAiLCJzdGF0dXMiOjIwMCwiaWF0IjoxNzk1MDE3NjEwLCJqdGkiOiJyaG9wLTEifQ.oMuHjvw-RqAfnFeKnikk84M6-yn94tcNc3Rttw5au_Q-HeBuq1Y9lZ5JCxn1dMdpiX1OPbXrk_7zFntYG3xeyQ"
+        ],
+        "credentials": [
+          "eyJ0eXAiOiJkYmEtZGV2aWNlK2p3dCIsImtpZCI6InRlc3QtdmVjdG9ycy0xIiwiYWxnIjoiRVMyNTYifQ.eyJpc3MiOiJodHRwczovL2RldmljZWJhc2VkYXV0aC5vcmciLCJzdWIiOiJkZXZfUkVMQVkwMDAwIiwiYWNjdCI6ImFjY3RfdmVjdG9ycyIsImF1ZCI6WyJkZXZpY2ViYXNlZGF1dGgub3JnIl0sImNpZCI6ImNyZF9SRUxBWTAwMDAiLCJqdGkiOiJjcmRfUkVMQVkwMDAwLjEiLCJpYXQiOjE3OTUwMTcwMTAsIm5iZiI6MTc5NTAxNzAxMCwiZXhwIjoxNzk1MTA0MDEwLCJjbmYiOnsiamt0IjoiV2Y5RldsQjBETVNidWJON1EwSHRNNTBOWEtJLW15d1ktWFZONmxrWmozTSJ9LCJkZXZpY2UiOnsibmFtZSI6IlZlY3RvciByZWxheSAwIiwia2luZCI6InNlcnZlciIsImtleV9wcm90ZWN0aW9uIjoic29mdHdhcmUiLCJyZWxheSI6eyJlZ3Jlc3MiOlsiMTk4LjUxLjEwMC4wLzI4Il19fSwiZ3JhbnRzIjpbeyJhY3Rpb25zIjpbImRiYTpyZWxheTpmb3J3YXJkIl0sInJlc291cmNlcyI6WyJoYXNoYmluLm9yZyJdfV0sInN0YXR1cyI6eyJzdGF0dXNfbGlzdCI6eyJpZHgiOjEwLCJ1cmkiOiJodHRwczovL2RldmljZWJhc2VkYXV0aC5vcmcvc3RhdHVzL3YxL2xpc3RzLzAifX0sInZlciI6MX0.B6FD574RqLbKbN_zTiVK8dz-XyKODHKyD7NFQNpLPF9EL3Kcx3fM99ZKNOL4x4KL05XK30qheJq4Kzy_9CN7ZQ",
+          "eyJ0eXAiOiJkYmEtZGV2aWNlK2p3dCIsImtpZCI6InRlc3QtdmVjdG9ycy0xIiwiYWxnIjoiRVMyNTYifQ.eyJpc3MiOiJodHRwczovL2RldmljZWJhc2VkYXV0aC5vcmciLCJzdWIiOiJkZXZfUkVMQVkwMDAxIiwiYWNjdCI6ImFjY3RfdmVjdG9ycyIsImF1ZCI6WyJkZXZpY2ViYXNlZGF1dGgub3JnIl0sImNpZCI6ImNyZF9SRUxBWTAwMDEiLCJqdGkiOiJjcmRfUkVMQVkwMDAxLjEiLCJpYXQiOjE3OTUwMTcwMTAsIm5iZiI6MTc5NTAxNzAxMCwiZXhwIjoxNzk1MTA0MDEwLCJjbmYiOnsiamt0IjoiOTM4dFE5ZDZPRGVZWUdRQTNrdmFSa0dYcXNmM1RVaHA1VDFySG9MY01pNCJ9LCJkZXZpY2UiOnsibmFtZSI6IlZlY3RvciByZWxheSAxIiwia2luZCI6InNlcnZlciIsImtleV9wcm90ZWN0aW9uIjoic29mdHdhcmUiLCJyZWxheSI6eyJlZ3Jlc3MiOlsiMTk4LjUxLjEwMC4xNi8yOCJdfX0sImdyYW50cyI6W3siYWN0aW9ucyI6WyJkYmE6cmVsYXk6Zm9yd2FyZCJdLCJyZXNvdXJjZXMiOlsiaGFzaGJpbi5vcmciXX1dLCJzdGF0dXMiOnsic3RhdHVzX2xpc3QiOnsiaWR4IjoxMSwidXJpIjoiaHR0cHM6Ly9kZXZpY2ViYXNlZGF1dGgub3JnL3N0YXR1cy92MS9saXN0cy8wIn19LCJ2ZXIiOjF9.stJd_9q65P9f5-aEDLxUnWawlPV1IM9v86Zw4evkVnkIRa_4Mn0uUCS53E7Xr4YipKx6zsunqWSpJ1QaaogVrQ"
+        ]
+      },
+      "expected": {
+        "route": {
+          "relays": [
+            "dev_RELAY0000",
+            "dev_RELAY0001"
+          ],
+          "origin": "203.0.113.7",
+          "upstream": "192.0.2.80",
+          "attested": [
+            false,
+            false
+          ]
+        }
+      }
+    },
+    {
+      "name": "chain break: the second relay heard the request from outside the first relay's egress",
+      "input": {
+        "chal": "BQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQU",
+        "method": "HEAD",
+        "url": "https://hashbin.org/api/content",
+        "audience": "hashbin.org",
+        "account": "acct_vectors",
+        "now": 1795017610,
+        "revoked": [],
+        "hops": [
+          "eyJ0eXAiOiJkYmEtcmhvcCtqd3QiLCJqd2siOnsia3R5IjoiRUMiLCJjcnYiOiJQLTI1NiIsIngiOiJMdkxZMnVwNTdxaUZ0czBvNE50cVVKcTZBMzctR2tUZjFiNjB6dkpLTU04IiwieSI6InFxaHZ3Y0JUVVMwUVUzVzQ4Q3hxQjVHNkZfVW5lbFJrYTR1bTJoR3ROYWsifSwiYWxnIjoiRVMyNTYifQ.eyJyZWxheSI6ImRldl9SRUxBWTAwMDAiLCJyY2lkIjoiY3JkX1JFTEFZMDAwMC4xIiwibiI6MCwiY2hhbCI6IkJRVUZCUVVGQlFVRkJRVUZCUVVGQlFVRkJRVUZCUVVGQlFVRkJRVUZCUVUiLCJodG0iOiJIRUFEIiwiaHR1IjoiaHR0cHM6Ly9oYXNoYmluLm9yZy9hcGkvY29udGVudCIsInByZXYiOiIyMDMuMC4xMTMuNyIsInVwc3RyZWFtIjoiMTk4LjUxLjEwMC4yMCIsInN0YXR1cyI6MjAwLCJpYXQiOjE3OTUwMTc2MTAsImp0aSI6InJob3AtMCJ9.z_MKSdNmFZLuRGTvTbj_--ZCIwC3lklKuqHqFrociJDCaBRFOx3MS8deWOxHUf_bMRaqT7R0ebY_gZqGfG1KzA",
+          "eyJ0eXAiOiJkYmEtcmhvcCtqd3QiLCJqd2siOnsia3R5IjoiRUMiLCJjcnYiOiJQLTI1NiIsIngiOiJUWS1DTGNIamtYTmd0aXhyUUwxTHNrQ3ZoZ3JHWWI2RG5DVHhNOFFiUjhBIiwieSI6ImtzU1JzdUxDY25ab1RRNmFhSXlEZzRlZnhEUGY5U1NaMldlY0IwUlRmWk0ifSwiYWxnIjoiRVMyNTYifQ.eyJyZWxheSI6ImRldl9SRUxBWTAwMDEiLCJyY2lkIjoiY3JkX1JFTEFZMDAwMS4xIiwibiI6MSwiY2hhbCI6IkJRVUZCUVVGQlFVRkJRVUZCUVVGQlFVRkJRVUZCUVVGQlFVRkJRVUZCUVUiLCJodG0iOiJIRUFEIiwiaHR1IjoiaHR0cHM6Ly9oYXNoYmluLm9yZy9hcGkvY29udGVudCIsInByZXYiOiIxOTIuMC4yLjEwIiwidXBzdHJlYW0iOiIxOTIuMC4yLjgwIiwic3RhdHVzIjoyMDAsImlhdCI6MTc5NTAxNzYxMCwianRpIjoicmhvcC0xIn0.AXpwfTEgjgVmFALlDzP06XmFKz1H5ojktMTkS-NO2QH3brx4mJwkRJvbc31h62xrGG1GsXZwOBxWTfeL32y1dg"
+        ],
+        "credentials": [
+          "eyJ0eXAiOiJkYmEtZGV2aWNlK2p3dCIsImtpZCI6InRlc3QtdmVjdG9ycy0xIiwiYWxnIjoiRVMyNTYifQ.eyJpc3MiOiJodHRwczovL2RldmljZWJhc2VkYXV0aC5vcmciLCJzdWIiOiJkZXZfUkVMQVkwMDAwIiwiYWNjdCI6ImFjY3RfdmVjdG9ycyIsImF1ZCI6WyJkZXZpY2ViYXNlZGF1dGgub3JnIl0sImNpZCI6ImNyZF9SRUxBWTAwMDAiLCJqdGkiOiJjcmRfUkVMQVkwMDAwLjEiLCJpYXQiOjE3OTUwMTcwMTAsIm5iZiI6MTc5NTAxNzAxMCwiZXhwIjoxNzk1MTA0MDEwLCJjbmYiOnsiamt0IjoiV2Y5RldsQjBETVNidWJON1EwSHRNNTBOWEtJLW15d1ktWFZONmxrWmozTSJ9LCJkZXZpY2UiOnsibmFtZSI6IlZlY3RvciByZWxheSAwIiwia2luZCI6InNlcnZlciIsImtleV9wcm90ZWN0aW9uIjoic29mdHdhcmUiLCJyZWxheSI6eyJlZ3Jlc3MiOlsiMTk4LjUxLjEwMC4wLzI4Il19fSwiZ3JhbnRzIjpbeyJhY3Rpb25zIjpbImRiYTpyZWxheTpmb3J3YXJkIl0sInJlc291cmNlcyI6WyJoYXNoYmluLm9yZyJdfV0sInN0YXR1cyI6eyJzdGF0dXNfbGlzdCI6eyJpZHgiOjEwLCJ1cmkiOiJodHRwczovL2RldmljZWJhc2VkYXV0aC5vcmcvc3RhdHVzL3YxL2xpc3RzLzAifX0sInZlciI6MX0.B6FD574RqLbKbN_zTiVK8dz-XyKODHKyD7NFQNpLPF9EL3Kcx3fM99ZKNOL4x4KL05XK30qheJq4Kzy_9CN7ZQ",
+          "eyJ0eXAiOiJkYmEtZGV2aWNlK2p3dCIsImtpZCI6InRlc3QtdmVjdG9ycy0xIiwiYWxnIjoiRVMyNTYifQ.eyJpc3MiOiJodHRwczovL2RldmljZWJhc2VkYXV0aC5vcmciLCJzdWIiOiJkZXZfUkVMQVkwMDAxIiwiYWNjdCI6ImFjY3RfdmVjdG9ycyIsImF1ZCI6WyJkZXZpY2ViYXNlZGF1dGgub3JnIl0sImNpZCI6ImNyZF9SRUxBWTAwMDEiLCJqdGkiOiJjcmRfUkVMQVkwMDAxLjEiLCJpYXQiOjE3OTUwMTcwMTAsIm5iZiI6MTc5NTAxNzAxMCwiZXhwIjoxNzk1MTA0MDEwLCJjbmYiOnsiamt0IjoiOTM4dFE5ZDZPRGVZWUdRQTNrdmFSa0dYcXNmM1RVaHA1VDFySG9MY01pNCJ9LCJkZXZpY2UiOnsibmFtZSI6IlZlY3RvciByZWxheSAxIiwia2luZCI6InNlcnZlciIsImtleV9wcm90ZWN0aW9uIjoic29mdHdhcmUiLCJyZWxheSI6eyJlZ3Jlc3MiOlsiMTk4LjUxLjEwMC4xNi8yOCJdfX0sImdyYW50cyI6W3siYWN0aW9ucyI6WyJkYmE6cmVsYXk6Zm9yd2FyZCJdLCJyZXNvdXJjZXMiOlsiaGFzaGJpbi5vcmciXX1dLCJzdGF0dXMiOnsic3RhdHVzX2xpc3QiOnsiaWR4IjoxMSwidXJpIjoiaHR0cHM6Ly9kZXZpY2ViYXNlZGF1dGgub3JnL3N0YXR1cy92MS9saXN0cy8wIn19LCJ2ZXIiOjF9.stJd_9q65P9f5-aEDLxUnWawlPV1IM9v86Zw4evkVnkIRa_4Mn0uUCS53E7Xr4YipKx6zsunqWSpJ1QaaogVrQ"
+        ]
+      },
+      "expected": {
+        "route_error": "egress_mismatch"
+      }
+    },
+    {
+      "name": "another challenge",
+      "input": {
+        "chal": "BQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQU",
+        "method": "HEAD",
+        "url": "https://hashbin.org/api/content",
+        "audience": "hashbin.org",
+        "account": "acct_vectors",
+        "now": 1795017610,
+        "revoked": [],
+        "hops": [
+          "eyJ0eXAiOiJkYmEtcmhvcCtqd3QiLCJqd2siOnsia3R5IjoiRUMiLCJjcnYiOiJQLTI1NiIsIngiOiJMdkxZMnVwNTdxaUZ0czBvNE50cVVKcTZBMzctR2tUZjFiNjB6dkpLTU04IiwieSI6InFxaHZ3Y0JUVVMwUVUzVzQ4Q3hxQjVHNkZfVW5lbFJrYTR1bTJoR3ROYWsifSwiYWxnIjoiRVMyNTYifQ.eyJyZWxheSI6ImRldl9SRUxBWTAwMDAiLCJyY2lkIjoiY3JkX1JFTEFZMDAwMC4xIiwibiI6MCwiY2hhbCI6IkJnWUdCZ1lHQmdZR0JnWUdCZ1lHQmdZR0JnWUdCZ1lHQmdZR0JnWUdCZ1kiLCJodG0iOiJIRUFEIiwiaHR1IjoiaHR0cHM6Ly9oYXNoYmluLm9yZy9hcGkvY29udGVudCIsInByZXYiOiIyMDMuMC4xMTMuNyIsInVwc3RyZWFtIjoiMTkyLjAuMi44MCIsInN0YXR1cyI6MjAwLCJpYXQiOjE3OTUwMTc2MTAsImp0aSI6InJob3AtMCJ9.mWUBhUxhqIuD93ikwEkSzR9wHkh0FnOKFGjaHlM4Pe-CVloFvM-4VkwwWyq5wqPvOb1FYC3xjyhr2QKhUGA1TQ"
+        ],
+        "credentials": [
+          "eyJ0eXAiOiJkYmEtZGV2aWNlK2p3dCIsImtpZCI6InRlc3QtdmVjdG9ycy0xIiwiYWxnIjoiRVMyNTYifQ.eyJpc3MiOiJodHRwczovL2RldmljZWJhc2VkYXV0aC5vcmciLCJzdWIiOiJkZXZfUkVMQVkwMDAwIiwiYWNjdCI6ImFjY3RfdmVjdG9ycyIsImF1ZCI6WyJkZXZpY2ViYXNlZGF1dGgub3JnIl0sImNpZCI6ImNyZF9SRUxBWTAwMDAiLCJqdGkiOiJjcmRfUkVMQVkwMDAwLjEiLCJpYXQiOjE3OTUwMTcwMTAsIm5iZiI6MTc5NTAxNzAxMCwiZXhwIjoxNzk1MTA0MDEwLCJjbmYiOnsiamt0IjoiV2Y5RldsQjBETVNidWJON1EwSHRNNTBOWEtJLW15d1ktWFZONmxrWmozTSJ9LCJkZXZpY2UiOnsibmFtZSI6IlZlY3RvciByZWxheSAwIiwia2luZCI6InNlcnZlciIsImtleV9wcm90ZWN0aW9uIjoic29mdHdhcmUiLCJyZWxheSI6eyJlZ3Jlc3MiOlsiMTk4LjUxLjEwMC4wLzI4Il19fSwiZ3JhbnRzIjpbeyJhY3Rpb25zIjpbImRiYTpyZWxheTpmb3J3YXJkIl0sInJlc291cmNlcyI6WyJoYXNoYmluLm9yZyJdfV0sInN0YXR1cyI6eyJzdGF0dXNfbGlzdCI6eyJpZHgiOjEwLCJ1cmkiOiJodHRwczovL2RldmljZWJhc2VkYXV0aC5vcmcvc3RhdHVzL3YxL2xpc3RzLzAifX0sInZlciI6MX0.B6FD574RqLbKbN_zTiVK8dz-XyKODHKyD7NFQNpLPF9EL3Kcx3fM99ZKNOL4x4KL05XK30qheJq4Kzy_9CN7ZQ"
+        ]
+      },
+      "expected": {
+        "route_error": "hop_not_for_request"
+      }
+    },
+    {
+      "name": "another URL",
+      "input": {
+        "chal": "BQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQU",
+        "method": "HEAD",
+        "url": "https://hashbin.org/api/content",
+        "audience": "hashbin.org",
+        "account": "acct_vectors",
+        "now": 1795017610,
+        "revoked": [],
+        "hops": [
+          "eyJ0eXAiOiJkYmEtcmhvcCtqd3QiLCJqd2siOnsia3R5IjoiRUMiLCJjcnYiOiJQLTI1NiIsIngiOiJMdkxZMnVwNTdxaUZ0czBvNE50cVVKcTZBMzctR2tUZjFiNjB6dkpLTU04IiwieSI6InFxaHZ3Y0JUVVMwUVUzVzQ4Q3hxQjVHNkZfVW5lbFJrYTR1bTJoR3ROYWsifSwiYWxnIjoiRVMyNTYifQ.eyJyZWxheSI6ImRldl9SRUxBWTAwMDAiLCJyY2lkIjoiY3JkX1JFTEFZMDAwMC4xIiwibiI6MCwiY2hhbCI6IkJRVUZCUVVGQlFVRkJRVUZCUVVGQlFVRkJRVUZCUVVGQlFVRkJRVUZCUVUiLCJodG0iOiJIRUFEIiwiaHR1IjoiaHR0cHM6Ly9ldmlsLmV4YW1wbGUvYXBpL2NvbnRlbnQiLCJwcmV2IjoiMjAzLjAuMTEzLjciLCJ1cHN0cmVhbSI6IjE5Mi4wLjIuODAiLCJzdGF0dXMiOjIwMCwiaWF0IjoxNzk1MDE3NjEwLCJqdGkiOiJyaG9wLTAifQ.Yw1oND-Q4h3kfIeTrzpHeZGQf2Hld3XlKEAySZc-_8sB_YM4-WC5_Hjdc9JqMVyR_KzKoaBkNboD_zbGBlD--g"
+        ],
+        "credentials": [
+          "eyJ0eXAiOiJkYmEtZGV2aWNlK2p3dCIsImtpZCI6InRlc3QtdmVjdG9ycy0xIiwiYWxnIjoiRVMyNTYifQ.eyJpc3MiOiJodHRwczovL2RldmljZWJhc2VkYXV0aC5vcmciLCJzdWIiOiJkZXZfUkVMQVkwMDAwIiwiYWNjdCI6ImFjY3RfdmVjdG9ycyIsImF1ZCI6WyJkZXZpY2ViYXNlZGF1dGgub3JnIl0sImNpZCI6ImNyZF9SRUxBWTAwMDAiLCJqdGkiOiJjcmRfUkVMQVkwMDAwLjEiLCJpYXQiOjE3OTUwMTcwMTAsIm5iZiI6MTc5NTAxNzAxMCwiZXhwIjoxNzk1MTA0MDEwLCJjbmYiOnsiamt0IjoiV2Y5RldsQjBETVNidWJON1EwSHRNNTBOWEtJLW15d1ktWFZONmxrWmozTSJ9LCJkZXZpY2UiOnsibmFtZSI6IlZlY3RvciByZWxheSAwIiwia2luZCI6InNlcnZlciIsImtleV9wcm90ZWN0aW9uIjoic29mdHdhcmUiLCJyZWxheSI6eyJlZ3Jlc3MiOlsiMTk4LjUxLjEwMC4wLzI4Il19fSwiZ3JhbnRzIjpbeyJhY3Rpb25zIjpbImRiYTpyZWxheTpmb3J3YXJkIl0sInJlc291cmNlcyI6WyJoYXNoYmluLm9yZyJdfV0sInN0YXR1cyI6eyJzdGF0dXNfbGlzdCI6eyJpZHgiOjEwLCJ1cmkiOiJodHRwczovL2RldmljZWJhc2VkYXV0aC5vcmcvc3RhdHVzL3YxL2xpc3RzLzAifX0sInZlciI6MX0.B6FD574RqLbKbN_zTiVK8dz-XyKODHKyD7NFQNpLPF9EL3Kcx3fM99ZKNOL4x4KL05XK30qheJq4Kzy_9CN7ZQ"
+        ]
+      },
+      "expected": {
+        "route_error": "hop_not_for_request"
+      }
+    },
+    {
+      "name": "another method",
+      "input": {
+        "chal": "BQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQU",
+        "method": "HEAD",
+        "url": "https://hashbin.org/api/content",
+        "audience": "hashbin.org",
+        "account": "acct_vectors",
+        "now": 1795017610,
+        "revoked": [],
+        "hops": [
+          "eyJ0eXAiOiJkYmEtcmhvcCtqd3QiLCJqd2siOnsia3R5IjoiRUMiLCJjcnYiOiJQLTI1NiIsIngiOiJMdkxZMnVwNTdxaUZ0czBvNE50cVVKcTZBMzctR2tUZjFiNjB6dkpLTU04IiwieSI6InFxaHZ3Y0JUVVMwUVUzVzQ4Q3hxQjVHNkZfVW5lbFJrYTR1bTJoR3ROYWsifSwiYWxnIjoiRVMyNTYifQ.eyJyZWxheSI6ImRldl9SRUxBWTAwMDAiLCJyY2lkIjoiY3JkX1JFTEFZMDAwMC4xIiwibiI6MCwiY2hhbCI6IkJRVUZCUVVGQlFVRkJRVUZCUVVGQlFVRkJRVUZCUVVGQlFVRkJRVUZCUVUiLCJodG0iOiJHRVQiLCJodHUiOiJodHRwczovL2hhc2hiaW4ub3JnL2FwaS9jb250ZW50IiwicHJldiI6IjIwMy4wLjExMy43IiwidXBzdHJlYW0iOiIxOTIuMC4yLjgwIiwic3RhdHVzIjoyMDAsImlhdCI6MTc5NTAxNzYxMCwianRpIjoicmhvcC0wIn0.jqcW3bayQo99cVO48tlA_ng0PPb4gnEhpiVPEGfGMSyguegEiwfib4s9w3CZSS1SjysUXliQ1KMDBgT-ZA6gSQ"
+        ],
+        "credentials": [
+          "eyJ0eXAiOiJkYmEtZGV2aWNlK2p3dCIsImtpZCI6InRlc3QtdmVjdG9ycy0xIiwiYWxnIjoiRVMyNTYifQ.eyJpc3MiOiJodHRwczovL2RldmljZWJhc2VkYXV0aC5vcmciLCJzdWIiOiJkZXZfUkVMQVkwMDAwIiwiYWNjdCI6ImFjY3RfdmVjdG9ycyIsImF1ZCI6WyJkZXZpY2ViYXNlZGF1dGgub3JnIl0sImNpZCI6ImNyZF9SRUxBWTAwMDAiLCJqdGkiOiJjcmRfUkVMQVkwMDAwLjEiLCJpYXQiOjE3OTUwMTcwMTAsIm5iZiI6MTc5NTAxNzAxMCwiZXhwIjoxNzk1MTA0MDEwLCJjbmYiOnsiamt0IjoiV2Y5RldsQjBETVNidWJON1EwSHRNNTBOWEtJLW15d1ktWFZONmxrWmozTSJ9LCJkZXZpY2UiOnsibmFtZSI6IlZlY3RvciByZWxheSAwIiwia2luZCI6InNlcnZlciIsImtleV9wcm90ZWN0aW9uIjoic29mdHdhcmUiLCJyZWxheSI6eyJlZ3Jlc3MiOlsiMTk4LjUxLjEwMC4wLzI4Il19fSwiZ3JhbnRzIjpbeyJhY3Rpb25zIjpbImRiYTpyZWxheTpmb3J3YXJkIl0sInJlc291cmNlcyI6WyJoYXNoYmluLm9yZyJdfV0sInN0YXR1cyI6eyJzdGF0dXNfbGlzdCI6eyJpZHgiOjEwLCJ1cmkiOiJodHRwczovL2RldmljZWJhc2VkYXV0aC5vcmcvc3RhdHVzL3YxL2xpc3RzLzAifX0sInZlciI6MX0.B6FD574RqLbKbN_zTiVK8dz-XyKODHKyD7NFQNpLPF9EL3Kcx3fM99ZKNOL4x4KL05XK30qheJq4Kzy_9CN7ZQ"
+        ]
+      },
+      "expected": {
+        "route_error": "hop_not_for_request"
+      }
+    },
+    {
+      "name": "revoked relay",
+      "input": {
+        "chal": "BQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQU",
+        "method": "HEAD",
+        "url": "https://hashbin.org/api/content",
+        "audience": "hashbin.org",
+        "account": "acct_vectors",
+        "now": 1795017610,
+        "revoked": [
+          "crd_RELAY0000"
+        ],
+        "hops": [
+          "eyJ0eXAiOiJkYmEtcmhvcCtqd3QiLCJqd2siOnsia3R5IjoiRUMiLCJjcnYiOiJQLTI1NiIsIngiOiJMdkxZMnVwNTdxaUZ0czBvNE50cVVKcTZBMzctR2tUZjFiNjB6dkpLTU04IiwieSI6InFxaHZ3Y0JUVVMwUVUzVzQ4Q3hxQjVHNkZfVW5lbFJrYTR1bTJoR3ROYWsifSwiYWxnIjoiRVMyNTYifQ.eyJyZWxheSI6ImRldl9SRUxBWTAwMDAiLCJyY2lkIjoiY3JkX1JFTEFZMDAwMC4xIiwibiI6MCwiY2hhbCI6IkJRVUZCUVVGQlFVRkJRVUZCUVVGQlFVRkJRVUZCUVVGQlFVRkJRVUZCUVUiLCJodG0iOiJIRUFEIiwiaHR1IjoiaHR0cHM6Ly9oYXNoYmluLm9yZy9hcGkvY29udGVudCIsInByZXYiOiIyMDMuMC4xMTMuNyIsInVwc3RyZWFtIjoiMTkyLjAuMi44MCIsInN0YXR1cyI6MjAwLCJpYXQiOjE3OTUwMTc2MTAsImp0aSI6InJob3AtMCJ9.sO4FkMMpHp6PIzRvNo_LsnHRwhc5qtHIdNXIVLHbEUnqF3Jm-JLVpeluLP9ILA2mynpFI3QOtrMdjZ_BJVP6iA"
+        ],
+        "credentials": [
+          "eyJ0eXAiOiJkYmEtZGV2aWNlK2p3dCIsImtpZCI6InRlc3QtdmVjdG9ycy0xIiwiYWxnIjoiRVMyNTYifQ.eyJpc3MiOiJodHRwczovL2RldmljZWJhc2VkYXV0aC5vcmciLCJzdWIiOiJkZXZfUkVMQVkwMDAwIiwiYWNjdCI6ImFjY3RfdmVjdG9ycyIsImF1ZCI6WyJkZXZpY2ViYXNlZGF1dGgub3JnIl0sImNpZCI6ImNyZF9SRUxBWTAwMDAiLCJqdGkiOiJjcmRfUkVMQVkwMDAwLjEiLCJpYXQiOjE3OTUwMTcwMTAsIm5iZiI6MTc5NTAxNzAxMCwiZXhwIjoxNzk1MTA0MDEwLCJjbmYiOnsiamt0IjoiV2Y5RldsQjBETVNidWJON1EwSHRNNTBOWEtJLW15d1ktWFZONmxrWmozTSJ9LCJkZXZpY2UiOnsibmFtZSI6IlZlY3RvciByZWxheSAwIiwia2luZCI6InNlcnZlciIsImtleV9wcm90ZWN0aW9uIjoic29mdHdhcmUiLCJyZWxheSI6eyJlZ3Jlc3MiOlsiMTk4LjUxLjEwMC4wLzI4Il19fSwiZ3JhbnRzIjpbeyJhY3Rpb25zIjpbImRiYTpyZWxheTpmb3J3YXJkIl0sInJlc291cmNlcyI6WyJoYXNoYmluLm9yZyJdfV0sInN0YXR1cyI6eyJzdGF0dXNfbGlzdCI6eyJpZHgiOjEwLCJ1cmkiOiJodHRwczovL2RldmljZWJhc2VkYXV0aC5vcmcvc3RhdHVzL3YxL2xpc3RzLzAifX0sInZlciI6MX0.B6FD574RqLbKbN_zTiVK8dz-XyKODHKyD7NFQNpLPF9EL3Kcx3fM99ZKNOL4x4KL05XK30qheJq4Kzy_9CN7ZQ"
+        ]
+      },
+      "expected": {
+        "route_error": "relay_credential_invalid"
+      }
+    },
+    {
+      "name": "relay of another account",
+      "input": {
+        "chal": "BQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQU",
+        "method": "HEAD",
+        "url": "https://hashbin.org/api/content",
+        "audience": "hashbin.org",
+        "account": "acct_vectors",
+        "now": 1795017610,
+        "revoked": [],
+        "hops": [
+          "eyJ0eXAiOiJkYmEtcmhvcCtqd3QiLCJqd2siOnsia3R5IjoiRUMiLCJjcnYiOiJQLTI1NiIsIngiOiJMdkxZMnVwNTdxaUZ0czBvNE50cVVKcTZBMzctR2tUZjFiNjB6dkpLTU04IiwieSI6InFxaHZ3Y0JUVVMwUVUzVzQ4Q3hxQjVHNkZfVW5lbFJrYTR1bTJoR3ROYWsifSwiYWxnIjoiRVMyNTYifQ.eyJyZWxheSI6ImRldl9SRUxBWTAwMDAiLCJyY2lkIjoiY3JkX1JFTEFZMDAwMC4xIiwibiI6MCwiY2hhbCI6IkJRVUZCUVVGQlFVRkJRVUZCUVVGQlFVRkJRVUZCUVVGQlFVRkJRVUZCUVUiLCJodG0iOiJIRUFEIiwiaHR1IjoiaHR0cHM6Ly9oYXNoYmluLm9yZy9hcGkvY29udGVudCIsInByZXYiOiIyMDMuMC4xMTMuNyIsInVwc3RyZWFtIjoiMTkyLjAuMi44MCIsInN0YXR1cyI6MjAwLCJpYXQiOjE3OTUwMTc2MTAsImp0aSI6InJob3AtMCJ9.dVtIwxYcBp4TsODmpAy5l2cksM9PjYxm12RjaeKr9Lz8b8gQ_cZI1mUwfaBML__WjJx9hHTWtTHm-cPVVpFh6g"
+        ],
+        "credentials": [
+          "eyJ0eXAiOiJkYmEtZGV2aWNlK2p3dCIsImtpZCI6InRlc3QtdmVjdG9ycy0xIiwiYWxnIjoiRVMyNTYifQ.eyJpc3MiOiJodHRwczovL2RldmljZWJhc2VkYXV0aC5vcmciLCJzdWIiOiJkZXZfUkVMQVkwMDAwIiwiYWNjdCI6ImFjY3Rfb3RoZXIiLCJhdWQiOlsiZGV2aWNlYmFzZWRhdXRoLm9yZyJdLCJjaWQiOiJjcmRfUkVMQVkwMDAwIiwianRpIjoiY3JkX1JFTEFZMDAwMC4xIiwiaWF0IjoxNzk1MDE3MDEwLCJuYmYiOjE3OTUwMTcwMTAsImV4cCI6MTc5NTEwNDAxMCwiY25mIjp7ImprdCI6IldmOUZXbEIwRE1TYnViTjdRMEh0TTUwTlhLSS1teXdZLVhWTjZsa1pqM00ifSwiZGV2aWNlIjp7Im5hbWUiOiJWZWN0b3IgcmVsYXkgMCIsImtpbmQiOiJzZXJ2ZXIiLCJrZXlfcHJvdGVjdGlvbiI6InNvZnR3YXJlIiwicmVsYXkiOnsiZWdyZXNzIjpbIjE5OC41MS4xMDAuMC8yOCJdfX0sImdyYW50cyI6W3siYWN0aW9ucyI6WyJkYmE6cmVsYXk6Zm9yd2FyZCJdLCJyZXNvdXJjZXMiOlsiaGFzaGJpbi5vcmciXX1dLCJzdGF0dXMiOnsic3RhdHVzX2xpc3QiOnsiaWR4IjoxMCwidXJpIjoiaHR0cHM6Ly9kZXZpY2ViYXNlZGF1dGgub3JnL3N0YXR1cy92MS9saXN0cy8wIn19LCJ2ZXIiOjF9.PFn7cJUtM-BgSy2hEW9NHnRZBzAi9eVxSV9i8n_2PbuxiyiznpVtq92rrlkwkvTbdyjYIPgHZxNgb1uXwzADaA"
+        ]
+      },
+      "expected": {
+        "route_error": "relay_other_account"
+      }
+    },
+    {
+      "name": "hop signed with a key other than the relay credential's",
+      "input": {
+        "chal": "BQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQU",
+        "method": "HEAD",
+        "url": "https://hashbin.org/api/content",
+        "audience": "hashbin.org",
+        "account": "acct_vectors",
+        "now": 1795017610,
+        "revoked": [],
+        "hops": [
+          "eyJ0eXAiOiJkYmEtcmhvcCtqd3QiLCJqd2siOnsia3R5IjoiRUMiLCJjcnYiOiJQLTI1NiIsIngiOiJUWS1DTGNIamtYTmd0aXhyUUwxTHNrQ3ZoZ3JHWWI2RG5DVHhNOFFiUjhBIiwieSI6ImtzU1JzdUxDY25ab1RRNmFhSXlEZzRlZnhEUGY5U1NaMldlY0IwUlRmWk0ifSwiYWxnIjoiRVMyNTYifQ.eyJyZWxheSI6ImRldl9SRUxBWTAwMDAiLCJyY2lkIjoiY3JkX1JFTEFZMDAwMC4xIiwibiI6MCwiY2hhbCI6IkJRVUZCUVVGQlFVRkJRVUZCUVVGQlFVRkJRVUZCUVVGQlFVRkJRVUZCUVUiLCJodG0iOiJIRUFEIiwiaHR1IjoiaHR0cHM6Ly9oYXNoYmluLm9yZy9hcGkvY29udGVudCIsInByZXYiOiIyMDMuMC4xMTMuNyIsInVwc3RyZWFtIjoiMTkyLjAuMi44MCIsInN0YXR1cyI6MjAwLCJpYXQiOjE3OTUwMTc2MTAsImp0aSI6InJob3AtMCJ9.f04qjCwi2at1aiiTj5iyzailxfGywW3SMcNLbZNDsBKKuA7O-UWc9v_R_6LmSIZB1QGEh6d_zr5loVgqqxbj7w"
+        ],
+        "credentials": [
+          "eyJ0eXAiOiJkYmEtZGV2aWNlK2p3dCIsImtpZCI6InRlc3QtdmVjdG9ycy0xIiwiYWxnIjoiRVMyNTYifQ.eyJpc3MiOiJodHRwczovL2RldmljZWJhc2VkYXV0aC5vcmciLCJzdWIiOiJkZXZfUkVMQVkwMDAwIiwiYWNjdCI6ImFjY3RfdmVjdG9ycyIsImF1ZCI6WyJkZXZpY2ViYXNlZGF1dGgub3JnIl0sImNpZCI6ImNyZF9SRUxBWTAwMDAiLCJqdGkiOiJjcmRfUkVMQVkwMDAwLjEiLCJpYXQiOjE3OTUwMTcwMTAsIm5iZiI6MTc5NTAxNzAxMCwiZXhwIjoxNzk1MTA0MDEwLCJjbmYiOnsiamt0IjoiV2Y5RldsQjBETVNidWJON1EwSHRNNTBOWEtJLW15d1ktWFZONmxrWmozTSJ9LCJkZXZpY2UiOnsibmFtZSI6IlZlY3RvciByZWxheSAwIiwia2luZCI6InNlcnZlciIsImtleV9wcm90ZWN0aW9uIjoic29mdHdhcmUiLCJyZWxheSI6eyJlZ3Jlc3MiOlsiMTk4LjUxLjEwMC4wLzI4Il19fSwiZ3JhbnRzIjpbeyJhY3Rpb25zIjpbImRiYTpyZWxheTpmb3J3YXJkIl0sInJlc291cmNlcyI6WyJoYXNoYmluLm9yZyJdfV0sInN0YXR1cyI6eyJzdGF0dXNfbGlzdCI6eyJpZHgiOjEwLCJ1cmkiOiJodHRwczovL2RldmljZWJhc2VkYXV0aC5vcmcvc3RhdHVzL3YxL2xpc3RzLzAifX0sInZlciI6MX0.B6FD574RqLbKbN_zTiVK8dz-XyKODHKyD7NFQNpLPF9EL3Kcx3fM99ZKNOL4x4KL05XK30qheJq4Kzy_9CN7ZQ"
+        ]
+      },
+      "expected": {
+        "route_error": "hop_key_mismatch"
+      }
+    },
+    {
+      "name": "hops out of order",
+      "input": {
+        "chal": "BQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQU",
+        "method": "HEAD",
+        "url": "https://hashbin.org/api/content",
+        "audience": "hashbin.org",
+        "account": "acct_vectors",
+        "now": 1795017610,
+        "revoked": [],
+        "hops": [
+          "eyJ0eXAiOiJkYmEtcmhvcCtqd3QiLCJqd2siOnsia3R5IjoiRUMiLCJjcnYiOiJQLTI1NiIsIngiOiJUWS1DTGNIamtYTmd0aXhyUUwxTHNrQ3ZoZ3JHWWI2RG5DVHhNOFFiUjhBIiwieSI6ImtzU1JzdUxDY25ab1RRNmFhSXlEZzRlZnhEUGY5U1NaMldlY0IwUlRmWk0ifSwiYWxnIjoiRVMyNTYifQ.eyJyZWxheSI6ImRldl9SRUxBWTAwMDEiLCJyY2lkIjoiY3JkX1JFTEFZMDAwMS4xIiwibiI6MSwiY2hhbCI6IkJRVUZCUVVGQlFVRkJRVUZCUVVGQlFVRkJRVUZCUVVGQlFVRkJRVUZCUVUiLCJodG0iOiJIRUFEIiwiaHR1IjoiaHR0cHM6Ly9oYXNoYmluLm9yZy9hcGkvY29udGVudCIsInByZXYiOiIxOTguNTEuMTAwLjUiLCJ1cHN0cmVhbSI6IjE5Mi4wLjIuODAiLCJzdGF0dXMiOjIwMCwiaWF0IjoxNzk1MDE3NjEwLCJqdGkiOiJyaG9wLTEifQ.NrsRjFeAbPHOC0dLJOL86pITCt0kiY0rSG1n5gJmyck0KKwA7g2Cp2dkl_HHmG7bClMUfipAoC2w7rB422UyxA",
+          "eyJ0eXAiOiJkYmEtcmhvcCtqd3QiLCJqd2siOnsia3R5IjoiRUMiLCJjcnYiOiJQLTI1NiIsIngiOiJMdkxZMnVwNTdxaUZ0czBvNE50cVVKcTZBMzctR2tUZjFiNjB6dkpLTU04IiwieSI6InFxaHZ3Y0JUVVMwUVUzVzQ4Q3hxQjVHNkZfVW5lbFJrYTR1bTJoR3ROYWsifSwiYWxnIjoiRVMyNTYifQ.eyJyZWxheSI6ImRldl9SRUxBWTAwMDAiLCJyY2lkIjoiY3JkX1JFTEFZMDAwMC4xIiwibiI6MCwiY2hhbCI6IkJRVUZCUVVGQlFVRkJRVUZCUVVGQlFVRkJRVUZCUVVGQlFVRkJRVUZCUVUiLCJodG0iOiJIRUFEIiwiaHR1IjoiaHR0cHM6Ly9oYXNoYmluLm9yZy9hcGkvY29udGVudCIsInByZXYiOiIyMDMuMC4xMTMuNyIsInVwc3RyZWFtIjoiMTk4LjUxLjEwMC4yMCIsInN0YXR1cyI6MjAwLCJpYXQiOjE3OTUwMTc2MTAsImp0aSI6InJob3AtMCJ9.FOa9Su-FdSHL-nruioLUyAujVcs6aU-ltlNJO2_ezWK_A3_yx-JLtT9hMcaOjW8kqJRPXtOSvZd28bFmOOim5w"
+        ],
+        "credentials": [
+          "eyJ0eXAiOiJkYmEtZGV2aWNlK2p3dCIsImtpZCI6InRlc3QtdmVjdG9ycy0xIiwiYWxnIjoiRVMyNTYifQ.eyJpc3MiOiJodHRwczovL2RldmljZWJhc2VkYXV0aC5vcmciLCJzdWIiOiJkZXZfUkVMQVkwMDAxIiwiYWNjdCI6ImFjY3RfdmVjdG9ycyIsImF1ZCI6WyJkZXZpY2ViYXNlZGF1dGgub3JnIl0sImNpZCI6ImNyZF9SRUxBWTAwMDEiLCJqdGkiOiJjcmRfUkVMQVkwMDAxLjEiLCJpYXQiOjE3OTUwMTcwMTAsIm5iZiI6MTc5NTAxNzAxMCwiZXhwIjoxNzk1MTA0MDEwLCJjbmYiOnsiamt0IjoiOTM4dFE5ZDZPRGVZWUdRQTNrdmFSa0dYcXNmM1RVaHA1VDFySG9MY01pNCJ9LCJkZXZpY2UiOnsibmFtZSI6IlZlY3RvciByZWxheSAxIiwia2luZCI6InNlcnZlciIsImtleV9wcm90ZWN0aW9uIjoic29mdHdhcmUiLCJyZWxheSI6eyJlZ3Jlc3MiOlsiMTk4LjUxLjEwMC4xNi8yOCJdfX0sImdyYW50cyI6W3siYWN0aW9ucyI6WyJkYmE6cmVsYXk6Zm9yd2FyZCJdLCJyZXNvdXJjZXMiOlsiaGFzaGJpbi5vcmciXX1dLCJzdGF0dXMiOnsic3RhdHVzX2xpc3QiOnsiaWR4IjoxMSwidXJpIjoiaHR0cHM6Ly9kZXZpY2ViYXNlZGF1dGgub3JnL3N0YXR1cy92MS9saXN0cy8wIn19LCJ2ZXIiOjF9.stJd_9q65P9f5-aEDLxUnWawlPV1IM9v86Zw4evkVnkIRa_4Mn0uUCS53E7Xr4YipKx6zsunqWSpJ1QaaogVrQ",
+          "eyJ0eXAiOiJkYmEtZGV2aWNlK2p3dCIsImtpZCI6InRlc3QtdmVjdG9ycy0xIiwiYWxnIjoiRVMyNTYifQ.eyJpc3MiOiJodHRwczovL2RldmljZWJhc2VkYXV0aC5vcmciLCJzdWIiOiJkZXZfUkVMQVkwMDAwIiwiYWNjdCI6ImFjY3RfdmVjdG9ycyIsImF1ZCI6WyJkZXZpY2ViYXNlZGF1dGgub3JnIl0sImNpZCI6ImNyZF9SRUxBWTAwMDAiLCJqdGkiOiJjcmRfUkVMQVkwMDAwLjEiLCJpYXQiOjE3OTUwMTcwMTAsIm5iZiI6MTc5NTAxNzAxMCwiZXhwIjoxNzk1MTA0MDEwLCJjbmYiOnsiamt0IjoiV2Y5RldsQjBETVNidWJON1EwSHRNNTBOWEtJLW15d1ktWFZONmxrWmozTSJ9LCJkZXZpY2UiOnsibmFtZSI6IlZlY3RvciByZWxheSAwIiwia2luZCI6InNlcnZlciIsImtleV9wcm90ZWN0aW9uIjoic29mdHdhcmUiLCJyZWxheSI6eyJlZ3Jlc3MiOlsiMTk4LjUxLjEwMC4wLzI4Il19fSwiZ3JhbnRzIjpbeyJhY3Rpb25zIjpbImRiYTpyZWxheTpmb3J3YXJkIl0sInJlc291cmNlcyI6WyJoYXNoYmluLm9yZyJdfV0sInN0YXR1cyI6eyJzdGF0dXNfbGlzdCI6eyJpZHgiOjEwLCJ1cmkiOiJodHRwczovL2RldmljZWJhc2VkYXV0aC5vcmcvc3RhdHVzL3YxL2xpc3RzLzAifX0sInZlciI6MX0.B6FD574RqLbKbN_zTiVK8dz-XyKODHKyD7NFQNpLPF9EL3Kcx3fM99ZKNOL4x4KL05XK30qheJq4Kzy_9CN7ZQ"
+        ]
+      },
+      "expected": {
+        "route_error": "hop_order"
+      }
+    },
+    {
+      "name": "stale hop",
+      "input": {
+        "chal": "BQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQU",
+        "method": "HEAD",
+        "url": "https://hashbin.org/api/content",
+        "audience": "hashbin.org",
+        "account": "acct_vectors",
+        "now": 1795017610,
+        "revoked": [],
+        "hops": [
+          "eyJ0eXAiOiJkYmEtcmhvcCtqd3QiLCJqd2siOnsia3R5IjoiRUMiLCJjcnYiOiJQLTI1NiIsIngiOiJMdkxZMnVwNTdxaUZ0czBvNE50cVVKcTZBMzctR2tUZjFiNjB6dkpLTU04IiwieSI6InFxaHZ3Y0JUVVMwUVUzVzQ4Q3hxQjVHNkZfVW5lbFJrYTR1bTJoR3ROYWsifSwiYWxnIjoiRVMyNTYifQ.eyJyZWxheSI6ImRldl9SRUxBWTAwMDAiLCJyY2lkIjoiY3JkX1JFTEFZMDAwMC4xIiwibiI6MCwiY2hhbCI6IkJRVUZCUVVGQlFVRkJRVUZCUVVGQlFVRkJRVUZCUVVGQlFVRkJRVUZCUVUiLCJodG0iOiJIRUFEIiwiaHR1IjoiaHR0cHM6Ly9oYXNoYmluLm9yZy9hcGkvY29udGVudCIsInByZXYiOiIyMDMuMC4xMTMuNyIsInVwc3RyZWFtIjoiMTkyLjAuMi44MCIsInN0YXR1cyI6MjAwLCJpYXQiOjE3OTUwMTc1NDksImp0aSI6InJob3AtMCJ9._s_0QqDEzqXpay2tF2BgX7I6ijy9knTrVxHn0H89CKDyEHwEVo-UqykL6ZhH-bpau2h9KA8R47jx7ALphccBcw"
+        ],
+        "credentials": [
+          "eyJ0eXAiOiJkYmEtZGV2aWNlK2p3dCIsImtpZCI6InRlc3QtdmVjdG9ycy0xIiwiYWxnIjoiRVMyNTYifQ.eyJpc3MiOiJodHRwczovL2RldmljZWJhc2VkYXV0aC5vcmciLCJzdWIiOiJkZXZfUkVMQVkwMDAwIiwiYWNjdCI6ImFjY3RfdmVjdG9ycyIsImF1ZCI6WyJkZXZpY2ViYXNlZGF1dGgub3JnIl0sImNpZCI6ImNyZF9SRUxBWTAwMDAiLCJqdGkiOiJjcmRfUkVMQVkwMDAwLjEiLCJpYXQiOjE3OTUwMTcwMTAsIm5iZiI6MTc5NTAxNzAxMCwiZXhwIjoxNzk1MTA0MDEwLCJjbmYiOnsiamt0IjoiV2Y5RldsQjBETVNidWJON1EwSHRNNTBOWEtJLW15d1ktWFZONmxrWmozTSJ9LCJkZXZpY2UiOnsibmFtZSI6IlZlY3RvciByZWxheSAwIiwia2luZCI6InNlcnZlciIsImtleV9wcm90ZWN0aW9uIjoic29mdHdhcmUiLCJyZWxheSI6eyJlZ3Jlc3MiOlsiMTk4LjUxLjEwMC4wLzI4Il19fSwiZ3JhbnRzIjpbeyJhY3Rpb25zIjpbImRiYTpyZWxheTpmb3J3YXJkIl0sInJlc291cmNlcyI6WyJoYXNoYmluLm9yZyJdfV0sInN0YXR1cyI6eyJzdGF0dXNfbGlzdCI6eyJpZHgiOjEwLCJ1cmkiOiJodHRwczovL2RldmljZWJhc2VkYXV0aC5vcmcvc3RhdHVzL3YxL2xpc3RzLzAifX0sInZlciI6MX0.B6FD574RqLbKbN_zTiVK8dz-XyKODHKyD7NFQNpLPF9EL3Kcx3fM99ZKNOL4x4KL05XK30qheJq4Kzy_9CN7ZQ"
+        ]
+      },
+      "expected": {
+        "route_error": "hop_stale"
+      }
+    },
+    {
+      "name": "relay not allowed to forward to this site",
+      "input": {
+        "chal": "BQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQU",
+        "method": "HEAD",
+        "url": "https://hashbin.org/api/content",
+        "audience": "hashbin.org",
+        "account": "acct_vectors",
+        "now": 1795017610,
+        "revoked": [],
+        "hops": [
+          "eyJ0eXAiOiJkYmEtcmhvcCtqd3QiLCJqd2siOnsia3R5IjoiRUMiLCJjcnYiOiJQLTI1NiIsIngiOiJMdkxZMnVwNTdxaUZ0czBvNE50cVVKcTZBMzctR2tUZjFiNjB6dkpLTU04IiwieSI6InFxaHZ3Y0JUVVMwUVUzVzQ4Q3hxQjVHNkZfVW5lbFJrYTR1bTJoR3ROYWsifSwiYWxnIjoiRVMyNTYifQ.eyJyZWxheSI6ImRldl9SRUxBWTAwMDAiLCJyY2lkIjoiY3JkX1JFTEFZMDAwMC4xIiwibiI6MCwiY2hhbCI6IkJRVUZCUVVGQlFVRkJRVUZCUVVGQlFVRkJRVUZCUVVGQlFVRkJRVUZCUVUiLCJodG0iOiJIRUFEIiwiaHR1IjoiaHR0cHM6Ly9oYXNoYmluLm9yZy9hcGkvY29udGVudCIsInByZXYiOiIyMDMuMC4xMTMuNyIsInVwc3RyZWFtIjoiMTkyLjAuMi44MCIsInN0YXR1cyI6MjAwLCJpYXQiOjE3OTUwMTc2MTAsImp0aSI6InJob3AtMCJ9.w-rGbxTd-iQm1hWx3rmWODH3Thm_AtlfZ_JnH_EYd1sV8cIiu3-5lXBYGmHTJglLV1M8oKDWvnnuNW_gsCXCwQ"
+        ],
+        "credentials": [
+          "eyJ0eXAiOiJkYmEtZGV2aWNlK2p3dCIsImtpZCI6InRlc3QtdmVjdG9ycy0xIiwiYWxnIjoiRVMyNTYifQ.eyJpc3MiOiJodHRwczovL2RldmljZWJhc2VkYXV0aC5vcmciLCJzdWIiOiJkZXZfUkVMQVkwMDAwIiwiYWNjdCI6ImFjY3RfdmVjdG9ycyIsImF1ZCI6WyJkZXZpY2ViYXNlZGF1dGgub3JnIl0sImNpZCI6ImNyZF9SRUxBWTAwMDAiLCJqdGkiOiJjcmRfUkVMQVkwMDAwLjEiLCJpYXQiOjE3OTUwMTcwMTAsIm5iZiI6MTc5NTAxNzAxMCwiZXhwIjoxNzk1MTA0MDEwLCJjbmYiOnsiamt0IjoiV2Y5RldsQjBETVNidWJON1EwSHRNNTBOWEtJLW15d1ktWFZONmxrWmozTSJ9LCJkZXZpY2UiOnsibmFtZSI6IlZlY3RvciByZWxheSAwIiwia2luZCI6InNlcnZlciIsImtleV9wcm90ZWN0aW9uIjoic29mdHdhcmUiLCJyZWxheSI6eyJlZ3Jlc3MiOlsiMTk4LjUxLjEwMC4wLzI4Il19fSwiZ3JhbnRzIjpbeyJhY3Rpb25zIjpbImRiYTpyZWxheTpmb3J3YXJkIl0sInJlc291cmNlcyI6WyJjcm9ubHkub3JnIl19XSwic3RhdHVzIjp7InN0YXR1c19saXN0Ijp7ImlkeCI6MTAsInVyaSI6Imh0dHBzOi8vZGV2aWNlYmFzZWRhdXRoLm9yZy9zdGF0dXMvdjEvbGlzdHMvMCJ9fSwidmVyIjoxfQ.OSOvUXd0uiRK7vZ5FYFXW4_NYf-3VbkEgCzxHrmI16CnJDyEkCDYG55_v65wSnX8RRibRAOgEXiwUmNaCJ7F-g"
+        ]
+      },
+      "expected": {
+        "route_error": "relay_not_allowed"
+      }
+    },
+    {
+      "name": "relay with no egress",
+      "input": {
+        "chal": "BQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQU",
+        "method": "HEAD",
+        "url": "https://hashbin.org/api/content",
+        "audience": "hashbin.org",
+        "account": "acct_vectors",
+        "now": 1795017610,
+        "revoked": [],
+        "hops": [
+          "eyJ0eXAiOiJkYmEtcmhvcCtqd3QiLCJqd2siOnsia3R5IjoiRUMiLCJjcnYiOiJQLTI1NiIsIngiOiJMdkxZMnVwNTdxaUZ0czBvNE50cVVKcTZBMzctR2tUZjFiNjB6dkpLTU04IiwieSI6InFxaHZ3Y0JUVVMwUVUzVzQ4Q3hxQjVHNkZfVW5lbFJrYTR1bTJoR3ROYWsifSwiYWxnIjoiRVMyNTYifQ.eyJyZWxheSI6ImRldl9SRUxBWTAwMDAiLCJyY2lkIjoiY3JkX1JFTEFZMDAwMC4xIiwibiI6MCwiY2hhbCI6IkJRVUZCUVVGQlFVRkJRVUZCUVVGQlFVRkJRVUZCUVVGQlFVRkJRVUZCUVUiLCJodG0iOiJIRUFEIiwiaHR1IjoiaHR0cHM6Ly9oYXNoYmluLm9yZy9hcGkvY29udGVudCIsInByZXYiOiIyMDMuMC4xMTMuNyIsInVwc3RyZWFtIjoiMTkyLjAuMi44MCIsInN0YXR1cyI6MjAwLCJpYXQiOjE3OTUwMTc2MTAsImp0aSI6InJob3AtMCJ9.1_3l0lmguzqs_FpHDdE_darNV0Mx9_Pl0QkvzkTdXP3Ga3eepfZtg2-ldc5-j6_GTjZTPNZmzPWK7GPQihCuqw"
+        ],
+        "credentials": [
+          "eyJ0eXAiOiJkYmEtZGV2aWNlK2p3dCIsImtpZCI6InRlc3QtdmVjdG9ycy0xIiwiYWxnIjoiRVMyNTYifQ.eyJpc3MiOiJodHRwczovL2RldmljZWJhc2VkYXV0aC5vcmciLCJzdWIiOiJkZXZfUkVMQVkwMDAwIiwiYWNjdCI6ImFjY3RfdmVjdG9ycyIsImF1ZCI6WyJkZXZpY2ViYXNlZGF1dGgub3JnIl0sImNpZCI6ImNyZF9SRUxBWTAwMDAiLCJqdGkiOiJjcmRfUkVMQVkwMDAwLjEiLCJpYXQiOjE3OTUwMTcwMTAsIm5iZiI6MTc5NTAxNzAxMCwiZXhwIjoxNzk1MTA0MDEwLCJjbmYiOnsiamt0IjoiV2Y5RldsQjBETVNidWJON1EwSHRNNTBOWEtJLW15d1ktWFZONmxrWmozTSJ9LCJkZXZpY2UiOnsibmFtZSI6IlZlY3RvciByZWxheSAwIiwia2luZCI6InNlcnZlciIsImtleV9wcm90ZWN0aW9uIjoic29mdHdhcmUiLCJyZWxheSI6eyJlZ3Jlc3MiOltdfX0sImdyYW50cyI6W3siYWN0aW9ucyI6WyJkYmE6cmVsYXk6Zm9yd2FyZCJdLCJyZXNvdXJjZXMiOlsiaGFzaGJpbi5vcmciXX1dLCJzdGF0dXMiOnsic3RhdHVzX2xpc3QiOnsiaWR4IjoxMCwidXJpIjoiaHR0cHM6Ly9kZXZpY2ViYXNlZGF1dGgub3JnL3N0YXR1cy92MS9saXN0cy8wIn19LCJ2ZXIiOjF9.V-DUd8p-Vi7w9u_ouZoul6k82e-Og7dFLNKeTHaSyvJL0IEft3AF5xDqh-m6crnhcUwqr1NbVaOf9TFsMSGIbA"
+        ]
+      },
+      "expected": {
+        "route_error": "relay_no_egress"
+      }
+    },
+    {
+      "name": "missing relay credential",
+      "input": {
+        "chal": "BQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQU",
+        "method": "HEAD",
+        "url": "https://hashbin.org/api/content",
+        "audience": "hashbin.org",
+        "account": "acct_vectors",
+        "now": 1795017610,
+        "revoked": [],
+        "hops": [
+          "eyJ0eXAiOiJkYmEtcmhvcCtqd3QiLCJqd2siOnsia3R5IjoiRUMiLCJjcnYiOiJQLTI1NiIsIngiOiJMdkxZMnVwNTdxaUZ0czBvNE50cVVKcTZBMzctR2tUZjFiNjB6dkpLTU04IiwieSI6InFxaHZ3Y0JUVVMwUVUzVzQ4Q3hxQjVHNkZfVW5lbFJrYTR1bTJoR3ROYWsifSwiYWxnIjoiRVMyNTYifQ.eyJyZWxheSI6ImRldl9SRUxBWTAwMDAiLCJyY2lkIjoiY3JkX1JFTEFZMDAwMC4xIiwibiI6MCwiY2hhbCI6IkJRVUZCUVVGQlFVRkJRVUZCUVVGQlFVRkJRVUZCUVVGQlFVRkJRVUZCUVUiLCJodG0iOiJIRUFEIiwiaHR1IjoiaHR0cHM6Ly9oYXNoYmluLm9yZy9hcGkvY29udGVudCIsInByZXYiOiIyMDMuMC4xMTMuNyIsInVwc3RyZWFtIjoiMTk4LjUxLjEwMC4yMCIsInN0YXR1cyI6MjAwLCJpYXQiOjE3OTUwMTc2MTAsImp0aSI6InJob3AtMCJ9.aGqjLAGipNT8fBm0WiODngt2-JwX0jGZWHUY4y3-lc8NqPGkylPg-o6MPGS6aysvD5zUVIIGI87FTohSKTwixg",
+          "eyJ0eXAiOiJkYmEtcmhvcCtqd3QiLCJqd2siOnsia3R5IjoiRUMiLCJjcnYiOiJQLTI1NiIsIngiOiJUWS1DTGNIamtYTmd0aXhyUUwxTHNrQ3ZoZ3JHWWI2RG5DVHhNOFFiUjhBIiwieSI6ImtzU1JzdUxDY25ab1RRNmFhSXlEZzRlZnhEUGY5U1NaMldlY0IwUlRmWk0ifSwiYWxnIjoiRVMyNTYifQ.eyJyZWxheSI6ImRldl9SRUxBWTAwMDEiLCJyY2lkIjoiY3JkX1JFTEFZMDAwMS4xIiwibiI6MSwiY2hhbCI6IkJRVUZCUVVGQlFVRkJRVUZCUVVGQlFVRkJRVUZCUVVGQlFVRkJRVUZCUVUiLCJodG0iOiJIRUFEIiwiaHR1IjoiaHR0cHM6Ly9oYXNoYmluLm9yZy9hcGkvY29udGVudCIsInByZXYiOiIxOTguNTEuMTAwLjUiLCJ1cHN0cmVhbSI6IjE5Mi4wLjIuODAiLCJzdGF0dXMiOjIwMCwiaWF0IjoxNzk1MDE3NjEwLCJqdGkiOiJyaG9wLTEifQ.0lUyde5lmmYcmDB9K94AW7zJ5sE6uisV7ebz0ZunfW05hVma0wAKqq-PdX8Iji7WL_pfBZ0zkFxym9d54F1NXw"
+        ],
+        "credentials": [
+          "eyJ0eXAiOiJkYmEtZGV2aWNlK2p3dCIsImtpZCI6InRlc3QtdmVjdG9ycy0xIiwiYWxnIjoiRVMyNTYifQ.eyJpc3MiOiJodHRwczovL2RldmljZWJhc2VkYXV0aC5vcmciLCJzdWIiOiJkZXZfUkVMQVkwMDAwIiwiYWNjdCI6ImFjY3RfdmVjdG9ycyIsImF1ZCI6WyJkZXZpY2ViYXNlZGF1dGgub3JnIl0sImNpZCI6ImNyZF9SRUxBWTAwMDAiLCJqdGkiOiJjcmRfUkVMQVkwMDAwLjEiLCJpYXQiOjE3OTUwMTcwMTAsIm5iZiI6MTc5NTAxNzAxMCwiZXhwIjoxNzk1MTA0MDEwLCJjbmYiOnsiamt0IjoiV2Y5RldsQjBETVNidWJON1EwSHRNNTBOWEtJLW15d1ktWFZONmxrWmozTSJ9LCJkZXZpY2UiOnsibmFtZSI6IlZlY3RvciByZWxheSAwIiwia2luZCI6InNlcnZlciIsImtleV9wcm90ZWN0aW9uIjoic29mdHdhcmUiLCJyZWxheSI6eyJlZ3Jlc3MiOlsiMTk4LjUxLjEwMC4wLzI4Il19fSwiZ3JhbnRzIjpbeyJhY3Rpb25zIjpbImRiYTpyZWxheTpmb3J3YXJkIl0sInJlc291cmNlcyI6WyJoYXNoYmluLm9yZyJdfV0sInN0YXR1cyI6eyJzdGF0dXNfbGlzdCI6eyJpZHgiOjEwLCJ1cmkiOiJodHRwczovL2RldmljZWJhc2VkYXV0aC5vcmcvc3RhdHVzL3YxL2xpc3RzLzAifX0sInZlciI6MX0.B6FD574RqLbKbN_zTiVK8dz-XyKODHKyD7NFQNpLPF9EL3Kcx3fM99ZKNOL4x4KL05XK30qheJq4Kzy_9CN7ZQ"
+        ]
+      },
+      "expected": {
+        "route_error": "relay_credential_missing"
+      }
+    },
+    {
+      "name": "no hops",
+      "input": {
+        "chal": "BQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQU",
+        "method": "HEAD",
+        "url": "https://hashbin.org/api/content",
+        "audience": "hashbin.org",
+        "account": "acct_vectors",
+        "now": 1795017610,
+        "revoked": [],
+        "hops": [],
+        "credentials": []
+      },
+      "expected": {
+        "route_error": "server_route_missing"
+      }
+    },
+    {
+      "name": "upstream that is not an address",
+      "input": {
+        "chal": "BQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQU",
+        "method": "HEAD",
+        "url": "https://hashbin.org/api/content",
+        "audience": "hashbin.org",
+        "account": "acct_vectors",
+        "now": 1795017610,
+        "revoked": [],
+        "hops": [
+          "eyJ0eXAiOiJkYmEtcmhvcCtqd3QiLCJqd2siOnsia3R5IjoiRUMiLCJjcnYiOiJQLTI1NiIsIngiOiJMdkxZMnVwNTdxaUZ0czBvNE50cVVKcTZBMzctR2tUZjFiNjB6dkpLTU04IiwieSI6InFxaHZ3Y0JUVVMwUVUzVzQ4Q3hxQjVHNkZfVW5lbFJrYTR1bTJoR3ROYWsifSwiYWxnIjoiRVMyNTYifQ.eyJyZWxheSI6ImRldl9SRUxBWTAwMDAiLCJyY2lkIjoiY3JkX1JFTEFZMDAwMC4xIiwibiI6MCwiY2hhbCI6IkJRVUZCUVVGQlFVRkJRVUZCUVVGQlFVRkJRVUZCUVVGQlFVRkJRVUZCUVUiLCJodG0iOiJIRUFEIiwiaHR1IjoiaHR0cHM6Ly9oYXNoYmluLm9yZy9hcGkvY29udGVudCIsInByZXYiOiIyMDMuMC4xMTMuNyIsInVwc3RyZWFtIjoiaGFzaGJpbi5vcmciLCJzdGF0dXMiOjIwMCwiaWF0IjoxNzk1MDE3NjEwLCJqdGkiOiJyaG9wLTAifQ.Th5Qik9caPSmf62IrmRVglCMM0ll2i6XkNHUby2zWJmGsTtWyx29Zzu1PbhrYNAQeucS4eL5DHa9jz574_ALjw"
+        ],
+        "credentials": [
+          "eyJ0eXAiOiJkYmEtZGV2aWNlK2p3dCIsImtpZCI6InRlc3QtdmVjdG9ycy0xIiwiYWxnIjoiRVMyNTYifQ.eyJpc3MiOiJodHRwczovL2RldmljZWJhc2VkYXV0aC5vcmciLCJzdWIiOiJkZXZfUkVMQVkwMDAwIiwiYWNjdCI6ImFjY3RfdmVjdG9ycyIsImF1ZCI6WyJkZXZpY2ViYXNlZGF1dGgub3JnIl0sImNpZCI6ImNyZF9SRUxBWTAwMDAiLCJqdGkiOiJjcmRfUkVMQVkwMDAwLjEiLCJpYXQiOjE3OTUwMTcwMTAsIm5iZiI6MTc5NTAxNzAxMCwiZXhwIjoxNzk1MTA0MDEwLCJjbmYiOnsiamt0IjoiV2Y5RldsQjBETVNidWJON1EwSHRNNTBOWEtJLW15d1ktWFZONmxrWmozTSJ9LCJkZXZpY2UiOnsibmFtZSI6IlZlY3RvciByZWxheSAwIiwia2luZCI6InNlcnZlciIsImtleV9wcm90ZWN0aW9uIjoic29mdHdhcmUiLCJyZWxheSI6eyJlZ3Jlc3MiOlsiMTk4LjUxLjEwMC4wLzI4Il19fSwiZ3JhbnRzIjpbeyJhY3Rpb25zIjpbImRiYTpyZWxheTpmb3J3YXJkIl0sInJlc291cmNlcyI6WyJoYXNoYmluLm9yZyJdfV0sInN0YXR1cyI6eyJzdGF0dXNfbGlzdCI6eyJpZHgiOjEwLCJ1cmkiOiJodHRwczovL2RldmljZWJhc2VkYXV0aC5vcmcvc3RhdHVzL3YxL2xpc3RzLzAifX0sInZlciI6MX0.B6FD574RqLbKbN_zTiVK8dz-XyKODHKyD7NFQNpLPF9EL3Kcx3fM99ZKNOL4x4KL05XK30qheJq4Kzy_9CN7ZQ"
+        ]
+      },
+      "expected": {
+        "route_error": "hop_malformed"
+      }
+    },
+    {
+      "name": "a request hop instead of a response hop",
+      "input": {
+        "chal": "BQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQU",
+        "method": "HEAD",
+        "url": "https://hashbin.org/api/content",
+        "audience": "hashbin.org",
+        "account": "acct_vectors",
+        "now": 1795017610,
+        "revoked": [],
+        "hops": [
+          "eyJ0eXAiOiJkYmEtaG9wK2p3dCIsImp3ayI6eyJrdHkiOiJFQyIsImNydiI6IlAtMjU2IiwieCI6Ikx2TFkydXA1N3FpRnRzMG80TnRxVUpxNkEzNy1Ha1RmMWI2MHp2SktNTTgiLCJ5IjoicXFodndjQlRVUzBRVTNXNDhDeHFCNUc2Rl9VbmVsUmthNHVtMmhHdE5hayJ9LCJhbGciOiJFUzI1NiJ9.eyJyZWxheSI6ImRldl9SRUxBWTAwMDAiLCJyY2lkIjoiY3JkX1JFTEFZMDAwMC4xIiwibiI6MCwiaWF0IjoxNzk1MDE3NjEwfQ.jt1dIMHaTFITBMPB1s4m5n82sExWe3_RKxvh0BllQpYrNosvnfNDrM6HKQIoeZqosD6f1x2BtHt-aJCj0TCCxw"
+        ],
+        "credentials": [
+          "eyJ0eXAiOiJkYmEtZGV2aWNlK2p3dCIsImtpZCI6InRlc3QtdmVjdG9ycy0xIiwiYWxnIjoiRVMyNTYifQ.eyJpc3MiOiJodHRwczovL2RldmljZWJhc2VkYXV0aC5vcmciLCJzdWIiOiJkZXZfUkVMQVkwMDAwIiwiYWNjdCI6ImFjY3RfdmVjdG9ycyIsImF1ZCI6WyJkZXZpY2ViYXNlZGF1dGgub3JnIl0sImNpZCI6ImNyZF9SRUxBWTAwMDAiLCJqdGkiOiJjcmRfUkVMQVkwMDAwLjEiLCJpYXQiOjE3OTUwMTcwMTAsIm5iZiI6MTc5NTAxNzAxMCwiZXhwIjoxNzk1MTA0MDEwLCJjbmYiOnsiamt0IjoiV2Y5RldsQjBETVNidWJON1EwSHRNNTBOWEtJLW15d1ktWFZONmxrWmozTSJ9LCJkZXZpY2UiOnsibmFtZSI6IlZlY3RvciByZWxheSAwIiwia2luZCI6InNlcnZlciIsImtleV9wcm90ZWN0aW9uIjoic29mdHdhcmUiLCJyZWxheSI6eyJlZ3Jlc3MiOlsiMTk4LjUxLjEwMC4wLzI4Il19fSwiZ3JhbnRzIjpbeyJhY3Rpb25zIjpbImRiYTpyZWxheTpmb3J3YXJkIl0sInJlc291cmNlcyI6WyJoYXNoYmluLm9yZyJdfV0sInN0YXR1cyI6eyJzdGF0dXNfbGlzdCI6eyJpZHgiOjEwLCJ1cmkiOiJodHRwczovL2RldmljZWJhc2VkYXV0aC5vcmcvc3RhdHVzL3YxL2xpc3RzLzAifX0sInZlciI6MX0.B6FD574RqLbKbN_zTiVK8dz-XyKODHKyD7NFQNpLPF9EL3Kcx3fM99ZKNOL4x4KL05XK30qheJq4Kzy_9CN7ZQ"
+        ]
+      },
+      "expected": {
+        "route_error": "hop_malformed"
+      }
+    }
   ]
 }

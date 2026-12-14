@@ -94,6 +94,11 @@ const SAMPLES = [
     name: 'relay.mjs', command: ['node', 'docs/samples/relay.mjs'], approveWith: index => index === 0 ? { relay: { egress: ['127.0.0.0/8'] } } : {},
     expect: [/^ALLOW through the gateway$/m, /^DENY {2}straight to the service: 403 forbidden .*route_required/m, /^DENY {2}with a hop the device signed itself: 403 forbidden .*route_invalid:hop_key_mismatch/m]
   },
+  {
+    // A device bound to its owner's relay (net.server.route, done/server_routes.md): the gateway is approved first, with its egress.
+    name: 'server-route.mjs', command: ['node', 'docs/samples/server-route.mjs'], approveWith: index => index === 0 ? { relay: { egress: ['127.0.0.0/8'] } } : {},
+    expect: [/^SEND {2}through the gateway$/m, /^HOLD {2}straight to the site: .*route_invalid:server_route_missing/m]
+  },
   { name: 'worker-middleware.mjs', run: workerMiddleware },
   { name: 'gate-webhook.mjs', run: gateWebhook },
   { name: 'address-webhook.mjs', run: () => addressSamples(harness).node() },

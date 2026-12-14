@@ -1,6 +1,7 @@
 import { readFileSync } from 'node:fs';
 import { expect, it } from 'vitest';
 import { verifyRoute } from './route.js';
+import { verifyResponseRoute } from './response-route.js';
 import { verifyRttEcho } from './server-net.js';
 import { verifyCredential } from './credential.js';
 import { createRttChallenger } from './rtt.js';
@@ -23,6 +24,10 @@ for (const item of vectors.routes) it(`route: ${item.name}`, async () => {
   expect(await verifyRoute({ ...item.input, verifyRelay: verifyRelayFor(item.input) })).toEqual(item.expected);
 });
 
+for (const item of vectors.response_routes) it(`response route: ${item.name}`, async () => {
+  expect(await verifyResponseRoute({ ...item.input, verifyRelay: verifyRelayFor(item.input) })).toEqual(item.expected);
+});
+
 for (const item of vectors.echoes) it(`rtt echo: ${item.name}`, async () => {
   expect({ valid: await verifyRttEcho(item.echo, { keys: vectors.server_keys, ...item.input }) }).toEqual(item.expected);
 });
@@ -40,5 +45,6 @@ for (const item of vectors.address_lists) it(`address list: ${item.name}`, async
 
 it('covers a valid and a refused case of each kind', () => {
   expect(vectors.routes.some(r => r.expected.route) && vectors.routes.some(r => r.expected.route_error)).toBe(true);
+  expect(vectors.response_routes.some(r => r.expected.route) && vectors.response_routes.some(r => r.expected.route_error)).toBe(true);
   expect(vectors.echoes.some(e => e.expected.valid) && vectors.echoes.some(e => !e.expected.valid)).toBe(true);
 });

@@ -1,6 +1,6 @@
 # The server direction of `net`
 
-Status: built (task B10 N7, 2026-12-13). Design: todo/network_constraints.md §3.1, §7.3.
+Status: built (task B10 N7, 2026-12-13; routes 2026-12-13, `^net-followups`). Design: todo/network_constraints.md §3.1, §7.3.
 The grant shape is in spec/evaluation.md §3.10.
 Conformance vectors: [`vectors/net.json`](vectors/net.json) (`echoes`), regenerated only explicitly with
 `node scripts/generate-net-vectors.mjs --resign`.
@@ -37,8 +37,8 @@ is `rtt_ms` for `latency.max_rtt_ms`. No valid echo: `rtt_required`.
 |------|-----------|---------------------------|-------------|
 | `addresses` | the host's resolved addresses; curl is pinned (`--resolve`) to one that passes | refused (cannot pin the program that sends) | refused, at enrollment too (`server_rules_unenforceable`) |
 | `latency` | timed echo | timed echo | timed echo (`server_rules_not_met` when it fails) |
-| `route` | refused (`server_route_unsupported`) | refused | refused, at enrollment too |
+| `route` | `--dba-relay=URL`: response hops checked on a `HEAD` through that inline relay, then the request goes through it (without the option: `server_route_unsupported`) | refused (`server_route_unsupported`) | refused, at enrollment too |
 
-Server routes (the response carrying a hop signed by the relay nearest the device,
-todo/network_constraints.md §6.4) are not enforced by any client yet, so a grant that needs one
-cannot be used.
+With a `route`, the rule's `addresses` are the address the last relay connected to, and a
+`latency` rule is timed on the same `HEAD` through the relay (the echo still names the site's
+URL). Response hops: spec/relays.md §2a; design: done/server_routes.md.

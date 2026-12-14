@@ -4,14 +4,14 @@ import { spawn } from 'node:child_process';
 import { createPrivateKey } from 'node:crypto';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { inspectCredential, createProof } from '@devicebasedauth/verify';
+import { inspectCredential, createProof, createVerifier } from '@devicebasedauth/verify';
 import { UsageError } from '../errors.js';
 import { secondsOption } from '../args.js';
 import { deviceHeaders } from '../device-key.js';
 import { lookup } from 'node:dns/promises';
 import { serverCheck, curlResolve } from '../server-check.js';
 import { describeCredential, timedGrantProblem, shouldRenew, relativeTime, listQuery, formatCredentialList } from '../credentials.js';
-import { curlRequest, curlArgs, curlHeaderFile, curlWaitOption } from '../curl.js';
+import { curlRequest, curlArgs, curlHeaderFile, curlWaitOption, curlRelayOption, replaceCurlUrl } from '../curl.js';
 import { confirmationHeaders, waitThroughGates, describePendingGate } from '../gates.js';
 import { out, note, writePrivate, requireDevice, usableDevice, credentialArgument } from './profile.js';
 import { usableConfirmation } from './gates.js';
@@ -56,6 +56,8 @@ const serverIo = profile => ({
   lookup: async host => (await lookup(host, { all: true })).map(a => a.address),
   fetch: (...args) => fetch(...args),
   audience: name => profile.client.request('GET', `/api/v1/audiences/${encodeURIComponent(name)}`),
+  // Relay credentials (net.server.route): the issuer's keys and status lists, for its own audience.
+  verifyRelay: async jws => (await createVerifier({ issuer: profile.origin, audience: 'devicebasedauth.org' }).verify(jws, { aud: 'devicebasedauth.org' })).payload,
   now: () => Math.floor(Date.now() / 1000), clock: () => performance.now()
 });
 
@@ -99,12 +101,16 @@ function runCurl(args, { capture = false } = {}) {
 
 /** `dba curl`: run curl with the headers added, waiting through gates with --dba-wait. Returns the exit code. */
 export async function curl(profile, allArgs) {
-  const { args: given, waitSeconds } = curlWaitOption(allArgs);
-  const { method, url } = curlRequest(given);
+  const { args: unrelayed, relay } = curlRelayOption(allArgs);
+  const { args: requested, waitSeconds } = curlWaitOption(unrelayed);
+  const { method, url } = curlRequest(requested);
   const device = await usableDevice(profile);
   checkUntimed(device.credential, 'curl');
   // net.server (B10 N7): check the site first; an address rule pins curl to an allowed address.
-  const { pin } = await serverCheck({ credential: device.credential, url, canPin: true }, serverIo(profile));
+  // net.server.route: the route was checked through the relay, so curl sends there too; the
+  // proof still names the site's URL, which the site checks.
+  const { pin, via } = await serverCheck({ credential: device.credential, url, canPin: true, relay }, serverIo(profile));
+  const given = via ? replaceCurlUrl(requested, url, via) : requested;
   const args = pin ? [...curlResolve(url, pin), ...given] : given;
   // The headers go to curl in a file only this user can read (see curlArgs), removed afterwards.
   const dir = await mkdtemp(join(tmpdir(), 'dba-curl-'));

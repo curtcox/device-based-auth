@@ -510,7 +510,7 @@ task updated in TASKS.md.
   (`rttEcho`, `verifyRttEcho`, `checkNetServer` in `packages/verify/src/server-net.js`); the CLI
   checks `curl`/`headers`/`sign` (`packages/cli/server-check.js`: addresses pin curl, latency by a
   timed echo); the browser SDK times echoes and refuses address and route rules, at enrollment
-  too. Server routes (§6.4) are refused everywhere: no client follows one yet.
+  too. Server routes (§6.4): `dba curl --dba-relay` checks response hops (done/server_routes.md).
 - N6: address webhooks (§5, spec/events.md §6a): webhook gates with `purpose: "address"`;
   `/authorize` asks at most two, only for grants that fail on the address alone
   (`src/services/address-check.js`), from the Worker with a 3 s limit; the account's object
@@ -522,7 +522,7 @@ task updated in TASKS.md.
 
 - `/authorize` takes `rtt_ms` and the address from the relying party's `context.network` (it
   resolves lists and, since 2026-12-13, DNS names itself: `src/services/online-dns.js`).
-- `net.server.route` is refused by every client (no response hops yet, §6.4).
+- `net.server.route` is enforced only by `dba curl --dba-relay` through inline relays (done/server_routes.md).
 - The SDK bundle is 48 of its 64 KB since its local names are minified (2026-12-13).
 - Address webhooks (N6) are asked online only; offline such grants answer `online_required`.
 - Lists of other accounts (other than audience lists, §4) are refused at issuance.
@@ -533,8 +533,8 @@ task updated in TASKS.md.
    dashboard's own rule is built (2026-12-13, [dashboard_net_rule.md](../done/dashboard_net_rule.md)). (Lists and DNS names are built: the account object
    reads its own lists and resolves names before each sign-in; a list a sign-in rule names
    refuses changes, 409 `address_list_in_sign_in_rule`.)
-2. Server routes (§6.4): response hops, so a device can check `net.server.route`. Designed
-   2026-12-13 in [server_routes.md](server_routes.md) (SR1–SR4), waiting on its two decisions.
+2. ~~Server routes (§6.4)~~ (built 2026-12-13: response hops, `dba curl --dba-relay`;
+   [server_routes.md](../done/server_routes.md)).
 3. ~~Audience lists~~ (built 2026-12-13, §4); lists of other accounts stay refused (§14).
 4. ~~Python and Go: RTT nonces, DoH and list fetching~~ (built 2026-12-13; relay route checks
    stay JS-only).
