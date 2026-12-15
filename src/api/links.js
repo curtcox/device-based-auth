@@ -6,6 +6,8 @@ import { linkAdapter, LINK_ADAPTERS } from '../providers/links/index.js';
 import { flagEnabled } from '../providers/registry.js';
 import { vendorFetch } from '../utils/vendor-fetch.js';
 import { VendorError } from '../providers/links/http.js';
+import { canAccess, SESSION } from '../auth/scopes.js';
+import { evaluateGrants } from '../../packages/verify/src/grants.js';
 
 const LINK_ID = /^lnk_[0-9A-Z]{16}$/;
 const MAX_CAP = 1_000_000_000;
@@ -40,11 +42,28 @@ export async function links(route, request, env, auth) {
   if (id && action === 'token') {
     const body = await readJson(request, 4096);
     assert(typeof body.operation === 'string' && /^[a-z_]{1,40}$/.test(body.operation), 'invalid_request', 'operation is required (one the link allows)');
-    return rpc(env.ACCOUNTS, auth.account, 'link-token', { id, operation: body.operation, price: price('link_token') });
+    return rpc(env.ACCOUNTS, auth.account, 'link-token', { id, operation: body.operation, price: price('link_token'), credential_cap: linkGrantCap(auth, id) });
   }
   if (id && action === 'call') return linkCall(env, auth, id, await readJson(request, 8192));
   requireRecentSignIn(auth, 'create a provider link');
   return rpc(env.ACCOUNTS, auth.account, 'create-link', { input: cleanLink(env, await readJson(request, 16 * 1024)), price: price('trust_change') });
+}
+
+/**
+ * A device credential's monthly cap on this link's DBA fees: the most generous
+ * limits.spend_usd_per_month among its complete grants of dba:links:token that match the link id
+ * (a server holding a link-scoped credential, such as subetha.us sending FCM pushes, spends no
+ * more than its owner approved). None when the caller is the signed-in owner or an API key, or
+ * when a matching grant has no spend limit.
+ */
+export function linkGrantCap(auth, id) {
+  if (!auth.device?.dba || canAccess({ ...auth, session: false }, SESSION)) return undefined;
+  const grants = auth.device.payload.grants;
+  const result = evaluateGrants(grants, { action: 'dba:links:token', resource: id, now: Math.floor(Date.now() / 1000),
+    location: auth.device.location, online: true, attestation: auth.device.payload.device?.attestation, ...auth.device.resolved });
+  const usable = result.results.flatMap((r, i) => r.ok && !r.online?.uses && !r.online?.step_up && !r.online?.gates && !r.online?.gate_policy ? [grants[i]] : []);
+  if (!usable.length || usable.some(g => g.limits?.spend_usd_per_month === undefined)) return undefined;
+  return { cid: auth.device.payload.cid, limit_microdollars: Math.round(Math.max(...usable.map(g => g.limits.spend_usd_per_month)) * 1e6) };
 }
 
 function cleanLink(env, body) {
@@ -75,7 +94,7 @@ async function linkCall(env, auth, id, body) {
   const adapter = linkAdapter(link.provider);
   assert(adapter?.call && adapter.operations[body.operation], 'operation_not_allowed', `${link.provider} links have no operation ${body.operation} to call`, 403);
   const input = adapter.cleanInput(body.operation, body.input && typeof body.input === 'object' ? body.input : {}, link);
-  const paid = await rpc(env.ACCOUNTS, auth.account, 'link-token', { id, operation: body.operation, price: price('link_call'), kind: 'link_call' });
+  const paid = await rpc(env.ACCOUNTS, auth.account, 'link-token', { id, operation: body.operation, price: price('link_call'), kind: 'link_call', credential_cap: linkGrantCap(auth, id) });
   let answer;
   try { answer = await adapter.call({ access_token: paid.access_token }, { ...link, target: paid.target }, body.operation, input, { fetcher: vendorFetch(env) }); }
   catch (error) {
