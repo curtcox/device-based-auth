@@ -299,11 +299,14 @@ and live in `src/utils/pricing.js`; derivations in [pricing.md](docs/business/pr
   - [/] subetha Chat `app` mode delivery, subetha keyless FCM consumer, sibling DBSC endpoints who:claude
     subetha `google` ingest done 2026-12-14 (subetha 7ff1dc1: Pub/Sub push to /v1/ingest/google/<id>, Google OIDC token for the source's service account).
     Keyless FCM done 2026-12-15: DBA 4933ed9 (link-scoped dba:links:token grants with a monthly cap), subetha 6d0514d (fcm push credential with dba_link). Left: Chat app mode delivery, sibling DBSC endpoints; live FCM check stays with D35
+    Chat app mode outbound done 2026-12-15 (DBA 9ecfb7e, subetha 98052b0; live check in docs/ops/live-checks.md §3). Left: sibling DBSC endpoints; Chat inbound messages → topic
+    DBSC premise check 2026-12-15: hashbin (hbs_ bearer), subetha (API token) and cronly sign-ins hand back bearer tokens, not cookies, so DBSC has nothing to bind until a sibling moves its sign-in session to cookies; asked the owner
   - [ ] Live checks needs:ops who:curt after:D35
 - [/] Vendor integrations: shared pieces ^B17
   Vendor integrations, shared pieces (D36, D37; [plan](todo/vendor_integrations.md) §9, VX1–VX15); built and proved against fakes and the joined-stack CI.
   Full row: [todo/vendor_integrations_status.md](todo/vendor_integrations_status.md).
-  - [ ] subetha `app` mode
+  - [x] subetha `app` mode done:2026-12-15
+    Google Chat app mode done 2026-12-15: DBA 9ecfb7e (/subetha subscribe binds the space; POST /api/v1/google/chat-app/spaces/:space/messages as the app, keyless, flag google_chat_app), subetha 98052b0 (POST /v1/endpoints/app, mode google_chat_app). Teams bot delivery is part of MS6 (^B15), which waits on D32
   - [ ] Registrations D23/D26/D29/D32/D35 and live checks needs:ops who:curt #external
   - [ ] `DBA_WORKLOAD_KEYS`; `ProviderDO`/`RosterDO` in the cost monitor needs:ops,secrets who:curt #external
   - [ ] Confirm the $50/day agent deposit cap needs:decide who:curt
@@ -408,5 +411,5 @@ parts: `^loss-budget` (L10), `^privacy-final` (L11).
 - [x] Move the first-party site list (src/services/first-party.js) into configuration for self-hosted instances ^first-party-config who:claude done:2026-12-13
   Owner 2026-12-13: an env var FIRST_PARTY_SITES picks which built-in sites are first-party (default all); catalogs stay in code
   FIRST_PARTY_SITES picks the built-in siblings (unset all, none/empty none): registry seed (re-seeds when the list grows), dba-sites.json, joined sites, connectors, gateway, agent keys, OAuth client resources, frame fallback; src/first-party-config.test.js; docs/ops/self-hosting.md; AGENTS.md deviation §3.2.3/§3.3.4 removed
-- [ ] Fix the subetha calls in the Chrome extension, Office add-in and SPFx web parts (wrong paths and topic check) ^subetha-client-paths
+- [/] Fix the subetha calls in the Chrome extension, Office add-in and SPFx web parts (wrong paths and topic check) ^subetha-client-paths who:claude
   They read and publish at /v1/topics/{topic}/messages, which subetha.us does not serve (reads are GET /{topic}/json, publishes POST /{topic}); the extension's topic check refuses names like @alice/news; check how subetha accepts their DBA credentials. Unreleased packages (Web Store, AppSource listings wait on D32/D35)
