@@ -4,7 +4,7 @@ Manifest V3 browser extension for [devicebasedauth.org](https://devicebasedauth.
 
 - **Publish this page or selection to hashbin.org** (context menu or toolbar popup).
 - **Watch this page with cronly.org** (context menu or toolbar popup).
-- **subetha.org notifications** (polled via `chrome.alarms` for a chosen topic).
+- **subetha.us notifications** (polled via `chrome.alarms` for a chosen topic).
 
 ## Security model
 
@@ -21,8 +21,8 @@ Manifest V3 browser extension for [devicebasedauth.org](https://devicebasedauth.
 ## Chrome Web Store permission justifications
 
 - `contextMenus`: Adds "Publish page or selection to hashbin.org" and "Watch this page with cronly.org" to the right-click menu.
-- `notifications`: Confirms publish/watch results and displays subetha.org topic alerts.
-- `storage`: Stores the issued DBA credential and chosen subetha.org topic locally.
-- `alarms`: Polls the configured subetha.org topic every 5 minutes and finishes pending device enrollments without keeping the service worker alive.
+- `notifications`: Confirms publish/watch results and displays subetha.us topic alerts.
+- `storage`: Stores the issued DBA credential and chosen subetha.us topic locally.
+- `alarms`: Polls the configured subetha.us topic every 5 minutes and finishes pending device enrollments without keeping the service worker alive.
 - `tabs`: Reads the active tab's URL and title when the user triggers Publish or Watch, and opens `https://devicebasedauth.org` for device enrollment approval.
-- `host_permissions` (`devicebasedauth.org`, `hashbin.org`, `cronly.org`, `subetha.org`): Calls only the four DBA ecosystem APIs; no access to arbitrary web pages.
+- `host_permissions` (`devicebasedauth.org`, `hashbin.org`, `cronly.org`, `subetha.us`): Calls only the four DBA ecosystem APIs; no access to arbitrary web pages.

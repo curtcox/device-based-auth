@@ -10,10 +10,10 @@ export const DEFAULT_ORIGINS = Object.freeze({
   dba: 'https://devicebasedauth.org',
   hashbin: 'https://hashbin.org',
   cronly: 'https://cronly.org',
-  subetha: 'https://subetha.org'
+  subetha: 'https://subetha.us'
 });
 
-export const EXTENSION_AUDIENCES = Object.freeze(['hashbin.org', 'cronly.org', 'subetha.org']);
+export const EXTENSION_AUDIENCES = Object.freeze(['hashbin.org', 'cronly.org', 'subetha.us']);
 
 export const DEFAULT_GRANTS = Object.freeze([
   { actions: ['hashbin:content:write'], resources: ['*'] },
@@ -163,7 +163,7 @@ export async function watchWithCronly({ keyPair, credential, pageUrl, title = ''
   return data;
 }
 
-/** Poll a subetha.org topic for new messages since `sinceId`. */
+/** Poll a subetha.us topic for new messages since `sinceId`. */
 export async function pollSubethaTopic({ keyPair, credential, topic, sinceId = null, origins = DEFAULT_ORIGINS, fetcher = fetch }) {
   if (!topic || !/^[A-Za-z0-9._-]{1,128}$/.test(topic)) throw new Error('Invalid subetha topic name');
   const q = sinceId ? `?after=${encodeURIComponent(sinceId)}&limit=10` : '?limit=10';

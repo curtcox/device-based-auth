@@ -27,7 +27,7 @@ describe('Chrome extension (GO11 §15.3)', () => {
       'https://devicebasedauth.org/*',
       'https://hashbin.org/*',
       'https://cronly.org/*',
-      'https://subetha.org/*'
+      'https://subetha.us/*'
     ]);
     // No inline <script> in popup.html (strict MV3 CSP).
     const html = readFileSync(join(DIR, 'popup.html'), 'utf8');
@@ -43,7 +43,7 @@ describe('Chrome extension (GO11 §15.3)', () => {
     const decoded = decodeJws(jws);
     expect(decoded.header.typ).toBe('dba-enroll+jwt');
     expect(decoded.payload.key_protection).toBe('webcrypto-non-extractable');
-    expect(decoded.payload.aud).toEqual(['hashbin.org', 'cronly.org', 'subetha.org']);
+    expect(decoded.payload.aud).toEqual(['hashbin.org', 'cronly.org', 'subetha.us']);
 
     const verified = await verifyJws(jws, decoded.header.jwk);
     expect(verified.payload.name).toBe('Test Chrome');

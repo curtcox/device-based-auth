@@ -201,7 +201,7 @@ describe('Google Workspace HTTP-runtime Add-on (GO8/GO9 §12.1–§12.2)', () =>
     expect(chatSubetha.status).toBe(200);
     const subethaCard = chatSubetha.body.hostAppDataAction.chatDataAction.createMessageAction.message.cardsV2[0];
     expect(subethaCard.cardId).toBe('dba-chat-subetha');
-    expect(subethaCard.card.sections[0].widgets[1].buttonList.buttons[0].onClick.openLink.url).toBe('https://subetha.org/?topic=ops-alerts');
+    expect(subethaCard.card.sections[0].widgets[1].buttonList.buttons[0].onClick.openLink.url).toBe('https://subetha.us/?topic=ops-alerts');
 
     // Added-to-space help card.
     const chatWelcome = await call(env, 'POST', '/workspace-addon/event', {

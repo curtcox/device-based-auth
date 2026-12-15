@@ -3,7 +3,7 @@
  * for `dba` (task B15 MS12 §12.5).
  *
  * Registers `dba mcp` with the Windows On-Device Agent Registry so Windows AI agents reach
- * devicebasedauth.org, hashbin.org, cronly.org and subetha.org using the TPM-held device key
+ * devicebasedauth.org, hashbin.org, cronly.org and subetha.us using the TPM-held device key
  * (S13) with DPoP proofs — no bearer tokens or API keys stored in agent config.
  */
 
@@ -58,7 +58,7 @@ export function buildWindowsAgentManifest({
         'devicebasedauth.org',
         'hashbin.org',
         'cronly.org',
-        'subetha.org'
+        'subetha.us'
       ]
     }
   };

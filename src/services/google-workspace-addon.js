@@ -21,13 +21,13 @@ const GOOGLE_ISSUERS = new Set(['https://accounts.google.com', 'accounts.google.
 const PREVIEW_HOSTS = new Set(['hashbin.org', 'cronly.org']);
 const STUDIO_ACTIONS = Object.freeze({
   publish_hashbin: { id: 'publish_hashbin', name: 'Publish to hashbin', site: 'hashbin.org', action: 'hashbin:content:write' },
-  notify_subetha: { id: 'notify_subetha', name: 'Notify through subetha', site: 'subetha.org', action: 'subetha:message:publish' },
+  notify_subetha: { id: 'notify_subetha', name: 'Notify through subetha', site: 'subetha.us', action: 'subetha:message:publish' },
   schedule_cronly: { id: 'schedule_cronly', name: 'Schedule with cronly', site: 'cronly.org', action: 'cronly:job:write' }
 });
 const CHAT_COMMANDS = Object.freeze([
   Object.freeze({ id: 1, name: '/hashbin', description: 'Find or publish content on hashbin.org' }),
   Object.freeze({ id: 2, name: '/cronly', description: 'Check status or run a job on cronly.org' }),
-  Object.freeze({ id: 3, name: '/subetha', description: 'Subscribe to a subetha.org topic' })
+  Object.freeze({ id: 3, name: '/subetha', description: 'Subscribe to a subetha.us topic' })
 ]);
 
 function requireEnabled(env) {
@@ -63,7 +63,7 @@ export function workspaceAddonManifest(env) {
         name: 'devicebasedauth.org',
         logoUrl: `${origin}/favicon.svg`,
         homepageTrigger: { runFunction: endpoint },
-        openLinkUrlPrefixes: [`${origin}/`, 'https://hashbin.org/', 'https://cronly.org/', 'https://subetha.org/']
+        openLinkUrlPrefixes: [`${origin}/`, 'https://hashbin.org/', 'https://cronly.org/', 'https://subetha.us/']
       },
       httpOptions: { granularOauthPermissionSupport: 'OPT_IN' },
       gmail: {
@@ -217,14 +217,14 @@ function chatLinkedCard(event, { origin, account, email }) {
     const query = topic ? `?topic=${encodeURIComponent(topic)}` : '';
     return chatCardResponse(
       'dba-chat-subetha',
-      { title: 'subetha.org', subtitle: topic ? `Topic: ${topic}` : 'Subscribe to a topic' },
+      { title: 'subetha.us', subtitle: topic ? `Topic: ${topic}` : 'Subscribe to a topic' },
       [{
         widgets: [
-          { textParagraph: { text: topic ? `Subscribe this space or inspect "${topic}" on subetha.org (linked as ${email || account}).` : `Use /subetha subscribe <topic> to open a topic on subetha.org (linked as ${email || account}).` } },
+          { textParagraph: { text: topic ? `Subscribe this space or inspect "${topic}" on subetha.us (linked as ${email || account}).` : `Use /subetha subscribe <topic> to open a topic on subetha.us (linked as ${email || account}).` } },
           {
             buttonList: {
               buttons: [
-                openLinkButton(topic ? 'Subscribe on subetha.org' : 'Open subetha.org', `https://subetha.org/${query}`),
+                openLinkButton(topic ? 'Subscribe on subetha.us' : 'Open subetha.us', `https://subetha.us/${query}`),
                 openLinkButton('Manage grants on DBA', `${origin}/dashboard.html#connectors`)
               ]
             }
@@ -246,7 +246,7 @@ function chatLinkedCard(event, { origin, account, email }) {
               openLinkButton('Open DBA dashboard', `${origin}/dashboard.html`),
               openLinkButton('hashbin.org', 'https://hashbin.org/'),
               openLinkButton('cronly.org', 'https://cronly.org/'),
-              openLinkButton('subetha.org', 'https://subetha.org/')
+              openLinkButton('subetha.us', 'https://subetha.us/')
             ]
           }
         }
@@ -305,7 +305,7 @@ function linkedCard(event, { origin, account, email }) {
           {
             buttonList: {
               buttons: [
-                openLinkButton('Notify through subetha', `https://subetha.org/${ref}`),
+                openLinkButton('Notify through subetha', `https://subetha.us/${ref}`),
                 openLinkButton('Follow up with cronly', `https://cronly.org/${ref}`),
                 openLinkButton('Publish attachment to hashbin', `https://hashbin.org/${ref}`)
               ]
@@ -326,7 +326,7 @@ function linkedCard(event, { origin, account, email }) {
           {
             buttonList: {
               buttons: [
-                openLinkButton('Remind through subetha', `https://subetha.org/${ref}`),
+                openLinkButton('Remind through subetha', `https://subetha.us/${ref}`),
                 openLinkButton('Schedule a cronly job', `https://cronly.org/${ref}`)
               ]
             }
@@ -370,7 +370,7 @@ function linkedCard(event, { origin, account, email }) {
               openLinkButton('Open DBA dashboard', `${origin}/dashboard.html`),
               openLinkButton('hashbin.org', 'https://hashbin.org/'),
               openLinkButton('cronly.org', 'https://cronly.org/'),
-              openLinkButton('subetha.org', 'https://subetha.org/')
+              openLinkButton('subetha.us', 'https://subetha.us/')
             ]
           }
         }

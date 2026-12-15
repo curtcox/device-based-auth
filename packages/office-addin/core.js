@@ -11,14 +11,14 @@ export const OFFICE_ORIGINS = Object.freeze({
   dba: 'https://devicebasedauth.org',
   hashbin: 'https://hashbin.org',
   cronly: 'https://cronly.org',
-  subetha: 'https://subetha.org'
+  subetha: 'https://subetha.us'
 });
 
 export const OFFICE_AUDIENCES = Object.freeze([
   'devicebasedauth.org',
   'hashbin.org',
   'cronly.org',
-  'subetha.org'
+  'subetha.us'
 ]);
 
 export const OFFICE_DEFAULT_GRANTS = Object.freeze([

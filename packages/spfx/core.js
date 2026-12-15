@@ -15,7 +15,7 @@ export const SPFX_ORIGINS = Object.freeze({
   dba: 'https://devicebasedauth.org',
   hashbin: 'https://hashbin.org',
   cronly: 'https://cronly.org',
-  subetha: 'https://subetha.org'
+  subetha: 'https://subetha.us'
 });
 
 /** Read-only recommended grants for shared-origin SharePoint web parts. */

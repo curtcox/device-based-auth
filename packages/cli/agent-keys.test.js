@@ -39,11 +39,11 @@ describe('agent-key list', () => {
   it('shows state, sites, expiry and spend against the cap, without control characters', () => {
     const lines = formatAgentKeys([
       { cid: 'crd_aaaaaaaa', name: 'ci\u001b[31m bot', sites: ['hashbin.org'], expires_at: now / 1000 + 86400, revoked_at: null, cap_microdollars: 5_000_000, spent_this_month_microdollars: 1_250_000 },
-      { cid: 'crd_bbbbbbbb', name: 'old', sites: ['cronly.org', 'subetha.org'], expires_at: now / 1000 - 1, revoked_at: null, cap_microdollars: null, spent_this_month_microdollars: 0 },
+      { cid: 'crd_bbbbbbbb', name: 'old', sites: ['cronly.org', 'subetha.us'], expires_at: now / 1000 - 1, revoked_at: null, cap_microdollars: null, spent_this_month_microdollars: 0 },
       { cid: 'crd_cccccccc', name: 'gone', sites: [], expires_at: now / 1000 + 86400, revoked_at: 1, cap_microdollars: null, spent_this_month_microdollars: 17 }
     ], now);
     expect(lines[0]).toBe('crd_aaaaaaaa  live     ci[31m bot  hashbin.org  until 2026-12-04  $1.25 of $5.00 this month');
-    expect(lines[1]).toMatch(/expired .* cronly\.org, subetha\.org .* \$0\.00 this month$/);
+    expect(lines[1]).toMatch(/expired .* cronly\.org, subetha\.us .* \$0\.00 this month$/);
     expect(lines[2]).toMatch(/revoked .* \$0\.000017 this month$/);
     expect(formatAgentKeys([])[0]).toMatch(/No agent keys/);
   });

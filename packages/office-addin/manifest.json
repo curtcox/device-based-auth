@@ -15,7 +15,7 @@
   },
   "description": {
     "short": "Publish to HashBin, schedule with Cronly, and notify via SubEtha.",
-    "full": "Publish Word, PowerPoint, and Excel content to hashbin.org with signed provenance, schedule follow-ups on cronly.org, notify through subetha.org, and query DBA/Cronly/HashBin from Excel custom functions using device-bound credentials."
+    "full": "Publish Word, PowerPoint, and Excel content to hashbin.org with signed provenance, schedule follow-ups on cronly.org, notify through subetha.us, and query DBA/Cronly/HashBin from Excel custom functions using device-bound credentials."
   },
   "accentColor": "#0F172A",
   "validDomains": [
@@ -23,7 +23,7 @@
     "devicebasedauth.org",
     "hashbin.org",
     "cronly.org",
-    "subetha.org"
+    "subetha.us"
   ],
   "extensions": [
     {
