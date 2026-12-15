@@ -41,8 +41,8 @@ export function checkVaultId(id) {
 }
 
 /** The /oauth/register body: a public client for this vault, sending codes to this machine only. */
-export function registrationBody(vault, redirectUri) {
-  return { client_name: `Managed Agents vault ${vault}`, redirect_uris: [redirectUri], token_endpoint_auth_method: 'none', grant_types: ['authorization_code', 'refresh_token'], response_types: ['code'] };
+export function registrationBody(vault, redirectUri, clientName = `Managed Agents vault ${vault}`) {
+  return { client_name: clientName, redirect_uris: [redirectUri], token_endpoint_auth_method: 'none', grant_types: ['authorization_code', 'refresh_token'], response_types: ['code'] };
 }
 
 /** The consent URL the owner opens in a browser. */
@@ -105,4 +105,38 @@ export function vaultCredential({ resource, tokens, clientId, tokenEndpoint, vau
 export function redactedCredential(credential) {
   const mask = s => `${String(s).slice(0, 6)}…`;
   return { ...credential, auth: { ...credential.auth, access_token: mask(credential.auth.access_token), refresh: { ...credential.auth.refresh, refresh_token: mask(credential.auth.refresh.refresh_token) } } };
+}
+
+/** An OpenAI Agents API vault id (vault_…). */
+export function checkOpenaiVaultId(id) {
+  if (typeof id !== 'string' || !/^vault_[A-Za-z0-9_-]{3,64}$/.test(id)) throw new Error('--vault must be an Agents API vault id (vault_…)');
+  return id;
+}
+
+/**
+ * The Agents API credential (POST /v1/vaults/{vault_id}/credentials, B14 OA5 §9.2): `mcp_oauth`
+ * for the MCP server, with the refresh settings OpenAI needs (DBA's token endpoint, this vault's
+ * public client). DBA's refresh grant needs no resource: the connection remembers it.
+ */
+export function openaiVaultCredential({ resource, tokens, clientId, tokenEndpoint, now = Date.now() }) {
+  if (!tokens?.access_token || !tokens.refresh_token) throw new Error('DBA returned no refresh token, so OpenAI could not keep the connection alive');
+  return {
+    name: `devicebasedauth.org (${new URL(resource).host}${new URL(resource).pathname})`.slice(0, 255),
+    auth: {
+      type: 'mcp_oauth',
+      mcp_server_url: resource,
+      access_token: tokens.access_token,
+      ...(tokens.expires_in ? { expires_at: new Date(now + tokens.expires_in * 1000).toISOString() } : {}),
+      refresh: { token_endpoint: tokenEndpoint, client_id: clientId, refresh_token: tokens.refresh_token, token_endpoint_auth: { type: 'none' } }
+    }
+  };
+}
+
+/**
+ * The Agents API MCP tool for a session's `agent.tools`, pointing at the server the credential is
+ * for; the session attaches the vault with `vault_ids`. `allowedTools` comes from the gateway's
+ * `host=agents-api` policy.
+ */
+export function agentsApiMcpTool(resource, allowedTools) {
+  return { type: 'mcp', server_label: 'devicebasedauth', transport: { type: 'http', server_url: resource }, connection_origin: 'service', ...(allowedTools?.length ? { allowed_tools: allowedTools } : {}) };
 }

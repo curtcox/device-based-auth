@@ -19,6 +19,7 @@ import {
   refreshOpenaiPlanToken, saveOpenaiPlanTokens, loadOpenaiPlanTokens, clearOpenaiPlanTokens,
   publicOpenaiPlanStatus, callOpenaiPlanResponses, draftInstructions
 } from '../openai-login.js';
+import { openaiVault } from './openai-vault.js';
 import { out, note, usableDevice, readJsonFile, writePrivate, ensureDir } from './profile.js';
 
 const WAIT_MS = 10 * 60 * 1000;
@@ -154,13 +155,15 @@ export async function openaiCommand(profile, { options, positionals }) {
   if (sub === 'status') return runStatus(profile, options);
   if (sub === 'logout') return runLogout(profile, options);
   if (sub === 'draft') return runDraft(profile, options, positionals.slice(1));
+  if (sub === 'vault') return openaiVault(profile, options, positionals.slice(1));
   throw new UsageError(
-    'Usage: dba openai usage|login|status|logout|draft\n' +
+    'Usage: dba openai usage|login|status|logout|draft|vault\n' +
     '  dba openai usage [--month YYYY-MM] [--project proj_…] [--openai-origin URL] [--openai-only] [--json]\n' +
     '  dba openai login [--auth-origin URL] [--client-id ID] [--scope "…"] [--key-store auto|os|file] [--json]\n' +
     '  dba openai status [--json]\n' +
     '  dba openai logout [--json]\n' +
-    '  dba openai draft --kind grant|manifest [--model MODEL] "<description>"'
+    '  dba openai draft --kind grant|manifest [--model MODEL] "<description>"\n' +
+    '  dba openai vault add --vault vault_… [--resource gateway|MCP-URL] [--scope "ACTIONS"] [--print]'
   );
 }
 

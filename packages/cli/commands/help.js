@@ -103,6 +103,10 @@ Use the credential:
   dba openai login|status|logout            Sign in with ChatGPT plan tokens kept locally in the OS
   dba openai draft --kind grant|manifest    keychain (never sent to DBA; store:false + streaming) to
     "<description>"                         draft grants or app manifests locally.
+  dba openai vault add --vault vault_…     Connect an OpenAI Agents API vault: approve in the
+    [--resource gateway|MCP-URL]            browser, then OPENAI_API_KEY (never sent to DBA) stores
+    [--scope "ACTIONS"] [--print]           an mcp_oauth credential OpenAI refreshes; prints the
+                                            session's vault_ids and MCP tool.
 
 Gates and confirmation:
   dba confirm [--wait SECONDS]              Ask this credential's gates to confirm it is still trusted

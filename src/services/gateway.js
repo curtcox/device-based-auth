@@ -108,7 +108,7 @@ export function explainSetup(record, env) {
  * Recommended permission policies per host, generated from the annotations (VX9: AN5, OA5, MS10,
  * GO7): reads run without asking, destructive tools always ask, other writes follow the host's
  * default.
- * @param {'managed-agents'|'responses'|'codex'|'foundry'|'adk'} host
+ * @param {'managed-agents'|'responses'|'codex'|'foundry'|'adk'|'agents-api'} host
  */
 export function gatewayPolicy(host) {
   const tools = [...COMPOSITE_TOOLS, ...GATEWAY_SITE_TOOLS];
@@ -119,6 +119,8 @@ export function gatewayPolicy(host) {
   if (host === 'codex') return { host, enabled_tools: [...names('read'), ...names('write')], note: 'Destructive tools are left out; add them to enabled_tools to allow them.' };
   if (host === 'foundry') return { host, allowed_tools: [...names('read'), ...names('write')], require_approval: { never: names('read'), always: [...names('write'), ...names('destructive')] } };
   if (host === 'adk') return { host, tool_filter: names('read'), write_tools: names('write'), destructive_tools: names('destructive'), note: 'Pass tool_filter to McpToolset for read-only agents; add write_tools explicitly when needed.' };
+  // OpenAI's Agents API has no per-tool approval setting on an MCP tool, only allowed_tools.
+  if (host === 'agents-api') return { host, allowed_tools: [...names('read'), ...names('write')], note: 'The Agents API has no per-tool approval setting, so destructive tools are left out; add them to allowed_tools to allow them.' };
   return null;
 }
 

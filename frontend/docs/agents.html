@@ -22,6 +22,7 @@
 <table><thead><tr><th>Host</th><th>Holds</th><th>Use</th></tr></thead><tbody>
 <tr><td>Claude Managed Agents</td><td>An OAuth credential in a vault, refreshed by Anthropic</td><td><a href="#managed-agents"><code>dba claude vault add</code></a></td></tr>
 <tr><td>Codex cloud</td><td>A network secret, substituted only on requests to hosts you allow</td><td><a href="#codex">An agent key</a></td></tr>
+<tr><td>OpenAI Agents API (beta)</td><td>An OAuth credential in a vault, refreshed by OpenAI</td><td><a href="#agents-api"><code>dba openai vault add</code></a></td></tr>
 <tr><td>OpenAI Responses API</td><td>Per-request remote MCP <code>authorization</code> header</td><td><a href="#responses">OAuth connector token + <code>host=responses</code> policy</a></td></tr>
 <tr><td>Microsoft Foundry Agent Service</td><td>Custom OAuth connection or Azure Key Vault secret</td><td><a href="#foundry">Registered client or Key Vault agent key + <code>host=foundry</code> policy</a></td></tr>
 <tr><td>Google ADK (<code>McpToolset</code>)</td><td>Streamable HTTP headers (OAuth or agent key)</td><td><a href="#adk"><code>McpToolset</code> + <code>host=adk</code> <code>tool_filter</code></a></td></tr>
@@ -60,6 +61,22 @@ echo "Site token for $(echo "$site" | json .resource), $(echo "$site" | json .ex
   "authorization": "&lt;gateway OAuth access token or dbag_ key&gt;",
   "require_approval": { "never": { "tool_names": ["explain_setup", "joined_balances", "hashbin_balance", "cronly_list_jobs", "subetha_poll"] } }
 }</pre>
+
+<h2 id="agents-api">OpenAI Agents API (beta)</h2>
+<p>Agents API sessions hold MCP credentials in a <strong>vault</strong>. Create one (<code>client.beta.agents.vaults.create</code>), then connect it from your own machine:</p>
+<pre class="code">OPENAI_API_KEY=sk-… dba openai vault add --vault vault_… --scope "cronly:read cronly:run"</pre>
+<p>It opens DBA's consent page; after you approve, it stores an <code>mcp_oauth</code> credential for the gateway with <code>POST /v1/vaults/{vault_id}/credentials</code> (header <code>OpenAI-Beta: agents=v1</code>), including the refresh settings (DBA's token endpoint and the vault's own public client), so OpenAI refreshes it from then on. Your OpenAI key stays on your machine and never reaches DBA. The command prints what each session needs: attach the vault with <code>vault_ids</code> and list the gateway as an MCP tool with <code>allowed_tools</code> from <code>GET /api/v1/gateway/policy?host=agents-api</code>, which leaves destructive tools out because the Agents API has no per-tool approval setting:</p>
+<pre class="code">{
+  "vault_ids": ["vault_…"],
+  "agent": { "tools": [{
+    "type": "mcp",
+    "server_label": "devicebasedauth",
+    "transport": { "type": "http", "server_url": "https://devicebasedauth.org/mcp/all" },
+    "connection_origin": "service",
+    "allowed_tools": ["explain_setup", "cronly_list_jobs", "cronly_run_job", "…"]
+  }] }
+}</pre>
+<p>Each vault is its own connection on the dashboard's Credentials page, named after the vault; revoke it there to cut that vault off. <code>--resource https://hashbin.org/mcp</code> connects one site's own MCP server instead, and <code>--print</code> writes the credential to stdout without storing it. A session that cannot use a vault (environment-origin HTTP) can pass a narrow, capped <a href="#codex">agent key</a> as <code>transport.authorization</code>; a self-hosted environment can hold a real device key and use <code>dba mcp</code> over stdio. This has not yet been checked against a live vault.</p>
 
 <h2 id="foundry">Microsoft Foundry Agent Service and Azure Key Vault</h2>
 <p>In Foundry Agent Service, connect <code>https://devicebasedauth.org/mcp/all</code> with a custom OAuth connection registered on your DBA dashboard (<a href="/app.html#clients">Registered clients</a>: authorization endpoint <code>/oauth/authorize</code>, token endpoint <code>/oauth/token</code>, resource <code>https://devicebasedauth.org/mcp/all</code>). For headless Azure workloads that cannot run interactive OAuth, store a narrow, monthly-capped <code>dbag_</code> agent key in <strong>Azure Key Vault</strong> (never in app settings or source code), let the agent's Managed Identity read that secret, and apply <code>GET /api/v1/gateway/policy?host=foundry</code> (<code>allowed_tools</code> and <code>require_approval</code>). For CI and server jobs running in Azure, prefer an Entra workload trust policy (<code>POST /api/v1/workload/token</code>) over a long-lived key.</p>

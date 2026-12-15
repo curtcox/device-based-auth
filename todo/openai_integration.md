@@ -61,8 +61,8 @@ OpenAI organization**. Flags: `openai_wif` (OA6 links; custom issuers need OpenA
 | OA1 | Built: ChatGPT and Codex known clients (CIMD, `private_key_jwt` binding stable refresh tokens), `offline_access`, `cnf.ca` mTLS binding behind `chatgpt_mtls` | Live check; whether Workers see ChatGPT's client certificate (§6.3) |
 | OA2 | Built: connector tokens on every site's `/mcp`, explicit hints, `securitySchemes`, `openai/toolInvocation/invoking\|invoked`, `_meta["mcp/www_authenticate"]` on step-up and site 403 tool errors | Live check |
 | OA3 | Built: ChatGPT/Codex plugin build (validated offline), skills uploadable with `scripts/publish-skills.mjs --provider openai`, Codex CLI and `AGENTS.md` recipes, workspace admin guide | Directory submission (D29) |
-| OA4 | Partly: MCP Events on the gateway (`events/subscribe`, Standard Webhooks challenge, ≤ 256 KiB deliveries, cancelled with the connector) | subetha's MCP server advertising events; live check from ChatGPT |
-| OA5 | Partly: Responses API, Codex cloud and Codex CLI recipes, agent keys | Agents API sessions (re-check the API first, §9.2); live run in Codex cloud |
+| OA4 | Partly: MCP Events on the gateway (`events/subscribe`, Standard Webhooks challenge, ≤ 256 KiB deliveries, cancelled with the connector) | Live check from ChatGPT (subetha's MCP server advertises events and takes `events/subscribe` since subetha 23a54cf, 2026-12-14) |
+| OA5 | Partly: Responses API, Codex cloud and Codex CLI recipes, agent keys | Live runs: an Agents API session through a vault (`dba openai vault add`, `host=agents-api` policy, built 2026-12-14) and Codex cloud |
 | OA6 | Built: OpenAI links with probes (behind `openai_wif`) | Issuer enablement by OpenAI (D29); live check (live-checks §2.3) |
 | OA7 | Built: `POST /api/v1/openai/responses` (incl. background), Realtime client secrets, operator payer with moderation first | Live checks |
 | OA8 | Built: `POST /api/v1/openai/moderations`, OpenAI Batch API (`GET\|POST /api/v1/openai/batches*`), Audio Transcriptions (`POST /api/v1/openai/audio/transcriptions`), and Vector Stores (`GET\|POST\|DELETE /api/v1/openai/vector_stores*` with required non-ZDR acknowledgement + inline page sync, §11.4) on the broker; cronly `ai` action, subetha transforms and topic moderation, hashbin publish steps and dispute triage | Live runs |
@@ -290,10 +290,14 @@ and destructive tools `always`). A CI-executed sample shows the loop with the ga
 
 ### 9.2 Agents API β
 
-Sessions list the gateway as an MCP server. How a hosted session holds the token (per-session
-field, a vault, or environment secrets) was not documented clearly on 2026-11-29: re-check before
-building; prefer a refreshable OAuth credential held by OpenAI, then an agent key (AN5). Self-
-hosted environments hold a real device key (§9.3).
+Sessions list the gateway as an MCP tool (`agent.tools[]`, `type: "mcp"`, HTTP transport,
+`connection_origin: "service"`). Re-checked 2026-12-14: vaults hold `mcp_oauth` credentials with
+refresh settings (`POST /v1/vaults/{vault_id}/credentials`), attached to sessions with `vault_ids`;
+OpenAI refreshes them. Built: `dba openai vault add` (DBA's OAuth on the owner's machine, then the
+credential stored with the owner's OPENAI_API_KEY) and the gateway policy `host=agents-api`
+(`allowed_tools`, destructive tools left out, since the MCP tool has no approval setting).
+Environment-origin HTTP cannot use vaults: an agent key in `transport.authorization`. Self-hosted
+environments hold a real device key (§9.3).
 
 ### 9.3 Agents SDK, Sandbox Agents, `codex exec`, Codex CLI
 

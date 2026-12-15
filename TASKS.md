@@ -277,8 +277,9 @@ and live in `src/utils/pricing.js`; derivations in [pricing.md](docs/business/pr
   - [ ] Live checks with Claude needs:ops who:curt after:D26
 - [/] OpenAI, ChatGPT and Codex integration ^B14
   OpenAI, ChatGPT and Codex ([plan](todo/openai_integration.md) §3, OA1–OA12), mostly built as B17 pieces (flags `openai_wif`, `openai_signin`, `chatgpt_mtls`, `operator_payers`): ChatGPT/Codex clients, `_meta["mcp/www_authenticate"]` and invoking/invoked strings, plugin, gateway MCP Events, links, Sign in with ChatGPT link, Responses/Batches (`/api/v1/openai/batches`)/Audio Transcriptions (`/api/v1/openai/audio/transcriptions`)/Vector Stores (`/api/v1/openai/vector_stores*`)/Realtime/moderation and site features, ingest and API webhook registration (`/api/v1/openai/webhooks`), local `dba openai login\|status\|logout\|draft` in the CLI, `require.openai_org`/`chatgpt_workspace`, agent-traffic rules.
-  **Left**: live checks, D29, Agents API, subetha MCP Events; hashbin's AI host pins OpenAI models that retire **2027-01-14**
-  - [ ] Agents API; subetha MCP Events
+  **Left**: live checks (incl. an Agents API vault and a ChatGPT MCP Events subscription), D29; hashbin's AI host pins OpenAI models that retire **2027-01-14**
+  - [x] Agents API; subetha MCP Events done:2026-12-14
+    subetha 23a54cf: MCP Events on /mcp (events/subscribe for a topic's messages, Standard Webhooks deliveries); dba openai vault add stores an mcp_oauth credential in an Agents API vault, gateway policy host=agents-api, docs/agents.html#agents-api; live runs stay under Live checks
   - [ ] Live checks needs:ops who:curt after:D29
 - [/] Microsoft 365, Teams, Copilot and Azure integration ^B15
   Microsoft 365, Teams, Copilot and Azure ([plan](todo/microsoft_integration.md) §3, MS1–MS14).

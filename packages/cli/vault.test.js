@@ -1,6 +1,8 @@
 import { describe, it, expect, beforeEach } from 'vitest';
 import { testEnv, call, worker, ORIGIN } from '../../test-utils/env.js';
-import { checkVaultId, mcpTarget, pkcePair, newState, registrationBody, authorizeUrl, callbackCode, tokenRequest, vaultCredential, redactedCredential } from './lib.js';
+import { checkVaultId, mcpTarget, pkcePair, newState, registrationBody, authorizeUrl, callbackCode, tokenRequest, vaultCredential, redactedCredential, checkOpenaiVaultId, openaiVaultCredential, agentsApiMcpTool } from './lib.js';
+import { storeRequest } from './commands/openai-vault.js';
+import { gatewayPolicy } from '../../src/services/gateway.js';
 
 // `dba claude vault add` (task B17 VX9, AN5 §8.1): DBA's OAuth on this machine, then the tokens
 // as a Managed Agents mcp_oauth vault credential that Anthropic refreshes.
@@ -73,5 +75,37 @@ describe('connecting a vault (against the Worker)', () => {
     // The connection is this vault's own connector record, revocable alone.
     const listed = (await call(env, 'GET', '/api/v1/credentials', { auth: 'alice' })).body.items.filter(c => c.device?.kind === 'connector');
     expect(listed.map(c => c.device.name)).toEqual([`Managed Agents vault ${VAULT} (connector)`]);
+  });
+
+  it('gives the OpenAI Agents API an mcp_oauth credential it can refresh without a resource (B14 OA5)', async () => {
+    const OVAULT = 'vault_abc123';
+    const server = (await call(env, 'GET', '/.well-known/oauth-authorization-server')).body;
+    const redirectUri = 'http://127.0.0.1:49153/callback';
+    const resource = mcpTarget(ORIGIN);
+    const client = await post('/oauth/register', JSON.stringify(registrationBody(OVAULT, redirectUri, `Agents API vault ${OVAULT}`)));
+    expect(client.body.client_name).toBe(`Agents API vault ${OVAULT}`);
+    const { verifier, challenge } = await pkcePair();
+    const state = newState();
+    const url = new URL(authorizeUrl(server.authorization_endpoint, { clientId: client.body.client_id, redirectUri, challenge, state, resource, scope: 'cronly:read' }));
+    const approved = await call(env, 'POST', '/oauth/authorize', { auth: 'alice', body: { ...Object.fromEntries(url.searchParams), approve: true } });
+    const code = callbackCode(approved.body.redirect.replace(/^http:\/\/127\.0\.0\.1:\d+/, 'http://127.0.0.1:49153'), state, server.issuer);
+    const tokens = await post('/oauth/token', tokenRequest({ code, clientId: client.body.client_id, redirectUri, verifier, resource }), 'application/x-www-form-urlencoded');
+    const credential = openaiVaultCredential({ resource, tokens: tokens.body, clientId: client.body.client_id, tokenEndpoint: server.token_endpoint });
+    expect(credential).toMatchObject({ name: expect.stringContaining('/mcp/all'), auth: { type: 'mcp_oauth', mcp_server_url: resource, refresh: { token_endpoint: `${ORIGIN}/oauth/token`, client_id: client.body.client_id, token_endpoint_auth: { type: 'none' } } } });
+    // OpenAI's refresh sends only what the credential holds: no resource, no scope.
+    const r = credential.auth.refresh;
+    const refreshed = await post('/oauth/token', new URLSearchParams({ grant_type: 'refresh_token', refresh_token: r.refresh_token, client_id: r.client_id }), 'application/x-www-form-urlencoded');
+    expect(refreshed.status, JSON.stringify(refreshed.body)).toBe(200);
+    expect(refreshed.body.scope).toBe('cronly:read');
+
+    const [target, init] = storeRequest(OVAULT, credential, { apiKey: 'sk-test' });
+    expect(target).toBe('https://api.openai.com/v1/vaults/vault_abc123/credentials');
+    expect(init.headers).toMatchObject({ Authorization: 'Bearer sk-test', 'OpenAI-Beta': 'agents=v1' });
+    expect(JSON.parse(init.body).auth.mcp_server_url).toBe(resource);
+    expect(() => checkOpenaiVaultId('vlt_x')).toThrow(/vault_/);
+    const allowed = gatewayPolicy('agents-api').allowed_tools;
+    expect(allowed).toContain('cronly_list_jobs');
+    expect(allowed).not.toContain('hashbin_delete_content');
+    expect(agentsApiMcpTool(resource, allowed)).toMatchObject({ type: 'mcp', transport: { type: 'http', server_url: resource }, connection_origin: 'service', allowed_tools: allowed });
   });
 });

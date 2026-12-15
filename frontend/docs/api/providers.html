@@ -373,7 +373,7 @@
 </section>
 <section class="docs-op" id="get_api_v1_gateway_policy" data-op="dba:op/get_api_v1_gateway_policy">
 <h2><span class="docs-method docs-method-get">GET</span> <code>/api/v1/gateway/policy</code></h2>
-<p>Recommended permission policy for the gateway&#39;s tools, from their annotations: host=managed-agents (always_allow/auto/always_ask per tool), responses (require_approval), codex (enabled_tools), foundry (allowed_tools + require_approval) or adk (tool_filter + write/destructive lists). Free.</p>
+<p>Recommended permission policy for the gateway&#39;s tools, from their annotations: host=managed-agents (always_allow/auto/always_ask per tool), responses (require_approval), codex (enabled_tools), foundry (allowed_tools + require_approval), adk (tool_filter + write/destructive lists) or agents-api (allowed_tools for the OpenAI Agents API MCP tool, destructive tools left out). Free.</p>
 <dl class="docs-facts"><dt>Access</dt><dd>Public: no sign-in.</dd><dt>Price</dt><dd>Free</dd><dt>ID</dt><dd><code>get_api_v1_gateway_policy</code></dd></dl>
 <h3>Errors</h3>
 <p>HTTP default, each with a JSON body <code>{ error, code }</code>.</p>
