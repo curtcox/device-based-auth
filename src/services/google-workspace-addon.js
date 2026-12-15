@@ -16,6 +16,7 @@ import { rpc } from '../utils/rpc.js';
 import { vendorFetch } from '../utils/vendor-fetch.js';
 import { flagEnabled } from '../providers/registry.js';
 import { issuerJwks } from './oidc-keys.js';
+import { bindChatSpace } from './google-chat-app.js';
 
 const GOOGLE_ISSUERS = new Set(['https://accounts.google.com', 'accounts.google.com']);
 const PREVIEW_HOSTS = new Set(['hashbin.org', 'cronly.org']);
@@ -153,7 +154,7 @@ function cleanChatArg(raw) {
 const isChatEvent = event => Boolean(event?.chat) || String(event?.commonEventObject?.hostApp || '').toUpperCase() === 'CHAT';
 
 /** Build a Google Chat Card v2 response for `/hashbin`, `/cronly`, `/subetha`, or space events (GO6 §10.2). */
-function chatLinkedCard(event, { origin, account, email }) {
+async function chatLinkedCard(event, { origin, account, email, env }) {
   const chat = event?.chat || {};
   const cmdId = Number(chat?.appCommandPayload?.appCommandMetadata?.appCommandId ?? 0);
   const rawMsg = chat?.appCommandPayload?.message?.argumentText
@@ -214,13 +215,17 @@ function chatLinkedCard(event, { origin, account, email }) {
   if (resolvedCmd === 'subetha') {
     const subMatch = argAfterCmd.match(/^subscribe(?:\s+(.+))?$/i);
     const topic = cleanChatArg(subMatch ? (subMatch[1] || '') : argAfterCmd);
-    const query = topic ? `?topic=${encodeURIComponent(topic)}` : '';
+    // Subscribing binds this space to the account, so subetha's `app` mode may post here as the
+    // devicebasedauth.org Chat app (google-chat-app.js); off until google_chat_app is on.
+    const space = topic ? await bindChatSpace(env, account, event) : null;
+    const query = topic ? `?topic=${encodeURIComponent(topic)}${space ? `&chat_space=${encodeURIComponent(space)}` : ''}` : '';
+    const bound = space ? ` This space (spaces/${space}) is now bound to your devicebasedauth.org account, so a subetha.us google_chat_app endpoint can post here as this app.` : '';
     return chatCardResponse(
       'dba-chat-subetha',
       { title: 'subetha.us', subtitle: topic ? `Topic: ${topic}` : 'Subscribe to a topic' },
       [{
         widgets: [
-          { textParagraph: { text: topic ? `Subscribe this space or inspect "${topic}" on subetha.us (linked as ${email || account}).` : `Use /subetha subscribe <topic> to open a topic on subetha.us (linked as ${email || account}).` } },
+          { textParagraph: { text: topic ? `Subscribe this space or inspect "${topic}" on subetha.us (linked as ${email || account}).${bound}` : `Use /subetha subscribe <topic> to open a topic on subetha.us (linked as ${email || account}).` } },
           {
             buttonList: {
               buttons: [
@@ -439,7 +444,7 @@ export async function workspaceAddonEvent(request, env, now = Date.now()) {
     };
   }
 
-  if (chatMode) return chatLinkedCard(event, { origin: env.APP_ORIGIN, account: lookup.account, email: userClaims.email ?? null });
+  if (chatMode) return chatLinkedCard(event, { origin: env.APP_ORIGIN, account: lookup.account, email: userClaims.email ?? null, env });
 
   return linkedCard(event, { origin: env.APP_ORIGIN, account: lookup.account, email: userClaims.email ?? null });
 }

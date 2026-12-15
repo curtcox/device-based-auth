@@ -17,7 +17,46 @@
 <p class="docs-crumbs"><a href="/docs/">Docs</a> › <a href="/docs/api/">API reference</a> · <a href="/docs/concepts/">Concepts</a> · <a href="/docs/examples/">Examples</a></p>
 <h1>Google</h1>
 <p class="lead">Google Cloud links, Workspace directory and Vertex.</p>
-<nav class="docs-toc" aria-label="Operations"><ul><li><a href="#get_api_v1_google_install"><code>GET /api/v1/google/install</code></a></li><li><a href="#get_api_v1_google_installations"><code>GET /api/v1/google/installations</code></a></li><li><a href="#post_api_v1_google_installations"><code>POST /api/v1/google/installations</code></a></li><li><a href="#delete_api_v1_google_installations_id"><code>DELETE /api/v1/google/installations/{id}</code></a></li><li><a href="#get_api_v1_google_routes"><code>GET /api/v1/google/routes</code></a></li><li><a href="#post_api_v1_google_routes"><code>POST /api/v1/google/routes</code></a></li><li><a href="#delete_api_v1_google_routes_id"><code>DELETE /api/v1/google/routes/{id}</code></a></li><li><a href="#post_api_v1_google_channels_ref"><code>POST /api/v1/google/channels/{ref}</code></a></li><li><a href="#post_api_v1_google_push"><code>POST /api/v1/google/push</code></a></li><li><a href="#post_api_v1_google_push_link"><code>POST /api/v1/google/push/{link}</code></a></li><li><a href="#get_api_v1_google_directory_link"><code>GET /api/v1/google/directory/{link}</code></a></li><li><a href="#put_api_v1_google_directory_link"><code>PUT /api/v1/google/directory/{link}</code></a></li><li><a href="#delete_api_v1_google_directory_link"><code>DELETE /api/v1/google/directory/{link}</code></a></li><li><a href="#post_api_v1_google_token"><code>POST /api/v1/google/token</code></a></li><li><a href="#get_api_v1_google_proxy_path"><code>GET /api/v1/google/proxy/{path}</code></a></li><li><a href="#post_api_v1_google_proxy_path"><code>POST /api/v1/google/proxy/{path}</code></a></li><li><a href="#put_api_v1_google_proxy_path"><code>PUT /api/v1/google/proxy/{path}</code></a></li><li><a href="#patch_api_v1_google_proxy_path"><code>PATCH /api/v1/google/proxy/{path}</code></a></li><li><a href="#delete_api_v1_google_proxy_path"><code>DELETE /api/v1/google/proxy/{path}</code></a></li><li><a href="#post_api_v1_google_import"><code>POST /api/v1/google/import</code></a></li></ul></nav>
+<nav class="docs-toc" aria-label="Operations"><ul><li><a href="#get_api_v1_google_chat_app_spaces"><code>GET /api/v1/google/chat-app/spaces</code></a></li><li><a href="#delete_api_v1_google_chat_app_spaces_space"><code>DELETE /api/v1/google/chat-app/spaces/{space}</code></a></li><li><a href="#post_api_v1_google_chat_app_spaces_space_messages"><code>POST /api/v1/google/chat-app/spaces/{space}/messages</code></a></li><li><a href="#get_api_v1_google_install"><code>GET /api/v1/google/install</code></a></li><li><a href="#get_api_v1_google_installations"><code>GET /api/v1/google/installations</code></a></li><li><a href="#post_api_v1_google_installations"><code>POST /api/v1/google/installations</code></a></li><li><a href="#delete_api_v1_google_installations_id"><code>DELETE /api/v1/google/installations/{id}</code></a></li><li><a href="#get_api_v1_google_routes"><code>GET /api/v1/google/routes</code></a></li><li><a href="#post_api_v1_google_routes"><code>POST /api/v1/google/routes</code></a></li><li><a href="#delete_api_v1_google_routes_id"><code>DELETE /api/v1/google/routes/{id}</code></a></li><li><a href="#post_api_v1_google_channels_ref"><code>POST /api/v1/google/channels/{ref}</code></a></li><li><a href="#post_api_v1_google_push"><code>POST /api/v1/google/push</code></a></li><li><a href="#post_api_v1_google_push_link"><code>POST /api/v1/google/push/{link}</code></a></li><li><a href="#get_api_v1_google_directory_link"><code>GET /api/v1/google/directory/{link}</code></a></li><li><a href="#put_api_v1_google_directory_link"><code>PUT /api/v1/google/directory/{link}</code></a></li><li><a href="#delete_api_v1_google_directory_link"><code>DELETE /api/v1/google/directory/{link}</code></a></li><li><a href="#post_api_v1_google_token"><code>POST /api/v1/google/token</code></a></li><li><a href="#get_api_v1_google_proxy_path"><code>GET /api/v1/google/proxy/{path}</code></a></li><li><a href="#post_api_v1_google_proxy_path"><code>POST /api/v1/google/proxy/{path}</code></a></li><li><a href="#put_api_v1_google_proxy_path"><code>PUT /api/v1/google/proxy/{path}</code></a></li><li><a href="#patch_api_v1_google_proxy_path"><code>PATCH /api/v1/google/proxy/{path}</code></a></li><li><a href="#delete_api_v1_google_proxy_path"><code>DELETE /api/v1/google/proxy/{path}</code></a></li><li><a href="#post_api_v1_google_import"><code>POST /api/v1/google/import</code></a></li></ul></nav>
+<section class="docs-op" id="get_api_v1_google_chat_app_spaces" data-op="dba:op/get_api_v1_google_chat_app_spaces">
+<h2><span class="docs-method docs-method-get">GET</span> <code>/api/v1/google/chat-app/spaces</code></h2>
+<p>The Google Chat spaces bound to this account by /subetha subscribe (GO6 §10.1, flag google_chat_app): { spaces: [{ id, space, name, kind, bound_at }] }.</p>
+<p>Requires scope <code>chat:send</code> (API key), a signed-in session, or a device credential with <code>dba:chat:send</code>.</p>
+<dl class="docs-facts"><dt>Access</dt><dd>Scope chat:send (API key), a session, or a device credential with dba:chat:send.</dd><dt>Price</dt><dd>Free</dd><dt>ID</dt><dd><code>get_api_v1_google_chat_app_spaces</code></dd></dl>
+<h3>Errors</h3>
+<p>HTTP 401, default, each with a JSON body <code>{ error, code }</code>.</p>
+<h3>Examples using this</h3>
+<p class="muted">None yet.</p>
+<p><a class="button secondary small" href="/tools/explorer.html#GET/api/v1/google/chat-app/spaces">Try it</a></p>
+</section>
+<section class="docs-op" id="delete_api_v1_google_chat_app_spaces_space" data-op="dba:op/delete_api_v1_google_chat_app_spaces_space">
+<h2><span class="docs-method docs-method-delete">DELETE</span> <code>/api/v1/google/chat-app/spaces/{space}</code></h2>
+<p>Unbind a Google Chat space from this account (signed-in owner, recent sign-in); the app then no longer posts there for this account.</p>
+<dl class="docs-facts"><dt>Access</dt><dd>Dashboard session or the dashboard device only; API keys are refused.</dd><dt>Price</dt><dd>Free</dd><dt>ID</dt><dd><code>delete_api_v1_google_chat_app_spaces_space</code></dd></dl>
+<h3>Parameters</h3><table><thead><tr><th>Name</th><th>In</th><th>Required</th><th>Description</th></tr></thead><tbody>
+<tr><td><code>space</code></td><td>path</td><td>yes</td><td>string</td></tr>
+</tbody></table>
+<h3>Errors</h3>
+<p>HTTP 401, default, each with a JSON body <code>{ error, code }</code>.</p>
+<h3>Examples using this</h3>
+<p class="muted">None yet.</p>
+<p><a class="button secondary small" href="/tools/explorer.html#DELETE/api/v1/google/chat-app/spaces/{space}">Try it</a></p>
+</section>
+<section class="docs-op" id="post_api_v1_google_chat_app_spaces_space_messages" data-op="dba:op/post_api_v1_google_chat_app_spaces_space_messages">
+<h2><span class="docs-method docs-method-post">POST</span> <code>/api/v1/google/chat-app/spaces/{space}/messages</code></h2>
+<p>Post one message into a Google Chat space as the devicebasedauth.org Chat app (GO6 §10.1, flag google_chat_app): { text?, cardsV2? (up to 2), thread? { threadKey } }; Chat mentions in text are neutralised. The space must be bound to this account by /subetha subscribe in it (404 chat_space_not_bound); a device grant&#39;s resources name exact space ids. When Google says the app left the space the binding is dropped (409 chat_app_not_in_space). Charges provider_proxy on success only.</p>
+<p>Requires scope <code>chat:send</code> (API key), a signed-in session, or a device credential with <code>dba:chat:send</code>.</p>
+<dl class="docs-facts"><dt>Access</dt><dd>Scope chat:send (API key), a session, or a device credential with dba:chat:send.</dd><dt>Price</dt><dd><a href="/docs/api/prices.html#provider_proxy">20 µ$</a> (<code>provider_proxy</code>); <code>?dry_run=1</code> quotes it free</dd><dt>ID</dt><dd><code>post_api_v1_google_chat_app_spaces_space_messages</code></dd></dl>
+<h3>Parameters</h3><table><thead><tr><th>Name</th><th>In</th><th>Required</th><th>Description</th></tr></thead><tbody>
+<tr><td><code>space</code></td><td>path</td><td>yes</td><td>string</td></tr>
+<tr><td><code>dry_run</code></td><td>query</td><td>no</td><td>1: only quote the price (the operation&#39;s x-billable op) and, for callers with account:read, the balance and whether it suffices. Nothing else happens.</td></tr>
+</tbody></table>
+<h3>Errors</h3>
+<p>HTTP 401, 402, default, each with a JSON body <code>{ error, code }</code>.</p>
+<h3>Examples using this</h3>
+<p class="muted">None yet.</p>
+<p><a class="button secondary small" href="/tools/explorer.html#POST/api/v1/google/chat-app/spaces/{space}/messages">Try it</a></p>
+</section>
 <section class="docs-op" id="get_api_v1_google_install" data-op="dba:op/get_api_v1_google_install">
 <h2><span class="docs-method docs-method-get">GET</span> <code>/api/v1/google/install</code></h2>
 <p>VX3 operator-app install metadata: authorize URL and account-kind capability table (personal vs org). Flag-gated.</p>

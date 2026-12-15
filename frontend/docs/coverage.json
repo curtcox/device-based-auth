@@ -3,7 +3,7 @@
  "site": "dba",
  "kit": "1.0.11",
  "operations_with_examples": {
-  "total": 304,
+  "total": 307,
   "covered": 44,
   "missing": [
    "dba:op/delete_api_v1_account_clerk_link",
@@ -22,6 +22,7 @@
    "dba:op/delete_api_v1_github_installations_id",
    "dba:op/delete_api_v1_github_proxy_path",
    "dba:op/delete_api_v1_github_routes_id",
+   "dba:op/delete_api_v1_google_chat_app_spaces_space",
    "dba:op/delete_api_v1_google_directory_link",
    "dba:op/delete_api_v1_google_installations_id",
    "dba:op/delete_api_v1_google_proxy_path",
@@ -81,6 +82,7 @@
    "dba:op/get_api_v1_github_installations",
    "dba:op/get_api_v1_github_proxy_path",
    "dba:op/get_api_v1_github_routes",
+   "dba:op/get_api_v1_google_chat_app_spaces",
    "dba:op/get_api_v1_google_directory_link",
    "dba:op/get_api_v1_google_install",
    "dba:op/get_api_v1_google_installations",
@@ -189,6 +191,7 @@
    "dba:op/post_api_v1_github_token",
    "dba:op/post_api_v1_github_webhook",
    "dba:op/post_api_v1_google_channels_ref",
+   "dba:op/post_api_v1_google_chat_app_spaces_space_messages",
    "dba:op/post_api_v1_google_import",
    "dba:op/post_api_v1_google_installations",
    "dba:op/post_api_v1_google_proxy_path",
@@ -283,7 +286,7 @@
   ]
  },
  "errors_with_hints": {
-  "total": 401,
+  "total": 404,
   "covered": 21,
   "missing": [
    "dba:error/access_tokens_refused",
@@ -316,6 +319,8 @@
    "dba:error/capacity",
    "dba:error/change_applied",
    "dba:error/change_expired",
+   "dba:error/chat_app_not_in_space",
+   "dba:error/chat_space_not_bound",
    "dba:error/circle_binding_exists",
    "dba:error/circle_binding_limit",
    "dba:error/circle_binding_unavailable",
@@ -582,6 +587,7 @@
    "dba:error/provider_disabled",
    "dba:error/provider_not_available",
    "dba:error/provider_not_configured",
+   "dba:error/provider_unavailable",
    "dba:error/push_too_large",
    "dba:error/push_unavailable",
    "dba:error/recovery_codes_required",

@@ -102,6 +102,7 @@
 - dba:op/delete_api_v1_github_installations_id: DELETE /api/v1/github/installations/{id} https://devicebasedauth.org/docs/api/github.html#delete_api_v1_github_installations_id
 - dba:op/delete_api_v1_github_proxy_path: DELETE /api/v1/github/proxy/{path} https://devicebasedauth.org/docs/api/github.html#delete_api_v1_github_proxy_path
 - dba:op/delete_api_v1_github_routes_id: DELETE /api/v1/github/routes/{id} https://devicebasedauth.org/docs/api/github.html#delete_api_v1_github_routes_id
+- dba:op/delete_api_v1_google_chat_app_spaces_space: DELETE /api/v1/google/chat-app/spaces/{space} https://devicebasedauth.org/docs/api/google.html#delete_api_v1_google_chat_app_spaces_space
 - dba:op/delete_api_v1_google_directory_link: DELETE /api/v1/google/directory/{link} https://devicebasedauth.org/docs/api/google.html#delete_api_v1_google_directory_link
 - dba:op/delete_api_v1_google_installations_id: DELETE /api/v1/google/installations/{id} https://devicebasedauth.org/docs/api/google.html#delete_api_v1_google_installations_id
 - dba:op/delete_api_v1_google_proxy_path: DELETE /api/v1/google/proxy/{path} https://devicebasedauth.org/docs/api/google.html#delete_api_v1_google_proxy_path
@@ -176,6 +177,7 @@
 - dba:op/get_api_v1_github_installations: GET /api/v1/github/installations https://devicebasedauth.org/docs/api/github.html#get_api_v1_github_installations
 - dba:op/get_api_v1_github_proxy_path: GET /api/v1/github/proxy/{path} https://devicebasedauth.org/docs/api/github.html#get_api_v1_github_proxy_path
 - dba:op/get_api_v1_github_routes: GET /api/v1/github/routes https://devicebasedauth.org/docs/api/github.html#get_api_v1_github_routes
+- dba:op/get_api_v1_google_chat_app_spaces: GET /api/v1/google/chat-app/spaces https://devicebasedauth.org/docs/api/google.html#get_api_v1_google_chat_app_spaces
 - dba:op/get_api_v1_google_directory_link: GET /api/v1/google/directory/{link} https://devicebasedauth.org/docs/api/google.html#get_api_v1_google_directory_link
 - dba:op/get_api_v1_google_install: GET /api/v1/google/install https://devicebasedauth.org/docs/api/google.html#get_api_v1_google_install
 - dba:op/get_api_v1_google_installations: GET /api/v1/google/installations https://devicebasedauth.org/docs/api/google.html#get_api_v1_google_installations
@@ -307,6 +309,7 @@
 - dba:op/post_api_v1_github_token: POST /api/v1/github/token https://devicebasedauth.org/docs/api/github.html#post_api_v1_github_token
 - dba:op/post_api_v1_github_webhook: POST /api/v1/github/webhook https://devicebasedauth.org/docs/api/github.html#post_api_v1_github_webhook
 - dba:op/post_api_v1_google_channels_ref: POST /api/v1/google/channels/{ref} https://devicebasedauth.org/docs/api/google.html#post_api_v1_google_channels_ref
+- dba:op/post_api_v1_google_chat_app_spaces_space_messages: POST /api/v1/google/chat-app/spaces/{space}/messages https://devicebasedauth.org/docs/api/google.html#post_api_v1_google_chat_app_spaces_space_messages
 - dba:op/post_api_v1_google_import: POST /api/v1/google/import https://devicebasedauth.org/docs/api/google.html#post_api_v1_google_import
 - dba:op/post_api_v1_google_installations: POST /api/v1/google/installations https://devicebasedauth.org/docs/api/google.html#post_api_v1_google_installations
 - dba:op/post_api_v1_google_proxy_path: POST /api/v1/google/proxy/{path} https://devicebasedauth.org/docs/api/google.html#post_api_v1_google_proxy_path
@@ -430,6 +433,8 @@
 - dba:error/capacity: capacity https://devicebasedauth.org/docs/api/errors.html#capacity
 - dba:error/change_applied: change_applied https://devicebasedauth.org/docs/api/errors.html#change_applied
 - dba:error/change_expired: change_expired https://devicebasedauth.org/docs/api/errors.html#change_expired
+- dba:error/chat_app_not_in_space: chat_app_not_in_space https://devicebasedauth.org/docs/api/errors.html#chat_app_not_in_space
+- dba:error/chat_space_not_bound: chat_space_not_bound https://devicebasedauth.org/docs/api/errors.html#chat_space_not_bound
 - dba:error/circle_binding_exists: circle_binding_exists https://devicebasedauth.org/docs/api/errors.html#circle_binding_exists
 - dba:error/circle_binding_limit: circle_binding_limit https://devicebasedauth.org/docs/api/errors.html#circle_binding_limit
 - dba:error/circle_binding_unavailable: circle_binding_unavailable https://devicebasedauth.org/docs/api/errors.html#circle_binding_unavailable
@@ -499,8 +504,8 @@
 - dba:error/host_not_allowed: host_not_allowed https://devicebasedauth.org/docs/api/errors.html#host_not_allowed
 - dba:error/idempotency_conflict: idempotency_conflict https://devicebasedauth.org/docs/api/errors.html#idempotency_conflict
 - dba:error/idempotency_key_reused: idempotency_key_reused https://devicebasedauth.org/docs/api/errors.html#idempotency_key_reused
-- dba:error/idempotency_required: idempotency_required https://devicebasedauth.org/docs/api/errors.html#idempotency_required
-- dba:error/identity_ambiguous: identity_ambiguous https://devicebasedauth.org/docs/api/errors.html#identity_ambiguous
+- dba:error/idempotency_required: idempotency_required https://devicebasedauth.org/docs/api/errors-2.html#idempotency_required
+- dba:error/identity_ambiguous: identity_ambiguous https://devicebasedauth.org/docs/api/errors-2.html#identity_ambiguous
 - dba:error/identity_linked_elsewhere: identity_linked_elsewhere https://devicebasedauth.org/docs/api/errors-2.html#identity_linked_elsewhere
 - dba:error/identity_not_linked: identity_not_linked https://devicebasedauth.org/docs/api/errors-2.html#identity_not_linked
 - dba:error/identity_signin_failed: identity_signin_failed https://devicebasedauth.org/docs/api/errors-2.html#identity_signin_failed
@@ -612,8 +617,8 @@
 - dba:error/invalid_sites: invalid_sites https://devicebasedauth.org/docs/api/errors-2.html#invalid_sites
 - dba:error/invalid_source: invalid_source https://devicebasedauth.org/docs/api/errors-2.html#invalid_source
 - dba:error/invalid_sources: invalid_sources https://devicebasedauth.org/docs/api/errors-2.html#invalid_sources
-- dba:error/invalid_state: invalid_state https://devicebasedauth.org/docs/api/errors-2.html#invalid_state
-- dba:error/invalid_subscription: invalid_subscription https://devicebasedauth.org/docs/api/errors-2.html#invalid_subscription
+- dba:error/invalid_state: invalid_state https://devicebasedauth.org/docs/api/errors-3.html#invalid_state
+- dba:error/invalid_subscription: invalid_subscription https://devicebasedauth.org/docs/api/errors-3.html#invalid_subscription
 - dba:error/invalid_summary: invalid_summary https://devicebasedauth.org/docs/api/errors-3.html#invalid_summary
 - dba:error/invalid_target: invalid_target https://devicebasedauth.org/docs/api/errors-3.html#invalid_target
 - dba:error/invalid_task: invalid_task https://devicebasedauth.org/docs/api/errors-3.html#invalid_task
@@ -705,6 +710,7 @@
 - dba:error/provider_disabled: provider_disabled https://devicebasedauth.org/docs/api/errors-3.html#provider_disabled
 - dba:error/provider_not_available: provider_not_available https://devicebasedauth.org/docs/api/errors-3.html#provider_not_available
 - dba:error/provider_not_configured: provider_not_configured https://devicebasedauth.org/docs/api/errors-3.html#provider_not_configured
+- dba:error/provider_unavailable: provider_unavailable https://devicebasedauth.org/docs/api/errors-3.html#provider_unavailable
 - dba:error/push_too_large: push_too_large https://devicebasedauth.org/docs/api/errors-3.html#push_too_large
 - dba:error/push_unavailable: push_unavailable https://devicebasedauth.org/docs/api/errors-3.html#push_unavailable
 - dba:error/rate_limited: rate_limited https://devicebasedauth.org/docs/api/errors-3.html#rate_limited
@@ -722,9 +728,9 @@
 - dba:error/roster_full: roster_full https://devicebasedauth.org/docs/api/errors-3.html#roster_full
 - dba:error/roster_unavailable: roster_unavailable https://devicebasedauth.org/docs/api/errors-3.html#roster_unavailable
 - dba:error/route_limit: route_limit https://devicebasedauth.org/docs/api/errors-3.html#route_limit
-- dba:error/rtt_nonce_invalid: rtt_nonce_invalid https://devicebasedauth.org/docs/api/errors-3.html#rtt_nonce_invalid
-- dba:error/rtt_samples_taken: rtt_samples_taken https://devicebasedauth.org/docs/api/errors-3.html#rtt_samples_taken
-- dba:error/scope_not_delegated: scope_not_delegated https://devicebasedauth.org/docs/api/errors-3.html#scope_not_delegated
+- dba:error/rtt_nonce_invalid: rtt_nonce_invalid https://devicebasedauth.org/docs/api/errors-4.html#rtt_nonce_invalid
+- dba:error/rtt_samples_taken: rtt_samples_taken https://devicebasedauth.org/docs/api/errors-4.html#rtt_samples_taken
+- dba:error/scope_not_delegated: scope_not_delegated https://devicebasedauth.org/docs/api/errors-4.html#scope_not_delegated
 - dba:error/self_approval: self_approval https://devicebasedauth.org/docs/api/errors-4.html#self_approval
 - dba:error/self_gate: self_gate https://devicebasedauth.org/docs/api/errors-4.html#self_gate
 - dba:error/service_not_enabled: service_not_enabled https://devicebasedauth.org/docs/api/errors-4.html#service_not_enabled

@@ -50,6 +50,13 @@ export function workspaceAddonSummary(route) {
   return 'Google Workspace HTTP-runtime add-on callback (GO8/GO9 §12.1–§12.2, flag google_workspace_addon): verifies Google-signed system and user ID tokens against Google JWKS, maps google|accounts.google.com|<sub> to an existing linked DBA account (never creates an account), and returns Card v2 (Gmail, Calendar, Drive/Docs/Sheets/Slides, link previews, or link-account prompt) or Workspace Studio workflowAction output variables. Approvals stay on devicebasedauth.org. Free.';
 }
 
+/** GO6 §10.1: subetha's Google Chat app mode (services/google-chat-app.js). */
+export function chatAppSummary(route) {
+  if (route.handler === 'google-chat-app-send') return 'Post one message into a Google Chat space as the devicebasedauth.org Chat app (GO6 §10.1, flag google_chat_app): { text?, cardsV2? (up to 2), thread? { threadKey } }; Chat mentions in text are neutralised. The space must be bound to this account by /subetha subscribe in it (404 chat_space_not_bound); a device grant\'s resources name exact space ids. When Google says the app left the space the binding is dropped (409 chat_app_not_in_space). Charges provider_proxy on success only.';
+  if (route.method === 'DELETE') return 'Unbind a Google Chat space from this account (signed-in owner, recent sign-in); the app then no longer posts there for this account.';
+  return 'The Google Chat spaces bound to this account by /subetha subscribe (GO6 §10.1, flag google_chat_app): { spaces: [{ id, space, name, kind, bound_at }] }.';
+}
+
 /** Docs problem reports (todo/interactive_docs.md §5.7). */
 export const docsFeedbackSummary = route => route.method === 'POST'
   ? 'An opt-in docs problem report from the example runner: { example (an example id), step?, error_code?, kit?, note? (at most 500 characters) }, nothing else. Free; at most 5 a day from one address and 200 a day in all; kept 90 days; no address is stored.'

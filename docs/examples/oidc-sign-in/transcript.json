@@ -106,6 +106,7 @@
       "relay:forward",
       "links:read",
       "links:write",
+      "chat:send",
       "links:token",
       "provenance:sign",
       "models:invoke",

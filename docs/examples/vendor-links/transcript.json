@@ -374,6 +374,13 @@
        "fallback": "Google group gates and require.google wait for rosters."
       },
       {
+       "id": "google_chat_app",
+       "provider": "google",
+       "enabled": true,
+       "description": "Messages as the devicebasedauth.org Google Chat app into spaces bound with /subetha subscribe (subetha app mode, GO6 §10.1), keyless through GOOGLE_CHAT_APP; needs D35 and a live check.",
+       "fallback": "subetha posts to Google Chat by incoming webhook or as the user (as_me)."
+      },
+      {
        "id": "google_dpop_refresh",
        "provider": "google",
        "enabled": true,

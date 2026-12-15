@@ -26,6 +26,7 @@ export const DBA_SCOPES = Object.freeze({
   'relay:forward': 'Forward devices\' requests as a relay and sign a hop for each (net.client.route); a grant\'s resources name the audiences it may forward to. Needs relay egress ranges set by the owner.',
   'links:read': 'List and read the account\'s provider links (Google, Azure, Anthropic, OpenAI) and their setup.',
   'links:write': 'Create, verify, cap and delete provider links (creating or changing a cap needs a recent sign-in).',
+  'chat:send': 'Post as the devicebasedauth.org Google Chat app into spaces this account bound with /subetha subscribe (paid from the balance). Device resources name exact space ids.',
   'links:token': 'Get a short-lived vendor access token through a live provider link, for an operation it allows (paid from the balance). Device resources may name exact link ids; limits.spend_usd_per_month caps the credential\'s link fees each month.',
   'provenance:sign': 'Get signed provenance statements for content you publish (where it came from, as you say); each is paid from the balance.',
   'models:invoke': 'Call AI models (Claude) through a live provider link, which pays the vendor; the broker fee is paid from the balance. A device grant\'s resources name the models, e.g. claude/claude-haiku-*.',

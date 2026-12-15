@@ -250,6 +250,22 @@ now.
 
 ## 3. Owner-only and later
 
+### Google Chat app mode and keyless FCM (GO6 §10.1, GO11 §15.4)
+
+- **Chat app** (`google_chat_app`): in the operator project, give the Chat app's service account
+  a workload identity pool provider whose condition is `assertion.sub == "dba:operator:google"`
+  and Token Creator for that principal; set `GOOGLE_CHAT_APP` to
+  `{"project_number","pool_id","provider_id","service_account"}`. Add the app to a test space, run
+  `/subetha subscribe <topic>` there as a linked account, then make a subetha.us
+  `google_chat_app` endpoint for that space and publish to the topic. Expect the message posted as
+  the app (a token with `chat.bot`, no key), one `provider_proxy` charge, and, after removing the
+  app from the space, 409 `chat_app_not_in_space` with the binding gone. Confirm that Chat apps
+  built as Workspace add-ons may post asynchronously with app authentication.
+- **Keyless FCM**: make a Google link of kind `fcm` (`roles/firebasecloudmessaging.admin`), add a
+  subetha.us push credential with `dba_link` and approve it, then push to a test device. Expect
+  FCM to accept the federated (impersonated service account) token, one `link_token` charge per
+  hour of sends, and 402 `credential_budget_reached` once the approved monthly limit is spent.
+
 ### Plugin validation before listing (VX8)
 
 `npm run package:plugins` prepares the common review handoff, five positive and three negative
