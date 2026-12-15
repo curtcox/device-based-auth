@@ -58,9 +58,28 @@ Where each work item of [interactive_docs.md](interactive_docs.md) (§9) stands.
   `integrity.json`, its hash pinned in `frontend/docs-kit/releases.json`
   (`node scripts/release-docs-kit.mjs`; a test fails when the kit's sources change without a new
   version). Siblings vendor it with `node ../device-based-auth/scripts/sync-docs-kit.mjs --version
-  1.0.6` (the latest) (checks every file and the pinned hash). `scripts/sync-docs-manifests.mjs` copies their
-  manifests into `docs/sibling-manifests/` once they publish them (`--check` for a nightly
-  report).
+  1.0.7` (the latest) (checks every file and the pinned hash). `scripts/sync-docs-manifests.mjs` copies their
+  manifests into `docs/sibling-manifests/` (`--root ..` reads checkouts: hashbin and cronly
+  `frontend/docs/`, subetha `apps/site/docs-index/`; `--check` for a nightly report).
+- **DX6, sibling adoption (done 2026-12-14):** kit v1.0.7 adds `src/publish.js` (manifest and
+  search-index files, sharding, HTML page reading, search records), which DBA's builder now uses,
+  so siblings build the same formats from a vendored release (the Node builder is not released).
+  Each sibling generates its manifest, sharded search index, reference pages
+  (`/docs/api/{operations,errors,prices,tools}.html`) and concept pages from its own OpenAPI,
+  prices, MCP catalog and collected error codes, with a drift test, CORS on `/docs/manifest*` and
+  `/docs/search-index*`, and the federated search box. hashbin (`scripts/docs/build-docs.mjs` with
+  `docs-site.mjs`, the same file as cronly's; OpenAPI gained operationIds and `x-billable`): 108
+  operations, 19 prices, 7 tools, 13 errors, 10 concepts, 9 guides. cronly (same builder): 74
+  operations, 16 prices, 14 tools, 199 errors, 8 concepts, 2 guides. subetha
+  (`apps/site/docs-index.mjs`, run by its site build; committed copy in `apps/site/docs-index/`):
+  275 operations, 49 prices, 25 tools, 23 errors, 11 concepts, 27 guides; deploys with its next
+  `v*` tag. Copies in `docs/sibling-manifests/`.
+  **Left:** cronly's move to Markdown (Q5) and the siblings' hand-written route tables replaced by
+  links into the generated reference; sibling wave-1 examples (DX7) need the example harness,
+  which is not in the released kit; cross-site links in sibling docs (they accept only their own
+  ids until they keep sibling-manifest copies); hashbin's regex routes have no operation entries;
+  siblings' `llms` docs and `docs_search` (DX10); subetha's search on its GitHub Pages copy (the
+  kit loads root-absolute `/docs/search-index.json`).
 - **DX7, DBA wave 1 (started):** three more examples, all free: `discovery` (dba-sites.json,
   audiences, JWKS), `quote-table` (quotes for several operations) and `revocation-status` (the
   status claim, then inspect's authoritative revoked bit). `inspect-credential` read `check`

@@ -11,13 +11,15 @@ import { manifestProblems } from '../packages/docs-kit/src/manifest.js';
 
 const ROOT = fileURLToPath(new URL('..', import.meta.url));
 const OUT = join(ROOT, 'docs/sibling-manifests');
-const SITES = { hashbin: { origin: 'https://hashbin.org', repo: 'hashbin.org' }, cronly: { origin: 'https://cronly.org', repo: 'cronly' }, subetha: { origin: 'https://subetha.us', repo: 'subetha' } };
+// docs: where a checkout commits the files served under /docs/ (subetha's site build copies
+// apps/site/docs-index/ there; hashbin and cronly serve frontend/docs/ as is).
+const SITES = { hashbin: { origin: 'https://hashbin.org', repo: 'hashbin.org', docs: 'frontend/docs' }, cronly: { origin: 'https://cronly.org', repo: 'cronly', docs: 'frontend/docs' }, subetha: { origin: 'https://subetha.us', repo: 'subetha', docs: 'apps/site/docs-index' } };
 const rootArg = process.argv.includes('--root') ? resolve(process.argv[process.argv.indexOf('--root') + 1]) : null;
 const check = process.argv.includes('--check');
 
-/** A manifest file of one site, from its checkout's frontend/ or from production. */
+/** A manifest file of one site (a /docs/ path), from its checkout or from production. */
 async function read(site, path) {
-  if (rootArg) return JSON.parse(readFileSync(join(rootArg, SITES[site].repo, 'frontend', path), 'utf8'));
+  if (rootArg) return JSON.parse(readFileSync(join(rootArg, SITES[site].repo, SITES[site].docs, path.replace(/^\/docs\//, '')), 'utf8'));
   const response = await fetch(`${SITES[site].origin}${path}`);
   if (!response.ok) throw new Error(`${SITES[site].origin}${path}: ${response.status}`);
   return response.json();
