@@ -7,19 +7,17 @@ import { readdirSync, readFileSync, existsSync, statSync } from 'node:fs';
 import { join, relative } from 'node:path';
 import { makeId, parseId, slugify, slugOf } from '../src/ids.js';
 import { splitFrontMatter } from '../src/front-matter.js';
-import { addReverseLinks, manifestProblems, createResolver, FORMAT } from '../src/manifest.js';
-import { INDEX_FORMAT } from '../src/search.js';
-import { readHtmlPage } from './html-meta.mjs';
-import { renderOperation, publicEntry } from './reference.mjs';
+import { addReverseLinks, createResolver } from '../src/manifest.js';
+import { renderOperation } from './reference.mjs';
+import { readHtmlPage, shard, SHARD_BYTES, entryRecords, manifestFiles, searchIndexFiles } from '../src/publish.js';
 import { conceptPage, listSection, listToc } from './pages.mjs';
 import { exampleEntries, examplePage, exampleBundle } from './examples.mjs';
 import { escapeHtml } from '../src/escape.js';
 import { llmsDocs, llmsDocsIndex } from './llms.mjs';
 import { coverageReport, coverageBody } from './coverage.mjs';
 
-export const KIT_VERSION = '1.0.6';
-/** Generated files stay under the 64 KiB data and markup limits with room to spare. */
-export const SHARD_BYTES = 60 * 1024;
+export const KIT_VERSION = '1.0.7';
+export { shard, SHARD_BYTES };
 const LIST_PAGES = { error: ['errors', 'Error codes', 'Every error code the API returns, its HTTP status and what to do.'], price: ['prices', 'Prices', 'Every priced operation, in integer micro-dollars (µ$).'], tool: ['tools', 'MCP tools', 'Every tool on the MCP server.'], cli: ['cli', 'CLI commands', 'Every command of the CLI.'], vendor: ['vendors', 'Vendors', 'Each vendor and what of it the site uses.'] };
 
 const listFiles = (dir, extension) => existsSync(dir) ? readdirSync(dir).filter(name => name.endsWith(extension) && statSync(join(dir, name)).isFile()).sort() : [];
@@ -72,33 +70,10 @@ export function loadHtmlPages(dir, urlFor, site) {
   return { entries, pages };
 }
 
-/** Split records into shards of at most SHARD_BYTES of JSON. */
-export function shard(records, wrap) {
-  const shards = []; let current = [];
-  const size = list => Buffer.byteLength(JSON.stringify(wrap(list)));
-  for (const record of records) {
-    current.push(record);
-    if (current.length > 1 && size(current) > SHARD_BYTES) { current.pop(); shards.push(current); current = [record]; }
-  }
-  if (current.length) shards.push(current);
-  return shards;
-}
-
 /** Load the sibling manifests copied into the repo (docs/sibling-manifests/*.json). */
 export function loadSiblingManifests(dir) {
   return listFiles(dir, '.json').map(name => JSON.parse(readFileSync(join(dir, name), 'utf8')));
 }
-
-/** The exact tokens a search can land on for an entry: ids, codes, paths, commands. */
-function exactTokens(entry) {
-  const slug = slugOf(entry.id);
-  if (entry.kind === 'operation') return [slug, `${entry.method} ${entry.path}`, entry.path];
-  if (entry.kind === 'cli') return [slug, `${entry._cli || 'dba'} ${slug}`];
-  if (['error', 'tool', 'price'].includes(entry.kind)) return [slug];
-  return [];
-}
-
-const trim = (text, length) => (text.length > length ? `${text.slice(0, length)}…` : text);
 
 /**
  * Build a site's docs in memory.
@@ -182,47 +157,13 @@ export function buildSite(config) {
   }
   if (examples.length) files.set(`${outDir}/examples/index.html`, layout('/docs/examples/index.html', { title: 'Examples', description: 'Runnable examples.', body: `<h1>Examples</h1>\n<p class="lead">Every example runs in CI before it is published. Read what it does, preview it from its recorded run, or run it on production with your own account: each billable call is priced first and waits for your confirmation.</p>\n<ul class="docs-cards">${examples.map(entry => `<li><a href="${escapeHtml(entry.url.split('/').pop())}">${escapeHtml(entry.title)}</a>${entry.status === 'not_live' ? ' <span class="muted">(not live)</span>' : ''}<br>${escapeHtml(entry.summary)}</li>`).join('')}</ul>`, kind: 'example' }));
 
-  // Manifest (sharded by kind, then by size).
-  const published = entries.map(publicEntry).sort((a, b) => a.id.localeCompare(b.id));
-  const head = { format: FORMAT, site: config.site, origin: config.origin, generated_by: `docs-kit ${KIT_VERSION}` };
-  const whole = { ...head, entries: published };
-  problems.push(...manifestProblems(whole));
-  if (Buffer.byteLength(JSON.stringify(whole)) <= SHARD_BYTES) files.set(`${outDir}/manifest.json`, `${JSON.stringify(whole)}\n`);
-  else {
-    const shardPaths = [];
-    const byKind = new Map();
-    for (const entry of published) { if (!byKind.has(entry.kind)) byKind.set(entry.kind, []); byKind.get(entry.kind).push(entry); }
-    for (const [kind, list] of byKind) {
-      const parts = shard(list, items => ({ ...head, entries: items }));
-      parts.forEach((items, index) => {
-        const path = `/docs/manifest-${kind}${parts.length > 1 ? `-${index + 1}` : ''}.json`;
-        shardPaths.push(path);
-        files.set(`${outDir}/${path.slice('/docs/'.length)}`, `${JSON.stringify({ ...head, entries: items })}\n`);
-      });
-    }
-    files.set(`${outDir}/manifest.json`, `${JSON.stringify({ ...head, shards: shardPaths })}\n`);
-  }
-
-  // Search index: one record per entry and per page section.
-  const records = [];
-  for (const entry of entries) {
-    const page = entry._render?.page;
-    records.push({
-      id: entry.id, site: entry.site, kind: entry.kind, title: entry.title, summary: entry.summary, url: entry.url,
-      ...(page ? { headings: page.sections.map(section => section.title), body: trim(page.text, 600) } : entry.kind === 'concept' ? { headings: (conceptSections.get(entry.id) || []).map(h => h.text), body: trim(entry._render.body.replace(/[#`*_>|-]+/g, ' ').replace(/\s+/g, ' '), 600) } : {}),
-      ...(exactTokens(entry).length ? { exact: exactTokens(entry) } : {}),
-      ...(entry.facets ? { facets: entry.facets } : {}), ...(entry.status !== 'stable' ? { status: entry.status } : {})
-    });
-    if (page) for (const section of page.sections) records.push({ id: `${entry.id}#${section.id}`, site: entry.site, kind: 'section', title: `${entry.title}: ${section.title}`, summary: trim(section.text, 200), url: `${entry.url}#${section.id}`, body: trim(section.text, 400) });
-  }
-  const indexHead = { format: INDEX_FORMAT, site: config.site, origin: config.origin, siblings: config.siblingOrigins || [], synonyms: config.synonyms || {} };
-  const indexParts = shard(records, items => ({ ...indexHead, records: items }));
-  if (indexParts.length === 1) files.set(`${outDir}/search-index.json`, `${JSON.stringify({ ...indexHead, records })}\n`);
-  else {
-    const shardPaths = indexParts.map((_, index) => `/docs/search-index-${index + 1}.json`);
-    indexParts.forEach((items, index) => files.set(`${outDir}/search-index-${index + 1}.json`, `${JSON.stringify({ ...indexHead, records: items })}\n`));
-    files.set(`${outDir}/search-index.json`, `${JSON.stringify({ ...indexHead, shards: shardPaths })}\n`);
-  }
+  // Manifest (sharded by kind, then by size) and the search index: one record per entry and per
+  // page section.
+  const manifest = manifestFiles({ site: config.site, origin: config.origin, generatedBy: `docs-kit ${KIT_VERSION}` }, entries);
+  problems.push(...manifest.problems);
+  for (const [name, content] of manifest.files) files.set(`${outDir}/${name}`, content);
+  const records = entries.flatMap(entry => entryRecords(entry, entry._render?.page ? { page: entry._render.page } : entry.kind === 'concept' ? { headings: (conceptSections.get(entry.id) || []).map(h => h.text), body: entry._render.body.replace(/[#`*_>|-]+/g, ' ').replace(/\s+/g, ' ') } : {}));
+  for (const [name, content] of searchIndexFiles({ site: config.site, origin: config.origin, siblings: config.siblingOrigins || [], synonyms: config.synonyms || {} }, records)) files.set(`${outDir}/${name}`, content);
 
   // The kit's runtime configuration: sibling origins for search and the runner's origin.
   // The coverage report (DX11): what no example calls and no page uses yet.
@@ -238,7 +179,7 @@ export function buildSite(config) {
   }
   files.set(`${outDir}/kit-config.json`, `${JSON.stringify({ format: 'dba-docs-kit-config/1', kit: KIT_VERSION, site: config.site, origin: config.origin, siblings: config.siblingOrigins || [], runner: config.runner || null })}\n`);
   problems.push(...checkLinks(entries, pages, resolve, config));
-  return { files, manifest: whole, entries, problems };
+  return { files, manifest: manifest.manifest, entries, problems };
 }
 
 /**

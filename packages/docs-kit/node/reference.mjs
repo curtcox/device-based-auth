@@ -37,18 +37,9 @@ export function operationEntries(spec, options) {
   return entries;
 }
 
-/** The first sentence of a description, at most 300 characters. */
-export function firstSentence(text) {
-  const clean = String(text).replace(/\s+/g, ' ').trim();
-  const end = clean.search(/[.!?](\s|$)/);
-  const sentence = end > 0 ? clean.slice(0, end + 1) : clean;
-  return sentence.length > 300 ? `${sentence.slice(0, 297)}…` : sentence;
-}
+import { firstSentence, publicEntry } from '../src/publish.js';
 
-/** Drop the build-only fields (those starting with _) from an entry. */
-export function publicEntry(entry) {
-  return Object.fromEntries(Object.entries(entry).filter(([key]) => !key.startsWith('_')));
-}
+export { firstSentence, publicEntry };
 
 function resolveRef(spec, value) {
   let current = value; let depth = 0;
