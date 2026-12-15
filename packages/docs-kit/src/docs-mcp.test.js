@@ -43,6 +43,8 @@ describe('docs-mcp (DX10 for any site)', () => {
     expect(text).toMatch(/cronly\.org docs example "First job"/);
     expect(text).toMatch(/at most 900 µ\$/);
     expect(text).toMatch(/https:\/\/cronly\.org\/docs\/examples\/first-job\.html/);
+    expect(text).toMatch(/runner is not live yet/);
+    expect((await docs({ runnerLive: true }).getPrompt('example_first_job')).messages[0].content.text).toMatch(/press Run on production/);
     await expect(docs().getPrompt('example_nope')).rejects.toMatchObject({ code: 'invalid_arguments' });
   });
 });

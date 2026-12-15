@@ -16,7 +16,7 @@ import { escapeHtml } from '../src/escape.js';
 import { llmsDocs, llmsDocsIndex } from './llms.mjs';
 import { coverageReport, coverageBody } from './coverage.mjs';
 
-export const KIT_VERSION = '1.0.10';
+export const KIT_VERSION = '1.0.11';
 export { shard, SHARD_BYTES };
 const LIST_PAGES = { error: ['errors', 'Error codes', 'Every error code the API returns, its HTTP status and what to do.'], price: ['prices', 'Prices', 'Every priced operation, in integer micro-dollars (µ$).'], tool: ['tools', 'MCP tools', 'Every tool on the MCP server.'], cli: ['cli', 'CLI commands', 'Every command of the CLI.'], vendor: ['vendors', 'Vendors', 'Each vendor and what of it the site uses.'] };
 
@@ -174,7 +174,7 @@ export function buildSite(config) {
   // `index: { path, url }` moves the index of every entry into a file of its own.
   if (config.llmsDocs) {
     const { name, intro, index } = config.llmsDocs;
-    files.set(config.llmsDocs.path, llmsDocs({ name, origin: config.origin, entries, intro, indexUrl: index?.url }));
+    files.set(config.llmsDocs.path, llmsDocs({ name, origin: config.origin, entries, intro, indexUrl: index?.url, runnerLive: Boolean(config.runner?.enabled) }));
     if (index) files.set(index.path, llmsDocsIndex({ name, origin: config.origin, entries }));
   }
   files.set(`${outDir}/kit-config.json`, `${JSON.stringify({ format: 'dba-docs-kit-config/1', kit: KIT_VERSION, site: config.site, origin: config.origin, siblings: config.siblingOrigins || [], runner: config.runner || null })}\n`);
