@@ -16,7 +16,7 @@ import { verifyJoinedSessionWebhooks } from '../docs/samples/joined-agent-webhoo
 import { verifyJoinedCircle } from '../docs/samples/joined-circle.mjs';
 import { verifyJoinedAi, verifyJoinedAgentSession, verifyJoinedTransform, verifyJoinedPublishSteps } from '../docs/samples/joined-ai.mjs';
 import { startSampleVendors } from './sample-vendors.mjs';
-import { runExamples, needsJoinedStack } from './examples-harness.mjs';
+import { runExamples, needsJoinedStack, exampleRoots } from './examples-harness.mjs';
 import { startFakeTally } from './fake-tally-server.mjs';
 
 const ROOT = fileURLToPath(new URL('..', import.meta.url));
@@ -223,7 +223,7 @@ try {
   // The docs examples that need linked sibling accounts (todo/interactive_docs.md DX8), as the
   // joined owner whose hashbin, cronly and subetha accounts the checks above linked.
   if (!only) {
-    const exampleProblems = await runExamples({ sites: { dba: context.dba, hashbin: context.hashbin, cronly: context.cronly, subetha: context.subetha, tally: origin(4) }, select: needsJoinedStack, ownerFor: () => OWNER, write: args.includes('--write-examples') });
+    const exampleProblems = await runExamples({ sites: { dba: context.dba, hashbin: context.hashbin, cronly: context.cronly, subetha: context.subetha, tally: origin(4) }, select: needsJoinedStack, ownerFor: () => OWNER, write: args.includes('--write-examples'), roots: exampleRoots({ hashbin: repos.hashbin, cronly: repos.cronly, subetha: repos.subetha }) });
     if (exampleProblems.length) throw new Error(`${exampleProblems.length} docs example problem(s) on the joined stack`);
   }
   // Last: it binds the owner's Hashbin account to a circle for good (B19 joined acceptance).

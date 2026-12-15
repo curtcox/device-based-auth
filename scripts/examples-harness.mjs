@@ -16,7 +16,7 @@ import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { enrollDevice } from '../docs/samples/device.mjs';
 import { createProof, decodeJws, jwkThumbprint } from '../packages/verify/src/index.js';
-import { exampleDirs, loadExample, buildSite } from '../packages/docs-kit/node/index.mjs';
+import { exampleDirs, loadExample, buildSite, loadSiblingManifests } from '../packages/docs-kit/node/index.mjs';
 import { runExample } from '../packages/docs-kit/node/harness.mjs';
 import { operationMatcher } from '../packages/docs-kit/src/runner-core.js';
 import { docsConfig } from './docs-config.mjs';
@@ -24,9 +24,23 @@ import { docsConfig } from './docs-config.mjs';
 const ROOT = fileURLToPath(new URL('..', import.meta.url));
 const SHOWN = { dba: 'https://devicebasedauth.org', hashbin: 'https://hashbin.org', cronly: 'https://cronly.org', subetha: 'https://subetha.us', tally: 'https://tally.devicebasedauth.org' };
 const SIBLING_ACCOUNT = /^account:(hashbin|cronly|subetha)$/;
+/** The audience a runner credential needs for each site an example calls. */
+const AUDIENCE = { dba: 'devicebasedauth.org', hashbin: 'hashbin.org', cronly: 'cronly.org', subetha: 'subetha.us' };
+
+/**
+ * Where examples live: DBA's own, and each sibling checkout's docs/examples/ (wave 1 of each
+ * site, recorded here on the joined stack, since a sibling example needs DBA for its credential).
+ * @param {Record<string, string>} [siblingDirs] site → checkout path (HASHBIN_DIR etc.)
+ * @returns {{ site: string, dir: string }[]}
+ */
+export function exampleRoots(siblingDirs = {}) {
+  const roots = [{ site: 'dba', dir: join(ROOT, 'docs/examples') }];
+  for (const [site, checkout] of Object.entries(siblingDirs)) if (checkout && existsSync(join(checkout, 'docs/examples'))) roots.push({ site, dir: join(checkout, 'docs/examples') });
+  return roots;
+}
 
 /** True when an example needs the joined stack: it calls a sibling, or needs a linked sibling account. */
-export const needsJoinedStack = example => example.meta.sites.some(site => site !== 'dba') || (example.meta.requires || []).some(requirement => SIBLING_ACCOUNT.test(requirement));
+export const needsJoinedStack = example => example.site !== 'dba' || example.meta.sites.some(site => site !== 'dba') || (example.meta.requires || []).some(requirement => SIBLING_ACCOUNT.test(requirement));
 
 /**
  * Replace the values of the keys an example lists in `varies` (balances that depend on what ran
@@ -50,9 +64,10 @@ async function fixVarying(response, keys) {
  * @param {(example: object) => string} options.ownerFor the LocalDev owner for an example
  * @param {(owner: string) => Promise<void>} [options.prepare] run once per owner before its examples
  * @param {boolean} [options.write]
+ * @param {{ site: string, dir: string }[]} [options.roots] where to find examples (default: DBA's own)
  * @returns {Promise<string[]>} problems
  */
-export async function runExamples({ sites, select, ownerFor, prepare, write = false }) {
+export async function runExamples({ sites, select, ownerFor, prepare, write = false, roots = exampleRoots() }) {
   const origin = sites.dba;
   const api = async (method, path, body, as) => {
     const response = await fetch(`${origin}${path}`, { method, headers: { Authorization: `LocalDev ${as}`, 'Content-Type': 'application/json' }, body: body && JSON.stringify(body) });
@@ -60,16 +75,21 @@ export async function runExamples({ sites, select, ownerFor, prepare, write = fa
     if (!response.ok) throw new Error(`${method} ${path}: ${json.error} (${json.code})`);
     return json;
   };
-  const operations = buildSite(docsConfig()).entries.filter(entry => entry.kind === 'operation').map(entry => ({ id: entry.id, method: entry.method, path: entry.path, billable: entry.billable, origin }));
+  const config = docsConfig();
+  // DBA's operations, and the siblings' from their committed manifests, each at its local origin.
+  const siblingOperations = (config.siblingManifests || loadSiblingManifests(join(ROOT, 'docs/sibling-manifests'))).flatMap(part => part.entries || [])
+    .filter(entry => entry.kind === 'operation' && sites[entry.site]).map(entry => ({ id: entry.id, method: entry.method, path: entry.path, billable: entry.billable, origin: sites[entry.site] }));
+  const operations = [...buildSite(config).entries.filter(entry => entry.kind === 'operation').map(entry => ({ id: entry.id, method: entry.method, path: entry.path, billable: entry.billable, origin })), ...siblingOperations];
   const operationFor = operationMatcher(operations);
   const failures = []; const prepared = new Set();
-  for (const dir of exampleDirs(join(ROOT, 'docs/examples'))) {
-    const example = loadExample(dir, 'dba');
+  const all = roots.flatMap(root => exampleDirs(root.dir).map(dir => ({ dir, site: root.site })));
+  for (const { dir, site } of all) {
+    const example = { ...loadExample(dir, site), site };
     if (!select(example)) continue;
     const owner = ownerFor(example);
     if (!prepared.has(owner)) { prepared.add(owner); await api('POST', '/api/v1/dev/deposit', { amount_microdollars: 1_000_000 }, owner); await prepare?.(owner); }
     const enrolled = await enrollDevice({
-      origin, aud: ['devicebasedauth.org'], grants: example.meta.grants || [{ actions: ['dba:credentials:read'] }], name: 'devicebasedauth.org docs runner',
+      origin, aud: [...new Set(['devicebasedauth.org', AUDIENCE[site], ...example.meta.sites.map(name => AUDIENCE[name])].filter(Boolean))], grants: example.meta.grants || [{ actions: ['dba:credentials:read'] }], name: `${AUDIENCE[site]} docs runner`,
       onApprovalUrl: url => api('POST', '/api/v1/enrollments/approve', { request: new URL(url).hash.slice(1) }, owner), waitSeconds: 60
     });
     const device = { ...enrolled, payload: decodeJws(enrolled.credential).payload, thumbprint: await jwkThumbprint(enrolled.publicJwk) };
