@@ -368,7 +368,7 @@ and live in `src/utils/pricing.js`; derivations in [pricing.md](docs/business/pr
   All §13a items built 2026-12-13 (sign-in lists/DNS/latency, dashboard rule and editor, server routes, audience lists with dashboard form, Python/Go RTT and lists, SDK room); plan moved to done/network_constraints.md
 - [x] Update vendored tally client to client-v0.1.1 ^tally-client-0-1-1 needs:js who:claude done:2026-12-13
   Combined with current main; 2083 unit tests (5 optional skips), 83 browser checks, lint, size limits and strict Tasklines pass. All five client-v0.1.1 files remain pinned; deployment tracked by tally.
-- [ ] Device-signed statements over a caller's digest (G6, for notjustme.us) ([plan](todo/g6_device_statements.md)) ^g6-statements
+- [/] Device-signed statements over a caller's digest (G6, for notjustme.us) ([plan](todo/g6_device_statements.md)) ^g6-statements who:claude
 
 
 ## Ecosystem principles
