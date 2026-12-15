@@ -198,10 +198,12 @@ try {
   await link(origin(1), `LocalDev ${OWNER}`, '/api/auth/dba/link');
   // A Hashbin on tally pays from the linked DBA account's hashbin allowance: fund it in Hashbin's
   // local ledger (older pins keep their own balance, funded by dev-deposit above).
-  if (tallyBindings.hashbin) {
-    for (const [path, body] of [['/v1/dev/topups', { credit_microdollars: 10_000_000 }], ['/v1/allowances/hashbin', { amount_microdollars: 10_000_000 }]]) {
-      const r = await fetch(`${tallyBindings.hashbin.TALLY_ORIGIN}${path}`, { method: 'POST', headers: { Authorization: `LocalDev ${OWNER}`, 'Content-Type': 'application/json', 'Idempotency-Key': `joined-${path}` }, body: JSON.stringify(body) });
-      if (!r.ok) throw new Error(`Hashbin's local ledger ${path}: ${r.status}`);
+  // Subetha on tally does the same with its subetha allowance.
+  for (const site of ['hashbin', 'subetha']) {
+    if (!tallyBindings[site]) continue;
+    for (const [path, body] of [['/v1/dev/topups', { credit_microdollars: 10_000_000 }], [`/v1/allowances/${site}`, { amount_microdollars: 10_000_000 }]]) {
+      const r = await fetch(`${tallyBindings[site].TALLY_ORIGIN}${path}`, { method: 'POST', headers: { Authorization: `LocalDev ${OWNER}`, 'Content-Type': 'application/json', 'Idempotency-Key': `joined-${site}-${path}` }, body: JSON.stringify(body) });
+      if (!r.ok) throw new Error(`${site}'s local ledger ${path}: ${r.status}`);
     }
   }
   await link(origin(2), `LocalDev ${OWNER}`, '/api/dba/link');
@@ -209,7 +211,8 @@ try {
   const context = { dba: origin(0), hashbin: origin(1), cronly: origin(2), subetha: origin(3), owner: OWNER, subetha_account: sub.account_id, subetha_token: sub.token, issuer_keys: issuerKeys, vendors: vendors.origin, runner_env: vendors.runnerEnv };
   const contextPath = join(state, 'context.json');
   await writeFile(contextPath, JSON.stringify(context), { mode: 0o600 });
-  // DBA_JOINED_ONLY=circle,jobs runs only those checks (and no docs examples), for working on one.
+  // DBA_JOINED_ONLY=circle,jobs runs only those checks (and no docs examples), for working on one;
+  // DBA_JOINED_ONLY=examples runs only the docs examples.
   const only = process.env.DBA_JOINED_ONLY ? new Set(process.env.DBA_JOINED_ONLY.split(',')) : null;
   const checks = {
     stack: () => verifyJoinedStack(context), jobs: () => verifyJoinedJobs(context), events: () => verifyJoinedEvents(context),
@@ -222,7 +225,7 @@ try {
   for (const [name, check] of Object.entries(checks)) if (!only || only.has(name)) await check();
   // The docs examples that need linked sibling accounts (todo/interactive_docs.md DX8), as the
   // joined owner whose hashbin, cronly and subetha accounts the checks above linked.
-  if (!only) {
+  if (!only || only.has('examples')) {
     const exampleProblems = await runExamples({ sites: { dba: context.dba, hashbin: context.hashbin, cronly: context.cronly, subetha: context.subetha, tally: origin(4) }, select: needsJoinedStack, ownerFor: () => OWNER, write: args.includes('--write-examples'), roots: exampleRoots({ hashbin: repos.hashbin, cronly: repos.cronly, subetha: repos.subetha }) });
     if (exampleProblems.length) throw new Error(`${exampleProblems.length} docs example problem(s) on the joined stack`);
   }

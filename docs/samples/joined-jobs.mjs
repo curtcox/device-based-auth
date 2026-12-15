@@ -35,11 +35,13 @@ export async function verifyJoinedJobs(context) {
   ], lifetime_seconds: 3600 };
   await api('cronly', actionPath, 'PUT', { type: 'http', url: 'https://hashbin.org/api/content', method: 'POST', headers: { Authorization: '{{dba.hashbin.org}}', 'Content-Type': 'text/plain' }, body: message });
   await api('cronly', jobPath, 'PUT', { action: name, cron: null, budget: { month: 100000 } });
+  let jobPrice = 0;
   const setup = async () => {
     const before = await api('cronly', '/api/account');
-    const preview = await api('cronly', `${brokerPath}?dry_run=1`, 'POST', { access }); assert.equal(preview.quote_microdollars, 100);
+    // cronly's own job-broker price (100 µ$ before its tally move, 102 since): read it from the quote, and check the charge matches it.
+    const preview = await api('cronly', `${brokerPath}?dry_run=1`, 'POST', { access }); assert(Number.isInteger(preview.quote_microdollars) && preview.quote_microdollars > 0); jobPrice = preview.quote_microdollars;
     const pending = await api('cronly', brokerPath, 'POST', { access }, { id: crypto.randomUUID() }); noPrivate(pending);
-    assert.equal(pending.status, 'pending'); assert.equal(pending.cost_microdollars, 100);
+    assert.equal(pending.status, 'pending'); assert.equal(pending.cost_microdollars, jobPrice);
     const url = new URL(pending.approval_url); assert.equal(url.origin, context.dba);
     const ticket = url.hash.slice(1);
     const described = await api('dba', '/api/v1/enrollments/describe', 'POST', { request: ticket });
@@ -50,7 +52,7 @@ export async function verifyJoinedJobs(context) {
     const approved = await api('dba', '/api/v1/enrollments/approve', 'POST', { request: ticket });
     const active = await api('cronly', `${brokerPath}/finish`, 'POST', {}, { id: crypto.randomUUID() }); noPrivate(active);
     assert.equal(active.status, 'active'); assert.equal(active.cid, approved.cid);
-    assert.equal(before.balance_microdollars - (await api('cronly', '/api/account')).balance_microdollars, 200);
+    assert.equal(before.balance_microdollars - (await api('cronly', '/api/account')).balance_microdollars, 2 * jobPrice); // the pending request and its finish
     assert.deepEqual((await api('cronly', '/api/config')).config.secrets, {}, 'Broker keys must not become customer secrets');
     return { active, approved };
   };
@@ -61,7 +63,9 @@ export async function verifyJoinedJobs(context) {
     if (Date.now() < waitUntil) console.log('Waiting for the real per-job one-minute run limit before the second sibling call.');
     while (Date.now() < waitUntil) await new Promise(resolve => setTimeout(resolve, Math.min(1000, waitUntil - Date.now())));
     const preview = await api('cronly', `${jobPath}/run?dry_run=1`, 'POST', {});
-    assert.equal(preview.quote_microdollars, 99, 'Run includes the 20 µ$ proof allowance');
+    // cronly's run price plus its DBA proof allowance (99 µ$ before its tally move, 106 since):
+    // a positive quote above the proof allowance alone; the balance checks below hold the charge to it.
+    assert(Number.isInteger(preview.quote_microdollars) && preview.quote_microdollars > 22, `Run includes the proof allowance (quoted ${preview.quote_microdollars} µ$)`);
     const queued = await api('cronly', `${jobPath}/run`, 'POST', {}, { id: crypto.randomUUID() });
     lastRunAt = Date.now();
     const id = queued.run?.id || queued.id; assert(id, 'Run must have an identity');
@@ -93,7 +97,7 @@ export async function verifyJoinedJobs(context) {
   const next = await api('dba', `/api/v1/credentials/${active.cid}`); assert.notEqual(next.jti, prior.jti);
   assert.equal(next.device_id, prior.device_id); assert.equal(renewed.jkt, active.jkt);
   assert.equal(rootBefore.balance_microdollars - (await api('dba', '/api/v1/account')).balance_microdollars, dbaPrices.renew);
-  assert.equal(cronBefore.balance_microdollars - (await api('cronly', '/api/account')).balance_microdollars, 100);
+  assert.equal(cronBefore.balance_microdollars - (await api('cronly', '/api/account')).balance_microdollars, jobPrice);
   await api('dba', `/api/v1/credentials/${active.cid}`, 'DELETE');
   await until(() => api('cronly', brokerPath), value => value.status === 'needs_reapproval', 'real signed revocation callback');
   await api('cronly', `${jobPath}/run`, 'POST', {}, { expected: 409 });
