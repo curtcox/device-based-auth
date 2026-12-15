@@ -141,6 +141,8 @@ export async function verifyJoinedResilience(context, control) {
   const jwks = await (await fetch(`${context.cronly}/.well-known/jwks.json`)).json();
   const { payload } = await verifySiteEvent(delivered.message, { jwks, issuer: context.cronly, account: context.owner });
   assert.equal(payload.type, 'run.failed'); assert.equal(payload.data.job, job);
+  // Leave no job behind: the docs examples list the account's jobs.
+  await api('cronly', `/api/jobs/${job}`, 'DELETE'); await api('cronly', `/api/actions/${job}`, 'DELETE');
   await api('dba', '/api/v1/joined/events', 'DELETE');
   await api('dba', '/api/v1/joined', 'DELETE');
   context.issuer_keys = keys;

@@ -76,7 +76,7 @@
        "handle": null,
        "status": "active",
        "balance_microdollars": "<varies>",
-       "held_microdollars": 0,
+       "held_microdollars": "<varies>",
        "spent_today_microdollars": "<varies>",
        "spent_month_microdollars": "<varies>",
        "caps": {
@@ -96,7 +96,7 @@
        "handle": null,
        "status": "active",
        "balance_microdollars": "<varies>",
-       "held_microdollars": 0,
+       "held_microdollars": "<varies>",
        "spent_today_microdollars": "<varies>",
        "spent_month_microdollars": "<varies>",
        "caps": {
@@ -117,14 +117,14 @@
        "handle": null,
        "status": "active",
        "balance_microdollars": "<varies>",
-       "held_microdollars": 0,
+       "held_microdollars": "<varies>",
        "spent_today_microdollars": "<varies>",
        "spent_month_microdollars": "<varies>",
        "caps": {
         "daily_microdollars": null,
         "monthly_microdollars": null
        },
-       "refundable": true,
+       "refundable": false,
        "as_of": "2027-01-15T08:00:00.000Z",
        "links": {
         "dashboard": "https://cronly.org/app.html#account",
@@ -138,7 +138,7 @@
        "handle": "joinedowner",
        "status": "active",
        "balance_microdollars": "<varies>",
-       "held_microdollars": 10000,
+       "held_microdollars": "<varies>",
        "spent_today_microdollars": "<varies>",
        "spent_month_microdollars": "<varies>",
        "caps": {

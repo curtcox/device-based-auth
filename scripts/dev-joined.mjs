@@ -137,12 +137,13 @@ try {
   vendors = await startSampleVendors({ dbaOrigin: origin(0) });
   // Migrated checkouts meter against tally; older CI-pinned siblings still own their local
   // ledger. Start each migrated site's existing fake transport, never production credentials.
-  const tallyBindings = {};
+  const tallyBindings = {}; const tallies = {};
   for (const [name, relative] of Object.entries({ dba: 'test-utils/fake-tally.js', hashbin: 'test-utils/fake-tally.js', cronly: 'test-utils/fake-tally.js', subetha: 'workers/api/test/fake-tally.ts' })) {
     const path = join(repos[name], relative);
     try { await access(path); } catch { continue; }
     const { fakeTally } = await import(pathToFileURL(path).href);
-    const ledger = await startFakeTally(0, fakeTally());
+    tallies[name] = fakeTally();
+    const ledger = await startFakeTally(0, tallies[name]);
     ledgers.push(ledger);
     tallyBindings[name] = { TALLY_ORIGIN: `http://127.0.0.1:${ledger.port}`, TALLY_KEY: `tly_${name}_test` };
   }
@@ -208,7 +209,7 @@ try {
   }
   await link(origin(2), `LocalDev ${OWNER}`, '/api/dba/link');
   await link(origin(3), `Bearer ${sub.token}`, '/v1/dba/link');
-  const context = { dba: origin(0), hashbin: origin(1), cronly: origin(2), subetha: origin(3), owner: OWNER, subetha_account: sub.account_id, subetha_token: sub.token, issuer_keys: issuerKeys, vendors: vendors.origin, runner_env: vendors.runnerEnv };
+  const context = { dba: origin(0), hashbin: origin(1), cronly: origin(2), subetha: origin(3), owner: OWNER, subetha_account: sub.account_id, subetha_token: sub.token, issuer_keys: issuerKeys, vendors: vendors.origin, runner_env: vendors.runnerEnv, tallies };
   const contextPath = join(state, 'context.json');
   await writeFile(contextPath, JSON.stringify(context), { mode: 0o600 });
   // DBA_JOINED_ONLY=circle,jobs runs only those checks (and no docs examples), for working on one;

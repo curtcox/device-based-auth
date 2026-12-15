@@ -46,11 +46,12 @@
   ],
   "cost": 200,
   "varies": [
-    "balance_microdollars",
-    "total_balance_microdollars",
     "balance_cents",
+    "balance_microdollars",
+    "held_microdollars",
+    "spent_month_microdollars",
     "spent_today_microdollars",
-    "spent_month_microdollars"
+    "total_balance_microdollars"
   ],
   "creates": [],
   "cleanup_note": "Sharing stays on until you stop it on the Sites page. Enabling it costs one credential issue; hashbin charges 1¢ for each fresh summary on its own balance.",
