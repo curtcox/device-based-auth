@@ -285,15 +285,17 @@ and live in `src/utils/pricing.js`; derivations in [pricing.md](docs/business/pr
   Microsoft 365, Teams, Copilot and Azure ([plan](todo/microsoft_integration.md) §3, MS1–MS14).
   **Built** behind `microsoft_operator_app`, `entra_workloads`, `entra_directory`, `entra_external_mfa`: keyless FIC operator app and proxy (incl.
   `admin_consent_url`, Copilot connector `external/connections/*` + Entra ACL builders), Azure links, daily Entra group sync and operator-app Graph group/user watch offboarding (`entra-watch-roster.js`), `require.entra` and sign-in, Graph routes and Event Grid, cronly/subetha actions, clients and M365 package, Power Platform, Office add-in (`packages/office-addin/`) and SPFx web parts (`packages/spfx/`), workload trust, Entra External MFA (`/entra-mfa`, RS256 + `x5c`), `winget` manifests (`packaging/winget/`) & Windows ODR (`dba mcp --windows-manifest`), Foundry, import.
-  **Left**: D32, live checks, Teams app and bot (MS6), listings (MS7), hashbin living workbooks
-  - [ ] Teams app and bot (MS6); hashbin living workbooks
+  **Left**: D32, live checks, Teams app and bot (MS6), listings (MS7)
+  - [ ] Teams app and bot (MS6)
+    Bot spike (2026-12-14): a single-tenant bot reaches other tenants only once the app is published in the Teams Store (Microsoft Q&A answers; a sideloaded zip gets no messages from other tenants), so the bot waits on D32. The tabs need the dashboard framed in Teams (a frame-ancestors decision); hashbin living workbooks are done (hashbin 7c8459e, Excel worksheets as CSV for living documents).
   - [ ] Listings (MS7) and live checks needs:ops who:curt #external after:D32
 - [/] Google Workspace, Gemini, Cloud, Android and Chrome integration ^B16
   Google Workspace, Gemini, Cloud, Android and Chrome ([plan](todo/google_integration.md) §3, GO1–GO15).
   **Built** behind `google_operator_client`, `google_dpop_refresh`, `google_digital_credentials`, `google_workspace_addon`, `google_pubsub_sources`, `google_directory`, `google_apps_script_workloads`: operator client and proxy (with DPoP-bound refresh tokens), WIF and delegated links (incl.
   `fcm`), sign-in, RISC and Directory sync, routes and watches, site actions, plugin, HTTP-runtime Workspace add-on/link previews/Studio steps and Chat app slash commands (`/workspace-addon/*`), Apps Script, trust policies, import, Vertex, DBSC helpers in `@devicebasedauth/verify`, `digital_credential` gate (ISO 18013-5 mdoc / OpenID4VP), Manifest V3 Chrome extension (`packages/chrome-extension/`).
-  **Left**: D35, live checks, subetha Chat `app` mode delivery, subetha `google` ingest and keyless FCM consumer, sibling DBSC endpoints
-  - [ ] subetha Chat `app` mode delivery, subetha `google` ingest and keyless FCM consumer, sibling DBSC endpoints
+  **Left**: D35, live checks, subetha Chat `app` mode delivery, subetha keyless FCM consumer, sibling DBSC endpoints
+  - [ ] subetha Chat `app` mode delivery, subetha keyless FCM consumer, sibling DBSC endpoints
+    subetha `google` ingest done 2026-12-14 (subetha 7ff1dc1: Pub/Sub push to /v1/ingest/google/<id>, Google OIDC token for the source's service account).
   - [ ] Live checks needs:ops who:curt after:D35
 - [/] Vendor integrations: shared pieces ^B17
   Vendor integrations, shared pieces (D36, D37; [plan](todo/vendor_integrations.md) §9, VX1–VX15); built and proved against fakes and the joined-stack CI.
