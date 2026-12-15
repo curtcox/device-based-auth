@@ -4,24 +4,32 @@
 // the tool-catalog sync. From production by default, or from checkouts beside this one:
 //   node scripts/sync-docs-manifests.mjs [--root ..] [--check]
 // --check writes nothing and reports differences from the committed copies (for a nightly job).
+// A sibling keeps the other three sites' manifests the same way, run from its own checkout:
+//   node ../device-based-auth/scripts/sync-docs-manifests.mjs --site cronly --out docs/site-manifests [--root ..]
+// (--site names the site running it, which is skipped; DBA's own manifest is then included.)
 import { readFileSync, writeFileSync, readdirSync, rmSync, mkdirSync, existsSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { manifestProblems } from '../packages/docs-kit/src/manifest.js';
 
 const ROOT = fileURLToPath(new URL('..', import.meta.url));
-const OUT = join(ROOT, 'docs/sibling-manifests');
+const argOf = name => process.argv.includes(`--${name}`) ? process.argv[process.argv.indexOf(`--${name}`) + 1] : null;
+const OUT = argOf('out') ? resolve(argOf('out')) : join(ROOT, 'docs/sibling-manifests');
+const SELF = argOf('site') || 'dba';
 // docs: where a checkout commits the files served under /docs/ (subetha's site build copies
 // apps/site/docs-index/ there; hashbin and cronly serve frontend/docs/ as is).
-const SITES = { hashbin: { origin: 'https://hashbin.org', repo: 'hashbin.org', docs: 'frontend/docs' }, cronly: { origin: 'https://cronly.org', repo: 'cronly', docs: 'frontend/docs' }, subetha: { origin: 'https://subetha.us', repo: 'subetha', docs: 'apps/site/docs-index' } };
-const rootArg = process.argv.includes('--root') ? resolve(process.argv[process.argv.indexOf('--root') + 1]) : null;
+const ALL_SITES = { dba: { origin: 'https://devicebasedauth.org', repo: 'device-based-auth', docs: 'frontend/docs' }, hashbin: { origin: 'https://hashbin.org', repo: 'hashbin.org', docs: 'frontend/docs' }, cronly: { origin: 'https://cronly.org', repo: 'cronly', docs: 'frontend/docs' }, subetha: { origin: 'https://subetha.us', repo: 'subetha', docs: 'apps/site/docs-index' } };
+if (!ALL_SITES[SELF]) throw new Error(`--site must be one of ${Object.keys(ALL_SITES).join(', ')}`);
+/** The sites whose manifests this checkout keeps: all but its own. */
+const SITES = Object.fromEntries(Object.entries(ALL_SITES).filter(([site]) => site !== SELF));
+const rootArg = argOf('root') ? resolve(argOf('root')) : null;
 const check = process.argv.includes('--check');
 
 /** A manifest file of one site (a /docs/ path), from its checkout or from production. */
 async function read(site, path) {
-  if (rootArg) return JSON.parse(readFileSync(join(rootArg, SITES[site].repo, SITES[site].docs, path.replace(/^\/docs\//, '')), 'utf8'));
-  const response = await fetch(`${SITES[site].origin}${path}`);
-  if (!response.ok) throw new Error(`${SITES[site].origin}${path}: ${response.status}`);
+  if (rootArg) return JSON.parse(readFileSync(join(rootArg, ALL_SITES[site].repo, ALL_SITES[site].docs, path.replace(/^\/docs\//, '')), 'utf8'));
+  const response = await fetch(`${ALL_SITES[site].origin}${path}`);
+  if (!response.ok) throw new Error(`${ALL_SITES[site].origin}${path}: ${response.status}`);
   return response.json();
 }
 
@@ -50,7 +58,7 @@ async function main() {
     try { files = await siteManifests(site); } catch (error) { console.error(`${site}: ${error.message}`); failed = true; continue; }
     const current = existsSync(OUT) ? readdirSync(OUT).filter(name => name.startsWith(`${site}-`)) : [];
     const changed = current.length !== files.size || [...files].some(([name, content]) => !existsSync(join(OUT, name)) || readFileSync(join(OUT, name), 'utf8') !== content);
-    if (check) { if (changed) { console.log(`${site}: production differs from docs/sibling-manifests (run node scripts/sync-docs-manifests.mjs)`); } else console.log(`${site}: up to date`); continue; }
+    if (check) { if (changed) { console.log(`${site}: production differs from ${OUT} (run this script without --check)`); } else console.log(`${site}: up to date`); continue; }
     mkdirSync(OUT, { recursive: true });
     for (const name of current) rmSync(join(OUT, name));
     for (const [name, content] of files) writeFileSync(join(OUT, name), content);
