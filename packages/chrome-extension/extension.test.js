@@ -76,7 +76,8 @@ describe('Chrome extension (GO11 §15.3)', () => {
       seen.push({ url: String(url), method: init.method, body: init.body });
       if (String(url).includes('hashbin.org')) return Response.json({ cid: 'cid_1', url: 'https://hashbin.org/cid_1' });
       if (String(url).includes('cronly.org')) return Response.json({ id: 'job_1', name: 'Watch: Example' });
-      return Response.json({ items: [{ id: 'msg_1', body: 'Alert!' }] });
+      expect(String(url)).toBe('https://subetha.us/@ops/alerts/json?poll=1&since=msg_0');
+      return new Response('{"id":"msg_1","event":"message","topic":"@ops/alerts","title":"Ops","message":"Alert!"}\n{"event":"keepalive"}\n', { headers: { 'Content-Type': 'application/x-ndjson' } });
     };
 
     const pub = await publishToHashbin({
@@ -92,9 +93,10 @@ describe('Chrome extension (GO11 §15.3)', () => {
     expect(job.id).toBe('job_1');
 
     const items = await pollSubethaTopic({
-      keyPair, credential, topic: 'ops-alerts', sinceId: 'msg_0', fetcher
+      keyPair, credential, topic: '@ops/alerts', sinceId: 'msg_0', fetcher
     });
-    expect(items).toEqual([{ id: 'msg_1', body: 'Alert!' }]);
+    expect(items).toEqual([{ id: 'msg_1', title: 'Ops', body: 'Alert!' }]);
+    await expect(pollSubethaTopic({ keyPair, credential, topic: 'ops-alerts', fetcher })).rejects.toThrow(/@handle\/name/);
 
     expect(() => cleanPageUrl('chrome://extensions')).toThrow(/http/);
     expect(() => cleanPageUrl('javascript:alert(1)')).toThrow(/http/);

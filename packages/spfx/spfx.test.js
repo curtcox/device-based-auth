@@ -51,8 +51,9 @@ describe('SharePoint SPFx web parts (B15 MS9 §14)', () => {
       if (url.endsWith('/api/jobs')) {
         return Response.json({ jobs: [{ id: 'j1', name: 'Hourly check', enabled: true, last_status: 'ok', next_run: '2026-12-06T22:00:00Z' }] });
       }
-      if (url.includes('/v1/topics/')) {
-        return Response.json({ messages: [{ id: 'm1', timestamp: '2026-12-06T21:00:00Z', text: 'Deploy finished' }] });
+      expect(headers.get('Authorization')).toBe(`DBA ${credential}`);
+      if (url === 'https://subetha.us/@ops/deploys/json?poll=1&since=all') {
+        return new Response('{"id":"m1","event":"message","time":1765054800,"topic":"@ops/deploys","message":"Deploy finished"}\n', { headers: { 'Content-Type': 'application/x-ndjson' } });
       }
       return new Response('not found', { status: 404 });
     };
@@ -62,7 +63,7 @@ describe('SharePoint SPFx web parts (B15 MS9 §14)', () => {
 
     const feed = await loadSubethaLiveTopic({ topic: '@ops/deploys', keyPair, credential, fetcher });
     expect(feed.topic).toBe('@ops/deploys');
-    expect(feed.messages[0].text).toBe('Deploy finished');
+    expect(feed.messages).toEqual([{ id: 'm1', timestamp: '2025-12-06T21:00:00.000Z', text: 'Deploy finished' }]);
     await expect(loadSubethaLiveTopic({ topic: 'bad topic', keyPair, credential, fetcher })).rejects.toThrow(/Topic must look like/);
   });
 });

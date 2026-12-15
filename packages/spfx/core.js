@@ -37,7 +37,8 @@ const READ_ONLY_ACTIONS = new Set([
 ]);
 
 const SAFE_SLUG = /^[A-Za-z0-9._-]{1,128}$/;
-const SAFE_TOPIC = /^@[A-Za-z0-9._-]{1,64}\/[A-Za-z0-9._-]{1,64}$/;
+/** A subetha.us topic name: `@handle/name` (or `@me/name`) or a secret `t_…` topic. */
+const SAFE_TOPIC = /^(@[a-z0-9](?:[a-z0-9-]{0,37}[a-z0-9])?\/[A-Za-z0-9_-]{1,64}|t_[a-z2-7]{26})$/;
 const enc = new TextEncoder();
 
 function b64u(input) {
@@ -88,15 +89,21 @@ export async function buildSpfxDpopProof({ keyPair, method = 'GET', url, credent
   return `${signingInput}.${b64u(sig)}`;
 }
 
-async function spfxGet(url, { keyPair, credential, fetcher = fetch, now = () => Date.now() }) {
+async function spfxGet(url, { keyPair, credential, fetcher = fetch, now = () => Date.now(), accept = 'application/json' }) {
   const run = async nonce => {
     const proof = await buildSpfxDpopProof({ keyPair, method: 'GET', url, credential, nonce, now: now() });
-    return fetcher(url, { method: 'GET', headers: { Authorization: `DPoP ${credential}`, DPoP: proof, Accept: 'application/json' } });
+    // devicebasedauth.org's sibling sites take the credential as `DBA <credential>`.
+    return fetcher(url, { method: 'GET', headers: { Authorization: `DBA ${credential}`, DPoP: proof, Accept: accept } });
   };
   let res = await run();
   if (res.status === 401) {
     const nonce = res.headers?.get?.('DPoP-Nonce');
     if (nonce) res = await run(nonce);
+  }
+  if (accept !== 'application/json') {
+    const text = await res.text().catch(() => '');
+    if (!res.ok) throw new Error(`HTTP ${res.status}`);
+    return text;
   }
   const data = await res.json().catch(() => ({}));
   if (!res.ok) throw new Error(data.error || `HTTP ${res.status}`);
@@ -132,15 +139,15 @@ export async function loadCronlyStatusBoard({ keyPair, credential, origins = SPF
 export async function loadSubethaLiveTopic({ topic, since, keyPair, credential, origins = SPFX_ORIGINS, fetcher = fetch, now = () => Date.now() }) {
   const clean = String(topic ?? '').trim();
   if (!SAFE_TOPIC.test(clean)) throw new Error('Topic must look like @handle/topic');
-  const qs = since ? `?since=${encodeURIComponent(String(since))}` : '';
-  const data = await spfxGet(`${origins.subetha}/v1/topics/${encodeURIComponent(clean)}/messages${qs}`, { keyPair, credential, fetcher, now });
-  const messages = Array.isArray(data.messages) ? data.messages : [];
-  return {
-    topic: clean,
-    messages: messages.map(m => ({
-      id: String(m.id ?? ''),
-      timestamp: String(m.timestamp ?? m.created_at ?? ''),
-      text: typeof m.text === 'string' ? m.text : JSON.stringify(m.payload ?? m.body ?? '')
-    }))
-  };
+  // subetha's poll (GET /{topic}/json?poll=1): newline-delimited envelopes, then the response ends.
+  const text = await spfxGet(`${origins.subetha}/${clean}/json?poll=1&since=${since ? encodeURIComponent(String(since)) : 'all'}`, { keyPair, credential, fetcher, now, accept: 'application/x-ndjson' });
+  const messages = [];
+  for (const line of String(text).split('\n')) {
+    let m;
+    try { m = line.trim() ? JSON.parse(line) : null; } catch { m = null; }
+    if (!m || (m.event ?? 'message') !== 'message' || typeof m.id !== 'string') continue;
+    // Plain text only; an end-to-end encrypted message shows no body here.
+    messages.push({ id: m.id, timestamp: typeof m.time === 'number' ? new Date(m.time * 1000).toISOString() : '', text: m.enc ? '' : `${m.title ? `${m.title}: ` : ''}${typeof m.message === 'string' ? m.message : ''}` });
+  }
+  return { topic: clean, messages };
 }

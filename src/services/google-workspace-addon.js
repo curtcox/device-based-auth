@@ -22,8 +22,8 @@ const GOOGLE_ISSUERS = new Set(['https://accounts.google.com', 'accounts.google.
 const PREVIEW_HOSTS = new Set(['hashbin.org', 'cronly.org']);
 const STUDIO_ACTIONS = Object.freeze({
   publish_hashbin: { id: 'publish_hashbin', name: 'Publish to hashbin', site: 'hashbin.org', action: 'hashbin:content:write' },
-  notify_subetha: { id: 'notify_subetha', name: 'Notify through subetha', site: 'subetha.us', action: 'subetha:message:publish' },
-  schedule_cronly: { id: 'schedule_cronly', name: 'Schedule with cronly', site: 'cronly.org', action: 'cronly:job:write' }
+  notify_subetha: { id: 'notify_subetha', name: 'Notify through subetha', site: 'subetha.us', action: 'subetha:publish' },
+  schedule_cronly: { id: 'schedule_cronly', name: 'Schedule with cronly', site: 'cronly.org', action: 'cronly:change' }
 });
 const CHAT_COMMANDS = Object.freeze([
   Object.freeze({ id: 1, name: '/hashbin', description: 'Find or publish content on hashbin.org' }),

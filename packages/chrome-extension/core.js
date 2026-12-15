@@ -17,8 +17,8 @@ export const EXTENSION_AUDIENCES = Object.freeze(['hashbin.org', 'cronly.org', '
 
 export const DEFAULT_GRANTS = Object.freeze([
   { actions: ['hashbin:content:write'], resources: ['*'] },
-  { actions: ['cronly:job:write'], resources: ['*'] },
-  { actions: ['subetha:message:read'], resources: ['*'] }
+  { actions: ['cronly:change'], resources: ['*'] },
+  { actions: ['subetha:subscribe'], resources: ['*'] }
 ]);
 
 const enc = new TextEncoder();
@@ -163,16 +163,38 @@ export async function watchWithCronly({ keyPair, credential, pageUrl, title = ''
   return data;
 }
 
-/** Poll a subetha.us topic for new messages since `sinceId`. */
+/** A subetha.us topic name: `@handle/name` (or `@me/name`) or a secret `t_…` topic. */
+export const SUBETHA_TOPIC = /^(@[a-z0-9](?:[a-z0-9-]{0,37}[a-z0-9])?\/[A-Za-z0-9_-]{1,64}|t_[a-z2-7]{26})$/;
+
+/**
+ * Newline-delimited subetha envelopes → `{ id, title, body }` messages (keepalives and other
+ * events skipped; an end-to-end encrypted message keeps no body here).
+ */
+export function subethaMessages(ndjson) {
+  const out = [];
+  for (const line of String(ndjson).split('\n')) {
+    if (!line.trim()) continue;
+    let m;
+    try { m = JSON.parse(line); } catch { continue; }
+    if (!m || typeof m !== 'object' || (m.event ?? 'message') !== 'message' || typeof m.id !== 'string') continue;
+    out.push({ id: m.id, title: typeof m.title === 'string' ? m.title : '', body: m.enc ? '' : typeof m.message === 'string' ? m.message : '' });
+  }
+  return out;
+}
+
+/** Poll a subetha.us topic (GET /{topic}/json?poll=1) for messages after `sinceId`. */
 export async function pollSubethaTopic({ keyPair, credential, topic, sinceId = null, origins = DEFAULT_ORIGINS, fetcher = fetch }) {
-  if (!topic || !/^[A-Za-z0-9._-]{1,128}$/.test(topic)) throw new Error('Invalid subetha topic name');
-  const q = sinceId ? `?after=${encodeURIComponent(sinceId)}&limit=10` : '?limit=10';
+  if (!topic || !SUBETHA_TOPIC.test(topic)) throw new Error('Invalid subetha topic name (expected @handle/name)');
   const res = await dbaFetch({
     keyPair, credential, method: 'GET',
-    url: `${origins.subetha}/v1/topics/${encodeURIComponent(topic)}/messages${q}`,
+    url: `${origins.subetha}/${topic}/json?poll=1&since=${sinceId ? encodeURIComponent(sinceId) : '10m'}`,
     fetcher
   });
-  const data = await res.json().catch(() => ({}));
-  if (!res.ok) throw new Error(data.error || `subetha answered ${res.status}`);
-  return Array.isArray(data.items) ? data.items : [];
+  const text = await res.text().catch(() => '');
+  if (!res.ok) {
+    let error = '';
+    try { error = JSON.parse(text).error || ''; } catch { /* not JSON */ }
+    throw new Error(error || `subetha answered ${res.status}`);
+  }
+  return subethaMessages(text);
 }

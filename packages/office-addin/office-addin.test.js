@@ -97,6 +97,7 @@ describe('Microsoft 365 Office Add-in (B15 MS9 §14)', () => {
     const keyPair = await generateAddinKeyPair();
     const sent = [];
     const fetcher = async (url, init = {}) => {
+      expect(init.headers.Authorization).toBe('DBA cred');
       sent.push({ url, body: JSON.parse(init.body) });
       return Response.json({ ok: true });
     };
@@ -105,8 +106,10 @@ describe('Microsoft 365 Office Add-in (B15 MS9 §14)', () => {
       itemId: 'AAMkAD-1', subject: 'Invoice', bodyText: 'TOP SECRET', topic: '@alice/alerts',
       keyPair, credential: 'cred', fetcher
     });
-    expect(sent[0].body.item_id).toBe('AAMkAD-1');
-    expect(sent[0].body.body).toBeUndefined();
+    expect(sent[0].url).toBe('https://subetha.us/');
+    expect(sent[0].body).toEqual({ topic: '@alice/alerts', title: 'Invoice', message: 'Outlook message: Invoice', tags: ['outlook'], outlook: { item_id: 'AAMkAD-1' } });
+    expect(JSON.stringify(sent[0].body)).not.toContain('TOP SECRET');
+    await expect(notifyOutlookMessage({ itemId: 'x', topic: 'alerts', keyPair, credential: 'cred', fetcher })).rejects.toThrow(/@handle\/name/);
 
     await scheduleOutlookFollowUp({
       itemId: 'AAMkAD-2', subject: 'Renew', bodyText: 'PRIVATE', schedule: '0 9 * * 1',
@@ -119,7 +122,7 @@ describe('Microsoft 365 Office Add-in (B15 MS9 §14)', () => {
       itemId: 'AAMkAD-3', subject: 'Share', includeBody: true, bodyText: 'Chosen excerpt', topic: '@alice/alerts',
       keyPair, credential: 'cred', fetcher
     });
-    expect(sent[2].body.body).toBe('Chosen excerpt');
+    expect(sent[2].body.message).toBe('Chosen excerpt');
   });
 
   it('evaluates Excel custom functions DBA.BALANCE, CRONLY.NEXTRUN, and HASHBIN.URL', async () => {

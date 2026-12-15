@@ -6,7 +6,7 @@
  */
 import {
   DEFAULT_ORIGINS, startEnrollment, completeEnrollment,
-  publishToHashbin, watchWithCronly, pollSubethaTopic
+  publishToHashbin, watchWithCronly, pollSubethaTopic, SUBETHA_TOPIC
 } from './core.js';
 import { getOrCreateDeviceKeyPair } from './key-store.js';
 
@@ -150,6 +150,7 @@ chrome.runtime.onMessage.addListener((message, _sender, sendResponse) => {
       }
       if (message?.type === 'setTopic') {
         const topic = String(message.topic || '').trim();
+        if (topic && !SUBETHA_TOPIC.test(topic)) { sendResponse({ ok: false, error: 'A subetha topic looks like @handle/name' }); return; }
         await chrome.storage.local.set({ subethaTopic: topic, subethaCursor: null });
         sendResponse({ ok: true, subethaTopic: topic });
         return;

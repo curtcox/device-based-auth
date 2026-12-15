@@ -30,6 +30,8 @@ export const OFFICE_DEFAULT_GRANTS = Object.freeze([
 
 const enc = new TextEncoder();
 const SAFE_ID = /^[A-Za-z0-9._:@/-]{1,128}$/;
+/** A subetha.us topic name: `@handle/name` (or `@me/name`) or a secret `t_…` topic. */
+export const SUBETHA_TOPIC = /^(@[a-z0-9](?:[a-z0-9-]{0,37}[a-z0-9])?\/[A-Za-z0-9_-]{1,64}|t_[a-z2-7]{26})$/;
 
 function b64u(input) {
   const bytes = typeof input === 'string' ? enc.encode(input) : new Uint8Array(input);
@@ -87,7 +89,8 @@ export async function buildDpopProof({ keyPair, method, url, credential, nonce, 
 export async function dpopFetch(url, { method = 'GET', body, contentType, keyPair, credential, fetcher = fetch, now = () => Date.now() }) {
   const run = async nonce => {
     const proof = await buildDpopProof({ keyPair, method, url, credential, nonce, now: now() });
-    const headers = { Authorization: `DPoP ${credential}`, DPoP: proof, Accept: 'application/json' };
+    // devicebasedauth.org and its sibling sites take the credential as `DBA <credential>`.
+    const headers = { Authorization: `DBA ${credential}`, DPoP: proof, Accept: 'application/json' };
     if (contentType) headers['Content-Type'] = contentType;
     return fetcher(url, { method, headers, ...(body !== undefined ? { body } : {}) });
   };
@@ -169,16 +172,17 @@ export async function notifyOutlookMessage({
   keyPair, credential, origins = OFFICE_ORIGINS, fetcher = fetch, now = () => Date.now()
 }) {
   if (!itemId || typeof itemId !== 'string') throw new Error('Outlook itemId is required');
-  if (!topic || typeof topic !== 'string' || !SAFE_ID.test(topic)) throw new Error('Valid SubEtha topic is required');
-  const payload = {
+  if (!topic || typeof topic !== 'string' || !SUBETHA_TOPIC.test(topic)) throw new Error('Valid SubEtha topic is required (@handle/name)');
+  // A whole envelope to POST / (subetha's JSON publish); the Outlook item rides as an extension field.
+  const envelope = {
     topic,
-    source: 'outlook',
-    item_id: itemId.slice(0, 256),
-    subject: String(subject).slice(0, 256),
-    ...(includeBody === true ? { body: String(bodyText).slice(0, 8192) } : {})
+    title: String(subject || 'Outlook message').slice(0, 256),
+    message: includeBody === true ? String(bodyText).slice(0, 8192) : `Outlook message: ${String(subject || itemId).slice(0, 256)}`,
+    tags: ['outlook'],
+    outlook: { item_id: itemId.slice(0, 256) }
   };
-  const res = await dpopFetch(`${origins.subetha}/v1/topics/${encodeURIComponent(topic)}/messages`, {
-    method: 'POST', body: JSON.stringify(payload), contentType: 'application/json', keyPair, credential, fetcher, now
+  const res = await dpopFetch(`${origins.subetha}/`, {
+    method: 'POST', body: JSON.stringify(envelope), contentType: 'application/json', keyPair, credential, fetcher, now
   });
   const data = await res.json().catch(() => ({}));
   if (!res.ok) throw new Error(data.error || `subetha answered HTTP ${res.status}`);
