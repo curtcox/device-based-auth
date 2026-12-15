@@ -295,7 +295,7 @@ and live in `src/utils/pricing.js`; derivations in [pricing.md](docs/business/pr
   Google Workspace, Gemini, Cloud, Android and Chrome ([plan](todo/google_integration.md) §3, GO1–GO15).
   **Built** behind `google_operator_client`, `google_dpop_refresh`, `google_digital_credentials`, `google_workspace_addon`, `google_pubsub_sources`, `google_directory`, `google_apps_script_workloads`: operator client and proxy (with DPoP-bound refresh tokens), WIF and delegated links (incl.
   `fcm`), sign-in, RISC and Directory sync, routes and watches, site actions, plugin, HTTP-runtime Workspace add-on/link previews/Studio steps and Chat app slash commands (`/workspace-addon/*`), Apps Script, trust policies, import, Vertex, DBSC helpers in `@devicebasedauth/verify`, `digital_credential` gate (ISO 18013-5 mdoc / OpenID4VP), Manifest V3 Chrome extension (`packages/chrome-extension/`).
-  **Left**: D35, live checks, subetha Chat `app` mode delivery, subetha keyless FCM consumer, sibling DBSC endpoints
+  **Left**: D35, live checks, sibling DBSC endpoints (sibling sign-ins are bearer tokens; owner question), Chat `app` inbound messages → topic. Keyless FCM and Chat `app` outbound done 2026-12-15
   - [/] subetha Chat `app` mode delivery, subetha keyless FCM consumer, sibling DBSC endpoints who:claude
     subetha `google` ingest done 2026-12-14 (subetha 7ff1dc1: Pub/Sub push to /v1/ingest/google/<id>, Google OIDC token for the source's service account).
     Keyless FCM done 2026-12-15: DBA 4933ed9 (link-scoped dba:links:token grants with a monthly cap), subetha 6d0514d (fcm push credential with dba_link). Left: Chat app mode delivery, sibling DBSC endpoints; live FCM check stays with D35
@@ -347,6 +347,7 @@ and live in `src/utils/pricing.js`; derivations in [pricing.md](docs/business/pr
   FK3 built 2026-12-13 (local): webhook entries wait up to 7 days (ver 2), authorize request.body_sha256 binds gate requests and reaches webhooks as http
   2026-12-13: FK1, FK2 (B19 + frame 1.5), FK3 and FK5 are on main and deployed (frame v1.4/v1.5 served in production); only FK4 is left, blocked on the owner's manifest decision
   Owner 2026-12-13 (FK4): notjustme.us joins and reports per-credential spend (credential_spend_version 1); then manifests may name it. Work starts on notjustme.us's side
+  2026-12-15: FK4 cannot start on notjustme.us yet: its DBA audience (notjustme.us ^F5) and its balance and pricing (^PL1) are owner tasks there, and joined spend reporting needs a site that charges
 - [ ] Remove the retired checkout route (src/api/retired-routes.js) once its 410 window ends 2027-12-09 ^checkout-retire
 - [x] Network constraints follow-ups ^net-followups done:2026-12-13
   ([plan](done/network_constraints.md) §13a "Left"): sign-in latency (needs a design) and a dashboard sign-in rule (sign-in lists and DNS done 2026-12-13); server routes (response hops); audience lists; room in the SDK bundle. (RTT, DoH and lists in Python and Go done 2026-12-13.)
