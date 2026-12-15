@@ -21,6 +21,7 @@
 <nav class="docs-toc" aria-label="On this page"><ol>
 <li><a href="#actions">Actions with no stored secret</a></li>
 <li><a href="#publish">Publish to Hashbin with provenance</a></li>
+<li><a href="#jobs-notify">Run a Cronly job, notify through Subetha</a></li>
 <li><a href="#leaks">Leaked keys</a></li>
 <li><a href="#codespaces">Codespaces and dev containers</a></li>
 <li><a href="#agents">Coding agents</a></li>
@@ -57,6 +58,22 @@ steps:
     with:
       path: dist/report.html
       content-type: text/html</code></pre>
+</section>
+
+<section id="jobs-notify">
+<h2>Run a Cronly job, notify through Subetha</h2>
+<p><code>curtcox/dba-actions/cronly-job</code> runs, saves, pauses or resumes a Cronly job, and <code>curtcox/dba-actions/subetha-notify</code> publishes to a Subetha topic, both with the same workload credential. The trust policy's grants decide what they may touch (<code>cronly:run</code> on <code>job:deploy-*</code>, <code>subetha:publish</code> on <code>@me/builds</code>), and each site charges the account the policy owner linked. A repeated step is safe: each sends an idempotency key made from the run, attempt and job.</p>
+<pre class="code"><code>  - uses: curtcox/dba-actions/cronly-job@&lt;commit sha&gt;
+    with:
+      job: deploy-site
+      input: '{"sha":"${{ github.sha }}"}'
+  - if: failure()
+    uses: curtcox/dba-actions/subetha-notify@&lt;commit sha&gt;
+    with:
+      topic: '@me/builds'
+      message: Build ${{ github.run_number }} failed
+      priority: high</code></pre>
+<p>The other way round, a Subetha <code>as_me</code> endpoint posts messages to GitHub as you through DBA's proxy: a comment, a new issue, a check run or a <code>repository_dispatch</code> that starts a workflow.</p>
 </section>
 
 <section id="leaks">

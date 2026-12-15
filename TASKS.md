@@ -262,8 +262,11 @@ and live in `src/utils/pricing.js`; derivations in [pricing.md](docs/business/pr
 - [/] GitHub integration ^B12
   GitHub ([plan](todo/github_integration.md) §3, GH1–GH9).
   **Built** behind `github_app`, `github_directory`, `github_secret_scanning`: App, token and proxy (incl. attestations read); sign-in link; Actions trust and `setup-dba`; event routes; import, provenance, Sigstore build-provenance verification (`/api/v1/github/attestations/verify`) and approval-page GitHub Pages owner display; site actions; org/team rules and reconcile; leaked keys; dev container and docs.
-  **Left**: D23 registration and partner enrolment, live checks, `cronly-job`/`subetha-notify` Actions, subetha issue/check-run deliveries, GHCR feature, templates
-  - [ ] `cronly-job`/`subetha-notify` Actions, subetha issue/check-run deliveries, GHCR feature, templates
+  **Left**: D23 registration and partner enrolment, live checks, GHCR feature, templates
+  - [x] `cronly-job`/`subetha-notify` Actions; subetha issue, check-run and `repository_dispatch` deliveries done:2026-12-14
+    dba-actions 9135780 (cronly-job, subetha-notify, stub-dba tests in CI); subetha 5ae1c9b (as_me github_issue, github_check_run, github_dispatch)
+  - [ ] Template repositories wiring Actions, event routes and hashbin publish (plan §13), each exercised by CI ^gh-templates
+  - [ ] Publish the dev container feature to GHCR (dba-actions `^ghcr-feature`) needs:ops who:curt #external
   - [ ] D23 registration and partner enrolment, then live checks needs:ops who:curt #external after:D23
 - [/] Anthropic and Claude integration ^B13
   Anthropic and Claude ([plan](todo/anthropic_integration.md) §3, AN1–AN12), mostly built as B17 pieces (flags `anthropic_wif`, `anthropic_linked_billing`, `anthropic_signin`, `operator_payers`): connector OAuth and records, site connectors, gateway (with MCP tasks), MCP Apps (`balance-card`, `quote-card`, `approval-status`, `cronly-timeline`, `hashbin-preview`), plugin/skills/desktop extension, agent keys, links, Linked billing, Claude sign-in link, broker (incl.
