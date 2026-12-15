@@ -295,12 +295,13 @@ and live in `src/utils/pricing.js`; derivations in [pricing.md](docs/business/pr
   Google Workspace, Gemini, Cloud, Android and Chrome ([plan](todo/google_integration.md) §3, GO1–GO15).
   **Built** behind `google_operator_client`, `google_dpop_refresh`, `google_digital_credentials`, `google_workspace_addon`, `google_pubsub_sources`, `google_directory`, `google_apps_script_workloads`: operator client and proxy (with DPoP-bound refresh tokens), WIF and delegated links (incl.
   `fcm`), sign-in, RISC and Directory sync, routes and watches, site actions, plugin, HTTP-runtime Workspace add-on/link previews/Studio steps and Chat app slash commands (`/workspace-addon/*`), Apps Script, trust policies, import, Vertex, DBSC helpers in `@devicebasedauth/verify`, `digital_credential` gate (ISO 18013-5 mdoc / OpenID4VP), Manifest V3 Chrome extension (`packages/chrome-extension/`).
-  **Left**: D35, live checks, sibling DBSC endpoints (sibling sign-ins are bearer tokens; owner question), Chat `app` inbound messages → topic. Keyless FCM and Chat `app` outbound done 2026-12-15
-  - [/] subetha Chat `app` mode delivery, subetha keyless FCM consumer, sibling DBSC endpoints who:claude
+  **Left**: D35, live checks. Done 2026-12-15: keyless FCM, Chat `app` mode (outbound and the owner's own inbound messages); sibling DBSC dropped by the owner (sibling sign-ins are bearer tokens)
+  - [x] subetha Chat `app` mode delivery, subetha keyless FCM consumer, sibling DBSC endpoints who:claude done:2026-12-15
     subetha `google` ingest done 2026-12-14 (subetha 7ff1dc1: Pub/Sub push to /v1/ingest/google/<id>, Google OIDC token for the source's service account).
     Keyless FCM done 2026-12-15: DBA 4933ed9 (link-scoped dba:links:token grants with a monthly cap), subetha 6d0514d (fcm push credential with dba_link). Left: Chat app mode delivery, sibling DBSC endpoints; live FCM check stays with D35
     Chat app mode outbound done 2026-12-15 (DBA 9ecfb7e, subetha 98052b0; live check in docs/ops/live-checks.md §3). Left: sibling DBSC endpoints; Chat inbound messages → topic
     DBSC premise check 2026-12-15: hashbin (hbs_ bearer), subetha (API token) and cronly sign-ins hand back bearer tokens, not cookies, so DBSC has nothing to bind until a sibling moves its sign-in session to cookies; asked the owner
+    Keyless FCM (DBA 4933ed9, subetha 6d0514d); Chat app mode outbound (DBA 9ecfb7e, subetha 98052b0) and the binding account's own inbound messages as google.event chat.message site events (this commit); sibling DBSC dropped by the owner 2026-12-15 (bearer-token sign-ins). Live checks stay with D35 (docs/ops/live-checks.md §3)
   - [ ] Live checks needs:ops who:curt after:D35
 - [/] Vendor integrations: shared pieces ^B17
   Vendor integrations, shared pieces (D36, D37; [plan](todo/vendor_integrations.md) §9, VX1–VX15); built and proved against fakes and the joined-stack CI.

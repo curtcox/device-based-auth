@@ -16,7 +16,7 @@ import { rpc } from '../utils/rpc.js';
 import { vendorFetch } from '../utils/vendor-fetch.js';
 import { flagEnabled } from '../providers/registry.js';
 import { issuerJwks } from './oidc-keys.js';
-import { bindChatSpace } from './google-chat-app.js';
+import { bindChatSpace, forwardChatMessage } from './google-chat-app.js';
 
 const GOOGLE_ISSUERS = new Set(['https://accounts.google.com', 'accounts.google.com']);
 const PREVIEW_HOSTS = new Set(['hashbin.org', 'cronly.org']);
@@ -237,6 +237,12 @@ async function chatLinkedCard(event, { origin, account, email, env }) {
         ]
       }]
     );
+  }
+
+  // A plain message to the app (no command) in a space this person's account bound: to subetha.
+  if (!resolvedCmd && !chat?.addedToSpacePayload) {
+    const reply = await forwardChatMessage(env, account, event);
+    if (reply) return { hostAppDataAction: { chatDataAction: { createMessageAction: { message: { text: reply } } } } };
   }
 
   return chatCardResponse(

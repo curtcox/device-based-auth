@@ -54,6 +54,34 @@ export async function bindChatSpace(env, account, event) {
   return space;
 }
 
+/** Trim text so its JSON form stays within `max` characters (a site event is at most 4096 bytes). */
+function boundedText(text, max = 1500) {
+  // eslint-disable-next-line no-control-regex -- control characters other than tab and newline go
+  let t = String(text).replace(/[\u0000-\u0008\u000b-\u001f\u007f]/g, '').trim();
+  while (t && JSON.stringify(t).length > max) t = t.slice(0, Math.floor(t.length * 0.9));
+  return t;
+}
+
+/**
+ * A plain message to the app in a space (not a slash command), from a linked person: forwarded
+ * only when that person's account bound the space (owner decision 2026-12-15: only the binding
+ * account's own messages go to subetha). Returns the reply text, or null when the app is off or
+ * the event is not a message in a space.
+ */
+export async function forwardChatMessage(env, account, event) {
+  if (!enabled(env)) return null;
+  const space = spaceOfEvent(event);
+  const msg = event?.chat?.messagePayload?.message;
+  if (!space || !msg) return null;
+  const text = boundedText(msg.argumentText ?? msg.text ?? '');
+  if (!text) return null;
+  const name = typeof msg.name === 'string' && /^spaces\/[A-Za-z0-9_-]{4,64}\/messages\/[A-Za-z0-9_.-]{1,128}$/.test(msg.name) ? msg.name : undefined;
+  const result = await rpc(env.ACCOUNTS, account, 'chat-app-inbound', { space, text, ...(name ? { message: name } : {}) });
+  if (result.queued) return 'Sent to your subetha.us events topic.';
+  if (result.reason === 'not_bound') return 'Only messages from the devicebasedauth.org account that ran /subetha subscribe in this space go to subetha.us.';
+  return `Not sent: turn on devicebasedauth.org events with google.event (Dashboard, Events) and keep a balance for the provider event fee.`;
+}
+
 // The app's Google token lives only in this isolate's memory.
 let cached = null;
 /** Forget the cached token (tests). */

@@ -60,8 +60,12 @@ export class AccountLinkEvents {
    * underlying operation when funds or queue space run out. No vendor-controlled text is stored.
    */
   async queueLinkEvent(tx, link, suffix, data, now) {
+    return this.queueDbaEvent(tx, `${link.provider}.${suffix}`, { link: link.id, provider: link.provider, ...data }, now);
+  }
+
+  /** Stage one of DBA's own site events of `type` (see queueLinkEvent), or null when it is not wanted or not paid. */
+  async queueDbaEvent(tx, type, data, now) {
     if (!flagEnabled(this.env, 'd37_prices')) return null;
-    const type = `${link.provider}.${suffix}`;
     if (!EVENT_SOURCES[DBA_EVENT_SOURCE].includes(type)) return null;
     const state = await tx.get('events');
     const record = state?.cid ? await tx.get(`cred:${state.cid}`) : null;
@@ -72,9 +76,22 @@ export class AccountLinkEvents {
     const paid = await charge(tx, { kind: 'provider_event', amount: fee, aggregate: true }, now);
     const jti = randomId('evt', 16);
     await tx.put(`${LINK_EVENT_OUTBOX}${jti}`, { jti, cid: record.cid, type, created_at: now, next_at: now + 1000, attempts: 0,
-      data: { link: link.id, provider: link.provider, observed_at: now, ...data, charged_microdollars: paid.charged } });
+      data: { observed_at: now, ...data, charged_microdollars: paid.charged } });
     await this.scheduleWake(tx, now + 1000);
     return { jti, cost_microdollars: paid.charged, balance_microdollars: paid.balance_microdollars };
+  }
+
+  /**
+   * The owner's own message to the devicebasedauth.org Chat app in a space this account bound
+   * (services/google-chat-app.js): queued as a `google.event` (event chat.message) for the topic and
+   * budget the owner chose for DBA's events, and charged provider_event like any other.
+   */
+  async op_chat_app_inbound({ space, message, text }, now) {
+    return this.tx(async tx => {
+      if (!(await tx.get(`pinst:google_chat:app:${space}`))) return { queued: false, reason: 'not_bound' };
+      const queued = await this.queueDbaEvent(tx, 'google.event', { source: 'chat_app', event: 'chat.message', space: `spaces/${space}`, ...(message ? { message } : {}), text }, now);
+      return queued ? { queued: true, ...queued } : { queued: false, reason: 'not_forwarded' };
+    });
   }
 
   /**

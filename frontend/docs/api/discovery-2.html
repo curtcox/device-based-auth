@@ -223,7 +223,7 @@
 </section>
 <section class="docs-op" id="post_workspace_addon_event" data-op="dba:op/post_workspace_addon_event">
 <h2><span class="docs-method docs-method-post">POST</span> <code>/workspace-addon/event</code></h2>
-<p>Google Workspace HTTP-runtime add-on callback (GO8/GO9 §12.1–§12.2, flag google_workspace_addon): verifies Google-signed system and user ID tokens against Google JWKS, maps google|accounts.google.com|&lt;sub&gt; to an existing linked DBA account (never creates an account), and returns Card v2 (Gmail, Calendar, Drive/Docs/Sheets/Slides, link previews, or link-account prompt) or Workspace Studio workflowAction output variables. Approvals stay on devicebasedauth.org. Free.</p>
+<p>Google Workspace HTTP-runtime add-on callback (GO8/GO9 §12.1–§12.2, flag google_workspace_addon): verifies Google-signed system and user ID tokens against Google JWKS, maps google|accounts.google.com|&lt;sub&gt; to an existing linked DBA account (never creates an account), and returns Card v2 (Gmail, Calendar, Drive/Docs/Sheets/Slides, link previews, or link-account prompt) or Workspace Studio workflowAction output variables. With google_chat_app, /subetha subscribe &lt;topic&gt; in a space binds it to the account, and that account&#39;s own plain messages to the app there are queued as google.event (chat.message) site events on its DBA events topic (provider_event, only when the owner chose google.event). Approvals stay on devicebasedauth.org. Free otherwise.</p>
 <dl class="docs-facts"><dt>Access</dt><dd>Public: no sign-in.</dd><dt>Price</dt><dd>Free</dd><dt>ID</dt><dd><code>post_workspace_addon_event</code></dd></dl>
 <h3>Errors</h3>
 <p>HTTP default, each with a JSON body <code>{ error, code }</code>.</p>

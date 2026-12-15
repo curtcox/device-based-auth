@@ -261,6 +261,10 @@ now.
   the app (a token with `chat.bot`, no key), one `provider_proxy` charge, and, after removing the
   app from the space, 409 `chat_app_not_in_space` with the binding gone. Confirm that Chat apps
   built as Workspace add-ons may post asynchronously with app authentication.
+  Inbound: with DBA events on for `google.event`, @mention the app with a message in the bound
+  space. Expect "Sent to your subetha.us events topic", one `provider_event` charge and a
+  `chat.message` event on the events topic; a message from another member gets the owner-only
+  reply and is not forwarded.
 - **Keyless FCM**: make a Google link of kind `fcm` (`roles/firebasecloudmessaging.admin`), add a
   subetha.us push credential with `dba_link` and approve it, then push to a test device. Expect
   FCM to accept the federated (impersonated service account) token, one `link_token` charge per
