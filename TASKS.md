@@ -296,7 +296,7 @@ and live in `src/utils/pricing.js`; derivations in [pricing.md](docs/business/pr
   **Built** behind `google_operator_client`, `google_dpop_refresh`, `google_digital_credentials`, `google_workspace_addon`, `google_pubsub_sources`, `google_directory`, `google_apps_script_workloads`: operator client and proxy (with DPoP-bound refresh tokens), WIF and delegated links (incl.
   `fcm`), sign-in, RISC and Directory sync, routes and watches, site actions, plugin, HTTP-runtime Workspace add-on/link previews/Studio steps and Chat app slash commands (`/workspace-addon/*`), Apps Script, trust policies, import, Vertex, DBSC helpers in `@devicebasedauth/verify`, `digital_credential` gate (ISO 18013-5 mdoc / OpenID4VP), Manifest V3 Chrome extension (`packages/chrome-extension/`).
   **Left**: D35, live checks, subetha Chat `app` mode delivery, subetha keyless FCM consumer, sibling DBSC endpoints
-  - [ ] subetha Chat `app` mode delivery, subetha keyless FCM consumer, sibling DBSC endpoints
+  - [/] subetha Chat `app` mode delivery, subetha keyless FCM consumer, sibling DBSC endpoints who:claude
     subetha `google` ingest done 2026-12-14 (subetha 7ff1dc1: Pub/Sub push to /v1/ingest/google/<id>, Google OIDC token for the source's service account).
   - [ ] Live checks needs:ops who:curt after:D35
 - [/] Vendor integrations: shared pieces ^B17
