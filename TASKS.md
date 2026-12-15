@@ -322,8 +322,9 @@ and live in `src/utils/pricing.js`; derivations in [pricing.md](docs/business/pr
 - [/] P2PMFA circle gates, minimum waits and delayed weakening ^B19 who:claude
   ([plan](todo/p2pmfa_circle.md), [service circles](spec/service-circles.md)).
   **Built, merged into local `main`, not deployed**: `min_wait_s` with veto until release in the gate engine and JS/Python/Go verifiers (shared vectors); `circle` gate kind with consented roster, paid invitations, distinct-account quorum/veto and disclosure controls; changes strengthen at once and weaken 24 h after consented announcements (bounded retries, cancellation, stale-approval invalidation); dashboard setup/consent/change review; recovery and locked-sign-in exits; capped aggregate policy read `GET /api/v1/circles/:gate/policy` (`dba:circles:read`, frame 1.3); persistent service-circle attachments with exact consent, uncached per-operation decisions and announced release (`hashbin:circle:*`, RegistryDO seed v17).
-  **Left**: deploy, HashBin account-wide enforcement in production, joined acceptance, provider links
-  - [ ] Deploy, then HashBin account-wide enforcement in production
+  **Left**: HashBin production activation (owner: hashbin `DBA_API_KEY`, then `CIRCLE_ACTIVATION`), live vendor checks of the secret links
+  - [ ] Deploy, then HashBin account-wide enforcement in production needs:secrets who:curt
+    B19 is deployed; hashbin 42d7465 lets production open account circle activation with CIRCLE_ACTIVATION = "on" (off by default; existing bindings always enforced). Left for the owner: the hashbin DBA_API_KEY secret (a funded verifier key of the hashbin.org audience owner), then set CIRCLE_ACTIVATION
   - [x] Joined acceptance and provider links done:2026-12-13
     Joined circle check (docs/samples/joined-circle.mjs) and C5 secret links (Twilio sms/call, ElevenLabs tts; POST /api/v1/links/:id/call, link_call 17 µ$ proposed; flags twilio_links/elevenlabs_links off outside local)
   2026-12-13: the B19 stack is on main and deployed (production serves frame v1.5); left: HashBin account-wide enforcement (hashbin repo), joined acceptance and provider links
