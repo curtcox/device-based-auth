@@ -262,10 +262,11 @@ and live in `src/utils/pricing.js`; derivations in [pricing.md](docs/business/pr
 - [/] GitHub integration ^B12
   GitHub ([plan](todo/github_integration.md) §3, GH1–GH9).
   **Built** behind `github_app`, `github_directory`, `github_secret_scanning`: App, token and proxy (incl. attestations read); sign-in link; Actions trust and `setup-dba`; event routes; import, provenance, Sigstore build-provenance verification (`/api/v1/github/attestations/verify`) and approval-page GitHub Pages owner display; site actions; org/team rules and reconcile; leaked keys; dev container and docs.
-  **Left**: D23 registration and partner enrolment, live checks, GHCR feature, templates
+  **Left**: D23 registration and partner enrolment, live checks, GHCR feature
   - [x] `cronly-job`/`subetha-notify` Actions; subetha issue, check-run and `repository_dispatch` deliveries done:2026-12-14
     dba-actions 9135780 (cronly-job, subetha-notify, stub-dba tests in CI); subetha 5ae1c9b (as_me github_issue, github_check_run, github_dispatch)
-  - [ ] Template repositories wiring Actions, event routes and hashbin publish (plan §13), each exercised by CI ^gh-templates
+  - [x] Template repositories wiring Actions, event routes and hashbin publish (plan §13), each exercised by CI ^gh-templates done:2026-12-14
+    curtcox/dba-template-static-composite and curtcox/dba-template-release-pipeline (owner approved creating them 2026-12-14): setup.sh trust policy + GitHub route (bodies checked against DBA's validators), publish/release workflows with setup-dba, hashbin-publish (provenance), cronly-job, subetha-notify; CI green on GitHub (check + wiring against a stub dba)
   - [ ] Publish the dev container feature to GHCR (dba-actions `^ghcr-feature`) needs:ops who:curt #external
   - [ ] D23 registration and partner enrolment, then live checks needs:ops who:curt #external after:D23
 - [/] Anthropic and Claude integration ^B13
@@ -288,6 +289,7 @@ and live in `src/utils/pricing.js`; derivations in [pricing.md](docs/business/pr
   **Left**: D32, live checks, Teams app and bot (MS6), listings (MS7)
   - [ ] Teams app and bot (MS6)
     Bot spike (2026-12-14): a single-tenant bot reaches other tenants only once the app is published in the Teams Store (Microsoft Q&A answers; a sideloaded zip gets no messages from other tenants), so the bot waits on D32. The tabs need the dashboard framed in Teams (a frame-ancestors decision); hashbin living workbooks are done (hashbin 7c8459e, Excel worksheets as CSV for living documents).
+    Owner 2026-12-14: build the Teams app and its tabs together with the Store listing (D32); keep pages unframeable until then
   - [ ] Listings (MS7) and live checks needs:ops who:curt #external after:D32
 - [/] Google Workspace, Gemini, Cloud, Android and Chrome integration ^B16
   Google Workspace, Gemini, Cloud, Android and Chrome ([plan](todo/google_integration.md) §3, GO1–GO15).

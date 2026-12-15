@@ -451,6 +451,8 @@ enrolling. Push protection then blocks commits of these keys for everyone. Costs
   `ghcr.io/curtcox/dba-actions/dba` (`ghcr.io/devicebasedauth/…` needs a GitHub organisation); the
   coding-agent configuration in `frontend/docs/github.html` uses an agent key in the `copilot`
   environment (agent keys carry actions and a monthly cap, not per-repository resources).
+  The templates are `curtcox/dba-template-static-composite` and `curtcox/dba-template-release-pipeline`
+  (2026-12-14, public template repositories; CI runs the real Actions against a stub `dba`).
 
 ## 14. Testing and local development
 

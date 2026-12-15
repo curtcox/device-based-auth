@@ -74,6 +74,7 @@ steps:
       message: Build ${{ github.run_number }} failed
       priority: high</code></pre>
 <p>The other way round, a Subetha <code>as_me</code> endpoint posts messages to GitHub as you through DBA's proxy: a comment, a new issue, a check run or a <code>repository_dispatch</code> that starts a workflow.</p>
+<p><strong>Template repositories</strong> wire these together: <a href="https://github.com/curtcox/dba-template-static-composite"><code>dba-template-static-composite</code></a> publishes a page to Hashbin on every push to <code>main</code>, and <a href="https://github.com/curtcox/dba-template-release-pipeline"><code>dba-template-release-pipeline</code></a> publishes each release's artifact with provenance; both then start a Cronly job and notify a Subetha topic. Their <code>scripts/setup.sh</code> creates the trust policy (and, with <code>--route</code>, a GitHub event route to the topic) from your enrolled device, and their CI runs the same steps against a stub <code>dba</code>, so it needs no account.</p>
 </section>
 
 <section id="leaks">
