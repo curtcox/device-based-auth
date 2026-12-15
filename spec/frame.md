@@ -195,6 +195,14 @@ new enrollment, with a new key in a separate SDK slot, that replaces the old one
 and the old credential is revoked. Declining keeps the old credential; an approval that arrives
 after the person cancelled in the panel is revoked at once.
 
+From release 1.6, before `connect` reuses a stored credential the frame asks DBA whether it was
+revoked (`POST /api/v1/dpop-nonce`, free, signed by the device). If DBA answers `401 revoked`, the
+frame deletes the key and starts consent (§8) in the same `connect`; declining leaves `revoked`.
+Only DBA's answer counts, never a site's `401`. If DBA cannot be reached or does not answer within
+five seconds, the credential is reused as before. When another tab has replaced the stored
+credential, the frame uses the new one. Earlier releases keep offering a revoked credential until
+it expires or the person uses `forget`.
+
 ## 7. Keys and storage
 
 - The frame runs the browser SDK as `new DBA({ name: embedderOrigin })`, so each embedder origin
@@ -267,6 +275,7 @@ of the session (`disconnect` and removing the iframe in browsers; the port's `cl
 tests); streaming backpressure; `requested_by` on the approval page; the shared-origin warning;
 `forget` revoking the credential. Release 1.4 adds `pending`, `gate_status`, `resume` (matching, mismatched body, another origin,
 not yet allowed, already used), `cancel_gate`, a reload in between and the per-origin bound.
+Release 1.6 adds reconnecting after a revocation, declining then, and an unreachable DBA.
 They live in `packages/browser-sdk/frame/*.test.js`,
 `src/frame-headers.test.js`, `scripts/build-frame.test.js` and `frontend/tests/frame.spec.js`; the
 browser tests run the embedding code published on the "Static web apps" docs page.
@@ -284,6 +293,7 @@ even when the subsequent policy lookup fails; enrollment fees are separate. Old 
 immutable. This exposes aggregate policy only; neither a private roster nor action authority.
 
 Release 1.4 adds durable gate requests (below) without the 1.3 exception; release 1.5 has both.
+Release 1.6 adds the revocation check in §6.2 to 1.5; its messages are unchanged.
 
 A change that an existing embedder could notice is a new major (`/frame/v2/`), served alongside
 v1. v1 releases are immutable. `ready.release` names the exact release.

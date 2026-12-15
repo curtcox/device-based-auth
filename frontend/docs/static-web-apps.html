@@ -109,7 +109,7 @@ send({ type: &#x27;abort&#x27;, id: &#x27;run-1&#x27; });                    // 
 
 <section id="forget">
 <h2>Disconnect and forget</h2>
-<p><code>disconnect</code> aborts your open requests (each reports <code>aborted</code>) and drops the credential from memory; it stays stored, so the next <code>connect</code> with the same grants needs no approval. <code>forget</code> shows the panel with a button that opens a devicebasedauth.org window; when the person confirms there, the frame revokes the credential everywhere (<code>POST /api/v1/self/revoke</code>), deletes the key and reports <code>status</code> <code>revoked</code>. The person can also revoke your app's device from their dashboard at any time.</p>
+<p><code>disconnect</code> aborts your open requests (each reports <code>aborted</code>) and drops the credential from memory; it stays stored, so the next <code>connect</code> with the same grants needs no approval. <code>forget</code> shows the panel with a button that opens a devicebasedauth.org window; when the person confirms there, the frame revokes the credential everywhere (<code>POST /api/v1/self/revoke</code>), deletes the key and reports <code>status</code> <code>revoked</code>. The person can also revoke your app's device from their dashboard at any time. From <a href="/frame/v1.6/">release 1.6</a>, the next <code>connect</code> then asks them to approve a new device; earlier releases keep offering the revoked credential until it expires.</p>
 </section>
 
 <section id="errors">
@@ -124,7 +124,7 @@ send({ type: &#x27;abort&#x27;, id: &#x27;run-1&#x27; });                    // 
 <tr><td><code>consent_declined</code>, <code>enrollment_expired</code></td><td>The person declined, or did not decide within 15 minutes.</td></tr>
 <tr><td><code>gate_denied</code>, <code>gate_timeout</code></td><td>A gate refused the request, or did not decide in time.</td></tr>
 <tr><td><code>gate_not_found</code>, <code>gate_mismatch</code></td><td>Release 1.4: no such open gate request for this origin, or a <code>resume</code> that is not the request the gate was asked about.</td></tr>
-<tr><td><code>revoked</code></td><td>The device was forgotten; <code>connect</code> again to enroll a new one.</td></tr>
+<tr><td><code>revoked</code></td><td>The device was forgotten or revoked; <code>connect</code> again to enroll a new one.</td></tr>
 <tr><td><code>storage_unavailable</code>, <code>network_error</code></td><td>The frame could not keep or use the key, or the request failed before a response.</td></tr>
 <tr><td><code>response_too_large</code>, <code>aborted</code></td><td>A buffered response over 4 MiB, or a request you aborted (or disconnected).</td></tr>
 </tbody></table>

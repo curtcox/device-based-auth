@@ -198,6 +198,60 @@ describe('frame session (spec/frame.md)', () => {
     expect(f.last('connected').grants[0].actions).toContain('cronly:change');
   });
 
+  it('asks for a new approval when the person revoked the stored credential in DBA', async () => {
+    const f = frame();
+    const { cid: first } = await connectAndApprove(f);
+    expect((await call(env, 'DELETE', `/api/v1/credentials/${first}`, { auth: 'alice' })).status).toBe(200);
+    // The same open frame, then a reload: both ask again instead of offering the revoked credential.
+    const { cid: second } = await connectAndApprove(f);
+    expect(second).not.toBe(first);
+    expect((await call(env, 'DELETE', `/api/v1/credentials/${second}`, { auth: 'alice' })).status).toBe(200);
+    const again = frame({ origin: f.origin });
+    await again.session.start();
+    const { cid: third } = await connectAndApprove(again);
+    await again.send({ type: 'request', id: 'after', method: 'GET', url: 'https://cronly.org/x' });
+    expect(again.last('head')).toMatchObject({ id: 'after', status: 200 });
+    expect((await call(env, 'GET', `/api/v1/credentials/${third}`, { auth: 'alice' })).body.state).toBe('active');
+    expect(secrets(again).jws).toBe(false);
+  });
+
+  it('deletes a revoked credential even when the new approval is declined', async () => {
+    const f = frame();
+    const { cid } = await connectAndApprove(f);
+    await call(env, 'DELETE', `/api/v1/credentials/${cid}`, { auth: 'alice' });
+    const shown = f.shows.length;
+    const done = f.send({ type: 'connect', grants: GRANTS });
+    (await waitFor(() => f.shows.slice(shown).find(s => s.reason === 'consent'))).view.cancel();
+    await done;
+    expect(f.last('error')).toMatchObject({ code: 'consent_declined' });
+    expect(f.last('status')).toMatchObject({ state: 'revoked', grants: [] });
+    const reload = frame({ origin: f.origin });
+    await reload.session.start();
+    await reload.send({ type: 'status' });
+    expect(reload.last('status').state).toBe('none');
+  });
+
+  it('keeps the stored credential when DBA cannot be asked or another tab replaced it', async () => {
+    const f = frame(); const old = frame({ origin: f.origin });
+    await connectAndApprove(f);
+    await old.session.start();
+    // f replaces the credential, which revokes the one `old` still holds in memory.
+    const { cid: wider } = await connectAndApprove(f, [{ ...GRANTS[0], actions: ['cronly:read', 'cronly:run', 'cronly:change'] }]);
+    const shown = old.shows.length;
+    await old.send({ type: 'connect', grants: GRANTS });
+    expect(old.shows.length).toBe(shown);
+    expect(old.session.dba.payload.cid).toBe(wider);
+    const api = vi.spyOn(old.session.dba, 'api').mockRejectedValue(new TypeError('offline'));
+    await old.send({ type: 'connect', grants: GRANTS });
+    expect(api).toHaveBeenCalled();
+    expect(old.shows.length).toBe(shown);
+    expect(old.of('connected')).toHaveLength(2);
+    // Any other refusal says nothing about revocation.
+    api.mockRejectedValue(Object.assign(new Error('busy'), { status: 429, code: 'rate_limited' }));
+    await old.send({ type: 'connect', grants: GRANTS });
+    expect(old.of('connected')).toHaveLength(3);
+  });
+
   it('reports a declined consent and keeps the session unconnected', async () => {
     const f = frame();
     const done = f.send({ type: 'connect', grants: GRANTS });

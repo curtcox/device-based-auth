@@ -12,6 +12,8 @@ test.describe.configure({ mode: 'serial' });
 test.use({ launchOptions: { args: ['--host-resolver-rules=MAP app.test 127.0.0.1'], ...(process.env.PW_CHROMIUM_PATH ? { executablePath: process.env.PW_CHROMIUM_PATH } : {}) } });
 
 const FRAME = 'http://localhost:8787/frame/v1/';
+// The newest release, for behaviour that 1.0 does not have.
+const LATEST = 'http://localhost:8787/frame/v1.6/';
 let embedder; let audience; let embedderPort; let audiencePort; let namespace;
 const seen = []; const streams = [];
 
@@ -48,7 +50,8 @@ test.beforeAll(async ({ request }) => {
   expect(sample).toContain("'http://localhost:8787'");
   embedder = createServer((req, res) => {
     res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8' });
-    res.end(embedderPage({ sandboxed: req.url.startsWith('/sandboxed') }));
+    const html = embedderPage({ sandboxed: req.url.startsWith('/sandboxed') });
+    res.end(req.url.startsWith('/latest') ? html.replaceAll(FRAME, LATEST) : html);
   });
   audience = createServer((req, res) => {
     const cors = { 'Access-Control-Allow-Origin': 'http://localhost:8787', 'Access-Control-Allow-Headers': 'Authorization, DPoP, DBA-Confirmation, Content-Type, Idempotency-Key, X-Dry-Run, CF-Connecting-IP', 'Access-Control-Allow-Methods': 'GET, POST, PUT, PATCH, DELETE', 'Access-Control-Expose-Headers': 'x-cost-micros, DPoP-Nonce' };
@@ -79,8 +82,8 @@ const until = (page, type, id) => page.waitForFunction(([t, i]) => window.log?.s
 const last = (page, type, id) => page.evaluate(([t, i]) => window.log.filter(m => m.type === t && (i === undefined || m.id === i)).at(-1), [type, id]);
 
 /** Open the embedder, connect, approve in the popup; returns the popup's approval page. */
-async function connect(page, owner) {
-  await page.goto(`http://127.0.0.1:${embedderPort}/`);
+async function connect(page, owner, path = '/') {
+  await page.goto(`http://127.0.0.1:${embedderPort}${path}`);
   await until(page, 'ready');
   await page.evaluate(g => window.send({ type: 'connect', grants: g, label: 'Frame test' }), grants());
   await until(page, 'show');
@@ -265,4 +268,31 @@ test('forget asks in a top-level popup, then revokes the credential and deletes 
   await page.evaluate(() => window.send({ type: 'status' }));
   await until(page, 'status');
   expect((await last(page, 'status')).state).toBe('none');
+});
+
+test('asks for a new approval after the device was revoked in DBA', async ({ page, context, request }) => {
+  const owner = uniqueName('revoker');
+  await fund(request, owner);
+  await signIn(await context.newPage(), owner);
+  const { popup } = await connect(page, owner, '/latest');
+  await popup.getByRole('button', { name: /^Approve for/ }).click();
+  await until(page, 'connected');
+  const listed = async () => (await (await request.get('/api/v1/credentials', { headers: asLocal(owner) })).json()).items;
+  const [{ cid }] = await listed();
+  // While it is good, a reload connects without asking.
+  await page.reload();
+  await until(page, 'ready');
+  expect((await last(page, 'ready')).release).toBe('1.6');
+  await page.evaluate(g => window.send({ type: 'connect', grants: g }), grants());
+  await until(page, 'connected');
+  expect(await last(page, 'show')).toBeUndefined();
+  expect((await request.delete(`/api/v1/credentials/${cid}`, { headers: asLocal(owner) })).ok()).toBeTruthy();
+  // The first approval window is still open and is used again, so it must show the new request.
+  await page.goto(`http://127.0.0.1:${embedderPort}/latest`);
+  await until(page, 'ready');
+  await page.evaluate(g => window.send({ type: 'connect', grants: g }), grants());
+  await page.frameLocator('#dba').getByRole('button', { name: 'Review on devicebasedauth.org…' }).click();
+  await popup.getByRole('button', { name: /^Approve for/ }).click();
+  await until(page, 'connected');
+  expect((await listed()).map(c => c.state).sort()).toEqual(['active', 'revoked']);
 });

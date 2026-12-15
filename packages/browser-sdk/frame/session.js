@@ -9,6 +9,7 @@ import { appManifest } from '../app-manifest.js';
 import { GATE_REQUEST, STATUS_INTERVAL_S, bodyDigest, newRecord, recordLive, sameRequest, withIdempotencyKey, missingText, viewExpiresAt } from './durable.js';
 
 const FORGET_PATH = 'forget.html';
+const REVOKED_CHECK_MS = 5000;
 
 /**
  * Send a body to the embedder as chunks of at most `size` bytes, reading the next piece from the
@@ -134,7 +135,14 @@ export class FrameSession {
     if (manifest) Object.assign(wanted, { manifest: manifest.manifest, app: manifest.app });
     if (this.busy) return this.error('limit_exceeded');
     if (this.state === 'none' || this.state === 'revoked') { if (await this.dba.ready().catch(() => false)) this.state = 'active'; }
-    if ((this.state === 'active' || this.state === 'gate_pending') && covers(this.dba.payload, wanted)) return this.connected();
+    if (this.state === 'active' || this.state === 'gate_pending') {
+      let reuse;
+      this.busy = this.reusable(wanted);
+      try { reuse = await this.busy; } finally { this.busy = null; }
+      if (this.closed) return;
+      if (this.state === 'none') return this.error('not_connected'); // disconnected meanwhile
+      if (reuse) return this.connected();
+    }
     const before = this.state;
     this.state = 'pending';
     this.post(this.statusMessage());
@@ -146,6 +154,39 @@ export class FrameSession {
       })
       .finally(() => { this.busy = null; });
     return this.busy;
+  }
+
+  /**
+   * Whether the stored credential covers `wanted` and DBA has not revoked it (§6.2). One that DBA
+   * says is revoked is deleted, so the person is asked again instead of being handed a credential
+   * every site refuses. Another tab may have replaced it, which also revokes the old one: look in
+   * storage before deleting.
+   */
+  async reusable(wanted) {
+    for (let look = 0; look < 2; look++) {
+      const { cid, jti } = this.dba.payload ?? {};
+      if (!cid || !covers(this.dba.payload, wanted)) return false;
+      if (!(await this.revokedAtDba())) return true;
+      if (this.closed || this.state === 'none') return false;
+      const stored = await this.dba.ready().catch(() => false);
+      if (stored && (this.dba.payload.cid !== cid || this.dba.payload.jti !== jti)) continue;
+      await this.dba.forget().catch(() => {});
+      this.state = 'revoked';
+      return false;
+    }
+    return false;
+  }
+
+  /**
+   * DBA's own answer, not a site's: a site may refuse for other reasons, or wrongly. Free. Only a
+   * plain "revoked" counts; offline, slow or any other answer leaves the credential in use.
+   */
+  async revokedAtDba() {
+    let timer;
+    const late = new Promise(resolve => { timer = setTimeout(resolve, REVOKED_CHECK_MS, false); });
+    const asked = this.dba.api('/api/v1/dpop-nonce', { method: 'POST', auth: true, confirm: false })
+      .then(() => false, error => error?.status === 401 && error.code === 'revoked');
+    try { return await Promise.race([asked, late]); } finally { clearTimeout(timer); }
   }
 
   connected() {
