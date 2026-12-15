@@ -142,7 +142,12 @@
             "description": "e.g. 4,5"
           },
           "tags": {
-            "type": "string"
+            "type": "string",
+            "description": "Comma-separated; every one must be on the message"
+          },
+          "tags_any": {
+            "type": "string",
+            "description": "Comma-separated; at least one must be on the message"
           }
         }
       },
@@ -188,7 +193,12 @@
             "description": "e.g. 4,5"
           },
           "tags": {
-            "type": "string"
+            "type": "string",
+            "description": "Comma-separated; every one must be on the message"
+          },
+          "tags_any": {
+            "type": "string",
+            "description": "Comma-separated; at least one must be on the message"
           },
           "timeout_s": {
             "type": "integer",
@@ -385,6 +395,48 @@
           "scopes": [
             "subetha:publish"
           ]
+        }
+      ],
+      "third_party_content": []
+    },
+    {
+      "name": "docs_search",
+      "title": "Search the docs",
+      "description": "Search subetha.us's docs: concepts, API operations, error codes, prices, MCP tools, guides and examples. Free. Returns ids, titles, summaries and links.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "query": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 200,
+            "description": "What to look for, in words or an id such as an error code"
+          },
+          "kind": {
+            "type": "string",
+            "description": "Only entries of this kind: operation, concept, error, price, tool, guide or example"
+          },
+          "limit": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 25,
+            "default": 10
+          }
+        },
+        "required": [
+          "query"
+        ],
+        "additionalProperties": false
+      },
+      "annotations": {
+        "readOnlyHint": true,
+        "destructiveHint": false,
+        "idempotentHint": true,
+        "openWorldHint": false
+      },
+      "securitySchemes": [
+        {
+          "type": "oauth2"
         }
       ],
       "third_party_content": []
@@ -1212,6 +1264,7 @@
                 "dm",
                 "channel",
                 "thread",
+                "reaction",
                 "reminder",
                 "response"
               ]

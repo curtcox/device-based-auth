@@ -226,6 +226,208 @@ export const GATEWAY_SITE_TOOLS = Object.freeze([
   "third_party_content": []
  },
  {
+  "name": "hashbin_docs_search",
+  "site": "hashbin.org",
+  "tool": "docs_search",
+  "title": "Search the docs",
+  "description": "Search hashbin.org's docs: concepts, API operations, error codes, prices, MCP tools, guides and examples. Free. Returns ids, titles, summaries and links.",
+  "inputSchema": {
+   "type": "object",
+   "properties": {
+    "query": {
+     "type": "string",
+     "minLength": 1,
+     "maxLength": 200,
+     "description": "What to look for, in words or an id such as an error code"
+    },
+    "kind": {
+     "type": "string",
+     "description": "Only entries of this kind: operation, concept, error, price, tool, guide or example"
+    },
+    "limit": {
+     "type": "integer",
+     "minimum": 1,
+     "maximum": 25,
+     "default": 10
+    }
+   },
+   "required": [
+    "query"
+   ],
+   "additionalProperties": false
+  },
+  "annotations": {
+   "readOnlyHint": true,
+   "destructiveHint": false,
+   "idempotentHint": true,
+   "openWorldHint": false
+  },
+  "scopes": [],
+  "third_party_content": []
+ },
+ {
+  "name": "cronly_list_one_shots",
+  "site": "cronly.org",
+  "tool": "list_one_shots",
+  "title": "List one-shots",
+  "description": "Read retained one-shot metadata for a job; inputs are not returned.",
+  "inputSchema": {
+   "type": "object",
+   "properties": {
+    "name": {
+     "type": "string"
+    }
+   },
+   "required": [
+    "name"
+   ],
+   "additionalProperties": false
+  },
+  "annotations": {
+   "readOnlyHint": true,
+   "destructiveHint": false,
+   "idempotentHint": true,
+   "openWorldHint": false
+  },
+  "scopes": [
+   "cronly:read"
+  ],
+  "third_party_content": []
+ },
+ {
+  "name": "cronly_quote_one_shot",
+  "site": "cronly.org",
+  "tool": "quote_one_shot",
+  "title": "Quote one-shot",
+  "description": "Validate a future UTC timestamp and input, and quote scheduling plus separate execution without applying.",
+  "inputSchema": {
+   "type": "object",
+   "properties": {
+    "name": {
+     "type": "string"
+    },
+    "at": {
+     "type": "string"
+    },
+    "input": {
+     "type": "object",
+     "additionalProperties": {
+      "type": "string"
+     }
+    }
+   },
+   "required": [
+    "name",
+    "at"
+   ],
+   "additionalProperties": false
+  },
+  "annotations": {
+   "readOnlyHint": true,
+   "destructiveHint": false,
+   "idempotentHint": true,
+   "openWorldHint": false
+  },
+  "scopes": [
+   "cronly:run"
+  ],
+  "third_party_content": []
+ },
+ {
+  "name": "cronly_schedule_one_shot",
+  "site": "cronly.org",
+  "tool": "schedule_one_shot",
+  "title": "Schedule one-shot",
+  "description": "Schedule once using explicit scheduling/execution quotes and an idempotency key. Execution is separately prepaid when due; cancellation can be too late.",
+  "inputSchema": {
+   "type": "object",
+   "properties": {
+    "name": {
+     "type": "string"
+    },
+    "at": {
+     "type": "string"
+    },
+    "input": {
+     "type": "object",
+     "additionalProperties": {
+      "type": "string"
+     }
+    },
+    "quote_microdollars": {
+     "type": "integer"
+    },
+    "execution_limit_microdollars": {
+     "type": "integer"
+    },
+    "definition_hash": {
+     "type": "string"
+    },
+    "idempotency_key": {
+     "type": "string",
+     "minLength": 1,
+     "maxLength": 128
+    }
+   },
+   "required": [
+    "name",
+    "at",
+    "quote_microdollars",
+    "execution_limit_microdollars",
+    "definition_hash",
+    "idempotency_key"
+   ],
+   "additionalProperties": false
+  },
+  "annotations": {
+   "readOnlyHint": false,
+   "destructiveHint": false,
+   "idempotentHint": true,
+   "openWorldHint": true
+  },
+  "scopes": [
+   "cronly:run"
+  ],
+  "third_party_content": []
+ },
+ {
+  "name": "cronly_cancel_one_shot",
+  "site": "cronly.org",
+  "tool": "cancel_one_shot",
+  "title": "Cancel one-shot",
+  "description": "Cancel a one-shot after checking its quoted cancellation price. Returns a refusal once dispatch has started.",
+  "inputSchema": {
+   "type": "object",
+   "properties": {
+    "name": {
+     "type": "string"
+    },
+    "id": {
+     "type": "string"
+    },
+    "quote_microdollars": {
+     "type": "integer"
+    }
+   },
+   "required": [
+    "name",
+    "id",
+    "quote_microdollars"
+   ],
+   "additionalProperties": false
+  },
+  "annotations": {
+   "readOnlyHint": false,
+   "destructiveHint": true,
+   "idempotentHint": true,
+   "openWorldHint": false
+  },
+  "scopes": [
+   "cronly:run"
+  ],
+  "third_party_content": []
+ },
+ {
   "name": "cronly_list_jobs",
   "site": "cronly.org",
   "tool": "list_jobs",
@@ -378,7 +580,7 @@ export const GATEWAY_SITE_TOOLS = Object.freeze([
   "site": "cronly.org",
   "tool": "prose_to_cron",
   "title": "Prose to cron",
-  "description": "Translate prose; reserve and bill the maximum model price.",
+  "description": "Translate prose to cron for the flat prose fee; needs prose access set up on devicebasedauth.org (POST /api/prose/access).",
   "inputSchema": {
    "type": "object",
    "properties": {
@@ -500,6 +702,46 @@ export const GATEWAY_SITE_TOOLS = Object.freeze([
    "output.text"
   ],
   "dry_run": true
+ },
+ {
+  "name": "cronly_docs_search",
+  "site": "cronly.org",
+  "tool": "docs_search",
+  "title": "Search the docs",
+  "description": "Search cronly.org's docs: concepts, API operations, error codes, prices, MCP tools, guides and examples. Free. Returns ids, titles, summaries and links.",
+  "inputSchema": {
+   "type": "object",
+   "properties": {
+    "query": {
+     "type": "string",
+     "minLength": 1,
+     "maxLength": 200,
+     "description": "What to look for, in words or an id such as an error code"
+    },
+    "kind": {
+     "type": "string",
+     "description": "Only entries of this kind: operation, concept, error, price, tool, guide or example"
+    },
+    "limit": {
+     "type": "integer",
+     "minimum": 1,
+     "maximum": 25,
+     "default": 10
+    }
+   },
+   "required": [
+    "query"
+   ],
+   "additionalProperties": false
+  },
+  "annotations": {
+   "readOnlyHint": true,
+   "destructiveHint": false,
+   "idempotentHint": true,
+   "openWorldHint": false
+  },
+  "scopes": [],
+  "third_party_content": []
  },
  {
   "name": "cronly_balance",
@@ -662,7 +904,12 @@ export const GATEWAY_SITE_TOOLS = Object.freeze([
      "description": "e.g. 4,5"
     },
     "tags": {
-     "type": "string"
+     "type": "string",
+     "description": "Comma-separated; every one must be on the message"
+    },
+    "tags_any": {
+     "type": "string",
+     "description": "Comma-separated; at least one must be on the message"
     }
    }
   },
@@ -705,7 +952,12 @@ export const GATEWAY_SITE_TOOLS = Object.freeze([
      "description": "e.g. 4,5"
     },
     "tags": {
-     "type": "string"
+     "type": "string",
+     "description": "Comma-separated; every one must be on the message"
+    },
+    "tags_any": {
+     "type": "string",
+     "description": "Comma-separated; at least one must be on the message"
     },
     "timeout_s": {
      "type": "integer",
@@ -887,6 +1139,46 @@ export const GATEWAY_SITE_TOOLS = Object.freeze([
   "scopes": [
    "subetha:publish"
   ],
+  "third_party_content": []
+ },
+ {
+  "name": "subetha_docs_search",
+  "site": "subetha.us",
+  "tool": "docs_search",
+  "title": "Search the docs",
+  "description": "Search subetha.us's docs: concepts, API operations, error codes, prices, MCP tools, guides and examples. Free. Returns ids, titles, summaries and links.",
+  "inputSchema": {
+   "type": "object",
+   "properties": {
+    "query": {
+     "type": "string",
+     "minLength": 1,
+     "maxLength": 200,
+     "description": "What to look for, in words or an id such as an error code"
+    },
+    "kind": {
+     "type": "string",
+     "description": "Only entries of this kind: operation, concept, error, price, tool, guide or example"
+    },
+    "limit": {
+     "type": "integer",
+     "minimum": 1,
+     "maximum": 25,
+     "default": 10
+    }
+   },
+   "required": [
+    "query"
+   ],
+   "additionalProperties": false
+  },
+  "annotations": {
+   "readOnlyHint": true,
+   "destructiveHint": false,
+   "idempotentHint": true,
+   "openWorldHint": false
+  },
+  "scopes": [],
   "third_party_content": []
  },
  {
@@ -1663,6 +1955,7 @@ export const GATEWAY_SITE_TOOLS = Object.freeze([
        "dm",
        "channel",
        "thread",
+       "reaction",
        "reminder",
        "response"
       ]
