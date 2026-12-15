@@ -271,8 +271,9 @@ and live in `src/utils/pricing.js`; derivations in [pricing.md](docs/business/pr
 - [/] Anthropic and Claude integration ^B13
   Anthropic and Claude ([plan](todo/anthropic_integration.md) §3, AN1–AN12), mostly built as B17 pieces (flags `anthropic_wif`, `anthropic_linked_billing`, `anthropic_signin`, `operator_payers`): connector OAuth and records, site connectors, gateway (with MCP tasks), MCP Apps (`balance-card`, `quote-card`, `approval-status`, `cronly-timeline`, `hashbin-preview`), plugin/skills/desktop extension, agent keys, links, Linked billing, Claude sign-in link, broker (incl.
   Message Batches `/api/v1/claude/batches`, Files API `/api/v1/claude/files*`) and site AI features, Managed Agents sessions and webhooks, `require.claude_org`, provenance.
-  **Left**: live checks with Claude, D26 (OAuth app/Linked billing terms, listings), cronly prose features off the operator key onto the broker
-  - [ ] Move cronly prose features off the operator key onto the broker
+  **Left**: live checks with Claude, D26 (OAuth app/Linked billing terms, listings)
+  - [x] Move cronly prose features off the operator key onto the broker done:2026-12-14
+    cronly 1beaac8: prose uses each account's approved dba:models:invoke credential on /api/v1/claude/messages; operator ANTHROPIC_API_KEY removed; flat 500 µ$ fee
   - [ ] Live checks with Claude needs:ops who:curt after:D26
 - [/] OpenAI, ChatGPT and Codex integration ^B14
   OpenAI, ChatGPT and Codex ([plan](todo/openai_integration.md) §3, OA1–OA12), mostly built as B17 pieces (flags `openai_wif`, `openai_signin`, `chatgpt_mtls`, `operator_payers`): ChatGPT/Codex clients, `_meta["mcp/www_authenticate"]` and invoking/invoked strings, plugin, gateway MCP Events, links, Sign in with ChatGPT link, Responses/Batches (`/api/v1/openai/batches`)/Audio Transcriptions (`/api/v1/openai/audio/transcriptions`)/Vector Stores (`/api/v1/openai/vector_stores*`)/Realtime/moderation and site features, ingest and API webhook registration (`/api/v1/openai/webhooks`), local `dba openai login\|status\|logout\|draft` in the CLI, `require.openai_org`/`chatgpt_workspace`, agent-traffic rules.

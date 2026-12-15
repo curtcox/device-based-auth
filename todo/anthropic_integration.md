@@ -65,7 +65,7 @@ flag; waits on D26). Most live steps wait on the Anthropic registrations (D26).
 | AN5 | Built: agent keys `dbag_`, `dba claude vault add`, permission policies, recipes in `frontend/docs/agents.html` | Live runs of a vault and an agent key |
 | AN6 | Built: workload issuer and Anthropic links (behind `anthropic_wif`) | Live check (§2.3) |
 | AN7 | Built behind flags: broker `POST /api/v1/claude/messages` with `linked` (Linked billing, `/api/v1/claude/linked-billing*`, `require_zdr`, behind `anthropic_linked_billing`), `link`, and operator `balance` (`operator_payers`) payers | D26 OAuth app & Linked Billing beta terms; live checks |
-| AN8 | Mostly: Anthropic Message Batches on the broker (`GET|POST /api/v1/claude/batches`, `GET /api/v1/claude/batches/:id`, `POST /api/v1/claude/batches/:id/cancel`), cronly `ai` and `agent_session` actions, subetha transforms and `ask`, hashbin publish steps, all on the broker | Move cronly's prose features off the operator key onto the broker (§11.3); live runs |
+| AN8 | Mostly: Anthropic Message Batches on the broker (`GET|POST /api/v1/claude/batches`, `GET /api/v1/claude/batches/:id`, `POST /api/v1/claude/batches/:id/cancel`), cronly `ai` and `agent_session` actions, subetha transforms and `ask`, hashbin publish steps, all on the broker | Live runs (cronly prose moved onto the broker with per-account prose access, cronly 1beaac8, 2026-12-14) |
 | AN9 | Built: Managed Agents sessions (`/api/v1/claude/sessions`), Anthropic webhooks through subetha's ingest finishing long sessions, `GET /api/v1/claude/usage` and link spend rows | Live check |
 | AN10 | Built behind flags: ID-JAG from registered EMA issuers, EMA express setup, `require.claude_org`, Claude sign-in link (`anthropic_signin`) and org-identity link via Linked billing | D26 OAuth app registration; live EMA check (§2.5) |
 | AN11 | Built: `claude.artifact`/`claude.file` provenance, Anthropic Files API on the broker (`GET/DELETE /api/v1/claude/files*`, `GET /api/v1/claude/files/:id/content` with `DBA-Content-SHA256`, §12.3), hashbin statements, `enhance-for-hashbin` skill, `dba enhance-check`, living documents | Live runs |
@@ -433,7 +433,8 @@ reservation, ledger and refusals are a provider-neutral core that B14's OpenAI a
 
 ### 11.3 Site features on the broker (AN8)
 
-- **cronly**: prose features move from the operator key to the broker (fixing today's 503); a new
+- **cronly**: prose features moved from the operator key to the broker (done 2026-12-14: each
+  account approves a cronly-held prose credential; cronly charges a flat 500 µ$ fee); a new
   provider-neutral `ai` action (provider, prompt template, input from the previous step,
   structured output schema, model, max tokens) whose result feeds later steps and can be published
   or sent; an
