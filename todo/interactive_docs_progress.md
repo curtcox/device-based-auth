@@ -74,12 +74,19 @@ Where each work item of [interactive_docs.md](interactive_docs.md) (§9) stands.
   (`apps/site/docs-index.mjs`, run by its site build; committed copy in `apps/site/docs-index/`):
   275 operations, 49 prices, 25 tools, 23 errors, 11 concepts, 27 guides; deploys with its next
   `v*` tag. Copies in `docs/sibling-manifests/`.
-  **Left:** cronly's move to Markdown (Q5) and the siblings' hand-written route tables replaced by
-  links into the generated reference; sibling wave-1 examples (DX7) need the example harness,
-  which is not in the released kit; cross-site links in sibling docs (they accept only their own
-  ids until they keep sibling-manifest copies); hashbin's regex routes have no operation entries;
-  siblings' `llms` docs and `docs_search` (DX10); subetha's search on its GitHub Pages copy (the
-  kit loads root-absolute `/docs/search-index.json`).
+  **Second pass (done 2026-12-15, `^sibling-docs-second`):** kit v1.0.8–v1.0.11 releases the Node
+  modules (`node/`: harness, examples, pages, reference, llms) and `docs-mcp.js` (docs_search and
+  example prompts for any site; `runnerLive` keeps llms docs and prompts honest while the runner is
+  off). Each sibling vendors v1.0.11 and has `docs_search` on its MCP server, `llms-docs.txt`, links
+  from its route mentions into the generated reference, the other three sites' manifests
+  (`sync-docs-manifests.mjs --site <self> --out …`) with cross-site id links checked at build, and
+  a first wave-1 example published as a page, bundle and manifest entry: hashbin
+  `upload-and-check` (also regex routes as operations, 175 routes), cronly `jobs-and-account` (also
+  its pages moved to Markdown, Q5), subetha `whoami-and-topic` (also example prompts on `/mcp`, and
+  search on its GitHub Pages copy). Sibling examples live in each sibling's `docs/examples/` and are
+  recorded and checked by DBA's joined stack (`DBA_JOINED_ONLY=examples npm run test:joined`);
+  CI runs them once its sibling pins move (`^joined-pins-current`). subetha's publish quote does not
+  equal its charge yet (subetha `^publish-quote-charge`), so its example stops before publishing.
 - **DX7, DBA wave 1 (started):** three more examples, all free: `discovery` (dba-sites.json,
   audiences, JWKS), `quote-table` (quotes for several operations) and `revocation-status` (the
   status claim, then inspect's authoritative revoked bit). `inspect-credential` read `check`
