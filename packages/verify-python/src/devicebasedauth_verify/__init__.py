@@ -28,6 +28,7 @@ from .address_lists import (ADDRESS_LIST_DEFAULTS, ADDRESS_LIST_TYP, AddressList
                             grant_address_lists, verify_address_list)
 from .dns import DNS_DEFAULTS, DohResolver, create_doh_resolver, grant_dns_names
 from .rtt import RTT_NONCE_MAX_AGE_MS, RTT_NONCE_PREFIX, RttChallenger, create_rtt_challenger, rtt_challenge_needed
+from .statement import STATEMENT_MAX_AGE, STATEMENT_MAX_LENGTH, STATEMENT_TYP, create_statement, verify_statement
 from .status_list import decode_status_list, encode_status_list, get_bit, inflate, set_bit
 from .verifier import (FetchResponse, Request, Verifier, create_verifier, credential_from_request, default_fetch,
                        is_workload, network_location)
@@ -52,6 +53,7 @@ __all__ = [
     "STEP_UP_GATES",
     "grant_gates",
     "verify_confirmation",
+    "STATEMENT_MAX_AGE", "STATEMENT_MAX_LENGTH", "STATEMENT_TYP", "create_statement", "verify_statement",
     "CREDENTIAL_TYP",
     "DAYS",
     "DEFAULT_ISSUER",

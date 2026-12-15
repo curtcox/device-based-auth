@@ -892,6 +892,7 @@
 - dba:cli/revoke: dba revoke https://devicebasedauth.org/docs/api/cli.html#revoke
 - dba:cli/sign: dba sign https://devicebasedauth.org/docs/api/cli.html#sign
 - dba:cli/signup: dba signup https://devicebasedauth.org/docs/api/cli.html#signup
+- dba:cli/statement: dba statement https://devicebasedauth.org/docs/api/cli.html#statement
 - dba:cli/status: dba status https://devicebasedauth.org/docs/api/cli.html#status
 - dba:cli/token: dba token https://devicebasedauth.org/docs/api/cli.html#token
 - dba:cli/whoami: dba whoami https://devicebasedauth.org/docs/api/cli.html#whoami

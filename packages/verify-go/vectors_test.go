@@ -182,6 +182,40 @@ func TestConfirmationVectors(t *testing.T) {
 	}
 }
 
+func TestStatementVectors(t *testing.T) {
+	vectors := loadVectors(t, "credentials.json")
+	jwks := vectorJWKS(t, vectors)
+	issuer, _ := vectors.Get("issuer")
+	creds, _ := vectors.Get("credentials")
+	var credential *Credential
+	for _, c := range creds.([]any) {
+		if str(c, "name") == "valid credential" {
+			var err error
+			if credential, err = VerifyCredential(str(c, "jws"), CredentialOptions{JWKS: jwks, Issuer: issuer.(string), Now: int64(*num(c, "now"))}); err != nil {
+				t.Fatal(err)
+			}
+		}
+	}
+	statements, _ := vectors.Get("statements")
+	if len(statements.([]any)) == 0 {
+		t.Fatal("no statement vectors")
+	}
+	for _, c := range statements.([]any) {
+		t.Run(str(c, "name"), func(t *testing.T) {
+			cred := *credential
+			cred.Claims.Audience = nil
+			list, _ := get(c, "credential_aud")
+			for _, a := range list.([]any) {
+				cred.Claims.Audience = append(cred.Claims.Audience, a.(string))
+			}
+			_, err := VerifyStatement(str(c, "jws"), StatementOptions{Credential: &cred, Audience: str(c, "audience"), MaxAge: int64(*num(c, "max_age_s")), Now: int64(*num(c, "now"))})
+			if got, want := outcome(err), expectedOutcome(c); !reflect.DeepEqual(got, want) {
+				t.Errorf("got %v (%v), want %v", got, err, want)
+			}
+		})
+	}
+}
+
 func TestProofVectors(t *testing.T) {
 	vectors := loadVectors(t, "credentials.json")
 	proofs, _ := vectors.Get("proofs")

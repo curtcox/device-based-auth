@@ -7,7 +7,7 @@ except ImportError:  # run with the tests directory as the top level
     import support
 
 from devicebasedauth_verify import (VerificationError, decode_jws, decode_status_list, evaluate_grants, get_bit,
-                                    is_workload, verify_confirmation, verify_credential, verify_jws, verify_proof)
+                                    is_workload, verify_confirmation, verify_credential, verify_statement, verify_jws, verify_proof)
 
 EVALUATION = support.load_vectors("evaluation.json")
 CREDENTIALS = support.load_vectors("credentials.json")
@@ -85,6 +85,18 @@ for _i, _case in enumerate(CREDENTIALS["credentials"]):
     setattr(CredentialVectors, f"test_credential_{_i:02d}_{_slug(_case['name'])}", _credential_test(_case))
 for _i, _case in enumerate(CREDENTIALS["confirmations"]):
     setattr(CredentialVectors, f"test_confirmation_{_i:02d}_{_slug(_case['name'])}", _confirmation_test(_case))
+def _statement_test(case):
+    credential = decode_jws(next(c for c in CREDENTIALS["credentials"] if c["name"] == "valid credential")["jws"])["payload"]
+
+    def test(self):
+        result = outcome(lambda: verify_statement(case["jws"], credential={**credential, "aud": case["credential_aud"]},
+                                                  audience=case.get("audience"), max_age_seconds=case["max_age_s"], now=case["now"]))
+        self.assertEqual(result, case["expected"])
+    return test
+
+
+for _i, _case in enumerate(CREDENTIALS["statements"]):
+    setattr(CredentialVectors, f"test_statement_{_i:02d}_{_slug(_case['name'])}", _statement_test(_case))
 for _i, _case in enumerate(CREDENTIALS["proofs"]):
     setattr(CredentialVectors, f"test_proof_{_i:02d}_{_slug(_case['name'])}", _proof_test(_case))
 

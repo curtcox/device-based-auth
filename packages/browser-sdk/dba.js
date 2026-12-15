@@ -14,10 +14,11 @@
  */
 import { generateKeyPair, exportPublicJwk, signJws } from '../verify/src/jose.js';
 import { createProof, inspectCredential } from '../verify/src/credential.js';
+import { createStatement } from '../verify/src/statement.js';
 import { describeGrant, evaluateGrants } from '../verify/src/grants.js';
 import { serverRules, meetsServerRules, newRttChallenge, verifyRttEcho } from '../verify/src/server-net.js';
 
-export const VERSION = '1.7.0';
+export const VERSION = '1.8.0';
 const DB = 'devicebasedauth';
 const STORE = 'devices';
 
@@ -447,10 +448,21 @@ export class DBA {
     return Array.isArray(keys) && keys.length > 0 && !keys.some(k => k.kid === header.kid);
   }
 
-  /** A short-lived bearer token for one audience (for code that cannot sign each request). */
+  /**
+   * Sign a statement (spec/credential.md §10): your payload, signed by this device's key for one of
+   * the credential's audiences, for your server to check offline (verifyStatement). Shows no UI:
+   * tell the user what they are agreeing to first. Resolves with a compact JWS.
+   */
+  async signStatement({ aud, payload = {} } = {}) {
+    if (!this.credential) throw new DBAError('No credential; call enroll() first', 'no_credential');
+    try { return await createStatement({ privateKey: this.state.privateKey, publicJwk: this.state.publicJwk, credential: this.credential, aud, payload }); }
+    catch (error) { throw new DBAError(error.message, error.code || 'invalid_payload'); }
+  }
+
   /** Joined balances; this device needs dba:joined:read or a dashboard session. */
   async joined({ fresh = false } = {}) { return this.api(`/api/v1/joined${fresh ? '?fresh=1' : ''}`, { auth: true }); }
 
+  /** A short-lived bearer token for one audience (for code that cannot sign each request). */
   async token(audience) { return (await this.api('/api/v1/token', { method: 'POST', body: { audience }, auth: true, confirm: false })).access_token; }
 
   /** Revoke this device's credential everywhere and forget the key. */

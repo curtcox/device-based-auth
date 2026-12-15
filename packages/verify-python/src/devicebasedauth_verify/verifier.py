@@ -25,6 +25,7 @@ from .credential import (CLOCK_SKEW, DEFAULT_ISSUER, STATUS_LIST_TYP, ReplayCach
                          verify_confirmation, verify_credential, verify_proof)
 from .grants import evaluate_grants
 from .jose import decode_jws, parse_json, unb64u_json, verify_jws
+from .statement import STATEMENT_MAX_AGE, verify_statement
 from .status_list import decode_status_list, get_bit
 from .address_lists import AddressListResolver, grant_address_lists
 from .dns import DohResolver, grant_dns_names
@@ -326,6 +327,13 @@ class Verifier:
         if self.is_revoked(result["payload"]):
             raise VerificationError("revoked", "Credential has been revoked")
         return result
+
+    def verify_statement(self, statement: str, credential: str, max_age_seconds: int = STATEMENT_MAX_AGE) -> dict:
+        """Verify a device statement (spec/credential.md §10) and its credential, revocation included.
+        Returns {credential, statement}, each {header, payload}."""
+        verified = self.verify(credential)
+        return {"credential": verified, "statement": verify_statement(statement, credential=verified["payload"], audience=self.audience,
+                                                                      max_age_seconds=max_age_seconds, now=self._clock())}
 
     def authenticate_request(self, request) -> dict:
         """

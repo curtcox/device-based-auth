@@ -6,6 +6,7 @@
 import { verifyJws, decodeJws } from './jose.js';
 import { verifyCredential, verifyProof, verifyConfirmation, ReplayCache, VerificationError, DEFAULT_ISSUER, STATUS_LIST_TYP, CLOCK_SKEW } from './credential.js';
 import { evaluateGrants } from './grants.js';
+import { verifyStatement as checkStatement } from './statement.js';
 import { decodeStatusList, getBit } from './status-list.js';
 import { verifyEvent } from './events.js';
 import { createRttChallenger, rttChallengeNeeded } from './rtt.js';
@@ -268,6 +269,15 @@ export function createVerifier(options = {}) {
   }
 
   /**
+   * Verify a device statement (spec/credential.md §10) and the credential it names: signature,
+   * revocation, audience and freshness. Returns { credential, statement } (each { header, payload }).
+   */
+  async function verifyStatement(statement, credential, { maxAgeSeconds } = {}) {
+    const verified = await verify(credential);
+    return { credential: verified, statement: await checkStatement(statement, { credential: verified.payload, audience, maxAgeSeconds, now: clock() }) };
+  }
+
+  /**
    * Verify an incoming request's credential (and proof) without deciding an action yet.
    * Returns { ok: true, kind, payload, proof } or { ok: false, status, code, message }.
    */
@@ -436,5 +446,5 @@ export function createVerifier(options = {}) {
     return { ok: true, type: payload.type, payload, duplicate };
   }
 
-  return { jwks, verify, isRevoked, loadCatalog, handleEvent, authenticateRequest, verifyRequest, allowedActions, verifyOnline, decide, issuer, audience };
+  return { jwks, verify, verifyStatement, isRevoked, loadCatalog, handleEvent, authenticateRequest, verifyRequest, allowedActions, verifyOnline, decide, issuer, audience };
 }

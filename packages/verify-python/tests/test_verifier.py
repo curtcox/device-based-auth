@@ -7,7 +7,7 @@ try:
 except ImportError:
     import support
 
-from devicebasedauth_verify import FetchResponse, Request, create_verifier, credential_from_request, network_location
+from devicebasedauth_verify import FetchResponse, Request, VerificationError, create_verifier, credential_from_request, network_location
 
 URL = "https://hashbin.org/api/content"
 JWKS_URL = "https://devicebasedauth.org/.well-known/jwks.json"
@@ -77,6 +77,22 @@ class VerifierTest(unittest.TestCase):
         self.issuer.revoked[0] = 1 << 3  # idx 3
         result = self.verifier.verify_request(self.request(), action="hashbin:content:write")
         self.assertEqual((result["status"], result["code"]), (401, "revoked"))
+
+    def test_statement_with_its_credential(self):
+        from devicebasedauth_verify import create_statement
+        credential = self.issuer.credential()
+        payload = self.issuer.payload()
+        statement = create_statement(private_key=self.issuer.device_key, credential=payload, aud="hashbin.org",
+                                     payload={"answer": "approve"}, now=self.clock())
+        result = self.verifier.verify_statement(statement, credential)
+        self.assertEqual(result["statement"]["payload"], {"answer": "approve", "aud": "hashbin.org", "iat": self.clock()})
+        with self.assertRaises(ValueError):
+            create_statement(private_key=self.issuer.device_key, credential=payload, aud="cronly.org")
+        self.issuer.revoked[0] = 1 << 3
+        fresh = create_verifier("hashbin.org", fetch=self.issuer.fetch, now=self.clock)
+        with self.assertRaises(VerificationError) as caught:
+            fresh.verify_statement(statement, credential)
+        self.assertEqual(caught.exception.code, "revoked")
 
     def test_replayed_proof_is_refused(self):
         request = self.request()

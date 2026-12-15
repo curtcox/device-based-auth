@@ -2,7 +2,7 @@
 // credential vectors are signed once with a published TEST-ONLY key and then frozen.
 import { writeFileSync, existsSync, readFileSync } from 'node:fs';
 import { cases } from './vectors/evaluation-cases.mjs';
-import { generateKeyPair, exportPublicJwk, jwkThumbprint, issuerSigner, jwksFor, signCredential, createProof, b64u, signStatusList, setBit, decodeJws, signJws, CREDENTIAL_TYP, CONFIRMATION_TYP } from '../packages/verify/src/index.js';
+import { generateKeyPair, exportPublicJwk, jwkThumbprint, issuerSigner, jwksFor, signCredential, createProof, b64u, signStatusList, setBit, decodeJws, signJws, CREDENTIAL_TYP, CONFIRMATION_TYP, STATEMENT_TYP, createStatement, importJwk } from '../packages/verify/src/index.js';
 
 writeFileSync('spec/vectors/evaluation.json', JSON.stringify({ description: 'Grant evaluation conformance vectors. context.now is in seconds; reasons are listed per grant.', cases }, null, 2) + '\n');
 
@@ -168,6 +168,40 @@ if (!frozen.confirmations) {
     ['confirmation for another audience', await sign({ ...claims, aud: ['cronly.org'] }), { valid: false, code: 'wrong_audience' }]
   ].map(([name, jws, expected]) => ({ name, jws, audience: 'hashbin.org', expected }));
   added += frozen.confirmations.length;
+}
+// Device statements (spec/credential.md §10), signed with the published TEST-ONLY device key. Each
+// is checked against the valid credential's payload with its aud replaced by credential_aud.
+if (!frozen.statements) {
+  const c = validPayload; const now = c.iat + 100;
+  const deviceKey = await importJwk(frozen.test_only_device_private_jwk, 'sign');
+  const devicePublic = { kty: 'EC', crv: 'P-256', x: frozen.test_only_device_private_jwk.x, y: frozen.test_only_device_private_jwk.y };
+  const credential = { ...c, aud: ['hashbin.org', 'notjustme.us'] };
+  const payload = { typ: 'notjustme-approval/1', request: 'n4bQgNhMhb5Y2yTbJ2nGd3l3tq1OaZQFiEJtEExvhZs', answer: 'approve', jti: 'vector-statement-0001' };
+  const good = await createStatement({ privateKey: deviceKey, publicJwk: devicePublic, credential, aud: 'notjustme.us', payload, now });
+  const raw = (header, claims) => signJws({ typ: STATEMENT_TYP, cid: c.cid, jwk: devicePublic, ...header }, claims, deviceKey);
+  const otherKey = await generateKeyPair(true);
+  const otherPublic = await exportPublicJwk(otherKey.publicKey);
+  const [h, , sig] = good.split('.');
+  const at = { credential_aud: credential.aud, audience: 'notjustme.us', now, max_age_s: 300 };
+  frozen.statements = [
+    ['valid statement', good, {}, { valid: true }],
+    ['statement within the age window and clock skew', good, { now: now + 359 }, { valid: true }],
+    ['statement with a longer max age', good, { now: now + 3600, max_age_s: 3600 }, { valid: true }],
+    ['statement too old', good, { now: now + 361 }, { valid: false, code: 'stale_statement' }],
+    ['statement from the future', good, { now: now - 61 }, { valid: false, code: 'stale_statement' }],
+    ['statement for another audience', good, { audience: 'hashbin.org' }, { valid: false, code: 'wrong_audience' }],
+    ['statement for an audience the credential lacks', good, { credential_aud: ['hashbin.org'] }, { valid: false, code: 'wrong_audience' }],
+    ['statement naming another credential', await raw({ cid: 'crd_OTHER00001' }, { ...payload, aud: 'notjustme.us', iat: now }), {}, { valid: false, code: 'wrong_credential' }],
+    ['statement signed by another key', await signJws({ typ: STATEMENT_TYP, cid: c.cid, jwk: otherPublic }, { ...payload, aud: 'notjustme.us', iat: now }, otherKey.privateKey), {}, { valid: false, code: 'key_mismatch' }],
+    ['statement with a tampered payload', `${h}.${b64u(JSON.stringify({ ...payload, answer: 'deny', aud: 'notjustme.us', iat: now }))}.${sig}`, {}, { valid: false, code: 'invalid_signature' }],
+    ['statement with another typ', await raw({ typ: 'dpop+jwt' }, { ...payload, aud: 'notjustme.us', iat: now }), {}, { valid: false, code: 'wrong_type' }],
+    ['statement without a jwk', await signJws({ typ: STATEMENT_TYP, cid: c.cid }, { ...payload, aud: 'notjustme.us', iat: now }, deviceKey), {}, { valid: false, code: 'invalid_statement' }],
+    ['statement with aud as a list', await raw({}, { ...payload, aud: ['notjustme.us'], iat: now }), {}, { valid: false, code: 'invalid_statement' }],
+    ['statement without iat', await raw({}, { ...payload, aud: 'notjustme.us' }), {}, { valid: false, code: 'invalid_statement' }],
+    ['credential presented as a statement', frozen.credentials.find(v => v.name === 'valid credential').jws, {}, { valid: false, code: 'wrong_type' }],
+    ['garbage statement', 'not-a-jws', {}, { valid: false, code: 'invalid_format' }]
+  ].map(([name, jws, extra, expected]) => ({ name, jws, ...at, ...extra, expected }));
+  added += frozen.statements.length;
 }
 if (added) writeFileSync(credentialsPath, JSON.stringify(frozen, null, 2) + '\n');
 console.log(`wrote ${cases.length} evaluation cases; appended ${added} credential vectors`);

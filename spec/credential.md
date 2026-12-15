@@ -633,3 +633,43 @@ remain bounded to eight sites. Requests may also pin `requested_account` to the 
 already linked to the broker; approval by another signed-in account is refused before charging.
 These are explicit enrollment metadata, not proof of website ownership. Fleet redemption and
 recovery cannot add them. The approval page shows the pinned account and notification recipient.
+
+## 10. Device statements
+
+A **statement** is a payload chosen by a relying party and signed by a credential's device key,
+so the relying party keeps evidence it can check offline instead of devicebasedauth.org's word
+(for example, "this custodian's own device approved request *digest*"). DBA never sees it.
+
+Header: `{ "alg": "ES256", "typ": "dba-statement+jwt", "cid": "<the credential's cid>",
+"jwk": <the device's public key> }`. Payload: the caller's members, plus `aud` (one audience, a
+string, which must be one of the credential's audiences) and `iat` (set by the signer). A
+statement is at most 16384 characters.
+
+```json
+{ "typ": "notjustme-approval/1", "request": "<base64url SHA-256 of the request>",
+  "answer": "approve", "jti": "<random>", "aud": "notjustme.us", "iat": 1795017700 }
+```
+
+The browser SDK signs one with `dba.signStatement({ aud, payload })` and the CLI with
+`dba statement sign`; neither shows UI of its own, so the relying party must make clear what the
+user is agreeing to. A verifier first verifies the credential, including revocation (§5, §7),
+then the statement, with these codes in this order:
+
+| Code | When |
+|------|------|
+| `invalid_format` | Not a compact JWS, or longer than 16384 characters. |
+| `wrong_type` | `typ` is not `dba-statement+jwt`, or `alg` is not `ES256`. |
+| `invalid_statement` | The header `jwk` is not a P-256 public key; or `aud` is not a string, or `iat` not a NumericDate. |
+| `key_mismatch` | The `jwk` thumbprint (RFC 7638) is not the credential's `cnf.jkt`. |
+| `invalid_signature` | The signature does not verify with that key. |
+| `wrong_credential` | The header `cid` is not the credential's. |
+| `wrong_audience` | `aud` is not among the credential's audiences, or is not the verifier's audience. |
+| `stale_statement` | `iat` is more than 60 s in the future, or older than the verifier's maximum age (default 300 s) plus 60 s. |
+
+`invalid_statement` for claims is checked after the signature, so a forged statement is reported
+as `key_mismatch` or `invalid_signature`. A statement proves only that the device key signed the
+payload at about `iat`; replay protection (for example a `jti` or a digest of one request) is the
+relying party's to put in the payload and check. In JavaScript, `createVerifier(...).verifyStatement(statement, credential)`
+does both steps. Conformance vectors: `statements` in [`vectors/credentials.json`](vectors/credentials.json),
+each checked against the `valid credential` with its `aud` replaced by `credential_aud`, at
+`now`, with `max_age_s`.

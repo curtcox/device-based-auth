@@ -222,3 +222,21 @@ describe('browser SDK DPoP nonces (task D15)', () => {
     expect((await post()).status).toBe(200);
   });
 });
+
+describe('browser SDK device statements (^g6-statements)', () => {
+  it('signs a statement the verifier accepts, only for the credential audiences', async () => {
+    const { exportPublicJwk, jwkThumbprint, verifyStatement } = await import('../verify/src/index.js');
+    const pair = await generateKeyPair(false);
+    const publicJwk = await exportPublicJwk(pair.publicKey);
+    const issuer = await generateKeyPair(true);
+    const signer = await issuerSigner({ kid: 'k1', jwk: await crypto.subtle.exportKey('jwk', issuer.privateKey) });
+    const iat = Math.floor(Date.now() / 1000);
+    const payload = { iss: 'https://devicebasedauth.org', sub: 'dev_12345678', acct: 'a', aud: ['notjustme.us'], cid: 'crd_12345678', jti: 'crd_12345678.1', iat, nbf: iat, exp: iat + 3600, cnf: { jkt: await jwkThumbprint(publicJwk) }, grants: [{ actions: ['notjustme:approve'] }], status: { status_list: { idx: 1, uri: 'https://devicebasedauth.org/status/v1/lists/0' } }, ver: 1 };
+    const dba = new DBA();
+    await expect(dba.signStatement({ aud: 'notjustme.us' })).rejects.toMatchObject({ code: 'no_credential' });
+    dba.state = { privateKey: pair.privateKey, publicJwk, credential: await signCredential(payload, signer) };
+    const statement = await dba.signStatement({ aud: 'notjustme.us', payload: { request: 'abc', answer: 'approve' } });
+    expect((await verifyStatement(statement, { credential: payload, audience: 'notjustme.us' })).payload).toMatchObject({ request: 'abc', answer: 'approve', aud: 'notjustme.us' });
+    await expect(dba.signStatement({ aud: 'hashbin.org' })).rejects.toMatchObject({ code: 'audience_not_granted' });
+  });
+});

@@ -4,7 +4,7 @@ import { spawn } from 'node:child_process';
 import { createPrivateKey } from 'node:crypto';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { inspectCredential, createProof, createVerifier } from '@devicebasedauth/verify';
+import { inspectCredential, createProof, createVerifier, createStatement } from '@devicebasedauth/verify';
 import { UsageError } from '../errors.js';
 import { secondsOption } from '../args.js';
 import { deviceHeaders } from '../device-key.js';
@@ -150,6 +150,22 @@ export async function token(profile, { options }) {
   const result = await profile.client.request('POST', '/api/v1/token', { device, body: { audience: options.aud } });
   // Only the token on stdout, so $(dba token --aud x) works.
   out(result.access_token);
+}
+
+/**
+ * `dba statement --aud SITE [--payload FILE|-]`: print a device statement (spec/credential.md §10),
+ * the JSON object in FILE (or stdin with -) signed by this device's key for SITE.
+ */
+export async function statement(profile, { options }, { readStdin = () => readFile(0, 'utf8') } = {}) {
+  if (!options.aud) throw new UsageError('Usage: dba statement --aud SITE [--payload FILE|-]');
+  let payload = {};
+  if (options.payload !== undefined) {
+    const text = options.payload === '-' ? await readStdin() : await readFile(options.payload, 'utf8');
+    try { payload = JSON.parse(text); } catch { throw new UsageError('--payload must hold a JSON object'); }
+  }
+  const { key, credential } = await usableDevice(profile);
+  try { out(await createStatement({ privateKey: key.privateKey, publicJwk: key.publicJwk, credential, aud: options.aud, payload })); }
+  catch (error) { throw error.code ? new UsageError(error.message) : error; }
 }
 
 /** `dba certificate`: an X.509 client certificate for this device's key, for mTLS. */

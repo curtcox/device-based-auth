@@ -2,7 +2,8 @@
 
 Backlog **^g6-statements**. Requested by notjustme.us (its `docs/dba-requests/g6-device-statements.md`,
 gap G6 in its `docs/requirements.md` §5; filed here 2026-12-15 as part of its task F5).
-**Nothing built.** Written to be picked up cold.
+**GS1 and GS2 built 2026-12-15** (verify, Python and Go ports, SDK v1.8.0, `dba statement`); GS3
+waits until notjustme.us asks for it (^g6-gs3). Written to be picked up cold.
 
 ## Why
 
@@ -28,19 +29,20 @@ Device keys never leave the device, so DBA still holds nothing worth stealing.
 
 `dba.signStatement({ aud, payload })` returns a compact JWS signed by the device key:
 
-- protected header `{ alg, typ: "dba-statement+jwt", kid: <credential jti> }`;
+- protected header `{ alg, typ: "dba-statement+jwt", cid: <credential cid>, jwk: <device public key> }`
+  (credentials carry only the key's thumbprint, so the key travels in the header, as in DPoP);
 - claims: the caller's `payload` members, plus `aud` and `iat` (set by the SDK; the payload may not
   override them).
 - refuses (`audience_not_granted`) unless `aud` is one of the credential's audiences;
 - shows no UI of its own: the calling site supplies the context.
 
-CLI: `dba statement sign --aud A --payload FILE|-` prints the JWS. The frame gets it in its next
+CLI: `dba statement --aud A [--payload FILE|-]` prints the JWS. The frame gets it in its next
 release only if a kit app asks.
 
 ### GS2: `@devicebasedauth/verify` checks it
 
 `verifyStatement(jws, { credential, audience, maxAgeSeconds, statusList? })` checks the signature
-against the credential's `cnf` key, `typ`, `kid` = the credential's `jti`, `aud`, `iat` freshness
+against the header `jwk` whose thumbprint must be the credential's `cnf.jkt`, `typ`, `cid` = the credential's `cid`, `aud`, `iat` freshness
 (and not in the future beyond skew), and the credential's status when a status list is given.
 Returns the claims. Conformance vectors in `spec/vectors/` (valid, wrong key, wrong aud, stale,
 revoked, wrong typ); Python and Go ports pass the same vectors. Spec text in `spec/`.

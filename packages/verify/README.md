@@ -60,6 +60,9 @@ reaches you through Cloudflare (or a proxy that sets the header and strips a cli
 - `evaluateGrants`, `validateGrants`, `describeGrant`, `grantsNarrow`: grants on their own.
 - `createAddressListResolver` and `verifyAddressList`, `createDohResolver`, `createRttChallenger`:
   the resolvers `createVerifier` uses for `net` grants, for use on their own.
+- `verifyStatement(statement, credential)` on a verifier, and `createStatement` / `verifyStatement`:
+  device statements, a relying party's payload signed by a credential's device key and checked
+  offline ([spec/credential.md §10](https://github.com/curtcox/device-based-auth/blob/main/spec/credential.md#10-device-statements)).
 - `inspectCredential` (decode without verifying), `verifyCredential`, `verifyProof`,
   `verifyConfirmation`, `createProof`, `decodeStatusList`,
   `getBit`, JOSE helpers, and issuer helpers (`signCredential`, `signStatusList`) for tests.

@@ -114,3 +114,8 @@ and recipient DBA account. It performs no HTTP or replay-store writes and passes
 `spec/vectors/site-events.json` cases as the JavaScript reference. See
 [spec/site-events.md](https://github.com/curtcox/device-based-auth/blob/main/spec/site-events.md)
 for the format and the receiver's application/deduplication responsibilities.
+
+`verifier.verify_statement(statement, credential)` (and `create_statement` / `verify_statement` on
+their own) checks a device statement: a relying party's payload signed by the credential's device
+key, checked offline, passing the `statements` vectors in `spec/vectors/credentials.json`. See
+[spec/credential.md §10](https://github.com/curtcox/device-based-auth/blob/main/spec/credential.md#10-device-statements).
