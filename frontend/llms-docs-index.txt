@@ -460,7 +460,6 @@
 - dba:error/directory_in_use: directory_in_use https://devicebasedauth.org/docs/api/errors.html#directory_in_use
 - dba:error/directory_not_found: directory_not_found https://devicebasedauth.org/docs/api/errors.html#directory_not_found
 - dba:error/directory_refused: directory_refused https://devicebasedauth.org/docs/api/errors.html#directory_refused
-- dba:error/docs_unavailable: docs_unavailable https://devicebasedauth.org/docs/api/errors.html#docs_unavailable
 - dba:error/domain_unverified: domain_unverified https://devicebasedauth.org/docs/api/errors.html#domain_unverified
 - dba:error/email_in_use: email_in_use https://devicebasedauth.org/docs/api/errors.html#email_in_use
 - dba:error/email_mismatch: email_mismatch https://devicebasedauth.org/docs/api/errors.html#email_mismatch

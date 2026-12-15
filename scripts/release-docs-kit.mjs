@@ -5,10 +5,10 @@
 // fails when the kit's sources differ from the release of the current version.
 //   node scripts/release-docs-kit.mjs
 import { mkdirSync, writeFileSync, readFileSync, existsSync } from 'node:fs';
-import { join } from 'node:path';
+import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { KIT_VERSION } from '../packages/docs-kit/node/build.mjs';
-import { browserFiles, integrity, released, sri, RELEASES_FORMAT } from '../packages/docs-kit/node/release.mjs';
+import { releaseFiles, integrity, released, sri, RELEASES_FORMAT } from '../packages/docs-kit/node/release.mjs';
 
 const ROOT = fileURLToPath(new URL('..', import.meta.url));
 const DIR = 'frontend/docs-kit';
@@ -16,10 +16,10 @@ if (released(ROOT, KIT_VERSION, DIR)) {
   console.error(`${DIR}/v${KIT_VERSION} already exists and never changes; bump KIT_VERSION in packages/docs-kit/node/build.mjs`);
   process.exit(1);
 }
-const files = browserFiles();
+const files = releaseFiles();
 const out = join(ROOT, DIR, `v${KIT_VERSION}`);
 mkdirSync(out, { recursive: true });
-for (const [name, content] of files) writeFileSync(join(out, name), content);
+for (const [name, content] of files) { mkdirSync(dirname(join(out, name)), { recursive: true }); writeFileSync(join(out, name), content); }
 const list = `${JSON.stringify(integrity(files, KIT_VERSION), null, 1)}\n`;
 writeFileSync(join(out, 'integrity.json'), list);
 const releasesPath = join(ROOT, DIR, 'releases.json');

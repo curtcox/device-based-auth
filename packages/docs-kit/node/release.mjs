@@ -15,6 +15,21 @@ export function browserFiles() {
   return new Map(readdirSync(dir).filter(name => /\.(js|css)$/.test(name) && !name.endsWith('.test.js')).sort().map(name => [name, readFileSync(join(dir, name), 'utf8')]));
 }
 
+const NODE = new URL('./', import.meta.url);
+/** The Node modules a sibling needs to build pages, llms docs and run examples like DBA does. */
+export const RELEASED_NODE_MODULES = ['examples.mjs', 'harness.mjs', 'llms.mjs', 'pages.mjs', 'reference.mjs'];
+
+/**
+ * The kit's released Node modules: "node/<name>" → content. In a release they sit beside the
+ * browser files, so their imports of '../src/x.js' become '../x.js'.
+ */
+export function nodeFiles() {
+  return new Map(RELEASED_NODE_MODULES.map(name => [`node/${name}`, readFileSync(join(NODE.pathname, name), 'utf8').replace(/(from\s+['"])\.\.\/src\//g, '$1../')]));
+}
+
+/** Everything a release holds besides integrity.json: the browser files and the Node modules. */
+export const releaseFiles = () => new Map([...browserFiles(), ...nodeFiles()]);
+
 /** sha384 subresource-integrity value of a string. */
 export const sri = content => `sha384-${createHash('sha384').update(content).digest('base64')}`;
 

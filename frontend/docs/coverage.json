@@ -1,7 +1,7 @@
 {
  "format": "dba-docs-coverage/1",
  "site": "dba",
- "kit": "1.0.7",
+ "kit": "1.0.8",
  "operations_with_examples": {
   "total": 304,
   "covered": 44,
@@ -283,7 +283,7 @@
   ]
  },
  "errors_with_hints": {
-  "total": 402,
+  "total": 401,
   "covered": 21,
   "missing": [
    "dba:error/access_tokens_refused",
@@ -345,7 +345,6 @@
    "dba:error/directory_in_use",
    "dba:error/directory_not_found",
    "dba:error/directory_refused",
-   "dba:error/docs_unavailable",
    "dba:error/domain_unverified",
    "dba:error/email_in_use",
    "dba:error/email_mismatch",

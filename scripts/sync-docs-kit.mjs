@@ -4,7 +4,7 @@
 //   node ../device-based-auth/scripts/sync-docs-kit.mjs --version 1.0.0 [--to frontend/docs-kit]
 //        [--from ../device-based-auth | --from https://devicebasedauth.org]
 import { mkdirSync, writeFileSync, readFileSync, readdirSync, rmSync, existsSync } from 'node:fs';
-import { join, resolve } from 'node:path';
+import { dirname, join, resolve } from 'node:path';
 import { releaseProblems } from '../packages/docs-kit/node/release.mjs';
 
 const arg = (name, fallback) => { const index = process.argv.indexOf(`--${name}`); return index > 0 ? process.argv[index + 1] : fallback; };
@@ -34,5 +34,5 @@ if (problems.length) { console.error(`docs kit v${version} failed its checks:\n 
 // Replace the vendored copy entirely, so no file of an older release lingers.
 if (existsSync(to)) for (const name of readdirSync(to)) rmSync(join(to, name), { recursive: true, force: true });
 mkdirSync(to, { recursive: true });
-for (const [name, content] of files) writeFileSync(join(to, name), content);
+for (const [name, content] of files) { mkdirSync(dirname(join(to, name)), { recursive: true }); writeFileSync(join(to, name), content); }
 console.log(`vendored docs kit v${version} into ${to} (${files.size - 1} files, integrity checked)`);

@@ -31,6 +31,8 @@ export const stateKey = name => name.replace(/-([a-z0-9])/g, (_, char) => char.t
  * @param {(method: string, url: string) => object | null} options.operationFor
  * @param {object} options.dba the runner device as ctx.dba sees it
  * @param {Record<string, string>} [options.literals] other strings to redact
+ * @param {Record<string, string>} [options.creating] operation id → the kind of thing it creates, which
+ *   the example must list in `creates` (default: DBA's)
  * @param {(call: { method: string, path: string, body: unknown }) => Promise<{ status: number }>} [options.completeHandoff]
  *   makes a handoff's API call as the owner, where the reader would submit the dashboard form
  * @returns {Promise<{ transcript: object, problems: string[], observed: string[], spent: number }>}
@@ -94,7 +96,7 @@ export async function runExample(example, options) {
   if (spent > example.meta.cost) problems.push(`${example.slug}: spent ${spent} µ$, more than its cost bound ${example.meta.cost}`);
   for (const call of calls) if (call.quoted !== null && call.quoted !== undefined && call.status < 400 && call.quoted !== call.charged) problems.push(`${example.slug}: ${call.operation} was quoted ${call.quoted} µ$ but charged ${call.charged}`);
   for (const call of calls) {
-    const kind = CREATING[call.operation];
+    const kind = (options.creating || CREATING)[call.operation];
     if (kind && call.status < 300 && !example.meta.creates.includes(kind)) problems.push(`${example.slug}: it creates ${kind} (${call.operation}) but creates does not list it`);
   }
   const transcript = {

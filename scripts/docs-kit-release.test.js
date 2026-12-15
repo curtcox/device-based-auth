@@ -1,26 +1,26 @@
 import { describe, it, expect } from 'vitest';
-import { readdirSync, readFileSync } from 'node:fs';
+import { readdirSync, readFileSync, statSync } from 'node:fs';
 import { join } from 'node:path';
 import { KIT_VERSION } from '../packages/docs-kit/node/build.mjs';
-import { browserFiles, integrity, releaseProblems, sri } from '../packages/docs-kit/node/release.mjs';
+import { releaseFiles, integrity, releaseProblems, sri } from '../packages/docs-kit/node/release.mjs';
 import { siteManifests } from './sync-docs-manifests.mjs';
 
 const DIR = 'frontend/docs-kit';
 const releaseDirs = () => readdirSync(DIR).filter(name => /^v\d+\.\d+\.\d+$/.test(name)).sort();
-const releaseFiles = dir => new Map(readdirSync(join(DIR, dir)).map(name => [name, readFileSync(join(DIR, dir, name), 'utf8')]));
+const filesOf = dir => new Map(readdirSync(join(DIR, dir), { recursive: true }).filter(name => !statSync(join(DIR, dir, name)).isDirectory()).map(name => [name, readFileSync(join(DIR, dir, name), 'utf8')]));
 
 describe('docs kit releases (DX6, interactive_docs §8)', () => {
   it('pins every release, and every release still matches its integrity list', () => {
     const releases = JSON.parse(readFileSync(join(DIR, 'releases.json'), 'utf8'));
     expect(Object.keys(releases.releases).sort()).toEqual(releaseDirs());
-    for (const dir of releaseDirs()) expect(releaseProblems(releaseFiles(dir), dir.slice(1), releases.releases[dir]), dir).toEqual([]);
+    for (const dir of releaseDirs()) expect(releaseProblems(filesOf(dir), dir.slice(1), releases.releases[dir]), dir).toEqual([]);
   });
 
   it('has released the current kit version, and its sources have not changed since (bump KIT_VERSION and run node scripts/release-docs-kit.mjs)', () => {
-    const released = releaseFiles(`v${KIT_VERSION}`);
+    const released = filesOf(`v${KIT_VERSION}`);
     released.delete('integrity.json');
-    expect([...released.keys()].sort()).toEqual([...browserFiles().keys()].sort());
-    for (const [name, content] of browserFiles()) expect(released.get(name), name).toBe(content);
+    expect([...released.keys()].sort()).toEqual([...releaseFiles().keys()].sort());
+    for (const [name, content] of releaseFiles()) expect(released.get(name), name).toBe(content);
   });
 
   it('refuses a tampered, incomplete, padded or unpinned release', () => {
