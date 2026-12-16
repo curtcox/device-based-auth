@@ -140,7 +140,9 @@ the detail.
 - [ ] Operating entity and dormant accounts ^D8 needs:legal,decide who:curt
   Same LLC and Cloudflare account as hashbin and cronly; close zero-balance accounts with no live credentials after 12 months idle, after notice.
   Owner 2026-12-16 (asked in session): build the closure now, switched off until legal approves (^dormant-close)
-  - [/] Close dormant accounts: zero balance, no live credentials, 12 idle months, after notice; switched off until D8's legal review ^dormant-close who:claude needs:js
+  - [x] Close dormant accounts: zero balance, no live credentials, 12 idle months, after notice; switched off until D8's legal review ^dormant-close who:claude needs:js done:2026-12-16
+    src/durable-objects/account/dormancy.js, off unless DORMANT_CLOSURE=on (GitHub variable DBA_DORMANT_CLOSURE, unset); notice 30 days before, closes 12–13 months after the last visit, Clerk accounts only; src/dormant-accounts.test.js; docs/ops/deployment.md §8
+  - [ ] Let accounts made by paying close when dormant: needs tally to tell DBA whether the account holds any money (yes or no), since their device is the only way to reach it ^dormant-signup-accounts who:curt needs:decide
 - [x] Security email provider and payer ^D9 done:2026-11-21
   Amazon SES; 200 µ$ per email, charged to the account (S8).
 - [x] Android Play Integrity ^D10 needs:decide who:curt done:2026-12-15
@@ -177,7 +179,9 @@ the detail.
   Needs legal/accounting review; not built.
   [Plan](todo/joined_accounts.md) §7.
   Owner 2026-12-16 (asked in session): build now with the proposed rules, switched off; legal and accounting review still decides turning it on (^own-transfers)
-  - [ ] Build transfers between one person's own site balances (joined_accounts.md §7) in DBA and tally, switched off until D19's legal review ^own-transfers who:claude needs:js
+  - [-] Build transfers between one person's own site balances (joined_accounts.md §7) in DBA and tally, switched off until D19's legal review ^own-transfers who:claude needs:js
+    Not built: tally already moves one person's money between site allowances (POST /v1/allowances/move, hold_move) on one ledger, and tally DECISIONS T13 says it supersedes D19; the question put to the owner on 2026-12-16 left that out
+  2026-12-16: tally already does this (allowance moves; tally DECISIONS T13 supersedes D5 and D19), so joined_accounts.md §7 is not needed; proposed: cancel D19, J4 and D20's transfer price
 - [/] Prices for joined accounts ^D20 needs:decide after:D19 who:curt
   Approved: `joined_read` 14, `app_budget_check` 30, hashbin 1¢ per refresh.
   Transfer price waits on D19.

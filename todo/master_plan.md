@@ -535,7 +535,8 @@ only. Prices and the cost derivation are in
   50,000 MRU). Mitigations: after first sign-in, users can sign into the DBA dashboard with their
   own DBA browser credential (no Clerk session, so no MRU); accounts created by paying with a device
   never become Clerk users (task B9). Closing accounts with zero balance and no live
-  credentials after 12 months idle, after notice, is decided in principle (D8) but not built.
+  credentials after 12 months idle, after notice, is built but switched off until legal review
+  (D8; docs/ops/deployment.md §8).
 - The cost-safety brake (`SafetyDO`, ported from hashbin/cronly): the hourly cron measures cost
   from Cloudflare analytics once a day (and again while that report is missing or stale), alerts at a projected month-end variable cost, then latches a brake
   that stops the free public paths (`free: true` routes) while paid operations keep working.

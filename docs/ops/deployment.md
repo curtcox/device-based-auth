@@ -38,6 +38,7 @@ GitHub name → Worker name (S = secret, V = variable; **required** ones are che
 | V `DBA_EMAIL_PROVIDER`, `DBA_SES_REGION`, `DBA_EMAIL_FROM`; S `DBA_SES_ACCESS_KEY_ID`, `DBA_SES_SECRET_ACCESS_KEY` (all or none) | `EMAIL_PROVIDER`, `SES_REGION`, `EMAIL_FROM`, `SES_ACCESS_KEY_ID`, `SES_SECRET_ACCESS_KEY` | §3a |
 | S `DBA_TALLY_KEY` | `TALLY_KEY` (tally's service key for `dba`, `tly_dba_…`; without it paid work answers 503) | §4 |
 | V `DBA_LAUNCH_APPROVED` | `LAUNCH_APPROVED` (`true` opens paid sign-up) | §4 |
+| V `DBA_DORMANT_CLOSURE` | `DORMANT_CLOSURE` (`on` closes dormant accounts, D8; leave unset until legal approves the Terms and Privacy wording) | §8 |
 | V `DBA_DEPLOY_ENABLED` | — (push deploys on) | §5 |
 | S `ALERT_WEBHOOK_URL` | `ALERT_WEBHOOK_URL` | §7 |
 | V `DBA_COST_SAFETY_HARD_STOP` | `COST_SAFETY_HARD_STOP` (`true` stops the free endpoints) | §7 |
@@ -265,3 +266,21 @@ transaction, at most once a minute, so a restored migration allowance appears wi
 Tally-only joined sharing was approved and accepted live on 2026-12-12 after fresh sign-in.
 The ledger summary is active and matches the reconciled shared/held credit; the three sibling
 sharing choices remain off. Production tally top-ups remain closed.
+
+## 8. Dormant accounts (D8; off)
+
+`DBA_DORMANT_CLOSURE=on` closes accounts nobody has used for 12 months
+(`src/durable-objects/account/dormancy.js`). Leave it unset until legal has approved the Terms and
+Privacy wording and what must be retained. While it is unset nothing is recorded or scheduled.
+
+- **What closes:** a Clerk user's own account with no DBA allowance, no live credential, API key or
+  enrollment token, no gate, link, audience or other record something relies on, and no dashboard
+  visit for 12 months (up to 13, because a visit is recorded at most once in 30 days).
+- **Notice:** Web Push and a free email (if SES is configured), at least 30 days before. Signing in cancels it.
+  An account with no way to be reached closes all the same (O4).
+- **Closing** deletes every record except revoked devices and the profile's id and dates. The same
+  Clerk sign-in opens the account again, empty.
+- **What never closes:** accounts made by paying with a device. DBA cannot see money held in tally
+  outside the DBA allowance, and that device is the only way to reach it (`^dormant-signup-accounts`).
+- **When turned on**, an account's 12 months start at its next visit or alarm. An account with
+  neither is not looked at.

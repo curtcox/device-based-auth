@@ -448,5 +448,7 @@ costs nothing (its CPU is bounded by the rate limit). Device certificates under 
    month of measured costs (task S3).
 2. Clerk monthly retained users are the one per-user cost not tied to an operation. Mitigations in
    place: dashboard sign-in with a DBA browser credential (no Clerk session), and accounts created
-   by paying with a device, which never become Clerk users at all (task B9). Proposed (D8, not
-   built): close zero-balance accounts with no live credentials after 12 idle months.
+   by paying with a device, which never become Clerk users at all (task B9). Built but
+   switched off until legal review (D8): closing zero-balance accounts with no live credentials after
+   12 idle months. Once on, it costs the operator at most one email (100 µ$) and a few rows per idle
+   account, and a row a month per active one; the margin on paid operations covers them.
