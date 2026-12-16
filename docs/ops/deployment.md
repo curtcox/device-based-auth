@@ -273,14 +273,18 @@ sharing choices remain off. Production tally top-ups remain closed.
 (`src/durable-objects/account/dormancy.js`). Leave it unset until legal has approved the Terms and
 Privacy wording and what must be retained. While it is unset nothing is recorded or scheduled.
 
-- **What closes:** a Clerk user's own account with no DBA allowance, no live credential, API key or
+- **What closes:** an account with no DBA allowance, no live credential, API key or
   enrollment token, no gate, link, audience or other record something relies on, and no dashboard
   visit for 12 months (up to 13, because a visit is recorded at most once in 30 days).
 - **Notice:** Web Push and a free email (if SES is configured), at least 30 days before. Signing in cancels it.
   An account with no way to be reached closes all the same (O4).
-- **Closing** deletes every record except revoked devices and the profile's id and dates. The same
-  Clerk sign-in opens the account again, empty.
-- **What never closes:** accounts made by paying with a device. DBA cannot see money held in tally
-  outside the DBA allowance, and that device is the only way to reach it (`^dormant-signup-accounts`).
+- **Closing** deletes every record except revoked devices and the profile's id and dates, and
+  releases an address verified here for use on another account. The same Clerk sign-in opens the
+  account again, empty.
+- **Accounts made by paying with a device** can be reached only through DBA, so they close only when
+  tally says the account holds no money at all (`holds_money`, tally DECISIONS T29; no answer keeps
+  it open). Unused recovery codes and a linked Clerk sign-in are kept and open it again, empty.
+- **What never closes:** the operator's account, and a Clerk user's own account whose sign-in opens
+  another account.
 - **When turned on**, an account's 12 months start at its next visit or alarm. An account with
   neither is not looked at.

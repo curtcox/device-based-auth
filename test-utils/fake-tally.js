@@ -23,12 +23,16 @@ export function fakeTally({ now = () => Date.now(), policy = { settle_count: 100
   const calls = []; const signups = [];
   const lease = acct => leases.get(acct) ?? { leased: 0, expires_at: 0 };
   const view = acct => ({ account: acct, held_microdollars: holds.get(acct) ?? 0, leased_microdollars: lease(acct).leased, lease_expires_at: lease(acct).expires_at || null, withdrawal_pending: false, policy });
+  // tally tells DBA whether the account holds any money, here or elsewhere (T29).
+  const holdsMoney = acct => (users.get(acct) ?? 0) > 0 || (holds.get(acct) ?? 0) > 0;
   const grant = (acct, want) => {
     const hold = holds.get(acct) ?? 0;
     leases.set(acct, { leased: Math.min(Math.max(lease(acct).leased, Math.min(want, hold)), hold), expires_at: now() + LEASE_TTL });
   };
   const tally = {
-    calls, signups, revenue: 0, down: false,
+    calls, signups, revenue: 0, down: false, saysHoldsMoney: true,
+    /** Sets `acct`'s money in tally outside its DBA allowance. */
+    setBalance(acct, amount) { users.set(acct, amount); },
     /** The `topup` part of tally's published prices; set `topup_fee` to charge one. */
     topup: { topup_fee: null, card_cost: { per_mille: 29, fixed_cents: 30 } },
     /** What tally's webhook does for a paid sign-up: the whole credit becomes the DBA allowance. */
@@ -67,7 +71,7 @@ export function fakeTally({ now = () => Date.now(), policy = { settle_count: 100
       }
       if (request.headers.get('Authorization') !== 'Service tly_dba_test') return Response.json({ error: 'Invalid service key', code: 'invalid_auth' }, { status: 401 });
       const viewed = /^\/v1\/service\/accounts\/([^/]+)$/.exec(path);
-      if (request.method === 'GET' && viewed) return Response.json(view(decodeURIComponent(viewed[1])));
+      if (request.method === 'GET' && viewed) { const acct = decodeURIComponent(viewed[1]); return Response.json({ ...view(acct), ...(tally.saysHoldsMoney ? { holds_money: holdsMoney(acct) } : {}) }); }
       const body = await request.json();
       if (path === '/v1/service/signups') {
         if (holds.has(body.account) || users.has(body.account)) return Response.json({ error: 'That account already exists', code: 'account_exists' }, { status: 409 });

@@ -53,6 +53,7 @@ export class AccountRecovery {
       if (i < 0) { this.recoveryFailures.push(now); assert(false, 'invalid_recovery_code', 'That account id and recovery code do not match (or the code was used already)', 403); }
       recovery.hashes.splice(i, 1);
       await tx.put('recovery', recovery);
+      if (profile.closed_at) await this.reopen(tx, profile, now);
       await this.audit(tx, now, 'recovery_code.used', { session_kind: 'new_device', jkt, left: recovery.hashes.length });
       return recovery.hashes.length;
     });

@@ -1,5 +1,8 @@
 import { describe, it, expect, beforeEach } from 'vitest';
-import { testEnv, setFunds } from '../test-utils/env.js';
+import { testEnv, setFunds, call, newDevice } from '../test-utils/env.js';
+import { asDevice } from '../test-utils/signup.js';
+import { emailHash } from './api/email-address.js';
+import { recoveryHash } from './durable-objects/account/sign-in.js';
 import { DORMANT_AFTER_MS, DORMANT_NOTICE_MS, VISIT_INTERVAL_MS } from './durable-objects/account/dormancy.js';
 
 const DAY = 86400000;
@@ -119,8 +122,8 @@ describe('dormant accounts (D8)', () => {
     expect(await profile()).not.toHaveProperty('dormant_notice_at');
   });
 
-  it('never closes an account made by paying, a linked one, or the operator', async () => {
-    for (const changed of [{ account: 'acct_PAID' }, { linked_to: 'acct_PAID' }]) {
+  it('never closes a sign-in linked to another account, the operator, or an id of another kind', async () => {
+    for (const changed of [{ linked_to: 'acct_PAID' }, { account: 'someone' }]) {
       await account.storage.put('profile', { account: ID, created_at: T0, last_seen_at: T0, ...changed });
       expect(await account.checkDormancy(NOTICE_DUE)).toBeNull();
     }
@@ -139,5 +142,76 @@ describe('dormant accounts (D8)', () => {
     await account.alarm();
     expect(await profile()).toHaveProperty('closed_at');
     expect(await keys()).toEqual(['profile']);
+  });
+});
+
+describe('dormant accounts made by paying (^dormant-signup-accounts)', () => {
+  const PAID = 'acct_PAID';
+  const CODE = 'abcd-efgh-jkmn';
+  const registry = (op, args) => env.REGISTRY.get('global').fetch(new Request('https://do/', { method: 'POST', body: JSON.stringify({ op, ...args }) })).then(r => r.json());
+  beforeEach(async () => {
+    account = env.ACCOUNTS.get(PAID);
+    await account.storage.put('profile', { account: PAID, created_at: T0, created_via: 'signup', signup: { id: 's', jkt: 'j' }, last_seen_at: T0 });
+  });
+  const noticed = async () => !!(await profile()).dormant_notice_at;
+
+  it('closes once tally says it holds no money at all', async () => {
+    await runToClose();
+    expect(await profile()).toEqual({ account: PAID, created_at: T0, created_via: 'signup', closed_at: T0 + DORMANT_AFTER_MS });
+    expect(await keys()).toEqual(['profile']);
+  });
+
+  it('stays open while it holds money in tally outside the DBA allowance, up to the last check', async () => {
+    env.TALLY.setBalance(PAID, 1);
+    expect(await account.checkDormancy(NOTICE_DUE)).toBeGreaterThan(NOTICE_DUE);
+    expect(await noticed()).toBe(false);
+    env.TALLY.setBalance(PAID, 0);
+    const closeAt = await account.checkDormancy(NOTICE_DUE);
+    expect(await noticed()).toBe(true);
+    env.TALLY.setBalance(PAID, 1);
+    expect(await account.checkDormancy(closeAt)).toBeGreaterThan(closeAt);
+    expect(await profile()).not.toHaveProperty('closed_at');
+  });
+
+  it('stays open when tally does not say', async () => {
+    env.TALLY.saysHoldsMoney = false;
+    await account.checkDormancy(NOTICE_DUE);
+    expect(await noticed()).toBe(false);
+  });
+
+  it('can be opened again with an unused recovery code', async () => {
+    await account.storage.put('recovery', { hashes: [await recoveryHash(CODE)], created_at: T0 });
+    await runToClose();
+    expect(await keys()).toEqual(['profile', 'recovery']);
+    const phone = await newDevice();
+    const recovered = await call(env, 'POST', '/api/v1/recover', { body: { account: PAID, via: 'code', code: CODE, request: await phone.enrollRequest({ device: { name: 'Phone', kind: 'browser' } }) } });
+    expect(recovered.body).toMatchObject({ status: 'recovered', account: PAID });
+    const opened = await asDevice(env, phone, recovered.body.credential)('GET', '/api/v1/account');
+    expect(opened.body).toMatchObject({ account: PAID, created_via: 'signup', balance_microdollars: 0 });
+    expect(await profile()).not.toHaveProperty('closed_at');
+  });
+
+  it('still opens for its linked Clerk sign-in', async () => {
+    await account.storage.put('profile', { ...(await profile()), clerk_sub: 'user_linked' });
+    await runToClose();
+    await account.op_init({ account: PAID, session: 'sess', link_sub: 'user_linked' }, T0 + DORMANT_AFTER_MS + DAY);
+    expect(await profile()).toMatchObject({ account: PAID, clerk_sub: 'user_linked' });
+    expect(await profile()).not.toHaveProperty('closed_at');
+  });
+
+  it('releases its verified address for another account, trying again if that fails', async () => {
+    const hash = await emailHash('paid@example.com');
+    await registry('email-claim', { hash, account: PAID });
+    await account.storage.put('profile', { ...(await profile()), email: 'paid@example.com', email_source: 'verified' });
+    const closeAt = await account.checkDormancy(NOTICE_DUE);
+    const object = env.REGISTRY.get('global'); const { fetch } = object;
+    object.fetch = request => request.clone().json().then(({ op }) => op === 'email-release' ? new Response('{}', { status: 500 }) : fetch.call(object, request));
+    const again = await account.checkDormancy(closeAt);
+    expect(again).toBeGreaterThan(closeAt);
+    expect(JSON.stringify(await profile())).not.toContain('paid@example.com');
+    object.fetch = fetch;
+    expect(await account.checkDormancy(again)).toBeNull();
+    expect(await registry('email-get', { hash })).toEqual({ account: null });
+    expect(await profile()).not.toHaveProperty('release_email');
   });
 });

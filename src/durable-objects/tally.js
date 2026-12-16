@@ -95,6 +95,21 @@ export function tallyMeter(env, storage) {
   return createMeter({ service: SERVICE, storage, ledger: { fetch: countingRevenue(env, send), key: env.TALLY_KEY, origin: env.TALLY_ORIGIN || DEFAULT_ORIGIN } });
 }
 
+/**
+ * Does the account hold any money in tally: its balance, or an allowance for any service? tally
+ * tells only DBA (tally DECISIONS T29), and no more than yes or no. Null when it did not say.
+ * @returns {Promise<boolean|null>}
+ */
+export async function holdsMoney(env, account) {
+  const send = tallyFetch(env);
+  if (!send || !env.TALLY_KEY) return null;
+  try {
+    const response = await send(new Request(`${tallyOrigin(env)}/v1/service/accounts/${encodeURIComponent(account)}`, { headers: { Authorization: `Service ${env.TALLY_KEY}` }, signal: AbortSignal.timeout(10000) }));
+    const { holds_money: holds } = response.ok ? await response.json() : {};
+    return typeof holds === 'boolean' ? holds : null;
+  } catch { return null; }
+}
+
 /** The API error for a meter refusal outside a transaction: 402 to add money, 503 if tally is down. */
 export function refusalError(refusal, env, details = {}) {
   if (refusal.code === 'ledger_unavailable') return new ApiError(503, 'ledger_unavailable', 'Billing is temporarily unavailable; try again shortly', { price_microdollars: refusal.required_microdollars, retry_after_seconds: 30 });
