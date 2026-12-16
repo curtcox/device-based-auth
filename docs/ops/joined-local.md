@@ -151,5 +151,5 @@ To repeat the samples against the running stack, use the `DBA_JOINED_CONTEXT=…
 docs/samples/joined-stack.mjs` command printed by the launcher. The sample stops sharing at
 the end; enable it again from Sites to continue exploring the dashboard.
 
-Transfers remain unavailable pending D19. Composite-app consent still checks each site's
+Moving money between sites is done in tally (allowance moves), not here. Composite-app consent still checks each site's
 recurring-spend readiness; the launcher does not bypass that gate.

@@ -48,7 +48,7 @@ describe('site event consent (B11 J7)', () => {
     for (const bad of [{ topic: '@me/*' }, { topic: 'events' }, { topic: '@Bad/x' }, { sources: {} }, { sources: { 'evil.example': ['balance.low'] } },
       { sources: { 'cronly.org': ['content.published'] } }, { sources: { 'cronly.org': ['transfer.completed'] } }, { sources: { 'cronly.org': ['run.failed', 'run.failed'] } },
       { budget_microdollars_per_month: 0 }, { budget_microdollars_per_month: 1234 }, { budget_microdollars_per_month: 200_000_000 }]) expect(() => eventConsent({ ...consent, ...bad })).toThrow();
-    // Every source type is a spec type, and none is reserved for D19 or DBA's own protocol.
+    // Every source type is a spec type, and none is the reserved transfer type or DBA's own protocol.
     for (const types of Object.values(EVENT_SOURCES)) for (const type of types) { expect(SITE_EVENT_TYPES).toContain(type); expect(['transfer.completed', 'credential.revoked']).not.toContain(type); }
   });
 

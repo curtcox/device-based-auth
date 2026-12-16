@@ -33,7 +33,7 @@ supplies the verification key.
 | Types | Producer |
 |-------|----------|
 | `balance.low`, `balance.deposited`, `account.frozen`, `account.link_removed` | Each site |
-| `transfer.completed` | Reserved until D19 and the transfer phase are implemented |
+| `transfer.completed` | Reserved; nothing produces it (money moves between sites inside tally) |
 | `credential.revoked` | DBA; the existing `credentials.revoked` webhook keeps its original name/protocol |
 | `run.finished`, `run.failed` | Cronly |
 | `content.published`, `content.expiring`, `alias.expiring` | Hashbin |

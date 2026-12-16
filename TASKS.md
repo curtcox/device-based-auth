@@ -11,7 +11,7 @@ the only source of truth for what is done, in progress and left. Agents: see "Wo
   accounts and most of the vendor integrations (behind flags).
 - **Left:** mostly owner work — legal review (L11), an independent security review (L12), npm
   publishing (L14), live checks on real devices and vendor accounts
-  ([live-checks.md](docs/ops/live-checks.md)), vendor registrations, and open decisions (D8, D19,
+  ([live-checks.md](docs/ops/live-checks.md)), vendor registrations, and open decisions (D8,
   vendor terms D23–D35). P2PMFA circles (B19) and frame 1.3–1.6 are deployed; Fragment Kit Slice C
   (B20) waits on notjustme.us.
 
@@ -129,7 +129,7 @@ the detail.
 - [x] Location constraints ^D4 done:2026-11-18
   Network-observed or device-reported, per grant (`where.source`); neither is tamper-proof without attestation (B5).
 - [x] Billing across sibling sites ^D5 done:2026-11-18
-  Separate balances and Stripe products per site; transfers between one person's own balances are D19.
+  Separate balances and Stripe products per site; since superseded by tally's shared balance (2026-12-09), whose allowance moves also replace D19.
 - [x] Prices ^D6 done:2026-11-18
   corrected by D15/D18
   Issue/rotate 89, renew 25, online decision 15, metered read 9, token 9, OIDC sign-in 15, audience 100, security email 200; $5 minimum deposit.
@@ -173,7 +173,7 @@ the detail.
   Forced: approved by the owner 2026-12-15 (asked in session): address list 245 plus 18 a day, address check 12; also the CA (35, 111), link call (17), timed sign-in (20) and export (25) prices
 - [x] Month-rollover writes in the cost model ^D18 done:2026-11-27
   Floor correction: reads/tokens 9, decisions/sign-ins 15, issue/rotate 89.
-- [ ] Transfers between one person's own site balances ^D19 needs:legal,decide who:curt
+- [-] Transfers between one person's own site balances ^D19 needs:legal,decide who:curt
   Owner wants them
   Same DBA account only; refundability travels with the credit; 7-day hold on new deposits; $1 minimum, $500/day proposed.
   Needs legal/accounting review; not built.
@@ -182,9 +182,10 @@ the detail.
   - [-] Build transfers between one person's own site balances (joined_accounts.md §7) in DBA and tally, switched off until D19's legal review ^own-transfers who:claude needs:js
     Not built: tally already moves one person's money between site allowances (POST /v1/allowances/move, hold_move) on one ledger, and tally DECISIONS T13 says it supersedes D19; the question put to the owner on 2026-12-16 left that out
   2026-12-16: tally already does this (allowance moves; tally DECISIONS T13 supersedes D5 and D19), so joined_accounts.md §7 is not needed; proposed: cancel D19, J4 and D20's transfer price
-- [/] Prices for joined accounts ^D20 needs:decide after:D19 who:curt
+  the owner cancelled transfers 2026-12-16 (asked in session): tally already moves one person's money between site allowances (POST /v1/allowances/move; tally DECISIONS T13)
+- [x] Prices for joined accounts ^D20 needs:decide after:D19 who:curt done:2026-12-16
   Approved: `joined_read` 14, `app_budget_check` 30, hashbin 1¢ per refresh.
-  Transfer price waits on D19.
+  the owner cancelled transfers 2026-12-16 (asked in session): tally already moves one person's money between site allowances (POST /v1/allowances/move; tally DECISIONS T13), so no transfer price is needed; the other prices were already approved
 - [x] GitHub: who holds access, identity, billing ^D21 done:2026-11-29
   One operator GitHub App run by DBA mints down-scoped tokens or proxies under DBA grants; no sibling holds a GitHub secret; GitHub is a linked identity on DBA.
   [Plan](todo/github_integration.md) §2.
@@ -263,7 +264,8 @@ the detail.
   Joined accounts ([plan](todo/joined_accounts.md) §16); J1–J3, J5, J6, J8, J9 built on all four sites and verified on the real four-Worker stack.
   Full row: [todo/joined_accounts_status.md](todo/joined_accounts_status.md).
   - [ ] J7 production setup: sibling `SITE_EVENT_KEYS`/`DBA_EVENTS_KEY` secrets, hashbin and subetha audience webhooks, one live event needs:secrets,ops who:curt #external
-  - [ ] J4 transfers between one person's balances after:D19
+  - [-] J4 transfers between one person's balances after:D19
+    the owner cancelled transfers 2026-12-16 (asked in session): tally already moves one person's money between site allowances (POST /v1/allowances/move; tally DECISIONS T13)
 - [/] GitHub integration ^B12
   GitHub ([plan](todo/github_integration.md) §3, GH1–GH9).
   **Built** behind `github_app`, `github_directory`, `github_secret_scanning`: App, token and proxy (incl. attestations read); sign-in link; Actions trust and `setup-dba`; event routes; import, provenance, Sigstore build-provenance verification (`/api/v1/github/attestations/verify`) and approval-page GitHub Pages owner display; site actions; org/team rules and reconcile; leaked keys; dev container and docs.

@@ -17,7 +17,7 @@ const MAX_BUDGET = 100_000_000;
 
 /**
  * The event types each first-party site may produce (spec/site-events.md). transfer.completed
- * stays reserved until D19; credential.revoked keeps DBA's own webhook protocol.
+ * stays reserved (tally moves money between sites, D19); credential.revoked keeps DBA's own webhook protocol.
  */
 export const EVENT_SOURCES = Object.freeze({
   [DBA_EVENT_SOURCE]: Object.freeze(SITE_EVENT_TYPES.filter(type => type.endsWith('.link_failed') || type.endsWith('.link_limited') || type.endsWith('.event'))),
@@ -84,7 +84,7 @@ export function eventSource(name) {
 
 /**
  * Account events that make DBA's cached summary of the emitting site out of date. Only these may be
- * sent as receipts; transfer.completed joins them with D19.
+ * sent as receipts.
  */
 export const INVALIDATING_TYPES = Object.freeze(['balance.low', 'balance.deposited', 'account.frozen', 'account.link_removed']);
 const JWKS_TTL_MS = 300000;

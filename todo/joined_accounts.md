@@ -1,7 +1,7 @@
 # Joined accounts and composite solutions — plan
 
 Status: **in progress** (task B11; decisions D19, D20). J1–J3 and J5–J9 are built; what is
-left is J7's production configuration (§16) and J4 transfers, which wait for D19. The plan spans
+left is J7's production configuration (§16). J4 transfers were dropped (D19, 2026-12-16): tally does them. The plan spans
 four repos checked out side by side: this one (devicebasedauth.org, "DBA"), `hashbin.org`,
 `cronly` and `subetha`. Each sibling tracks its own part in its STATUS (hashbin, cronly) or
 PLAN.md (subetha); this file is the shared design and the order of work.
@@ -14,7 +14,7 @@ the same) without four separate accounts, balances, consents and API dialects:
 
 1. **Joined accounts.** Every site's balance, spend and status on one DBA page and one DBA API
    call (and the CLI, MCP and SDK built on it).
-2. **Transfers** between one's own site balances (D19).
+2. **Transfers** between one's own site balances (D19; dropped, tally does them).
 3. **One consent per composite app**, with one budget across sites.
 4. **Delegated credentials for jobs**: a cronly job calls hashbin or subetha with a narrow,
    revocable DBA credential instead of a pasted API key.
@@ -27,7 +27,7 @@ the same) without four separate accounts, balances, consents and API dialects:
 |----------|--------|
 | What is joined | **The DBA account is the hub**: one DBA account plus the hashbin, cronly and subetha accounts linked to it (each link is 1:1). No grouping of several DBA accounts. |
 | How one API returns all balances | **DBA pulls server-side.** After a one-time consent DBA holds a read-only *service credential* and fetches each site's summary with short-lived access tokens. |
-| Money | **View and transfers.** Transfers move credit between the *same person's* balances on different sites. Balances stay separate ledgers (D5). Needs D19 before it ships. |
+| Money | **View and transfers.** Transfers move credit between the *same person's* balances on different sites. Superseded: tally holds one balance with an allowance per site (D5, D19). |
 | History | Link to each site's own account/history page; no normalised history proxy. |
 
 ## 3. Sites at a glance
@@ -124,7 +124,11 @@ the balance described (hashbin 1¢, its smallest unit; D20).
 - **Code:** routes in `src/api/joined-routes.js`; `src/api/joined.js`, `src/services/joined.js`,
   `src/durable-objects/account/joined.js`.
 
-## 7. J4 — transfers between one's own site balances (not built; needs D19)
+## 7. J4 — transfers between one's own site balances (dropped 2026-12-16)
+
+**Not built.** Since 2026-12-09 all four sites' money lives in tally, where a person moves it between
+site allowances at once (`POST /v1/allowances/move`; tally DECISIONS T13). The design below assumed
+a ledger per site and is kept only as history.
 
 ### 7.1 Rules (proposed; D19 confirms or changes them)
 
@@ -248,7 +252,7 @@ links. Samples `docs/samples/joined-stack.mjs`, `joined-jobs.mjs`, `joined-event
 `joined-resilience.mjs` (expiry, issuer key rotation, DBA/sibling/destination outages) run there
 and in a CI job pinned to sibling commits; re-pin it when sibling behaviour changes. Not covered:
 issuer key withdrawal (verifiers keep a withdrawn key until their JWKS cache expires, up to an
-hour). Add J4 cases when transfers are built.
+hour).
 
 ## 13. Phases
 
@@ -257,21 +261,19 @@ hour). Add J4 cases when transfers are built.
 | J1 | Read-only account scopes and summaries (§5) | built on all four |
 | J2 | Service credentials and consent (§4.1, §6) | built |
 | J3 | Joined view, Sites page, CLI/MCP/SDK, alerts (§6) | built |
-| J4 | Transfers (§7) | waits for D19 |
+| J4 | Transfers (§7) | dropped (D19): tally does them |
 | J5 | App manifest and one consent (§8) | built; all three siblings advertise recurring coverage |
 | J6 | Delegated job credentials (§9) | built (cronly) |
 | J7 | Site events through subetha (§10) | built; production configuration left (§16) |
 | J8 | Conventions and discovery (§11) | built on all four |
-| J9 | Local four-site stack (§12) | built; extend with J4 |
+| J9 | Local four-site stack (§12) | built |
 
-## 14. Open decisions
+## 14. Decisions
 
-- **D19 — transfers.** Legal and accounting: Terms on all four sites (hashbin's forbid transfers
-  and refunds), the refundability rule, hold window, limits, chargebacks after a transfer,
-  bookkeeping, and what happens if the sites ever have different operators (D8). J4 waits for it.
+- **D19 — transfers.** Cancelled by the owner 2026-12-16: tally does them (§7).
 - **D20 — prices.** Approved: joined reads and checks at the lowest integer µ$ passing the
-  floor, existing issue/renew prices, normal sibling reads, hashbin 1¢. Left: the `transfer`
-  price (with D19). New counts go into `OPERATIONS` and `src/cost-counts.test.js`.
+  floor, existing issue/renew prices, normal sibling reads, hashbin 1¢. No `transfer`
+  price is needed (D19). New counts go into `OPERATIONS` and `src/cost-counts.test.js`.
 
 ## 15. Further suggestions (not phased)
 
@@ -299,7 +301,5 @@ Built and verified on the real four-Worker stack: J1–J3, J5–J9 as described 
    - as DBA operator, set the hashbin.org and subetha.us audience `revocation_webhook` so
      `events.consent` notices reach them;
    - then check one consented event end to end in production.
-2. **J4 transfers** (§7) after D19, with the `transfer` price (D20), `transfer.completed`
-   producers and J9 cases.
 
-Do not move this plan to `done/` until J4 is built or dropped.
+J4 is dropped; move this plan to `done/` once J7 is finished.
