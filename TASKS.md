@@ -60,6 +60,7 @@ the detail.
   Self-review and fixes in [review-log.md](docs/security/review-log.md).
   Known limit: online `/authorize`'s replay cache is in memory.
   **Left**: independent review
+  - [/] Online /authorize refuses a proof used before its account object restarted, from the decision log (no price or protocol change) ^authorize-replay who:claude needs:js
 - [x] Website: dashboard, approvals, consent, developer tools, pricing, docs ^L13
   Playwright in CI; light/dark; phone width
 - [ ] Publish `@devicebasedauth/verify` and the CLI to npm ^L14
@@ -95,6 +96,7 @@ the detail.
 - [x] Issuer-key compromise recovery ^S9
   [Runbook](docs/ops/issuer-key-compromise.md).
   Gap: status-list shards re-sign within ~12 h of a withdrawal, not at once
+- [/] Re-sign lists signed by a withdrawn issuer key within the hour, not 12 hours ^resign-withdrawn who:claude needs:js
 - [x] `?dry_run=1` and balance on billable routes ^S10 who:claude done:2026-12-13
   POST/PUT /api/v1/address-lists declared billable; dry run quotes size and prepaid days (address-list-quote); test in src/address-lists.test.js
 - [x] CLI `dba list` ^S11
@@ -142,7 +144,8 @@ the detail.
   Owner 2026-12-16 (asked in session): build the closure now, switched off until legal approves (^dormant-close)
   - [x] Close dormant accounts: zero balance, no live credentials, 12 idle months, after notice; switched off until D8's legal review ^dormant-close who:claude needs:js done:2026-12-16
     src/durable-objects/account/dormancy.js, off unless DORMANT_CLOSURE=on (GitHub variable DBA_DORMANT_CLOSURE, unset); notice 30 days before, closes 12–13 months after the last visit, Clerk accounts only; src/dormant-accounts.test.js; docs/ops/deployment.md §8
-  - [ ] Let accounts made by paying close when dormant: needs tally to tell DBA whether the account holds any money (yes or no), since their device is the only way to reach it ^dormant-signup-accounts who:curt needs:decide
+  - [/] Let accounts made by paying close when dormant: needs tally to tell DBA whether the account holds any money (yes or no), since their device is the only way to reach it ^dormant-signup-accounts who:curt,claude needs:decide
+    Owner 2026-12-16 (asked in session): tally may tell DBA whether an account holds any money, yes or no; build it, still switched off until D8's legal review
 - [x] Security email provider and payer ^D9 done:2026-11-21
   Amazon SES; 200 µ$ per email, charged to the account (S8).
 - [x] Android Play Integrity ^D10 needs:decide who:curt done:2026-12-15
