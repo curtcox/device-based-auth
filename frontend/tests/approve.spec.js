@@ -10,6 +10,7 @@ test('the approval page refuses an unfunded account with a way to add credit (40
   await page.goto(`/approve.html#${start.request}`);
   await expect(page.getByRole('heading', { name: /Build server/ })).toBeVisible();
   await expect(page.locator('#grant-descriptions')).toContainText('only from US');
+  await expect(page.locator('#no-spending-limit')).toContainText('No monthly spending limit.');
   await page.getByRole('button', { name: /^Approve for/ }).click();
   await expect(page.locator('#approve-result')).toContainText('Insufficient balance');
   await expect(page.locator('#add-credit')).toHaveAttribute('href', '/app.html#account');

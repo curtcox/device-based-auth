@@ -153,7 +153,12 @@ test('one consent connects the other sites too; the next site returns without a 
   await page.getByLabel('Local account name').fill(owner);
   await page.getByRole('button', { name: 'Use local account' }).click();
   await expect(page.locator('#connector-others li')).toHaveCount(2);
-  await page.getByRole('checkbox', { name: /subetha\.us/ }).uncheck();
+  // Nothing is ticked for the owner; a limit is asked for only where the client will connect.
+  for (const site of [/cronly\.org/, /subetha\.us/]) await expect(page.getByRole('checkbox', { name: site })).not.toBeChecked();
+  await expect(page.getByLabel(/Monthly limit at cronly\.org/)).toBeHidden();
+  await page.getByRole('checkbox', { name: /cronly\.org/ }).check();
+  await page.getByLabel(/Monthly limit at cronly\.org/).fill('2.50');
+  await expect(page.locator('#connector-limits')).toContainText('No limit set: only your balance at hashbin.org');
   await page.getByRole('button', { name: /^Allow / }).click();
   await page.waitForURL(url => url.hostname === 'agent.example');
   const code = new URL(page.url()).searchParams.get('code');
@@ -165,6 +170,14 @@ test('one consent connects the other sites too; the next site returns without a 
   expect(new URL(page.url()).searchParams.get('code')).toMatch(/^dbac_/);
   await page.goto(`/oauth/authorize?${ask('https://subetha.us/mcp')}`);
   await expect(page.getByRole('button', { name: /^Allow / })).toBeVisible();
+  // Asking for more at cronly starts from the limit it has, and a malformed one stops the approval.
+  const wider = ask('https://cronly.org/mcp'); wider.set('scope', 'read run');
+  await page.goto(`/oauth/authorize?${wider}`);
+  const limit = page.locator('#connector-limits').getByLabel(/Monthly limit at cronly\.org/);
+  await expect(limit).toHaveValue('2.5');
+  await limit.fill('0.001');
+  await page.getByRole('button', { name: /^Allow / }).click();
+  await expect(page.locator('#authorize-root')).toContainText('must be dollars and cents');
 });
 
 test('sign-in is refused from an address outside the account\'s network rule, and allowed inside it (task B10 N8)', async ({ page }) => {

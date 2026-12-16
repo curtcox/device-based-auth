@@ -188,6 +188,10 @@ this repository; rules not yet checked are listed separately. Remove an entry wh
   cost model generates each operation's band (floor to 50% ceiling, `pricing/prices.json`, served
   labeled at `GET /api/v1/prices`), and the prices charged are the owner's overrides in
   `src/utils/pricing.js`, checked against it (CI fails below the floor, warns above the ceiling).
+- **§8.3.3** (approved by the owner 2026-12-16) The browser SDK keeps its key and credential on the
+  origin of the page that loads it, and it keeps working on any origin. Third-party web apps are
+  sent to the embeddable frame instead (`frontend/docs/index.html`, "Quick start: browser SDK");
+  the SDK is documented for a site's own origin.
 - **§10.1, §10.4** `frontend/privacy.html` is marked "DRAFT — not in effect", with legal-review
   placeholders, while production is live. Plan: the owner and counsel finalize it. Task: `^privacy-final`.
 

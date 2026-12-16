@@ -423,3 +423,14 @@ parts: `^loss-budget` (L10), `^privacy-final` (L11).
 - [ ] Reconcile December 2026 with Cloudflare's invoice, and confirm the reserve held ^invoice-reconcile who:curt needs:ops start:2027-01-05
   Steps: docs/business/reserve.md (Monthly reconciliation, Quarterly review). Give Claude the figures and it can update reviews.md, RESERVE_HELD and any price
 - [/] Audit the principles AGENTS.md lists as not yet audited (§3.1.3, §3.3.1, §4.1.3, §8.3.3, §9.3, §9.4, §10.2, §11) ^principles-audit who:claude needs:js
+  - [x] Optional monthly spending limit per site when an AI client connects; say so when there is none (§9.3) ^connector-budgets who:claude needs:js done:2026-12-16
+    Owner 2026-12-16 (asked in session): a limit per site on the consent screen, kept in that site's grant; blank says plainly there is no limit
+    budgets in POST /oauth/authorize go into each site's grant as limits.spend_usd_per_month, which all three sites enforce per connection; spec/credential.md §6d; src/connectors.test.js, authorize.spec.js
+  - [x] The consent screen's other sites start unticked (§9.3) ^connector-untick who:claude needs:js done:2026-12-16
+    Owner 2026-12-16 (asked in session): Allow connects only the site the client asked for unless the person ticks more
+    frontend/js/authorize.js; authorize.spec.js
+  - [x] Docs send third-party web apps to the frame; the SDK is for a site's own origin (§8.3.3) ^sdk-frame-docs who:claude needs:docs done:2026-12-16
+    Owner 2026-12-16 (asked in session): the SDK keeps working everywhere, recorded in AGENTS.md as an approved deviation
+    frontend/docs/index.html (#sdk-or-frame), README; deviation §8.3.3 recorded in AGENTS.md
+  - [x] The approval page says when a grant has no spending limit (§9.3) ^approve-no-limit who:claude needs:js done:2026-12-16
+    frontend/js/approve.js (#no-spending-limit); approve.spec.js

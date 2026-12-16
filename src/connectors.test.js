@@ -180,6 +180,23 @@ describe('connector records', () => {
     expect(await site('cronly.org', 'cronly', ['read', 'run']).authenticate(bearer(again.body.access_token, 'https://cronly.org/mcp'))).toMatchObject({ ok: false, code: 'revoked' });
   });
 
+  it('a monthly limit set at consent goes into that site\'s grant and stays until it is changed (§9.3)', async () => {
+    const ask = (resource, extra) => call(env, 'POST', '/oauth/authorize', { auth: 'alice', body: { client_id: CLAUDE, redirect_uri: CLAUDE_CB, response_type: 'code', code_challenge: challenge, code_challenge_method: 'S256', resource, approve: true, ...extra } });
+    const redeem = async answer => decodeJws((await form({ grant_type: 'authorization_code', code: new URL(answer.body.redirect).searchParams.get('code'), client_id: CLAUDE, redirect_uri: CLAUDE_CB, code_verifier: verifier })).body.access_token).payload;
+    const hashbin = 'https://hashbin.org/mcp'; const cronly = 'https://cronly.org/mcp';
+
+    const first = await redeem(await ask(hashbin, { also: ['cronly.org'], budgets: { 'hashbin.org': 5, 'cronly.org': 2.5 } }));
+    expect(first.grants).toMatchObject([{ limits: { spend_usd_per_month: 5 } }]);
+    // The other site's limit is in its own grant, also when no screen is shown for it.
+    expect((await redeem(await ask(cronly, { only_if_granted: true }))).grants[0].limits).toEqual({ spend_usd_per_month: 2.5 });
+    // The next screen starts from them; an answer that says nothing about a site keeps its limit.
+    expect((await ask(hashbin, { only_if_granted: true, scope: 'content:write' })).body).toEqual({ consent_required: true, budgets: { 'hashbin.org': 5, 'cronly.org': 2.5 }, cost_microdollars: 0 });
+    expect((await redeem(await ask(hashbin, { scope: 'content:write' }))).grants[0].limits).toEqual({ spend_usd_per_month: 5 });
+    // Only an explicit null removes one.
+    expect((await redeem(await ask(hashbin, { budgets: { 'hashbin.org': null } }))).grants[0].limits).toBeUndefined();
+    for (const budgets of [{ 'subetha.us': 1 }, { 'hashbin.org': -1 }, { 'hashbin.org': '5' }, [5]]) expect((await ask(hashbin, { budgets })).body.code).toBe('invalid_request');
+  });
+
   it('one consent connects several sites; the next site needs no second screen', async () => {
     const described = (await call(env, 'GET', `/oauth/client?client_id=${encodeURIComponent(CLAUDE)}&resource=${encodeURIComponent('https://hashbin.org/mcp')}`)).body.connector;
     expect(described.others.map(o => o.site)).toEqual(['cronly.org', 'subetha.us']);

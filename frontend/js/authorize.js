@@ -22,6 +22,8 @@ const request = Object.fromEntries(PARAMS.filter(p => query.has(p)).map(p => [p,
 
 const seconds = n => n % 60 === 0 ? `${n / 60} minute${n === 60 ? '' : 's'}` : `${n} seconds`;
 let waiting = null;
+/** Monthly limits (site → dollars) an earlier consent gave this client; null until the server has said. */
+let currentLimits = null;
 
 /**
  * The sign-in waits for its gates (task B7): show the request's number (the approver types it),
@@ -81,9 +83,10 @@ function follow(redirect) {
  * server answers with the redirect at once, or says the screen is needed. Any failure shows it.
  */
 async function alreadyAllowed() {
+  // The limits this client already has, so a wider request starts from them.
   try {
     const result = await api('/oauth/authorize', { method: 'POST', body: { ...request, approve: true, only_if_granted: true } });
-    if (!result.redirect) return false;
+    if (!result.redirect) { currentLimits = result.budgets ?? {}; return false; }
     replace(root, notice('info', 'You allowed this before; returning to the app…'));
     follow(result.redirect);
     return true;
@@ -168,6 +171,23 @@ function siteLinkNotice(client, resource) {
   return box;
 }
 
+/**
+ * The most a client may spend in a month at one site, chosen here and kept in that site's grant.
+ * Blank is allowed, and said plainly. `read()` gives dollars, null for no limit, or undefined (the
+ * server keeps what it has) when the page could not learn whether there is a limit to remove.
+ */
+function limitField(site) {
+  const input = h('input', { type: 'number', name: `limit-${site}`, min: '0', max: '1000000', step: '0.01', inputmode: 'decimal', placeholder: 'No limit', value: currentLimits?.[site] === undefined ? '' : String(currentLimits[site]) });
+  const note = h('p', { class: 'small muted' });
+  const say = () => replace(note, input.value === '' && !input.validity.badInput ? !currentLimits ? `Blank keeps any limit this app already has at ${site}; with none, only your balance there stops it.` : `No limit set: only your balance at ${site} and that site’s own limits stop it.` : `${site} refuses anything beyond this until the next calendar month (UTC).`);
+  input.addEventListener('input', say); say();
+  const read = () => {
+    if (!input.checkValidity()) { input.focus(); throw new Error(`The monthly limit for ${site} must be dollars and cents, or blank for no limit.`); }
+    return input.value === '' ? currentLimits ? null : undefined : Number(input.value);
+  };
+  return { site, read, el: h('div', {}, h('label', {}, `Monthly limit at ${site} ($)`, input), note) };
+}
+
 /** An MCP client asks to act for the account with some of its API scopes. */
 async function appConsent() {
   const query = `client_id=${encodeURIComponent(request.client_id)}${request.resource ? `&resource=${encodeURIComponent(request.resource)}` : ''}`;
@@ -189,10 +209,18 @@ async function appConsent() {
   const unknown = scopes.filter(s => !known[s]);
   if (site && !unknown.length && await alreadyAllowed()) return;
   // The other sites can be connected on this same screen, each with its read-only defaults.
-  const others = (site?.others || []).map(o => ({ ...o, box: h('input', { type: 'checkbox', name: 'also', value: o.site, checked: true }) }));
+  const others = (site?.others || []).map(o => ({ ...o, box: h('input', { type: 'checkbox', name: 'also', value: o.site }), limit: limitField(o.site) }));
+  for (const o of others) { const show = () => { o.limit.el.hidden = !o.box.checked; }; o.box.addEventListener('change', show); show(); }
+  // The site asked for (through the gateway: every site it names actions of) gets a limit too.
+  const named = site?.gateway ? site.sites.filter(s => scopes.some(a => a.startsWith(`${s.namespace}:`))).map(s => s.site) : site ? [site.site] : [];
+  const limits = named.map(limitField);
   const target = site?.gateway ? `your ${site.site} accounts through devicebasedauth.org’s gateway (one connector for all of them)` : site ? `your ${site.site} account through its MCP server` : 'your devicebasedauth.org account through the MCP server, the way an API key would';
   const out = h('div', {});
-  const decide = decider(out, () => (others.length ? { also: others.filter(o => o.box.checked).map(o => o.site) } : {}));
+  const decide = decider(out, () => {
+    const ticked = others.filter(o => o.box.checked);
+    const chosen = [...limits, ...ticked.map(o => o.limit)];
+    return { ...(others.length ? { also: ticked.map(o => o.site) } : {}), ...(chosen.length ? { budgets: Object.fromEntries(chosen.map(l => [l.site, l.read()])) } : {}) };
+  });
   replace(root,
     h('div', { class: 'panel' },
       h('h2', { id: 'client-name' }, client.client_name),
@@ -204,14 +232,16 @@ async function appConsent() {
       h('h3', {}, 'It will be able to'),
       h('ul', { id: 'app-scopes' }, scopes.map(s => h('li', {}, h('code', {}, s), ` — ${known[s] || 'unknown permission (the request will be refused)'}`))),
       unknown.length ? notice('error', 'This request names permissions that do not exist and will be refused.') : null,
+      h('p', { class: 'small', id: 'data-destination' }, `What it reads there goes to ${client.client_name}.`),
+      limits.length ? [h('h3', {}, 'It may spend'), h('div', { id: 'connector-limits', class: 'stack' }, limits.map(l => l.el))] : null,
       others.length ? [
-        h('h3', {}, 'Also connect, read-only'),
-        h('ul', { id: 'connector-others', class: 'plain' }, others.map(o => h('li', {}, h('label', {}, o.box, ' ', h('strong', {}, o.site), ` — ${Object.values(o.default_actions).join('; ')}`)))),
+        h('h3', {}, 'Also connect, read-only (optional)'),
+        h('ul', { id: 'connector-others', class: 'plain' }, others.map(o => h('li', {}, h('label', {}, o.box, ' ', h('strong', {}, o.site), ` — ${Object.values(o.default_actions).join('; ')}`), o.limit.el))),
         h('p', { class: 'small muted' }, `When ${client.client_name} later asks for a site you ticked, it connects without asking you again.`)
       ] : null,
       site
         ? h('p', { class: 'small muted', id: 'connector-note' }, `Connecting is paid from your devicebasedauth.org balance as an issuance, and each hourly refresh as a token. ${client.client_name} gets one connection for all the sites you allow; it appears under Credentials, where one Revoke ends it everywhere within minutes.`)
-        : h('p', { class: 'small muted' }, 'Reads it makes are paid from your balance like an API key’s. It appears under API keys in the dashboard, where you can revoke it at any time; it stops working at once.'),
+        : h('p', { class: 'small muted' }, 'Reads it makes are paid from your balance like an API key’s, with no monthly limit. It appears under API keys in the dashboard, where you can revoke it at any time; it stops working at once.'),
       h('p', { class: 'small muted' }, 'Signed in as ', signedInLabel(), '. You will return to ', h('span', { class: 'mono', id: 'return-origin' }, new URL(request.redirect_uri).origin), '.'),
       h('div', { class: 'actions' },
         h('button', { type: 'button', id: 'allow', onclick: () => decide(true) }, `Allow ${client.client_name}`),

@@ -449,12 +449,18 @@ metadata (`openai/organization`) is trusted for `require.chatgpt_workspace` ONLY
 passes.
 
 One consent can cover several sites: the consent screen offers the other first-party sites, and
-those the owner keeps ticked (`also` in `POST /oauth/authorize`, site names) are added to the
+those the owner ticks (none to begin with; `also` in `POST /oauth/authorize`, site names) are added to the
 record with their read-only default actions, never narrowing what a site already had. When the
 client later authorizes one of those sites, the consent page first posts the request with
 `only_if_granted: true`; if the client's live record already grants every action asked for, the
 answer is the redirect with a code (no screen, no recent sign-in, and nothing the record had is
 taken away), otherwise `{ consent_required: true }` and the screen is shown.
+
+**Monthly limits.** The screen offers a monthly limit for each site and says when there is none.
+`budgets` in `POST /oauth/authorize` (`{ "hashbin.org": 5, "cronly.org": null }`, dollars; `null`
+removes a limit) puts them in each site's grant as `limits.spend_usd_per_month`, which the site
+enforces for the record's `cid`. A site not named, or a consent without a screen, keeps its limit.
+`{ consent_required: true }` carries the current `budgets`. A change applies from the next token.
 
 The client receives, per site, a bearer token with header `typ: "at+jwt"` and the payload of an
 access token (§6) plus:
@@ -497,8 +503,7 @@ it sends `GET` there with `Authorization: Bearer` and a JWS it signs with its is
 header `typ: "dba-link-check+jwt"`, payload `{ iss, aud: [site], acct, svc: "link-check", jti,
 iat, exp }` with a 60-second lifetime, and no status list. The site verifies it with the issuer's
 JWKS (issuer, audience, type, lifetime of at most 120 seconds, `svc`) and answers
-`{ site, linked: boolean }`, nothing more, uncached. Anything else (no opt-in, an error, a
-redirect, a slow or malformed answer) is `linked: null`, and the page says nothing. subetha.us
+`{ site, linked: boolean }`, nothing more, uncached. Anything else is `linked: null`, and the page says nothing. subetha.us
 answers at `/v1/dba/link-status`.
 
  may also get a record's token without

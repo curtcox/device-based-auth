@@ -99,6 +99,21 @@ export function connectorAlso(site, also, env) {
 }
 
 /**
+ * The monthly spending limits an owner set on the consent screen (`budgets`: site name → dollars,
+ * or null for no limit), for the sites this consent covers. A site left out keeps the limit it
+ * has; one that is not part of the consent is refused, so a limit is never dropped unseen.
+ */
+export function connectorBudgets(budgets, sites) {
+  if (budgets === undefined || budgets === null) return {};
+  assert(typeof budgets === 'object' && !Array.isArray(budgets), 'invalid_request', 'budgets must be an object of site names');
+  for (const [name, usd] of Object.entries(budgets)) {
+    assert(sites.includes(name), 'invalid_request', `budgets may only name ${sites.join(', ')}`);
+    assert(usd === null || (typeof usd === 'number' && Number.isFinite(usd) && usd >= 0 && usd <= 1e6), 'invalid_request', 'A monthly limit must be a number of dollars from 0 to 1,000,000, or null for none');
+  }
+  return { ...budgets };
+}
+
+/**
  * The gateway's consent (/mcp/all, VX8): actions on any of the sites, full names
  * ("hashbin:content:write"); none means every site's read-only default. [{ site, actions }],
  * one entry per site named.
@@ -119,7 +134,7 @@ export function describeGateway(env) {
     for (const e of site.catalog) if (e.action !== `${site.namespace}:session`) actions[e.action] = `${site.name}: ${e.description}`;
     defaults.push(...defaultConnectorActions(site));
   }
-  return { site: connectorSites(env).map(s => s.site.name).join(', '), gateway: true, description: 'One connector for every site, through devicebasedauth.org\'s gateway.', actions, default_actions: defaults, others: [] };
+  return { site: connectorSites(env).map(s => s.site.name).join(', '), gateway: true, sites: connectorSites(env).map(({ site }) => ({ site: site.name, namespace: site.namespace })), description: 'One connector for every site, through devicebasedauth.org\'s gateway.', actions, default_actions: defaults, others: [] };
 }
 
 /** What the consent page shows for a site resource. */

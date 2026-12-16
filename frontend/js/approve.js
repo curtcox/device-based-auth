@@ -59,7 +59,17 @@ function describe() {
     h('ol', { class: 'english', id: 'grant-descriptions' }, info.grants.map((grant, i) => h('li', {},
       info.descriptions[i],
       h('ul', { class: 'small' }, grant.actions.map(action => h('li', {}, h('code', {}, action), catalog.get(action) ? ` — ${catalog.get(action)}` : action.endsWith(':*') ? ' — every action in this namespace' : '')))))),
+    noSpendingLimit(info.grants),
     h('details', {}, h('summary', {}, 'Requested grants as JSON'), h('pre', { class: 'code' }, pretty(info.grants))));
+}
+
+/** Say it when nothing caps what the device may spend at the sites; a cap is in the description. */
+function noSpendingLimit(grants) {
+  const open = grants.map((g, i) => (g.limits?.spend_usd_per_month === undefined ? i + 1 : null)).filter(Boolean);
+  if (!open.length) return null;
+  const which = open.length === grants.length ? 'This request sets' : `Item ${open.join(', ')} above sets`;
+  return h('p', { class: 'small', id: 'no-spending-limit' }, h('strong', {}, 'No monthly spending limit. '),
+    `${which} none, so for any action that costs money only your balance at the site stops this device. To cap it, add limits.spend_usd_per_month to the grants below.`);
 }
 
 /**

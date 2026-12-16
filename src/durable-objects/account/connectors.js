@@ -3,8 +3,18 @@ import { charge, readBalance, saveBalance } from '../ledger.js';
 import { randomId } from '../../utils/ids.js';
 import { noticeText } from '../../services/push.js';
 import { scheduleCompaction } from './shared.js';
+import { FIRST_PARTY } from '../../services/first-party.js';
 import { CONNECTOR_LIFETIME, MAX_CONNECTORS } from '../../services/connectors.js';
 import { classifyRefresh, rotatedSlot } from './refresh-rotation.js';
+
+/** A record's grant for one site (its actions are all in that site's namespace). */
+const siteGrant = (record, site) => { const ns = FIRST_PARTY.find(s => s.name === site)?.namespace; return record.grants.find(g => g.actions.every(a => a.startsWith(`${ns}:`))); };
+
+/** The `limits` of a site's new grant: the owner's choice on the screen, else what it had. */
+function siteLimits(budgets, site, before) {
+  if (!Object.hasOwn(budgets, site)) return before?.limits ? { limits: before.limits } : {};
+  return budgets[site] === null ? {} : { limits: { spend_usd_per_month: budgets[site] } };
+}
 
 const refreshKey = (cid, site) => `${cid}|${site}`;
 
@@ -18,14 +28,16 @@ export class AccountConnectors {
   /**
    * The client's live record, if any (a read; tells the caller whether to allocate a status
    * index). With `actions`, also whether the record already grants all of them (a consent the
-   * owner gave before, perhaps for several sites at once, needs no second screen).
+   * owner gave before, perhaps for several sites at once, needs no second screen). `budgets` are
+   * the monthly limits it has per site, which the next consent screen starts from.
    */
   async op_connector_find({ client, actions }, now) {
     const cid = await this.storage.get(`connector:${client}`);
     const record = cid ? await this.storage.get(`cred:${cid}`) : null;
     const live = record && !record.revoked_at && record.exp * 1000 > now;
     const granted = new Set(live ? record.grants.flatMap(g => g.actions) : []);
-    return { cid: live ? record.cid : null, ...(actions ? { covers: live && actions.length > 0 && actions.every(a => granted.has(a)) } : {}) };
+    const budgets = Object.fromEntries((live ? record.aud : []).map(site => [site, siteGrant(record, site)?.limits?.spend_usd_per_month]).filter(([, usd]) => usd !== undefined));
+    return { cid: live ? record.cid : null, budgets, ...(actions ? { covers: live && actions.length > 0 && actions.every(a => granted.has(a)) } : {}) };
   }
 
   /**
@@ -35,8 +47,10 @@ export class AccountConnectors {
    * sites the owner allowed on the same screen ([{ site, actions }]): their actions are added to
    * what the record grants there (never narrowed), and their refresh tokens come when the client
    * asks for that site. `keep` is a code an earlier consent answered for: nothing is narrowed.
+   * `budgets` ({ site: dollars or null }) sets or removes a site's monthly limit, which goes into
+   * that site's grant (`limits.spend_usd_per_month`); a site not named keeps the one it has.
    */
-  async op_connector_connect({ client, client_id, client_name, site, actions, also = [], keep = false, exact = false, slot = site, hash, status, price }, now) {
+  async op_connector_connect({ client, client_id, client_name, site, actions, also = [], budgets = {}, keep = false, exact = false, slot = site, hash, status, price }, now) {
     const outcome = await this.tx(async tx => {
       const pointer = await tx.get(`connector:${client}`);
       let record = pointer ? await tx.get(`cred:${pointer}`) : null;
@@ -63,7 +77,7 @@ export class AccountConnectors {
         // which names every site's actions.
         const next = (i === 0 || exact) && !keep ? entry.actions : [...new Set([...(before?.actions || []), ...entry.actions])];
         widened ||= !before || next.some(a => !before.actions.includes(a));
-        record = { ...record, aud: [...new Set([...record.aud, entry.site])], grants: [...record.grants.filter(g => g !== before), { actions: next }] };
+        record = { ...record, aud: [...new Set([...record.aud, entry.site])], grants: [...record.grants.filter(g => g !== before), { actions: next, ...siteLimits(budgets, entry.site, before) }] };
       }
       const sites = [site, ...also.map(a => a.site)];
       record = { ...record, client_name, iat, exp: iat + CONNECTOR_LIFETIME,
@@ -72,7 +86,7 @@ export class AccountConnectors {
         annotate: state => { (state.refresh ||= {})[refreshKey(record.cid, slot)] = { hash, at: now }; } }, now);
       await tx.put(`cred:${record.cid}`, record);
       if (created) await tx.put(`connector:${client}`, record.cid);
-      await this.audit(tx, now, created ? 'connector.created' : 'connector.extended', { cid: record.cid, client: client_name, site, actions, ...(also.length ? { also } : {}) });
+      await this.audit(tx, now, created ? 'connector.created' : 'connector.extended', { cid: record.cid, client: client_name, site, actions, ...(also.length ? { also } : {}), ...(Object.keys(budgets).length ? { budgets } : {}) });
       await scheduleCompaction(tx, now);
       return { record, created, widened, sites, charged: paid.charged };
     });

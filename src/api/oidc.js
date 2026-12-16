@@ -9,7 +9,7 @@ import { USER_SCOPES, EMA_SCOPE } from '../auth/scopes.js';
 import { requireRecentSignIn } from '../auth/reverify.js';
 import { mcpClient, mcpResource, mcpScopes, emaClient, issueMcpTokens, refreshMcpTokens, clientRedirectAllowed, authenticateTokenClient } from './mcp-oauth.js';
 import { SECRET_METHODS } from '../auth/client-secrets.js';
-import { connectorSite, connectorActions, connectorAlso, gatewayActions } from '../services/connectors.js';
+import { connectorSite, connectorActions, connectorAlso, connectorBudgets, gatewayActions } from '../services/connectors.js';
 import { gatewayResource } from '../services/gateway.js';
 import { FIRST_PARTY } from '../services/first-party.js';
 import { ACR } from '../durable-objects/gates.js';
@@ -136,11 +136,12 @@ async function mcpAuthorize(env, auth, app, body, redirect) {
     // The consent page asks first whether an earlier consent already covers this request. It
     // grants nothing new, so it needs no recent sign-in; anything wider goes to the screen.
     const found = await rpc(env.ACCOUNTS, auth.account, 'connector-find', { client: await digest(app.client_id), actions: [...scopes, ...(gateway ? also.flatMap(a => a.actions) : [])] });
-    if (!found.covers) return { consent_required: true };
+    if (!found.covers) return { consent_required: true, budgets: found.budgets };
   } else requireRecentSignIn(auth, 'connect an app to your account');
+  const budgets = site && !silent ? connectorBudgets(body.budgets, [site.name, ...also.map(a => a.site)]) : {};
   const id = randomId('code', 12);
   const now = Date.now();
-  await rpc(env.ACCOUNTS, auth.account, 'put-code', { id, code: { kind: 'mcp', client_id: app.client_id, client_name: app.client_name, redirect_uri: body.redirect_uri, code_challenge: body.code_challenge, scope: scopes.join(' '), resource, ...(site ? { site: site.name } : {}), ...(also.length ? { also } : {}), ...(gateway ? { gateway: true } : {}), ...(silent ? { keep: true } : {}), expires_at: now + CODE_SECONDS * 1000 } });
+  await rpc(env.ACCOUNTS, auth.account, 'put-code', { id, code: { kind: 'mcp', client_id: app.client_id, client_name: app.client_name, redirect_uri: body.redirect_uri, code_challenge: body.code_challenge, scope: scopes.join(' '), resource, ...(site ? { site: site.name } : {}), ...(also.length ? { also } : {}), ...(Object.keys(budgets).length ? { budgets } : {}), ...(gateway ? { gateway: true } : {}), ...(silent ? { keep: true } : {}), expires_at: now + CODE_SECONDS * 1000 } });
   const code = await signToken('dbac_', { account: auth.account, id, exp: Math.floor(now / 1000) + CODE_SECONDS }, env.TOKEN_SIGNING_KEY);
   redirect.searchParams.set('code', code);
   redirect.searchParams.set('iss', issuerName(env));

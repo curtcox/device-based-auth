@@ -121,7 +121,8 @@ DPoP: &lt;proof: {&quot;typ&quot;:&quot;dpop+jwt&quot;,&quot;alg&quot;:&quot;ES2
 
 <section id="browser">
 <h2>Quick start: browser SDK</h2>
-<p>The SDK makes a non-extractable P-256 key with WebCrypto and keeps it in IndexedDB: scripts on your origin can sign with it, but nothing can read it out. Enrollment opens the approval page in a popup, so call it from a click handler. Pin a versioned copy with Subresource Integrity in production (<code>/sdk/v1.5.0/dba.js</code>; versions before v1.4.0 do not answer DPoP nonce challenges, so their first requests after an idle spell can fail; hashes in <a href="/sdk/integrity.json">/sdk/integrity.json</a>). Version 1.5.0 and the unversioned <code>/sdk/dba.js</code> also answer the timed challenges of <a href="/docs/networks.html#latency">round-trip rules</a>. Do not use v1.0.0: its <code>autoRenew()</code> renews in a loop for credentials living longer than about 37 days.</p>
+<div class="notice info" id="sdk-or-frame"><p><strong>An app that calls other sites for its users should use the <a href="/docs/static-web-apps.html">embeddable frame</a>, not this SDK.</strong> The frame keeps the key and the credential on devicebasedauth.org and hands your page only responses. This SDK keeps both on the origin of the page that loads it, where every script on that origin can use them, so it is for a site signing its own users' requests to its own API.</p></div>
+<p>The SDK makes a non-extractable P-256 key with WebCrypto and keeps it in IndexedDB: scripts on your origin can sign with it, but nothing can read it out. Enrollment opens the approval page in a popup, so call it from a click handler. Pin a versioned copy with Subresource Integrity in production (<code>/sdk/v1.8.0/dba.js</code>; versions before v1.4.0 do not answer DPoP nonce challenges, so their first requests after an idle spell can fail; hashes in <a href="/sdk/integrity.json">/sdk/integrity.json</a>). Version 1.5.0 and the unversioned <code>/sdk/dba.js</code> also answer the timed challenges of <a href="/docs/networks.html#latency">round-trip rules</a>. Do not use v1.0.0: its <code>autoRenew()</code> renews in a loop for credentials living longer than about 37 days.</p>
 <pre class="code"><code>&lt;script type=&quot;module&quot;&gt;
   import { DBA } from &#39;https://devicebasedauth.org/sdk/dba.js&#39;;
 
@@ -129,14 +130,14 @@ DPoP: &lt;proof: {&quot;typ&quot;:&quot;dpop+jwt&quot;,&quot;alg&quot;:&quot;ES2
   document.querySelector(&#39;#connect&#39;).addEventListener(&#39;click&#39;, async () =&gt; {
     if (!await dba.ready()) {
       await dba.enroll({
-        aud: [&#39;hashbin.org&#39;],
-        grants: [{ actions: [&#39;hashbin:content:write&#39;], limits: { spend_usd_per_month: 5 } }],
-        device: { name: &#39;Notes app on my laptop&#39; },
+        aud: [&#39;example.com&#39;],     // your own site, registered as an audience
+        grants: [{ actions: [&#39;example:notes:write&#39;], limits: { spend_usd_per_month: 5 } }],
+        device: { name: &#39;Example notes on my laptop&#39; },
         lifetime_seconds: 30 * 86400
       });
     }
     dba.autoRenew();                 // renews at 2/3 of the lifetime while the page is open
-    const response = await dba.fetch(&#39;https://hashbin.org/api/content&#39;, { method: &#39;POST&#39;, body: &#39;hello&#39; });
+    const response = await dba.fetch(&#39;https://example.com/api/notes&#39;, { method: &#39;POST&#39;, body: &#39;hello&#39; });
     console.log(response.status, dba.describe());
   });
 &lt;/script&gt;</code></pre>

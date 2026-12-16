@@ -279,7 +279,7 @@ async function issueConnectorTokens(env, account, code, assertion = false) {
   const client = await clientDigest(code.client_id);
   const n = randomId('r', 16);
   const slot = code.gateway ? GATEWAY_SLOT : code.site;
-  const args = { client, client_id: code.client_id.slice(0, 512), client_name: code.client_name, site: code.site, actions: code.scope.split(' '), also: code.also ?? [], keep: code.keep === true, exact: code.gateway === true, slot, hash: await digest(n), price: price('issue') };
+  const args = { client, client_id: code.client_id.slice(0, 512), client_name: code.client_name, site: code.site, actions: code.scope.split(' '), also: code.also ?? [], budgets: code.budgets ?? {}, keep: code.keep === true, exact: code.gateway === true, slot, hash: await digest(n), price: price('issue') };
   const found = await rpc(env.ACCOUNTS, account, 'connector-find', { client });
   let result = await rpc(env.ACCOUNTS, account, 'connector-connect', { ...args, status: found.cid ? null : await allocateStatus(env) });
   // The record ended between the two calls: connect again with a status index of its own.
