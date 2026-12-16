@@ -1,13 +1,6 @@
 import { OPERATIONS, worstCaseCost, COST_POLICY } from './cost-policy.js';
 import { PRICES, MARGIN_CEILING, LEDGER_SHARE_PER_10000, floorPrice, margin, marginAt } from './pricing.js';
 
-/**
- * Prices owner-proposed and charged but not yet approved (docs/business/pricing.md: D13 gate
- * requests and confirmations, D17 named address lists, and the account export priced at its floor).
- * Every other price is in effect.
- */
-const PROPOSED = Object.freeze({ gate: 'D13', gate_webhook: 'D13', gate_vendor: 'D13', confirm: 'D13', address_list: 'D17', address_list_day: 'D17', export: 'owner, 2026-12-13: at its floor', address_check: 'D17' });
-
 /** Highest price whose margin stays at or under the §4.2.2 ceiling. */
 export function ceilingPrice(op) {
   let p = floorPrice(op);
@@ -29,7 +22,7 @@ export function priceList() {
       price_microdollars: PRICES[op], worst_case_cost_microdollars: Math.ceil(worstCaseCost(op)),
       floor_microdollars: floorPrice(op), ceiling_microdollars: ceilingPrice(op),
       margin: Math.round(margin(op) * 1000) / 1000,
-      status: PROPOSED[op] ? `proposed (${PROPOSED[op]})` : 'in effect',
+      status: 'in effect',
     };
   }
   return {

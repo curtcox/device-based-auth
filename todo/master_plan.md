@@ -505,8 +505,8 @@ exists.
 price constant, with rates in `src/utils/cost-policy.js` and prices in `src/utils/pricing.js`
 only. Prices and the cost derivation are in
 [`docs/business/pricing.md`](../docs/business/pricing.md). Approved by the owner: D6, D11, D15
-(the DPoP nonce challenge's floors) and D9 (security email); gate and confirmation prices are
-proposed (D13), address-list prices too (D17). Summary (`PRICES` in `src/utils/pricing.js`):
+(the DPoP nonce challenge's floors) and D9 (security email); gate, confirmation and address-list prices
+(D13, D17). Summary (`PRICES` in `src/utils/pricing.js`):
 
 | Operation | Price | Who pays |
 |-----------|-------|----------|
@@ -516,10 +516,10 @@ proposed (D13), address-list prices too (D17). Summary (`PRICES` in `src/utils/p
 | OpenID Connect sign-in | 18 µ$ | Audience account |
 | Metered API reads (API keys, non-dashboard devices), token exchange, X.509 certificate | 12 µ$ | Caller / issuing account |
 | Register or change an audience | 47 µ$ | Audience account |
-| Gate request, per gate contacted: local kinds / webhook / Duo or Okta Verify (proposed, D13) | 25 / 27 / 33 µ$ | Account that owns the gates |
-| Confirmation issued (proposed, D13) | 17 µ$ | Issuing account |
+| Gate request, per gate contacted: local kinds / webhook / Duo or Okta Verify (D13) | 25 / 27 / 33 µ$ | Account that owns the gates |
+| Confirmation issued (D13) | 17 µ$ | Issuing account |
 | Security email (D9) | 200 µ$ | Account it is sent to |
-| Named address list create or replace, per started 1,000 ranges, plus per day of published life it adds (proposed, D17) | 245 µ$ + 18 µ$/day | Owning account |
+| Named address list create or replace, per started 1,000 ranges, plus per day of published life it adds (D17) | 245 µ$ + 18 µ$/day | Owning account |
 | Offline verification, JWKS, status lists, address lists, web UI reads, revocation, dev tools | Free (cached / rate-limited) | — |
 
 ### 8.3 Why no account can cost money

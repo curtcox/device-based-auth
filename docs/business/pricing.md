@@ -15,8 +15,9 @@ above the ceiling (`npm run check:price-ceiling`).
 
 **Approval (STATUS decisions).** Approved by the owner: issue/rotate, renew, online decision,
 metered read, token, OpenID Connect sign-in and audience (D6, D11, D15), and the security email
-`notice` price (D9). Joined reads (D20, 2026-11-29) use the lowest integer µ$ floor; service issuance/renewal reuse the existing prices, and sibling reads are charged normally. **Proposed, awaiting approval:** gate requests and confirmations (D13) and
-named address lists (D17); they are implemented and charged at the proposed prices.
+`notice` price (D9). Joined reads (D20, 2026-11-29) use the lowest integer µ$ floor; service issuance/renewal reuse the existing prices, and sibling reads are charged normally. On
+2026-12-15 the owner approved the rest as charged: gate requests and confirmations (D13), address
+lists and checks (D17), customer CAs, link calls, timed sign-ins and the account export.
 
 Rates are cronly's provider list prices (checked 2026-11-15/16) and hashbin's price-floor sheet.
 Re-count `OPERATIONS` whenever a handler adds a Durable Object call or a storage write.
@@ -145,16 +146,16 @@ emails do not include it.
 | Rotate a credential to a new key | Issuing account | Same as issue (new status index, old one revoked) | 67 | 111 | **111** |
 | Renew (same key) | Issuing account | 2 Worker req, 6 DO req, 9 rows (incl. month rollover and later deletion of its ledger, receipt and audit rows), 12 ms, 1 KB × 13 months, incl. the nonce challenge | 15 | 27 | **27** |
 | Online authorization decision | Audience owner | 1 Worker req, 4 DO req, 7 rows (balance, daily aggregate row, month summary, decision row and its later deletion, and either a usage counter and its deletion or a step-up request and its deletion), 15 ms (incl. notices of a step-up request), 0.5 KB × 3 months | 10 | 18 | **18** |
-| Gate request, per gate contacted (**proposed, D13**) | Account that owns the gates (the credential's issuer) | 2 Worker req, 4 DO req (the answer: authentication with the rate limit and the account; the alarm that prunes it; the nonce challenge), 9 rows (balance and daily aggregate row; request row; its answer or timeout settlement; an audit row and its deletion after 13 months; the row's deletion when used or pruned; for TOTP and security keys, the gate row's last step or signature counter), 27 ms (Web Push to up to 5 browsers; the notice of an allow by timeout; code and signature checks), 0.5 KB × 13 months | 14 | 25 | **25** |
-| Webhook gate request, per webhook gate contacted (**proposed, D13**) | Account that owns the gates | As a gate request, plus the signed POST to the service (2 ms) and the transaction recording its outcome (1 row) | 15 | 27 | **27** |
-| Duo or Okta Verify gate request, per vendor gate contacted (**proposed, D13**) | Account that owns the gates | As a webhook gate request, plus up to 24 status polls, each an alarm wake-up (24 DO req, ~2 ms each) | 19 | 33 | **33** |
+| Gate request, per gate contacted | Account that owns the gates (the credential's issuer) | 2 Worker req, 4 DO req (the answer: authentication with the rate limit and the account; the alarm that prunes it; the nonce challenge), 9 rows (balance and daily aggregate row; request row; its answer or timeout settlement; an audit row and its deletion after 13 months; the row's deletion when used or pruned; for TOTP and security keys, the gate row's last step or signature counter), 27 ms (Web Push to up to 5 browsers; the notice of an allow by timeout; code and signature checks), 0.5 KB × 13 months | 14 | 25 | **25** |
+| Webhook gate request, per webhook gate contacted | Account that owns the gates | As a gate request, plus the signed POST to the service (2 ms) and the transaction recording its outcome (1 row) | 15 | 27 | **27** |
+| Duo or Okta Verify gate request, per vendor gate contacted | Account that owns the gates | As a webhook gate request, plus up to 24 status polls, each an alarm wake-up (24 DO req, ~2 ms each) | 19 | 33 | **33** |
 | Group gate invite, per member invited (**approved 2026-11-29, B17 G5**) | Account that owns the group gate, on top of the gate request | 2 Worker req, 11 DO req (the invite to the member's account; the settle notice; worst case the member answers from a device: authentication, the invite, the registry and roster re-checks, the asking account's count, the invite marked answered, the nonce challenge; the roster and registry lookups and the charge of the fan-out, counted in full per invite), 12 rows (invite and rate rows and the invite's delete; the request row and an audit row on each side, each deleted after 13 months; balance and daily aggregate; the request row recording the invitees), 17 ms (Web Push to up to 5 browsers; the answer), 2 × 0.5 KB × 13 months. A request to 25 members costs 22 + 25 × 30 = 772 µ$. Approved by the owner 2026-11-29; group gates are on in production (flag `group_gates`, which can turn them off) | 19 | 33 | **33** |
-| Confirmation issued (periodic confirmation, **proposed, D13**) | Account that issued the credential (its gates are charged as gate requests) | 2 Worker req, 3 DO req, 5 rows (credential row, balance and daily aggregate row, an audit row and its later deletion), 7 ms (signing), 0.5 KB × 13 months, incl. the nonce challenge | 9 | 17 | **17** |
-| Named address list, create or replace, per started 1,000 ranges (**proposed, D17**) | Account that owns the list | 3 Worker req, 8 DO req (the request; a debounced publish from the alarm; the list's later free delete with its tombstone and purge; the nonce challenge), 20 rows (list row, chunk of ranges, charge rows, audit rows, alarm, publish bookkeeping, and their later deletion), 15 ms, 44.5 KB × 13 months, 2 R2 writes (the publish and the delete's tombstone) | 149 | 245 | **245** |
-| Named address list, each day its published life is extended to 13 months after a create or replace (**proposed, D17**) | Account that owns the list | Re-signing every 20 hours (1.2 a day): an alarm wake-up, 2 rows, ~5 ms to sign up to 600 KB, one R2 write | 10 | 18 | **18** |
-| Certificate authority created (**proposed, B6**) | Account that owns the CA | 2 Worker req, 4 DO req (authentication with the rate limit, the create, the purge's alarm wake-up, the nonce challenge), 13 rows (CA record, charge rows, audit row, purge alarm, and their later deletion), 10 ms (P-256 key, sealing, CSR), 2 KB × 13 months | 20 | 35 | **35** |
-| Certificate authority certificate uploaded or renewed (**proposed, B6**) | Account that owns the CA | 2 Worker req, 5 DO req (authentication, reading the CA, storing the chain, the purge's wake-up, the nonce challenge), 13 rows, 16 ms (up to 5 certificates parsed and signatures checked), 20 KB × 13 months | 67 | 111 | **111** |
-| Provider link call (**proposed, B19 C5**) | Account that owns the link | 2 Worker req, 4 DO req (authentication with the rate limit, reading the link, the charge, the nonce challenge), 7 rows (balance, day aggregate with month archive, link month spend, nonce), 24 ms (unsealing the secret, checking input, one vendor subrequest, up to 2 MB of audio passed through) | 9 | 17 | **17** |
+| Confirmation issued (periodic confirmation) | Account that issued the credential (its gates are charged as gate requests) | 2 Worker req, 3 DO req, 5 rows (credential row, balance and daily aggregate row, an audit row and its later deletion), 7 ms (signing), 0.5 KB × 13 months, incl. the nonce challenge | 9 | 17 | **17** |
+| Named address list, create or replace, per started 1,000 ranges | Account that owns the list | 3 Worker req, 8 DO req (the request; a debounced publish from the alarm; the list's later free delete with its tombstone and purge; the nonce challenge), 20 rows (list row, chunk of ranges, charge rows, audit rows, alarm, publish bookkeeping, and their later deletion), 15 ms, 44.5 KB × 13 months, 2 R2 writes (the publish and the delete's tombstone) | 149 | 245 | **245** |
+| Named address list, each day its published life is extended to 13 months after a create or replace | Account that owns the list | Re-signing every 20 hours (1.2 a day): an alarm wake-up, 2 rows, ~5 ms to sign up to 600 KB, one R2 write | 10 | 18 | **18** |
+| Certificate authority created | Account that owns the CA | 2 Worker req, 4 DO req (authentication with the rate limit, the create, the purge's alarm wake-up, the nonce challenge), 13 rows (CA record, charge rows, audit row, purge alarm, and their later deletion), 10 ms (P-256 key, sealing, CSR), 2 KB × 13 months | 20 | 35 | **35** |
+| Certificate authority certificate uploaded or renewed | Account that owns the CA | 2 Worker req, 5 DO req (authentication, reading the CA, storing the chain, the purge's wake-up, the nonce challenge), 13 rows, 16 ms (up to 5 certificates parsed and signatures checked), 20 KB × 13 months | 67 | 111 | **111** |
+| Provider link call | Account that owns the link | 2 Worker req, 4 DO req (authentication with the rate limit, reading the link, the charge, the nonce challenge), 7 rows (balance, day aggregate with month archive, link month spend, nonce), 24 ms (unsealing the secret, checking input, one vendor subrequest, up to 2 MB of audio passed through) | 9 | 17 | **17** |
 | Security email (D9) | Account it is sent to, when it is queued | 3 DO req (up to 3 alarm wake-ups, one per attempt), 15 rows (charge: balance, ledger and receipt rows and their later deletion; queue row and alarm; attempts' rewrites or deletion and next alarms; an audit row and its deletion; the digest's last-sent row), 10 ms (SigV4 signing per attempt), 0.5 KB × 13 months, **1 SES email** (100 µ$; retried only when SES answered that it did not take it, so at most one is billed) | 118 | 195 | **200** |
 | Joined balance read (D20) | Caller, including dashboard | 2 Worker requests, 3 DO requests, 5 writes, 17 ms CPU, 6 KB-months of bounded cache; three public deployment opt-in checks and up to three signed sibling requests, each billed separately by its site | 9 | 17 | **17** |
 | Metered API read (API key or non-dashboard device) | Caller | 2 Worker req, 5 DO req (authentication with the rate limit, charge, up to two for the read, the nonce challenge), 3 rows (balance, daily aggregate row, month summary), 5 ms | 6 | 12 | **12** |
@@ -174,7 +175,7 @@ renewals, decisions, reads, tokens and sign-ins. Renewals still clear the floor 
 required floor formula raises decisions/sign-ins to 15 µ$ and reads/tokens to 9 µ$. Counts
 are tested across both day and month boundaries on fixed clocks.
 
-### Gate requests (proposed, task D13)
+### Gate requests (task D13)
 
 A grant with `require.gates` (or `require.step_up`, which is the built-in owner gate) makes each
 use wait for an approval (task B7). The gate request is charged to the account whose gates they
@@ -182,13 +183,12 @@ are, once per distinct gate DBA contacts, when the request is opened (retries re
 audience still pays its online decision, and answering is free. If that account cannot pay, DBA
 sends nothing and records the gates as `unpaid`: the request still exists, the owner can answer
 it from the dashboard, and otherwise each entry waits for its timeout, so an allow-on-timeout
-entry then allows and a deny-on-timeout entry denies. Whether unpaid requests should deny instead
-is part of D13. A step-up request's rows are paid by the gate price, not the decision price.
+entry then allows and a deny-on-timeout entry denies (confirmed by the owner with D13). A step-up request's rows are paid by the gate price, not the decision price.
 
 A `dba-device` gate learns of requests by polling `GET /api/v1/gate-requests`, a free read like
 the dashboard's own lists (rate-limited per account).
 
-### Named address lists (proposed, task D17)
+### Named address lists (task D17)
 
 A grant can name address lists (`net.client.addresses.lists`, task B10 N3). Each list is
 published as a signed document beside the status lists and re-signed about daily, so offline
@@ -403,7 +403,7 @@ than 36 hours; `COST_SAFETY_HARD_STOP=true` forces it on. A year at that limit i
 budget ([loss-budget.md](../ops/loss-budget.md)).
 Paid operations keep working: they are prepaid with margin.
 
-### Secret provider links (proposed, task B19 C5)
+### Secret provider links (task B19 C5)
 
 Twilio and ElevenLabs have no workload identity federation, so their links hold the owner's own
 API secret, sealed. devicebasedauth.org makes each call itself (`POST /api/v1/links/{id}/call`: an
@@ -411,7 +411,7 @@ SMS, a call speaking a fixed message, or text to speech) and charges `link_call`
 (owner decision 2026-12-13), counted in the link's monthly fee cap. The vendor bills its own usage
 to the owner's vendor account. Creating a link is `trust_change`, as for every link; verifying is free.
 
-### Timed sign-ins (proposed, net-followups)
+### Timed sign-ins (net-followups)
 
 A user's sign-in rule may limit the round trip to devicebasedauth.org (done/signin_latency.md).
 Timing it takes a first `/oauth/authorize` answered `401 use_rtt_nonce` and up to one more sample
@@ -420,7 +420,7 @@ Timing it takes a first `/oauth/authorize` answered `401 use_rtt_nonce` and up t
 (20 µ$), to the site's owner like `login` (owner decision 2026-12-13); samples are capped at 2 to
 keep it there. Untimed sign-ins stay at `login`.
 
-### Customer certificate authorities (proposed, task B6)
+### Customer certificate authorities (task B6)
 
 An account can have up to 10 certificate authorities of its own (done/customer_ca_mtls.md): DBA makes
 each CA's key and answers a CSR the owner's PKI signs. Creating one (`ca_create`) and uploading or
@@ -434,14 +434,7 @@ costs nothing (its CPU is bounded by the rate limit). Device certificates under 
 
 1. Renew is 3 µ$ above its floor (22) and could go down to it (D6). Recalibrate all prices from a
    month of measured costs (task S3).
-2. Approve or change the proposed gate and confirmation prices (D13), address list prices (D17),
-   the customer CA prices (`ca_create` 35 µ$ and `ca_upload` 111 µ$, both at their floor; B6),
-   the secret link call (`link_call`, 17 µ$ at its floor; B19 C5), the timed sign-in
-   (`login_timed`, 20 µ$ at its floor, net-followups),
-   the account export (`export`, 25 µ$ a page at its floor; ^account-export, 2026-12-13) and the
-   webhook address check (`address_check`, 12 µ$ at its floor, paid by the account that owns the
-   webhook for each question actually sent; cached answers are free; B10 N6, 2026-12-13).
-3. Clerk monthly retained users are the one per-user cost not tied to an operation. Mitigations in
+2. Clerk monthly retained users are the one per-user cost not tied to an operation. Mitigations in
    place: dashboard sign-in with a DBA browser credential (no Clerk session), and accounts created
    by paying with a device, which never become Clerk users at all (task B9). Proposed (D8, not
    built): close zero-balance accounts with no live credentials after 12 idle months.

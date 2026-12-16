@@ -119,9 +119,10 @@ the detail.
 - [x] Who generates device private keys ^D1 done:2026-11-18
   The device.
   DBA only ever sees public keys.
-- [ ] Credential format ^D2 needs:decide who:curt
+- [x] Credential format ^D2 needs:decide who:curt done:2026-12-15
   Implemented, awaiting approval
   Compact JWS (ES256) with readable inspect views; X.509 export for mTLS (B3).
+  Forced: approved by the owner 2026-12-15 (asked in session)
 - [x] Offline and online verification, and who pays ^D3 done:2026-11-18
   Offline free; online decisions metered and billed to the audience.
 - [x] Location constraints ^D4 done:2026-11-18
@@ -139,17 +140,19 @@ the detail.
   Same LLC and Cloudflare account as hashbin and cronly; close zero-balance accounts with no live credentials after 12 months idle, after notice.
 - [x] Security email provider and payer ^D9 done:2026-11-21
   Amazon SES; 200 µ$ per email, charged to the account (S8).
-- [ ] Android Play Integrity ^D10 needs:decide who:curt
+- [x] Android Play Integrity ^D10 needs:decide who:curt done:2026-12-15
   Recommended: don't offer it (verdicts need each customer app's Play Console keys; Key Attestation already proves key, boot state and app).
   Revisit if customers ask.
+  Forced: approved by the owner 2026-12-15 (asked in session): not offered unless customers ask
 - [x] Online decision price 12 → 14 µ$ ^D11 done:2026-11-18
   Since raised to 15 by D18.
 - [x] Additional gates (master plan §6.4) ^D12 done:2026-11-19
   Sign-in gates and periodic confirmation; gate kinds TOTP, security key/passkey, webhook, Duo, Okta Verify, DBA device, owner; allow-on-timeout passes on silence only (deny, a deleted gate and an audience veto still deny); audiences can require gates.
   [done/additional_gates.md](done/additional_gates.md) §2.
-- [ ] Gate and confirmation prices ^D13 needs:decide who:curt
+- [x] Gate and confirmation prices ^D13 needs:decide who:curt done:2026-12-15
   Implemented as proposed
   22 per gate contacted, 23 per webhook gate, 30 per Duo/Okta gate, 14 per confirmation, billed to the gates' account; an unpaid request is sent nowhere and times out.
+  Forced: approved by the owner 2026-12-15 (asked in session): 25 per gate, 27 webhook, 33 Duo/Okta, 17 per confirmation; unpaid gates keep following their timeout
 - [x] Paid accounts without Clerk ^D14 done:2026-11-21
   Pay to create; per-account recovery (codes, passkey, another device, a verified email after 72 h, or none); the owner's gates replace a recent Clerk sign-in.
   Open questions O2–O6 in [done/clerk_free_accounts.md](done/clerk_free_accounts.md) §7.
@@ -159,9 +162,10 @@ the detail.
 - [x] Network constraints (master plan §3.6) ^D16 done:2026-11-19
   Both directions (`net.client`, `net.server`); addresses from CIDRs, named lists, DNS or a webhook (online only); routes only by signed relay hops; latency as a maximum timed round trip.
   [Plan](done/network_constraints.md) §2.
-- [ ] Network constraint prices ^D17 needs:decide who:curt
+- [x] Network constraint prices ^D17 needs:decide who:curt done:2026-12-15
   Implemented for address lists
   Address list 242 per started 1,000 ranges plus 15 per day of published life; delete and verifier-side checks free; webhook check (`address_check`) 12 at its floor, proposed with N6.
+  Forced: approved by the owner 2026-12-15 (asked in session): address list 245 plus 18 a day, address check 12; also the CA (35, 111), link call (17), timed sign-in (20) and export (25) prices
 - [x] Month-rollover writes in the cost model ^D18 done:2026-11-27
   Floor correction: reads/tokens 9, decisions/sign-ins 15, issue/rotate 89.
 - [ ] Transfers between one person's own site balances ^D19 needs:legal,decide who:curt
@@ -233,28 +237,18 @@ the detail.
   required by grants (`require.attestation`, `verified_boot`, `app_ids`) and checked offline by all three verifiers: Android Key Attestation, Apple App Attest, TPM 2.0 (Microsoft AIK or EK credential activation).
   **Left**: live checks on a real Android phone, iPhone app, Windows PC and physical TPM; Play Integrity waits on D10
 - [x] Customer-supplied issuer CAs ^B6 who:claude done:2026-12-13
-  Owner 2026-12-13: an account's own CA (or intermediate) uploaded, and POST /api/v1/certificate issues device client certs chained to it (mTLS for IoT, API Shield).
-  [Plan](done/customer_ca_mtls.md) CA1–CA4: DBA makes the CA key and a CSR, the owner signs it in their PKI. Owner 2026-12-13: CSR only (no key uploads); a year of storage folded into ca_create/ca_upload
-  CA1 done 2026-12-13: src/services/customer-ca.js (key, CSR, chain checks), fixtures from scripts/generate-ca-fixtures.mjs; next CA2 (routes, storage, prices)
-  CA2 next: pattern is address lists (src/api/address-lists.js, account/address-lists.js); new scopes certificates:read/write in first-party.js need a registry SEED_VERSION bump + digest; prices in pricing.js + cost-policy.js + cost-counts.test.js + node scripts/generate-prices.mjs
-  CA2 done 2026-12-13: /api/v1/cas routes, sealed keys, certificates:read/write (seeded:v22), ca_create 35/ca_upload 111 µ$ proposed; next CA3 (POST /api/v1/certificate { ca }: unseal key, issuer_name from the record, cap at not_after, audiences)
-  CA3 done 2026-12-13: POST /api/v1/certificate { ca } signs under the customer CA (fits token counts); next CA4 (dashboard page, dba ca CLI, docs page + spec §6a, Python sample)
-  CA1–CA4 done 2026-12-13: /api/v1/cas, POST /api/v1/certificate { ca }, dashboard #cas, dba ca, docs/certificates.html, spec §6a, CI sample customer-ca.mjs (openssl verify + mTLS server trusting only the owner's root); prices ca_create/ca_upload proposed
+  Built; notes in [done/tasks_notes.md](done/tasks_notes.md), plan [done/customer_ca_mtls.md](done/customer_ca_mtls.md).
 - [/] Pending enrollment and confirmation windows; additional gates ^B7 needs:ops after:D13 who:curt
   Pending enrollment/confirmation windows default to 15 minutes and support user preferences up to 96 hours (agent launch work explicitly requests 96 hours; owner request 2026-12-12), with saved CLI enrollment resumption and long decision receipt retention; browser SDK 1.6.1 forwards its selected timeout to the server for enrollment and confirmation; issued confirmation validity and automatic-allow deadlines retain their policies.
   Additional gates ([done/additional_gates.md](done/additional_gates.md)): `require.gates`; kinds owner, device, TOTP, passkey, webhook, Duo, Okta Verify, `group` (B17) and `digital_credential` (B16, behind `google_digital_credentials`); sign-in gates with recovery codes; periodic confirmation; audience policies.
-  **Left**: D13 prices; live checks with a real Duo application, Okta org, phone TOTP app and Wallet mDL
+  **Left**: live checks with a real Duo application, Okta org, phone TOTP app and Wallet mDL
 - [x] File size check with a ratchet ^B8
   (`scripts/check-file-sizes.mjs`); the baseline is empty
 - [/] Paid accounts without Clerk ^B9 needs:legal,decide who:curt
   ([done/clerk_free_accounts.md](done/clerk_free_accounts.md), [docs](frontend/docs/accounts.html)): pay to create; recover by codes, passkey, another device or a verified email after 72 h; Clerk sign-ins can be linked.
   **Left**: legal review of the wording, open questions O2–O6, live checks
 - [x] Network constraints ^B10 who:claude done:2026-12-13
-  ([plan](done/network_constraints.md) §13a, N1–N9).
-  **Built**: N1 `net` rule in the spec and three verifiers; N2 timed round trips; N3 named address lists; N4 DNS addresses in the verify library; N5 relays and signed hops (`dba relay`); N6 webhook address check online; online DNS; N7 server rules in the CLI and SDK; N8 net on dba:* grants, confirm.net and sign-in CIDRs; N9 `dba address-lists`, `dba net test`, SDK v1.7.0, the dashboard's Address lists page, builder `net`, playground inputs, the verify-net, rtt-echo, relay and Python address-webhook samples, playground routes and net vectors.
-  What is left is ^net-followups.
-  Verifier IP source safe off Workers (trustProxyHeaders) and N6 done 2026-12-13; address_check price proposed (D17)
-  N1–N9 built and tested (vitest, Playwright, CI samples, net vectors); follow-ups in ^net-followups
+  Built; notes in [done/tasks_notes.md](done/tasks_notes.md), plan [done/network_constraints.md](done/network_constraints.md).
 - [/] Tally launch and joined accounts ^B11
   Joined accounts ([plan](todo/joined_accounts.md) §16); J1–J3, J5, J6, J8, J9 built on all four sites and verified on the real four-Worker stack.
   Full row: [todo/joined_accounts_status.md](todo/joined_accounts_status.md).
@@ -298,11 +292,7 @@ the detail.
   `fcm`), sign-in, RISC and Directory sync, routes and watches, site actions, plugin, HTTP-runtime Workspace add-on/link previews/Studio steps and Chat app slash commands (`/workspace-addon/*`), Apps Script, trust policies, import, Vertex, DBSC helpers in `@devicebasedauth/verify`, `digital_credential` gate (ISO 18013-5 mdoc / OpenID4VP), Manifest V3 Chrome extension (`packages/chrome-extension/`).
   **Left**: D35, live checks. Done 2026-12-15: keyless FCM, Chat `app` mode (outbound and the owner's own inbound messages); sibling DBSC dropped by the owner (sibling sign-ins are bearer tokens)
   - [x] subetha Chat `app` mode delivery, subetha keyless FCM consumer, sibling DBSC endpoints who:claude done:2026-12-15
-    subetha `google` ingest done 2026-12-14 (subetha 7ff1dc1: Pub/Sub push to /v1/ingest/google/<id>, Google OIDC token for the source's service account).
-    Keyless FCM done 2026-12-15: DBA 4933ed9 (link-scoped dba:links:token grants with a monthly cap), subetha 6d0514d (fcm push credential with dba_link). Left: Chat app mode delivery, sibling DBSC endpoints; live FCM check stays with D35
-    Chat app mode outbound done 2026-12-15 (DBA 9ecfb7e, subetha 98052b0; live check in docs/ops/live-checks.md §3). Left: sibling DBSC endpoints; Chat inbound messages → topic
-    DBSC premise check 2026-12-15: hashbin (hbs_ bearer), subetha (API token) and cronly sign-ins hand back bearer tokens, not cookies, so DBSC has nothing to bind until a sibling moves its sign-in session to cookies; asked the owner
-    Keyless FCM (DBA 4933ed9, subetha 6d0514d); Chat app mode outbound (DBA 9ecfb7e, subetha 98052b0) and the binding account's own inbound messages as google.event chat.message site events (this commit); sibling DBSC dropped by the owner 2026-12-15 (bearer-token sign-ins). Live checks stay with D35 (docs/ops/live-checks.md §3)
+    Done; notes in [done/tasks_notes.md](done/tasks_notes.md).
   - [ ] Live checks needs:ops who:curt after:D35
 - [/] Vendor integrations: shared pieces ^B17
   Vendor integrations, shared pieces (D36, D37; [plan](todo/vendor_integrations.md) §9, VX1–VX15); built and proved against fakes and the joined-stack CI.
@@ -316,10 +306,7 @@ the detail.
   Interactive documentation for the four sites ([plan](todo/interactive_docs.md), DX1–DX11; D38); progress in [todo/interactive_docs_progress.md](todo/interactive_docs_progress.md).
   Full row: [todo/interactive_docs_status.md](todo/interactive_docs_status.md).
   - [x] More DBA wave-1 examples: worker verification, enrollment tokens (address lists done) done:2026-12-13
-    address-lists example done (read + priced from public quotes; ?dry_run=1 steps would trip the runner's quote confirmation). Left: worker verification, enrollment tokens
-    address-lists done. Enrollment tokens: reading them back needs dba:credentials:issue, too much for the runner; owner call: let GET /api/v1/enrollment-tokens accept credentials:read? Worker verification cannot replay in Preview (redacted JWTs)
-    Owner 2026-12-13: keep enrollment-token reads behind credentials:issue; no enrollment-token example
-    Address lists done; enrollment-token example dropped (owner 2026-12-13); worker verification cannot replay in Preview (redacted JWTs) and runs in CI as docs/samples/worker-middleware.mjs; closed by owner 2026-12-13
+    Done; notes in [done/tasks_notes.md](done/tasks_notes.md).
   - [x] DX6–DX9 in the sibling repos (vendor kit v1.0.0, publish manifests and indexes), then sync their manifests here done:2026-12-14
     Siblings publish dba-docs/1 manifests and search indexes from docs kit v1.0.7 (publish.js): hashbin 41b7dc7/32e9f34 (174 entries, live at hashbin.org/docs/manifest.json with CORS), cronly ef8724f/3fc44b4 (313), subetha 9db2efd (403; deploys with its next v* tag); copies in docs/sibling-manifests/. Left (todo/interactive_docs_progress.md DX6): cronly Markdown move, route tables, sibling examples need the harness, DX10 on siblings
   - [ ] Register `dba-run.dev` and turn the runner on (docs/ops/docs-runner.md) needs:ops who:curt #external
@@ -393,8 +380,9 @@ parts: `^loss-budget` (L10), `^privacy-final` (L11).
 - [ ] Publish fixed costs and the tally top-up fee that covers them (tally task topup-fee) ^fixed-costs needs:decide who:curt
   §4.2.2a. The domain, plus Clerk above its free tier, are meant to come from per-operation margin (`docs/business/pricing.md`).
   Owner 2026-12-15: wait for tally's top-up fee (tally ^topup-fee, ^recurring-bills-research)
-- [ ] Reserve model, monthly invoice reconciliation, a books page and a quarterly review log ^reserves needs:decide who:curt
+- [/] Reserve model, monthly invoice reconciliation, a books page and a quarterly review log ^reserves needs:decide who:curt,claude
   §4.1.7, §4.3.3, §4.3.4, §4.3.5. The reserve model excludes user balances.
+  Forced: the owner decided 2026-12-15 (asked in session): reserve model with a $300 incident buffer, review log, reconciliation checklist, and a public books endpoint and page; the work passes to claude
 - [x] Self-hosting guide; first-party sites and origins in configuration ^self-hosting who:claude done:2026-12-13
   §3.3.3, §3.2.3, §3.3.4. Sites are hard-coded in `src/services/first-party.js`, the OpenAPI server URL in `src/services/openapi.js`.
   docs/ops/self-hosting.md; SIBLING_ORIGINS (any environment, exact https); relative OpenAPI server; first-party list split to ^first-party-config
@@ -416,5 +404,4 @@ parts: `^loss-budget` (L10), `^privacy-final` (L11).
   Owner 2026-12-13: an env var FIRST_PARTY_SITES picks which built-in sites are first-party (default all); catalogs stay in code
   FIRST_PARTY_SITES picks the built-in siblings (unset all, none/empty none): registry seed (re-seeds when the list grows), dba-sites.json, joined sites, connectors, gateway, agent keys, OAuth client resources, frame fallback; src/first-party-config.test.js; docs/ops/self-hosting.md; AGENTS.md deviation §3.2.3/§3.3.4 removed
 - [x] Fix the subetha calls in the Chrome extension, Office add-in and SPFx web parts (wrong paths and topic check) ^subetha-client-paths who:claude done:2026-12-15
-  They read and publish at /v1/topics/{topic}/messages, which subetha.us does not serve (reads are GET /{topic}/json, publishes POST /{topic}); the extension's topic check refuses names like @alice/news; check how subetha accepts their DBA credentials. Unreleased packages (Web Store, AppSource listings wait on D32/D35)
-  Extension polls GET /{topic}/json?poll=1 (NDJSON), Office publishes POST / with a JSON envelope, SPFx polls the same; topic check is subetha's grammar (@handle/name, t_…); Office/SPFx send Authorization: DBA (they sent DPoP <cred>, refused by every site); grants and Studio steps use real actions (subetha:subscribe/publish, cronly:change)
+  Done; notes in [done/tasks_notes.md](done/tasks_notes.md).

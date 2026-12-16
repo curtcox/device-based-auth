@@ -5,10 +5,10 @@ export const PRICES = Object.freeze({ issue: 111, renew: 27, decision: 18, read:
 // audience, trust_change and identity_exchange sit at the 50% margin ceiling (PRINCIPLES.md §4.2.2;
 // owner decision 2026-12-15); the rest are at or near their floors.
 // login_timed (a sign-in the user's latency rule timed, charged to the site like login: done/signin_latency.md)
-// is a proposed floor price (owner decision 2026-12-13).
+// is a floor price (owner decision 2026-12-13).
 // link_call (one Twilio SMS or call, or ElevenLabs speech, made with a secret link: task B19 C5)
-// is a proposed floor price (owner decision 2026-12-13); the vendor bills its own usage to the owner.
-// ca_create and ca_upload (customer CAs, task B6 CA2) are proposed floor prices, each prepaying a
+// is a floor price (owner decision 2026-12-13); the vendor bills its own usage to the owner.
+// ca_create and ca_upload (customer CAs, task B6 CA2) are floor prices, each prepaying a
 // year of the CA's record (owner decision 2026-12-13, done/customer_ca_mtls.md §9 Q2).
 // trust_change, link_token, workload_exchange, identity_exchange, gateway_call, broker_fee and provenance_sign are the D37 family prices (task D37, owner-approved
 // 2026-12-01); the flag d37_prices (on by default) can take every route that charges them off at once.

@@ -19,7 +19,7 @@
       "floor_microdollars": 12,
       "ceiling_microdollars": 15,
       "margin": 0.366,
-      "status": "proposed (D17)"
+      "status": "in effect"
     },
     "address_list": {
       "price_microdollars": 245,
@@ -27,7 +27,7 @@
       "floor_microdollars": 245,
       "ceiling_microdollars": 326,
       "margin": 0.335,
-      "status": "proposed (D17)"
+      "status": "in effect"
     },
     "address_list_day": {
       "price_microdollars": 18,
@@ -35,7 +35,7 @@
       "floor_microdollars": 18,
       "ceiling_microdollars": 23,
       "margin": 0.336,
-      "status": "proposed (D17)"
+      "status": "in effect"
     },
     "app_budget_check": {
       "price_microdollars": 33,
@@ -83,7 +83,7 @@
       "floor_microdollars": 17,
       "ceiling_microdollars": 21,
       "margin": 0.361,
-      "status": "proposed (D13)"
+      "status": "in effect"
     },
     "decision": {
       "price_microdollars": 18,
@@ -131,7 +131,7 @@
       "floor_microdollars": 25,
       "ceiling_microdollars": 32,
       "margin": 0.348,
-      "status": "proposed (owner, 2026-12-13: at its floor)"
+      "status": "in effect"
     },
     "gate": {
       "price_microdollars": 25,
@@ -139,7 +139,7 @@
       "floor_microdollars": 25,
       "ceiling_microdollars": 32,
       "margin": 0.348,
-      "status": "proposed (D13)"
+      "status": "in effect"
     },
     "gate_vendor": {
       "price_microdollars": 33,
@@ -147,7 +147,7 @@
       "floor_microdollars": 33,
       "ceiling_microdollars": 43,
       "margin": 0.341,
-      "status": "proposed (D13)"
+      "status": "in effect"
     },
     "gate_webhook": {
       "price_microdollars": 27,
@@ -155,7 +155,7 @@
       "floor_microdollars": 27,
       "ceiling_microdollars": 34,
       "margin": 0.356,
-      "status": "proposed (D13)"
+      "status": "in effect"
     },
     "gateway_call": {
       "price_microdollars": 20,

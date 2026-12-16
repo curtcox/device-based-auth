@@ -23,6 +23,6 @@ it('generates a band from floor to the 50% ceiling for every operation', () => {
     expect(marginAt(op, ceilingPrice(op) + 1), op).toBeGreaterThan(MARGIN_CEILING);
   }
   expect(skus.audience.margin).toBeCloseTo(margin('audience'), 3);
-  expect(skus.gate.status).toBe('proposed (D13)');
-  expect(skus.issue.status).toBe('in effect');
+  // The owner approved the last proposed prices (D13, D17) on 2026-12-15.
+  for (const [op, sku] of Object.entries(skus)) expect(sku.status, op).toBe('in effect');
 });
