@@ -139,6 +139,8 @@ the detail.
   Custom OIDC inside Clerk is optional.
 - [ ] Operating entity and dormant accounts ^D8 needs:legal,decide who:curt
   Same LLC and Cloudflare account as hashbin and cronly; close zero-balance accounts with no live credentials after 12 months idle, after notice.
+  Owner 2026-12-16 (asked in session): build the closure now, switched off until legal approves (^dormant-close)
+  - [/] Close dormant accounts: zero balance, no live credentials, 12 idle months, after notice; switched off until D8's legal review ^dormant-close who:claude needs:js
 - [x] Security email provider and payer ^D9 done:2026-11-21
   Amazon SES; 200 µ$ per email, charged to the account (S8).
 - [x] Android Play Integrity ^D10 needs:decide who:curt done:2026-12-15
@@ -174,6 +176,8 @@ the detail.
   Same DBA account only; refundability travels with the credit; 7-day hold on new deposits; $1 minimum, $500/day proposed.
   Needs legal/accounting review; not built.
   [Plan](todo/joined_accounts.md) §7.
+  Owner 2026-12-16 (asked in session): build now with the proposed rules, switched off; legal and accounting review still decides turning it on (^own-transfers)
+  - [ ] Build transfers between one person's own site balances (joined_accounts.md §7) in DBA and tally, switched off until D19's legal review ^own-transfers who:claude needs:js
 - [/] Prices for joined accounts ^D20 needs:decide after:D19 who:curt
   Approved: `joined_read` 14, `app_budget_check` 30, hashbin 1¢ per refresh.
   Transfer price waits on D19.
@@ -248,6 +252,7 @@ the detail.
 - [/] Paid accounts without Clerk ^B9 needs:legal,decide who:curt
   ([done/clerk_free_accounts.md](done/clerk_free_accounts.md), [docs](frontend/docs/accounts.html)): pay to create; recover by codes, passkey, another device or a verified email after 72 h; Clerk sign-ins can be linked.
   **Left**: legal review of the wording, open questions O2–O6, live checks
+  Owner 2026-12-16 (asked in session): O2 approved (TOTP re-verifies, never recovers) and O5 approved (sign-up costs the issue price only); O4 goes with ^dormant-close; O3 and O6 wait on legal
 - [x] Network constraints ^B10 who:claude done:2026-12-13
   Built; notes in [done/tasks_notes.md](done/tasks_notes.md), plan [done/network_constraints.md](done/network_constraints.md).
 - [/] Tally launch and joined accounts ^B11
@@ -304,7 +309,8 @@ the detail.
   - [ ] `DBA_WORKLOAD_KEYS`; `ProviderDO`/`RosterDO` in the cost monitor needs:ops,secrets who:curt #external
     - [x] Cost monitor counts every Durable Object class: the deploy looks the namespace ids up instead of a hand-copied list ^monitor-namespaces who:claude needs:js done:2026-12-16
       0f351b5: scripts/do-namespaces.mjs resolves every class in wrangler.toml after each deploy; the 2026-12-16 deploy log says 7 namespaces (was 5). Left for the owner in the parent: DBA_WORKLOAD_KEYS only
-  - [ ] Confirm the $50/day agent deposit cap needs:decide who:curt
+  - [x] Confirm the $50/day agent deposit cap needs:decide who:curt done:2026-12-16
+    the owner decided 2026-12-16 (asked in session): keep $50 a day (tally AGENT_TOPUP_DAILY_MICRODOLLARS, live)
 - [/] Interactive documentation for the four sites ^B18
   Interactive documentation for the four sites ([plan](todo/interactive_docs.md), DX1–DX11; D38); progress in [todo/interactive_docs_progress.md](todo/interactive_docs_progress.md).
   Full row: [todo/interactive_docs_status.md](todo/interactive_docs_status.md).

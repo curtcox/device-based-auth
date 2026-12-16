@@ -279,10 +279,10 @@ All new Vitest suites run with **`CLERK_SECRET_KEY`, `CLERK_PUBLISHABLE_KEY` and
 | ID | Question | Recommendation |
 |----|----------|----------------|
 | O1 | Waiting period before email recovery takes effect | ✅ **72 hours**, cancellable by any dashboard device or browser (owner approved; `EMAIL_RECOVERY_WAIT_MS`) |
-| O2 | Can a TOTP gate recover an account, or only re-verify? | Re-verify yes; recover no (it often lives on the phone that was lost) |
+| O2 | Can a TOTP gate recover an account, or only re-verify? | ✅ Re-verify yes; recover no (it often lives on the phone that was lost) (owner approved 2026-12-16) |
 | O3 | A balance nobody can reach (sign-up paid and never completed, or every device lost with no recovery) | Refund to the original card on request within 90 days, by Stripe payment id; legal to confirm |
 | O4 | Dormant-account notices (D8) for an account with no email | Push to its browsers; with nothing to reach, close after 12 months as D8 says |
-| O5 | A price for sign-up itself | None beyond the issue price, unless the floor test says otherwise |
+| O5 | A price for sign-up itself | ✅ None beyond the issue price, unless the floor test says otherwise (owner approved 2026-12-16) |
 | O6 | Which terms version a sign-up accepts | Add a version to `terms.html` at legal review; sign-up then records it (it records `terms_accepted_at` only) |
 
 ## 8. Things that must stay true
