@@ -325,14 +325,14 @@
       {
        "op": "provider_token",
        "price_microdollars": 20,
-       "worst_case_cost_microdollars": 10,
-       "floor_microdollars": 18
+       "worst_case_cost_microdollars": 11,
+       "floor_microdollars": 20
       },
       {
        "op": "provider_proxy",
        "price_microdollars": 20,
-       "worst_case_cost_microdollars": 10,
-       "floor_microdollars": 18
+       "worst_case_cost_microdollars": 11,
+       "floor_microdollars": 20
       },
       {
        "op": "provider_watch",
