@@ -3,17 +3,17 @@
 The work list for this repository, in [Tasklines](https://github.com/curtcox/todo/blob/v0.1.0/docs/formats/tasklines.md):
 the only source of truth for what is done, in progress and left. Agents: see "Work tracking" in [AGENTS.md](AGENTS.md).
 
-- **Last audited:** 2026-12-03
+- **Last audited:** 2026-12-16
 - **Production:** live at https://devicebasedauth.org since 2026-11-22; payments open since
   2026-11-25; pushes to `main` deploy ([deployment.md](docs/ops/deployment.md)).
-- **Built and tested:** the service, verifiers (JS, Python, Go), browser SDK 1.6.1, embeddable
-  frame 1.2, CLI, MCP server, OIDC provider, gates, accounts without Clerk, attestation, joined
+- **Built and tested:** the service, verifiers (JS, Python, Go), browser SDK 1.8.0, embeddable
+  frame 1.6, CLI, MCP server, OIDC provider, gates, accounts without Clerk, attestation, joined
   accounts and most of the vendor integrations (behind flags).
 - **Left:** mostly owner work — legal review (L11), an independent security review (L12), npm
   publishing (L14), live checks on real devices and vendor accounts
-  ([live-checks.md](docs/ops/live-checks.md)), vendor registrations, and open decisions (D2, D8,
-  D10, D13, D17, D19). Code in progress: the vendor phases (B12–B17),
-  P2PMFA circles (B19) and Fragment Kit Slice C (B20); B19 and frame 1.3–1.5 are merged locally, not deployed.
+  ([live-checks.md](docs/ops/live-checks.md)), vendor registrations, and open decisions (D8, D19,
+  vendor terms D23–D35). P2PMFA circles (B19) and frame 1.3–1.6 are deployed; Fragment Kit Slice C
+  (B20) waits on notjustme.us.
 
 Tasks keep the IDs the status files gave them: `L…` launch blockers, `S…` soon after launch,
 `D…` decisions, `B…` backlog. Each plan linked here has its own "where it stands" section with
@@ -100,6 +100,7 @@ the detail.
 - [x] CLI `dba list` ^S11
 - [/] MCP server protected by OAuth ^S12 needs:ops who:curt
   **Left**: live check with a real MCP client
+  2026-12-16: Claude Code calls production /mcp tools (whoami, docs_search, quote) with an API key; the OAuth consent, revoke and step-up steps (live-checks.md §1.1) are still unchecked
 - [/] CLI keys in the OS secret store or TPM ^S13 needs:ops who:curt
   macOS, Linux Secret Service, Windows DPAPI, TPM (attested on Linux).
   **Left**: checks on a Windows PC and a physical Linux TPM
@@ -108,7 +109,7 @@ the detail.
 - [x] subetha accepts DBA devices, sign-in and enrollment ^S15 done:2026-11-28
   Live-checked, including a real deposit
 - [/] Embeddable frame for static apps ([spec](spec/frame.md)) ^S16 needs:ops who:curt
-  Release 1.2 at `/frame/v1.2/`; 1.3 (B19 circle-policy read) at `/frame/v1.3/`, 1.4 (durable gate requests, B20 FK1) at `/frame/v1.4/` and 1.5 (both) at `/frame/v1.5/` built, not deployed.
+  Deployed releases: 1.2, 1.3 (B19 circle-policy read), 1.4 (durable gate requests, B20 FK1), 1.5 (both) and 1.6 (asks again after a revocation), each at `/frame/v<release>/`.
   **Left**: live check with a real embedder on cronly or subetha
 - [x] Fix the open Dependabot alerts (cross-spawn critical/high, glob moderate in package-lock.json) ^dependabot who:claude done:2026-12-13
   https://github.com/curtcox/device-based-auth/security/dependabot; patched: cross-spawn 7.1.1, glob 14.0.6
@@ -318,7 +319,7 @@ the detail.
     CI joined-stack pins hashbin f89aa4a, cronly d6c0dc8, subetha 6d6ba7a; joined-events uses cronly's balance.low receipt (balance.deposited is gone since tally), checks clean up their cronly jobs, run-dependent example fields marked varies; full joined check exit 0 locally
 - [/] P2PMFA circle gates, minimum waits and delayed weakening ^B19 who:claude
   ([plan](todo/p2pmfa_circle.md), [service circles](spec/service-circles.md)).
-  **Built, merged into local `main`, not deployed**: `min_wait_s` with veto until release in the gate engine and JS/Python/Go verifiers (shared vectors); `circle` gate kind with consented roster, paid invitations, distinct-account quorum/veto and disclosure controls; changes strengthen at once and weaken 24 h after consented announcements (bounded retries, cancellation, stale-approval invalidation); dashboard setup/consent/change review; recovery and locked-sign-in exits; capped aggregate policy read `GET /api/v1/circles/:gate/policy` (`dba:circles:read`, frame 1.3); persistent service-circle attachments with exact consent, uncached per-operation decisions and announced release (`hashbin:circle:*`, RegistryDO seed v17).
+  **Built and deployed**: `min_wait_s` with veto until release in the gate engine and JS/Python/Go verifiers (shared vectors); `circle` gate kind with consented roster, paid invitations, distinct-account quorum/veto and disclosure controls; changes strengthen at once and weaken 24 h after consented announcements (bounded retries, cancellation, stale-approval invalidation); dashboard setup/consent/change review; recovery and locked-sign-in exits; capped aggregate policy read `GET /api/v1/circles/:gate/policy` (`dba:circles:read`, frame 1.3); persistent service-circle attachments with exact consent, uncached per-operation decisions and announced release (`hashbin:circle:*`, RegistryDO seed v17).
   **Left**: HashBin production activation (owner: hashbin `DBA_API_KEY`, then `CIRCLE_ACTIVATION`), live vendor checks of the secret links
   - [ ] Deploy, then HashBin account-wide enforcement in production needs:secrets who:curt
     B19 is deployed; hashbin 42d7465 lets production open account circle activation with CIRCLE_ACTIVATION = "on" (off by default; existing bindings always enforced). Left for the owner: the hashbin DBA_API_KEY secret (a funded verifier key of the hashbin.org audience owner), then set CIRCLE_ACTIVATION
@@ -331,8 +332,7 @@ the detail.
     Pin f28c602; full test:joined passes with CI's cronly/subetha pins, circle check included. The earlier source_not_linked came from editing this checkout mid-run (local DBA reloads)
   - [ ] Check Twilio and ElevenLabs links against live vendors, then turn on twilio_links and elevenlabs_links ^secret-links-live needs:secrets,ops who:curt
 - [/] Fragment Kit Slice C ^B20 needs:ops
-  frame 1.4 durable gate requests, B19 and frame 1.3 shipped, `webhook` gates for long waits bound to the request, manifests naming notjustme.us (FK4), the app origin as a credential claim (FK5) ([plan](todo/fragment_kit_slice_c.md)); requested 2026-12-06; FK5 and FK1 (frame 1.4) built; FK2: B19 merged and frame 1.5 (1.3 + 1.4) released locally; none deployed.
-  FK3 sized, FK4 blocked on joined spend reporting for notjustme.us
+  frame 1.4 durable gate requests, B19 and frame 1.3 shipped, `webhook` gates for long waits bound to the request, manifests naming notjustme.us (FK4), the app origin as a credential claim (FK5) ([plan](todo/fragment_kit_slice_c.md)); requested 2026-12-06; FK1, FK2, FK3 and FK5 built and deployed; FK4 is blocked on joined spend reporting for notjustme.us
   Owner 2026-12-13: FK3 webhook gate entries may wait up to 7 days (timeout_s ≤ 604800, webhook entries only); other kinds keep 1 day
   FK3 built 2026-12-13 (local): webhook entries wait up to 7 days (ver 2), authorize request.body_sha256 binds gate requests and reaches webhooks as http
   2026-12-13: FK1, FK2 (B19 + frame 1.5), FK3 and FK5 are on main and deployed (frame v1.4/v1.5 served in production); only FK4 is left, blocked on the owner's manifest decision

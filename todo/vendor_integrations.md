@@ -505,7 +505,7 @@ exercised live** unless it says so. The owner's live checks are in
 Routes are declared in `src/api/vendor-routes.js`.
 
 **Production ops still open:** set `DBA_WORKLOAD_KEYS` (without it the workload and link routes
-answer 503); add `ProviderDO` and `RosterDO` to `COST_SAFETY_DO_NAMESPACES`; hashbin's
+answer 503); hashbin's
 `STEPS_KEYS_SECRET` and subetha's `TRANSFORM_KEYS_SECRET`.
 
 | ID | Built | Left |

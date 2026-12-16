@@ -26,7 +26,7 @@ GitHub name → Worker name (S = secret, V = variable; **required** ones are che
 | S `CLOUDFLARE_API_TOKEN` (**required**, deploy only) | — | §1 |
 | S `CLOUDFLARE_ACCOUNT_ID` (**required**) | `CLOUDFLARE_ACCOUNT_ID` | §1 |
 | S `CLOUDFLARE_ANALYTICS_TOKEN` | `CLOUDFLARE_ANALYTICS_TOKEN` | §1 |
-| V `DBA_DO_NAMESPACES` | `COST_SAFETY_DO_NAMESPACES` | §1 |
+| V `DBA_DO_NAMESPACES` (fallback only; the deploy looks them up) | `COST_SAFETY_DO_NAMESPACES` | §1 |
 | S `DBA_ISSUER_KEYS` (**required**) | `ISSUER_KEYS` | §2 |
 | S `DBA_TOKEN_SIGNING_KEY` (**required**) | `TOKEN_SIGNING_KEY` | §2 |
 | S `DBA_PUSH_VAPID_KEY` | `PUSH_VAPID_KEY` | §2 |
@@ -66,10 +66,11 @@ that exist only for local work (`STATUS_PUBLISH_DELAY_MS`, and the attestation t
    devicebasedauth.org) as the GitHub secret `CLOUDFLARE_API_TOKEN`, and a read-only *Account
    Analytics* token as `CLOUDFLARE_ANALYTICS_TOKEN`. Store the account id as the GitHub secret
    `CLOUDFLARE_ACCOUNT_ID`.
-4. After the first deploy (§5), which creates the Durable Object namespaces, copy the five
-   namespace IDs of `dba-worker-prod` (Workers → Durable Objects) into the GitHub variable
-   `DBA_DO_NAMESPACES` (comma-separated). Until the analytics token and namespaces are set, the cost
-   monitor fails and the brake stops the free endpoints.
+4. Nothing to copy for the cost monitor: each deploy looks up the Durable Object namespace IDs of
+   every class in `wrangler.toml` (`scripts/do-namespaces.mjs`, with the deploy token) and stores
+   them as `COST_SAFETY_DO_NAMESPACES`. If the lookup fails, the deploy warns and uses the GitHub
+   variable `DBA_DO_NAMESPACES` (comma-separated IDs, optional). Until the analytics token and
+   namespaces are set, the cost monitor fails and the brake stops the free endpoints.
 
 ## 2. Keys
 
