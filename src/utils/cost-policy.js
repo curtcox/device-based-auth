@@ -254,15 +254,15 @@ const COUNTED = {
   // validating the payload and one ES256 signature (~4 ms). Nothing is stored.
   provenance_sign: withNonceChallenge({ workerRequests: 1, doRequests: 1, rowWrites: 3, cpuMs: 8, storageKBMonths: 0, r2ClassA: 0 }),
   // provider_token (VX3 handout: POST /api/v1/<vendor>/token; members: github_token, graph_token,
-  // google_token): auth (with nonce challenge), AccountDO preflight + charge (balance, daily
-  // aggregate, month archive: 3 rows), ProviderDO install read + sealed handed-out token put and
+  // google_token): auth (with nonce challenge), AccountDO hold + settlement (the lease twice,
+  // balance with the daily aggregate, month archive: 4 rows), ProviderDO install read + sealed handed-out token put and
   // alarm prune (3 rows), App JWT sign + AES-GCM seal + vendor token mint (and later revocation).
-  provider_token: withNonceChallenge({ workerRequests: 3, doRequests: 6, rowWrites: 6, cpuMs: 18, storageKBMonths: 0.1, r2ClassA: 0 }),
+  provider_token: withNonceChallenge({ workerRequests: 3, doRequests: 6, rowWrites: 7, cpuMs: 18, storageKBMonths: 0.1, r2ClassA: 0 }),
   // provider_proxy (VX3 proxy: ANY /api/v1/<vendor>/proxy/*; members: github_proxy, graph_proxy,
-  // google_proxy): auth (with nonce challenge), AccountDO preflight + charge (3 rows), ProviderDO
+  // google_proxy): auth (with nonce challenge), AccountDO hold + settlement (4 rows), ProviderDO
   // install/throttle/ETag read + ETag/throttle update & eviction (3 rows), request matching +
   // grant evaluation + vendor subrequest (up to 1 MiB base body).
-  provider_proxy: withNonceChallenge({ workerRequests: 3, doRequests: 5, rowWrites: 6, cpuMs: 18, storageKBMonths: 0.5, r2ClassA: 0 }),
+  provider_proxy: withNonceChallenge({ workerRequests: 3, doRequests: 5, rowWrites: 7, cpuMs: 18, storageKBMonths: 0.5, r2ClassA: 0 }),
   // provider_watch (VX4(a) watch routes, per route and 30 days of renewals; members: graph_subscription,
   // google_watch). The costliest member is a Drive file channel (at most a day), renewed at two-thirds
   // of its life: 45 alarm wake-ups a month, each refreshing the owner's token (unseal, and reseal when

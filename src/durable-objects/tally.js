@@ -10,6 +10,7 @@
  * again (account-do.js).
  */
 import { createMeter, localMeter } from '../vendor/tally/index.js';
+import { STATE } from '../vendor/tally/local.js';
 import { ApiError } from '../utils/errors.js';
 import { rpc } from '../utils/rpc.js';
 
@@ -26,6 +27,9 @@ export async function tallyAccount(tx) {
 
 /** The local half of the meter on this transaction (or on plain storage, for reads). */
 export const localFunds = (tx, now = Date.now()) => localMeter({ storage: tx, now: () => now });
+
+/** `account`'s reservations on its lease: { id: amount }. */
+export const reservationIds = async (tx, account) => (await tx.get(STATE + account))?.reservations ?? {};
 
 /** A refusal raised inside a transaction when the lease cannot cover `amount`. */
 export function leaseShort(account, amount, details = {}) {

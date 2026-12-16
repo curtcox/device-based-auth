@@ -279,10 +279,10 @@
     },
     "provider_proxy": {
       "price_microdollars": 20,
-      "worst_case_cost_microdollars": 10,
-      "floor_microdollars": 18,
-      "ceiling_microdollars": 23,
-      "margin": 0.402,
+      "worst_case_cost_microdollars": 11,
+      "floor_microdollars": 20,
+      "ceiling_microdollars": 26,
+      "margin": 0.348,
       "status": "in effect"
     },
     "provider_proxy_mib": {
@@ -295,10 +295,10 @@
     },
     "provider_token": {
       "price_microdollars": 20,
-      "worst_case_cost_microdollars": 10,
-      "floor_microdollars": 18,
-      "ceiling_microdollars": 23,
-      "margin": 0.402,
+      "worst_case_cost_microdollars": 11,
+      "floor_microdollars": 20,
+      "ceiling_microdollars": 26,
+      "margin": 0.348,
       "status": "in effect"
     },
     "provider_watch": {

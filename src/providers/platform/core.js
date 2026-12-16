@@ -13,7 +13,6 @@
  */
 import { assert, readJson } from '../../utils/errors.js';
 import { rpc } from '../../utils/rpc.js';
-import { randomId } from '../../utils/ids.js';
 import { price } from '../../utils/pricing.js';
 import { vendorFetch } from '../../utils/vendor-fetch.js';
 import { flagEnabled, providerError } from '../registry.js';
@@ -24,6 +23,7 @@ import { recordMembership } from '../../services/rosters.js';
 import { FACT_TTL_S } from './directory-sync.js';
 import { trimGithubEvent } from './routes.js';
 import { multipartBody } from './multipart.js';
+import { withProviderHold } from './hold.js';
 import { evaluateProviderAccess, grantHasProxyOnlyResources, allowedRepoIdsFromGrants } from './access.js';
 
 export { evaluateProviderAccess };
@@ -269,59 +269,57 @@ export async function handoutToken(adapter, request, env, auth) {
   }
 
   const fee = price('provider_token');
-  const preflight = await rpc(env.ACCOUNTS, auth.account, 'provider-preflight', { provider: adapter.id, amount: fee });
-  const chosen = chooseInstallation(adapter, preflight.installations, body.installation_id);
-  const doId = providerDoName(adapter.id, chosen.instance, chosen.id);
-  const { install, throttle } = await rpc(env.PROVIDERS_DO, doId, 'get-install');
-  assert(install && !install.revoked_at && !install.suspended, `${adapter.id}_not_installed`, `${adapter.name} installation ${chosen.id} is suspended or removed`, 409);
-  checkThrottle(adapter, throttle, Date.now());
+  return withProviderHold(env, auth.account, { provider: adapter.id, kind: 'provider_token', amount: fee }, async ({ installations, charge }) => {
+    const chosen = chooseInstallation(adapter, installations, body.installation_id);
+    const doId = providerDoName(adapter.id, chosen.instance, chosen.id);
+    const { install, throttle } = await rpc(env.PROVIDERS_DO, doId, 'get-install');
+    assert(install && !install.revoked_at && !install.suspended, `${adapter.id}_not_installed`, `${adapter.name} installation ${chosen.id} is suspended or removed`, 409);
+    checkThrottle(adapter, throttle, Date.now());
 
-  const neededPerms = adapter.actionsToPermissions(actions);
-  const missing = adapter.missingPermissions(install.permissions, neededPerms);
-  assert(missing.length === 0, `${adapter.id}_scope_missing`, `Installation lacks required permissions: ${missing.join(', ')}`, 403, { missing, grant_more: `/api/v1/${adapter.id}/install` });
-  const repoIds = adapter.usesRepositories ? allowedRepoIdsFromGrants(adapter, grants, install.repositories, requestedRepos) : [];
-  if (auth.kind === 'device') {
-    for (const a of actions) {
-      const targetRepos = adapter.usesRepositories
-        ? repoIds.map(id => `repo:${id}`)
-        : adapter.handoutResources ? adapter.handoutResources(install, body) : [];
-      evaluateProviderAccess(adapter, auth, a, targetRepos);
+    const neededPerms = adapter.actionsToPermissions(actions);
+    const missing = adapter.missingPermissions(install.permissions, neededPerms);
+    assert(missing.length === 0, `${adapter.id}_scope_missing`, `Installation lacks required permissions: ${missing.join(', ')}`, 403, { missing, grant_more: `/api/v1/${adapter.id}/install` });
+    const repoIds = adapter.usesRepositories ? allowedRepoIdsFromGrants(adapter, grants, install.repositories, requestedRepos) : [];
+    if (auth.kind === 'device') {
+      for (const a of actions) {
+        const targetRepos = adapter.usesRepositories
+          ? repoIds.map(id => `repo:${id}`)
+          : adapter.handoutResources ? adapter.handoutResources(install, body) : [];
+        evaluateProviderAccess(adapter, auth, a, targetRepos);
+      }
     }
-  }
 
-  let minted;
-  if (adapter.usesUserRefresh) {
-    const { token, dpop_key } = await rpc(env.PROVIDERS_DO, doId, 'get-user-token', { provider: adapter.id, instance: install.instance, id: install.id, account: auth.account, include_dpop: Boolean(adapter.usesDpopRefresh) });
-    assert(token?.refresh_token || token?.access_token, `${adapter.id}_scope_missing`, `No ${adapter.name} user token stored for this account; reconnect ${adapter.name}`, 403);
-    minted = await adapter.mintUserScopedToken(env, token, neededPerms, install, dpop_key);
-    if (minted.rotated_refresh_token && minted.rotated_refresh_token !== token.refresh_token) {
-      await rpc(env.PROVIDERS_DO, doId, 'put-user-token', {
-        provider: adapter.id, instance: install.instance, id: install.id, account: auth.account,
-        token: { ...token, access_token: minted.access_token, expires_at: minted.expires_at_ms, refresh_token: minted.rotated_refresh_token }
+    let minted;
+    if (adapter.usesUserRefresh) {
+      const { token, dpop_key } = await rpc(env.PROVIDERS_DO, doId, 'get-user-token', { provider: adapter.id, instance: install.instance, id: install.id, account: auth.account, include_dpop: Boolean(adapter.usesDpopRefresh) });
+      assert(token?.refresh_token || token?.access_token, `${adapter.id}_scope_missing`, `No ${adapter.name} user token stored for this account; reconnect ${adapter.name}`, 403);
+      minted = await adapter.mintUserScopedToken(env, token, neededPerms, install, dpop_key);
+      if (minted.rotated_refresh_token && minted.rotated_refresh_token !== token.refresh_token) {
+        await rpc(env.PROVIDERS_DO, doId, 'put-user-token', {
+          provider: adapter.id, instance: install.instance, id: install.id, account: auth.account,
+          token: { ...token, access_token: minted.access_token, expires_at: minted.expires_at_ms, refresh_token: minted.rotated_refresh_token }
+        });
+      }
+    } else {
+      minted = await mintWithThrottle(adapter, env, doId, install.id, { repository_ids: repoIds, permissions: neededPerms });
+    }
+    const charged = await charge(fee, { provider: adapter.id, installation_id: install.id });
+    if (!adapter.usesUserRefresh) {
+      await rpc(env.PROVIDERS_DO, doId, 'record-handed-token', {
+        provider: adapter.id, instance: install.instance, id: install.id,
+        cid: auth.device?.payload?.cid ?? null, account: auth.account,
+        token: minted.access_token, expires_at: minted.expires_at_ms
       });
     }
-  } else {
-    minted = await mintWithThrottle(adapter, env, doId, install.id, { repository_ids: repoIds, permissions: neededPerms });
-  }
-  const charged = await rpc(env.ACCOUNTS, auth.account, 'provider-charge', {
-    id: `ptok-${randomId('chg')}`, kind: 'provider_token', amount: fee,
-    detail: { provider: adapter.id, installation_id: install.id }
+    return {
+      access_token: minted.access_token,
+      expires_at: minted.expires_at,
+      permissions: minted.permissions,
+      ...(adapter.usesRepositories ? { repository_ids: minted.repository_ids.length ? minted.repository_ids : repoIds } : {}),
+      installation_id: install.id,
+      cost_microdollars: charged.charged
+    };
   });
-  if (!adapter.usesUserRefresh) {
-    await rpc(env.PROVIDERS_DO, doId, 'record-handed-token', {
-      provider: adapter.id, instance: install.instance, id: install.id,
-      cid: auth.device?.payload?.cid ?? null, account: auth.account,
-      token: minted.access_token, expires_at: minted.expires_at_ms
-    });
-  }
-  return {
-    access_token: minted.access_token,
-    expires_at: minted.expires_at,
-    permissions: minted.permissions,
-    ...(adapter.usesRepositories ? { repository_ids: minted.repository_ids.length ? minted.repository_ids : repoIds } : {}),
-    installation_id: install.id,
-    cost_microdollars: charged.charged
-  };
 }
 
 /**
@@ -357,76 +355,74 @@ export async function proxyRequest(adapter, route, request, env, auth) {
   const cleanKeyPath = String(route.params.path ?? '').replace(/^\/+/, '');
   const etagKey = method === 'GET' ? `${auth.account}:${adapter.id}:${cleanKeyPath}${forwardParams.toString() ? `?${forwardParams.toString()}` : ''}` : null;
 
-  const preflight = await rpc(env.ACCOUNTS, auth.account, 'provider-preflight', { provider: adapter.id, amount: totalFee });
-  const chosen = chooseInstallation(adapter, preflight.installations, requestedInstall);
-  const doId = providerDoName(adapter.id, chosen.instance, chosen.id);
-  const { install, throttle, etag: cached } = await rpc(env.PROVIDERS_DO, doId, 'get-install', etagKey ? { etag_key: etagKey } : {});
-  assert(install && !install.revoked_at && !install.suspended, `${adapter.id}_not_installed`, `${adapter.name} installation ${chosen.id} is suspended or removed`, 409);
-  checkThrottle(adapter, throttle, Date.now());
+  return withProviderHold(env, auth.account, { provider: adapter.id, kind: 'provider_proxy', amount: totalFee }, async ({ installations, charge }) => {
+    const chosen = chooseInstallation(adapter, installations, requestedInstall);
+    const doId = providerDoName(adapter.id, chosen.instance, chosen.id);
+    const { install, throttle, etag: cached } = await rpc(env.PROVIDERS_DO, doId, 'get-install', etagKey ? { etag_key: etagKey } : {});
+    assert(install && !install.revoked_at && !install.suspended, `${adapter.id}_not_installed`, `${adapter.name} installation ${chosen.id} is suspended or removed`, 409);
+    checkThrottle(adapter, throttle, Date.now());
 
-  const matched = adapter.matchRequest(method, route.params.path, forwardParams, parsedBody, install.repositories);
-  assert(adapter.allowedHosts.has(new URL(matched.upstreamUrl).hostname), 'host_not_allowed', 'Upstream host is not in the provider allow-list', 403);
-  evaluateProviderAccess(adapter, auth, matched.action, matched.resources);
+    const matched = adapter.matchRequest(method, route.params.path, forwardParams, parsedBody, install.repositories);
+    assert(adapter.allowedHosts.has(new URL(matched.upstreamUrl).hostname), 'host_not_allowed', 'Upstream host is not in the provider allow-list', 403);
+    evaluateProviderAccess(adapter, auth, matched.action, matched.resources);
 
-  const vendorToken = await vendorTokenFor(adapter, env, doId, install, auth.account, matched);
+    const vendorToken = await vendorTokenFor(adapter, env, doId, install, auth.account, matched);
 
-  const upstreamHeaders = {
-    Authorization: `Bearer ${vendorToken}`,
-    Accept: request.headers.get('Accept') || adapter.defaultAccept || 'application/json',
-    'User-Agent': adapter.userAgent,
-    ...(hasBody && bodyBytes ? { 'Content-Type': request.headers.get('Content-Type') || 'application/json' } : {}),
-    ...(cached?.etag ? { 'If-None-Match': cached.etag } : {})
-  };
+    const upstreamHeaders = {
+      Authorization: `Bearer ${vendorToken}`,
+      Accept: request.headers.get('Accept') || adapter.defaultAccept || 'application/json',
+      'User-Agent': adapter.userAgent,
+      ...(hasBody && bodyBytes ? { 'Content-Type': request.headers.get('Content-Type') || 'application/json' } : {}),
+      ...(cached?.etag ? { 'If-None-Match': cached.etag } : {})
+    };
 
-  let response;
-  try {
-    // redirect: 'manual' guarantees Authorization is NEVER forwarded to upload-session or redirect URLs.
-    response = await vendorFetch(env)(matched.upstreamUrl, {
-      method, redirect: 'manual', signal: AbortSignal.timeout(30_000),
-      headers: upstreamHeaders,
-      ...(hasBody && bodyBytes ? { body: rawBody } : {})
-    });
-  } catch {
-    assert(false, `${adapter.id}_unreachable`, `${adapter.name} could not be reached`, 502);
-  }
+    let response;
+    try {
+      // redirect: 'manual' guarantees Authorization is NEVER forwarded to upload-session or redirect URLs.
+      response = await vendorFetch(env)(matched.upstreamUrl, {
+        method, redirect: 'manual', signal: AbortSignal.timeout(30_000),
+        headers: upstreamHeaders,
+        ...(hasBody && bodyBytes ? { body: rawBody } : {})
+      });
+    } catch {
+      assert(false, `${adapter.id}_unreachable`, `${adapter.name} could not be reached`, 502);
+    }
 
-  const now = Date.now();
-  const throttleUntil = parseThrottleUntil(response, now);
-  if (throttleUntil) await rpc(env.PROVIDERS_DO, doId, 'throttle-set', { until: throttleUntil, reason: 'rate_limited' });
+    const now = Date.now();
+    const throttleUntil = parseThrottleUntil(response, now);
+    if (throttleUntil) await rpc(env.PROVIDERS_DO, doId, 'throttle-set', { until: throttleUntil, reason: 'rate_limited' });
 
-  const charged = await rpc(env.ACCOUNTS, auth.account, 'provider-charge', {
-    id: `pprx-${randomId('chg')}`, kind: 'provider_proxy', amount: totalFee,
-    detail: { provider: adapter.id, installation_id: install.id, action: matched.action, extra_mib: extraMib }
+    const charged = await charge(totalFee, { provider: adapter.id, installation_id: install.id, action: matched.action, extra_mib: extraMib });
+    const dbaHeaders = {
+      'DBA-Cost-Microdollars': String(charged.charged),
+      'DBA-Installation-Id': install.id,
+      'Cache-Control': 'no-store'
+    };
+
+    if (response.status === 304 && cached) {
+      return new Response(cached.body, { status: cached.status, headers: { ...dbaHeaders, 'Content-Type': cached.content_type || 'application/json', 'DBA-Cache': 'etag-304' } });
+    }
+    const respText = await response.text();
+    if (response.status === 429) {
+      const retryAfter = response.headers.get('Retry-After') || '60';
+      return new Response(JSON.stringify({ error: `${adapter.name} rate limit exceeded`, code: `${adapter.id}_throttled`, retry_after_s: Number(retryAfter) || 60 }), {
+        status: 429, headers: { ...dbaHeaders, 'Content-Type': 'application/json', 'Retry-After': retryAfter }
+      });
+    }
+    if (!response.ok) {
+      let detail = {};
+      try { detail = JSON.parse(respText); } catch { detail = { message: respText.slice(0, 500) }; }
+      const errBody = providerError(adapter.id, response.status, { status: response.status, message: detail.message, documentation_url: detail.documentation_url });
+      return new Response(JSON.stringify(errBody), { status: response.status, headers: { ...dbaHeaders, 'Content-Type': 'application/json' } });
+    }
+
+    const contentType = response.headers.get('Content-Type') || 'application/json';
+    const etag = response.headers.get('ETag');
+    if (etagKey && etag && response.status === 200) {
+      await rpc(env.PROVIDERS_DO, doId, 'etag-put', { key: etagKey, etag, status: response.status, content_type: contentType, body: respText });
+    }
+    return new Response(respText, { status: response.status, headers: { ...dbaHeaders, 'Content-Type': contentType } });
   });
-  const dbaHeaders = {
-    'DBA-Cost-Microdollars': String(charged.charged),
-    'DBA-Installation-Id': install.id,
-    'Cache-Control': 'no-store'
-  };
-
-  if (response.status === 304 && cached) {
-    return new Response(cached.body, { status: cached.status, headers: { ...dbaHeaders, 'Content-Type': cached.content_type || 'application/json', 'DBA-Cache': 'etag-304' } });
-  }
-  const respText = await response.text();
-  if (response.status === 429) {
-    const retryAfter = response.headers.get('Retry-After') || '60';
-    return new Response(JSON.stringify({ error: `${adapter.name} rate limit exceeded`, code: `${adapter.id}_throttled`, retry_after_s: Number(retryAfter) || 60 }), {
-      status: 429, headers: { ...dbaHeaders, 'Content-Type': 'application/json', 'Retry-After': retryAfter }
-    });
-  }
-  if (!response.ok) {
-    let detail = {};
-    try { detail = JSON.parse(respText); } catch { detail = { message: respText.slice(0, 500) }; }
-    const errBody = providerError(adapter.id, response.status, { status: response.status, message: detail.message, documentation_url: detail.documentation_url });
-    return new Response(JSON.stringify(errBody), { status: response.status, headers: { ...dbaHeaders, 'Content-Type': 'application/json' } });
-  }
-
-  const contentType = response.headers.get('Content-Type') || 'application/json';
-  const etag = response.headers.get('ETag');
-  if (etagKey && etag && response.status === 200) {
-    await rpc(env.PROVIDERS_DO, doId, 'etag-put', { key: etagKey, etag, status: response.status, content_type: contentType, body: respText });
-  }
-  return new Response(respText, { status: response.status, headers: { ...dbaHeaders, 'Content-Type': contentType } });
 }
 
 

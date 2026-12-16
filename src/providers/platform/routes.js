@@ -24,6 +24,7 @@ import { DBA_EVENT_SOURCE } from '../../services/joined-events.js';
 import { JOINED_SITES } from '../../services/joined.js';
 import { joinedEndpoint } from '../../services/joined-local-origins.js';
 import { requireRecentSignIn } from '../../auth/reverify.js';
+import { withProviderHold } from './hold.js';
 import { signSiteEvent } from '../../../packages/verify/src/site-events.js';
 import { signStandardWebhook } from '../../../packages/verify/src/standard-webhooks.js';
 
@@ -202,26 +203,23 @@ export async function createRoute(adapter, request, env, auth) {
   const body = await readJson(request, 16 * 1024);
   const clean = validateRouteInput(adapter, body, env);
   const fee = price('trust_change');
-  const preflight = await rpc(env.ACCOUNTS, auth.account, 'provider-preflight', { provider: adapter.id, amount: fee });
-  const installs = preflight.installations || [];
-  assert(installs.length > 0, `${adapter.id}_not_installed`, `No ${adapter.name} installation is linked to this account`, 404);
-  const chosen = body.installation_id
-    ? installs.find(i => String(i.id) === String(body.installation_id))
-    : installs.length === 1 ? installs[0] : null;
-  assert(chosen, body.installation_id ? `${adapter.id}_not_installed` : 'installation_required', body.installation_id ? `${adapter.name} installation ${body.installation_id} is not linked` : 'Specify installation_id', body.installation_id ? 404 : 409);
+  return withProviderHold(env, auth.account, { provider: adapter.id, kind: 'trust_change', amount: fee }, async ({ installations: installs, charge }) => {
+    assert(installs.length > 0, `${adapter.id}_not_installed`, `No ${adapter.name} installation is linked to this account`, 404);
+    const chosen = body.installation_id
+      ? installs.find(i => String(i.id) === String(body.installation_id))
+      : installs.length === 1 ? installs[0] : null;
+    assert(chosen, body.installation_id ? `${adapter.id}_not_installed` : 'installation_required', body.installation_id ? `${adapter.name} installation ${body.installation_id} is not linked` : 'Specify installation_id', body.installation_id ? 404 : 409);
 
-  const id = randomId('rte', 16);
-  const doId = providerDoName(adapter.id, chosen.instance, chosen.id);
-  const { route } = await rpc(env.PROVIDERS_DO, doId, 'route-put', {
-    id, provider: adapter.id, instance: chosen.instance, installation_id: chosen.id,
-    account: auth.account, events: clean.events, filters: clean.filters,
-    destination: clean.destination, secret: clean.secret
+    const id = randomId('rte', 16);
+    const doId = providerDoName(adapter.id, chosen.instance, chosen.id);
+    const { route } = await rpc(env.PROVIDERS_DO, doId, 'route-put', {
+      id, provider: adapter.id, instance: chosen.instance, installation_id: chosen.id,
+      account: auth.account, events: clean.events, filters: clean.filters,
+      destination: clean.destination, secret: clean.secret
+    });
+    const charged = await charge(fee, { provider: adapter.id, route_id: id, installation_id: chosen.id });
+    return { ...route, cost_microdollars: charged.charged };
   });
-  const charged = await rpc(env.ACCOUNTS, auth.account, 'provider-charge', {
-    id: `rte-${id}`, kind: 'trust_change', amount: fee,
-    detail: { provider: adapter.id, route_id: id, installation_id: chosen.id }
-  });
-  return { ...route, cost_microdollars: charged.charged };
 }
 
 /**

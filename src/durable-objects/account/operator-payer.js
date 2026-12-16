@@ -99,6 +99,9 @@ export class AccountOperatorPayer {
 
   /** Alarm: settle stale holds. */
   async settleDueHolds(now) {
-    return this.tx(tx => this.settleStaleHolds(tx, now));
+    return this.tx(async tx => {
+      await this.settleStaleProviderHolds(tx, now);
+      return this.settleStaleHolds(tx, now);
+    });
   }
 }

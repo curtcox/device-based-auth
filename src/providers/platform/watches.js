@@ -34,6 +34,7 @@ import { sealProviderSecret, unsealProviderSecret, unsealProviderDpopKey } from 
 import { issuerName } from '../../services/issuer.js';
 import { requireRecentSignIn } from '../../auth/reverify.js';
 import { b64u, unb64u } from '../../../packages/verify/src/jose.js';
+import { withProviderHold } from './hold.js';
 import { eventGridUrl, validateRouteInput } from './routes.js';
 import microsoft from './microsoft.js';
 import google from './google.js';
@@ -145,46 +146,44 @@ export async function createWatchRoute(adapter, request, env, auth) {
   const clean = validateRouteInput(adapter, body, env, watch.events);
   const parsed = watch.parseSource(body.source);
   const fee = price('trust_change');
-  const preflight = await rpc(env.ACCOUNTS, auth.account, 'provider-preflight', { provider: adapter.id, amount: fee });
-  const { install, doId, permissions, source } = parsed.kind === 'mailbox'
-    ? await linkHome(env, auth, body, parsed)
-    : await installHome(env, adapter, body, parsed, preflight);
+  return withProviderHold(env, auth.account, { provider: adapter.id, kind: 'trust_change', amount: fee }, async ({ installations, charge }) => {
+    const { install, doId, permissions, source } = parsed.kind === 'mailbox'
+      ? await linkHome(env, auth, body, parsed)
+      : await installHome(env, adapter, body, parsed, installations);
 
-  const now = Date.now();
-  const id = randomId('rte', 16);
-  const secret = newSecret();
-  const urls = watchUrls(env, adapter.id, install.id, clean.destination);
-  const token = await watchToken(env, adapter, install, { account: auth.account, source, permissions }, rpcStore(env, doId, adapter, install, auth.account));
-  // A cursor first, so the first change after the subscription opens is not lost; best effort (the
-  // first catch-up takes one if this fails, at the cost of that change).
-  // null: no cursor can be had (a calendar too large to list), so the route stays thin.
-  const cursor = watchMode({ provider: adapter.id, destination: clean.destination, watch: { source } }) === 'sync' ? await watch.initialCursor(env, token, source).catch(() => undefined) : undefined;
-  const opened = await watch.create(env, token, { source, events: clean.events, urls, secret, channelId: `${id}-${randomId('c', 8).slice(2)}`, installId: install.id, now });
-  const record = {
-    ...(cursor ? { cursor } : cursor === null ? { sync_unavailable: true } : {}),
-    id: opened.id, ...(opened.resource_id ? { resource_id: opened.resource_id } : {}), ...(opened.pubsub ? { pubsub: true } : {}),
-    source, permissions, lifetime_ms: source.lifetime_ms, secret_digest: await secretDigest(secret),
-    expires_at: opened.expires_at, renew_at: nextRenewal(now, opened.expires_at), paid_until: null, status: 'live'
-  };
-  let route;
-  try {
-    ({ route } = await rpc(env.PROVIDERS_DO, doId, 'route-put', {
-      id, provider: adapter.id, instance: install.instance, installation_id: install.id,
-      account: auth.account, events: clean.events, filters: {}, destination: clean.destination, secret: clean.secret, watch: record
-    }));
-  } catch (err) {
-    await watch.remove(env, token, record).catch(() => {});
-    throw err;
-  }
-  const charged = await rpc(env.ACCOUNTS, auth.account, 'provider-charge', {
-    id: `rte-${id}`, kind: 'trust_change', amount: fee, detail: { provider: adapter.id, route_id: id, installation_id: install.id }
+    const now = Date.now();
+    const id = randomId('rte', 16);
+    const secret = newSecret();
+    const urls = watchUrls(env, adapter.id, install.id, clean.destination);
+    const token = await watchToken(env, adapter, install, { account: auth.account, source, permissions }, rpcStore(env, doId, adapter, install, auth.account));
+    // A cursor first, so the first change after the subscription opens is not lost; best effort (the
+    // first catch-up takes one if this fails, at the cost of that change).
+    // null: no cursor can be had (a calendar too large to list), so the route stays thin.
+    const cursor = watchMode({ provider: adapter.id, destination: clean.destination, watch: { source } }) === 'sync' ? await watch.initialCursor(env, token, source).catch(() => undefined) : undefined;
+    const opened = await watch.create(env, token, { source, events: clean.events, urls, secret, channelId: `${id}-${randomId('c', 8).slice(2)}`, installId: install.id, now });
+    const record = {
+      ...(cursor ? { cursor } : cursor === null ? { sync_unavailable: true } : {}),
+      id: opened.id, ...(opened.resource_id ? { resource_id: opened.resource_id } : {}), ...(opened.pubsub ? { pubsub: true } : {}),
+      source, permissions, lifetime_ms: source.lifetime_ms, secret_digest: await secretDigest(secret),
+      expires_at: opened.expires_at, renew_at: nextRenewal(now, opened.expires_at), paid_until: null, status: 'live'
+    };
+    let route;
+    try {
+      ({ route } = await rpc(env.PROVIDERS_DO, doId, 'route-put', {
+        id, provider: adapter.id, instance: install.instance, installation_id: install.id,
+        account: auth.account, events: clean.events, filters: {}, destination: clean.destination, secret: clean.secret, watch: record
+      }));
+    } catch (err) {
+      await watch.remove(env, token, record).catch(() => {});
+      throw err;
+    }
+    const charged = await charge(fee, { provider: adapter.id, route_id: id, installation_id: install.id });
+    return { ...route, cost_microdollars: charged.charged };
   });
-  return { ...route, cost_microdollars: charged.charged };
 }
 
 /** The sign-in installation a route is made on, with the permissions its source needs. */
-async function installHome(env, adapter, body, source, preflight) {
-  const installs = preflight.installations || [];
+async function installHome(env, adapter, body, source, installs) {
   assert(installs.length > 0, `${adapter.id}_not_installed`, `No ${adapter.name} account is connected`, 404);
   const chosen = body.installation_id ? installs.find(i => String(i.id) === String(body.installation_id)) : installs.length === 1 ? installs[0] : null;
   assert(chosen, body.installation_id ? `${adapter.id}_not_installed` : 'installation_required', body.installation_id ? `${adapter.name} installation ${body.installation_id} is not linked` : 'Specify installation_id', body.installation_id ? 404 : 409);

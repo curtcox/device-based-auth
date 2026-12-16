@@ -35,6 +35,7 @@ import { price } from '../../utils/pricing.js';
 import { flagEnabled } from '../registry.js';
 import { requireRecentSignIn } from '../../auth/reverify.js';
 import { recordMembership } from '../../services/rosters.js';
+import { withProviderHold } from './hold.js';
 import { LINK_ID_RE } from './watch-google-gmail.js';
 
 /** Bounds shared by every adapter: 10 groups × 5 pages × 200 members keeps a snapshot ≤ 10 000 rows. */
@@ -89,11 +90,12 @@ export async function directoryRoute(adapter, route, request, env, auth) {
   const link = await loadTarget(env, adapter, auth.account, linkId);
   adapter.checkLink(link);
   const fee = price('trust_change');
-  await rpc(env.ACCOUNTS, auth.account, 'provider-preflight', { provider: adapter.provider, amount: fee });
-  const { org, groups, extra } = await adapter.setup(env, auth.account, link, input);
-  const { config } = await rpc(env.PROVIDERS_DO, doId, 'directory-put', { config: { provider: adapter.provider, account: auth.account, link_id: linkId, org, groups, ...extra } });
-  const charged = await rpc(env.ACCOUNTS, auth.account, 'provider-charge', { id: `${adapter.charge}-set-${linkId}-${config.created_at}`, kind: 'trust_change', amount: fee, detail: { provider: adapter.provider, link_id: linkId, directory: true } });
-  return { ...view(adapter, linkId, config), cost_microdollars: charged.charged };
+  return withProviderHold(env, auth.account, { provider: adapter.provider, kind: 'trust_change', amount: fee }, async ({ charge }) => {
+    const { org, groups, extra } = await adapter.setup(env, auth.account, link, input);
+    const { config } = await rpc(env.PROVIDERS_DO, doId, 'directory-put', { config: { provider: adapter.provider, account: auth.account, link_id: linkId, org, groups, ...extra } });
+    const charged = await charge(fee, { provider: adapter.provider, link_id: linkId, directory: true });
+    return { ...view(adapter, linkId, config), cost_microdollars: charged.charged };
+  });
 }
 
 /** The sync's target (a provider link, or what the adapter loads), as `account` may use it. */

@@ -17,6 +17,7 @@ import { rpc } from '../utils/rpc.js';
 import { price } from '../utils/pricing.js';
 import { vendorFetch } from '../utils/vendor-fetch.js';
 import { flagEnabled } from '../providers/registry.js';
+import { withProviderHold } from '../providers/platform/hold.js';
 import { linkAdapter } from '../providers/links/index.js';
 import { mintWorkloadJwt, operatorSubject } from './workload-issuer.js';
 import { canAccess, SESSION } from '../auth/scopes.js';
@@ -122,11 +123,9 @@ export function cleanChatMessage(body) {
   return { ...(body.text ? { text: neutral(body.text) } : {}), ...(body.cardsV2 ? { cardsV2: body.cardsV2 } : {}), ...(key ? { thread: { threadKey: key } } : {}) };
 }
 
-async function boundSpace(env, account, space) {
-  const { installations } = await rpc(env.ACCOUNTS, account, 'provider-preflight', { provider: CHAT_PROVIDER, amount: price('provider_proxy') });
+function requireBound(installations, space) {
   const row = installations.find(i => i.instance === INSTANCE && String(i.id) === space);
   assert(row, 'chat_space_not_bound', 'This space is not bound to your devicebasedauth.org account: run /subetha subscribe <topic> in it with the devicebasedauth.org Chat app', 404, { space });
-  return row;
 }
 
 /** `POST /api/v1/google/chat-app/spaces/:space/messages`: one message as the app (provider_proxy). */
@@ -135,27 +134,29 @@ export async function sendChatAppMessage(route, request, env, auth, now = Date.n
   const space = String(route.params.space ?? '');
   assert(SPACE_ID.test(space), 'not_found', 'Space not found', 404);
   const message = cleanChatMessage(await readJson(request, 64 * 1024));
-  await boundSpace(env, auth.account, space);
-  const token = await appToken(env, now);
-  const query = message.thread ? '?messageReplyOption=REPLY_MESSAGE_FALLBACK_TO_NEW_THREAD' : '';
-  let response;
-  try {
-    response = await vendorFetch(env)(`https://chat.googleapis.com/v1/spaces/${space}/messages${query}`, { method: 'POST', redirect: 'manual', signal: AbortSignal.timeout(10_000), headers: { Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' }, body: JSON.stringify(message) });
-  } catch {
-    assert(false, 'provider_unavailable', 'Google Chat could not be reached; nothing was charged', 503);
-  }
-  const text = await response.text().catch(() => '');
-  if (response.status === 401) cached = null;
-  if (response.status === 403 || response.status === 404) {
-    // The app was removed from the space (or never added): forget the binding.
-    await rpc(env.ACCOUNTS, auth.account, 'provider-install-delete', { provider: CHAT_PROVIDER, instance: INSTANCE, id: space });
-    assert(false, 'chat_app_not_in_space', 'The devicebasedauth.org Chat app is not in this space any more; add it again and run /subetha subscribe <topic>', 409, { space, vendor_status: response.status });
-  }
-  assert(response.ok, response.status === 429 ? 'google_throttled' : 'vendor_refused', `Google Chat answered ${response.status}; nothing was charged`, response.status === 429 ? 429 : 502, { vendor_status: response.status, ...(response.status === 429 ? { retry_after_s: Number(response.headers.get('Retry-After')) || 1 } : {}) });
-  const paid = await rpc(env.ACCOUNTS, auth.account, 'provider-charge', { kind: 'provider_proxy', amount: price('provider_proxy'), detail: { provider: CHAT_PROVIDER, space } });
-  let name = null;
-  try { name = JSON.parse(text).name ?? null; } catch { /* Google's answer without a name */ }
-  return { name, space: `spaces/${space}`, cost_microdollars: paid.charged, balance_microdollars: paid.balance_microdollars };
+  return withProviderHold(env, auth.account, { provider: CHAT_PROVIDER, kind: 'provider_proxy', amount: price('provider_proxy') }, async ({ installations, charge }) => {
+    requireBound(installations, space);
+    const token = await appToken(env, now);
+    const query = message.thread ? '?messageReplyOption=REPLY_MESSAGE_FALLBACK_TO_NEW_THREAD' : '';
+    let response;
+    try {
+      response = await vendorFetch(env)(`https://chat.googleapis.com/v1/spaces/${space}/messages${query}`, { method: 'POST', redirect: 'manual', signal: AbortSignal.timeout(10_000), headers: { Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' }, body: JSON.stringify(message) });
+    } catch {
+      assert(false, 'provider_unavailable', 'Google Chat could not be reached; nothing was charged', 503);
+    }
+    const text = await response.text().catch(() => '');
+    if (response.status === 401) cached = null;
+    if (response.status === 403 || response.status === 404) {
+      // The app was removed from the space (or never added): forget the binding.
+      await rpc(env.ACCOUNTS, auth.account, 'provider-install-delete', { provider: CHAT_PROVIDER, instance: INSTANCE, id: space });
+      assert(false, 'chat_app_not_in_space', 'The devicebasedauth.org Chat app is not in this space any more; add it again and run /subetha subscribe <topic>', 409, { space, vendor_status: response.status });
+    }
+    assert(response.ok, response.status === 429 ? 'google_throttled' : 'vendor_refused', `Google Chat answered ${response.status}; nothing was charged`, response.status === 429 ? 429 : 502, { vendor_status: response.status, ...(response.status === 429 ? { retry_after_s: Number(response.headers.get('Retry-After')) || 1 } : {}) });
+    const paid = await charge(price('provider_proxy'), { provider: CHAT_PROVIDER, space });
+    let name = null;
+    try { name = JSON.parse(text).name ?? null; } catch { /* Google's answer without a name */ }
+    return { name, space: `spaces/${space}`, cost_microdollars: paid.charged, balance_microdollars: paid.balance_microdollars };
+  });
 }
 
 /** `GET /api/v1/google/chat-app/spaces` and `DELETE …/:space`: the account's bound spaces. */

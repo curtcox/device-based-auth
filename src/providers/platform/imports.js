@@ -34,13 +34,14 @@ import { SITE } from '../../api/provenance.js';
 import { signProvenance } from '../../../packages/verify/src/issuer.js';
 import { validateProvenancePayload } from '../../../packages/verify/src/provenance.js';
 import { evaluateProviderAccess } from './access.js';
+import { withProviderHold } from './hold.js';
 import { PROXY_BASE_BYTES, PROXY_MAX_BYTES, checkThrottle, chooseInstallation, parseThrottleUntil, requireAdapterEnabled, vendorTokenFor } from './core.js';
 
 export const MAX_IMPORT_CALLS = 3;
 const JSON_LIMIT = 256 * 1024;
 const extraMib = bytes => (bytes > PROXY_BASE_BYTES ? Math.ceil((bytes - PROXY_BASE_BYTES) / PROXY_BASE_BYTES) : 0);
 
-/** The most one import can cost (the preflight and the dry-run quote). */
+/** The most one import can cost (what is held before it and the dry-run quote). */
 export const importMaxPrice = () => MAX_IMPORT_CALLS * price('provider_proxy') + extraMib(PROXY_MAX_BYTES) * price('provider_proxy_mib') + price('provenance_sign');
 
 const invalid = message => assert(false, 'invalid_import', message, 400);
@@ -330,43 +331,44 @@ export async function importSource(adapter, request, env, auth) {
   const body = await readJson(request, 8 * 1024);
   assert(typeof body.site === 'string' && SITE.test(body.site), 'invalid_site', 'site must be the domain the content is published on, e.g. hashbin.org');
   if (!body.source || typeof body.source !== 'object' || Array.isArray(body.source)) invalid('source must be an object');
-  const preflight = await rpc(env.ACCOUNTS, auth.account, 'provider-preflight', { provider: adapter.id, amount: importMaxPrice() });
-  const chosen = chooseInstallation(adapter, preflight.installations, body.installation_id);
-  const doId = providerDoName(adapter.id, chosen.instance, chosen.id);
-  const { install, throttle } = await rpc(env.PROVIDERS_DO, doId, 'get-install', {});
-  assert(install && !install.revoked_at && !install.suspended, `${adapter.id}_not_installed`, `${adapter.name} installation ${chosen.id} is suspended or removed`, 409);
-  checkThrottle(adapter, throttle, Date.now());
+  return withProviderHold(env, auth.account, { provider: adapter.id, kind: 'provider_import', amount: importMaxPrice() }, async ({ installations, charge: settle }) => {
+    const chosen = chooseInstallation(adapter, installations, body.installation_id);
+    const doId = providerDoName(adapter.id, chosen.instance, chosen.id);
+    const { install, throttle } = await rpc(env.PROVIDERS_DO, doId, 'get-install', {});
+    assert(install && !install.revoked_at && !install.suspended, `${adapter.id}_not_installed`, `${adapter.name} installation ${chosen.id} is suspended or removed`, 409);
+    checkThrottle(adapter, throttle, Date.now());
 
-  const ctx = session(adapter, env, auth, doId, install);
-  const charge = (amount, detail) => rpc(env.ACCOUNTS, auth.account, 'provider-charge', { id: `pimp-${randomId('chg')}`, kind: 'provider_import', amount, detail: { provider: adapter.id, installation_id: install.id, calls: ctx.calls, ...detail } });
-  let got;
-  try {
-    got = await SOURCES[adapter.id](ctx, body.source, install);
-  } catch (err) {
-    if (ctx.calls) await charge(ctx.calls * price('provider_proxy'), { failed: err.code ?? 'error' });
-    throw err;
-  }
-  const mediaType = String(got.media_type).split(';')[0].trim().toLowerCase();
-  const payload = {
-    iss: issuerName(env), aud: body.site, sub: auth.account, jti: randomId('prv'), iat: Math.floor(Date.now() / 1000),
-    content: { sha256: hex(await crypto.subtle.digest('SHA-256', got.bytes)), size: got.bytes.byteLength, ...(mediaType.length <= 255 && /^[a-z0-9][^/\s]*\/[^/\s]+$/.test(mediaType) ? { media_type: mediaType } : {}) },
-    source: { ...got.source, asserted_by: 'proxy' }
-  };
-  const problems = validateProvenancePayload(payload);
-  if (problems.length && payload.content.media_type) { delete payload.content.media_type; }
-  const remaining = validateProvenancePayload(payload);
-  if (remaining.length) {
-    await charge(ctx.calls * price('provider_proxy'), { failed: 'invalid_provenance' });
-    assert(false, 'invalid_import', remaining.join('; '), 400, { problems: remaining });
-  }
-  const mib = extraMib(got.bytes.byteLength);
-  const charged = await charge(ctx.calls * price('provider_proxy') + mib * price('provider_proxy_mib') + price('provenance_sign'), { kind: payload.source.kind, extra_mib: mib });
-  const statement = await signProvenance(payload, await activeSigner(env));
-  return new Response(got.bytes, {
-    status: 200,
-    headers: {
-      'Content-Type': payload.content.media_type || 'application/octet-stream', 'DBA-Provenance': statement, 'DBA-Content-SHA256': payload.content.sha256,
-      'DBA-Cost-Microdollars': String(charged.charged), 'DBA-Installation-Id': String(install.id), 'Cache-Control': 'no-store'
+    const ctx = session(adapter, env, auth, doId, install);
+    const charge = (amount, detail) => settle(amount, { provider: adapter.id, installation_id: install.id, calls: ctx.calls, ...detail });
+    let got;
+    try {
+      got = await SOURCES[adapter.id](ctx, body.source, install);
+    } catch (err) {
+      if (ctx.calls) await charge(ctx.calls * price('provider_proxy'), { failed: err.code ?? 'error' });
+      throw err;
     }
+    const mediaType = String(got.media_type).split(';')[0].trim().toLowerCase();
+    const payload = {
+      iss: issuerName(env), aud: body.site, sub: auth.account, jti: randomId('prv'), iat: Math.floor(Date.now() / 1000),
+      content: { sha256: hex(await crypto.subtle.digest('SHA-256', got.bytes)), size: got.bytes.byteLength, ...(mediaType.length <= 255 && /^[a-z0-9][^/\s]*\/[^/\s]+$/.test(mediaType) ? { media_type: mediaType } : {}) },
+      source: { ...got.source, asserted_by: 'proxy' }
+    };
+    const problems = validateProvenancePayload(payload);
+    if (problems.length && payload.content.media_type) { delete payload.content.media_type; }
+    const remaining = validateProvenancePayload(payload);
+    if (remaining.length) {
+      await charge(ctx.calls * price('provider_proxy'), { failed: 'invalid_provenance' });
+      assert(false, 'invalid_import', remaining.join('; '), 400, { problems: remaining });
+    }
+    const mib = extraMib(got.bytes.byteLength);
+    const charged = await charge(ctx.calls * price('provider_proxy') + mib * price('provider_proxy_mib') + price('provenance_sign'), { kind: payload.source.kind, extra_mib: mib });
+    const statement = await signProvenance(payload, await activeSigner(env));
+    return new Response(got.bytes, {
+      status: 200,
+      headers: {
+        'Content-Type': payload.content.media_type || 'application/octet-stream', 'DBA-Provenance': statement, 'DBA-Content-SHA256': payload.content.sha256,
+        'DBA-Cost-Microdollars': String(charged.charged), 'DBA-Installation-Id': String(install.id), 'Cache-Control': 'no-store'
+      }
+    });
   });
 }
