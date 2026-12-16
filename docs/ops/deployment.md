@@ -219,8 +219,8 @@ their next request (task D15).
 
 ## 6. Publish the packages
 
-`npm publish --access public` in `packages/verify` (and then `packages/cli`) under the
-`@devicebasedauth` npm scope, so relying parties can `npm install @devicebasedauth/verify`
+`npm publish -w packages/verify`, then `npm publish -w packages/cli` (which depends on it), under
+the `@devicebasedauth` npm scope (an npm organization; each manifest sets public access), so relying parties can `npm install @devicebasedauth/verify`
 (task L14). Until then they can vendor `packages/verify/src` (zero dependencies).
 
 ## 7. After launch

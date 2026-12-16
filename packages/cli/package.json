@@ -8,5 +8,8 @@
   "engines": { "node": ">=22" },
   "dependencies": { "@devicebasedauth/verify": "0.1.0" },
   "optionalDependencies": { "@anthropic-ai/sdk": "^1.15.0" },
-  "license": "MIT"
+  "license": "MIT",
+  "homepage": "https://devicebasedauth.org",
+  "repository": { "type": "git", "url": "git+https://github.com/curtcox/device-based-auth.git", "directory": "packages/cli" },
+  "publishConfig": { "access": "public" }
 }
