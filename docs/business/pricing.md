@@ -335,6 +335,13 @@ cronly): the domain (~$11/year ≈ $0.92/month) plus Clerk if it ever exceeds 50
 users. Break-even on $1/month is roughly 29,000 issuances, 113,000 renewals, or 180,000 online
 decisions per month.
 
+No price includes a share of them. Since 2026-12-15 fixed costs are recovered by tally's top-up fee
+(5% of the credit, at most $5.00; PRINCIPLES.md §4.2.2a), and the margin covers the risk of variable
+costs and funds the reserve. tally lists every bill, this domain's $11.20 a year included, in
+`costs.fixed` at [`GET /v1/prices`](https://tally.devicebasedauth.org/v1/prices). Checked on
+2026-12-16 when the fee went live: 34 of the 43 prices are at their floors, the other nine are under
+the 50% ceiling, and none was set to pay for fixed costs, so none changed.
+
 The real figures are public at [/books.html](https://devicebasedauth.org/books.html) and
 `GET /api/v1/books`; the reserve they are measured against is in [reserve.md](reserve.md), and each
 quarterly review is in [reviews.md](reviews.md).

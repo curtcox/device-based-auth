@@ -177,9 +177,6 @@ it here once approved (PRINCIPLES.md §13).
 From the first audit against the default branch on 2026-12-09. Each entry is backed by evidence in
 this repository; rules not yet checked are listed separately. Remove an entry when it is fixed.
 
-- **§4.2.2a** Fixed costs (the domain, plus Clerk above its free tier) are meant to come from
-  per-operation margin, not a top-up fee (`docs/business/pricing.md`). Plan: publish them and the
-  tally top-up fee that covers them (§4.2.2a). Task: `^fixed-costs`.
 - **§4.1.7** No month has been reconciled against the provider's invoice yet. The method is in
   `docs/business/reserve.md` and results go in `docs/business/reviews.md`. Plan: the owner does the
   first one for December 2026. Task: `^invoice-reconcile`.

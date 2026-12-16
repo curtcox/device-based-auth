@@ -377,10 +377,11 @@ parts: `^loss-budget` (L10), `^privacy-final` (L11).
 - [x] Account-wide export, `GET /api/v1/export`, with its schema in `spec/` ^account-export who:claude done:2026-12-13
   §3.1.1. Only credentials export today (CSV or JSON).
   GET /api/v1/export (src/api/export.js, account/export.js), dba-account-export/1 in spec/account-export.md; export priced 25 µ$/page at its floor, proposed
-- [ ] Publish fixed costs and the tally top-up fee that covers them (tally task topup-fee) ^fixed-costs needs:decide who:curt
+- [x] Publish fixed costs and the tally top-up fee that covers them (tally task topup-fee) ^fixed-costs needs:decide who:curt done:2026-12-16
   §4.2.2a. The domain, plus Clerk above its free tier, are meant to come from per-operation margin (`docs/business/pricing.md`).
   Owner 2026-12-15: wait for tally's top-up fee (tally ^topup-fee, ^recurring-bills-research)
   DBA's own fixed cost (domain, $0.92 a month estimated) is published in GET /api/v1/books since 2026-12-15; only the top-up fee is left
+  Owner approved 2026-12-16 (asked in session): no price change. tally's top-up fee (5%, at most $5) recovers the domain and is live; no DBA price included a share. docs/business/pricing.md; deviation removed.
 - [x] Reserve model, monthly invoice reconciliation, a books page and a quarterly review log ^reserves needs:decide who:curt,claude done:2026-12-15
   §4.1.7, §4.3.3, §4.3.4, §4.3.5. The reserve model excludes user balances.
   Forced: the owner decided 2026-12-15 (asked in session): reserve model with a $300 incident buffer, review log, reconciliation checklist, and a public books endpoint and page; the work passes to claude
