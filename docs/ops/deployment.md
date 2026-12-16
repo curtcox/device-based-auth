@@ -219,9 +219,12 @@ their next request (task D15).
 
 ## 6. Publish the packages
 
-`npm publish -w packages/verify`, then `npm publish -w packages/cli` (which depends on it), under
-the `@devicebasedauth` npm scope (an npm organization; each manifest sets public access), so relying parties can `npm install @devicebasedauth/verify`
-(task L14). Until then they can vendor `packages/verify/src` (zero dependencies).
+Both packages are on npm since 2026-12-16 (0.1.0, task L14), under the `devicebasedauth` npm
+organization. For a release, bump the version in the manifest (a published version can never be
+reused; the CLI pins an exact `@devicebasedauth/verify`, so bump that too), then run
+`npm publish -w packages/verify`, then `npm publish -w packages/cli`, in a terminal: npm asks the
+owner to approve in the browser (two-factor authentication). For a few minutes the registry may
+answer with an empty `0.0.0-stage` placeholder; check the install after that.
 
 ## 7. After launch
 

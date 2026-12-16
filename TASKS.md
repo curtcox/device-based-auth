@@ -9,9 +9,8 @@ the only source of truth for what is done, in progress and left. Agents: see "Wo
 - **Built and tested:** the service, verifiers (JS, Python, Go), browser SDK 1.8.0, embeddable
   frame 1.6, CLI, MCP server, OIDC provider, gates, accounts without Clerk, attestation, joined
   accounts and most of the vendor integrations (behind flags).
-- **Left:** mostly owner work — legal review (L11), an independent security review (L12), npm
-  publishing (L14), live checks on real devices and vendor accounts
-  ([live-checks.md](docs/ops/live-checks.md)), vendor registrations, and open decisions (D8,
+- **Left:** mostly owner work — legal review (L11), an independent security review (L12),
+  live checks on real devices and vendor accounts ([live-checks.md](docs/ops/live-checks.md)), vendor registrations, and open decisions (D8,
   vendor terms D23–D35). P2PMFA circles (B19) and frame 1.3–1.6 are deployed; Fragment Kit Slice C
   (B20) waits on notjustme.us.
 
@@ -63,13 +62,11 @@ the detail.
     Decision rows keep a hash of the proof; recallProofs reads them back for 3 minutes after a restart; no extra row, price or protocol change; src/integration-authorization.test.js; docs/security/review-log.md
 - [x] Website: dashboard, approvals, consent, developer tools, pricing, docs ^L13
   Playwright in CI; light/dark; phone width
-- [ ] Publish `@devicebasedauth/verify` and the CLI to npm ^L14
-  Code ready.
-  **Left**: `npm publish -w packages/verify`, then `-w packages/cli`
+- [x] Publish `@devicebasedauth/verify` and the CLI to npm ^L14 done:2026-12-16
   - [x] Add the LICENSE file both packages name (MIT) who:claude done:2026-12-13
     packages/verify and packages/cli carry the root MIT LICENSE; npm pack --dry-run lists it; scripts/package-licenses.test.js guards drift
-  - [ ] Publish `@devicebasedauth/verify`, then the CLI, to npm needs:ops,secrets who:curt #external
-  2026-12-16: both tarballs install and run in a clean folder; manifests set public access. Blocked: this machine is not signed in to npm, and the devicebasedauth npm organization was not found
+  - [x] Publish `@devicebasedauth/verify`, then the CLI, to npm needs:ops,secrets who:curt #external done:2026-12-16
+    Published 0.1.0 of both by the owner; installed from npm in an empty folder and run, checksums match. Claude ticks it at the owner's request (told in session it would close once verified)
 - [x] Records do not outlive what paid for them ^L15
   `AccountDO.compact()` drops expired records after 13 months; deletes are priced in
 
