@@ -60,6 +60,7 @@ the detail.
   **Left**: independent review
   - [x] Online /authorize refuses a proof used before its account object restarted, from the decision log (no price or protocol change) ^authorize-replay who:claude needs:js done:2026-12-16
     Decision rows keep a hash of the proof; recallProofs reads them back for 3 minutes after a restart; no extra row, price or protocol change; src/integration-authorization.test.js; docs/security/review-log.md
+  Owner 2026-12-16 (asked in session): outside security reviews are deferred
 - [x] Website: dashboard, approvals, consent, developer tools, pricing, docs ^L13
   Playwright in CI; light/dark; phone width
 - [x] Publish `@devicebasedauth/verify` and the CLI to npm ^L14 done:2026-12-16
@@ -146,6 +147,7 @@ the detail.
   - [x] Let accounts made by paying close when dormant: tally tells DBA whether the account holds any money (yes or no), since their device is the only way to reach it ^dormant-signup-accounts who:curt,claude needs:decide done:2026-12-16
     Owner 2026-12-16 (asked in session): tally may tell DBA whether an account holds any money, yes or no; build it, still switched off until D8's legal review
     Forced: the owner decided 2026-12-16 (asked in session) and the build passed to claude. tally 735f4b7 answers holds_money to DBA only (T29); dormancy.js closes acct_ accounts only on an explicit no, keeps recovery codes and a linked sign-in as ways back, releases a verified email; still off until D8's legal review
+  Owner 2026-12-16 (asked in session): form the LLC first, then fill in the legal pages in its name
 - [x] Security email provider and payer ^D9 done:2026-11-21
   Amazon SES; 200 µ$ per email, charged to the account (S8).
 - [x] Android Play Integrity ^D10 needs:decide who:curt done:2026-12-15
@@ -428,5 +430,6 @@ parts: `^loss-budget` (L10), `^privacy-final` (L11).
   - [x] The approval page says when a grant has no spending limit (§9.3) ^approve-no-limit who:claude needs:js done:2026-12-16
     frontend/js/approve.js (#no-spending-limit); approve.spec.js
   done/principles_audit.md: §3.1.3, §9.4, §10.2, §11 met; §4.1.3, §9.3 fixed; §8.3.3 an approved deviation; §3.3.1 partly, rest is ^service-conformance
-- [ ] Conformance suite another implementation of the service can be run against: REST API, frame, gate requests, service circles, export (§3.3.1) ^service-conformance who:curt needs:decide
+- [ ] Conformance suite another implementation of the service can be run against: REST API, frame, gate requests, service circles, export (§3.3.1) ^service-conformance needs:js,tests
   Found by ^principles-audit: these have written specs but are tested only against this code. Build it, or approve the deviation (AGENTS.md §3.3.1)? Claude can build it once decided
+  Owner 2026-12-16 (asked in session): build it in slices: REST API and frame first, then gate requests, service circles and export
