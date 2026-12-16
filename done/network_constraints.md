@@ -553,3 +553,19 @@ task updated in TASKS.md.
 - Private named lists evaluated only online, as a cheaper alternative to running a webhook.
 - Whether to also accept origin ASN as a *weak* address source (not route evidence) for
   customers who know it is spoofable-by-VPN.
+
+## Follow-up history (task ^net-followups, moved from TASKS.md 2026-12-15)
+
+- ([plan](network_constraints.md) §13a "Left"): sign-in latency (needs a design) and a dashboard sign-in rule (sign-in lists and DNS done 2026-12-13); server routes (response hops); audience lists; room in the SDK bundle. (RTT, DoH and lists in Python and Go done 2026-12-13.)
+- Owner 2026-12-13: next is the dashboard's own sign-in network rule
+- Dashboard sign-in rule designed: dashboard_net_rule.md (DN1 server, DN2 clients/docs)
+- DN1 built 2026-12-13 (dashboard network rule, server side); DN2 built the same day: Gates page section, locked page, networks guide; no CLI option (sign-in gates are browser-session only)
+- Dashboard rule done (DN1+DN2); left: sign-in latency (needs a design), server routes, audience lists, SDK room
+- SDK room done 2026-12-13: bundle minified (identifiers, syntax) 63.4 → 48 KB; left: sign-in latency (design), server routes, audience lists
+- Audience lists built 2026-12-13 (POST /api/v1/address-lists { audience }, owner only; named only in grants for that audience); left: sign-in latency (design), server routes (design); no dashboard form for audience lists yet (API only)
+- Server routes designed: server_routes.md (SR1–SR4); owner decisions: inline relays only first, preflight check
+- Server routes built 2026-12-13 (response hops, dba relay, dba curl --dba-relay; server_routes.md); left: sign-in latency (design), dashboard form for audience lists
+- Dashboard form for audience lists done 2026-12-13 (Address lists page: Belongs to); left: sign-in latency (needs a design)
+- Sign-in latency designed: signin_latency.md (SL1–SL4); waiting on owner decisions §7 (scope, ID token claim, price)
+- Sign-in latency built 2026-12-13 (signin_latency.md; login_timed 20 µ$ proposed); left: a dashboard editor for site sign-in rules
+- All §13a items built 2026-12-13 (sign-in lists/DNS/latency, dashboard rule and editor, server routes, audience lists with dashboard form, Python/Go RTT and lists, SDK room); plan moved to network_constraints.md

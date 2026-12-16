@@ -49,7 +49,8 @@ the detail.
 - [/] Cost-safety brake and monitoring ^L10 needs:ops who:curt #external
   Daily cost monitor (rerun hourly while missing or failed); alert at 80% of status-list capacity.
   **Left**: watch the first real reports
-  - [ ] State a loss budget; document provider-side caps or alerts; remove `COST_SAFETY_FAIL_OPEN` or justify it ^loss-budget needs:decide,ops who:curt
+  - [/] State a loss budget; document provider-side caps or alerts; remove `COST_SAFETY_FAIL_OPEN` or justify it ^loss-budget needs:decide,ops who:curt,claude
+    Forced: the owner decided 2026-12-15 (asked in session): loss budget $300 a year, the $25 a month brake unchanged; remove COST_SAFETY_FAIL_OPEN; the work passes to claude
 - [/] Terms, Privacy, acceptable use ^L11 needs:legal who:curt
   Drafts with entity placeholders.
   **Left**: legal review; `support@devicebasedauth.org` has no MX record; the Terms still say reviewed terms come before production payments
@@ -286,7 +287,7 @@ the detail.
   **Built** behind `microsoft_operator_app`, `entra_workloads`, `entra_directory`, `entra_external_mfa`: keyless FIC operator app and proxy (incl.
   `admin_consent_url`, Copilot connector `external/connections/*` + Entra ACL builders), Azure links, daily Entra group sync and operator-app Graph group/user watch offboarding (`entra-watch-roster.js`), `require.entra` and sign-in, Graph routes and Event Grid, cronly/subetha actions, clients and M365 package, Power Platform, Office add-in (`packages/office-addin/`) and SPFx web parts (`packages/spfx/`), workload trust, Entra External MFA (`/entra-mfa`, RS256 + `x5c`), `winget` manifests (`packaging/winget/`) & Windows ODR (`dba mcp --windows-manifest`), Foundry, import.
   **Left**: D32, live checks, Teams app and bot (MS6), listings (MS7)
-  - [ ] Teams app and bot (MS6)
+  - [ ] Teams app and bot (MS6) after:D32
     Bot spike (2026-12-14): a single-tenant bot reaches other tenants only once the app is published in the Teams Store (Microsoft Q&A answers; a sideloaded zip gets no messages from other tenants), so the bot waits on D32. The tabs need the dashboard framed in Teams (a frame-ancestors decision); hashbin living workbooks are done (hashbin 7c8459e, Excel worksheets as CSV for living documents).
     Owner 2026-12-14: build the Teams app and its tabs together with the Store listing (D32); keep pages unframeable until then
   - [ ] Listings (MS7) and live checks needs:ops who:curt #external after:D32
@@ -340,7 +341,7 @@ the detail.
     At hashbin f28c602 the joined summary needs the hashbin tally allowance (dev-joined now funds it) and joined-events then fails with source_not_linked; fix that, then bump .github/workflows/ci.yml
     Pin f28c602; full test:joined passes with CI's cronly/subetha pins, circle check included. The earlier source_not_linked came from editing this checkout mid-run (local DBA reloads)
   - [ ] Check Twilio and ElevenLabs links against live vendors, then turn on twilio_links and elevenlabs_links ^secret-links-live needs:secrets,ops who:curt
-- [/] Fragment Kit Slice C ^B20
+- [/] Fragment Kit Slice C ^B20 needs:ops
   frame 1.4 durable gate requests, B19 and frame 1.3 shipped, `webhook` gates for long waits bound to the request, manifests naming notjustme.us (FK4), the app origin as a credential claim (FK5) ([plan](todo/fragment_kit_slice_c.md)); requested 2026-12-06; FK5 and FK1 (frame 1.4) built; FK2: B19 merged and frame 1.5 (1.3 + 1.4) released locally; none deployed.
   FK3 sized, FK4 blocked on joined spend reporting for notjustme.us
   Owner 2026-12-13: FK3 webhook gate entries may wait up to 7 days (timeout_s ≤ 604800, webhook entries only); other kinds keep 1 day
@@ -348,28 +349,16 @@ the detail.
   2026-12-13: FK1, FK2 (B19 + frame 1.5), FK3 and FK5 are on main and deployed (frame v1.4/v1.5 served in production); only FK4 is left, blocked on the owner's manifest decision
   Owner 2026-12-13 (FK4): notjustme.us joins and reports per-credential spend (credential_spend_version 1); then manifests may name it. Work starts on notjustme.us's side
   2026-12-15: FK4 cannot start on notjustme.us yet: its DBA audience (notjustme.us ^F5) and its balance and pricing (^PL1) are owner tasks there, and joined spend reporting needs a site that charges
-- [ ] Remove the retired checkout route (src/api/retired-routes.js) once its 410 window ends 2027-12-09 ^checkout-retire
+- [ ] Remove the retired checkout route (src/api/retired-routes.js) once its 410 window ends 2027-12-09 ^checkout-retire start:2027-12-09
 - [x] Network constraints follow-ups ^net-followups done:2026-12-13
-  ([plan](done/network_constraints.md) §13a "Left"): sign-in latency (needs a design) and a dashboard sign-in rule (sign-in lists and DNS done 2026-12-13); server routes (response hops); audience lists; room in the SDK bundle. (RTT, DoH and lists in Python and Go done 2026-12-13.)
-  Owner 2026-12-13: next is the dashboard's own sign-in network rule
-  Dashboard sign-in rule designed: done/dashboard_net_rule.md (DN1 server, DN2 clients/docs)
-  DN1 built 2026-12-13 (dashboard network rule, server side); DN2 built the same day: Gates page section, locked page, networks guide; no CLI option (sign-in gates are browser-session only)
-  Dashboard rule done (DN1+DN2); left: sign-in latency (needs a design), server routes, audience lists, SDK room
-  SDK room done 2026-12-13: bundle minified (identifiers, syntax) 63.4 → 48 KB; left: sign-in latency (design), server routes, audience lists
-  Audience lists built 2026-12-13 (POST /api/v1/address-lists { audience }, owner only; named only in grants for that audience); left: sign-in latency (design), server routes (design); no dashboard form for audience lists yet (API only)
-  Server routes designed: todo/server_routes.md (SR1–SR4); owner decisions: inline relays only first, preflight check
-  Server routes built 2026-12-13 (response hops, dba relay, dba curl --dba-relay; done/server_routes.md); left: sign-in latency (design), dashboard form for audience lists
-  Dashboard form for audience lists done 2026-12-13 (Address lists page: Belongs to); left: sign-in latency (needs a design)
-  Sign-in latency designed: todo/signin_latency.md (SL1–SL4); waiting on owner decisions §7 (scope, ID token claim, price)
+  All built 2026-12-13; history in [done/network_constraints.md](done/network_constraints.md), "Follow-up history".
   - [x] Dashboard editor for site sign-in network rules (addresses and latency; API only today, done/signin_latency.md §8) ^dashboard-editor-for done:2026-12-13
     Gates page 'Where sign-ins work' (frontend/js/dashboard-signin-net.js): default and per-site rules with ranges, the account's lists and a round-trip limit; Playwright test; host names stay API only
-  Sign-in latency built 2026-12-13 (done/signin_latency.md; login_timed 20 µ$ proposed); left: a dashboard editor for site sign-in rules
-  All §13a items built 2026-12-13 (sign-in lists/DNS/latency, dashboard rule and editor, server routes, audience lists with dashboard form, Python/Go RTT and lists, SDK room); plan moved to done/network_constraints.md
 - [x] Update vendored tally client to client-v0.1.1 ^tally-client-0-1-1 needs:js who:claude done:2026-12-13
   Combined with current main; 2083 unit tests (5 optional skips), 83 browser checks, lint, size limits and strict Tasklines pass. All five client-v0.1.1 files remain pinned; deployment tracked by tally.
 - [x] Device-signed statements over a caller's digest (G6, for notjustme.us) ([plan](todo/g6_device_statements.md)) ^g6-statements who:claude done:2026-12-15
   GS1+GS2: packages/verify statement.js (createStatement, verifyStatement, createVerifier().verifyStatement), 16 frozen statements vectors in spec/vectors/credentials.json passed by JS, Python and Go, spec/credential.md §10, SDK v1.8.0 signStatement, dba statement; GS3 is ^g6-gs3
-- [ ] G6 GS3: a statement bound to a fresh online decision (TOTP, webhook gate) ([plan](todo/g6_device_statements.md) GS3); only once notjustme.us asks ^g6-gs3
+- [ ] G6 GS3: a statement bound to a fresh online decision (TOTP, webhook gate) ([plan](todo/g6_device_statements.md) GS3); only once notjustme.us asks ^g6-gs3 needs:decide
 - [x] Frame 1.6: ask again when the stored credential was revoked ^frame-revoked-reconnect who:claude done:2026-12-15
   Asked for by P2PMFA (^dba-reconnect). connect reuses a stored credential by expiry and grants only, so after a revocation the app stays stuck until it expires; forget needs a popup opener, which an embedder with COOP same-origin severs.
   Release 1.6 at /frame/v1.6/: connect asks DBA (POST /api/v1/dpop-nonce) before reusing a credential and drops one DBA says is revoked; spec/frame.md §6.2; session.test.js and frame.spec.js
@@ -383,10 +372,11 @@ One task per declared deviation's plan (AGENTS.md, "Deviations"). When a task is
 its deviation from AGENTS.md in the same commit. Plans that finish an existing task are its
 parts: `^loss-budget` (L10), `^privacy-final` (L11).
 
-- [ ] Bring `audience`, `trust_change` and `identity_exchange` under the 50% ceiling, or record why ^sku-ceiling needs:decide who:curt
+- [/] Bring `audience`, `trust_change` and `identity_exchange` under the 50% ceiling, or record why ^sku-ceiling needs:decide who:curt,claude
   §4.2.2. `audience` is 100 µ$ against 22 (about 76%), `trust_change` 100 against 31 (about 66%), `identity_exchange` 20 against 9 (about 51%); CI warns for each (`npm run check:price-ceiling`).
   - [x] Warn in CI when a price is above 50% of its floor who:claude done:2026-12-13
     scripts/check-price-ceiling.mjs warns (GitHub annotations) for margins above 50%; margin() in pricing.js; CI step after lint
+  Forced: the owner decided 2026-12-15 (asked in session): lower to the ceiling (audience 47, trust_change 67, identity_exchange 19); the work passes to claude
 - [x] Make Clerk optional at deploy and put it behind a sign-in provider adapter ^clerk-optional who:claude done:2026-12-13
   §9.2, §3.3.2. `scripts/check-deployment-secrets.mjs` fails without the Clerk keys, and `OPERATOR_ACCOUNT` must be a Clerk user id.
   Plan: make Clerk optional at deploy, allow a DBA operator account, and move Clerk code into `src/providers/`.
@@ -400,6 +390,7 @@ parts: `^loss-budget` (L10), `^privacy-final` (L11).
   GET /api/v1/export (src/api/export.js, account/export.js), dba-account-export/1 in spec/account-export.md; export priced 25 µ$/page at its floor, proposed
 - [ ] Publish fixed costs and the tally top-up fee that covers them (tally task topup-fee) ^fixed-costs needs:decide who:curt
   §4.2.2a. The domain, plus Clerk above its free tier, are meant to come from per-operation margin (`docs/business/pricing.md`).
+  Owner 2026-12-15: wait for tally's top-up fee (tally ^topup-fee, ^recurring-bills-research)
 - [ ] Reserve model, monthly invoice reconciliation, a books page and a quarterly review log ^reserves needs:decide who:curt
   §4.1.7, §4.3.3, §4.3.4, §4.3.5. The reserve model excludes user balances.
 - [x] Self-hosting guide; first-party sites and origins in configuration ^self-hosting who:claude done:2026-12-13
@@ -415,8 +406,9 @@ parts: `^loss-budget` (L10), `^privacy-final` (L11).
 - [x] Correct the status text: README's "payments open", Stripe deposits in `docs/business/pricing.md` ^status-text who:claude done:2026-12-13
   §13.3. Check it against L9 first.
   README and pricing.md describe tally, not Stripe; AGENTS.md: Clerk optional, PRINCIPLES.md wins; deviation removed
-- [ ] Fold the storage of records kept forever into a price, or charge rent (§4.1.4) ^record-rent needs:decide who:curt
+- [/] Fold the storage of records kept forever into a price, or charge rent (§4.1.4) ^record-rent needs:decide who:curt,claude
   Comparison and sizes: docs/business/pricing.md "Records kept without rent"; open question 4
+  Forced: the owner decided 2026-12-15 (asked in session): issue prepays ten years of a revoked device (93 to 111 µ$); daily totals and monthly summaries stay a documented exception; the work passes to claude
 - [x] Move the first-party site list (src/services/first-party.js) into configuration for self-hosted instances ^first-party-config who:claude done:2026-12-13
   Owner 2026-12-13: an env var FIRST_PARTY_SITES picks which built-in sites are first-party (default all); catalogs stay in code
   FIRST_PARTY_SITES picks the built-in siblings (unset all, none/empty none): registry seed (re-seeds when the list grows), dba-sites.json, joined sites, connectors, gateway, agent keys, OAuth client resources, frame fallback; src/first-party-config.test.js; docs/ops/self-hosting.md; AGENTS.md deviation §3.2.3/§3.3.4 removed
