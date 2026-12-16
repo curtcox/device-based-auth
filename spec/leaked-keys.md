@@ -6,6 +6,9 @@ the secrets it found in public to `POST /api/v1/github/secret-scanning`, signed 
 P-256 keys; DBA checks the signature, revokes its own keys (`dbak_`, `dbae_`, `dbag_`) and forwards
 each sibling's keys to that site.
 
+Conformance vectors: [`vectors/leaked-keys.json`](vectors/leaked-keys.json), regenerated only explicitly with
+`node scripts/generate-message-vectors.mjs --resign`.
+
 ## The notice
 
 `POST` with `Content-Type: application/jwt` to the site's route:

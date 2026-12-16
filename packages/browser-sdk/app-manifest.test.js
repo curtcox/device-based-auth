@@ -1,3 +1,4 @@
+import { readFileSync } from 'node:fs';
 import { describe, it, expect } from 'vitest';
 import { appManifest, approveAppManifest, manifestBudget } from './app-manifest.js';
 
@@ -26,5 +27,15 @@ describe('composite app manifests (B11 J5)', () => {
     const grants = [{ ...requested.grants[1], limits: { spend_usd_per_month: 0.1 }, resources: ['@me/doorbell_front'] }];
     expect(approveAppManifest(requested, { aud: ['subetha.us'], grants, budget_usd_per_month: 0.05 })).toMatchObject({ budget_microdollars: 50000 });
     for (const change of [{ budget_usd_per_month: 2 }, { aud: ['cronly.org'] }, { grants: [{ actions: ['subetha:publish'], limits: { spend_usd_per_month: 2 } }] }, { grants: [{ actions: ['hashbin:content:write'] }] }]) expect(() => approveAppManifest(requested, change)).toThrow();
+  });
+});
+
+const { valid, invalid } = JSON.parse(readFileSync(new URL('../../spec/vectors/app-manifest.json', import.meta.url)));
+describe('app manifest vectors (spec/app-manifest.md)', () => {
+  it.each(valid.map(c => [c.name, c]))('accepts %s', (_, { manifest, requested_by, expected }) => {
+    expect(appManifest(manifest, requested_by)).toMatchObject(expected);
+  });
+  it.each(invalid.map(c => [c.name, c]))('refuses %s', (_, { manifest, requested_by }) => {
+    expect(() => appManifest(manifest, requested_by)).toThrow(expect.objectContaining({ code: 'invalid_manifest' }));
   });
 });

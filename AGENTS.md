@@ -175,8 +175,14 @@ it here once approved (PRINCIPLES.md §13).
 ### Deviations
 
 From the first audit against the default branch on 2026-12-09. Each entry is backed by evidence in
-this repository; rules not yet checked are listed separately. Remove an entry when it is fixed.
+this repository. Remove an entry when it is fixed.
 
+- **§3.3.1** (found 2026-12-16, not yet approved) Every protocol has a written spec, and everything
+  a relying site verifies has vectors. The service's own side does not: the REST API
+  (`frontend/openapi.json`), the frame protocol (`spec/frame.md`), gate requests (`spec/events.md`
+  §6), service circles and the account export are tested only against this implementation. Plan: the
+  owner decides whether to build a suite another implementation can be run against. Task:
+  `^service-conformance`.
 - **§4.1.7** No month has been reconciled against the provider's invoice yet. The method is in
   `docs/business/reserve.md` and results go in `docs/business/reviews.md`. Plan: the owner does the
   first one for December 2026. Task: `^invoice-reconcile`.
@@ -195,5 +201,5 @@ this repository; rules not yet checked are listed separately. Remove an entry wh
 - **§10.1, §10.4** `frontend/privacy.html` is marked "DRAFT — not in effect", with legal-review
   placeholders, while production is live. Plan: the owner and counsel finalize it. Task: `^privacy-final`.
 
-Not yet audited: §3.1.3, §3.3.1 (the service API beyond credential and evaluation vectors), §4.1.3,
-§8.3.3 (the SDK keeps keys on the embedding site's origin), §9.3, §9.4, §10.2, §11.
+Every rule has been audited once; the last ones on 2026-12-16 (evidence in
+[`done/principles_audit.md`](done/principles_audit.md)).

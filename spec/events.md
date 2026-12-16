@@ -79,6 +79,9 @@ A receiver MUST:
 3. Answer `2xx` once the event is applied. Any other answer, a redirect, or no answer within 5 s
    counts as a failure.
 
+Conformance vectors for all three event types: [`vectors/events.json`](vectors/events.json), regenerated
+only explicitly with `node scripts/generate-message-vectors.mjs --resign`.
+
 `verifyEvent` reports failures as `invalid_format`, `wrong_type`, `unknown_kid`,
 `invalid_signature`, `wrong_issuer`, `invalid_claims`, `wrong_audience` and `stale_event`.
 

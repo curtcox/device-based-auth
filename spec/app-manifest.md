@@ -4,6 +4,8 @@ The validator is shared by the issuer and browser frame. Inline manifests and ex
 well-known URLs are accepted by interactive enrollment; fleet tokens and recovery cannot bypass
 app approval. The frame accepts inline manifests in its optional v1.1 connect extension.
 
+Conformance vectors: [`vectors/app-manifest.json`](vectors/app-manifest.json).
+
 An app manifest is a JSON object with exactly these fields:
 
 - `dba_app`: integer `1`.
@@ -13,7 +15,8 @@ An app manifest is a JSON object with exactly these fields:
   The enrollment's `requested_by` must be one of them.
 - `grants`: 1–3 entries, each for a distinct first-party sibling audience. Each has `aud`,
   explicit namespaced `actions`, optional `resources`, and `budget_usd_per_month`.
-  Wildcards in actions, session permissions, and Cronly secret administration are refused.
+  Wildcards in actions, session permissions, and Cronly secret administration
+  (`cronly:secrets:write`) are refused.
 - `budget_usd_per_month`: the combined soft monthly budget.
 
 Budgets are nonnegative JSON numbers, exactly representable in integer micro-dollars (up to

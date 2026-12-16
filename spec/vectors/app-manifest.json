@@ -1,0 +1,1082 @@
+{
+  "description": "Composite app manifests (spec/app-manifest.md). Each valid case gives what the enrollment asks for; every invalid case is refused with invalid_manifest. Written by hand.",
+  "valid": [
+    {
+      "name": "two sites, a combined budget below their sum",
+      "requested_by": "https://doorbell.example",
+      "manifest": {
+        "dba_app": 1,
+        "name": "Doorbell log",
+        "purpose": "Publish rings and notify the owner.",
+        "origins": [
+          "https://doorbell.example"
+        ],
+        "grants": [
+          {
+            "aud": "hashbin.org",
+            "actions": [
+              "hashbin:content:write"
+            ],
+            "budget_usd_per_month": 1
+          },
+          {
+            "aud": "subetha.us",
+            "actions": [
+              "subetha:publish"
+            ],
+            "resources": [
+              "@me/doorbell_*"
+            ],
+            "budget_usd_per_month": 0.5
+          }
+        ],
+        "budget_usd_per_month": 1.25
+      },
+      "expected": {
+        "aud": [
+          "hashbin.org",
+          "subetha.us"
+        ],
+        "grants": [
+          {
+            "actions": [
+              "hashbin:content:write"
+            ],
+            "limits": {
+              "spend_usd_per_month": 1
+            }
+          },
+          {
+            "actions": [
+              "subetha:publish"
+            ],
+            "resources": [
+              "@me/doorbell_*"
+            ],
+            "limits": {
+              "spend_usd_per_month": 0.5
+            }
+          }
+        ],
+        "app": {
+          "name": "Doorbell log",
+          "origin": "https://doorbell.example"
+        },
+        "budget_microdollars": 1250000
+      }
+    },
+    {
+      "name": "a loopback development origin",
+      "requested_by": "http://localhost:5173",
+      "manifest": {
+        "dba_app": 1,
+        "name": "Doorbell log",
+        "purpose": "Publish rings and notify the owner.",
+        "origins": [
+          "https://doorbell.example",
+          "http://localhost:5173"
+        ],
+        "grants": [
+          {
+            "aud": "hashbin.org",
+            "actions": [
+              "hashbin:content:write"
+            ],
+            "budget_usd_per_month": 1
+          },
+          {
+            "aud": "subetha.us",
+            "actions": [
+              "subetha:publish"
+            ],
+            "resources": [
+              "@me/doorbell_*"
+            ],
+            "budget_usd_per_month": 0.5
+          }
+        ],
+        "budget_usd_per_month": 1.25
+      },
+      "expected": {
+        "aud": [
+          "hashbin.org",
+          "subetha.us"
+        ],
+        "grants": [
+          {
+            "actions": [
+              "hashbin:content:write"
+            ],
+            "limits": {
+              "spend_usd_per_month": 1
+            }
+          },
+          {
+            "actions": [
+              "subetha:publish"
+            ],
+            "resources": [
+              "@me/doorbell_*"
+            ],
+            "limits": {
+              "spend_usd_per_month": 0.5
+            }
+          }
+        ],
+        "app": {
+          "name": "Doorbell log",
+          "origin": "http://localhost:5173"
+        },
+        "budget_microdollars": 1250000
+      }
+    },
+    {
+      "name": "the smallest budget, one micro-dollar",
+      "requested_by": "https://doorbell.example",
+      "manifest": {
+        "dba_app": 1,
+        "name": "Doorbell log",
+        "purpose": "Publish rings and notify the owner.",
+        "origins": [
+          "https://doorbell.example"
+        ],
+        "grants": [
+          {
+            "aud": "hashbin.org",
+            "actions": [
+              "hashbin:content:write"
+            ],
+            "budget_usd_per_month": 1e-06
+          }
+        ],
+        "budget_usd_per_month": 1e-06
+      },
+      "expected": {
+        "aud": [
+          "hashbin.org"
+        ],
+        "grants": [
+          {
+            "actions": [
+              "hashbin:content:write"
+            ],
+            "limits": {
+              "spend_usd_per_month": 1e-06
+            }
+          }
+        ],
+        "app": {
+          "name": "Doorbell log",
+          "origin": "https://doorbell.example"
+        },
+        "budget_microdollars": 1
+      }
+    },
+    {
+      "name": "nothing to spend",
+      "requested_by": "https://doorbell.example",
+      "manifest": {
+        "dba_app": 1,
+        "name": "Doorbell log",
+        "purpose": "Publish rings and notify the owner.",
+        "origins": [
+          "https://doorbell.example"
+        ],
+        "grants": [
+          {
+            "aud": "hashbin.org",
+            "actions": [
+              "hashbin:content:write"
+            ],
+            "budget_usd_per_month": 0
+          }
+        ],
+        "budget_usd_per_month": 0
+      },
+      "expected": {
+        "aud": [
+          "hashbin.org"
+        ],
+        "grants": [
+          {
+            "actions": [
+              "hashbin:content:write"
+            ],
+            "limits": {
+              "spend_usd_per_month": 0
+            }
+          }
+        ],
+        "app": {
+          "name": "Doorbell log",
+          "origin": "https://doorbell.example"
+        },
+        "budget_microdollars": 0
+      }
+    },
+    {
+      "name": "a name of 100 characters",
+      "requested_by": "https://doorbell.example",
+      "manifest": {
+        "dba_app": 1,
+        "name": "nnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnn",
+        "purpose": "Publish rings and notify the owner.",
+        "origins": [
+          "https://doorbell.example"
+        ],
+        "grants": [
+          {
+            "aud": "hashbin.org",
+            "actions": [
+              "hashbin:content:write"
+            ],
+            "budget_usd_per_month": 1
+          },
+          {
+            "aud": "subetha.us",
+            "actions": [
+              "subetha:publish"
+            ],
+            "resources": [
+              "@me/doorbell_*"
+            ],
+            "budget_usd_per_month": 0.5
+          }
+        ],
+        "budget_usd_per_month": 1.25
+      },
+      "expected": {
+        "aud": [
+          "hashbin.org",
+          "subetha.us"
+        ],
+        "grants": [
+          {
+            "actions": [
+              "hashbin:content:write"
+            ],
+            "limits": {
+              "spend_usd_per_month": 1
+            }
+          },
+          {
+            "actions": [
+              "subetha:publish"
+            ],
+            "resources": [
+              "@me/doorbell_*"
+            ],
+            "limits": {
+              "spend_usd_per_month": 0.5
+            }
+          }
+        ],
+        "app": {
+          "name": "nnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnn",
+          "origin": "https://doorbell.example"
+        },
+        "budget_microdollars": 1250000
+      }
+    }
+  ],
+  "invalid": [
+    {
+      "name": "another version",
+      "requested_by": "https://doorbell.example",
+      "manifest": {
+        "dba_app": 2,
+        "name": "Doorbell log",
+        "purpose": "Publish rings and notify the owner.",
+        "origins": [
+          "https://doorbell.example"
+        ],
+        "grants": [
+          {
+            "aud": "hashbin.org",
+            "actions": [
+              "hashbin:content:write"
+            ],
+            "budget_usd_per_month": 1
+          },
+          {
+            "aud": "subetha.us",
+            "actions": [
+              "subetha:publish"
+            ],
+            "resources": [
+              "@me/doorbell_*"
+            ],
+            "budget_usd_per_month": 0.5
+          }
+        ],
+        "budget_usd_per_month": 1.25
+      }
+    },
+    {
+      "name": "an unknown member",
+      "requested_by": "https://doorbell.example",
+      "manifest": {
+        "dba_app": 1,
+        "name": "Doorbell log",
+        "purpose": "Publish rings and notify the owner.",
+        "origins": [
+          "https://doorbell.example"
+        ],
+        "grants": [
+          {
+            "aud": "hashbin.org",
+            "actions": [
+              "hashbin:content:write"
+            ],
+            "budget_usd_per_month": 1
+          },
+          {
+            "aud": "subetha.us",
+            "actions": [
+              "subetha:publish"
+            ],
+            "resources": [
+              "@me/doorbell_*"
+            ],
+            "budget_usd_per_month": 0.5
+          }
+        ],
+        "budget_usd_per_month": 1.25,
+        "homepage": "https://doorbell.example"
+      }
+    },
+    {
+      "name": "no purpose",
+      "requested_by": "https://doorbell.example",
+      "manifest": {
+        "dba_app": 1,
+        "name": "Doorbell log",
+        "origins": [
+          "https://doorbell.example"
+        ],
+        "grants": [
+          {
+            "aud": "hashbin.org",
+            "actions": [
+              "hashbin:content:write"
+            ],
+            "budget_usd_per_month": 1
+          },
+          {
+            "aud": "subetha.us",
+            "actions": [
+              "subetha:publish"
+            ],
+            "resources": [
+              "@me/doorbell_*"
+            ],
+            "budget_usd_per_month": 0.5
+          }
+        ],
+        "budget_usd_per_month": 1.25
+      }
+    },
+    {
+      "name": "a name of 101 characters",
+      "requested_by": "https://doorbell.example",
+      "manifest": {
+        "dba_app": 1,
+        "name": "nnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnn",
+        "purpose": "Publish rings and notify the owner.",
+        "origins": [
+          "https://doorbell.example"
+        ],
+        "grants": [
+          {
+            "aud": "hashbin.org",
+            "actions": [
+              "hashbin:content:write"
+            ],
+            "budget_usd_per_month": 1
+          },
+          {
+            "aud": "subetha.us",
+            "actions": [
+              "subetha:publish"
+            ],
+            "resources": [
+              "@me/doorbell_*"
+            ],
+            "budget_usd_per_month": 0.5
+          }
+        ],
+        "budget_usd_per_month": 1.25
+      }
+    },
+    {
+      "name": "a control character in the name",
+      "requested_by": "https://doorbell.example",
+      "manifest": {
+        "dba_app": 1,
+        "name": "Door\u0007bell",
+        "purpose": "Publish rings and notify the owner.",
+        "origins": [
+          "https://doorbell.example"
+        ],
+        "grants": [
+          {
+            "aud": "hashbin.org",
+            "actions": [
+              "hashbin:content:write"
+            ],
+            "budget_usd_per_month": 1
+          },
+          {
+            "aud": "subetha.us",
+            "actions": [
+              "subetha:publish"
+            ],
+            "resources": [
+              "@me/doorbell_*"
+            ],
+            "budget_usd_per_month": 0.5
+          }
+        ],
+        "budget_usd_per_month": 1.25
+      }
+    },
+    {
+      "name": "a text-direction override in the name",
+      "requested_by": "https://doorbell.example",
+      "manifest": {
+        "dba_app": 1,
+        "name": "Door\u202ebell",
+        "purpose": "Publish rings and notify the owner.",
+        "origins": [
+          "https://doorbell.example"
+        ],
+        "grants": [
+          {
+            "aud": "hashbin.org",
+            "actions": [
+              "hashbin:content:write"
+            ],
+            "budget_usd_per_month": 1
+          },
+          {
+            "aud": "subetha.us",
+            "actions": [
+              "subetha:publish"
+            ],
+            "resources": [
+              "@me/doorbell_*"
+            ],
+            "budget_usd_per_month": 0.5
+          }
+        ],
+        "budget_usd_per_month": 1.25
+      }
+    },
+    {
+      "name": "requested by an origin it does not list",
+      "requested_by": "https://other.example",
+      "manifest": {
+        "dba_app": 1,
+        "name": "Doorbell log",
+        "purpose": "Publish rings and notify the owner.",
+        "origins": [
+          "https://doorbell.example"
+        ],
+        "grants": [
+          {
+            "aud": "hashbin.org",
+            "actions": [
+              "hashbin:content:write"
+            ],
+            "budget_usd_per_month": 1
+          },
+          {
+            "aud": "subetha.us",
+            "actions": [
+              "subetha:publish"
+            ],
+            "resources": [
+              "@me/doorbell_*"
+            ],
+            "budget_usd_per_month": 0.5
+          }
+        ],
+        "budget_usd_per_month": 1.25
+      }
+    },
+    {
+      "name": "an origin with a path",
+      "requested_by": "https://doorbell.example",
+      "manifest": {
+        "dba_app": 1,
+        "name": "Doorbell log",
+        "purpose": "Publish rings and notify the owner.",
+        "origins": [
+          "https://doorbell.example",
+          "https://other.example/app"
+        ],
+        "grants": [
+          {
+            "aud": "hashbin.org",
+            "actions": [
+              "hashbin:content:write"
+            ],
+            "budget_usd_per_month": 1
+          },
+          {
+            "aud": "subetha.us",
+            "actions": [
+              "subetha:publish"
+            ],
+            "resources": [
+              "@me/doorbell_*"
+            ],
+            "budget_usd_per_month": 0.5
+          }
+        ],
+        "budget_usd_per_month": 1.25
+      }
+    },
+    {
+      "name": "a plain HTTP origin",
+      "requested_by": "https://doorbell.example",
+      "manifest": {
+        "dba_app": 1,
+        "name": "Doorbell log",
+        "purpose": "Publish rings and notify the owner.",
+        "origins": [
+          "https://doorbell.example",
+          "http://other.example"
+        ],
+        "grants": [
+          {
+            "aud": "hashbin.org",
+            "actions": [
+              "hashbin:content:write"
+            ],
+            "budget_usd_per_month": 1
+          },
+          {
+            "aud": "subetha.us",
+            "actions": [
+              "subetha:publish"
+            ],
+            "resources": [
+              "@me/doorbell_*"
+            ],
+            "budget_usd_per_month": 0.5
+          }
+        ],
+        "budget_usd_per_month": 1.25
+      }
+    },
+    {
+      "name": "an origin listed twice",
+      "requested_by": "https://doorbell.example",
+      "manifest": {
+        "dba_app": 1,
+        "name": "Doorbell log",
+        "purpose": "Publish rings and notify the owner.",
+        "origins": [
+          "https://doorbell.example",
+          "https://doorbell.example"
+        ],
+        "grants": [
+          {
+            "aud": "hashbin.org",
+            "actions": [
+              "hashbin:content:write"
+            ],
+            "budget_usd_per_month": 1
+          },
+          {
+            "aud": "subetha.us",
+            "actions": [
+              "subetha:publish"
+            ],
+            "resources": [
+              "@me/doorbell_*"
+            ],
+            "budget_usd_per_month": 0.5
+          }
+        ],
+        "budget_usd_per_month": 1.25
+      }
+    },
+    {
+      "name": "no origins",
+      "requested_by": "https://doorbell.example",
+      "manifest": {
+        "dba_app": 1,
+        "name": "Doorbell log",
+        "purpose": "Publish rings and notify the owner.",
+        "origins": [],
+        "grants": [
+          {
+            "aud": "hashbin.org",
+            "actions": [
+              "hashbin:content:write"
+            ],
+            "budget_usd_per_month": 1
+          },
+          {
+            "aud": "subetha.us",
+            "actions": [
+              "subetha:publish"
+            ],
+            "resources": [
+              "@me/doorbell_*"
+            ],
+            "budget_usd_per_month": 0.5
+          }
+        ],
+        "budget_usd_per_month": 1.25
+      }
+    },
+    {
+      "name": "nine origins",
+      "requested_by": "https://doorbell.example",
+      "manifest": {
+        "dba_app": 1,
+        "name": "Doorbell log",
+        "purpose": "Publish rings and notify the owner.",
+        "origins": [
+          "https://doorbell.example",
+          "https://a0.example",
+          "https://a1.example",
+          "https://a2.example",
+          "https://a3.example",
+          "https://a4.example",
+          "https://a5.example",
+          "https://a6.example",
+          "https://a7.example"
+        ],
+        "grants": [
+          {
+            "aud": "hashbin.org",
+            "actions": [
+              "hashbin:content:write"
+            ],
+            "budget_usd_per_month": 1
+          },
+          {
+            "aud": "subetha.us",
+            "actions": [
+              "subetha:publish"
+            ],
+            "resources": [
+              "@me/doorbell_*"
+            ],
+            "budget_usd_per_month": 0.5
+          }
+        ],
+        "budget_usd_per_month": 1.25
+      }
+    },
+    {
+      "name": "no grants",
+      "requested_by": "https://doorbell.example",
+      "manifest": {
+        "dba_app": 1,
+        "name": "Doorbell log",
+        "purpose": "Publish rings and notify the owner.",
+        "origins": [
+          "https://doorbell.example"
+        ],
+        "grants": [],
+        "budget_usd_per_month": 1.25
+      }
+    },
+    {
+      "name": "the same site twice",
+      "requested_by": "https://doorbell.example",
+      "manifest": {
+        "dba_app": 1,
+        "name": "Doorbell log",
+        "purpose": "Publish rings and notify the owner.",
+        "origins": [
+          "https://doorbell.example"
+        ],
+        "grants": [
+          {
+            "aud": "hashbin.org",
+            "actions": [
+              "hashbin:content:write"
+            ],
+            "budget_usd_per_month": 1
+          },
+          {
+            "aud": "hashbin.org",
+            "actions": [
+              "hashbin:balance:read"
+            ],
+            "resources": [
+              "@me/doorbell_*"
+            ],
+            "budget_usd_per_month": 0.5
+          }
+        ],
+        "budget_usd_per_month": 1.25
+      }
+    },
+    {
+      "name": "a site that is not first-party",
+      "requested_by": "https://doorbell.example",
+      "manifest": {
+        "dba_app": 1,
+        "name": "Doorbell log",
+        "purpose": "Publish rings and notify the owner.",
+        "origins": [
+          "https://doorbell.example"
+        ],
+        "grants": [
+          {
+            "aud": "example.com",
+            "actions": [
+              "example:read"
+            ],
+            "budget_usd_per_month": 1
+          },
+          {
+            "aud": "subetha.us",
+            "actions": [
+              "subetha:publish"
+            ],
+            "resources": [
+              "@me/doorbell_*"
+            ],
+            "budget_usd_per_month": 0.5
+          }
+        ],
+        "budget_usd_per_month": 1.25
+      }
+    },
+    {
+      "name": "an action of another site",
+      "requested_by": "https://doorbell.example",
+      "manifest": {
+        "dba_app": 1,
+        "name": "Doorbell log",
+        "purpose": "Publish rings and notify the owner.",
+        "origins": [
+          "https://doorbell.example"
+        ],
+        "grants": [
+          {
+            "aud": "hashbin.org",
+            "actions": [
+              "cronly:run"
+            ],
+            "budget_usd_per_month": 1
+          },
+          {
+            "aud": "subetha.us",
+            "actions": [
+              "subetha:publish"
+            ],
+            "resources": [
+              "@me/doorbell_*"
+            ],
+            "budget_usd_per_month": 0.5
+          }
+        ],
+        "budget_usd_per_month": 1.25
+      }
+    },
+    {
+      "name": "a wildcard action",
+      "requested_by": "https://doorbell.example",
+      "manifest": {
+        "dba_app": 1,
+        "name": "Doorbell log",
+        "purpose": "Publish rings and notify the owner.",
+        "origins": [
+          "https://doorbell.example"
+        ],
+        "grants": [
+          {
+            "aud": "hashbin.org",
+            "actions": [
+              "hashbin:*"
+            ],
+            "budget_usd_per_month": 1
+          },
+          {
+            "aud": "subetha.us",
+            "actions": [
+              "subetha:publish"
+            ],
+            "resources": [
+              "@me/doorbell_*"
+            ],
+            "budget_usd_per_month": 0.5
+          }
+        ],
+        "budget_usd_per_month": 1.25
+      }
+    },
+    {
+      "name": "a session permission",
+      "requested_by": "https://doorbell.example",
+      "manifest": {
+        "dba_app": 1,
+        "name": "Doorbell log",
+        "purpose": "Publish rings and notify the owner.",
+        "origins": [
+          "https://doorbell.example"
+        ],
+        "grants": [
+          {
+            "aud": "hashbin.org",
+            "actions": [
+              "hashbin:session"
+            ],
+            "budget_usd_per_month": 1
+          },
+          {
+            "aud": "subetha.us",
+            "actions": [
+              "subetha:publish"
+            ],
+            "resources": [
+              "@me/doorbell_*"
+            ],
+            "budget_usd_per_month": 0.5
+          }
+        ],
+        "budget_usd_per_month": 1.25
+      }
+    },
+    {
+      "name": "Cronly secret administration",
+      "requested_by": "https://doorbell.example",
+      "manifest": {
+        "dba_app": 1,
+        "name": "Doorbell log",
+        "purpose": "Publish rings and notify the owner.",
+        "origins": [
+          "https://doorbell.example"
+        ],
+        "grants": [
+          {
+            "aud": "cronly.org",
+            "actions": [
+              "cronly:secrets:write"
+            ],
+            "budget_usd_per_month": 1
+          },
+          {
+            "aud": "subetha.us",
+            "actions": [
+              "subetha:publish"
+            ],
+            "resources": [
+              "@me/doorbell_*"
+            ],
+            "budget_usd_per_month": 0.5
+          }
+        ],
+        "budget_usd_per_month": 1.25
+      }
+    },
+    {
+      "name": "a site without a budget",
+      "requested_by": "https://doorbell.example",
+      "manifest": {
+        "dba_app": 1,
+        "name": "Doorbell log",
+        "purpose": "Publish rings and notify the owner.",
+        "origins": [
+          "https://doorbell.example"
+        ],
+        "grants": [
+          {
+            "aud": "hashbin.org",
+            "actions": [
+              "hashbin:content:write"
+            ]
+          },
+          {
+            "aud": "subetha.us",
+            "actions": [
+              "subetha:publish"
+            ],
+            "resources": [
+              "@me/doorbell_*"
+            ],
+            "budget_usd_per_month": 0.5
+          }
+        ],
+        "budget_usd_per_month": 1.25
+      }
+    },
+    {
+      "name": "a negative budget",
+      "requested_by": "https://doorbell.example",
+      "manifest": {
+        "dba_app": 1,
+        "name": "Doorbell log",
+        "purpose": "Publish rings and notify the owner.",
+        "origins": [
+          "https://doorbell.example"
+        ],
+        "grants": [
+          {
+            "aud": "hashbin.org",
+            "actions": [
+              "hashbin:content:write"
+            ],
+            "budget_usd_per_month": 1
+          },
+          {
+            "aud": "subetha.us",
+            "actions": [
+              "subetha:publish"
+            ],
+            "resources": [
+              "@me/doorbell_*"
+            ],
+            "budget_usd_per_month": 0.5
+          }
+        ],
+        "budget_usd_per_month": -1
+      }
+    },
+    {
+      "name": "a budget finer than a micro-dollar",
+      "requested_by": "https://doorbell.example",
+      "manifest": {
+        "dba_app": 1,
+        "name": "Doorbell log",
+        "purpose": "Publish rings and notify the owner.",
+        "origins": [
+          "https://doorbell.example"
+        ],
+        "grants": [
+          {
+            "aud": "hashbin.org",
+            "actions": [
+              "hashbin:content:write"
+            ],
+            "budget_usd_per_month": 1
+          },
+          {
+            "aud": "subetha.us",
+            "actions": [
+              "subetha:publish"
+            ],
+            "resources": [
+              "@me/doorbell_*"
+            ],
+            "budget_usd_per_month": 0.5
+          }
+        ],
+        "budget_usd_per_month": 1e-07
+      }
+    },
+    {
+      "name": "a budget as text",
+      "requested_by": "https://doorbell.example",
+      "manifest": {
+        "dba_app": 1,
+        "name": "Doorbell log",
+        "purpose": "Publish rings and notify the owner.",
+        "origins": [
+          "https://doorbell.example"
+        ],
+        "grants": [
+          {
+            "aud": "hashbin.org",
+            "actions": [
+              "hashbin:content:write"
+            ],
+            "budget_usd_per_month": 1
+          },
+          {
+            "aud": "subetha.us",
+            "actions": [
+              "subetha:publish"
+            ],
+            "resources": [
+              "@me/doorbell_*"
+            ],
+            "budget_usd_per_month": 0.5
+          }
+        ],
+        "budget_usd_per_month": "1"
+      }
+    },
+    {
+      "name": "a limit the manifest may not set",
+      "requested_by": "https://doorbell.example",
+      "manifest": {
+        "dba_app": 1,
+        "name": "Doorbell log",
+        "purpose": "Publish rings and notify the owner.",
+        "origins": [
+          "https://doorbell.example"
+        ],
+        "grants": [
+          {
+            "aud": "hashbin.org",
+            "actions": [
+              "hashbin:content:write"
+            ],
+            "budget_usd_per_month": 1,
+            "limits": {
+              "uses": {
+                "count": 1,
+                "per": "day"
+              }
+            }
+          },
+          {
+            "aud": "subetha.us",
+            "actions": [
+              "subetha:publish"
+            ],
+            "resources": [
+              "@me/doorbell_*"
+            ],
+            "budget_usd_per_month": 0.5
+          }
+        ],
+        "budget_usd_per_month": 1.25
+      }
+    },
+    {
+      "name": "a list",
+      "requested_by": "https://doorbell.example",
+      "manifest": [
+        {
+          "dba_app": 1,
+          "name": "Doorbell log",
+          "purpose": "Publish rings and notify the owner.",
+          "origins": [
+            "https://doorbell.example"
+          ],
+          "grants": [
+            {
+              "aud": "hashbin.org",
+              "actions": [
+                "hashbin:content:write"
+              ],
+              "budget_usd_per_month": 1
+            },
+            {
+              "aud": "subetha.us",
+              "actions": [
+                "subetha:publish"
+              ],
+              "resources": [
+                "@me/doorbell_*"
+              ],
+              "budget_usd_per_month": 0.5
+            }
+          ],
+          "budget_usd_per_month": 1.25
+        }
+      ]
+    }
+  ]
+}

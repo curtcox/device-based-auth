@@ -77,3 +77,30 @@ limit. Moved 2026-12-15; TASKS.md stays the only record of status.
 
 - Owner 2026-12-13: an env var FIRST_PARTY_SITES picks which built-in sites are first-party (default all); catalogs stay in code
 - FIRST_PARTY_SITES picks the built-in siblings (unset all, none/empty none): registry seed (re-seeds when the list grows), dba-sites.json, joined sites, connectors, gateway, agent keys, OAuth client resources, frame fallback; src/first-party-config.test.js; docs/ops/self-hosting.md; AGENTS.md deviation §3.2.3/§3.3.4 removed
+
+## DX6–DX9 in the sibling repos (vendor kit v1.0.0, publish manifests and indexes), then sync their manifests here done:2026-12-14
+
+- Siblings publish dba-docs/1 manifests and search indexes from docs kit v1.0.7 (publish.js): hashbin 41b7dc7/32e9f34 (174 entries, live at hashbin.org/docs/manifest.json with CORS), cronly ef8724f/3fc44b4 (313), subetha 9db2efd (403; deploys with its next v* tag); copies in docs/sibling-manifests/. Left (todo/interactive_docs_progress.md DX6): cronly Markdown move, route tables, sibling examples need the harness, DX10 on siblings
+
+## Joined acceptance and provider links done:2026-12-13
+
+- Joined circle check (docs/samples/joined-circle.mjs) and C5 secret links (Twilio sms/call, ElevenLabs tts; POST /api/v1/links/:id/call, link_call 17 µ$ proposed; flags twilio_links/elevenlabs_links off outside local)
+
+## Make Clerk optional at deploy and put it behind a sign-in provider adapter ^clerk-optional who:claude done:2026-12-13
+
+- §9.2, §3.3.2. `scripts/check-deployment-secrets.mjs` fails without the Clerk keys, and `OPERATOR_ACCOUNT` must be a Clerk user id.
+- Plan: make Clerk optional at deploy, allow a DBA operator account, and move Clerk code into `src/providers/`.
+- Deploy check: Clerk all-or-none, OPERATOR_ACCOUNT acct_ or user_ (tested); Clerk session/webhook/API in src/providers/sign-in/ behind sessionProvider(); runbook and guide updated
+
+## Publish fixed costs and the tally top-up fee that covers them (tally task topup-fee) ^fixed-costs needs:decide who:curt done:2026-12-16
+
+- §4.2.2a. The domain, plus Clerk above its free tier, are meant to come from per-operation margin (`docs/business/pricing.md`).
+- Owner 2026-12-15: wait for tally's top-up fee (tally ^topup-fee, ^recurring-bills-research)
+- DBA's own fixed cost (domain, $0.92 a month estimated) is published in GET /api/v1/books since 2026-12-15; only the top-up fee is left
+- Owner approved 2026-12-16 (asked in session): no price change. tally's top-up fee (5%, at most $5) recovers the domain and is live; no DBA price included a share. docs/business/pricing.md; deviation removed.
+
+## Fold the storage of records kept forever into a price, or charge rent (§4.1.4) ^record-rent needs:decide who:curt,claude done:2026-12-15
+
+- Comparison and sizes: docs/business/pricing.md "Records kept without rent"; open question 4
+- Forced: the owner decided 2026-12-15 (asked in session): issue prepays ten years of a revoked device (93 to 111 µ$); daily totals and monthly summaries stay a documented exception; the work passes to claude
+- issue 111 µ$ prepays ten years of a revoked device (src/utils/cost-policy-issue.js); daily totals, summaries and revoked workload devices are the approved exception (AGENTS.md §4.1.4, pricing.md)

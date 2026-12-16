@@ -326,7 +326,7 @@ the detail.
   - [x] More DBA wave-1 examples: worker verification, enrollment tokens (address lists done) done:2026-12-13
     Done; notes in [done/tasks_notes.md](done/tasks_notes.md).
   - [x] DX6–DX9 in the sibling repos (vendor kit v1.0.0, publish manifests and indexes), then sync their manifests here done:2026-12-14
-    Siblings publish dba-docs/1 manifests and search indexes from docs kit v1.0.7 (publish.js): hashbin 41b7dc7/32e9f34 (174 entries, live at hashbin.org/docs/manifest.json with CORS), cronly ef8724f/3fc44b4 (313), subetha 9db2efd (403; deploys with its next v* tag); copies in docs/sibling-manifests/. Left (todo/interactive_docs_progress.md DX6): cronly Markdown move, route tables, sibling examples need the harness, DX10 on siblings
+    Done; notes in [done/tasks_notes.md](done/tasks_notes.md).
   - [ ] Register `dba-run.dev` and turn the runner on (docs/ops/docs-runner.md) needs:ops who:curt #external
   2026-12-13: certificate-authorities wave-1 example added (list CAs + quotes, dba:certificates:read). Worker verification and enrollment tokens still blocked as the progress notes say (redacted JWTs cannot replay; the runner would need credentials:issue)
   - [x] Sibling docs, second pass: wave-1 examples (release the example harness or port it), cronly to Markdown, route tables linked to the generated reference, cross-site links and docs_search on the siblings ^sibling-docs-second who:claude done:2026-12-15
@@ -340,7 +340,7 @@ the detail.
   - [ ] Deploy, then HashBin account-wide enforcement in production needs:secrets who:curt
     B19 is deployed; hashbin 42d7465 lets production open account circle activation with CIRCLE_ACTIVATION = "on" (off by default; existing bindings always enforced). Left for the owner: the hashbin DBA_API_KEY secret (a funded verifier key of the hashbin.org audience owner), then set CIRCLE_ACTIVATION
   - [x] Joined acceptance and provider links done:2026-12-13
-    Joined circle check (docs/samples/joined-circle.mjs) and C5 secret links (Twilio sms/call, ElevenLabs tts; POST /api/v1/links/:id/call, link_call 17 µ$ proposed; flags twilio_links/elevenlabs_links off outside local)
+    Done; notes in [done/tasks_notes.md](done/tasks_notes.md).
   2026-12-13: the B19 stack is on main and deployed (production serves frame v1.5); left: HashBin account-wide enforcement (hashbin repo), joined acceptance and provider links
   Owner 2026-12-13 (C5): minimal Twilio (SMS, call with fixed spoken text) and ElevenLabs (text-to-speech) links holding the user's own sealed API secret; DBA's fee per call at its floor, marked proposed
   - [x] Move CI's hashbin pin past circle binding so the joined circle check runs in CI ^joined-hashbin-pin who:claude done:2026-12-13
@@ -383,9 +383,7 @@ parts: `^loss-budget` (L10), `^privacy-final` (L11).
   Forced: the owner decided 2026-12-15 (asked in session): lower to the ceiling (audience 47, trust_change 67, identity_exchange 19); the work passes to claude
   audience 47, trust_change 67, identity_exchange 19; scripts/check-price-ceiling.test.js fails for any price above the ceiling; deviation §4.2.2 removed
 - [x] Make Clerk optional at deploy and put it behind a sign-in provider adapter ^clerk-optional who:claude done:2026-12-13
-  §9.2, §3.3.2. `scripts/check-deployment-secrets.mjs` fails without the Clerk keys, and `OPERATOR_ACCOUNT` must be a Clerk user id.
-  Plan: make Clerk optional at deploy, allow a DBA operator account, and move Clerk code into `src/providers/`.
-  Deploy check: Clerk all-or-none, OPERATOR_ACCOUNT acct_ or user_ (tested); Clerk session/webhook/API in src/providers/sign-in/ behind sessionProvider(); runbook and guide updated
+  Done; notes in [done/tasks_notes.md](done/tasks_notes.md).
 - [x] Answer the removed checkout route with 410 through a deprecation window, and fix the docs ^checkout-410 who:claude done:2026-12-13
   §8.3.2, §8.3.4. `POST /api/v1/payments/checkout` returns 404 (`src/signup.test.js`); `frontend/docs/index.html` still points to it.
   Plan: a typed code and the `topup_url`.
@@ -394,10 +392,7 @@ parts: `^loss-budget` (L10), `^privacy-final` (L11).
   §3.1.1. Only credentials export today (CSV or JSON).
   GET /api/v1/export (src/api/export.js, account/export.js), dba-account-export/1 in spec/account-export.md; export priced 25 µ$/page at its floor, proposed
 - [x] Publish fixed costs and the tally top-up fee that covers them (tally task topup-fee) ^fixed-costs needs:decide who:curt done:2026-12-16
-  §4.2.2a. The domain, plus Clerk above its free tier, are meant to come from per-operation margin (`docs/business/pricing.md`).
-  Owner 2026-12-15: wait for tally's top-up fee (tally ^topup-fee, ^recurring-bills-research)
-  DBA's own fixed cost (domain, $0.92 a month estimated) is published in GET /api/v1/books since 2026-12-15; only the top-up fee is left
-  Owner approved 2026-12-16 (asked in session): no price change. tally's top-up fee (5%, at most $5) recovers the domain and is live; no DBA price included a share. docs/business/pricing.md; deviation removed.
+  Done; notes in [done/tasks_notes.md](done/tasks_notes.md).
 - [x] Reserve model, monthly invoice reconciliation, a books page and a quarterly review log ^reserves needs:decide who:curt,claude done:2026-12-15
   Done; notes in [done/tasks_notes.md](done/tasks_notes.md).
 - [x] Self-hosting guide; first-party sites and origins in configuration ^self-hosting who:claude done:2026-12-13
@@ -413,16 +408,14 @@ parts: `^loss-budget` (L10), `^privacy-final` (L11).
   §13.3. Check it against L9 first.
   README and pricing.md describe tally, not Stripe; AGENTS.md: Clerk optional, PRINCIPLES.md wins; deviation removed
 - [x] Fold the storage of records kept forever into a price, or charge rent (§4.1.4) ^record-rent needs:decide who:curt,claude done:2026-12-15
-  Comparison and sizes: docs/business/pricing.md "Records kept without rent"; open question 4
-  Forced: the owner decided 2026-12-15 (asked in session): issue prepays ten years of a revoked device (93 to 111 µ$); daily totals and monthly summaries stay a documented exception; the work passes to claude
-  issue 111 µ$ prepays ten years of a revoked device (src/utils/cost-policy-issue.js); daily totals, summaries and revoked workload devices are the approved exception (AGENTS.md §4.1.4, pricing.md)
+  Done; notes in [done/tasks_notes.md](done/tasks_notes.md).
 - [x] Move the first-party site list (src/services/first-party.js) into configuration for self-hosted instances ^first-party-config who:claude done:2026-12-13
   Done; notes in [done/tasks_notes.md](done/tasks_notes.md).
 - [x] Fix the subetha calls in the Chrome extension, Office add-in and SPFx web parts (wrong paths and topic check) ^subetha-client-paths who:claude done:2026-12-15
   Done; notes in [done/tasks_notes.md](done/tasks_notes.md).
 - [ ] Reconcile December 2026 with Cloudflare's invoice, and confirm the reserve held ^invoice-reconcile who:curt needs:ops start:2027-01-05
   Steps: docs/business/reserve.md (Monthly reconciliation, Quarterly review). Give Claude the figures and it can update reviews.md, RESERVE_HELD and any price
-- [/] Audit the principles AGENTS.md lists as not yet audited (§3.1.3, §3.3.1, §4.1.3, §8.3.3, §9.3, §9.4, §10.2, §11) ^principles-audit who:claude needs:js
+- [x] Audit the principles AGENTS.md lists as not yet audited (§3.1.3, §3.3.1, §4.1.3, §8.3.3, §9.3, §9.4, §10.2, §11) ^principles-audit who:claude needs:js done:2026-12-16
   - [x] Optional monthly spending limit per site when an AI client connects; say so when there is none (§9.3) ^connector-budgets who:claude needs:js done:2026-12-16
     Owner 2026-12-16 (asked in session): a limit per site on the consent screen, kept in that site's grant; blank says plainly there is no limit
     budgets in POST /oauth/authorize go into each site's grant as limits.spend_usd_per_month, which all three sites enforce per connection; spec/credential.md §6d; src/connectors.test.js, authorize.spec.js
@@ -434,3 +427,6 @@ parts: `^loss-budget` (L10), `^privacy-final` (L11).
     frontend/docs/index.html (#sdk-or-frame), README; deviation §8.3.3 recorded in AGENTS.md
   - [x] The approval page says when a grant has no spending limit (§9.3) ^approve-no-limit who:claude needs:js done:2026-12-16
     frontend/js/approve.js (#no-spending-limit); approve.spec.js
+  done/principles_audit.md: §3.1.3, §9.4, §10.2, §11 met; §4.1.3, §9.3 fixed; §8.3.3 an approved deviation; §3.3.1 partly, rest is ^service-conformance
+- [ ] Conformance suite another implementation of the service can be run against: REST API, frame, gate requests, service circles, export (§3.3.1) ^service-conformance who:curt needs:decide
+  Found by ^principles-audit: these have written specs but are tested only against this code. Build it, or approve the deviation (AGENTS.md §3.3.1)? Claude can build it once decided
