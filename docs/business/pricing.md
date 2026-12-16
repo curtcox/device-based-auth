@@ -80,7 +80,7 @@ operator's workload exchange and one subrequest to OpenAI). Sites use it to scre
 publish, such as subetha's topic moderation.
 
 Microsoft Graph and Google event routes (B17 VX4(a), MS4/GO4) each keep a vendor subscription
-alive. Creating one is `trust_change` (100 µ$), as a GitHub route. Renewing it is `provider_watch`
+alive. Creating one is `trust_change` (67 µ$), as a GitHub route. Renewing it is `provider_watch`
 (362 µ$, the family floor, set by its costliest member: a Drive file channel renewed every 16
 hours), charged at the first renewal of each 30 days, so a route deleted before its first renewal
 pays only its creation. Each routed delivery is `provider_watch_event` (20 µ$, the family floor):
@@ -94,7 +94,7 @@ GitHub's membership reconcile on an organisation installation (B17 VX7 G6, B12 G
 ten named groups (for GitHub: the organisation's members and up to ten teams) once a day and writes
 what changed into the Workspace customer's, the tenant's or the organisation's roster. All three
 share one implementation and one set of prices. Turning one on is
-`trust_change` (100 µ$). Each daily run is `directory_sync` (40 µ$, its floor: the link, the
+`trust_change` (67 µ$). Each daily run is `directory_sync` (40 µ$, its floor: the link, the
 delegated, app-only or installation token, up to 50 member pages (100 for GitHub), a snapshot of up to 10 000 users read and kept a day) plus
 `directory_fact` (28 µ$, its floor) for each membership fact it writes: the roster row, the
 registry index, the linked account's record and audit row, and their later deletion. Facts live
@@ -141,8 +141,8 @@ emails do not include it.
 
 | Operation | Who pays | Counted (per `OPERATIONS`) | Cost µ$ | Floor µ$ | **Price µ$** |
 |-----------|----------|----------------------------|--------:|---------:|-------------:|
-| Issue a credential (enrollment approval or API) | Issuing account | 4 Worker req, 21 DO req, 27 rows, 93 ms CPU, 6 KB × 13 months, 1 R2 write — includes a **prepaid revocation** and its webhook deliveries, an enrollment token's check and use counter, Web Push notices, the **deletion of its records** after 13 months, and the nonce challenge | 56 | 93 | **93** |
-| Rotate a credential to a new key | Issuing account | Same as issue (new status index, old one revoked) | 56 | 93 | **93** |
+| Issue a credential (enrollment approval or API) | Issuing account | 4 Worker req, 21 DO req, 27 rows, 93 ms CPU, 6 KB × 13 months, a revoked device's 0.5 KB for the rest of ten years, 1 R2 write — includes a **prepaid revocation** and its webhook deliveries, an enrollment token's check and use counter, Web Push notices, the **deletion of its records** after 13 months, and the nonce challenge | 67 | 111 | **111** |
+| Rotate a credential to a new key | Issuing account | Same as issue (new status index, old one revoked) | 67 | 111 | **111** |
 | Renew (same key) | Issuing account | 2 Worker req, 6 DO req, 9 rows (incl. month rollover and later deletion of its ledger, receipt and audit rows), 12 ms, 1 KB × 13 months, incl. the nonce challenge | 15 | 27 | **27** |
 | Online authorization decision | Audience owner | 1 Worker req, 4 DO req, 7 rows (balance, daily aggregate row, month summary, decision row and its later deletion, and either a usage counter and its deletion or a step-up request and its deletion), 15 ms (incl. notices of a step-up request), 0.5 KB × 3 months | 10 | 18 | **18** |
 | Gate request, per gate contacted (**proposed, D13**) | Account that owns the gates (the credential's issuer) | 2 Worker req, 4 DO req (the answer: authentication with the rate limit and the account; the alarm that prunes it; the nonce challenge), 9 rows (balance and daily aggregate row; request row; its answer or timeout settlement; an audit row and its deletion after 13 months; the row's deletion when used or pruned; for TOTP and security keys, the gate row's last step or signature counter), 27 ms (Web Push to up to 5 browsers; the notice of an allow by timeout; code and signature checks), 0.5 KB × 13 months | 14 | 25 | **25** |
@@ -160,10 +160,12 @@ emails do not include it.
 | Metered API read (API key or non-dashboard device) | Caller | 2 Worker req, 5 DO req (authentication with the rate limit, charge, up to two for the read, the nonce challenge), 3 rows (balance, daily aggregate row, month summary), 5 ms | 6 | 12 | **12** |
 | Token exchange (≤10-minute bearer token), X.509 client certificate (≤24 h), or an MCP app's token refresh (1-hour access token) | Issuing account | 2 Worker req, 5 DO req, 3 rows (balance, daily aggregate row, month summary), 7 ms, incl. the nonce challenge | 6 | 12 | **12** |
 | OpenID Connect sign-in | The site (audience owner) | 3 Worker req, 8 DO req, 6 rows (code put, taken and deleted; balance; daily aggregate row; month summary), 12 ms, incl. the nonce challenge | 10 | 18 | **18** |
-| Register or change an audience | Audience owner | 2 Worker req, 5 DO req, 8 rows (incl. later deletions), 7 ms, 4 KB × 13 months, incl. the nonce challenge | 21 | 36 | **100** |
+| Register or change an audience | Audience owner | 2 Worker req, 5 DO req, 8 rows (incl. later deletions), 7 ms, 4 KB × 13 months, incl. the nonce challenge | 21 | 36 | **47** |
 | Revocation, offline verification, JWKS, status lists, inspection, enrollment start/poll, attestation challenges, DPoP nonces, dashboard reads | — | Free: prepaid, static, CDN-cached, or rate-limited and behind the cost brake | — | — | **0** |
 
-Every price except the security email and audience changes now sits exactly at its floor (the thinnest margin the rule allows). Any upward correction
+Audience changes (47 µ$), provider links and trust policies (`trust_change`, 67) and identity
+exchanges (`identity_exchange`, 19) sit at the 50% margin ceiling (owner decision 2026-12-15; they
+were 100, 100 and 20). Every other price in this table except the security email sits exactly at its floor (the thinnest margin the rule allows). Any upward correction
 found when re-counting raises their prices. Online `/authorize` (paid by the site) does not ask for
 DPoP nonces (task L12, docs/security/review-log.md).
 
@@ -211,7 +213,7 @@ Deleting a row is billed like writing one, so issue counts its 6 deletes plus a 
 compaction alarm (1 DO request, 1 row); renewals and audience changes count the deletes of their
 own rows. Compaction runs at most weekly, so one wake-up serves everything that fell due in
 between, and stops waking an account that has nothing left to age out. Kept for good: revoked
-devices (a revoked key must never return without a recent sign-in; about 0.1 µ$ a month each),
+devices (a revoked key must never return without a recent sign-in; issue prepays ten years of one),
 deposits made before the move to tally, the daily aggregate ledger rows and the monthly summaries (one per day or month, not
 per operation).
 
@@ -324,13 +326,13 @@ provenance signature 12 (10), operator tokens 18 (15) and media 7 (4), moderatio
 
 ## Margin and break-even
 
-Margin per operation (`price × 0.92 − cost − tally's share`): issue ≈ 28 µ$, renew ≈ 8.8 µ$,
+Margin per operation (`price × 0.92 − cost − tally's share`): issue ≈ 34 µ$, renew ≈ 8.8 µ$,
 decision ≈ 5.6 µ$, read ≈ 4.0 µ$, token ≈ 4.0 µ$, login ≈ 5.6 µ$. Profit = Σ margins − fixed costs, so it rises with every
 operation (master plan principle 6).
 
 Fixed costs specific to devicebasedauth.org, assuming the shared Cloudflare account and LLC (as for
 cronly): the domain (~$11/year ≈ $0.92/month) plus Clerk if it ever exceeds 50,000 monthly retained
-users. Break-even on $1/month is roughly 36,000 issuances, 113,000 renewals, or 180,000 online
+users. Break-even on $1/month is roughly 29,000 issuances, 113,000 renewals, or 180,000 online
 decisions per month.
 
 ## Free operations and what metering them would cost
@@ -368,20 +370,24 @@ the `gate` price when the request is made.
 
 Compaction deletes priced records after 13 months; these stay (estimates at 0.2 µ$ per KB-month):
 
-| Record | Size | Rent | Why kept |
-|--------|------|------|----------|
-| Revoked device | ~0.5 KB | ~0.1 µ$ a month | A revoked key must never come back without a recent sign-in |
-| Daily aggregate ledger row (one per kind of small charge per active day) | ~0.2 KB | ~0.04 µ$ a month | The account's history of reads, decisions and tokens |
-| Monthly summary | ~0.5 KB | ~0.1 µ$ a month | Statements |
-| Deposit made before the move to tally (no new ones) | ~0.3 KB | ~0.06 µ$ a month | Statements |
+| Record | Size | Rent | Why kept | Paid by |
+|--------|------|------|----------|---------|
+| Revoked device | ~0.5 KB | ~0.1 µ$ a month | A revoked key must never come back without a recent sign-in | `issue`, which prepays ten years (10.7 µ$ of its cost) |
+| Revoked device made by a workload token exchange | ~0.5 KB | ~0.1 µ$ a month | The same | Exception |
+| Daily aggregate ledger row (one per kind of small charge per active day) | ~0.2 KB | ~0.04 µ$ a month | The account's history of reads, decisions and tokens | Exception |
+| Monthly summary | ~0.5 KB | ~0.1 µ$ a month | Statements | Exception |
+| Deposit made before the move to tally (no new ones) | ~0.3 KB | ~0.06 µ$ a month | Statements | Exception |
 
-Charging rent monthly would cost 1.15 µ$ an account (its alarm and meter row), the rent of about
-11 revoked devices or 29 aggregate rows. Most accounts keep fewer, so rent would cost more to
-collect than it brings in; a busy account that lives for years keeps more (up to 365 aggregate
-rows a year for each kind of small charge). §4.1.4 still asks for rent, so this stays an open
-deviation: folding the storage into the price that writes the record (for example ten more years
-of a revoked device in `issue`, about 12 µ$) or charging rent past a threshold is the owner's call
-(open question 4).
+The exceptions are the owner's decision (2026-12-15), under §4.1.2: metering them costs more than
+they do. Charging rent monthly would cost 1.15 µ$ an account (its alarm and meter row), the rent of
+about 29 aggregate rows, and most accounts keep fewer. A busy account that lives for years keeps
+more: up to 365 aggregate rows a year for each kind of small charge. Folding ten years of them into
+prices was rejected because a single small charge can be the one that writes both a daily row and a
+monthly summary: reads and tokens would go from 12 to 40 µ$, and decisions and sign-ins from 18 to
+46 µ$. The margin on paid operations covers them.
+
+A workload token exchange (`workload_exchange`, 100 µ$ with a floor of 97) has no room for ten years
+of a revoked device. Its devices are revoked only when an owner revokes one by hand.
 
 ## Free paths and the cost brake
 
@@ -393,7 +399,8 @@ Worker path), and return 503 `cost_brake` while the cost-safety brake is on. The
 the cost monitor daily at 02:07 UTC, and again every hour while its last report is missing, stale
 or failed. The brake is on when a day of measured Cloudflare cost × 30 exceeds
 `COST_SAFETY_BRAKE_CENTS` (default $25), when the measurement fails, or when no report is newer
-than 36 hours (unless `COST_SAFETY_FAIL_OPEN=true`); `COST_SAFETY_HARD_STOP=true` forces it on.
+than 36 hours; `COST_SAFETY_HARD_STOP=true` forces it on. A year at that limit is the $300 loss
+budget ([loss-budget.md](../ops/loss-budget.md)).
 Paid operations keep working: they are prepaid with margin.
 
 ### Secret provider links (proposed, task B19 C5)
@@ -438,6 +445,3 @@ costs nothing (its CPU is bounded by the rate limit). Device certificates under 
    place: dashboard sign-in with a DBA browser credential (no Clerk session), and accounts created
    by paying with a device, which never become Clerk users at all (task B9). Proposed (D8, not
    built): close zero-balance accounts with no live credentials after 12 idle months.
-4. Records kept without rent (revoked devices, daily aggregate rows, monthly summaries): fold
-   their storage into the price that writes them, or keep them as a documented exception
-   ("Free operations and what metering them would cost").

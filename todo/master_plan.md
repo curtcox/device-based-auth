@@ -510,16 +510,16 @@ proposed (D13), address-list prices too (D17). Summary (`PRICES` in `src/utils/p
 
 | Operation | Price | Who pays |
 |-----------|-------|----------|
-| Issue or rotate a credential (includes prepaid revocation, 13 months of record storage and their later deletion) | 89 µ$ | Issuing account |
-| Renew (same key) | 25 µ$ | Issuing account |
-| Online authorization decision | 15 µ$ ($15 per million) | Audience account |
-| OpenID Connect sign-in | 15 µ$ | Audience account |
-| Metered API reads (API keys, non-dashboard devices), token exchange, X.509 certificate | 9 µ$ | Caller / issuing account |
-| Register or change an audience | 100 µ$ | Audience account |
-| Gate request, per gate contacted: local kinds / webhook / Duo or Okta Verify (proposed, D13) | 22 / 23 / 30 µ$ | Account that owns the gates |
-| Confirmation issued (proposed, D13) | 14 µ$ | Issuing account |
+| Issue or rotate a credential (includes prepaid revocation, 13 months of record storage, their later deletion, and ten years of a revoked device) | 111 µ$ | Issuing account |
+| Renew (same key) | 27 µ$ | Issuing account |
+| Online authorization decision | 18 µ$ ($18 per million) | Audience account |
+| OpenID Connect sign-in | 18 µ$ | Audience account |
+| Metered API reads (API keys, non-dashboard devices), token exchange, X.509 certificate | 12 µ$ | Caller / issuing account |
+| Register or change an audience | 47 µ$ | Audience account |
+| Gate request, per gate contacted: local kinds / webhook / Duo or Okta Verify (proposed, D13) | 25 / 27 / 33 µ$ | Account that owns the gates |
+| Confirmation issued (proposed, D13) | 17 µ$ | Issuing account |
 | Security email (D9) | 200 µ$ | Account it is sent to |
-| Named address list create or replace, per started 1,000 ranges, plus per day of published life it adds (proposed, D17) | 242 µ$ + 15 µ$/day | Owning account |
+| Named address list create or replace, per started 1,000 ranges, plus per day of published life it adds (proposed, D17) | 245 µ$ + 18 µ$/day | Owning account |
 | Offline verification, JWKS, status lists, address lists, web UI reads, revocation, dev tools | Free (cached / rate-limited) | — |
 
 ### 8.3 Why no account can cost money

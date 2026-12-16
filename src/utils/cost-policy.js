@@ -2,6 +2,7 @@
 // (2026-10-24). Operation counts come from reading this repository's code; re-audit them when
 // handlers change (docs/business/pricing.md).
 import { CA_COUNTS } from './cost-policy-ca.js';
+import { ISSUE_COUNT } from './cost-policy-issue.js';
 import { SECRET_LINK_COUNTS } from './cost-policy-links.js';
 import { SIGN_IN_COUNTS } from './cost-policy-sign-in.js';
 
@@ -14,7 +15,9 @@ export const RATES = Object.freeze({
 
 export const COST_POLICY = Object.freeze({
   ...RATES, stripeRate: 0.029, stripeFixedCents: 30, revenueKept: 0.92, minimumMargin: 1.5,
-  newAccountDepositCapCents: 2000, projectionBrakeCents: 2500
+  newAccountDepositCapCents: 2000, projectionBrakeCents: 2500,
+  // The most a year may lose to costs nobody paid for: docs/ops/loss-budget.md.
+  lossBudgetCentsPerYear: 30000
 });
 
 /**
@@ -33,33 +36,7 @@ const withNonceChallenge = o => ({ ...o, workerRequests: o.workerRequests + 1, d
  */
 const COUNTED = {
   ...Object.fromEntries(Object.entries({ ...CA_COUNTS, ...SECRET_LINK_COUNTS, ...SIGN_IN_COUNTS }).map(([op, o]) => [op, withNonceChallenge(o)])),
-  // Enrollment approval: rate limit, registry, funds check, status allocation, store, enrollment
-  // get/put and its expiry alarm (8 DO requests); 13 months of device/credential/audit/ledger
-  // records; plus a prepaid revocation (worker request, account + shard DO requests, 5 rows,
-  // one status-list publish to R2), plus prepaid revocation webhooks (B1): a registry lookup per
-  // round, four delivery rounds to up to 8 audiences (signing ~2 ms each), three alarm wake-ups,
-  // and four outbox rewrites when every round fails (8 DO requests, 4 rows, 65 ms). Redeeming an
-  // enrollment token (B2) adds the token check and its use counter (1 DO request, 1 row).
-  // After 13 months compaction deletes what it wrote (credential, device, ledger, receipt and the
-  // issued and revoked audit rows: 6 rows), in an alarm wake-up that also rewrites its schedule
-  // (1 DO request, 1 row, 1 ms); worst case, one credential falls due per compaction run.
-  // Security notices (master plan §10): one encrypted Web Push to each of up to 5 subscribed
-  // browsers (ECDH, HKDF, AES-GCM; the VAPID signature is reused for hours), ~2 ms each, sent by
-  // the account's DO after it answers; whether to send rides on the balance row (no extra write).
-  // Completing a paid sign-up (B9) reads the account's sign-up instead of the enrollment get/put,
-  // and creates the account once tally shows its allowance funded: the profile is free (it
-  // replaces the enrollment rows) and loading the allowance writes the meter state (1 row).
-  // Recovering onto a new device with a recovery code is an issue given free (an empty balance must
-  // not lock the owner out); each costs one code, ten per sheet, and a sheet needs a recent sign-in.
-  // Recovering by gate is a gate request (charged as one, D13) plus such an issue, at most three an
-  // hour per account.
-  // Named address lists a grant names (B10 N3) are looked up among the account's rows (reads only).
-  // A grant with require.subject (VX7) adds one read of the account's linked identities.
-  // Site-events consent (B11 J7) is an issue: its events.consent notices to at most three source
-  // sites ride the same prepaid webhook rounds as its one revocation audience (4 of the 8 counted),
-  // on enable, on change and on stop (each replaces the pending notice; at most one per site).
-  // Include recovery across a month boundary allocating a previously unused status shard.
-  issue: withNonceChallenge({ workerRequests: 3, doRequests: 20, rowWrites: 28, cpuMs: 91, storageKBMonths: 6 * 13, r2ClassA: 1 }),
+  issue: withNonceChallenge(ISSUE_COUNT),
   // Credential status (auth, with the rate limit), credential status (renew), funds check, renew; later
   // compaction deletes its ledger, receipt and audit rows; month rollover archives its summary.
   renew: withNonceChallenge({ workerRequests: 1, doRequests: 5, rowWrites: 9, cpuMs: 10, storageKBMonths: 1 * 13, r2ClassA: 0 }),

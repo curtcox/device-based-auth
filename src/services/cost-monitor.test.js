@@ -2,6 +2,7 @@ import { describe, it, expect } from 'vitest';
 import { testEnv } from '../../test-utils/env.js';
 import { rpc } from '../utils/rpc.js';
 import worker from '../index.js';
+import { COST_POLICY } from '../utils/cost-policy.js';
 
 const HOUR = 3600000;
 const usage = { workers: [{ sum: { requests: 10, cpuTimeUs: 1000 } }], invocations: [{ sum: { requests: 5 } }], periodic: [{ sum: { rowsRead: 1, rowsWritten: 1 } }] };
@@ -22,6 +23,21 @@ async function cron(env, time) {
 
 const status = env => rpc(env.SAFETY, 'global', 'status');
 const at = hour => Date.parse(`2026-11-22T${String(hour).padStart(2, '0')}:07:00Z`);
+
+describe('loss budget (docs/ops/loss-budget.md)', () => {
+  it('is not exceeded by a year at the brake\'s default limit', () => {
+    expect(COST_POLICY.projectionBrakeCents * 12).toBeLessThanOrEqual(COST_POLICY.lossBudgetCentsPerYear);
+  });
+
+  it('brakes on an old report, whatever is configured', async () => {
+    const { env } = await productionEnv();
+    env.COST_SAFETY_FAIL_OPEN = 'true'; // A removed switch: it must not be honoured again.
+    await rpc(env.SAFETY, 'global', 'record', { report: { checked_at: Date.now() - 37 * HOUR, brake: false } });
+    expect(await status(env)).toMatchObject({ brake: true, stale: true });
+    await rpc(env.SAFETY, 'global', 'record', { report: { checked_at: Date.now(), brake: false } });
+    expect(await status(env)).toMatchObject({ brake: false, stale: false });
+  });
+});
 
 describe('cost monitor schedule', () => {
   it('runs outside the daily hour when there is no report yet, and releases the brake', async () => {

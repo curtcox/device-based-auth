@@ -176,25 +176,16 @@ it here once approved (PRINCIPLES.md §13).
 From the first audit against the default branch on 2026-12-09. Each entry is backed by evidence in
 this repository; rules not yet checked are listed separately. Remove an entry when it is fixed.
 
-- **§4.2.2** Three SKUs are above the 50% ceiling with no reason listed (`src/utils/pricing.js`,
-  `docs/business/pricing.md`): `audience` (100 µ$ against 22, about 76%), `trust_change` (100
-  against 31, about 66%) and `identity_exchange` (20 against 9, about 51%).
-  CI warns for each (`npm run check:price-ceiling`). Plan: lower them toward their floors or record
-  each one's reason. Task: `^sku-ceiling`.
-- **§4.3.1, §4.3.2** No loss budget is stated. The cost brake (`src/services/cost-monitor.js`,
-  $25 a month) covers only Worker and Durable Object usage, not R2, SES or vendor spend.
-  `COST_SAFETY_FAIL_OPEN=true` turns a stale report into "no brake". Plan: state a loss budget,
-  document provider-side caps or alerts, and remove the fail-open switch or justify it. Task: `^loss-budget`.
 - **§4.2.2a** Fixed costs (the domain, plus Clerk above its free tier) are meant to come from
   per-operation margin, not a top-up fee (`docs/business/pricing.md`). Plan: publish them and the
   tally top-up fee that covers them (§4.2.2a). Task: `^fixed-costs`.
 - **§4.1.7, §4.3.3, §4.3.4, §4.3.5** There is no reserve target, no invoice reconciliation, no
   published books and no review log. Plan: add a reserve model (without user balances), monthly
   reconciliation, a books page and a quarterly review log. Task: `^reserves`.
-- **§4.1.4** Records kept forever without rent: revoked devices, pre-tally deposits, daily
-  aggregate ledger rows and monthly summaries. The free operations (§4.1.2) are documented with
-  their cost comparison in `docs/business/pricing.md` ("Free operations and what metering them would
-  cost"). Plan: the owner chooses to fold their storage into a price or charge rent. Task: `^record-rent`.
+- **§4.1.4** (approved by the owner 2026-12-15) Daily aggregate ledger rows, monthly summaries,
+  pre-tally deposits and revoked workload devices are kept without rent, because metering them costs
+  more than they do; the comparison is in `docs/business/pricing.md` ("Records kept without rent").
+  Other revoked devices are paid for: `issue` prepays ten years of one.
 - **§4.2.3, §4.2.3a** (approved by the owner 2026-12-13) Prices are not generated outright: the
   cost model generates each operation's band (floor to 50% ceiling, `pricing/prices.json`, served
   labeled at `GET /api/v1/prices`), and the prices charged are the owner's overrides in

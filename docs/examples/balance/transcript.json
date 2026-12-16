@@ -63,9 +63,9 @@
      "clerk_linked": false,
      "month": {
       "period": "2027-01",
-      "spent_microdollars": 105,
+      "spent_microdollars": 123,
       "by_kind": {
-       "issue": 93,
+       "issue": 111,
        "read": 12
       },
       "counts": {
@@ -81,13 +81,13 @@
         "amount": 12
        }
       },
-      "spent_microdollars": 105,
+      "spent_microdollars": 123,
       "counts": {
        "issue": 1,
        "read": 1
       }
      },
-     "balance_microdollars": 999895,
+     "balance_microdollars": 999877,
      "cost_microdollars": 12
     }
    }
@@ -121,7 +121,7 @@
     "status": 200,
     "body": {
      "op": "issue",
-     "quote_microdollars": 93,
+     "quote_microdollars": 111,
      "cost_microdollars": 0
     }
    }
@@ -129,8 +129,8 @@
  ],
  "output": [
   "01-account.http: 200",
-  "Balance 999895 µ$ ($0.999895); spent this month 105 µ$ ({\"issue\":93,\"read\":12}); this read cost 12 µ$",
-  "[table] [{\"op\":\"read\",\"price_microdollars\":12,\"the_balance_covers\":83324},{\"op\":\"issue\",\"price_microdollars\":93,\"the_balance_covers\":10751}]"
+  "Balance 999877 µ$ ($0.999877); spent this month 123 µ$ ({\"issue\":111,\"read\":12}); this read cost 12 µ$",
+  "[table] [{\"op\":\"read\",\"price_microdollars\":12,\"the_balance_covers\":83323},{\"op\":\"issue\",\"price_microdollars\":111,\"the_balance_covers\":9007}]"
  ],
  "spent_microdollars": 12
 }

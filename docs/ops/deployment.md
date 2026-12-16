@@ -44,10 +44,9 @@ GitHub name → Worker name (S = secret, V = variable; **required** ones are che
 
 The push skips empty values and never deletes a Worker secret, so clearing a GitHub variable does
 not undo it: set it to another value (`DBA_LAUNCH_APPROVED=false`) or run
-`npx wrangler secret delete NAME`. Two optional settings have no GitHub mapping and are set by
+`npx wrangler secret delete NAME`. One optional setting has no GitHub mapping and is set by
 hand with `npx wrangler secret put NAME`: `COST_SAFETY_BRAKE_CENTS` (the brake's monthly
-projection limit, default 2500 = $25) and `COST_SAFETY_FAIL_OPEN=true` (do not brake only because
-the cost report is more than 36 hours old). `GIT_SHA` is set by the deploy itself. Settings
+projection limit, default 2500 = $25, which is what the [loss budget](loss-budget.md) allows). `GIT_SHA` is set by the deploy itself. Settings
 that exist only for local work (`STATUS_PUBLISH_DELAY_MS`, and the attestation test roots and
 `TPM_EK_TEST_CA`, which are honoured only when `ENVIRONMENT` is `local`) live in
 `wrangler.local.toml` or the test environment and are never set in production.
@@ -172,7 +171,8 @@ Web Push notices still work.
 3. Set the GitHub variables `DBA_EMAIL_PROVIDER=ses`, `DBA_SES_REGION` (for example `us-east-1`) and
    `DBA_EMAIL_FROM` (for example `devicebasedauth.org <security@devicebasedauth.org>`). The deploy
    check refuses a partial set.
-4. Check after deploying: with a funded account, create an API key and expect an email within a
+4. Set an AWS Budgets alert on the AWS account, so [loss-budget.md](loss-budget.md) covers email too.
+5. Check after deploying: with a funded account, create an API key and expect an email within a
    minute; the ledger shows a `notice` charge and the audit trail `email.sent`.
 
 ## 4. Money: tally
@@ -223,7 +223,7 @@ their next request (task D15).
 
 ## 7. After launch
 
-- Watch the cost report (SafetyDO) and alerts (`ALERT_WEBHOOK_URL`, posted when the brake turns
+- Watch the cost report (SafetyDO) against the [loss budget](loss-budget.md), and alerts (`ALERT_WEBHOOK_URL`, posted when the brake turns
   on and for the status-list capacity alert below).
 - Recalibrate prices from a month of measured costs (task S3).
 - **Status-list capacity.** Every issuance and rotation takes a status index for good (indexes are

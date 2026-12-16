@@ -22,7 +22,7 @@
 <section class="docs-op" id="post_api_v1_openai_webhooks" data-op="dba:op/post_api_v1_openai_webhooks">
 <h2><span class="docs-method docs-method-post">POST</span> <code>/api/v1/openai/webhooks</code></h2>
 <p>Register an OpenAI project webhook endpoint (POST /v1/webhook_endpoints) through a live OpenAI link allowing webhooks (VX4(b), OA9 §12.1, flag openai_wif): { link?, name, url, events[], subetha?: { secret_url, authorization } }. When subetha is given, the returned Standard Webhooks secret is handed straight to SubEtha write-only (rolled back on failure) and never echoed in the response; otherwise it is returned once with Cache-Control: no-store. Needs recent sign-in; charges trust_change (D37). Agent browsers are refused.</p>
-<dl class="docs-facts"><dt>Access</dt><dd>Dashboard session or the dashboard device only; API keys are refused.</dd><dt>Price</dt><dd><a href="/docs/api/prices.html#trust_change">100 µ$</a> (<code>trust_change</code>); <code>?dry_run=1</code> quotes it free</dd><dt>ID</dt><dd><code>post_api_v1_openai_webhooks</code></dd></dl>
+<dl class="docs-facts"><dt>Access</dt><dd>Dashboard session or the dashboard device only; API keys are refused.</dd><dt>Price</dt><dd><a href="/docs/api/prices.html#trust_change">67 µ$</a> (<code>trust_change</code>); <code>?dry_run=1</code> quotes it free</dd><dt>ID</dt><dd><code>post_api_v1_openai_webhooks</code></dd></dl>
 <h3>Parameters</h3><table><thead><tr><th>Name</th><th>In</th><th>Required</th><th>Description</th></tr></thead><tbody>
 <tr><td><code>dry_run</code></td><td>query</td><td>no</td><td>1: only quote the price (the operation&#39;s x-billable op) and, for callers with account:read, the balance and whether it suffices. Nothing else happens.</td></tr>
 </tbody></table>

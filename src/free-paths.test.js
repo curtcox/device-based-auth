@@ -2,6 +2,7 @@ import { it, expect } from 'vitest';
 import { readFileSync } from 'node:fs';
 import { testEnv, call, newDevice, enroll, meter } from '../test-utils/env.js';
 import { FREE_PATHS, METER_CHARGE, freeCost } from './utils/free-paths.js';
+import { price } from './utils/pricing.js';
 
 // PRINCIPLES.md §4.1.2: free operations are documented with what they cost against what metering
 // them would cost. These measure the Durable Object requests and rows each free path really uses
@@ -41,7 +42,7 @@ it('serves the generated price list labeled with operator and platform (§4.1.6)
   const env = await testEnv();
   const list = (await call(env, 'GET', '/api/v1/prices')).body;
   expect(list).toMatchObject({ operator: 'devicebasedauth.org', platform: 'cloudflare-workers', version: 1, unit: 'microdollars' });
-  expect(list.skus.issue).toMatchObject({ price_microdollars: 93, status: 'in effect' });
+  expect(list.skus.issue).toMatchObject({ price_microdollars: price('issue'), status: 'in effect' });
   expect((await call({ ...env, PRICES_OPERATOR: 'example.org', PRICES_PLATFORM: 'self-hosted' }, 'GET', '/api/v1/prices')).body).toMatchObject({ operator: 'example.org', platform: 'self-hosted' });
 });
 

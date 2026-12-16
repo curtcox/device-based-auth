@@ -5,11 +5,14 @@
  */
 import { expect } from 'vitest';
 import { testEnv, call, ORIGIN } from './env.js';
+import { rpc } from '../src/utils/rpc.js';
 import { createProof } from '../packages/verify/src/index.js';
 
 /** Production with tally configured and every CLERK_* variable unset. */
 export async function clerkFreeEnv(overrides = {}) {
-  const env = await testEnv({ ENVIRONMENT: 'production', COST_SAFETY_FAIL_OPEN: 'true', LAUNCH_APPROVED: 'true', ...overrides });
+  const env = await testEnv({ ENVIRONMENT: 'production', LAUNCH_APPROVED: 'true', ...overrides });
+  // Production brakes the free paths until the cost monitor has a fresh report.
+  await rpc(env.SAFETY, 'global', 'record', { report: { checked_at: Date.now(), brake: false } });
   expect(Object.keys(env).filter(name => name.startsWith('CLERK_'))).toEqual([]);
   return { env, tally: env.TALLY };
 }

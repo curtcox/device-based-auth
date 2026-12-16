@@ -1,6 +1,10 @@
 import { test, expect } from '@playwright/test';
 import { separateVisitors, signIn, fund, uniqueName, asLocal, enrollViaApi } from './helpers.js';
 import { createProof } from '../../packages/verify/src/index.js';
+import { price } from '../../src/utils/pricing.js';
+
+// What a change costs with this many notices, as the review shows it beside the dollars.
+const total = notices => `(${price('trust_change') + notices * price('group_invite')} µ$)`;
 
 separateVisitors();
 
@@ -26,7 +30,7 @@ test('an attached service has an exact, priced release review and visible cancel
   await expect(page.locator('#circle-services')).toContainText(`hashbin.org account ${binding.service_account}: circle required.`);
   await page.getByRole('button', { name: 'Review releasing this service', exact: true }).click();
   await expect(page.locator('#circle-review')).toContainText(`Service: hashbin.org. Account: ${binding.service_account}.`);
-  await expect(page.locator('#circle-review')).toContainText('Total: $0.00016');
+  await expect(page.locator('#circle-review')).toContainText(total(2));
   await page.getByRole('button', { name: 'Announce this change', exact: true }).click();
   await page.getByRole('button', { name: 'Refresh circle', exact: true }).click();
   await expect(page.locator('#circle-pending')).toContainText(`Release hashbin.org account ${binding.service_account}`);
@@ -67,7 +71,7 @@ test('separate people explicitly join, then see announced removal and immediate 
     await expect(page.getByText('Protection is on for services that require this circle.')).toBeVisible();
     await page.getByRole('button', { name: 'Review removing this circle', exact: true }).click();
     await expect(page.locator('#circle-review')).toContainText('24 hours');
-    await expect(page.locator('#circle-review')).toContainText('Total: $0.00013');
+    await expect(page.locator('#circle-review')).toContainText(total(1));
     await page.getByRole('button', { name: 'Announce this change', exact: true }).click();
     await page.getByRole('button', { name: 'Refresh circle', exact: true }).click();
     await expect(page.locator('#circle-pending')).toContainText('waiting');

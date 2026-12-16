@@ -1,6 +1,7 @@
 import { afterEach, beforeEach, expect, it } from 'vitest';
 import { call, settle, testEnv, meter } from '../test-utils/env.js';
 import { OPERATIONS } from './utils/cost-policy.js';
+import { price } from './utils/pricing.js';
 import { gateHelpers } from '../test-utils/gates.js';
 
 let env, t;
@@ -122,7 +123,7 @@ it('never approves a circle request by silence even if a caller asks for allow o
 it('fits invitation creation within the prepaid trust-change cost family', async () => {
   const gate = await make(); const counts = meter(env); counts.reset();
   const invitation = await invite(gate, 'bob'); const used = counts.read();
-  expect(invitation.cost_microdollars).toBe(100);
+  expect(invitation.cost_microdollars).toBe(price('trust_change'));
   expect(used.doRequests, used.ops.join(' ')).toBeLessThanOrEqual(OPERATIONS.trust_change.doRequests);
   expect(used.rowWrites + 3).toBeLessThanOrEqual(OPERATIONS.trust_change.rowWrites); // Later receipt, ledger and audit pruning.
 });

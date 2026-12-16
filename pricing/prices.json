@@ -46,11 +46,11 @@
       "status": "in effect"
     },
     "audience": {
-      "price_microdollars": 100,
+      "price_microdollars": 47,
       "worst_case_cost_microdollars": 21,
       "floor_microdollars": 36,
       "ceiling_microdollars": 47,
-      "margin": 0.761,
+      "margin": 0.491,
       "status": "in effect"
     },
     "broker_fee": {
@@ -174,18 +174,18 @@
       "status": "in effect"
     },
     "identity_exchange": {
-      "price_microdollars": 20,
+      "price_microdollars": 19,
       "worst_case_cost_microdollars": 8,
       "floor_microdollars": 15,
       "ceiling_microdollars": 19,
-      "margin": 0.511,
+      "margin": 0.485,
       "status": "in effect"
     },
     "issue": {
-      "price_microdollars": 93,
-      "worst_case_cost_microdollars": 56,
-      "floor_microdollars": 93,
-      "ceiling_microdollars": 123,
+      "price_microdollars": 111,
+      "worst_case_cost_microdollars": 67,
+      "floor_microdollars": 111,
+      "ceiling_microdollars": 147,
       "margin": 0.334,
       "status": "in effect"
     },
@@ -342,11 +342,11 @@
       "status": "in effect"
     },
     "trust_change": {
-      "price_microdollars": 100,
+      "price_microdollars": 67,
       "worst_case_cost_microdollars": 30,
       "floor_microdollars": 51,
       "ceiling_microdollars": 67,
-      "margin": 0.663,
+      "margin": 0.497,
       "status": "in effect"
     },
     "workload_exchange": {

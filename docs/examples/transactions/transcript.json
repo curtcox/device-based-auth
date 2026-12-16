@@ -57,7 +57,7 @@
       {
        "id": "enroll-enr_EXAMPLE0001",
        "kind": "issue",
-       "amount_microdollars": -93,
+       "amount_microdollars": -111,
        "created_at": 1800000000000,
        "detail": {
         "cid": "crd_EXAMPLE0001"
@@ -102,7 +102,7 @@
  "output": [
   "01-transactions.http: 200",
   "02-audit.http: 200",
-  "[table] [{\"kind\":\"issue\",\"µ$\":-93,\"dollars\":\"-0.000093\"}]",
+  "[table] [{\"kind\":\"issue\",\"µ$\":-111,\"dollars\":\"-0.000111\"}]",
   "1 transactions; reading them cost 12 µ$.",
   "[table] [{\"event\":\"credential.issued\",\"credential\":\"crd_EXAMPLE0001\",\"device\":\"dev_EXAMPLE0001\"}]"
  ],

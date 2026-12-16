@@ -21,7 +21,7 @@ export class SafetyDO {
       if (this.env.ENVIRONMENT === 'local') return Response.json({ brake: false, local: true });
       const report = await this.storage.get('report');
       const stale = !report || Date.now() - report.checked_at > STALE_MS;
-      return Response.json({ ...report, stale, brake: this.env.COST_SAFETY_HARD_STOP === 'true' || (this.env.COST_SAFETY_FAIL_OPEN !== 'true' && stale) || !!report?.brake });
+      return Response.json({ ...report, stale, brake: this.env.COST_SAFETY_HARD_STOP === 'true' || stale || !!report?.brake });
     } catch (error) { return errorResponse(error); }
   }
 }

@@ -49,8 +49,9 @@ the detail.
 - [/] Cost-safety brake and monitoring ^L10 needs:ops who:curt #external
   Daily cost monitor (rerun hourly while missing or failed); alert at 80% of status-list capacity.
   **Left**: watch the first real reports
-  - [/] State a loss budget; document provider-side caps or alerts; remove `COST_SAFETY_FAIL_OPEN` or justify it ^loss-budget needs:decide,ops who:curt,claude
+  - [x] State a loss budget; document provider-side caps or alerts; remove `COST_SAFETY_FAIL_OPEN` or justify it ^loss-budget needs:decide,ops who:curt,claude done:2026-12-15
     Forced: the owner decided 2026-12-15 (asked in session): loss budget $300 a year, the $25 a month brake unchanged; remove COST_SAFETY_FAIL_OPEN; the work passes to claude
+    docs/ops/loss-budget.md ($300 a year, lossBudgetCentsPerYear); COST_SAFETY_FAIL_OPEN removed; deviation §4.3.1/§4.3.2 removed; an AWS Budgets alert is now a step before turning SES on
 - [/] Terms, Privacy, acceptable use ^L11 needs:legal who:curt
   Drafts with entity placeholders.
   **Left**: legal review; `support@devicebasedauth.org` has no MX record; the Terms still say reviewed terms come before production payments
@@ -372,11 +373,12 @@ One task per declared deviation's plan (AGENTS.md, "Deviations"). When a task is
 its deviation from AGENTS.md in the same commit. Plans that finish an existing task are its
 parts: `^loss-budget` (L10), `^privacy-final` (L11).
 
-- [/] Bring `audience`, `trust_change` and `identity_exchange` under the 50% ceiling, or record why ^sku-ceiling needs:decide who:curt,claude
+- [x] Bring `audience`, `trust_change` and `identity_exchange` under the 50% ceiling, or record why ^sku-ceiling needs:decide who:curt,claude done:2026-12-15
   §4.2.2. `audience` is 100 µ$ against 22 (about 76%), `trust_change` 100 against 31 (about 66%), `identity_exchange` 20 against 9 (about 51%); CI warns for each (`npm run check:price-ceiling`).
   - [x] Warn in CI when a price is above 50% of its floor who:claude done:2026-12-13
     scripts/check-price-ceiling.mjs warns (GitHub annotations) for margins above 50%; margin() in pricing.js; CI step after lint
   Forced: the owner decided 2026-12-15 (asked in session): lower to the ceiling (audience 47, trust_change 67, identity_exchange 19); the work passes to claude
+  audience 47, trust_change 67, identity_exchange 19; scripts/check-price-ceiling.test.js fails for any price above the ceiling; deviation §4.2.2 removed
 - [x] Make Clerk optional at deploy and put it behind a sign-in provider adapter ^clerk-optional who:claude done:2026-12-13
   §9.2, §3.3.2. `scripts/check-deployment-secrets.mjs` fails without the Clerk keys, and `OPERATOR_ACCOUNT` must be a Clerk user id.
   Plan: make Clerk optional at deploy, allow a DBA operator account, and move Clerk code into `src/providers/`.
@@ -406,9 +408,10 @@ parts: `^loss-budget` (L10), `^privacy-final` (L11).
 - [x] Correct the status text: README's "payments open", Stripe deposits in `docs/business/pricing.md` ^status-text who:claude done:2026-12-13
   §13.3. Check it against L9 first.
   README and pricing.md describe tally, not Stripe; AGENTS.md: Clerk optional, PRINCIPLES.md wins; deviation removed
-- [/] Fold the storage of records kept forever into a price, or charge rent (§4.1.4) ^record-rent needs:decide who:curt,claude
+- [x] Fold the storage of records kept forever into a price, or charge rent (§4.1.4) ^record-rent needs:decide who:curt,claude done:2026-12-15
   Comparison and sizes: docs/business/pricing.md "Records kept without rent"; open question 4
   Forced: the owner decided 2026-12-15 (asked in session): issue prepays ten years of a revoked device (93 to 111 µ$); daily totals and monthly summaries stay a documented exception; the work passes to claude
+  issue 111 µ$ prepays ten years of a revoked device (src/utils/cost-policy-issue.js); daily totals, summaries and revoked workload devices are the approved exception (AGENTS.md §4.1.4, pricing.md)
 - [x] Move the first-party site list (src/services/first-party.js) into configuration for self-hosted instances ^first-party-config who:claude done:2026-12-13
   Owner 2026-12-13: an env var FIRST_PARTY_SITES picks which built-in sites are first-party (default all); catalogs stay in code
   FIRST_PARTY_SITES picks the built-in siblings (unset all, none/empty none): registry seed (re-seeds when the list grows), dba-sites.json, joined sites, connectors, gateway, agent keys, OAuth client resources, frame fallback; src/first-party-config.test.js; docs/ops/self-hosting.md; AGENTS.md deviation §3.2.3/§3.3.4 removed

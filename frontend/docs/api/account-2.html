@@ -79,7 +79,7 @@
 <h2><span class="docs-method docs-method-put">PUT</span> <code>/api/v1/ema/issuer</code></h2>
 <p>EMA express setup (AN10): PUT { ema_issuer } registers a Claude issuer (identity.anthropic.com/issuers/…) on this account, as POST /assertion-issuers does. Only a token Claude&#39;s client got with ema_issuer:manage (its exact redirect; DBA&#39;s own resource); discovery names it ema_setup_endpoint. Idempotent; trust_change.</p>
 <p>Requires scope <code>ema_issuer:manage</code> (API key), a signed-in session, or a device credential with <code>dba:ema_issuer:manage</code>.</p>
-<dl class="docs-facts"><dt>Access</dt><dd>Scope ema_issuer:manage (API key), a session, or a device credential with dba:ema_issuer:manage.</dd><dt>Price</dt><dd><a href="/docs/api/prices.html#trust_change">100 µ$</a> (<code>trust_change</code>); <code>?dry_run=1</code> quotes it free</dd><dt>ID</dt><dd><code>put_api_v1_ema_issuer</code></dd></dl>
+<dl class="docs-facts"><dt>Access</dt><dd>Scope ema_issuer:manage (API key), a session, or a device credential with dba:ema_issuer:manage.</dd><dt>Price</dt><dd><a href="/docs/api/prices.html#trust_change">67 µ$</a> (<code>trust_change</code>); <code>?dry_run=1</code> quotes it free</dd><dt>ID</dt><dd><code>put_api_v1_ema_issuer</code></dd></dl>
 <h3>Parameters</h3><table><thead><tr><th>Name</th><th>In</th><th>Required</th><th>Description</th></tr></thead><tbody>
 <tr><td><code>dry_run</code></td><td>query</td><td>no</td><td>1: only quote the price (the operation&#39;s x-billable op) and, for callers with account:read, the balance and whether it suffices. Nothing else happens.</td></tr>
 </tbody></table>

@@ -79,7 +79,7 @@
      "status_origin": "https://devicebasedauth.org/status",
      "clerk_publishable_key": null,
      "prices": {
-      "issue": 93,
+      "issue": 111,
       "renew": 27,
       "decision": 18,
       "read": 12,
@@ -97,7 +97,7 @@
       "app_budget_check": 33,
       "token": 12,
       "login": 18,
-      "audience": 100,
+      "audience": 47,
       "gate": 25,
       "gate_webhook": 27,
       "gate_vendor": 33,
@@ -107,11 +107,11 @@
       "address_list_day": 18,
       "export": 25,
       "address_check": 12,
-      "trust_change": 100,
+      "trust_change": 67,
       "link_token": 20,
       "workload_exchange": 100,
       "group_invite": 33,
-      "identity_exchange": 20,
+      "identity_exchange": 19,
       "gateway_call": 20,
       "broker_fee": 23,
       "provenance_sign": 12,
@@ -150,9 +150,9 @@
       },
       {
        "op": "issue",
-       "price_microdollars": 93,
-       "worst_case_cost_microdollars": 56,
-       "floor_microdollars": 93
+       "price_microdollars": 111,
+       "worst_case_cost_microdollars": 67,
+       "floor_microdollars": 111
       },
       {
        "op": "renew",
@@ -258,13 +258,13 @@
       },
       {
        "op": "audience",
-       "price_microdollars": 100,
+       "price_microdollars": 47,
        "worst_case_cost_microdollars": 21,
        "floor_microdollars": 36
       },
       {
        "op": "trust_change",
-       "price_microdollars": 100,
+       "price_microdollars": 67,
        "worst_case_cost_microdollars": 30,
        "floor_microdollars": 51
       },
@@ -300,7 +300,7 @@
       },
       {
        "op": "identity_exchange",
-       "price_microdollars": 20,
+       "price_microdollars": 19,
        "worst_case_cost_microdollars": 8,
        "floor_microdollars": 15
       },

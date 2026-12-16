@@ -417,7 +417,7 @@
 <section class="docs-op" id="post_api_v1_signup_complete" data-op="dba:op/post_api_v1_signup_complete">
 <h2><span class="docs-method docs-method-post">POST</span> <code>/api/v1/signup/complete</code></h2>
 <p>Finish a paid sign-up: with a DPoP proof by the signing-up key (ath = hash of the ticket), returns {status:&quot;pending&quot;} until the payment arrives, then the dashboard credential (dba:session), charged the issue price to the new balance. Repeating returns the same credential.</p>
-<dl class="docs-facts"><dt>Access</dt><dd>Public: no sign-in.</dd><dt>Price</dt><dd><a href="/docs/api/prices.html#issue">93 µ$</a> (<code>issue</code>); <code>?dry_run=1</code> quotes it free</dd><dt>ID</dt><dd><code>post_api_v1_signup_complete</code></dd></dl>
+<dl class="docs-facts"><dt>Access</dt><dd>Public: no sign-in.</dd><dt>Price</dt><dd><a href="/docs/api/prices.html#issue">111 µ$</a> (<code>issue</code>); <code>?dry_run=1</code> quotes it free</dd><dt>ID</dt><dd><code>post_api_v1_signup_complete</code></dd></dl>
 <h3>Parameters</h3><table><thead><tr><th>Name</th><th>In</th><th>Required</th><th>Description</th></tr></thead><tbody>
 <tr><td><code>dry_run</code></td><td>query</td><td>no</td><td>1: only quote the price (the operation&#39;s x-billable op) and, for callers with account:read, the balance and whether it suffices. Nothing else happens.</td></tr>
 </tbody></table>
