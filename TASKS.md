@@ -17,8 +17,7 @@ the only source of truth for what is done, in progress and left. Agents: see "Wo
 
 Tasks keep the IDs the status files gave them: `L…` launch blockers, `S…` soon after launch,
 `D…` decisions, `B…` backlog. Each plan linked here has its own "where it stands" section with
-the detail; vendor live checks are in [live-checks.md](docs/ops/live-checks.md). Prices are in µ$
-and live in `src/utils/pricing.js`; derivations in [pricing.md](docs/business/pricing.md).
+the detail.
 
 - @curt Owner can:decide,review,release,secrets,ops,legal
 - @claude Coding agent can:js,python,go,tests,docs
@@ -374,6 +373,7 @@ and live in `src/utils/pricing.js`; derivations in [pricing.md](docs/business/pr
 - [x] Frame 1.6: ask again when the stored credential was revoked ^frame-revoked-reconnect who:claude done:2026-12-15
   Asked for by P2PMFA (^dba-reconnect). connect reuses a stored credential by expiry and grants only, so after a revocation the app stays stuck until it expires; forget needs a popup opener, which an embedder with COOP same-origin severs.
   Release 1.6 at /frame/v1.6/: connect asks DBA (POST /api/v1/dpop-nonce) before reusing a credential and drops one DBA says is revoked; spec/frame.md §6.2; session.test.js and frame.spec.js
+- [/] Refresh a subetha.us connector on an empty balance with a short token marked unpaid (subetha ^mcp-refresh) ^unpaid-refresh who:claude
 
 
 ## Ecosystem principles
