@@ -69,6 +69,7 @@ the detail.
   - [x] Add the LICENSE file both packages name (MIT) who:claude done:2026-12-13
     packages/verify and packages/cli carry the root MIT LICENSE; npm pack --dry-run lists it; scripts/package-licenses.test.js guards drift
   - [ ] Publish `@devicebasedauth/verify`, then the CLI, to npm needs:ops,secrets who:curt #external
+  2026-12-16: both tarballs install and run in a clean folder; manifests set public access. Blocked: this machine is not signed in to npm, and the devicebasedauth npm organization was not found
 - [x] Records do not outlive what paid for them ^L15
   `AccountDO.compact()` drops expired records after 13 months; deletes are priced in
 
