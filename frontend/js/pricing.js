@@ -1,10 +1,8 @@
 /** Pricing page: live price table and a monthly cost calculator from /api/public/config. */
+import { api } from './api.js';
 import { getConfig } from './auth.js';
 import { h, $, replace, usd, money, num, table, notice } from './html.js';
 import { OPERATIONS, FREE } from './prices.js';
-
-/** Card total in cents for a credit (mirrors grossUp in src/utils/cost-policy.js). */
-export function cardTotalCents(creditCents) { return Math.ceil((creditCents + 30) / (1 - 0.029)); }
 
 /** Monthly line items for the calculator. */
 export function estimate(prices, input) {
@@ -26,7 +24,12 @@ async function main() {
   const minimumCents = config.minimum_deposit_cents;
   $('#min-deposit').textContent = usd(minimumCents * 10000);
   $('#fee-credit').textContent = usd(minimumCents * 10000);
-  $('#fee-total').textContent = usd(cardTotalCents(minimumCents) * 10000);
+  // What the smallest deposit costs, as sign-up quotes it. The line stays hidden if tally can't be asked.
+  api('/api/v1/signup?dry_run=1', { method: 'POST', auth: false, body: { credit_cents: minimumCents } }).then(q => {
+    $('#fee-total').textContent = usd(q.total_cents * 10000);
+    $('#fee-parts').textContent = `${usd(q.card_cost_cents * 10000)} card cost${q.topup_fee_cents ? ` and ${usd(q.topup_fee_cents * 10000)} tally fee` : ''}`;
+    $('#fee-example').hidden = false;
+  }).catch(() => {});
   replace($('#price-table'), table(['Operation', 'Price', 'Worst-case cost', 'Floor'], config.price_table.map(row => [
     [h('strong', {}, OPERATIONS[row.op]?.label || row.op), h('div', { class: 'small muted' }, OPERATIONS[row.op]?.detail || '')],
     h('span', { dataset: { op: row.op } }, money(row.price_microdollars)),

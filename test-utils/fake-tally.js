@@ -2,6 +2,8 @@
  * Tests run DBA against this in-memory tally (the ledger that holds users' money since DBA moved
  * onto it; ../tally). testEnv gives every environment one, with the key it accepts.
  */
+import { tallyQuote } from '../src/utils/tally-quote.js';
+
 const DAY = 86400000;
 // DBA registers with tally for weekly settlement and 30-day leases (docs/ops/deployment.md §4): a settlement
 // renews a charged account's lease, so only an account idle for a month renews one inside an
@@ -27,6 +29,8 @@ export function fakeTally({ now = () => Date.now(), policy = { settle_count: 100
   };
   const tally = {
     calls, signups, revenue: 0, down: false,
+    /** The `topup` part of tally's published prices; set `topup_fee` to charge one. */
+    topup: { topup_fee: null, card_cost: { per_mille: 29, fixed_cents: 30 } },
     /** What tally's webhook does for a paid sign-up: the whole credit becomes the DBA allowance. */
     paySignup(signup = signups.at(-1)) { return tally.fund(signup.account, signup.credit_microdollars, signup.session_id); },
     /** Adds `amount` µ$ to `acct`'s DBA allowance (once per `id`, if given). */
@@ -48,6 +52,7 @@ export function fakeTally({ now = () => Date.now(), policy = { settle_count: 100
     async fetch(request) {
       const path = new URL(request.url).pathname; calls.push(path);
       if (tally.down) throw new Error('tally unreachable');
+      if (path === '/v1/prices') return Response.json({ topup: tally.topup });
       const local = /^LocalDev (.+)$/.exec(request.headers.get('Authorization') || '')?.[1];
       if (local) {
         // Local-mode user routes, as `wrangler dev` of tally answers them (DBA's /api/v1/dev/deposit).
@@ -72,7 +77,8 @@ export function fakeTally({ now = () => Date.now(), policy = { settle_count: 100
           signup = { key, session_id: `cs_test_${signups.length + 1}`, account: body.account, credit_microdollars: body.credit_microdollars, return_url: body.return_url };
           signups.push(signup);
         }
-        return Response.json({ checkout_url: `https://checkout.stripe.com/c/pay/${signup.session_id}`, session_id: signup.session_id, account: signup.account, credit_microdollars: signup.credit_microdollars });
+        const quote = tallyQuote(signup.credit_microdollars / 10000, tally.topup);
+        return Response.json({ checkout_url: `https://checkout.stripe.com/c/pay/${signup.session_id}`, session_id: signup.session_id, account: signup.account, credit_microdollars: signup.credit_microdollars, card_cost_microdollars: quote.card * 10000, topup_fee_microdollars: quote.fee * 10000 });
       }
       if (path === '/v1/service/leases') { grant(body.account, body.want_microdollars); return Response.json(view(body.account)); }
       if (path === '/v1/service/settlements') {

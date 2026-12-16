@@ -2,7 +2,6 @@ import { describe, it, expect, beforeEach } from 'vitest';
 import { testEnv, call, newDevice, ORIGIN } from '../test-utils/env.js';
 import { clerkFreeEnv, startSignup, completeSignup, asDevice as asDeviceIn } from '../test-utils/signup.js';
 import { createProof, inspectCredential } from '../packages/verify/src/index.js';
-import { grossUp } from './utils/cost-policy.js';
 import { price } from './utils/pricing.js';
 
 // Paid accounts without Clerk, phase A1 (done/clerk_free_accounts.md §3.2, task B9): a device
@@ -25,7 +24,7 @@ describe('sign-up by paying, without Clerk (B9, phase A1)', () => {
     const { account, ticket, url, signup_id: signupId } = started.body;
     expect(account).toMatch(/^acct_[0-9A-Z]{26}$/);
     expect(url).toBe('https://checkout.stripe.com/c/pay/cs_test_1');
-    expect(started.body).toMatchObject({ credit_cents: 2000, total_cents: grossUp(2000), interval: 3 });
+    expect(started.body).toMatchObject({ credit_cents: 2000, total_cents: 2091, interval: 3 });
     // tally opens the payment for the reserved account; nothing is stored in DBA yet.
     const [opened] = tally.signups;
     expect(opened).toMatchObject({ account, credit_microdollars: 2000 * 10000, key: `dba-signup-${signupId}`, return_url: expect.stringContaining('/signup.html#paid') });
@@ -77,7 +76,8 @@ describe('sign-up by paying, without Clerk (B9, phase A1)', () => {
 
   it('quotes without a request, and checks the deposit and the terms', async () => {
     const quote = await call(env, 'POST', '/api/v1/signup?dry_run=1', { body: { credit_cents: 500 } });
-    expect(quote.body).toMatchObject({ dry_run: true, credit_cents: 500, total_cents: grossUp(500) });
+    expect(quote.body).toMatchObject({ dry_run: true, credit_cents: 500, total_cents: 546 });
+    expect(quote.body).toMatchObject({ card_cost_cents: 46, topup_fee_cents: 0 });
     const device = await newDevice();
     expect((await start(device, { credit: 499 })).body.code).toBe('invalid_deposit');
     expect((await start(device, { credit: 2500 })).body.code).toBe('deposit_cap');
@@ -86,6 +86,17 @@ describe('sign-up by paying, without Clerk (B9, phase A1)', () => {
     delete env.LAUNCH_APPROVED;
     expect((await start(device)).body.code).toBe('launch_pending');
     expect(tally.signups).toHaveLength(0);
+  });
+
+  it("includes tally's top-up fee once tally charges one, and never guesses", async () => {
+    const dry = credit => call(env, 'POST', '/api/v1/signup?dry_run=1', { body: { credit_cents: credit } });
+    tally.topup.topup_fee = { per_mille: 50, maximum_microdollars: 5_000_000 };
+    const expected = { credit_cents: 2000, card_cost_cents: 94, topup_fee_cents: 100, total_cents: 2194 };
+    expect((await dry(2000)).body).toMatchObject(expected);
+    expect((await start(await newDevice())).body).toMatchObject(expected);
+    expect((await dry(500)).body).toMatchObject({ card_cost_cents: 47, topup_fee_cents: 25, total_cents: 572 });
+    tally.down = true;
+    expect(await dry(500)).toMatchObject({ status: 503, body: { code: 'payments_unavailable' } });
   });
 
   it('makes a dashboard device whatever the request asked for', async () => {

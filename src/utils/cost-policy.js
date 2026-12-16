@@ -14,7 +14,7 @@ export const RATES = Object.freeze({
 });
 
 export const COST_POLICY = Object.freeze({
-  ...RATES, stripeRate: 0.029, stripeFixedCents: 30, revenueKept: 0.92, minimumMargin: 1.5,
+  ...RATES, revenueKept: 0.92, minimumMargin: 1.5,
   newAccountDepositCapCents: 2000, projectionBrakeCents: 2500,
   // The most a year may lose to costs nobody paid for: docs/ops/loss-budget.md.
   lossBudgetCentsPerYear: 30000,
@@ -323,10 +323,4 @@ export function worstCaseCost(op) {
   if (!o) throw new Error(`unknown operation ${op}`);
   const r = RATES;
   return o.workerRequests * r.workerRequest + o.doRequests * r.doRequest + o.rowWrites * r.rowWritten + (o.rowReads || 0) * r.rowRead + o.cpuMs * r.workerCpuMs + o.storageKBMonths * r.storageKBMonth + o.r2ClassA * r.r2ClassA + (o.r2ClassB || 0) * r.r2ClassB + (o.emails || 0) * r.emailMessage;
-}
-
-/** Gross up the credit to itemize card payment costs (hashbin/cronly). */
-export function grossUp(creditCents) {
-  if (!Number.isSafeInteger(creditCents) || creditCents < 0) throw new Error('Invalid credit');
-  return Math.ceil((creditCents + COST_POLICY.stripeFixedCents) / (1 - COST_POLICY.stripeRate));
 }

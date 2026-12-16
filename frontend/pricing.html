@@ -16,7 +16,7 @@
 <h1>Pricing</h1>
 <p class="lead">Prepaid, pay as you go, no subscription. You pay a few micro-dollars when something costs us money — issuing, renewing, online decisions — and nothing for offline verification.</p>
 <div class="grid">
-<div class="card"><h3>Prepaid credit</h3><p>Add at least <span id="min-deposit">$5.00</span> by card. The card processor's fee is itemized on top, so you receive the full credit. Unused credit never expires while your account exists.</p></div>
+<div class="card"><h3>Prepaid credit</h3><p>Add at least <span id="min-deposit">$5.00</span> by card. The card processor's fee, and tally's top-up fee if it charges one, are itemized on top, so you receive the full credit. Unused credit never expires while your account exists.</p></div>
 <div class="card"><h3>Integer micro-dollars</h3><p>Balances and prices are whole micro-dollars (µ$): $1 = 1,000,000 µ$. Every billable call reserves its price first and never charges more; a zero balance gets a <code>402</code>, never a debt.</p></div>
 <div class="card"><h3>Free where it should be</h3><p>Offline verification, revocation (prepaid at issue), JWKS, status lists, the SDK, the developer tools and dashboard reads are free.</p></div>
 </div>
@@ -29,8 +29,9 @@
 <h3>Free</h3>
 <div id="free-table"></div>
 
-<h2>Card fee example</h2>
-<p>The fee is <code>ceil((credit¢ + 30) / 0.971) − credit¢</code>: a <span id="fee-credit">$5.00</span> credit is charged <span id="fee-total">$5.46</span>. New accounts may add at most $20 per payment during their first week.</p>
+<h2>What a deposit costs</h2>
+<p>Deposits are paid at <a href="https://tally.devicebasedauth.org/">tally</a>, which adds the card cost, 2.9% of the whole payment plus 30¢. It may also add a top-up fee towards the services' fixed costs. Both are shown before you pay. New accounts may add at most $20 per payment during their first week.</p>
+<p id="fee-example" hidden>Today a <span id="fee-credit">$5.00</span> credit is charged <span id="fee-total"></span>, including <span id="fee-parts"></span>.</p>
 
 <h2 id="calculator">Cost calculator</h2>
 <p class="muted">Estimate a month from the same live prices. Devices using the SDK or CLI renew automatically at two thirds of their credential's lifetime.</p>

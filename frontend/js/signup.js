@@ -20,7 +20,7 @@ async function form() {
   const config = await api('/api/public/config', { auth: false });
   const quote = h('p', { class: 'muted small', id: 'signup-quote' });
   const amount = h('select', { name: 'credit' }, DEPOSITS.map(c => h('option', { value: c }, usd(c * 10000))));
-  const showQuote = async () => { try { const q = await api('/api/v1/signup?dry_run=1', { method: 'POST', auth: false, body: { credit_cents: Number(amount.value) } }); replace(quote, `You pay ${usd(q.total_cents * 10000)}: ${usd(q.credit_cents * 10000)} of credit plus ${usd(q.card_cost_cents * 10000)} card cost.`); } catch { replace(quote); } };
+  const showQuote = async () => { try { const q = await api('/api/v1/signup?dry_run=1', { method: 'POST', auth: false, body: { credit_cents: Number(amount.value) } }); replace(quote, `You pay ${usd(q.total_cents * 10000)}: ${usd(q.credit_cents * 10000)} of credit, ${usd(q.card_cost_cents * 10000)} card cost${q.topup_fee_cents ? ` and a ${usd(q.topup_fee_cents * 10000)} tally fee towards fixed costs` : ''}.`); } catch { replace(quote); } };
   amount.addEventListener('change', showQuote);
   const terms = h('input', { type: 'checkbox', name: 'terms', required: true });
   const out = h('div', {});

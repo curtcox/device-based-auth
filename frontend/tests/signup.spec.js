@@ -11,7 +11,7 @@ test('signs up with this browser, makes a recovery sheet, and recovers in anothe
   await page.getByRole('link', { name: 'Create an account' }).first().click();
   await expect(page.getByRole('heading', { name: 'Create an account' })).toBeVisible();
   await page.getByLabel('First deposit').selectOption({ label: '$5.00' });
-  await expect(page.locator('#signup-quote')).toContainText('of credit plus');
+  await expect(page.locator('#signup-quote')).toContainText('card cost');
   await page.getByLabel('Name for this browser').fill('My laptop');
   await page.getByRole('button', { name: 'Continue to payment' }).click();
   // Without accepting the terms the browser refuses to submit.

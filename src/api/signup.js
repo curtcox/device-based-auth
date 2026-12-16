@@ -7,7 +7,8 @@ import { verifyProof, VerificationError } from '../../packages/verify/src/creden
 import { cleanDevice, issueCredential } from '../services/credentials.js';
 import { appAudience } from '../services/issuer.js';
 import { readEnrollRequest } from './enrollments.js';
-import { grossUp, COST_POLICY } from '../utils/cost-policy.js';
+import { COST_POLICY } from '../utils/cost-policy.js';
+import { tallyQuote } from '../utils/tally-quote.js';
 import { MINIMUM_DEPOSIT_CENTS, MAXIMUM_DEPOSIT_CENTS } from '../utils/pricing.js';
 import { devFund, tallyFetch, tallyOrigin } from '../durable-objects/tally.js';
 
@@ -24,15 +25,26 @@ const POLL_INTERVAL = 3;
 /** A sign-up always makes a dashboard device, whatever audience and grants the request named. */
 export const DASHBOARD_GRANTS = Object.freeze([{ actions: ['dba:session'] }]);
 
-/**
- * Check a first payment and quote it: $5 to the first-week cap ($20), with the card cost on top
- * (tally's top-up terms, T3).
- */
-export function quoteDeposit(credit) {
+/** Check a first payment: $5 to the first-week cap ($20). */
+function assertDeposit(credit) {
   assert(Number.isSafeInteger(credit) && credit >= MINIMUM_DEPOSIT_CENTS && credit <= MAXIMUM_DEPOSIT_CENTS, 'invalid_deposit', 'Deposit must be $5–$1,000');
   assert(credit <= COST_POLICY.newAccountDepositCapCents, 'deposit_cap', 'New accounts may deposit at most $20 per payment in their first week');
-  const total = grossUp(credit);
-  return { credit_cents: credit, card_cost_cents: total - credit, total_cents: total };
+}
+
+const quoteOf = (credit, card, fee) => ({ credit_cents: credit, card_cost_cents: card, topup_fee_cents: fee, total_cents: credit + card + fee });
+
+/**
+ * What a first payment comes to: tally adds its card cost and any top-up fee on top (tally
+ * DECISIONS T3, T27). The rates come from tally's published prices; without them there is no
+ * quote, because a guess could be less than what Checkout asks for.
+ */
+async function quoteDeposit(env, credit) {
+  const send = tallyFetch(env);
+  const response = send && await send(new Request(`${tallyOrigin(env)}/v1/prices`)).catch(() => null);
+  const prices = response?.ok ? await response.json().catch(() => null) : null;
+  const quote = tallyQuote(credit, prices?.topup);
+  assert(quote, 'payments_unavailable', 'Payment prices are not available right now', 503);
+  return quoteOf(credit, quote.card, quote.fee);
 }
 
 /** Ask tally (a service call) to open the sign-up payment for the reserved `account`. */
@@ -45,7 +57,8 @@ async function openTallySignup(env, { account, credit, id }) {
   }));
   const body = await response.json().catch(() => ({}));
   assert(response.ok && typeof body.checkout_url === 'string', body.code === 'topups_closed' ? 'launch_pending' : 'payments_unavailable', 'Payments are not available right now', 503);
-  return { url: body.checkout_url };
+  // The amounts tally put on the payment, not our own estimate.
+  return { url: body.checkout_url, ...quoteOf(credit, body.card_cost_microdollars / 10000, (body.topup_fee_microdollars ?? 0) / 10000) };
 }
 
 /** The new account's DBA allowance as tally reports it (0 before the payment arrives). */
@@ -65,8 +78,9 @@ async function signupAllowance(env, account) {
  */
 export async function startSignup(request, env, dryRun) {
   const body = await readJson(request, 32768);
-  const quote = quoteDeposit(body.credit_cents);
-  if (dryRun) return { dry_run: true, ...quote };
+  const credit = body.credit_cents;
+  assertDeposit(credit);
+  if (dryRun) return { dry_run: true, ...await quoteDeposit(env, credit) };
   assert(body.accept_terms === true, 'terms_required', 'Accept the terms of service and privacy policy (accept_terms: true) to create an account');
   const { jwk, payload, lifetime, attestation } = await readEnrollRequest(body.request, { env, defaults: { aud: [appAudience(env)], grants: DASHBOARD_GRANTS } });
   const account = randomId('acct', 26); const id = randomId('sup');
@@ -74,10 +88,10 @@ export async function startSignup(request, env, dryRun) {
   // A local server (npm run dev:local, the browser tests) pays through
   // POST /api/v1/dev/signup-paid instead, which funds the local tally.
   assert(env.ENVIRONMENT === 'local' || env.LAUNCH_APPROVED === 'true', 'launch_pending', 'Paid sign-up opens at launch', 503);
-  const opened = env.ENVIRONMENT === 'local' ? { url: `${env.APP_ORIGIN}/signup.html#paid`, local_payment: true, ...quote }
-    : { ...await openTallySignup(env, { account, credit: quote.credit_cents, id }), ...quote };
+  const opened = env.ENVIRONMENT === 'local' ? { url: `${env.APP_ORIGIN}/signup.html#paid`, local_payment: true, ...await quoteDeposit(env, credit) }
+    : await openTallySignup(env, { account, credit, id });
   const exp = Math.floor(Date.now() / 1000) + TICKET_DAYS * 86400;
-  const ticket = await signToken(TICKET_PREFIX, { id, account, jwk, jkt, device: cleanDevice(payload.device), attestation, lifetime, credit_cents: quote.credit_cents, exp }, env.TOKEN_SIGNING_KEY);
+  const ticket = await signToken(TICKET_PREFIX, { id, account, jwk, jkt, device: cleanDevice(payload.device), attestation, lifetime, credit_cents: credit, exp }, env.TOKEN_SIGNING_KEY);
   return { account, signup_id: id, ...opened, ticket, complete_url: `${env.APP_ORIGIN}/api/v1/signup/complete`, interval: POLL_INTERVAL, expires_at: exp };
 }
 
