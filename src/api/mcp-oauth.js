@@ -25,7 +25,7 @@ import { verifyClientAssertion } from '../auth/client-assertion.js';
 import { redirectMatches, isLoopback, knownClientByCimd } from '../auth/known-clients.js';
 import { allocateStatus } from '../services/credentials.js';
 import { SECRET_METHODS, newClientSecret, presentedClientAuth, clientSecretValid } from '../auth/client-secrets.js';
-import { CONNECTOR_TOKEN_SECONDS, connectorSite, connectorToken, connectorScope, describeConnectorSite, describeGateway } from '../services/connectors.js';
+import { CONNECTOR_TOKEN_SECONDS, UNPAID_TOKEN_SECONDS, unpaidRefreshOk, connectorSite, connectorToken, connectorScope, describeConnectorSite, describeGateway } from '../services/connectors.js';
 import { GATEWAY_SLOT, gatewayResource, signGatewayToken } from '../services/gateway.js';
 
 export const MCP_CLIENT_PREFIX = 'dbamcp_';
@@ -294,7 +294,7 @@ async function refreshConnectorTokens(env, params, data, assertion = false) {
   const n = stable ? data.n : await successorNonce(env, data);
   let result;
   try {
-    result = await rpc(env.ACCOUNTS, data.account, 'connector-refresh', { cid: data.c, site: data.s, client: await clientDigest(params.client_id || ''), hash: await digest(String(data.n)), new_hash: await digest(n), price: price('token') });
+    result = await rpc(env.ACCOUNTS, data.account, 'connector-refresh', { cid: data.c, site: data.s, client: await clientDigest(params.client_id || ''), hash: await digest(String(data.n)), new_hash: await digest(n), price: price('token'), unpaid_ok: unpaidRefreshOk(data.s) });
   } catch (error) {
     if (error instanceof ApiError && error.status === 402) return { unavailable: true };
     if (error instanceof ApiError && error.status < 500) return null;
@@ -302,16 +302,17 @@ async function refreshConnectorTokens(env, params, data, assertion = false) {
   }
   // A rotated token is bound once its client has proved its key; a stable one stays as issued.
   const refresh = stable ? params.refresh_token : await signToken(REFRESH_PREFIX, { account: data.account, c: data.c, s: data.s, n, ...bound(assertion || data.k) }, env.TOKEN_SIGNING_KEY);
-  return connectorResponse(env, data.account, result.record, data.s, refresh, params.client_id);
+  return connectorResponse(env, data.account, result.record, data.s, refresh, params.client_id, result.unpaid === true);
 }
 
-async function connectorResponse(env, account, record, site, refresh, clientId) {
+async function connectorResponse(env, account, record, site, refresh, clientId, unpaid = false) {
   if (site === GATEWAY_SLOT) {
     // The gateway's own token (VX8); the sites' tokens are minted per call.
     const { token, expires_in } = await signGatewayToken(env, account, record, clientId);
     return { access_token: token, token_type: 'Bearer', expires_in, refresh_token: refresh, scope: record.grants.flatMap(g => g.actions).join(' ') };
   }
-  const token = await connectorToken(env, account, record, site);
+  const lifetime = unpaid ? UNPAID_TOKEN_SECONDS : CONNECTOR_TOKEN_SECONDS;
+  const token = await connectorToken(env, account, record, site, Date.now(), lifetime, { unpaid });
   const scope = connectorScope(record, site);
-  return { access_token: token, token_type: 'Bearer', expires_in: CONNECTOR_TOKEN_SECONDS, refresh_token: refresh, scope };
+  return { access_token: token, token_type: 'Bearer', expires_in: lifetime, refresh_token: refresh, scope };
 }

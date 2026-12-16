@@ -964,6 +964,14 @@ the same successor again (each successor is derived from its predecessor), so ra
 refreshes from one client converge instead of revoking the record. A record lasts a year from its
 latest consent.
 
+**Unpaid refreshes.** A refresh is charged to the account, and an MCP client reads a refused one as
+a dead connection. So for a site that handles it (subetha.us), a refresh the balance can't pay for
+still succeeds: the token is free, lives 120 seconds and carries `unpaid: true`. A site that gets
+such a token MUST keep the connection and refuse to act on it, answering each call with a 402 that
+says to add credit at the issuer. The next refresh after a top-up is charged and gives an ordinary
+token. For other sites, and for `/mcp/all`, the refresh fails with `temporarily_unavailable` and
+the refresh token keeps working.
+
 Sites opt in: `createVerifier({ …, acceptConnectorTokens: true })` (or `createSiteAuth`) claims
 `Authorization: Bearer` tokens whose header is `at+jwt` and whose payload says
 `svc: "connector"`, verifies them like access tokens (signature, issuer, audience, time, status

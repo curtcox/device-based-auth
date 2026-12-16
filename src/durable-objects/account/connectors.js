@@ -100,23 +100,37 @@ export class AccountConnectors {
    * Rotate one site's refresh token (or keep it, for clients with stable refresh). The token just
    * rotated away stays good for a short grace window (refresh-rotation.js); any other old token
    * presented again means a copy leaked, and the whole record is revoked.
+   *
+   * `unpaid_ok`: the site refuses calls on a token marked `unpaid` (services/connectors.js), so an
+   * empty balance rotates the token at no charge instead of refusing: a client reads a refused
+   * refresh as a dead connection. A replay inside the grace window is unpaid if the rotation was.
    */
-  async op_connector_refresh({ cid, site, client, hash, new_hash, price }, now) {
+  async op_connector_refresh({ unpaid_ok = false, ...input }, now) {
+    try {
+      return await this.connectorRefresh(input, now);
+    } catch (error) {
+      if (!unpaid_ok || error?.status !== 402) throw error;
+      return this.connectorRefresh({ ...input, price: 0, unpaid: true }, now);
+    }
+  }
+
+  async connectorRefresh({ cid, site, client, hash, new_hash, price, unpaid = false }, now) {
     const outcome = await this.tx(async tx => {
       const record = await tx.get(`cred:${cid}`);
       if (!record || record.purpose !== 'connector' || record.revoked_at || record.exp * 1000 <= now || record.client !== client || (site !== 'gateway' && !record.aud.includes(site))) return { refused: true };
       const state = await readBalance(tx, now, { flush: false });
-      const seen = classifyRefresh(state.refresh?.[refreshKey(cid, site)], { hash, new_hash, now });
+      const slot = state.refresh?.[refreshKey(cid, site)];
+      const seen = classifyRefresh(slot, { hash, new_hash, now });
       // A race or a retry inside the grace window: the same successor again, nothing written or charged.
-      if (seen === 'replay') return { record, replayed: true };
+      if (seen === 'replay') return { record, replayed: true, unpaid: slot.unpaid === true };
       if (seen === 'reused') {
         await this.revokeOne(tx, record, now, 'refresh token reused');
         await forgetConnectorRefresh(tx, cid, now);
         await scheduleCompaction(tx, now);
         return { refused: true, revoked: true };
       }
-      await charge(tx, { kind: 'token', amount: price, aggregate: true, annotate: s => { (s.refresh ||= {})[refreshKey(cid, site)] = rotatedSlot(hash, new_hash, now); } }, now);
-      return { record };
+      await charge(tx, { kind: 'token', amount: price, aggregate: true, annotate: s => { (s.refresh ||= {})[refreshKey(cid, site)] = { ...rotatedSlot(hash, new_hash, now), ...(unpaid ? { unpaid: true } : {}) }; } }, now);
+      return { record, unpaid };
     });
     if (outcome.revoked) await this.deliverOutbox(now, { send: false });
     assert(!outcome.refused, 'invalid_grant', 'Refresh token is invalid, used or revoked', 400);

@@ -224,6 +224,9 @@ makes (plus what it prepays for later: pruning and compaction deletes, revocatio
 fails when they exceed `OPERATIONS`. Connected MCP apps record their hourly refresh as
 `refreshed_at` and keep the refresh digest on the balance row, so a refresh writes no row of its
 own; it is charged as a token (12 µ$, about $0.0087 a month for an app connected around the clock).
+When the balance can't pay, a subetha.us connector's refresh succeeds at no charge with a two-minute
+token marked `unpaid`, which subetha.us refuses to act on (spec/credential.md §6d). The operator bears
+that cost, at most about 6 µ$ each, so that a top-up, not a reconnect, is what fixes the client.
 
 The first read of a new day writes yesterday's aggregate ledger rows and saves the rolled balance
 row once: one row a day at most, on accounts active the day before, that no operation counts.

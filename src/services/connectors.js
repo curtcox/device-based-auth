@@ -21,6 +21,18 @@ import { knownClientByCimd } from '../auth/known-clients.js';
 
 /** Connector access tokens last an hour (AN §5.2). */
 export const CONNECTOR_TOKEN_SECONDS = 3600;
+/**
+ * A refresh the account's balance couldn't pay for gets a token this short, marked `unpaid: true`,
+ * so a paid one follows soon after a top-up (spec/credential.md §6d).
+ */
+export const UNPAID_TOKEN_SECONDS = 120;
+// The sites whose MCP server refuses every call on an unpaid token with a 402 and a deposit link.
+// Any other site would serve it, so its refreshes still fail on an empty balance.
+const UNPAID_REFRESH = new Set(['subetha']);
+/** May this site's connector be refreshed without payment? (The gateway's own slot may not.) */
+export function unpaidRefreshOk(siteName) {
+  return UNPAID_REFRESH.has(FIRST_PARTY.find(s => s.name === siteName)?.namespace);
+}
 /** A record lasts a year from its latest consent; after that the client connects again. */
 export const CONNECTOR_LIFETIME = 365 * 86400;
 /** At most this many live connector records per account. */
@@ -146,7 +158,7 @@ export function connectorMtlsCa(env, clientId) {
  * Sign an hour's token (or `lifetime` seconds') for one site from a live record. The token carries only that site's
  * grant, the record's status entry and the client that holds it.
  */
-export async function connectorToken(env, account, record, siteName, now = Date.now(), lifetime = CONNECTOR_TOKEN_SECONDS, { bindCa = true } = {}) {
+export async function connectorToken(env, account, record, siteName, now = Date.now(), lifetime = CONNECTOR_TOKEN_SECONDS, { bindCa = true, unpaid = false } = {}) {
   assert(record.kind === 'service' && record.purpose === 'connector' && !record.revoked_at && record.exp * 1000 > now && record.aud.includes(siteName), 'invalid_grant', 'This connection was revoked or has expired', 400);
   const site = FIRST_PARTY.find(s => s.name === siteName);
   const grants = record.grants.filter(g => g.actions.every(a => a.startsWith(`${site.namespace}:`)));
@@ -157,6 +169,6 @@ export async function connectorToken(env, account, record, siteName, now = Date.
     iss: issuerName(env), sub: record.device_id, acct: account, aud: [siteName], cid: record.cid, jti: randomId('ctk'),
     iat, nbf: iat, exp: Math.min(record.exp, iat + lifetime), ver: 1,
     svc: 'connector', client_id: record.client_id, ...(ca ? { cnf: { ca } } : {}), device: { name: record.device.name, kind: 'connector' }, grants,
-    status: { status_list: { uri: record.status.uri, idx: record.status.idx } }
+    status: { status_list: { uri: record.status.uri, idx: record.status.idx } }, ...(unpaid ? { unpaid: true } : {})
   }, await activeSigner(env));
 }

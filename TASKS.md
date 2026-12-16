@@ -373,7 +373,8 @@ the detail.
 - [x] Frame 1.6: ask again when the stored credential was revoked ^frame-revoked-reconnect who:claude done:2026-12-15
   Asked for by P2PMFA (^dba-reconnect). connect reuses a stored credential by expiry and grants only, so after a revocation the app stays stuck until it expires; forget needs a popup opener, which an embedder with COOP same-origin severs.
   Release 1.6 at /frame/v1.6/: connect asks DBA (POST /api/v1/dpop-nonce) before reusing a credential and drops one DBA says is revoked; spec/frame.md §6.2; session.test.js and frame.spec.js
-- [/] Refresh a subetha.us connector on an empty balance with a short token marked unpaid (subetha ^mcp-refresh) ^unpaid-refresh who:claude
+- [x] Unpaid refresh for subetha.us connectors ^unpaid-refresh who:claude done:2026-12-15
+  spec/credential.md §6d; subetha ^mcp-refresh.
 
 
 ## Ecosystem principles

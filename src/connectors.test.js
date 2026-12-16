@@ -1,6 +1,6 @@
 import { describe, it, expect, beforeEach, vi } from 'vitest';
 import { REFRESH_REUSE_GRACE_MS } from './durable-objects/account/refresh-rotation.js';
-import { testEnv, call, worker, meter, ORIGIN } from '../test-utils/env.js';
+import { testEnv, call, worker, meter, funds, setFunds, ORIGIN } from '../test-utils/env.js';
 import { sha256b64u, createVerifier, createSiteAuth, decodeJws } from '../packages/verify/src/index.js';
 import { clearCimdCache } from './auth/cimd.js';
 import { price } from './utils/pricing.js';
@@ -133,6 +133,39 @@ describe('connector records', () => {
     } finally { spy.mockRestore(); }
     const [cred] = (await call(env, 'GET', '/api/v1/credentials', { auth: 'alice' })).body.items.filter(c => c.purpose === 'connector');
     expect(cred?.revoked_reason ?? cred?.revoked_at).toBeTruthy();
+  });
+
+  it('subetha.us: an empty balance refreshes into a short token marked unpaid; a top-up makes the next one ordinary', async () => {
+    const tokens = await connect('https://subetha.us/mcp', 'subetha:publish subetha:subscribe');
+    const kept = await funds(env, 'alice'); await setFunds(env, 'alice', 0);
+    const params = { grant_type: 'refresh_token', client_id: CLAUDE, resource: 'https://subetha.us/mcp' };
+    const empty = await form({ ...params, refresh_token: tokens.body.refresh_token });
+    expect(empty).toMatchObject({ status: 200, body: { token_type: 'Bearer', expires_in: 120 } });
+    const payload = decodeJws(empty.body.access_token).payload;
+    expect(payload.unpaid).toBe(true);
+    expect(payload.exp - payload.iat).toBe(120);
+    // The site's verifier accepts it as the same connection and hands on the mark.
+    const subetha = site('subetha.us', 'subetha', ['publish', 'subscribe']);
+    expect(await subetha.authenticate(bearer(empty.body.access_token, 'https://subetha.us/mcp'))).toMatchObject({ ok: true, payload: { unpaid: true } });
+    // Retrying the spent token is no way round it, even with money: the same unpaid rotation.
+    await setFunds(env, 'alice', kept);
+    const replay = await form({ ...params, refresh_token: tokens.body.refresh_token });
+    expect(decodeJws(replay.body.access_token).payload.unpaid).toBe(true);
+    expect(replay.body.refresh_token).toBe(empty.body.refresh_token);
+    const before = await balance();
+    const paid = await form({ ...params, refresh_token: empty.body.refresh_token });
+    expect(paid).toMatchObject({ status: 200, body: { expires_in: 3600 } });
+    expect(decodeJws(paid.body.access_token).payload).not.toHaveProperty('unpaid');
+    expect(await balance()).toBe(before - price('token'));
+  });
+
+  it('other sites and the gateway still refuse a refresh on an empty balance, keeping the refresh token', async () => {
+    const tokens = await connect('https://hashbin.org/mcp');
+    const kept = await funds(env, 'alice'); await setFunds(env, 'alice', 0);
+    const params = { grant_type: 'refresh_token', client_id: CLAUDE, refresh_token: tokens.body.refresh_token };
+    expect(await form(params)).toMatchObject({ status: 503, body: { error: 'temporarily_unavailable' } });
+    await setFunds(env, 'alice', kept);
+    expect((await form(params)).status).toBe(200);
   });
 
   it('one Revoke in the dashboard ends every site; ChatGPT keeps a stable refresh token', async () => {
