@@ -17,7 +17,9 @@ export const COST_POLICY = Object.freeze({
   ...RATES, stripeRate: 0.029, stripeFixedCents: 30, revenueKept: 0.92, minimumMargin: 1.5,
   newAccountDepositCapCents: 2000, projectionBrakeCents: 2500,
   // The most a year may lose to costs nobody paid for: docs/ops/loss-budget.md.
-  lossBudgetCentsPerYear: 30000
+  lossBudgetCentsPerYear: 30000,
+  // This service's own bills: its domain, about $11 a year. Shared ones are tally's.
+  fixedMonthlyMicrodollars: 920000
 });
 
 /**

@@ -26,6 +26,7 @@ it('each free path stays within its counted resources', async () => {
     dpop_nonce: async () => call(env, 'POST', '/api/v1/dpop-nonce', { headers: await device.headers('POST', '/api/v1/dpop-nonce', credential) }),
     signup_start: async () => call(env, 'POST', '/api/v1/signup', { body: { request: await (await newDevice()).enrollRequest({ device: { name: 'cli' } }), credit_cents: 500, accept_terms: true } }),
     prices: () => call(env, 'GET', '/api/v1/prices'),
+    books: () => call(env, 'GET', '/api/v1/books'),
     mcp_registration: () => call(env, 'POST', '/oauth/register', { body: { client_name: 'Agent', redirect_uris: ['https://example.com/cb'] } }),
   };
   for (const [name, run] of Object.entries(calls)) {

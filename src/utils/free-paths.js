@@ -24,6 +24,8 @@ export const FREE_PATHS = Object.freeze({
     covered: 'margin on the token and decision calls an MCP client makes', bound: 'PUBLIC_LIMITER and the cost brake; stateless (signed client ids)' },
   prices: { routes: ['GET /api/v1/prices', 'GET /api/public/config'], workerRequests: 1, doRequests: 0, rowWrites: 0, cpuMs: 2,
     covered: 'margin on paid operations (§4.2.4 requires the list to be public)', bound: 'PUBLIC_LIMITER; computed, nothing stored' },
+  books: { routes: ['GET /api/v1/books'], workerRequests: 1, doRequests: 1, rowWrites: 0, cpuMs: 2,
+    covered: 'margin on paid operations (§4.3.4 asks for the books to be public)', bound: 'PUBLIC_LIMITER; cached an hour at each edge' },
   secret_scanning_secret: { routes: ['POST /api/v1/github/secret-scanning (per DBA secret)'], workerRequests: 0, doRequests: 1, rowWrites: 4, cpuMs: 3,
     covered: 'the operator, as a security service', bound: 'GitHub\'s signature (only GitHub can send) and 1,000 secrets a report' },
 });

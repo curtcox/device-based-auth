@@ -44,6 +44,7 @@ import { mcp } from './api/mcp.js';
 import { protectedResourceMetadata, registerClient, describeClient, resourceMetadataUrl } from './api/mcp-oauth.js';
 import { siteLink } from './api/site-link.js';
 import { runCostMonitor, costMonitorDue, brakeActive } from './services/cost-monitor.js';
+import { books } from './services/books.js';
 import { jwks, issuerName, appAudience } from './services/issuer.js';
 import { money } from './durable-objects/ledger.js';
 import { errorResponse, assert, readJson } from './utils/errors.js';
@@ -276,6 +277,7 @@ async function handle(route, request, env, auth) {
     case 'keys': return keys(route, request, env, auth);
     case 'retired': return retired(route, env);
     case 'prices': return labeledPriceList(env);
+    case 'books': return books(request, env);
     case 'export': return accountExport(request, env, auth);
     case 'signup': return startSignup(request, env, dryRun);
     case 'signup-complete': return completeSignup(request, env);

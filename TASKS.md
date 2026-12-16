@@ -380,9 +380,11 @@ parts: `^loss-budget` (L10), `^privacy-final` (L11).
 - [ ] Publish fixed costs and the tally top-up fee that covers them (tally task topup-fee) ^fixed-costs needs:decide who:curt
   §4.2.2a. The domain, plus Clerk above its free tier, are meant to come from per-operation margin (`docs/business/pricing.md`).
   Owner 2026-12-15: wait for tally's top-up fee (tally ^topup-fee, ^recurring-bills-research)
-- [/] Reserve model, monthly invoice reconciliation, a books page and a quarterly review log ^reserves needs:decide who:curt,claude
+  DBA's own fixed cost (domain, $0.92 a month estimated) is published in GET /api/v1/books since 2026-12-15; only the top-up fee is left
+- [x] Reserve model, monthly invoice reconciliation, a books page and a quarterly review log ^reserves needs:decide who:curt,claude done:2026-12-15
   §4.1.7, §4.3.3, §4.3.4, §4.3.5. The reserve model excludes user balances.
   Forced: the owner decided 2026-12-15 (asked in session): reserve model with a $300 incident buffer, review log, reconciliation checklist, and a public books endpoint and page; the work passes to claude
+  GET /api/v1/books (dba-books/1) and /books.html; reserve target in docs/business/reserve.md; first review in docs/business/reviews.md; deviations §4.3.3–§4.3.5 removed
 - [x] Self-hosting guide; first-party sites and origins in configuration ^self-hosting who:claude done:2026-12-13
   §3.3.3, §3.2.3, §3.3.4. Sites are hard-coded in `src/services/first-party.js`, the OpenAPI server URL in `src/services/openapi.js`.
   docs/ops/self-hosting.md; SIBLING_ORIGINS (any environment, exact https); relative OpenAPI server; first-party list split to ^first-party-config
@@ -405,3 +407,5 @@ parts: `^loss-budget` (L10), `^privacy-final` (L11).
   FIRST_PARTY_SITES picks the built-in siblings (unset all, none/empty none): registry seed (re-seeds when the list grows), dba-sites.json, joined sites, connectors, gateway, agent keys, OAuth client resources, frame fallback; src/first-party-config.test.js; docs/ops/self-hosting.md; AGENTS.md deviation §3.2.3/§3.3.4 removed
 - [x] Fix the subetha calls in the Chrome extension, Office add-in and SPFx web parts (wrong paths and topic check) ^subetha-client-paths who:claude done:2026-12-15
   Done; notes in [done/tasks_notes.md](done/tasks_notes.md).
+- [ ] Reconcile December 2026 with Cloudflare's invoice, and confirm the reserve held ^invoice-reconcile who:curt needs:ops start:2027-01-05
+  Steps: docs/business/reserve.md (Monthly reconciliation, Quarterly review). Give Claude the figures and it can update reviews.md, RESERVE_HELD and any price

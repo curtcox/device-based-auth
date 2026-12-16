@@ -1,0 +1,34 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Books — devicebasedauth.org</title>
+<meta name="description" content="Monthly revenue, costs and margin of devicebasedauth.org, and the reserve it aims to keep.">
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="/css/site.css">
+<script type="module" src="/js/books.js"></script>
+</head>
+<body>
+<a class="skip-link" href="#main">Skip to content</a>
+<header class="site-header"><div class="bar"><a class="brand" href="/"><img src="/logo.svg" alt="" width="43" height="28">devicebasedauth.org</a><nav class="site-nav" aria-label="Site"><a href="/docs/">Docs</a><a href="/tools/">Tools</a><a href="/pricing.html">Pricing</a><a class="button small" href="/app.html">Dashboard</a></nav></div></header>
+<main id="main">
+<h1>Books</h1>
+<p class="lead">We aim to keep our margin small. This is what devicebasedauth.org took in and spent each month, so you can check.</p>
+<p>The same figures are at <a href="/api/v1/books"><code>/api/v1/books</code></a> as JSON. The prices behind them are on the <a href="/pricing.html">pricing page</a>. They are totals: no account appears in them.</p>
+<h2>By month</h2>
+<div id="months"><p class="muted">Loading…</p></div>
+<h2>Reserve</h2>
+<p>The reserve is cash kept so that the service survives a bad month. When it is full, prices come down. Customers' unspent balances are theirs and are not part of it.</p>
+<div id="reserve"></div>
+<h2>How to read this</h2>
+<ul>
+<li><strong>Revenue</strong> is what our payment ledger, tally, settled for this service in the month (UTC). Accounts settle at least weekly, so the last days of a month can appear in the next.</li>
+<li><strong>Kept after refunds</strong> is the share we expect to keep after refunds and disputes.</li>
+<li><strong>Measured costs</strong> come from Cloudflare's usage figures at list prices. They leave out file storage and email, and they are not an invoice. <strong>Days measured</strong> says how many days of the month they cover.</li>
+<li><strong>Fixed costs</strong> are our estimate for the domain. Bills shared with our other services are not included.</li>
+</ul>
+</main>
+<footer class="site-footer"><div class="bar"><span>devicebasedauth.org</span><a href="/docs/">Docs</a><a href="/tools/">Developer tools</a><a href="/pricing.html">Pricing</a><a href="/app.html">Dashboard</a><a href="/openapi.json">OpenAPI</a><a href="/llms.txt">llms.txt</a><a href="/terms.html">Terms</a><a href="/privacy.html">Privacy</a><a href="/sitemap.html">Site map</a><a href="https://github.com/curtcox/device-based-auth">Source</a></div></footer>
+</body>
+</html>

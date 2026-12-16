@@ -11,6 +11,7 @@
  */
 import { createMeter, localMeter } from '../vendor/tally/index.js';
 import { ApiError } from '../utils/errors.js';
+import { rpc } from '../utils/rpc.js';
 
 export const SERVICE = 'dba';
 const DEFAULT_ORIGIN = 'https://tally.devicebasedauth.org';
@@ -62,6 +63,26 @@ export function tallyFetch(env) {
 }
 
 /**
+ * Every settlement passes here, whether an alarm or an action made it, so this is where the
+ * public books (src/services/books.js) learn what tally accepted: one amount, with no account.
+ * The books must never hold up or fail a payment, so a total that cannot be recorded is dropped;
+ * tally's ledger stays the authority.
+ */
+function countingRevenue(env, send) {
+  if (!env.SAFETY) return send;
+  return async request => {
+    const response = await send(request);
+    if (!response.ok || new URL(request.url).pathname !== '/v1/service/settlements') return response;
+    try {
+      const { results = [] } = await response.clone().json();
+      const amount = results.reduce((sum, r) => sum + (Number.isSafeInteger(r?.accepted_microdollars) ? r.accepted_microdollars : 0), 0);
+      if (amount > 0) await rpc(env.SAFETY, 'global', 'books-revenue', { amount });
+    } catch (error) { console.error('Books not updated', error.message); }
+    return response;
+  };
+}
+
+/**
  * The full meter for an AccountDO's storage. Without a way to reach tally and a key (a deployment
  * before TALLY_KEY is set) every renewal is refused as unavailable: paid work fails closed.
  */
@@ -71,7 +92,7 @@ export function tallyMeter(env, storage) {
     const unavailable = async (_acct, amount = 0) => ({ ok: false, code: 'ledger_unavailable', required_microdollars: amount });
     return { ensure: unavailable, refresh: unavailable, flush: async () => ({ sent: 0, failed: 0, next_at: null }), nextFlushAt: async () => null, state: acct => localMeter({ storage }).state(acct) };
   }
-  return createMeter({ service: SERVICE, storage, ledger: { fetch: send, key: env.TALLY_KEY, origin: env.TALLY_ORIGIN || DEFAULT_ORIGIN } });
+  return createMeter({ service: SERVICE, storage, ledger: { fetch: countingRevenue(env, send), key: env.TALLY_KEY, origin: env.TALLY_ORIGIN || DEFAULT_ORIGIN } });
 }
 
 /** The API error for a meter refusal outside a transaction: 402 to add money, 503 if tally is down. */

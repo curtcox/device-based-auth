@@ -313,8 +313,8 @@ floor in three ways:
   (`LEDGER_SHARE_PER_10000` in `src/utils/pricing.js`). The tally term is 1 µ$ below 477 µ$.
 - **Settlement is not per operation.** DBA registers with tally for weekly settlement (or sooner,
   at 1¢ consumed or 1,000 charges) and 30-day leases. A settlement renews the lease, so an
-  account renews one inside an action only after a month idle. A settlement costs about four rows
-  and one tally request per account, at most once a week for a small account; it runs in the
+  account renews one inside an action only after a month idle. A settlement costs about five rows
+  (one adds the amount to the public books), one tally request and one to SafetyDO per account, at most once a week for a small account; it runs in the
   account's alarm and is not counted per operation.
 
 The new prices: issue 93 (was 89), renew 27 (25), decision 18 (15), read 12 (9), token 12 (9),
@@ -334,6 +334,10 @@ Fixed costs specific to devicebasedauth.org, assuming the shared Cloudflare acco
 cronly): the domain (~$11/year ≈ $0.92/month) plus Clerk if it ever exceeds 50,000 monthly retained
 users. Break-even on $1/month is roughly 29,000 issuances, 113,000 renewals, or 180,000 online
 decisions per month.
+
+The real figures are public at [/books.html](https://devicebasedauth.org/books.html) and
+`GET /api/v1/books`; the reserve they are measured against is in [reserve.md](reserve.md), and each
+quarterly review is in [reviews.md](reviews.md).
 
 ## Free operations and what metering them would cost
 
@@ -357,6 +361,7 @@ up or registering.
 | `signup_start` | 0.40 µ$ | 2.9× | `POST /api/v1/signup` | margin on the issue that completes the sign-up | PUBLIC_LIMITER and the cost brake; tally pays for its own checkout |
 | `mcp_registration` | 0.40 µ$ | 2.9× | `POST /oauth/register`, `GET /oauth/client` | margin on the token and decision calls an MCP client makes | PUBLIC_LIMITER and the cost brake; stateless (signed client ids) |
 | `prices` | 0.34 µ$ | 3.4× | `GET /api/v1/prices`, `GET /api/public/config` | margin on paid operations (§4.2.4 requires the list to be public) | PUBLIC_LIMITER; computed, nothing stored |
+| `books` | 0.49 µ$ | 2.3× | `GET /api/v1/books` | margin on paid operations (§4.3.4 asks for the books to be public) | PUBLIC_LIMITER; cached an hour at each edge |
 | `secret_scanning_secret` | 4.21 µ$ | — | `POST /api/v1/github/secret-scanning (per DBA secret)` | the operator, as a security service | GitHub's signature (only GitHub can send) and 1,000 secrets a report |
 
 Every path but secret scanning costs less than metering it would, so they stay free and their

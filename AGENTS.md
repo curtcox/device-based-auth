@@ -23,6 +23,7 @@ payments, ledger, local mode, cost policy) rather than rewriting it.
 | What is done, what blocks launch, what's next? | [`TASKS.md`](TASKS.md), the only source of truth for status (see Work tracking) |
 | Design | [`todo/master_plan.md`](todo/master_plan.md) |
 | Prices, costs and why | [`docs/business/pricing.md`](docs/business/pricing.md) |
+| Books, reserve target, price reviews | [`docs/business/reserve.md`](docs/business/reserve.md), [`reviews.md`](docs/business/reviews.md) |
 
 ## Repository map
 
@@ -179,9 +180,9 @@ this repository; rules not yet checked are listed separately. Remove an entry wh
 - **§4.2.2a** Fixed costs (the domain, plus Clerk above its free tier) are meant to come from
   per-operation margin, not a top-up fee (`docs/business/pricing.md`). Plan: publish them and the
   tally top-up fee that covers them (§4.2.2a). Task: `^fixed-costs`.
-- **§4.1.7, §4.3.3, §4.3.4, §4.3.5** There is no reserve target, no invoice reconciliation, no
-  published books and no review log. Plan: add a reserve model (without user balances), monthly
-  reconciliation, a books page and a quarterly review log. Task: `^reserves`.
+- **§4.1.7** No month has been reconciled against the provider's invoice yet. The method is in
+  `docs/business/reserve.md` and results go in `docs/business/reviews.md`. Plan: the owner does the
+  first one for December 2026. Task: `^invoice-reconcile`.
 - **§4.1.4** (approved by the owner 2026-12-15) Daily aggregate ledger rows, monthly summaries,
   pre-tally deposits and revoked workload devices are kept without rent, because metering them costs
   more than they do; the comparison is in `docs/business/pricing.md` ("Records kept without rent").

@@ -35,7 +35,7 @@ export async function runCostMonitor(env, now = Date.now()) {
     assert(response.ok && !data.errors?.length && data.data?.viewer?.accounts?.[0], 'analytics_unavailable', 'Cloudflare analytics unavailable', 503);
     const observed = measuredCost(data.data.viewer.accounts[0]);
     const limit = Number(env.COST_SAFETY_BRAKE_CENTS || C.projectionBrakeCents) * 10000;
-    report = { checked_at: now, observed_microdollars: observed, projected_month_microdollars: observed * 30, limit_microdollars: limit, brake: observed * 30 > limit };
+    report = { checked_at: now, day: new Date(midnight - 86400000).toISOString().slice(0, 10), observed_microdollars: observed, projected_month_microdollars: observed * 30, limit_microdollars: limit, brake: observed * 30 > limit };
   } catch (error) { report = { checked_at: now, brake: true, reason: error.message || 'Analytics unavailable' }; }
   await rpc(env.SAFETY, 'global', 'record', { report });
   if (report.brake && env.ALERT_WEBHOOK_URL) await fetch(env.ALERT_WEBHOOK_URL, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ text: 'devicebasedauth.org cost-safety brake is active; free endpoints are paused.' }), signal: AbortSignal.timeout(10000) }).catch(() => null);

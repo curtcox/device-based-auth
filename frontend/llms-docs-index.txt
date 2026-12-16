@@ -137,6 +137,7 @@
 - dba:op/get_api_v1_audiences_name_usage: GET /api/v1/audiences/{name}/usage https://devicebasedauth.org/docs/api/audiences.html#get_api_v1_audiences_name_usage
 - dba:op/get_api_v1_audit: GET /api/v1/audit https://devicebasedauth.org/docs/api/account.html#get_api_v1_audit
 - dba:op/get_api_v1_azure_usage: GET /api/v1/azure/usage https://devicebasedauth.org/docs/api/providers-2.html#get_api_v1_azure_usage
+- dba:op/get_api_v1_books: GET /api/v1/books https://devicebasedauth.org/docs/api/discovery-2.html#get_api_v1_books
 - dba:op/get_api_v1_cas: GET /api/v1/cas https://devicebasedauth.org/docs/api/credentials.html#get_api_v1_cas
 - dba:op/get_api_v1_cas_id: GET /api/v1/cas/{id} https://devicebasedauth.org/docs/api/credentials.html#get_api_v1_cas_id
 - dba:op/get_api_v1_circle_memberships: GET /api/v1/circle-memberships https://devicebasedauth.org/docs/api/discovery.html#get_api_v1_circle_memberships
