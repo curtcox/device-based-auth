@@ -1,5 +1,6 @@
 import { assert } from '../utils/errors.js';
 import { rpc } from '../utils/rpc.js';
+import { withdrawnIssuerKeys } from '../services/issuer.js';
 import { SHARD_SIZE } from '../durable-objects/status-list-do.js';
 
 const HEADERS = { 'Content-Type': 'application/statuslist+jwt', 'Cache-Control': 'public, max-age=60', 'Access-Control-Allow-Origin': '*' };
@@ -19,17 +20,19 @@ export async function statusList(route, env) {
 }
 
 /**
- * Hourly: re-sign lists before they expire, publish any pending revocations. Returns how many
+ * Hourly: re-sign lists before they expire, and at once when their issuer key was withdrawn
+ * (verifiers no longer accept it); publish any pending revocations. Returns how many
  * status indexes are allocated out of the total, from the same `info` calls.
  * @returns {Promise<{ used: number, capacity: number }>}
  */
 export async function republishStatusLists(env, now = Date.now()) {
   const shards = Math.max(1, Number(env.STATUS_SHARDS) || 16);
+  const withdrawn = new Set(withdrawnIssuerKeys(env).map(k => k.kid));
   let used = 0;
   for (let shard = 0; shard < shards; shard++) {
     const info = await rpc(env.STATUS, `shard-${shard}`, 'info', { shard });
     used += info.next || 0;
-    if (!info.published_at || info.published_at < now - 12 * 3600000) await rpc(env.STATUS, `shard-${shard}`, 'publish', { shard });
+    if (!info.published_at || info.published_at < now - 12 * 3600000 || withdrawn.has(info.kid)) await rpc(env.STATUS, `shard-${shard}`, 'publish', { shard, now });
   }
   return { used, capacity: shards * SHARD_SIZE };
 }

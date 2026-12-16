@@ -1,6 +1,7 @@
 import { describe, it, expect, beforeEach } from 'vitest';
 import { testEnv, call, newDevice, enroll, worker, ORIGIN } from '../test-utils/env.js';
 import { createVerifier, createProof, generateKeyPair, inspectCredential, signCredential, issuerSigner } from '../packages/verify/src/index.js';
+import { republishStatusLists } from './api/status.js';
 
 // Master plan §10 "mass force-renew": after an issuer key is withdrawn (compromised), devices renew
 // the credentials it signed instead of re-enrolling, and nothing signed with it is trusted otherwise.
@@ -64,6 +65,23 @@ describe('issuer key withdrawal and recovery renewal', () => {
 
     const audit = await call(env, 'GET', '/api/v1/audit', { auth: 'alice' });
     expect(audit.body.items.some(e => e.type === 'credential.recovered' && e.cid === cid)).toBe(true);
+  });
+
+  it('re-signs the status lists of a withdrawn key at the next hourly run, and only those', async () => {
+    const now = Date.now();
+    const kids = async () => Promise.all([0, 1].map(async n => inspectCredential(await (await env.STATUS_BUCKET.get(`v1/lists/${n}`)).text()).header.kid));
+    env.STATUS_SHARDS = '2';
+    await republishStatusLists(env, now);
+    expect(await kids()).toEqual(['test-1', 'test-1']);
+    await withdraw();
+    await env.STATUS.get('shard-1').publish(1, now); // As a revocation in that shard would.
+    await republishStatusLists(env, now + 3_600_000);
+    expect(await kids()).toEqual(['test-2', 'test-2']);
+    const at = async n => (await env.STATUS.get(`shard-${n}`).storage.get('published')).at;
+    expect([await at(0), await at(1)]).toEqual([now + 3_600_000, now]);
+    // Once re-signed they go back to the 12-hour schedule.
+    await republishStatusLists(env, now + 7_200_000);
+    expect(await at(0)).toBe(now + 3_600_000);
   });
 
   it('refuses a credential forged with the leaked key, even one reusing a real cid and jti', async () => {

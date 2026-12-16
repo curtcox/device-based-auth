@@ -24,10 +24,16 @@ export class StatusListDO {
         case 'revoke': return Response.json(await this.revoke(args.indexes, args.now ?? Date.now()));
         case 'publish': return Response.json(await this.publish(shard, args.now ?? Date.now()));
         case 'get': return Response.json(await this.read(args.idx));
-        case 'info': return Response.json({ shard, next: (await this.storage.get('next')) || 0, published_at: (await this.storage.get('published'))?.at ?? null });
+        case 'info': return Response.json({ shard, next: (await this.storage.get('next')) || 0, ...(await this.published()) });
         default: assert(false, 'unknown_operation', 'Unknown status operation', 500);
       }
     } catch (error) { return errorResponse(error); }
+  }
+
+  /** When the list was last signed, and with which issuer key (null before 2026-12-17). */
+  async published() {
+    const published = await this.storage.get('published');
+    return { published_at: published?.at ?? null, kid: published?.kid ?? null };
   }
 
   async allocate(shard) {
@@ -60,9 +66,10 @@ export class StatusListDO {
     assert(Number.isSafeInteger(shard), 'unknown_shard', 'Shard is not initialised', 404);
     const bytes = (await this.storage.get('bits')) || new Uint8Array(1024);
     const uri = statusUri(this.env, shard);
-    const jwt = await signStatusList({ uri, bytes, issuer: issuerName(this.env), ttl: 60, now: Math.floor(now / 1000) }, await activeSigner(this.env));
+    const signer = await activeSigner(this.env);
+    const jwt = await signStatusList({ uri, bytes, issuer: issuerName(this.env), ttl: 60, now: Math.floor(now / 1000) }, signer);
     await this.env.STATUS_BUCKET.put(`v1/lists/${shard}`, jwt, { httpMetadata: { contentType: 'application/statuslist+jwt', cacheControl: 'public, max-age=60' } });
-    await this.storage.put('published', { at: now }); await this.storage.delete('dirty');
+    await this.storage.put('published', { at: now, kid: signer.kid }); await this.storage.delete('dirty');
     return { shard, uri, published_at: now, jwt };
   }
 

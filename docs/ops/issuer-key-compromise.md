@@ -32,13 +32,11 @@ keys are trusted nowhere, except for the recovery renewal in step 2.
    renew when they see `reissue_required` or `unknown_kid`. Credentials that expire before their
    device comes back need a new enrollment. Announce the incident on the status page and email
    account owners.
-3. **Status lists** are re-signed by the new key when they are next published: the hourly cron
-   re-signs every shard last published more than 12 hours ago, and a revocation re-signs its own
-   shard about 30 seconds later. There is no command that re-signs every shard at once, so for up
-   to about 12 hours some lists are still signed by the withdrawn key and verifiers that fetch them
-   fail their status check with `unknown_kid`. Revoking a throwaway credential re-signs only the
-   shard it was allocated from. Named address lists are re-signed on their own schedule (every 20
-   hours, or when changed).
+3. **Status lists** signed by a withdrawn key are re-signed by the new key at the next hourly cron
+   run after the deploy (`republishStatusLists`, `src/api/status.js`), so for up to about an hour
+   verifiers that fetch them fail their status check with `unknown_kid`. A revocation re-signs its
+   own shard about 30 seconds later. **Named address lists** are not covered: each is re-signed
+   from its account's own schedule (every 20 hours, or about a minute after a change).
 4. **Investigate** how the secret leaked (GitHub secret access logs, Cloudflare audit log). If the
    same path could expose `DBA_TOKEN_SIGNING_KEY`, rotate it too. That HMAC key signs API keys,
    enrollment tokens, enrollment tickets and poll tokens, sign-up and recovery tickets, OIDC codes,

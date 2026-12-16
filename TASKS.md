@@ -58,9 +58,9 @@ the detail.
   - [ ] Finalize `frontend/privacy.html` and take down its DRAFT notice ^privacy-final needs:legal who:curt
 - [/] Security review of issuance, revocation, verification ^L12 needs:review who:curt
   Self-review and fixes in [review-log.md](docs/security/review-log.md).
-  Known limit: online `/authorize`'s replay cache is in memory.
   **Left**: independent review
-  - [/] Online /authorize refuses a proof used before its account object restarted, from the decision log (no price or protocol change) ^authorize-replay who:claude needs:js
+  - [x] Online /authorize refuses a proof used before its account object restarted, from the decision log (no price or protocol change) ^authorize-replay who:claude needs:js done:2026-12-16
+    Decision rows keep a hash of the proof; recallProofs reads them back for 3 minutes after a restart; no extra row, price or protocol change; src/integration-authorization.test.js; docs/security/review-log.md
 - [x] Website: dashboard, approvals, consent, developer tools, pricing, docs ^L13
   Playwright in CI; light/dark; phone width
 - [ ] Publish `@devicebasedauth/verify` and the CLI to npm ^L14
@@ -95,8 +95,9 @@ the detail.
   **Left**: SES domain, IAM key and variables (deployment.md §3a); live checks
 - [x] Issuer-key compromise recovery ^S9
   [Runbook](docs/ops/issuer-key-compromise.md).
-  Gap: status-list shards re-sign within ~12 h of a withdrawal, not at once
-- [/] Re-sign lists signed by a withdrawn issuer key within the hour, not 12 hours ^resign-withdrawn who:claude needs:js
+  Status lists re-sign within the hour of a withdrawal (^resign-withdrawn); named address lists within ~20 h
+- [x] Re-sign lists signed by a withdrawn issuer key within the hour, not 12 hours ^resign-withdrawn who:claude needs:js done:2026-12-16
+  republishStatusLists re-signs a shard whose recorded kid is withdrawn (src/api/status.js); src/issuer-recovery.test.js; runbook step 3. Named address lists keep their 20-hour schedule
 - [x] `?dry_run=1` and balance on billable routes ^S10 who:claude done:2026-12-13
   POST/PUT /api/v1/address-lists declared billable; dry run quotes size and prepaid days (address-list-quote); test in src/address-lists.test.js
 - [x] CLI `dba list` ^S11
@@ -276,7 +277,7 @@ the detail.
   - [x] `cronly-job`/`subetha-notify` Actions; subetha issue, check-run and `repository_dispatch` deliveries done:2026-12-14
     dba-actions 9135780 (cronly-job, subetha-notify, stub-dba tests in CI); subetha 5ae1c9b (as_me github_issue, github_check_run, github_dispatch)
   - [x] Template repositories wiring Actions, event routes and hashbin publish (plan §13), each exercised by CI ^gh-templates done:2026-12-14
-    curtcox/dba-template-static-composite and curtcox/dba-template-release-pipeline (owner approved creating them 2026-12-14): setup.sh trust policy + GitHub route (bodies checked against DBA's validators), publish/release workflows with setup-dba, hashbin-publish (provenance), cronly-job, subetha-notify; CI green on GitHub (check + wiring against a stub dba)
+    Done; notes in [done/tasks_notes.md](done/tasks_notes.md).
   - [ ] Publish the dev container feature to GHCR (dba-actions `^ghcr-feature`) needs:ops who:curt #external
   - [ ] D23 registration and partner enrolment, then live checks needs:ops who:curt #external after:D23
 - [/] Anthropic and Claude integration ^B13
@@ -330,9 +331,9 @@ the detail.
   - [ ] Register `dba-run.dev` and turn the runner on (docs/ops/docs-runner.md) needs:ops who:curt #external
   2026-12-13: certificate-authorities wave-1 example added (list CAs + quotes, dba:certificates:read). Worker verification and enrollment tokens still blocked as the progress notes say (redacted JWTs cannot replay; the runner would need credentials:issue)
   - [x] Sibling docs, second pass: wave-1 examples (release the example harness or port it), cronly to Markdown, route tables linked to the generated reference, cross-site links and docs_search on the siblings ^sibling-docs-second who:claude done:2026-12-15
-    Kit v1.0.8–v1.0.11 (node/ modules, docs-mcp.js, runnerLive); hashbin 7b5997b..35a7c65, cronly 0804ca3..262da70, subetha 420c0b3..6d6ba7a: docs_search, llms-docs, reference links, cross-site links, cronly Markdown, hashbin regex routes, subetha Pages search, one example each (recorded on the joined stack); all deployed. Left: ^joined-pins-current, subetha ^publish-quote-charge
+    Done; notes in [done/tasks_notes.md](done/tasks_notes.md).
   - [x] Move CI's joined-stack sibling pins to current hashbin, cronly and subetha, so the sibling docs examples run in CI: fix the joined checks that drifted (cronly no longer emits balance.deposited since its tally move; re-record joined-balances: refundable and held_microdollars changed) ^joined-pins-current who:claude done:2026-12-15
-    CI joined-stack pins hashbin f89aa4a, cronly d6c0dc8, subetha 6d6ba7a; joined-events uses cronly's balance.low receipt (balance.deposited is gone since tally), checks clean up their cronly jobs, run-dependent example fields marked varies; full joined check exit 0 locally
+    Done; notes in [done/tasks_notes.md](done/tasks_notes.md).
 - [/] P2PMFA circle gates, minimum waits and delayed weakening ^B19 who:claude
   ([plan](todo/p2pmfa_circle.md), [service circles](spec/service-circles.md)).
   **Built and deployed**: `min_wait_s` with veto until release in the gate engine and JS/Python/Go verifiers (shared vectors); `circle` gate kind with consented roster, paid invitations, distinct-account quorum/veto and disclosure controls; changes strengthen at once and weaken 24 h after consented announcements (bounded retries, cancellation, stale-approval invalidation); dashboard setup/consent/change review; recovery and locked-sign-in exits; capped aggregate policy read `GET /api/v1/circles/:gate/policy` (`dba:circles:read`, frame 1.3); persistent service-circle attachments with exact consent, uncached per-operation decisions and announced release (`hashbin:circle:*`, RegistryDO seed v17).
@@ -344,8 +345,7 @@ the detail.
   2026-12-13: the B19 stack is on main and deployed (production serves frame v1.5); left: HashBin account-wide enforcement (hashbin repo), joined acceptance and provider links
   Owner 2026-12-13 (C5): minimal Twilio (SMS, call with fixed spoken text) and ElevenLabs (text-to-speech) links holding the user's own sealed API secret; DBA's fee per call at its floor, marked proposed
   - [x] Move CI's hashbin pin past circle binding so the joined circle check runs in CI ^joined-hashbin-pin who:claude done:2026-12-13
-    At hashbin f28c602 the joined summary needs the hashbin tally allowance (dev-joined now funds it) and joined-events then fails with source_not_linked; fix that, then bump .github/workflows/ci.yml
-    Pin f28c602; full test:joined passes with CI's cronly/subetha pins, circle check included. The earlier source_not_linked came from editing this checkout mid-run (local DBA reloads)
+    Done; notes in [done/tasks_notes.md](done/tasks_notes.md).
   - [ ] Check Twilio and ElevenLabs links against live vendors, then turn on twilio_links and elevenlabs_links ^secret-links-live needs:secrets,ops who:curt
 - [/] Fragment Kit Slice C ^B20 needs:ops
   frame 1.4 durable gate requests, B19 and frame 1.3 shipped, `webhook` gates for long waits bound to the request, manifests naming notjustme.us (FK4), the app origin as a credential claim (FK5) ([plan](todo/fragment_kit_slice_c.md)); requested 2026-12-06; FK1, FK2, FK3 and FK5 built and deployed; FK4 is blocked on joined spend reporting for notjustme.us
@@ -378,7 +378,7 @@ its deviation from AGENTS.md in the same commit. Plans that finish an existing t
 parts: `^loss-budget` (L10), `^privacy-final` (L11).
 
 - [x] Bring `audience`, `trust_change` and `identity_exchange` under the 50% ceiling, or record why ^sku-ceiling needs:decide who:curt,claude done:2026-12-15
-  §4.2.2. `audience` is 100 µ$ against 22 (about 76%), `trust_change` 100 against 31 (about 66%), `identity_exchange` 20 against 9 (about 51%); CI warns for each (`npm run check:price-ceiling`).
+  Done; notes in [done/tasks_notes.md](done/tasks_notes.md).
   - [x] Warn in CI when a price is above 50% of its floor who:claude done:2026-12-13
     scripts/check-price-ceiling.mjs warns (GitHub annotations) for margins above 50%; margin() in pricing.js; CI step after lint
   Forced: the owner decided 2026-12-15 (asked in session): lower to the ceiling (audience 47, trust_change 67, identity_exchange 19); the work passes to claude
@@ -400,12 +400,9 @@ parts: `^loss-budget` (L10), `^privacy-final` (L11).
   DBA's own fixed cost (domain, $0.92 a month estimated) is published in GET /api/v1/books since 2026-12-15; only the top-up fee is left
   Owner approved 2026-12-16 (asked in session): no price change. tally's top-up fee (5%, at most $5) recovers the domain and is live; no DBA price included a share. docs/business/pricing.md; deviation removed.
 - [x] Reserve model, monthly invoice reconciliation, a books page and a quarterly review log ^reserves needs:decide who:curt,claude done:2026-12-15
-  §4.1.7, §4.3.3, §4.3.4, §4.3.5. The reserve model excludes user balances.
-  Forced: the owner decided 2026-12-15 (asked in session): reserve model with a $300 incident buffer, review log, reconciliation checklist, and a public books endpoint and page; the work passes to claude
-  GET /api/v1/books (dba-books/1) and /books.html; reserve target in docs/business/reserve.md; first review in docs/business/reviews.md; deviations §4.3.3–§4.3.5 removed
+  Done; notes in [done/tasks_notes.md](done/tasks_notes.md).
 - [x] Self-hosting guide; first-party sites and origins in configuration ^self-hosting who:claude done:2026-12-13
-  §3.3.3, §3.2.3, §3.3.4. Sites are hard-coded in `src/services/first-party.js`, the OpenAPI server URL in `src/services/openapi.js`.
-  docs/ops/self-hosting.md; SIBLING_ORIGINS (any environment, exact https); relative OpenAPI server; first-party list split to ^first-party-config
+  Done; notes in [done/tasks_notes.md](done/tasks_notes.md).
 - [x] Document each free costly operation with its cost comparison, or price it ^free-operations who:claude done:2026-12-13
   §4.1.2, §4.1.4. Public endpoints (inspection, enrollment start and poll, attestation, DPoP nonces, sign-up, MCP registration); GitHub secret-scanning reports; records kept forever without rent.
   Folding one into a priced operation is the owner's call.
@@ -421,8 +418,7 @@ parts: `^loss-budget` (L10), `^privacy-final` (L11).
   Forced: the owner decided 2026-12-15 (asked in session): issue prepays ten years of a revoked device (93 to 111 µ$); daily totals and monthly summaries stay a documented exception; the work passes to claude
   issue 111 µ$ prepays ten years of a revoked device (src/utils/cost-policy-issue.js); daily totals, summaries and revoked workload devices are the approved exception (AGENTS.md §4.1.4, pricing.md)
 - [x] Move the first-party site list (src/services/first-party.js) into configuration for self-hosted instances ^first-party-config who:claude done:2026-12-13
-  Owner 2026-12-13: an env var FIRST_PARTY_SITES picks which built-in sites are first-party (default all); catalogs stay in code
-  FIRST_PARTY_SITES picks the built-in siblings (unset all, none/empty none): registry seed (re-seeds when the list grows), dba-sites.json, joined sites, connectors, gateway, agent keys, OAuth client resources, frame fallback; src/first-party-config.test.js; docs/ops/self-hosting.md; AGENTS.md deviation §3.2.3/§3.3.4 removed
+  Done; notes in [done/tasks_notes.md](done/tasks_notes.md).
 - [x] Fix the subetha calls in the Chrome extension, Office add-in and SPFx web parts (wrong paths and topic check) ^subetha-client-paths who:claude done:2026-12-15
   Done; notes in [done/tasks_notes.md](done/tasks_notes.md).
 - [ ] Reconcile December 2026 with Cloudflare's invoice, and confirm the reserve held ^invoice-reconcile who:curt needs:ops start:2027-01-05

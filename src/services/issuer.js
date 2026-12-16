@@ -35,11 +35,14 @@ export async function activeSigner(env) {
 /** Keys verifiers may trust: every configured key except withdrawn ones. */
 export function trustedIssuerKeys(env) { return issuerKeys(env).filter(k => !k.withdrawn); }
 
+/** Compromised keys, which sign nothing and are trusted nowhere else. */
+export function withdrawnIssuerKeys(env) { return issuerKeys(env).filter(k => k.withdrawn); }
+
 /** Public JWKS for every trusted key. */
 export function jwks(env) { return jwksFor(trustedIssuerKeys(env)); }
 
 /** JWKS of withdrawn keys: only for recognizing credentials that need a recovery renewal. */
-export function withdrawnJwks(env) { return jwksFor(issuerKeys(env).filter(k => k.withdrawn)); }
+export function withdrawnJwks(env) { return jwksFor(withdrawnIssuerKeys(env)); }
 
 /** The `iss` claim: https://devicebasedauth.org in production, the local origin in development. */
 export function issuerName(env) { return env.ISSUER || DEFAULT_ISSUER; }

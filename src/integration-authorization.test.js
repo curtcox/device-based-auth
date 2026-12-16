@@ -57,6 +57,33 @@ describe('online authorization', () => {
     expect((await call(env, 'POST', '/api/v1/authorize', { auth: `ApiKey ${key.body.secret}`, body: { ...body, proof: proof2 } })).body.code).toBe('revoked');
   });
 
+  it('refuses a proof used before the account object restarted (task L12)', async () => {
+    const { credential, device } = await setup([{ actions: ['hashbin:content:write'] }]);
+    const key = await call(env, 'POST', '/api/v1/keys', { auth: 'operator', body: { name: 'k', scopes: ['authorize'] } });
+    const url = 'https://hashbin.org/api/content';
+    const bodyWith = async () => ({ credential, proof: await createProof({ privateKey: device.privateKey, publicJwk: device.publicJwk, method: 'POST', url, credential }), request: { method: 'POST', url }, audience: 'hashbin.org', action: 'hashbin:content:write' });
+    const ask = body => call(env, 'POST', '/api/v1/authorize', { auth: `ApiKey ${key.body.secret}`, body });
+    const used = await bodyWith();
+    expect((await ask(used)).body.allow).toBe(true);
+    env.ACCOUNTS.restart('alice');
+    // Two racing replays share one read of the log, and neither gets past it.
+    expect((await Promise.all([ask(used), ask(used)])).map(r => r.body.code)).toEqual(['replayed_proof', 'replayed_proof']);
+    // A new proof needs no nonce and no second try, so the site pays for one decision as before.
+    expect((await ask(await bodyWith())).body).toMatchObject({ allow: true, cost_microdollars: price('decision') });
+    // A read that fails refuses the request rather than forgetting, and the next one tries again.
+    env.ACCOUNTS.restart('alice');
+    const { storage } = env.ACCOUNTS.get('alice'); const list = storage.list;
+    storage.list = async () => { throw new Error('storage unavailable'); };
+    expect((await ask(used)).body.allow).not.toBe(true);
+    storage.list = list;
+    expect((await ask(used)).body.code).toBe('replayed_proof');
+    // The hash stays inside: the owner's decision log does not show it.
+    const { cid } = inspectCredential(credential).payload;
+    const log = (await call(env, 'GET', `/api/v1/credentials/${cid}/decisions`, { auth: 'alice' })).body.items;
+    expect(log.length).toBeGreaterThan(3);
+    for (const row of log) expect(row).not.toHaveProperty('proof');
+  });
+
   it('refuses a credential version whose key was rotated away (task L12)', async () => {
     const { ask, credential, device } = await setup([{ actions: ['hashbin:content:write'] }]);
     const { cid } = inspectCredential(credential).payload;

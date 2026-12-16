@@ -40,3 +40,40 @@ limit. Moved 2026-12-15; TASKS.md stays the only record of status.
 
 - They read and publish at /v1/topics/{topic}/messages, which subetha.us does not serve (reads are GET /{topic}/json, publishes POST /{topic}); the extension's topic check refuses names like @alice/news; check how subetha accepts their DBA credentials. Unreleased packages (Web Store, AppSource listings wait on D32/D35)
 - Extension polls GET /{topic}/json?poll=1 (NDJSON), Office publishes POST / with a JSON envelope, SPFx polls the same; topic check is subetha's grammar (@handle/name, t_…); Office/SPFx send Authorization: DBA (they sent DPoP <cred>, refused by every site); grants and Studio steps use real actions (subetha:subscribe/publish, cronly:change)
+
+## Template repositories wiring Actions, event routes and hashbin publish (plan §13), each exercised by CI ^gh-templates done:2026-12-14
+
+- curtcox/dba-template-static-composite and curtcox/dba-template-release-pipeline (owner approved creating them 2026-12-14): setup.sh trust policy + GitHub route (bodies checked against DBA's validators), publish/release workflows with setup-dba, hashbin-publish (provenance), cronly-job, subetha-notify; CI green on GitHub (check + wiring against a stub dba)
+
+## Sibling docs, second pass: wave-1 examples (release the example harness or port it), cronly to Markdown, route tables linked to the generated reference, cross-site links and docs_search on the siblings ^sibling-docs-second who:claude done:2026-12-15
+
+- Kit v1.0.8–v1.0.11 (node/ modules, docs-mcp.js, runnerLive); hashbin 7b5997b..35a7c65, cronly 0804ca3..262da70, subetha 420c0b3..6d6ba7a: docs_search, llms-docs, reference links, cross-site links, cronly Markdown, hashbin regex routes, subetha Pages search, one example each (recorded on the joined stack); all deployed. Left: ^joined-pins-current, subetha ^publish-quote-charge
+
+## Move CI's joined-stack sibling pins to current hashbin, cronly and subetha, so the sibling docs examples run in CI: fix the joined checks that drifted (cronly no longer emits balance.deposited since its tally move; re-record joined-balances: refundable and held_microdollars changed) ^joined-pins-current who:claude done:2026-12-15
+
+- CI joined-stack pins hashbin f89aa4a, cronly d6c0dc8, subetha 6d6ba7a; joined-events uses cronly's balance.low receipt (balance.deposited is gone since tally), checks clean up their cronly jobs, run-dependent example fields marked varies; full joined check exit 0 locally
+
+## Move CI's hashbin pin past circle binding so the joined circle check runs in CI ^joined-hashbin-pin who:claude done:2026-12-13
+
+- At hashbin f28c602 the joined summary needs the hashbin tally allowance (dev-joined now funds it) and joined-events then fails with source_not_linked; fix that, then bump .github/workflows/ci.yml
+- Pin f28c602; full test:joined passes with CI's cronly/subetha pins, circle check included. The earlier source_not_linked came from editing this checkout mid-run (local DBA reloads)
+
+## Bring `audience`, `trust_change` and `identity_exchange` under the 50% ceiling, or record why ^sku-ceiling needs:decide who:curt,claude done:2026-12-15
+
+- §4.2.2. `audience` is 100 µ$ against 22 (about 76%), `trust_change` 100 against 31 (about 66%), `identity_exchange` 20 against 9 (about 51%); CI warns for each (`npm run check:price-ceiling`).
+
+## Reserve model, monthly invoice reconciliation, a books page and a quarterly review log ^reserves needs:decide who:curt,claude done:2026-12-15
+
+- §4.1.7, §4.3.3, §4.3.4, §4.3.5. The reserve model excludes user balances.
+- Forced: the owner decided 2026-12-15 (asked in session): reserve model with a $300 incident buffer, review log, reconciliation checklist, and a public books endpoint and page; the work passes to claude
+- GET /api/v1/books (dba-books/1) and /books.html; reserve target in docs/business/reserve.md; first review in docs/business/reviews.md; deviations §4.3.3–§4.3.5 removed
+
+## Self-hosting guide; first-party sites and origins in configuration ^self-hosting who:claude done:2026-12-13
+
+- §3.3.3, §3.2.3, §3.3.4. Sites are hard-coded in `src/services/first-party.js`, the OpenAPI server URL in `src/services/openapi.js`.
+- docs/ops/self-hosting.md; SIBLING_ORIGINS (any environment, exact https); relative OpenAPI server; first-party list split to ^first-party-config
+
+## Move the first-party site list (src/services/first-party.js) into configuration for self-hosted instances ^first-party-config who:claude done:2026-12-13
+
+- Owner 2026-12-13: an env var FIRST_PARTY_SITES picks which built-in sites are first-party (default all); catalogs stay in code
+- FIRST_PARTY_SITES picks the built-in siblings (unset all, none/empty none): registry seed (re-seeds when the list grows), dba-sites.json, joined sites, connectors, gateway, agent keys, OAuth client resources, frame fallback; src/first-party-config.test.js; docs/ops/self-hosting.md; AGENTS.md deviation §3.2.3/§3.3.4 removed

@@ -111,30 +111,28 @@ detail. Add new findings to the end of "Found and fixed", and keep "Known limits
   `use_dpop_nonce` with `DPoP-Nonce`. The browser SDK (v1.4.0 and later), the dashboard, the CLI
   and the samples answer it, and the extra round trip is counted in the prices it affects
   (`src/dpop-nonce.test.js`, `src/cost-counts.test.js`, every CI sample after a forced restart).
+- **Replay at online `/authorize` after a restart.** Its cache of used proofs was in the account
+  object's memory only, so a captured proof could be used once more after the object restarted, at a
+  site that relies on `/authorize` alone. Each decision's log row now keeps a hash of its proof, and
+  for the first three minutes after a start the object reads a credential's recent rows back before
+  deciding (`recallProofs`, `src/durable-objects/account/authorize.js`). It writes no extra row and
+  changes neither the price nor the protocol; if the read fails, the request is refused
+  (`src/integration-authorization.test.js`).
 
 ## Known limits
 
 - **A stolen `dba:session` device is as strong as the owner's session.** It can issue itself a new
   non-`dba:` credential without step-up; only `dba:*` issuance (and API keys, enrollment tokens and
   raised limits) needs a recent sign-in.
-- **Online `/authorize` keeps its replay cache in memory.** A DPoP proof is accepted for up to
-  120 s after its `iat` (`PROOF_MAX_AGE` 60 s plus `CLOCK_SKEW` 60 s), and the account's object
-  forgets the proofs it saw when it starts (after 70–140 s idle, a deploy, a move), so a captured
-  proof can be replayed once, after a restart, to a site that relies on `/authorize` alone. DBA's own API closes
-  that gap with server nonces (D15); `/authorize` does not, because the nonce would have to travel
-  back through the site (a `use_dpop_nonce` decision the site relays as a 401 with `DPoP-Nonce`,
-  which the browser SDK v1.4.0 already answers) and every denial is billed to the site as a
-  decision, so each challenge would cost it an extra 15 µ$. A site that also checks proofs with its
-  own replay cache (`durableReplayCache`, B4) is not exposed. Whether to add the relay and how to
-  bill it is the owner's decision.
 - **Some limits are in memory on purpose.** The per-account request rate limit, new gate requests
   per device and gate, and wrong TOTP or security-key answers per gate are kept in the account
   object's memory and reset when it starts: their callers are the owner's own devices, or the
   requests are paid for. Caps on what strangers can start (anonymous recoveries) are in storage.
 - **Older browser SDKs.** SDK versions before v1.4.0 do not answer a DPoP nonce challenge, so their
   first requests after an account object starts fail (D15).
-- **Issuer key withdrawal leaves status lists signed by the old key for up to about 12 hours**
-  (docs/ops/issuer-key-compromise.md step 3): there is no command to re-sign every shard at once.
+- **Issuer key withdrawal leaves some signed lists on the old key for a while**
+  (docs/ops/issuer-key-compromise.md step 3): status lists for up to about an hour, until the next
+  cron run, and named address lists for up to about 20 hours. Verifiers refuse them meanwhile.
 - **The JS verifier trusts `CF-Connecting-IP` by default.** Unless the caller passes
   `check.location.network`, `createVerifier` takes the client address (for `net.client` address
   rules and network location) from that header, which only Cloudflare guarantees. A verifier running

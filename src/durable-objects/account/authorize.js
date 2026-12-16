@@ -1,9 +1,17 @@
 import { randomId } from '../../utils/ids.js';
+import { sha256b64u } from '../../../packages/verify/src/jose.js';
+import { CLOCK_SKEW, PROOF_MAX_AGE } from '../../../packages/verify/src/credential.js';
 import { periodSeconds, actionNamespace } from '../../../packages/verify/src/grants.js';
 import { meetsPolicy, loadGates } from '../gates.js';
 import { RETRY_AFTER_S, approvalLink, findRequest, gateSignature, hasFactorGates, howPassed, requestKey } from '../gate-requests.js';
 import { PAGE } from './shared.js';
 import { prepareServiceCircle, serviceCircleKey, visibleServiceCircle } from '../service-circles.js';
+
+/**
+ * How long a used proof is remembered: a verifier takes one dated up to CLOCK_SKEW ahead, for
+ * PROOF_MAX_AGE + CLOCK_SKEW after that date. The rest covers rounding to seconds.
+ */
+export const PROOF_MEMORY_S = PROOF_MAX_AGE + 2 * CLOCK_SKEW + 5;
 
 const pad = n => String(n).padStart(15, '0');
 
@@ -13,6 +21,23 @@ const pad = n => String(n).padStart(15, '0');
  */
 export class AccountAuthorize {
   /**
+   * This object's memory of used proofs starts empty (an eviction, a deploy, a move), but every
+   * decision's row keeps a hash of its proof. So for as long as a proof used before the start
+   * could still be accepted, the first decision for each credential reads the recent rows back.
+   * A read in flight is shared, so two requests racing it are both checked; a failed one throws.
+   */
+  async recallProofs(cid, now) {
+    if (now - this.startedAt > PROOF_MEMORY_S * 1000) { this.recalled.clear(); return; }
+    if (!this.recalled.has(cid)) {
+      const since = now - PROOF_MEMORY_S * 1000;
+      this.recalled.set(cid, this.storage.list({ prefix: `decision:${cid}:`, start: `decision:${cid}:${pad(since)}` }).then(rows => {
+        for (const row of rows.values()) if (row.proof && !this.proofs.has(row.proof)) this.proofs.set(row.proof, Math.floor(row.at / 1000) + PROOF_MEMORY_S);
+      }));
+    }
+    try { await this.recalled.get(cid); } catch (error) { this.recalled.delete(cid); throw error; }
+  }
+
+  /**
    * Final online checks for one decision: revocation, proof replay, gates (step-up is the owner
    * gate) and usage counters. candidates: grant indexes that passed every static check, in order,
    * with their online needs ({ index, uses, step_up, gates, gates_reuse_s, fail_open }).
@@ -20,12 +45,15 @@ export class AccountAuthorize {
   async op_authorize({ account = null, cid, jti, status_list, proof_jti, proof_exp, candidates, action, resource, audience, http = null, caller, country, token_namespace = null, gate_policy = null, service_circle }, now) {
     const nowSeconds = Math.floor(now / 1000);
     for (const [key, exp] of this.proofs) { if (exp > nowSeconds) break; this.proofs.delete(key); }
+    // Hashed, because the jti is whatever the device chose and the decision's row keeps it.
+    const proof = proof_jti ? (await sha256b64u(proof_jti)).slice(0, 22) : null;
+    if (proof) await this.recallProofs(cid, now);
     let asked = null; let byTimeout = []; let seen = false;
     const decision = await this.tx(async tx => {
       asked = null; byTimeout = [];
       // A pass that AccountDO.tx runs again (after renewing the tally lease) is the same request:
       // forget the proof the earlier pass recorded, or it would look replayed.
-      if (seen) { this.proofs.delete(proof_jti); seen = false; }
+      if (seen) { this.proofs.delete(proof); seen = false; }
       const cred = await tx.get(`cred:${cid}`);
       let decision;
       if (!cred) decision = { allow: false, code: 'unknown_credential', reasons: ['unknown_credential'] };
@@ -33,9 +61,9 @@ export class AccountAuthorize {
       // Rotation moves the credential to a new status entry and sets the old one: a version (or an
       // access token) carrying the old entry belongs to the replaced key and is revoked.
       else if (status_list && !sameStatusEntry(cred.status, status_list)) decision = { allow: false, code: 'revoked', reasons: ['revoked'] };
-      else if (proof_jti && this.proofs.has(proof_jti)) decision = { allow: false, code: 'replayed_proof', reasons: ['replayed_proof'] };
+      else if (proof && this.proofs.has(proof)) decision = { allow: false, code: 'replayed_proof', reasons: ['replayed_proof'] };
       else {
-        if (proof_jti) { this.proofs.set(proof_jti, proof_exp); seen = true; }
+        if (proof) { this.proofs.set(proof, proof_exp); seen = true; }
         const circle = service_circle ? await prepareServiceCircle(tx, service_circle, audience, now) : null;
         if (circle && service_circle.mode === 'enforce') candidates = candidates.map(c => {
           const gates = [...(c.gates || [])];
@@ -116,7 +144,7 @@ export class AccountAuthorize {
           decision.circle_policy = circle.policy; decision.circle_binding = visibleServiceCircle(circle.row);
         }
       }
-      if (cred) await tx.put(`decision:${cid}:${pad(now)}:${randomId('d', 6)}`, { at: now, audience, action, resource: resource ?? null, country: country ?? null, allow: decision.allow, code: decision.code, grant_index: decision.grant_index ?? null, caller, jti, ...(decision.by_timeout ? { by_timeout: true } : {}) });
+      if (cred) await tx.put(`decision:${cid}:${pad(now)}:${randomId('d', 6)}`, { at: now, audience, action, resource: resource ?? null, country: country ?? null, allow: decision.allow, code: decision.code, grant_index: decision.grant_index ?? null, caller, jti, ...(proof ? { proof } : {}), ...(decision.by_timeout ? { by_timeout: true } : {}) });
       const alarm = await tx.getAlarm();
       const wake = asked ? Math.max(...asked.entries.map(e => e.deadline)) + 60000 : now + 86400000;
       if (!alarm || alarm > wake) await tx.setAlarm(wake);
@@ -130,7 +158,8 @@ export class AccountAuthorize {
 
   async op_decisions({ cid, limit = PAGE }) {
     const rows = await this.storage.list({ prefix: `decision:${cid}:`, reverse: true, limit: Math.min(limit, 200) });
-    return { items: [...rows.values()] };
+    // The proof's hash is only for recallProofs.
+    return { items: [...rows.values()].map(({ proof: _proof, ...row }) => row) };
   }
 }
 
