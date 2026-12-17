@@ -2,7 +2,7 @@
 
 Status: **requested, nothing decided.** These gaps were found while planning the CVE portal
 ([curtcox/cve](https://github.com/curtcox/cve), `docs/research/dba.md` §4). The portal is a DBA
-audience (`portal.cve.red`) that ties access to device, zone, hours and hardware-key gates. Task:
+audience (`go.cve.red`) that ties access to device, zone, hours and passkey gates. Task:
 `^cve-portal` in [TASKS.md](../TASKS.md).
 
 ## `^status-drift-net`: status text drift
@@ -23,8 +23,9 @@ Bring the text in line with the code.
 `spec/credential.md` §5 requires verifiers to fail closed when the status list cannot be fetched.
 So a DBA outage longer than the cache (≤5 minutes) locks out every relying party. The options:
 
-1. Keep the rule as it is. Relying parties bring their own break-glass path. The CVE portal plans
-   one anyway.
+1. Keep the rule as it is. Relying parties bring their own break-glass path, or wait.
+   **Owner, 2026-12-17:** the CVE portal waits out DBA outages, or fixes DBA outside the portal,
+   so it does not need option 2.
 2. Define an opt-in, bounded, audited mode in which read-only actions continue on the last
    verified list until its signed `exp`.
 

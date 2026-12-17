@@ -374,6 +374,7 @@ the detail.
   [todo/cve_portal_requests.md](todo/cve_portal_requests.md)
   - [ ] Status text drift: net rules, SDK timed nonces, circles ^status-drift-net who:claude needs:docs
   - [ ] Reads on a stale status list? ^stale-status-reads who:curt needs:decide
+    Owner 2026-12-17 (asked in session): the CVE portal does not need it; it waits out DBA outages or fixes DBA outside the portal
   - [ ] Connector tokens for other audiences ^thirdparty-connectors needs:decide,js
   - [ ] Cloudflare and Stripe links ^cloudflare-stripe-links needs:js,decide
   - [ ] Polygon areas ^polygon-areas needs:decide,js
