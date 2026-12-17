@@ -370,20 +370,15 @@ the detail.
   Release 1.6 at /frame/v1.6/: connect asks DBA (POST /api/v1/dpop-nonce) before reusing a credential and drops one DBA says is revoked; spec/frame.md §6.2; session.test.js and frame.spec.js
 - [x] Unpaid refresh for subetha.us connectors ^unpaid-refresh who:claude done:2026-12-15
   spec/credential.md §6d; subetha ^mcp-refresh.
-- [ ] Bring plan and spec status text in line with the code: net on sign-in and confirmations, browser SDK timed nonces, circles ^status-drift-net who:claude needs:docs
-  Requested by the CVE portal plan (curtcox/cve, docs/research/dba.md §4). todo/master_plan.md §3.6 says net for sign-in and confirmations is not built and the browser SDK's latency side is in no release, but src/auth/dba-net.js, src/gates-confirmation.test.js, src/sign-in-latency.test.js and spec/credential.md §4 (SDK v1.5.0+) say otherwise; spec/circles.md and spec/service-circles.md say local-only while B19 says deployed
-- [ ] Decide whether verifiers may keep serving read-only actions on a stale status list while the issuer is unreachable ^stale-status-reads who:curt needs:decide
-  Requested by the CVE portal plan (curtcox/cve, docs/research/dba.md §4). spec/credential.md §5 requires failing closed when the status list cannot be fetched, so a DBA outage longer than the cache locks out every relying party. Options: keep the rule (relying parties bring their own break-glass), or define an opt-in, bounded, audited mode for read-only actions up to the signed list's exp
-- [ ] Let an audience outside the first-party list accept DBA connector tokens on its own MCP server ^thirdparty-connectors needs:decide,js
-  Requested by the CVE portal plan (curtcox/cve, docs/research/dba.md §4). credential.md §6d connector records cover first-party sites' MCP servers; the portal (audience portal.cve.red) wants agents to reach its MCP endpoint with the same consent, caps and revocation
-- [ ] Investigate provider links (or short-lived scoped tokens) for Cloudflare and Stripe ^cloudflare-stripe-links needs:js,decide
-  Requested by the CVE portal plan (curtcox/cve, docs/research/dba.md §4). The portal must otherwise store a Cloudflare API token and a Stripe restricted key; find whether either vendor offers federation or short-lived scoped tokens DBA could mint, or record them as unsupported
-- [ ] Polygon areas in where.areas ^polygon-areas needs:decide,js
-  Requested by the CVE portal plan (curtcox/cve, docs/research/dba.md §4). Zones such as a highway beltway are polygons; areas are circles today (evaluation.md §3.4). A bounded vertex count keeps evaluation cheap and offline
-- [ ] Location reliability tool: measure how well each location proxy determines and enforces a device's place ^location-reliability needs:decide,js
-  Requested by the CVE portal plan (curtcox/cve, docs/research/dba.md §4). Owner request: per device and over time, compare network geolocation, device-reported location and accuracy, address-list and DNS matches and round-trip latency, including deliberate VPN tests; report per-area pass and false-pass rates so users can choose which evidence each grant should rely on
-- [ ] Named area lists and time-window lists, signed and published like address lists ^named-area-lists needs:decide,js
-  Requested by the CVE portal plan (curtcox/cve, docs/research/dba.md §4). Lets owners change geofences and hours without reissuing every credential, as address lists already allow (credential.md §7a); widening needs a recent sign-in, narrowing applies at once
+- [ ] CVE portal requests ^cve-portal
+  [todo/cve_portal_requests.md](todo/cve_portal_requests.md)
+  - [ ] Status text drift: net rules, SDK timed nonces, circles ^status-drift-net who:claude needs:docs
+  - [ ] Reads on a stale status list? ^stale-status-reads who:curt needs:decide
+  - [ ] Connector tokens for other audiences ^thirdparty-connectors needs:decide,js
+  - [ ] Cloudflare and Stripe links ^cloudflare-stripe-links needs:js,decide
+  - [ ] Polygon areas ^polygon-areas needs:decide,js
+  - [ ] Location reliability tool ^location-reliability needs:decide,js
+  - [ ] Named area and time-window lists ^named-area-lists needs:decide,js
 
 
 ## Ecosystem principles
