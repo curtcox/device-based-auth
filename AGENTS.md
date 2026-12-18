@@ -41,6 +41,8 @@ src/                 Worker: index.js (API_ROUTES, the only dispatch table), api
 packages/verify/     @devicebasedauth/verify: JOSE, grants, net constraints, DPoP, status lists,
                      address lists, DNS, round-trip timing, events, verifier, site helpers, ReplayCacheDO
 packages/verify-python/ packages/verify-go/   Ports of the verifier; pass the same vectors
+packages/service-conformance/ Black-box suite another implementation of the service can be run against
+                     (spec/service-conformance.md): REST API and frame, with a setup adapter
 packages/browser-sdk/ Browser SDK source (bundled to frontend/sdk/dba.js by scripts/build-sdk.mjs);
                      frame/ is the embeddable frame (spec/frame.md), released to frontend/frame/vN/
 packages/cli/        dba CLI: lib.js re-exports the testable modules beside it; commands/ does the I/O
@@ -75,6 +77,7 @@ Node 22+. `npm install` (an `.npmrc` sets `legacy-peer-deps`).
 | `npm run dev:joined` / `npm run test:joined` | Four real local Workers with disposable funded accounts and OIDC links; the check also runs the docs examples that need linked sibling accounts (`--write-examples` records them); see `docs/ops/joined-local.md`. `-- --port-base N` avoids occupied ports. |
 | `npm run test:samples` | Runs docs/samples against a fresh local server on port 8788; a sample whose toolchain is missing (python3 with cryptography+requests, go, a JDK, swtpm/tpm2-tools, Swift) is skipped unless `DBA_SAMPLES_STRICT=1`. |
 | `npm run test:e2e` | Playwright browser tests (starts the local server). |
+| `npm run test:conformance` | The service conformance suite over HTTP against a fresh local server, frame protocol cases in Chromium (`npm test` runs it in-process without them). Against any service: `node packages/service-conformance/src/cli.js --origin <url>`. |
 | `npm run docs:generate` | Regenerate openapi.json, llms-full.txt, the browser copy of verify, and the SDK bundle. Tests fail on drift. |
 | `node scripts/build-sdk.mjs --release` | Cut an immutable `frontend/sdk/vX.Y.Z/` release (bump `VERSION` in `packages/browser-sdk/dba.js` first). |
 | `node scripts/build-frame.mjs --release` | Release the embeddable frame to an immutable `frontend/frame/v<release>/` (bump `RELEASE` in `packages/browser-sdk/frame/main.js` first; a test fails when the frame's sources changed since their release). |
@@ -178,11 +181,11 @@ From the first audit against the default branch on 2026-12-09. Each entry is bac
 this repository. Remove an entry when it is fixed.
 
 - **§3.3.1** (found 2026-12-16, not yet approved) Every protocol has a written spec, and everything
-  a relying site verifies has vectors. The service's own side does not: the REST API
-  (`frontend/openapi.json`), the frame protocol (`spec/frame.md`), gate requests (`spec/events.md`
-  §6), service circles and the account export are tested only against this implementation. Plan: the
-  owner decides whether to build a suite another implementation can be run against. Task:
-  `^service-conformance`.
+  a relying site verifies has vectors. The service's own side is being given a suite another
+  implementation can be run against (`spec/service-conformance.md`): the REST API and the frame
+  are covered (the frame's approval flows are not yet); gate requests (`spec/events.md` §6), service
+  circles and the account export are still tested only against this implementation. Plan: the next
+  slices, as the owner decided on 2026-12-16. Task: `^service-conformance`.
 - **§4.1.7** No month has been reconciled against the provider's invoice yet. The method is in
   `docs/business/reserve.md` and results go in `docs/business/reviews.md`. Plan: the owner does the
   first one for December 2026. Task: `^invoice-reconcile`.

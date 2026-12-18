@@ -1,0 +1,11 @@
+{
+  "name": "@devicebasedauth/service-conformance",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Black-box conformance suite for a devicebasedauth.org service: REST API and embeddable frame (spec/service-conformance.md).",
+  "type": "module",
+  "main": "src/index.js",
+  "exports": { ".": "./src/index.js" },
+  "bin": { "dba-service-conformance": "src/cli.js" },
+  "license": "MIT"
+}

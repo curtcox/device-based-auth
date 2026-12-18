@@ -30,7 +30,8 @@
     "vectors:generate": "node scripts/generate-vectors.mjs",
     "docs:generate": "node scripts/generate-openapi.mjs && node scripts/generate-tool-catalog.mjs && node scripts/generate-gateway-tools.mjs && node scripts/build-plugins.mjs && node scripts/generate-llms-full.mjs && node scripts/sync-browser-lib.mjs && node scripts/build-sdk.mjs && node scripts/build-docs.mjs",
     "status": "tasklines next --limit 0",
-    "prepare": "node scripts/install-git-hooks.mjs"
+    "prepare": "node scripts/install-git-hooks.mjs",
+    "test:conformance": "node scripts/run-conformance.mjs"
   },
   "author": "Curt Cox",
   "license": "MIT",

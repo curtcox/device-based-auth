@@ -52,6 +52,8 @@ jobs:
       # and the redacted transcript compared with docs/examples/*/transcript.json (B18 DX3).
       - run: npm run test:examples
       - run: npx playwright install --with-deps chromium
+      # The service conformance suite over HTTP, frame protocol in Chromium (spec/service-conformance.md).
+      - run: npm run test:conformance
       - run: npm run test:e2e -- --trace off
       - run: npx wrangler deploy --dry-run --outdir /tmp/dba-build
   plugin-hosts:

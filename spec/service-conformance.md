@@ -1,0 +1,95 @@
+# Service conformance suite
+
+Status: **slice 1 implemented**: the REST API and the embeddable frame (task `^service-conformance`,
+PRINCIPLES.md §3.3.1). Gate requests, service circles and the account export are the next slices
+(§5). Source: `packages/service-conformance/`.
+
+The key words MUST, MUST NOT, SHOULD and MAY are used as in RFC 2119.
+
+## 1. Purpose
+
+Relying sites have vectors (`spec/vectors/`) that any verifier can be run against. The service's
+own side, what devicebasedauth.org does for its callers, is written down in `frontend/openapi.json`,
+`spec/conventions.md`, `spec/credential.md` and `spec/frame.md`. This suite checks a running
+service against those documents from the outside, over HTTP and in a browser, so another
+implementation of the service can be run against it the same way as this one.
+
+The suite uses only what a client of the service sees. It does not read storage, call Durable
+Objects or know how the reference is built. Two things a black box cannot do on its own, signing
+in as an account's owner and putting money on an account, come from a setup adapter (§3).
+
+## 2. What it checks
+
+Every case has a stable id (`<slice>.<area>.<name>`) and names the spec it checks. A case passes or
+fails; the failure message says what the service did. Cases needing a browser are reported as
+skipped when the run has none.
+
+| Id | Checks | Spec |
+| --- | --- | --- |
+| `rest.discovery.site` | `dba-site.json`: name, namespace, origin, every interface URL or `null`, `service_tokens`, DBA's `github` member | conventions |
+| `rest.discovery.sites` | `dba-sites.json` lists the sites; DBA's entry equals `dba-site.json` | conventions |
+| `rest.discovery.keys` | `jwks.json` has public ES256 keys only; OpenID metadata names it | credential.md |
+| `rest.discovery.openapi` | The service's OpenAPI document offers every reference operation, with the same `x-access` and `x-billable` | openapi.json |
+| `rest.discovery.prices` | `/api/v1/prices` gives integer µ$ prices; `/api/v1/quote` agrees for each | conventions; PRINCIPLES.md §4.2.4 |
+| `rest.errors.*` | Unknown paths are JSON 404s, broken bodies JSON 400s, overlong `Idempotency-Key`s refused | conventions |
+| `rest.cors` | Preflights answered; cost, balance and `DPoP-Nonce` headers exposed | conventions |
+| `rest.access.anonymous` | Every non-public operation refuses a caller without credentials: JSON 401 | openapi.json `x-access` |
+| `rest.access.bad-credential` | … and a credential that does not verify: JSON 401 | openapi.json, credential.md |
+| `rest.access.scopes` | An API key with one scope gets a JSON 403 from every operation needing another scope, a session or a device | openapi.json `x-access` |
+| `rest.devices.enroll` | Enrollment start, pending poll, describe, owner approval, a credential bound to the key with the requested audience and grants that a relying-site verifier accepts; a second approval is refused | credential.md |
+| `rest.devices.dpop` | A credential needs a fresh proof for this method, URL and key; a replayed proof is refused; `use_dpop_nonce` comes with `DPoP-Nonce` | credential.md; RFC 9449 |
+| `rest.devices.scope` | A device may call only what its `dba:` grants allow | evaluation.md |
+| `rest.devices.revoke` | A device revokes itself; the service refuses it at once and a relying site sees it in the status list within two minutes (60 s to publish, 60 s cache) | credential.md §7 |
+| `rest.money.dry-run` | Every billable operation an owner can call quotes with `?dry_run=1` (`dry_run`, `operation`, `price_microdollars`, `balance_microdollars`, `sufficient`) and nothing changes | conventions |
+| `rest.money.charge` | A billable call charges its quote, reported in `cost_microdollars`, `X-Cost-Microdollars` and `X-Balance-Microdollars` | conventions |
+| `rest.money.insufficient` | A call the balance cannot cover is a 402 `insufficient_balance` with `required_microdollars` and `topup_url`, and does nothing | conventions |
+| `rest.money.idempotency` | A repeated `Idempotency-Key` returns the first result at no cost; another body is a 422 | conventions |
+| `rest.lists.cursor` | Lists page with `next_cursor` (string or `null`) and `cursor`, no item twice | conventions |
+| `frame.headers.document` | Each release's frame document: frame-ancestors `*`, the narrow policy, the sibling sites in `connect-src`, no `X-Frame-Options`, no cookies, no referrer | frame.md §2 |
+| `frame.headers.elsewhere` | Forget pages and other pages: frame-ancestors `'none'`, `X-Frame-Options: DENY` | frame.md §2 |
+| `frame.releases.immutable` | Every reference release is published in `/frame/integrity.json`, and every file served matches its SHA-384 | frame.md §2, §12 |
+| `frame.protocol.handshake` | `ready` (v, release, embedder, storage) for the first handshake only; a new embedder's state is `none` | frame.md §3, §4 |
+| `frame.protocol.messages` | `unknown_type`, `not_connected` with the id, `limit_exceeded` for bad ids, messages over 1 MiB and nesting over 16; an abort for nothing is ignored | frame.md §4, §5, §9 |
+| `frame.protocol.grants` | `connect` refuses session, wildcard and `dba:` actions, the service's own audience, conditions and grants without a spending limit (`forbidden_action`), without showing the panel | frame.md §6.1, §10 |
+| `frame.protocol.origins` | The frame stays silent for an embedder on plain http that is not loopback | frame.md §3 |
+
+The reference documents are this repository's `frontend/openapi.json` and
+`frontend/frame/integrity.json` (the frame releases a service serves; its files may differ from the
+reference's, but each must match what it publishes).
+
+## 3. Setup adapter
+
+An adapter is an object with two functions. Both receive the suite's context first.
+
+- `owner(ctx, name)` returns `{ authorization }`: an `Authorization` header value for a session of
+  the owner of a new, empty account. `name` is unique to the run (letters, digits, `-`, `_`). The
+  session MUST satisfy `x-access: "session"` and every user scope, as a signed-in owner's does.
+- `fund(ctx, owner, microdollars)` adds that much DBA allowance to the owner's account, or throws.
+
+The included `local-dev` adapter (`adapters/local-dev.js`) uses what the reference offers in local
+mode only: `Authorization: LocalDev <name>` and `POST /api/v1/dev/deposit`. An implementation MAY
+offer the same two hooks in its test mode and use it, or pass its own adapter module (`--adapter`).
+The suite makes accounts but never deletes them; run it against a disposable deployment.
+
+## 4. Running it
+
+- In-process against this implementation: part of `npm test` (`src/service-conformance.test.js`),
+  which also checks that the suite fails services with known faults. The browser cases are skipped
+  there.
+- Over HTTP against a fresh local server, browser cases included: `npm run test:conformance` (CI
+  runs it).
+- Against any service: `node packages/service-conformance/src/cli.js --origin <url> [--adapter
+  <module>] [--only <id prefix>] [--browser] [--json]`. Exit status 1 when a case fails. Set
+  `PW_CHROMIUM_PATH` when Playwright's own browser is not installed.
+
+`rest.devices.revoke` waits up to two minutes for the status list (the in-process run fires the
+publish alarm instead of waiting).
+
+## 5. Not covered yet
+
+- The frame's consent, enrollment, approval popup, signed requests, streaming, abort, reuse and
+  `forget` (frame.md §5–§8): they need a person to approve in a top-level page, so the suite needs
+  an adapter hook that approves an enrollment the frame started. Next with the gate-request slice.
+- Gate requests (`spec/events.md` §6), service circles (`spec/service-circles.md`) and the account
+  export (`spec/account-export.md`): the next slices, in that order.
+- Response bodies beyond the fields named above: the OpenAPI document declares no response schemas.
