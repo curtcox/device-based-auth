@@ -114,9 +114,14 @@ export async function audiences(route, request, env, auth) {
     // The public list route authenticates only when asked for "my audiences", so it checks the
     // scope and meters the read itself (full records, webhook URLs included).
     const caller = auth || await authenticate(request, env);
-    assert(canAccess(caller, 'audiences:read'), 'insufficient_scope', 'Credential does not allow this operation', 403);
+    // A device whose grant names audiences (staging, todo/staged_provisioning.md SP1) sees only those.
+    const all = canAccess(caller, 'audiences:read');
+    assert(all || caller?.device, 'insufficient_scope', 'Credential does not allow this operation', 403);
+    const listed = await rpc(env.REGISTRY, 'global', 'list', { owner: caller.account });
+    const items = all ? listed.items : listed.items.filter(a => canAccess(caller, 'audiences:read', a.name));
+    assert(all || items.length, 'insufficient_scope', 'Credential does not allow this operation', 403);
     const paid = paysForReads(caller) ? await rpc(env.ACCOUNTS, caller.account, 'charge', { kind: 'read', amount: price('read'), aggregate: true }) : null;
-    return { ...(await rpc(env.REGISTRY, 'global', 'list', { owner: caller.account })), cost_microdollars: paid?.charged ?? 0 };
+    return { ...listed, items, cost_microdollars: paid?.charged ?? 0 };
   }
   const body = await readJson(request, 65536);
   if (request.method === 'POST') {

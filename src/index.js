@@ -366,7 +366,7 @@ const worker = {
       refuseSensitiveToAgents(route, request);
       if (route.free) assert(!(await brakeActive(env)), 'cost_brake', 'This free endpoint is paused by the cost-safety brake; paid endpoints keep working', 503);
       const auth = route.access === PUBLIC ? null : authenticated.get(request) ?? await authenticate(request, env, { anyAudience: route.access === DEVICE || route.access === AUTHENTICATED, recovery: route.handler === 'renew' });
-      await requireAccess(env, auth, route.access, route.resource ? route.params[route.resource] : undefined);
+      await requireAccess(env, auth, route.access, route.resource ? route.params[route.resource] : route.bodyResource ? await bodyResource(request, route.bodyResource) : undefined);
       // The dashboard's network rule and its sign-in gate (task B7): see requireDashboardUnlocked.
       requireDashboardUnlocked(auth, route.handler);
       let cost = 0; let balance;
@@ -404,5 +404,16 @@ const worker = {
     }
   }
 };
+
+/**
+ * The resource a route names in its JSON body (`bodyResource`, e.g. an audience's `name`, lower-cased
+ * as audience names are), read from a copy so the handler still reads the body. Unreadable → none.
+ */
+async function bodyResource(request, field) {
+  try {
+    const value = (await readJson(request.clone(), 65536))[field];
+    return typeof value === 'string' ? value.toLowerCase() : undefined;
+  } catch { return undefined; }
+}
 
 export default worker;
