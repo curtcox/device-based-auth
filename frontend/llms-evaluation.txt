@@ -28,6 +28,11 @@ in `context` yields `expected.allow`, `expected.grant_index`, and per-grant `exp
   memberships through its linked identities (§3.6a). Online only.
 - `location.network.rtt_ms`, `address_lists`, `dns`, `address_webhook`, `route`, `route_error` —
   what the verifier resolved for the `net` constraint before evaluating (§3.10).
+- `area_lists` — `{ <list id>: { areas, ver } }` and `hours_lists` — `{ <list id>: { tz, windows,
+  ver } }`: the named lists the grants name in `where.lists` and `when.lists`, as the verifier
+  fetched and checked them (credential.md §7b). A list with no entry, or whose entry is not an
+  object with a valid body (an area list's `areas` as below, at most 256 with at most 2,048
+  polygon corners; an hours list's valid `tz` and 1–64 valid `windows`), is unavailable.
 
 ## 2. Decision
 
@@ -63,8 +68,12 @@ Anything else is an exact match. An absent resource matches only `*`.
 
 - `not_before` → `before_not_before` when `now < not_before`.
 - `not_after` → `after_not_after` when `now ≥ not_after`.
-- `windows` (1–16) with `tz` (IANA zone, required with `windows`) → `outside_time_window` unless `now`, converted to local
-  weekday and minute in `tz`, is inside at least one window. A window is
+- `windows` (1–16) with `tz` (IANA zone, required with `windows`), and `lists` (1–8 named hours
+  lists `{ id, uri }`, `id` = `hrl_` + 8–64 letters and digits, `uri` as for address lists
+  (§3.10), no id twice; vocabulary 2) → `outside_time_window` unless `now` is inside at least one
+  window: one of `windows` in `tz`, or one of an available hours list's `windows` in that list's
+  `tz`. After `outside_time_window` comes `hours_list_unavailable:<id>` for each listed hours list
+  that is unavailable, in grant order. A window is
   `{ days?, from, to }` (`days` a non-empty subset of `sun…sat`, default all; `from` and `to` are
   `HH:MM`, `from` up to `23:59`, `to` up to `24:00`, and they differ).
   If `from < to`: inside when today ∈ days and `from ≤ time < to`.
@@ -76,9 +85,11 @@ Anything else is an exact match. An absent resource matches only `*`.
 ### 3.4 `where`
 
 `source` (required) is `network`, `device` or `both`, and at least one of `countries`, `regions`,
-`areas`, `networks` is present (each a list of 1–64): `countries` are ISO 3166-1 alpha-2 codes
-(`US`), `regions` ISO 3166-2 codes (`US-MO`), `areas` are circles or polygons (below),
-`networks` CIDR ranges. For `both`, the checks run independently against each
+`areas`, `lists`, `networks` is present (each a list of 1–64, `lists` 1–8): `countries` are ISO
+3166-1 alpha-2 codes (`US`), `regions` ISO 3166-2 codes (`US-MO`), `areas` are circles or polygons
+(below), `lists` named area lists `{ id, uri }` (`id` = `arl_` + 8–64 letters and digits, `uri` as
+for address lists, §3.10, no id twice; vocabulary 2) whose areas join `areas`, `networks` CIDR
+ranges. For `both`, the checks run independently against each
 source and both must pass.
 
 An area is a **circle** `{ lat, lon, radius_m }` with `lat` −90–90, `lon` −180–180 and `radius_m`
@@ -100,12 +111,13 @@ For each source:
 
 - Location absent → `location_unavailable:<source>`.
 - Device location without a numeric `t`, or with `|now − t| > 300` → `location_stale:device`.
-- **Places** (`countries`, `regions`, `areas`) form a union: the location must match at least one
-  entry, otherwise `outside_location:<source>`.
+- **Places** (`countries`, `regions`, `areas`, and the areas of available `lists`) form a union:
+  the location must match at least one entry, otherwise `outside_location:<source>`, followed by
+  `area_list_unavailable:<id>` for each listed area list that is unavailable, in grant order.
   - Network: `countries` match `country`; `regions` (ISO 3166-2, `US-MO`) match `region`; a
     circle matches when the great-circle distance from `(lat, lon)` to the centre is ≤ `radius_m`,
     a polygon when the location is inside.
-  - Device: only `areas` are allowed. A circle matches when `distance + acc_m ≤ radius_m`; a
+  - Device: only `areas` and `lists` are allowed. A circle matches when `distance + acc_m ≤ radius_m`; a
     polygon when the location is inside and at least `acc_m` metres from every edge, measured on a
     flat map centred on the location (east–west degrees × cos(location latitude), both × π/180 ×
     6 371 008.8 m). Accuracy is held against the device; a missing or negative `acc_m` never

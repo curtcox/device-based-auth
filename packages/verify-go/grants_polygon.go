@@ -42,7 +42,7 @@ func checkLatLon(p any, path string, errs *[]string) {
 }
 
 // validateAreas checks where.areas, already known to be a list of the right length.
-func validateAreas(list []any, path string, errs *[]string) {
+func validateAreas(list []any, path string, errs *[]string, maxCorners int) {
 	corners := 0
 	for i, a := range list {
 		ap := fmt.Sprintf("%s[%d]", path, i)
@@ -91,8 +91,8 @@ func validateAreas(list []any, path string, errs *[]string) {
 			*errs = append(*errs, ap+".polygon must span less than 180° of longitude")
 		}
 	}
-	if corners > AreaLimits.GrantCorners {
-		*errs = append(*errs, fmt.Sprintf("%s may have at most %d polygon corners in all", path, AreaLimits.GrantCorners))
+	if corners > maxCorners {
+		*errs = append(*errs, fmt.Sprintf("%s may have at most %d polygon corners in all", path, maxCorners))
 	}
 }
 

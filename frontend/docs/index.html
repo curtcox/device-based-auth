@@ -105,7 +105,7 @@ DPoP: &lt;proof: {&quot;typ&quot;:&quot;dpop+jwt&quot;,&quot;alg&quot;:&quot;ES2
 <tr><td><code>when.windows</code> + <code>when.tz</code></td><td>Days and <code>HH:MM</code> ranges in an IANA zone, on the <em>verifier's</em> clock. Overnight windows belong to the day they start.</td><td>Anyone</td></tr>
 <tr><td><code>when.not_before</code> / <code>not_after</code></td><td>Absolute instants (seconds).</td><td>Anyone</td></tr>
 <tr><td><code>where.source</code></td><td><code>network</code> (what the verifier sees), <code>device</code> (the proof's <code>loc</code>) or <code>both</code>.</td><td>Verifier</td></tr>
-<tr><td><code>where.countries</code> / <code>regions</code> / <code>areas</code></td><td>ISO 3166 codes, circles <code>{lat, lon, radius_m}</code> and polygons <code>{polygon: [{lat, lon}, …]}</code> (3–64 corners); a union.</td><td>Verifier</td></tr>
+<tr><td><code>where.countries</code> / <code>regions</code> / <code>areas</code></td><td>ISO 3166 codes, circles <code>{lat, lon, radius_m}</code> and polygons <code>{polygon: [{lat, lon}, …]}</code> (3–64 corners), and named area lists <code>lists: [{id, uri}]</code>; a union.</td><td>Verifier</td></tr>
 <tr><td><code>where.networks</code></td><td>CIDR ranges the request must come from (network source only).</td><td>Verifier</td></tr>
 <tr><td><code>net.client</code></td><td>Rules about the connection: peer addresses from CIDR ranges, <a href="/docs/networks.html#lists">named address lists</a> or DNS names, and a maximum round-trip time. Needs credential <code>ver</code> 2. See <a href="/docs/networks.html">network rules</a>.</td><td>Verifier</td></tr>
 <tr><td><code>limits.uses</code></td><td><code>{count, per}</code>, per minute, hour, day, month or total.</td><td>Online only</td></tr>

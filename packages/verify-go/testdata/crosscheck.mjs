@@ -155,6 +155,22 @@ add('polygon device accuracy at the edge', PW([SQ], 'device'), { now, action: A,
 add('polygon device inside with accuracy', PW([SQ], 'device'), { now, action: A, location: { device: { lat: 0.5, lon: 0.5, acc_m: 1000, t: now } } });
 add('polygon and circle mixed invalid', PW([SQ, { lat: 0, lon: 0 }]), at(0.5, 0.5));
 add('polygon empty object area', PW([{}]), at(0.5, 0.5));
+const AL = { id: 'arl_OFFICES001', uri: 'https://status.devicebasedauth.org/v1/areas/arl_OFFICES001' };
+const HL = { id: 'hrl_OPENING01', uri: 'https://status.devicebasedauth.org/v1/hours/hrl_OPENING01' };
+const LW = (extra = {}) => [{ actions: [A], where: { source: 'network', lists: [AL], ...extra } }];
+const LH = (extra = {}) => [{ actions: [A], when: { lists: [HL], ...extra } }];
+add('area list held as an array', LW(), { now, action: A, location: { network: { lat: 1, lon: 1 } }, area_lists: { [AL.id]: [{ lat: 1, lon: 1, radius_m: 100 }] } });
+add('area list copy with extra members', LW(), { now, action: A, location: { network: { lat: 1, lon: 1 } }, area_lists: { [AL.id]: { areas: [{ lat: 1, lon: 1, radius_m: 100 }], ver: 2, note: 'x' } } });
+add('area list copy with an unknown area member', LW(), { now, action: A, location: { network: { lat: 1, lon: 1 } }, area_lists: { [AL.id]: { areas: [{ lat: 1, lon: 1, radius_m: 100, z: 1 }] } } });
+add('area lists not an object', LW(), { now, action: A, location: { network: { lat: 1, lon: 1 } }, area_lists: [1] });
+add('area list toString key', [{ actions: [A], where: { source: 'network', lists: [{ id: 'arl_toStringX', uri: AL.uri }] } }], { now, action: A, location: { network: { lat: 1, lon: 1 } }, area_lists: {} });
+add('area list ref key order', [{ actions: [A], where: { source: 'network', lists: [JSON.parse('{"uri":"https://s.example/a","id":"arl_OFFICES001","1":2}')] } }], { now, action: A });
+add('area list with only lists on device', [{ actions: [A], where: { source: 'device', lists: [AL] } }], { now, action: A, location: { device: { lat: 1, lon: 1, acc_m: 1, t: now } }, area_lists: { [AL.id]: { areas: [{ lat: 1, lon: 1, radius_m: 100 }] } } });
+add('hours list numeric tz', LH(), { now, action: A, hours_lists: { [HL.id]: { tz: 5, windows: [{ from: '00:00', to: '24:00' }] } } });
+add('hours list offset tz', LH(), { now, action: A, hours_lists: { [HL.id]: { tz: '+05:30', windows: [{ from: '00:00', to: '24:00' }] } } });
+add('hours list all day', LH(), { now, action: A, hours_lists: { [HL.id]: { tz: 'UTC', windows: [{ from: '00:00', to: '24:00' }] } } });
+add('hours list with tz in the grant only', LH({ tz: 'UTC' }), { now, action: A, hours_lists: { [HL.id]: { tz: 'Europe/Paris', windows: [{ days: ['wed'], from: '15:00', to: '17:00' }] } } });
+add('hours list window with an array from', LH(), { now, action: A, hours_lists: { [HL.id]: { tz: 'UTC', windows: [{ from: ['00:00'], to: '24:00' }] } } });
 const htus = ['https://Example.COM:443/a/./b/../c?x#y', 'http://h:80', 'http://h:8080/', 'https://[2001:DB8:0::1]/p', 'https://h/a%2fb', 'https://h/a b'].map(u => [u, htu(u)]);
 // One case per line keeps the file small (data files are limited to 64 KiB) and its diffs readable.
 console.log(`{"cases": [\n${cases.map(c => JSON.stringify(c)).join(",\n")}\n],\n"htus": ${JSON.stringify(htus)}}`);

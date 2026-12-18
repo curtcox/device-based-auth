@@ -161,6 +161,18 @@ if (!frozen.credentials.some(c => c.name === 'polygon area with ver 2')) {
   added += 2;
 }
 
+// Named area and hours lists (spec/credential.md §7b) need vocabulary 2.
+if (!frozen.credentials.some(c => c.name === 'named hours list with ver 2')) {
+  const grants = [{ actions: ['hashbin:content:write'], when: { lists: [{ id: 'hrl_OPENING01', uri: 'https://status.devicebasedauth.org/v1/hours/hrl_OPENING01' }] } }];
+  const sign = p => signJws({ typ: CREDENTIAL_TYP, kid: appendSigner.kid }, p, appendSigner.key);
+  const at = { audience: 'hashbin.org', now: validPayload.nbf + 10 };
+  frozen.credentials.push(
+    { name: 'named hours list with ver 2', jws: await sign({ ...validPayload, grants, ver: 2 }), ...at, expected: { valid: true } },
+    { name: 'named hours list with ver 1', jws: await sign({ ...validPayload, grants, ver: 1 }), ...at, expected: { valid: false, code: 'invalid_claims' } }
+  );
+  added += 2;
+}
+
 // Confirmations (spec/credential.md §9) for the valid credential. Checked against that credential's
 // payload; time is the evaluator's job (evaluation vectors), so these test only signature and binding.
 if (!frozen.confirmations) {

@@ -51,8 +51,8 @@ def _check_lat_lon(p, path, errors) -> None:
         errors.append(f"{path}.lon must be between -180 and 180")
 
 
-def validate_areas(areas: list, path: str, errors: list) -> None:
-    """Validate ``where.areas`` (the caller checks it is a list of the right length)."""
+def validate_areas(areas: list, path: str, errors: list, max_corners: int = AREA_LIMITS["grantCorners"]) -> None:
+    """Validate ``where.areas`` or an area list's ``areas`` (the caller checks it is a list of the right length)."""
     corners = 0
     for i, a in enumerate(areas):
         ap = f"{path}[{i}]"
@@ -83,8 +83,8 @@ def validate_areas(areas: list, path: str, errors: list) -> None:
         lons = [_unwrap(p["lon"], poly[0]["lon"]) for p in poly]
         if max(lons) - min(lons) >= 180:
             errors.append(f"{ap}.polygon must span less than 180° of longitude")
-    if corners > AREA_LIMITS["grantCorners"]:
-        errors.append(f"{path} may have at most {AREA_LIMITS['grantCorners']} polygon corners in all")
+    if corners > max_corners:
+        errors.append(f"{path} may have at most {max_corners} polygon corners in all")
 
 
 def _inside_polygon(poly, lat, lon) -> bool:

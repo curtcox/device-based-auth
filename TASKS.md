@@ -374,8 +374,9 @@ the detail.
     spec/evaluation.md §3.4; JS/Python/Go verifiers, 28 vectors, 22 cross-checks; src/polygon-areas.test.js
   - [ ] Location reliability tool ^location-reliability needs:js
     Owner 2026-12-18 in session: build it now
-  - [ ] Named area and time-window lists ^named-area-lists needs:js
+  - [/] Named area and time-window lists ^named-area-lists needs:js who:claude
     Owner 2026-12-18 in session: build it now
+    Plan: todo/named_area_lists.md; NL1 (format, evaluator, vectors in JS/Python/Go) done
   - [x] Guide gate changes through reverification ^gate-reverify-ui who:claude needs:js,tests done:2026-12-17
     Gate forms offer Confirm it is you, then Try again; reverify.spec.js covers both cases
   - [x] Investigate safe first-gate setup ^first-gate-setup who:claude needs:js,tests done:2026-12-17

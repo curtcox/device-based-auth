@@ -21,9 +21,10 @@ from .org_requirements import ORG_REQUIRE_KEYS, check_org_requirements, check_wo
 from .subjects import validate_subject_requirement
 from .model_limits import MODEL_LIMIT_KEYS, grant_caveats, validate_model_limits
 from .vocabulary import (GATE_LIMITS, VOCABULARY_VERSION, VOCABULARY_VERSIONS, grants_need_version2,  # noqa: F401 - re-exported
-                         grants_use_net, grants_use_polygons, grants_wait_long)
+                         grants_use_named_lists, grants_use_net, grants_use_polygons, grants_wait_long)
 from .ip import ip_in_cidr, parse_cidr, parse_ip, same_ip  # noqa: F401 - re-exported, as grants.js does
 from .places import AREA_LIMITS, area_matches, distance_meters, validate_areas  # noqa: F401 - re-exported, as grants.js does
+from . import named_lists
 from .net import (ADDRESS_LIST_ID, NET_LIMITS, check_net_client, describe_net, net_unknown_keys,  # noqa: F401
                   valid_host_name, validate_net)
 
@@ -31,9 +32,9 @@ DAYS = ["sun", "mon", "tue", "wed", "thu", "fri", "sat"]
 USE_PERIODS = ["minute", "hour", "day", "month", "total"]
 PERIOD_SECONDS = {"minute": 60, "hour": 3600, "day": 86400, "month": 2592000}
 GRANT_KEYS = {"actions", "resources", "when", "where", "net", "limits", "require"}
-WHEN_KEYS = {"tz", "windows", "not_before", "not_after"}
+WHEN_KEYS = {"tz", "windows", "lists", "not_before", "not_after"}
 WINDOW_KEYS = {"days", "from", "to"}
-WHERE_KEYS = {"source", "countries", "regions", "areas", "networks"}
+WHERE_KEYS = {"source", "countries", "regions", "areas", "lists", "networks"}
 LIMIT_KEYS = {"uses", "spend_usd_per_month", *MODEL_LIMIT_KEYS}
 USES_KEYS = {"count", "per"}
 REQUIRE_KEYS = {"online", "step_up", "attestation", "verified_boot", "app_ids", "gates", "gates_reuse_s", "confirmation", "subject", "chatgpt_workspace", *ORG_REQUIRE_KEYS}
@@ -173,6 +174,26 @@ def _time_ok(value) -> bool:
     return isinstance(value, str) and bool(TIME.fullmatch(value))
 
 
+def validate_windows(windows, path: str, errors: list, maximum: int) -> None:
+    """Validate a list of 1–maximum time windows at ``path`` (spec/evaluation.md §3.3)."""
+    if not isinstance(windows, list) or len(windows) == 0 or len(windows) > maximum:
+        errors.append(f"{path} must be a list of 1–{maximum} windows")
+        return
+    for i, w in enumerate(windows):
+        wp = f"{path}[{i}]"
+        if not _check_keys(w, WINDOW_KEYS, wp, errors):
+            continue
+        days = get(w, "days")
+        if days is not MISSING and (not isinstance(days, list) or len(days) == 0 or any(not includes(DAYS, d) for d in days)):
+            errors.append(f"{wp}.days must list days from {', '.join(DAYS)}")
+        if not _time_ok(get(w, "from")) or _js.strict_eq(get(w, "from"), "24:00"):
+            errors.append(f"{wp}.from must be HH:MM (00:00–23:59)")
+        if not _time_ok(get(w, "to")):
+            errors.append(f"{wp}.to must be HH:MM (00:00–24:00)")
+        if _js.strict_eq(get(w, "from"), get(w, "to")):
+            errors.append(f"{wp} from and to must differ")
+
+
 def validate_grant(grant, path: str = "grant") -> list:
     """
     Validate one grant. Returns a list of human-readable problems (empty when valid).
@@ -193,24 +214,11 @@ def validate_grant(grant, path: str = "grant") -> list:
         if windows is not MISSING:
             if not valid_time_zone(tz):
                 errors.append(f"{path}.when.tz must be an IANA time zone when windows are given")
-            if not isinstance(windows, list) or len(windows) == 0 or len(windows) > LIMITS["windows"]:
-                errors.append(f"{path}.when.windows must be a list of 1–{LIMITS['windows']} windows")
-            else:
-                for i, w in enumerate(windows):
-                    wp = f"{path}.when.windows[{i}]"
-                    if not _check_keys(w, WINDOW_KEYS, wp, errors):
-                        continue
-                    days = get(w, "days")
-                    if days is not MISSING and (not isinstance(days, list) or len(days) == 0 or any(not includes(DAYS, d) for d in days)):
-                        errors.append(f"{wp}.days must list days from {', '.join(DAYS)}")
-                    if not _time_ok(get(w, "from")) or _js.strict_eq(get(w, "from"), "24:00"):
-                        errors.append(f"{wp}.from must be HH:MM (00:00–23:59)")
-                    if not _time_ok(get(w, "to")):
-                        errors.append(f"{wp}.to must be HH:MM (00:00–24:00)")
-                    if _js.strict_eq(get(w, "from"), get(w, "to")):
-                        errors.append(f"{wp} from and to must differ")
+            validate_windows(windows, f"{path}.when.windows", errors, LIMITS["windows"])
         elif tz is not MISSING and not valid_time_zone(tz):
             errors.append(f"{path}.when.tz must be an IANA time zone")
+        if present(when, "lists"):
+            named_lists.validate_list_refs(when["lists"], "hours", f"{path}.when.lists", errors)
         for key, value in (("not_before", nb), ("not_after", na)):
             if value is not MISSING and not is_safe_integer(value):
                 errors.append(f"{path}.when.{key} must be a NumericDate (seconds)")
@@ -232,13 +240,15 @@ def validate_grant(grant, path: str = "grant") -> list:
                 errors.append(f"{path}.where.areas must be a list of 1–{LIMITS['places']} areas")
             else:
                 validate_areas(areas, f"{path}.where.areas", errors)
+        if present(w, "lists"):
+            named_lists.validate_list_refs(w["lists"], "area", f"{path}.where.lists", errors)
         if present(w, "networks"):
             _check_string_list(w["networks"], f"{path}.where.networks", errors, LIMITS["networks"], lambda n: parse_cidr(n) is not None,
                                'must be a CIDR range like "203.0.113.0/24"')
-        if not any(present(w, k) for k in ("countries", "regions", "areas", "networks")):
-            errors.append(f"{path}.where needs at least one of countries, regions, areas or networks")
+        if not any(present(w, k) for k in ("countries", "regions", "areas", "lists", "networks")):
+            errors.append(f"{path}.where needs at least one of countries, regions, areas, lists or networks")
         if _js.strict_eq(get(w, "source"), "device") and (truthy(get(w, "countries")) or truthy(get(w, "regions")) or truthy(get(w, "networks"))):
-            errors.append(f'{path}.where with source "device" can only use areas (a device reports coordinates, not countries or networks)')
+            errors.append(f'{path}.where with source "device" can only use areas and area lists (a device reports coordinates, not countries or networks)')
     if present(grant, "net"):
         errors += [f"{path}.{k} is not allowed" for k in net_unknown_keys(grant["net"])] + validate_net(grant["net"], f"{path}.net")
     if present(grant, "limits") and _check_keys(grant["limits"], LIMIT_KEYS, f"{path}.limits", errors):
@@ -370,23 +380,25 @@ def in_window(window: dict, local: dict) -> bool:
     return (today in days and local["minutes"] >= start) or (yesterday in days and local["minutes"] < end)
 
 
-def _place_matches(where: dict, loc, kind: str) -> bool:
+def _place_matches(where: dict, loc, kind: str, context) -> bool:
     if kind == "network":
         if present(where, "countries") and includes(where["countries"], get(loc, "country")):
             return True
         if present(where, "regions") and includes(where["regions"], get(loc, "region")):
             return True
     lat, lon = get(loc, "lat"), get(loc, "lon")
-    if truthy(get(where, "areas")) and is_finite(lat) and is_finite(lon):
+    if (truthy(get(where, "areas")) or truthy(get(where, "lists"))) and is_finite(lat) and is_finite(lon):
         acc = get(loc, "acc_m")
         # Device accuracy is held against the device: a fix that might be outside the area is.
         # Unknown or negative accuracy (which would shrink the distance) never matches.
         slack = (acc if is_finite(acc) and acc >= 0 else math.inf) if kind == "device" else 0
-        return any(area_matches(area, lat, lon, slack) for area in where["areas"])
+        return (any(area_matches(area, lat, lon, slack) for area in (get(where, "areas") if truthy(get(where, "areas")) else []))
+                or named_lists.area_lists_match(get(where, "lists"), context, lat, lon, slack))
     return False
 
 
-def _check_source(where: dict, loc, kind: str, now, reasons: list) -> None:
+def _check_source(where: dict, loc, kind: str, context, reasons: list) -> None:
+    now = context["now"]
     if not truthy(loc):
         reasons.append(f"location_unavailable:{kind}")
         return
@@ -394,9 +406,10 @@ def _check_source(where: dict, loc, kind: str, now, reasons: list) -> None:
     if kind == "device" and not (is_finite(t) and abs(now - t) <= DEVICE_LOCATION_MAX_AGE):
         reasons.append("location_stale:device")
         return
-    places = truthy(get(where, "countries")) or truthy(get(where, "regions")) or truthy(get(where, "areas"))
-    if places and not _place_matches(where, loc, kind):
+    places = truthy(get(where, "countries")) or truthy(get(where, "regions")) or truthy(get(where, "areas")) or truthy(get(where, "lists"))
+    if places and not _place_matches(where, loc, kind, context):
         reasons.append(f"outside_location:{kind}")
+        reasons.extend(named_lists.unavailable_area_lists(get(where, "lists"), context))
     if kind == "network" and truthy(get(where, "networks")) and not any(ip_in_cidr(get(loc, "ip"), n) for n in where["networks"]):
         reasons.append("network_not_allowed")
 
@@ -440,18 +453,19 @@ def evaluate_grant(grant, context: dict) -> dict:
             reasons.append("before_not_before")
         if present(when, "not_after") and now >= when["not_after"]:
             reasons.append("after_not_after")
-        if truthy(get(when, "windows")):
-            local = local_time(now, when["tz"])
-            if not any(in_window(w, local) for w in when["windows"]):
+        if truthy(get(when, "windows")) or truthy(get(when, "lists")):
+            inside = truthy(get(when, "windows")) and any(in_window(w, local_time(now, when["tz"])) for w in when["windows"])
+            if not inside and not named_lists.hours_lists_match(get(when, "lists"), context, now):
                 reasons.append("outside_time_window")
+                reasons.extend(named_lists.unavailable_hours_lists(get(when, "lists"), context))
     where = get(grant, "where")
     if truthy(where):
         location = get(context, "location")
         location = location if truthy(location) else {}
         if where["source"] in ("network", "both"):
-            _check_source(where, get(location, "network"), "network", now, reasons)
+            _check_source(where, get(location, "network"), "network", context, reasons)
         if where["source"] in ("device", "both"):
-            _check_source(where, get(location, "device"), "device", now, reasons)
+            _check_source(where, get(location, "device"), "device", context, reasons)
     check_net_client(get(get(grant, "net"), "client"), context, reasons, online)
     limits, require = get(grant, "limits"), get(grant, "require")
     # Key attestation is a fact about the credential (device.attestation, signed by the issuer),

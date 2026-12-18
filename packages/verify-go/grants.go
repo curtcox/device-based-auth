@@ -32,9 +32,9 @@ var Limits = struct{ Grants, Actions, Resources, Windows, Places, Networks, Reso
 
 var (
 	grantKeys         = keySet("actions", "resources", "when", "where", "net", "limits", "require")
-	whenKeys          = keySet("tz", "windows", "not_before", "not_after")
+	whenKeys          = keySet("tz", "windows", "lists", "not_before", "not_after")
 	windowKeys        = keySet("days", "from", "to")
-	whereKeys         = keySet("source", "countries", "regions", "areas", "networks")
+	whereKeys         = keySet("source", "countries", "regions", "areas", "lists", "networks")
 	areaKeys          = keySet("lat", "lon", "radius_m")
 	limitKeys         = keySet("uses", "spend_usd_per_month", "max_output_tokens", "payers", "links", "tools")
 	brokerPayers      = []string{"linked", "link", "balance"}
@@ -169,6 +169,10 @@ type Context struct {
 	AddressLists   any // {list id: {cidrs: [...]}} for the address lists fetched
 	DNS            any // {host name: {addrs: [...], dnssec}} for the names resolved
 	AddressWebhook any // {gate id: true} for address webhooks that allowed (online only)
+
+	// Named lists the verifier resolved (spec/evaluation.md §3.3, §3.4), as parsed JSON.
+	AreaLists  any // {list id: {areas: [...], ver}} for the area lists fetched
+	HoursLists any // {list id: {tz, windows: [...], ver}} for the hours lists fetched
 }
 
 // Online lists the checks of a grant that only devicebasedauth.org can make.
@@ -295,19 +299,24 @@ func EvaluateGrant(grant any, ctx Context) GrantResult {
 		if na, ok := get(when, "not_after"); ok && float64(now) >= na.(float64) {
 			reasons = append(reasons, "after_not_after")
 		}
-		if windows, _ := get(when, "windows"); truthy(windows) {
-			tz, _ := get(when, "tz")
-			zone, _ := loadZone(tz)
-			local := LocalTimeAt(now, zone)
+		windows, _ := get(when, "windows")
+		lists, _ := get(when, "lists")
+		if truthy(windows) || truthy(lists) {
 			inside := false
-			for _, w := range windows.([]any) {
-				if inWindow(w, local) {
-					inside = true
-					break
+			if truthy(windows) {
+				tz, _ := get(when, "tz")
+				zone, _ := loadZone(tz)
+				local := LocalTimeAt(now, zone)
+				for _, w := range windows.([]any) {
+					if inWindow(w, local) {
+						inside = true
+						break
+					}
 				}
 			}
-			if !inside {
+			if !inside && !hoursListsMatch(lists, ctx, now) {
 				reasons = append(reasons, "outside_time_window")
+				reasons = append(reasons, unavailableHoursLists(lists, ctx)...)
 			}
 		}
 	}
@@ -315,10 +324,10 @@ func EvaluateGrant(grant any, ctx Context) GrantResult {
 	if where, _ := g.Get("where"); truthy(where) {
 		source, _ := get(where, "source")
 		if strictEqual(source, "network") || strictEqual(source, "both") {
-			checkNetwork(where, ctx.Location.Network, &reasons)
+			checkNetwork(where, ctx.Location.Network, ctx, &reasons)
 		}
 		if strictEqual(source, "device") || strictEqual(source, "both") {
-			checkDevice(where, ctx.Location.Device, now, &reasons)
+			checkDevice(where, ctx.Location.Device, now, ctx, &reasons)
 		}
 	}
 
@@ -474,6 +483,7 @@ func EvaluateGrants(grants any, ctx Context) Result {
 	ctx.Memberships = normalizeDeep(ctx.Memberships)
 	ctx.Route, ctx.RouteError, ctx.AddressLists = normalizeDeep(ctx.Route), normalizeDeep(ctx.RouteError), normalizeDeep(ctx.AddressLists)
 	ctx.DNS, ctx.AddressWebhook = normalizeDeep(ctx.DNS), normalizeDeep(ctx.AddressWebhook)
+	ctx.AreaLists, ctx.HoursLists = normalizeDeep(ctx.AreaLists), normalizeDeep(ctx.HoursLists)
 	results := make([]GrantResult, len(list))
 	index := -1
 	for i, g := range list {

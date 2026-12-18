@@ -5,7 +5,7 @@
  */
 const isObject = value => value !== null && typeof value === 'object' && !Array.isArray(value);
 
-/** Vocabulary 1, or 2 when a grant uses `net`, a polygon area or waits more than a day for a gate (spec/credential.md). */
+/** Vocabulary 1, or 2 when a grant uses `net`, a polygon area, a named area or hours list, or waits more than a day for a gate (spec/credential.md). */
 export const VOCABULARY_VERSION = 1;
 export const VOCABULARY_VERSIONS = Object.freeze([1, 2]);
 /** True when a grant uses `net`. */
@@ -16,8 +16,10 @@ export const grantsWaitLong = grants => Array.isArray(grants) && grants.some(g =
 /** True when a grant's `where.areas` holds a polygon. */
 export const grantsUsePolygons = grants => Array.isArray(grants) && grants.some(g => isObject(g) && isObject(g.where) && Array.isArray(g.where.areas) &&
   g.where.areas.some(a => isObject(a) && a.polygon !== undefined));
+/** True when a grant names an area list (`where.lists`) or an hours list (`when.lists`). */
+export const grantsUseNamedLists = grants => Array.isArray(grants) && grants.some(g => isObject(g) && ((isObject(g.where) && g.where.lists !== undefined) || (isObject(g.when) && g.when.lists !== undefined)));
 /** True when any grant needs vocabulary 2. */
-export const grantsNeedVersion2 = grants => grantsUseNet(grants) || grantsWaitLong(grants) || grantsUsePolygons(grants);
+export const grantsNeedVersion2 = grants => grantsUseNet(grants) || grantsWaitLong(grants) || grantsUsePolygons(grants) || grantsUseNamedLists(grants);
 /**
  * Bounds on gate entries (spec/evaluation.md §3.6). An entry waits at most a day, or a week when
  * every gate in it is a webhook gate (the issuer checks kinds; the vocabulary allows a week).

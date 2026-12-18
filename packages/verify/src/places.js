@@ -36,8 +36,8 @@ function checkLatLon(p, path, errors) {
   if (!(Number.isFinite(p.lon) && p.lon >= -180 && p.lon <= 180)) errors.push(`${path}.lon must be between -180 and 180`);
 }
 
-/** Validate `where.areas` (the caller checks it is a list of the right length). */
-export function validateAreas(areas, path, errors) {
+/** Validate `where.areas` or an area list's `areas` (the caller checks it is a list of the right length). */
+export function validateAreas(areas, path, errors, maxCorners = AREA_LIMITS.grantCorners) {
   let corners = 0;
   areas.forEach((a, i) => {
     const ap = `${path}[${i}]`;
@@ -61,7 +61,7 @@ export function validateAreas(areas, path, errors) {
     const lons = poly.map(p => unwrap(p.lon, poly[0].lon));
     if (Math.max(...lons) - Math.min(...lons) >= 180) errors.push(`${ap}.polygon must span less than 180° of longitude`);
   });
-  if (corners > AREA_LIMITS.grantCorners) errors.push(`${path} may have at most ${AREA_LIMITS.grantCorners} polygon corners in all`);
+  if (corners > maxCorners) errors.push(`${path} may have at most ${maxCorners} polygon corners in all`);
 }
 
 /** Even-odd test on the plate carrée plane, longitudes unwrapped around the first corner. */

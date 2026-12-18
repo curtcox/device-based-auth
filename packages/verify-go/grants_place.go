@@ -171,7 +171,7 @@ type Location struct {
 
 func finite(p *float64) bool { return p != nil && !math.IsNaN(*p) && !math.IsInf(*p, 0) }
 
-func placeMatches(where any, lat, lon, accM *float64, country, region string, kind string) bool {
+func placeMatches(where any, lat, lon, accM *float64, country, region string, kind string, ctx Context) bool {
 	if kind == "network" {
 		if countries, _ := get(where, "countries"); country != "" && listIncludes(countries, country) {
 			return true
@@ -181,7 +181,8 @@ func placeMatches(where any, lat, lon, accM *float64, country, region string, ki
 		}
 	}
 	areas, _ := get(where, "areas")
-	if truthy(areas) && finite(lat) && finite(lon) {
+	lists, _ := get(where, "lists")
+	if (truthy(areas) || truthy(lists)) && finite(lat) && finite(lon) {
 		slack := 0.0
 		if kind == "device" {
 			// Accuracy is held against the device; an unknown or negative accuracy (which would
@@ -197,13 +198,13 @@ func placeMatches(where any, lat, lon, accM *float64, country, region string, ki
 				return true
 			}
 		}
-		return false
+		return areaListsMatch(lists, ctx, *lat, *lon, slack)
 	}
 	return false
 }
 
 func hasPlaces(where any) bool {
-	for _, k := range []string{"countries", "regions", "areas"} {
+	for _, k := range []string{"countries", "regions", "areas", "lists"} {
 		if v, _ := get(where, k); truthy(v) {
 			return true
 		}
@@ -211,13 +212,14 @@ func hasPlaces(where any) bool {
 	return false
 }
 
-func checkNetwork(where any, loc *NetworkLocation, reasons *[]string) {
+func checkNetwork(where any, loc *NetworkLocation, ctx Context, reasons *[]string) {
 	if loc == nil {
 		*reasons = append(*reasons, "location_unavailable:network")
 		return
 	}
-	if hasPlaces(where) && !placeMatches(where, loc.Lat, loc.Lon, nil, loc.Country, loc.Region, "network") {
-		*reasons = append(*reasons, "outside_location:network")
+	if hasPlaces(where) && !placeMatches(where, loc.Lat, loc.Lon, nil, loc.Country, loc.Region, "network", ctx) {
+		lists, _ := get(where, "lists")
+		*reasons = append(append(*reasons, "outside_location:network"), unavailableAreaLists(lists, ctx)...)
 	}
 	if networks, _ := get(where, "networks"); truthy(networks) {
 		list, _ := networks.([]any)
@@ -234,7 +236,7 @@ func checkNetwork(where any, loc *NetworkLocation, reasons *[]string) {
 	}
 }
 
-func checkDevice(where any, loc *DeviceLocation, now int64, reasons *[]string) {
+func checkDevice(where any, loc *DeviceLocation, now int64, ctx Context, reasons *[]string) {
 	if loc == nil {
 		*reasons = append(*reasons, "location_unavailable:device")
 		return
@@ -243,7 +245,8 @@ func checkDevice(where any, loc *DeviceLocation, now int64, reasons *[]string) {
 		*reasons = append(*reasons, "location_stale:device")
 		return
 	}
-	if hasPlaces(where) && !placeMatches(where, loc.Lat, loc.Lon, loc.AccM, "", "", "device") {
-		*reasons = append(*reasons, "outside_location:device")
+	if hasPlaces(where) && !placeMatches(where, loc.Lat, loc.Lon, loc.AccM, "", "", "device", ctx) {
+		lists, _ := get(where, "lists")
+		*reasons = append(append(*reasons, "outside_location:device"), unavailableAreaLists(lists, ctx)...)
 	}
 }

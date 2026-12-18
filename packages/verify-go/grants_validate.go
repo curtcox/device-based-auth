@@ -222,45 +222,14 @@ func validateWhen(when any, path string, errs *[]string) {
 		if _, valid := loadZone(tz); !valid {
 			*errs = append(*errs, path+".when.tz must be an IANA time zone when windows are given")
 		}
-		list, isList := windows.([]any)
-		if !isList || len(list) == 0 || len(list) > Limits.Windows {
-			*errs = append(*errs, fmt.Sprintf("%s.when.windows must be a list of 1–%d windows", path, Limits.Windows))
-		} else {
-			for i, w := range list {
-				wp := fmt.Sprintf("%s.when.windows[%d]", path, i)
-				if !checkKeys(w, windowKeys, wp, errs) {
-					continue
-				}
-				if days, ok := get(w, "days"); ok {
-					dl, isList := days.([]any)
-					bad := !isList || len(dl) == 0
-					for _, d := range dl {
-						if !contains(Days, d) {
-							bad = true
-						}
-					}
-					if bad {
-						*errs = append(*errs, wp+".days must list days from "+strings.Join(Days, ", "))
-					}
-				}
-				from, _ := get(w, "from")
-				to, _ := get(w, "to")
-				// Window times must be strings: ["08:00"] is invalid (as in the JS evaluator).
-				if !isTimeString(from) || strictEqual(from, "24:00") {
-					*errs = append(*errs, wp+".from must be HH:MM (00:00–23:59)")
-				}
-				if !isTimeString(to) {
-					*errs = append(*errs, wp+".to must be HH:MM (00:00–24:00)")
-				}
-				if strictEqual(from, to) {
-					*errs = append(*errs, wp+" from and to must differ")
-				}
-			}
-		}
+		validateWindows(windows, path+".when.windows", errs, Limits.Windows)
 	} else if _, hasTZ := get(when, "tz"); hasTZ {
 		if _, valid := loadZone(tz); !valid {
 			*errs = append(*errs, path+".when.tz must be an IANA time zone")
 		}
+	}
+	if lists, ok := get(when, "lists"); ok {
+		validateListRefs(lists, "hours", path+".when.lists", errs)
 	}
 	if hasNB && !isSafeInteger(nb) {
 		*errs = append(*errs, path+".when.not_before must be a NumericDate (seconds)")
@@ -270,6 +239,45 @@ func validateWhen(when any, path string, errs *[]string) {
 	}
 	if isSafeInteger(nb) && isSafeInteger(na) && nb.(float64) >= na.(float64) {
 		*errs = append(*errs, path+".when.not_before must be earlier than not_after")
+	}
+}
+
+// validateWindows checks a list of 1–max time windows at path (spec/evaluation.md §3.3).
+func validateWindows(windows any, path string, errs *[]string, max int) {
+	list, isList := windows.([]any)
+	if !isList || len(list) == 0 || len(list) > max {
+		*errs = append(*errs, fmt.Sprintf("%s must be a list of 1–%d windows", path, max))
+		return
+	}
+	for i, w := range list {
+		wp := fmt.Sprintf("%s[%d]", path, i)
+		if !checkKeys(w, windowKeys, wp, errs) {
+			continue
+		}
+		if days, ok := get(w, "days"); ok {
+			dl, isList := days.([]any)
+			bad := !isList || len(dl) == 0
+			for _, d := range dl {
+				if !contains(Days, d) {
+					bad = true
+				}
+			}
+			if bad {
+				*errs = append(*errs, wp+".days must list days from "+strings.Join(Days, ", "))
+			}
+		}
+		from, _ := get(w, "from")
+		to, _ := get(w, "to")
+		// Window times must be strings: ["08:00"] is invalid (as in the JS evaluator).
+		if !isTimeString(from) || strictEqual(from, "24:00") {
+			*errs = append(*errs, wp+".from must be HH:MM (00:00–23:59)")
+		}
+		if !isTimeString(to) {
+			*errs = append(*errs, wp+".to must be HH:MM (00:00–24:00)")
+		}
+		if strictEqual(from, to) {
+			*errs = append(*errs, wp+" from and to must differ")
+		}
 	}
 }
 
@@ -306,17 +314,21 @@ func validateWhere(where any, path string, errs *[]string) {
 		if !isList || len(list) == 0 || len(list) > Limits.Places {
 			*errs = append(*errs, fmt.Sprintf("%s.where.areas must be a list of 1–%d areas", path, Limits.Places))
 		} else {
-			validateAreas(list, path+".where.areas", errs)
+			validateAreas(list, path+".where.areas", errs, AreaLimits.GrantCorners)
 		}
+	}
+	lists, hasLists := get(where, "lists")
+	if hasLists {
+		validateListRefs(lists, "area", path+".where.lists", errs)
 	}
 	if hasNetworks {
 		checkStringList(networks, path+".where.networks", errs, Limits.Networks, func(n string) bool { _, ok := ParseCIDR(n); return ok }, `must be a CIDR range like "203.0.113.0/24"`)
 	}
-	if !hasCountries && !hasRegions && !hasAreas && !hasNetworks {
-		*errs = append(*errs, path+".where needs at least one of countries, regions, areas or networks")
+	if !hasCountries && !hasRegions && !hasAreas && !hasLists && !hasNetworks {
+		*errs = append(*errs, path+".where needs at least one of countries, regions, areas, lists or networks")
 	}
 	if strictEqual(source, "device") && (truthy(countries) || truthy(regions) || truthy(networks)) {
-		*errs = append(*errs, path+`.where with source "device" can only use areas (a device reports coordinates, not countries or networks)`)
+		*errs = append(*errs, path+`.where with source "device" can only use areas and area lists (a device reports coordinates, not countries or networks)`)
 	}
 }
 

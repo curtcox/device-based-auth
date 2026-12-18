@@ -4,7 +4,7 @@
  * and DPoP proofs (RFC 9449, typ "dpop+jwt"). See spec/credential.md.
  */
 import { decodeJws, verifyJws, jwkThumbprint, sha256b64u, signJws, publicJwk, b64u } from './jose.js';
-import { validateGrants, VOCABULARY_VERSIONS, grantsUseNet, grantsWaitLong, grantsUsePolygons } from './grants.js';
+import { validateGrants, VOCABULARY_VERSIONS, grantsUseNet, grantsWaitLong, grantsUsePolygons, grantsUseNamedLists } from './grants.js';
 import { validateSubjectClaims } from './subjects.js';
 
 export const CREDENTIAL_TYP = 'dba-device+jwt';
@@ -45,6 +45,7 @@ export function validateCredentialPayload(payload, { typ = CREDENTIAL_TYP } = {}
   else if (payload.ver === 1 && grantsUseNet(payload.grants)) errors.push('ver must be 2 when a grant uses net');
   else if (payload.ver === 1 && grantsWaitLong(payload.grants)) errors.push('ver must be 2 when a gate entry waits over a day');
   else if (payload.ver === 1 && grantsUsePolygons(payload.grants)) errors.push('ver must be 2 when an area is a polygon');
+  else if (payload.ver === 1 && grantsUseNamedLists(payload.grants)) errors.push('ver must be 2 when a grant names an area or hours list');
   const status = payload.status?.status_list;
   if (!status || !Number.isSafeInteger(status.idx) || status.idx < 0 || status.idx > MAX_STATUS_INDEX || typeof status.uri !== 'string') errors.push('status.status_list must have idx (0 to 2^31-1) and uri');
   if (typ === CREDENTIAL_TYP && typeof payload.cnf?.jkt !== 'string') errors.push('cnf.jkt is required');

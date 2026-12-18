@@ -54,6 +54,8 @@ func contextFromVector(c any) Context {
 	ctx.Route, _ = get(c, "route")
 	ctx.RouteError, _ = get(c, "route_error")
 	ctx.AddressLists, _ = get(c, "address_lists")
+	ctx.AreaLists, _ = get(c, "area_lists")
+	ctx.HoursLists, _ = get(c, "hours_lists")
 	ctx.DNS, _ = get(c, "dns")
 	ctx.AddressWebhook, _ = get(c, "address_webhook")
 	return ctx

@@ -122,6 +122,8 @@ func ValidateCredentialPayload(payload *Object, typ string) []string {
 		errs = append(errs, "ver must be 2 when a gate entry waits over a day")
 	} else if strictEqual(ver, 1.0) && GrantsUsePolygons(grants) {
 		errs = append(errs, "ver must be 2 when an area is a polygon")
+	} else if strictEqual(ver, 1.0) && GrantsUseNamedLists(grants) {
+		errs = append(errs, "ver must be 2 when a grant names an area or hours list")
 	}
 	status, _ := payload.Get("status")
 	statusList, _ := get(status, "status_list")

@@ -3,6 +3,7 @@
 import { netCases } from './net-cases.mjs';
 import { orgCases } from './org-cases.mjs';
 import { placeCases } from './place-cases.mjs';
+import { namedListCases } from './named-list-cases.mjs';
 
 const t = iso => Math.floor(Date.parse(iso) / 1000);
 const W = ['hashbin:content:write'];
@@ -155,5 +156,6 @@ export const cases = [
   ['all failing reasons are reported', [{ actions: ['x:y'], resources: ['other'] }], ctx(), false, null, [['action_not_granted', 'resource_not_granted']]],
   ...netCases,
   ...orgCases,
-  ...placeCases
+  ...placeCases,
+  ...namedListCases
 ].map(([name, grants, context, allow, grant_index, reasons, caveats]) => ({ name, grants, context, expected: { allow, grant_index, reasons }, ...(caveats ? { caveats } : {}) }));
