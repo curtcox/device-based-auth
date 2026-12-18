@@ -49,6 +49,11 @@ export async function verifyPublishedDomain({
   let result;
   let failure;
   try {
+    const inspected = await send(target, 'GET', publicationHeaders);
+    if (!inspected.ok || inspected.headers.get('ETag') !== etag) {
+      throw new Error(`Publisher no longer serves this proof (HTTP ${inspected.status})`);
+    }
+    await inspected.body?.cancel();
     result = await check(true);
     if (!result.verified) throw new Error(`DBA could not verify the proof: ${result.reason}`);
   } catch (error) { failure = error; }

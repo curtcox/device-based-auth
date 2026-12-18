@@ -9,7 +9,7 @@ creating an audience. The proof is for one DBA account and one exact hostname.
    seconds), and `document`.
 2. Publish `document` as JSON at `https://{name}/.well-known/devicebasedauth.json`. It contains
    `format: "dba-domain-proof/1"`, `hostname`, `account`, `challenge`, and `expires_at`. Publish
-   these fields verbatim. The challenge is public and is useful for 15 minutes. DBA rejects
+   these fields verbatim. Each request issues a distinct public challenge valid for 15 minutes. DBA rejects
    redirects. A parent domain, sibling subdomain, or alternate hostname cannot serve the proof.
 3. Send `POST /api/v1/audiences/{name}/domain-proof/verify` with the same account. Each live check
    charges the read price. `?dry_run=1` quotes it without contacting the host. A successful check
@@ -29,8 +29,20 @@ route. The automation check requires the versioned challenge. Local development 
 `http://localhost` and its configured loopback hostnames and ports. Registration retains its
 local loopback shortcut.
 
-HashBin, cronly, and SubEtha provide operator REST publication on the hostnames they serve.
-On other hosts, publish with your normal deployment tooling.
+## Publisher REST API
+
+HashBin and cronly expose `/api/dba/domain-proof`. SubEtha exposes `/v1/dba/domain-proof`.
+On other hosts, publish with your normal deployment tooling. Use the management path on the
+exact origin returned in `url`, with that deployment's `X-DBA-Domain-Proof-Key` header.
+
+| Method | Result |
+| --- | --- |
+| `PUT` | Publish the `document` JSON. A `200` returns the stored document and its `ETag`. |
+| `GET` | Inspect the active document and its `ETag`. Expect `404` when no proof is active. |
+| `DELETE` | Send the saved `ETag` in `If-Match`. A `204` means the proof was removed or already absent. A `412` means the active proof changed. A missing or malformed `If-Match` returns `428`. |
+
+Anyone can read the active document at `/.well-known/devicebasedauth.json`. It expires
+automatically. Keep the publishing key in the environment that operates that origin.
 
 The [executable REST and MCP example](../docs/samples/domain-proof.mjs) takes a sibling's
 publishing URL, `DBA_API_KEY` and `DBA_DOMAIN_PROOF_KEY`. It publishes, verifies, and removes

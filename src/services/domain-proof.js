@@ -20,7 +20,8 @@ export function domainProofUrl(env, hostname) {
 export async function domainProofInstructions(env, hostname, account) {
   const url = domainProofUrl(env, hostname);
   const expires_at = Math.floor(Date.now() / 1000) + LIFETIME_SECONDS;
-  const challenge = await signToken(PREFIX, { hostname, account, exp: expires_at }, env.TOKEN_SIGNING_KEY);
+  // Independently issued proofs need different ETags even within the same second.
+  const challenge = await signToken(PREFIX, { hostname, account, exp: expires_at, nonce: crypto.randomUUID() }, env.TOKEN_SIGNING_KEY);
   return { url, expires_at, document: { format: FORMAT, hostname, account, challenge, expires_at } };
 }
 

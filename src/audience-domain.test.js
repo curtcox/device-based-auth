@@ -34,6 +34,7 @@ it.each([false, true])('runs the documented publish, verify and cleanup example 
         document = JSON.parse(init.body);
         return new Response(null, { status: 200, headers: { ETag: etag } });
       }
+      if (init.method === 'GET') return Response.json(document, { headers: { ETag: etag } });
       expect(init.method).toBe('DELETE');
       expect(init.headers['If-Match']).toBe(etag);
       document = undefined;
@@ -82,6 +83,21 @@ it('checks the same short-lived account and hostname proof over REST, MCP and re
     name, namespace: 'preview', catalog: [{ action: 'preview:read', description: 'Read' }]
   } });
   expect(registration.body).toMatchObject({ name, owner: 'alice', verified: true });
+});
+
+it('issues distinct publication tags to simultaneous requests for the same account and hostname', async () => {
+  const env = await testEnv();
+  const path = '/api/v1/audiences/preview.example.org/domain-proof';
+  const now = vi.spyOn(Date, 'now').mockReturnValue(Date.now());
+  try {
+    const [first, second] = await Promise.all([
+      call(env, 'POST', path, { auth: 'alice' }),
+      call(env, 'POST', path, { auth: 'alice' })
+    ]);
+    expect([first.status, second.status]).toEqual([200, 200]);
+    expect(first.body.expires_at).toBe(second.body.expires_at);
+    expect(first.body.document.challenge).not.toBe(second.body.document.challenge);
+  } finally { now.mockRestore(); }
 });
 
 it('rejects expired proofs and scopes proof instructions to the device grant resource', async () => {

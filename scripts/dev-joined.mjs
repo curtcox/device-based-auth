@@ -225,6 +225,9 @@ try {
         const publisher = `${context[site]}${site === 'subetha' ? '/v1' : '/api'}/dba/domain-proof`;
         for (const mcp of [false, true]) {
           await verifyPublishedDomain({ publisher, publisherKey: proofKeys[site], authorization: `ApiKey ${secret}`, origin: context.dba, mcp });
+          const removed = await fetch(`${context[site]}/.well-known/devicebasedauth.json`, { redirect: 'manual' });
+          await removed.body?.cancel();
+          if (removed.status !== 404) throw new Error(`${site} still serves a proof after cleanup (HTTP ${removed.status})`);
         }
       }
       console.log('domain proof: REST and MCP verified publication and cleanup on all three sibling Workers');
