@@ -369,6 +369,7 @@ the detail.
 - [x] Device-signed statements over a caller's digest (G6, for notjustme.us) ([plan](todo/g6_device_statements.md)) ^g6-statements who:claude done:2026-12-15
   Notes in [done/tasks_notes.md](done/tasks_notes.md).
 - [ ] G6 GS3: a statement bound to a fresh online decision (TOTP, webhook gate) ([plan](todo/g6_device_statements.md) GS3); only once notjustme.us asks ^g6-gs3 needs:decide
+  Owner 2026-12-18 in session: wait for notjustme.us to ask
 - [x] Frame 1.6: ask again when the stored credential was revoked ^frame-revoked-reconnect who:claude done:2026-12-15
   Asked for by P2PMFA (^dba-reconnect). connect reuses a stored credential by expiry and grants only, so after a revocation the app stays stuck until it expires; forget needs a popup opener, which an embedder with COOP same-origin severs.
   Release 1.6 at /frame/v1.6/: connect asks DBA (POST /api/v1/dpop-nonce) before reusing a credential and drops one DBA says is revoked; spec/frame.md §6.2; session.test.js and frame.spec.js
@@ -380,16 +381,22 @@ the detail.
     master_plan net/SDK text fixed; B19 corrected: circles are local-only in production
   - [ ] Reads on a stale status list? ^stale-status-reads who:curt needs:decide
     Owner 2026-12-17: the portal does not need it (answer in the plan)
-  - [ ] Connector tokens for other audiences ^thirdparty-connectors needs:decide,js
-  - [ ] Cloudflare and Stripe links ^cloudflare-stripe-links needs:js,decide
-  - [ ] Polygon areas ^polygon-areas needs:decide,js
-  - [ ] Location reliability tool ^location-reliability needs:decide,js
-  - [ ] Named area and time-window lists ^named-area-lists needs:decide,js
+  - [ ] Connector tokens for other audiences ^thirdparty-connectors needs:js
+    Owner 2026-12-18 in session: build it now
+  - [ ] Cloudflare and Stripe links ^cloudflare-stripe-links needs:js
+    Owner 2026-12-18 in session: build it now
+  - [/] Polygon areas ^polygon-areas needs:js who:claude
+    Owner 2026-12-18 in session: build it now
+  - [ ] Location reliability tool ^location-reliability needs:js
+    Owner 2026-12-18 in session: build it now
+  - [ ] Named area and time-window lists ^named-area-lists needs:js
+    Owner 2026-12-18 in session: build it now
   - [x] Guide gate changes through reverification ^gate-reverify-ui who:claude needs:js,tests done:2026-12-17
     Gate forms offer Confirm it is you, then Try again; reverify.spec.js covers both cases
   - [x] Investigate safe first-gate setup ^first-gate-setup who:claude needs:js,tests done:2026-12-17
     Done in 8aac70b; signup e2e and session-reverify.test.js cover it.
-  - [ ] Investigate staged audience provisioning ^stage-provisioning needs:decide,js
+  - [ ] Investigate staged audience provisioning ^stage-provisioning needs:js
+    Owner 2026-12-18 in session: build it now
 
 
 ## Ecosystem principles

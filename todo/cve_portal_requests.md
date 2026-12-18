@@ -1,6 +1,7 @@
 # Requests from the CVE portal
 
-Status: **requested, nothing decided.** These gaps were found while planning the CVE portal
+Status: **decided 2026-12-18.** The owner approved every open request except
+`^stale-status-reads` (not needed) for building now; G6 GS3 still waits for notjustme.us. These gaps were found while planning the CVE portal
 ([curtcox/cve](https://github.com/curtcox/cve), `docs/research/dba.md` §4). The portal is a DBA
 audience (`go.cve.red`) that ties access to device, zone, hours and passkey gates. Task:
 `^cve-portal` in [TASKS.md](../TASKS.md).
