@@ -494,6 +494,13 @@ list) and reports `kind: "connector"`; the Python (`accept_connector_tokens=True
 on their MCP endpoint unless they decide otherwise, and MUST still enforce the grant's actions
 and spend caps.
 
+**Registered audiences.** An audience may declare `connector: { mcp_url, default_actions }`
+(`POST`/`PATCH /api/v1/audiences`): an https MCP URL on its own host or a subdomain (one audience
+per URL) and the 1–20 catalog actions a client gets when it asks for none. That URL is then a
+connector target like a first-party site's: the same record, consent (the screen says the site is
+not run by devicebasedauth.org), monthly limits and Revoke; the record notes the audience's
+namespace in `sites`. It is not offered through `/mcp/all`, assertion exchange or link checks.
+
 **Link checks.** Before the owner approves a client for a site, the consent page asks
 `GET /api/v1/oauth/site-link?resource=…` (dashboard session) whether the account is linked
 there, and when the answer is no it offers the site's `signin_url` (create an account by signing

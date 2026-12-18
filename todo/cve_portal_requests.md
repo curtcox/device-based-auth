@@ -40,6 +40,11 @@ So a DBA outage longer than the cache (≤5 minutes) locks out every relying par
 Connector records (`spec/credential.md` §6d) cover first-party sites' MCP servers. The portal wants
 agents to reach its own MCP endpoint with the same consent, monthly caps and revocation.
 
+**Done 2026-12-18:** an audience declares `connector: { mcp_url, default_actions }`; MCP clients then
+connect to that URL through DBA with the same record, consent (marked as not run by DBA), limits and
+Revoke (`src/services/audience-connectors.js`, spec/credential.md §6d, `src/thirdparty-connectors.test.js`).
+Prices are unchanged: a consent is an issuance and a refresh a token, paid by the connecting account.
+
 ## `^cloudflare-stripe-links`: Cloudflare and Stripe
 
 Without these, the portal must store a Cloudflare API token and a Stripe restricted key. Find out

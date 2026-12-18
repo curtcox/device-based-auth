@@ -203,7 +203,7 @@ async function appConsent() {
   // A connector for one of the sites (hashbin, cronly, subetha): its own actions, not DBA's scopes.
   const site = client.connector;
   const known = site ? site.actions : client.scopes;
-  const bare = s => site && s.startsWith(`${site.site.split('.')[0]}:`) ? s.slice(s.indexOf(':') + 1) : s;
+  const bare = s => site && s.startsWith(`${site.namespace ?? site.site.split('.')[0]}:`) ? s.slice(s.indexOf(':') + 1) : s;
   const asked = (request.scope || '').split(' ').filter(s => s && s !== 'openid' && s !== 'offline_access').map(bare);
   const scopes = asked.length ? asked : site ? site.default_actions : client.default_scopes;
   const unknown = scopes.filter(s => !known[s]);
@@ -227,7 +227,8 @@ async function appConsent() {
       client.known
         ? h('p', { id: 'known-client' }, h('strong', {}, `${client.client_name} by ${client.known.vendor}`), ` — ${client.known.consent} It wants to use ${target}.`)
         : h('p', {}, 'An app that calls itself ', h('strong', {}, client.client_name), ` wants to use ${target}. The name is the app’s own claim; check the return address below.`),
-      site && !site.gateway && client.resource ? siteLinkNotice(client, client.resource) : null,
+      site && !site.gateway && !site.third_party && client.resource ? siteLinkNotice(client, client.resource) : null,
+      site?.third_party ? h('p', { class: 'small', id: 'third-party-site' }, `${site.site} is run by its owner, not by devicebasedauth.org. devicebasedauth.org checked only that its owner controls ${site.site}; what it does with these permissions is up to it.`) : null,
       client.loopback_only ? notice('warn', 'This app can only receive the answer on this computer (a local address). Allow it only if you just started it yourself, here.') : null,
       h('h3', {}, 'It will be able to'),
       h('ul', { id: 'app-scopes' }, scopes.map(s => h('li', {}, h('code', {}, s), ` — ${known[s] || 'unknown permission (the request will be refused)'}`))),

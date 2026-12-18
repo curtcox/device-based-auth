@@ -114,6 +114,22 @@ test('an AI client connecting to a site sees that site\'s actions and one connec
   expect(new URL(page.url()).searchParams.get('code')).toMatch(/^dbac_/);
 });
 
+test('a client connecting to a registered audience\'s MCP server is told the site is not run by devicebasedauth.org (^thirdparty-connectors)', async ({ page }) => {
+  const owner = uniqueName('tp'); const site = `${uniqueName('portal')}.localhost`; const ns = uniqueName('p').replace(/[^a-z0-9-]/g, '').slice(0, 30);
+  await fund(page.request, owner);
+  const made = await page.request.post('/api/v1/audiences', { headers: asLocal(owner), data: { name: site, namespace: ns, catalog: [{ action: `${ns}:reports:read`, description: 'Read reports' }], connector: { mcp_url: `https://${site}/mcp`, default_actions: [`${ns}:reports:read`] } } });
+  expect(made.ok()).toBeTruthy();
+  const redirect = 'https://agent.example/oauth/callback';
+  const registered = await (await page.request.post('/oauth/register', { data: { client_name: 'Portal Agent', redirect_uris: [redirect] } })).json();
+  const app = new URLSearchParams({ client_id: registered.client_id, redirect_uri: redirect, response_type: 'code', state: 'st-p', code_challenge: challenge, code_challenge_method: 'S256', resource: `https://${site}/mcp` });
+  await page.goto(`/oauth/authorize?${app}`);
+  await page.getByLabel('Local account name').fill(owner);
+  await page.getByRole('button', { name: 'Use local account' }).click();
+  await expect(page.locator('#authorize-root')).toContainText(`your ${site} account through its MCP server`);
+  await expect(page.locator('#third-party-site')).toContainText('not by devicebasedauth.org');
+  await expect(page.locator('#app-scopes')).toContainText('Read reports');
+});
+
 test('connecting to a site with no account linked there offers to create or link one first (B17 VX6)', async ({ page }) => {
   const owner = uniqueName('link');
   const redirect = 'https://agent.example/oauth/callback';

@@ -15,6 +15,13 @@ const RESERVED = new Set(['dba', 'hashbin', 'cronly', 'subetha', 'tally', 'admin
  * The global registry of audiences (relying parties): name (a domain), action namespace,
  * owner account, action catalog and OpenID Connect redirect URIs. Small and read-mostly.
  */
+/** Index an audience's MCP URL; one audience per URL. */
+async function claimMcpUrl(tx, url, name) {
+  const holder = await tx.get(`mcp:${url}`);
+  assert(!holder || holder === name, 'mcp_url_taken', 'Another audience already names that MCP URL', 409);
+  await tx.put(`mcp:${url}`, name);
+}
+
 export class RegistryDO {
   constructor(ctx, env) { this.storage = ctx.storage; this.env = env; }
 
@@ -68,6 +75,12 @@ export class RegistryDO {
             for (const name of args.names.slice(0, 100)) { const a = await tx.get(`aud:${name}`); if (a?.revocation_webhook) hooks[name] = a.revocation_webhook; }
             return hooks;
           }
+          // The registered audience whose connector names this MCP URL, if any.
+          case 'connector-site': {
+            const name = await tx.get(`mcp:${args.url}`);
+            const audience = name ? await tx.get(`aud:${name}`) : null;
+            return { audience: audience?.connector?.mcp_url === args.url ? audience : null };
+          }
           case 'list': {
             const all = [...(await tx.list({ prefix: 'aud:' })).values()];
             return { items: args.owner ? all.filter(a => a.owner === args.owner) : all.map(({ name, namespace, description, first_party }) => ({ name, namespace, description, first_party: !!first_party })) };
@@ -79,6 +92,7 @@ export class RegistryDO {
             assert(!(await tx.get(`aud:${name}`)), 'audience_exists', 'That audience is already registered', 409);
             assert(!(await tx.get(`ns:${namespace}`)), 'namespace_taken', 'That namespace is already taken', 409);
             const record = { ...args.audience, owner: args.owner, created_at: now };
+            if (record.connector) await claimMcpUrl(tx, record.connector.mcp_url, name);
             await tx.put(`aud:${name}`, record); await tx.put(`ns:${namespace}`, name);
             return record;
           }
@@ -87,6 +101,12 @@ export class RegistryDO {
             assert(current, 'unknown_audience', 'Unknown audience', 404);
             assert(current.owner === args.owner, 'forbidden', 'You do not own this audience', 403);
             const next = { ...current, ...args.changes, name: current.name, namespace: current.namespace, owner: current.owner, updated_at: now };
+            if (next.connector === null) delete next.connector;
+            // The MCP URL index follows the audience's connector (^thirdparty-connectors).
+            if (current.connector?.mcp_url !== next.connector?.mcp_url) {
+              if (next.connector) await claimMcpUrl(tx, next.connector.mcp_url, current.name);
+              if (current.connector && (await tx.get(`mcp:${current.connector.mcp_url}`)) === current.name) await tx.delete(`mcp:${current.connector.mcp_url}`);
+            }
             await tx.put(`aud:${args.name}`, next);
             return next;
           }

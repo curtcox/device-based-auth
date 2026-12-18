@@ -4,11 +4,11 @@ import { randomId } from '../../utils/ids.js';
 import { noticeText } from '../../services/push.js';
 import { scheduleCompaction } from './shared.js';
 import { FIRST_PARTY } from '../../services/first-party.js';
-import { CONNECTOR_LIFETIME, MAX_CONNECTORS } from '../../services/connectors.js';
+import { CONNECTOR_LIFETIME, MAX_CONNECTORS, siteNamespace } from '../../services/connectors.js';
 import { classifyRefresh, rotatedSlot } from './refresh-rotation.js';
 
 /** A record's grant for one site (its actions are all in that site's namespace). */
-const siteGrant = (record, site) => { const ns = FIRST_PARTY.find(s => s.name === site)?.namespace; return record.grants.find(g => g.actions.every(a => a.startsWith(`${ns}:`))); };
+const siteGrant = (record, site) => { const ns = siteNamespace(record, site); return record.grants.find(g => g.actions.every(a => a.startsWith(`${ns}:`))); };
 
 /** The `limits` of a site's new grant: the owner's choice on the screen, else what it had. */
 function siteLimits(budgets, site, before) {
@@ -78,6 +78,8 @@ export class AccountConnectors {
         const next = (i === 0 || exact) && !keep ? entry.actions : [...new Set([...(before?.actions || []), ...entry.actions])];
         widened ||= !before || next.some(a => !before.actions.includes(a));
         record = { ...record, aud: [...new Set([...record.aud, entry.site])], grants: [...record.grants.filter(g => g !== before), { actions: next, ...siteLimits(budgets, entry.site, before) }] };
+        // A registered audience's namespace is noted with the record (first-party ones are known).
+        if (!FIRST_PARTY.some(s => s.name === entry.site)) record = { ...record, sites: { ...record.sites, [entry.site]: entry.actions[0].split(':')[0] } };
       }
       const sites = [site, ...also.map(a => a.site)];
       record = { ...record, client_name, iat, exp: iat + CONNECTOR_LIFETIME,

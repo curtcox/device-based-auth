@@ -66,6 +66,8 @@ const DEFAULT_READS = { cronly: ['cronly:read'], subetha: ['subetha:subscribe'] 
 
 /** Read-only actions a client gets when it asks for none: the site's service reads and its plain read. */
 export function defaultConnectorActions(site) {
+  // A registered audience's connector names its own (audience-connectors.js).
+  if (site.third_party) return [...site.default_actions];
   return [...site.catalog.filter(e => e.service === true).map(e => e.action), ...(DEFAULT_READS[site.namespace] || [])];
 }
 
@@ -140,7 +142,7 @@ export function describeGateway(env) {
 /** What the consent page shows for a site resource. */
 export function describeConnectorSite(site, env) {
   return {
-    site: site.name, description: site.description,
+    site: site.name, namespace: site.namespace, description: site.description, ...(site.third_party ? { third_party: true } : {}),
     actions: Object.fromEntries(site.catalog.filter(e => e.action !== `${site.namespace}:session`).map(e => [e.action.slice(site.namespace.length + 1), e.description])),
     default_actions: defaultConnectorActions(site).map(a => a.slice(site.namespace.length + 1)),
     // The other sites the same screen can connect at once, with what they would get.
@@ -151,9 +153,17 @@ export function describeConnectorSite(site, env) {
   };
 }
 
+/**
+ * A site's action namespace in a record: a first-party site's, else the one the record noted when
+ * a registered audience was connected (`sites`, account/connectors.js).
+ */
+export function siteNamespace(record, siteName) {
+  return FIRST_PARTY.find(s => s.name === siteName)?.namespace ?? record?.sites?.[siteName];
+}
+
 /** The record's actions on one site, space-separated (the token response's `scope`). */
 export function connectorScope(record, siteName) {
-  const ns = FIRST_PARTY.find(s => s.name === siteName)?.namespace;
+  const ns = siteNamespace(record, siteName);
   return record.grants.flatMap(g => g.actions).filter(a => a.startsWith(`${ns}:`)).join(' ');
 }
 
@@ -175,8 +185,8 @@ export function connectorMtlsCa(env, clientId) {
  */
 export async function connectorToken(env, account, record, siteName, now = Date.now(), lifetime = CONNECTOR_TOKEN_SECONDS, { bindCa = true, unpaid = false } = {}) {
   assert(record.kind === 'service' && record.purpose === 'connector' && !record.revoked_at && record.exp * 1000 > now && record.aud.includes(siteName), 'invalid_grant', 'This connection was revoked or has expired', 400);
-  const site = FIRST_PARTY.find(s => s.name === siteName);
-  const grants = record.grants.filter(g => g.actions.every(a => a.startsWith(`${site.namespace}:`)));
+  const ns = siteNamespace(record, siteName);
+  const grants = ns ? record.grants.filter(g => g.actions.every(a => a.startsWith(`${ns}:`))) : [];
   assert(grants.length, 'invalid_grant', 'This connection has no grant for that site', 400);
   const iat = Math.floor(now / 1000);
   const ca = bindCa ? connectorMtlsCa(env, record.client_id) : null;

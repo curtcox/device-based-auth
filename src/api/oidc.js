@@ -9,7 +9,8 @@ import { USER_SCOPES, EMA_SCOPE } from '../auth/scopes.js';
 import { requireRecentSignIn } from '../auth/reverify.js';
 import { mcpClient, mcpResource, mcpScopes, emaClient, issueMcpTokens, refreshMcpTokens, clientRedirectAllowed, authenticateTokenClient } from './mcp-oauth.js';
 import { SECRET_METHODS } from '../auth/client-secrets.js';
-import { connectorSite, connectorActions, connectorAlso, connectorBudgets, gatewayActions } from '../services/connectors.js';
+import { findConnectorSite } from '../services/audience-connectors.js';
+import { connectorActions, connectorAlso, connectorBudgets, gatewayActions } from '../services/connectors.js';
 import { gatewayResource } from '../services/gateway.js';
 import { FIRST_PARTY } from '../services/first-party.js';
 import { ACR } from '../durable-objects/gates.js';
@@ -125,8 +126,8 @@ async function mcpAuthorize(env, auth, app, body, redirect) {
   // DBA's own MCP server, a first-party site's (a connector record, task B17 VX6), or the
   // gateway to all of them (VX8): one record whose consent names every site's actions exactly.
   const gateway = resource === gatewayResource(env) ? gatewayActions(body.scope, env) : null;
-  const site = gateway ? FIRST_PARTY.find(s => s.name === gateway[0].site) : resource === mcpResource(env) ? null : connectorSite(resource, env);
-  assert(resource === mcpResource(env) || site, 'invalid_target', `resource must be ${mcpResource(env)}, ${gatewayResource(env)} or a first-party site's MCP URL`);
+  const site = gateway ? FIRST_PARTY.find(s => s.name === gateway[0].site) : resource === mcpResource(env) ? null : await findConnectorSite(resource, env);
+  assert(resource === mcpResource(env) || site, 'invalid_target', `resource must be ${mcpResource(env)}, ${gatewayResource(env)}, or the MCP URL of a first-party site or a registered audience`);
   const scopes = gateway ? gateway[0].actions : site ? connectorActions(site, body.scope) : mcpScopes(body.scope, { ema: emaClient(app, body.redirect_uri) });
   // The other sites the owner ticked on the same screen get their read-only defaults (one consent
   // for many audiences); each client still fetches that site's tokens with its own authorization.

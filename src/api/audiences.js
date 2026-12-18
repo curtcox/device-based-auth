@@ -8,6 +8,7 @@ import { canAccess, paysForReads } from '../auth/scopes.js';
 import { cleanWebhookUrl, signEvent, postEvent } from '../services/webhooks.js';
 import { GATE_KINDS } from '../../packages/verify/src/grants.js';
 import { publicJwk } from '../../packages/verify/src/jose.js';
+import { cleanAudienceConnector, clearConnectorSiteCache } from '../services/audience-connectors.js';
 
 const ACTION_SUFFIX = /^[a-z0-9_.-]{1,64}(?::[a-z0-9_.-]{1,64})*$/;
 
@@ -132,6 +133,7 @@ export async function audiences(route, request, env, auth) {
     if (body.sign_in_gates) record.sign_in_gates = cleanGatePolicy(body.sign_in_gates, 'sign_in_gates');
     if (body.server_keys) record.server_keys = cleanServerKeys(body.server_keys);
     if (body.revocation_webhook) record.revocation_webhook = cleanWebhookUrl(body.revocation_webhook, name, env);
+    if (body.connector) record.connector = cleanAudienceConnector(body.connector, name, namespace, record.catalog);
     await verifyDomain(env, name, auth.account);
     const paid = await rpc(env.ACCOUNTS, auth.account, 'charge', { id: `audience-${name}`, kind: 'audience', amount: price('audience') });
     return { ...(await rpc(env.REGISTRY, 'global', 'register', { audience: record, owner: auth.account })), cost_microdollars: paid.duplicate ? 0 : paid.charged, balance_microdollars: paid.balance_microdollars };
@@ -147,6 +149,10 @@ export async function audiences(route, request, env, auth) {
   if (body.sign_in_gates !== undefined) changes.sign_in_gates = body.sign_in_gates === null ? null : cleanGatePolicy(body.sign_in_gates, 'sign_in_gates') ?? null;
   if (body.revocation_webhook !== undefined) changes.revocation_webhook = cleanWebhookUrl(body.revocation_webhook, current.name, env);
   if (body.server_keys !== undefined) changes.server_keys = cleanServerKeys(body.server_keys);
+  // Its MCP server for connectors (audience-connectors.js), checked against the catalog it will have.
+  if (body.connector !== undefined) changes.connector = cleanAudienceConnector(body.connector, current.name, current.namespace, changes.catalog ?? current.catalog);
+  else if (changes.catalog && current.connector) changes.connector = cleanAudienceConnector(current.connector, current.name, current.namespace, changes.catalog);
+  clearConnectorSiteCache(env);
   const paid = await rpc(env.ACCOUNTS, auth.account, 'charge', { id: `audience-${current.name}-${Date.now()}`, kind: 'audience', amount: price('audience') });
   return { ...(await rpc(env.REGISTRY, 'global', 'update', { name: current.name, owner: auth.account, changes })), cost_microdollars: paid.duplicate ? 0 : paid.charged, balance_microdollars: paid.balance_microdollars };
 }

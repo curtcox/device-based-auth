@@ -297,7 +297,7 @@
   ]
  },
  "errors_with_hints": {
-  "total": 405,
+  "total": 407,
   "covered": 21,
   "missing": [
    "dba:error/access_tokens_refused",
@@ -430,6 +430,7 @@
    "dba:error/invalid_client_metadata",
    "dba:error/invalid_code",
    "dba:error/invalid_confirm",
+   "dba:error/invalid_connector",
    "dba:error/invalid_cursor",
    "dba:error/invalid_days",
    "dba:error/invalid_deposit",
@@ -544,6 +545,7 @@
    "dba:error/link_topic_missing",
    "dba:error/mailbox_not_in_link",
    "dba:error/manifest_unavailable",
+   "dba:error/mcp_url_taken",
    "dba:error/media_refused",
    "dba:error/microsoft_502",
    "dba:error/microsoft_invalid_grant",

@@ -365,8 +365,9 @@ the detail.
     master_plan net/SDK text fixed; B19 corrected: circles are local-only in production
   - [ ] Reads on a stale status list? ^stale-status-reads who:curt needs:decide
     Owner 2026-12-17: the portal does not need it (answer in the plan)
-  - [ ] Connector tokens for other audiences ^thirdparty-connectors needs:js
+  - [x] Connector tokens for other audiences ^thirdparty-connectors needs:js done:2026-12-18
     Owner 2026-12-18 in session: build it now
+    Audiences declare connector { mcp_url, default_actions }; consent, refresh and Revoke as for first-party sites; registry index mcp:<url>; issue/token prices; tests src/thirdparty-connectors.test.js and authorize.spec.js
   - [x] Cloudflare and Stripe links ^cloudflare-stripe-links needs:js done:2026-12-18
     Owner 2026-12-18 in session: build it now
     Findings in done/cloudflare_stripe_links.md: Cloudflare has no inbound federation but child tokens can be minted (recommend a user-run broker trusting DBA's workload issuer, ^oidc-broker-links); Stripe unsupported for now (WIF preview: GCP/AWS only; Stripe App OAuth tokens are 1 h app-wide)
