@@ -383,12 +383,15 @@ the detail.
     Gate forms offer Confirm it is you, then Try again; reverify.spec.js covers both cases
   - [x] Investigate safe first-gate setup ^first-gate-setup who:claude needs:js,tests done:2026-12-17
     Done in 8aac70b; signup e2e and session-reverify.test.js cover it.
-  - [ ] Investigate staged audience provisioning ^stage-provisioning needs:js
+  - [x] Investigate staged audience provisioning ^stage-provisioning needs:js done:2026-12-18
     Owner 2026-12-18 in session: build it now
+    Investigation and plan in todo/staged_provisioning.md: staging device credential limited by resources, dba audiences plan|apply|status, slices SP1-SP4; build is ^audience-resources
   - [ ] Generic OIDC broker links (Cloudflare first) ^oidc-broker-links needs:decide,js
     Plan: done/cloudflare_stripe_links.md option 2: DBA workload tokens for a user-run broker (cloudflare-sts); DBA holds no Cloudflare secret
   - [ ] Stripe federation with DBA workload tokens ^stripe-wif-watch needs:ops who:curt #external
     Stripe WIF is private preview for Google Cloud/AWS only (2026-12-18); revisit when it accepts any OIDC issuer: done/cloudflare_stripe_links.md
+  - [ ] Resource-scoped audience routes and dba audiences plan/apply ^audience-resources needs:decide,js
+    Plan: todo/staged_provisioning.md slices SP1 and SP3 (SP2, SP4 optional); owner questions at its end
 
 
 ## Ecosystem principles

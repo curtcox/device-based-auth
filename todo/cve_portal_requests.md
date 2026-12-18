@@ -128,3 +128,7 @@ required ceremony or billed write, and resume from the resulting state. Investig
 staging operator can use a credential or key scoped to staging, including its read and revoke
 operations, without granting account-wide key management or exposing a private JWK or API key.
 Cover retries, ownership mismatches and keeping production untouched during staging setup.
+
+**Investigated 2026-12-18:** plan in [staged_provisioning.md](staged_provisioning.md): a resource-limited
+staging device credential, `dba audiences plan|apply|status` over a desired-state file, and
+resource-scoped audience routes (`^audience-resources`). Building it waits on the owner's answers there.
