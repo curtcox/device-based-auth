@@ -404,7 +404,7 @@ the detail.
     Stripe WIF is private preview for Google Cloud/AWS only (2026-12-18); revisit when it accepts any OIDC issuer: done/cloudflare_stripe_links.md
   - [ ] Resource-scoped audience routes and dba audiences plan/apply ^audience-resources needs:decide,js
     Plan: todo/staged_provisioning.md slices SP1 and SP3 (SP2, SP4 optional); owner questions at its end
-  - [ ] Browser page for location reliability samples (phones) ^location-reliability-web needs:js
+  - [/] Browser page for location reliability samples (phones) ^location-reliability-web needs:js who:claude
     The CLI version is done (^location-reliability); phones need navigator.geolocation readings, saved locally, using reliabilityReport
   - [x] Verify audience domain ownership through REST and MCP ^dba-domain-proof needs:js,docs,tests who:claude done:2026-12-18
     Define an account- and hostname-bound proof contract that works before audience registration. Provide a scoped REST proof-instructions and verification flow with machine-readable status and retryable errors, plus MCP tools backed by the same code. Reuse the verification rules on audience registration and document compatibility with the existing /.well-known/devicebasedauth.json account proof.
