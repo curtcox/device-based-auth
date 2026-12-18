@@ -306,24 +306,7 @@ func validateWhere(where any, path string, errs *[]string) {
 		if !isList || len(list) == 0 || len(list) > Limits.Places {
 			*errs = append(*errs, fmt.Sprintf("%s.where.areas must be a list of 1–%d areas", path, Limits.Places))
 		} else {
-			for i, a := range list {
-				ap := fmt.Sprintf("%s.where.areas[%d]", path, i)
-				if !checkKeys(a, areaKeys, ap, errs) {
-					continue
-				}
-				lat, _ := get(a, "lat")
-				lon, _ := get(a, "lon")
-				radius, _ := get(a, "radius_m")
-				if !(isFinite(lat) && lat.(float64) >= -90 && lat.(float64) <= 90) {
-					*errs = append(*errs, ap+".lat must be between -90 and 90")
-				}
-				if !(isFinite(lon) && lon.(float64) >= -180 && lon.(float64) <= 180) {
-					*errs = append(*errs, ap+".lon must be between -180 and 180")
-				}
-				if !(isFinite(radius) && radius.(float64) >= 10 && radius.(float64) <= 20037508) {
-					*errs = append(*errs, ap+".radius_m must be between 10 and 20,037,508")
-				}
-			}
+			validateAreas(list, path+".where.areas", errs)
 		}
 	}
 	if hasNetworks {

@@ -77,18 +77,39 @@ Anything else is an exact match. An absent resource matches only `*`.
 
 `source` (required) is `network`, `device` or `both`, and at least one of `countries`, `regions`,
 `areas`, `networks` is present (each a list of 1–64): `countries` are ISO 3166-1 alpha-2 codes
-(`US`), `regions` ISO 3166-2 codes (`US-MO`), `areas` are `{ lat, lon, radius_m }` with
-`lat` −90–90, `lon` −180–180 and `radius_m` 10–20 037 508, `networks` CIDR ranges. For `both`, the checks run independently against each
-source and both must pass. For each source:
+(`US`), `regions` ISO 3166-2 codes (`US-MO`), `areas` are circles or polygons (below),
+`networks` CIDR ranges. For `both`, the checks run independently against each
+source and both must pass.
+
+An area is a **circle** `{ lat, lon, radius_m }` with `lat` −90–90, `lon` −180–180 and `radius_m`
+10–20 037 508, or a **polygon** `{ polygon: [{ lat, lon }, …] }` (vocabulary 2, credential.md
+`ver`) with 3–64 corners, each `{ lat, lon }` in the same ranges and with no other members. A
+grant's polygons have at most 256 corners in all. Corners are joined in order, and the last back to
+the first, by straight lines on a plate carrée map (latitude and longitude as plane
+coordinates), which keeps evaluation cheap, offline and identical everywhere; for zones up to a few
+hundred kilometres the difference from great-circle edges is small. To cross the antimeridian, every
+longitude (corners and the location) is first moved by whole turns into
+[`ref` − 180, `ref` + 180), where `ref` is the first corner's longitude:
+`lon − 360 · floor((lon − ref + 180) / 360)`. After that move a polygon must span less than 180° of
+longitude, so a polygon cannot hold a pole. A location `(x, y)` (moved longitude, latitude) is
+inside by the even-odd rule: it toggles once for each edge `a→b` with `(a.lat > y) ≠ (b.lat > y)`
+and `x < a.lon + (y − a.lat) · (b.lon − a.lon) / (b.lat − a.lat)`. That formula decides locations on
+an edge too; keep edges away from the places they decide.
+
+For each source:
 
 - Location absent → `location_unavailable:<source>`.
 - Device location without a numeric `t`, or with `|now − t| > 300` → `location_stale:device`.
 - **Places** (`countries`, `regions`, `areas`) form a union: the location must match at least one
   entry, otherwise `outside_location:<source>`.
-  - Network: `countries` match `country`; `regions` (ISO 3166-2, `US-MO`) match `region`; `areas`
-    match when the great-circle distance from `(lat, lon)` to the centre is ≤ `radius_m`.
-  - Device: only `areas` are allowed, and match when `distance + acc_m ≤ radius_m` (accuracy is
-    held against the device; a missing or negative `acc_m` never matches).
+  - Network: `countries` match `country`; `regions` (ISO 3166-2, `US-MO`) match `region`; a
+    circle matches when the great-circle distance from `(lat, lon)` to the centre is ≤ `radius_m`,
+    a polygon when the location is inside.
+  - Device: only `areas` are allowed. A circle matches when `distance + acc_m ≤ radius_m`; a
+    polygon when the location is inside and at least `acc_m` metres from every edge, measured on a
+    flat map centred on the location (east–west degrees × cos(location latitude), both × π/180 ×
+    6 371 008.8 m). Accuracy is held against the device; a missing or negative `acc_m` never
+    matches.
 - `networks` (network source only): the observed IP must be inside one CIDR range, otherwise
   `network_not_allowed`. Networks are checked in addition to places.
 

@@ -3,14 +3,16 @@
  * The normative description is spec/evaluation.md; spec/vectors/*.json must pass.
  */
 import { parseCidr, ipInCidr } from './ip.js';
+import { validateAreas, areaMatches, describeArea } from './places.js';
 import { validateNet, netUnknownKeys, checkNetClient, describeNet } from './net.js';
 import { ORG_REQUIRE_KEYS, validateOrgRequirements, checkOrgRequirements, describeOrgRequirements, validateWorkspaceRequirement, checkWorkspaceRequirement, describeWorkspaceRequirement } from './org-requirements.js';
 import { validateSubjectRequirement, describeSubjectRequirement } from './subjects.js';
 import { MODEL_LIMIT_KEYS, validateModelLimits, grantCaveats, describeModelLimits } from './model-limits.js';
 
 import { GATE_LIMITS, STEP_UP_GATES } from './vocabulary.js';
-export { VOCABULARY_VERSION, VOCABULARY_VERSIONS, GATE_LIMITS, GATE_KINDS, STEP_UP_GATES, grantsUseNet, grantsWaitLong, grantsNeedVersion2 } from './vocabulary.js';
+export { VOCABULARY_VERSION, VOCABULARY_VERSIONS, GATE_LIMITS, GATE_KINDS, STEP_UP_GATES, grantsUseNet, grantsWaitLong, grantsUsePolygons, grantsNeedVersion2 } from './vocabulary.js';
 export { parseIp, parseCidr, ipInCidr, sameIp } from './ip.js';
+export { distanceMeters, AREA_LIMITS } from './places.js';
 export { validateNet, describeNet, validHostName, NET_LIMITS, ADDRESS_LIST_ID } from './net.js';
 export { ORG_REQUIREMENTS, ORG_REQUIRE_KEYS, orgRequirements, membershipSatisfies } from './org-requirements.js';
 export { SUBJECT_PROVIDERS, requestedSubjects, subjectClaims } from './subjects.js';
@@ -22,7 +24,6 @@ const GRANT_KEYS = new Set(['actions', 'resources', 'when', 'where', 'net', 'lim
 const WHEN_KEYS = new Set(['tz', 'windows', 'not_before', 'not_after']);
 const WINDOW_KEYS = new Set(['days', 'from', 'to']);
 const WHERE_KEYS = new Set(['source', 'countries', 'regions', 'areas', 'networks']);
-const AREA_KEYS = new Set(['lat', 'lon', 'radius_m']);
 const LIMIT_KEYS = new Set(['uses', 'spend_usd_per_month', ...MODEL_LIMIT_KEYS]);
 const USES_KEYS = new Set(['count', 'per']);
 const REQUIRE_KEYS = new Set(['online', 'step_up', 'attestation', 'verified_boot', 'app_ids', 'gates', 'gates_reuse_s', 'confirmation', 'subject', 'chatgpt_workspace', ...ORG_REQUIRE_KEYS]);
@@ -46,14 +47,6 @@ const minutes = time => Number(time.slice(0, 2)) * 60 + Number(time.slice(3));
 /** True when the IANA zone is known to this runtime. */
 export function validTimeZone(tz) {
   try { new Intl.DateTimeFormat('en-US', { timeZone: tz }); return typeof tz === 'string' && tz.length > 0; } catch { return false; }
-}
-
-/** Great-circle distance in meters. */
-export function distanceMeters(a, b) {
-  const rad = d => (d * Math.PI) / 180; const R = 6371008.8;
-  const dLat = rad(b.lat - a.lat); const dLon = rad(b.lon - a.lon);
-  const h = Math.sin(dLat / 2) ** 2 + Math.cos(rad(a.lat)) * Math.cos(rad(b.lat)) * Math.sin(dLon / 2) ** 2;
-  return 2 * R * Math.asin(Math.min(1, Math.sqrt(h)));
 }
 
 /** Does an action pattern (exact, or ending in ":*") match an action? */
@@ -118,13 +111,7 @@ export function validateGrant(grant, path = 'grant') {
     if (w.regions !== undefined) checkStringList(w.regions, `${path}.where.regions`, errors, LIMITS.places, r => /^[A-Z]{2}-[A-Z0-9]{1,3}$/.test(r), 'must be an ISO 3166-2 code like "US-MO"');
     if (w.areas !== undefined) {
       if (!Array.isArray(w.areas) || w.areas.length === 0 || w.areas.length > LIMITS.places) errors.push(`${path}.where.areas must be a list of 1–${LIMITS.places} areas`);
-      else w.areas.forEach((a, i) => {
-        const ap = `${path}.where.areas[${i}]`;
-        if (!checkKeys(a, AREA_KEYS, ap, errors)) return;
-        if (!(Number.isFinite(a.lat) && a.lat >= -90 && a.lat <= 90)) errors.push(`${ap}.lat must be between -90 and 90`);
-        if (!(Number.isFinite(a.lon) && a.lon >= -180 && a.lon <= 180)) errors.push(`${ap}.lon must be between -180 and 180`);
-        if (!(Number.isFinite(a.radius_m) && a.radius_m >= 10 && a.radius_m <= 20037508)) errors.push(`${ap}.radius_m must be between 10 and 20,037,508`);
-      });
+      else validateAreas(w.areas, `${path}.where.areas`, errors);
     }
     if (w.networks !== undefined) checkStringList(w.networks, `${path}.where.networks`, errors, LIMITS.networks, n => !!parseCidr(n), 'must be a CIDR range like "203.0.113.0/24"');
     if (w.countries === undefined && w.regions === undefined && w.areas === undefined && w.networks === undefined) errors.push(`${path}.where needs at least one of countries, regions, areas or networks`);
@@ -222,7 +209,7 @@ function placeMatches(where, loc, kind) {
     // Accuracy is held against the device: unknown or negative accuracy (which would shrink the
     // distance and match anywhere) never matches.
     const slack = kind === 'device' ? (Number.isFinite(loc.acc_m) && loc.acc_m >= 0 ? loc.acc_m : Infinity) : 0;
-    return where.areas.some(area => distanceMeters(area, loc) + slack <= area.radius_m);
+    return where.areas.some(area => areaMatches(area, { lat: loc.lat, lon: loc.lon }, slack));
   }
   return false;
 }
@@ -430,7 +417,7 @@ export function describeGrant(grant) {
   if (when?.not_after !== undefined) parts.push(`until ${iso(when.not_after)}`);
   const where = grant.where;
   if (where) {
-    const places = [...(where.countries || []), ...(where.regions || []), ...(where.areas || []).map(a => `within ${a.radius_m >= 1000 ? `${+(a.radius_m / 1000).toFixed(1)} km` : `${a.radius_m} m`} of ${a.lat},${a.lon}`)];
+    const places = [...(where.countries || []), ...(where.regions || []), ...(where.areas || []).map(describeArea)];
     const source = { network: 'as seen from its network connection', device: 'as reported by the device', both: 'both as seen from its network and as reported by the device' }[where.source] || '';
     if (places.length) parts.push(`only from ${list(places)} (${source})`);
     if (where.networks) parts.push(`only from network ${list(where.networks)}`);

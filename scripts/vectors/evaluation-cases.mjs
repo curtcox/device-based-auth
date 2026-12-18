@@ -2,6 +2,7 @@
 // implementation, so the vectors test the evaluator instead of echoing it.
 import { netCases } from './net-cases.mjs';
 import { orgCases } from './org-cases.mjs';
+import { placeCases } from './place-cases.mjs';
 
 const t = iso => Math.floor(Date.parse(iso) / 1000);
 const W = ['hashbin:content:write'];
@@ -153,5 +154,6 @@ export const cases = [
   ['a group-only audience refuses an entry mixing a group gate with another kind', [{ actions: W, require: { gates: [{ any: ['gate_RELEASE01', 'owner'] }] } }], ctx({ online: true, policy: TEAM_ONLY, gate_kinds: KINDS }), false, null, [['gate_required']]],
   ['all failing reasons are reported', [{ actions: ['x:y'], resources: ['other'] }], ctx(), false, null, [['action_not_granted', 'resource_not_granted']]],
   ...netCases,
-  ...orgCases
+  ...orgCases,
+  ...placeCases
 ].map(([name, grants, context, allow, grant_index, reasons, caveats]) => ({ name, grants, context, expected: { allow, grant_index, reasons }, ...(caveats ? { caveats } : {}) }));

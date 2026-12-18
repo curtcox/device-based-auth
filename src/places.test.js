@@ -31,4 +31,18 @@ describe('precise places in grants (master plan §10)', () => {
     const big = { lat: 38.627123, lon: -90.199456, radius_m: 20000 };
     expect(coarsenArea(big).radius_m).toBeGreaterThanOrEqual(20000 + 300);
   });
+
+  it('flags small polygons and coarsens them to a circle around every corner', () => {
+    const yard = { polygon: [{ lat: 38.6271, lon: -90.1995 }, { lat: 38.6271, lon: -90.1990 }, { lat: 38.6275, lon: -90.1990 }, { lat: 38.6275, lon: -90.1995 }] };
+    const beltway = { polygon: [{ lat: 38.4123, lon: -90.6123 }, { lat: 38.4123, lon: -90.0123 }, { lat: 38.9123, lon: -90.0123 }] };
+    expect(isPreciseArea(yard)).toBe(true);
+    expect(isPreciseArea(beltway)).toBe(false);
+    expect(preciseAreas([{ actions: ['a:b'], where: { source: 'device', areas: [beltway, yard] } }])).toEqual([{ grant: 0, area: 1 }]);
+    const coarse = coarsenArea(yard);
+    expect(coarse).toEqual({ lat: 38.63, lon: -90.2, radius_m: 1000 });
+    for (const corner of yard.polygon) {
+      const result = evaluateGrants([{ actions: ['a:b'], where: { source: 'device', areas: [coarse] } }], { now: 1795017600, action: 'a:b', location: { device: { ...corner, acc_m: 0, t: 1795017600 } } });
+      expect(result.allow).toBe(true);
+    }
+  });
 });

@@ -13,7 +13,7 @@ from collections import OrderedDict
 
 from . import _js
 from ._js import MISSING, get, is_object, is_safe_integer
-from .grants import VOCABULARY_VERSIONS, grants_use_net, grants_wait_long, validate_grants
+from .grants import VOCABULARY_VERSIONS, grants_use_net, grants_use_polygons, grants_wait_long, validate_grants
 from .status_list import MAX_STATUS_INDEX
 from .subjects import validate_subject_claims
 from .jose import b64u, decode_jws, export_public_jwk, jwk_thumbprint, public_jwk, sha256_b64u, sign_jws, verify_jws
@@ -90,6 +90,8 @@ def validate_credential_payload(payload: dict, typ: str = CREDENTIAL_TYP) -> lis
         errors.append("ver must be 2 when a grant uses net")
     elif _js.strict_eq(ver, 1) and grants_wait_long(get(payload, "grants")):
         errors.append("ver must be 2 when a gate entry waits over a day")
+    elif _js.strict_eq(ver, 1) and grants_use_polygons(get(payload, "grants")):
+        errors.append("ver must be 2 when an area is a polygon")
     status = get(get(payload, "status"), "status_list")
     idx = get(status, "idx")
     if not _js.truthy(status) or not is_safe_integer(idx) or idx < 0 or idx > MAX_STATUS_INDEX or not isinstance(get(status, "uri"), str):

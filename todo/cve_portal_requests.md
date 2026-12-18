@@ -52,6 +52,12 @@ Zones such as a highway beltway are polygons, but `where.areas` holds only circl
 (`spec/evaluation.md` §3.4). A polygon member with a bounded vertex count would keep evaluation
 cheap and offline. The portal uses a single circle meanwhile.
 
+**Done 2026-12-18.** `where.areas` takes `{ polygon: [{ lat, lon }, …] }` with 3–64 corners (256 per
+grant), even-odd on a plate carrée map with antimeridian unwrapping; device accuracy must clear
+every edge. Polygons need vocabulary 2. Built in the JS, Python and Go verifiers
+(`places.js`, `places.py`, `grants_polygon.go`) with shared vectors (`scripts/vectors/place-cases.mjs`)
+and cross-checks; small polygons get the dashboard's precise-area warning and coarsen to a circle.
+
 ## `^location-reliability`: location reliability tool (owner request)
 
 Per device and over time, the tool would compare:

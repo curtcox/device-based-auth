@@ -49,8 +49,7 @@ the detail.
   Daily cost monitor (rerun hourly while missing or failed); alert at 80% of status-list capacity.
   **Left**: watch the first real reports
   - [x] State a loss budget; document provider-side caps or alerts; remove `COST_SAFETY_FAIL_OPEN` or justify it ^loss-budget needs:decide,ops who:curt,claude done:2026-12-15
-    Forced: the owner decided 2026-12-15 (asked in session): loss budget $300 a year, the $25 a month brake unchanged; remove COST_SAFETY_FAIL_OPEN; the work passes to claude
-    docs/ops/loss-budget.md ($300 a year, lossBudgetCentsPerYear); COST_SAFETY_FAIL_OPEN removed; deviation §4.3.1/§4.3.2 removed; an AWS Budgets alert is now a step before turning SES on
+    Notes in [done/tasks_notes.md](done/tasks_notes.md).
 - [/] Terms, Privacy, acceptable use ^L11 needs:legal who:curt
   Drafts with entity placeholders.
   **Left**: legal review; `support@devicebasedauth.org` has no MX record; the Terms still say reviewed terms come before production payments
@@ -143,7 +142,7 @@ the detail.
   Same LLC and Cloudflare account as hashbin and cronly; close zero-balance accounts with no live credentials after 12 months idle, after notice.
   Owner 2026-12-16 (asked in session): build the closure now, switched off until legal approves (^dormant-close)
   - [x] Close dormant accounts: zero balance, no live credentials, 12 idle months, after notice; switched off until D8's legal review ^dormant-close who:claude needs:js done:2026-12-16
-    src/durable-objects/account/dormancy.js, off unless DORMANT_CLOSURE=on (GitHub variable DBA_DORMANT_CLOSURE, unset); notice 30 days before, closes 12–13 months after the last visit, Clerk accounts only; src/dormant-accounts.test.js; docs/ops/deployment.md §8
+    Notes in [done/tasks_notes.md](done/tasks_notes.md).
   - [x] Let accounts made by paying close when dormant: tally tells DBA whether the account holds any money (yes or no), since their device is the only way to reach it ^dormant-signup-accounts who:curt,claude needs:decide done:2026-12-16
     Owner 2026-12-16 (asked in session): tally may tell DBA whether an account holds any money, yes or no; build it, still switched off until D8's legal review
     Notes in [done/tasks_notes.md](done/tasks_notes.md).
@@ -151,18 +150,13 @@ the detail.
 - [x] Security email provider and payer ^D9 done:2026-11-21
   Amazon SES; 200 µ$ per email, charged to the account (S8).
 - [x] Android Play Integrity ^D10 needs:decide who:curt done:2026-12-15
-  Recommended: don't offer it (verdicts need each customer app's Play Console keys; Key Attestation already proves key, boot state and app).
-  Revisit if customers ask.
-  Forced: approved by the owner 2026-12-15 (asked in session): not offered unless customers ask
+  Notes in [done/tasks_notes.md](done/tasks_notes.md).
 - [x] Online decision price 12 → 14 µ$ ^D11 done:2026-11-18
   Since raised to 15 by D18.
 - [x] Additional gates (master plan §6.4) ^D12 done:2026-11-19
-  Sign-in gates and periodic confirmation; gate kinds TOTP, security key/passkey, webhook, Duo, Okta Verify, DBA device, owner; allow-on-timeout passes on silence only (deny, a deleted gate and an audience veto still deny); audiences can require gates.
-  [done/additional_gates.md](done/additional_gates.md) §2.
+  Notes in [done/tasks_notes.md](done/tasks_notes.md).
 - [x] Gate and confirmation prices ^D13 needs:decide who:curt done:2026-12-15
-  Implemented as proposed
-  22 per gate contacted, 23 per webhook gate, 30 per Duo/Okta gate, 14 per confirmation, billed to the gates' account; an unpaid request is sent nowhere and times out.
-  Forced: approved by the owner 2026-12-15 (asked in session): 25 per gate, 27 webhook, 33 Duo/Okta, 17 per confirmation; unpaid gates keep following their timeout
+  Notes in [done/tasks_notes.md](done/tasks_notes.md).
 - [x] Paid accounts without Clerk ^D14 done:2026-11-21
   Pay to create; per-account recovery (codes, passkey, another device, a verified email after 72 h, or none); the owner's gates replace a recent Clerk sign-in.
   Open questions O2–O6 in [done/clerk_free_accounts.md](done/clerk_free_accounts.md) §7.
@@ -173,9 +167,7 @@ the detail.
   Both directions (`net.client`, `net.server`); addresses from CIDRs, named lists, DNS or a webhook (online only); routes only by signed relay hops; latency as a maximum timed round trip.
   [Plan](done/network_constraints.md) §2.
 - [x] Network constraint prices ^D17 needs:decide who:curt done:2026-12-15
-  Implemented for address lists
-  Address list 242 per started 1,000 ranges plus 15 per day of published life; delete and verifier-side checks free; webhook check (`address_check`) 12 at its floor, proposed with N6.
-  Forced: approved by the owner 2026-12-15 (asked in session): address list 245 plus 18 a day, address check 12; also the CA (35, 111), link call (17), timed sign-in (20) and export (25) prices
+  Notes in [done/tasks_notes.md](done/tasks_notes.md).
 - [x] Month-rollover writes in the cost model ^D18 done:2026-11-27
   Floor correction: reads/tokens 9, decisions/sign-ins 15, issue/rotate 89.
 - [-] Transfers between one person's own site balances ^D19 needs:legal,decide who:curt
@@ -189,8 +181,7 @@ the detail.
   2026-12-16: tally already does this (allowance moves; tally DECISIONS T13 supersedes D5 and D19), so joined_accounts.md §7 is not needed; proposed: cancel D19, J4 and D20's transfer price
   the owner cancelled transfers 2026-12-16 (asked in session): tally already moves one person's money between site allowances (POST /v1/allowances/move; tally DECISIONS T13)
 - [x] Prices for joined accounts ^D20 needs:decide after:D19 who:curt done:2026-12-16
-  Approved: `joined_read` 14, `app_budget_check` 30, hashbin 1¢ per refresh.
-  the owner cancelled transfers 2026-12-16 (asked in session): tally already moves one person's money between site allowances (POST /v1/allowances/move; tally DECISIONS T13), so no transfer price is needed; the other prices were already approved
+  Notes in [done/tasks_notes.md](done/tasks_notes.md).
 - [x] GitHub: who holds access, identity, billing ^D21 done:2026-11-29
   One operator GitHub App run by DBA mints down-scoped tokens or proxies under DBA grants; no sibling holds a GitHub secret; GitHub is a linked identity on DBA.
   [Plan](todo/github_integration.md) §2.
@@ -207,15 +198,11 @@ the detail.
 - [ ] GitHub App registration, partner programme, terms ^D23 needs:ops,legal,decide who:curt #external
   App name, owning org and permissions; free Marketplace listing; secret scanning partner programme; Terms/Privacy for GitHub data on all four sites.
 - [x] Anthropic and Claude: who pays, connectors, identity ^D24 done:2026-11-29
-  Sites' Claude usage bills to the user's Claude organization through DBA's Claude Platform OAuth app (Linked billing), else operator-paid in µ$ where the grant allows; never claude.ai logins.
-  DBA is the one authorization server for every site's MCP server, plus a gateway connector and a plugin; a Claude organization is a linked identity (`require.claude_org`).
-  [Plan](todo/anthropic_integration.md) §2.
+  Notes in [done/tasks_notes.md](done/tasks_notes.md).
 - [ ] Anthropic registrations and terms ^D26 needs:ops,legal,decide who:curt #external
   Operator Claude organization, the OAuth app and Linked Billing beta terms, directory submissions, Terms/Privacy on all four sites.
 - [x] OpenAI, ChatGPT and Codex: who pays, plugin, identity ^D27 done:2026-11-29
-  Sites' OpenAI usage bills to the user's organization through workload identity federation to DBA's issuer, else operator-paid where the grant allows; no OpenAI API key stored anywhere.
-  One ChatGPT/Codex plugin from the Claude plugin's source; ChatGPT identity linked (`require.openai_org`, `require.chatgpt_workspace`); plan tokens only in local tools.
-  [Plan](todo/openai_integration.md) §2.
+  Notes in [done/tasks_notes.md](done/tasks_notes.md).
 - [ ] OpenAI registrations and terms ^D29 needs:ops,legal,decide who:curt #external
   Operator organization with a hard spend limit; WIF custom issuer enablement; Plugin Directory submission; Sign in with ChatGPT trial; legal review of the operator-paid broker against the no-reselling clause; Terms/Privacy.
 - [x] Microsoft 365, Teams, Copilot and Azure ^D30 done:2026-11-29
@@ -231,9 +218,7 @@ the detail.
 - [x] Vendor integrations as one programme ^D36 done:2026-11-29
   [todo/vendor_integrations.md](todo/vendor_integrations.md) (B17) owns everything two or more vendor plans share (VX1–VX15); one price per operation family (D37); first slice needs no vendor registration.
 - [x] Family prices for vendor operations ^D37 done:2026-12-01
-  `trust_change` 100, `link_token` 20, `workload_exchange` 100, `identity_exchange` 20, `gateway_call` 20, `broker_fee` 20, `provenance_sign` 10, `provider_event` 17; operator-paid model calls `ceil(1.64 × list cost) + 15` (`operator_tokens`).
-  Other families are set by the floor rule as their routes are built.
-  Flag `d37_prices` (on) turns the priced routes off when false.
+  Notes in [done/tasks_notes.md](done/tasks_notes.md).
 - [x] Interactive documentation ^D38 done:2026-12-02
   Notes in [done/tasks_notes.md](done/tasks_notes.md).
   [Plan](todo/interactive_docs.md) §1, §11.
@@ -371,8 +356,7 @@ the detail.
 - [ ] G6 GS3: a statement bound to a fresh online decision (TOTP, webhook gate) ([plan](todo/g6_device_statements.md) GS3); only once notjustme.us asks ^g6-gs3 needs:decide
   Owner 2026-12-18 in session: wait for notjustme.us to ask
 - [x] Frame 1.6: ask again when the stored credential was revoked ^frame-revoked-reconnect who:claude done:2026-12-15
-  Asked for by P2PMFA (^dba-reconnect). connect reuses a stored credential by expiry and grants only, so after a revocation the app stays stuck until it expires; forget needs a popup opener, which an embedder with COOP same-origin severs.
-  Release 1.6 at /frame/v1.6/: connect asks DBA (POST /api/v1/dpop-nonce) before reusing a credential and drops one DBA says is revoked; spec/frame.md §6.2; session.test.js and frame.spec.js
+  Notes in [done/tasks_notes.md](done/tasks_notes.md).
 - [x] Unpaid refresh for subetha.us connectors ^unpaid-refresh who:claude done:2026-12-15
   spec/credential.md §6d; subetha ^mcp-refresh.
 - [ ] CVE portal requests ^cve-portal
@@ -385,8 +369,9 @@ the detail.
     Owner 2026-12-18 in session: build it now
   - [ ] Cloudflare and Stripe links ^cloudflare-stripe-links needs:js
     Owner 2026-12-18 in session: build it now
-  - [/] Polygon areas ^polygon-areas needs:js who:claude
+  - [x] Polygon areas ^polygon-areas needs:js who:claude done:2026-12-18
     Owner 2026-12-18 in session: build it now
+    spec/evaluation.md §3.4; JS/Python/Go verifiers, 28 vectors, 22 cross-checks; src/polygon-areas.test.js
   - [ ] Location reliability tool ^location-reliability needs:js
     Owner 2026-12-18 in session: build it now
   - [ ] Named area and time-window lists ^named-area-lists needs:js
@@ -414,9 +399,7 @@ parts: `^loss-budget` (L10), `^privacy-final` (L11).
 - [x] Make Clerk optional at deploy and put it behind a sign-in provider adapter ^clerk-optional who:claude done:2026-12-13
   Done; notes in [done/tasks_notes.md](done/tasks_notes.md).
 - [x] Answer the removed checkout route with 410 through a deprecation window, and fix the docs ^checkout-410 who:claude done:2026-12-13
-  §8.3.2, §8.3.4. `POST /api/v1/payments/checkout` returns 404 (`src/signup.test.js`); `frontend/docs/index.html` still points to it.
-  Plan: a typed code and the `topup_url`.
-  POST /api/v1/payments/checkout answers 410 checkout_moved with topup_url until 2027-12-09 (src/api/retired-routes.js); docs fixed; deviation removed
+  Notes in [done/tasks_notes.md](done/tasks_notes.md).
 - [x] Account-wide export, `GET /api/v1/export`, with its schema in `spec/` ^account-export who:claude done:2026-12-13
   §3.1.1. Only credentials export today (CSV or JSON).
   GET /api/v1/export (src/api/export.js, account/export.js), dba-account-export/1 in spec/account-export.md; export priced 25 µ$/page at its floor, proposed
@@ -427,12 +410,9 @@ parts: `^loss-budget` (L10), `^privacy-final` (L11).
 - [x] Self-hosting guide; first-party sites and origins in configuration ^self-hosting who:claude done:2026-12-13
   Done; notes in [done/tasks_notes.md](done/tasks_notes.md).
 - [x] Document each free costly operation with its cost comparison, or price it ^free-operations who:claude done:2026-12-13
-  §4.1.2, §4.1.4. Public endpoints (inspection, enrollment start and poll, attestation, DPoP nonces, sign-up, MCP registration); GitHub secret-scanning reports; records kept forever without rent.
-  Folding one into a priced operation is the owner's call.
-  FREE_PATHS (src/utils/free-paths.js) measured by src/free-paths.test.js; table in pricing.md; records without rent split to ^record-rent
+  Notes in [done/tasks_notes.md](done/tasks_notes.md).
 - [x] Generate prices from the cost model and serve a labeled prices endpoint ^generated-prices who:claude done:2026-12-13
-  §4.1.6, §4.2.3. Today they are hand-set constants inside `GET /api/public/config`.
-  pricing/prices.json generated (scripts/generate-prices.mjs, drift test); GET /api/v1/prices labeled operator/platform; prices stay owner overrides in the band (owner 2026-12-13)
+  Notes in [done/tasks_notes.md](done/tasks_notes.md).
 - [x] Correct the status text: README's "payments open", Stripe deposits in `docs/business/pricing.md` ^status-text who:claude done:2026-12-13
   §13.3. Check it against L9 first.
   README and pricing.md describe tally, not Stripe; AGENTS.md: Clerk optional, PRINCIPLES.md wins; deviation removed
@@ -446,8 +426,7 @@ parts: `^loss-budget` (L10), `^privacy-final` (L11).
   Steps: docs/business/reserve.md (Monthly reconciliation, Quarterly review). Give Claude the figures and it can update reviews.md, RESERVE_HELD and any price
 - [x] Audit the principles AGENTS.md lists as not yet audited (§3.1.3, §3.3.1, §4.1.3, §8.3.3, §9.3, §9.4, §10.2, §11) ^principles-audit who:claude needs:js done:2026-12-16
   - [x] Optional monthly spending limit per site when an AI client connects; say so when there is none (§9.3) ^connector-budgets who:claude needs:js done:2026-12-16
-    Owner 2026-12-16 (asked in session): a limit per site on the consent screen, kept in that site's grant; blank says plainly there is no limit
-    budgets in POST /oauth/authorize go into each site's grant as limits.spend_usd_per_month, which all three sites enforce per connection; spec/credential.md §6d; src/connectors.test.js, authorize.spec.js
+    Notes in [done/tasks_notes.md](done/tasks_notes.md).
   - [x] The consent screen's other sites start unticked (§9.3) ^connector-untick who:claude needs:js done:2026-12-16
     Owner 2026-12-16 (asked in session): Allow connects only the site the client asked for unless the person ticks more
     frontend/js/authorize.js; authorize.spec.js
@@ -458,10 +437,4 @@ parts: `^loss-budget` (L10), `^privacy-final` (L11).
     frontend/js/approve.js (#no-spending-limit); approve.spec.js
   done/principles_audit.md: §3.1.3, §9.4, §10.2, §11 met; §4.1.3, §9.3 fixed; §8.3.3 an approved deviation; §3.3.1 partly, rest is ^service-conformance
 - [x] Conformance suite another implementation of the service can be run against: REST API, frame, gate requests, service circles, export (§3.3.1) ^service-conformance needs:js,tests who:claude done:2026-12-18
-  Found by ^principles-audit: these have written specs but are tested only against this code. Build it, or approve the deviation (AGENTS.md §3.3.1)? Claude can build it once decided
-  Owner 2026-12-16 (asked in session): build it in slices: REST API and frame first, then gate requests, service circles and export
-  Slice 1 (REST API, frame headers and the protocol cases needing no approval) is in spec/service-conformance.md; next: frame approval flows with an adapter hook that approves, then gate requests, service circles, export (§5 there)
-  Frame flows (connect, signed requests, stream/abort, decline, forget) added as frame.flow.*; left: frame gates and limits needing many requests, then gate requests, service circles, export
-  Gate requests to webhook gates added as gates.webhook.*; left: service circles, then the account export
-  Service circles added as circles.service.*; left: the account export
-  spec/service-conformance.md and packages/service-conformance: 43 cases over REST, frame, webhook gates, service circles and the account export; in npm test and npm run test:conformance (CI); §3.3.1 deviation removed
+  Notes in [done/tasks_notes.md](done/tasks_notes.md).

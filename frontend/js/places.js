@@ -1,7 +1,7 @@
 /**
  * Privacy of places in grants (master plan §10). A credential is readable by every site it is
- * shown to, so a precise circle around someone's home tells those sites where they live. These
- * helpers find such circles and offer coarser ones that still contain the original.
+ * shown to, so a precise circle (or a small polygon) around someone's home tells those sites where
+ * they live. These helpers find such areas and offer coarser circles that still contain the original.
  */
 
 const COARSE_DECIMALS = 2;          // 0.01° ≈ 1.1 km of latitude
@@ -22,9 +22,21 @@ function distanceM(a, b) {
 }
 
 const isArea = a => a && typeof a === 'object' && Number.isFinite(a.lat) && Number.isFinite(a.lon) && Number.isFinite(a.radius_m);
+const isPoint = p => p && typeof p === 'object' && Number.isFinite(p.lat) && Number.isFinite(p.lon);
+const isPolygon = a => a && typeof a === 'object' && Array.isArray(a.polygon) && a.polygon.length > 0 && a.polygon.every(isPoint);
+/** The polygon's corners' mean, and the farthest corner from it (in meters). */
+function polygonCircle(area) {
+  const n = area.polygon.length;
+  const center = { lat: area.polygon.reduce((s, p) => s + p.lat, 0) / n, lon: area.polygon.reduce((s, p) => s + p.lon, 0) / n };
+  return { ...center, radius_m: Math.max(...area.polygon.map(p => distanceM(center, p))) };
+}
 
-/** True when an area pinpoints a place: under 1 km across, or centered more precisely than ~100 m. */
+/**
+ * True when an area pinpoints a place: a circle under 1 km across or centered more precisely
+ * than ~100 m, or a polygon whose corners all lie within 1 km of their middle.
+ */
 export function isPreciseArea(area) {
+  if (isPolygon(area)) return polygonCircle(area).radius_m < PRECISE_RADIUS_M;
   return isArea(area) && (area.radius_m < PRECISE_RADIUS_M || decimals(area.lat) > COARSE_DECIMALS + 1 || decimals(area.lon) > COARSE_DECIMALS + 1);
 }
 
@@ -38,9 +50,11 @@ export function preciseAreas(grants) {
 
 /**
  * A coarser area that still contains the original circle: center rounded to 0.01°, radius
- * grown by the distance the center moved, rounded up to 100 m, and at least 1 km.
+ * grown by the distance the center moved, rounded up to 100 m, and at least 1 km. A small polygon
+ * becomes such a circle around all its corners.
  */
 export function coarsenArea(area) {
+  if (isPolygon(area)) return coarsenArea(polygonCircle(area));
   if (!isArea(area)) return area;
   const round = v => Number(v.toFixed(COARSE_DECIMALS));
   const center = { lat: round(area.lat), lon: round(area.lon) };
@@ -58,4 +72,4 @@ export function coarsenGrants(grants) {
 }
 
 /** The warning shown next to precise areas. */
-export const PRECISE_AREA_WARNING = 'This credential pinpoints a place: every site it is shown to can read the circle, so a small one around a home or office reveals where that is. Coarser areas (about 1 km or more) still keep the device near the place.';
+export const PRECISE_AREA_WARNING = 'This credential pinpoints a place: every site it is shown to can read the area, so a small one around a home or office reveals where that is. Coarser areas (about 1 km or more) still keep the device near the place.';

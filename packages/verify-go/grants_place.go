@@ -193,10 +193,7 @@ func placeMatches(where any, lat, lon, accM *float64, country, region string, ki
 		}
 		list, _ := areas.([]any)
 		for _, a := range list {
-			alat, _ := get(a, "lat")
-			alon, _ := get(a, "lon")
-			radius, _ := get(a, "radius_m")
-			if DistanceMeters(alat.(float64), alon.(float64), *lat, *lon)+slack <= radius.(float64) {
+			if areaMatches(a, *lat, *lon, slack) {
 				return true
 			}
 		}

@@ -235,6 +235,7 @@
         &quot;type&quot;: &quot;array&quot;,
         &quot;items&quot;: {
          &quot;type&quot;: &quot;object&quot;,
+         &quot;description&quot;: &quot;A circle (lat, lon, radius_m) or a polygon of 3–64 corners&quot;,
          &quot;properties&quot;: {
           &quot;lat&quot;: {
            &quot;type&quot;: &quot;number&quot;
@@ -244,6 +245,22 @@
           },
           &quot;radius_m&quot;: {
            &quot;type&quot;: &quot;number&quot;
+          },
+          &quot;polygon&quot;: {
+           &quot;type&quot;: &quot;array&quot;,
+           &quot;minItems&quot;: 3,
+           &quot;maxItems&quot;: 64,
+           &quot;items&quot;: {
+            &quot;type&quot;: &quot;object&quot;,
+            &quot;properties&quot;: {
+             &quot;lat&quot;: {
+              &quot;type&quot;: &quot;number&quot;
+             },
+             &quot;lon&quot;: {
+              &quot;type&quot;: &quot;number&quot;
+             }
+            }
+           }
           }
          }
         }
@@ -480,6 +497,7 @@
         &quot;type&quot;: &quot;array&quot;,
         &quot;items&quot;: {
          &quot;type&quot;: &quot;object&quot;,
+         &quot;description&quot;: &quot;A circle (lat, lon, radius_m) or a polygon of 3–64 corners&quot;,
          &quot;properties&quot;: {
           &quot;lat&quot;: {
            &quot;type&quot;: &quot;number&quot;
@@ -489,6 +507,22 @@
           },
           &quot;radius_m&quot;: {
            &quot;type&quot;: &quot;number&quot;
+          },
+          &quot;polygon&quot;: {
+           &quot;type&quot;: &quot;array&quot;,
+           &quot;minItems&quot;: 3,
+           &quot;maxItems&quot;: 64,
+           &quot;items&quot;: {
+            &quot;type&quot;: &quot;object&quot;,
+            &quot;properties&quot;: {
+             &quot;lat&quot;: {
+              &quot;type&quot;: &quot;number&quot;
+             },
+             &quot;lon&quot;: {
+              &quot;type&quot;: &quot;number&quot;
+             }
+            }
+           }
           }
          }
         }

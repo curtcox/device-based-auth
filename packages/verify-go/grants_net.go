@@ -353,9 +353,11 @@ func validateGrantNet(g *Object, path string, errs *[]string) {
 	*errs = append(*errs, ValidateNet(net, path+".net")...)
 }
 
-// GrantsNeedVersion2 reports whether any grant needs vocabulary 2 (uses net or waits over a day
-// for a gate).
-func GrantsNeedVersion2(grants any) bool { return GrantsUseNet(grants) || GrantsWaitLong(grants) }
+// GrantsNeedVersion2 reports whether any grant needs vocabulary 2 (uses net, a polygon area or
+// waits over a day for a gate).
+func GrantsNeedVersion2(grants any) bool {
+	return GrantsUseNet(grants) || GrantsWaitLong(grants) || GrantsUsePolygons(grants)
+}
 
 // GrantsWaitLong reports whether a gate entry waits longer than a day (only webhook gates may).
 func GrantsWaitLong(grants any) bool {

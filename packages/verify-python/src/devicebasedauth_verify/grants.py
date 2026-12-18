@@ -21,8 +21,9 @@ from .org_requirements import ORG_REQUIRE_KEYS, check_org_requirements, check_wo
 from .subjects import validate_subject_requirement
 from .model_limits import MODEL_LIMIT_KEYS, grant_caveats, validate_model_limits
 from .vocabulary import (GATE_LIMITS, VOCABULARY_VERSION, VOCABULARY_VERSIONS, grants_need_version2,  # noqa: F401 - re-exported
-                         grants_use_net, grants_wait_long)
+                         grants_use_net, grants_use_polygons, grants_wait_long)
 from .ip import ip_in_cidr, parse_cidr, parse_ip, same_ip  # noqa: F401 - re-exported, as grants.js does
+from .places import AREA_LIMITS, area_matches, distance_meters, validate_areas  # noqa: F401 - re-exported, as grants.js does
 from .net import (ADDRESS_LIST_ID, NET_LIMITS, check_net_client, describe_net, net_unknown_keys,  # noqa: F401
                   valid_host_name, validate_net)
 
@@ -33,7 +34,6 @@ GRANT_KEYS = {"actions", "resources", "when", "where", "net", "limits", "require
 WHEN_KEYS = {"tz", "windows", "not_before", "not_after"}
 WINDOW_KEYS = {"days", "from", "to"}
 WHERE_KEYS = {"source", "countries", "regions", "areas", "networks"}
-AREA_KEYS = {"lat", "lon", "radius_m"}
 LIMIT_KEYS = {"uses", "spend_usd_per_month", *MODEL_LIMIT_KEYS}
 USES_KEYS = {"count", "per"}
 REQUIRE_KEYS = {"online", "step_up", "attestation", "verified_boot", "app_ids", "gates", "gates_reuse_s", "confirmation", "subject", "chatgpt_workspace", *ORG_REQUIRE_KEYS}
@@ -124,16 +124,6 @@ def valid_time_zone(tz) -> bool:
         return True
     except Exception:
         return False
-
-
-def distance_meters(a, b) -> float:
-    """Great-circle (haversine) distance in meters on the mean Earth radius."""
-    rad = math.radians
-    r = 6371008.8
-    d_lat = rad(b["lat"] - a["lat"])
-    d_lon = rad(b["lon"] - a["lon"])
-    h = math.sin(d_lat / 2) ** 2 + math.cos(rad(a["lat"])) * math.cos(rad(b["lat"])) * math.sin(d_lon / 2) ** 2
-    return 2 * r * math.asin(min(1, math.sqrt(h)))
 
 
 def action_matches(pattern, action) -> bool:
@@ -241,17 +231,7 @@ def validate_grant(grant, path: str = "grant") -> list:
             if not isinstance(areas, list) or len(areas) == 0 or len(areas) > LIMITS["places"]:
                 errors.append(f"{path}.where.areas must be a list of 1–{LIMITS['places']} areas")
             else:
-                for i, a in enumerate(areas):
-                    ap = f"{path}.where.areas[{i}]"
-                    if not _check_keys(a, AREA_KEYS, ap, errors):
-                        continue
-                    lat, lon, radius = get(a, "lat"), get(a, "lon"), get(a, "radius_m")
-                    if not (is_finite(lat) and -90 <= lat <= 90):
-                        errors.append(f"{ap}.lat must be between -90 and 90")
-                    if not (is_finite(lon) and -180 <= lon <= 180):
-                        errors.append(f"{ap}.lon must be between -180 and 180")
-                    if not (is_finite(radius) and 10 <= radius <= 20037508):
-                        errors.append(f"{ap}.radius_m must be between 10 and 20,037,508")
+                validate_areas(areas, f"{path}.where.areas", errors)
         if present(w, "networks"):
             _check_string_list(w["networks"], f"{path}.where.networks", errors, LIMITS["networks"], lambda n: parse_cidr(n) is not None,
                                'must be a CIDR range like "203.0.113.0/24"')
@@ -402,7 +382,7 @@ def _place_matches(where: dict, loc, kind: str) -> bool:
         # Device accuracy is held against the device: a fix that might be outside the area is.
         # Unknown or negative accuracy (which would shrink the distance) never matches.
         slack = (acc if is_finite(acc) and acc >= 0 else math.inf) if kind == "device" else 0
-        return any(distance_meters(area, {"lat": lat, "lon": lon}) + slack <= area["radius_m"] for area in where["areas"])
+        return any(area_matches(area, lat, lon, slack) for area in where["areas"])
     return False
 
 

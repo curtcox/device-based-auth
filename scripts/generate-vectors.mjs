@@ -4,7 +4,9 @@ import { writeFileSync, existsSync, readFileSync } from 'node:fs';
 import { cases } from './vectors/evaluation-cases.mjs';
 import { generateKeyPair, exportPublicJwk, jwkThumbprint, issuerSigner, jwksFor, signCredential, createProof, b64u, signStatusList, setBit, decodeJws, signJws, CREDENTIAL_TYP, CONFIRMATION_TYP, STATEMENT_TYP, createStatement, importJwk } from '../packages/verify/src/index.js';
 
-writeFileSync('spec/vectors/evaluation.json', JSON.stringify({ description: 'Grant evaluation conformance vectors. context.now is in seconds; reasons are listed per grant.', cases }, null, 2) + '\n');
+// One case per line: the file stays readable and well under its size limit.
+const description = 'Grant evaluation conformance vectors. context.now is in seconds; reasons are listed per grant.';
+writeFileSync('spec/vectors/evaluation.json', `{\n  "description": ${JSON.stringify(description)},\n  "cases": [\n${cases.map(c => `    ${JSON.stringify(c)}`).join(',\n')}\n  ]\n}\n`);
 
 const credentialsPath = 'spec/vectors/credentials.json';
 if (existsSync(credentialsPath) && !process.argv.includes('--resign')) {
@@ -143,6 +145,18 @@ if (!frozen.credentials.some(c => c.name === 'week-long gate wait with ver 2')) 
   frozen.credentials.push(
     { name: 'week-long gate wait with ver 2', jws: await sign({ ...validPayload, grants, ver: 2 }), ...at, expected: { valid: true } },
     { name: 'week-long gate wait with ver 1', jws: await sign({ ...validPayload, grants, ver: 1 }), ...at, expected: { valid: false, code: 'invalid_claims' } }
+  );
+  added += 2;
+}
+
+// A polygon area (spec/evaluation.md §3.4) needs vocabulary 2.
+if (!frozen.credentials.some(c => c.name === 'polygon area with ver 2')) {
+  const grants = [{ actions: ['hashbin:content:write'], where: { source: 'network', areas: [{ polygon: [{ lat: 38.4, lon: -90.6 }, { lat: 38.4, lon: -90 }, { lat: 38.9, lon: -90 }] }] } }];
+  const sign = p => signJws({ typ: CREDENTIAL_TYP, kid: appendSigner.kid }, p, appendSigner.key);
+  const at = { audience: 'hashbin.org', now: validPayload.nbf + 10 };
+  frozen.credentials.push(
+    { name: 'polygon area with ver 2', jws: await sign({ ...validPayload, grants, ver: 2 }), ...at, expected: { valid: true } },
+    { name: 'polygon area with ver 1', jws: await sign({ ...validPayload, grants, ver: 1 }), ...at, expected: { valid: false, code: 'invalid_claims' } }
   );
   added += 2;
 }
