@@ -381,7 +381,7 @@ the detail.
   - [ ] Location reliability tool ^location-reliability needs:decide,js
   - [ ] Named area and time-window lists ^named-area-lists needs:decide,js
   - [ ] Guide gate changes through reverification ^gate-reverify-ui who:claude needs:js,tests
-  - [ ] Investigate safe first-gate setup ^first-gate-setup needs:decide,js
+  - [/] Investigate safe first-gate setup ^first-gate-setup who:claude needs:js,tests
   - [ ] Investigate staged audience provisioning ^stage-provisioning needs:decide,js
 
 
