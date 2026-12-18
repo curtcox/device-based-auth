@@ -372,7 +372,7 @@ the detail.
   spec/credential.md §6d; subetha ^mcp-refresh.
 - [ ] CVE portal requests ^cve-portal
   [todo/cve_portal_requests.md](todo/cve_portal_requests.md)
-  - [ ] Status text drift: net rules, SDK timed nonces, circles ^status-drift-net who:claude needs:docs
+  - [/] Status text drift: net rules, SDK timed nonces, circles ^status-drift-net who:claude needs:docs
   - [ ] Reads on a stale status list? ^stale-status-reads who:curt needs:decide
     Owner 2026-12-17 (asked in session): the CVE portal does not need it; it waits out DBA outages or fixes DBA outside the portal
   - [ ] Connector tokens for other audiences ^thirdparty-connectors needs:decide,js
