@@ -50,7 +50,7 @@ the detail.
   **Left**: watch the first real reports
   - [x] State a loss budget; document provider-side caps or alerts; remove `COST_SAFETY_FAIL_OPEN` or justify it ^loss-budget needs:decide,ops who:curt,claude done:2026-12-15
     Notes in [done/tasks_notes.md](done/tasks_notes.md).
-  2026-12-18: current production accepted a free inspect request through the brake (invalid_format from the handler); daily report values and alert delivery still need checking.
+  2026-12-18: the public books show 2 measured December days totaling 1,548 µ$ of metered cost. A free inspect request reached the handler (invalid_format); alert delivery remains unverified.
 - [/] Terms, Privacy, acceptable use ^L11 needs:legal who:curt
   Drafts with entity placeholders.
   **Left**: legal review; `support@devicebasedauth.org` has no MX record; the Terms still say reviewed terms come before production payments
@@ -80,6 +80,7 @@ the detail.
 - [x] hashbin accepts DBA devices and DBA sign-in ^S2 done:2026-11-27
   Live-checked
 - [ ] Recalibrate prices from a month of measured costs ^S3 needs:decide who:curt
+  2026-12-18: the public books have 2 measured days in December and no earlier measured month. Wait for a full month of data.
 - [/] Mobile samples (iOS Secure Enclave, Android Keystore) ^S4 needs:ops who:curt
   Run in CI on a JVM and a macOS simulator build.
   **Left**: run on a real iPhone and Android phone
@@ -259,6 +260,7 @@ the detail.
   - [ ] J7 production setup: sibling `SITE_EVENT_KEYS`/`DBA_EVENTS_KEY` secrets, hashbin and subetha audience webhooks, one live event needs:secrets,ops who:curt #external
   - [-] J4 transfers between one person's balances after:D19
     the owner cancelled transfers 2026-12-16 (asked in session): tally already moves one person's money between site allowances (POST /v1/allowances/move; tally DECISIONS T13)
+  2026-12-18: the three sibling production JWKS endpoints each publish zero site-event keys. Configure SITE_EVENT_KEYS and DBA_EVENTS_KEY before the webhook and live delivery checks.
 - [/] GitHub integration ^B12
   GitHub ([plan](todo/github_integration.md) §3, GH1–GH9).
   **Built** behind `github_app`, `github_directory`, `github_secret_scanning`: App, token and proxy (incl. attestations read); sign-in link; Actions trust and `setup-dba`; event routes; import, provenance, Sigstore build-provenance verification (`/api/v1/github/attestations/verify`) and approval-page GitHub Pages owner display; site actions; org/team rules and reconcile; leaked keys; dev container and docs.
@@ -311,6 +313,7 @@ the detail.
       0f351b5: scripts/do-namespaces.mjs resolves every class in wrangler.toml after each deploy; the 2026-12-16 deploy log says 7 namespaces (was 5). Left for the owner in the parent: DBA_WORKLOAD_KEYS only
   - [x] Confirm the $50/day agent deposit cap needs:decide who:curt done:2026-12-16
     the owner decided 2026-12-16 (asked in session): keep $50 a day (tally AGENT_TOPUP_DAILY_MICRODOLLARS, live)
+  2026-12-18: the GitHub secret list lacks DBA_WORKLOAD_KEYS, and the live workload JWKS returns 503. Initial key generation and storage await owner approval.
 - [/] Interactive documentation for the four sites ^B18
   Interactive documentation for the four sites ([plan](todo/interactive_docs.md), DX1–DX11; D38); progress in [todo/interactive_docs_progress.md](todo/interactive_docs_progress.md).
   Full row: [todo/interactive_docs_status.md](todo/interactive_docs_status.md).
