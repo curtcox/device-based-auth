@@ -454,3 +454,4 @@ parts: `^loss-budget` (L10), `^privacy-final` (L11).
   Found by ^principles-audit: these have written specs but are tested only against this code. Build it, or approve the deviation (AGENTS.md §3.3.1)? Claude can build it once decided
   Owner 2026-12-16 (asked in session): build it in slices: REST API and frame first, then gate requests, service circles and export
   Slice 1 (REST API, frame headers and the protocol cases needing no approval) is in spec/service-conformance.md; next: frame approval flows with an adapter hook that approves, then gate requests, service circles, export (§5 there)
+  Frame flows (connect, signed requests, stream/abort, decline, forget) added as frame.flow.*; left: frame gates and limits needing many requests, then gate requests, service circles, export

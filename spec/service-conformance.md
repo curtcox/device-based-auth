@@ -1,6 +1,6 @@
 # Service conformance suite
 
-Status: **slice 1 implemented**: the REST API and the embeddable frame (task `^service-conformance`,
+Status: **slice 1 implemented**: the REST API and the embeddable frame up to gates (task `^service-conformance`,
 PRINCIPLES.md §3.3.1). Gate requests, service circles and the account export are the next slices
 (§5). Source: `packages/service-conformance/`.
 
@@ -52,6 +52,10 @@ skipped when the run has none.
 | `frame.protocol.messages` | `unknown_type`, `not_connected` with the id, `limit_exceeded` for bad ids, messages over 1 MiB and nesting over 16; an abort for nothing is ignored | frame.md §4, §5, §9 |
 | `frame.protocol.grants` | `connect` refuses session, wildcard and `dba:` actions, the service's own audience, conditions and grants without a spending limit (`forbidden_action`), without showing the panel | frame.md §6.1, §10 |
 | `frame.protocol.origins` | The frame stays silent for an embedder on plain http that is not loopback | frame.md §3 |
+| `frame.flow.connect` | On the newest release: `connect` shows consent; the panel opens a top-level approval page of the service whose enrollment names the embedder in `requested_by`; after the owner approves, `connected` and `hide`. A request reaches a registered loopback audience unchanged, without referrer or cookie, and verifies there; nonce, cookie and authentication headers never come back; no credential or proof reaches the embedder; other origins, the service itself, `Authorization`, other methods and bodies on GET are refused; a reload reuses the credential without asking | frame.md §5, §6.2, §8, §10 |
+| `frame.flow.stream` | Streams come as `head`, chunks of at most 64 KiB, and end upstream on `abort` and on `disconnect` (both `aborted`); a request after `disconnect` is `not_connected` | frame.md §4, §5.3, §5.4 |
+| `frame.flow.decline` | Declining in the panel ends `connect` with `consent_declined`, and nothing is issued | frame.md §8 |
+| `frame.flow.forget` | `forget` shows `confirm_forget`, opens the top-level forget page; confirming there revokes the credential (the frame says `revoked`, a relying site sees it) | frame.md §8 |
 
 The reference documents are this repository's `frontend/openapi.json` and
 `frontend/frame/integrity.json` (the frame releases a service serves; its files may differ from the
@@ -65,6 +69,11 @@ An adapter is an object with two functions. Both receive the suite's context fir
   the owner of a new, empty account. `name` is unique to the run (letters, digits, `-`, `_`). The
   session MUST satisfy `x-access: "session"` and every user scope, as a signed-in owner's does.
 - `fund(ctx, owner, microdollars)` adds that much DBA allowance to the owner's account, or throws.
+
+The frame cases also use the frame's own pages, as a person would: the panel's first button opens
+the top-level popup and its last button declines, and the forget page's first button confirms. The
+suite approves the frame's enrollment through `POST /api/v1/enrollments/approve` as the adapter's
+owner, with the request taken from the popup's URL (the enrollment's `approval_url`).
 
 The included `local-dev` adapter (`adapters/local-dev.js`) uses what the reference offers in local
 mode only: `Authorization: LocalDev <name>` and `POST /api/v1/dev/deposit`. An implementation MAY
@@ -87,9 +96,10 @@ publish alarm instead of waiting).
 
 ## 5. Not covered yet
 
-- The frame's consent, enrollment, approval popup, signed requests, streaming, abort, reuse and
-  `forget` (frame.md §5–§8): they need a person to approve in a top-level page, so the suite needs
-  an adapter hook that approves an enrollment the frame started. Next with the gate-request slice.
+- The frame's gates (`gate_pending`, durable gate requests, release 1.4), confirmations, composite
+  manifests, the circle-policy exception (§12) and shared-origin warnings: with the gate-request
+  slice.
+- Frame limits that need many open requests (16 open, 4 streaming) and the 4 MiB response limit.
 - Gate requests (`spec/events.md` §6), service circles (`spec/service-circles.md`) and the account
   export (`spec/account-export.md`): the next slices, in that order.
 - Response bodies beyond the fields named above: the OpenAPI document declares no response schemas.

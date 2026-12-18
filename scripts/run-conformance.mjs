@@ -39,7 +39,7 @@ async function run() {
   const persistDir = await mkdtemp(join(tmpdir(), 'dba-conformance-'));
   const tally = await startFakeTally(Number(process.env.DBA_CONFORMANCE_TALLY_PORT || 8796));
   const server = startServer(persistDir, tally.port);
-  process.on('SIGINT', () => { server.stop(); tally.close(); process.exit(130); });
+  for (const signal of ['SIGINT', 'SIGTERM']) process.on(signal, () => { server.stop(); tally.close(); process.exit(130); });
   let failed = 1;
   try {
     await waitForHealth(server);

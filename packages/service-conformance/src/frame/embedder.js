@@ -7,10 +7,14 @@ const PAGE = `<!doctype html><meta charset="utf-8"><title>Conformance embedder</
 const frame = new URL(decodeURIComponent(location.hash.slice(1)));
 window.log = []; window.second = [];
 const iframe = document.createElement('iframe');
-iframe.src = frame.href;
+iframe.src = frame.href; iframe.style.width = '420px'; iframe.style.border = '0';
 window.ready = new Promise(resolve => iframe.addEventListener('load', () => {
   const channel = new MessageChannel();
-  channel.port1.onmessage = event => window.log.push(event.data);
+  channel.port1.onmessage = event => {
+    window.log.push(event.data);
+    // The embedder MUST show the iframe at least \`height\` tall until hide (§4.2).
+    if (event.data?.type === 'show') iframe.style.height = event.data.height + 'px';
+  };
   iframe.contentWindow.postMessage({ dba: 'frame', v: 1 }, frame.origin, [channel.port2]);
   window.port = channel.port1;
   // A second handshake: the frame accepts only the first (§3), so this port must stay silent.
@@ -42,23 +46,26 @@ export async function openEmbedder(ctx, release, { host = '127.0.0.1' } = {}) {
   const frameUrl = ctx.url(`/frame/${release}/`);
   await page.goto(`${origin}/#${encodeURIComponent(frameUrl)}`);
   await page.evaluate(() => window.ready);
-  let seen = 0;
+  // Messages a case has taken with next(); the others stay available to a later next().
+  let taken = new Set();
   const embedder = {
     origin, page,
     send: message => page.evaluate(m => window.send(m), message),
     /** Every message so far. */
     log: async () => plain(await page.evaluate(() => window.log)),
     second: async () => plain(await page.evaluate(() => window.second)),
-    /** The next message (after those already taken) matching `match`, or null after `timeout` ms. */
+    /** The first message not yet taken that matches `match`, or null after `timeout` ms. */
     async next(match = () => true, timeout = 5000) {
       const deadline = Date.now() + timeout;
       for (;;) {
         const log = await embedder.log();
-        for (let i = seen; i < log.length; i++) if (match(log[i])) { seen = i + 1; return log[i]; }
+        for (let i = 0; i < log.length; i++) if (!taken.has(i) && match(log[i])) { taken.add(i); return log[i]; }
         if (Date.now() > deadline) return null;
         await new Promise(resolve => setTimeout(resolve, 50));
       }
     },
+    /** Reload the embedder page: a new session with the same browser storage. */
+    async reload() { await page.reload(); await page.evaluate(() => window.ready); taken = new Set(); },
     async close() { await context.close(); await new Promise(resolve => server.close(resolve)); }
   };
   return embedder;

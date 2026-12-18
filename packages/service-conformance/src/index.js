@@ -8,12 +8,13 @@ import { cases as devices } from './rest/devices.js';
 import { cases as money } from './rest/money.js';
 import { cases as frameHeaders } from './frame/headers.js';
 import { cases as frameProtocol } from './frame/protocol.js';
+import { cases as frameFlows } from './frame/flows.js';
 
 export { ConformanceError, createContext } from './context.js';
 export { localDevAdapter } from './adapters/local-dev.js';
 
 /** Every case, in the order they run. Ids are stable: `<slice>.<area>.<name>`. */
-export const CASES = [...discovery, ...access, ...devices, ...money, ...frameHeaders, ...frameProtocol];
+export const CASES = [...discovery, ...access, ...devices, ...money, ...frameHeaders, ...frameProtocol, ...frameFlows];
 
 /**
  * Run the suite.
@@ -25,11 +26,12 @@ export const CASES = [...discovery, ...access, ...devices, ...money, ...frameHea
  * @param {object} [options.frameReleases] the reference frame releases (frontend/frame/integrity.json)
  * @param {(ms: number) => Promise<void>} [options.pause] how to wait for background work (default: sleep)
  * @param {object} [options.browser] a Playwright Browser, for the cases that need one (else skipped)
+ * @param {number} [options.caseTimeout] ms before a case fails as timed out (default ten minutes)
  * @param {(id: string) => boolean} [options.select] which cases to run
  * @param {(result: object) => void} [options.onResult] called after each case
  * @returns {Promise<{ id: string, title: string, spec: string, ok: boolean, skipped?: string, message?: string, ms: number }[]>}
  */
-export async function runConformance({ origin, fetch = request => globalThis.fetch(request), adapter, reference, frameReleases, pause, browser, select = () => true, onResult = () => {} }) {
+export async function runConformance({ origin, fetch = request => globalThis.fetch(request), adapter, reference, frameReleases, pause, browser, caseTimeout = 10 * 60_000, select = () => true, onResult = () => {} }) {
   const run = Math.random().toString(36).slice(2, 10);
   const ctx = createContext({ origin, fetch, adapter, reference, frameReleases, pause, run });
   ctx.browser = browser;
@@ -43,14 +45,18 @@ export async function runConformance({ origin, fetch = request => globalThis.fet
       results.push(result); onResult(result);
       continue;
     }
+    let timer;
     try {
-      await entry.run(ctx);
+      // A case that hangs fails instead of stopping the run. The longest wait a case may make is
+      // the frame's five minutes for a new audience plus two for a status list.
+      await Promise.race([entry.run(ctx), new Promise((resolve, reject) => { timer = setTimeout(() => reject(new ConformanceError(`timed out after ${caseTimeout / 1000} s`)), caseTimeout); })]);
       result = { id: entry.id, title: entry.title, spec: entry.spec, ok: true };
     } catch (error) {
       // Anything but a ConformanceError is a broken run (or a target that broke the client), and
       // is reported with its stack so it can be told apart.
       result = { id: entry.id, title: entry.title, spec: entry.spec, ok: false, message: error instanceof ConformanceError ? error.message : `${error.code ? `${error.code}: ` : ''}${error.stack || error.message}` };
     }
+    clearTimeout(timer);
     result.ms = Date.now() - started;
     results.push(result); onResult(result);
   }

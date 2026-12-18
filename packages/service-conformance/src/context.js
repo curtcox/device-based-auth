@@ -52,7 +52,16 @@ export function createContext({ origin, fetch, adapter, reference, frameReleases
         init.body = typeof body === 'string' ? body : JSON.stringify(body);
         init.headers['Content-Type'] ||= 'application/json';
       }
-      const response = await ctx.fetch(path, init);
+      // A service may limit requests per address (the reference: 240 a minute in production). The
+      // access sweeps send hundreds, so wait as a polite client would rather than fail on 429.
+      let response;
+      for (let attempt = 0; ; attempt++) {
+        response = await ctx.fetch(path, init);
+        if (response.status !== 429 || attempt >= 30) break;
+        await response.body?.cancel();
+        const after = Number(response.headers.get('Retry-After'));
+        await new Promise(resolve => setTimeout(resolve, (Number.isFinite(after) && after > 0 ? Math.min(after, 60) : 5) * 1000));
+      }
       const text = await response.text();
       let parsed = text;
       if (/json/.test(response.headers.get('Content-Type') || '')) { try { parsed = JSON.parse(text); } catch { /* left as text */ } }
