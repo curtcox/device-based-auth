@@ -11,7 +11,7 @@ the only source of truth for what is done, in progress and left. Agents: see "Wo
   accounts and most of the vendor integrations (behind flags).
 - **Left:** mostly owner work — legal review (L11), an independent security review (L12),
   live checks on real devices and vendor accounts ([live-checks.md](docs/ops/live-checks.md)), vendor registrations, and open decisions (D8,
-  vendor terms D23–D35). P2PMFA circles (B19) and frame 1.3–1.6 are deployed; Fragment Kit Slice C
+  vendor terms D23–D35). Frame 1.3–1.6 is deployed; P2PMFA circles (B19) are built but off in production (`^circles-production`); Fragment Kit Slice C
   (B20) waits on notjustme.us.
 
 Tasks keep the IDs the status files gave them: `L…` launch blockers, `S…` soon after launch,
@@ -146,7 +146,7 @@ the detail.
     src/durable-objects/account/dormancy.js, off unless DORMANT_CLOSURE=on (GitHub variable DBA_DORMANT_CLOSURE, unset); notice 30 days before, closes 12–13 months after the last visit, Clerk accounts only; src/dormant-accounts.test.js; docs/ops/deployment.md §8
   - [x] Let accounts made by paying close when dormant: tally tells DBA whether the account holds any money (yes or no), since their device is the only way to reach it ^dormant-signup-accounts who:curt,claude needs:decide done:2026-12-16
     Owner 2026-12-16 (asked in session): tally may tell DBA whether an account holds any money, yes or no; build it, still switched off until D8's legal review
-    Forced: the owner decided 2026-12-16 (asked in session) and the build passed to claude. tally 735f4b7 answers holds_money to DBA only (T29); dormancy.js closes acct_ accounts only on an explicit no, keeps recovery codes and a linked sign-in as ways back, releases a verified email; still off until D8's legal review
+    Notes in [done/tasks_notes.md](done/tasks_notes.md).
   Owner 2026-12-16 (asked in session): form the LLC first, then fill in the legal pages in its name
 - [x] Security email provider and payer ^D9 done:2026-11-21
   Amazon SES; 200 µ$ per email, charged to the account (S8).
@@ -219,12 +219,12 @@ the detail.
 - [ ] OpenAI registrations and terms ^D29 needs:ops,legal,decide who:curt #external
   Operator organization with a hard spend limit; WIF custom issuer enablement; Plugin Directory submission; Sign in with ChatGPT trial; legal review of the operator-paid broker against the no-reselling clause; Terms/Privacy.
 - [x] Microsoft 365, Teams, Copilot and Azure ^D30 done:2026-11-29
-  Both Graph routes: an operator multi-tenant Entra app (keyless, federated to DBA's workload issuer) and tenant apps trusting the same issuer; work and personal accounts; Copilot, Teams, Power Platform, Office/SharePoint surfaces; a Foundry broker adapter billed through an Azure link; Microsoft identity linked (`require.entra`, Entra group gates).
+  Notes in [done/tasks_notes.md](done/tasks_notes.md).
   [Plan](todo/microsoft_integration.md) §2.
 - [ ] Microsoft registrations and terms ^D32 needs:ops,legal,decide who:curt #external
   Operator tenant and app, publisher verification, Publisher Attestation, store and Marketplace (list-only) submissions, Azure Bot and subscription, certified connector, External MFA provider, Terms/Privacy.
 - [x] Google Workspace, Gemini, Cloud, Android and Chrome ^D33 done:2026-11-29
-  Both routes: an operator OAuth client run by DBA (no restricted scopes, so no CASA: Drive per file via Picker, Gmail only on a delegated link or via subetha) and Google links by Workload Identity Federation, optionally with domain-wide delegation; Gemini clients, Workspace add-on, Apps Script/AppSheet/Data Studio, Android and Chrome surfaces; a Vertex broker adapter; Google identity linked (`require.google`, group gates, Cross-Account Protection).
+  Notes in [done/tasks_notes.md](done/tasks_notes.md).
   [Plan](todo/google_integration.md) §2.
 - [ ] Google registrations and terms ^D35 needs:ops,legal,decide who:curt #external
   Operator Cloud organization and projects, brand and sensitive-scope verification, RISC receiver, Marketplace/Chrome Web Store/Gemini listings, Wallet relying party, Android developer verification, Terms/Privacy under Google's Limited Use rules.
@@ -235,7 +235,7 @@ the detail.
   Other families are set by the floor rule as their routes are built.
   Flag `d37_prices` (on) turns the priced routes off when false.
 - [x] Interactive documentation ^D38 done:2026-12-02
-  Each site keeps its docs, built with one shared kit and searched together; "Run" executes on production with the reader's own capped account (dry-run quote and confirmation before every billable call) from a separate runner domain; JavaScript and HTTP run in the browser; no analytics.
+  Notes in [done/tasks_notes.md](done/tasks_notes.md).
   [Plan](todo/interactive_docs.md) §1, §11.
 
 ## Backlog
@@ -292,7 +292,7 @@ the detail.
   OpenAI, ChatGPT and Codex ([plan](todo/openai_integration.md) §3, OA1–OA12), mostly built as B17 pieces (flags `openai_wif`, `openai_signin`, `chatgpt_mtls`, `operator_payers`): ChatGPT/Codex clients, `_meta["mcp/www_authenticate"]` and invoking/invoked strings, plugin, gateway MCP Events, links, Sign in with ChatGPT link, Responses/Batches (`/api/v1/openai/batches`)/Audio Transcriptions (`/api/v1/openai/audio/transcriptions`)/Vector Stores (`/api/v1/openai/vector_stores*`)/Realtime/moderation and site features, ingest and API webhook registration (`/api/v1/openai/webhooks`), local `dba openai login\|status\|logout\|draft` in the CLI, `require.openai_org`/`chatgpt_workspace`, agent-traffic rules.
   **Left**: live checks (incl. an Agents API vault and a ChatGPT MCP Events subscription), D29; hashbin's AI host pins OpenAI models that retire **2027-01-14**
   - [x] Agents API; subetha MCP Events done:2026-12-14
-    subetha 23a54cf: MCP Events on /mcp (events/subscribe for a topic's messages, Standard Webhooks deliveries); dba openai vault add stores an mcp_oauth credential in an Agents API vault, gateway policy host=agents-api, docs/agents.html#agents-api; live runs stay under Live checks
+    Notes in [done/tasks_notes.md](done/tasks_notes.md).
   - [ ] Live checks needs:ops who:curt after:D29
 - [/] Microsoft 365, Teams, Copilot and Azure integration ^B15
   Microsoft 365, Teams, Copilot and Azure ([plan](todo/microsoft_integration.md) §3, MS1–MS14).
@@ -337,10 +337,10 @@ the detail.
     Done; notes in [done/tasks_notes.md](done/tasks_notes.md).
 - [/] P2PMFA circle gates, minimum waits and delayed weakening ^B19 who:claude
   ([plan](todo/p2pmfa_circle.md), [service circles](spec/service-circles.md)).
-  **Built and deployed**: `min_wait_s` with veto until release in the gate engine and JS/Python/Go verifiers (shared vectors); `circle` gate kind with consented roster, paid invitations, distinct-account quorum/veto and disclosure controls; changes strengthen at once and weaken 24 h after consented announcements (bounded retries, cancellation, stale-approval invalidation); dashboard setup/consent/change review; recovery and locked-sign-in exits; capped aggregate policy read `GET /api/v1/circles/:gate/policy` (`dba:circles:read`, frame 1.3); persistent service-circle attachments with exact consent, uncached per-operation decisions and announced release (`hashbin:circle:*`, RegistryDO seed v17).
+  **Built** (circle gates and service circles answer only where `ENVIRONMENT=local`, `circleGatesAvailable`): `min_wait_s` with veto until release in the gate engine and JS/Python/Go verifiers (shared vectors); `circle` gate kind with consented roster, paid invitations, distinct-account quorum/veto and disclosure controls; changes strengthen at once and weaken 24 h after consented announcements (bounded retries, cancellation, stale-approval invalidation); dashboard setup/consent/change review; recovery and locked-sign-in exits; capped aggregate policy read `GET /api/v1/circles/:gate/policy` (`dba:circles:read`, frame 1.3); persistent service-circle attachments with exact consent, uncached per-operation decisions and announced release (`hashbin:circle:*`, RegistryDO seed v17).
   **Left**: HashBin production activation (owner: hashbin `DBA_API_KEY`, then `CIRCLE_ACTIVATION`), live vendor checks of the secret links
   - [ ] Deploy, then HashBin account-wide enforcement in production needs:secrets who:curt
-    B19 is deployed; hashbin 42d7465 lets production open account circle activation with CIRCLE_ACTIVATION = "on" (off by default; existing bindings always enforced). Left for the owner: the hashbin DBA_API_KEY secret (a funded verifier key of the hashbin.org audience owner), then set CIRCLE_ACTIVATION
+    hashbin 42d7465: CIRCLE_ACTIVATION gates account circle activation; full note in [done/tasks_notes.md](done/tasks_notes.md)
   - [x] Joined acceptance and provider links done:2026-12-13
     Done; notes in [done/tasks_notes.md](done/tasks_notes.md).
   2026-12-13: the B19 stack is on main and deployed (production serves frame v1.5); left: HashBin account-wide enforcement (hashbin repo), joined acceptance and provider links
@@ -348,6 +348,7 @@ the detail.
   - [x] Move CI's hashbin pin past circle binding so the joined circle check runs in CI ^joined-hashbin-pin who:claude done:2026-12-13
     Done; notes in [done/tasks_notes.md](done/tasks_notes.md).
   - [ ] Check Twilio and ElevenLabs links against live vendors, then turn on twilio_links and elevenlabs_links ^secret-links-live needs:secrets,ops who:curt
+  - [ ] Turn on circles in production? (circleGatesAvailable is local-only; HashBin needs it) ^circles-production who:curt needs:decide
 - [/] Fragment Kit Slice C ^B20 needs:ops
   frame 1.4 durable gate requests, B19 and frame 1.3 shipped, `webhook` gates for long waits bound to the request, manifests naming notjustme.us (FK4), the app origin as a credential claim (FK5) ([plan](todo/fragment_kit_slice_c.md)); requested 2026-12-06; FK1, FK2, FK3 and FK5 built and deployed; FK4 is blocked on joined spend reporting for notjustme.us
   Owner 2026-12-13: FK3 webhook gate entries may wait up to 7 days (timeout_s ≤ 604800, webhook entries only); other kinds keep 1 day
@@ -363,7 +364,7 @@ the detail.
 - [x] Update vendored tally client to client-v0.1.1 ^tally-client-0-1-1 needs:js who:claude done:2026-12-13
   Combined with current main; 2083 unit tests (5 optional skips), 83 browser checks, lint, size limits and strict Tasklines pass. All five client-v0.1.1 files remain pinned; deployment tracked by tally.
 - [x] Device-signed statements over a caller's digest (G6, for notjustme.us) ([plan](todo/g6_device_statements.md)) ^g6-statements who:claude done:2026-12-15
-  GS1+GS2: packages/verify statement.js (createStatement, verifyStatement, createVerifier().verifyStatement), 16 frozen statements vectors in spec/vectors/credentials.json passed by JS, Python and Go, spec/credential.md §10, SDK v1.8.0 signStatement, dba statement; GS3 is ^g6-gs3
+  Notes in [done/tasks_notes.md](done/tasks_notes.md).
 - [ ] G6 GS3: a statement bound to a fresh online decision (TOTP, webhook gate) ([plan](todo/g6_device_statements.md) GS3); only once notjustme.us asks ^g6-gs3 needs:decide
 - [x] Frame 1.6: ask again when the stored credential was revoked ^frame-revoked-reconnect who:claude done:2026-12-15
   Asked for by P2PMFA (^dba-reconnect). connect reuses a stored credential by expiry and grants only, so after a revocation the app stays stuck until it expires; forget needs a popup opener, which an embedder with COOP same-origin severs.
@@ -372,9 +373,10 @@ the detail.
   spec/credential.md §6d; subetha ^mcp-refresh.
 - [ ] CVE portal requests ^cve-portal
   [todo/cve_portal_requests.md](todo/cve_portal_requests.md)
-  - [/] Status text drift: net rules, SDK timed nonces, circles ^status-drift-net who:claude needs:docs
+  - [x] Status text drift: net rules, SDK timed nonces, circles ^status-drift-net who:claude needs:docs done:2026-12-17
+    master_plan net/SDK text fixed; B19 corrected: circles are local-only in production
   - [ ] Reads on a stale status list? ^stale-status-reads who:curt needs:decide
-    Owner 2026-12-17 (asked in session): the CVE portal does not need it; it waits out DBA outages or fixes DBA outside the portal
+    Owner 2026-12-17: the portal does not need it (answer in the plan)
   - [ ] Connector tokens for other audiences ^thirdparty-connectors needs:decide,js
   - [ ] Cloudflare and Stripe links ^cloudflare-stripe-links needs:js,decide
   - [ ] Polygon areas ^polygon-areas needs:decide,js

@@ -78,8 +78,10 @@ protected person and recipient may turn it off; neither may turn the other's set
 No notice or new request details are sent after either stops disclosure. The remaining
 consenting circle is told, while the removed role still follows the announced delay.
 
-The feature remains local-only until UI, recovery/enforcement bypass checks and joined-stack
-acceptance pass. General account recovery does not erase a circle or its pending changes;
+The feature is on `main` and in the deployed Worker, but only answers where `ENVIRONMENT` is
+`local` (`circleGatesAvailable`); production refuses circle gates until the owner turns them on
+(`^circles-production`). The dashboard, recovery and enforcement bypass checks, and joined-stack
+acceptance are built and pass. General account recovery does not erase a circle or its pending changes;
 server-side service bindings must also prevent switching to an unprotected credential/account.
 
 Change history retains the most recent 32 proposals; each recipient inbox retains up to 200

@@ -108,3 +108,32 @@ limit. Moved 2026-12-15; TASKS.md stays the only record of status.
 ## subetha `app` mode done:2026-12-15
 
 - Google Chat app mode done 2026-12-15: DBA 9ecfb7e (/subetha subscribe binds the space; POST /api/v1/google/chat-app/spaces/:space/messages as the app, keyless, flag google_chat_app), subetha 98052b0 (POST /v1/endpoints/app, mode google_chat_app). Teams bot delivery is part of MS6 (^B15), which waits on D32
+
+## B19: Deploy, then HashBin account-wide enforcement in production (open)
+
+- hashbin 42d7465 lets production open account circle activation with CIRCLE_ACTIVATION = "on" (off by default; existing bindings always enforced). Left for the owner: the hashbin DBA_API_KEY secret (a funded verifier key of the hashbin.org audience owner), then set CIRCLE_ACTIVATION
+- 2026-12-17 (^status-drift-net): DBA's own circle gates and service circles are still local-only in production (`circleGatesAvailable` in src/durable-objects/circle-gates.js); see ^circles-production.
+
+## Let accounts made by paying close when dormant: tally tells DBA whether the account holds any money (yes or no), since their device is the only way to reach it ^dormant-signup-accounts who:curt,claude needs:decide done:2026-12-16
+
+- Forced: the owner decided 2026-12-16 (asked in session) and the build passed to claude. tally 735f4b7 answers holds_money to DBA only (T29); dormancy.js closes acct_ accounts only on an explicit no, keeps recovery codes and a linked sign-in as ways back, releases a verified email; still off until D8's legal review
+
+## Microsoft 365, Teams, Copilot and Azure ^D30 done:2026-11-29
+
+- Both Graph routes: an operator multi-tenant Entra app (keyless, federated to DBA's workload issuer) and tenant apps trusting the same issuer; work and personal accounts; Copilot, Teams, Power Platform, Office/SharePoint surfaces; a Foundry broker adapter billed through an Azure link; Microsoft identity linked (`require.entra`, Entra group gates).
+
+## Google Workspace, Gemini, Cloud, Android and Chrome ^D33 done:2026-11-29
+
+- Both routes: an operator OAuth client run by DBA (no restricted scopes, so no CASA: Drive per file via Picker, Gmail only on a delegated link or via subetha) and Google links by Workload Identity Federation, optionally with domain-wide delegation; Gemini clients, Workspace add-on, Apps Script/AppSheet/Data Studio, Android and Chrome surfaces; a Vertex broker adapter; Google identity linked (`require.google`, group gates, Cross-Account Protection).
+
+## Interactive documentation ^D38 done:2026-12-02
+
+- Each site keeps its docs, built with one shared kit and searched together; "Run" executes on production with the reader's own capped account (dry-run quote and confirmation before every billable call) from a separate runner domain; JavaScript and HTTP run in the browser; no analytics.
+
+## Agents API; subetha MCP Events done:2026-12-14
+
+- subetha 23a54cf: MCP Events on /mcp (events/subscribe for a topic's messages, Standard Webhooks deliveries); dba openai vault add stores an mcp_oauth credential in an Agents API vault, gateway policy host=agents-api, docs/agents.html#agents-api; live runs stay under Live checks
+
+## Device-signed statements over a caller's digest (G6, for notjustme.us) ([plan](todo/g6_device_statements.md)) ^g6-statements who:claude done:2026-12-15
+
+- GS1+GS2: packages/verify statement.js (createStatement, verifyStatement, createVerifier().verifyStatement), 16 frozen statements vectors in spec/vectors/credentials.json passed by JS, Python and Go, spec/credential.md §10, SDK v1.8.0 signStatement, dba statement; GS3 is ^g6-gs3

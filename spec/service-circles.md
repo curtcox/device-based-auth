@@ -2,7 +2,9 @@
 
 This is a DBA prerequisite for S4 account-wide protection. HashBin must still persist the
 attachment on its own account and enforce it on every protected authentication path. This
-branch alone does not close alternative-login or API-key bypasses. Nothing is deployed.
+attachment alone does not close alternative-login or API-key bypasses. The routes are deployed
+but answer 404 outside `ENVIRONMENT=local` (`circleGatesAvailable`) until the owner turns circles
+on in production (`^circles-production`).
 
 ## Initial consent
 

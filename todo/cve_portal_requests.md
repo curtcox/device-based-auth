@@ -18,6 +18,11 @@ The code is ahead of the docs.
 
 Bring the text in line with the code.
 
+**Done 2026-12-17.** `master_plan.md` now lists every `net` piece as built and the SDK as v1.8.0
+with timed nonces from v1.5.0. The circle specs were right: circle gates and service circles
+answer only where `ENVIRONMENT=local` (`circleGatesAvailable`). B19's "deployed" was the drift.
+Turning them on in production is the owner's call (`^circles-production`).
+
 ## `^stale-status-reads`: reads on a stale status list (owner decision)
 
 `spec/credential.md` §5 requires verifiers to fail closed when the status list cannot be fetched.

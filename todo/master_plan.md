@@ -60,7 +60,7 @@ cost policy, route table) rather than rewriting it.
 | **Status list** | A compressed bitstring published at a URL; bit *n* set = credential with status index *n* is revoked. |
 | **Gate** | A device or service that must say yes before DBA allows an action (authorization gate) or trusts a sign-in or credential (authentication gate): the account owner, a DBA device, a TOTP app, a security key or passkey, a customer webhook, or Duo/Okta push (§6.4). |
 | **Address list** | A named, account-owned set of CIDR ranges, published signed beside the status lists, that grants name so the addresses can change without reissuing (§3.6). |
-| **Relay** | A DBA device that forwards a device's traffic (gateway, VPN egress, tunnel) and signs a hop record for each request it carries, so a grant can require a route through it (§3.6; designed, not built yet). |
+| **Relay** | A DBA device that forwards a device's traffic (gateway, VPN egress, tunnel) and signs a hop record for each request it carries, so a grant can require a route through it (§3.6; `dba relay`). |
 | **Enrollment** | The flow that gets a device's public key to DBA and the account owner's approval back, ending in an issued credential. |
 
 ---
@@ -227,14 +227,16 @@ identity: an allowed address or VPN exit passes the address rule, a compromised 
 hops until revoked, and latency stops a credential relayed from afar, not a stolen key used
 nearby.
 
-Built so far: the whole `net` vocabulary in the spec, vectors and all three evaluators; inline
-CIDRs; named address lists (`/api/v1/address-lists`, published at
+Built (B10, N1–N9): the whole `net` vocabulary in the spec, vectors and all three evaluators;
+inline CIDRs; named address lists (`/api/v1/address-lists`, published at
 `status.devicebasedauth.org/v1/addresses/{id}`, enforced offline and in `/authorize`); DNS names
-(DoH in the verify library); client-direction latency (timed nonces in the verify library and
-CLI; the browser SDK's side is built but in no release yet). Not built yet: relay hops and the webhook address source (grants that need them
-deny), `net` settings for sign-in and confirmations, and the device side of `net.server`
-(accepted at issuance and ignored by verifiers, as designed, but no SDK or CLI enforces it yet,
-so today it protects nothing). What is left, phase by phase, is in the plan's §13a.
+(DoH in the verify library, online DNS in DBA); the customer's address webhook (online, through
+DBA, `src/services/address-check.js`); relay hops (`dba relay`, `packages/verify/src/route.js`);
+client-direction latency (timed nonces in the verify library, the CLI, and the browser SDK from
+v1.5.0); `net` on `dba:*` grants, `confirm.net` and sign-in rules (`src/auth/dba-net.js`); and the
+device side of `net.server`, enforced by the CLI (`packages/cli/server-check.js`) and the browser
+SDK before they send. The plan is [done/network_constraints.md](../done/network_constraints.md); its follow-ups
+finished in `^net-followups`.
 
 ---
 
@@ -465,8 +467,8 @@ prices D13). Generalizes `require.step_up`.
 
 - Browser SDK (source `packages/browser-sdk/`, bundled to `frontend/sdk/dba.js`) — versioned,
   immutable releases under `frontend/sdk/vX.Y.Z/` pinned with SRI (hashbin's model; latest
-  v1.4.0): `enroll()`, `fetch()`/`headers()` (credential, DPoP, confirmation; answers server
-  nonces, and timed nonces in the unreleased build), `fetchWithGates()`, `renew()`/`autoRenew()` (at 2/3 of lifetime),
+  v1.8.0): `enroll()`, `fetch()`/`headers()` (credential, DPoP, confirmation; answers server
+  nonces, and timed nonces from v1.5.0), `fetchWithGates()`, `renew()`/`autoRenew()` (at 2/3 of lifetime),
   `confirm()`, `token()`, `revoke()`, `describe()`, `signUp()`, `recover()`.
 - `packages/verify` — the verifier (§6.1), with Python and Go ports in `packages/verify-python`
   and `packages/verify-go`. Publishing to npm, PyPI and a Go tag is an owner step (L14, S5).
