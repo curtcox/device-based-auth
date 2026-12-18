@@ -413,6 +413,7 @@ the detail.
     get_audience, plan_audience, apply_audience share packages/cli/audiences-run.js with dba audiences; apply refuses OAuth; src/audience-mcp.test.js
   - [ ] Live-check OIDC broker links against a real cloudflare-sts, then turn on oidc_broker_links ^oidc-broker-live who:curt needs:ops
     Deploy cloudflare-sts in your Cloudflare account, run docs/ops/live-checks.md 2.3b, then set PROVIDER_FLAGS oidc_broker_links true
+- [/] Help on every interactive page: what each page, field and button is for, and the consequences of risky actions; a browser test keeps it complete ^page-help who:claude needs:js
 
 
 ## Ecosystem principles
