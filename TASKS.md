@@ -262,6 +262,7 @@ the detail.
   - [-] J4 transfers between one person's balances after:D19
     the owner cancelled transfers 2026-12-16 (asked in session): tally already moves one person's money between site allowances (POST /v1/allowances/move; tally DECISIONS T13)
   2026-12-18: the three sibling production JWKS endpoints each publish zero site-event keys. Configure SITE_EVENT_KEYS and DBA_EVENTS_KEY before the webhook and live delivery checks.
+  2026-12-18: provisioned and verified SITE_EVENT_KEYS in GitHub Actions for HashBin (repository), cronly and subetha (production environments). Still needed: audience-owner DBA_EVENTS_KEY secrets, sibling deploys, the two audience webhooks and a consented live delivery.
 - [/] GitHub integration ^B12
   GitHub ([plan](todo/github_integration.md) §3, GH1–GH9).
   **Built** behind `github_app`, `github_directory`, `github_secret_scanning`: App, token and proxy (incl. attestations read); sign-in link; Actions trust and `setup-dba`; event routes; import, provenance, Sigstore build-provenance verification (`/api/v1/github/attestations/verify`) and approval-page GitHub Pages owner display; site actions; org/team rules and reconcile; leaked keys; dev container and docs.
