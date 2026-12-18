@@ -387,6 +387,7 @@
      "topup_url": "http://127.0.0.1:8793/?service=dba",
      "push_public_key": "<secret>",
      "security_email": false,
+     "circles": true,
      "cost_microdollars": 0
     }
    }

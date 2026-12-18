@@ -96,8 +96,10 @@ it('fails closed on unavailable disclosure, pending changes, unknown bindings an
   expect((await store.list({ prefix: 'service-circle:' })).size).toBe(32);
 });
 
-it('keeps every new API local-only', async () => {
+it('answers in production, and the circles flag turns every new API off', async () => {
   const s = await serviceCircle(env); env.ENVIRONMENT = 'production';
+  expect((await s.ask()).body.allow).toBe(true);
+  env.PROVIDER_FLAGS = '{"circles":false}';
   expect((await s.ask()).status).toBe(404);
   expect((await s.status()).status).toBe(404);
   expect((await call(env, 'GET', `/api/v1/circles/${s.gate}/services`, { auth: 'alice' })).status).toBe(401);

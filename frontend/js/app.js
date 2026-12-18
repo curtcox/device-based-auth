@@ -32,7 +32,7 @@ setViews({ circle: circleView, 'circle-join': circleJoinView, sites: sitesView, 
 async function signedIn() {
   replace($('#sign-in-area'));
   $('#app-layout').hidden = false;
-  $('#circle-nav').hidden = !state.config.local;
+  $('#circle-nav').hidden = !state.config.circles;
   await refreshStrip();
   if (!await finishGithubInstall()) await finishVendorLink();
   await render();

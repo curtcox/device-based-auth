@@ -225,7 +225,7 @@
 - dba:op/get_oauth_authorize: GET /oauth/authorize https://devicebasedauth.org/docs/api/audiences.html#get_oauth_authorize
 - dba:op/get_oauth_client: GET /oauth/client https://devicebasedauth.org/docs/api/audiences.html#get_oauth_client
 - dba:op/get_oauth_userinfo: GET /oauth/userinfo https://devicebasedauth.org/docs/api/audiences.html#get_oauth_userinfo
-- dba:op/get_status_v1_addresses_id: GET /status/v1/addresses/{id} https://devicebasedauth.org/docs/api/discovery-2.html#get_status_v1_addresses_id
+- dba:op/get_status_v1_addresses_id: GET /status/v1/addresses/{id} https://devicebasedauth.org/docs/api/discovery.html#get_status_v1_addresses_id
 - dba:op/get_status_v1_lists_shard: GET /status/v1/lists/{shard} https://devicebasedauth.org/docs/api/discovery.html#get_status_v1_lists_shard
 - dba:op/get_well_known_dba_ca_pem: GET /.well-known/dba-ca.pem https://devicebasedauth.org/docs/api/discovery.html#get_well_known_dba_ca_pem
 - dba:op/get_well_known_dba_site_json: GET /.well-known/dba-site.json https://devicebasedauth.org/docs/api/discovery.html#get_well_known_dba_site_json

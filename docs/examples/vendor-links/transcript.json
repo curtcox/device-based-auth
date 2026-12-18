@@ -248,6 +248,13 @@
        "fallback": "Calls naming payer balance answer 409 payer_not_available; links still pay."
       },
       {
+       "id": "circles",
+       "provider": null,
+       "enabled": true,
+       "description": "Person-owned circle gates and service circles (task B19, spec/circles.md, spec/service-circles.md) are on; the owner turned them on in production on 2026-12-17. {\"circles\":false} turns them off.",
+       "fallback": "Creating a circle gate answers gate_kind_not_available; the circle and service-circle routes answer 404."
+      },
+      {
        "id": "group_gates",
        "provider": null,
        "enabled": true,

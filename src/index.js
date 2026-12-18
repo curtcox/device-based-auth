@@ -52,6 +52,7 @@ import { rpc } from './utils/rpc.js';
 import { price, priceTable, PRICES, MINIMUM_DEPOSIT_CENTS } from './utils/pricing.js';
 import { docsFeedback } from './api/docs-feedback.js';
 import { VENDOR_ROUTES, VENDOR_HANDLERS, handleVendor, requireSettledPrices } from './api/vendor-routes.js';
+import { circleGatesAvailable } from './durable-objects/circle-gates.js';
 export { AccountDO } from './durable-objects/account-do.js';
 export { StatusListDO } from './durable-objects/status-list-do.js';
 export { RegistryDO } from './durable-objects/registry-do.js';
@@ -218,7 +219,7 @@ async function handle(route, request, env, auth) {
     case 'jwks': return new Response(JSON.stringify(jwks(env)), { headers: { 'Content-Type': 'application/json', 'Cache-Control': 'public, max-age=3600', ...CORS } });
     case 'status-list': return statusList(route, env);
     case 'published-address-list': return publishedAddressList(route, env);
-    case 'public-config': return { local: env.ENVIRONMENT === 'local', environment: env.ENVIRONMENT, issuer: issuerName(env), audience: appAudience(env), app_origin: env.APP_ORIGIN, status_origin: env.STATUS_ORIGIN, clerk_publishable_key: env.CLERK_PUBLISHABLE_KEY || null, prices: PRICES, price_table: priceTable(), minimum_deposit_cents: MINIMUM_DEPOSIT_CENTS, topup_url: topupUrl(env), push_public_key: await pushPublicKey(env), security_email: emailConfigured(env) };
+    case 'public-config': return { local: env.ENVIRONMENT === 'local', environment: env.ENVIRONMENT, issuer: issuerName(env), audience: appAudience(env), app_origin: env.APP_ORIGIN, status_origin: env.STATUS_ORIGIN, clerk_publishable_key: env.CLERK_PUBLISHABLE_KEY || null, prices: PRICES, price_table: priceTable(), minimum_deposit_cents: MINIMUM_DEPOSIT_CENTS, topup_url: topupUrl(env), push_public_key: await pushPublicKey(env), security_email: emailConfigured(env), circles: circleGatesAvailable(env) };
     case 'quote': {
       const op = url.searchParams.get('op');
       assert(Object.hasOwn(PRICES, op || ''), 'invalid_operation', `op must be one of ${Object.keys(PRICES).join(', ')}`);

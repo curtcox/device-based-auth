@@ -127,3 +127,16 @@ it('fits invitation creation within the prepaid trust-change cost family', async
   expect(used.doRequests, used.ops.join(' ')).toBeLessThanOrEqual(OPERATIONS.trust_change.doRequests);
   expect(used.rowWrites + 3).toBeLessThanOrEqual(OPERATIONS.trust_change.rowWrites); // Later receipt, ledger and audit pruning.
 });
+
+it('is on in production, and the circles flag turns it off (owner decision 2026-12-17)', async () => {
+  const { cleanCircleInput, circleGatesAvailable } = await import('./durable-objects/circle-gates.js');
+  expect(circleGatesAvailable({ ENVIRONMENT: 'production' })).toBe(true);
+  expect(() => cleanCircleInput({ n: 1 }, { ENVIRONMENT: 'production' })).not.toThrow();
+  const off = { ENVIRONMENT: 'production', PROVIDER_FLAGS: '{"circles":false}' };
+  expect(circleGatesAvailable(off)).toBe(false);
+  expect(() => cleanCircleInput({ n: 1 }, off)).toThrow(/not available/);
+  env.PROVIDER_FLAGS = '{"circles":false}';
+  expect((await call(env, 'GET', '/api/public/config')).body.circles).toBe(false);
+  delete env.PROVIDER_FLAGS;
+  expect((await call(env, 'GET', '/api/public/config')).body.circles).toBe(true);
+});

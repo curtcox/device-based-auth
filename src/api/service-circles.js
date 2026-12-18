@@ -5,7 +5,7 @@ import { price } from '../utils/pricing.js';
 import { circleGatesAvailable } from '../durable-objects/circle-gates.js';
 
 export async function serviceCircleStatus(request, env, auth) {
-  assert(circleGatesAvailable(env), 'not_found', 'Service circles are local-only', 404);
+  assert(circleGatesAvailable(env), 'not_found', 'Service circles are turned off on this server', 404);
   const body = await readJson(request, 2048);
   assert(Object.keys(body).sort().join(',') === 'account,audience,binding' && body.audience === 'hashbin.org' && typeof body.account === 'string' && /^[A-Za-z0-9:_-]{1,128}$/.test(body.account) &&
     typeof body.binding === 'string' && /^[0-9a-f]{8}-(?:[0-9a-f]{4}-){3}[0-9a-f]{12}$/.test(body.binding), 'invalid_circle_binding', 'Send the original service binding');

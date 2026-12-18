@@ -1,9 +1,9 @@
 # P2PMFA: circle gates, minimum waits and delayed weakening
 
 Owner accepted this dependency work on 2026-12-02 (P2PMFA D9). P2PMFA's design is
-`../P2PMFA/todo/master_plan.md` §8; this plan is DBA B19. **In progress on
-`codex/p2pmfa-circle-waits`; not deployed.** Do not
-advertise family approvals as enforced until the service and real-stack tests pass.
+`../P2PMFA/todo/master_plan.md` §8; this plan is DBA B19. **On `main` and on in
+production since 2026-12-17** (owner decision `^circles-production`; the `circles` flag turns it
+off). HashBin's account-wide enforcement still waits on its own activation (`CIRCLE_ACTIVATION`).
 
 ## Deliverables
 

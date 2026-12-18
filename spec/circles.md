@@ -1,4 +1,4 @@
-# Person-owned circles (B19, local development only)
+# Person-owned circles (B19)
 
 A circle is one protected DBA account's chosen roster of up to 25 other DBA accounts.
 The threshold is 1–5; the action wait is 0–86400 seconds. Invitations are private,
@@ -18,7 +18,6 @@ A device uses audience `devicebasedauth.org`, action `dba:circles:read`, and a
 `resources` list naming the exact circle gate id. API keys with this scope can read
 their own account's circles. No caller supplies a different owner account.
 The scope grants no roster, invitation, dashboard, approval, credential or policy-edit powers.
-It remains local-only along with the circle feature.
 
 The version-1 response contains `account`, server milliseconds `checked_at`, and `gate`:
 `id`, `kind`, `state`, `policy_version`, `n`, `min_wait_s`, `member_count`,
@@ -78,10 +77,9 @@ protected person and recipient may turn it off; neither may turn the other's set
 No notice or new request details are sent after either stops disclosure. The remaining
 consenting circle is told, while the removed role still follows the announced delay.
 
-The feature is on `main` and in the deployed Worker, but only answers where `ENVIRONMENT` is
-`local` (`circleGatesAvailable`); production refuses circle gates until the owner turns them on
-(`^circles-production`). The dashboard, recovery and enforcement bypass checks, and joined-stack
-acceptance are built and pass. General account recovery does not erase a circle or its pending changes;
+The feature is on in production since the owner's decision of 2026-12-17 (`^circles-production`).
+The provider flag `circles` (`PROVIDER_FLAGS` `{"circles":false}`) turns it off: creating a circle
+gate then answers `gate_kind_not_available`, and the circle and service-circle routes answer 404. General account recovery does not erase a circle or its pending changes;
 server-side service bindings must also prevent switching to an unprotected credential/account.
 
 Change history retains the most recent 32 proposals; each recipient inbox retains up to 200

@@ -64,7 +64,7 @@ const BROKER_HANDLERS = new Set(['broker', 'claude-linked-billing', 'broker-real
 function routeSummary(route) {
   if (route.summary) return route.summary;
   const service = serviceCircleSummary(route); if (service) return service;
-  if (route.handler === 'circles' && route.resource === 'id') return 'Local-only aggregate circle policy (B19). Scope circles:read; device resources name gate ids. Returns the authenticated account, server checked_at, effective gate state/version/quorum/wait, aggregate authority/disclosure counts and pending change/notice timing. No roster, invitation, approval or edit powers. No-store snapshot, not authorization; missing referenced state fails closed. See spec/circles.md.';
+  if (route.handler === 'circles' && route.resource === 'id') return 'Aggregate circle policy (B19). Scope circles:read; device resources name gate ids. Returns the authenticated account, server checked_at, effective gate state/version/quorum/wait, aggregate authority/disclosure counts and pending change/notice timing. No roster, invitation, approval or edit powers. No-store snapshot, not authorization; missing referenced state fails closed. See spec/circles.md.';
   if (route.handler === 'links') return linkSummary(route);
   if (['google-directory', 'entra-directory', 'github-directory'].includes(route.handler)) return directorySummary(route);
   if (BROKER_HANDLERS.has(route.handler)) return brokerSummary(route);

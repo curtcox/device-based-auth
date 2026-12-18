@@ -10,7 +10,7 @@ const number = (name, label, value, min, max) => input(name, label, value, { typ
 
 /** Local-only until the joined-stack acceptance and recovery checks are complete. */
 export async function circleView(_arg, current) {
-  if (!state.config.local) return h('p', {}, 'Circle setup is not available on this server yet.');
+  if (!state.config.circles) return h('p', {}, 'Circle setup is not available on this server yet.');
   const [gates, memberships, notices] = await Promise.all([api('/api/v1/circles'), api('/api/v1/circle-memberships'), api('/api/v1/circle-notices')]);
   if (!current()) return [];
   const gate = gates.items.find(g => g.kind === 'circle' && g.state !== 'deleted');
@@ -149,7 +149,7 @@ async function noticePanel(row) {
 
 /** A private invitation is inspected first; joining always needs a deliberate click. */
 export async function circleJoinView(token, current) {
-  if (!state.config.local) return h('p', {}, 'Circle invitations are not available on this server yet.');
+  if (!state.config.circles) return h('p', {}, 'Circle invitations are not available on this server yet.');
   const info = await api('/api/v1/circle-invitations/inspect', { method: 'POST', body: { token } });
   if (!current()) return [];
   const join = h('button', { type: 'button', onclick: async () => {

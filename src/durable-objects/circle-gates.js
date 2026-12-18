@@ -1,11 +1,12 @@
 /** B19: one person-owned circle, with consented approvers on their own DBA accounts.
- * Kept local-only until delayed weakening and integration acceptance are complete.
+ * On everywhere since the owner's 2026-12-17 decision; the `circles` flag turns it off.
  */
 import { assert } from '../utils/errors.js';
+import { flagEnabled } from '../providers/registry.js';
 
 export const CIRCLE_LIMITS = Object.freeze({ members: 25, invitations: 25, threshold: 5, invitationMs: 2 * 86400000, weakeningMs: 86400000 });
 export const circleConsentKey = (owner, gate) => `circle-consent:${owner}:${gate}`;
-export const circleGatesAvailable = env => env.ENVIRONMENT === 'local';
+export const circleGatesAvailable = env => flagEnabled(env, 'circles');
 
 export function cleanCircleInput(body, env) {
   assert(circleGatesAvailable(env), 'gate_kind_not_available', 'Circle gates are not available on this server', 400);

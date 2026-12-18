@@ -64,7 +64,7 @@ export async function authorize(request, env, auth, binding = false) {
   validateServiceCircle(body.service_circle, body.action, body.resource);
   const http = requestDigest(body.request);
   assert((body.service_circle?.mode === 'bind') === binding, 'invalid_circle_binding', 'Use the binding endpoint for initial service consent');
-  if (body.service_circle) assert(circleGatesAvailable(env), 'not_found', 'Service circles are local-only', 404);
+  if (body.service_circle) assert(circleGatesAvailable(env), 'not_found', 'Service circles are turned off on this server', 404);
   const registered = await audience(env, body.audience);
   assert(registered.owner === auth.account, 'forbidden', 'You can only ask for decisions for audiences you own', 403);
   assert(actionNamespace(body.action) === registered.namespace, 'invalid_request', `Actions for ${body.audience} start with "${registered.namespace}:"`);

@@ -1,10 +1,9 @@
-# Service-to-circle attachments (B19, local-only)
+# Service-to-circle attachments (B19)
 
 This is a DBA prerequisite for S4 account-wide protection. HashBin must still persist the
 attachment on its own account and enforce it on every protected authentication path. This
-attachment alone does not close alternative-login or API-key bypasses. The routes are deployed
-but answer 404 outside `ENVIRONMENT=local` (`circleGatesAvailable`) until the owner turns circles
-on in production (`^circles-production`).
+attachment alone does not close alternative-login or API-key bypasses. The routes are on in
+production (owner, 2026-12-17); `{"circles":false}` in `PROVIDER_FLAGS` makes them answer 404.
 
 ## Initial consent
 
@@ -33,7 +32,7 @@ This endpoint charges the existing `trust_change` price, including denials. `?dr
 quotes it without creating or charging an attachment. No new price family is introduced.
 At most 32 attachment identities are retained per DBA account, including released ones.
 Capacity fails closed; released IDs cannot be resurrected. Another active binding for the
-same audience and service account cannot replace the first. All are local-only.
+same audience and service account cannot replace the first.
 
 ## Each protected action
 
@@ -80,8 +79,8 @@ error, credential denial or missing roster is never proof of release. Retained o
 and operator reads agree on release after a circle deletion without bulk rewriting history.
 
 Unit regressions cover exact consent, atomic denial, duplicate identity, original operator,
-old and alternative credentials, no cache, one-use approvals, disclosure loss, local-only
-guards, permanent capacity, restart, server-day boundaries, canceled release, failed
+old and alternative credentials, no cache, one-use approvals, disclosure loss, the `circles`
+flag, permanent capacity, restart, server-day boundaries, canceled release, failed
 announcements and the existing cost-family request/write ceilings.
 
 ## App review metadata
