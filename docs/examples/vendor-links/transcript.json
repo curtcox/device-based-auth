@@ -234,6 +234,13 @@
        "fallback": "Creating or using an ElevenLabs link answers 503 provider_disabled."
       },
       {
+       "id": "oidc_broker_links",
+       "provider": null,
+       "enabled": true,
+       "description": "OIDC broker links (^oidc-broker-links): a token service the owner runs, such as cloudflare-sts, trades devicebasedauth.org workload tokens for short-lived vendor tokens. Off until checked against a live cloudflare-sts (docs/ops/live-checks.md).",
+       "fallback": "Creating or using an OIDC broker link answers 503 provider_disabled."
+      },
+      {
        "id": "d37_prices",
        "provider": null,
        "enabled": true,

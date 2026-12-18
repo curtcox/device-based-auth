@@ -78,3 +78,20 @@ test('provider links: a Twilio link seals its secret', async ({ page }) => {
   await expect(card).toContainText('verifying');
   await expect(page.locator('#view')).not.toContainText('b'.repeat(32));
 });
+
+// ^oidc-broker-links: a cloudflare-sts link shows the broker's provider entry and Cedar policy.
+test('provider links: an OIDC broker link gives the broker its config and policy', async ({ page }) => {
+  const owner = uniqueName('broker');
+  await signIn(page, owner);
+  await fund(page.request, owner);
+  await page.getByRole('link', { name: 'Provider links', exact: true }).click();
+  await page.locator('select[name="provider"]').selectOption('oidc_broker');
+  await page.getByLabel('Link name').fill('Cloudflare deploys');
+  await page.getByLabel('Broker URL (https://…)').fill('https://cloudflare-sts-api.example.workers.dev');
+  await page.getByLabel('Broker profiles, space-separated').fill('deploy');
+  await page.getByRole('button', { name: /Create link for/ }).click();
+  const card = page.locator('article.card').filter({ hasText: 'Cloudflare deploys' });
+  await expect(card).toContainText('verifying');
+  await expect(card.getByLabel('config')).toContainText('name     = "org.devicebasedauth"');
+  await expect(card.getByLabel('policy')).toContainText('Profile::Action::"deploy"');
+});

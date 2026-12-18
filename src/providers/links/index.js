@@ -13,8 +13,9 @@ import anthropic from './anthropic.js';
 import openai from './openai.js';
 import twilio from './twilio.js';
 import elevenlabs from './elevenlabs.js';
+import oidcBroker from './oidc-broker.js';
 
-export const LINK_ADAPTERS = Object.freeze({ google, microsoft, anthropic, openai, twilio, elevenlabs });
+export const LINK_ADAPTERS = Object.freeze({ google, microsoft, anthropic, openai, twilio, elevenlabs, oidc_broker: oidcBroker });
 
 /** The adapter for a provider id, or undefined. */
 export function linkAdapter(provider) { return Object.hasOwn(LINK_ADAPTERS, provider) ? LINK_ADAPTERS[provider] : undefined; }

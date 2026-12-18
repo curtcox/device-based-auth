@@ -69,10 +69,10 @@ const SAMPLES = [
     expect: [/^ALLOW publish: hashbin:content:write by account sample-owner/m, /^DENY {2}replayed request: 401 replayed_proof/m, /^DENY {2}delete: 403 forbidden \[\["action_not_granted"\]\]/m, /^DENY {2}anonymous: 401 credential_required/m]
   },
   {
-    // A CI job with no stored secret, and Google and Azure links (task B17 wave 0). The job gets
+    // A CI job with no stored secret, and Google, Azure and OIDC broker links (task B17 wave 0). The job gets
     // the environment a GitHub runner sets; the harness adds the vendor rules the sample prints.
     name: 'workload.mjs', command: ['node', 'docs/samples/workload.mjs'], env: () => vendors.runnerEnv, watch: output => vendors.apply(output),
-    expect: [/^ok workload credential for sample-org\/site on refs\/heads\/main, no stored secret$/m, /^ok google link live \(a random subject was refused\), vertex token for \d+ s$/m, /^ok microsoft link live \(a random subject was refused\), foundry token for \d+ s$/m]
+    expect: [/^ok workload credential for sample-org\/site on refs\/heads\/main, no stored secret$/m, /^ok google link live \(a random subject was refused\), vertex token for \d+ s$/m, /^ok microsoft link live \(a random subject was refused\), foundry token for \d+ s$/m, /^ok oidc_broker link live \(a random subject was refused\), token token for \d+ s$/m]
   },
   {
     // Device client certificates under the account's own CA, accepted by an mTLS server that trusts only the owner's root (task B6).

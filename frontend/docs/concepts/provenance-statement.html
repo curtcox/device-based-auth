@@ -20,7 +20,7 @@
 <p class="lead">A provenance statement is a signed record of where published content came from, such as the GitHub workflow run that built it.</p>
 <p>DBA signs it only for facts it verified itself (a workload credential from Actions, a linked account), and hashbin shows it beside the content.</p>
 <p>Rules: <a href="https://github.com/curtcox/device-based-auth/blob/main/spec/provenance.md">spec/provenance.md</a></p>
-<h2>Uses</h2><ul><li><a href="/docs/api/providers-2.html#post_api_v1_provenance" data-ref="dba:op/post_api_v1_provenance">POST /api/v1/provenance</a> — A provenance statement (VX12, spec/provenance.md): POST { site, content: { sha256, size?, media_type?</li></ul>
+<h2>Uses</h2><ul><li><a href="/docs/api/providers-3.html#post_api_v1_provenance" data-ref="dba:op/post_api_v1_provenance">POST /api/v1/provenance</a> — A provenance statement (VX12, spec/provenance.md): POST { site, content: { sha256, size?, media_type?</li></ul>
 <h2>See also</h2><ul><li><a href="/docs/concepts/workload-credential.html" data-ref="dba:concept/workload-credential">Workload credential</a> — A workload credential is a short-lived credential a CI job or cloud workload gets by exchanging its own identity token, with no stored secret.</li></ul>
 <h2>Examples using this</h2><p class="muted">None yet.</p>
 <h2>Used by</h2><ul><li><a href="/docs/github.html" data-ref="dba:guide/github">Building with GitHub</a> — Use devicebasedauth.org from GitHub: keyless Actions, provenance and the GitHub app.</li></ul>

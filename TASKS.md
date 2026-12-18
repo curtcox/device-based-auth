@@ -392,9 +392,10 @@ the detail.
     Done in 8aac70b; signup e2e and session-reverify.test.js cover it.
   - [x] Investigate staged audience provisioning ^stage-provisioning needs:js done:2026-12-18
     Notes in [done/tasks_notes.md](done/tasks_notes.md).
-  - [/] Generic OIDC broker links (Cloudflare first) ^oidc-broker-links needs:js who:claude
+  - [x] Generic OIDC broker links (Cloudflare first) ^oidc-broker-links needs:js who:claude done:2026-12-18
     Plan: done/cloudflare_stripe_links.md option 2: DBA workload tokens for a user-run broker (cloudflare-sts); DBA holds no Cloudflare secret
     Owner 2026-12-18 in session: build it now (option 2)
+    Provider oidc_broker (RS256, as cloudflare-sts requires): tests, dashboard form, workload.mjs sample; flag off in prod until ^oidc-broker-live
   - [ ] Stripe federation with DBA workload tokens ^stripe-wif-watch needs:ops who:curt #external
     Stripe WIF is private preview for Google Cloud/AWS only (2026-12-18); revisit when it accepts any OIDC issuer: done/cloudflare_stripe_links.md
   - [x] Resource-scoped audience routes and dba audiences plan/apply ^audience-resources needs:js who:claude done:2026-12-18
@@ -407,6 +408,8 @@ the detail.
     Notes in [done/tasks_notes.md](done/tasks_notes.md).
   - [ ] MCP tools for staging an audience (SP4: get_audience, plan_audience, apply_audience) ^staging-mcp-tools needs:decide,js
     Optional slice of done/staged_provisioning.md; OAuth grants carry no resources yet
+  - [ ] Live-check OIDC broker links against a real cloudflare-sts, then turn on oidc_broker_links ^oidc-broker-live who:curt needs:ops
+    Deploy cloudflare-sts in your Cloudflare account, run docs/ops/live-checks.md 2.3b, then set PROVIDER_FLAGS oidc_broker_links true
 
 
 ## Ecosystem principles

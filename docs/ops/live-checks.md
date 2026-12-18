@@ -183,6 +183,23 @@ now.
   Verify; call `/claude/messages` or `/openai/responses` (OpenAI: once in the background too).
 - **Expect:** as 2.1, including the refused probe for a widened rule.
 
+### 2.3b Cloudflare through an OIDC broker (`^oidc-broker-links`)
+
+- **Needs:** a cloudflare-sts broker deployed in the owner's Cloudflare account, with a `deploy`
+  profile whose policy is a single read-only permission (Account Settings Read is enough), then
+  the `oidc_broker_links` flag (`PROVIDER_FLAGS`).
+- **Do:** on the dashboard's Provider links page, create an "OIDC broker (cloudflare-sts)" link
+  with the broker's URL and `scope: deploy`; paste its `config` snippet into the broker's
+  `config.toml` (and `provider = "org.devicebasedauth"` on the profile) and its `policy` snippet
+  into `policy.cedar`; deploy the broker; Verify; then `POST /api/v1/links/<id>/token` with
+  `operation: "token"` and call `GET https://api.cloudflare.com/client/v4/accounts/<account>/tokens/verify`
+  with the token.
+- **Expect:** the broker picks the RSA key from DBA's workload JWKS by `kid` (it also lists an
+  EC key), the link goes live and the token verifies as `active`; the broker's audit shows the
+  link's subject. Widen the Cedar `context.sub` condition to `like "dba:*"` and Verify again:
+  the link is refused (`rule_too_broad`). The minted token lapses at the profile's `ttl`.
+- **Settles:** whether the flag can default on, and the broker's real error shapes.
+
 ### 2.3a Operator-paid media (VX10 `balance`)
 
 - **Needs:** the `operator_payers` flag with DBA's own Anthropic, OpenAI and Google organizations

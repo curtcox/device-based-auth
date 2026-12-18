@@ -70,7 +70,7 @@ function cleanLink(env, body) {
   assert(Array.isArray(operations) && operations.length >= 1 && new Set(operations).size === operations.length && operations.every(o => offered.includes(o)), 'invalid_link', `operations must list some of ${offered.join(', ')}`);
   const secret = adapter.secret ? adapter.cleanSecret(body.secret) : undefined;
   assert(adapter.secret || body.secret === undefined, 'invalid_link', `${adapter.provider} links use workload identity and take no secret`);
-  return { provider: adapter.provider, name, kinds, operations, target: adapter.cleanTarget(body), monthly_cap_microdollars: monthlyCap(body.monthly_cap_microdollars), ...(secret ? { secret } : {}) };
+  return { provider: adapter.provider, name, kinds, operations, target: adapter.cleanTarget(body, env), monthly_cap_microdollars: monthlyCap(body.monthly_cap_microdollars), ...(secret ? { secret } : {}) };
 }
 
 /**

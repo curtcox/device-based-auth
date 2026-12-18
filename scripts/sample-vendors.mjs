@@ -10,6 +10,7 @@
 import { createServer } from 'node:http';
 import { fakeOidcIssuer, combineFetchers } from '../test-utils/fakes/oidc-issuer.js';
 import { fakeSts } from '../test-utils/fakes/sts.js';
+import { fakeCloudflareSts } from '../test-utils/fakes/cloudflare-sts.js';
 import { fakeClientAssertion } from '../test-utils/fakes/client-assertion.js';
 import { createFakeMcpClient } from '../test-utils/fakes/mcp-client.js';
 import { KNOWN_CLIENTS } from '../src/auth/known-clients.js';
@@ -18,6 +19,8 @@ const GITHUB_ISSUER = 'https://token.actions.githubusercontent.com';
 /** The repository the fake runner runs in (numeric ids, as GitHub's default environment has them). */
 export const SAMPLE_REPOSITORY = { id: '712345678', owner_id: '1234567', name: 'sample-org/site', ref: 'refs/heads/main' };
 /** A test Apps Script project and its effective user; this fake token is reused between calls. */
+/** The cloudflare-sts broker the fake vendors run (^oidc-broker-links). */
+export const SAMPLE_BROKER = 'https://cloudflare-sts-api.example.workers.dev';
 export const SAMPLE_SCRIPT = { client_id: '123456789012-samplescript.apps.googleusercontent.com', subject: '104857600000000000001' };
 
 // Chat services' incoming-webhook hosts (subetha's chat formats); deliveries are recorded in `chat`.
@@ -34,7 +37,8 @@ export async function startSampleVendors({ dbaOrigin }) {
   const google = await fakeOidcIssuer({ issuer: 'https://accounts.google.com' });
   const scriptToken = await google.token({ aud: SAMPLE_SCRIPT.client_id, azp: SAMPLE_SCRIPT.client_id, sub: SAMPLE_SCRIPT.subject, jti: undefined }, { lifetime: 3600 });
   const sts = fakeSts({ issuer: `${dbaOrigin}/workload`, jwks: async () => (await fetch(`${dbaOrigin}/workload/jwks.json`)).json() });
-  const vendors = combineFetchers(github.fetcher, google.fetcher, sts.fetcher);
+  const broker = fakeCloudflareSts({ broker: SAMPLE_BROKER, issuer: `${dbaOrigin}/workload`, jwks: async () => (await fetch(`${dbaOrigin}/workload/jwks.json`)).json() });
+  const vendors = combineFetchers(github.fetcher, google.fetcher, sts.fetcher, broker.fetcher);
   const runnerToken = crypto.randomUUID();
   const chatgpt = KNOWN_CLIENTS.find(p => p.id === 'chatgpt');
   const assertion = await fakeClientAssertion(chatgpt.cimd);
@@ -126,6 +130,12 @@ export async function startSampleVendors({ dbaOrigin }) {
       for (const [line, subject] of output.matchAll(/^Add a rule matching subject exactly "([^"]+)" and audience "https:\/\/api\.anthropic\.com".*$/gm)) {
         if (applied.has(line)) continue;
         applied.add(line); sts.rules.push({ provider: 'anthropic', exact: subject });
+      }
+      // A cloudflare-sts policy.cedar: the Admit and Profile permits, each pinned to one subject.
+      for (const [line, action, name, subject] of output.matchAll(/^permit \(principal, action == (Admit|Profile)::Action::"([^"]+)", resource\)\nwhen \{ context\.sub == "([^"]+)" \};$/gm)) {
+        if (applied.has(line)) continue;
+        applied.add(line);
+        if (action === 'Admit') broker.admit.push(subject); else (broker.profiles[name] ??= []).push(subject);
       }
       for (const [line, clientId, json] of output.matchAll(/^az ad app federated-credential create --id (\S+) --parameters '(\{.*\})'$/gm)) {
         if (applied.has(line)) continue;

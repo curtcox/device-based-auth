@@ -50,7 +50,7 @@ Stripe restricted key. Find out
 whether either vendor offers workload federation, or short-lived scoped tokens that DBA could mint
 per operation the way provider links do. If neither does, record them as unsupported.
 
-**Done 2026-12-18:** [done/cloudflare_stripe_links.md](../done/cloudflare_stripe_links.md). Cloudflare: no inbound federation, but child tokens can be minted; a user-run broker trusting DBA's workload issuer is the proposed path (`^oidc-broker-links`). Stripe: unsupported for now (`^stripe-wif-watch`).
+**Done 2026-12-18:** [done/cloudflare_stripe_links.md](../done/cloudflare_stripe_links.md). Cloudflare: no inbound federation, but child tokens can be minted; a user-run broker trusting DBA's workload issuer (`^oidc-broker-links`, built 2026-12-18: provider `oidc_broker`, off in production until live check 2.3b in docs/ops/live-checks.md). Stripe: unsupported for now (`^stripe-wif-watch`).
 
 ## `^polygon-areas`: polygon areas
 

@@ -215,7 +215,7 @@
 - dba:op/get_api_v1_openai_vector_stores: GET /api/v1/openai/vector_stores https://devicebasedauth.org/docs/api/providers-2.html#get_api_v1_openai_vector_stores
 - dba:op/get_api_v1_openai_vector_stores_id: GET /api/v1/openai/vector_stores/{id} https://devicebasedauth.org/docs/api/providers-2.html#get_api_v1_openai_vector_stores_id
 - dba:op/get_api_v1_openai_vector_stores_id_files: GET /api/v1/openai/vector_stores/{id}/files https://devicebasedauth.org/docs/api/providers-2.html#get_api_v1_openai_vector_stores_id_files
-- dba:op/get_api_v1_openai_webhooks: GET /api/v1/openai/webhooks https://devicebasedauth.org/docs/api/providers.html#get_api_v1_openai_webhooks
+- dba:op/get_api_v1_openai_webhooks: GET /api/v1/openai/webhooks https://devicebasedauth.org/docs/api/providers-2.html#get_api_v1_openai_webhooks
 - dba:op/get_api_v1_prices: GET /api/v1/prices https://devicebasedauth.org/docs/api/discovery-2.html#get_api_v1_prices
 - dba:op/get_api_v1_providers: GET /api/v1/providers https://devicebasedauth.org/docs/api/providers.html#get_api_v1_providers
 - dba:op/get_api_v1_push_subscriptions: GET /api/v1/push-subscriptions https://devicebasedauth.org/docs/api/account.html#get_api_v1_push_subscriptions
@@ -367,7 +367,7 @@
 - dba:op/post_api_v1_openai_vector_stores_id_files: POST /api/v1/openai/vector_stores/{id}/files https://devicebasedauth.org/docs/api/providers-2.html#post_api_v1_openai_vector_stores_id_files
 - dba:op/post_api_v1_openai_webhooks: POST /api/v1/openai/webhooks https://devicebasedauth.org/docs/api/providers-2.html#post_api_v1_openai_webhooks
 - dba:op/post_api_v1_payments_checkout: POST /api/v1/payments/checkout https://devicebasedauth.org/docs/api/account.html#post_api_v1_payments_checkout
-- dba:op/post_api_v1_provenance: POST /api/v1/provenance https://devicebasedauth.org/docs/api/providers-2.html#post_api_v1_provenance
+- dba:op/post_api_v1_provenance: POST /api/v1/provenance https://devicebasedauth.org/docs/api/providers-3.html#post_api_v1_provenance
 - dba:op/post_api_v1_push_subscriptions: POST /api/v1/push-subscriptions https://devicebasedauth.org/docs/api/account.html#post_api_v1_push_subscriptions
 - dba:op/post_api_v1_recover: POST /api/v1/recover https://devicebasedauth.org/docs/api/account.html#post_api_v1_recover
 - dba:op/post_api_v1_recover_complete: POST /api/v1/recover/complete https://devicebasedauth.org/docs/api/account.html#post_api_v1_recover_complete
