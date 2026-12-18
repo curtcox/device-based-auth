@@ -10,12 +10,13 @@ import { cases as frameHeaders } from './frame/headers.js';
 import { cases as frameProtocol } from './frame/protocol.js';
 import { cases as frameFlows } from './frame/flows.js';
 import { cases as gateRequests } from './gates/webhook.js';
+import { cases as serviceCircles } from './circles/service-circles.js';
 
 export { ConformanceError, createContext } from './context.js';
 export { localDevAdapter } from './adapters/local-dev.js';
 
 /** Every case, in the order they run. Ids are stable: `<slice>.<area>.<name>`. */
-export const CASES = [...discovery, ...access, ...devices, ...money, ...frameHeaders, ...frameProtocol, ...frameFlows, ...gateRequests];
+export const CASES = [...discovery, ...access, ...devices, ...money, ...frameHeaders, ...frameProtocol, ...frameFlows, ...gateRequests, ...serviceCircles];
 
 /**
  * Run the suite.
@@ -50,8 +51,9 @@ export async function runConformance({ origin, fetch = request => globalThis.fet
     try {
       // A case that hangs fails instead of stopping the run. The longest wait a case may make is
       // the frame's five minutes for a new audience plus two for a status list.
-      await Promise.race([entry.run(ctx), new Promise((resolve, reject) => { timer = setTimeout(() => reject(new ConformanceError(`timed out after ${caseTimeout / 1000} s`)), caseTimeout); })]);
-      result = { id: entry.id, title: entry.title, spec: entry.spec, ok: true };
+      const outcome = await Promise.race([entry.run(ctx), new Promise((resolve, reject) => { timer = setTimeout(() => reject(new ConformanceError(`timed out after ${caseTimeout / 1000} s`)), caseTimeout); })]);
+      // A case returns { skipped } when the adapter lacks what it needs.
+      result = { id: entry.id, title: entry.title, spec: entry.spec, ok: true, ...(outcome?.skipped ? { skipped: outcome.skipped } : {}) };
     } catch (error) {
       // Anything but a ConformanceError is a broken run (or a target that broke the client), and
       // is reported with its stack so it can be told apart.

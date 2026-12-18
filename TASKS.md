@@ -456,3 +456,4 @@ parts: `^loss-budget` (L10), `^privacy-final` (L11).
   Slice 1 (REST API, frame headers and the protocol cases needing no approval) is in spec/service-conformance.md; next: frame approval flows with an adapter hook that approves, then gate requests, service circles, export (§5 there)
   Frame flows (connect, signed requests, stream/abort, decline, forget) added as frame.flow.*; left: frame gates and limits needing many requests, then gate requests, service circles, export
   Gate requests to webhook gates added as gates.webhook.*; left: service circles, then the account export
+  Service circles added as circles.service.*; left: the account export

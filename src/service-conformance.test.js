@@ -1,7 +1,7 @@
 // The service conformance suite (packages/service-conformance, spec/service-conformance.md) run
 // against this implementation in-process: the Worker on in-memory storage, the fake tally, and the
 // static site served from frontend/ with the headers frontend/_headers gives every page.
-import { describe, it, expect, beforeAll } from 'vitest';
+import { describe, it, expect, beforeAll, afterAll } from 'vitest';
 import { readFileSync, existsSync, statSync } from 'node:fs';
 import { join } from 'node:path';
 import { testEnv, worker, runAlarms } from '../test-utils/env.js';
@@ -37,6 +37,12 @@ function assets() {
   };
 }
 
+// Date.now runs ahead by what the suite has paused for (see pause below).
+const clock = { offset: 0 };
+const realNow = Date.now;
+beforeAll(() => { Date.now = () => realNow() + clock.offset; });
+afterAll(() => { Date.now = realNow; });
+
 /** Run `ids` against this implementation with `alter` changing each response (or answering instead). */
 async function runAgainst(ids, alter) {
   const env = await testEnv();
@@ -45,7 +51,9 @@ async function runAgainst(ids, alter) {
     origin: 'http://localhost:8787',
     fetch: async request => (await alter(request.clone(), () => worker.fetch(request, env))) ?? worker.fetch(request, env),
     adapter: localDevAdapter(),
-    pause: () => runAlarms(env),
+    // Waiting moves a virtual clock and runs what fell due (a status list's publish, a circle's
+    // minimum wait), so the in-process run takes no real time to wait.
+    pause: async ms => { clock.offset += ms; await runAlarms(env); },
     reference: JSON.parse(readFileSync(join(ROOT, 'frontend/openapi.json'), 'utf8')),
     frameReleases: JSON.parse(readFileSync(join(ROOT, 'frontend/frame/integrity.json'), 'utf8')),
     select: id => ids.includes(id)
@@ -70,6 +78,8 @@ describe('service conformance suite, against this implementation', () => {
       const result = results.find(r => r.id === entry.id);
       expect(result.message ?? '').toBe('');
       expect(result.ok).toBe(true);
+      // Only the browser cases may skip here: the local-dev adapter has every hook.
+      if (entry.needs !== 'browser') expect(result.skipped).toBeUndefined();
     });
   }
 });
@@ -126,6 +136,15 @@ describe('service conformance suite, against a faulty service', () => {
       const response = await pass();
       return response.status === 403 ? Response.json({ status: 'pending' }) : response;
     })).toContain('another key');
+  });
+
+  it('catches a service-circle status that may be cached', async () => {
+    expect(await fails('circles.service.status', async (request, pass) => {
+      if (new URL(request.url).pathname !== '/api/v1/service-circles/status') return null;
+      const response = await pass();
+      const headers = new Headers(response.headers); headers.set('Cache-Control', 'public, max-age=60');
+      return new Response(response.body, { status: response.status, headers });
+    })).toContain('no-store');
   });
 
   it('catches an Idempotency-Key replay that charges again', async () => {

@@ -1,8 +1,8 @@
 # Service conformance suite
 
-Status: **slices 1 and 2 implemented**: the REST API, the embeddable frame up to its gates, and gate
-requests to webhook gates (task `^service-conformance`, PRINCIPLES.md §3.3.1). Service circles and
-the account export are the next slices (§5). Source: `packages/service-conformance/`.
+Status: **slices 1–3 implemented**: the REST API, the embeddable frame up to its gates, gate
+requests to webhook gates and service circles (task `^service-conformance`, PRINCIPLES.md §3.3.1).
+The account export is the next slice (§5). Source: `packages/service-conformance/`.
 
 The key words MUST, MUST NOT, SHOULD and MAY are used as in RFC 2119.
 
@@ -61,6 +61,9 @@ skipped when the run has none.
 | `gates.webhook.request` | A use whose grant requires the gate is `gate_pending` with `gate_request { id, retry_after, deadline }`; the gate gets a signed `gate.request` naming entry, number, device, action, audience, `on_timeout` and a callback, with `exp` the deadline; an answer of allow at once allows the use | events.md §6; credential.md §8 |
 | `gates.webhook.callback` | After a 202 the request stays pending; a late answer signed by another key is a 403, the gate's signed deny is accepted, a second answer is a 409, and the use is `gate_denied` | events.md §6 |
 | `gates.webhook.binding` | A gate request bound to a body hash tells the gate `http { method, url, body_sha256 }`; the same body waits on the same request, another body opens another | events.md §6 |
+| `circles.service.bind` | Binding a hashbin.org account to a circle: `?dry_run=1` quotes `trust_change` and creates nothing; another resource is refused and creates nothing; the exact consent binds, returning `circle_binding`, the aggregate `circle_policy`, the account and `expires_in: 0`, with no member names; a second binding for the service account is `circle_binding_exists`; the owner's list shows it | service-circles.md |
+| `circles.service.status` | The operator's status read is exact, no-store and refused to others; a proposed `detach_service` shows as a `detach-service` release waiting a full day while the binding stays active; cancelling clears it | service-circles.md |
+| `circles.service.enforce` | Once bound, even an ungated credential's action waits for the circle: the owner cannot answer for it, the members' quorum and the minimum wait must both pass, the allow names the binding, uncached, and is used once | service-circles.md |
 
 The reference documents are this repository's `frontend/openapi.json` and
 `frontend/frame/integrity.json` (the frame releases a service serves; its files may differ from the
@@ -74,6 +77,10 @@ An adapter is an object with two functions. Both receive the suite's context fir
   the owner of a new, empty account. `name` is unique to the run (letters, digits, `-`, `_`). The
   session MUST satisfy `x-access: "session"` and every user scope, as a signed-in owner's does.
 - `fund(ctx, owner, microdollars)` adds that much DBA allowance to the owner's account, or throws.
+- Optional: `audienceOperator(ctx, audience)` returns `{ authorization }` for the account that
+  registered a first-party audience (`hashbin.org`), whose operator alone may bind and read
+  service circles. Without it the `circles.*` cases are skipped. `local-dev` uses `LocalDev
+  operator` (the reference's `OPERATOR_ACCOUNT` in local mode).
 - Optional: `gateUrl(ctx, localUrl)` returns a URL the service accepts for a webhook gate and
   delivers to `localUrl`, the suite's approval service on loopback. A service in local mode
   accepts the loopback URL itself (the default); a deployed one needs a public https URL, such as a
@@ -111,6 +118,7 @@ publish alarm instead of waiting).
   pass with no answer, and confirmations (credential.md §9): they need a person, a clock or another
   account, and are tested against this implementation only.
 - Frame limits that need many open requests (16 open, 4 streaming) and the 4 MiB response limit.
-- Service circles (`spec/service-circles.md`) and the account export (`spec/account-export.md`): the
-  next slices, in that order.
+- The account export (`spec/account-export.md`): the next slice.
+- A service circle's release after its day, circle deletion, disclosure loss and the 32-binding
+  limit: they need a clock, a day or storage the suite cannot reach.
 - Response bodies beyond the fields named above: the OpenAPI document declares no response schemas.

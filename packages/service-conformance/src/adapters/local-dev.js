@@ -3,12 +3,18 @@
 // (which needs a local tally, or the fake one in scripts/fake-tally-server.mjs). Another
 // implementation can offer the same two hooks in its test mode, or pass its own adapter.
 
-/** @returns {{ name: string, owner: Function, fund: Function }} */
-export function localDevAdapter() {
+/**
+ * @param {{ operator?: string }} [options] the account that registered the first-party audiences
+ *   (the reference's OPERATOR_ACCOUNT; `operator` in wrangler.local.toml and the tests)
+ * @returns {{ name: string, owner: Function, fund: Function, audienceOperator: Function }}
+ */
+export function localDevAdapter({ operator = 'operator' } = {}) {
   return {
     name: 'local-dev',
     /** A signed-in owner of a new account named `name`. */
     async owner(ctx, name) { return { authorization: `LocalDev ${name}` }; },
+    /** The registered operator of a first-party audience such as hashbin.org (service circles). */
+    async audienceOperator(ctx, audience) { return { name: operator, authorization: `LocalDev ${operator}` }; },
     /** Add `microdollars` of DBA allowance to the owner's account. */
     async fund(ctx, owner, microdollars) {
       const response = await ctx.call('POST', '/api/v1/dev/deposit', { auth: owner.authorization, body: { amount_microdollars: microdollars } });

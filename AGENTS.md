@@ -183,8 +183,8 @@ this repository. Remove an entry when it is fixed.
 - **§3.3.1** (found 2026-12-16, not yet approved) Every protocol has a written spec, and everything
   a relying site verifies has vectors. The service's own side is being given a suite another
   implementation can be run against (`spec/service-conformance.md`): the REST API, the frame up
-  to its gates and gate requests to webhook gates (`spec/events.md` §6) are covered; service
-  circles and the account export are still tested only against this implementation. Plan: the next
+  to its gates, gate requests to webhook gates (`spec/events.md` §6) and service circles are
+  covered; the account export is still tested only against this implementation. Plan: the next
   slices, as the owner decided on 2026-12-16. Task: `^service-conformance`.
 - **§4.1.7** No month has been reconciled against the provider's invoice yet. The method is in
   `docs/business/reserve.md` and results go in `docs/business/reviews.md`. Plan: the owner does the
