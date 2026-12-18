@@ -286,19 +286,25 @@ export class AccountDO {
     return { balance_microdollars: (await this.tx(tx => readBalance(tx, now, { flush: false }))).balance_microdollars };
   }
 
-  async op_charge({ id, kind, amount, aggregate, detail, circle_read_budget }, now) {
+  async op_charge({ id, kind, amount, aggregate, detail, circle_read_budget, audience_budget }, now) {
     return this.tx(async tx => {
       let cred, spent = 0;
       const month = new Date(now).toISOString().slice(0, 7);
-      if (circle_read_budget) {
-        assert(kind === 'read' && aggregate === true && Number.isSafeInteger(circle_read_budget.limit_microdollars) && circle_read_budget.limit_microdollars >= 0, 'invalid_budget', 'Invalid circle read budget');
-        cred = await tx.get(`cred:${circle_read_budget.cid}`);
+      // A device's monthly spending limit on circle reads, or on audience writes (staging,
+      // done/staged_provisioning.md): counted on the credential's own record, so it ages out with it.
+      const budget = circle_read_budget ?? audience_budget;
+      const field = circle_read_budget ? 'circle_read_spend' : 'audience_spend';
+      if (budget) {
+        assert(Number.isSafeInteger(budget.limit_microdollars) && budget.limit_microdollars >= 0 && (circle_read_budget ? kind === 'read' && aggregate === true && !audience_budget : kind === 'audience'), 'invalid_budget', 'Invalid credential budget');
+        cred = await tx.get(`cred:${budget.cid}`);
         assert(cred && !cred.revoked_at && cred.exp * 1000 > now, 'revoked', 'Credential is no longer active', 401);
-        spent = cred.circle_read_spend?.month === month ? cred.circle_read_spend.microdollars : 0;
-        assert(spent + amount <= circle_read_budget.limit_microdollars, 'credential_budget_reached', 'This device has reached its circle policy read limit for this month', 402);
+        spent = cred[field]?.month === month ? cred[field].microdollars : 0;
+        assert(spent + amount <= budget.limit_microdollars, 'credential_budget_reached', circle_read_budget ? 'This device has reached its circle policy read limit for this month'
+          : "This credential has reached its grant's monthly spending limit on audience changes; the owner can make this change, or wait for the next UTC month", 402,
+        { cid: budget.cid, limit_microdollars: budget.limit_microdollars, spent_microdollars: spent, price_microdollars: amount, month });
       }
       const paid = await charge(tx, { id, kind, amount, aggregate, detail }, now);
-      if (cred) await tx.put(`cred:${cred.cid}`, { ...cred, circle_read_spend: { month, microdollars: spent + paid.charged } });
+      if (cred) await tx.put(`cred:${cred.cid}`, { ...cred, [field]: { month, microdollars: spent + paid.charged } });
       // A charge of its own (an audience change) leaves ledger and receipt rows to age out.
       if (!aggregate && !paid.duplicate) await scheduleCompaction(tx, now);
       return paid;

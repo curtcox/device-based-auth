@@ -6,8 +6,7 @@ import { linkAdapter, LINK_ADAPTERS } from '../providers/links/index.js';
 import { flagEnabled } from '../providers/registry.js';
 import { vendorFetch } from '../utils/vendor-fetch.js';
 import { VendorError } from '../providers/links/http.js';
-import { canAccess, SESSION } from '../auth/scopes.js';
-import { evaluateGrants } from '../../packages/verify/src/grants.js';
+import { deviceSpendCap } from '../auth/scopes.js';
 
 const LINK_ID = /^lnk_[0-9A-Z]{16}$/;
 const MAX_CAP = 1_000_000_000;
@@ -56,15 +55,7 @@ export async function links(route, request, env, auth) {
  * more than its owner approved). None when the caller is the signed-in owner or an API key, or
  * when a matching grant has no spend limit.
  */
-export function linkGrantCap(auth, id) {
-  if (!auth.device?.dba || canAccess({ ...auth, session: false }, SESSION)) return undefined;
-  const grants = auth.device.payload.grants;
-  const result = evaluateGrants(grants, { action: 'dba:links:token', resource: id, now: Math.floor(Date.now() / 1000),
-    location: auth.device.location, online: true, attestation: auth.device.payload.device?.attestation, ...auth.device.resolved });
-  const usable = result.results.flatMap((r, i) => r.ok && !r.online?.uses && !r.online?.step_up && !r.online?.gates && !r.online?.gate_policy ? [grants[i]] : []);
-  if (!usable.length || usable.some(g => g.limits?.spend_usd_per_month === undefined)) return undefined;
-  return { cid: auth.device.payload.cid, limit_microdollars: Math.round(Math.max(...usable.map(g => g.limits.spend_usd_per_month)) * 1e6) };
-}
+export function linkGrantCap(auth, id) { return deviceSpendCap(auth, 'dba:links:token', id); }
 
 function cleanLink(env, body) {
   const adapter = linkAdapter(body.provider);

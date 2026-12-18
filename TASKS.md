@@ -397,13 +397,16 @@ the detail.
     Owner 2026-12-18 in session: build it now (option 2)
   - [ ] Stripe federation with DBA workload tokens ^stripe-wif-watch needs:ops who:curt #external
     Stripe WIF is private preview for Google Cloud/AWS only (2026-12-18); revisit when it accepts any OIDC issuer: done/cloudflare_stripe_links.md
-  - [/] Resource-scoped audience routes and dba audiences plan/apply ^audience-resources needs:js who:claude
-    Plan: todo/staged_provisioning.md slices SP1 and SP3 (SP2, SP4 optional); owner questions at its end
+  - [x] Resource-scoped audience routes and dba audiences plan/apply ^audience-resources needs:js who:claude done:2026-12-18
+    Plan: done/staged_provisioning.md slices SP1 and SP3 (SP2, SP4 optional); owner questions at its end
     Owner 2026-12-18: separate staging account; SP1+SP3, no SP2; apply pays within spend limit
+    SP1+SP3: scoped audience routes, spend cap, dba audiences plan|apply|status; /docs/staging.html; sample staging-audience.sh
   - [x] Browser page for location reliability samples (phones) ^location-reliability-web needs:js who:claude done:2026-12-18
     /tools/location.html: phone reading + net test, samples kept locally as jsonl; tools.spec.js
   - [x] Verify audience domain ownership through REST and MCP ^dba-domain-proof needs:js,docs,tests who:claude done:2026-12-18
     Notes in [done/tasks_notes.md](done/tasks_notes.md).
+  - [ ] MCP tools for staging an audience (SP4: get_audience, plan_audience, apply_audience) ^staging-mcp-tools needs:decide,js
+    Optional slice of done/staged_provisioning.md; OAuth grants carry no resources yet
 
 
 ## Ecosystem principles

@@ -1,0 +1,88 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Staging an audience — devicebasedauth.org</title>
+<meta name="description" content="Set up a site's staging audience from CI or a CLI with a credential that can change only that audience: plan, apply and resume, and hand the rest to the owner.">
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="/css/site.css">
+<script type="module" src="/js/docs.js"></script>
+<link rel="stylesheet" href="/docs-kit/kit.css">
+<script type="application/json" id="dba-docs">{"id": "dba:guide/staging", "kind": "guide", "summary": "Set up a staging audience with a credential limited to it: dba audiences plan, apply and status.", "links": {"uses": ["dba:op/post_api_v1_audiences", "dba:op/patch_api_v1_audiences_name", "dba:op/post_api_v1_audiences_name_domain_proof"]}}</script>
+</head>
+<body>
+<a class="skip-link" href="#main">Skip to content</a>
+<header class="site-header"><div class="bar"><a class="brand" href="/"><img src="/logo.svg" alt="" width="43" height="28">devicebasedauth.org</a><nav class="site-nav" aria-label="Site"><a href="/docs/" aria-current="page">Docs</a><a href="/tools/">Tools</a><a href="/pricing.html">Pricing</a><a class="button small" href="/app.html">Dashboard</a></nav></div></header>
+<main id="main">
+<h1>Staging an audience</h1>
+<p class="lead">A site's staging, such as <code>staging.example.com</code>, is an audience of its own. Set it up from CI or a terminal with a credential that can change that audience and nothing else: describe the audience in a file kept in the site's repository, and let <code>dba audiences apply</code> do what the credential may and say what is left for the owner. Running it again resumes from wherever things stand.</p>
+<div class="docs-layout">
+<nav class="docs-toc" aria-label="On this page"><ol>
+<li><a href="#account">A separate account</a></li>
+<li><a href="#credential">The staging credential</a></li>
+<li><a href="#file">The audience file</a></li>
+<li><a href="#commands">Plan, apply, status</a></li>
+<li><a href="#owner">What the owner does</a></li>
+<li><a href="#sample">Example</a></li>
+</ol></nav>
+<div class="docs-body">
+<section id="account">
+<h2>A separate account</h2>
+<p>Give staging its own devicebasedauth.org account: its own balance, gates and audit log, with production's audiences out of reach whatever a staging credential allows. Everything below works the same when one account holds both, because the staging credential is limited to the staging audience either way.</p>
+</section>
+<section id="credential">
+<h2>The staging credential</h2>
+<p>Enroll the operator's machine or CI job once, and have the owner approve it. Its grant names the audience in <code>resources</code>:</p>
+<pre><code>dba --profile staging enroll --aud devicebasedauth.org --name "Staging CI" --wait 345600 \
+  --grant '{"actions":["dba:audiences:read","dba:audiences:write"],"resources":["staging.example.com"],"limits":{"spend_usd_per_month":1}}' \
+  --grant '{"actions":["dba:gates:read"]}'</code></pre>
+<p>With <code>resources</code>, <code>dba:audiences:write</code> covers creating that audience (the name in <code>POST /api/v1/audiences</code>'s body), changing it, testing its webhook and asking for its domain proof, and <code>dba:audiences:read</code> its usage and <code>GET /api/v1/audiences?mine=1</code>, which lists only the audiences the grant names. Any other audience answers <code>403 insufficient_scope</code>, dry runs included. The private key stays in the machine's key store; no API key is made, and the credential cannot manage keys, gates or other credentials.</p>
+<p><code>limits.spend_usd_per_month</code> caps what the credential spends on audience changes each UTC month. A change beyond it answers <code>402 credential_budget_reached</code> with <code>price_microdollars</code>, <code>spent_microdollars</code> and <code>limit_microdollars</code>; the owner can make it, or the next month can.</p>
+</section>
+<section id="file">
+<h2>The audience file</h2>
+<pre><code>{ "name": "staging.example.com", "namespace": "example-staging", "description": "Example (staging)",
+  "catalog": [{ "action": "example-staging:report:submit", "description": "Submit a report", "gates": { "require": true, "kinds": ["passkey"] } }],
+  "revocation_webhook": "https://staging.example.com/hooks/dba",
+  "redirect_uris": ["https://staging.example.com/auth/callback"],
+  "needs_gates": [{ "kind": "passkey" }] }</code></pre>
+<p><code>name</code> and <code>namespace</code> are required; the other audience fields (<code>description</code>, <code>catalog</code>, <code>redirect_uris</code>, <code>revocation_webhook</code>, <code>accept_access_tokens</code>, <code>sign_in_gates</code>, <code>server_keys</code>, <code>connector</code>) are sent as <code>POST</code> and <code>PATCH /api/v1/audiences</code> take them. A field the file leaves out is left alone. <code>needs_gates</code> lists gates the account must have (read with <code>dba:gates:read</code>); only the owner can add them.</p>
+</section>
+<section id="commands">
+<h2>Plan, apply, status</h2>
+<pre><code>dba --profile staging audiences plan audience.json     # what apply would do, and the price
+dba --profile staging audiences apply audience.json    # do it, as far as this credential may
+dba --profile staging audiences status audience.json   # what is done and what is left</code></pre>
+<p>Each reads the current state first: whether the audience exists and whose it is, the fields that differ from the file, the domain proof published at <code>https://&lt;name&gt;/.well-known/devicebasedauth.json</code> (fetched by the CLI, so it works before the audience exists) and the account's gates. <code>plan</code> and <code>status</code> change nothing. <code>apply</code> then, in order:</p>
+<ol>
+<li>without the audience, stops at a missing or stale domain proof and prints the document to publish (a <a href="https://github.com/curtcox/device-based-auth/blob/main/spec/domain-proof.md">challenge good for 15 minutes</a>; a <code>*.localhost</code> name needs none in local development), otherwise registers it;</li>
+<li>sends one <code>PATCH</code> with the fields that differ, and nothing when none do (each change is charged), then tests the revocation webhook if it changed;</li>
+<li>stops at anything left for the owner, printing what to do.</li>
+</ol>
+<p>The exit status is 0 when nothing is left, 3 when someone must act (publish the proof, add a gate, make a change beyond the spending limit or the balance), and 2 when it cannot be done as asked (the audience belongs to another account). <code>apply --wait SECONDS</code> checks again every 15 seconds instead of exiting with 3, up to 96 hours. <code>--json</code> prints the steps for <code>plan</code> and <code>status</code>. With <code>DBA_API_KEY</code> set, the commands use that key instead of the profile's credential: the owner's way to finish a run.</p>
+<p>Fields the server fills in (defaults in catalog entries, for example) do not count as differences. Without <code>dba:audiences:read</code>, the revocation webhook cannot be read back; it is then sent only together with other changes, and <code>status</code> says it was not checked.</p>
+</section>
+<section id="owner">
+<h2>What the owner does</h2>
+<ul>
+<li>Approves the staging credential once, and revokes it in the dashboard when staging is done.</li>
+<li>Adds gates the file needs (a passkey on the dashboard's Gates page): only the owner's authenticator can make one.</li>
+<li>Makes changes the staging credential may not pay for, with <code>DBA_API_KEY</code> or the dashboard.</li>
+</ul>
+</section>
+<section id="sample">
+<h2>Example</h2>
+<p>This sample, run in CI against a local server, enrolls a credential for <code>staging.localhost</code>, plans, applies and checks it, and shows another audience refused: <a href="https://github.com/curtcox/device-based-auth/blob/main/docs/samples/staging-audience.sh">docs/samples/staging-audience.sh</a>.</p>
+<pre><code>staging.localhost:
+  ✓ domain proof: not needed in local development
+  → create: register staging.localhost (namespace acme-staging)
+Each audience change costs … µ$.
+1 step for dba audiences apply.</code></pre>
+</section>
+</div>
+</div>
+</main>
+<footer class="site-footer"><div class="bar"><span>devicebasedauth.org</span><a href="/docs/">Docs</a><a href="/tools/">Developer tools</a><a href="/pricing.html">Pricing</a><a href="/app.html">Dashboard</a><a href="/openapi.json">OpenAPI</a><a href="/llms.txt">llms.txt</a><a href="/terms.html">Terms</a><a href="/privacy.html">Privacy</a><a href="/sitemap.html">Site map</a><a href="https://github.com/curtcox/device-based-auth">Source</a></div></footer>
+</body>
+</html>

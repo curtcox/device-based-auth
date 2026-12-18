@@ -80,3 +80,19 @@ export function canAccess(auth, access, resource) {
  * the dashboard. Reads from the dashboard are free.
  */
 export const paysForReads = auth => !!auth && (auth.kind === 'key' || (auth.kind === 'device' && !canAccess({ ...auth, session: false }, SESSION)));
+
+/**
+ * A device credential's monthly cap on what `dba:<action>` may spend: the most generous
+ * limits.spend_usd_per_month among its grants that allow the action (and resource) now. None for
+ * the signed-in owner, an API key, or when a matching grant has no spend limit.
+ * @returns {{ cid: string, limit_microdollars: number } | undefined}
+ */
+export function deviceSpendCap(auth, action, resource) {
+  if (!auth?.device?.dba || canAccess({ ...auth, session: false }, SESSION)) return undefined;
+  const grants = auth.device.payload.grants;
+  const result = evaluateGrants(grants, { action, resource, now: Math.floor(Date.now() / 1000),
+    location: auth.device.location, online: true, attestation: auth.device.payload.device?.attestation, ...auth.device.resolved });
+  const usable = result.results.flatMap((r, i) => r.ok && !r.online?.uses && !r.online?.step_up && !r.online?.gates && !r.online?.gate_policy ? [grants[i]] : []);
+  if (!usable.length || usable.some(g => g.limits?.spend_usd_per_month === undefined)) return undefined;
+  return { cid: auth.device.payload.cid, limit_microdollars: Math.round(Math.max(...usable.map(g => g.limits.spend_usd_per_month)) * 1e6) };
+}

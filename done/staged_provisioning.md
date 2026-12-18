@@ -1,8 +1,8 @@
 # Staged audience provisioning
 
-Status: **investigation done 2026-12-18; owner answered 2026-12-18 (end of this file): build SP1 and SP3.** Task
+Status: **done 2026-12-18 (SP1 and SP3; SP2 not wanted, SP4 left as ^staging-mcp-tools).** Owner answers at the end of this file. Docs: /docs/staging.html; sample docs/samples/staging-audience.sh. Task
 `^stage-provisioning` in [TASKS.md](../TASKS.md), requested by the owner
-([owner_requests.md](owner_requests.md)). The slices at the end are proposed tasks.
+([owner_requests.md](../todo/owner_requests.md)). The slices at the end are proposed tasks.
 
 ## The ask
 
@@ -118,7 +118,7 @@ can carry resources.
 
 ## Slices (proposed)
 
-- **SP1, resource-scoped audience routes:** declare `resource: 'name'` on `PATCH`,
+- **SP1, resource-scoped audience routes (done 2026-12-18; audience changes also count against the grant's `limits.spend_usd_per_month`):** declare `resource: 'name'` on `PATCH`,
   `/usage` and `/webhook-test`. `POST` checks the body's name against the device's grant
   resources with `canAccess(auth, 'audiences:write', name)`. A test should show a staging
   credential cannot touch another audience. Small; no format change.
@@ -126,7 +126,7 @@ can carry resources.
   `credentials:revoke` with resources `audience:<name>` see and revoke only credentials whose
   `aud` lists that audience only. List and revoke filter in the account's object, and a
   revoke-all names the audience. Medium; touches revocation, so it needs careful tests.
-- **SP3, `dba audiences plan|apply|status`** in `packages/cli`, with the desired-state format
+- **SP3, `dba audiences plan|apply|status` (done 2026-12-18)** in `packages/cli`, with the desired-state format
   documented, a docs page "Staging an audience" and an executed example using a `*.localhost`
   audience (local mode skips the domain proof).
 - **SP4, MCP tools** `get_audience`, `plan_audience`, `apply_audience`, after SP1.

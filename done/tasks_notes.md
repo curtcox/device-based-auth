@@ -254,7 +254,7 @@ limit. Moved 2026-12-15; TASKS.md stays the only record of status.
 ## Investigate staged audience provisioning ^stage-provisioning needs:js done:2026-12-18
 
 - Owner 2026-12-18 in session: build it now
-- Investigation and plan in todo/staged_provisioning.md: staging device credential limited by resources, dba audiences plan|apply|status, slices SP1-SP4; build is ^audience-resources
+- Investigation and plan in done/staged_provisioning.md: staging device credential limited by resources, dba audiences plan|apply|status, slices SP1-SP4; build is ^audience-resources
 
 ## Verify audience domain ownership through REST and MCP ^dba-domain-proof needs:js,docs,tests who:claude done:2026-12-18
 

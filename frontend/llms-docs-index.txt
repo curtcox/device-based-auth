@@ -52,6 +52,7 @@
 - dba:guide/joined: Joined accounts https://devicebasedauth.org/docs/joined.html
 - dba:guide/named-lists: Named area and hours lists https://devicebasedauth.org/docs/named-lists.html
 - dba:guide/networks: Network rules and address lists https://devicebasedauth.org/docs/networks.html
+- dba:guide/staging: Staging an audience https://devicebasedauth.org/docs/staging.html
 - dba:guide/static-web-apps: Static web apps https://devicebasedauth.org/docs/static-web-apps.html
 
 ### Examples
@@ -894,6 +895,7 @@
 - dba:cli/agent-key: dba agent-key https://devicebasedauth.org/docs/api/cli.html#agent-key
 - dba:cli/approvals: dba approvals https://devicebasedauth.org/docs/api/cli.html#approvals
 - dba:cli/area-lists: dba area-lists https://devicebasedauth.org/docs/api/cli.html#area-lists
+- dba:cli/audiences: dba audiences https://devicebasedauth.org/docs/api/cli.html#audiences
 - dba:cli/balances: dba balances https://devicebasedauth.org/docs/api/cli.html#balances
 - dba:cli/ca: dba ca https://devicebasedauth.org/docs/api/cli.html#ca
 - dba:cli/certificate: dba certificate https://devicebasedauth.org/docs/api/cli.html#certificate

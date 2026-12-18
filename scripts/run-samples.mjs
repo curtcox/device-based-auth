@@ -99,6 +99,11 @@ const SAMPLES = [
     name: 'server-route.mjs', command: ['node', 'docs/samples/server-route.mjs'], approveWith: index => index === 0 ? { relay: { egress: ['127.0.0.0/8'] } } : {},
     expect: [/^SEND {2}through the gateway$/m, /^HOLD {2}straight to the site: .*route_invalid:server_route_missing/m]
   },
+  {
+    // A staging credential limited to one audience, and dba audiences plan|apply|status (^audience-resources).
+    name: 'staging-audience.sh', command: ['bash', 'docs/samples/staging-audience.sh'],
+    expect: [/^ {2}→ create: register staging\.localhost \(namespace acme-staging\)$/m, /^Registered staging\.localhost for \d+ µ\$\.$/m, /^Nothing left to do\.$/m, /^refused production\.localhost$/m]
+  },
   { name: 'worker-middleware.mjs', run: workerMiddleware },
   { name: 'gate-webhook.mjs', run: gateWebhook },
   { name: 'address-webhook.mjs', run: () => addressSamples(harness).node() },

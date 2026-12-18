@@ -25,3 +25,4 @@ export * from './agent-keys.js';
 export * from './windows-agent.js';
 export { createRelay, peerAddress } from './relay.js';
 export * from './server-check.js';
+export * from './audiences-plan.js';

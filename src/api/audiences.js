@@ -4,7 +4,7 @@ import { rpc } from '../utils/rpc.js';
 import { price } from '../utils/pricing.js';
 import { AUDIENCE_NAME } from '../durable-objects/registry-do.js';
 import { authenticate } from '../auth/middleware.js';
-import { canAccess, paysForReads } from '../auth/scopes.js';
+import { canAccess, paysForReads, deviceSpendCap } from '../auth/scopes.js';
 import { cleanWebhookUrl, signEvent, postEvent } from '../services/webhooks.js';
 import { GATE_KINDS } from '../../packages/verify/src/grants.js';
 import { publicJwk } from '../../packages/verify/src/jose.js';
@@ -114,7 +114,7 @@ export async function audiences(route, request, env, auth) {
     // The public list route authenticates only when asked for "my audiences", so it checks the
     // scope and meters the read itself (full records, webhook URLs included).
     const caller = auth || await authenticate(request, env);
-    // A device whose grant names audiences (staging, todo/staged_provisioning.md SP1) sees only those.
+    // A device whose grant names audiences (staging, done/staged_provisioning.md SP1) sees only those.
     const all = canAccess(caller, 'audiences:read');
     assert(all || caller?.device, 'insufficient_scope', 'Credential does not allow this operation', 403);
     const listed = await rpc(env.REGISTRY, 'global', 'list', { owner: caller.account });
@@ -137,7 +137,7 @@ export async function audiences(route, request, env, auth) {
       const proof = await checkDomainProof(env, name, auth.account, { legacy: true });
       assert(proof.verified, 'domain_unverified', `Publish your domain proof at ${proof.url}, then retry`, 403, { reason: proof.reason, url: proof.url });
     }
-    const paid = await rpc(env.ACCOUNTS, auth.account, 'charge', { id: `audience-${name}`, kind: 'audience', amount: price('audience') });
+    const paid = await rpc(env.ACCOUNTS, auth.account, 'charge', { id: `audience-${name}`, kind: 'audience', amount: price('audience'), audience_budget: deviceSpendCap(auth, 'dba:audiences:write', name) });
     return { ...(await rpc(env.REGISTRY, 'global', 'register', { audience: record, owner: auth.account })), cost_microdollars: paid.duplicate ? 0 : paid.charged, balance_microdollars: paid.balance_microdollars };
   }
   const current = await rpc(env.REGISTRY, 'global', 'get', { name: route.params.name });
@@ -155,6 +155,6 @@ export async function audiences(route, request, env, auth) {
   if (body.connector !== undefined) changes.connector = cleanAudienceConnector(body.connector, current.name, current.namespace, changes.catalog ?? current.catalog);
   else if (changes.catalog && current.connector) changes.connector = cleanAudienceConnector(current.connector, current.name, current.namespace, changes.catalog);
   clearConnectorSiteCache(env);
-  const paid = await rpc(env.ACCOUNTS, auth.account, 'charge', { id: `audience-${current.name}-${Date.now()}`, kind: 'audience', amount: price('audience') });
+  const paid = await rpc(env.ACCOUNTS, auth.account, 'charge', { id: `audience-${current.name}-${Date.now()}`, kind: 'audience', amount: price('audience'), audience_budget: deviceSpendCap(auth, 'dba:audiences:write', current.name) });
   return { ...(await rpc(env.REGISTRY, 'global', 'update', { name: current.name, owner: auth.account, changes })), cost_microdollars: paid.duplicate ? 0 : paid.charged, balance_microdollars: paid.balance_microdollars };
 }

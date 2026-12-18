@@ -138,6 +138,8 @@ staging operator can use a credential or key scoped to staging, including its re
 operations, without granting account-wide key management or exposing a private JWK or API key.
 Cover retries, ownership mismatches and keeping production untouched during staging setup.
 
-**Investigated 2026-12-18:** plan in [staged_provisioning.md](staged_provisioning.md): a resource-limited
+**Investigated 2026-12-18:** plan in [staged_provisioning.md](../done/staged_provisioning.md): a resource-limited
 staging device credential, `dba audiences plan|apply|status` over a desired-state file, and
-resource-scoped audience routes (`^audience-resources`). Building it waits on the owner's answers there.
+resource-scoped audience routes (`^audience-resources`). **Built 2026-12-18** after the owner's
+answers (a separate staging account; no SP2; apply pays within the credential's spend limit):
+docs at /docs/staging.html.
