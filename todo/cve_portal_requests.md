@@ -81,11 +81,21 @@ existing eligible gate. With only the built-in owner gate, no recovery method or
 and no previously issued setup key, the dashboard gives conflicting directions. API key creation
 also needs a recent sign-in.
 
-Investigate onboarding and recovery paths that keep first-factor enrollment and recovery-code
-setup reachable. Consider guiding the owner to finish both during the initial verified session,
-and document a supported path for an owner whose initial window has already expired. Preserve
-independent identity proof, user verification, audit and the ban on a requesting device
-approving its own reverification. Test that a stale session alone cannot install a factor.
+Paid signup now offers passkey registration with required user verification and recovery-code
+creation on the same page during the initial ten-minute window. Recovery points owners to Gates
+during their new verification window. An expired session with no eligible gate points to an
+already established recovery method or linked sign-in.
+
+DBA ties signup to the new browser key, then reads whether the account's Tally allowance was
+funded. Tally's signup checkout saves no customer and the paid event records funding, not a
+verified recovery identity. An account with no eligible gate, saved recovery code, verified email
+or linked sign-in has no route to restore recent verification. Keep its dashboard session open.
+Receipts and a later payment do not establish ownership of the existing account.
+
+The paid signup browser test registers a user-verified passkey and saves codes before recovering
+into the same account. The API test verifies that an expired session cannot start or activate
+its first passkey, generate recovery codes, or issue a setup key. Existing authorization and
+audit paths cover both registration requests.
 
 ## `^stage-provisioning` — investigate staged audience automation
 

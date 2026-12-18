@@ -42,7 +42,7 @@
 <li><strong>From your own page:</strong> the <a href="/docs/#browser">browser SDK</a> (v1.3.0+) has <code>signUp({ creditCents, acceptTerms })</code>, then <code>finish()</code> after Checkout.</li>
 </ul>
 <p>The first deposit is $5 to $20 (new accounts may deposit at most $20 per payment in their first week); the card fee is itemized on top, and the credit never expires. Nothing is stored until the payment arrives: Stripe's signed notice creates the account. The device's credential (<code>dba:session</code>, the dashboard) costs the usual issue price from the new balance.</p>
-<p>For ten minutes after paying, the new device counts as recently signed in, so you can set up a way back in straight away: recovery codes, a passkey, another device, or an email address.</p>
+<p>Finish the security setup on the signup page as soon as your browser is signed in. Register a passkey that requires a PIN or biometric and save the recovery sheet somewhere separate from your browser. You have ten minutes after signup to set these up. You can also verify a recovery email in the dashboard.</p>
 </section>
 <section id="same">
 <h2>The same account either way</h2>
@@ -56,7 +56,7 @@
 </section>
 <section id="confirm">
 <h2>Confirming it is you</h2>
-<p>Some operations hand someone else control of your account if a device is stolen while unlocked, so they need a confirmation from the last ten minutes. A device asks one of your gates: a passkey or security key, an authenticator app, or another of your devices typing the two-digit number shown. On the dashboard that is the <strong>Confirm it is you</strong> button; in the API, <code>POST /api/v1/session/reverify</code>. An account with no such gate cannot do these operations until it adds one, which the ten minutes after paying are for.</p>
+<p>Some operations hand someone else control of your account if a device is stolen while unlocked, so they need a confirmation from the last ten minutes. A device asks one of your gates: a passkey or security key, an authenticator app, or another of your devices typing the two-digit number shown. On the dashboard that is the <strong>Confirm it is you</strong> button; in the API, <code>POST /api/v1/session/reverify</code>. If that window expires and you have no eligible gate, use an already saved recovery code or verified recovery email in a separate browser profile, or sign in again with a previously linked sign-in. Recovery gives the recovered browser ten minutes to register its first passkey. Keep any working dashboard session open while recovering. Without an existing way to verify ownership, the session cannot add its first gate or make recovery codes. A payment receipt confirms a deposit only.</p>
 </section>
 <section id="recover">
 <h2>Getting back in</h2>

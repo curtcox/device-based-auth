@@ -6,7 +6,8 @@
  * page then offers a way back in while the payment still counts as a recent sign-in (ten minutes).
  */
 import { DBA } from '/sdk/dba.js';
-import { api } from './api.js';
+import { api, ApiError } from './api.js';
+import { registerPasskey } from './register-passkey.js';
 import { h, $, replace, notice, usd } from './html.js';
 
 const root = $('#signup-root');
@@ -57,27 +58,74 @@ async function paying() {
   } catch (error) { replace(status, notice('error', `${error.message}. `)); }
 }
 
-/** Signed up: offer a way back in while the payment counts as a recent sign-in. */
+/** Use the device just issued by signup, even if this browser has another sign-in. */
+async function setupRequest(path, { method = 'POST', body } = {}) {
+  const response = await dba.fetch(path, {
+    method,
+    headers: body === undefined ? {} : { 'Content-Type': 'application/json' },
+    body: body === undefined ? undefined : JSON.stringify(body)
+  });
+  const result = await response.json();
+  if (!response.ok) throw new ApiError(result?.error || `HTTP ${response.status}`, { code: result?.code, status: response.status });
+  return result;
+}
+
+function setupError(error) {
+  if (error.code === 'reverification_required') {
+    return notice('warn', 'The setup window expired. If you registered a passkey, open the ',
+      h('a', { href: '/app.html#gates' }, 'Gates page'), ' to confirm it is you. If you saved recovery codes, keep this browser signed in and ',
+      h('a', { href: '/recover.html' }, 'recover the account'), ' in a separate browser profile. Setup requires an existing way to verify ownership.');
+  }
+  return notice('error', error.name === 'NotAllowedError' ? 'The passkey did not answer. Try again when your authenticator is ready.' : error.message);
+}
+
+/** Set up two ways back in while the payment counts as a recent sign-in. */
 function ready() {
   const account = dba.payload.acct;
-  const codes = h('div', { id: 'signup-codes' });
+  const passkey = h('div', { id: 'signup-passkey', 'aria-live': 'polite' });
+  const codes = h('div', { id: 'signup-codes', 'aria-live': 'polite' });
+  const skip = h('div', { class: 'muted small' });
+  const add = h('button', { type: 'button', onclick: async () => {
+    add.disabled = true;
+    replace(passkey);
+    try {
+      await registerPasskey(setupRequest, { label: 'Account passkey', user_verification: 'required' });
+      replace(passkey, notice('success', 'Passkey registered. You can use it to confirm sensitive account changes.'));
+      replace(skip);
+    } catch (error) {
+      replace(passkey, setupError(error));
+      add.disabled = false;
+    }
+  } }, 'Register a passkey');
   const make = h('button', { type: 'button', id: 'make-codes', onclick: async () => {
     make.disabled = true;
     try {
-      const sheet = await (await dba.fetch('/api/v1/settings/recovery-codes', { method: 'POST' })).json();
+      const sheet = await setupRequest('/api/v1/settings/recovery-codes');
       const text = `devicebasedauth.org recovery sheet\nAccount: ${sheet.account}\n\n${sheet.codes.join('\n')}\n\nEach code works once, at ${location.origin}/recover.html\n`;
       const download = h('a', { href: `data:text/plain;charset=utf-8,${encodeURIComponent(text)}`, download: 'devicebasedauth-recovery.txt' }, 'Download the sheet');
       replace(codes, notice('warn', h('strong', {}, 'Keep these somewhere safe, away from this browser. '), 'They are shown once.'), h('pre', { class: 'secret', id: 'recovery-sheet' }, text), download);
-    } catch (error) { replace(codes, notice('error', error.message)); make.disabled = false; }
+      replace(skip);
+    } catch (error) { replace(codes, setupError(error)); make.disabled = false; }
   } }, 'Make recovery codes');
-  const accept = h('button', { type: 'button', class: 'link', onclick: async () => { await dba.fetch('/api/v1/account/recovery', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ acknowledge_no_recovery: true }) }); replace(codes, notice('warn', 'Noted: if you lose this browser, you lose this account and its balance.')); } }, 'accept having no way back');
+  const accept = h('button', { type: 'button', class: 'link', onclick: async () => {
+    accept.disabled = true;
+    try {
+      await setupRequest('/api/v1/account/recovery', { body: { acknowledge_no_recovery: true } });
+      replace(skip, notice('warn', 'If you lose this browser before setting up recovery, you lose access to this account and its balance.'));
+    } catch (error) {
+      replace(skip, accept, setupError(error));
+      accept.disabled = false;
+    }
+  } }, 'Accept having no way back');
+  replace(skip, accept);
   replace(root,
     notice('success', h('strong', {}, 'Your account is ready. '), 'Its id is ', h('span', { class: 'mono', id: 'signup-account' }, account), '.'),
-    h('h2', {}, 'Set up a way back in'),
-    h('p', {}, 'If you lose this browser, these get you back in. For the next ten minutes you can set them up without confirming it is you.'),
-    h('div', { class: 'actions' }, make, h('a', { class: 'button secondary', href: '/app.html#gates' }, 'Add a passkey'), h('a', { class: 'button secondary', href: '/app.html#account' }, 'Verify an email address')),
-    codes,
-    h('p', { class: 'muted small' }, 'Or ', accept, '.'),
+    h('h2', {}, 'Set up a passkey and save recovery codes'),
+    h('p', {}, 'You have ten minutes from completing signup. Register a passkey now so you can confirm account changes later, and save recovery codes away from this browser in case you lose the passkey.'),
+    h('div', { class: 'actions' }, add), passkey,
+    h('div', { class: 'actions' }, make), codes,
+    h('p', { class: 'small' }, 'You can also ', h('a', { href: '/app.html#account' }, 'verify a recovery email on the Account page'), '.'),
+    skip,
     h('div', { class: 'actions' }, h('a', { class: 'button', href: '/app.html', id: 'open-dashboard' }, 'Open the dashboard')));
 }
 

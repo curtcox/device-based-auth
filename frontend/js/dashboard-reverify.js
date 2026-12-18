@@ -23,7 +23,12 @@ export async function reverifyPanel({ onDone } = {}) {
     let result;
     try { result = await api('/api/v1/session/reverify', { method: 'POST', body: answer || {} }); }
     catch (error) {
-      if (error.code === 'no_reverify_gate') { stop(); replace(panel, notice('warn', `${error.message}. `, h('a', { href: '#gates' }, 'Add one on the Gates page'), '.')); return; }
+      if (error.code === 'no_reverify_gate') {
+        stop();
+        replace(panel, notice('warn', 'No eligible gate can confirm this session. If you already set up a recovery method, keep this browser signed in and open ',
+          h('a', { href: '/recover.html' }, 'account recovery'), ' in a separate browser profile. You can also sign in again with a previously linked sign-in. Without an existing way to verify ownership, account setup is blocked.'));
+        return;
+      }
       if (answer) { replace(status, notice('error', error.message)); return; }
       stop(); replace(panel, notice('error', error.message)); return;
     }

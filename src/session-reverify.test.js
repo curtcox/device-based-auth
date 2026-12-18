@@ -1,5 +1,6 @@
 import { describe, it, expect, beforeEach, afterEach } from 'vitest';
-import { newDevice } from '../test-utils/env.js';
+import { newDevice, ORIGIN } from '../test-utils/env.js';
+import { softAuthenticator } from '../test-utils/authenticator.js';
 import { clerkFreeEnv, signUp, asDevice } from '../test-utils/signup.js';
 import { inspectCredential } from '../packages/verify/src/index.js';
 import { hotp } from './services/totp.js';
@@ -110,10 +111,26 @@ describe('recent sign-in without Clerk (B9, phase A2)', () => {
     expect((await asDesktop('POST', '/api/v1/settings/recovery-codes')).body.code).toBe('reverification_required');
   });
 
-  it('says to add a gate when the account has none that can confirm it', async () => {
+  it('blocks first-factor setup when the only dashboard session is stale', async () => {
+    const gateOptions = { kind: 'webauthn', label: 'First passkey', user_verification: 'required' };
+    const created = await as('POST', '/api/v1/gates', { body: gateOptions });
+    expect(created.status).toBe(200);
+    expect(created.body.setup.public_key.authenticatorSelection.userVerification).toBe('required');
+    const authenticator = await softAuthenticator();
+    const registration = await authenticator.register(created.body.setup.public_key, ORIGIN);
+
     t += 11 * MINUTE;
-    expect((await as('POST', '/api/v1/session/reverify', { body: {} })).body.code).toBe('no_reverify_gate');
-    // The owner gate (this same device) does not count, nor does a gate naming this device itself.
+    // Neither the built-in owner gate nor an unactivated registration can verify the session.
+    const reverify = await as('POST', '/api/v1/session/reverify', { body: {} });
+    expect(reverify.status).toBe(409);
+    expect(reverify.body.code).toBe('no_reverify_gate');
+    const activation = await as('POST', `/api/v1/gates/${created.body.id}/activate`, { body: { registration } });
+    expect(activation.body.code).toBe('reverification_required');
+    expect((await as('POST', '/api/v1/gates', { body: gateOptions })).body.code).toBe('reverification_required');
+    expect((await as('POST', '/api/v1/settings/recovery-codes')).body.code).toBe('reverification_required');
+    expect((await as('POST', '/api/v1/keys', { body: { name: 'setup', scopes: ['gates:write'] } })).body.code).toBe('reverification_required');
+    const gates = (await as('GET', '/api/v1/gates')).body.items;
+    expect(gates.find(g => g.id === created.body.id)?.state).toBe('pending');
   });
 
   it('denies when no gate answers in time, and then asks afresh', async () => {

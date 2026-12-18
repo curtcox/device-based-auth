@@ -4,7 +4,7 @@
  */
 import { api } from './api.js';
 import { h, replace, usd, relative, copyButton, badge, notice, table, field } from './html.js';
-import { b64u, unb64u } from '/lib/verify/index.js';
+import { registerPasskey } from './register-passkey.js';
 import { qrSvg } from './qr.js';
 import { groupInvitesSection, groupGateForm } from './dashboard-group-gates.js';
 import { dashboardNetSection } from './dashboard-net.js';
@@ -164,14 +164,13 @@ export async function gatesView(_arg, current) {
   keyForm.addEventListener('submit', event => {
     event.preventDefault();
     busy(keyForm, async () => {
-      if (!window.PublicKeyCredential) { flash('error', 'This browser cannot use security keys.'); return; }
+      replace(setup);
       try {
-        const g = await api('/api/v1/gates', { method: 'POST', body: { kind: 'webauthn', label: field(keyForm, 'label'), user_verification: keyForm.elements.uv.checked ? 'required' : 'preferred' } });
-        const o = g.setup.public_key;
-        const made = await navigator.credentials.create({ publicKey: { ...o, challenge: unb64u(o.challenge), user: { ...o.user, id: unb64u(o.user.id) }, excludeCredentials: o.excludeCredentials.map(c => ({ ...c, id: unb64u(c.id) })) } });
-        await api(`/api/v1/gates/${enc(g.id)}/activate`, { method: 'POST', body: { registration: { clientDataJSON: b64u(new Uint8Array(made.response.clientDataJSON)), attestationObject: b64u(new Uint8Array(made.response.attestationObject)) } } });
+        const g = await registerPasskey(api, { label: field(keyForm, 'label'), user_verification: keyForm.elements.uv.checked ? 'required' : 'preferred' });
         flash('success', `“${g.label}” is registered.`); await render();
-      } catch (error) { flash('error', error.name === 'NotAllowedError' ? 'The security key did not answer (cancelled or timed out).' : error.message); }
+      } catch (error) {
+        replace(setup, error.name === 'NotAllowedError' ? notice('error', 'The security key did not answer (cancelled or timed out).') : errorBox(error));
+      }
     });
   });
   const hookForm = h('form', { class: 'stack', id: 'gate-webhook-form' },

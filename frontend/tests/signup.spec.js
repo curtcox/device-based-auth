@@ -22,6 +22,14 @@ test('signs up with this browser, makes a recovery sheet, and recovers in anothe
   await expect(page.locator('#signup-account')).toHaveText(/^acct_[0-9A-Z]{26}$/);
   const account = await page.locator('#signup-account').textContent();
 
+  const cdp = await page.context().newCDPSession(page);
+  await cdp.send('WebAuthn.enable');
+  await cdp.send('WebAuthn.addVirtualAuthenticator', {
+    options: { protocol: 'ctap2', transport: 'usb', hasUserVerification: true, isUserVerified: true }
+  });
+  await page.getByRole('button', { name: 'Register a passkey' }).click();
+  await expect(page.locator('#signup-passkey')).toContainText('Passkey registered.');
+
   await page.getByRole('button', { name: 'Make recovery codes' }).click();
   const sheet = await page.locator('#recovery-sheet').textContent();
   expect(sheet).toContain(`Account: ${account}`);
@@ -31,6 +39,7 @@ test('signs up with this browser, makes a recovery sheet, and recovers in anothe
   await page.goto('/app.html#account');
   await expect(page.locator('#account-id')).toHaveText(account);
   await expect(page.locator('#recovery-ways')).toContainText('10 recovery codes');
+  await expect(page.locator('#recovery-ways')).toContainText('passkey or security key “Account passkey”');
 
   // The laptop is lost: a new browser recovers with the code.
   const other = await browser.newContext();

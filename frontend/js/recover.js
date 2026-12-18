@@ -63,8 +63,8 @@ async function waiting() {
 function done() {
   replace(root,
     notice('success', h('strong', {}, 'You are back in. '), 'This browser is now a device on account ', h('span', { class: 'mono', id: 'recovered-account' }, dba.payload.acct), '.'),
-    h('p', {}, 'For the next ten minutes you can, without confirming it is you: revoke the devices you lost, and make new recovery codes.'),
-    h('div', { class: 'actions' }, h('a', { class: 'button', href: '/app.html#devices' }, 'Revoke lost devices'), h('a', { class: 'button secondary', href: '/app.html#account' }, 'Account page')));
+    h('p', {}, 'During the next ten minutes, you can register a passkey and save new recovery codes on the Gates page. Revoke any devices you lost.'),
+    h('div', { class: 'actions' }, h('a', { class: 'button', href: '/app.html#gates' }, 'Open Gates'), h('a', { class: 'button secondary', href: '/app.html#account' }, 'Account page'), h('a', { class: 'button secondary', href: '/app.html#devices' }, 'Revoke lost devices')));
 }
 
 async function start() {

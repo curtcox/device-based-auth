@@ -29,7 +29,7 @@ export class AccountReverify {
       const cred = await tx.get(`cred:${cid}`);
       assert(cred && !cred.revoked_at, 'revoked', 'Credential has been revoked', 401);
       const gates = [...(await tx.list({ prefix: 'gate:' })).values()].filter(g => gateActive(g) && REVERIFY_KINDS.includes(g.kind) && !(g.kind === 'dba-device' && g.device_id === device_id));
-      assert(gates.length, 'no_reverify_gate', 'Add a gate that can confirm it is you first: a passkey or security key, an authenticator app, or another of your devices', 409);
+      assert(gates.length, 'no_reverify_gate', 'No existing gate can confirm this session', 409);
       const candidate = { gates: [{ any: gates.map(g => g.id).sort(), timeout_s: REVERIFY_TIMEOUT_S, on_timeout: 'deny' }], fail_open: false };
       const subject = { purpose: 'reverify', action: 'reverify', audience: 'devicebasedauth.org', requester: `cid:${cid}`, signature: gateSignature(candidate) };
       let req = await findRequest(tx, subject, now);
