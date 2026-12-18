@@ -131,7 +131,7 @@ can carry resources.
   audience (local mode skips the domain proof).
 - **SP4, MCP tools (done 2026-12-18, ^staging-mcp-tools)** `get_audience`, `plan_audience`, `apply_audience`, after SP1.
   They share `packages/cli/audiences-run.js` with the CLI. `apply_audience` is not offered to OAuth
-  sessions and refuses them (`device_credential_required`); the Worker leaves the proof file
+  sessions and refuses them (`device_credential_required`); (owner confirmed 2026-12-18); the Worker leaves the proof file
   unchecked in `plan_audience`, and registration checks it.
 
 SP1 and SP3 alone cover a site whose staging is its own DBA account. SP2 matters
@@ -145,3 +145,5 @@ Answered by the owner 2026-12-18 in session:
 2. Is SP2 worth building? **Not now**: staging uses the owner's revocation. Build SP1 and SP3.
 3. Should `apply` ever pay for writes? **Yes, within the credential's spend limit**
    (`limits.spend_usd_per_month`); a billed write beyond it is handed to the owner.
+4. Should OAuth sessions get `apply_audience`? **No** (confirmed 2026-12-18): their grants name
+   scopes, not audiences; it stays refused with `device_credential_required`.
