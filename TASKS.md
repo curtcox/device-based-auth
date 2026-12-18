@@ -51,6 +51,7 @@ the detail.
   - [x] State a loss budget; document provider-side caps or alerts; remove `COST_SAFETY_FAIL_OPEN` or justify it ^loss-budget needs:decide,ops who:curt,claude done:2026-12-15
     Notes in [done/tasks_notes.md](done/tasks_notes.md).
   2026-12-18: the public books show 2 measured December days totaling 1,548 µ$ of metered cost. A free inspect request reached the handler (invalid_format); alert delivery remains unverified.
+  2026-12-18: ALERT_WEBHOOK_URL is absent from the GitHub repository and production environment secrets. The deployed Worker's alert configuration and delivery still need confirmation.
 - [/] Terms, Privacy, acceptable use ^L11 needs:legal who:curt
   Drafts with entity placeholders.
   **Left**: legal review; `support@devicebasedauth.org` has no MX record; the Terms still say reviewed terms come before production payments
@@ -86,7 +87,7 @@ the detail.
   **Left**: run on a real iPhone and Android phone
 - [x] Python and Go verifiers ^S5
   **Owner**: publish to PyPI, tag the Go module
-- [ ] Publish the Python verifier to PyPI and tag the Go module ^S5-publish needs:ops,secrets who:curt #external
+- [x] Publish the Python verifier to PyPI and tag the Go module ^S5-publish needs:ops,secrets who:curt #external done:2026-12-18
   Split from S5, whose row was ✅ with this owner step left.
   2026-12-18: Go tag packages/verify-go/v0.1.0 published from 1b1294a and fetched through proxy.golang.org.
   2026-12-18: the owner registered the PyPI Trusted Publisher. Actions run 50340386416 attempt 2 published the devicebasedauth-verify 0.1.0 wheel and sdist. A fresh Python 3.14 environment installed the PyPI release, created a verifier and passed all 458 Python tests against the installed package.
@@ -259,19 +260,19 @@ the detail.
   Joined accounts ([plan](todo/joined_accounts.md) §16); J1–J3, J5, J6, J8, J9 built on all four sites and verified on the real four-Worker stack.
   Full row: [todo/joined_accounts_status.md](todo/joined_accounts_status.md).
   - [ ] J7 production setup: sibling `SITE_EVENT_KEYS`/`DBA_EVENTS_KEY` secrets, hashbin and subetha audience webhooks, one live event needs:secrets,ops who:curt #external
+    2026-12-18: public JWKS now serves one ES256 site-event signing key each on HashBin, cronly and subetha. DBA_EVENTS_KEY is still absent from their GitHub production secret locations. Next: create events:issue keys as the DBA audience owner, deploy them, set the HashBin and subetha webhooks, and verify one consented delivery.
   - [-] J4 transfers between one person's balances after:D19
     the owner cancelled transfers 2026-12-16 (asked in session): tally already moves one person's money between site allowances (POST /v1/allowances/move; tally DECISIONS T13)
-  2026-12-18: the three sibling production JWKS endpoints each publish zero site-event keys. Configure SITE_EVENT_KEYS and DBA_EVENTS_KEY before the webhook and live delivery checks.
-  2026-12-18: provisioned and verified SITE_EVENT_KEYS in GitHub Actions for HashBin (repository), cronly and subetha (production environments). Still needed: audience-owner DBA_EVENTS_KEY secrets, sibling deploys, the two audience webhooks and a consented live delivery.
+  2026-12-18: provisioned SITE_EVENT_KEYS in GitHub Actions for HashBin (repository), cronly and subetha (production environments).
 - [/] GitHub integration ^B12
   GitHub ([plan](todo/github_integration.md) §3, GH1–GH9).
   **Built** behind `github_app`, `github_directory`, `github_secret_scanning`: App, token and proxy (incl. attestations read); sign-in link; Actions trust and `setup-dba`; event routes; import, provenance, Sigstore build-provenance verification (`/api/v1/github/attestations/verify`) and approval-page GitHub Pages owner display; site actions; org/team rules and reconcile; leaked keys; dev container and docs.
-  **Left**: D23 registration and partner enrolment, live checks, GHCR feature
+  **Left**: D23 registration and partner enrolment, live checks
   - [x] `cronly-job`/`subetha-notify` Actions; subetha issue, check-run and `repository_dispatch` deliveries done:2026-12-14
     dba-actions 9135780 (cronly-job, subetha-notify, stub-dba tests in CI); subetha 5ae1c9b (as_me github_issue, github_check_run, github_dispatch)
   - [x] Template repositories wiring Actions, event routes and hashbin publish (plan §13), each exercised by CI ^gh-templates done:2026-12-14
     Done; notes in [done/tasks_notes.md](done/tasks_notes.md).
-  - [ ] Publish the dev container feature to GHCR (dba-actions `^ghcr-feature`) needs:ops who:curt #external
+  - [x] Publish the dev container feature to GHCR (dba-actions `^ghcr-feature`) needs:ops who:curt #external done:2026-12-18
   - [ ] D23 registration and partner enrolment, then live checks needs:ops who:curt #external after:D23
   2026-12-18: dba-actions run 50345212668 published ghcr.io/curtcox/dba-actions/dba:0.1.0 with package-write permission. The public package installed in a fresh dev container without credentials in run 50345447123; dba --help and DBA_KEY_STORE=file passed.
 - [/] Anthropic and Claude integration ^B13
@@ -310,7 +311,7 @@ the detail.
   - [x] subetha `app` mode done:2026-12-15
     Done; notes in [done/tasks_notes.md](done/tasks_notes.md).
   - [ ] Registrations D23/D26/D29/D32/D35 and live checks needs:ops who:curt #external
-  - [ ] `DBA_WORKLOAD_KEYS`; `ProviderDO`/`RosterDO` in the cost monitor needs:ops,secrets who:curt #external
+  - [x] `DBA_WORKLOAD_KEYS`; `ProviderDO`/`RosterDO` in the cost monitor needs:ops,secrets who:curt #external done:2026-12-18
     - [x] Cost monitor counts every Durable Object class: the deploy looks the namespace ids up instead of a hand-copied list ^monitor-namespaces who:claude needs:js done:2026-12-16
       0f351b5: scripts/do-namespaces.mjs resolves every class in wrangler.toml after each deploy; the 2026-12-16 deploy log says 7 namespaces (was 5). Left for the owner in the parent: DBA_WORKLOAD_KEYS only
   - [x] Confirm the $50/day agent deposit cap needs:decide who:curt done:2026-12-16
@@ -323,7 +324,7 @@ the detail.
     Done; notes in [done/tasks_notes.md](done/tasks_notes.md).
   - [x] DX6–DX9 in the sibling repos (vendor kit v1.0.0, publish manifests and indexes), then sync their manifests here done:2026-12-14
     Done; notes in [done/tasks_notes.md](done/tasks_notes.md).
-  - [ ] Register `dba-run.dev` and turn the runner on (docs/ops/docs-runner.md) needs:ops who:curt #external
+  - [x] Register `dba-run.dev` and turn the runner on (docs/ops/docs-runner.md) needs:ops who:curt #external done:2026-12-18
   2026-12-13: certificate-authorities wave-1 example added (list CAs + quotes, dba:certificates:read). Worker verification and enrollment tokens still blocked as the progress notes say (redacted JWTs cannot replay; the runner would need credentials:issue)
   - [x] Sibling docs, second pass: wave-1 examples (release the example harness or port it), cronly to Markdown, route tables linked to the generated reference, cross-site links and docs_search on the siblings ^sibling-docs-second who:claude done:2026-12-15
     Done; notes in [done/tasks_notes.md](done/tasks_notes.md).
@@ -373,7 +374,7 @@ the detail.
   [todo/owner_requests.md](todo/owner_requests.md)
   - [x] Status text drift: net rules, SDK timed nonces, circles ^status-drift-net who:claude needs:docs done:2026-12-17
     master_plan net/SDK text fixed; B19 corrected: circles are local-only in production
-  - [ ] Reads on a stale status list? ^stale-status-reads who:curt needs:decide
+  - [x] Reads on a stale status list? ^stale-status-reads who:curt needs:decide done:2026-12-18
     Owner 2026-12-17: not needed (answer in the plan)
   - [x] Connector tokens for other audiences ^thirdparty-connectors needs:js done:2026-12-18
     Notes in [done/tasks_notes.md](done/tasks_notes.md).
