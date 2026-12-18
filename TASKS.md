@@ -367,8 +367,9 @@ the detail.
     Owner 2026-12-17: the portal does not need it (answer in the plan)
   - [ ] Connector tokens for other audiences ^thirdparty-connectors needs:js
     Owner 2026-12-18 in session: build it now
-  - [ ] Cloudflare and Stripe links ^cloudflare-stripe-links needs:js
+  - [x] Cloudflare and Stripe links ^cloudflare-stripe-links needs:js done:2026-12-18
     Owner 2026-12-18 in session: build it now
+    Findings in done/cloudflare_stripe_links.md: Cloudflare has no inbound federation but child tokens can be minted (recommend a user-run broker trusting DBA's workload issuer, ^oidc-broker-links); Stripe unsupported for now (WIF preview: GCP/AWS only; Stripe App OAuth tokens are 1 h app-wide)
   - [x] Polygon areas ^polygon-areas needs:js who:claude done:2026-12-18
     Owner 2026-12-18 in session: build it now
     spec/evaluation.md §3.4; JS/Python/Go verifiers, 28 vectors, 22 cross-checks; src/polygon-areas.test.js
@@ -384,6 +385,10 @@ the detail.
     Done in 8aac70b; signup e2e and session-reverify.test.js cover it.
   - [ ] Investigate staged audience provisioning ^stage-provisioning needs:js
     Owner 2026-12-18 in session: build it now
+  - [ ] Generic OIDC broker links (Cloudflare first) ^oidc-broker-links needs:decide,js
+    Plan: done/cloudflare_stripe_links.md option 2: DBA workload tokens for a user-run broker (cloudflare-sts); DBA holds no Cloudflare secret
+  - [ ] Stripe federation with DBA workload tokens ^stripe-wif-watch needs:ops who:curt #external
+    Stripe WIF is private preview for Google Cloud/AWS only (2026-12-18); revisit when it accepts any OIDC issuer: done/cloudflare_stripe_links.md
 
 
 ## Ecosystem principles

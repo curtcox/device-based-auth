@@ -46,6 +46,8 @@ Without these, the portal must store a Cloudflare API token and a Stripe restric
 whether either vendor offers workload federation, or short-lived scoped tokens that DBA could mint
 per operation the way provider links do. If neither does, record them as unsupported.
 
+**Done 2026-12-18:** [done/cloudflare_stripe_links.md](../done/cloudflare_stripe_links.md). Cloudflare: no inbound federation, but child tokens can be minted; a user-run broker trusting DBA's workload issuer is the proposed path (`^oidc-broker-links`). Stripe: unsupported for now (`^stripe-wif-watch`).
+
 ## `^polygon-areas`: polygon areas
 
 Zones such as a highway beltway are polygons, but `where.areas` holds only circles
