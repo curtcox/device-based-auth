@@ -368,12 +368,12 @@ the detail.
   Notes in [done/tasks_notes.md](done/tasks_notes.md).
 - [x] Unpaid refresh for subetha.us connectors ^unpaid-refresh who:claude done:2026-12-15
   spec/credential.md §6d; subetha ^mcp-refresh.
-- [ ] CVE portal requests ^cve-portal
-  [todo/cve_portal_requests.md](todo/cve_portal_requests.md)
+- [ ] Owner requests, December 2026 ^owner-requests
+  [todo/owner_requests.md](todo/owner_requests.md)
   - [x] Status text drift: net rules, SDK timed nonces, circles ^status-drift-net who:claude needs:docs done:2026-12-17
     master_plan net/SDK text fixed; B19 corrected: circles are local-only in production
   - [ ] Reads on a stale status list? ^stale-status-reads who:curt needs:decide
-    Owner 2026-12-17: the portal does not need it (answer in the plan)
+    Owner 2026-12-17: not needed (answer in the plan)
   - [x] Connector tokens for other audiences ^thirdparty-connectors needs:js done:2026-12-18
     Owner 2026-12-18 in session: build it now
     Audiences declare connector { mcp_url, default_actions }; consent, refresh and Revoke as for first-party sites; registry index mcp:<url>; issue/token prices; tests src/thirdparty-connectors.test.js and authorize.spec.js

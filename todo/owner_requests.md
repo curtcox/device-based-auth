@@ -1,10 +1,8 @@
-# Requests from the CVE portal
+# Owner requests, December 2026
 
 Status: **decided 2026-12-18.** The owner approved every open request except
-`^stale-status-reads` (not needed) for building now; G6 GS3 still waits for notjustme.us. These gaps were found while planning the CVE portal
-([curtcox/cve](https://github.com/curtcox/cve), `docs/research/dba.md` §4). The portal is a DBA
-audience (`go.cve.red`) that ties access to device, zone, hours and passkey gates. Task:
-`^cve-portal` in [TASKS.md](../TASKS.md).
+`^stale-status-reads` (not needed) for building now; G6 GS3 still waits for notjustme.us. The
+owner raised these on 2026-12-17. Task: `^owner-requests` in [TASKS.md](../TASKS.md).
 
 ## `^status-drift-net`: status text drift
 
@@ -30,15 +28,15 @@ The owner turned them on in production the same day (`^circles-production-fix`).
 So a DBA outage longer than the cache (≤5 minutes) locks out every relying party. The options:
 
 1. Keep the rule as it is. Relying parties bring their own break-glass path, or wait.
-   **Owner, 2026-12-17:** the CVE portal waits out DBA outages, or fixes DBA outside the portal,
-   so it does not need option 2.
+   **Owner, 2026-12-17:** relying parties wait out DBA outages, or fix DBA by other means, so
+   option 2 is not needed.
 2. Define an opt-in, bounded, audited mode in which read-only actions continue on the last
    verified list until its signed `exp`.
 
 ## `^thirdparty-connectors`: connector tokens for other audiences
 
-Connector records (`spec/credential.md` §6d) cover first-party sites' MCP servers. The portal wants
-agents to reach its own MCP endpoint with the same consent, monthly caps and revocation.
+Connector records (`spec/credential.md` §6d) cover first-party sites' MCP servers. Other audiences
+want agents to reach their own MCP endpoints with the same consent, monthly caps and revocation.
 
 **Done 2026-12-18:** an audience declares `connector: { mcp_url, default_actions }`; MCP clients then
 connect to that URL through DBA with the same record, consent (marked as not run by DBA), limits and
@@ -47,7 +45,8 @@ Prices are unchanged: a consent is an issuance and a refresh a token, paid by th
 
 ## `^cloudflare-stripe-links`: Cloudflare and Stripe
 
-Without these, the portal must store a Cloudflare API token and a Stripe restricted key. Find out
+Without these, a site that manages Cloudflare or Stripe must store a Cloudflare API token and a
+Stripe restricted key. Find out
 whether either vendor offers workload federation, or short-lived scoped tokens that DBA could mint
 per operation the way provider links do. If neither does, record them as unsupported.
 
@@ -55,9 +54,9 @@ per operation the way provider links do. If neither does, record them as unsuppo
 
 ## `^polygon-areas`: polygon areas
 
-Zones such as a highway beltway are polygons, but `where.areas` holds only circles
+Areas such as a highway beltway are polygons, but `where.areas` holds only circles
 (`spec/evaluation.md` §3.4). A polygon member with a bounded vertex count would keep evaluation
-cheap and offline. The portal uses a single circle meanwhile.
+cheap and offline.
 
 **Done 2026-12-18.** `where.areas` takes `{ polygon: [{ lat, lon }, …] }` with 3–64 corners (256 per
 grant), even-odd on a plate carrée map with antimeridian unwrapping; device accuracy must clear
@@ -95,7 +94,7 @@ Done 2026-12-18: `/api/v1/area-lists` and `/api/v1/hours-lists`, named in `where
 
 ## `^gate-reverify-ui` — show reverification in the Gates workflow
 
-During CVE staging setup, a signed-in device clicked **Register security key** and received
+While setting up a staging audience, a signed-in device clicked **Register security key** and received
 `reverification_required` before any WebAuthn prompt. The Gates handler currently shows a plain
 error, while `frontend/js/dashboard.js` already renders an interactive continuation for that
 error. Use the existing continuation and let the owner retry the registration after successful

@@ -1,7 +1,7 @@
 # Named area and hours lists
 
 Status: **done 2026-12-18** (approved by the owner the same day). Task `^named-area-lists` in
-[TASKS.md](../TASKS.md); requested by the CVE portal ([cve_portal_requests.md](../todo/cve_portal_requests.md)).
+[TASKS.md](../TASKS.md); requested by the owner ([owner_requests.md](../todo/owner_requests.md)).
 
 ## Why
 

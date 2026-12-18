@@ -1,12 +1,13 @@
 # Cloudflare and Stripe links: can DBA avoid stored vendor keys?
 
 Status: **research done 2026-12-18** (task `^cloudflare-stripe-links`, requested in
-[todo/cve_portal_requests.md](../todo/cve_portal_requests.md)). Building any of it needs an owner
+[todo/owner_requests.md](../todo/owner_requests.md)). Building any of it needs an owner
 decision; the follow-up tasks are listed at the end.
 
 ## Question
 
-The CVE portal stores a Cloudflare API token and a Stripe restricted key. Could either vendor
+A site that manages Cloudflare or Stripe stores a Cloudflare API token and a Stripe restricted
+key. Could either vendor
 accept a federated identity (an OIDC token DBA issues, as GitHub, Google and Microsoft do), or
 could DBA mint short-lived, narrowly scoped vendor credentials per operation, the way provider
 links do today (`src/providers/links/`)?
@@ -90,7 +91,7 @@ Dashboard and do not expire on their own (an expiry exists only as a migration w
 Apps, in preview.
 
 **Recommendation:** record Stripe as **unsupported for now** for per-operation scoped credentials.
-Keep the portal's restricted key, kept as narrow as the Dashboard allows. Revisit when Stripe's
+Sites keep a restricted key, as narrow as the Dashboard allows. Revisit when Stripe's
 federation accepts other OIDC issuers (then DBA tokens could be traded directly) or if the
 owner wants a published Stripe App for one-hour app-wide tokens.
 

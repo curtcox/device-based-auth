@@ -1,13 +1,13 @@
 # Staged audience provisioning
 
 Status: **investigation done 2026-12-18; building it needs an owner decision.** Task
-`^stage-provisioning` in [TASKS.md](../TASKS.md), requested by the CVE portal
-([cve_portal_requests.md](cve_portal_requests.md)). The slices at the end are proposed tasks.
+`^stage-provisioning` in [TASKS.md](../TASKS.md), requested by the owner
+([owner_requests.md](owner_requests.md)). The slices at the end are proposed tasks.
 
 ## The ask
 
 A staging operator (a person or an agent in CI) should set up one audience, such as
-`staging.cve.red`, from a CLI or MCP client:
+`staging.example.com`, from a CLI or MCP client:
 
 1. prepare and show the domain proof, the catalog and the webhook changes;
 2. hand off to the owner for any ceremony (a passkey, a reverification) or billed write;
@@ -56,8 +56,8 @@ The owner approves one enrollment for the operator's machine (`dba enroll --wait
 operator's side; approval on the owner's side). Its grants:
 
 ```json
-[{ "actions": ["dba:audiences:read", "dba:audiences:write"], "resources": ["staging.cve.red"] },
- { "actions": ["dba:credentials:read", "dba:credentials:revoke"], "resources": ["audience:staging.cve.red"] },
+[{ "actions": ["dba:audiences:read", "dba:audiences:write"], "resources": ["staging.example.com"] },
+ { "actions": ["dba:credentials:read", "dba:credentials:revoke"], "resources": ["audience:staging.example.com"] },
  { "actions": ["dba:gates:read"] }]
 ```
 
@@ -69,12 +69,12 @@ either way; the resource limits matter when one account holds both.
 
 ### `dba audiences plan | apply | status`
 
-A desired-state file, kept in the portal's repository:
+A desired-state file, kept in the site's repository:
 
 ```json
-{ "name": "staging.cve.red", "description": "CVE portal (staging)",
-  "catalog": [{ "action": "cve:report:submit", "gates": { "require": true, "kinds": ["passkey"] } }],
-  "revocation_webhook": "https://staging.cve.red/hooks/dba", "redirect_uris": ["https://staging.cve.red/auth/callback"],
+{ "name": "staging.example.com", "description": "Example (staging)",
+  "catalog": [{ "action": "example:report:submit", "gates": { "require": true, "kinds": ["passkey"] } }],
+  "revocation_webhook": "https://staging.example.com/hooks/dba", "redirect_uris": ["https://staging.example.com/auth/callback"],
   "needs_gates": [{ "kind": "passkey" }] }
 ```
 
@@ -131,11 +131,11 @@ can carry resources.
   audience (local mode skips the domain proof).
 - **SP4, MCP tools** `get_audience`, `plan_audience`, `apply_audience`, after SP1.
 
-SP1 and SP3 alone cover the CVE portal's case when staging is its own DBA account. SP2 matters
+SP1 and SP3 alone cover a site whose staging is its own DBA account. SP2 matters
 only when staging and production share one.
 
 ## Open questions for the owner
 
-1. One account or two for the portal's staging? (Two needs nothing new on the server.)
+1. One account or two for a site's staging? (Two needs nothing new on the server.)
 2. Is SP2 worth building, or should shared-account staging use the owner's revocation?
 3. Should `apply` ever pay for writes, or always hand billed writes to the owner?
