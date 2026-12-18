@@ -1,6 +1,6 @@
 # Staged audience provisioning
 
-Status: **investigation done 2026-12-18; building it needs an owner decision.** Task
+Status: **investigation done 2026-12-18; owner answered 2026-12-18 (end of this file): build SP1 and SP3.** Task
 `^stage-provisioning` in [TASKS.md](../TASKS.md), requested by the owner
 ([owner_requests.md](owner_requests.md)). The slices at the end are proposed tasks.
 
@@ -136,6 +136,9 @@ only when staging and production share one.
 
 ## Open questions for the owner
 
-1. One account or two for a site's staging? (Two needs nothing new on the server.)
-2. Is SP2 worth building, or should shared-account staging use the owner's revocation?
-3. Should `apply` ever pay for writes, or always hand billed writes to the owner?
+Answered by the owner 2026-12-18 in session:
+
+1. One account or two for a site's staging? **Two**: staging is normally its own DBA account.
+2. Is SP2 worth building? **Not now**: staging uses the owner's revocation. Build SP1 and SP3.
+3. Should `apply` ever pay for writes? **Yes, within the credential's spend limit**
+   (`limits.spend_usd_per_month`); a billed write beyond it is handed to the owner.

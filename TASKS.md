@@ -376,40 +376,34 @@ the detail.
   - [ ] Reads on a stale status list? ^stale-status-reads who:curt needs:decide
     Owner 2026-12-17: not needed (answer in the plan)
   - [x] Connector tokens for other audiences ^thirdparty-connectors needs:js done:2026-12-18
-    Owner 2026-12-18 in session: build it now
-    Audiences declare connector { mcp_url, default_actions }; consent, refresh and Revoke as for first-party sites; registry index mcp:<url>; issue/token prices; tests src/thirdparty-connectors.test.js and authorize.spec.js
+    Notes in [done/tasks_notes.md](done/tasks_notes.md).
   - [x] Cloudflare and Stripe links ^cloudflare-stripe-links needs:js done:2026-12-18
-    Owner 2026-12-18 in session: build it now
-    Findings in done/cloudflare_stripe_links.md: Cloudflare has no inbound federation but child tokens can be minted (recommend a user-run broker trusting DBA's workload issuer, ^oidc-broker-links); Stripe unsupported for now (WIF preview: GCP/AWS only; Stripe App OAuth tokens are 1 h app-wide)
+    Notes in [done/tasks_notes.md](done/tasks_notes.md).
   - [x] Polygon areas ^polygon-areas needs:js who:claude done:2026-12-18
     Owner 2026-12-18 in session: build it now
     spec/evaluation.md §3.4; JS/Python/Go verifiers, 28 vectors, 22 cross-checks; src/polygon-areas.test.js
   - [x] Location reliability tool ^location-reliability needs:js done:2026-12-18
-    Owner 2026-12-18 in session: build it now
-    dba location sample|report; reliabilityReport in @devicebasedauth/verify; net-test answers network place; docs networks.html#reliability; tests reliability.test.js, location.test.js
+    Notes in [done/tasks_notes.md](done/tasks_notes.md).
   - [x] Named area and time-window lists ^named-area-lists needs:js who:claude done:2026-12-18
-    Owner 2026-12-18 in session: build it now
-    Plan: done/named_area_lists.md; NL1 (format, evaluator, vectors in JS/Python/Go) done
-    Area and hours lists: format and evaluator in JS/Python/Go with vectors, verifier resolvers, /api/v1/area-lists and /api/v1/hours-lists (narrowing needs no recent sign-in), dba area-lists/hours-lists, docs/named-lists.html; tests in src/named-lists.test.js
+    Notes in [done/tasks_notes.md](done/tasks_notes.md).
   - [x] Guide gate changes through reverification ^gate-reverify-ui who:claude needs:js,tests done:2026-12-17
     Gate forms offer Confirm it is you, then Try again; reverify.spec.js covers both cases
   - [x] Investigate safe first-gate setup ^first-gate-setup who:claude needs:js,tests done:2026-12-17
     Done in 8aac70b; signup e2e and session-reverify.test.js cover it.
   - [x] Investigate staged audience provisioning ^stage-provisioning needs:js done:2026-12-18
-    Owner 2026-12-18 in session: build it now
-    Investigation and plan in todo/staged_provisioning.md: staging device credential limited by resources, dba audiences plan|apply|status, slices SP1-SP4; build is ^audience-resources
-  - [ ] Generic OIDC broker links (Cloudflare first) ^oidc-broker-links needs:decide,js
+    Notes in [done/tasks_notes.md](done/tasks_notes.md).
+  - [ ] Generic OIDC broker links (Cloudflare first) ^oidc-broker-links needs:js
     Plan: done/cloudflare_stripe_links.md option 2: DBA workload tokens for a user-run broker (cloudflare-sts); DBA holds no Cloudflare secret
+    Owner 2026-12-18 in session: build it now (option 2)
   - [ ] Stripe federation with DBA workload tokens ^stripe-wif-watch needs:ops who:curt #external
     Stripe WIF is private preview for Google Cloud/AWS only (2026-12-18); revisit when it accepts any OIDC issuer: done/cloudflare_stripe_links.md
-  - [ ] Resource-scoped audience routes and dba audiences plan/apply ^audience-resources needs:decide,js
+  - [/] Resource-scoped audience routes and dba audiences plan/apply ^audience-resources needs:js who:claude
     Plan: todo/staged_provisioning.md slices SP1 and SP3 (SP2, SP4 optional); owner questions at its end
+    Owner 2026-12-18: separate staging account; SP1+SP3, no SP2; apply pays within spend limit
   - [x] Browser page for location reliability samples (phones) ^location-reliability-web needs:js who:claude done:2026-12-18
     /tools/location.html: phone reading + net test, samples kept locally as jsonl; tools.spec.js
   - [x] Verify audience domain ownership through REST and MCP ^dba-domain-proof needs:js,docs,tests who:claude done:2026-12-18
-    Define an account- and hostname-bound proof contract that works before audience registration. Provide a scoped REST proof-instructions and verification flow with machine-readable status and retryable errors, plus MCP tools backed by the same code. Reuse the verification rules on audience registration and document compatibility with the existing /.well-known/devicebasedauth.json account proof.
-    Coordinate the exact hostname, proof contents, expiry and replay behavior with HashBin, cronly and SubEtha (^dba-domain-proof in each). Integrate with ^audience-resources without granting wider audience access. Update the audience spec, generated OpenAPI and MCP catalog, developer and operator guides, and CI-executed REST and MCP examples. Test account and hostname mismatch, failed verification and staging/production isolation.
-    REST + MCP proof routes, spec/domain-proof.md; npm test, test:examples and DBA_JOINED_ONLY=domain-proof test:joined pass across all three siblings
+    Notes in [done/tasks_notes.md](done/tasks_notes.md).
 
 
 ## Ecosystem principles

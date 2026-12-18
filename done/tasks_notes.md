@@ -229,3 +229,35 @@ limit. Moved 2026-12-15; TASKS.md stays the only record of status.
 - Gate requests to webhook gates added as gates.webhook.*; left: service circles, then the account export
 - Service circles added as circles.service.*; left: the account export
 - spec/service-conformance.md and packages/service-conformance: 43 cases over REST, frame, webhook gates, service circles and the account export; in npm test and npm run test:conformance (CI); §3.3.1 deviation removed
+
+## Connector tokens for other audiences ^thirdparty-connectors needs:js done:2026-12-18
+
+- Owner 2026-12-18 in session: build it now
+- Audiences declare connector { mcp_url, default_actions }; consent, refresh and Revoke as for first-party sites; registry index mcp:<url>; issue/token prices; tests src/thirdparty-connectors.test.js and authorize.spec.js
+
+## Cloudflare and Stripe links ^cloudflare-stripe-links needs:js done:2026-12-18
+
+- Owner 2026-12-18 in session: build it now
+- Findings in done/cloudflare_stripe_links.md: Cloudflare has no inbound federation but child tokens can be minted (recommend a user-run broker trusting DBA's workload issuer, ^oidc-broker-links); Stripe unsupported for now (WIF preview: GCP/AWS only; Stripe App OAuth tokens are 1 h app-wide)
+
+## Location reliability tool ^location-reliability needs:js done:2026-12-18
+
+- Owner 2026-12-18 in session: build it now
+- dba location sample|report; reliabilityReport in @devicebasedauth/verify; net-test answers network place; docs networks.html#reliability; tests reliability.test.js, location.test.js
+
+## Named area and time-window lists ^named-area-lists needs:js who:claude done:2026-12-18
+
+- Owner 2026-12-18 in session: build it now
+- Plan: done/named_area_lists.md; NL1 (format, evaluator, vectors in JS/Python/Go) done
+- Area and hours lists: format and evaluator in JS/Python/Go with vectors, verifier resolvers, /api/v1/area-lists and /api/v1/hours-lists (narrowing needs no recent sign-in), dba area-lists/hours-lists, docs/named-lists.html; tests in src/named-lists.test.js
+
+## Investigate staged audience provisioning ^stage-provisioning needs:js done:2026-12-18
+
+- Owner 2026-12-18 in session: build it now
+- Investigation and plan in todo/staged_provisioning.md: staging device credential limited by resources, dba audiences plan|apply|status, slices SP1-SP4; build is ^audience-resources
+
+## Verify audience domain ownership through REST and MCP ^dba-domain-proof needs:js,docs,tests who:claude done:2026-12-18
+
+- Define an account- and hostname-bound proof contract that works before audience registration. Provide a scoped REST proof-instructions and verification flow with machine-readable status and retryable errors, plus MCP tools backed by the same code. Reuse the verification rules on audience registration and document compatibility with the existing /.well-known/devicebasedauth.json account proof.
+- Coordinate the exact hostname, proof contents, expiry and replay behavior with HashBin, cronly and SubEtha (^dba-domain-proof in each). Integrate with ^audience-resources without granting wider audience access. Update the audience spec, generated OpenAPI and MCP catalog, developer and operator guides, and CI-executed REST and MCP examples. Test account and hostname mismatch, failed verification and staging/production isolation.
+- REST + MCP proof routes, spec/domain-proof.md; npm test, test:examples and DBA_JOINED_ONLY=domain-proof test:joined pass across all three siblings
