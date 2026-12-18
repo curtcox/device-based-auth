@@ -78,6 +78,11 @@ Per device and over time, the tool would compare:
 It would report, for each area, how often a check passes when it should (pass rate) and passes
 when it should not (false-pass rate). Users could then choose which evidence each grant relies on.
 
+**Done 2026-12-18:** `dba location sample` records labelled samples (address, network place, round trip,
+optional device reading, tags such as `vpn`); `dba location report --checks FILE` gives each check's
+pass and false-pass rates by tag, device and month (`reliabilityReport` in `@devicebasedauth/verify`;
+docs: /docs/networks.html#reliability). A browser version for phones is not built yet.
+
 ## `^named-area-lists`: named area and time-window lists
 
 These would be signed and published like address lists (`spec/credential.md` §7a). Owners could

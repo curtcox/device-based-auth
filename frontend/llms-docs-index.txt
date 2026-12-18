@@ -903,6 +903,7 @@
 - dba:cli/import: dba import https://devicebasedauth.org/docs/api/cli.html#import
 - dba:cli/inspect: dba inspect https://devicebasedauth.org/docs/api/cli.html#inspect
 - dba:cli/list: dba list https://devicebasedauth.org/docs/api/cli.html#list
+- dba:cli/location: dba location https://devicebasedauth.org/docs/api/cli.html#location
 - dba:cli/mcp: dba mcp https://devicebasedauth.org/docs/api/cli.html#mcp
 - dba:cli/net: dba net https://devicebasedauth.org/docs/api/cli.html#net
 - dba:cli/openai: dba openai https://devicebasedauth.org/docs/api/cli.html#openai

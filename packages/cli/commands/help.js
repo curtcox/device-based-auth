@@ -54,6 +54,9 @@ Use the credential:
                                             devices at /.well-known/dba-hop?ath=… (spec/relays.md).
   dba net test [--samples N] [--json]       The address and round trip devicebasedauth.org sees, and
                                             whether each grant's net.client rules pass from here.
+  dba location sample (--inside AREA | --away) Record what devicebasedauth.org sees here, labelled with where
+                                            this device really is ([--tag vpn] [--device-at LAT,LON,ACC_M]);
+  dba location report --checks FILE         then how often each check passes inside and falsely passes outside.
   dba address-lists [list|show ID|delete ID] The account's named address lists; create --name NAME and
                                             set ID replace ranges from --cidrs A,B or --file F.
   dba area-lists [list|show ID|delete ID]   Named area lists for where.lists; create --name NAME and set ID

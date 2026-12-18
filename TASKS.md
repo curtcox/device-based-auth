@@ -374,8 +374,9 @@ the detail.
   - [x] Polygon areas ^polygon-areas needs:js who:claude done:2026-12-18
     Owner 2026-12-18 in session: build it now
     spec/evaluation.md §3.4; JS/Python/Go verifiers, 28 vectors, 22 cross-checks; src/polygon-areas.test.js
-  - [ ] Location reliability tool ^location-reliability needs:js
+  - [x] Location reliability tool ^location-reliability needs:js done:2026-12-18
     Owner 2026-12-18 in session: build it now
+    dba location sample|report; reliabilityReport in @devicebasedauth/verify; net-test answers network place; docs networks.html#reliability; tests reliability.test.js, location.test.js
   - [x] Named area and time-window lists ^named-area-lists needs:js who:claude done:2026-12-18
     Owner 2026-12-18 in session: build it now
     Plan: done/named_area_lists.md; NL1 (format, evaluator, vectors in JS/Python/Go) done
@@ -393,6 +394,8 @@ the detail.
     Stripe WIF is private preview for Google Cloud/AWS only (2026-12-18); revisit when it accepts any OIDC issuer: done/cloudflare_stripe_links.md
   - [ ] Resource-scoped audience routes and dba audiences plan/apply ^audience-resources needs:decide,js
     Plan: todo/staged_provisioning.md slices SP1 and SP3 (SP2, SP4 optional); owner questions at its end
+  - [ ] Browser page for location reliability samples (phones) ^location-reliability-web needs:js
+    The CLI version is done (^location-reliability); phones need navigator.geolocation readings, saved locally, using reliabilityReport
 
 
 ## Ecosystem principles

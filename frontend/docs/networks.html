@@ -24,6 +24,7 @@
 <li><a href="#lists">Named address lists</a></li>
 <li><a href="#latency">Round-trip time</a></li>
 <li><a href="#verifier">Verifier setup</a></li>
+<li><a href="#reliability">How reliable is the evidence?</a></li>
 <li><a href="#reasons">Reasons</a></li>
 </ol></nav>
 <div class="docs-body">
@@ -135,6 +136,15 @@ if (!result.allow) {
 <p>Without <code>rtt</code>, pass <code>location.network.rtt_ms</code> yourself or latency grants deny with <code>rtt_required</code>. Without <code>dns</code>, names are unresolved and match nothing. <code>addressLists: false</code> stops fetching lists (they then match nothing); you can also pass your own resolvers (<code>createDohResolver</code>, <code>createAddressListResolver</code>, <code>createRttChallenger</code> are exported). Online, <code>POST /api/v1/authorize</code> reads named address lists and resolves DNS names itself (DNS-over-HTTPS, only when the other sources do not allow the address), asks address webhooks, and takes the peer address (and a measured <code>rtt_ms</code>, if you have one) from <code>context.network</code>.</p>
 </section>
 
+<section id="reliability">
+<h2>How reliable is the evidence?</h2>
+<p>Network geolocation, a device's own location, address lists, DNS names and round trips each fail in their own ways: a VPN exit near your office passes a network-place rule from anywhere, and a phone indoors may report a location too vague for a small area. Measure them before choosing what a grant relies on. Take samples where you really are, and where you are not, from the enrolled device itself (any credential will do; each sample is one net test, metered as a read):</p>
+<pre><code>dba location sample --inside office                      # at the office
+dba location sample --inside office --tag vpn            # at the office, on the VPN
+dba location sample --away --device-at 41.88,-87.63,15   # elsewhere, with the phone's reading
+dba location report --checks checks.json</code></pre>
+<p>A sample records the address and network place devicebasedauth.org saw (<code>GET /api/v1/net-test</code> now answers <code>network: { country, region, lat, lon }</code>), the round trip, the device's reading if you give one, and the areas you say you were in; samples stay in <code>location-samples.jsonl</code> in the CLI's profile folder, not on the server. <code>checks.json</code> lists the rules to compare, each for one area: <code>[{ "name": "network place", "area": "office", "grant": { "where": { "source": "network", "areas": [ … ] } } }, { "name": "office addresses", "area": "office", "grant": { "net": { "client": { "addresses": { "lists": [ … ] } } } } }]</code>. The report gives each check's <em>pass rate</em> (how often it passed when you were inside) and <em>false-pass rate</em> (how often it passed when you were not), by tag (such as <code>vpn</code> or <code>relay</code>), device and month, and why it missed. Named lists and DNS names in the checks are fetched when the report runs, so a list changed since will be judged as it is now. The same evaluation is in <code>@devicebasedauth/verify</code> as <code>reliabilityReport(samples, checks)</code>.</p>
+</section>
 <section id="reasons">
 <h2>Reasons</h2>
 <table><thead><tr><th>Reason</th><th>Meaning</th></tr></thead><tbody>

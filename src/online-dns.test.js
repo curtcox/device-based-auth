@@ -94,7 +94,7 @@ it('net-test reports the address, a timed round trip and each grant against them
   expect(issued.credential, JSON.stringify(issued)).toBeTruthy();
   const test = async (ip, nonce) => {
     const request = new Request(`${ORIGIN}/api/v1/net-test?samples=1`, { headers: { ...await device.headers('GET', '/api/v1/net-test?samples=1', issued.credential, nonce), 'CF-Connecting-IP': ip } });
-    Object.defineProperty(request, 'cf', { value: { country: 'US' } });
+    Object.defineProperty(request, 'cf', { value: { country: 'US', regionCode: 'MO', latitude: '38.63', longitude: '-90.2' } });
     const response = await worker.fetch(request, env);
     return response.json();
   };
@@ -102,7 +102,7 @@ it('net-test reports the address, a timed round trip and each grant against them
   if (first.dpop_nonce?.startsWith('dpn_')) first = await test('203.0.113.9', first.dpop_nonce);
   expect(first).toMatchObject({ code: 'use_dpop_nonce', rtt: { samples_left: 1 } });
   t += 20;
-  expect(await test('203.0.113.9', first.dpop_nonce)).toMatchObject({ address: '203.0.113.9', rtt_ms: 20, samples: 1, grants: [{ index: 0, net: false, ok: true }, { index: 1, net: true, ok: true, reasons: [] }] });
+  expect(await test('203.0.113.9', first.dpop_nonce)).toMatchObject({ address: '203.0.113.9', network: { country: 'US', region: 'US-MO', lat: 38.63, lon: -90.2 }, rtt_ms: 20, samples: 1, grants: [{ index: 0, net: false, ok: true }, { index: 1, net: true, ok: true, reasons: [] }] });
   const again = await test('198.51.100.1');
   t += 80;
   expect((await test('198.51.100.1', again.dpop_nonce)).grants[1]).toMatchObject({ ok: false, reasons: ['address_not_allowed', 'rtt_exceeded'] });

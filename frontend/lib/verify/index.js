@@ -22,3 +22,4 @@ export * from './site-events.js';
 export * from './leaked-keys.js';
 export * from './dbsc.js';
 export * from './statement.js';
+export * from './reliability.js';
