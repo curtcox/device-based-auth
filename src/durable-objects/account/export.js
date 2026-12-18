@@ -25,7 +25,7 @@ export class AccountExport {
         gates: () => this.op_list_gates({}, now), api_keys: () => this.op_list_keys({}, now),
         enrollment_tokens: () => this.op_list_enrollment_tokens({}, now), links: () => this.op_list_links({}, now),
         identities: () => this.op_list_identities({}, now), trust_policies: () => this.op_list_trust_policies({}, now),
-        address_lists: () => this.op_list_address_lists({}, now), assertion_issuers: () => this.op_list_assertion_issuers({}, now),
+        address_lists: () => this.op_list_address_lists({}, now), area_lists: () => this.op_list_named_lists({ kind: 'area' }), hours_lists: () => this.op_list_named_lists({ kind: 'hours' }), assertion_issuers: () => this.op_list_assertion_issuers({}, now),
         memberships: () => this.op_list_memberships({}, now), oauth_clients: () => this.op_oauth_client_list({}, now),
         agent_keys: () => this.op_agent_key_list({}, now), push_subscriptions: () => this.op_push_list({}, now),
       };

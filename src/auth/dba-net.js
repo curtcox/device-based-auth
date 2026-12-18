@@ -1,5 +1,6 @@
 import { assert } from '../utils/errors.js';
 import { resolveAddressLists } from '../services/address-lists.js';
+import { resolveNamedLists } from '../services/named-lists.js';
 import { evaluateGrants } from '../../packages/verify/src/grants.js';
 import { createRttChallenger, rttChallengeNeeded, RTT_NONCE_PREFIX } from '../../packages/verify/src/rtt.js';
 import { checkNetClient } from '../../packages/verify/src/net.js';
@@ -11,17 +12,18 @@ import { grantDnsNames } from '../../packages/verify/src/dns.js';
 const dbaGrants = grants => (Array.isArray(grants) ? grants : []).filter(g => Array.isArray(g?.actions) && g.actions.some(a => a === '*' || (typeof a === 'string' && a.startsWith('dba:'))));
 
 /**
- * The named address lists and DNS answers a device's dba:* grants need (B10 N8), looked up when
+ * The named address, area and hours lists and DNS answers a device's dba:* grants need (B10 N8), looked up when
  * the device authenticates so the synchronous scope checks (auth/scopes.js deviceAllows) can use
  * them. Lists come from R2 and DNS over DoH, each through a per-isolate cache. {} when no dba:*
  * grant names either.
  */
 export async function resolveDbaNet(env, grants) {
+  const named = await resolveNamedLists(env, dbaGrants(grants).filter(g => g?.where?.lists || g?.when?.lists));
   const mine = dbaGrants(grants).filter(g => g?.net?.client?.addresses);
-  if (!mine.length) return {};
+  if (!mine.length) return named;
   const names = grantDnsNames(mine);
   const [address_lists, dns] = await Promise.all([resolveAddressLists(env, mine), names.length ? onlineResolver(env).resolveAll(names) : null]);
-  return { ...(Object.keys(address_lists).length ? { address_lists } : {}), ...(dns ? { dns } : {}) };
+  return { ...named, ...(Object.keys(address_lists).length ? { address_lists } : {}), ...(dns ? { dns } : {}) };
 }
 
 // One challenger per environment; its key is SHA-256 of a label and TOKEN_SIGNING_KEY (a separate

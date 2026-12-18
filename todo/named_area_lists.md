@@ -45,6 +45,9 @@ do.
 
 - [x] NL1: format and evaluator in the JS, Python and Go verifiers; vectors; spec (lists.md §2). Done 2026-12-18; issuance refuses named lists until NL3 (`unknown_area_list`, `unknown_hours_list`).
 - [x] NL2: verifiers fetch, check and cache lists (a shared resolver for all three list kinds). Done 2026-12-18: `createPublishedListResolver` (JS), `PublishedListResolver` (Python, Go); options `areaLists`/`hoursLists`, `area_lists`/`hours_lists`, `DisableNamedLists`.
-- [ ] NL3: service: `/api/v1/area-lists`, `/api/v1/hours-lists`, publishing, re-signing,
-  issuance checks, prices and cost counts.
+- [x] NL3: service: `/api/v1/area-lists`, `/api/v1/hours-lists`, publishing, re-signing,
+  issuance checks, prices and cost counts. Done 2026-12-18: `src/api/named-lists.js`,
+  `src/services/named-lists.js`, `account/named-lists.js`; a replace that only removes entries
+  needs no recent sign-in; online decisions (`/authorize`, dba:* scope checks) read R2; tests in
+  `src/named-lists.test.js` and `src/cost-counts-lists.test.js`.
 - [ ] NL4: CLI (`dba area-lists`, `dba hours-lists`), docs page, OpenAPI, examples.

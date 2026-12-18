@@ -33,6 +33,7 @@ import { pushSubscriptions, pushPublicKey } from './api/push.js';
 import { emailConfigured } from './services/email.js';
 import { statusList, republishStatusLists, alertStatusCapacity } from './api/status.js';
 import { addressLists, publishedAddressList } from './api/address-lists.js';
+import { NAMED_LIST_ROUTES, namedLists, publishedNamedList } from './api/named-lists.js';
 import { netTest } from './api/net-test.js';
 import { rttSample } from './api/rtt.js';
 import { inspect } from './api/inspect.js';
@@ -135,6 +136,7 @@ export const API_ROUTES = [
   { method: 'GET', path: `${V1}/address-lists/:id`, access: 'networks:read', handler: 'address-lists' },
   { method: 'PUT', path: `${V1}/address-lists/:id`, access: 'networks:write', handler: 'address-lists', billable: 'address_list' },
   { method: 'DELETE', path: `${V1}/address-lists/:id`, access: 'networks:write', handler: 'address-lists' },
+  ...NAMED_LIST_ROUTES,
   ...GATE_ROUTES,
   { method: 'GET', path: `${V1}/audiences`, access: PUBLIC, handler: 'audiences' },
   { method: 'GET', path: `${V1}/audiences/:name`, access: PUBLIC, handler: 'audiences' },
@@ -219,6 +221,7 @@ async function handle(route, request, env, auth) {
     case 'jwks': return new Response(JSON.stringify(jwks(env)), { headers: { 'Content-Type': 'application/json', 'Cache-Control': 'public, max-age=3600', ...CORS } });
     case 'status-list': return statusList(route, env);
     case 'published-address-list': return publishedAddressList(route, env);
+    case 'published-named-list': return publishedNamedList(route, env);
     case 'public-config': return { local: env.ENVIRONMENT === 'local', environment: env.ENVIRONMENT, issuer: issuerName(env), audience: appAudience(env), app_origin: env.APP_ORIGIN, status_origin: env.STATUS_ORIGIN, clerk_publishable_key: env.CLERK_PUBLISHABLE_KEY || null, prices: PRICES, price_table: priceTable(), minimum_deposit_cents: MINIMUM_DEPOSIT_CENTS, topup_url: topupUrl(env), push_public_key: await pushPublicKey(env), security_email: emailConfigured(env), circles: circleGatesAvailable(env) };
     case 'quote': {
       const op = url.searchParams.get('op');
@@ -260,6 +263,7 @@ async function handle(route, request, env, auth) {
     case 'step-ups': return rpc(env.ACCOUNTS, auth.account, 'list-step-ups');
     case 'step-up-decide': return rpc(env.ACCOUNTS, auth.account, 'decide-step-up', { id: route.params.id, approve: url.pathname.endsWith('/approve'), approver_device: auth.device?.payload.sub });
     case 'address-lists': return addressLists(route, request, env, auth);
+    case 'named-lists': return namedLists(route, request, env, auth);
     case 'net-test': return netTest(request, env, auth);
     case 'rtt': return rttSample(request, env);
     case 'gates': return gates(route, request, env, auth);

@@ -5,6 +5,7 @@ import { verifyCredential, verifyProof, VerificationError } from '../../packages
 import { evaluateGrants, actionNamespace, orgRequirements, grantCaveats } from '../../packages/verify/src/grants.js';
 import { jwks, issuerName } from '../services/issuer.js';
 import { resolveAddressLists } from '../services/address-lists.js';
+import { resolveNamedLists } from '../services/named-lists.js';
 import { resolveAddressWebhooks } from '../services/address-check.js';
 import { resolveOnlineDns } from '../services/online-dns.js';
 import { resolveOnlineRoute } from '../services/online-route.js';
@@ -95,12 +96,13 @@ export async function authorize(request, env, auth, binding = false) {
   // (in the account, below); the evaluator gets a stand-in so it checks everything else.
   const confirmation = payload.confirm ? { iat: now, exp: now + 120, by_timeout: false } : undefined;
   const address_lists = await resolveAddressLists(env, payload.grants);
+  const namedLists = await resolveNamedLists(env, payload.grants);
   // Relay hops the relying party received (B10 N5), checked like an offline verifier does.
   const routed = await resolveOnlineRoute(env, payload, { route: body.route, proof: body.proof, peer: location.network?.ip, audience: body.audience, now });
   // Organisation requirements (VX7) read the account's membership cache: one call, only when needed.
   const requirements = payload.grants.flatMap(g => orgRequirements(g?.require));
   const memberships = requirements.length ? (await rpc(env.ACCOUNTS, payload.acct, 'memberships-for', { requirements })).memberships : undefined;
-  const context = { now, action: body.action, resource: body.resource, location, online: true, address_lists, ...routed, memberships, attestation: payload.device?.attestation, confirmation, policy: policy?.fail_open === false ? { gates: { fail_open: false } } : undefined };
+  const context = { now, action: body.action, resource: body.resource, location, online: true, address_lists, ...namedLists, ...routed, memberships, attestation: payload.device?.attestation, confirmation, policy: policy?.fail_open === false ? { gates: { fail_open: false } } : undefined };
   let evaluation = evaluateGrants(payload.grants, context);
   // DNS names (net.client.addresses.dns) are resolved only for grants that fail on the address alone.
   const dns = await resolveOnlineDns(env, payload.grants, evaluation.results);

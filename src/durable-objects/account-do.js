@@ -24,6 +24,7 @@ import { AccountCompaction } from './account/compaction.js';
 import { AccountDormancy } from './account/dormancy.js';
 import { AccountEmail, SECURITY_EMAIL_LEVELS } from './account/email.js';
 import { AccountAddressLists } from './account/address-lists.js';
+import { AccountNamedLists } from './account/named-lists.js';
 import { AccountCertificateAuthorities } from './account/certificate-authorities.js';
 import { AccountDashboardNet } from './account/dashboard-net.js';
 import { AccountExport } from './account/export.js';
@@ -339,6 +340,7 @@ export class AccountDO {
     const { next_at: outboxAt } = await this.deliverOutbox(now);
     const mailAt = await this.deliverEmail(now);
     const listsAt = await this.publishDueLists(now);
+    const namedListsAt = await this.publishDueNamedLists(now);
     const joinedAt = await this.renewJoined(now);
     const joinedAlertsAt = await this.alertJoinedBalances(now);
     const eventsAt = await this.renewJoinedEvents(now);
@@ -376,7 +378,7 @@ export class AccountDO {
     more = usage.size === 1000;
     const hasWork = (await this.storage.list({ prefix: 'decision:', limit: 1 })).size || (await this.storage.list({ prefix: 'outbox:', limit: 1 })).size;
     // The outbox's retry time wins over the daily pruning pass.
-    const next = [hasWork || more ? now + (more ? 60000 : 86400000) : null, outboxAt, compactAt, mailAt, shortLived === null ? null : Math.max(shortLived, now + 60000), pollAt, listsAt, joinedAt, joinedAlertsAt, eventsAt, consentAt, appBudgetsAt, linksAt, linkedBillingAt, linkEventsAt, holdsAt, circlesAt, casAt, dormantAt, settleAt === null ? null : Math.max(settleAt, now + 1000)].filter(t => t !== null && t !== undefined);
+    const next = [hasWork || more ? now + (more ? 60000 : 86400000) : null, outboxAt, compactAt, mailAt, shortLived === null ? null : Math.max(shortLived, now + 60000), pollAt, listsAt, namedListsAt, joinedAt, joinedAlertsAt, eventsAt, consentAt, appBudgetsAt, linksAt, linkedBillingAt, linkEventsAt, holdsAt, circlesAt, casAt, dormantAt, settleAt === null ? null : Math.max(settleAt, now + 1000)].filter(t => t !== null && t !== undefined);
     // Other requests may queue work while an alarm awaits the network. Preserve their earlier
     // wake-up atomically, rather than overwriting it with this alarm's older work snapshot.
     if (next.length) await this.tx(tx => this.scheduleWake(tx, Math.min(...next)));
@@ -388,7 +390,7 @@ export class AccountDO {
  * `this` bound to the AccountDO, as when they were written in one class: they are copied onto its
  * prototype so op_* dispatch, the alarm and tests find them on the object itself.
  */
-const OPERATION_GROUPS = [AccountAppBudgets, AccountJoined, AccountJoinedEvents, AccountKeys, AccountLeakedKeys, AccountCredentials, AccountNotices, AccountAuthorize, AccountGates, AccountGateDelivery, AccountSignIn, AccountReverify, AccountRecovery, AccountEmailAddress, AccountClerkLink, AccountCompaction, AccountDormancy, AccountEmail, AccountAddressLists, AccountExport, AccountAddressCheck, AccountRelayStatus, AccountLinks, AccountClaudeLinked, AccountOperatorPayer, AccountLinkEvents, AccountTrustPolicies, AccountConnectors, AccountGateway, AccountMcpEvents, AccountMcpTasks, AccountOAuthClients, AccountIdentities, AccountMemberships, AccountIdentitySignals, AccountAssertionIssuers, AccountGroupInvites, AccountCircles, AccountCirclePolicyRead, AccountServiceCircles, AccountCircleChanges, AccountProviderInstalls, AccountCertificateAuthorities, AccountDashboardNet];
+const OPERATION_GROUPS = [AccountAppBudgets, AccountJoined, AccountJoinedEvents, AccountKeys, AccountLeakedKeys, AccountCredentials, AccountNotices, AccountAuthorize, AccountGates, AccountGateDelivery, AccountSignIn, AccountReverify, AccountRecovery, AccountEmailAddress, AccountClerkLink, AccountCompaction, AccountDormancy, AccountEmail, AccountAddressLists, AccountNamedLists, AccountExport, AccountAddressCheck, AccountRelayStatus, AccountLinks, AccountClaudeLinked, AccountOperatorPayer, AccountLinkEvents, AccountTrustPolicies, AccountConnectors, AccountGateway, AccountMcpEvents, AccountMcpTasks, AccountOAuthClients, AccountIdentities, AccountMemberships, AccountIdentitySignals, AccountAssertionIssuers, AccountGroupInvites, AccountCircles, AccountCirclePolicyRead, AccountServiceCircles, AccountCircleChanges, AccountProviderInstalls, AccountCertificateAuthorities, AccountDashboardNet];
 for (const group of OPERATION_GROUPS) {
   for (const [name, descriptor] of Object.entries(Object.getOwnPropertyDescriptors(group.prototype))) {
     if (name === 'constructor') continue;

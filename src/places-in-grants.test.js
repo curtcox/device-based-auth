@@ -37,13 +37,4 @@ describe('polygon areas', () => {
     expect(describeGrant({ actions: ['hashbin:content:write'], where: { source: 'device', areas: [BOX] } })).toContain('inside a 4-corner area starting at 38.4,-90.6 (as reported by the device)');
   });
 
-  it('refuses a named area or hours list that is not one of the account\'s lists', async () => {
-    await fund(env, 'alice');
-    const device = await newDevice();
-    for (const [grant, code] of [[{ where: { source: 'network', lists: [{ id: 'arl_OFFICES001', uri: 'https://status.devicebasedauth.org/v1/areas/arl_OFFICES001' }] } }, 'unknown_area_list'],
-      [{ when: { lists: [{ id: 'hrl_OPENING01', uri: 'https://status.devicebasedauth.org/v1/hours/hrl_OPENING01' }] } }, 'unknown_hours_list']]) {
-      const res = await call(env, 'POST', '/api/v1/credentials', { auth: 'alice', body: { public_jwk: device.publicJwk, aud: ['hashbin.org'], grants: [{ actions: ['hashbin:content:write'], ...grant }] } });
-      expect(res.body.code).toBe(code);
-    }
-  });
 });

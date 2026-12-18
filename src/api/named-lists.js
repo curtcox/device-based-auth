@@ -1,0 +1,57 @@
+import { assert, readJson } from '../utils/errors.js';
+import { rpc } from '../utils/rpc.js';
+import { requireRecentSignIn, recentlySignedIn } from '../auth/reverify.js';
+import { PUBLIC } from '../auth/scopes.js';
+import { NAMED_LIST_KINDS, NAMED_LIST_LIMITS, cleanNamedListInput, namedListKind, namedListKey } from '../services/named-lists.js';
+
+const V1 = '/api/v1';
+
+/** Routes for named lists, spliced into API_ROUTES; they reuse the address lists' scopes and prices. */
+export const NAMED_LIST_ROUTES = ['area-lists', 'hours-lists'].flatMap((base) => [
+  { method: 'GET', path: `${V1}/${base}`, access: 'networks:read', handler: 'named-lists' },
+  { method: 'POST', path: `${V1}/${base}`, access: 'networks:write', handler: 'named-lists', billable: 'address_list' },
+  { method: 'GET', path: `${V1}/${base}/:id`, access: 'networks:read', handler: 'named-lists' },
+  { method: 'PUT', path: `${V1}/${base}/:id`, access: 'networks:write', handler: 'named-lists', billable: 'address_list' },
+  { method: 'DELETE', path: `${V1}/${base}/:id`, access: 'networks:write', handler: 'named-lists' },
+]).concat(['areas', 'hours'].map((dir) => ({ method: 'GET', path: `/status/v1/${dir}/:id`, access: PUBLIC, handler: 'published-named-list' })));
+
+/**
+ * Named area and hours lists (todo/named_area_lists.md): /api/v1/area-lists and
+ * /api/v1/hours-lists. GET lists or reads them; POST creates one; PUT replaces its body (and
+ * name); DELETE publishes a tombstone. A replace that only removes entries narrows every grant
+ * naming the list and needs nothing more; any other replace, and a delete, needs a recent
+ * sign-in, as address-list changes do.
+ */
+export async function namedLists(route, request, env, auth) {
+  const kind = route.path.includes('/area-lists') ? 'area' : 'hours';
+  const k = NAMED_LIST_KINDS[kind];
+  const id = route.params.id;
+  const notFound = `${k.label[0].toUpperCase()}${k.label.slice(1)} not found`;
+  assert(id === undefined || k.id.test(id), 'not_found', notFound, 404);
+  const account = auth.account;
+  if (request.method === 'GET') return id ? rpc(env.ACCOUNTS, account, 'get-named-list', { id, kind }) : rpc(env.ACCOUNTS, account, 'list-named-lists', { kind });
+  if (request.method === 'POST') return rpc(env.ACCOUNTS, account, 'create-named-list', { kind, input: cleanNamedListInput(kind, await readJson(request, NAMED_LIST_LIMITS.bodyBytes), { create: true }) });
+  if (request.method === 'PUT') {
+    const input = cleanNamedListInput(kind, await readJson(request, NAMED_LIST_LIMITS.bodyBytes), { create: false });
+    if (recentlySignedIn(auth)) return rpc(env.ACCOUNTS, account, 'replace-named-list', { id, kind, input });
+    try {
+      return await rpc(env.ACCOUNTS, account, 'replace-named-list', { id, kind, input, narrow_only: true });
+    } catch (error) {
+      if (error?.code === 'needs_recent_sign_in') requireRecentSignIn(auth, `widen or change a ${k.label}`);
+      throw error;
+    }
+  }
+  requireRecentSignIn(auth, `delete a ${k.label}`);
+  return rpc(env.ACCOUNTS, account, 'delete-named-list', { id, kind });
+}
+
+const HEADERS = { 'Content-Type': 'application/jwt', 'Cache-Control': 'public, max-age=60', 'Access-Control-Allow-Origin': '*' };
+
+/** GET /status/v1/areas/:id and /status/v1/hours/:id: a published list through the Worker (local mode; production serves R2 behind the CDN). */
+export async function publishedNamedList(route, env) {
+  const kind = namedListKind(route.params.id);
+  assert(kind && route.path.includes(`/${kind.path}/`), 'not_found', 'Unknown list', 404);
+  const object = await env.STATUS_BUCKET.get(namedListKey(route.params.id));
+  assert(object, 'not_found', 'Unknown list', 404);
+  return new Response(await object.text(), { headers: HEADERS });
+}
