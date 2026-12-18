@@ -50,6 +50,7 @@
 - dba:guide/devices: Phones and PCs: Android, iOS and TPM https://devicebasedauth.org/docs/devices.html
 - dba:guide/github: Building with GitHub https://devicebasedauth.org/docs/github.html
 - dba:guide/joined: Joined accounts https://devicebasedauth.org/docs/joined.html
+- dba:guide/named-lists: Named area and hours lists https://devicebasedauth.org/docs/named-lists.html
 - dba:guide/networks: Network rules and address lists https://devicebasedauth.org/docs/networks.html
 - dba:guide/static-web-apps: Static web apps https://devicebasedauth.org/docs/static-web-apps.html
 
@@ -70,6 +71,7 @@
 - dba:example/linked-accounts: Linked sign-in accounts, memberships and sign-in gates https://devicebasedauth.org/docs/examples/linked-accounts.html
 - dba:example/list-credentials: List your active credentials https://devicebasedauth.org/docs/examples/list-credentials.html
 - dba:example/mcp-tools: MCP tools: what an AI client sees https://devicebasedauth.org/docs/examples/mcp-tools.html
+- dba:example/named-lists: Named area and hours lists: what you have and what one costs https://devicebasedauth.org/docs/examples/named-lists.html
 - dba:example/net-grants: Network grants: allowed addresses and round-trip time https://devicebasedauth.org/docs/examples/net-grants.html
 - dba:example/oidc-sign-in: Sign in with devicebasedauth.org: what a site sets up https://devicebasedauth.org/docs/examples/oidc-sign-in.html
 - dba:example/quote-and-token: Price a call first, then make it https://devicebasedauth.org/docs/examples/quote-and-token.html
@@ -242,7 +244,7 @@
 - dba:op/get_well_known_oauth_authorization_server: GET /.well-known/oauth-authorization-server https://devicebasedauth.org/docs/api/discovery-2.html#get_well_known_oauth_authorization_server
 - dba:op/get_well_known_oauth_protected_resource: GET /.well-known/oauth-protected-resource https://devicebasedauth.org/docs/api/discovery-2.html#get_well_known_oauth_protected_resource
 - dba:op/get_well_known_oauth_protected_resource_mcp: GET /.well-known/oauth-protected-resource/mcp https://devicebasedauth.org/docs/api/discovery-2.html#get_well_known_oauth_protected_resource_mcp
-- dba:op/get_well_known_oauth_protected_resource_mcp_all: GET /.well-known/oauth-protected-resource/mcp/all https://devicebasedauth.org/docs/api/discovery-2.html#get_well_known_oauth_protected_resource_mcp_all
+- dba:op/get_well_known_oauth_protected_resource_mcp_all: GET /.well-known/oauth-protected-resource/mcp/all https://devicebasedauth.org/docs/api/discovery-3.html#get_well_known_oauth_protected_resource_mcp_all
 - dba:op/get_well_known_openid_configuration: GET /.well-known/openid-configuration https://devicebasedauth.org/docs/api/discovery.html#get_well_known_openid_configuration
 - dba:op/get_workload_jwks_json: GET /workload/jwks.json https://devicebasedauth.org/docs/api/workload.html#get_workload_jwks_json
 - dba:op/get_workload_well_known_openid_configuration: GET /workload/.well-known/openid-configuration https://devicebasedauth.org/docs/api/workload.html#get_workload_well_known_openid_configuration
@@ -885,6 +887,7 @@
 - dba:cli/address-lists: dba address-lists https://devicebasedauth.org/docs/api/cli.html#address-lists
 - dba:cli/agent-key: dba agent-key https://devicebasedauth.org/docs/api/cli.html#agent-key
 - dba:cli/approvals: dba approvals https://devicebasedauth.org/docs/api/cli.html#approvals
+- dba:cli/area-lists: dba area-lists https://devicebasedauth.org/docs/api/cli.html#area-lists
 - dba:cli/balances: dba balances https://devicebasedauth.org/docs/api/cli.html#balances
 - dba:cli/ca: dba ca https://devicebasedauth.org/docs/api/cli.html#ca
 - dba:cli/certificate: dba certificate https://devicebasedauth.org/docs/api/cli.html#certificate
@@ -894,6 +897,7 @@
 - dba:cli/enroll: dba enroll https://devicebasedauth.org/docs/api/cli.html#enroll
 - dba:cli/gates: dba gates https://devicebasedauth.org/docs/api/cli.html#gates
 - dba:cli/headers: dba headers https://devicebasedauth.org/docs/api/cli.html#headers
+- dba:cli/hours-lists: dba hours-lists https://devicebasedauth.org/docs/api/cli.html#hours-lists
 - dba:cli/import: dba import https://devicebasedauth.org/docs/api/cli.html#import
 - dba:cli/inspect: dba inspect https://devicebasedauth.org/docs/api/cli.html#inspect
 - dba:cli/list: dba list https://devicebasedauth.org/docs/api/cli.html#list

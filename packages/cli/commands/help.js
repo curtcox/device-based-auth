@@ -56,6 +56,10 @@ Use the credential:
                                             whether each grant's net.client rules pass from here.
   dba address-lists [list|show ID|delete ID] The account's named address lists; create --name NAME and
                                             set ID replace ranges from --cidrs A,B or --file F.
+  dba area-lists [list|show ID|delete ID]   Named area lists for where.lists; create --name NAME and set ID
+                                            take --circles "LAT,LON,M; …" or --file F (JSON areas).
+  dba hours-lists [list|show ID|delete ID]  Named hours lists for when.lists; create --name NAME and set ID
+                                            take --tz ZONE --windows "mon-fri 09:00-17:00; …" or --file F.
   dba curl CURL-ARGS...                     Run curl (7.55+) with the headers added (from a private file, not argv).
                                             --dba-wait[=SECONDS] (anywhere among them): while the site
                                             answers 403 gate_pending, send the request again with a

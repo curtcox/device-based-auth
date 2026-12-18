@@ -18,7 +18,17 @@
 <h1>Discovery, keys and status (3 of 3)</h1>
 <p class="lead">Public discovery documents, issuer keys, status lists, configuration and quotes.</p>
 <p>Parts: <a href="discovery.html">1</a> <a href="discovery-2.html">2</a> <strong>3</strong></p>
-<nav class="docs-toc" aria-label="Operations"><ul><li><a href="#post_api_v1_ssf_provider"><code>POST /api/v1/ssf/{provider}</code></a></li></ul></nav>
+<nav class="docs-toc" aria-label="Operations"><ul><li><a href="#get_well_known_oauth_protected_resource_mcp_all"><code>GET /.well-known/oauth-protected-resource/mcp/all</code></a></li><li><a href="#post_api_v1_ssf_provider"><code>POST /api/v1/ssf/{provider}</code></a></li></ul></nav>
+<section class="docs-op" id="get_well_known_oauth_protected_resource_mcp_all" data-op="dba:op/get_well_known_oauth_protected_resource_mcp_all">
+<h2><span class="docs-method docs-method-get">GET</span> <code>/.well-known/oauth-protected-resource/mcp/all</code></h2>
+<p>RFC 9728 protected-resource metadata for /mcp/all.</p>
+<dl class="docs-facts"><dt>Access</dt><dd>Public: no sign-in.</dd><dt>Price</dt><dd>Free</dd><dt>ID</dt><dd><code>get_well_known_oauth_protected_resource_mcp_all</code></dd></dl>
+<h3>Errors</h3>
+<p>HTTP default, each with a JSON body <code>{ error, code }</code>.</p>
+<h3>Examples using this</h3>
+<p class="muted">None yet.</p>
+<p><a class="button secondary small" href="/tools/explorer.html#GET/.well-known/oauth-protected-resource/mcp/all">Try it</a></p>
+</section>
 <section class="docs-op" id="post_api_v1_ssf_provider" data-op="dba:op/post_api_v1_ssf_provider">
 <h2><span class="docs-method docs-method-post">POST</span> <code>/api/v1/ssf/{provider}</code></h2>
 <p>Shared Signals receiver (RFC 8417/8935, application/secevent+jwt; google: RISC). Events about a linked identity expire its memberships or revoke credentials relying on it. 202 once verified; 400 with err otherwise.</p>

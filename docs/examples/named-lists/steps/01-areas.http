@@ -1,0 +1,2 @@
+# why: A paid read; each area list shows its version and the URI where its signed copy is published.
+GET {{sites.dba}}/api/v1/area-lists

@@ -186,7 +186,7 @@ round-trip timing and DNS. See [network rules](https://devicebasedauth.org/docs/
 
 uses: dba:op/post_api_v1_inspect
 see also: dba:concept/grant, dba:concept/address-list
-used by: dba:example/grants-and-denials, dba:example/net-grants, dba:guide/networks
+used by: dba:example/grants-and-denials, dba:example/net-grants, dba:guide/named-lists, dba:guide/networks
 
 ### Credential (dba:concept/credential)
 
@@ -375,7 +375,7 @@ Add `?dry_run=1` to any billable call to get its price, and (for callers with `a
 balance and whether it suffices. Nothing else happens and nothing is charged.
 
 see also: dba:op/get_api_v1_quote
-used by: dba:example/address-lists, dba:example/balance, dba:example/joined-balances, dba:example/quote-and-token, dba:example/quote-table, dba:example/transactions
+used by: dba:example/address-lists, dba:example/balance, dba:example/joined-balances, dba:example/named-lists, dba:example/quote-and-token, dba:example/quote-table, dba:example/transactions
 
 ### Provenance statement (dba:concept/provenance-statement)
 
@@ -1211,6 +1211,46 @@ export async function run(ctx) {
   }
   ctx.show('table', rows);
   ctx.log(`The grant in words: ${description}`);
+}
+```
+
+### Named area and hours lists: what you have and what one costs (dba:example/named-lists)
+
+https://devicebasedauth.org/docs/examples/named-lists.html
+
+List the account's named area and hours lists with a device that holds dba:networks:read, then price lists of different sizes from the public quotes: one unit per started 16 KiB of body plus a day of published life for each day a change extends it.
+
+Uses: dba:op/get_api_v1_area_lists, dba:op/get_api_v1_hours_lists, dba:op/get_api_v1_quote, dba:price/address_list, dba:price/address_list_day, dba:concept/microdollars. Spends at most 100 µ$.
+
+Step 1: areas (http)
+
+```http
+# why: A paid read; each area list shows its version and the URI where its signed copy is published.
+GET {{sites.dba}}/api/v1/area-lists
+```
+
+Step 2: hours (http)
+
+```http
+# why: Hours lists are listed the same way, from their own route.
+GET {{sites.dba}}/api/v1/hours-lists
+```
+
+Step 3: price (javascript)
+
+```javascript
+// why: A create pays its size and 13 months of published life up front; a later change pays only the days it adds.
+export async function run(ctx) {
+  ctx.log(`This account has ${ctx.state.areas.items.length} area list(s) and ${ctx.state.hours.items.length} hours list(s)`);
+  const quote = async op => (await (await ctx.fetch(`${ctx.sites.dba}/api/v1/quote?op=${op}`)).json()).quote_microdollars;
+  const unit = await quote('address_list'); const day = await quote('address_list_day');
+  // A circle is about 50 bytes of JSON; a 64-corner polygon about 2.5 KiB.
+  const rows = [];
+  for (const [list, bytes] of [['10 circles', 500], ['256 circles', 13000], ['40 polygons of 64 corners', 100000]]) {
+    const units = Math.max(1, Math.ceil(bytes / 16384));
+    rows.push({ list, create_microdollars: units * unit + 395 * day, replace_a_day_later_microdollars: units * unit + day });
+  }
+  ctx.show('table', rows);
 }
 ```
 

@@ -15,7 +15,7 @@ const names = (grant, id) => [...(grant?.where?.lists || []), ...(grant?.when?.l
 
 /**
  * Issuance, in the transaction: every area list (`where.lists`) and hours list (`when.lists`) a
- * grant names must be one of this account's live lists (todo/named_area_lists.md).
+ * grant names must be one of this account's live lists (done/named_area_lists.md).
  */
 export async function checkNamedListsForIssue(tx, grants, now) {
   for (const [i, grant] of grants.entries()) {

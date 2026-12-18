@@ -1,0 +1,73 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Named area and hours lists — devicebasedauth.org</title>
+<meta name="description" content="Name a set of places or opening hours once and use it in many devicebasedauth.org grants: change the list and every grant naming it changes, without reissuing credentials.">
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="/css/site.css">
+<script type="module" src="/js/docs.js"></script>
+<link rel="stylesheet" href="/docs-kit/kit.css">
+<script type="application/json" id="dba-docs">{"id": "dba:guide/named-lists", "kind": "guide", "summary": "Name places and opening hours once, use them in many grants, and change them without reissuing.", "links": {"explains": ["dba:concept/constraint"], "uses": ["dba:op/post_api_v1_area_lists", "dba:op/post_api_v1_hours_lists"]}}</script>
+</head>
+<body>
+<a class="skip-link" href="#main">Skip to content</a>
+<header class="site-header"><div class="bar"><a class="brand" href="/"><img src="/logo.svg" alt="" width="43" height="28">devicebasedauth.org</a><nav class="site-nav" aria-label="Site"><a href="/docs/" aria-current="page">Docs</a><a href="/tools/">Tools</a><a href="/pricing.html">Pricing</a><a class="button small" href="/app.html">Dashboard</a></nav></div></header>
+<main id="main">
+<h1>Named area and hours lists</h1>
+<p class="lead">A grant can say <em>where</em> (<code>where.areas</code>: circles and polygons) and <em>when</em> (<code>when.windows</code>: days and hours in a time zone). When the same places or hours belong in many grants, such as your offices or a shop's opening hours, put them in a named list and name it in each grant. Change the list and every grant naming it follows within a few minutes, without reissuing a credential. The rest of the API is the same as for every grant: see the <a href="/docs/">docs</a>.</p>
+<div class="docs-layout">
+<nav class="docs-toc" aria-label="On this page"><ol>
+<li><a href="#grants">Naming lists in a grant</a></li>
+<li><a href="#manage">Making and changing lists</a></li>
+<li><a href="#cli">From the command line</a></li>
+<li><a href="#prices">Prices</a></li>
+<li><a href="#verifier">Verifier setup</a></li>
+<li><a href="#reasons">Reasons</a></li>
+</ol></nav>
+<div class="docs-body">
+<section id="grants">
+<h2>Naming lists in a grant</h2>
+<p>An <em>area list</em> (<code>arl_…</code>) holds 1–256 areas, circles <code>{lat, lon, radius_m}</code> or polygons <code>{polygon: [{lat, lon}, …]}</code>, with at most 2,048 polygon corners in all. An <em>hours list</em> (<code>hrl_…</code>) holds an IANA time zone and 1–64 windows <code>{days?, from, to}</code>, as in <code>when.windows</code>. A grant names 1–8 of each by id and URI:</p>
+<pre><code>{ "actions": ["example:door:open"],
+  "where": { "source": "device", "lists": [{ "id": "arl_…", "uri": "https://status.devicebasedauth.org/v1/areas/arl_…" }] },
+  "when": { "lists": [{ "id": "hrl_…", "uri": "https://status.devicebasedauth.org/v1/hours/hrl_…" }] } }</code></pre>
+<p>The lists join the grant's own areas or windows: the place must be in one of the areas or in one of the lists' areas, and the time in one of the windows or one of the lists' windows. <code>areas</code> may be left out when <code>lists</code> is there, and <code>when.tz</code> and <code>windows</code> when <code>when.lists</code> is. A credential that names a list is issued as vocabulary version 2 (<code>ver: 2</code>). Issuing it needs the lists to be your account's own (<code>400 unknown_area_list</code>, <code>unknown_hours_list</code>) and their URIs to be the ones devicebasedauth.org gave them (<code>400 invalid_grants</code>).</p>
+<p>Each list is published as a signed <code>dba-areas+jwt</code> or <code>dba-hours+jwt</code> at its URI (<a href="https://github.com/curtcox/device-based-auth/blob/main/spec/lists.md">spec/lists.md §2</a>), so any verifier can check it offline. A list the verifier cannot get counts as matching nothing: such a grant denies rather than allows.</p>
+</section>
+<section id="manage">
+<h2>Making and changing lists</h2>
+<p><code>POST /api/v1/area-lists</code> with <code>{ "name": "Offices", "areas": [ … ] }</code>, or <code>POST /api/v1/hours-lists</code> with <code>{ "name": "Opening", "tz": "America/Chicago", "windows": [ … ] }</code>, creates a list and publishes it within a minute. <code>GET</code> lists them, or reads one with its body and <code>used_by</code>, the live credentials naming it. <code>PUT …/{id}</code> replaces the body (and the name, if sent); <code>DELETE …/{id}</code> publishes a tombstone, so every grant naming the list stops matching through it. An account holds up to 50 lists of each kind. These routes take the <code>dba:networks:read</code> and <code>dba:networks:write</code> scopes, like address lists.</p>
+<p><strong>Narrowing is easy, widening is not.</strong> A replace that only removes areas or windows (and keeps an hours list's zone) only narrows the grants naming it, so it needs nothing more. Any other replace, and a delete, needs a recent sign-in (<code>403 reverification_required</code> otherwise), since it could let a device in at a place or time it was not allowed before.</p>
+</section>
+<section id="cli">
+<h2>From the command line</h2>
+<pre><code>dba area-lists create --name Offices --circles "38.627,-90.199,500; 41.88,-87.63,300"
+dba area-lists set arl_… --file offices.json      # { "areas": [ … ] } or a bare array
+dba hours-lists create --name Opening --tz America/Chicago --windows "mon-fri 09:00-17:00; sat 10:00-14:00"
+dba hours-lists show hrl_…                        # its windows, and how to name it in a grant
+dba area-lists delete arl_…</code></pre>
+<p>Day ranges such as <code>fri-mon</code> wrap past Saturday; a window with no days (or <code>daily</code>) applies every day, and one whose <code>from</code> is after its <code>to</code> runs overnight. The CLI uses this device's credential, or an API key with the scope in <code>DBA_API_KEY</code>.</p>
+</section>
+<section id="prices">
+<h2>Prices</h2>
+<p>A create or replace costs the <code>address_list</code> price for each started 16 KiB of body, plus <code>address_list_day</code> for each day it extends the list's published life to 13 months from now. So a create pays its size and 13 months up front, and a change a day later pays its size and one day. A delete is free. <code>?dry_run=1</code> quotes either without charging. Prices are on <a href="/pricing.html">the pricing page</a>.</p>
+</section>
+<section id="verifier">
+<h2>Verifier setup</h2>
+<p><code>createVerifier</code> from <code>@devicebasedauth/verify</code> fetches, checks and caches named lists itself: a copy is used for 60 seconds, kept for 10 minutes more while fetches fail, and never replaced by an older version. <code>areaLists: false</code> or <code>hoursLists: false</code> turns fetching off (such lists then match nothing); you can pass your own resolver instead (<code>createAreaListResolver</code>, <code>createHoursListResolver</code>). The Python verifier takes <code>area_lists</code> and <code>hours_lists</code>, and the Go one <code>DisableNamedLists</code>. Online, <code>POST /api/v1/authorize</code> reads the lists itself.</p>
+</section>
+<section id="reasons">
+<h2>Reasons</h2>
+<table><thead><tr><th>Reason</th><th>Meaning</th></tr></thead><tbody>
+<tr><td><code>area_list_unavailable:&lt;id&gt;</code></td><td>After <code>outside_location:&lt;source&gt;</code>: a list the grant names could not be had, or its copy was not valid, so it matched nothing.</td></tr>
+<tr><td><code>hours_list_unavailable:&lt;id&gt;</code></td><td>After <code>outside_time_window</code>: the same for an hours list.</td></tr>
+</tbody></table>
+</section>
+</div>
+</div>
+</main>
+<footer class="site-footer"><div class="bar"><span>devicebasedauth.org</span><a href="/docs/">Docs</a><a href="/tools/">Developer tools</a><a href="/pricing.html">Pricing</a><a href="/app.html">Dashboard</a><a href="/openapi.json">OpenAPI</a><a href="/llms.txt">llms.txt</a><a href="/terms.html">Terms</a><a href="/privacy.html">Privacy</a><a href="/sitemap.html">Site map</a><a href="https://github.com/curtcox/device-based-auth">Source</a></div></footer>
+</body>
+</html>

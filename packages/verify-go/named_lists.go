@@ -5,7 +5,7 @@ import (
 	"regexp"
 )
 
-// Named area and hours lists (port of packages/verify/src/named-lists.js; todo/named_area_lists.md).
+// Named area and hours lists (port of packages/verify/src/named-lists.js; done/named_area_lists.md).
 
 var (
 	// AreaListIDPattern and HoursListIDPattern are the ids grants name in where.lists and when.lists.

@@ -1,0 +1,2 @@
+# why: Hours lists are listed the same way, from their own route.
+GET {{sites.dba}}/api/v1/hours-lists

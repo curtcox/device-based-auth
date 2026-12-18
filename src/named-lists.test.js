@@ -5,7 +5,7 @@ import { price } from './utils/pricing.js';
 import { asDevice } from '../test-utils/signup.js';
 import { verifierFor, requestWith } from '../test-utils/integration.js';
 
-// Named area and hours lists (^named-area-lists, todo/named_area_lists.md NL3): the account's
+// Named area and hours lists (^named-area-lists, done/named_area_lists.md NL3): the account's
 // lists, their signed copies, issuance naming them, and verifiers and online decisions reading them.
 
 const DAY = 86400000;

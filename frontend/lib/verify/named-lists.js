@@ -1,6 +1,6 @@
 // Generated from packages/verify/src/named-lists.js by scripts/sync-browser-lib.mjs. Do not edit.
 /**
- * Named area and hours lists (todo/named_area_lists.md): grants name them in `where.lists` and
+ * Named area and hours lists (done/named_area_lists.md): grants name them in `where.lists` and
  * `when.lists`, the issuer publishes them signed (spec/credential.md §7b), and the verifier
  * resolves them into `context.area_lists` and `context.hours_lists` before evaluating
  * (spec/evaluation.md §3.3, §3.4).

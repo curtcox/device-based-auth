@@ -1,4 +1,4 @@
-// Hand-written named area and hours list cases (spec/evaluation.md §3.3, §3.4; todo/named_area_lists.md).
+// Hand-written named area and hours list cases (spec/evaluation.md §3.3, §3.4; done/named_area_lists.md).
 // The verifier resolves lists into context.area_lists and context.hours_lists before evaluating.
 const t = iso => Math.floor(Date.parse(iso) / 1000);
 const W = ['hashbin:content:write'];

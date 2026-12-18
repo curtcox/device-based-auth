@@ -55,5 +55,5 @@ A tombstone has `"deleted": true` and an empty `areas` or `windows`; it matches 
 verifier treats a copy whose body is not valid as unavailable (`area_list_unavailable:<id>`,
 `hours_list_unavailable:<id>`). Lists change the places and times of every credential naming them
 without reissuing it; devicebasedauth.org asks for a recent sign-in for any change that is not
-only a removal of entries (todo/named_area_lists.md).
+only a removal of entries (done/named_area_lists.md).
 

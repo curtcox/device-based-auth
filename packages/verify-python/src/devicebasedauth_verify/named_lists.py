@@ -1,4 +1,4 @@
-"""Named area and hours lists (port of packages/verify/src/named-lists.js; todo/named_area_lists.md)."""
+"""Named area and hours lists (port of packages/verify/src/named-lists.js; done/named_area_lists.md)."""
 from __future__ import annotations
 
 import re

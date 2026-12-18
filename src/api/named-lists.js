@@ -16,7 +16,7 @@ export const NAMED_LIST_ROUTES = ['area-lists', 'hours-lists'].flatMap((base) =>
 ]).concat(['areas', 'hours'].map((dir) => ({ method: 'GET', path: `/status/v1/${dir}/:id`, access: PUBLIC, handler: 'published-named-list' })));
 
 /**
- * Named area and hours lists (todo/named_area_lists.md): /api/v1/area-lists and
+ * Named area and hours lists (done/named_area_lists.md): /api/v1/area-lists and
  * /api/v1/hours-lists. GET lists or reads them; POST creates one; PUT replaces its body (and
  * name); DELETE publishes a tombstone. A replace that only removes entries narrows every grant
  * naming the list and needs nothing more; any other replace, and a delete, needs a recent

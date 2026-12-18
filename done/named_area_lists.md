@@ -1,7 +1,7 @@
 # Named area and hours lists
 
-Status: **approved by the owner 2026-12-18, in progress.** Task `^named-area-lists` in
-[TASKS.md](../TASKS.md); requested by the CVE portal ([cve_portal_requests.md](cve_portal_requests.md)).
+Status: **done 2026-12-18** (approved by the owner the same day). Task `^named-area-lists` in
+[TASKS.md](../TASKS.md); requested by the CVE portal ([cve_portal_requests.md](../todo/cve_portal_requests.md)).
 
 ## Why
 
@@ -50,4 +50,4 @@ do.
   `src/services/named-lists.js`, `account/named-lists.js`; a replace that only removes entries
   needs no recent sign-in; online decisions (`/authorize`, dba:* scope checks) read R2; tests in
   `src/named-lists.test.js` and `src/cost-counts-lists.test.js`.
-- [ ] NL4: CLI (`dba area-lists`, `dba hours-lists`), docs page, OpenAPI, examples.
+- [x] NL4: CLI (`dba area-lists`, `dba hours-lists`), docs page, OpenAPI, examples. Done 2026-12-18: `packages/cli/commands/named-lists.js`, `frontend/docs/named-lists.html`, `docs/examples/named-lists`.

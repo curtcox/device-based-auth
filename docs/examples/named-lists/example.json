@@ -1,0 +1,14 @@
+{
+  "id": "dba:example/named-lists",
+  "title": "Named area and hours lists: what you have and what one costs",
+  "summary": "List the account's named area and hours lists with a device that holds dba:networks:read, then price lists of different sizes from the public quotes: one unit per started 16 KiB of body plus a day of published life for each day a change extends it.",
+  "sites": ["dba"],
+  "uses": ["dba:op/get_api_v1_area_lists", "dba:op/get_api_v1_hours_lists", "dba:op/get_api_v1_quote", "dba:price/address_list", "dba:price/address_list_day", "dba:concept/microdollars"],
+  "vendors": [],
+  "requires": ["account:dba", "balance:dba"],
+  "grants": [{ "actions": ["dba:networks:read"] }],
+  "cost": 100,
+  "creates": [],
+  "languages": ["http", "javascript"],
+  "status": "stable"
+}

@@ -77,6 +77,10 @@ These would be signed and published like address lists (`spec/credential.md` §7
 then change geofences and hours without reissuing every credential. As with address lists,
 widening needs a recent sign-in, and narrowing applies at once.
 
+Done 2026-12-18: `/api/v1/area-lists` and `/api/v1/hours-lists`, named in `where.lists` and
+`when.lists` (spec/lists.md §2; docs at /docs/named-lists.html; plan
+[done/named_area_lists.md](../done/named_area_lists.md)).
+
 ## `^gate-reverify-ui` — show reverification in the Gates workflow
 
 During CVE staging setup, a signed-in device clicked **Register security key** and received

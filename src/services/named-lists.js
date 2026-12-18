@@ -5,7 +5,7 @@ import { activeSigner, issuerName } from './issuer.js';
 import { ADDRESS_LIST_LIFETIME_S } from './address-lists.js';
 
 /**
- * Named area and hours lists (todo/named_area_lists.md, spec/lists.md §2): account-owned places
+ * Named area and hours lists (done/named_area_lists.md, spec/lists.md §2): account-owned places
  * and opening hours that grants name in where.lists and when.lists. Each is published as a signed
  * document beside the address lists, re-signed and priced the same way.
  */
