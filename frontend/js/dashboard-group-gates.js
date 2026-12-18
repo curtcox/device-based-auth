@@ -6,7 +6,7 @@
  */
 import { api } from './api.js';
 import { h, replace, relative, table, field } from './html.js';
-import { enc, flash, errorBox, busy, render, confirmButton } from './dashboard.js';
+import { enc, flash, flashError, errorBox, busy, render, confirmButton } from './dashboard.js';
 
 const SIGN_IN_LIKE = ['sign_in', 'dashboard', 'settings', 'reverify', 'recover'];
 const PROVIDERS = { github: 'GitHub', entra: 'Microsoft Entra', google: 'Google' };
@@ -72,7 +72,7 @@ export async function groupGateForm() {
       try {
         const g = await api('/api/v1/gates', { method: 'POST', body: { kind: 'group', label: field(form, 'label'), ...JSON.parse(field(form, 'target')), n: Number(field(form, 'n')), exclude_owner: !form.querySelector('[name=include_owner]').checked } });
         flash('success', `Added gate ${g.id}.`); await render();
-      } catch (error) { flash('error', error.message); }
+      } catch (error) { flashError(error, () => form.requestSubmit()); }
     });
   });
   return form;

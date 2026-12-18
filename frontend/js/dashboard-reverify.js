@@ -10,10 +10,11 @@ import { h, replace, notice } from './html.js';
 
 /**
  * A panel that opens (or reads) a re-verification and polls it until a gate answers.
- * @param {{ onDone?: () => void }} options onDone runs once it is confirmed
+ * @param {{ onDone?: () => void, retry?: () => void }} options onDone runs once it is confirmed;
+ *   retry, when given, is offered as a "Try again" button that repeats the refused operation
  * @returns {Promise<HTMLElement>}
  */
-export async function reverifyPanel({ onDone } = {}) {
+export async function reverifyPanel({ onDone, retry } = {}) {
   const panel = h('div', { class: 'stack', id: 'reverify-panel' });
   let timer = null; let shown = null;
   const stop = () => { clearInterval(timer); timer = null; };
@@ -32,7 +33,12 @@ export async function reverifyPanel({ onDone } = {}) {
       if (answer) { replace(status, notice('error', error.message)); return; }
       stop(); replace(panel, notice('error', error.message)); return;
     }
-    if (result.status === 'reverified') { stop(); replace(panel, notice('success', h('strong', {}, 'Confirmed. '), 'For the next 10 minutes this browser can do what needs a recent sign-in. Try again now.')); onDone?.(); return; }
+    if (result.status === 'reverified') {
+      stop();
+      const again = retry ? h('button', { type: 'button', id: 'reverify-retry', onclick: () => { again.disabled = true; retry(); } }, 'Try again') : null;
+      replace(panel, notice('success', h('strong', {}, 'Confirmed. '), `For the next 10 minutes this browser can do what needs a recent sign-in. ${retry ? '' : 'Try again now.'}`), again ? h('div', { class: 'actions' }, again) : null);
+      onDone?.(); return;
+    }
     if (result.status === 'denied') { stop(); replace(panel, notice('error', 'Not confirmed: a gate refused, or nobody answered in time. ', h('button', { type: 'button', class: 'link', onclick: () => { shown = null; ask(); } }, 'Ask again'))); return; }
     const req = result.gate_request;
     const factors = req.factors?.entries?.[0]?.gates || [];

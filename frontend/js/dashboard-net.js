@@ -4,7 +4,7 @@
  */
 import { api } from './api.js';
 import { h, notice, table } from './html.js';
-import { flash, busy, refreshStrip, render } from './dashboard.js';
+import { flash, flashError, busy, refreshStrip, render } from './dashboard.js';
 
 /** The network an address is in, as a rule would name it: /24 for IPv4, /64 for IPv6. */
 export function networkOf(address) {
@@ -42,7 +42,7 @@ export async function dashboardNetSection(signIn) {
       else { flash('success', body.net.dashboard ? 'Saved: the dashboard now answers only from these networks.' : 'Removed the dashboard network rule.'); await render(); }
     } catch (error) {
       if (error.code === 'net_rule_excludes_you' && window.confirm(`This rule does not include the address you are using now (${error.details?.address ?? here ?? 'unknown'}). Your next dashboard request from here would be refused until you use a recovery code. Save it anyway?`)) return save(body, true);
-      flash('error', error.message);
+      flashError(error, () => save(body, confirmed));
     }
   };
   const form = h('form', { class: 'stack', id: 'dashboard-net-form' },

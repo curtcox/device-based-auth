@@ -380,7 +380,8 @@ the detail.
   - [ ] Polygon areas ^polygon-areas needs:decide,js
   - [ ] Location reliability tool ^location-reliability needs:decide,js
   - [ ] Named area and time-window lists ^named-area-lists needs:decide,js
-  - [/] Guide gate changes through reverification ^gate-reverify-ui who:claude needs:js,tests
+  - [x] Guide gate changes through reverification ^gate-reverify-ui who:claude needs:js,tests done:2026-12-17
+    Gate forms offer Confirm it is you, then Try again; reverify.spec.js covers both cases
   - [x] Investigate safe first-gate setup ^first-gate-setup who:claude needs:js,tests done:2026-12-17
     Done in 8aac70b; signup e2e and session-reverify.test.js cover it.
   - [ ] Investigate staged audience provisioning ^stage-provisioning needs:decide,js

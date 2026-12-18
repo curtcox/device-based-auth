@@ -41,3 +41,57 @@ test('a dashboard device confirms it is you with an authenticator code, then cre
   await page.getByRole('button', { name: 'Create key' }).click();
   await expect(page.locator('#key-secret')).toHaveText(/^dbak_/);
 });
+
+/** Make this browser the owner's dashboard device and forget the local sign-in. */
+async function becomeDashboardDevice(page, owner, hash) {
+  await signIn(page, owner);
+  const popupEvent = page.waitForEvent('popup');
+  await page.getByRole('button', { name: 'Use this browser as a device for the dashboard' }).click();
+  const popup = await popupEvent;
+  await popup.getByRole('button', { name: /^Approve for/ }).click();
+  await expect(popup.getByText('You can close this window')).toBeVisible();
+  await page.evaluate(() => localStorage.removeItem('dba-local-user'));
+  await page.goto(`/app.html${hash}`);
+  await expect(page.locator('#account-strip')).toContainText('Signed in with this device');
+}
+
+async function virtualAuthenticator(page) {
+  const cdp = await page.context().newCDPSession(page);
+  await cdp.send('WebAuthn.enable');
+  await cdp.send('WebAuthn.addVirtualAuthenticator', { options: { protocol: 'ctap2', transport: 'usb', hasResidentKey: false, hasUserVerification: true, isUserVerified: true } });
+}
+
+test('registering a security key asks to confirm it is you, then retries the registration', async ({ page, request }) => {
+  const owner = uniqueName('reverify-key');
+  await fund(request, owner);
+  const created = await (await request.post('/api/v1/gates', { headers: asLocal(owner), data: { kind: 'totp', label: 'Phone app' } })).json();
+  const secret = unbase32(created.setup.secret);
+  expect((await request.post(`/api/v1/gates/${created.id}/activate`, { headers: asLocal(owner), data: { code: await code(secret) } })).ok()).toBeTruthy();
+  await virtualAuthenticator(page);
+  await becomeDashboardDevice(page, owner, '#gates');
+
+  await page.locator('#gate-key-form').getByLabel('Label').fill('YubiKey 5');
+  await page.getByRole('button', { name: 'Register security key' }).click();
+  await expect(page.locator('#gate-setup')).toContainText('Please confirm it is you');
+  await page.getByRole('button', { name: 'Confirm it is you' }).click();
+  await page.getByLabel('Code from Phone app').fill(await code(secret, 1));
+  await page.getByRole('button', { name: 'Confirm with code' }).click();
+  await expect(page.locator('#reverify-panel')).toContainText('Confirmed.');
+  await page.getByRole('button', { name: 'Try again' }).click();
+  await expect(page.locator('#flash')).toContainText('“YubiKey 5” is registered.');
+  const gates = (await (await request.get('/api/v1/gates', { headers: asLocal(owner) })).json()).items;
+  expect(gates.find(g => g.label === 'YubiKey 5')?.state).toBe('active');
+});
+
+test('a gate change on an account with no gate that can confirm it says how to get back in', async ({ page, request }) => {
+  const owner = uniqueName('reverify-none');
+  await fund(request, owner);
+  await becomeDashboardDevice(page, owner, '#gates');
+
+  await page.getByRole('button', { name: 'Add authenticator app' }).click();
+  await expect(page.locator('#flash')).toContainText('Please confirm it is you');
+  await page.getByRole('button', { name: 'Confirm it is you' }).click();
+  await expect(page.locator('#flash')).toContainText('No eligible gate can confirm this session');
+  await expect(page.locator('#flash').getByRole('link', { name: 'account recovery' })).toHaveAttribute('href', '/recover.html');
+  expect((await (await request.get('/api/v1/gates', { headers: asLocal(owner) })).json()).items.filter(g => g.kind === 'totp')).toEqual([]);
+});

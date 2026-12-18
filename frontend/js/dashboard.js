@@ -37,11 +37,18 @@ export function setViews(pages, locked, netLocked) { views = pages; lockView = l
 
 /** Show a message above the current section until the next navigation. */
 export function flash(kind, ...children) { replace($('#flash'), notice(kind, ...children)); $('#flash').scrollIntoView?.({ block: 'nearest' }); }
+/** Show an API error above the current section, with errorBox's way forward. */
+export function flashError(error, retry) { replace($('#flash'), errorBox(error, { retry })); $('#flash').scrollIntoView?.({ block: 'nearest' }); }
 /** Remove the flash message (on navigation). */
 export function clearFlash() { replace($('#flash')); }
 
-/** Render an API error, with a way forward for the common cases. */
-export function errorBox(error) {
+/**
+ * Render an API error, with a way forward for the common cases.
+ * @param {Error & {status?: number, code?: string, details?: any}} error
+ * @param {{ retry?: () => void }} [options] retry repeats the refused operation once the owner has
+ *   confirmed it is them (reverification_required on a device-signed dashboard)
+ */
+export function errorBox(error, { retry } = {}) {
   if (error.status === 402) {
     const needed = error.details?.needed_microdollars;
     return notice('error', h('strong', {}, 'Insufficient balance. '), needed ? `This needs ${money(needed)} more. ` : '', h('a', { href: '#account' }, 'Add credit on the Account page'), '.');
@@ -50,7 +57,7 @@ export function errorBox(error) {
     // A browser session signs in again; this browser's own device asks one of the owner's gates.
     const box = notice('warn', h('strong', {}, 'Please confirm it is you. '), `${error.message}. `,
       authMode() === 'clerk' ? h('button', { type: 'button', class: 'link', onclick: () => reauthenticate() }, 'Sign in again')
-        : authMode() === 'device' ? h('button', { type: 'button', class: 'link', onclick: async () => { const { reverifyPanel } = await import('./dashboard-reverify.js'); replace(box, await reverifyPanel()); } }, 'Confirm it is you') : null);
+        : authMode() === 'device' ? h('button', { type: 'button', class: 'link', onclick: async () => { const { reverifyPanel } = await import('./dashboard-reverify.js'); replace(box, await reverifyPanel({ retry })); } }, 'Confirm it is you') : null);
     return box;
   }
   if (error.status === 401) return notice('error', `${error.message}. `, h('button', { type: 'button', class: 'link', onclick: () => location.reload() }, 'Sign in again'));
@@ -66,7 +73,7 @@ export function confirmButton(label, question, onConfirm, { confirmLabel = `Yes,
     const yes = h('button', { type: 'button', class: 'danger small' }, confirmLabel);
     yes.addEventListener('click', async () => {
       yes.disabled = true;
-      try { await onConfirm(); } catch (error) { flash('error', error.message); reset(); }
+      try { await onConfirm(); } catch (error) { flashError(error, () => onConfirm().catch(e => flashError(e))); reset(); }
     });
     replace(wrap, h('span', { class: 'small' }, question, ' '), yes, ' ', h('button', { type: 'button', class: 'secondary small', onclick: reset }, 'Cancel'));
   });

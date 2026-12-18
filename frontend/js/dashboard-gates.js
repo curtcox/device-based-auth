@@ -9,7 +9,7 @@ import { qrSvg } from './qr.js';
 import { groupInvitesSection, groupGateForm } from './dashboard-group-gates.js';
 import { dashboardNetSection } from './dashboard-net.js';
 import { signInNetSection } from './dashboard-signin-net.js';
-import { state, enc, flash, errorBox, confirmButton, busy, refreshStrip, render } from './dashboard.js';
+import { state, enc, flash, flashError, errorBox, confirmButton, busy, refreshStrip, render } from './dashboard.js';
 
 // ---------------------------------------------------------------------------------------------
 // Approvals: every gate request still waiting or approved (step-up is the owner gate, task B7)
@@ -127,7 +127,7 @@ export async function gatesView(_arg, current) {
     event.preventDefault();
     busy(deviceForm, async () => {
       try { const g = await api('/api/v1/gates', { method: 'POST', body: { kind: 'dba-device', label: field(deviceForm, 'label'), device_id: field(deviceForm, 'device_id') } }); flash('success', `Added gate ${g.id}.`); await render(); }
-      catch (error) { flash('error', error.message); }
+      catch (error) { flashError(error, () => deviceForm.requestSubmit()); }
     });
   });
   const totpForm = h('form', { class: 'stack', id: 'gate-totp-form' },
@@ -139,13 +139,13 @@ export async function gatesView(_arg, current) {
     event.preventDefault();
     busy(totpForm, async () => {
       let g;
-      try { g = await api('/api/v1/gates', { method: 'POST', body: { kind: 'totp', label: field(totpForm, 'label') } }); } catch (error) { flash('error', error.message); return; }
+      try { g = await api('/api/v1/gates', { method: 'POST', body: { kind: 'totp', label: field(totpForm, 'label') } }); } catch (error) { flashError(error, () => totpForm.requestSubmit()); return; }
       const code = h('input', { name: 'code', inputmode: 'numeric', autocomplete: 'one-time-code', maxlength: 6, required: true });
       const confirm = h('form', { class: 'row', id: 'gate-totp-confirm' }, h('label', {}, 'Code from the app', code), h('div', { class: 'actions' }, h('button', { type: 'submit' }, 'Finish')));
       confirm.addEventListener('submit', async e => {
         e.preventDefault();
         try { await api(`/api/v1/gates/${enc(g.id)}/activate`, { method: 'POST', body: { code: code.value.trim() } }); flash('success', `“${g.label}” is set up.`); await render(); }
-        catch (error) { flash('error', error.message); }
+        catch (error) { flashError(error, () => confirm.requestSubmit()); }
       });
       replace(setup, notice('info',
         h('p', {}, h('strong', {}, 'Add this to your authenticator app now. '), 'It is shown only once. Scan the code with the app, or type the secret.'),
@@ -169,7 +169,7 @@ export async function gatesView(_arg, current) {
         const g = await registerPasskey(api, { label: field(keyForm, 'label'), user_verification: keyForm.elements.uv.checked ? 'required' : 'preferred' });
         flash('success', `“${g.label}” is registered.`); await render();
       } catch (error) {
-        replace(setup, error.name === 'NotAllowedError' ? notice('error', 'The security key did not answer (cancelled or timed out).') : errorBox(error));
+        replace(setup, error.name === 'NotAllowedError' ? notice('error', 'The security key did not answer (cancelled or timed out).') : errorBox(error, { retry: () => keyForm.requestSubmit() }));
       }
     });
   });
@@ -185,7 +185,7 @@ export async function gatesView(_arg, current) {
     busy(hookForm, async () => {
       let jwk; try { jwk = JSON.parse(field(hookForm, 'public_jwk')); } catch { flash('error', 'The public key must be a JSON JWK.'); return; }
       try { const g = await api('/api/v1/gates', { method: 'POST', body: { kind: 'webhook', label: field(hookForm, 'label'), url: field(hookForm, 'url'), public_jwk: jwk } }); flash('success', `Added gate ${g.id}.`); await render(); }
-      catch (error) { flash('error', error.message); }
+      catch (error) { flashError(error, () => hookForm.requestSubmit()); }
     });
   });
   // Duo Push and Okta Verify (task B7 G8): the secret is sealed on the server and never shown again.
@@ -197,7 +197,7 @@ export async function gatesView(_arg, current) {
         const body = { kind, label: field(form, 'label') };
         for (const el of form.querySelectorAll('input[data-key]')) body[el.dataset.key] = el.value.trim();
         try { const g = await api('/api/v1/gates', { method: 'POST', body }); flash('success', `Added gate ${g.id}.`); await render(); }
-        catch (error) { flash('error', error.message); }
+        catch (error) { flashError(error, () => form.requestSubmit()); }
       });
     });
     return form;
@@ -234,7 +234,7 @@ export async function gatesView(_arg, current) {
         if (r.status === 'pending') flash('info', `This change loosens your sign-in gates, so their current gates must approve it (request ${r.gate_request.id}, number ${r.gate_request.number ?? '—'})${r.gate_request.approve_url ? ' — your browsers were sent an approval link' : ''}. Save again once approved.`);
         else flash('success', 'Saved sign-in gates.');
       }
-      catch (error) { flash('error', error.message); }
+      catch (error) { flashError(error, () => settingsForm.requestSubmit()); }
     });
   });
   const codesOut = h('div', { id: 'recovery-codes' });
@@ -242,7 +242,7 @@ export async function gatesView(_arg, current) {
     try {
       const r = await api('/api/v1/settings/recovery-codes', { method: 'POST', body: {} });
       replace(codesOut, notice('warn', h('p', {}, h('strong', {}, 'Save these now; they are shown only once. '), 'Each opens the dashboard once if your gate is lost.'), h('pre', { class: 'code' }, r.codes.join('\n')), copyButton('Copy codes', () => r.codes.join('\n'))));
-    } catch (error) { flash('error', error.message); }
+    } catch (error) { replace(codesOut, errorBox(error, { retry: () => makeCodes.click() })); }
   } }, 'Make recovery codes');
   if (!current()) return [];
   return [
