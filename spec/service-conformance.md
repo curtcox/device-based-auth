@@ -1,8 +1,8 @@
 # Service conformance suite
 
-Status: **slice 1 implemented**: the REST API and the embeddable frame up to gates (task `^service-conformance`,
-PRINCIPLES.md §3.3.1). Gate requests, service circles and the account export are the next slices
-(§5). Source: `packages/service-conformance/`.
+Status: **slices 1 and 2 implemented**: the REST API, the embeddable frame up to its gates, and gate
+requests to webhook gates (task `^service-conformance`, PRINCIPLES.md §3.3.1). Service circles and
+the account export are the next slices (§5). Source: `packages/service-conformance/`.
 
 The key words MUST, MUST NOT, SHOULD and MAY are used as in RFC 2119.
 
@@ -57,6 +57,11 @@ skipped when the run has none.
 | `frame.flow.decline` | Declining in the panel ends `connect` with `consent_declined`, and nothing is issued | frame.md §8 |
 | `frame.flow.forget` | `forget` shows `confirm_forget`, opens the top-level forget page; confirming there revokes the credential (the frame says `revoked`, a relying site sees it) | frame.md §8 |
 
+| `gates.webhook.test` | Testing a webhook gate sends a signed `gate.test` (headers, issuer signature, `aud` the gate's URL, `exp` a minute on, no request details) and reports the service's answer | events.md §6 |
+| `gates.webhook.request` | A use whose grant requires the gate is `gate_pending` with `gate_request { id, retry_after, deadline }`; the gate gets a signed `gate.request` naming entry, number, device, action, audience, `on_timeout` and a callback, with `exp` the deadline; an answer of allow at once allows the use | events.md §6; credential.md §8 |
+| `gates.webhook.callback` | After a 202 the request stays pending; a late answer signed by another key is a 403, the gate's signed deny is accepted, a second answer is a 409, and the use is `gate_denied` | events.md §6 |
+| `gates.webhook.binding` | A gate request bound to a body hash tells the gate `http { method, url, body_sha256 }`; the same body waits on the same request, another body opens another | events.md §6 |
+
 The reference documents are this repository's `frontend/openapi.json` and
 `frontend/frame/integrity.json` (the frame releases a service serves; its files may differ from the
 reference's, but each must match what it publishes).
@@ -69,6 +74,10 @@ An adapter is an object with two functions. Both receive the suite's context fir
   the owner of a new, empty account. `name` is unique to the run (letters, digits, `-`, `_`). The
   session MUST satisfy `x-access: "session"` and every user scope, as a signed-in owner's does.
 - `fund(ctx, owner, microdollars)` adds that much DBA allowance to the owner's account, or throws.
+- Optional: `gateUrl(ctx, localUrl)` returns a URL the service accepts for a webhook gate and
+  delivers to `localUrl`, the suite's approval service on loopback. A service in local mode
+  accepts the loopback URL itself (the default); a deployed one needs a public https URL, such as a
+  tunnel's, or the `gates.*` cases fail.
 
 The frame cases also use the frame's own pages, as a person would: the panel's first button opens
 the top-level popup and its last button declines, and the forget page's first button confirms. The
@@ -97,9 +106,11 @@ publish alarm instead of waiting).
 ## 5. Not covered yet
 
 - The frame's gates (`gate_pending`, durable gate requests, release 1.4), confirmations, composite
-  manifests, the circle-policy exception (§12) and shared-origin warnings: with the gate-request
-  slice.
+  manifests, the circle-policy exception (§12) and shared-origin warnings.
+- Gates other than webhook gates (devices, TOTP, security keys, groups, circles), deadlines that
+  pass with no answer, and confirmations (credential.md §9): they need a person, a clock or another
+  account, and are tested against this implementation only.
 - Frame limits that need many open requests (16 open, 4 streaming) and the 4 MiB response limit.
-- Gate requests (`spec/events.md` §6), service circles (`spec/service-circles.md`) and the account
-  export (`spec/account-export.md`): the next slices, in that order.
+- Service circles (`spec/service-circles.md`) and the account export (`spec/account-export.md`): the
+  next slices, in that order.
 - Response bodies beyond the fields named above: the OpenAPI document declares no response schemas.

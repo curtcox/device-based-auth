@@ -120,6 +120,14 @@ describe('service conformance suite, against a faulty service', () => {
     expect(await fails('frame.releases.immutable', async request => new URL(request.url).pathname === '/frame/v1/frame.js' ? new Response('changed', { headers: { 'Content-Type': 'text/javascript' } }) : null)).toContain('/frame/v1/frame.js');
   });
 
+  it('catches a gate callback that takes an answer signed by another key', async () => {
+    expect(await fails('gates.webhook.callback', async (request, pass) => {
+      if (!/\/api\/v1\/gate-links\/.+\/callback$/.test(new URL(request.url).pathname)) return null;
+      const response = await pass();
+      return response.status === 403 ? Response.json({ status: 'pending' }) : response;
+    })).toContain('another key');
+  });
+
   it('catches an Idempotency-Key replay that charges again', async () => {
     let seen = 0;
     expect(await fails('rest.money.idempotency', async (request, pass) => {

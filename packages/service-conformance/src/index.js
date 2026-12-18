@@ -9,12 +9,13 @@ import { cases as money } from './rest/money.js';
 import { cases as frameHeaders } from './frame/headers.js';
 import { cases as frameProtocol } from './frame/protocol.js';
 import { cases as frameFlows } from './frame/flows.js';
+import { cases as gateRequests } from './gates/webhook.js';
 
 export { ConformanceError, createContext } from './context.js';
 export { localDevAdapter } from './adapters/local-dev.js';
 
 /** Every case, in the order they run. Ids are stable: `<slice>.<area>.<name>`. */
-export const CASES = [...discovery, ...access, ...devices, ...money, ...frameHeaders, ...frameProtocol, ...frameFlows];
+export const CASES = [...discovery, ...access, ...devices, ...money, ...frameHeaders, ...frameProtocol, ...frameFlows, ...gateRequests];
 
 /**
  * Run the suite.
