@@ -252,3 +252,61 @@ test('the grant builder writes gates, and the inspector explains confirm and con
   await expect(page.locator('#confirmation-how')).toContainText('dba-device (answer)');
   await expect(page.locator('#validity')).toContainText('within its validity window');
 });
+
+test('the location page samples a phone inside and away, and reports how each check fares', async ({ page, context, request }) => {
+  const owner = uniqueName('location');
+  await fund(request, owner);
+  await context.grantPermissions(['geolocation']);
+  await context.setGeolocation({ latitude: 38.627, longitude: -90.199, accuracy: 20 });
+  await signIn(page, owner);
+  await page.goto('/tools/location.html');
+
+  // Without a device credential, only the phone's own reading can be sampled.
+  await expect(page.locator('#device-status')).toContainText('no device credential');
+  await expect(page.getByLabel('Include what devicebasedauth.org sees')).not.toBeChecked();
+  await page.getByLabel('Areas').fill('office');
+  await page.getByRole('button', { name: 'Take a sample' }).click();
+  await expect(page.locator('#sample-result')).toContainText('phone 38.6270, -90.1990 ±20 m');
+  await expect(page.locator('#samples-count')).toContainText('1 sample');
+
+  // This page can make the browser a device; then each sample includes a net test.
+  const popupEvent = page.waitForEvent('popup');
+  await page.getByRole('button', { name: 'Use this browser as a device' }).click();
+  const popup = await popupEvent;
+  await popup.getByRole('button', { name: /^Approve for/ }).click();
+  await expect(page.locator('#device-status')).toContainText('Credential');
+  await expect(page.getByLabel('Include what devicebasedauth.org sees')).toBeChecked();
+  await page.getByRole('button', { name: 'Take a sample' }).click();
+  await expect(page.locator('#sample-result')).toContainText(/Recorded \(inside office\): address [^—]+, network place .*round trip \d+ ms/);
+
+  // Away, on a "VPN": far from the office.
+  await context.setGeolocation({ latitude: 41.88, longitude: -87.63, accuracy: 15 });
+  await page.getByLabel('Away from all of them').check();
+  await page.getByLabel('Tags').fill('vpn');
+  await page.getByRole('button', { name: 'Take a sample' }).click();
+  await expect(page.locator('#sample-result')).toContainText('Recorded (away)');
+  await expect(page.locator('#samples-count')).toContainText('3 samples');
+
+  await page.getByRole('button', { name: 'Suggest checks from my samples' }).click();
+  await expect(page.locator('#checks')).toHaveValue(/device place \(office\)/);
+  await page.getByRole('button', { name: 'Run the report' }).click();
+  const device = page.locator('.report-check', { hasText: 'device place (office)' });
+  await expect(device).toContainText('100% of 2');
+  await expect(device).toContainText('0% of 1');
+  // The first sample had no net test, so the round-trip check missed it for that reason.
+  await expect(page.locator('.report-check', { hasText: 'round trip (office)' })).toContainText('rtt_required ×1');
+
+  // Samples download as the CLI's JSON lines, and add back without duplicates.
+  const downloadEvent = page.waitForEvent('download');
+  await page.getByRole('button', { name: 'Download location-samples.jsonl' }).click();
+  const download = await downloadEvent;
+  expect(download.suggestedFilename()).toBe('location-samples.jsonl');
+  const path = await download.path();
+  const lines = (await import('node:fs')).readFileSync(path, 'utf8').trim().split('\n').map(line => JSON.parse(line));
+  expect(lines.map(s => s.inside)).toEqual([['office'], ['office'], []]);
+  expect(lines[1].location.network.rtt_ms).toEqual(expect.any(Number));
+  expect(lines[2]).toMatchObject({ tags: ['vpn'], location: { device: { lat: 41.88, lon: -87.63, acc_m: 15 } } });
+  await page.locator('#import-samples').setInputFiles(path);
+  await expect(page.locator('#samples-list')).toContainText('Added 0 samples');
+  await expect(page.locator('#samples-count')).toContainText('3 samples');
+});

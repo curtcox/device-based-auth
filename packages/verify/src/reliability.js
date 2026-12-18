@@ -13,6 +13,8 @@
  * as the verifier's resolvers return them); without them they count as unavailable.
  */
 import { evaluateGrants, validateGrants } from './grants.js';
+import { distanceMeters } from './places.js';
+import { NET_LIMITS } from './net.js';
 
 const ACTION = 'dba-check:run';
 const CHECK_KEYS = new Set(['where', 'net', 'when']);
@@ -42,6 +44,82 @@ export function runCheck(check, sample, resolved = {}) {
   const context = { action: ACTION, now: sample.at, location, online: true, ...resolved };
   const result = evaluateGrants([{ actions: [ACTION], ...check.grant }], context);
   return { pass: result.allow, reasons: result.allow ? [] : result.reasons[0] };
+}
+
+/** Area and tag names in samples: letters, digits, ".", "_" or "-", 1–64 characters. */
+export const SAMPLE_NAME = /^[A-Za-z0-9_.-]{1,64}$/;
+
+/**
+ * One labelled sample, as `dba location sample` and the browser page (/tools/location.html) record
+ * it. `net` is what GET /api/v1/net-test answered (null when it was not asked), `reading` the
+ * device's own location { lat, lon, acc_m, t? } (null when there was none); `inside` lists the
+ * areas the owner says it really was in ([] when away). Names are checked: a TypeError says which.
+ */
+export function locationSample({ at, device, inside = [], tags, net = null, reading = null }) {
+  const names = (list, what) => {
+    if (!Array.isArray(list) || list.some(n => typeof n !== 'string' || !SAMPLE_NAME.test(n))) throw new TypeError(`${what} must be names of letters, digits, ".", "_" or "-"`);
+    return [...new Set(list)];
+  };
+  const location = {};
+  if (net) location.network = { ...(net.network || {}), ...(net.address ? { ip: net.address } : {}), rtt_ms: net.rtt_ms };
+  if (reading) location.device = reading;
+  return {
+    at, ...(device !== undefined ? { device } : {}), inside: names(inside, 'inside'),
+    ...(tags !== undefined ? { tags: names(tags, 'tags') } : {}), location
+  };
+}
+
+/** Samples from JSON lines (a `location-samples.jsonl` file); blank and unreadable lines are skipped. */
+export function parseSamples(text) {
+  return String(text || '').split('\n').map(line => line.trim()).filter(Boolean).flatMap(line => { try { return [JSON.parse(line)]; } catch { return []; } });
+}
+
+/** Samples as JSON lines, one per line, as `dba location report --file` reads them. */
+export const samplesText = samples => samples.map(s => `${JSON.stringify(s)}\n`).join('');
+
+/** The network an address is in, as a rule would name it: /24 for IPv4, /64 for IPv6 (null when unreadable). */
+function networkOf(address) {
+  if (typeof address !== 'string' || !address) return null;
+  if (!address.includes(':')) { const p = address.split('.'); return p.length === 4 ? `${p.slice(0, 3).join('.')}.0/24` : null; }
+  const [head, tail = ''] = address.split('::');
+  const a = head ? head.split(':') : []; const b = tail ? tail.split(':') : [];
+  const groups = [...a, ...Array(Math.max(0, 8 - a.length - b.length)).fill('0'), ...b];
+  return groups.length === 8 ? `${groups.slice(0, 4).map(g => g.toLowerCase().replace(/^0+(?=.)/, '')).join(':')}::/64` : null;
+}
+
+/** The smallest circle (rounded up, at least `min` metres) around a centroid holding every point, each widened by its accuracy. */
+function circleAround(points, min) {
+  const lat = points.reduce((t, p) => t + p.lat, 0) / points.length;
+  const lon = points.reduce((t, p) => t + p.lon, 0) / points.length;
+  const centre = { lat: Math.round(lat * 1e5) / 1e5, lon: Math.round(lon * 1e5) / 1e5 };
+  const reach = Math.max(...points.map(p => distanceMeters(centre, p) + (p.acc_m || 0)));
+  return { ...centre, radius_m: Math.max(min, Math.ceil((reach * 1.25) / 10) * 10) };
+}
+
+/**
+ * Starting checks fitted to the samples taken inside each area: a device place (a circle around the
+ * device's readings), a network place (around where the network placed it), its address ranges
+ * (/24 or /64 of each address seen) and a round trip half again the slowest seen. They pass on the
+ * samples they were fitted to by construction; their false-pass rates, and their pass rates on
+ * later samples, are what to look at.
+ */
+export function suggestChecks(samples) {
+  const usable = (Array.isArray(samples) ? samples : []).filter(s => s && Number.isFinite(s.at) && Array.isArray(s.inside));
+  const areas = [...new Set(usable.flatMap(s => s.inside))].filter(a => typeof a === 'string' && SAMPLE_NAME.test(a)).sort();
+  const coords = p => p && Number.isFinite(p.lat) && Number.isFinite(p.lon) && Math.abs(p.lat) <= 90 && Math.abs(p.lon) <= 180;
+  const checks = [];
+  for (const area of areas) {
+    const inside = usable.filter(s => s.inside.includes(area));
+    const readings = inside.map(s => s.location?.device).filter(d => coords(d) && Number.isFinite(d.acc_m) && d.acc_m >= 0);
+    const places = inside.map(s => s.location?.network).filter(coords);
+    const nets = [...new Set(inside.map(s => networkOf(s.location?.network?.ip)).filter(Boolean))].slice(0, 64);
+    const rtts = inside.map(s => s.location?.network?.rtt_ms).filter(r => Number.isFinite(r) && r >= 0);
+    if (readings.length) checks.push({ name: `device place (${area})`, area, grant: { where: { source: 'device', areas: [circleAround(readings, 50)] } } });
+    if (places.length) checks.push({ name: `network place (${area})`, area, grant: { where: { source: 'network', areas: [circleAround(places, 5000)] } } });
+    if (nets.length) checks.push({ name: `addresses (${area})`, area, grant: { net: { client: { addresses: { cidrs: nets } } } } });
+    if (rtts.length) checks.push({ name: `round trip (${area})`, area, grant: { net: { client: { latency: { max_rtt_ms: Math.min(NET_LIMITS.maxRttMs, Math.max(10, Math.ceil(Math.max(...rtts) * 1.5))) } } } } });
+  }
+  return checks.slice(0, 64);
 }
 
 function tally() { return { should_pass: 0, passed: 0, should_fail: 0, false_passes: 0 }; }

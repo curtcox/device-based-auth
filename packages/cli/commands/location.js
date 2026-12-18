@@ -5,19 +5,18 @@
  */
 import { appendFile } from 'node:fs/promises';
 import { join } from 'node:path';
-import { inspectCredential, reliabilityReport, reliabilityCheckErrors, grantAddressLists, grantNamedLists, grantDnsNames, createAddressListResolver, createAreaListResolver, createHoursListResolver, createDohResolver } from '@devicebasedauth/verify';
+import { inspectCredential, reliabilityReport, reliabilityCheckErrors, locationSample, parseSamples, SAMPLE_NAME, grantAddressLists, grantNamedLists, grantDnsNames, createAddressListResolver, createAreaListResolver, createHoursListResolver, createDohResolver } from '@devicebasedauth/verify';
 import { UsageError } from '../errors.js';
 import { out, ensureDir, readTextFile, usableDevice } from './profile.js';
 
 const USAGE = 'dba location sample (--inside AREA[,AREA] | --away) [--tag vpn,relay] [--device-at LAT,LON,ACC_M] [--samples 1-5] [--file F] | dba location report --checks FILE [--file F] [--json]';
-const NAME = /^[A-Za-z0-9_.-]{1,64}$/;
 
 /** The default samples file, beside the profile's credential. */
 export const samplesFile = profile => join(profile.paths.dir, 'location-samples.jsonl');
 
 const names = (text, what) => {
   const list = String(text).split(',').map(s => s.trim()).filter(Boolean);
-  if (!list.length || list.some(n => !NAME.test(n))) throw new UsageError(`${what} must be names of letters, digits, ".", "_" or "-"`);
+  if (!list.length || list.some(n => !SAMPLE_NAME.test(n))) throw new UsageError(`${what} must be names of letters, digits, ".", "_" or "-"`);
   return [...new Set(list)];
 };
 
@@ -32,18 +31,15 @@ export function deviceReading(text) {
 /** One labelled sample from a net-test answer and the options (pure, for tests). */
 export function buildSample(result, options, { at, device }) {
   if ((options.inside === undefined) === !options.away) throw new UsageError('Say where this device really is: --inside AREA[,AREA] or --away');
-  const network = { ...(result.network || {}), ...(result.address ? { ip: result.address } : {}), rtt_ms: result.rtt_ms };
-  return {
+  return locationSample({
     at, device, inside: options.away ? [] : names(options.inside, '--inside'),
     ...(options.tag !== undefined ? { tags: names(options.tag, '--tag') } : {}),
-    location: { network, ...(options['device-at'] !== undefined ? { device: deviceReading(options['device-at']) } : {}) }
-  };
+    net: result, reading: options['device-at'] !== undefined ? deviceReading(options['device-at']) : null
+  });
 }
 
 /** Parse a samples file (JSON lines; blank and unreadable lines skipped). */
-export function parseSamples(text) {
-  return String(text || '').split('\n').map(line => line.trim()).filter(Boolean).flatMap(line => { try { return [JSON.parse(line)]; } catch { return []; } });
-}
+export { parseSamples };
 
 const percent = r => r === null ? '   –' : `${Math.round(r * 100)}%`.padStart(4);
 

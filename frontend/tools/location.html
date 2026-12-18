@@ -1,0 +1,65 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Location reliability — devicebasedauth.org</title>
+<meta name="description" content="Take labelled location samples on a phone and measure how often place, address and round-trip checks pass when they should, and when they should not.">
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="/css/site.css">
+<script type="module" src="/js/tools/location.js"></script>
+</head>
+<body>
+<a class="skip-link" href="#main">Skip to content</a>
+<header class="site-header"><div class="bar"><a class="brand" href="/"><img src="/logo.svg" alt="" width="43" height="28">devicebasedauth.org</a><nav class="site-nav" aria-label="Site"><a href="/docs/">Docs</a><a href="/tools/" aria-current="page">Tools</a><a href="/pricing.html">Pricing</a><a class="button small" href="/app.html">Dashboard</a></nav></div></header>
+<main id="main">
+<p><a href="/tools/">← Developer tools</a></p>
+<h1>Location reliability</h1>
+<p class="lead">Take samples on this phone where you really are, and where you are not, then see how often each place, address and round-trip check passes when it should, and when it should not. Samples stay in this browser; download them for <code>dba location report</code>. <a href="/docs/networks.html#reliability">How it works</a>.</p>
+<section class="panel" id="device-panel" aria-labelledby="device-heading">
+<h2 id="device-heading">1. This phone</h2>
+<div id="device-status" aria-live="polite"><p class="muted">Looking for this browser's device credential…</p></div>
+</section>
+<section class="panel" aria-labelledby="sample-heading">
+<h2 id="sample-heading">2. Take a sample</h2>
+<form id="sample-form" class="stack">
+<fieldset><legend>Where are you really?</legend>
+<label class="check"><input type="radio" name="where" value="inside" checked> Inside</label>
+<label>Areas<input name="areas" placeholder="office" autocomplete="off" autocapitalize="none" spellcheck="false"><span class="hint">Comma-separated names of letters, digits, ".", "_" or "-"</span></label>
+<label class="check"><input type="radio" name="where" value="away"> Away from all of them</label>
+</fieldset>
+<label>Tags<input name="tags" placeholder="vpn, relay, wifi, cellular" autocomplete="off" autocapitalize="none" spellcheck="false"><span class="hint">Optional: what is deliberate about this sample</span></label>
+<div class="row">
+<label class="check"><input type="checkbox" name="reading" checked> Include this phone's own location</label>
+<label class="check"><input type="checkbox" name="net" checked> Include what devicebasedauth.org sees</label>
+<label>Round-trip samples<select name="samples"><option>1</option><option>2</option><option selected>3</option><option>4</option><option>5</option></select></label>
+</div>
+<div class="actions"><button type="submit" id="take-sample">Take a sample</button></div>
+</form>
+<div id="sample-result" aria-live="polite"></div>
+</section>
+<section class="panel" aria-labelledby="samples-heading">
+<h2 id="samples-heading">3. Samples</h2>
+<div id="samples-list"></div>
+<div class="actions">
+<button type="button" class="secondary small" id="download-samples">Download location-samples.jsonl</button>
+<label class="button secondary small" for="import-samples">Add samples from a file</label>
+<input type="file" id="import-samples" accept=".jsonl,.json,application/json,text/plain" class="visually-hidden">
+<button type="button" class="secondary small" id="clear-samples">Delete all samples</button>
+</div>
+</section>
+<section class="panel" aria-labelledby="report-heading">
+<h2 id="report-heading">4. Report</h2>
+<label for="checks">Checks (JSON: a list of <code>{ name, area, grant }</code>, each grant with <code>where</code>, <code>net</code> or <code>when</code> only)</label>
+<textarea id="checks" rows="10" spellcheck="false" autocapitalize="none"></textarea>
+<div class="actions">
+<button type="button" id="run-report">Run the report</button>
+<button type="button" class="secondary small" id="suggest-checks">Suggest checks from my samples</button>
+</div>
+<p class="hint">Named area, hours and address lists are fetched when the report runs. Host names in <code>net</code> rules are not looked up here (they match nothing); <code>dba location report</code> resolves them.</p>
+<div id="report" aria-live="polite"></div>
+</section>
+</main>
+<footer class="site-footer"><div class="bar"><span>devicebasedauth.org</span><a href="/docs/">Docs</a><a href="/tools/">Developer tools</a><a href="/pricing.html">Pricing</a><a href="/app.html">Dashboard</a><a href="/openapi.json">OpenAPI</a><a href="/llms.txt">llms.txt</a><a href="/terms.html">Terms</a><a href="/privacy.html">Privacy</a><a href="/sitemap.html">Site map</a><a href="https://github.com/curtcox/device-based-auth">Source</a></div></footer>
+</body>
+</html>

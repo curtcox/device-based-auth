@@ -37,3 +37,13 @@
 
 /frame/:release/*
   Cache-Control: public, max-age=31536000, immutable
+
+# The location reliability page (^location-reliability-web) reads the phone's own location; no
+# other page may. "!" drops the /* value: Cloudflare sends every matching rule's copy otherwise.
+# Both paths: the asset server answers /tools/location.html at /tools/location.
+/tools/location
+  ! Permissions-Policy
+  Permissions-Policy: camera=(), microphone=(), geolocation=(self), payment=()
+/tools/location.html
+  ! Permissions-Policy
+  Permissions-Policy: camera=(), microphone=(), geolocation=(self), payment=()
