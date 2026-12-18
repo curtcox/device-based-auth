@@ -18,6 +18,7 @@ const SCOPES = {
   'credentials:revoke': 'Revoke credentials and devices.',
   'audiences:read': 'Read registered audiences.',
   'audiences:write': 'Register and change audiences you own.',
+  'events:issue': 'Get short-lived publishing tokens for consented site events for first-party audiences you own (paid from the balance).',
   authorize: 'Ask for online authorization decisions for audiences you own (paid from the balance).',
   'provenance:sign': 'Get signed provenance statements for content you publish.',
   'models:invoke': 'Call AI models through your provider links (the broker fee is paid from the balance).'
