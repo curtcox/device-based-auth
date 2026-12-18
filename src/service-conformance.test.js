@@ -155,6 +155,14 @@ describe('service conformance suite, against a faulty service', () => {
       return ++seen === 2 ? editJson(response, body => ({ ...body, cost_microdollars: 111 })) : response;
     })).toContain('cost nothing');
   });
+
+  it('catches an export whose later pages lose records', async () => {
+    expect(await fails('export.pages', async (request, pass) => {
+      const url = new URL(request.url);
+      if (url.pathname !== '/api/v1/export' || !url.searchParams.has('cursor')) return null;
+      return editJson(await pass(), ({ credentials: _gone, ...rest }) => rest);
+    })).toContain('credentials has');
+  });
 });
 
 it('spec/service-conformance.md lists every case, and no case that does not exist', () => {

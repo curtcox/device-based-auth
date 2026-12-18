@@ -1,8 +1,8 @@
 # Service conformance suite
 
-Status: **slices 1–3 implemented**: the REST API, the embeddable frame up to its gates, gate
-requests to webhook gates and service circles (task `^service-conformance`, PRINCIPLES.md §3.3.1).
-The account export is the next slice (§5). Source: `packages/service-conformance/`.
+Status: **implemented**: the REST API, the embeddable frame up to its gates, gate requests to
+webhook gates, service circles and the account export (task `^service-conformance`, PRINCIPLES.md
+§3.3.1). What it does not cover yet is in §5. Source: `packages/service-conformance/`.
 
 The key words MUST, MUST NOT, SHOULD and MAY are used as in RFC 2119.
 
@@ -64,6 +64,10 @@ skipped when the run has none.
 | `circles.service.bind` | Binding a hashbin.org account to a circle: `?dry_run=1` quotes `trust_change` and creates nothing; another resource is refused and creates nothing; the exact consent binds, returning `circle_binding`, the aggregate `circle_policy`, the account and `expires_in: 0`, with no member names; a second binding for the service account is `circle_binding_exists`; the owner's list shows it | service-circles.md |
 | `circles.service.status` | The operator's status read is exact, no-store and refused to others; a proposed `detach_service` shows as a `detach-service` release waiting a full day while the binding stays active; cancelling clears it | service-circles.md |
 | `circles.service.enforce` | Once bound, even an ungated credential's action waits for the circle: the owner cannot answer for it, the members' quorum and the minimum wait must both pass, the allow names the binding, uncached, and is used once | service-circles.md |
+| `export.access` | `GET /api/v1/export` is the owner's: an API key and a device without the dashboard grant get `403 insufficient_scope` | account-export.md |
+| `export.price` | `?dry_run=1` quotes `export` at the listed price and exports nothing; every page is charged exactly that price; an account that cannot pay gets `402` | account-export.md; conventions |
+| `export.pages` | The first page carries `format`, `account`, an ISO `exported_at`, `first_page` and every whole section, with `settings`, `gates` and `api_keys` as the API lists them, and later pages none; with more credentials than a page holds, the paged sections take several pages of at most 200, together give every credential, device and audit event once, and the ledger has the charges; the export holds no API key secret or signed credential | account-export.md |
+| `export.cursor` | An unknown cursor is `400 invalid_cursor` | account-export.md |
 
 The reference documents are this repository's `frontend/openapi.json` and
 `frontend/frame/integrity.json` (the frame releases a service serves; its files may differ from the
@@ -118,7 +122,9 @@ publish alarm instead of waiting).
   pass with no answer, and confirmations (credential.md §9): they need a person, a clock or another
   account, and are tested against this implementation only.
 - Frame limits that need many open requests (16 open, 4 streaming) and the 4 MiB response limit.
-- The account export (`spec/account-export.md`): the next slice.
+- The account export's other whole sections (links, identities, memberships and the rest) beyond
+  being lists, and records removed by compaction: they need other accounts, sign-in providers or
+  13 months.
 - A service circle's release after its day, circle deletion, disclosure loss and the 32-binding
   limit: they need a clock, a day or storage the suite cannot reach.
 - Response bodies beyond the fields named above: the OpenAPI document declares no response schemas.

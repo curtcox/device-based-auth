@@ -11,12 +11,13 @@ import { cases as frameProtocol } from './frame/protocol.js';
 import { cases as frameFlows } from './frame/flows.js';
 import { cases as gateRequests } from './gates/webhook.js';
 import { cases as serviceCircles } from './circles/service-circles.js';
+import { cases as accountExport } from './export/account-export.js';
 
 export { ConformanceError, createContext } from './context.js';
 export { localDevAdapter } from './adapters/local-dev.js';
 
 /** Every case, in the order they run. Ids are stable: `<slice>.<area>.<name>`. */
-export const CASES = [...discovery, ...access, ...devices, ...money, ...frameHeaders, ...frameProtocol, ...frameFlows, ...gateRequests, ...serviceCircles];
+export const CASES = [...discovery, ...access, ...devices, ...money, ...frameHeaders, ...frameProtocol, ...frameFlows, ...gateRequests, ...serviceCircles, ...accountExport];
 
 /**
  * Run the suite.

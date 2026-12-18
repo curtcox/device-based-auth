@@ -14,7 +14,7 @@ export function localDevAdapter({ operator = 'operator' } = {}) {
     /** A signed-in owner of a new account named `name`. */
     async owner(ctx, name) { return { authorization: `LocalDev ${name}` }; },
     /** The registered operator of a first-party audience such as hashbin.org (service circles). */
-    async audienceOperator(ctx, audience) { return { name: operator, authorization: `LocalDev ${operator}` }; },
+    async audienceOperator(_ctx, _audience) { return { name: operator, authorization: `LocalDev ${operator}` }; },
     /** Add `microdollars` of DBA allowance to the owner's account. */
     async fund(ctx, owner, microdollars) {
       const response = await ctx.call('POST', '/api/v1/dev/deposit', { auth: owner.authorization, body: { amount_microdollars: microdollars } });
