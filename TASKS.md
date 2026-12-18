@@ -406,9 +406,10 @@ the detail.
     /tools/location.html: phone reading + net test, samples kept locally as jsonl; tools.spec.js
   - [x] Verify audience domain ownership through REST and MCP ^dba-domain-proof needs:js,docs,tests who:claude done:2026-12-18
     Notes in [done/tasks_notes.md](done/tasks_notes.md).
-  - [/] MCP tools for staging an audience (SP4: get_audience, plan_audience, apply_audience) ^staging-mcp-tools needs:js who:claude
+  - [x] MCP tools for staging an audience (SP4: get_audience, plan_audience, apply_audience) ^staging-mcp-tools needs:js who:claude done:2026-12-18
     Optional slice of done/staged_provisioning.md; OAuth grants carry no resources yet
     Owner 2026-12-18: work on it. Default taken from the plan: apply_audience refused to OAuth sessions (no resource limits); devices, API keys, sessions may
+    get_audience, plan_audience, apply_audience share packages/cli/audiences-run.js with dba audiences; apply refuses OAuth; src/audience-mcp.test.js
   - [ ] Live-check OIDC broker links against a real cloudflare-sts, then turn on oidc_broker_links ^oidc-broker-live who:curt needs:ops
     Deploy cloudflare-sts in your Cloudflare account, run docs/ops/live-checks.md 2.3b, then set PROVIDER_FLAGS oidc_broker_links true
 

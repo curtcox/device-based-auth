@@ -1,6 +1,6 @@
 # Staged audience provisioning
 
-Status: **done 2026-12-18 (SP1 and SP3; SP2 not wanted, SP4 left as ^staging-mcp-tools).** Owner answers at the end of this file. Docs: /docs/staging.html; sample docs/samples/staging-audience.sh. Task
+Status: **done 2026-12-18 (SP1, SP3 and SP4; SP2 not wanted).** Owner answers at the end of this file. Docs: /docs/staging.html; sample docs/samples/staging-audience.sh. Task
 `^stage-provisioning` in [TASKS.md](../TASKS.md), requested by the owner
 ([owner_requests.md](../todo/owner_requests.md)). The slices at the end are proposed tasks.
 
@@ -129,7 +129,10 @@ can carry resources.
 - **SP3, `dba audiences plan|apply|status` (done 2026-12-18)** in `packages/cli`, with the desired-state format
   documented, a docs page "Staging an audience" and an executed example using a `*.localhost`
   audience (local mode skips the domain proof).
-- **SP4, MCP tools** `get_audience`, `plan_audience`, `apply_audience`, after SP1.
+- **SP4, MCP tools (done 2026-12-18, ^staging-mcp-tools)** `get_audience`, `plan_audience`, `apply_audience`, after SP1.
+  They share `packages/cli/audiences-run.js` with the CLI. `apply_audience` is not offered to OAuth
+  sessions and refuses them (`device_credential_required`); the Worker leaves the proof file
+  unchecked in `plan_audience`, and registration checks it.
 
 SP1 and SP3 alone cover a site whose staging is its own DBA account. SP2 matters
 only when staging and production share one.

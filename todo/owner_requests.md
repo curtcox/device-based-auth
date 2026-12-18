@@ -142,4 +142,5 @@ Cover retries, ownership mismatches and keeping production untouched during stag
 staging device credential, `dba audiences plan|apply|status` over a desired-state file, and
 resource-scoped audience routes (`^audience-resources`). **Built 2026-12-18** after the owner's
 answers (a separate staging account; no SP2; apply pays within the credential's spend limit):
-docs at /docs/staging.html.
+docs at /docs/staging.html. The MCP tools `get_audience`, `plan_audience` and `apply_audience`
+followed (`^staging-mcp-tools`; `apply_audience` refuses OAuth sessions).

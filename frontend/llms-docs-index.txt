@@ -478,6 +478,7 @@
 - dba:error/delegation_depth: delegation_depth https://devicebasedauth.org/docs/api/errors.html#delegation_depth
 - dba:error/delegation_refused: delegation_refused https://devicebasedauth.org/docs/api/errors.html#delegation_refused
 - dba:error/deposit_cap: deposit_cap https://devicebasedauth.org/docs/api/errors.html#deposit_cap
+- dba:error/device_credential_required: device_credential_required https://devicebasedauth.org/docs/api/errors.html#device_credential_required
 - dba:error/device_only: device_only https://devicebasedauth.org/docs/api/errors.html#device_only
 - dba:error/device_revoked: device_revoked https://devicebasedauth.org/docs/api/errors.html#device_revoked
 - dba:error/directory_in_use: directory_in_use https://devicebasedauth.org/docs/api/errors.html#directory_in_use
@@ -521,7 +522,7 @@
 - dba:error/handle_required: handle_required https://devicebasedauth.org/docs/api/errors.html#handle_required
 - dba:error/host_not_allowed: host_not_allowed https://devicebasedauth.org/docs/api/errors.html#host_not_allowed
 - dba:error/idempotency_conflict: idempotency_conflict https://devicebasedauth.org/docs/api/errors.html#idempotency_conflict
-- dba:error/idempotency_key_reused: idempotency_key_reused https://devicebasedauth.org/docs/api/errors.html#idempotency_key_reused
+- dba:error/idempotency_key_reused: idempotency_key_reused https://devicebasedauth.org/docs/api/errors-2.html#idempotency_key_reused
 - dba:error/idempotency_required: idempotency_required https://devicebasedauth.org/docs/api/errors-2.html#idempotency_required
 - dba:error/identity_ambiguous: identity_ambiguous https://devicebasedauth.org/docs/api/errors-2.html#identity_ambiguous
 - dba:error/identity_linked_elsewhere: identity_linked_elsewhere https://devicebasedauth.org/docs/api/errors-2.html#identity_linked_elsewhere
@@ -634,7 +635,7 @@
 - dba:error/invalid_signup: invalid_signup https://devicebasedauth.org/docs/api/errors-2.html#invalid_signup
 - dba:error/invalid_site: invalid_site https://devicebasedauth.org/docs/api/errors-2.html#invalid_site
 - dba:error/invalid_sites: invalid_sites https://devicebasedauth.org/docs/api/errors-2.html#invalid_sites
-- dba:error/invalid_source: invalid_source https://devicebasedauth.org/docs/api/errors-2.html#invalid_source
+- dba:error/invalid_source: invalid_source https://devicebasedauth.org/docs/api/errors-3.html#invalid_source
 - dba:error/invalid_sources: invalid_sources https://devicebasedauth.org/docs/api/errors-3.html#invalid_sources
 - dba:error/invalid_state: invalid_state https://devicebasedauth.org/docs/api/errors-3.html#invalid_state
 - dba:error/invalid_subscription: invalid_subscription https://devicebasedauth.org/docs/api/errors-3.html#invalid_subscription
@@ -745,7 +746,7 @@
 - dba:error/resources_not_allowed: resources_not_allowed https://devicebasedauth.org/docs/api/errors-3.html#resources_not_allowed
 - dba:error/response_not_found: response_not_found https://devicebasedauth.org/docs/api/errors-3.html#response_not_found
 - dba:error/reverification_required: reverification_required https://devicebasedauth.org/docs/api/errors-3.html#reverification_required
-- dba:error/revoked: revoked https://devicebasedauth.org/docs/api/errors-3.html#revoked
+- dba:error/revoked: revoked https://devicebasedauth.org/docs/api/errors-4.html#revoked
 - dba:error/roster_full: roster_full https://devicebasedauth.org/docs/api/errors-4.html#roster_full
 - dba:error/roster_unavailable: roster_unavailable https://devicebasedauth.org/docs/api/errors-4.html#roster_unavailable
 - dba:error/route_limit: route_limit https://devicebasedauth.org/docs/api/errors-4.html#route_limit
@@ -872,10 +873,12 @@
 
 - dba:tool/answer_gate_request: Answer gate request https://devicebasedauth.org/docs/api/tools.html#answer_gate_request
 - dba:tool/answer_group_invite: Answer group invite https://devicebasedauth.org/docs/api/tools.html#answer_group_invite
+- dba:tool/apply_audience: Apply an audience https://devicebasedauth.org/docs/api/tools.html#apply_audience
 - dba:tool/audience_domain_proof: Get audience domain proof instructions https://devicebasedauth.org/docs/api/tools.html#audience_domain_proof
 - dba:tool/balance: Balance https://devicebasedauth.org/docs/api/tools.html#balance
 - dba:tool/docs_search: Search the docs https://devicebasedauth.org/docs/api/tools.html#docs_search
 - dba:tool/evaluate_grants: Evaluate grants https://devicebasedauth.org/docs/api/tools.html#evaluate_grants
+- dba:tool/get_audience: Get audience https://devicebasedauth.org/docs/api/tools.html#get_audience
 - dba:tool/get_credential: Get credential https://devicebasedauth.org/docs/api/tools.html#get_credential
 - dba:tool/inspect_credential: Inspect credential https://devicebasedauth.org/docs/api/tools.html#inspect_credential
 - dba:tool/joined_balances: Joined balances https://devicebasedauth.org/docs/api/tools.html#joined_balances
@@ -883,6 +886,7 @@
 - dba:tool/list_gate_requests: List gate requests https://devicebasedauth.org/docs/api/tools.html#list_gate_requests
 - dba:tool/list_gates: List gates https://devicebasedauth.org/docs/api/tools.html#list_gates
 - dba:tool/list_group_invites: List group invites https://devicebasedauth.org/docs/api/tools.html#list_group_invites
+- dba:tool/plan_audience: Plan an audience https://devicebasedauth.org/docs/api/tools.html#plan_audience
 - dba:tool/quote: Quote a price https://devicebasedauth.org/docs/api/tools.html#quote
 - dba:tool/request_enrollment: Request enrollment https://devicebasedauth.org/docs/api/tools.html#request_enrollment
 - dba:tool/revoke_credential: Revoke credential https://devicebasedauth.org/docs/api/tools.html#revoke_credential

@@ -1,0 +1,119 @@
+/**
+ * Plan and apply one audience (done/staged_provisioning.md SP3, SP4), with no I/O of its own: the
+ * caller passes `request` and `say`, so `dba audiences` and the MCP tools plan_audience and
+ * apply_audience run the same steps. Every pass reads the current state first, so applying again
+ * resumes wherever the last pass (or the owner) left off.
+ */
+import { ApiError } from './errors.js';
+import { planSteps, formatSteps, audienceChanges, createBody } from './audiences-plan.js';
+
+export const NEEDS_ACTION = 3;
+export const BLOCKED = 2;
+
+/**
+ * @typedef {(method: string, path: string, options?: { body?: object, auth?: boolean }) => Promise<object>} AudienceRequest
+ *   Calls the API (with the caller's credential unless `auth` is false) and answers its JSON, or
+ *   throws an ApiError carrying the answer's { code, status, body }.
+ */
+
+/** GET a path, or null when the server answers one of `codes` (missing, or not allowed). */
+async function readOrNull(request, path, codes, auth = true) {
+  try { return await request('GET', path, { auth }); } catch (error) {
+    if (error instanceof ApiError && codes.includes(error.code)) return null;
+    throw error;
+  }
+}
+
+/**
+ * Read everything the steps depend on.
+ * @param {AudienceRequest} request
+ * @param {object} desired from parseDesired
+ * @param {{ fetchProof?: (url: string) => Promise<object|null>, withPrice?: boolean, origin: string }} options
+ *   fetchProof reads the published proof file; without it the proof is left unchecked
+ *   (`published` undefined) and registration checks it.
+ */
+export async function assessAudience(request, desired, { fetchProof, withPrice = false, origin }) {
+  const name = encodeURIComponent(desired.name);
+  // The proof instructions are a signed token, stored nowhere: asking for them changes nothing,
+  // and they say which account this credential belongs to.
+  const instructions = await request('POST', `/api/v1/audiences/${name}/domain-proof`);
+  const account = instructions.document.account;
+  const local = instructions.url.startsWith('http:');
+  let current = await readOrNull(request, `/api/v1/audiences/${name}`, ['unknown_audience'], false);
+  let hidden = [];
+  if (current?.owner === account) {
+    const mine = await readOrNull(request, '/api/v1/audiences?mine=1', ['insufficient_scope', 'forbidden']);
+    const full = mine?.items?.find(a => a.name === desired.name);
+    if (full) current = full; else hidden = ['revocation_webhook'];
+  }
+  const published = !current && !local ? (fetchProof ? await fetchProof(instructions.url) : undefined) : null;
+  const gates = desired.needs_gates.length ? (await readOrNull(request, '/api/v1/gates', ['insufficient_scope', 'forbidden']))?.items ?? null : [];
+  const price = withPrice ? (await readOrNull(request, '/api/v1/prices', ['not_found'], false))?.skus?.audience?.price_microdollars : undefined;
+  return { account, current, hidden, gates, price, origin, now: Math.floor(Date.now() / 1000), proof: { url: instructions.url, local, published, document: instructions.document } };
+}
+
+/** The exit status the steps call for: 0 nothing left, NEEDS_ACTION, or BLOCKED. */
+export function exitFor(steps) {
+  if (steps.some(s => s.state === 'blocked')) return BLOCKED;
+  return steps.some(s => s.state !== 'done') ? NEEDS_ACTION : 0;
+}
+
+/** The lines that show the proof document to publish. */
+export function proofLines(state, again) {
+  return [`Publish this as JSON at ${state.proof.url} (it expires in 15 minutes; then ${again}):`, JSON.stringify(state.proof.document)];
+}
+
+/** What an error the owner must resolve means, or null for any other error. */
+export function handOffMessage(error, again) {
+  if (!(error instanceof ApiError)) return null;
+  if (error.code === 'credential_budget_reached') return `! This change costs ${error.body?.price_microdollars} µ$, beyond this credential's monthly limit (${error.body?.spent_microdollars} of ${error.body?.limit_microdollars} µ$ spent). The owner can apply it with their own credential or an API key, or wait for next month.`;
+  if (error.status === 402) return `! The account's balance is too low for this change (${error.message}). The owner adds credit in the dashboard; then ${again}.`;
+  if (error.code === 'reverification_required') return `! ${error.message}. The owner confirms in the dashboard; then ${again}.`;
+  return null;
+}
+
+/**
+ * One pass of apply: do the steps this credential may, in order.
+ * @param {AudienceRequest} request
+ * @param {{ say: (line: string) => void, again: string }} io what to print, and how to resume
+ * @returns {Promise<number|null>} an exit status, or null when it changed something and the
+ *   state should be read again
+ */
+export async function applyAudienceOnce(request, desired, state, { say, again }) {
+  const steps = planSteps(desired, state);
+  const proof = steps.find(s => s.step === 'domain proof');
+  if (steps.some(s => s.state === 'blocked')) { for (const line of formatSteps(desired, steps)) say(line); return BLOCKED; }
+  const name = encodeURIComponent(desired.name);
+  const handOff = error => { const message = handOffMessage(error, again); if (!message) throw error; say(message); return NEEDS_ACTION; };
+  const showProof = detail => { say(`→ domain proof: ${detail}`); for (const line of proofLines(state, again)) say(line); return NEEDS_ACTION; };
+  const testWebhook = async () => {
+    try { const r = await request('POST', `/api/v1/audiences/${name}/webhook-test`); say(`Webhook test: ${r.delivered ? 'delivered' : `not delivered (${r.error ?? `HTTP ${r.status}`})`}.`); }
+    catch (error) { say(`Webhook test: failed (${error.message}).`); }
+  };
+  if (!state.current) {
+    // An unchecked proof (published undefined) is left to registration, which checks it itself.
+    if (proof.state !== 'done' && state.proof.published !== undefined) return showProof(proof.detail);
+    try {
+      const created = await request('POST', '/api/v1/audiences', { body: createBody(desired) });
+      say(`Registered ${created.name} for ${created.cost_microdollars} µ$.`);
+      if (desired.revocation_webhook) await testWebhook();
+      return null;
+    } catch (error) {
+      if (error instanceof ApiError && error.code === 'domain_unverified') return showProof(error.message);
+      if (error instanceof ApiError && error.code === 'audience_exists') return null; // made meanwhile: read again
+      return handOff(error);
+    }
+  }
+  const { changes, unknown } = audienceChanges(desired, state.current, { hidden: state.hidden });
+  if (Object.keys(changes).length) {
+    for (const field of unknown) changes[field] = desired[field];
+    try {
+      const updated = await request('PATCH', `/api/v1/audiences/${name}`, { body: changes });
+      say(`Changed ${Object.keys(changes).join(', ')} for ${updated.cost_microdollars} µ$.`);
+      if (changes.revocation_webhook) await testWebhook();
+      return null;
+    } catch (error) { return handOff(error); }
+  }
+  for (const line of formatSteps(desired, steps)) say(line);
+  return exitFor(steps);
+}

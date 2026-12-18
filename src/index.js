@@ -365,7 +365,7 @@ const worker = {
       assert(route, 'not_found', 'Not found', 404);
       refuseSensitiveToAgents(route, request);
       if (route.free) assert(!(await brakeActive(env)), 'cost_brake', 'This free endpoint is paused by the cost-safety brake; paid endpoints keep working', 503);
-      const auth = route.access === PUBLIC ? null : authenticated.get(request) ?? await authenticate(request, env, { anyAudience: route.access === DEVICE || route.access === AUTHENTICATED, recovery: route.handler === 'renew' });
+      const auth = route.access === PUBLIC ? authenticated.get(request) ?? null : authenticated.get(request) ?? await authenticate(request, env, { anyAudience: route.access === DEVICE || route.access === AUTHENTICATED, recovery: route.handler === 'renew' });
       await requireAccess(env, auth, route.access, route.resource ? route.params[route.resource] : route.bodyResource ? await bodyResource(request, route.bodyResource) : undefined);
       // The dashboard's network rule and its sign-in gate (task B7): see requireDashboardUnlocked.
       requireDashboardUnlocked(auth, route.handler);

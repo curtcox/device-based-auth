@@ -299,7 +299,7 @@
   ]
  },
  "errors_with_hints": {
-  "total": 407,
+  "total": 408,
   "covered": 21,
   "missing": [
    "dba:error/access_tokens_refused",
@@ -358,6 +358,7 @@
    "dba:error/delegation_depth",
    "dba:error/delegation_refused",
    "dba:error/deposit_cap",
+   "dba:error/device_credential_required",
    "dba:error/device_only",
    "dba:error/device_revoked",
    "dba:error/directory_in_use",

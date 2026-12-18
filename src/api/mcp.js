@@ -4,6 +4,7 @@ import { assert, readJson } from '../utils/errors.js';
 import { evaluateGrants, describeGrant, validateGrants } from '../../packages/verify/src/grants.js';
 import { listedTool, TOOL_CATALOG_FORMAT } from '../services/tool-catalog.js';
 import { docsSearch, listPrompts, getPrompt } from '../services/docs-mcp.js';
+import { planAudience, applyAudience } from '../services/audience-mcp.js';
 import { APPROVAL_STATUS_URI, BALANCE_CARD_URI, DBA_APP_URIS, QUOTE_CARD_URI, listMcpAppResources, readMcpAppResource } from '../services/mcp-apps.js';
 
 const object = (properties = {}, required = []) => ({ type: 'object', properties, required, additionalProperties: false });
@@ -25,6 +26,10 @@ export const MCP_TOOLS = [
   { name: 'quote', title: 'Quote a price', annotations: read, thirdParty: [], ui_resource: QUOTE_CARD_URI, description: 'Price of an operation in micro-dollars (issue, renew, decision, read, token, login, audience, gate, gate_webhook, gate_vendor, confirm, notice, address_list, address_list_day).', inputSchema: object({ op: string }, ['op']), path: '/api/v1/quote' },
   { name: 'audience_domain_proof', title: 'Get audience domain proof instructions', annotations: read, thirdParty: [], description: 'Generate a 15-minute proof to publish at the exact hostname before audience registration. Requires audiences:write. Free.', inputSchema: object({ name: string }, ['name']), path: '/api/v1/audiences/:name/domain-proof', method: 'POST' },
   { name: 'verify_audience_domain_proof', title: 'Verify audience domain proof', annotations: { ...write(false, false), openWorldHint: true }, thirdParty: [], description: 'Check that the exact hostname serves a current proof for this account. Requires audiences:write and charges the read price per check.', inputSchema: object({ name: string }, ['name']), path: '/api/v1/audiences/:name/domain-proof/verify', method: 'POST' },
+  // Staging an audience (done/staged_provisioning.md SP4): `desired` is a dba audiences file's JSON.
+  { name: 'get_audience', title: 'Get audience', annotations: read, thirdParty: ['description', 'catalog'], description: 'Read a registered audience (public): its owner account, namespace, catalog and settings. unknown_audience when none is registered.', inputSchema: object({ name: string }, ['name']), path: '/api/v1/audiences/:name' },
+  { name: 'plan_audience', title: 'Plan an audience', annotations: read, thirdParty: ['steps'], scope: 'audiences:write', description: 'Compare a desired audience ({ name, namespace, description?, catalog?, redirect_uris?, revocation_webhook?, needs_gates?: [{ kind }] }, as a `dba audiences` file) with what is registered: the steps apply_audience would take (domain proof, create, update), those the owner must do (gates, spending beyond this credential\'s limit), the price of each change and the proof document to publish. Writes nothing; free. Needs audiences:write for that name.', inputSchema: object({ desired: { type: 'object' } }, ['desired']), local: 'audience-plan' },
+  { name: 'apply_audience', title: 'Apply an audience', annotations: { ...write(true, true), openWorldHint: true }, thirdParty: ['steps', 'log'], scope: 'audiences:write', noOAuth: true, invoking: 'Applying the audience…', invoked: 'Audience applied', description: 'Bring a desired audience (as plan_audience) to that state as far as this credential may: register it once its domain proof is published, change catalog, webhook and redirect URIs (each change billed at the audience price, within the credential\'s monthly spend limit), test the webhook. Stops at the first step the owner must do and says what; calling it again resumes. Device credentials and API keys only: an OAuth grant cannot name the audiences it may change.', inputSchema: object({ desired: { type: 'object' } }, ['desired']), local: 'audience-apply' },
   { name: 'inspect_credential', title: 'Inspect credential', annotations: read, thirdParty: ['payload', 'problems'], description: 'Decode and verify a credential; optionally check an action.', inputSchema: object({ credential: string, action: string, resource: string }, ['credential']), path: '/api/v1/inspect', method: 'POST', body: a => ({ credential: a.credential, ...(a.action ? { check: { action: a.action, resource: a.resource } } : {}) }) },
   // Gates (task B7). Answering is for a device holding dba:approvals:answer, as its own dba-device
   // gate: the server refuses API keys and apps connected over MCP OAuth, so an agent can never pose
@@ -49,7 +54,7 @@ export async function mcp(request, env, auth, invoke, routes = []) {
   const reply = result => Response.json({ jsonrpc: '2.0', id: message.id, result });
   if (message.method === 'initialize') return reply({ protocolVersion: '2025-11-25', capabilities: { tools: {}, prompts: {}, resources: {} }, serverInfo: { name: 'devicebasedauth', version: '0.1.0' } });
   if (message.method === 'ping') return reply({});
-  if (message.method === 'tools/list') return reply({ tools: MCP_TOOLS.map(listedTool) });
+  if (message.method === 'tools/list') return reply({ tools: MCP_TOOLS.filter(t => !(t.noOAuth && auth.oauth)).map(listedTool) });
   // MCP Apps UI resources (B17 VX8, B13 AN4 §7.3, B14 OA3 §7.2): read-only cards, zero network.
   if (message.method === 'resources/list') return reply({ resources: listMcpAppResources(DBA_APP_URIS) });
   if (message.method === 'resources/read') {
@@ -65,6 +70,7 @@ export async function mcp(request, env, auth, invoke, routes = []) {
   const tool = MCP_TOOLS.find(t => t.name === message.params?.name);
   if (!tool) return Response.json({ jsonrpc: '2.0', id: message.id, error: { code: -32602, message: 'Unknown tool' } });
   const text = (value, isError = false) => reply({ content: [{ type: 'text', text: JSON.stringify(value) }], isError });
+  if (tool.noOAuth && auth.oauth) return text({ error: `${tool.name} needs a device credential or an API key: an OAuth grant cannot name the resources it may change`, code: 'device_credential_required' }, true);
   // Step-up (VX6): an OAuth client missing the tool's scope is told which to ask for, before any work.
   const scope = toolScope(tool, routes);
   if (auth.oauth && scope && !auth.scopes.includes(scope)) {
@@ -74,6 +80,8 @@ export async function mcp(request, env, auth, invoke, routes = []) {
     const args = message.params.arguments || {};
     for (const field of tool.inputSchema.required) assert(args[field] !== undefined, 'invalid_arguments', `Missing ${field}`);
     if (tool.local === 'docs') return text(await docsSearch(env, args));
+    if (tool.local === 'audience-plan') return text(await planAudience(args, invoke, env));
+    if (tool.local === 'audience-apply') return text(await applyAudience(args, invoke, env, auth));
     if (tool.local) {
       let grants; try { grants = JSON.parse(args.grants); } catch { assert(false, 'invalid_arguments', 'grants must be a JSON array'); }
       const problems = validateGrants(grants);
@@ -96,6 +104,7 @@ export async function mcp(request, env, auth, invoke, routes = []) {
 
 /** The OAuth scope a tool's route needs (undefined: any signed-in caller). */
 export function toolScope(tool, routes) {
+  if (tool.scope) return tool.scope;
   const route = tool.local ? null : routes.find(r => r.method === (tool.method || 'GET') && r.path === tool.path);
   return route && typeof route.access === 'string' && route.access.includes(':') ? route.access : undefined;
 }

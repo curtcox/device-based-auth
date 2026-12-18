@@ -77,7 +77,8 @@ export function proofState(published, { account, hostname, now }) {
 /**
  * The steps, each { step, state, detail }, state one of done, todo (this credential can do it),
  * owner (the owner must act) or blocked (it cannot be done as asked). `state` holds what was read:
- * { account, proof: { url, local, published }, current (or null), hidden, gates (or null), origin, now }.
+ * { account, proof: { url, local, published (undefined: not checked) }, current (or null), hidden,
+ * gates (or null), origin, now }.
  */
 export function planSteps(desired, state) {
   const steps = [];
@@ -89,6 +90,7 @@ export function planSteps(desired, state) {
   }
   if (current) step('domain proof', 'done', 'not needed: the audience is registered to this account');
   else if (proof.local) step('domain proof', 'done', 'not needed in local development');
+  else if (proof.published === undefined) step('domain proof', 'todo', `publish the document below at ${proof.url}; registering checks it`);
   else {
     const s = proofState(proof.published, { account, hostname: desired.name, now: state.now });
     const publish = `publish the document below at ${proof.url}`;

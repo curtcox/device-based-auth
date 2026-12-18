@@ -9,7 +9,7 @@
 <link rel="stylesheet" href="/css/site.css">
 <script type="module" src="/js/docs.js"></script>
 <link rel="stylesheet" href="/docs-kit/kit.css">
-<script type="application/json" id="dba-docs">{"id": "dba:guide/staging", "kind": "guide", "summary": "Set up a staging audience with a credential limited to it: dba audiences plan, apply and status.", "links": {"uses": ["dba:op/post_api_v1_audiences", "dba:op/patch_api_v1_audiences_name", "dba:op/post_api_v1_audiences_name_domain_proof"]}}</script>
+<script type="application/json" id="dba-docs">{"id": "dba:guide/staging", "kind": "guide", "summary": "Set up a staging audience with a credential limited to it: dba audiences plan, apply and status, or the MCP tools plan_audience and apply_audience.", "links": {"uses": ["dba:op/post_api_v1_audiences", "dba:op/patch_api_v1_audiences_name", "dba:op/post_api_v1_audiences_name_domain_proof"]}}</script>
 </head>
 <body>
 <a class="skip-link" href="#main">Skip to content</a>
@@ -23,6 +23,7 @@
 <li><a href="#credential">The staging credential</a></li>
 <li><a href="#file">The audience file</a></li>
 <li><a href="#commands">Plan, apply, status</a></li>
+<li><a href="#mcp">From an MCP client</a></li>
 <li><a href="#owner">What the owner does</a></li>
 <li><a href="#sample">Example</a></li>
 </ol></nav>
@@ -62,6 +63,17 @@ dba --profile staging audiences status audience.json   # what is done and what i
 </ol>
 <p>The exit status is 0 when nothing is left, 3 when someone must act (publish the proof, add a gate, make a change beyond the spending limit or the balance), and 2 when it cannot be done as asked (the audience belongs to another account). <code>apply --wait SECONDS</code> checks again every 15 seconds instead of exiting with 3, up to 96 hours. <code>--json</code> prints the steps for <code>plan</code> and <code>status</code>. With <code>DBA_API_KEY</code> set, the commands use that key instead of the profile's credential: the owner's way to finish a run.</p>
 <p>Fields the server fills in (defaults in catalog entries, for example) do not count as differences. Without <code>dba:audiences:read</code>, the revocation webhook cannot be read back; it is then sent only together with other changes, and <code>status</code> says it was not checked.</p>
+</section>
+<section id="mcp">
+<h2>From an MCP client</h2>
+<p>An agent connected to <code>https://devicebasedauth.org/mcp</code> has the same steps as tools. Each takes the audience file's JSON as <code>desired</code>:</p>
+<ul>
+<li><code>get_audience</code> reads a registered audience (public).</li>
+<li><code>plan_audience</code> answers the steps with their states, the price of a change, an <code>outcome</code> (<code>done</code>, <code>needs_action</code> or <code>blocked</code>) and, before registration, the proof document to publish. It writes nothing.</li>
+<li><code>apply_audience</code> does what the credential may and answers the same, with a <code>log</code> of what it did. Call it again to resume.</li>
+</ul>
+<p>The server does not fetch the proof file for <code>plan_audience</code>; registering checks it, and <code>apply_audience</code> answers <code>needs_action</code> with the document when it is not there yet.</p>
+<p><code>apply_audience</code> works only with the staging device credential (or an API key). An OAuth grant names scopes, not audiences, so it could change every audience of the account: OAuth clients are not offered the tool, and a call is refused with <code>device_credential_required</code>.</p>
 </section>
 <section id="owner">
 <h2>What the owner does</h2>
