@@ -11,6 +11,10 @@
   Content-Security-Policy: sandbox allow-scripts; default-src 'none'; script-src https://dba-run.dev/code.js blob:; connect-src 'none'; img-src 'none'; style-src 'none'; base-uri 'none'; form-action 'none'; frame-ancestors https://dba-run.dev https://devicebasedauth.org https://hashbin.org https://cronly.org https://subetha.us
   X-Content-Type-Options: nosniff
   Referrer-Policy: no-referrer
+/code
+  Content-Security-Policy: sandbox allow-scripts; default-src 'none'; script-src https://dba-run.dev/code.js blob:; connect-src 'none'; img-src 'none'; style-src 'none'; base-uri 'none'; form-action 'none'; frame-ancestors https://dba-run.dev https://devicebasedauth.org https://hashbin.org https://cronly.org https://subetha.us
+  X-Content-Type-Options: nosniff
+  Referrer-Policy: no-referrer
 /*.js
   X-Content-Type-Options: nosniff
 /kit/*

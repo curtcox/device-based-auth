@@ -313,7 +313,7 @@ the detail.
       0f351b5: scripts/do-namespaces.mjs resolves every class in wrangler.toml after each deploy; the 2026-12-16 deploy log says 7 namespaces (was 5). Left for the owner in the parent: DBA_WORKLOAD_KEYS only
   - [x] Confirm the $50/day agent deposit cap needs:decide who:curt done:2026-12-16
     the owner decided 2026-12-16 (asked in session): keep $50 a day (tally AGENT_TOPUP_DAILY_MICRODOLLARS, live)
-  2026-12-18: the GitHub secret list lacks DBA_WORKLOAD_KEYS, and the live workload JWKS returns 503. Initial key generation and storage await owner approval.
+  2026-12-18: the owner authorized initial workload key setup. DBA_WORKLOAD_KEYS was stored in GitHub Actions and deployed; the production workload JWKS serves public ES256 and RS256 keys.
 - [/] Interactive documentation for the four sites ^B18
   Interactive documentation for the four sites ([plan](todo/interactive_docs.md), DX1–DX11; D38); progress in [todo/interactive_docs_progress.md](todo/interactive_docs_progress.md).
   Full row: [todo/interactive_docs_status.md](todo/interactive_docs_status.md).

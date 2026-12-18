@@ -111,6 +111,7 @@ describe('runner site', () => {
   it('gives the code frame no network and lets it be framed only under the runner and the docs', () => {
     const headers = site.get('_headers');
     const code = /\/code\.html\n {2}Content-Security-Policy: ([^\n]+)/.exec(headers)[1];
+    expect(headers).toContain(`\n/code\n  Content-Security-Policy: ${code}\n`);
     expect(code).toMatch(/^sandbox allow-scripts;/);
     expect(code).toContain("connect-src 'none'");
     expect(code).toContain('script-src https://dba-run.dev/code.js blob:');

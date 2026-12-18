@@ -36,7 +36,7 @@ no Run or Preview button; they say the runner is not available yet and show CI's
    ```
 
    ```bash
-   curl -sI https://dba-run.dev/code.html | grep -i content-security-policy
+   curl -sI https://dba-run.dev/code | grep -i content-security-policy
    ```
 
    The first must end in `frame-ancestors https://devicebasedauth.org https://hashbin.org
