@@ -406,7 +406,7 @@ the detail.
     Plan: todo/staged_provisioning.md slices SP1 and SP3 (SP2, SP4 optional); owner questions at its end
   - [ ] Browser page for location reliability samples (phones) ^location-reliability-web needs:js
     The CLI version is done (^location-reliability); phones need navigator.geolocation readings, saved locally, using reliabilityReport
-  - [ ] Verify audience domain ownership through REST and MCP ^dba-domain-proof needs:js,docs,tests
+  - [/] Verify audience domain ownership through REST and MCP ^dba-domain-proof needs:js,docs,tests who:claude
     Define an account- and hostname-bound proof contract that works before audience registration. Provide a scoped REST proof-instructions and verification flow with machine-readable status and retryable errors, plus MCP tools backed by the same code. Reuse the verification rules on audience registration and document compatibility with the existing /.well-known/devicebasedauth.json account proof.
     Coordinate the exact hostname, proof contents, expiry and replay behavior with HashBin, cronly and SubEtha (^dba-domain-proof in each). Integrate with ^audience-resources without granting wider audience access. Update the audience spec, generated OpenAPI and MCP catalog, developer and operator guides, and CI-executed REST and MCP examples. Test account and hostname mismatch, failed verification and staging/production isolation.
 
