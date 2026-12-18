@@ -215,6 +215,20 @@ describe('revocation', () => {
     const all = await call(env, 'POST', '/api/v1/revoke-all', { auth: 'alice', body: { confirm: 'revoke-all' } }); expect(all.body.count, JSON.stringify(all.body)).toBe(1);
   });
 
+  it('pages the device list with next_cursor (spec/conventions.md, lists)', async () => {
+    await fund(env, 'alice');
+    await enroll(env, 'alice', await newDevice());
+    const storage = env.ACCOUNTS.get('alice').storage;
+    for (let i = 0; i < 250; i++) await storage.put(`device:dev_page${String(i).padStart(3, '0')}`, { id: `dev_page${String(i).padStart(3, '0')}`, name: `Device ${i}` });
+    const first = await call(env, 'GET', '/api/v1/devices', { auth: 'alice' });
+    expect(first.body.items).toHaveLength(200);
+    expect(typeof first.body.next_cursor).toBe('string');
+    const second = await call(env, 'GET', `/api/v1/devices?cursor=${encodeURIComponent(first.body.next_cursor)}`, { auth: 'alice' });
+    expect(second.body.items).toHaveLength(51);
+    expect(second.body.next_cursor).toBe(null);
+    expect(new Set([...first.body.items, ...second.body.items].map(d => d.id)).size).toBe(251);
+  });
+
   it('lets a device revoke itself', async () => {
     await fund(env, 'alice');
     const device = await newDevice();

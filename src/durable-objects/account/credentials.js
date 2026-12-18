@@ -15,6 +15,8 @@ import { price as operationPrice } from '../../utils/pricing.js';
 
 const EVENTS_KEPT = 50;
 const OUTBOX_RETRY_MS = 60000;
+// Devices per page of GET /api/v1/devices.
+const DEVICE_PAGE = 200;
 const monthOf = now => new Date(now).toISOString().slice(0, 7);
 
 /** Credentials whose issuance was itself a fresh proof of ownership (a paid sign-up, a recovery). */
@@ -137,9 +139,12 @@ export class AccountCredentials {
   }
 
   async op_list_devices({ cursor }, now) {
-    const devices = [...(await this.storage.list({ prefix: 'device:', ...(cursor ? { startAfter: cursor } : {}), limit: 200 })).values()];
+    const page = await this.storage.list({ prefix: 'device:', ...(cursor ? { startAfter: cursor } : {}), limit: DEVICE_PAGE });
+    const devices = [...page.values()];
     const creds = [...(await this.storage.list({ prefix: 'cred:' })).values()];
-    return { items: devices.map(d => ({ ...d, credentials: creds.filter(c => c.device_id === d.id).map(c => ({ cid: c.cid, aud: c.aud, state: credentialState(c, now), exp: c.exp })) })) };
+    // A full page may have more after it: the cursor is the last key, as for the other lists.
+    const next_cursor = devices.length === DEVICE_PAGE ? [...page.keys()].at(-1) : null;
+    return { items: devices.map(d => ({ ...d, credentials: creds.filter(c => c.device_id === d.id).map(c => ({ cid: c.cid, aud: c.aud, state: credentialState(c, now), exp: c.exp })) })), next_cursor };
   }
 
   async op_get_device({ id }, now) {

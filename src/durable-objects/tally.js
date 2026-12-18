@@ -33,7 +33,7 @@ export const reservationIds = async (tx, account) => (await tx.get(STATE + accou
 
 /** A refusal raised inside a transaction when the lease cannot cover `amount`. */
 export function leaseShort(account, amount, details = {}) {
-  const error = new ApiError(402, 'insufficient_balance', 'Insufficient balance', { price_microdollars: amount, ...details });
+  const error = new ApiError(402, 'insufficient_balance', 'Insufficient balance', { required_microdollars: amount, price_microdollars: amount, ...details });
   error.lease = { account, amount };
   return error;
 }
@@ -117,7 +117,9 @@ export async function holdsMoney(env, account) {
 /** The API error for a meter refusal outside a transaction: 402 to add money, 503 if tally is down. */
 export function refusalError(refusal, env, details = {}) {
   if (refusal.code === 'ledger_unavailable') return new ApiError(503, 'ledger_unavailable', 'Billing is temporarily unavailable; try again shortly', { price_microdollars: refusal.required_microdollars, retry_after_seconds: 30 });
+  // required_microdollars is the cross-site name (spec/conventions.md); price_ is kept as an alias.
   return new ApiError(402, 'insufficient_balance', 'Insufficient balance', {
+    required_microdollars: refusal.required_microdollars,
     price_microdollars: refusal.required_microdollars,
     needed_microdollars: Math.max(refusal.required_microdollars - (refusal.available_microdollars || 0), 0),
     ...details,

@@ -76,7 +76,7 @@ export async function readBalance(tx, now = Date.now(), { flush = 'persist' } = 
  */
 export function requireFunds(state, amount, details = {}) {
   if (state.spendable_microdollars >= amount) return;
-  if (!state.tally_account) assert(false, 'insufficient_balance', 'Insufficient balance', 402, { needed_microdollars: amount, price_microdollars: amount, ...details });
+  if (!state.tally_account) assert(false, 'insufficient_balance', 'Insufficient balance', 402, { required_microdollars: amount, needed_microdollars: amount, price_microdollars: amount, ...details });
   throw leaseShort(state.tally_account, amount, { needed_microdollars: amount - state.spendable_microdollars, ...details });
 }
 
