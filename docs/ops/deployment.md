@@ -226,6 +226,12 @@ reused; the CLI pins an exact `@devicebasedauth/verify`, so bump that too), then
 owner to approve in the browser (two-factor authentication). For a few minutes the registry may
 answer with an empty `0.0.0-stage` placeholder; check the install after that.
 
+For `devicebasedauth-verify`, configure PyPI Trusted Publishing for `curtcox/device-based-auth`,
+workflow `publish-python.yml`, environment `pypi`. Bump the version in
+`packages/verify-python/pyproject.toml` for each subsequent release, then run **Publish Python
+verifier** on `main`. The workflow builds the source archive and wheel, tests the installed wheel
+and publishes both. Verify the release by installing that version from PyPI.
+
 ## 7. After launch
 
 - Watch the cost report (SafetyDO) against the [loss budget](loss-budget.md), and alerts (`ALERT_WEBHOOK_URL`, posted when the brake turns
