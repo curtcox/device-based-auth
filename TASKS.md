@@ -272,7 +272,7 @@ the detail.
     Done; notes in [done/tasks_notes.md](done/tasks_notes.md).
   - [ ] Publish the dev container feature to GHCR (dba-actions `^ghcr-feature`) needs:ops who:curt #external
   - [ ] D23 registration and partner enrolment, then live checks needs:ops who:curt #external after:D23
-  2026-12-18: dba-actions 9135780 passed test/feature.test.sh and @devcontainers/cli 0.93.0 packaged feature v0.1.0. GHCR publish still needs package-write authentication.
+  2026-12-18: dba-actions run 50345212668 published ghcr.io/curtcox/dba-actions/dba:0.1.0 with package-write permission. The public package installed in a fresh dev container without credentials in run 50345447123; dba --help and DBA_KEY_STORE=file passed.
 - [/] Anthropic and Claude integration ^B13
   Anthropic and Claude ([plan](todo/anthropic_integration.md) §3, AN1–AN12), mostly built as B17 pieces (flags `anthropic_wif`, `anthropic_linked_billing`, `anthropic_signin`, `operator_payers`): connector OAuth and records, site connectors, gateway (with MCP tasks), MCP Apps (`balance-card`, `quote-card`, `approval-status`, `cronly-timeline`, `hashbin-preview`), plugin/skills/desktop extension, agent keys, links, Linked billing, Claude sign-in link, broker (incl.
   Message Batches `/api/v1/claude/batches`, Files API `/api/v1/claude/files*`) and site AI features, Managed Agents sessions and webhooks, `require.claude_org`, provenance.
