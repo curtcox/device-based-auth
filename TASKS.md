@@ -315,7 +315,7 @@ the detail.
   Vendor integrations, shared pieces (D36, D37; [plan](todo/vendor_integrations.md) §9, VX1–VX15); built and proved against fakes and the joined-stack CI.
   Full row: [todo/vendor_integrations_status.md](todo/vendor_integrations_status.md).
   - [x] subetha `app` mode done:2026-12-15
-    Google Chat app mode done 2026-12-15: DBA 9ecfb7e (/subetha subscribe binds the space; POST /api/v1/google/chat-app/spaces/:space/messages as the app, keyless, flag google_chat_app), subetha 98052b0 (POST /v1/endpoints/app, mode google_chat_app). Teams bot delivery is part of MS6 (^B15), which waits on D32
+    Done; notes in [done/tasks_notes.md](done/tasks_notes.md).
   - [ ] Registrations D23/D26/D29/D32/D35 and live checks needs:ops who:curt #external
   - [ ] `DBA_WORKLOAD_KEYS`; `ProviderDO`/`RosterDO` in the cost monitor needs:ops,secrets who:curt #external
     - [x] Cost monitor counts every Durable Object class: the deploy looks the namespace ids up instead of a hand-copied list ^monitor-namespaces who:claude needs:js done:2026-12-16
@@ -381,7 +381,8 @@ the detail.
   - [ ] Location reliability tool ^location-reliability needs:decide,js
   - [ ] Named area and time-window lists ^named-area-lists needs:decide,js
   - [ ] Guide gate changes through reverification ^gate-reverify-ui who:claude needs:js,tests
-  - [/] Investigate safe first-gate setup ^first-gate-setup who:claude needs:js,tests
+  - [x] Investigate safe first-gate setup ^first-gate-setup who:claude needs:js,tests done:2026-12-17
+    Done in 8aac70b; signup e2e and session-reverify.test.js cover it.
   - [ ] Investigate staged audience provisioning ^stage-provisioning needs:decide,js
 
 

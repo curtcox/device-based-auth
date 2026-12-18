@@ -104,3 +104,7 @@ limit. Moved 2026-12-15; TASKS.md stays the only record of status.
 - Comparison and sizes: docs/business/pricing.md "Records kept without rent"; open question 4
 - Forced: the owner decided 2026-12-15 (asked in session): issue prepays ten years of a revoked device (93 to 111 µ$); daily totals and monthly summaries stay a documented exception; the work passes to claude
 - issue 111 µ$ prepays ten years of a revoked device (src/utils/cost-policy-issue.js); daily totals, summaries and revoked workload devices are the approved exception (AGENTS.md §4.1.4, pricing.md)
+
+## subetha `app` mode done:2026-12-15
+
+- Google Chat app mode done 2026-12-15: DBA 9ecfb7e (/subetha subscribe binds the space; POST /api/v1/google/chat-app/spaces/:space/messages as the app, keyless, flag google_chat_app), subetha 98052b0 (POST /v1/endpoints/app, mode google_chat_app). Teams bot delivery is part of MS6 (^B15), which waits on D32
