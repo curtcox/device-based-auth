@@ -56,17 +56,18 @@ func GrantAddressLists(grants any) []ListRef {
 	return out
 }
 
-// VerifyAddressList checks one fetched list document against the issuer's keys; its payload, or
-// nil when it is not a valid list for this id and URI at time now (Unix seconds).
-func VerifyAddressList(jwt string, ref ListRef, issuer string, keys *JWKS, now int64) *Object {
+// VerifyPublishedList checks one fetched list document of a kind (typ, spec/lists.md) against the
+// issuer's keys: signature, iss, sub (the URI fetched), id, ver and exp at time now (Unix seconds).
+// Its payload, or nil. The caller checks the body.
+func VerifyPublishedList(jwt, typ string, ref ListRef, issuer string, keys *JWKS, now int64) *Object {
 	decoded, err := decodeJWSLimit(jwt, addressListMaxBytes)
 	if err != nil {
 		return nil
 	}
 	kid, kidPresent := decoded.Header.Get("kid")
 	key, ok := keys.Find(kid, kidPresent)
-	typ, _ := decoded.Header.Get("typ")
-	if !ok || !strictEqual(typ, AddressListTyp) {
+	headerTyp, _ := decoded.Header.Get("typ")
+	if !ok || !strictEqual(headerTyp, typ) {
 		return nil
 	}
 	verified, err := verifyJWSLimit(jwt, key, addressListMaxBytes)
@@ -85,6 +86,11 @@ func VerifyAddressList(jwt string, ref ListRef, issuer string, keys *JWKS, now i
 	if !isSafeInteger(ver) || !isSafeInteger(exp) || exp.(float64) < float64(now-addressListClockSkew) {
 		return nil
 	}
+	return p
+}
+
+// addressBody is what a verifier keeps of a live address list ({cidrs, ver}), or nil.
+func addressBody(p *Object) map[string]any {
 	cidrs, _ := p.Get("cidrs")
 	list, isList := cidrs.([]any)
 	if !isList {
@@ -95,25 +101,68 @@ func VerifyAddressList(jwt string, ref ListRef, issuer string, keys *JWKS, now i
 			return nil
 		}
 	}
+	ver, _ := p.Get("ver")
+	return map[string]any{"cidrs": cidrs, "ver": ver}
+}
+
+// VerifyAddressList checks one fetched address list document against the issuer's keys; its
+// payload, or nil when it is not a valid list for this id and URI at time now (Unix seconds).
+func VerifyAddressList(jwt string, ref ListRef, issuer string, keys *JWKS, now int64) *Object {
+	p := VerifyPublishedList(jwt, AddressListTyp, ref, issuer, keys, now)
+	if p == nil || addressBody(p) == nil {
+		return nil
+	}
 	return p
 }
 
 type listEntry struct {
 	uri                                     string
 	ver                                     float64
-	list                                    map[string]any // {cidrs, ver}, nil for a tombstone
+	list                                    map[string]any // the kept body ({cidrs, ver}, ...), nil for a tombstone
 	exp, freshUntil, goodUntil, failedUntil int64
 }
 
-// AddressListResolver fetches, verifies and caches named lists for a Verifier.
-type AddressListResolver struct {
-	v     *Verifier
-	mu    sync.Mutex
-	cache map[string]*listEntry
-	order []string
+// PublishedListResolver fetches, verifies and caches one kind of published list for a Verifier
+// (spec/lists.md): typ, the body a verifier keeps of a live list (nil when not valid), and whether
+// a tombstone is well formed (nil: the body check).
+type PublishedListResolver struct {
+	v         *Verifier
+	typ       string
+	body      func(*Object) map[string]any
+	tombstone func(*Object) bool
+	mu        sync.Mutex
+	cache     map[string]*listEntry
+	order     []string
 }
 
-func (r *AddressListResolver) fetch(ctx context.Context, ref ListRef, t int64) *Object {
+// AddressListResolver is the resolver for address lists (spec/lists.md §1).
+type AddressListResolver = PublishedListResolver
+
+func newListResolver(v *Verifier, typ string, body func(*Object) map[string]any, tombstone func(*Object) bool) *PublishedListResolver {
+	return &PublishedListResolver{v: v, typ: typ, body: body, tombstone: tombstone, cache: map[string]*listEntry{}}
+}
+
+// check verifies a document and its body (or, for a tombstone, its shape).
+func (r *PublishedListResolver) check(text string, ref ListRef, keys *JWKS, t int64) *Object {
+	p := VerifyPublishedList(text, r.typ, ref, r.v.issuer, keys, t)
+	if p == nil {
+		return nil
+	}
+	if deleted, _ := p.Get("deleted"); truthy(deleted) {
+		if r.tombstone != nil {
+			if r.tombstone(p) {
+				return p
+			}
+			return nil
+		}
+	}
+	if r.body(p) == nil {
+		return nil
+	}
+	return p
+}
+
+func (r *PublishedListResolver) fetch(ctx context.Context, ref ListRef, t int64) *Object {
 	body, failure, err := r.v.get(ctx, ref.URI, "application/jwt")
 	if err != nil || failure != "" || len(body) > addressListMaxBytes {
 		return nil
@@ -123,17 +172,17 @@ func (r *AddressListResolver) fetch(ctx context.Context, ref ListRef, t int64) *
 	if err != nil {
 		return nil
 	}
-	if p := VerifyAddressList(text, ref, r.v.issuer, keys, t); p != nil {
+	if p := r.check(text, ref, keys, t); p != nil {
 		return p
 	}
 	// A key the cached JWKS does not hold yet: ask once more with a refreshed set.
 	if keys, err = r.v.JWKS(ctx, true); err != nil {
 		return nil
 	}
-	return VerifyAddressList(text, ref, r.v.issuer, keys, t)
+	return r.check(text, ref, keys, t)
 }
 
-func (r *AddressListResolver) resolve(ctx context.Context, ref ListRef) *listEntry {
+func (r *PublishedListResolver) resolve(ctx context.Context, ref ListRef) *listEntry {
 	t := r.v.clock()
 	r.mu.Lock()
 	cached := r.cache[ref.ID]
@@ -154,8 +203,7 @@ func (r *AddressListResolver) resolve(ctx context.Context, ref ListRef) *listEnt
 			exp, _ := p.Get("exp")
 			entry := &listEntry{uri: ref.URI, ver: ver.(float64), exp: int64(exp.(float64)), freshUntil: t + addressListMaxAge, goodUntil: t + addressListMaxAge + addressListStaleFor}
 			if deleted, _ := p.Get("deleted"); !truthy(deleted) {
-				cidrs, _ := p.Get("cidrs")
-				entry.list = map[string]any{"cidrs": cidrs, "ver": ver}
+				entry.list = r.body(p)
 			}
 			if _, had := r.cache[ref.ID]; !had {
 				if len(r.order) >= addressListMaxEntries {
@@ -181,7 +229,7 @@ func (r *AddressListResolver) resolve(ctx context.Context, ref ListRef) *listEnt
 
 // ResolveAll returns {list id: {cidrs, ver} | "unavailable"} for up to 8 lists, ready for
 // Context.AddressLists.
-func (r *AddressListResolver) ResolveAll(ctx context.Context, refs []ListRef) map[string]any {
+func (r *PublishedListResolver) ResolveAll(ctx context.Context, refs []ListRef) map[string]any {
 	t := r.v.clock()
 	out := map[string]any{}
 	n := 0

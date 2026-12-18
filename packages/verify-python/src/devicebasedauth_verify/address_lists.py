@@ -30,9 +30,9 @@ def grant_address_lists(grants) -> list:
     return list(seen.values())
 
 
-def verify_address_list(jwt, *, id: str, uri: str, issuer: str, keys: dict, now: int,
-                        clock_skew: int = ADDRESS_LIST_DEFAULTS["clock_skew"]) -> Optional[dict]:
-    """Check one fetched list document against the issuer's JWKS; the payload, or None."""
+def verify_published_list(jwt, *, typ: str, id: str, uri: str, issuer: str, keys: dict, now: int,
+                          clock_skew: int = ADDRESS_LIST_DEFAULTS["clock_skew"]) -> Optional[dict]:
+    """Check one fetched list document of a kind (``typ``) against the issuer's JWKS; the payload, or None. The caller checks the body."""
     max_bytes = ADDRESS_LIST_DEFAULTS["max_bytes"]
     try:
         header = decode_jws(jwt, max_bytes)["header"]
@@ -40,7 +40,7 @@ def verify_address_list(jwt, *, id: str, uri: str, issuer: str, keys: dict, now:
         return None
     candidates = _js.get(keys, "keys")
     key = next((k for k in candidates if isinstance(k, dict) and _js.strict_eq(k.get("kid"), _js.get(header, "kid"))), None) if isinstance(candidates, list) else None
-    if key is None or not _js.strict_eq(_js.get(header, "typ"), ADDRESS_LIST_TYP):
+    if key is None or not _js.strict_eq(_js.get(header, "typ"), typ):
         return None
     try:
         decoded = verify_jws(jwt, key, max_bytes)
@@ -53,20 +53,44 @@ def verify_address_list(jwt, *, id: str, uri: str, issuer: str, keys: dict, now:
         return None
     if not _js.is_safe_integer(payload.get("ver")) or not _js.is_safe_integer(payload.get("exp")) or payload["exp"] < now - clock_skew:
         return None
-    cidrs = payload.get("cidrs")
-    if not isinstance(cidrs, list) or any(not isinstance(c, str) for c in cidrs):
-        return None
     return payload
 
 
-class AddressListResolver:
-    """resolve_all(refs) -> {id: {"cidrs", "ver"} | "unavailable"}. ``jwks(force)`` gives the issuer's key set."""
+def _address_body(payload) -> Optional[dict]:
+    cidrs = payload.get("cidrs")
+    if not isinstance(cidrs, list) or any(not isinstance(c, str) for c in cidrs):
+        return None
+    return {"cidrs": cidrs, "ver": payload["ver"]}
 
-    def __init__(self, *, issuer: str, fetch: Callable, jwks: Callable[[bool], dict], now: Optional[Callable[[], int]] = None, **options):
+
+def verify_address_list(jwt, **options) -> Optional[dict]:
+    """Check one fetched address list document against the issuer's JWKS; the payload, or None."""
+    payload = verify_published_list(jwt, typ=ADDRESS_LIST_TYP, **options)
+    return payload if payload and _address_body(payload) else None
+
+
+class PublishedListResolver:
+    """resolve_all(refs) -> {id: body | "unavailable"} for one kind of published list (spec/lists.md).
+
+    ``body(payload)`` is what a verifier keeps of a live list, or None when its body is not valid;
+    ``tombstone(payload)`` whether a deleted list's document is well formed (default: body).
+    ``jwks(force)`` gives the issuer's key set.
+    """
+
+    def __init__(self, *, typ: str, body: Callable, issuer: str, fetch: Callable, jwks: Callable[[bool], dict],
+                 now: Optional[Callable[[], int]] = None, tombstone: Optional[Callable] = None, **options):
         self.o = {**ADDRESS_LIST_DEFAULTS, **options}
+        self.typ, self.body, self.tombstone = typ, body, tombstone or body
         self.issuer, self._fetch, self._jwks = issuer, fetch, jwks
         self._now = now or (lambda: int(time.time()))
         self._cache: dict = {}
+
+    def _check(self, text, ref, t, force):
+        payload = verify_published_list(text, typ=self.typ, id=ref["id"], uri=ref["uri"], issuer=self.issuer, keys=self._jwks(force), now=t, clock_skew=self.o["clock_skew"])
+        if not payload:
+            return None
+        ok = self.tombstone(payload) if _js.truthy(payload.get("deleted")) else self.body(payload)
+        return payload if ok else None
 
     def _fetch_list(self, ref: dict, t: int) -> Optional[dict]:
         try:
@@ -78,11 +102,9 @@ class AddressListResolver:
         text = response.text().strip()
         if len(text) > self.o["max_bytes"]:
             return None
-        check = dict(id=ref["id"], uri=ref["uri"], issuer=self.issuer, now=t, clock_skew=self.o["clock_skew"])
         try:
-            payload = verify_address_list(text, keys=self._jwks(False), **check)
             # A key the cached JWKS does not hold yet: ask once more with a refreshed set.
-            return payload or verify_address_list(text, keys=self._jwks(True), **check)
+            return self._check(text, ref, t, False) or self._check(text, ref, t, True)
         except Exception:
             return None
 
@@ -94,7 +116,7 @@ class AddressListResolver:
             return cached
         payload = self._fetch_list(ref, t)
         if payload and (not same or payload["ver"] >= cached["ver"]):
-            entry = {"uri": ref["uri"], "ver": payload["ver"], "list": None if _js.truthy(payload.get("deleted")) else {"cidrs": payload["cidrs"], "ver": payload["ver"]},
+            entry = {"uri": ref["uri"], "ver": payload["ver"], "list": None if _js.truthy(payload.get("deleted")) else self.body(payload),
                      "exp": payload["exp"], "fresh_until": t + self.o["max_age"], "good_until": t + self.o["max_age"] + self.o["stale_for"], "failed_until": 0}
             if ref["id"] not in self._cache and len(self._cache) >= self.o["max_entries"]:
                 self._cache.pop(next(iter(self._cache)))
@@ -117,6 +139,13 @@ class AddressListResolver:
             usable = entry is not None and entry["list"] is not None and entry["good_until"] > t and entry["exp"] >= t - self.o["clock_skew"]
             out[ref["id"]] = entry["list"] if usable else "unavailable"
         return out
+
+
+class AddressListResolver(PublishedListResolver):
+    """resolve_all(refs) -> {id: {"cidrs", "ver"} | "unavailable"} for address lists (spec/lists.md §1)."""
+
+    def __init__(self, **options):
+        super().__init__(typ=ADDRESS_LIST_TYP, body=_address_body, **options)
 
 
 def create_address_list_resolver(**options) -> AddressListResolver:

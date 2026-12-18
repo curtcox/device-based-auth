@@ -44,7 +44,7 @@ do.
 ## Slices
 
 - [x] NL1: format and evaluator in the JS, Python and Go verifiers; vectors; spec (lists.md §2). Done 2026-12-18; issuance refuses named lists until NL3 (`unknown_area_list`, `unknown_hours_list`).
-- [ ] NL2: verifiers fetch, check and cache lists (a shared resolver for all three list kinds).
+- [x] NL2: verifiers fetch, check and cache lists (a shared resolver for all three list kinds). Done 2026-12-18: `createPublishedListResolver` (JS), `PublishedListResolver` (Python, Go); options `areaLists`/`hoursLists`, `area_lists`/`hours_lists`, `DisableNamedLists`.
 - [ ] NL3: service: `/api/v1/area-lists`, `/api/v1/hours-lists`, publishing, re-signing,
   issuance checks, prices and cost counts.
 - [ ] NL4: CLI (`dba area-lists`, `dba hours-lists`), docs page, OpenAPI, examples.

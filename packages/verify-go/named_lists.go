@@ -211,3 +211,24 @@ func GrantsUseNamedLists(grants any) bool {
 	}
 	return false
 }
+
+// areaBody is what a verifier keeps of a live area list ({areas, ver}), or nil when not valid.
+func areaBody(p *Object) map[string]any {
+	if len(AreaListErrors(p)) > 0 {
+		return nil
+	}
+	areas, _ := p.Get("areas")
+	ver, _ := p.Get("ver")
+	return map[string]any{"areas": areas, "ver": ver}
+}
+
+// hoursBody is what a verifier keeps of a live hours list ({tz, windows, ver}), or nil.
+func hoursBody(p *Object) map[string]any {
+	if len(HoursListErrors(p)) > 0 {
+		return nil
+	}
+	tz, _ := p.Get("tz")
+	windows, _ := p.Get("windows")
+	ver, _ := p.Get("ver")
+	return map[string]any{"tz": tz, "windows": windows, "ver": ver}
+}

@@ -17,7 +17,7 @@ export { VOCABULARY_VERSION, VOCABULARY_VERSIONS, GATE_LIMITS, GATE_KINDS, STEP_
 export { parseIp, parseCidr, ipInCidr, sameIp } from './ip.js';
 export { distanceMeters, AREA_LIMITS } from './places.js';
 export { DAYS, validTimeZone, localTime, inWindow } from './windows.js';
-export { AREA_LIST_ID, HOURS_LIST_ID, AREA_LIST_TYP, HOURS_LIST_TYP, NAMED_LIST_LIMITS, areaListErrors, hoursListErrors, grantNamedLists } from './named-lists.js';
+export { AREA_LIST_ID, HOURS_LIST_ID, AREA_LIST_TYP, HOURS_LIST_TYP, NAMED_LIST_LIMITS, areaListErrors, hoursListErrors, grantNamedLists, createAreaListResolver, createHoursListResolver } from './named-lists.js';
 export { validateNet, describeNet, validHostName, NET_LIMITS, ADDRESS_LIST_ID } from './net.js';
 export { ORG_REQUIREMENTS, ORG_REQUIRE_KEYS, orgRequirements, membershipSatisfies } from './org-requirements.js';
 export { SUBJECT_PROVIDERS, requestedSubjects, subjectClaims } from './subjects.js';

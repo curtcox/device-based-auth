@@ -82,10 +82,13 @@ type Options struct {
 	// RttSecret (32+ bytes, shared by every verifier that may see the retry) times devices for
 	// net.client.latency with DPoP nonces; RttNow is its millisecond clock (default time.Now).
 	DisableAddressLists bool
-	ResolveDNS          bool
-	DNS                 DNSResolver
-	RttSecret           []byte
-	RttNow              func() int64
+	// DisableNamedLists stops fetching the area and hours lists grants name (spec/lists.md §2); they
+	// then match nothing.
+	DisableNamedLists bool
+	ResolveDNS        bool
+	DNS               DNSResolver
+	RttSecret         []byte
+	RttNow            func() int64
 }
 
 // Verifier verifies credentials and requests for one audience. It is safe for concurrent use.
@@ -106,10 +109,11 @@ type Verifier struct {
 	statusCache    map[string]statusEntry
 	statusFailures map[string]fetchFailure
 
-	lists    *AddressListResolver
-	dns      DNSResolver
-	rtt      *RttChallenger
-	rttReuse map[string]rttReuseEntry
+	lists                 *AddressListResolver
+	areaLists, hoursLists *PublishedListResolver
+	dns                   DNSResolver
+	rtt                   *RttChallenger
+	rttReuse              map[string]rttReuseEntry
 }
 
 type jwksEntry struct {
@@ -633,6 +637,7 @@ func (v *Verifier) Decide(cred *Credential, check Check, r *http.Request, proof 
 	ctx := Context{Now: v.clock(), Action: check.Action, Resource: check.Resource, Location: location, Attestation: attestation, Policy: v.opts.Catalog[check.Action], Confirmation: confirmationClaims(check.Confirmation)}
 	if n := check.Net; n != nil {
 		ctx.AddressLists, ctx.DNS, ctx.Route, ctx.RouteError = n.AddressLists, n.DNS, n.Route, n.RouteError
+		ctx.AreaLists, ctx.HoursLists = n.AreaLists, n.HoursLists
 	}
 	result := EvaluateGrants(grants, ctx)
 	d := &Decision{Allow: result.Allow, Status: 403, Code: "forbidden", Reasons: result.Reasons, GrantIndex: result.GrantIndex, Grant: result.Grant,

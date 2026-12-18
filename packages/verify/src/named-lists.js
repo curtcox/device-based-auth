@@ -6,6 +6,7 @@
  */
 import { validateAreas, areaMatches } from './places.js';
 import { validTimeZone, validateWindows, localTime, inWindow } from './windows.js';
+import { createPublishedListResolver } from './address-lists.js';
 
 export const AREA_LIST_ID = /^arl_[A-Za-z0-9]{8,64}$/;
 export const HOURS_LIST_ID = /^hrl_[A-Za-z0-9]{8,64}$/;
@@ -85,4 +86,19 @@ export function grantNamedLists(grants, kind) {
     if (Array.isArray(lists)) for (const l of lists) if (l && typeof l.id === 'string' && typeof l.uri === 'string' && !seen.has(l.id)) seen.set(l.id, { id: l.id, uri: l.uri });
   }
   return [...seen.values()];
+}
+
+/** What a verifier keeps of a live area list, or null when its body is not valid. */
+const areaBody = p => areaListErrors(p).length ? null : { areas: p.areas, ver: p.ver };
+/** What a verifier keeps of a live hours list, or null when its body is not valid. */
+const hoursBody = p => hoursListErrors(p).length ? null : { tz: p.tz, windows: p.windows, ver: p.ver };
+
+/** createAreaListResolver({ issuer, fetch, now, jwks, maxAge, staleFor }): area lists (spec/lists.md §2). */
+export function createAreaListResolver(options) {
+  return createPublishedListResolver({ ...options, typ: AREA_LIST_TYP, body: areaBody, tombstone: p => Array.isArray(p.areas) });
+}
+
+/** createHoursListResolver({ issuer, fetch, now, jwks, maxAge, staleFor }): hours lists (spec/lists.md §2). */
+export function createHoursListResolver(options) {
+  return createPublishedListResolver({ ...options, typ: HOURS_LIST_TYP, body: hoursBody, tombstone: p => Array.isArray(p.windows) });
 }

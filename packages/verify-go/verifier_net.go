@@ -12,6 +12,8 @@ import (
 // dnssec} | "unresolved"}, Route (a verified relay route) and RouteError.
 type NetResolved struct {
 	AddressLists, DNS, Route, RouteError any
+	// AreaLists and HoursLists are the named lists of where.lists and when.lists (spec/lists.md §2).
+	AreaLists, HoursLists any
 }
 
 type rttReuseEntry struct {
@@ -23,7 +25,11 @@ var rttReuseMu sync.Mutex
 
 func (v *Verifier) setUpNet() error {
 	if !v.opts.DisableAddressLists {
-		v.lists = &AddressListResolver{v: v, cache: map[string]*listEntry{}}
+		v.lists = newListResolver(v, AddressListTyp, addressBody, nil)
+	}
+	if !v.opts.DisableNamedLists {
+		v.areaLists = newListResolver(v, AreaListTyp, areaBody, func(p *Object) bool { a, _ := p.Get("areas"); _, ok := a.([]any); return ok })
+		v.hoursLists = newListResolver(v, HoursListTyp, hoursBody, func(p *Object) bool { w, _ := p.Get("windows"); _, ok := w.([]any); return ok })
 	}
 	v.dns = v.opts.DNS
 	if v.dns == nil && v.opts.ResolveDNS {
@@ -39,14 +45,22 @@ func (v *Verifier) setUpNet() error {
 	return nil
 }
 
-// ResolveNet fetches the named address lists and resolves the DNS names a credential's grants
-// need (each only when this verifier is set up for it).
+// ResolveNet fetches the named address, area and hours lists and resolves the DNS names a
+// credential's grants need (each only when this verifier is set up for it).
 func (v *Verifier) ResolveNet(ctx context.Context, cred *Credential) *NetResolved {
 	out := &NetResolved{}
 	grants, _ := cred.Payload.Get("grants")
 	if v.lists != nil {
 		if refs := GrantAddressLists(grants); len(refs) > 0 {
 			out.AddressLists = v.lists.ResolveAll(ctx, refs)
+		}
+	}
+	if v.areaLists != nil {
+		if refs := GrantNamedLists(grants, "area"); len(refs) > 0 {
+			out.AreaLists = v.areaLists.ResolveAll(ctx, refs)
+		}
+		if refs := GrantNamedLists(grants, "hours"); len(refs) > 0 {
+			out.HoursLists = v.hoursLists.ResolveAll(ctx, refs)
 		}
 	}
 	if v.dns != nil {

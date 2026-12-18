@@ -12,6 +12,7 @@ import { verifyEvent } from './events.js';
 import { createRttChallenger, rttChallengeNeeded } from './rtt.js';
 import { createDohResolver, grantDnsNames } from './dns.js';
 import { createAddressListResolver, grantAddressLists } from './address-lists.js';
+import { createAreaListResolver, createHoursListResolver, grantNamedLists } from './named-lists.js';
 import { routeFromHeaders, verifyRoute } from './route.js';
 
 /** Bitwise OR of two status lists (the longer length). */
@@ -130,6 +131,8 @@ export function credentialFromRequest(request) {
  *               60 s fresh, 10 minutes stale while fetches fail, never an older ver). Pass options
  *               ({ maxAge, staleFor }), a resolver of your own ({ resolveAll(refs) }), or false to
  *               not fetch them (they then match nothing).
+ *   areaLists, hoursLists — named area lists (where.lists) and hours lists (when.lists), fetched
+ *               and cached the same way (spec/lists.md §2); the same options, or false.
  */
 /**
  * Whether a verified credential is a workload's (spec/credential.md §6c): it carries the issuer's
@@ -161,8 +164,11 @@ export function createVerifier(options = {}) {
   const dns = !options.dns ? null : typeof options.dns.resolveAll === 'function' ? options.dns
     : createDohResolver({ fetch: fetcher, now: clock, ...(options.dns === true ? {} : options.dns) });
   // Named address lists are fetched (signed by the issuer) unless turned off; then they match nothing.
-  const addressLists = options.addressLists === false ? null : typeof options.addressLists?.resolveAll === 'function' ? options.addressLists
-    : createAddressListResolver({ issuer, fetch: fetcher, now: clock, jwks: force => jwks(force), ...(typeof options.addressLists === 'object' ? options.addressLists : {}) });
+  const listResolver = (option, create) => option === false ? null : typeof option?.resolveAll === 'function' ? option
+    : create({ issuer, fetch: fetcher, now: clock, jwks: force => jwks(force), ...(typeof option === 'object' ? option : {}) });
+  const addressLists = listResolver(options.addressLists, createAddressListResolver);
+  const areaLists = listResolver(options.areaLists, createAreaListResolver);
+  const hoursLists = listResolver(options.hoursLists, createHoursListResolver);
 
   let jwksFailure = null; const statusFailures = new Map();
   const FAILURE_BACKOFF = options.failureBackoff ?? 30;
@@ -331,9 +337,12 @@ export function createVerifier(options = {}) {
     const auth = await authenticateRequest(request, { clientCert: check?.clientCert });
     if (!auth.ok) return { allow: false, status: auth.status, code: auth.code, message: auth.message, reasons: [] };
     const names = dns ? grantDnsNames(auth.payload.grants) : [];
-    const lists = addressLists ? grantAddressLists(auth.payload.grants) : [];
-    const [dnsAnswers, listCopies] = await Promise.all([names.length ? dns.resolveAll(names) : null, lists.length ? addressLists.resolveAll(lists) : null]);
-    const resolved = { ...(dnsAnswers ? { dns: dnsAnswers } : {}), ...(listCopies ? { address_lists: listCopies } : {}), ...await checkRoute(auth, check, request) };
+    const grants = auth.payload.grants;
+    const fetchLists = (resolver, refs) => resolver && refs.length ? resolver.resolveAll(refs) : null;
+    const [dnsAnswers, listCopies, areaCopies, hoursCopies] = await Promise.all([names.length ? dns.resolveAll(names) : null,
+      fetchLists(addressLists, grantAddressLists(grants)), fetchLists(areaLists, grantNamedLists(grants, 'area')), fetchLists(hoursLists, grantNamedLists(grants, 'hours'))]);
+    const resolved = { ...(dnsAnswers ? { dns: dnsAnswers } : {}), ...(listCopies ? { address_lists: listCopies } : {}), ...(areaCopies ? { area_lists: areaCopies } : {}),
+      ...(hoursCopies ? { hours_lists: hoursCopies } : {}), ...await checkRoute(auth, check, request) };
     if (!rtt || auth.kind !== 'device') return decide(auth.payload, check, { request, proof: auth.proof, confirmation: auth.confirmation, resolved, clientCert: auth.clientCert });
     return decideTimed(auth, check, request, resolved);
   }

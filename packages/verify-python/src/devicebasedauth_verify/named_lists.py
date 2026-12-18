@@ -7,6 +7,7 @@ from . import _js
 from . import grants as _grants  # local_time, in_window, valid_time_zone, validate_windows (used at call time)
 from ._js import get, is_object, present
 from .net import _LIST_URI  # the JavaScript LIST_URI, with JavaScript's whitespace
+from .address_lists import PublishedListResolver
 from .places import area_matches, validate_areas
 
 AREA_LIST_ID = re.compile(r"arl_[A-Za-z0-9]{8,64}", re.ASCII)
@@ -115,3 +116,25 @@ def grant_named_lists(grants, kind: str) -> list:
                 if isinstance(rid, str) and isinstance(uri, str) and rid not in seen:
                     seen[rid] = {"id": rid, "uri": uri}
     return list(seen.values())
+
+
+def _area_body(payload):
+    return None if area_list_errors(payload) else {"areas": payload["areas"], "ver": payload["ver"]}
+
+
+def _hours_body(payload):
+    return None if hours_list_errors(payload) else {"tz": payload["tz"], "windows": payload["windows"], "ver": payload["ver"]}
+
+
+class AreaListResolver(PublishedListResolver):
+    """resolve_all(refs) -> {id: {"areas", "ver"} | "unavailable"} for area lists (spec/lists.md §2)."""
+
+    def __init__(self, **options):
+        super().__init__(typ=AREA_LIST_TYP, body=_area_body, tombstone=lambda p: isinstance(p.get("areas"), list), **options)
+
+
+class HoursListResolver(PublishedListResolver):
+    """resolve_all(refs) -> {id: {"tz", "windows", "ver"} | "unavailable"} for hours lists (spec/lists.md §2)."""
+
+    def __init__(self, **options):
+        super().__init__(typ=HOURS_LIST_TYP, body=_hours_body, tombstone=lambda p: isinstance(p.get("windows"), list), **options)

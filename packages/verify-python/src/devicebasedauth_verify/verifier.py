@@ -28,6 +28,7 @@ from .jose import decode_jws, parse_json, unb64u_json, verify_jws
 from .statement import STATEMENT_MAX_AGE, verify_statement
 from .status_list import decode_status_list, get_bit
 from .address_lists import AddressListResolver, grant_address_lists
+from .named_lists import AreaListResolver, HoursListResolver, grant_named_lists
 from .dns import DohResolver, grant_dns_names
 from .rtt import RttChallenger, rtt_challenge_needed
 
@@ -180,7 +181,8 @@ class Verifier:
                  failure_backoff: int = 30, jwks_cooldown: int = 30, accept_access_tokens: bool = True,
                  accept_connector_tokens: bool = False, refuse_workloads: bool = False,
                  online_api_key: Optional[str] = None, catalog: Optional[list] = None,
-                 trust_proxy_headers: bool = False, address_lists=True, dns=None, rtt: Optional[dict] = None):
+                 trust_proxy_headers: bool = False, address_lists=True, dns=None, rtt: Optional[dict] = None,
+                 area_lists=True, hours_lists=True):
         if not audience:
             raise ValueError("Verifier needs an audience")
         self.audience = audience
@@ -211,13 +213,17 @@ class Verifier:
         # dns=True (Cloudflare's 1.1.1.1), dns={...} options, or a resolver with resolve_all(names);
         # rtt={"secret": 32+ bytes} times devices for net.client.latency with DPoP nonces.
         fetcher = lambda url, **kw: self._get(url, **kw)  # noqa: E731
-        if address_lists is False or address_lists is None:
-            self.address_lists = None
-        elif hasattr(address_lists, "resolve_all"):
-            self.address_lists = address_lists
-        else:
-            self.address_lists = AddressListResolver(issuer=issuer, fetch=fetcher, jwks=lambda force: self.jwks(force), now=lambda: self._clock(),
-                                                     **(address_lists if isinstance(address_lists, dict) else {}))
+        # Named area and hours lists (where.lists, when.lists; spec/lists.md §2) work the same way.
+        def list_resolver(option, cls):
+            if option is False or option is None:
+                return None
+            if hasattr(option, "resolve_all"):
+                return option
+            return cls(issuer=issuer, fetch=fetcher, jwks=lambda force: self.jwks(force), now=lambda: self._clock(),
+                       **(option if isinstance(option, dict) else {}))
+        self.address_lists = list_resolver(address_lists, AddressListResolver)
+        self.area_lists = list_resolver(area_lists, AreaListResolver)
+        self.hours_lists = list_resolver(hours_lists, HoursListResolver)
         if not dns:
             self.dns = None
         elif hasattr(dns, "resolve_all"):
@@ -392,11 +398,15 @@ class Verifier:
         return self._decide_timed(auth, action, resource, location, request, resolved)
 
     def resolve_net(self, grants) -> dict:
-        """The named lists and DNS answers the grants' net rules need: {address_lists?, dns?}."""
+        """The named lists and DNS answers the grants need: {address_lists?, area_lists?, hours_lists?, dns?}."""
         out = {}
         lists = grant_address_lists(grants) if self.address_lists else []
         if lists:
             out["address_lists"] = self.address_lists.resolve_all(lists)
+        for key, resolver, kind in (("area_lists", self.area_lists, "area"), ("hours_lists", self.hours_lists, "hours")):
+            refs = grant_named_lists(grants, kind) if resolver else []
+            if refs:
+                out[key] = resolver.resolve_all(refs)
         names = grant_dns_names(grants) if self.dns else []
         if names:
             out["dns"] = self.dns.resolve_all(names)
@@ -467,7 +477,7 @@ class Verifier:
             context["policy"] = self.catalog[action]
         if confirmation is not None:
             context["confirmation"] = confirmation
-        for key in ("address_lists", "dns", "route", "route_error"):
+        for key in ("address_lists", "area_lists", "hours_lists", "dns", "route", "route_error"):
             if resolved and key in resolved:
                 context[key] = resolved[key]
         result = evaluate_grants(payload["grants"], context)
