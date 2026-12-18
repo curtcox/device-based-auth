@@ -88,8 +88,8 @@ the detail.
   **Owner**: publish to PyPI, tag the Go module
 - [ ] Publish the Python verifier to PyPI and tag the Go module ^S5-publish needs:ops,secrets who:curt #external
   Split from S5, whose row was ✅ with this owner step left.
-  2026-12-18: Go tag packages/verify-go/v0.1.0 published from 1b1294a and fetched through proxy.golang.org. Python 0.1.0 wheel and sdist built with the MIT license; all 458 Python tests passed. PyPI upload needs publishing access.
-  2026-12-18: manual publish-python.yml built and tested the installed wheel in Actions. PyPI rejected the upload as invalid-publisher; the pending publisher must match curtcox/device-based-auth, publish-python.yml and environment pypi.
+  2026-12-18: Go tag packages/verify-go/v0.1.0 published from 1b1294a and fetched through proxy.golang.org.
+  2026-12-18: the owner registered the PyPI Trusted Publisher. Actions run 50340386416 attempt 2 published the devicebasedauth-verify 0.1.0 wheel and sdist. A fresh Python 3.14 environment installed the PyPI release, created a verifier and passed all 458 Python tests against the installed package.
 - [ ] Issuer signing keys in an external KMS/HSM ^S6 needs:ops who:curt #external
 - [x] CLI auto-renewal at 2/3 of lifetime ^S7
 - [/] Recent re-authentication for sensitive changes; issuance notices ^S8 needs:ops who:curt #external
