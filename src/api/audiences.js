@@ -9,6 +9,7 @@ import { cleanWebhookUrl, signEvent, postEvent } from '../services/webhooks.js';
 import { GATE_KINDS } from '../../packages/verify/src/grants.js';
 import { publicJwk } from '../../packages/verify/src/jose.js';
 import { cleanAudienceConnector, clearConnectorSiteCache } from '../services/audience-connectors.js';
+import { checkDomainProof, domainProofInstructions, domainProofUrl } from '../services/domain-proof.js';
 
 const ACTION_SUFFIX = /^[a-z0-9_.-]{1,64}(?::[a-z0-9_.-]{1,64})*$/;
 
@@ -55,20 +56,13 @@ function cleanRedirects(uris = []) {
   });
 }
 
-/**
- * Prove control of a domain: https://<name>/.well-known/devicebasedauth.json must contain
- * {"account": "<your account id>"}. Local development skips this for *.localhost names.
- */
-async function verifyDomain(env, name, account) {
-  if (env.ENVIRONMENT === 'local' && (name === 'localhost' || name.endsWith('.localhost') || name.startsWith('localhost:'))) return true;
-  const fetcher = env.DOMAIN_FETCH || fetch;
-  let body;
-  try {
-    const response = await fetcher(`https://${name}/.well-known/devicebasedauth.json`, { redirect: 'manual', signal: AbortSignal.timeout(5000) });
-    body = response.ok ? await response.json() : null;
-  } catch { body = null; }
-  assert(body?.account === account, 'domain_unverified', `Publish {"account":"${account}"} at https://${name}/.well-known/devicebasedauth.json, then try again`, 403);
-  return true;
+/** Create proof instructions or check a published challenge before registering an audience. */
+export async function audienceDomainProof(route, env, auth) {
+  const hostname = route.params.name;
+  if (route.handler === 'audience-domain-proof') return domainProofInstructions(env, hostname, auth.account);
+  domainProofUrl(env, hostname);
+  const paid = await rpc(env.ACCOUNTS, auth.account, 'charge', { kind: 'read', amount: price('read'), aggregate: true });
+  return { ...await checkDomainProof(env, hostname, auth.account), cost_microdollars: paid.charged, balance_microdollars: paid.balance_microdollars };
 }
 
 /** Online decisions, sign-ins and spend per month for an audience the caller owns. */
@@ -134,7 +128,10 @@ export async function audiences(route, request, env, auth) {
     if (body.server_keys) record.server_keys = cleanServerKeys(body.server_keys);
     if (body.revocation_webhook) record.revocation_webhook = cleanWebhookUrl(body.revocation_webhook, name, env);
     if (body.connector) record.connector = cleanAudienceConnector(body.connector, name, namespace, record.catalog);
-    await verifyDomain(env, name, auth.account);
+    if (!domainProofUrl(env, name).startsWith('http:')) {
+      const proof = await checkDomainProof(env, name, auth.account, { legacy: true });
+      assert(proof.verified, 'domain_unverified', `Publish your domain proof at ${proof.url}, then retry`, 403, { reason: proof.reason, url: proof.url });
+    }
     const paid = await rpc(env.ACCOUNTS, auth.account, 'charge', { id: `audience-${name}`, kind: 'audience', amount: price('audience') });
     return { ...(await rpc(env.REGISTRY, 'global', 'register', { audience: record, owner: auth.account })), cost_microdollars: paid.duplicate ? 0 : paid.charged, balance_microdollars: paid.balance_microdollars };
   }

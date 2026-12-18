@@ -267,6 +267,8 @@
 - dba:op/post_api_v1_area_lists: POST /api/v1/area-lists https://devicebasedauth.org/docs/api/discovery-2.html#post_api_v1_area_lists
 - dba:op/post_api_v1_assertion_issuers: POST /api/v1/assertion-issuers https://devicebasedauth.org/docs/api/audiences.html#post_api_v1_assertion_issuers
 - dba:op/post_api_v1_audiences: POST /api/v1/audiences https://devicebasedauth.org/docs/api/audiences.html#post_api_v1_audiences
+- dba:op/post_api_v1_audiences_name_domain_proof: POST /api/v1/audiences/{name}/domain-proof https://devicebasedauth.org/docs/api/audiences.html#post_api_v1_audiences_name_domain_proof
+- dba:op/post_api_v1_audiences_name_domain_proof_verify: POST /api/v1/audiences/{name}/domain-proof/verify https://devicebasedauth.org/docs/api/audiences.html#post_api_v1_audiences_name_domain_proof_verify
 - dba:op/post_api_v1_audiences_name_webhook_test: POST /api/v1/audiences/{name}/webhook-test https://devicebasedauth.org/docs/api/audiences.html#post_api_v1_audiences_name_webhook_test
 - dba:op/post_api_v1_authorize: POST /api/v1/authorize https://devicebasedauth.org/docs/api/credentials.html#post_api_v1_authorize
 - dba:op/post_api_v1_cas: POST /api/v1/cas https://devicebasedauth.org/docs/api/credentials.html#post_api_v1_cas
@@ -869,6 +871,7 @@
 
 - dba:tool/answer_gate_request: Answer gate request https://devicebasedauth.org/docs/api/tools.html#answer_gate_request
 - dba:tool/answer_group_invite: Answer group invite https://devicebasedauth.org/docs/api/tools.html#answer_group_invite
+- dba:tool/audience_domain_proof: Get audience domain proof instructions https://devicebasedauth.org/docs/api/tools.html#audience_domain_proof
 - dba:tool/balance: Balance https://devicebasedauth.org/docs/api/tools.html#balance
 - dba:tool/docs_search: Search the docs https://devicebasedauth.org/docs/api/tools.html#docs_search
 - dba:tool/evaluate_grants: Evaluate grants https://devicebasedauth.org/docs/api/tools.html#evaluate_grants
@@ -882,6 +885,7 @@
 - dba:tool/quote: Quote a price https://devicebasedauth.org/docs/api/tools.html#quote
 - dba:tool/request_enrollment: Request enrollment https://devicebasedauth.org/docs/api/tools.html#request_enrollment
 - dba:tool/revoke_credential: Revoke credential https://devicebasedauth.org/docs/api/tools.html#revoke_credential
+- dba:tool/verify_audience_domain_proof: Verify audience domain proof https://devicebasedauth.org/docs/api/tools.html#verify_audience_domain_proof
 - dba:tool/whoami: Who am I https://devicebasedauth.org/docs/api/tools.html#whoami
 
 ### CLI commands

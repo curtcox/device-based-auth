@@ -265,6 +265,8 @@ Access: PUBLIC needs nothing; SESSION is the dashboard (Clerk session or a DBA b
 - `GET /api/v1/audiences/{name}` (public): See `GET /api/v1/audiences`.
 - `PATCH /api/v1/audiences/{name}` (audiences:write): See `GET /api/v1/audiences`.
 - `GET /api/v1/audiences/{name}/usage` (audiences:read): Online decisions, sign-ins and spend per month for an audience you own (this month and up to 11 before it).
+- `POST /api/v1/audiences/{name}/domain-proof` (audiences:write): Generate instructions before registering an audience. Publish the returned document (format dba-domain-proof/1, account, hostname, challenge, expires_at) at the returned URL before expires_at (Unix seconds). Free. The device grant resource is the exact hostname.
+- `POST /api/v1/audiences/{name}/domain-proof/verify` (audiences:write): Fetch the proof at the exact hostname without following redirects. Returns verified and either method and expires_at or a reason. Each check charges the read price. The device grant resource is the exact hostname. Does not register the audience.
 - `POST /api/v1/audiences/{name}/webhook-test` (audiences:write): Send a signed webhook.test event (typ dba-event+jwt, spec/events.md) to the audience's revocation_webhook now and report the answer. Charges the read price.
 - `GET /api/v1/keys` (session): Account API keys (dbak_…). The secret is shown once.
 - `POST /api/v1/keys` (session): Account API keys (dbak_…). The secret is shown once.

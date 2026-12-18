@@ -257,6 +257,70 @@
       "ui_resource": "ui://devicebasedauth.org/quote-card"
     },
     {
+      "name": "audience_domain_proof",
+      "title": "Get audience domain proof instructions",
+      "description": "Generate a 15-minute proof to publish at the exact hostname before audience registration. Requires audiences:write. Free.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "name"
+        ],
+        "additionalProperties": false
+      },
+      "annotations": {
+        "readOnlyHint": true,
+        "destructiveHint": false,
+        "idempotentHint": true,
+        "openWorldHint": false
+      },
+      "securitySchemes": [
+        {
+          "type": "oauth2",
+          "scopes": [
+            "audiences:write"
+          ]
+        }
+      ],
+      "third_party_content": []
+    },
+    {
+      "name": "verify_audience_domain_proof",
+      "title": "Verify audience domain proof",
+      "description": "Check that the exact hostname serves a current proof for this account. Requires audiences:write and charges the read price per check.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "name"
+        ],
+        "additionalProperties": false
+      },
+      "annotations": {
+        "readOnlyHint": false,
+        "destructiveHint": false,
+        "idempotentHint": false,
+        "openWorldHint": true
+      },
+      "securitySchemes": [
+        {
+          "type": "oauth2",
+          "scopes": [
+            "audiences:write"
+          ]
+        }
+      ],
+      "third_party_content": []
+    },
+    {
       "name": "inspect_credential",
       "title": "Inspect credential",
       "description": "Decode and verify a credential; optionally check an action.",

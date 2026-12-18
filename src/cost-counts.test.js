@@ -7,6 +7,7 @@ import { joinedSummary } from '../test-utils/joined.js';
 import { hotp } from './services/totp.js';
 import { fakeOidcIssuer, combineFetchers } from '../test-utils/fakes/oidc-issuer.js';
 import { clearIssuerKeys } from './services/oidc-keys.js';
+import { domainProofInstructions } from './services/domain-proof.js';
 
 // The worst cases in src/utils/cost-policy.js are what prices are floored on (AGENTS.md: every
 // price must pass the price-floor test). These tests measure what the code really does, so a
@@ -122,6 +123,11 @@ describe.each([15, 31])('cost policy matches the code (starting January %i)', da
     const op = (await call(env, 'POST', '/api/v1/keys', { auth: 'operator', body: { name: 'k', scopes: ['audiences:read', 'audiences:write'] } })).body.secret;
     within('read', await measured(() => call(env, 'GET', '/api/v1/audiences/hashbin.org/usage', { auth: `ApiKey ${op}` })));
     within('read', await measured(() => call(env, 'POST', '/api/v1/audiences?dry_run=1', { auth: `ApiKey ${op}`, body: {} })));
+    const proof = '/api/v1/audiences/hashbin.org/domain-proof';
+    env.DOMAIN_FETCH = async () => Response.json((await domainProofInstructions(env, 'hashbin.org', 'operator')).document);
+    const checked = await measured(() => call(env, 'POST', `${proof}/verify`, { auth: `ApiKey ${op}` }));
+    expect(checked.result.body.verified).toBe(true);
+    within('read', checked);
   });
 
   it('token and certificate', async () => {

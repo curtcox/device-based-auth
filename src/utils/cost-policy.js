@@ -80,6 +80,7 @@ const COUNTED = {
   // Forty KB-months covers up to 3 KiB of extra app/monitor/index metadata retained for
   // 13 months, including UTF-8 names and the app claim duplicated in the signed JWS.
   app_budget_check: withNonceChallenge({ workerRequests: 1, doRequests: 2, rowWrites: 8, cpuMs: 30, storageKBMonths: 40, r2ClassA: 0 }),
+  // A domain proof check has no data lookup: one bounded public fetch and one HMAC check replace it.
   read: withNonceChallenge({ workerRequests: 1, doRequests: 4, rowWrites: 3, cpuMs: 3, storageKBMonths: 0, r2ClassA: 0 }),
   // Credential status (auth, with the rate limit), registry, charge. An X.509 certificate (B3) costs the
   // same: no registry read, one DER build and signature well inside the CPU allowance.

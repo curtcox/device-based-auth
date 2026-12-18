@@ -8,6 +8,7 @@ import { fileURLToPath, pathToFileURL } from 'node:url';
 import { verifyJoinedStack } from '../docs/samples/joined-stack.mjs';
 import { verifyJoinedJobs } from '../docs/samples/joined-jobs.mjs';
 import { verifyJoinedEvents } from '../docs/samples/joined-events.mjs';
+import { verifyPublishedDomain } from '../docs/samples/domain-proof.mjs';
 import { verifyJoinedResilience } from '../docs/samples/joined-resilience.mjs';
 import { verifyJoinedVendors } from '../docs/samples/joined-vendors.mjs';
 import { verifyJoinedLinkEvents } from '../docs/samples/joined-link-events.mjs';
@@ -181,13 +182,14 @@ try {
   // Hashbin signs its own events with an independent key and posts them to the local subetha.
   const hashbinSigning = await crypto.subtle.generateKey({ name: 'ECDSA', namedCurve: 'P-256' }, true, ['sign', 'verify']);
   const hashbinEventKeys = JSON.stringify([{ kid: 'hashbin-local-events', jwk: await crypto.subtle.exportKey('jwk', hashbinSigning.privateKey) }]);
+  const proofKeys = Object.fromEntries(['hashbin', 'cronly', 'subetha'].map(site => [site, crypto.randomUUID()]));
   const hashbin = launch('hashbin', repos.hashbin, 'wrangler.local.toml', base + 1, { DBA_ISSUER: origin(0), CONTENT_DOMAIN: origin(1), RUN_DOMAIN: `localhost:${base + 1}`, LOG_LEVEL: 'warn',
-    DBA_EVENTS_KEY: eventsKey, SITE_EVENT_KEYS: hashbinEventKeys, LOCAL_SUBETHA_ORIGIN: origin(3) });
-  const cronly = launch('cronly', repos.cronly, 'wrangler.local.toml', base + 2, { DBA_ISSUER: origin(0), APP_ORIGIN: origin(2), LOCAL_JOINED_ORIGINS: JSON.stringify(origins), DBA_EVENTS_KEY: eventsKey, SITE_EVENT_KEYS: siteEventKeys });
+    DBA_EVENTS_KEY: eventsKey, SITE_EVENT_KEYS: hashbinEventKeys, LOCAL_SUBETHA_ORIGIN: origin(3), DBA_DOMAIN_PROOF_ORIGIN: origin(1), DBA_DOMAIN_PROOF_KEY: proofKeys.hashbin });
+  const cronly = launch('cronly', repos.cronly, 'wrangler.local.toml', base + 2, { DBA_ISSUER: origin(0), APP_ORIGIN: origin(2), LOCAL_JOINED_ORIGINS: JSON.stringify(origins), DBA_EVENTS_KEY: eventsKey, SITE_EVENT_KEYS: siteEventKeys, DBA_DOMAIN_PROOF_KEY: proofKeys.cronly });
   const subApi = join(repos.subetha, 'workers/api');
   const localBin = join(subApi, 'node_modules/.bin/wrangler');
   await run('subetha migrations', subApi, localBin, ['d1', 'migrations', 'apply', 'DB', '--config', 'wrangler.jsonc', '--local', '--persist-to', join(state, 'subetha'), '--env-file', emptyEnv]);
-  const subetha = launch('subetha', subApi, 'wrangler.jsonc', base + 3, { DBA_ISSUER: origin(0), BASE_URL: origin(3), DEV_BOOTSTRAP_SECRET: 'joined-local-only', LOCAL_CRONLY_ORIGIN: origin(2), LOCAL_CHAT_ORIGIN: vendors.origin });
+  const subetha = launch('subetha', subApi, 'wrangler.jsonc', base + 3, { DBA_ISSUER: origin(0), BASE_URL: origin(3), DEV_BOOTSTRAP_SECRET: 'joined-local-only', LOCAL_CRONLY_ORIGIN: origin(2), LOCAL_CHAT_ORIGIN: vendors.origin, DBA_DOMAIN_PROOF_KEY: proofKeys.subetha });
   await Promise.all([ready(dba, `${origin(0)}/health`), ready(hashbin, `${origin(1)}/health`), ready(cronly, `${origin(2)}/health`), ready(subetha, `${origin(3)}/v1/status`)]);
   console.log('Four real local Workers started; fictional joined summaries are disabled.');
   for (const account of [OWNER, 'operator']) await api(origin(0), `LocalDev ${account}`, '/api/v1/dev/deposit', { amount_microdollars: 5000000 });
@@ -217,6 +219,16 @@ try {
   const only = process.env.DBA_JOINED_ONLY ? new Set(process.env.DBA_JOINED_ONLY.split(',')) : null;
   const checks = {
     stack: () => verifyJoinedStack(context), jobs: () => verifyJoinedJobs(context), events: () => verifyJoinedEvents(context),
+    'domain-proof': async () => {
+      const { secret } = await api(context.dba, `LocalDev ${OWNER}`, '/api/v1/keys', { name: 'local domain proof', scopes: ['audiences:write'] });
+      for (const site of ['hashbin', 'cronly', 'subetha']) {
+        const publisher = `${context[site]}${site === 'subetha' ? '/v1' : '/api'}/dba/domain-proof`;
+        for (const mcp of [false, true]) {
+          await verifyPublishedDomain({ publisher, publisherKey: proofKeys[site], authorization: `ApiKey ${secret}`, origin: context.dba, mcp });
+        }
+      }
+      console.log('domain proof: REST and MCP verified publication and cleanup on all three sibling Workers');
+    },
     resilience: () => verifyJoinedResilience(context, control), vendors: () => verifyJoinedVendors(context),
     'apps-script': () => verifyJoinedAppsScript(context), 'link-events': () => verifyJoinedLinkEvents(context, vendors),
     ai: () => verifyJoinedAi(context, vendors), 'agent-session': () => verifyJoinedAgentSession(context, vendors),

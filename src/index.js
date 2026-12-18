@@ -23,7 +23,8 @@ import { enrollmentTokens, redeemEnrollmentToken } from './api/enrollment-tokens
 import { caBundle, deviceCertificateFor } from './api/certificates.js';
 import { createCredential, listCredentials, getCredential, credentialDecisions, revoke, revokeSelf, renew, token, whoami, confirmCredential, unconfirmCredential } from './api/credentials.js';
 import { authorize } from './api/authorize.js';
-import { audiences, audienceUsage, audienceWebhookTest } from './api/audiences.js';
+import { AUDIENCE_ROUTES } from './api/audience-routes.js';
+import { audiences, audienceUsage, audienceWebhookTest, audienceDomainProof } from './api/audiences.js';
 import { accountSettings } from './api/settings.js';
 import { gates, gateRequests, gateLinks } from './api/gates.js';
 import { CIRCLE_ROUTES, circles, circleReadBudget } from './api/circles.js';
@@ -138,12 +139,7 @@ export const API_ROUTES = [
   { method: 'DELETE', path: `${V1}/address-lists/:id`, access: 'networks:write', handler: 'address-lists' },
   ...NAMED_LIST_ROUTES,
   ...GATE_ROUTES,
-  { method: 'GET', path: `${V1}/audiences`, access: PUBLIC, handler: 'audiences' },
-  { method: 'GET', path: `${V1}/audiences/:name`, access: PUBLIC, handler: 'audiences' },
-  { method: 'GET', path: `${V1}/audiences/:name/usage`, access: 'audiences:read', handler: 'audience-usage' },
-  { method: 'POST', path: `${V1}/audiences`, access: 'audiences:write', handler: 'audiences', billable: 'audience' },
-  { method: 'PATCH', path: `${V1}/audiences/:name`, access: 'audiences:write', handler: 'audiences', billable: 'audience' },
-  { method: 'POST', path: `${V1}/audiences/:name/webhook-test`, access: 'audiences:write', handler: 'audience-webhook-test' },
+  ...AUDIENCE_ROUTES,
   { method: 'GET', path: `${V1}/keys`, access: SESSION, handler: 'keys' },
   { method: 'POST', path: `${V1}/keys`, access: SESSION, handler: 'keys' },
   { method: 'DELETE', path: `${V1}/keys/:id`, access: SESSION, handler: 'keys' },
@@ -277,6 +273,8 @@ async function handle(route, request, env, auth) {
     case 'audiences': return audiences(route, request, env, auth);
     case 'audience-usage': return audienceUsage(route, request, env, auth);
     case 'audience-webhook-test': return audienceWebhookTest(route, request, env, auth);
+    case 'audience-domain-proof':
+    case 'audience-domain-proof-verify': return audienceDomainProof(route, env, auth);
     case 'account-settings': return accountSettings(route, request, env, auth);
     case 'push-subscriptions': return pushSubscriptions(route, request, env, auth);
     case 'keys': return keys(route, request, env, auth);

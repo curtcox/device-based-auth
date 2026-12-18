@@ -1,13 +1,14 @@
 # Code samples
 
-Every file here runs in CI against a local devicebasedauth.org server (`npm run test:samples`,
-see [`scripts/run-samples.mjs`](../../scripts/run-samples.mjs)), so the docs can include them
+These samples run in CI against local Workers (`npm run test:samples` or `npm run test:joined`),
+so the docs can include them
 without them drifting from the API. The harness approves each enrollment as a local account owner
 by reading the approval link the sample prints, exactly as a person would open it; the samples
 contain no test hooks.
 
 | Sample | Side | Shows |
 |--------|------|-------|
+| [`domain-proof.mjs`](domain-proof.mjs) | site operator (Node) | Get and verify a DBA challenge through REST or MCP, publish it on the configured sibling origin, and remove it conditionally. Runs on all three publisher Workers via `npm run test:joined`. |
 | [`enroll-and-call.sh`](enroll-and-call.sh) | device (shell) | `dba enroll` for hashbin.org, `dba status`, `dba headers`, `dba curl`, and `dba token` for curl-only scripts. |
 | [`signup-and-recover.sh`](signup-and-recover.sh) | device (shell) | An account made with only this machine and a deposit, no sign-in provider: `dba signup` (prints a recovery sheet), `dba curl` for `whoami` and the balance, then `dba recover` with a recovery code onto a second profile, as if the first machine were lost. |
 | [`device.mjs`](device.mjs) | device (JavaScript) | Make a non-extractable WebCrypto key, send a signed enrollment request, poll for approval, sign requests with a DPoP proof. Used by `verify-request.mjs` and by the harness. |
