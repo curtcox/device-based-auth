@@ -450,6 +450,6 @@ parts: `^loss-budget` (L10), `^privacy-final` (L11).
   - [x] The approval page says when a grant has no spending limit (§9.3) ^approve-no-limit who:claude needs:js done:2026-12-16
     frontend/js/approve.js (#no-spending-limit); approve.spec.js
   done/principles_audit.md: §3.1.3, §9.4, §10.2, §11 met; §4.1.3, §9.3 fixed; §8.3.3 an approved deviation; §3.3.1 partly, rest is ^service-conformance
-- [ ] Conformance suite another implementation of the service can be run against: REST API, frame, gate requests, service circles, export (§3.3.1) ^service-conformance needs:js,tests
+- [/] Conformance suite another implementation of the service can be run against: REST API, frame, gate requests, service circles, export (§3.3.1) ^service-conformance needs:js,tests who:claude
   Found by ^principles-audit: these have written specs but are tested only against this code. Build it, or approve the deviation (AGENTS.md §3.3.1)? Claude can build it once decided
   Owner 2026-12-16 (asked in session): build it in slices: REST API and frame first, then gate requests, service circles and export
