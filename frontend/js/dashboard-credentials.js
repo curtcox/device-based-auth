@@ -9,6 +9,7 @@ import { h, replace, date, relative, duration, jsonBlock, copyButton, badge, not
 import { inspectCredential, evaluateGrants } from '/lib/verify/index.js';
 import { credentialsCsv, credentialsJson } from './export.js';
 import { state, enc, flash, errorBox, confirmButton, busy, render } from './dashboard.js';
+import { pageIntro, labeled, withHelp, buttonHelp } from './help.js';
 
 // The list filter outlives navigation, so returning to the list keeps it.
 const credentialFilter = { status: '', audience: '' };
@@ -57,10 +58,12 @@ function exportButtons(query) {
     } catch (error) { flash('error', `Export failed: ${error.message}`); }
     finally { button.disabled = false; }
   };
-  return h('div', { class: 'actions' },
-    h('button', { type: 'button', class: 'secondary small', onclick: run('csv') }, 'Export CSV'),
-    h('button', { type: 'button', class: 'secondary small', onclick: run('json') }, 'Export JSON'),
-    h('span', { class: 'muted small' }, 'Exports every credential matching the filter (no private keys or signed credentials).'));
+  const csv = h('button', { type: 'button', class: 'secondary small', onclick: run('csv') }, 'Export CSV');
+  const json = h('button', { type: 'button', class: 'secondary small', onclick: run('json') }, 'Export JSON');
+  return [h('div', { class: 'actions' }, csv, json),
+    buttonHelp([
+      [csv, 'Downloads every credential matching the filter (not only those shown) as a spreadsheet: device, audiences, actions, state and dates. Use it for an audit or to keep your own records.'],
+      [json, 'Downloads the same records as JSON, as the API returns them, for scripts and other tools. Neither export holds private keys or signed credentials, so the files cannot be used to sign in.']])];
 }
 
 /** Page #credentials: filterable list of issued credentials with CSV/JSON export. */
@@ -70,9 +73,11 @@ export async function credentials() {
   const headers = ['Device', 'Audiences', 'State', 'Expires / revoked', 'Credential id'];
   const body = h('div', { id: 'credential-list' });
   const filter = h('form', { class: 'row', id: 'credential-filter' },
-    h('label', {}, 'State', h('select', { name: 'status' }, ['', 'active', 'expired', 'revoked'].map(s => h('option', { value: s, selected: s === credentialFilter.status }, s || 'Any')))),
-    h('label', {}, 'Audience', h('input', { name: 'audience', value: credentialFilter.audience, placeholder: 'e.g. hashbin.org' })),
-    h('div', { class: 'shrink' }, h('button', { type: 'submit', class: 'secondary' }, 'Filter')));
+    labeled('State', h('select', { name: 'status' }, ['', 'active', 'expired', 'revoked'].map(s => h('option', { value: s, selected: s === credentialFilter.status }, s || 'Any'))),
+      'Active credentials work now; expired ones ran past their end date; revoked ones you stopped.'),
+    labeled('Audience', h('input', { name: 'audience', value: credentialFilter.audience, placeholder: 'e.g. hashbin.org' }),
+      'The site a credential is for. Enter one to see only what can act on that site.'),
+    h('div', { class: 'shrink' }, withHelp(h('button', { type: 'submit', class: 'secondary' }, 'Filter'), 'Shows only credentials matching both. Exports follow the filter.')));
   filter.addEventListener('submit', event => {
     event.preventDefault();
     credentialFilter.status = field(filter, 'status'); credentialFilter.audience = field(filter, 'audience');
@@ -85,16 +90,24 @@ export async function credentials() {
     let cursor = data.next_cursor;
     if (cursor) {
       const more = h('button', { type: 'button', class: 'secondary' }, 'Load more');
+      const moreHelp = withHelp(more, 'The list shows 50 credentials at a time. Adds the next 50 below.');
       more.addEventListener('click', async () => {
         const next = await api(`/api/v1/credentials?${new URLSearchParams({ ...Object.fromEntries(query), cursor })}`);
         const tbody = t.querySelector('tbody');
         for (const cells of credentialRows(next.items)) tbody.append(h('tr', {}, cells.map((cell, i) => h('td', { 'data-label': headers[i] }, cell))));
-        cursor = next.next_cursor; if (!cursor) more.remove();
+        cursor = next.next_cursor; if (!cursor) moreHelp.remove();
       });
-      body.append(more);
+      body.append(moreHelp);
     }
   }
-  return [h('h1', {}, 'Credentials'), h('p', { class: 'muted' }, 'Every credential this account issued. Select one to read it, see its history, or revoke it.'), filter, appGroups(data.items, { confirmButton, flash, render }), data.items.length ? exportButtons(query) : null, body];
+  return [h('h1', {}, 'Credentials'), pageIntro({
+    what: 'Every credential this account issued. Select one to read what it allows, see its history, or revoke it.',
+    why: 'A credential is a signed list of what one device may do, on which sites, until when. Come here to check what a device can do, to find one you no longer recognize, or to stop one that is lost or no longer needed.',
+    more: [
+      h('p', {}, 'Sites check a credential themselves, so it works without devicebasedauth.org being online. Revoking one puts it on a public status list that sites read, so it stops working everywhere within about a minute.'),
+      h('p', {}, 'Credentials expire on their own. Devices renew them before then, and you are charged for each issue and renewal (see ', h('a', { href: '/pricing.html' }, 'pricing'), '). Read more in ', h('a', { href: '/docs/concepts/credential.html' }, 'Credential'), ' and ', h('a', { href: '/docs/concepts/revocation.html' }, 'Revocation'), '.')
+    ]
+  }), filter, appGroups(data.items, { confirmButton, flash, render }), data.items.length ? exportButtons(query) : null, body];
 }
 
 const EVENT_LABELS = { issued: 'Issued', renewed: 'Renewed', rotated: 'Rotated to a new key', recovered: 'Renewed after an issuer key was withdrawn (free)', revoked: 'Revoked' };

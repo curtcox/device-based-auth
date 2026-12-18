@@ -123,6 +123,12 @@ signed confirmation validity or a relying service's recent-sign-in requirement.
   shared stack goes in the example's `varies`, not in a re-recording.
 - **Frontend:** no framework, no bundler. Escape anything dynamic before `innerHTML`; the
   credential inspector renders untrusted input.
+- **Help on pages** (`frontend/js/help.js`): every interactive page opens with a `.page-intro`
+  (what you can do here, why you would); every field has a visible hint (what its value means,
+  when to set it) and every button one (what it does, when to use it), tied with
+  `aria-describedby`. A button whose action cannot be undone or may surprise states the
+  consequence in its always-visible hint, and `confirmButton` asks again. The `help-*.spec.js`
+  browser tests fail for a field or button without help, so a new one ships with its hint.
 - **File sizes** have per-type limits (source code 32 KiB, HTML/CSS 64 KiB, prose 48 KiB, data
   64 KiB, raster images 256 KiB; the generated `frontend/openapi.json` 256 KiB and
   `frontend/llms-full.txt` 160 KiB, `spec/vectors/*.json` 256 KiB, the SDK bundle 64 KiB; the full

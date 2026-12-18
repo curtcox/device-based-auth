@@ -6,8 +6,9 @@ import { mkdtempSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
-const PORT = 8787;
-const TALLY_PORT = 8792;
+// DBA_E2E_PORT lets two runs share a machine (the fake tally listens 5 ports above it).
+const PORT = Number(process.env.DBA_E2E_PORT || 8787);
+const TALLY_PORT = PORT + 5;
 // Workers re-load this file; reuse the directory the main process made (inherited env).
 process.env.DBA_E2E_STATE ||= mkdtempSync(join(tmpdir(), 'dba-e2e-'));
 

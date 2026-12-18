@@ -114,6 +114,21 @@ legend { font-weight: 700; padding: 0 6px; }
 .row > .shrink { flex: 0 0 auto; }
 .actions { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin: 12px 0; }
 .hint { color: var(--muted); font-size: 0.85rem; font-weight: 400; }
+.hint-line { display: block; margin: 0 0 4px; }
+.field > label { margin: 0; }
+.field > .hint-line { margin-top: 2px; }
+/* Help on pages (frontend/js/help.js): an intro per page, a hint under each field and button. */
+.page-intro { margin: 0 0 16px; max-width: 52em; }
+.page-intro > p { margin: 0 0 6px; }
+.page-intro details { margin: 4px 0 0; }
+.with-help { display: inline-flex; flex-direction: column; align-items: flex-start; gap: 3px; max-width: 24em; vertical-align: top; }
+.with-help > .hint { line-height: 1.35; }
+.actions:has(.with-help) { align-items: flex-start; }
+.button-help { list-style: none; padding: 0; margin: -4px 0 12px; color: var(--muted); font-size: 0.85rem; }
+.button-help li { margin: 2px 0; }
+.button-help strong { color: var(--text); font-weight: 600; }
+.check-field { margin: 2px 0 8px; }
+.check-field > .hint { margin-left: 26px; }
 
 /* Surfaces */
 .panel { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); padding: 16px 18px; margin: 0 0 16px; box-shadow: var(--shadow); min-width: 0; }
@@ -219,3 +234,4 @@ td.num, th.num { text-align: right; white-space: nowrap; }
 .plain li { padding: 3px 0; }
 details > summary { cursor: pointer; color: var(--accent); margin: 6px 0; }
 .confirm { display: inline-flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+.account-strip .strip-help { flex-basis: 100%; margin: 0; }

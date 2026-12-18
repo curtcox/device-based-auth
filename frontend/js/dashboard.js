@@ -8,6 +8,7 @@ import { api } from './api.js';
 import { signOut, reauthenticate, authMode, signedInLabel, enrollDashboardDevice, currentDevice } from './auth.js';
 import { h, $, replace, usd, money, num, badge, notice } from './html.js';
 import { splitPrefill, applyPrefill } from './dashboard-prefill.js';
+import { hint, describe, buttonHelp, helpId } from './help.js';
 
 /**
  * State shared across pages. One object rather than exported `let`s, because a module cannot
@@ -55,29 +56,45 @@ export function errorBox(error, { retry } = {}) {
   }
   if (error.code === 'reverification_required') {
     // A browser session signs in again; this browser's own device asks one of the owner's gates.
+    const why = hint('This change is sensitive, so the dashboard asks for a recent sign-in first. Nothing was changed; it is tried again once you confirm.');
     const box = notice('warn', h('strong', {}, 'Please confirm it is you. '), `${error.message}. `,
-      authMode() === 'clerk' ? h('button', { type: 'button', class: 'link', onclick: () => reauthenticate() }, 'Sign in again')
-        : authMode() === 'device' ? h('button', { type: 'button', class: 'link', onclick: async () => { const { reverifyPanel } = await import('./dashboard-reverify.js'); replace(box, await reverifyPanel({ retry })); } }, 'Confirm it is you') : null);
+      authMode() === 'clerk' ? describe(h('button', { type: 'button', class: 'link', onclick: () => reauthenticate() }, 'Sign in again'), why)
+        : authMode() === 'device' ? describe(h('button', { type: 'button', class: 'link', onclick: async () => { const { reverifyPanel } = await import('./dashboard-reverify.js'); replace(box, await reverifyPanel({ retry })); } }, 'Confirm it is you'), why) : null,
+      h('br'), why);
     return box;
   }
-  if (error.status === 401) return notice('error', `${error.message}. `, h('button', { type: 'button', class: 'link', onclick: () => location.reload() }, 'Sign in again'));
+  if (error.status === 401) {
+    const why = hint('Your sign-in has ended. Reloading the page shows the sign-in screen; nothing on your account changes.');
+    return notice('error', `${error.message}. `, describe(h('button', { type: 'button', class: 'link', onclick: () => location.reload() }, 'Sign in again'), why), h('br'), why);
+  }
   return notice('error', error.message || String(error), error.code ? h('span', { class: 'muted small' }, ` (${error.code})`) : null);
 }
 
-/** Two-step confirmation: the first click reveals a confirm button. */
-export function confirmButton(label, question, onConfirm, { confirmLabel = `Yes, ${label.toLowerCase()}` } = {}) {
+/**
+ * Two-step confirmation: the first click reveals a confirm button. The consequence is stated
+ * before the first click too: pass `help` (shown under the button: what it does, when to use it,
+ * and what cannot be undone), or `describedBy` (a hint shared by a table's per-row buttons).
+ */
+export function confirmButton(label, question, onConfirm, { confirmLabel = `Yes, ${label.toLowerCase()}`, help, describedBy } = {}) {
   const wrap = h('span', { class: 'confirm' });
   const start = h('button', { type: 'button', class: 'danger small' }, label);
+  if (describedBy) describe(start, describedBy);
   const reset = () => replace(wrap, start);
   start.addEventListener('click', () => {
-    const yes = h('button', { type: 'button', class: 'danger small' }, confirmLabel);
+    const asked = h('span', { class: 'small', id: helpId() }, question, ' ');
+    const yes = describe(h('button', { type: 'button', class: 'danger small' }, confirmLabel), asked);
     yes.addEventListener('click', async () => {
       yes.disabled = true;
       try { await onConfirm(); } catch (error) { flashError(error, () => onConfirm().catch(e => flashError(e))); reset(); }
     });
-    replace(wrap, h('span', { class: 'small' }, question, ' '), yes, ' ', h('button', { type: 'button', class: 'secondary small', onclick: reset }, 'Cancel'));
+    const cancel = describe(h('button', { type: 'button', class: 'secondary small', onclick: reset }, 'Cancel'), asked);
+    replace(wrap, asked, yes, ' ', cancel);
   });
-  return replace(wrap, start);
+  replace(wrap, start);
+  if (!help) return wrap;
+  const line = hint(help);
+  describe(start, line);
+  return h('span', { class: 'with-help' }, wrap, line);
 }
 
 /** Disable a form's buttons while an async submit runs. */
@@ -103,6 +120,7 @@ export async function refreshStrip() {
   const device = currentDevice();
   const useDevice = h('button', { type: 'button', class: 'secondary small', id: 'use-device' }, 'Use this browser as a device for the dashboard');
   useDevice.addEventListener('click', () => enrollThisBrowser(useDevice));
+  const out = h('button', { type: 'button', class: 'secondary small', id: 'sign-out', onclick: () => signOut() }, device ? 'Sign out (revokes this browser)' : 'Sign out');
   replace(strip,
     h('strong', { id: 'balance' }, `Balance ${usd(state.accountInfo.balance_microdollars)}`),
     h('span', { class: 'muted small' }, `${num(state.accountInfo.balance_microdollars)} µ$`),
@@ -110,7 +128,15 @@ export async function refreshStrip() {
     h('span', { class: 'spacer' }),
     device ? badge('active', 'Signed in with this device') : useDevice,
     h('a', { href: '#account', class: 'small' }, 'Add credit'),
-    h('button', { type: 'button', class: 'secondary small', id: 'sign-out', onclick: () => signOut() }, device ? 'Sign out (revokes this browser)' : 'Sign out'));
+    out,
+    h('details', { class: 'strip-help small' }, h('summary', {}, 'What is this?'),
+      h('p', {}, 'Your balance is prepaid credit (1 µ$ is a millionth of a dollar). Issuing, renewing and checking credentials draw on it; prices are on the ', h('a', { href: '/pricing.html' }, 'pricing page'), '.'),
+      buttonHelp([
+        device ? null : [useDevice, 'Makes this browser one of your devices, with a key that never leaves it, and signs every dashboard request with it instead of your sign-in session. Use it to stop depending on a sign-in provider. You approve it in a new window, and it appears on the Devices page.'],
+        [out, device
+          ? 'Ends this session and revokes this browser\'s device credential, so this browser can no longer act for you. You need another device, a passkey or a recovery code to sign in again.'
+          : 'Ends this session in this browser. Nothing on your account changes.']
+      ])));
   strip.hidden = false;
 }
 
