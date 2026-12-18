@@ -380,6 +380,9 @@ the detail.
   - [ ] Polygon areas ^polygon-areas needs:decide,js
   - [ ] Location reliability tool ^location-reliability needs:decide,js
   - [ ] Named area and time-window lists ^named-area-lists needs:decide,js
+  - [ ] Guide gate changes through reverification ^gate-reverify-ui who:claude needs:js,tests
+  - [ ] Investigate safe first-gate setup ^first-gate-setup needs:decide,js
+  - [ ] Investigate staged audience provisioning ^stage-provisioning needs:decide,js
 
 
 ## Ecosystem principles

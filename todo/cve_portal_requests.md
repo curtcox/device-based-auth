@@ -64,3 +64,39 @@ when it should not (false-pass rate). Users could then choose which evidence eac
 These would be signed and published like address lists (`spec/credential.md` §7a). Owners could
 then change geofences and hours without reissuing every credential. As with address lists,
 widening needs a recent sign-in, and narrowing applies at once.
+
+## `^gate-reverify-ui` — show reverification in the Gates workflow
+
+During CVE staging setup, a signed-in device clicked **Register security key** and received
+`reverification_required` before any WebAuthn prompt. The Gates handler currently shows a plain
+error, while `frontend/js/dashboard.js` already renders an interactive continuation for that
+error. Use the existing continuation and let the owner retry the registration after successful
+reverification. Cover both an account that can reverify and one that has no eligible gate.
+
+## `^first-gate-setup` — keep first-factor setup reachable
+
+A device-only account can reach this state after its initial ten-minute sign-in window expires.
+`POST /api/v1/gates` needs a recent sign-in, while `POST /api/v1/session/reverify` needs an
+existing eligible gate. With only the built-in owner gate, no recovery method or linked sign-in,
+and no previously issued setup key, the dashboard gives conflicting directions. API key creation
+also needs a recent sign-in.
+
+Investigate onboarding and recovery paths that keep first-factor enrollment and recovery-code
+setup reachable. Consider guiding the owner to finish both during the initial verified session,
+and document a supported path for an owner whose initial window has already expired. Preserve
+independent identity proof, user verification, audit and the ban on a requesting device
+approving its own reverification. Test that a stale session alone cannot install a factor.
+
+## `^stage-provisioning` — investigate staged audience automation
+
+The REST API supports reading gates, starting and activating WebAuthn registration, managing
+audiences and creating address-purpose webhooks. MCP can read gates and request credential
+enrollment. It has no tool for starting owner reverification, provisioning a passkey or creating
+an audience or an address gate. WebAuthn creation still belongs to the owner at the authenticator.
+
+Evaluate a documented CLI or MCP-assisted workflow for a single audience. It should prepare and
+show the domain proof, desired catalog and webhook changes, hand off to the owner for any
+required ceremony or billed write, and resume from the resulting state. Investigate how a
+staging operator can use a credential or key scoped to staging, including its read and revoke
+operations, without granting account-wide key management or exposing a private JWK or API key.
+Cover retries, ownership mismatches and keeping production untouched during staging setup.
