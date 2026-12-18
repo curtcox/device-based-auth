@@ -50,6 +50,7 @@ the detail.
   **Left**: watch the first real reports
   - [x] State a loss budget; document provider-side caps or alerts; remove `COST_SAFETY_FAIL_OPEN` or justify it ^loss-budget needs:decide,ops who:curt,claude done:2026-12-15
     Notes in [done/tasks_notes.md](done/tasks_notes.md).
+  2026-12-18: current production accepted a free inspect request through the brake (invalid_format from the handler); daily report values and alert delivery still need checking.
 - [/] Terms, Privacy, acceptable use ^L11 needs:legal who:curt
   Drafts with entity placeholders.
   **Left**: legal review; `support@devicebasedauth.org` has no MX record; the Terms still say reviewed terms come before production payments
@@ -86,6 +87,7 @@ the detail.
   **Owner**: publish to PyPI, tag the Go module
 - [ ] Publish the Python verifier to PyPI and tag the Go module ^S5-publish needs:ops,secrets who:curt #external
   Split from S5, whose row was ✅ with this owner step left.
+  2026-12-18: Go tag packages/verify-go/v0.1.0 published from 1b1294a and fetched through proxy.golang.org. Python 0.1.0 wheel and sdist built with the MIT license; all 458 Python tests passed. PyPI upload needs publishing access.
 - [ ] Issuer signing keys in an external KMS/HSM ^S6 needs:ops who:curt #external
 - [x] CLI auto-renewal at 2/3 of lifetime ^S7
 - [/] Recent re-authentication for sensitive changes; issuance notices ^S8 needs:ops who:curt #external
@@ -102,6 +104,7 @@ the detail.
 - [/] MCP server protected by OAuth ^S12 needs:ops who:curt
   **Left**: live check with a real MCP client
   2026-12-16: Claude Code calls production /mcp tools (whoami, docs_search, quote) with an API key; the OAuth consent, revoke and step-up steps (live-checks.md §1.1) are still unchecked
+  2026-12-18: production MCP protected-resource discovery advertises the correct resource and authorization server; consent, revocation and step-up still need the live client.
 - [/] CLI keys in the OS secret store or TPM ^S13 needs:ops who:curt
   macOS, Linux Secret Service, Windows DPAPI, TPM (attested on Linux).
   **Left**: checks on a Windows PC and a physical Linux TPM
@@ -266,6 +269,7 @@ the detail.
     Done; notes in [done/tasks_notes.md](done/tasks_notes.md).
   - [ ] Publish the dev container feature to GHCR (dba-actions `^ghcr-feature`) needs:ops who:curt #external
   - [ ] D23 registration and partner enrolment, then live checks needs:ops who:curt #external after:D23
+  2026-12-18: dba-actions 9135780 passed test/feature.test.sh and @devcontainers/cli 0.93.0 packaged feature v0.1.0. GHCR publish still needs package-write authentication.
 - [/] Anthropic and Claude integration ^B13
   Anthropic and Claude ([plan](todo/anthropic_integration.md) §3, AN1–AN12), mostly built as B17 pieces (flags `anthropic_wif`, `anthropic_linked_billing`, `anthropic_signin`, `operator_payers`): connector OAuth and records, site connectors, gateway (with MCP tasks), MCP Apps (`balance-card`, `quote-card`, `approval-status`, `cronly-timeline`, `hashbin-preview`), plugin/skills/desktop extension, agent keys, links, Linked billing, Claude sign-in link, broker (incl.
   Message Batches `/api/v1/claude/batches`, Files API `/api/v1/claude/files*`) and site AI features, Managed Agents sessions and webhooks, `require.claude_org`, provenance.
@@ -320,6 +324,7 @@ the detail.
     Done; notes in [done/tasks_notes.md](done/tasks_notes.md).
   - [x] Move CI's joined-stack sibling pins to current hashbin, cronly and subetha, so the sibling docs examples run in CI: fix the joined checks that drifted (cronly no longer emits balance.deposited since its tally move; re-record joined-balances: refundable and held_microdollars changed) ^joined-pins-current who:claude done:2026-12-15
     Done; notes in [done/tasks_notes.md](done/tasks_notes.md).
+  2026-12-18: registry RDAP returned 404 for dba-run.dev. Domain registration and Cloudflare zone setup still precede runner activation.
 - [/] P2PMFA circle gates, minimum waits and delayed weakening ^B19 who:claude
   ([plan](todo/p2pmfa_circle.md), [service circles](spec/service-circles.md)).
   **Built and on in production** (2026-12-17; flag `circles` turns it off): `min_wait_s` with veto until release in the gate engine and JS/Python/Go verifiers (shared vectors); `circle` gate kind with consented roster, paid invitations, distinct-account quorum/veto and disclosure controls; changes strengthen at once and weaken 24 h after consented announcements (bounded retries, cancellation, stale-approval invalidation); dashboard setup/consent/change review; recovery and locked-sign-in exits; capped aggregate policy read `GET /api/v1/circles/:gate/policy` (`dba:circles:read`, frame 1.3); persistent service-circle attachments with exact consent, uncached per-operation decisions and announced release (`hashbin:circle:*`, RegistryDO seed v17).
