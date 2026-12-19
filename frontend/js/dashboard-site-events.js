@@ -1,6 +1,7 @@
 import { api } from './api.js';
 import { h, money, notice, replace, date } from './html.js';
 import { state, errorBox, busy, render, flash } from './dashboard.js';
+import { labeled, withHelp, hint, describe } from './help.js';
 
 /**
  * Site events through subetha (task B11 J7): which linked sites may publish which event types to
@@ -18,20 +19,24 @@ export async function siteEventsForm(joined, feedback) {
   if (!linked.has('subetha.us')) form.append(notice('warn', 'Link subetha.us and show its balance above first: events are delivered through subetha.'));
   const topic = h('input', { name: 'topic', required: true, value: data.topic || '@me/events', pattern: '^(@[a-z0-9-]{1,39}/[A-Za-z0-9_-]{1,64}|t_[a-z2-7]{26})$', 'aria-label': 'subetha topic' });
   const budget = h('input', { name: 'budget', type: 'number', min: 0.01, max: 100, step: 0.01, required: true, value: ((data.budget_microdollars_per_month || 1_000_000) / 1e6).toFixed(2), 'aria-label': 'Monthly budget in dollars' });
-  form.append(h('label', {}, 'Topic (@me/ is your subetha handle) ', topic), h('label', {}, 'Monthly publishing budget on subetha ($) ', budget));
+  form.append(labeled('Topic (@me/ is your subetha handle)', topic, 'The subetha topic the events go to: @me/ and a name for a topic under your subetha handle, or a topic id starting t_. Use a topic you already read, or one subetha forwards to your devices, a webhook or a cronly job.'),
+    labeled('Monthly publishing budget on subetha ($)', budget, 'The most these events may cost on your subetha balance each month, from $0.01 to $100. subetha enforces it.'));
   for (const [site, types] of Object.entries(data.available)) {
     const box = h('fieldset', { class: 'stack' }, h('legend', {}, site));
     if (!linked.has(site)) box.append(h('p', { class: 'muted small' }, 'Not linked and shown above; it cannot send events yet.'));
-    for (const type of types) box.append(h('label', { class: 'row' }, h('input', { type: 'checkbox', name: 'type', value: `${site} ${type}`, disabled: !linked.has(site), checked: !!current[site]?.includes(type) }), type));
+    const help = hint(`Tick each kind of event ${site} may publish to your topic. Each event is one signed message on subetha; the name says what happened${site === 'devicebasedauth.org' ? ' (here: a provider link failing or reaching a limit, or an event a GitHub, Microsoft or Google connection received)' : ''}.`);
+    box.append(help);
+    for (const type of types) box.append(h('label', { class: 'row' }, describe(h('input', { type: 'checkbox', name: 'type', value: `${site} ${type}`, disabled: !linked.has(site), checked: !!current[site]?.includes(type) }), help), type));
     form.append(box);
   }
   form.append(h('p', { class: 'muted small' }, `Turning events on or changing them costs ${money(state.config.prices.issue)}; renewal costs ${money(state.config.prices.renew)} about every 20 days, only while a site used it in the last 30 days. Each selected DBA link notice costs ${money(state.config.prices.provider_event)} from your DBA balance, separate from the link’s token and model fee cap; this prepays up to two delivery attempts. Notices are skipped if your DBA balance cannot cover them. Each message is also paid from your subetha balance at its normal price, within the budget. Sites pay devicebasedauth.org ${money(state.config.prices.event_token)} per publish token.`),
-    h('div', { class: 'actions' }, h('button', { type: 'submit' }, 'Save site events'),
-      data.state === 'off' ? null : h('button', { type: 'button', class: 'secondary', onclick: async event => {
-        await busy(event.currentTarget.parentNode, async () => {
+    h('div', { class: 'actions' }, withHelp(h('button', { type: 'submit' }, 'Save site events'),
+      `Lets the ticked sites publish the ticked events to your topic for 30 days, renewed while they are used, and replaces any earlier choice. Charges ${money(state.config.prices.issue)} each time you save. You may be asked to confirm your sign-in first.`),
+      data.state === 'off' ? null : withHelp(h('button', { type: 'button', class: 'secondary', onclick: async event => {
+        await busy(event.currentTarget.closest('.actions'), async () => {
           try { await api('/api/v1/joined/events', { method: 'DELETE' }); flash('success', 'Site events stopped.'); await render(); } catch (error) { replace(feedback, errorBox(error)); }
         });
-      } }, 'Stop site events')));
+      } }, 'Stop site events'), 'Takes back every site’s permission to publish to your topic at once, so no more events arrive or are charged. Turning them on again later costs the same as the first time.')));
   form.addEventListener('submit', event => {
     event.preventDefault();
     busy(form, async () => {

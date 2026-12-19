@@ -9,6 +9,7 @@ import { api } from './api.js';
 import { h, replace, money, date, notice, dl } from './html.js';
 import { state, enc, flash, errorBox, confirmButton, busy } from './dashboard.js';
 import { directoryFormFor, directoryBody, syncRows } from './directory-form.js';
+import { labeled, withHelp } from './help.js';
 
 const path = (spec, link) => `/api/v1/${spec.path}/directory/${enc(link.id)}`;
 
@@ -16,15 +17,18 @@ function syncForm(spec, link, sync, show) {
   const result = h('div', { role: 'status' });
   const groups = (sync?.groups || []).map(g => g.email || g.id).join('\n');
   const form = h('form', { class: 'stack' },
-    spec.admin ? h('label', {}, 'Admin email (Groups Reader)', h('input', { name: 'admin', type: 'email', required: true, maxlength: 254, autocomplete: 'off', value: sync?.admin || '' })) : null,
-    h('label', {}, spec.groupsLabel, h('textarea', { name: 'groups', rows: 3, required: true, autocomplete: 'off' }, groups)),
+    spec.admin ? labeled('Admin email (Groups Reader)', h('input', { name: 'admin', type: 'email', required: true, maxlength: 254, autocomplete: 'off', value: sync?.admin || '' }),
+      'The email of a Workspace admin who has the Groups Reader role. devicebasedauth.org reads the groups as this person.') : null,
+    labeled(spec.groupsLabel, h('textarea', { name: 'groups', rows: 3, required: true, autocomplete: 'off' }, groups),
+      'The groups whose members devicebasedauth.org copies into your organization’s roster each day. Grants and group gates that require membership of a group check this roster.'),
     h('div', { class: 'actions' },
-      h('button', { type: 'submit', class: 'secondary small' }, `${sync?.status === 'live' ? 'Change groups' : 'Start sync'} for ${money(state.config.prices.trust_change)}`),
+      withHelp(h('button', { type: 'submit', class: 'secondary small' }, `${sync?.status === 'live' ? 'Change groups' : 'Start sync'} for ${money(state.config.prices.trust_change)}`),
+        `Charges ${money(state.config.prices.trust_change)} and reads these groups every day from now on, the first time within minutes. Each read is charged as shown above.`),
       sync && sync.status !== 'off' ? confirmButton('Stop', 'Stop this sync? Memberships it wrote lapse within 3 days.', async () => {
         await api(path(spec, link), { method: 'DELETE' });
         flash('success', `Stopped the ${spec.title.toLowerCase()} on ${link.name}.`);
         await show();
-      }) : null),
+      }, { help: 'Stops the daily reads. Memberships already read lapse within 3 days; after that, grants and group gates that rely on them stop passing.' }) : null),
     result);
   form.addEventListener('submit', event => {
     event.preventDefault();

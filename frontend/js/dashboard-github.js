@@ -12,6 +12,7 @@ import { h, $, replace, notice, table, dl, date, badge } from './html.js';
 import { enc, flash, errorBox, confirmButton, busy, render } from './dashboard.js';
 import { directoryPanel } from './dashboard-directory.js';
 import { installUrl, installReturn } from './github-install.js';
+import { pageIntro, buttonHelp } from './help.js';
 
 const PENDING = 'dba-github-install';
 function remember(value) { try { value ? sessionStorage.setItem(PENDING, value) : sessionStorage.removeItem(PENDING); } catch { /* private mode: no install return can be finished */ } }
@@ -62,24 +63,42 @@ function installCard(install) {
     state === 'live' ? null : notice('warn', state === 'suspended' ? 'GitHub reports this installation suspended: tokens and the proxy refuse it until it is unsuspended at GitHub.' : 'The App was uninstalled at GitHub. Disconnect it here; install again to reconnect.'),
     install.account_kind === 'org' && state === 'live' ? directoryPanel(asLink) : null,
     result,
-    h('div', { class: 'actions' },
-      h('button', { type: 'button', class: 'secondary small', onclick: event => busy(event.currentTarget.parentNode, async () => {
-        try {
-          const { revoked, total } = await api(`/api/v1/github/installations/${enc(install.id)}/revoke-tokens`, { method: 'POST', body: {} });
-          replace(result, notice('success', total ? `Revoked ${revoked} of ${total} handed-out GitHub tokens.` : 'No handed-out GitHub tokens were live.'));
-        } catch (error) { replace(result, errorBox(error)); }
-      }) }, 'Revoke handed-out tokens'),
-      confirmButton('Disconnect', `Disconnect ${asLink.name}? DBA stops using it for this account and revokes its handed-out tokens; uninstall the App at GitHub too.`, async () => {
-        await api(`/api/v1/github/installations/${enc(install.id)}`, { method: 'DELETE' });
-        flash('success', `Disconnected ${asLink.name}.`); await render();
-      })));
+    installActions(install, asLink, result));
 }
+
+/** Revoke tokens and Disconnect, with what each does. */
+function installActions(install, asLink, result) {
+  const revoke = h('button', { type: 'button', class: 'secondary small', onclick: event => busy(event.currentTarget.parentNode, async () => {
+    try {
+      const { revoked, total } = await api(`/api/v1/github/installations/${enc(install.id)}/revoke-tokens`, { method: 'POST', body: {} });
+      replace(result, notice('success', total ? `Revoked ${revoked} of ${total} handed-out GitHub tokens.` : 'No handed-out GitHub tokens were live.'));
+    } catch (error) { replace(result, errorBox(error)); }
+  }) }, 'Revoke handed-out tokens');
+  const disconnect = confirmButton('Disconnect', `Disconnect ${asLink.name}? DBA stops using it for this account and revokes its handed-out tokens; uninstall the App at GitHub too.`, async () => {
+    await api(`/api/v1/github/installations/${enc(install.id)}`, { method: 'DELETE' });
+    flash('success', `Disconnected ${asLink.name}.`); await render();
+  });
+  return h('div', { class: 'stack' }, h('div', { class: 'actions' }, revoke, disconnect), buttonHelp([
+    [revoke, 'Ends every GitHub token devicebasedauth.org has handed out for this installation, before they expire on their own. Use it if a device or job holding one may be compromised. Holders can ask for new tokens if their grants still allow it.'],
+    [disconnect.querySelector('button'), 'Stops devicebasedauth.org using this installation for your account and revokes its handed-out tokens, so devices, jobs and syncs that use it start failing. The App stays installed at GitHub until you uninstall it there.']
+  ]));
+}
+
+/** What the GitHub page is for. */
+const githubIntro = () => pageIntro({
+  what: 'Connect devicebasedauth.org’s GitHub App to your GitHub accounts and organizations, see what each installation may do, and revoke its tokens or disconnect it.',
+  why: 'Connect one when your devices, jobs or sites should work with GitHub repositories without anyone storing a GitHub token. GitHub Actions workflows can get credentials without it, through a trust policy.',
+  more: [
+    'GitHub decides what the App may touch: the repositories and permissions you approve when installing. Within that, devicebasedauth.org gives each device or job only a short-lived token narrowed to what its grants allow, or makes the call for it. Organization installations can also copy team membership daily for grants that require it.',
+    h('p', {}, 'Read more in ', h('a', { href: '/docs/github.html' }, 'Building with GitHub'), ' and ', h('a', { href: '/docs/concepts/trust-policy.html' }, 'Trust policy'), '.')
+  ]
+});
 
 /** The GitHub page. */
 export async function githubView() {
   let info;
   try { info = await api('/api/v1/github/install'); } catch (error) {
-    if (error.code === 'provider_not_available') return [h('h1', {}, 'GitHub'), notice('info', 'DBA’s GitHub App is not open yet. Workload trust policies for GitHub Actions work without it (Docs → GitHub).')];
+    if (error.code === 'provider_not_available') return [h('h1', {}, 'GitHub'), githubIntro(), notice('info', 'DBA’s GitHub App is not open yet. Workload trust policies for GitHub Actions work without it (Docs → GitHub).')];
     throw error;
   }
   const { items } = await api('/api/v1/github/installations');
@@ -89,9 +108,9 @@ export async function githubView() {
     const state = newState(); remember(state); location.assign(installUrl(info.authorize_url, state));
   } }, 'Install the GitHub App');
   return [
-    h('h1', {}, 'GitHub'),
+    h('h1', {}, 'GitHub'), githubIntro(),
     h('p', { class: 'muted' }, 'Install DBA’s GitHub App on the accounts and repositories you choose. DBA then hands short-lived, narrowed GitHub tokens (or makes the call itself) to your devices, jobs and sites under ordinary grants; no site holds a GitHub secret.'),
-    h('div', { class: 'actions' }, install), out,
+    h('div', { class: 'actions' }, install), buttonHelp([[install, 'Takes you to GitHub to choose an account and its repositories and approve the App’s permissions, then back here to connect the installation. Devices and jobs whose grants allow it can then act on those repositories within those permissions. Use it to connect a new account, or again to connect one an organization owner approved.']]), out,
     items.length ? h('div', { class: 'stack' }, ...items.map(installCard)) : notice('info', 'No GitHub installations are connected to this account.'),
     h('details', {}, h('summary', {}, 'What each account kind offers'),
       table(['Kind', 'Features'], Object.values(info.account_kinds || {}).map(k => [k.label, (k.features || []).join(', ')]))),
