@@ -147,7 +147,7 @@ export async function accountView() {
     settings ? [h('h2', {}, 'Security emails'), emailSection(settings, a)] : null,
     h('h2', {}, 'Linked accounts'), linked,
     recovery ? [h('h2', {}, 'Getting back in'), recoverySection(recovery)] : null,
-    h('h2', {}, 'Password sign-in'), signInSection(a),
+    h('h2', {}, 'Google or GitHub sign-in'), signInSection(a),
     h('h2', {}, 'Sign in with this browser'),
     device
       ? h('p', {}, 'This browser is signed in with its own device credential ', h('a', { href: `#credential/${enc(device.payload.cid)}` }, device.payload.cid), '. Every request is signed with a key that never leaves this browser. Signing out revokes it.')

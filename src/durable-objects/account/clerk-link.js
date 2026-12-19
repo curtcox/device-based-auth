@@ -35,7 +35,7 @@ export class AccountClerkLink {
       await tx.put('profile', { ...profile, clerk_sub: sub });
       await this.audit(tx, now, 'account.clerk_linked', {});
     });
-    await this.alert({ title: 'A sign-in was linked to your account', body: 'A password (Clerk) sign-in can now open your account. If that was not you, unlink it on the Account page.', path: '#account', tag: `clerk-linked-${now}` }, now);
+    await this.alert({ title: 'A sign-in was linked to your account', body: 'A Google or GitHub sign-in can now open your account. If that was not you, unlink it on the Account page.', path: '#account', tag: `clerk-linked-${now}` }, now);
     return { linked: true };
   }
 
@@ -77,7 +77,7 @@ export class AccountClerkLink {
       await this.audit(tx, now, 'account.clerk_unlinked', {});
       return gone;
     });
-    await this.alert({ title: 'A sign-in was unlinked from your account', body: 'The password (Clerk) sign-in no longer opens your account.', path: '#account', tag: `clerk-unlinked-${now}` }, now);
+    await this.alert({ title: 'A sign-in was unlinked from your account', body: 'The Google or GitHub sign-in no longer opens your account.', path: '#account', tag: `clerk-unlinked-${now}` }, now);
     return { sub };
   }
 

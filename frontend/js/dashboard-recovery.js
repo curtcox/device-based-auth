@@ -92,13 +92,13 @@ export function recoverySection(r) {
 export function signInSection(a) {
   const out = h('div', {});
   if (a.clerk_linked) {
-    return [h('p', { id: 'clerk-link-state' }, 'A password sign-in (Clerk) also opens this account.'),
-      confirmButton('Unlink', 'Stop the password sign-in opening this account? You need another way in: a dashboard device, recovery codes, a passkey or a verified email address.', async () => {
+    return [h('p', { id: 'clerk-link-state' }, 'A Google or GitHub sign-in also opens this account.'),
+      confirmButton('Unlink', 'Stop the Google or GitHub sign-in opening this account? You need another way in: a dashboard device, recovery codes, a passkey or a verified email address.', async () => {
         try { await api('/api/v1/account/clerk-link', { method: 'DELETE' }); flash('success', 'Unlinked.'); await render(); } catch (error) { reveal(out, errorBox(error)); }
-      }, { help: 'Stops the password sign-in opening this account. It needs a recent sign-in, and it is refused while nothing else (a dashboard device, recovery codes, a passkey or a verified email address) can get you in.' }), out];
+      }, { help: 'Stops the Google or GitHub sign-in opening this account. It needs a recent sign-in, and it is refused while nothing else (a dashboard device, recovery codes, a passkey or a verified email address) can get you in.' }), out];
   }
   if (a.created_via !== 'signup') return [h('p', { class: 'muted' }, 'This account opens with the sign-in it was created with.')];
-  if (!state.config.clerk_publishable_key) return [h('p', { class: 'muted' }, 'This server has no password sign-in to add.')];
+  if (!state.config.clerk_publishable_key) return [h('p', { class: 'muted' }, 'This server has no Google or GitHub sign-in to add.')];
   const add = h('button', { type: 'button', id: 'clerk-link', onclick: async () => {
     add.disabled = true;
     try {
@@ -106,7 +106,7 @@ export function signInSection(a) {
       await api('/api/v1/account/clerk-link', { method: 'POST', body: { session_token } });
       flash('success', 'Linked: that sign-in now opens this account too.'); await render();
     } catch (error) { reveal(out, errorBox(error)); add.disabled = false; }
-  } }, 'Add a password sign-in');
-  return [h('p', { class: 'muted' }, 'This account opens only with its devices. You can add a password sign-in (with Google, GitHub or an email address) as another way in. Adding it needs a recent sign-in.'),
-    withHelp(add, 'Opens the password sign-in, then links the account you sign in with so it opens this one too. A security notice announces it.'), out];
+  } }, 'Add a Google or GitHub sign-in');
+  return [h('p', { class: 'muted' }, 'This account opens only with its devices. You can add a Google or GitHub sign-in as another way in. Adding it needs a recent sign-in.'),
+    withHelp(add, 'Opens the sign-in window, then links the account you sign in with so it opens this one too. A security notice announces it.'), out];
 }

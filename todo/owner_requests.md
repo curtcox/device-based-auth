@@ -2,9 +2,9 @@
 
 Status: **decided 2026-12-18.** The owner approved every open request except
 `^stale-status-reads` (not needed) for building now; G6 GS3 still waits for notjustme.us. The
-owner raised these on 2026-12-17. `^account-change-events` was raised and built on 2026-12-19. The last three sections (owner steps
-over REST and MCP, finding what DBA can do, and approving without a dead end) were raised on 2026-12-19; of these only
-`^first-passkey-docs` is built. Task: `^owner-requests` in [TASKS.md](../TASKS.md).
+owner raised these on 2026-12-17. `^account-change-events` was raised and built on 2026-12-19. The last four sections (owner steps
+over REST and MCP, finding what DBA can do, approving without a dead end, and both ways to sign in) were raised on
+2026-12-19; of these only `^first-passkey-docs` and `^both-sign-ins-docs` are built. Task: `^owner-requests` in [TASKS.md](../TASKS.md).
 
 ## `^status-drift-net`: status text drift
 
@@ -360,3 +360,45 @@ ten minutes passed, and the Gates page shows the time left.
   - **What if I do nothing?** It starts at the time shown, after a reminder a day before.
 - The notices sent when it is added and a day before link to the same section.
 - A browser test covers both tones, the link and each answer's heading.
+
+## Google or GitHub, and DBA alone
+
+Owner, 2026-12-19: most people will use DBA mostly as a shim for Google or GitHub sign-in, so that must be well
+supported; some will want DBA alone; both must be well documented and supported. In `^approve-readiness`,
+`^confirm-status` and the first-passkey tasks, every page therefore has to be right for both, and the 72-hour wait
+must never be shown to someone who can sign in with Google or GitHub.
+
+### `^both-sign-ins-docs`: document them as equals (built 2026-12-19)
+
+The accounts guide was "Accounts without a password" and described signing in with Google or GitHub only as an
+exception. The home page offered card signup only, and the pages said "password sign-in (Google, GitHub or
+email)", although the production sign-in offers Google and GitHub and neither a password nor email. The guide now
+compares both, and covers creating, confirming, getting back in and switching for each. The home page, signup
+page, sign-in panel, Account page, error hints and `llms.txt` name Google and GitHub.
+
+### `^confirm-by-sign-in`: confirm in place
+
+Once a browser is a device, `reverifyPanel` asks only gates, also when the account has a Google or GitHub
+sign-in. With no gate, the person is sent to a private window to sign in, add a gate and come back. Let that
+browser confirm by signing in with Google or GitHub right there. The server checks the fresh session token belongs
+to this account and its sign-in is recent, then records the confirmation as a gate's answer does. The device stays
+signed in. A sign-in to another account is refused, naming neither account's details. The threat is the same as
+signing in again in a second window, which is already accepted.
+
+### `^both-sign-ins-tests`: test both kinds
+
+Local mode replaces the sign-in panel with account names, so no browser test sees the Google or GitHub button, its
+words, **Sign in again**, or linking. Stub Clerk's browser script in Playwright, and run signing in, approving,
+confirming, linking and recovery once for each kind of account. A test also fails if a page offers a way to sign in
+that the production configuration does not have.
+
+### `^sign-in-claims`: what a site learns about the person (owner decides)
+
+Sign in with devicebasedauth.org gives a site only the account id (`sub`, `acct`), with `dev`, `cid` and
+`device_name` for a device. A site that moves from Google or GitHub sign-in often needs a verified email address, a
+display name or a GitHub login, and cannot get them, so it has to ask for them itself.
+
+- **Recommended:** optional `email`, `profile` and `github` scopes. The consent page shows the exact values, each
+  can be refused, and the values say who verified them. Accounts that use DBA alone can give their verified email.
+- **Or keep it as it is:** sites never learn more than the id, which protects people better and makes DBA less of a
+  replacement for those sign-ins.

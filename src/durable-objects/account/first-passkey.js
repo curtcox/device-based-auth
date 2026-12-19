@@ -26,7 +26,7 @@ export class AccountFirstPasskey {
     const profile = await tx.get('profile');
     assert(!profile?.first_passkey, 'first_passkey_waiting', 'A passkey is already waiting to start; cancel it to ask again', 409, { active_at: profile?.first_passkey?.active_at });
     const ways = [];
-    if (profile?.created_via !== 'signup' || profile.clerk_sub) ways.push('its password sign-in');
+    if (profile?.created_via !== 'signup' || profile.clerk_sub) ways.push('its Google or GitHub sign-in');
     if ((await tx.get('recovery'))?.hashes?.length) ways.push('a recovery code');
     if (profile?.email_source === 'verified' && profile.email) ways.push('its verified email address');
     for (const gate of (await tx.list({ prefix: 'gate:' })).values()) {

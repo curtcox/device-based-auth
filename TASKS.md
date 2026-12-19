@@ -319,7 +319,7 @@ the detail.
   - [x] DX6–DX9 in the sibling repos (vendor kit v1.0.0, publish manifests and indexes), then sync their manifests here done:2026-12-14
     Notes in [done/tasks_notes.md](done/tasks_notes.md).
   - [x] Register `dba-run.dev` and turn the runner on (docs/ops/docs-runner.md) needs:ops who:curt #external done:2026-12-18
-  2026-12-13: certificate-authorities wave-1 example added (list CAs + quotes, dba:certificates:read). Worker verification and enrollment tokens still blocked as the progress notes say (redacted JWTs cannot replay; the runner would need credentials:issue)
+    Notes in [done/tasks_notes.md](done/tasks_notes.md).
   - [x] Sibling docs, second pass: wave-1 examples (release the example harness or port it), cronly to Markdown, route tables linked to the generated reference, cross-site links and docs_search on the siblings ^sibling-docs-second who:claude done:2026-12-15
     Notes in [done/tasks_notes.md](done/tasks_notes.md).
   - [x] Move CI's joined-stack sibling pins to current hashbin, cronly and subetha, so the sibling docs examples run in CI: fix the joined checks that drifted (cronly no longer emits balance.deposited since its tally move; re-record joined-balances: refundable and held_microdollars changed) ^joined-pins-current who:claude done:2026-12-15
@@ -355,9 +355,9 @@ the detail.
 - [x] Network constraints follow-ups ^net-followups done:2026-12-13
   All built 2026-12-13; history in [done/network_constraints.md](done/network_constraints.md), "Follow-up history".
   - [x] Dashboard editor for site sign-in network rules (addresses and latency; API only today, done/signin_latency.md §8) ^dashboard-editor-for done:2026-12-13
-    Gates page 'Where sign-ins work' (frontend/js/dashboard-signin-net.js): default and per-site rules with ranges, the account's lists and a round-trip limit; Playwright test; host names stay API only
+    Notes in [done/tasks_notes.md](done/tasks_notes.md).
 - [x] Update vendored tally client to client-v0.1.1 ^tally-client-0-1-1 needs:js who:claude done:2026-12-13
-  Combined with current main; 2083 unit tests (5 optional skips), 83 browser checks, lint, size limits and strict Tasklines pass. All five client-v0.1.1 files remain pinned; deployment tracked by tally.
+  Notes in [done/tasks_notes.md](done/tasks_notes.md).
 - [x] Device-signed statements over a caller's digest (G6, for notjustme.us) ([plan](todo/g6_device_statements.md)) ^g6-statements who:claude done:2026-12-15
   Notes in [done/tasks_notes.md](done/tasks_notes.md).
 - [ ] G6 GS3: a statement bound to a fresh online decision (TOTP, webhook gate) ([plan](todo/g6_device_statements.md) GS3); only once notjustme.us asks ^g6-gs3 needs:decide
@@ -420,6 +420,10 @@ the detail.
   - [x] Explain the 72-hour wait and the waiting-passkey warning in the accounts guide, linked from both ^first-passkey-docs who:claude needs:docs done:2026-12-19
   - [ ] Show the 72-hour wait's reasons and end where it is offered ^first-passkey-wait-help needs:js,tests
   - [ ] Make the waiting-passkey warning say which browser added it, calmly when it is this one ^first-passkey-warning-help needs:js,tests
+  - [x] Document Google or GitHub sign-in and DBA alone as equals ^both-sign-ins-docs who:claude needs:docs done:2026-12-19
+  - [ ] A browser made a device can confirm it is you by signing in with Google or GitHub, in place ^confirm-by-sign-in needs:js,tests
+  - [ ] Browser tests of every sign-in page for both kinds of account ^both-sign-ins-tests needs:js,tests
+  - [ ] Should a site be able to ask for the person's name, email or GitHub login? ^sign-in-claims needs:decide who:curt
 - [x] Help on every interactive page, kept by a browser test ^page-help who:claude needs:js done:2026-12-19
   Notes in [done/tasks_notes.md](done/tasks_notes.md).
 - [x] Deleting a gate named by sign-in gates locked them ^deleted-gate-lockout who:claude needs:js done:2026-12-19
@@ -480,8 +484,7 @@ parts: `^loss-budget` (L10), `^privacy-final` (L11).
   - [x] Docs send third-party web apps to the frame; the SDK is for a site's own origin (§8.3.3) ^sdk-frame-docs who:claude needs:docs done:2026-12-16
     Notes in [done/tasks_notes.md](done/tasks_notes.md).
   - [x] The approval page says when a grant has no spending limit (§9.3) ^approve-no-limit who:claude needs:js done:2026-12-16
-    frontend/js/approve.js (#no-spending-limit); approve.spec.js
-  done/principles_audit.md: §3.1.3, §9.4, §10.2, §11 met; §4.1.3, §9.3 fixed; §8.3.3 an approved deviation; §3.3.1 partly, rest is ^service-conformance
+    Notes in [done/tasks_notes.md](done/tasks_notes.md).
 - [x] Conformance suite another implementation of the service can be run against: REST API, frame, gate requests, service circles, export (§3.3.1) ^service-conformance needs:js,tests who:claude done:2026-12-18
   Notes in [done/tasks_notes.md](done/tasks_notes.md).
 - [x] First passkey after 72 hours when nothing can confirm the owner, and day-long read-only approvals ^first-passkey who:claude needs:js,docs,tests done:2026-12-18

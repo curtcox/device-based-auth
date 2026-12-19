@@ -43,7 +43,7 @@
 
 ### Guides
 
-- dba:guide/accounts: Accounts without a password https://devicebasedauth.org/docs/accounts.html
+- dba:guide/accounts: Accounts: with Google or GitHub, or with DBA alone https://devicebasedauth.org/docs/accounts.html
 - dba:guide/agents: Hosted agents https://devicebasedauth.org/docs/agents.html
 - dba:guide/certificates: mTLS with your own PKI https://devicebasedauth.org/docs/certificates.html
 - dba:guide/developer-docs: Developer docs https://devicebasedauth.org/docs/

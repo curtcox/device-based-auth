@@ -184,7 +184,7 @@ export async function reauthenticate() {
  */
 export async function clerkTokenForLinking() {
   const config = await getConfig();
-  if (!config.clerk_publishable_key) throw new Error('This server has no password sign-in');
+  if (!config.clerk_publishable_key) throw new Error('This server has no Google or GitHub sign-in');
   clerk ||= await loadClerk(config.clerk_publishable_key);
   if (!clerk.user) {
     await new Promise(resolve => {
@@ -234,11 +234,11 @@ export async function renderSignIn(container, { title = 'Sign in', intro = '', o
       ? 'This is a local development server: pick an account name to act as that account. Nothing here touches real money.'
       : 'Sign in to reach your account. A browser you made into one of your devices signs in by itself and never shows this.',
     more: [
-      'There are three ways in. A browser that holds one of your dashboard device credentials is signed in without a password. An account with a password sign-in (Clerk) signs in through Clerk. An account that has lost every device gets back in on the recovery page, with a recovery code, a passkey or another device, or its verified email address.',
+      'There are three ways in. A browser that holds one of your dashboard device credentials signs in by itself. An account with a Google or GitHub sign-in uses that. An account that has lost every device gets back in on the recovery page, with a recovery code, a passkey or another device, or its verified email address.',
       h('p', {}, 'How accounts, devices and recovery fit together: ', h('a', { href: '/docs/accounts.html' }, 'Accounts'), '.')
     ]
   }) : null);
-  replace(container, panel, h('p', { class: 'muted small', id: 'sign-in-alternatives' }, 'New here? ', h('a', { href: '/signup.html' }, 'Create an account with this browser'), ' (no password). Lost your devices? ', h('a', { href: '/recover.html' }, 'Recover your account'), '.'));
+  replace(container, panel, h('p', { class: 'muted small', id: 'sign-in-alternatives' }, 'New here? Sign in with Google or GitHub to create an account, or ', h('a', { href: '/signup.html' }, 'create one with only this browser'), ' and a card. Lost your devices? ', h('a', { href: '/recover.html' }, 'Recover your account'), '.'));
   if (config.local) {
     const name = h('input', { name: 'user', value: 'developer', required: true, pattern: '[a-zA-Z0-9_\\-]{1,128}', autocomplete: 'username' });
     const use = h('button', { type: 'submit' }, 'Use local account');
@@ -257,9 +257,9 @@ export async function renderSignIn(container, { title = 'Sign in', intro = '', o
   if (!config.clerk_publishable_key) { panel.append(notice('warn', 'Sign-in is being configured. Please check back soon.')); return; }
   try { clerk ||= await loadClerk(config.clerk_publishable_key); }
   catch (error) { panel.append(errorNotice(error)); return; }
-  const button = h('button', { type: 'button' }, 'Sign in');
+  const button = h('button', { type: 'button' }, 'Sign in with Google or GitHub');
   button.addEventListener('click', () => clerk.openSignIn({ fallbackRedirectUrl: location.href, forceRedirectUrl: location.href }));
-  panel.append(withHelp(button, 'Opens the sign-in window of Clerk, our password sign-in service, and brings you back to this page. Use it if your account has a password sign-in: you made it with one, or linked one later.'),
+  panel.append(withHelp(button, 'Opens the sign-in window, run for us by Clerk, and brings you back to this page. The first time, this creates your account. If you have an account that uses only its devices, this opens it only after you link the sign-in on the Account page.'),
     h('p', { class: 'muted small' }, 'After your first sign-in you can make this browser a device and sign in with it instead.'));
   let done = false;
   clerk.addListener(({ user }) => { if (user && !done) { done = true; mode = 'clerk'; onSignedIn(); } });

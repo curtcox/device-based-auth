@@ -6,7 +6,7 @@ links:
   see_also: [dba:concept/device, dba:concept/credential, dba:concept/gate]
 ---
 An account is created by signing in on the dashboard or by paying a first deposit from a device
-([accounts without a password](/docs/accounts.html)). Credentials carry the account in their
+([both ways](/docs/accounts.html)). Credentials carry the account in their
 `acct` claim, which relying parties map to their own users.
 
 ## Money

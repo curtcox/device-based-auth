@@ -49,7 +49,7 @@ export async function lockView(current) {
     h('h1', {}, 'Confirm this sign-in'),
     pageIntro({
       what: 'Confirm this new dashboard sign-in: approve it on one of your gates, type a code from your authenticator app, or use a recovery code.',
-      why: 'Your account asks a gate to confirm every dashboard sign-in, so a stolen password alone cannot open it. Until a gate does, you can only revoke credentials (the panic button always works).',
+      why: 'Your account asks a gate to confirm every dashboard sign-in, so a stolen Google or GitHub sign-in alone cannot open it. Until a gate does, you can only revoke credentials (the panic button always works).',
       more: [
         'This page checks for an answer every few seconds. Where you approve elsewhere, the approver types the request number shown below, so you know it is this sign-in. Each line below says what happens if nobody answers in time.',
         h('p', {}, 'Read more in ', h('a', { href: '/docs/concepts/gate.html' }, 'Gate'), '.')

@@ -20,7 +20,7 @@ export async function clerkLink(request, env, auth) {
     return { linked: false };
   }
   requireRecentSignIn(auth, 'link a sign-in to your account');
-  assert(env.CLERK_SECRET_KEY, 'clerk_unavailable', 'This server has no password sign-in', 503);
+  assert(env.CLERK_SECRET_KEY, 'clerk_unavailable', 'This server has no Google or GitHub sign-in', 503);
   const body = await readJson(request, 16384);
   assert(typeof body.session_token === 'string' && body.session_token.length <= 8192, 'invalid_request', 'session_token is the Clerk session token of the sign-in to link');
   const claims = await verifyClerkSession(env, body.session_token);

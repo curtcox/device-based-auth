@@ -59,7 +59,7 @@ export const ERROR_HINTS = {
   auth_required: { hint: 'Sign in, or send Authorization with a credential, API key or session.' },
   unauthorized: { hint: 'Sign in again, or send a current token for the service the message names.' },
   cost_brake: { hint: 'Wait and try again later. Free routes stop for a while when the site\'s costs jump; paid ones keep working.' },
-  launch_pending: { hint: 'This opens later; nothing was charged. Sign in with a password sign-in until then.' },
+  launch_pending: { hint: 'This opens later; nothing was charged. Sign in with a Google or GitHub sign-in until then.' },
   capacity: { hint: 'The server is out of room for new credentials, which only its operator can fix. Nothing was charged; try again later.' },
   shard_full: { hint: 'Try again: the next credential goes to another list. If it keeps happening, the server\'s operator has to add room.' },
   price_changed: { hint: 'The price changed since you saw it. Read the new quote and confirm again; nothing was charged.' },

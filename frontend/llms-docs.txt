@@ -13,7 +13,7 @@ https://devicebasedauth.org/docs/concepts/account.html
 An account owns devices, credentials, gates, API keys and a prepaid micro-dollar balance.
 
 An account is created by signing in on the dashboard or by paying a first deposit from a device
-([accounts without a password](https://devicebasedauth.org/docs/accounts.html)). Credentials carry the account in their
+([both ways](https://devicebasedauth.org/docs/accounts.html)). Credentials carry the account in their
 `acct` claim, which relying parties map to their own users.
 
 #### Money

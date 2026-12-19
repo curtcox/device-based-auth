@@ -7,7 +7,7 @@ import { assert } from '../../utils/errors.js';
  * Only this backend can write public metadata. env.CLERK_FETCH replaces fetch in tests only.
  */
 export async function setClerkAccountLink(env, userId, account) {
-  assert(env.CLERK_SECRET_KEY, 'clerk_unavailable', 'This server has no password sign-in', 503);
+  assert(env.CLERK_SECRET_KEY, 'clerk_unavailable', 'This server has no Google or GitHub sign-in', 503);
   const doFetch = typeof env.CLERK_FETCH === 'function' ? env.CLERK_FETCH : fetch;
   let response;
   try {

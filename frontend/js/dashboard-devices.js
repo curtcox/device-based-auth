@@ -88,7 +88,7 @@ export async function panic() {
       h('p', { id: 'panic-consequences' }, h('strong', {}, 'What stops working: '),
         'every device credential, the credentials they delegated, agent keys, AI clients you connected (they must be connected again), and the records behind balance sharing and site events. Devices you use as gates cannot approve anything until they have a credential again, so keep a recovery code, passkey or authenticator app to get back in.'),
       h('p', {}, h('strong', {}, 'What keeps working: '),
-        'account API keys, enrollment tokens and your password or local sign-in. Revoke API keys and enrollment tokens on their own pages if they may have leaked too.'),
+        'account API keys, enrollment tokens and your Google, GitHub or local sign-in. Revoke API keys and enrollment tokens on their own pages if they may have leaked too.'),
       authMode() === 'device' ? notice('warn', 'This browser is signed in with a device credential, which will be revoked too. You will need to sign in again.') : null,
       form, out)
   ];

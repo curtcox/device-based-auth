@@ -102,7 +102,7 @@ test('a gate change on an account with no gate that can confirm it says how to g
   await expect(help).toContainText('This account has nothing set up that can confirm it is you.');
   await expect(help).toContainText(owner);
   // Only the ways in this account has: its sign-in, but no recovery codes or email yet.
-  await expect(help).toContainText('with your password sign-in');
+  await expect(help).toContainText('with Google or GitHub');
   await expect(help).not.toContainText('recover the account');
   await expect(help.getByRole('link', { name: 'What this means and how to fix it' })).toHaveAttribute('href', '/docs/accounts.html#no-gate');
   expect((await (await request.get('/api/v1/gates', { headers: asLocal(owner) })).json()).items.filter(g => g.kind === 'totp')).toEqual([]);
