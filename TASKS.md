@@ -424,6 +424,8 @@ the detail.
   Notes in [done/tasks_notes.md](done/tasks_notes.md).
 - [x] Every error a page shows says how to fix it, or links to a docs entry that does ^error-docs needs:js,docs,tests who:claude done:2026-12-18
   Notes in [done/tasks_notes.md](done/tasks_notes.md).
+- [x] Offer hashbin:aliases:share ^hashbin-aliases-share who:claude done:2026-12-19
+  Seed v24
 
 
 ## Ecosystem principles

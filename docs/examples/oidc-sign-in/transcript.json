@@ -189,6 +189,10 @@
        "description": "Change alias values and renewal settings; delete personal aliases."
       },
       {
+       "action": "hashbin:aliases:share",
+       "description": "Invite other accounts to read and change your personal aliases, remove them, and join aliases shared with you."
+      },
+      {
        "action": "hashbin:aliases:purchase",
        "description": "Buy and renew aliases and make or withdraw offers, paid from your hashbin balance."
       },
