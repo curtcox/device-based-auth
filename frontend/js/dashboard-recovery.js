@@ -5,8 +5,8 @@
  * email recoveries waiting, which any signed-in browser or device may cancel.
  */
 import { api } from './api.js';
-import { h, replace, money, date, notice, table, field } from './html.js';
-import { state, flash, errorBox, confirmButton, busy, render } from './dashboard.js';
+import { h, money, date, notice, table, field } from './html.js';
+import { state, flash, errorBox, confirmButton, busy, render, reveal } from './dashboard.js';
 import { clerkTokenForLinking } from './auth.js';
 import { labeled, withHelp, hint, describe } from './help.js';
 
@@ -29,8 +29,8 @@ function addressForm(current) {
     busy(form, async () => {
       try {
         await api('/api/v1/account/email', { method: 'POST', body: { email: field(form, 'email') } });
-        replace(out, notice('success', `We emailed a link to ${field(form, 'email')}. Open it within an hour to start using that address (${money(state.config.prices.notice)}).`));
-      } catch (error) { replace(out, errorBox(error)); }
+        reveal(out, notice('success', `We emailed a link to ${field(form, 'email')}. Open it within an hour to start using that address (${money(state.config.prices.notice)}).`));
+      } catch (error) { reveal(out, errorBox(error)); }
     });
   });
   return [form, out];
@@ -56,8 +56,8 @@ export function emailSection(settings, a) {
     busy(form, async () => {
       try {
         const saved = await api('/api/v1/account/settings', { method: 'PATCH', body: { security_email: field(form, 'level') } });
-        replace(out, notice('success', saved.security_email === 'off' ? 'Saved. A last email says they were turned off.' : 'Saved.'));
-      } catch (error) { replace(out, errorBox(error)); }
+        reveal(out, notice('success', saved.security_email === 'off' ? 'Saved. A last email says they were turned off.' : 'Saved.'));
+      } catch (error) { reveal(out, errorBox(error)); }
     });
   });
   return [intro, form, h('p', { class: 'muted small' }, 'Turning emails down or removing the address needs a recent sign-in, since it is what a thief would do first.'), out, pending, ...addressForm(true)];
@@ -94,7 +94,7 @@ export function signInSection(a) {
   if (a.clerk_linked) {
     return [h('p', { id: 'clerk-link-state' }, 'A password sign-in (Clerk) also opens this account.'),
       confirmButton('Unlink', 'Stop the password sign-in opening this account? You need another way in: a dashboard device, recovery codes, a passkey or a verified email address.', async () => {
-        try { await api('/api/v1/account/clerk-link', { method: 'DELETE' }); flash('success', 'Unlinked.'); await render(); } catch (error) { replace(out, errorBox(error)); }
+        try { await api('/api/v1/account/clerk-link', { method: 'DELETE' }); flash('success', 'Unlinked.'); await render(); } catch (error) { reveal(out, errorBox(error)); }
       }, { help: 'Stops the password sign-in opening this account. It needs a recent sign-in, and it is refused while nothing else (a dashboard device, recovery codes, a passkey or a verified email address) can get you in.' }), out];
   }
   if (a.created_via !== 'signup') return [h('p', { class: 'muted' }, 'This account opens with the sign-in it was created with.')];
@@ -105,7 +105,7 @@ export function signInSection(a) {
       const session_token = await clerkTokenForLinking();
       await api('/api/v1/account/clerk-link', { method: 'POST', body: { session_token } });
       flash('success', 'Linked: that sign-in now opens this account too.'); await render();
-    } catch (error) { replace(out, errorBox(error)); add.disabled = false; }
+    } catch (error) { reveal(out, errorBox(error)); add.disabled = false; }
   } }, 'Add a password sign-in');
   return [h('p', { class: 'muted' }, 'This account opens only with its devices. You can add a password sign-in (with Google, GitHub or an email address) as another way in. Adding it needs a recent sign-in.'),
     withHelp(add, 'Opens the password sign-in, then links the account you sign in with so it opens this one too. A security notice announces it.'), out];

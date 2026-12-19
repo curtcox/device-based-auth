@@ -6,8 +6,8 @@
  * owns (an audience list, plan §4): that site's credentials, whoever holds them, may name it.
  */
 import { api } from './api.js';
-import { h, replace, date, copyButton, table, field, splitList, money, num } from './html.js';
-import { enc, flash, errorBox, confirmButton, busy, render, state } from './dashboard.js';
+import { h, date, copyButton, table, field, splitList, money, num } from './html.js';
+import { enc, flash, errorBox, confirmButton, busy, render, state, reveal } from './dashboard.js';
 import { pageIntro, labeled, withHelp } from './help.js';
 
 // A new or changed list is prepaid for 13 months (395 days) of publishing (plan §11).
@@ -46,7 +46,7 @@ async function listView(id) {
         const saved = await api(`/api/v1/address-lists/${enc(id)}`, { method: 'PUT', body: { name: field(form, 'name'), cidrs: rangesFrom(field(form, 'cidrs')) } });
         flash('success', `Saved ${saved.name}: ${num(saved.count)} ranges, version ${saved.ver}, for ${money(saved.cost_microdollars)}. Verifiers see it within a minute or so.`);
         await render();
-      } catch (error) { replace(result, errorBox(error)); }
+      } catch (error) { reveal(result, errorBox(error)); }
     });
   });
   return [
@@ -95,7 +95,7 @@ function createForm(sites) {
         const created = await api('/api/v1/address-lists', { method: 'POST', body: { name: field(form, 'name'), cidrs: rangesFrom(field(form, 'cidrs')), ...(audience ? { audience } : {}) } });
         flash('success', `Created ${created.name} (${created.id}) for ${money(created.cost_microdollars)}.`);
         location.hash = `#networks/${created.id}`;
-      } catch (error) { replace(result, errorBox(error)); }
+      } catch (error) { reveal(result, errorBox(error)); }
     });
   });
   return [result, form];

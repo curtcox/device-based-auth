@@ -7,7 +7,7 @@ import { api } from './api.js';
 import { h, replace, usd, copyButton, notice, field } from './html.js';
 import { registerPasskey } from './register-passkey.js';
 import { qrSvg } from './qr.js';
-import { enc, flash, flashError, errorBox, busy, render, state } from './dashboard.js';
+import { enc, flash, flashError, errorBox, busy, render, state, reveal } from './dashboard.js';
 import { labeled, checkLabel, withHelp } from './help.js';
 
 const LABEL_HELP = 'Your name for this gate, shown in the gate list, on approval pages and in notices. Pick one that says whose it is or where it lives.';
@@ -58,7 +58,7 @@ export function addGateForms(devices, setup) {
         try { await api(`/api/v1/gates/${enc(g.id)}/activate`, { method: 'POST', body: { code: code.value.trim() } }); flash('success', `“${g.label}” is set up.`); await render(); }
         catch (error) { flashError(error, () => confirm.requestSubmit()); }
       });
-      replace(setup, notice('info',
+      reveal(setup, notice('info',
         h('p', {}, h('strong', {}, 'Add this to your authenticator app now. '), 'It is shown only once. Scan the code with the app, or type the secret.'),
         h('div', { id: 'totp-qr' }, qrSvg(g.setup.otpauth_uri, { label: 'QR code for your authenticator app' })),
         h('p', {}, 'Secret: ', h('code', { id: 'totp-secret' }, g.setup.secret), ' ', withHelp(copyButton('Copy', () => g.setup.secret), 'Copies the secret, for an app that cannot scan the code. Anyone with it can make codes for this gate: do not keep it elsewhere.')),
@@ -82,7 +82,7 @@ export function addGateForms(devices, setup) {
         const g = await registerPasskey(api, { label: field(keyForm, 'label'), user_verification: keyForm.elements.uv.checked ? 'required' : 'preferred' });
         flash('success', `“${g.label}” is registered.`); await render();
       } catch (error) {
-        replace(setup, error.name === 'NotAllowedError' ? notice('error', 'The security key did not answer (cancelled or timed out).') : errorBox(error, { retry: () => keyForm.requestSubmit() }));
+        reveal(setup, error.name === 'NotAllowedError' ? notice('error', 'The security key did not answer (cancelled or timed out).') : errorBox(error, { retry: () => keyForm.requestSubmit() }));
       }
     });
   });

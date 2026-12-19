@@ -38,10 +38,16 @@ export function setViews(pages, locked, netLocked) { views = pages; lockView = l
 // ---------------------------------------------------------------------------------------------
 // Flash messages, errors and form helpers
 
+/**
+ * Show what an action answered in `el`, and bring it into view: the place for messages is often
+ * far from the button that was pressed, and an answer off screen looks like none. Not for what a
+ * page shows by itself (loading, polling), which must not move it.
+ */
+export function reveal(el, ...children) { replace(el, ...children); el.scrollIntoView?.({ block: 'nearest' }); return el; }
 /** Show a message above the current section until the next navigation. */
-export function flash(kind, ...children) { replace($('#flash'), notice(kind, ...children)); $('#flash').scrollIntoView?.({ block: 'nearest' }); }
+export function flash(kind, ...children) { reveal($('#flash'), notice(kind, ...children)); }
 /** Show an API error above the current section, with errorBox's way forward. */
-export function flashError(error, retry) { replace($('#flash'), errorBox(error, { retry })); $('#flash').scrollIntoView?.({ block: 'nearest' }); }
+export function flashError(error, retry) { reveal($('#flash'), errorBox(error, { retry })); }
 /** Remove the flash message (on navigation). */
 export function clearFlash() { replace($('#flash')); }
 

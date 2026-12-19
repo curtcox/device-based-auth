@@ -4,8 +4,8 @@
  * its CSR to sign in your PKI, paste the signed chain, see what it issued, delete it.
  */
 import { api } from './api.js';
-import { h, replace, date, copyButton, table, field, splitList, money, num } from './html.js';
-import { enc, flash, errorBox, confirmButton, busy, render, state } from './dashboard.js';
+import { h, date, copyButton, table, field, splitList, money, num } from './html.js';
+import { enc, flash, errorBox, confirmButton, busy, render, state, reveal } from './dashboard.js';
 import { pageIntro, labeled, withHelp } from './help.js';
 
 const STATES = { pending: 'Waiting for its signed certificate', active: 'Active', expired: 'Certificate expired' };
@@ -28,7 +28,7 @@ function uploadForm(ca) {
         const saved = await api(`/api/v1/cas/${enc(ca.id)}/certificate`, { method: 'PUT', body: { chain: field(form, 'chain') } });
         flash('success', `${saved.label} is active until ${until(saved)} (${money(saved.cost_microdollars)}).`);
         await render();
-      } catch (error) { replace(result, errorBox(error)); }
+      } catch (error) { reveal(result, errorBox(error)); }
     });
   });
   return [result, form];
@@ -87,7 +87,7 @@ function createForm() {
         const created = await api('/api/v1/cas', { method: 'POST', body: { label: field(form, 'label'), ...(cn ? { subject: { cn } } : {}), ...(audiences.length ? { audiences } : {}) } });
         flash('success', `Created ${created.label} (${created.id}) for ${money(created.cost_microdollars)}. Sign its CSR next.`);
         location.hash = `#cas/${created.id}`;
-      } catch (error) { replace(result, errorBox(error)); }
+      } catch (error) { reveal(result, errorBox(error)); }
     });
   });
   return [result, form];

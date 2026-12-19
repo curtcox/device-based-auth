@@ -5,7 +5,7 @@
 import { api } from './api.js';
 import { h, $, replace, usd, money, num, date, pretty, copyButton, badge, notice, table, field } from './html.js';
 import { validateGrants } from '/lib/verify/index.js';
-import { state, view, enc, flash, errorBox, confirmButton, busy, refreshStrip, render } from './dashboard.js';
+import { state, view, enc, flash, errorBox, confirmButton, busy, refreshStrip, render, reveal } from './dashboard.js';
 import { pageIntro, labeled, checkLabel, withHelp, hint, describe } from './help.js';
 import { agentKeysSection } from './dashboard-agent-keys.js';
 import { oauthClientsSection } from './dashboard-oauth-clients.js';
@@ -66,19 +66,19 @@ export async function issue() {
     busy(form, async () => {
       replace(result);
       let jwk, grants;
-      try { jwk = JSON.parse(field(form, 'public_jwk')); } catch { replace(result, notice('error', 'The public key is not valid JSON.')); return; }
-      try { grants = JSON.parse(field(form, 'grants')); } catch { replace(result, notice('error', 'The grants are not valid JSON.')); return; }
+      try { jwk = JSON.parse(field(form, 'public_jwk')); } catch { reveal(result, notice('error', 'The public key is not valid JSON.')); return; }
+      try { grants = JSON.parse(field(form, 'grants')); } catch { reveal(result, notice('error', 'The grants are not valid JSON.')); return; }
       const problems = validateGrants(grants);
-      if (problems.length) { replace(result, notice('error', h('strong', {}, 'The grants are not valid: '), h('ul', {}, problems.map(p => h('li', {}, p))))); return; }
-      if (jwk.d) { replace(result, notice('error', 'That is a private key. Send only the public part (kty, crv, x, y).')); return; }
+      if (problems.length) { reveal(result, notice('error', h('strong', {}, 'The grants are not valid: '), h('ul', {}, problems.map(p => h('li', {}, p))))); return; }
+      if (jwk.d) { reveal(result, notice('error', 'That is a private key. Send only the public part (kty, crv, x, y).')); return; }
       const aud = [...form.querySelectorAll('input[name="aud"]:checked')].map(i => i.value);
       try {
         const issued = await api('/api/v1/credentials', { method: 'POST', body: { public_jwk: jwk, aud, grants, device: { name: field(form, 'name'), kind: field(form, 'kind') }, lifetime_seconds: Math.round(Number(field(form, 'days')) * 86400) } });
-        replace(result, notice('success', h('p', {}, `Issued `, h('a', { href: `#credential/${enc(issued.cid)}` }, issued.cid), ` for ${money(issued.cost_microdollars)}.`),
+        reveal(result, notice('success', h('p', {}, `Issued `, h('a', { href: `#credential/${enc(issued.cid)}` }, issued.cid), ` for ${money(issued.cost_microdollars)}.`),
           h('div', { class: 'actions' }, withHelp(copyButton('Copy credential', () => issued.credential), 'Copies the signed credential to install on the device. It is not secret on its own: it is useless without the device\'s private key.')),
           h('pre', { class: 'code wrap' }, issued.credential)));
         refreshStrip();
-      } catch (error) { replace(result, errorBox(error)); }
+      } catch (error) { reveal(result, errorBox(error)); }
     });
   });
   return [
@@ -120,10 +120,10 @@ export async function keys() {
         const key = await api('/api/v1/keys', { method: 'POST', body: { name: field(form, 'name'), scopes } });
         const list = await keys();
         replace(view, list);
-        replace($('#new-key'), notice('warn', h('p', {}, h('strong', {}, 'Copy this secret now. '), 'It is shown once and only its digest is stored.'),
+        reveal($('#new-key'), notice('warn', h('p', {}, h('strong', {}, 'Copy this secret now. '), 'It is shown once and only its digest is stored.'),
           h('div', { class: 'secret', id: 'key-secret' }, key.secret), h('div', { class: 'actions' }, withHelp(copyButton('Copy secret', () => key.secret), 'Copies the secret. Keep it where your server reads secrets, never in code or logs; it cannot be shown again.')),
           h('p', { class: 'small' }, 'Use it as ', h('code', {}, 'Authorization: ApiKey <secret>'), '.')));
-      } catch (error) { replace(created, errorBox(error)); }
+      } catch (error) { reveal(created, errorBox(error)); }
     });
   });
   const revokeHelp = hint(h('strong', {}, 'Revoke'), ': the key stops working at once, and every request made with it is refused. A connected app is cut off and must be connected again. Free, and it cannot be undone: make a new key to replace one.');
@@ -176,17 +176,17 @@ export async function tokens() {
     event.preventDefault();
     busy(form, async () => {
       let grants;
-      try { grants = JSON.parse(field(form, 'grants')); } catch { replace(created, notice('error', 'The grants are not valid JSON.')); return; }
+      try { grants = JSON.parse(field(form, 'grants')); } catch { reveal(created, notice('error', 'The grants are not valid JSON.')); return; }
       const problems = validateGrants(grants);
-      if (problems.length) { replace(created, notice('error', h('strong', {}, 'The grants are not valid: '), h('ul', {}, problems.map(p => h('li', {}, p))))); return; }
+      if (problems.length) { reveal(created, notice('error', h('strong', {}, 'The grants are not valid: '), h('ul', {}, problems.map(p => h('li', {}, p))))); return; }
       const aud = [...form.querySelectorAll('input[name="aud"]:checked')].map(i => i.value);
       try {
         const token = await api('/api/v1/enrollment-tokens', { method: 'POST', body: { name: field(form, 'name'), aud, grants, max_uses: Number(field(form, 'max_uses')), expires_in_days: Number(field(form, 'days')), lifetime_seconds: Math.round(Number(field(form, 'lifetime_days')) * 86400) } });
         replace(view, await tokens());
-        replace($('#new-token'), notice('warn', h('p', {}, h('strong', {}, 'Copy this token now. '), 'It is shown once. Anyone holding it can enroll devices with these grants, charged to your balance, until it is used up, expires or you revoke it.'),
+        reveal($('#new-token'), notice('warn', h('p', {}, h('strong', {}, 'Copy this token now. '), 'It is shown once. Anyone holding it can enroll devices with these grants, charged to your balance, until it is used up, expires or you revoke it.'),
           h('div', { class: 'secret', id: 'token-secret' }, token.token), h('div', { class: 'actions' }, withHelp(copyButton('Copy token', () => token.token), 'Copies the token, to put where your devices read it at setup. Keep it secret; it cannot be shown again.')),
           h('p', { class: 'small' }, 'On each device: ', h('code', {}, 'DBA_ENROLLMENT_TOKEN=<token> dba enroll --name <device>'), ', or in a browser ', h('code', {}, 'dba.enroll({}, { enrollmentToken })'), '.')));
-      } catch (error) { replace(created, errorBox(error)); }
+      } catch (error) { reveal(created, errorBox(error)); }
     });
   });
   const revokeHelp = hint(h('strong', {}, 'Revoke'), ': no more devices can enroll with that token. Devices already enrolled keep their credentials; revoke them on the Devices page if needed. Free, and it cannot be undone.');

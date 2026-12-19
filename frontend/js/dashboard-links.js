@@ -7,7 +7,7 @@
  */
 import { api } from './api.js';
 import { h, $, replace, usd, money, date, copyButton, badge, notice, table, field, dl } from './html.js';
-import { state, enc, flash, errorBox, confirmButton, busy, render, flashError } from './dashboard.js';
+import { state, enc, flash, errorBox, confirmButton, busy, render, flashError, reveal } from './dashboard.js';
 import { directoryPanel } from './dashboard-directory.js';
 import { labeled, checkLabel, withHelp, buttonHelp } from './help.js';
 import { FIELD_HELP, KIND_HELP, linksIntro } from './links-help.js';
@@ -35,7 +35,7 @@ function capForm(link) {
       try {
         await api(`/api/v1/links/${enc(link.id)}`, { method: 'PATCH', body: { monthly_cap_microdollars: formCap(form) } });
         flash('success', `Updated the cap for ${link.name}.`); await render();
-      } catch (error) { replace(result, errorBox(error)); }
+      } catch (error) { reveal(result, errorBox(error)); }
     });
   });
   return h('details', {}, h('summary', {}, 'Change monthly cap'), form);
@@ -126,13 +126,13 @@ function createForm() {
       const spec = LINK_FORMS[provider.value];
       const target = Object.fromEntries(spec.fields.map(([name, , , list]) => [name, list ? field(form, name).split(/[\s,]+/).filter(Boolean) : field(form, name)]).filter(([, v]) => v.length));
       const kinds = [...form.querySelectorAll('input[name="kind"]:checked')].map(i => i.value);
-      if (!kinds.length) { replace(result, notice('error', 'Choose at least one thing DBA may do with this link.')); return; }
+      if (!kinds.length) { reveal(result, notice('error', 'Choose at least one thing DBA may do with this link.')); return; }
       try {
         const link = await api('/api/v1/links', { method: 'POST', body: { provider: provider.value, name: field(form, 'name'), kinds, target, monthly_cap_microdollars: formCap(form), ...(spec.secret ? { secret: field(form, 'secret') } : {}) } });
         flash('success', `Created ${link.name}. Paste its setup at the vendor, then verify it.`);
         await render();
         $(`#link-${link.id} details`)?.setAttribute('open', '');
-      } catch (error) { replace(result, errorBox(error)); }
+      } catch (error) { reveal(result, errorBox(error)); }
     });
   });
   return form;

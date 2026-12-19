@@ -8,8 +8,8 @@
  * sign-in it started itself. Display names come from the vendor and are rendered as text only.
  */
 import { api } from './api.js';
-import { h, $, replace, date, table } from './html.js';
-import { enc, flash, errorBox, confirmButton, render } from './dashboard.js';
+import { h, date, table } from './html.js';
+import { enc, flash, errorBox, confirmButton, render, flashError } from './dashboard.js';
 import { hint, describe } from './help.js';
 
 export const LINKABLE = Object.freeze({ github: 'GitHub', microsoft: 'Microsoft', google: 'Google', anthropic: 'Claude', openai: 'ChatGPT' });
@@ -43,7 +43,7 @@ export async function finishVendorLink() {
   try {
     const { identity, created } = await api('/api/v1/identities/link/finish', { method: 'POST', body: { state, code: params.get('code') } });
     flash('success', `${created ? 'Linked' : 'Refreshed'} ${LINKABLE[identity.provider] ?? identity.provider} ${label(identity)}.`);
-  } catch (error) { replace($('#flash'), errorBox(error)); }
+  } catch (error) { flashError(error); }
   return true;
 }
 

@@ -3,9 +3,9 @@
  * policies.
  */
 import { api } from './api.js';
-import { h, replace, usd, num, badge, notice, table, field, splitList } from './html.js';
+import { h, usd, num, badge, notice, table, field, splitList } from './html.js';
 import { GATE_KINDS as POLICY_GATE_KINDS } from '/lib/verify/index.js';
-import { state, enc, flash, errorBox, busy, refreshStrip, render } from './dashboard.js';
+import { state, enc, flash, errorBox, busy, refreshStrip, render, reveal } from './dashboard.js';
 import { pageIntro, labeled, checkLabel, withHelp, describe, helpId } from './help.js';
 
 async function myAudiences(all) {
@@ -53,17 +53,17 @@ function audienceWebhook(audience) {
       try {
         const saved = await api(`/api/v1/audiences/${enc(audience.name)}`, { method: 'PATCH', body: webhookChanges(form, audience) });
         flash('success', saved.revocation_webhook ? `Revocation webhook for ${saved.name} saved.` : `Revocation webhook for ${saved.name} removed.`); await refreshStrip(); await render();
-      } catch (error) { replace(out, errorBox(error)); }
+      } catch (error) { reveal(out, errorBox(error)); }
     });
   });
   form.querySelector('[data-action="test"]')?.addEventListener('click', () => busy(form, async () => {
     try {
       const result = await api(`/api/v1/audiences/${enc(audience.name)}/webhook-test`, { method: 'POST' });
-      replace(out, result.delivered
+      reveal(out, result.delivered
         ? notice('success', `Delivered: your endpoint answered HTTP ${result.status}.`)
         : notice('error', `Not delivered: ${result.status ? `your endpoint answered HTTP ${result.status}` : result.error || 'no answer'}. Answer 2xx within 5 seconds, without redirecting.`));
       await refreshStrip();
-    } catch (error) { replace(out, errorBox(error)); }
+    } catch (error) { reveal(out, errorBox(error)); }
   }));
   return form;
 }
@@ -114,7 +114,7 @@ function audienceGatePolicies(audience) {
     try {
       await api(`/api/v1/audiences/${enc(audience.name)}`, { method: 'PATCH', body: { catalog, sign_in_gates: policies.get('') } });
       flash('success', `Gate policies for ${audience.name} saved.`); await refreshStrip(); await render();
-    } catch (error) { replace(out, errorBox(error)); }
+    } catch (error) { reveal(out, errorBox(error)); }
   }));
   return form;
 }
@@ -152,22 +152,22 @@ async function setUp(name, out, { digest, manual } = {}) {
   switch (result.outcome) {
     case 'registered': return done(`Registered ${result.name}. It is ready to accept devicebasedauth.org credentials.`);
     case 'updated': return done(`Updated ${result.name} from its setup file.`);
-    case 'current': return replace(out, notice('success', `${result.name} is registered and up to date.`));
+    case 'current': return reveal(out, notice('success', `${result.name} is registered and up to date.`));
     case 'review': {
       const apply = h('button', { type: 'button' }, `Apply update for ${usd(state.config.prices.audience + state.config.prices.read)}`);
       const box = h('div', { class: 'panel audience-review' }, h('h3', {}, `${result.name} has changed`),
         digest ? h('p', {}, 'The site changed its setup file since you last looked. Nothing was applied.') : null,
         h('ul', {}, Object.entries(result.changes).flatMap(([field, change]) => describeChange(field, change))),
         h('div', { class: 'actions' }, withHelp(apply, `Changes the registration to exactly what is listed here, at once. An action that is removed, or a redirect URI that is dropped, stops working. Charges ${usd(state.config.prices.audience + state.config.prices.read)}.`)));
-      apply.addEventListener('click', () => busy(box, async () => { try { await setUp(name, out, { digest: result.digest, manual }); } catch (error) { replace(out, errorBox(error)); } }));
-      return replace(out, box);
+      apply.addEventListener('click', () => busy(box, async () => { try { await setUp(name, out, { digest: result.digest, manual }); } catch (error) { reveal(out, errorBox(error)); } }));
+      return reveal(out, box);
     }
-    case 'registered_elsewhere': return replace(out, notice('info', `${result.name} is already registered by its owner, so there is nothing to register. `,
+    case 'registered_elsewhere': return reveal(out, notice('info', `${result.name} is already registered by its owner, so there is nothing to register. `,
       result.link_url ? [h('a', { href: result.link_url, rel: 'noopener' }, `Connect your account at ${result.name}`), ' to use your devices there.'] : 'Sign in there to use your devices with it.'));
-    case 'account_not_listed': return replace(out, notice('warn', h('p', {}, `${result.name} supports one-click setup, but does not name your account as its owner. If you run it, add this account id to its configuration, then register again:`), h('pre', { class: 'code' }, result.account)));
+    case 'account_not_listed': return reveal(out, notice('warn', h('p', {}, `${result.name} supports one-click setup, but does not name your account as its owner. If you run it, add this account id to its configuration, then register again:`), h('pre', { class: 'code' }, result.account)));
     default:
       manual?.(result.name);
-      return replace(out, notice('warn', SETUP_PROBLEMS[result.reason] || 'The site cannot be set up from its domain alone.', result.detail ? ` ${result.detail}.` : '',
+      return reveal(out, notice('warn', SETUP_PROBLEMS[result.reason] || 'The site cannot be set up from its domain alone.', result.detail ? ` ${result.detail}.` : '',
         ' ', result.registered ? 'Its registration is unchanged.' : 'You can enter its details below instead, or ', result.registered ? null : h('a', { href: '/docs/site-setup.html' }, 'add a setup file to the site'), result.registered ? null : '.'));
   }
 }
@@ -177,7 +177,7 @@ function audienceUpdate(audience) {
   const out = h('div', {});
   const box = h('div', {}, h('div', { class: 'actions' }, withHelp(h('button', { type: 'button', class: 'secondary', dataset: { action: 'check-setup' } }, `Check the site for updates (${usd(state.config.prices.read)})`),
     `Reads the setup file ${audience.name} publishes and shows how it differs from this registration. Nothing changes until you apply it. Charges ${usd(state.config.prices.read)}.`)), out);
-  box.querySelector('button').addEventListener('click', () => busy(box, async () => { try { await setUp(audience.name, out); } catch (error) { replace(out, errorBox(error)); } }));
+  box.querySelector('button').addEventListener('click', () => busy(box, async () => { try { await setUp(audience.name, out); } catch (error) { reveal(out, errorBox(error)); } }));
   return box;
 }
 
@@ -219,7 +219,7 @@ export async function audiences() {
   setup.addEventListener('submit', event => {
     event.preventDefault();
     const openManual = name => { manual.open = true; form.querySelector('[name="name"]').value = name; };
-    busy(setup, async () => { try { await setUp(hostOf(field(setup, 'domain')), setupOut, { manual: openManual }); } catch (error) { replace(setupOut, errorBox(error)); } });
+    busy(setup, async () => { try { await setUp(hostOf(field(setup, 'domain')), setupOut, { manual: openManual }); } catch (error) { reveal(setupOut, errorBox(error)); } });
   });
   form.addEventListener('submit', event => {
     event.preventDefault();
@@ -228,7 +228,7 @@ export async function audiences() {
       try {
         const registered = await api('/api/v1/audiences', { method: 'POST', body: { name: field(form, 'name'), namespace: field(form, 'namespace'), description: field(form, 'description'), catalog, redirect_uris: splitList(field(form, 'redirect_uris')) } });
         flash('success', `Registered ${registered.name}.`); await refreshStrip(); await render();
-      } catch (error) { replace(out, errorBox(error)); }
+      } catch (error) { reveal(out, errorBox(error)); }
     });
   });
   return [

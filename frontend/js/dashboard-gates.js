@@ -8,7 +8,7 @@ import { addGateForms } from './dashboard-gate-forms.js';
 import { groupInvitesSection, groupGateForm } from './dashboard-group-gates.js';
 import { dashboardNetSection } from './dashboard-net.js';
 import { signInNetSection } from './dashboard-signin-net.js';
-import { state, enc, flash, flashError, errorBox, confirmButton, busy, refreshStrip, render } from './dashboard.js';
+import { state, enc, flash, flashError, errorBox, confirmButton, busy, refreshStrip, render, reveal } from './dashboard.js';
 import { pageIntro, labeled, withHelp, helpId, describe, hint } from './help.js';
 
 // ---------------------------------------------------------------------------------------------
@@ -163,9 +163,9 @@ export async function gatesView(_arg, current) {
   const makeCodes = h('button', { type: 'button', class: 'secondary', onclick: async () => {
     try {
       const r = await api('/api/v1/settings/recovery-codes', { method: 'POST', body: {} });
-      replace(codesOut, notice('warn', h('p', {}, h('strong', {}, 'Save these now; they are shown only once. '), 'Each opens the dashboard once if your gate is lost.'), h('pre', { class: 'code' }, r.codes.join('\n')),
+      reveal(codesOut, notice('warn', h('p', {}, h('strong', {}, 'Save these now; they are shown only once. '), 'Each opens the dashboard once if your gate is lost.'), h('pre', { class: 'code' }, r.codes.join('\n')),
         withHelp(copyButton('Copy codes', () => r.codes.join('\n')), 'Copies all ten codes, to paste into a password manager or print. Keep them away from this device: they are for when it is lost.')));
-    } catch (error) { replace(codesOut, errorBox(error, { retry: () => makeCodes.click() })); }
+    } catch (error) { reveal(codesOut, errorBox(error, { retry: () => makeCodes.click() })); }
   } }, 'Make recovery codes');
   const codesHelp = hint(h('strong', {}, 'Any codes you made before stop working at once. '), 'Makes 10 new one-time codes and shows them once. Each opens this dashboard when its sign-in gate or network rule would stop you (from outside the network, for an hour), or puts a new device on your account after you lose every device. Every use is announced. Free; needs a recent sign-in.');
   describe(makeCodes, codesHelp);

@@ -1,6 +1,6 @@
 import { api } from './api.js';
 import { h, money, notice, replace, date } from './html.js';
-import { state, view, errorBox, busy, render, flash } from './dashboard.js';
+import { state, view, errorBox, busy, render, flash, reveal } from './dashboard.js';
 import { siteEventsForm } from './dashboard-site-events.js';
 import { pageIntro, labeled, checkLabel, withHelp } from './help.js';
 
@@ -32,7 +32,7 @@ export async function sitesView(options = {}) {
       `Gives devicebasedauth.org read-only access to the ticked sites, replacing any earlier choice. Charges ${money(state.config.prices.issue)} each time you save. Saving with nothing ticked stops sharing. You may be asked to confirm your sign-in first.`),
     withHelp(h('button', { type: 'button', class: 'secondary', onclick: async event => {
       await busy(event.currentTarget.closest('.actions'), async () => {
-        try { await api('/api/v1/joined', { method: 'DELETE' }); flash('success', 'Balance sharing stopped.'); await render(); } catch (error) { replace(feedback, errorBox(error)); }
+        try { await api('/api/v1/joined', { method: 'DELETE' }); flash('success', 'Balance sharing stopped.'); await render(); } catch (error) { reveal(feedback, errorBox(error)); }
       });
     } }, 'Stop sharing'), 'Takes back devicebasedauth.org’s read access to every site at once. Other sites’ balances leave this page, and your low-balance alert thresholds are deleted. Site events keep running, but their settings are shown here only while sharing is on.')));
   form.addEventListener('submit', event => {
@@ -42,7 +42,7 @@ export async function sitesView(options = {}) {
       try {
         await api('/api/v1/joined', { method: sites.length ? 'POST' : 'DELETE', ...(sites.length ? { body: { sites } } : {}) });
         flash('success', sites.length ? 'Balance sharing saved.' : 'Balance sharing stopped.'); await render();
-      } catch (error) { replace(feedback, errorBox(error)); }
+      } catch (error) { reveal(feedback, errorBox(error)); }
     });
   });
   return h('div', { class: 'stack' }, h('h1', {}, 'Sites'), sitesIntro(), data.local_stub ? notice('warn', 'Local simulation: sibling balances are fictional. No sibling account is read or charged.') : null,
@@ -51,7 +51,7 @@ export async function sitesView(options = {}) {
     ...data.errors.map(e => notice('warn', `${e.site}: ${e.code}. Last available data is shown when possible.`)), form, feedback,
     withHelp(h('button', { type: 'button', class: 'secondary', onclick: async event => {
       await busy(event.currentTarget.closest('.stack'), async () => {
-        try { replace(view, await sitesView({ fresh: true })); } catch (error) { replace(feedback, errorBox(error)); }
+        try { replace(view, await sitesView({ fresh: true })); } catch (error) { reveal(feedback, errorBox(error)); }
       });
     } }, 'Refresh site balances'), `Reads every shared site again now, instead of using a copy up to 60 seconds old. Costs ${money(state.config.prices.joined_read)}, plus what each site charges for a refresh (Hashbin 1¢).`), claudeLinked?.enabled ? claudeLinkedCard(claudeLinked, feedback) : null,
     data.state === 'active' ? thresholdsForm(data, feedback) : null,
@@ -82,19 +82,19 @@ function claudeLinkedCard(info, feedback) {
         try {
           const started = await api('/api/v1/claude/linked-billing/start', { method: 'POST', body: {} });
           window.location.assign(started.authorize_url);
-        } catch (error) { replace(feedback, errorBox(error)); }
+        } catch (error) { reveal(feedback, errorBox(error)); }
       });
     } }, 'Link your Claude organization'), [`Takes you to Anthropic to approve. Afterwards, Claude requests you make through devicebasedauth.org are billed to that Claude organization and run under devicebasedauth.org’s data-retention terms (below). The organization is also added to your linked identities. Costs ${money(state.config.prices.trust_change)} when the link completes.`, info.configured ? '' : ' Not set up on this server, so it cannot be used yet.']));
   } else {
     actions.append(
       withHelp(h('button', { type: 'button', class: 'secondary', onclick: async event => {
         await busy(event.currentTarget.closest('.actions'), async () => {
-          try { await api('/api/v1/claude/linked-billing/check', { method: 'POST', body: {} }); flash('success', 'Claude Linked billing checked.'); await render(); } catch (error) { replace(feedback, errorBox(error)); }
+          try { await api('/api/v1/claude/linked-billing/check', { method: 'POST', body: {} }); flash('success', 'Claude Linked billing checked.'); await render(); } catch (error) { reveal(feedback, errorBox(error)); }
         });
       } }, 'Check status'), 'Asks Anthropic whether the connection still works and updates the status above. Use it after fixing a problem it reported.'),
       withHelp(h('button', { type: 'button', class: 'secondary', onclick: async event => {
         await busy(event.currentTarget.closest('.actions'), async () => {
-          try { await api('/api/v1/claude/linked-billing', { method: 'DELETE' }); flash('success', 'Claude Linked billing disconnected.'); await render(); } catch (error) { replace(feedback, errorBox(error)); }
+          try { await api('/api/v1/claude/linked-billing', { method: 'DELETE' }); flash('success', 'Claude Linked billing disconnected.'); await render(); } catch (error) { reveal(feedback, errorBox(error)); }
         });
       } }, 'Disconnect'), 'Ends the connection at once and revokes devicebasedauth.org’s access at Anthropic. Claude requests can no longer be billed to your Claude organization until you link it again (and pay to link again).')
     );
@@ -125,7 +125,7 @@ function thresholdsForm(data, feedback) {
     busy(form, async () => {
       const thresholds = {};
       for (const input of form.querySelectorAll('input')) if (input.value !== '') thresholds[input.name] = Number(input.value);
-      try { await api('/api/v1/joined', { method: 'PATCH', body: { thresholds } }); flash('success', 'Low-balance alert thresholds saved.'); } catch (error) { replace(feedback, errorBox(error)); }
+      try { await api('/api/v1/joined', { method: 'PATCH', body: { thresholds } }); flash('success', 'Low-balance alert thresholds saved.'); } catch (error) { reveal(feedback, errorBox(error)); }
     });
   });
   return form;

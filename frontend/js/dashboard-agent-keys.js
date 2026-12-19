@@ -5,8 +5,8 @@
  * dashboard can; revoking one is revoking its credential.
  */
 import { api } from './api.js';
-import { h, $, replace, usd, date, copyButton, badge, notice, table, field } from './html.js';
-import { state, enc, flash, errorBox, confirmButton, busy, render, refreshStrip, flashError } from './dashboard.js';
+import { h, $, usd, date, copyButton, badge, notice, table, field } from './html.js';
+import { state, enc, flash, errorBox, confirmButton, busy, render, refreshStrip, flashError, reveal } from './dashboard.js';
 import { labeled, checkLabel, withHelp, hint, describe } from './help.js';
 
 /** Sites an agent key can reach: the first-party sites behind the gateway. */
@@ -35,15 +35,15 @@ export async function agentKeysSection() {
     event.preventDefault();
     busy(form, async () => {
       const actions = [...form.querySelectorAll('input[name="action"]:checked')].map(i => i.value);
-      if (!actions.length) { replace(created, notice('error', 'Choose at least one action.')); return; }
+      if (!actions.length) { reveal(created, notice('error', 'Choose at least one action.')); return; }
       try {
         const key = await api('/api/v1/agent-keys', { method: 'POST', body: { name: field(form, 'name'), actions, days: Number(field(form, 'days')), ...(field(form, 'cap') ? { monthly_cap_microdollars: Math.round(Number(field(form, 'cap')) * 1_000_000) } : {}) } });
         await render();
         refreshStrip();
-        replace($('#new-agent-key'), notice('warn', h('p', {}, h('strong', {}, 'Copy this agent key now. '), 'It is shown once and only its digest is stored.'),
+        reveal($('#new-agent-key'), notice('warn', h('p', {}, h('strong', {}, 'Copy this agent key now. '), 'It is shown once and only its digest is stored.'),
           h('div', { class: 'secret', id: 'agent-key-secret' }, key.key), h('div', { class: 'actions' }, withHelp(copyButton('Copy agent key', () => key.key), 'Copies the key, to paste into the agent\'s connector settings. Keep it secret; it cannot be shown again.')),
           h('p', { class: 'small' }, 'Give it to the agent as ', h('code', {}, 'Authorization: Bearer <key>'), ' for the MCP server ', h('code', {}, key.gateway), '. It works only there.')));
-      } catch (error) { replace(created, errorBox(error)); }
+      } catch (error) { reveal(created, errorBox(error)); }
     });
   });
   const rowHelp = hint(h('strong', {}, 'Renew'), `: extends the key to 30 days from now for ${usd(state.config.prices.renew)}; the key itself does not change, so the agent needs no update. `,

@@ -7,7 +7,7 @@
  */
 import { api } from './api.js';
 import { h, replace, money, date, notice, dl } from './html.js';
-import { state, enc, flash, errorBox, confirmButton, busy } from './dashboard.js';
+import { state, enc, flash, errorBox, confirmButton, busy, reveal } from './dashboard.js';
 import { directoryFormFor, directoryBody, syncRows } from './directory-form.js';
 import { labeled, withHelp } from './help.js';
 
@@ -37,7 +37,7 @@ function syncForm(spec, link, sync, show) {
         await api(path(spec, link), { method: 'PUT', body: directoryBody(spec, { groups: form.elements.groups.value, admin: form.elements.admin?.value }) });
         flash('success', `The ${spec.title.toLowerCase()} on ${link.name} is on; the first read runs within minutes.`);
         await show();
-      } catch (error) { replace(result, errorBox(error)); }
+      } catch (error) { reveal(result, errorBox(error)); }
     });
   });
   return form;

@@ -1,6 +1,6 @@
 import { api } from './api.js';
-import { h, money, notice, replace, date } from './html.js';
-import { state, errorBox, busy, render, flash } from './dashboard.js';
+import { h, money, notice, date } from './html.js';
+import { state, errorBox, busy, render, flash, reveal } from './dashboard.js';
 import { labeled, withHelp, hint, describe } from './help.js';
 
 /**
@@ -34,7 +34,7 @@ export async function siteEventsForm(joined, feedback) {
       `Lets the ticked sites publish the ticked events to your topic for 30 days, renewed while they are used, and replaces any earlier choice. Charges ${money(state.config.prices.issue)} each time you save. You may be asked to confirm your sign-in first.`),
       data.state === 'off' ? null : withHelp(h('button', { type: 'button', class: 'secondary', onclick: async event => {
         await busy(event.currentTarget.closest('.actions'), async () => {
-          try { await api('/api/v1/joined/events', { method: 'DELETE' }); flash('success', 'Site events stopped.'); await render(); } catch (error) { replace(feedback, errorBox(error)); }
+          try { await api('/api/v1/joined/events', { method: 'DELETE' }); flash('success', 'Site events stopped.'); await render(); } catch (error) { reveal(feedback, errorBox(error)); }
         });
       } }, 'Stop site events'), 'Takes back every site’s permission to publish to your topic at once, so no more events arrive or are charged. Turning them on again later costs the same as the first time.')));
   form.addEventListener('submit', event => {
@@ -45,7 +45,7 @@ export async function siteEventsForm(joined, feedback) {
       try {
         await api('/api/v1/joined/events', { method: 'POST', body: { topic: topic.value.trim(), sources, budget_microdollars_per_month: Math.round(Number(budget.value) * 100) * 10_000 } });
         flash('success', 'Site events saved.'); await render();
-      } catch (error) { replace(feedback, errorBox(error)); }
+      } catch (error) { reveal(feedback, errorBox(error)); }
     });
   });
   return form;

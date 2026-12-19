@@ -7,7 +7,7 @@
  */
 import { api } from './api.js';
 import { h, $, replace, date, copyButton, badge, notice, table, field, splitList, dl } from './html.js';
-import { enc, flash, errorBox, confirmButton, busy, render } from './dashboard.js';
+import { enc, flash, errorBox, confirmButton, busy, render, reveal } from './dashboard.js';
 import { labeled, withHelp, describe, hint as helpHint } from './help.js';
 
 /** The section: the list (forget) and the register form, the new secret shown once. */
@@ -46,13 +46,13 @@ export async function oauthClientsSection() {
       try {
         const client = await api('/api/v1/oauth-clients', { method: 'POST', body: { name: field(form, 'name'), preset: select.value, redirect_uris: splitList(redirects.value), token_endpoint_auth_method: field(form, 'method'), ...(resource.value ? { resource: resource.value } : {}) } });
         await render();
-        replace($('#new-oauth-client'), notice('warn', h('p', {}, h('strong', {}, 'Copy the client secret now. '), 'It is shown once and DBA keeps no copy; to replace it, register the client again.'),
+        reveal($('#new-oauth-client'), notice('warn', h('p', {}, h('strong', {}, 'Copy the client secret now. '), 'It is shown once and DBA keeps no copy; to replace it, register the client again.'),
           dl([['Issuer URL (OIDC)', h('code', {}, client.endpoints.issuer)], ['Client ID', h('span', { class: 'mono small wrap' }, client.client_id)], ['Client secret', h('div', { class: 'secret', id: 'oauth-client-secret' }, client.client_secret)],
             ['Authorization URL', h('code', {}, client.endpoints.authorization_endpoint)], ['Token and refresh URL', h('code', {}, client.endpoints.token_endpoint)],
             ['Resource (MCP)', client.resource ? [h('code', {}, client.resource), ' (the client\'s own; the product need not send it)'] : [h('code', {}, client.endpoints.resources.gateway), ' for every site, or one site\'s own ', h('code', {}, '/mcp'), ' URL (omit for OIDC sign-in)']], ['PKCE', 'Required (S256) for MCP; optional for confidential OIDC sign-in']]),
           h('div', { class: 'actions' }, withHelp(copyButton('Copy client ID', () => client.client_id), 'Copies the client ID, to paste into the product.'),
             withHelp(copyButton('Copy client secret', () => client.client_secret), 'Copies the secret, to paste into the product. Keep it secret; it cannot be shown again.'))));
-      } catch (error) { replace(created, errorBox(error)); }
+      } catch (error) { reveal(created, errorBox(error)); }
     });
   });
   const rowHelp = helpHint(h('strong', {}, 'Copy ID'), ': copies the client ID to paste into the product again. ',

@@ -5,8 +5,8 @@
  */
 import { api } from './api.js';
 import { authMode, currentDevice } from './auth.js';
-import { h, replace, date, badge, notice, table, field, describeKey } from './html.js';
-import { enc, flash, errorBox, confirmButton, busy, render } from './dashboard.js';
+import { h, date, badge, notice, table, field, describeKey } from './html.js';
+import { enc, flash, errorBox, confirmButton, busy, render, reveal } from './dashboard.js';
 import { pageIntro, labeled, withHelp, hint } from './help.js';
 
 // ---------------------------------------------------------------------------------------------
@@ -68,9 +68,9 @@ export async function panic() {
       const audience = field(form, 'audience');
       try {
         const result = await api('/api/v1/revoke-all', { method: 'POST', body: { confirm: 'revoke-all', ...(audience ? { audience } : {}) } });
-        replace(out, notice('success', `Revoked ${result.count} credential${result.count === 1 ? '' : 's'}. Online checks refuse them now; offline verifiers within about a minute plus their cache time.`));
+        reveal(out, notice('success', `Revoked ${result.count} credential${result.count === 1 ? '' : 's'}. Online checks refuse them now; offline verifiers within about a minute plus their cache time.`));
         form.reset(); button.disabled = true;
-      } catch (error) { replace(out, errorBox(error)); }
+      } catch (error) { reveal(out, errorBox(error)); }
     });
   });
   return [

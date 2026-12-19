@@ -72,8 +72,14 @@ test('registering a security key asks to confirm it is you, then retries the reg
   await becomeDashboardDevice(page, owner, '#gates');
 
   await page.locator('#gate-key-form').getByLabel('Label').fill('YubiKey 5');
-  await page.getByRole('button', { name: 'Register security key' }).click();
+  // The message is above the forms: scrolled down to the button, the reader must still see it.
+  await page.setViewportSize({ width: 1280, height: 500 });
+  const register = page.getByRole('button', { name: 'Register security key' });
+  await register.evaluate(button => button.scrollIntoView({ block: 'end' }));
+  await expect(page.locator('#gate-list')).not.toBeInViewport();
+  await register.click();
   await expect(page.locator('#gate-setup')).toContainText('Please confirm it is you');
+  await expect(page.getByRole('button', { name: 'Confirm it is you' })).toBeInViewport({ ratio: 1 });
   await page.getByRole('button', { name: 'Confirm it is you' }).click();
   await page.getByLabel('Code from Phone app').fill(await code(secret, 1));
   await page.getByRole('button', { name: 'Confirm with code' }).click();

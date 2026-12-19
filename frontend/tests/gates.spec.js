@@ -55,6 +55,8 @@ test('an authenticator app gate: set up in the dashboard, approved with a code, 
   await page.getByRole('link', { name: 'Gates', exact: true }).click();
   await page.locator('#gate-totp-form').getByLabel('Label').fill('Pixel authenticator');
   await page.getByRole('button', { name: 'Add authenticator app' }).click();
+  // Shown once, above the form that asked for it: it must come into view.
+  await expect(page.locator('#gate-setup')).toBeInViewport();
   const secret = unbase32(await page.locator('#totp-secret').textContent());
   await expect(page.getByRole('img', { name: 'QR code for your authenticator app' })).toBeVisible();
   await page.locator('#gate-totp-confirm').getByLabel('Code from the app').fill(await code(secret));

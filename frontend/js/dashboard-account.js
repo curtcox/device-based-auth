@@ -5,7 +5,7 @@
 import { api } from './api.js';
 import { signedInLabel, currentDevice } from './auth.js';
 import { h, replace, usd, money, num, date, badge, notice, table, dl, field } from './html.js';
-import { state, view, enc, flash, errorBox, confirmButton, busy, refreshStrip, render } from './dashboard.js';
+import { state, view, enc, flash, errorBox, confirmButton, busy, refreshStrip, render, reveal } from './dashboard.js';
 import { emailSection, recoverySection, signInSection } from './dashboard-recovery.js';
 import { identitiesSection } from './dashboard-identities.js';
 import { pageIntro, labeled, checkLabel, withHelp, hint } from './help.js';
@@ -34,8 +34,8 @@ function settingsForm(settings) {
       const require_zdr = Boolean(form.querySelector('input[name="require_zdr"]')?.checked);
       try {
         await api('/api/v1/account/settings', { method: 'PATCH', body: { max_issues_per_day: Number(field(form, 'issues')), max_renewals_per_credential_per_month: renewals === '' ? null : Number(renewals), require_zdr } });
-        replace(out, notice('success', 'Saved.'));
-      } catch (error) { replace(out, errorBox(error)); }
+        reveal(out, notice('success', 'Saved.'));
+      } catch (error) { reveal(out, errorBox(error)); }
     });
   });
   return [h('p', { class: 'muted' }, 'Limits on what this account can spend if a session, API key or device misbehaves. Issuing beyond the daily limit and renewing beyond the monthly cap are refused (HTTP 429) without charge. Changes are recorded in the audit trail.'), form, out];
@@ -99,7 +99,7 @@ function pushSection(subscriptions) {
         const added = await enablePush(field(form, 'name'));
         replace(view, await accountView());
         flash(added.delivered ? 'success' : 'warn', added.delivered ? `Security notices are on for ${added.name}; a first notice is on its way.` : `${added.name} was added, but the first notice could not be delivered (${added.delivery_error || `HTTP ${added.delivery_status}`}).`);
-      } catch (error) { replace(out, errorBox(error)); }
+      } catch (error) { reveal(out, errorBox(error)); }
     });
   });
   return [
@@ -169,7 +169,7 @@ function localDeposit() {
         const result = await api('/api/v1/dev/deposit', { method: 'POST', body: { amount_microdollars: amount } });
         flash('success', `Added ${money(amount)}. Balance ${usd(result.balance_microdollars)}.`);
         await refreshStrip(); await render();
-      } catch (error) { replace(out, errorBox(error)); }
+      } catch (error) { reveal(out, errorBox(error)); }
     });
   });
   return [notice('info', 'Local development mode: credit is free and not real money.'), form, out];

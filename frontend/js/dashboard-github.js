@@ -8,8 +8,8 @@
  * Everything GitHub names (logins, repositories, permissions) is rendered as text only.
  */
 import { api } from './api.js';
-import { h, $, replace, notice, table, dl, date, badge } from './html.js';
-import { enc, flash, errorBox, confirmButton, busy, render } from './dashboard.js';
+import { h, notice, table, dl, date, badge } from './html.js';
+import { enc, flash, errorBox, confirmButton, busy, render, reveal, flashError } from './dashboard.js';
 import { directoryPanel } from './dashboard-directory.js';
 import { installUrl, installReturn } from './github-install.js';
 import { pageIntro, buttonHelp } from './help.js';
@@ -39,7 +39,7 @@ export async function finishGithubInstall() {
   try {
     const install = await api('/api/v1/github/installations', { method: 'POST', body: { installation_id: back.installationId, code: back.code } });
     flash('success', `Connected the GitHub App on ${install.target?.login ?? install.id}.`);
-  } catch (error) { replace($('#flash'), errorBox(error)); }
+  } catch (error) { flashError(error); }
   return true;
 }
 
@@ -71,8 +71,8 @@ function installActions(install, asLink, result) {
   const revoke = h('button', { type: 'button', class: 'secondary small', onclick: event => busy(event.currentTarget.parentNode, async () => {
     try {
       const { revoked, total } = await api(`/api/v1/github/installations/${enc(install.id)}/revoke-tokens`, { method: 'POST', body: {} });
-      replace(result, notice('success', total ? `Revoked ${revoked} of ${total} handed-out GitHub tokens.` : 'No handed-out GitHub tokens were live.'));
-    } catch (error) { replace(result, errorBox(error)); }
+      reveal(result, notice('success', total ? `Revoked ${revoked} of ${total} handed-out GitHub tokens.` : 'No handed-out GitHub tokens were live.'));
+    } catch (error) { reveal(result, errorBox(error)); }
   }) }, 'Revoke handed-out tokens');
   const disconnect = confirmButton('Disconnect', `Disconnect ${asLink.name}? DBA stops using it for this account and revokes its handed-out tokens; uninstall the App at GitHub too.`, async () => {
     await api(`/api/v1/github/installations/${enc(install.id)}`, { method: 'DELETE' });
@@ -104,7 +104,7 @@ export async function githubView() {
   const { items } = await api('/api/v1/github/installations');
   const out = h('div', { role: 'status' });
   const install = h('button', { type: 'button', onclick: () => {
-    if (!info.authorize_url) { replace(out, notice('error', 'The GitHub App is not configured on this server.')); return; }
+    if (!info.authorize_url) { reveal(out, notice('error', 'The GitHub App is not configured on this server.')); return; }
     const state = newState(); remember(state); location.assign(installUrl(info.authorize_url, state));
   } }, 'Install the GitHub App');
   return [
