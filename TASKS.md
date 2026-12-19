@@ -416,6 +416,9 @@ the detail.
   - [ ] Add, remove and test gates from MCP and the CLI ^gates-mcp needs:js,docs,tests after:owner-approved-changes
   - [ ] Accept account_events in the audience file and its MCP tools ^account-events-apply needs:js,docs,tests after:owner-approved-changes
   - [ ] Should an OAuth grant be able to name the audiences it may change? ^oauth-audience-resources needs:decide who:curt
+  - [ ] One guide to registering a site, linked from everywhere people look ^audience-setup-docs needs:docs,tests
+  - [ ] Say when a device credential does the job and no API key is needed ^key-or-device-docs needs:docs
+  - [ ] Make a refused API key's 401 and its docs say what to fix ^invalid-auth-help needs:js,docs,tests
 - [x] Help on every interactive page, kept by a browser test ^page-help who:claude needs:js done:2026-12-19
   Notes in [done/tasks_notes.md](done/tasks_notes.md).
 - [x] Deleting a gate named by sign-in gates locked them ^deleted-gate-lockout who:claude needs:js done:2026-12-19

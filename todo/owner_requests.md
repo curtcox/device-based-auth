@@ -2,8 +2,8 @@
 
 Status: **decided 2026-12-18.** The owner approved every open request except
 `^stale-status-reads` (not needed) for building now; G6 GS3 still waits for notjustme.us. The
-owner raised these on 2026-12-17. `^account-change-events` was raised and built on 2026-12-19. The last section (owner steps
-over REST and MCP) was raised on 2026-12-19 and is not built. Task: `^owner-requests` in [TASKS.md](../TASKS.md).
+owner raised these on 2026-12-17. `^account-change-events` was raised and built on 2026-12-19. The last two sections (owner steps
+over REST and MCP, and finding what DBA can do) were raised on 2026-12-19 and are not built. Task: `^owner-requests` in [TASKS.md](../TASKS.md).
 
 ## `^status-drift-net`: status text drift
 
@@ -225,8 +225,6 @@ pending requests are limited per credential, so a stolen one cannot flood the ow
 - `dba keys list|create|revoke`. `create` writes the secret to the OS secret store or a file only the user can
   read, then reads it back and compares. macOS's `security` password prompt keeps only 128 characters of a
   141-character key, and the API answers the result with a plain `401 Invalid API key`.
-- That `401` should say when a key is malformed or incomplete (its signature does not verify) as distinct from
-  revoked, without telling a stranger whether a key exists.
 
 ### `^gates-mcp`: manage gates from MCP and the CLI
 
@@ -248,3 +246,48 @@ On 2026-12-18 the owner kept `apply_audience` away from OAuth sessions, because 
 not audiences. If consent could name them (`audiences:write` on `staging.example.com` only, with a monthly
 spend limit), that reason goes away: the tools would be offered only to a grant that carries resources, and
 refused for any other audience. Decide whether to build it, or keep enrolling a device for this.
+
+## Finding what DBA can already do
+
+Someone registering their own production site on 2026-12-19 made an API key, stored it, and debugged a `401`,
+although an enrolled device credential with `dba audiences apply` does the job with no key. The feature was
+documented, but not at the places they looked. Read on that date:
+
+| Where they looked | What it says | What is missing |
+|---|---|---|
+| Docs home, MCP section | Lists the tools | None of `get_audience`, `plan_audience`, `apply_audience`, `setup_audience` |
+| `frontend/llms.txt` | Accounts, enrollment, gates, revocation | Registering a site: no setup file, `dba audiences` or MCP tools |
+| Guide "Staging an audience", `dba help` ("staging") | The whole plan and apply workflow | That it works for a production site too |
+| Concept "Audience" | The setup file and the domain proof | Plan and apply, or a link to that guide |
+| `packages/cli/README.md` | Other commands | `dba audiences` |
+| Dashboard, API keys page | Use a key for servers and scripts | Which of those jobs need no key |
+| `POST /api/v1/keys` reference | "The secret is shown once" | That only a dashboard session with a recent sign-in may call it |
+| Error entry `invalid_auth` | "Local authentication is disabled"; correct "the field you just filled in" | Anything about an API key |
+
+### `^audience-setup-docs`: one guide to registering a site, found from everywhere
+
+- A task guide, "Register your site", that starts from what the reader has (a site that publishes a setup file,
+  a terminal, an agent, the dashboard) and gives the shortest way for each, production first. Staging becomes
+  its section on limiting a credential and using a separate account; keep `/docs/staging.html` working.
+- It says what each way needs: which credential and grant, what the owner approves, what it costs, and
+  which steps still need the dashboard.
+- Link it from every place in the table, add the four tools to the MCP section, and drop "staging" as the
+  only label in `dba help`.
+- A test keeps it so: every tool in `MCP_TOOLS` appears in the docs home's MCP section, and every guide is
+  linked from `llms.txt`.
+
+### `^key-or-device-docs`: say when an API key is not needed
+
+On the API keys page, in its reference entries and in the docs' authentication section, a short table of
+common jobs and the narrowest credential for each: an enrolled device for a person's machine, a CI job or an
+agent, and an API key for a server calling `/authorize`. The API keys page says this before the form, with the
+`dba enroll` command. The `/api/v1/keys` entries state who may call them and the recent sign-in.
+
+### `^invalid-auth-help`: a `401` that says what to fix
+
+- The error entry covers each way of signing in. For an API key: truncated or altered in copying, revoked, or
+  sent with the wrong scheme (`Authorization: ApiKey dbak_…`).
+- The response tells a malformed or incomplete key (wrong prefix, or its signature does not verify) apart from
+  one no longer accepted, without telling a stranger whether a key exists.
+- The API keys page warns where the secret is shown: macOS's `security` prompt keeps 128 characters and a key
+  has 141. Show a command that stores it whole.
