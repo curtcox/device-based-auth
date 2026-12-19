@@ -2,7 +2,7 @@
 
 Status: **decided 2026-12-18.** The owner approved every open request except
 `^stale-status-reads` (not needed) for building now; G6 GS3 still waits for notjustme.us. The
-owner raised these on 2026-12-17. Task: `^owner-requests` in [TASKS.md](../TASKS.md).
+owner raised these on 2026-12-17. `^account-change-events` was raised on 2026-12-19 and is open. Task: `^owner-requests` in [TASKS.md](../TASKS.md).
 
 ## `^status-drift-net`: status text drift
 
@@ -144,3 +144,30 @@ resource-scoped audience routes (`^audience-resources`). **Built 2026-12-18** af
 answers (a separate staging account; no SP2; apply pays within the credential's spend limit):
 docs at /docs/staging.html. The MCP tools `get_audience`, `plan_audience` and `apply_audience`
 followed (`^staging-mcp-tools`; `apply_audience` refuses OAuth sessions).
+
+## `^account-change-events` — tell the owner's own audiences about account changes
+
+DBA tells an account owner about takeover-sensitive changes at once by Web Push and email: a gate
+added or removed, sign-in gates changed, recovery codes made or used, a recovery, an API key, app
+or agent connection, an enrollment token, a linked sign-in or identity, a workload trust policy,
+a raised limit, a reinstated device. An audience the same owner runs (their own control panel,
+say `example.com`) hears nothing. Its revocation webhook carries only `credentials.revoked`,
+`events.consent` and `webhook.test`. Today it can only poll `GET /api/v1/audit` with an API key
+holding `transactions:read`: minutes late, a metered read every few minutes, and a key that
+also reads the whole ledger.
+
+Owners who act on these changes in their own tools (raise an alarm, lock their site down, ask
+for a passkey) want them pushed, like revocations:
+
+- an opt-in per audience, set by the owner of both the account and the audience (an audience
+  owned by another account never gets them);
+- a signed event on the audience's existing webhook, for example
+  `{ type: "account.changed", account, entries: [{ id, type, at }] }`, naming DBA's audit entry
+  types and ids only: no labels, names, addresses or key ids;
+- the same takeover-sensitive set the security email sends at once, with the same retries as
+  revocation events;
+- paid the way security notices are, so delivery is prepaid.
+
+Polling then stops being the only way, and an attacker who takes over an account cannot count on
+the owner missing a push.
+
