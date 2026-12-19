@@ -329,9 +329,10 @@ the detail.
   - [x] Move CI's joined-stack sibling pins to current hashbin, cronly and subetha, so the sibling docs examples run in CI: fix the joined checks that drifted (cronly no longer emits balance.deposited since its tally move; re-record joined-balances: refundable and held_microdollars changed) ^joined-pins-current who:claude done:2026-12-15
     Done; notes in [done/tasks_notes.md](done/tasks_notes.md).
   2026-12-18: dba-run.dev deployed on Cloudflare. Verified both frame policies after the code URL redirect and replayed whoami Preview on production at 0 µ$ before enabling the docs controls. The funded Run and revocation check remains.
-  - [ ] Run whoami on production from the docs runner with a funded account, then End session and check the revocation (live-checks §4.1) ^docs-runner-live who:curt needs:ops
+  - [x] Run whoami on production from the docs runner with a funded account, then End session and check the revocation (live-checks §4.1) ^docs-runner-live who:curt needs:ops done:2026-12-18
     Steps: docs/ops/docs-runner.md step 6. Everything else in B18 is built and live; §4.2's free checks passed 2026-12-18 except the MCP prompts and the unchanged balance
     Ran 2026-12-18 with the owner: 200, 12 µ$, credential revoked; see todo/interactive_docs_progress.md. Curt ticks it
+    Ticked on the owner's word, 2026-12-18
 - [/] P2PMFA circle gates, minimum waits and delayed weakening ^B19 who:claude
   ([plan](todo/p2pmfa_circle.md), [service circles](spec/service-circles.md)).
   **Built and on in production** (2026-12-17; flag `circles` turns it off): `min_wait_s` with veto until release in the gate engine and JS/Python/Go verifiers (shared vectors); `circle` gate kind with consented roster, paid invitations, distinct-account quorum/veto and disclosure controls; changes strengthen at once and weaken 24 h after consented announcements (bounded retries, cancellation, stale-approval invalidation); dashboard setup/consent/change review; recovery and locked-sign-in exits; capped aggregate policy read `GET /api/v1/circles/:gate/policy` (`dba:circles:read`, frame 1.3); persistent service-circle attachments with exact consent, uncached per-operation decisions and announced release (`hashbin:circle:*`, RegistryDO seed v17).
