@@ -63,6 +63,19 @@ test('the Audiences page explains registering and managing an audience', async (
   await expect(page.getByRole('button', { name: /^Send test event/ })).toBeVisible();
   await expectHelp(page);
   await expect(page.getByLabel(`Require gates for ${namespace}:notes:read`)).toHaveAccessibleDescription(/names gates/);
+  // Account changes go to the same webhook, and stop with it.
+  const events = page.getByLabel('Also send my account’s security changes');
+  await expect(events).not.toBeChecked();
+  await events.check();
+  await page.locator('.webhook-form button[type="submit"]').click();
+  await expect(page.getByText(`Revocation webhook for ${name} saved.`)).toBeVisible();
+  // Read it back from the server; a fill before the page has rendered again would be lost.
+  await page.reload();
+  await expect(events).toBeChecked();
+  await page.getByLabel('Revocation webhook', { exact: true }).fill('');
+  await page.locator('.webhook-form button[type="submit"]').click();
+  await expect(page.getByText(`Revocation webhook for ${name} removed.`)).toBeVisible();
+  await expect(events).not.toBeChecked();
 });
 
 test('My circle explains each step for the protected person, a helper and an invitee', async ({ browser, page, request }) => {

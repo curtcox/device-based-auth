@@ -88,7 +88,7 @@ export class AccountConnectors {
         annotate: state => { (state.refresh ||= {})[refreshKey(record.cid, slot)] = { hash, at: now }; } }, now);
       await tx.put(`cred:${record.cid}`, record);
       if (created) await tx.put(`connector:${client}`, record.cid);
-      await this.audit(tx, now, created ? 'connector.created' : 'connector.extended', { cid: record.cid, client: client_name, site, actions, ...(also.length ? { also } : {}), ...(Object.keys(budgets).length ? { budgets } : {}) });
+      await this.audit(tx, now, created ? 'connector.created' : 'connector.extended', { cid: record.cid, client: client_name, site, actions, ...(also.length ? { also } : {}), ...(Object.keys(budgets).length ? { budgets } : {}) }, { security: widened });
       await scheduleCompaction(tx, now);
       return { record, created, widened, sites, charged: paid.charged };
     });

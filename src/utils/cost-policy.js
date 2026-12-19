@@ -147,8 +147,14 @@ const COUNTED = {
   // worth more (src/cost-counts.test.js), and a recovery email the balance cannot pay goes free (at
   // most three an hour per account).
   notice: { workerRequests: 0, doRequests: 3, rowWrites: 15, cpuMs: 10, storageKBMonths: 0.5 * 13, r2ClassA: 0, emails: 1 },
-  // Authentication (with the rate limit), registry read, charge, registry write; 4 KB of catalog kept 13 months; compaction later deletes
-  // the charge's ledger and receipt rows and the audit row.
+  // One account change pushed to one of the owner's audiences (account/account-events.js): four
+  // alarm rounds, each signing and posting (3 ms), and the registry's webhook lookup (5 DO
+  // requests); rows: the queued event, its charge (balance, yesterday's aggregate, month archive),
+  // the paid row, three retries, its delete, and the audit row of giving up with its later delete.
+  account_event: { workerRequests: 0, doRequests: 5, rowWrites: 11, cpuMs: 12, storageKBMonths: 0.5 * 13, r2ClassA: 0 },
+  // audience: authentication (with the rate limit), registry read, charge, registry write; 4 KB of catalog kept 13 months; compaction later deletes
+  // the charge's ledger and receipt rows and the audit row. Turning account changes on or off, or
+  // moving their webhook, adds the account's list and an audit row with its delete (1 DO request, 3 rows).
   // Named address lists (task B10 N3, D17), per started 1,000 ranges of a create or replace:
   // the request (authentication with the rate limit, the account's operation) and, worst case, a
   // debounced publish from the account's alarm (1 DO request); rows: the list's row, its chunk of
@@ -164,7 +170,7 @@ const COUNTED = {
   // a day, each an alarm wake-up of the account (1 DO request), reading its chunks and signing up
   // to 600 KB (~5 ms), the row update and the next alarm (2 rows) and one R2 put.
   address_list_day: { workerRequests: 0, doRequests: 1.2, rowWrites: 2.4, cpuMs: 6, storageKBMonths: 0, r2ClassA: 1.2 },
-  audience: withNonceChallenge({ workerRequests: 1, doRequests: 4, rowWrites: 8, cpuMs: 5, storageKBMonths: 4 * 13, r2ClassA: 0 }),
+  audience: withNonceChallenge({ workerRequests: 1, doRequests: 5, rowWrites: 11, cpuMs: 5, storageKBMonths: 4 * 13, r2ClassA: 0 }),
   // Vendor operation families (task B17, D37 proposed; todo/vendor_integrations.md §6).
   // trust_change: creating a provider link or a workload trust policy, or changing a link cap. Authentication (with the
   // rate limit), the registry (a policy's grants are validated against the catalog, and its id is

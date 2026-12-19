@@ -20,7 +20,7 @@ export const dormantClosureOn = env => env.DORMANT_CLOSURE === 'on';
 
 // Rows that keep nothing open: history, caches and sessions. Anything not named here or judged
 // in keepsOpen() keeps the account open, so a new kind of record is safe until someone decides.
-const INERT = ['profile', 'settings', 'compaction', 'recovery', 'push:subs', 'mail:digest', 'mailq:', 'audit:', 'receipt:', 'decision:', 'month:', 'usage:', 'code:', 'dashsess:', 'emailrec:', 'device:', 'idls:', 'tally:a:'];
+const INERT = ['profile', 'settings', 'compaction', 'recovery', 'push:subs', 'mail:digest', 'mailq:', 'acctev', 'acev:', 'audit:', 'receipt:', 'decision:', 'month:', 'usage:', 'code:', 'dashsess:', 'emailrec:', 'device:', 'idls:', 'tally:a:'];
 
 /** An account made by paying with a device (task B9), not a Clerk user's own. */
 const madeByPaying = account => /^acct_/.test(account);

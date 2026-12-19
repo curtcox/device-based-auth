@@ -150,7 +150,7 @@ export class AccountGates {
         created.gate.delayed = { cid: delayed.cid, device_id: delayed.device_id };
         await tx.put(gateKey(created.gate.id), created.gate);
       }
-      await this.audit(tx, now, 'gate.created', { id: created.gate.id, kind: created.gate.kind, ...(created.gate.device_id ? { device_id: created.gate.device_id } : {}), ...(created.gate.url ? { url: created.gate.url } : {}), ...(created.gate.kind === 'group' ? { provider: created.gate.provider, org: created.gate.org, group: created.gate.group, n: created.gate.n } : {}) });
+      await this.audit(tx, now, 'gate.created', { id: created.gate.id, kind: created.gate.kind, ...(created.gate.device_id ? { device_id: created.gate.device_id } : {}), ...(created.gate.url ? { url: created.gate.url } : {}), ...(created.gate.kind === 'group' ? { provider: created.gate.provider, org: created.gate.org, group: created.gate.group, n: created.gate.n } : {}) }, { security: created.gate.state === 'active' });
       return created;
     });
     if (gate.state === 'active') await this.announceGate(gate, now);

@@ -2,7 +2,7 @@
 
 Status: **decided 2026-12-18.** The owner approved every open request except
 `^stale-status-reads` (not needed) for building now; G6 GS3 still waits for notjustme.us. The
-owner raised these on 2026-12-17. `^account-change-events` was raised on 2026-12-19 and is open. Task: `^owner-requests` in [TASKS.md](../TASKS.md).
+owner raised these on 2026-12-17. `^account-change-events` was raised and built on 2026-12-19. Task: `^owner-requests` in [TASKS.md](../TASKS.md).
 
 ## `^status-drift-net`: status text drift
 
@@ -171,3 +171,9 @@ for a passkey) want them pushed, like revocations:
 Polling then stops being the only way, and an attacker who takes over an account cannot count on
 the owner missing a push.
 
+**Built 2026-12-19** (spec/events.md §5a, `src/durable-objects/account/account-events.js`). Owner
+decisions: a separate price at its floor (`account_event`, 27 µ$ per change and audience, retries
+included), and security changes only, not the operational notices emailed at once. Also chosen while
+building: turning it on needs a recent sign-in; turning it off, or replacing or removing the webhook,
+sends one last event to the old address; recoveries a stranger can start are not sent until they are
+confirmed or approved, so nobody else can spend the owner's balance.

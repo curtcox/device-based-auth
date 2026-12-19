@@ -161,7 +161,8 @@ emails do not include it.
 | Metered API read (API key or non-dashboard device) | Caller | 2 Worker req, 5 DO req (authentication with the rate limit, charge, up to two for the read, the nonce challenge), 3 rows (balance, daily aggregate row, month summary), 5 ms | 6 | 12 | **12** |
 | Token exchange (≤10-minute bearer token), X.509 client certificate (≤24 h), or an MCP app's token refresh (1-hour access token) | Issuing account | 2 Worker req, 5 DO req, 3 rows (balance, daily aggregate row, month summary), 7 ms, incl. the nonce challenge | 6 | 12 | **12** |
 | OpenID Connect sign-in | The site (audience owner) | 3 Worker req, 8 DO req, 6 rows (code put, taken and deleted; balance; daily aggregate row; month summary), 12 ms, incl. the nonce challenge | 10 | 18 | **18** |
-| Register or change an audience | Audience owner | 2 Worker req, 5 DO req, 8 rows (incl. later deletions), 7 ms, 4 KB × 13 months, incl. the nonce challenge | 21 | 36 | **47** |
+| Register or change an audience | Audience owner | 2 Worker req, 6 DO req, 11 rows (incl. later deletions, and turning account changes on or off), 7 ms, 4 KB × 13 months, incl. the nonce challenge | 24 | 43 | **47** |
+| Account change sent to one of the owner's audiences (**approved at its floor 2026-12-19**) | Account the change is on, before the first attempt | 5 DO req (4 alarm rounds, the webhook lookup), 11 rows (queued event, charge with day and month rollover, paid row, 3 retries, delete, the audit row of giving up and its deletion), 12 ms, 0.5 KB × 13 months | 15 | 27 | **27** |
 | Revocation, offline verification, JWKS, status lists, inspection, enrollment start/poll, attestation challenges, DPoP nonces, dashboard reads | — | Free: prepaid, static, CDN-cached, or rate-limited and behind the cost brake | — | — | **0** |
 
 Audience changes (47 µ$), provider links and trust policies (`trust_change`, 67) and identity

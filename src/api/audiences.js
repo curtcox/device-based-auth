@@ -3,6 +3,7 @@ import { cleanRedirectUri } from './mcp-oauth.js';
 import { rpc } from '../utils/rpc.js';
 import { price } from '../utils/pricing.js';
 import { AUDIENCE_NAME } from '../durable-objects/registry-do.js';
+import { requireRecentSignIn } from '../auth/reverify.js';
 import { authenticate } from '../auth/middleware.js';
 import { canAccess, paysForReads, deviceSpendCap } from '../auth/scopes.js';
 import { cleanWebhookUrl, signEvent, postEvent } from '../services/webhooks.js';
@@ -104,8 +105,8 @@ export function cleanServerKeys(keys) {
   return out;
 }
 
-/** Public audience record: the webhook URL is the owner's business. */
-function publicAudience({ revocation_webhook: _hook, ...audience }) { return audience; }
+/** Public audience record: the webhook URL and what it receives are the owner's business. */
+function publicAudience({ revocation_webhook: _hook, account_events: _events, ...audience }) { return audience; }
 
 export async function audiences(route, request, env, auth) {
   if (request.method === 'GET' && route.params.name) return publicAudience(await rpc(env.REGISTRY, 'global', 'get', { name: route.params.name }));
@@ -125,6 +126,7 @@ export async function audiences(route, request, env, auth) {
   }
   const body = await readJson(request, 65536);
   if (request.method === 'POST') {
+    assert(body.account_events === undefined, 'invalid_account_events', 'Register the audience first, then turn on account_events with PATCH');
     const name = String(body.name ?? '').toLowerCase();
     assert(AUDIENCE_NAME.test(name), 'invalid_audience', 'name must be a lower-case domain name you control');
     const record = newAudience(name, body, env);
@@ -136,7 +138,15 @@ export async function audiences(route, request, env, auth) {
   }
   const current = await rpc(env.REGISTRY, 'global', 'get', { name: route.params.name });
   assert(current.owner === auth.account, 'forbidden', 'You do not own this audience', 403);
-  return updateAudience(current, audienceChanges(current, body, env), env, auth);
+  const changes = audienceChanges(current, body, env);
+  if (body.account_events !== undefined) {
+    assert(typeof body.account_events === 'boolean', 'invalid_account_events', 'account_events must be true or false');
+    // Not a staging credential's business: this tells a site about the whole account.
+    if (body.account_events && !current.account_events) requireRecentSignIn(auth, 'send your account changes to a site');
+    assert(!body.account_events || (changes.revocation_webhook ?? (changes.revocation_webhook === null ? null : current.revocation_webhook)), 'no_webhook', 'Set revocation_webhook on the audience first', 409);
+    changes.account_events = body.account_events;
+  }
+  return updateAudience(current, changes, env, auth);
 }
 
 /** Check a new audience's values and build its record. The caller proves the domain. */
@@ -182,5 +192,16 @@ export function audienceChanges(current, body, env) {
 export async function updateAudience(current, changes, env, auth) {
   clearConnectorSiteCache(env);
   const paid = await rpc(env.ACCOUNTS, auth.account, 'charge', { id: `audience-${current.name}-${Date.now()}`, kind: 'audience', amount: price('audience'), audience_budget: deviceSpendCap(auth, 'dba:audiences:write', current.name) });
-  return { ...(await rpc(env.REGISTRY, 'global', 'update', { name: current.name, owner: auth.account, changes })), cost_microdollars: paid.duplicate ? 0 : paid.charged, balance_microdollars: paid.balance_microdollars };
+  // Account changes need the webhook: removing it turns them off.
+  if (current.account_events && changes.revocation_webhook === null) changes = { ...changes, account_events: false };
+  const events = changes.account_events ?? !!current.account_events;
+  const url = changes.revocation_webhook === undefined ? current.revocation_webhook : changes.revocation_webhook;
+  const set = changes.account_events !== undefined || (events && url !== current.revocation_webhook)
+    ? () => rpc(env.ACCOUNTS, auth.account, 'account-events-set', { audience: current.name, enabled: events, url, was: current.revocation_webhook ?? null }) : null;
+  // The account learns of "on" before the record says so and of "off" after, so a failure between
+  // the two never leaves a record that claims events nobody sends.
+  if (events) await set?.();
+  const updated = await rpc(env.REGISTRY, 'global', 'update', { name: current.name, owner: auth.account, changes });
+  if (!events) await set?.();
+  return { ...updated, cost_microdollars: paid.duplicate ? 0 : paid.charged, balance_microdollars: paid.balance_microdollars };
 }

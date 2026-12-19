@@ -6,7 +6,7 @@ import { api } from './api.js';
 import { h, replace, usd, num, badge, notice, table, field, splitList } from './html.js';
 import { GATE_KINDS as POLICY_GATE_KINDS } from '/lib/verify/index.js';
 import { state, enc, flash, errorBox, busy, refreshStrip, render } from './dashboard.js';
-import { pageIntro, labeled, withHelp, describe, helpId } from './help.js';
+import { pageIntro, labeled, checkLabel, withHelp, describe, helpId } from './help.js';
 
 async function myAudiences(all) {
   // GET /api/v1/audiences?mine=1 needs the caller's account; fall back to reading each audience.
@@ -27,12 +27,21 @@ function audienceUsage(usage) {
   ];
 }
 
+/** What to save: account changes only when they differ, and never without an address. */
+function webhookChanges(form, audience) {
+  const revocation_webhook = field(form, 'revocation_webhook') || null;
+  const account_events = form.querySelector('[name="account_events"]').checked && !!(revocation_webhook || !audience.account_events);
+  return { revocation_webhook, ...(account_events !== !!audience.account_events ? { account_events } : {}) };
+}
+
 /** Revocation webhook (spec/events.md): set or clear the URL, and send a signed test event. */
 function audienceWebhook(audience) {
   const out = h('div', {});
   const form = h('form', { class: 'stack webhook-form' },
     labeled('Revocation webhook', h('input', { name: 'revocation_webhook', type: 'url', value: audience.revocation_webhook || '', placeholder: `https://${audience.name}/webhooks/devicebasedauth`, autocomplete: 'off' }),
       `Optional; https on ${audience.name.replace(/:\d+$/, '')} or a subdomain. devicebasedauth.org then posts a signed event there whenever a credential for this site is revoked, so your site can stop accepting it at once. Empty it and save to stop the events.`),
+    checkLabel(h('input', { name: 'account_events', type: 'checkbox', checked: !!audience.account_events }), 'Also send my account’s security changes',
+      `Posts a signed event to the same address when someone changes your gates, recovery codes, API keys, connected apps, linked sign-ins or limits, or issues a credential that can act on your account. It names the kind of change and its id in your activity log, nothing more. Tick it if your site should react, for example by raising an alarm. Each event costs ${usd(state.config.prices.account_event)}. Turning it on needs a recent sign-in; turning it off sends one last event.`),
     h('div', { class: 'actions' },
       withHelp(h('button', { type: 'submit' }, `Save for ${usd(state.config.prices.audience)}`), `Saves the webhook address (or removes it when empty). Charges ${usd(state.config.prices.audience)}.`),
       audience.revocation_webhook ? withHelp(h('button', { type: 'button', class: 'secondary', dataset: { action: 'test' } }, `Send test event (${usd(state.config.prices.read)})`),
@@ -42,7 +51,7 @@ function audienceWebhook(audience) {
     event.preventDefault();
     busy(form, async () => {
       try {
-        const saved = await api(`/api/v1/audiences/${enc(audience.name)}`, { method: 'PATCH', body: { revocation_webhook: field(form, 'revocation_webhook') || null } });
+        const saved = await api(`/api/v1/audiences/${enc(audience.name)}`, { method: 'PATCH', body: webhookChanges(form, audience) });
         flash('success', saved.revocation_webhook ? `Revocation webhook for ${saved.name} saved.` : `Revocation webhook for ${saved.name} removed.`); await refreshStrip(); await render();
       } catch (error) { replace(out, errorBox(error)); }
     });

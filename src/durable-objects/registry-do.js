@@ -75,6 +75,12 @@ export class RegistryDO {
             for (const name of args.names.slice(0, 100)) { const a = await tx.get(`aud:${name}`); if (a?.revocation_webhook) hooks[name] = a.revocation_webhook; }
             return hooks;
           }
+          case 'account-event-webhooks': {
+            // Webhooks of the named audiences that `owner` owns and that take its account changes.
+            const hooks = {};
+            for (const name of args.names) { const a = await tx.get(`aud:${name}`); if (args.owner && a?.owner === args.owner && a.account_events && a.revocation_webhook) hooks[name] = a.revocation_webhook; }
+            return hooks;
+          }
           // The registered audience whose connector names this MCP URL, if any.
           case 'connector-site': {
             const name = await tx.get(`mcp:${args.url}`);

@@ -324,3 +324,18 @@ limit. Moved 2026-12-15; TASKS.md stays the only record of status.
 - frontend/js/docs.js finds an entry on whichever part of a split reference page has it.
 - The no-gate panel lists only the ways in the account has; /docs/accounts.html#no-gate. Tests: reverify.spec.js, errors.spec.js.
 - Not covered: the embeddable frame and the docs runner (dba-run.dev) show messages without links; provider link notices keep the vendor code.
+
+## Browser page for location reliability samples (phones) ^location-reliability-web
+
+- /tools/location.html: phone reading + net test, samples kept locally as jsonl; tools.spec.js
+
+## Push account changes to the owner's own audiences ^account-change-events
+
+- Owner 2026-12-19: `account_event` at its floor (27 µ$ per change and audience); security changes only.
+- spec/events.md §5a; src/durable-objects/account/account-events.js; src/account-events.test.js; browser test help-dashboard-c.spec.js.
+- Receivers need a copy of packages/verify that knows `account.changed`; older ones answer invalid_claims.
+- Not checked against a live endpoint on production.
+
+## Investigate safe first-gate setup ^first-gate-setup
+
+- Done in 8aac70b; signup e2e and session-reverify.test.js cover it.

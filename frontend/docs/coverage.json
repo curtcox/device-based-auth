@@ -300,7 +300,7 @@
   ]
  },
  "errors_with_hints": {
-  "total": 411,
+  "total": 412,
   "covered": 163,
   "missing": [
    "dba:error/account_id_too_long",
@@ -355,6 +355,7 @@
    "dba:error/import_failed",
    "dba:error/import_not_found",
    "dba:error/invalid_account",
+   "dba:error/invalid_account_events",
    "dba:error/invalid_actions",
    "dba:error/invalid_address_list",
    "dba:error/invalid_agent",

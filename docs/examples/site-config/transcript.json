@@ -103,6 +103,7 @@
       "gate_vendor": 33,
       "confirm": 17,
       "notice": 200,
+      "account_event": 27,
       "address_list": 245,
       "address_list_day": 18,
       "export": 25,
@@ -245,6 +246,12 @@
        "floor_microdollars": 195
       },
       {
+       "op": "account_event",
+       "price_microdollars": 27,
+       "worst_case_cost_microdollars": 15,
+       "floor_microdollars": 27
+      },
+      {
        "op": "address_list",
        "price_microdollars": 245,
        "worst_case_cost_microdollars": 149,
@@ -259,8 +266,8 @@
       {
        "op": "audience",
        "price_microdollars": 47,
-       "worst_case_cost_microdollars": 21,
-       "floor_microdollars": 36
+       "worst_case_cost_microdollars": 25,
+       "floor_microdollars": 43
       },
       {
        "op": "trust_change",

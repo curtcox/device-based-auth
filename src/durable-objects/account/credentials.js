@@ -93,7 +93,7 @@ export class AccountCredentials {
       await tx.put(`device:${device.id}`, stored);
       const cred = { ...record, created_at: now, events: [{ at: now, type: 'issued', jti: record.jti, source }] };
       await tx.put(`cred:${record.cid}`, cred);
-      await this.audit(tx, now, 'credential.issued', { cid: record.cid, device_id: device.id, aud: record.aud, source, ...(record.enrollment_token ? { token_id: record.enrollment_token } : {}) });
+      await this.audit(tx, now, 'credential.issued', { cid: record.cid, device_id: device.id, aud: record.aud, source, ...(record.enrollment_token ? { token_id: record.enrollment_token } : {}) }, { security: urgent });
       if (existing?.revoked_at) { reinstated = true; await this.audit(tx, now, 'device.reinstated', { device_id: device.id, cid: record.cid }); }
       await scheduleCompaction(tx, now);
       return { cid: record.cid, charged: price + monitorPrice, balance_microdollars: paid.balance_microdollars - monitorPrice };
@@ -352,7 +352,7 @@ export class AccountCredentials {
         const device = await tx.get(`device:${cred.device_id}`);
         await tx.put(`device:${rotation.device.id}`, { ...rotation.device, created_at: now, last_issued_at: now, rotated_from: device?.id });
       }
-      await this.audit(tx, now, `credential.${type}`, { cid, jti: update.jti });
+      await this.audit(tx, now, `credential.${type}`, { cid, jti: update.jti }, { security: !!rotation && hasDbaAction(cred.grants) });
       return { cid, jti: update.jti, charged: free ? 0 : price, ...(paid ? { balance_microdollars: paid.balance_microdollars } : {}) };
     });
     if (rotated) {

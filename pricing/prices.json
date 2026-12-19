@@ -13,6 +13,14 @@
     "margin_ceiling": 0.5
   },
   "skus": {
+    "account_event": {
+      "price_microdollars": 27,
+      "worst_case_cost_microdollars": 15,
+      "floor_microdollars": 27,
+      "ceiling_microdollars": 34,
+      "margin": 0.356,
+      "status": "in effect"
+    },
     "address_check": {
       "price_microdollars": 12,
       "worst_case_cost_microdollars": 6,
@@ -47,10 +55,10 @@
     },
     "audience": {
       "price_microdollars": 47,
-      "worst_case_cost_microdollars": 21,
-      "floor_microdollars": 36,
-      "ceiling_microdollars": 47,
-      "margin": 0.491,
+      "worst_case_cost_microdollars": 25,
+      "floor_microdollars": 43,
+      "ceiling_microdollars": 56,
+      "margin": 0.399,
       "status": "in effect"
     },
     "broker_fee": {

@@ -12,7 +12,8 @@ export const OPERATIONS = Object.freeze({
   token: { label: 'Access-token exchange', detail: 'Trade a credential for a 10-minute bearer token for scripts.' },
   login: { label: 'Sign in with devicebasedauth.org', detail: 'One OpenID Connect sign-in. Paid by the site.' },
   audience: { label: 'Register or change an audience', detail: 'Publish your site and its action catalog.' },
-  notice: { label: 'Security email', detail: 'One email to the account owner: takeover-sensitive events at once, other issuances in an hourly digest. Charged when queued; the owner can turn them down or off.' }
+  notice: { label: 'Security email', detail: 'One email to the account owner: takeover-sensitive events at once, other issuances in an hourly digest. Charged when queued; the owner can turn them down or off.' },
+  account_event: { label: 'Account change sent to your site', detail: 'One security change pushed to one site you own that asked for them, retries included.' }
 });
 
 /** Free things, for the same tables. */

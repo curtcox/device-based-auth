@@ -23,6 +23,7 @@ import { AccountEmailAddress } from './account/email-address.js';
 import { AccountClerkLink } from './account/clerk-link.js';
 import { AccountCompaction } from './account/compaction.js';
 import { AccountDormancy } from './account/dormancy.js';
+import { AccountEvents, SECURITY_CHANGES } from './account/account-events.js';
 import { AccountEmail, SECURITY_EMAIL_LEVELS } from './account/email.js';
 import { AccountAddressLists } from './account/address-lists.js';
 import { AccountNamedLists } from './account/named-lists.js';
@@ -68,6 +69,8 @@ export const SETTINGS_DEFAULTS = Object.freeze({ max_issues_per_day: 500, max_re
 export const SETTINGS_CHOICES = Object.freeze({ security_email: SECURITY_EMAIL_LEVELS });
 export const SETTINGS_BOOLEANS = Object.freeze(['require_zdr']);
 export const SETTINGS_LIMITS = Object.freeze({ max_issues_per_day: [1, 100000], max_renewals_per_credential_per_month: [1, 100000] });
+const raisedLimits = (before, next) => Object.keys(SETTINGS_LIMITS).filter(name => before[name] !== null && (next[name] === null || next[name] > before[name]));
+const lessEmail = (before, next) => SECURITY_EMAIL_LEVELS.indexOf(next.security_email) < SECURITY_EMAIL_LEVELS.indexOf(before.security_email);
 
 /**
  * One Durable Object per account: balance and ledger, API keys, devices, credentials,
@@ -163,10 +166,14 @@ export class AccountDO {
     if (!renewed.ok) throw refusalError(renewed, this.env, details);
   }
 
-  async audit(tx, now, type, detail = {}) {
+  /** Record an audit entry. `security`: also push it to the owner's audiences (account-events.js). */
+  async audit(tx, now, type, detail = {}, { security = SECURITY_CHANGES.has(type) } = {}) {
     const id = randomId('evt', 10);
     const via = currentVia();
-    await tx.put(`audit:${new Date(now).toISOString()}:${id}`, { id, type, at: now, ...detail, ...(via ? { via } : {}) });
+    const entry = { id, type, at: now, ...detail, ...(via ? { via } : {}) };
+    await tx.put(`audit:${new Date(now).toISOString()}:${id}`, entry);
+    if (security) await this.queueAccountEvent(tx, now, { id, type, at: now });
+    return entry;
   }
 
   async settings(tx) { return { ...SETTINGS_DEFAULTS, ...((await tx.get('settings')) || {}) }; }
@@ -183,13 +190,12 @@ export class AccountDO {
       const before = await this.settings(tx);
       const next = { ...before, ...changes };
       await tx.put('settings', next);
-      await this.audit(tx, now, 'settings.changed', { before, after: next });
+      await this.audit(tx, now, 'settings.changed', { before, after: next }, { security: raisedLimits(before, next).length > 0 || lessEmail(before, next) });
       return { before, next };
     });
-    const raised = Object.keys(SETTINGS_LIMITS).filter(name => before[name] !== null && (next[name] === null || next[name] > before[name]));
+    const raised = raisedLimits(before, next);
     if (raised.length) await this.alert({ title: 'Budget limit raised', body: `Raised: ${raised.map(name => `${name.replaceAll('_', ' ')} ${before[name]} → ${next[name] ?? 'no cap'}`).join('; ')}.`, path: '#account', tag: `settings-${now}` }, now);
-    const levels = SECURITY_EMAIL_LEVELS;
-    if (levels.indexOf(next.security_email) < levels.indexOf(before.security_email)) {
+    if (lessEmail(before, next)) {
       await this.emailNow({ title: next.security_email === 'off' ? 'Security emails turned off' : 'Security emails reduced', body: next.security_email === 'off' ? 'Security emails for your account were turned off; this is the last one.' : 'From now on only takeover-sensitive events (credentials that can act on your account, API keys, enrollment tokens, gates, raised limits) are emailed; other issuances are not.', path: '#account' }, now, { always: true });
     }
     return next;
@@ -352,6 +358,7 @@ export class AccountDO {
     const joinedAlertsAt = await this.alertJoinedBalances(now);
     const eventsAt = await this.renewJoinedEvents(now);
     const consentAt = await this.deliverConsent(now);
+    const accountEventsAt = await this.deliverAccountEvents(now);
     const appBudgetsAt = await this.checkAppBudgets(now);
     const linksAt = await this.probeDueLinks(now);
     const linkedBillingAt = await this.checkDueLinkedBilling(now);
@@ -386,7 +393,7 @@ export class AccountDO {
     more = usage.size === 1000;
     const hasWork = (await this.storage.list({ prefix: 'decision:', limit: 1 })).size || (await this.storage.list({ prefix: 'outbox:', limit: 1 })).size;
     // The outbox's retry time wins over the daily pruning pass.
-    const next = [hasWork || more ? now + (more ? 60000 : 86400000) : null, outboxAt, compactAt, mailAt, shortLived === null ? null : Math.max(shortLived, now + 60000), pollAt, listsAt, namedListsAt, joinedAt, joinedAlertsAt, eventsAt, consentAt, appBudgetsAt, linksAt, linkedBillingAt, linkEventsAt, holdsAt, circlesAt, casAt, dormantAt, firstPasskeyAt, settleAt === null ? null : Math.max(settleAt, now + 1000)].filter(t => t !== null && t !== undefined);
+    const next = [hasWork || more ? now + (more ? 60000 : 86400000) : null, outboxAt, compactAt, mailAt, shortLived === null ? null : Math.max(shortLived, now + 60000), pollAt, listsAt, namedListsAt, joinedAt, joinedAlertsAt, eventsAt, consentAt, accountEventsAt, appBudgetsAt, linksAt, linkedBillingAt, linkEventsAt, holdsAt, circlesAt, casAt, dormantAt, firstPasskeyAt, settleAt === null ? null : Math.max(settleAt, now + 1000)].filter(t => t !== null && t !== undefined);
     // Other requests may queue work while an alarm awaits the network. Preserve their earlier
     // wake-up atomically, rather than overwriting it with this alarm's older work snapshot.
     if (next.length) await this.tx(tx => this.scheduleWake(tx, Math.min(...next)));
@@ -398,7 +405,7 @@ export class AccountDO {
  * `this` bound to the AccountDO, as when they were written in one class: they are copied onto its
  * prototype so op_* dispatch, the alarm and tests find them on the object itself.
  */
-const OPERATION_GROUPS = [AccountAppBudgets, AccountJoined, AccountJoinedEvents, AccountKeys, AccountLeakedKeys, AccountCredentials, AccountNotices, AccountAuthorize, AccountGates, AccountGateDelivery, AccountSignIn, AccountReverify, AccountFirstPasskey, AccountRecovery, AccountEmailAddress, AccountClerkLink, AccountCompaction, AccountDormancy, AccountEmail, AccountAddressLists, AccountNamedLists, AccountExport, AccountAddressCheck, AccountRelayStatus, AccountLinks, AccountClaudeLinked, AccountOperatorPayer, AccountLinkEvents, AccountTrustPolicies, AccountConnectors, AccountGateway, AccountMcpEvents, AccountMcpTasks, AccountOAuthClients, AccountIdentities, AccountMemberships, AccountIdentitySignals, AccountAssertionIssuers, AccountGroupInvites, AccountCircles, AccountCirclePolicyRead, AccountServiceCircles, AccountCircleChanges, AccountProviderInstalls, AccountCertificateAuthorities, AccountDashboardNet];
+const OPERATION_GROUPS = [AccountAppBudgets, AccountJoined, AccountJoinedEvents, AccountKeys, AccountLeakedKeys, AccountCredentials, AccountNotices, AccountAuthorize, AccountGates, AccountGateDelivery, AccountSignIn, AccountReverify, AccountFirstPasskey, AccountRecovery, AccountEmailAddress, AccountClerkLink, AccountCompaction, AccountDormancy, AccountEmail, AccountEvents, AccountAddressLists, AccountNamedLists, AccountExport, AccountAddressCheck, AccountRelayStatus, AccountLinks, AccountClaudeLinked, AccountOperatorPayer, AccountLinkEvents, AccountTrustPolicies, AccountConnectors, AccountGateway, AccountMcpEvents, AccountMcpTasks, AccountOAuthClients, AccountIdentities, AccountMemberships, AccountIdentitySignals, AccountAssertionIssuers, AccountGroupInvites, AccountCircles, AccountCirclePolicyRead, AccountServiceCircles, AccountCircleChanges, AccountProviderInstalls, AccountCertificateAuthorities, AccountDashboardNet];
 for (const group of OPERATION_GROUPS) {
   for (const [name, descriptor] of Object.entries(Object.getOwnPropertyDescriptors(group.prototype))) {
     if (name === 'constructor') continue;

@@ -4,8 +4,8 @@ import { MARGIN_CEILING, margin, marginAt, floorPrice, PRICES } from '../src/uti
 import { OPERATIONS } from '../src/utils/cost-policy.js';
 
 it('measures margin after payment losses, tally\'s share and the worst-case cost', () => {
-  // The first audit's figure: audience at 100 µ$ against 22, about 76%.
-  expect(marginAt('audience', 100)).toBeCloseTo(0.761, 3);
+  // Audience at 100 µ$ against 26 (25 of work, 1 for tally), about 72%.
+  expect(marginAt('audience', 100)).toBeCloseTo(0.717, 3);
   // Nothing keeps more than it brings in.
   for (const op of Object.keys(OPERATIONS)) expect(margin(op), op).toBeLessThanOrEqual(1);
   expect(floorPrice('audience')).toBeLessThan(PRICES.audience);

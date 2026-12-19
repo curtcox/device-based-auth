@@ -541,6 +541,7 @@
 - dba:error/insufficient_balance: insufficient_balance https://devicebasedauth.org/docs/api/errors-2.html#insufficient_balance
 - dba:error/insufficient_scope: insufficient_scope https://devicebasedauth.org/docs/api/errors-2.html#insufficient_scope
 - dba:error/invalid_account: invalid_account https://devicebasedauth.org/docs/api/errors-2.html#invalid_account
+- dba:error/invalid_account_events: invalid_account_events https://devicebasedauth.org/docs/api/errors-2.html#invalid_account_events
 - dba:error/invalid_actions: invalid_actions https://devicebasedauth.org/docs/api/errors-2.html#invalid_actions
 - dba:error/invalid_address_list: invalid_address_list https://devicebasedauth.org/docs/api/errors-2.html#invalid_address_list
 - dba:error/invalid_agent: invalid_agent https://devicebasedauth.org/docs/api/errors-2.html#invalid_agent
@@ -586,7 +587,7 @@
 - dba:error/invalid_import: invalid_import https://devicebasedauth.org/docs/api/errors-2.html#invalid_import
 - dba:error/invalid_index: invalid_index https://devicebasedauth.org/docs/api/errors-2.html#invalid_index
 - dba:error/invalid_input: invalid_input https://devicebasedauth.org/docs/api/errors-2.html#invalid_input
-- dba:error/invalid_invitation: invalid_invitation https://devicebasedauth.org/docs/api/errors-2.html#invalid_invitation
+- dba:error/invalid_invitation: invalid_invitation https://devicebasedauth.org/docs/api/errors-3.html#invalid_invitation
 - dba:error/invalid_issuer: invalid_issuer https://devicebasedauth.org/docs/api/errors-3.html#invalid_issuer
 - dba:error/invalid_json: invalid_json https://devicebasedauth.org/docs/api/errors-3.html#invalid_json
 - dba:error/invalid_key: invalid_key https://devicebasedauth.org/docs/api/errors-3.html#invalid_key
@@ -669,7 +670,7 @@
 - dba:error/link_cap_reached: link_cap_reached https://devicebasedauth.org/docs/api/errors-3.html#link_cap_reached
 - dba:error/link_changed: link_changed https://devicebasedauth.org/docs/api/errors-3.html#link_changed
 - dba:error/link_exchange_failed: link_exchange_failed https://devicebasedauth.org/docs/api/errors-3.html#link_exchange_failed
-- dba:error/link_not_found: link_not_found https://devicebasedauth.org/docs/api/errors-3.html#link_not_found
+- dba:error/link_not_found: link_not_found https://devicebasedauth.org/docs/api/errors-4.html#link_not_found
 - dba:error/link_not_granted: link_not_granted https://devicebasedauth.org/docs/api/errors-4.html#link_not_granted
 - dba:error/link_not_live: link_not_live https://devicebasedauth.org/docs/api/errors-4.html#link_not_live
 - dba:error/link_refused: link_refused https://devicebasedauth.org/docs/api/errors-4.html#link_refused
@@ -755,7 +756,7 @@
 - dba:error/roster_full: roster_full https://devicebasedauth.org/docs/api/errors-4.html#roster_full
 - dba:error/roster_unavailable: roster_unavailable https://devicebasedauth.org/docs/api/errors-4.html#roster_unavailable
 - dba:error/route_limit: route_limit https://devicebasedauth.org/docs/api/errors-4.html#route_limit
-- dba:error/rtt_nonce_invalid: rtt_nonce_invalid https://devicebasedauth.org/docs/api/errors-4.html#rtt_nonce_invalid
+- dba:error/rtt_nonce_invalid: rtt_nonce_invalid https://devicebasedauth.org/docs/api/errors-5.html#rtt_nonce_invalid
 - dba:error/rtt_samples_taken: rtt_samples_taken https://devicebasedauth.org/docs/api/errors-5.html#rtt_samples_taken
 - dba:error/scope_not_delegated: scope_not_delegated https://devicebasedauth.org/docs/api/errors-5.html#scope_not_delegated
 - dba:error/self_approval: self_approval https://devicebasedauth.org/docs/api/errors-5.html#self_approval
@@ -830,6 +831,7 @@
 
 ### Prices
 
+- dba:price/account_event: Account change sent to your site https://devicebasedauth.org/docs/api/prices.html#account_event
 - dba:price/address_check: address_check https://devicebasedauth.org/docs/api/prices.html#address_check
 - dba:price/address_list: Address list https://devicebasedauth.org/docs/api/prices.html#address_list
 - dba:price/address_list_day: Address list day https://devicebasedauth.org/docs/api/prices.html#address_list_day

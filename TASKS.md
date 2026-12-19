@@ -269,7 +269,7 @@ the detail.
   - [x] `cronly-job`/`subetha-notify` Actions; subetha issue, check-run and `repository_dispatch` deliveries done:2026-12-14
     dba-actions 9135780 (cronly-job, subetha-notify, stub-dba tests in CI); subetha 5ae1c9b (as_me github_issue, github_check_run, github_dispatch)
   - [x] Template repositories wiring Actions, event routes and hashbin publish (plan §13), each exercised by CI ^gh-templates done:2026-12-14
-    Done; notes in [done/tasks_notes.md](done/tasks_notes.md).
+    Notes in [done/tasks_notes.md](done/tasks_notes.md).
   - [x] Publish the dev container feature to GHCR (dba-actions `^ghcr-feature`) needs:ops who:curt #external done:2026-12-18
   - [ ] D23 registration and partner enrolment, then live checks needs:ops who:curt #external after:D23
   2026-12-18: dba-actions run 50345212668 published ghcr.io/curtcox/dba-actions/dba:0.1.0 with package-write permission. The public package installed in a fresh dev container without credentials in run 50345447123; dba --help and DBA_KEY_STORE=file passed.
@@ -301,13 +301,13 @@ the detail.
   `fcm`), sign-in, RISC and Directory sync, routes and watches, site actions, plugin, HTTP-runtime Workspace add-on/link previews/Studio steps and Chat app slash commands (`/workspace-addon/*`), Apps Script, trust policies, import, Vertex, DBSC helpers in `@devicebasedauth/verify`, `digital_credential` gate (ISO 18013-5 mdoc / OpenID4VP), Manifest V3 Chrome extension (`packages/chrome-extension/`).
   **Left**: D35, live checks. Done 2026-12-15: keyless FCM, Chat `app` mode (outbound and the owner's own inbound messages); sibling DBSC dropped by the owner (sibling sign-ins are bearer tokens)
   - [x] subetha Chat `app` mode delivery, subetha keyless FCM consumer, sibling DBSC endpoints who:claude done:2026-12-15
-    Done; notes in [done/tasks_notes.md](done/tasks_notes.md).
+    Notes in [done/tasks_notes.md](done/tasks_notes.md).
   - [ ] Live checks needs:ops who:curt after:D35
 - [/] Vendor integrations: shared pieces ^B17
   Vendor integrations, shared pieces (D36, D37; [plan](todo/vendor_integrations.md) §9, VX1–VX15); built and proved against fakes and the joined-stack CI.
   Full row: [todo/vendor_integrations_status.md](todo/vendor_integrations_status.md).
   - [x] subetha `app` mode done:2026-12-15
-    Done; notes in [done/tasks_notes.md](done/tasks_notes.md).
+    Notes in [done/tasks_notes.md](done/tasks_notes.md).
   - [ ] Registrations D23/D26/D29/D32/D35 and live checks needs:ops who:curt #external
   - [x] `DBA_WORKLOAD_KEYS`; `ProviderDO`/`RosterDO` in the cost monitor needs:ops,secrets who:curt #external done:2026-12-18
     - [x] Cost monitor counts every Durable Object class: the deploy looks the namespace ids up instead of a hand-copied list ^monitor-namespaces who:claude needs:js done:2026-12-16
@@ -319,15 +319,15 @@ the detail.
   Interactive documentation for the four sites ([plan](todo/interactive_docs.md), DX1–DX11; D38); progress in [todo/interactive_docs_progress.md](todo/interactive_docs_progress.md).
   Full row: [todo/interactive_docs_status.md](todo/interactive_docs_status.md).
   - [x] More DBA wave-1 examples: worker verification, enrollment tokens (address lists done) done:2026-12-13
-    Done; notes in [done/tasks_notes.md](done/tasks_notes.md).
+    Notes in [done/tasks_notes.md](done/tasks_notes.md).
   - [x] DX6–DX9 in the sibling repos (vendor kit v1.0.0, publish manifests and indexes), then sync their manifests here done:2026-12-14
-    Done; notes in [done/tasks_notes.md](done/tasks_notes.md).
+    Notes in [done/tasks_notes.md](done/tasks_notes.md).
   - [x] Register `dba-run.dev` and turn the runner on (docs/ops/docs-runner.md) needs:ops who:curt #external done:2026-12-18
   2026-12-13: certificate-authorities wave-1 example added (list CAs + quotes, dba:certificates:read). Worker verification and enrollment tokens still blocked as the progress notes say (redacted JWTs cannot replay; the runner would need credentials:issue)
   - [x] Sibling docs, second pass: wave-1 examples (release the example harness or port it), cronly to Markdown, route tables linked to the generated reference, cross-site links and docs_search on the siblings ^sibling-docs-second who:claude done:2026-12-15
-    Done; notes in [done/tasks_notes.md](done/tasks_notes.md).
+    Notes in [done/tasks_notes.md](done/tasks_notes.md).
   - [x] Move CI's joined-stack sibling pins to current hashbin, cronly and subetha, so the sibling docs examples run in CI: fix the joined checks that drifted (cronly no longer emits balance.deposited since its tally move; re-record joined-balances: refundable and held_microdollars changed) ^joined-pins-current who:claude done:2026-12-15
-    Done; notes in [done/tasks_notes.md](done/tasks_notes.md).
+    Notes in [done/tasks_notes.md](done/tasks_notes.md).
   2026-12-18: dba-run.dev deployed on Cloudflare. Verified both frame policies after the code URL redirect and replayed whoami Preview on production at 0 µ$ before enabling the docs controls. The funded Run and revocation check remains.
   - [x] Run whoami on production from the docs runner with a funded account, then End session and check the revocation (live-checks §4.1) ^docs-runner-live who:curt needs:ops done:2026-12-18
     Steps: docs/ops/docs-runner.md step 6.
@@ -341,11 +341,11 @@ the detail.
   - [ ] Deploy, then HashBin account-wide enforcement in production needs:secrets who:curt
     hashbin 42d7465: CIRCLE_ACTIVATION gates account circle activation; full note in [done/tasks_notes.md](done/tasks_notes.md)
   - [x] Joined acceptance and provider links done:2026-12-13
-    Done; notes in [done/tasks_notes.md](done/tasks_notes.md).
+    Notes in [done/tasks_notes.md](done/tasks_notes.md).
   2026-12-13: the B19 stack is on main and deployed (production serves frame v1.5); left: HashBin account-wide enforcement (hashbin repo), joined acceptance and provider links
   Owner 2026-12-13 (C5): minimal Twilio (SMS, call with fixed spoken text) and ElevenLabs (text-to-speech) links holding the user's own sealed API secret; DBA's fee per call at its floor, marked proposed
   - [x] Move CI's hashbin pin past circle binding so the joined circle check runs in CI ^joined-hashbin-pin who:claude done:2026-12-13
-    Done; notes in [done/tasks_notes.md](done/tasks_notes.md).
+    Notes in [done/tasks_notes.md](done/tasks_notes.md).
   - [ ] Check Twilio and ElevenLabs links against live vendors, then turn on twilio_links and elevenlabs_links ^secret-links-live needs:secrets,ops who:curt
   - [x] Turn on circles in production? (circleGatesAvailable is local-only; HashBin needs it) ^circles-production who:curt needs:decide done:2026-12-17
     Owner 2026-12-17 in session: "Do it." (turn circles on in production)
@@ -393,7 +393,7 @@ the detail.
   - [x] Guide gate changes through reverification ^gate-reverify-ui who:claude needs:js,tests done:2026-12-17
     Gate forms offer Confirm it is you, then Try again; reverify.spec.js covers both cases
   - [x] Investigate safe first-gate setup ^first-gate-setup who:claude needs:js,tests done:2026-12-17
-    Done in 8aac70b; signup e2e and session-reverify.test.js cover it.
+    Notes in [done/tasks_notes.md](done/tasks_notes.md).
   - [x] Investigate staged audience provisioning ^stage-provisioning needs:js done:2026-12-18
     Notes in [done/tasks_notes.md](done/tasks_notes.md).
   - [x] Generic OIDC broker links (Cloudflare first) ^oidc-broker-links needs:js who:claude done:2026-12-18
@@ -403,7 +403,7 @@ the detail.
   - [x] Resource-scoped audience routes and dba audiences plan/apply ^audience-resources needs:js who:claude done:2026-12-18
     Notes in [done/tasks_notes.md](done/tasks_notes.md).
   - [x] Browser page for location reliability samples (phones) ^location-reliability-web needs:js who:claude done:2026-12-18
-    /tools/location.html: phone reading + net test, samples kept locally as jsonl; tools.spec.js
+    Notes in [done/tasks_notes.md](done/tasks_notes.md).
   - [x] Verify audience domain ownership through REST and MCP ^dba-domain-proof needs:js,docs,tests who:claude done:2026-12-18
     Notes in [done/tasks_notes.md](done/tasks_notes.md).
   - [x] MCP tools for staging an audience (SP4: get_audience, plan_audience, apply_audience) ^staging-mcp-tools needs:js who:claude done:2026-12-18
@@ -412,13 +412,14 @@ the detail.
     Deploy cloudflare-sts in your Cloudflare account, run docs/ops/live-checks.md 2.3b, then set PROVIDER_FLAGS oidc_broker_links true
   - [x] One-click audience registration from a site's own setup file ^audience-setup needs:js,docs,tests who:claude done:2026-12-18
     Notes in [done/tasks_notes.md](done/tasks_notes.md).
-  - [/] Push account changes to the owner's own audiences ^account-change-events needs:js who:claude
+  - [x] Push account changes to the owner's own audiences ^account-change-events needs:js who:claude done:2026-12-19
+    Notes in [done/tasks_notes.md](done/tasks_notes.md).
 - [x] Help on every interactive page, kept by a browser test ^page-help who:claude needs:js done:2026-12-19
-  Done; notes in [done/tasks_notes.md](done/tasks_notes.md).
+  Notes in [done/tasks_notes.md](done/tasks_notes.md).
 - [x] Deleting a gate named by sign-in gates locked them ^deleted-gate-lockout who:claude needs:js done:2026-12-19
-  Done; notes in [done/tasks_notes.md](done/tasks_notes.md).
+  Notes in [done/tasks_notes.md](done/tasks_notes.md).
 - [x] Provider links form sent kinds the Anthropic and OpenAI adapters refuse ^link-kinds-mismatch who:claude needs:js done:2026-12-19
-  Done; notes in [done/tasks_notes.md](done/tasks_notes.md).
+  Notes in [done/tasks_notes.md](done/tasks_notes.md).
 - [x] Approval and consent pages let a dashboard device confirm it is you ^approve-reverify needs:js,tests who:claude done:2026-12-18
   Notes in [done/tasks_notes.md](done/tasks_notes.md).
 - [x] Every error a page shows says how to fix it, or links to a docs entry that does ^error-docs needs:js,docs,tests who:claude done:2026-12-18
@@ -432,24 +433,24 @@ its deviation from AGENTS.md in the same commit. Plans that finish an existing t
 parts: `^loss-budget` (L10), `^privacy-final` (L11).
 
 - [x] Bring `audience`, `trust_change` and `identity_exchange` under the 50% ceiling, or record why ^sku-ceiling needs:decide who:curt,claude done:2026-12-15
-  Done; notes in [done/tasks_notes.md](done/tasks_notes.md).
+  Notes in [done/tasks_notes.md](done/tasks_notes.md).
   - [x] Warn in CI when a price is above 50% of its floor who:claude done:2026-12-13
     scripts/check-price-ceiling.mjs warns (GitHub annotations) for margins above 50%; margin() in pricing.js; CI step after lint
   Forced: the owner decided 2026-12-15 (asked in session): lower to the ceiling (audience 47, trust_change 67, identity_exchange 19); the work passes to claude
   audience 47, trust_change 67, identity_exchange 19; scripts/check-price-ceiling.test.js fails for any price above the ceiling; deviation §4.2.2 removed
 - [x] Make Clerk optional at deploy and put it behind a sign-in provider adapter ^clerk-optional who:claude done:2026-12-13
-  Done; notes in [done/tasks_notes.md](done/tasks_notes.md).
+  Notes in [done/tasks_notes.md](done/tasks_notes.md).
 - [x] Answer the removed checkout route with 410 through a deprecation window, and fix the docs ^checkout-410 who:claude done:2026-12-13
   Notes in [done/tasks_notes.md](done/tasks_notes.md).
 - [x] Account-wide export, `GET /api/v1/export`, with its schema in `spec/` ^account-export who:claude done:2026-12-13
   §3.1.1. Only credentials export today (CSV or JSON).
   GET /api/v1/export (src/api/export.js, account/export.js), dba-account-export/1 in spec/account-export.md; export priced 25 µ$/page at its floor, proposed
 - [x] Publish fixed costs and the tally top-up fee that covers them (tally task topup-fee) ^fixed-costs needs:decide who:curt done:2026-12-16
-  Done; notes in [done/tasks_notes.md](done/tasks_notes.md).
+  Notes in [done/tasks_notes.md](done/tasks_notes.md).
 - [x] Reserve model, monthly invoice reconciliation, a books page and a quarterly review log ^reserves needs:decide who:curt,claude done:2026-12-15
-  Done; notes in [done/tasks_notes.md](done/tasks_notes.md).
+  Notes in [done/tasks_notes.md](done/tasks_notes.md).
 - [x] Self-hosting guide; first-party sites and origins in configuration ^self-hosting who:claude done:2026-12-13
-  Done; notes in [done/tasks_notes.md](done/tasks_notes.md).
+  Notes in [done/tasks_notes.md](done/tasks_notes.md).
 - [x] Document each free costly operation with its cost comparison, or price it ^free-operations who:claude done:2026-12-13
   Notes in [done/tasks_notes.md](done/tasks_notes.md).
 - [x] Generate prices from the cost model and serve a labeled prices endpoint ^generated-prices who:claude done:2026-12-13
@@ -458,11 +459,11 @@ parts: `^loss-budget` (L10), `^privacy-final` (L11).
   §13.3. Check it against L9 first.
   README and pricing.md describe tally, not Stripe; AGENTS.md: Clerk optional, PRINCIPLES.md wins; deviation removed
 - [x] Fold the storage of records kept forever into a price, or charge rent (§4.1.4) ^record-rent needs:decide who:curt,claude done:2026-12-15
-  Done; notes in [done/tasks_notes.md](done/tasks_notes.md).
+  Notes in [done/tasks_notes.md](done/tasks_notes.md).
 - [x] Move the first-party site list (src/services/first-party.js) into configuration for self-hosted instances ^first-party-config who:claude done:2026-12-13
-  Done; notes in [done/tasks_notes.md](done/tasks_notes.md).
+  Notes in [done/tasks_notes.md](done/tasks_notes.md).
 - [x] Fix the subetha calls in the Chrome extension, Office add-in and SPFx web parts (wrong paths and topic check) ^subetha-client-paths who:claude done:2026-12-15
-  Done; notes in [done/tasks_notes.md](done/tasks_notes.md).
+  Notes in [done/tasks_notes.md](done/tasks_notes.md).
 - [ ] Reconcile December 2026 with Cloudflare's invoice, and confirm the reserve held ^invoice-reconcile who:curt needs:ops start:2027-01-05
   Steps: docs/business/reserve.md (Monthly reconciliation, Quarterly review). Give Claude the figures and it can update reviews.md, RESERVE_HELD and any price
 - [x] Audit the principles AGENTS.md lists as not yet audited (§3.1.3, §3.3.1, §4.1.3, §8.3.3, §9.3, §9.4, §10.2, §11) ^principles-audit who:claude needs:js done:2026-12-16

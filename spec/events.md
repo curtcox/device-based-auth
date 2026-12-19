@@ -50,9 +50,10 @@ The body is a compact JWS signed with the issuer key, exactly like a credential:
 | `aud` | The one audience this event is for (a string, not a list) |
 | `iat` | When the event was signed (seconds) |
 | `jti` | Event id. A retried delivery of the same batch has a new `jti`. |
-| `type` | `credentials.revoked`, `events.consent` or `webhook.test` |
+| `type` | `credentials.revoked`, `events.consent`, `account.changed` or `webhook.test` |
 | `credentials` | `credentials.revoked` only: 1–100 entries `{ cid, jti, exp, revoked_at, status: { idx, uri } }` |
 | `account`, `types`, `version` | `events.consent` only (task B11 J7, [site-events.md](site-events.md)): the DBA account, the site-event types this audience may now publish for it (at most 12; empty means none), and a positive integer version (ms). Keep the highest version per account; an older one arriving late changes nothing. A later publish-token refusal (`events_paused`, `source_not_allowed`) also means none. |
+| `account`, `entries` | `account.changed` only (§5a): the DBA account, and 1–100 changes `{ id, type, at }` |
 
 `status` is the credential's `status.status_list` claim; `jti` and `exp` are those of the version
 current when it was revoked. Every version of a credential shares its status entry (until key
@@ -79,7 +80,7 @@ A receiver MUST:
 3. Answer `2xx` once the event is applied. Any other answer, a redirect, or no answer within 5 s
    counts as a failure.
 
-Conformance vectors for all three event types: [`vectors/events.json`](vectors/events.json), regenerated
+Conformance vectors for all four event types: [`vectors/events.json`](vectors/events.json), regenerated
 only explicitly with `node scripts/generate-message-vectors.mjs --resign`.
 
 `verifyEvent` reports failures as `invalid_format`, `wrong_type`, `unknown_kid`,
@@ -111,6 +112,50 @@ return new Response(null, { status: result.ok ? 204 : result.status });
   nothing to receive events.
 - Key rotation (`renew` with `new_key_proof`) retires the old status entry without an event; the
   credential itself stays valid under its new key.
+
+## 5a. Account changes
+
+The owner of an audience can also have takeover-sensitive changes to their **own** account sent to
+its webhook: `PATCH /api/v1/audiences/{name}` with `{"account_events": true}`. The audience must have
+a `revocation_webhook`, and turning this on needs a recent sign-in. The setting is shown only to the
+owner. An audience never receives changes to an account that does not own it.
+
+```json
+{
+  "iss": "https://devicebasedauth.org", "aud": "example.com", "iat": 1795000001,
+  "jti": "evt_5T7V98Q2M9X4K1BZ0R3P", "type": "account.changed", "account": "acct_7Q2M9X4K1BZ0R3P5",
+  "entries": [{ "id": "evt_K1BZ0R3P5T", "type": "gate.deleted", "at": 1795000000 }]
+}
+```
+
+Each entry names one entry of the account's audit trail (`GET /api/v1/audit`): its id, its type and
+when it happened (seconds). There are no labels, names, addresses or key ids; the owner reads those
+from the audit trail. DBA sends one entry per event today; receivers MUST accept up to 100.
+
+| Types | When |
+|-------|------|
+| `gate.created`, `gate.activated`, `gate.waiting`, `gate.deleted` | A gate can now approve, will after its wait, or no longer does |
+| `sign_in_gates.changed` | Sign-in gates or their network rules changed |
+| `recovery_codes.created`, `recovery_code.used`, `recovery.approved`, `recovery.email_confirmed`, `recovery.email_completed` | New or used recovery codes, and recoveries |
+| `key.created`, `key.leaked`, `app.connected`, `connector.created`, `connector.extended`, `agent_key.created`, `enrollment_token.created` | An API key, app, AI client, agent key or enrollment token |
+| `credential.issued`, `credential.rotated`, `device.reinstated` | A credential with `dba:*` actions issued or moved to a new key; a revoked device brought back |
+| `account.clerk_linked`, `account.clerk_unlinked`, `account.email_changed`, `identity.linked`, `identity.unlinked` | Sign-ins, the security email address and vendor identities |
+| `trust_policy.created`, `assertion_issuer.added` | A workload trust policy or sign-in issuer |
+| `settings.changed` | A limit was raised, or security emails were turned down |
+| `account_events.enabled`, `account_events.disabled`, `account_events.webhook_changed` | These events themselves (below) |
+
+More types may be added: a receiver SHOULD treat one it does not know as a change worth looking at.
+
+- **It cannot be silenced quietly.** Turning the events off, or replacing or removing the webhook,
+  sends one last event to the old address.
+- **Delivery** is as in §5 (sent by the account's next alarm, retried after 1 minute, 10 minutes and
+  1 hour), always to the address the webhook had at the first attempt. Use the entry's `id` to
+  recognize a repeat. Giving up adds `account_events.failed` to the audit trail.
+- **Price:** `account_event` per change and audience, retries included, charged to the account
+  before the first attempt. The change itself never waits for this or fails because of it: an
+  account that cannot pay gets no event, and `account_events.unpaid` in its audit trail.
+- `verifyEvent` accepts this type from the version of `@devicebasedauth/verify` that has it; an
+  older copy answers `invalid_claims`, so update the receiver before turning the events on.
 
 ## 6. Gate requests (webhook gates)
 
