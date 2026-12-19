@@ -18,7 +18,7 @@
 <p class="docs-crumbs"><a href="/docs/">Docs</a> › <a href="/docs/api/">API reference</a> · <a href="/docs/concepts/">Concepts</a> · <a href="/docs/examples/">Examples</a></p>
 <h1>Provider links: vendors and the issuer they trust</h1>
 <p class="lead">List the vendors DBA can link to and what each offers, read the workload issuer that a vendor&#39;s federation setup trusts (its discovery document and signing keys), then the account&#39;s own provider links. Discovery is free; listing links is a 9 µ$ read.</p>
-<dl class="docs-facts"><dt>Sites</dt><dd>dba</dd><dt>Costs at most</dt><dd>20 µ$ ($0.000020), each billable call priced and confirmed first</dd><dt>You need</dt><dd><ul><li>A dba account</li><li>Credit on dba (at least this example&#39;s cost)</li></ul></dd><dt>Leaves behind</dt><dd>Nothing</dd></dl>
+<dl class="docs-facts"><dt>Sites</dt><dd>dba</dd><dt>Costs at most</dt><dd>20 µ$ ($0.000020). Reads are charged as they run; every other paid call shows its price and asks you first</dd><dt>You need</dt><dd><ul><li>A dba account</li><li>Credit on dba (at least this example&#39;s cost)</li></ul></dd><dt>Leaves behind</dt><dd>Nothing</dd></dl>
 <div class="docs-runner" data-example="dba:example/vendor-links" data-bundle="/docs/examples/vendor-links.json">
 <section class="docs-cell" data-cell="0"><h2>1. providers</h2><p class="docs-why">Every vendor DBA knows: the audience its credentials can name, the models a broker can reach, and which kinds of link it takes.</p><pre data-language="http"><code># why: Every vendor DBA knows: the audience its credentials can name, the models a broker can reach, and which kinds of link it takes.
 GET {{sites.dba}}/api/v1/providers

@@ -18,7 +18,7 @@
 <p class="docs-crumbs"><a href="/docs/">Docs</a> › <a href="/docs/api/">API reference</a> · <a href="/docs/concepts/">Concepts</a> · <a href="/docs/examples/">Examples</a></p>
 <h1>Workload trust policies: credentials for CI with no stored secret</h1>
 <p class="lead">List the account&#39;s workload trust policies, see the policy that lets one GitHub repository&#39;s main branch get a credential, and the RFC 8693 exchange a job sends, here refused because the policy does not exist. The list is a 9 µ$ read; a refused exchange is free.</p>
-<dl class="docs-facts"><dt>Sites</dt><dd>dba</dd><dt>Costs at most</dt><dd>20 µ$ ($0.000020), each billable call priced and confirmed first</dd><dt>You need</dt><dd><ul><li>A dba account</li><li>Credit on dba (at least this example&#39;s cost)</li></ul></dd><dt>Leaves behind</dt><dd>Nothing</dd></dl>
+<dl class="docs-facts"><dt>Sites</dt><dd>dba</dd><dt>Costs at most</dt><dd>20 µ$ ($0.000020). Reads are charged as they run; every other paid call shows its price and asks you first</dd><dt>You need</dt><dd><ul><li>A dba account</li><li>Credit on dba (at least this example&#39;s cost)</li></ul></dd><dt>Leaves behind</dt><dd>Nothing</dd></dl>
 <div class="docs-runner" data-example="dba:example/workload-trust" data-bundle="/docs/examples/workload-trust.json">
 <section class="docs-cell" data-cell="0"><h2>1. policies</h2><p class="docs-why">Each policy names the outside identity it trusts (by numeric ids, never by name), the audiences and grants it gives, and how often it was used.</p><pre data-language="http"><code># why: Each policy names the outside identity it trusts (by numeric ids, never by name), the audiences and grants it gives, and how often it was used.
 GET {{sites.dba}}/api/v1/workload/trust-policies
@@ -37,7 +37,7 @@ export async function run(ctx) {
   ctx.log(&#39;POST it to /api/v1/workload/trust-policies; creating one is billed as a trust change, and the owner is alerted.&#39;);
 }
 </code></pre></section>
-<section class="docs-cell" data-cell="2"><h2>3. exchange</h2><p class="docs-why">What the job sends: its own GitHub OIDC token, the policy id and a public key made in the job. This id names no policy, so it is refused before any token is checked.</p><pre data-language="javascript"><code>// why: What the job sends: its own GitHub OIDC token, the policy id and a public key made in the job. This id names no policy, so it is refused before any token is checked.
+<section class="docs-cell" data-cell="2"><h2>3. exchange</h2><p class="docs-why">What the job sends: its own GitHub OIDC token, the policy id and a public key made in the job. This id names no policy, so it is refused before any token is checked. The runner still asks you to confirm the full price of an exchange, above this example&#39;s maximum; a refused one is not charged.</p><pre data-language="javascript"><code>// why: What the job sends: its own GitHub OIDC token, the policy id and a public key made in the job. This id names no policy, so it is refused before any token is checked. The runner still asks you to confirm the full price of an exchange, above this example&#39;s maximum; a refused one is not charged.
 export async function run(ctx) {
   const response = await ctx.fetch(`${ctx.sites.dba}/api/v1/workload/token`, {
     method: &#39;POST&#39;, headers: { &#39;Content-Type&#39;: &#39;application/json&#39; },

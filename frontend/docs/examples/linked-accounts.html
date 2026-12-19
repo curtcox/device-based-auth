@@ -18,7 +18,7 @@
 <p class="docs-crumbs"><a href="/docs/">Docs</a> › <a href="/docs/api/">API reference</a> · <a href="/docs/concepts/">Concepts</a> · <a href="/docs/examples/">Examples</a></p>
 <h1>Linked sign-in accounts, memberships and sign-in gates</h1>
 <p class="lead">Read the outside accounts linked to this one (GitHub, Google, Microsoft, Claude, ChatGPT), the organisations and groups they make you a member of, and the gates that guard signing in to the dashboard and to each audience. Three 9 µ$ reads.</p>
-<dl class="docs-facts"><dt>Sites</dt><dd>dba</dd><dt>Costs at most</dt><dd>50 µ$ ($0.000050), each billable call priced and confirmed first</dd><dt>You need</dt><dd><ul><li>A dba account</li><li>Credit on dba (at least this example&#39;s cost)</li></ul></dd><dt>Leaves behind</dt><dd>Nothing</dd></dl>
+<dl class="docs-facts"><dt>Sites</dt><dd>dba</dd><dt>Costs at most</dt><dd>50 µ$ ($0.000050). Reads are charged as they run; every other paid call shows its price and asks you first</dd><dt>You need</dt><dd><ul><li>A dba account</li><li>Credit on dba (at least this example&#39;s cost)</li></ul></dd><dt>Leaves behind</dt><dd>Nothing</dd></dl>
 <div class="docs-runner" data-example="dba:example/linked-accounts" data-bundle="/docs/examples/linked-accounts.json">
 <section class="docs-cell" data-cell="0"><h2>1. identities</h2><p class="docs-why">Each linked account by provider and its stable id there; linking happens on the dashboard after signing in to that provider.</p><pre data-language="http"><code># why: Each linked account by provider and its stable id there; linking happens on the dashboard after signing in to that provider.
 GET {{sites.dba}}/api/v1/identities

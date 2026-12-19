@@ -157,7 +157,7 @@ export function examplePage(entry, context) {
   const { meta } = example;
   const parts = [`<h1>${escapeHtml(entry.title)}</h1>`, `<p class="lead">${escapeHtml(entry.summary)}</p>`];
   if (entry.status === 'not_live') parts.push('<p class="notice">This feature has not passed its live check on production yet; the transcript is from CI.</p>');
-  const facts = [`<dt>Sites</dt><dd>${meta.sites.map(escapeHtml).join(', ')}</dd>`, `<dt>Costs at most</dt><dd>${meta.cost} µ$ ($${(meta.cost / 1e6).toFixed(6)}), each billable call priced and confirmed first</dd>`];
+  const facts = [`<dt>Sites</dt><dd>${meta.sites.map(escapeHtml).join(', ')}</dd>`, `<dt>Costs at most</dt><dd>${meta.cost} µ$ ($${(meta.cost / 1e6).toFixed(6)})${meta.cost ? '. Reads are charged as they run; every other paid call shows its price and asks you first' : ''}</dd>`];
   if (meta.requires?.length) facts.push(`<dt>You need</dt><dd><ul>${meta.requires.map(requirement => { const [kind, what] = requirement.split(':'); return `<li>${escapeHtml(REQUIREMENT_TEXT[kind]?.(what) || requirement)}</li>`; }).join('')}</ul></dd>`);
   facts.push(`<dt>Leaves behind</dt><dd>${meta.creates.length ? meta.creates.map(kind => `<code>${escapeHtml(kind)}</code>`).join(', ') : 'Nothing'}${meta.cleanup_note ? `. ${escapeHtml(meta.cleanup_note)}` : ''}</dd>`);
   if (meta.handoffs?.length) facts.push(`<dt>Dashboard steps</dt><dd>${meta.handoffs.map(handoff => escapeHtml(handoff.title || handoff.step)).join('; ')} (you confirm these on the dashboard)</dd>`);

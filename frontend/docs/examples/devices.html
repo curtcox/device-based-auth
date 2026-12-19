@@ -18,7 +18,7 @@
 <p class="docs-crumbs"><a href="/docs/">Docs</a> › <a href="/docs/api/">API reference</a> · <a href="/docs/concepts/">Concepts</a> · <a href="/docs/examples/">Examples</a></p>
 <h1>Your devices and a credential&#39;s history</h1>
 <p class="lead">List the account&#39;s devices, read one device and the credential it holds, with its grants in plain words and its history, then the online decisions sites asked about it. Each is a 9 µ$ read with dba:credentials:read.</p>
-<dl class="docs-facts"><dt>Sites</dt><dd>dba</dd><dt>Costs at most</dt><dd>75 µ$ ($0.000075), each billable call priced and confirmed first</dd><dt>You need</dt><dd><ul><li>A dba account</li><li>Credit on dba (at least this example&#39;s cost)</li></ul></dd><dt>Leaves behind</dt><dd>Nothing</dd></dl>
+<dl class="docs-facts"><dt>Sites</dt><dd>dba</dd><dt>Costs at most</dt><dd>75 µ$ ($0.000075). Reads are charged as they run; every other paid call shows its price and asks you first</dd><dt>You need</dt><dd><ul><li>A dba account</li><li>Credit on dba (at least this example&#39;s cost)</li></ul></dd><dt>Leaves behind</dt><dd>Nothing</dd></dl>
 <div class="docs-runner" data-example="dba:example/devices" data-bundle="/docs/examples/devices.json">
 <section class="docs-cell" data-cell="0"><h2>1. whoami</h2><p class="docs-why">The runner&#39;s own device and credential ids come from whoami; the next calls read them back.</p><pre data-language="http"><code># why: The runner&#39;s own device and credential ids come from whoami; the next calls read them back.
 GET {{sites.dba}}/api/v1/whoami

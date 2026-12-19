@@ -18,7 +18,7 @@
 <p class="docs-crumbs"><a href="/docs/">Docs</a> › <a href="/docs/api/">API reference</a> · <a href="/docs/concepts/">Concepts</a> · <a href="/docs/examples/">Examples</a></p>
 <h1>Price operations before you call them</h1>
 <p class="lead">Ask the public quote endpoint for several operations and show the prices in micro-dollars and per thousand calls. Every billable route also takes ?dry_run=1, which the runner uses before each charge.</p>
-<dl class="docs-facts"><dt>Sites</dt><dd>dba</dd><dt>Costs at most</dt><dd>0 µ$ ($0.000000), each billable call priced and confirmed first</dd><dt>You need</dt><dd><ul><li>A dba account</li></ul></dd><dt>Leaves behind</dt><dd>Nothing</dd></dl>
+<dl class="docs-facts"><dt>Sites</dt><dd>dba</dd><dt>Costs at most</dt><dd>0 µ$ ($0.000000)</dd><dt>You need</dt><dd><ul><li>A dba account</li></ul></dd><dt>Leaves behind</dt><dd>Nothing</dd></dl>
 <div class="docs-runner" data-example="dba:example/quote-table" data-bundle="/docs/examples/quote-table.json">
 <section class="docs-cell" data-cell="0"><h2>1. prices</h2><p class="docs-why">Quotes are public and free. Add any operation name from the price list to the array.</p><pre data-language="javascript"><code>// why: Quotes are public and free. Add any operation name from the price list to the array.
 export async function run(ctx) {

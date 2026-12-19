@@ -18,7 +18,7 @@
 <p class="docs-crumbs"><a href="/docs/">Docs</a> › <a href="/docs/api/">API reference</a> · <a href="/docs/concepts/">Concepts</a> · <a href="/docs/examples/">Examples</a></p>
 <h1>Where the money went: transactions and the audit log</h1>
 <p class="lead">Read the account&#39;s ledger of deposits and charges and its audit log of changes with a device that holds dba:transactions:read, then total the charges by kind.</p>
-<dl class="docs-facts"><dt>Sites</dt><dd>dba</dd><dt>Costs at most</dt><dd>50 µ$ ($0.000050), each billable call priced and confirmed first</dd><dt>You need</dt><dd><ul><li>A dba account</li><li>Credit on dba (at least this example&#39;s cost)</li></ul></dd><dt>Leaves behind</dt><dd>Nothing</dd></dl>
+<dl class="docs-facts"><dt>Sites</dt><dd>dba</dd><dt>Costs at most</dt><dd>50 µ$ ($0.000050). Reads are charged as they run; every other paid call shows its price and asks you first</dd><dt>You need</dt><dd><ul><li>A dba account</li><li>Credit on dba (at least this example&#39;s cost)</li></ul></dd><dt>Leaves behind</dt><dd>Nothing</dd></dl>
 <div class="docs-runner" data-example="dba:example/transactions" data-bundle="/docs/examples/transactions.json">
 <section class="docs-cell" data-cell="0"><h2>1. transactions</h2><p class="docs-why">Every deposit and charge on the account, newest first, in micro-dollars.</p><pre data-language="http"><code># why: Every deposit and charge on the account, newest first, in micro-dollars.
 GET {{sites.dba}}/api/v1/transactions

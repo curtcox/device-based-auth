@@ -196,6 +196,6 @@ export function siblingManifest(example, origin, audiences) {
   const grants = Object.entries(example.site_grants || {}).map(([site, list]) => ({
     aud: audiences[site], actions: [...new Set((list || []).flatMap(grant => grant.actions || []))].sort(), budget_usd_per_month: 0.5
   }));
-  return { dba_app: 1, name: 'devicebasedauth.org docs runner', origins: [origin], purpose: 'Run the documentation examples you choose, with each billable call priced and confirmed first.', grants, budget_usd_per_month: 1 };
+  return { dba_app: 1, name: 'devicebasedauth.org docs runner', origins: [origin], purpose: 'Run the documentation examples you choose, confirming the price of every paid call except reads, which are charged as they run.', grants, budget_usd_per_month: 1 };
 }
 

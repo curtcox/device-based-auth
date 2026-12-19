@@ -201,6 +201,5 @@ Where each work item of [interactive_docs.md](interactive_docs.md) (§9) stands.
   A test problem report (`workload-trust`, `time_limit`) was sent.
   **Left of §4.1:** `device-gate`, `totp-gate`, `webhook-gate` and `joined-balances`, whose dashboard
   step needs an account that can confirm itself (a passkey), and reading the report back as the
-  operator. **To decide:** pages say every billable call is confirmed first, but reads (12 µ$) are
-  charged without asking; and `workload-trust` says it costs at most 20 µ$ but asks to confirm 100 µ$
-  (the call is refused, so nothing is charged).
+  operator. The pages now say that reads are charged without
+  asking (kit 1.0.12), and why `workload-trust` asks to confirm more than its maximum.

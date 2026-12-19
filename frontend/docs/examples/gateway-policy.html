@@ -18,7 +18,7 @@
 <p class="docs-crumbs"><a href="/docs/">Docs</a> › <a href="/docs/api/">API reference</a> · <a href="/docs/concepts/">Concepts</a> · <a href="/docs/examples/">Examples</a></p>
 <h1>Tool approval policies for agent hosts</h1>
 <p class="lead">Read the gateway&#39;s tool policy in the shape each agent host expects (Claude Managed Agents, the Responses API, Codex, Foundry and ADK): which of the four sites&#39; tools run without asking, which ask first and which are left out. Free: the policy is public.</p>
-<dl class="docs-facts"><dt>Sites</dt><dd>dba</dd><dt>Costs at most</dt><dd>0 µ$ ($0.000000), each billable call priced and confirmed first</dd><dt>You need</dt><dd><ul><li>A dba account</li></ul></dd><dt>Leaves behind</dt><dd>Nothing</dd></dl>
+<dl class="docs-facts"><dt>Sites</dt><dd>dba</dd><dt>Costs at most</dt><dd>0 µ$ ($0.000000)</dd><dt>You need</dt><dd><ul><li>A dba account</li></ul></dd><dt>Leaves behind</dt><dd>Nothing</dd></dl>
 <div class="docs-runner" data-example="dba:example/gateway-policy" data-bundle="/docs/examples/gateway-policy.json">
 <section class="docs-cell" data-cell="0"><h2>1. managed agents</h2><p class="docs-why">Claude Managed Agents takes a permission for each tool: always_allow, always_ask, or auto (the gateway quotes it first).</p><pre data-language="http"><code># why: Claude Managed Agents takes a permission for each tool: always_allow, always_ask, or auto (the gateway quotes it first).
 GET {{sites.dba}}/api/v1/gateway/policy?host=managed-agents

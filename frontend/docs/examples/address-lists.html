@@ -18,7 +18,7 @@
 <p class="docs-crumbs"><a href="/docs/">Docs</a> › <a href="/docs/api/">API reference</a> · <a href="/docs/concepts/">Concepts</a> · <a href="/docs/examples/">Examples</a></p>
 <h1>Named address lists: what you have and what one costs</h1>
 <p class="lead">List the account&#39;s named address lists with a device that holds dba:networks:read, then price lists of different sizes from the public quotes: one unit per started 1,000 ranges plus a day of published life for each day a change extends it.</p>
-<dl class="docs-facts"><dt>Sites</dt><dd>dba</dd><dt>Costs at most</dt><dd>50 µ$ ($0.000050), each billable call priced and confirmed first</dd><dt>You need</dt><dd><ul><li>A dba account</li><li>Credit on dba (at least this example&#39;s cost)</li></ul></dd><dt>Leaves behind</dt><dd>Nothing</dd></dl>
+<dl class="docs-facts"><dt>Sites</dt><dd>dba</dd><dt>Costs at most</dt><dd>50 µ$ ($0.000050). Reads are charged as they run; every other paid call shows its price and asks you first</dd><dt>You need</dt><dd><ul><li>A dba account</li><li>Credit on dba (at least this example&#39;s cost)</li></ul></dd><dt>Leaves behind</dt><dd>Nothing</dd></dl>
 <div class="docs-runner" data-example="dba:example/address-lists" data-bundle="/docs/examples/address-lists.json">
 <section class="docs-cell" data-cell="0"><h2>1. lists</h2><p class="docs-why">A paid read; each list shows its size, version and the URI where its signed copy is published.</p><pre data-language="http"><code># why: A paid read; each list shows its size, version and the URI where its signed copy is published.
 GET {{sites.dba}}/api/v1/address-lists

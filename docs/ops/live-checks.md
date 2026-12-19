@@ -419,7 +419,8 @@ Needs the runner turned on ([docs-runner.md](docs-runner.md)). With a test accou
 $1, open each runnable example from https://devicebasedauth.org/docs/examples/ (and, once DX6–DX8
 land, one example on hashbin.org, cronly.org and subetha.us and one interop recipe). For each:
 press Preview first (nothing is charged), then Run on production. Expect: one approval for the
-runner (24 hours, only the example's actions); every billable call shows its price and waits;
+runner (24 hours, only the example's actions); reads are charged as they run, and every
+other paid call shows its price and waits;
 the totals match the transcript's `spent_microdollars` within the example's `cost`; the
 dashboard's activity shows the same calls under the "docs-runner" app. Then press End session and
 check on the dashboard that the runner's credentials are revoked, and remove anything the

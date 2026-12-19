@@ -18,7 +18,7 @@
 <p class="docs-crumbs"><a href="/docs/">Docs</a> › <a href="/docs/api/">API reference</a> · <a href="/docs/concepts/">Concepts</a> · <a href="/docs/examples/">Examples</a></p>
 <h1>Network grants: allowed addresses and round-trip time</h1>
 <p class="lead">The runner&#39;s credential carries a grant usable only from listed address ranges and within 40 ms of the verifier (a grant with net makes it a vocabulary 2 credential). Ask the free inspect endpoint about requests from other addresses and distances.</p>
-<dl class="docs-facts"><dt>Sites</dt><dd>dba</dd><dt>Costs at most</dt><dd>0 µ$ ($0.000000), each billable call priced and confirmed first</dd><dt>You need</dt><dd><ul><li>A dba account</li></ul></dd><dt>Leaves behind</dt><dd>Nothing</dd></dl>
+<dl class="docs-facts"><dt>Sites</dt><dd>dba</dd><dt>Costs at most</dt><dd>0 µ$ ($0.000000)</dd><dt>You need</dt><dd><ul><li>A dba account</li></ul></dd><dt>Leaves behind</dt><dd>Nothing</dd></dl>
 <div class="docs-runner" data-example="dba:example/net-grants" data-bundle="/docs/examples/net-grants.json">
 <section class="docs-cell" data-cell="0"><h2>1. ask</h2><p class="docs-why">A verifier reports the client&#39;s address and its measured round-trip time; change them to see each reason code.</p><pre data-language="javascript"><code>// why: A verifier reports the client&#39;s address and its measured round-trip time; change them to see each reason code.
 export async function run(ctx) {

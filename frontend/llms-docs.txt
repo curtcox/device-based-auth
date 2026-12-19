@@ -553,7 +553,7 @@ used by: dba:example/workload-trust, dba:guide/github
 
 ## Runnable examples
 
-Each runs in CI before it is published. To run one with your own account, open its page and press Run on production: the runner prices every billable call first and waits for your confirmation. Preview replays the recorded run for free.
+Each runs in CI before it is published. To run one with your own account, open its page and press Run on production: reads are charged as they run, and the runner shows the price of every other paid call and waits for your confirmation. Preview replays the recorded run for free.
 
 ### Named address lists: what you have and what one costs (dba:example/address-lists)
 
@@ -1768,7 +1768,7 @@ export async function run(ctx) {
 Step 3: exchange (javascript)
 
 ```javascript
-// why: What the job sends: its own GitHub OIDC token, the policy id and a public key made in the job. This id names no policy, so it is refused before any token is checked.
+// why: What the job sends: its own GitHub OIDC token, the policy id and a public key made in the job. This id names no policy, so it is refused before any token is checked. The runner still asks you to confirm the full price of an exchange, above this example's maximum; a refused one is not charged.
 export async function run(ctx) {
   const response = await ctx.fetch(`${ctx.sites.dba}/api/v1/workload/token`, {
     method: 'POST', headers: { 'Content-Type': 'application/json' },

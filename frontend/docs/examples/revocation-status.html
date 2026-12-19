@@ -18,7 +18,7 @@
 <p class="docs-crumbs"><a href="/docs/">Docs</a> › <a href="/docs/api/">API reference</a> · <a href="/docs/concepts/">Concepts</a> · <a href="/docs/examples/">Examples</a></p>
 <h1>Is this credential revoked?</h1>
 <p class="lead">Find where a credential&#39;s revocation bit lives in its status list, then ask the free inspect endpoint, which reads the authoritative copy, whether it is still valid.</p>
-<dl class="docs-facts"><dt>Sites</dt><dd>dba</dd><dt>Costs at most</dt><dd>0 µ$ ($0.000000), each billable call priced and confirmed first</dd><dt>You need</dt><dd><ul><li>A dba account</li></ul></dd><dt>Leaves behind</dt><dd>Nothing</dd></dl>
+<dl class="docs-facts"><dt>Sites</dt><dd>dba</dd><dt>Costs at most</dt><dd>0 µ$ ($0.000000)</dd><dt>You need</dt><dd><ul><li>A dba account</li></ul></dd><dt>Leaves behind</dt><dd>Nothing</dd></dl>
 <div class="docs-runner" data-example="dba:example/revocation-status" data-bundle="/docs/examples/revocation-status.json">
 <section class="docs-cell" data-cell="0"><h2>1. where</h2><p class="docs-why">The status claim names a published list and a bit index; verifiers fetch the list and read that bit.</p><pre data-language="javascript"><code>// why: The status claim names a published list and a bit index; verifiers fetch the list and read that bit.
 export async function run(ctx) {

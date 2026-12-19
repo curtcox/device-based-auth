@@ -107,7 +107,7 @@ export function createDocsMcp({ load, siteName, cacheKey = () => 'static', runne
         bundle.summary,
         `It calls ${bundle.uses.filter(id => id.includes(':op/')).join(', ') || 'no API operation'}${actions.length ? ` with a credential granting ${actions.join(', ')}` : ''}, and spends at most ${bundle.cost ?? 0} µ$ on the account that runs it.`,
         runnerLive
-          ? `To run it, open ${absolute(entry.url, origin)} and press Run on production (every billable call is priced and waits for confirmation there), or Preview to replay the run CI recorded at no cost. Do not send these requests yourself without telling me what each costs first.`
+          ? `To run it, open ${absolute(entry.url, origin)} and press Run on production (reads are charged as they run there; every other paid call shows its price and waits for confirmation), or Preview to replay the run CI recorded at no cost. Do not send these requests yourself without telling me what each costs first.`
           : `Its page, ${absolute(entry.url, origin)}, shows these steps and what the last CI run returned; the in-page runner is not live yet. If I ask you to run it, quote each billable call with ?dry_run=1 and tell me what it costs before sending it.`,
         '',
         ...bundle.steps.flatMap((step, index) => [`Step ${index + 1}: ${step.name} (${step.language})`, `\`\`\`${step.language}`, step.source.trimEnd(), '```', ''])

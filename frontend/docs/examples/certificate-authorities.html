@@ -18,7 +18,7 @@
 <p class="docs-crumbs"><a href="/docs/">Docs</a> › <a href="/docs/api/">API reference</a> · <a href="/docs/concepts/">Concepts</a> · <a href="/docs/examples/">Examples</a></p>
 <h1>Your own certificate authorities: what you have and what they cost</h1>
 <p class="lead">List the account&#39;s certificate authorities (for device client certificates that chain to your own root) with a device that holds dba:certificates:read, then price a CA&#39;s first year and its device certificates from the public quotes.</p>
-<dl class="docs-facts"><dt>Sites</dt><dd>dba</dd><dt>Costs at most</dt><dd>50 µ$ ($0.000050), each billable call priced and confirmed first</dd><dt>You need</dt><dd><ul><li>A dba account</li><li>Credit on dba (at least this example&#39;s cost)</li></ul></dd><dt>Leaves behind</dt><dd>Nothing</dd></dl>
+<dl class="docs-facts"><dt>Sites</dt><dd>dba</dd><dt>Costs at most</dt><dd>50 µ$ ($0.000050). Reads are charged as they run; every other paid call shows its price and asks you first</dd><dt>You need</dt><dd><ul><li>A dba account</li><li>Credit on dba (at least this example&#39;s cost)</li></ul></dd><dt>Leaves behind</dt><dd>Nothing</dd></dl>
 <div class="docs-runner" data-example="dba:example/certificate-authorities" data-bundle="/docs/examples/certificate-authorities.json">
 <section class="docs-cell" data-cell="0"><h2>1. cas</h2><p class="docs-why">A paid read; each CA shows its state, its certificate&#39;s end and how many device certificates it issued, never its key.</p><pre data-language="http"><code># why: A paid read; each CA shows its state, its certificate&#39;s end and how many device certificates it issued, never its key.
 GET {{sites.dba}}/api/v1/cas

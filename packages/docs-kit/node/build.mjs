@@ -16,7 +16,7 @@ import { escapeHtml } from '../src/escape.js';
 import { llmsDocs, llmsDocsIndex } from './llms.mjs';
 import { coverageReport, coverageBody } from './coverage.mjs';
 
-export const KIT_VERSION = '1.0.11';
+export const KIT_VERSION = '1.0.12';
 export { shard, SHARD_BYTES };
 const LIST_PAGES = { error: ['errors', 'Error codes', 'Every error code the API returns, its HTTP status and what to do.'], price: ['prices', 'Prices', 'Every priced operation, in integer micro-dollars (µ$).'], tool: ['tools', 'MCP tools', 'Every tool on the MCP server.'], cli: ['cli', 'CLI commands', 'Every command of the CLI.'], vendor: ['vendors', 'Vendors', 'Each vendor and what of it the site uses.'] };
 
@@ -155,7 +155,7 @@ export function buildSite(config) {
     files.set(`${outDir}/examples/${slug}.html`, layout(entry.url, { title: entry.title, description: entry.summary, body: examplePage(entry, context), kind: 'example', id: entry.id }));
     files.set(`${outDir}/examples/${slug}.json`, `${JSON.stringify(exampleBundle(entry))}\n`);
   }
-  if (examples.length) files.set(`${outDir}/examples/index.html`, layout('/docs/examples/index.html', { title: 'Examples', description: 'Runnable examples.', body: `<h1>Examples</h1>\n<p class="lead">Every example runs in CI before it is published. Read what it does, preview it from its recorded run, or run it on production with your own account: each billable call is priced first and waits for your confirmation.</p>\n<ul class="docs-cards">${examples.map(entry => `<li><a href="${escapeHtml(entry.url.split('/').pop())}">${escapeHtml(entry.title)}</a>${entry.status === 'not_live' ? ' <span class="muted">(not live)</span>' : ''}<br>${escapeHtml(entry.summary)}</li>`).join('')}</ul>`, kind: 'example' }));
+  if (examples.length) files.set(`${outDir}/examples/index.html`, layout('/docs/examples/index.html', { title: 'Examples', description: 'Runnable examples.', body: `<h1>Examples</h1>\n<p class="lead">Every example runs in CI before it is published. Read what it does, preview it from its recorded run, or run it on production with your own account: reads are charged as they run, and every other paid call shows its price and waits for your confirmation.</p>\n<ul class="docs-cards">${examples.map(entry => `<li><a href="${escapeHtml(entry.url.split('/').pop())}">${escapeHtml(entry.title)}</a>${entry.status === 'not_live' ? ' <span class="muted">(not live)</span>' : ''}<br>${escapeHtml(entry.summary)}</li>`).join('')}</ul>`, kind: 'example' }));
 
   // Manifest (sharded by kind, then by size) and the search index: one record per entry and per
   // page section.

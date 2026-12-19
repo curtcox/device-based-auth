@@ -18,7 +18,7 @@
 <p class="docs-crumbs"><a href="/docs/">Docs</a> › <a href="/docs/api/">API reference</a> · <a href="/docs/concepts/">Concepts</a> · <a href="/docs/examples/">Examples</a></p>
 <h1>Read your balance and what it pays for</h1>
 <p class="lead">Read the account&#39;s prepaid balance and this month&#39;s spend with a device that holds dba:account:read, then work out how many reads and credential issues the balance covers.</p>
-<dl class="docs-facts"><dt>Sites</dt><dd>dba</dd><dt>Costs at most</dt><dd>50 µ$ ($0.000050), each billable call priced and confirmed first</dd><dt>You need</dt><dd><ul><li>A dba account</li><li>Credit on dba (at least this example&#39;s cost)</li></ul></dd><dt>Leaves behind</dt><dd>Nothing</dd></dl>
+<dl class="docs-facts"><dt>Sites</dt><dd>dba</dd><dt>Costs at most</dt><dd>50 µ$ ($0.000050). Reads are charged as they run; every other paid call shows its price and asks you first</dd><dt>You need</dt><dd><ul><li>A dba account</li><li>Credit on dba (at least this example&#39;s cost)</li></ul></dd><dt>Leaves behind</dt><dd>Nothing</dd></dl>
 <div class="docs-runner" data-example="dba:example/balance" data-bundle="/docs/examples/balance.json">
 <section class="docs-cell" data-cell="0"><h2>1. account</h2><p class="docs-why">A paid read: the runner quotes it with ?dry_run=1 first, and the answer already counts its own charge.</p><pre data-language="http"><code># why: A paid read: the runner quotes it with ?dry_run=1 first, and the answer already counts its own charge.
 GET {{sites.dba}}/api/v1/account

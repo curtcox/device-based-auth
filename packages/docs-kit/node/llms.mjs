@@ -31,7 +31,7 @@ export function llmsDocs({ name, origin, entries, intro = '', indexUrl = '', run
   }
 
   const howToRun = runnerLive
-    ? 'To run one with your own account, open its page and press Run on production: the runner prices every billable call first and waits for your confirmation. Preview replays the recorded run for free.'
+    ? 'To run one with your own account, open its page and press Run on production: reads are charged as they run, and the runner shows the price of every other paid call and waits for your confirmation. Preview replays the recorded run for free.'
     : 'The in-page runner is not live yet: each page shows the steps and what the last CI run returned. To try one now, send the same requests yourself with a credential holding the grants it lists (for example with `dba curl`), and quote each billable call with `?dry_run=1` first.';
   if (byKind('example').length) out.push('## Runnable examples', '', `Each runs in CI before it is published. ${howToRun}`, '');
   for (const entry of byKind('example')) {

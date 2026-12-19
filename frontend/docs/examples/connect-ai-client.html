@@ -18,7 +18,7 @@
 <p class="docs-crumbs"><a href="/docs/">Docs</a> › <a href="/docs/api/">API reference</a> · <a href="/docs/concepts/">Concepts</a> · <a href="/docs/examples/">Examples</a></p>
 <h1>Connect an AI client: OAuth discovery and registration</h1>
 <p class="lead">Follow the steps an AI client takes before its user sees a consent screen: the MCP server&#39;s protected resource metadata, the authorization server&#39;s metadata, dynamic client registration, and what the consent page will show about the client. All free; nothing is stored.</p>
-<dl class="docs-facts"><dt>Sites</dt><dd>dba</dd><dt>Costs at most</dt><dd>0 µ$ ($0.000000), each billable call priced and confirmed first</dd><dt>You need</dt><dd><ul><li>A dba account</li></ul></dd><dt>Leaves behind</dt><dd>Nothing</dd></dl>
+<dl class="docs-facts"><dt>Sites</dt><dd>dba</dd><dt>Costs at most</dt><dd>0 µ$ ($0.000000)</dd><dt>You need</dt><dd><ul><li>A dba account</li></ul></dd><dt>Leaves behind</dt><dd>Nothing</dd></dl>
 <div class="docs-runner" data-example="dba:example/connect-ai-client" data-bundle="/docs/examples/connect-ai-client.json">
 <section class="docs-cell" data-cell="0"><h2>1. resource</h2><p class="docs-why">An unauthenticated call to /mcp answers 401 with a WWW-Authenticate header pointing here; this names the authorization server and the scopes.</p><pre data-language="http"><code># why: An unauthenticated call to /mcp answers 401 with a WWW-Authenticate header pointing here; this names the authorization server and the scopes.
 GET {{sites.dba}}/.well-known/oauth-protected-resource/mcp

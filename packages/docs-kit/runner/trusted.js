@@ -2,7 +2,7 @@
  * The docs runner's trusted frame (todo/interactive_docs.md §5), served from its own registrable
  * domain so no cookie of the four sites can ever reach it. It holds the runner's device keys
  * (non-extractable, IndexedDB, through the browser SDK), signs, prices and sends every request,
- * asks the reader to confirm each billable call, and renders all output itself from structured
+ * asks the reader to confirm each billable call (reads are charged without asking), and renders all output itself from structured
  * data. The reader's code runs in a nested sandboxed frame (code.html) that has no network at all
  * and reaches the network only by asking this frame.
  */
@@ -234,7 +234,7 @@ async function startRun(mode, example) {
       const needsSiblings = example.sites.some(site => site !== 'dba') && (!siblings.credential || siblings.expiresIn() <= 0);
       if ((missing.length || needsSiblings) && !(await connectPanel(example, missing, needsSiblings))) throw new RunStopped('Not connected.', 'not_connected');
       render(h`<h2>${example.title}</h2>`);
-      append(h`<p class="muted">Live run on production with your account. Billable calls are priced first and wait for you. Limit ${RUN_MS / 1000} s and 100 requests.</p>`);
+      append(h`<p class="muted">Live run on production with your account. Reads are charged as they run, with the cost beside each; every other paid call shows its price and waits for you. Limit ${RUN_MS / 1000} s and 100 requests.</p>`);
       append('<p><button type="button" class="secondary" data-act="stop">Stop</button> <button type="button" class="secondary" data-act="extend">Give it another minute</button></p>');
       const audienceOf = url => Object.entries(config.sites).find(([, origin]) => origin === new URL(url).origin)?.[0] || 'dba';
       const priced = createPricedFetch({
