@@ -286,6 +286,17 @@ export function atLeastAsStrict(current, next) {
  * The current entries a sign-in gate change must pass: those of every list it loosens, without
  * duplicates, at most 3 (the most a gate list holds). Empty when nothing is loosened.
  */
+/**
+ * The entry lists of stored sign-in gate settings, named as a person would read them:
+ * [["default", entries], ["dashboard", entries], ["hashbin.org", entries], …], unset lists left out.
+ * @param {object | null | undefined} settings the stored `signin_gates`
+ * @returns {Array<[string, Array<{ any: string[] }>]>}
+ */
+export function signInGateLists(settings) {
+  const s = settings || {};
+  return [['default', s.default], ['dashboard', s.dashboard], ...Object.entries(s.audiences || {})].filter(([, entries]) => Array.isArray(entries) && entries.length);
+}
+
 export function looseningEntries(current, merged) {
   const lists = [[current.default, merged.default], [current.dashboard, merged.dashboard],
     ...Object.entries(current.audiences || {}).map(([name, entries]) => [entries, merged.audiences?.[name]])];

@@ -7,7 +7,7 @@ import { onlineResolver } from '../../services/online-dns.js';
 import { price } from '../../utils/pricing.js';
 import { charge } from '../ledger.js';
 import { isLedgerOnly } from '../../services/first-party.js';
-import { ACR, FACTOR_KINDS, gateKey, loadGates, looseningEntries, meetsAcr, meetsPolicy, signInClaims } from '../gates.js';
+import { ACR, FACTOR_KINDS, gateActive, gateKey, loadGates, looseningEntries, meetsAcr, meetsPolicy, signInClaims, signInGateLists } from '../gates.js';
 import { RETRY_AFTER_S, answerRequest, approvalLink, factorView, findRequest, gateSignature, hasFactorGates, howPassed, requestKey, visibleRequest } from '../gate-requests.js';
 import { dashboardState } from './shared.js';
 import { DASHBOARD_NET_PASS_MS } from './dashboard-net.js';
@@ -42,7 +42,12 @@ export class AccountSignIn {
       const merged = { ...current, ...settings, audiences: settings.audiences ?? current.audiences ?? {} };
       // Each net key replaces its own rule; one left out keeps it.
       if (settings.net) merged.net = { default: null, audiences: {}, dashboard: null, ...current.net, ...settings.net };
-      const loosening = [...looseningEntries(current, merged), ...netLoosening(current, merged)].filter((e, i, all) => all.findIndex(x => JSON.stringify(x) === JSON.stringify(e)) === i).slice(0, 3);
+      const changed = [...looseningEntries(current, merged), ...netLoosening(current, merged)].filter((e, i, all) => all.findIndex(x => JSON.stringify(x) === JSON.stringify(e)) === i);
+      // An entry none of whose gates can answer any more could never approve, so it does not hold
+      // the change up: a removed circle (which no longer gates sign-in either), or a gate deleted
+      // before deleting a named gate was refused (^deleted-gate-lockout).
+      const usable = await loadGates(tx, changed.flatMap(e => e.any));
+      const loosening = changed.filter(e => e.any.some(id => gateActive(usable.get(id)))).slice(0, 3);
       if (loosening.length) {
         const candidate = { gates: loosening, fail_open: false };
         const subject = { purpose: 'settings', action: 'sign_in_gates', audience: 'devicebasedauth.org', requester: `settings:${change}`, signature: gateSignature(candidate) };
@@ -64,7 +69,10 @@ export class AccountSignIn {
       }
       const lists = [merged.default, merged.dashboard, ...Object.values(merged.audiences)].filter(Boolean);
       const gates = await loadGates(tx, lists.flatMap(entries => entries.flatMap(e => e.any)));
-      for (const id of new Set(lists.flatMap(entries => entries.flatMap(e => e.any)))) assert(gates.get(id) && (gates.get(id).state ?? 'active') === 'active', 'unknown_gate', `Gate ${id} does not exist or is not set up yet`, 400);
+      // Each gate the change adds must be live; one the settings already named may have gone since,
+      // and keeping it is no reason to refuse an unrelated change (it still approves nothing).
+      const before = new Set(signInGateLists(current).flatMap(([, entries]) => entries.flatMap(e => e.any)));
+      for (const id of new Set(lists.flatMap(entries => entries.flatMap(e => e.any)))) assert(before.has(id) || gateActive(gates.get(id)), 'unknown_gate', `Gate ${id} does not exist or is not set up yet`, 400);
       // A group gate in the dashboard's own gate would lock the owner out when the team is away
       // (todo/group_gate.md decision 6).
       assert(!merged.dashboard?.some(e => e.any.some(id => gates.get(id)?.kind === 'group')), 'invalid_gates', 'A group gate cannot guard your own dashboard sign-in', 400);

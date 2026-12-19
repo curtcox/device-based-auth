@@ -299,7 +299,7 @@
   ]
  },
  "errors_with_hints": {
-  "total": 408,
+  "total": 409,
   "covered": 21,
   "missing": [
    "dba:error/access_tokens_refused",
@@ -376,6 +376,7 @@
    "dba:error/feature_disabled",
    "dba:error/feature_not_configured",
    "dba:error/gate_active",
+   "dba:error/gate_in_sign_in_gates",
    "dba:error/gate_kind_not_available",
    "dba:error/gate_kind_unavailable",
    "dba:error/gate_not_active",

@@ -3,7 +3,7 @@ import { charge } from '../ledger.js';
 import { price } from '../../utils/pricing.js';
 import { isLedgerOnly } from '../../services/first-party.js';
 import { noticeText } from '../../services/push.js';
-import { OWNER_GATE, FACTOR_KINDS, VENDOR_KINDS, activateGate, createGate, gateKey, loadGates, visibleGate } from '../gates.js';
+import { OWNER_GATE, FACTOR_KINDS, VENDOR_KINDS, activateGate, createGate, gateKey, loadGates, signInGateLists, visibleGate } from '../gates.js';
 import { GATE_REQUESTS_PER_HOUR, answerRequest, approvalLink, contactedGates, factorView, hasFactorGates, newRequest, refreshRequest, requestKey, requestUntil, visibleRequest, withAnswerAs } from '../gate-requests.js';
 
 /**
@@ -184,6 +184,11 @@ export class AccountGates {
       const found = await tx.get(gateKey(id));
       assert(found, 'not_found', 'Gate not found', 404);
       assert(found.kind !== 'circle' || found.state !== 'active', 'circle_change_required', 'An active circle can only be removed through its announced weakening delay', 409);
+      // A gate that sign-in gates name stays until they stop naming it: removing it from them is a
+      // loosening its own approval guards, and deleting it first would leave entries nothing can
+      // ever approve (^deleted-gate-lockout).
+      const named = signInGateLists(await tx.get('signin_gates')).filter(([, entries]) => entries.some(e => e.any.includes(id))).map(([name]) => name);
+      assert(!named.length, 'gate_in_sign_in_gates', `Your sign-in gates name this gate (${named.join(', ')}): remove it from them first, then delete it`, 409, { lists: named });
       await tx.delete(gateKey(id));
       await tx.delete(`addrcache:${id}`);
       await this.audit(tx, now, 'gate.deleted', { id, kind: found.kind });

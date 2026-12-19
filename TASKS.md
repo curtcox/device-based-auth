@@ -413,10 +413,12 @@ the detail.
     get_audience, plan_audience, apply_audience share packages/cli/audiences-run.js with dba audiences; apply refuses OAuth; src/audience-mcp.test.js
   - [ ] Live-check OIDC broker links against a real cloudflare-sts, then turn on oidc_broker_links ^oidc-broker-live who:curt needs:ops
     Deploy cloudflare-sts in your Cloudflare account, run docs/ops/live-checks.md 2.3b, then set PROVIDER_FLAGS oidc_broker_links true
-- [x] Help on every interactive page (page, field, button, risky consequences), kept by a browser test ^page-help who:claude needs:js done:2026-12-19
-  Every interactive page has an intro and a hint per field and button; risky actions state their consequence (help-*.spec.js, 118 e2e pass). Follow-ups: ^deleted-gate-lockout, ^link-kinds-mismatch
-- [/] Deleting a gate that sign-in gates name locks those entries (unknown_gate, gate_denied): refuse it or let changes drop it ^deleted-gate-lockout who:claude needs:js
-- [/] Provider links form offers kinds messages/responses; Anthropic and OpenAI adapters declare only api ^link-kinds-mismatch who:claude needs:js
+- [x] Help on every interactive page, kept by a browser test ^page-help who:claude needs:js done:2026-12-19
+  Done; notes in [done/tasks_notes.md](done/tasks_notes.md).
+- [x] Deleting a gate named by sign-in gates locked them ^deleted-gate-lockout who:claude needs:js done:2026-12-19
+  Done; notes in [done/tasks_notes.md](done/tasks_notes.md).
+- [x] Provider links form sent kinds the Anthropic and OpenAI adapters refuse ^link-kinds-mismatch who:claude needs:js done:2026-12-19
+  Done; notes in [done/tasks_notes.md](done/tasks_notes.md).
 
 
 ## Ecosystem principles

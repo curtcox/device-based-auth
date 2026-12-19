@@ -261,3 +261,17 @@ limit. Moved 2026-12-15; TASKS.md stays the only record of status.
 - Define an account- and hostname-bound proof contract that works before audience registration. Provide a scoped REST proof-instructions and verification flow with machine-readable status and retryable errors, plus MCP tools backed by the same code. Reuse the verification rules on audience registration and document compatibility with the existing /.well-known/devicebasedauth.json account proof.
 - Coordinate the exact hostname, proof contents, expiry and replay behavior with HashBin, cronly and SubEtha (^dba-domain-proof in each). Integrate with ^audience-resources without granting wider audience access. Update the audience spec, generated OpenAPI and MCP catalog, developer and operator guides, and CI-executed REST and MCP examples. Test account and hostname mismatch, failed verification and staging/production isolation.
 - REST + MCP proof routes, spec/domain-proof.md; npm test, test:examples and DBA_JOINED_ONLY=domain-proof test:joined pass across all three siblings
+
+## Help on every interactive page ^page-help who:claude done:2026-12-19
+
+- Every interactive page opens with a .page-intro; every field and button has a hint tied with aria-describedby; risky actions state their consequence (frontend/js/help.js, AGENTS.md "Help on pages").
+- frontend/tests/help-*.spec.js fail for a visible field or button without help; 118 e2e pass. Follow-ups found: ^deleted-gate-lockout, ^link-kinds-mismatch.
+
+## Deleting a gate named by sign-in gates locked them ^deleted-gate-lockout who:claude done:2026-12-19
+
+- Before: later sign-in gate and network-rule changes failed with unknown_gate, and an entry whose only gate was deleted could never be removed (gate_denied).
+- DELETE /api/v1/gates/{id} answers 409 gate_in_sign_in_gates while sign-in gates name the gate. Changes no longer fail for a gate the settings already named, and an entry none of whose gates can answer no longer holds a change up. Circles unchanged (removal is their designed exit). src/deleted-gate-lockout.test.js.
+
+## Provider links form sent kinds the Anthropic and OpenAI adapters refuse ^link-kinds-mismatch who:claude done:2026-12-19
+
+- The form sent messages/responses; the adapters declare only api, so the API refused every such link. LINK_FORMS moved to frontend/js/link-forms.js; src/link-forms.test.js checks providers, kinds and secrets against every adapter.
