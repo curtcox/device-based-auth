@@ -413,7 +413,6 @@ the detail.
   - [x] One-click audience registration from a site's own setup file ^audience-setup needs:js,docs,tests who:claude done:2026-12-18
     Notes in [done/tasks_notes.md](done/tasks_notes.md).
   - [ ] Push account changes to the owner's own audiences ^account-change-events needs:js,decide
-    Plan in [todo/owner_requests.md](todo/owner_requests.md); raised by the owner 2026-12-19
 - [x] Help on every interactive page, kept by a browser test ^page-help who:claude needs:js done:2026-12-19
   Done; notes in [done/tasks_notes.md](done/tasks_notes.md).
 - [x] Deleting a gate named by sign-in gates locked them ^deleted-gate-lockout who:claude needs:js done:2026-12-19
