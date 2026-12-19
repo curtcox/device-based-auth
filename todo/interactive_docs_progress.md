@@ -193,5 +193,14 @@ Where each work item of [interactive_docs.md](interactive_docs.md) (§9) stands.
   https://dba-run.dev with the owner's account. The owner approved the runner without a gate (a
   day-long read-only approval, `^first-passkey`); the read answered 200 for 12 µ$, and the output
   matched the recorded one apart from its ids. End session revoked the runner's credential: the
-  dashboard shows it revoked by the device. **Left of §4.1:** the other runnable examples, and a
-  problem report from a stopped run, read back as the operator.
+  dashboard shows it revoked by the device.
+  On 2026-12-19 all 29 examples previewed at 0 µ$, and 24 more finished live at their recorded
+  cost. Fixed on the way: `/health` and `/mcp` refused the runner's signed calls (no CORS preflight,
+  no CORS header on `/mcp` answers), and End session left the credentials that wider approvals had
+  replaced active (fixed in c1706062; checked in CI's browser test, not again on production).
+  A test problem report (`workload-trust`, `time_limit`) was sent.
+  **Left of §4.1:** `device-gate`, `totp-gate`, `webhook-gate` and `joined-balances`, whose dashboard
+  step needs an account that can confirm itself (a passkey), and reading the report back as the
+  operator. **To decide:** pages say every billable call is confirmed first, but reads (12 µ$) are
+  charged without asking; and `workload-trust` says it costs at most 20 µ$ but asks to confirm 100 µ$
+  (the call is refused, so nothing is charged).

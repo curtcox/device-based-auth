@@ -333,7 +333,7 @@ the detail.
     Steps: docs/ops/docs-runner.md step 6.
     Ran 2026-12-18 with the owner: 200, 12 µ$, credential revoked; see todo/interactive_docs_progress.md. Curt ticks it
     Ticked on the owner's word, 2026-12-18
-  Left: the rest of live-checks §4.1 (other runnable examples, one problem report); §4.2 passed 2026-12-18
+  Left of live-checks §4.1: 4 examples that need a passkey, reading one report as operator (progress notes)
 - [/] P2PMFA circle gates, minimum waits and delayed weakening ^B19 who:claude
   ([plan](todo/p2pmfa_circle.md), [service circles](spec/service-circles.md)).
   **Built and on in production** (2026-12-17; flag `circles` turns it off): `min_wait_s` with veto until release in the gate engine and JS/Python/Go verifiers (shared vectors); `circle` gate kind with consented roster, paid invitations, distinct-account quorum/veto and disclosure controls; changes strengthen at once and weaken 24 h after consented announcements (bounded retries, cancellation, stale-approval invalidation); dashboard setup/consent/change review; recovery and locked-sign-in exits; capped aggregate policy read `GET /api/v1/circles/:gate/policy` (`dba:circles:read`, frame 1.3); persistent service-circle attachments with exact consent, uncached per-operation decisions and announced release (`hashbin:circle:*`, RegistryDO seed v17).
