@@ -415,8 +415,8 @@ the detail.
     Deploy cloudflare-sts in your Cloudflare account, run docs/ops/live-checks.md 2.3b, then set PROVIDER_FLAGS oidc_broker_links true
 - [x] Help on every interactive page (page, field, button, risky consequences), kept by a browser test ^page-help who:claude needs:js done:2026-12-19
   Every interactive page has an intro and a hint per field and button; risky actions state their consequence (help-*.spec.js, 118 e2e pass). Follow-ups: ^deleted-gate-lockout, ^link-kinds-mismatch
-- [ ] Deleting a gate that sign-in gates name locks those entries (unknown_gate, gate_denied): refuse it or let changes drop it ^deleted-gate-lockout who:claude needs:js
-- [ ] Provider links form offers kinds messages/responses; Anthropic and OpenAI adapters declare only api ^link-kinds-mismatch who:claude needs:js
+- [/] Deleting a gate that sign-in gates name locks those entries (unknown_gate, gate_denied): refuse it or let changes drop it ^deleted-gate-lockout who:claude needs:js
+- [/] Provider links form offers kinds messages/responses; Anthropic and OpenAI adapters declare only api ^link-kinds-mismatch who:claude needs:js
 
 
 ## Ecosystem principles
