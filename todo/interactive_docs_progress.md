@@ -187,4 +187,8 @@ Where each work item of [interactive_docs.md](interactive_docs.md) (§9) stands.
   `llms-docs.txt`, `llms-docs-index.txt` and `coverage.json` equal the build, and every concept (36)
   and example (29) page is on its index page and in `llms-docs.txt`. The sibling manifests were
   synced again from production. Not checked: the MCP prompts and that the balance stays the same.
-  Left: the funded Run (§4.1, `^docs-runner-live`).
+- **Live check §4.1 (2026-12-18, production 44e0756f):** the whoami example ran from
+  https://dba-run.dev with the owner's account. The owner approved the runner without a gate (a
+  day-long read-only approval, `^first-passkey`); the read answered 200 for 12 µ$, and the output
+  matched the recorded one apart from its ids. End session revoked the runner's credential: the
+  dashboard shows it revoked by the device.
