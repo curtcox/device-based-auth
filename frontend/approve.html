@@ -15,7 +15,16 @@
 <main id="main">
 <div class="prose">
 <h1>Approve a device</h1>
-<p class="muted">A device is asking for a credential. Check what it wants before you approve: it will be able to do exactly this, and nothing else, until it expires or you revoke it.</p>
+<div class="page-intro" id="approve-intro">
+<p>Review a device's request for a credential, then approve it (with any changes you make below) or deny it.</p>
+<p class="muted">A device or app sent you here with a link, a QR code or a popup. If you approve, it will be able to do exactly what is listed, and nothing else, until the credential expires or you revoke it. If you did not start this, deny it.</p>
+<details class="more-help"><summary>More about this page</summary>
+<p>Approving issues a credential: a signed, readable list of what this device may do, on which sites, when and where. It is bound to a key that stays on the device; this page never sees it. The price on the Approve button is charged to the account you are signed in with (see <a href="/pricing.html">pricing</a>).</p>
+<p>Before the credential expires, the device can renew it without asking you again, with the same permissions; each renewal is charged to your account. To stop the device, revoke its credential on the <a href="/app.html#credentials">Credentials</a> page of your dashboard: sites stop accepting it within about a minute.</p>
+<p>Denying issues nothing and costs nothing. The device is told, and must send a new request to ask again. If you leave without deciding, the request stays open until the time shown under “Request expires”.</p>
+<p>Read more in <a href="/docs/concepts/enrollment.html">Enrollment</a>, <a href="/docs/concepts/grant.html">Grant</a>, <a href="/docs/concepts/credential.html">Credential</a> and <a href="/docs/concepts/revocation.html">Revocation</a>.</p>
+</details>
+</div>
 <div id="approve-root" aria-live="polite"><p class="muted">Loading the request…</p></div>
 <div id="approve-sign-in"></div>
 </div>

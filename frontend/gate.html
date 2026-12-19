@@ -16,7 +16,16 @@
 <main id="main">
 <div class="prose">
 <h1>Approve a request</h1>
-<p class="muted">A device is asking to do something that needs your approval. Check who is asking and for what, then answer with your authenticator app or security key. If you did not expect this, deny it.</p>
+<div class="page-intro">
+<p>Approve or deny a request that is waiting for one of your gates, with your authenticator app or security key.</p>
+<p class="muted">A device's action, a sign-in, a change to account settings or an account recovery is held until a gate answers, and a notice or a site sent you here. Check who is asking and for what, then answer. If you did not expect this, deny it.</p>
+<details class="more-help"><summary>More about this page</summary>
+<p>Whoever holds the authenticator app or security key named below can answer here, signed in or not: the code or the key is the proof.</p>
+<p>Approving lets the request go ahead. For a device's action, the approval covers that action on that resource at that site, used once within 5 minutes, unless the grant lets one approval be reused for up to an hour. Approving a sign-in signs that browser or device in; approving a recovery lets the new device into your account.</p>
+<p>Denying refuses the request at once. When a request needs several approvals, each must allow it, and one denial refuses it all. Some requests go ahead on their own if nobody answers in time: they say so below, and denying is then the only way to stop them.</p>
+<p>If you deny something you did not expect, check your devices and gates on the <a href="/app.html">dashboard</a>. Read more in <a href="/docs/concepts/gate.html">Gate</a> and <a href="/docs/concepts/approval.html">Approval</a>.</p>
+</details>
+</div>
 <div id="gate-root" aria-live="polite"><p class="muted">Loading the request…</p></div>
 </div>
 </main>

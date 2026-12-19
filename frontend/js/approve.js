@@ -11,6 +11,7 @@ import { h, $, replace, usd, money, date, relative, pretty, badge, notice, dl, f
 import { validateGrants, describeGrant } from '/lib/verify/index.js';
 import { preciseAreas, coarsenGrants, PRECISE_AREA_WARNING } from './places.js';
 import { githubPagesOwner, matchesLinkedGithubLogin } from './github-pages.js';
+import { labeled, checkLabel, withHelp, buttonHelp } from './help.js';
 
 const ticket = location.hash.slice(1);
 const root = $('#approve-root');
@@ -18,6 +19,7 @@ const signInArea = $('#approve-sign-in');
 let info = null;
 
 const UNITS = { minutes: 60, hours: 3600, days: 86400 };
+const COARSEN_HELP = 'Replaces each small or precise area in the grants with a circle of at least 1 km that contains it, so sites cannot tell the exact place. The device then works anywhere in the larger circle. Use it unless the device must be held to the exact spot.';
 
 function bestUnit(seconds) {
   if (seconds % 86400 === 0) return ['days', seconds / 86400];
@@ -108,20 +110,23 @@ function approvalForm() {
   const form = h('form', { class: 'stack panel', id: 'approve-form' },
     h('h3', {}, 'Your decision'),
     h('p', { class: 'small muted' }, 'Signed in as ', signedInLabel(), '. The credential is charged to this account.'),
-    h('label', {}, 'Device name', h('span', { class: 'hint' }, ' — shown in your dashboard and to the sites it visits'), h('input', { name: 'device_name', value: info.device?.name || '', maxlength: 100 })),
+    labeled('Device name', h('input', { name: 'device_name', value: info.device?.name || '', maxlength: 100 }),
+      'Shown in your dashboard and written into the credential, so every site the device visits can read it: leave out anything private. Change it when the name the device gave is unclear; up to 100 characters.'),
     h('div', { class: 'row' },
-      h('label', {}, 'Lifetime', h('input', { name: 'lifetime', type: 'number', min: '1', step: '1', value: String(amount) })),
-      h('label', {}, 'Unit', h('select', { name: 'unit' }, Object.keys(UNITS).map(u => h('option', { value: u, selected: u === unit }, u))))),
+      labeled('Lifetime', h('input', { name: 'lifetime', type: 'number', min: '1', step: '1', value: String(amount) }),
+        'How long the credential lasts, from 5 minutes to 400 days. The device can renew it before then without asking you (each renewal is charged), so a shorter lifetime only means a device you stop using expires sooner. To stop it at once, revoke it.'),
+      labeled('Unit', h('select', { name: 'unit' }, Object.keys(UNITS).map(u => h('option', { value: u, selected: u === unit }, u))),
+        'Minutes, hours or days: the unit of the lifetime number beside it.')),
     h('details', {}, h('summary', {}, 'Edit the grants (narrow them, add limits)'),
       h('p', { class: 'hint' }, 'You can remove actions or add constraints such as time windows, places or a spend cap. The ', h('a', { href: '/tools/builder.html', target: '_blank', rel: 'noopener' }, 'grant builder'), ' writes them for you.'),
-      h('textarea', { name: 'grants', rows: 10, spellcheck: 'false', value: grantsText }), problems, preview),
+      labeled('Grants (JSON)', h('textarea', { name: 'grants', rows: 10, spellcheck: 'false', value: grantsText }),
+        'What the credential will allow, as JSON: actions, resources and limits. Leave it unchanged to approve what the device asked for. The credential gets exactly what you write here, even more than the device asked for, so only take things away or add limits. A plain-words preview appears below as you type.'),
+      problems, preview),
     appApproval(info),
     privacy,
     confirmSection(),
     h('p', { class: 'small muted' }, 'The credential is readable by every site it is shown to, including the device name and any places in its grants.'),
-    h('div', { class: 'actions' },
-      h('button', { type: 'submit', name: 'decision', value: 'approve', id: 'approve-button' }, `Approve for ${usd(info.price_microdollars)}`),
-      h('button', { type: 'button', class: 'secondary', id: 'deny-button' }, 'Deny')));
+    decisionButtons());
   const out = h('div', { id: 'approve-result' });
   const readGrants = () => {
     const text = form.elements.grants.value;
@@ -138,11 +143,11 @@ function approvalForm() {
     let grants; try { grants = JSON.parse(form.elements.grants.value); } catch { grants = null; }
     if (!preciseAreas(grants).length) { replace(privacy); return; }
     replace(privacy, notice('warn', h('p', {}, PRECISE_AREA_WARNING),
-      h('button', { type: 'button', class: 'secondary small', id: 'coarsen-areas', onclick: () => {
+      withHelp(h('button', { type: 'button', class: 'secondary small', id: 'coarsen-areas', onclick: () => {
         form.elements.grants.value = pretty(coarsenGrants(grants));
         form.querySelector('details').open = true;
         readGrants(); checkPlaces();
-      } }, 'Use coarse areas (about 1 km)')));
+      } }, 'Use coarse areas (about 1 km)'), COARSEN_HELP)));
   };
   form.elements.grants.addEventListener('input', () => { readGrants(); checkPlaces(); });
   checkPlaces();
@@ -175,6 +180,15 @@ function approvalForm() {
   return [form, out];
 }
 
+/** Approve and Deny, each with what pressing it does. */
+function decisionButtons() {
+  const approve = h('button', { type: 'submit', name: 'decision', value: 'approve', id: 'approve-button' }, `Approve for ${usd(info.price_microdollars)}`);
+  const deny = h('button', { type: 'button', class: 'secondary', id: 'deny-button' }, 'Deny');
+  return [h('div', { class: 'actions' }, approve, deny), buttonHelp([
+    [approve, `Issues the credential with everything shown above, including your changes, and charges ${money(info.price_microdollars)} to the signed-in account${info.manifest ? ' (this includes the first budget check; later checks are charged as they run)' : ''}. The device can then act on the listed sites until the credential expires, and renew it without asking you. To stop it later, revoke it on your dashboard's Credentials page.`],
+    [deny, 'Refuses the request: no credential is issued and nothing is charged. The device is told, and must send a new request to ask again. Deny anything you did not start or do not recognize.']])];
+}
+
 /**
  * "Require periodic confirmation" (done/additional_gates.md §3.4): the owner may decide that this
  * device works only while one of their gates confirms it every so often. The gates are loaded
@@ -184,12 +198,16 @@ function confirmSection() {
   const select = h('select', { name: 'confirm_gate', id: 'confirm-gate', disabled: true }, h('option', { value: '' }, 'Loading your gates…'));
   const section = h('details', { id: 'confirm-section' }, h('summary', {}, 'Require periodic confirmation (optional)'),
     h('p', { class: 'hint' }, 'The device then works only while one of your gates has confirmed it recently: it asks, the gate approves, and sites check the confirmation, even offline. Each confirmation is charged to this account (see ', h('a', { href: '/pricing.html', target: '_blank', rel: 'noopener' }, 'Pricing'), '). Set up gates on the ', h('a', { href: '/app.html#gates', target: '_blank', rel: 'noopener' }, 'Gates page'), '.'),
-    h('label', { class: 'check' }, h('input', { type: 'checkbox', name: 'confirm_on', id: 'confirm-on' }), ' Require confirmation'),
-    h('label', {}, 'Confirmed by', select),
+    checkLabel(h('input', { type: 'checkbox', name: 'confirm_on', id: 'confirm-on' }), ' Require confirmation',
+      'Tick to add this requirement; unticked, nothing in this section applies. Once ticked, sites refuse the device whenever it has not been confirmed within the interval below, and it cannot renew its credential until it is.'),
+    labeled('Confirmed by', select, 'The gate asked to approve each time the device asks to be confirmed: one you set up on the Gates page, such as another device, an authenticator app or a security key.'),
     h('div', { class: 'row' },
-      h('label', {}, 'Every (hours)', h('input', { name: 'confirm_every', type: 'number', min: '1', max: '168', step: '1', value: '24' })),
-      h('label', {}, 'Time to answer (minutes)', h('input', { name: 'confirm_timeout', type: 'number', min: '1', max: '60', step: '1', value: '5' })),
-      h('label', {}, 'If nobody answers', h('select', { name: 'confirm_on_timeout' }, h('option', { value: 'deny' }, 'refuse'), h('option', { value: 'allow' }, 'confirm anyway')))));
+      labeled('Every (hours)', h('input', { name: 'confirm_every', type: 'number', min: '1', max: '168', step: '1', value: '24' }),
+        'How long each confirmation lasts, 1 to 168 hours (a week). Shorter stops a lost device sooner, but the gate is asked more often, and each confirmation is charged.'),
+      labeled('Time to answer (minutes)', h('input', { name: 'confirm_timeout', type: 'number', min: '1', max: '60', step: '1', value: '5' }),
+        'How long the gate has to answer each time, 1 to 60 minutes, before the choice beside it applies.'),
+      labeled('If nobody answers', h('select', { name: 'confirm_on_timeout' }, h('option', { value: 'deny' }, 'refuse'), h('option', { value: 'allow' }, 'confirm anyway')),
+        'Refuse keeps the device unconfirmed until the gate approves. Confirm anyway lets it carry on when nobody answers: convenient, but a lost device then keeps working unless someone denies in time.')));
   api('/api/v1/gates').then(({ items }) => {
     const usable = items.filter(g => (g.state ?? 'active') === 'active');
     replace(select, usable.map(g => h('option', { value: g.id }, `${g.label} (${g.kind})`)));
@@ -222,11 +240,15 @@ function describeOutcome(status, result, told) {
     return notice('success', h('h2', {}, 'Approved'),
       h('p', {}, told ? 'The device has its credential. You can close this window.' : 'Approved — the device will pick up its credential.'),
       h('p', { class: 'small' }, `Charged ${money(result.cost_microdollars ?? 0)}. `, h('a', { href: `/app.html#credential/${encodeURIComponent(result.cid)}` }, `View ${result.cid} in your dashboard`), '.'),
-      told ? h('button', { type: 'button', class: 'secondary', onclick: () => window.close() }, 'Close window') : null);
+      told ? closeButton() : null);
   }
   return notice('warn', h('h2', {}, 'Denied'), h('p', {}, told ? 'The device was told. You can close this window.' : 'Denied. The device will not get a credential.'),
-    told ? h('button', { type: 'button', class: 'secondary', onclick: () => window.close() }, 'Close window') : null);
+    told ? closeButton() : null);
 }
+
+/** The opener already has the answer, so the popup can go. */
+const closeButton = () => withHelp(h('button', { type: 'button', class: 'secondary', onclick: () => window.close() }, 'Close window'),
+  'Closes this window. The page that opened it already has the answer; nothing more is needed here.');
 
 async function boot() {
   if (!ticket) { replace(root, notice('error', 'This page needs an enrollment request. Open the link the device showed you.')); return; }
@@ -241,11 +263,14 @@ async function boot() {
     replace(root, summary, notice('warn', `This request was already ${info.status}. Nothing more to do here.`));
     return;
   }
-  const showForm = () => { replace(signInArea); replace(root, summary, approvalForm()); markOwnGithubPages(); };
+  // Signed out, the sign-in panel says what this page is for, so the page's own intro waits.
+  const intro = $('#approve-intro');
+  const showForm = () => { replace(signInArea); intro.hidden = false; replace(root, summary, approvalForm()); markOwnGithubPages(); };
   if (mode) showForm();
   else {
+    intro.hidden = true;
     replace(root, summary);
-    await renderSignIn(signInArea, { title: 'Sign in to approve', intro: 'Approving issues a credential from your account, so sign in first. This request stays open while you do.', onSignedIn: showForm });
+    await renderSignIn(signInArea, { title: 'Sign in to approve', intro: 'A device is asking for the credential described above. Sign in to the account that should own it and pay for it, then approve or deny it. This request stays open while you do.', onSignedIn: showForm });
   }
 }
 

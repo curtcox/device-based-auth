@@ -8,6 +8,7 @@ import { api } from './api.js';
 import { initAuth, renderSignIn, signedInLabel, authMode, reauthenticate } from './auth.js';
 import { h, $, replace, badge, notice, dl } from './html.js';
 import { b64u, unb64u } from '/lib/verify/index.js';
+import { labeled, checkLabel, withHelp, buttonHelp, describe } from './help.js';
 
 const PARAMS = ['client_id', 'redirect_uri', 'response_type', 'scope', 'state', 'nonce', 'code_challenge', 'code_challenge_method', 'resource', 'acr_values'];
 const MCP_PREFIX = 'dbamcp_';
@@ -56,7 +57,9 @@ function inlineFactor(gateRequest, entry, gate) {
   };
   if (gate.kind === 'totp') {
     const input = h('input', { name: 'code', inputmode: 'numeric', autocomplete: 'one-time-code', maxlength: 6, 'aria-label': `Code from ${gate.label || 'the authenticator app'}` });
-    const form = h('form', { class: 'row' }, h('label', {}, `Code from “${gate.label || 'authenticator app'}”`, input), h('div', { class: 'actions' }, h('button', { type: 'submit' }, 'Approve with code')));
+    const form = h('form', { class: 'row' },
+      labeled(`Code from “${gate.label || 'authenticator app'}”`, input, 'The 6-digit code this authenticator app shows now. Each code works once.'),
+      h('div', { class: 'actions' }, withHelp(h('button', { type: 'submit' }, 'Approve with code'), 'Approves this sign-in yourself, with the code, instead of waiting for someone else to answer.')));
     form.addEventListener('submit', event => { event.preventDefault(); send({ totp: { code: input.value.trim() } }); });
     return h('div', {}, form, status);
   }
@@ -68,7 +71,8 @@ function inlineFactor(gateRequest, entry, gate) {
       await send({ webauthn: { credential_id: b64u(new Uint8Array(a.rawId)), clientDataJSON: b64u(new Uint8Array(a.response.clientDataJSON)), authenticatorData: b64u(new Uint8Array(a.response.authenticatorData)), signature: b64u(new Uint8Array(a.response.signature)) } });
     } catch (error) { replace(status, notice('error', error.name === 'NotAllowedError' ? 'The security key did not answer.' : error.message)); }
   };
-  return h('div', {}, h('button', { type: 'button', onclick: key }, `Approve with “${gate.label || 'security key'}”`), status);
+  return h('div', {}, withHelp(h('button', { type: 'button', onclick: key }, `Approve with “${gate.label || 'security key'}”`),
+    'Asks this security key, which must be with you now, to approve this sign-in, instead of waiting for someone else to answer.'), status);
 }
 
 /** Never follow anything but a web address, whatever the server says (a javascript: URL would run on this origin). */
@@ -129,7 +133,7 @@ function decider(out, extra = () => ({})) {
       follow(result.redirect);
     } catch (error) {
       const again = error.code === 'reverification_required' && authMode() === 'clerk'
-        ? h('button', { type: 'button', class: 'link', onclick: () => reauthenticate() }, 'Sign in again') : null;
+        ? withHelp(h('button', { type: 'button', class: 'link', onclick: () => reauthenticate() }, 'Sign in again'), 'This needs a recent sign-in. Sign in again, then press the button above once more.') : null;
       replace(out, notice(again ? 'warn' : 'error', `${error.message}. `, again));
       for (const b of root.querySelectorAll('button')) b.disabled = false;
     }
@@ -165,7 +169,7 @@ function siteLinkNotice(client, resource) {
       h('strong', {}, `You don’t have a ${r.site} account linked to devicebasedauth.org yet.`),
       ` ${client.client_name} can connect, but it can’t do anything on ${r.site} until you `,
       create ? [create, ' (sign in there with devicebasedauth.org) or '] : null, link ?? 'link one there', '. ',
-      h('button', { type: 'button', class: 'link', id: 'site-link-again', onclick: check }, 'Check again')));
+      withHelp(h('button', { type: 'button', class: 'link', id: 'site-link-again', onclick: check }, 'Check again'), `Asks ${r.site} again, after you have created or linked an account there.`)));
   };
   check();
   return box;
@@ -178,14 +182,14 @@ function siteLinkNotice(client, resource) {
  */
 function limitField(site) {
   const input = h('input', { type: 'number', name: `limit-${site}`, min: '0', max: '1000000', step: '0.01', inputmode: 'decimal', placeholder: 'No limit', value: currentLimits?.[site] === undefined ? '' : String(currentLimits[site]) });
-  const note = h('p', { class: 'small muted' });
+  const note = h('span', {});
   const say = () => replace(note, input.value === '' && !input.validity.badInput ? !currentLimits ? `Blank keeps any limit this app already has at ${site}; with none, only your balance there stops it.` : `No limit set: only your balance at ${site} and that site’s own limits stop it.` : `${site} refuses anything beyond this until the next calendar month (UTC).`);
   input.addEventListener('input', say); say();
   const read = () => {
     if (!input.checkValidity()) { input.focus(); throw new Error(`The monthly limit for ${site} must be dollars and cents, or blank for no limit.`); }
     return input.value === '' ? currentLimits ? null : undefined : Number(input.value);
   };
-  return { site, read, el: h('div', {}, h('label', {}, `Monthly limit at ${site} ($)`, input), note) };
+  return { site, read, el: labeled(`Monthly limit at ${site} ($)`, input, ['The most this app may spend at ', site, ' in a month, in dollars and cents. ', note]) };
 }
 
 /** An MCP client asks to act for the account with some of its API scopes. */
@@ -210,12 +214,17 @@ async function appConsent() {
   if (site && !unknown.length && await alreadyAllowed()) return;
   // The other sites can be connected on this same screen, each with its read-only defaults.
   const others = (site?.others || []).map(o => ({ ...o, box: h('input', { type: 'checkbox', name: 'also', value: o.site }), limit: limitField(o.site) }));
+  const otherHelp = o => `Also lets ${client.client_name} use your ${o.site} account, with only the read actions named, so it can connect there later without asking you. Leave it unticked to keep ${o.site} out of it.`;
   for (const o of others) { const show = () => { o.limit.el.hidden = !o.box.checked; }; o.box.addEventListener('change', show); show(); }
   // The site asked for (through the gateway: every site it names actions of) gets a limit too.
   const named = site?.gateway ? site.sites.filter(s => scopes.some(a => a.startsWith(`${s.namespace}:`))).map(s => s.site) : site ? [site.site] : [];
   const limits = named.map(limitField);
   const target = site?.gateway ? `your ${site.site} accounts through devicebasedauth.org’s gateway (one connector for all of them)` : site ? `your ${site.site} account through its MCP server` : 'your devicebasedauth.org account through the MCP server, the way an API key would';
   const out = h('div', {});
+  // What connecting costs and how to undo it: shown, and part of Allow's help.
+  const cost = site
+    ? h('p', { class: 'small muted', id: 'connector-note' }, `Connecting is paid from your devicebasedauth.org balance as an issuance, and each hourly refresh as a token. ${client.client_name} gets one connection for all the sites you allow; it appears under Credentials, where one Revoke ends it everywhere within minutes.`)
+    : h('p', { class: 'small muted' }, 'Reads it makes are paid from your balance like an API key’s, with no monthly limit. It appears under API keys in the dashboard, where you can revoke it at any time; it stops working at once.');
   const decide = decider(out, () => {
     const ticked = others.filter(o => o.box.checked);
     const chosen = [...limits, ...ticked.map(o => o.limit)];
@@ -237,17 +246,30 @@ async function appConsent() {
       limits.length ? [h('h3', {}, 'It may spend'), h('div', { id: 'connector-limits', class: 'stack' }, limits.map(l => l.el))] : null,
       others.length ? [
         h('h3', {}, 'Also connect, read-only (optional)'),
-        h('ul', { id: 'connector-others', class: 'plain' }, others.map(o => h('li', {}, h('label', {}, o.box, ' ', h('strong', {}, o.site), ` — ${Object.values(o.default_actions).join('; ')}`), o.limit.el))),
+        h('ul', { id: 'connector-others', class: 'plain' }, others.map(o => h('li', {}, checkLabel(o.box, [' ', h('strong', {}, o.site), ` — ${Object.values(o.default_actions).join('; ')}`], otherHelp(o)), o.limit.el))),
         h('p', { class: 'small muted' }, `When ${client.client_name} later asks for a site you ticked, it connects without asking you again.`)
       ] : null,
-      site
-        ? h('p', { class: 'small muted', id: 'connector-note' }, `Connecting is paid from your devicebasedauth.org balance as an issuance, and each hourly refresh as a token. ${client.client_name} gets one connection for all the sites you allow; it appears under Credentials, where one Revoke ends it everywhere within minutes.`)
-        : h('p', { class: 'small muted' }, 'Reads it makes are paid from your balance like an API key’s, with no monthly limit. It appears under API keys in the dashboard, where you can revoke it at any time; it stops working at once.'),
+      cost,
       h('p', { class: 'small muted' }, 'Signed in as ', signedInLabel(), '. You will return to ', h('span', { class: 'mono', id: 'return-origin' }, new URL(request.redirect_uri).origin), '.'),
-      h('div', { class: 'actions' },
-        h('button', { type: 'button', id: 'allow', onclick: () => decide(true) }, `Allow ${client.client_name}`),
-        h('button', { type: 'button', class: 'secondary', id: 'deny', onclick: () => decide(false) }, 'Cancel'))),
+      appButtons(client, site, decide, cost)),
     out);
+}
+
+/** The allow and cancel buttons, each with what pressing it does. */
+function choice(allow, allowHelp, cancel, cancelHelp) {
+  return [h('div', { class: 'actions' }, allow, cancel), buttonHelp([[allow, allowHelp], [cancel, cancelHelp]])];
+}
+
+/** An app's allow and cancel; the note on what connecting costs and how to revoke it is part of Allow's help. */
+function appButtons(client, site, decide, cost) {
+  const allow = h('button', { type: 'button', id: 'allow', onclick: () => decide(true) }, `Allow ${client.client_name}`);
+  const buttons = choice(allow, site
+    ? `Gives ${client.client_name} the actions listed above${site.gateway ? '' : ` at ${site.site}`}${site.others?.length ? ' and at any site you ticked' : ''}, and sends you back to it. It keeps them for up to a year, refreshing its access in the background, unless you revoke it sooner.`
+    : `Gives ${client.client_name} the permissions listed above, the way an API key would, and sends you back to it. It keeps them until you revoke it.`,
+  h('button', { type: 'button', class: 'secondary', id: 'deny', onclick: () => decide(false) }, 'Cancel'),
+  `Sends you back to ${client.client_name} without giving it access; it is told you refused. Cancel if you did not just ask this app to connect.`);
+  describe(allow, cost);
+  return buttons;
 }
 
 function signInConsent(client, me, scopes) {
@@ -265,9 +287,10 @@ function signInConsent(client, me, scopes) {
       h('ul', { class: 'small' }, scopes.map(s => h('li', {}, h('code', {}, s), ` — ${SCOPE_TEXT[s] || 'unknown scope (the request will be refused)'}`))),
       h('p', { class: 'small muted' }, 'Signed in as ', signedInLabel(), authMode() === 'device' ? '. Because you are using a device credential, the site learns which device you used.' : '.'),
       h('p', { class: 'small muted' }, 'You will return to ', h('span', { class: 'mono' }, new URL(request.redirect_uri).origin), '.'),
-      h('div', { class: 'actions' },
-        h('button', { type: 'button', id: 'allow', onclick: () => decide(true) }, `Sign in to ${client.name}`),
-        h('button', { type: 'button', class: 'secondary', id: 'deny', onclick: () => decide(false) }, 'Cancel'))),
+      choice(h('button', { type: 'button', id: 'allow', onclick: () => decide(true) }, `Sign in to ${client.name}`),
+        `Sends you back to ${client.name} signed in, giving it what is listed above. What it receives cannot be taken back from here. The site pays for the sign-in, not you. If your account requires an approval for signing in, you are asked for it first.`,
+        h('button', { type: 'button', class: 'secondary', id: 'deny', onclick: () => decide(false) }, 'Cancel'),
+        `Sends you back to ${client.name} without signing in or sharing anything; it is told you declined. Cancel if you did not just try to sign in there.`)),
     out);
 }
 
