@@ -1,3 +1,4 @@
+import { API_ROUTES } from './index.js';
 import { describe, it, expect, beforeEach } from 'vitest';
 import { testEnv, call, newDevice, enroll, ORIGIN } from '../test-utils/env.js';
 import { inspectCredential, sha256b64u, b64u } from '../packages/verify/src/index.js';
@@ -136,6 +137,18 @@ describe('public endpoints', () => {
     expect(list.headers.get('Content-Type')).toBe('application/statuslist+jwt');
     expect((await call(env, 'GET', '/status/v1/lists/99')).status).toBe(404);
     expect((await call(env, 'OPTIONS', '/api/v1/enrollments')).headers.get('Access-Control-Allow-Headers')).toMatch(/DPoP/);
+  });
+
+  // Another origin's signed request (the docs runner, a site's own page) is preflighted first.
+  // Entra and Google Workspace call theirs from a server or by navigation, so those need no CORS.
+  it('answers a CORS preflight on every route but the vendor callbacks', async () => {
+    const env = await testEnv();
+    const refused = [];
+    for (const path of new Set(API_ROUTES.map(route => route.path.replace(/:[a-z_]+/gi, 'x')).filter(path => !/^\/(entra-mfa|workspace-addon)\//.test(path)))) {
+      const response = await call(env, 'OPTIONS', path);
+      if (response.status !== 204 || response.headers.get('Access-Control-Allow-Origin') !== '*') refused.push(path);
+    }
+    expect(refused).toEqual([]);
   });
   it('answers MCP tools/list and evaluates grants offline', async () => {
     await fund(env, 'alice');

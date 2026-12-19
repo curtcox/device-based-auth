@@ -192,6 +192,8 @@ export function matchRoute(method, path) {
 }
 
 const WORKER_PATHS = ['/api/', '/status/', '/.well-known/', '/oauth/', '/webhooks/', '/workload/'];
+// Where another origin's preflight is answered: every path the Worker serves an API on.
+const CORS_PATHS = [...WORKER_PATHS, '/mcp', '/health'];
 const CORS = { 'Access-Control-Allow-Origin': '*', 'Access-Control-Allow-Methods': 'GET, POST, PUT, PATCH, DELETE, OPTIONS', 'Access-Control-Allow-Headers': 'Authorization, DPoP, Content-Type, Idempotency-Key', 'Access-Control-Expose-Headers': 'X-DBA-Cost-Microdollars, X-DBA-Balance-Microdollars, X-Cost-Microdollars, X-Balance-Microdollars, DPoP-Nonce', 'Access-Control-Max-Age': '86400' };
 
 /**
@@ -347,7 +349,7 @@ const worker = {
   async fetch(request, env) {
     const url = new URL(request.url); const path = url.pathname;
     try {
-      if (request.method === 'OPTIONS' && WORKER_PATHS.some(p => path.startsWith(p))) return new Response(null, { status: 204, headers: CORS });
+      if (request.method === 'OPTIONS' && CORS_PATHS.some(p => path.startsWith(p))) return new Response(null, { status: 204, headers: CORS });
       if (env.PUBLIC_LIMITER && (WORKER_PATHS.some(p => path.startsWith(p)) || path.startsWith('/mcp'))) {
         const limit = await env.PUBLIC_LIMITER.limit({ key: request.headers.get('CF-Connecting-IP') || 'local' });
         assert(limit.success, 'rate_limited', 'Request rate exceeded', 429);
