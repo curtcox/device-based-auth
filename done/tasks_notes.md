@@ -339,3 +339,40 @@ limit. Moved 2026-12-15; TASKS.md stays the only record of status.
 ## Investigate safe first-gate setup ^first-gate-setup
 
 - Done in 8aac70b; signup e2e and session-reverify.test.js cover it.
+
+## Online /authorize refuses a proof used before its account object restarted, from the decision log (no price or protocol change) ^authorize-replay who:claude needs:js done:2026-12-16
+
+- Decision rows keep a hash of the proof; recallProofs reads them back for 3 minutes after a restart; no extra row, price or protocol change; src/integration-authorization.test.js; docs/security/review-log.md
+
+## Fix the open Dependabot alerts (cross-spawn critical/high, glob moderate in package-lock.json) ^dependabot who:claude done:2026-12-13
+
+- https://github.com/curtcox/device-based-auth/security/dependabot; patched: cross-spawn 7.1.1, glob 14.0.6
+- npm overrides: cross-spawn ^7.1.1, rimraf ^6.1.5 (glob 15), ws ^8.23.0; npm audit 0; lint, tests and wrangler dev OK
+
+## Paid accounts without Clerk ^D14 done:2026-11-21
+
+- Pay to create; per-account recovery (codes, passkey, another device, a verified email after 72 h, or none); the owner's gates replace a recent Clerk sign-in.
+- Open questions O2–O6 in [done/clerk_free_accounts.md](clerk_free_accounts.md) §7.
+
+## Network constraints (master plan §3.6) ^D16 done:2026-11-19
+
+- Both directions (`net.client`, `net.server`); addresses from CIDRs, named lists, DNS or a webhook (online only); routes only by signed relay hops; latency as a maximum timed round trip.
+- [Plan](network_constraints.md) §2.
+
+## Vendor integrations as one programme ^D36 done:2026-11-29
+
+- [todo/vendor_integrations.md](../todo/vendor_integrations.md) (B17) owns everything two or more vendor plans share (VX1–VX15); one price per operation family (D37); first slice needs no vendor registration.
+
+## Cost monitor counts every Durable Object class: the deploy looks the namespace ids up instead of a hand-copied list ^monitor-namespaces who:claude needs:js done:2026-12-16
+
+- 0f351b5: scripts/do-namespaces.mjs resolves every class in wrangler.toml after each deploy; the 2026-12-16 deploy log says 7 namespaces (was 5). Left for the owner in the parent: DBA_WORKLOAD_KEYS only
+
+## Account-wide export, `GET /api/v1/export`, with its schema in `spec/` ^account-export who:claude done:2026-12-13
+
+- §3.1.1. Only credentials export today (CSV or JSON).
+- GET /api/v1/export (src/api/export.js, account/export.js), dba-account-export/1 in spec/account-export.md; export priced 25 µ$/page at its floor, proposed
+
+## Docs send third-party web apps to the frame; the SDK is for a site's own origin (§8.3.3) ^sdk-frame-docs who:claude needs:docs done:2026-12-16
+
+- Owner 2026-12-16 (asked in session): the SDK keeps working everywhere, recorded in AGENTS.md as an approved deviation
+- frontend/docs/index.html (#sdk-or-frame), README; deviation §8.3.3 recorded in AGENTS.md

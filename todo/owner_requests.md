@@ -2,7 +2,8 @@
 
 Status: **decided 2026-12-18.** The owner approved every open request except
 `^stale-status-reads` (not needed) for building now; G6 GS3 still waits for notjustme.us. The
-owner raised these on 2026-12-17. `^account-change-events` was raised and built on 2026-12-19. Task: `^owner-requests` in [TASKS.md](../TASKS.md).
+owner raised these on 2026-12-17. `^account-change-events` was raised and built on 2026-12-19. The last section (owner steps
+over REST and MCP) was raised on 2026-12-19 and is not built. Task: `^owner-requests` in [TASKS.md](../TASKS.md).
 
 ## `^status-drift-net`: status text drift
 
@@ -177,3 +178,73 @@ included), and security changes only, not the operational notices emailed at onc
 building: turning it on needs a recent sign-in; turning it off, or replacing or removing the webhook,
 sends one last event to the old address; recoveries a stranger can start are not sent until they are
 confirmed or approved, so nobody else can spend the owner's balance.
+
+## Owner steps over REST and MCP
+
+Setting up one audience still sends its owner to the dashboard for several steps. Owners want to do all
+of it from a terminal or an agent, and to touch a browser only where an authenticator must. The audience
+itself is covered: `dba audiences apply` and the MCP tools `apply_audience` and `setup_audience` need only an
+enrolled device credential. What is missing (read in the code, 2026-12-19):
+
+| Step | REST | MCP |
+|------|------|-----|
+| List, create, revoke an API key | `/api/v1/keys`, dashboard session only; no scope covers it | none |
+| Add, remove, test a gate | `gates:write`, but a device credential without `dba:session` cannot pass the recent sign-in check, because `POST /api/v1/session/reverify` is session only | `list_gates` only |
+| Turn on `account_events` | `PATCH /api/v1/audiences/:name`, with the same check | not a field of the audience file |
+| Change an audience from an MCP client signed in with OAuth | not applicable | refused: the grant cannot name audiences |
+
+Two things stay as they are. A passkey is made at the owner's authenticator, so its tool can only prepare
+the request, link to it and resume. And no tool result, log or transcript ever carries a key's secret.
+
+### `^owner-approved-changes`: approve one exact change
+
+The recent sign-in check proves a person is present in a dashboard session. A caller without one has no way
+to ask, so each step below needs a substitute that is as strong:
+
+- `POST /api/v1/change-requests` takes one exact change (its kind and full parameters) from a device
+  credential or API key holding the scope the change needs. It changes nothing.
+- The owner sees what would change and who asks, and approves with one of their gates or in a dashboard
+  session with a recent sign-in. The requesting device can never approve its own request, and a delayed
+  first passkey does not count while it waits.
+- The approval is bound to a digest of the change, applies once and expires. `GET` answers pending, applied,
+  denied or expired, so a caller can stop and resume.
+- Where a route answers `403 reverification_required` to such a caller, the body names this way through.
+- Audit entries and security notices are the same as for the dashboard, and name the requester.
+- MCP: `request_change` and `get_change_request`. CLI: `--wait`, as `dba enroll` has.
+
+Tests: an altered, replayed or expired approval is refused; a caller without the scope cannot even ask;
+pending requests are limited per credential, so a stolen one cannot flood the owner.
+
+### `^api-keys-api`: API keys without the dashboard
+
+- Scopes `keys:read` (names, scopes and dates) and `keys:write`. Creating is a change request. Revoking only
+  narrows access, so it needs no approval. An API key itself never gets `keys:write`.
+- A requester can ask only for scopes it holds itself, or the approval page shows the wider ones plainly.
+- The secret is sealed to a public key the requester sends and can be collected once. MCP answers with the
+  key's id and how to collect it, never the secret.
+- `dba keys list|create|revoke`. `create` writes the secret to the OS secret store or a file only the user can
+  read, then reads it back and compares. macOS's `security` password prompt keeps only 128 characters of a
+  141-character key, and the API answers the result with a plain `401 Invalid API key`.
+- That `401` should say when a key is malformed or incomplete (its signature does not verify) as distinct from
+  revoked, without telling a stranger whether a key exists.
+
+### `^gates-mcp`: manage gates from MCP and the CLI
+
+- Tools to add, remove and test a gate, over the existing routes and change requests. Every webhook
+  `purpose` is included, so an address-check gate for `https://example.com/address-check` can be registered from
+  its public JWK. A private key is never accepted.
+- For a passkey or security key, the tool returns a short-lived link to a page that does the registration,
+  and a state to poll until it is active.
+- Removing a gate says first which grants, audiences and sign-in rules name it.
+
+### `^account-events-apply`: `account_events` in the audience file
+
+`dba audiences plan|apply` and `plan_audience`/`apply_audience` accept `account_events`. `plan` lists it as a step
+for the owner, and `apply` opens the change request and resumes after it. Turning it off needs no approval.
+
+### `^oauth-audience-resources`: let an OAuth grant name audiences (owner decision)
+
+On 2026-12-18 the owner kept `apply_audience` away from OAuth sessions, because their grants name scopes and
+not audiences. If consent could name them (`audiences:write` on `staging.example.com` only, with a monthly
+spend limit), that reason goes away: the tools would be offered only to a grant that carries resources, and
+refused for any other audience. Decide whether to build it, or keep enrolling a device for this.
