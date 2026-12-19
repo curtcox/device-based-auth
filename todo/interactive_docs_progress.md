@@ -186,9 +186,12 @@ Where each work item of [interactive_docs.md](interactive_docs.md) (§9) stands.
   entry first for `insufficient_balance`, `POST /api/v1/token` and "dpop proof". The live
   `llms-docs.txt`, `llms-docs-index.txt` and `coverage.json` equal the build, and every concept (36)
   and example (29) page is on its index page and in `llms-docs.txt`. The sibling manifests were
-  synced again from production. Not checked: the MCP prompts and that the balance stays the same.
+  synced again from production. The rest
+  passed on 3c4d9a4c: a `docs_search` left the balance unchanged, and all 29 examples are listed as
+  prompts. `example_quote_and_token` gave its steps but said the runner was not live; fixed there.
 - **Live check §4.1 (2026-12-18, production 44e0756f):** the whoami example ran from
   https://dba-run.dev with the owner's account. The owner approved the runner without a gate (a
   day-long read-only approval, `^first-passkey`); the read answered 200 for 12 µ$, and the output
   matched the recorded one apart from its ids. End session revoked the runner's credential: the
-  dashboard shows it revoked by the device.
+  dashboard shows it revoked by the device. **Left of §4.1:** the other runnable examples, and a
+  problem report from a stopped run, read back as the operator.
