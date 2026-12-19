@@ -52,6 +52,10 @@ describe('docs for agents (B18 DX10)', () => {
     expect(text).toContain('dba:op/post_api_v1_token');
     expect(text).toContain('GET {{sites.dba}}/api/v1/quote?op=token');
     expect(text).toContain('at most 100 µ$');
+    // The prompt offers Run exactly when the example pages do.
+    const { runner } = JSON.parse(readFileSync('frontend/docs/kit-config.json', 'utf8'));
+    expect(/press Run on production/.test(text)).toBe(Boolean(runner?.enabled));
+    expect(/not live yet/.test(text)).toBe(!runner?.enabled);
     expect((await rpc('prompts/get', { name: 'example_nope' })).body.error.code).toBe(-32602);
   });
 });

@@ -15,6 +15,9 @@ function docsFor(env) {
   latestEnv = env;
   docs ??= createDocsMcp({
     siteName: 'devicebasedauth.org',
+    // The same switch as runner.enabled in scripts/docs-config.mjs, which the Worker cannot import
+    // (it reads files); src/docs-mcp.test.js fails when the two differ.
+    runnerLive: true,
     cacheKey: () => latestEnv.GIT_SHA || 'local',
     load: async path => {
       if (!latestEnv.ASSETS) throw new DocsMcpError('docs_unavailable', 'The docs files are not served here', 503);
