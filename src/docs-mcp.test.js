@@ -32,7 +32,10 @@ describe('docs for agents (B18 DX10)', () => {
     expect((await send('https://elsewhere.example')).status).toBe(403);
     expect((await send('http://127.0.0.1:8789')).status).toBe(403);
     env.DOCS_RUNNER_ORIGIN = 'http://127.0.0.1:8789';
-    expect((await send('http://127.0.0.1:8789')).status).toBe(200);
+    const allowed = await send('http://127.0.0.1:8789');
+    expect(allowed.status).toBe(200);
+    // Without this header the runner's browser hides the answer ("Failed to fetch").
+    expect(allowed.headers.get('Access-Control-Allow-Origin')).toBe('*');
     expect((await send('https://elsewhere.example')).status).toBe(403);
   });
 

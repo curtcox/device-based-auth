@@ -51,6 +51,7 @@ import { money } from './durable-objects/ledger.js';
 import { errorResponse, assert, readJson } from './utils/errors.js';
 import { rpc } from './utils/rpc.js';
 import { price, priceTable, PRICES, MINIMUM_DEPOSIT_CENTS } from './utils/pricing.js';
+import { CORS, WORKER_PATHS, answersPreflight, withCors } from './utils/cors.js';
 import { docsFeedback } from './api/docs-feedback.js';
 import { VENDOR_ROUTES, VENDOR_HANDLERS, handleVendor, requireSettledPrices } from './api/vendor-routes.js';
 import { circleGatesAvailable } from './durable-objects/circle-gates.js';
@@ -191,10 +192,6 @@ export function matchRoute(method, path) {
   return null;
 }
 
-const WORKER_PATHS = ['/api/', '/status/', '/.well-known/', '/oauth/', '/webhooks/', '/workload/'];
-// Where another origin's preflight is answered: every path the Worker serves an API on.
-const CORS_PATHS = [...WORKER_PATHS, '/mcp', '/health'];
-const CORS = { 'Access-Control-Allow-Origin': '*', 'Access-Control-Allow-Methods': 'GET, POST, PUT, PATCH, DELETE, OPTIONS', 'Access-Control-Allow-Headers': 'Authorization, DPoP, Content-Type, Idempotency-Key', 'Access-Control-Expose-Headers': 'X-DBA-Cost-Microdollars, X-DBA-Balance-Microdollars, X-Cost-Microdollars, X-Balance-Microdollars, DPoP-Nonce', 'Access-Control-Max-Age': '86400' };
 
 /**
  * Callers see the paying account's balance only if they may read the account: a device whose
@@ -349,7 +346,7 @@ const worker = {
   async fetch(request, env) {
     const url = new URL(request.url); const path = url.pathname;
     try {
-      if (request.method === 'OPTIONS' && CORS_PATHS.some(p => path.startsWith(p))) return new Response(null, { status: 204, headers: CORS });
+      if (request.method === 'OPTIONS' && answersPreflight(path)) return new Response(null, { status: 204, headers: CORS });
       if (env.PUBLIC_LIMITER && (WORKER_PATHS.some(p => path.startsWith(p)) || path.startsWith('/mcp'))) {
         const limit = await env.PUBLIC_LIMITER.limit({ key: request.headers.get('CF-Connecting-IP') || 'local' });
         assert(limit.success, 'rate_limited', 'Request rate exceeded', 429);
@@ -385,7 +382,8 @@ const worker = {
       }
       if (meteredRead(request, auth) && !route.billable && !['joined', 'app-budget-check'].includes(route.handler)) ({ charged: cost, balance_microdollars: balance } = await rpc(env.ACCOUNTS, auth.account, 'charge', { kind: 'read', amount: price('read'), aggregate: true, ...(route.resource && route.handler === 'circles' ? { circle_read_budget: circleReadBudget(auth, route.params.id) } : {}) }));
       const data = await withAgent(request, () => handle(route, request, env, auth));
-      if (data instanceof Response) return data;
+      // The docs runner reads /mcp from its own origin; the handler has refused every other one.
+      if (data instanceof Response) return path === '/mcp' ? withCors(data) : data;
       const total = cost + (data?.cost_microdollars ?? 0);
       const { balance_microdollars: reported, ...rest } = data ?? {};
       balance = reported ?? balance;
