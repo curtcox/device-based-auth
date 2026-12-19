@@ -412,7 +412,7 @@ the detail.
     Deploy cloudflare-sts in your Cloudflare account, run docs/ops/live-checks.md 2.3b, then set PROVIDER_FLAGS oidc_broker_links true
   - [x] One-click audience registration from a site's own setup file ^audience-setup needs:js,docs,tests who:claude done:2026-12-18
     Notes in [done/tasks_notes.md](done/tasks_notes.md).
-  - [ ] Push account changes to the owner's own audiences ^account-change-events needs:js,decide
+  - [/] Push account changes to the owner's own audiences ^account-change-events needs:js,decide who:claude
 - [x] Help on every interactive page, kept by a browser test ^page-help who:claude needs:js done:2026-12-19
   Done; notes in [done/tasks_notes.md](done/tasks_notes.md).
 - [x] Deleting a gate named by sign-in gates locked them ^deleted-gate-lockout who:claude needs:js done:2026-12-19
