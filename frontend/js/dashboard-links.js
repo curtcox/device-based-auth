@@ -11,28 +11,9 @@ import { state, enc, flash, errorBox, confirmButton, busy, render } from './dash
 import { directoryPanel } from './dashboard-directory.js';
 import { labeled, checkLabel, withHelp, buttonHelp } from './help.js';
 import { FIELD_HELP, KIND_HELP, linksIntro } from './links-help.js';
+import { LINK_FORMS } from './link-forms.js';
 
-/** What each provider's link needs (the API's `target` members) and the kinds it can serve. */
-export const LINK_FORMS = Object.freeze({
-  // `workspace` (domain-wide delegation) is a link of its own, with its domains and scopes as lists.
-  google: { label: 'Google Cloud', kinds: ['vertex', 'pubsub', 'fcm', 'workspace'], fields: [
-    ['project_number', 'Project number (digits)', true], ['pool_id', 'Workload identity pool id', true], ['provider_id', 'Pool provider id', true],
-    ['service_account', 'Service account email (optional; required for workspace)'], ['project_id', 'Project id (for Vertex AI)'], ['region', 'Region (for Vertex AI, e.g. us-central1)'],
-    ['domains', 'Workspace domains, comma-separated (workspace only)', false, 'list'], ['delegated_scopes', 'Delegated scope URLs, comma-separated (workspace only)', false, 'list'],
-    ['gmail_topic', 'Gmail Pub/Sub topic id for mailbox routes (workspace only)', false]] },
-  microsoft: { label: 'Microsoft Azure', kinds: ['graph', 'foundry', 'management'], fields: [
-    ['tenant_id', 'Directory (tenant) id', true], ['client_id', 'Application (client) id', true], ['subscription_id', 'Subscription id (optional)'], ['foundry_resource', 'Foundry resource name (for models)']] },
-  anthropic: { label: 'Anthropic', kinds: ['messages'], fields: [['organization_id', 'Organization id', true], ['workspace_id', 'Workspace id (optional)']] },
-  openai: { label: 'OpenAI', kinds: ['responses'], fields: [['identity_provider_id', 'Identity provider id', true], ['service_account_id', 'Service account id', true]] },
-  // Secret links (B19 C5): no workload identity, so the form also takes the vendor secret, which
-  // is sent once and sealed; no page ever shows it again.
-  twilio: { label: 'Twilio (SMS and calls)', kinds: ['messaging'], secret: 'Auth token, or API key secret', fields: [['account_sid', 'Account SID (AC…)', true], ['from', 'Your Twilio number (+15551234567)', true], ['api_key_sid', 'API key SID (SK…, optional)']] },
-  elevenlabs: { label: 'ElevenLabs (text to speech)', kinds: ['speech'], secret: 'API key', fields: [['voice_id', 'Default voice id (optional)']] },
-  // ^oidc-broker-links: a broker the owner runs (cloudflare-sts) holds the vendor secret.
-  oidc_broker: { label: 'OIDC broker (cloudflare-sts)', kinds: ['api'], fields: [
-    ['broker', 'Broker URL (https://…)', true], ['scope', 'Broker profiles, space-separated', true], ['ttl', 'Token lifetime (optional, e.g. 15m)'],
-    ['verify', 'Check the token with Cloudflare: cloudflare (default) or none']] }
-});
+export { LINK_FORMS };
 
 const STATUS_BADGE = { live: 'ok', verifying: 'pending', needs_attention: 'warn', at_limit: 'warn', refused: 'denied' };
 
@@ -116,7 +97,7 @@ function targetFields(provider) {
   const spec = LINK_FORMS[provider];
   return [
     h('fieldset', {}, h('legend', {}, 'What DBA may do with it'),
-      spec.kinds.map((kind, i) => checkLabel(h('input', { type: 'checkbox', name: 'kind', value: kind, checked: i === 0 }), h('code', {}, kind), KIND_HELP[kind] || 'Lets the link be used for this kind of vendor call.'))),
+      spec.kinds.map((kind, i) => checkLabel(h('input', { type: 'checkbox', name: 'kind', value: kind, checked: i === 0 }), h('code', {}, kind), KIND_HELP[`${provider}:${kind}`] || KIND_HELP[kind] || 'Lets the link be used for this kind of vendor call.'))),
     spec.fields.map(([name, label, required]) => labeled(label, h('input', { name, required: Boolean(required), maxlength: 200, autocomplete: 'off' }), FIELD_HELP[name] || 'A value from your vendor account that the link needs.')),
     spec.secret ? labeled(`${spec.secret} (sealed; never shown again)`, h('input', { name: 'secret', type: 'password', required: true, maxlength: 200, autocomplete: 'off' }),
       `Your ${spec.label} ${spec.secret.toLowerCase()}. It is sent once and stored encrypted; devicebasedauth.org uses it only to make this link’s calls, and no page shows it again. Calls made with it are billed by the vendor to you.`) : null

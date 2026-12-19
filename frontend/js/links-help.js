@@ -7,7 +7,7 @@
 import { h } from './html.js';
 import { pageIntro } from './help.js';
 
-/** What ticking each kind lets the link be used for. */
+/** What ticking each kind lets the link be used for (`provider:kind` first, where a kind name is shared). */
 export const KIND_HELP = Object.freeze({
   vertex: 'Gemini and Claude models on Vertex AI, billed by Google to your project.',
   pubsub: 'Pub/Sub subscriptions you name in your project.',
@@ -16,8 +16,8 @@ export const KIND_HELP = Object.freeze({
   graph: 'Microsoft Graph calls in your tenant, as the app (not as a signed-in user).',
   foundry: 'Claude and Azure OpenAI models on your Foundry resource.',
   management: 'Azure Resource Manager calls in your subscription.',
-  messages: 'Claude API calls, billed by Anthropic to your organization.',
-  responses: 'OpenAI API calls, billed by OpenAI to your organization.',
+  'anthropic:api': 'Claude API calls, billed by Anthropic to your organization.',
+  'openai:api': 'OpenAI API calls, billed by OpenAI to your organization.',
   messaging: 'Text messages and voice calls from your Twilio number, billed by Twilio to you.',
   speech: 'Text to speech with your ElevenLabs account, billed by ElevenLabs to you.',
   api: 'Short-lived tokens from your broker for the profiles you name below.'
