@@ -19,6 +19,13 @@ test('an API error links to its entry in the error reference, whichever part it 
   await docs.goto('/docs/api/errors.html#wrong_number');
   await docs.waitForURL(/errors-\d+(\.html)?#wrong_number$/);
   await expect(docs.locator('section#wrong_number')).toContainText('Type the two-digit number');
+  // The list of codes stays above the entries instead of covering the one the link opened.
+  const covered = await docs.evaluate(() => {
+    const box = document.querySelector('section#wrong_number h2 code').getBoundingClientRect();
+    return Boolean(document.elementFromPoint(box.x + box.width / 2, box.y + box.height / 2)?.closest('.docs-toc'));
+  });
+  expect(covered).toBe(false);
+  expect(await docs.locator('.docs-toc').evaluate(el => getComputedStyle(el).position)).toBe('static');
 });
 
 test('only errors the API answered get a link', async ({ page }) => {
