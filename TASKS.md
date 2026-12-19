@@ -88,9 +88,7 @@ the detail.
 - [x] Python and Go verifiers ^S5
   **Owner**: publish to PyPI, tag the Go module
 - [x] Publish the Python verifier to PyPI and tag the Go module ^S5-publish needs:ops,secrets who:curt #external done:2026-12-18
-  Split from S5, whose row was ✅ with this owner step left.
-  2026-12-18: Go tag packages/verify-go/v0.1.0 published from 1b1294a and fetched through proxy.golang.org.
-  2026-12-18: the owner registered the PyPI Trusted Publisher. Actions run 50340386416 attempt 2 published the devicebasedauth-verify 0.1.0 wheel and sdist. A fresh Python 3.14 environment installed the PyPI release, created a verifier and passed all 458 Python tests against the installed package.
+  Notes in [done/tasks_notes.md](done/tasks_notes.md).
 - [ ] Issuer signing keys in an external KMS/HSM ^S6 needs:ops who:curt #external
 - [x] CLI auto-renewal at 2/3 of lifetime ^S7
 - [/] Recent re-authentication for sensitive changes; issuance notices ^S8 needs:ops who:curt #external
@@ -331,6 +329,8 @@ the detail.
   - [x] Move CI's joined-stack sibling pins to current hashbin, cronly and subetha, so the sibling docs examples run in CI: fix the joined checks that drifted (cronly no longer emits balance.deposited since its tally move; re-record joined-balances: refundable and held_microdollars changed) ^joined-pins-current who:claude done:2026-12-15
     Done; notes in [done/tasks_notes.md](done/tasks_notes.md).
   2026-12-18: dba-run.dev deployed on Cloudflare. Verified both frame policies after the code URL redirect and replayed whoami Preview on production at 0 µ$ before enabling the docs controls. The funded Run and revocation check remains.
+  - [ ] Run whoami on production from the docs runner with a funded account, then End session and check the revocation (live-checks §4.1) ^docs-runner-live who:curt needs:ops
+    Steps: docs/ops/docs-runner.md step 6. Everything else in B18 is built and live; §4.2's free checks passed 2026-12-18 except the MCP prompts and the unchanged balance
 - [/] P2PMFA circle gates, minimum waits and delayed weakening ^B19 who:claude
   ([plan](todo/p2pmfa_circle.md), [service circles](spec/service-circles.md)).
   **Built and on in production** (2026-12-17; flag `circles` turns it off): `min_wait_s` with veto until release in the gate engine and JS/Python/Go verifiers (shared vectors); `circle` gate kind with consented roster, paid invitations, distinct-account quorum/veto and disclosure controls; changes strengthen at once and weaken 24 h after consented announcements (bounded retries, cancellation, stale-approval invalidation); dashboard setup/consent/change review; recovery and locked-sign-in exits; capped aggregate policy read `GET /api/v1/circles/:gate/policy` (`dba:circles:read`, frame 1.3); persistent service-circle attachments with exact consent, uncached per-operation decisions and announced release (`hashbin:circle:*`, RegistryDO seed v17).
@@ -394,15 +394,11 @@ the detail.
   - [x] Investigate staged audience provisioning ^stage-provisioning needs:js done:2026-12-18
     Notes in [done/tasks_notes.md](done/tasks_notes.md).
   - [x] Generic OIDC broker links (Cloudflare first) ^oidc-broker-links needs:js who:claude done:2026-12-18
-    Plan: done/cloudflare_stripe_links.md option 2: DBA workload tokens for a user-run broker (cloudflare-sts); DBA holds no Cloudflare secret
-    Owner 2026-12-18 in session: build it now (option 2)
-    Provider oidc_broker (RS256, as cloudflare-sts requires): tests, dashboard form, workload.mjs sample; flag off in prod until ^oidc-broker-live
+    Notes in [done/tasks_notes.md](done/tasks_notes.md).
   - [ ] Stripe federation with DBA workload tokens ^stripe-wif-watch needs:ops who:curt #external
     Stripe WIF is private preview for Google Cloud/AWS only (2026-12-18); revisit when it accepts any OIDC issuer: done/cloudflare_stripe_links.md
   - [x] Resource-scoped audience routes and dba audiences plan/apply ^audience-resources needs:js who:claude done:2026-12-18
-    Plan: done/staged_provisioning.md slices SP1 and SP3 (SP2, SP4 optional); owner questions at its end
-    Owner 2026-12-18: separate staging account; SP1+SP3, no SP2; apply pays within spend limit
-    SP1+SP3: scoped audience routes, spend cap, dba audiences plan|apply|status; /docs/staging.html; sample staging-audience.sh
+    Notes in [done/tasks_notes.md](done/tasks_notes.md).
   - [x] Browser page for location reliability samples (phones) ^location-reliability-web needs:js who:claude done:2026-12-18
     /tools/location.html: phone reading + net test, samples kept locally as jsonl; tools.spec.js
   - [x] Verify audience domain ownership through REST and MCP ^dba-domain-proof needs:js,docs,tests who:claude done:2026-12-18

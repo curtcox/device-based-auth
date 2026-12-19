@@ -293,3 +293,21 @@ limit. Moved 2026-12-15; TASKS.md stays the only record of status.
 - Optional slice of done/staged_provisioning.md; OAuth grants carry no resources yet
 - Owner 2026-12-18: work on it. Default taken from the plan: apply_audience refused to OAuth sessions (no resource limits); devices, API keys, sessions may
 - get_audience, plan_audience, apply_audience share packages/cli/audiences-run.js with dba audiences; apply refuses OAuth; src/audience-mcp.test.js
+
+## Publish the Python verifier to PyPI and tag the Go module ^S5-publish
+
+- Split from S5, whose row was ✅ with this owner step left.
+- 2026-12-18: Go tag packages/verify-go/v0.1.0 published from 1b1294a and fetched through proxy.golang.org.
+- 2026-12-18: the owner registered the PyPI Trusted Publisher. Actions run 50340386416 attempt 2 published the devicebasedauth-verify 0.1.0 wheel and sdist. A fresh Python 3.14 environment installed the PyPI release, created a verifier and passed all 458 Python tests against the installed package.
+
+## Generic OIDC broker links (Cloudflare first) ^oidc-broker-links
+
+- Plan: done/cloudflare_stripe_links.md option 2: DBA workload tokens for a user-run broker (cloudflare-sts); DBA holds no Cloudflare secret
+- Owner 2026-12-18 in session: build it now (option 2)
+- Provider oidc_broker (RS256, as cloudflare-sts requires): tests, dashboard form, workload.mjs sample; flag off in prod until ^oidc-broker-live
+
+## Resource-scoped audience routes and dba audiences plan/apply ^audience-resources
+
+- Plan: done/staged_provisioning.md slices SP1 and SP3 (SP2, SP4 optional); owner questions at its end
+- Owner 2026-12-18: separate staging account; SP1+SP3, no SP2; apply pays within spend limit
+- SP1+SP3: scoped audience routes, spend cap, dba audiences plan|apply|status; /docs/staging.html; sample staging-audience.sh

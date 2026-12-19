@@ -182,3 +182,9 @@ Where each work item of [interactive_docs.md](interactive_docs.md) (§9) stands.
   `dba:approvals:answer` may list them and the runner never holds that action. The device CA (`dba-ca.pem`) was dropped from
   `site-config`: the local CA certificate is signed afresh on every run, so its body drifted in CI
   (ccb082b). It can return once transcripts redact PEM blocks whole.
+- **Live check §4.2 (2026-12-18, production bff6b81f):** `docs_search` over MCP answered the matching
+  entry first for `insufficient_balance`, `POST /api/v1/token` and "dpop proof". The live
+  `llms-docs.txt`, `llms-docs-index.txt` and `coverage.json` equal the build, and every concept (36)
+  and example (29) page is on its index page and in `llms-docs.txt`. The sibling manifests were
+  synced again from production. Not checked: the MCP prompts and that the balance stays the same.
+  Left: the funded Run (§4.1, `^docs-runner-live`).
