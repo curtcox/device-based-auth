@@ -201,5 +201,6 @@ Where each work item of [interactive_docs.md](interactive_docs.md) (§9) stands.
   A test problem report (`workload-trust`, `time_limit`) was sent.
   **Left of §4.1:** `device-gate`, `totp-gate`, `webhook-gate` and `joined-balances`, whose dashboard
   step needs an account that can confirm itself (a passkey), and reading the report back as the
-  operator. The pages now say that reads are charged without
+  operator. The owner added that passkey on 2026-12-19; it starts 2026-12-22 13:49 UTC if the Chrome
+  that added it stays signed in. Run the gate examples after that. The pages now say that reads are charged without
   asking (kit 1.0.12), and why `workload-trust` asks to confirm more than its maximum.
