@@ -141,6 +141,26 @@ test('a live run: approve, refuse a fifth host, wait on a billable call, send no
   expect(mine.every(item => item.state === 'revoked')).toBe(true);
 });
 
+test('approving more actions revokes the narrower credential, and End session leaves none active', async ({ page, request }) => {
+  const owner = uniqueName('docs-widen'); await fund(request, owner);
+  await signIn(page, owner);
+  const active = async () => {
+    const list = await (await request.get('/api/v1/credentials', { headers: asLocal(owner) })).json();
+    return list.items.filter(item => item.device?.name === 'devicebasedauth.org docs runner' && item.state === 'active').map(item => item.grants.flatMap(grant => grant.actions).sort());
+  };
+  await page.goto(page_('whoami'));
+  await runAndApprove(page);
+  await expect(status(page)).toHaveText('Finished.', { timeout: 30000 });
+  await page.goto(page_('balance'));
+  const frame = await runAndApprove(page);
+  await expect(status(page)).toHaveText('Finished.', { timeout: 30000 });
+  expect(await active()).toEqual([['dba:account:read', 'dba:credentials:read']]);
+  await settled(page);
+  await frame.getByRole('button', { name: 'End session' }).press('Enter');
+  await expect(frame.locator('body')).toContainText('Session ended');
+  expect(await active()).toEqual([]);
+});
+
 test('a handoff: the dashboard opens with the form filled in, sends nothing itself, and the run reads the result back', async ({ page, request }) => {
   const owner = uniqueName('docs-gate'); await fund(request, owner);
   await signIn(page, owner);

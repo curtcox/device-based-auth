@@ -75,12 +75,30 @@ function showHistory() {
   render(history.length ? `<h2>Recent runs</h2><ol class="history">${history.map(item => h`<li>${new Date(item.at).toLocaleString()}: ${item.title} (${item.mode}) — ${item.ok ? 'finished' : 'stopped'}, spent ${item.spent} µ$</li>`).join('')}</ol>` : '<p>No runs yet.</p>');
 }
 
+/** Credentials a wider one replaced, kept only until they are revoked. */
+const replaced = [];
+/** The device as it is now: a later enrollment changes its state but not this copy's. */
+const copyOf = device => Object.assign(Object.create(device), { state: { ...device.state } });
+/** Revoke one credential and keep the key. False when it may still be active. */
+async function revoked(device) {
+  if (!device.credential || device.expiresIn() <= 0) return true;
+  try { await device.api('/api/v1/self/revoke', { method: 'POST', auth: true, confirm: false }); return true; } catch (error) { return error.code === 'revoked'; }
+}
+async function revokeReplaced() {
+  for (const old of replaced.splice(0)) if (!(await revoked(old))) replaced.push(old);
+}
+
 async function endSession() {
+  await revokeReplaced();
+  let left = replaced.splice(0).length;
   for (const device of [dba, siblings]) {
-    if (device.credential) await device.revoke().catch(() => {});
+    await device.ready(); // another tab may have stored a newer credential since
+    if (!(await revoked(device))) left += 1;
     await device.forget();
   }
-  render('<p>Session ended: both credentials revoked and the runner\'s keys deleted.</p>');
+  render(left
+    ? h`<p class="error">Session ended and the runner's keys deleted, but ${left} of its credentials could not be revoked. Without the key they cannot be used, and they expire within 24 hours; to stop them now, revoke "devicebasedauth.org docs runner" on the dashboard.</p>`
+    : '<p>Session ended: the runner\'s credentials are revoked and its keys deleted.</p>');
 }
 
 // ---- connecting --------------------------------------------------------------------------
@@ -101,7 +119,9 @@ function connectPanel(example, missing, needsSiblings) {
       try {
         if (missing.length) {
           const held = dba.credential && dba.expiresIn() > 0 ? actionsOf(dba.payload.grants) : [];
+          const narrower = held.length ? copyOf(dba) : null;
           await dba.enroll({ aud: [config.audiences.dba], grants: [{ actions: [...new Set([...held, ...missing])].sort() }], device: { name: 'devicebasedauth.org docs runner', kind: 'browser' }, lifetime_seconds: 86400 });
+          if (narrower) { replaced.push(narrower); await revokeReplaced(); }
         }
         if (needsSiblings) await siblings.enroll({ manifest: siblingManifest(example, runnerOrigin, config.audiences), device: { name: 'devicebasedauth.org docs runner', kind: 'browser' }, lifetime_seconds: 86400 });
         resolve(true);
