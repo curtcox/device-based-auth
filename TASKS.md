@@ -310,8 +310,7 @@ the detail.
     - [x] Cost monitor counts every Durable Object class: the deploy looks the namespace ids up instead of a hand-copied list ^monitor-namespaces who:claude needs:js done:2026-12-16
       Notes in [done/tasks_notes.md](done/tasks_notes.md).
   - [x] Confirm the $50/day agent deposit cap needs:decide who:curt done:2026-12-16
-    the owner decided 2026-12-16 (asked in session): keep $50 a day (tally AGENT_TOPUP_DAILY_MICRODOLLARS, live)
-  2026-12-18: the owner authorized initial workload key setup. DBA_WORKLOAD_KEYS was stored in GitHub Actions and deployed; the production workload JWKS serves public ES256 and RS256 keys.
+    Notes in [done/tasks_notes.md](done/tasks_notes.md).
 - [/] Interactive documentation for the four sites ^B18
   Interactive documentation for the four sites ([plan](todo/interactive_docs.md), DX1–DX11; D38); progress in [todo/interactive_docs_progress.md](todo/interactive_docs_progress.md).
   Full row: [todo/interactive_docs_status.md](todo/interactive_docs_status.md).
@@ -327,10 +326,7 @@ the detail.
     Notes in [done/tasks_notes.md](done/tasks_notes.md).
   2026-12-18: dba-run.dev deployed on Cloudflare. Verified both frame policies after the code URL redirect and replayed whoami Preview on production at 0 µ$ before enabling the docs controls. The funded Run and revocation check remains.
   - [x] Run whoami on production from the docs runner with a funded account, then End session and check the revocation (live-checks §4.1) ^docs-runner-live who:curt needs:ops done:2026-12-18
-    Steps: docs/ops/docs-runner.md step 6.
-    Ran 2026-12-18 with the owner: 200, 12 µ$, credential revoked; see todo/interactive_docs_progress.md. Curt ticks it
-    Ticked on the owner's word, 2026-12-18
-  Left of live-checks §4.1: 4 examples that need a passkey, reading one report as operator (progress notes)
+    Notes in [done/tasks_notes.md](done/tasks_notes.md).
 - [/] P2PMFA circle gates, minimum waits and delayed weakening ^B19 who:claude
   ([plan](todo/p2pmfa_circle.md), [service circles](spec/service-circles.md)).
   **Built and on in production** (2026-12-17; flag `circles` turns it off): `min_wait_s` with veto until release in the gate engine and JS/Python/Go verifiers (shared vectors); `circle` gate kind with consented roster, paid invitations, distinct-account quorum/veto and disclosure controls; changes strengthen at once and weaken 24 h after consented announcements (bounded retries, cancellation, stale-approval invalidation); dashboard setup/consent/change review; recovery and locked-sign-in exits; capped aggregate policy read `GET /api/v1/circles/:gate/policy` (`dba:circles:read`, frame 1.3); persistent service-circle attachments with exact consent, uncached per-operation decisions and announced release (`hashbin:circle:*`, RegistryDO seed v17).
@@ -419,6 +415,11 @@ the detail.
   - [ ] One guide to registering a site, linked from everywhere people look ^audience-setup-docs needs:docs,tests
   - [ ] Say when a device credential does the job and no API key is needed ^key-or-device-docs needs:docs
   - [ ] Make a refused API key's 401 and its docs say what to fix ^invalid-auth-help needs:js,docs,tests
+  - [ ] Show whether a browser can confirm it is you, before anything needs it ^confirm-status needs:js,docs,tests
+  - [ ] Approval and consent pages check everything first, and lead through any missing setup ^approve-readiness needs:js,tests after:confirm-status
+  - [x] Explain the 72-hour wait and the waiting-passkey warning in the accounts guide, linked from both ^first-passkey-docs who:claude needs:docs done:2026-12-19
+  - [ ] Show the 72-hour wait's reasons and end where it is offered ^first-passkey-wait-help needs:js,tests
+  - [ ] Make the waiting-passkey warning say which browser added it, calmly when it is this one ^first-passkey-warning-help needs:js,tests
 - [x] Help on every interactive page, kept by a browser test ^page-help who:claude needs:js done:2026-12-19
   Notes in [done/tasks_notes.md](done/tasks_notes.md).
 - [x] Deleting a gate named by sign-in gates locked them ^deleted-gate-lockout who:claude needs:js done:2026-12-19
@@ -442,9 +443,7 @@ parts: `^loss-budget` (L10), `^privacy-final` (L11).
 - [x] Bring `audience`, `trust_change` and `identity_exchange` under the 50% ceiling, or record why ^sku-ceiling needs:decide who:curt,claude done:2026-12-15
   Notes in [done/tasks_notes.md](done/tasks_notes.md).
   - [x] Warn in CI when a price is above 50% of its floor who:claude done:2026-12-13
-    scripts/check-price-ceiling.mjs warns (GitHub annotations) for margins above 50%; margin() in pricing.js; CI step after lint
-  Forced: the owner decided 2026-12-15 (asked in session): lower to the ceiling (audience 47, trust_change 67, identity_exchange 19); the work passes to claude
-  audience 47, trust_change 67, identity_exchange 19; scripts/check-price-ceiling.test.js fails for any price above the ceiling; deviation §4.2.2 removed
+    Notes in [done/tasks_notes.md](done/tasks_notes.md).
 - [x] Make Clerk optional at deploy and put it behind a sign-in provider adapter ^clerk-optional who:claude done:2026-12-13
   Notes in [done/tasks_notes.md](done/tasks_notes.md).
 - [x] Answer the removed checkout route with 410 through a deprecation window, and fix the docs ^checkout-410 who:claude done:2026-12-13

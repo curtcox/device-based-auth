@@ -78,6 +78,7 @@ test('a browser nothing can confirm adds a passkey that waits 72 hours, and can 
   const help = page.locator('#reverify-no-gate');
   await expect(help).toContainText('starts only after 72 hours');
   await expect(help).toContainText('gates:write');
+  await expect(help.getByRole('link', { name: 'Why the wait, and what works meanwhile' })).toHaveAttribute('href', '/docs/accounts.html#first-passkey');
   await expectHelp(page);
   await help.getByRole('button', { name: 'Add a passkey that starts in 72 hours' }).click();
   await expect(page.locator('#first-passkey')).toContainText('Passkey added.');
@@ -85,10 +86,16 @@ test('a browser nothing can confirm adds a passkey that waits 72 hours, and can 
   // Every dashboard page warns until it starts, and cancelling needs no confirmation.
   await page.goto('/app.html#account'); await page.reload();
   await expect(page.locator('#first-passkey-warning')).toContainText('“Account passkey” starts on');
+  await expect(page.locator('#first-passkey-warning').locator('..').getByRole('link', { name: 'What this means, and whether to cancel' })).toHaveAttribute('href', '/docs/accounts.html#first-passkey-warning');
   await expect(page.locator('#account-id')).toBeVisible();
   await expectHelp(page);
   await page.getByRole('button', { name: 'Cancel passkey' }).click();
   await page.getByRole('button', { name: 'Yes, cancel passkey' }).click();
   await expect(page.locator('#flash')).toContainText('that passkey will not start');
   await expect(page.locator('#first-passkey-warning')).toHaveCount(0);
+
+  // The warning's link leads to answers.
+  await page.goto('/docs/accounts.html#first-passkey-warning');
+  await expect(page.locator('#first-passkey-warning')).toBeInViewport();
+  for (const question of ['What does it mean?', 'How did it happen?', 'Should you cancel it?', 'What happens if you cancel?', 'What happens if you do nothing?']) await expect(page.getByText(question, { exact: true })).toBeVisible();
 });

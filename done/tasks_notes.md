@@ -376,3 +376,21 @@ limit. Moved 2026-12-15; TASKS.md stays the only record of status.
 
 - Owner 2026-12-16 (asked in session): the SDK keeps working everywhere, recorded in AGENTS.md as an approved deviation
 - frontend/docs/index.html (#sdk-or-frame), README; deviation §8.3.3 recorded in AGENTS.md
+
+## Warn in CI when a price is above 50% of its floor who:claude done:2026-12-13
+
+- scripts/check-price-ceiling.mjs warns (GitHub annotations) for margins above 50%; margin() in pricing.js; CI step after lint
+- Forced: the owner decided 2026-12-15 (asked in session): lower to the ceiling (audience 47, trust_change 67, identity_exchange 19); the work passes to claude
+- audience 47, trust_change 67, identity_exchange 19; scripts/check-price-ceiling.test.js fails for any price above the ceiling; deviation §4.2.2 removed
+
+## Run whoami on production from the docs runner with a funded account, then End session and check the revocation (live-checks §4.1) ^docs-runner-live who:curt needs:ops done:2026-12-18
+
+- Steps: docs/ops/docs-runner.md step 6.
+- Ran 2026-12-18 with the owner: 200, 12 µ$, credential revoked; see todo/interactive_docs_progress.md. Curt ticks it
+- Ticked on the owner's word, 2026-12-18
+- Left of live-checks §4.1: 4 examples that need a passkey, reading one report as operator (progress notes)
+
+## Confirm the $50/day agent deposit cap needs:decide who:curt done:2026-12-16
+
+- the owner decided 2026-12-16 (asked in session): keep $50 a day (tally AGENT_TOPUP_DAILY_MICRODOLLARS, live)
+- 2026-12-18: the owner authorized initial workload key setup. DBA_WORKLOAD_KEYS was stored in GitHub Actions and deployed; the production workload JWKS serves public ES256 and RS256 keys.

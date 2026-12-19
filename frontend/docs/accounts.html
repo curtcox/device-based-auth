@@ -24,6 +24,8 @@
 <li><a href="#same">The same account either way</a></li>
 <li><a href="#confirm">Confirming it is you</a></li>
 <li><a href="#no-gate">When nothing can confirm it is you</a></li>
+<li><a href="#first-passkey">The 72-hour wait for a first passkey</a></li>
+<li><a href="#first-passkey-warning">“A passkey is about to get control”</a></li>
 <li><a href="#recover">Getting back in</a></li>
 <li><a href="#password">Adding a password sign-in</a></li>
 <li><a href="#cli-sample">From the command line</a></li>
@@ -83,8 +85,28 @@
 <li>In the second window, within ten minutes, open <a href="/app.html#gates">Gates</a> and add a passkey, a security key or an authenticator app. Save recovery codes there as well.</li>
 <li>Back in the first browser, press <strong>Check again</strong> and confirm with the gate you just added.</li>
 </ol>
-<h3 id="first-passkey">If the account has none of those ways in</h3>
-<p>Press <strong>Confirm it is you</strong>, then <strong>Add a passkey that starts in 72 hours</strong>. The passkey always asks for a PIN, fingerprint or face. Until it starts it can do nothing. The wait is there because whoever is using your browser could also press that button: your browsers get a notice when it is added and again a day before it starts, every dashboard page shows it, and any signed-in browser can cancel it. Signing out or revoking the browser that added it cancels it too. This is offered only to an account with no other way to confirm you.</p>
+<h3 id="first-passkey">If the account has none of those ways in: a passkey that starts in 72 hours</h3>
+<p>Press <strong>Confirm it is you</strong>, then <strong>Add a passkey that starts in 72 hours</strong>. The button appears only when the account has no other way to confirm you. The passkey always asks for a PIN, fingerprint or face.</p>
+<ul>
+<li><strong>Why is there a wait?</strong> Anyone using your browser could press the same button, and a passkey can take over the account. The wait gives you time to notice and cancel. It cannot be shortened from this browser; an API key with <code>gates:write</code> (<a href="#gates-key">below</a>) is the one faster way.</li>
+<li><strong>When does it start?</strong> 72 hours after the passkey is registered. Every dashboard page shows the exact time.</li>
+<li><strong>What works while you wait?</strong> Everything that does not ask you to confirm it is you, including approving devices for other sites and <a href="#confirm">read-only devices for a day</a>. API keys, gates, recovery codes, raised limits and devices that can change this account have to wait.</li>
+<li><strong>What must you not do?</strong> Do not sign out of the browser that added it, or revoke that browser: either one cancels the passkey.</li>
+<li><strong>What about the request you were approving?</strong> It usually expires first: a request lasts 15 minutes unless the device asked for longer (96 hours at most). After the passkey starts, have the device or app ask again and open the new link.</li>
+<li><strong>Will you have to wait again?</strong> No. Once this passkey has started, it can confirm other gates at once. Add a second one and save recovery codes then, so that losing the passkey does not bring you back here.</li>
+</ul>
+<h3 id="first-passkey-warning">“A passkey is about to get control of this account”</h3>
+<p>Every dashboard page shows this warning while such a passkey is waiting. If you have just added one, the warning is about yours, and nothing is wrong.</p>
+<p><strong>What does it mean?</strong> At the time shown, the passkey starts to count as proof that it is you. From then on it can confirm changes to the account, approve devices that act on it, and let a new browser in. Until then it can do nothing.</p>
+<p><strong>How did it happen?</strong> Someone using a browser signed in to this account pressed <strong>Add a passkey that starts in 72 hours</strong> and registered a passkey. It cannot be done without a signed-in browser.</p>
+<p><strong>Should you cancel it?</strong> Compare the passkey's name and start time with what you did: it was added 72 hours before it starts.</p>
+<ul>
+<li><strong>You added it:</strong> no. Leave it, and stay signed in.</li>
+<li><strong>You did not add it, or are not sure:</strong> yes. Someone else has used one of your signed-in browsers. Press <strong>Cancel passkey</strong>, then revoke every browser you do not recognize on the <a href="/app.html#devices">Devices</a> page. If it was added from the browser you are using now, somebody had access to this computer.</li>
+</ul>
+<p><strong>What happens if you cancel?</strong> The passkey is deleted and will not start. Nothing else on the account changes, and no one is signed out. If you need one after all, you can add another, and its 72 hours start from the beginning.</p>
+<p><strong>What happens if you do nothing?</strong> Your browsers get a reminder a day before, then the passkey starts at the time shown and the warning goes away. If it is yours, that is what you want. If it is not, whoever has it can then take over the account.</p>
+<h4>Over the API</h4>
 <p>In the API: <code>POST /api/v1/gates</code> with <code>{ "kind": "webauthn", "label": "…", "delayed": true }</code>, then <code>/activate</code>. The gate's state is <code>waiting</code>, with <code>active_at</code>.</p>
 <h3 id="gates-key">If you have an API key with gates:write</h3>
 <p>Making the key needed a confirmation, so it can add a gate at once. Add an authenticator app with <code>POST /api/v1/gates</code> and <code>{ "kind": "totp", "label": "Phone" }</code>, sent with <code>Authorization: ApiKey dbak_…</code>. Type the <code>setup.secret</code> it answers into your app, then send the app's code as <code>{ "code": "…" }</code> to <code>POST /api/v1/gates/&lt;id&gt;/activate</code>. The secret is shown once: keep it private. Then press <strong>Check again</strong>.</p>

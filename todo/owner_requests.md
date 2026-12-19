@@ -2,8 +2,9 @@
 
 Status: **decided 2026-12-18.** The owner approved every open request except
 `^stale-status-reads` (not needed) for building now; G6 GS3 still waits for notjustme.us. The
-owner raised these on 2026-12-17. `^account-change-events` was raised and built on 2026-12-19. The last two sections (owner steps
-over REST and MCP, and finding what DBA can do) were raised on 2026-12-19 and are not built. Task: `^owner-requests` in [TASKS.md](../TASKS.md).
+owner raised these on 2026-12-17. `^account-change-events` was raised and built on 2026-12-19. The last three sections (owner steps
+over REST and MCP, finding what DBA can do, and approving without a dead end) were raised on 2026-12-19; of these only
+`^first-passkey-docs` is built. Task: `^owner-requests` in [TASKS.md](../TASKS.md).
 
 ## `^status-drift-net`: status text drift
 
@@ -291,3 +292,71 @@ agent, and an API key for a server calling `/authorize`. The API keys page says 
   one no longer accepted, without telling a stranger whether a key exists.
 - The API keys page warns where the secret is shown: macOS's `security` prompt keeps 128 characters and a key
   has 141. Show a command that stores it whole.
+
+## Approving a device without a dead end
+
+On 2026-12-19 the owner opened an approval link for a device asking for `dba:audiences:write`, pressed
+**Approve for $0.000111**, and only then read "Please confirm it is you". Pressing that led to a passkey that
+starts in 72 hours. The request itself lasts 15 minutes by default. Nothing beforehand said any of this, and
+the dashboard then warned that "A passkey is about to get control of this account", with no link. Why:
+
+- `approve.js` calls `POST /enrollments/approve` and handles `reverification_required` afterwards. Yet
+  `describe` already returns the grants, and the page already loads the account's gates, for another section.
+- Whether a browser is recently confirmed, until when, and what could confirm it can be learned only by being
+  refused, or by `POST /session/reverify`, which opens a real request and notifies the owner's gates.
+- `/authorize.html` is built the same way. The CLI prints the link with no word of what the owner will need.
+
+### `^confirm-status`: can this browser confirm it is you?
+
+- A free, read-only route (and MCP tool) for the signed-in session: confirmed until when; which active gates
+  could confirm it; a waiting first passkey and when it starts; and otherwise the ways in this account has, as
+  `noGateHelp` works them out now. It opens no request and notifies nobody.
+- The Account page shows it as one line: ready; ready, and which gate will be asked; or not ready, with the
+  first step to fix it. **Confirm it is you** works there at any time, not only after a refusal.
+- Signup and the Account page say what stays blocked until a gate is active.
+
+### `^approve-readiness`: check first, then ask for a decision
+
+- On opening, and again when the grants or lifetime are edited, the approval page shows what approving needs:
+  signed in, and to which account (the requested one, if named); the sites are registered; enough balance; and,
+  for `dba:*` grants and paid app budgets, a recent confirmation. Read-only access for a day stays exempt.
+- The server works out the requirement, from the code that enforces it, so the two cannot disagree.
+- While something is missing, that step takes the place of **Approve** and leads to its setup, then returns to
+  this same request with the edits kept. **Deny** always works.
+- If it cannot be finished before the request expires (a 72-hour wait, a 15-minute request), say so first, with
+  what to do: when to ask again, and how to make a request that lasts longer (`--wait`, at most 96 hours).
+- `/authorize.html` does the same. `dba enroll` says before the link that the owner must be able to confirm.
+- The server still refuses as now: the page's check is a courtesy, never the control.
+- Browser tests, for each missing item: the page names it before **Approve** can be pressed, and the request can
+  be approved after the setup without opening the link again.
+
+### `^first-passkey-docs`: explain the wait and the warning (built 2026-12-19)
+
+`/docs/accounts.html#first-passkey` says why there is a wait, when it ends, what works meanwhile and what cancels
+it. `#first-passkey-warning` says what the warning means, how it happened, whether to cancel, and what follows
+either way. The offer, the "waiting" text and the warning link to them.
+
+### `^first-passkey-wait-help`: explain the 72 hours
+
+Beside the offer and the "waiting" text, not only in a guide, say: why there is a wait (whoever is using your
+browser could press the same button), what works meanwhile and what does not, the exact time it starts, that
+signing out of or revoking the browser that added it cancels it, and that the wait happens once. The page shows
+the faster ways in this account has above the offer. The offer says that it also applies to an account whose first
+ten minutes passed, and the Gates page shows the time left.
+
+### `^first-passkey-warning-help`: a warning that answers its questions
+
+"About to get control" sounds like a break-in, also to the person who added the passkey a minute ago.
+
+- The warning says which browser added it and when, and whether that is this browser. If it is, the tone is
+  calm: "Your passkey starts on …". If not, it stays an alarm.
+- It links to `/docs/accounts.html#first-passkey-warning` (built), which answers:
+  - **What does it mean?** From that time the passkey can confirm account changes, approve devices and let a
+    new browser in. Until then it can do nothing.
+  - **How did it happen?** Someone at a browser signed in to this account pressed **Add a passkey that starts
+    in 72 hours**. It is offered only when the account has no other way to confirm its owner.
+  - **Should I cancel?** Not if you added it. If you did not, cancel it and revoke the browser that did.
+  - **What if I cancel?** The passkey is deleted and nothing else changes. Adding another starts a new 72 hours.
+  - **What if I do nothing?** It starts at the time shown, after a reminder a day before.
+- The notices sent when it is added and a day before link to the same section.
+- A browser test covers both tones, the link and each answer's heading.

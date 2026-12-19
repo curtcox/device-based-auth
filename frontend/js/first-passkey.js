@@ -9,6 +9,9 @@ import { withHelp, hint } from './help.js';
 import { registerPasskey } from './register-passkey.js';
 import { errorNotice } from './errors.js';
 
+/** A link to what the accounts guide says about the wait, or about the warning. */
+const guide = (section, text) => h('a', { href: `/docs/accounts.html#${section}`, target: '_blank', rel: 'noopener' }, text);
+
 /** The offer to register one: a button, and what happens next. */
 export function firstPasskeyOffer() {
   const box = h('div', { class: 'stack', id: 'first-passkey' });
@@ -23,13 +26,14 @@ export function firstPasskeyOffer() {
       replace(box, offer, error.name === 'NotAllowedError' ? notice('error', 'The passkey was not made (cancelled or timed out). Nothing was added.') : errorNotice(error));
     }
   });
-  const offer = h('div', { class: 'actions' }, withHelp(add, 'Your browser asks you to make a passkey with a PIN, fingerprint or face. After 72 hours it can confirm it is you and let a new browser in. Until then it does nothing, every signed-in browser shows it, and any of them can cancel it.'));
+  const offer = h('div', { class: 'actions' }, withHelp(add, 'Your browser asks you to make a passkey with a PIN, fingerprint or face. After 72 hours it can confirm it is you and let a new browser in. Until then it does nothing, every signed-in browser shows it, and any of them can cancel it.'),
+    guide('first-passkey', 'Why the wait, and what works meanwhile'));
   replace(box, offer);
   return box;
 }
 
 /** "Starts on …" for a passkey that is already waiting. */
-export const firstPasskeyWait = wait => h('p', { id: 'first-passkey-wait' }, 'The passkey ', h('strong', {}, `“${wait.label}”`), ` is waiting and starts on ${date(wait.active_at)}. Keep this browser signed in until then, then come back and confirm with it.`);
+export const firstPasskeyWait = wait => h('p', { id: 'first-passkey-wait' }, 'The passkey ', h('strong', {}, `“${wait.label}”`), ` is waiting and starts on ${date(wait.active_at)}. Keep this browser signed in until then, then come back and confirm with it. `, guide('first-passkey', 'Why the wait, and what works meanwhile'), '.');
 
 /**
  * The warning on every dashboard page while a passkey waits.
@@ -39,6 +43,7 @@ export const firstPasskeyWait = wait => h('p', { id: 'first-passkey-wait' }, 'Th
 export function firstPasskeyWarning(wait, { confirmButton, onCancelled }) {
   const text = hint('Cancel it if you did not add it, then revoke the browser that did on the Devices page. If it is yours, do nothing; cancelling means waiting 72 hours again.');
   return notice('warn', h('span', { id: 'first-passkey-warning' }, h('strong', {}, 'A passkey is about to get control of this account. '),
-    `“${wait.label}” starts on ${date(wait.active_at)}. From then on it can confirm account changes and let a new browser in. `),
+    `“${wait.label}” starts on ${date(wait.active_at)}. From then on it can confirm account changes and let a new browser in. `,
+  guide('first-passkey-warning', 'What this means, and whether to cancel'), '. '),
   confirmButton('Cancel passkey', `Cancel “${wait.label}”?`, async () => { await api(`/api/v1/gates/${encodeURIComponent(wait.gate)}`, { method: 'DELETE' }); await onCancelled(); }, { describedBy: text }), h('br'), text);
 }
