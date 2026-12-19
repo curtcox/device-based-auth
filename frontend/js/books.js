@@ -1,5 +1,6 @@
 /** The public books page: monthly totals and the reserve target from /api/v1/books. */
-import { h, $, replace, usd, table, notice } from './html.js';
+import { h, $, replace, usd, table } from './html.js';
+import { errorNotice } from './errors.js';
 
 // Amounts and months stay on one line on a phone; the table scrolls instead.
 const whole = text => h('span', { class: 'nowrap' }, text);
@@ -11,7 +12,7 @@ async function main() {
     const response = await fetch('/api/v1/books');
     if (!response.ok) throw new Error(`the service answered ${response.status}`);
     books = await response.json();
-  } catch (error) { replace($('#months'), notice('error', `The books could not be loaded: ${error.message}`)); return; }
+  } catch (error) { replace($('#months'), errorNotice(error, 'The books could not be loaded: ')); return; }
   replace($('#months'), books.months.length
     ? table(['Month', 'Revenue', 'Kept after refunds', 'Measured costs', 'Days measured', 'Fixed costs', 'Surplus', 'Margin'], [...books.months].reverse().map(m => [
       m.period, usd(m.revenue_microdollars), usd(m.revenue_kept_microdollars), usd(m.metered_costs_microdollars), String(m.days_measured), usd(m.fixed_costs_microdollars), usd(m.surplus_microdollars), percent(m.margin)

@@ -9,6 +9,7 @@ import { api } from './api.js';
 import { h, $, replace, badge, notice, dl } from './html.js';
 import { b64u, unb64u } from '/lib/verify/index.js';
 import { labeled, buttonHelp } from './help.js';
+import { errorNotice } from './errors.js';
 
 const link = location.hash.slice(1);
 const root = $('#gate-root');
@@ -44,7 +45,7 @@ async function answer(entry, gate, decision, proof, status) {
     view = { ...await api(`/api/v1/gate-links/${encodeURIComponent(link)}/answer`, { method: 'POST', auth: false, body: { entry, gate, decision, ...number, ...proof } }), factors: view.factors };
     render(notice('success', decision === 'allow' ? 'Approved. Thank you.' : 'Denied. The device will be refused.'));
   } catch (error) {
-    replace(status, notice('error', error.message));
+    replace(status, errorNotice(error));
   }
 }
 
@@ -58,7 +59,7 @@ async function withKey(entry, gate, decision, status) {
     const r = assertion.response;
     await answer(entry, gate.id, decision, { webauthn: { credential_id: b64u(new Uint8Array(assertion.rawId)), clientDataJSON: b64u(new Uint8Array(r.clientDataJSON)), authenticatorData: b64u(new Uint8Array(r.authenticatorData)), signature: b64u(new Uint8Array(r.signature)) } }, status);
   } catch (error) {
-    replace(status, notice('error', error.name === 'NotAllowedError' ? 'The security key did not answer (cancelled or timed out).' : error.message));
+    replace(status, (error.name === 'NotAllowedError' ? notice('error', 'The security key did not answer (cancelled or timed out).') : errorNotice(error)));
   }
 }
 
@@ -127,7 +128,7 @@ function render(banner) {
 async function load() {
   if (!link) { replace(root, notice('error', 'This page needs the link from your notice or the site that sent you here.')); return; }
   try { view = await api(`/api/v1/gate-links/${encodeURIComponent(link)}`, { auth: false }); }
-  catch (error) { replace(root, notice('error', error.status === 404 ? 'This request is over: it was answered, its time ran out, or the link is wrong.' : error.message)); return; }
+  catch (error) { replace(root, (error.status === 404 ? notice('error', 'This request is over: it was answered, its time ran out, or the link is wrong.') : errorNotice(error))); return; }
   render();
 }
 

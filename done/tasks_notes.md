@@ -311,3 +311,16 @@ limit. Moved 2026-12-15; TASKS.md stays the only record of status.
 - Plan: done/staged_provisioning.md slices SP1 and SP3 (SP2, SP4 optional); owner questions at its end
 - Owner 2026-12-18: separate staging account; SP1+SP3, no SP2; apply pays within spend limit
 - SP1+SP3: scoped audience routes, spend cap, dba audiences plan|apply|status; /docs/staging.html; sample staging-audience.sh
+
+## Approval and consent pages let a dashboard device confirm it is you ^approve-reverify
+
+- Found by ^docs-runner-live: /approve.html and /authorize.html printed the API message; now Confirm it is you, then Try again; reverify.spec.js
+
+## Every error a page shows says how to fix it, or links to a docs entry that does ^error-docs
+
+- Owner 2026-12-18 in session: asked for after the no-eligible-gate message made no sense
+- frontend/js/errors.js: every page shows the API message with a link to its docs entry; codes that need steps link to a guide section (GUIDES).
+- scripts/error-hints.mjs and error-hints-account.mjs hold a fix for every code; a new code without one fails scripts/error-hints.test.js. Many invalid_*, vendor and limit codes share a fix by kind.
+- frontend/js/docs.js finds an entry on whichever part of a split reference page has it.
+- The no-gate panel lists only the ways in the account has; /docs/accounts.html#no-gate. Tests: reverify.spec.js, errors.spec.js.
+- Not covered: the embeddable frame and the docs runner (dba-run.dev) show messages without links; provider link notices keep the vendor code.

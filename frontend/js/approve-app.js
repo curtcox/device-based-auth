@@ -1,6 +1,7 @@
 import { api } from './api.js';
 import { h, replace, money, field, notice } from './html.js';
 import { labeled, withHelp } from './help.js';
+import { errorNotice } from './errors.js';
 
 /** App budgets and the cost of checking them are part of the owner's approval. */
 export function appApproval(info) {
@@ -14,7 +15,7 @@ export function appApproval(info) {
         const site = joined.sites.find(site => site.site === grant.aud);
         return h('p', {}, h('strong', {}, grant.aud), ': ', site?.joined ? `${money(site.balance_microdollars)}${site.stale ? ' (stale)' : ''}; ${site.balance_microdollars >= grant.budget_usd_per_month * 1e6 ? 'covers' : 'below'} the requested site budget` : 'not linked or sharing unavailable', ' · ', h('a', { href: site?.link_url || site?.links?.dashboard || '/app.html#sites', target: '_blank', rel: 'noopener' }, site?.joined ? 'Manage account' : 'Link account'));
       }));
-    } catch (error) { replace(balances, notice('error', error.message)); }
+    } catch (error) { replace(balances, errorNotice(error)); }
     finally { load.disabled = false; }
   } }, `Show linked balances (${money(info.joined_read_price_microdollars)} plus uncached site reads)`);
   return h('section', { class: 'stack', id: 'app-approval' },

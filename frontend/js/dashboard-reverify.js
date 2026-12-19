@@ -9,6 +9,7 @@ import { api } from './api.js';
 import { authMode, reauthenticate } from './auth.js';
 import { h, replace, notice } from './html.js';
 import { labeled, withHelp, hint, describe } from './help.js';
+import { errorNotice, errorDocsLink } from './errors.js';
 
 /**
  * What a page outside the dashboard shows when an operation needs a recent sign-in (403
@@ -31,6 +32,41 @@ export function reverifyNotice({ what, retry }) {
 }
 
 /**
+ * Nothing can confirm this browser: say why, and the ways in this account really has. Another
+ * browser that gets in by one of them counts as a recent sign-in for ten minutes, long enough to
+ * add a gate, which then confirms this one.
+ * @param {() => void} again asks for the confirmation once more
+ */
+async function noGateHelp(again) {
+  const docs = errorDocsLink({ code: 'no_reverify_gate', status: 409 });
+  const why = h('p', {}, h('strong', {}, 'This account has nothing set up that can confirm it is you. '),
+    'This change needs proof from something other than this browser: a passkey or security key, an authenticator app, or another of your devices, added on the Gates page. None is set up and active. ', docs, '.');
+  let account; let recovery;
+  try { [account, recovery] = await Promise.all([api('/api/v1/account'), api('/api/v1/account/recovery')]); }
+  catch (error) { return h('div', { class: 'stack' }, notice('warn', why), errorNotice(error, 'Your ways back in could not be read: ')); }
+  const codes = recovery.recovery_codes_left;
+  const recover = text => h('a', { href: '/recover.html', target: '_blank', rel: 'noopener' }, text);
+  const ways = [
+    account.clerk_linked || account.created_via !== 'signup' ? ['sign in on the ', h('a', { href: '/app.html', target: '_blank', rel: 'noopener' }, 'dashboard'), ' with your password sign-in (Google, GitHub or email)'] : null,
+    codes ? [recover('recover the account'), ` with one of your ${codes} unused recovery code${codes === 1 ? '' : 's'}`] : null,
+    recovery.recovery_email ? [recover('recover the account'), ` by email to ${recovery.recovery_email} (this one takes 72 hours)`] : null
+  ].filter(Boolean);
+  if (!ways.length) {
+    return h('div', { class: 'stack', id: 'reverify-no-gate' }, notice('warn', why,
+      h('p', {}, 'This account also has no password sign-in, unused recovery code or verified email, so there is no way left to prove who you are, and changes like this one stay blocked. This browser keeps working for everything else, including spending the balance. For an account that can make such changes, ',
+        h('a', { href: '/signup.html', target: '_blank', rel: 'noopener' }, 'create a new one'), ' in another browser profile and add a passkey right after paying.')));
+  }
+  return h('div', { class: 'stack', id: 'reverify-no-gate' }, notice('warn', why,
+    h('p', {}, 'To fix it:'),
+    h('ol', {},
+      h('li', {}, 'Keep this page open. In a private window or another browser profile, ', ways.length === 1 ? ways[0] : ['do one of these:', h('ul', {}, ways.map(way => h('li', {}, way)))], '.'),
+      h('li', {}, 'Check that the Account page there shows the same account id: ', h('span', { class: 'mono' }, account.account), '.'),
+      h('li', {}, 'There, within 10 minutes, open ', h('strong', {}, 'Gates'), ' and add a passkey, a security key or an authenticator app.'),
+      h('li', {}, 'Come back here and press ', h('strong', {}, 'Check again'), '.')),
+    h('div', { class: 'actions' }, withHelp(h('button', { type: 'button', class: 'secondary', onclick: again }, 'Check again'), 'Looks for a gate that can confirm it is you, and asks it. Nothing is changed by looking.'))));
+}
+
+/**
  * A panel that opens (or reads) a re-verification and polls it until a gate answers.
  * @param {{ onDone?: () => void, retry?: () => void }} options onDone runs once it is confirmed;
  *   retry, when given, is offered as a "Try again" button that repeats the refused operation
@@ -48,12 +84,11 @@ export async function reverifyPanel({ onDone, retry } = {}) {
     catch (error) {
       if (error.code === 'no_reverify_gate') {
         stop();
-        replace(panel, notice('warn', 'No eligible gate can confirm this session. If you already set up a recovery method, keep this browser signed in and open ',
-          h('a', { href: '/recover.html' }, 'account recovery'), ' in a separate browser profile. You can also sign in again with a previously linked sign-in. Without an existing way to verify ownership, account setup is blocked.'));
+        replace(panel, await noGateHelp(() => { shown = null; ask(); }));
         return;
       }
-      if (answer) { replace(status, notice('error', error.message)); return; }
-      stop(); replace(panel, notice('error', error.message)); return;
+      if (answer) { replace(status, errorNotice(error)); return; }
+      stop(); replace(panel, errorNotice(error)); return;
     }
     if (result.status === 'reverified') {
       stop();

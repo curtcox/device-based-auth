@@ -8,6 +8,7 @@
 import { api } from './api.js';
 import { h, $, replace, notice } from './html.js';
 import { withHelp } from './help.js';
+import { errorNotice } from './errors.js';
 
 const token = location.hash.slice(1);
 const root = $('#email-link-root');
@@ -17,7 +18,7 @@ function act(label, intro, help, run) {
   const status = h('div', { id: 'email-link-status' });
   const button = h('button', { type: 'button', onclick: async () => {
     button.disabled = true;
-    try { replace(status, await run()); } catch (error) { replace(status, notice('error', error.message)); button.disabled = false; }
+    try { replace(status, await run()); } catch (error) { replace(status, errorNotice(error)); button.disabled = false; }
   } }, label);
   replace(root, ...intro, h('div', { class: 'actions' }, withHelp(button, help)), status);
 }

@@ -11,7 +11,8 @@ import { expandSummaries } from '../src/services/openapi.js';
 import { OPERATIONS as PRICE_TEXT } from '../frontend/js/prices.js';
 import { PROVIDERS } from '../src/providers/registry.js';
 import { HELP } from '../packages/cli/commands/help.js';
-import { ERROR_HINTS, PRICE_SUMMARIES, VENDORS, SYNONYMS } from './docs-config-text.mjs';
+import { PRICE_SUMMARIES, VENDORS, SYNONYMS } from './docs-config-text.mjs';
+import { ERROR_HINTS, errorHint } from './error-hints.mjs';
 
 const ROOT = fileURLToPath(new URL('..', import.meta.url));
 const SITE = 'dba';
@@ -109,7 +110,7 @@ export function docsConfig() {
       id: makeId(SITE, 'error', record.code), kind: 'error', site: SITE, title: record.code,
       summary: firstSentence(ERROR_HINTS[record.code]?.summary || (record.messages[0] ? `For example: ${record.messages[0]}` : `Error ${record.code}.`)),
       url: `/docs/api/errors.html#${record.code}`, status: 'stable', http_status: status, links: {},
-      _render: { hint: ERROR_HINTS[record.code]?.hint || (record.statuses.size > 1 ? `Returned with HTTP ${[...record.statuses].sort().join(', ')} depending on the route.` : '') }
+      _render: { hint: errorHint(record.code) || '' }
     };
   });
   const catalog = JSON.parse(read('spec/tools/devicebasedauth.org.json'));

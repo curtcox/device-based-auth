@@ -1,7 +1,7 @@
 /** B19: person-owned circles. All remote text is rendered with h(), never HTML. */
 import { api } from './api.js';
 import { h, replace, field, money, copyButton } from './html.js';
-import { state, enc, flash, busy, render, confirmButton } from './dashboard.js';
+import { state, enc, busy, render, confirmButton, flashError } from './dashboard.js';
 import { pageIntro, labeled, withHelp, describe } from './help.js';
 
 const path = id => `/api/v1/circles/${enc(id)}`;
@@ -39,7 +39,7 @@ export async function circleView(_arg, current) {
       h('p', {}, 'Stopping messages does not remove your approval role. Ask the person to announce your removal if you want to leave.'),
       withHelp(h('button', { type: 'button', class: 'secondary', onclick: async () => {
         try { await api(`/api/v1/circle-memberships/${enc(m.owner)}/${enc(m.gate)}/sharing`, { method: 'PUT', body: { enabled: !m.sharing } }); await render(); }
-        catch (error) { flash('error', error.message); }
+        catch (error) { flashError(error); }
       } }, m.sharing ? 'Stop receiving' : 'Receive again'), m.sharing
         ? `Stops sending you ${m.owner}’s requests and circle notices at once. You keep your approval role, and their requests that need you may be refused while you are not receiving them.`
         : `Starts sending you ${m.owner}’s requests and notices again, if they still share with you. You may be asked to confirm your sign-in.`))) : h('p', {}, 'You have not accepted a circle invitation.'),
@@ -55,7 +55,7 @@ function createForm() {
     withHelp(h('button', { type: 'submit' }, 'Create circle'), 'Creates a draft circle. Nothing is protected yet: invite people next, then turn protection on once enough have joined.'));
   form.addEventListener('submit', event => { event.preventDefault(); busy(form, async () => {
     try { await api('/api/v1/gates', { method: 'POST', body: { kind: 'circle', label: field(form, 'label'), n: Number(field(form, 'n')), min_wait_s: Number(field(form, 'minutes')) * 60 } }); await render(); }
-    catch (error) { flash('error', error.message); }
+    catch (error) { flashError(error); }
   }); });
   return form;
 }
@@ -97,7 +97,7 @@ async function circlePanel(gate) {
         { help: 'Makes the link stop working at once, if they have not joined yet. Its fee is not refunded.' })))) : null,
     gate.state === 'pending' ? h('div', { class: 'actions' }, withHelp(h('button', { type: 'button', onclick: async () => {
       try { await api(`/api/v1/gates/${enc(gate.id)}/activate`, { method: 'POST', body: {} }); await render(); }
-      catch (error) { flash('error', error.message); }
+      catch (error) { flashError(error); }
     } }, 'Turn circle protection on'), `Starts protection for services that require this circle. Needs at least ${gate.n} joined ${gate.n === 1 ? 'person' : 'people'}. Afterwards, weakening it or adding approvers takes an announced 24-hour wait.`),
     confirmButton('Discard draft circle', 'Discard this circle before it is turned on?', async () => { await api(`/api/v1/gates/${enc(gate.id)}`, { method: 'DELETE' }); await render(); },
       { help: 'Deletes this draft circle, its invitations and its list of members. Invitation fees are not refunded.' }))
@@ -110,7 +110,7 @@ function memberActions(gate, m, propose) {
   return h('div', { class: 'actions' },
     withHelp(h('button', { type: 'button', class: 'secondary', onclick: async () => {
       try { await api(`${path(gate.id)}/members/${enc(m.account)}/sharing`, { method: 'PUT', body: { enabled: !m.sharing } }); await render(); }
-      catch (error) { flash('error', error.message); }
+      catch (error) { flashError(error); }
     } }, m.sharing ? 'Stop sharing now' : 'Share again'), m.sharing
       ? `Stops sending ${m.label} your requests and circle notices at once, and withdraws ones waiting for them. They keep their approval role and still count, so requests may be refused if too few helpers still receive them.`
       : `Starts sending ${m.label} your requests and circle notices again. You may be asked to confirm your sign-in.`),
@@ -137,7 +137,7 @@ function invitationForm(gate) {
       replace(output, told,
         describe(h('textarea', { readonly: true, 'aria-label': 'Private invitation link', rows: 4 }, r.join_url), told),
         withHelp(copyButton('Copy invitation link', () => r.join_url), 'Copies the link, to send to them through a way you already trust.'), h('p', {}, `Expires ${at(r.expires_at)}.`));
-    } catch (error) { flash('error', error.message); }
+    } catch (error) { flashError(error); }
   }); });
   return form;
 }
@@ -153,7 +153,7 @@ async function reviewChange(gate, change, box, service) {
     yes.addEventListener('click', async () => {
       yes.disabled = true;
       try { await api(`${path(gate.id)}/changes`, { method: 'POST', body, idempotencyKey: operation }); await render(); }
-      catch (error) { flash('error', error.message); yes.disabled = false; }
+      catch (error) { flashError(error); yes.disabled = false; }
     });
     replace(box, h('section', { class: 'card stack' }, h('h3', {}, 'Review circle change'),
       h('p', {}, change.delete ? 'Remove this circle and release its attached services after the announced day. Other services still requiring its old reference will deny.' : change.detach_service ? 'Release the chosen service from this circle after the announced day. Your circle stays in place.' : `Required approvals: ${change.n ?? gate.n}. Minimum wait: ${(change.min_wait_s ?? gate.min_wait_s) / 60} minutes.`),
@@ -164,7 +164,7 @@ async function reviewChange(gate, change, box, service) {
       h('p', {}, `${quote.recipients} consenting people will receive an inbox notice. Total: ${money(quote.price_microdollars)}. Push delivery does not prove that anyone read it.`),
       withHelp(yes, yesHelp), withHelp(h('button', { type: 'button', class: 'secondary', onclick: () => replace(box) }, 'Keep current protection'), 'Closes this review. Nothing changes and nothing is charged.')));
     box.scrollIntoView({ block: 'nearest' });
-  } catch (error) { flash('error', error.message); }
+  } catch (error) { flashError(error); }
 }
 
 function changeDetails(change) {
@@ -192,7 +192,7 @@ export async function circleJoinView(token, current) {
   const join = h('button', { type: 'button', onclick: async () => {
     join.disabled = true;
     try { await api('/api/v1/circle-invitations/accept', { method: 'POST', body: { token } }); location.replace('#circle'); }
-    catch (error) { flash('error', error.message); join.disabled = false; }
+    catch (error) { flashError(error); join.disabled = false; }
   } }, 'Join this circle');
   return [h('h1', {}, 'Join a circle'), pageIntro({
     what: 'Decide whether to become one of the people who can approve or veto requests for someone else’s account.',

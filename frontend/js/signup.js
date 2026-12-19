@@ -10,6 +10,7 @@ import { api, ApiError } from './api.js';
 import { registerPasskey } from './register-passkey.js';
 import { h, $, replace, notice, usd } from './html.js';
 import { labeled, checkLabel, withHelp, describe } from './help.js';
+import { errorNotice } from './errors.js';
 
 const root = $('#signup-root');
 const dba = new DBA({ origin: location.origin, name: 'dashboard' });
@@ -41,7 +42,7 @@ async function form() {
     try {
       const started = await dba.signUp({ creditCents: Number(amount.value), acceptTerms: terms.checked, device: { name: el.elements.name.value.trim() }, replace: true });
       if (started.local_payment) await paying(); else location.assign(started.url);
-    } catch (error) { replace(out, notice('error', error.message)); el.querySelector('button[type=submit]').disabled = false; }
+    } catch (error) { replace(out, errorNotice(error)); el.querySelector('button[type=submit]').disabled = false; }
   });
   replace(root, el);
   showQuote();
@@ -61,7 +62,7 @@ async function paying() {
   try {
     await dba.finish({ timeoutMs: 30 * 60000 });
     ready();
-  } catch (error) { replace(status, notice('error', `${error.message}. `)); }
+  } catch (error) { replace(status, errorNotice(error)); }
 }
 
 /** Use the device just issued by signup, even if this browser has another sign-in. */
@@ -82,7 +83,7 @@ function setupError(error) {
       h('a', { href: '/app.html#gates' }, 'Gates page'), ' to confirm it is you. If you saved recovery codes, keep this browser signed in and ',
       h('a', { href: '/recover.html' }, 'recover the account'), ' in a separate browser profile. Setup requires an existing way to verify ownership.');
   }
-  return notice('error', error.name === 'NotAllowedError' ? 'The passkey did not answer. Try again when your authenticator is ready.' : error.message);
+  return (error.name === 'NotAllowedError' ? notice('error', 'The passkey did not answer. Try again when your authenticator is ready.') : errorNotice(error));
 }
 
 /** Set up two ways back in while the payment counts as a recent sign-in. */
@@ -145,7 +146,7 @@ async function start() {
       return replace(root, notice('info', 'This browser is already signed in to an account. '), h('div', { class: 'actions' }, h('a', { class: 'button', href: '/app.html' }, 'Open the dashboard')));
     }
     await form();
-  } catch (error) { replace(root, notice('error', error.message)); }
+  } catch (error) { replace(root, errorNotice(error)); }
 }
 
 start();

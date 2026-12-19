@@ -8,3 +8,20 @@ for (const pre of document.querySelectorAll('.docs-body pre, .docs-kit pre:not(.
   pre.before(button);
 }
 enhance();
+
+/**
+ * A long reference list is split into parts (errors.html, errors-2.html, …), and which part an
+ * entry is on changes as entries are added. Links name the first part; when the entry is not on
+ * it, go to the part that has it.
+ */
+async function findInOtherParts() {
+  const id = decodeURIComponent(location.hash.slice(1));
+  if (!/^[\w-]+$/.test(id) || document.getElementById(id)) return;
+  const parts = [...document.querySelectorAll('main a[href]')].filter(a => /^[a-z-]+-\d+\.html$/.test(a.getAttribute('href')));
+  for (const part of parts) {
+    const response = await fetch(part.href).catch(() => null);
+    if (response?.ok && (await response.text()).includes(`<section id="${id}"`)) { location.replace(`${part.href}#${id}`); return; }
+  }
+}
+window.addEventListener('hashchange', findInOtherParts);
+findInOtherParts();

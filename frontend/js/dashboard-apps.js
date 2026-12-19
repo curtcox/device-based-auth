@@ -22,13 +22,13 @@ export function appGroups(items, { confirmButton, flash, render }) {
 }
 
 /** Monitoring status belongs beside the app's credential, including a deliberate resume action. */
-export function appBudgetPanel(cred, { flash, render, checkPrice }) {
+export function appBudgetPanel(cred, { flashError, render, checkPrice }) {
   if (!cred.app_budget) return null;
   const budget = cred.app_budget;
   const check = h('button', { type: 'button', class: 'secondary', onclick: async () => {
     check.disabled = true;
     try { await api(`/api/v1/credentials/${encodeURIComponent(cred.cid)}/budget`); await render(); }
-    catch (error) { flash('error', error.message); check.disabled = false; }
+    catch (error) { flashError(error); check.disabled = false; }
   } }, `${budget.state === 'paused' ? 'Resume and check' : 'Check now'} (${money(checkPrice)} plus site reads)`);
   return h('section', { class: 'panel stack', id: 'app-budget' }, h('h2', {}, cred.app.name), h('p', { class: 'mono' }, cred.app.origin),
     dl([['Combined monthly limit', money(budget.limit_microdollars)], ['Last reported combined spend', budget.spent_microdollars === undefined ? 'Not checked yet' : money(budget.spent_microdollars)], ['Monitoring', budget.state], ['Last check', budget.checked_at ? date(budget.checked_at / 1000, true) : 'Pending'], ['Next check', budget.next_check_at ? date(budget.next_check_at / 1000, true) : 'Paused'], ['On reaching the limit', budget.action]]),

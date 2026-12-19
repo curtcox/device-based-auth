@@ -85,7 +85,7 @@ export function netLockView(error) {
       const r = await api('/api/v1/session/recover', { method: 'POST', body: { code: code.value.trim() } });
       flash('warn', `Opened for an hour with a recovery code; ${r.recovery_codes_left} left. Change the rule on the Gates page if you need this network, and make new codes soon.`);
       await refreshStrip(); await render();
-    } catch (e) { flash('error', e.message); }
+    } catch (e) { flashError(e); }
   });
   return [
     h('h1', {}, 'Not from this network'),

@@ -13,6 +13,7 @@ import { getConfig, dashboardDevice, enrollDashboardDevice } from '../auth.js';
 import { explainReason } from './common.js';
 import { withHelp } from '../help.js';
 import { locationSample, parseSamples, samplesText, reliabilityReport, reliabilityCheckErrors, suggestChecks, SAMPLE_NAME, grantAddressLists, grantNamedLists, createAddressListResolver, createAreaListResolver, createHoursListResolver } from '/lib/verify/index.js';
+import { errorNotice } from '../errors.js';
 
 const SAMPLES_KEY = 'dba-location-samples';
 const CHECKS_KEY = 'dba-location-checks';
@@ -72,7 +73,7 @@ function renderDevice() {
     status.append(notice('info', 'Approve this browser in the window that just opened.'));
     try { device = await enrollDashboardDevice(`Dashboard — ${browser}`); renderDevice(); } catch (error) {
       use.disabled = false;
-      status.append(notice('error', error.code === 'popup_blocked' ? 'The approval window was blocked. Allow pop-ups for this site and try again.' : error.message));
+      status.append(error.code === 'popup_blocked' ? notice('error', 'The approval window was blocked. Allow pop-ups for this site and try again.') : errorNotice(error));
     }
   });
   replace(status, notice('warn', 'This browser has no device credential, so samples can hold only the phone\'s own location: network place, address and round-trip checks will count them as unavailable.'),
@@ -196,7 +197,7 @@ async function init() {
       const [where, , address, place, phone, rtt] = describeSample(s);
       replace(out, notice('success', `Recorded (${where}): address ${address}, network place ${place}, phone ${phone}, round trip ${rtt}.`));
     } catch (error) {
-      replace(out, notice('error', error.code === 'insufficient_balance' || error.status === 402 ? 'Your balance is too low for a net test. Add credit in the dashboard.' : error.message));
+      replace(out, error.code === 'insufficient_balance' || error.status === 402 ? notice('error', 'Your balance is too low for a net test. Add credit in the dashboard.') : errorNotice(error));
     } finally { button.disabled = false; }
   });
   $('#download-samples').addEventListener('click', download);

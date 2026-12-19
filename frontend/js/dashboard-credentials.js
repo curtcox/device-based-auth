@@ -8,8 +8,9 @@ import { currentDevice } from './auth.js';
 import { h, replace, date, relative, duration, jsonBlock, copyButton, badge, notice, table, dl, field, describeKey } from './html.js';
 import { inspectCredential, evaluateGrants } from '/lib/verify/index.js';
 import { credentialsCsv, credentialsJson } from './export.js';
-import { state, enc, flash, confirmButton, render } from './dashboard.js';
+import { state, enc, flash, confirmButton, render, flashError } from './dashboard.js';
 import { pageIntro, labeled, withHelp, buttonHelp, hint, describe } from './help.js';
+import { errorText } from './errors.js';
 
 // The list filter outlives navigation, so returning to the list keeps it.
 const credentialFilter = { status: '', audience: '' };
@@ -55,7 +56,7 @@ function exportButtons(query) {
       const items = await allCredentials(query);
       if (format === 'csv') download(`credentials-${stamp()}.csv`, 'text/csv;charset=utf-8', credentialsCsv(items));
       else download(`credentials-${stamp()}.json`, 'application/json', credentialsJson(items, { account: state.accountInfo?.account, filter: Object.fromEntries(query) }));
-    } catch (error) { flash('error', `Export failed: ${error.message}`); }
+    } catch (error) { flash('error', ...errorText(error, 'Export failed: ')); }
     finally { button.disabled = false; }
   };
   const csv = h('button', { type: 'button', class: 'secondary small', onclick: run('csv') }, 'Export CSV');
@@ -218,7 +219,7 @@ export async function credential(cid) {
         h('p', {}, 'Read more in ', h('a', { href: '/docs/concepts/credential.html' }, 'Credential'), ', ', h('a', { href: '/docs/concepts/renewal.html' }, 'Renewal'), ', ', h('a', { href: '/docs/concepts/confirmation.html' }, 'Confirmation'), ' and ', h('a', { href: '/docs/concepts/revocation.html' }, 'Revocation'), '.')
       ]
     }),
-    appBudgetPanel(cred, { flash, render, checkPrice: state.config.prices.app_budget_check }),
+    appBudgetPanel(cred, { flashError, render, checkPrice: state.config.prices.app_budget_check }),
     dl([
       ['Credential id', h('span', { class: 'mono' }, cred.cid)],
       ['Version', `${cred.version ?? 1} (${cred.jti})`],

@@ -1,8 +1,9 @@
 /** Pricing page: live price table and a monthly cost calculator from /api/public/config. */
 import { api } from './api.js';
 import { getConfig } from './auth.js';
-import { h, $, replace, usd, money, num, table, notice } from './html.js';
+import { h, $, replace, usd, money, num, table } from './html.js';
 import { OPERATIONS, FREE } from './prices.js';
+import { errorNotice } from './errors.js';
 
 /** Monthly line items for the calculator. */
 export function estimate(prices, input) {
@@ -20,7 +21,7 @@ export function estimate(prices, input) {
 
 async function main() {
   let config;
-  try { config = await getConfig(); } catch (error) { replace($('#price-table'), notice('error', `Prices could not be loaded: ${error.message}`)); return; }
+  try { config = await getConfig(); } catch (error) { replace($('#price-table'), errorNotice(error, 'Prices could not be loaded: ')); return; }
   const minimumCents = config.minimum_deposit_cents;
   $('#min-deposit').textContent = usd(minimumCents * 10000);
   $('#fee-credit').textContent = usd(minimumCents * 10000);

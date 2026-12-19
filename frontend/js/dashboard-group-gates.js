@@ -30,7 +30,7 @@ export function groupInvitesSection(current) {
     try { data = await api('/api/v1/group-invites'); } catch (error) { replace(box, errorBox(error)); return; }
     if (!current()) return;
     const toggle = withHelp(h('button', { type: 'button', class: 'secondary small', onclick: async () => {
-      try { await api('/api/v1/group-invites/settings', { method: 'POST', body: { enabled: !data.enabled } }); } catch (error) { flash('error', error.message); }
+      try { await api('/api/v1/group-invites/settings', { method: 'POST', body: { enabled: !data.enabled } }); } catch (error) { flashError(error); }
       await load();
     } }, data.enabled ? 'Turn group invites off' : 'Turn group invites on'), data.enabled
       ? 'Stops other accounts\' group gates from asking you, and clears the invites waiting now. Turn it off if you get invites you do not want.'
@@ -44,7 +44,7 @@ export function groupInvitesSection(current) {
       try {
         const r = await api(`/api/v1/group-invites/${enc(invite.id)}/answer`, { method: 'POST', body: { decision, ...(number ? { number } : {}) } });
         flash('success', decision === 'deny' ? 'Denied.' : r.status === 'allowed' ? 'Approved: that was the last approval needed.' : 'Approval recorded; remaining approvals and mandatory waits still apply.');
-      } catch (error) { flash('error', error.message); }
+      } catch (error) { flashError(error); }
       await load();
     };
     const rows = data.items.map(i => [

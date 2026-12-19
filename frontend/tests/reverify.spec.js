@@ -92,8 +92,13 @@ test('a gate change on an account with no gate that can confirm it says how to g
   await page.getByRole('button', { name: 'Add authenticator app' }).click();
   await expect(page.locator('#flash')).toContainText('Please confirm it is you');
   await page.getByRole('button', { name: 'Confirm it is you' }).click();
-  await expect(page.locator('#flash')).toContainText('No eligible gate can confirm this session');
-  await expect(page.locator('#flash').getByRole('link', { name: 'account recovery' })).toHaveAttribute('href', '/recover.html');
+  const help = page.locator('#reverify-no-gate');
+  await expect(help).toContainText('This account has nothing set up that can confirm it is you.');
+  await expect(help).toContainText(owner);
+  // Only the ways in this account has: its sign-in, but no recovery codes or email yet.
+  await expect(help).toContainText('with your password sign-in');
+  await expect(help).not.toContainText('recover the account');
+  await expect(help.getByRole('link', { name: 'What this means and how to fix it' })).toHaveAttribute('href', '/docs/accounts.html#no-gate');
   expect((await (await request.get('/api/v1/gates', { headers: asLocal(owner) })).json()).items.filter(g => g.kind === 'totp')).toEqual([]);
 });
 
@@ -142,4 +147,35 @@ test('connecting an app from a dashboard device asks to confirm it is you, then 
   await page.getByRole('button', { name: 'Try again' }).click();
   await page.waitForURL(url => url.hostname === 'agent.example');
   expect(new URL(page.url()).searchParams.get('code')).toBeTruthy();
+});
+
+test('with nothing to confirm it is you, the steps name the recovery codes, and Check again finds a gate added elsewhere', async ({ page, request }) => {
+  const owner = uniqueName('reverify-codes');
+  await fund(request, owner);
+  expect((await request.post('/api/v1/settings/recovery-codes', { headers: asLocal(owner), data: {} })).ok()).toBeTruthy();
+  await becomeDashboardDevice(page, owner, '#gates');
+  await page.getByRole('button', { name: 'Add authenticator app' }).click();
+  await page.getByRole('button', { name: 'Confirm it is you' }).click();
+  await expect(page.locator('#reverify-no-gate')).toContainText('with one of your 10 unused recovery codes');
+  await expectHelp(page);
+
+  // Another browser, signed in recently, adds an authenticator app.
+  const created = await (await request.post('/api/v1/gates', { headers: asLocal(owner), data: { kind: 'totp', label: 'Phone app' } })).json();
+  const secret = unbase32(created.setup.secret);
+  expect((await request.post(`/api/v1/gates/${created.id}/activate`, { headers: asLocal(owner), data: { code: await code(secret) } })).ok()).toBeTruthy();
+  await page.getByRole('button', { name: 'Check again' }).click();
+  await page.getByLabel('Code from Phone app').fill(await code(secret, 1));
+  await page.getByRole('button', { name: 'Confirm with code' }).click();
+  await expect(page.locator('#reverify-panel')).toContainText('Confirmed.');
+});
+
+test('an account with no way in at all is told so, without steps that cannot work', async ({ page, request }) => {
+  const owner = uniqueName('reverify-stuck');
+  await fund(request, owner);
+  await becomeDashboardDevice(page, owner, '#gates');
+  await page.route(url => url.pathname === '/api/v1/account', async route => { const response = await route.fetch(); await route.fulfill({ response, json: { ...await response.json(), created_via: 'signup', clerk_linked: false } }); });
+  await page.getByRole('button', { name: 'Add authenticator app' }).click();
+  await page.getByRole('button', { name: 'Confirm it is you' }).click();
+  await expect(page.locator('#reverify-no-gate')).toContainText('there is no way left to prove who you are');
+  await expect(page.locator('#reverify-no-gate ol')).toHaveCount(0);
 });

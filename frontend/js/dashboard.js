@@ -9,6 +9,7 @@ import { signOut, reauthenticate, authMode, signedInLabel, enrollDashboardDevice
 import { h, $, replace, usd, money, num, badge, notice } from './html.js';
 import { splitPrefill, applyPrefill } from './dashboard-prefill.js';
 import { hint, describe, buttonHelp, helpId, withHelp } from './help.js';
+import { errorNotice, errorDocsLink } from './errors.js';
 
 /**
  * State shared across pages. One object rather than exported `let`s, because a module cannot
@@ -57,7 +58,7 @@ export function errorBox(error, { retry } = {}) {
   if (error.code === 'reverification_required') {
     // A browser session signs in again; this browser's own device asks one of the owner's gates.
     const why = hint('This change is sensitive, so the dashboard asks for a recent sign-in first. Nothing was changed; it is tried again once you confirm.');
-    const box = notice('warn', h('strong', {}, 'Please confirm it is you. '), `${error.message}. `,
+    const box = notice('warn', h('strong', {}, 'Please confirm it is you. '), 'This change needs a sign-in or confirmation from the last 10 minutes (', errorDocsLink(error), '). ',
       authMode() === 'clerk' ? describe(h('button', { type: 'button', class: 'link', onclick: () => reauthenticate() }, 'Sign in again'), why)
         : authMode() === 'device' ? describe(h('button', { type: 'button', class: 'link', onclick: async () => { const { reverifyPanel } = await import('./dashboard-reverify.js'); replace(box, await reverifyPanel({ retry })); } }, 'Confirm it is you'), why) : null,
       h('br'), why);
@@ -67,7 +68,7 @@ export function errorBox(error, { retry } = {}) {
     const why = hint('Your sign-in has ended. Reloading the page shows the sign-in screen; nothing on your account changes.');
     return notice('error', `${error.message}. `, describe(h('button', { type: 'button', class: 'link', onclick: () => location.reload() }, 'Sign in again'), why), h('br'), why);
   }
-  return notice('error', error.message || String(error), error.code ? h('span', { class: 'muted small' }, ` (${error.code})`) : null);
+  return errorNotice(error);
 }
 
 /**
@@ -155,7 +156,7 @@ async function enrollThisBrowser(button) {
     flash('success', `This browser is now a device (${dba.payload.cid}). The dashboard signs every request with its own key; revoking it signs this browser out.`);
     await refreshStrip(); await render();
   } catch (error) {
-    flash('error', error.code === 'popup_blocked' ? 'The approval window was blocked. Allow pop-ups for this site and try again.' : error.message);
+    if (error.code === 'popup_blocked') flash('error', 'The approval window was blocked. Allow pop-ups for this site and try again.'); else flashError(error);
     button.disabled = false;
   }
 }

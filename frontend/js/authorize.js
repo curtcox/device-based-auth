@@ -10,6 +10,7 @@ import { h, $, replace, badge, notice, dl } from './html.js';
 import { b64u, unb64u } from '/lib/verify/index.js';
 import { labeled, checkLabel, withHelp, buttonHelp, describe } from './help.js';
 import { reverifyNotice } from './dashboard-reverify.js';
+import { errorNotice } from './errors.js';
 
 const PARAMS = ['client_id', 'redirect_uri', 'response_type', 'scope', 'state', 'nonce', 'code_challenge', 'code_challenge_method', 'resource', 'acr_values'];
 const MCP_PREFIX = 'dbamcp_';
@@ -54,7 +55,7 @@ function inlineFactor(gateRequest, entry, gate) {
   const status = h('div', {});
   const send = async proof => {
     try { await api(`/api/v1/gate-requests/${encodeURIComponent(gateRequest.id)}/answer`, { method: 'POST', body: { entry, gate: gate.id, decision: 'allow', number: gateRequest.number, ...proof } }); replace(status, notice('success', 'Approved; signing you in…')); }
-    catch (error) { replace(status, notice('error', error.message)); }
+    catch (error) { replace(status, errorNotice(error)); }
   };
   if (gate.kind === 'totp') {
     const input = h('input', { name: 'code', inputmode: 'numeric', autocomplete: 'one-time-code', maxlength: 6, 'aria-label': `Code from ${gate.label || 'the authenticator app'}` });
@@ -70,7 +71,7 @@ function inlineFactor(gateRequest, entry, gate) {
       const challenge = new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(text)));
       const a = await navigator.credentials.get({ publicKey: { challenge, rpId: gateRequest.factors.rp_id, allowCredentials: [{ type: 'public-key', id: unb64u(gate.credential_id) }], userVerification: gate.user_verification === 'required' ? 'required' : 'preferred' } });
       await send({ webauthn: { credential_id: b64u(new Uint8Array(a.rawId)), clientDataJSON: b64u(new Uint8Array(a.response.clientDataJSON)), authenticatorData: b64u(new Uint8Array(a.response.authenticatorData)), signature: b64u(new Uint8Array(a.response.signature)) } });
-    } catch (error) { replace(status, notice('error', error.name === 'NotAllowedError' ? 'The security key did not answer.' : error.message)); }
+    } catch (error) { replace(status, (error.name === 'NotAllowedError' ? notice('error', 'The security key did not answer.') : errorNotice(error))); }
   };
   return h('div', {}, withHelp(h('button', { type: 'button', onclick: key }, `Approve with “${gate.label || 'security key'}”`),
     'Asks this security key, which must be with you now, to approve this sign-in, instead of waiting for someone else to answer.'), status);
@@ -135,7 +136,7 @@ function decider(out, extra = () => ({})) {
     } catch (error) {
       replace(out, error.code === 'reverification_required'
         ? reverifyNotice({ what: 'Allowing this needs a sign-in or confirmation from the last 10 minutes.', retry: () => decide(approve) })
-        : notice('error', `${error.message}. `));
+        : errorNotice(error));
       for (const b of root.querySelectorAll('button')) b.disabled = false;
     }
   };
@@ -313,7 +314,7 @@ async function boot() {
   const { mode } = await initAuth();
   if (mode) return consent();
   replace(root, h('p', {}, request.client_id.startsWith(MCP_PREFIX) ? 'An app wants to use your devicebasedauth.org account.' : `${request.client_id} wants you to sign in with devicebasedauth.org.`));
-  await renderSignIn($('#authorize-sign-in'), { title: 'Sign in first', onSignedIn: () => { replace($('#authorize-sign-in')); consent().catch(error => replace(root, notice('error', error.message))); } });
+  await renderSignIn($('#authorize-sign-in'), { title: 'Sign in first', onSignedIn: () => { replace($('#authorize-sign-in')); consent().catch(error => replace(root, errorNotice(error))); } });
 }
 
-boot().catch(error => replace(root, notice('error', error.message)));
+boot().catch(error => replace(root, errorNotice(error)));

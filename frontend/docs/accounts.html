@@ -23,6 +23,7 @@
 <li><a href="#create">Create an account</a></li>
 <li><a href="#same">The same account either way</a></li>
 <li><a href="#confirm">Confirming it is you</a></li>
+<li><a href="#no-gate">When nothing can confirm it is you</a></li>
 <li><a href="#recover">Getting back in</a></li>
 <li><a href="#password">Adding a password sign-in</a></li>
 <li><a href="#cli-sample">From the command line</a></li>
@@ -56,7 +57,32 @@
 </section>
 <section id="confirm">
 <h2>Confirming it is you</h2>
-<p>Some operations hand someone else control of your account if a device is stolen while unlocked, so they need a confirmation from the last ten minutes. A device asks one of your gates: a passkey or security key, an authenticator app, or another of your devices typing the two-digit number shown. On the dashboard that is the <strong>Confirm it is you</strong> button; in the API, <code>POST /api/v1/session/reverify</code>. If that window expires and you have no eligible gate, use an already saved recovery code or verified recovery email in a separate browser profile, or sign in again with a previously linked sign-in. Recovery gives the recovered browser ten minutes to register its first passkey. Keep any working dashboard session open while recovering. Without an existing way to verify ownership, the session cannot add its first gate or make recovery codes. A payment receipt confirms a deposit only.</p>
+<p>Some changes could hand your account to someone who picks up your unlocked device: API keys, devices that can act on the account, gates, recovery codes and raised limits. They need proof, from the last ten minutes, that it is really you.</p>
+<p>When you signed in with a password, signing in again is that proof. When this browser is signed in as one of your devices, it asks one of your <a href="/docs/concepts/gate.html">gates</a> instead: press <strong>Confirm it is you</strong> and answer with one of these.</p>
+<ul>
+<li>A <strong>passkey or security key</strong>.</li>
+<li>An <strong>authenticator app</strong>: type the six-digit code it shows.</li>
+<li><strong>Another of your devices</strong>, where you type the two-digit number shown here. It has to be added as a gate.</li>
+</ul>
+<p>Then press <strong>Try again</strong>. Paying for a new account or recovering one counts as a confirmation too, for ten minutes; a later deposit does not. In the API, this is <code>POST /api/v1/session/reverify</code>.</p>
+</section>
+<section id="no-gate">
+<h2>When nothing can confirm it is you</h2>
+<p>You see this when your account has no gate that can answer. Only the three kinds above count, and only once their setup is finished. This browser cannot confirm itself, and neither can other kinds of gate, such as a webhook.</p>
+<p>You cannot add the first gate from this browser either, because adding a gate is one of the protected changes. Get in from a second browser window, which then counts as a recent sign-in, and add the gate there:</p>
+<ol>
+<li>Keep this browser signed in. Do not sign out: that revokes it, and it may be your only way in.</li>
+<li>Open a private window or another browser profile and get into the same account there, in one of these ways:
+<ul>
+<li>Sign in on the <a href="/app.html">dashboard</a> with your password sign-in (Google, GitHub or email), if the account was made with one or has one linked.</li>
+<li><a href="/recover.html">Recover the account</a> with an unused recovery code.</li>
+<li><a href="/recover.html">Recover the account</a> by email, if you verified an address here. This takes 72 hours.</li>
+</ul></li>
+<li>Check that the Account page shows the same account id in both windows. Signing in with a different Google, GitHub or email address opens a different account.</li>
+<li>In the second window, within ten minutes, open <a href="/app.html#gates">Gates</a> and add a passkey, a security key or an authenticator app. Save recovery codes there as well.</li>
+<li>Back in the first browser, press <strong>Check again</strong> and confirm with the gate you just added.</li>
+</ol>
+<p>If the account has none of those ways in, nothing can prove who you are, and the protected changes stay blocked. A payment receipt does not prove it. The browser that is signed in keeps working for everything else, so you can still spend the balance. For an account that can make protected changes, <a href="/signup.html">create a new one</a> and add a passkey in the first ten minutes.</p>
 </section>
 <section id="recover">
 <h2>Getting back in</h2>

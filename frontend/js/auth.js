@@ -10,6 +10,7 @@
  */
 import { h, replace, notice } from './html.js';
 import { pageIntro, labeled, withHelp } from './help.js';
+import { errorNotice } from './errors.js';
 
 const LOCAL_KEY = 'dba-local-user';
 // Clerk refuses sign-in from clerk-js versions it calls outdated (v5 stopped working in November
@@ -248,14 +249,14 @@ export async function renderSignIn(container, { title = 'Sign in', intro = '', o
     form.addEventListener('submit', event => {
       event.preventDefault();
       try { setLocalUser(form.elements.user.value.trim()); onSignedIn(); }
-      catch (error) { form.append(notice('error', error.message)); }
+      catch (error) { form.append(errorNotice(error)); }
     });
     panel.append(form);
     return;
   }
   if (!config.clerk_publishable_key) { panel.append(notice('warn', 'Sign-in is being configured. Please check back soon.')); return; }
   try { clerk ||= await loadClerk(config.clerk_publishable_key); }
-  catch (error) { panel.append(notice('error', error.message)); return; }
+  catch (error) { panel.append(errorNotice(error)); return; }
   const button = h('button', { type: 'button' }, 'Sign in');
   button.addEventListener('click', () => clerk.openSignIn({ fallbackRedirectUrl: location.href, forceRedirectUrl: location.href }));
   panel.append(withHelp(button, 'Opens the sign-in window of Clerk, our password sign-in service, and brings you back to this page. Use it if your account has a password sign-in: you made it with one, or linked one later.'),

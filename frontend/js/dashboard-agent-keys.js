@@ -6,7 +6,7 @@
  */
 import { api } from './api.js';
 import { h, $, replace, usd, date, copyButton, badge, notice, table, field } from './html.js';
-import { state, enc, flash, errorBox, confirmButton, busy, render, refreshStrip } from './dashboard.js';
+import { state, enc, flash, errorBox, confirmButton, busy, render, refreshStrip, flashError } from './dashboard.js';
 import { labeled, checkLabel, withHelp, hint, describe } from './help.js';
 
 /** Sites an agent key can reach: the first-party sites behind the gateway. */
@@ -56,7 +56,7 @@ export async function agentKeysSection() {
           await api(`/api/v1/agent-keys/${enc(k.cid)}/renew`, { method: 'POST', body: {} });
           await render();
           flash('success', `Renewed ${k.name} for 30 days.`);
-        } catch (error) { flash('error', error.message); }
+        } catch (error) { flashError(error); }
       }), 'aria-describedby': rowHelp.id }, `Renew (${usd(state.config.prices.renew)})`),
       confirmButton('Revoke', `Revoke agent key “${k.name}”? Agents using it stop within minutes.`, async () => {
         await api(`/api/v1/credentials/${enc(k.cid)}`, { method: 'DELETE' });

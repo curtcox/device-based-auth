@@ -72,7 +72,7 @@ export async function approvals(_arg, current) {
     try {
       const answered = await api(`/api/v1/gate-requests/${enc(r.id)}/answer`, { method: 'POST', body: { entry, gate: 'owner', decision: approve ? 'allow' : 'deny' } });
       flash('success', !approve ? 'Denied.' : answered.status === 'allowed' ? 'Approved for the next use.' : 'Approval recorded; remaining gates and mandatory waits still apply.');
-    } catch (error) { flash('error', error.message); }
+    } catch (error) { flashError(error); }
     await load();
   };
   try { labels = new Map((await api('/api/v1/gates')).items.map(g => [g.id, g.label])); } catch { /* ids are shown instead */ }
@@ -111,7 +111,7 @@ function testGateButton(gate) {
       if (r.delivered) flash('success', `“${gate.label}” answered HTTP ${r.status}${r.decision ? ` with “${r.decision}” (a test decides nothing)` : ''}.`);
       else flash('error', `“${gate.label}” did not answer: ${r.status ? `HTTP ${r.status}` : r.error || 'no answer'}. It must answer 2xx within 10 seconds, without redirecting.`);
       await refreshStrip();
-    } catch (error) { flash('error', error.message); }
+    } catch (error) { flashError(error); }
     finally { button.disabled = false; }
   });
   return button;

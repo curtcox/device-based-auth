@@ -6,7 +6,7 @@
  */
 import { api } from './api.js';
 import { h, table } from './html.js';
-import { flash, busy, render, state } from './dashboard.js';
+import { flash, busy, render, state, flashError } from './dashboard.js';
 import { labeled, withHelp, hint, describe as describeControl } from './help.js';
 import { networkOf } from './dashboard-net.js';
 
@@ -27,7 +27,7 @@ export async function signInNetSection(signIn, session, lists) {
       const r = await api('/api/v1/settings/sign-in-gates', { method: 'PUT', body: { net: change } });
       if (r.status === 'pending') flash('info', `Widening this rule waits for that site's sign-in gates (request ${r.gate_request.id}, number ${r.gate_request.number ?? '—'}). Save again once they approve.`);
       else { flash('success', what); await render(); }
-    } catch (error) { flash('error', error.message); }
+    } catch (error) { flashError(error); }
   };
   const removeHint = hint(h('strong', {}, 'Remove'), ': deletes that rule. Sign-ins it covered then follow the default rule, or work from anywhere if there is none. Removing one waits for that site\'s sign-in gates, if it has any; save again once they approve.');
   const removeButton = site => describeControl(h('button', { type: 'button', class: 'link', onclick: remove(site) }, 'Remove'), removeHint);

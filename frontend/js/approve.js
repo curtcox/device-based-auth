@@ -13,6 +13,7 @@ import { preciseAreas, coarsenGrants, PRECISE_AREA_WARNING } from './places.js';
 import { githubPagesOwner, matchesLinkedGithubLogin } from './github-pages.js';
 import { labeled, checkLabel, withHelp, buttonHelp } from './help.js';
 import { reverifyNotice } from './dashboard-reverify.js';
+import { errorDocsLink, errorNotice } from './errors.js';
 
 const ticket = location.hash.slice(1);
 const root = $('#approve-root');
@@ -168,7 +169,7 @@ function approvalForm() {
     if (lifetime !== info.lifetime_seconds) body.lifetime_seconds = lifetime;
     const confirm = readConfirm(form);
     if (confirm) body.confirm = confirm;
-    try { Object.assign(body, readAppApproval(form, info, grants)); } catch (error) { replace(out, notice('error', error.message)); return; }
+    try { Object.assign(body, readAppApproval(form, info, grants)); } catch (error) { replace(out, errorNotice(error)); return; }
     for (const b of form.querySelectorAll('button')) b.disabled = true;
     try { finish('approved', await api('/api/v1/enrollments/approve', { method: 'POST', body })); }
     catch (err) { replace(out, failure(err, () => form.requestSubmit())); for (const b of form.querySelectorAll('button')) b.disabled = false; }
@@ -236,8 +237,8 @@ function failure(error, retry) {
     h('p', {}, h('a', { href: '/app.html#account', target: '_blank', rel: 'noopener', id: 'add-credit' }, 'Add credit on your Account page'), ', then approve again. This request stays open until it expires.'));
   }
   if (error.status === 409) return notice('warn', h('strong', {}, 'Already decided. '), `${error.message}.`);
-  if (error.status === 401) return notice('error', `${error.message}. Sign in again and retry.`);
-  return notice('error', error.message, error.code ? h('span', { class: 'muted small' }, ` (${error.code})`) : null);
+  if (error.status === 401) return notice('error', `${error.message}. Sign in again and retry. `, errorDocsLink(error));
+  return errorNotice(error);
 }
 
 function describeOutcome(status, result, told) {
@@ -259,7 +260,7 @@ async function boot() {
   if (!ticket) { replace(root, notice('error', 'This page needs an enrollment request. Open the link the device showed you.')); return; }
   const [{ mode }, described] = await Promise.all([initAuth(), api('/api/v1/enrollments/describe', { method: 'POST', body: { request: ticket }, auth: false }).catch(error => ({ error }))]);
   if (described.error) {
-    replace(root, notice('error', described.error.code === 'invalid_enrollment' ? 'This enrollment request is invalid or has expired. Ask the device to start again.' : described.error.message));
+    replace(root, (described.error.code === 'invalid_enrollment' ? notice('error', 'This enrollment request is invalid or has expired. Ask the device to start again.') : errorNotice(described.error)));
     return;
   }
   info = described;
@@ -279,4 +280,4 @@ async function boot() {
   }
 }
 
-boot().catch(error => replace(root, notice('error', error.message)));
+boot().catch(error => replace(root, errorNotice(error)));

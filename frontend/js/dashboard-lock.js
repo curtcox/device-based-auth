@@ -4,7 +4,7 @@
  */
 import { api } from './api.js';
 import { h, replace, notice } from './html.js';
-import { state, flash, errorBox, refreshStrip, render } from './dashboard.js';
+import { state, flash, errorBox, refreshStrip, render, flashError } from './dashboard.js';
 import { pageIntro, labeled, withHelp } from './help.js';
 
 /** Page shown while the sign-in gate holds this session: polls it, takes TOTP codes and recovery codes. */
@@ -13,7 +13,7 @@ export async function lockView(current) {
   const seconds = n => n % 60 === 0 ? `${n / 60} minute${n === 60 ? '' : 's'}` : `${n} seconds`;
   const confirm = async answer => {
     let result;
-    try { result = await api('/api/v1/session/confirm', { method: 'POST', body: answer || {} }); } catch (error) { if (answer) flash('error', error.message); else replace(out, errorBox(error)); return; }
+    try { result = await api('/api/v1/session/confirm', { method: 'POST', body: answer || {} }); } catch (error) { if (answer) flashError(error); else replace(out, errorBox(error)); return; }
     if (!current()) return;
     if (result.status === 'confirmed') { clearInterval(state.pollTimer); state.pollTimer = null; flash('success', 'Sign-in confirmed.'); await refreshStrip(); await render(); return; }
     if (result.status === 'denied') { clearInterval(state.pollTimer); replace(out, notice('error', 'This sign-in was refused. Sign out, or use a recovery code.')); return; }
@@ -42,7 +42,7 @@ export async function lockView(current) {
   recover.addEventListener('submit', async event => {
     event.preventDefault();
     try { const r = await api('/api/v1/session/recover', { method: 'POST', body: { code: code.value.trim() } }); flash('warn', `Opened with a recovery code; ${r.recovery_codes_left} left. Make new ones soon.`); await refreshStrip(); await render(); }
-    catch (error) { flash('error', error.message); }
+    catch (error) { flashError(error); }
   });
   await confirm();
   return [

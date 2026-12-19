@@ -8,6 +8,7 @@
 import { DBA } from '/sdk/dba.js';
 import { h, $, replace, notice } from './html.js';
 import { labeled, withHelp } from './help.js';
+import { errorNotice } from './errors.js';
 
 const root = $('#recover-root');
 const dba = new DBA({ origin: location.origin, name: 'dashboard' });
@@ -20,7 +21,7 @@ function method(id, title, intro, fields, label, help, run) {
   form.addEventListener('submit', async event => {
     event.preventDefault();
     const button = form.querySelector('button[type=submit]'); button.disabled = true;
-    try { await run(form); } catch (error) { replace(out, notice('error', error.message)); button.disabled = false; }
+    try { await run(form); } catch (error) { replace(out, errorNotice(error)); button.disabled = false; }
   });
   return h('section', { class: 'panel' }, h('h2', {}, title), h('p', { class: 'muted' }, intro), form);
 }
@@ -63,7 +64,7 @@ async function waiting() {
   const onPending = answer => replace(status, answer.stage === 'waiting' ? `The link was used. This browser gets in at ${when(answer.ready_at)}.` : byEmail ? 'Waiting for the emailed link to be used…' : 'Waiting for approval…');
   onPending({});
   try { await dba.finish({ timeoutMs: byEmail ? 12 * 3600000 : 15 * 60000, onPending }); done(); }
-  catch (error) { replace(status, notice('error', `${error.message}. `)); }
+  catch (error) { replace(status, errorNotice(error)); }
 }
 
 function done() {
@@ -79,7 +80,7 @@ async function start() {
     if (dba.pending?.kind?.startsWith('recover-')) return waiting();
     if (dba.credential && dba.expiresIn() > 0) return replace(root, notice('info', 'This browser is already signed in to an account. '), h('div', { class: 'actions' }, h('a', { class: 'button', href: '/app.html' }, 'Open the dashboard')));
     choose();
-  } catch (error) { replace(root, notice('error', error.message)); }
+  } catch (error) { replace(root, errorNotice(error)); }
 }
 
 start();

@@ -7,7 +7,7 @@
  */
 import { api } from './api.js';
 import { h, $, replace, usd, money, date, copyButton, badge, notice, table, field, dl } from './html.js';
-import { state, enc, flash, errorBox, confirmButton, busy, render } from './dashboard.js';
+import { state, enc, flash, errorBox, confirmButton, busy, render, flashError } from './dashboard.js';
 import { directoryPanel } from './dashboard-directory.js';
 import { labeled, checkLabel, withHelp, buttonHelp } from './help.js';
 import { FIELD_HELP, KIND_HELP, linksIntro } from './links-help.js';
@@ -76,7 +76,7 @@ function linkActions(link) {
       try {
         const result = await api(`/api/v1/links/${enc(link.id)}/verify`, { method: 'POST', body: {} });
         flash(result.verified ? 'success' : 'warn', result.verified ? `${link.name} is verified${result.status === 'at_limit' ? '; its monthly DBA fee cap still applies' : ''}.` : `${link.name} is not verified yet${result.last_error ? `: ${result.last_error.message}` : ''}.`);
-      } catch (error) { flash('error', error.message); }
+      } catch (error) { flashError(error); }
       await render();
     });
   } }, link.status === 'live' ? 'Check again' : 'Verify');
