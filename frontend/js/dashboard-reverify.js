@@ -7,6 +7,7 @@
  */
 import { api } from './api.js';
 import { h, replace, notice } from './html.js';
+import { labeled, withHelp, hint, describe } from './help.js';
 
 /**
  * A panel that opens (or reads) a re-verification and polls it until a gate answers.
@@ -36,10 +37,16 @@ export async function reverifyPanel({ onDone, retry } = {}) {
     if (result.status === 'reverified') {
       stop();
       const again = retry ? h('button', { type: 'button', id: 'reverify-retry', onclick: () => { again.disabled = true; retry(); } }, 'Try again') : null;
-      replace(panel, notice('success', h('strong', {}, 'Confirmed. '), `For the next 10 minutes this browser can do what needs a recent sign-in. ${retry ? '' : 'Try again now.'}`), again ? h('div', { class: 'actions' }, again) : null);
+      replace(panel, notice('success', h('strong', {}, 'Confirmed. '), `For the next 10 minutes this browser can do what needs a recent sign-in. ${retry ? '' : 'Try again now.'}`),
+        again ? h('div', { class: 'actions' }, withHelp(again, 'Repeats the change that asked you to confirm, exactly as you made it.')) : null);
       onDone?.(); return;
     }
-    if (result.status === 'denied') { stop(); replace(panel, notice('error', 'Not confirmed: a gate refused, or nobody answered in time. ', h('button', { type: 'button', class: 'link', onclick: () => { shown = null; ask(); } }, 'Ask again'))); return; }
+    if (result.status === 'denied') {
+      stop();
+      const why = hint('Opens a new request to your gates, with a new number.');
+      replace(panel, notice('error', 'Not confirmed: a gate refused, or nobody answered in time. ', describe(h('button', { type: 'button', class: 'link', onclick: () => { shown = null; ask(); } }, 'Ask again'), why), h('br'), why));
+      return;
+    }
     const req = result.gate_request;
     const factors = req.factors?.entries?.[0]?.gates || [];
     // Polls leave the page alone while nothing changed, so a half-typed code stays.
@@ -48,7 +55,8 @@ export async function reverifyPanel({ onDone, retry } = {}) {
     shown = shape;
     const totp = factors.filter(g => g.kind === 'totp').map(g => {
       const input = h('input', { inputmode: 'numeric', maxlength: 6, autocomplete: 'one-time-code', 'aria-label': `Code from ${g.label}` });
-      const form = h('form', { class: 'row' }, h('label', {}, `Code from “${g.label}”`, input), h('div', { class: 'actions' }, h('button', { type: 'submit' }, 'Confirm with code')));
+      const form = h('form', { class: 'row' }, labeled(`Code from “${g.label}”`, input, `The 6-digit code the authenticator app “${g.label}” shows now.`),
+        h('div', { class: 'actions' }, withHelp(h('button', { type: 'submit' }, 'Confirm with code'), 'Checks the code; if it is right, this browser counts as recently signed in for 10 minutes.')));
       form.addEventListener('submit', event => { event.preventDefault(); ask({ gate: g.id, totp: { code: input.value.trim() } }); });
       return form;
     });
@@ -59,6 +67,7 @@ export async function reverifyPanel({ onDone, retry } = {}) {
       ? h('p', {}, 'Or approve on another of your devices, typing the number shown here.')
       : null;
     replace(panel,
+      h('p', { class: 'muted' }, 'Some changes need proof that it is really you at this browser. Confirm with one of your gates; nothing changes until you do.'),
       h('p', {}, 'Number ', h('strong', { class: 'mono', id: 'reverify-number' }, req.number), ' — whoever approves elsewhere types this number.'),
       ...totp, keys, devices, status);
     if (!timer) timer = setInterval(() => ask(), Math.max(2, req.retry_after || 2) * 1000);

@@ -1,15 +1,15 @@
 /**
- * Dashboard pages for what the account has issued: credentials (list, export, detail), devices and
- * the panic button that revokes everything at once.
+ * Dashboard pages for what the account has issued: credentials (list, export, detail). Devices and
+ * the panic button that revokes everything at once are in dashboard-devices.js.
  */
 import { api } from './api.js';
 import { appGroups, appBudgetPanel } from './dashboard-apps.js';
-import { authMode } from './auth.js';
+import { currentDevice } from './auth.js';
 import { h, replace, date, relative, duration, jsonBlock, copyButton, badge, notice, table, dl, field, describeKey } from './html.js';
 import { inspectCredential, evaluateGrants } from '/lib/verify/index.js';
 import { credentialsCsv, credentialsJson } from './export.js';
-import { state, enc, flash, errorBox, confirmButton, busy, render } from './dashboard.js';
-import { pageIntro, labeled, withHelp, buttonHelp } from './help.js';
+import { state, enc, flash, confirmButton, render } from './dashboard.js';
+import { pageIntro, labeled, withHelp, buttonHelp, hint, describe } from './help.js';
 
 // The list filter outlives navigation, so returning to the list keeps it.
 const credentialFilter = { status: '', audience: '' };
@@ -77,7 +77,7 @@ export async function credentials() {
       'Active credentials work now; expired ones ran past their end date; revoked ones you stopped.'),
     labeled('Audience', h('input', { name: 'audience', value: credentialFilter.audience, placeholder: 'e.g. hashbin.org' }),
       'The site a credential is for. Enter one to see only what can act on that site.'),
-    h('div', { class: 'shrink' }, withHelp(h('button', { type: 'submit', class: 'secondary' }, 'Filter'), 'Shows only credentials matching both. Exports follow the filter.')));
+    h('div', {}, withHelp(h('button', { type: 'submit', class: 'secondary' }, 'Filter'), 'Shows only credentials matching both. Exports follow the filter.')));
   filter.addEventListener('submit', event => {
     event.preventDefault();
     credentialFilter.status = field(filter, 'status'); credentialFilter.audience = field(filter, 'audience');
@@ -112,6 +112,38 @@ export async function credentials() {
 
 const EVENT_LABELS = { issued: 'Issued', renewed: 'Renewed', rotated: 'Rotated to a new key', recovered: 'Renewed after an issuer key was withdrawn (free)', revoked: 'Revoked' };
 
+/** What a service record is for, by purpose (the first sentence is what tests look for). */
+const SERVICE_RECORDS = {
+  'joined-view': 'This is a read-only service record. It has no device key or exported credential. devicebasedauth.org mints five-minute balance-read tokens from it; revoking it stops balance sharing.',
+  events: 'This is a site-events service record. It has no device key or exported credential. devicebasedauth.org mints five-minute tokens from it that publish to one subetha topic for the sites you chose; revoking it stops site events.',
+  connector: 'This is the connection record of an AI client or agent key. It has no device key or exported credential. devicebasedauth.org gives the client short-lived tokens for the sites listed here; revoking it cuts the client off from all of them and cancels its subscriptions and tasks.',
+  'workload-bearer': 'This is the bearer form of a workload trust policy. It has no device key or exported credential. Bearer tokens exchanged under the policy carry its status bit, so revoking it stops all of them.'
+};
+const SERVICE_REVOKE = {
+  'joined-view': 'Stops balance sharing: devicebasedauth.org can no longer read your balances at the linked sites, and app budget checks that rely on it pause. Turn sharing on again on the Sites page to make a new record.',
+  events: 'Stops site events: the sites you chose can no longer publish to your subetha topic. Turn them on again on the Sites page to make a new record.',
+  connector: 'Cuts this AI client or agent key off from every site listed here: its tokens stop working and its subscriptions and tasks are cancelled. To use it again, connect it again (or create a new agent key).',
+  'workload-bearer': 'Stops every bearer token exchanged under its trust policy, on every site listed here.'
+};
+
+const historyTable = cred => table(['When', 'Event', 'Detail'], (cred.events || []).slice().reverse().map(e => [date(e.at), EVENT_LABELS[e.type] || e.type, e.reason || e.source || e.jti || '']));
+
+/** The Revoke button of a credential page, with its consequences spelled out. */
+function revokeArea(cred, cid, name) {
+  if (cred.state === 'revoked') return notice('error', `Revoked ${date(cred.revoked_at)}${cred.revoked_reason ? ` — ${cred.revoked_reason}` : ''}.`);
+  const mine = currentDevice()?.payload?.cid === cid;
+  const what = cred.kind === 'service'
+    ? SERVICE_REVOKE[cred.purpose] || 'Stops whatever uses this service record.'
+    : 'Stops this credential everywhere: online checks refuse it at once, and sites that read the status list within about a minute. Credentials it delegated are revoked with it. Use it when the device is lost, compromised or no longer needed.';
+  const help = [what, mine ? ' This is the credential this browser signs in with, so revoking it signs you out here.' : '',
+    cred.kind === 'service' ? ' Free, and it cannot be undone.' : ' Free, and it cannot be undone: to give the device access again, it must enroll and be approved again (a new charge).'];
+  return h('div', { class: 'actions', id: 'revoke-area' }, confirmButton('Revoke', `Revoke “${name}”? It stops working everywhere within about a minute. This cannot be undone.`, async () => {
+    const result = await api(`/api/v1/credentials/${enc(cid)}`, { method: 'DELETE' });
+    flash('success', `Revoked ${result.count} credential${result.count === 1 ? '' : 's'}: ${result.revoked.join(', ')}.`);
+    await render();
+  }, { confirmLabel: 'Yes, revoke it', help }));
+}
+
 /** Page #credential/{cid}: one credential, its grants, decisions, confirmation and revoke. */
 export async function credential(cid) {
   const [cred, decisions] = await Promise.all([
@@ -121,22 +153,21 @@ export async function credential(cid) {
   let decoded = null;
   try { decoded = inspectCredential(cred.jws); } catch { decoded = null; }
   const name = cred.device?.name || 'Unnamed device';
-  const revoke = cred.state === 'revoked'
-    ? notice('error', `Revoked ${date(cred.revoked_at)}${cred.revoked_reason ? ` — ${cred.revoked_reason}` : ''}.`)
-    : h('div', { class: 'actions', id: 'revoke-area' }, confirmButton('Revoke', `Revoke “${name}”? It stops working everywhere within about a minute. This cannot be undone.`, async () => {
-      const result = await api(`/api/v1/credentials/${enc(cid)}`, { method: 'DELETE' });
-      flash('success', `Revoked ${result.count} credential${result.count === 1 ? '' : 's'}: ${result.revoked.join(', ')}.`);
-      await render();
-    }, { confirmLabel: 'Yes, revoke it' }));
+  const revoke = revokeArea(cred, cid, name);
 
   if (cred.kind === 'service') return [
     h('p', {}, h('a', { href: '#credentials' }, '← All credentials'), ' · ', h('a', { href: '#sites' }, 'Manage balance sharing')),
     h('h1', {}, name, ' ', badge(cred.state)),
-    notice('info', cred.purpose === 'events' ? 'This is a site-events service record. It has no device key or exported credential. devicebasedauth.org mints five-minute tokens from it that publish to one subetha topic for the sites you chose; revoking it stops site events.' : 'This is a read-only service record. It has no device key or exported credential. devicebasedauth.org mints five-minute balance-read tokens from it; revoking it stops balance sharing.'),
+    pageIntro({
+      what: 'A service record: a credential devicebasedauth.org holds for you to run a feature, rather than one a device holds. Read what it allows and its history, or revoke it to stop the feature.',
+      why: 'Come here to check what a feature you turned on can do, or to switch it off from the credential side.',
+      more: h('p', {}, 'Service records are listed with your credentials so one Revoke, or Revoke everything, covers them too. Read more in ', h('a', { href: '/docs/concepts/service-credential.html' }, 'Service credential'), '.')
+    }),
+    notice('info', SERVICE_RECORDS[cred.purpose] || 'This is a service record. It has no device key or exported credential.'),
     dl([['Credential id', cred.cid], ['Purpose', cred.purpose], ['Audiences', cred.aud.join(', ')], ['Expires', date(cred.exp, true)], ['Status list', `${cred.status.uri} #${cred.status.idx}`]]),
     revoke, h('h2', {}, 'What it allows'),
     h('ul', { class: 'english', id: 'grant-descriptions' }, (cred.descriptions || []).map(text => h('li', {}, text))),
-    h('h2', {}, 'History'), table(['When', 'Event', 'Detail'], (cred.events || []).slice().reverse().map(e => [date(e.at), EVENT_LABELS[e.type] || e.type, e.reason || e.source || e.jti || '']))
+    h('h2', {}, 'History'), historyTable(cred)
   ];
 
   // Periodic confirmation (task B7): when it was last confirmed, and "stop trusting now".
@@ -150,14 +181,17 @@ export async function credential(cid) {
           await api(`/api/v1/credentials/${enc(cid)}/unconfirm`, { method: 'POST', body: {} });
           flash('success', `Stopped trusting ${cid} until it is confirmed again.`);
           await render();
-        }, { confirmLabel: 'Yes, stop trusting it' }))
+        }, { confirmLabel: 'Yes, stop trusting it', help: `Sites that check online refuse this credential until its gates confirm it again; sites that verify offline keep accepting its last confirmation until ${date(confirmedUntil, true)}. Use it when you doubt the device but may want it back; revoke it to stop it for good. Free.` }))
         : null)
     : null;
 
+  const checkHelp = hint('Check now evaluates the grants here in your browser with the same evaluator verifiers use (offline: no location, no usage counters). Nothing is sent or charged.');
   const check = h('form', { class: 'row', id: 'check-action' },
-    h('label', {}, 'Action', h('input', { name: 'action', placeholder: cred.grants[0]?.actions?.[0] || 'ns:verb', required: true })),
-    h('label', {}, 'Resource (optional)', h('input', { name: 'resource' })),
-    h('div', { class: 'shrink' }, h('button', { type: 'submit', class: 'secondary' }, 'Check now')));
+    labeled('Action', h('input', { name: 'action', placeholder: cred.grants[0]?.actions?.[0] || 'ns:verb', required: true }),
+      'An action as sites name it, like hashbin:content:write. Type one to see whether this credential allows it.'),
+    labeled('Resource (optional)', h('input', { name: 'resource' }),
+      'What the action is on, like a file path or job name, for grants limited to some resources. Leave empty to check the action alone.'),
+    h('div', { class: 'shrink' }, describe(h('button', { type: 'submit', class: 'secondary' }, 'Check now'), checkHelp)));
   const checkResult = h('div', {});
   check.addEventListener('submit', event => {
     event.preventDefault();
@@ -170,10 +204,20 @@ export async function credential(cid) {
   toPlayground.addEventListener('click', () => { try { sessionStorage.setItem('dba-playground-credential', cred.jws); } catch { /* ignore */ } });
   const toInspector = h('a', { href: '/tools/inspector.html', class: 'button secondary small' }, 'Open in the inspector');
   toInspector.addEventListener('click', () => { try { sessionStorage.setItem('dba-inspector-credential', cred.jws); } catch { /* ignore */ } });
+  const copy = copyButton('Copy credential', () => cred.jws, { id: 'copy-jws' });
 
   return [
     h('p', {}, h('a', { href: '#credentials' }, '← All credentials')),
     h('h1', {}, name, ' ', badge(cred.state)),
+    pageIntro({
+      what: 'One credential: what it lets its device do, at which sites, until when, and what has happened to it. You can test an action against it, copy it, or revoke it.',
+      why: 'Come here to check exactly what a device may do, to see whether sites have been asking about it, or to stop it.',
+      more: [
+        'Version goes up each time the device renews it or moves to a new key. The key thumbprint identifies the device key it is bound to: the credential is useless without that key. The status list is the public list where its revocation is published.',
+        'Online decisions are the checks sites asked devicebasedauth.org to make for it in the last 90 days. Sites that verify it offline never report here.',
+        h('p', {}, 'Read more in ', h('a', { href: '/docs/concepts/credential.html' }, 'Credential'), ', ', h('a', { href: '/docs/concepts/renewal.html' }, 'Renewal'), ', ', h('a', { href: '/docs/concepts/confirmation.html' }, 'Confirmation'), ' and ', h('a', { href: '/docs/concepts/revocation.html' }, 'Revocation'), '.')
+      ]
+    }),
     appBudgetPanel(cred, { flash, render, checkPrice: state.config.prices.app_budget_check }),
     dl([
       ['Credential id', h('span', { class: 'mono' }, cred.cid)],
@@ -194,16 +238,17 @@ export async function credential(cid) {
     h('ul', { class: 'english', id: 'grant-descriptions' }, (cred.descriptions || []).map(text => h('li', {}, text))),
     h('details', {}, h('summary', {}, 'Grants as JSON'), jsonBlock(cred.grants)),
     h('h3', {}, 'What can this device do right now?'),
-    h('p', { class: 'muted small' }, 'Evaluated here in your browser with the same evaluator verifiers use (offline: no location, no usage counters).'),
+    h('p', { class: 'muted small' }, checkHelp),
     check, checkResult,
-    h('div', { class: 'actions' }, toPlayground, toInspector),
+    h('div', { class: 'actions' }, withHelp(toPlayground, 'Opens this credential in the playground, to try actions, places and times against its grants.'),
+      withHelp(toInspector, 'Opens it in the inspector, which checks its signature and shows every claim.')),
     h('h2', {}, 'The credential'),
     h('p', { class: 'muted small' }, 'Credentials are not secret — they are useless without the device\'s private key — but they do show device names and places to every site they are presented to.'),
-    h('div', { class: 'actions' }, copyButton('Copy credential', () => cred.jws, { id: 'copy-jws' })),
+    h('div', { class: 'actions' }, withHelp(copy, 'Copies the signed credential text, to install on its device by hand or to inspect elsewhere. Anyone who reads it sees the device name and what it allows.')),
     h('pre', { class: 'code wrap', id: 'raw-jws' }, cred.jws),
     decoded ? [h('h3', {}, 'Decoded header'), jsonBlock(decoded.header), h('h3', {}, 'Decoded payload'), jsonBlock(decoded.payload, { id: 'decoded-payload' })] : notice('warn', 'The stored credential could not be decoded.'),
     h('h2', {}, 'History'),
-    table(['When', 'Event', 'Detail'], (cred.events || []).slice().reverse().map(e => [date(e.at), EVENT_LABELS[e.type] || e.type, e.reason || e.source || e.jti || ''])),
+    historyTable(cred),
     h('h2', {}, 'Online decisions'),
     decisions.items.length
       ? table(['When', 'Audience', 'Action', 'Resource', 'Country', 'Result'], decisions.items.map(d => [date(d.at), d.audience, h('span', { class: 'mono' }, d.action), d.resource ?? '—', d.country ?? '—', [badge(d.allow ? 'allow' : 'deny'), h('span', { class: 'muted small' }, ` ${d.code}`)]]))
@@ -211,62 +256,5 @@ export async function credential(cid) {
   ];
 }
 
-// ---------------------------------------------------------------------------------------------
-// Devices
-
-/** Page #devices: enrolled devices, each revocable with all its credentials. */
-export async function devices() {
-  const data = await api('/api/v1/devices');
-  const rows = data.items.map(d => {
-    const active = d.credentials.filter(c => c.state === 'active').length;
-    return [
-      [h('strong', {}, d.name || 'Unnamed device'), h('div', { class: 'muted small' }, `${d.kind || 'other'} · ${describeKey(d)}`)],
-      [h('div', { class: 'mono small' }, d.id), h('div', { class: 'mono small muted', title: 'Key thumbprint' }, d.jkt)],
-      [`${active} active of ${d.credentials.length}`, h('div', { class: 'small' }, d.credentials.map((c, i) => [i ? ', ' : '', h('a', { href: `#credential/${enc(c.cid)}` }, c.cid)]))],
-      date(d.created_at),
-      d.revoked_at ? badge('revoked') : confirmButton('Revoke device', `Revoke every credential of “${d.name}”?`, async () => {
-        const result = await api(`/api/v1/devices/${enc(d.id)}/revoke`, { method: 'POST', body: {} });
-        flash('success', `Revoked the device and ${result.count} credential${result.count === 1 ? '' : 's'}.`);
-        await render();
-      }, { confirmLabel: 'Yes, revoke all' })
-    ];
-  });
-  return [
-    h('h1', {}, 'Devices'),
-    h('p', { class: 'muted' }, 'A device is one key pair. Revoking a device revokes every credential bound to its key.'),
-    rows.length ? table(['Device', 'Id and key', 'Credentials', 'First seen', ''], rows) : h('p', { class: 'muted' }, 'No devices yet.')
-  ];
-}
-
-
-// ---------------------------------------------------------------------------------------------
-// Panic button
-
-/** Page #panic: revoke every credential on the account, or every one for one audience. */
-export async function panic() {
-  const form = h('form', { class: 'stack', id: 'panic-form' },
-    h('label', {}, 'Only for one audience (optional)', h('input', { name: 'audience', placeholder: 'leave empty for every audience' })),
-    h('label', {}, 'Type revoke-all to confirm', h('input', { name: 'confirm', autocomplete: 'off', required: true, spellcheck: 'false' })),
-    h('button', { type: 'submit', class: 'danger', disabled: true, id: 'panic-button' }, 'Revoke everything'));
-  const out = h('div', {});
-  form.elements.confirm.addEventListener('input', () => { form.querySelector('#panic-button').disabled = form.elements.confirm.value.trim() !== 'revoke-all'; });
-  form.addEventListener('submit', event => {
-    event.preventDefault();
-    if (field(form, 'confirm') !== 'revoke-all') return;
-    busy(form, async () => {
-      const audience = field(form, 'audience');
-      try {
-        const result = await api('/api/v1/revoke-all', { method: 'POST', body: { confirm: 'revoke-all', ...(audience ? { audience } : {}) } });
-        replace(out, notice('success', `Revoked ${result.count} credential${result.count === 1 ? '' : 's'}. Online checks refuse them now; offline verifiers within about a minute plus their cache time.`));
-        form.reset(); form.querySelector('#panic-button').disabled = true;
-      } catch (error) { replace(out, errorBox(error)); }
-    });
-  });
-  return [
-    h('h1', {}, 'Revoke everything'),
-    h('div', { class: 'panel danger-zone' },
-      h('p', {}, 'Lost a laptop? Leaked a key? This revokes every credential on the account (or every credential for one audience) at once. Revocation is free and cannot be undone; devices must enroll again.'),
-      authMode() === 'device' ? notice('warn', 'This browser is signed in with a device credential, which will be revoked too. You will need to sign in again.') : null,
-      form, out)
-  ];
-}
+// Devices and the panic button live in dashboard-devices.js; app.js imports them from here.
+export { devices, panic } from './dashboard-devices.js';

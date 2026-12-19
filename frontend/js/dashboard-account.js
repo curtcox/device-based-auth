@@ -8,6 +8,7 @@ import { h, replace, usd, money, num, date, badge, notice, table, dl, field } fr
 import { state, view, enc, flash, errorBox, confirmButton, busy, refreshStrip, render } from './dashboard.js';
 import { emailSection, recoverySection, signInSection } from './dashboard-recovery.js';
 import { identitiesSection } from './dashboard-identities.js';
+import { pageIntro, labeled, checkLabel, withHelp, hint } from './help.js';
 
 // ---------------------------------------------------------------------------------------------
 // Account
@@ -17,10 +18,14 @@ function settingsForm(settings) {
   const cap = settings.max_renewals_per_credential_per_month;
   const form = h('form', { class: 'stack', id: 'settings-form' },
     h('div', { class: 'row' },
-      h('label', {}, 'Credentials issued per day (UTC)', h('input', { name: 'issues', type: 'number', min: 1, max: 100000, step: 1, required: true, value: String(settings.max_issues_per_day) })),
-      h('label', {}, 'Renewals per credential per month', h('span', { class: 'hint' }, ' — empty for no cap'), h('input', { name: 'renewals', type: 'number', min: 1, max: 100000, step: 1, value: cap === null ? '' : String(cap) }))),
-    h('label', { class: 'row' }, h('input', { type: 'checkbox', name: 'require_zdr', checked: Boolean(settings.require_zdr) }), 'Require ZDR/HIPAA (refuse Claude Linked billing; require my own Anthropic workload link)'),
-    h('div', { class: 'actions' }, h('button', { type: 'submit' }, 'Save limits')));
+      labeled('Credentials issued per day (UTC)', h('input', { name: 'issues', type: 'number', min: 1, max: 100000, step: 1, required: true, value: String(settings.max_issues_per_day) }),
+        'The most credentials this account may issue in a day, counted in UTC, from 1 to 100,000. Lower it to limit what a leaked key or session could spend.'),
+      labeled('Renewals per credential per month', h('input', { name: 'renewals', type: 'number', min: 1, max: 100000, step: 1, value: cap === null ? '' : String(cap) }),
+        'The most times one credential may renew in a month. Empty for no cap.')),
+    checkLabel(h('input', { type: 'checkbox', name: 'require_zdr', checked: Boolean(settings.require_zdr) }), 'Require ZDR/HIPAA (refuse Claude Linked billing; require my own Anthropic workload link)',
+      'Tick it if your Claude calls must stay in your own Anthropic organization: Claude Linked billing, which runs them in devicebasedauth.org\'s organization, is then refused. Turning it off needs a recent sign-in.'),
+    h('div', { class: 'actions' }, withHelp(h('button', { type: 'submit' }, 'Save limits'),
+      'Saves all three. Lowering a limit works at once; raising or removing one needs a recent sign-in and sends a security notice.')));
   const out = h('div', {});
   form.addEventListener('submit', event => {
     event.preventDefault();
@@ -75,15 +80,18 @@ function pushSection(subscriptions) {
   if (!state.config.push_public_key) return [intro, h('p', { class: 'muted' }, 'Security notices are not configured on this server.')];
   const mine = pushStore()?.getItem(PUSH_ID);
   const out = h('div', { id: 'push-result' });
+  const offHelp = hint(h('strong', {}, 'Turn off'), ': that browser stops getting security notices. Every subscribed browser is told, so notices cannot be silenced unnoticed. Turn it on again from that browser.');
   const rows = (subscriptions?.items || []).map(s => [
     [h('strong', {}, s.name), s.id === mine ? [' ', badge('active', 'this browser')] : null], h('span', { class: 'mono small' }, s.push_service), date(s.created_at),
     confirmButton('Turn off', `Stop security notices to “${s.name}”? Every subscribed browser is told.`, async () => {
       await disablePush(s); flash('success', `Security notices to ${s.name} are off.`); await render();
-    })
+    }, { describedBy: offHelp })
   ]);
   const form = h('form', { class: 'stack', id: 'push-form' },
-    h('label', {}, 'Name for this browser', h('input', { name: 'name', value: browserName(), maxlength: 64, required: true })),
-    h('div', { class: 'actions' }, h('button', { type: 'submit' }, 'Notify this browser')));
+    labeled('Name for this browser', h('input', { name: 'name', value: browserName(), maxlength: 64, required: true }),
+      'A name to tell this browser apart in the list of browsers that get notices.'),
+    h('div', { class: 'actions' }, withHelp(h('button', { type: 'submit' }, 'Notify this browser'),
+      'Asks the browser for permission to show notifications, then subscribes it and sends a first notice so you can see it works.')));
   form.addEventListener('submit', event => {
     event.preventDefault();
     busy(form, async () => {
@@ -96,7 +104,7 @@ function pushSection(subscriptions) {
   });
   return [
     intro,
-    rows.length ? table(['Browser', 'Push service', 'Added', ''], rows) : h('p', { class: 'muted' }, 'No browser gets security notices yet.'),
+    rows.length ? [h('p', { class: 'small' }, offHelp), table(['Browser', 'Push service', 'Added', ''], rows)] : h('p', { class: 'muted' }, 'No browser gets security notices yet.'),
     pushSupported() ? form : h('p', { class: 'muted' }, 'This browser cannot receive push notifications.'),
     out
   ];
@@ -112,6 +120,14 @@ export async function accountView() {
   const linked = await identitiesSection();
   return [
     h('h1', {}, 'Account'),
+    pageIntro({
+      what: 'Your balance and this month\'s spending, adding credit, spending limits, security notices and emails, linked accounts, and the ways back in if you lose your devices.',
+      why: 'Come here to top up, to cap what a misbehaving key or device could spend, to choose how you hear about changes to your account, and to make sure you cannot be locked out.',
+      more: [
+        'Amounts are in micro-dollars (µ$): a million make a dollar. Issuing, renewing and checking credentials draw on your balance; revoking is free.',
+        h('p', {}, 'Read more in ', h('a', { href: '/docs/accounts.html' }, 'Accounts'), ' and ', h('a', { href: '/docs/concepts/microdollars.html' }, 'Micro-dollars'), ', and see ', h('a', { href: '/pricing.html' }, 'pricing'), '.')
+      ]
+    }),
     dl([
       ['Account id', h('span', { class: 'mono', id: 'account-id' }, a.account)],
       ['Balance', h('strong', { id: 'account-balance' }, money(a.balance_microdollars))],
@@ -141,8 +157,9 @@ export async function accountView() {
 
 function localDeposit() {
   const form = h('form', { class: 'row', id: 'deposit-form' },
-    h('label', {}, 'Development credit (USD)', h('input', { name: 'dollars', type: 'number', min: '0.000001', max: '100', step: 'any', value: '5', required: true })),
-    h('div', { class: 'shrink' }, h('button', { type: 'submit' }, 'Add development credit')));
+    labeled('Development credit (USD)', h('input', { name: 'dollars', type: 'number', min: '0.000001', max: '100', step: 'any', value: '5', required: true }),
+      'Pretend dollars for trying things out locally, up to $100 at a time.'),
+    h('div', {}, withHelp(h('button', { type: 'submit' }, 'Add development credit'), 'Adds that much to this local account\'s balance at once. It is not real money.')));
   const out = h('div', {});
   form.addEventListener('submit', event => {
     event.preventDefault();
@@ -166,7 +183,7 @@ function cardDeposit() {
   const url = state.config.topup_url;
   return [
     h('p', { class: 'muted' }, 'Your balance for devicebasedauth.org is your allowance in tally, the prepaid ledger shared by devicebasedauth.org, hashbin.org, cronly.org and subetha.us. Add credit or move it between services there; it appears here within a minute.'),
-    url ? h('p', {}, h('a', { class: 'button', href: url }, 'Add credit in tally')) : notice('info', 'Payments are not configured on this server.')
+    url ? h('p', {}, withHelp(h('a', { class: 'button', href: url }, 'Add credit in tally'), 'Opens tally, where you pay by card and move credit between services.')) : notice('info', 'Payments are not configured on this server.')
   ];
 }
 
@@ -188,16 +205,25 @@ export async function transactions(arg) {
   let cursor = first.next_cursor;
   if (cursor) {
     const more = h('button', { type: 'button', class: 'secondary' }, 'Load older');
+    const moreHelp = withHelp(more, 'Adds the next page of older rows below.');
     more.addEventListener('click', async () => {
       const next = await api(`${path}?cursor=${enc(cursor)}`);
       const tbody = t.querySelector('tbody');
       for (const cells of rows(next.items)) tbody.append(h('tr', {}, cells.map((cell, i) => h('td', { 'data-label': headers[i] }, cell))));
-      cursor = next.next_cursor; if (!cursor) more.remove();
+      cursor = next.next_cursor; if (!cursor) moreHelp.remove();
     });
-    wrap.append(more);
+    wrap.append(moreHelp);
   }
   return [
     h('h1', {}, 'Transactions'),
+    pageIntro({
+      what: 'Every charge to your devicebasedauth.org balance (Ledger), and every change made to your account (Audit trail).',
+      why: 'Come here to see what you paid for and when, or to check who issued, revoked or changed something, for example after a security notice you did not expect.',
+      more: [
+        'Small charges (reads, decisions, token exchanges and sign-ins) are summed into one ledger row per kind per day. Amounts are in micro-dollars: a million make a dollar.',
+        h('p', {}, 'Deposits, transfers and refunds are kept in tally, the ledger your balance comes from. See ', h('a', { href: '/pricing.html' }, 'pricing'), ' for what each kind costs.')
+      ]
+    }),
     h('div', { class: 'tabs' },
       h('a', { href: '#transactions', class: `button small ${tab === 'ledger' ? '' : 'secondary'}` }, 'Ledger'),
       h('a', { href: '#transactions/audit', class: `button small ${tab === 'audit' ? '' : 'secondary'}` }, 'Audit trail')),

@@ -10,6 +10,7 @@
 import { api } from './api.js';
 import { h, $, replace, date, table } from './html.js';
 import { enc, flash, errorBox, confirmButton, render } from './dashboard.js';
+import { hint, describe } from './help.js';
 
 export const LINKABLE = Object.freeze({ github: 'GitHub', microsoft: 'Microsoft', google: 'Google', anthropic: 'Claude', openai: 'ChatGPT' });
 const PENDING = 'dba-identity-link';
@@ -51,6 +52,8 @@ export async function identitiesSection() {
   let items;
   try { ({ items } = await api('/api/v1/identities')); } catch (error) { return errorBox(error); }
   const out = h('div', { role: 'status' });
+  const unlinkHelp = hint(h('strong', {}, 'Unlink'), ': credentials that show sites that account, or that rely on a group or organisation membership known through it, are revoked. It needs a recent sign-in and cannot be undone, though you can link the account again.');
+  const linkHelp = hint(h('strong', {}, 'Link'), ': takes you to that company\'s sign-in; when you come back, the account you signed in with is linked here. Free.');
   return h('div', { class: 'stack', id: 'linked-accounts' },
     h('p', { class: 'muted small' }, 'Link the accounts you sign in with at GitHub, Microsoft, Google, Claude or ChatGPT. Group gates, organisation requirements in grants, and sites that ask who you are there use them. Linking is free; DBA keeps no token from the sign-in.'),
     items.length ? table(['Account', 'Where', 'Linked', ''], items.map(i => [
@@ -60,9 +63,11 @@ export async function identitiesSection() {
       confirmButton('Unlink', `Unlink ${LINKABLE[i.provider] ?? i.provider} ${label(i)}? Group memberships and credentials that rely on it stop working.`, async () => {
         await api(`/api/v1/identities/${enc(i.id)}`, { method: 'DELETE' });
         flash('success', `Unlinked ${label(i)}.`); await render();
-      })
+      }, { describedBy: unlinkHelp })
     ])) : h('p', { class: 'muted' }, 'No linked accounts yet.'),
+    items.length ? h('p', { class: 'small' }, unlinkHelp) : null,
     h('div', { class: 'actions' }, Object.entries(LINKABLE).map(([provider, name]) =>
-      h('button', { type: 'button', class: 'secondary small', onclick: () => startLink(provider, out) }, `Link ${name}`))),
+      describe(h('button', { type: 'button', class: 'secondary small', onclick: () => startLink(provider, out) }, `Link ${name}`), linkHelp))),
+    h('p', { class: 'small' }, linkHelp),
     out);
 }

@@ -106,7 +106,10 @@ test('devices, API keys, audiences and the panic button', async ({ page, request
   await page.getByRole('button', { name: 'Revoke' }).last().click();
   await page.getByRole('button', { name: 'Yes, revoke' }).click();
   await expect(page.locator('#flash')).toContainText('Revoked managed agent');
-  await expect(page.locator('#view')).toContainText('revoked');
+  // The revoked key's row shows a badge instead of its buttons once the page has re-rendered (the
+  // word alone is not enough: site action descriptions on the page say "revoked" too).
+  await expect(page.getByRole('button', { name: /^Renew/ })).toHaveCount(0);
+  await expect(page.locator('#view .badge-revoked')).toBeVisible();
 
   // Registered clients (B17 VX6): a confidential client for a product, its secret shown once.
   await page.getByLabel('Product').selectOption('teams-developer-portal');
