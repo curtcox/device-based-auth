@@ -6,8 +6,29 @@
  * key on the approval page, or another of the owner's devices typing the number shown here.
  */
 import { api } from './api.js';
+import { authMode, reauthenticate } from './auth.js';
 import { h, replace, notice } from './html.js';
 import { labeled, withHelp, hint, describe } from './help.js';
+
+/**
+ * What a page outside the dashboard shows when an operation needs a recent sign-in (403
+ * reverification_required): a button that signs in again, or asks one of the owner's gates and
+ * then offers to repeat the refused operation. The server's message is written for API callers,
+ * so the page says in `what` what was refused instead.
+ * @param {{ what: string, retry: () => void }} options
+ * @returns {HTMLElement}
+ */
+export function reverifyNotice({ what, retry }) {
+  const why = hint(authMode() === 'clerk' ? 'Signs you out, then shows the sign-in panel here. This request stays open.' : 'Asks one of your gates (an authenticator app, a passkey or security key, or another of your devices). Then you can try again here.');
+  const open = h('button', { type: 'button', class: 'link' }, authMode() === 'clerk' ? 'Sign in again' : 'Confirm it is you');
+  const box = notice('warn', h('strong', {}, 'Please confirm it is you. '), `${what} Nothing has been done yet. `, describe(open, why), h('br'), why);
+  open.addEventListener('click', async () => {
+    open.disabled = true;
+    if (authMode() === 'clerk') { await reauthenticate(); return; }
+    replace(box, await reverifyPanel({ retry }));
+  });
+  return box;
+}
 
 /**
  * A panel that opens (or reads) a re-verification and polls it until a gate answers.

@@ -12,6 +12,7 @@ import { validateGrants, describeGrant } from '/lib/verify/index.js';
 import { preciseAreas, coarsenGrants, PRECISE_AREA_WARNING } from './places.js';
 import { githubPagesOwner, matchesLinkedGithubLogin } from './github-pages.js';
 import { labeled, checkLabel, withHelp, buttonHelp } from './help.js';
+import { reverifyNotice } from './dashboard-reverify.js';
 
 const ticket = location.hash.slice(1);
 const root = $('#approve-root');
@@ -170,7 +171,7 @@ function approvalForm() {
     try { Object.assign(body, readAppApproval(form, info, grants)); } catch (error) { replace(out, notice('error', error.message)); return; }
     for (const b of form.querySelectorAll('button')) b.disabled = true;
     try { finish('approved', await api('/api/v1/enrollments/approve', { method: 'POST', body })); }
-    catch (err) { replace(out, failure(err)); for (const b of form.querySelectorAll('button')) b.disabled = false; }
+    catch (err) { replace(out, failure(err, () => form.requestSubmit())); for (const b of form.querySelectorAll('button')) b.disabled = false; }
   });
   form.querySelector('#deny-button').addEventListener('click', async () => {
     for (const b of form.querySelectorAll('button')) b.disabled = true;
@@ -224,7 +225,11 @@ function readConfirm(form) {
   return { gates: [{ any: [field(form, 'confirm_gate')], timeout_s: minutes * 60, on_timeout: field(form, 'confirm_on_timeout') }], every_s: hours * 3600 };
 }
 
-function failure(error) {
+/** @param {() => void} [retry] repeats the refused decision once the owner has confirmed it is them */
+function failure(error, retry) {
+  if (error.code === 'reverification_required' && retry) {
+    return reverifyNotice({ what: 'This device asks for permissions on devicebasedauth.org itself, so approving it needs a sign-in or confirmation from the last 10 minutes.', retry });
+  }
   if (error.status === 402) {
     return notice('error', h('p', {}, h('strong', {}, 'Insufficient balance. '), `Approving costs ${money(error.details?.price_microdollars ?? info.price_microdollars)}`,
       error.details?.needed_microdollars ? `; you need ${money(error.details.needed_microdollars)} more` : '', '.'),

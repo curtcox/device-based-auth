@@ -45,7 +45,7 @@ no Run or Preview button; they say the runner is not available yet and show CI's
 5. Set `enabled: true` in `runner` in `scripts/docs-config.mjs`, run `npm run docs:generate`, and
    commit with a task B18 note. Example pages then show Run and Preview.
 6. Open https://devicebasedauth.org/docs/examples/whoami.html, press Preview (it spends nothing),
-   then Run on production with a funded account: approve the runner, confirm the 9 µ$ read, and
+   then Run on production with a funded account: approve the runner, confirm the read (12 µ$ on 2026-12-18), and
    check that End session revokes the runner's credential on the dashboard.
 
 ## Turning it off

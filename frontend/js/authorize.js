@@ -5,10 +5,11 @@
  * client_id dbamcp_…) asking to use the account through the MCP server like an API key.
  */
 import { api } from './api.js';
-import { initAuth, renderSignIn, signedInLabel, authMode, reauthenticate } from './auth.js';
+import { initAuth, renderSignIn, signedInLabel, authMode } from './auth.js';
 import { h, $, replace, badge, notice, dl } from './html.js';
 import { b64u, unb64u } from '/lib/verify/index.js';
 import { labeled, checkLabel, withHelp, buttonHelp, describe } from './help.js';
+import { reverifyNotice } from './dashboard-reverify.js';
 
 const PARAMS = ['client_id', 'redirect_uri', 'response_type', 'scope', 'state', 'nonce', 'code_challenge', 'code_challenge_method', 'resource', 'acr_values'];
 const MCP_PREFIX = 'dbamcp_';
@@ -132,9 +133,9 @@ function decider(out, extra = () => ({})) {
       replace(out, notice('info', approve ? (result.denied ? 'Not approved; returning to the app…' : 'Returning to the app…') : 'Returning without access…'));
       follow(result.redirect);
     } catch (error) {
-      const again = error.code === 'reverification_required' && authMode() === 'clerk'
-        ? withHelp(h('button', { type: 'button', class: 'link', onclick: () => reauthenticate() }, 'Sign in again'), 'This needs a recent sign-in. Sign in again, then press the button above once more.') : null;
-      replace(out, notice(again ? 'warn' : 'error', `${error.message}. `, again));
+      replace(out, error.code === 'reverification_required'
+        ? reverifyNotice({ what: 'Allowing this needs a sign-in or confirmation from the last 10 minutes.', retry: () => decide(approve) })
+        : notice('error', `${error.message}. `));
       for (const b of root.querySelectorAll('button')) b.disabled = false;
     }
   };

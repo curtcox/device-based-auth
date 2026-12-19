@@ -415,6 +415,8 @@ the detail.
   Done; notes in [done/tasks_notes.md](done/tasks_notes.md).
 - [x] Provider links form sent kinds the Anthropic and OpenAI adapters refuse ^link-kinds-mismatch who:claude needs:js done:2026-12-19
   Done; notes in [done/tasks_notes.md](done/tasks_notes.md).
+- [x] Approval and consent pages let a dashboard device confirm it is you ^approve-reverify needs:js,tests who:claude done:2026-12-18
+  Found by ^docs-runner-live: /approve.html and /authorize.html printed the API message; now Confirm it is you, then Try again; reverify.spec.js
 
 
 ## Ecosystem principles
