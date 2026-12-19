@@ -15,6 +15,10 @@
 <main id="main">
 <h1>Pricing</h1>
 <p class="lead">Prepaid, pay as you go, no subscription. You pay a few micro-dollars when something costs us money — issuing, renewing, online decisions — and nothing for offline verification.</p>
+<div class="page-intro">
+<p>See what each operation costs, live from the service, and estimate a month of your own use with the <a href="#calculator">cost calculator</a>.</p>
+<p class="muted">Come here before your first deposit, or to check what a change in how many devices you run, or how often they renew, would cost.</p>
+</div>
 <div class="grid">
 <div class="card"><h3>Prepaid credit</h3><p>Add at least <span id="min-deposit">$5.00</span> by card. The card processor's fee, and tally's top-up fee if it charges one, are itemized on top, so you receive the full credit. Unused credit never expires while your account exists.</p></div>
 <div class="card"><h3>Integer micro-dollars</h3><p>Balances and prices are whole micro-dollars (µ$): $1 = 1,000,000 µ$. Every billable call reserves its price first and never charges more; a zero balance gets a <code>402</code>, never a debt.</p></div>
@@ -38,19 +42,19 @@
 <div class="grid-2">
 <form id="calculator-form" class="panel stack">
 <div class="row">
-<label>Devices<input type="number" name="devices" min="0" step="1" value="5"></label>
-<label>Credential lifetime (days)<input type="number" name="lifetime" min="0.01" max="400" step="any" value="30"></label>
+<div class="field"><label for="calc-devices">Devices</label><span class="hint hint-line" id="calc-devices-help">Devices that keep a working credential all month. Each one renews on its own, so this drives the renewals line.</span><input type="number" name="devices" min="0" step="1" value="5" id="calc-devices" aria-describedby="calc-devices-help"></div>
+<div class="field"><label for="calc-lifetime">Credential lifetime (days)</label><span class="hint hint-line" id="calc-lifetime-help">How long each credential lasts. Devices renew at two thirds of it, so a shorter lifetime means more renewals each month.</span><input type="number" name="lifetime" min="0.01" max="400" step="any" value="30" id="calc-lifetime" aria-describedby="calc-lifetime-help"></div>
 </div>
 <div class="row">
-<label>New enrollments this month<input type="number" name="issues" min="0" step="1" value="5"></label>
-<label>Online decisions / month<input type="number" name="decisions" min="0" step="1" value="0"></label>
+<div class="field"><label for="calc-issues">New enrollments this month</label><span class="hint hint-line" id="calc-issues-help">Credentials issued to new devices this month. Each costs the issue price.</span><input type="number" name="issues" min="0" step="1" value="5" id="calc-issues" aria-describedby="calc-issues-help"></div>
+<div class="field"><label for="calc-decisions">Online decisions / month</label><span class="hint hint-line" id="calc-decisions-help">Times your sites ask the service for a live decision (instant revocation, usage limits, step-up). Leave 0 if your sites only verify offline.</span><input type="number" name="decisions" min="0" step="1" value="0" id="calc-decisions" aria-describedby="calc-decisions-help"></div>
 </div>
 <div class="row">
-<label>Access-token exchanges / month<input type="number" name="tokens" min="0" step="1" value="0"></label>
-<label>API-key reads / month<input type="number" name="reads" min="0" step="1" value="0"></label>
+<div class="field"><label for="calc-tokens">Access-token exchanges / month</label><span class="hint hint-line" id="calc-tokens-help">Times a script trades a credential for a 10-minute bearer token.</span><input type="number" name="tokens" min="0" step="1" value="0" id="calc-tokens" aria-describedby="calc-tokens-help"></div>
+<div class="field"><label for="calc-reads">API-key reads / month</label><span class="hint hint-line" id="calc-reads-help">Lists and gets made with an API key or a device not signed in to the dashboard. Dashboard reads are free.</span><input type="number" name="reads" min="0" step="1" value="0" id="calc-reads" aria-describedby="calc-reads-help"></div>
 </div>
 <div class="row">
-<label>Sign-ins with devicebasedauth.org / month<input type="number" name="logins" min="0" step="1" value="0"></label>
+<div class="field"><label for="calc-logins">Sign-ins with devicebasedauth.org / month</label><span class="hint hint-line" id="calc-logins-help">OpenID Connect sign-ins at sites you run that offer Sign in with devicebasedauth.org (the site pays).</span><input type="number" name="logins" min="0" step="1" value="0" id="calc-logins" aria-describedby="calc-logins-help"></div>
 </div>
 </form>
 <div class="panel" id="calculator-result" aria-live="polite"></div>

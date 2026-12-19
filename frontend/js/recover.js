@@ -7,15 +7,16 @@
  */
 import { DBA } from '/sdk/dba.js';
 import { h, $, replace, notice } from './html.js';
+import { labeled, withHelp } from './help.js';
 
 const root = $('#recover-root');
 const dba = new DBA({ origin: location.origin, name: 'dashboard' });
 const when = at => new Date(at).toLocaleString();
 
 /** One way in: a titled form that starts a recovery with `fields`. */
-function method(id, title, intro, fields, label, run) {
+function method(id, title, intro, fields, label, help, run) {
   const out = h('div', {});
-  const form = h('form', { class: 'stack', id }, ...fields, h('div', { class: 'actions' }, h('button', { type: 'submit' }, label)), out);
+  const form = h('form', { class: 'stack', id }, ...fields, h('div', { class: 'actions' }, withHelp(h('button', { type: 'submit' }, label), help)), out);
   form.addEventListener('submit', async event => {
     event.preventDefault();
     const button = form.querySelector('button[type=submit]'); button.disabled = true;
@@ -24,19 +25,23 @@ function method(id, title, intro, fields, label, run) {
   return h('section', { class: 'panel' }, h('h2', {}, title), h('p', { class: 'muted' }, intro), form);
 }
 
-const accountField = () => h('label', {}, 'Account id', h('input', { name: 'account', required: true, autocomplete: 'username', placeholder: 'acct_… (on your recovery sheet and the Account page)', pattern: '[A-Za-z0-9_\\-]{1,128}' }));
+const accountField = () => labeled('Account id', h('input', { name: 'account', required: true, autocomplete: 'username', placeholder: 'acct_… (on your recovery sheet and the Account page)', pattern: '[A-Za-z0-9_\\-]{1,128}' }),
+  'Your account\'s id, starting acct_. It is printed on your recovery sheet and shown on the dashboard\'s Account page.');
 const device = () => ({ name: 'Recovered browser' });
 
 function choose() {
   replace(root,
     method('recover-code', 'With a recovery code', 'Each code on your recovery sheet works once.',
-      [accountField(), h('label', {}, 'Recovery code', h('input', { name: 'code', required: true, autocomplete: 'off', placeholder: 'XXXX-XXXX-XXXX' }))], 'Recover',
+      [accountField(), labeled('Recovery code', h('input', { name: 'code', required: true, autocomplete: 'off', placeholder: 'XXXX-XXXX-XXXX' }), 'One code from your recovery sheet that you have not used yet. After 5 wrong codes the account refuses codes for up to 15 minutes.')], 'Recover',
+      'Uses up this code for good and makes this browser a device on the account at once, free. Your account is told. It does not revoke your lost devices: do that once you are in.',
       async form => { await dba.recover({ account: form.elements.account.value.trim(), code: form.elements.code.value.trim(), device: device(), replace: true }); done(); }),
     method('recover-gate', 'With a passkey or another device', 'A passkey, security key or another of your devices you added as a gate approves this browser, typing the number shown here.',
       [accountField()], 'Ask for approval',
+      'Asks every passkey, security key and device gate on the account to let this browser in. One of them must approve within 10 minutes, typing the number this page then shows. At most 3 such requests an hour per account.',
       async form => { await dba.recover({ account: form.elements.account.value.trim(), via: 'gate', device: device(), replace: true }); waiting(); }),
     method('recover-email', 'By email', 'If your account verified this address, we email it a link. Once the link is used, this browser gets in after 72 hours unless one of your signed-in devices cancels it.',
-      [h('label', {}, 'Email address', h('input', { name: 'email', type: 'email', required: true, autocomplete: 'email' }))], 'Email me a link',
+      [labeled('Email address', h('input', { name: 'email', type: 'email', required: true, autocomplete: 'email' }), 'The address your account verified for security email. This page answers the same whether or not an account uses it.')], 'Email me a link',
+      'Emails a link to that address if an account verified it; the link works for an hour. Once it is used, this browser waits 72 hours before it gets in, and any of your signed-in devices can cancel in that time. Use it when you have no code or gate.',
       async form => { await dba.recover({ email: form.elements.email.value.trim(), via: 'email', device: device(), replace: true }); waiting(); }),
     h('p', { class: 'muted small' }, 'No way back in? Without codes, a gate or a verified address the account cannot be recovered. ', h('a', { href: '/signup.html' }, 'Create a new account'), '.'));
 }
@@ -53,7 +58,8 @@ async function waiting() {
         pending.approve_url ? h('p', {}, h('a', { href: pending.approve_url, target: '_blank', rel: 'noopener' }, 'Approve with a passkey or security key'), ' (opens the approval page).') : null,
         h('p', {}, 'Or approve on another of your devices.')],
     status,
-    h('p', { class: 'muted small' }, h('button', { type: 'button', class: 'link', onclick: async () => { await dba.forget(); choose(); } }, 'Try another way')));
+    h('p', { class: 'muted small' }, withHelp(h('button', { type: 'button', class: 'link', onclick: async () => { await dba.forget(); choose(); } }, 'Try another way'),
+      'Stops waiting: this browser forgets the new key this recovery is for, so an approval or emailed link given for it will no longer let this browser in. Then pick a way again.')));
   const onPending = answer => replace(status, answer.stage === 'waiting' ? `The link was used. This browser gets in at ${when(answer.ready_at)}.` : byEmail ? 'Waiting for the emailed link to be used…' : 'Waiting for approval…');
   onPending({});
   try { await dba.finish({ timeoutMs: byEmail ? 12 * 3600000 : 15 * 60000, onPending }); done(); }

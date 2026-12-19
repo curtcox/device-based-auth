@@ -68,6 +68,8 @@ pre, .code {
 }
 pre.wrap, .code.wrap { white-space: pre-wrap; word-break: break-all; }
 hr { border: 0; border-top: 1px solid var(--border); margin: 2em 0; }
+/* The hidden attribute wins over a display set by a class (.app-layout, .account-strip...). */
+[hidden] { display: none !important; }
 .visually-hidden { position: absolute !important; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
 .skip-link { position: absolute; left: -999px; top: 0; background: var(--surface); padding: 8px; z-index: 10; }
 .skip-link:focus { left: 8px; }

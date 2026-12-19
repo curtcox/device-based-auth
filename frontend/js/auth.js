@@ -9,6 +9,7 @@
  *     `Authorization: LocalDev <name>`. The server refuses it outside local mode.
  */
 import { h, replace, notice } from './html.js';
+import { pageIntro, labeled, withHelp } from './help.js';
 
 const LOCAL_KEY = 'dba-local-user';
 // Clerk refuses sign-in from clerk-js versions it calls outdated (v5 stopped working in November
@@ -226,12 +227,23 @@ export function preloadSdk() { sdk().catch(() => {}); }
  */
 export async function renderSignIn(container, { title = 'Sign in', intro = '', onSignedIn }) {
   const config = await getConfig();
-  const panel = h('section', { class: 'panel sign-in' }, h('h2', {}, title), intro ? h('p', {}, intro) : null);
+  const panel = h('section', { class: 'panel sign-in' }, h('h2', {}, title), intro ? pageIntro({
+    what: intro,
+    why: config.local
+      ? 'This is a local development server: pick an account name to act as that account. Nothing here touches real money.'
+      : 'Sign in to reach your account. A browser you made into one of your devices signs in by itself and never shows this.',
+    more: [
+      'There are three ways in. A browser that holds one of your dashboard device credentials is signed in without a password. An account with a password sign-in (Clerk) signs in through Clerk. An account that has lost every device gets back in on the recovery page, with a recovery code, a passkey or another device, or its verified email address.',
+      h('p', {}, 'How accounts, devices and recovery fit together: ', h('a', { href: '/docs/accounts.html' }, 'Accounts'), '.')
+    ]
+  }) : null);
   replace(container, panel, h('p', { class: 'muted small', id: 'sign-in-alternatives' }, 'New here? ', h('a', { href: '/signup.html' }, 'Create an account with this browser'), ' (no password). Lost your devices? ', h('a', { href: '/recover.html' }, 'Recover your account'), '.'));
   if (config.local) {
+    const name = h('input', { name: 'user', value: 'developer', required: true, pattern: '[a-zA-Z0-9_\\-]{1,128}', autocomplete: 'username' });
+    const use = h('button', { type: 'submit' }, 'Use local account');
     const form = h('form', { class: 'stack', id: 'local-sign-in' },
-      h('label', {}, 'Local account name', h('input', { name: 'user', value: 'developer', required: true, pattern: '[a-zA-Z0-9_\\-]{1,128}', autocomplete: 'username' })),
-      h('button', { type: 'submit' }, 'Use local account'),
+      labeled('Local account name', name, 'Any name of 1–128 letters, digits, "-" or "_". Each name is its own account on this server; type the same name again to come back to it.'),
+      withHelp(use, 'Signs this browser in as that account, with no password. The name is kept in this browser until you sign out.'),
       h('p', { class: 'muted small' }, 'Local development mode: accounts are names, and credit comes from the free development deposit.'));
     form.addEventListener('submit', event => {
       event.preventDefault();
@@ -246,7 +258,8 @@ export async function renderSignIn(container, { title = 'Sign in', intro = '', o
   catch (error) { panel.append(notice('error', error.message)); return; }
   const button = h('button', { type: 'button' }, 'Sign in');
   button.addEventListener('click', () => clerk.openSignIn({ fallbackRedirectUrl: location.href, forceRedirectUrl: location.href }));
-  panel.append(button, h('p', { class: 'muted small' }, 'After your first sign-in you can make this browser a device and sign in with it instead.'));
+  panel.append(withHelp(button, 'Opens the sign-in window of Clerk, our password sign-in service, and brings you back to this page. Use it if your account has a password sign-in: you made it with one, or linked one later.'),
+    h('p', { class: 'muted small' }, 'After your first sign-in you can make this browser a device and sign in with it instead.'));
   let done = false;
   clerk.addListener(({ user }) => { if (user && !done) { done = true; mode = 'clerk'; onSignedIn(); } });
 }

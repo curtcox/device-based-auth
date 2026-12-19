@@ -9,6 +9,7 @@ import { DBA } from '/sdk/dba.js';
 import { api, ApiError } from './api.js';
 import { registerPasskey } from './register-passkey.js';
 import { h, $, replace, notice, usd } from './html.js';
+import { labeled, checkLabel, withHelp, describe } from './help.js';
 
 const root = $('#signup-root');
 const dba = new DBA({ origin: location.origin, name: 'dashboard' });
@@ -23,13 +24,15 @@ async function form() {
   const amount = h('select', { name: 'credit' }, DEPOSITS.map(c => h('option', { value: c }, usd(c * 10000))));
   const showQuote = async () => { try { const q = await api('/api/v1/signup?dry_run=1', { method: 'POST', auth: false, body: { credit_cents: Number(amount.value) } }); replace(quote, `You pay ${usd(q.total_cents * 10000)}: ${usd(q.credit_cents * 10000)} of credit, ${usd(q.card_cost_cents * 10000)} card cost${q.topup_fee_cents ? ` and a ${usd(q.topup_fee_cents * 10000)} tally fee towards fixed costs` : ''}.`); } catch { replace(quote); } };
   amount.addEventListener('change', showQuote);
+  describe(amount, quote); // the live quote is part of the deposit's help
   const terms = h('input', { type: 'checkbox', name: 'terms', required: true });
   const out = h('div', {});
+  const submit = h('button', { type: 'submit' }, 'Continue to payment');
   const el = h('form', { class: 'stack', id: 'signup-form' },
-    h('label', {}, 'First deposit', amount), quote,
-    h('label', {}, 'Name for this browser', h('input', { name: 'name', value: browserName(), maxlength: 80, required: true })),
-    h('label', { class: 'check' }, terms, ' I accept the ', h('a', { href: '/terms.html', target: '_blank' }, 'terms'), ' and the ', h('a', { href: '/privacy.html', target: '_blank' }, 'privacy policy'), '.'),
-    h('div', { class: 'actions' }, h('button', { type: 'submit' }, 'Continue to payment')),
+    labeled('First deposit', amount, `The credit your account starts with. Your first charge, ${usd(config.prices.issue)} for this browser's own credential, comes out of it. New accounts can pay at most $20 at a time in their first week; you can add more later from the dashboard.`), quote,
+    labeled('Name for this browser', h('input', { name: 'name', value: browserName(), maxlength: 80, required: true }), 'What this browser is called on your account, so you can tell it from your other devices in the dashboard (for example, the computer it is on). Up to 80 characters.'),
+    checkLabel(terms, h('span', {}, ' I accept the ', h('a', { href: '/terms.html', target: '_blank' }, 'terms'), ' and the ', h('a', { href: '/privacy.html', target: '_blank' }, 'privacy policy'), '.'), 'Required: the account is created under these. The links open in a new tab.'),
+    h('div', { class: 'actions' }, withHelp(submit, 'Makes this browser\'s key, then takes you to the card payment page (Stripe Checkout, run by tally, our payment ledger) for the total above. You are charged only if you pay there. Once the payment arrives, the account is created and this browser is its only way in until you add another.')),
     h('p', { class: 'muted small' }, `Credit never expires. Each credential costs ${usd(config.prices.issue)}; see `, h('a', { href: '/pricing.html' }, 'pricing'), '. Already have an account? ', h('a', { href: '/app.html' }, 'Sign in'), '. Lost your devices? ', h('a', { href: '/recover.html' }, 'Recover your account'), '.'),
     out);
   el.addEventListener('submit', async event => {
@@ -51,7 +54,10 @@ async function paying() {
     ? h('button', { type: 'button', id: 'local-pay', onclick: async () => { await api('/api/v1/dev/signup-paid', { method: 'POST', auth: false, body: { ticket: dba.pending.ticket } }); } }, 'Pay (local development: no card)')
     : null;
   const again = h('button', { type: 'button', class: 'secondary', onclick: async () => { await dba.forget(); form(); } }, 'Start over');
-  replace(root, status, local, h('p', { class: 'muted small' }, 'Cancelled the payment, or nothing happens? ', again));
+  replace(root, status,
+    h('p', { class: 'muted small' }, 'You can close this page: opening it again in this browser, within 30 days, picks up this sign-up where it is.'),
+    local ? withHelp(local, 'Local development server only: marks this sign-up paid with the deposit you chose, without a card, as a real payment would.') : null,
+    h('p', { class: 'muted small' }, 'Cancelled the payment, or nothing happens? ', withHelp(again, 'Only if you did not pay: this browser forgets its new key and this sign-up, and shows the form again. A payment that did go through stays tied to the forgotten key, and this browser can no longer finish that sign-up.')));
   try {
     await dba.finish({ timeoutMs: 30 * 60000 });
     ready();
@@ -113,17 +119,19 @@ function ready() {
       await setupRequest('/api/v1/account/recovery', { body: { acknowledge_no_recovery: true } });
       replace(skip, notice('warn', 'If you lose this browser before setting up recovery, you lose access to this account and its balance.'));
     } catch (error) {
-      replace(skip, accept, setupError(error));
+      replace(skip, accept, skipHelp, setupError(error));
       accept.disabled = false;
     }
   } }, 'Accept having no way back');
-  replace(skip, accept);
+  const skipHelp = h('span', { class: 'hint hint-line' }, 'Only for an account you can afford to lose: records that you choose no way back in. If you lose this browser or clear its data, the account and its balance are gone for good. The dashboard stops warning you about it.');
+  describe(accept, skipHelp);
+  replace(skip, accept, skipHelp);
   replace(root,
     notice('success', h('strong', {}, 'Your account is ready. '), 'Its id is ', h('span', { class: 'mono', id: 'signup-account' }, account), '.'),
     h('h2', {}, 'Set up a passkey and save recovery codes'),
     h('p', {}, 'You have ten minutes from completing signup. Register a passkey now so you can confirm account changes later, and save recovery codes away from this browser in case you lose the passkey.'),
-    h('div', { class: 'actions' }, add), passkey,
-    h('div', { class: 'actions' }, make), codes,
+    h('div', { class: 'actions' }, withHelp(add, 'Your browser or phone asks you to make a passkey, or to use a security key. It then confirms it is you before sensitive account changes, and can let a new browser in if you lose this one.')), passkey,
+    h('div', { class: 'actions' }, withHelp(make, 'Shows 10 one-time codes with your account id, once. Save or print them away from this browser: with the account id, each code lets one new browser into the account on the recovery page. Making codes again later replaces these.')), codes,
     h('p', { class: 'small' }, 'You can also ', h('a', { href: '/app.html#account' }, 'verify a recovery email on the Account page'), '.'),
     skip,
     h('div', { class: 'actions' }, h('a', { class: 'button', href: '/app.html', id: 'open-dashboard' }, 'Open the dashboard')));
