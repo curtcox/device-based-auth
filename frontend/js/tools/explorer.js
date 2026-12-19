@@ -9,6 +9,7 @@
  */
 import { h, $, replace, notice, copyButton, jsonBlock, money, dl } from '../html.js';
 import { initAuth, authHeaders, signedInLabel, authMode } from '../auth.js';
+import { labeled, checkLabel, buttonHelp } from '../help.js';
 
 const form = $('#explorer-form');
 const out = $('#explorer-result');
@@ -77,13 +78,23 @@ function renderOperation() {
     h('p', {}, h('code', { id: 'operation-line' }, `${method} ${path}`), ' — ', op.summary || ''),
     h('p', { class: 'small muted', id: 'operation-access' }, ACCESS_NOTE[access] || `Needs scope ${access}: an API key with it, a signed-in session, or a device credential holding dba:${access}.`));
   const fields = [];
-  for (const param of pathParams) fields.push(h('label', {}, `${param.name} (path)`, h('input', { name: `path:${param.name}`, required: true, spellcheck: 'false' })));
-  for (const param of queryParams) fields.push(h('label', {}, `${param.name} (query${param.required ? ', required' : ''})`, h('input', { name: `query:${param.name}`, required: !!param.required, spellcheck: 'false' })));
+  for (const param of pathParams) {
+    fields.push(labeled(`${param.name} (path)`, h('input', { name: `path:${param.name}`, required: true, spellcheck: 'false' }),
+      [`Required: replaces {${param.name}} in the path above.`, param.description ? ` ${param.description}` : ' Copy the value from an earlier response, such as a list.']));
+  }
+  for (const param of queryParams) {
+    fields.push(labeled(`${param.name} (query${param.required ? ', required' : ''})`, h('input', { name: `query:${param.name}`, required: !!param.required, spellcheck: 'false' }),
+      [`Added to the address as ?${param.name}=…`, param.required ? '; required.' : '; leave it empty to leave it out.', param.description ? ` ${param.description}` : '']));
+  }
   if (body) {
-    fields.push(h('label', {}, 'JSON body', h('textarea', { name: 'body', rows: 8, spellcheck: 'false' }, JSON.stringify(skeleton(body), null, 2))));
+    fields.push(labeled('JSON body', h('textarea', { name: 'body', rows: 8, spellcheck: 'false' }, JSON.stringify(skeleton(body), null, 2)),
+      'What the request sends, as JSON. It starts with the required members and placeholder values: replace them with real ones. The schema below lists every member.'));
     fields.push(h('details', {}, h('summary', {}, 'Body schema'), jsonBlock(body)));
   }
-  if (billable(op)) fields.push(h('label', { class: 'check' }, h('input', { type: 'checkbox', name: 'dry_run', checked: true }), 'Dry run: show the price, charge nothing'));
+  if (billable(op)) {
+    fields.push(checkLabel(h('input', { type: 'checkbox', name: 'dry_run', checked: true }), 'Dry run: show the price, charge nothing',
+      'Ticked, the server only quotes the price (and your balance, when the caller may read it) and does nothing else. Untick it to really do the operation: that charges your balance.'));
+  }
   replace($('#parameters'), fields);
 }
 
@@ -93,7 +104,7 @@ function renderAuth() {
   if (mode === 'apikey') {
     const input = h('input', { name: 'api_key', type: 'password', autocomplete: 'off', spellcheck: 'false', placeholder: 'dbak_…', value: apiKey });
     input.addEventListener('input', () => { apiKey = input.value.trim(); });
-    replace(detail, h('label', {}, 'API key', input), h('p', { class: 'small muted' }, 'Kept only in this tab\'s memory and sent only to this site. Make a key with just the scopes you are trying in the dashboard\'s API keys section.'));
+    replace(detail, labeled('API key', input, 'The secret (dbak_…). Kept only in this tab\'s memory and sent only to this site. Make a key with just the scopes you are trying in the dashboard\'s API keys section.'));
   } else if (mode === 'session') {
     replace(detail, authMode()
       ? h('p', { class: 'small', id: 'signed-in-as' }, `Signed in as ${signedInLabel()}.`)
@@ -117,6 +128,9 @@ function buildUrl() {
   if (form.elements.dry_run?.checked) url.searchParams.set('dry_run', '1');
   return url.href;
 }
+
+/** A row of buttons with a hint for each (frontend/js/help.js). */
+const copyRow = pairs => [h('div', { class: 'actions' }, pairs.map(([button]) => button)), buttonHelp(pairs)];
 
 const quote = text => `'${text.replaceAll("'", "'\\''")}'`;
 
@@ -170,7 +184,10 @@ async function send(event) {
       ['Charged', h('span', { id: 'response-cost' }, cost === null ? 'nothing (no cost header)' : money(Number(cost)))]
     ]),
     h('pre', { class: 'code', id: 'response-body' }, shown || '(empty)'),
-    h('div', { class: 'actions' }, copyButton('Copy response', () => text), copyButton('Copy as curl', () => curlCommand(method, url, body))),
+    ...copyRow([
+      [copyButton('Copy response', () => text), 'Copies the response body as the server sent it.'],
+      [copyButton('Copy as curl', () => curlCommand(method, url, body)), 'Copies a curl command for this request. This page\'s sign-in is never copied: with a caller chosen, the command reads an API key from $DBA_API_KEY. Running it repeats the request, and any charge.']
+    ]),
     h('details', {}, h('summary', {}, 'Request'), h('pre', { class: 'code wrap' }, `${method} ${url}\n${Object.entries(sent).map(([k, v]) => `${k}: ${v}`).join('\n')}${body === undefined ? '' : `\n\n${JSON.stringify(body, null, 2)}`}`))));
 }
 

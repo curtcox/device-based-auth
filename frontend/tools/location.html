@@ -15,7 +15,14 @@
 <main id="main">
 <p><a href="/tools/">← Developer tools</a></p>
 <h1>Location reliability</h1>
-<p class="lead">Take samples on this phone where you really are, and where you are not, then see how often each place, address and round-trip check passes when it should, and when it should not. Samples stay in this browser; download them for <code>dba location report</code>. <a href="/docs/networks.html#reliability">How it works</a>.</p>
+<div class="page-intro">
+<p>Measure, on a phone, how often location checks get it right: take samples where you really are and where you are not, then see how often each place, address and round-trip check passes when it should, and when it should not.</p>
+<p class="muted">Use it before you write a grant that relies on where a device is, to choose the checks that hold up for your places and networks, such as a VPN or a phone on cellular data.</p>
+<details class="more-help"><summary>More about this page</summary>
+<p>A sample records the phone's own location (the browser asks your permission) and, when this browser is a device of your account, what devicebasedauth.org sees of it: the address, where the network places it and the round-trip time. You say which areas you were really in. Samples stay in this browser's storage, not on the server; download them to keep them or to run <code>dba location report</code>, and add the CLI's file here.</p>
+<p>The report runs in your browser with <code>reliabilityReport</code> from <code>@devicebasedauth/verify</code>. <a href="/docs/networks.html#reliability">How it works</a>.</p>
+</details>
+</div>
 <section class="panel" id="device-panel" aria-labelledby="device-heading">
 <h2 id="device-heading">1. This phone</h2>
 <div id="device-status" aria-live="polite"><p class="muted">Looking for this browser's device credential…</p></div>
@@ -24,38 +31,51 @@
 <h2 id="sample-heading">2. Take a sample</h2>
 <form id="sample-form" class="stack">
 <fieldset><legend>Where are you really?</legend>
-<label class="check"><input type="radio" name="where" value="inside" checked> Inside</label>
-<label>Areas<input name="areas" placeholder="office" autocomplete="off" autocapitalize="none" spellcheck="false"><span class="hint">Comma-separated names of letters, digits, ".", "_" or "-"</span></label>
-<label class="check"><input type="radio" name="where" value="away"> Away from all of them</label>
+<div class="check-field"><label class="check"><input type="radio" name="where" value="inside" checked aria-describedby="where-inside-help"> Inside</label><span class="hint hint-line" id="where-inside-help">You are in the areas named below now. These samples show how often each check passes when it should.</span></div>
+<div class="field"><label for="sample-areas">Areas</label><span class="hint hint-line" id="sample-areas-help">Comma-separated names of letters, digits, ".", "_" or "-": the areas you are in, named as the <code>area</code> of your checks.</span><input id="sample-areas" name="areas" placeholder="office" autocomplete="off" autocapitalize="none" spellcheck="false" aria-describedby="sample-areas-help"></div>
+<div class="check-field"><label class="check"><input type="radio" name="where" value="away" aria-describedby="where-away-help"> Away from all of them</label><span class="hint hint-line" id="where-away-help">You are outside every area. These samples show how often a check passes when it should not.</span></div>
 </fieldset>
-<label>Tags<input name="tags" placeholder="vpn, relay, wifi, cellular" autocomplete="off" autocapitalize="none" spellcheck="false"><span class="hint">Optional: what is deliberate about this sample</span></label>
+<div class="field"><label for="sample-tags">Tags</label><span class="hint hint-line" id="sample-tags-help">Optional: what is deliberate about this sample, such as <code>vpn</code> or <code>cellular</code>. The report breaks results down by tag.</span><input id="sample-tags" name="tags" placeholder="vpn, relay, wifi, cellular" autocomplete="off" autocapitalize="none" spellcheck="false" aria-describedby="sample-tags-help"></div>
 <div class="row">
-<label class="check"><input type="checkbox" name="reading" checked> Include this phone's own location</label>
-<label class="check"><input type="checkbox" name="net" checked> Include what devicebasedauth.org sees</label>
-<label>Round-trip samples<select name="samples"><option>1</option><option>2</option><option selected>3</option><option>4</option><option>5</option></select></label>
+<div class="check-field"><label class="check"><input type="checkbox" name="reading" checked aria-describedby="reading-help"> Include this phone's own location</label><span class="hint hint-line" id="reading-help">Records where the phone says it is, for device location checks. The browser asks permission the first time.</span></div>
+<div class="check-field"><label class="check"><input type="checkbox" name="net" checked aria-describedby="net-help"> Include what devicebasedauth.org sees</label><span class="hint hint-line" id="net-help">Records the address, network place and round trip the server sees from this browser's device credential, for network, address and round-trip checks. Needs the device above.</span></div>
+<div class="field"><label for="sample-rtt">Round-trip samples</label><span class="hint hint-line" id="sample-rtt-help">How many timed round trips the server takes; the fastest counts. More take a little longer.</span><select id="sample-rtt" name="samples" aria-describedby="sample-rtt-help"><option>1</option><option>2</option><option selected>3</option><option>4</option><option>5</option></select></div>
 </div>
-<div class="actions"><button type="submit" id="take-sample">Take a sample</button></div>
+<div class="actions"><span class="with-help"><button type="submit" id="take-sample" aria-describedby="take-sample-help">Take a sample</button><span class="hint" id="take-sample-help">Records one sample with the choices above and stores it in this browser. Take several in each area and away, at different times and on different networks.</span></span></div>
 </form>
 <div id="sample-result" aria-live="polite"></div>
 </section>
 <section class="panel" aria-labelledby="samples-heading">
 <h2 id="samples-heading">3. Samples</h2>
+<p class="hint" id="sample-delete-help">Delete removes that one sample from this browser. It cannot be undone, unless you downloaded the samples first.</p>
 <div id="samples-list"></div>
 <div class="actions">
-<button type="button" class="secondary small" id="download-samples">Download location-samples.jsonl</button>
+<button type="button" class="secondary small" id="download-samples" aria-describedby="download-samples-help">Download location-samples.jsonl</button>
 <label class="button secondary small" for="import-samples">Add samples from a file</label>
-<input type="file" id="import-samples" accept=".jsonl,.json,application/json,text/plain" class="visually-hidden">
-<button type="button" class="secondary small" id="clear-samples">Delete all samples</button>
+<input type="file" id="import-samples" accept=".jsonl,.json,application/json,text/plain" class="visually-hidden" aria-describedby="import-samples-help">
+<button type="button" class="secondary small" id="clear-samples" aria-describedby="clear-samples-help">Delete all samples</button>
 </div>
+<ul class="button-help">
+<li id="download-samples-help"><strong>Download location-samples.jsonl</strong>: saves every sample in this browser to a file, in the CLI's format. Do it to keep them, or to run <code>dba location report --file</code>.</li>
+<li id="import-samples-help"><strong>Add samples from a file</strong>: adds the samples in a downloaded file or the CLI's <code>location-samples.jsonl</code> to those here, skipping ones already here.</li>
+<li id="clear-samples-help"><strong>Delete all samples</strong>: removes every sample stored in this browser, after asking. It cannot be undone; download them first to keep them.</li>
+</ul>
 </section>
 <section class="panel" aria-labelledby="report-heading">
 <h2 id="report-heading">4. Report</h2>
+<div class="field">
 <label for="checks">Checks (JSON: a list of <code>{ name, area, grant }</code>, each grant with <code>where</code>, <code>net</code> or <code>when</code> only)</label>
-<textarea id="checks" rows="10" spellcheck="false" autocapitalize="none"></textarea>
-<div class="actions">
-<button type="button" id="run-report">Run the report</button>
-<button type="button" class="secondary small" id="suggest-checks">Suggest checks from my samples</button>
+<span class="hint hint-line" id="checks-help">Each check is one rule to measure for one of your areas: a sample inside that area should pass it, one away should not. Start from the suggested checks, then edit them into the rules you plan to use. Kept in this browser when you run the report.</span>
+<textarea id="checks" rows="10" spellcheck="false" autocapitalize="none" aria-describedby="checks-help"></textarea>
 </div>
+<div class="actions">
+<button type="button" id="run-report" aria-describedby="run-report-help">Run the report</button>
+<button type="button" class="secondary small" id="suggest-checks" aria-describedby="suggest-checks-help">Suggest checks from my samples</button>
+</div>
+<ul class="button-help">
+<li id="run-report-help"><strong>Run the report</strong>: judges every check against every sample here and shows its pass rate and false passes, and why it missed.</li>
+<li id="suggest-checks-help"><strong>Suggest checks from my samples</strong>: replaces the checks above with ones fitted to your samples inside each area, so what you had there is lost. They pass where they were fitted by construction: judge them by their false passes.</li>
+</ul>
 <p class="hint">Named area, hours and address lists are fetched when the report runs. Host names in <code>net</code> rules are not looked up here (they match nothing); <code>dba location report</code> resolves them.</p>
 <div id="report" aria-live="polite"></div>
 </section>

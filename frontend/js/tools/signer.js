@@ -5,6 +5,7 @@
 import { h, $, replace, notice, copyButton, dl, jsonBlock } from '../html.js';
 import { generateKeyPair, exportPublicJwk, jwkThumbprint, createProof, inspectCredential, decodeJws } from '/lib/verify/index.js';
 import { numberOrUndefined } from './common.js';
+import { buttonHelp } from '../help.js';
 
 const form = $('#signer-form');
 const out = $('#signer-result');
@@ -18,9 +19,12 @@ async function generate() {
     dl([['Algorithm', 'ES256 (ECDSA P-256), non-extractable'], ['Thumbprint (jkt)', h('span', { class: 'mono', id: 'jkt' }, key.jkt)]]),
     h('p', { class: 'small muted' }, 'Public key (this is what enrollment sends; the private half cannot be exported, even by this page):'),
     jsonBlock(publicJwk, { id: 'public-jwk' }),
-    h('div', { class: 'actions' }, copyButton('Copy public JWK', () => JSON.stringify(publicJwk))));
+    ...copyRow([[copyButton('Copy public JWK', () => JSON.stringify(publicJwk)), 'Copies the public half of the key as JSON, the part an enrollment sends. It is safe to share; it cannot sign anything.']]));
   replace(out);
 }
+
+/** A row of copy buttons with a hint for each (frontend/js/help.js). */
+const copyRow = pairs => [h('div', { class: 'actions' }, pairs.map(([button]) => button)), buttonHelp(pairs)];
 
 const quote = text => `'${text.replaceAll("'", "'\\''")}'`;
 
@@ -50,7 +54,10 @@ async function sign(event) {
     h('div', { class: 'panel' },
       h('h2', {}, 'Headers'),
       h('pre', { class: 'code wrap', id: 'headers' }, headers.join('\n')),
-      h('div', { class: 'actions' }, copyButton('Copy headers', () => headers.join('\n')), copyButton('Copy curl command', () => curl)),
+      ...copyRow([
+        [copyButton('Copy headers', () => headers.join('\n')), 'Copies the header lines above, to paste into another HTTP client.'],
+        [copyButton('Copy curl command', () => curl), 'Copies a curl command that sends this request with these headers when you run it. The proof is accepted for about a minute, so run it soon.']
+      ]),
       h('h3', {}, 'curl'),
       h('pre', { class: 'code wrap', id: 'curl' }, curl),
       h('p', { class: 'small muted' }, 'A proof is single-use (its jti goes into the verifier\'s replay cache) and is accepted for about a minute. Sign again for each request.'),

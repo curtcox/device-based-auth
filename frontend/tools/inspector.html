@@ -15,13 +15,27 @@
 <main id="main">
 <p><a href="/tools/">← Developer tools</a></p>
 <h1>Credential inspector</h1>
-<p class="lead">A credential is a compact JWS: <code>header.payload.signature</code>, each part base64url. Paste one to read it. Decoding happens in your browser; the signature and revocation check asks the server (free).</p>
+<div class="page-intro">
+<p>Paste a devicebasedauth.org credential, access token or confirmation to read what it says: who issued it, for which device and sites, when it is valid, and its grants in plain English.</p>
+<p class="muted">Use it when a site refuses a credential and you want to see why, before you trust a credential someone sent you, or to learn the format. You need no account.</p>
+<details class="more-help"><summary>More about this page</summary>
+<p>A credential is a compact JWS: <code>header.payload.signature</code>, each part base64url. Decoding happens in your browser and works offline. A moment after you paste, the page also sends the credential to devicebasedauth.org (<code>POST /api/v1/inspect</code>), which checks the signature against the issuer's current keys and reads whether the credential has been revoked. That check is free, and the server does not store what you send.</p>
+<p>The decoded view alone proves nothing: anyone can write a payload. Trust what it says only when the server check says the signature verifies and the credential is not revoked. More in <a href="/docs/concepts/credential.html">credentials</a>, <a href="/docs/concepts/grant.html">grants</a> and <a href="/docs/concepts/revocation.html">revocation</a>.</p>
+</details>
+</div>
 <form id="inspect-form" class="stack">
+<div class="field">
 <label for="credential">Credential or access token</label>
-<textarea id="credential" name="credential" rows="6" spellcheck="false" placeholder="eyJ0eXAiOiJkYmEtZGV2aWNlK2p3dCIs…"></textarea>
+<span class="hint hint-line" id="credential-help">The whole token: three base64url parts separated by dots, starting <code>eyJ</code>; a leading <code>DBA</code> or <code>Bearer</code> is ignored. It is decoded as you type. An access token works for anyone who holds it until it expires, so paste one only into pages you trust.</span>
+<textarea id="credential" name="credential" rows="6" spellcheck="false" placeholder="eyJ0eXAiOiJkYmEtZGV2aWNlK2p3dCIs…" aria-describedby="credential-help"></textarea>
+</div>
 <div class="row">
-<label>Your audience (optional)<input name="audience" placeholder="e.g. hashbin.org"></label>
-<div class="shrink"><button type="submit">Check signature and revocation</button></div>
+<div class="field">
+<label for="inspect-audience">Your audience (optional)</label>
+<span class="hint hint-line" id="audience-help">A site name such as <code>hashbin.org</code>. When you are the site deciding whether to accept this credential, enter your name: the server check then fails if the credential was not issued for you. Leave it empty to check only the signature and revocation.</span>
+<input id="inspect-audience" name="audience" placeholder="e.g. hashbin.org" aria-describedby="audience-help">
+</div>
+<div><span class="with-help"><button type="submit" aria-describedby="check-help">Check signature and revocation</button><span class="hint" id="check-help">Asks devicebasedauth.org whether the signature verifies, whether the credential has been revoked and (with an audience) whether it names your site. Free, and nothing is stored. It also runs by itself a moment after you paste; press it again after changing the audience. A confirmation is only decoded, not sent.</span></span></div>
 </div>
 </form>
 <div id="local-result" aria-live="polite"></div>

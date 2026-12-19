@@ -8,6 +8,7 @@ import { h, $, replace, notice, copyButton, pretty } from '../html.js';
 import { validateGrant, describeGrant, DAYS, generateKeyPair, signJws } from '/lib/verify/index.js';
 import { timeZones, localZone, zonedToEpoch, listOrUndefined, numberOrUndefined } from './common.js';
 import { isPreciseArea, coarsenArea, PRECISE_AREA_WARNING } from '../places.js';
+import { withHelp, buttonHelp, describe, hint } from '../help.js';
 
 const form = $('#builder-form');
 const catalogBox = $('#catalog');
@@ -21,6 +22,12 @@ function windowRow({ days = ['mon', 'tue', 'wed', 'thu', 'fri'], from = '09:00',
     h('label', {}, 'from ', h('input', { type: 'time', class: 'from', value: from, 'aria-label': 'From' })),
     h('label', {}, 'to ', h('input', { type: 'time', class: 'to', value: to, 'aria-label': 'To' })),
     h('button', { type: 'button', class: 'secondary small', onclick: () => { row.remove(); build(); } }, 'Remove'));
+  return describeRow(row, 'window-row-help');
+}
+
+/** Tie every control in a row to the row's shared hint (in builder.html). */
+function describeRow(row, id) {
+  for (const control of row.querySelectorAll('input, button')) describe(control, document.getElementById(id));
   return row;
 }
 
@@ -30,7 +37,7 @@ function areaRow({ lat = '', lon = '', radius_m = 50000 } = {}) {
     h('label', {}, 'Longitude ', h('input', { type: 'number', step: 'any', class: 'lon', value: lon, min: -180, max: 180 })),
     h('label', {}, 'Radius (m) ', h('input', { type: 'number', step: '1', class: 'radius', value: radius_m, min: 10 })),
     h('button', { type: 'button', class: 'secondary small', onclick: () => { row.remove(); build(); } }, 'Remove'));
-  return row;
+  return describeRow(row, 'area-row-help');
 }
 
 /** Read the form into one grant object. */
@@ -175,13 +182,13 @@ function showAreaPrivacy() {
   if (precise === !!box.firstChild) return;
   if (!precise) { replace(box); return; }
   replace(box, notice('warn', h('p', {}, PRECISE_AREA_WARNING),
-    h('button', { type: 'button', class: 'secondary small', id: 'coarsen-areas', onclick: () => {
+    withHelp(h('button', { type: 'button', class: 'secondary small', id: 'coarsen-areas', onclick: () => {
       for (const row of preciseRows()) {
         const coarse = coarsenArea(areaOf(row));
         row.querySelector('.lat').value = coarse.lat; row.querySelector('.lon').value = coarse.lon; row.querySelector('.radius').value = coarse.radius_m;
       }
       build();
-    } }, 'Use coarse areas (about 1 km)')));
+    } }, 'Use coarse areas (about 1 km)'), 'Rounds each precise area\'s centre to two decimal places and widens its radius to at least 1 km, still covering the area you drew. You can edit the result.')));
 }
 
 const shellQuote = text => `'${text.replaceAll("'", "'\\''")}'`;
@@ -223,9 +230,18 @@ async function showCatalog(name) {
     if (!catalogs.has(name)) catalogs.set(name, await api(`/api/v1/audiences/${encodeURIComponent(name)}`, { auth: false }));
     const audience = catalogs.get(name);
     $('#audience-description').textContent = audience.description || '';
+    const shared = $('#catalog-help');
+    const all = describe(h('input', { type: 'checkbox', value: `${audience.namespace}:*`, class: 'all-actions' }), shared);
+    const allHint = hint('Every action on this site, including ones it adds later. Tick it only for a device you would trust with all of them.');
     replace(catalogBox,
-      h('label', { class: 'check' }, h('input', { type: 'checkbox', value: `${audience.namespace}:*`, class: 'all-actions' }), h('span', {}, h('code', {}, `${audience.namespace}:*`), ' — every action, including future ones')),
-      (audience.catalog || []).map(entry => h('label', { class: 'check catalog-action' }, h('input', { type: 'checkbox', value: entry.action }), h('span', {}, h('code', {}, entry.action), entry.description ? h('span', { class: 'hint' }, ` — ${entry.description}`) : null))));
+      h('div', { class: 'check-field' }, h('label', { class: 'check' }, describe(all, allHint), h('span', {}, h('code', {}, `${audience.namespace}:*`), ' — every action, including future ones')), allHint),
+      (audience.catalog || []).map(entry => {
+        // The description comes from the site's catalog: text only, never markup.
+        const box = describe(h('input', { type: 'checkbox', value: entry.action }), shared);
+        const said = entry.description ? hint(entry.description) : null;
+        if (said) { said.classList.add('hint-line'); describe(box, said); }
+        return h('div', { class: 'check-field' }, h('label', { class: 'check catalog-action' }, box, h('span', {}, h('code', {}, entry.action))), said);
+      }));
   } catch (error) { replace(catalogBox, notice('warn', `Could not load the catalog: ${error.message}. Type actions under “Other actions”.`)); }
   build();
 }
@@ -241,10 +257,13 @@ async function init() {
   form.addEventListener('input', build);
   form.addEventListener('change', build);
   form.addEventListener('submit', event => event.preventDefault());
-  $('#copy-actions').append(
-    copyButton('Copy JSON', () => $('#grant-json').textContent, { id: 'copy-json' }),
-    copyButton('Copy dba enroll command', () => $('#cli-command').textContent, { id: 'copy-cli' }),
-    copyButton('Copy SDK snippet', () => $('#sdk-snippet').textContent, { id: 'copy-sdk' }));
+  const copies = [
+    [copyButton('Copy JSON', () => $('#grant-json').textContent, { id: 'copy-json' }), 'Copies the grant, to paste into a credential request, an app manifest or the policy playground.'],
+    [copyButton('Copy dba enroll command', () => $('#cli-command').textContent, { id: 'copy-cli' }), 'Copies a command that enrolls the computer it runs on with this grant. Running it makes a key there and asks you to approve; approving issues a credential and charges your balance.'],
+    [copyButton('Copy SDK snippet', () => $('#sdk-snippet').textContent, { id: 'copy-sdk' }), 'Copies browser code that enrolls the browser running it with this grant, after the owner approves in a pop-up window.']
+  ];
+  $('#copy-actions').append(...copies.map(([button]) => button));
+  $('#copy-actions').after(buttonHelp(copies));
   $('#to-playground').addEventListener('click', () => { try { sessionStorage.setItem('dba-playground-credential', JSON.stringify([readGrant()])); } catch { /* optional */ } });
   try { audiences = (await api('/api/v1/audiences', { auth: false })).items; }
   catch (error) { audiences = []; replace(catalogBox, notice('warn', `Could not load audiences: ${error.message}`)); }

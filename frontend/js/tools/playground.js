@@ -137,7 +137,7 @@ function setNow() { setValue('time', epochToZoned(Math.floor(Date.now() / 1000),
 function init() {
   replace(form.elements.tz, timeZones().map(z => h('option', { value: z }, z)));
   form.elements.tz.value = localZone();
-  for (const preset of PRESETS) $('#presets').append(h('button', { type: 'button', class: 'secondary small', dataset: { preset: preset.id }, onclick: () => applyPreset(preset) }, preset.label));
+  for (const preset of PRESETS) $('#presets').append(h('button', { type: 'button', class: 'secondary small', dataset: { preset: preset.id }, 'aria-describedby': 'presets-help', onclick: () => applyPreset(preset) }, preset.label));
   form.addEventListener('input', evaluate);
   form.addEventListener('change', evaluate);
   form.addEventListener('submit', event => { event.preventDefault(); evaluate(); });

@@ -11,6 +11,7 @@
 import { h, $, replace, notice, table, dl, pretty } from '../html.js';
 import { getConfig, dashboardDevice, enrollDashboardDevice } from '../auth.js';
 import { explainReason } from './common.js';
+import { withHelp } from '../help.js';
 import { locationSample, parseSamples, samplesText, reliabilityReport, reliabilityCheckErrors, suggestChecks, SAMPLE_NAME, grantAddressLists, grantNamedLists, createAddressListResolver, createAreaListResolver, createHoursListResolver } from '/lib/verify/index.js';
 
 const SAMPLES_KEY = 'dba-location-samples';
@@ -59,10 +60,11 @@ function renderDevice() {
   if (device) {
     const p = device.payload;
     replace(status, dl([['Device', `${p.device?.name || 'This browser'} (${p.sub})`], ['Credential', p.cid], ['Expires', new Date(p.exp * 1000).toLocaleString()]]),
-      h('p', { class: 'hint' }, 'Each sample that includes what devicebasedauth.org sees is one net test, charged to your account as a read.'));
+      h('p', { class: 'hint' }, 'Each sample that includes what devicebasedauth.org sees is one net test from this browser\'s dashboard device, which is free.'));
     return;
   }
   const use = h('button', { type: 'button', class: 'secondary', id: 'use-device' }, 'Use this browser as a device');
+  const useHelp = 'Opens a window where you approve this browser as a device of your account. Approving issues it a dashboard credential, charged the price of issuing a credential, and signs the dashboard in on this browser; revoke the device in the dashboard when you are done.';
   use.addEventListener('click', async () => {
     use.disabled = true;
     const ua = navigator.userAgent;
@@ -74,7 +76,7 @@ function renderDevice() {
     }
   });
   replace(status, notice('warn', 'This browser has no device credential, so samples can hold only the phone\'s own location: network place, address and round-trip checks will count them as unavailable.'),
-    h('p', {}, 'Make this browser a device of your account (it also signs the dashboard in here; revoke it there when you are done):'), use);
+    h('p', {}, 'Make this browser a device of your account (it also signs the dashboard in here; revoke it there when you are done):'), withHelp(use, useHelp));
 }
 
 /** Take one sample from the form. Returns it (already stored). */
@@ -118,7 +120,7 @@ function renderSamples() {
   const recent = list.slice(-20).reverse();
   replace(out, h('p', { id: 'samples-count' }, `${list.length} sample${list.length === 1 ? '' : 's'} in this browser${list.length > recent.length ? ` (the latest ${recent.length} below)` : ''}.`),
     h('ul', { class: 'stack', id: 'samples-table' }, recent.map(s => {
-      const remove = h('button', { type: 'button', class: 'secondary small', 'aria-label': `Delete the sample from ${when(s.at)}` }, 'Delete');
+      const remove = h('button', { type: 'button', class: 'secondary small', 'aria-label': `Delete the sample from ${when(s.at)}`, 'aria-describedby': 'sample-delete-help' }, 'Delete');
       remove.addEventListener('click', () => { const all = samples(); const i = all.findIndex(x => JSON.stringify(x) === JSON.stringify(s)); if (i >= 0) { all.splice(i, 1); saveSamples(all); } });
       const [where, tags, address, place, phone, rtt] = describeSample(s);
       return h('li', {}, h('strong', {}, `${when(s.at)}: ${where}`), tags ? ` (${tags})` : '', ' ', remove,

@@ -15,28 +15,48 @@
 <main id="main">
 <p><a href="/tools/">← Developer tools</a></p>
 <h1>Request signer</h1>
-<p class="lead">Every request a device makes carries its credential and a fresh DPoP proof (RFC 9449) signed by the device key. This page makes a throwaway key in your browser and shows the exact headers for one request.</p>
+<div class="page-intro">
+<p>Make a throwaway device key in this browser and see the exact <code>Authorization</code> and <code>DPoP</code> headers a device sends with one request, with a curl command that sends them.</p>
+<p class="muted">Use it to learn the request format, or to debug a server that refuses a device's requests. For real requests from an enrolled device, use <code>dba headers METHOD URL</code> from the CLI, which signs with that device's own key.</p>
+<details class="more-help"><summary>More about this page</summary>
+<p>Every request a device makes carries its credential and a fresh DPoP proof (RFC 9449): a small JWS signed by the device key that names the method, the URL and the time, so a stolen credential is useless without the key. This page makes the key and signs the proof with WebCrypto in your browser. Nothing on this page is sent to devicebasedauth.org or anywhere else; you send the request yourself with the curl command.</p>
+<p>More in <a href="/docs/concepts/dpop-proof.html">DPoP proofs</a> and <a href="/docs/concepts/credential.html">credentials</a>.</p>
+</details>
+</div>
 <div class="notice info"><p>The key exists only in this tab and disappears when you leave. A real credential is bound to its own device's key (<code>cnf.jkt</code>), so a proof from this throwaway key will not verify against it — use this page to learn the format, or with the <code>dba headers METHOD URL</code> CLI command for real requests.</p></div>
 <form id="signer-form" class="stack">
 <div class="panel">
 <h2>1. Device key</h2>
-<div class="actions"><button type="button" id="generate">Generate a new key</button></div>
+<div class="actions"><span class="with-help"><button type="button" id="generate" aria-describedby="generate-help">Generate a new key</button><span class="hint" id="generate-help">Makes a new ES256 key pair in this tab and replaces the current one. One is made when the page opens, so press this only when you want a fresh key: proofs signed with the old key no longer match it. The private key cannot be exported, even by this page.</span></span></div>
 <div id="key-info"></div>
 </div>
 <div class="panel">
 <h2>2. Request</h2>
 <div class="row">
-<label class="shrink">Method<select name="method"><option>GET</option><option selected>POST</option><option>PUT</option><option>PATCH</option><option>DELETE</option></select></label>
-<label>URL<input name="url" type="url" required value="https://hashbin.org/api/content"></label>
+<div class="field">
+<label for="signer-method">Method</label>
+<span class="hint hint-line" id="method-help">The HTTP method; the proof is valid only for it.</span>
+<select id="signer-method" name="method" aria-describedby="method-help"><option>GET</option><option selected>POST</option><option>PUT</option><option>PATCH</option><option>DELETE</option></select>
 </div>
-<label>Credential (optional)<span class="hint"> — adds <code>Authorization: DBA …</code> and binds the proof to it with <code>ath</code></span><textarea name="credential" rows="3" spellcheck="false"></textarea></label>
+<div class="field">
+<label for="signer-url">URL</label>
+<span class="hint hint-line" id="url-help">The absolute URL the request goes to. The proof is bound to it without the query string or fragment.</span>
+<input id="signer-url" name="url" type="url" required value="https://hashbin.org/api/content" aria-describedby="url-help">
+</div>
+</div>
+<div class="field">
+<label for="signer-credential">Credential (optional)</label>
+<span class="hint hint-line" id="signer-credential-help">Adds <code>Authorization: DBA …</code> and binds the proof to it with <code>ath</code>. Leave it empty to see a proof on its own. A credential issued to another key will not verify with this page's key.</span>
+<textarea id="signer-credential" name="credential" rows="3" spellcheck="false" aria-describedby="signer-credential-help"></textarea>
+</div>
+<p class="hint" id="extras-help">Optional. Server nonce: the value of a server's <code>DPoP-Nonce</code> header, when it answered <code>use_dpop_nonce</code>; the proof then carries it. Device latitude and longitude add a <code>loc</code> claim (where the device says it is, for grants with a device location rule); both are needed, and accuracy is in metres.</p>
 <div class="row">
-<label>Server nonce (optional)<input name="nonce" spellcheck="false"></label>
-<label>Device latitude (optional)<input name="lat" type="number" step="any"></label>
-<label>Device longitude<input name="lon" type="number" step="any"></label>
-<label>Accuracy (m)<input name="acc" type="number" step="any" min="0"></label>
+<div class="field"><label for="signer-nonce">Server nonce (optional)</label><span class="hint hint-line" id="nonce-help">Only when the server asked for one.</span><input id="signer-nonce" name="nonce" spellcheck="false" aria-describedby="nonce-help extras-help"></div>
+<div class="field"><label for="signer-lat">Device latitude (optional)</label><span class="hint hint-line" id="lat-help">Degrees, −90 to 90.</span><input id="signer-lat" name="lat" type="number" step="any" aria-describedby="lat-help extras-help"></div>
+<div class="field"><label for="signer-lon">Device longitude</label><span class="hint hint-line" id="lon-help">Degrees, −180 to 180.</span><input id="signer-lon" name="lon" type="number" step="any" aria-describedby="lon-help extras-help"></div>
+<div class="field"><label for="signer-acc">Accuracy (m)</label><span class="hint hint-line" id="acc-help">How far off it may be.</span><input id="signer-acc" name="acc" type="number" step="any" min="0" aria-describedby="acc-help extras-help"></div>
 </div>
-<div class="actions"><button type="submit">Sign request</button></div>
+<div class="actions"><span class="with-help"><button type="submit" aria-describedby="sign-help">Sign request</button><span class="hint" id="sign-help">Signs a DPoP proof for this method and URL with the key above and shows the headers and a curl command. Nothing is sent: run the command yourself. A proof works once, for about a minute.</span></span></div>
 </div>
 </form>
 <div id="signer-result" aria-live="polite"></div>

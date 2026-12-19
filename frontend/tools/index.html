@@ -13,7 +13,14 @@
 <header class="site-header"><div class="bar"><a class="brand" href="/"><img src="/logo.svg" alt="" width="43" height="28">devicebasedauth.org</a><nav class="site-nav" aria-label="Site"><a href="/docs/">Docs</a><a href="/tools/" aria-current="page">Tools</a><a href="/pricing.html">Pricing</a><a class="button small" href="/app.html">Dashboard</a></nav></div></header>
 <main id="main">
 <h1>Developer tools</h1>
-<p class="lead">Everything here runs in your browser with the same <code>@devicebasedauth/verify</code> code that servers use. Nothing you paste is stored.</p>
+<div class="page-intro">
+<p>Tools for working with devicebasedauth.org credentials: decode one, test grants against a simulated request, build a grant, sign a request, measure how reliable location checks are, and call the API.</p>
+<p class="muted">Use them while you decide what a device should be allowed to do, or when a credential does not do what you expected and you want to see why. Only the API explorer and the location page can act on your account, and only when you are signed in.</p>
+<details class="more-help"><summary>More about this page</summary>
+<p>Decoding, evaluating and signing run in your browser with the same <code>@devicebasedauth/verify</code> code that servers use. What leaves the browser: the inspector sends a credential to devicebasedauth.org for a free signature and revocation check, which is not stored; the grant builder reads the public list of sites and their actions; the API explorer sends the requests you choose; the location page asks devicebasedauth.org what it sees of this browser's device. The location page keeps its samples in this browser's storage; the other tools keep nothing once you close the tab, apart from handing a grant to the next tool you open.</p>
+<p>The concepts behind them are in <a href="/docs/concepts/">the docs</a>; prices are on <a href="/pricing.html">the pricing page</a>.</p>
+</details>
+</div>
 <div class="tool-grid">
 <div class="card"><h3><a href="/tools/inspector.html">Credential inspector</a></h3><p>Paste a credential to read its header, payload and grants in plain English, check its validity window, and ask the server about its signature and revocation.</p></div>
 <div class="card"><h3><a href="/tools/playground.html">Policy playground</a></h3><p>Grants (or a credential) plus an action, a simulated time and a simulated location: see allow or deny, and why, grant by grant.</p></div>

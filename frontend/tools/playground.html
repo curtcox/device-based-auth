@@ -15,69 +15,80 @@
 <main id="main">
 <p><a href="/tools/">← Developer tools</a></p>
 <h1>Policy playground</h1>
-<p class="lead">Grants plus an action, a simulated time and a simulated place: allow or deny, with every reason, grant by grant. This is <code>evaluateGrants</code> from <code>@devicebasedauth/verify</code> — the same code verifiers run.</p>
+<div class="page-intro">
+<p>Test grants against a made-up request: an action, a time and a place. See whether they allow or deny it, and why, grant by grant.</p>
+<p class="muted">Use it before you issue a credential, to check that its grants allow what you mean and nothing more, or to find out why a site refused a request.</p>
+<details class="more-help"><summary>More about this page</summary>
+<p>This is <code>evaluateGrants</code> from <code>@devicebasedauth/verify</code>, the same code verifiers run, working entirely in your browser: nothing is sent anywhere. A request is allowed when at least one grant passes every one of its rules. Each grant that fails lists its reasons, with what each means.</p>
+<p>A verifier also checks the credential's signature, expiry and revocation, which this page does not; the <a href="/tools/inspector.html">inspector</a> does. More in <a href="/docs/concepts/grant.html">grants</a>, <a href="/docs/concepts/action.html">actions</a> and <a href="/docs/concepts/constraint.html">constraints</a>.</p>
+</details>
+</div>
 <div class="actions" id="presets"><span class="muted small">Examples:</span></div>
+<p class="hint" id="presets-help">Each example fills in the grants and every field below with a ready-made case and shows its result. Anything you typed is replaced.</p>
 <form id="playground-form" class="stack">
 <div class="grid-2">
-<div>
+<div class="field">
 <label for="grants">Grants (JSON) or a credential</label>
-<textarea id="grants" name="grants" rows="14" spellcheck="false"></textarea>
+<span class="hint hint-line" id="grants-help">A JSON list of grants (or one grant), or a whole credential, whose grants are then used. Edit it to try a change before you issue it; the result updates as you type.</span>
+<textarea id="grants" name="grants" rows="14" spellcheck="false" aria-describedby="grants-help"></textarea>
 <div id="grants-note" class="small muted"></div>
 </div>
 <div class="stack">
 <div class="row">
-<label>Action<input name="action" required placeholder="hashbin:content:write"></label>
-<label>Resource<input name="resource" placeholder="(none)"></label>
+<div class="field"><label for="pg-action">Action</label><span class="hint hint-line" id="pg-action-help">Required: what the request asks to do, such as <code>hashbin:content:write</code>.</span><input id="pg-action" aria-describedby="pg-action-help" name="action" required placeholder="hashbin:content:write"></div>
+<div class="field"><label for="pg-resource">Resource</label><span class="hint hint-line" id="pg-resource-help">What the action is on, such as a path. Empty means none, which only grants without a <code>resources</code> list (or with <code>*</code>) allow.</span><input id="pg-resource" aria-describedby="pg-resource-help" name="resource" placeholder="(none)"></div>
 </div>
 <fieldset><legend>Verifier's clock</legend>
 <div class="row">
-<label>Date and time<input type="datetime-local" name="time" required></label>
-<label>Time zone<select name="tz"></select></label>
+<div class="field"><label for="pg-time">Date and time</label><span class="hint hint-line" id="pg-time-help">When the request arrives, as a wall-clock time in the zone beside it. Change it to test time windows and start and end dates.</span><input id="pg-time" aria-describedby="pg-time-help time-note" type="datetime-local" name="time" required></div>
+<div class="field"><label for="pg-tz">Time zone</label><span class="hint hint-line" id="pg-tz-help">The zone of the date and time. Grants with time windows use their own zone, whatever you pick here.</span><select name="tz" id="pg-tz" aria-describedby="pg-tz-help"></select></div>
 </div>
 <p class="hint" id="time-note"></p>
-<button type="button" class="secondary small" id="now">Now</button>
+<span class="with-help"><button type="button" class="secondary small" id="now" aria-describedby="now-help">Now</button><span class="hint" id="now-help">Sets the clock to the current time in the chosen zone.</span></span>
 </fieldset>
 <fieldset><legend>Network location (what the verifier sees)</legend>
+<p class="hint">Where the network places the request. Leave a field empty when the verifier would not know it.</p>
 <div class="row">
-<label>Country<input name="country" placeholder="US" maxlength="2"></label>
-<label>Region<input name="region" placeholder="US-MO"></label>
-<label>IP<input name="ip" placeholder="203.0.113.7"></label>
-<label>Round trip (ms)<input name="rtt" type="number" step="any" min="0" placeholder="timed by the verifier"></label>
+<div class="field"><label for="pg-country">Country</label><span class="hint hint-line" id="pg-country-help">ISO code, e.g. US.</span><input id="pg-country" aria-describedby="pg-country-help" name="country" placeholder="US" maxlength="2"></div>
+<div class="field"><label for="pg-region">Region</label><span class="hint hint-line" id="pg-region-help">ISO 3166-2, e.g. US-MO.</span><input id="pg-region" aria-describedby="pg-region-help" name="region" placeholder="US-MO"></div>
+<div class="field"><label for="pg-ip">IP</label><span class="hint hint-line" id="pg-ip-help">The address the connection came from.</span><input id="pg-ip" aria-describedby="pg-ip-help" name="ip" placeholder="203.0.113.7"></div>
+<div class="field"><label for="pg-rtt">Round trip (ms)</label><span class="hint hint-line" id="pg-rtt-help">The measured round trip; empty means nothing was measured.</span><input id="pg-rtt" aria-describedby="pg-rtt-help" name="rtt" type="number" step="any" min="0" placeholder="timed by the verifier"></div>
 </div>
 <div class="row">
-<label>Latitude<input name="net_lat" type="number" step="any" placeholder="38.63"></label>
-<label>Longitude<input name="net_lon" type="number" step="any" placeholder="-90.20"></label>
+<div class="field"><label for="pg-net-lat">Latitude</label><span class="hint hint-line" id="pg-net-lat-help">Where the network places it, for areas checked against the network.</span><input id="pg-net-lat" aria-describedby="pg-net-lat-help" name="net_lat" type="number" step="any" placeholder="38.63"></div>
+<div class="field"><label for="pg-net-lon">Longitude</label><span class="hint hint-line" id="pg-net-lon-help">Degrees east; west is negative.</span><input id="pg-net-lon" aria-describedby="pg-net-lon-help" name="net_lon" type="number" step="any" placeholder="-90.20"></div>
 </div>
 </fieldset>
 <fieldset><legend>Lookups (what the verifier fetched for <code>net</code>)</legend>
 <div class="row">
-<label>Address lists, one per line<textarea name="lists" rows="3" spellcheck="false" placeholder="adl_OFFICE0001 203.0.113.0/24 198.51.100.0/24"></textarea></label>
-<label>DNS answers, one per line<textarea name="dns" rows="3" spellcheck="false" placeholder="vpn.example.com 203.0.113.9 dnssec"></textarea></label>
+<div class="field"><label for="pg-lists">Address lists, one per line</label><span class="hint hint-line" id="pg-lists-help">A list id, then the address ranges it held when the verifier fetched it.</span><textarea name="lists" rows="3" spellcheck="false" placeholder="adl_OFFICE0001 203.0.113.0/24 198.51.100.0/24" id="pg-lists" aria-describedby="pg-lists-help"></textarea></div>
+<div class="field"><label for="pg-dns">DNS answers, one per line</label><span class="hint hint-line" id="pg-dns-help">A host name, the addresses it resolved to, and <code>dnssec</code> if the answer was validated.</span><textarea name="dns" rows="3" spellcheck="false" placeholder="vpn.example.com 203.0.113.9 dnssec" id="pg-dns" aria-describedby="pg-dns-help"></textarea></div>
 </div>
 <div class="row">
-<label>Relays it came through<input name="route_relays" placeholder="dev_GATEWAY01, … (verified hops, device side first)" autocomplete="off" spellcheck="false"></label>
-<label>Origin address<input name="route_origin" placeholder="the first relay's prev, e.g. 192.0.2.10" autocomplete="off" spellcheck="false"></label>
-<label class="check"><input type="checkbox" name="route_attested"> Relays attested</label>
+<div class="field"><label for="pg-relays">Relays it came through</label><span class="hint hint-line" id="pg-relays-help">Device ids of the relays in the request's valid hops, device side first.</span><input id="pg-relays" aria-describedby="pg-relays-help" name="route_relays" placeholder="dev_GATEWAY01, … (verified hops, device side first)" autocomplete="off" spellcheck="false"></div>
+<div class="field"><label for="pg-origin">Origin address</label><span class="hint hint-line" id="pg-origin-help">The device's own address before the first relay, for address rules on the origin.</span><input id="pg-origin" aria-describedby="pg-origin-help" name="route_origin" placeholder="the first relay's prev, e.g. 192.0.2.10" autocomplete="off" spellcheck="false"></div>
+<div class="check-field"><label class="check"><input type="checkbox" name="route_attested" aria-describedby="pg-attested-help"> Relays attested</label><span class="hint hint-line" id="pg-attested-help">Tick when the relays' hops were attested, for grants that require it.</span></div>
 </div>
 <p class="hint">A list or name missing here matches nothing, as when a verifier cannot fetch it. Relays are what a verifier found in valid hops; leave them empty for a request with no route.</p>
 </fieldset>
 <fieldset><legend>Device location (the proof's <code>loc</code>)</legend>
+<p class="hint">Where the device itself says it is. Leave latitude or longitude empty for a request without one.</p>
 <div class="row">
-<label>Latitude<input name="dev_lat" type="number" step="any"></label>
-<label>Longitude<input name="dev_lon" type="number" step="any"></label>
-<label>Accuracy (m)<input name="dev_acc" type="number" step="any" min="0"></label>
-<label>Age (s)<input name="dev_age" type="number" step="1" min="0" value="0"></label>
+<div class="field"><label for="pg-dev-lat">Latitude</label><span class="hint hint-line" id="pg-dev-lat-help">Degrees north.</span><input id="pg-dev-lat" aria-describedby="pg-dev-lat-help" name="dev_lat" type="number" step="any"></div>
+<div class="field"><label for="pg-dev-lon">Longitude</label><span class="hint hint-line" id="pg-dev-lon-help">Degrees east; west is negative.</span><input id="pg-dev-lon" aria-describedby="pg-dev-lon-help" name="dev_lon" type="number" step="any"></div>
+<div class="field"><label for="pg-dev-acc">Accuracy (m)</label><span class="hint hint-line" id="pg-dev-acc-help">Counted against the device: an area matches only if the whole circle of doubt is inside.</span><input id="pg-dev-acc" aria-describedby="pg-dev-acc-help" name="dev_acc" type="number" step="any" min="0"></div>
+<div class="field"><label for="pg-dev-age">Age (s)</label><span class="hint hint-line" id="pg-dev-age-help">How old the reading is; over 300 seconds is too old.</span><input id="pg-dev-age" aria-describedby="pg-dev-age-help" name="dev_age" type="number" step="1" min="0" value="0"></div>
 </div>
 </fieldset>
 <fieldset><legend>Confirmation (credentials issued with <code>confirm</code>)</legend>
 <div class="row">
-<label class="check"><input type="checkbox" name="confirmed"> The device sends a confirmation</label>
-<label>Confirmed (minutes before the clock)<input type="number" name="confirmed_ago" min="0" step="1" value="10"></label>
-<label>Valid for (hours)<input type="number" name="confirmed_for" min="0" step="any" value="24"></label>
-<label class="check"><input type="checkbox" name="confirmed_by_timeout"> Passed by timeout</label>
+<div class="check-field"><label class="check"><input type="checkbox" name="confirmed" aria-describedby="pg-confirmed-help"> The device sends a confirmation</label><span class="hint hint-line" id="pg-confirmed-help">Tick when the request carries a current confirmation, for grants that require one.</span></div>
+<div class="field"><label for="pg-confirmed-ago">Confirmed (minutes before the clock)</label><span class="hint hint-line" id="pg-confirmed-ago-help">When its gates confirmed the device.</span><input id="pg-confirmed-ago" aria-describedby="pg-confirmed-ago-help" type="number" name="confirmed_ago" min="0" step="1" value="10"></div>
+<div class="field"><label for="pg-confirmed-for">Valid for (hours)</label><span class="hint hint-line" id="pg-confirmed-for-help">How long that confirmation lasts.</span><input id="pg-confirmed-for" aria-describedby="pg-confirmed-for-help" type="number" name="confirmed_for" min="0" step="any" value="24"></div>
+<div class="check-field"><label class="check"><input type="checkbox" name="confirmed_by_timeout" aria-describedby="pg-by-timeout-help"> Passed by timeout</label><span class="hint hint-line" id="pg-by-timeout-help">Tick when it passed only because nobody answered in time; some actions refuse that.</span></div>
 </div>
 </fieldset>
-<label class="check"><input type="checkbox" name="online"> Evaluate online (as devicebasedauth.org would, with counters and approvals available)</label>
+<div class="check-field"><label class="check"><input type="checkbox" name="online" aria-describedby="pg-online-help"> Evaluate online (as devicebasedauth.org would, with counters and approvals available)</label><span class="hint hint-line" id="pg-online-help">Untick to see what an offline verifier decides: grants with usage limits, step-up or gates then deny with <code>online_required</code>. Ticked, they pass here; nothing is counted or asked.</span></div>
 </div>
 </div>
 </form>

@@ -15,24 +15,35 @@
 <main id="main">
 <p><a href="/tools/">← Developer tools</a></p>
 <h1>API explorer</h1>
-<p class="lead">Every endpoint in <a href="/openapi.json">/openapi.json</a>, callable from this page against your own account. Operations that cost money start as a dry run: the server answers with the price and charges nothing.</p>
+<div class="page-intro">
+<p>Call any devicebasedauth.org API endpoint from this page and see the real response: as yourself, with an API key, or anonymously.</p>
+<p class="muted">Use it to learn the API, to check what an API key with given scopes can do before you put it in a program, or to copy a working curl command.</p>
+<details class="more-help"><summary>More about this page</summary>
+<p>The list of endpoints comes from <a href="/openapi.json">/openapi.json</a>, which is generated from the server's route table. Requests go straight from this page to devicebasedauth.org and are real: they read and change your account exactly as the dashboard, the CLI or a program would.</p>
+<p>Operations that cost money start as a dry run (<code>?dry_run=1</code>): the server answers with the price and charges nothing. Reads from your dashboard sign-in are free; an API key pays for each read. Every response shows what it charged. Prices are on <a href="/pricing.html">the pricing page</a>; the API is described in <a href="/docs/">the docs</a>.</p>
+</details>
+</div>
 <form id="explorer-form" class="stack">
 <div class="panel">
 <h2>1. Who is calling</h2>
 <fieldset id="auth-mode">
 <legend>Authentication</legend>
-<label class="check"><input type="radio" name="auth" value="session" checked>Your dashboard sign-in</label>
-<label class="check"><input type="radio" name="auth" value="apikey">An API key</label>
-<label class="check"><input type="radio" name="auth" value="none">Nobody</label>
+<div class="check-field"><label class="check"><input type="radio" name="auth" value="session" checked aria-describedby="auth-session-help">Your dashboard sign-in</label><span class="hint hint-line" id="auth-session-help">Requests act as you, as the dashboard does. Choose it to try endpoints on your own account; reads are free, and anything else changes your account.</span></div>
+<div class="check-field"><label class="check"><input type="radio" name="auth" value="apikey" aria-describedby="auth-key-help">An API key</label><span class="hint hint-line" id="auth-key-help">Requests carry a key you paste (<code>Authorization: ApiKey …</code>). Choose it to see what a key with its scopes may do; each read is charged to your balance.</span></div>
+<div class="check-field"><label class="check"><input type="radio" name="auth" value="none" aria-describedby="auth-none-help">Nobody</label><span class="hint hint-line" id="auth-none-help">No <code>Authorization</code> header. Choose it to see what anyone can reach: only public endpoints answer.</span></div>
 </fieldset>
 <div id="auth-detail"></div>
 </div>
 <div class="panel">
 <h2>2. Operation</h2>
-<label>Endpoint<select name="operation" id="operation"></select></label>
+<div class="field">
+<label for="operation">Endpoint</label>
+<span class="hint hint-line" id="operation-help">Every route the API has, grouped by the first part of its path. Choosing one shows what it does, who may call it and the fields it takes; the page address changes so you can link to it.</span>
+<select name="operation" id="operation" aria-describedby="operation-help"></select>
+</div>
 <div id="operation-detail"></div>
 <div id="parameters" class="stack"></div>
-<div class="actions"><button type="submit" id="send">Send request</button></div>
+<div class="actions"><span class="with-help"><button type="submit" id="send" aria-describedby="send-help">Send request</button><span class="hint" id="send-help">Sends the request now, as the caller chosen above. It is real: a POST, PUT, PATCH or DELETE changes your account, and some changes cannot be undone, such as revoking a credential or a device. A paid operation charges your balance unless Dry run is ticked.</span></span></div>
 </div>
 </form>
 <div id="explorer-result" aria-live="polite"></div>

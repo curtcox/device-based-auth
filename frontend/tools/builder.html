@@ -15,90 +15,102 @@
 <main id="main">
 <p><a href="/tools/">← Developer tools</a></p>
 <h1>Grant builder</h1>
-<p class="lead">Fill in what a device may do. The JSON updates as you type, is checked with <code>validateGrant</code>, and is described in plain English the way approval pages will show it.</p>
+<div class="page-intro">
+<p>Build a grant, the rule that says what a device may do, from a form: pick a site's actions, then add times, places, networks, limits and approval. Copy the result as JSON, as a <code>dba enroll</code> command or as browser code.</p>
+<p class="muted">Use it when you are about to enroll a device or write code that asks for one, so the request names exactly what the device needs and nothing more.</p>
+<details class="more-help"><summary>More about this page</summary>
+<p>The JSON updates as you type, is checked with <code>validateGrant</code>, and is described in plain English the way approval pages will show it. Everything runs in your browser; the page only reads the public list of sites and their actions from devicebasedauth.org. Nothing is enrolled or charged here: the command and the snippet do that when you run them, and the owner approves the request first.</p>
+<p>Every rule you add must pass for the grant to allow a use. Rules that need devicebasedauth.org to decide each use (usage limits, online checks, step-up, gates) make the site ask online, and the site pays for each online decision (<a href="/pricing.html">pricing</a>). More in <a href="/docs/concepts/grant.html">grants</a>, <a href="/docs/concepts/constraint.html">constraints</a> and <a href="/docs/concepts/gate.html">gates</a>.</p>
+</details>
+</div>
 <div class="grid-2">
 <form id="builder-form" class="stack">
 <fieldset><legend>Site and actions</legend>
-<label>Audience<select name="audience" id="audience"><option value="">Loading…</option></select></label>
+<div class="field"><label for="audience">Audience</label><span class="hint hint-line" id="audience-help">The site the device will use. Choosing one lists its actions below.</span><select name="audience" id="audience" aria-describedby="audience-help audience-description"><option value="">Loading…</option></select></div>
 <p class="hint" id="audience-description"></p>
+<p class="hint" id="catalog-help">Tick each action the device needs. Each one it is not given stays refused.</p>
 <div id="catalog" class="stack"></div>
-<label>Other actions<span class="hint"> — comma-separated, e.g. <code>hashbin:content:*</code></span><input name="extra_actions" spellcheck="false"></label>
+<div class="field"><label for="extra-actions">Other actions</label><span class="hint hint-line" id="extra-actions-help">Comma-separated, e.g. <code>hashbin:content:*</code>. For actions not listed above, or from another site; a pattern ending in <code>*</code> also covers actions the site adds later.</span><input id="extra-actions" aria-describedby="extra-actions-help" name="extra_actions" spellcheck="false"></div>
 </fieldset>
 <fieldset><legend>Resources</legend>
-<label>Resource patterns<span class="hint"> — one per line; <code>prefix*</code> matches a prefix; empty means any resource</span><textarea name="resources" rows="2" spellcheck="false"></textarea></label>
+<div class="field"><label for="resources">Resource patterns</label><span class="hint hint-line" id="resources-help">One per line; <code>prefix*</code> matches a prefix; empty means any resource. Set it to keep the device to some of the site's files, folders or projects (each site says what its resources are).</span><textarea name="resources" rows="2" spellcheck="false" id="resources" aria-describedby="resources-help"></textarea></div>
 </fieldset>
 <fieldset><legend>When</legend>
-<label>Time zone<select name="tz" id="tz"></select></label>
-<label class="check"><input type="checkbox" name="use_windows" id="use-windows"> Only during these times (the verifier's clock, in this time zone)</label>
+<div class="field"><label for="tz">Time zone</label><span class="hint hint-line" id="tz-help">The zone the time windows and the start and end below are in.</span><select name="tz" id="tz" aria-describedby="tz-help"></select></div>
+<div class="check-field"><label class="check"><input type="checkbox" name="use_windows" id="use-windows" aria-describedby="use-windows-help"> Only during these times (the verifier's clock, in this time zone)</label><span class="hint hint-line" id="use-windows-help">Tick to allow use only inside one of the windows below; unticked, any time of day is allowed.</span></div>
+<p class="hint" id="window-row-help">Each window: the days it covers and the hours from and to, in the time zone above. A window that ends before it starts runs overnight. Remove deletes that window.</p>
 <div id="windows"></div>
-<button type="button" class="secondary small" id="add-window">Add a time window</button>
+<span class="with-help"><button type="button" class="secondary small" id="add-window" aria-describedby="add-window-help">Add a time window</button><span class="hint" id="add-window-help">Adds another window and ticks the box above. The device may act during any one of them.</span></span>
 <div class="row">
-<label>Not before<input type="datetime-local" name="not_before"></label>
-<label>Not after<input type="datetime-local" name="not_after"></label>
+<div class="field"><label for="not-before">Not before</label><span class="hint hint-line" id="not-before-help">The grant starts working at this date and time. Empty: from when the credential is issued.</span><input id="not-before" aria-describedby="not-before-help" type="datetime-local" name="not_before"></div>
+<div class="field"><label for="not-after">Not after</label><span class="hint hint-line" id="not-after-help">The grant stops working at this date and time, even if the credential lasts longer. Empty: no end of its own.</span><input id="not-after" aria-describedby="not-after-help" type="datetime-local" name="not_after"></div>
 </div>
 </fieldset>
 <fieldset><legend>Where</legend>
-<label>Location source<select name="source">
+<div class="field"><label for="source">Location source</label><span class="hint hint-line" id="source-help">Where the device's location comes from, to keep it to places. Anywhere sets no place rule.</span><select name="source" id="source" aria-describedby="source-help where-evidence">
 <option value="">Anywhere (no location constraint)</option>
 <option value="network">Network: where the request appears to come from</option>
 <option value="device">Device: what the device reports in its signed proof</option>
 <option value="both">Both must pass</option>
-</select></label>
+</select></div>
 <div id="where-fields" class="stack" hidden>
+<p class="hint">The location must be in at least one of the countries, regions or areas you list.</p>
 <div class="row">
-<label>Countries<span class="hint"> — ISO codes, e.g. US, CA</span><input name="countries" spellcheck="false"></label>
-<label>Regions<span class="hint"> — e.g. US-MO</span><input name="regions" spellcheck="false"></label>
+<div class="field"><label for="countries">Countries</label><span class="hint hint-line" id="countries-help">ISO codes, e.g. US, CA. Checked against the network location only.</span><input id="countries" aria-describedby="countries-help" name="countries" spellcheck="false"></div>
+<div class="field"><label for="regions">Regions</label><span class="hint hint-line" id="regions-help">e.g. US-MO (ISO 3166-2). Network location only.</span><input id="regions" aria-describedby="regions-help" name="regions" spellcheck="false"></div>
 </div>
+<p class="hint" id="area-row-help">An area is a circle: its centre in degrees and its radius in metres. A device's reported accuracy counts against it. Remove deletes that area.</p>
 <div id="areas"></div>
-<button type="button" class="secondary small" id="add-area">Add a circular area</button>
+<span class="with-help"><button type="button" class="secondary small" id="add-area" aria-describedby="add-area-help">Add a circular area</button><span class="hint" id="add-area-help">Adds a circle to fill in. Every site the credential is shown to can read its areas, so keep them coarse.</span></span>
 <div id="area-privacy"></div>
-<label>Networks<span class="hint"> — CIDR ranges, one per line</span><textarea name="networks" rows="2" spellcheck="false" placeholder="203.0.113.0/24"></textarea></label>
-<p class="hint">Network location can be moved with a VPN; device location is only as honest as the device. Treat both as evidence, not proof.</p>
+<div class="field"><label for="networks">Networks</label><span class="hint hint-line" id="networks-help">CIDR ranges, one per line. The request's network address must also be in one of them.</span><textarea name="networks" rows="2" spellcheck="false" placeholder="203.0.113.0/24" id="networks" aria-describedby="networks-help"></textarea></div>
 </div>
+<p class="hint" id="where-evidence">Network location can be moved with a VPN; device location is only as honest as the device. Treat both as evidence, not proof.</p>
 </fieldset>
 <fieldset><legend>Network (<code>net.client</code>)</legend>
-<label>Address ranges<span class="hint"> — CIDRs, one per line; the connection's address must be in one (or in a list or name below)</span><textarea name="net_cidrs" rows="2" spellcheck="false" placeholder="203.0.113.0/24"></textarea></label>
-<label>Address lists<span class="hint"> — ids from <code>dba address-lists</code> (<code>adl_…</code>); anyone you show the credential can read a list</span><input name="net_lists" placeholder="adl_…" autocomplete="off" spellcheck="false"></label>
-<label>Host names<span class="hint"> — the addresses they resolve to, e.g. a VPN gateway</span><input name="net_dns" placeholder="vpn.example.com" autocomplete="off" spellcheck="false"></label>
+<p class="hint">Rules on the connection itself. Leave them all empty for none.</p>
+<div class="field"><label for="net-cidrs">Address ranges</label><span class="hint hint-line" id="net-cidrs-help">CIDRs, one per line; the connection's address must be in one (or in a list or name below).</span><textarea name="net_cidrs" rows="2" spellcheck="false" placeholder="203.0.113.0/24" id="net-cidrs" aria-describedby="net-cidrs-help"></textarea></div>
+<div class="field"><label for="net-lists">Address lists</label><span class="hint hint-line" id="net-lists-help">ids from <code>dba address-lists</code> (<code>adl_…</code>); anyone you show the credential can read a list. Use one to change the allowed addresses later without a new credential.</span><input id="net-lists" aria-describedby="net-lists-help" name="net_lists" placeholder="adl_…" autocomplete="off" spellcheck="false"></div>
+<div class="field"><label for="net-dns">Host names</label><span class="hint hint-line" id="net-dns-help">The addresses they resolve to, e.g. a VPN gateway, are allowed.</span><input id="net-dns" aria-describedby="net-dns-help" name="net_dns" placeholder="vpn.example.com" autocomplete="off" spellcheck="false"></div>
 <div class="row">
-<label>Longest round trip (ms)<input type="number" name="net_rtt" min="1" max="10000" step="1" placeholder="no limit"></label>
-<label>Samples<input type="number" name="net_samples" min="1" max="5" step="1" placeholder="1"></label>
-<label>Reuse a measurement for (s)<input type="number" name="net_reuse" min="0" max="300" step="1" placeholder="0"></label>
+<div class="field"><label for="net-rtt">Longest round trip (ms)</label><span class="hint hint-line" id="net-rtt-help">How long the device may take to answer a timed challenge; keeps it near the verifier. Empty: no limit.</span><input id="net-rtt" aria-describedby="net-rtt-help" type="number" name="net_rtt" min="1" max="10000" step="1" placeholder="no limit"></div>
+<div class="field"><label for="net-samples">Samples</label><span class="hint hint-line" id="net-samples-help">How many challenges the verifier times; the fastest counts.</span><input id="net-samples" aria-describedby="net-samples-help" type="number" name="net_samples" min="1" max="5" step="1" placeholder="1"></div>
+<div class="field"><label for="net-reuse">Reuse a measurement for (s)</label><span class="hint hint-line" id="net-reuse-help">How long a passing time counts for the same key and address. 0: measure every time.</span><input id="net-reuse" aria-describedby="net-reuse-help" type="number" name="net_reuse" min="0" max="300" step="1" placeholder="0"></div>
 </div>
-<div class="actions"><button type="button" class="secondary small" id="measure-signing">Measure this browser's signing time</button><span class="small muted" id="signing-time"></span></div>
+<div class="actions"><span class="with-help"><button type="button" class="secondary small" id="measure-signing" aria-describedby="measure-signing-help">Measure this browser's signing time</button><span class="hint" id="measure-signing-help">Signs 15 times with a throwaway key in this browser and shows the typical time, so you can leave room for it in the limit. Nothing is sent.</span></span><span class="small muted" id="signing-time"></span></div>
 <div id="rtt-budget"></div>
 <p class="hint">The round trip includes the device's signing time: hardware keys (a TPM, StrongBox) can take 50–200 ms. Leave room for the network.</p>
 </fieldset>
 <fieldset><legend>Limits and approval</legend>
 <div class="row">
-<label>At most<input type="number" name="uses_count" min="1" step="1" placeholder="no limit"></label>
-<label>uses per<select name="uses_per"><option>minute</option><option>hour</option><option selected>day</option><option>month</option><option>total</option></select></label>
-<label>Spend cap (USD / month)<input type="number" name="spend" min="0" step="0.01" placeholder="none"></label>
+<div class="field"><label for="uses-count">At most</label><span class="hint hint-line" id="uses-count-help">How many times the device may use this grant in each period. Empty: no limit. Counted only by online checks.</span><input id="uses-count" aria-describedby="uses-count-help" type="number" name="uses_count" min="1" step="1" placeholder="no limit"></div>
+<div class="field"><label for="uses-per">uses per</label><span class="hint hint-line" id="uses-per-help">When the count starts again; a month is 30 days, and total never resets.</span><select name="uses_per" id="uses-per" aria-describedby="uses-per-help"><option>minute</option><option>hour</option><option selected>day</option><option>month</option><option>total</option></select></div>
+<div class="field"><label for="spend">Spend cap (USD / month)</label><span class="hint hint-line" id="spend-help">A monthly spending limit the site enforces on its own charges; devicebasedauth.org counts its model fees against it too. Empty: none.</span><input id="spend" aria-describedby="spend-help" type="number" name="spend" min="0" step="0.01" placeholder="none"></div>
 </div>
-<label>Output tokens per model call<input type="number" name="max_output_tokens" min="1" max="64000" step="1" placeholder="service default" aria-describedby="output-tokens-hint"></label>
-<p class="hint" id="output-tokens-hint">For DBA model calls, limit each answer to 1–64,000 tokens. Requests above this maximum are refused before charging. Agent sessions have their own budgets.</p>
+<div class="field"><label for="max-output-tokens">Output tokens per model call</label><span class="hint hint-line" id="output-tokens-hint">For DBA model calls, limit each answer to 1–64,000 tokens. Requests above this maximum are refused before charging. Agent sessions have their own budgets.</span><input id="max-output-tokens" type="number" name="max_output_tokens" min="1" max="64000" step="1" placeholder="service default" aria-describedby="output-tokens-hint"></div>
 <div class="row">
-<label>Model payers<span class="hint"> — preference order from <code>linked</code>, <code>link</code>, <code>balance</code></span><input name="payers" placeholder="link" autocomplete="off" spellcheck="false"></label>
-<label>Pinned provider links<span class="hint"> — link ids (<code>lnk_…</code>)</span><input name="links" placeholder="lnk_…" autocomplete="off" spellcheck="false"></label>
+<div class="field"><label for="payers">Model payers</label><span class="hint hint-line" id="payers-help">Preference order from <code>linked</code>, <code>link</code>, <code>balance</code>: who pays for model calls. Your balance is used only if listed.</span><input id="payers" aria-describedby="payers-help" name="payers" placeholder="link" autocomplete="off" spellcheck="false"></div>
+<div class="field"><label for="links">Pinned provider links</label><span class="hint hint-line" id="links-help">Link ids (<code>lnk_…</code>). Model calls must go through one of these links.</span><input id="links" aria-describedby="links-help" name="links" placeholder="lnk_…" autocomplete="off" spellcheck="false"></div>
 </div>
-<label>Allowed model tools<span class="hint"> — <code>function</code>, <code>function:&lt;name&gt;</code>, or <code>web_search</code>, <code>web_fetch</code>, <code>code_execution</code>, <code>file_search</code>, <code>image_generation</code> (empty = no tools)</span><input name="tools" placeholder="function, web_search" autocomplete="off" spellcheck="false"></label>
-<label class="check"><input type="checkbox" name="online"> Check online every time (instant revocation, decision log)</label>
-<label class="check"><input type="checkbox" name="step_up"> The owner approves each use (step-up)</label>
+<div class="field"><label for="tools">Allowed model tools</label><span class="hint hint-line" id="tools-help"><code>function</code>, <code>function:&lt;name&gt;</code>, or <code>web_search</code>, <code>web_fetch</code>, <code>code_execution</code>, <code>file_search</code>, <code>image_generation</code> (empty = no tools).</span><input id="tools" aria-describedby="tools-help" name="tools" placeholder="function, web_search" autocomplete="off" spellcheck="false"></div>
+<div class="check-field"><label class="check"><input type="checkbox" name="online" aria-describedby="online-help"> Check online every time (instant revocation, decision log)</label><span class="hint hint-line" id="online-help">Every use is decided by devicebasedauth.org, so a revocation stops it at once. The site pays for each decision, and the device cannot be used while the site cannot reach devicebasedauth.org.</span></div>
+<div class="check-field"><label class="check"><input type="checkbox" name="step_up" aria-describedby="step-up-help"> The owner approves each use (step-up)</label><span class="hint hint-line" id="step-up-help">Each use waits up to 10 minutes for you to approve it from a signed-in browser or dashboard device (never the device asking), and is refused if nobody does. Not with gates.</span></div>
 <div class="row">
-<label>Gates that approve each use<span class="hint"> — gate ids from your Gates page (any one of them), or <code>owner</code></span><input name="gates" placeholder="gate_…, owner" autocomplete="off" spellcheck="false"></label>
-<label>Time to answer (s)<input type="number" name="gate_timeout" min="10" max="86400" step="1" placeholder="300"></label>
-<label>If nobody answers<select name="gate_on_timeout"><option value="">deny</option><option value="allow">allow</option></select></label>
-<label>Reuse an approval for (s)<input type="number" name="gates_reuse_s" min="1" max="3600" step="1" placeholder="each use"></label>
+<div class="field"><label for="gates">Gates that approve each use</label><span class="hint hint-line" id="gates-help">Gate ids from your Gates page (any one of them), or <code>owner</code>. Each use waits until one approves.</span><input id="gates" aria-describedby="gates-help" name="gates" placeholder="gate_…, owner" autocomplete="off" spellcheck="false"></div>
+<div class="field"><label for="gate-timeout">Time to answer (s)</label><span class="hint hint-line" id="gate-timeout-help">10–86,400 seconds; 300 if empty.</span><input id="gate-timeout" aria-describedby="gate-timeout-help" type="number" name="gate_timeout" min="10" max="86400" step="1" placeholder="300"></div>
+<div class="field"><label for="gate-on-timeout">If nobody answers</label><span class="hint hint-line" id="gate-on-timeout-help">deny refuses the use. allow lets it go ahead when nobody answers in time, even if nobody saw the request.</span><select name="gate_on_timeout" id="gate-on-timeout" aria-describedby="gate-on-timeout-help"><option value="">deny</option><option value="allow">allow</option></select></div>
+<div class="field"><label for="gates-reuse">Reuse an approval for (s)</label><span class="hint hint-line" id="gates-reuse-help">One approval also covers repeats of the same action and resource for this long. Empty: each use is approved.</span><input id="gates-reuse" aria-describedby="gates-reuse-help" type="number" name="gates_reuse_s" min="1" max="3600" step="1" placeholder="each use"></div>
 </div>
-<label>Key attestation<select name="attestation"><option value="">not required</option><option value="hardware">key attested in secure hardware (TEE, StrongBox, Secure Enclave or TPM)</option><option value="strongbox">key attested in StrongBox</option></select></label>
-<label class="check"><input type="checkbox" name="verified_boot"> Only from an attested device with verified boot and a locked bootloader</label>
-<label>Attested apps<input name="app_ids" placeholder="TEAMID.com.example.app, android:com.example.app:<sha256>, …" autocomplete="off" spellcheck="false"></label>
+<div class="field"><label for="attestation">Key attestation</label><span class="hint hint-line" id="attestation-help">Require proof that the device key is kept in secure hardware, so it cannot be copied off the device. Devices without that proof cannot use the grant.</span><select name="attestation" id="attestation" aria-describedby="attestation-help"><option value="">not required</option><option value="hardware">key attested in secure hardware (TEE, StrongBox, Secure Enclave or TPM)</option><option value="strongbox">key attested in StrongBox</option></select></div>
+<div class="check-field"><label class="check"><input type="checkbox" name="verified_boot" aria-describedby="verified-boot-help"> Only from an attested device with verified boot and a locked bootloader</label><span class="hint hint-line" id="verified-boot-help">Also requires the attestation to show an unmodified operating system that cannot be swapped.</span></div>
+<div class="field"><label for="app-ids">Attested apps</label><span class="hint hint-line" id="app-ids-help">Apple <code>TEAMID.bundle.id</code> or <code>android:package:certificate-sha256</code>, comma-separated. Only attestations from these apps count.</span><input id="app-ids" aria-describedby="app-ids-help" name="app_ids" placeholder="TEAMID.com.example.app, android:com.example.app:&lt;sha256&gt;, …" autocomplete="off" spellcheck="false"></div>
 <p class="hint">Usage limits, online checks, step-up and gates need online authorization; offline verifiers deny these grants with <code>online_required</code>. Attestation is checked offline from the credential (Android devices that sent a Keystore attestation chain, iOS apps that sent an App Attest attestation). Apple attests the app, not the key, so an iOS attestation counts only for the apps you list here.</p>
 </fieldset>
 <fieldset><legend>Device</legend>
+<p class="hint">Used only in the command and snippet below.</p>
 <div class="row">
-<label>Device name<input name="device_name" value="My device"></label>
-<label>Lifetime (days)<input type="number" name="days" min="1" max="400" step="1" value="30"></label>
+<div class="field"><label for="device-name">Device name</label><span class="hint hint-line" id="device-name-help">How the device appears in your dashboard and on the approval page.</span><input id="device-name" aria-describedby="device-name-help" name="device_name" value="My device"></div>
+<div class="field"><label for="days">Lifetime (days)</label><span class="hint hint-line" id="days-help">How long the credential lasts before it must be renewed.</span><input id="days" aria-describedby="days-help" type="number" name="days" min="1" max="400" step="1" value="30"></div>
 </div>
 </fieldset>
 </form>
