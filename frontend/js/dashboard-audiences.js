@@ -110,6 +110,71 @@ function audienceGatePolicies(audience) {
   return form;
 }
 
+const SETUP_PROBLEMS = {
+  missing: 'This site does not publish a setup file yet.',
+  unreachable: 'The site did not answer.',
+  http_error: 'The site answered with an error or a redirect instead of its setup file.',
+  invalid_document: 'The site\'s setup file cannot be used.',
+  namespace_changed: 'The site\'s setup file names another action namespace.'
+};
+
+/** One field's difference between the registration and the site's setup file. */
+function describeChange(field, change) {
+  if (field === 'catalog') return [
+    ...change.added.map(e => h('li', {}, 'Adds ', h('code', {}, e.action), ` — ${e.description || 'no description'}`)),
+    ...change.removed.map(e => h('li', {}, h('strong', {}, 'Removes '), h('code', {}, e.action), '. Grants that name it stop working for new credentials.')),
+    ...change.changed.map(({ action, from, to }) => h('li', {}, 'Changes ', h('code', {}, action), `: ${from.description || 'no description'} → ${to.description || 'no description'}`,
+      JSON.stringify(from.gates) === JSON.stringify(to.gates) ? null : [' (gates: ', describeGatePolicy(from.gates), ' → ', describeGatePolicy(to.gates), ')']))
+  ];
+  const show = value => value === null || value === undefined ? 'none' : typeof value === 'string' ? value || 'none' : Array.isArray(value) && value.every(v => typeof v === 'string') ? value.join(', ') || 'none' : JSON.stringify(value);
+  const label = { description: 'Description', redirect_uris: 'Redirect URIs', revocation_webhook: 'Revocation webhook', accept_access_tokens: 'Accepts access tokens', sign_in_gates: 'Sign-in gates', server_keys: 'Server keys', connector: 'Connector' }[field] || field;
+  return h('li', {}, `${label}: `, h('span', { class: 'muted' }, show(change.from)), ' → ', show(change.to));
+}
+
+/**
+ * Register a site, or bring its registration up to date, from the setup file it publishes
+ * (spec/audience-setup.md), and show the answer in `out`. `manual` opens the form for sites
+ * that publish none.
+ */
+async function setUp(name, out, { digest, manual } = {}) {
+  const result = await api(`/api/v1/audiences/${enc(name)}/setup`, { method: 'POST', body: digest ? { digest } : {} });
+  await refreshStrip();
+  const done = async text => { flash('success', text); await render(); };
+  switch (result.outcome) {
+    case 'registered': return done(`Registered ${result.name}. It is ready to accept devicebasedauth.org credentials.`);
+    case 'updated': return done(`Updated ${result.name} from its setup file.`);
+    case 'current': return replace(out, notice('success', `${result.name} is registered and up to date.`));
+    case 'review': {
+      const apply = h('button', { type: 'button' }, `Apply update for ${usd(state.config.prices.audience + state.config.prices.read)}`);
+      const box = h('div', { class: 'panel audience-review' }, h('h3', {}, `${result.name} has changed`),
+        digest ? h('p', {}, 'The site changed its setup file since you last looked. Nothing was applied.') : null,
+        h('ul', {}, Object.entries(result.changes).flatMap(([field, change]) => describeChange(field, change))),
+        h('div', { class: 'actions' }, withHelp(apply, `Changes the registration to exactly what is listed here, at once. An action that is removed, or a redirect URI that is dropped, stops working. Charges ${usd(state.config.prices.audience + state.config.prices.read)}.`)));
+      apply.addEventListener('click', () => busy(box, async () => { try { await setUp(name, out, { digest: result.digest, manual }); } catch (error) { replace(out, errorBox(error)); } }));
+      return replace(out, box);
+    }
+    case 'registered_elsewhere': return replace(out, notice('info', `${result.name} is already registered by its owner, so there is nothing to register. `,
+      result.link_url ? [h('a', { href: result.link_url, rel: 'noopener' }, `Connect your account at ${result.name}`), ' to use your devices there.'] : 'Sign in there to use your devices with it.'));
+    case 'account_not_listed': return replace(out, notice('warn', h('p', {}, `${result.name} supports one-click setup, but does not name your account as its owner. If you run it, add this account id to its configuration, then register again:`), h('pre', { class: 'code' }, result.account)));
+    default:
+      manual?.(result.name);
+      return replace(out, notice('warn', SETUP_PROBLEMS[result.reason] || 'The site cannot be set up from its domain alone.', result.detail ? ` ${result.detail}.` : '',
+        ' ', result.registered ? 'Its registration is unchanged.' : 'You can enter its details below instead, or ', result.registered ? null : h('a', { href: '/docs/site-setup.html' }, 'add a setup file to the site'), result.registered ? null : '.'));
+  }
+}
+
+/** The button that compares an owned audience with its site's setup file. */
+function audienceUpdate(audience) {
+  const out = h('div', {});
+  const box = h('div', {}, h('div', { class: 'actions' }, withHelp(h('button', { type: 'button', class: 'secondary', dataset: { action: 'check-setup' } }, `Check the site for updates (${usd(state.config.prices.read)})`),
+    `Reads the setup file ${audience.name} publishes and shows how it differs from this registration. Nothing changes until you apply it. Charges ${usd(state.config.prices.read)}.`)), out);
+  box.querySelector('button').addEventListener('click', () => busy(box, async () => { try { await setUp(audience.name, out); } catch (error) { replace(out, errorBox(error)); } }));
+  return box;
+}
+
+/** A domain as people type or paste it: scheme, path and case do not matter. */
+const hostOf = text => text.trim().toLowerCase().replace(/^https?:\/\//, '').replace(/[/?#].*$/, '').replace(/\.$/, '');
+
 /** Page #audiences: register sites and manage the ones this account owns. */
 export async function audiences() {
   const all = (await api('/api/v1/audiences', { auth: false })).items;
@@ -131,6 +196,22 @@ export async function audiences() {
     h('div', { class: 'actions' }, withHelp(h('button', { type: 'submit' }, `Register for ${usd(state.config.prices.audience)}`),
       `Claims the domain and namespace for this account and charges ${usd(state.config.prices.audience)}. The record (domain, namespace, description, actions, redirect URIs and your account id) becomes public, and there is no way here to delete it. You pay for each online decision and sign-in your site asks for.`)));
   const out = h('div', {});
+  const manual = h('details', { id: 'audience-manual' }, h('summary', {}, 'Register a site without a setup file'),
+    notice('info', h('p', {}, h('strong', {}, 'Prove you control the domain. '), 'Before registering, publish this JSON at ', h('code', {}, 'https://<your domain>/.well-known/devicebasedauth.json'), ':'),
+      h('pre', { class: 'code' }, JSON.stringify({ account: state.accountInfo.account })),
+      state.config.local ? h('p', { class: 'small' }, 'Local mode skips the check for localhost and *.localhost names.') : null),
+    form, out);
+  const setupOut = h('div', { id: 'audience-setup-result', 'aria-live': 'polite' });
+  const setup = h('form', { class: 'stack', id: 'audience-setup-form' },
+    labeled('Domain name', h('input', { name: 'domain', required: true, placeholder: 'example.com', autocomplete: 'off', autocapitalize: 'none', spellcheck: 'false' }),
+      'The domain of a site you run that supports devicebasedauth.org. The site must name this account as its owner.'),
+    h('div', { class: 'actions' }, withHelp(h('button', { type: 'submit' }, 'Register'),
+      `Reads the site’s setup file and registers it for this account. The record becomes public, and there is no way here to delete it. Charges ${usd(state.config.prices.audience + state.config.prices.read)}, or ${usd(state.config.prices.read)} if there is nothing to register. You pay for each online decision and sign-in the site asks for.`)));
+  setup.addEventListener('submit', event => {
+    event.preventDefault();
+    const openManual = name => { manual.open = true; form.querySelector('[name="name"]').value = name; };
+    busy(setup, async () => { try { await setUp(hostOf(field(setup, 'domain')), setupOut, { manual: openManual }); } catch (error) { replace(setupOut, errorBox(error)); } });
+  });
   form.addEventListener('submit', event => {
     event.preventDefault();
     busy(form, async () => {
@@ -156,12 +237,10 @@ export async function audiences() {
       table(['Action', 'Allows', 'Gates'], (a.catalog || []).map(c => [h('code', {}, c.action), c.description, describeGatePolicy(c.gates)])),
       a.sign_in_gates ? h('p', { class: 'small' }, 'Signing in: ', describeGatePolicy(a.sign_in_gates)) : null,
       a.redirect_uris?.length ? h('p', { class: 'small' }, 'Redirect URIs: ', a.redirect_uris.join(', ')) : null,
-      audienceUsage(usage[i]), audienceWebhook(a), audienceGatePolicies(a))) : h('p', { class: 'muted' }, 'You have not registered an audience.'),
+      audienceUpdate(a), audienceUsage(usage[i]), audienceWebhook(a), audienceGatePolicies(a))) : h('p', { class: 'muted' }, 'You have not registered an audience.'),
     h('h2', {}, 'Register an audience'),
-    notice('info', h('p', {}, h('strong', {}, 'Prove you control the domain. '), 'Before registering, publish this JSON at ', h('code', {}, 'https://<your domain>/.well-known/devicebasedauth.json'), ':'),
-      h('pre', { class: 'code' }, JSON.stringify({ account: state.accountInfo.account })),
-      state.config.local ? h('p', { class: 'small' }, 'Local mode skips the check for localhost and *.localhost names.') : null),
-    form, out,
+    h('p', {}, 'Enter the domain of a site that supports devicebasedauth.org. The site supplies the rest. ', h('a', { href: '/docs/site-setup.html' }, 'How a site adds support')),
+    setup, setupOut, manual,
     h('h2', {}, 'All audiences'),
     table(['Name', 'Namespace', 'Description'], all.map(a => [[h('strong', {}, a.name), a.first_party ? [' ', badge('active', 'first party')] : null], h('code', {}, `${a.namespace}:*`), a.description || '']))
   ];

@@ -23,8 +23,7 @@ import { enrollmentTokens, redeemEnrollmentToken } from './api/enrollment-tokens
 import { caBundle, deviceCertificateFor } from './api/certificates.js';
 import { createCredential, listCredentials, getCredential, credentialDecisions, revoke, revokeSelf, renew, token, whoami, confirmCredential, unconfirmCredential } from './api/credentials.js';
 import { authorize } from './api/authorize.js';
-import { AUDIENCE_ROUTES } from './api/audience-routes.js';
-import { audiences, audienceUsage, audienceWebhookTest, audienceDomainProof } from './api/audiences.js';
+import { AUDIENCE_ROUTES, audienceRoute } from './api/audience-routes.js';
 import { accountSettings } from './api/settings.js';
 import { gates, gateRequests, gateLinks } from './api/gates.js';
 import { CIRCLE_ROUTES, circles, circleReadBudget } from './api/circles.js';
@@ -270,11 +269,8 @@ async function handle(route, request, env, auth) {
     case 'dashboard-session': return dashboardSession(route, request, env, auth);
     case 'recovery-codes': return recoveryCodes(request, env, auth);
     case 'session-reverify': return sessionReverify(request, env, auth);
-    case 'audiences': return audiences(route, request, env, auth);
-    case 'audience-usage': return audienceUsage(route, request, env, auth);
-    case 'audience-webhook-test': return audienceWebhookTest(route, request, env, auth);
-    case 'audience-domain-proof':
-    case 'audience-domain-proof-verify': return audienceDomainProof(route, env, auth);
+    case 'audiences': case 'audience-usage': case 'audience-webhook-test': case 'audience-setup':
+    case 'audience-domain-proof': case 'audience-domain-proof-verify': return audienceRoute(route, request, env, auth);
     case 'account-settings': return accountSettings(route, request, env, auth);
     case 'push-subscriptions': return pushSubscriptions(route, request, env, auth);
     case 'keys': return keys(route, request, env, auth);

@@ -52,6 +52,7 @@
 - dba:guide/joined: Joined accounts https://devicebasedauth.org/docs/joined.html
 - dba:guide/named-lists: Named area and hours lists https://devicebasedauth.org/docs/named-lists.html
 - dba:guide/networks: Network rules and address lists https://devicebasedauth.org/docs/networks.html
+- dba:guide/site-setup: One-click site setup https://devicebasedauth.org/docs/site-setup.html
 - dba:guide/staging: Staging an audience https://devicebasedauth.org/docs/staging.html
 - dba:guide/static-web-apps: Static web apps https://devicebasedauth.org/docs/static-web-apps.html
 
@@ -270,6 +271,7 @@
 - dba:op/post_api_v1_audiences: POST /api/v1/audiences https://devicebasedauth.org/docs/api/audiences.html#post_api_v1_audiences
 - dba:op/post_api_v1_audiences_name_domain_proof: POST /api/v1/audiences/{name}/domain-proof https://devicebasedauth.org/docs/api/audiences.html#post_api_v1_audiences_name_domain_proof
 - dba:op/post_api_v1_audiences_name_domain_proof_verify: POST /api/v1/audiences/{name}/domain-proof/verify https://devicebasedauth.org/docs/api/audiences.html#post_api_v1_audiences_name_domain_proof_verify
+- dba:op/post_api_v1_audiences_name_setup: POST /api/v1/audiences/{name}/setup https://devicebasedauth.org/docs/api/audiences.html#post_api_v1_audiences_name_setup
 - dba:op/post_api_v1_audiences_name_webhook_test: POST /api/v1/audiences/{name}/webhook-test https://devicebasedauth.org/docs/api/audiences.html#post_api_v1_audiences_name_webhook_test
 - dba:op/post_api_v1_authorize: POST /api/v1/authorize https://devicebasedauth.org/docs/api/credentials.html#post_api_v1_authorize
 - dba:op/post_api_v1_cas: POST /api/v1/cas https://devicebasedauth.org/docs/api/credentials.html#post_api_v1_cas
@@ -891,6 +893,7 @@
 - dba:tool/quote: Quote a price https://devicebasedauth.org/docs/api/tools.html#quote
 - dba:tool/request_enrollment: Request enrollment https://devicebasedauth.org/docs/api/tools.html#request_enrollment
 - dba:tool/revoke_credential: Revoke credential https://devicebasedauth.org/docs/api/tools.html#revoke_credential
+- dba:tool/setup_audience: Set up an audience from its site https://devicebasedauth.org/docs/api/tools.html#setup_audience
 - dba:tool/verify_audience_domain_proof: Verify audience domain proof https://devicebasedauth.org/docs/api/tools.html#verify_audience_domain_proof
 - dba:tool/whoami: Who am I https://devicebasedauth.org/docs/api/tools.html#whoami
 

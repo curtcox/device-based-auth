@@ -275,3 +275,21 @@ limit. Moved 2026-12-15; TASKS.md stays the only record of status.
 ## Provider links form sent kinds the Anthropic and OpenAI adapters refuse ^link-kinds-mismatch who:claude done:2026-12-19
 
 - The form sent messages/responses; the adapters declare only api, so the API refused every such link. LINK_FORMS moved to frontend/js/link-forms.js; src/link-forms.test.js checks providers, kinds and secrets against every adapter.
+
+## ^audience-setup
+
+- Owner 2026-12-18 in session: the site's file names the owner account; the owner updates by a click
+  after seeing what differs, others get a link to connect their account; never applied automatically.
+- A site publishes `/.well-known/dba-audience.json` (spec/audience-setup.md). `POST
+  /api/v1/audiences/:name/setup` registers it or answers the differences and their digest. The
+  dashboard, `dba audiences setup` and the MCP tool `setup_audience` use it. /docs/site-setup.html;
+  src/audience-setup.test.js, frontend/tests/audience-setup.spec.js, the joined `audience-setup` check.
+- hashbin.org, cronly.org and subetha.us publish the file (their ^audience-setup);
+  scripts/verify-production.mjs compares it with src/services/first-party.js.
+- A catalog `PATCH` used to drop the `service` flag of first-party actions; it keeps them now.
+
+## MCP tools for staging an audience ^staging-mcp-tools
+
+- Optional slice of done/staged_provisioning.md; OAuth grants carry no resources yet
+- Owner 2026-12-18: work on it. Default taken from the plan: apply_audience refused to OAuth sessions (no resource limits); devices, API keys, sessions may
+- get_audience, plan_audience, apply_audience share packages/cli/audiences-run.js with dba audiences; apply refuses OAuth; src/audience-mcp.test.js

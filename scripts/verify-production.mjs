@@ -28,6 +28,17 @@ for (const expected of FIRST_PARTY) await check(`audience ${expected.name}`, asy
   for (const entry of expected.catalog) if (!actions.has(entry.action)) throw new Error(`missing action ${entry.action}`);
   for (const uri of expected.redirect_uris) if (!audience.redirect_uris?.includes(uri)) throw new Error(`missing redirect ${uri}`);
 }, { tries: 12 });
+// The setup file each sibling publishes must match the catalog here, or the owner's next update would undo one of them.
+for (const expected of FIRST_PARTY.filter(site => site.namespace !== 'dba')) await check(`setup file ${expected.name}`, async () => {
+  const r = await fetch(`https://${expected.name}/.well-known/dba-audience.json`, { redirect: 'manual' });
+  if (!r.ok) throw new Error(String(r.status));
+  const file = await r.json();
+  const entries = list => list.map(e => `${e.action} ${e.description}`).sort().join('\n');
+  if (file.format !== 'dba-audience/1' || file.hostname !== expected.name || !file.accounts?.length) throw new Error('not a usable setup file');
+  if (file.audience.namespace !== expected.namespace || file.audience.description !== expected.description) throw new Error('namespace or description differs');
+  if (entries(file.audience.catalog) !== entries(expected.catalog)) throw new Error('catalog differs');
+  if ([...file.audience.redirect_uris].sort().join() !== [...expected.redirect_uris].sort().join()) throw new Error('redirect URIs differ');
+});
 await check('quote', async () => { const q = await json('/api/v1/quote?op=issue'); if (!Number.isSafeInteger(q.quote_microdollars)) throw new Error('no quote'); });
 await check('status list', async () => { const r = await fetch(`${origin}/status/v1/lists/0`); if (!r.ok || !(await r.text()).startsWith('ey')) throw new Error(String(r.status)); });
 await check('local auth refused', async () => { const r = await fetch(`${origin}/api/v1/account`, { headers: { Authorization: 'LocalDev x' } }); if (r.status !== 401) throw new Error(String(r.status)); });

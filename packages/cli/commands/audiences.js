@@ -12,7 +12,7 @@ import { accountAuth } from './named-lists.js';
 import { parseDesired, planSteps, formatSteps } from '../audiences-plan.js';
 import { assessAudience, applyAudienceOnce, exitFor, proofLines, NEEDS_ACTION, BLOCKED } from '../audiences-run.js';
 
-const USAGE = 'dba audiences plan FILE | apply FILE [--wait SECONDS] | status FILE';
+const USAGE = 'dba audiences plan FILE | apply FILE [--wait SECONDS] | status FILE | setup DOMAIN [--preview] [--digest DIGEST]';
 export { NEEDS_ACTION, BLOCKED, exitFor };
 
 /** The proof file as published now (the CLI fetches it itself, so it works before the audience exists). */
@@ -35,9 +35,32 @@ export async function assess(client, desired, auth, { fetcher, withPrice = false
   return assessAudience(requester(client, auth), desired, { fetchProof: url => fetchProof(url, fetcher), withPrice, origin: client.origin });
 }
 
-/** `dba audiences plan|apply|status FILE`. */
+const SETUP_LINES = {
+  registered: r => `Registered ${r.name}.`,
+  updated: r => `Updated ${r.name}: ${Object.keys(r.changes).join(', ')}.`,
+  current: r => `${r.name} is registered and matches its setup file.`,
+  ready: r => `${r.name} can be registered:\n${JSON.stringify(r.audience, null, 2)}`,
+  review: r => `${r.name} is registered, and its setup file differs:\n${JSON.stringify(r.changes, null, 2)}\nApply exactly these changes with: dba audiences setup ${r.name} --digest ${r.digest}`,
+  registered_elsewhere: r => `${r.name} is registered to another account.${r.link_url ? ` Connect your own account there: ${r.link_url}` : ''}`,
+  account_not_listed: r => `${r.url} does not list your account. The site's operator adds "${r.account}" to its accounts.`,
+  unsupported: r => `${r.name} cannot be set up from ${r.url} (${r.reason}${r.detail ? `: ${r.detail}` : ''}). Use dba audiences apply FILE instead.`
+};
+
+/** `dba audiences setup DOMAIN`: register or update a site from the setup file it publishes. */
+async function setupCommand(profile, name, options) {
+  const result = await profile.client.request('POST', `/api/v1/audiences/${encodeURIComponent(name.toLowerCase())}/setup`, {
+    ...await accountAuth(profile, 'audiences:write'),
+    body: { ...(options.preview ? { preview: true } : {}), ...(options.digest ? { digest: options.digest } : {}) }
+  });
+  out(options.json ? JSON.stringify(result, null, 2) : SETUP_LINES[result.outcome]?.(result) ?? JSON.stringify(result));
+  if (['registered', 'updated', 'current'].includes(result.outcome)) return 0;
+  return ['ready', 'review', 'account_not_listed'].includes(result.outcome) ? NEEDS_ACTION : BLOCKED;
+}
+
+/** `dba audiences plan|apply|status FILE` and `dba audiences setup DOMAIN`. */
 export async function audiencesCommand(profile, { options, positionals }, { sleep = ms => new Promise(r => setTimeout(r, ms)), fetcher } = {}) {
   const [sub, file] = positionals;
+  if (sub === 'setup' && file) return setupCommand(profile, file, options);
   if (!['plan', 'apply', 'status'].includes(sub) || !file) throw new UsageError(`Usage: ${USAGE}`);
   const text = await readTextFile(file);
   if (text === null || text === undefined) throw new UsageError(`Cannot read ${file}`);

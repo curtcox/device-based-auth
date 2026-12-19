@@ -353,6 +353,51 @@
       ]
     },
     {
+      "name": "setup_audience",
+      "title": "Set up an audience from its site",
+      "description": "Register a site that publishes /.well-known/dba-audience.json naming this account, or update its registration: name alone is enough. preview: true changes nothing. A registered audience that differs answers outcome review with changes and a digest; show the user the changes, then send the digest to apply exactly those. Charges the read price, plus the audience price when it registers or updates. Device credentials and API keys only.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string"
+          },
+          "digest": {
+            "type": "string"
+          },
+          "preview": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "name"
+        ],
+        "additionalProperties": false
+      },
+      "annotations": {
+        "readOnlyHint": false,
+        "destructiveHint": true,
+        "idempotentHint": true,
+        "openWorldHint": true
+      },
+      "securitySchemes": [
+        {
+          "type": "oauth2",
+          "scopes": [
+            "audiences:write"
+          ]
+        }
+      ],
+      "third_party_content": [
+        "audience",
+        "changes",
+        "detail",
+        "link_url"
+      ],
+      "invoking": "Reading the site's setup file…",
+      "invoked": "Setup file read"
+    },
+    {
       "name": "plan_audience",
       "title": "Plan an audience",
       "description": "Compare a desired audience ({ name, namespace, description?, catalog?, redirect_uris?, revocation_webhook?, needs_gates?: [{ kind }] }, as a `dba audiences` file) with what is registered: the steps apply_audience would take (domain proof, create, update), those the owner must do (gates, spending beyond this credential's limit), the price of each change and the proof document to publish. Writes nothing; free. Needs audiences:write for that name.",

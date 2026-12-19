@@ -86,7 +86,6 @@ export async function audienceWebhookTest(route, request, env, auth) {
   return { url: current.revocation_webhook, event_id: event.jti, delivered: result.ok, status: result.status, ...(result.error ? { error: result.error } : {}) };
 }
 
-/** Public audience record: the webhook URL is the owner's business. */
 /**
  * The audience's server keys (B10 N7): 1–4 public P-256 JWKs, each with a kid, that sign its
  * `DBA-RTT` echoes so devices can time the site (net.server.latency). Public, like the catalog;
@@ -105,6 +104,7 @@ export function cleanServerKeys(keys) {
   return out;
 }
 
+/** Public audience record: the webhook URL is the owner's business. */
 function publicAudience({ revocation_webhook: _hook, ...audience }) { return audience; }
 
 export async function audiences(route, request, env, auth) {
@@ -127,24 +127,45 @@ export async function audiences(route, request, env, auth) {
   if (request.method === 'POST') {
     const name = String(body.name ?? '').toLowerCase();
     assert(AUDIENCE_NAME.test(name), 'invalid_audience', 'name must be a lower-case domain name you control');
-    const namespace = String(body.namespace ?? '');
-    const record = { name, namespace, description: String(body.description ?? '').slice(0, 300), catalog: cleanCatalog(namespace, body.catalog), redirect_uris: cleanRedirects(body.redirect_uris), accept_access_tokens: body.accept_access_tokens !== false, verified: true };
-    if (body.sign_in_gates) record.sign_in_gates = cleanGatePolicy(body.sign_in_gates, 'sign_in_gates');
-    if (body.server_keys) record.server_keys = cleanServerKeys(body.server_keys);
-    if (body.revocation_webhook) record.revocation_webhook = cleanWebhookUrl(body.revocation_webhook, name, env);
-    if (body.connector) record.connector = cleanAudienceConnector(body.connector, name, namespace, record.catalog);
+    const record = newAudience(name, body, env);
     if (!domainProofUrl(env, name).startsWith('http:')) {
       const proof = await checkDomainProof(env, name, auth.account, { legacy: true });
       assert(proof.verified, 'domain_unverified', `Publish your domain proof at ${proof.url}, then retry`, 403, { reason: proof.reason, url: proof.url });
     }
-    const paid = await rpc(env.ACCOUNTS, auth.account, 'charge', { id: `audience-${name}`, kind: 'audience', amount: price('audience'), audience_budget: deviceSpendCap(auth, 'dba:audiences:write', name) });
-    return { ...(await rpc(env.REGISTRY, 'global', 'register', { audience: record, owner: auth.account })), cost_microdollars: paid.duplicate ? 0 : paid.charged, balance_microdollars: paid.balance_microdollars };
+    return registerAudience(record, env, auth);
   }
   const current = await rpc(env.REGISTRY, 'global', 'get', { name: route.params.name });
   assert(current.owner === auth.account, 'forbidden', 'You do not own this audience', 403);
+  return updateAudience(current, audienceChanges(current, body, env), env, auth);
+}
+
+/** Check a new audience's values and build its record. The caller proves the domain. */
+export function newAudience(name, body, env) {
+  const namespace = String(body.namespace ?? '');
+  const record = { name, namespace, description: String(body.description ?? '').slice(0, 300), catalog: cleanCatalog(namespace, body.catalog), redirect_uris: cleanRedirects(body.redirect_uris), accept_access_tokens: body.accept_access_tokens !== false, verified: true };
+  if (body.sign_in_gates) record.sign_in_gates = cleanGatePolicy(body.sign_in_gates, 'sign_in_gates');
+  if (body.server_keys) record.server_keys = cleanServerKeys(body.server_keys);
+  if (body.revocation_webhook) record.revocation_webhook = cleanWebhookUrl(body.revocation_webhook, name, env);
+  if (body.connector) record.connector = cleanAudienceConnector(body.connector, name, namespace, record.catalog);
+  return record;
+}
+
+/** Charge for and register a checked record whose domain is proven. */
+export async function registerAudience(record, env, auth) {
+  const paid = await rpc(env.ACCOUNTS, auth.account, 'charge', { id: `audience-${record.name}`, kind: 'audience', amount: price('audience'), audience_budget: deviceSpendCap(auth, 'dba:audiences:write', record.name) });
+  return { ...(await rpc(env.REGISTRY, 'global', 'register', { audience: record, owner: auth.account })), cost_microdollars: paid.duplicate ? 0 : paid.charged, balance_microdollars: paid.balance_microdollars };
+}
+
+/** Check the members `body` sets and return them as changes to `current`. */
+export function audienceChanges(current, body, env) {
   const changes = {};
   if (body.description !== undefined) changes.description = String(body.description).slice(0, 300);
-  if (body.catalog !== undefined) changes.catalog = cleanCatalog(current.namespace, body.catalog);
+  if (body.catalog !== undefined) {
+    // `service` marks the actions DBA's own service tokens use (joined balances). Only the registry
+    // sets it, so a change of catalog must not lose it.
+    const service = new Set((current.catalog || []).filter(e => e.service).map(e => e.action));
+    changes.catalog = cleanCatalog(current.namespace, body.catalog).map(e => service.has(e.action) ? { ...e, service: true } : e);
+  }
   if (body.redirect_uris !== undefined) changes.redirect_uris = cleanRedirects(body.redirect_uris);
   if (body.accept_access_tokens !== undefined) changes.accept_access_tokens = body.accept_access_tokens !== false;
   // The site's own demand for sign-in gates (done/additional_gates.md §6); null removes it.
@@ -154,6 +175,11 @@ export async function audiences(route, request, env, auth) {
   // Its MCP server for connectors (audience-connectors.js), checked against the catalog it will have.
   if (body.connector !== undefined) changes.connector = cleanAudienceConnector(body.connector, current.name, current.namespace, changes.catalog ?? current.catalog);
   else if (changes.catalog && current.connector) changes.connector = cleanAudienceConnector(current.connector, current.name, current.namespace, changes.catalog);
+  return changes;
+}
+
+/** Charge for and store checked changes to an audience the caller owns. */
+export async function updateAudience(current, changes, env, auth) {
   clearConnectorSiteCache(env);
   const paid = await rpc(env.ACCOUNTS, auth.account, 'charge', { id: `audience-${current.name}-${Date.now()}`, kind: 'audience', amount: price('audience'), audience_budget: deviceSpendCap(auth, 'dba:audiences:write', current.name) });
   return { ...(await rpc(env.REGISTRY, 'global', 'update', { name: current.name, owner: auth.account, changes })), cost_microdollars: paid.duplicate ? 0 : paid.charged, balance_microdollars: paid.balance_microdollars };

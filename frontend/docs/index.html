@@ -28,6 +28,7 @@
 <li><a href="#cli">Quick start: CLI</a></li>
 <li><a href="/docs/networks.html">Network rules and address lists</a></li>
 <li><a href="/docs/named-lists.html">Named area and hours lists</a></li>
+<li><a href="/docs/site-setup.html">One-click site setup</a></li>
 <li><a href="/docs/staging.html">Staging an audience</a></li>
 <li><a href="/docs/certificates.html">mTLS with your own PKI</a></li>
 <li><a href="/docs/static-web-apps.html">Static web apps (the frame)</a></li>
@@ -323,7 +324,7 @@ Content-Type: application/json
 
 <section id="oidc">
 <h2>Sign in with devicebasedauth.org</h2>
-<p>devicebasedauth.org is an OpenID Connect provider (authorization code flow with PKCE S256; public clients, no client secret). Register your site as an <a href="/app.html#audiences">audience</a> with its redirect URIs; your <code>client_id</code> is the audience name. Discovery: <a href="/.well-known/openid-configuration"><code>/.well-known/openid-configuration</code></a>.</p>
+<p>devicebasedauth.org is an OpenID Connect provider (authorization code flow with PKCE S256; public clients, no client secret). Register your site as an <a href="/app.html#audiences">audience</a> with its redirect URIs (<a href="/docs/site-setup.html">one click</a>, if it publishes a setup file); your <code>client_id</code> is the audience name. Discovery: <a href="/.well-known/openid-configuration"><code>/.well-known/openid-configuration</code></a>.</p>
 <pre class="code"><code>// 1. Send the browser to the authorization endpoint.
 const verifier = base64url(crypto.getRandomValues(new Uint8Array(32)));
 const challenge = base64url(new Uint8Array(await crypto.subtle.digest(&#39;SHA-256&#39;, new TextEncoder().encode(verifier))));

@@ -60,7 +60,7 @@ const COMMANDS = {
   'hours-lists': { values: ['name', 'tz', 'windows', 'file'], booleans: ['json'] },
   ca: { values: ['label', 'cn', 'o', 'out', 'file'], repeatable: ['audience'], booleans: ['json'] },
   net: { values: ['samples'], booleans: ['json'] },
-  audiences: { values: ['wait'], booleans: ['json'] },
+  audiences: { values: ['wait', 'digest'], booleans: ['json', 'preview'] },
   location: { values: ['inside', 'tag', 'device-at', 'samples', 'file', 'checks'], booleans: ['away', 'json'] },
   help: {}
 };

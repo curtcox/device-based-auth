@@ -184,12 +184,12 @@ try {
   const hashbinEventKeys = JSON.stringify([{ kid: 'hashbin-local-events', jwk: await crypto.subtle.exportKey('jwk', hashbinSigning.privateKey) }]);
   const proofKeys = Object.fromEntries(['hashbin', 'cronly', 'subetha'].map(site => [site, crypto.randomUUID()]));
   const hashbin = launch('hashbin', repos.hashbin, 'wrangler.local.toml', base + 1, { DBA_ISSUER: origin(0), CONTENT_DOMAIN: origin(1), RUN_DOMAIN: `localhost:${base + 1}`, LOG_LEVEL: 'warn',
-    DBA_EVENTS_KEY: eventsKey, SITE_EVENT_KEYS: hashbinEventKeys, LOCAL_SUBETHA_ORIGIN: origin(3), DBA_DOMAIN_PROOF_ORIGIN: origin(1), DBA_DOMAIN_PROOF_KEY: proofKeys.hashbin });
-  const cronly = launch('cronly', repos.cronly, 'wrangler.local.toml', base + 2, { DBA_ISSUER: origin(0), APP_ORIGIN: origin(2), LOCAL_JOINED_ORIGINS: JSON.stringify(origins), DBA_EVENTS_KEY: eventsKey, SITE_EVENT_KEYS: siteEventKeys, DBA_DOMAIN_PROOF_KEY: proofKeys.cronly });
+    DBA_EVENTS_KEY: eventsKey, SITE_EVENT_KEYS: hashbinEventKeys, LOCAL_SUBETHA_ORIGIN: origin(3), DBA_DOMAIN_PROOF_ORIGIN: origin(1), DBA_AUDIENCE_ACCOUNTS: 'operator', DBA_DOMAIN_PROOF_KEY: proofKeys.hashbin });
+  const cronly = launch('cronly', repos.cronly, 'wrangler.local.toml', base + 2, { DBA_ISSUER: origin(0), APP_ORIGIN: origin(2), LOCAL_JOINED_ORIGINS: JSON.stringify(origins), DBA_EVENTS_KEY: eventsKey, SITE_EVENT_KEYS: siteEventKeys, DBA_AUDIENCE_ACCOUNTS: 'operator', DBA_DOMAIN_PROOF_KEY: proofKeys.cronly });
   const subApi = join(repos.subetha, 'workers/api');
   const localBin = join(subApi, 'node_modules/.bin/wrangler');
   await run('subetha migrations', subApi, localBin, ['d1', 'migrations', 'apply', 'DB', '--config', 'wrangler.jsonc', '--local', '--persist-to', join(state, 'subetha'), '--env-file', emptyEnv]);
-  const subetha = launch('subetha', subApi, 'wrangler.jsonc', base + 3, { DBA_ISSUER: origin(0), BASE_URL: origin(3), DEV_BOOTSTRAP_SECRET: 'joined-local-only', LOCAL_CRONLY_ORIGIN: origin(2), LOCAL_CHAT_ORIGIN: vendors.origin, DBA_DOMAIN_PROOF_KEY: proofKeys.subetha });
+  const subetha = launch('subetha', subApi, 'wrangler.jsonc', base + 3, { DBA_ISSUER: origin(0), BASE_URL: origin(3), DEV_BOOTSTRAP_SECRET: 'joined-local-only', LOCAL_CRONLY_ORIGIN: origin(2), LOCAL_CHAT_ORIGIN: vendors.origin, DBA_AUDIENCE_ACCOUNTS: 'operator', DBA_DOMAIN_PROOF_KEY: proofKeys.subetha });
   await Promise.all([ready(dba, `${origin(0)}/health`), ready(hashbin, `${origin(1)}/health`), ready(cronly, `${origin(2)}/health`), ready(subetha, `${origin(3)}/v1/status`)]);
   console.log('Four real local Workers started; fictional joined summaries are disabled.');
   for (const account of [OWNER, 'operator']) await api(origin(0), `LocalDev ${account}`, '/api/v1/dev/deposit', { amount_microdollars: 5000000 });
@@ -219,6 +219,18 @@ try {
   const only = process.env.DBA_JOINED_ONLY ? new Set(process.env.DBA_JOINED_ONLY.split(',')) : null;
   const checks = {
     stack: () => verifyJoinedStack(context), jobs: () => verifyJoinedJobs(context), events: () => verifyJoinedEvents(context),
+    'audience-setup': async () => {
+      // The namespaces belong to the registered production names, so each local origin is previewed.
+      for (const site of ['hashbin', 'cronly', 'subetha']) {
+        const name = new URL(context[site]).host; const path = `/api/v1/audiences/${encodeURIComponent(name)}/setup`;
+        const refused = await api(context.dba, `LocalDev ${OWNER}`, path, { preview: true });
+        const ready = await api(context.dba, 'LocalDev operator', path, { preview: true });
+        const registered = await api(context.dba, 'LocalDev operator', `/api/v1/audiences/${Object.keys(origins).find(n => n.startsWith(site))}`);
+        const actions = a => a.catalog.map(e => e.action).sort().join();
+        if (refused.outcome !== 'account_not_listed' || ready.outcome !== 'ready' || actions(ready.audience) !== actions(registered)) throw new Error(`${site}'s setup file: ${refused.outcome}, ${ready.outcome}${ready.detail ? ` (${ready.detail})` : ''}`);
+      }
+      console.log('audience setup: all three sibling Workers publish a usable setup file');
+    },
     'domain-proof': async () => {
       const { secret } = await api(context.dba, `LocalDev ${OWNER}`, '/api/v1/keys', { name: 'local domain proof', scopes: ['audiences:write'] });
       for (const site of ['hashbin', 'cronly', 'subetha']) {

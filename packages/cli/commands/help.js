@@ -57,6 +57,8 @@ Use the credential:
   dba audiences plan FILE                   An audience as FILE describes it (staging): what apply would do,
   dba audiences apply FILE [--wait S]       the domain proof to publish and what the owner must do; apply does
   dba audiences status FILE                 what this credential may and stops (exit 3) at the rest. Resumable.
+  dba audiences setup DOMAIN [--preview]    Register a site from the setup file it publishes, or show how
+                                            it differs; --digest D applies the differences shown.
   dba location sample (--inside AREA | --away) Record what devicebasedauth.org sees here, labelled with where
                                             this device really is ([--tag vpn] [--device-at LAT,LON,ACC_M]);
   dba location report --checks FILE         then how often each check passes inside and falsely passes outside.

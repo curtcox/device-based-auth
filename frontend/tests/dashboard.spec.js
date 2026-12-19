@@ -143,7 +143,11 @@ test('devices, API keys, audiences and the panic button', async ({ page, request
   await page.getByRole('link', { name: 'Audiences', exact: true }).click();
   await expect(page.locator('#view')).toContainText('cronly.org');
   await expect(page.locator('#view')).toContainText('You have not registered an audience.');
-  await page.getByLabel('Domain name').fill(`${owner}.localhost`);
+  // Nothing answers there, so one-click setup opens the form for sites without a setup file.
+  await page.locator('#audience-setup-form').getByLabel('Domain name').fill(`http://${owner}.localhost/`);
+  await page.getByRole('button', { name: 'Register', exact: true }).click();
+  await expect(page.locator('#audience-setup-result')).toContainText('You can enter its details below instead');
+  await expect(page.locator('#audience-form').getByLabel('Domain name')).toHaveValue(`${owner}.localhost`);
   await page.getByLabel('Action namespace').fill(owner.replace(/[^a-z0-9-]/g, ''));
   await page.getByLabel(/Action catalog/).fill(`${owner}:notes:read Read notes`);
   await page.getByRole('button', { name: /^Register for/ }).click();

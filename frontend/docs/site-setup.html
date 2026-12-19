@@ -1,0 +1,93 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>One-click site setup — devicebasedauth.org</title>
+<meta name="description" content="Add devicebasedauth.org to a site by entering its domain, and publish the setup file that makes your own site work that way.">
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="/css/site.css">
+<script type="module" src="/js/docs.js"></script>
+<link rel="stylesheet" href="/docs-kit/kit.css">
+<script type="application/json" id="dba-docs">{"id": "dba:guide/site-setup", "kind": "guide", "summary": "Register a site by entering its domain, and publish the setup file that makes your own site work that way.", "links": {"uses": ["dba:op/post_api_v1_audiences_name_setup", "dba:concept/audience"], "see_also": ["dba:guide/staging"]}}</script>
+</head>
+<body>
+<a class="skip-link" href="#main">Skip to content</a>
+<header class="site-header"><div class="bar"><a class="brand" href="/"><img src="/logo.svg" alt="" width="43" height="28">devicebasedauth.org</a><nav class="site-nav" aria-label="Site"><a href="/docs/" aria-current="page">Docs</a><a href="/tools/">Tools</a><a href="/pricing.html">Pricing</a><a class="button small" href="/app.html">Dashboard</a></nav></div></header>
+<main id="main">
+<h1>One-click site setup</h1>
+<p class="lead">To use devicebasedauth.org with a site that supports it, enter the site's domain and choose <strong>Register</strong>. The site supplies its own name, actions, sign-in addresses and webhook.</p>
+<div class="docs-layout">
+<nav class="docs-toc" aria-label="On this page"><ol>
+<li><a href="#register">Register a site</a></li>
+<li><a href="#answers">What you may see</a></li>
+<li><a href="#update">Update it later</a></li>
+<li><a href="#publish">Support it on your site</a></li>
+<li><a href="#automate">From a terminal or an agent</a></li>
+</ol></nav>
+<div class="docs-body">
+<section id="register">
+<h2>Register a site</h2>
+<ol>
+<li>In the site's configuration, set your devicebasedauth.org account id as its owner. Your id is on the <a href="/app.html#account">Account page</a>. On hashbin.org, cronly.org and subetha.us deployments the setting is <code>DBA_AUDIENCE_ACCOUNTS</code>.</li>
+<li>Open <a href="/app.html#audiences">Audiences</a>, enter the domain and choose <strong>Register</strong>.</li>
+</ol>
+<p>There is nothing else to copy or publish. You need to do this only for a site you run. To use your devices on someone else's site, connect your account there instead.</p>
+</section>
+<section id="answers">
+<h2>What you may see</h2>
+<table>
+<thead><tr><th>Answer</th><th>What to do</th></tr></thead>
+<tbody>
+<tr><td>Registered</td><td>Nothing. The site can accept credentials now.</td></tr>
+<tr><td>Already registered by its owner</td><td>Follow the link to connect your own account at that site.</td></tr>
+<tr><td>Does not name your account</td><td>If you run the site, add the account id shown to its configuration and register again.</td></tr>
+<tr><td>Does not publish a setup file</td><td>Enter the site's details by hand in the form that opens, or add a setup file.</td></tr>
+</tbody>
+</table>
+</section>
+<section id="update">
+<h2>Update it later</h2>
+<p>When a site you own gains actions or changes its sign-in addresses, choose <strong>Check the site for updates</strong> beside it on the Audiences page. You see each difference, and nothing changes until you apply it. If the site's file changes again before you do, you are shown the new differences first.</p>
+<p>devicebasedauth.org never applies a changed file by itself, so someone who takes over a site's files cannot redirect its sign-ins. Gate policies you set on an action stay unless the site's file sets its own.</p>
+</section>
+<section id="publish">
+<h2>Support it on your site</h2>
+<p>Publish this file at <code>https://example.com/.well-known/dba-audience.json</code>. A static file is enough:</p>
+<pre><code>{
+  "format": "dba-audience/1",
+  "hostname": "example.com",
+  "accounts": ["your devicebasedauth.org account id"],
+  "link_url": "https://example.com/account",
+  "audience": {
+    "namespace": "example",
+    "description": "Example: notes you can share.",
+    "catalog": [
+      { "action": "example:session", "description": "Sign in to example.com." },
+      { "action": "example:notes:read", "description": "Read your notes." }
+    ],
+    "redirect_uris": ["https://example.com/auth/dba/callback"],
+    "revocation_webhook": "https://example.com/hooks/dba"
+  }
+}</code></pre>
+<ul>
+<li><code>hostname</code> is the exact host that serves the file. Serve it directly: redirects are refused.</li>
+<li><code>accounts</code> names who may register the site. Only those accounts can, which is what proves ownership. If people deploy your software themselves, make this a setting.</li>
+<li><code>link_url</code> is where a visitor connects their own account to your site. Leave it out if there is no such page.</li>
+<li><code>redirect_uris</code>, <code>revocation_webhook</code> and the other audience settings are optional. The webhook and <code>link_url</code> must be on your domain or a subdomain.</li>
+</ul>
+<p>The file is public, so put no secret in it. Every member, limit and answer is in the <a href="https://github.com/curtcox/device-based-auth/blob/main/spec/audience-setup.md">setup file specification</a>. Then <a href="/docs/index.html#verify">verify credentials</a> on your server.</p>
+</section>
+<section id="automate">
+<h2>From a terminal or an agent</h2>
+<pre><code>dba audiences setup example.com --preview        # what would happen
+dba audiences setup example.com                  # register it, or show how it differs
+dba audiences setup example.com --digest DIGEST  # apply the differences shown</code></pre>
+<p>The MCP tool <code>setup_audience</code> does the same for an agent with a device credential or an API key, and <code>POST /api/v1/audiences/{name}/setup</code> is the route behind both. Each call costs the read price, and the audience price too when it registers or updates. To describe an audience in a file of your own instead, see <a href="/docs/staging.html">staging an audience</a>.</p>
+</section>
+</div>
+</div>
+</main>
+<footer class="site-footer"><div class="bar"><span>devicebasedauth.org</span><a href="/docs/">Docs</a><a href="/tools/">Developer tools</a><a href="/pricing.html">Pricing</a><a href="/app.html">Dashboard</a><a href="/openapi.json">OpenAPI</a><a href="/llms.txt">llms.txt</a><a href="/terms.html">Terms</a><a href="/privacy.html">Privacy</a><a href="/sitemap.html">Site map</a><a href="https://github.com/curtcox/device-based-auth">Source</a></div></footer>
+</body>
+</html>

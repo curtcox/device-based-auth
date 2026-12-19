@@ -1,5 +1,8 @@
 # Audience domain ownership proof
 
+A site that publishes a [setup file](audience-setup.md) needs no proof: the file names the accounts
+that may register it. This is for the others, and for registering with values of your own.
+
 Before registration, a caller can request publication instructions and verify the result without
 creating an audience. The proof is for one DBA account and one exact hostname.
 

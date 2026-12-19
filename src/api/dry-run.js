@@ -34,6 +34,8 @@ export async function dryRunPrice(route, request, auth, env) {
   if (route.handler === 'enroll-approve') return { op: 'issue', price: await enrollmentPrice(request, env) };
   // An import is priced by its vendor calls and size: quote the most it can cost (imports.js).
   if (route.handler === 'provider-import') return { op: 'provider_import', price: importMaxPrice() };
+  // The setup file is fetched at the read price, then the registration or change is charged.
+  if (route.handler === 'audience-setup') return { op: 'audience', price: price('read') + price('audience') };
   if (route.handler !== 'renew') return { op: route.billable, price: price(route.billable) };
   const body = await request.clone().json().catch(() => ({}));
   if (body?.new_key_proof) return { op: 'issue', price: price('issue') };

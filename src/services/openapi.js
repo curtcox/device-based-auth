@@ -9,6 +9,7 @@ const jws = { type: 'string', description: 'Compact JWS (ES256).' };
 const grant = { $ref: '#/components/schemas/Grant' };
 const approvalWindow = { type: 'integer', minimum: 1, maximum: 345600, default: 900, description: 'Pending approval window: defaults to 15 minutes, up to 96 hours. Does not extend credential or confirmation validity.' };
 const BODIES = {
+  'audience-setup': { type: 'object', properties: { preview: { type: 'boolean', description: 'Say what would happen; change nothing.' }, digest: { type: 'string', description: 'From an outcome of review: apply exactly those changes.' } } },
   confirm: { type: 'object', properties: { approval_timeout_seconds: approvalWindow } },
   'revoke-app': { type: 'object', required: ['name', 'origin'], properties: { name: { type: 'string', maxLength: 100 }, origin: { type: 'string', format: 'uri' }, reason: { type: 'string' } } },
   joined: { type: 'object', properties: { thresholds: { type: 'object', additionalProperties: { type: 'integer', minimum: 0 }, description: 'PATCH: per-site low balance thresholds (µ$); empty disables alerts.' }, sites: { type: 'array', minItems: 1, maxItems: 4, uniqueItems: true, items: { enum: ['hashbin.org', 'cronly.org', 'subetha.us', 'tally.devicebasedauth.org'] } } } },

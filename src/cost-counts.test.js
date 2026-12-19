@@ -353,6 +353,15 @@ describe.each([15, 31])('cost policy matches the code (starting January %i)', da
     }), later(1, 1));
   });
 
+  it('audience setup: the fetch is a read, the change an audience change', async () => {
+    let n = 0;
+    env.DOMAIN_FETCH = async () => Response.json({ format: 'dba-audience/1', hostname: 'hashbin.org', accounts: ['operator'], audience: { namespace: 'hashbin', description: `v${n}` } });
+    const path = '/api/v1/audiences/hashbin.org/setup';
+    const got = await measured(async () => { n++; const { body } = await call(env, 'POST', path, { auth: 'operator', body: { preview: true } }); m.reset(); return call(env, 'POST', path, { auth: 'operator', body: { digest: body.digest } }); });
+    expect(got.result.body.outcome).toBe('updated');
+    withinSum(['read', 'audience'], got, later(0, 3));
+  });
+
   it('audience change', async () => {
     let n = 0;
     within('audience', await measured(() => call(env, 'PATCH', '/api/v1/audiences/hashbin.org', { auth: 'operator', body: { description: `v${n++}` } })), later(0, 3));
