@@ -5,6 +5,7 @@
 import { api } from './api.js';
 import { h, notice, table } from './html.js';
 import { flash, flashError, busy, refreshStrip, render } from './dashboard.js';
+import { pageIntro, labeled, withHelp, hint, describe } from './help.js';
 
 /** The network an address is in, as a rule would name it: /24 for IPv4, /64 for IPv6. */
 export function networkOf(address) {
@@ -45,13 +46,15 @@ export async function dashboardNetSection(signIn) {
       flashError(error, () => save(body, confirmed));
     }
   };
+  const listsHint = hint('Addresses in a ticked list may use the dashboard too, following the list as it stands. While this rule names a list, the list cannot be edited, and deleting it takes its addresses out of the rule.');
+  const remove = rule ? h('button', { type: 'button', class: 'secondary', id: 'dashboard-net-remove', onclick: () => busy(form, () => save({ net: { dashboard: null } })) }, 'Remove the rule') : null;
   const form = h('form', { class: 'stack', id: 'dashboard-net-form' },
-    h('label', {}, 'Address ranges', h('span', { class: 'hint' }, ' — one CIDR per line'), cidrs),
-    h('div', { class: 'row' }, addHere),
-    boxes.length ? h('fieldset', {}, h('legend', {}, 'Address lists'), boxes.map(({ l, box }) => h('label', { class: 'check' }, box, ` ${l.name}`))) : h('p', { class: 'muted small' }, 'No address lists yet (make them on the Address lists page).'),
+    labeled('Address ranges', cidrs, 'Where this dashboard may be used from: one CIDR range per line, such as 203.0.113.0/24 or 2001:db8::/48. Leave it empty to use only the address lists below.'),
+    h('div', { class: 'row' }, withHelp(addHere, 'Adds the network you are on now (its /24, or /64 for IPv6) to the ranges above. Nothing is saved until you press Save.')),
+    boxes.length ? h('fieldset', {}, h('legend', {}, 'Address lists'), listsHint, boxes.map(({ l, box }) => h('label', { class: 'check' }, describe(box, listsHint), ` ${l.name}`))) : h('p', { class: 'muted small' }, 'No address lists yet (make them on the Address lists page).'),
     h('div', { class: 'actions' },
-      h('button', { type: 'submit' }, 'Save dashboard networks'),
-      rule ? h('button', { type: 'button', class: 'secondary', id: 'dashboard-net-remove', onclick: () => busy(form, () => save({ net: { dashboard: null } })) }, 'Remove the rule') : null));
+      withHelp(h('button', { type: 'submit' }, 'Save dashboard networks'), [h('strong', {}, 'Can lock you out: '), 'from then on, signed-in dashboard requests from any other address are refused, even to revoke something, for browser sessions and dashboard devices alike (API keys keep working). If the rule leaves out the address you are using now, you are asked first, and saying yes shuts this browser out until you use a recovery code. Needs recovery codes and a recent sign-in.']),
+      remove ? withHelp(remove, 'Lets the dashboard be used from any address again. If you have a dashboard sign-in gate, it must approve first; save again once it has.') : null));
   form.addEventListener('submit', event => {
     event.preventDefault();
     const ranges = cidrs.value.split(/\s+/).filter(Boolean);
@@ -62,7 +65,7 @@ export async function dashboardNetSection(signIn) {
   const denials = session.dashboard_net_denials || [];
   return [
     h('h3', { id: 'dashboard-net' }, 'Where this dashboard works'),
-    h('p', { class: 'muted small' }, 'With a rule here, signed-in dashboard requests from any other address are refused, even with a valid session: a stolen session is no use elsewhere. API keys are not affected. Recovery codes are needed first; one lets a session in from elsewhere for an hour. Widening the rule waits for your dashboard gate, if you have one.'),
+    h('p', { class: 'muted small' }, 'With a rule here, signed-in dashboard requests from any other address are refused, even with a valid session: a stolen session is no use elsewhere. API keys are not affected. Recovery codes are needed first; one lets a session in from elsewhere for an hour. Widening the rule waits for your dashboard gate, if you have one. ', h('a', { href: '/docs/networks.html#dashboard-net' }, 'How it works')),
     h('p', {}, 'You are using this dashboard from ', h('strong', { class: 'mono', id: 'dashboard-net-address' }, here ?? 'an unknown address'), rule ? (session.dashboard_net === 'ok' ? ', inside the rule.' : ', outside the rule (a recovery code let you in).') : '. No rule is set.'),
     form,
     denials.length ? [h('h4', {}, 'Refused requests'), table(['When', 'From'], denials.map(d => [when(d.at), h('span', { class: 'mono' }, d.address)]), { id: 'dashboard-net-denials' })] : null
@@ -73,7 +76,9 @@ export async function dashboardNetSection(signIn) {
 export function netLockView(error) {
   const address = error?.details?.address ?? null;
   const code = h('input', { name: 'recovery', autocomplete: 'off', 'aria-label': 'Recovery code', placeholder: 'XXXX-XXXX-XXXX' });
-  const recover = h('form', { class: 'row', id: 'net-recovery-form' }, h('label', {}, 'Recovery code', code), h('div', { class: 'actions' }, h('button', { type: 'submit', class: 'secondary' }, 'Use recovery code')));
+  const recover = h('form', { class: 'row', id: 'net-recovery-form' },
+    labeled('Recovery code', code, 'One of the codes you made on the Gates page; case and dashes do not matter. Each code works once.'),
+    h('div', { class: 'actions' }, withHelp(h('button', { type: 'submit', class: 'secondary' }, 'Use recovery code'), 'Uses up the code and lets this session in from here for one hour. The use is announced to your browsers. Without a code left, you can get back in only from an allowed network.')));
   recover.addEventListener('submit', async event => {
     event.preventDefault();
     try {
@@ -85,7 +90,11 @@ export function netLockView(error) {
   return [
     h('h1', {}, 'Not from this network'),
     notice('warn', h('p', {}, 'Your account allows its dashboard only from the networks you set. This request came from ', h('strong', { class: 'mono', id: 'net-lock-address' }, address ?? 'an unknown address'), '.')),
-    h('p', { class: 'muted' }, 'Use the dashboard from an allowed network, or open this session for an hour with one of your recovery codes. Using a code is announced to your browsers.'),
+    pageIntro({
+      what: 'This dashboard is closed to you here: open this session for an hour with one of your recovery codes, or use the dashboard from an allowed network.',
+      why: 'You set a rule (Gates page, "Where this dashboard works") so that a session used from anywhere else is refused. If this is you on a new network, a recovery code lets you in and change the rule. If it is not you, do nothing: the session stays shut out here.',
+      more: h('p', {}, 'Refused requests are listed under the rule, and the first one from a new address is announced to your browsers. API keys are not affected. ', h('a', { href: '/docs/networks.html#dashboard-net' }, 'How the dashboard network rule works'), '.')
+    }),
     recover
   ];
 }

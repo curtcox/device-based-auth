@@ -8,7 +8,7 @@ import { api } from './api.js';
 import { signOut, reauthenticate, authMode, signedInLabel, enrollDashboardDevice, currentDevice } from './auth.js';
 import { h, $, replace, usd, money, num, badge, notice } from './html.js';
 import { splitPrefill, applyPrefill } from './dashboard-prefill.js';
-import { hint, describe, buttonHelp, helpId } from './help.js';
+import { hint, describe, buttonHelp, helpId, withHelp } from './help.js';
 
 /**
  * State shared across pages. One object rather than exported `let`s, because a module cannot
@@ -112,8 +112,12 @@ export async function refreshStrip() {
   const strip = $('#account-strip');
   try { state.accountInfo = await api('/api/v1/account'); } catch (error) {
     state.accountInfo = null;
-    if (error.code === 'dashboard_net_not_allowed') replace(strip, h('strong', {}, 'Not from an allowed network'), h('span', { class: 'spacer' }), h('button', { type: 'button', class: 'secondary small', onclick: () => signOut() }, 'Sign out'));
-    else if (error.code === 'sign_in_gate_required') replace(strip, h('strong', {}, 'Waiting for your sign-in gate'), h('span', { class: 'spacer' }), h('button', { type: 'button', class: 'secondary small', onclick: () => signOut() }, 'Sign out'));
+    const locked = (title, help) => {
+      const out = h('button', { type: 'button', class: 'secondary small', onclick: () => signOut() }, 'Sign out');
+      replace(strip, h('strong', {}, title), h('span', { class: 'spacer' }), withHelp(out, help));
+    };
+    if (error.code === 'dashboard_net_not_allowed') locked('Not from an allowed network', 'Signs this browser out. Nothing on your account changes. Sign in again from an allowed network, or with a recovery code.');
+    else if (error.code === 'sign_in_gate_required') locked('Waiting for your sign-in gate', 'Signs this browser out instead of waiting for your gate to approve. Nothing on your account changes.');
     else replace(strip, errorBox(error));
     strip.hidden = false; return;
   }

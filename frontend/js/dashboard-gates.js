@@ -3,13 +3,13 @@
  * up the devices and factors that answer them and the sign-in gates.
  */
 import { api } from './api.js';
-import { h, replace, usd, relative, copyButton, badge, notice, table, field } from './html.js';
-import { registerPasskey } from './register-passkey.js';
-import { qrSvg } from './qr.js';
+import { h, replace, usd, relative, copyButton, badge, notice, table } from './html.js';
+import { addGateForms } from './dashboard-gate-forms.js';
 import { groupInvitesSection, groupGateForm } from './dashboard-group-gates.js';
 import { dashboardNetSection } from './dashboard-net.js';
 import { signInNetSection } from './dashboard-signin-net.js';
 import { state, enc, flash, flashError, errorBox, confirmButton, busy, refreshStrip, render } from './dashboard.js';
+import { pageIntro, labeled, withHelp, helpId, describe, hint } from './help.js';
 
 // ---------------------------------------------------------------------------------------------
 // Approvals: every gate request still waiting or approved (step-up is the owner gate, task B7)
@@ -31,6 +31,12 @@ function requestSubject(r) {
 /** Page #approvals: gate requests waiting or approved, polled while open. */
 export async function approvals(_arg, current) {
   const list = h('div', { id: 'approval-list' });
+  // One hint per kind of per-row button, shared by every row (help.js describe()).
+  const item = (name, ...text) => h('li', { id: helpId() }, h('strong', {}, name), ': ', ...text);
+  const approveHelp = item('Approve', 'answers yes for you (the built-in owner gate). The request goes ahead once every one of its entries is approved and any mandatory wait is over. Approve only if you recognize the device, the action and the site.');
+  const denyHelp = item('Deny', 'refuses it: the device or site is told no, and the same request stays refused until its time runs out. During a mandatory wait it also takes back your approval.');
+  const factorHelp = item('Answer with a code or security key', 'opens the request\'s approval page, where you type your authenticator code or touch your security key. This dashboard cannot answer for those gates.');
+  const rowHelp = h('ul', { class: 'button-help' }, approveHelp, denyHelp, factorHelp);
   let labels = new Map();
   const gateName = g => g.id === 'owner' ? 'You (this dashboard)' : `${labels.get(g.id) || g.id} (${GATE_KINDS[g.kind] || g.kind})`;
   const entryCell = (r, e, index) => {
@@ -45,16 +51,16 @@ export async function approvals(_arg, current) {
         : e.outcome ? ({ timeout: `${e.outcome === 'allow' ? 'Allowed' : 'Denied'}: nobody answered`, by_timeout_refused: 'Denied: nobody answered, and the site refuses allows by timeout' }[e.by] || (e.outcome === 'allow' ? 'Allowed' : 'Denied'))
           : waiting ? `${e.on_timeout === 'allow' ? 'Allowed' : 'Denied'} ${relative(Math.floor(Date.now() / 1000) + e.expires_in)} unless answered` : 'No longer waiting'),
       (waiting || waitingForTime) && owner ? h('div', { class: 'actions' },
-        waiting ? h('button', { type: 'button', class: 'small', onclick: () => decide(r, index, true) }, 'Approve') : null,
-        h('button', { type: 'button', class: 'secondary small', onclick: () => decide(r, index, false) }, 'Deny')) : null,
-      waiting && factor && r.approve_url ? h('a', { href: r.approve_url, class: 'button small secondary' }, 'Answer with a code or security key') : null);
+        waiting ? describe(h('button', { type: 'button', class: 'small', onclick: () => decide(r, index, true) }, 'Approve'), approveHelp) : null,
+        describe(h('button', { type: 'button', class: 'secondary small', onclick: () => decide(r, index, false) }, 'Deny'), denyHelp)) : null,
+      waiting && factor && r.approve_url ? describe(h('a', { href: r.approve_url, class: 'button small secondary' }, 'Answer with a code or security key'), factorHelp) : null);
   };
   const load = async () => {
     let data;
     try { data = await api('/api/v1/gate-requests'); } catch (error) { replace(list, errorBox(error)); return; }
     if (!current()) return;
     if (!data.items.length) { replace(list, h('p', { class: 'muted' }, 'Nothing is waiting for your approval.')); return; }
-    replace(list, table(['Asked by', 'Wants to', 'Requested', 'Gates', 'Status'], data.items.map(r => [
+    replace(list, rowHelp, table(['Asked by', 'Wants to', 'Requested', 'Gates', 'Status'], data.items.map(r => [
       [h('strong', {}, r.device_name || (r.purpose === 'dashboard' || r.purpose === 'settings' ? 'You' : 'Unnamed device')), r.cid ? h('div', { class: 'small' }, h('a', { href: `#credential/${enc(r.cid)}` }, r.cid)) : null],
       requestSubject(r),
       relative(Math.floor(r.created_at / 1000)),
@@ -75,7 +81,15 @@ export async function approvals(_arg, current) {
   state.pollTimer = setInterval(() => { if (current()) { load(); invites.load(); } }, 10000);
   return [
     h('h1', {}, 'Approvals'),
-    h('p', { class: 'muted' }, 'Requests waiting for your gates: grants with require.gates or require.step_up, periodic confirmations, and sign-ins with sign-in gates. Approve those that name you; codes and security keys answer on their approval page; devices and services answer on their own. This list refreshes every 10 seconds.'),
+    pageIntro({
+      what: 'Requests waiting for one of your gates, and requests from other accounts\' group gates that ask you. Approve or deny the ones that name you.',
+      why: 'When a device, a site or a sign-in says it is waiting for approval, this is where you see what it asks for and answer it. The list refreshes every 10 seconds.',
+      more: [
+        'Requests come from grants with require.gates or require.step_up, periodic confirmations of credentials, sign-ins with sign-in gates (to sites and to this dashboard), changes that loosen your sign-in gates, and recoveries of your account onto a new device.',
+        'You answer here only for entries that name you (the built-in owner gate). Authenticator codes and security keys answer on the request\'s approval page; devices, approval services, Duo, Okta Verify and group members answer on their own. If nobody answers in time, an entry allows or denies as its grant or setting says.',
+        h('p', {}, `Each gate a request contacts is charged to your balance once, when the request opens (${usd(state.config.prices.gate)} for most gates; see `, h('a', { href: '/pricing.html' }, 'pricing'), '). Read more in ', h('a', { href: '/docs/concepts/gate.html' }, 'Gate'), '.')
+      ]
+    }),
     list,
     h('h2', {}, 'Group invites'),
     invites.box
@@ -107,114 +121,20 @@ function testGateButton(gate) {
 export async function gatesView(_arg, current) {
   const [gates, devices] = await Promise.all([api('/api/v1/gates'), api('/api/v1/devices')]);
   const setup = h('div', { id: 'gate-setup' });
+  const item = (name, text) => h('li', { id: helpId() }, h('strong', {}, name), ': ', text);
+  const testHelp = item('Test', `sends the approval service a signed test message now and shows what it answered. A test approves nothing. Costs your balance ${usd(state.config.prices.read)} each time.`);
+  const deleteHelp = item('Delete', 'removes the gate at once (you are asked to confirm). What could pass only through it is refused from then on, without waiting for a timeout: grants that name only this gate, and sign-ins whose sign-in gates name only it. Take it out of your sign-in gates below first: while they name a deleted gate, every change to them (network rules included) is refused, and an entry whose only gate it was can never be changed again, so its sign-ins are refused for good (for this dashboard, only recovery codes get you in).');
+  const rowHelp = h('ul', { class: 'button-help' }, gates.items.some(g => g.kind === 'webhook') ? testHelp : null, gates.items.some(g => !g.builtin && g.kind !== 'circle') ? deleteHelp : null);
   const rows = gates.items.map(g => [
     [h('strong', {}, g.label), h('div', { class: 'small muted' }, GATE_KINDS[g.kind] || g.kind, g.kind === 'group' ? ` · ${g.n} of ${g.members} known member${g.members === 1 ? '' : 's'}${g.exclude_owner ? '' : ', you included'}` : '')],
     h('span', { class: 'mono small' }, g.id),
     g.builtin ? badge('active', 'built in') : badge(g.state === 'active' ? 'active' : 'pending', g.state),
-    g.builtin ? '' : g.kind === 'circle' ? h('a', { href: '#circle' }, 'Manage circle') : [g.kind === 'webhook' ? testGateButton(g) : null, confirmButton('Delete', `Delete gate “${g.label}”? Grants that name only this gate will deny.`, async () => {
+    g.builtin ? '' : g.kind === 'circle' ? h('a', { href: '#circle' }, 'Manage circle') : [g.kind === 'webhook' ? describe(testGateButton(g), testHelp) : null, confirmButton('Delete', `Delete gate “${g.label}”? Grants and sign-ins that name only this gate will be refused.`, async () => {
       await api(`/api/v1/gates/${enc(g.id)}`, { method: 'DELETE' });
       flash('success', `Deleted gate “${g.label}”.`); await render();
-    }, { confirmLabel: 'Yes, delete' })]
+    }, { confirmLabel: 'Yes, delete', describedBy: deleteHelp })]
   ]);
-  const label = (name, value) => h('label', {}, 'Label', h('input', { name, required: true, maxlength: 80, value }));
-  const deviceForm = h('form', { class: 'stack', id: 'gate-device-form' },
-    h('h3', {}, 'A device'),
-    h('p', { class: 'muted small' }, 'One of your devices answers in its own app (the CLI, the SDK, the mobile sample). Its credential needs dba:approvals:answer.'),
-    label('label', 'My phone'),
-    h('label', {}, 'Device', h('select', { name: 'device_id', required: true }, devices.items.filter(d => !d.revoked_at).map(d => h('option', { value: d.id }, `${d.name || 'Unnamed device'} (${d.id})`)))),
-    h('div', { class: 'actions' }, h('button', { type: 'submit' }, 'Add device gate')));
-  deviceForm.addEventListener('submit', event => {
-    event.preventDefault();
-    busy(deviceForm, async () => {
-      try { const g = await api('/api/v1/gates', { method: 'POST', body: { kind: 'dba-device', label: field(deviceForm, 'label'), device_id: field(deviceForm, 'device_id') } }); flash('success', `Added gate ${g.id}.`); await render(); }
-      catch (error) { flashError(error, () => deviceForm.requestSubmit()); }
-    });
-  });
-  const totpForm = h('form', { class: 'stack', id: 'gate-totp-form' },
-    h('h3', {}, 'An authenticator app'),
-    h('p', { class: 'muted small' }, 'Google Authenticator, Authy, 1Password, Microsoft Authenticator… Whoever holds it answers with its 6-digit code.'),
-    label('label', 'Authenticator app'),
-    h('div', { class: 'actions' }, h('button', { type: 'submit' }, 'Add authenticator app')));
-  totpForm.addEventListener('submit', event => {
-    event.preventDefault();
-    busy(totpForm, async () => {
-      let g;
-      try { g = await api('/api/v1/gates', { method: 'POST', body: { kind: 'totp', label: field(totpForm, 'label') } }); } catch (error) { flashError(error, () => totpForm.requestSubmit()); return; }
-      const code = h('input', { name: 'code', inputmode: 'numeric', autocomplete: 'one-time-code', maxlength: 6, required: true });
-      const confirm = h('form', { class: 'row', id: 'gate-totp-confirm' }, h('label', {}, 'Code from the app', code), h('div', { class: 'actions' }, h('button', { type: 'submit' }, 'Finish')));
-      confirm.addEventListener('submit', async e => {
-        e.preventDefault();
-        try { await api(`/api/v1/gates/${enc(g.id)}/activate`, { method: 'POST', body: { code: code.value.trim() } }); flash('success', `“${g.label}” is set up.`); await render(); }
-        catch (error) { flashError(error, () => confirm.requestSubmit()); }
-      });
-      replace(setup, notice('info',
-        h('p', {}, h('strong', {}, 'Add this to your authenticator app now. '), 'It is shown only once. Scan the code with the app, or type the secret.'),
-        h('div', { id: 'totp-qr' }, qrSvg(g.setup.otpauth_uri, { label: 'QR code for your authenticator app' })),
-        h('p', {}, 'Secret: ', h('code', { id: 'totp-secret' }, g.setup.secret), ' ', copyButton('Copy', () => g.setup.secret)),
-        h('p', {}, 'On a phone: ', h('a', { href: g.setup.otpauth_uri }, 'open in authenticator app')),
-        confirm));
-    });
-  });
-  const keyForm = h('form', { class: 'stack', id: 'gate-key-form' },
-    h('h3', {}, 'A security key or passkey'),
-    h('p', { class: 'muted small' }, 'YubiKey, Titan, or a passkey on this device. Whoever holds it answers by touching it.'),
-    label('label', 'Security key'),
-    h('label', { class: 'check' }, h('input', { type: 'checkbox', name: 'uv' }), 'Also require its PIN or biometric'),
-    h('div', { class: 'actions' }, h('button', { type: 'submit' }, 'Register security key')));
-  keyForm.addEventListener('submit', event => {
-    event.preventDefault();
-    busy(keyForm, async () => {
-      replace(setup);
-      try {
-        const g = await registerPasskey(api, { label: field(keyForm, 'label'), user_verification: keyForm.elements.uv.checked ? 'required' : 'preferred' });
-        flash('success', `“${g.label}” is registered.`); await render();
-      } catch (error) {
-        replace(setup, error.name === 'NotAllowedError' ? notice('error', 'The security key did not answer (cancelled or timed out).') : errorBox(error, { retry: () => keyForm.requestSubmit() }));
-      }
-    });
-  });
-  const hookForm = h('form', { class: 'stack', id: 'gate-webhook-form' },
-    h('h3', {}, 'Your approval service'),
-    h('p', { class: 'muted small' }, 'An https endpoint you run. It receives each request signed by devicebasedauth.org and answers allow or deny (spec/events.md §6).'),
-    label('label', 'Approval service'),
-    h('label', {}, 'URL', h('input', { name: 'url', type: 'url', required: true, placeholder: 'https://approvals.example.com/dba' })),
-    h('label', {}, 'Public key (JWK) for late answers', h('textarea', { name: 'public_jwk', rows: 3, required: true, spellcheck: 'false', placeholder: '{ "kty": "EC", "crv": "P-256", "x": "…", "y": "…" }' })),
-    h('div', { class: 'actions' }, h('button', { type: 'submit' }, 'Add approval service')));
-  hookForm.addEventListener('submit', event => {
-    event.preventDefault();
-    busy(hookForm, async () => {
-      let jwk; try { jwk = JSON.parse(field(hookForm, 'public_jwk')); } catch { flash('error', 'The public key must be a JSON JWK.'); return; }
-      try { const g = await api('/api/v1/gates', { method: 'POST', body: { kind: 'webhook', label: field(hookForm, 'label'), url: field(hookForm, 'url'), public_jwk: jwk } }); flash('success', `Added gate ${g.id}.`); await render(); }
-      catch (error) { flashError(error, () => hookForm.requestSubmit()); }
-    });
-  });
-  // Duo Push and Okta Verify (task B7 G8): the secret is sealed on the server and never shown again.
-  const vendorForm = (id, title, intro, fields, kind, button) => {
-    const form = h('form', { class: 'stack', id }, h('h3', {}, title), h('p', { class: 'muted small' }, intro), label('label', title), fields, h('div', { class: 'actions' }, h('button', { type: 'submit' }, button)));
-    form.addEventListener('submit', event => {
-      event.preventDefault();
-      busy(form, async () => {
-        const body = { kind, label: field(form, 'label') };
-        for (const el of form.querySelectorAll('input[data-key]')) body[el.dataset.key] = el.value.trim();
-        try { const g = await api('/api/v1/gates', { method: 'POST', body }); flash('success', `Added gate ${g.id}.`); await render(); }
-        catch (error) { flashError(error, () => form.requestSubmit()); }
-      });
-    });
-    return form;
-  };
-  const input = (text, key, attrs = {}) => h('label', {}, text, h('input', { dataset: { key }, required: true, autocomplete: 'off', spellcheck: 'false', ...attrs }));
-  const duoForm = vendorForm('gate-duo-form', 'Duo Push', 'A push to a Duo Mobile user, through a Duo Auth API application you create in the Duo Admin Panel.', [
-    input('API hostname', 'api_host', { placeholder: 'api-XXXXXXXX.duosecurity.com' }),
-    input('Integration key', 'integration_key', { placeholder: 'DI…' }),
-    input('Secret key', 'secret_key', { type: 'password' }),
-    input('Duo username', 'username')
-  ], 'duo', 'Add Duo Push');
-  const oktaForm = vendorForm('gate-okta-form', 'Okta Verify', 'A push to an Okta user\'s Okta Verify app, through an API token from your Okta org.', [
-    input('Org URL', 'org_url', { type: 'url', placeholder: 'https://example.okta.com' }),
-    input('API token', 'api_token', { type: 'password' }),
-    input('User id', 'user_id', { placeholder: '00u…' }),
-    input('Okta Verify push factor id', 'factor_id', { placeholder: 'opf…' })
-  ], 'okta-verify', 'Add Okta Verify');
+  const forms = addGateForms(devices, setup);
   const groupForm = await groupGateForm();
   const signIn = await api('/api/v1/settings/sign-in-gates');
   const netSection = await dashboardNetSection(signIn);
@@ -222,8 +142,10 @@ export async function gatesView(_arg, current) {
   const signInNet = await signInNetSection(signIn, session, lists);
   const settingsBox = h('textarea', { name: 'settings', rows: 8, spellcheck: 'false', value: JSON.stringify({ default: signIn.default, audiences: signIn.audiences, dashboard: signIn.dashboard }, null, 2) });
   const settingsForm = h('form', { class: 'stack', id: 'sign-in-gates-form' },
-    h('label', {}, 'Sign-in gates (JSON)', h('span', { class: 'hint' }, ' — default and per site for Sign in with devicebasedauth.org, and dashboard for this dashboard; entries as in require.gates'), settingsBox),
-    h('div', { class: 'actions' }, h('button', { type: 'submit' }, 'Save sign-in gates')));
+    labeled('Sign-in gates (JSON)', settingsBox, ['"default" guards Sign in with devicebasedauth.org on every site, "audiences" on named sites (instead of the default), and "dashboard" this dashboard. Each is null or a list of entries as in require.gates, e.g. ',
+      h('code', {}, '[{ "any": ["gate_…"], "timeout_s": 300, "on_timeout": "deny" }]'), '. A sign-in then waits until a gate in every entry approves; an entry denies if nobody answers unless it says "on_timeout": "allow".']),
+    h('div', { class: 'actions' }, withHelp(h('button', { type: 'submit' }, 'Save sign-in gates'), [h('strong', {}, 'A "dashboard" entry applies to this session too: '),
+      'your next dashboard request waits for its gate, and so does every new dashboard sign-in. If the gate is lost and the entry denies on timeout, only a recovery code gets you in (making codes is required first). The owner gate and group gates cannot guard the dashboard. A change that removes gates or lets more through waits for your current gates to approve it. Needs a recent sign-in; announced to your browsers.'])));
   settingsForm.addEventListener('submit', event => {
     event.preventDefault();
     busy(settingsForm, async () => {
@@ -241,22 +163,34 @@ export async function gatesView(_arg, current) {
   const makeCodes = h('button', { type: 'button', class: 'secondary', onclick: async () => {
     try {
       const r = await api('/api/v1/settings/recovery-codes', { method: 'POST', body: {} });
-      replace(codesOut, notice('warn', h('p', {}, h('strong', {}, 'Save these now; they are shown only once. '), 'Each opens the dashboard once if your gate is lost.'), h('pre', { class: 'code' }, r.codes.join('\n')), copyButton('Copy codes', () => r.codes.join('\n'))));
+      replace(codesOut, notice('warn', h('p', {}, h('strong', {}, 'Save these now; they are shown only once. '), 'Each opens the dashboard once if your gate is lost.'), h('pre', { class: 'code' }, r.codes.join('\n')),
+        withHelp(copyButton('Copy codes', () => r.codes.join('\n')), 'Copies all ten codes, to paste into a password manager or print. Keep them away from this device: they are for when it is lost.')));
     } catch (error) { replace(codesOut, errorBox(error, { retry: () => makeCodes.click() })); }
   } }, 'Make recovery codes');
+  const codesHelp = hint(h('strong', {}, 'Any codes you made before stop working at once. '), 'Makes 10 new one-time codes and shows them once. Each opens this dashboard when its sign-in gate or network rule would stop you (from outside the network, for an hour), or puts a new device on your account after you lose every device. Every use is announced. Free; needs a recent sign-in.');
+  describe(makeCodes, codesHelp);
   if (!current()) return [];
   return [
     h('h1', {}, 'Gates'),
-    h('p', { class: 'muted' }, 'A gate approves or refuses uses of grants that name it in require.gates. Changing gates needs a recent sign-in and is announced to your browsers.'),
+    pageIntro({
+      what: 'Set up gates: your devices, an authenticator app, a security key, your own approval service, Duo, Okta Verify or members of a group, which approve or refuse requests. Here you also choose which gates guard sign-ins, make recovery codes, and limit where this dashboard and your sign-ins work from.',
+      why: [h('strong', {}, 'Sign-in gates and network rules can lock you out of this dashboard: '), 'make recovery codes before setting either, and read the hint by each Save button. Add a gate when a credential should not act alone (deleting data, deploying, paying) or when signing in should need a second factor.'],
+      more: [
+        'A grant names gates in require.gates (or require.step_up for you, the built-in owner gate); each use then waits until a gate approves or its time runs out. Gates answer on the Approvals page, on a request\'s own approval page, or in their own app. A gate does nothing until a grant or a sign-in gate names it.',
+        h('p', {}, `Adding a gate is free. Each request that contacts a gate costs your balance once: ${usd(state.config.prices.gate)} for most gates, ${usd(state.config.prices.gate_webhook)} for an approval service, ${usd(state.config.prices.gate_vendor)} for Duo or Okta Verify, plus ${usd(state.config.prices.group_invite)} per member a group gate invites (`, h('a', { href: '/pricing.html' }, 'pricing'), ').'),
+        h('p', {}, 'Changing gates needs a recent sign-in and is announced to your browsers. Read more in ', h('a', { href: '/docs/concepts/gate.html' }, 'Gate'), ' and ', h('a', { href: '/docs/networks.html' }, 'Networks'), '.')
+      ]
+    }),
+    rowHelp,
     table(['Gate', 'Id', 'State', ''], rows, { id: 'gate-list' }),
     setup,
     h('h2', {}, 'Add a gate'),
-    h('div', { class: 'grid' }, deviceForm, totpForm, keyForm, hookForm, duoForm, oktaForm, groupForm),
+    h('div', { class: 'grid' }, ...forms, groupForm),
     h('h2', {}, 'Sign-in gates'),
     settingsForm,
     h('h3', {}, 'Recovery codes'),
     h('p', { class: 'muted small' }, 'A dashboard gate that denies on timeout, or a dashboard network rule, needs recovery codes first, so a lost phone or a new network cannot lock you out.'),
-    makeCodes, codesOut,
+    h('div', { class: 'with-help' }, makeCodes, codesHelp), codesOut,
     netSection,
     signInNet
   ];

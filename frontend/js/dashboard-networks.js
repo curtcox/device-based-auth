@@ -8,6 +8,13 @@
 import { api } from './api.js';
 import { h, replace, date, copyButton, table, field, splitList, money, num } from './html.js';
 import { enc, flash, errorBox, confirmButton, busy, render, state } from './dashboard.js';
+import { pageIntro, labeled, withHelp } from './help.js';
+
+// A new or changed list is prepaid for 13 months (395 days) of publishing (plan §11).
+const LIFE_DAYS = 395;
+const priceHelp = () => `${money(state.config.prices.address_list)} per started 1,000 ranges, plus ${money(state.config.prices.address_list_day)} for each day it adds to the list's prepaid published life (13 months from the change; a new list of up to 1,000 ranges costs about ${money(state.config.prices.address_list + LIFE_DAYS * state.config.prices.address_list_day)})`;
+const RANGES_HELP = 'CIDR ranges, one per line (or comma-separated), such as 203.0.113.0/24 or 2001:db8::/32. A # starts a comment.';
+const LOCKOUT = 'If the dashboard network rule or a sign-in rule on the Gates page names this list, it cannot be changed: take it out of the rule first.';
 
 /** Ranges from a textarea: one per line or comma-separated, `#` starts a comment. */
 export function rangesFrom(text) {
@@ -28,9 +35,10 @@ async function listView(id) {
   const list = await api(`/api/v1/address-lists/${enc(id)}`);
   const result = h('div', { id: 'list-result' });
   const form = h('form', { class: 'stack', id: 'list-edit-form' },
-    h('label', {}, 'Name', h('input', { name: 'name', value: list.name, maxlength: 80, required: true })),
-    h('label', {}, 'Address ranges', h('span', { class: 'hint' }, ' — CIDRs, one per line; # starts a comment'), h('textarea', { name: 'cidrs', rows: 10, spellcheck: 'false' }, list.cidrs.join('\n'))),
-    h('div', { class: 'actions' }, h('button', { type: 'submit' }, 'Save ranges'), h('span', { class: 'muted small' }, `Costs ${money(state.config.prices.address_list)} per started 1,000 ranges, plus a little for each day it extends the list's published life. Needs a recent sign-in.`)));
+    labeled('Name', h('input', { name: 'name', value: list.name, maxlength: 80, required: true }), 'Your name for the list. Grants name it by id, so renaming changes nothing for them.'),
+    labeled('Address ranges', h('textarea', { name: 'cidrs', rows: 10, spellcheck: 'false' }, list.cidrs.join('\n')), `${RANGES_HELP} Saving replaces every range in the list.`),
+    h('div', { class: 'actions' }, withHelp(h('button', { type: 'submit' }, 'Save ranges'), [h('strong', {}, 'Changes where every credential naming this list works, without reissuing them: '),
+      `added ranges let them in from there, removed ones refuse them, within a minute or so. Costs ${priceHelp()}. ${LOCKOUT} Needs a recent sign-in.`])));
   form.addEventListener('submit', event => {
     event.preventDefault();
     busy(form, async () => {
@@ -44,10 +52,15 @@ async function listView(id) {
   return [
     h('p', {}, h('a', { href: '#networks' }, '← Address lists')),
     h('h1', { id: 'address-list' }, list.name),
+    pageIntro({
+      what: 'One address list: change its ranges, see which live credentials name it, copy the entry that names it in a grant, or delete it.',
+      why: 'Come here when the places a group of credentials should work from change (a new office, a new cloud region), so they follow without being reissued.',
+      more: h('p', {}, 'Verifiers fetch the signed, published copy of the list, so they see a change within a minute or so. Read more in ', h('a', { href: '/docs/concepts/address-list.html' }, 'Address list'), ' and ', h('a', { href: '/docs/networks.html#lists' }, 'Networks'), '.')
+    }),
     h('p', { class: 'muted small' }, h('span', { class: 'mono' }, list.id), ` · version ${list.ver} · ${num(list.count)} ranges · changed ${date(list.updated_at)}`),
     list.audience ? h('p', { id: 'list-audience' }, 'Belongs to ', h('strong', {}, list.audience), ': any credential for it may name this list, in grants whose actions are all ', h('code', {}, `${list.namespace}:…`), '.') : null,
     h('p', { class: 'hint' }, 'This list of addresses is visible to the sites you use it with: anyone holding a credential that names it can read it.'),
-    h('div', { class: 'actions' }, copyButton('Copy grant entry', () => grantEntry(list), { id: 'copy-list-entry' }), h('code', { class: 'small' }, list.uri)),
+    h('div', { class: 'actions' }, withHelp(copyButton('Copy grant entry', () => grantEntry(list), { id: 'copy-list-entry' }), 'Copies the net entry to paste into a grant, so a credential works only from this list\'s addresses.'), h('code', { class: 'small' }, list.uri)),
     usedBy(list),
     result, form,
     h('h2', {}, 'Delete'),
@@ -56,7 +69,7 @@ async function listView(id) {
       await api(`/api/v1/address-lists/${enc(id)}`, { method: 'DELETE' });
       flash('success', `Deleted ${list.name}.`);
       location.hash = '#networks';
-    })
+    }, { help: [h('strong', {}, 'Cannot be undone. '), `Every credential naming the list stops working through its addresses${list.used_by.length ? ` (${list.used_by.length} live now, listed above)` : ''}. If the dashboard network rule or a sign-in rule on the Gates page names it, its addresses leave that rule too: you could be shut out of this dashboard until you use a recovery code, and sign-ins from them refused.`] })
   ];
 }
 
@@ -67,13 +80,13 @@ async function ownedAudiences() {
 
 function createForm(sites) {
   const result = h('div', { id: 'new-list-result' });
-  const owner = sites.length ? h('label', {}, 'Belongs to', h('span', { class: 'hint' }, ' — your account, or a site you own: then credentials for that site can use it, in grants with only that site\'s actions'),
-    h('select', { name: 'audience' }, h('option', { value: '' }, 'This account'), ...sites.map(a => h('option', { value: a.name }, a.name)))) : null;
+  const owner = sites.length ? labeled('Belongs to', h('select', { name: 'audience' }, h('option', { value: '' }, 'This account'), ...sites.map(a => h('option', { value: a.name }, a.name))),
+    'Your account, or a site you own: then credentials for that site can use it, whoever holds them, in grants with only that site\'s actions. Leave it as this account for your own credentials.') : null;
   const form = h('form', { class: 'stack', id: 'list-create-form' },
-    h('label', {}, 'Name', h('input', { name: 'name', placeholder: 'Office', maxlength: 80, required: true })),
+    labeled('Name', h('input', { name: 'name', placeholder: 'Office', maxlength: 80, required: true }), 'Your name for the list, such as the place it describes.'),
     owner,
-    h('label', {}, 'Address ranges', h('span', { class: 'hint' }, ' — CIDRs, one per line'), h('textarea', { name: 'cidrs', rows: 4, spellcheck: 'false', placeholder: '203.0.113.0/24\n2001:db8::/32', required: true })),
-    h('div', { class: 'actions' }, h('button', { type: 'submit' }, 'Create list'), h('span', { class: 'muted small' }, `${money(state.config.prices.address_list)} per started 1,000 ranges, plus its published life.`)));
+    labeled('Address ranges', h('textarea', { name: 'cidrs', rows: 4, spellcheck: 'false', placeholder: '203.0.113.0/24\n2001:db8::/32', required: true }), RANGES_HELP),
+    h('div', { class: 'actions' }, withHelp(h('button', { type: 'submit' }, 'Create list'), `Creates and publishes the list, which then opens for you to name in grants. Costs ${priceHelp()}. The list is readable by anyone holding a credential that names it.`)));
   form.addEventListener('submit', event => {
     event.preventDefault();
     busy(form, async () => {
@@ -94,7 +107,11 @@ export async function networksView(id) {
   const [data, sites] = await Promise.all([api('/api/v1/address-lists'), ownedAudiences()]);
   return [
     h('h1', { id: 'networks' }, 'Address lists'),
-    h('p', { class: 'muted' }, 'Named lists of address ranges. A grant that names a list works only from addresses in it, and stays in step when you change the list, without reissuing credentials. Test from a machine with ', h('code', {}, 'dba net test'), '.'),
+    pageIntro({
+      what: 'Make and manage named lists of address ranges (an office, a data centre, a cloud region). Select a list to change or delete it.',
+      why: 'A grant that names a list works only from addresses in it, and follows the list when you change it, without reissuing credentials. Use one when many credentials should work from the same places, or when those places change. A list can also limit where this dashboard and your sign-ins work (Gates page).',
+      more: h('p', {}, 'Lists are signed and published, so verifiers check them without asking devicebasedauth.org each time, and anyone holding a credential that names a list can read it. Test from a machine with ', h('code', {}, 'dba net test'), '. Read more in ', h('a', { href: '/docs/concepts/address-list.html' }, 'Address list'), ', ', h('a', { href: '/docs/networks.html#lists' }, 'Networks'), ' and ', h('a', { href: '/pricing.html' }, 'pricing'), '.')
+    }),
     data.items.length
       ? table(['Name', 'Belongs to', 'Ranges', 'Version', 'Changed', ''], data.items.map(l => [h('a', { href: `#networks/${enc(l.id)}` }, l.name), l.audience ?? 'This account', num(l.count), String(l.ver), date(l.updated_at), h('span', { class: 'mono small' }, l.id)]), { id: 'address-lists' })
       : h('p', { class: 'muted' }, 'No address lists yet.'),
