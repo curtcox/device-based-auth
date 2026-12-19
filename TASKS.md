@@ -417,6 +417,8 @@ the detail.
   Done; notes in [done/tasks_notes.md](done/tasks_notes.md).
 - [x] Approval and consent pages let a dashboard device confirm it is you ^approve-reverify needs:js,tests who:claude done:2026-12-18
   Found by ^docs-runner-live: /approve.html and /authorize.html printed the API message; now Confirm it is you, then Try again; reverify.spec.js
+- [/] Every error a page shows says how to fix it, or links to a docs entry that does ^error-docs needs:js,docs,tests who:claude
+  Owner 2026-12-18 in session: asked for after the no-eligible-gate message made no sense
 
 
 ## Ecosystem principles
