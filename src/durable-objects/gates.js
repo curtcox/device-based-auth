@@ -85,7 +85,9 @@ export function visibleGate(gate) {
     ...(gate.kind === 'group' ? { provider: gate.provider, org: gate.org, ...(gate.group ? { group: gate.group } : {}), n: gate.n, exclude_owner: gate.exclude_owner } : {}),
     ...(gate.kind === 'digital_credential' ? { doctype: gate.doctype, namespace: gate.namespace, claims: gate.claims, ...(gate.issuers ? { issuers: gate.issuers } : {}) } : {}),
     ...(gate.kind === 'circle' ? visibleCircle(gate) : {}),
-    created_at: gate.created_at, ...(gate.activated_at ? { activated_at: gate.activated_at } : {})
+    created_at: gate.created_at, ...(gate.activated_at ? { activated_at: gate.activated_at } : {}),
+    // A first passkey added without a confirmation: when it starts to count.
+    ...(gate.state === 'waiting' ? { active_at: gate.active_at } : {})
   };
 }
 

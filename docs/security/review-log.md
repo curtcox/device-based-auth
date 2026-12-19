@@ -123,7 +123,12 @@ detail. Add new findings to the end of "Found and fixed", and keep "Known limits
 
 - **A stolen `dba:session` device is as strong as the owner's session.** It can issue itself a new
   non-`dba:` credential without step-up; only `dba:*` issuance (and API keys, enrollment tokens and
-  raised limits) needs a recent sign-in.
+  raised limits) needs a recent sign-in. Two limited exceptions, both the owner's decision of
+  2026-12-18: it may approve a device that can only read the account (`dba:…:read`) for 24 hours,
+  renewals included; and, on an account with no other way to confirm its owner, it may add a first
+  passkey that starts after 72 hours (`src/durable-objects/account/first-passkey.js`). A thief who
+  holds the session unnoticed for that long gets lasting control. The owner's notices are Web Push
+  and the warning on every dashboard page, since such an account has no verified email address.
 - **Some limits are in memory on purpose.** The per-account request rate limit, new gate requests
   per device and gate, and wrong TOTP or security-key answers per gate are kept in the account
   object's memory and reset when it starts: their callers are the owner's own devices, or the

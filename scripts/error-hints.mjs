@@ -40,7 +40,7 @@ export const ERROR_HINTS = {
   reissue_required: { hint: 'Renew the credential (dba renew): the renewal is signed with a current key.' },
   renewal_limit: { hint: 'Wait for the next month, or raise the renewal limit on the Account page of the dashboard. Many renewals usually mean a script renews on every run instead of when the credential is close to expiry.' },
   credential_expiring: { hint: 'Renew the credential first (dba renew), then try again.' },
-  parent_expiring: { hint: 'Renew the credential that delegates first, or ask for a shorter lifetime.' },
+  parent_expiring: { hint: 'For a delegated credential, renew the one that delegates first, or ask for a shorter lifetime. For read-only access approved without a confirmation, enroll the device again.' },
   delegation_depth: { hint: 'Ask the device that holds the original credential to issue this one, or enroll with the owner\'s approval.' },
   unknown_credential: { hint: 'Enroll the device again. This happens when a saved credential comes from another server or account.' },
   credential_budget_reached: { hint: 'Wait for the next calendar month (UTC), or ask the owner to approve a new credential with a higher spend_usd_per_month.' },

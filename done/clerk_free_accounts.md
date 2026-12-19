@@ -116,6 +116,10 @@ code.
   gates: [...] }` beside `clerk_error`, and the dashboard's "Sign in again" button uses whichever
   the account has (`frontend/js/dashboard-reverify.js`). Clerk accounts' dashboard devices
   benefit too.
+- **Later (owner, 2026-12-18).** An account with no such gate and no other way in may add a first
+  passkey from its signed-in browser that counts after 72 hours, announced and cancellable
+  (`src/durable-objects/account/first-passkey.js`). Approving a device that only reads the account
+  for 24 hours needs no recent sign-in (`readsOnlyForADay` in `src/auth/reverify.js`).
 - With no such gate, the 403 says to add a passkey or a second device. Adding a gate itself
   needs a recent sign-in, so §3.3's ten minutes, or a recovery, is how the first one gets added.
   The sign-up flow offers it straight away.

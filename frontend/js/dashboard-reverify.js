@@ -10,6 +10,7 @@ import { authMode, reauthenticate } from './auth.js';
 import { h, replace, notice } from './html.js';
 import { labeled, withHelp, hint, describe } from './help.js';
 import { errorNotice, errorDocsLink } from './errors.js';
+import { firstPasskeyOffer, firstPasskeyWait } from './first-passkey.js';
 
 /**
  * What a page outside the dashboard shows when an operation needs a recent sign-in (403
@@ -52,9 +53,12 @@ async function noGateHelp(again) {
     recovery.recovery_email ? [recover('recover the account'), ` by email to ${recovery.recovery_email} (this one takes 72 hours)`] : null
   ].filter(Boolean);
   if (!ways.length) {
+    const wait = account.first_passkey;
     return h('div', { class: 'stack', id: 'reverify-no-gate' }, notice('warn', why,
-      h('p', {}, 'This account also has no password sign-in, unused recovery code or verified email, so there is no way left to prove who you are, and changes like this one stay blocked. This browser keeps working for everything else, including spending the balance. For an account that can make such changes, ',
-        h('a', { href: '/signup.html', target: '_blank', rel: 'noopener' }, 'create a new one'), ' in another browser profile and add a passkey right after paying.')));
+      wait ? firstPasskeyWait(wait) : h('p', {}, 'It also has no password sign-in, unused recovery code or verified email, which could prove it at once. You can still add a passkey from this browser, but it starts only after 72 hours, so that you can cancel it if someone else is using your browser.')),
+    wait ? h('div', { class: 'actions' }, withHelp(h('button', { type: 'button', class: 'secondary', onclick: again }, 'Check again'), 'Looks for a gate that can confirm it is you, and asks it. Nothing is changed by looking.')) : firstPasskeyOffer(),
+    h('p', { class: 'small' }, 'Faster, if you made an API key with ', h('code', {}, 'gates:write'), ' earlier: it can add an authenticator app now. Until the passkey starts, this browser keeps working for everything else. ',
+      h('a', { href: '/docs/accounts.html#no-gate', target: '_blank', rel: 'noopener' }, 'How to use the key, or move your balance to a new account'), '.'));
   }
   return h('div', { class: 'stack', id: 'reverify-no-gate' }, notice('warn', why,
     h('p', {}, 'To fix it:'),

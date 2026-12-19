@@ -105,7 +105,7 @@
 </section>
 <section class="docs-op" id="post_api_v1_enrollments_approve" data-op="dba:op/post_api_v1_enrollments_approve">
 <h2><span class="docs-method docs-method-post">POST</span> <code>/api/v1/enrollments/approve</code></h2>
-<p>Approve an enrollment (optionally narrowing grants) and issue the credential. Charges the issue price.</p>
+<p>Approve an enrollment (optionally narrowing grants) and issue the credential. Charges the issue price. dba:* grants need a recent sign-in, except dba:…:read actions for at most 24 hours; that credential cannot renew past 24 hours.</p>
 <dl class="docs-facts"><dt>Access</dt><dd>Dashboard session or the dashboard device only; API keys are refused.</dd><dt>Price</dt><dd><a href="/docs/api/prices.html#issue">111 µ$</a> (<code>issue</code>); <code>?dry_run=1</code> quotes it free</dd><dt>ID</dt><dd><code>post_api_v1_enrollments_approve</code></dd></dl>
 <h3>Parameters</h3><table><thead><tr><th>Name</th><th>In</th><th>Required</th><th>Description</th></tr></thead><tbody>
 <tr><td><code>dry_run</code></td><td>query</td><td>no</td><td>1: only quote the price (the operation&#39;s x-billable op) and, for callers with account:read, the balance and whether it suffices. Nothing else happens.</td></tr>

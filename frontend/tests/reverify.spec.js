@@ -169,13 +169,14 @@ test('with nothing to confirm it is you, the steps name the recovery codes, and 
   await expect(page.locator('#reverify-panel')).toContainText('Confirmed.');
 });
 
-test('an account with no way in at all is told so, without steps that cannot work', async ({ page, request }) => {
+test('an account with no way in at all is offered a passkey that waits, without steps that cannot work', async ({ page, request }) => {
   const owner = uniqueName('reverify-stuck');
   await fund(request, owner);
   await becomeDashboardDevice(page, owner, '#gates');
   await page.route(url => url.pathname === '/api/v1/account', async route => { const response = await route.fetch(); await route.fulfill({ response, json: { ...await response.json(), created_via: 'signup', clerk_linked: false } }); });
   await page.getByRole('button', { name: 'Add authenticator app' }).click();
   await page.getByRole('button', { name: 'Confirm it is you' }).click();
-  await expect(page.locator('#reverify-no-gate')).toContainText('there is no way left to prove who you are');
+  await expect(page.locator('#reverify-no-gate')).toContainText('starts only after 72 hours');
+  await expect(page.locator('#reverify-no-gate').getByRole('button', { name: 'Add a passkey that starts in 72 hours' })).toBeVisible();
   await expect(page.locator('#reverify-no-gate ol')).toHaveCount(0);
 });

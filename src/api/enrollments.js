@@ -9,7 +9,7 @@ import { describeGrant, validateGrants } from '../../packages/verify/src/grants.
 import { cleanDevice, cleanJwk, issueCredential, withAttestation, LIFETIME } from '../services/credentials.js';
 import { verifyAttestation, createChallenge, checkChallenge, tpmEkAnchorsFor } from '../services/attestation.js';
 import { startTpmActivation, tpmActivationResponse, ACTIVATION_PREFIX } from '../services/tpm-activation.js';
-import { requireRecentSignIn, hasDbaAction, reinstatingIssue } from '../auth/reverify.js';
+import { requireRecentSignIn, recentlySignedIn, hasDbaAction, readsOnlyForADay, READ_ONLY_SECONDS, reinstatingIssue } from '../auth/reverify.js';
 import { parseAppOrigin, isSharedOrigin } from '../../packages/browser-sdk/frame/origins.js';
 import { resolveAppManifest, readAppManifest, approveManifest, DEFAULT_APP_BUDGET_INTERVAL_SECONDS } from '../services/app-manifest.js';
 import { JOINED_SITES, requireServiceOptIn } from '../services/joined.js';
@@ -155,11 +155,15 @@ export async function approveEnrollment(request, env, auth) {
     assert([3600, 86400].includes(interval), 'invalid_manifest', 'Choose hourly or daily budget checks');
     appOptions = { app: approved.app, appBudget: { limit_microdollars: approved.budget_microdollars, action, interval_seconds: interval } };
   }
-  if (hasDbaAction(body.grants ?? data.grants)) requireRecentSignIn(auth, 'approve a device with permissions on devicebasedauth.org itself (dba:*)');
+  // Reading the account for a day needs no recent sign-in, but then the day is final: renewing
+  // must not stretch it (max_exp).
+  const now = Date.now();
+  const readOnly = hasDbaAction(body.grants ?? data.grants) && !recentlySignedIn(auth) && readsOnlyForADay(body.grants ?? data.grants, body.lifetime_seconds ?? data.lifetime);
+  if (hasDbaAction(body.grants ?? data.grants) && !readOnly) requireRecentSignIn(auth, 'approve a device with permissions on devicebasedauth.org itself (dba:*)');
   const issued = await reinstatingIssue(auth, reinstate => issueCredential(env, auth.account, {
     public_jwk: data.jwk, device: { ...data.device, ...(body.device_name ? { name: body.device_name } : {}) },
     aud: body.aud ?? data.aud, grants: body.grants ?? data.grants, lifetime_seconds: body.lifetime_seconds ?? data.lifetime, ...(body.confirm ? { confirm: body.confirm } : {}), ...(body.relay ? { relay: body.relay } : {})
-  }, { source: 'enrollment', chargeId: `enroll-${data.id}`, freeLedger: isLedgerOnly(body.aud ?? data.aud) && !data.manifest, attestation: data.attestation, reinstate, observers: data.revocation_observers, ...(data.requested_by ? { requestedBy: data.requested_by } : {}), ...appOptions }));
+  }, { source: 'enrollment', chargeId: `enroll-${data.id}`, freeLedger: isLedgerOnly(body.aud ?? data.aud) && !data.manifest, attestation: data.attestation, reinstate, observers: data.revocation_observers, ...(data.requested_by ? { requestedBy: data.requested_by } : {}), ...(readOnly ? { maxExp: Math.floor(now / 1000) + READ_ONLY_SECONDS, now } : {}), ...appOptions }));
   await rpc(env.ENROLLMENTS, data.id, 'put', { keep_seconds: data.receipt_seconds, result: { status: 'approved', credential: issued.credential, cid: issued.cid, device_id: issued.device_id, account: auth.account } });
   return { status: 'approved', credential: issued.credential, cid: issued.cid, device_id: issued.device_id, return_origin: data.return_origin, ...(data.requested_by ? { requested_by: data.requested_by } : {}), enrollment_id: data.id, cost_microdollars: issued.charged, balance_microdollars: issued.balance_microdollars };
 }

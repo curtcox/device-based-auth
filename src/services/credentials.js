@@ -254,7 +254,7 @@ export async function renewCredential(env, device, body, now = Date.now()) {
   const version = Number(payload.jti.split('.').at(-1)) + 1;
   // Delegated credentials never outlive the credential that issued them.
   const exp = Math.min(iat + record.lifetime, record.max_exp ?? Infinity);
-  assert(exp > iat + 60, 'parent_expiring', 'This credential cannot be renewed past the expiry of the credential that delegated it', 409);
+  assert(exp > iat + 60, 'parent_expiring', 'This credential cannot be renewed past the end set when it was issued (the expiry of the credential that delegated it, or 24 hours for read-only access approved without a confirmation)', 409);
   const next = { ...payload, ...(rotation && payload.device ? { device: withoutAttestation(payload.device) } : {}), sub: deviceId, jti: `${payload.cid}.${version}`, iat, nbf: iat, exp, cnf: { jkt }, status: { status_list: { idx: status.idx, uri: status.uri } } };
   const credential = await signCredential(next, await activeSigner(env));
   const update = { jti: next.jti, version, iat, exp: next.exp, jws: credential, ...(rotation ? { jkt, device_id: deviceId, status } : {}) };

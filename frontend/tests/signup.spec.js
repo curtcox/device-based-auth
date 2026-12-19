@@ -3,6 +3,7 @@
 // server has no Stripe, so the page pays through the local-only development route.
 import { test, expect } from '@playwright/test';
 import { separateVisitors } from './helpers.js';
+import { expectHelp } from './help-check.js';
 
 separateVisitors();
 
@@ -55,4 +56,39 @@ test('signs up with this browser, makes a recovery sheet, and recovers in anothe
   await expect(phone.locator('#account-id')).toHaveText(account);
   await expect(phone.locator('#recovery-ways')).toContainText('9 recovery codes');
   await other.close();
+});
+
+test('a browser nothing can confirm adds a passkey that waits 72 hours, and can cancel it', async ({ page }) => {
+  await page.goto('/signup.html');
+  await page.getByLabel('Name for this browser').fill('Only browser');
+  await page.getByLabel(/I accept the/).check();
+  await page.getByRole('button', { name: 'Continue to payment' }).click();
+  await page.getByRole('button', { name: 'Pay (local development: no card)' }).click();
+  await expect(page.locator('#signup-account')).toHaveText(/^acct_/);
+  const cdp = await page.context().newCDPSession(page);
+  await cdp.send('WebAuthn.enable');
+  await cdp.send('WebAuthn.addVirtualAuthenticator', { options: { protocol: 'ctap2', transport: 'usb', hasUserVerification: true, isUserVerified: true } });
+
+  // Only the refusal is made up (the ten minutes after paying have not passed); the rest is real.
+  await page.route('**/api/v1/gates', route => route.request().method() === 'POST' && !route.request().postDataJSON().delayed
+    ? route.fulfill({ status: 403, json: { error: 'To change your gates, confirm it is you first', code: 'reverification_required' } }) : route.fallback());
+  await page.goto('/app.html#gates');
+  await page.getByRole('button', { name: 'Add authenticator app' }).click();
+  await page.getByRole('button', { name: 'Confirm it is you' }).click();
+  const help = page.locator('#reverify-no-gate');
+  await expect(help).toContainText('starts only after 72 hours');
+  await expect(help).toContainText('gates:write');
+  await expectHelp(page);
+  await help.getByRole('button', { name: 'Add a passkey that starts in 72 hours' }).click();
+  await expect(page.locator('#first-passkey')).toContainText('Passkey added.');
+
+  // Every dashboard page warns until it starts, and cancelling needs no confirmation.
+  await page.goto('/app.html#account'); await page.reload();
+  await expect(page.locator('#first-passkey-warning')).toContainText('“Account passkey” starts on');
+  await expect(page.locator('#account-id')).toBeVisible();
+  await expectHelp(page);
+  await page.getByRole('button', { name: 'Cancel passkey' }).click();
+  await page.getByRole('button', { name: 'Yes, cancel passkey' }).click();
+  await expect(page.locator('#flash')).toContainText('that passkey will not start');
+  await expect(page.locator('#first-passkey-warning')).toHaveCount(0);
 });

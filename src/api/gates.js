@@ -1,7 +1,7 @@
 import { assert, readJson, readText } from '../utils/errors.js';
 import { rpc } from '../utils/rpc.js';
 import { canAccess, SESSION } from '../auth/scopes.js';
-import { requireRecentSignIn } from '../auth/reverify.js';
+import { requireRecentSignIn, recentlySignedIn } from '../auth/reverify.js';
 import { cleanGateInput, signGateTest, postGateEvent } from '../durable-objects/gates.js';
 import { price } from '../utils/pricing.js';
 import { verifyToken } from '../auth/tokens.js';
@@ -10,18 +10,46 @@ import { rosterName } from '../services/rosters.js';
 /**
  * The account's gates (task B7): GET lists them (with the built-in owner gate), POST adds one,
  * DELETE removes one. Changing gates needs a recent sign-in (plan §8): a stolen session must not
- * be able to swap a phone's gate for its own device.
+ * be able to swap a phone's gate for its own device. The one exception is a dashboard device of an
+ * account with no other way to confirm its owner: POST { kind: 'webauthn', delayed: true } registers
+ * a first passkey that counts only after 72 hours (account/first-passkey.js), and DELETE of a
+ * passkey still waiting cancels it without a recent sign-in.
  */
 export async function gates(route, request, env, auth) {
   if (request.method === 'GET') return withRosterCounts(env, await rpc(env.ACCOUNTS, auth.account, 'list-gates'));
   if (new URL(request.url).pathname.endsWith('/test')) return testGate(route, env, auth);
+  const person = auth.kind === 'device' && canAccess(auth, SESSION);
+  if (person && route.params.id && !recentlySignedIn(auth)) return finishOrCancelFirstPasskey(route, request, env, auth);
+  const adding = request.method === 'POST' && !route.params.id ? await readJson(request, 8192) : null;
+  if (person && adding?.delayed === true) return addFirstPasskey(adding, env, auth);
   requireRecentSignIn(auth, 'change your gates');
   if (request.method === 'DELETE') return rpc(env.ACCOUNTS, auth.account, 'delete-gate', { id: route.params.id });
   if (route.params.id) return rpc(env.ACCOUNTS, auth.account, 'activate-gate', { id: route.params.id, body: await readJson(request, 16384), account: auth.account });
-  const input = cleanGateInput(await readJson(request, 8192), env);
+  const input = cleanGateInput(adding, env);
   if (input.kind === 'circle') assert(canAccess(auth, SESSION), 'session_required', 'Circle setup belongs to the signed-in person', 403);
   if (input.kind === 'group') await checkRoster(env, input);
   return rpc(env.ACCOUNTS, auth.account, 'create-gate', { input, account: auth.account });
+}
+
+/** A dashboard device asks for a first passkey that waits (account/first-passkey.js checks it may). */
+async function addFirstPasskey(body, env, auth) {
+  assert(body.kind === 'webauthn', 'invalid_gate', 'Only a passkey or security key (kind "webauthn") can be added with delayed: true');
+  // It will be the account's only proof of its owner, so holding the key must not be enough.
+  const input = cleanGateInput({ ...body, user_verification: 'required' }, env);
+  const { cid, sub: device_id } = auth.device.payload;
+  return rpc(env.ACCOUNTS, auth.account, 'create-gate', { input, account: auth.account, delayed: { cid, device_id } });
+}
+
+/** Without a recent sign-in, a dashboard device may only finish the passkey it asked for, or cancel one that waits. */
+async function finishOrCancelFirstPasskey(route, request, env, auth) {
+  const { id } = route.params;
+  try {
+    if (request.method === 'DELETE') return await rpc(env.ACCOUNTS, auth.account, 'delete-gate', { id, stale: true });
+    return await rpc(env.ACCOUNTS, auth.account, 'activate-gate', { id, body: await readJson(request, 16384), account: auth.account, stale_cid: auth.device.payload.cid });
+  } catch (error) {
+    if (error?.code === 'needs_recent_sign_in') requireRecentSignIn(auth, 'change your gates');
+    throw error;
+  }
 }
 
 /**

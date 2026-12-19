@@ -138,9 +138,18 @@ export class AccountGates {
     return { items: [OWNER_GATE, ...[...rows.values()].map(visibleGate)] };
   }
 
-  async op_create_gate({ input, account }, now) {
+  /** `delayed` ({ cid, device_id }): a first passkey asked for without a recent sign-in (first-passkey.js). */
+  async op_create_gate({ input, account, delayed = null }, now) {
     const { gate, setup } = await this.tx(async tx => {
+      if (delayed) {
+        await this.assertNoOtherWay(tx, delayed);
+        await this.dropUnfinishedFirstPasskeys(tx);
+      }
       const created = await createGate(tx, input, now, { env: this.env, account });
+      if (delayed) {
+        created.gate.delayed = { cid: delayed.cid, device_id: delayed.device_id };
+        await tx.put(gateKey(created.gate.id), created.gate);
+      }
       await this.audit(tx, now, 'gate.created', { id: created.gate.id, kind: created.gate.kind, ...(created.gate.device_id ? { device_id: created.gate.device_id } : {}), ...(created.gate.url ? { url: created.gate.url } : {}), ...(created.gate.kind === 'group' ? { provider: created.gate.provider, org: created.gate.org, group: created.gate.group, n: created.gate.n } : {}) });
       return created;
     });
@@ -148,14 +157,29 @@ export class AccountGates {
     return { ...visibleGate(gate), ...(setup ? { setup } : {}) };
   }
 
-  /** Finish setting up a TOTP or security-key gate. */
-  async op_activate_gate({ id, body, account }, now) {
+  /**
+   * Finish setting up a TOTP or security-key gate. `stale_cid`: the caller has no recent sign-in,
+   * so it may finish only the delayed first passkey it asked for itself.
+   */
+  async op_activate_gate({ id, body, account, stale_cid = null }, now) {
     const gate = await this.tx(async tx => {
+      if (stale_cid) {
+        const mine = (await tx.get(gateKey(id)))?.delayed;
+        assert(mine?.cid === stale_cid, 'needs_recent_sign_in', 'Finishing this gate needs a recent sign-in', 403);
+      }
       const done = await activateGate(tx, id, body, now, { env: this.env, account });
+      if (done.delayed) {
+        // Checked again: another way in may have been set up since it was asked for.
+        await this.assertNoOtherWay(tx, done.delayed, id);
+        const waiting = await this.holdFirstPasskey(tx, done, now);
+        await this.audit(tx, now, 'gate.waiting', { id, kind: done.kind, active_at: waiting.active_at });
+        return waiting;
+      }
       await this.audit(tx, now, 'gate.activated', { id, kind: done.kind });
       return done;
     });
-    await this.announceGate(gate, now);
+    if (gate.state === 'waiting') await this.announceFirstPasskey(gate, now);
+    else await this.announceGate(gate, now);
     return visibleGate(gate);
   }
 
@@ -179,10 +203,13 @@ export class AccountGates {
   }
 
   /** Delete a gate. Requests waiting on it can no longer pass through it (nothing to time out). */
-  async op_delete_gate({ id }, now) {
+  async op_delete_gate({ id, stale = false }, now) {
     const gate = await this.tx(async tx => {
       const found = await tx.get(gateKey(id));
       assert(found, 'not_found', 'Gate not found', 404);
+      // Cancelling a passkey that has not started only protects, so any dashboard sign-in may.
+      assert(!stale || found.state === 'waiting', 'needs_recent_sign_in', 'Deleting this gate needs a recent sign-in', 403);
+      await this.forgetFirstPasskey(tx, id);
       assert(found.kind !== 'circle' || found.state !== 'active', 'circle_change_required', 'An active circle can only be removed through its announced weakening delay', 409);
       // A gate that sign-in gates name stays until they stop naming it: removing it from them is a
       // loosening its own approval guards, and deleting it first would leave entries nothing can
@@ -194,7 +221,8 @@ export class AccountGates {
       await this.audit(tx, now, 'gate.deleted', { id, kind: found.kind });
       return found;
     });
-    await this.alert({ title: 'Gate removed', body: `“${noticeText(gate.label)}” no longer approves requests. Grants that named only this gate now deny.`, path: '#gates', tag: `gate-removed-${id}` }, now);
+    if (gate.state === 'waiting') await this.alert({ title: 'Passkey cancelled', body: `“${noticeText(gate.label)}” will not start.`, path: '#gates', tag: `first-passkey-${id}` }, now);
+    else await this.alert({ title: 'Gate removed', body: `“${noticeText(gate.label)}” no longer approves requests. Grants that named only this gate now deny.`, path: '#gates', tag: `gate-removed-${id}` }, now);
     return { ...visibleGate(gate), deleted: true };
   }
 

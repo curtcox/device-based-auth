@@ -118,19 +118,19 @@ function ready() {
     accept.disabled = true;
     try {
       await setupRequest('/api/v1/account/recovery', { body: { acknowledge_no_recovery: true } });
-      replace(skip, notice('warn', 'If you lose this browser before setting up recovery, you lose access to this account and its balance.'));
+      replace(skip, notice('warn', 'If you lose this browser before setting up recovery, you lose access to this account and its balance. After the first ten minutes, even this browser cannot change its security settings or add a passkey that works at once: a new passkey then waits 72 hours.'));
     } catch (error) {
       replace(skip, accept, skipHelp, setupError(error));
       accept.disabled = false;
     }
   } }, 'Accept having no way back');
-  const skipHelp = h('span', { class: 'hint hint-line' }, 'Only for an account you can afford to lose: records that you choose no way back in. If you lose this browser or clear its data, the account and its balance are gone for good. The dashboard stops warning you about it.');
+  const skipHelp = h('span', { class: 'hint hint-line' }, 'Only for an account you can afford to lose: records that you choose no way back in. If you lose this browser or clear its data, the account and its balance are gone for good. Even if you keep it, after ten minutes it cannot make API keys, recovery codes or other sensitive changes until you add a passkey, which then takes 72 hours to start. The dashboard stops warning you about it.');
   describe(accept, skipHelp);
   replace(skip, accept, skipHelp);
   replace(root,
     notice('success', h('strong', {}, 'Your account is ready. '), 'Its id is ', h('span', { class: 'mono', id: 'signup-account' }, account), '.'),
     h('h2', {}, 'Set up a passkey and save recovery codes'),
-    h('p', {}, 'You have ten minutes from completing signup. Register a passkey now so you can confirm account changes later, and save recovery codes away from this browser in case you lose the passkey.'),
+    h('p', {}, 'You have ten minutes from completing signup; a passkey added later takes 72 hours to start. Register a passkey now so you can confirm account changes later, and save recovery codes away from this browser in case you lose the passkey.'),
     h('div', { class: 'actions' }, withHelp(add, 'Your browser or phone asks you to make a passkey, or to use a security key. It then confirms it is you before sensitive account changes, and can let a new browser in if you lose this one.')), passkey,
     h('div', { class: 'actions' }, withHelp(make, 'Shows 10 one-time codes with your account id, once. Save or print them away from this browser: with the account id, each code lets one new browser into the account on the recovery page. Making codes again later replaces these.')), codes,
     h('p', { class: 'small' }, 'You can also ', h('a', { href: '/app.html#account' }, 'verify a recovery email on the Account page'), '.'),

@@ -9,6 +9,7 @@ import { signOut, reauthenticate, authMode, signedInLabel, enrollDashboardDevice
 import { h, $, replace, usd, money, num, badge, notice } from './html.js';
 import { splitPrefill, applyPrefill } from './dashboard-prefill.js';
 import { hint, describe, buttonHelp, helpId, withHelp } from './help.js';
+import { firstPasskeyWarning } from './first-passkey.js';
 import { errorNotice, errorDocsLink } from './errors.js';
 
 /**
@@ -142,6 +143,8 @@ export async function refreshStrip() {
           ? 'Ends this session and revokes this browser\'s device credential, so this browser can no longer act for you. You need another device, a passkey or a recovery code to sign in again.'
           : 'Ends this session in this browser. Nothing on your account changes.']
       ])));
+  const wait = state.accountInfo.first_passkey;
+  if (wait) strip.append(h('div', { class: 'strip-help' }, firstPasskeyWarning(wait, { confirmButton, onCancelled: async () => { flash('success', 'Cancelled: that passkey will not start.'); await refreshStrip(); await render(); } })));
   strip.hidden = false;
 }
 

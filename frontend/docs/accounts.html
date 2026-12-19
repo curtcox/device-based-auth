@@ -64,12 +64,13 @@
 <li>An <strong>authenticator app</strong>: type the six-digit code it shows.</li>
 <li><strong>Another of your devices</strong>, where you type the two-digit number shown here. It has to be added as a gate.</li>
 </ul>
+<p>Approving a device that can only read this account (<code>dba:…:read</code> permissions, named one by one) for 24 hours or less needs no confirmation, because the signed-in browser can already read all of it. Such a device stops after 24 hours and cannot renew past that.</p>
 <p>Then press <strong>Try again</strong>. Paying for a new account or recovering one counts as a confirmation too, for ten minutes; a later deposit does not. In the API, this is <code>POST /api/v1/session/reverify</code>.</p>
 </section>
 <section id="no-gate">
 <h2>When nothing can confirm it is you</h2>
 <p>You see this when your account has no gate that can answer. Only the three kinds above count, and only once their setup is finished. This browser cannot confirm itself, and neither can other kinds of gate, such as a webhook.</p>
-<p>You cannot add the first gate from this browser either, because adding a gate is one of the protected changes. Get in from a second browser window, which then counts as a recent sign-in, and add the gate there:</p>
+<p>Adding a gate is itself a protected change, so this browser cannot add one that works at once. Getting in from a second browser window counts as a recent sign-in, and you can add the gate there:</p>
 <ol>
 <li>Keep this browser signed in. Do not sign out: that revokes it, and it may be your only way in.</li>
 <li>Open a private window or another browser profile and get into the same account there, in one of these ways:
@@ -82,7 +83,13 @@
 <li>In the second window, within ten minutes, open <a href="/app.html#gates">Gates</a> and add a passkey, a security key or an authenticator app. Save recovery codes there as well.</li>
 <li>Back in the first browser, press <strong>Check again</strong> and confirm with the gate you just added.</li>
 </ol>
-<p>If the account has none of those ways in, nothing can prove who you are, and the protected changes stay blocked. A payment receipt does not prove it. The browser that is signed in keeps working for everything else, so you can still spend the balance. For an account that can make protected changes, <a href="/signup.html">create a new one</a> and add a passkey in the first ten minutes.</p>
+<h3 id="first-passkey">If the account has none of those ways in</h3>
+<p>Press <strong>Confirm it is you</strong>, then <strong>Add a passkey that starts in 72 hours</strong>. The passkey always asks for a PIN, fingerprint or face. Until it starts it can do nothing. The wait is there because whoever is using your browser could also press that button: your browsers get a notice when it is added and again a day before it starts, every dashboard page shows it, and any signed-in browser can cancel it. Signing out or revoking the browser that added it cancels it too. This is offered only to an account with no other way to confirm you.</p>
+<p>In the API: <code>POST /api/v1/gates</code> with <code>{ "kind": "webauthn", "label": "…", "delayed": true }</code>, then <code>/activate</code>. The gate's state is <code>waiting</code>, with <code>active_at</code>.</p>
+<h3 id="gates-key">If you have an API key with gates:write</h3>
+<p>Making the key needed a confirmation, so it can add a gate at once. Add an authenticator app with <code>POST /api/v1/gates</code> and <code>{ "kind": "totp", "label": "Phone" }</code>, sent with <code>Authorization: ApiKey dbak_…</code>. Type the <code>setup.secret</code> it answers into your app, then send the app's code as <code>{ "code": "…" }</code> to <code>POST /api/v1/gates/&lt;id&gt;/activate</code>. The secret is shown once: keep it private. Then press <strong>Check again</strong>.</p>
+<h3 id="move-balance">Moving the balance to a new account</h3>
+<p>You can also <a href="/signup.html">create a new account</a> in another browser profile and add a passkey there in its first ten minutes. Devices, credentials and settings do not move. The balance can: on <a href="https://tally.devicebasedauth.org/">tally</a>, signed in as the old account, withdraw its devicebasedauth.org allowance, then transfer it to the new account's id. A transfer is at least $1, the new account must have opened its tally statement once, and credit added in the last 7 days cannot be transferred yet.</p>
 </section>
 <section id="recover">
 <h2>Getting back in</h2>

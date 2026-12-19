@@ -1,5 +1,6 @@
 import { ApiError, assert } from '../utils/errors.js';
 import { actionMatches } from '../../packages/verify/src/grants.js';
+import { DBA_SCOPES } from '../services/first-party.js';
 
 /** How recent a sign-in must be for account-control operations (master plan §10, task S8). */
 export const REVERIFY_MINUTES = 10;
@@ -18,6 +19,20 @@ export function factorAgeMinutes(claims) {
 /** Does a grant list contain an action on devicebasedauth.org itself (dba:*)? */
 export function hasDbaAction(grants) {
   return Array.isArray(grants) && grants.some(g => Array.isArray(g?.actions) && g.actions.some(a => typeof a === 'string' && (a === '*' || a.startsWith('dba:'))));
+}
+
+/** The longest a device approved without a recent sign-in may read the account, renewals included. */
+export const READ_ONLY_SECONDS = 24 * 3600;
+const READ_ACTIONS = new Set(Object.keys(DBA_SCOPES).filter(scope => scope.endsWith(':read')).map(scope => `dba:${scope}`));
+
+/**
+ * Are these grants' actions on devicebasedauth.org itself only reads, for at most a day? The
+ * signed-in browser can read all of it already, so approving such a device needs no recent sign-in.
+ * Read actions are named one by one: a wildcard also covers writes and actions added later.
+ */
+export function readsOnlyForADay(grants, lifetime) {
+  return Number.isSafeInteger(lifetime) && lifetime <= READ_ONLY_SECONDS && Array.isArray(grants)
+    && grants.every(g => Array.isArray(g?.actions) && g.actions.every(a => typeof a === 'string' && a !== '*' && (!a.startsWith('dba:') || READ_ACTIONS.has(a))));
 }
 
 /**

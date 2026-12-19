@@ -3,7 +3,9 @@ import { b64u, unb64u } from '/lib/verify/index.js';
 /**
  * Register a WebAuthn gate using the caller's signed-in API transport.
  * @param {Function} call send an authenticated JSON request
- * @param {{label: string, user_verification: 'preferred'|'required'}} options
+ * @param {{label: string, user_verification: 'preferred'|'required', delayed?: boolean}} options
+ *   delayed: a first passkey that waits 72 hours, for a browser nothing else can confirm
+ * @returns {Promise<object>} the gate as it is once registered (state `active`, or `waiting`)
  */
 export async function registerPasskey(call, options) {
   if (!window.PublicKeyCredential) throw new Error('This browser cannot use passkeys or security keys.');
@@ -18,12 +20,12 @@ export async function registerPasskey(call, options) {
     }
   });
   const { clientDataJSON, attestationObject } = credential.response;
-  await call(`/api/v1/gates/${encodeURIComponent(gate.id)}/activate`, {
+  const registered = await call(`/api/v1/gates/${encodeURIComponent(gate.id)}/activate`, {
     method: 'POST',
     body: { registration: {
       clientDataJSON: b64u(new Uint8Array(clientDataJSON)),
       attestationObject: b64u(new Uint8Array(attestationObject))
     } }
   });
-  return gate;
+  return { ...gate, ...registered };
 }
