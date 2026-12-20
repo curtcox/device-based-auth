@@ -39,3 +39,35 @@ it, and the hook would make every small push wait half a minute).
 - `npm run test:joined -- --strict` fails when a check would be skipped.
 - `npm run test:e2e`, `test:samples`, `test:examples`, `test:conformance` and `test:joined` keep
   the machine awake and say so when it slept anyway.
+
+## Architecture hygiene (^arch-hygiene, B1)
+
+Survey for [todo/architecture_hygiene.md](../../todo/architecture_hygiene.md), measured on `src/`
+(302 files, tests excluded) on 2026-12-20, after A1 and A4 landed. Findings are numbered as in
+that plan: 1 routes declared twice, 2 per-route behaviour keyed on names, 3 OpenAPI by handler
+name, 4 logic and constants in the dispatcher, 5 scattered time units, 6 AccountDO operations
+named by string, 7 splitting by size, not concept. Times are wall clock on the owner's Mac.
+
+| Tool | Findings it flags | Hits today | False positives | Cost | Verdict |
+|------|------------------|-----------|-----------------|------|---------|
+| ESLint `no-restricted-syntax`: `.handler` in `===`/`!==`, `switch (….handler)`, `includes`/`has(….handler)` | 1, 2, 3 | 46 + 1 + 3 (`src/api/dry-run.js`, `openapi*.js`, `credentials.js`, `audiences.js`, `index.js`, `platform/watches.js`, `provider-platform.js`) | None outside the lookup in `HANDLERS`, which the rule exempts | No dependency; no measurable time | **Chosen** (B2) |
+| Same, for literal request paths (`path === '/mcp'`) | 2 | 10 | 8 compare vendor or OIDC URLs, not requests | — | Rejected; A2 removes the two real ones in `src/index.js` |
+| ESLint `no-magic-numbers` | 4, 5 | 2,981 in 251 files | Most: HTTP statuses (`403` ×196, `409` ×186…), sizes, `1000` conversions | — | Rejected |
+| A local ESLint rule: a product of number literals equal to a time unit (the A4 codemod's test) | 5 | 0 (A4) | None in the codemod's review; byte, character and money limits of the same value are told apart by an allow list | ~60 lines, no dependency | **Chosen** (B3); replaces `src/utils/time.test.js` |
+| `complexity` 20, `max-statements` 40, `max-lines-per-function` 80, `max-depth` 4, `max-params` 6 (built in) | 1, 2, 4 | 70, 30, 13, 5, 8 functions; `fetch()` in `src/index.js` scores 57 | Long declarative tables are not flagged (they are not functions) | No dependency | **Chosen** (B5), with a ratchet |
+| `eslint-plugin-sonarjs` 1.0.4: cognitive complexity 25, duplicate strings, identical functions or branches, nested templates | 2, 4 | 68 / 71 / 0 / 54 | Cognitive complexity repeats `complexity` (same functions); duplicate strings are route paths and handler names; nested templates are style | 1 package | Rejected: no signal the built-ins miss |
+| `jscpd` 4.3 (min 70 tokens) | 4, 7 | 41 clones, 346 lines (0.98%); the broker family (`broker*.js`) holds the largest, then address/named lists, joined/joined-events, mcp-events/tasks | Few: each clone read was real | 116 packages; 4 s | **Chosen** (B3), pinned exactly, clone count ratcheted |
+| `dependency-cruiser` 16 with layer rules | 6, 7 | `account/*` imported from outside: 6 (`api/authorize`, `api/change-requests`, `api/device-links`, `api/recovery`, `durable-objects/service-circles`, `services/rosters`); `services → api`: 1 (`secret-scanning → enrollment-tokens`); 26 cycles | None | 51 packages; 2.4 s | Rejected for now: `no-restricted-imports` gives the same 7 with no dependency. Revisit if cycles become a rule |
+| ESLint `no-restricted-imports` with per-directory overrides | 6 | The same 7 | Patterns match the import text, not the resolved file: `**/src/*` also matches a package's own `./src/`; write relative patterns (`../../src/*`) | No dependency | **Chosen** (B4) |
+| A test that reads every `rpc(env.ACCOUNTS, id, 'op')` literal and checks it against AccountDO's `op_*` methods | 6 | 0 typos; 237 operations, 358 literal calls, 34 calls whose name is computed | None | No dependency; < 1 s | **Chosen** (A5's check); the computed 34 must be named in the operation list |
+| `tsc --checkJs` 5.9 over the JSDoc | 6 | 1,238 errors (1,054 TS2339, properties of objects inferred as `{}`) | Nearly all | 23 MB; 3.3 s | Rejected: it would not check operation names without a typed list; revisit after A5 |
+| `knip` 5 | (none of the seven) | 218 exports in `src/` used nowhere else, in 116 files; 16 "unused files" were entry points missing from the trial config | Some exports exist for tests | 30 packages; 4.4 s | Not for B2–B6; a task of its own (`^unused-exports`) |
+
+Finding 7 has no tool: the rule goes in AGENTS.md (A6), and jscpd and the complexity ratchet catch
+its usual symptom (a split that copies code or leaves one function doing everything).
+
+How they run (B6): every chosen check runs in `npm run lint` (ESLint rules, and jscpd through a
+small wrapper), so the pre-push hook, `ci.yml` and the deploy workflow run the same thing. ESLint
+has no baseline of its own, so one ratchet file (like `scripts/file-size-baseline.json`) holds the
+count per rule and file for B2, B3 and B5; counts may only fall, and the CI summary prints them.
+The `no-restricted-syntax` list in `.eslintrc.cjs` is shared with the `readFile(0)` rule above.
