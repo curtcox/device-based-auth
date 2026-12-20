@@ -339,8 +339,10 @@ the detail.
   - [x] Show whether a browser can confirm it is you, before anything needs it ^confirm-status needs:js,docs,tests who:claude done:2026-12-19
   - [x] Approval and consent pages check everything first, and lead through any missing setup ^approve-readiness needs:js,tests after:confirm-status who:claude done:2026-12-19
   - [x] Explain the 72-hour wait and the waiting-passkey warning in the accounts guide, linked from both ^first-passkey-docs who:claude needs:docs done:2026-12-19
-  - [/] Show the 72-hour wait's reasons and end where it is offered ^first-passkey-wait-help needs:js,tests who:claude
-  - [/] Make the waiting-passkey warning say which browser added it, calmly when it is this one ^first-passkey-warning-help needs:js,tests who:claude
+  - [x] Show the 72-hour wait's reasons and end where it is offered ^first-passkey-wait-help needs:js,tests who:claude done:2026-12-20
+    The offer lists the reasons and gives the exact start date; signup.spec.js
+  - [x] Make the waiting-passkey warning say which browser added it, calmly when it is this one ^first-passkey-warning-help needs:js,tests who:claude done:2026-12-20
+    added_by names the browser; calm in that browser, an alarm elsewhere; first-passkey.test.js, signup.spec.js
   - [x] Document Google or GitHub sign-in and DBA alone as equals ^both-sign-ins-docs who:claude needs:docs done:2026-12-19
   - [x] A browser made a device can confirm it is you by signing in with Google or GitHub, in place ^confirm-by-sign-in needs:js,tests who:claude done:2026-12-19
   - [ ] Browser tests of every sign-in page for both kinds of account ^both-sign-ins-tests needs:js,tests

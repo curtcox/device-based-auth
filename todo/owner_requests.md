@@ -337,7 +337,7 @@ the dashboard then warned that "A passkey is about to get control of this accoun
 it. `#first-passkey-warning` says what the warning means, how it happened, whether to cancel, and what follows
 either way. The offer, the "waiting" text and the warning link to them.
 
-### `^first-passkey-wait-help`: explain the 72 hours
+### `^first-passkey-wait-help`: explain the 72 hours (built 2026-12-20)
 
 Beside the offer and the "waiting" text, not only in a guide, say: why there is a wait (whoever is using your
 browser could press the same button), what works meanwhile and what does not, the exact time it starts, that
@@ -345,7 +345,7 @@ signing out of or revoking the browser that added it cancels it, and that the wa
 the faster ways in this account has above the offer. The offer says that it also applies to an account whose first
 ten minutes passed, and the Gates page shows the time left.
 
-### `^first-passkey-warning-help`: a warning that answers its questions
+### `^first-passkey-warning-help`: a warning that answers its questions (built 2026-12-20)
 
 "About to get control" sounds like a break-in, also to the person who added the passkey a minute ago.
 

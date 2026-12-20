@@ -8,6 +8,9 @@ export const FIRST_PASSKEY_WAIT_MS = 72 * 3600000;
 // A second notice goes out this long before it starts, for an owner who missed the first.
 const REMINDER_MS = 24 * 3600000;
 
+/** What a client sees of a waiting passkey: what it is, when it starts and which browser added it. */
+export const visibleFirstPasskey = wait => ({ gate: wait.gate, label: wait.label, requested_at: wait.requested_at, active_at: wait.active_at, added_by: { cid: wait.cid, name: wait.device_name ?? null } });
+
 const utc = at => `${new Date(at).toISOString().slice(0, 16).replace('T', ' ')} UTC`;
 
 /**
@@ -17,7 +20,7 @@ const utc = at => `${new Date(at).toISOString().slice(0, 16).replace('T', ' ')} 
  * may register a passkey that counts only after FIRST_PASSKEY_WAIT_MS: announced, shown on every
  * dashboard page, and cancelled by any dashboard sign-in or by revoking the browser that asked.
  * Until then the gate's state is `waiting`, which is active nowhere. The profile row carries the
- * wait ({ gate, label, cid, active_at, reminded }), so reading the account shows it and the alarm
+ * wait ({ gate, label, cid, device_name, active_at, reminded }), so reading the account shows it and the alarm
  * finds it without a scan. Mixed into AccountDO (account-do.js): `this` is the Durable Object.
  */
 export class AccountFirstPasskey {
@@ -47,7 +50,8 @@ export class AccountFirstPasskey {
     const { activated_at: _a, ...rest } = gate;
     const waiting = { ...rest, state: 'waiting', active_at: now + FIRST_PASSKEY_WAIT_MS };
     await tx.put(gateKey(gate.id), waiting);
-    await tx.put('profile', { ...await tx.get('profile'), first_passkey: { gate: gate.id, label: gate.label, cid: gate.delayed.cid, requested_at: now, active_at: waiting.active_at } });
+    const device = await tx.get(`device:${gate.delayed.device_id}`);
+    await tx.put('profile', { ...await tx.get('profile'), first_passkey: { gate: gate.id, label: gate.label, cid: gate.delayed.cid, ...(device?.name ? { device_name: device.name } : {}), requested_at: now, active_at: waiting.active_at } });
     await this.scheduleWake(tx, waiting.active_at - REMINDER_MS);
     return waiting;
   }
@@ -61,7 +65,8 @@ export class AccountFirstPasskey {
   }
 
   async announceFirstPasskey({ label, active_at, id }, now) {
-    await this.alert({ title: 'A passkey will be able to confirm changes to your account', body: `“${noticeText(label)}” starts on ${utc(active_at)}. After that it can approve new devices and let a new browser into your account. If you did not add it, cancel it on the Gates page now, then revoke the browser that asked.`, path: '#gates', tag: `first-passkey-${id}` }, now);
+    const by = (await this.storage.get('profile'))?.first_passkey?.device_name;
+    await this.alert({ title: 'A passkey will be able to confirm changes to your account', body: `“${noticeText(label)}”${by ? `, added by the browser “${noticeText(by)}”,` : ''} starts on ${utc(active_at)}. After that it can approve new devices and let a new browser into your account. If you did not add it, cancel it on the Gates page now, then revoke the browser that asked.`, url: `${this.env.APP_ORIGIN || ''}/docs/accounts.html#first-passkey-warning`, tag: `first-passkey-${id}` }, now);
   }
 
   /** Alarm: remind, then start the passkey, unless the browser that asked was revoked. Returns the next time. */

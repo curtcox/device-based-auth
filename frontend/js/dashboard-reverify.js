@@ -56,10 +56,10 @@ export async function noGateHelp(again) {
   if (!ways.length) {
     const wait = account.first_passkey;
     return h('div', { class: 'stack', id: 'reverify-no-gate' }, notice('warn', why,
-      wait ? firstPasskeyWait(wait) : h('p', {}, 'It also has no Google or GitHub sign-in, unused recovery code or verified email, which could prove it at once. You can still add a passkey from this browser, but it starts only after 72 hours, so that you can cancel it if someone else is using your browser.')),
-    wait ? h('div', { class: 'actions' }, withHelp(h('button', { type: 'button', class: 'secondary', onclick: again }, 'Check again'), 'Looks for a gate that can confirm it is you, and asks it. Nothing is changed by looking.')) : firstPasskeyOffer(),
-    h('p', { class: 'small' }, 'Faster, if you made an API key with ', h('code', {}, 'gates:write'), ' earlier: it can add an authenticator app now. Until the passkey starts, this browser keeps working for everything else. ',
-      h('a', { href: '/docs/accounts.html#no-gate', target: '_blank', rel: 'noopener' }, 'How to use the key, or move your balance to a new account'), '.'));
+      wait ? firstPasskeyWait(wait) : h('p', {}, 'It also has no Google or GitHub sign-in, unused recovery code or verified email, which could prove it at once. If this account is new, its first ten minutes, when a passkey works at once, have passed. You can still add a passkey from this browser, but it starts only after 72 hours.')),
+    h('p', { class: 'small' }, 'Faster, if you made an API key with ', h('code', {}, 'gates:write'), ' earlier: it can add an authenticator app now. ',
+      h('a', { href: '/docs/accounts.html#no-gate', target: '_blank', rel: 'noopener' }, 'How to use the key, or move your balance to a new account'), '.'),
+    wait ? h('div', { class: 'actions' }, withHelp(h('button', { type: 'button', class: 'secondary', onclick: again }, 'Check again'), 'Looks for a gate that can confirm it is you, and asks it. Nothing is changed by looking.')) : firstPasskeyOffer());
   }
   return h('div', { class: 'stack', id: 'reverify-no-gate' }, notice('warn', why,
     h('p', {}, 'To fix it:'),

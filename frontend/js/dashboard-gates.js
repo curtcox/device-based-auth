@@ -3,7 +3,7 @@
  * up the devices and factors that answer them and the sign-in gates.
  */
 import { api } from './api.js';
-import { h, replace, usd, relative, copyButton, badge, notice, table } from './html.js';
+import { h, replace, usd, date, relative, copyButton, badge, notice, table } from './html.js';
 import { addGateForms } from './dashboard-gate-forms.js';
 import { groupInvitesSection, groupGateForm } from './dashboard-group-gates.js';
 import { dashboardNetSection } from './dashboard-net.js';
@@ -128,7 +128,7 @@ export async function gatesView(_arg, current) {
   const rows = gates.items.map(g => [
     [h('strong', {}, g.label), h('div', { class: 'small muted' }, GATE_KINDS[g.kind] || g.kind, g.kind === 'group' ? ` · ${g.n} of ${g.members} known member${g.members === 1 ? '' : 's'}${g.exclude_owner ? '' : ', you included'}` : '')],
     h('span', { class: 'mono small' }, g.id),
-    g.builtin ? badge('active', 'built in') : [badge(g.state === 'active' ? 'active' : 'pending', g.state), g.active_at ? h('div', { class: 'small muted' }, `starts ${relative(Math.floor(g.active_at / 1000))}`) : null],
+    g.builtin ? badge('active', 'built in') : [badge(g.state === 'active' ? 'active' : 'pending', g.state), g.active_at ? h('div', { class: 'small muted' }, `starts ${relative(Math.floor(g.active_at / 1000))}, on ${date(g.active_at)}`) : null],
     g.builtin ? '' : g.kind === 'circle' ? h('a', { href: '#circle' }, 'Manage circle') : [g.kind === 'webhook' ? describe(testGateButton(g), testHelp) : null, confirmButton('Delete', `Delete gate “${g.label}”? Grants and sign-ins that name only this gate will be refused.`, async () => {
       await api(`/api/v1/gates/${enc(g.id)}`, { method: 'DELETE' });
       flash('success', `Deleted gate “${g.label}”.`); await render();

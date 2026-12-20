@@ -2,6 +2,7 @@ import { assert } from '../../utils/errors.js';
 import { FACTOR_KINDS, gateActive, gateKey } from '../gates.js';
 import { RETRY_AFTER_S, answerRequest, approvalLink, factorView, findRequest, gateSignature, hasFactorGates, howPassed, requestKey, visibleRequest } from '../gate-requests.js';
 import { REVERIFY_MINUTES } from '../../auth/reverify.js';
+import { visibleFirstPasskey } from './first-passkey.js';
 
 /** Gate kinds that can stand in for a recent sign-in: a factor, or another of the owner's devices. */
 export const REVERIFY_KINDS = Object.freeze(['webauthn', 'totp', 'dba-device']);
@@ -30,7 +31,7 @@ export class AccountReverify {
       gates,
       // A sign-in gate on the dashboard holds a new sign-in until it answers, so a sign-in alone proves too little.
       sign_in_gated: !!(await this.storage.get('signin_gates'))?.dashboard?.length,
-      first_passkey: wait ? { gate: wait.gate, label: wait.label, requested_at: wait.requested_at, active_at: wait.active_at } : null,
+      first_passkey: wait ? visibleFirstPasskey(wait) : null,
       ways: {
         google_or_github: profile?.created_via !== 'signup' || !!profile.clerk_sub,
         recovery_codes_left: (await this.storage.get('recovery'))?.hashes?.length ?? 0,

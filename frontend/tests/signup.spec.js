@@ -78,14 +78,28 @@ test('a browser nothing can confirm adds a passkey that waits 72 hours, and can 
   const help = page.locator('#reverify-no-gate');
   await expect(help).toContainText('starts only after 72 hours');
   await expect(help).toContainText('gates:write');
-  await expect(help.getByRole('link', { name: 'Why the wait, and what works meanwhile' })).toHaveAttribute('href', '/docs/accounts.html#first-passkey');
+  for (const answer of ['Why wait?', 'When does it start?', 'What works meanwhile?', 'What cancels it?', 'Will you wait again?']) await expect(help.locator('#first-passkey-reasons')).toContainText(answer);
+  await expect(help.getByRole('link', { name: 'More about the wait' })).toHaveAttribute('href', '/docs/accounts.html#first-passkey');
   await expectHelp(page);
   await help.getByRole('button', { name: 'Add a passkey that starts in 72 hours' }).click();
   await expect(page.locator('#first-passkey')).toContainText('Passkey added.');
 
   // Every dashboard page warns until it starts, and cancelling needs no confirmation.
   await page.goto('/app.html#account'); await page.reload();
-  await expect(page.locator('#first-passkey-warning')).toContainText('“Account passkey” starts on');
+  const warning = page.locator('#first-passkey-warning');
+  await expect(warning).toContainText('Your passkey starts on');
+  await expect(warning).toContainText('“Account passkey” was added from this browser on');
+  await expect(warning).not.toContainText('about to get control');
+  // In any other browser it is an alarm that names the one that added it. (A nonce challenge, which
+  // the page answers by asking again, goes through as it is.)
+  const other = async route => { const response = await route.fetch(); const json = await response.json(); await route.fulfill({ response, json: json.first_passkey ? { ...json, first_passkey: { ...json.first_passkey, added_by: { ...json.first_passkey.added_by, cid: 'cred_other' } } } : json }); };
+  await page.route(url => url.pathname === '/api/v1/account', other);
+  await page.reload();
+  await expect(warning).toContainText('A passkey is about to get control of this account.');
+  await expect(warning).toContainText('was added by the browser “Only browser” on');
+  await page.unrouteAll({ behavior: 'wait' });
+  await page.reload();
+  await expect(warning).toContainText('Your passkey starts on');
   await expect(page.locator('#first-passkey-warning').locator('..').getByRole('link', { name: 'What this means, and whether to cancel' })).toHaveAttribute('href', '/docs/accounts.html#first-passkey-warning');
   await expect(page.locator('#account-id')).toBeVisible();
   await expectHelp(page);

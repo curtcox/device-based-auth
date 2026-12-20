@@ -17,7 +17,7 @@ import { AccountGates } from './account/gates.js';
 import { AccountGateDelivery } from './account/gate-delivery.js';
 import { AccountSignIn } from './account/sign-in.js';
 import { AccountReverify } from './account/reverify.js';
-import { AccountFirstPasskey } from './account/first-passkey.js';
+import { AccountFirstPasskey, visibleFirstPasskey } from './account/first-passkey.js';
 import { AccountRecovery } from './account/recovery.js';
 import { AccountEmailAddress } from './account/email-address.js';
 import { AccountClerkLink } from './account/clerk-link.js';
@@ -256,7 +256,7 @@ export class AccountDO {
     return this.tx(async tx => {
       const profile = (await tx.get('profile')) || {};
       const state = await readBalance(tx, now, funds_check ? { flush: false } : undefined);
-      return { account: profile.account, created_at: profile.created_at, topup_url: topupUrl(this.env), ...(state.pre_tally_balance_microdollars ? { pre_tally_balance_microdollars: state.pre_tally_balance_microdollars } : {}), security_email_address: profile.email ?? null, security_email_source: profile.email ? profile.email_source ?? 'clerk' : null, security_email_pending: profile.email_pending && profile.email_pending.expires_at > now ? profile.email_pending.address : null, created_via: profile.created_via ?? 'clerk', clerk_linked: !!profile.clerk_sub, ...(profile.first_passkey ? { first_passkey: { gate: profile.first_passkey.gate, label: profile.first_passkey.label, requested_at: profile.first_passkey.requested_at, active_at: profile.first_passkey.active_at } } : {}), balance_microdollars: state.balance_microdollars, month: state.month, today: state.day };
+      return { account: profile.account, created_at: profile.created_at, topup_url: topupUrl(this.env), ...(state.pre_tally_balance_microdollars ? { pre_tally_balance_microdollars: state.pre_tally_balance_microdollars } : {}), security_email_address: profile.email ?? null, security_email_source: profile.email ? profile.email_source ?? 'clerk' : null, security_email_pending: profile.email_pending && profile.email_pending.expires_at > now ? profile.email_pending.address : null, created_via: profile.created_via ?? 'clerk', clerk_linked: !!profile.clerk_sub, ...(profile.first_passkey ? { first_passkey: visibleFirstPasskey(profile.first_passkey) } : {}), balance_microdollars: state.balance_microdollars, month: state.month, today: state.day };
     });
   }
 

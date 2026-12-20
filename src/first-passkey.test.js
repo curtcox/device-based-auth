@@ -48,7 +48,7 @@ describe('a first passkey that waits 72 hours', () => {
     const { id, key, done } = await addWaiting();
     const activeAt = t + 72 * HOUR;
     expect(done.body).toMatchObject({ id, state: 'waiting', active_at: activeAt });
-    expect((await as('GET', '/api/v1/account')).body.first_passkey).toMatchObject({ gate: id, label: 'Account passkey', active_at: activeAt });
+    expect((await as('GET', '/api/v1/account')).body.first_passkey).toMatchObject({ gate: id, label: 'Account passkey', active_at: activeAt, added_by: { cid: inspectCredential(credential).payload.cid, name: expect.any(String) } });
 
     t = activeAt - MINUTE; await alarm();
     expect((await gate(id)).state).toBe('waiting');
