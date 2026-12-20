@@ -365,7 +365,7 @@ the detail.
   [todo/device_principals.md](todo/device_principals.md)
   - [ ] link_home in the CLI and browser SDK ^dp-link-clients needs:js,tests who:claude
   - [ ] Approve home_link at 10 µ$, its floor (docs/business/pricing.md) ^dp-home-link-price who:curt
-  - [ ] Joined examples here and in siblings: record dk ^dp-joined-rerecord needs:js who:claude
+  - [/] Joined examples here and in siblings: record dk ^dp-joined-rerecord needs:js who:claude
 
 
 ## Ecosystem principles
