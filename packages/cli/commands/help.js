@@ -68,17 +68,22 @@ Use the credential:
   dba sign-in URL [--wait S] [--json]       Sign this device in, as itself, to a site that signs devices in.
                                             URL is where the site's sign-in button leads; prints the
                                             address to open to finish (spec/device-sign-in.md).
-  dba peer listen [--port N] [--host ADDRESS] [--once]
-  dba peer connect URL                      Two devices prove to each other which device they are. Say who
+  dba peer listen [--port N] [--host ADDRESS] [--lan|--qr|--ble] [--once]
+  dba peer connect URL|--lan|--qr|--ble     Two devices prove to each other which device they are. Say who
                                             the other must be (--peer device:dk_…,role:role_…) or what it
                                             must be allowed to do (--action ACTION [--res RESOURCE]);
                                             --audience SITE is the site its credential is for. Exits 0
-                                            when accepted (spec/peers.md).
+                                            when accepted (spec/peers.md). --lan finds each other on the
+                                            local network; --qr shows codes and reads scanned ones from
+                                            stdin (zbarcam --raw | dba peer …); --ble uses Bluetooth
+                                            (spec/local-channels.md). A listener also takes messages.
   dba message sign --act ACTION --to WHO [--res RESOURCE] [--via ADDRESS] [--body FILE|-] [--ttl S]
                                             Print a message: this device asking WHO (a site, device:dk_…
                                             or role:role_…) to do ACTION. It can be sent any way at all
                                             and is good for 10 minutes (spec/messages.md). With --via
                                             subetha.us/@you/topic, posting it there needs nothing else.
+                                            --qr shows it as QR codes instead of printing it.
+  dba message send [FILE|-] URL|--lan|--ble Hand a signed message to a nearby device that is listening.
   dba message verify [FILE|-] --audience SITE [--as NAME,…] [--json]
                                             Check one sent to SITE or, with --as, to those names.
   dba relay [--upstream ORIGIN] [--port N]  Run this machine as a relay (its credential needs relay egress):

@@ -87,3 +87,5 @@ which device took part, not that the body is unchanged: TLS protects the body.
 `dba peer listen` and `dba peer connect` carry the handshake as JSON in `POST` bodies to one URL:
 `{ hello }` answers `{ id, answer }`, and `{ id, finish }` answers `{ allow, code }`. An `id` is good for
 two minutes and one finish.
+
+The same steps over the local network, QR codes and Bluetooth: [local-channels.md](local-channels.md).

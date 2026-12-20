@@ -1,4 +1,5 @@
 /** Using the credential (status, headers, sign, curl, token, certificate) and looking at others (inspect, list). */
+import { text } from 'node:stream/consumers';
 import { mkdtemp, readFile, writeFile, rm } from 'node:fs/promises';
 import { spawn } from 'node:child_process';
 import { createPrivateKey } from 'node:crypto';
@@ -157,7 +158,7 @@ export async function token(profile, { options }) {
  * `dba statement --aud SITE [--payload FILE|-]`: print a device statement (spec/credential.md §10),
  * the JSON object in FILE (or stdin with -) signed by this device's key for SITE.
  */
-export async function statement(profile, { options }, { readStdin = () => readFile(0, 'utf8') } = {}) {
+export async function statement(profile, { options }, { readStdin = () => text(process.stdin) } = {}) {
   if (!options.aud) throw new UsageError('Usage: dba statement --aud SITE [--payload FILE|-]');
   let payload = {};
   if (options.payload !== undefined) {

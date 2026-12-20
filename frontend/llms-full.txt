@@ -104,6 +104,8 @@ A role (`role:role_…`) is a named set of devices: `dba roles create --name --m
 
 Two connected devices authenticate each other with `createPeer({ verifier, ...device, expect: { names, action, resource }, binding })`: `b.answer(a.hello())`, `a.finish(answer)`, `b.accept(result.finish)` (`dba peer listen|connect`). It proves who took part, not who sends what follows: pass a channel `binding` or sign each later request. [spec/peers.md](https://github.com/curtcox/device-based-auth/blob/main/spec/peers.md)
 
+Nearby devices, with no server between them: `dba peer listen|connect` and `dba message send` take `--lan`, `--qr` or `--ble`; `qrFrames`/`createQrReader` and `bleChunks`/`createBleReader` in `@devicebasedauth/verify` do the framing. [spec/local-channels.md](https://github.com/curtcox/device-based-auth/blob/main/spec/local-channels.md)
+
 A site can make each device its own user: audience `sign_in_subject: "device"` with `<namespace>:sign-in` in the catalog. The OpenID Connect flow is the same; `sub` is then the device's id at that site (`pds_…`), and `acct` is the account that let it in, not the user. Without a browser: `POST /api/v1/device-sign-in` with the authorization request as JSON (`dba sign-in URL`). [spec/device-sign-in.md](https://github.com/curtcox/device-based-auth/blob/main/spec/device-sign-in.md)
 
 ## Register your site

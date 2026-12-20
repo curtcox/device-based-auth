@@ -1,0 +1,196 @@
+{
+  "description": "Framing of local channels (spec/local-channels.md). qr: value becomes these code texts with size characters of JSON each, and they read back to it in any order. ble: value becomes these chunks (base64url) at this MTU, as message seq.",
+  "ble_service": {
+    "service": "64626131-7065-4572-8000-6c6f63616c00",
+    "inbox": "64626131-7065-4572-8000-6c6f63616c01",
+    "outbox": "64626131-7065-4572-8000-6c6f63616c02"
+  },
+  "qr": [
+    {
+      "name": "a hello",
+      "size": 120,
+      "value": {
+        "hello": {
+          "from": "device:dk_AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+          "chal": "BBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBB"
+        }
+      },
+      "frames": [
+        "dba1:lTigQLf0:1/2:{\"hello\":{\"from\":\"device:dk_AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA\",\"chal\":\"BBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBB",
+        "dba1:lTigQLf0:2/2:BBBB\"}}"
+      ]
+    },
+    {
+      "name": "a hello",
+      "size": 600,
+      "value": {
+        "hello": {
+          "from": "device:dk_AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+          "chal": "BBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBB"
+        }
+      },
+      "frames": [
+        "dba1:lTigQLf0:1/1:{\"hello\":{\"from\":\"device:dk_AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA\",\"chal\":\"BBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBB\"}}"
+      ]
+    },
+    {
+      "name": "text outside ASCII",
+      "size": 120,
+      "value": {
+        "body": "Ann’s café 🙂",
+        "n": [
+          1,
+          null,
+          true
+        ]
+      },
+      "frames": [
+        "dba1:LuH_beVh:1/1:{\"body\":\"Ann\\u2019s caf\\u00e9 \\ud83d\\ude42\",\"n\":[1,null,true]}"
+      ]
+    },
+    {
+      "name": "text outside ASCII",
+      "size": 600,
+      "value": {
+        "body": "Ann’s café 🙂",
+        "n": [
+          1,
+          null,
+          true
+        ]
+      },
+      "frames": [
+        "dba1:LuH_beVh:1/1:{\"body\":\"Ann\\u2019s caf\\u00e9 \\ud83d\\ude42\",\"n\":[1,null,true]}"
+      ]
+    },
+    {
+      "name": "several pieces",
+      "size": 120,
+      "value": {
+        "message": {
+          "message": "mmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmm",
+          "credential": "c c c c c c c c c c c c c c c c c c c c c c c c c c c c c c c c c c c c c c c c c c c c c c c c c c c c c c c c c c c c c c c c c c c c c c c c c c c c c c c c c c c c c c c c c c c c c c c c c c c c c c c c c c c c c c c c c c c c c c c c c c c c c c c c c c c c c c c c c c c c c c c c c c c c c c c c c c c c c c c c c c c c c c c c c c c c c c c c c c c c c c c c c c c c c c c c c c c c c c c c c c c c c c c c c c c c c c c c c c c c c c c c c c c c c c c c c c c c c c c c c c c c c c c c c c "
+        }
+      },
+      "frames": [
+        "dba1:t3i3HRhm:1/9:{\"message\":{\"message\":\"mmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmm",
+        "dba1:t3i3HRhm:2/9:mmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmm",
+        "dba1:t3i3HRhm:3/9:mmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmm",
+        "dba1:t3i3HRhm:4/9:mmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmm",
+        "dba1:t3i3HRhm:5/9:mmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmm\",\"credential\":\"c c c c c c c c c c c c c c c c c c c c c c c c c c c c c c c",
+        "dba1:t3i3HRhm:6/9: c c c c c c c c c c c c c c c c c c c c c c c c c c c c c c c c c c c c c c c c c c c c c c c c c c c c c c c c c c c c",
+        "dba1:t3i3HRhm:7/9: c c c c c c c c c c c c c c c c c c c c c c c c c c c c c c c c c c c c c c c c c c c c c c c c c c c c c c c c c c c c",
+        "dba1:t3i3HRhm:8/9: c c c c c c c c c c c c c c c c c c c c c c c c c c c c c c c c c c c c c c c c c c c c c c c c c c c c c c c c c c c c",
+        "dba1:t3i3HRhm:9/9: c c c c c c c c c c c c c c c c c c c c c c c c c c c c c c c c c c c c c c c \"}}"
+      ]
+    },
+    {
+      "name": "several pieces",
+      "size": 600,
+      "value": {
+        "message": {
+          "message": "mmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmm",
+          "credential": "c c c c c c c c c c c c c c c c c c c c c c c c c c c c c c c c c c c c c c c c c c c c c c c c c c c c c c c c c c c c c c c c c c c c c c c c c c c c c c c c c c c c c c c c c c c c c c c c c c c c c c c c c c c c c c c c c c c c c c c c c c c c c c c c c c c c c c c c c c c c c c c c c c c c c c c c c c c c c c c c c c c c c c c c c c c c c c c c c c c c c c c c c c c c c c c c c c c c c c c c c c c c c c c c c c c c c c c c c c c c c c c c c c c c c c c c c c c c c c c c c c c c c c c c c c "
+        }
+      },
+      "frames": [
+        "dba1:t3i3HRhm:1/2:{\"message\":{\"message\":\"mmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmm\",\"credential\":\"c c c c c c c c c c c c c c c c c c c c c c c c c c c c c c c",
+        "dba1:t3i3HRhm:2/2: c c c c c c c c c c c c c c c c c c c c c c c c c c c c c c c c c c c c c c c c c c c c c c c c c c c c c c c c c c c c c c c c c c c c c c c c c c c c c c c c c c c c c c c c c c c c c c c c c c c c c c c c c c c c c c c c c c c c c c c c c c c c c c c c c c c c c c c c c c c c c c c c c c c c c c c c c c c c c c c c c c c c c c c c c c c c c c c c c c c c c c c c c c c c c c c c c c c c c c c c c c c c c c c c c c c c c c c c c c c \"}}"
+      ]
+    }
+  ],
+  "ble": [
+    {
+      "name": "a hello",
+      "mtu": 23,
+      "seq": 0,
+      "value": {
+        "hello": {
+          "from": "device:dk_AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+          "chal": "BBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBB"
+        }
+      },
+      "chunks": [
+        "AAAAAAAKeyJoZWxsbyI6eyJmcm8",
+        "AAAAAQAKbSI6ImRldmljZTpka18",
+        "AAAAAgAKQUFBQUFBQUFBQUFBQUE",
+        "AAAAAwAKQUFBQUFBQUFBQUFBQUE",
+        "AAAABAAKQUFBQUFBQUFBQUFBQUE",
+        "AAAABQAKQSIsImNoYWwiOiJCQkI",
+        "AAAABgAKQkJCQkJCQkJCQkJCQkI",
+        "AAAABwAKQkJCQkJCQkJCQkJCQkI",
+        "AAAACAAKQkJCQkJCQkJCQkJCIn0",
+        "AAAACQAKfTtZ"
+      ]
+    },
+    {
+      "name": "a hello",
+      "mtu": 185,
+      "seq": 258,
+      "value": {
+        "hello": {
+          "from": "device:dk_AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+          "chal": "BBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBB"
+        }
+      },
+      "chunks": [
+        "AQIAAAABeyJoZWxsbyI6eyJmcm9tIjoiZGV2aWNlOmRrX0FBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUEiLCJjaGFsIjoiQkJCQkJCQkJCQkJCQkJCQkJCQkJCQkJCQkJCQkJCQkJCQkJCQkJCQkJCQiJ9fTtZ"
+      ]
+    },
+    {
+      "name": "text outside ASCII",
+      "mtu": 23,
+      "seq": 0,
+      "value": {
+        "body": "Ann’s café 🙂",
+        "n": [
+          1,
+          null,
+          true
+        ]
+      },
+      "chunks": [
+        "AAAAAAAFeyJib2R5IjoiQW5uXHU",
+        "AAAAAQAFMjAxOXMgY2FmXHUwMGU",
+        "AAAAAgAFOSBcdWQ4M2RcdWRlNDI",
+        "AAAAAwAFIiwibiI6WzEsbnVsbCw",
+        "AAAABAAFdHJ1ZV19mjs"
+      ]
+    },
+    {
+      "name": "text outside ASCII",
+      "mtu": 185,
+      "seq": 258,
+      "value": {
+        "body": "Ann’s café 🙂",
+        "n": [
+          1,
+          null,
+          true
+        ]
+      },
+      "chunks": [
+        "AQIAAAABeyJib2R5IjoiQW5uXHUyMDE5cyBjYWZcdTAwZTkgXHVkODNkXHVkZTQyIiwibiI6WzEsbnVsbCx0cnVlXX2aOw"
+      ]
+    },
+    {
+      "name": "several pieces",
+      "mtu": 185,
+      "seq": 258,
+      "value": {
+        "message": {
+          "message": "mmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmm",
+          "credential": "c c c c c c c c c c c c c c c c c c c c c c c c c c c c c c c c c c c c c c c c c c c c c c c c c c c c c c c c c c c c c c c c c c c c c c c c c c c c c c c c c c c c c c c c c c c c c c c c c c c c c c c c c c c c c c c c c c c c c c c c c c c c c c c c c c c c c c c c c c c c c c c c c c c c c c c c c c c c c c c c c c c c c c c c c c c c c c c c c c c c c c c c c c c c c c c c c c c c c c c c c c c c c c c c c c c c c c c c c c c c c c c c c c c c c c c c c c c c c c c c c c c c c c c c c c "
+        }
+      },
+      "chunks": [
+        "AQIAAAAGeyJtZXNzYWdlIjp7Im1lc3NhZ2UiOiJtbW1tbW1tbW1tbW1tbW1tbW1tbW1tbW1tbW1tbW1tbW1tbW1tbW1tbW1tbW1tbW1tbW1tbW1tbW1tbW1tbW1tbW1tbW1tbW1tbW1tbW1tbW1tbW1tbW1tbW1tbW1tbW1tbW1tbW1tbW1tbW1tbW1tbW1tbW1tbW1tbW1tbW1tbW1tbW1tbW1tbW1tbW1tbW1tbW1tbW1tbW0",
+        "AQIAAQAGbW1tbW1tbW1tbW1tbW1tbW1tbW1tbW1tbW1tbW1tbW1tbW1tbW1tbW1tbW1tbW1tbW1tbW1tbW1tbW1tbW1tbW1tbW1tbW1tbW1tbW1tbW1tbW1tbW1tbW1tbW1tbW1tbW1tbW1tbW1tbW1tbW1tbW1tbW1tbW1tbW1tbW1tbW1tbW1tbW1tbW1tbW1tbW1tbW1tbW1tbW1tbW1tbW1tbW1tbW1tbW1tbW1tbW1tbW0",
+        "AQIAAgAGbW1tbW1tbW1tbW1tbW1tbW1tbW1tbW1tbW1tbW1tbW1tbW1tbW1tbW1tbW1tbW1tbW1tbW1tbW1tbW1tbW1tbW1tbW1tbW1tbW1tbW1tbW1tbW1tbW1tbW1tbW1tbW1tbW1tbW1tbW1tbW1tbW1tbW1tbW1tbW1tbW1tbW1tbW1tbW1tbW1tbW1tbW1tbW1tbW1tbW1tbW1tbW1tbW1tbW1tbW1tbW1tbW1tIiwiY3I",
+        "AQIAAwAGZWRlbnRpYWwiOiJjIGMgYyBjIGMgYyBjIGMgYyBjIGMgYyBjIGMgYyBjIGMgYyBjIGMgYyBjIGMgYyBjIGMgYyBjIGMgYyBjIGMgYyBjIGMgYyBjIGMgYyBjIGMgYyBjIGMgYyBjIGMgYyBjIGMgYyBjIGMgYyBjIGMgYyBjIGMgYyBjIGMgYyBjIGMgYyBjIGMgYyBjIGMgYyBjIGMgYyBjIGMgYyBjIGMgYyBjIGM",
+        "AQIABAAGIGMgYyBjIGMgYyBjIGMgYyBjIGMgYyBjIGMgYyBjIGMgYyBjIGMgYyBjIGMgYyBjIGMgYyBjIGMgYyBjIGMgYyBjIGMgYyBjIGMgYyBjIGMgYyBjIGMgYyBjIGMgYyBjIGMgYyBjIGMgYyBjIGMgYyBjIGMgYyBjIGMgYyBjIGMgYyBjIGMgYyBjIGMgYyBjIGMgYyBjIGMgYyBjIGMgYyBjIGMgYyBjIGMgYyBjIGM",
+        "AQIABQAGIGMgYyBjIGMgYyBjIGMgYyBjIGMgYyBjIGMgYyBjIGMgYyBjIGMgYyBjIGMgYyBjIGMgYyBjIGMgYyBjIGMgYyBjIGMgYyBjIGMgYyBjIGMgYyBjIGMgYyBjIGMgYyBjIGMgYyBjIGMgYyBjIGMgYyBjIGMgYyBjIGMgYyBjIGMgYyBjIGMgYyBjIGMgYyBjIGMgYyBjIGMgYyBjIGMgIn19pfY"
+      ]
+    }
+  ]
+}

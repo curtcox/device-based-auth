@@ -23,6 +23,7 @@
 <li><a href="#send">Send one</a></li>
 <li><a href="#check">Check one</a></li>
 <li><a href="#peers">Know who you are talking to</a></li>
+<li><a href="#nearby">Talk to a device nearby</a></li>
 <li><a href="#sign-in">Let devices sign in to your site</a></li>
 <li><a href="#roles">Name a role, not a device</a></li>
 <li><a href="#online">Grants that need an online check</a></li>
@@ -72,6 +73,22 @@ const laptopIs = await b.accept(portalIs.finish); // allow: this laptop may sign
 <pre class="code"><code>dba peer listen --port 7000 --action portal:sign-in
 dba peer connect http://127.0.0.1:7000/ --peer device:dk_…</code></pre>
 </section>
+<section id="nearby">
+<h2>Talk to a device nearby</h2>
+<p>Two devices in the same room need no server between them. The same proofs and messages travel over three channels:</p>
+<table>
+<thead><tr><th>Channel</th><th>Use it when</th><th>How</th></tr></thead>
+<tbody>
+<tr><td><code>--lan</code></td><td>Both are on the same network.</td><td>The listener announces itself and the other finds it. Anyone on that network can see the listener’s device id.</td></tr>
+<tr><td><code>--qr</code></td><td>One has a screen and the other a camera, and no network is needed.</td><td>Codes appear in the terminal. Scanned ones are read from standard input: <code>zbarcam --raw | dba peer listen --qr …</code></td></tr>
+<tr><td><code>--ble</code></td><td>Both have Bluetooth.</td><td>Install <code>@stoprocent/noble</code> to connect or <code>@stoprocent/bleno</code> to listen. They compile native code, so the CLI does not include them.</td></tr>
+</tbody>
+</table>
+<pre class="code"><code>dba peer listen --lan --action portal:login:request      # on the portal
+dba peer connect --lan --peer device:dk_…                # on the phone
+dba message send message.json --lan --peer device:dk_…   # or just hand over a request</code></pre>
+<p>A device that already has devicebasedauth.org’s public keys and the current revocation list can check all of this offline. Once its copy of that list is more than 15 minutes old it asks for a new one, and refuses if it cannot get it. <strong>Being near proves nothing by itself:</strong> a code can be photographed and Bluetooth relayed. What counts is the proof.</p>
+</section>
 <section id="sign-in">
 <h2>Let devices sign in to your site</h2>
 <p>A site can make each device its own user. Only a device that was let in can sign in, and it does not matter who owns it:</p>
@@ -94,7 +111,7 @@ dba who-can portal:sign-in                          # which devices can do this<
 <section id="online">
 <h2>Grants that need an online check</h2>
 <p>A grant with a usage limit or a <a href="/docs/gates.html">gate</a> answers <code>online_required</code>. Then call <code>verifyMessageOnline(message, credential)</code>, which asks <code>POST /api/v1/authorize</code> and costs one decision. While a gate waits for an answer, ask again with the same message.</p>
-<p class="small muted">A sample that runs in CI: <a href="https://github.com/curtcox/device-based-auth/blob/main/docs/samples/device-messages.mjs">device-messages.mjs</a>, <a href="https://github.com/curtcox/device-based-auth/blob/main/docs/samples/device-roles.mjs">device-roles.mjs</a>, <a href="https://github.com/curtcox/device-based-auth/blob/main/docs/samples/device-peers.mjs">device-peers.mjs</a> and <a href="https://github.com/curtcox/device-based-auth/blob/main/docs/samples/device-sign-in.mjs">device-sign-in.mjs</a>. The format and every error code: <a href="https://github.com/curtcox/device-based-auth/blob/main/spec/messages.md">spec/messages.md</a>; roles: <a href="https://github.com/curtcox/device-based-auth/blob/main/spec/roles.md">spec/roles.md</a>; the handshake: <a href="https://github.com/curtcox/device-based-auth/blob/main/spec/peers.md">spec/peers.md</a>; device sign-in: <a href="https://github.com/curtcox/device-based-auth/blob/main/spec/device-sign-in.md">spec/device-sign-in.md</a>.</p>
+<p class="small muted">A sample that runs in CI: <a href="https://github.com/curtcox/device-based-auth/blob/main/docs/samples/device-messages.mjs">device-messages.mjs</a>, <a href="https://github.com/curtcox/device-based-auth/blob/main/docs/samples/device-roles.mjs">device-roles.mjs</a>, <a href="https://github.com/curtcox/device-based-auth/blob/main/docs/samples/device-peers.mjs">device-peers.mjs</a> and <a href="https://github.com/curtcox/device-based-auth/blob/main/docs/samples/device-sign-in.mjs">device-sign-in.mjs</a>. The format and every error code: <a href="https://github.com/curtcox/device-based-auth/blob/main/spec/messages.md">spec/messages.md</a>; roles: <a href="https://github.com/curtcox/device-based-auth/blob/main/spec/roles.md">spec/roles.md</a>; the handshake: <a href="https://github.com/curtcox/device-based-auth/blob/main/spec/peers.md">spec/peers.md</a>; device sign-in: <a href="https://github.com/curtcox/device-based-auth/blob/main/spec/device-sign-in.md">spec/device-sign-in.md</a>; nearby channels: <a href="https://github.com/curtcox/device-based-auth/blob/main/spec/local-channels.md">spec/local-channels.md</a>.</p>
 </section>
 </div>
 </div>

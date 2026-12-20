@@ -265,6 +265,12 @@ repository (spec §8.3, `workers/api/src/device-message.ts`).
 - Samples: a phone app sample (docs/samples/android, ios) and the CLI (`dba peer --qr`, `--ble`,
   `--lan`).
 
+Done (`^dp-local`): [spec/local-channels.md](../spec/local-channels.md), `packages/verify/src/local.js`, `dba peer`
+and `dba message send`. Two changes from the plan. **No public credential endpoint:** a large value is
+split over several QR codes instead, which works with no network, and the server neither stores signed
+credentials nor shows a device's grants to whoever knows its `cid`. **Bluetooth in the CLI needs an
+optional native package;** it is tested against a simulated radio only (`^dp-ble-radio`).
+
 ### DP8. The driving example, end to end
 
 - `docs/samples/device-to-device/`: two accounts (Alice, Bob), three CLI devices (phone, portal,

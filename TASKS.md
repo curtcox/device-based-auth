@@ -377,7 +377,8 @@ the detail.
     spec/device-sign-in.md; src/device-sign-in.test.js, authorize-device.spec.js and the device-sign-in.mjs sample; full check passed (2709 unit, 148 browser tests); login_device 25 µ$ awaits the owner's approval
   - [/] SubEtha carries and accepts device messages ^dp-subetha needs:js,tests after:dp-messages who:claude
     Design: a message's optional signed via claim (subetha.us/<topic>) lets it authorize its own publish, once, as plain text. Unlanded drafts, untested on SubEtha's side: /private/tmp/claude-501/s/695797066548/scratchpad/via-claim.patch (this repo; focused tests pass; still needs SDK 1.12.0 released) and /private/tmp/claude-501/s/695797066548/scratchpad/subetha-device-message.patch (subetha; needs tests, spec §8.3)
-  - [/] QR code, Bluetooth and local network channels ^dp-local needs:js,docs,tests after:dp-peer who:claude
+  - [x] QR code, Bluetooth and local network channels ^dp-local needs:js,docs,tests after:dp-peer who:claude done:2026-12-20
+    spec/local-channels.md, 11 vectors passed by JS, Java and Swift; dba peer --lan|--qr|--ble, dba message send; 2728 unit and 148 browser tests passed. Bluetooth only against a simulated radio
   - [ ] Portal and menu-display samples, with docs ^dp-example needs:js,docs,tests after:dp-peer,dp-roles,dp-sign-in,dp-subetha
   [todo/device_principals.md](todo/device_principals.md)
   - [x] link_home in the CLI and browser SDK ^dp-link-clients needs:js,tests who:claude done:2026-12-20

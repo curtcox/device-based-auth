@@ -57,6 +57,9 @@ reaches you through Cloudflare (or a proxy that sets the header and strips a cli
   ([spec/events.md](https://github.com/curtcox/device-based-auth/blob/main/spec/events.md)).
 - `createSiteAuth` (credentials as API keys beside a site's own auth, mapped to local users) and
   `createOidcClient` ("Sign in with devicebasedauth.org" and account linking).
+- `qrFrames`, `createQrReader`, `bleChunks`, `createBleReader`: carry a handshake or message to a nearby
+  device as QR codes or over Bluetooth LE. See
+  [spec/local-channels.md](https://github.com/curtcox/device-based-auth/blob/main/spec/local-channels.md).
 - `createDeviceSessions`: sessions for a site whose users are devices, over when the credential is
   revoked. See [spec/device-sign-in.md](https://github.com/curtcox/device-based-auth/blob/main/spec/device-sign-in.md).
 - `evaluateGrants`, `validateGrants`, `describeGrant`, `grantsNarrow`: grants on their own.

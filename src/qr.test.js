@@ -1,7 +1,7 @@
 import { describe, it, expect } from 'vitest';
-import { qrEncode, byteCapacity, alignmentPositions, formatBits, versionBits } from '../frontend/js/qr.js';
+import { qrEncode, byteCapacity, alignmentPositions, formatBits, versionBits } from '../packages/verify/src/qr.js';
 
-// The dashboard's QR encoder (frontend/js/qr.js, task B7 G9) checked against constants from
+// The dashboard's QR encoder (packages/verify/src/qr.js, task B7 G9) checked against constants from
 // ISO/IEC 18004 and by a reader written separately here: it finds the mask from the format bits,
 // unmasks, reads the zigzag, de-interleaves with the standard's block table, checks every
 // Reed–Solomon block's syndromes are zero, and parses the byte segment back to text.

@@ -7,11 +7,35 @@ import Foundation
 // link opens in Safari.
 //
 //     DBA_ORIGIN=http://localhost:8787 bash docs/samples/ios/run.sh
+/// Checks LocalFrames against spec/vectors/local-channels.json: read each case, then make it again.
+func checkFrames(_ file: String) throws {
+    let vectors = try JSONSerialization.jsonObject(with: Data(contentsOf: URL(fileURLWithPath: file))) as? [String: Any] ?? [:]
+    let (qr, ble) = (vectors["qr"] as? [[String: Any]] ?? [], vectors["ble"] as? [[String: Any]] ?? [])
+    for c in qr {
+        let (frames, reader) = (c["frames"] as? [String] ?? [], LocalFrames.QrReader())
+        var json: String?
+        for frame in frames { json = try reader.add(frame) }
+        guard let json, try LocalFrames.qrFrames(json, size: c["size"] as? Int ?? 0) == frames else { throw LocalFrames.Invalid(message: "QR case failed: \(c["name"] ?? "")") }
+    }
+    for c in ble {
+        let chunks = (c["chunks"] as? [String] ?? []).map { text -> Data in
+            let base64 = text.replacingOccurrences(of: "-", with: "+").replacingOccurrences(of: "_", with: "/")
+            return Data(base64Encoded: base64 + String(repeating: "=", count: (4 - base64.count % 4) % 4)) ?? Data()
+        }
+        let reader = LocalFrames.BleReader()
+        var json: String?
+        for chunk in chunks { json = try reader.add(chunk) }
+        guard let json, try LocalFrames.bleChunks(json, mtu: c["mtu"] as? Int ?? 23, seq: c["seq"] as? Int ?? 0) == chunks else { throw LocalFrames.Invalid(message: "Bluetooth case failed: \(c["name"] ?? "")") }
+    }
+    print("Local channel vectors: \(qr.count + ble.count) passed")
+}
+
 let origin = ProcessInfo.processInfo.environment["DBA_ORIGIN"] ?? "https://devicebasedauth.org"
 let key = P256.Signing.PrivateKey() // a software key: CI machines have no Secure Enclave
 let client = DbaClient(origin: origin, key: key)
 
 do {
+    if CommandLine.arguments.count > 1 { try checkFrames(CommandLine.arguments[1]) }
     // On an iPhone this challenge goes into AppAttest.attestation(for:challenge:appId:); App Attest
     // is unavailable here, so it is only fetched.
     print("Attestation challenge: \(try await client.attestationChallenge())")

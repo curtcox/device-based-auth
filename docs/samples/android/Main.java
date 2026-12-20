@@ -18,6 +18,7 @@ import java.util.Map;
 public final class Main {
     public static void main(String[] args) throws Exception {
         String origin = System.getenv().getOrDefault("DBA_ORIGIN", "https://devicebasedauth.org");
+        if (args.length > 0) checkFrames(args[0]);
         // On a phone this challenge goes into AndroidKeystoreKeys.create(alias, challenge); a JVM
         // key cannot be attested, so here it is only fetched.
         System.out.println("Attestation challenge: " + DbaClient.attestationChallenge(origin));
@@ -45,5 +46,30 @@ public final class Main {
         Map<String, Object> renewed = DbaClient.asMap(client.call("POST", origin.replaceAll("/+$", "") + "/api/v1/credentials/" + me.get("cid") + "/renew", credential, DbaClient.map()));
         credential = (String) renewed.get("credential");
         System.out.println("Renewed: " + renewed.get("jti"));
+    }
+
+    /** Checks LocalFrames against spec/vectors/local-channels.json: read each case, then make it again. */
+    private static void checkFrames(String file) throws Exception {
+        Map<String, Object> vectors = DbaClient.asMap(DbaClient.Json.parse(new String(java.nio.file.Files.readAllBytes(java.nio.file.Path.of(file)), java.nio.charset.StandardCharsets.UTF_8)));
+        int cases = 0;
+        for (Object item : (List<?>) vectors.get("qr")) {
+            Map<String, Object> c = DbaClient.asMap(item);
+            LocalFrames.QrReader reader = new LocalFrames.QrReader();
+            String json = null;
+            for (Object frame : (List<?>) c.get("frames")) json = reader.add((String) frame);
+            if (json == null || !LocalFrames.qrFrames(json, ((Number) c.get("size")).intValue()).equals(c.get("frames"))) throw new IllegalStateException("QR case failed: " + c.get("name"));
+            cases++;
+        }
+        for (Object item : (List<?>) vectors.get("ble")) {
+            Map<String, Object> c = DbaClient.asMap(item);
+            LocalFrames.BleReader reader = new LocalFrames.BleReader();
+            String json = null;
+            for (Object chunk : (List<?>) c.get("chunks")) json = reader.add(Base64.getUrlDecoder().decode((String) chunk));
+            java.util.ArrayList<Object> again = new java.util.ArrayList<>();
+            if (json != null) for (byte[] chunk : LocalFrames.bleChunks(json, ((Number) c.get("mtu")).intValue(), ((Number) c.get("seq")).intValue())) again.add(Base64.getUrlEncoder().withoutPadding().encodeToString(chunk));
+            if (!again.equals(c.get("chunks"))) throw new IllegalStateException("Bluetooth case failed: " + c.get("name"));
+            cases++;
+        }
+        System.out.println("Local channel vectors: " + cases + " passed");
     }
 }

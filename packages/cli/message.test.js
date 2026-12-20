@@ -40,3 +40,11 @@ it('says what is missing', async () => {
     await expect(run(positionals, options, stdin)).rejects.toThrow(/Usage|act must|to must|--body|Expected|--as/);
   }
 });
+
+it('reads standard input of a real process', async () => {
+  const { spawnSync } = await import('node:child_process');
+  // It gets past reading the body, and stops only at the missing credential.
+  const run = input => spawnSync(process.execPath, ['packages/cli/dba.js', 'message', 'sign', '--act', 'a:b', '--to', 'x.example', '--body', '-'], { input, encoding: 'utf8', env: { ...process.env, DBA_HOME: '/nonexistent/dba-test', DBA_KEY_STORE: 'file' } }).stderr;
+  expect(run('{"page":2}')).not.toMatch(/JSON value/);
+  expect(run('{')).toMatch(/JSON value/);
+});
