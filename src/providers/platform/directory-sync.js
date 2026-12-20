@@ -37,14 +37,14 @@ import { requireRecentSignIn } from '../../auth/reverify.js';
 import { recordMembership } from '../../services/rosters.js';
 import { withProviderHold } from './hold.js';
 import { LINK_ID_RE } from './watch-google-gmail.js';
+import { DAY, HOUR, DAY_SECONDS } from '../../utils/time.js';
 
 /** Bounds shared by every adapter: 10 groups × 5 pages × 200 members keeps a snapshot ≤ 10 000 rows. */
 export const DIRECTORY_LIMITS = Object.freeze({ groups: 10, pages: 5, pageSize: 200, batch: 50 });
-const DAY = 86_400_000;
 /** How long a fact a sync (or GitHub's membership webhook) writes lives unless rewritten. */
-export const FACT_TTL_S = 3 * 86_400;
-const REFRESH_MS = 36 * 3600_000;
-const RETRY_MS = 3600_000;
+export const FACT_TTL_S = 3 * DAY_SECONDS;
+const REFRESH_MS = 36 * HOUR;
+const RETRY_MS = HOUR;
 /** Refusals that stop the sync (the link or its grant is gone); anything else is retried hourly. */
 const REFUSALS = new Set(['not_found', 'link_not_live', 'operation_not_allowed', 'mailbox_not_in_link', 'scope_not_delegated', 'delegation_refused', 'directory_refused']);
 

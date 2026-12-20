@@ -6,11 +6,12 @@ import { FACTOR_KINDS } from '../gates.js';
 import { approvalLink, gateSignature, hasFactorGates, requestKey, visibleRequest } from '../gate-requests.js';
 import { reverifyGates } from './reverify.js';
 import { EXPIRED_VISIBLE_MS, scheduleCompaction, spendWithin } from './shared.js';
+import { HOUR, MINUTE, DAY_SECONDS } from '../../utils/time.js';
 
 /** Waiting changes one credential may have at once, and what it may ask for in an hour. */
-export const CHANGE_LIMITS = Object.freeze({ pending: 5, perHour: 10, minWait: 60, defaultWait: 900, maxWait: 345600 });
+export const CHANGE_LIMITS = Object.freeze({ pending: 5, perHour: 10, minWait: 60, defaultWait: 900, maxWait: 4 * DAY_SECONDS });
 // How long one attempt to carry an approved change out may take before another may start.
-const APPLY_LEASE_MS = 60000;
+const APPLY_LEASE_MS = MINUTE;
 const PREFIX = 'chreq:';
 const changeKey = id => `${PREFIX}${id}`;
 
@@ -46,7 +47,7 @@ export class AccountChangeRequests {
       gateRequest = null;
       const mine = [...(await tx.list({ prefix: PREFIX })).values()].filter(r => asked(r, requester));
       assert(mine.filter(r => statusOf(r, now) === 'pending').length < CHANGE_LIMITS.pending, 'too_many_change_requests', `This credential already has ${CHANGE_LIMITS.pending} changes waiting for the owner; wait for an answer first`, 429);
-      assert(mine.filter(r => r.created_at > now - 3600000).length < CHANGE_LIMITS.perHour, 'too_many_change_requests', `This credential asked for ${CHANGE_LIMITS.perHour} changes in the last hour; try again later`, 429);
+      assert(mine.filter(r => r.created_at > now - HOUR).length < CHANGE_LIMITS.perHour, 'too_many_change_requests', `This credential asked for ${CHANGE_LIMITS.perHour} changes in the last hour; try again later`, 429);
       const id = randomId('chg', 16);
       const spent = spend_cap ? await spendWithin(tx, spend_cap, 'audience_spend', price, now) : null;
       const paid = await charge(tx, { id: `change-${id}`, kind: 'change_request', amount: price, detail: { change: id, kind: change.kind } }, now);

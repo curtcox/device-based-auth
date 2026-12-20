@@ -15,6 +15,7 @@ import { resolveOnlineRoute } from '../services/online-route.js';
 import { validateServiceCircle } from '../durable-objects/service-circles.js';
 import { PROOF_MEMORY_S } from '../durable-objects/account/authorize.js';
 import { circleGatesAvailable } from '../durable-objects/circle-gates.js';
+import { MINUTE } from '../utils/time.js';
 
 // Per environment (a Worker has one; tests make many), so a cached record never crosses registries.
 const audienceCaches = new WeakMap();
@@ -24,7 +25,7 @@ async function audience(env, name) {
   const cached = audienceCache.get(name);
   if (cached && cached.expires > Date.now()) return cached.value;
   const value = await rpc(env.REGISTRY, 'global', 'get', { name });
-  audienceCache.set(name, { value, expires: Date.now() + 60000 });
+  audienceCache.set(name, { value, expires: Date.now() + MINUTE });
   return value;
 }
 

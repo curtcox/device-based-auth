@@ -4,9 +4,9 @@ import { price } from '../../utils/pricing.js';
 import { randomId } from '../../utils/ids.js';
 import { scheduleCompaction } from './shared.js';
 import { joinedSites, JOINED_LIFETIME, JOINED_CACHE_MS, fetchJoinedSummary, joinedGrants, joinedSiteLinks } from '../../services/joined.js';
+import { DAY, HOUR } from '../../utils/time.js';
 
 const monthOf = now => new Date(now).toISOString().slice(0, 7);
-const DAY = 86400000;
 
 /** Joined balances and their explicit read-only consent. Mixed into AccountDO. */
 export class AccountJoined {
@@ -52,7 +52,7 @@ export class AccountJoined {
       const state = await tx.get('joined');
       const record = state?.cid ? await tx.get(`cred:${state.cid}`) : null;
       assert(record && !record.revoked_at && record.exp * 1000 > now, 'joined_paused', 'Enable balance sharing first', 409);
-      const next = Object.keys(thresholds).length ? now + 3600000 : null;
+      const next = Object.keys(thresholds).length ? now + HOUR : null;
       await tx.put('joined', { ...state, thresholds, alerted: {}, next_alert_at: next, alerts_paused: false });
       if (next) await this.scheduleWake(tx, next);
       return { thresholds, next_check_at: next, check_price_microdollars: price('joined_read') };
@@ -82,7 +82,7 @@ export class AccountJoined {
         if (low && !alerted[site]) notices.push({ site, balance: cached.balance_microdollars, as_of: cached.as_of });
         alerted[site] = low;
       }
-      const at = now + 3600000;
+      const at = now + HOUR;
       await tx.put('joined', { ...state, alerted, next_alert_at: at });
       return at;
     });

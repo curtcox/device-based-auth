@@ -29,13 +29,14 @@ import { activeSigner, issuerName } from './issuer.js';
 import { JOINED_SITES } from './joined.js';
 import { joinedEndpoint } from './joined-local-origins.js';
 import { LEAKED_KEYS_MAX, LEAKED_KEY_LABELS, signLeakedKeys } from '../../packages/verify/src/leaked-keys.js';
+import { HOUR, MINUTE } from '../utils/time.js';
 
 export const GITHUB_SCANNING_KEYS_URL = 'https://api.github.com/meta/public_keys/secret_scanning';
 /** Secrets in one GitHub request (GitHub batches; anything beyond is refused whole). */
 export const SCAN_MAX_SECRETS = 1000;
 const SCAN_MAX_BYTES = 1_048_576;
-const KEYS_TTL_MS = 3_600_000;
-const KEYS_REFRESH_MS = 60_000;
+const KEYS_TTL_MS = HOUR;
+const KEYS_REFRESH_MS = MINUTE;
 
 /** Each sibling's key prefixes and the route that takes its leaked-key notices. */
 export const LEAKED_KEY_SITES = Object.freeze([

@@ -2,8 +2,9 @@ import { assert, readJson } from '../utils/errors.js';
 import { rpc } from '../utils/rpc.js';
 import { recentlySignedIn, REVERIFY_MINUTES } from '../auth/reverify.js';
 import { confirmationReason, enrollmentPrice, readTicket } from './enrollments.js';
+import { MINUTE } from '../utils/time.js';
 
-const WINDOW_MS = REVERIFY_MINUTES * 60000;
+const WINDOW_MS = REVERIFY_MINUTES * MINUTE;
 
 /**
  * Can this session confirm it is the owner, and how (^confirm-status)? Reading it asks no gate and
@@ -23,7 +24,7 @@ async function confirmation(env, auth, now = Date.now()) {
   const device = auth.kind === 'device' ? auth.device.payload : null;
   const { gates, first_passkey, ways, sign_in_gated } = await rpc(env.ACCOUNTS, auth.account, 'confirmation-status', { device_id: device?.sub ?? null });
   const confirmed = recentlySignedIn(auth, now);
-  const until = !confirmed ? null : device ? auth.device.signed_in_at + WINDOW_MS : auth.kind === 'clerk' ? now + WINDOW_MS - auth.factor_age_minutes * 60000 : null;
+  const until = !confirmed ? null : device ? auth.device.signed_in_at + WINDOW_MS : auth.kind === 'clerk' ? now + WINDOW_MS - auth.factor_age_minutes * MINUTE : null;
   const anyWay = ways.google_or_github || ways.recovery_codes_left > 0 || !!ways.recovery_email;
   const sign_in = !!device && !!env.CLERK_SECRET_KEY && ways.google_or_github && !sign_in_gated;
   const status = confirmed ? 'confirmed' : auth.kind === 'clerk' ? 'sign_in_again' : gates.length ? 'ask_gate' : sign_in ? 'sign_in_here' : anyWay ? 'other_browser' : first_passkey ? 'waiting' : 'add_passkey';

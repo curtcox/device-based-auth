@@ -22,6 +22,7 @@ import { linkAdapter } from '../providers/links/index.js';
 import { mintWorkloadJwt, operatorSubject } from './workload-issuer.js';
 import { canAccess, SESSION } from '../auth/scopes.js';
 import { requireRecentSignIn } from '../auth/reverify.js';
+import { MINUTE } from '../utils/time.js';
 
 export const CHAT_PROVIDER = 'google_chat';
 const INSTANCE = 'app';
@@ -96,7 +97,7 @@ function appTarget(env) {
 }
 
 async function appToken(env, now) {
-  if (cached && cached.until - 60_000 > now) return cached.access_token;
+  if (cached && cached.until - MINUTE > now) return cached.access_token;
   const adapter = linkAdapter('google');
   const link = { provider: 'google', kinds: ['vertex'], operations: ['vertex'], target: appTarget(env) };
   const jwt = await mintWorkloadJwt(env, { sub: operatorSubject('google'), aud: adapter.audience(link, env), alg: adapter.alg, now });

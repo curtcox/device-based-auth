@@ -27,6 +27,7 @@ import { issuerJwks } from './oidc-keys.js';
 import { signToken, verifyToken } from '../auth/tokens.js';
 import { requireRecentSignIn } from '../auth/reverify.js';
 import { concat, tlv, seq, set, octets, bits, utf8, bool, explicit, integer, oid, time } from './der.js';
+import { HOUR_SECONDS } from '../utils/time.js';
 
 const GUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const CHALLENGE_PREFIX = 'emfa_';
@@ -171,7 +172,7 @@ export async function entraMfaAuthorize(request, env) {
   const jwks = await issuerJwks(iss, { fetcher: vendorFetch(env), kid: decoded.header.kid });
   let claims;
   try {
-    ({ payload: claims } = await verifyJwt(hintRaw, jwks, { issuer: iss, audience: clientId, algs: ['RS256'], maxLifetime: 7200 }));
+    ({ payload: claims } = await verifyJwt(hintRaw, jwks, { issuer: iss, audience: clientId, algs: ['RS256'], maxLifetime: 2 * HOUR_SECONDS }));
   } catch (err) {
     assert(false, 'invalid_id_token_hint', `id_token_hint rejected (${err.code || err.message})`, 401);
   }

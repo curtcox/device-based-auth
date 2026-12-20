@@ -17,6 +17,7 @@ import { vendorFetch } from '../utils/vendor-fetch.js';
 import { flagEnabled } from '../providers/registry.js';
 import { issuerJwks } from './oidc-keys.js';
 import { bindChatSpace, forwardChatMessage } from './google-chat-app.js';
+import { HOUR_SECONDS } from '../utils/time.js';
 
 const GOOGLE_ISSUERS = new Set(['https://accounts.google.com', 'accounts.google.com']);
 const PREVIEW_HOSTS = new Set(['hashbin.org', 'cronly.org']);
@@ -44,7 +45,7 @@ async function verifyGoogleIdToken(token, { expectedAud, expectedEmail, env, now
   const jwks = await issuerJwks('https://accounts.google.com', { fetcher: vendorFetch(env), kid: header.kid, now });
   let verified;
   try {
-    verified = await verifyJwt(token, jwks, { algs: ['RS256', 'ES256'], issuer: payload.iss, audience: expectedAud, now: Math.floor(now / 1000), maxLifetime: 7200 });
+    verified = await verifyJwt(token, jwks, { algs: ['RS256', 'ES256'], issuer: payload.iss, audience: expectedAud, now: Math.floor(now / 1000), maxLifetime: 2 * HOUR_SECONDS });
   } catch (e) { assert(false, 'unauthorized', `Google ID token rejected: ${e.message}`, 401); }
   if (expectedEmail) {
     assert(verified.payload.email === expectedEmail && verified.payload.email_verified !== false, 'unauthorized', 'ID token service account email does not match', 401);

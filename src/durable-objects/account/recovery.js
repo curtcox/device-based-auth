@@ -2,10 +2,11 @@ import { assert } from '../../utils/errors.js';
 import { recoveryHash } from './sign-in.js';
 import { gateActive } from '../gates.js';
 import { RETRY_AFTER_S, approvalLink, findRequest, gateSignature, hasFactorGates, howPassed, requestKey } from '../gate-requests.js';
+import { HOUR, MINUTE } from '../../utils/time.js';
 
 // Wrong recovery codes allowed per account in RECOVERY_WINDOW_MS (like gate factors: in memory).
 const RECOVERY_TRIES = 5;
-const RECOVERY_WINDOW_MS = 15 * 60000;
+const RECOVERY_WINDOW_MS = 15 * MINUTE;
 /** Gates that can let a new device in: a passkey or security key, or another of the owner's devices. */
 export const RECOVERY_KINDS = Object.freeze(['webauthn', 'dba-device']);
 // Recoveries by gate anyone may start per account per hour (each asks the owner's gates).
@@ -22,7 +23,7 @@ const recoveryGates = gates => [...gates.values()].filter(g => gateActive(g) && 
  * and a count in memory would start again from zero each time.
  */
 export function recentRecoveryStarts(profile, kind, now) {
-  return (profile?.recovery_starts?.[kind] || []).filter(at => at > now - 3600000);
+  return (profile?.recovery_starts?.[kind] || []).filter(at => at > now - HOUR);
 }
 
 /** The profile with one more start of `kind` at `now` (older than an hour dropped). */

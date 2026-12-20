@@ -15,12 +15,13 @@ import { decodeJws } from '../../packages/verify/src/jose.js';
 import { verifyJwt } from '../../packages/verify/src/jwt.js';
 import { assert, ApiError } from '../utils/errors.js';
 import { issuerJwks } from '../services/oidc-keys.js';
+import { HOUR_SECONDS } from '../utils/time.js';
 
 export const JWT_BEARER = 'urn:ietf:params:oauth:grant-type:jwt-bearer';
 export const ID_JAG_TYP = 'oauth-id-jag+jwt';
 const CLAUDE_ISSUER = /^https:\/\/identity\.anthropic\.com\/issuers\/[A-Za-z0-9_-]{1,100}$/;
 // An ID-JAG is a short-lived grant; anything meant to live longer than this is refused.
-const MAX_LIFETIME = 3600;
+const MAX_LIFETIME = HOUR_SECONDS;
 
 /** Validate an issuer an owner registers: { issuer, kind: "claude" | "idp" }. */
 export function cleanAssertionIssuer(input) {

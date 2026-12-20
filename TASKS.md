@@ -401,7 +401,8 @@ the detail.
     Handler maps per area merged into HANDLERS (src/index.js); switch gone; inline handlers moved to src/api/service-info.js, dev-tools.js, account-reads.js; index.test.js checks both directions
   - [ ] A2 Route attributes, not name checks ^route-attributes needs:js,tests after:route-handlers
   - [ ] A3 OpenAPI from route metadata ^openapi-from-routes needs:js,docs after:route-attributes
-  - [/] A4 Time units and limits in one place ^policy-constants needs:js,tests who:claude
+  - [x] A4 Time units and limits in one place ^policy-constants needs:js,tests who:claude done:2026-12-20
+    src/utils/time.js and src/utils/limits.js; ~240 literals and 11 local unit copies replaced; guard in src/utils/time.test.js
   - [ ] A5 Declared AccountDO operations ^account-ops needs:js,tests
   - [ ] A6 Rules in AGENTS.md ^arch-rules needs:docs
   - [ ] B1 Survey checking tools ^arch-tools-survey needs:js

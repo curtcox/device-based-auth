@@ -7,6 +7,7 @@ import { charge, readBalance } from '../ledger.js';
 import { gateKey } from '../gates.js';
 import { circleConsentKey } from '../circle-gates.js';
 import { answerRequest, requestKey, requestUntil, visibleRequest } from '../gate-requests.js';
+import { HOUR } from '../../utils/time.js';
 
 /**
  * Group gate invites (task B17 VX7, todo/group_gate.md §4.1–§4.2, G3). Both halves are mixed
@@ -27,7 +28,6 @@ import { answerRequest, requestKey, requestUntil, visibleRequest } from '../gate
  * A never learns who was invited, only who answered; B never learns who else was.
  */
 export const GROUP_INVITE_LIMITS = Object.freeze({ fanout: 25, perHour: 30, perHourFromOne: 10, live: 200, mutes: 100 });
-const HOUR = 3600000;
 const SETTINGS = 'group-invites:settings';
 const RATE = 'group-invites:rate';
 const inviteKey = id => `ginv:${id}`;

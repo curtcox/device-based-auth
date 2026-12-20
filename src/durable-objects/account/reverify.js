@@ -3,6 +3,7 @@ import { FACTOR_KINDS, gateActive, gateKey } from '../gates.js';
 import { RETRY_AFTER_S, answerRequest, approvalLink, factorView, findRequest, gateSignature, hasFactorGates, howPassed, requestKey, visibleRequest } from '../gate-requests.js';
 import { REVERIFY_MINUTES } from '../../auth/reverify.js';
 import { visibleFirstPasskey } from './first-passkey.js';
+import { MINUTE } from '../../utils/time.js';
 
 /** Gate kinds that can stand in for a recent sign-in: a factor, or another of the owner's devices. */
 export const REVERIFY_KINDS = Object.freeze(['webauthn', 'totp', 'dba-device']);
@@ -55,7 +56,7 @@ export class AccountReverify {
       cred.reverified_at = Math.max(cred.reverified_at ?? 0, Math.min(signed_in_at, now));
       await tx.put(`cred:${cid}`, cred);
       await this.audit(tx, now, 'session.reverified', { cid, by: 'sign_in' });
-      return { status: 'reverified', until: cred.reverified_at + REVERIFY_MINUTES * 60000 };
+      return { status: 'reverified', until: cred.reverified_at + REVERIFY_MINUTES * MINUTE };
     });
   }
 
@@ -98,7 +99,7 @@ export class AccountReverify {
         cred.reverified_at = now;
         await tx.put(`cred:${cid}`, cred);
         await this.audit(tx, now, 'session.reverified', { cid, by: howPassed(req) });
-        return { status: 'reverified', until: now + REVERIFY_MINUTES * 60000 };
+        return { status: 'reverified', until: now + REVERIFY_MINUTES * MINUTE };
       }
       return { status: 'pending', gate_request: { ...visibleRequest(req, now), number: req.number, retry_after: RETRY_AFTER_S, ...(hasFactorGates(req) ? { approve_url: await approvalLink(this.env, account, req), factors: await factorView(tx, req, this.env) } : {}) } };
     });

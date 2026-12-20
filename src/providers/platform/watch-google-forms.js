@@ -15,9 +15,9 @@
  */
 import { assert } from '../../utils/errors.js';
 import { googleCall } from './watch-google.js';
+import { DAY } from '../../utils/time.js';
 
 const FORMS = 'https://forms.googleapis.com/v1/forms';
-const DAY = 86_400_000;
 export const FORM_RE = /^form:([A-Za-z0-9_-]{1,200})$/;
 /** A Forms watch id DBA chose: the owner's Google sub, then random letters and digits. */
 export const FORM_WATCH_RE = /^g([0-9]{1,40})-[a-z0-9]{12}$/;

@@ -11,9 +11,10 @@ import { sealProviderSecret, unsealProviderSecret } from '../../services/sealing
 import { BROKER_RESPONSE_TTL_MS, chooseLink, FAMILIES } from '../../services/broker.js';
 import { withLinkEventPayment, linkEpoch } from './link-events.js';
 import { mintWorkloadJwt, workloadIssuer, linkSubject, probeSubject, MAX_SUBJECT_BYTES } from '../../services/workload-issuer.js';
+import { DAY, HOUR, HOUR_SECONDS } from '../../utils/time.js';
 
 export const MAX_LINKS = 50;
-export const PROBE_INTERVAL_MS = 7 * 86400000;
+export const PROBE_INTERVAL_MS = 7 * DAY;
 // A vendor token is handed out only while it has at least this long left.
 const TOKEN_MARGIN_S = 60;
 const linkKey = id => `lnk:${id}`;
@@ -148,7 +149,7 @@ export class AccountLinks {
     const adapter = linkAdapter(link.provider);
     // A secret link's "token" is the owner's sealed vendor secret (task B19 C5); it never leaves
     // the Worker: every operation is internal and called by POST /api/v1/links/:id/call.
-    if (adapter.secret) return { access_token: (await unsealProviderSecret(this.env, linkSealScope(link), link.sealed_secret)).secret, expires_in: 3600 };
+    if (adapter.secret) return { access_token: (await unsealProviderSecret(this.env, linkSealScope(link), link.sealed_secret)).secret, expires_in: HOUR_SECONDS };
     const jwt = await mintWorkloadJwt(this.env, { sub, aud: link.audience, alg: adapter.alg, now });
     return adapter.exchange(jwt, link, { fetcher: vendorFetch(this.env), scope, now });
   }
@@ -417,7 +418,7 @@ export class AccountLinks {
         await this.alert({ title: 'A provider link was refused', body: `Your ${link.provider} link "${link.name}" now accepts subjects other than its own, so devicebasedauth.org stopped using it. Make the rule match exactly its subject, then create a new link.`, path: '#links', tag: `link-${link.id}` }, now);
         continue;
       }
-      const due = outcome === 'refused' ? now + PROBE_INTERVAL_MS : now + 3600000;
+      const due = outcome === 'refused' ? now + PROBE_INTERVAL_MS : now + HOUR;
       await this.saveLink(link.id, { probe_due_at: due, ...(outcome === 'refused' ? { probed_at: now } : {}) }, now, null);
       next = Math.min(next ?? Infinity, due);
     }

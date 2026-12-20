@@ -18,10 +18,10 @@
  */
 import { assert } from '../../utils/errors.js';
 import { googleCall } from './watch-google.js';
+import { DAY, HOUR } from '../../utils/time.js';
 
 const GMAIL = 'https://gmail.googleapis.com/gmail/v1/users';
-const DAY = 86_400_000;
-const RENEW_WINDOW_MS = 36 * 3600_000;
+const RENEW_WINDOW_MS = 36 * HOUR;
 const MAX_CHANGES = 25;
 const MAX_PAGES = 3;
 const METADATA = 'https://www.googleapis.com/auth/gmail.metadata';

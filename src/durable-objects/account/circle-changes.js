@@ -6,6 +6,7 @@ import { price } from '../../utils/pricing.js';
 import { charge } from '../ledger.js';
 import { circleConsentKey, CIRCLE_LIMITS } from '../circle-gates.js';
 import { applyDueCircleChange, cleanCircleChange, circleChangeKey, circleNoticeKey, circleRecipients, visibleCircleChange, NOTICE_ATTEMPTS, NOTICE_RETRY_MS } from '../circle-policy.js';
+import { DAY, DAY_SECONDS } from '../../utils/time.js';
 
 const key = id => `gate:${id}`;
 const cost = count => price('trust_change') + count * price('group_invite');
@@ -109,7 +110,7 @@ export class AccountCircleChanges {
   async op_circle_notices(_args, now) {
     const items = [];
     for (const [k, row] of await this.storage.list({ prefix: 'circle-notice:' })) {
-      if (row.created_at <= now - 30 * 86400000) await this.storage.delete(k); else items.push(row);
+      if (row.created_at <= now - 30 * DAY) await this.storage.delete(k); else items.push(row);
     }
     return { items: items.sort((a, b) => b.created_at - a.created_at) };
   }
@@ -162,7 +163,7 @@ export class AccountCircleChanges {
           if (!circleRecipients(gate).includes(target.account)) return { account: target.account, state: 'stopped' };
           try {
             const r = await rpc(this.env.ACCOUNTS, target.account, 'circle-notice', { owner, gate: row.gate, change: row.id,
-              summary: { n: row.change.n, min_wait_s: row.change.min_wait_s, removed_members: row.change.remove_members.length, added_approvers: row.change.enable_members.length, deleted: row.change.delete, weakening: row.weakening, wait_s: row.weakening ? 86400 : 0,
+              summary: { n: row.change.n, min_wait_s: row.change.min_wait_s, removed_members: row.change.remove_members.length, added_approvers: row.change.enable_members.length, deleted: row.change.delete, weakening: row.weakening, wait_s: row.weakening ? DAY_SECONDS : 0,
                 ...(row.change.detach_service ? { detach_service: row.change.detach_service } : {}) } });
             return { account: target.account, state: r.stored ? 'stored' : r.stopped ? 'stopped' : 'pending' };
           } catch { return target; }

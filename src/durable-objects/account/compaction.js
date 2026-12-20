@@ -1,5 +1,6 @@
 import { changeDropAt } from './change-requests.js';
 import { RECORD_RETENTION_MS, EXPIRED_VISIBLE_MS, COMPACTION_INTERVAL_MS, enrollmentTokenState } from './shared.js';
+import { MINUTE } from '../../utils/time.js';
 
 const COMPACTION_PAGE = 500;
 
@@ -77,7 +78,7 @@ export class AccountCompaction {
       if (dropAt <= now) due.push(key); else soonest(dropAt);
     }
     for (let i = 0; i < due.length; i += 128) await this.storage.delete(due.slice(i, i + 128));
-    const nextAt = more ? now + 60000 : nextDue === Infinity ? null : Math.max(nextDue, now + COMPACTION_INTERVAL_MS);
+    const nextAt = more ? now + MINUTE : nextDue === Infinity ? null : Math.max(nextDue, now + COMPACTION_INTERVAL_MS);
     if (nextAt === null) await this.storage.delete('compaction');
     else await this.storage.put('compaction', { next_at: nextAt, compacted_at: now, dropped: due.length });
     return nextAt;

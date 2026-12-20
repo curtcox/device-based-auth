@@ -3,10 +3,11 @@ import { price } from '../../utils/pricing.js';
 import { rpc } from '../../utils/rpc.js';
 import { signEvent, postEvent, WEBHOOK_ATTEMPTS, WEBHOOK_BACKOFF_MS } from '../../services/webhooks.js';
 import { scheduleCompaction } from './shared.js';
+import { MINUTE } from '../../utils/time.js';
 
 /** Events sent per alarm; the rest go with the next one, a second later. */
 const SEND_BATCH = 50;
-const LOOKUP_RETRY_MS = 60_000;
+const LOOKUP_RETRY_MS = MINUTE;
 
 /**
  * Audit entries that are always takeover-sensitive (owner decision 2026-12-19: security changes

@@ -20,6 +20,7 @@ import { flagEnabled } from '../providers/registry.js';
 import { cleanDigitalCredentialGate } from '../services/digital-credentials.js';
 import { applyDueCircleChange } from './circle-policy.js';
 import { cleanCircleInput, visibleCircle } from './circle-gates.js';
+import { MINUTE } from '../utils/time.js';
 
 /** Gates an account may register (the built-in `owner` gate is not stored). */
 export const MAX_GATES = 20;
@@ -46,7 +47,7 @@ export const WEBHOOK_TIMEOUT_MS = 10000;
 /** Kinds answered with a factor (a code, a security key, a digital credential) on the approval page, without a session. */
 export const FACTOR_KINDS = Object.freeze(['totp', 'webauthn', 'digital_credential']);
 /** A TOTP or security-key registration must be finished within this long. */
-export const SETUP_TTL_MS = 15 * 60000;
+export const SETUP_TTL_MS = 15 * MINUTE;
 
 /** Authentication context classes for sign-ins (done/additional_gates.md §5.1). */
 export const ACR = Object.freeze({ gated: 'urn:devicebasedauth.org:acr:gated', gatedTimeout: 'urn:devicebasedauth.org:acr:gated-timeout', session: 'urn:devicebasedauth.org:acr:session' });

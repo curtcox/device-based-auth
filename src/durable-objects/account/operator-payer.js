@@ -2,6 +2,7 @@ import { randomId } from '../../utils/ids.js';
 import { charge, readBalance, requireFunds, settleBy, money } from '../ledger.js';
 import { localFunds, leaseShort } from '../tally.js';
 import { requireCredentialBudget } from './links.js';
+import { MINUTE } from '../../utils/time.js';
 
 /**
  * Operator-paid model calls (task B17 VX10 payer `balance`; src/services/broker-operator.js):
@@ -11,7 +12,7 @@ import { requireCredentialBudget } from './links.js';
  * settles (the Worker stopped mid-stream) is charged in full once it is older than the longest a
  * call may run, by the next hold or by the alarm. Mixed into AccountDO (account-do.js).
  */
-export const HOLD_STALE_MS = 15 * 60_000;
+export const HOLD_STALE_MS = 15 * MINUTE;
 const holdKey = id => `bhold:${id}`;
 const monthOf = now => new Date(now).toISOString().slice(0, 7);
 

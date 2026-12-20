@@ -10,11 +10,12 @@
 import { rpc } from '../../utils/rpc.js';
 import { vendorFetch } from '../../utils/vendor-fetch.js';
 import { recordMembership, rosterName } from '../../services/rosters.js';
+import { DAY_SECONDS } from '../../utils/time.js';
 
 const GRAPH = 'https://graph.microsoft.com/v1.0/';
 const UA = 'devicebasedauth.org/1.0 (+https://devicebasedauth.org)';
 const GUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
-const FACT_TTL_S = 3 * 86_400;
+const FACT_TTL_S = 3 * DAY_SECONDS;
 const MAX_PAGES = 3;
 const SOURCE = 'entra.graph.watch';
 

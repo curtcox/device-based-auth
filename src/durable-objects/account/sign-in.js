@@ -12,9 +12,10 @@ import { RETRY_AFTER_S, answerRequest, approvalLink, factorView, findRequest, ga
 import { dashboardState } from './shared.js';
 import { DASHBOARD_NET_PASS_MS } from './dashboard-net.js';
 import { approvalTimeout } from '../../services/approval-timeout.js';
+import { DAY, MINUTE } from '../../utils/time.js';
 
 // A confirmed dashboard session stays confirmed this long (Clerk sessions last at most a week).
-const CONFIRMED_SESSION_MS = 7 * 86400000;
+const CONFIRMED_SESSION_MS = 7 * DAY;
 
 /**
  * Gated sign-ins and confirmations: sign-in gate settings, Sign in with devicebasedauth.org and its
@@ -146,7 +147,7 @@ export class AccountSignIn {
       const store = async (claims, rttMs = rtt?.rtt_ms) => {
         await tx.put(`code:${code.id}`, { ...code, ...claims, ...(net ? { dba_net: dbaNet(rttMs) } : {}), amr: [...new Set([...code.amr, ...(claims.amr || [])])], created_at: now });
         const alarm = await tx.getAlarm();
-        if (!alarm || alarm > now + 600000) await tx.setAlarm(now + 600000);
+        if (!alarm || alarm > now + 10 * MINUTE) await tx.setAlarm(now + 10 * MINUTE);
         return { status: 'stored' };
       };
       if (!entries) {
@@ -355,7 +356,7 @@ export class AccountSignIn {
   async op_put_code({ id, code }, now) {
     await this.storage.put(`code:${id}`, { ...code, created_at: now });
     const alarm = await this.storage.getAlarm();
-    if (!alarm || alarm > now + 600000) await this.storage.setAlarm(now + 600000);
+    if (!alarm || alarm > now + 10 * MINUTE) await this.storage.setAlarm(now + 10 * MINUTE);
     return { ok: true };
   }
 

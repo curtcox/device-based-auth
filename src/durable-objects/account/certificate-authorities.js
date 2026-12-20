@@ -2,9 +2,10 @@ import { assert } from '../../utils/errors.js';
 import { charge } from '../ledger.js';
 import { price } from '../../utils/pricing.js';
 import { RECORD_RETENTION_MS } from './shared.js';
+import { DAY } from '../../utils/time.js';
 
 export const CA_PER_ACCOUNT = 10;
-const YEAR_MS = 365 * 86400000;
+const YEAR_MS = 365 * DAY;
 const key = id => `ca:${id}`;
 
 /**

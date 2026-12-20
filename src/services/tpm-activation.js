@@ -28,6 +28,7 @@ import { b64u, jwkThumbprint } from '../../packages/verify/src/jose.js';
 import { parseCertificate, signedBy, basicConstraints } from './attestation.js';
 import { reader, parseTpmPublic, parseCertInfo, tpmManufacturer, tpmObjectName, REQUIRED_ATTRIBUTES, parseTpmCrl } from './tpm-attestation.js';
 import { TPM_EK_ANCHORS } from './tpm-ek-anchors.js';
+import { HOUR, HOUR_SECONDS } from '../utils/time.js';
 
 const RSA_ENCRYPTION = '1.2.840.113549.1.1.1';
 const RSAES_OAEP = '1.2.840.113549.1.1.7';
@@ -213,7 +214,7 @@ export async function verifyEkCertificate(ekCertificate, chain = [], anchors = t
 const CRL_DISTRIBUTION_POINTS = '2.5.29.31';
 const MAX_CRL_BYTES = 1 << 20;
 const MAX_CRL_URLS = 3;
-const CRL_CACHE_MS = 3600_000;
+const CRL_CACHE_MS = HOUR;
 const CRL_CACHE_ENTRIES = 64;
 const crlCache = new Map(); // `${url} ${issuer key}` → { serials, until }
 
@@ -239,7 +240,7 @@ async function crlSerials(url, issuerSpki, fetcher, now) {
   const key = `${url} ${b64u(issuerSpki)}`;
   const cached = crlCache.get(key);
   if (cached && cached.until > now) return cached.serials;
-  const response = await fetcher(url, { cf: { cacheTtl: 3600, cacheEverything: true } });
+  const response = await fetcher(url, { cf: { cacheTtl: HOUR_SECONDS, cacheEverything: true } });
   if (!response.ok) throw new Error(`HTTP ${response.status}`);
   if (Number(response.headers.get('content-length')) > MAX_CRL_BYTES) throw new Error('CRL too large');
   const der = new Uint8Array(await response.arrayBuffer());

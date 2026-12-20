@@ -2,9 +2,10 @@ import { assert } from '../../utils/errors.js';
 import { charge } from '../ledger.js';
 import { scheduleCompaction } from './shared.js';
 import { randomId } from '../../utils/ids.js';
+import { MINUTE, DAY_SECONDS } from '../../utils/time.js';
 
 /** A bearer-form service record lasts a year and is extended while the policy is used. */
-const BEARER_RECORD_SECONDS = 365 * 86400;
+const BEARER_RECORD_SECONDS = 365 * DAY_SECONDS;
 
 export const MAX_TRUST_POLICIES = 50;
 const policyKey = id => `wtp:${id}`;
@@ -100,11 +101,11 @@ export class AccountTrustPolicies {
         record = p?.bearer_cid ? await tx.get(`cred:${p.bearer_cid}`) : null;
         assert(record && !record.revoked_at && record.exp * 1000 > now, 'bearer_revoked', 'This policy\'s bearer tokens were revoked; create the policy again to allow them', 403);
         const iat = Math.floor(now / 1000);
-        if (record.exp - iat < 30 * 86400) { record = { ...record, iat, exp: iat + BEARER_RECORD_SECONDS }; await tx.put(`cred:${record.cid}`, record); }
+        if (record.exp - iat < 30 * DAY_SECONDS) { record = { ...record, iat, exp: iat + BEARER_RECORD_SECONDS }; await tx.put(`cred:${record.cid}`, record); }
         charged = (await charge(tx, { id: `workload-${key}`, kind: 'workload_exchange', amount: price, detail: { policy, bearer: true } }, now)).charged;
       }
-      await tx.put(`wljti:${key}`, { expires_at: Math.max(expires_at, now + 60000) });
-      await this.scheduleWake(tx, Math.max(expires_at, now + 60000));
+      await tx.put(`wljti:${key}`, { expires_at: Math.max(expires_at, now + MINUTE) });
+      await this.scheduleWake(tx, Math.max(expires_at, now + MINUTE));
       if (p) await tx.put(policyKey(policy), { ...p, last_used_at: now, uses: (p.uses ?? 0) + 1 });
       return bearer ? { claimed: true, record: { cid: record.cid, device_id: record.device_id, device: record.device, status: record.status, exp: record.exp }, charged } : { claimed: true };
     });

@@ -1,6 +1,7 @@
 import { assert } from '../../utils/errors.js';
 import { charge } from '../ledger.js';
 import { randomId } from '../../utils/ids.js';
+import { MINUTE } from '../../utils/time.js';
 
 export const MAX_ASSERTION_ISSUERS = 5;
 const issuerKey = id => `asi:${id}`;
@@ -68,7 +69,7 @@ export class AccountAssertionIssuers {
       const record = cid ? await tx.get(`cred:${cid}`) : null;
       assert(record && record.purpose === 'connector' && !record.revoked_at && record.exp * 1000 > now && record.aud.includes(site), 'not_connected', 'This client is not connected to that site for this account; connect it once through the consent screen', 400);
       const paid = await charge(tx, { kind: 'identity_exchange', amount: price, aggregate: true }, now);
-      const until = Math.max(expires_at, now + 60000);
+      const until = Math.max(expires_at, now + MINUTE);
       await tx.put(`jagjti:${key}`, { expires_at: until });
       await this.scheduleWake(tx, until);
       return { record, charged: paid.charged };

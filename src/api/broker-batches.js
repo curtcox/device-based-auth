@@ -13,6 +13,7 @@ import { price } from '../utils/pricing.js';
 import { vendorFetch } from '../utils/vendor-fetch.js';
 import { BROKER_MAX_BODY, BROKER_MAX_TOKENS, FAMILIES, vendorError } from '../services/broker.js';
 import { recordLinkResult, requireModelGrant } from './broker.js';
+import { MINUTE } from '../utils/time.js';
 
 const LINK_ID = /^lnk_[0-9A-Z]{16}$/;
 const FILE_ID = /^file-[A-Za-z0-9_-]{4,120}$/;
@@ -167,7 +168,7 @@ export async function brokerBatches(route, request, env, auth) {
   let response;
   try {
     response = await vendorFetch(env)(url, {
-      method, redirect: 'manual', signal: AbortSignal.timeout(60_000),
+      method, redirect: 'manual', signal: AbortSignal.timeout(MINUTE),
       headers: { ...spec.headers(paid.access_token, request), ...(bodyText !== undefined ? { 'Content-Type': 'application/json' } : {}) },
       ...(bodyText !== undefined ? { body: bodyText } : {})
     });

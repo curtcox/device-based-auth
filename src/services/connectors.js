@@ -18,9 +18,10 @@ import { activeSigner, issuerName } from './issuer.js';
 import { signConnectorToken } from '../../packages/verify/src/issuer.js';
 import { flagEnabled } from '../providers/registry.js';
 import { knownClientByCimd } from '../auth/known-clients.js';
+import { DAY_SECONDS, HOUR_SECONDS } from '../utils/time.js';
 
 /** Connector access tokens last an hour (AN §5.2). */
-export const CONNECTOR_TOKEN_SECONDS = 3600;
+export const CONNECTOR_TOKEN_SECONDS = HOUR_SECONDS;
 /**
  * A refresh the account's balance couldn't pay for gets a token this short, marked `unpaid: true`,
  * so a paid one follows soon after a top-up (spec/credential.md §6d).
@@ -34,7 +35,7 @@ export function unpaidRefreshOk(siteName) {
   return UNPAID_REFRESH.has(FIRST_PARTY.find(s => s.name === siteName)?.namespace);
 }
 /** A record lasts a year from its latest consent; after that the client connects again. */
-export const CONNECTOR_LIFETIME = 365 * 86400;
+export const CONNECTOR_LIFETIME = 365 * DAY_SECONDS;
 /** At most this many live connector records per account. */
 export const MAX_CONNECTORS = 25;
 

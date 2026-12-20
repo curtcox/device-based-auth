@@ -13,6 +13,7 @@ import { parseCertificate, requireCaChain, signedBy } from './attestation.js';
 import { answerChallenge } from './webauthn.js';
 import { children, parseOne, decodeOid } from './der.js';
 import { flagEnabled } from '../providers/registry.js';
+import { MINUTE } from '../utils/time.js';
 
 export const DEFAULT_DOCTYPE = 'org.iso.18013.5.1.mDL';
 export const DEFAULT_NAMESPACE = 'org.iso.18013.5.1';
@@ -23,7 +24,7 @@ const MAX_CLAIMS = 8;
 const MAX_ISSUERS = 16;
 const MAX_VP_BYTES = 65536;
 const MAX_CHAIN = 8;
-const SKEW_MS = 5 * 60 * 1000;
+const SKEW_MS = 5 * MINUTE;
 
 const COSE_ALGS = {
   [-7]: { name: 'ECDSA', namedCurve: 'P-256', hash: 'SHA-256', size: 32 },

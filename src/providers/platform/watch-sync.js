@@ -20,9 +20,10 @@ import { WATCHES, watchToken, storageStore, watchMode } from './watches.js';
 import microsoft from './microsoft.js';
 import google from './google.js';
 import { MAX_EVENT_QUEUE, queueEvent, queuedCount, seenDelivery } from './route-queue.js';
+import { MINUTE } from '../../utils/time.js';
 
 const ADAPTERS = Object.freeze({ microsoft, google });
-const RETRY_MS = 60_000;
+const RETRY_MS = MINUTE;
 
 /** Runs both jobs; returns when to wake next (null when nothing is waiting). */
 export async function syncWatchWork(env, storage, now) {

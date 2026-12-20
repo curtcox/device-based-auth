@@ -7,13 +7,14 @@ import { DBA_EVENT_SOURCE, EVENT_SOURCES } from '../../services/joined-events.js
 import { JOINED_SITES } from '../../services/joined.js';
 import { joinedEndpoint } from '../../services/joined-local-origins.js';
 import { signSiteEvent } from '../../../packages/verify/src/site-events.js';
+import { MINUTE, HOUR_SECONDS } from '../../utils/time.js';
 
 export const LINK_EVENT_OUTBOX = 'lnev:';
 export const LINK_EVENT_ATTEMPTS = 2;
 export const LINK_EVENT_MAX_PENDING = 50;
-export const LINK_EVENT_MAX_AGE_MS = 10 * 60_000;
+export const LINK_EVENT_MAX_AGE_MS = 10 * MINUTE;
 const BATCH = 10;
-const RETRY_MS = 60_000;
+const RETRY_MS = MINUTE;
 const live = (record, now) => record?.kind === 'service' && record.purpose === 'events' && !record.revoked_at && record.exp * 1000 > now;
 
 /** A verified link generation; legacy records fall back to their last verification time. */
@@ -46,7 +47,7 @@ export class AccountLinkEvents {
         return {};
       }
       if (status !== 429 || link.vendor_limited_until > now) return {};
-      const seconds = Number.isSafeInteger(retry_after_s) ? Math.min(3600, Math.max(1, retry_after_s)) : 60;
+      const seconds = Number.isSafeInteger(retry_after_s) ? Math.min(HOUR_SECONDS, Math.max(1, retry_after_s)) : 60;
       const next = { ...link, vendor_limited_until: now + seconds * 1000 };
       await tx.put(`lnk:${id}`, next);
       await this.audit(tx, now, 'link.limited', { link: id, provider: link.provider, reason: 'vendor_429', retry_after_s: seconds });

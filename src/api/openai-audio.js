@@ -10,6 +10,7 @@ import { price } from '../utils/pricing.js';
 import { vendorFetch } from '../utils/vendor-fetch.js';
 import { FAMILIES, vendorError, vendorUserId } from '../services/broker.js';
 import { recordLinkResult, requireModelGrant } from './broker.js';
+import { MINUTE } from '../utils/time.js';
 
 const LINK_ID = /^lnk_[0-9A-Z]{16}$/;
 const MODEL_RE = /^(?:gpt-4o(?:-mini)?-transcribe|gpt-transcribe|whisper-1)$/;
@@ -80,7 +81,7 @@ export async function openaiAudioTranscriptions(_route, request, env, auth) {
   let response;
   try {
     response = await vendorFetch(env)(spec.url(paid), {
-      method: 'POST', redirect: 'manual', signal: AbortSignal.timeout(60_000),
+      method: 'POST', redirect: 'manual', signal: AbortSignal.timeout(MINUTE),
       headers: spec.headers(paid.access_token, request, safetyId),
       body: outbound
     });

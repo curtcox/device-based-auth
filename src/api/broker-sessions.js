@@ -4,6 +4,7 @@ import { price } from '../utils/pricing.js';
 import { vendorFetch } from '../utils/vendor-fetch.js';
 import { BROKER_MAX_BODY, FAMILIES, vendorError } from '../services/broker.js';
 import { recordLinkResult, requireModelGrant } from './broker.js';
+import { MINUTE } from '../utils/time.js';
 
 const FAMILY = 'claude-agents';
 const AGENT_ID = /^agent_[A-Za-z0-9]{1,100}$/;
@@ -54,7 +55,7 @@ async function forward(env, auth, request, paid, url, init) {
   const spec = FAMILIES[FAMILY].routes[paid.provider];
   let response;
   try {
-    response = await vendorFetch(env)(url, { ...init, redirect: 'manual', signal: AbortSignal.timeout(60_000), headers: { ...spec.headers(paid.access_token, request), ...(init.body ? { 'Content-Type': 'application/json' } : {}) } });
+    response = await vendorFetch(env)(url, { ...init, redirect: 'manual', signal: AbortSignal.timeout(MINUTE), headers: { ...spec.headers(paid.access_token, request), ...(init.body ? { 'Content-Type': 'application/json' } : {}) } });
   } catch {
     assert(false, `${paid.provider}_unreachable`, `${paid.provider} could not be reached`, 502);
   }

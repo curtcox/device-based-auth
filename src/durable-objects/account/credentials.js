@@ -13,9 +13,10 @@ import { cancelConnectorSubscriptions } from './mcp-events.js';
 import { cancelConnectorTasks } from './mcp-tasks.js';
 import { FREE_LEDGER_ISSUES_PER_DAY } from '../../services/first-party.js';
 import { price as operationPrice } from '../../utils/pricing.js';
+import { MINUTE } from '../../utils/time.js';
 
 const EVENTS_KEPT = 50;
-const OUTBOX_RETRY_MS = 60000;
+const OUTBOX_RETRY_MS = MINUTE;
 // Devices per page of GET /api/v1/devices.
 const DEVICE_PAGE = 200;
 const monthOf = now => new Date(now).toISOString().slice(0, 7);

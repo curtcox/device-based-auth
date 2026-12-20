@@ -28,10 +28,11 @@ import { SECRET_METHODS, newClientSecret, presentedClientAuth, clientSecretValid
 import { findConnectorSite } from '../services/audience-connectors.js';
 import { CONNECTOR_TOKEN_SECONDS, UNPAID_TOKEN_SECONDS, unpaidRefreshOk, connectorToken, connectorScope, describeConnectorSite, describeGateway } from '../services/connectors.js';
 import { GATEWAY_SLOT, gatewayResource, signGatewayToken } from '../services/gateway.js';
+import { HOUR_SECONDS } from '../utils/time.js';
 
 export const MCP_CLIENT_PREFIX = 'dbamcp_';
 export const REFRESH_PREFIX = 'dbar_';
-export const MCP_ACCESS_SECONDS = 3600;
+export const MCP_ACCESS_SECONDS = HOUR_SECONDS;
 /** Does a client accept this redirect (exact, or loopback with any port)? */
 export const clientRedirectAllowed = (client, redirectUri) => client.redirect_uris.some(r => redirectMatches(r, redirectUri));
 /** Read-only scopes, granted when a client asks for none. */

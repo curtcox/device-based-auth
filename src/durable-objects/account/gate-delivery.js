@@ -4,6 +4,7 @@ import { unseal } from '../../services/sealing.js';
 import { gateKey, postGateEvent, signGateEvent, verifyGateAnswer } from '../gates.js';
 import { groupTargets } from './group-invites.js';
 import { answerRequest, callbackUrl, requestKey, requestUntil, vendorTargets, visibleRequest, webhookTargets } from '../gate-requests.js';
+import { HOUR } from '../../utils/time.js';
 
 /**
  * Reaching gates over the network: Duo and Okta Verify pushes (started, then polled from the
@@ -78,7 +79,7 @@ export class AccountGateDelivery {
         }
       }
     }
-    for (const [key, at] of this.vendorPolls) if (at < now - 3600000) this.vendorPolls.delete(key);
+    for (const [key, at] of this.vendorPolls) if (at < now - HOUR) this.vendorPolls.delete(key);
     if (answers.length) {
       const byTimeout = [];
       await this.tx(async tx => {

@@ -8,12 +8,12 @@ import { sessionProvider } from '../providers/sign-in/index.js';
 import { isMcpAccessToken, authenticateMcpToken } from '../api/mcp-oauth.js';
 import { sameStatusEntry } from '../durable-objects/account-do.js';
 import { resolveDbaNet, measureDbaRtt } from './dba-net.js';
+import { REQUEST_LIMITS } from '../utils/limits.js';
 
 export const API_KEY_PREFIX = 'dbak_';
 
-// Per-caller request limits per minute. The check runs inside the account's authentication call,
-// so it costs no Durable Object request of its own.
-const SESSION_RATE = 300; const RATE = 120;
+// Per-caller request limits (REQUEST_LIMITS). The check runs inside the account's authentication
+// call, so it costs no Durable Object request of its own.
 
 /**
  * Authenticate: LocalDev (local only), a sign-in provider's session tokens (Clerk; optional), API keys (dbak_…), and
@@ -29,7 +29,7 @@ export async function authenticate(request, env, { anyAudience = false, recovery
     assert(env.ENVIRONMENT === 'local', 'invalid_auth', 'Local authentication is disabled', 401);
     assert(/^[a-zA-Z0-9_-]{1,128}$/.test(account) && /^[a-zA-Z0-9_-]{1,64}$/.test(sessionName) && extra === undefined, 'invalid_auth', 'Invalid local user', 401);
     const session_key = `local:${sessionName}`;
-    const init = await rpc(env.ACCOUNTS, account, 'init', { account, rate: { id: 'session', limit: SESSION_RATE }, session: session_key, addr: clientAddress(request) });
+    const init = await rpc(env.ACCOUNTS, account, 'init', { account, rate: { id: 'session', limit: REQUEST_LIMITS.session }, session: session_key, addr: clientAddress(request) });
     return { account, session: true, kind: 'local', rated: true, session_key, dashboard: init.dashboard, ...dashboardNet(init, request) };
   }
   // A key sent the way another service wants it would otherwise be refused as something else.
@@ -48,7 +48,7 @@ export async function authenticate(request, env, { anyAudience = false, recovery
     // `dba_account`); the account must name this user back (op_init checks it), so the claim alone
     // opens nothing.
     const { account } = signedIn;
-    const init = await rpc(env.ACCOUNTS, account, 'init', { account, rate: { id: 'session', limit: SESSION_RATE }, session: session_key, addr: clientAddress(request), ...(account !== signedIn.sub ? { link_sub: signedIn.sub } : {}) });
+    const init = await rpc(env.ACCOUNTS, account, 'init', { account, rate: { id: 'session', limit: REQUEST_LIMITS.session }, session: session_key, addr: clientAddress(request), ...(account !== signedIn.sub ? { link_sub: signedIn.sub } : {}) });
     return { account, session: true, kind: provider.id, factor_age_minutes: signedIn.factor_age_minutes, rated: true, session_key, dashboard: init.dashboard, ...dashboardNet(init, request) };
   }
   if (header.startsWith('ApiKey ')) {
@@ -57,7 +57,7 @@ export async function authenticate(request, env, { anyAudience = false, recovery
     const payload = await verifyToken(token, API_KEY_PREFIX, env.TOKEN_SIGNING_KEY, 2048);
     // The signature says only whether this server made the string, so it tells nobody which keys exist.
     assert(payload && typeof payload.account === 'string' && typeof payload.id === 'string', 'invalid_auth', `Invalid API key: part of it is missing or was changed in copying (${token.length} characters arrived)`, 401, { reason: 'altered' });
-    const key = await rpc(env.ACCOUNTS, payload.account, 'authenticate-key', { id: payload.id, hash: await digest(token), rate: { id: payload.id, limit: RATE } });
+    const key = await rpc(env.ACCOUNTS, payload.account, 'authenticate-key', { id: payload.id, hash: await digest(token), rate: { id: payload.id, limit: REQUEST_LIMITS.other } });
     return { account: payload.account, key_id: payload.id, scopes: key.scopes, session: false, kind: 'key', rated: true };
   }
   assert(false, 'auth_required', 'Authentication required', 401);
@@ -101,7 +101,7 @@ async function authenticateDevice(request, env, credential, { anyAudience, recov
     // A proof answering this server's timed challenge (dba:* latency, B10 N8) measured a round trip.
     const network = networkLocation(request);
     const timed = await measureDbaRtt(env, payload, verifiedProof, network?.ip);
-    const status = await rpc(env.ACCOUNTS, payload.acct, 'credential-status', { cid: payload.cid, rate: { id: payload.cid, limit: RATE }, proof_key: `${verifiedProof.jkt}:${verifiedProof.jti}`, proof_exp: now + PROOF_MAX_AGE + 2 * CLOCK_SKEW, ...(timed ? { proof_nonce_issued_at: timed.issued_at } : {}), proof_iat: verifiedProof.iat, proof_nonce: verifiedProof.nonce, ...(dba ? { session: `cid:${payload.cid}`, addr: network?.ip ?? null } : {}) });
+    const status = await rpc(env.ACCOUNTS, payload.acct, 'credential-status', { cid: payload.cid, rate: { id: payload.cid, limit: REQUEST_LIMITS.other }, proof_key: `${verifiedProof.jkt}:${verifiedProof.jti}`, proof_exp: now + PROOF_MAX_AGE + 2 * CLOCK_SKEW, ...(timed ? { proof_nonce_issued_at: timed.issued_at } : {}), proof_iat: verifiedProof.iat, proof_nonce: verifiedProof.nonce, ...(dba ? { session: `cid:${payload.cid}`, addr: network?.ip ?? null } : {}) });
     // The account's object started a moment ago and cannot rule this proof out (credentials.js):
     // make a new proof with this nonce (RFC 9449 §8). The SDK, the CLI and the samples retry once.
     assert(!status.nonce_required, 'use_dpop_nonce', 'Make a new DPoP proof with the nonce in the DPoP-Nonce header (dpop_nonce) and send the request again', 401, { dpop_nonce: status.dpop_nonce });

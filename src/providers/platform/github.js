@@ -17,6 +17,7 @@ import { b64u } from '../../../packages/verify/src/jose.js';
 import { vendorFetch } from '../../utils/vendor-fetch.js';
 import githubDescriptor from '../github.js';
 import { actionFor } from '../registry.js';
+import { HOUR, HOUR_SECONDS } from '../../utils/time.js';
 
 const encoder = new TextEncoder();
 export const GITHUB_USER_AGENT = 'devicebasedauth.org/1.0 (+https://devicebasedauth.org)';
@@ -178,7 +179,7 @@ export default {
     const now = Date.now();
     return {
       access_token: data.access_token,
-      expires_at: now + (Number(data.expires_in) || 28800) * 1000,
+      expires_at: now + (Number(data.expires_in) || 8 * HOUR_SECONDS) * 1000,
       refresh_token: data.refresh_token || null,
       refresh_expires_at: data.refresh_token_expires_in ? now + Number(data.refresh_token_expires_in) * 1000 : null
     };
@@ -196,7 +197,7 @@ export default {
     const now = Date.now();
     return {
       access_token: data.access_token,
-      expires_at: now + (Number(data.expires_in) || 28800) * 1000,
+      expires_at: now + (Number(data.expires_in) || 8 * HOUR_SECONDS) * 1000,
       refresh_token: data.refresh_token || refreshToken,
       refresh_expires_at: data.refresh_token_expires_in ? now + Number(data.refresh_token_expires_in) * 1000 : null
     };
@@ -240,7 +241,7 @@ export default {
     try { data = JSON.parse(text); } catch { /* handled below */ }
     if (!res.ok) {
       if (res.status === 429) {
-        const retryAfter = Math.min(Number(res.headers.get('Retry-After')) || 60, 3600);
+        const retryAfter = Math.min(Number(res.headers.get('Retry-After')) || 60, HOUR_SECONDS);
         assert(false, 'github_throttled', data.message || 'GitHub rate limit exceeded', 429, { retry_after_s: retryAfter, github: { status: 429, message: data.message, documentation_url: data.documentation_url } });
       }
       assert(false, `github_${res.status}`, data.message || `GitHub answered HTTP ${res.status}`, res.status === 401 || res.status === 403 ? 502 : res.status, { github: { status: res.status, message: data.message, documentation_url: data.documentation_url } });
@@ -248,7 +249,7 @@ export default {
     return {
       access_token: data.token,
       expires_at: data.expires_at,
-      expires_at_ms: Date.parse(data.expires_at) || Date.now() + 3600_000,
+      expires_at_ms: Date.parse(data.expires_at) || Date.now() + HOUR,
       permissions: data.permissions || permissions,
       repository_ids: (data.repositories || []).map(r => String(r.id))
     };

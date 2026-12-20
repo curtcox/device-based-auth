@@ -33,8 +33,9 @@ import googleAdapter, { GOOGLE_USER_AGENT } from '../providers/platform/google.j
 import { mintWorkloadJwt, operatorSubject } from './workload-issuer.js';
 import { LINKED_BILLING_AUDIENCE, LINKED_BILLING_ISSUER } from './claude-linked-billing.js';
 import { b64u, decodeJws } from '../../packages/verify/src/jose.js';
+import { MINUTE } from '../utils/time.js';
 
-export const LINK_STATE_MS = 10 * 60_000;
+export const LINK_STATE_MS = 10 * MINUTE;
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
 const MSA_TENANT = '9188040d-6c67-4c5b-b112-36a304b66dad';
 const DBA_UA = 'devicebasedauth.org/1.0 (+https://devicebasedauth.org)';

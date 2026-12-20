@@ -20,9 +20,9 @@ import { rpc } from '../../utils/rpc.js';
 import { providerDoName } from '../../durable-objects/provider-do.js';
 import { googleCall } from './watch-google.js';
 import { pubsubTopic } from './watch-google-forms.js';
+import { DAY } from '../../utils/time.js';
 
 const API = 'https://workspaceevents.googleapis.com/v1';
-const DAY = 86_400_000;
 const ID = '[A-Za-z0-9_-]{1,200}';
 export const SUBSCRIPTION_RE = /^\/\/workspaceevents\.googleapis\.com\/subscriptions\/([A-Za-z0-9_-]{1,200})$/;
 const LIFECYCLE = {

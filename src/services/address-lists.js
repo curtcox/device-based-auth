@@ -5,6 +5,7 @@ import { signJws, decodeJws } from '../../packages/verify/src/jose.js';
 import { ADDRESS_LIST_TYP, grantAddressLists } from '../../packages/verify/src/address-lists.js';
 import { activeSigner, issuerName } from './issuer.js';
 import { AUDIENCE_NAME } from '../durable-objects/registry-do.js';
+import { DAY, HOUR, MINUTE, DAY_SECONDS } from '../utils/time.js';
 
 /**
  * Named address lists (task B10 N3, done/network_constraints.md §4): account-owned sets of CIDR
@@ -13,11 +14,10 @@ import { AUDIENCE_NAME } from '../durable-objects/registry-do.js';
  */
 export const ADDRESS_LIST_LIMITS = Object.freeze({ cidrs: 10_000, perAccount: 50, nameLength: 100, chunk: 1000 });
 /** A published copy is valid this long; it is re-signed well before (REPUBLISH_AFTER_MS). */
-export const ADDRESS_LIST_LIFETIME_S = 86400;
-export const REPUBLISH_AFTER_MS = 20 * 3600000;
+export const ADDRESS_LIST_LIFETIME_S = DAY_SECONDS;
+export const REPUBLISH_AFTER_MS = 20 * HOUR;
 /** Changes are published at most this often per list (debounced on the account's alarm). */
-export const PUBLISH_INTERVAL_MS = 60000;
-const DAY_MS = 86400000;
+export const PUBLISH_INTERVAL_MS = MINUTE;
 
 /** Where a list is published: status.devicebasedauth.org/v1/addresses/{id}. */
 export function addressListUri(env, id) { return `${env.STATUS_ORIGIN || 'https://status.devicebasedauth.org'}/v1/addresses/${id}`; }
@@ -63,7 +63,7 @@ export function cleanAddressListInput(body, { create }) {
 export function addressListUnits(count) { return Math.max(1, Math.ceil(count / ADDRESS_LIST_LIMITS.chunk)); }
 
 /** Whole days a change extends the list's prepaid published life to (now + retention). */
-export function extensionDays(paidUntil, newUntil) { return Math.max(0, Math.ceil((newUntil - paidUntil) / DAY_MS)); }
+export function extensionDays(paidUntil, newUntil) { return Math.max(0, Math.ceil((newUntil - paidUntil) / DAY)); }
 
 /**
  * Sign the list as it stands and put it on R2. A deleted list is published as a tombstone that
@@ -97,7 +97,7 @@ export async function readAddressList(env, id, now = Date.now()) {
 // Per environment (a Worker has one; tests make many): id -> { list, until }. A list is read from
 // R2 at most once a minute per isolate, as verifiers read it through the CDN.
 const onlineCaches = new WeakMap();
-const ONLINE_CACHE_MS = 60000;
+const ONLINE_CACHE_MS = MINUTE;
 
 /**
  * The address_lists context for online decisions (spec/evaluation.md §3.10), read from R2:

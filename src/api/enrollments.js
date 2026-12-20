@@ -19,6 +19,7 @@ import { verifyCredential, VerificationError } from '../../packages/verify/src/c
 import { credentialDeviceKeyId } from '../../packages/verify/src/device-key.js';
 import { jwks, issuerName } from '../services/issuer.js';
 import { applyInvitation } from '../services/invitations.js';
+import { DAY_SECONDS, HOUR_SECONDS } from '../utils/time.js';
 
 export const ENROLL_TYP = 'dba-enroll+jwt';
 const ENROLLMENT_SECONDS = 900;
@@ -108,7 +109,7 @@ export async function startEnrollment(request, env) {
   const now = Math.floor(Date.now() / 1000);
   const id = randomId('enr');
   const exp = now + approvalSeconds;
-  const receiptSeconds = body.approval_timeout_seconds === undefined ? 3600 : approvalSeconds;
+  const receiptSeconds = body.approval_timeout_seconds === undefined ? HOUR_SECONDS : approvalSeconds;
   const ticket = await signToken('enr_', { id, jwk, jkt: await jwkThumbprint(jwk), aud: payload.aud, grants: payload.grants, ...(observers.length ? { revocation_observers: observers } : {}), ...(account ? { requested_account: account } : {}), ...(payload.invitation ? { invited: true } : {}), ...(payload.manifest ? { manifest: payload.manifest } : {}), device: cleanDevice(payload.device), attestation, ...(lineage ? { lineage } : {}), lifetime, return_origin: returnOrigin, ...(requestedBy ? { requested_by: requestedBy } : {}), ...(body.approval_timeout_seconds === undefined ? {} : { receipt_seconds: receiptSeconds }), exp }, env.TOKEN_SIGNING_KEY);
   const poll = await signToken('enp_', { id, approval_expires_at: exp, exp: exp + receiptSeconds }, env.TOKEN_SIGNING_KEY);
   return { enrollment_id: id, approval_url: `${env.APP_ORIGIN}/approve.html#${ticket}`, request: ticket, poll_url: `${env.APP_ORIGIN}/api/v1/enrollments/${id}?poll_token=${encodeURIComponent(poll)}`, poll_token: poll, interval: POLL_INTERVAL, expires_in: approvalSeconds };
@@ -197,7 +198,7 @@ export async function approveEnrollment(request, env, auth) {
     await rpc(env.ACCOUNTS, auth.account, 'app-budget-consent', { aud: approved.aud });
     await Promise.all(approved.aud.map(name => requireServiceOptIn(env, JOINED_SITES.find(site => site.name === name), AbortSignal.timeout(3000), { credentialSpend: true })));
     const interval = body.app_budget_interval_seconds ?? DEFAULT_APP_BUDGET_INTERVAL_SECONDS;
-    assert([3600, 86400].includes(interval), 'invalid_manifest', 'Choose hourly or daily budget checks');
+    assert([HOUR_SECONDS, DAY_SECONDS].includes(interval), 'invalid_manifest', 'Choose hourly or daily budget checks');
     appOptions = { app: approved.app, appBudget: { limit_microdollars: approved.budget_microdollars, action, interval_seconds: interval } };
   }
   // Reading the account for a day needs no recent sign-in, but then the day is final: renewing
@@ -225,7 +226,7 @@ export async function pollEnrollment(route, request, env) {
   const data = await verifyToken(token || '', 'enp_', env.TOKEN_SIGNING_KEY);
   assert(data && data.id === route.params.id, 'invalid_poll_token', 'Invalid or expired poll token', 401);
   const result = await rpc(env.ENROLLMENTS, data.id, 'get');
-  if (result.status === 'pending' && (data.approval_expires_at ?? data.exp - 3600) < Math.floor(Date.now() / 1000)) return { status: 'expired', interval: POLL_INTERVAL };
+  if (result.status === 'pending' && (data.approval_expires_at ?? data.exp - HOUR_SECONDS) < Math.floor(Date.now() / 1000)) return { status: 'expired', interval: POLL_INTERVAL };
   const { account: _account, ...visible } = result;
   return { ...visible, interval: POLL_INTERVAL };
 }

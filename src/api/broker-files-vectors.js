@@ -14,6 +14,7 @@ import { price } from '../utils/pricing.js';
 import { vendorFetch } from '../utils/vendor-fetch.js';
 import { BROKER_MAX_BODY, FAMILIES, vendorError } from '../services/broker.js';
 import { recordLinkResult, requireModelGrant } from './broker.js';
+import { MINUTE } from '../utils/time.js';
 
 const LINK_ID = /^lnk_[0-9A-Z]{16}$/;
 const VS_ID = /^vs_[A-Za-z0-9_-]{4,120}$/;
@@ -217,7 +218,7 @@ export async function openaiVectorStores(route, request, env, auth) {
         form.append('purpose', 'assistants');
         form.append('file', new Blob([attachPlan.upload.content], { type: attachPlan.upload.contentType }), attachPlan.upload.filename);
         const uploadRes = await vendorFetch(env)(spec.filesUrl(paid), {
-          method: 'POST', redirect: 'manual', signal: AbortSignal.timeout(60_000),
+          method: 'POST', redirect: 'manual', signal: AbortSignal.timeout(MINUTE),
           headers: baseHeaders, body: form
         });
         const uploadText = await uploadRes.text();
@@ -240,7 +241,7 @@ export async function openaiVectorStores(route, request, env, auth) {
       });
     }
     response = await vendorFetch(env)(`${spec.url(paid)}${vendorPath}`, {
-      method: request.method, redirect: 'manual', signal: AbortSignal.timeout(60_000),
+      method: request.method, redirect: 'manual', signal: AbortSignal.timeout(MINUTE),
       headers: { ...baseHeaders, ...(bodyText !== undefined ? { 'Content-Type': 'application/json' } : {}) },
       ...(bodyText !== undefined ? { body: bodyText } : {})
     });
@@ -296,7 +297,7 @@ export async function claudeFiles(route, request, env, auth) {
   let response;
   try {
     response = await vendorFetch(env)(`${spec.url(paid)}${vendorPath}`, {
-      method: request.method, redirect: 'manual', signal: AbortSignal.timeout(60_000),
+      method: request.method, redirect: 'manual', signal: AbortSignal.timeout(MINUTE),
       headers: spec.headers(paid.access_token, request)
     });
   } catch {

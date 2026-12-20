@@ -16,10 +16,10 @@ import { vendorFetch } from '../../utils/vendor-fetch.js';
 import forms, { FORM_RE } from './watch-google-forms.js';
 import workspaceEvents, { EVENTS_API_EVENTS, isEventsSource, parseEventsSource } from './watch-google-events.js';
 import gmail, { GMAIL_EVENTS, parseMailboxSource } from './watch-google-gmail.js';
+import { HOUR } from '../../utils/time.js';
 
 const API = 'https://www.googleapis.com';
 const UA = 'devicebasedauth.org/1.0 (+https://devicebasedauth.org)';
-const HOUR = 3600_000;
 const ID = '[A-Za-z0-9@._%+-]{1,200}';
 
 // Requested lifetimes: Calendar channels a week; Drive file channels at most a day.

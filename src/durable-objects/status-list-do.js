@@ -2,10 +2,11 @@ import { assert, errorResponse } from '../utils/errors.js';
 import { setBit, getBit } from '../../packages/verify/src/status-list.js';
 import { signStatusList } from '../../packages/verify/src/issuer.js';
 import { activeSigner, statusUri, issuerName } from '../services/issuer.js';
+import { HOUR } from '../utils/time.js';
 
 export const SHARD_SIZE = 262144; // 32 KiB of bits per shard keeps every stored value small.
 const PUBLISH_DELAY_MS = 30000;
-const REPUBLISH_AFTER_MS = 12 * 3600000;
+const REPUBLISH_AFTER_MS = 12 * HOUR;
 
 /**
  * One status-list shard: allocates indexes, records revocations, and publishes the signed list

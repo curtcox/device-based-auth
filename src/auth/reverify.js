@@ -2,6 +2,7 @@ import { ApiError, assert } from '../utils/errors.js';
 import { actionMatches } from '../../packages/verify/src/grants.js';
 import { SESSION, canAccess } from './scopes.js';
 import { DBA_SCOPES } from '../services/first-party.js';
+import { MINUTE, DAY_SECONDS } from '../utils/time.js';
 
 /** How recent a sign-in must be for account-control operations (master plan §10, task S8). */
 export const REVERIFY_MINUTES = 10;
@@ -23,7 +24,7 @@ export function hasDbaAction(grants) {
 }
 
 /** The longest a device approved without a recent sign-in may read the account, renewals included. */
-export const READ_ONLY_SECONDS = 24 * 3600;
+export const READ_ONLY_SECONDS = DAY_SECONDS;
 const READ_ACTIONS = new Set(Object.keys(DBA_SCOPES).filter(scope => scope.endsWith(':read')).map(scope => `dba:${scope}`));
 
 /**
@@ -62,7 +63,7 @@ export function requireDbaActionsWithinScopes(auth, grants) {
  */
 export function recentlySignedIn(auth, now = Date.now()) {
   if (!auth || auth.kind === 'local' || auth.kind === 'key') return true;
-  if (auth.kind === 'device') return !!auth.device?.dba && Number.isFinite(auth.device.signed_in_at) && now - auth.device.signed_in_at <= REVERIFY_MINUTES * 60000;
+  if (auth.kind === 'device') return !!auth.device?.dba && Number.isFinite(auth.device.signed_in_at) && now - auth.device.signed_in_at <= REVERIFY_MINUTES * MINUTE;
   return auth.kind === 'clerk' && auth.factor_age_minutes !== null && auth.factor_age_minutes !== undefined && auth.factor_age_minutes <= REVERIFY_MINUTES;
 }
 

@@ -7,6 +7,7 @@ import { ACR, loadGates, meetsAcr, meetsPolicy, signInClaims } from '../gates.js
 import { RETRY_AFTER_S, approvalLink, findRequest, gateSignature, hasFactorGates, howPassed, requestKey } from '../gate-requests.js';
 import { PAGE } from './shared.js';
 import { prepareServiceCircle, serviceCircleKey, visibleServiceCircle } from '../service-circles.js';
+import { DAY, MINUTE } from '../../utils/time.js';
 
 /**
  * How long a used proof is remembered: a verifier takes one dated up to CLOCK_SKEW ahead, for
@@ -161,7 +162,7 @@ export class AccountAuthorize {
       if (message && !spent && seen) { this.proofs.delete(proof); seen = false; }
       if (cred) await tx.put(`decision:${cid}:${pad(now)}:${randomId('d', 6)}`, { at: now, audience, action, resource: resource ?? null, country: country ?? null, allow: decision.allow, code: decision.code, grant_index: decision.grant_index ?? null, caller, jti, ...(proof && spent ? { proof } : {}), ...(decision.by_timeout ? { by_timeout: true } : {}) });
       const alarm = await tx.getAlarm();
-      const wake = asked ? Math.max(...asked.entries.map(e => e.deadline)) + 60000 : now + 86400000;
+      const wake = asked ? Math.max(...asked.entries.map(e => e.deadline)) + MINUTE : now + DAY;
       if (!alarm || alarm > wake) await tx.setAlarm(wake);
       return decision;
     });

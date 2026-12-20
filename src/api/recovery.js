@@ -11,6 +11,7 @@ import { cleanDevice, issueCredential } from '../services/credentials.js';
 import { appAudience } from '../services/issuer.js';
 import { readEnrollRequest } from './enrollments.js';
 import { DASHBOARD_GRANTS } from './signup.js';
+import { DAY, HOUR } from '../utils/time.js';
 
 // Getting back in after losing every device (done/clerk_free_accounts.md §3.5, task B9). Works
 // the same for Clerk accounts and accounts made by paying; nobody needs to be signed in.
@@ -55,9 +56,9 @@ export async function recoverAccount(request, env) {
     const hash = await emailHash(address); const id = randomId('erc');
     const { account } = await rpc(env.REGISTRY, 'global', 'email-get', { hash });
     if (account) await rpc(env.ACCOUNTS, account, 'email-recovery-start', { id, jkt, device_name: device.name ?? null, account });
-    const exp = Math.ceil((Date.now() + EMAIL_LINK_MS + EMAIL_RECOVERY_WAIT_MS + 7 * 86400000) / 1000);
+    const exp = Math.ceil((Date.now() + EMAIL_LINK_MS + EMAIL_RECOVERY_WAIT_MS + 7 * DAY) / 1000);
     const ticket = await signToken(TICKET_PREFIX, { via: 'email', h: hash, id, jwk, jkt, device, lifetime, attestation, exp }, env.TOKEN_SIGNING_KEY);
-    return { status: 'pending', stage: 'waiting_for_link', message: 'If this address belongs to an account, a recovery link was emailed to it', wait_hours: EMAIL_RECOVERY_WAIT_MS / 3600000, ticket, complete_url: `${env.APP_ORIGIN}/api/v1/recover/complete`, interval: EMAIL_POLL_INTERVAL };
+    return { status: 'pending', stage: 'waiting_for_link', message: 'If this address belongs to an account, a recovery link was emailed to it', wait_hours: EMAIL_RECOVERY_WAIT_MS / HOUR, ticket, complete_url: `${env.APP_ORIGIN}/api/v1/recover/complete`, interval: EMAIL_POLL_INTERVAL };
   }
   if (via === 'gate') {
     const asked = await rpc(env.ACCOUNTS, body.account, 'recover-gate-start', { jkt, device_name: device.name ?? null, account: body.account });

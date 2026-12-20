@@ -2,6 +2,7 @@ import { assert } from '../utils/errors.js';
 import { rpc } from '../utils/rpc.js';
 import { withdrawnIssuerKeys } from '../services/issuer.js';
 import { SHARD_SIZE } from '../durable-objects/status-list-do.js';
+import { HOUR } from '../utils/time.js';
 
 const HEADERS = { 'Content-Type': 'application/statuslist+jwt', 'Cache-Control': 'public, max-age=60', 'Access-Control-Allow-Origin': '*' };
 
@@ -32,7 +33,7 @@ export async function republishStatusLists(env, now = Date.now()) {
   for (let shard = 0; shard < shards; shard++) {
     const info = await rpc(env.STATUS, `shard-${shard}`, 'info', { shard });
     used += info.next || 0;
-    if (!info.published_at || info.published_at < now - 12 * 3600000 || withdrawn.has(info.kid)) await rpc(env.STATUS, `shard-${shard}`, 'publish', { shard, now });
+    if (!info.published_at || info.published_at < now - 12 * HOUR || withdrawn.has(info.kid)) await rpc(env.STATUS, `shard-${shard}`, 'publish', { shard, now });
   }
   return { used, capacity: shards * SHARD_SIZE };
 }

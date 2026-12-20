@@ -4,9 +4,10 @@ import { randomId } from '../../utils/ids.js';
 import { emailConfigured, emailLine, sendEmail } from '../../services/email.js';
 import { NOTICE_INTERVAL_MS } from '../../services/push.js';
 import { scheduleCompaction } from './shared.js';
+import { MINUTE } from '../../utils/time.js';
 
 /** Wait before the second and third attempt when SES did not take a message. */
-export const EMAIL_RETRY_MS = Object.freeze([60_000, 600_000]);
+export const EMAIL_RETRY_MS = Object.freeze([MINUTE, 10 * MINUTE]);
 /** How much of the audit trail one digest reads, and how many of those it lists. */
 const DIGEST_SCAN = 200;
 const DIGEST_LINES = 20;

@@ -3,15 +3,16 @@
  */
 import { assert } from '../utils/errors.js';
 import { flagEnabled } from '../providers/registry.js';
+import { DAY, DAY_SECONDS } from '../utils/time.js';
 
-export const CIRCLE_LIMITS = Object.freeze({ members: 25, invitations: 25, threshold: 5, invitationMs: 2 * 86400000, weakeningMs: 86400000 });
+export const CIRCLE_LIMITS = Object.freeze({ members: 25, invitations: 25, threshold: 5, invitationMs: 2 * DAY, weakeningMs: DAY });
 export const circleConsentKey = (owner, gate) => `circle-consent:${owner}:${gate}`;
 export const circleGatesAvailable = env => flagEnabled(env, 'circles');
 
 export function cleanCircleInput(body, env) {
   assert(circleGatesAvailable(env), 'gate_kind_not_available', 'Circle gates are not available on this server', 400);
   assert(Number.isSafeInteger(body.n ?? 1) && (body.n ?? 1) >= 1 && (body.n ?? 1) <= CIRCLE_LIMITS.threshold, 'invalid_gate', 'Circle threshold must be 1–5');
-  assert(Number.isSafeInteger(body.min_wait_s ?? 300) && (body.min_wait_s ?? 300) >= 0 && (body.min_wait_s ?? 300) <= 86400, 'invalid_gate', 'Circle minimum wait must be 0–86400 seconds');
+  assert(Number.isSafeInteger(body.min_wait_s ?? 300) && (body.min_wait_s ?? 300) >= 0 && (body.min_wait_s ?? 300) <= DAY_SECONDS, 'invalid_gate', 'Circle minimum wait must be 0–86400 seconds');
   return { n: body.n ?? 1, min_wait_s: body.min_wait_s ?? 300 };
 }
 

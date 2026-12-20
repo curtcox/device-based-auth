@@ -5,8 +5,8 @@ import { emailHash } from '../../api/email-address.js';
 import { holdsMoney } from '../tally.js';
 import { emailConfigured } from '../../services/email.js';
 import { enrollmentTokenState } from './shared.js';
+import { DAY, HOUR } from '../../utils/time.js';
 
-const DAY = 86400000;
 /** A visit is written at most this often, so an active owner costs a row a month. */
 export const VISIT_INTERVAL_MS = 30 * DAY;
 /** Closing waits 12 months (D8) after the last visit that may have gone unwritten. */
@@ -150,7 +150,7 @@ export class AccountDormancy {
   async releaseEmail(profile, now) {
     if (!profile.release_email) return null;
     try { await rpc(this.env.REGISTRY, 'global', 'email-release', { hash: profile.release_email, account: profile.account }); }
-    catch { return now + 3600000; }
+    catch { return now + HOUR; }
     await this.tx(async tx => {
       const { release_email: _done, ...rest } = await tx.get('profile');
       await tx.put('profile', rest);

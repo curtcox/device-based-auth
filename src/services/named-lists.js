@@ -4,6 +4,7 @@ import { AREA_LIST_ID, HOURS_LIST_ID, AREA_LIST_TYP, HOURS_LIST_TYP, areaListErr
 import { ROLE_ID, ROLE_TYP, roleErrors, grantRoles } from '../../packages/verify/src/roles.js';
 import { activeSigner, issuerName } from './issuer.js';
 import { ADDRESS_LIST_LIFETIME_S } from './address-lists.js';
+import { MINUTE } from '../utils/time.js';
 
 /**
  * Named area and hours lists (done/named_area_lists.md, spec/lists.md §2): account-owned places
@@ -120,7 +121,7 @@ export async function resolveNamedLists(env, payload, now = Date.now()) {
       if (!namedListKind(id) || uri !== namedListUri(env, id)) continue;
       let hit = cache.get(id);
       if (!hit || hit.until <= now) {
-        hit = { list: await readNamedList(env, id, now), until: now + 60000 };
+        hit = { list: await readNamedList(env, id, now), until: now + MINUTE };
         if (cache.size >= 1000) cache.delete(cache.keys().next().value);
         cache.set(id, hit);
       }

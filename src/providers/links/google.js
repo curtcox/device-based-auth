@@ -14,11 +14,12 @@
  */
 import { assert } from '../../utils/errors.js';
 import { postJson, postForm, lifetimeOf, TOKEN_EXCHANGE, JWT_TOKEN_TYPE, ACCESS_TOKEN_TYPE, vendorJson } from './http.js';
+import { HOUR_SECONDS } from '../../utils/time.js';
 
 const STS = 'https://sts.googleapis.com/v1/token';
 const SCOPES = { vertex: 'https://www.googleapis.com/auth/cloud-platform', pubsub: 'https://www.googleapis.com/auth/pubsub', fcm: 'https://www.googleapis.com/auth/firebase.messaging', workspace: 'https://www.googleapis.com/auth/iam' };
 const TOKEN_URL = 'https://oauth2.googleapis.com/token';
-const DELEGATION_LIFETIME_S = 3600;
+const DELEGATION_LIFETIME_S = HOUR_SECONDS;
 /** The delegated scopes a workspace link may hold: Gmail watching and reading, groups and members, the customer id. */
 export const WORKSPACE_SCOPES = Object.freeze([
   'https://www.googleapis.com/auth/gmail.metadata', 'https://www.googleapis.com/auth/gmail.readonly',

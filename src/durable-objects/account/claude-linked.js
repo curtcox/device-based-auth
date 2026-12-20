@@ -6,6 +6,7 @@ import {
   LINKED_BILLING_CHECK_INTERVAL_MS, LINKED_BILLING_DISCLOSURE, LINKED_BILLING_STATE_MS,
   checkLinkedBillingConnection, linkedBillingOffered
 } from '../../services/claude-linked-billing.js';
+import { HOUR } from '../../utils/time.js';
 
 const RECORD_KEY = 'clink';
 const STATE_PREFIX = 'clinkstate:';
@@ -202,7 +203,7 @@ export class AccountClaudeLinked {
       await this.op_claude_linked_result({ status: 'live' }, now);
       return now + LINKED_BILLING_CHECK_INTERVAL_MS;
     }
-    if (checked.transient) return now + 3600_000;
+    if (checked.transient) return now + HOUR;
     await this.op_claude_linked_result({ status: 'needs_attention', code: checked.code, message: checked.message, event_kind: 'link_failed' }, now);
     return null;
   }

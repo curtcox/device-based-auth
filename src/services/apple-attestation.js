@@ -14,6 +14,7 @@ import { ApiError } from '../utils/errors.js';
 import { children, parseOne, expectTag, concat } from './der.js';
 import { decodeCbor } from './cbor.js';
 import { parseCertificate, signedBy } from './attestation.js';
+import { MINUTE } from '../utils/time.js';
 
 /**
  * Apple App Attestation Root CA (P-384, valid 2020-03-18 to 2045-03-15), SHA-256 fingerprint
@@ -29,7 +30,7 @@ const ENVIRONMENTS = { appattestdevelop: 'development', 'appattest\0\0\0\0\0\0\0
 /** An Apple app id: 10-character team id, a dot, the bundle id (as in require.app_ids). */
 export const APP_ID = /^[A-Z0-9]{10}\.[A-Za-z0-9-]+(?:\.[A-Za-z0-9-]+)*$/;
 const MAX_OBJECT_BYTES = 16384;
-const SKEW_MS = 5 * 60 * 1000;
+const SKEW_MS = 5 * MINUTE;
 
 const invalid = message => new ApiError(400, 'invalid_attestation', `App attestation rejected: ${message}`);
 const fromBase64 = text => Uint8Array.from(atob(text), c => c.charCodeAt(0));

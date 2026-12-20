@@ -8,8 +8,9 @@ import { trustedIssuerKeys } from '../services/issuer.js';
 import { caCertificate, deviceCertificate, deviceUris, pem } from '../services/x509.js';
 import { unseal } from '../services/sealing.js';
 import { CA_ID } from './certificate-authorities.js';
+import { MINUTE, DAY_SECONDS, HOUR_SECONDS } from '../utils/time.js';
 
-export const CERT_SECONDS = Object.freeze({ min: 300, max: 86400, default: 3600 });
+export const CERT_SECONDS = Object.freeze({ min: 300, max: DAY_SECONDS, default: HOUR_SECONDS });
 const caCache = new Map();
 
 /** The CA certificate for each trusted issuer key (active key first), cached per isolate. */
@@ -62,13 +63,13 @@ export async function deviceCertificateFor(request, env, auth) {
   const now = Date.now();
   // A certificate never outlives the credential's current confirmation, when it needs one.
   let notAfter = Math.min(now + lifetime * 1000, payload.exp * 1000, confirmationUntil(auth.device, now));
-  assert(notAfter > now + 60000, 'credential_expiring', 'The credential expires too soon; renew it first', 409);
+  assert(notAfter > now + MINUTE, 'credential_expiring', 'The credential expires too soon; renew it first', 409);
   let paid, issuer, ca, chain;
   if (body.ca) {
     // Checks the CA (active, audiences), charges and counts in one step on the account.
     const issued = await rpc(env.ACCOUNTS, payload.acct, 'issue-under-ca', { id: body.ca, aud: payload.aud, amount: price('token'), now });
     notAfter = Math.min(notAfter, issued.not_after);
-    assert(notAfter > now + 60000, 'ca_expired', 'The certificate authority\'s certificate expires within a minute: upload a renewed one', 409);
+    assert(notAfter > now + MINUTE, 'ca_expired', 'The certificate authority\'s certificate expires within a minute: upload a renewed one', 409);
     paid = issued; issuer = await customerIssuer(env, payload.acct, body.ca, issued);
     chain = issued.chain; ca = chain.slice(0, chain.indexOf('-----END CERTIFICATE-----') + 26);
   } else {
@@ -76,10 +77,10 @@ export async function deviceCertificateFor(request, env, auth) {
     const [active] = await caCertificates(env);
     issuer = { kid: active.kid, publicJwk: active.signer.publicJwk, privateKey: active.signer.key }; ca = pem(active.der);
   }
-  const issued = await deviceCertificate({ devicePublicJwk, payload, notBefore: now - 60000, notAfter, issuer });
+  const issued = await deviceCertificate({ devicePublicJwk, payload, notBefore: now - MINUTE, notAfter, issuer });
   return {
     certificate: pem(issued.der), ca, ...(chain ? { chain_pem: chain, ca_id: body.ca } : {}), serial: issued.serial,
-    not_before: new Date(now - 60000).toISOString(), not_after: new Date(notAfter).toISOString(),
+    not_before: new Date(now - MINUTE).toISOString(), not_after: new Date(notAfter).toISOString(),
     subject: payload.sub, uris: deviceUris(payload), cost_microdollars: paid.charged, balance_microdollars: paid.balance_microdollars
   };
 }

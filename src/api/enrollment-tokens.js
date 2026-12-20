@@ -7,6 +7,7 @@ import { grantsNarrow } from '../../packages/verify/src/grants.js';
 import { cleanDevice, issueCredential, validateIssue } from '../services/credentials.js';
 import { readEnrollRequest } from './enrollments.js';
 import { requireRecentSignIn, hasDbaAction, requireDbaActionsWithinScopes } from '../auth/reverify.js';
+import { DAY } from '../utils/time.js';
 
 export const ENROLLMENT_TOKEN_PREFIX = 'dbae_';
 const MAX_USES = 10000;
@@ -33,7 +34,7 @@ export async function enrollmentTokens(route, request, env, auth) {
   assert(Number.isFinite(days) && days > 0 && days <= MAX_DAYS, 'invalid_expiry', `expires_in_days must be more than 0 and at most ${MAX_DAYS}`);
   const name = String(body.name ?? 'Enrollment token').replace(/[\p{Cc}\p{Cf}]/gu, '').trim().slice(0, 64) || 'Enrollment token';
   const id = randomId('etk', 12);
-  const expiresAt = Date.now() + Math.round(days * 86400000);
+  const expiresAt = Date.now() + Math.round(days * DAY);
   // Rounded up so the signed token never lapses before the stored token: the account's
   // "expired" state, not a generic invalid-token error, is what the device sees.
   const secret = await signToken(ENROLLMENT_TOKEN_PREFIX, { account: auth.account, id, exp: Math.ceil(expiresAt / 1000) }, env.TOKEN_SIGNING_KEY);

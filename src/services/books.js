@@ -5,10 +5,11 @@
  */
 import { COST_POLICY } from '../utils/cost-policy.js';
 import { rpc } from '../utils/rpc.js';
+import { HOUR_SECONDS } from '../utils/time.js';
 
 export const BOOKS_FORMAT = 'dba-books/1';
 const MONTHS = 12;
-const CACHE_SECONDS = 3600;
+const CACHE_SECONDS = HOUR_SECONDS;
 
 /**
  * The operator's cash reserve as last confirmed by the owner at a quarterly review

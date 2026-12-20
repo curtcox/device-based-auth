@@ -7,6 +7,7 @@
  */
 import { decodeCbor, decodeCborPrefix } from './cbor.js';
 import { b64u, unb64u } from '../../packages/verify/src/jose.js';
+import { MINUTE } from '../utils/time.js';
 
 const encoder = new TextEncoder();
 const sha256 = async bytes => new Uint8Array(await crypto.subtle.digest('SHA-256', typeof bytes === 'string' ? encoder.encode(bytes) : bytes));
@@ -76,7 +77,7 @@ export function derToRaw(der) {
 export function creationOptions({ challenge, rpId, userId, label, exclude = [] }) {
   return {
     challenge, rp: { id: rpId, name: 'devicebasedauth.org' }, user: { id: userId, name: label, displayName: label },
-    pubKeyCredParams: [{ type: 'public-key', alg: -7 }], timeout: 300000, attestation: 'none',
+    pubKeyCredParams: [{ type: 'public-key', alg: -7 }], timeout: 5 * MINUTE, attestation: 'none',
     authenticatorSelection: { userVerification: 'preferred', residentKey: 'discouraged' },
     excludeCredentials: exclude.map(id => ({ type: 'public-key', id }))
   };

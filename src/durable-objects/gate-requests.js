@@ -17,12 +17,13 @@ import { verifyAssertion, answerChallenge, rpIdFor, WebAuthnError } from '../ser
 import { verifyDigitalCredential, digitalCredentialRequest, DigitalCredentialError } from '../services/digital-credentials.js';
 import { OWNER_GATE, VENDOR_KINDS, FACTOR_KINDS, gateKey, gateActive, loadGates } from './gates.js';
 import { GATE_LIMITS } from '../../packages/verify/src/grants.js';
+import { MINUTE } from '../utils/time.js';
 
 /** Wrong codes or assertions per gate per 15 minutes before it refuses for a while (guessing). */
 export const FACTOR_FAILURES = 5;
 const LINK_PREFIX = 'dbag_';
 /** An approval for a grant with gates_reuse_s 0 must be used within this long. */
-export const APPROVED_TTL_MS = 5 * 60000;
+export const APPROVED_TTL_MS = 5 * MINUTE;
 /** New gate requests per (requesting device, gate) per hour (push-fatigue guard, plan §8). */
 export const GATE_REQUESTS_PER_HOUR = 10;
 /** Seconds a caller should wait before asking again about a pending request. */
@@ -315,7 +316,7 @@ const publicMember = m => ({ provider: m.provider, subject: m.subject, ...(m.dis
 /** Check a TOTP code, security-key assertion, or digital-credential presentation for one answer. */
 async function checkFactor(tx, gate, req, index, decision, proof, now, { env, account, failures }) {
   const key = `${gate.id}`;
-  const recent = (failures?.get(key) || []).filter(at => at > now - 15 * 60000);
+  const recent = (failures?.get(key) || []).filter(at => at > now - 15 * MINUTE);
   assert(recent.length < FACTOR_FAILURES, 'too_many_attempts', 'Too many wrong answers for this gate; wait 15 minutes', 429);
   const wrong = (code, message) => { failures?.set(key, [...recent, now]); throw new ApiError(403, code, message); };
   if (gate.kind === 'totp') {

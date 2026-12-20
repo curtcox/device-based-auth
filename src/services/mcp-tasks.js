@@ -6,14 +6,15 @@
  * `tasks/cancel`.
  */
 import { assert } from '../utils/errors.js';
+import { MINUTE } from '../utils/time.js';
 
 export const TASK_ID = /^mtask_[0-9A-Za-z]{8,32}$/;
-export const DEFAULT_TASK_TTL_MS = 300_000;
+export const DEFAULT_TASK_TTL_MS = 5 * MINUTE;
 export const MIN_TASK_TTL_MS = 10_000;
-export const MAX_TASK_TTL_MS = 900_000;
+export const MAX_TASK_TTL_MS = 15 * MINUTE;
 export const TASK_POLL_INTERVAL_MS = 1000;
 /** Site call deadline inside a gateway task (matches Claude's 240 s tool timeout). */
-export const TASK_SITE_TIMEOUT_MS = 240_000;
+export const TASK_SITE_TIMEOUT_MS = 4 * MINUTE;
 /** How long `tasks/result` waits for an in-flight task before answering task_not_ready. */
 export const TASK_RESULT_WAIT_MS = 25_000;
 export const MAX_MCP_TASKS_PER_CONNECTOR = 20;

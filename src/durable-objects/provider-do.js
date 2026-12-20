@@ -24,14 +24,15 @@ import { googleDirectoryAdapter } from '../providers/platform/directory-google.j
 import { entraDirectoryAdapter } from '../providers/platform/directory-entra.js';
 import { githubDirectoryAdapter } from '../providers/platform/directory-github.js';
 import { MAX_DEDUP_ENTRIES, MAX_EVENT_QUEUE, queueEvent, queuedCount, seenDelivery } from '../providers/platform/route-queue.js';
+import { DAY, HOUR, MINUTE } from '../utils/time.js';
 
 export const MAX_ETAG_ENTRIES = 50;
 export const MAX_ETAG_BYTES = 32 * 1024;
 export const MAX_HANDED_TOKENS = 200;
 export const MAX_ROUTES = 20;
 export { MAX_DEDUP_ENTRIES, MAX_EVENT_QUEUE };
-const ETAG_TTL_MS = 3600_000;
-const DEDUP_TTL_MS = 86_400_000;
+const ETAG_TTL_MS = HOUR;
+const DEDUP_TTL_MS = DAY;
 const DIRECTORY_ADAPTERS = Object.freeze({ google: googleDirectoryAdapter, microsoft: entraDirectoryAdapter, github: githubDirectoryAdapter });
 
 /** A route as its owner sees it: no sealed webhook secret, no watch secret digest or vendor cursor. */
@@ -200,7 +201,7 @@ export class ProviderDO {
         if (row.expires_at <= now && dropped < 5) { await tx.delete(key); dropped++; }
       }
       await tx.put(`htok:${hid}`, { id: hid, cid: cid || null, account, expires_at, sealed, created_at: now });
-      await this.scheduleWake(tx, Math.max(expires_at, now + 60_000));
+      await this.scheduleWake(tx, Math.max(expires_at, now + MINUTE));
     });
     return { id: hid };
   }

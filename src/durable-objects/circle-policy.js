@@ -1,10 +1,11 @@
 import { assert } from '../utils/errors.js';
 import { CIRCLE_LIMITS } from './circle-gates.js';
+import { MINUTE, DAY_SECONDS } from '../utils/time.js';
 
 export const circleChangeKey = id => `circle-change:${id}`;
 export const circleNoticeKey = (owner, id) => `circle-notice:${owner}:${id}`;
 export const NOTICE_ATTEMPTS = 3;
-export const NOTICE_RETRY_MS = 60000;
+export const NOTICE_RETRY_MS = MINUTE;
 export const circleRecipients = gate => gate.members.filter(m => m.sharing && m.receiving !== false).map(m => m.account);
 export const visibleCircleChange = (row, recipient = false) => ({ id: row.id, gate: row.gate, version: row.version, change: recipient ? { n: row.change.n, min_wait_s: row.change.min_wait_s, removed_members: row.change.remove_members.length, added_approvers: row.change.enable_members.length, delete: row.change.delete, ...(row.change.detach_service ? { detach_service: row.change.detach_service } : {}) } : row.change,
   status: row.status, requested_at: row.requested_at, announced_at: row.announced_at ?? null,
@@ -18,7 +19,7 @@ export function cleanCircleChange(body, gate) {
   assert(Object.keys(body).every(k => ['version', 'max_cost_microdollars', 'n', 'min_wait_s', 'remove_members', 'enable_members', 'delete', 'detach_service'].includes(k)), 'invalid_change', 'Unknown circle change field');
   const n = body.n ?? gate.n, wait = body.min_wait_s ?? gate.min_wait_s;
   assert(Number.isSafeInteger(n) && n >= 1 && n <= CIRCLE_LIMITS.threshold, 'invalid_change', 'Threshold must be 1–5');
-  assert(Number.isSafeInteger(wait) && wait >= 0 && wait <= 86400, 'invalid_change', 'Wait must be 0–86400 seconds');
+  assert(Number.isSafeInteger(wait) && wait >= 0 && wait <= DAY_SECONDS, 'invalid_change', 'Wait must be 0–86400 seconds');
   for (const key of ['remove_members', 'enable_members']) assert(body[key] === undefined || Array.isArray(body[key]) && body[key].length <= CIRCLE_LIMITS.members && body[key].every(a => typeof a === 'string') && new Set(body[key]).size === body[key].length, 'invalid_change', `${key} must list distinct members`);
   const remove = body.remove_members ?? [], enable = body.enable_members ?? [];
   assert([...remove, ...enable].every(a => gate.members.some(m => m.account === a)) && !remove.some(a => enable.includes(a)), 'invalid_change', 'Choose current, separate circle members');

@@ -6,9 +6,10 @@ import { ApiError } from '../utils/errors.js';
 import { tlv, seq, set, octets, bits, utf8, bool, explicit, integer, oid, children, parseOne, expectTag, decodeOid } from './der.js';
 import { spki, pem } from './x509.js';
 import { parseCertificate, basicConstraints, signedBy } from './attestation.js';
+import { DAY, MINUTE } from '../utils/time.js';
 
 /** Bounds on an uploaded chain: the signed CA certificate and up to 4 parents. */
-export const CA_CHAIN = Object.freeze({ maxCerts: 5, maxCertBytes: 8192, maxPemBytes: 16384, minRemainingMs: 86400000, skewMs: 5 * 60 * 1000 });
+export const CA_CHAIN = Object.freeze({ maxCerts: 5, maxCertBytes: 8192, maxPemBytes: 16384, minRemainingMs: DAY, skewMs: 5 * MINUTE });
 
 const OID = {
   ecdsaSha256: '1.2.840.10045.4.3.2', cn: '2.5.4.3', o: '2.5.4.10', extensionRequest: '1.2.840.113549.1.9.14',

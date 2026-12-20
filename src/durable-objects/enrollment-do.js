@@ -1,7 +1,8 @@
 import { assert, errorResponse } from '../utils/errors.js';
 import { approvalTimeout } from '../services/approval-timeout.js';
+import { HOUR } from '../utils/time.js';
 
-const KEEP_MS = 3600000;
+const KEEP_MS = HOUR;
 
 /** Holds one enrollment's outcome so the device can poll for it. Written only on approval or denial. */
 export class EnrollmentDO {

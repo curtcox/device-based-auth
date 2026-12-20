@@ -6,13 +6,14 @@ import { RECORD_RETENTION_MS } from './shared.js';
 import { credentialState } from './credentials.js';
 import { PUBLISH_INTERVAL_MS, REPUBLISH_AFTER_MS, ADDRESS_LIST_LIFETIME_S, extensionDays } from '../../services/address-lists.js';
 import { NAMED_LIST_KINDS, NAMED_LIST_LIMITS, namedListKind, namedListUri, namedListKey, namedListUnits, isNarrowingChange, publishNamedList } from '../../services/named-lists.js';
+import { DAY, MINUTE } from '../../utils/time.js';
 
 /** A kind of list as codes and audit entries name it: area_list, hours_list, role. */
 const listName = kind => kind === 'role' ? 'role' : `${kind}_list`;
 const metaKey = id => `nl:${id}`;
 const bodyKey = id => `nlb:${id}`;
 // A deleted list's tombstone outlives every copy a verifier could still hold; then it is removed.
-const PURGE_AFTER_MS = ADDRESS_LIST_LIFETIME_S * 1000 + 86400000;
+const PURGE_AFTER_MS = ADDRESS_LIST_LIFETIME_S * 1000 + DAY;
 const names = (grant, id) => [...(grant?.where?.lists || []), ...(grant?.when?.lists || [])].some(l => l?.id === id) || (grant?.resources || []).includes(`role:${id}`);
 
 /**
@@ -170,7 +171,7 @@ export class AccountNamedLists {
           await publishNamedList(this.env, { id: meta.id, ver: meta.ver, body, deleted: !!meta.deleted_at }, now);
         } catch (error) {
           console.error('named list publish failed', meta.id, error?.message);
-          later(now + 60000);
+          later(now + MINUTE);
           continue;
         }
         meta = await this.tx(async tx => {

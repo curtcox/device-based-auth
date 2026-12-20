@@ -11,6 +11,7 @@ import { COST_POLICY } from '../utils/cost-policy.js';
 import { tallyQuote } from '../utils/tally-quote.js';
 import { MINIMUM_DEPOSIT_CENTS, MAXIMUM_DEPOSIT_CENTS } from '../utils/pricing.js';
 import { devFund, tallyFetch, tallyOrigin } from '../durable-objects/tally.js';
+import { DAY_SECONDS } from '../utils/time.js';
 
 // Paid accounts without Clerk (done/clerk_free_accounts.md §3.2, task B9): a device pays the
 // first money and the account is created, bound to that device's key, once it arrives. Money
@@ -90,7 +91,7 @@ export async function startSignup(request, env, dryRun) {
   assert(env.ENVIRONMENT === 'local' || env.LAUNCH_APPROVED === 'true', 'launch_pending', 'Paid sign-up opens at launch', 503);
   const opened = env.ENVIRONMENT === 'local' ? { url: `${env.APP_ORIGIN}/signup.html#paid`, local_payment: true, ...await quoteDeposit(env, credit) }
     : await openTallySignup(env, { account, credit, id });
-  const exp = Math.floor(Date.now() / 1000) + TICKET_DAYS * 86400;
+  const exp = Math.floor(Date.now() / 1000) + TICKET_DAYS * DAY_SECONDS;
   const ticket = await signToken(TICKET_PREFIX, { id, account, jwk, jkt, device: cleanDevice(payload.device), attestation, lifetime, credit_cents: credit, exp }, env.TOKEN_SIGNING_KEY);
   return { account, signup_id: id, ...opened, ticket, complete_url: `${env.APP_ORIGIN}/api/v1/signup/complete`, interval: POLL_INTERVAL, expires_at: exp };
 }

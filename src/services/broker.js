@@ -13,6 +13,7 @@
  */
 import { assert } from '../utils/errors.js';
 import { extractRequestedTools } from './broker-tools.js';
+import { DAY } from '../utils/time.js';
 
 /** Payers a call may name (task B17 VX10, B13 AN7). */
 export const PAYERS = ['linked', 'link', 'balance'];
@@ -27,7 +28,7 @@ const LINK_ID = /^lnk_[0-9A-Z]{16}$/;
 /** A vendor's background response id (OpenAI and Azure OpenAI: resp_…). */
 export const RESPONSE_ID = /^resp_[A-Za-z0-9_-]{1,200}$/;
 /** How long DBA remembers which link made a background response (OpenAI keeps them 30 days). */
-export const BROKER_RESPONSE_TTL_MS = 30 * 86_400_000;
+export const BROKER_RESPONSE_TTL_MS = 30 * DAY;
 
 /**
  * Model families: per link provider, the link operation that pays, the vendor URL and headers,

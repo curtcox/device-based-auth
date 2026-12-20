@@ -15,6 +15,7 @@ import googleDescriptor from '../google.js';
 import { actionFor, flagEnabled } from '../registry.js';
 import { MultipartBody } from './multipart.js';
 import { generateKeyPair, importJwk, publicJwk, signJws } from '../../../packages/verify/src/jose.js';
+import { HOUR_SECONDS } from '../../utils/time.js';
 
 export const GOOGLE_USER_AGENT = 'devicebasedauth.org/1.0 (+https://devicebasedauth.org)';
 const AUTH_URL = 'https://accounts.google.com/o/oauth2/v2/auth';
@@ -159,7 +160,7 @@ export default {
     const now = Date.now();
     return {
       access_token: data.access_token,
-      expires_at: now + (Number(data.expires_in) || 3600) * 1000,
+      expires_at: now + (Number(data.expires_in) || HOUR_SECONDS) * 1000,
       refresh_token: data.refresh_token || null,
       scope: data.scope || '',
       ...(dpopKey && data.refresh_token ? { dpop_key: dpopKey } : {})
@@ -206,7 +207,7 @@ export default {
       }
       assert(false, `google_${res.status}`, data.error_description || `Google answered HTTP ${res.status}`, 502);
     }
-    const expMs = Date.now() + (Number(data.expires_in) || 3600) * 1000;
+    const expMs = Date.now() + (Number(data.expires_in) || HOUR_SECONDS) * 1000;
     return {
       access_token: data.access_token,
       expires_at: new Date(expMs).toISOString().replace(/\.\d{3}Z$/, 'Z'),

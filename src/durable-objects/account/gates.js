@@ -5,6 +5,7 @@ import { isLedgerOnly } from '../../services/first-party.js';
 import { noticeText } from '../../services/push.js';
 import { OWNER_GATE, FACTOR_KINDS, VENDOR_KINDS, activateGate, createGate, gateKey, loadGates, signInGateLists, visibleGate } from '../gates.js';
 import { GATE_REQUESTS_PER_HOUR, answerRequest, approvalLink, contactedGates, factorView, hasFactorGates, newRequest, refreshRequest, requestKey, requestUntil, visibleRequest, withAnswerAs } from '../gate-requests.js';
+import { HOUR } from '../../utils/time.js';
 
 /**
  * Gates (task B7): the gate registry, and the gate requests every gated operation opens, reads
@@ -35,7 +36,7 @@ export class AccountGates {
     const ids = [...gates.keys()];
     // Push fatigue: a device that keeps asking is refused, not left to time out, so flooding
     // cannot be used to force an allow-on-timeout (plan §8).
-    const hour = now - 3600000;
+    const hour = now - HOUR;
     for (const id of ids) {
       const recent = (this.gateRates.get(`${rateKey}:${id}`) || []).filter(at => at > hour);
       if (recent.length >= GATE_REQUESTS_PER_HOUR) return { rate_limited: true };

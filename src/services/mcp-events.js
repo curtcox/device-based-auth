@@ -8,11 +8,12 @@ import { assert } from '../utils/errors.js';
 import { randomId } from '../utils/ids.js';
 import { knownClientByCimd } from '../auth/known-clients.js';
 import { newWebhookSecret, signStandardWebhook } from '../../packages/verify/src/standard-webhooks.js';
+import { DAY_SECONDS } from '../utils/time.js';
 
 export const MCP_EVENT_MAX_BYTES = 256 * 1024;
 export const MCP_SUB_MIN_TTL_S = 300;
-export const MCP_SUB_DEFAULT_TTL_S = 86400;
-export const MCP_SUB_MAX_TTL_S = 7 * 86400;
+export const MCP_SUB_DEFAULT_TTL_S = DAY_SECONDS;
+export const MCP_SUB_MAX_TTL_S = 7 * DAY_SECONDS;
 export const MAX_MCP_SUBSCRIPTIONS_PER_CONNECTOR = 8;
 const CHALLENGE_TIMEOUT_MS = 5000;
 const CHALLENGE_MAX_BYTES = 4096;

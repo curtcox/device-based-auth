@@ -13,6 +13,7 @@ import { vendorFetch } from '../../utils/vendor-fetch.js';
 import { mintWorkloadJwt, operatorSubject } from '../../services/workload-issuer.js';
 import microsoftDescriptor from '../microsoft.js';
 import { actionFor } from '../registry.js';
+import { HOUR_SECONDS } from '../../utils/time.js';
 
 export const MS_USER_AGENT = 'devicebasedauth.org/1.0 (+https://devicebasedauth.org)';
 export const ENTRA_FIC_AUDIENCE = 'api://AzureADTokenExchange';
@@ -155,7 +156,7 @@ export default {
     const now = Date.now();
     return {
       access_token: data.access_token,
-      expires_at: now + (Number(data.expires_in) || 3600) * 1000,
+      expires_at: now + (Number(data.expires_in) || HOUR_SECONDS) * 1000,
       refresh_token: data.refresh_token || null,
       scope: data.scope || '',
       tid: data.tid || null
@@ -217,7 +218,7 @@ export default {
       }
       assert(false, `microsoft_${res.status}`, data.error_description || `Microsoft answered HTTP ${res.status}`, 502);
     }
-    const expMs = Date.now() + (Number(data.expires_in) || 3600) * 1000;
+    const expMs = Date.now() + (Number(data.expires_in) || HOUR_SECONDS) * 1000;
     return {
       access_token: data.access_token,
       expires_at: new Date(expMs).toISOString().replace(/\.\d{3}Z$/, 'Z'),

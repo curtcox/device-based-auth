@@ -7,11 +7,12 @@ import { RECORD_RETENTION_MS } from './shared.js';
 import { credentialState } from './credentials.js';
 import { signInListIds } from './sign-in.js';
 import { ADDRESS_LIST_LIMITS, PUBLISH_INTERVAL_MS, REPUBLISH_AFTER_MS, ADDRESS_LIST_LIFETIME_S, addressListUri, addressListKey, addressListUnits, extensionDays, publishAddressList, readAddressList } from '../../services/address-lists.js';
+import { DAY, MINUTE } from '../../utils/time.js';
 
 const metaKey = id => `adl:${id}`;
 const chunkKey = (id, n) => `adlc:${id}:${String(n).padStart(2, '0')}`;
 // A deleted list's tombstone outlives every copy a verifier could still hold; then it is removed.
-const PURGE_AFTER_MS = ADDRESS_LIST_LIFETIME_S * 1000 + 86400000;
+const PURGE_AFTER_MS = ADDRESS_LIST_LIFETIME_S * 1000 + DAY;
 
 /**
  * What a create or replace costs (task D17, proposed): one `address_list` per started 1,000
@@ -203,7 +204,7 @@ export class AccountAddressLists {
           await publishAddressList(this.env, { id: meta.id, ver: meta.ver, cidrs, deleted: !!meta.deleted_at, audience: meta.audience, namespace: meta.namespace }, now);
         } catch (error) {
           console.error('address list publish failed', meta.id, error?.message);
-          later(now + 60000);
+          later(now + MINUTE);
           continue;
         }
         // A change made while the put was in flight keeps its own publish_due.

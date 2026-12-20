@@ -3,13 +3,14 @@ import { EVENT_TYP } from '../../packages/verify/src/events.js';
 import { activeSigner, issuerName } from './issuer.js';
 import { assert } from '../utils/errors.js';
 import { randomId } from '../utils/ids.js';
+import { HOUR, MINUTE } from '../utils/time.js';
 
 /** Credentials per event; a bulk revocation is split into several events. */
 export const EVENT_BATCH = 100;
 /** Delivery rounds before a revocation event is dropped (status lists remain authoritative). */
 export const WEBHOOK_ATTEMPTS = 4;
 /** Delay before round n+1 (after round n failed). */
-export const WEBHOOK_BACKOFF_MS = [60000, 600000, 3600000];
+export const WEBHOOK_BACKOFF_MS = [MINUTE, 10 * MINUTE, HOUR];
 const TIMEOUT_MS = 5000;
 
 const isLocalHost = host => host === 'localhost' || host.endsWith('.localhost') || host === '127.0.0.1';

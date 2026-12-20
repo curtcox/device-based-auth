@@ -12,6 +12,7 @@ import { vendorFetch } from '../utils/vendor-fetch.js';
 import { BROKER_MAX_BODY, BROKER_MAX_TOKENS, FAMILIES, vendorError, vendorUserId } from '../services/broker.js';
 import { extractRequestedTools, parseAllowedServerTools } from '../services/broker-tools.js';
 import { recordLinkResult, requireModelGrant } from './broker.js';
+import { MINUTE } from '../utils/time.js';
 
 const MODEL = /^[a-z0-9][a-z0-9.:@_-]{0,99}$/;
 const LINK_ID = /^lnk_[0-9A-Z]{16}$/;
@@ -84,7 +85,7 @@ export async function brokerRealtimeSecret(_route, request, env, auth) {
   let response;
   try {
     response = await vendorFetch(env)(spec.url(paid), {
-      method: 'POST', redirect: 'manual', signal: AbortSignal.timeout(60_000),
+      method: 'POST', redirect: 'manual', signal: AbortSignal.timeout(MINUTE),
       headers: { ...spec.headers(paid.access_token, request, safetyId), 'Content-Type': 'application/json' },
       body: JSON.stringify(body)
     });
@@ -148,7 +149,7 @@ export async function brokerClaudeUsage(_route, request, env, auth) {
   let response;
   try {
     response = await vendorFetch(env)(spec.url(paid, query), {
-      method: 'GET', redirect: 'manual', signal: AbortSignal.timeout(60_000),
+      method: 'GET', redirect: 'manual', signal: AbortSignal.timeout(MINUTE),
       headers: spec.headers(paid.access_token, request)
     });
   } catch {
@@ -221,7 +222,7 @@ export async function brokerAzureUsage(_route, request, env, auth) {
   let response;
   try {
     response = await vendorFetch(env)(spec.url(paid), {
-      method: 'POST', redirect: 'manual', signal: AbortSignal.timeout(60_000),
+      method: 'POST', redirect: 'manual', signal: AbortSignal.timeout(MINUTE),
       headers: { ...spec.headers(paid.access_token, request), 'Content-Type': 'application/json' },
       body: JSON.stringify(body)
     });

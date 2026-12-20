@@ -16,6 +16,7 @@ import { verifyAppleAttestation, appleClientData, appleRootSpki } from './apple-
 import { verifyTpmAttestation, tpmQualifyingData, microsoftTpmRootSpki, tpmRevokedSerials } from './tpm-attestation.js';
 import { tpmEkAnchors, finishTpmActivation, ACTIVATION_PREFIX } from './tpm-activation.js';
 import { verifyToken } from '../auth/tokens.js';
+import { HOUR, MINUTE, HOUR_SECONDS } from '../utils/time.js';
 
 /**
  * SHA-256 of the SubjectPublicKeyInfo of each Google hardware attestation root, from
@@ -31,7 +32,7 @@ const KEY_DESCRIPTION_OID = '1.3.6.1.4.1.11129.2.1.17';
 const MAX_CHAIN = 8;
 const MAX_CERT_BYTES = 8192;
 const CHALLENGE_SECONDS = 600;
-const SKEW_MS = 5 * 60 * 1000;
+const SKEW_MS = 5 * MINUTE;
 
 const SIGNATURE_ALGORITHMS = {
   '1.2.840.113549.1.1.11': { name: 'RSASSA-PKCS1-v1_5', hash: 'SHA-256' },
@@ -221,12 +222,12 @@ let revocationCache = null;
  */
 export async function androidRevokedSerials(fetcher = fetch, now = Date.now()) {
   if (revocationCache && revocationCache.until > now) return revocationCache.serials;
-  const response = await fetcher(ANDROID_STATUS_URL, { cf: { cacheTtl: 3600, cacheEverything: true } });
+  const response = await fetcher(ANDROID_STATUS_URL, { cf: { cacheTtl: HOUR_SECONDS, cacheEverything: true } });
   if (!response.ok) throw new Error(`attestation status list: HTTP ${response.status}`);
   const body = await response.json();
   if (!body || typeof body.entries !== 'object') throw new Error('attestation status list: unexpected format');
   const serials = new Set(Object.keys(body.entries).map(s => s.toLowerCase().replace(/^0+(?=.)/, '')));
-  revocationCache = { serials, until: now + 3600_000 };
+  revocationCache = { serials, until: now + HOUR };
   return serials;
 }
 export function resetRevocationCache() { revocationCache = null; }

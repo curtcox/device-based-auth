@@ -56,12 +56,13 @@ import { AccountServiceCircles } from './service-circles.js';
 import { AccountCirclePolicyRead } from './account/circle-policy-read.js';
 import { AccountProviderInstalls } from './account/provider-installs.js';
 import { cleanEmailAddress } from '../services/email.js';
+import { DAY, MINUTE } from '../utils/time.js';
 
 export { RECORD_RETENTION_MS, EXPIRED_VISIBLE_MS, COMPACTION_INTERVAL_MS, enrollmentTokenState } from './account/shared.js';
 export { credentialState } from './account/credentials.js';
 export { usageCounter, sameStatusEntry } from './account/authorize.js';
 
-const DECISION_RETENTION_MS = 90 * 86400000;
+const DECISION_RETENTION_MS = 90 * DAY;
 
 /**
  * Budget guards the owner can change in the dashboard (master plan §5.4, §10). A stolen session or
@@ -249,7 +250,7 @@ export class AccountDO {
 
   /** The account summary. `funds_check: true` (a pre-check before a charge) writes nothing. */
   async op_account({ funds_check = false }, now) {
-    if (!funds_check && now - (this.balanceRefreshAt ?? -Infinity) >= 60000) {
+    if (!funds_check && now - (this.balanceRefreshAt ?? -Infinity) >= MINUTE) {
       this.balanceRefresh ||= (async () => {
         const account = await tallyAccount(this.storage);
         if (account && (await this.meter().refresh(account)).ok) this.balanceRefreshAt = now;
@@ -313,7 +314,7 @@ export class AccountDO {
   }
 
   /** Best-effort per-account request limit (in memory; no storage writes). */
-  async op_rate_limit({ id = 'api', limit = 120, window_ms = 60000 }, now) {
+  async op_rate_limit({ id = 'api', limit = 120, window_ms = MINUTE }, now) {
     const entry = this.rates.get(id);
     if (!entry || entry.reset <= now) { this.rates.set(id, { count: 1, reset: now + window_ms }); return { ok: true }; }
     entry.count += 1;
@@ -382,12 +383,12 @@ export class AccountDO {
     for (const key of usage.keys()) {
       const [, cid, , start] = key.split(':');
       const cred = await this.storage.get(`cred:${cid}`);
-      if (!cred || (cred.exp * 1000 < now) || (Number(start) > 0 && Number(start) * 1000 < now - 31 * 86400000)) await this.storage.delete(key);
+      if (!cred || (cred.exp * 1000 < now) || (Number(start) > 0 && Number(start) * 1000 < now - 31 * DAY)) await this.storage.delete(key);
     }
     more = usage.size === 1000;
     const hasWork = (await this.storage.list({ prefix: 'decision:', limit: 1 })).size || (await this.storage.list({ prefix: 'outbox:', limit: 1 })).size;
     // The outbox's retry time wins over the daily pruning pass.
-    const next = [hasWork || more ? now + (more ? 60000 : 86400000) : null, outboxAt, compactAt, mailAt, shortLived === null ? null : Math.max(shortLived, now + 60000), pollAt, listsAt, namedListsAt, joinedAt, joinedAlertsAt, eventsAt, consentAt, accountEventsAt, appBudgetsAt, linksAt, linkedBillingAt, linkEventsAt, holdsAt, circlesAt, casAt, dormantAt, firstPasskeyAt, settleAt === null ? null : Math.max(settleAt, now + 1000)].filter(t => t !== null && t !== undefined);
+    const next = [hasWork || more ? now + (more ? MINUTE : DAY) : null, outboxAt, compactAt, mailAt, shortLived === null ? null : Math.max(shortLived, now + MINUTE), pollAt, listsAt, namedListsAt, joinedAt, joinedAlertsAt, eventsAt, consentAt, accountEventsAt, appBudgetsAt, linksAt, linkedBillingAt, linkEventsAt, holdsAt, circlesAt, casAt, dormantAt, firstPasskeyAt, settleAt === null ? null : Math.max(settleAt, now + 1000)].filter(t => t !== null && t !== undefined);
     // Other requests may queue work while an alarm awaits the network. Preserve their earlier
     // wake-up atomically, rather than overwriting it with this alarm's older work snapshot.
     if (next.length) await this.tx(tx => this.scheduleWake(tx, Math.min(...next)));

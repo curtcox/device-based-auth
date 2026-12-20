@@ -8,13 +8,14 @@ import { rpc } from '../utils/rpc.js';
 import { firstParty } from '../services/first-party.js';
 import { appAudience } from '../services/issuer.js';
 import { audienceOrigin } from '../../packages/browser-sdk/frame/origins.js';
+import { MINUTE } from '../utils/time.js';
 
 /** /frame/v1/, /frame/v1.2/ and their index.html: the documents embedders load in an iframe. */
 export const FRAME_DOCUMENT = /^\/frame\/v\d+(?:\.\d+)?\/(?:index\.html)?$/;
 // Above this many audiences the header would grow too large to list them; the frame's own
 // destination lock (packages/browser-sdk/frame/policy.js) stays the control, CSP the backstop.
 const MAX_LISTED = 300;
-const CACHE_MS = 5 * 60_000;
+const CACHE_MS = 5 * MINUTE;
 let cached = null;
 
 /**

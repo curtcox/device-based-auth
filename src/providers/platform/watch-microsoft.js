@@ -12,10 +12,10 @@
 import { assert } from '../../utils/errors.js';
 import { vendorFetch } from '../../utils/vendor-fetch.js';
 import { applyEntraWatchRoster } from './entra-watch-roster.js';
+import { MINUTE } from '../../utils/time.js';
 
 const GRAPH = 'https://graph.microsoft.com/v1.0';
 const UA = 'devicebasedauth.org/1.0 (+https://devicebasedauth.org)';
-const MINUTE = 60_000;
 const ID = '[A-Za-z0-9!._=-]{1,200}';
 const GUID = '[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}';
 

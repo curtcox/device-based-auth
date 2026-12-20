@@ -6,8 +6,8 @@ import { scheduleCompaction } from './shared.js';
 import { rpc } from '../../utils/rpc.js';
 import { signEvent, postEvent, WEBHOOK_ATTEMPTS, WEBHOOK_BACKOFF_MS } from '../../services/webhooks.js';
 import { EVENTS_AUDIENCE, EVENTS_LIFETIME, EVENT_SOURCES, DBA_EVENT_SOURCE, eventConsent, eventGrants, eventToken } from '../../services/joined-events.js';
+import { DAY } from '../../utils/time.js';
 
-const DAY = 86400000;
 const HANDLE = /^[a-z0-9](?:[a-z0-9-]{0,37}[a-z0-9])?$/;
 const monthOf = now => new Date(now).toISOString().slice(0, 7);
 const RECEIPT_WINDOW_S = 660;

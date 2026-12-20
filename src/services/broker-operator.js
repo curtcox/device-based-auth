@@ -27,6 +27,7 @@ import { mintWorkloadJwt, operatorSubject } from './workload-issuer.js';
 import { vendorFetch } from '../utils/vendor-fetch.js';
 import { OPERATOR_FAMILIES } from './operator-families.js';
 import { TOKEN_COUNTS } from './operator-media.js';
+import { MINUTE } from '../utils/time.js';
 
 /** Prompt tokens a call may add beyond its bytes (a tool-use system prompt and message framing). */
 export const OPERATOR_OVERHEAD_TOKENS = 4096;
@@ -96,7 +97,7 @@ export async function operatorToken(env, family, now = Date.now()) {
   const cached = tokens.get(provider);
   const adapter = linkAdapter(provider);
   const target = adapter.cleanTarget({ target: operatorTarget(env, provider) });
-  if (cached && cached.until - 60_000 > now) return { provider, target, access_token: cached.access_token };
+  if (cached && cached.until - MINUTE > now) return { provider, target, access_token: cached.access_token };
   const link = { provider, kinds: [adapter.operations[operation].kind], operations: [operation], target };
   const jwt = await mintWorkloadJwt(env, { sub: operatorSubject(provider), aud: adapter.audience(link, env), alg: adapter.alg, now });
   let token;

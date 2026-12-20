@@ -27,11 +27,12 @@ import { requireRecentSignIn } from '../../auth/reverify.js';
 import { withProviderHold } from './hold.js';
 import { signSiteEvent } from '../../../packages/verify/src/site-events.js';
 import { signStandardWebhook } from '../../../packages/verify/src/standard-webhooks.js';
+import { MINUTE } from '../../utils/time.js';
 
 export const ROUTE_EVENT_ATTEMPTS = 2;
-export const ROUTE_EVENT_MAX_AGE_MS = 10 * 60_000;
+export const ROUTE_EVENT_MAX_AGE_MS = 10 * MINUTE;
 const ROUTE_EVENT_BATCH = 10;
-const ROUTE_EVENT_RETRY_MS = 60_000;
+const ROUTE_EVENT_RETRY_MS = MINUTE;
 
 const GITHUB_ROUTE_EVENTS = new Set([
   '*', 'push', 'pull_request', 'pull_request_review', 'issues', 'issue_comment',

@@ -12,8 +12,9 @@ import { actionNamespace } from '../../packages/verify/src/grants.js';
 import { issuerName, activeSigner } from '../services/issuer.js';
 import { decodeJws, sha256b64u } from '../../packages/verify/src/jose.js';
 import { verifyJwt } from '../../packages/verify/src/jwt.js';
+import { HOUR_SECONDS } from '../utils/time.js';
 
-export const WORKLOAD_LIFETIME = Object.freeze({ min: 300, max: 3600, default: 900 });
+export const WORKLOAD_LIFETIME = Object.freeze({ min: 300, max: HOUR_SECONDS, default: 900 });
 /** The bearer form (curl-only steps, Apps Script): one audience, at most five minutes, no key. */
 export const BEARER_SECONDS = 300;
 const ACCESS_TOKEN_TYPE = 'urn:ietf:params:oauth:token-type:access_token';
@@ -88,7 +89,7 @@ export async function workloadToken(request, env) {
   assert(typeof unverified.iss === 'string' && adapter.issuers(policy.match).includes(unverified.iss), 'invalid_grant', 'The token\'s issuer is not the one this policy trusts');
   const jwks = await issuerJwks(unverified.iss, { fetcher: vendorFetch(env), kid: header.kid });
   let claims;
-  try { ({ payload: claims } = await verifyJwt(body.subject_token, jwks, { issuer: unverified.iss, audience, algs: ['RS256', 'ES256'], maxLifetime: 3600 })); }
+  try { ({ payload: claims } = await verifyJwt(body.subject_token, jwks, { issuer: unverified.iss, audience, algs: ['RS256', 'ES256'], maxLifetime: HOUR_SECONDS })); }
   catch (error) { assert(false, 'invalid_grant', `The token was refused (${error.message})`); }
   assert(typeof claims.jti === 'string' || typeof claims.uti === 'string' || typeof claims.iat === 'number', 'invalid_grant', 'The token needs a jti, uti or iat to be single-use');
   const reason = adapter.mismatch(claims, policy.match);

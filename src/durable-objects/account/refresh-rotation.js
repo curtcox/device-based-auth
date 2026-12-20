@@ -13,7 +13,8 @@
  * the window gets exactly the same successor, and racing clients converge on one token. Outside
  * the window, or once the successor has itself been rotated, reuse still revokes.
  */
-export const REFRESH_REUSE_GRACE_MS = 120_000;
+import { MINUTE } from '../../utils/time.js';
+export const REFRESH_REUSE_GRACE_MS = 2 * MINUTE;
 
 /**
  * Classify a presented refresh token against its stored slot `{ hash, at, prev? }`.

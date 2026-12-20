@@ -16,9 +16,10 @@
 import { ApiError } from '../utils/errors.js';
 import { issuerName } from '../services/issuer.js';
 import { cimdClient, fetchCapped } from './cimd.js';
+import { MINUTE, HOUR_SECONDS } from '../utils/time.js';
 
 export const ASSERTION_TYPE = 'urn:ietf:params:oauth:client-assertion-type:jwt-bearer';
-const MAX_LIFETIME_S = 3600; const SKEW_S = 60; const REFETCH_MS = 60_000;
+const MAX_LIFETIME_S = HOUR_SECONDS; const SKEW_S = 60; const REFETCH_MS = MINUTE;
 const keySets = new Map();
 
 const refuse = message => { throw new ApiError(401, 'invalid_client', message); };

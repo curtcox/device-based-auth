@@ -6,6 +6,7 @@ import { scheduleCompaction } from './shared.js';
 import { FIRST_PARTY } from '../../services/first-party.js';
 import { CONNECTOR_LIFETIME, MAX_CONNECTORS, siteNamespace } from '../../services/connectors.js';
 import { classifyRefresh, rotatedSlot } from './refresh-rotation.js';
+import { DAY_SECONDS } from '../../utils/time.js';
 
 /** A record's grant for one site (its actions are all in that site's namespace). */
 const siteGrant = (record, site) => { const ns = siteNamespace(record, site); return record.grants.find(g => g.actions.every(a => a.startsWith(`${ns}:`))); };
@@ -211,7 +212,7 @@ export class AccountGateway {
       const iat = Math.floor(now / 1000);
       const record = { cid, jti: `${cid}.1`, version: 1, kind: 'service', purpose: 'connector', device_id: randomId('dev'), client: null, client_id: `agent-key:${cid}`,
         client_name: name, aud, grants, status, agent_key: { hash, cap }, device: { name: `${name} (agent key)`, kind: 'connector' }, source: 'agent_key',
-        created_at: now, iat, exp: iat + days * 86400, events: [{ at: now, type: 'issued', source: 'agent_key' }] };
+        created_at: now, iat, exp: iat + days * DAY_SECONDS, events: [{ at: now, type: 'issued', source: 'agent_key' }] };
       const paid = await charge(tx, { id: `issue-${cid}`, kind: 'issue', amount: price }, now);
       await tx.put(`cred:${cid}`, record); await tx.put(`agentkey:${cid}`, now);
       await this.audit(tx, now, 'agent_key.created', { cid, name, actions: grants.flatMap(g => g.actions), days, cap_microdollars: cap });
@@ -237,7 +238,7 @@ export class AccountGateway {
       const record = await tx.get(`cred:${cid}`);
       assert(record?.agent_key && !record.revoked_at && record.exp * 1000 > now, 'not_found', 'No live agent key with that id (an expired or revoked key cannot be renewed; create a new one)', 404);
       const paid = await charge(tx, { kind: 'renew', amount: price, aggregate: true }, now);
-      record.exp = Math.floor(now / 1000) + days * 86400;
+      record.exp = Math.floor(now / 1000) + days * DAY_SECONDS;
       if (cap !== undefined) record.agent_key = { ...record.agent_key, cap };
       record.events = [...record.events, { at: now, type: 'renewed', source: 'agent_key' }].slice(-20);
       await tx.put(`cred:${cid}`, record);

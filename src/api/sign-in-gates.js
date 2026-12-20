@@ -7,6 +7,7 @@ import { AUDIENCE_NAME } from '../durable-objects/registry-do.js';
 import { validateNet } from '../../packages/verify/src/net.js';
 import { addressListUri } from '../services/address-lists.js';
 import { clientAddress } from '../auth/middleware.js';
+import { MINUTE } from '../utils/time.js';
 
 /**
  * Gate entries for sign-in (done/additional_gates.md §3.3): the same shape as require.gates.
@@ -149,7 +150,7 @@ export async function sessionReverify(request, env, auth) {
     assert(clerkAccount(claims) === auth.account, 'other_account_sign_in', 'That Google or GitHub sign-in does not open this account', 403);
     const age = factorAgeMinutes(claims);
     assert(age !== null && age <= REVERIFY_MINUTES, 'reverification_required', `That sign-in is more than ${REVERIFY_MINUTES} minutes old. Sign in with Google or GitHub again`, 403);
-    return rpc(env.ACCOUNTS, auth.account, 'session-confirm-sign-in', { account: auth.account, cid: payload.cid, sub: claims.sub, signed_in_at: Date.now() - age * 60000 });
+    return rpc(env.ACCOUNTS, auth.account, 'session-confirm-sign-in', { account: auth.account, cid: payload.cid, sub: claims.sub, signed_in_at: Date.now() - age * MINUTE });
   }
   return rpc(env.ACCOUNTS, auth.account, 'session-reverify', { account: auth.account, cid: payload.cid, device_id: payload.sub, device_name: payload.device?.name ?? null, answer: factorAnswer(body) });
 }

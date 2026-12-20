@@ -2,9 +2,7 @@ import { assert, readJson } from '../utils/errors.js';
 import { rpc } from '../utils/rpc.js';
 import { money } from '../durable-objects/ledger.js';
 import { devFund } from '../durable-objects/tally.js';
-
-/** The most development credit one dev-deposit call adds (µ$): $100. */
-export const DEV_DEPOSIT_LIMIT_MICRODOLLARS = 100_000_000;
+import { DEV_DEPOSIT_LIMIT_MICRODOLLARS } from '../utils/limits.js';
 
 const localOnly = env => assert(env.ENVIRONMENT === 'local', 'not_found', 'Not found', 404);
 

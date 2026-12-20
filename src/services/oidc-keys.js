@@ -5,9 +5,10 @@
  */
 import { vendorJson, VendorError } from '../providers/links/http.js';
 import { assert } from '../utils/errors.js';
+import { MINUTE } from '../utils/time.js';
 
-const TTL_MS = 10 * 60000;
-const REFRESH_MS = 60000;
+const TTL_MS = 10 * MINUTE;
+const REFRESH_MS = MINUTE;
 const cache = new Map();
 
 function httpsIssuer(issuer) { return issuer.startsWith('https://') ? issuer : `https://${issuer}`; }

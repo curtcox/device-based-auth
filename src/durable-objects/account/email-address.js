@@ -5,16 +5,17 @@ import { signToken } from '../../auth/tokens.js';
 import { readBalance, requireFunds } from '../ledger.js';
 import { cleanEmailAddress, emailConfigured, emailLine } from '../../services/email.js';
 import { recentRecoveryStarts, withRecoveryStart } from './recovery.js';
+import { DAY, HOUR } from '../../utils/time.js';
 
 // How long an email recovery waits after its link is used, so the owner's devices and browsers
 // can cancel it (done/clerk_free_accounts.md O1, approved by the owner 2026-11-21).
-export const EMAIL_RECOVERY_WAIT_MS = 72 * 3600000;
+export const EMAIL_RECOVERY_WAIT_MS = 72 * HOUR;
 // How long a verification or recovery link works.
-export const EMAIL_LINK_MS = 3600000;
+export const EMAIL_LINK_MS = HOUR;
 // A recovery that waited its time can be completed this long; a cancelled one is kept a day so the
 // new device learns it was refused.
-const READY_KEEP_MS = 7 * 86400000;
-const CANCELLED_KEEP_MS = 86400000;
+const READY_KEEP_MS = 7 * DAY;
+const CANCELLED_KEEP_MS = DAY;
 // Email recoveries anyone may start per account per hour (each emails the owner).
 const EMAIL_RECOVERIES_PER_HOUR = 3;
 
@@ -115,7 +116,7 @@ export class AccountEmailAddress {
       await this.queueEmail(tx, { subject: 'Recover your devicebasedauth.org account?', text: [
         `“${name}” asked to be let into your devicebasedauth.org account by email, after losing every other device.`, '',
         `If that is you, open this link within an hour: ${linkUrl(this.env, token)}`,
-        `The device gets in ${EMAIL_RECOVERY_WAIT_MS / 3600000} hours after the link is used. Until then any of your signed-in devices or browsers can cancel it.`, '',
+        `The device gets in ${EMAIL_RECOVERY_WAIT_MS / HOUR} hours after the link is used. Until then any of your signed-in devices or browsers can cancel it.`, '',
         'If it was not you, ignore this email: nothing happens unless the link is used.'
       ].join('\n') }, now, { mustPay: false });
       await this.audit(tx, now, 'recovery.email_requested', { id, jkt });
@@ -123,7 +124,7 @@ export class AccountEmailAddress {
       return true;
     });
     if (!sent) return { sent: false };
-    this.notify({ title: 'Someone asked to recover your account by email', body: `“${name}” asked for a recovery link at your security email address. Nothing happens unless the link is used, and you can cancel for ${EMAIL_RECOVERY_WAIT_MS / 3600000} hours after that.`, path: '#account', tag: `email-recovery-${id}` }, now);
+    this.notify({ title: 'Someone asked to recover your account by email', body: `“${name}” asked for a recovery link at your security email address. Nothing happens unless the link is used, and you can cancel for ${EMAIL_RECOVERY_WAIT_MS / HOUR} hours after that.`, path: '#account', tag: `email-recovery-${id}` }, now);
     return { sent: true };
   }
 
@@ -175,7 +176,7 @@ export class AccountEmailAddress {
       }
       return { status: 'allowed' };
     });
-    if (announce) await this.alert({ title: 'Account recovered onto a new device', body: `After the ${EMAIL_RECOVERY_WAIT_MS / 3600000}-hour wait, “${announce.device_name}” got into your account by email. If that was not you, revoke it and remove the email address.`, path: '#credentials', tag: `recovered-${id}` }, now);
+    if (announce) await this.alert({ title: 'Account recovered onto a new device', body: `After the ${EMAIL_RECOVERY_WAIT_MS / HOUR}-hour wait, “${announce.device_name}” got into your account by email. If that was not you, revoke it and remove the email address.`, path: '#credentials', tag: `recovered-${id}` }, now);
     return result;
   }
 

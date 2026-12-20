@@ -1,7 +1,8 @@
 import { ApiError, assert, readJson } from '../utils/errors.js';
 import { appManifest, approveAppManifest } from '../../packages/browser-sdk/app-manifest.js';
+import { DAY_SECONDS } from '../utils/time.js';
 
-export const DEFAULT_APP_BUDGET_INTERVAL_SECONDS = 86400;
+export const DEFAULT_APP_BUDGET_INTERVAL_SECONDS = DAY_SECONDS;
 
 /** Turn the shared validator's errors into explicitly public API errors. */
 export function readAppManifest(value, origin) {

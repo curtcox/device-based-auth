@@ -17,6 +17,7 @@ import { ApiError } from '../utils/errors.js';
 import { children, parseOne, expectTag, decodeOid, concat, integerHex, decodeTime } from './der.js';
 import { unb64u } from '../../packages/verify/src/jose.js';
 import { parseCertificate, signedBy, basicConstraints, requireCaChain } from './attestation.js';
+import { DAY, HOUR, MINUTE, HOUR_SECONDS } from '../utils/time.js';
 
 /**
  * Microsoft TPM Root Certificate Authority 2014 (RSA-4096, valid 2014-12-10 to 2039-12-10),
@@ -29,7 +30,7 @@ export const MICROSOFT_TPM_ROOT_SPKI_SHA256 = 'Xq36AYeiTtt0e5hSP4nPktM+6yDsgbnQo
 /** The root's CRL (the CRL distribution point of every AIK CA it issues; ~10 KB, quarterly). */
 export const MICROSOFT_TPM_CRL_URL = 'http://www.microsoft.com/pkiops/crl/Microsoft%20TPM%20Root%20Certificate%20Authority%202014.crl';
 // A CRL past its nextUpdate is still used for this long, since Microsoft publishes late at times.
-const CRL_GRACE_MS = 7 * 86400_000;
+const CRL_GRACE_MS = 7 * DAY;
 
 const AIK_EKU = '2.23.133.8.3';
 const TPM_MANUFACTURER = '2.23.133.2.1';
@@ -46,7 +47,7 @@ export const REQUIRED_ATTRIBUTES = { fixedTPM: 1 << 1, fixedParent: 1 << 4, sens
 const SIGNATURE_ALGS = { '-257': 'SHA-256', '-65535': 'SHA-1' };
 const MAX_CHAIN = 5;
 const MAX_PART_BYTES = 8192;
-const SKEW_MS = 5 * 60 * 1000;
+const SKEW_MS = 5 * MINUTE;
 
 const invalid = message => new ApiError(400, 'invalid_attestation', `TPM attestation rejected: ${message}`);
 const fromBase64 = text => Uint8Array.from(atob(text), c => c.charCodeAt(0));
@@ -264,10 +265,10 @@ let crlCache = null;
  */
 export async function tpmRevokedSerials(roots, fetcher = fetch, now = Date.now()) {
   if (crlCache && crlCache.until > now) return crlCache.serials;
-  const response = await fetcher(MICROSOFT_TPM_CRL_URL, { cf: { cacheTtl: 3600, cacheEverything: true } });
+  const response = await fetcher(MICROSOFT_TPM_CRL_URL, { cf: { cacheTtl: HOUR_SECONDS, cacheEverything: true } });
   if (!response.ok) throw new Error(`TPM root CRL: HTTP ${response.status}`);
   const serials = await parseTpmCrl(new Uint8Array(await response.arrayBuffer()), roots, now);
-  crlCache = { serials, until: now + 3600_000 };
+  crlCache = { serials, until: now + HOUR };
   return serials;
 }
 export function resetTpmCrlCache() { crlCache = null; }

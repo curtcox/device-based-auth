@@ -7,15 +7,16 @@
  */
 import { b64u, unb64u } from '../../packages/verify/src/jose.js';
 import { assert } from '../utils/errors.js';
+import { HOUR, DAY_SECONDS, HOUR_SECONDS } from '../utils/time.js';
 
 /** At most this many browsers per account get notices (bounds what one issuance sends). */
 export const MAX_SUBSCRIPTIONS = 5;
 /** Ordinary issuances are announced at most this often; account-control ones every time. */
-export const NOTICE_INTERVAL_MS = 3600000;
+export const NOTICE_INTERVAL_MS = HOUR;
 const TIMEOUT_MS = 5000;
-const TTL_SECONDS = 86400;
+const TTL_SECONDS = DAY_SECONDS;
 const RECORD_SIZE = 4096;
-const VAPID_LIFETIME_S = 12 * 3600;
+const VAPID_LIFETIME_S = 12 * HOUR_SECONDS;
 
 // Push services of the browsers people use. Endpoints anywhere else are refused, so a subscription
 // can never point DBA's requests at an arbitrary host.
@@ -81,7 +82,7 @@ export async function vapidKeys(env) {
 async function vapidAuthorization(env, keys, endpoint, now) {
   const audience = new URL(endpoint).origin;
   const cached = keys.jwts.get(audience);
-  if (cached && cached.exp - 3600 > now / 1000) return cached.header;
+  if (cached && cached.exp - HOUR_SECONDS > now / 1000) return cached.header;
   const exp = Math.floor(now / 1000) + VAPID_LIFETIME_S;
   const part = value => b64u(encoder.encode(JSON.stringify(value)));
   const input = `${part({ typ: 'JWT', alg: 'ES256' })}.${part({ aud: audience, exp, sub: env.APP_ORIGIN || 'https://devicebasedauth.org' })}`;

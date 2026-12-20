@@ -8,8 +8,9 @@ import { randomId } from '../utils/ids.js';
 import { joinedEndpoint } from './joined-local-origins.js';
 import { verifySiteEvent, SITE_EVENT_MAX_LENGTH, SITE_EVENT_TYPES } from '../../packages/verify/src/site-events.js';
 import { decodeJws } from '../../packages/verify/src/jose.js';
+import { MINUTE, DAY_SECONDS } from '../utils/time.js';
 
-export const EVENTS_LIFETIME = 30 * 86400;
+export const EVENTS_LIFETIME = 30 * DAY_SECONDS;
 export const EVENT_TOKEN_SECONDS = 300;
 export const EVENTS_AUDIENCE = 'subetha.us';
 export const DBA_EVENT_SOURCE = 'devicebasedauth.org';
@@ -87,8 +88,8 @@ export function eventSource(name) {
  * sent as receipts.
  */
 export const INVALIDATING_TYPES = Object.freeze(['balance.low', 'balance.deposited', 'account.frozen', 'account.link_removed']);
-const JWKS_TTL_MS = 300000;
-const JWKS_REFETCH_MS = 60000;
+const JWKS_TTL_MS = 5 * MINUTE;
+const JWKS_REFETCH_MS = MINUTE;
 const jwksCache = new Map();
 
 /** The issuers a site may sign as: its production origin, and its loopback origin in local mode. */

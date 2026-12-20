@@ -8,6 +8,7 @@
  */
 import { assert } from '../../utils/errors.js';
 import { postForm, vendorJson, lifetimeOf } from './http.js';
+import { MINUTE } from '../../utils/time.js';
 
 const GUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
 const SCOPES = { graph: 'https://graph.microsoft.com/.default', foundry: 'https://ai.azure.com/.default', management: 'https://management.azure.com/.default' };
@@ -17,7 +18,7 @@ export default {
   operations: { graph: { kind: 'graph', scope: SCOPES.graph }, foundry: { kind: 'foundry', scope: SCOPES.foundry }, management: { kind: 'management', scope: SCOPES.management } },
   probePolicy: { weekly: false },
   // While the new credential propagates, Entra answers AADSTS70021 (no matching federated identity record).
-  retryWindowMs: 15 * 60000,
+  retryWindowMs: 15 * MINUTE,
   retryable: error => /AADSTS70021/.test(error.message || '') || error.vendorCode === 'invalid_client' && /70021/.test(error.message || ''),
 
   cleanTarget(body) {

@@ -10,6 +10,7 @@ import { assert } from '../utils/errors.js';
 import { rpc } from '../utils/rpc.js';
 import { FIRST_PARTY } from './first-party.js';
 import { connectorSite } from './connectors.js';
+import { MINUTE } from '../utils/time.js';
 
 /** At most this many default actions; an MCP client that asks for none gets these. */
 export const CONNECTOR_DEFAULTS_MAX = 20;
@@ -55,7 +56,7 @@ export async function findConnectorSite(resource, env, now = Date.now()) {
   let hit = cache.get(resource);
   if (!hit || hit.until <= now) {
     const found = await rpc(env.REGISTRY, 'global', 'connector-site', { url: resource });
-    hit = { site: found.audience?.connector ? audienceSite(found.audience) : null, until: now + 60000 };
+    hit = { site: found.audience?.connector ? audienceSite(found.audience) : null, until: now + MINUTE };
     if (cache.size >= 1000) cache.delete(cache.keys().next().value);
     cache.set(resource, hit);
   }

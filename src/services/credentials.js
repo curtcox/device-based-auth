@@ -15,10 +15,11 @@ import { activeSigner, issuerName, statusUri } from './issuer.js';
 import { subjectClaimsFor } from './identities.js';
 import { cleanRelay } from './relays.js';
 import { homeLink, checkHomeRules, recordHeld, renewHeld } from './home-links.js';
+import { MINUTE, DAY_SECONDS } from '../utils/time.js';
 
 export const DEVICE_KINDS = ['browser', 'phone', 'desktop', 'server', 'cli', 'agent', 'iot', 'workload', 'other'];
 export const KEY_PROTECTION = ['webcrypto-nonextractable', 'secure-enclave', 'android-keystore', 'tpm', 'os-keychain', 'software'];
-export const LIFETIME = Object.freeze({ min: 300, max: 400 * 86400, default: 30 * 86400 });
+export const LIFETIME = Object.freeze({ min: 300, max: 400 * DAY_SECONDS, default: 30 * DAY_SECONDS });
 export const ACCESS_TOKEN_SECONDS = 600;
 const SHARDS = env => Math.max(1, Number(env.STATUS_SHARDS) || 16);
 
@@ -73,7 +74,7 @@ export function checkGrantors(records, account) {
 export function cleanConfirm(confirm) {
   if (confirm === undefined || confirm === null) return null;
   assert(confirm && typeof confirm === 'object' && !Array.isArray(confirm) && Object.keys(confirm).every(k => ['gates', 'every_s', 'net'].includes(k)), 'invalid_confirm', 'confirm must be { gates, every_s, net? }');
-  assert(Number.isSafeInteger(confirm.every_s) && confirm.every_s >= 300 && confirm.every_s <= 604800, 'invalid_confirm', 'confirm.every_s must be an integer from 300 to 604,800 seconds');
+  assert(Number.isSafeInteger(confirm.every_s) && confirm.every_s >= 300 && confirm.every_s <= 7 * DAY_SECONDS, 'invalid_confirm', 'confirm.every_s must be an integer from 300 to 604,800 seconds');
   const problems = validateGrants([{ actions: ['x:y'], require: { gates: confirm.gates } }]).map(p => p.replace('grants[0].require.gates', 'confirm.gates'));
   assert(!problems.length, 'invalid_confirm', problems.join('; '));
   assert(!confirm.gates.some(e => e.timeout_s > GATE_LIMITS.maxTimeout), 'invalid_confirm', `confirm.gates: an entry waits at most ${GATE_LIMITS.maxTimeout} s (one day)`);
@@ -344,7 +345,7 @@ function withoutConfirmation(require) {
  */
 export function confirmationUntil(device, now = Date.now()) {
   if (!device.confirmation?.required) return Infinity;
-  assert(device.confirmation.until > now + 60000, 'confirmation_required', `This credential needs a current confirmation (POST /api/v1/credentials/${device.payload.cid}/confirm)`, 403);
+  assert(device.confirmation.until > now + MINUTE, 'confirmation_required', `This credential needs a current confirmation (POST /api/v1/credentials/${device.payload.cid}/confirm)`, 403);
   return device.confirmation.until;
 }
 

@@ -25,6 +25,7 @@ import { trimGithubEvent } from './routes.js';
 import { multipartBody } from './multipart.js';
 import { withProviderHold } from './hold.js';
 import { evaluateProviderAccess, grantHasProxyOnlyResources, allowedRepoIdsFromGrants } from './access.js';
+import { HOUR, MINUTE, HOUR_SECONDS } from '../../utils/time.js';
 
 export { evaluateProviderAccess };
 
@@ -56,14 +57,14 @@ export function parseThrottleUntil(response, now) {
   const retryAfter = response.headers.get('Retry-After');
   if (retryAfter) {
     const secs = Number(retryAfter);
-    if (Number.isFinite(secs) && secs > 0) return now + Math.min(secs, 3600) * 1000;
+    if (Number.isFinite(secs) && secs > 0) return now + Math.min(secs, HOUR_SECONDS) * 1000;
   }
   const remaining = response.headers.get('X-RateLimit-Remaining');
   const reset = Number(response.headers.get('X-RateLimit-Reset'));
   if ((response.status === 429 || remaining === '0') && Number.isFinite(reset) && reset * 1000 > now) {
-    return Math.min(reset * 1000, now + 3600_000);
+    return Math.min(reset * 1000, now + HOUR);
   }
-  return response.status === 429 ? now + 60_000 : null;
+  return response.status === 429 ? now + MINUTE : null;
 }
 
 /** Return the install URL and account-kind capability table (`GET /api/v1/<vendor>/install`). */
@@ -190,7 +191,7 @@ async function mintWithThrottle(adapter, env, doId, installId, params) {
   } catch (err) {
     if (err.status === 429) {
       const secs = Number(err.details?.retry_after_s) || 60;
-      await rpc(env.PROVIDERS_DO, doId, 'throttle-set', { until: Date.now() + Math.min(secs, 3600) * 1000, reason: 'rate_limited' });
+      await rpc(env.PROVIDERS_DO, doId, 'throttle-set', { until: Date.now() + Math.min(secs, HOUR_SECONDS) * 1000, reason: 'rate_limited' });
     }
     throw err;
   }
@@ -218,7 +219,7 @@ export async function vendorTokenFor(adapter, env, doId, install, account, match
   } else if (matched.userTokenRequired) {
     const { token } = await rpc(env.PROVIDERS_DO, doId, 'get-user-token', { provider: adapter.id, instance: install.instance, id: install.id, account });
     assert(token?.access_token, `${adapter.id}_scope_missing`, `No ${adapter.name} user token stored for this account; reconnect ${adapter.name}`, 403);
-    if (token.expires_at && token.expires_at <= Date.now() + 60_000 && token.refresh_token) {
+    if (token.expires_at && token.expires_at <= Date.now() + MINUTE && token.refresh_token) {
       const refreshed = await adapter.refreshUserToken(env, token.refresh_token);
       await rpc(env.PROVIDERS_DO, doId, 'put-user-token', { provider: adapter.id, instance: install.instance, id: install.id, account, token: refreshed });
       return refreshed.access_token;

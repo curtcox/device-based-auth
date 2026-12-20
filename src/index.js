@@ -52,6 +52,7 @@ import { books } from './services/books.js';
 import { errorResponse, assert, readJson } from './utils/errors.js';
 import { rpc } from './utils/rpc.js';
 import { price } from './utils/pricing.js';
+import { REQUEST_LIMITS, DAILY_CRON_UTC_HOUR } from './utils/limits.js';
 import { CORS, WORKER_PATHS, answersPreflight, withCors } from './utils/cors.js';
 import { docsFeedback } from './api/docs-feedback.js';
 import { VENDOR_ROUTES, VENDOR_HANDLERS, requireSettledPrices } from './api/vendor-routes.js';
@@ -329,7 +330,7 @@ const meteredRead = (request, auth) => request.method === 'GET' && paysForReads(
 
 const worker = {
   async scheduled(event, env, ctx) {
-    const daily = new Date(event.scheduledTime ?? Date.now()).getUTCHours() === 2;
+    const daily = new Date(event.scheduledTime ?? Date.now()).getUTCHours() === DAILY_CRON_UTC_HOUR;
     ctx.waitUntil(republishStatusLists(env).then(capacity => daily ? alertStatusCapacity(env, capacity) : false));
     ctx.waitUntil(costMonitorDue(env, daily).then(due => due ? runCostMonitor(env) : null));
   },
@@ -357,7 +358,7 @@ const worker = {
       requireSettledPrices(route, env);
       let cost = 0; let balance;
       // Authentication normally checks the caller's request limit in the same call (auth.rated).
-      if (auth && !auth.rated) await rpc(env.ACCOUNTS, auth.account, 'rate-limit', { id: auth.key_id || auth.device?.payload.cid || 'session', limit: auth.session ? 300 : 120 });
+      if (auth && !auth.rated) await rpc(env.ACCOUNTS, auth.account, 'rate-limit', { id: auth.key_id || auth.device?.payload.cid || 'session', limit: auth.session ? REQUEST_LIMITS.session : REQUEST_LIMITS.other });
       if (route.billable && url.searchParams.get('dry_run') === '1') {
         // Quote only: nothing is validated, reserved or charged. Reading the balance is a read, and
         // costs what a read costs this caller (free from the dashboard).

@@ -5,10 +5,11 @@
  * are deleted as soon as a new day's first report arrives, so no hash outlives its day.
  */
 import { assert } from '../utils/errors.js';
+import { DAY } from '../utils/time.js';
 
 export const FEEDBACK_PER_CALLER_DAY = 5;
 export const FEEDBACK_PER_DAY = 200;
-export const FEEDBACK_KEEP_MS = 90 * 86400000;
+export const FEEDBACK_KEEP_MS = 90 * DAY;
 const PAGE = 100;
 const reportKey = (at, id) => `fb:${String(at).padStart(14, '0')}:${id}`;
 
@@ -38,7 +39,7 @@ export async function addFeedback(storage, { report, caller, day }, now = Date.n
     await tx.put(`fbc:${day}:${caller}`, mine + 1);
     await tx.put(`fbd:${day}`, all + 1);
     await tx.put(reportKey(now, id), { id, received_at: now, ...report });
-    return { id, kept_days: FEEDBACK_KEEP_MS / 86400000 };
+    return { id, kept_days: FEEDBACK_KEEP_MS / DAY };
   });
 }
 

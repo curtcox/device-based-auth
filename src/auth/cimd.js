@@ -12,6 +12,7 @@ import { cleanRedirectUri } from '../api/mcp-oauth.js';
 import { knownClientByCimd, redirectsAllowedFor } from './known-clients.js';
 import { issuerName } from '../services/issuer.js';
 import { localVendorFetch } from '../utils/vendor-fetch.js';
+import { HOUR_SECONDS } from '../utils/time.js';
 
 // Tests inject CIMD_FETCH; a local server may route documents to its fake vendors.
 const cimdFetch = env => env.CIMD_FETCH || localVendorFetch(env) || fetch;
@@ -67,7 +68,7 @@ export async function cimdClient(env, clientId, { now = Date.now() } = {}) {
     if (response.status !== 200) return null;
     doc = JSON.parse(await readCapped(response));
     const maxAge = Number((response.headers.get('Cache-Control') || '').match(/max-age=(\d+)/)?.[1] ?? 300);
-    ttl = Math.min(Math.max(maxAge, 60), 3600) * 1000;
+    ttl = Math.min(Math.max(maxAge, 60), HOUR_SECONDS) * 1000;
   } catch { return null; }
   if (!doc || typeof doc !== 'object' || doc.client_id !== clientId) return null;
   // A public client (PKCE). A document that prefers another method but lists "none" among those
@@ -112,7 +113,7 @@ export async function fetchCapped(env, url) {
     if (response.status !== 200) return null;
     const body = JSON.parse(await readCapped(response));
     const maxAge = Number((response.headers.get('Cache-Control') || '').match(/max-age=(\d+)/)?.[1] ?? 300);
-    return { body, ttl: Math.min(Math.max(maxAge, 60), 3600) * 1000 };
+    return { body, ttl: Math.min(Math.max(maxAge, 60), HOUR_SECONDS) * 1000 };
   } catch { return null; }
 }
 

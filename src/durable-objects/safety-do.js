@@ -1,8 +1,9 @@
 import { assert, errorResponse } from '../utils/errors.js';
 import { addFeedback, listFeedback } from './safety-feedback.js';
 import { addRevenue, addMeasuredDay, listBooks } from './safety-books.js';
+import { HOUR } from '../utils/time.js';
 
-const STALE_MS = 36 * 3600000;
+const STALE_MS = 36 * HOUR;
 
 /**
  * The cost-safety brake (ported in spirit from cronly/hashbin). Paid operations are prepaid and

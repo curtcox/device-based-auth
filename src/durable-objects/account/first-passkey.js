@@ -2,11 +2,12 @@ import { assert } from '../../utils/errors.js';
 import { gateActive, gateKey } from '../gates.js';
 import { noticeText } from '../../services/push.js';
 import { REVERIFY_KINDS } from './reverify.js';
+import { DAY, HOUR } from '../../utils/time.js';
 
 /** How long a first passkey added without a confirmation waits before it counts. */
-export const FIRST_PASSKEY_WAIT_MS = 72 * 3600000;
+export const FIRST_PASSKEY_WAIT_MS = 72 * HOUR;
 // A second notice goes out this long before it starts, for an owner who missed the first.
-const REMINDER_MS = 24 * 3600000;
+const REMINDER_MS = DAY;
 
 /** What a client sees of a waiting passkey: what it is, when it starts and which browser added it. */
 export const visibleFirstPasskey = wait => ({ gate: wait.gate, label: wait.label, requested_at: wait.requested_at, active_at: wait.active_at, added_by: { cid: wait.cid, name: wait.device_name ?? null } });

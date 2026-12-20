@@ -12,8 +12,9 @@ import {
   linkedBillingBody, linkedBillingHeaders, linkedBillingOffered
 } from '../services/claude-linked-billing.js';
 import { isServerTool, parseAllowedServerTools } from '../services/broker-tools.js';
+import { MINUTE } from '../utils/time.js';
 
-const VENDOR_TIMEOUT_MS = 10 * 60_000;
+const VENDOR_TIMEOUT_MS = 10 * MINUTE;
 
 export async function recordLinkResult(env, auth, paid, response) {
   const status = response.status;
@@ -350,7 +351,7 @@ export async function brokerFollowUp(route, request, env, auth) {
   const step = FOLLOW_UPS[route.method];
   let response;
   try {
-    response = await vendorFetch(env)(spec.followUp(paid, id) + step.suffix + query, { method: step.method, redirect: 'manual', signal: AbortSignal.timeout(60_000), headers: spec.headers(paid.access_token, request) });
+    response = await vendorFetch(env)(spec.followUp(paid, id) + step.suffix + query, { method: step.method, redirect: 'manual', signal: AbortSignal.timeout(MINUTE), headers: spec.headers(paid.access_token, request) });
   } catch {
     assert(false, `${paid.provider}_unreachable`, `${paid.provider} could not be reached`, 502);
   }

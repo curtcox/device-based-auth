@@ -13,6 +13,7 @@ import { rpc } from '../utils/rpc.js';
 import { vendorFetch } from '../utils/vendor-fetch.js';
 import { configuredJwks } from './oidc-keys.js';
 import { identityAccount, identityIndexKey, cleanIdentity } from './identities.js';
+import { DAY_SECONDS } from '../utils/time.js';
 
 const RISC = 'https://schemas.openid.net/secevent/risc/event-type/';
 const CAEP = 'https://schemas.openid.net/secevent/caep/event-type/';
@@ -72,7 +73,7 @@ export async function receiveSecurityEvent(env, providerId, set) {
   try { ({ payload } = await verifyJwt(set, jwks, { issuer: unverified.iss, audience: audiences, algs: ['RS256', 'ES256'], skew: 300, requireExp: false })); }
   catch (error) { throw refuse(error.message === 'wrong_audience' ? 'invalid_audience' : 'authentication_failed', `The token was refused (${error.message})`); }
   if (typeof payload.jti !== 'string' || !payload.jti || payload.jti.length > 256 || !payload.events || typeof payload.events !== 'object') throw refuse('invalid_request', 'A Security Event Token needs jti and events');
-  if (!(Number.isFinite(payload.iat) && payload.iat > Date.now() / 1000 - 86400)) throw refuse('invalid_request', 'The token is more than a day old');
+  if (!(Number.isFinite(payload.iat) && payload.iat > Date.now() / 1000 - DAY_SECONDS)) throw refuse('invalid_request', 'The token is more than a day old');
   const applied = [];
   for (const [type, event] of Object.entries(payload.events).slice(0, 8)) {
     const signal = SIGNALS[type];

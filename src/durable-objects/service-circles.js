@@ -2,6 +2,7 @@
 import { assert } from '../utils/errors.js';
 import { circlePolicySnapshot } from './account/circle-policy-read.js';
 import { applyDueCircleChange, circleChangeKey } from './circle-policy.js';
+import { DAY } from '../utils/time.js';
 
 export const serviceCircleKey = binding => `service-circle:${binding}`;
 /** Bind consent names the exact service account and attachment, not just the circle. */
@@ -57,7 +58,7 @@ export class AccountServiceCircles {
       if (releases) {
         assert(pending.weakening === true && ['announcing', 'waiting'].includes(pending.status), 'circle_binding_unavailable', 'Release timing is unavailable', 409);
         if (pending.status === 'waiting') assert(Number.isSafeInteger(pending.announced_at) && Number.isSafeInteger(pending.effective_at) &&
-          pending.effective_at >= pending.announced_at + 86400000, 'circle_binding_unavailable', 'Release timing is unavailable', 409);
+          pending.effective_at >= pending.announced_at + DAY, 'circle_binding_unavailable', 'Release timing is unavailable', 409);
         release = { id: pending.id, kind: pending.change.delete ? 'delete-circle' : 'detach-service', status: pending.status,
           requested_at: pending.requested_at, announced_at: pending.announced_at ?? null, effective_at: pending.effective_at ?? null,
           delivery_failed: pending.delivery_failed === true };

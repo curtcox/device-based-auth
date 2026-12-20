@@ -6,13 +6,14 @@ import { siteDiscovery } from './site-discovery.js';
 import { activeSigner, issuerName } from './issuer.js';
 import { signAccessToken } from '../../packages/verify/src/issuer.js';
 import { randomId } from '../utils/ids.js';
+import { MINUTE, DAY_SECONDS } from '../utils/time.js';
 
 /** Every site that can be joined, built in: for looking a site up by name. What may be joined here is joinedSites(env). */
 export const JOINED_SITES = [...FIRST_PARTY.filter(s => s.namespace !== 'dba'), LEDGER_AUDIENCE];
 /** The sites this instance lets accounts join: its configured siblings and the ledger. */
 export const joinedSites = env => [...firstPartySiblings(env), LEDGER_AUDIENCE];
-export const JOINED_LIFETIME = 30 * 86400;
-export const JOINED_CACHE_MS = 60000;
+export const JOINED_LIFETIME = 30 * DAY_SECONDS;
+export const JOINED_CACHE_MS = MINUTE;
 
 // Same-zone route fetches skip the target Worker. Keep other sites and local fixtures on HTTPS.
 const siteFetch = (env, site) => env.ENVIRONMENT !== 'local' && site.namespace === 'tally' && env.TALLY?.fetch
@@ -122,7 +123,7 @@ export async function fetchJoinedSummary(env, account, record, site, now, { cred
     const summary = cleanSummary(body, site.name, env);
     if (credentials.length) {
       assert(credentials.length <= 32 && credentials.every(cid => /^crd_[A-Za-z0-9_-]{1,100}$/.test(cid)), 'invalid_summary', 'Invalid credential filter', 502);
-      assert(body.credential_spend_version === 1 && body.credential_spend_month === new Date(now).toISOString().slice(0, 7) && Date.parse(body.as_of) >= now - 300000 && Date.parse(body.as_of) <= now + 60000, 'invalid_summary', 'Current credential spend is unavailable', 502);
+      assert(body.credential_spend_version === 1 && body.credential_spend_month === new Date(now).toISOString().slice(0, 7) && Date.parse(body.as_of) >= now - 5 * MINUTE && Date.parse(body.as_of) <= now + MINUTE, 'invalid_summary', 'Current credential spend is unavailable', 502);
       summary.spent_month_by_credential = Object.fromEntries(credentials.map(cid => {
         const spent = body.spent_month_by_credential?.[cid];
         assert(Number.isSafeInteger(spent) && spent >= 0, 'invalid_summary', 'Missing or invalid credential spend', 502);

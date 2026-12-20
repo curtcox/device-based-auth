@@ -41,11 +41,12 @@ import google from './google.js';
 import microsoftWatch from './watch-microsoft.js';
 import googleWatch from './watch-google.js';
 import { LINK_INSTANCE, LINK_ID_RE, gmailScope, linkTopic } from './watch-google-gmail.js';
+import { DAY, MINUTE } from '../../utils/time.js';
 
 export const WATCHES = Object.freeze({ microsoft: microsoftWatch, google: googleWatch });
 const ADAPTERS = Object.freeze({ microsoft, google });
-export const WATCH_PERIOD_MS = 30 * 86_400_000;
-const RETRY_MS = 15 * 60_000;
+export const WATCH_PERIOD_MS = 30 * DAY;
+const RETRY_MS = 15 * MINUTE;
 const MAX_ITEMS = 100;
 
 /** SHA-256 hex of a delivery secret; only the digest is stored. */
@@ -85,7 +86,7 @@ export function watchUrls(env, providerId, installId, destination) {
 export const watchMode = route => route.destination?.kind === 'event_grid' ? 'none'
   : (!route.watch.sync_unavailable && WATCHES[route.provider]?.mode(route.watch.source)) || 'fetch';
 
-const nextRenewal = (now, expiresAt) => now + Math.max(60_000, Math.floor((expiresAt - now) * 2 / 3));
+const nextRenewal = (now, expiresAt) => now + Math.max(MINUTE, Math.floor((expiresAt - now) * 2 / 3));
 const newSecret = () => b64u(crypto.getRandomValues(new Uint8Array(32)));
 
 /**
@@ -343,7 +344,7 @@ async function renewOne(env, storage, install, route, adapter, now) {
     if (err.code === `${route.provider}_invalid_grant`) return stop('needs_reauthorization');
     if (linkRefused(install, err)) return stop(err.code);
     // Transient: try again soon, but never past the subscription's own expiry.
-    const retry = Math.min(now + RETRY_MS, Math.max(now + 60_000, w.expires_at - 60_000));
+    const retry = Math.min(now + RETRY_MS, Math.max(now + MINUTE, w.expires_at - MINUTE));
     return { ...route, watch: { ...w, paid_until: paidUntil, renew_at: retry, last_error: String(err.code || 'error').slice(0, 64) } };
   }
 }

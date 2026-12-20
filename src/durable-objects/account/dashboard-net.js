@@ -5,10 +5,11 @@
  * outside the rule is `denied` unless a recovery code gave it a pass. Mixed into AccountDO.
  */
 import { ipInCidr } from '../../../packages/verify/src/ip.js';
+import { DAY, HOUR } from '../../utils/time.js';
 
 /** How long a recovery code lets one session past the rule. */
-export const DASHBOARD_NET_PASS_MS = 60 * 60 * 1000;
-const DENIAL_QUIET_MS = 60 * 60 * 1000;
+export const DASHBOARD_NET_PASS_MS = HOUR;
+const DENIAL_QUIET_MS = HOUR;
 const DENIAL_ALERTS_PER_DAY = 3;
 const RECENT_DENIALS = 20;
 
@@ -58,7 +59,7 @@ export class AccountDashboardNet {
     const alert = await this.tx(async tx => {
       const state = (await tx.get('dashnet_denials')) || { seen: {}, recent: [], day, alerts: 0 };
       if (state.seen[address] > now) return false;
-      const fresh = !state.recent.some(d => d.address === address && d.at > now - 86400000);
+      const fresh = !state.recent.some(d => d.address === address && d.at > now - DAY);
       state.seen = Object.fromEntries(Object.entries(state.seen).filter(([, until]) => until > now).slice(-63));
       state.seen[address] = now + DENIAL_QUIET_MS;
       state.recent = [{ address, at: now }, ...state.recent].slice(0, RECENT_DENIALS);
