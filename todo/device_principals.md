@@ -210,7 +210,7 @@ who a receiver is, and `POST /api/v1/authorize` takes a `message` in place of a 
 
 Done (`^dp-sign-in`). As built: [spec/device-sign-in.md](../spec/device-sign-in.md). The audience field is
 `sign_in_subject`; the id's HMAC key is random per site and kept in the registry, so no other key's rotation
-changes users; its price is `login_device` (the existing price is below its cost), for the owner to approve.
+changes users; its price is `login_device` (the existing price is below its cost), approved by the owner 2026-12-20.
 
 - A reserved action per audience, `<namespace>:sign-in`, that catalogs may list. Only a device whose
   grants allow it (with all their constraints and gates) can sign in; holding any other action, such

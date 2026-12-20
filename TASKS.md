@@ -418,3 +418,4 @@ parts: `^loss-budget` (L10), `^privacy-final` (L11).
 - [x] Browser SDK: requests sent together all answer the same DPoP nonce challenge (only the first retries now) ^browser-sdk-requests who:claude needs:js,tests done:2026-12-20
   Each request compares the challenge with the nonce it sent; SDK 1.9.0 and the CLI; dba.test.js, client.test.js
 - [ ] Approve the device sign-in price: login_device at 25 µ$, its floor (login's 18 µ$ is below its cost) ^approve-device-sign who:curt needs:decide
+  Approved by the owner in session 2026-12-20: 25 µ$. Recorded in docs/business/pricing.md; nothing is left but to tick this

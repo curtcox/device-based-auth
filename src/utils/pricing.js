@@ -9,7 +9,7 @@ export const PRICES = Object.freeze({ issue: 111, renew: 27, decision: 18, read:
 // login_timed (a sign-in the user's latency rule timed, charged to the site like login: done/signin_latency.md)
 // is a floor price (owner decision 2026-12-13).
 // login_device (a device signing in to a site as itself, charged to the site like login:
-// spec/device-sign-in.md) is a floor price, proposed.
+// spec/device-sign-in.md) is a floor price, approved by the owner 2026-12-20.
 // link_call (one Twilio SMS or call, or ElevenLabs speech, made with a secret link: task B19 C5)
 // is a floor price (owner decision 2026-12-13); the vendor bills its own usage to the owner.
 // ca_create and ca_upload (customer CAs, task B6 CA2) are floor prices, each prepaying a

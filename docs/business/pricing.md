@@ -438,7 +438,7 @@ keep it there. Untimed sign-ins stay at `login`.
 A device that signs in to a site as itself (spec/device-sign-in.md) has its grants decided online first:
 the decision's log row and its later delete, a counted use, and the lists and memberships a grant names.
 That is about 3.7 µ$ more than a sign-in, which `login` cannot absorb. The site is charged
-`login_device` (25 µ$, its floor; **proposed**) when it exchanges the code. A refused sign-in costs
+`login_device` (25 µ$, its floor; approved by the owner 2026-12-20) when it exchanges the code. A refused sign-in costs
 nobody anything; a gate it contacts is charged to the account that issued the credential, as always.
 
 ### Customer certificate authorities (task B6)
