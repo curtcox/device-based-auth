@@ -5,6 +5,10 @@ import { uniqueName, fund, signIn, asLocal, separateVisitors, startEnrollment } 
 import { expectHelp } from './help-check.js';
 import { googleSession } from './google.js';
 
+// Route handlers that read a real response (route.fetch, then response.json()) can still be running
+// when a test ends; Playwright then disposes the response and the handler fails the run afterwards.
+test.afterEach(async ({ page }) => { await page.unrouteAll({ behavior: 'ignoreErrors' }); });
+
 separateVisitors();
 
 const ADMIN = { name: 'Admin box', aud: ['devicebasedauth.org'], grants: [{ actions: ['dba:audiences:write'] }, { actions: ['dba:credentials:read'] }] };
