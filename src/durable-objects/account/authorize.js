@@ -1,6 +1,5 @@
 import { randomId } from '../../utils/ids.js';
 import { sha256b64u } from '../../../packages/verify/src/jose.js';
-import { CLOCK_SKEW, PROOF_MAX_AGE } from '../../../packages/verify/src/credential.js';
 import { MESSAGE_REPLAY_TTL } from '../../../packages/verify/src/message.js';
 import { periodSeconds, actionNamespace } from '../../../packages/verify/src/grants.js';
 import { ACR, loadGates, meetsAcr, meetsPolicy, signInClaims } from '../gates.js';
@@ -8,12 +7,8 @@ import { RETRY_AFTER_S, approvalLink, findRequest, gateSignature, hasFactorGates
 import { PAGE } from './shared.js';
 import { prepareServiceCircle, serviceCircleKey, visibleServiceCircle } from '../service-circles.js';
 import { DAY, MINUTE } from '../../utils/time.js';
+import { PROOF_MEMORY_S } from '../../utils/limits.js';
 
-/**
- * How long a used proof is remembered: a verifier takes one dated up to CLOCK_SKEW ahead, for
- * PROOF_MAX_AGE + CLOCK_SKEW after that date. The rest covers rounding to seconds.
- */
-export const PROOF_MEMORY_S = PROOF_MAX_AGE + 2 * CLOCK_SKEW + 5;
 
 const pad = n => String(n).padStart(15, '0');
 

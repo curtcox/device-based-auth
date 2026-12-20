@@ -67,7 +67,11 @@ Finding 7 has no tool: the rule goes in AGENTS.md (A6), and jscpd and the comple
 its usual symptom (a split that copies code or leaves one function doing everything).
 
 How they run (B6): every chosen check runs in `npm run lint` (ESLint rules, and jscpd through a
-small wrapper), so the pre-push hook, `ci.yml` and the deploy workflow run the same thing. ESLint
-has no baseline of its own, so one ratchet file (like `scripts/file-size-baseline.json`) holds the
-count per rule and file for B2, B3 and B5; counts may only fall, and the CI summary prints them.
+small wrapper), so `ci.yml` and the deploy workflow run the same thing. ESLint has no baseline of its own, so
+`scripts/lint.mjs` holds the checks listed in `scripts/lint-ratchet.mjs` to one ratchet file,
+`scripts/lint-baseline.json` (like `scripts/file-size-baseline.json`), per check and file; counts
+may only fall, and the CI summary prints them. In place: B2 (52 cases at the start, all in the
+baseline) and B4 (started at zero: the 7 imports were moved, the limits to `src/utils/limits.js`,
+the enrollment-token prefix to `src/utils/ids.js`, the circle snapshot reader to
+`src/durable-objects/circle-policy-snapshot.js`). `scripts/eslint-rules.test.js` tests each rule.
 The `no-restricted-syntax` list in `.eslintrc.cjs` is shared with the `readFile(0)` rule above.

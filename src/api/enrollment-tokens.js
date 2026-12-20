@@ -1,6 +1,6 @@
 import { assert, readJson } from '../utils/errors.js';
 import { rpc } from '../utils/rpc.js';
-import { randomId } from '../utils/ids.js';
+import { randomId, ENROLLMENT_TOKEN_PREFIX } from '../utils/ids.js';
 import { signToken, verifyToken, digest } from '../auth/tokens.js';
 import { canAccess, SESSION } from '../auth/scopes.js';
 import { grantsNarrow } from '../../packages/verify/src/grants.js';
@@ -9,7 +9,6 @@ import { readEnrollRequest } from './enrollments.js';
 import { requireRecentSignIn, hasDbaAction, requireDbaActionsWithinScopes } from '../auth/reverify.js';
 import { DAY } from '../utils/time.js';
 
-export const ENROLLMENT_TOKEN_PREFIX = 'dbae_';
 const MAX_USES = 10000;
 const MAX_DAYS = 90;
 

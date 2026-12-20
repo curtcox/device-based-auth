@@ -11,3 +11,6 @@ export async function derivedId(prefix, ...parts) {
   const digest = new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(parts.join('\n'))));
   return `${prefix}_${[...digest.slice(0, 16)].map(b => ALPHABET[b & 31]).join('')}`;
 }
+
+/** Enrollment tokens begin with this, so secret scanners can recognise one (services/secret-scanning.js). */
+export const ENROLLMENT_TOKEN_PREFIX = 'dbae_';

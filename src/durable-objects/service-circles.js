@@ -1,6 +1,6 @@
 /** Service-owned attachments to a person's circle. No service can edit the private roster. */
 import { assert } from '../utils/errors.js';
-import { circlePolicySnapshot } from './account/circle-policy-read.js';
+import { circlePolicySnapshot } from './circle-policy-snapshot.js';
 import { applyDueCircleChange, circleChangeKey } from './circle-policy.js';
 import { DAY } from '../utils/time.js';
 

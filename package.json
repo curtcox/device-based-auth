@@ -16,7 +16,7 @@
     "dev:joined": "node scripts/dev-joined.mjs",
     "test:joined": "node scripts/awake.mjs node scripts/dev-joined.mjs --check",
     "deploy": "wrangler deploy",
-    "lint": "eslint --ext .js,.mjs src packages scripts spec docs/samples docs/examples frontend/js frontend/tests playwright.config.js test-utils --no-error-on-unmatched-pattern",
+    "lint": "node scripts/lint.mjs",
     "test": "vitest run",
     "test:unit": "vitest run",
     "check:file-sizes": "node scripts/check-file-sizes.mjs",

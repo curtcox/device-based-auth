@@ -1,13 +1,47 @@
+// readFile(0) (fs/promises or fs) fails when stdin is a pipe: use text(process.stdin) from
+// node:stream/consumers (docs/ops/build-guards.md, problem 5).
+const STDIN_MESSAGE = 'readFile(0) fails on a piped stdin: use text(process.stdin) from node:stream/consumers.';
+const STDIN_READS = [
+  { selector: "CallExpression[callee.name='readFile'][arguments.0.value=0]", message: STDIN_MESSAGE },
+  { selector: "CallExpression[callee.property.name='readFile'][arguments.0.value=0]", message: STDIN_MESSAGE },
+];
+
+// Per-route behaviour is a route attribute (todo/architecture_hygiene.md A2, B2): code outside the
+// route table must not branch on a handler name. Ratcheted in scripts/lint-baseline.json until
+// A2 and A3 remove the existing cases; the message prefix is what scripts/lint-ratchet.mjs counts.
+const BRANCH_MESSAGE = 'Name-keyed branching: give the route an attribute and read that, instead of comparing its handler name.';
+const NAME_BRANCHES = [
+  { selector: "BinaryExpression[operator=/^[!=]==?$/] > MemberExpression[property.name='handler']", message: BRANCH_MESSAGE },
+  { selector: "SwitchStatement > MemberExpression.discriminant[property.name='handler']", message: BRANCH_MESSAGE },
+  { selector: "CallExpression[callee.property.name=/^(includes|has)$/] > MemberExpression.arguments[property.name='handler']", message: BRANCH_MESSAGE },
+  { selector: "CallExpression[callee.property.name=/^(includes|has)$/] > Identifier.arguments[name='handler']", message: BRANCH_MESSAGE },
+];
+
+// Module boundaries (todo/architecture_hygiene.md B4). Patterns match the import text, so they are
+// written for the relative paths each directory uses.
+const ACCOUNT_INTERNALS = {
+  group: ['**/durable-objects/account/*', './account/*', '!**/durable-objects/account/shared.js', '!./account/shared.js'],
+  message: "AccountDO's operation groups are reached through rpc(env.ACCOUNTS, …), or account/shared.js; move a shared constant to src/utils/limits.js.",
+};
+const restrict = (...patterns) => ['error', { patterns }];
+
 module.exports = {
   root: true, env: { es2022: true, browser: true, node: true },
   parserOptions: { ecmaVersion: 'latest', sourceType: 'module' },
   extends: ['eslint:recommended'],
   globals: { crypto: 'readonly', structuredClone: 'readonly', CompressionStream: 'readonly', DecompressionStream: 'readonly' },
+  overrides: [
+    { files: ['src/**/*.js'], excludedFiles: ['**/*.test.js'], rules: { 'no-restricted-syntax': ['error', ...STDIN_READS, ...NAME_BRANCHES] } },
+    { files: ['src/**/*.js'], excludedFiles: ['src/durable-objects/account/**', 'src/durable-objects/account-do.js', '**/*.test.js'], rules: { 'no-restricted-imports': restrict(ACCOUNT_INTERNALS) } },
+    { files: ['src/services/**/*.js'], excludedFiles: ['**/*.test.js'], rules: { 'no-restricted-imports': restrict(ACCOUNT_INTERNALS, { group: ['../api/*'], message: 'Services do not import route handlers: move what both need into src/services or src/utils.' }) } },
+    { files: ['src/utils/**/*.js'], excludedFiles: ['**/*.test.js'], rules: { 'no-restricted-imports': restrict(ACCOUNT_INTERNALS, { group: ['../api/*', '../services/*', '../durable-objects/*', '../providers/*', '../auth/*'], message: 'src/utils is the bottom layer: it imports nothing else from src/.' }) } },
+    // From packages/<name>/a.js the Worker is ../../src/, one level deeper per directory.
+    ...[1, 2, 3, 4].map(depth => ({
+      files: [`packages/${'*/'.repeat(depth)}*.{js,mjs}`], excludedFiles: ['**/*.test.js'],
+      rules: { 'no-restricted-imports': restrict({ group: [`${'../'.repeat(depth + 1)}src/*`], message: 'Packages are published on their own: they never import the Worker in src/.' }) },
+    })),
+  ],
   rules: {
-    // readFile(0) (fs/promises or fs) fails when stdin is a pipe: use text(process.stdin) from
-    // node:stream/consumers (docs/ops/build-guards.md, problem 5).
-    'no-restricted-syntax': ['error',
-      { selector: "CallExpression[callee.name='readFile'][arguments.0.value=0]", message: 'readFile(0) fails on a piped stdin: use text(process.stdin) from node:stream/consumers.' },
-      { selector: "CallExpression[callee.property.name='readFile'][arguments.0.value=0]", message: 'readFile(0) fails on a piped stdin: use text(process.stdin) from node:stream/consumers.' }],
+    'no-restricted-syntax': ['error', ...STDIN_READS],
     'no-constant-condition': ['error', { checkLoops: false }], 'no-unused-vars': ['error', { varsIgnorePattern: '^_', argsIgnorePattern: '^_', caughtErrorsIgnorePattern: '^_' }] }
 };

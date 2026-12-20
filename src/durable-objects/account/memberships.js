@@ -1,9 +1,8 @@
 import { assert } from '../../utils/errors.js';
 import { orgRequirements, membershipSatisfies } from '../../../packages/verify/src/org-requirements.js';
-import { DAY_SECONDS } from '../../utils/time.js';
+import { MEMBERSHIP_LIMITS } from '../../utils/limits.js';
 
 /** Bounds on what an adapter may report. */
-export const MEMBERSHIP_LIMITS = Object.freeze({ maxTtlS: 30 * DAY_SECONDS, defaultTtlS: DAY_SECONDS, records: 500 });
 const recordKey = r => `mbr:${r.provider}|${r.org}|${r.group ?? ''}|${r.role ?? ''}`;
 
 /** Every organisation requirement of a credential's grants. */

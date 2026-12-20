@@ -5,7 +5,7 @@ import { verifyProof, VerificationError } from '../../packages/verify/src/creden
 import { signToken, verifyToken } from '../auth/tokens.js';
 import { randomId } from '../utils/ids.js';
 import { cleanEmailAddress } from '../services/email.js';
-import { EMAIL_LINK_MS, EMAIL_RECOVERY_WAIT_MS } from '../durable-objects/account/email-address.js';
+import { EMAIL_LINK_MS, EMAIL_RECOVERY_WAIT_MS } from '../utils/limits.js';
 import { emailHash } from './email-address.js';
 import { cleanDevice, issueCredential } from '../services/credentials.js';
 import { appAudience } from '../services/issuer.js';

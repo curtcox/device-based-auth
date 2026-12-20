@@ -4,7 +4,7 @@ import { clerkFreeEnv, signUp, asDevice } from '../test-utils/signup.js';
 import { createProof, inspectCredential } from '../packages/verify/src/index.js';
 import { rpc } from './utils/rpc.js';
 import { price } from './utils/pricing.js';
-import { EMAIL_RECOVERY_WAIT_MS } from './durable-objects/account/email-address.js';
+import { EMAIL_RECOVERY_WAIT_MS } from './utils/limits.js';
 
 // Paid accounts without Clerk, phase A5 (done/clerk_free_accounts.md §3.5, §3.7, task B9): an
 // address devicebasedauth.org verifies itself gets security email and can recover the account,

@@ -12,7 +12,7 @@
 import { assert } from '../utils/errors.js';
 import { rpc } from '../utils/rpc.js';
 import { ORG_REQUIREMENTS, validateOrgRequirements } from '../../packages/verify/src/org-requirements.js';
-import { MEMBERSHIP_LIMITS } from '../durable-objects/account/memberships.js';
+import { MEMBERSHIP_LIMITS } from '../utils/limits.js';
 import { cleanIdentity, identityIndexKey, identityAccount } from './identities.js';
 
 /** The RosterDO name of one organisation. */

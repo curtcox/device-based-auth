@@ -1,3 +1,6 @@
+import { CLOCK_SKEW, PROOF_MAX_AGE } from '../../packages/verify/src/credential.js';
+import { HOUR, DAY_SECONDS } from './time.js';
+
 /**
  * Operational limits that are policy, not code: change them here, not where they are used.
  * Rates and prices have their own homes (cost-policy.js, pricing.js); time units are in time.js.
@@ -11,3 +14,24 @@ export const DEV_DEPOSIT_LIMIT_MICRODOLLARS = 100_000_000;
 
 /** The UTC hour at which the hourly cron also runs the daily jobs (capacity alert, cost monitor). */
 export const DAILY_CRON_UTC_HOUR = 2;
+
+/** Change requests: pending per credential, per hour, and the approval wait in seconds (min, default, max). */
+export const CHANGE_LIMITS = Object.freeze({ pending: 5, perHour: 10, minWait: 60, defaultWait: 900, maxWait: 4 * DAY_SECONDS });
+
+/** Home rules an account may keep, and the devices and actions one rule may name. */
+export const HOME_RULE_LIMITS = Object.freeze({ rules: 50, devices: 50, actions: 20 });
+
+/** The membership cache: the longest and default time to keep a record (s), and how many. */
+export const MEMBERSHIP_LIMITS = Object.freeze({ maxTtlS: 30 * DAY_SECONDS, defaultTtlS: DAY_SECONDS, records: 500 });
+
+// How long an email recovery waits after its link is used, so the owner's devices and browsers
+// can cancel it (done/clerk_free_accounts.md O1, approved by the owner 2026-11-21).
+export const EMAIL_RECOVERY_WAIT_MS = 72 * HOUR;
+/** How long a verification or recovery link works. */
+export const EMAIL_LINK_MS = HOUR;
+
+/**
+ * How long a used proof is remembered (s): a verifier takes one dated up to CLOCK_SKEW ahead, for
+ * PROOF_MAX_AGE + CLOCK_SKEW after that date. The rest covers rounding to seconds.
+ */
+export const PROOF_MEMORY_S = PROOF_MAX_AGE + 2 * CLOCK_SKEW + 5;

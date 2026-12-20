@@ -13,7 +13,7 @@ import { resolveAddressWebhooks } from '../services/address-check.js';
 import { resolveOnlineDns } from '../services/online-dns.js';
 import { resolveOnlineRoute } from '../services/online-route.js';
 import { validateServiceCircle } from '../durable-objects/service-circles.js';
-import { PROOF_MEMORY_S } from '../durable-objects/account/authorize.js';
+import { PROOF_MEMORY_S } from '../utils/limits.js';
 import { circleGatesAvailable } from '../durable-objects/circle-gates.js';
 import { MINUTE } from '../utils/time.js';
 

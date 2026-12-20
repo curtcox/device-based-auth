@@ -6,10 +6,10 @@ import { FACTOR_KINDS } from '../gates.js';
 import { approvalLink, gateSignature, hasFactorGates, requestKey, visibleRequest } from '../gate-requests.js';
 import { reverifyGates } from './reverify.js';
 import { EXPIRED_VISIBLE_MS, scheduleCompaction, spendWithin } from './shared.js';
-import { HOUR, MINUTE, DAY_SECONDS } from '../../utils/time.js';
+import { HOUR, MINUTE } from '../../utils/time.js';
+import { CHANGE_LIMITS } from '../../utils/limits.js';
 
 /** Waiting changes one credential may have at once, and what it may ask for in an hour. */
-export const CHANGE_LIMITS = Object.freeze({ pending: 5, perHour: 10, minWait: 60, defaultWait: 900, maxWait: 4 * DAY_SECONDS });
 // How long one attempt to carry an approved change out may take before another may start.
 const APPLY_LEASE_MS = MINUTE;
 const PREFIX = 'chreq:';

@@ -2,8 +2,8 @@ import { assert } from '../../utils/errors.js';
 import { charge } from '../ledger.js';
 import { actionMatches } from '../../../packages/verify/src/grants.js';
 import { PAGE, scheduleCompaction, EXPIRED_VISIBLE_MS } from './shared.js';
+import { HOME_RULE_LIMITS } from '../../utils/limits.js';
 
-export const HOME_RULE_LIMITS = Object.freeze({ rules: 50, devices: 50, actions: 20 });
 const heldKey = (acct, cid) => `held:${acct}:${cid}`;
 const ruleKey = audience => `hrule:${audience}`;
 

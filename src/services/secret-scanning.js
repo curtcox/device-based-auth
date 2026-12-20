@@ -22,7 +22,7 @@ import { randomId } from '../utils/ids.js';
 import { vendorFetch } from '../utils/vendor-fetch.js';
 import { flagEnabled } from '../providers/registry.js';
 import { API_KEY_PREFIX } from '../auth/middleware.js';
-import { ENROLLMENT_TOKEN_PREFIX } from '../api/enrollment-tokens.js';
+import { ENROLLMENT_TOKEN_PREFIX } from '../utils/ids.js';
 import { AGENT_KEY_PREFIX } from './gateway.js';
 import { digest, verifyToken } from '../auth/tokens.js';
 import { activeSigner, issuerName } from './issuer.js';

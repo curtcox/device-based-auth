@@ -1,0 +1,17 @@
+{
+  "comment": "Lint violations present when each check arrived. Counts may only fall; after removing some, run: npm run lint -- --update-baseline. See scripts/lint-ratchet.mjs.",
+  "checks": {
+    "name-keyed-branching": {
+      "src/api/audiences.js": 1,
+      "src/api/credentials.js": 3,
+      "src/api/dry-run.js": 7,
+      "src/api/provider-platform.js": 1,
+      "src/auth/scopes.js": 2,
+      "src/index.js": 3,
+      "src/providers/platform/watches.js": 1,
+      "src/services/openapi-broker-summaries.js": 14,
+      "src/services/openapi-link-summaries.js": 7,
+      "src/services/openapi.js": 13
+    }
+  }
+}

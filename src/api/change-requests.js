@@ -4,7 +4,7 @@ import { price } from '../utils/pricing.js';
 import { AUTHENTICATED, SESSION, canAccess, deviceSpendCap } from '../auth/scopes.js';
 import { requireRecentSignIn } from '../auth/reverify.js';
 import { b64u } from '../../packages/verify/src/jose.js';
-import { CHANGE_LIMITS } from '../durable-objects/account/change-requests.js';
+import { CHANGE_LIMITS } from '../utils/limits.js';
 import { cleanGateInput } from '../durable-objects/gates.js';
 import { updateAudience } from './audiences.js';
 import { cleanKeyInput, makeKey } from './keys.js';

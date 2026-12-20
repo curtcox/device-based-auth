@@ -71,7 +71,7 @@ Node 22+. `npm install` (an `.npmrc` sets `legacy-peer-deps`).
 | Command | Use it for |
 |---------|-----------|
 | `npm test` | Unit, integration and conformance tests (Vitest). Run before every commit. |
-| `npm run lint` | ESLint; must be clean. |
+| `npm run lint` | ESLint (`scripts/lint.mjs`); must be clean. Checks adopted with existing violations are held to `scripts/lint-baseline.json`: counts may only fall, then `npm run lint -- --update-baseline`. |
 | `npm run check:file-sizes` | Per-type file size limits and the ratchet (also run by the pre-push hook, the tests and CI). |
 | `npm run dev:local` | Full local stack at http://localhost:8787. `Authorization: LocalDev <name>`; `POST /api/v1/dev/deposit` adds credit through a local tally (`npm run dev:local` in `../tally`, or `node scripts/fake-tally-server.mjs`). |
 | `npm run dev:joined` / `npm run test:joined` | Four real local Workers with disposable funded accounts and OIDC links; the check also runs the docs examples that need linked sibling accounts (`--write-examples` records them); see `docs/ops/joined-local.md`. `-- --port-base N` avoids occupied ports. |

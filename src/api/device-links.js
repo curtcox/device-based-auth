@@ -3,7 +3,7 @@ import { rpc } from '../utils/rpc.js';
 import { randomId } from '../utils/ids.js';
 import { price } from '../utils/pricing.js';
 import { AUDIENCE_NAME } from '../durable-objects/registry-do.js';
-import { HOME_RULE_LIMITS } from '../durable-objects/account/home-links.js';
+import { HOME_RULE_LIMITS } from '../utils/limits.js';
 import { DEVICE_KEY_ID } from '../../packages/verify/src/device-key.js';
 import { ACCOUNT_ID } from '../../packages/verify/src/grantors.js';
 import { validateGrants } from '../../packages/verify/src/grants.js';
