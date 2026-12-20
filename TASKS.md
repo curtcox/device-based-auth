@@ -370,7 +370,7 @@ the detail.
   - [x] Device messages: signed requests that travel through relays ^dp-messages needs:js,docs,tests after:dp-grantors who:claude done:2026-12-20
     spec/messages.md, 37 vectors passed by JS, Python and Go; authorize takes message; dba message, SDK 1.10.0 signMessage; docs/samples/device-messages.mjs
   - [ ] Peer authentication between two devices, any transport ^dp-peer needs:js,docs,tests after:dp-messages
-  - [ ] Roles: named sets of devices, refused when full ^dp-roles needs:js,docs,tests after:dp-grantors
+  - [/] Roles: named sets of devices, refused when full ^dp-roles needs:js,docs,tests after:dp-grantors who:claude
   - [ ] Device sign-in: each device its own user ^dp-sign-in needs:js,docs,tests after:dp-grantors
   - [ ] SubEtha carries and accepts device messages ^dp-subetha needs:js,tests after:dp-messages
   - [ ] QR code, Bluetooth and local network channels ^dp-local needs:js,docs,tests after:dp-peer
