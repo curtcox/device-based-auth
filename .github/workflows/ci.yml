@@ -88,7 +88,7 @@ jobs:
     uses: ./.github/workflows/joined-stack.yml
     with:
       hashbin_ref: d2977670923dce3c069582dc1dbeb515ea0e3374
-      cronly_ref: ff78ac1b0df8db37fb0582d8019817d600bbdc07
+      cronly_ref: d3432846e7c42e3ff6c4b4abede56f46e7ae0bce
       subetha_ref: 7d6b105455a9834766ef1f83a99e7c6193c4ae0e
       check_pins: true
   ios-sample:
