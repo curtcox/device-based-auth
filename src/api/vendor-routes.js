@@ -23,7 +23,7 @@ import { brokerSessionCreate, brokerSessionRead } from './broker-sessions.js';
 import { brokerRealtimeSecret, brokerClaudeUsage, brokerAzureUsage } from './broker-extras.js';
 import { provenanceStatement } from './provenance.js';
 import { oauthClients } from './oauth-clients.js';
-import { handleProviderPlatform } from './provider-platform.js';
+import { PLATFORM_HANDLERS } from './provider-platform.js';
 import { googleDirectory } from '../providers/platform/directory-google.js';
 import { entraDirectory } from '../providers/platform/directory-entra.js';
 import { githubDirectory } from '../providers/platform/directory-github.js';
@@ -124,7 +124,7 @@ export const VENDOR_ROUTES = [
   { method: 'PATCH', path: `${V1}/github/proxy/*path`, access: AUTHENTICATED, handler: 'provider-proxy', provider: 'github', billable: 'provider_proxy', d37: true },
   { method: 'DELETE', path: `${V1}/github/proxy/*path`, access: AUTHENTICATED, handler: 'provider-proxy', provider: 'github', billable: 'provider_proxy', d37: true },
   // VX12 imports: one fixed version of a file with a proxy-asserted provenance statement (imports.js).
-  { method: 'POST', path: `${V1}/github/import`, access: AUTHENTICATED, handler: 'provider-import', provider: 'github', billable: 'provider_import', d37: true },
+  { method: 'POST', path: `${V1}/github/import`, access: AUTHENTICATED, handler: 'provider-import', provider: 'github', billable: 'provider_import', d37: true, quote: 'provider-import' },
   { method: 'POST', path: `${V1}/github/webhook`, access: PUBLIC, handler: 'provider-webhook', provider: 'github', free: true },
   // GH8: GitHub secret scanning partner reports, signed by GitHub; operator cost (secret-scanning.js).
   { method: 'POST', path: `${V1}/github/secret-scanning`, access: PUBLIC, handler: 'github-secret-scanning', free: true },
@@ -140,14 +140,14 @@ export const VENDOR_ROUTES = [
   { method: 'POST', path: `${V1}/microsoft/routes`, access: SESSION, handler: 'provider-routes', provider: 'microsoft', billable: 'trust_change', d37: true },
   { method: 'DELETE', path: `${V1}/microsoft/routes/:id`, access: SESSION, handler: 'provider-routes', provider: 'microsoft' },
   { method: 'POST', path: `${V1}/microsoft/notifications/:ref`, access: PUBLIC, handler: 'provider-watch', provider: 'microsoft', free: true },
-  { method: 'POST', path: `${V1}/microsoft/lifecycle/:ref`, access: PUBLIC, handler: 'provider-watch-lifecycle', provider: 'microsoft', free: true },
+  { method: 'POST', path: `${V1}/microsoft/lifecycle/:ref`, access: PUBLIC, handler: 'provider-watch-lifecycle', provider: 'microsoft', free: true, lifecycle: true },
   { method: 'POST', path: `${V1}/microsoft/token`, access: AUTHENTICATED, handler: 'provider-token', provider: 'microsoft', billable: 'provider_token', d37: true },
   { method: 'GET', path: `${V1}/microsoft/proxy/*path`, access: AUTHENTICATED, handler: 'provider-proxy', provider: 'microsoft', billable: 'provider_proxy', d37: true },
   { method: 'POST', path: `${V1}/microsoft/proxy/*path`, access: AUTHENTICATED, handler: 'provider-proxy', provider: 'microsoft', billable: 'provider_proxy', d37: true },
   { method: 'PUT', path: `${V1}/microsoft/proxy/*path`, access: AUTHENTICATED, handler: 'provider-proxy', provider: 'microsoft', billable: 'provider_proxy', d37: true },
   { method: 'PATCH', path: `${V1}/microsoft/proxy/*path`, access: AUTHENTICATED, handler: 'provider-proxy', provider: 'microsoft', billable: 'provider_proxy', d37: true },
   { method: 'DELETE', path: `${V1}/microsoft/proxy/*path`, access: AUTHENTICATED, handler: 'provider-proxy', provider: 'microsoft', billable: 'provider_proxy', d37: true },
-  { method: 'POST', path: `${V1}/microsoft/import`, access: AUTHENTICATED, handler: 'provider-import', provider: 'microsoft', billable: 'provider_import', d37: true },
+  { method: 'POST', path: `${V1}/microsoft/import`, access: AUTHENTICATED, handler: 'provider-import', provider: 'microsoft', billable: 'provider_import', d37: true, quote: 'provider-import' },
   // VX3 operator-app data platform — Google Workspace (task B16 GO1, B17 VX3; gated by google_operator_client).
   { method: 'GET', path: `${V1}/google/install`, access: SESSION, handler: 'provider-install-info', provider: 'google' },
   { method: 'GET', path: `${V1}/google/installations`, access: SESSION, handler: 'provider-installs', provider: 'google' },
@@ -180,7 +180,7 @@ export const VENDOR_ROUTES = [
   { method: 'PUT', path: `${V1}/google/proxy/*path`, access: AUTHENTICATED, handler: 'provider-proxy', provider: 'google', billable: 'provider_proxy', d37: true },
   { method: 'PATCH', path: `${V1}/google/proxy/*path`, access: AUTHENTICATED, handler: 'provider-proxy', provider: 'google', billable: 'provider_proxy', d37: true },
   { method: 'DELETE', path: `${V1}/google/proxy/*path`, access: AUTHENTICATED, handler: 'provider-proxy', provider: 'google', billable: 'provider_proxy', d37: true },
-  { method: 'POST', path: `${V1}/google/import`, access: AUTHENTICATED, handler: 'provider-import', provider: 'google', billable: 'provider_import', d37: true }
+  { method: 'POST', path: `${V1}/google/import`, access: AUTHENTICATED, handler: 'provider-import', provider: 'google', billable: 'provider_import', d37: true, quote: 'provider-import' }
 ];
 
 /** Refuse a D37-priced route while those prices are pending (before any work or quote). */
@@ -190,6 +190,7 @@ export function requireSettledPrices(route, env) {
 
 /** Handlers of the vendor routes, keyed by route handler name; each is `(route, request, env, auth)`. */
 export const VENDOR_HANDLERS = {
+  ...PLATFORM_HANDLERS,
   'workload-discovery': (route, request, env) => Response.json(workloadDiscovery(env), { headers: { 'Cache-Control': 'public, max-age=3600', 'Access-Control-Allow-Origin': '*' } }),
   'workload-jwks': async (route, request, env) => Response.json(await workloadJwks(env), { headers: { 'Cache-Control': 'public, max-age=300', 'Access-Control-Allow-Origin': '*' } }),
   'entra-mfa-discovery': (route, request, env) => Response.json(entraMfaDiscovery(env), { headers: { 'Cache-Control': 'public, max-age=3600', 'Access-Control-Allow-Origin': '*' } }),
@@ -239,17 +240,6 @@ export const VENDOR_HANDLERS = {
   'broker-session-create': brokerSessionCreate,
   'broker-session-read': brokerSessionRead,
   provenance: (route, request, env, auth) => provenanceStatement(request, env, auth),
-  'provider-install-info': handleProviderPlatform,
-  'provider-installs': handleProviderPlatform,
-  'provider-revoke-tokens': handleProviderPlatform,
-  'provider-routes': handleProviderPlatform,
-  'provider-token': handleProviderPlatform,
-  'provider-proxy': handleProviderPlatform,
-  'provider-import': handleProviderPlatform,
-  'provider-webhook': handleProviderPlatform,
-  'provider-watch': handleProviderPlatform,
-  'provider-watch-lifecycle': handleProviderPlatform,
-  'provider-pubsub': handleProviderPlatform,
   // RFC 8935: 202 with no body, whether or not any event was about a linked identity.
   ssf: async (route, request, env) => {
     await receiveSecurityEvent(env, route.params.provider, (await readText(request, 16384)).trim());

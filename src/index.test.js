@@ -1,7 +1,8 @@
 import { it, expect } from 'vitest';
 import { readFileSync } from 'node:fs';
 import { API_ROUTES, HANDLERS, matchRoute } from './index.js';
-import { PUBLIC, SESSION, DEVICE, AUTHENTICATED, USER_SCOPES, EMA_SCOPE } from './auth/scopes.js';
+import { PUBLIC, SESSION, DEVICE, AUTHENTICATED, USER_SCOPES, EMA_SCOPE, DASHBOARD_OPEN, DASHBOARD_UNLOCKED } from './auth/scopes.js';
+import { QUOTE_KINDS } from './api/dry-run.js';
 
 it('declares valid access for every route', () => {
   for (const route of API_ROUTES) {
@@ -20,6 +21,14 @@ it('resolves every route to a handler function, and every handler to a route', (
   for (const route of API_ROUTES) expect(typeof HANDLERS[route.handler], `${route.method} ${route.path} → ${route.handler}`).toBe('function');
   const used = new Set(API_ROUTES.map(r => r.handler));
   expect(Object.keys(HANDLERS).filter(name => !used.has(name))).toEqual([]);
+});
+it('declares per-route behaviour with known attribute values', () => {
+  const allowed = { dashboard: [DASHBOARD_OPEN, DASHBOARD_UNLOCKED], quote: QUOTE_KINDS, readBudget: ['circle'], cors: ['always'], wwwAuthenticate: ['oauth-resource'], recovery: [true], lifecycle: [true] };
+  for (const route of API_ROUTES) for (const [field, values] of Object.entries(allowed)) {
+    if (field in route) expect(values, `${route.method} ${route.path} ${field}`).toContain(route[field]);
+  }
+  // A quote prices a dry run, which only billable routes answer.
+  for (const route of API_ROUTES.filter(r => r.quote)) expect(route.billable, `${route.method} ${route.path}`).toBeTruthy();
 });
 it('dispatches without a switch on handler names', () => {
   expect(readFileSync(new URL('./index.js', import.meta.url), 'utf8')).not.toMatch(/switch \(route\.handler\)/);

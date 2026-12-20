@@ -1,6 +1,6 @@
 import { PUBLIC } from '../auth/scopes.js';
 import { audienceSetup } from './audience-setup.js';
-import { audiences, audienceUsage, audienceWebhookTest, audienceDomainProof } from './audiences.js';
+import { audiences, audienceUsage, audienceWebhookTest, audienceDomainProofStart, audienceDomainProofVerify } from './audiences.js';
 
 const V1 = '/api/v1';
 
@@ -14,7 +14,7 @@ export const AUDIENCE_ROUTES = [
   { method: 'PATCH', path: `${V1}/audiences/:name`, access: 'audiences:write', resource: 'name', handler: 'audiences', billable: 'audience' },
   { method: 'POST', path: `${V1}/audiences/:name/domain-proof`, access: 'audiences:write', resource: 'name', handler: 'audience-domain-proof', free: true, noStore: true },
   { method: 'POST', path: `${V1}/audiences/:name/domain-proof/verify`, access: 'audiences:write', resource: 'name', handler: 'audience-domain-proof-verify', billable: 'read', noStore: true },
-  { method: 'POST', path: `${V1}/audiences/:name/setup`, access: 'audiences:write', resource: 'name', handler: 'audience-setup', billable: 'audience', noStore: true },
+  { method: 'POST', path: `${V1}/audiences/:name/setup`, access: 'audiences:write', resource: 'name', handler: 'audience-setup', billable: 'audience', noStore: true, quote: 'audience-setup' },
   { method: 'POST', path: `${V1}/audiences/:name/webhook-test`, access: 'audiences:write', resource: 'name', handler: 'audience-webhook-test' },
 ];
 
@@ -24,6 +24,6 @@ export const AUDIENCE_HANDLERS = {
   'audience-usage': audienceUsage,
   'audience-webhook-test': audienceWebhookTest,
   'audience-setup': audienceSetup,
-  'audience-domain-proof': (route, request, env, auth) => audienceDomainProof(route, env, auth),
-  'audience-domain-proof-verify': (route, request, env, auth) => audienceDomainProof(route, env, auth),
+  'audience-domain-proof': (route, request, env, auth) => audienceDomainProofStart(route, env, auth),
+  'audience-domain-proof-verify': (route, request, env, auth) => audienceDomainProofVerify(route, env, auth),
 };

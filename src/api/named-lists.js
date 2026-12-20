@@ -29,7 +29,9 @@ export const NAMED_LIST_ROUTES = ['area-lists', 'hours-lists'].flatMap((base) =>
   { method: 'GET', path: `${V1}/${base}/:id`, access: 'networks:read', handler: 'named-lists' },
   { method: 'PUT', path: `${V1}/${base}/:id`, access: 'networks:write', handler: 'named-lists', billable: 'address_list' },
   { method: 'DELETE', path: `${V1}/${base}/:id`, access: 'networks:write', handler: 'named-lists' },
-]).concat(ROLE_ROUTES, ['areas', 'hours', 'roles'].map((dir) => ({ method: 'GET', path: `/status/v1/${dir}/:id`, access: PUBLIC, handler: 'published-named-list' })));
+]).concat(ROLE_ROUTES, ['areas', 'hours', 'roles'].map((dir) => ({ method: 'GET', path: `/status/v1/${dir}/:id`, access: PUBLIC, handler: 'published-named-list' })))
+  // A dry run prices a list by its body (dry-run.js).
+  .map(route => route.billable ? { ...route, quote: 'named-list' } : route);
 
 /**
  * Named area and hours lists (done/named_area_lists.md): /api/v1/area-lists and

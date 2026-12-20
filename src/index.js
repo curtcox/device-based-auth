@@ -1,4 +1,4 @@
-import { PUBLIC, SESSION, DEVICE, AUTHENTICATED, canAccess, paysForReads, requireDashboardUnlocked } from './auth/scopes.js';
+import { PUBLIC, SESSION, DEVICE, AUTHENTICATED, DASHBOARD_OPEN, DASHBOARD_UNLOCKED, canAccess, paysForReads, requireDashboardUnlocked } from './auth/scopes.js';
 import { requireAccess } from './auth/dba-net.js';
 import { authenticate } from './auth/middleware.js';
 import { refuseSensitiveToAgents, withAgent } from './services/agent-traffic.js';
@@ -20,7 +20,7 @@ import { keys } from './api/keys.js';
 import { startEnrollment, describeEnrollment, approveEnrollment, denyEnrollment, pollEnrollment, attestationChallenge, tpmActivation } from './api/enrollments.js';
 import { enrollmentTokens, redeemEnrollmentToken } from './api/enrollment-tokens.js';
 import { caBundle, deviceCertificateFor } from './api/certificates.js';
-import { createCredential, listCredentials, getCredential, credentialDecisions, revoke, revokeSelf, renew, token, whoami, confirmCredential, unconfirmCredential } from './api/credentials.js';
+import { createCredential, listCredentials, getCredential, credentialDecisions, revokeCredential, revokeDevice, revokeApp, revokeAll, revokeSelf, renew, token, whoami, confirmCredential, unconfirmCredential } from './api/credentials.js';
 import { authorize } from './api/authorize.js';
 import { AUDIENCE_ROUTES, AUDIENCE_HANDLERS } from './api/audience-routes.js';
 import { SIGN_UP_ROUTES } from './api/sign-up-routes.js';
@@ -73,6 +73,11 @@ const V1 = '/api/v1';
 // route charges; `?dry_run=1` on it quotes that price and does nothing else (master plan §7.1).
 // `idempotent: true` marks routes that honour an Idempotency-Key: a retry with the same key
 // returns what the first request made (src/idempotency.test.js).
+// Per-route behaviour is declared here, never by comparing handler names (lint B2): `dashboard`
+// ('unlocked-while-gated', 'open-outside-network'; requireDashboardUnlocked), `recovery: true`
+// (accepts a recovery-renewal credential), `quote` (how a dry run prices it; api/dry-run.js),
+// `readBudget: 'circle'`, `cors: 'always'` and `wwwAuthenticate: 'oauth-resource'` (/mcp),
+// `lifecycle: true` (Graph lifecycle notifications); src/index.test.js checks their values.
 export const API_ROUTES = [
   ...CIRCLE_ROUTES,
   ...CA_ROUTES,
@@ -96,14 +101,14 @@ export const API_ROUTES = [
   { method: 'POST', path: `${V1}/enrollments/attestation-challenge`, access: PUBLIC, handler: 'attestation-challenge', free: true },
   { method: 'POST', path: `${V1}/enrollments/tpm-activation`, access: PUBLIC, handler: 'tpm-activation', free: true },
   { method: 'GET', path: `${V1}/enrollments/:id`, access: PUBLIC, handler: 'enroll-poll' },
-  { method: 'POST', path: `${V1}/enrollments/approve`, access: SESSION, handler: 'enroll-approve', billable: 'issue' },
+  { method: 'POST', path: `${V1}/enrollments/approve`, access: SESSION, handler: 'enroll-approve', billable: 'issue', quote: 'enrollment' },
   { method: 'POST', path: `${V1}/enrollments/readiness`, access: SESSION, handler: 'enroll-readiness' },
   { method: 'POST', path: `${V1}/enrollments/deny`, access: SESSION, handler: 'enroll-deny' },
   { method: 'POST', path: `${V1}/enrollments/redeem`, access: PUBLIC, handler: 'enroll-redeem', billable: 'issue' },
   { method: 'GET', path: `${V1}/enrollment-tokens`, access: 'credentials:issue', handler: 'enrollment-tokens' },
   { method: 'POST', path: `${V1}/enrollment-tokens`, access: 'credentials:issue', handler: 'enrollment-tokens' },
   { method: 'DELETE', path: `${V1}/enrollment-tokens/:id`, access: 'credentials:issue', handler: 'enrollment-tokens' },
-  { method: 'GET', path: `${V1}/whoami`, access: AUTHENTICATED, handler: 'whoami' },
+  { method: 'GET', path: `${V1}/whoami`, access: AUTHENTICATED, handler: 'whoami', dashboard: DASHBOARD_OPEN },
   ...JOINED_ROUTES,
   ...RETIRED_ROUTES,
   ...ACCOUNT_DATA_ROUTES,
@@ -118,18 +123,18 @@ export const API_ROUTES = [
   { method: 'GET', path: `${V1}/credentials`, access: 'credentials:read', handler: 'credentials-list' },
   { method: 'POST', path: `${V1}/credentials`, access: 'credentials:issue', handler: 'credentials-create', billable: 'issue', idempotent: true },
   { method: 'GET', path: `${V1}/credentials/:cid`, access: 'credentials:read', handler: 'credentials-get' },
-  { method: 'DELETE', path: `${V1}/credentials/:cid`, access: 'credentials:revoke', handler: 'revoke-credential' },
+  { method: 'DELETE', path: `${V1}/credentials/:cid`, access: 'credentials:revoke', handler: 'revoke-credential', dashboard: DASHBOARD_UNLOCKED },
   { method: 'GET', path: `${V1}/credentials/:cid/budget`, access: SESSION, handler: 'app-budget-check', billable: 'app_budget_check' },
   { method: 'GET', path: `${V1}/credentials/:cid/decisions`, access: 'credentials:read', handler: 'credentials-decisions' },
-  { method: 'POST', path: `${V1}/credentials/:cid/renew`, access: DEVICE, handler: 'renew', billable: 'renew' },
+  { method: 'POST', path: `${V1}/credentials/:cid/renew`, access: DEVICE, handler: 'renew', billable: 'renew', recovery: true, quote: 'renew' },
   { method: 'POST', path: `${V1}/credentials/:cid/confirm`, access: DEVICE, handler: 'confirm', billable: 'confirm' },
-  { method: 'POST', path: `${V1}/credentials/:cid/unconfirm`, access: 'credentials:revoke', handler: 'unconfirm' },
+  { method: 'POST', path: `${V1}/credentials/:cid/unconfirm`, access: 'credentials:revoke', handler: 'unconfirm', dashboard: DASHBOARD_UNLOCKED },
   { method: 'GET', path: `${V1}/devices`, access: 'credentials:read', handler: 'devices-list' },
   { method: 'GET', path: `${V1}/devices/:id`, access: 'credentials:read', handler: 'devices-get' },
-  { method: 'POST', path: `${V1}/devices/:id/revoke`, access: 'credentials:revoke', handler: 'revoke-device' },
+  { method: 'POST', path: `${V1}/devices/:id/revoke`, access: 'credentials:revoke', handler: 'revoke-device', dashboard: DASHBOARD_UNLOCKED },
   { method: 'POST', path: `${V1}/revoke-app`, access: 'credentials:revoke', handler: 'revoke-app' },
-  { method: 'POST', path: `${V1}/revoke-all`, access: 'credentials:revoke', handler: 'revoke-all' },
-  { method: 'POST', path: `${V1}/self/revoke`, access: DEVICE, handler: 'revoke-self' },
+  { method: 'POST', path: `${V1}/revoke-all`, access: 'credentials:revoke', handler: 'revoke-all', dashboard: DASHBOARD_UNLOCKED },
+  { method: 'POST', path: `${V1}/self/revoke`, access: DEVICE, handler: 'revoke-self', dashboard: DASHBOARD_UNLOCKED },
   { method: 'POST', path: `${V1}/token`, access: DEVICE, handler: 'token', billable: 'token' },
   { method: 'POST', path: `${V1}/dpop-nonce`, access: DEVICE, handler: 'dpop-nonce', free: true },
   { method: 'GET', path: `${V1}/net-test`, access: DEVICE, handler: 'net-test' },
@@ -140,9 +145,9 @@ export const API_ROUTES = [
   { method: 'POST', path: `${V1}/step-ups/:id/approve`, access: SESSION, handler: 'step-up-decide' },
   { method: 'POST', path: `${V1}/step-ups/:id/deny`, access: SESSION, handler: 'step-up-decide' },
   { method: 'GET', path: `${V1}/address-lists`, access: 'networks:read', handler: 'address-lists' },
-  { method: 'POST', path: `${V1}/address-lists`, access: 'networks:write', handler: 'address-lists', billable: 'address_list' },
+  { method: 'POST', path: `${V1}/address-lists`, access: 'networks:write', handler: 'address-lists', billable: 'address_list', quote: 'address-list' },
   { method: 'GET', path: `${V1}/address-lists/:id`, access: 'networks:read', handler: 'address-lists' },
-  { method: 'PUT', path: `${V1}/address-lists/:id`, access: 'networks:write', handler: 'address-lists', billable: 'address_list' },
+  { method: 'PUT', path: `${V1}/address-lists/:id`, access: 'networks:write', handler: 'address-lists', billable: 'address_list', quote: 'address-list' },
   { method: 'DELETE', path: `${V1}/address-lists/:id`, access: 'networks:write', handler: 'address-lists' },
   ...NAMED_LIST_ROUTES,
   ...GATE_ROUTES,
@@ -163,7 +168,7 @@ export const API_ROUTES = [
   { method: 'POST', path: '/oauth/authorize', access: SESSION, handler: 'oidc-authorize' },
   { method: 'POST', path: '/oauth/token', access: PUBLIC, handler: 'oidc-token' },
   { method: 'GET', path: '/oauth/userinfo', access: PUBLIC, handler: 'oidc-userinfo' },
-  { method: 'POST', path: '/mcp', access: AUTHENTICATED, handler: 'mcp' },
+  { method: 'POST', path: '/mcp', access: AUTHENTICATED, handler: 'mcp', cors: 'always', wwwAuthenticate: 'oauth-resource' },
   { method: 'POST', path: '/webhooks/clerk', access: PUBLIC, handler: 'clerk-webhook' },
   ...VENDOR_ROUTES
 ];
@@ -230,10 +235,10 @@ const CORE_HANDLERS = {
   'credentials-create': (route, request, env, auth) => createCredential(request, env, auth),
   'credentials-get': (route, request, env, auth) => getCredential(route, env, auth),
   'credentials-decisions': (route, request, env, auth) => credentialDecisions(route, env, auth),
-  'revoke-credential': revoke,
-  'revoke-device': revoke,
-  'revoke-app': revoke,
-  'revoke-all': revoke,
+  'revoke-credential': revokeCredential,
+  'revoke-device': revokeDevice,
+  'revoke-app': revokeApp,
+  'revoke-all': revokeAll,
   'revoke-self': (route, request, env, auth) => revokeSelf(env, auth),
   renew,
   confirm: confirmCredential,
@@ -326,6 +331,14 @@ function forwardHeaders(request) {
   return headers;
 }
 
+/** What a request cost and, when the caller may see it, the balance left (both names of each header). */
+function moneyHeaders(cost, balance) {
+  return {
+    'X-DBA-Cost-Microdollars': String(cost), 'X-Cost-Microdollars': String(cost),
+    ...(balance === undefined ? {} : { 'X-DBA-Balance-Microdollars': String(balance), 'X-Balance-Microdollars': String(balance) })
+  };
+}
+
 const meteredRead = (request, auth) => request.method === 'GET' && paysForReads(auth);
 
 const worker = {
@@ -336,6 +349,7 @@ const worker = {
   },
   async fetch(request, env) {
     const url = new URL(request.url); const path = url.pathname;
+    let route = null;
     try {
       if (request.method === 'OPTIONS' && answersPreflight(path)) return new Response(null, { status: 204, headers: CORS });
       if (env.PUBLIC_LIMITER && (WORKER_PATHS.some(p => path.startsWith(p)) || path.startsWith('/mcp'))) {
@@ -346,15 +360,15 @@ const worker = {
       assert(!idempotency || idempotency.length <= 128, 'invalid_idempotency_key', 'Idempotency-Key must be at most 128 characters');
       // The embeddable frame's static files (spec/frame.md §2): only its document may be framed.
       if (path.startsWith('/frame/') && (request.method === 'GET' || request.method === 'HEAD') && env.ASSETS) return frameAsset(request, env);
-      const route = matchRoute(request.method, path);
+      route = matchRoute(request.method, path);
       if (!route && env.ASSETS && request.method === 'GET' && !path.startsWith('/api/')) return env.ASSETS.fetch(request);
       assert(route, 'not_found', 'Not found', 404);
       refuseSensitiveToAgents(route, request);
       if (route.free) assert(!(await brakeActive(env)), 'cost_brake', 'This free endpoint is paused by the cost-safety brake; paid endpoints keep working', 503);
-      const auth = route.access === PUBLIC ? authenticated.get(request) ?? null : authenticated.get(request) ?? await authenticate(request, env, { anyAudience: route.access === DEVICE || route.access === AUTHENTICATED, recovery: route.handler === 'renew' });
+      const auth = route.access === PUBLIC ? authenticated.get(request) ?? null : authenticated.get(request) ?? await authenticate(request, env, { anyAudience: route.access === DEVICE || route.access === AUTHENTICATED, recovery: route.recovery === true });
       await requireAccess(env, auth, route.access, route.resource ? route.params[route.resource] : route.bodyResource ? await bodyResource(request, route.bodyResource) : undefined);
       // The dashboard's network rule and its sign-in gate (task B7): see requireDashboardUnlocked.
-      requireDashboardUnlocked(auth, route.handler);
+      requireDashboardUnlocked(auth, route);
       requireSettledPrices(route, env);
       let cost = 0; let balance;
       // Authentication normally checks the caller's request limit in the same call (auth.rated).
@@ -369,24 +383,25 @@ const worker = {
           else balance = (await rpc(env.ACCOUNTS, auth.account, 'account')).balance_microdollars;
           Object.assign(data, { balance_microdollars: balance, sufficient: balance >= quote.price });
         }
-        return Response.json({ ...data, cost_microdollars: cost }, { headers: { ...CORS, 'X-DBA-Cost-Microdollars': String(cost), 'X-Cost-Microdollars': String(cost), ...(balance === undefined ? {} : { 'X-DBA-Balance-Microdollars': String(balance), 'X-Balance-Microdollars': String(balance) }) } });
+        return Response.json({ ...data, cost_microdollars: cost }, { headers: { ...CORS, ...moneyHeaders(cost, balance) } });
       }
-      if (meteredRead(request, auth) && !route.billable && !['joined', 'app-budget-check'].includes(route.handler)) ({ charged: cost, balance_microdollars: balance } = await rpc(env.ACCOUNTS, auth.account, 'charge', { kind: 'read', amount: price('read'), aggregate: true, ...(route.resource && route.handler === 'circles' ? { circle_read_budget: circleReadBudget(auth, route.params.id) } : {}) }));
+      // A billable route charges its own price instead (GET /joined, GET …/budget included).
+      if (meteredRead(request, auth) && !route.billable) ({ charged: cost, balance_microdollars: balance } = await rpc(env.ACCOUNTS, auth.account, 'charge', { kind: 'read', amount: price('read'), aggregate: true, ...(route.readBudget === 'circle' ? { circle_read_budget: circleReadBudget(auth, route.params.id) } : {}) }));
       const data = await withAgent(request, () => handle(route, request, env, auth));
-      // The docs runner reads /mcp from its own origin; the handler has refused every other one.
-      if (data instanceof Response) return path === '/mcp' ? withCors(data) : data;
+      // `cors: 'always'`: the docs runner reads /mcp from its own origin; the handler has refused every other one.
+      if (data instanceof Response) return route.cors === 'always' ? withCors(data) : data;
       const total = cost + (data?.cost_microdollars ?? 0);
       const { balance_microdollars: reported, ...rest } = data ?? {};
       balance = reported ?? balance;
       const shown = balance !== undefined && seesBalance(auth);
-      return Response.json({ ...rest, ...(shown ? { balance_microdollars: balance } : {}), cost_microdollars: total }, { headers: { ...CORS, ...(route.noStore ? { 'Cache-Control': 'no-store' } : {}), 'X-DBA-Cost-Microdollars': String(total), 'X-Cost-Microdollars': String(total), ...(shown ? { 'X-DBA-Balance-Microdollars': String(balance), 'X-Balance-Microdollars': String(balance) } : {}) } });
+      return Response.json({ ...rest, ...(shown ? { balance_microdollars: balance } : {}), cost_microdollars: total }, { headers: { ...CORS, ...(route.noStore ? { 'Cache-Control': 'no-store' } : {}), ...moneyHeaders(total, shown ? balance : undefined) } });
     } catch (error) {
       const response = errorResponse(error);
       for (const [k, v] of Object.entries(CORS)) response.headers.set(k, v);
       if (error.status === 401 && request.headers.get('DPoP')) response.headers.set('WWW-Authenticate', `DPoP error="${error.code || 'invalid_token'}"`);
       if (error.code === 'use_dpop_nonce' && error.details?.dpop_nonce) response.headers.set('DPoP-Nonce', error.details.dpop_nonce);
       // MCP clients discover how to get a token from this header (MCP authorization, RFC 9728 §5.1).
-      else if (error.status === 401 && path === '/mcp') response.headers.set('WWW-Authenticate', `Bearer resource_metadata="${resourceMetadataUrl(env)}"${request.headers.get('Authorization') ? ', error="invalid_token"' : ''}`);
+      else if (error.status === 401 && route?.wwwAuthenticate === 'oauth-resource') response.headers.set('WWW-Authenticate', `Bearer resource_metadata="${resourceMetadataUrl(env)}"${request.headers.get('Authorization') ? ', error="invalid_token"' : ''}`);
       return response;
     }
   }

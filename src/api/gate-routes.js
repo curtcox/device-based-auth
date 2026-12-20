@@ -1,4 +1,4 @@
-import { PUBLIC, SESSION, AUTHENTICATED } from '../auth/scopes.js';
+import { PUBLIC, SESSION, AUTHENTICATED, DASHBOARD_OPEN } from '../auth/scopes.js';
 
 const V1 = '/api/v1';
 
@@ -16,9 +16,9 @@ export const GATE_ROUTES = [
   { method: 'GET', path: `${V1}/gate-links/:token`, access: PUBLIC, handler: 'gate-links', free: true },
   { method: 'POST', path: `${V1}/gate-links/:token/answer`, access: PUBLIC, handler: 'gate-links', free: true },
   { method: 'POST', path: `${V1}/gate-links/:token/callback`, access: PUBLIC, handler: 'gate-links', free: true },
-  { method: 'GET', path: `${V1}/session`, access: SESSION, handler: 'dashboard-session' },
-  { method: 'POST', path: `${V1}/session/confirm`, access: SESSION, handler: 'dashboard-session' },
-  { method: 'POST', path: `${V1}/session/recover`, access: SESSION, handler: 'dashboard-session' },
+  { method: 'GET', path: `${V1}/session`, access: SESSION, handler: 'dashboard-session', dashboard: DASHBOARD_OPEN },
+  { method: 'POST', path: `${V1}/session/confirm`, access: SESSION, handler: 'dashboard-session', dashboard: DASHBOARD_OPEN },
+  { method: 'POST', path: `${V1}/session/recover`, access: SESSION, handler: 'dashboard-session', dashboard: DASHBOARD_OPEN },
   { method: 'GET', path: `${V1}/session/confirmation`, access: SESSION, handler: 'session-confirmation' },
   { method: 'POST', path: `${V1}/session/reverify`, access: SESSION, handler: 'session-reverify' },
   { method: 'POST', path: `${V1}/settings/recovery-codes`, access: SESSION, handler: 'recovery-codes' },

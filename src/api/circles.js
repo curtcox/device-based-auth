@@ -1,6 +1,6 @@
 import { serviceCircleStatus } from './service-circles.js';
 import { authorize } from './authorize.js';
-import { SESSION, canAccess } from '../auth/scopes.js';
+import { SESSION, DASHBOARD_UNLOCKED, canAccess } from '../auth/scopes.js';
 import { requireRecentSignIn } from '../auth/reverify.js';
 import { verifyToken } from '../auth/tokens.js';
 import { assert, readJson } from '../utils/errors.js';
@@ -20,17 +20,19 @@ export function circleReadBudget(auth, id) {
   return { cid: auth.device.payload.cid, limit_microdollars: Math.round(Math.max(...usable.map(g => g.limits.spend_usd_per_month)) * 1e6) };
 }
 
+// Circle disclosure controls and announced exits stay open while the dashboard's sign-in gate
+// holds a session (requireDashboardUnlocked): the circle itself may be what holds it.
 export const CIRCLE_ROUTES = [
   { method: 'POST', path: '/api/v1/service-circles/status', access: 'authorize', handler: 'circles', billable: 'decision', noStore: true },
   { method: 'POST', path: '/api/v1/service-circles/bind', access: 'authorize', handler: 'circles', billable: 'trust_change', noStore: true },
   { method: 'GET', path: '/api/v1/circles/:id/services', access: SESSION, handler: 'circles' },
-  { method: 'GET', path: '/api/v1/circles/:id/policy', access: 'circles:read', resource: 'id', noStore: true, handler: 'circles' },
+  { method: 'GET', path: '/api/v1/circles/:id/policy', access: 'circles:read', resource: 'id', noStore: true, handler: 'circles', readBudget: 'circle' },
   { method: 'GET', path: '/api/v1/circles', access: SESSION, handler: 'circles' },
   { method: 'GET', path: '/api/v1/circle-notices', access: SESSION, handler: 'circles' },
   { method: 'GET', path: '/api/v1/circle-notices/:owner/:gate/:change', access: SESSION, handler: 'circles' },
   { method: 'GET', path: '/api/v1/circles/:id/change-quote', access: SESSION, handler: 'circles' },
   { method: 'GET', path: '/api/v1/circles/:id/changes/:change', access: SESSION, handler: 'circles' },
-  { method: 'POST', path: '/api/v1/circles/:id/changes', access: SESSION, handler: 'circles', billable: 'trust_change', d37: true },
+  { method: 'POST', path: '/api/v1/circles/:id/changes', access: SESSION, handler: 'circles', billable: 'trust_change', d37: true, quote: 'circle-change' },
   { method: 'DELETE', path: '/api/v1/circles/:id/changes/:change', access: SESSION, handler: 'circles' },
   { method: 'GET', path: '/api/v1/circles/:id', access: SESSION, handler: 'circles' },
   { method: 'POST', path: '/api/v1/circles/:id/invitations', access: SESSION, handler: 'circles', billable: 'trust_change', d37: true },
@@ -40,7 +42,7 @@ export const CIRCLE_ROUTES = [
   { method: 'POST', path: '/api/v1/circle-invitations/accept', access: SESSION, handler: 'circles' },
   { method: 'GET', path: '/api/v1/circle-memberships', access: SESSION, handler: 'circles' },
   { method: 'PUT', path: '/api/v1/circle-memberships/:owner/:gate/sharing', access: SESSION, handler: 'circles' },
-];
+].map(route => ({ ...route, dashboard: DASHBOARD_UNLOCKED }));
 
 /** No token in an API URL: membership links use a fragment and send their token in the body. */
 export async function circles(route, request, env, auth) {

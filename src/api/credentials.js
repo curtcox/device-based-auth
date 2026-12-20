@@ -55,20 +55,35 @@ export async function finishRevoke(env, account, result) {
   return out;
 }
 
-export async function revoke(route, request, env, auth) {
+async function revokeBody(request) {
   const body = request.method === 'POST' ? await readJson(request) : {};
-  const reason = typeof body.reason === 'string' ? body.reason.slice(0, 200) : undefined;
-  let result;
-  if (route.handler === 'revoke-credential') result = await rpc(env.ACCOUNTS, auth.account, 'revoke', { cid: route.params.cid, reason });
-  else if (route.handler === 'revoke-device') result = await rpc(env.ACCOUNTS, auth.account, 'revoke', { device_id: route.params.id, reason });
-  else if (route.handler === 'revoke-app') {
-    assert(typeof body.name === 'string' && body.name.length > 0 && body.name.length <= 100 && parseAppOrigin(body.origin)?.origin === body.origin, 'invalid_app', 'Name an app and its exact origin');
-    result = await rpc(env.ACCOUNTS, auth.account, 'revoke', { app: { name: body.name, origin: body.origin }, reason: reason || 'app revoked by owner' });
-  } else {
-    assert(body.confirm === 'revoke-all', 'confirm_required', 'Send {"confirm":"revoke-all"} to revoke every credential');
-    result = await rpc(env.ACCOUNTS, auth.account, 'revoke', { all: true, audience: body.audience, reason: reason || 'revoke all' });
-  }
-  return finishRevoke(env, auth.account, result);
+  return { body, reason: typeof body.reason === 'string' ? body.reason.slice(0, 200) : undefined };
+}
+
+/** DELETE /credentials/:cid: revoke one credential. */
+export async function revokeCredential(route, request, env, auth) {
+  const { reason } = await revokeBody(request);
+  return finishRevoke(env, auth.account, await rpc(env.ACCOUNTS, auth.account, 'revoke', { cid: route.params.cid, reason }));
+}
+
+/** POST /devices/:id/revoke: revoke every credential of one device. */
+export async function revokeDevice(route, request, env, auth) {
+  const { reason } = await revokeBody(request);
+  return finishRevoke(env, auth.account, await rpc(env.ACCOUNTS, auth.account, 'revoke', { device_id: route.params.id, reason }));
+}
+
+/** POST /revoke-app: revoke every credential issued to one app (name and exact origin). */
+export async function revokeApp(route, request, env, auth) {
+  const { body, reason } = await revokeBody(request);
+  assert(typeof body.name === 'string' && body.name.length > 0 && body.name.length <= 100 && parseAppOrigin(body.origin)?.origin === body.origin, 'invalid_app', 'Name an app and its exact origin');
+  return finishRevoke(env, auth.account, await rpc(env.ACCOUNTS, auth.account, 'revoke', { app: { name: body.name, origin: body.origin }, reason: reason || 'app revoked by owner' }));
+}
+
+/** POST /revoke-all: revoke every credential (optionally one audience's), after an explicit confirm. */
+export async function revokeAll(route, request, env, auth) {
+  const { body, reason } = await revokeBody(request);
+  assert(body.confirm === 'revoke-all', 'confirm_required', 'Send {"confirm":"revoke-all"} to revoke every credential');
+  return finishRevoke(env, auth.account, await rpc(env.ACCOUNTS, auth.account, 'revoke', { all: true, audience: body.audience, reason: reason || 'revoke all' }));
 }
 
 /** A device revokes its own credential (lost trust in itself, uninstall, logout). */

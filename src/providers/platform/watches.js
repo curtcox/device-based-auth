@@ -258,7 +258,7 @@ export async function receiveWatch(adapter, route, request, env) {
     let payload;
     try { payload = JSON.parse(await readText(request, 512 * 1024)); } catch { assert(false, 'invalid_json', 'Notification body is not valid JSON'); }
     const list = Array.isArray(payload?.value) ? payload.value.slice(0, MAX_ITEMS) : [];
-    items = await Promise.all(list.map(n => watch.item(n, { lifecycle: route.handler === 'provider-watch-lifecycle' })));
+    items = await Promise.all(list.map(n => watch.item(n, { lifecycle: route.lifecycle === true })));
   }
   const doId = providerDoName(adapter.id, adapter.defaultInstance, installId);
   const result = await rpc(env.PROVIDERS_DO, doId, 'watch-receive', { items });

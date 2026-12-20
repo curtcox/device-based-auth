@@ -58,10 +58,14 @@ function cleanRedirects(uris = []) {
   });
 }
 
-/** Create proof instructions or check a published challenge before registering an audience. */
-export async function audienceDomainProof(route, env, auth) {
+/** POST …/domain-proof: the challenge to publish before registering an audience. */
+export function audienceDomainProofStart(route, env, auth) {
+  return domainProofInstructions(env, route.params.name, auth.account);
+}
+
+/** POST …/domain-proof/verify: check the published challenge (charged as a read). */
+export async function audienceDomainProofVerify(route, env, auth) {
   const hostname = route.params.name;
-  if (route.handler === 'audience-domain-proof') return domainProofInstructions(env, hostname, auth.account);
   domainProofUrl(env, hostname);
   const paid = await rpc(env.ACCOUNTS, auth.account, 'charge', { kind: 'read', amount: price('read'), aggregate: true });
   return { ...await checkDomainProof(env, hostname, auth.account), cost_microdollars: paid.charged, balance_microdollars: paid.balance_microdollars };

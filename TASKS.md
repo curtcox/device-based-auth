@@ -398,7 +398,7 @@ the detail.
   - [x] Test runners report child processes left running after a test or sample, and fail in CI ^leftover-procs who:claude needs:js,tests after:push-lessons-tools done:2026-12-20
 - [ ] Architecture hygiene ([plan](todo/architecture_hygiene.md)) ^arch-hygiene needs:js,tests
   - [x] A1 Routes carry their handler ^route-handlers needs:js,tests who:claude done:2026-12-20
-  - [/] A2 Route attributes, not name checks ^route-attributes needs:js,tests after:route-handlers who:claude
+  - [x] A2 Route attributes, not name checks ^route-attributes needs:js,tests after:route-handlers who:claude done:2026-12-20
   - [ ] A3 OpenAPI from route metadata ^openapi-from-routes needs:js,docs after:route-attributes
   - [x] A4 Time units and limits in one place ^policy-constants needs:js,tests who:claude done:2026-12-20
   - [ ] A5 Declared AccountDO operations ^account-ops needs:js,tests

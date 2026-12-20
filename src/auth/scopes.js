@@ -43,26 +43,26 @@ export function isDashboardSession(auth) {
 }
 
 /**
- * Routes a dashboard session may use while its sign-in gate has not confirmed it (plan §5.2):
- * the gate flow itself, who am I, and revocation (the panic button must always work).
+ * What a dashboard session may reach before it is fully trusted, declared on each route as
+ * `dashboard` (plan §5.2): 'unlocked-while-gated' routes work while the sign-in gate has not
+ * confirmed the session (the gate flow, who am I, revocation: the panic button must always work,
+ * and circle disclosure controls and announced exits, whose weakening still waits 24h);
+ * 'open-outside-network' routes also work from outside the dashboard's network rule (who am I,
+ * and the recovery-code escape).
  */
-// Circle disclosure controls and announced exits must remain available to an authenticated
-// person even when the circle itself holds their dashboard sign-in. Weakening still waits 24h.
-export const UNLOCKED_WHILE_GATED = new Set(['circles', 'dashboard-session', 'whoami', 'revoke-credential', 'revoke-device', 'revoke-all', 'revoke-self', 'unconfirm']);
-
-/** Routes a dashboard session from outside its network rule may use: who am I, and the recovery-code escape. */
-export const OPEN_OUTSIDE_NETWORK = new Set(['dashboard-session', 'whoami']);
+export const DASHBOARD_UNLOCKED = 'unlocked-while-gated';
+export const DASHBOARD_OPEN = 'open-outside-network';
 
 /**
  * A dashboard session passes the dashboard's network rule (done/dashboard_net_rule.md), then its
  * sign-in gate. Outside the rule even revocation is closed: a session from elsewhere is what the
  * rule exists to stop, and a recovery code (POST /api/v1/session/recover) lets the owner in.
  */
-export function requireDashboardUnlocked(auth, handler) {
+export function requireDashboardUnlocked(auth, route) {
   if (!auth?.dashboard_net && auth?.dashboard !== 'locked') return;
   if (!isDashboardSession(auth)) return;
-  assert(auth.dashboard_net !== 'denied' || OPEN_OUTSIDE_NETWORK.has(handler), 'dashboard_net_not_allowed', `Your devicebasedauth.org account allows its dashboard only from the networks you set; this request came from ${auth.client_address ?? 'an unknown address'}. Use a recovery code (POST /api/v1/session/recover) to get in from here.`, 403, { address: auth.client_address ?? null });
-  assert(auth.dashboard !== 'locked' || UNLOCKED_WHILE_GATED.has(handler), 'sign_in_gate_required', 'Confirm this sign-in first: your dashboard sign-in gate has not approved it yet (POST /api/v1/session/confirm)', 403);
+  assert(auth.dashboard_net !== 'denied' || route.dashboard === DASHBOARD_OPEN, 'dashboard_net_not_allowed', `Your devicebasedauth.org account allows its dashboard only from the networks you set; this request came from ${auth.client_address ?? 'an unknown address'}. Use a recovery code (POST /api/v1/session/recover) to get in from here.`, 403, { address: auth.client_address ?? null });
+  assert(auth.dashboard !== 'locked' || [DASHBOARD_OPEN, DASHBOARD_UNLOCKED].includes(route.dashboard), 'sign_in_gate_required', 'Confirm this sign-in first: your dashboard sign-in gate has not approved it yet (POST /api/v1/session/confirm)', 403);
 }
 
 /** Check route access; undeclared access always denies. */
