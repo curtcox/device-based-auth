@@ -367,7 +367,7 @@ the detail.
 - [ ] Devices as principals: devices check each other; sites and owners authorize them ^device-principals
   - [x] Who may grant a site's actions; device key ids; optional owner links ^dp-grantors needs:js,docs,tests who:claude done:2026-12-20
     Done 2026-12-20; notes in [done/tasks_notes.md](done/tasks_notes.md)
-  - [ ] Device messages: signed requests that travel through relays ^dp-messages needs:js,docs,tests after:dp-grantors
+  - [/] Device messages: signed requests that travel through relays ^dp-messages needs:js,docs,tests after:dp-grantors who:claude
   - [ ] Peer authentication between two devices, any transport ^dp-peer needs:js,docs,tests after:dp-messages
   - [ ] Roles: named sets of devices, refused when full ^dp-roles needs:js,docs,tests after:dp-grantors
   - [ ] Device sign-in: each device its own user ^dp-sign-in needs:js,docs,tests after:dp-grantors
