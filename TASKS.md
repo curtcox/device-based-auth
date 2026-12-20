@@ -331,7 +331,7 @@ the detail.
   - [x] Let a caller ask the owner to approve one exact account change, over REST and MCP ^owner-approved-changes needs:js,docs,tests who:claude done:2026-12-20
     POST /api/v1/change-requests, MCP request_change, dba changes; change-requests.test.js, changes.test.js, changes.spec.js
   - [ ] API keys over REST, MCP and the CLI, with the secret sealed to the requester ^api-keys-api needs:js,docs,tests after:owner-approved-changes
-  - [ ] Add, remove and test gates from MCP and the CLI ^gates-mcp needs:js,docs,tests after:owner-approved-changes
+  - [/] Add, remove and test gates from MCP and the CLI ^gates-mcp needs:js,docs,tests after:owner-approved-changes who:claude
   - [x] Accept account_events in the audience file and its MCP tools ^account-events-apply needs:js,docs,tests after:owner-approved-changes who:claude done:2026-12-20
     dba audiences plan|apply and plan_audience|apply_audience; audiences.test.js covers the key, device, denied and resumed paths
   - [ ] Should an OAuth grant be able to name the audiences it may change? ^oauth-audience-resources needs:decide who:curt
