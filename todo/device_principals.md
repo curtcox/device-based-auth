@@ -188,6 +188,9 @@ needed (§7 Q2).
 
 ### DP3. Device messages (authorization that travels through relays and queues)
 
+Done (`^dp-messages`). As built: [spec/messages.md](../spec/messages.md) is the format, `names` lists in full
+who a receiver is, and `POST /api/v1/authorize` takes a `message` in place of a proof and request.
+
 - `typ: dba-message+jwt`, signed by the sending device's key, header carries `cid` and `jwk` (as
   statements do). Claims: `act`, `res?`, `to` (audience, `device:<dk>` or `role:<id>`), `iat`,
   `exp` (at most 10 minutes later), `jti`, and `body` or `body_sha256`.

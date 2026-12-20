@@ -17,7 +17,7 @@ import { FIRST_PARTY, firstPartySiblings } from './first-party.js';
 import { siteDiscovery } from './site-discovery.js';
 import { joinedEndpoint } from './joined-local-origins.js';
 import { connectorToken, connectorMtlsCa } from './connectors.js';
-import { clientCertFromRequest, clientCertMatchesCa } from '../../packages/verify/src/verifier.js';
+import { clientCertFromRequest, clientCertMatchesCa } from '../../packages/verify/src/client-cert.js';
 import { GATEWAY_SITE_TOOLS } from './gateway-tools.js';
 import { BALANCE_CARD_URI, CRONLY_TIMELINE_URI, HASHBIN_PREVIEW_URI, QUOTE_CARD_URI, toolUiMeta } from './mcp-apps.js';
 

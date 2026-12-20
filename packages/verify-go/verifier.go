@@ -47,6 +47,12 @@ type Options struct {
 	Replay Replay
 	// DisableReplay turns replay protection off (only for tests or a shared external check).
 	DisableReplay bool
+	// Names say who this receiver is, for VerifyMessage (spec/messages.md): its device:<dk_…> and
+	// role:<role_…> names, and Audience if it is that site. Empty means only Audience. MessageReplay remembers message ids, which live
+	// longer than proofs (MessageReplayTTL); default a per-Verifier ReplayCache. DisableReplay
+	// covers both.
+	Names         []string
+	MessageReplay Replay
 	// RejectAccessTokens refuses "Bearer" access tokens (audiences MAY refuse them).
 	RejectAccessTokens bool
 	// AcceptConnectorTokens takes connector tokens (spec/credential.md §6d): bearer tokens DBA
@@ -105,6 +111,7 @@ type Verifier struct {
 	backoff   int64
 	cooldown  int64
 	replay    Replay
+	messages  Replay
 
 	mu             sync.Mutex
 	jwksCache      *jwksEntry
@@ -147,6 +154,11 @@ func NewVerifier(opts Options) (*Verifier, error) {
 	if opts.Audience == "" {
 		return nil, errors.New("dbaverify: NewVerifier needs an audience")
 	}
+	for _, name := range opts.Names {
+		if name != opts.Audience && (!IsAddressee(name) || !strings.Contains(name, ":")) {
+			return nil, fmt.Errorf("dbaverify: Options.Names: %q is not a device:<dk_…> or role:<role_…> name", name)
+		}
+	}
 	v := &Verifier{opts: opts, issuer: opts.Issuer, client: opts.HTTPClient, clock: opts.Now,
 		jwksTTL: seconds(opts.JWKSTTL, time.Hour), statusTTL: seconds(opts.StatusTTL, 5*time.Minute), backoff: seconds(opts.FailureBackoff, 30*time.Second),
 		cooldown:    seconds(opts.JWKSCooldown, 30*time.Second),
@@ -164,6 +176,9 @@ func NewVerifier(opts Options) (*Verifier, error) {
 		v.replay = opts.Replay
 		if v.replay == nil {
 			v.replay = NewReplayCache(0, 0)
+		}
+		if v.messages = opts.MessageReplay; v.messages == nil {
+			v.messages = NewReplayCache(MessageReplayTTL, 0)
 		}
 	}
 	if err := v.setUpNet(); err != nil {
@@ -529,24 +544,30 @@ func (v *Verifier) authenticate(r *http.Request, found *Presented) (*AuthResult,
 	// A confirmation presented as this credential's that does not verify is refused, not ignored.
 	var confirmation *Object
 	if header := strings.TrimSpace(headerValue(r, "DBA-Confirmation")); header != "" && found.Kind == "device" {
-		check := func(force bool) (*Object, error) {
-			keys, err := v.JWKS(r.Context(), force)
-			if err != nil {
-				return nil, err
-			}
-			return VerifyConfirmation(header, ConfirmationOptions{JWKS: keys, Issuer: v.issuer, Audience: v.opts.Audience, Credential: cred})
-		}
-		confirmation, err = check(false)
-		if ErrorCode(err) == "unknown_kid" {
-			confirmation, err = check(true)
-		}
-		if code := ErrorCode(err); code != "" {
-			return nil, fail("confirmation_"+code, err.Error())
-		} else if err != nil {
+		if confirmation, err = v.confirm(r.Context(), header, cred); err != nil {
 			return nil, err
 		}
 	}
 	return &AuthResult{OK: true, Kind: found.Kind, Credential: cred, Proof: proof, Token: found.Credential, Confirmation: confirmation}, nil
+}
+
+// confirm verifies a confirmation (spec/credential.md §9) made for this credential.
+func (v *Verifier) confirm(ctx context.Context, jws string, cred *Credential) (*Object, error) {
+	check := func(force bool) (*Object, error) {
+		keys, err := v.JWKS(ctx, force)
+		if err != nil {
+			return nil, err
+		}
+		return VerifyConfirmation(jws, ConfirmationOptions{JWKS: keys, Issuer: v.issuer, Audience: v.opts.Audience, Credential: cred})
+	}
+	claims, err := check(false)
+	if ErrorCode(err) == "unknown_kid" {
+		claims, err = check(true)
+	}
+	if code := ErrorCode(err); code != "" {
+		return nil, fail("confirmation_"+code, err.Error())
+	}
+	return claims, err
 }
 
 // confirmationClaims keeps a nil *Object nil as an interface value.
@@ -720,6 +741,11 @@ func (v *Verifier) VerifyOnline(r *http.Request, check Check) (*OnlineDecision, 
 	if err != nil {
 		return nil, err
 	}
+	return v.askIssuer(req)
+}
+
+// askIssuer sends a question to POST /api/v1/authorize with the API key and reads the decision.
+func (v *Verifier) askIssuer(req *http.Request) (*OnlineDecision, error) {
 	req.Header.Set("Authorization", "ApiKey "+v.opts.OnlineAPIKey)
 	req.Header.Set("Content-Type", "application/json")
 	resp, err := v.client.Do(req)

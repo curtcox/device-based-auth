@@ -16,6 +16,7 @@ dba status                                  # (or whoami) what this device may d
 dba curl -sS https://hashbin.org/api/...    # curl with Authorization and DPoP headers added
 dba headers POST https://hashbin.org/api/content   # or `dba sign` for the DPoP proof alone
 dba token --aud hashbin.org                 # a 10-minute bearer token for plain curl
+dba message sign --act portal:login:request --to role:role_… --res device:dk_…   # a request any channel may carry
 dba statement --aud notjustme.us --payload approval.json   # sign a statement for the site to keep
 dba revoke
 ```

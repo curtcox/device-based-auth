@@ -56,6 +56,12 @@ Use the credential:
                                             Print a statement: the JSON object in FILE (or stdin)
                                             signed by this device's key for SITE, which checks it
                                             offline with verifyStatement (spec/credential.md §10).
+  dba message sign --act ACTION --to WHO [--res RESOURCE] [--body FILE|-] [--ttl SECONDS]
+                                            Print a message: this device asking WHO (a site, device:dk_…
+                                            or role:role_…) to do ACTION. It can be sent any way at all
+                                            and is good for 10 minutes (spec/messages.md).
+  dba message verify [FILE|-] --audience SITE [--as NAME,…] [--json]
+                                            Check one sent to SITE or, with --as, to those names.
   dba relay [--upstream ORIGIN] [--port N]  Run this machine as a relay (its credential needs relay egress):
                                             forward to ORIGIN adding a signed hop, and answer tunnel
                                             devices at /.well-known/dba-hop?ath=… (spec/relays.md).

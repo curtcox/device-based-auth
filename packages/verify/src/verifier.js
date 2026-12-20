@@ -7,6 +7,7 @@ import { verifyCredential, verifyProof, verifyConfirmation, ReplayCache, Verific
 import { evaluateGrants } from './grants.js';
 import { ACCOUNT_ID, grantorAccounts } from './grantors.js';
 import { verifyStatement as checkStatement } from './statement.js';
+import { MESSAGE_REPLAY_TTL, messageVerifier } from './message.js';
 import { decodeStatusList, getBit } from './status-list.js';
 import { verifyEvent } from './events.js';
 import { createRttChallenger, rttChallengeNeeded } from './rtt.js';
@@ -14,6 +15,7 @@ import { createDohResolver, grantDnsNames } from './dns.js';
 import { createAddressListResolver, grantAddressLists } from './address-lists.js';
 import { createAreaListResolver, createHoursListResolver, grantNamedLists } from './named-lists.js';
 import { routeFromHeaders, verifyRoute } from './route.js';
+import { clientCertFromRequest, clientCertMatchesCa } from './client-cert.js';
 
 /** Bitwise OR of two status lists (the longer length). */
 function unionBits(a, b) {
@@ -39,37 +41,6 @@ export function networkLocation(request, { trustProxyHeaders = false } = {}) {
   const lon = cf.longitude !== undefined ? Number(cf.longitude) : undefined;
   if (!cf.country && !ip && lat === undefined) return undefined;
   return { country: cf.country, region: cf.country && cf.regionCode ? `${cf.country}-${cf.regionCode}` : undefined, lat, lon, ip };
-}
-
-/**
- * Read Cloudflare's validated mTLS client certificate metadata from `request.cf.tlsClientAuth`
- * (VX6/OA1 §6.3). Returns null unless a client certificate was both presented and verified.
- */
-export function clientCertFromRequest(request) {
-  const tls = request?.cf?.tlsClientAuth;
-  if (!tls || tls.certPresented !== '1' || tls.certVerified !== 'SUCCESS') return null;
-  return {
-    verified: true,
-    issuer_ski: tls.certIssuerSKI || undefined,
-    issuer_dn: tls.certIssuerDN || undefined,
-    fingerprint_sha256: tls.certFingerprintSHA256 || undefined,
-    subject_dn: tls.certSubjectDN || undefined
-  };
-}
-
-/**
- * Does a verified mTLS client certificate match a connector token's `cnf.ca` binding?
- * Matches `ca` or `issuer_ski` case-insensitively (hex SKI/fingerprint), or `issuer_dn` exactly.
- */
-export function clientCertMatchesCa(cert, expectedCa) {
-  if (!cert || cert.verified !== true || typeof expectedCa !== 'string' || !expectedCa) return false;
-  const norm = s => typeof s === 'string' ? s.trim().toLowerCase() : '';
-  const want = expectedCa.trim();
-  const wantLower = want.toLowerCase();
-  if (cert.ca && norm(cert.ca) === wantLower) return true;
-  if (cert.issuer_ski && norm(cert.issuer_ski) === wantLower) return true;
-  if (cert.issuer_dn && cert.issuer_dn === want) return true;
-  return false;
 }
 
 /** Pull the credential and proof out of request headers. */
@@ -102,6 +73,10 @@ export function credentialFromRequest(request) {
  *   acceptConnectorTokens — true to take connector tokens (spec/credential.md §6d): bearer tokens
  *               DBA gives an MCP client (Claude, ChatGPT, …) the owner connected to your site. They
  *               carry grants like an access token, with kind "connector". Refused by default.
+ *   names     — who you are, for verifyMessage (spec/messages.md): your device:<dk_…> and
+ *               role:<role_…> names, and the audience if you are that site. Default: [audience].
+ *   messageReplay — remembers message ids (12 minutes); default durableReplayCache's own when that
+ *               is `replay`, else in memory. false only if you check replays yourself.
  *   accounts  — issuing accounts to accept (credentials' `acct`), e.g. ["acct_…"]: others are refused
  *               with 403 grantor_not_accepted. With catalog: true, the audience record's own
  *               grantable_by (todo/device_principals.md DP1) is applied as well. Default: any account.
@@ -300,6 +275,18 @@ export function createVerifier(options = {}) {
     return { credential: verified, statement: await checkStatement(statement, { credential: verified.payload, audience, maxAgeSeconds, now: clock() }) };
   }
 
+  /** Verify a confirmation (§9) made for this credential; its payload. */
+  async function confirm(jws, credential) {
+    const check = keys => verifyConfirmation(jws, { jwks: keys, issuer, credential, audience });
+    try { return (await check(await jwks())).payload; }
+    catch (error) {
+      if (error.code !== 'unknown_kid') throw new VerificationError(`confirmation_${error.code}`, error.message);
+      try { return (await check(await jwks(true))).payload; } catch (again) { throw new VerificationError(`confirmation_${again.code}`, again.message); }
+    }
+  }
+
+  const failureStatus = code => ['jwks_unavailable', 'status_unavailable', 'catalog_unavailable'].includes(code) ? 503 : code === 'grantor_not_accepted' ? 403 : 401;
+
   /**
    * Verify an incoming request's credential (and proof) without deciding an action yet.
    * Returns { ok: true, kind, payload, proof } or { ok: false, status, code, message }.
@@ -330,17 +317,10 @@ export function createVerifier(options = {}) {
       // this credential's and is not (spec/credential.md §9).
       let confirmation = null;
       const confirmationHeader = found.kind === 'device' ? request.headers.get('DBA-Confirmation') : null;
-      if (confirmationHeader) {
-        const check = keys => verifyConfirmation(confirmationHeader.trim(), { jwks: keys, issuer, credential: payload, audience });
-        try { confirmation = (await check(await jwks())).payload; }
-        catch (error) {
-          if (error.code !== 'unknown_kid') throw new VerificationError(`confirmation_${error.code}`, error.message);
-          try { confirmation = (await check(await jwks(true))).payload; } catch (again) { throw new VerificationError(`confirmation_${again.code}`, again.message); }
-        }
-      }
+      if (confirmationHeader) confirmation = await confirm(confirmationHeader.trim(), payload);
       return { ok: true, kind: found.kind, payload, proof, confirmation, credential: found.credential, clientCert: verifiedCert };
     } catch (error) {
-      if (error instanceof VerificationError) return { ok: false, status: ['jwks_unavailable', 'status_unavailable', 'catalog_unavailable'].includes(error.code) ? 503 : error.code === 'grantor_not_accepted' ? 403 : 401, code: error.code, message: error.message };
+      if (error instanceof VerificationError) return { ok: false, status: failureStatus(error.code), code: error.code, message: error.message };
       throw error;
     }
   }
@@ -353,15 +333,18 @@ export function createVerifier(options = {}) {
   async function verifyRequest(request, check) {
     const auth = await authenticateRequest(request, { clientCert: check?.clientCert });
     if (!auth.ok) return { allow: false, status: auth.status, code: auth.code, message: auth.message, reasons: [] };
-    const names = dns ? grantDnsNames(auth.payload.grants) : [];
-    const grants = auth.payload.grants;
+    const resolved = { ...await lookUp(auth.payload), ...await checkRoute(auth, check, request) };
+    if (!rtt || auth.kind !== 'device') return decide(auth.payload, check, { request, proof: auth.proof, confirmation: auth.confirmation, resolved, clientCert: auth.clientCert });
+    return decideTimed(auth, check, request, resolved);
+  }
+
+  /** The named lists and DNS answers a credential's grants need. */
+  async function lookUp({ grants }) {
+    const names = dns ? grantDnsNames(grants) : [];
     const fetchLists = (resolver, refs) => resolver && refs.length ? resolver.resolveAll(refs) : null;
     const [dnsAnswers, listCopies, areaCopies, hoursCopies] = await Promise.all([names.length ? dns.resolveAll(names) : null,
       fetchLists(addressLists, grantAddressLists(grants)), fetchLists(areaLists, grantNamedLists(grants, 'area')), fetchLists(hoursLists, grantNamedLists(grants, 'hours'))]);
-    const resolved = { ...(dnsAnswers ? { dns: dnsAnswers } : {}), ...(listCopies ? { address_lists: listCopies } : {}), ...(areaCopies ? { area_lists: areaCopies } : {}),
-      ...(hoursCopies ? { hours_lists: hoursCopies } : {}), ...await checkRoute(auth, check, request) };
-    if (!rtt || auth.kind !== 'device') return decide(auth.payload, check, { request, proof: auth.proof, confirmation: auth.confirmation, resolved, clientCert: auth.clientCert });
-    return decideTimed(auth, check, request, resolved);
+    return { ...(dnsAnswers ? { dns: dnsAnswers } : {}), ...(listCopies ? { address_lists: listCopies } : {}), ...(areaCopies ? { area_lists: areaCopies } : {}), ...(hoursCopies ? { hours_lists: hoursCopies } : {}) };
   }
 
   /**
@@ -433,14 +416,23 @@ export function createVerifier(options = {}) {
     const found = credentialFromRequest(request);
     if (!found) return { allow: false, status: 401, code: 'credential_required', reasons: [] };
     const endpoint = check.service_circle?.mode === 'bind' ? 'service-circles/bind' : 'authorize';
+    return askIssuer(endpoint, { credential: found.credential, proof: found.proof, request: { method: request.method, url: request.url, ...(check.body_sha256 ? { body_sha256: check.body_sha256 } : {}) }, action: check.action, resource: check.resource, ...(check.service_circle ? { service_circle: check.service_circle } : {}), ...(routeFromHeaders(request.headers) ? { route: routeFromHeaders(request.headers) } : {}), context: { network: check.location?.network ?? where(request) } });
+  }
+
+  async function askIssuer(endpoint, question) {
+    if (!options.online?.apiKey) throw new Error('Online checks need options.online.apiKey');
     const response = await fetcher(`${issuer}/api/v1/${endpoint}`, {
       method: 'POST', headers: { Authorization: `ApiKey ${options.online.apiKey}`, 'Content-Type': 'application/json' },
-      body: JSON.stringify({ credential: found.credential, proof: found.proof, request: { method: request.method, url: request.url, ...(check.body_sha256 ? { body_sha256: check.body_sha256 } : {}) }, audience, action: check.action, resource: check.resource, ...(check.service_circle ? { service_circle: check.service_circle } : {}), ...(routeFromHeaders(request.headers) ? { route: routeFromHeaders(request.headers) } : {}), context: { network: check.location?.network ?? where(request) } })
+      body: JSON.stringify({ ...question, audience })
     });
     const body = await response.json();
     if (!response.ok) return { allow: false, status: response.status === 402 ? 503 : response.status, code: body.code, message: body.error, reasons: [] };
     return { ...body, status: body.allow ? 200 : 403 };
   }
+
+  // Messages live longer than proofs, so they are remembered longer, in a cache of their own.
+  const messages = messageVerifier({ audience, names: options.names, clock, verify, confirm, lookUp, decide, status: failureStatus, authorizeOnline: question => askIssuer('authorize', question),
+    replay: options.messageReplay === false ? null : options.messageReplay || options.replay?.forMessages?.() || new ReplayCache(MESSAGE_REPLAY_TTL) });
 
   /**
    * Verify a webhook body from devicebasedauth.org (spec/events.md) and apply it: a
@@ -472,5 +464,5 @@ export function createVerifier(options = {}) {
     return { ok: true, type: payload.type, payload, duplicate };
   }
 
-  return { jwks, verify, verifyStatement, isRevoked, loadCatalog, handleEvent, authenticateRequest, verifyRequest, allowedActions, verifyOnline, decide, issuer, audience };
+  return { jwks, verify, verifyStatement, ...messages, isRevoked, loadCatalog, handleEvent, authenticateRequest, verifyRequest, allowedActions, verifyOnline, decide, issuer, audience };
 }

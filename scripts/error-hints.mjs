@@ -10,6 +10,8 @@ export const ERROR_HINTS = {
   insufficient_balance: { summary: 'The account cannot pay for this operation.', hint: 'Add credit on the dashboard (the response includes a deposit link), or quote first with ?dry_run=1.' },
   credential_required: { summary: 'The request has no credential.', hint: 'Send Authorization: DBA <credential> with a DPoP proof, an API key, or a session.' },
   insufficient_scope: { summary: 'The credential or key does not allow this operation.', hint: 'Ask for a credential or key with the scope the operation names in its Access line.' },
+  replayed_message: { hint: 'A device message can be allowed once. Have the sender sign a new one.' },
+  wrong_addressee: { hint: 'The message names another receiver in `to`. Do not act on it; a receiver lists the device:… and role:… names it answers to in createVerifier({ names }).' },
   replayed_proof: { summary: 'A DPoP proof was used twice.', hint: 'Make a fresh proof (new jti, current iat) for every request.' },
   use_rtt_nonce: { summary: 'The account\'s sign-in rule for this site limits the round trip, so the sign-in is being timed.', hint: 'Send rtt_nonce back at once: POST /api/v1/rtt { key, nonce } for each further sample (rtt.samples_left), then /oauth/authorize again with rtt_key and the last rtt_nonce. The consent page does this itself.' },
   rtt_nonce_invalid: { summary: 'The round-trip nonce was not given to this page at this address in the last 10 seconds.', hint: 'Send each nonce back as soon as it arrives, from the same network, with the same key.' },

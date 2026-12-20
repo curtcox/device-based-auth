@@ -4,6 +4,8 @@ import { price } from '../utils/pricing.js';
 import { verifyCredential, verifyProof, VerificationError } from '../../packages/verify/src/credential.js';
 import { evaluateGrants, actionNamespace, orgRequirements, grantCaveats } from '../../packages/verify/src/grants.js';
 import { jwks, issuerName } from '../services/issuer.js';
+import { decodeJws } from '../../packages/verify/src/jose.js';
+import { MESSAGE_MAX_LENGTH, MESSAGE_REPLAY_TTL, verifyMessage } from '../../packages/verify/src/message.js';
 import { acceptsGrantor } from '../../packages/verify/src/grantors.js';
 import { resolveAddressLists } from '../services/address-lists.js';
 import { resolveNamedLists } from '../services/named-lists.js';
@@ -41,6 +43,11 @@ export function coarseCountry(location) {
   return null;
 }
 
+/** Who a message says it is for; verifyMessage then checks its signature and shape. */
+function messageAddressee(jws) {
+  try { return decodeJws(jws, MESSAGE_MAX_LENGTH).payload.to; } catch { return null; }
+}
+
 /**
  * Online authorization (metered, billed to the audience's owner). Adds what offline verification
  * cannot do: instant revocation, usage counters, step-up approval and a decision log.
@@ -74,7 +81,7 @@ export async function authorize(request, env, auth, binding = false) {
   const charged = await rpc(env.ACCOUNTS, auth.account, 'charge', { kind, amount: price(kind), aggregate: kind === 'decision', detail: { audience: body.audience } });
   const deny = (code, message) => ({ allow: false, code, message, reasons: [], cost_microdollars: charged.charged, balance_microdollars: charged.balance_microdollars });
   const now = Math.floor(Date.now() / 1000);
-  let payload; let proof = null;
+  let payload; let proof = null; let message = null;
   try {
     ({ payload } = await verifyCredential(body.credential, { jwks: jwks(env), issuer: issuerName(env), audience: body.audience, typ: 'any', now }));
     if (body.service_circle && !payload.cnf) return deny('proof_required', 'Service circle decisions require a device-bound credential');
@@ -83,7 +90,14 @@ export async function authorize(request, env, auth, binding = false) {
     // Credentials from accounts the audience's owner does not accept (grantable_by), including
     // ones issued before the owner limited it.
     if (!acceptsGrantor(registered, payload.acct)) return deny('grantor_not_accepted', `${body.audience} accepts credentials only from accounts its owner chose`);
-    if (payload.cnf) {
+    if (body.message !== undefined) {
+      // A device message (spec/messages.md) in place of a proof. Whether it is addressed to the
+      // caller is the caller's to check: only it knows the device and role names it answers to.
+      assert(payload.cnf && typeof body.message === 'string' && body.proof === undefined, 'invalid_request', 'Send message or proof, not both, with a device credential');
+      message = (await verifyMessage(body.message, { credential: payload, names: [messageAddressee(body.message)], now })).payload;
+      if (message.act !== body.action || message.res !== body.resource) return deny('message_mismatch', 'action and resource must be the ones in the message (act, res)');
+      if (!/^(device|role):/.test(message.to) && message.to !== body.audience) return deny('wrong_addressee', `The message is for ${message.to}`);
+    } else if (payload.cnf) {
       assert(typeof body.proof === 'string' && body.request?.method && body.request?.url, 'proof_required', 'A device credential needs proof, request.method and request.url');
       proof = await verifyProof(body.proof, { method: body.request.method, url: body.request.url, credential: body.credential, jkt: payload.cnf.jkt, now });
     }
@@ -117,7 +131,7 @@ export async function authorize(request, env, auth, binding = false) {
   if (Object.keys(address_webhook).length) evaluation = evaluateGrants(payload.grants, { ...context, address_webhook });
   // Gates (step-up is the owner gate) are decided by the account's gate engine.
   const candidates = evaluation.results.map((r, index) => ({ index, ok: r.ok, uses: r.online.uses, step_up: r.online.step_up, gates: r.online.gates, gates_reuse_s: r.online.gates_reuse_s, fail_open: policy?.fail_open === false ? false : r.online.fail_open, confirmation: payload.grants[index]?.require?.confirmation === true })).filter(c => c.ok).map(({ ok: _ok, ...c }) => c);
-  const decision = await rpc(env.ACCOUNTS, payload.acct, 'authorize', { service_circle: body.service_circle, account: payload.acct, cid: payload.cid, jti: payload.jti, status_list: payload.status.status_list, proof_jti: proof ? `${proof.jkt}:${proof.jti}` : null, proof_exp: now + PROOF_MEMORY_S, candidates, action: body.action, resource: body.resource, audience: body.audience, http, caller: auth.account, country: coarseCountry(location), token_namespace: payload.cnf ? null : registered.namespace, gate_policy: policy?.require ? { require: true, kinds: policy.kinds ?? null } : null });
+  const decision = await rpc(env.ACCOUNTS, payload.acct, 'authorize', { service_circle: body.service_circle, account: payload.acct, cid: payload.cid, jti: payload.jti, status_list: payload.status.status_list, proof_jti: message ? `m:${payload.cnf.jkt}:${message.jti}` : proof ? `${proof.jkt}:${proof.jti}` : null, proof_exp: now + (message ? MESSAGE_REPLAY_TTL : PROOF_MEMORY_S), proof_memory: message ? MESSAGE_REPLAY_TTL : PROOF_MEMORY_S, candidates, action: body.action, resource: body.resource, audience: body.audience, http, caller: auth.account, country: coarseCountry(location), token_namespace: payload.cnf ? null : registered.namespace, gate_policy: policy?.require ? { require: true, kinds: policy.kinds ?? null } : null });
   const grant = decision.allow ? payload.grants[decision.grant_index] : null;
   return {
     allow: decision.allow, ...(decision.circle_policy ? { circle_policy: decision.circle_policy, circle_binding: decision.circle_binding } : {}), code: decision.code, grant_index: decision.grant_index ?? null, reasons: decision.allow ? [] : (decision.reasons.length ? decision.reasons : evaluation.reasons.flat()),

@@ -19,6 +19,7 @@
 - dba:concept/credential: Credential https://devicebasedauth.org/docs/concepts/credential.html
 - dba:concept/delegation: Delegation https://devicebasedauth.org/docs/concepts/delegation.html
 - dba:concept/device: Device https://devicebasedauth.org/docs/concepts/device.html
+- dba:concept/device-message: Device message https://devicebasedauth.org/docs/concepts/device-message.html
 - dba:concept/dpop-proof: DPoP proof https://devicebasedauth.org/docs/concepts/dpop-proof.html
 - dba:concept/enrollment: Enrollment https://devicebasedauth.org/docs/concepts/enrollment.html
 - dba:concept/fleet-token: Enrollment token (fleets) https://devicebasedauth.org/docs/concepts/fleet-token.html
@@ -47,6 +48,7 @@
 - dba:guide/agents: Hosted agents https://devicebasedauth.org/docs/agents.html
 - dba:guide/certificates: mTLS with your own PKI https://devicebasedauth.org/docs/certificates.html
 - dba:guide/developer-docs: Developer docs https://devicebasedauth.org/docs/
+- dba:guide/device-to-device: Devices that trust each other https://devicebasedauth.org/docs/device-to-device.html
 - dba:guide/devices: Phones and PCs: Android, iOS and TPM https://devicebasedauth.org/docs/devices.html
 - dba:guide/gates: Gates https://devicebasedauth.org/docs/gates.html
 - dba:guide/github: Building with GitHub https://devicebasedauth.org/docs/github.html
@@ -969,6 +971,7 @@
 - dba:cli/list: dba list https://devicebasedauth.org/docs/api/cli.html#list
 - dba:cli/location: dba location https://devicebasedauth.org/docs/api/cli.html#location
 - dba:cli/mcp: dba mcp https://devicebasedauth.org/docs/api/cli.html#mcp
+- dba:cli/message: dba message https://devicebasedauth.org/docs/api/cli.html#message
 - dba:cli/net: dba net https://devicebasedauth.org/docs/api/cli.html#net
 - dba:cli/openai: dba openai https://devicebasedauth.org/docs/api/cli.html#openai
 - dba:cli/recover: dba recover https://devicebasedauth.org/docs/api/cli.html#recover

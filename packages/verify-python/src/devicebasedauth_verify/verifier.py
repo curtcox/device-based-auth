@@ -25,6 +25,7 @@ from .credential import (CLOCK_SKEW, DEFAULT_ISSUER, STATUS_LIST_TYP, ReplayCach
                          verify_confirmation, verify_credential, verify_proof)
 from .grants import evaluate_grants
 from .jose import decode_jws, parse_json, unb64u_json, verify_jws
+from .message import MessageVerifier
 from .statement import STATEMENT_MAX_AGE, verify_statement
 from .status_list import decode_status_list, get_bit
 from .address_lists import AddressListResolver, grant_address_lists
@@ -165,7 +166,7 @@ def is_workload(payload) -> bool:
     return isinstance(payload.get("wl"), dict) or (isinstance(device, dict) and device.get("kind") == "workload")
 
 
-class Verifier:
+class Verifier(MessageVerifier):
     """
     Verify devicebasedauth.org credentials for one audience (your site's audience name).
 
@@ -182,7 +183,8 @@ class Verifier:
                  accept_connector_tokens: bool = False, refuse_workloads: bool = False,
                  online_api_key: Optional[str] = None, catalog: Optional[list] = None,
                  trust_proxy_headers: bool = False, address_lists=True, dns=None, rtt: Optional[dict] = None,
-                 area_lists=True, hours_lists=True, accounts: Optional[list] = None):
+                 area_lists=True, hours_lists=True, accounts: Optional[list] = None,
+                 names: Optional[list] = None, message_replay=None):
         if not audience:
             raise ValueError("Verifier needs an audience")
         self.audience = audience
@@ -193,6 +195,7 @@ class Verifier:
         self.jwks_ttl, self.status_ttl, self.failure_backoff = jwks_ttl, status_ttl, failure_backoff
         self.jwks_cooldown = jwks_cooldown
         self.replay = None if replay is False else (replay or ReplayCache())
+        self._set_up_messages(names, message_replay)
         self.accept_access_tokens = accept_access_tokens
         # Connector tokens (spec/credential.md §6d) are bearer tokens DBA gives an MCP client the
         # owner connected to this site; refused unless the site asks for them.
@@ -348,6 +351,20 @@ class Verifier:
         return {"credential": verified, "statement": verify_statement(statement, credential=verified["payload"], audience=self.audience,
                                                                       max_age_seconds=max_age_seconds, now=self._clock())}
 
+    def _confirm(self, jws: str, credential: dict) -> dict:
+        """Verify a confirmation (spec/credential.md §9) made for this credential; its claims."""
+        def check(force):
+            return verify_confirmation(jws, jwks=self.jwks(force), issuer=self.issuer, credential=credential, audience=self.audience)["payload"]
+        try:
+            try:
+                return check(False)
+            except VerificationError as error:
+                if error.code != "unknown_kid":
+                    raise
+                return check(True)
+        except VerificationError as error:
+            raise VerificationError(f"confirmation_{error.code}", error.message) from None
+
     def authenticate_request(self, request) -> dict:
         """
         Verify a request's credential (and proof) without deciding an action yet. Returns
@@ -374,17 +391,7 @@ class Verifier:
             confirmation = None
             presented = (header(request, "DBA-Confirmation") or "").strip()
             if presented and found["kind"] == "device":
-                def check(force):
-                    return verify_confirmation(presented, jwks=self.jwks(force), issuer=self.issuer, credential=payload, audience=self.audience)["payload"]
-                try:
-                    try:
-                        confirmation = check(False)
-                    except VerificationError as error:
-                        if error.code != "unknown_kid":
-                            raise
-                        confirmation = check(True)
-                except VerificationError as error:
-                    raise VerificationError(f"confirmation_{error.code}", error.message) from None
+                confirmation = self._confirm(presented, payload)
             return {"ok": True, "kind": found["kind"], "payload": payload, "proof": proof, "credential": found["credential"], "confirmation": confirmation}
         except VerificationError as error:
             return {"ok": False, "status": error.status, "code": error.code, "message": error.message}
@@ -515,6 +522,11 @@ class Verifier:
                             **({"body_sha256": body_sha256} if body_sha256 else {})},
                 "audience": self.audience, "action": action, "resource": resource,
                 "context": {"network": network} if network is not None else {}}
+        return self._ask_issuer(body)
+
+    def _ask_issuer(self, body: dict) -> dict:
+        if not self.online_api_key:
+            raise ValueError("Online checks need online_api_key")
         body = {k: v for k, v in body.items() if v is not None}  # JSON.stringify drops undefined
         response = self._fetch(f"{self.issuer}/api/v1/authorize", method="POST",
                                headers={"Authorization": f"ApiKey {self.online_api_key}", "Content-Type": "application/json"},

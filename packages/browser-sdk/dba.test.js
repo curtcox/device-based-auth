@@ -270,7 +270,7 @@ describe('browser SDK DPoP nonces (task D15)', () => {
 
 describe('browser SDK device statements (^g6-statements)', () => {
   it('signs a statement the verifier accepts, only for the credential audiences', async () => {
-    const { exportPublicJwk, jwkThumbprint, verifyStatement } = await import('../verify/src/index.js');
+    const { exportPublicJwk, jwkThumbprint, verifyStatement, verifyMessage } = await import('../verify/src/index.js');
     const pair = await generateKeyPair(false);
     const publicJwk = await exportPublicJwk(pair.publicKey);
     const issuer = await generateKeyPair(true);
@@ -283,5 +283,9 @@ describe('browser SDK device statements (^g6-statements)', () => {
     const statement = await dba.signStatement({ aud: 'notjustme.us', payload: { request: 'abc', answer: 'approve' } });
     expect((await verifyStatement(statement, { credential: payload, audience: 'notjustme.us' })).payload).toMatchObject({ request: 'abc', answer: 'approve', aud: 'notjustme.us' });
     await expect(dba.signStatement({ aud: 'hashbin.org' })).rejects.toMatchObject({ code: 'audience_not_granted' });
+    const { message, credential } = await dba.signMessage({ act: 'notjustme:approve', to: 'notjustme.us', body: { n: 1 } });
+    expect(credential).toBe(dba.credential);
+    expect((await verifyMessage(message, { credential: payload, names: ['notjustme.us'] })).payload).toMatchObject({ act: 'notjustme:approve', body: { n: 1 } });
+    await expect(dba.signMessage({ act: 'notjustme:*', to: 'notjustme.us' })).rejects.toMatchObject({ code: 'invalid_message' });
   });
 });

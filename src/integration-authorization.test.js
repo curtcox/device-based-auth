@@ -1,6 +1,6 @@
 import { describe, it, expect, beforeEach } from 'vitest';
 import { testEnv, call, newDevice, enroll } from '../test-utils/env.js';
-import { createProof, signJws, inspectCredential } from '../packages/verify/src/index.js';
+import { createMessage, createProof, signJws, inspectCredential } from '../packages/verify/src/index.js';
 import { price } from './utils/pricing.js';
 import { fund, verifierFor, requestWith } from '../test-utils/integration.js';
 
@@ -55,6 +55,34 @@ describe('online authorization', () => {
     await call(env, 'DELETE', `/api/v1/credentials/${inspectCredential(credential).payload.cid}`, { auth: 'alice' });
     const proof2 = await createProof({ privateKey: device.privateKey, publicJwk: device.publicJwk, method: 'POST', url, credential });
     expect((await call(env, 'POST', '/api/v1/authorize', { auth: `ApiKey ${key.body.secret}`, body: { ...body, proof: proof2 } })).body.code).toBe('revoked');
+  });
+
+  it('decides a device message once, also after a restart and while a gate waits (spec/messages.md)', async () => {
+    const { credential, device } = await setup([{ actions: ['hashbin:content:write'], limits: { uses: { count: 5, per: 'day' } } }, { actions: ['hashbin:content:delete'], require: { step_up: true } }]);
+    const key = await call(env, 'POST', '/api/v1/keys', { auth: 'operator', body: { name: 'k', scopes: ['authorize'] } });
+    const ask = (message, action = 'hashbin:content:write', extra = {}) => call(env, 'POST', '/api/v1/authorize', { auth: `ApiKey ${key.body.secret}`, body: { credential, message, audience: 'hashbin.org', action, ...extra } });
+    const say = (extra = {}) => createMessage({ privateKey: device.privateKey, publicJwk: device.publicJwk, credential, act: 'hashbin:content:write', to: 'hashbin.org', ...extra });
+    const message = await say();
+    expect((await ask(message)).body).toMatchObject({ allow: true, cost_microdollars: price('decision') });
+    expect((await ask(message)).body.code).toBe('replayed_message');
+    // A message outlives the proof memory, so a restarted object reads its log further back; a
+    // proof checked first, with the shorter memory, must not shorten it.
+    const real = Date.now;
+    env.ACCOUNTS.restart('alice');
+    try {
+      Date.now = () => real() + 400_000;
+      expect((await ask(message)).body.code).toBe('replayed_message');
+    } finally { Date.now = real; }
+    expect((await ask(await say(), 'hashbin:content:read')).body.code).toBe('message_mismatch');
+    expect((await ask(await say({ res: 'a' }))).body.code).toBe('message_mismatch');
+    expect((await ask(await say({ to: 'cronly.org' }))).body.code).toBe('wrong_addressee');
+    expect((await ask(await say(), undefined, { proof: 'x' })).status).toBe(400);
+    expect((await ask('nope')).body.code).toBe('invalid_format');
+    // Asking again while the owner decides is the same message, not a replay.
+    const gated = await say({ act: 'hashbin:content:delete' });
+    const first = (await ask(gated, 'hashbin:content:delete')).body;
+    expect(first.code).toBe('step_up_required');
+    expect((await ask(gated, 'hashbin:content:delete')).body.gate_request.id).toBe(first.gate_request.id);
   });
 
   it('refuses a proof used before the account object restarted (task L12)', async () => {

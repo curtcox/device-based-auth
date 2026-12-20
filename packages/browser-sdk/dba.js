@@ -15,10 +15,11 @@
 import { generateKeyPair, exportPublicJwk, signJws, decodeJws } from '../verify/src/jose.js';
 import { createProof, inspectCredential } from '../verify/src/credential.js';
 import { createStatement } from '../verify/src/statement.js';
+import { createMessage } from '../verify/src/message.js';
 import { describeGrant, evaluateGrants } from '../verify/src/grants.js';
 import { serverRules, meetsServerRules, newRttChallenge, verifyRttEcho } from '../verify/src/server-net.js';
 
-export const VERSION = '1.9.0';
+export const VERSION = '1.10.0';
 const DB = 'devicebasedauth';
 const STORE = 'devices';
 
@@ -482,6 +483,16 @@ export class DBA {
     if (!this.credential) throw new DBAError('No credential; call enroll() first', 'no_credential');
     try { return await createStatement({ privateKey: this.state.privateKey, publicJwk: this.state.publicJwk, credential: this.credential, aud, payload }); }
     catch (error) { throw new DBAError(error.message, error.code || 'invalid_payload'); }
+  }
+
+  /**
+   * Sign a message (spec/messages.md): this device asking `to` (a site, device:dk_… or role:role_…)
+   * to do `act`, checkable by the receiver however it arrives. Resolves with { message, credential }.
+   */
+  async signMessage({ act, res, to, body, body_sha256, ttl } = {}) {
+    if (!this.credential) throw new DBAError('No credential; call enroll() first', 'no_credential');
+    try { return { message: await createMessage({ privateKey: this.state.privateKey, publicJwk: this.state.publicJwk, credential: this.credential, act, res, to, body, body_sha256, ttl }), credential: this.credential }; }
+    catch (error) { throw new DBAError(error.message, error.code || 'invalid_message'); }
   }
 
   /** Joined balances; this device needs dba:joined:read or a dashboard session. */

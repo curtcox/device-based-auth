@@ -301,12 +301,13 @@
   ]
  },
  "concepts_used": {
-  "total": 36,
+  "total": 37,
   "covered": 28,
   "missing": [
    "dba:concept/caveat",
    "dba:concept/confirmation",
    "dba:concept/delegation",
+   "dba:concept/device-message",
    "dba:concept/fleet-token",
    "dba:concept/job-credential",
    "dba:concept/resource",

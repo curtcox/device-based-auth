@@ -94,6 +94,43 @@ class VerifierTest(unittest.TestCase):
             fresh.verify_statement(statement, credential)
         self.assertEqual(caught.exception.code, "revoked")
 
+    def test_device_messages(self):
+        from devicebasedauth_verify import create_message
+        credential, payload = self.issuer.credential(), self.issuer.payload()
+        role = "role:role_PortalMonitors1"
+
+        def say(**extra):
+            return create_message(**{"private_key": self.issuer.device_key, "credential": payload, "act": "hashbin:content:write",
+                                     "to": role, "now": self.clock(), **extra})
+        verifier = create_verifier("hashbin.org", fetch=self.issuer.fetch, now=self.clock, names=[role], online_api_key="dbak_x")
+        message = say(body={"n": 1}, res="doc-1")
+        result = verifier.verify_message(message, credential)
+        self.assertEqual((result["allow"], result["action"], result["resource"], result["claims"]["body"]), (True, "hashbin:content:write", "doc-1", {"n": 1}))
+        self.assertEqual(result["from"], f"dk_{self.issuer.device_jkt}")
+        self.assertEqual(verifier.verify_message(say(act="hashbin:content:delete"), credential)["code"], "forbidden")
+        self.assertEqual(self.verifier.verify_message(say(), credential)["code"], "wrong_addressee")
+        # Remembered for as long as it can be accepted, which is longer than a proof.
+        self.clock.t += 660
+        self.assertEqual((verifier.verify_message(message, credential)["status"], verifier.verify_message(message, credential)["code"]), (401, "replayed_message"))
+        self.clock.t += 1
+        self.assertEqual(verifier.verify_message(message, credential)["code"], "stale_message")
+        for wrong in ({"act": "hashbin:*"}, {"to": "device:x"}, {"ttl": 601}, {"body": 1, "body_sha256": "A" * 43}, {"body": "x" * 20000}):
+            with self.assertRaises(ValueError):
+                say(**wrong)
+        with self.assertRaises(ValueError):
+            create_verifier("hashbin.org", names=["laptop"])
+        # Online: the same message, and only the members the API knows.
+        asked = []
+        def fetch(url, **kw):
+            if url.endswith("/authorize"):
+                asked.append(json.loads(kw["body"]))
+                return FetchResponse(200, b'{"allow": true, "code": "ok"}')
+            return self.issuer.fetch(url, **kw)
+        online = create_verifier("hashbin.org", fetch=fetch, now=self.clock, names=[role], online_api_key="dbak_x")
+        fresh = say()
+        self.assertTrue(online.verify_message_online(fresh, credential)["allow"])
+        self.assertEqual(asked, [{"credential": credential, "message": fresh, "audience": "hashbin.org", "action": "hashbin:content:write"}])
+
     def test_replayed_proof_is_refused(self):
         request = self.request()
         self.assertTrue(self.verifier.verify_request(request, action="hashbin:content:write")["allow"])

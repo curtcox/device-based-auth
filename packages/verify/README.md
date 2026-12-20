@@ -63,6 +63,10 @@ reaches you through Cloudflare (or a proxy that sets the header and strips a cli
 - `verifyStatement(statement, credential)` on a verifier, and `createStatement` / `verifyStatement`:
   device statements, a relying party's payload signed by a credential's device key and checked
   offline ([spec/credential.md §10](https://github.com/curtcox/device-based-auth/blob/main/spec/credential.md#10-device-statements)).
+- `verifyMessage(message, credential)` and `verifyMessageOnline` on a verifier, and `createMessage`:
+  device messages, an authorization request that may travel through relays and queues
+  ([spec/messages.md](https://github.com/curtcox/device-based-auth/blob/main/spec/messages.md)).
+  Set `createVerifier({ names })` to the `device:…` and `role:…` names you answer to (your audience alone, unless set).
 - `inspectCredential` (decode without verifying), `verifyCredential`, `verifyProof`,
   `verifyConfirmation`, `createProof`, `decodeStatusList`,
   `getBit`, JOSE helpers, and issuer helpers (`signCredential`, `signStatusList`) for tests.

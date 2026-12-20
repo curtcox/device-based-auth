@@ -115,6 +115,11 @@ and recipient DBA account. It performs no HTTP or replay-store writes and passes
 [spec/site-events.md](https://github.com/curtcox/device-based-auth/blob/main/spec/site-events.md)
 for the format and the receiver's application/deduplication responsibilities.
 
+`verifier.verify_message(message, credential)` checks a device message: an authorization request that
+may travel through relays and queues. `create_verifier(names=[...])` lists the `device:…` and `role:…`
+names you answer to (your audience alone, unless set), and `create_message` signs one. See
+[spec/messages.md](https://github.com/curtcox/device-based-auth/blob/main/spec/messages.md).
+
 `verifier.verify_statement(statement, credential)` (and `create_statement` / `verify_statement` on
 their own) checks a device statement: a relying party's payload signed by the credential's device
 key, checked offline, passing the `statements` vectors in `spec/vectors/credentials.json`. See
