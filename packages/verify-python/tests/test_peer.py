@@ -3,7 +3,10 @@ import unittest
 
 from cryptography.hazmat.primitives.asymmetric import ec
 
-import support
+try:
+    from . import support
+except ImportError:
+    import support
 from devicebasedauth_verify import (FetchResponse, Peer, Request, VerificationError, create_proof, create_server_proof, create_verifier,
                                     decode_jws, export_public_jwk, jwk_thumbprint, sign_jws, verify_peer_proof, verify_server_proof)
 

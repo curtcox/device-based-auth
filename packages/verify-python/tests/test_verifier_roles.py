@@ -1,7 +1,10 @@
 """Roles (spec/roles.md): fetched beside the credential's status list, checked and cached."""
 import unittest
 
-import support
+try:
+    from . import support
+except ImportError:
+    import support
 from devicebasedauth_verify import FetchResponse, Request, create_message, create_verifier, decode_jws, sign_jws
 
 URL = "https://hashbin.org/api/content"
