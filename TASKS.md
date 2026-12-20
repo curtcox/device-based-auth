@@ -332,7 +332,7 @@ the detail.
     POST /api/v1/change-requests, MCP request_change, dba changes; change-requests.test.js, changes.test.js, changes.spec.js
   - [ ] API keys over REST, MCP and the CLI, with the secret sealed to the requester ^api-keys-api needs:js,docs,tests after:owner-approved-changes
   - [ ] Add, remove and test gates from MCP and the CLI ^gates-mcp needs:js,docs,tests after:owner-approved-changes
-  - [ ] Accept account_events in the audience file and its MCP tools ^account-events-apply needs:js,docs,tests after:owner-approved-changes
+  - [/] Accept account_events in the audience file and its MCP tools ^account-events-apply needs:js,docs,tests after:owner-approved-changes who:claude
   - [ ] Should an OAuth grant be able to name the audiences it may change? ^oauth-audience-resources needs:decide who:curt
   - [x] One guide to registering a site, linked from everywhere people look ^audience-setup-docs needs:docs,tests who:claude done:2026-12-20
     Guide /docs/site-setup.html linked from every place listed; docs-links.test.js keeps it so
