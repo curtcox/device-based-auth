@@ -117,6 +117,8 @@ the detail.
   **Left**: live check with a real embedder on cronly or subetha
 - [x] Fix the open Dependabot alerts (cross-spawn critical/high, glob moderate in package-lock.json) ^dependabot who:claude done:2026-12-13
   Notes in [done/tasks_notes.md](done/tasks_notes.md).
+- [ ] Publish @devicebasedauth/verify 0.2.0 to npm ^verify-0-2-0 who:curt needs:ops,secrets #external
+  0.1.0 refuses account.changed events and grants that name where.lists or polygon areas; the version in packages/verify is now 0.2.0, with the CLI's pin. Run npm publish -w packages/verify (docs/ops/deployment.md §6). The CLI itself keeps 0.1.0 on npm until its next release.
 
 ## Decisions
 
