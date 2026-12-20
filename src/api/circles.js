@@ -23,8 +23,8 @@ export function circleReadBudget(auth, id) {
 // Circle disclosure controls and announced exits stay open while the dashboard's sign-in gate
 // holds a session (requireDashboardUnlocked): the circle itself may be what holds it.
 export const CIRCLE_ROUTES = [
-  { method: 'POST', path: '/api/v1/service-circles/status', access: 'authorize', handler: 'circles', billable: 'decision', noStore: true },
-  { method: 'POST', path: '/api/v1/service-circles/bind', access: 'authorize', handler: 'circles', billable: 'trust_change', noStore: true },
+  { method: 'POST', path: '/api/v1/service-circles/status', access: 'authorize', handler: 'service-circle-status', billable: 'decision', noStore: true },
+  { method: 'POST', path: '/api/v1/service-circles/bind', access: 'authorize', handler: 'service-circle-bind', billable: 'trust_change', noStore: true },
   { method: 'GET', path: '/api/v1/circles/:id/services', access: SESSION, handler: 'circles' },
   { method: 'GET', path: '/api/v1/circles/:id/policy', access: 'circles:read', resource: 'id', noStore: true, handler: 'circles', readBudget: 'circle' },
   { method: 'GET', path: '/api/v1/circles', access: SESSION, handler: 'circles' },
@@ -44,11 +44,23 @@ export const CIRCLE_ROUTES = [
   { method: 'PUT', path: '/api/v1/circle-memberships/:owner/:gate/sharing', access: SESSION, handler: 'circles' },
 ].map(route => ({ ...route, dashboard: DASHBOARD_UNLOCKED }));
 
+const requireCircles = env => assert(circleGatesAvailable(env), 'not_found', 'Circle gates are not available on this server', 404);
+
+/** POST /api/v1/service-circles/bind: an audience operator attaches a service account to a circle. */
+export function serviceCircleBind(route, request, env, auth) {
+  requireCircles(env);
+  return authorize(request, env, auth, true);
+}
+
+/** POST /api/v1/service-circles/status: the attachment, read by its registered audience operator. */
+export function serviceCircleStatusRoute(route, request, env, auth) {
+  requireCircles(env);
+  return serviceCircleStatus(request, env, auth);
+}
+
 /** No token in an API URL: membership links use a fragment and send their token in the body. */
 export async function circles(route, request, env, auth) {
-  assert(circleGatesAvailable(env), 'not_found', 'Circle gates are not available on this server', 404);
-  if (route.path === '/api/v1/service-circles/bind') return authorize(request, env, auth, true);
-  if (route.path === '/api/v1/service-circles/status') return serviceCircleStatus(request, env, auth);
+  requireCircles(env);
   if (request.method === 'GET' && new URL(request.url).pathname.endsWith('/policy')) {
     assert(canAccess(auth, 'circles:read', route.params.id), 'insufficient_scope', 'Credential does not allow this circle policy', 403);
     return rpc(env.ACCOUNTS, auth.account, 'circle-policy', { id: route.params.id });

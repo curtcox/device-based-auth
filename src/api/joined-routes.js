@@ -7,7 +7,7 @@ const V1 = '/api/v1';
  * API_ROUTES (src/index.js), which stays the only dispatch table.
  */
 export const JOINED_ROUTES = [
-  { method: 'GET', path: `${V1}/joined`, access: 'joined:read', handler: 'joined', billable: 'joined_read' },
+  { method: 'GET', path: `${V1}/joined`, access: 'joined:read', handler: 'joined', billable: 'joined_read', query: [{ name: 'fresh', in: 'query', schema: { enum: ['1'] }, description: 'Skip the 60-second sibling cache.' }] },
   { method: 'POST', path: `${V1}/joined`, access: SESSION, handler: 'joined', billable: 'issue' },
   { method: 'PATCH', path: `${V1}/joined`, access: SESSION, handler: 'joined' },
   { method: 'DELETE', path: `${V1}/joined`, access: SESSION, handler: 'joined' },

@@ -1,7 +1,7 @@
 import { SUMMARIES } from './openapi-summaries.js';
-import { linkSummary, directorySummary, SECRET_SCANNING_SUMMARY, SIGSTORE_VERIFY_SUMMARY, entraMfaSummary, workspaceAddonSummary, chatAppSummary, docsFeedbackSummary, GATEWAY_SUMMARY } from './openapi-link-summaries.js';
-import { brokerSummary } from './openapi-broker-summaries.js';
-import { serviceCircle, serviceCircleStatusBody, serviceCircleSummary } from './openapi-circles.js';
+import { LINK_SUMMARIES } from './openapi-link-summaries.js';
+import { BROKER_SUMMARIES } from './openapi-broker-summaries.js';
+import { serviceCircle, serviceCircleStatusBody } from './openapi-circles.js';
 import { PUBLIC, SESSION, DEVICE, AUTHENTICATED } from '../auth/scopes.js';
 import { DAY_SECONDS, HOUR_SECONDS } from '../utils/time.js';
 
@@ -9,7 +9,7 @@ const money = { type: 'integer', minimum: 0, description: 'Integer micro-dollars
 const jws = { type: 'string', description: 'Compact JWS (ES256).' };
 const grant = { $ref: '#/components/schemas/Grant' };
 const approvalWindow = { type: 'integer', minimum: 1, maximum: 4 * DAY_SECONDS, default: 900, description: 'Pending approval window: defaults to 15 minutes, up to 96 hours. Does not extend credential or confirmation validity.' };
-const BODIES = {
+export const BODIES = {
   'audience-setup': { type: 'object', properties: { preview: { type: 'boolean', description: 'Say what would happen; change nothing.' }, digest: { type: 'string', description: 'From an outcome of review: apply exactly those changes.' } } },
   confirm: { type: 'object', properties: { approval_timeout_seconds: approvalWindow } },
   'revoke-app': { type: 'object', required: ['name', 'origin'], properties: { name: { type: 'string', maxLength: 100 }, origin: { type: 'string', format: 'uri' }, reason: { type: 'string' } } },
@@ -33,7 +33,6 @@ const BODIES = {
   'account-settings': { type: 'object', properties: { max_issues_per_day: { type: 'integer', minimum: 1, maximum: 100000 }, max_renewals_per_credential_per_month: { type: ['integer', 'null'], minimum: 1, maximum: 100000 }, security_email: { type: 'string', enum: ['off', 'sensitive', 'all'] }, require_zdr: { type: 'boolean', description: 'When true, refuses Claude Linked billing so Claude calls stay in your own Anthropic organization via a workload link.' } } },
   'push-subscriptions': { type: 'object', required: ['subscription'], properties: { name: { type: 'string', maxLength: 64 }, subscription: { type: 'object', required: ['endpoint', 'keys'], description: 'PushSubscription.toJSON() from the browser.', properties: { endpoint: { type: 'string', format: 'uri' }, keys: { type: 'object', required: ['p256dh', 'auth'], properties: { p256dh: { type: 'string' }, auth: { type: 'string' } } } } } } },
   keys: { type: 'object', required: ['scopes'], properties: { name: { type: 'string' }, scopes: { type: 'array', items: { type: 'string' } } } },
-  checkout: { type: 'object', required: ['credit_cents'], properties: { credit_cents: { type: 'integer', minimum: 500, maximum: 100000 } } },
   signup: { type: 'object', required: ['request', 'credit_cents', 'accept_terms'], properties: { request: { ...jws, description: 'A dba-enroll+jwt signed by the new key (as for POST /api/v1/enrollments); aud and grants may be left out and are ignored: a sign-up always makes a dashboard device (dba:session).' }, credit_cents: { type: 'integer', minimum: 500, maximum: 2000, description: 'First deposit in cents ($5–$20 in an account\'s first week).' }, accept_terms: { type: 'boolean', const: true } } },
   'signup-complete': { type: 'object', required: ['ticket'], properties: { ticket: { type: 'string', description: 'The sup_… ticket from POST /api/v1/signup.' } } },
   'dev-signup-paid': { type: 'object', required: ['ticket'], properties: { ticket: { type: 'string' } } },
@@ -49,6 +48,9 @@ const BODIES = {
   'workload-token': { type: 'object', required: ['grant_type', 'subject_token_type', 'subject_token', 'policy', 'public_jwk'], properties: { grant_type: { const: 'urn:ietf:params:oauth:grant-type:token-exchange' }, subject_token_type: { const: 'urn:ietf:params:oauth:token-type:jwt' }, subject_token: { type: 'string' }, policy: { type: 'string', pattern: '^wtp_[0-9A-Z]{16}$' }, public_jwk: { type: 'object', description: 'P-256 public JWK of a key generated in the workload.' }, lifetime_seconds: { type: 'integer', minimum: 300, maximum: HOUR_SECONDS } } },
   'session-reverify': { type: 'object', properties: { gate: { type: 'string' }, entry: { type: 'integer', minimum: 0 }, totp: { type: 'object', properties: { code: { type: 'string' } } }, webauthn: { type: 'object' }, session_token: { type: 'string', description: 'Instead of a gate: the Clerk session token of a Google or GitHub sign-in to this account made in the last 10 minutes.' } } }
 };
+BODIES['service-circle-bind'] = BODIES.authorize;
+BODIES['service-circle-status'] = serviceCircleStatusBody;
+
 const SECURITY = {
   [PUBLIC]: [], [SESSION]: [{ Session: [] }, { DeviceCredential: [] }], [DEVICE]: [{ DeviceCredential: [] }],
   [AUTHENTICATED]: [{ Session: [] }, { ApiKey: [] }, { DeviceCredential: [] }]
@@ -62,23 +64,24 @@ const ERROR_RESPONSES = {
 
 const SUCCESS = { description: 'Success. Every JSON response includes cost_microdollars.', content: { 'application/json': { schema: { type: 'object', properties: { cost_microdollars: money } } } } };
 
-const BROKER_HANDLERS = new Set(['broker', 'claude-linked-billing', 'broker-realtime', 'openai-audio', 'broker-batches', 'openai-vector-stores', 'claude-files', 'broker-usage', 'broker-azure-usage', 'broker-follow-up', 'broker-session-create', 'broker-session-read', 'openai-moderation', 'openai-webhooks']);
+/**
+ * Every route summary source, keyed by route handler name: a string, or a function of the route
+ * for handlers whose routes differ (by method, path or family). A route's own `summary` wins.
+ */
+export const SUMMARY_SOURCES = (() => {
+  const merged = {};
+  for (const map of [SUMMARIES, LINK_SUMMARIES, BROKER_SUMMARIES]) for (const [name, source] of Object.entries(map)) {
+    if (Object.hasOwn(merged, name)) throw new Error(`OpenAPI summary for ${name} is declared twice`);
+    merged[name] = source;
+  }
+  return merged;
+})();
 
-function routeSummary(route) {
+/** The summary of one route, or undefined when none is declared (src/services/openapi.test.js). */
+export function declaredSummary(route) {
   if (route.summary) return route.summary;
-  const service = serviceCircleSummary(route); if (service) return service;
-  if (route.handler === 'circles' && route.resource === 'id') return 'Aggregate circle policy (B19). Scope circles:read; device resources name gate ids. Returns the authenticated account, server checked_at, effective gate state/version/quorum/wait, aggregate authority/disclosure counts and pending change/notice timing. No roster, invitation, approval or edit powers. No-store snapshot, not authorization; missing referenced state fails closed. See spec/circles.md.';
-  if (route.handler === 'links') return linkSummary(route);
-  if (['google-directory', 'entra-directory', 'github-directory'].includes(route.handler)) return directorySummary(route);
-  if (BROKER_HANDLERS.has(route.handler)) return brokerSummary(route);
-  if (route.handler === 'github-secret-scanning') return SECRET_SCANNING_SUMMARY;
-  if (route.handler === 'github-attestation-verify') return SIGSTORE_VERIFY_SUMMARY;
-  if (route.handler.startsWith('entra-mfa-')) return entraMfaSummary(route);
-  if (route.handler.startsWith('workspace-addon-')) return workspaceAddonSummary(route);
-  if (route.handler.startsWith('google-chat-app-')) return chatAppSummary(route);
-  if (route.handler === 'docs-feedback') return docsFeedbackSummary(route);
-  if (route.handler === 'gateway') return GATEWAY_SUMMARY;
-  return SUMMARIES[route.handler] || route.handler;
+  const source = Object.hasOwn(SUMMARY_SOURCES, route.handler) ? SUMMARY_SOURCES[route.handler] : undefined;
+  return typeof source === 'function' ? source(route) : source;
 }
 
 /** OpenAPI 3.1 generated from the only dispatch table (frontend/openapi.json is checked for drift). */
@@ -88,7 +91,7 @@ export function openapi(routes) {
     if (route.path.startsWith('/webhooks/')) continue;
     const path = route.path.replace(/[:*]([a-z_]+)/g, '{$1}');
     const operation = {
-      operationId: `${route.method.toLowerCase()}${route.path.replace(/[^a-z0-9]+/gi, '_')}`.replace(/_$/, ''), summary: routeSummary(route),
+      operationId: `${route.method.toLowerCase()}${route.path.replace(/[^a-z0-9]+/gi, '_')}`.replace(/_$/, ''), summary: declaredSummary(route) || route.handler,
       'x-access': route.access, ...(SECURITY[route.access] ? { security: SECURITY[route.access] } : {}),
       parameters: [...route.path.matchAll(/[:*]([a-z_]+)/g)].map(([, name]) => ({ name, in: 'path', required: true, schema: { type: 'string' } })),
       responses: {
@@ -102,16 +105,14 @@ export function openapi(routes) {
     if (route.access !== PUBLIC && !SECURITY[route.access]) operation.description = `Requires scope \`${route.access}\` (API key), a signed-in session, or a device credential with \`dba:${route.access}\`.`;
     // Shared parameters are references, like the responses: one copy keeps the file small.
     if (route.idempotent) operation.parameters.push({ $ref: '#/components/parameters/IdempotencyKey' });
-    const body = route.path === '/api/v1/service-circles/status' ? serviceCircleStatusBody : route.path === '/api/v1/service-circles/bind' ? BODIES.authorize : BODIES[route.handler];
-    if (body && route.method !== 'GET' && route.method !== 'DELETE') operation.requestBody = { required: route.handler !== 'confirm', content: { 'application/json': { schema: body } } };
+    const body = Object.hasOwn(BODIES, route.handler) ? BODIES[route.handler] : undefined;
+    if (body && route.method !== 'GET' && route.method !== 'DELETE') operation.requestBody = { required: !route.bodyOptional, content: { 'application/json': { schema: body } } };
     if (route.billable) {
       operation.parameters.push({ $ref: '#/components/parameters/DryRun' });
       operation['x-billable'] = route.billable;
     }
-    if (route.handler === 'joined' && route.method === 'GET') operation.parameters.push({ name: 'fresh', in: 'query', schema: { enum: ['1'] }, description: 'Skip the 60-second sibling cache.' });
-    if (route.handler === 'quote') operation.parameters.push({ name: 'op', in: 'query', required: true, schema: { type: 'string' } });
-    if (route.handler === 'credentials-list') for (const name of ['status', 'audience', 'device', 'cursor']) operation.parameters.push({ name, in: 'query', schema: { type: 'string' } });
-    if (route.handler === 'enroll-poll') operation.parameters.push({ name: 'poll_token', in: 'query', required: true, schema: { type: 'string' } });
+    // Query parameters are declared on the route (`query`: OpenAPI parameter objects).
+    if (route.query) operation.parameters.push(...route.query);
     if (!operation.parameters.length) delete operation.parameters;
     (paths[path] ||= {})[route.method.toLowerCase()] = operation;
   }

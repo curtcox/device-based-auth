@@ -26,7 +26,7 @@ import { AUDIENCE_ROUTES, AUDIENCE_HANDLERS } from './api/audience-routes.js';
 import { SIGN_UP_ROUTES } from './api/sign-up-routes.js';
 import { accountSettings } from './api/settings.js';
 import { gates, gateRequests, gateLinks } from './api/gates.js';
-import { CIRCLE_ROUTES, circles, circleReadBudget } from './api/circles.js';
+import { CIRCLE_ROUTES, circles, circleReadBudget, serviceCircleBind, serviceCircleStatusRoute } from './api/circles.js';
 import { CA_ROUTES, certificateAuthorities } from './api/certificate-authorities.js';
 import { CHANGE_REQUEST_ROUTES, changeRequests } from './api/change-requests.js';
 import { DEVICE_LINK_ROUTES, deviceLinks } from './api/device-links.js';
@@ -92,7 +92,7 @@ export const API_ROUTES = [
   { method: 'GET', path: '/status/v1/lists/:shard', access: PUBLIC, handler: 'status-list' },
   { method: 'GET', path: '/status/v1/addresses/:id', access: PUBLIC, handler: 'published-address-list' },
   { method: 'GET', path: '/api/public/config', access: PUBLIC, handler: 'public-config' },
-  { method: 'GET', path: `${V1}/quote`, access: PUBLIC, handler: 'quote' },
+  { method: 'GET', path: `${V1}/quote`, access: PUBLIC, handler: 'quote', query: [{ name: 'op', in: 'query', required: true, schema: { type: 'string' } }] },
   { method: 'POST', path: `${V1}/inspect`, access: PUBLIC, handler: 'inspect', free: true },
   { method: 'POST', path: `${V1}/docs/feedback`, access: PUBLIC, handler: 'docs-feedback', free: true },
   { method: 'GET', path: `${V1}/docs/feedback`, access: SESSION, handler: 'docs-feedback' },
@@ -100,7 +100,7 @@ export const API_ROUTES = [
   { method: 'POST', path: `${V1}/enrollments/describe`, access: PUBLIC, handler: 'enroll-describe', free: true },
   { method: 'POST', path: `${V1}/enrollments/attestation-challenge`, access: PUBLIC, handler: 'attestation-challenge', free: true },
   { method: 'POST', path: `${V1}/enrollments/tpm-activation`, access: PUBLIC, handler: 'tpm-activation', free: true },
-  { method: 'GET', path: `${V1}/enrollments/:id`, access: PUBLIC, handler: 'enroll-poll' },
+  { method: 'GET', path: `${V1}/enrollments/:id`, access: PUBLIC, handler: 'enroll-poll', query: [{ name: 'poll_token', in: 'query', required: true, schema: { type: 'string' } }] },
   { method: 'POST', path: `${V1}/enrollments/approve`, access: SESSION, handler: 'enroll-approve', billable: 'issue', quote: 'enrollment' },
   { method: 'POST', path: `${V1}/enrollments/readiness`, access: SESSION, handler: 'enroll-readiness' },
   { method: 'POST', path: `${V1}/enrollments/deny`, access: SESSION, handler: 'enroll-deny' },
@@ -120,14 +120,14 @@ export const API_ROUTES = [
   { method: 'DELETE', path: `${V1}/push-subscriptions/:id`, access: SESSION, handler: 'push-subscriptions' },
   { method: 'GET', path: `${V1}/transactions`, access: 'transactions:read', handler: 'transactions' },
   { method: 'GET', path: `${V1}/audit`, access: 'transactions:read', handler: 'audit' },
-  { method: 'GET', path: `${V1}/credentials`, access: 'credentials:read', handler: 'credentials-list' },
+  { method: 'GET', path: `${V1}/credentials`, access: 'credentials:read', handler: 'credentials-list', query: ['status', 'audience', 'device', 'cursor'].map(name => ({ name, in: 'query', schema: { type: 'string' } })) },
   { method: 'POST', path: `${V1}/credentials`, access: 'credentials:issue', handler: 'credentials-create', billable: 'issue', idempotent: true },
   { method: 'GET', path: `${V1}/credentials/:cid`, access: 'credentials:read', handler: 'credentials-get' },
   { method: 'DELETE', path: `${V1}/credentials/:cid`, access: 'credentials:revoke', handler: 'revoke-credential', dashboard: DASHBOARD_UNLOCKED },
   { method: 'GET', path: `${V1}/credentials/:cid/budget`, access: SESSION, handler: 'app-budget-check', billable: 'app_budget_check' },
   { method: 'GET', path: `${V1}/credentials/:cid/decisions`, access: 'credentials:read', handler: 'credentials-decisions' },
   { method: 'POST', path: `${V1}/credentials/:cid/renew`, access: DEVICE, handler: 'renew', billable: 'renew', recovery: true, quote: 'renew' },
-  { method: 'POST', path: `${V1}/credentials/:cid/confirm`, access: DEVICE, handler: 'confirm', billable: 'confirm' },
+  { method: 'POST', path: `${V1}/credentials/:cid/confirm`, access: DEVICE, handler: 'confirm', billable: 'confirm', bodyOptional: true },
   { method: 'POST', path: `${V1}/credentials/:cid/unconfirm`, access: 'credentials:revoke', handler: 'unconfirm', dashboard: DASHBOARD_UNLOCKED },
   { method: 'GET', path: `${V1}/devices`, access: 'credentials:read', handler: 'devices-list' },
   { method: 'GET', path: `${V1}/devices/:id`, access: 'credentials:read', handler: 'devices-get' },
@@ -257,6 +257,8 @@ const CORE_HANDLERS = {
   rtt: (route, request, env) => rttSample(request, env),
   gates,
   circles,
+  'service-circle-bind': serviceCircleBind,
+  'service-circle-status': serviceCircleStatusRoute,
   'gate-requests': gateRequests,
   'gate-links': (route, request, env) => gateLinks(route, request, env),
   'sign-in-gates': signInGates,

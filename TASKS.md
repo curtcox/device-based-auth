@@ -399,7 +399,7 @@ the detail.
 - [ ] Architecture hygiene ([plan](todo/architecture_hygiene.md)) ^arch-hygiene needs:js,tests
   - [x] A1 Routes carry their handler ^route-handlers needs:js,tests who:claude done:2026-12-20
   - [x] A2 Route attributes, not name checks ^route-attributes needs:js,tests after:route-handlers who:claude done:2026-12-20
-  - [/] A3 OpenAPI from route metadata ^openapi-from-routes needs:js,docs after:route-attributes who:claude
+  - [x] A3 OpenAPI from route metadata ^openapi-from-routes needs:js,docs after:route-attributes who:claude done:2026-12-20
   - [x] A4 Time units and limits in one place ^policy-constants needs:js,tests who:claude done:2026-12-20
   - [ ] A5 Declared AccountDO operations ^account-ops needs:js,tests
   - [ ] A6 Rules in AGENTS.md ^arch-rules needs:docs
