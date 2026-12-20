@@ -65,6 +65,12 @@ export class AccountCompaction {
       const ended = state === 'active' ? token.expires_at : state === 'revoked' ? token.revoked_at : state === 'expired' ? token.expires_at : (token.last_used_at ?? token.created_at);
       if (state !== 'active' && ended <= cutoff) due.push(key); else soonest(ended + RECORD_RETENTION_MS);
     }
+    // Credentials other accounts issued to this account's linked devices (home-links.js) go once
+    // they have been expired for 30 days; a revoked one went when its issuer said so.
+    for (const [key, held] of await this.storage.list({ prefix: 'held:' })) {
+      const dropAt = held.exp * 1000 + EXPIRED_VISIBLE_MS;
+      if (dropAt <= now) due.push(key); else soonest(dropAt);
+    }
     for (let i = 0; i < due.length; i += 128) await this.storage.delete(due.slice(i, i + 128));
     const nextAt = more ? now + 60000 : nextDue === Infinity ? null : Math.max(nextDue, now + COMPACTION_INTERVAL_MS);
     if (nextAt === null) await this.storage.delete('compaction');

@@ -1,7 +1,9 @@
 # Devices as principals: devices authenticating and authorizing each other
 
-Status: **planned, not started**. Written 2026-12-20 from a review of the code and specs at that
-date; written to be picked up cold. The owner answered every question in §7 on 2026-12-20. Tasks:
+Status: **DP1 done** (2026-12-20: [spec/grantors.md](../spec/grantors.md),
+[spec/device-key-ids.md](../spec/device-key-ids.md), [spec/home-links.md](../spec/home-links.md));
+DP2–DP8 not started. Written 2026-12-20 from a review of the code and specs at that date;
+written to be picked up cold. The owner answered every question in §7 on 2026-12-20. Tasks:
 `^device-principals` and its parts DP1–DP8 in TASKS.md.
 
 ## 1. Why
@@ -123,6 +125,12 @@ Each item is one task, in this order; every one ships with spec text, conformanc
 Python and Go verifiers), CLI and SDK support, a CI-run sample and docs, as the conventions require.
 
 ### DP1. Who may grant a site's actions, and device identity without ownership
+
+Done. As built: links are made with `prior_credential` and `link_home: true` and always name the
+account that issued the presented credential; linking is charged `home_link` (proposed, at its
+floor) on top of the issue; a home rule is one per audience with optional actions; invitations are
+signed and stored nowhere. Left for later parts: `link_home` in the CLI and browser SDK (a CLI
+profile holds one credential per key), and the samples (DP8).
 
 **Site setting.** An audience gets `grantable_by`:
 

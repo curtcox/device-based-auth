@@ -23,3 +23,14 @@ first key the device enrolled with. It stays the same when the key rotates and i
 gives the device a credential, and it says nothing about who owns the device. A device that rotated
 its key keeps its id in a new account by presenting its current credential (`prior_credential`) when
 it enrolls there. See [spec/device-key-ids.md](https://github.com/curtcox/device-based-auth/blob/main/spec/device-key-ids.md).
+
+## Home account (optional)
+
+A device never needs an owner. When it wants one, it can link its **home account**: enrolling
+elsewhere, it presents its credential from that account with `link_home: true`. The approver then
+sees whose device it is, the credential carries `home: { acct, name }`, and the home account can
+list what its devices hold from other accounts, make one give a credential up, and set home rules
+saying which of its devices may accept which sites from others. An account can also send an
+**invitation**, which pins it as the only approver of exactly the access it offers. See
+[spec/home-links.md](https://github.com/curtcox/device-based-auth/blob/main/spec/home-links.md).
+

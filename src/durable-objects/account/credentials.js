@@ -188,7 +188,7 @@ export class AccountCredentials {
     // When this credential's holder last proved it is the owner: re-verified through a gate, or
     // issued by paying for a sign-up or by a recovery (done/clerk_free_accounts.md §3.3–§3.5).
     const signedInAt = Math.max(cred.reverified_at ?? 0, FRESH_SOURCES.includes(cred.source) ? cred.created_at ?? 0 : 0) || null;
-    return { exists: true, dpop_nonce: this.dpopNonce, signed_in_at: signedInAt, ...(dashboard ? { dashboard } : {}), ...(dashboard_net ? { dashboard_net } : {}), ...(cred.confirm ? { confirm: cred.confirm, confirmed_until: cred.confirmed_until ?? 0 } : {}), ...(with_jws ? { jws: cred.jws } : {}), revoked: !!cred.revoked_at, state: credentialState(cred, now), jti: cred.jti, exp: cred.exp, grants: cred.grants, aud: cred.aud, device_id: cred.device_id, jkt: cred.jkt, lifetime: cred.lifetime, max_exp: cred.max_exp, status: cred.status, device: cred.device, ...(cred.parent_cid ? { parent_cid: cred.parent_cid } : {}) };
+    return { exists: true, dpop_nonce: this.dpopNonce, signed_in_at: signedInAt, ...(dashboard ? { dashboard } : {}), ...(dashboard_net ? { dashboard_net } : {}), ...(cred.confirm ? { confirm: cred.confirm, confirmed_until: cred.confirmed_until ?? 0 } : {}), ...(with_jws ? { jws: cred.jws } : {}), revoked: !!cred.revoked_at, state: credentialState(cred, now), jti: cred.jti, exp: cred.exp, grants: cred.grants, aud: cred.aud, device_id: cred.device_id, jkt: cred.jkt, lifetime: cred.lifetime, max_exp: cred.max_exp, status: cred.status, device: cred.device, ...(cred.parent_cid ? { parent_cid: cred.parent_cid } : {}), ...(cred.home ? { home: cred.home } : {}) };
   }
 
   async revokeOne(tx, cred, now, reason) {
@@ -202,16 +202,21 @@ export class AccountCredentials {
     }
     // One outbox entry carries both jobs: publish the status bit, and tell each audience that has a
     // revocation webhook (B1). Sharing the entry keeps the success path free of extra writes.
-    await tx.put(`outbox:${cred.cid}`, { shard: cred.status.shard, idx: cred.status.idx, at: now, cid: cred.cid, jti: cred.jti, exp: cred.exp, uri: cred.status.uri, hooks: [...new Set([...cred.aud, ...(cred.revocation_observers || [])])] });
+    await tx.put(`outbox:${cred.cid}`, { shard: cred.status.shard, idx: cred.status.idx, at: now, cid: cred.cid, jti: cred.jti, exp: cred.exp, uri: cred.status.uri, hooks: [...new Set([...cred.aud, ...(cred.revocation_observers || [])])], ...(cred.home ? { home: cred.home.acct, issuer: cred.issuer_acct } : {}) });
     await this.audit(tx, now, 'credential.revoked', { cid: cred.cid, reason });
     return true;
   }
 
   /** Revoke one credential, every credential of a device, or every credential (optionally for one audience). */
-  async op_revoke({ cid, device_id, all, audience, app, reason = 'revoked by owner' }, now) {
+  async op_revoke({ cid, device_id, all, audience, app, home, reason = 'revoked by owner' }, now) {
     const revoked = await this.tx(async tx => {
       const targets = [];
-      if (cid) { const cred = await tx.get(`cred:${cid}`); assert(cred, 'not_found', 'Credential not found', 404); targets.push(cred); }
+      if (cid) {
+        const cred = await tx.get(`cred:${cid}`);
+        // `home`: another account revoking a credential linked to it (api/device-links.js).
+        assert(cred && (!home || cred.home?.acct === home), 'not_found', 'Credential not found', 404);
+        targets.push(cred);
+      }
       else {
         assert(device_id || all || app, 'invalid_request', 'Name a credential, a device, an app, or all');
         if (device_id) {
@@ -277,6 +282,13 @@ export class AccountCredentials {
       } catch { failed = true; later(now + OUTBOX_RETRY_MS); }
     }
 
+    // A credential linked to its device's home account leaves that account's held list (home-links.js).
+    for (const item of items.values()) {
+      if (!item.home || item.home_done) continue;
+      try { await rpc(this.env.ACCOUNTS, item.home, 'held-update', { acct: item.issuer, cid: item.cid, revoked: true }); item.home_done = true; }
+      catch { failed = true; later(now + OUTBOX_RETRY_MS); }
+    }
+
     const withHooks = [...items.values()].filter(i => i.hooks?.length);
     let urls = null;
     if (withHooks.length) {
@@ -307,9 +319,9 @@ export class AccountCredentials {
 
     for (const [key, item] of items) {
       const before = pending.get(key);
-      if (item.status_done && !item.hooks?.length) { await this.storage.delete(key); continue; }
+      if (item.status_done && !item.hooks?.length && (!item.home || item.home_done)) { await this.storage.delete(key); continue; }
       if (item.hooks?.length) later(Math.max(item.hook_next ?? 0, now));
-      if (item.status_done !== before.status_done || item.hooks?.length !== before.hooks?.length || item.hook_attempts !== before.hook_attempts) await this.storage.put(key, item);
+      if (item.status_done !== before.status_done || item.hooks?.length !== before.hooks?.length || item.hook_attempts !== before.hook_attempts || item.home_done !== before.home_done) await this.storage.put(key, item);
     }
     return { failed, last: pending.size === 100 ? [...pending.keys()].pop() : null };
   }

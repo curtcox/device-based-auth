@@ -440,9 +440,8 @@ the detail.
 - [x] Offer hashbin:aliases:share ^hashbin-aliases-share who:claude done:2026-12-19
   Seed v24
 - [ ] Devices as principals: devices check each other; sites and owners authorize them ^device-principals
-  - [/] Who may grant a site's actions; device key ids; optional owner links ^dp-grantors needs:js,docs,tests who:claude
-    Part 1 of 3 done 2026-12-20: grantable_by (spec/grantors.md). Next: device key ids (dk), then optional owner links (home)
-    Part 2 of 3 done 2026-12-20: device key ids (spec/device-key-ids.md). docs/examples/joined-balances/transcript.json got its dk line by hand: re-record with npm run test:joined -- --write-examples. Next: optional owner links (home)
+  - [x] Who may grant a site's actions; device key ids; optional owner links ^dp-grantors needs:js,docs,tests who:claude done:2026-12-20
+    Done 2026-12-20; notes in [done/tasks_notes.md](done/tasks_notes.md)
   - [ ] Device messages: signed requests that travel through relays ^dp-messages needs:js,docs,tests after:dp-grantors
   - [ ] Peer authentication between two devices, any transport ^dp-peer needs:js,docs,tests after:dp-messages
   - [ ] Roles: named sets of devices, refused when full ^dp-roles needs:js,docs,tests after:dp-grantors
@@ -451,6 +450,9 @@ the detail.
   - [ ] QR code, Bluetooth and local network channels ^dp-local needs:js,docs,tests after:dp-peer
   - [ ] Portal and menu-display samples, with docs ^dp-example needs:js,docs,tests after:dp-peer,dp-roles,dp-sign-in,dp-subetha
   [todo/device_principals.md](todo/device_principals.md)
+  - [ ] link_home in the CLI and browser SDK ^dp-link-clients needs:js,tests who:claude
+  - [ ] Approve home_link at 10 µ$, its floor (docs/business/pricing.md) ^dp-home-link-price who:curt
+  - [ ] Re-record the joined-balances example (dk added by hand) ^dp-joined-rerecord needs:js who:claude
 
 
 ## Ecosystem principles

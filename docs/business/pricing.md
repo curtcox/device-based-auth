@@ -443,6 +443,16 @@ its certificate expired, whichever is later. A refused chain is checked before a
 costs nothing (its CPU is bounded by the rate limit). Device certificates under a CA stay at the
 `token` price.
 
+### Linking a device to its home account (DP1)
+
+A device that links its home account when it enrolls elsewhere (`link_home`, spec/home-links.md)
+pays `home_link` (10 µ$, its floor; **proposed**) with the issue, so devices that do not link pay
+nothing more: checking the home rules and adding the held entry (2 DO requests, 1 row, 0.5 KB × 13
+months), then either the revocation telling the home account (1 DO request, 1 row) or the home
+account's compaction dropping the expired entry. Renewing a linked credential rechecks the rules
+within renew's counts. Home rules are `trust_change`; the revocations a tightened rule makes were
+prepaid by the issues they revoke. Invitations are signed and not stored, so they are free.
+
 ## Open questions for the owner
 
 1. Renew is 3 µ$ above its floor (22) and could go down to it (D6). Recalibrate all prices from a

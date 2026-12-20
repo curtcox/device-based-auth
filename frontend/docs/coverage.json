@@ -3,7 +3,7 @@
  "site": "dba",
  "kit": "1.0.12",
  "operations_with_examples": {
-  "total": 325,
+  "total": 331,
   "covered": 46,
   "missing": [
    "dba:op/delete_api_v1_account_clerk_link",
@@ -29,6 +29,8 @@
    "dba:op/delete_api_v1_google_proxy_path",
    "dba:op/delete_api_v1_google_routes_id",
    "dba:op/delete_api_v1_group_invites_mutes_id",
+   "dba:op/delete_api_v1_held_acct_cid",
+   "dba:op/delete_api_v1_home_rules_audience",
    "dba:op/delete_api_v1_hours_lists_id",
    "dba:op/delete_api_v1_identities_id",
    "dba:op/delete_api_v1_joined",
@@ -93,6 +95,8 @@
    "dba:op/get_api_v1_google_proxy_path",
    "dba:op/get_api_v1_google_routes",
    "dba:op/get_api_v1_group_invites",
+   "dba:op/get_api_v1_held",
+   "dba:op/get_api_v1_home_rules",
    "dba:op/get_api_v1_hours_lists_id",
    "dba:op/get_api_v1_joined_events",
    "dba:op/get_api_v1_keys",
@@ -218,6 +222,7 @@
    "dba:op/post_api_v1_hours_lists",
    "dba:op/post_api_v1_identities_link",
    "dba:op/post_api_v1_identities_link_finish",
+   "dba:op/post_api_v1_invitations",
    "dba:op/post_api_v1_joined",
    "dba:op/post_api_v1_joined_event_receipt",
    "dba:op/post_api_v1_joined_event_token",
@@ -281,6 +286,7 @@
    "dba:op/put_api_v1_github_proxy_path",
    "dba:op/put_api_v1_google_directory_link",
    "dba:op/put_api_v1_google_proxy_path",
+   "dba:op/put_api_v1_home_rules_audience",
    "dba:op/put_api_v1_hours_lists_id",
    "dba:op/put_api_v1_microsoft_directory_link",
    "dba:op/put_api_v1_microsoft_proxy_path",
@@ -302,8 +308,8 @@
   ]
  },
  "errors_with_hints": {
-  "total": 417,
-  "covered": 168,
+  "total": 420,
+  "covered": 172,
   "missing": [
    "dba:error/account_id_too_long",
    "dba:error/analytics_incomplete",
@@ -403,7 +409,6 @@
    "dba:error/invalid_import",
    "dba:error/invalid_index",
    "dba:error/invalid_input",
-   "dba:error/invalid_invitation",
    "dba:error/invalid_issuer",
    "dba:error/invalid_key",
    "dba:error/invalid_key_proof",

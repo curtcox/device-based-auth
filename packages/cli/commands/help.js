@@ -28,6 +28,9 @@ Enroll this machine:
       Enroll with an enrollment token the owner created for a fleet: no approval link, the
       credential is issued at once. The token's audiences and grants apply unless you narrow
       them. Prefer DBA_ENROLLMENT_TOKEN=dbae_… over --token to keep it out of shell history.
+  dba enroll --invitation inv_… [--name …] [--wait SECONDS]
+      Enroll with an invitation an account made (POST /api/v1/invitations): the request asks for
+      exactly what it offers, and only that account can approve the link.
 
 Create an account, or get back into one (no password or sign-in provider):
   dba signup --accept-terms [--deposit 5] [--name …] [--no-recovery-codes] [--wait SECONDS]

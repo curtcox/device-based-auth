@@ -1,5 +1,5 @@
-// Help on the dashboard's Sites, Audiences, My circle (and joining one), Provider links and GitHub
-// pages (frontend/js/help.js): every field and button says what it does, in each state the pages
+// Help on the dashboard's Sites, Audiences, My circle (and joining one), Provider links, GitHub and
+// Linked devices pages (frontend/js/help.js): every field and button says what it does, in each state the pages
 // can be in. Features that are off locally (Claude Linked billing, the GitHub App) are shown
 // through stubbed API answers.
 import { test, expect } from '@playwright/test';
@@ -179,4 +179,34 @@ test('the GitHub page explains installing, revoking tokens and disconnecting', a
   await page.getByText('GitHub team sync', { exact: true }).click();
   await expect(page.locator('textarea[name="groups"]')).toBeVisible();
   await expectHelp(page);
+});
+
+test('Linked devices explains held credentials, home rules and invitations', async ({ page, request }) => {
+  const owner = uniqueName('help-held');
+  await fund(request, owner);
+  await signIn(page, owner);
+  await open(page, 'held', 'Linked devices');
+  await expect(page.locator('#held-list')).toContainText('None of your linked devices');
+  await expectHelp(page);
+  const dk = `dk_${'A'.repeat(43)}`;
+  await page.locator('#home-rule-form').getByRole('textbox', { name: 'Site', exact: true }).fill('hashbin.org');
+  await page.getByLabel(/^Allowed devices/).fill(dk);
+  await page.getByRole('button', { name: /^Save rule for/ }).click();
+  await expect(page.locator('#flash')).toContainText('Saved the home rule for hashbin.org');
+  await expect(page.locator('#home-rules')).toContainText(dk);
+  await expectHelp(page);
+  await page.locator('#invitation-form').getByRole('textbox', { name: 'Sites' }).fill('hashbin.org');
+  await page.getByLabel(/^Actions/).fill('hashbin:content:write');
+  await page.getByRole('button', { name: 'Make invitation', exact: true }).click();
+  await expect(page.locator('#invitation-command')).toContainText('dba enroll --invitation inv_');
+  await expectHelp(page);
+  // A held credential (stubbed: linking needs a second account's device) shows with Give up.
+  await page.route('**/api/v1/held', route => route.fulfill({ json: { items: [{ acct: 'acct_portal', cid: 'crd_X', dk, name: 'Laptop', aud: ['hashbin.org'], actions: ['hashbin:content:write'], issued_at: Date.now(), exp: Math.floor(Date.now() / 1000) + 86400 }], next_cursor: null } }));
+  await open(page, 'held', 'Linked devices');
+  await expect(page.locator('#held-list')).toContainText('acct_portal');
+  await expect(page.getByRole('button', { name: 'Give up', exact: true })).toBeVisible();
+  await expectHelp(page);
+  await page.getByRole('button', { name: 'Remove', exact: true }).click();
+  await page.getByRole('button', { name: 'Yes, remove', exact: true }).click();
+  await expect(page.locator('#flash')).toContainText('Removed the home rule');
 });

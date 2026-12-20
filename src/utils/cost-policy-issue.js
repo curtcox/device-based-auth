@@ -30,7 +30,8 @@ const REVOKED_DEVICE_KB_MONTHS = 0.5 * (10 * 12 - 13);
 // Recovering by gate is a gate request (charged as one, D13) plus such an issue, at most three an
 // hour per account.
 // An enrollment that presents a prior credential (its device key id, todo/device_principals.md
-// DP1) reads that credential's status in its own account (1 DO request).
+// DP1) reads that credential's status in its own account (1 DO request). Linking the device's
+// home account as well is charged apart, as home_link (HOME_LINK_COUNT below).
 // Named address lists a grant names (B10 N3) are looked up among the account's rows (reads only).
 // A grant with require.subject (VX7) adds one read of the account's linked identities.
 // Site-events consent (B11 J7) is an issue: its events.consent notices to at most three source
@@ -38,3 +39,14 @@ const REVOKED_DEVICE_KB_MONTHS = 0.5 * (10 * 12 - 13);
 // on enable, on change and on stop (each replaces the pending notice; at most one per site).
 // Include recovery across a month boundary allocating a previously unused status shard.
 export const ISSUE_COUNT = { workerRequests: 3, doRequests: 21, rowWrites: 28, cpuMs: 91, storageKBMonths: 6 * 13 + REVOKED_DEVICE_KB_MONTHS, r2ClassA: 1 };
+
+/**
+ * home_link, charged with `issue` when the device links its home account (link_home,
+ * spec/home-links.md): checking the home rules and adding the held entry (2 DO requests, 1 row,
+ * ~0.5 KB for 13 months), and later either the revocation telling the home account (1 DO request)
+ * and deleting the entry, or the home account's compaction deleting it once expired (1 row; its
+ * wake-up is the one the home account's own credentials already prepaid). Renewing or rotating a
+ * linked credential rechecks the rules and notes its expiry (1 DO request, 1 row), within renew's
+ * and issue's own counts.
+ */
+export const HOME_LINK_COUNT = { workerRequests: 0, doRequests: 3, rowWrites: 2, cpuMs: 1, storageKBMonths: 0.5 * 13, r2ClassA: 0 };

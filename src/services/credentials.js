@@ -14,6 +14,7 @@ import { requestedSubjects } from '../../packages/verify/src/subjects.js';
 import { activeSigner, issuerName, statusUri } from './issuer.js';
 import { subjectClaimsFor } from './identities.js';
 import { cleanRelay } from './relays.js';
+import { homeLink, checkHomeRules, recordHeld, renewHeld } from './home-links.js';
 
 export const DEVICE_KINDS = ['browser', 'phone', 'desktop', 'server', 'cli', 'agent', 'iot', 'workload', 'other'];
 export const KEY_PROTECTION = ['webcrypto-nonextractable', 'secure-enclave', 'android-keystore', 'tpm', 'os-keychain', 'software'];
@@ -209,9 +210,13 @@ export async function issueCredential(env, account, request, { source, chargeId,
   // `op`: the price issuing charges (a workload exchange, VX5, has a price of its own).
   // `freeLedger`: the owner approved a sign-in to tally and nothing else (first-party.js). The
   // account bounds how many a day.
-  const amount = free || freeLedger ? 0 : price(op);
   const jkt = await jwkThumbprint(jwk);
   const dk = await lineageDeviceKeyId(env, jkt, lineage);
+  // An optional link to the device's home account (spec/home-links.md), whose rules may refuse.
+  // Linking costs home_link on top, even when the issue itself is free.
+  const home = homeLink(lineage, account);
+  const amount = (free || freeLedger ? 0 : price(op)) + (home ? price('home_link') : 0);
+  if (home) await checkHomeRules(env, home, { dk, aud, grants });
   if (amount) await requireFunds(env, account, amount + (appBudget ? price('app_budget_check') : 0));
   const subjects = asked.length ? await subjectClaimsFor(env, account, asked) : null;
   const status = await allocateStatus(env);
@@ -219,14 +224,15 @@ export async function issueCredential(env, account, request, { source, chargeId,
   const iat = Math.floor(now / 1000);
   const exp = Math.min(iat + lifetime, maxExp ?? Infinity);
   assert(exp > iat + 60, 'parent_expiring', 'The delegating credential expires too soon to issue from', 409);
-  const payload = { iss: issuerName(env), sub: deviceId, acct: account, aud, cid, jti: `${cid}.1`, iat, nbf: iat, exp, cnf: { jkt }, dk, device, grants, status: { status_list: { idx: status.idx, uri: status.uri } }, ver: grantsNeedVersion2(grants) ? 2 : 1, ...(observers.length ? { revocation_observers: observers } : {}), ...(requestedBy ? { requested_by: requestedBy } : {}), ...(app ? { app: { ...app, budget_usd_per_month: appBudget.limit_microdollars / 1e6 } } : {}), ...(confirm ? { confirm } : {}), ...(workload ? { wl: workload } : {}), ...subjects?.claims };
+  const payload = { iss: issuerName(env), sub: deviceId, acct: account, aud, cid, jti: `${cid}.1`, iat, nbf: iat, exp, cnf: { jkt }, dk, ...(home ? { home } : {}), device, grants, status: { status_list: { idx: status.idx, uri: status.uri } }, ver: grantsNeedVersion2(grants) ? 2 : 1, ...(observers.length ? { revocation_observers: observers } : {}), ...(requestedBy ? { requested_by: requestedBy } : {}), ...(app ? { app: { ...app, budget_usd_per_month: appBudget.limit_microdollars / 1e6 } } : {}), ...(confirm ? { confirm } : {}), ...(workload ? { wl: workload } : {}), ...subjects?.claims };
   const credential = await signCredential(payload, await activeSigner(env));
   const usageFrom = parentGrants ? sharedUsage(grants, parentGrants) : undefined;
-  const record = { cid, jti: payload.jti, version: 1, device_id: deviceId, jkt, dk, aud, grants, lifetime, device, iat, exp, status, jws: credential, source, ...(observers.length ? { revocation_observers: observers } : {}), ...(requestedBy ? { requested_by: requestedBy } : {}), ...(app ? { app, app_budget: { ...appBudget, prepaid: true, state: 'pending', next_check_at: now + 1000 } } : {}), ...(confirm ? { confirm, confirmed_until: null } : {}), ...(maxExp ? { max_exp: maxExp } : {}), ...(parentCid ? { parent_cid: parentCid } : {}), ...(usageFrom ? { usage_from: usageFrom } : {}), ...(subjects ? { subject_identities: subjects.ids } : {}) };
+  const record = { cid, jti: payload.jti, version: 1, device_id: deviceId, jkt, dk, ...(home ? { home, issuer_acct: account } : {}), aud, grants, lifetime, device, iat, exp, status, jws: credential, source, ...(observers.length ? { revocation_observers: observers } : {}), ...(requestedBy ? { requested_by: requestedBy } : {}), ...(app ? { app, app_budget: { ...appBudget, prepaid: true, state: 'pending', next_check_at: now + 1000 } } : {}), ...(confirm ? { confirm, confirmed_until: null } : {}), ...(maxExp ? { max_exp: maxExp } : {}), ...(parentCid ? { parent_cid: parentCid } : {}), ...(usageFrom ? { usage_from: usageFrom } : {}), ...(subjects ? { subject_identities: subjects.ids } : {}) };
   // With a caller's charge id (Idempotency-Key, an enrollment's id) a retry gets the first
   // credential back; the fingerprint tells a retry from a different request reusing the key.
   const fingerprint = chargeId ? await sha256b64u(JSON.stringify({ jkt, aud, grants, lifetime, device: cleanDevice(request.device), ...(relay ? { relay } : {}), parentCid: parentCid ?? null, ...(observers.length ? { observers } : {}), ...(app ? { app, appBudget } : {}) })) : undefined;
   const stored = await rpc(env.ACCOUNTS, account, 'store-credential', { record, extra_gates: confirm ? confirm.gates.flatMap(e => e.any) : [], gate_policies: gatePolicies, device: { id: deviceId, jkt, public_jwk: jwk, ...device }, price: amount, ...(freeLedger ? { free_ledger: true } : {}), charge_id: chargeId || `issue-${cid}`, fingerprint, reinstate, source, ...(enrollmentToken ? { enrollment_token: enrollmentToken } : {}), now });
+  if (home) await recordHeld(env, home, { account, cid: stored.duplicate ? stored.cid : cid, dk, aud, grants, exp });
   if (stored.duplicate) return { credential: stored.jws, cid: stored.cid, device_id: stored.device_id, payload: inspectCredential(stored.jws).payload, charged: 0, balance_microdollars: stored.balance_microdollars, replay: true };
   return { credential, cid, device_id: deviceId, payload, charged: stored.charged, balance_microdollars: stored.balance_microdollars };
 }
@@ -286,6 +292,8 @@ export async function renewCredential(env, device, body, now = Date.now()) {
   // Delegated credentials never outlive the credential that issued them.
   const exp = Math.min(iat + record.lifetime, record.max_exp ?? Infinity);
   assert(exp > iat + 60, 'parent_expiring', 'This credential cannot be renewed past the end set when it was issued (the expiry of the credential that delegated it, or 24 hours for read-only access approved without a confirmation)', 409);
+  // A credential linked to its device's home account renews only while the home rules allow it.
+  if (record.home) await renewHeld(env, record.home, { account, cid: payload.cid, dk: record.dk ?? payload.dk, aud: payload.aud, grants: payload.grants, exp });
   // The device key id stays through rotation; a credential issued before ids existed takes the
   // id of the key it was issued for.
   const dk = record.dk ?? payload.dk ?? deviceKeyId(record.jkt);
@@ -320,7 +328,7 @@ export async function exchangeToken(env, device, { audience }, now = Date.now())
   const exp = Math.min(iat + ACCESS_TOKEN_SECONDS, payload.exp, Math.floor(confirmedUntil / 1000));
   // Subject claims follow the grants: only those the audience's grants still ask for.
   const subjectClaims = Object.fromEntries(requestedSubjects(grants).map(p => [`sub_${p}`, payload[`sub_${p}`]]));
-  const token = { iss: payload.iss, sub: payload.sub, acct: payload.acct, aud: [audience], cid: payload.cid, jti: randomId('tok'), iat, nbf: iat, exp, ...(payload.dk ? { dk: payload.dk } : {}), device: payload.device, grants, status: payload.status, ver: payload.ver, ...subjectClaims };
+  const token = { iss: payload.iss, sub: payload.sub, acct: payload.acct, aud: [audience], cid: payload.cid, jti: randomId('tok'), iat, nbf: iat, exp, ...(payload.dk ? { dk: payload.dk } : {}), ...(payload.home ? { home: payload.home } : {}), device: payload.device, grants, status: payload.status, ver: payload.ver, ...subjectClaims };
   return { access_token: await signAccessToken(token, await activeSigner(env)), token_type: 'Bearer', expires_in: exp - iat, audience, cost_microdollars: paid.charged, balance_microdollars: paid.balance_microdollars };
 }
 

@@ -47,12 +47,14 @@ export function enrollmentTokenOption({ flag, env = {} } = {}) {
 }
 
 /** The payload of an enrollment request (spec: POST /api/v1/enrollments). */
-export function enrollmentPayload({ aud, grants, name, kind = 'cli', lifetime, keyProtection = KEY_PROTECTION, attestation, now = Math.floor(Date.now() / 1000) }) {
+export function enrollmentPayload({ aud, grants, name, kind = 'cli', lifetime, keyProtection = KEY_PROTECTION, attestation, invitation, now = Math.floor(Date.now() / 1000) }) {
   if (!DEVICE_KINDS.includes(kind)) throw new UsageError(`--kind must be one of ${DEVICE_KINDS.join(', ')}`);
-  // aud and grants may be left out when enrolling with an enrollment token (the token's template applies).
+  // aud and grants may be left out with an enrollment token or an invitation (which supply them).
   const payload = { iat: now, ...(aud ? { aud } : {}), ...(grants ? { grants } : {}), device: { name: name || 'dba CLI', kind, key_protection: keyProtection } };
   if (lifetime !== undefined) payload.lifetime_seconds = lifetime;
   if (attestation) payload.attestation = attestation;
+  // An invitation (spec/home-links.md) supplies the audiences and grants and pins the approver.
+  if (invitation) payload.invitation = invitation;
   return payload;
 }
 

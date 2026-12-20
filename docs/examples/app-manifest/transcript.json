@@ -243,6 +243,8 @@
      "shared_origin": false,
      "revocation_observers": [],
      "requested_account": null,
+     "home": null,
+     "invited": false,
      "manifest": {
       "dba_app": 1,
       "name": "Doorbell example",

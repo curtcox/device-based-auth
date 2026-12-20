@@ -214,7 +214,7 @@ export async function credential(cid) {
       what: 'One credential: what it lets its device do, at which sites, until when, and what has happened to it. You can test an action against it, copy it, or revoke it.',
       why: 'Come here to check exactly what a device may do, to see whether sites have been asking about it, or to stop it.',
       more: [
-        'Version goes up each time the device renews it or moves to a new key. The key thumbprint identifies the device key it is bound to: the credential is useless without that key. The status list is the public list where its revocation is published.',
+        'Version goes up each time the device renews it or moves to a new key. The key thumbprint identifies the device key it is bound to: the credential is useless without that key. The device key id names the device through key changes and in every account; use it in home rules. The status list is the public list where its revocation is published.',
         'Online decisions are the checks sites asked devicebasedauth.org to make for it in the last 90 days. Sites that verify it offline never report here.',
         h('p', {}, 'Read more in ', h('a', { href: '/docs/concepts/credential.html' }, 'Credential'), ', ', h('a', { href: '/docs/concepts/renewal.html' }, 'Renewal'), ', ', h('a', { href: '/docs/concepts/confirmation.html' }, 'Confirmation'), ' and ', h('a', { href: '/docs/concepts/revocation.html' }, 'Revocation'), '.')
       ]
@@ -226,6 +226,8 @@ export async function credential(cid) {
       ['Device', [cred.device?.name || '—', h('span', { class: 'muted small' }, ` · ${cred.device?.kind || 'other'} · key: ${describeKey(cred.device)}`)]],
       ['Device id', h('a', { href: '#devices', class: 'mono' }, cred.device_id)],
       ['Key thumbprint', h('span', { class: 'mono small' }, cred.jkt)],
+      cred.dk ? ['Device key id', h('span', { class: 'mono small', id: 'credential-dk' }, cred.dk)] : null,
+      cred.home ? ['Home account', `${cred.home.name ?? 'Unnamed device'} of account ${cred.home.acct} (linked by the device)`] : null,
       ['Audiences', cred.aud.join(', ')],
       ['Issued', `${date(cred.iat, true)} (${cred.source || 'unknown'})`],
       ['Expires', `${date(cred.exp, true)} (${relative(cred.exp)})`],

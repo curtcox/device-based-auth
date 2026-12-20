@@ -55,7 +55,7 @@ export async function enroll(profile, { options }) {
   const waitSeconds = approvalWindow(secondsOption(options.wait, 'wait') ?? DEFAULT_APPROVAL_WAIT_SECONDS);
   const pending = await readJsonFile(profile.paths.pending);
   if (options.resume) {
-    if (options.force || options.token || options.aud?.length || options.action?.length || options.grant?.length || options.lifetime || options.name || options.kind || options['key-store'] || options['print-request']) throw new UsageError('enroll --resume reuses the saved request; only --wait may be changed.');
+    if (options.force || options.token || options.invitation || options.aud?.length || options.action?.length || options.grant?.length || options.lifetime || options.name || options.kind || options['key-store'] || options['print-request']) throw new UsageError('enroll --resume reuses the saved request; only --wait may be changed.');
     const file = await readJsonFile(profile.paths.key);
     if (pending?.kind !== 'enroll' || !file) throw new UsageError(`No pending enrollment in ${profile.paths.dir}.`);
     if (await readTextFile(profile.paths.credential)) throw new UsageError('This profile already has a credential.');
@@ -65,9 +65,12 @@ export async function enroll(profile, { options }) {
   if (pending && !options.force) throw new UsageError('This profile has a pending request. Use enroll --resume for an enrollment, or --force to replace its key deliberately.');
   const token = enrollmentTokenOption({ flag: options.token, env: process.env });
   if (token && options['print-request']) throw new UsageError('--print-request is for approval links; with an enrollment token the credential is issued at once');
+  const invitation = options.invitation;
+  if (invitation !== undefined && (token || !/^inv_[A-Za-z0-9_.-]+$/.test(invitation))) throw new UsageError('--invitation takes an inv_… invitation, and cannot be combined with an enrollment token');
+  if (invitation && (options.aud?.length || options.grant?.length || options.action?.length)) throw new UsageError('An invitation sets the audiences and grants; leave out --aud, --action and --grant');
   // With a token, audiences and grants are optional: the token's template applies.
-  const aud = token && !options.aud?.length ? undefined : audiencesFromOption(options.aud);
-  const grants = token && !options.grant?.length && !options.action?.length ? undefined : grantsFromOptions(options);
+  const aud = invitation || (token && !options.aud?.length) ? undefined : audiencesFromOption(options.aud);
+  const grants = invitation || (token && !options.grant?.length && !options.action?.length) ? undefined : grantsFromOptions(options);
   const lifetime = secondsOption(options.lifetime, 'lifetime');
   const keyStore = keyStoreOption({ flag: options['key-store'], env: process.env });
   // Replacing the key orphans the current credential, so never do it by accident.
@@ -83,7 +86,7 @@ export async function enroll(profile, { options }) {
   await rm(profile.paths.pending, { force: true });
   const attestation = key.tpm ? await attestTpmKey(profile, key) : undefined;
   if (key.keyName) note('dba: enrolling without attestation: dba cannot yet ask Windows to prove the key is in its TPM. Grants that require hardware attestation will deny this device.');
-  const request = await signEnrollmentRequest(key, enrollmentPayload({ aud, grants, name: options.name || hostname(), kind: options.kind, lifetime, keyProtection: saved.keyProtection, attestation }));
+  const request = await signEnrollmentRequest(key, enrollmentPayload({ aud, grants, name: options.name || hostname(), kind: options.kind, lifetime, keyProtection: saved.keyProtection, attestation, invitation }));
   if (key.tpm || key.keyName) note(`The private key is in ${profile.tpm.name}; it cannot leave it.`);
   else if (saved.store) note(`Keeping the private key in ${profile.secrets.name}.`);
   else if (keyStore === 'auto' && profile.secrets) note(`${profile.secrets.name} is not available; keeping the private key in ${profile.paths.key} (0600).`);

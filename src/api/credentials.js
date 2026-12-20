@@ -49,7 +49,7 @@ export async function credentialDecisions(route, env, auth) {
   return rpc(env.ACCOUNTS, auth.account, 'decisions', { cid: route.params.cid });
 }
 
-async function finishRevoke(env, account, result) {
+export async function finishRevoke(env, account, result) {
   const { _provider_installs: installs, ...out } = result;
   if (installs?.length && out.revoked?.length) await revokeProviderTokensForCids(env, account, installs, out.revoked);
   return out;

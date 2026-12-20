@@ -181,6 +181,14 @@
       "margin": 0.341,
       "status": "in effect"
     },
+    "home_link": {
+      "price_microdollars": 10,
+      "worst_case_cost_microdollars": 5,
+      "floor_microdollars": 10,
+      "ceiling_microdollars": 13,
+      "margin": 0.348,
+      "status": "in effect"
+    },
     "identity_exchange": {
       "price_microdollars": 19,
       "worst_case_cost_microdollars": 8,

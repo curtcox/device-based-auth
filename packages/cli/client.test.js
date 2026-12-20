@@ -86,6 +86,17 @@ describe('the client against the Worker', () => {
     expect(() => enrollmentTokenOption({ flag: 'dbak_x' })).toThrow(UsageError);
   });
 
+  it('enrolls with an invitation, which pins the inviting account (spec/home-links.md)', async () => {
+    const made = await call(env, 'POST', '/api/v1/invitations', { auth: 'alice', body: { aud: ['hashbin.org'], grants: [{ actions: ['hashbin:content:write'] }] } });
+    const key = await newDeviceKey();
+    const payload = enrollmentPayload({ name: 'menu display', kind: 'iot', invitation: made.body.invitation });
+    expect(payload).toMatchObject({ invitation: made.body.invitation });
+    expect(payload.aud).toBeUndefined();
+    const start = await client.request('POST', '/api/v1/enrollments', { body: { request: await signEnrollmentRequest(key, payload) } });
+    const described = await client.request('POST', '/api/v1/enrollments/describe', { body: { request: start.request } });
+    expect(described).toMatchObject({ requested_account: 'alice', invited: true, aud: ['hashbin.org'] });
+  });
+
   it('reports unreachable servers as network errors', async () => {
     const offline = createClient({ origin: ORIGIN, fetch: async () => { throw new TypeError('fetch failed', { cause: new Error('ECONNREFUSED') }); } });
     await expect(offline.request('GET', '/health')).rejects.toMatchObject({ code: 'network_error', message: `Could not reach ${ORIGIN}: ECONNREFUSED` });

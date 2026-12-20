@@ -495,3 +495,9 @@ limit. Moved 2026-12-15; TASKS.md stays the only record of status.
 ## First passkey after 72 hours when nothing can confirm the owner, and day-long read-only approvals ^first-passkey who:claude needs:js,docs,tests done:2026-12-18
 
 - Owner 2026-12-18 (in session). account/first-passkey.js, readsOnlyForADay; src/first-passkey.test.js
+
+## Who may grant a site's actions; device key ids; optional owner links ^dp-grantors who:claude done:2026-12-20
+
+- Part 1 of 3 done 2026-12-20: grantable_by (spec/grantors.md). Next: device key ids (dk), then optional owner links (home)
+- Part 2 of 3 done 2026-12-20: device key ids (spec/device-key-ids.md). docs/examples/joined-balances/transcript.json got its dk line by hand: re-record with npm run test:joined -- --write-examples. Next: optional owner links (home)
+- Part 3 of 3 done 2026-12-20: optional home links (link_home, home claim, GET/DELETE /api/v1/held), home rules (/api/v1/home-rules, enforced at issue and renewal, tightening revokes), invitations (POST /api/v1/invitations, dba enroll --invitation), Linked devices dashboard page; home_link priced at its floor, proposed (spec/home-links.md, src/home-links.test.js)

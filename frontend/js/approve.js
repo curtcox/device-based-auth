@@ -48,7 +48,8 @@ function describe() {
     h('h2', {}, info.device?.name || 'Unnamed device', ' ', badge(info.status)),
     requestedBy(),
     dl([
-      info.requested_account ? ['Requested DBA account', info.requested_account] : null,
+      info.requested_account ? [info.invited ? 'Invited by DBA account' : 'Requested DBA account', info.requested_account] : null,
+      info.home ? ['Home account', h('span', { id: 'home-account' }, `“${info.home.name ?? 'Unnamed device'}” of account ${info.home.acct}: the device linked it, and DBA checked the link. Its owner will see this credential and can make the device give it up.`)] : null,
       info.revocation_observers?.length ? ['Also notify on revocation', info.revocation_observers.join(', ')] : null,
       ['Kind', info.device?.kind || 'other'],
       ['Key', describeKey(info.device)],

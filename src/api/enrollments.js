@@ -18,6 +18,7 @@ import { approvalTimeout } from '../services/approval-timeout.js';
 import { verifyCredential, VerificationError } from '../../packages/verify/src/credential.js';
 import { credentialDeviceKeyId } from '../../packages/verify/src/device-key.js';
 import { jwks, issuerName } from '../services/issuer.js';
+import { applyInvitation } from '../services/invitations.js';
 
 export const ENROLL_TYP = 'dba-enroll+jwt';
 const ENROLLMENT_SECONDS = 900;
@@ -34,12 +35,17 @@ export async function readEnrollRequest(jws, { defaults, env, allowManifest = fa
   try { decoded = decodeJws(jws); } catch { assert(false, 'invalid_request', 'request must be a compact JWS signed by the device key'); }
   const { header } = decoded;
   // With an enrollment token the template supplies aud and grants the request leaves out.
-  const payload = { ...decoded.payload, aud: decoded.payload.aud ?? defaults?.aud, grants: decoded.payload.grants ?? defaults?.grants };
+  let payload = { ...decoded.payload, aud: decoded.payload.aud ?? defaults?.aud, grants: decoded.payload.grants ?? defaults?.grants };
   assert(header.typ === ENROLL_TYP && header.alg === 'ES256', 'invalid_request', `request must have typ ${ENROLL_TYP} and alg ES256`);
   const jwk = cleanJwk(header.jwk);
   assert(await verifyJws(jws, jwk), 'invalid_request', 'request signature does not verify with its jwk');
   const now = Math.floor(Date.now() / 1000);
   assert(Number.isSafeInteger(payload.iat) && Math.abs(payload.iat - now) <= 600, 'invalid_request', 'request iat must be within 10 minutes');
+  // An invitation (spec/home-links.md) pins the inviting account and what it offers.
+  if (decoded.payload.invitation !== undefined) {
+    assert(allowManifest && payload.manifest === undefined, 'invalid_invitation', 'An invitation is for interactive enrollment (POST /api/v1/enrollments), without an app manifest');
+    payload = await applyInvitation(env, decoded.payload);
+  }
   if (payload.manifest !== undefined) {
     assert(allowManifest, 'invalid_manifest', 'App manifests require interactive enrollment approval');
     const requestedBy = parseAppOrigin(payload.requested_by)?.origin;
@@ -66,7 +72,9 @@ export async function readEnrollRequest(jws, { defaults, env, allowManifest = fa
   const account = requestedAccount(payload.requested_account);
   // Key attestation (optional): verified here so the result can travel in the signed ticket.
   const attestation = payload.attestation === undefined ? null : await verifyAttestation(payload.attestation, jwk, env);
-  const lineage = payload.prior_credential === undefined ? null : await readPriorCredential(env, payload.prior_credential, jwk);
+  assert(payload.link_home === undefined || typeof payload.link_home === 'boolean', 'invalid_request', 'link_home must be true or false');
+  assert(!payload.link_home || payload.prior_credential !== undefined, 'invalid_request', 'link_home needs prior_credential: the credential from the account to link to (spec/home-links.md)');
+  const lineage = payload.prior_credential === undefined ? null : await readPriorCredential(env, payload.prior_credential, jwk, payload.link_home === true);
   return { jwk, payload, lifetime, returnOrigin, requestedBy, observers, account, attestation, lineage, lifetimeRequested: payload.lifetime_seconds !== undefined };
 }
 
@@ -75,15 +83,17 @@ export async function readEnrollRequest(jws, { defaults, env, allowManifest = fa
  * key that signed this request, so the new credential keeps that device's key id after a rotation.
  * Only the signature and key are checked here, without storage, since anyone may start an
  * enrollment; that it is unrevoked and still this key's is checked when the credential is issued.
- * It says nothing about who owns the device, and nothing of it but the id reaches the approver.
+ * Alone it says nothing about who owns the device, and nothing of it but the id reaches the
+ * approver; with `link` (the request's link_home) its account becomes the new credential's
+ * `home`, shown with the device's name there (spec/home-links.md).
  */
-async function readPriorCredential(env, jws, jwk) {
+async function readPriorCredential(env, jws, jwk, link) {
   assert(typeof jws === 'string' && jws.length <= 16384, 'invalid_prior_credential', 'prior_credential must be a device credential');
   let prior;
   try { prior = await verifyCredential(jws, { jwks: jwks(env), issuer: issuerName(env), typ: 'device' }); }
   catch (error) { if (error instanceof VerificationError) assert(false, 'invalid_prior_credential', `prior_credential does not verify (${error.code})`); throw error; }
   assert(prior.payload.cnf.jkt === await jwkThumbprint(jwk), 'invalid_prior_credential', 'prior_credential must be for the key that signed this request');
-  return { dk: credentialDeviceKeyId(prior.payload), acct: prior.payload.acct, cid: prior.payload.cid };
+  return { dk: credentialDeviceKeyId(prior.payload), acct: prior.payload.acct, cid: prior.payload.cid, ...(link ? { home: true, name: prior.payload.device?.name ?? null } : {}) };
 }
 
 /**
@@ -99,7 +109,7 @@ export async function startEnrollment(request, env) {
   const id = randomId('enr');
   const exp = now + approvalSeconds;
   const receiptSeconds = body.approval_timeout_seconds === undefined ? 3600 : approvalSeconds;
-  const ticket = await signToken('enr_', { id, jwk, jkt: await jwkThumbprint(jwk), aud: payload.aud, grants: payload.grants, ...(observers.length ? { revocation_observers: observers } : {}), ...(account ? { requested_account: account } : {}), ...(payload.manifest ? { manifest: payload.manifest } : {}), device: cleanDevice(payload.device), attestation, ...(lineage ? { lineage } : {}), lifetime, return_origin: returnOrigin, ...(requestedBy ? { requested_by: requestedBy } : {}), ...(body.approval_timeout_seconds === undefined ? {} : { receipt_seconds: receiptSeconds }), exp }, env.TOKEN_SIGNING_KEY);
+  const ticket = await signToken('enr_', { id, jwk, jkt: await jwkThumbprint(jwk), aud: payload.aud, grants: payload.grants, ...(observers.length ? { revocation_observers: observers } : {}), ...(account ? { requested_account: account } : {}), ...(payload.invitation ? { invited: true } : {}), ...(payload.manifest ? { manifest: payload.manifest } : {}), device: cleanDevice(payload.device), attestation, ...(lineage ? { lineage } : {}), lifetime, return_origin: returnOrigin, ...(requestedBy ? { requested_by: requestedBy } : {}), ...(body.approval_timeout_seconds === undefined ? {} : { receipt_seconds: receiptSeconds }), exp }, env.TOKEN_SIGNING_KEY);
   const poll = await signToken('enp_', { id, approval_expires_at: exp, exp: exp + receiptSeconds }, env.TOKEN_SIGNING_KEY);
   return { enrollment_id: id, approval_url: `${env.APP_ORIGIN}/approve.html#${ticket}`, request: ticket, poll_url: `${env.APP_ORIGIN}/api/v1/enrollments/${id}?poll_token=${encodeURIComponent(poll)}`, poll_token: poll, interval: POLL_INTERVAL, expires_in: approvalSeconds };
 }
@@ -114,8 +124,9 @@ export async function readTicket(env, ticket) {
 export async function enrollmentPrice(request, env) {
   const body = await readJson(request.clone(), 65536).catch(() => ({}));
   const data = typeof body.request === 'string' ? await verifyToken(body.request, 'enr_', env.TOKEN_SIGNING_KEY) : null;
-  if (isLedgerOnly(body.aud ?? data?.aud) && !data.manifest) return 0;
-  return price('issue') + (data?.manifest ? price('app_budget_check') : 0);
+  const link = data?.lineage?.home ? price('home_link') : 0;
+  if (isLedgerOnly(body.aud ?? data?.aud) && !data.manifest) return link;
+  return price('issue') + link + (data?.manifest ? price('app_budget_check') : 0);
 }
 
 /**
@@ -151,8 +162,9 @@ export async function describeEnrollment(request, env) {
     grants: data.grants, descriptions: data.grants.map(describeGrant), lifetime_seconds: data.lifetime, return_origin: data.return_origin, expires_at: data.exp,
     requested_by: data.requested_by ?? null, shared_origin: data.requested_by ? isSharedOrigin(data.requested_by) : false,
     revocation_observers: data.revocation_observers || [], requested_account: data.requested_account || null,
+    home: data.lineage?.home ? { acct: data.lineage.acct, name: data.lineage.name } : null, invited: !!data.invited,
     ...(data.manifest ? { manifest: data.manifest, app: readAppManifest(data.manifest, data.requested_by).app, budget_check_price_microdollars: price('app_budget_check'), joined_read_price_microdollars: price('joined_read'), budget_check_interval_seconds: DEFAULT_APP_BUDGET_INTERVAL_SECONDS } : {}),
-    status: decision.status, price_microdollars: isLedgerOnly(data.aud) && !data.manifest ? 0 : price('issue') + (data.manifest ? price('app_budget_check') : 0)
+    status: decision.status, price_microdollars: (isLedgerOnly(data.aud) && !data.manifest ? 0 : price('issue') + (data.manifest ? price('app_budget_check') : 0)) + (data.lineage?.home ? price('home_link') : 0)
   };
 }
 
