@@ -7,7 +7,7 @@
 import { UsageError } from './errors.js';
 
 /** Fields of an audience a desired-state file may set, as POST and PATCH /api/v1/audiences take them. */
-export const AUDIENCE_FIELDS = ['description', 'catalog', 'redirect_uris', 'revocation_webhook', 'accept_access_tokens', 'sign_in_gates', 'server_keys', 'connector'];
+export const AUDIENCE_FIELDS = ['description', 'catalog', 'redirect_uris', 'revocation_webhook', 'accept_access_tokens', 'sign_in_gates', 'server_keys', 'connector', 'sign_in_subject'];
 const NAME = /^(?=.{1,253}$)([a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?\.)*[a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?$/;
 const GATE_KIND = /^[a-z_]{1,32}$/;
 

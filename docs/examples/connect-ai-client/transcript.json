@@ -129,7 +129,8 @@
       "urn:ietf:params:oauth:grant-type:jwt-bearer"
      ],
      "subject_types_supported": [
-      "public"
+      "public",
+      "pairwise"
      ],
      "id_token_signing_alg_values_supported": [
       "ES256"
@@ -199,7 +200,8 @@
       "acct",
       "dev",
       "cid",
-      "device_name"
+      "device_name",
+      "home"
      ],
      "acr_values_supported": [
       "urn:devicebasedauth.org:acr:gated",

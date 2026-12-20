@@ -1,4 +1,5 @@
 import { assert, errorResponse } from '../utils/errors.js';
+import { b64u, unb64u } from '../../packages/verify/src/jose.js';
 import { LEDGER_AUDIENCE, PROVIDER_AUDIENCES, firstParty } from '../services/first-party.js';
 
 export const AUDIENCE_NAME = /^(?=.{1,253}$)(?:[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\.)+[a-z]{2,63}$|^localhost(?::\d{1,5})?$|^[a-z0-9-]+\.localhost(?::\d{1,5})?$/;
@@ -20,6 +21,12 @@ async function claimMcpUrl(tx, url, name) {
   const holder = await tx.get(`mcp:${url}`);
   assert(!holder || holder === name, 'mcp_url_taken', 'Another audience already names that MCP URL', 409);
   await tx.put(`mcp:${url}`, name);
+}
+
+/** A device's pairwise subject at one site: `pds_` + HMAC-SHA-256 of its key id under the site's key. */
+async function deviceSubject(key, dk) {
+  const hmac = await crypto.subtle.importKey('raw', unb64u(key), { name: 'HMAC', hash: 'SHA-256' }, false, ['sign']);
+  return `pds_${b64u(new Uint8Array(await crypto.subtle.sign('HMAC', hmac, new TextEncoder().encode(dk))))}`;
 }
 
 export class RegistryDO {
@@ -86,6 +93,17 @@ export class RegistryDO {
             const name = await tx.get(`mcp:${args.url}`);
             const audience = name ? await tx.get(`aud:${name}`) : null;
             return { audience: audience?.connector?.mcp_url === args.url ? audience : null };
+          }
+          // A device signing in to a site that signs devices in (spec/device-sign-in.md): the record
+          // and the device's id there, an HMAC under a key only this record has, so it differs per
+          // site, survives every other key's rotation, and is the same from every issuing account.
+          case 'device-sign-in': {
+            const audience = await tx.get(`aud:${args.name}`);
+            assert(audience, 'unknown_audience', `Unknown audience ${args.name}`, 404);
+            if (audience.sign_in_subject !== 'device') return { audience, sub: null };
+            let key = await tx.get(`subkey:${args.name}`);
+            if (!key) { key = b64u(crypto.getRandomValues(new Uint8Array(32))); await tx.put(`subkey:${args.name}`, key); }
+            return { audience, sub: await deviceSubject(key, args.dk) };
           }
           case 'list': {
             const all = [...(await tx.list({ prefix: 'aud:' })).values()];

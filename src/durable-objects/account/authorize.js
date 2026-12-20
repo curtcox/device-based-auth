@@ -3,7 +3,7 @@ import { sha256b64u } from '../../../packages/verify/src/jose.js';
 import { CLOCK_SKEW, PROOF_MAX_AGE } from '../../../packages/verify/src/credential.js';
 import { MESSAGE_REPLAY_TTL } from '../../../packages/verify/src/message.js';
 import { periodSeconds, actionNamespace } from '../../../packages/verify/src/grants.js';
-import { meetsPolicy, loadGates } from '../gates.js';
+import { ACR, loadGates, meetsAcr, meetsPolicy, signInClaims } from '../gates.js';
 import { RETRY_AFTER_S, approvalLink, findRequest, gateSignature, hasFactorGates, howPassed, requestKey } from '../gate-requests.js';
 import { PAGE } from './shared.js';
 import { prepareServiceCircle, serviceCircleKey, visibleServiceCircle } from '../service-circles.js';
@@ -45,7 +45,7 @@ export class AccountAuthorize {
    * gate) and usage counters. candidates: grant indexes that passed every static check, in order,
    * with their online needs ({ index, uses, step_up, gates, gates_reuse_s, fail_open }).
    */
-  async op_authorize({ account = null, cid, jti, status_list, proof_jti, proof_exp, proof_memory, candidates, action, resource, audience, http = null, caller, country, token_namespace = null, gate_policy = null, service_circle }, now) {
+  async op_authorize({ account = null, cid, jti, status_list, proof_jti, proof_exp, proof_memory, candidates, action, resource, audience, http = null, caller, country, token_namespace = null, gate_policy = null, service_circle, sign_in = null }, now) {
     const nowSeconds = Math.floor(now / 1000);
     for (const [key, exp] of this.proofs) { if (exp > nowSeconds) break; this.proofs.delete(key); }
     // Hashed, because the jti is whatever the device chose and the decision's row keeps it.
@@ -143,6 +143,13 @@ export class AccountAuthorize {
         } else if (denied) {
           decision = { allow: false, code: reasons.includes('by_timeout_refused') ? 'by_timeout_refused' : denied.candidate.step_up ? 'step_up_denied' : 'gate_denied', reasons, gate_request: { id: denied.req.id } };
         } else decision = { allow: false, code: 'forbidden', reasons: reasons.length ? reasons : ['no_grant_matched'] };
+        if (decision.allow && sign_in) {
+          // A device's sign-in (api/device-sign-in.js): its code is stored with the decision, so a
+          // use or an approval is never spent without one.
+          const claims = chosen.approval ? signInClaims(decision.gates, !!decision.by_timeout) : { acr: ACR.session };
+          if (meetsAcr(claims.acr, sign_in.acr_values.split(' ').filter(Boolean))) await tx.put(`code:${sign_in.code.id}`, { ...sign_in.code, ...claims, amr: [...new Set([...sign_in.code.amr, ...(claims.amr || [])])], created_at: now });
+          else decision = { allow: false, code: 'acr_not_met', reasons: ['acr_not_met'] };
+        }
         if (decision.allow && circle) {
           if (circle.create) await tx.put(serviceCircleKey(circle.row.id), circle.row);
           decision.circle_policy = circle.policy; decision.circle_binding = visibleServiceCircle(circle.row);

@@ -208,6 +208,10 @@ who a receiver is, and `POST /api/v1/authorize` takes a `message` in place of a 
 
 ### DP4. Device sign-in: every device is its own user (§7 Q4)
 
+Done (`^dp-sign-in`). As built: [spec/device-sign-in.md](../spec/device-sign-in.md). The audience field is
+`sign_in_subject`; the id's HMAC key is random per site and kept in the registry, so no other key's rotation
+changes users; its price is `login_device` (the existing price is below its cost), for the owner to approve.
+
 - A reserved action per audience, `<namespace>:sign-in`, that catalogs may list. Only a device whose
   grants allow it (with all their constraints and gates) can sign in; holding any other action, such
   as `portal:login:request`, is not enough.

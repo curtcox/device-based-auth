@@ -21,9 +21,9 @@ import { JWT_BEARER } from '../auth/id-jag.js';
 import { checkSignInRtt, issueSignInRtt, rttChallenge, RTT_KEY } from '../auth/dba-net.js';
 import { acceptsGrantor } from '../../packages/verify/src/grantors.js';
 
-const CODE_SECONDS = 60;
+export const CODE_SECONDS = 60;
 const TOKEN_SECONDS = 600;
-const SCOPES = ['openid', 'profile', 'device'];
+export const SCOPES = ['openid', 'profile', 'device'];
 
 /**
  * OpenID Connect discovery, also served as OAuth authorization-server metadata (RFC 8414) for MCP
@@ -35,10 +35,10 @@ export function oidcConfiguration(env) {
     issuer: issuerName(env), authorization_endpoint: `${env.APP_ORIGIN}/oauth/authorize`, token_endpoint: `${env.APP_ORIGIN}/oauth/token`,
     userinfo_endpoint: `${env.APP_ORIGIN}/oauth/userinfo`, jwks_uri: `${env.APP_ORIGIN}/.well-known/jwks.json`, registration_endpoint: `${env.APP_ORIGIN}/oauth/register`,
     response_types_supported: ['code'], response_modes_supported: ['query'], grant_types_supported: ['authorization_code', 'refresh_token', JWT_BEARER, ...(assertionsEnabled(env) ? [TOKEN_EXCHANGE] : [])],
-    subject_types_supported: ['public'], id_token_signing_alg_values_supported: ['ES256'], code_challenge_methods_supported: ['S256'],
+    subject_types_supported: ['public', 'pairwise'], id_token_signing_alg_values_supported: ['ES256'], code_challenge_methods_supported: ['S256'],
     token_endpoint_auth_methods_supported: ['none', ...SECRET_METHODS], scopes_supported: [...SCOPES, 'offline_access', ...KEY_SCOPES, EMA_SCOPE], authorization_response_iss_parameter_supported: true,
     client_id_metadata_document_supported: true, ema_setup_endpoint: `${env.APP_ORIGIN}/api/v1/ema/issuer`,
-    claims_supported: ['iss', 'sub', 'aud', 'exp', 'iat', 'auth_time', 'nonce', 'amr', 'acr', 'dba_gates', 'dba_net', 'acct', 'dev', 'cid', 'device_name'],
+    claims_supported: ['iss', 'sub', 'aud', 'exp', 'iat', 'auth_time', 'nonce', 'amr', 'acr', 'dba_gates', 'dba_net', 'acct', 'dev', 'cid', 'device_name', 'home'],
     acr_values_supported: [ACR.gated, ACR.gatedTimeout, ACR.session], claims_parameter_supported: false
   }), { headers: { 'Content-Type': 'application/json', 'Cache-Control': 'public, max-age=3600', 'Access-Control-Allow-Origin': '*' } });
 }
@@ -49,10 +49,13 @@ function localRedirect(env, audience, redirectUri) {
   try { const u = new URL(redirectUri); return u.protocol === 'http:' && u.hostname === 'localhost' && !u.hash; } catch { return false; }
 }
 
+/** May a sign-in to this audience return to redirectUri? */
+export const redirectAllowed = (env, audience, redirectUri) => !!audience.redirect_uris?.includes(redirectUri) || localRedirect(env, audience, redirectUri);
+
 async function client(env, clientId, redirectUri) {
   const audience = await rpc(env.REGISTRY, 'global', 'get', { name: String(clientId || '') }).catch(() => null);
   assert(audience, 'invalid_client', 'Unknown client_id (register the site as an audience first)', 400);
-  assert(audience.redirect_uris?.includes(redirectUri) || localRedirect(env, audience, redirectUri), 'invalid_redirect_uri', 'redirect_uri is not registered for this client', 400);
+  assert(redirectAllowed(env, audience, redirectUri), 'invalid_redirect_uri', 'redirect_uri is not registered for this client', 400);
   return audience;
 }
 
@@ -70,6 +73,8 @@ export async function oidcAuthorize(request, env, auth) {
   assert(['https:', 'http:'].includes(redirect.protocol), 'invalid_redirect_uri', 'redirect_uri must use https', 400);
   if (body.state !== undefined) redirect.searchParams.set('state', String(body.state));
   if (!body.approve) { redirect.searchParams.set('error', 'access_denied'); redirect.searchParams.set('iss', issuerName(env)); return { redirect: redirect.toString() }; }
+  // Each device is its own user there, so an account cannot sign in (spec/device-sign-in.md).
+  assert(audience?.sign_in_subject !== 'device', 'device_sign_in', `${audience?.name} signs devices in, not accounts: a device with a credential for it signs in at POST /api/v1/device-sign-in`, 409);
   // A site whose owner chose which accounts may hold its credentials (grantable_by) takes sign-ins
   // only from those accounts.
   if (audience && !acceptsGrantor(audience, auth.account)) {
@@ -195,13 +200,17 @@ export async function oidcToken(request, env) {
   const payer = code.owner ?? (await rpc(env.REGISTRY, 'global', 'get', { name: code.client_id }))?.owner;
   if (!payer) return oauthError('invalid_client', 'Unknown client_id', 401);
   // A sign-in the user's latency rule timed costs the site login_timed (done/signin_latency.md).
-  const kind = code.dba_net?.rtt_ms !== undefined ? 'login_timed' : 'login';
+  // A device's own sign-in runs a full decision on its grants: login_device.
+  const kind = code.subject ? 'login_device' : code.dba_net?.rtt_ms !== undefined ? 'login_timed' : 'login';
   try { await rpc(env.ACCOUNTS, payer, 'charge', { kind, amount: price(kind), aggregate: true, detail: { audience: code.owner ? 'oidc_client' : code.client_id } }); }
   catch (error) { if (error instanceof ApiError && error.status === 402) return oauthError('temporarily_unavailable', 'The site\'s devicebasedauth.org balance is empty', 503); throw error; }
   const signer = await activeSigner(env); const now = Math.floor(Date.now() / 1000);
-  const identity = { acct: codeData.account, ...(code.dev ? { dev: code.dev, cid: code.cid, device_name: code.device_name } : {}) };
-  const idToken = await signJws({ typ: 'JWT', kid: signer.kid }, { iss: issuerName(env), sub: codeData.account, aud: code.client_id, iat: now, exp: now + TOKEN_SECONDS, auth_time: code.auth_time, amr: code.amr, ...(code.acr ? { acr: code.acr } : {}), ...(code.dba_gates ? { dba_gates: code.dba_gates } : {}), ...(code.dba_net ? { dba_net: code.dba_net } : {}), ...(code.nonce ? { nonce: code.nonce } : {}), ...identity }, signer.key);
-  const accessToken = await signJws({ typ: 'at+jwt', kid: signer.kid }, { iss: issuerName(env), sub: codeData.account, aud: code.client_id, client_id: code.client_id, scope: code.scope, iat: now, exp: now + TOKEN_SECONDS, jti: randomId('at'), ...identity }, signer.key);
+  // `sub` is the account, or the device's own id at a site that signs devices in; `acct` is always
+  // the account (there, the one that issued the credential).
+  const sub = code.subject ?? codeData.account;
+  const identity = { acct: codeData.account, ...(code.dev ? { dev: code.dev, cid: code.cid, device_name: code.device_name } : {}), ...(code.home ? { home: code.home } : {}) };
+  const idToken = await signJws({ typ: 'JWT', kid: signer.kid }, { iss: issuerName(env), sub, aud: code.client_id, iat: now, exp: now + TOKEN_SECONDS, auth_time: code.auth_time, amr: code.amr, ...(code.acr ? { acr: code.acr } : {}), ...(code.dba_gates ? { dba_gates: code.dba_gates } : {}), ...(code.dba_net ? { dba_net: code.dba_net } : {}), ...(code.nonce ? { nonce: code.nonce } : {}), ...identity }, signer.key);
+  const accessToken = await signJws({ typ: 'at+jwt', kid: signer.kid }, { iss: issuerName(env), sub, aud: code.client_id, client_id: code.client_id, scope: code.scope, iat: now, exp: now + TOKEN_SECONDS, jti: randomId('at'), ...identity }, signer.key);
   return new Response(JSON.stringify({ access_token: accessToken, token_type: 'Bearer', expires_in: TOKEN_SECONDS, id_token: idToken, scope: code.scope }), { headers: { 'Content-Type': 'application/json', 'Cache-Control': 'no-store', 'Access-Control-Allow-Origin': '*' } });
 }
 
@@ -217,6 +226,6 @@ export async function oidcUserinfo(request, env) {
   // Sign-in access tokens only: an MCP app's token (aud /mcp, key_id) is for the MCP server, and a
   // connector token (svc) for one site's.
   if (!decoded || decoded.payload.iss !== issuerName(env) || decoded.payload.exp < Math.floor(Date.now() / 1000) || decoded.payload.key_id !== undefined || decoded.payload.svc !== undefined || decoded.payload.aud === mcpResource(env)) return oauthError('invalid_token', 'Access token is invalid or expired', 401);
-  const { sub, acct, dev, cid, device_name } = decoded.payload;
-  return new Response(JSON.stringify({ sub, acct, ...(dev ? { dev, cid, device_name } : {}) }), { headers: { 'Content-Type': 'application/json', 'Access-Control-Allow-Origin': '*' } });
+  const { sub, acct, dev, cid, device_name, home } = decoded.payload;
+  return new Response(JSON.stringify({ sub, acct, ...(dev ? { dev, cid, device_name } : {}), ...(home ? { home } : {}) }), { headers: { 'Content-Type': 'application/json', 'Access-Control-Allow-Origin': '*' } });
 }

@@ -57,6 +57,8 @@ reaches you through Cloudflare (or a proxy that sets the header and strips a cli
   ([spec/events.md](https://github.com/curtcox/device-based-auth/blob/main/spec/events.md)).
 - `createSiteAuth` (credentials as API keys beside a site's own auth, mapped to local users) and
   `createOidcClient` ("Sign in with devicebasedauth.org" and account linking).
+- `createDeviceSessions`: sessions for a site whose users are devices, over when the credential is
+  revoked. See [spec/device-sign-in.md](https://github.com/curtcox/device-based-auth/blob/main/spec/device-sign-in.md).
 - `evaluateGrants`, `validateGrants`, `describeGrant`, `grantsNarrow`: grants on their own.
 - `createAddressListResolver` and `verifyAddressList`, `createDohResolver`, `createRttChallenger`:
   the resolvers `createVerifier` uses for `net` grants, for use on their own.

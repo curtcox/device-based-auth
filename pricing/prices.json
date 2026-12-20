@@ -245,6 +245,14 @@
       "margin": 0.336,
       "status": "in effect"
     },
+    "login_device": {
+      "price_microdollars": 25,
+      "worst_case_cost_microdollars": 14,
+      "floor_microdollars": 25,
+      "ceiling_microdollars": 32,
+      "margin": 0.348,
+      "status": "in effect"
+    },
     "login_timed": {
       "price_microdollars": 20,
       "worst_case_cost_microdollars": 11,

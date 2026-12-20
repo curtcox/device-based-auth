@@ -124,6 +124,7 @@
       "ca_upload": 111,
       "link_call": 17,
       "login_timed": 20,
+      "login_device": 25,
       "home_link": 10,
       "change_request": 72
      },
@@ -151,6 +152,12 @@
        "price_microdollars": 20,
        "worst_case_cost_microdollars": 11,
        "floor_microdollars": 20
+      },
+      {
+       "op": "login_device",
+       "price_microdollars": 25,
+       "worst_case_cost_microdollars": 14,
+       "floor_microdollars": 25
       },
       {
        "op": "issue",

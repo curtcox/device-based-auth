@@ -158,7 +158,7 @@
 - dba:op/get_api_v1_books: GET /api/v1/books https://devicebasedauth.org/docs/api/discovery-2.html#get_api_v1_books
 - dba:op/get_api_v1_cas: GET /api/v1/cas https://devicebasedauth.org/docs/api/credentials.html#get_api_v1_cas
 - dba:op/get_api_v1_cas_id: GET /api/v1/cas/{id} https://devicebasedauth.org/docs/api/credentials.html#get_api_v1_cas_id
-- dba:op/get_api_v1_change_requests: GET /api/v1/change-requests https://devicebasedauth.org/docs/api/discovery.html#get_api_v1_change_requests
+- dba:op/get_api_v1_change_requests: GET /api/v1/change-requests https://devicebasedauth.org/docs/api/discovery-2.html#get_api_v1_change_requests
 - dba:op/get_api_v1_change_requests_id: GET /api/v1/change-requests/{id} https://devicebasedauth.org/docs/api/discovery-2.html#get_api_v1_change_requests_id
 - dba:op/get_api_v1_circle_memberships: GET /api/v1/circle-memberships https://devicebasedauth.org/docs/api/discovery.html#get_api_v1_circle_memberships
 - dba:op/get_api_v1_circle_notices: GET /api/v1/circle-notices https://devicebasedauth.org/docs/api/discovery.html#get_api_v1_circle_notices
@@ -209,7 +209,7 @@
 - dba:op/get_api_v1_held: GET /api/v1/held https://devicebasedauth.org/docs/api/discovery.html#get_api_v1_held
 - dba:op/get_api_v1_home_rules: GET /api/v1/home-rules https://devicebasedauth.org/docs/api/discovery.html#get_api_v1_home_rules
 - dba:op/get_api_v1_hours_lists: GET /api/v1/hours-lists https://devicebasedauth.org/docs/api/discovery-2.html#get_api_v1_hours_lists
-- dba:op/get_api_v1_hours_lists_id: GET /api/v1/hours-lists/{id} https://devicebasedauth.org/docs/api/discovery-2.html#get_api_v1_hours_lists_id
+- dba:op/get_api_v1_hours_lists_id: GET /api/v1/hours-lists/{id} https://devicebasedauth.org/docs/api/discovery-3.html#get_api_v1_hours_lists_id
 - dba:op/get_api_v1_identities: GET /api/v1/identities https://devicebasedauth.org/docs/api/account-2.html#get_api_v1_identities
 - dba:op/get_api_v1_joined: GET /api/v1/joined https://devicebasedauth.org/docs/api/joined.html#get_api_v1_joined
 - dba:op/get_api_v1_joined_events: GET /api/v1/joined/events https://devicebasedauth.org/docs/api/joined.html#get_api_v1_joined_events
@@ -319,6 +319,7 @@
 - dba:op/post_api_v1_dev_identities: POST /api/v1/dev/identities https://devicebasedauth.org/docs/api/dev.html#post_api_v1_dev_identities
 - dba:op/post_api_v1_dev_roster: POST /api/v1/dev/roster https://devicebasedauth.org/docs/api/dev.html#post_api_v1_dev_roster
 - dba:op/post_api_v1_dev_signup_paid: POST /api/v1/dev/signup-paid https://devicebasedauth.org/docs/api/dev.html#post_api_v1_dev_signup_paid
+- dba:op/post_api_v1_device_sign_in: POST /api/v1/device-sign-in https://devicebasedauth.org/docs/api/discovery-2.html#post_api_v1_device_sign_in
 - dba:op/post_api_v1_devices_id_revoke: POST /api/v1/devices/{id}/revoke https://devicebasedauth.org/docs/api/account.html#post_api_v1_devices_id_revoke
 - dba:op/post_api_v1_docs_feedback: POST /api/v1/docs/feedback https://devicebasedauth.org/docs/api/discovery-2.html#post_api_v1_docs_feedback
 - dba:op/post_api_v1_dpop_nonce: POST /api/v1/dpop-nonce https://devicebasedauth.org/docs/api/discovery-2.html#post_api_v1_dpop_nonce
@@ -448,6 +449,7 @@
 - dba:error/access_tokens_refused: access_tokens_refused https://devicebasedauth.org/docs/api/errors.html#access_tokens_refused
 - dba:error/account_id_too_long: account_id_too_long https://devicebasedauth.org/docs/api/errors.html#account_id_too_long
 - dba:error/account_mismatch: account_mismatch https://devicebasedauth.org/docs/api/errors.html#account_mismatch
+- dba:error/account_sign_in: account_sign_in https://devicebasedauth.org/docs/api/errors.html#account_sign_in
 - dba:error/address_list_in_sign_in_rule: address_list_in_sign_in_rule https://devicebasedauth.org/docs/api/errors.html#address_list_in_sign_in_rule
 - dba:error/agent_key_cap_reached: agent_key_cap_reached https://devicebasedauth.org/docs/api/errors.html#agent_key_cap_reached
 - dba:error/agent_not_allowed: agent_not_allowed https://devicebasedauth.org/docs/api/errors.html#agent_not_allowed
@@ -517,6 +519,7 @@
 - dba:error/device_credential_required: device_credential_required https://devicebasedauth.org/docs/api/errors.html#device_credential_required
 - dba:error/device_only: device_only https://devicebasedauth.org/docs/api/errors.html#device_only
 - dba:error/device_revoked: device_revoked https://devicebasedauth.org/docs/api/errors.html#device_revoked
+- dba:error/device_sign_in: device_sign_in https://devicebasedauth.org/docs/api/errors.html#device_sign_in
 - dba:error/directory_in_use: directory_in_use https://devicebasedauth.org/docs/api/errors.html#directory_in_use
 - dba:error/directory_not_found: directory_not_found https://devicebasedauth.org/docs/api/errors.html#directory_not_found
 - dba:error/directory_refused: directory_refused https://devicebasedauth.org/docs/api/errors.html#directory_refused
@@ -530,8 +533,8 @@
 - dba:error/events_paused: events_paused https://devicebasedauth.org/docs/api/errors.html#events_paused
 - dba:error/expired: expired https://devicebasedauth.org/docs/api/errors.html#expired
 - dba:error/feature_disabled: feature_disabled https://devicebasedauth.org/docs/api/errors.html#feature_disabled
-- dba:error/feature_not_configured: feature_not_configured https://devicebasedauth.org/docs/api/errors.html#feature_not_configured
-- dba:error/first_passkey_waiting: first_passkey_waiting https://devicebasedauth.org/docs/api/errors.html#first_passkey_waiting
+- dba:error/feature_not_configured: feature_not_configured https://devicebasedauth.org/docs/api/errors-2.html#feature_not_configured
+- dba:error/first_passkey_waiting: first_passkey_waiting https://devicebasedauth.org/docs/api/errors-2.html#first_passkey_waiting
 - dba:error/forbidden: forbidden https://devicebasedauth.org/docs/api/errors-2.html#forbidden
 - dba:error/gate_active: gate_active https://devicebasedauth.org/docs/api/errors-2.html#gate_active
 - dba:error/gate_in_sign_in_gates: gate_in_sign_in_gates https://devicebasedauth.org/docs/api/errors-2.html#gate_in_sign_in_gates
@@ -613,8 +616,8 @@
 - dba:error/invalid_filter: invalid_filter https://devicebasedauth.org/docs/api/errors-2.html#invalid_filter
 - dba:error/invalid_format: invalid_format https://devicebasedauth.org/docs/api/errors-2.html#invalid_format
 - dba:error/invalid_gate: invalid_gate https://devicebasedauth.org/docs/api/errors-2.html#invalid_gate
-- dba:error/invalid_gates: invalid_gates https://devicebasedauth.org/docs/api/errors-2.html#invalid_gates
-- dba:error/invalid_grant: invalid_grant https://devicebasedauth.org/docs/api/errors-2.html#invalid_grant
+- dba:error/invalid_gates: invalid_gates https://devicebasedauth.org/docs/api/errors-3.html#invalid_gates
+- dba:error/invalid_grant: invalid_grant https://devicebasedauth.org/docs/api/errors-3.html#invalid_grant
 - dba:error/invalid_grantable_by: invalid_grantable_by https://devicebasedauth.org/docs/api/errors-3.html#invalid_grantable_by
 - dba:error/invalid_grants: invalid_grants https://devicebasedauth.org/docs/api/errors-3.html#invalid_grants
 - dba:error/invalid_home_rule: invalid_home_rule https://devicebasedauth.org/docs/api/errors-3.html#invalid_home_rule
@@ -676,6 +679,7 @@
 - dba:error/invalid_setting: invalid_setting https://devicebasedauth.org/docs/api/errors-3.html#invalid_setting
 - dba:error/invalid_sharing: invalid_sharing https://devicebasedauth.org/docs/api/errors-3.html#invalid_sharing
 - dba:error/invalid_sibling_origins: invalid_sibling_origins https://devicebasedauth.org/docs/api/errors-3.html#invalid_sibling_origins
+- dba:error/invalid_sign_in_subject: invalid_sign_in_subject https://devicebasedauth.org/docs/api/errors-3.html#invalid_sign_in_subject
 - dba:error/invalid_signature: invalid_signature https://devicebasedauth.org/docs/api/errors-3.html#invalid_signature
 - dba:error/invalid_signup: invalid_signup https://devicebasedauth.org/docs/api/errors-3.html#invalid_signup
 - dba:error/invalid_site: invalid_site https://devicebasedauth.org/docs/api/errors-3.html#invalid_site
@@ -693,10 +697,10 @@
 - dba:error/invalid_tool_choice: invalid_tool_choice https://devicebasedauth.org/docs/api/errors-3.html#invalid_tool_choice
 - dba:error/invalid_topic: invalid_topic https://devicebasedauth.org/docs/api/errors-3.html#invalid_topic
 - dba:error/invalid_ttl: invalid_ttl https://devicebasedauth.org/docs/api/errors-3.html#invalid_ttl
-- dba:error/invalid_url: invalid_url https://devicebasedauth.org/docs/api/errors-3.html#invalid_url
-- dba:error/invalid_webauthn: invalid_webauthn https://devicebasedauth.org/docs/api/errors-3.html#invalid_webauthn
-- dba:error/invalid_webhook: invalid_webhook https://devicebasedauth.org/docs/api/errors-3.html#invalid_webhook
-- dba:error/issuance_limit: issuance_limit https://devicebasedauth.org/docs/api/errors-3.html#issuance_limit
+- dba:error/invalid_url: invalid_url https://devicebasedauth.org/docs/api/errors-4.html#invalid_url
+- dba:error/invalid_webauthn: invalid_webauthn https://devicebasedauth.org/docs/api/errors-4.html#invalid_webauthn
+- dba:error/invalid_webhook: invalid_webhook https://devicebasedauth.org/docs/api/errors-4.html#invalid_webhook
+- dba:error/issuance_limit: issuance_limit https://devicebasedauth.org/docs/api/errors-4.html#issuance_limit
 - dba:error/issuer_registered_elsewhere: issuer_registered_elsewhere https://devicebasedauth.org/docs/api/errors-4.html#issuer_registered_elsewhere
 - dba:error/issuer_unavailable: issuer_unavailable https://devicebasedauth.org/docs/api/errors-4.html#issuer_unavailable
 - dba:error/joined_changed: joined_changed https://devicebasedauth.org/docs/api/errors-4.html#joined_changed
@@ -780,10 +784,10 @@
 - dba:error/prices_pending: prices_pending https://devicebasedauth.org/docs/api/errors-4.html#prices_pending
 - dba:error/proof_required: proof_required https://devicebasedauth.org/docs/api/errors-4.html#proof_required
 - dba:error/provider_disabled: provider_disabled https://devicebasedauth.org/docs/api/errors-4.html#provider_disabled
-- dba:error/provider_not_available: provider_not_available https://devicebasedauth.org/docs/api/errors-4.html#provider_not_available
-- dba:error/provider_not_configured: provider_not_configured https://devicebasedauth.org/docs/api/errors-4.html#provider_not_configured
-- dba:error/provider_unavailable: provider_unavailable https://devicebasedauth.org/docs/api/errors-4.html#provider_unavailable
-- dba:error/push_too_large: push_too_large https://devicebasedauth.org/docs/api/errors-4.html#push_too_large
+- dba:error/provider_not_available: provider_not_available https://devicebasedauth.org/docs/api/errors-5.html#provider_not_available
+- dba:error/provider_not_configured: provider_not_configured https://devicebasedauth.org/docs/api/errors-5.html#provider_not_configured
+- dba:error/provider_unavailable: provider_unavailable https://devicebasedauth.org/docs/api/errors-5.html#provider_unavailable
+- dba:error/push_too_large: push_too_large https://devicebasedauth.org/docs/api/errors-5.html#push_too_large
 - dba:error/push_unavailable: push_unavailable https://devicebasedauth.org/docs/api/errors-5.html#push_unavailable
 - dba:error/rate_limited: rate_limited https://devicebasedauth.org/docs/api/errors-5.html#rate_limited
 - dba:error/recovery_codes_required: recovery_codes_required https://devicebasedauth.org/docs/api/errors-5.html#recovery_codes_required
@@ -868,10 +872,10 @@
 - dba:error/unsupported_grant_type: unsupported_grant_type https://devicebasedauth.org/docs/api/errors-5.html#unsupported_grant_type
 - dba:error/unsupported_response_type: unsupported_response_type https://devicebasedauth.org/docs/api/errors-5.html#unsupported_response_type
 - dba:error/untrusted_issuer: untrusted_issuer https://devicebasedauth.org/docs/api/errors-5.html#untrusted_issuer
-- dba:error/upstream_error: upstream_error https://devicebasedauth.org/docs/api/errors-5.html#upstream_error
-- dba:error/use_dpop_nonce: use_dpop_nonce https://devicebasedauth.org/docs/api/errors-5.html#use_dpop_nonce
-- dba:error/use_rtt_nonce: use_rtt_nonce https://devicebasedauth.org/docs/api/errors-5.html#use_rtt_nonce
-- dba:error/vendor_refused: vendor_refused https://devicebasedauth.org/docs/api/errors-5.html#vendor_refused
+- dba:error/upstream_error: upstream_error https://devicebasedauth.org/docs/api/errors-6.html#upstream_error
+- dba:error/use_dpop_nonce: use_dpop_nonce https://devicebasedauth.org/docs/api/errors-6.html#use_dpop_nonce
+- dba:error/use_rtt_nonce: use_rtt_nonce https://devicebasedauth.org/docs/api/errors-6.html#use_rtt_nonce
+- dba:error/vendor_refused: vendor_refused https://devicebasedauth.org/docs/api/errors-6.html#vendor_refused
 - dba:error/workload_issuer_unconfigured: workload_issuer_unconfigured https://devicebasedauth.org/docs/api/errors-6.html#workload_issuer_unconfigured
 - dba:error/wrong_audience: wrong_audience https://devicebasedauth.org/docs/api/errors-6.html#wrong_audience
 - dba:error/wrong_number: wrong_number https://devicebasedauth.org/docs/api/errors-6.html#wrong_number
@@ -908,6 +912,7 @@
 - dba:price/link_call: Provider link call https://devicebasedauth.org/docs/api/prices.html#link_call
 - dba:price/link_token: Link token https://devicebasedauth.org/docs/api/prices.html#link_token
 - dba:price/login: Sign in with devicebasedauth.org https://devicebasedauth.org/docs/api/prices.html#login
+- dba:price/login_device: login_device https://devicebasedauth.org/docs/api/prices.html#login_device
 - dba:price/login_timed: login_timed https://devicebasedauth.org/docs/api/prices.html#login_timed
 - dba:price/moderation: Moderation https://devicebasedauth.org/docs/api/prices.html#moderation
 - dba:price/notice: Security email https://devicebasedauth.org/docs/api/prices.html#notice
@@ -997,6 +1002,7 @@
 - dba:cli/revoke: dba revoke https://devicebasedauth.org/docs/api/cli.html#revoke
 - dba:cli/roles: dba roles https://devicebasedauth.org/docs/api/cli.html#roles
 - dba:cli/sign: dba sign https://devicebasedauth.org/docs/api/cli.html#sign
+- dba:cli/sign-in: dba sign-in https://devicebasedauth.org/docs/api/cli.html#sign-in
 - dba:cli/signup: dba signup https://devicebasedauth.org/docs/api/cli.html#signup
 - dba:cli/statement: dba statement https://devicebasedauth.org/docs/api/cli.html#statement
 - dba:cli/status: dba status https://devicebasedauth.org/docs/api/cli.html#status

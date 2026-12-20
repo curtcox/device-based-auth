@@ -106,32 +106,10 @@ export async function authorize(request, env, auth, binding = false) {
     throw error;
   }
   const location = { network: body.context?.network, device: proof?.loc };
-  // The audience's gate policy: fail_open is applied by the evaluator (to entries, through the
-  // candidates); whether the grant's gates are of accepted kinds is checked in the account, which
-  // knows its gates (spec/evaluation.md §3.8).
-  const policy = registered.catalog?.find(c => c.action === body.action)?.gates ?? null;
-  // A credential with confirm is checked against the account's record of its last confirmation
-  // (in the account, below); the evaluator gets a stand-in so it checks everything else.
-  const confirmation = payload.confirm ? { iat: now, exp: now + 120, by_timeout: false } : undefined;
-  const address_lists = await resolveAddressLists(env, payload.grants);
-  const namedLists = await resolveNamedLists(env, payload);
-  // Relay hops the relying party received (B10 N5), checked like an offline verifier does.
-  const routed = await resolveOnlineRoute(env, payload, { route: body.route, proof: body.proof, peer: location.network?.ip, audience: body.audience, now });
-  // Organisation requirements (VX7) read the account's membership cache: one call, only when needed.
-  const requirements = payload.grants.flatMap(g => orgRequirements(g?.require));
-  const memberships = requirements.length ? (await rpc(env.ACCOUNTS, payload.acct, 'memberships-for', { requirements })).memberships : undefined;
-  const context = { now, action: body.action, resource: body.resource, location, online: true, address_lists, ...namedLists, ...routed, memberships, attestation: payload.device?.attestation, confirmation, policy: policy?.fail_open === false ? { gates: { fail_open: false } } : undefined };
-  let evaluation = evaluateGrants(payload.grants, context);
-  // DNS names (net.client.addresses.dns) are resolved only for grants that fail on the address alone.
-  const dns = await resolveOnlineDns(env, payload.grants, evaluation.results);
-  if (Object.keys(dns).length) { context.dns = dns; evaluation = evaluateGrants(payload.grants, context); }
-  // Address webhooks (B10 N6) are asked only when one could pass a grant that fails on the address
-  // alone; each question costs the credential's account address_check, and any failure allows nothing.
-  const address_webhook = await resolveAddressWebhooks(env, payload, { results: evaluation.results, action: body.action, audience: body.audience, addr: location.network?.ip });
-  if (Object.keys(address_webhook).length) evaluation = evaluateGrants(payload.grants, { ...context, address_webhook });
-  // Gates (step-up is the owner gate) are decided by the account's gate engine.
-  const candidates = evaluation.results.map((r, index) => ({ index, ok: r.ok, uses: r.online.uses, step_up: r.online.step_up, gates: r.online.gates, gates_reuse_s: r.online.gates_reuse_s, fail_open: policy?.fail_open === false ? false : r.online.fail_open, confirmation: payload.grants[index]?.require?.confirmation === true })).filter(c => c.ok).map(({ ok: _ok, ...c }) => c);
-  const decision = await rpc(env.ACCOUNTS, payload.acct, 'authorize', { service_circle: body.service_circle, account: payload.acct, cid: payload.cid, jti: payload.jti, status_list: payload.status.status_list, proof_jti: message ? `m:${payload.cnf.jkt}:${message.jti}` : proof ? `${proof.jkt}:${proof.jti}` : null, proof_exp: now + (message ? MESSAGE_REPLAY_TTL : PROOF_MEMORY_S), proof_memory: message ? MESSAGE_REPLAY_TTL : PROOF_MEMORY_S, candidates, action: body.action, resource: body.resource, audience: body.audience, http, caller: auth.account, country: coarseCountry(location), token_namespace: payload.cnf ? null : registered.namespace, gate_policy: policy?.require ? { require: true, kinds: policy.kinds ?? null } : null });
+  const { decision, evaluation } = await decideGrants(env, {
+    payload, registered, action: body.action, resource: body.resource, location, route: body.route, proof: body.proof, http, service_circle: body.service_circle, caller: auth.account, now,
+    proof_jti: message ? `m:${payload.cnf.jkt}:${message.jti}` : proof ? `${proof.jkt}:${proof.jti}` : null, proof_memory: message ? MESSAGE_REPLAY_TTL : PROOF_MEMORY_S
+  });
   const grant = decision.allow ? payload.grants[decision.grant_index] : null;
   return {
     allow: decision.allow, ...(decision.circle_policy ? { circle_policy: decision.circle_policy, circle_binding: decision.circle_binding } : {}), code: decision.code, grant_index: decision.grant_index ?? null, reasons: decision.allow ? [] : (decision.reasons.length ? decision.reasons : evaluation.reasons.flat()),
@@ -143,4 +121,41 @@ export async function authorize(request, env, auth, binding = false) {
     expires_in: !body.service_circle && decision.allow && !grant?.limits?.uses && !grant?.require?.step_up && !grant?.require?.gates ? 30 : 0,
     cost_microdollars: charged.charged, balance_microdollars: charged.balance_microdollars
   };
+}
+
+/**
+ * What a verified credential's grants say to one action at a site, online: places, lists, names and
+ * hops are looked up, and the credential's account checks what only it knows (revocation, uses,
+ * gates, the proof's first use). `proof` is the DPoP JWS a relay chain is bound to; `proof_jti` is
+ * null when the proof was already spent. `sign_in` ({ code, acr_values }) stores that sign-in code
+ * with the decision that allows it.
+ */
+export async function decideGrants(env, { payload, registered, action, resource, location, route, proof, proof_jti = null, proof_memory = PROOF_MEMORY_S, http = null, service_circle, caller, sign_in, now }) {
+  // The audience's gate policy: fail_open is applied by the evaluator (to entries, through the
+  // candidates); whether the grant's gates are of accepted kinds is checked in the account, which
+  // knows its gates (spec/evaluation.md §3.8).
+  const policy = registered.catalog?.find(c => c.action === action)?.gates ?? null;
+  // A credential with confirm is checked against the account's record of its last confirmation
+  // (in the account, below); the evaluator gets a stand-in so it checks everything else.
+  const confirmation = payload.confirm ? { iat: now, exp: now + 120, by_timeout: false } : undefined;
+  const address_lists = await resolveAddressLists(env, payload.grants);
+  const namedLists = await resolveNamedLists(env, payload);
+  // Relay hops the relying party received (B10 N5), checked like an offline verifier does.
+  const routed = await resolveOnlineRoute(env, payload, { route, proof, peer: location.network?.ip, audience: registered.name, now });
+  // Organisation requirements (VX7) read the account's membership cache: one call, only when needed.
+  const requirements = payload.grants.flatMap(g => orgRequirements(g?.require));
+  const memberships = requirements.length ? (await rpc(env.ACCOUNTS, payload.acct, 'memberships-for', { requirements })).memberships : undefined;
+  const context = { now, action, resource, location, online: true, address_lists, ...namedLists, ...routed, memberships, attestation: payload.device?.attestation, confirmation, policy: policy?.fail_open === false ? { gates: { fail_open: false } } : undefined };
+  let evaluation = evaluateGrants(payload.grants, context);
+  // DNS names (net.client.addresses.dns) are resolved only for grants that fail on the address alone.
+  const dns = await resolveOnlineDns(env, payload.grants, evaluation.results);
+  if (Object.keys(dns).length) { context.dns = dns; evaluation = evaluateGrants(payload.grants, context); }
+  // Address webhooks (B10 N6) are asked only when one could pass a grant that fails on the address
+  // alone; each question costs the credential's account address_check, and any failure allows nothing.
+  const address_webhook = await resolveAddressWebhooks(env, payload, { results: evaluation.results, action, audience: registered.name, addr: location.network?.ip });
+  if (Object.keys(address_webhook).length) evaluation = evaluateGrants(payload.grants, { ...context, address_webhook });
+  // Gates (step-up is the owner gate) are decided by the account's gate engine.
+  const candidates = evaluation.results.map((r, index) => ({ index, ok: r.ok, uses: r.online.uses, step_up: r.online.step_up, gates: r.online.gates, gates_reuse_s: r.online.gates_reuse_s, fail_open: policy?.fail_open === false ? false : r.online.fail_open, confirmation: payload.grants[index]?.require?.confirmation === true })).filter(c => c.ok).map(({ ok: _ok, ...c }) => c);
+  const decision = await rpc(env.ACCOUNTS, payload.acct, 'authorize', { service_circle, account: payload.acct, cid: payload.cid, jti: payload.jti, status_list: payload.status.status_list, proof_jti, proof_exp: now + proof_memory, proof_memory, candidates, action, resource, audience: registered.name, http, caller, country: coarseCountry(location), token_namespace: payload.cnf ? null : registered.namespace, gate_policy: policy?.require ? { require: true, kinds: policy.kinds ?? null } : null, ...(sign_in ? { sign_in } : {}) });
+  return { decision, evaluation };
 }

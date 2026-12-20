@@ -23,6 +23,7 @@
 <li><a href="#send">Send one</a></li>
 <li><a href="#check">Check one</a></li>
 <li><a href="#peers">Know who you are talking to</a></li>
+<li><a href="#sign-in">Let devices sign in to your site</a></li>
 <li><a href="#roles">Name a role, not a device</a></li>
 <li><a href="#online">Grants that need an online check</a></li>
 </ol></nav>
@@ -70,6 +71,16 @@ const laptopIs = await b.accept(portalIs.finish); // allow: this laptop may sign
 <pre class="code"><code>dba peer listen --port 7000 --action portal:sign-in
 dba peer connect http://127.0.0.1:7000/ --peer device:dk_…</code></pre>
 </section>
+<section id="sign-in">
+<h2>Let devices sign in to your site</h2>
+<p>A site can make each device its own user. Only a device that was let in can sign in, and it does not matter who owns it:</p>
+<ol>
+<li>List <code>portal:sign-in</code> (your namespace, then <code>sign-in</code>) in your catalog and choose <strong>The device itself</strong> under <a href="/app.html#audiences">Audiences</a>, “Who signs in” (<code>sign_in_subject: "device"</code>).</li>
+<li>Keep your ordinary <a href="/docs/index.html#oidc">Sign in with devicebasedauth.org</a>. A browser without permission asks for it there, and gets a link for whoever may approve. A device without a browser runs <code>dba sign-in URL</code>.</li>
+<li>Use the ID token’s <code>sub</code> as your user id. It names the device at your site only, and stays the same when its key or the account that let it in changes. <strong>Do not use <code>acct</code> as the user:</strong> it is the account that let the device in, and others it let in share it.</li>
+</ol>
+<p>Only <code>portal:sign-in</code> signs a device in. One that holds just <code>portal:login:request</code> can ask that another be let in, and cannot get in itself. Put hours, places, uses or gates on the grant as on any other. If your pages already sign their requests, <code>createDeviceSessions({ verifier, namespace })</code> makes sessions without a redirect. Each sign-in costs the site the <code>login_device</code> price.</p>
+</section>
 <section id="roles">
 <h2>Name a role, not a device</h2>
 <p>A <strong>role</strong> is a named set of devices. Send to <code>role:role_…</code> when the job matters and the device doing it may change; put it in a grant's <code>resources</code> to cover every device in it, today's and tomorrow's. The devices may belong to anyone.</p>
@@ -82,7 +93,7 @@ dba who-can portal:sign-in                          # which devices can do this<
 <section id="online">
 <h2>Grants that need an online check</h2>
 <p>A grant with a usage limit or a <a href="/docs/gates.html">gate</a> answers <code>online_required</code>. Then call <code>verifyMessageOnline(message, credential)</code>, which asks <code>POST /api/v1/authorize</code> and costs one decision. While a gate waits for an answer, ask again with the same message.</p>
-<p class="small muted">A sample that runs in CI: <a href="https://github.com/curtcox/device-based-auth/blob/main/docs/samples/device-messages.mjs">device-messages.mjs</a>, <a href="https://github.com/curtcox/device-based-auth/blob/main/docs/samples/device-roles.mjs">device-roles.mjs</a> and <a href="https://github.com/curtcox/device-based-auth/blob/main/docs/samples/device-peers.mjs">device-peers.mjs</a>. The format and every error code: <a href="https://github.com/curtcox/device-based-auth/blob/main/spec/messages.md">spec/messages.md</a>; roles: <a href="https://github.com/curtcox/device-based-auth/blob/main/spec/roles.md">spec/roles.md</a>; the handshake: <a href="https://github.com/curtcox/device-based-auth/blob/main/spec/peers.md">spec/peers.md</a>.</p>
+<p class="small muted">A sample that runs in CI: <a href="https://github.com/curtcox/device-based-auth/blob/main/docs/samples/device-messages.mjs">device-messages.mjs</a>, <a href="https://github.com/curtcox/device-based-auth/blob/main/docs/samples/device-roles.mjs">device-roles.mjs</a>, <a href="https://github.com/curtcox/device-based-auth/blob/main/docs/samples/device-peers.mjs">device-peers.mjs</a> and <a href="https://github.com/curtcox/device-based-auth/blob/main/docs/samples/device-sign-in.mjs">device-sign-in.mjs</a>. The format and every error code: <a href="https://github.com/curtcox/device-based-auth/blob/main/spec/messages.md">spec/messages.md</a>; roles: <a href="https://github.com/curtcox/device-based-auth/blob/main/spec/roles.md">spec/roles.md</a>; the handshake: <a href="https://github.com/curtcox/device-based-auth/blob/main/spec/peers.md">spec/peers.md</a>; device sign-in: <a href="https://github.com/curtcox/device-based-auth/blob/main/spec/device-sign-in.md">spec/device-sign-in.md</a>.</p>
 </section>
 </div>
 </div>

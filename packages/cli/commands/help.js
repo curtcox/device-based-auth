@@ -65,6 +65,9 @@ Use the credential:
   dba roles remove ROLE DEVICE              Remove one at once; needs no approval.
   dba who-can [ACTION] [--device dk_…] [--json]
                                             Which devices can do what with this account's credentials.
+  dba sign-in URL [--wait S] [--json]       Sign this device in, as itself, to a site that signs devices in.
+                                            URL is where the site's sign-in button leads; prints the
+                                            address to open to finish (spec/device-sign-in.md).
   dba peer listen [--port N] [--host ADDRESS] [--once]
   dba peer connect URL                      Two devices prove to each other which device they are. Say who
                                             the other must be (--peer device:dk_…,role:role_…) or what it

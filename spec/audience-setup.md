@@ -32,7 +32,7 @@ without a redirect and without needing credentials:
 | `hostname` | The exact host serving the file (with the port, for loopback development). A file copied to another host is refused. |
 | `accounts` | At most 10 devicebasedauth.org account ids that may register this audience. May be empty: then nobody new can. Account ids are public; they are shown on audience records. |
 | `link_url` | Optional. Where a visitor connects their own account to this site: https, on the hostname or a subdomain. |
-| `audience` | `namespace`, and any of `description`, `catalog`, `redirect_uris`, `revocation_webhook`, `accept_access_tokens`, `sign_in_gates`, `server_keys`, `connector` and `grantable_by`, with the meaning and limits they have in `POST /api/v1/audiences`. `catalog` is needed to register. |
+| `audience` | `namespace`, and any of `description`, `catalog`, `redirect_uris`, `revocation_webhook`, `accept_access_tokens`, `sign_in_gates`, `server_keys`, `connector`, `grantable_by` and `sign_in_subject`, with the meaning and limits they have in `POST /api/v1/audiences`. `catalog` is needed to register. |
 
 Other members are refused, so a misspelled one is noticed. The file is public: put no secret in it.
 

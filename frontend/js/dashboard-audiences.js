@@ -69,7 +69,31 @@ function audienceWebhook(audience) {
   return form;
 }
 
-/** A catalog gate policy in words (spec/evaluation.md §3.8). */
+/** Who a sign-in names (sign_in_subject, spec/device-sign-in.md): the person's account, or the device. */
+function audienceSignInSubject(audience) {
+  const action = `${audience.namespace}:sign-in`;
+  const select = h('select', { name: 'sign_in_subject' },
+    h('option', { value: 'account', selected: audience.sign_in_subject !== 'device' }, 'The person’s account'),
+    h('option', { value: 'device', selected: audience.sign_in_subject === 'device' }, 'The device itself'));
+  const out = h('div', {});
+  const form = h('form', { class: 'stack sign-in-subject-form' },
+    h('h4', {}, 'Who signs in'),
+    labeled('Signed in as', select,
+      'The person’s account: anyone with a devicebasedauth.org account can sign in, and is the same user from all their devices. The device itself: each device is its own user, and only one holding a credential that allows ', h('code', {}, action), ' gets in. Needs that action in your catalog.'),
+    h('div', { class: 'actions' }, withHelp(h('button', { type: 'submit' }, `Save for ${usd(state.config.prices.audience)}`),
+      `Changes who signs in to ${audience.name} from now on. Your site then gets different user ids (sub) than before, so people who signed in the other way look like new users. Charges ${usd(state.config.prices.audience)}.`)));
+  form.addEventListener('submit', event => {
+    event.preventDefault();
+    busy(form, async () => {
+      try {
+        await api(`/api/v1/audiences/${enc(audience.name)}`, { method: 'PATCH', body: { sign_in_subject: select.value } });
+        await refreshStrip(); await render(); flash('success', `Saved who signs in to ${audience.name}.`);
+      } catch (error) { reveal(out, errorBox(error)); }
+    });
+  });
+  return [form, out];
+}
+
 /**
  * Who may issue credentials naming this site (grantable_by, spec/grantors.md): any account
  * for its own devices, only this one, or this one and listed accounts.
@@ -105,6 +129,7 @@ function audienceGrantors(audience) {
   return [form, out];
 }
 
+/** A catalog gate policy in words (spec/evaluation.md §3.8). */
 function describeGatePolicy(policy) {
   if (!policy?.require && policy?.fail_open !== false) return '—';
   return [policy.require ? `gates required${policy.kinds ? ` (${policy.kinds.join(', ')})` : ''}` : null, policy.fail_open === false ? 'no allow by timeout' : null].filter(Boolean).join('; ');
@@ -172,7 +197,7 @@ function describeChange(field, change) {
       JSON.stringify(from.gates) === JSON.stringify(to.gates) ? null : [' (gates: ', describeGatePolicy(from.gates), ' → ', describeGatePolicy(to.gates), ')']))
   ];
   const show = value => value === null || value === undefined ? 'none' : typeof value === 'string' ? value || 'none' : Array.isArray(value) && value.every(v => typeof v === 'string') ? value.join(', ') || 'none' : JSON.stringify(value);
-  const label = { description: 'Description', redirect_uris: 'Redirect URIs', revocation_webhook: 'Revocation webhook', accept_access_tokens: 'Accepts access tokens', sign_in_gates: 'Sign-in gates', server_keys: 'Server keys', connector: 'Connector', grantable_by: 'Who may issue credentials' }[field] || field;
+  const label = { description: 'Description', redirect_uris: 'Redirect URIs', revocation_webhook: 'Revocation webhook', accept_access_tokens: 'Accepts access tokens', sign_in_gates: 'Sign-in gates', server_keys: 'Server keys', connector: 'Connector', grantable_by: 'Who may issue credentials', sign_in_subject: 'Who signs in' }[field] || field;
   return h('li', {}, `${label}: `, h('span', { class: 'muted' }, show(change.from)), ' → ', show(change.to));
 }
 
@@ -282,7 +307,7 @@ export async function audiences() {
       table(['Action', 'Allows', 'Gates'], (a.catalog || []).map(c => [h('code', {}, c.action), c.description, describeGatePolicy(c.gates)])),
       a.sign_in_gates ? h('p', { class: 'small' }, 'Signing in: ', describeGatePolicy(a.sign_in_gates)) : null,
       a.redirect_uris?.length ? h('p', { class: 'small' }, 'Redirect URIs: ', a.redirect_uris.join(', ')) : null,
-      audienceUpdate(a), audienceUsage(usage[i]), audienceWebhook(a), audienceGrantors(a), audienceGatePolicies(a))) : h('p', { class: 'muted' }, 'You have not registered an audience.'),
+      audienceUpdate(a), audienceUsage(usage[i]), audienceWebhook(a), audienceGrantors(a), a.redirect_uris?.length ? audienceSignInSubject(a) : null, audienceGatePolicies(a))) : h('p', { class: 'muted' }, 'You have not registered an audience.'),
     h('h2', {}, 'Register an audience'),
     h('p', {}, 'Enter the domain of a site that supports devicebasedauth.org. The site supplies the rest. ', h('a', { href: '/docs/site-setup.html' }, 'How a site adds support')),
     setup, setupOut, manual,

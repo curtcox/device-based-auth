@@ -555,7 +555,7 @@ see also: dba:concept/joined-account
 
 https://devicebasedauth.org/docs/concepts/sign-in.html
 
-A registered audience can sign its users in over OpenID Connect: the authorization code flow with PKCE, an ES256 ID token, and 15 µ$ charged to the site per sign-in.
+A registered audience can sign its users in over OpenID Connect: the authorization code flow with PKCE, an ES256 ID token, and 18 µ$ charged to the site per sign-in.
 
 A site's `client_id` is its audience name, and the `redirect_uris` it registered are the only
 places a code is sent. The person approves on devicebasedauth.org, where the account's sign-in
@@ -565,7 +565,11 @@ account id (with `dev` and `cid` when a device signed in), valid for 10 minutes.
 price is charged to the site's owner, never to the person signing in. Owner-registered
 confidential clients (Firebase, for example) may use a client secret instead of PKCE.
 
-uses: dba:op/get_well_known_openid_configuration, dba:op/get_oauth_authorize, dba:op/post_oauth_token, dba:op/get_oauth_userinfo
+A site can sign **devices** in instead, each as its own user (`sign_in_subject: "device"`): only a device
+whose grants allow `<namespace>:sign-in` gets in, whoever owns it, and `sub` names the device at that site
+alone. Guide: [Let devices sign in to your site](https://devicebasedauth.org/docs/device-to-device.html#sign-in).
+
+uses: dba:op/get_well_known_openid_configuration, dba:op/get_oauth_authorize, dba:op/post_oauth_token, dba:op/get_oauth_userinfo, dba:op/post_api_v1_device_sign_in
 see also: dba:concept/audience, dba:concept/gate, dba:concept/microdollars
 used by: dba:example/linked-accounts, dba:example/oidc-sign-in
 

@@ -11,6 +11,7 @@ import { b64u, unb64u } from '/lib/verify/index.js';
 import { labeled, checkLabel, withHelp, buttonHelp, describe } from './help.js';
 import { reverifyNotice } from './dashboard-reverify.js';
 import { errorNotice } from './errors.js';
+import { deviceConsent } from './authorize-device.js';
 import { watchReadiness, confirmationStep, confirmedText, stepsPanel } from './readiness.js';
 
 const PARAMS = ['client_id', 'redirect_uri', 'response_type', 'scope', 'state', 'nonce', 'code_challenge', 'code_challenge_method', 'resource', 'acr_values'];
@@ -326,9 +327,19 @@ async function consent() {
   signInConsent(client, me, (request.scope || 'openid').split(' ').filter(Boolean));
 }
 
+/** A site that signs devices in needs no account here: the browser itself asks. True when it is one. */
+async function deviceSite() {
+  if (request.client_id.startsWith(MCP_PREFIX) || request.client_id.startsWith('https://')) return false;
+  const client = await api(`/api/v1/audiences/${encodeURIComponent(request.client_id)}`, { auth: false }).catch(() => null);
+  if (client?.sign_in_subject !== 'device' || !client.redirect_uris?.includes(request.redirect_uri)) return false;
+  await deviceConsent(client, { request, root, follow });
+  return true;
+}
+
 async function boot() {
   if (!request.client_id || !request.redirect_uri) { replace(root, notice('error', 'This page is opened by a site that signs you in with devicebasedauth.org; the link is missing its client_id or redirect_uri.')); return; }
   try { new URL(request.redirect_uri); } catch { replace(root, notice('error', 'The redirect_uri is not a URL.')); return; }
+  if (await deviceSite()) return;
   const { mode } = await initAuth();
   if (mode) return consent();
   replace(root, h('p', {}, request.client_id.startsWith(MCP_PREFIX) ? 'An app wants to use your devicebasedauth.org account.' : `${request.client_id} wants you to sign in with devicebasedauth.org.`));

@@ -6,5 +6,12 @@ export const SIGN_IN_COUNTS = {
   // ~30 ms) plus, for at most 2 samples, the first /oauth/authorize answered 401 use_rtt_nonce
   // (the session's init, the registry read, the account's sign-in: 3 DO requests, no rows) and
   // one Worker-only POST /api/v1/rtt (an HMAC each, ~2 ms in all).
-  login_timed: { workerRequests: 4, doRequests: 10, rowWrites: 6, rowReads: 90, cpuMs: 32, storageKBMonths: 0, r2ClassA: 0 }
+  login_timed: { workerRequests: 4, doRequests: 10, rowWrites: 6, rowReads: 90, cpuMs: 32, storageKBMonths: 0, r2ClassA: 0 },
+  // login_device (spec/device-sign-in.md): a device signing in as itself. POST /api/v1/device-sign-in
+  // is authentication with the rate limit, the registry (the record and the device's id there), the
+  // account's lists and memberships a grant names, and the decision that stores the code; then the
+  // token exchange (take code, registry, charge). Rows: the code put, taken and deleted, the
+  // decision's log row put and deleted (0.5 KB for 3 months), a use counted, the alarm, and the
+  // site's balance and daily aggregate. A gate it contacts is charged apart, as gate.
+  login_device: { workerRequests: 2, doRequests: 8, rowWrites: 9, rowReads: 90, cpuMs: 40, storageKBMonths: 0.5 * 3, r2ClassA: 0 }
 };

@@ -119,6 +119,19 @@ export function cleanGrantableBy(value) {
   return [...value];
 }
 
+/**
+ * Who a sign-in to this audience names (spec/device-sign-in.md): "account" (the default, stored as
+ * no setting) or "device", which needs `<namespace>:sign-in` in the catalog. The gates a device
+ * needs are that entry's, so the account sign-in's own demand for gates cannot be set with it.
+ */
+export function cleanSignInSubject(value, { namespace, catalog, sign_in_gates }) {
+  if (value === null || value === undefined || value === 'account') return null;
+  assert(value === 'device', 'invalid_sign_in_subject', 'sign_in_subject must be "account" or "device"');
+  assert(catalog?.some(e => e.action === `${namespace}:sign-in`), 'invalid_sign_in_subject', `Signing devices in needs ${namespace}:sign-in in the catalog: it is what a device's grants must allow`);
+  assert(!sign_in_gates, 'invalid_sign_in_subject', `sign_in_gates is for account sign-ins: put the gates policy on ${namespace}:sign-in in the catalog instead`);
+  return value;
+}
+
 /** Public audience record: the webhook URL and what it receives are the owner's business. */
 function publicAudience({ revocation_webhook: _hook, account_events: _events, ...audience }) { return audience; }
 
@@ -171,6 +184,7 @@ export function newAudience(name, body, env) {
   if (body.server_keys) record.server_keys = cleanServerKeys(body.server_keys);
   if (body.revocation_webhook) record.revocation_webhook = cleanWebhookUrl(body.revocation_webhook, name, env);
   if (body.connector) record.connector = cleanAudienceConnector(body.connector, name, namespace, record.catalog);
+  if (cleanSignInSubject(body.sign_in_subject, record)) record.sign_in_subject = 'device';
   if (body.grantable_by !== undefined) { const grantors = cleanGrantableBy(body.grantable_by); if (grantors) record.grantable_by = grantors; }
   return record;
 }
@@ -199,6 +213,10 @@ export function audienceChanges(current, body, env) {
   if (body.server_keys !== undefined) changes.server_keys = cleanServerKeys(body.server_keys);
   // Tightening applies to credentials already issued too: renewal and online decisions refuse
   // them, as do verifiers that load this record.
+  if (body.sign_in_subject !== undefined) changes.sign_in_subject = body.sign_in_subject;
+  // Checked against the record as it will be, so neither half can be taken away from the other.
+  const next = { ...current, ...changes };
+  if (next.sign_in_subject) { const subject = cleanSignInSubject(next.sign_in_subject, next); if (body.sign_in_subject !== undefined) changes.sign_in_subject = subject; }
   if (body.grantable_by !== undefined) changes.grantable_by = cleanGrantableBy(body.grantable_by);
   // Its MCP server for connectors (audience-connectors.js), checked against the catalog it will have.
   if (body.connector !== undefined) changes.connector = cleanAudienceConnector(body.connector, current.name, current.namespace, changes.catalog ?? current.catalog);

@@ -433,6 +433,14 @@ Timing it takes a first `/oauth/authorize` answered `401 use_rtt_nonce` and up t
 (20 µ$), to the site's owner like `login` (owner decision 2026-12-13); samples are capped at 2 to
 keep it there. Untimed sign-ins stay at `login`.
 
+### Device sign-ins (DP4)
+
+A device that signs in to a site as itself (spec/device-sign-in.md) has its grants decided online first:
+the decision's log row and its later delete, a counted use, and the lists and memberships a grant names.
+That is about 3.7 µ$ more than a sign-in, which `login` cannot absorb. The site is charged
+`login_device` (25 µ$, its floor; **proposed**) when it exchanges the code. A refused sign-in costs
+nobody anything; a gate it contacts is charged to the account that issued the credential, as always.
+
 ### Customer certificate authorities (task B6)
 
 An account can have up to 10 certificate authorities of its own (done/customer_ca_mtls.md): DBA makes

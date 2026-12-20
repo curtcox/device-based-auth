@@ -373,7 +373,8 @@ the detail.
     spec/peers.md, 37 vectors passed by JS, Python and Go; createPeer, createServerProof; dba peer listen|connect; SDK 1.11.0 dba.peer; docs/samples/device-peers.mjs in CI
   - [x] Roles: named sets of devices, refused when full ^dp-roles needs:js,docs,tests after:dp-grantors who:claude done:2026-12-20
     spec/roles.md, 17 vectors passed by JS, Python and Go; /api/v1/roles and /authorizations; dba roles, dba who-can; MCP who_can, add/remove_role_member; Roles page; docs/samples/device-roles.mjs
-  - [/] Device sign-in: each device its own user ^dp-sign-in needs:js,docs,tests after:dp-grantors who:claude
+  - [x] Device sign-in: each device its own user ^dp-sign-in needs:js,docs,tests after:dp-grantors who:claude done:2026-12-20
+    spec/device-sign-in.md; src/device-sign-in.test.js, authorize-device.spec.js and the device-sign-in.mjs sample; full check passed (2709 unit, 148 browser tests); login_device 25 µ$ awaits the owner's approval
   - [ ] SubEtha carries and accepts device messages ^dp-subetha needs:js,tests after:dp-messages
   - [ ] QR code, Bluetooth and local network channels ^dp-local needs:js,docs,tests after:dp-peer
   - [ ] Portal and menu-display samples, with docs ^dp-example needs:js,docs,tests after:dp-peer,dp-roles,dp-sign-in,dp-subetha
