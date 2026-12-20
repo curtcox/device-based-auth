@@ -375,7 +375,7 @@ the detail.
     spec/roles.md, 17 vectors passed by JS, Python and Go; /api/v1/roles and /authorizations; dba roles, dba who-can; MCP who_can, add/remove_role_member; Roles page; docs/samples/device-roles.mjs
   - [x] Device sign-in: each device its own user ^dp-sign-in needs:js,docs,tests after:dp-grantors who:claude done:2026-12-20
     spec/device-sign-in.md; src/device-sign-in.test.js, authorize-device.spec.js and the device-sign-in.mjs sample; full check passed (2709 unit, 148 browser tests); login_device 25 µ$ awaits the owner's approval
-  - [ ] SubEtha carries and accepts device messages ^dp-subetha needs:js,tests after:dp-messages
+  - [/] SubEtha carries and accepts device messages ^dp-subetha needs:js,tests after:dp-messages who:claude
     Design: a message's optional signed via claim (subetha.us/<topic>) lets it authorize its own publish, once, as plain text. Unlanded drafts, untested on SubEtha's side: /private/tmp/claude-501/s/695797066548/scratchpad/via-claim.patch (this repo; focused tests pass; still needs SDK 1.12.0 released) and /private/tmp/claude-501/s/695797066548/scratchpad/subetha-device-message.patch (subetha; needs tests, spec §8.3)
   - [ ] QR code, Bluetooth and local network channels ^dp-local needs:js,docs,tests after:dp-peer
   - [ ] Portal and menu-display samples, with docs ^dp-example needs:js,docs,tests after:dp-peer,dp-roles,dp-sign-in,dp-subetha
