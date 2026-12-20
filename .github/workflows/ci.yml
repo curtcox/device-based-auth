@@ -94,17 +94,17 @@ jobs:
       - uses: actions/checkout@v4
         with:
           repository: curtcox/hashbin.org
-          ref: 728aee15fd924b158241b8c45b2628f096ff1cf3
+          ref: d2977670923dce3c069582dc1dbeb515ea0e3374
           path: hashbin.org
       - uses: actions/checkout@v4
         with:
           repository: curtcox/cronly
-          ref: 1d0751f94baf24ae216f5e315a2d7297cb484194
+          ref: ff78ac1b0df8db37fb0582d8019817d600bbdc07
           path: cronly
       - uses: actions/checkout@v4
         with:
           repository: curtcox/subetha
-          ref: fc037813b0b7ef89e0a47f65ac72597b69b55bf9
+          ref: 109cdc909534a32163e96f7c063149799a1cfa26
           path: subetha
       - uses: pnpm/action-setup@v4
         with:
