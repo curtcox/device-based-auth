@@ -56,6 +56,7 @@ export const ERROR_HINTS = {
   issuance_limit: { hint: 'Wait until the next day (UTC), or sign in from a device that is already signed in.' },
   idempotency_conflict: { hint: 'Use a new key for a new request; reuse a key only to send the same request again.' },
   idempotency_required: { hint: 'Send an Idempotency-Key header with a random value that is new for each request.' },
+  invalid_auth: { summary: 'The sign-in, key or credential sent with the request was not accepted.', hint: 'For an API key, send the whole key as Authorization: ApiKey dbak_…; the answer\'s reason says what is wrong. wrong_scheme or malformed: it was sent another way, or is not an API key. altered: part of it was lost or changed in copying (the message counts the characters that arrived; macOS\'s security password prompt keeps only 128), so store it again from where you saved it. not_accepted: it was revoked, so make a new one on the API keys page. For a browser session, sign in again. For a device, send Authorization: DBA with a DPoP proof.' },
   auth_required: { hint: 'Sign in, or send Authorization with a credential, API key or session.' },
   unauthorized: { hint: 'Sign in again, or send a current token for the service the message names.' },
   cost_brake: { hint: 'Wait and try again later. Free routes stop for a while when the site\'s costs jump; paid ones keep working.' },

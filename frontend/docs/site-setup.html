@@ -3,31 +3,48 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>One-click site setup — devicebasedauth.org</title>
-<meta name="description" content="Add devicebasedauth.org to a site by entering its domain, and publish the setup file that makes your own site work that way.">
+<title>Register your site — devicebasedauth.org</title>
+<meta name="description" content="Register your site with devicebasedauth.org: from the dashboard, a terminal or an agent, with what each way needs and costs.">
 <link rel="icon" href="/favicon.svg" type="image/svg+xml">
 <link rel="stylesheet" href="/css/site.css">
 <script type="module" src="/js/docs.js"></script>
 <link rel="stylesheet" href="/docs-kit/kit.css">
-<script type="application/json" id="dba-docs">{"id": "dba:guide/site-setup", "kind": "guide", "summary": "Register a site by entering its domain, and publish the setup file that makes your own site work that way.", "links": {"uses": ["dba:op/post_api_v1_audiences_name_setup", "dba:concept/audience"], "see_also": ["dba:guide/staging"]}}</script>
+<script type="application/json" id="dba-docs">{"id": "dba:guide/site-setup", "kind": "guide", "summary": "Register your site from the dashboard, a terminal or an agent: what each way needs, what it costs, and the setup file a site can publish.", "links": {"uses": ["dba:op/post_api_v1_audiences_name_setup", "dba:concept/audience"], "see_also": ["dba:guide/staging"]}}</script>
 </head>
 <body>
 <a class="skip-link" href="#main">Skip to content</a>
 <header class="site-header"><div class="bar"><a class="brand" href="/"><img src="/logo.svg" alt="" width="43" height="28">devicebasedauth.org</a><nav class="site-nav" aria-label="Site"><a href="/docs/" aria-current="page">Docs</a><a href="/tools/">Tools</a><a href="/pricing.html">Pricing</a><a class="button small" href="/app.html">Dashboard</a></nav></div></header>
 <main id="main">
-<h1>One-click site setup</h1>
-<p class="lead">To use devicebasedauth.org with a site that supports it, enter the site's domain and choose <strong>Register</strong>. The site supplies its own name, actions, sign-in addresses and webhook.</p>
+<h1>Register your site</h1>
+<p class="lead">Registering tells devicebasedauth.org that a domain is yours and which actions it has, so that credentials can be issued for it. Pick the way that fits what you already have. None of them needs an API key.</p>
 <div class="docs-layout">
 <nav class="docs-toc" aria-label="On this page"><ol>
-<li><a href="#register">Register a site</a></li>
+<li><a href="#choose">Choose a way</a></li>
+<li><a href="#register">One click, from a setup file</a></li>
 <li><a href="#answers">What you may see</a></li>
 <li><a href="#update">Update it later</a></li>
 <li><a href="#publish">Support it on your site</a></li>
-<li><a href="#automate">From a terminal or an agent</a></li>
+<li><a href="#automate">From a terminal</a></li>
+<li><a href="#agent">From an agent</a></li>
+<li><a href="#staging">Staging</a></li>
+<li><a href="#dashboard">What needs the dashboard</a></li>
 </ol></nav>
 <div class="docs-body">
+<section id="choose">
+<h2>Choose a way</h2>
+<table>
+<thead><tr><th>You have</th><th>Do this</th><th>It needs</th></tr></thead>
+<tbody>
+<tr><td>A site that publishes a setup file</td><td>Enter its domain on the <a href="/app.html#audiences">Audiences</a> page (<a href="#register">one click</a>), or run <code>dba audiences setup example.com</code></td><td>Your account id in the site's configuration</td></tr>
+<tr><td>A terminal or a CI job</td><td><a href="#automate"><code>dba audiences apply</code></a> with a file that describes the site</td><td>An enrolled device, approved once</td></tr>
+<tr><td>An AI agent</td><td><a href="#agent">The MCP tools</a> <code>plan_audience</code> and <code>apply_audience</code></td><td>An enrolled device, approved once</td></tr>
+<tr><td>Only a browser</td><td>Fill in the form on the <a href="/app.html#audiences">Audiences</a> page</td><td>A proof file published on the domain</td></tr>
+</tbody>
+</table>
+<p>Registering costs the <code>audience</code> price, and so does each later change; planning is free except for the metered reads it makes. Current amounts are on the <a href="/pricing.html">pricing page</a>.</p>
+</section>
 <section id="register">
-<h2>Register a site</h2>
+<h2>One click, from a setup file</h2>
 <ol>
 <li>In the site's configuration, set your devicebasedauth.org account id as its owner. Your id is on the <a href="/app.html#account">Account page</a>. On hashbin.org, cronly.org and subetha.us deployments the setting is <code>DBA_AUDIENCE_ACCOUNTS</code>.</li>
 <li>Open <a href="/app.html#audiences">Audiences</a>, enter the domain and choose <strong>Register</strong>.</li>
@@ -79,11 +96,43 @@
 <p>The file is public, so put no secret in it. Every member, limit and answer is in the <a href="https://github.com/curtcox/device-based-auth/blob/main/spec/audience-setup.md">setup file specification</a>. Then <a href="/docs/index.html#verify">verify credentials</a> on your server.</p>
 </section>
 <section id="automate">
-<h2>From a terminal or an agent</h2>
+<h2>From a terminal</h2>
+<p>Enroll the machine once. The owner opens the link it prints and approves it, which needs a recent confirmation because the device can change the account's sites. The grant names your domain, so the device can change that site and no other, and it caps what the changes may cost:</p>
+<pre><code>dba --profile site enroll --aud devicebasedauth.org --name "Site setup" --wait 345600 \
+  --grant '{"actions":["dba:audiences:read","dba:audiences:write"],"resources":["example.com"],"limits":{"spend_usd_per_month":1}}' \
+  --grant '{"actions":["dba:gates:read"]}'</code></pre>
+<p>Describe the site in a file kept in its repository (<a href="/docs/staging.html#file">every field</a>), then plan and apply it:</p>
+<pre><code>dba --profile site audiences plan audience.json     # what apply would do, and the price
+dba --profile site audiences apply audience.json    # do it, or print the proof file to publish first</code></pre>
+<p>The first <code>apply</code> prints a small file to publish on the domain, which proves it is yours. Publish it and run <code>apply</code> again. It resumes from wherever things stand, and later runs change only what differs.</p>
+<p>If the site publishes a setup file, no file of your own is needed:</p>
 <pre><code>dba audiences setup example.com --preview        # what would happen
 dba audiences setup example.com                  # register it, or show how it differs
 dba audiences setup example.com --digest DIGEST  # apply the differences shown</code></pre>
-<p>The MCP tool <code>setup_audience</code> does the same for an agent with a device credential or an API key, and <code>POST /api/v1/audiences/{name}/setup</code> is the route behind both. Each call costs the read price, and the audience price too when it registers or updates. To describe an audience in a file of your own instead, see <a href="/docs/staging.html">staging an audience</a>.</p>
+<p>Each call costs the read price, and the audience price too when it registers or updates. The route behind it is <code>POST /api/v1/audiences/{name}/setup</code>.</p>
+</section>
+<section id="agent">
+<h2>From an agent</h2>
+<p>Connect the agent to <code>https://devicebasedauth.org/mcp</code> with a device credential enrolled as <a href="#automate">above</a>. It can then use:</p>
+<ul>
+<li><code>get_audience</code>: read how a site is registered now.</li>
+<li><code>setup_audience</code>: register a site from the setup file it publishes, or show how it differs.</li>
+<li><code>plan_audience</code>: compare a description you give with what is registered. Changes nothing.</li>
+<li><code>apply_audience</code>: carry the plan out, and say what is left for you.</li>
+</ul>
+<p>An agent signed in with OAuth can plan but not apply: its approval names permissions, not sites, so it could change every site you own.</p>
+</section>
+<section id="staging">
+<h2>Staging</h2>
+<p>A staging host such as <code>staging.example.com</code> is a site of its own, registered in the same ways. To keep it away from production, name only the staging host in the grant, or give staging a separate account. <a href="/docs/staging.html">Audience files and limited credentials</a> covers both, with every field, exit status and spending limit.</p>
+</section>
+<section id="dashboard">
+<h2>What needs the dashboard</h2>
+<ul>
+<li>Approving the device you enroll.</li>
+<li>Adding a gate the site asks for, such as a passkey: only your own authenticator can make one.</li>
+<li>Turning on <code>account_events</code>, which tells your site about security changes to your account.</li>
+</ul>
 </section>
 </div>
 </div>

@@ -1,0 +1,62 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Gates — devicebasedauth.org</title>
+<meta name="description" content="Let a person, a device, a code, a security key or your own service approve what a credential does: add gates, name them in grants, and answer them.">
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="/css/site.css">
+<script type="module" src="/js/docs.js"></script>
+<link rel="stylesheet" href="/docs-kit/kit.css">
+<script type="application/json" id="dba-docs">{"id": "dba:guide/gates", "kind": "guide", "summary": "Gates: who may approve a use of a grant, how a request waits for them, how each kind answers, periodic confirmation and sign-in gates.", "links": {"uses": ["dba:op/post_api_v1_gates", "dba:op/get_api_v1_gate_requests", "dba:op/post_api_v1_authorize"], "see_also": ["dba:concept/gate"]}}</script>
+</head>
+<body>
+<a class="skip-link" href="#main">Skip to content</a>
+<header class="site-header"><div class="bar"><a class="brand" href="/"><img src="/logo.svg" alt="" width="43" height="28">devicebasedauth.org</a><nav class="site-nav" aria-label="Site"><a href="/docs/" aria-current="page">Docs</a><a href="/tools/">Tools</a><a href="/pricing.html">Pricing</a><a class="button small" href="/app.html">Dashboard</a></nav></div></header>
+<main id="main">
+<h1>Gates</h1>
+<p class="lead">A gate approves or refuses something a credential is about to do. Use one when a grant should need a person's yes, a second device, or your own service's check each time.</p>
+<div class="docs-layout">
+<nav class="docs-toc" aria-label="On this page"><ol>
+<li><a href="#add">Add a gate</a></li>
+<li><a href="#waiting">While gates decide</a></li>
+<li><a href="#answering">How each gate answers</a></li>
+<li><a href="#confirmation">Periodic confirmation</a></li>
+<li><a href="#sign-in">Sign-in gates</a></li>
+<li><a href="#samples">Samples</a></li>
+</ol></nav>
+<div class="docs-body">
+<section id="add">
+<h2>Add a gate, and name it in a grant</h2>
+<p>A <strong>gate</strong> approves or refuses a use of a grant: the account owner (built in), one of the owner's devices, an authenticator app (TOTP), a security key or passkey, your own approval service (a webhook), Duo Push or Okta Verify. Add them on the dashboard's <a href="/app.html#gates">Gates</a> page, or with <code>POST /api/v1/gates</code> (<code>dba gates add</code>; an API key holding <code>gates:write</code>, or a recent sign-in). An authenticator app or security key takes a second step: the answer's <code>setup</code> (a TOTP secret and <code>otpauth_uri</code>, or WebAuthn creation options) is finished within its <code>expires_in</code> by <code>POST /api/v1/gates/{id}/activate</code> with a first <code>code</code> or the <code>registration</code>. A grant names them in <code>require.gates</code>: a list of up to 3 entries that must all pass, each passed by any one of its gates.</p>
+<pre class="code"><code>{ &quot;actions&quot;: [&quot;hashbin:content:delete&quot;],
+  &quot;require&quot;: { &quot;gates&quot;: [{ &quot;any&quot;: [&quot;gate_…phone&quot;, &quot;owner&quot;], &quot;timeout_s&quot;: 120, &quot;on_timeout&quot;: &quot;deny&quot; }],
+               &quot;gates_reuse_s&quot;: 300 } }</code></pre>
+</section>
+<section id="waiting">
+<h2>While gates decide</h2>
+<p>Gated grants are checked online only (offline verifiers answer <code>online_required</code>). While the gates decide, <code>POST /api/v1/authorize</code> answers <code>{ "allow": false, "code": "gate_pending", "gate_request": { "id", "retry_after", "deadline" } }</code>; pass that on as a 403 and the device asks again after <code>retry_after</code> seconds (the browser SDK's <code>fetchWithGates()</code> and the CLI's <code>dba curl --dba-wait</code> do this). A refusal is <code>gate_denied</code>. If nobody answers by the deadline the entry follows <code>on_timeout</code> (default <code>deny</code>; an allow by timeout is announced to the owner). An audience can require gates for an action, of certain kinds, and forbid allows by timeout, in its catalog (audience console, "Gate policies"). Each gate contacted is charged to the account that owns the gates (<a href="/pricing.html">Pricing</a>).</p>
+</section>
+<section id="answering">
+<h2>How each gate answers</h2>
+<p>Gates answer in their own way: the owner in the dashboard's Approvals page; a device holding <code>dba:approvals:answer</code> with <code>GET /api/v1/gate-requests</code> and <code>POST /api/v1/gate-requests/{id}/answer</code> (each request lists the device's own gates in <code>answer_as</code>; <code>dba approvals</code> in the CLI); authenticator apps and security keys on the approval page linked from the owner's notice (<code>/gate.html</code>, over <code>GET /api/v1/gate-links/{token}</code> and <code>POST …/answer</code>); a webhook service by answering devicebasedauth.org's signed POST (<a href="https://github.com/curtcox/device-based-auth/blob/main/spec/events.md">spec/events.md §6</a>); Duo and Okta in their apps. An entry waits at most a day, or up to a week (<code>timeout_s</code> ≤ 604800) when all its gates are webhooks. A site that sends <code>request.body_sha256</code> (the body's SHA-256, base64url) to <code>/authorize</code> binds the gate request to that method, URL and body: the webhook is told them as <code>http</code>, and another body opens another request.</p>
+</section>
+<section id="confirmation">
+<h2>Periodic confirmation</h2>
+<p><strong>Periodic confirmation.</strong> A credential issued with <code>confirm: { gates, every_s }</code> (chosen by the owner on the approval page, or sent to <code>POST /api/v1/credentials</code>) works only while its device holds a recent <em>confirmation</em>: the device calls <code>POST /api/v1/credentials/{cid}/confirm</code>, its gates approve, and it receives a <code>dba-confirmation+jwt</code> to send as the <code>DBA-Confirmation</code> header. Offline verifiers check it like the credential (signature, the same <code>cid</code>, <code>sub</code> and key); the dashboard's "Stop trusting now" ends it at once for online checks. The CLI (<code>dba confirm</code>, then automatically) and the browser SDK (<code>confirm()</code>, then automatically) keep one current.</p>
+</section>
+<section id="sign-in">
+<h2>Sign-in gates</h2>
+<p><strong>Sign-in gates</strong> hold a Sign in with devicebasedauth.org (per site or by default), or the dashboard itself, until gates approve; see <a href="/docs/index.html#oidc">Sign in</a>. They are read with <code>GET /api/v1/settings/sign-in-gates</code> (<code>{ default, audiences, dashboard }</code>) and set with <code>PUT</code>; until the dashboard's own gate approves, a dashboard sign-in can only confirm itself (<code>POST /api/v1/session/confirm</code>, or <code>POST /api/v1/session/recover</code> with a recovery code), and anything else answers <code>403 sign_in_gate_required</code>. Changing them needs a dashboard session (a signed-in browser, or a device holding <code>dba:session</code>) and a recent sign-in; API keys and other devices get <code>403 session_required</code>. A change that loosens them (removing gates, letting more gates or a timeout pass) waits until their current gates approve that exact change, so a stolen session cannot switch them off.</p>
+</section>
+<section id="samples">
+<h2>Samples</h2>
+<p class="small muted">Samples run in CI: an approval service in <a href="https://github.com/curtcox/device-based-auth/blob/main/docs/samples/gate-webhook.mjs">Node</a> and <a href="https://github.com/curtcox/device-based-auth/blob/main/docs/samples/gate_webhook.py">Python</a>, and <a href="https://github.com/curtcox/device-based-auth/blob/main/docs/samples/approve-from-cli.sh">a CLI device that approves another's confirmation</a>.</p>
+</section>
+</div>
+</div>
+</main>
+<footer class="site-footer"><div class="bar"><span>devicebasedauth.org</span><a href="/docs/">Docs</a><a href="/tools/">Developer tools</a><a href="/pricing.html">Pricing</a><a href="/app.html">Dashboard</a><a href="/openapi.json">OpenAPI</a><a href="/llms.txt">llms.txt</a><a href="/terms.html">Terms</a><a href="/privacy.html">Privacy</a><a href="/sitemap.html">Site map</a><a href="https://github.com/curtcox/device-based-auth">Source</a></div></footer>
+</body>
+</html>

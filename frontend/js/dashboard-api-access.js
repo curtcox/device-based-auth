@@ -25,6 +25,10 @@ const SCOPES = {
   'models:invoke': 'Call AI models through your provider links (the broker fee is paid from the balance).'
 };
 
+/** The command for the commonest job people make a key for, from docs/samples/staging-audience.sh. */
+const KEYLESS_ENROLL = `dba enroll --aud devicebasedauth.org --name "Site setup" \\
+  --grant '{"actions":["dba:audiences:read","dba:audiences:write"],"resources":["example.com"],"limits":{"spend_usd_per_month":1}}'`;
+
 const DEVICE_KINDS = ['browser', 'phone', 'desktop', 'server', 'cli', 'agent', 'iot', 'other'];
 
 /** The audience checkboxes of the issue and token forms, all described by one hint. */
@@ -122,7 +126,9 @@ export async function keys() {
         replace(view, list);
         reveal($('#new-key'), notice('warn', h('p', {}, h('strong', {}, 'Copy this secret now. '), 'It is shown once and only its digest is stored.'),
           h('div', { class: 'secret', id: 'key-secret' }, key.secret), h('div', { class: 'actions' }, withHelp(copyButton('Copy secret', () => key.secret), 'Copies the secret. Keep it where your server reads secrets, never in code or logs; it cannot be shown again.')),
-          h('p', { class: 'small' }, 'Use it as ', h('code', {}, 'Authorization: ApiKey <secret>'), '.')));
+          h('p', { class: 'small' }, 'Use it as ', h('code', {}, 'Authorization: ApiKey <secret>'), `. It has ${key.secret.length} characters: check that all of them were stored.`),
+          h('p', { class: 'small', id: 'key-store-help' }, 'On a Mac, the password prompt of ', h('code', {}, 'security'), ' keeps only the first 128 characters. Copy the secret, then store it whole with: ',
+            h('code', {}, 'security add-generic-password -U -a "$USER" -s dba-api-key -w "$(pbpaste)"'))));
       } catch (error) { reveal(created, errorBox(error)); }
     });
   });
@@ -144,6 +150,18 @@ export async function keys() {
         h('p', {}, 'Read more in ', h('a', { href: '/docs/api/credentials.html' }, 'the credentials API'), ', ', h('a', { href: '/docs/concepts/agent-key.html' }, 'Agent key'), ' and ', h('a', { href: '/docs/agents.html' }, 'Agents'), '.')
       ]
     }),
+    h('section', { id: 'key-or-device' },
+      h('h2', {}, 'Do you need an API key?'),
+      h('p', {}, 'Often not. An enrolled device keeps its own key, so there is no secret to copy or leak, and its grants can name one site and a spending limit.'),
+      table(['Job', 'Use'], [
+        ['Commands on your own computer', 'An enrolled device'],
+        ['A CI job or a server that runs commands', ['An enrolled device, or an ', h('a', { href: '#tokens' }, 'enrollment token'), ' for many']],
+        ['An AI agent', ['Its own sign-in (OAuth) to the MCP server, or an enrolled device']],
+        ['Registering or changing your site', ['An enrolled device: ', h('a', { href: '/docs/site-setup.html' }, 'Register your site')]],
+        ['Your server asking for online decisions (/authorize)', 'An API key with only the authorize scope']
+      ]),
+      h('p', {}, 'To enroll a device that may change one site: '),
+      h('pre', { class: 'code' }, KEYLESS_ENROLL)),
     h('p', { class: 'muted' }, 'Apps you connected to the MCP server (OAuth) are listed with the keys; revoking one cuts it off at once.'),
     created,
     rows.length ? [h('p', { class: 'small' }, revokeHelp), table(['Name', 'Scopes', 'Created', ''], rows)] : h('p', { class: 'muted' }, 'No API keys yet.'),

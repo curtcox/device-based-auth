@@ -48,12 +48,13 @@
 - dba:guide/certificates: mTLS with your own PKI https://devicebasedauth.org/docs/certificates.html
 - dba:guide/developer-docs: Developer docs https://devicebasedauth.org/docs/
 - dba:guide/devices: Phones and PCs: Android, iOS and TPM https://devicebasedauth.org/docs/devices.html
+- dba:guide/gates: Gates https://devicebasedauth.org/docs/gates.html
 - dba:guide/github: Building with GitHub https://devicebasedauth.org/docs/github.html
 - dba:guide/joined: Joined accounts https://devicebasedauth.org/docs/joined.html
 - dba:guide/named-lists: Named area and hours lists https://devicebasedauth.org/docs/named-lists.html
 - dba:guide/networks: Network rules and address lists https://devicebasedauth.org/docs/networks.html
-- dba:guide/site-setup: One-click site setup https://devicebasedauth.org/docs/site-setup.html
-- dba:guide/staging: Staging an audience https://devicebasedauth.org/docs/staging.html
+- dba:guide/site-setup: Register your site https://devicebasedauth.org/docs/site-setup.html
+- dba:guide/staging: Audience files and limited credentials https://devicebasedauth.org/docs/staging.html
 - dba:guide/static-web-apps: Static web apps https://devicebasedauth.org/docs/static-web-apps.html
 
 ### Examples
@@ -266,7 +267,7 @@
 - dba:op/post_api_v1_account_clerk_link: POST /api/v1/account/clerk-link https://devicebasedauth.org/docs/api/account.html#post_api_v1_account_clerk_link
 - dba:op/post_api_v1_account_email: POST /api/v1/account/email https://devicebasedauth.org/docs/api/account.html#post_api_v1_account_email
 - dba:op/post_api_v1_account_email_verify: POST /api/v1/account/email/verify https://devicebasedauth.org/docs/api/account.html#post_api_v1_account_email_verify
-- dba:op/post_api_v1_account_recovery: POST /api/v1/account/recovery https://devicebasedauth.org/docs/api/account.html#post_api_v1_account_recovery
+- dba:op/post_api_v1_account_recovery: POST /api/v1/account/recovery https://devicebasedauth.org/docs/api/account-2.html#post_api_v1_account_recovery
 - dba:op/post_api_v1_address_lists: POST /api/v1/address-lists https://devicebasedauth.org/docs/api/audiences.html#post_api_v1_address_lists
 - dba:op/post_api_v1_agent_keys: POST /api/v1/agent-keys https://devicebasedauth.org/docs/api/providers.html#post_api_v1_agent_keys
 - dba:op/post_api_v1_agent_keys_cid_renew: POST /api/v1/agent-keys/{cid}/renew https://devicebasedauth.org/docs/api/providers.html#post_api_v1_agent_keys_cid_renew

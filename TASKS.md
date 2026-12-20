@@ -333,9 +333,12 @@ the detail.
   - [ ] Add, remove and test gates from MCP and the CLI ^gates-mcp needs:js,docs,tests after:owner-approved-changes
   - [ ] Accept account_events in the audience file and its MCP tools ^account-events-apply needs:js,docs,tests after:owner-approved-changes
   - [ ] Should an OAuth grant be able to name the audiences it may change? ^oauth-audience-resources needs:decide who:curt
-  - [/] One guide to registering a site, linked from everywhere people look ^audience-setup-docs needs:docs,tests who:claude
-  - [/] Say when a device credential does the job and no API key is needed ^key-or-device-docs needs:docs who:claude
-  - [/] Make a refused API key's 401 and its docs say what to fix ^invalid-auth-help needs:js,docs,tests who:claude
+  - [x] One guide to registering a site, linked from everywhere people look ^audience-setup-docs needs:docs,tests who:claude done:2026-12-20
+    Guide /docs/site-setup.html linked from every place listed; docs-links.test.js keeps it so
+  - [x] Say when a device credential does the job and no API key is needed ^key-or-device-docs needs:docs who:claude done:2026-12-20
+    Table in the docs and on the API keys page, before the form
+  - [x] Make a refused API key's 401 and its docs say what to fix ^invalid-auth-help needs:js,docs,tests who:claude done:2026-12-20
+    401 carries reason wrong_scheme, malformed, altered or not_accepted; api-key-errors.test.js
   - [x] Show whether a browser can confirm it is you, before anything needs it ^confirm-status needs:js,docs,tests who:claude done:2026-12-19
   - [x] Approval and consent pages check everything first, and lead through any missing setup ^approve-readiness needs:js,tests after:confirm-status who:claude done:2026-12-19
   - [x] Explain the 72-hour wait and the waiting-passkey warning in the accounts guide, linked from both ^first-passkey-docs who:claude needs:docs done:2026-12-19

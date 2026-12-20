@@ -92,7 +92,7 @@ export class AccountKeys {
   async op_authenticate_key({ id, hash, rate }, now) {
     if (rate) await this.op_rate_limit(rate, now);
     const key = await this.storage.get(`key:${id}`);
-    assert(key && key.kind !== 'oauth' && !key.revoked_at && key.hash === hash, 'invalid_auth', 'Invalid API key', 401);
+    assert(key && key.kind !== 'oauth' && !key.revoked_at && key.hash === hash, 'invalid_auth', 'This API key is complete but no longer accepted: it was revoked. Make a new one', 401, { reason: 'not_accepted' });
     return { scopes: key.scopes };
   }
 

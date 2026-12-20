@@ -65,7 +65,7 @@ dba agent-key revoke crd_…</code></pre></section>
 <section id="hours-lists" data-ref="dba:cli/hours-lists"><h2><code>hours-lists</code></h2><p>take --tz ZONE --windows &quot;mon-fri 09:00-17:00; …&quot; or --file F.</p><pre data-language="sh"><code>dba hours-lists [list|show ID|delete ID]  Named hours lists for when.lists; create --name NAME and set ID</code></pre></section>
 <section id="ca" data-ref="dba:cli/ca"><h2><code>ca</code></h2><p>The account&#39;s own certificate authorities: create --label L</p><pre data-language="sh"><code>dba ca [list|show ID|delete ID]</code></pre></section>
 <section id="net" data-ref="dba:cli/net"><h2><code>net</code></h2><p>The address and round trip devicebasedauth.org sees, and</p><pre data-language="sh"><code>dba net test [--samples N] [--json]</code></pre></section>
-<section id="audiences" data-ref="dba:cli/audiences"><h2><code>audiences</code></h2><p>An audience as FILE describes it (staging): what apply would do,</p><pre data-language="sh"><code>dba audiences plan FILE
+<section id="audiences" data-ref="dba:cli/audiences"><h2><code>audiences</code></h2><p>What apply would do for the site FILE describes, in production</p><pre data-language="sh"><code>dba audiences plan FILE
 dba audiences apply FILE [--wait S]
 dba audiences status FILE
 dba audiences setup DOMAIN [--preview]</code></pre></section>

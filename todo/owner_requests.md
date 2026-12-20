@@ -266,7 +266,7 @@ documented, but not at the places they looked. Read on that date:
 | `POST /api/v1/keys` reference | "The secret is shown once" | That only a dashboard session with a recent sign-in may call it |
 | Error entry `invalid_auth` | "Local authentication is disabled"; correct "the field you just filled in" | Anything about an API key |
 
-### `^audience-setup-docs`: one guide to registering a site, found from everywhere
+### `^audience-setup-docs`: one guide to registering a site, found from everywhere (built 2026-12-20)
 
 - A task guide, "Register your site", that starts from what the reader has (a site that publishes a setup file,
   a terminal, an agent, the dashboard) and gives the shortest way for each, production first. Staging becomes
@@ -278,14 +278,14 @@ documented, but not at the places they looked. Read on that date:
 - A test keeps it so: every tool in `MCP_TOOLS` appears in the docs home's MCP section, and every guide is
   linked from `llms.txt`.
 
-### `^key-or-device-docs`: say when an API key is not needed
+### `^key-or-device-docs`: say when an API key is not needed (built 2026-12-20)
 
 On the API keys page, in its reference entries and in the docs' authentication section, a short table of
 common jobs and the narrowest credential for each: an enrolled device for a person's machine, a CI job or an
 agent, and an API key for a server calling `/authorize`. The API keys page says this before the form, with the
 `dba enroll` command. The `/api/v1/keys` entries state who may call them and the recent sign-in.
 
-### `^invalid-auth-help`: a `401` that says what to fix
+### `^invalid-auth-help`: a `401` that says what to fix (built 2026-12-20)
 
 - The error entry covers each way of signing in. For an API key: truncated or altered in copying, revoked, or
   sent with the wrong scheme (`Authorization: ApiKey dbak_…`).

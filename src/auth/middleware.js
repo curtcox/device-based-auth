@@ -32,6 +32,9 @@ export async function authenticate(request, env, { anyAudience = false, recovery
     const init = await rpc(env.ACCOUNTS, account, 'init', { account, rate: { id: 'session', limit: SESSION_RATE }, session: session_key, addr: clientAddress(request) });
     return { account, session: true, kind: 'local', rated: true, session_key, dashboard: init.dashboard, ...dashboardNet(init, request) };
   }
+  // A key sent the way another service wants it would otherwise be refused as something else.
+  const misplaced = /^(\S+)\s+dbak_/.exec(header);
+  assert(!misplaced || misplaced[1] === 'ApiKey', 'invalid_auth', 'An API key is sent as Authorization: ApiKey dbak_…, not with another scheme', 401, { reason: 'wrong_scheme' });
   if (header.startsWith('DBA ')) return authenticateDevice(request, env, header.slice(4).trim(), { anyAudience, recovery });
   if (header.startsWith('Bearer ')) {
     const token = header.slice(7).trim();
@@ -50,8 +53,10 @@ export async function authenticate(request, env, { anyAudience = false, recovery
   }
   if (header.startsWith('ApiKey ')) {
     const token = header.slice(7).trim();
+    assert(token.startsWith(API_KEY_PREFIX), 'invalid_auth', `Invalid API key: a key starts with ${API_KEY_PREFIX}`, 401, { reason: 'malformed' });
     const payload = await verifyToken(token, API_KEY_PREFIX, env.TOKEN_SIGNING_KEY, 2048);
-    assert(payload && typeof payload.account === 'string' && typeof payload.id === 'string', 'invalid_auth', 'Invalid API key', 401);
+    // The signature says only whether this server made the string, so it tells nobody which keys exist.
+    assert(payload && typeof payload.account === 'string' && typeof payload.id === 'string', 'invalid_auth', `Invalid API key: part of it is missing or was changed in copying (${token.length} characters arrived)`, 401, { reason: 'altered' });
     const key = await rpc(env.ACCOUNTS, payload.account, 'authenticate-key', { id: payload.id, hash: await digest(token), rate: { id: payload.id, limit: RATE } });
     return { account: payload.account, key_id: payload.id, scopes: key.scopes, session: false, kind: 'key', rated: true };
   }

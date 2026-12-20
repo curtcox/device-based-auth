@@ -3,19 +3,20 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Staging an audience — devicebasedauth.org</title>
-<meta name="description" content="Set up a site's staging audience from CI or a CLI with a credential that can change only that audience: plan, apply and resume, and hand the rest to the owner.">
+<title>Audience files and limited credentials — devicebasedauth.org</title>
+<meta name="description" content="Set up a site, in production or staging, from CI or a CLI with a credential that can change only that audience: plan, apply and resume, and hand the rest to the owner.">
 <link rel="icon" href="/favicon.svg" type="image/svg+xml">
 <link rel="stylesheet" href="/css/site.css">
 <script type="module" src="/js/docs.js"></script>
 <link rel="stylesheet" href="/docs-kit/kit.css">
-<script type="application/json" id="dba-docs">{"id": "dba:guide/staging", "kind": "guide", "summary": "Set up a staging audience with a credential limited to it: dba audiences plan, apply and status, or the MCP tools plan_audience and apply_audience.", "links": {"uses": ["dba:op/post_api_v1_audiences", "dba:op/patch_api_v1_audiences_name", "dba:op/post_api_v1_audiences_name_domain_proof"]}}</script>
+<script type="application/json" id="dba-docs">{"id": "dba:guide/staging", "kind": "guide", "summary": "Set up a production or staging audience with a credential limited to it: dba audiences plan, apply and status, or the MCP tools plan_audience and apply_audience.", "links": {"uses": ["dba:op/post_api_v1_audiences", "dba:op/patch_api_v1_audiences_name", "dba:op/post_api_v1_audiences_name_domain_proof"], "see_also": ["dba:guide/site-setup"]}}</script>
 </head>
 <body>
 <a class="skip-link" href="#main">Skip to content</a>
 <header class="site-header"><div class="bar"><a class="brand" href="/"><img src="/logo.svg" alt="" width="43" height="28">devicebasedauth.org</a><nav class="site-nav" aria-label="Site"><a href="/docs/" aria-current="page">Docs</a><a href="/tools/">Tools</a><a href="/pricing.html">Pricing</a><a class="button small" href="/app.html">Dashboard</a></nav></div></header>
 <main id="main">
-<h1>Staging an audience</h1>
+<h1>Audience files and limited credentials</h1>
+<p>New here? Start with <a href="/docs/site-setup.html">Register your site</a>. Everything on this page works the same for a production site: use its name in place of <code>staging.example.com</code>.</p>
 <p class="lead">A site's staging, such as <code>staging.example.com</code>, is an audience of its own. Set it up from CI or a terminal with a credential that can change that audience and nothing else: describe the audience in a file kept in the site's repository, and let <code>dba audiences apply</code> do what the credential may and say what is left for the owner. Running it again resumes from wherever things stand.</p>
 <div class="docs-layout">
 <nav class="docs-toc" aria-label="On this page"><ol>

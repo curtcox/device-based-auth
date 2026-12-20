@@ -8,7 +8,8 @@ links:
 A credential's `aud` claim lists the audiences it is valid for. A site registers its audience to
 publish its action catalog, set a revocation webhook, ask for online decisions and offer sign-in.
 A site that publishes a [setup file](https://devicebasedauth.org/docs/site-setup.html) is registered
-by entering its domain. Otherwise, registering proves control of the domain with a `/.well-known/devicebasedauth.json` file.
+by entering its domain. [Register your site](https://devicebasedauth.org/docs/site-setup.html) compares every way, including
+`dba audiences plan` and `apply` from a file. Without a setup file, registering proves control of the domain with a `/.well-known/devicebasedauth.json` file.
 Automation can request a 15-minute proof, publish it at the exact hostname, then check the public
 document through REST or MCP before registering. Registration checks the document again. See the
 [domain proof contract](https://github.com/curtcox/device-based-auth/blob/main/spec/domain-proof.md)
