@@ -14,6 +14,9 @@ the only source of truth for what is done, in progress and left. Agents: see "Wo
   vendor terms D23–D35). P2PMFA circles (B19) and frame 1.3–1.6 are deployed; Fragment Kit Slice C
   (B20) waits on notjustme.us.
 
+Longer notes of finished tasks are under the same `^id` in [done/tasks_notes.md](done/tasks_notes.md) and
+[done/tasks_notes_2.md](done/tasks_notes_2.md), not linked from each task.
+
 Tasks keep the IDs the status files gave them: `L…` launch blockers, `S…` soon after launch,
 `D…` decisions, `B…` backlog. Each plan linked here has its own "where it stands" section with
 the detail.
@@ -49,7 +52,6 @@ the detail.
   Daily cost monitor (rerun hourly while missing or failed); alert at 80% of status-list capacity.
   **Left**: watch the first real reports
   - [x] State a loss budget; document provider-side caps or alerts; remove `COST_SAFETY_FAIL_OPEN` or justify it ^loss-budget needs:decide,ops who:curt,claude done:2026-12-15
-    Notes in [done/tasks_notes.md](done/tasks_notes.md).
   2026-12-18: the public books show 2 measured December days totaling 1,548 µ$ of metered cost. A free inspect request reached the handler (invalid_format); alert delivery remains unverified.
   2026-12-18: ALERT_WEBHOOK_URL is absent from the GitHub repository and production environment secrets. The deployed Worker's alert configuration and delivery still need confirmation.
 - [/] Terms, Privacy, acceptable use ^L11 needs:legal who:curt
@@ -60,17 +62,13 @@ the detail.
   Self-review and fixes in [review-log.md](docs/security/review-log.md).
   **Left**: independent review
   - [x] Online /authorize refuses a proof used before its account object restarted, from the decision log (no price or protocol change) ^authorize-replay who:claude needs:js done:2026-12-16
-    Notes in [done/tasks_notes.md](done/tasks_notes.md).
   Owner 2026-12-16 (asked in session): outside security reviews are deferred
 - [x] Website: dashboard, approvals, consent, developer tools, pricing, docs ^L13
   Playwright in CI; light/dark; phone width
 - [x] Publish `@devicebasedauth/verify` and the CLI to npm ^L14 done:2026-12-16
   - [x] Add the LICENSE file both packages name (MIT) who:claude done:2026-12-13
-    Notes in [done/tasks_notes.md](done/tasks_notes.md).
   - [x] Publish `@devicebasedauth/verify`, then the CLI, to npm needs:ops,secrets who:curt #external done:2026-12-16
-    Notes in [done/tasks_notes.md](done/tasks_notes.md).
 - [x] Records do not outlive what paid for them ^L15
-  `AccountDO.compact()` drops expired records after 13 months; deletes are priced in
 
 ## Soon after launch
 
@@ -88,18 +86,14 @@ the detail.
 - [x] Python and Go verifiers ^S5
   **Owner**: publish to PyPI, tag the Go module
 - [x] Publish the Python verifier to PyPI and tag the Go module ^S5-publish needs:ops,secrets who:curt #external done:2026-12-18
-  Notes in [done/tasks_notes.md](done/tasks_notes.md).
 - [ ] Issuer signing keys in an external KMS/HSM ^S6 needs:ops who:curt #external
 - [x] CLI auto-renewal at 2/3 of lifetime ^S7
 - [/] Recent re-authentication for sensitive changes; issuance notices ^S8 needs:ops who:curt #external
   Web Push and SES email built.
   **Left**: SES domain, IAM key and variables (deployment.md §3a); live checks
 - [x] Issuer-key compromise recovery ^S9
-  Notes in [done/tasks_notes.md](done/tasks_notes.md).
 - [x] Re-sign lists signed by a withdrawn issuer key within the hour, not 12 hours ^resign-withdrawn who:claude needs:js done:2026-12-16
-  Notes in [done/tasks_notes.md](done/tasks_notes.md).
 - [x] `?dry_run=1` and balance on billable routes ^S10 who:claude done:2026-12-13
-  Notes in [done/tasks_notes.md](done/tasks_notes.md).
 - [x] CLI `dba list` ^S11
 - [/] MCP server protected by OAuth ^S12 needs:ops who:curt
   **Left**: live check with a real MCP client
@@ -116,7 +110,6 @@ the detail.
   Deployed releases: 1.2, 1.3 (B19 circle-policy read), 1.4 (durable gate requests, B20 FK1), 1.5 (both) and 1.6 (asks again after a revocation), each at `/frame/v<release>/`.
   **Left**: live check with a real embedder on cronly or subetha
 - [x] Fix the open Dependabot alerts (cross-spawn critical/high, glob moderate in package-lock.json) ^dependabot who:claude done:2026-12-13
-  Notes in [done/tasks_notes.md](done/tasks_notes.md).
 - [ ] Publish @devicebasedauth/verify 0.2.0 to npm ^verify-0-2-0 who:curt needs:ops,secrets #external
   0.1.0 refuses account.changed events and grants that name where.lists or polygon areas; the version in packages/verify is now 0.2.0, with the CLI's pin. Run npm publish -w packages/verify (docs/ops/deployment.md §6). The CLI itself keeps 0.1.0 on npm until its next release.
 
@@ -126,50 +119,30 @@ the detail.
   The device.
   DBA only ever sees public keys.
 - [x] Credential format ^D2 needs:decide who:curt done:2026-12-15
-  Implemented, awaiting approval
-  Compact JWS (ES256) with readable inspect views; X.509 export for mTLS (B3).
-  Forced: approved by the owner 2026-12-15 (asked in session)
 - [x] Offline and online verification, and who pays ^D3 done:2026-11-18
   Offline free; online decisions metered and billed to the audience.
 - [x] Location constraints ^D4 done:2026-11-18
-  Network-observed or device-reported, per grant (`where.source`); neither is tamper-proof without attestation (B5).
 - [x] Billing across sibling sites ^D5 done:2026-11-18
-  Separate balances and Stripe products per site; since superseded by tally's shared balance (2026-12-09), whose allowance moves also replace D19.
 - [x] Prices ^D6 done:2026-11-18
-  corrected by D15/D18
-  Issue/rotate 89, renew 25, online decision 15, metered read 9, token 9, OIDC sign-in 15, audience 100, security email 200; $5 minimum deposit.
-  Recalibrate from measured costs (S3).
 - [x] Site sign-in alongside Clerk ^D7 done:2026-11-27
-  Direct DBA sign-in alongside Clerk: device-bound sessions on cronly and hashbin, DBA OIDC on subetha.
-  Custom OIDC inside Clerk is optional.
 - [ ] Operating entity and dormant accounts ^D8 needs:legal,decide who:curt
   Same LLC and Cloudflare account as hashbin and cronly; close zero-balance accounts with no live credentials after 12 months idle, after notice.
   Owner 2026-12-16 (asked in session): build the closure now, switched off until legal approves (^dormant-close)
   - [x] Close dormant accounts: zero balance, no live credentials, 12 idle months, after notice; switched off until D8's legal review ^dormant-close who:claude needs:js done:2026-12-16
-    Notes in [done/tasks_notes.md](done/tasks_notes.md).
   - [x] Let accounts made by paying close when dormant: tally tells DBA whether the account holds any money (yes or no), since their device is the only way to reach it ^dormant-signup-accounts who:curt,claude needs:decide done:2026-12-16
     Owner 2026-12-16 (asked in session): tally may tell DBA whether an account holds any money, yes or no; build it, still switched off until D8's legal review
-    Notes in [done/tasks_notes.md](done/tasks_notes.md).
   Owner 2026-12-16 (asked in session): form the LLC first, then fill in the legal pages in its name
 - [x] Security email provider and payer ^D9 done:2026-11-21
   Amazon SES; 200 µ$ per email, charged to the account (S8).
 - [x] Android Play Integrity ^D10 needs:decide who:curt done:2026-12-15
-  Notes in [done/tasks_notes.md](done/tasks_notes.md).
 - [x] Online decision price 12 → 14 µ$ ^D11 done:2026-11-18
   Since raised to 15 by D18.
 - [x] Additional gates (master plan §6.4) ^D12 done:2026-11-19
-  Notes in [done/tasks_notes.md](done/tasks_notes.md).
 - [x] Gate and confirmation prices ^D13 needs:decide who:curt done:2026-12-15
-  Notes in [done/tasks_notes.md](done/tasks_notes.md).
 - [x] Paid accounts without Clerk ^D14 done:2026-11-21
-  Notes in [done/tasks_notes.md](done/tasks_notes.md).
 - [x] DPoP replay after an account object restarts ^D15 done:2026-11-22
-  DPoP server nonces (RFC 9449 §8) for an object's first 60 s; SDK v1.4.0+, dashboard, CLI and samples answer them.
-  Online `/authorize`'s replay cache stays in memory (review log, Known limits).
 - [x] Network constraints (master plan §3.6) ^D16 done:2026-11-19
-  Notes in [done/tasks_notes.md](done/tasks_notes.md).
 - [x] Network constraint prices ^D17 needs:decide who:curt done:2026-12-15
-  Notes in [done/tasks_notes.md](done/tasks_notes.md).
 - [x] Month-rollover writes in the cost model ^D18 done:2026-11-27
   Floor correction: reads/tokens 9, decisions/sign-ins 15, issue/rotate 89.
 - [-] Transfers between one person's own site balances ^D19 needs:legal,decide who:curt
@@ -183,10 +156,7 @@ the detail.
   2026-12-16: tally already does this (allowance moves; tally DECISIONS T13 supersedes D5 and D19), so joined_accounts.md §7 is not needed; proposed: cancel D19, J4 and D20's transfer price
   the owner cancelled transfers 2026-12-16 (asked in session): tally already moves one person's money between site allowances (POST /v1/allowances/move; tally DECISIONS T13)
 - [x] Prices for joined accounts ^D20 needs:decide after:D19 who:curt done:2026-12-16
-  Notes in [done/tasks_notes.md](done/tasks_notes.md).
 - [x] GitHub: who holds access, identity, billing ^D21 done:2026-11-29
-  One operator GitHub App run by DBA mints down-scoped tokens or proxies under DBA grants; no sibling holds a GitHub secret; GitHub is a linked identity on DBA.
-  [Plan](todo/github_integration.md) §2.
 - [-] Per-vendor prices (GitHub) ^D22
   Superseded by D37: one price per operation family instead.
 - [-] Per-vendor prices (Anthropic) ^D25
@@ -200,41 +170,30 @@ the detail.
 - [ ] GitHub App registration, partner programme, terms ^D23 needs:ops,legal,decide who:curt #external
   App name, owning org and permissions; free Marketplace listing; secret scanning partner programme; Terms/Privacy for GitHub data on all four sites.
 - [x] Anthropic and Claude: who pays, connectors, identity ^D24 done:2026-11-29
-  Notes in [done/tasks_notes.md](done/tasks_notes.md).
 - [ ] Anthropic registrations and terms ^D26 needs:ops,legal,decide who:curt #external
   Operator Claude organization, the OAuth app and Linked Billing beta terms, directory submissions, Terms/Privacy on all four sites.
 - [x] OpenAI, ChatGPT and Codex: who pays, plugin, identity ^D27 done:2026-11-29
-  Notes in [done/tasks_notes.md](done/tasks_notes.md).
 - [ ] OpenAI registrations and terms ^D29 needs:ops,legal,decide who:curt #external
   Operator organization with a hard spend limit; WIF custom issuer enablement; Plugin Directory submission; Sign in with ChatGPT trial; legal review of the operator-paid broker against the no-reselling clause; Terms/Privacy.
 - [x] Microsoft 365, Teams, Copilot and Azure ^D30 done:2026-11-29
-  Notes in [done/tasks_notes.md](done/tasks_notes.md).
   [Plan](todo/microsoft_integration.md) §2.
 - [ ] Microsoft registrations and terms ^D32 needs:ops,legal,decide who:curt #external
   Operator tenant and app, publisher verification, Publisher Attestation, store and Marketplace (list-only) submissions, Azure Bot and subscription, certified connector, External MFA provider, Terms/Privacy.
 - [x] Google Workspace, Gemini, Cloud, Android and Chrome ^D33 done:2026-11-29
-  Notes in [done/tasks_notes.md](done/tasks_notes.md).
   [Plan](todo/google_integration.md) §2.
 - [ ] Google registrations and terms ^D35 needs:ops,legal,decide who:curt #external
   Operator Cloud organization and projects, brand and sensitive-scope verification, RISC receiver, Marketplace/Chrome Web Store/Gemini listings, Wallet relying party, Android developer verification, Terms/Privacy under Google's Limited Use rules.
 - [x] Vendor integrations as one programme ^D36 done:2026-11-29
-  Notes in [done/tasks_notes.md](done/tasks_notes.md).
 - [x] Family prices for vendor operations ^D37 done:2026-12-01
-  Notes in [done/tasks_notes.md](done/tasks_notes.md).
 - [x] Interactive documentation ^D38 done:2026-12-02
-  Notes in [done/tasks_notes.md](done/tasks_notes.md).
   [Plan](todo/interactive_docs.md) §1, §11.
 
 ## Backlog
 
 - [x] Revocation webhooks to audiences ^B1
-  Notes in [done/tasks_notes.md](done/tasks_notes.md).
 - [x] Fleet enrollment tokens (`dbae_`) ^B2
-  Notes in [done/tasks_notes.md](done/tasks_notes.md).
 - [x] X.509 client certificates for mTLS ^B3
-  Notes in [done/tasks_notes.md](done/tasks_notes.md).
 - [x] Shared replay cache for offline verifiers ^B4
-  Notes in [done/tasks_notes.md](done/tasks_notes.md).
 - [/] Device attestation in `device.attestation` ^B5 needs:ops who:curt
   required by grants (`require.attestation`, `verified_boot`, `app_ids`) and checked offline by all three verifiers: Android Key Attestation, Apple App Attest, TPM 2.0 (Microsoft AIK or EK credential activation).
   **Left**: live checks on a real Android phone, iPhone app, Windows PC and physical TPM; Play Integrity waits on D10
@@ -265,9 +224,7 @@ the detail.
   **Built** behind `github_app`, `github_directory`, `github_secret_scanning`: App, token and proxy (incl. attestations read); sign-in link; Actions trust and `setup-dba`; event routes; import, provenance, Sigstore build-provenance verification (`/api/v1/github/attestations/verify`) and approval-page GitHub Pages owner display; site actions; org/team rules and reconcile; leaked keys; dev container and docs.
   **Left**: D23 registration and partner enrolment, live checks
   - [x] `cronly-job`/`subetha-notify` Actions; subetha issue, check-run and `repository_dispatch` deliveries done:2026-12-14
-    Notes in [done/tasks_notes.md](done/tasks_notes.md).
   - [x] Template repositories wiring Actions, event routes and hashbin publish (plan §13), each exercised by CI ^gh-templates done:2026-12-14
-    Notes in [done/tasks_notes.md](done/tasks_notes.md).
   - [x] Publish the dev container feature to GHCR (dba-actions `^ghcr-feature`) needs:ops who:curt #external done:2026-12-18
   - [ ] D23 registration and partner enrolment, then live checks needs:ops who:curt #external after:D23
   2026-12-18: dba-actions run 50345212668 published ghcr.io/curtcox/dba-actions/dba:0.1.0 with package-write permission. The public package installed in a fresh dev container without credentials in run 50345447123; dba --help and DBA_KEY_STORE=file passed.
@@ -276,13 +233,11 @@ the detail.
   Message Batches `/api/v1/claude/batches`, Files API `/api/v1/claude/files*`) and site AI features, Managed Agents sessions and webhooks, `require.claude_org`, provenance.
   **Left**: live checks with Claude, D26 (OAuth app/Linked billing terms, listings)
   - [x] Move cronly prose features off the operator key onto the broker done:2026-12-14
-    Notes in [done/tasks_notes.md](done/tasks_notes.md).
   - [ ] Live checks with Claude needs:ops who:curt after:D26
 - [/] OpenAI, ChatGPT and Codex integration ^B14
   OpenAI, ChatGPT and Codex ([plan](todo/openai_integration.md) §3, OA1–OA12), mostly built as B17 pieces (flags `openai_wif`, `openai_signin`, `chatgpt_mtls`, `operator_payers`): ChatGPT/Codex clients, `_meta["mcp/www_authenticate"]` and invoking/invoked strings, plugin, gateway MCP Events, links, Sign in with ChatGPT link, Responses/Batches (`/api/v1/openai/batches`)/Audio Transcriptions (`/api/v1/openai/audio/transcriptions`)/Vector Stores (`/api/v1/openai/vector_stores*`)/Realtime/moderation and site features, ingest and API webhook registration (`/api/v1/openai/webhooks`), local `dba openai login\|status\|logout\|draft` in the CLI, `require.openai_org`/`chatgpt_workspace`, agent-traffic rules.
   **Left**: live checks (incl. an Agents API vault and a ChatGPT MCP Events subscription), D29; hashbin's AI host pins OpenAI models that retire **2027-01-14**
   - [x] Agents API; subetha MCP Events done:2026-12-14
-    Notes in [done/tasks_notes.md](done/tasks_notes.md).
   - [ ] Live checks needs:ops who:curt after:D29
 - [/] Microsoft 365, Teams, Copilot and Azure integration ^B15
   Microsoft 365, Teams, Copilot and Azure ([plan](todo/microsoft_integration.md) §3, MS1–MS14).
@@ -299,35 +254,25 @@ the detail.
   `fcm`), sign-in, RISC and Directory sync, routes and watches, site actions, plugin, HTTP-runtime Workspace add-on/link previews/Studio steps and Chat app slash commands (`/workspace-addon/*`), Apps Script, trust policies, import, Vertex, DBSC helpers in `@devicebasedauth/verify`, `digital_credential` gate (ISO 18013-5 mdoc / OpenID4VP), Manifest V3 Chrome extension (`packages/chrome-extension/`).
   **Left**: D35, live checks. Done 2026-12-15: keyless FCM, Chat `app` mode (outbound and the owner's own inbound messages); sibling DBSC dropped by the owner (sibling sign-ins are bearer tokens)
   - [x] subetha Chat `app` mode delivery, subetha keyless FCM consumer, sibling DBSC endpoints who:claude done:2026-12-15
-    Notes in [done/tasks_notes.md](done/tasks_notes.md).
   - [ ] Live checks needs:ops who:curt after:D35
 - [/] Vendor integrations: shared pieces ^B17
   Vendor integrations, shared pieces (D36, D37; [plan](todo/vendor_integrations.md) §9, VX1–VX15); built and proved against fakes and the joined-stack CI.
   Full row: [todo/vendor_integrations_status.md](todo/vendor_integrations_status.md).
   - [x] subetha `app` mode done:2026-12-15
-    Notes in [done/tasks_notes.md](done/tasks_notes.md).
   - [ ] Registrations D23/D26/D29/D32/D35 and live checks needs:ops who:curt #external
   - [x] `DBA_WORKLOAD_KEYS`; `ProviderDO`/`RosterDO` in the cost monitor needs:ops,secrets who:curt #external done:2026-12-18
     - [x] Cost monitor counts every Durable Object class: the deploy looks the namespace ids up instead of a hand-copied list ^monitor-namespaces who:claude needs:js done:2026-12-16
-      Notes in [done/tasks_notes.md](done/tasks_notes.md).
   - [x] Confirm the $50/day agent deposit cap needs:decide who:curt done:2026-12-16
-    Notes in [done/tasks_notes.md](done/tasks_notes.md).
 - [/] Interactive documentation for the four sites ^B18
   Interactive documentation for the four sites ([plan](todo/interactive_docs.md), DX1–DX11; D38); progress in [todo/interactive_docs_progress.md](todo/interactive_docs_progress.md).
   Full row: [todo/interactive_docs_status.md](todo/interactive_docs_status.md).
   - [x] More DBA wave-1 examples: worker verification, enrollment tokens (address lists done) done:2026-12-13
-    Notes in [done/tasks_notes.md](done/tasks_notes.md).
   - [x] DX6–DX9 in the sibling repos (vendor kit v1.0.0, publish manifests and indexes), then sync their manifests here done:2026-12-14
-    Notes in [done/tasks_notes.md](done/tasks_notes.md).
   - [x] Register `dba-run.dev` and turn the runner on (docs/ops/docs-runner.md) needs:ops who:curt #external done:2026-12-18
-    Notes in [done/tasks_notes.md](done/tasks_notes.md).
   - [x] Sibling docs, second pass: wave-1 examples (release the example harness or port it), cronly to Markdown, route tables linked to the generated reference, cross-site links and docs_search on the siblings ^sibling-docs-second who:claude done:2026-12-15
-    Notes in [done/tasks_notes.md](done/tasks_notes.md).
   - [x] Move CI's joined-stack sibling pins to current hashbin, cronly and subetha, so the sibling docs examples run in CI: fix the joined checks that drifted (cronly no longer emits balance.deposited since its tally move; re-record joined-balances: refundable and held_microdollars changed) ^joined-pins-current who:claude done:2026-12-15
-    Notes in [done/tasks_notes.md](done/tasks_notes.md).
   2026-12-18: dba-run.dev deployed on Cloudflare. Verified both frame policies after the code URL redirect and replayed whoami Preview on production at 0 µ$ before enabling the docs controls. The funded Run and revocation check remains.
   - [x] Run whoami on production from the docs runner with a funded account, then End session and check the revocation (live-checks §4.1) ^docs-runner-live who:curt needs:ops done:2026-12-18
-    Notes in [done/tasks_notes.md](done/tasks_notes.md).
 - [/] P2PMFA circle gates, minimum waits and delayed weakening ^B19 who:claude
   ([plan](todo/p2pmfa_circle.md), [service circles](spec/service-circles.md)).
   **Built and on in production** (2026-12-17; flag `circles` turns it off): `min_wait_s` with veto until release in the gate engine and JS/Python/Go verifiers (shared vectors); `circle` gate kind with consented roster, paid invitations, distinct-account quorum/veto and disclosure controls; changes strengthen at once and weaken 24 h after consented announcements (bounded retries, cancellation, stale-approval invalidation); dashboard setup/consent/change review; recovery and locked-sign-in exits; capped aggregate policy read `GET /api/v1/circles/:gate/policy` (`dba:circles:read`, frame 1.3); persistent service-circle attachments with exact consent, uncached per-operation decisions and announced release (`hashbin:circle:*`, RegistryDO seed v17).
@@ -335,16 +280,13 @@ the detail.
   - [ ] Deploy, then HashBin account-wide enforcement in production needs:secrets who:curt
     hashbin 42d7465: CIRCLE_ACTIVATION gates account circle activation; full note in [done/tasks_notes.md](done/tasks_notes.md)
   - [x] Joined acceptance and provider links done:2026-12-13
-    Notes in [done/tasks_notes.md](done/tasks_notes.md).
   2026-12-13: the B19 stack is on main and deployed (production serves frame v1.5); left: HashBin account-wide enforcement (hashbin repo), joined acceptance and provider links
   Owner 2026-12-13 (C5): minimal Twilio (SMS, call with fixed spoken text) and ElevenLabs (text-to-speech) links holding the user's own sealed API secret; DBA's fee per call at its floor, marked proposed
   - [x] Move CI's hashbin pin past circle binding so the joined circle check runs in CI ^joined-hashbin-pin who:claude done:2026-12-13
-    Notes in [done/tasks_notes.md](done/tasks_notes.md).
   - [ ] Check Twilio and ElevenLabs links against live vendors, then turn on twilio_links and elevenlabs_links ^secret-links-live needs:secrets,ops who:curt
   - [x] Turn on circles in production? (circleGatesAvailable is local-only; HashBin needs it) ^circles-production who:curt needs:decide done:2026-12-17
     Owner 2026-12-17 in session: "Do it." (turn circles on in production)
   - [x] Serve circle gates and service circles in production, replacing the local-only circleGatesAvailable check, so HashBin activation works ^circles-production-fix who:claude needs:js,tests after:circles-production done:2026-12-17
-    Notes in [done/tasks_notes.md](done/tasks_notes.md).
 - [/] Fragment Kit Slice C ^B20 needs:ops
   frame 1.4 durable gate requests, B19 and frame 1.3 shipped, `webhook` gates for long waits bound to the request, manifests naming notjustme.us (FK4), the app origin as a credential claim (FK5) ([plan](todo/fragment_kit_slice_c.md)); requested 2026-12-06; FK1, FK2, FK3 and FK5 built and deployed; FK4 is blocked on joined spend reporting for notjustme.us
   Owner 2026-12-13: FK3 webhook gate entries may wait up to 7 days (timeout_s ≤ 604800, webhook entries only); other kinds keep 1 day
@@ -354,59 +296,38 @@ the detail.
   2026-12-15: FK4 cannot start on notjustme.us yet: its DBA audience (notjustme.us ^F5) and its balance and pricing (^PL1) are owner tasks there, and joined spend reporting needs a site that charges
 - [ ] Remove the retired checkout route (src/api/retired-routes.js) once its 410 window ends 2027-12-09 ^checkout-retire start:2027-12-09
 - [x] Network constraints follow-ups ^net-followups done:2026-12-13
-  Notes in [done/tasks_notes.md](done/tasks_notes.md).
   - [x] Dashboard editor for site sign-in network rules (addresses and latency; API only today, done/signin_latency.md §8) ^dashboard-editor-for done:2026-12-13
-    Notes in [done/tasks_notes.md](done/tasks_notes.md).
 - [x] Update vendored tally client to client-v0.1.1 ^tally-client-0-1-1 needs:js who:claude done:2026-12-13
-  Notes in [done/tasks_notes.md](done/tasks_notes.md).
 - [x] Device-signed statements over a caller's digest (G6, for notjustme.us) ([plan](todo/g6_device_statements.md)) ^g6-statements who:claude done:2026-12-15
-  Notes in [done/tasks_notes.md](done/tasks_notes.md).
 - [ ] G6 GS3: a statement bound to a fresh online decision (TOTP, webhook gate) ([plan](todo/g6_device_statements.md) GS3); only once notjustme.us asks ^g6-gs3 needs:decide
   Owner 2026-12-18 in session: wait for notjustme.us to ask
 - [x] Frame 1.6: ask again when the stored credential was revoked ^frame-revoked-reconnect who:claude done:2026-12-15
-  Notes in [done/tasks_notes.md](done/tasks_notes.md).
 - [x] Unpaid refresh for subetha.us connectors ^unpaid-refresh who:claude done:2026-12-15
   spec/credential.md §6d; subetha ^mcp-refresh.
 - [ ] Owner requests, December 2026 ^owner-requests
   [todo/owner_requests.md](todo/owner_requests.md)
   - [x] Status text drift: net rules, SDK timed nonces, circles ^status-drift-net who:claude needs:docs done:2026-12-17
-    master_plan net/SDK text fixed; B19 corrected: circles are local-only in production
   - [x] Reads on a stale status list? ^stale-status-reads who:curt needs:decide done:2026-12-18
     Owner 2026-12-17: not needed (answer in the plan)
   - [x] Connector tokens for other audiences ^thirdparty-connectors needs:js done:2026-12-18
-    Notes in [done/tasks_notes.md](done/tasks_notes.md).
   - [x] Cloudflare and Stripe links ^cloudflare-stripe-links needs:js done:2026-12-18
-    Notes in [done/tasks_notes.md](done/tasks_notes.md).
   - [x] Polygon areas ^polygon-areas needs:js who:claude done:2026-12-18
-    Notes in [done/tasks_notes.md](done/tasks_notes.md).
   - [x] Location reliability tool ^location-reliability needs:js done:2026-12-18
-    Notes in [done/tasks_notes.md](done/tasks_notes.md).
   - [x] Named area and time-window lists ^named-area-lists needs:js who:claude done:2026-12-18
-    Notes in [done/tasks_notes.md](done/tasks_notes.md).
   - [x] Guide gate changes through reverification ^gate-reverify-ui who:claude needs:js,tests done:2026-12-17
-    Gate forms offer Confirm it is you, then Try again; reverify.spec.js covers both cases
   - [x] Investigate safe first-gate setup ^first-gate-setup who:claude needs:js,tests done:2026-12-17
-    Notes in [done/tasks_notes.md](done/tasks_notes.md).
   - [x] Investigate staged audience provisioning ^stage-provisioning needs:js done:2026-12-18
-    Notes in [done/tasks_notes.md](done/tasks_notes.md).
   - [x] Generic OIDC broker links (Cloudflare first) ^oidc-broker-links needs:js who:claude done:2026-12-18
-    Notes in [done/tasks_notes.md](done/tasks_notes.md).
   - [ ] Stripe federation with DBA workload tokens ^stripe-wif-watch needs:ops who:curt #external
     Stripe WIF is private preview for Google Cloud/AWS only (2026-12-18); revisit when it accepts any OIDC issuer: done/cloudflare_stripe_links.md
   - [x] Resource-scoped audience routes and dba audiences plan/apply ^audience-resources needs:js who:claude done:2026-12-18
-    Notes in [done/tasks_notes.md](done/tasks_notes.md).
   - [x] Browser page for location reliability samples (phones) ^location-reliability-web needs:js who:claude done:2026-12-18
-    Notes in [done/tasks_notes.md](done/tasks_notes.md).
   - [x] Verify audience domain ownership through REST and MCP ^dba-domain-proof needs:js,docs,tests who:claude done:2026-12-18
-    Notes in [done/tasks_notes.md](done/tasks_notes.md).
   - [x] MCP tools for staging an audience (SP4: get_audience, plan_audience, apply_audience) ^staging-mcp-tools needs:js who:claude done:2026-12-18
-    Notes in [done/tasks_notes.md](done/tasks_notes.md).
   - [ ] Live-check OIDC broker links against a real cloudflare-sts, then turn on oidc_broker_links ^oidc-broker-live who:curt needs:ops
     Deploy cloudflare-sts in your Cloudflare account, run docs/ops/live-checks.md 2.3b, then set PROVIDER_FLAGS oidc_broker_links true
   - [x] One-click audience registration from a site's own setup file ^audience-setup needs:js,docs,tests who:claude done:2026-12-18
-    Notes in [done/tasks_notes.md](done/tasks_notes.md).
   - [x] Push account changes to the owner's own audiences ^account-change-events needs:js who:claude done:2026-12-19
-    Notes in [done/tasks_notes.md](done/tasks_notes.md).
   - [ ] Let a caller ask the owner to approve one exact account change, over REST and MCP ^owner-approved-changes needs:js,docs,tests
   - [ ] API keys over REST, MCP and the CLI, with the secret sealed to the requester ^api-keys-api needs:js,docs,tests after:owner-approved-changes
   - [ ] Add, remove and test gates from MCP and the CLI ^gates-mcp needs:js,docs,tests after:owner-approved-changes
@@ -416,27 +337,19 @@ the detail.
   - [ ] Say when a device credential does the job and no API key is needed ^key-or-device-docs needs:docs
   - [ ] Make a refused API key's 401 and its docs say what to fix ^invalid-auth-help needs:js,docs,tests
   - [x] Show whether a browser can confirm it is you, before anything needs it ^confirm-status needs:js,docs,tests who:claude done:2026-12-19
-    Notes in [done/tasks_notes.md](done/tasks_notes.md).
   - [x] Approval and consent pages check everything first, and lead through any missing setup ^approve-readiness needs:js,tests after:confirm-status who:claude done:2026-12-19
-    Notes in [done/tasks_notes.md](done/tasks_notes.md).
   - [x] Explain the 72-hour wait and the waiting-passkey warning in the accounts guide, linked from both ^first-passkey-docs who:claude needs:docs done:2026-12-19
   - [ ] Show the 72-hour wait's reasons and end where it is offered ^first-passkey-wait-help needs:js,tests
   - [ ] Make the waiting-passkey warning say which browser added it, calmly when it is this one ^first-passkey-warning-help needs:js,tests
   - [x] Document Google or GitHub sign-in and DBA alone as equals ^both-sign-ins-docs who:claude needs:docs done:2026-12-19
   - [x] A browser made a device can confirm it is you by signing in with Google or GitHub, in place ^confirm-by-sign-in needs:js,tests who:claude done:2026-12-19
-    Notes in [done/tasks_notes.md](done/tasks_notes.md).
   - [ ] Browser tests of every sign-in page for both kinds of account ^both-sign-ins-tests needs:js,tests
   - [ ] Should a site be able to ask for the person's name, email or GitHub login? ^sign-in-claims needs:decide who:curt
 - [x] Help on every interactive page, kept by a browser test ^page-help who:claude needs:js done:2026-12-19
-  Notes in [done/tasks_notes.md](done/tasks_notes.md).
 - [x] Deleting a gate named by sign-in gates locked them ^deleted-gate-lockout who:claude needs:js done:2026-12-19
-  Notes in [done/tasks_notes.md](done/tasks_notes.md).
 - [x] Provider links form sent kinds the Anthropic and OpenAI adapters refuse ^link-kinds-mismatch who:claude needs:js done:2026-12-19
-  Notes in [done/tasks_notes.md](done/tasks_notes.md).
 - [x] Approval and consent pages let a dashboard device confirm it is you ^approve-reverify needs:js,tests who:claude done:2026-12-18
-  Notes in [done/tasks_notes.md](done/tasks_notes.md).
 - [x] Every error a page shows says how to fix it, or links to a docs entry that does ^error-docs needs:js,docs,tests who:claude done:2026-12-18
-  Notes in [done/tasks_notes.md](done/tasks_notes.md).
 - [x] Offer hashbin:aliases:share ^hashbin-aliases-share who:claude done:2026-12-19
   Seed v24
 - [ ] Devices as principals: devices check each other; sites and owners authorize them ^device-principals
@@ -462,46 +375,26 @@ its deviation from AGENTS.md in the same commit. Plans that finish an existing t
 parts: `^loss-budget` (L10), `^privacy-final` (L11).
 
 - [x] Bring `audience`, `trust_change` and `identity_exchange` under the 50% ceiling, or record why ^sku-ceiling needs:decide who:curt,claude done:2026-12-15
-  Notes in [done/tasks_notes.md](done/tasks_notes.md).
   - [x] Warn in CI when a price is above 50% of its floor who:claude done:2026-12-13
-    Notes in [done/tasks_notes.md](done/tasks_notes.md).
 - [x] Make Clerk optional at deploy and put it behind a sign-in provider adapter ^clerk-optional who:claude done:2026-12-13
-  Notes in [done/tasks_notes.md](done/tasks_notes.md).
 - [x] Answer the removed checkout route with 410 through a deprecation window, and fix the docs ^checkout-410 who:claude done:2026-12-13
-  Notes in [done/tasks_notes.md](done/tasks_notes.md).
 - [x] Account-wide export, `GET /api/v1/export`, with its schema in `spec/` ^account-export who:claude done:2026-12-13
-  Notes in [done/tasks_notes.md](done/tasks_notes.md).
 - [x] Publish fixed costs and the tally top-up fee that covers them (tally task topup-fee) ^fixed-costs needs:decide who:curt done:2026-12-16
-  Notes in [done/tasks_notes.md](done/tasks_notes.md).
 - [x] Reserve model, monthly invoice reconciliation, a books page and a quarterly review log ^reserves needs:decide who:curt,claude done:2026-12-15
-  Notes in [done/tasks_notes.md](done/tasks_notes.md).
 - [x] Self-hosting guide; first-party sites and origins in configuration ^self-hosting who:claude done:2026-12-13
-  Notes in [done/tasks_notes.md](done/tasks_notes.md).
 - [x] Document each free costly operation with its cost comparison, or price it ^free-operations who:claude done:2026-12-13
-  Notes in [done/tasks_notes.md](done/tasks_notes.md).
 - [x] Generate prices from the cost model and serve a labeled prices endpoint ^generated-prices who:claude done:2026-12-13
-  Notes in [done/tasks_notes.md](done/tasks_notes.md).
 - [x] Correct the status text: README's "payments open", Stripe deposits in `docs/business/pricing.md` ^status-text who:claude done:2026-12-13
-  Notes in [done/tasks_notes.md](done/tasks_notes.md).
 - [x] Fold the storage of records kept forever into a price, or charge rent (§4.1.4) ^record-rent needs:decide who:curt,claude done:2026-12-15
-  Notes in [done/tasks_notes.md](done/tasks_notes.md).
 - [x] Move the first-party site list (src/services/first-party.js) into configuration for self-hosted instances ^first-party-config who:claude done:2026-12-13
-  Notes in [done/tasks_notes.md](done/tasks_notes.md).
 - [x] Fix the subetha calls in the Chrome extension, Office add-in and SPFx web parts (wrong paths and topic check) ^subetha-client-paths who:claude done:2026-12-15
-  Notes in [done/tasks_notes.md](done/tasks_notes.md).
 - [ ] Reconcile December 2026 with Cloudflare's invoice, and confirm the reserve held ^invoice-reconcile who:curt needs:ops start:2027-01-05
   Steps: docs/business/reserve.md (Monthly reconciliation, Quarterly review). Give Claude the figures and it can update reviews.md, RESERVE_HELD and any price
 - [x] Audit the principles AGENTS.md lists as not yet audited (§3.1.3, §3.3.1, §4.1.3, §8.3.3, §9.3, §9.4, §10.2, §11) ^principles-audit who:claude needs:js done:2026-12-16
   - [x] Optional monthly spending limit per site when an AI client connects; say so when there is none (§9.3) ^connector-budgets who:claude needs:js done:2026-12-16
-    Notes in [done/tasks_notes.md](done/tasks_notes.md).
   - [x] The consent screen's other sites start unticked (§9.3) ^connector-untick who:claude needs:js done:2026-12-16
-    Notes in [done/tasks_notes.md](done/tasks_notes.md).
   - [x] Docs send third-party web apps to the frame; the SDK is for a site's own origin (§8.3.3) ^sdk-frame-docs who:claude needs:docs done:2026-12-16
-    Notes in [done/tasks_notes.md](done/tasks_notes.md).
   - [x] The approval page says when a grant has no spending limit (§9.3) ^approve-no-limit who:claude needs:js done:2026-12-16
-    Notes in [done/tasks_notes.md](done/tasks_notes.md).
 - [x] Conformance suite another implementation of the service can be run against: REST API, frame, gate requests, service circles, export (§3.3.1) ^service-conformance needs:js,tests who:claude done:2026-12-18
-  Notes in [done/tasks_notes.md](done/tasks_notes.md).
 - [x] First passkey after 72 hours when nothing can confirm the owner, and day-long read-only approvals ^first-passkey who:claude needs:js,docs,tests done:2026-12-18
-  Notes in [done/tasks_notes.md](done/tasks_notes.md).
 - [ ] Browser SDK: requests sent together all answer the same DPoP nonce challenge (only the first retries now) ^browser-sdk-requests who:claude needs:js,tests
