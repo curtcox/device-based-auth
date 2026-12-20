@@ -118,8 +118,12 @@ export function stepsPanel(title, steps) {
 /** "Check again", for a step finished somewhere this page cannot see. */
 export const checkAgain = refresh => h('div', { class: 'actions' }, withHelp(h('button', { type: 'button', class: 'secondary', onclick: refresh }, 'Check again'), 'Looks again at what is still missing. This also happens when you come back to this window.'));
 
-/** The Account page's section: whether this browser can confirm it is you now, before anything needs it. */
-export function confirmationSection(load) {
+/**
+ * The Account page's section: whether this browser can confirm it is you now, before anything needs it.
+ * @param {() => Promise<any>} load reads GET /api/v1/session/confirmation
+ * @param {(confirmation: any) => void} [onState] told each answer (null: it could not be read)
+ */
+export function confirmationSection(load, onState) {
   const box = h('div', { id: 'confirmation-status' });
   const draw = (state, refresh) => {
     const c = state.confirmation;
@@ -140,6 +144,10 @@ export function confirmationSection(load) {
       c.status === 'confirmed' ? null : confirmationStep(c, { refresh })
     ];
   };
-  const watch = watchReadiness(box, { load: async () => ({ ready: true, confirmation: await load() }), draw: (state, refresh) => draw(state, refresh), onReady: () => { if (!box.isConnected) watch.stop(); } });
+  const watch = watchReadiness(box, { load: async () => {
+    const confirmation = await load().catch(error => { onState?.(null); throw error; });
+    onState?.(confirmation);
+    return { ready: true, confirmation };
+  }, draw: (state, refresh) => draw(state, refresh), onReady: () => { if (!box.isConnected) watch.stop(); } });
   return { box, refresh: watch.refresh };
 }

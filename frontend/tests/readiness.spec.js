@@ -166,6 +166,28 @@ test('DBA alone: a passkey still waiting is explained before anything is pressed
   await expect(page.getByText('Approved — the device will pick up its credential')).toBeVisible();
 });
 
+test('DBA alone: adding a Google or GitHub sign-in is offered only once it is you', async ({ page, request }) => {
+  const owner = uniqueName('link-later');
+  await fund(request, owner);
+  await becomeDashboardDevice(page, owner);
+  const active_at = Date.now() + 70 * 3600000;
+  const first_passkey = { gate: 'gate_x', label: 'Account passkey', requested_at: active_at - 72 * 3600000, active_at };
+  const ways = { google_or_github: false, recovery_codes_left: 0, recovery_email: null };
+  let state = { status: 'waiting', confirmed_until: null, first_passkey };
+  await page.route('**/api/public/config', async route => { const response = await route.fetch(); await route.fulfill({ response, json: { ...await response.json(), clerk_publishable_key: 'pk_test_stub' } }); });
+  await page.route('**/api/v1/account', async route => { const response = await route.fetch(); await route.fulfill({ response, json: { ...await response.json(), created_via: 'signup', clerk_linked: false, first_passkey } }); });
+  await page.route('**/api/v1/session/confirmation', route => route.fulfill({ json: { account: 'acct_x', max_age_minutes: 10, gates: [], sign_in: false, ways, ...state } }));
+  await page.goto('/app.html#account');
+  const starts = await page.evaluate(at => new Date(at).toLocaleString(), active_at);
+  await expect(page.locator('#clerk-link-step')).toContainText(`“Account passkey” starts, on ${starts}`);
+  await expect(page.locator('#clerk-link')).toHaveCount(0);
+  await expectHelp(page);
+  state = { status: 'confirmed', confirmed_until: Date.now() + 600000, first_passkey: null };
+  await page.evaluate(() => window.dispatchEvent(new Event('focus')));
+  await expect(page.locator('#clerk-link')).toBeEnabled();
+  await expectHelp(page);
+});
+
 test('a check that lands while approving does not replace the outcome', async ({ page, request }) => {
   const owner = uniqueName('race');
   await fund(request, owner);
