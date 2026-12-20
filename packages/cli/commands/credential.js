@@ -4,7 +4,7 @@ import { spawn } from 'node:child_process';
 import { createPrivateKey } from 'node:crypto';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { inspectCredential, createProof, createVerifier, createStatement } from '@devicebasedauth/verify';
+import { inspectCredential, createProof, createVerifier, createStatement, credentialDeviceKeyId } from '@devicebasedauth/verify';
 import { UsageError } from '../errors.js';
 import { secondsOption } from '../args.js';
 import { deviceHeaders } from '../device-key.js';
@@ -21,8 +21,9 @@ export async function status(profile, { options }) {
   const { key, credential } = options.online ? await usableDevice(profile) : await requireDevice(profile);
   const { payload } = inspectCredential(credential);
   const server = options.online ? await profile.client.request('GET', '/api/v1/whoami', { device: { key, credential } }) : undefined;
-  if (options.json) { out(JSON.stringify({ profile: profile.paths.dir, origin: profile.origin, credential: payload, ...(server ? { server } : {}) }, null, 2)); return; }
+  if (options.json) { out(JSON.stringify({ profile: profile.paths.dir, origin: profile.origin, device_key_id: credentialDeviceKeyId(payload), credential: payload, ...(server ? { server } : {}) }, null, 2)); return; }
   for (const line of describeCredential(payload)) out(line);
+  out(`Device:    ${credentialDeviceKeyId(payload)} (its key id, the same in every account)`);
   if (server) out(`\nThe server accepts this credential (account ${server.account}, version ${String(server.jti).split('.').at(-1)}).`);
   else out(`\n(Read from ${profile.paths.credential}; add --online to check it with ${profile.origin}.)`);
   if (payload.exp * 1000 > Date.now() && shouldRenew(payload)) note(`It expires ${relativeTime(payload.exp)}: run \`dba renew\`.`);

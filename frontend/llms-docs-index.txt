@@ -34,6 +34,7 @@
 - dba:concept/renewal: Renewal https://devicebasedauth.org/docs/concepts/renewal.html
 - dba:concept/resource: Resource https://devicebasedauth.org/docs/concepts/resource.html
 - dba:concept/revocation: Revocation https://devicebasedauth.org/docs/concepts/revocation.html
+- dba:concept/role: Role https://devicebasedauth.org/docs/concepts/role.html
 - dba:concept/service-credential: Service credential https://devicebasedauth.org/docs/concepts/service-credential.html
 - dba:concept/sign-in: Sign in with devicebasedauth.org https://devicebasedauth.org/docs/concepts/sign-in.html
 - dba:concept/site-event: Site event https://devicebasedauth.org/docs/concepts/site-event.html
@@ -134,6 +135,8 @@
 - dba:op/delete_api_v1_openai_vector_stores_id_files_file_id: DELETE /api/v1/openai/vector_stores/{id}/files/{file_id} https://devicebasedauth.org/docs/api/providers-2.html#delete_api_v1_openai_vector_stores_id_files_file_id
 - dba:op/delete_api_v1_openai_webhooks_id: DELETE /api/v1/openai/webhooks/{id} https://devicebasedauth.org/docs/api/providers-2.html#delete_api_v1_openai_webhooks_id
 - dba:op/delete_api_v1_push_subscriptions_id: DELETE /api/v1/push-subscriptions/{id} https://devicebasedauth.org/docs/api/account.html#delete_api_v1_push_subscriptions_id
+- dba:op/delete_api_v1_roles_id: DELETE /api/v1/roles/{id} https://devicebasedauth.org/docs/api/discovery-3.html#delete_api_v1_roles_id
+- dba:op/delete_api_v1_roles_id_members_device: DELETE /api/v1/roles/{id}/members/{device} https://devicebasedauth.org/docs/api/discovery-3.html#delete_api_v1_roles_id_members_device
 - dba:op/delete_api_v1_workload_trust_policies_id: DELETE /api/v1/workload/trust-policies/{id} https://devicebasedauth.org/docs/api/workload.html#delete_api_v1_workload_trust_policies_id
 - dba:op/get_api_public_config: GET /api/public/config https://devicebasedauth.org/docs/api/discovery-2.html#get_api_public_config
 - dba:op/get_api_v1_account: GET /api/v1/account https://devicebasedauth.org/docs/api/account.html#get_api_v1_account
@@ -149,6 +152,7 @@
 - dba:op/get_api_v1_audiences_name: GET /api/v1/audiences/{name} https://devicebasedauth.org/docs/api/audiences.html#get_api_v1_audiences_name
 - dba:op/get_api_v1_audiences_name_usage: GET /api/v1/audiences/{name}/usage https://devicebasedauth.org/docs/api/audiences.html#get_api_v1_audiences_name_usage
 - dba:op/get_api_v1_audit: GET /api/v1/audit https://devicebasedauth.org/docs/api/account.html#get_api_v1_audit
+- dba:op/get_api_v1_authorizations: GET /api/v1/authorizations https://devicebasedauth.org/docs/api/discovery-3.html#get_api_v1_authorizations
 - dba:op/get_api_v1_azure_usage: GET /api/v1/azure/usage https://devicebasedauth.org/docs/api/providers-2.html#get_api_v1_azure_usage
 - dba:op/get_api_v1_books: GET /api/v1/books https://devicebasedauth.org/docs/api/discovery-2.html#get_api_v1_books
 - dba:op/get_api_v1_cas: GET /api/v1/cas https://devicebasedauth.org/docs/api/credentials.html#get_api_v1_cas
@@ -231,6 +235,8 @@
 - dba:op/get_api_v1_providers: GET /api/v1/providers https://devicebasedauth.org/docs/api/providers.html#get_api_v1_providers
 - dba:op/get_api_v1_push_subscriptions: GET /api/v1/push-subscriptions https://devicebasedauth.org/docs/api/account.html#get_api_v1_push_subscriptions
 - dba:op/get_api_v1_quote: GET /api/v1/quote https://devicebasedauth.org/docs/api/discovery-2.html#get_api_v1_quote
+- dba:op/get_api_v1_roles: GET /api/v1/roles https://devicebasedauth.org/docs/api/discovery-3.html#get_api_v1_roles
+- dba:op/get_api_v1_roles_id: GET /api/v1/roles/{id} https://devicebasedauth.org/docs/api/discovery-3.html#get_api_v1_roles_id
 - dba:op/get_api_v1_session: GET /api/v1/session https://devicebasedauth.org/docs/api/account.html#get_api_v1_session
 - dba:op/get_api_v1_session_confirmation: GET /api/v1/session/confirmation https://devicebasedauth.org/docs/api/account.html#get_api_v1_session_confirmation
 - dba:op/get_api_v1_settings_sign_in_gates: GET /api/v1/settings/sign-in-gates https://devicebasedauth.org/docs/api/account.html#get_api_v1_settings_sign_in_gates
@@ -250,6 +256,7 @@
 - dba:op/get_status_v1_areas_id: GET /status/v1/areas/{id} https://devicebasedauth.org/docs/api/discovery-3.html#get_status_v1_areas_id
 - dba:op/get_status_v1_hours_id: GET /status/v1/hours/{id} https://devicebasedauth.org/docs/api/discovery-3.html#get_status_v1_hours_id
 - dba:op/get_status_v1_lists_shard: GET /status/v1/lists/{shard} https://devicebasedauth.org/docs/api/discovery-2.html#get_status_v1_lists_shard
+- dba:op/get_status_v1_roles_id: GET /status/v1/roles/{id} https://devicebasedauth.org/docs/api/discovery-3.html#get_status_v1_roles_id
 - dba:op/get_well_known_dba_ca_pem: GET /.well-known/dba-ca.pem https://devicebasedauth.org/docs/api/discovery-2.html#get_well_known_dba_ca_pem
 - dba:op/get_well_known_dba_site_json: GET /.well-known/dba-site.json https://devicebasedauth.org/docs/api/discovery-2.html#get_well_known_dba_site_json
 - dba:op/get_well_known_dba_sites_json: GET /.well-known/dba-sites.json https://devicebasedauth.org/docs/api/discovery-2.html#get_well_known_dba_sites_json
@@ -393,6 +400,7 @@
 - dba:op/post_api_v1_recover_email_link: POST /api/v1/recover/email-link https://devicebasedauth.org/docs/api/account.html#post_api_v1_recover_email_link
 - dba:op/post_api_v1_revoke_all: POST /api/v1/revoke-all https://devicebasedauth.org/docs/api/credentials.html#post_api_v1_revoke_all
 - dba:op/post_api_v1_revoke_app: POST /api/v1/revoke-app https://devicebasedauth.org/docs/api/credentials.html#post_api_v1_revoke_app
+- dba:op/post_api_v1_roles: POST /api/v1/roles https://devicebasedauth.org/docs/api/discovery-3.html#post_api_v1_roles
 - dba:op/post_api_v1_rtt: POST /api/v1/rtt https://devicebasedauth.org/docs/api/discovery-2.html#post_api_v1_rtt
 - dba:op/post_api_v1_self_revoke: POST /api/v1/self/revoke https://devicebasedauth.org/docs/api/account.html#post_api_v1_self_revoke
 - dba:op/post_api_v1_service_circles_bind: POST /api/v1/service-circles/bind https://devicebasedauth.org/docs/api/discovery.html#post_api_v1_service_circles_bind
@@ -427,9 +435,11 @@
 - dba:op/put_api_v1_google_directory_link: PUT /api/v1/google/directory/{link} https://devicebasedauth.org/docs/api/google.html#put_api_v1_google_directory_link
 - dba:op/put_api_v1_google_proxy_path: PUT /api/v1/google/proxy/{path} https://devicebasedauth.org/docs/api/google.html#put_api_v1_google_proxy_path
 - dba:op/put_api_v1_home_rules_audience: PUT /api/v1/home-rules/{audience} https://devicebasedauth.org/docs/api/discovery.html#put_api_v1_home_rules_audience
-- dba:op/put_api_v1_hours_lists_id: PUT /api/v1/hours-lists/{id} https://devicebasedauth.org/docs/api/discovery-2.html#put_api_v1_hours_lists_id
+- dba:op/put_api_v1_hours_lists_id: PUT /api/v1/hours-lists/{id} https://devicebasedauth.org/docs/api/discovery-3.html#put_api_v1_hours_lists_id
 - dba:op/put_api_v1_microsoft_directory_link: PUT /api/v1/microsoft/directory/{link} https://devicebasedauth.org/docs/api/microsoft.html#put_api_v1_microsoft_directory_link
 - dba:op/put_api_v1_microsoft_proxy_path: PUT /api/v1/microsoft/proxy/{path} https://devicebasedauth.org/docs/api/microsoft.html#put_api_v1_microsoft_proxy_path
+- dba:op/put_api_v1_roles_id: PUT /api/v1/roles/{id} https://devicebasedauth.org/docs/api/discovery-3.html#put_api_v1_roles_id
+- dba:op/put_api_v1_roles_id_members_device: PUT /api/v1/roles/{id}/members/{device} https://devicebasedauth.org/docs/api/discovery-3.html#put_api_v1_roles_id_members_device
 - dba:op/put_api_v1_settings_sign_in_gates: PUT /api/v1/settings/sign-in-gates https://devicebasedauth.org/docs/api/account.html#put_api_v1_settings_sign_in_gates
 
 ### Error codes
@@ -653,6 +663,7 @@
 - dba:error/invalid_request: invalid_request https://devicebasedauth.org/docs/api/errors-3.html#invalid_request
 - dba:error/invalid_resource: invalid_resource https://devicebasedauth.org/docs/api/errors-3.html#invalid_resource
 - dba:error/invalid_response_id: invalid_response_id https://devicebasedauth.org/docs/api/errors-3.html#invalid_response_id
+- dba:error/invalid_role: invalid_role https://devicebasedauth.org/docs/api/errors-3.html#invalid_role
 - dba:error/invalid_route: invalid_route https://devicebasedauth.org/docs/api/errors-3.html#invalid_route
 - dba:error/invalid_rpc: invalid_rpc https://devicebasedauth.org/docs/api/errors-3.html#invalid_rpc
 - dba:error/invalid_scope: invalid_scope https://devicebasedauth.org/docs/api/errors-3.html#invalid_scope
@@ -685,7 +696,7 @@
 - dba:error/invalid_webauthn: invalid_webauthn https://devicebasedauth.org/docs/api/errors-3.html#invalid_webauthn
 - dba:error/invalid_webhook: invalid_webhook https://devicebasedauth.org/docs/api/errors-3.html#invalid_webhook
 - dba:error/issuance_limit: issuance_limit https://devicebasedauth.org/docs/api/errors-3.html#issuance_limit
-- dba:error/issuer_registered_elsewhere: issuer_registered_elsewhere https://devicebasedauth.org/docs/api/errors-3.html#issuer_registered_elsewhere
+- dba:error/issuer_registered_elsewhere: issuer_registered_elsewhere https://devicebasedauth.org/docs/api/errors-4.html#issuer_registered_elsewhere
 - dba:error/issuer_unavailable: issuer_unavailable https://devicebasedauth.org/docs/api/errors-4.html#issuer_unavailable
 - dba:error/joined_changed: joined_changed https://devicebasedauth.org/docs/api/errors-4.html#joined_changed
 - dba:error/joined_paused: joined_paused https://devicebasedauth.org/docs/api/errors-4.html#joined_paused
@@ -772,7 +783,7 @@
 - dba:error/provider_not_configured: provider_not_configured https://devicebasedauth.org/docs/api/errors-4.html#provider_not_configured
 - dba:error/provider_unavailable: provider_unavailable https://devicebasedauth.org/docs/api/errors-4.html#provider_unavailable
 - dba:error/push_too_large: push_too_large https://devicebasedauth.org/docs/api/errors-4.html#push_too_large
-- dba:error/push_unavailable: push_unavailable https://devicebasedauth.org/docs/api/errors-4.html#push_unavailable
+- dba:error/push_unavailable: push_unavailable https://devicebasedauth.org/docs/api/errors-5.html#push_unavailable
 - dba:error/rate_limited: rate_limited https://devicebasedauth.org/docs/api/errors-5.html#rate_limited
 - dba:error/recovery_codes_required: recovery_codes_required https://devicebasedauth.org/docs/api/errors-5.html#recovery_codes_required
 - dba:error/recovery_denied: recovery_denied https://devicebasedauth.org/docs/api/errors-5.html#recovery_denied
@@ -785,6 +796,7 @@
 - dba:error/response_not_found: response_not_found https://devicebasedauth.org/docs/api/errors-5.html#response_not_found
 - dba:error/reverification_required: reverification_required https://devicebasedauth.org/docs/api/errors-5.html#reverification_required
 - dba:error/revoked: revoked https://devicebasedauth.org/docs/api/errors-5.html#revoked
+- dba:error/role_full: role_full https://devicebasedauth.org/docs/api/errors-5.html#role_full
 - dba:error/roster_full: roster_full https://devicebasedauth.org/docs/api/errors-5.html#roster_full
 - dba:error/roster_unavailable: roster_unavailable https://devicebasedauth.org/docs/api/errors-5.html#roster_unavailable
 - dba:error/route_limit: route_limit https://devicebasedauth.org/docs/api/errors-5.html#route_limit
@@ -859,8 +871,8 @@
 - dba:error/use_dpop_nonce: use_dpop_nonce https://devicebasedauth.org/docs/api/errors-5.html#use_dpop_nonce
 - dba:error/use_rtt_nonce: use_rtt_nonce https://devicebasedauth.org/docs/api/errors-5.html#use_rtt_nonce
 - dba:error/vendor_refused: vendor_refused https://devicebasedauth.org/docs/api/errors-5.html#vendor_refused
-- dba:error/workload_issuer_unconfigured: workload_issuer_unconfigured https://devicebasedauth.org/docs/api/errors-5.html#workload_issuer_unconfigured
-- dba:error/wrong_audience: wrong_audience https://devicebasedauth.org/docs/api/errors-5.html#wrong_audience
+- dba:error/workload_issuer_unconfigured: workload_issuer_unconfigured https://devicebasedauth.org/docs/api/errors-6.html#workload_issuer_unconfigured
+- dba:error/wrong_audience: wrong_audience https://devicebasedauth.org/docs/api/errors-6.html#wrong_audience
 - dba:error/wrong_number: wrong_number https://devicebasedauth.org/docs/api/errors-6.html#wrong_number
 - dba:error/zdr_requires_link: zdr_requires_link https://devicebasedauth.org/docs/api/errors-6.html#zdr_requires_link
 
@@ -916,6 +928,7 @@
 ### MCP tools
 
 - dba:tool/add_gate: Add a gate https://devicebasedauth.org/docs/api/tools.html#add_gate
+- dba:tool/add_role_member: Ask to add a device to a role https://devicebasedauth.org/docs/api/tools.html#add_role_member
 - dba:tool/answer_gate_request: Answer gate request https://devicebasedauth.org/docs/api/tools.html#answer_gate_request
 - dba:tool/answer_group_invite: Answer group invite https://devicebasedauth.org/docs/api/tools.html#answer_group_invite
 - dba:tool/apply_audience: Apply an audience https://devicebasedauth.org/docs/api/tools.html#apply_audience
@@ -938,6 +951,7 @@
 - dba:tool/plan_audience: Plan an audience https://devicebasedauth.org/docs/api/tools.html#plan_audience
 - dba:tool/quote: Quote a price https://devicebasedauth.org/docs/api/tools.html#quote
 - dba:tool/remove_gate: Remove a gate https://devicebasedauth.org/docs/api/tools.html#remove_gate
+- dba:tool/remove_role_member: Remove a device from a role https://devicebasedauth.org/docs/api/tools.html#remove_role_member
 - dba:tool/request_change: Request an account change https://devicebasedauth.org/docs/api/tools.html#request_change
 - dba:tool/request_enrollment: Request enrollment https://devicebasedauth.org/docs/api/tools.html#request_enrollment
 - dba:tool/revoke_api_key: Revoke an API key https://devicebasedauth.org/docs/api/tools.html#revoke_api_key
@@ -945,6 +959,7 @@
 - dba:tool/setup_audience: Set up an audience from its site https://devicebasedauth.org/docs/api/tools.html#setup_audience
 - dba:tool/test_gate: Test a webhook gate https://devicebasedauth.org/docs/api/tools.html#test_gate
 - dba:tool/verify_audience_domain_proof: Verify audience domain proof https://devicebasedauth.org/docs/api/tools.html#verify_audience_domain_proof
+- dba:tool/who_can: Who can do what https://devicebasedauth.org/docs/api/tools.html#who_can
 - dba:tool/whoami: Who am I https://devicebasedauth.org/docs/api/tools.html#whoami
 
 ### CLI commands
@@ -978,11 +993,13 @@
 - dba:cli/relay: dba relay https://devicebasedauth.org/docs/api/cli.html#relay
 - dba:cli/renew: dba renew https://devicebasedauth.org/docs/api/cli.html#renew
 - dba:cli/revoke: dba revoke https://devicebasedauth.org/docs/api/cli.html#revoke
+- dba:cli/roles: dba roles https://devicebasedauth.org/docs/api/cli.html#roles
 - dba:cli/sign: dba sign https://devicebasedauth.org/docs/api/cli.html#sign
 - dba:cli/signup: dba signup https://devicebasedauth.org/docs/api/cli.html#signup
 - dba:cli/statement: dba statement https://devicebasedauth.org/docs/api/cli.html#statement
 - dba:cli/status: dba status https://devicebasedauth.org/docs/api/cli.html#status
 - dba:cli/token: dba token https://devicebasedauth.org/docs/api/cli.html#token
+- dba:cli/who-can: dba who-can https://devicebasedauth.org/docs/api/cli.html#who-can
 - dba:cli/whoami: dba whoami https://devicebasedauth.org/docs/api/cli.html#whoami
 - dba:cli/workload: dba workload https://devicebasedauth.org/docs/api/cli.html#workload
 

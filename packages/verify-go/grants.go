@@ -173,6 +173,7 @@ type Context struct {
 	// Named lists the verifier resolved (spec/evaluation.md §3.3, §3.4), as parsed JSON.
 	AreaLists  any // {list id: {areas: [...], ver}} for the area lists fetched
 	HoursLists any // {list id: {tz, windows: [...], ver}} for the hours lists fetched
+	Roles      any // {role id: {max_members, members: [...], ver}} for the roles fetched (spec/roles.md)
 }
 
 // Online lists the checks of a grant that only devicebasedauth.org can make.
@@ -283,13 +284,13 @@ func EvaluateGrant(grant any, ctx Context) GrantResult {
 	}
 	matched = false
 	for _, p := range patterns {
-		if ResourceMatches(p.(string), ctx.Resource) {
+		if ResourceMatches(p.(string), ctx.Resource) || roleCovers(p.(string), ctx.Resource, ctx.Roles) {
 			matched = true
 			break
 		}
 	}
 	if !matched {
-		reasons = append(reasons, "resource_not_granted")
+		reasons = append(append(reasons, "resource_not_granted"), unavailableRoles(patterns, ctx.Resource, ctx.Roles)...)
 	}
 
 	if when, _ := g.Get("when"); truthy(when) {
@@ -483,7 +484,7 @@ func EvaluateGrants(grants any, ctx Context) Result {
 	ctx.Memberships = normalizeDeep(ctx.Memberships)
 	ctx.Route, ctx.RouteError, ctx.AddressLists = normalizeDeep(ctx.Route), normalizeDeep(ctx.RouteError), normalizeDeep(ctx.AddressLists)
 	ctx.DNS, ctx.AddressWebhook = normalizeDeep(ctx.DNS), normalizeDeep(ctx.AddressWebhook)
-	ctx.AreaLists, ctx.HoursLists = normalizeDeep(ctx.AreaLists), normalizeDeep(ctx.HoursLists)
+	ctx.AreaLists, ctx.HoursLists, ctx.Roles = normalizeDeep(ctx.AreaLists), normalizeDeep(ctx.HoursLists), normalizeDeep(ctx.Roles)
 	results := make([]GrantResult, len(list))
 	index := -1
 	for i, g := range list {

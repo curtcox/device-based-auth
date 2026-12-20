@@ -57,3 +57,4 @@ verifier treats a copy whose body is not valid as unavailable (`area_list_unavai
 without reissuing it; devicebasedauth.org asks for a recent sign-in for any change that is not
 only a removal of entries (done/named_area_lists.md).
 
+Roles, named sets of devices, are published the same way: [roles.md](roles.md).

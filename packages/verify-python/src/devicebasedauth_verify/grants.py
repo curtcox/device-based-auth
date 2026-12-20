@@ -24,7 +24,7 @@ from .vocabulary import (GATE_LIMITS, VOCABULARY_VERSION, VOCABULARY_VERSIONS, g
                          grants_use_named_lists, grants_use_net, grants_use_polygons, grants_wait_long)
 from .ip import ip_in_cidr, parse_cidr, parse_ip, same_ip  # noqa: F401 - re-exported, as grants.js does
 from .places import AREA_LIMITS, area_matches, distance_meters, validate_areas  # noqa: F401 - re-exported, as grants.js does
-from . import named_lists
+from . import named_lists, roles
 from .net import (ADDRESS_LIST_ID, NET_LIMITS, check_net_client, describe_net, net_unknown_keys,  # noqa: F401
                   valid_host_name, validate_net)
 
@@ -445,8 +445,9 @@ def evaluate_grant(grant, context: dict) -> dict:
     action, resource = get(context, "action"), get(context, "resource")
     if not any(action_matches(p, action) for p in grant["actions"]):
         reasons.append("action_not_granted")
-    if not any(resource_matches(p, resource) for p in (grant.get("resources") or ["*"])):
-        reasons.append("resource_not_granted")
+    patterns, held_roles = grant.get("resources") or ["*"], get(context, "roles")
+    if not any(resource_matches(p, resource) or roles.role_covers(p, resource, held_roles) for p in patterns):
+        reasons.extend(["resource_not_granted", *roles.unavailable_roles(patterns, resource, held_roles)])
     when = get(grant, "when")
     if truthy(when):
         if present(when, "not_before") and now < when["not_before"]:

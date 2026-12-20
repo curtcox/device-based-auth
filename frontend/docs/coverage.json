@@ -3,7 +3,7 @@
  "site": "dba",
  "kit": "1.0.12",
  "operations_with_examples": {
-  "total": 338,
+  "total": 347,
   "covered": 46,
   "missing": [
    "dba:op/delete_api_v1_account_clerk_link",
@@ -47,6 +47,8 @@
    "dba:op/delete_api_v1_openai_vector_stores_id_files_file_id",
    "dba:op/delete_api_v1_openai_webhooks_id",
    "dba:op/delete_api_v1_push_subscriptions_id",
+   "dba:op/delete_api_v1_roles_id",
+   "dba:op/delete_api_v1_roles_id_members_device",
    "dba:op/delete_api_v1_workload_trust_policies_id",
    "dba:op/get_api_v1_account_recovery",
    "dba:op/get_api_v1_account_settings",
@@ -55,6 +57,7 @@
    "dba:op/get_api_v1_area_lists_id",
    "dba:op/get_api_v1_assertion_issuers",
    "dba:op/get_api_v1_audiences_name_usage",
+   "dba:op/get_api_v1_authorizations",
    "dba:op/get_api_v1_azure_usage",
    "dba:op/get_api_v1_books",
    "dba:op/get_api_v1_cas_id",
@@ -121,6 +124,8 @@
    "dba:op/get_api_v1_openai_webhooks",
    "dba:op/get_api_v1_prices",
    "dba:op/get_api_v1_push_subscriptions",
+   "dba:op/get_api_v1_roles",
+   "dba:op/get_api_v1_roles_id",
    "dba:op/get_api_v1_session",
    "dba:op/get_api_v1_session_confirmation",
    "dba:op/get_api_v1_step_ups",
@@ -134,6 +139,7 @@
    "dba:op/get_status_v1_areas_id",
    "dba:op/get_status_v1_hours_id",
    "dba:op/get_status_v1_lists_shard",
+   "dba:op/get_status_v1_roles_id",
    "dba:op/get_well_known_dba_ca_pem",
    "dba:op/get_well_known_oauth_protected_resource",
    "dba:op/get_well_known_oauth_protected_resource_mcp_all",
@@ -265,6 +271,7 @@
    "dba:op/post_api_v1_recover_email_link",
    "dba:op/post_api_v1_revoke_all",
    "dba:op/post_api_v1_revoke_app",
+   "dba:op/post_api_v1_roles",
    "dba:op/post_api_v1_rtt",
    "dba:op/post_api_v1_self_revoke",
    "dba:op/post_api_v1_service_circles_bind",
@@ -297,11 +304,13 @@
    "dba:op/put_api_v1_hours_lists_id",
    "dba:op/put_api_v1_microsoft_directory_link",
    "dba:op/put_api_v1_microsoft_proxy_path",
+   "dba:op/put_api_v1_roles_id",
+   "dba:op/put_api_v1_roles_id_members_device",
    "dba:op/put_api_v1_settings_sign_in_gates"
   ]
  },
  "concepts_used": {
-  "total": 37,
+  "total": 38,
   "covered": 28,
   "missing": [
    "dba:concept/caveat",
@@ -311,12 +320,13 @@
    "dba:concept/fleet-token",
    "dba:concept/job-credential",
    "dba:concept/resource",
+   "dba:concept/role",
    "dba:concept/service-credential",
    "dba:concept/web-bot-auth"
   ]
  },
  "errors_with_hints": {
-  "total": 429,
+  "total": 431,
   "covered": 182,
   "missing": [
    "dba:error/account_id_too_long",
@@ -451,6 +461,7 @@
    "dba:error/invalid_request",
    "dba:error/invalid_resource",
    "dba:error/invalid_response_id",
+   "dba:error/invalid_role",
    "dba:error/invalid_route",
    "dba:error/invalid_rpc",
    "dba:error/invalid_scope",
@@ -522,6 +533,7 @@
    "dba:error/push_unavailable",
    "dba:error/resources_not_allowed",
    "dba:error/response_not_found",
+   "dba:error/role_full",
    "dba:error/roster_full",
    "dba:error/route_limit",
    "dba:error/scope_not_delegated",

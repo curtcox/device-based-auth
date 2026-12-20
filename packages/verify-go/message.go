@@ -31,7 +31,6 @@ const (
 var (
 	audiencePattern = regexp.MustCompile(`^[a-z0-9]([a-z0-9.-]{0,251}[a-z0-9])?$`)
 	deviceName      = regexp.MustCompile(`^device:dk_[A-Za-z0-9_-]{43}$`)
-	roleName        = regexp.MustCompile(`^role:role_[A-Za-z0-9]{1,64}$`)
 	sha256Pattern   = regexp.MustCompile(`^[A-Za-z0-9_-]{43}$`)
 	deviceKeyID     = regexp.MustCompile(`^dk_[A-Za-z0-9_-]{43}$`)
 )
@@ -43,7 +42,7 @@ func IsAddressee(to string) bool {
 	case strings.HasPrefix(to, "device:"):
 		return deviceName.MatchString(to)
 	case strings.HasPrefix(to, "role:"):
-		return roleName.MatchString(to)
+		return roleIDOf(to) != ""
 	}
 	return audiencePattern.MatchString(to)
 }

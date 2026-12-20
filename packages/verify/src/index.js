@@ -23,6 +23,7 @@ export * from './leaked-keys.js';
 export * from './dbsc.js';
 export * from './statement.js';
 export * from './message.js';
+export * from './roles.js';
 export * from './reliability.js';
 export * from './grantors.js';
 export * from './device-key.js';

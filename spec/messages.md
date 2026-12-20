@@ -21,7 +21,7 @@ public key> }`.
 |-------|---------|
 | `act` | The one action asked for, 1–300 characters, with no `*`. |
 | `res` | Optional. The resource it is for, at most 1024 characters. |
-| `to` | Who it is for: an audience (`portal.example`), a device (`device:` + its [key id](device-key-ids.md)) or a role (`role:role_…`). One string. |
+| `to` | Who it is for: an audience (`portal.example`), a device (`device:` + its [key id](device-key-ids.md)) or a [role](roles.md) (`role:role_…`). One string. |
 | `iat`, `exp` | When it was signed and when it ends, 1 to 600 seconds later. Integers. |
 | `jti` | A random id, 8 to 128 characters. |
 | `body` | Optional. Any JSON value. |

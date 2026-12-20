@@ -6,6 +6,7 @@
 import { parseCidr, ipInCidr } from './ip.js';
 import { validateAreas, areaMatches, describeArea } from './places.js';
 import { DAYS, validTimeZone, validateWindows, localTime, inWindow } from './windows.js';
+import { roleCovers, unavailableRoles } from './roles.js';
 import { validateListRefs, areaListsMatch, hoursListsMatch, unavailableAreaLists, unavailableHoursLists } from './named-lists.js';
 import { validateNet, netUnknownKeys, checkNetClient, describeNet } from './net.js';
 import { ORG_REQUIRE_KEYS, validateOrgRequirements, checkOrgRequirements, describeOrgRequirements, validateWorkspaceRequirement, checkWorkspaceRequirement, describeWorkspaceRequirement } from './org-requirements.js';
@@ -214,7 +215,7 @@ export function evaluateGrant(grant, context) {
   if (validateGrant(grant).length) return { ok: false, reasons: ['invalid_grant'], online };
   const now = context.now;
   if (!grant.actions.some(p => actionMatches(p, context.action))) reasons.push('action_not_granted');
-  if (!(grant.resources || ['*']).some(p => resourceMatches(p, context.resource))) reasons.push('resource_not_granted');
+  if (!(grant.resources || ['*']).some(p => resourceMatches(p, context.resource) || roleCovers(p, context.resource, context.roles))) reasons.push('resource_not_granted', ...unavailableRoles(grant.resources, context.resource, context.roles));
   const when = grant.when;
   if (when) {
     if (when.not_before !== undefined && now < when.not_before) reasons.push('before_not_before');

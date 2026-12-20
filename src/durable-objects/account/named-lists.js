@@ -7,11 +7,13 @@ import { credentialState } from './credentials.js';
 import { PUBLISH_INTERVAL_MS, REPUBLISH_AFTER_MS, ADDRESS_LIST_LIFETIME_S, extensionDays } from '../../services/address-lists.js';
 import { NAMED_LIST_KINDS, NAMED_LIST_LIMITS, namedListKind, namedListUri, namedListKey, namedListUnits, isNarrowingChange, publishNamedList } from '../../services/named-lists.js';
 
+/** A kind of list as codes and audit entries name it: area_list, hours_list, role. */
+const listName = kind => kind === 'role' ? 'role' : `${kind}_list`;
 const metaKey = id => `nl:${id}`;
 const bodyKey = id => `nlb:${id}`;
 // A deleted list's tombstone outlives every copy a verifier could still hold; then it is removed.
 const PURGE_AFTER_MS = ADDRESS_LIST_LIFETIME_S * 1000 + 86400000;
-const names = (grant, id) => [...(grant?.where?.lists || []), ...(grant?.when?.lists || [])].some(l => l?.id === id);
+const names = (grant, id) => [...(grant?.where?.lists || []), ...(grant?.when?.lists || [])].some(l => l?.id === id) || (grant?.resources || []).includes(`role:${id}`);
 
 /**
  * Issuance, in the transaction: every area list (`where.lists`) and hours list (`when.lists`) a
@@ -76,7 +78,7 @@ export class AccountNamedLists {
   async op_create_named_list({ kind, input }, now) {
     const meta = await this.tx(async tx => {
       const live = [...(await tx.list({ prefix: 'nl:' })).values()].filter(m => !m.deleted_at && m.kind === kind).length;
-      assert(live < NAMED_LIST_LIMITS.perAccount, `too_many_${kind}_lists`, `An account can have up to ${NAMED_LIST_LIMITS.perAccount} ${NAMED_LIST_KINDS[kind].label}s; delete one first`, 409);
+      assert(live < NAMED_LIST_LIMITS.perAccount, `too_many_${listName(kind)}s`, `An account can have up to ${NAMED_LIST_LIMITS.perAccount} ${NAMED_LIST_KINDS[kind].label}s; delete one first`, 409);
       const id = randomId(NAMED_LIST_KINDS[kind].prefix, 26);
       const cost = namedListPrice(input.body, 0, now);
       await charge(tx, { kind: 'address_list', amount: cost.amount, detail: { list: id, units: cost.units, days: cost.days } }, now);
@@ -84,7 +86,7 @@ export class AccountNamedLists {
       await tx.put(bodyKey(id), input.body);
       await this.publishNamedAt(tx, created, now);
       await tx.put(metaKey(id), created);
-      await this.audit(tx, now, `${kind}_list.created`, { id });
+      await this.audit(tx, now, `${listName(kind)}.created`, { id });
       return created;
     });
     await this.publishDueNamedLists(now);
@@ -102,17 +104,28 @@ export class AccountNamedLists {
    * sign-in) only a change that removes entries is allowed: 403 needs_recent_sign_in otherwise.
    */
   async op_replace_named_list({ id, kind, input, narrow_only = false }, now) {
+    return this.changeNamedList({ id, kind, name: input.name, narrow_only, change: () => input.body }, now);
+  }
+
+  /**
+   * Put `change(body)` in place of a list's body, charged and published like any replace.
+   * A change that answers null changes nothing and costs nothing.
+   */
+  async changeNamedList({ id, kind, name, narrow_only = false, change }, now) {
     const cost = await this.tx(async tx => {
       const meta = await this.liveNamedList(tx, id, kind);
       const before = await tx.get(bodyKey(id));
-      assert(!narrow_only || isNarrowingChange(kind, before, input.body), 'needs_recent_sign_in', 'This change may widen the list', 403);
-      const priced = namedListPrice(input.body, meta.paid_until, now);
+      const body = change(before);
+      if (!body) return 0;
+      const narrowing = isNarrowingChange(kind, before, body);
+      assert(!narrow_only || narrowing, 'needs_recent_sign_in', 'This change may widen the list', 403);
+      const priced = namedListPrice(body, meta.paid_until, now);
       await charge(tx, { kind: 'address_list', amount: priced.amount, detail: { list: id, units: priced.units, days: priced.days } }, now);
-      Object.assign(meta, { ...(input.name ? { name: input.name } : {}), ver: meta.ver + 1, updated_at: now, paid_until: Math.max(meta.paid_until, now + RECORD_RETENTION_MS) });
-      await tx.put(bodyKey(id), input.body);
+      Object.assign(meta, { ...(name ? { name } : {}), ver: meta.ver + 1, updated_at: now, paid_until: Math.max(meta.paid_until, now + RECORD_RETENTION_MS) });
+      await tx.put(bodyKey(id), body);
       await this.publishNamedAt(tx, meta, now);
       await tx.put(metaKey(id), meta);
-      await this.audit(tx, now, `${kind}_list.replaced`, { id, ver: meta.ver, narrowing: isNarrowingChange(kind, before, input.body) });
+      await this.audit(tx, now, `${listName(kind)}.replaced`, { id, ver: meta.ver, narrowing });
       return priced.amount;
     });
     await this.publishDueNamedLists(now);
@@ -127,7 +140,7 @@ export class AccountNamedLists {
       Object.assign(meta, { ver: meta.ver + 1, deleted_at: now, updated_at: now });
       await this.publishNamedAt(tx, meta, now);
       await tx.put(metaKey(id), meta);
-      await this.audit(tx, now, `${kind}_list.deleted`, { id });
+      await this.audit(tx, now, `${listName(kind)}.deleted`, { id });
     });
     await this.publishDueNamedLists(now);
     return { id, deleted: true };

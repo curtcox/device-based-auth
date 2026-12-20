@@ -114,7 +114,7 @@ export async function authorize(request, env, auth, binding = false) {
   // (in the account, below); the evaluator gets a stand-in so it checks everything else.
   const confirmation = payload.confirm ? { iat: now, exp: now + 120, by_timeout: false } : undefined;
   const address_lists = await resolveAddressLists(env, payload.grants);
-  const namedLists = await resolveNamedLists(env, payload.grants);
+  const namedLists = await resolveNamedLists(env, payload);
   // Relay hops the relying party received (B10 N5), checked like an offline verifier does.
   const routed = await resolveOnlineRoute(env, payload, { route: body.route, proof: body.proof, peer: location.network?.ip, audience: body.audience, now });
   // Organisation requirements (VX7) read the account's membership cache: one call, only when needed.

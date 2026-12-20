@@ -120,6 +120,9 @@ may travel through relays and queues. `create_verifier(names=[...])` lists the `
 names you answer to (your audience alone, unless set), and `create_message` signs one. See
 [spec/messages.md](https://github.com/curtcox/device-based-auth/blob/main/spec/messages.md).
 
+`verifier.read_role(id, payload)` reads a role, a named set of devices; grants name one in `resources`
+as `role:role_…`. See [spec/roles.md](https://github.com/curtcox/device-based-auth/blob/main/spec/roles.md).
+
 `verifier.verify_statement(statement, credential)` (and `create_statement` / `verify_statement` on
 their own) checks a device statement: a relying party's payload signed by the credential's device
 key, checked offline, passing the `statements` vectors in `spec/vectors/credentials.json`. See

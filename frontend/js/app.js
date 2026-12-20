@@ -21,12 +21,13 @@ import { audiences } from './dashboard-audiences.js';
 import { circleView, circleJoinView } from './dashboard-circle.js';
 import { linksView } from './dashboard-links.js';
 import { finishVendorLink } from './dashboard-identities.js';
+import { rolesView } from './dashboard-roles.js';
 import { networksView } from './dashboard-networks.js';
 import { casView } from './dashboard-cas.js';
 import { heldView } from './dashboard-held.js';
 import { githubView, finishGithubInstall } from './dashboard-github.js';
 
-setViews({ circle: circleView, 'circle-join': circleJoinView, sites: sitesView, credentials, credential, devices, approvals, gates: gatesView, issue, tokens, account: accountView, transactions, keys, audiences, links: linksView, networks: networksView, cas: casView, held: heldView, github: githubView, panic }, lockView, netLockView);
+setViews({ roles: rolesView, circle: circleView, 'circle-join': circleJoinView, sites: sitesView, credentials, credential, devices, approvals, gates: gatesView, issue, tokens, account: accountView, transactions, keys, audiences, links: linksView, networks: networksView, cas: casView, held: heldView, github: githubView, panic }, lockView, netLockView);
 
 // ---------------------------------------------------------------------------------------------
 // Boot

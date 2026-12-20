@@ -18,7 +18,7 @@ const dbaGrants = grants => (Array.isArray(grants) ? grants : []).filter(g => Ar
  * grant names either.
  */
 export async function resolveDbaNet(env, grants) {
-  const named = await resolveNamedLists(env, dbaGrants(grants).filter(g => g?.where?.lists || g?.when?.lists));
+  const named = await resolveNamedLists(env, { grants: dbaGrants(grants).filter(g => g?.where?.lists || g?.when?.lists) });
   const mine = dbaGrants(grants).filter(g => g?.net?.client?.addresses);
   if (!mine.length) return named;
   const names = grantDnsNames(mine);

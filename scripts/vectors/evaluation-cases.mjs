@@ -4,6 +4,7 @@ import { netCases } from './net-cases.mjs';
 import { orgCases } from './org-cases.mjs';
 import { placeCases } from './place-cases.mjs';
 import { namedListCases } from './named-list-cases.mjs';
+import { roleCases } from './role-cases.mjs';
 
 const t = iso => Math.floor(Date.parse(iso) / 1000);
 const W = ['hashbin:content:write'];
@@ -157,5 +158,5 @@ export const cases = [
   ...netCases,
   ...orgCases,
   ...placeCases,
-  ...namedListCases
+  ...namedListCases, ...roleCases
 ].map(([name, grants, context, allow, grant_index, reasons, caveats]) => ({ name, grants, context, expected: { allow, grant_index, reasons }, ...(caveats ? { caveats } : {}) }));

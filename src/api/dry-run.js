@@ -4,6 +4,7 @@ import { price } from '../utils/pricing.js';
 import { importMaxPrice } from '../providers/platform/imports.js';
 import { readJson } from '../utils/errors.js';
 import { ADDRESS_LIST_BODY_LIMIT } from './address-lists.js';
+import { listKindOf } from './named-lists.js';
 import { NAMED_LIST_LIMITS, NAMED_LIST_KINDS } from '../services/named-lists.js';
 
 /**
@@ -25,8 +26,10 @@ export async function dryRunPrice(route, request, auth, env) {
   }
   // Named lists are priced by body size (account/named-lists.js namedListPrice).
   if (route.handler === 'named-lists') {
-    const kind = route.path.includes('/area-lists') ? 'area' : 'hours';
-    const sent = await readJson(request.clone(), NAMED_LIST_LIMITS.bodyBytes).catch(() => ({}));
+    const kind = listKindOf(route);
+    // One device more or less (roles): priced as the role it leaves behind, at most one larger.
+    const sent = route.params.device === undefined ? await readJson(request.clone(), NAMED_LIST_LIMITS.bodyBytes).catch(() => ({}))
+      : await rpc(env.ACCOUNTS, auth.account, 'get-named-list', { id: route.params.id, kind }).then(role => ({ ...role, members: [...role.members, route.params.device] }));
     const body = Object.fromEntries(NAMED_LIST_KINDS[kind].fields.map(f => [f, sent?.[f] ?? null]));
     const quote = await rpc(env.ACCOUNTS, auth.account, 'named-list-quote', { id: route.params.id, kind, body });
     return { op: 'address_list', price: quote.price_microdollars };

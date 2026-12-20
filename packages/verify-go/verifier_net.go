@@ -14,6 +14,8 @@ type NetResolved struct {
 	AddressLists, DNS, Route, RouteError any
 	// AreaLists and HoursLists are the named lists of where.lists and when.lists (spec/lists.md §2).
 	AreaLists, HoursLists any
+	// Roles are the roles named in resources (spec/roles.md).
+	Roles any
 }
 
 type rttReuseEntry struct {
@@ -30,6 +32,7 @@ func (v *Verifier) setUpNet() error {
 	if !v.opts.DisableNamedLists {
 		v.areaLists = newListResolver(v, AreaListTyp, areaBody, func(p *Object) bool { a, _ := p.Get("areas"); _, ok := a.([]any); return ok })
 		v.hoursLists = newListResolver(v, HoursListTyp, hoursBody, func(p *Object) bool { w, _ := p.Get("windows"); _, ok := w.([]any); return ok })
+		v.roles = newListResolver(v, RoleTyp, roleBody, func(p *Object) bool { m, _ := p.Get("members"); _, ok := m.([]any); return ok })
 	}
 	v.dns = v.opts.DNS
 	if v.dns == nil && v.opts.ResolveDNS {
@@ -61,6 +64,11 @@ func (v *Verifier) ResolveNet(ctx context.Context, cred *Credential) *NetResolve
 		}
 		if refs := GrantNamedLists(grants, "hours"); len(refs) > 0 {
 			out.HoursLists = v.hoursLists.ResolveAll(ctx, refs)
+		}
+	}
+	if v.roles != nil {
+		if refs := GrantRoles(cred.Payload); len(refs) > 0 {
+			out.Roles = v.roles.ResolveAll(ctx, refs)
 		}
 	}
 	if v.dns != nil {

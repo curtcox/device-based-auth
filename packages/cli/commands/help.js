@@ -56,6 +56,15 @@ Use the credential:
                                             Print a statement: the JSON object in FILE (or stdin)
                                             signed by this device's key for SITE, which checks it
                                             offline with verifyStatement (spec/credential.md §10).
+  dba roles [list|show ROLE|delete ROLE]    Roles: named sets of devices that a grant or message can name
+  dba roles create --name NAME [--max N] [--devices dk_…,…]
+                                            Make one. It holds one device unless --max says more.
+  dba roles add ROLE DEVICE [--wait SECONDS]
+                                            Add a device (its key id, dk_…). Asks the owner to approve
+                                            exactly that; refused when the role is full.
+  dba roles remove ROLE DEVICE              Remove one at once; needs no approval.
+  dba who-can [ACTION] [--device dk_…] [--json]
+                                            Which devices can do what with this account's credentials.
   dba message sign --act ACTION --to WHO [--res RESOURCE] [--body FILE|-] [--ttl SECONDS]
                                             Print a message: this device asking WHO (a site, device:dk_…
                                             or role:role_…) to do ACTION. It can be sent any way at all

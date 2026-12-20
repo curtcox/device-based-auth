@@ -83,4 +83,19 @@ describe.each([15, 31])('list costs match the code (starting January %i)', day =
     expect(env.STATUS_BUCKET.objects.get(`v1/areas/${kept}`).value).not.toBe(first);
     expect(m.read().rowWrites).toBeLessThanOrEqual(OPERATIONS.address_list_day.rowWrites / 1.2);
   });
+
+  it('roles (^dp-roles) fit the address_list counts: create, add and remove a device', async () => {
+    const dk = c => `dk_${c.repeat(43)}`;
+    const members = Array.from({ length: 300 }, (_, i) => `dk_${String(i).padStart(43, '0')}`);
+    const created = await measured(() => call(env, 'POST', '/api/v1/roles', { auth: 'alice', body: { name: 'Fleet', max_members: 400, members } }));
+    expect(created.result.status).toBe(200);
+    within('address_list', created, later(1, 2));
+    const { id } = created.result.body; let n = 0;
+    const added = await measured(() => call(env, 'PUT', `/api/v1/roles/${id}/members/${dk('AB'[n++])}`, { auth: 'alice' }));
+    expect(added.result.status).toBe(200);
+    within('address_list', added, later(1, 2));
+    const removed = await measured(() => call(env, 'DELETE', `/api/v1/roles/${id}/members/${dk('AB'[--n])}`, { auth: 'alice' }));
+    expect(removed.result.status).toBe(200);
+    within('address_list', removed, later(1, 2));
+  });
 });

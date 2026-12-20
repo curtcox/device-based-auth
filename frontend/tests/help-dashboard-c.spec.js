@@ -210,3 +210,32 @@ test('Linked devices explains held credentials, home rules and invitations', asy
   await page.getByRole('button', { name: 'Yes, remove', exact: true }).click();
   await expect(page.locator('#flash')).toContainText('Removed the home rule');
 });
+
+test('Roles shows who can do what, and makes, fills and empties a role', async ({ page, request }) => {
+  const owner = uniqueName('help-roles');
+  await fund(request, owner);
+  await signIn(page, owner);
+  await open(page, 'roles', 'Roles');
+  await expect(page.locator('#role-list')).toContainText('No roles yet.');
+  await expectHelp(page);
+  await page.locator('#role-create-form').getByLabel('Name').fill('Portal monitors');
+  await page.getByRole('button', { name: 'Create role' }).click();
+  await expect(page.locator('#role')).toHaveText('Portal monitors');
+  await expect(page.locator('#role-members')).toContainText('No device holds this role.');
+  await expectHelp(page);
+  const [laptop, phone] = ['L', 'P'].map(c => `dk_${c.repeat(43)}`);
+  const add = async dk => { await page.locator('#role-add-form').getByRole('textbox', { name: 'Device' }).fill(dk); await page.getByRole('button', { name: 'Add device' }).click(); };
+  await add(laptop);
+  await expect(page.locator('#role-members')).toContainText(laptop);
+  await expect(page.getByRole('button', { name: 'Add device' })).toHaveAccessibleDescription(/The role is full \(1 of 1\)/);
+  await expectHelp(page);
+  await add(phone);
+  await expect(page.locator('#role-result')).toContainText('remove one first');
+  await page.getByRole('button', { name: 'Remove', exact: true }).click();
+  await page.getByRole('button', { name: 'Yes, remove', exact: true }).click();
+  await expect(page.locator('#role-members')).toContainText('No device holds this role.');
+  await page.getByRole('button', { name: 'Delete role' }).click();
+  await expectHelp(page);
+  await page.getByRole('button', { name: 'Yes, delete role' }).click();
+  await expect(page.locator('#role-list')).toContainText('No roles yet.');
+});

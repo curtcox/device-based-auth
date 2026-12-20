@@ -5,6 +5,7 @@
  */
 import { b64u, decodeJws, jwkThumbprint, publicJwk, signJws, verifyJws } from './jose.js';
 import { CLOCK_SKEW, VerificationError } from './credential.js';
+import { roleIdOf } from './roles.js';
 import { DEVICE_KEY_ID, credentialDeviceKeyId } from './device-key.js';
 
 export const MESSAGE_TYP = 'dba-message+jwt';
@@ -16,14 +17,13 @@ export const MESSAGE_MAX_LENGTH = 16384;
 export const MESSAGE_REPLAY_TTL = MESSAGE_MAX_LIFE + 2 * CLOCK_SKEW + 5;
 
 const AUDIENCE = /^[a-z0-9]([a-z0-9.-]{0,251}[a-z0-9])?$/;
-const ROLE = /^role:role_[A-Za-z0-9]{1,64}$/;
 const SHA256 = /^[A-Za-z0-9_-]{43}$/;
 const fail = (code, message) => { throw new VerificationError(code, message); };
 
 /** Is this something a message can be addressed to: an audience, device:<dk_…> or role:<role_…>? */
 export function isAddressee(to) {
   if (typeof to !== 'string') return false;
-  return to.startsWith('device:') ? DEVICE_KEY_ID.test(to.slice(7)) : to.startsWith('role:') ? ROLE.test(to) : AUDIENCE.test(to);
+  return to.startsWith('device:') ? DEVICE_KEY_ID.test(to.slice(7)) : to.startsWith('role:') ? roleIdOf(to) !== null : AUDIENCE.test(to);
 }
 
 /** Why a message's claims are malformed, or null. */

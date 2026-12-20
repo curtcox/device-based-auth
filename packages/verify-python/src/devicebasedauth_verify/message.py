@@ -13,6 +13,7 @@ from . import _js
 from ._js import get, is_safe_integer
 from .credential import CLOCK_SKEW, ReplayCache, VerificationError
 from .jose import decode_jws, export_public_jwk, jwk_thumbprint, sign_jws, verify_jws
+from .roles import role_id_of
 
 MESSAGE_TYP = "dba-message+jwt"
 MESSAGE_MAX_LIFE = 600
@@ -22,7 +23,6 @@ MESSAGE_REPLAY_TTL = MESSAGE_MAX_LIFE + 2 * CLOCK_SKEW + 5
 
 _AUDIENCE = re.compile(r"[a-z0-9]([a-z0-9.-]{0,251}[a-z0-9])?")
 _DEVICE = re.compile(r"device:dk_[A-Za-z0-9_-]{43}")
-_ROLE = re.compile(r"role:role_[A-Za-z0-9]{1,64}")
 _SHA256 = re.compile(r"[A-Za-z0-9_-]{43}")
 _ABSENT = object()
 
@@ -31,7 +31,9 @@ def is_addressee(to) -> bool:
     """Is this something a message can be addressed to: an audience, device:<dk_...> or role:<role_...>?"""
     if not isinstance(to, str):
         return False
-    pattern = _DEVICE if to.startswith("device:") else _ROLE if to.startswith("role:") else _AUDIENCE
+    if to.startswith("role:"):
+        return role_id_of(to) is not None
+    pattern = _DEVICE if to.startswith("device:") else _AUDIENCE
     return pattern.fullmatch(to) is not None
 
 
@@ -149,7 +151,7 @@ class MessageVerifier:
         try:
             payload, claims = self._check_message(message, credential)
             confirmed = self._confirm(confirmation, payload) if confirmation else None
-            result = self.decide(payload, claims["act"], resource=claims.get("res"), confirmation=confirmed, resolved=self.resolve_net(payload.get("grants")))
+            result = self.decide(payload, claims["act"], resource=claims.get("res"), confirmation=confirmed, resolved=self.resolve_net(payload.get("grants"), payload))
             # Last, so a refused message can go on to verify_message_online.
             if result["allow"] and self.message_replay is not None and not self.message_replay.check(f"m:{payload['cnf']['jkt']}:{claims['jti']}", self._clock()):
                 raise VerificationError("replayed_message", "Message was already used")

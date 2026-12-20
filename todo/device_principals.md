@@ -219,6 +219,10 @@ who a receiver is, and `POST /api/v1/authorize` takes a `message` in place of a 
 
 ### DP5. Roles: named sets of devices, and exclusivity
 
+Done (`^dp-roles`). As built: [spec/roles.md](../spec/roles.md) is the format; `role:<id>` works in a
+message's `to`, a grant's `resources` and (DP2) a peer's name, not in `aud`; a device asks the owner to add a
+member with a change request (`role_member_add`); the dashboard page is Roles.
+
 - An account defines roles (`role_…`): a name, members (devices by device key id, DP1) and
   `max_members` (1 = exclusive). Changes are prepaid operations and audited.
 - Roles are published as signed lists beside the status lists (as address lists are,

@@ -100,6 +100,8 @@ Create keys in the dashboard or with `POST /api/v1/keys {name, scopes}` (signed-
 
 One device asking another (or a site) to act, through any channel: `dba message sign --act --to [--res] [--body]` prints `{ message, credential }`; the receiver runs `createVerifier({ audience, names }).verifyMessage(message, credential)` and compares `result.action` with what it carries out. `to` is an audience, `device:dk_…` or `role:role_…`; at most 10 minutes; accepted once. Online-only grants: `POST /api/v1/authorize { credential, message, audience, action, resource }`. Guide: https://devicebasedauth.org/docs/device-to-device.html; format: spec/messages.md.
 
+A role (`role:role_…`) is a named set of devices: `dba roles create --name --max --devices`, `dba roles add|remove ROLE DEVICE` (adding asks the owner; `role_full` when full). Name it in `to`, or in a grant's `resources` to cover `device:dk_…` for each member. `GET /api/v1/authorizations` (`dba who-can`) says which devices can do what. [spec/roles.md](https://github.com/curtcox/device-based-auth/blob/main/spec/roles.md)
+
 ## Register your site
 
 No API key is needed. Enroll a device whose grant names the site: actions `dba:audiences:read`, `dba:audiences:write`, `resources: ["example.com"]`, `limits.spend_usd_per_month`. Then one of:

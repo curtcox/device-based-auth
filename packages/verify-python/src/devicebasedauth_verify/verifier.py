@@ -29,6 +29,7 @@ from .message import MessageVerifier
 from .statement import STATEMENT_MAX_AGE, verify_statement
 from .status_list import decode_status_list, get_bit
 from .address_lists import AddressListResolver, grant_address_lists
+from .roles import ROLE_ID, RoleResolver, grant_roles, role_uri
 from .named_lists import AreaListResolver, HoursListResolver, grant_named_lists
 from .dns import DohResolver, grant_dns_names
 from .rtt import RttChallenger, rtt_challenge_needed
@@ -183,7 +184,7 @@ class Verifier(MessageVerifier):
                  accept_connector_tokens: bool = False, refuse_workloads: bool = False,
                  online_api_key: Optional[str] = None, catalog: Optional[list] = None,
                  trust_proxy_headers: bool = False, address_lists=True, dns=None, rtt: Optional[dict] = None,
-                 area_lists=True, hours_lists=True, accounts: Optional[list] = None,
+                 area_lists=True, hours_lists=True, roles=True, accounts: Optional[list] = None,
                  names: Optional[list] = None, message_replay=None):
         if not audience:
             raise ValueError("Verifier needs an audience")
@@ -232,6 +233,7 @@ class Verifier(MessageVerifier):
         self.address_lists = list_resolver(address_lists, AddressListResolver)
         self.area_lists = list_resolver(area_lists, AreaListResolver)
         self.hours_lists = list_resolver(hours_lists, HoursListResolver)
+        self.roles = list_resolver(roles, RoleResolver)
         if not dns:
             self.dns = None
         elif hasattr(dns, "resolve_all"):
@@ -405,14 +407,22 @@ class Verifier(MessageVerifier):
         auth = self.authenticate_request(request)
         if not auth["ok"]:
             return {"allow": False, "status": auth["status"], "code": auth["code"], "message": auth.get("message"), "reasons": []}
-        resolved = self.resolve_net(auth["payload"].get("grants"))
+        resolved = self.resolve_net(auth["payload"].get("grants"), auth["payload"])
         if self.rtt is None or auth["kind"] != "device":
             return self.decide(auth["payload"], action, resource=resource, location=location, request=request, proof=auth["proof"],
                                confirmation=auth.get("confirmation"), resolved=resolved)
         return self._decide_timed(auth, action, resource, location, request, resolved)
 
-    def resolve_net(self, grants) -> dict:
-        """The named lists and DNS answers the grants need: {address_lists?, area_lists?, hours_lists?, dns?}."""
+    def read_role(self, rid: str, credential: dict) -> Optional[dict]:
+        """The devices holding a role (spec/roles.md): {"max_members", "members", "ver"}, or None when
+        it cannot be read. ``credential`` is any verified credential payload from this issuer."""
+        uri = role_uri(credential, rid) if self.roles and ROLE_ID.fullmatch(rid) else None
+        copy = self.roles.resolve_all([{"id": rid, "uri": uri}])[rid] if uri else None
+        return copy if isinstance(copy, dict) else None
+
+    def resolve_net(self, grants, payload=None) -> dict:
+        """The named lists, roles and DNS answers the grants need: {address_lists?, area_lists?, hours_lists?,
+        roles?, dns?}. Roles are found beside the status list of ``payload``, the verified credential."""
         out = {}
         lists = grant_address_lists(grants) if self.address_lists else []
         if lists:
@@ -421,6 +431,9 @@ class Verifier(MessageVerifier):
             refs = grant_named_lists(grants, kind) if resolver else []
             if refs:
                 out[key] = resolver.resolve_all(refs)
+        held = grant_roles(payload) if self.roles else []
+        if held:
+            out["roles"] = self.roles.resolve_all(held)
         names = grant_dns_names(grants) if self.dns else []
         if names:
             out["dns"] = self.dns.resolve_all(names)
@@ -491,7 +504,7 @@ class Verifier(MessageVerifier):
             context["policy"] = self.catalog[action]
         if confirmation is not None:
             context["confirmation"] = confirmation
-        for key in ("address_lists", "area_lists", "hours_lists", "dns", "route", "route_error"):
+        for key in ("address_lists", "area_lists", "hours_lists", "roles", "dns", "route", "route_error"):
             if resolved and key in resolved:
                 context[key] = resolved[key]
         result = evaluate_grants(payload["grants"], context)

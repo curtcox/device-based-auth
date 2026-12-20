@@ -507,6 +507,98 @@
         }
        },
        {
+        "name": "who_can",
+        "title": "Who can do what",
+        "description": "Which devices can do what: for each action, the devices whose live credentials from this account grant it, with their resources and the kinds of condition on the grant; and each role (a named set of devices) with its members. Narrow it with action or device (dk_…).",
+        "inputSchema": {
+         "type": "object",
+         "properties": {
+          "action": {
+           "type": "string"
+          },
+          "device": {
+           "type": "string"
+          }
+         },
+         "required": [],
+         "additionalProperties": false
+        },
+        "annotations": {
+         "title": "Who can do what",
+         "readOnlyHint": true,
+         "destructiveHint": false,
+         "idempotentHint": true,
+         "openWorldHint": false
+        }
+       },
+       {
+        "name": "add_role_member",
+        "title": "Ask to add a device to a role",
+        "description": "Ask the account owner to let a device (its key id, dk_…) act in a role. Refused with role_full when the role holds max_members: remove one first. Nothing changes until the owner approves: show approve_url, then poll get_change_request. Charged change_request.",
+        "inputSchema": {
+         "type": "object",
+         "properties": {
+          "role": {
+           "type": "string"
+          },
+          "device": {
+           "type": "string"
+          },
+          "wait_seconds": {
+           "type": "integer"
+          }
+         },
+         "required": [
+          "role",
+          "device"
+         ],
+         "additionalProperties": false
+        },
+        "annotations": {
+         "title": "Ask to add a device to a role",
+         "readOnlyHint": false,
+         "destructiveHint": false,
+         "idempotentHint": false,
+         "openWorldHint": false
+        },
+        "_meta": {
+         "openai/toolInvocation/invoking": "Asking the owner…",
+         "openai/toolInvocation/invoked": "Change requested"
+        }
+       },
+       {
+        "name": "remove_role_member",
+        "title": "Remove a device from a role",
+        "description": "Stop a device acting in a role, within a minute or so and without approval. Its own credentials stay. Charged address_list.",
+        "inputSchema": {
+         "type": "object",
+         "properties": {
+          "id": {
+           "type": "string"
+          },
+          "device": {
+           "type": "string"
+          }
+         },
+         "required": [
+          "id",
+          "device"
+         ],
+         "additionalProperties": false
+        },
+        "annotations": {
+         "title": "Remove a device from a role",
+         "readOnlyHint": false,
+         "destructiveHint": true,
+         "idempotentHint": true,
+         "openWorldHint": false
+        },
+        "_meta": {
+         "openai/toolInvocation/invoking": "Removing the device…",
+         "openai/toolInvocation/invoked": "Device removed"
+        }
+       },
+       {
         "name": "list_api_keys",
         "title": "List API keys",
         "description": "The account's API keys and connected apps: names, scopes and dates, never secrets.",
@@ -1091,7 +1183,7 @@
  ],
  "output": [
   "Server devicebasedauth, offers tools and prompts and resources",
-  "[table] [{\"tool\":\"whoami\",\"read only\":\"yes\",\"destructive\":\"no\"},{\"tool\":\"joined_balances\",\"read only\":\"yes\",\"destructive\":\"no\"},{\"tool\":\"balance\",\"read only\":\"yes\",\"destructive\":\"no\"},{\"tool\":\"list_credentials\",\"read only\":\"yes\",\"destructive\":\"no\"},{\"tool\":\"get_credential\",\"read only\":\"yes\",\"destructive\":\"no\"},{\"tool\":\"request_enrollment\",\"read only\":\"no\",\"destructive\":\"no\"},{\"tool\":\"revoke_credential\",\"read only\":\"no\",\"destructive\":\"yes\"},{\"tool\":\"quote\",\"read only\":\"yes\",\"destructive\":\"no\"},{\"tool\":\"audience_domain_proof\",\"read only\":\"yes\",\"destructive\":\"no\"},{\"tool\":\"verify_audience_domain_proof\",\"read only\":\"no\",\"destructive\":\"no\"},{\"tool\":\"get_audience\",\"read only\":\"yes\",\"destructive\":\"no\"},{\"tool\":\"setup_audience\",\"read only\":\"no\",\"destructive\":\"yes\"},{\"tool\":\"plan_audience\",\"read only\":\"yes\",\"destructive\":\"no\"},{\"tool\":\"apply_audience\",\"read only\":\"no\",\"destructive\":\"yes\"},{\"tool\":\"inspect_credential\",\"read only\":\"yes\",\"destructive\":\"no\"},{\"tool\":\"list_gates\",\"read only\":\"yes\",\"destructive\":\"no\"},{\"tool\":\"list_api_keys\",\"read only\":\"yes\",\"destructive\":\"no\"},{\"tool\":\"create_api_key\",\"read only\":\"no\",\"destructive\":\"no\"},{\"tool\":\"revoke_api_key\",\"read only\":\"no\",\"destructive\":\"yes\"},{\"tool\":\"request_change\",\"read only\":\"no\",\"destructive\":\"no\"},{\"tool\":\"get_change_request\",\"read only\":\"yes\",\"destructive\":\"no\"},{\"tool\":\"get_gate\",\"read only\":\"yes\",\"destructive\":\"no\"},{\"tool\":\"add_gate\",\"read only\":\"no\",\"destructive\":\"no\"},{\"tool\":\"remove_gate\",\"read only\":\"no\",\"destructive\":\"yes\"},{\"tool\":\"test_gate\",\"read only\":\"no\",\"destructive\":\"no\"},{\"tool\":\"list_gate_requests\",\"read only\":\"yes\",\"destructive\":\"no\"},{\"tool\":\"list_group_invites\",\"read only\":\"yes\",\"destructive\":\"no\"},{\"tool\":\"answer_group_invite\",\"read only\":\"no\",\"destructive\":\"no\"},{\"tool\":\"answer_gate_request\",\"read only\":\"no\",\"destructive\":\"no\"},{\"tool\":\"docs_search\",\"read only\":\"yes\",\"destructive\":\"no\"},{\"tool\":\"evaluate_grants\",\"read only\":\"yes\",\"destructive\":\"no\"}]",
+  "[table] [{\"tool\":\"whoami\",\"read only\":\"yes\",\"destructive\":\"no\"},{\"tool\":\"joined_balances\",\"read only\":\"yes\",\"destructive\":\"no\"},{\"tool\":\"balance\",\"read only\":\"yes\",\"destructive\":\"no\"},{\"tool\":\"list_credentials\",\"read only\":\"yes\",\"destructive\":\"no\"},{\"tool\":\"get_credential\",\"read only\":\"yes\",\"destructive\":\"no\"},{\"tool\":\"request_enrollment\",\"read only\":\"no\",\"destructive\":\"no\"},{\"tool\":\"revoke_credential\",\"read only\":\"no\",\"destructive\":\"yes\"},{\"tool\":\"quote\",\"read only\":\"yes\",\"destructive\":\"no\"},{\"tool\":\"audience_domain_proof\",\"read only\":\"yes\",\"destructive\":\"no\"},{\"tool\":\"verify_audience_domain_proof\",\"read only\":\"no\",\"destructive\":\"no\"},{\"tool\":\"get_audience\",\"read only\":\"yes\",\"destructive\":\"no\"},{\"tool\":\"setup_audience\",\"read only\":\"no\",\"destructive\":\"yes\"},{\"tool\":\"plan_audience\",\"read only\":\"yes\",\"destructive\":\"no\"},{\"tool\":\"apply_audience\",\"read only\":\"no\",\"destructive\":\"yes\"},{\"tool\":\"inspect_credential\",\"read only\":\"yes\",\"destructive\":\"no\"},{\"tool\":\"list_gates\",\"read only\":\"yes\",\"destructive\":\"no\"},{\"tool\":\"who_can\",\"read only\":\"yes\",\"destructive\":\"no\"},{\"tool\":\"add_role_member\",\"read only\":\"no\",\"destructive\":\"no\"},{\"tool\":\"remove_role_member\",\"read only\":\"no\",\"destructive\":\"yes\"},{\"tool\":\"list_api_keys\",\"read only\":\"yes\",\"destructive\":\"no\"},{\"tool\":\"create_api_key\",\"read only\":\"no\",\"destructive\":\"no\"},{\"tool\":\"revoke_api_key\",\"read only\":\"no\",\"destructive\":\"yes\"},{\"tool\":\"request_change\",\"read only\":\"no\",\"destructive\":\"no\"},{\"tool\":\"get_change_request\",\"read only\":\"yes\",\"destructive\":\"no\"},{\"tool\":\"get_gate\",\"read only\":\"yes\",\"destructive\":\"no\"},{\"tool\":\"add_gate\",\"read only\":\"no\",\"destructive\":\"no\"},{\"tool\":\"remove_gate\",\"read only\":\"no\",\"destructive\":\"yes\"},{\"tool\":\"test_gate\",\"read only\":\"no\",\"destructive\":\"no\"},{\"tool\":\"list_gate_requests\",\"read only\":\"yes\",\"destructive\":\"no\"},{\"tool\":\"list_group_invites\",\"read only\":\"yes\",\"destructive\":\"no\"},{\"tool\":\"answer_group_invite\",\"read only\":\"no\",\"destructive\":\"no\"},{\"tool\":\"answer_gate_request\",\"read only\":\"no\",\"destructive\":\"no\"},{\"tool\":\"docs_search\",\"read only\":\"yes\",\"destructive\":\"no\"},{\"tool\":\"evaluate_grants\",\"read only\":\"yes\",\"destructive\":\"no\"}]",
   "isError: false; credential for devicebasedauth.org",
   "- May \"dba:credentials:read\", on any resource.",
   "[table] [{\"id\":\"dba:error/insufficient_balance\",\"kind\":\"error\",\"title\":\"insufficient_balance\"}]",

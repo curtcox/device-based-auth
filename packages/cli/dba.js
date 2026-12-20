@@ -25,6 +25,7 @@ import { addressListsCommand } from './commands/address-lists.js';
 import { areaListsCommand, hoursListsCommand } from './commands/named-lists.js';
 import { locationCommand } from './commands/location.js';
 import { audiencesCommand } from './commands/audiences.js';
+import { rolesCommand, whoCanCommand } from './commands/roles.js';
 import { messageCommand } from './commands/message.js';
 import { keysCommand } from './commands/keys.js';
 import { changesCommand } from './commands/changes.js';
@@ -43,6 +44,8 @@ const COMMANDS = {
   sign: {},
   token: { values: ['aud'] },
   statement: { values: ['aud', 'payload'] },
+  roles: { values: ['name', 'max', 'devices', 'wait'], booleans: ['json'] },
+  'who-can': { values: ['device'], booleans: ['json'] },
   message: { values: ['act', 'res', 'to', 'body', 'ttl', 'audience', 'as'], booleans: ['json'] },
   certificate: { values: ['lifetime', 'ca'] },
   renew: { booleans: ['rotate', 'if-due'] },
@@ -75,7 +78,7 @@ const GLOBAL = { values: ['profile', 'origin'], booleans: ['help', 'no-renew'] }
 // `dba status | head -2` closes the pipe early; that is the reader's choice, not an error.
 process.stdout.on('error', error => { if (error.code === 'EPIPE') process.exit(process.exitCode ?? 0); else throw error; });
 
-const HANDLERS = { relay, changes: changesCommand, message: messageCommand, keys: keysCommand, 'address-lists': addressListsCommand, 'area-lists': areaListsCommand, 'hours-lists': hoursListsCommand, ca: caCommand, net: netCommand, location: locationCommand, audiences: audiencesCommand, balances, list, confirm, approvals, gates: gatesCommand, enroll, signup, recover, status, whoami: status, inspect, import: importCredential, headers, sign, token, statement, certificate, renew, revoke, workload: workloadToken, claude, mcp: mcpCommand, openai: openaiCommand, 'enhance-check': enhanceCheck, 'agent-key': agentKeyCommand };
+const HANDLERS = { relay, changes: changesCommand, message: messageCommand, roles: rolesCommand, 'who-can': whoCanCommand, keys: keysCommand, 'address-lists': addressListsCommand, 'area-lists': areaListsCommand, 'hours-lists': hoursListsCommand, ca: caCommand, net: netCommand, location: locationCommand, audiences: audiencesCommand, balances, list, confirm, approvals, gates: gatesCommand, enroll, signup, recover, status, whoami: status, inspect, import: importCredential, headers, sign, token, statement, certificate, renew, revoke, workload: workloadToken, claude, mcp: mcpCommand, openai: openaiCommand, 'enhance-check': enhanceCheck, 'agent-key': agentKeyCommand };
 
 async function main(argv) {
   const { globals, command, rest } = splitCommand(argv);

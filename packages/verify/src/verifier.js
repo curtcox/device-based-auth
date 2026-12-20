@@ -13,6 +13,7 @@ import { verifyEvent } from './events.js';
 import { createRttChallenger, rttChallengeNeeded } from './rtt.js';
 import { createDohResolver, grantDnsNames } from './dns.js';
 import { createAddressListResolver, grantAddressLists } from './address-lists.js';
+import { ROLE_ID, createRoleResolver, grantRoles, roleUri } from './roles.js';
 import { createAreaListResolver, createHoursListResolver, grantNamedLists } from './named-lists.js';
 import { routeFromHeaders, verifyRoute } from './route.js';
 import { clientCertFromRequest, clientCertMatchesCa } from './client-cert.js';
@@ -109,6 +110,7 @@ export function credentialFromRequest(request) {
  *               60 s fresh, 10 minutes stale while fetches fail, never an older ver). Pass options
  *               ({ maxAge, staleFor }), a resolver of your own ({ resolveAll(refs) }), or false to
  *               not fetch them (they then match nothing).
+ *   roles     — roles named in grants' resources (spec/roles.md), fetched and cached the same way.
  *   areaLists, hoursLists — named area lists (where.lists) and hours lists (when.lists), fetched
  *               and cached the same way (spec/lists.md §2); the same options, or false.
  */
@@ -151,6 +153,7 @@ export function createVerifier(options = {}) {
   const addressLists = listResolver(options.addressLists, createAddressListResolver);
   const areaLists = listResolver(options.areaLists, createAreaListResolver);
   const hoursLists = listResolver(options.hoursLists, createHoursListResolver);
+  const roles = listResolver(options.roles, createRoleResolver);
 
   let jwksFailure = null; const statusFailures = new Map();
   const FAILURE_BACKOFF = options.failureBackoff ?? 30;
@@ -338,13 +341,24 @@ export function createVerifier(options = {}) {
     return decideTimed(auth, check, request, resolved);
   }
 
+  /**
+   * The devices holding a role (spec/roles.md): { max_members, members: ['dk_…'], ver }, or null when
+   * it cannot be read. `credential` is any verified credential payload from this issuer.
+   */
+  async function readRole(id, credential) {
+    const uri = ROLE_ID.test(id) && roles ? roleUri(credential, id) : null;
+    const copy = uri ? (await roles.resolveAll([{ id, uri }]))[id] : null;
+    return copy && copy !== 'unavailable' ? copy : null;
+  }
+
   /** The named lists and DNS answers a credential's grants need. */
-  async function lookUp({ grants }) {
+  async function lookUp(payload) {
+    const { grants } = payload;
     const names = dns ? grantDnsNames(grants) : [];
     const fetchLists = (resolver, refs) => resolver && refs.length ? resolver.resolveAll(refs) : null;
-    const [dnsAnswers, listCopies, areaCopies, hoursCopies] = await Promise.all([names.length ? dns.resolveAll(names) : null,
-      fetchLists(addressLists, grantAddressLists(grants)), fetchLists(areaLists, grantNamedLists(grants, 'area')), fetchLists(hoursLists, grantNamedLists(grants, 'hours'))]);
-    return { ...(dnsAnswers ? { dns: dnsAnswers } : {}), ...(listCopies ? { address_lists: listCopies } : {}), ...(areaCopies ? { area_lists: areaCopies } : {}), ...(hoursCopies ? { hours_lists: hoursCopies } : {}) };
+    const [dnsAnswers, listCopies, areaCopies, hoursCopies, roleCopies] = await Promise.all([names.length ? dns.resolveAll(names) : null,
+      fetchLists(addressLists, grantAddressLists(grants)), fetchLists(areaLists, grantNamedLists(grants, 'area')), fetchLists(hoursLists, grantNamedLists(grants, 'hours')), fetchLists(roles, grantRoles(payload))]);
+    return { ...(dnsAnswers ? { dns: dnsAnswers } : {}), ...(listCopies ? { address_lists: listCopies } : {}), ...(areaCopies ? { area_lists: areaCopies } : {}), ...(hoursCopies ? { hours_lists: hoursCopies } : {}), ...(roleCopies ? { roles: roleCopies } : {}) };
   }
 
   /**
@@ -464,5 +478,5 @@ export function createVerifier(options = {}) {
     return { ok: true, type: payload.type, payload, duplicate };
   }
 
-  return { jwks, verify, verifyStatement, ...messages, isRevoked, loadCatalog, handleEvent, authenticateRequest, verifyRequest, allowedActions, verifyOnline, decide, issuer, audience };
+  return { jwks, verify, verifyStatement, ...messages, readRole, isRevoked, loadCatalog, handleEvent, authenticateRequest, verifyRequest, allowedActions, verifyOnline, decide, issuer, audience };
 }

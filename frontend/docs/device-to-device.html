@@ -9,7 +9,7 @@
 <link rel="stylesheet" href="/css/site.css">
 <script type="module" src="/js/docs.js"></script>
 <link rel="stylesheet" href="/docs-kit/kit.css">
-<script type="application/json" id="dba-docs">{"id": "dba:guide/device-to-device", "kind": "guide", "summary": "Let one device ask another to do something, through any channel: sign a device message, check it offline, and decide online when a grant needs it.", "links": {"uses": ["dba:op/post_api_v1_authorize"], "see_also": ["dba:concept/device-message", "dba:concept/device", "dba:concept/grant"]}}</script>
+<script type="application/json" id="dba-docs">{"id": "dba:guide/device-to-device", "kind": "guide", "summary": "Let one device ask another to do something, through any channel: sign a device message, check it offline, and decide online when a grant needs it.", "links": {"uses": ["dba:op/post_api_v1_authorize", "dba:op/post_api_v1_roles"], "see_also": ["dba:concept/device-message", "dba:concept/role", "dba:concept/device", "dba:concept/grant"]}}</script>
 </head>
 <body>
 <a class="skip-link" href="#main">Skip to content</a>
@@ -22,6 +22,7 @@
 <li><a href="#when">When to use a message</a></li>
 <li><a href="#send">Send one</a></li>
 <li><a href="#check">Check one</a></li>
+<li><a href="#roles">Name a role, not a device</a></li>
 <li><a href="#online">Grants that need an online check</a></li>
 </ol></nav>
 <div class="docs-body">
@@ -49,10 +50,19 @@ if (result.allow &amp;&amp; result.action === 'portal:login:request') letIn(resu
 <li><code>dba message verify message.json --audience portal.example --as role:role_…</code> checks one by hand.</li>
 </ul>
 </section>
+<section id="roles">
+<h2>Name a role, not a device</h2>
+<p>A <strong>role</strong> is a named set of devices. Send to <code>role:role_…</code> when the job matters and the device doing it may change; put it in a grant's <code>resources</code> to cover every device in it, today's and tomorrow's. The devices may belong to anyone.</p>
+<pre class="code"><code>dba roles create --name "Portal monitors"          # holds one device unless --max says more
+dba roles add role_… dk_…                           # asks the owner to approve exactly this
+dba who-can portal:sign-in                          # which devices can do this</code></pre>
+<p>A role that is full refuses another device (<code>role_full</code>) until you remove one; removing needs no approval. Manage roles in the dashboard under <a href="/app.html#roles">Roles</a>, which also shows who can do what.</p>
+<p>A receiver asks whether it holds the role before answering to it: <code>(await dba.readRole('role_…', payload))?.members.includes(myKeyId)</code>. Verifiers see a change within a minute or so, and keep their last copy for up to 10 minutes more if they cannot fetch a new one, so a role is not a lock: for a moment after a handover, both devices may believe they hold it.</p>
+</section>
 <section id="online">
 <h2>Grants that need an online check</h2>
 <p>A grant with a usage limit or a <a href="/docs/gates.html">gate</a> answers <code>online_required</code>. Then call <code>verifyMessageOnline(message, credential)</code>, which asks <code>POST /api/v1/authorize</code> and costs one decision. While a gate waits for an answer, ask again with the same message.</p>
-<p class="small muted">A sample that runs in CI: <a href="https://github.com/curtcox/device-based-auth/blob/main/docs/samples/device-messages.mjs">device-messages.mjs</a>. The format and every error code: <a href="https://github.com/curtcox/device-based-auth/blob/main/spec/messages.md">spec/messages.md</a>.</p>
+<p class="small muted">A sample that runs in CI: <a href="https://github.com/curtcox/device-based-auth/blob/main/docs/samples/device-messages.mjs">device-messages.mjs</a> and <a href="https://github.com/curtcox/device-based-auth/blob/main/docs/samples/device-roles.mjs">device-roles.mjs</a>. The format and every error code: <a href="https://github.com/curtcox/device-based-auth/blob/main/spec/messages.md">spec/messages.md</a>; roles: <a href="https://github.com/curtcox/device-based-auth/blob/main/spec/roles.md">spec/roles.md</a>.</p>
 </section>
 </div>
 </div>

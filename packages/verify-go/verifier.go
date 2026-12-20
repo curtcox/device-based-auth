@@ -119,11 +119,11 @@ type Verifier struct {
 	statusCache    map[string]statusEntry
 	statusFailures map[string]fetchFailure
 
-	lists                 *AddressListResolver
-	areaLists, hoursLists *PublishedListResolver
-	dns                   DNSResolver
-	rtt                   *RttChallenger
-	rttReuse              map[string]rttReuseEntry
+	lists                        *AddressListResolver
+	areaLists, hoursLists, roles *PublishedListResolver
+	dns                          DNSResolver
+	rtt                          *RttChallenger
+	rttReuse                     map[string]rttReuseEntry
 }
 
 type jwksEntry struct {
@@ -673,7 +673,7 @@ func (v *Verifier) Decide(cred *Credential, check Check, r *http.Request, proof 
 	ctx := Context{Now: v.clock(), Action: check.Action, Resource: check.Resource, Location: location, Attestation: attestation, Policy: v.opts.Catalog[check.Action], Confirmation: confirmationClaims(check.Confirmation)}
 	if n := check.Net; n != nil {
 		ctx.AddressLists, ctx.DNS, ctx.Route, ctx.RouteError = n.AddressLists, n.DNS, n.Route, n.RouteError
-		ctx.AreaLists, ctx.HoursLists = n.AreaLists, n.HoursLists
+		ctx.AreaLists, ctx.HoursLists, ctx.Roles = n.AreaLists, n.HoursLists, n.Roles
 	}
 	result := EvaluateGrants(grants, ctx)
 	d := &Decision{Allow: result.Allow, Status: 403, Code: "forbidden", Reasons: result.Reasons, GrantIndex: result.GrantIndex, Grant: result.Grant,

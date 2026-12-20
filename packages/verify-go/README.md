@@ -141,6 +141,9 @@ for the format and the receiver's application/deduplication responsibilities.
 and queues. `Options.Names` lists the `device:…` and `role:…` names you answer to (your audience alone, unless set), and `CreateMessage`
 signs one. See [spec/messages.md](https://github.com/curtcox/device-based-auth/blob/main/spec/messages.md).
 
+`Verifier.ReadRole` reads a role, a named set of devices; grants name one in `resources`
+as `role:role_…`. See [spec/roles.md](https://github.com/curtcox/device-based-auth/blob/main/spec/roles.md).
+
 `Verifier.VerifyStatement` (and `CreateStatement` / `VerifyStatement` on their own) checks a device
 statement: a relying party's payload signed by the credential's device key, checked offline,
 passing the `statements` vectors in `spec/vectors/credentials.json`. See

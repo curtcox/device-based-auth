@@ -1,6 +1,7 @@
 import { assert } from '../utils/errors.js';
 import { signJws, decodeJws } from '../../packages/verify/src/jose.js';
 import { AREA_LIST_ID, HOURS_LIST_ID, AREA_LIST_TYP, HOURS_LIST_TYP, areaListErrors, hoursListErrors, grantNamedLists } from '../../packages/verify/src/named-lists.js';
+import { ROLE_ID, ROLE_TYP, roleErrors, grantRoles } from '../../packages/verify/src/roles.js';
 import { activeSigner, issuerName } from './issuer.js';
 import { ADDRESS_LIST_LIFETIME_S } from './address-lists.js';
 
@@ -11,7 +12,9 @@ import { ADDRESS_LIST_LIFETIME_S } from './address-lists.js';
  */
 export const NAMED_LIST_KINDS = Object.freeze({
   area: { kind: 'area', prefix: 'arl', path: 'areas', typ: AREA_LIST_TYP, id: AREA_LIST_ID, fields: ['areas'], errors: areaListErrors, label: 'area list' },
-  hours: { kind: 'hours', prefix: 'hrl', path: 'hours', typ: HOURS_LIST_TYP, id: HOURS_LIST_ID, fields: ['tz', 'windows'], errors: hoursListErrors, label: 'hours list' }
+  hours: { kind: 'hours', prefix: 'hrl', path: 'hours', typ: HOURS_LIST_TYP, id: HOURS_LIST_ID, fields: ['tz', 'windows'], errors: hoursListErrors, label: 'hours list' },
+  // Roles (spec/roles.md): named sets of devices. `empty` is what a deleted one publishes.
+  role: { kind: 'role', prefix: 'role', path: 'roles', typ: ROLE_TYP, id: ROLE_ID, fields: ['max_members', 'members'], errors: roleErrors, label: 'role' }
 });
 export const NAMED_LIST_LIMITS = Object.freeze({ perAccount: 50, nameLength: 100, unitBytes: 16384, bodyBytes: 160 * 1024 });
 
@@ -34,7 +37,7 @@ export function namedListKey(id) { return `v1/${namedListKind(id).path}/${id}`; 
  */
 export function cleanNamedListInput(kind, body, { create }) {
   const k = NAMED_LIST_KINDS[kind];
-  const code = `invalid_${kind}_list`;
+  const code = kind === 'role' ? 'invalid_role' : `invalid_${kind}_list`;
   assert(body && typeof body === 'object' && !Array.isArray(body), code, `Send { name, ${k.fields.join(', ')} }`);
   for (const key of Object.keys(body)) assert(['name', ...k.fields].includes(key), code, `Unknown field ${key}`);
   const out = {};
@@ -42,6 +45,7 @@ export function cleanNamedListInput(kind, body, { create }) {
     assert(typeof body.name === 'string' && body.name.trim().length >= 1 && body.name.length <= NAMED_LIST_LIMITS.nameLength && ![...body.name].some(c => c.charCodeAt(0) < 32), code, `name must be 1–${NAMED_LIST_LIMITS.nameLength} characters`);
     out.name = body.name.trim();
   }
+  if (kind === 'role') body = { max_members: body.max_members ?? 1, members: body.members ?? [] };
   const errors = k.errors(body);
   assert(errors.length === 0, code, errors.slice(0, 5).join('; '));
   out.body = Object.fromEntries(k.fields.map(f => [f, body[f]]));
@@ -60,7 +64,8 @@ const sameJson = (a, b) => JSON.stringify(a) === JSON.stringify(b);
  * zone: a narrowing that needs no recent sign-in. Anything else may widen a grant.
  */
 export function isNarrowingChange(kind, prev, next) {
-  const field = kind === 'area' ? 'areas' : 'windows';
+  const field = { area: 'areas', hours: 'windows', role: 'members' }[kind];
+  if (kind === 'role' && next.max_members > prev.max_members) return false;
   if (kind === 'hours' && prev.tz !== next.tz) return false;
   const left = [...prev[field]];
   return next[field].every(entry => {
@@ -76,7 +81,7 @@ export async function publishNamedList(env, { id, ver, body, deleted }, now) {
   const k = namedListKind(id);
   const signer = await activeSigner(env);
   const iat = Math.floor(now / 1000);
-  const empty = k.kind === 'area' ? { areas: [] } : { windows: [] };
+  const empty = { area: { areas: [] }, hours: { windows: [] }, role: { members: [] } }[k.kind];
   const payload = { iss: issuerName(env), sub: namedListUri(env, id), id, ver, iat, exp: iat + ADDRESS_LIST_LIFETIME_S, ...(deleted ? { deleted: true, ...empty } : body) };
   const jwt = await signJws({ typ: k.typ, kid: signer.kid }, payload, signer.key);
   await env.STATUS_BUCKET.put(namedListKey(id), jwt, { httpMetadata: { contentType: 'application/jwt', cacheControl: 'public, max-age=60' } });
@@ -105,13 +110,13 @@ const onlineCaches = new WeakMap();
  * The area_lists and hours_lists context for online decisions: each live list a grant names at
  * its canonical URI; others are left out, so they count as unavailable.
  */
-export async function resolveNamedLists(env, grants, now = Date.now()) {
+export async function resolveNamedLists(env, payload, now = Date.now()) {
   let cache = onlineCaches.get(env);
   if (!cache) { cache = new Map(); onlineCaches.set(env, cache); }
   const out = {};
-  for (const kind of ['area', 'hours']) {
+  for (const kind of ['area', 'hours', 'role']) {
     const lists = {};
-    for (const { id, uri } of grantNamedLists(grants, kind).slice(0, 8)) {
+    for (const { id, uri } of kind === 'role' ? grantRoles(payload) : grantNamedLists(payload.grants, kind).slice(0, 8)) {
       if (!namedListKind(id) || uri !== namedListUri(env, id)) continue;
       let hit = cache.get(id);
       if (!hit || hit.until <= now) {
@@ -121,7 +126,7 @@ export async function resolveNamedLists(env, grants, now = Date.now()) {
       }
       if (hit.list) lists[id] = hit.list;
     }
-    if (Object.keys(lists).length) out[`${kind}_lists`] = lists;
+    if (Object.keys(lists).length) out[kind === 'role' ? 'roles' : `${kind}_lists`] = lists;
   }
   return out;
 }

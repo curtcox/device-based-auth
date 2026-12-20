@@ -535,6 +535,124 @@
       ]
     },
     {
+      "name": "who_can",
+      "title": "Who can do what",
+      "description": "Which devices can do what: for each action, the devices whose live credentials from this account grant it, with their resources and the kinds of condition on the grant; and each role (a named set of devices) with its members. Narrow it with action or device (dk_…).",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "action": {
+            "type": "string"
+          },
+          "device": {
+            "type": "string"
+          }
+        },
+        "required": [],
+        "additionalProperties": false
+      },
+      "annotations": {
+        "readOnlyHint": true,
+        "destructiveHint": false,
+        "idempotentHint": true,
+        "openWorldHint": false
+      },
+      "securitySchemes": [
+        {
+          "type": "oauth2",
+          "scopes": [
+            "credentials:read"
+          ]
+        }
+      ],
+      "third_party_content": [
+        "name"
+      ]
+    },
+    {
+      "name": "add_role_member",
+      "title": "Ask to add a device to a role",
+      "description": "Ask the account owner to let a device (its key id, dk_…) act in a role. Refused with role_full when the role holds max_members: remove one first. Nothing changes until the owner approves: show approve_url, then poll get_change_request. Charged change_request.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "role": {
+            "type": "string"
+          },
+          "device": {
+            "type": "string"
+          },
+          "wait_seconds": {
+            "type": "integer"
+          }
+        },
+        "required": [
+          "role",
+          "device"
+        ],
+        "additionalProperties": false
+      },
+      "annotations": {
+        "readOnlyHint": false,
+        "destructiveHint": false,
+        "idempotentHint": false,
+        "openWorldHint": false
+      },
+      "securitySchemes": [
+        {
+          "type": "oauth2",
+          "scopes": [
+            "roles:write"
+          ]
+        }
+      ],
+      "third_party_content": [
+        "summary"
+      ],
+      "invoking": "Asking the owner…",
+      "invoked": "Change requested"
+    },
+    {
+      "name": "remove_role_member",
+      "title": "Remove a device from a role",
+      "description": "Stop a device acting in a role, within a minute or so and without approval. Its own credentials stay. Charged address_list.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "device": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "device"
+        ],
+        "additionalProperties": false
+      },
+      "annotations": {
+        "readOnlyHint": false,
+        "destructiveHint": true,
+        "idempotentHint": true,
+        "openWorldHint": false
+      },
+      "securitySchemes": [
+        {
+          "type": "oauth2",
+          "scopes": [
+            "roles:write"
+          ]
+        }
+      ],
+      "third_party_content": [
+        "name"
+      ],
+      "invoking": "Removing the device…",
+      "invoked": "Device removed"
+    },
+    {
       "name": "list_api_keys",
       "title": "List API keys",
       "description": "The account's API keys and connected apps: names, scopes and dates, never secrets.",
