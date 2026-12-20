@@ -52,7 +52,8 @@ function audienceWebhook(audience) {
     busy(form, async () => {
       try {
         const saved = await api(`/api/v1/audiences/${enc(audience.name)}`, { method: 'PATCH', body: webhookChanges(form, audience) });
-        flash('success', saved.revocation_webhook ? `Revocation webhook for ${saved.name} saved.` : `Revocation webhook for ${saved.name} removed.`); await refreshStrip(); await render();
+        // Flash once the page is drawn again, so whatever is clicked next is not replaced under it.
+        await refreshStrip(); await render(); flash('success', saved.revocation_webhook ? `Revocation webhook for ${saved.name} saved.` : `Revocation webhook for ${saved.name} removed.`);
       } catch (error) { reveal(out, errorBox(error)); }
     });
   });
@@ -97,7 +98,7 @@ function audienceGrantors(audience) {
         const chosen = select.value;
         const grantable_by = chosen === 'list' ? splitList(accounts.value) : chosen;
         const saved = await api(`/api/v1/audiences/${enc(audience.name)}`, { method: 'PATCH', body: { grantable_by } });
-        flash('success', `Saved who may issue credentials for ${saved.name}.`); await refreshStrip(); await render();
+        await refreshStrip(); await render(); flash('success', `Saved who may issue credentials for ${saved.name}.`);
       } catch (error) { reveal(out, errorBox(error)); }
     });
   });

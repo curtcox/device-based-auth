@@ -18,8 +18,8 @@ function heldTable(items) {
     mono(item.acct), item.aud.join(', '), item.actions.join(', '), date(item.exp, true),
     confirmButton('Give up', `Revoke this credential ${item.acct} issued to ${item.name || 'the device'}?`, async () => {
       await api(`/api/v1/held/${enc(item.acct)}/${enc(item.cid)}`, { method: 'DELETE' });
-      flash('success', `${item.name || 'The device'} gave up its credential from ${item.acct}.`);
       await render();
+      flash('success', `${item.name || 'The device'} gave up its credential from ${item.acct}.`);
     }, { help: [h('strong', {}, 'Cannot be undone. '), 'Revokes the credential in the account that issued it: the device loses that access everywhere at once, and only that account can grant it again.'] })
   ]), { id: 'held-list' });
 }
@@ -31,8 +31,8 @@ function rulesTable(items) {
     rule.devices.length ? rule.devices.map(dk => h('div', {}, mono(dk))) : 'None',
     confirmButton('Remove', `Remove the home rule for ${rule.audience}?`, async () => {
       await api(`/api/v1/home-rules/${enc(rule.audience)}`, { method: 'DELETE' });
-      flash('success', `Removed the home rule for ${rule.audience}.`);
       await render();
+      flash('success', `Removed the home rule for ${rule.audience}.`);
     }, { help: 'Any of your linked devices may then accept this site from other accounts again. Credentials the rule already revoked stay revoked.' })
   ]), { id: 'home-rules' });
 }
@@ -52,8 +52,8 @@ function ruleForm() {
       try {
         const actions = splitList(field(form, 'actions'));
         const saved = await api(`/api/v1/home-rules/${enc(field(form, 'audience').trim())}`, { method: 'PUT', body: { devices: splitList(field(form, 'devices')), ...(actions.length ? { actions } : {}) } });
-        flash('success', `Saved the home rule for ${saved.rule.audience}${saved.revoked.length ? `; revoked ${saved.revoked.length} credential(s) it refuses` : ''} (${money(saved.cost_microdollars)}).`);
         await render();
+        flash('success', `Saved the home rule for ${saved.rule.audience}${saved.revoked.length ? `; revoked ${saved.revoked.length} credential(s) it refuses` : ''} (${money(saved.cost_microdollars)}).`);
       } catch (error) { reveal(result, errorBox(error)); }
     });
   });
