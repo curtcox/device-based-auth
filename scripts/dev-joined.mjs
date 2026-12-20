@@ -16,7 +16,7 @@ import { verifyJoinedVendors } from '../docs/samples/joined-vendors.mjs';
 import { verifyJoinedLinkEvents } from '../docs/samples/joined-link-events.mjs';
 import { verifyJoinedAppsScript } from '../docs/samples/joined-apps-script.mjs';
 import { verifyJoinedSessionWebhooks } from '../docs/samples/joined-agent-webhooks.mjs';
-import { verifyJoinedCircle } from '../docs/samples/joined-circle.mjs';
+import { verifyJoinedCircle, skipCheck } from '../docs/samples/joined-circle.mjs';
 import { verifyJoinedAi, verifyJoinedAgentSession, verifyJoinedTransform, verifyJoinedPublishSteps } from '../docs/samples/joined-ai.mjs';
 import { startSampleVendors } from './sample-vendors.mjs';
 import { runExamples, needsJoinedStack, exampleRoots } from './examples-harness.mjs';
@@ -26,12 +26,14 @@ const ROOT = fileURLToPath(new URL('..', import.meta.url));
 const OWNER = 'joined-owner';
 const args = process.argv.slice(2);
 if (args.includes('--help')) {
-  console.log('Usage: node scripts/dev-joined.mjs [--check] [--write-examples] [--port-base N]\nSibling paths: HASHBIN_DIR, CRONLY_DIR, SUBETHA_DIR. Defaults: ../hashbin.org, ../cronly, ../subetha.\nDisposable local state; no production credentials or balances. Ctrl-C stops all four Workers.');
+  console.log('Usage: node scripts/dev-joined.mjs [--check] [--strict] [--write-examples] [--port-base N]\nSibling paths: HASHBIN_DIR, CRONLY_DIR, SUBETHA_DIR. Defaults: ../hashbin.org, ../cronly, ../subetha.\nDisposable local state; no production credentials or balances. Ctrl-C stops all four Workers.\n--strict (or DBA_JOINED_STRICT=1, as CI sets): a check the sibling checkouts cannot run fails instead of being skipped.');
   process.exit(0);
 }
+// A skipped check fails with --strict, so a pinned sibling that lacks a feature cannot pass CI quietly (^joined-strict).
+if (args.includes('--strict')) process.env.DBA_JOINED_STRICT = '1';
 const option = args.indexOf('--port-base');
 const base = Number(option < 0 ? 8787 : args[option + 1]);
-if (!Number.isInteger(base) || base < 1024 || base > 65528 || args.some((arg, i) => !['--check', '--port-base', '--write-examples'].includes(arg) && !(option >= 0 && i === option + 1))) throw new Error('Use --help for supported options (port base 1024–65528)');
+if (!Number.isInteger(base) || base < 1024 || base > 65528 || args.some((arg, i) => !['--check', '--strict', '--port-base', '--write-examples'].includes(arg) && !(option >= 0 && i === option + 1))) throw new Error('Use --help for supported options (port base 1024–65528)');
 const origin = offset => `http://localhost:${base + offset}`;
 const repos = { dba: ROOT, hashbin: resolve(process.env.HASHBIN_DIR || join(ROOT, '../hashbin.org')), cronly: resolve(process.env.CRONLY_DIR || join(ROOT, '../cronly')), subetha: resolve(process.env.SUBETHA_DIR || join(ROOT, '../subetha')) };
 const origins = { 'hashbin.org': origin(1), 'cronly.org': origin(2), 'subetha.us': origin(3) };
@@ -252,7 +254,7 @@ try {
     'session-webhooks': () => verifyJoinedSessionWebhooks(context, vendors), transform: () => verifyJoinedTransform(context, vendors),
     'device-to-device': async () => {
       // Bob's phone asks the joined owner's portal, through the real SubEtha (docs/samples/device-to-device).
-      if (!existsSync(join(repos.subetha, 'workers/api/src/device-message.ts'))) return console.log('device-to-device: skipped, this SubEtha checkout does not take device messages yet');
+      if (!existsSync(join(repos.subetha, 'workers/api/src/device-message.ts'))) return skipCheck('device-to-device: skipped, this SubEtha checkout does not take device messages yet');
       const { stdout } = await promisify(execFile)(process.execPath, [join(ROOT, 'docs/samples/device-to-device/portal-example.mjs')], { timeout: 150_000, env: { ...process.env, DBA_ORIGIN: context.dba, SUBETHA_ORIGIN: context.subetha, DBA_ALICE: OWNER, SUBETHA_TOPIC: '@joinedowner/front-door' } });
       if (!/^phone asks for the laptop: let in$[^]*^laptop signs in: welcome$[^]*: revoked$/m.test(stdout)) throw new Error(`device-to-device:\n${stdout}`);
       console.log('device-to-device: a message signed by one account\'s phone opened another\'s portal through SubEtha');

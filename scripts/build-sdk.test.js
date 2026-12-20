@@ -1,7 +1,10 @@
-import { it, expect } from 'vitest';
+import { it, expect, afterAll } from 'vitest';
 import { readFileSync, readdirSync, existsSync } from 'node:fs';
 import { createHash } from 'node:crypto';
-import { build } from 'esbuild';
+import { build, stop } from 'esbuild';
+
+// esbuild keeps a service process for later builds; end it so the file leaves nothing running.
+afterAll(() => stop());
 import { sdkBuildOptions } from './sdk-build-options.mjs';
 
 it('keeps frontend/sdk/dba.js in sync with its sources (node scripts/build-sdk.mjs)', async () => {

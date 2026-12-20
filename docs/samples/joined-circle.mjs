@@ -18,10 +18,16 @@ const DAY_MS = 86400000;
  * `control` restarts Hashbin with a hashbin.org operator key (online decisions and the circle
  * provider need one) and, at the end, without it again.
  */
+/** Say a joined check was skipped; with --strict (DBA_JOINED_STRICT=1) it fails instead (^joined-strict). */
+export function skipCheck(message) {
+  if (process.env.DBA_JOINED_STRICT === '1') throw new Error(`${message} (--strict: a skipped check fails)`);
+  console.log(message);
+}
+
 export async function verifyJoinedCircle(context, control) {
   // CI's pinned Hashbin may predate circle binding (task ^joined-hashbin-pin): say so, never pass silently.
   if (!(await access(join(HASHBIN, 'src/api/circle-binding.js')).then(() => true, () => false))) {
-    console.log(`skip circle acceptance: the Hashbin checkout at ${HASHBIN} has no circle binding yet`); return;
+    skipCheck(`skip circle acceptance: the Hashbin checkout at ${HASHBIN} has no circle binding yet`); return;
   }
   const suffix = crypto.randomUUID().slice(0, 8);
   const owner = context.owner; const bob = `circle-bob-${suffix}`; const carol = `circle-carol-${suffix}`;

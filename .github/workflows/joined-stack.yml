@@ -1,0 +1,56 @@
+name: Joined stack
+# The four-site check (docs/ops/joined-local.md), called by CI with pinned sibling commits and
+# nightly with the siblings' main (joined-nightly.yml). --strict: a check the siblings cannot run fails.
+on:
+  workflow_call:
+    inputs:
+      hashbin_ref: { type: string, required: true }
+      cronly_ref: { type: string, required: true }
+      subetha_ref: { type: string, required: true }
+      check_pins: { type: boolean, default: false }
+jobs:
+  joined-stack:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    defaults:
+      run:
+        working-directory: dba
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          path: dba
+      - uses: actions/checkout@v4
+        with:
+          repository: curtcox/hashbin.org
+          ref: ${{ inputs.hashbin_ref }}
+          path: hashbin.org
+      - uses: actions/checkout@v4
+        with:
+          repository: curtcox/cronly
+          ref: ${{ inputs.cronly_ref }}
+          path: cronly
+      - uses: actions/checkout@v4
+        with:
+          repository: curtcox/subetha
+          ref: ${{ inputs.subetha_ref }}
+          path: subetha
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 10.28.0
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+          cache-dependency-path: |
+            dba/package-lock.json
+            hashbin.org/package-lock.json
+            cronly/package-lock.json
+      - run: npm ci
+      - run: npm ci --prefix ../hashbin.org
+      - run: npm ci --prefix ../cronly
+      - run: pnpm --dir ../subetha install --frozen-lockfile
+      - run: pnpm --dir ../subetha build
+      - name: Pins are on each sibling's main
+        if: inputs.check_pins
+        run: node scripts/sibling.mjs pins
+      - run: npm run test:joined -- --strict

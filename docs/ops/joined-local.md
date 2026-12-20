@@ -65,9 +65,30 @@ With a Hashbin checkout older than circle binding it prints `skip circle accepta
 `DBA_JOINED_ONLY=circle,jobs npm run test:joined` runs only the named checks (`stack`, `jobs`,
 `events`, `resilience`, `vendors`, `apps-script`, `link-events`, `ai`, `agent-session`,
 `session-webhooks`, `transform`, `publish-steps`, `circle`) and no docs examples.
-When a scenario starts using a newer sibling feature, update that sibling's full commit pin in
-`.github/workflows/ci.yml` to the clean revision used locally. The launcher uses your local
-checkouts, so a passing local run alone does not establish that older CI pins support the scenario.
+`npm run test:joined -- --strict` (CI sets it) fails a check that the sibling checkouts cannot run
+(device-to-device without SubEtha's device messages, circle acceptance without Hashbin's circle
+binding) instead of skipping it.
+
+## Changing a sibling
+
+The launcher uses your local checkouts, so a passing local run alone does not establish that CI's
+pinned sibling commits support a scenario. CI runs the joined stack at the commits pinned in
+`.github/workflows/ci.yml`, and nightly at each sibling's `main` (`joined-nightly.yml`, which also
+reports how far the pins lag). When a change needs a sibling to change too:
+
+1. Make the sibling change in a fresh clone of its GitHub `main`, never in or from your local
+   checkout, which may hold unpushed work: `node scripts/sibling.mjs clone cronly` prints the
+   directory. Commit there, and run its tests.
+2. Run the joined check with that clone (`CRONLY_DIR=<dir> npm run test:joined -- --strict`).
+3. Push the sibling first: `node scripts/sibling.mjs push <dir> --expect 1`, giving the number of
+   commits you made. It refuses a clone whose origin is not the sibling's GitHub repository, a
+   sibling `main` that has moved on, and any other number of new commits.
+4. Then move the pin: `node scripts/sibling.mjs pin cronly <dir>` refuses a commit that is not on
+   the sibling's `main`. Commit the pin together with the DBA change that needs it, so CI's
+   joined-stack job never runs this repository's change against siblings that lack theirs.
+
+`node scripts/sibling.mjs pins` shows each pin against its sibling's `main` (CI runs it too).
+See [build-guards.md](build-guards.md) for why.
 
 The check ends by running the docs examples that need linked sibling accounts (those that call a
 sibling or require `account:hashbin`, `account:cronly` or `account:subetha`;

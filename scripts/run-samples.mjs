@@ -24,6 +24,7 @@ import { fileURLToPath } from 'node:url';
 import { enrollDevice, signedRequest } from '../docs/samples/device.mjs';
 import { startSampleVendors } from './sample-vendors.mjs';
 import { addressSamples } from './samples-address.mjs';
+import { createCommandRunner } from './samples-command.mjs';
 
 const ROOT = fileURLToPath(new URL('..', import.meta.url));
 const PORT = Number(process.env.DBA_SAMPLES_PORT || 8788);
@@ -33,7 +34,6 @@ const STRICT = process.env.DBA_SAMPLES_STRICT === '1';
 const ONLY = process.env.DBA_SAMPLES_ONLY ? process.env.DBA_SAMPLES_ONLY.split(',').map(name => name.trim()) : null;
 const PLATFORMS = { darwin: 'macOS', linux: 'Linux', win32: 'Windows' };
 const SAMPLE_TIMEOUT_MS = 120_000;
-const APPROVAL_LINK = /\/approve\.html#(enr_[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+)/g;
 
 const has = (command, args) => spawnSync(command, args, { stdio: 'ignore' }).status === 0;
 const TPM_TOOLS = ['swtpm', 'swtpm_setup', 'swtpm_localca', 'tpm2_createek', 'tpm2_activatecredential', 'jq', 'openssl'];
@@ -195,6 +195,8 @@ const SAMPLES = [
 ];
 
 /** POST/GET the local server as the sample owner. */
+const commands = createCommandRunner({ root: ROOT, timeoutMs: SAMPLE_TIMEOUT_MS, approve: (ticket, extra) => api('POST', '/api/v1/enrollments/approve', { request: ticket, ...extra }) });
+
 async function api(method, path, body, as = OWNER) {
   const response = await fetch(`${ORIGIN}${path}`, { method, headers: { Authorization: `LocalDev ${as}`, 'Content-Type': 'application/json' }, body: body && JSON.stringify(body) });
   const json = await response.json();
@@ -236,29 +238,6 @@ async function waitForHealth(server, timeoutMs = 90_000) {
     await new Promise(resolve => setTimeout(resolve, 500));
   }
   throw new Error('wrangler did not answer /health in time');
-}
-
-/** Run one command-line sample, approving any enrollment link it prints. */
-function runCommand(sample, env) {
-  return new Promise(resolve => {
-    const [command, ...args] = sample.command;
-    const child = spawn(command, args, { cwd: join(ROOT, sample.cwd || '.'), env, stdio: ['ignore', 'pipe', 'pipe'] });
-    let output = ''; const approved = new Set(); const approvals = [];
-    const approveTicket = async ticket => api('POST', '/api/v1/enrollments/approve', { request: ticket, ...await sample.approveWith?.(approved.size - 1) });
-    const watch = data => {
-      output += data;
-      sample.watch?.(output);
-      for (const [, ticket] of output.matchAll(APPROVAL_LINK)) {
-        if (approved.has(ticket)) continue;
-        approved.add(ticket);
-        approvals.push(approveTicket(ticket).catch(error => { output += `\n[harness] approval failed: ${error.message}\n`; }));
-      }
-    };
-    child.stdout.on('data', watch); child.stderr.on('data', watch);
-    const timer = setTimeout(() => { output += `\n[harness] timed out after ${SAMPLE_TIMEOUT_MS / 1000}s\n`; child.kill('SIGKILL'); }, SAMPLE_TIMEOUT_MS);
-    child.on('error', error => { output += `\n[harness] ${error.message}\n`; });
-    child.on('close', async code => { clearTimeout(timer); await Promise.all(approvals); resolve({ code, output }); });
-  });
 }
 
 /** The Worker sample runs in-process: import it and call fetch() like the runtime would. */
@@ -398,7 +377,7 @@ async function main() {
   vendors = await startSampleVendors({ dbaOrigin: ORIGIN });
   extraVars.LOCAL_VENDOR_ORIGIN = vendors.origin;
   const server = startServer(persistDir, extraVars);
-  const stopAll = () => { server.stop(); vendors.close(); tally.close(); };
+  const stopAll = () => { commands.stop(); server.stop(); vendors.close(); tally.close(); };
   process.on('SIGINT', () => { stopAll(); process.exit(130); });
   const failures = []; const skipped = [];
   try {
@@ -435,7 +414,7 @@ async function main() {
           credential ??= (await enrollDevice({ origin: ORIGIN, aud: ['hashbin.org'], grants: [{ actions: ['hashbin:content:write'] }], onApprovalUrl: url => approve(new URL(url).hash.slice(1)) })).credential;
           env.DBA_CREDENTIAL = credential;
         }
-        result = await runCommand(sample, env);
+        result = await commands.run(sample, env);
       }
       const missed = (sample.expect || []).filter(pattern => !pattern.test(result.output));
       const passed = result.code === 0 && !missed.length;

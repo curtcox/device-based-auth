@@ -1,0 +1,30 @@
+name: Joined nightly
+# The four-site check against each sibling's current main, and how far CI's pins lag behind it
+# (docs/ops/build-guards.md, problem 3; ^pins-nightly). A failure here means a sibling's main
+# breaks the joined checks or examples before anyone moves a pin to it.
+on:
+  schedule:
+    - cron: '17 6 * * *'
+  workflow_dispatch:
+jobs:
+  pins:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: CI's sibling pins against each sibling's main
+        run: |
+          set +e
+          report=$(node scripts/sibling.mjs pins --strict); status=$?
+          echo "$report"
+          { echo '### Sibling pins'; echo '```'; echo "$report"; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
+          if [ $status -ne 0 ]; then echo "::warning::CI pins lag a sibling's main; move them with node scripts/sibling.mjs pin NAME SHA once joined-main passes"; fi
+          node scripts/sibling.mjs pins > /dev/null
+  joined-main:
+    uses: ./.github/workflows/joined-stack.yml
+    with:
+      hashbin_ref: main
+      cronly_ref: main
+      subetha_ref: main

@@ -384,18 +384,18 @@ the detail.
     Done 2026-12-20; notes in [done/tasks_notes.md](done/tasks_notes.md)
   - [ ] Try dba peer --ble between two real computers with Bluetooth (spec/local-channels.md §4) ^dp-ble-radio who:curt
 - [ ] Lessons from the 2026-12-20 sibling pushes: fix what went wrong, and add tools that flag it ^push-lessons
+  Finished parts' notes: [done/tasks_notes_2.md](done/tasks_notes_2.md); why: [docs/ops/build-guards.md](docs/ops/build-guards.md)
   - [ ] Bring ~/me/hashbin.org, subetha and cronly up to date with GitHub main; push or drop cronly's local unpushed commit 27aafb4 (sdk-versions claim) ^local-siblings-sync who:curt
-  - [/] Sibling changes start from a clean clone of GitHub main, not a local checkout: a script that clones each sibling, checks it is not behind, and pushes only the commits it made (local checkouts carried an unpushed commit into the clone, and pushing to them was refused) ^sibling-clean-clone who:claude needs:js,docs
-  - [/] Order cross-repo changes so CI never waits red: push the siblings, then bump the pins in ci.yml in one step; document it in docs/ops/joined-local.md (joined-stack was red from 10ea512e until c6d49bba) ^pin-ordering who:claude needs:docs
-  - [/] dev-joined fails, not skips, the device-to-device check in CI when a pinned sibling lacks the feature (--strict, as DBA_SAMPLES_STRICT does for samples) ^joined-strict who:claude needs:js
-  - [/] Sample runner kills each sample's whole process tree and times it out (an orphaned dba peer listen hung a run) ^samples-reap who:claude needs:js,tests
-  - [/] Long local checks (full check, e2e, samples) keep the Mac awake and report a suspend instead of timing out (sleep caused 5 false e2e failures) ^checks-awake who:claude needs:js
+  - [x] Sibling changes start from a clean clone of GitHub main, not a local checkout: a script that clones each sibling, checks it is not behind, and pushes only the commits it made (local checkouts carried an unpushed commit into the clone, and pushing to them was refused) ^sibling-clean-clone who:claude needs:js,docs done:2026-12-20
+  - [x] Order cross-repo changes so CI never waits red: push the siblings, then bump the pins in ci.yml in one step; document it in docs/ops/joined-local.md (joined-stack was red from 10ea512e until c6d49bba) ^pin-ordering who:claude needs:docs done:2026-12-20
+  - [x] dev-joined fails, not skips, the device-to-device check in CI when a pinned sibling lacks the feature (--strict, as DBA_SAMPLES_STRICT does for samples) ^joined-strict who:claude needs:js done:2026-12-20
+  - [x] Sample runner kills each sample's whole process tree and times it out (an orphaned dba peer listen hung a run) ^samples-reap who:claude needs:js,tests done:2026-12-20
+  - [x] Long local checks (full check, e2e, samples) keep the Mac awake and report a suspend instead of timing out (sleep caused 5 false e2e failures) ^checks-awake who:claude needs:js done:2026-12-20
   - [x] Identify tools that would have flagged these problems in the build and release process; record the candidates and choices in docs/ops (pre-push, CI, scheduled jobs, lint) ^push-lessons-tools who:claude needs:docs done:2026-12-20
-    docs/ops/build-guards.md: seven problems, candidates and choices (sibling.mjs, nightly joined run, --strict, lint rule, process groups, leftover check, awake.mjs)
-  - [/] Push guard: before pushing to a sibling, list the commits that are not on GitHub main and refuse any not made by this change (would have caught 27aafb4) ^push-guard who:claude needs:js,tests after:push-lessons-tools
-  - [/] Scheduled joined-stack run against each sibling's current main, warning when the pins lag or sibling main breaks the joined checks and examples ^pins-nightly who:claude needs:js after:push-lessons-tools
-  - [/] Lint rule refusing async reads of fd 0 (readFile(0)), with a real-process stdin test for every CLI option that takes - (the shipped dba message --body - bug) ^stdin-lint who:claude needs:js,tests after:push-lessons-tools
-  - [/] Test runners report child processes left running after a test or sample, and fail in CI ^leftover-procs who:claude needs:js,tests after:push-lessons-tools
+  - [x] Push guard: before pushing to a sibling, list the commits that are not on GitHub main and refuse any not made by this change (would have caught 27aafb4) ^push-guard who:claude needs:js,tests after:push-lessons-tools done:2026-12-20
+  - [x] Scheduled joined-stack run against each sibling's current main, warning when the pins lag or sibling main breaks the joined checks and examples ^pins-nightly who:claude needs:js after:push-lessons-tools done:2026-12-20
+  - [x] Lint rule refusing async reads of fd 0 (readFile(0)), with a real-process stdin test for every CLI option that takes - (the shipped dba message --body - bug) ^stdin-lint who:claude needs:js,tests after:push-lessons-tools done:2026-12-20
+  - [x] Test runners report child processes left running after a test or sample, and fail in CI ^leftover-procs who:claude needs:js,tests after:push-lessons-tools done:2026-12-20
 - [ ] Architecture hygiene ([plan](todo/architecture_hygiene.md)) ^arch-hygiene needs:js,tests
   - [ ] A1 Routes carry their handler ^route-handlers needs:js,tests
   - [ ] A2 Route attributes, not name checks ^route-attributes needs:js,tests after:route-handlers

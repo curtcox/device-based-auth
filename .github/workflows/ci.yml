@@ -82,47 +82,15 @@ jobs:
           retention-days: 14
           compression-level: 0
   joined-stack:
-    runs-on: ubuntu-24.04
-    timeout-minutes: 15
-    defaults:
-      run:
-        working-directory: dba
-    steps:
-      - uses: actions/checkout@v4
-        with:
-          path: dba
-      - uses: actions/checkout@v4
-        with:
-          repository: curtcox/hashbin.org
-          ref: d2977670923dce3c069582dc1dbeb515ea0e3374
-          path: hashbin.org
-      - uses: actions/checkout@v4
-        with:
-          repository: curtcox/cronly
-          ref: ff78ac1b0df8db37fb0582d8019817d600bbdc07
-          path: cronly
-      - uses: actions/checkout@v4
-        with:
-          repository: curtcox/subetha
-          ref: 109cdc909534a32163e96f7c063149799a1cfa26
-          path: subetha
-      - uses: pnpm/action-setup@v4
-        with:
-          version: 10.28.0
-      - uses: actions/setup-node@v4
-        with:
-          node-version: '22'
-          cache: npm
-          cache-dependency-path: |
-            dba/package-lock.json
-            hashbin.org/package-lock.json
-            cronly/package-lock.json
-      - run: npm ci
-      - run: npm ci --prefix ../hashbin.org
-      - run: npm ci --prefix ../cronly
-      - run: pnpm --dir ../subetha install --frozen-lockfile
-      - run: pnpm --dir ../subetha build
-      - run: npm run test:joined
+    # The four sites together, at the sibling commits pinned here. Move a pin with
+    # `node scripts/sibling.mjs pin NAME SHA` once the commit is on that sibling's main
+    # (docs/ops/joined-local.md#changing-a-sibling); the nightly run tries the siblings' main.
+    uses: ./.github/workflows/joined-stack.yml
+    with:
+      hashbin_ref: d2977670923dce3c069582dc1dbeb515ea0e3374
+      cronly_ref: ff78ac1b0df8db37fb0582d8019817d600bbdc07
+      subetha_ref: 109cdc909534a32163e96f7c063149799a1cfa26
+      check_pins: true
   ios-sample:
     # The iOS sample (Swift, CryptoKit, DeviceCheck) needs Apple's SDKs: build it, type-check it for
     # iOS, and run its client against a local server with a software key.
