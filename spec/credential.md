@@ -39,6 +39,7 @@ base64url-decoding its middle segment.
 | `jti` | yes | Unique id of this version, `<cid>.<version>` (a random `tok_…` id on access tokens, §6). |
 | `iat`, `nbf`, `exp` | yes | NumericDate seconds. `exp > nbf`. Verifiers allow 60 s clock skew. |
 | `cnf.jkt` | yes (device) | RFC 7638 SHA-256 thumbprint of the device public key. Absent on access tokens. |
+| `dk` | no | Device key id, kept through rotation and across accounts: [device-key-ids.md](device-key-ids.md). |
 | `device` | no | `{ name, kind, key_protection }` for display (devicebasedauth.org always includes it; `name` is plain text of at most 100 characters). `kind` ∈ `browser`, `phone`, `desktop`, `server`, `cli`, `agent`, `iot`, `workload` (a workload credential, §6c), `other`, `service` (issuer-managed service record, §6b), `connector` (an MCP client's connector token, §6d). `key_protection` ∈ `webcrypto-nonextractable`, `secure-enclave`, `android-keystore`, `tpm`, `os-keychain`, `software`. Self-reported unless `device.attestation` is present (§3a). |
 | `grants` | yes | 1–32 grants; see [evaluation.md](evaluation.md). |
 | `status.status_list` | yes | `{ idx, uri }` — the credential's bit in an IETF OAuth Token Status List. |

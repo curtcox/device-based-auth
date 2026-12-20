@@ -29,10 +29,12 @@ const REVOKED_DEVICE_KB_MONTHS = 0.5 * (10 * 12 - 13);
 // not lock the owner out); each costs one code, ten per sheet, and a sheet needs a recent sign-in.
 // Recovering by gate is a gate request (charged as one, D13) plus such an issue, at most three an
 // hour per account.
+// An enrollment that presents a prior credential (its device key id, todo/device_principals.md
+// DP1) reads that credential's status in its own account (1 DO request).
 // Named address lists a grant names (B10 N3) are looked up among the account's rows (reads only).
 // A grant with require.subject (VX7) adds one read of the account's linked identities.
 // Site-events consent (B11 J7) is an issue: its events.consent notices to at most three source
 // sites ride the same prepaid webhook rounds as its one revocation audience (4 of the 8 counted),
 // on enable, on change and on stop (each replaces the pending notice; at most one per site).
 // Include recovery across a month boundary allocating a previously unused status shard.
-export const ISSUE_COUNT = { workerRequests: 3, doRequests: 20, rowWrites: 28, cpuMs: 91, storageKBMonths: 6 * 13 + REVOKED_DEVICE_KB_MONTHS, r2ClassA: 1 };
+export const ISSUE_COUNT = { workerRequests: 3, doRequests: 21, rowWrites: 28, cpuMs: 91, storageKBMonths: 6 * 13 + REVOKED_DEVICE_KB_MONTHS, r2ClassA: 1 };

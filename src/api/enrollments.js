@@ -15,6 +15,9 @@ import { resolveAppManifest, readAppManifest, approveManifest, DEFAULT_APP_BUDGE
 import { JOINED_SITES, requireServiceOptIn } from '../services/joined.js';
 import { enrollmentObservers, requestedAccount } from '../services/enrollment-observers.js';
 import { approvalTimeout } from '../services/approval-timeout.js';
+import { verifyCredential, VerificationError } from '../../packages/verify/src/credential.js';
+import { credentialDeviceKeyId } from '../../packages/verify/src/device-key.js';
+import { jwks, issuerName } from '../services/issuer.js';
 
 export const ENROLL_TYP = 'dba-enroll+jwt';
 const ENROLLMENT_SECONDS = 900;
@@ -63,7 +66,24 @@ export async function readEnrollRequest(jws, { defaults, env, allowManifest = fa
   const account = requestedAccount(payload.requested_account);
   // Key attestation (optional): verified here so the result can travel in the signed ticket.
   const attestation = payload.attestation === undefined ? null : await verifyAttestation(payload.attestation, jwk, env);
-  return { jwk, payload, lifetime, returnOrigin, requestedBy, observers, account, attestation, lifetimeRequested: payload.lifetime_seconds !== undefined };
+  const lineage = payload.prior_credential === undefined ? null : await readPriorCredential(env, payload.prior_credential, jwk);
+  return { jwk, payload, lifetime, returnOrigin, requestedBy, observers, account, attestation, lineage, lifetimeRequested: payload.lifetime_seconds !== undefined };
+}
+
+/**
+ * prior_credential (spec/credential.md §3, `dk`): a current credential, from any account, for the
+ * key that signed this request, so the new credential keeps that device's key id after a rotation.
+ * Only the signature and key are checked here, without storage, since anyone may start an
+ * enrollment; that it is unrevoked and still this key's is checked when the credential is issued.
+ * It says nothing about who owns the device, and nothing of it but the id reaches the approver.
+ */
+async function readPriorCredential(env, jws, jwk) {
+  assert(typeof jws === 'string' && jws.length <= 16384, 'invalid_prior_credential', 'prior_credential must be a device credential');
+  let prior;
+  try { prior = await verifyCredential(jws, { jwks: jwks(env), issuer: issuerName(env), typ: 'device' }); }
+  catch (error) { if (error instanceof VerificationError) assert(false, 'invalid_prior_credential', `prior_credential does not verify (${error.code})`); throw error; }
+  assert(prior.payload.cnf.jkt === await jwkThumbprint(jwk), 'invalid_prior_credential', 'prior_credential must be for the key that signed this request');
+  return { dk: credentialDeviceKeyId(prior.payload), acct: prior.payload.acct, cid: prior.payload.cid };
 }
 
 /**
@@ -74,12 +94,12 @@ export async function readEnrollRequest(jws, { defaults, env, allowManifest = fa
 export async function startEnrollment(request, env) {
   const body = await readJson(request, 32768);
   const approvalSeconds = approvalTimeout(body.approval_timeout_seconds, ENROLLMENT_SECONDS);
-  const { jwk, payload, lifetime, returnOrigin, requestedBy, observers, account, attestation } = await readEnrollRequest(body.request, { env, allowManifest: true });
+  const { jwk, payload, lifetime, returnOrigin, requestedBy, observers, account, attestation, lineage } = await readEnrollRequest(body.request, { env, allowManifest: true });
   const now = Math.floor(Date.now() / 1000);
   const id = randomId('enr');
   const exp = now + approvalSeconds;
   const receiptSeconds = body.approval_timeout_seconds === undefined ? 3600 : approvalSeconds;
-  const ticket = await signToken('enr_', { id, jwk, jkt: await jwkThumbprint(jwk), aud: payload.aud, grants: payload.grants, ...(observers.length ? { revocation_observers: observers } : {}), ...(account ? { requested_account: account } : {}), ...(payload.manifest ? { manifest: payload.manifest } : {}), device: cleanDevice(payload.device), attestation, lifetime, return_origin: returnOrigin, ...(requestedBy ? { requested_by: requestedBy } : {}), ...(body.approval_timeout_seconds === undefined ? {} : { receipt_seconds: receiptSeconds }), exp }, env.TOKEN_SIGNING_KEY);
+  const ticket = await signToken('enr_', { id, jwk, jkt: await jwkThumbprint(jwk), aud: payload.aud, grants: payload.grants, ...(observers.length ? { revocation_observers: observers } : {}), ...(account ? { requested_account: account } : {}), ...(payload.manifest ? { manifest: payload.manifest } : {}), device: cleanDevice(payload.device), attestation, ...(lineage ? { lineage } : {}), lifetime, return_origin: returnOrigin, ...(requestedBy ? { requested_by: requestedBy } : {}), ...(body.approval_timeout_seconds === undefined ? {} : { receipt_seconds: receiptSeconds }), exp }, env.TOKEN_SIGNING_KEY);
   const poll = await signToken('enp_', { id, approval_expires_at: exp, exp: exp + receiptSeconds }, env.TOKEN_SIGNING_KEY);
   return { enrollment_id: id, approval_url: `${env.APP_ORIGIN}/approve.html#${ticket}`, request: ticket, poll_url: `${env.APP_ORIGIN}/api/v1/enrollments/${id}?poll_token=${encodeURIComponent(poll)}`, poll_token: poll, interval: POLL_INTERVAL, expires_in: approvalSeconds };
 }
@@ -175,7 +195,7 @@ export async function approveEnrollment(request, env, auth) {
   const issued = await reinstatingIssue(auth, reinstate => issueCredential(env, auth.account, {
     public_jwk: data.jwk, device: { ...data.device, ...(body.device_name ? { name: body.device_name } : {}) },
     aud: body.aud ?? data.aud, grants: body.grants ?? data.grants, lifetime_seconds: body.lifetime_seconds ?? data.lifetime, ...(body.confirm ? { confirm: body.confirm } : {}), ...(body.relay ? { relay: body.relay } : {})
-  }, { source: 'enrollment', chargeId: `enroll-${data.id}`, freeLedger: isLedgerOnly(body.aud ?? data.aud) && !data.manifest, attestation: data.attestation, reinstate, observers: data.revocation_observers, ...(data.requested_by ? { requestedBy: data.requested_by } : {}), ...(readOnly ? { maxExp: Math.floor(now / 1000) + READ_ONLY_SECONDS, now } : {}), ...appOptions }));
+  }, { source: 'enrollment', chargeId: `enroll-${data.id}`, freeLedger: isLedgerOnly(body.aud ?? data.aud) && !data.manifest, attestation: data.attestation, ...(data.lineage ? { lineage: data.lineage } : {}), reinstate, observers: data.revocation_observers, ...(data.requested_by ? { requestedBy: data.requested_by } : {}), ...(readOnly ? { maxExp: Math.floor(now / 1000) + READ_ONLY_SECONDS, now } : {}), ...appOptions }));
   await rpc(env.ENROLLMENTS, data.id, 'put', { keep_seconds: data.receipt_seconds, result: { status: 'approved', credential: issued.credential, cid: issued.cid, device_id: issued.device_id, account: auth.account } });
   return { status: 'approved', credential: issued.credential, cid: issued.cid, device_id: issued.device_id, return_origin: data.return_origin, ...(data.requested_by ? { requested_by: data.requested_by } : {}), enrollment_id: data.id, cost_microdollars: issued.charged, balance_microdollars: issued.balance_microdollars };
 }

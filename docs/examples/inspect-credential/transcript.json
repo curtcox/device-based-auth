@@ -20,6 +20,7 @@
    "cnf": {
     "jkt": "<secret>"
    },
+   "dk": "<secret>",
    "device": {
     "name": "devicebasedauth.org docs runner",
     "kind": "server",
@@ -73,6 +74,7 @@
       "cnf": {
        "jkt": "<secret>"
       },
+      "dk": "<secret>",
       "device": {
        "name": "devicebasedauth.org docs runner",
        "kind": "server",
@@ -143,6 +145,7 @@
       "cnf": {
        "jkt": "<secret>"
       },
+      "dk": "<secret>",
       "device": {
        "name": "devicebasedauth.org docs runner",
        "kind": "server",

@@ -20,6 +20,7 @@
    "cnf": {
     "jkt": "<secret>"
    },
+   "dk": "<secret>",
    "device": {
     "name": "devicebasedauth.org docs runner",
     "kind": "server",
@@ -60,6 +61,7 @@
        "version": 1,
        "device_id": "dev_EXAMPLE0001",
        "jkt": "<secret>",
+       "dk": "<secret>",
        "aud": [
         "devicebasedauth.org"
        ],

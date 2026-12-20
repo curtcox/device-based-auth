@@ -53,12 +53,12 @@ export async function redeemEnrollmentToken(request, env) {
   assert(data?.account && data.id, 'invalid_enrollment_token', 'Enrollment token is invalid or expired', 401);
   const hash = await digest(body.enrollment_token);
   const { template } = await rpc(env.ACCOUNTS, data.account, 'check-enrollment-token', { id: data.id, hash });
-  const { jwk, payload, lifetime, lifetimeRequested, attestation } = await readEnrollRequest(body.request, { defaults: template, env });
+  const { jwk, payload, lifetime, lifetimeRequested, attestation, lineage } = await readEnrollRequest(body.request, { defaults: template, env });
   assert(payload.aud.every(a => template.aud.includes(a)), 'not_narrower', `aud must be within the token's audiences (${template.aud.join(', ')})`, 403);
   assert(grantsNarrow(payload.grants, template.grants), 'not_narrower', "grants must be the token's grants or narrower", 403);
   const issued = await issueCredential(env, data.account, {
     public_jwk: jwk, device: cleanDevice(payload.device), aud: payload.aud, grants: payload.grants,
     lifetime_seconds: lifetimeRequested ? Math.min(lifetime, template.lifetime) : template.lifetime
-  }, { source: 'enrollment-token', enrollmentToken: { id: data.id, hash }, attestation });
+  }, { source: 'enrollment-token', enrollmentToken: { id: data.id, hash }, attestation, ...(lineage ? { lineage } : {}) });
   return { status: 'approved', credential: issued.credential, cid: issued.cid, device_id: issued.device_id, cost_microdollars: issued.charged };
 }

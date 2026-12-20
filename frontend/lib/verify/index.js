@@ -24,3 +24,4 @@ export * from './dbsc.js';
 export * from './statement.js';
 export * from './reliability.js';
 export * from './grantors.js';
+export * from './device-key.js';
