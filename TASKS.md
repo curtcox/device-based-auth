@@ -380,6 +380,7 @@ the detail.
   - [x] QR code, Bluetooth and local network channels ^dp-local needs:js,docs,tests after:dp-peer who:claude done:2026-12-20
     spec/local-channels.md, 11 vectors passed by JS, Java and Swift; dba peer --lan|--qr|--ble, dba message send; 2728 unit and 148 browser tests passed. Bluetooth only against a simulated radio
   - [ ] Portal and menu-display samples, with docs ^dp-example needs:js,docs,tests after:dp-peer,dp-roles,dp-sign-in,dp-subetha
+    Built and landed 2026-12-20; passed through the real SubEtha locally. Tick once ^dp-subetha is published
   [todo/device_principals.md](todo/device_principals.md)
   - [x] link_home in the CLI and browser SDK ^dp-link-clients needs:js,tests who:claude done:2026-12-20
     SDK enroll({ link_home: slot }), dba enroll --link-home PROFILE; link-home.test.js, dba.test.js

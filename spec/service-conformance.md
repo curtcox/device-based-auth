@@ -40,6 +40,10 @@ skipped when the run has none.
 | `rest.devices.dpop` | A credential needs a fresh proof for this method, URL and key; a replayed proof is refused; `use_dpop_nonce` comes with `DPoP-Nonce` | credential.md; RFC 9449 |
 | `rest.devices.scope` | A device may call only what its `dba:` grants allow | evaluation.md |
 | `rest.devices.revoke` | A device revokes itself; the service refuses it at once and a relying site sees it in the status list within two minutes (60 s to publish, 60 s cache) | credential.md §7 |
+| `rest.principals.grantors` | A site with `grantable_by: "owner"` says so in its public record; another account cannot offer its actions (`grantor_not_accepted`); an invitation cannot be widened and only its maker approves it; the credential grants exactly the offer and names no home | grantors.md; home-links.md |
+| `rest.principals.home` | `dk` is the same in two accounts; `link_home` names the first as `home`; that account lists the credential in `/held` and alone can give it up, which revokes it | home-links.md; device-key-ids.md |
+| `rest.principals.sign-in` | A site that signs devices in: one device is one user again and from another account, another device is another user, a code works once, and a device without `sign-in` is `access_denied` | device-sign-in.md |
+| `rest.principals.roles` | A role holds one device by default and refuses more (`role_full`); it is published signed, and a change shows within three minutes | roles.md |
 | `rest.money.dry-run` | Every billable operation an owner can call quotes with `?dry_run=1` (`dry_run`, `operation`, `price_microdollars`, `balance_microdollars`, `sufficient`) and nothing changes | conventions |
 | `rest.money.charge` | A billable call charges its quote, reported in `cost_microdollars`, `X-Cost-Microdollars` and `X-Balance-Microdollars` | conventions |
 | `rest.money.insufficient` | A call the balance cannot cover is a 402 `insufficient_balance` with `required_microdollars` and `topup_url`, and does nothing | conventions |
@@ -85,6 +89,9 @@ An adapter is an object with two functions. Both receive the suite's context fir
   registered a first-party audience (`hashbin.org`), whose operator alone may bind and read
   service circles. Without it the `circles.*` cases are skipped. `local-dev` uses `LocalDev
   operator` (the reference's `OPERATOR_ACCOUNT` in local mode).
+- Optional: `siteName(ctx, label)` returns a domain that any account of the run may register as an
+  audience without proving it. Without it the `rest.principals.*` cases that need a site are skipped.
+  `local-dev` uses `<label>.localhost`.
 - Optional: `gateUrl(ctx, localUrl)` returns a URL the service accepts for a webhook gate and
   delivers to `localUrl`, the suite's approval service on loopback. A service in local mode
   accepts the loopback URL itself (the default); a deployed one needs a public https URL, such as a

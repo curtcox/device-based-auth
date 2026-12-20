@@ -6,7 +6,7 @@
 /**
  * @param {{ operator?: string }} [options] the account that registered the first-party audiences
  *   (the reference's OPERATOR_ACCOUNT; `operator` in wrangler.local.toml and the tests)
- * @returns {{ name: string, owner: Function, fund: Function, audienceOperator: Function }}
+ * @returns {{ name: string, owner: Function, fund: Function, siteName: Function, audienceOperator: Function }}
  */
 export function localDevAdapter({ operator = 'operator' } = {}) {
   return {
@@ -15,6 +15,8 @@ export function localDevAdapter({ operator = 'operator' } = {}) {
     async owner(ctx, name) { return { authorization: `LocalDev ${name}` }; },
     /** The registered operator of a first-party audience such as hashbin.org (service circles). */
     async audienceOperator(_ctx, _audience) { return { name: operator, authorization: `LocalDev ${operator}` }; },
+    /** A domain any account may register as a site without proving it, for the rest.principals cases. */
+    async siteName(_ctx, label) { return `${label}.localhost`; },
     /** Add `microdollars` of DBA allowance to the owner's account. */
     async fund(ctx, owner, microdollars) {
       const response = await ctx.call('POST', '/api/v1/dev/deposit', { auth: owner.authorization, body: { amount_microdollars: microdollars } });

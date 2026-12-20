@@ -12,6 +12,12 @@ site, when, and where, bound to a key that only the device holds. Any client or 
 read the credential; any server can verify it offline or ask DBA online. The customer can see
 every credential they issued and revoke any of them at any time.
 
+The device is what is authenticated and authorized, not whoever operates it. That holds for a device
+calling a site and equally for **devices dealing with each other**: they prove to one another which
+device they are, hand each other signed requests through channels neither trusts, and sign in to sites
+as themselves. They need no owner in common, or any owner at all
+([device_principals.md](device_principals.md)).
+
 It is a sibling of [hashbin.org](https://github.com/curtcox/hashbin.org) and
 [cronly.org](https://github.com/curtcox/cronly). When in doubt about a convention, do what
 those repos do, and port their code (Clerk auth, scopes, Stripe deposits, ledger, local mode,
@@ -42,6 +48,11 @@ cost policy, route table) rather than rewriting it.
    authorization grant (RFC 8628), OAuth/OIDC with PKCE, and the IETF OAuth Token Status List
    for revocation. The novel part is only the grant/constraint vocabulary, which ships with a
    written spec and conformance test vectors.
+9. **Everyone with a say can narrow; nobody can widen.** A site says who may grant its actions, an
+   account what it grants, and a device's home account what its devices may accept. None of them can
+   allow what another refused.
+10. **Ownership is optional.** A device is authorized for a purpose. Saying whose it is is an extra,
+    which sites must not require.
 
 ---
 
@@ -61,6 +72,11 @@ cost policy, route table) rather than rewriting it.
 | **Gate** | A device or service that must say yes before DBA allows an action (authorization gate) or trusts a sign-in or credential (authentication gate): the account owner, a DBA device, a TOTP app, a security key or passkey, a customer webhook, or Duo/Okta push (§6.4). |
 | **Address list** | A named, account-owned set of CIDR ranges, published signed beside the status lists, that grants name so the addresses can change without reissuing (§3.6). |
 | **Relay** | A DBA device that forwards a device's traffic (gateway, VPN egress, tunnel) and signs a hop record for each request it carries, so a grant can require a route through it (§3.6; `dba relay`). |
+| **Device key id** | `dk_…`, the same for a device in every account and through renewal, so two parties can name the same device ([spec/device-key-ids.md](../spec/device-key-ids.md)). |
+| **Device message** | A request one device signs for a site, another device or a role, which may travel through anything ([spec/messages.md](../spec/messages.md)). |
+| **Peer authentication** | Three messages by which two devices prove to each other which device they are and what they may do ([spec/peers.md](../spec/peers.md)). |
+| **Role** | A named, published set of devices with a limit, that grants and messages can name instead of a device ([spec/roles.md](../spec/roles.md)). |
+| **Home link** | A device's optional statement of which account it belongs to, which lets that account see and end what it holds from others ([spec/home-links.md](../spec/home-links.md)). |
 | **Enrollment** | The flow that gets a device's public key to DBA and the account owner's approval back, ending in an issued credential. |
 
 ---

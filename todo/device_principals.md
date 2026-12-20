@@ -1,8 +1,7 @@
 # Devices as principals: devices authenticating and authorizing each other
 
-Status: **DP1 done** (2026-12-20: [spec/grantors.md](../spec/grantors.md),
-[spec/device-key-ids.md](../spec/device-key-ids.md), [spec/home-links.md](../spec/home-links.md));
-DP2–DP8 not started. Written 2026-12-20 from a review of the code and specs at that date;
+Status: **built** (2026-12-20). Open: publishing SubEtha's side (`^dp-subetha`), the joined
+examples it needs (`^dp-joined-rerecord`), the `home_link` price and a radio test of Bluetooth. Written 2026-12-20 from a review of the code and specs at that date;
 written to be picked up cold. The owner answered every question in §7 on 2026-12-20. Tasks:
 `^device-principals` and its parts DP1–DP8 in TASKS.md.
 
@@ -280,6 +279,10 @@ optional native package;** it is tested against a simulated radio only (`^dp-ble
 - A docs page "Devices that trust each other", linked from the docs index, and rewritten intro
   text in master_plan §1–2 so device-to-device is a first-class use, not an aside.
 - Service conformance cases (packages/service-conformance) for DP1, DP4 and DP5.
+
+Done (`^dp-example`): `docs/samples/device-to-device/` (`portal-example.mjs`, `menu-example.mjs`), the guide's
+example section, master_plan §1–2, and the `rest.principals.*` conformance cases. CI runs the portal
+example with a stand-in relay, and through the real SubEtha in `npm run test:joined`.
 
 Order: DP1, DP3, DP2, DP5, DP4, DP6, DP7, DP8. DP1 first because the example needs two owners; DP3
 before DP2 because the message format is the smaller half and DP2 reuses its checks.

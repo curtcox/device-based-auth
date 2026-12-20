@@ -69,6 +69,14 @@ const SAMPLES = [
     expect: [/^laptop: signed in as pds_[\w-]{43}\nlaptop again: the same user\ndesktop, let in by the same account: another user\nphone: refused: forbidden$/m]
   },
   {
+    name: 'device-to-device/portal-example.mjs', command: ['node', 'docs/samples/device-to-device/portal-example.mjs'],
+    expect: [/^Alice let in Bob's laptop\nBob granting it himself: grantor_not_accepted\nphone signs in: forbidden\nlaptop signs in: nobody_asked\nphone asks for the laptop: let in\nthe relay repeats it: replayed_message\nlaptop meets the server: both accept\nlaptop signs in: welcome\nBob gives up the laptop's access: revoked$/m]
+  },
+  {
+    name: 'device-to-device/menu-example.mjs', command: ['node', 'docs/samples/device-to-device/menu-example.mjs'],
+    expect: [/^screen: may menu:show, from trattoria, owner not stated\nscreen shows: Page 1: antipasti\ntablet: turns to page 2\nother-tablet: forbidden\ntablet asks for the menu itself: forbidden$/m]
+  },
+  {
     name: 'device-peers.mjs', command: ['node', 'docs/samples/device-peers.mjs'],
     expect: [/^laptop calls portal: visitor says ok, host says ok\nstranger calls portal: visitor says ok, host says forbidden\nlaptop calls an impostor: visitor says wrong_peer\nanswered by the portal: true$/m]
   },

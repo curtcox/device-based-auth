@@ -5,6 +5,7 @@ import { createContext, ConformanceError } from './context.js';
 import { cases as discovery } from './rest/discovery.js';
 import { cases as access } from './rest/access.js';
 import { cases as devices } from './rest/devices.js';
+import { cases as principals } from './rest/principals.js';
 import { cases as money } from './rest/money.js';
 import { cases as frameHeaders } from './frame/headers.js';
 import { cases as frameProtocol } from './frame/protocol.js';
@@ -17,7 +18,7 @@ export { ConformanceError, createContext } from './context.js';
 export { localDevAdapter } from './adapters/local-dev.js';
 
 /** Every case, in the order they run. Ids are stable: `<slice>.<area>.<name>`. */
-export const CASES = [...discovery, ...access, ...devices, ...money, ...frameHeaders, ...frameProtocol, ...frameFlows, ...gateRequests, ...serviceCircles, ...accountExport];
+export const CASES = [...discovery, ...access, ...devices, ...principals, ...money, ...frameHeaders, ...frameProtocol, ...frameFlows, ...gateRequests, ...serviceCircles, ...accountExport];
 
 /**
  * Run the suite.

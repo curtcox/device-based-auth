@@ -19,6 +19,7 @@
 <p class="lead">One device can ask another to do something, and the second can check for itself that the first is allowed to. They need no owner in common, and whatever carries the request needs no trust.</p>
 <div class="docs-layout">
 <nav class="docs-toc" aria-label="On this page"><ol>
+<li><a href="#example">An example: the hidden portal</a></li>
 <li><a href="#when">When to use a message</a></li>
 <li><a href="#send">Send one</a></li>
 <li><a href="#check">Check one</a></li>
@@ -29,6 +30,18 @@
 <li><a href="#online">Grants that need an online check</a></li>
 </ol></nav>
 <div class="docs-body">
+<section id="example">
+<h2>An example: the hidden portal</h2>
+<p>Alice runs a portal that shows nothing to strangers. Bob wants to use it on his laptop.</p>
+<ol>
+<li>Alice gives each of Bob’s devices one permission. The laptop may <strong>sign in</strong>. The phone may <strong>ask</strong> that the laptop be let in, and nothing else.</li>
+<li>Bob’s phone signs that request and posts it to a channel. The channel can lose or repeat it, but not change it.</li>
+<li>Alice’s server reads the channel, checks the request itself and expects the laptop.</li>
+<li>The laptop and the server prove to each other who they are, and the laptop signs in as itself.</li>
+<li>Bob loses the laptop. He ends its access from his own account, without asking Alice.</li>
+</ol>
+<p>Owners are optional. A screen in a restaurant needs only a credential from the restaurant that says it may show the menu. Both examples run as written, against a local server: <a href="https://github.com/curtcox/device-based-auth/tree/main/docs/samples/device-to-device">docs/samples/device-to-device</a>.</p>
+</section>
 <section id="when">
 <h2>When to use a message</h2>
 <p>Use an ordinary signed request when the device can call the server that decides. Use a <strong>device message</strong> when it cannot: the request goes through a chat channel, a queue, a relay or a QR code, or the receiver is another device with no address of its own.</p>

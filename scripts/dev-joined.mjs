@@ -1,5 +1,7 @@
 // A real four-Worker local stack. All state and credentials are disposable and local.
-import { spawn } from 'node:child_process';
+import { execFile, spawn } from 'node:child_process';
+import { existsSync } from 'node:fs';
+import { promisify } from 'node:util';
 import { createServer } from 'node:net';
 import { access, mkdtemp, rm, writeFile } from 'node:fs/promises';
 import { join, resolve } from 'node:path';
@@ -248,6 +250,13 @@ try {
     'apps-script': () => verifyJoinedAppsScript(context), 'link-events': () => verifyJoinedLinkEvents(context, vendors),
     ai: () => verifyJoinedAi(context, vendors), 'agent-session': () => verifyJoinedAgentSession(context, vendors),
     'session-webhooks': () => verifyJoinedSessionWebhooks(context, vendors), transform: () => verifyJoinedTransform(context, vendors),
+    'device-to-device': async () => {
+      // Bob's phone asks the joined owner's portal, through the real SubEtha (docs/samples/device-to-device).
+      if (!existsSync(join(repos.subetha, 'workers/api/src/device-message.ts'))) return console.log('device-to-device: skipped, this SubEtha checkout does not take device messages yet');
+      const { stdout } = await promisify(execFile)(process.execPath, [join(ROOT, 'docs/samples/device-to-device/portal-example.mjs')], { timeout: 150_000, env: { ...process.env, DBA_ORIGIN: context.dba, SUBETHA_ORIGIN: context.subetha, DBA_ALICE: OWNER, SUBETHA_TOPIC: '@joinedowner/front-door' } });
+      if (!/^phone asks for the laptop: let in$[^]*^laptop signs in: welcome$[^]*: revoked$/m.test(stdout)) throw new Error(`device-to-device:\n${stdout}`);
+      console.log('device-to-device: a message signed by one account\'s phone opened another\'s portal through SubEtha');
+    },
     'publish-steps': () => verifyJoinedPublishSteps(context, vendors)
   };
   for (const [name, check] of Object.entries(checks)) if (!only || only.has(name)) await check();
