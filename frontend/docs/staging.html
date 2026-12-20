@@ -50,6 +50,7 @@
   "redirect_uris": ["https://staging.example.com/auth/callback"],
   "needs_gates": [{ "kind": "passkey" }] }</code></pre>
 <p><code>name</code> and <code>namespace</code> are required; the other audience fields (<code>description</code>, <code>catalog</code>, <code>redirect_uris</code>, <code>revocation_webhook</code>, <code>accept_access_tokens</code>, <code>sign_in_gates</code>, <code>server_keys</code>, <code>connector</code>) are sent as <code>POST</code> and <code>PATCH /api/v1/audiences</code> take them. A field the file leaves out is left alone. <code>needs_gates</code> lists gates the account must have (read with <code>dba:gates:read</code>); only the owner can add them.</p>
+<p><code>"account_events": true</code> also sends your account's security changes to the site (it needs <code>revocation_webhook</code> in the file). Only you can approve that: <code>apply</code> asks you, with a link, and carries on once you have; <code>--wait</code> keeps it waiting. An API key turns it on without asking. <code>false</code> turns it off with no approval.</p>
 </section>
 <section id="commands">
 <h2>Plan, apply, status</h2>

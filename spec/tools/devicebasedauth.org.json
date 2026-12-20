@@ -400,7 +400,7 @@
     {
       "name": "plan_audience",
       "title": "Plan an audience",
-      "description": "Compare a desired audience ({ name, namespace, description?, catalog?, redirect_uris?, revocation_webhook?, needs_gates?: [{ kind }] }, as a `dba audiences` file) with what is registered: the steps apply_audience would take (domain proof, create, update), those the owner must do (gates, spending beyond this credential's limit), the price of each change and the proof document to publish. Writes nothing; free. Needs audiences:write for that name.",
+      "description": "Compare a desired audience ({ name, namespace, description?, catalog?, redirect_uris?, revocation_webhook?, account_events?, needs_gates?: [{ kind }] }, as a `dba audiences` file) with what is registered: the steps apply_audience would take (domain proof, create, update), those the owner must do (gates, approving account_events, spending beyond this credential's limit), the price of each change and the proof document to publish. Writes nothing; free. Needs audiences:write for that name.",
       "inputSchema": {
         "type": "object",
         "properties": {
@@ -434,7 +434,7 @@
     {
       "name": "apply_audience",
       "title": "Apply an audience",
-      "description": "Bring a desired audience (as plan_audience) to that state as far as this credential may: register it once its domain proof is published, change catalog, webhook and redirect URIs (each change billed at the audience price, within the credential's monthly spend limit), test the webhook. Stops at the first step the owner must do and says what; calling it again resumes. Device credentials and API keys only: an OAuth grant cannot name the audiences it may change.",
+      "description": "Bring a desired audience (as plan_audience) to that state as far as this credential may: register it once its domain proof is published, change catalog, webhook and redirect URIs (each change billed at the audience price, within the credential's monthly spend limit), test the webhook, and ask the owner to approve account_events (charged change_request; show the user the link in log). Stops at the first step the owner must do and says what; calling it again resumes. Device credentials and API keys only: an OAuth grant cannot name the audiences it may change.",
       "inputSchema": {
         "type": "object",
         "properties": {

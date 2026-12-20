@@ -15,8 +15,8 @@ import { assessAudience, applyAudienceOnce, exitFor, proofLines, NEEDS_ACTION, B
 
 const OUTCOME = { 0: 'done', [NEEDS_ACTION]: 'needs_action', [BLOCKED]: 'blocked' };
 const AGAIN = 'call apply_audience again';
-// Each pass that changes something reads the state again; create, then update, then report.
-const MAX_PASSES = 4;
+// Each pass that changes something reads the state again; create, update, account events, then report.
+const MAX_PASSES = 5;
 
 /** The tool's desired state, checked as a desired-state file would be. */
 function desiredFrom(args) {

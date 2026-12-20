@@ -5,7 +5,9 @@ import { join } from 'node:path';
 import { parseDesired, covers, audienceChanges, proofState, planSteps, formatSteps } from './audiences-plan.js';
 import { audiencesCommand } from './commands/audiences.js';
 import { createClient } from './client.js';
-import { testEnv, call, ORIGIN } from '../../test-utils/env.js';
+import { assessAudience, applyAudienceOnce } from './audiences-run.js';
+import { ApiError } from './errors.js';
+import { testEnv, call, enroll, newDevice, ORIGIN } from '../../test-utils/env.js';
 import worker from '../../src/index.js';
 
 const NAME = 'staging.example.com';
@@ -106,4 +108,65 @@ it('refuses an audience registered to another account', async () => {
   const result = await run(env, file, 'apply');
   expect(result.code).toBe(2);
   expect(result.lines.join('\n')).toContain('registered to another account (bob)');
+});
+
+/** An env with `NAME` ready to register for alice, and a file describing it. */
+async function eventsSetup() {
+  const env = await testEnv({ DOMAIN_FETCH: async () => Response.json({ account: 'alice' }), WEBHOOK_FETCH: async () => new Response('', { status: 200 }) });
+  env.published = { account: 'alice' };
+  await call(env, 'POST', '/api/v1/dev/deposit', { auth: 'alice', body: { amount_microdollars: 5_000_000 } });
+  const file = value => ({ ...desired({ revocation_webhook: `https://${NAME}/dba-events` }), account_events: value });
+  return { env, file, requests: async () => (await call(env, 'GET', '/api/v1/change-requests', { auth: 'alice' })).body.items };
+}
+
+it('turns account_events on and off with an API key', async () => {
+  const { env, file, requests } = await eventsSetup();
+  process.env.DBA_API_KEY = (await call(env, 'POST', '/api/v1/keys', { auth: 'alice', body: { scopes: ['audiences:read', 'audiences:write'] } })).body.secret;
+  const path = join(mkdtempSync(join(tmpdir(), 'dba-audiences-')), 'audience.json');
+  writeFileSync(path, JSON.stringify(file(true)));
+  expect((await run(env, path, 'plan')).lines.join('\n')).toContain('! account events: once it is registered');
+  const on = await run(env, path, 'apply');
+  expect(on.code).toBe(0);
+  expect(on.lines.join('\n')).toContain('Turned account events on');
+  expect(await requests()).toEqual([]);
+  writeFileSync(path, JSON.stringify(file(false)));
+  expect((await run(env, path, 'apply')).lines.join('\n')).toContain('Turned account events off');
+});
+
+it('asks the owner once from a device, stops at a refusal, and resumes when they approve', async () => {
+  const { env, file, requests } = await eventsSetup();
+  const device = await newDevice();
+  const { credential } = (await enroll(env, 'alice', device, { aud: ['devicebasedauth.org'], grants: [{ actions: ['dba:audiences:read', 'dba:audiences:write'], resources: [NAME] }], name: 'CI job' })).approve.body;
+  const request = async (method, path, { body, auth = true } = {}) => {
+    const answer = await call(env, method, path, { headers: auth ? await device.headers(method, path.split('?')[0], credential) : {}, body });
+    if (answer.status >= 400) throw new ApiError(answer.body.error, answer.body.code, answer.status, answer.body);
+    return answer.body;
+  };
+  const wanted = parseDesired(JSON.stringify(file(true)));
+  const apply = async () => {
+    const lines = []; let code = null;
+    for (let pass = 0; pass < 5 && code === null; pass++) code = await applyAudienceOnce(request, wanted, await assessAudience(request, wanted, { fetchProof: async () => env.published, origin: ORIGIN }), { say: l => lines.push(l), again: 'again' });
+    return { code, said: lines.join('\n') };
+  };
+  const decide = async (verb, { id, digest }) => expect((await call(env, 'POST', `/api/v1/change-requests/${id}/${verb}`, { auth: 'alice', body: { digest } })).status).toBe(200);
+
+  const first = await apply();
+  expect(first.code).toBe(3);
+  expect(first.said).toMatch(/Asked the account owner for 72 µ\$: Send your account's security changes to staging\.example\.com/);
+  expect((await apply()).said).toContain('waiting for the owner to approve chg_');
+  expect(await requests()).toHaveLength(1);
+  await decide('deny', (await requests())[0]);
+  const denied = await apply();
+  expect(denied.code).toBe(2);
+  expect(denied.said).toContain('the owner denied it');
+  expect(await requests()).toHaveLength(1);
+  // Asking again is deliberate; once approved, nothing is left.
+  await request('POST', '/api/v1/change-requests', { body: { kind: 'account_events_on', params: { audience: NAME } } });
+  await decide('approve', (await requests()).find(c => c.status === 'pending'));
+  expect((await apply()).code).toBe(0);
+});
+
+it('refuses account_events without the webhook it is sent to', () => {
+  expect(() => parseDesired(JSON.stringify(desired({ account_events: true })))).toThrow('revocation_webhook');
+  expect(() => parseDesired(JSON.stringify(desired({ account_events: 'yes' })))).toThrow('true or false');
 });

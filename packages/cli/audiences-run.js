@@ -44,12 +44,15 @@ export async function assessAudience(request, desired, { fetchProof, withPrice =
   if (current?.owner === account) {
     const mine = await readOrNull(request, '/api/v1/audiences?mine=1', ['insufficient_scope', 'forbidden']);
     const full = mine?.items?.find(a => a.name === desired.name);
-    if (full) current = full; else hidden = ['revocation_webhook'];
+    if (full) current = full; else hidden = ['revocation_webhook', 'account_events'];
   }
+  // Asked for before? Then say where that stands instead of asking the owner twice.
+  const ask = desired.account_events && current?.owner === account && !current.account_events && !hidden.length;
+  const asked = ask ? (await request('GET', '/api/v1/change-requests')).items.find(c => c.kind === 'account_events_on' && c.params.audience === desired.name) ?? null : null;
   const published = !current && !local ? (fetchProof ? await fetchProof(instructions.url) : undefined) : null;
   const gates = desired.needs_gates.length ? (await readOrNull(request, '/api/v1/gates', ['insufficient_scope', 'forbidden']))?.items ?? null : [];
   const price = withPrice ? (await readOrNull(request, '/api/v1/prices', ['not_found'], false))?.skus?.audience?.price_microdollars : undefined;
-  return { account, current, hidden, gates, price, origin, now: Math.floor(Date.now() / 1000), proof: { url: instructions.url, local, published, document: instructions.document } };
+  return { account, current, hidden, request: asked, gates, price, origin, now: Math.floor(Date.now() / 1000), proof: { url: instructions.url, local, published, document: instructions.document } };
 }
 
 /** The exit status the steps call for: 0 nothing left, NEEDS_ACTION, or BLOCKED. */
@@ -75,14 +78,15 @@ export function handOffMessage(error, again) {
 /**
  * One pass of apply: do the steps this credential may, in order.
  * @param {AudienceRequest} request
- * @param {{ say: (line: string) => void, again: string }} io what to print, and how to resume
+ * @param {{ say: (line: string) => void, again: string, askSeconds?: number }} io what to print, how
+ *   to resume, and how long the owner has to approve a change asked for here
  * @returns {Promise<number|null>} an exit status, or null when it changed something and the
  *   state should be read again
  */
-export async function applyAudienceOnce(request, desired, state, { say, again }) {
+export async function applyAudienceOnce(request, desired, state, { say, again, askSeconds = 900 }) {
   const steps = planSteps(desired, state);
   const proof = steps.find(s => s.step === 'domain proof');
-  if (steps.some(s => s.state === 'blocked')) { for (const line of formatSteps(desired, steps)) say(line); return BLOCKED; }
+  if (steps.some(s => s.step === 'audience' && s.state === 'blocked')) { for (const line of formatSteps(desired, steps)) say(line); return BLOCKED; }
   const name = encodeURIComponent(desired.name);
   const handOff = error => { const message = handOffMessage(error, again); if (!message) throw error; say(message); return NEEDS_ACTION; };
   const showProof = detail => { say(`→ domain proof: ${detail}`); for (const line of proofLines(state, again)) say(line); return NEEDS_ACTION; };
@@ -114,6 +118,27 @@ export async function applyAudienceOnce(request, desired, state, { say, again })
       return null;
     } catch (error) { return handOff(error); }
   }
+  const events = steps.find(s => s.step === 'account events');
+  const waiting = ['pending', 'approved', 'applying', 'denied'].includes(state.request?.status);
+  if (events && (events.state === 'todo' || (events.state === 'owner' && !state.hidden.length && !waiting))) {
+    try { await setAccountEvents(request, desired, { say, askSeconds }); return null; } catch (error) { return handOff(error); }
+  }
   for (const line of formatSteps(desired, steps)) say(line);
   return exitFor(steps);
+}
+
+/**
+ * Set account changes as the file says. Turning them on is the owner's to approve: an API key or a
+ * recently signed-in owner may do it at once, and a device is told to ask, so it asks.
+ */
+async function setAccountEvents(request, desired, { say, askSeconds }) {
+  const on = desired.account_events;
+  try {
+    const r = await request('PATCH', `/api/v1/audiences/${encodeURIComponent(desired.name)}`, { body: { account_events: on } });
+    say(`Turned account events ${on ? 'on' : 'off'} for ${r.cost_microdollars} µ$.`);
+  } catch (error) {
+    if (!(error instanceof ApiError) || error.body?.change_request?.kind !== 'account_events_on') throw error;
+    const asked = await request('POST', '/api/v1/change-requests', { body: { kind: 'account_events_on', params: { audience: desired.name }, wait_seconds: askSeconds } });
+    say(`Asked the account owner for ${asked.cost_microdollars} µ$: ${asked.summary}. Approve it at ${asked.gate_request?.approve_url ?? asked.approve_url}`);
+  }
 }

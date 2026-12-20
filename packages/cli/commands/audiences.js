@@ -3,7 +3,7 @@
  * the state a file in the site's repository describes, as far as this credential may, and say
  * what is left for the owner. Every run reads the current state first, so `apply` resumes.
  *
- * Exit status: 0 when nothing is left, 3 when someone must act (publish a proof, add a gate, make a
+ * Exit status: 0 when nothing is left, 3 when someone must act (publish a proof, add a gate, approve a change, make a
  * change beyond this credential's spending limit), 2 when it cannot be done as asked.
  */
 import { UsageError } from '../errors.js';
@@ -81,7 +81,7 @@ export async function audiencesCommand(profile, { options, positionals }, { slee
   if (!Number.isSafeInteger(wait) || wait < 0 || wait > 345600) throw new UsageError('--wait must be 0–345600 seconds');
   const until = Date.now() + wait * 1000;
   for (let passes = 0; passes < 1000; passes++) {
-    const code = await applyAudienceOnce(requester(client, auth), desired, await assess(client, desired, auth, { fetcher }), { say: out, again: `run dba audiences apply ${file} again` });
+    const code = await applyAudienceOnce(requester(client, auth), desired, await assess(client, desired, auth, { fetcher }), { say: out, again: `run dba audiences apply ${file} again`, askSeconds: Math.max(900, wait) });
     if (code === null) continue;
     if (code !== NEEDS_ACTION || Date.now() >= until) return code;
     out(`Waiting (until ${new Date(until).toISOString()}); checking again in 15 seconds…`);

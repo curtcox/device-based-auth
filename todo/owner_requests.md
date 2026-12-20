@@ -237,7 +237,7 @@ pending requests are limited per credential, so a stolen one cannot flood the ow
   and a state to poll until it is active.
 - Removing a gate says first which grants, audiences and sign-in rules name it.
 
-### `^account-events-apply`: `account_events` in the audience file
+### `^account-events-apply`: `account_events` in the audience file (built 2026-12-20)
 
 `dba audiences plan|apply` and `plan_audience`/`apply_audience` accept `account_events`. `plan` lists it as a step
 for the owner, and `apply` opens the change request and resumes after it. Turning it off needs no approval.

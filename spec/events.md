@@ -117,7 +117,9 @@ return new Response(null, { status: result.ok ? 204 : result.status });
 
 The owner of an audience can also have takeover-sensitive changes to their **own** account sent to
 its webhook: `PATCH /api/v1/audiences/{name}` with `{"account_events": true}`. The audience must have
-a `revocation_webhook`, and turning this on needs a recent sign-in. The setting is shown only to the
+a `revocation_webhook`, and turning this on needs a recent sign-in, or the owner's
+approval of a change request (`account_events_on`), which `dba audiences apply` makes for a file with
+`"account_events": true`. The setting is shown only to the
 owner. An audience never receives changes to an account that does not own it.
 
 ```json

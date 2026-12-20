@@ -14,18 +14,20 @@ const GATE_KIND = /^[a-z_]{1,32}$/;
 /**
  * Read a desired-state file: { name, namespace, description?, catalog?, redirect_uris?,
  * revocation_webhook?, accept_access_tokens?, sign_in_gates?, server_keys?, connector?,
- * needs_gates?: [{ kind }] }. The server checks the values; this checks the shape.
+ * account_events?, needs_gates?: [{ kind }] }. The server checks the values; this checks the shape.
  */
 export function parseDesired(text) {
   let value;
   try { value = JSON.parse(text); } catch { throw new UsageError('The audience file must hold JSON'); }
   if (!value || typeof value !== 'object' || Array.isArray(value)) throw new UsageError('The audience file must hold one JSON object');
-  const known = new Set(['name', 'namespace', 'needs_gates', ...AUDIENCE_FIELDS]);
+  const known = new Set(['name', 'namespace', 'account_events', 'needs_gates', ...AUDIENCE_FIELDS]);
   const extra = Object.keys(value).filter(k => !known.has(k));
   if (extra.length) throw new UsageError(`The audience file has unknown members: ${extra.join(', ')} (known: ${[...known].join(', ')})`);
   const name = String(value.name ?? '').toLowerCase();
   if (!NAME.test(name)) throw new UsageError('The audience file needs "name": the audience\'s host name, such as staging.example.com');
   if (typeof value.namespace !== 'string' || !value.namespace) throw new UsageError('The audience file needs "namespace": the prefix of its actions, such as example-staging');
+  if (value.account_events !== undefined && typeof value.account_events !== 'boolean') throw new UsageError('"account_events" must be true or false');
+  if (value.account_events && !value.revocation_webhook) throw new UsageError('"account_events": true needs "revocation_webhook" in the file: the address your account\'s changes are sent to');
   const needs = value.needs_gates ?? [];
   if (!Array.isArray(needs) || needs.some(g => !g || typeof g.kind !== 'string' || !GATE_KIND.test(g.kind))) throw new UsageError('"needs_gates" must be a list of { "kind": "passkey" } and the like');
   return { ...value, name, needs_gates: needs };
@@ -54,6 +56,25 @@ export function audienceChanges(desired, current, { hidden = [] } = {}) {
     if (!covers(desired[field], current[field])) changes[field] = desired[field];
   }
   return { changes, unknown };
+}
+
+/**
+ * The step for `account_events`, or null when the file does not set it. Turning it on tells a site
+ * about the whole account, so only the owner can approve it; turning it off narrows what is sent.
+ * `state.request` is the newest change request of this credential for it, if any.
+ */
+function accountEventsStep(desired, state) {
+  if (desired.account_events === undefined) return null;
+  const at = (s, detail) => ({ step: 'account events', state: s, detail });
+  const on = !!state.current?.account_events;
+  if (state.hidden?.includes('account_events')) return at('owner', `not checked: this credential cannot read the setting (add dba:audiences:read for ${desired.name})`);
+  if (on === desired.account_events) return at('done', on ? 'on' : 'off');
+  if (!desired.account_events) return at('todo', 'stop sending your account\'s changes');
+  if (!state.current) return at('owner', 'once it is registered, apply turns it on, asking the owner first unless it uses an API key');
+  const asked = state.request;
+  if (asked?.status === 'denied') return at('blocked', `the owner denied it (${asked.id}): take account_events out of the file, or ask again with dba changes request or request_change`);
+  if (['pending', 'approved', 'applying'].includes(asked?.status)) return at('owner', `waiting for the owner to approve ${asked.id}: ${state.origin}/app.html#approvals`);
+  return at('owner', 'apply turns it on, asking the owner first unless it uses an API key');
 }
 
 /** The body for POST /api/v1/audiences. */
@@ -108,6 +129,8 @@ export function planSteps(desired, state) {
     const unread = unknown.length ? `; ${unknown.join(', ')} not checked: this credential cannot read ${unknown.length === 1 ? 'it' : 'them'} (add dba:audiences:read for ${desired.name})${fields.length ? ', so it is sent with the changes' : ''}` : '';
     step('update', fields.length ? 'todo' : 'done', `${fields.length ? `change ${fields.join(', ')}` : 'matches the file'}${unread}`);
   }
+  const events = accountEventsStep(desired, state);
+  if (events) steps.push(events);
   for (const { kind } of desired.needs_gates) {
     if (!state.gates) step(`${kind} gate`, 'owner', 'cannot read the account\'s gates with this credential (add dba:gates:read)');
     else if (state.gates.some(g => g.kind === kind && g.state === 'active')) step(`${kind} gate`, 'done', 'active');
