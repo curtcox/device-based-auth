@@ -438,7 +438,7 @@ the detail.
 - [x] Offer hashbin:aliases:share ^hashbin-aliases-share who:claude done:2026-12-19
   Seed v24
 - [ ] Devices as principals: devices check each other; sites and owners authorize them ^device-principals
-  - [ ] Who may grant a site's actions; device key ids; optional owner links ^dp-grantors needs:js,docs,tests
+  - [/] Who may grant a site's actions; device key ids; optional owner links ^dp-grantors needs:js,docs,tests who:claude
   - [ ] Device messages: signed requests that travel through relays ^dp-messages needs:js,docs,tests after:dp-grantors
   - [ ] Peer authentication between two devices, any transport ^dp-peer needs:js,docs,tests after:dp-messages
   - [ ] Roles: named sets of devices, refused when full ^dp-roles needs:js,docs,tests after:dp-grantors
