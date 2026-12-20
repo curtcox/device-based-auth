@@ -333,14 +333,14 @@ the detail.
   - [ ] Add, remove and test gates from MCP and the CLI ^gates-mcp needs:js,docs,tests after:owner-approved-changes
   - [ ] Accept account_events in the audience file and its MCP tools ^account-events-apply needs:js,docs,tests after:owner-approved-changes
   - [ ] Should an OAuth grant be able to name the audiences it may change? ^oauth-audience-resources needs:decide who:curt
-  - [ ] One guide to registering a site, linked from everywhere people look ^audience-setup-docs needs:docs,tests
-  - [ ] Say when a device credential does the job and no API key is needed ^key-or-device-docs needs:docs
-  - [ ] Make a refused API key's 401 and its docs say what to fix ^invalid-auth-help needs:js,docs,tests
+  - [/] One guide to registering a site, linked from everywhere people look ^audience-setup-docs needs:docs,tests who:claude
+  - [/] Say when a device credential does the job and no API key is needed ^key-or-device-docs needs:docs who:claude
+  - [/] Make a refused API key's 401 and its docs say what to fix ^invalid-auth-help needs:js,docs,tests who:claude
   - [x] Show whether a browser can confirm it is you, before anything needs it ^confirm-status needs:js,docs,tests who:claude done:2026-12-19
   - [x] Approval and consent pages check everything first, and lead through any missing setup ^approve-readiness needs:js,tests after:confirm-status who:claude done:2026-12-19
   - [x] Explain the 72-hour wait and the waiting-passkey warning in the accounts guide, linked from both ^first-passkey-docs who:claude needs:docs done:2026-12-19
-  - [ ] Show the 72-hour wait's reasons and end where it is offered ^first-passkey-wait-help needs:js,tests
-  - [ ] Make the waiting-passkey warning say which browser added it, calmly when it is this one ^first-passkey-warning-help needs:js,tests
+  - [/] Show the 72-hour wait's reasons and end where it is offered ^first-passkey-wait-help needs:js,tests who:claude
+  - [/] Make the waiting-passkey warning say which browser added it, calmly when it is this one ^first-passkey-warning-help needs:js,tests who:claude
   - [x] Document Google or GitHub sign-in and DBA alone as equals ^both-sign-ins-docs who:claude needs:docs done:2026-12-19
   - [x] A browser made a device can confirm it is you by signing in with Google or GitHub, in place ^confirm-by-sign-in needs:js,tests who:claude done:2026-12-19
   - [ ] Browser tests of every sign-in page for both kinds of account ^both-sign-ins-tests needs:js,tests
@@ -363,7 +363,7 @@ the detail.
   - [ ] QR code, Bluetooth and local network channels ^dp-local needs:js,docs,tests after:dp-peer
   - [ ] Portal and menu-display samples, with docs ^dp-example needs:js,docs,tests after:dp-peer,dp-roles,dp-sign-in,dp-subetha
   [todo/device_principals.md](todo/device_principals.md)
-  - [ ] link_home in the CLI and browser SDK ^dp-link-clients needs:js,tests who:claude
+  - [/] link_home in the CLI and browser SDK ^dp-link-clients needs:js,tests who:claude
   - [ ] Approve home_link at 10 µ$, its floor (docs/business/pricing.md) ^dp-home-link-price who:curt
   - [/] Joined examples here and in siblings: record dk ^dp-joined-rerecord needs:js who:claude
 
@@ -397,4 +397,4 @@ parts: `^loss-budget` (L10), `^privacy-final` (L11).
   - [x] The approval page says when a grant has no spending limit (§9.3) ^approve-no-limit who:claude needs:js done:2026-12-16
 - [x] Conformance suite another implementation of the service can be run against: REST API, frame, gate requests, service circles, export (§3.3.1) ^service-conformance needs:js,tests who:claude done:2026-12-18
 - [x] First passkey after 72 hours when nothing can confirm the owner, and day-long read-only approvals ^first-passkey who:claude needs:js,docs,tests done:2026-12-18
-- [ ] Browser SDK: requests sent together all answer the same DPoP nonce challenge (only the first retries now) ^browser-sdk-requests who:claude needs:js,tests
+- [/] Browser SDK: requests sent together all answer the same DPoP nonce challenge (only the first retries now) ^browser-sdk-requests who:claude needs:js,tests
