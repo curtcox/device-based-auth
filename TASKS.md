@@ -376,7 +376,7 @@ the detail.
   - [x] Device sign-in: each device its own user ^dp-sign-in needs:js,docs,tests after:dp-grantors who:claude done:2026-12-20
     spec/device-sign-in.md; src/device-sign-in.test.js, authorize-device.spec.js and the device-sign-in.mjs sample; full check passed (2709 unit, 148 browser tests); login_device 25 µ$ awaits the owner's approval
   - [/] SubEtha carries and accepts device messages ^dp-subetha needs:js,tests after:dp-messages who:claude
-    Design: a message's optional signed via claim (subetha.us/<topic>) lets it authorize its own publish, once, as plain text. Unlanded drafts, untested on SubEtha's side: /private/tmp/claude-501/s/695797066548/scratchpad/via-claim.patch (this repo; focused tests pass; still needs SDK 1.12.0 released) and /private/tmp/claude-501/s/695797066548/scratchpad/subetha-device-message.patch (subetha; needs tests, spec §8.3)
+    Built: this repo's side is live (the via claim, SDK 1.12.0). SubEtha's side (spec §8.3) is rebased on its main at ded575f and its whole suite passes; 3 commits ending 109cdc9 wait to be pushed from /private/tmp/claude-501/s/695797066548/scratchpad/siblings/subetha-new. Pushing deploys subetha.us
   - [x] QR code, Bluetooth and local network channels ^dp-local needs:js,docs,tests after:dp-peer who:claude done:2026-12-20
     spec/local-channels.md, 11 vectors passed by JS, Java and Swift; dba peer --lan|--qr|--ble, dba message send; 2728 unit and 148 browser tests passed. Bluetooth only against a simulated radio
   - [ ] Portal and menu-display samples, with docs ^dp-example needs:js,docs,tests after:dp-peer,dp-roles,dp-sign-in,dp-subetha
@@ -386,6 +386,7 @@ the detail.
     SDK enroll({ link_home: slot }), dba enroll --link-home PROFILE; link-home.test.js, dba.test.js
   - [ ] Approve home_link at 10 µ$, its floor (docs/business/pricing.md) ^dp-home-link-price who:curt
   - [/] Joined examples here and in siblings: record dk ^dp-joined-rerecord needs:js who:claude
+    One commit each for hashbin.org and cronly waits to be pushed from /private/tmp/claude-501/s/695797066548/scratchpad/siblings/. Then bump the three pins in .github/workflows/ci.yml; joined-stack stays red until then
   - [ ] Try dba peer --ble between two real computers with Bluetooth (spec/local-channels.md §4) ^dp-ble-radio who:curt
 
 
