@@ -368,29 +368,38 @@ the detail.
   - [x] Who may grant a site's actions; device key ids; optional owner links ^dp-grantors needs:js,docs,tests who:claude done:2026-12-20
     Done 2026-12-20; notes in [done/tasks_notes.md](done/tasks_notes.md)
   - [x] Device messages: signed requests that travel through relays ^dp-messages needs:js,docs,tests after:dp-grantors who:claude done:2026-12-20
-    spec/messages.md, 37 vectors passed by JS, Python and Go; authorize takes message; dba message, SDK 1.10.0 signMessage; docs/samples/device-messages.mjs
+    Done 2026-12-20; notes in [done/tasks_notes.md](done/tasks_notes.md)
   - [x] Peer authentication between two devices, any transport ^dp-peer needs:js,docs,tests after:dp-messages who:claude done:2026-12-20
-    spec/peers.md, 37 vectors passed by JS, Python and Go; createPeer, createServerProof; dba peer listen|connect; SDK 1.11.0 dba.peer; docs/samples/device-peers.mjs in CI
+    Done 2026-12-20; notes in [done/tasks_notes.md](done/tasks_notes.md)
   - [x] Roles: named sets of devices, refused when full ^dp-roles needs:js,docs,tests after:dp-grantors who:claude done:2026-12-20
-    spec/roles.md, 17 vectors passed by JS, Python and Go; /api/v1/roles and /authorizations; dba roles, dba who-can; MCP who_can, add/remove_role_member; Roles page; docs/samples/device-roles.mjs
+    Done 2026-12-20; notes in [done/tasks_notes.md](done/tasks_notes.md)
   - [x] Device sign-in: each device its own user ^dp-sign-in needs:js,docs,tests after:dp-grantors who:claude done:2026-12-20
-    spec/device-sign-in.md; src/device-sign-in.test.js, authorize-device.spec.js and the device-sign-in.mjs sample; full check passed (2709 unit, 148 browser tests); login_device 25 µ$ awaits the owner's approval
+    Done 2026-12-20; notes in [done/tasks_notes.md](done/tasks_notes.md)
   - [x] SubEtha carries and accepts device messages ^dp-subetha needs:js,tests after:dp-messages who:claude done:2026-12-20
-    Built: this repo's side is live (the via claim, SDK 1.12.0). SubEtha's side (spec §8.3) is rebased on its main at ded575f and its whole suite passes; 3 commits ending 109cdc9 wait to be pushed from /private/tmp/claude-501/s/695797066548/scratchpad/siblings/subetha-new. Pushing deploys subetha.us
-    subetha 109cdc9 on main (device messages spec §8.3); CI run 50681025774 joined-stack: a message signed by one account's phone opened another's portal through SubEtha
+    Done 2026-12-20; notes in [done/tasks_notes.md](done/tasks_notes.md)
   - [x] QR code, Bluetooth and local network channels ^dp-local needs:js,docs,tests after:dp-peer who:claude done:2026-12-20
-    spec/local-channels.md, 11 vectors passed by JS, Java and Swift; dba peer --lan|--qr|--ble, dba message send; 2728 unit and 148 browser tests passed. Bluetooth only against a simulated radio
+    Done 2026-12-20; notes in [done/tasks_notes.md](done/tasks_notes.md)
   - [x] Portal and menu-display samples, with docs ^dp-example needs:js,docs,tests after:dp-peer,dp-roles,dp-sign-in,dp-subetha done:2026-12-20
-    Built and landed 2026-12-20; passed through the real SubEtha locally. Tick once ^dp-subetha is published
-    portal and menu examples pass in CI samples and through real SubEtha in joined-stack (run 50681025774)
+    Done 2026-12-20; notes in [done/tasks_notes.md](done/tasks_notes.md)
   [todo/device_principals.md](todo/device_principals.md)
   - [x] link_home in the CLI and browser SDK ^dp-link-clients needs:js,tests who:claude done:2026-12-20
-    SDK enroll({ link_home: slot }), dba enroll --link-home PROFILE; link-home.test.js, dba.test.js
+    Done 2026-12-20; notes in [done/tasks_notes.md](done/tasks_notes.md)
   - [ ] Approve home_link at 10 µ$, its floor (docs/business/pricing.md) ^dp-home-link-price who:curt
   - [x] Joined examples here and in siblings: record dk ^dp-joined-rerecord needs:js who:claude done:2026-12-20
-    One commit each for hashbin.org and cronly waits to be pushed from /private/tmp/claude-501/s/695797066548/scratchpad/siblings/. Then bump the three pins in .github/workflows/ci.yml; joined-stack stays red until then
-    hashbin.org d297767, cronly ff78ac1, subetha a20dea9 re-recorded with dk; pinned in ci.yml c6d49bba; joined-stack green in run 50681025774
+    Done 2026-12-20; notes in [done/tasks_notes.md](done/tasks_notes.md)
   - [ ] Try dba peer --ble between two real computers with Bluetooth (spec/local-channels.md §4) ^dp-ble-radio who:curt
+- [ ] Lessons from the 2026-12-20 sibling pushes: fix what went wrong, and add tools that flag it ^push-lessons
+  - [ ] Bring ~/me/hashbin.org, subetha and cronly up to date with GitHub main; push or drop cronly's local unpushed commit 27aafb4 (sdk-versions claim) ^local-siblings-sync who:curt
+  - [ ] Sibling changes start from a clean clone of GitHub main, not a local checkout: a script that clones each sibling, checks it is not behind, and pushes only the commits it made (local checkouts carried an unpushed commit into the clone, and pushing to them was refused) ^sibling-clean-clone who:claude needs:js,docs
+  - [ ] Order cross-repo changes so CI never waits red: push the siblings, then bump the pins in ci.yml in one step; document it in docs/ops/joined-local.md (joined-stack was red from 10ea512e until c6d49bba) ^pin-ordering who:claude needs:docs
+  - [ ] dev-joined fails, not skips, the device-to-device check in CI when a pinned sibling lacks the feature (--strict, as DBA_SAMPLES_STRICT does for samples) ^joined-strict who:claude needs:js
+  - [ ] Sample runner kills each sample's whole process tree and times it out (an orphaned dba peer listen hung a run) ^samples-reap who:claude needs:js,tests
+  - [ ] Long local checks (full check, e2e, samples) keep the Mac awake and report a suspend instead of timing out (sleep caused 5 false e2e failures) ^checks-awake who:claude needs:js
+  - [ ] Identify tools that would have flagged these problems in the build and release process; record the candidates and choices in docs/ops (pre-push, CI, scheduled jobs, lint) ^push-lessons-tools who:claude needs:docs
+  - [ ] Push guard: before pushing to a sibling, list the commits that are not on GitHub main and refuse any not made by this change (would have caught 27aafb4) ^push-guard who:claude needs:js,tests after:push-lessons-tools
+  - [ ] Scheduled joined-stack run against each sibling's current main, warning when the pins lag or sibling main breaks the joined checks and examples ^pins-nightly who:claude needs:js after:push-lessons-tools
+  - [ ] Lint rule refusing async reads of fd 0 (readFile(0)), with a real-process stdin test for every CLI option that takes - (the shipped dba message --body - bug) ^stdin-lint who:claude needs:js,tests after:push-lessons-tools
+  - [ ] Test runners report child processes left running after a test or sample, and fail in CI ^leftover-procs who:claude needs:js,tests after:push-lessons-tools
 
 
 ## Ecosystem principles

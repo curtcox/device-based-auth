@@ -501,3 +501,42 @@ limit. Moved 2026-12-15; TASKS.md stays the only record of status.
 - Part 1 of 3 done 2026-12-20: grantable_by (spec/grantors.md). Next: device key ids (dk), then optional owner links (home)
 - Part 2 of 3 done 2026-12-20: device key ids (spec/device-key-ids.md). docs/examples/joined-balances/transcript.json got its dk line by hand: re-record with npm run test:joined -- --write-examples. Next: optional owner links (home)
 - Part 3 of 3 done 2026-12-20: optional home links (link_home, home claim, GET/DELETE /api/v1/held), home rules (/api/v1/home-rules, enforced at issue and renewal, tightening revokes), invitations (POST /api/v1/invitations, dba enroll --invitation), Linked devices dashboard page; home_link priced at its floor, proposed (spec/home-links.md, src/home-links.test.js)
+
+## Device messages: signed requests that travel through relays ^dp-messages needs:js,docs,tests after:dp-grantors who:claude done:2026-12-20
+
+- spec/messages.md, 37 vectors passed by JS, Python and Go; authorize takes message; dba message, SDK 1.10.0 signMessage; docs/samples/device-messages.mjs
+
+## Peer authentication between two devices, any transport ^dp-peer needs:js,docs,tests after:dp-messages who:claude done:2026-12-20
+
+- spec/peers.md, 37 vectors passed by JS, Python and Go; createPeer, createServerProof; dba peer listen|connect; SDK 1.11.0 dba.peer; docs/samples/device-peers.mjs in CI
+
+## Roles: named sets of devices, refused when full ^dp-roles needs:js,docs,tests after:dp-grantors who:claude done:2026-12-20
+
+- spec/roles.md, 17 vectors passed by JS, Python and Go; /api/v1/roles and /authorizations; dba roles, dba who-can; MCP who_can, add/remove_role_member; Roles page; docs/samples/device-roles.mjs
+
+## Device sign-in: each device its own user ^dp-sign-in needs:js,docs,tests after:dp-grantors who:claude done:2026-12-20
+
+- spec/device-sign-in.md; src/device-sign-in.test.js, authorize-device.spec.js and the device-sign-in.mjs sample; full check passed (2709 unit, 148 browser tests); login_device 25 µ$ awaits the owner's approval
+
+## SubEtha carries and accepts device messages ^dp-subetha needs:js,tests after:dp-messages who:claude done:2026-12-20
+
+- Built: this repo's side is live (the via claim, SDK 1.12.0). SubEtha's side (spec §8.3) is rebased on its main at ded575f and its whole suite passes; 3 commits ending 109cdc9 wait to be pushed from /private/tmp/claude-501/s/695797066548/scratchpad/siblings/subetha-new. Pushing deploys subetha.us
+- subetha 109cdc9 on main (device messages spec §8.3); CI run 50681025774 joined-stack: a message signed by one account's phone opened another's portal through SubEtha
+
+## QR code, Bluetooth and local network channels ^dp-local needs:js,docs,tests after:dp-peer who:claude done:2026-12-20
+
+- spec/local-channels.md, 11 vectors passed by JS, Java and Swift; dba peer --lan|--qr|--ble, dba message send; 2728 unit and 148 browser tests passed. Bluetooth only against a simulated radio
+
+## Portal and menu-display samples, with docs ^dp-example needs:js,docs,tests after:dp-peer,dp-roles,dp-sign-in,dp-subetha done:2026-12-20
+
+- Built and landed 2026-12-20; passed through the real SubEtha locally. Tick once ^dp-subetha is published
+- portal and menu examples pass in CI samples and through real SubEtha in joined-stack (run 50681025774)
+
+## link_home in the CLI and browser SDK ^dp-link-clients needs:js,tests who:claude done:2026-12-20
+
+- SDK enroll({ link_home: slot }), dba enroll --link-home PROFILE; link-home.test.js, dba.test.js
+
+## Joined examples here and in siblings: record dk ^dp-joined-rerecord needs:js who:claude done:2026-12-20
+
+- One commit each for hashbin.org and cronly waits to be pushed from /private/tmp/claude-501/s/695797066548/scratchpad/siblings/. Then bump the three pins in .github/workflows/ci.yml; joined-stack stays red until then
+- hashbin.org d297767, cronly ff78ac1, subetha a20dea9 re-recorded with dk; pinned in ci.yml c6d49bba; joined-stack green in run 50681025774
