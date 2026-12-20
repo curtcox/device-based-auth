@@ -310,7 +310,7 @@
   ]
  },
  "concepts_used": {
-  "total": 38,
+  "total": 39,
   "covered": 28,
   "missing": [
    "dba:concept/caveat",
@@ -319,6 +319,7 @@
    "dba:concept/device-message",
    "dba:concept/fleet-token",
    "dba:concept/job-credential",
+   "dba:concept/peer-authentication",
    "dba:concept/resource",
    "dba:concept/role",
    "dba:concept/service-credential",

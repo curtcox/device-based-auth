@@ -429,6 +429,24 @@ balance and whether it suffices. Nothing else happens and nothing is charged.
 see also: dba:op/get_api_v1_quote
 used by: dba:example/address-lists, dba:example/balance, dba:example/joined-balances, dba:example/named-lists, dba:example/quote-and-token, dba:example/quote-table, dba:example/transactions
 
+### Peer authentication (dba:concept/peer-authentication)
+
+https://devicebasedauth.org/docs/concepts/peer-authentication.html
+
+Peer authentication is a three-message handshake in which two devices prove to each other which device they are and what they may do.
+
+A [DPoP proof](dba:concept/dpop-proof) tells a server which device is calling. Peer authentication tells
+both sides. Each device signs a proof over the other's random challenge and key id, and sends it with
+its [credential](dba:concept/credential). Each says what it expects: which device or
+[role](dba:concept/role) the other must be, or which action its grants must allow.
+
+It works over any channel and needs no server in between. It says who took part, not who sends what
+follows: bind it to the channel, or sign each request or
+[message](dba:concept/device-message) after it. Guide:
+[Devices that trust each other](https://devicebasedauth.org/docs/device-to-device.html#peers).
+
+see also: dba:concept/device, dba:concept/dpop-proof, dba:concept/device-message, dba:concept/role
+
 ### Provenance statement (dba:concept/provenance-statement)
 
 https://devicebasedauth.org/docs/concepts/provenance-statement.html

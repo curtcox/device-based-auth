@@ -29,6 +29,7 @@
 - dba:concept/job-credential: Job credential https://devicebasedauth.org/docs/concepts/job-credential.html
 - dba:concept/joined-account: Joined account https://devicebasedauth.org/docs/concepts/joined-account.html
 - dba:concept/microdollars: Micro-dollars (µ$) and dry runs https://devicebasedauth.org/docs/concepts/microdollars.html
+- dba:concept/peer-authentication: Peer authentication https://devicebasedauth.org/docs/concepts/peer-authentication.html
 - dba:concept/provenance-statement: Provenance statement https://devicebasedauth.org/docs/concepts/provenance-statement.html
 - dba:concept/provider-link: Provider link https://devicebasedauth.org/docs/concepts/provider-link.html
 - dba:concept/renewal: Renewal https://devicebasedauth.org/docs/concepts/renewal.html
@@ -989,6 +990,7 @@
 - dba:cli/message: dba message https://devicebasedauth.org/docs/api/cli.html#message
 - dba:cli/net: dba net https://devicebasedauth.org/docs/api/cli.html#net
 - dba:cli/openai: dba openai https://devicebasedauth.org/docs/api/cli.html#openai
+- dba:cli/peer: dba peer https://devicebasedauth.org/docs/api/cli.html#peer
 - dba:cli/recover: dba recover https://devicebasedauth.org/docs/api/cli.html#recover
 - dba:cli/relay: dba relay https://devicebasedauth.org/docs/api/cli.html#relay
 - dba:cli/renew: dba renew https://devicebasedauth.org/docs/api/cli.html#renew

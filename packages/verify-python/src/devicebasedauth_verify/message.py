@@ -12,7 +12,8 @@ import time
 from . import _js
 from ._js import get, is_safe_integer
 from .credential import CLOCK_SKEW, ReplayCache, VerificationError
-from .jose import decode_jws, export_public_jwk, jwk_thumbprint, sign_jws, verify_jws
+from .device_jws import verify_device_jws
+from .jose import export_public_jwk, sign_jws
 from .roles import role_id_of
 
 MESSAGE_TYP = "dba-message+jwt"
@@ -86,28 +87,8 @@ def verify_message(jws, *, credential: dict, names, now: int | None = None) -> d
     Verifier.verify_message does all of it. Returns {header, payload}. Raises VerificationError.
     """
     now = int(time.time()) if now is None else now
-    try:
-        decoded = decode_jws(jws, MESSAGE_MAX_LENGTH)
-    except ValueError:
-        raise VerificationError("invalid_format", "Message is not a compact JWS") from None
+    decoded = verify_device_jws(jws, typ=MESSAGE_TYP, credential=credential, what="Message", invalid="invalid_message", max_length=MESSAGE_MAX_LENGTH)
     header, payload = decoded["header"], decoded["payload"]
-    if not _js.strict_eq(get(header, "typ"), MESSAGE_TYP) or not _js.strict_eq(get(header, "alg"), "ES256"):
-        raise VerificationError("wrong_type", f"Expected typ {MESSAGE_TYP} and alg ES256")
-    try:
-        thumbprint = jwk_thumbprint(get(header, "jwk"))
-    except ValueError:
-        raise VerificationError("invalid_message", "Message header jwk is not a P-256 key") from None
-    jkt = get(get(credential, "cnf"), "jkt")
-    if not isinstance(jkt, str) or thumbprint != jkt:
-        raise VerificationError("key_mismatch", "Message was not signed by the credential key")
-    try:
-        signed = verify_jws(jws, header["jwk"], MESSAGE_MAX_LENGTH) is not None
-    except ValueError:
-        signed = False
-    if not signed:
-        raise VerificationError("invalid_signature", "Message signature does not verify")
-    if not _js.strict_eq(get(header, "cid"), get(credential, "cid")):
-        raise VerificationError("wrong_credential", "Message names another credential")
     problem = _claims_problem(payload)
     if problem:
         raise VerificationError("invalid_message", problem)

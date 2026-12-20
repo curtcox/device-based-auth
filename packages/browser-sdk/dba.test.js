@@ -270,7 +270,7 @@ describe('browser SDK DPoP nonces (task D15)', () => {
 
 describe('browser SDK device statements (^g6-statements)', () => {
   it('signs a statement the verifier accepts, only for the credential audiences', async () => {
-    const { exportPublicJwk, jwkThumbprint, verifyStatement, verifyMessage } = await import('../verify/src/index.js');
+    const { credentialDeviceKeyId, exportPublicJwk, jwkThumbprint, verifyStatement, verifyMessage } = await import('../verify/src/index.js');
     const pair = await generateKeyPair(false);
     const publicJwk = await exportPublicJwk(pair.publicKey);
     const issuer = await generateKeyPair(true);
@@ -287,5 +287,10 @@ describe('browser SDK device statements (^g6-statements)', () => {
     expect(credential).toBe(dba.credential);
     expect((await verifyMessage(message, { credential: payload, names: ['notjustme.us'] })).payload).toMatchObject({ act: 'notjustme:approve', body: { n: 1 } });
     await expect(dba.signMessage({ act: 'notjustme:*', to: 'notjustme.us' })).rejects.toMatchObject({ code: 'invalid_message' });
+    // It speaks for this device in a handshake too (spec/peers.md).
+    const verifier = { verify: async () => ({ payload }) };
+    expect(dba.peer({ verifier, expect: { action: 'notjustme:approve' } }).hello()).toEqual({ from: `device:${credentialDeviceKeyId(payload)}`, chal: expect.stringMatching(/^[\w-]{43}$/) });
+    expect(() => dba.peer({ verifier })).toThrow(/expect/);
+    expect(() => new DBA().peer({ verifier, expect: { action: 'a:b' } })).toThrow(/No credential/);
   });
 });

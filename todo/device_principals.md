@@ -173,6 +173,10 @@ needed (§7 Q2).
 
 ### DP2. Peer authentication (mutual, any transport)
 
+Done (`^dp-peer`). As built: [spec/peers.md](../spec/peers.md) is the format. `to` is always the other device's
+key id, and what the other must be (device, role or allowed action) is each side's own expectation; the hello
+is unsigned JSON that names its sender; the vectors are `spec/vectors/peers.json`.
+
 - A three-message handshake of compact JWS, `typ: dba-peer+jwt`, each signed by a device key and
   sent with that device's credential: A sends a random challenge; B answers with its credential and
   a peer proof over `{ chal_a, chal_b, aud, iat }`; A answers with its own over `chal_b`. `aud` is

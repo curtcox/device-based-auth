@@ -1,0 +1,29 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Peer authentication — devicebasedauth.org</title>
+<meta name="description" content="Peer authentication is a three-message handshake in which two devices prove to each other which device they are and what they may do.">
+<meta name="dba-docs-id" content="dba:concept/peer-authentication">
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="/css/site.css">
+<link rel="stylesheet" href="/docs-kit/kit.css">
+<script type="module" src="/js/docs.js"></script>
+</head>
+<body>
+<a class="skip-link" href="#main">Skip to content</a>
+<header class="site-header"><div class="bar"><a class="brand" href="/"><img src="/logo.svg" alt="" width="43" height="28">devicebasedauth.org</a><nav class="site-nav" aria-label="Site"><a href="/docs/" aria-current="page">Docs</a><a href="/tools/">Tools</a><a href="/pricing.html">Pricing</a><a class="button small" href="/app.html">Dashboard</a></nav></div></header>
+<main id="main" class="docs-kit docs-concept" data-path="/docs/concepts/peer-authentication.html">
+<p class="docs-crumbs"><a href="/docs/">Docs</a> › <a href="/docs/api/">API reference</a> · <a href="/docs/concepts/">Concepts</a> · <a href="/docs/examples/">Examples</a></p>
+<h1>Peer authentication</h1>
+<p class="lead">Peer authentication is a three-message handshake in which two devices prove to each other which device they are and what they may do.</p>
+<p>A <a href="/docs/concepts/dpop-proof.html" data-ref="dba:concept/dpop-proof">DPoP proof</a> tells a server which device is calling. Peer authentication tells both sides. Each device signs a proof over the other&#39;s random challenge and key id, and sends it with its <a href="/docs/concepts/credential.html" data-ref="dba:concept/credential">credential</a>. Each says what it expects: which device or <a href="/docs/concepts/role.html" data-ref="dba:concept/role">role</a> the other must be, or which action its grants must allow.</p>
+<p>It works over any channel and needs no server in between. It says who took part, not who sends what follows: bind it to the channel, or sign each request or <a href="/docs/concepts/device-message.html" data-ref="dba:concept/device-message">message</a> after it. Guide: <a href="https://devicebasedauth.org/docs/device-to-device.html#peers">Devices that trust each other</a>.</p>
+<p>Rules: <a href="https://github.com/curtcox/device-based-auth/blob/main/spec/peers.md">spec/peers.md</a></p>
+<h2>See also</h2><ul><li><a href="/docs/concepts/device.html" data-ref="dba:concept/device">Device</a> — A device is a key pair that one machine, browser, phone or agent generated itself; the private key never leaves it.</li><li><a href="/docs/concepts/dpop-proof.html" data-ref="dba:concept/dpop-proof">DPoP proof</a> — A DPoP proof is a one-time JWS signed by the device key over the request method and URL, sent with every credential use.</li><li><a href="/docs/concepts/device-message.html" data-ref="dba:concept/device-message">Device message</a> — A device message is a request for one action, signed by a device for a named receiver, that can travel through relays and queues.</li><li><a href="/docs/concepts/role.html" data-ref="dba:concept/role">Role</a> — A role is a named set of devices, published signed, that a grant or a device message can name instead of one device.</li></ul>
+<h2>Examples using this</h2><p class="muted">None yet.</p>
+</main>
+<footer class="site-footer"><div class="bar"><span>devicebasedauth.org</span><a href="/docs/">Docs</a><a href="/tools/">Developer tools</a><a href="/pricing.html">Pricing</a><a href="/app.html">Dashboard</a><a href="/openapi.json">OpenAPI</a><a href="/llms.txt">llms.txt</a><a href="/terms.html">Terms</a><a href="/privacy.html">Privacy</a><a href="/sitemap.html">Site map</a><a href="https://github.com/curtcox/device-based-auth">Source</a></div></footer>
+</body>
+</html>

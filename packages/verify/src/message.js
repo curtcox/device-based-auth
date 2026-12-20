@@ -3,7 +3,8 @@
  * device's key that may travel through relays and queues. Whoever it names can check it without
  * trusting what carried it.
  */
-import { b64u, decodeJws, jwkThumbprint, publicJwk, signJws, verifyJws } from './jose.js';
+import { b64u, decodeJws, publicJwk, signJws } from './jose.js';
+import { verifyDeviceJws } from './device-jws.js';
 import { CLOCK_SKEW, VerificationError } from './credential.js';
 import { roleIdOf } from './roles.js';
 import { DEVICE_KEY_ID, credentialDeviceKeyId } from './device-key.js';
@@ -64,17 +65,7 @@ export async function createMessage({ privateKey, publicJwk: jwk, credential, ac
  * role:… names), now }. Returns { header, payload }; throws VerificationError.
  */
 export async function verifyMessage(jws, { credential, names, now = Math.floor(Date.now() / 1000) } = {}) {
-  let decoded;
-  try { decoded = decodeJws(jws, MESSAGE_MAX_LENGTH); } catch { fail('invalid_format', 'Message is not a compact JWS'); }
-  const { header, payload } = decoded;
-  if (header.typ !== MESSAGE_TYP || header.alg !== 'ES256') fail('wrong_type', `Expected typ ${MESSAGE_TYP} and alg ES256`);
-  let thumbprint;
-  try { thumbprint = await jwkThumbprint(header.jwk); } catch { fail('invalid_message', 'Message header jwk is not a P-256 key'); }
-  if (!credential || typeof credential.cnf?.jkt !== 'string' || thumbprint !== credential.cnf.jkt) fail('key_mismatch', 'Message was not signed by the credential key');
-  let signed = false;
-  try { signed = !!await verifyJws(jws, header.jwk, MESSAGE_MAX_LENGTH); } catch { signed = false; }
-  if (!signed) fail('invalid_signature', 'Message signature does not verify');
-  if (header.cid !== credential.cid) fail('wrong_credential', 'Message names another credential');
+  const { header, payload } = await verifyDeviceJws(jws, { typ: MESSAGE_TYP, credential, what: 'Message', invalid: 'invalid_message', maxLength: MESSAGE_MAX_LENGTH });
   const problem = claimsProblem(payload);
   if (problem) fail('invalid_message', problem);
   if (!Array.isArray(names) || !names.includes(payload.to)) fail('wrong_addressee', `Message is for ${payload.to}`);

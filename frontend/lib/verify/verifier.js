@@ -479,5 +479,5 @@ export function createVerifier(options = {}) {
     return { ok: true, type: payload.type, payload, duplicate };
   }
 
-  return { jwks, verify, verifyStatement, ...messages, readRole, isRevoked, loadCatalog, handleEvent, authenticateRequest, verifyRequest, allowedActions, verifyOnline, decide, issuer, audience };
+  return { jwks, verify, verifyStatement, ...messages, lookUp, readRole, isRevoked, loadCatalog, handleEvent, authenticateRequest, verifyRequest, allowedActions, verifyOnline, decide, issuer, audience };
 }

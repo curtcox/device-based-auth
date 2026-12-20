@@ -1,0 +1,522 @@
+{
+  "description": "Peer proofs (spec/peers.md). Verify each proof with the payload of credentials.json's \"valid credential\" against expect (use, to, peer_chal, and cb and htu where given) at now. TEST-ONLY keys are in credentials.json.",
+  "cases": [
+    {
+      "name": "an answer",
+      "proof": "eyJ0eXAiOiJkYmEtcGVlcitqd3QiLCJjaWQiOiJjcmRfVkVDVE9SUzAwMDEiLCJqd2siOnsia3R5IjoiRUMiLCJjcnYiOiJQLTI1NiIsIngiOiJGSkI1eXdJN2huNURYeFIwVnhBekNaWThWU3BkWTJINU80V2Q5QkQ1eUI4IiwieSI6IlNlWnBGdGdfcGkwQWQ0emtoNEZSd2dxTDlnQVItNXNSdGI5MXAyYk1aZWsifSwiYWxnIjoiRVMyNTYifQ.eyJ1c2UiOiJhbnN3ZXIiLCJ0byI6ImRldmljZTpka19BQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBIiwicGVlcl9jaGFsIjoiQ0NDQ0NDQ0NDQ0NDQ0NDQ0NDQ0NDQ0NDQ0NDQ0NDQ0NDQ0NDQ0NDQ0NDQyIsImNoYWwiOiJQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQIiwiaWF0IjoxNzk1MDE3NzAwfQ.7NKqvKkLseZ5P45MykNVkpODo287G-F-d8tUeXJ6cE7zFArkV6Yq_OvVEdjHRa_xkOl-xjvMYbhwQn3vGuJlXw",
+      "expect": {
+        "use": "answer",
+        "to": "device:dk_AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+        "peer_chal": "CCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCC"
+      },
+      "now": 1795017700,
+      "expected": {
+        "valid": true
+      }
+    },
+    {
+      "name": "a finish",
+      "proof": "eyJ0eXAiOiJkYmEtcGVlcitqd3QiLCJjaWQiOiJjcmRfVkVDVE9SUzAwMDEiLCJqd2siOnsia3R5IjoiRUMiLCJjcnYiOiJQLTI1NiIsIngiOiJGSkI1eXdJN2huNURYeFIwVnhBekNaWThWU3BkWTJINU80V2Q5QkQ1eUI4IiwieSI6IlNlWnBGdGdfcGkwQWQ0emtoNEZSd2dxTDlnQVItNXNSdGI5MXAyYk1aZWsifSwiYWxnIjoiRVMyNTYifQ.eyJ1c2UiOiJmaW5pc2giLCJ0byI6ImRldmljZTpka19BQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBIiwicGVlcl9jaGFsIjoiQ0NDQ0NDQ0NDQ0NDQ0NDQ0NDQ0NDQ0NDQ0NDQ0NDQ0NDQ0NDQ0NDQ0NDQyIsImlhdCI6MTc5NTAxNzcwMH0.w9oM7sMX5faOL6SoqESm6YbWH7RI-3MAc_FC0EJU1wqYBiKjW_qPoWoZOTUcYlSFkw2DSGGSmW4Z4jklnCQz8w",
+      "expect": {
+        "use": "finish",
+        "to": "device:dk_AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+        "peer_chal": "CCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCC"
+      },
+      "now": 1795017700,
+      "expected": {
+        "valid": true
+      }
+    },
+    {
+      "name": "a server proof",
+      "proof": "eyJ0eXAiOiJkYmEtcGVlcitqd3QiLCJjaWQiOiJjcmRfVkVDVE9SUzAwMDEiLCJqd2siOnsia3R5IjoiRUMiLCJjcnYiOiJQLTI1NiIsIngiOiJGSkI1eXdJN2huNURYeFIwVnhBekNaWThWU3BkWTJINU80V2Q5QkQ1eUI4IiwieSI6IlNlWnBGdGdfcGkwQWQ0emtoNEZSd2dxTDlnQVItNXNSdGI5MXAyYk1aZWsifSwiYWxnIjoiRVMyNTYifQ.eyJ1c2UiOiJzZXJ2ZXIiLCJ0byI6ImRldmljZTpka19BQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBIiwicGVlcl9jaGFsIjoiZHBvcC1wcm9vZi1pZC0wMSIsImh0dSI6Imh0dHBzOi8vcG9ydGFsLmV4YW1wbGUvc2Vzc2lvbiIsImlhdCI6MTc5NTAxNzcwMH0.l_AriV_jtRVdn2KzanKzP8YMSQ5yeXxM8nDjx0CdawIap1tD5dt_NSLvRkztwnas-MAny9ZvP590JAmRf07fXQ",
+      "expect": {
+        "use": "server",
+        "to": "device:dk_AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+        "peer_chal": "dpop-proof-id-01",
+        "htu": "https://portal.example/session"
+      },
+      "now": 1795017700,
+      "expected": {
+        "valid": true
+      }
+    },
+    {
+      "name": "an answer bound to the channel",
+      "proof": "eyJ0eXAiOiJkYmEtcGVlcitqd3QiLCJjaWQiOiJjcmRfVkVDVE9SUzAwMDEiLCJqd2siOnsia3R5IjoiRUMiLCJjcnYiOiJQLTI1NiIsIngiOiJGSkI1eXdJN2huNURYeFIwVnhBekNaWThWU3BkWTJINU80V2Q5QkQ1eUI4IiwieSI6IlNlWnBGdGdfcGkwQWQ0emtoNEZSd2dxTDlnQVItNXNSdGI5MXAyYk1aZWsifSwiYWxnIjoiRVMyNTYifQ.eyJ1c2UiOiJhbnN3ZXIiLCJ0byI6ImRldmljZTpka19BQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBIiwicGVlcl9jaGFsIjoiQ0NDQ0NDQ0NDQ0NDQ0NDQ0NDQ0NDQ0NDQ0NDQ0NDQ0NDQ0NDQ0NDQ0NDQyIsImNoYWwiOiJQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQIiwiaWF0IjoxNzk1MDE3NzAwLCJjYiI6ImNoYW5uZWwtMSJ9.dtz386lU2w6NYrisq5OmBoP1V8T5VvYD0F3U3AXiIPJAl0o_keD3Wa3zXEjQ4t7VYyPvNrxGK-arlTGXiwS1Wg",
+      "expect": {
+        "use": "answer",
+        "to": "device:dk_AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+        "peer_chal": "CCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCC",
+        "cb": "channel-1"
+      },
+      "now": 1795017700,
+      "expected": {
+        "valid": true
+      }
+    },
+    {
+      "name": "with a claim not known yet",
+      "proof": "eyJ0eXAiOiJkYmEtcGVlcitqd3QiLCJjaWQiOiJjcmRfVkVDVE9SUzAwMDEiLCJqd2siOnsia3R5IjoiRUMiLCJjcnYiOiJQLTI1NiIsIngiOiJGSkI1eXdJN2huNURYeFIwVnhBekNaWThWU3BkWTJINU80V2Q5QkQ1eUI4IiwieSI6IlNlWnBGdGdfcGkwQWQ0emtoNEZSd2dxTDlnQVItNXNSdGI5MXAyYk1aZWsifSwiYWxnIjoiRVMyNTYifQ.eyJ1c2UiOiJhbnN3ZXIiLCJ0byI6ImRldmljZTpka19BQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBIiwicGVlcl9jaGFsIjoiQ0NDQ0NDQ0NDQ0NDQ0NDQ0NDQ0NDQ0NDQ0NDQ0NDQ0NDQ0NDQ0NDQ0NDQyIsImNoYWwiOiJQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQIiwiaWF0IjoxNzk1MDE3NzAwLCJmdXR1cmUiOnRydWV9.5ZSMLZy8GWTMaAmmJfh8VxNvwTyb5N6AG1gFBSbZ4LgXglKo4lwYQib1OwIbdLH33xLBEcyrxxrESRQ2IUTPsA",
+      "expect": {
+        "use": "answer",
+        "to": "device:dk_AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+        "peer_chal": "CCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCC"
+      },
+      "now": 1795017700,
+      "expected": {
+        "valid": true
+      }
+    },
+    {
+      "name": "last accepted second",
+      "proof": "eyJ0eXAiOiJkYmEtcGVlcitqd3QiLCJjaWQiOiJjcmRfVkVDVE9SUzAwMDEiLCJqd2siOnsia3R5IjoiRUMiLCJjcnYiOiJQLTI1NiIsIngiOiJGSkI1eXdJN2huNURYeFIwVnhBekNaWThWU3BkWTJINU80V2Q5QkQ1eUI4IiwieSI6IlNlWnBGdGdfcGkwQWQ0emtoNEZSd2dxTDlnQVItNXNSdGI5MXAyYk1aZWsifSwiYWxnIjoiRVMyNTYifQ.eyJ1c2UiOiJhbnN3ZXIiLCJ0byI6ImRldmljZTpka19BQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBIiwicGVlcl9jaGFsIjoiQ0NDQ0NDQ0NDQ0NDQ0NDQ0NDQ0NDQ0NDQ0NDQ0NDQ0NDQ0NDQ0NDQ0NDQyIsImNoYWwiOiJQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQIiwiaWF0IjoxNzk1MDE3NzAwfQ.4cK9mLo-peKwCEJwTMlA-blSr8K4ATgFRRCO4GXILHiLRoyKT5o4LcywPZFDoDgrVErcS9owsMPFL-yv0pPDJA",
+      "expect": {
+        "use": "answer",
+        "to": "device:dk_AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+        "peer_chal": "CCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCC"
+      },
+      "now": 1795017820,
+      "expected": {
+        "valid": true
+      }
+    },
+    {
+      "name": "too old",
+      "proof": "eyJ0eXAiOiJkYmEtcGVlcitqd3QiLCJjaWQiOiJjcmRfVkVDVE9SUzAwMDEiLCJqd2siOnsia3R5IjoiRUMiLCJjcnYiOiJQLTI1NiIsIngiOiJGSkI1eXdJN2huNURYeFIwVnhBekNaWThWU3BkWTJINU80V2Q5QkQ1eUI4IiwieSI6IlNlWnBGdGdfcGkwQWQ0emtoNEZSd2dxTDlnQVItNXNSdGI5MXAyYk1aZWsifSwiYWxnIjoiRVMyNTYifQ.eyJ1c2UiOiJhbnN3ZXIiLCJ0byI6ImRldmljZTpka19BQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBIiwicGVlcl9jaGFsIjoiQ0NDQ0NDQ0NDQ0NDQ0NDQ0NDQ0NDQ0NDQ0NDQ0NDQ0NDQ0NDQ0NDQ0NDQyIsImNoYWwiOiJQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQIiwiaWF0IjoxNzk1MDE3NzAwfQ.4cK9mLo-peKwCEJwTMlA-blSr8K4ATgFRRCO4GXILHiLRoyKT5o4LcywPZFDoDgrVErcS9owsMPFL-yv0pPDJA",
+      "expect": {
+        "use": "answer",
+        "to": "device:dk_AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+        "peer_chal": "CCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCC"
+      },
+      "now": 1795017821,
+      "expected": {
+        "valid": false,
+        "code": "stale_proof"
+      }
+    },
+    {
+      "name": "first accepted second",
+      "proof": "eyJ0eXAiOiJkYmEtcGVlcitqd3QiLCJjaWQiOiJjcmRfVkVDVE9SUzAwMDEiLCJqd2siOnsia3R5IjoiRUMiLCJjcnYiOiJQLTI1NiIsIngiOiJGSkI1eXdJN2huNURYeFIwVnhBekNaWThWU3BkWTJINU80V2Q5QkQ1eUI4IiwieSI6IlNlWnBGdGdfcGkwQWQ0emtoNEZSd2dxTDlnQVItNXNSdGI5MXAyYk1aZWsifSwiYWxnIjoiRVMyNTYifQ.eyJ1c2UiOiJhbnN3ZXIiLCJ0byI6ImRldmljZTpka19BQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBIiwicGVlcl9jaGFsIjoiQ0NDQ0NDQ0NDQ0NDQ0NDQ0NDQ0NDQ0NDQ0NDQ0NDQ0NDQ0NDQ0NDQ0NDQyIsImNoYWwiOiJQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQIiwiaWF0IjoxNzk1MDE3NzAwfQ.4cK9mLo-peKwCEJwTMlA-blSr8K4ATgFRRCO4GXILHiLRoyKT5o4LcywPZFDoDgrVErcS9owsMPFL-yv0pPDJA",
+      "expect": {
+        "use": "answer",
+        "to": "device:dk_AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+        "peer_chal": "CCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCC"
+      },
+      "now": 1795017640,
+      "expected": {
+        "valid": true
+      }
+    },
+    {
+      "name": "from the future",
+      "proof": "eyJ0eXAiOiJkYmEtcGVlcitqd3QiLCJjaWQiOiJjcmRfVkVDVE9SUzAwMDEiLCJqd2siOnsia3R5IjoiRUMiLCJjcnYiOiJQLTI1NiIsIngiOiJGSkI1eXdJN2huNURYeFIwVnhBekNaWThWU3BkWTJINU80V2Q5QkQ1eUI4IiwieSI6IlNlWnBGdGdfcGkwQWQ0emtoNEZSd2dxTDlnQVItNXNSdGI5MXAyYk1aZWsifSwiYWxnIjoiRVMyNTYifQ.eyJ1c2UiOiJhbnN3ZXIiLCJ0byI6ImRldmljZTpka19BQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBIiwicGVlcl9jaGFsIjoiQ0NDQ0NDQ0NDQ0NDQ0NDQ0NDQ0NDQ0NDQ0NDQ0NDQ0NDQ0NDQ0NDQ0NDQyIsImNoYWwiOiJQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQIiwiaWF0IjoxNzk1MDE3NzAwfQ.4cK9mLo-peKwCEJwTMlA-blSr8K4ATgFRRCO4GXILHiLRoyKT5o4LcywPZFDoDgrVErcS9owsMPFL-yv0pPDJA",
+      "expect": {
+        "use": "answer",
+        "to": "device:dk_AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+        "peer_chal": "CCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCC"
+      },
+      "now": 1795017639,
+      "expected": {
+        "valid": false,
+        "code": "stale_proof"
+      }
+    },
+    {
+      "name": "for another device",
+      "proof": "eyJ0eXAiOiJkYmEtcGVlcitqd3QiLCJjaWQiOiJjcmRfVkVDVE9SUzAwMDEiLCJqd2siOnsia3R5IjoiRUMiLCJjcnYiOiJQLTI1NiIsIngiOiJGSkI1eXdJN2huNURYeFIwVnhBekNaWThWU3BkWTJINU80V2Q5QkQ1eUI4IiwieSI6IlNlWnBGdGdfcGkwQWQ0emtoNEZSd2dxTDlnQVItNXNSdGI5MXAyYk1aZWsifSwiYWxnIjoiRVMyNTYifQ.eyJ1c2UiOiJhbnN3ZXIiLCJ0byI6ImRldmljZTpka19BQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBIiwicGVlcl9jaGFsIjoiQ0NDQ0NDQ0NDQ0NDQ0NDQ0NDQ0NDQ0NDQ0NDQ0NDQ0NDQ0NDQ0NDQ0NDQyIsImNoYWwiOiJQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQIiwiaWF0IjoxNzk1MDE3NzAwfQ.4cK9mLo-peKwCEJwTMlA-blSr8K4ATgFRRCO4GXILHiLRoyKT5o4LcywPZFDoDgrVErcS9owsMPFL-yv0pPDJA",
+      "expect": {
+        "use": "answer",
+        "to": "device:dk_BBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBB",
+        "peer_chal": "CCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCC"
+      },
+      "now": 1795017700,
+      "expected": {
+        "valid": false,
+        "code": "wrong_addressee"
+      }
+    },
+    {
+      "name": "answering another challenge",
+      "proof": "eyJ0eXAiOiJkYmEtcGVlcitqd3QiLCJjaWQiOiJjcmRfVkVDVE9SUzAwMDEiLCJqd2siOnsia3R5IjoiRUMiLCJjcnYiOiJQLTI1NiIsIngiOiJGSkI1eXdJN2huNURYeFIwVnhBekNaWThWU3BkWTJINU80V2Q5QkQ1eUI4IiwieSI6IlNlWnBGdGdfcGkwQWQ0emtoNEZSd2dxTDlnQVItNXNSdGI5MXAyYk1aZWsifSwiYWxnIjoiRVMyNTYifQ.eyJ1c2UiOiJhbnN3ZXIiLCJ0byI6ImRldmljZTpka19BQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBIiwicGVlcl9jaGFsIjoiQ0NDQ0NDQ0NDQ0NDQ0NDQ0NDQ0NDQ0NDQ0NDQ0NDQ0NDQ0NDQ0NDQ0NDQyIsImNoYWwiOiJQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQIiwiaWF0IjoxNzk1MDE3NzAwfQ.4cK9mLo-peKwCEJwTMlA-blSr8K4ATgFRRCO4GXILHiLRoyKT5o4LcywPZFDoDgrVErcS9owsMPFL-yv0pPDJA",
+      "expect": {
+        "use": "answer",
+        "to": "device:dk_AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+        "peer_chal": "DDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDD"
+      },
+      "now": 1795017700,
+      "expected": {
+        "valid": false,
+        "code": "wrong_challenge"
+      }
+    },
+    {
+      "name": "for another channel",
+      "proof": "eyJ0eXAiOiJkYmEtcGVlcitqd3QiLCJjaWQiOiJjcmRfVkVDVE9SUzAwMDEiLCJqd2siOnsia3R5IjoiRUMiLCJjcnYiOiJQLTI1NiIsIngiOiJGSkI1eXdJN2huNURYeFIwVnhBekNaWThWU3BkWTJINU80V2Q5QkQ1eUI4IiwieSI6IlNlWnBGdGdfcGkwQWQ0emtoNEZSd2dxTDlnQVItNXNSdGI5MXAyYk1aZWsifSwiYWxnIjoiRVMyNTYifQ.eyJ1c2UiOiJhbnN3ZXIiLCJ0byI6ImRldmljZTpka19BQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBIiwicGVlcl9jaGFsIjoiQ0NDQ0NDQ0NDQ0NDQ0NDQ0NDQ0NDQ0NDQ0NDQ0NDQ0NDQ0NDQ0NDQ0NDQyIsImNoYWwiOiJQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQIiwiaWF0IjoxNzk1MDE3NzAwLCJjYiI6ImNoYW5uZWwtMSJ9.AVI872qMq-zhIXzHq-md4xDzccN_WlMNhpYC1QZO7Ezl2tXkfK5XY6x2DRYIwbGqtK3_zGEiV3eMcpcWFhA0kQ",
+      "expect": {
+        "use": "answer",
+        "to": "device:dk_AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+        "peer_chal": "CCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCC",
+        "cb": "channel-2"
+      },
+      "now": 1795017700,
+      "expected": {
+        "valid": false,
+        "code": "wrong_channel"
+      }
+    },
+    {
+      "name": "bound to no channel, when one is expected",
+      "proof": "eyJ0eXAiOiJkYmEtcGVlcitqd3QiLCJjaWQiOiJjcmRfVkVDVE9SUzAwMDEiLCJqd2siOnsia3R5IjoiRUMiLCJjcnYiOiJQLTI1NiIsIngiOiJGSkI1eXdJN2huNURYeFIwVnhBekNaWThWU3BkWTJINU80V2Q5QkQ1eUI4IiwieSI6IlNlWnBGdGdfcGkwQWQ0emtoNEZSd2dxTDlnQVItNXNSdGI5MXAyYk1aZWsifSwiYWxnIjoiRVMyNTYifQ.eyJ1c2UiOiJhbnN3ZXIiLCJ0byI6ImRldmljZTpka19BQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBIiwicGVlcl9jaGFsIjoiQ0NDQ0NDQ0NDQ0NDQ0NDQ0NDQ0NDQ0NDQ0NDQ0NDQ0NDQ0NDQ0NDQ0NDQyIsImNoYWwiOiJQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQIiwiaWF0IjoxNzk1MDE3NzAwfQ.4cK9mLo-peKwCEJwTMlA-blSr8K4ATgFRRCO4GXILHiLRoyKT5o4LcywPZFDoDgrVErcS9owsMPFL-yv0pPDJA",
+      "expect": {
+        "use": "answer",
+        "to": "device:dk_AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+        "peer_chal": "CCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCC",
+        "cb": "channel-1"
+      },
+      "now": 1795017700,
+      "expected": {
+        "valid": false,
+        "code": "wrong_channel"
+      }
+    },
+    {
+      "name": "bound to a channel, when none is expected",
+      "proof": "eyJ0eXAiOiJkYmEtcGVlcitqd3QiLCJjaWQiOiJjcmRfVkVDVE9SUzAwMDEiLCJqd2siOnsia3R5IjoiRUMiLCJjcnYiOiJQLTI1NiIsIngiOiJGSkI1eXdJN2huNURYeFIwVnhBekNaWThWU3BkWTJINU80V2Q5QkQ1eUI4IiwieSI6IlNlWnBGdGdfcGkwQWQ0emtoNEZSd2dxTDlnQVItNXNSdGI5MXAyYk1aZWsifSwiYWxnIjoiRVMyNTYifQ.eyJ1c2UiOiJhbnN3ZXIiLCJ0byI6ImRldmljZTpka19BQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBIiwicGVlcl9jaGFsIjoiQ0NDQ0NDQ0NDQ0NDQ0NDQ0NDQ0NDQ0NDQ0NDQ0NDQ0NDQ0NDQ0NDQ0NDQyIsImNoYWwiOiJQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQIiwiaWF0IjoxNzk1MDE3NzAwLCJjYiI6ImNoYW5uZWwtMSJ9.GbPuqgdVN0QddNP-3QNFkgub8q0sPb2FP383CYtSuhI-2yUs5BpqQqEd_9B-DkSt6D_kBijt1Qybh7tqHc-xjw",
+      "expect": {
+        "use": "answer",
+        "to": "device:dk_AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+        "peer_chal": "CCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCC"
+      },
+      "now": 1795017700,
+      "expected": {
+        "valid": false,
+        "code": "wrong_channel"
+      }
+    },
+    {
+      "name": "a server proof for another URL",
+      "proof": "eyJ0eXAiOiJkYmEtcGVlcitqd3QiLCJjaWQiOiJjcmRfVkVDVE9SUzAwMDEiLCJqd2siOnsia3R5IjoiRUMiLCJjcnYiOiJQLTI1NiIsIngiOiJGSkI1eXdJN2huNURYeFIwVnhBekNaWThWU3BkWTJINU80V2Q5QkQ1eUI4IiwieSI6IlNlWnBGdGdfcGkwQWQ0emtoNEZSd2dxTDlnQVItNXNSdGI5MXAyYk1aZWsifSwiYWxnIjoiRVMyNTYifQ.eyJ1c2UiOiJzZXJ2ZXIiLCJ0byI6ImRldmljZTpka19BQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBIiwicGVlcl9jaGFsIjoiZHBvcC1wcm9vZi1pZC0wMSIsImh0dSI6Imh0dHBzOi8vcG9ydGFsLmV4YW1wbGUvc2Vzc2lvbiIsImlhdCI6MTc5NTAxNzcwMH0.2NNec6C39mROYILyNOK4aut-fLamidAXIVksTvMrRSHR7FP5b4-0tT2zr2SQvxKeIq-N3x4yC0Bxk7x_TMlZXw",
+      "expect": {
+        "use": "server",
+        "to": "device:dk_AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+        "peer_chal": "dpop-proof-id-01",
+        "htu": "https://portal.example/other"
+      },
+      "now": 1795017700,
+      "expected": {
+        "valid": false,
+        "code": "wrong_channel"
+      }
+    },
+    {
+      "name": "an answer used as a finish",
+      "proof": "eyJ0eXAiOiJkYmEtcGVlcitqd3QiLCJjaWQiOiJjcmRfVkVDVE9SUzAwMDEiLCJqd2siOnsia3R5IjoiRUMiLCJjcnYiOiJQLTI1NiIsIngiOiJGSkI1eXdJN2huNURYeFIwVnhBekNaWThWU3BkWTJINU80V2Q5QkQ1eUI4IiwieSI6IlNlWnBGdGdfcGkwQWQ0emtoNEZSd2dxTDlnQVItNXNSdGI5MXAyYk1aZWsifSwiYWxnIjoiRVMyNTYifQ.eyJ1c2UiOiJhbnN3ZXIiLCJ0byI6ImRldmljZTpka19BQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBIiwicGVlcl9jaGFsIjoiQ0NDQ0NDQ0NDQ0NDQ0NDQ0NDQ0NDQ0NDQ0NDQ0NDQ0NDQ0NDQ0NDQ0NDQyIsImNoYWwiOiJQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQIiwiaWF0IjoxNzk1MDE3NzAwfQ.4cK9mLo-peKwCEJwTMlA-blSr8K4ATgFRRCO4GXILHiLRoyKT5o4LcywPZFDoDgrVErcS9owsMPFL-yv0pPDJA",
+      "expect": {
+        "use": "finish",
+        "to": "device:dk_AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+        "peer_chal": "CCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCC"
+      },
+      "now": 1795017700,
+      "expected": {
+        "valid": false,
+        "code": "invalid_peer_proof"
+      }
+    },
+    {
+      "name": "a finish used as an answer",
+      "proof": "eyJ0eXAiOiJkYmEtcGVlcitqd3QiLCJjaWQiOiJjcmRfVkVDVE9SUzAwMDEiLCJqd2siOnsia3R5IjoiRUMiLCJjcnYiOiJQLTI1NiIsIngiOiJGSkI1eXdJN2huNURYeFIwVnhBekNaWThWU3BkWTJINU80V2Q5QkQ1eUI4IiwieSI6IlNlWnBGdGdfcGkwQWQ0emtoNEZSd2dxTDlnQVItNXNSdGI5MXAyYk1aZWsifSwiYWxnIjoiRVMyNTYifQ.eyJ1c2UiOiJmaW5pc2giLCJ0byI6ImRldmljZTpka19BQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBIiwicGVlcl9jaGFsIjoiQ0NDQ0NDQ0NDQ0NDQ0NDQ0NDQ0NDQ0NDQ0NDQ0NDQ0NDQ0NDQ0NDQ0NDQyIsImlhdCI6MTc5NTAxNzcwMH0.YdYDQ002eQR2MWktIi705gBlIO6EnkQ9aF3Bd5UfWwFq-9IecZiQwHHfh58qPS3-bp-lKaQRSm9on4h4uXqnew",
+      "expect": {
+        "use": "answer",
+        "to": "device:dk_AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+        "peer_chal": "CCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCC"
+      },
+      "now": 1795017700,
+      "expected": {
+        "valid": false,
+        "code": "invalid_peer_proof"
+      }
+    },
+    {
+      "name": "a server proof used as a finish",
+      "proof": "eyJ0eXAiOiJkYmEtcGVlcitqd3QiLCJjaWQiOiJjcmRfVkVDVE9SUzAwMDEiLCJqd2siOnsia3R5IjoiRUMiLCJjcnYiOiJQLTI1NiIsIngiOiJGSkI1eXdJN2huNURYeFIwVnhBekNaWThWU3BkWTJINU80V2Q5QkQ1eUI4IiwieSI6IlNlWnBGdGdfcGkwQWQ0emtoNEZSd2dxTDlnQVItNXNSdGI5MXAyYk1aZWsifSwiYWxnIjoiRVMyNTYifQ.eyJ1c2UiOiJzZXJ2ZXIiLCJ0byI6ImRldmljZTpka19BQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBIiwicGVlcl9jaGFsIjoiQ0NDQ0NDQ0NDQ0NDQ0NDQ0NDQ0NDQ0NDQ0NDQ0NDQ0NDQ0NDQ0NDQ0NDQyIsImh0dSI6Imh0dHBzOi8vcG9ydGFsLmV4YW1wbGUvc2Vzc2lvbiIsImlhdCI6MTc5NTAxNzcwMH0.3ulD1bXv5FyJvfMyPyw-qHURduAv8VeXEVcXBmGWskWusrX4QKWulTiXZfzeT63XAhugNDk_hYpHTjxnKsD09g",
+      "expect": {
+        "use": "finish",
+        "to": "device:dk_AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+        "peer_chal": "CCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCC"
+      },
+      "now": 1795017700,
+      "expected": {
+        "valid": false,
+        "code": "invalid_peer_proof"
+      }
+    },
+    {
+      "name": "for an unknown use",
+      "proof": "eyJ0eXAiOiJkYmEtcGVlcitqd3QiLCJjaWQiOiJjcmRfVkVDVE9SUzAwMDEiLCJqd2siOnsia3R5IjoiRUMiLCJjcnYiOiJQLTI1NiIsIngiOiJGSkI1eXdJN2huNURYeFIwVnhBekNaWThWU3BkWTJINU80V2Q5QkQ1eUI4IiwieSI6IlNlWnBGdGdfcGkwQWQ0emtoNEZSd2dxTDlnQVItNXNSdGI5MXAyYk1aZWsifSwiYWxnIjoiRVMyNTYifQ.eyJ1c2UiOiJoZWxsbyIsInRvIjoiZGV2aWNlOmRrX0FBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUEiLCJwZWVyX2NoYWwiOiJDQ0NDQ0NDQ0NDQ0NDQ0NDQ0NDQ0NDQ0NDQ0NDQ0NDQ0NDQ0NDQ0NDQ0NDIiwiaWF0IjoxNzk1MDE3NzAwfQ.-E_ByH-cgsQ7-4G0gU3JQjqUNxpZMdD8uIJFXJaZxTCe0xnGCNIq4QUldjOyj2TUGAXwHFiA6PiwsEz7FeFU0A",
+      "expect": {
+        "use": "finish",
+        "to": "device:dk_AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+        "peer_chal": "CCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCC"
+      },
+      "now": 1795017700,
+      "expected": {
+        "valid": false,
+        "code": "invalid_peer_proof"
+      }
+    },
+    {
+      "name": "an answer without a challenge",
+      "proof": "eyJ0eXAiOiJkYmEtcGVlcitqd3QiLCJjaWQiOiJjcmRfVkVDVE9SUzAwMDEiLCJqd2siOnsia3R5IjoiRUMiLCJjcnYiOiJQLTI1NiIsIngiOiJGSkI1eXdJN2huNURYeFIwVnhBekNaWThWU3BkWTJINU80V2Q5QkQ1eUI4IiwieSI6IlNlWnBGdGdfcGkwQWQ0emtoNEZSd2dxTDlnQVItNXNSdGI5MXAyYk1aZWsifSwiYWxnIjoiRVMyNTYifQ.eyJ1c2UiOiJhbnN3ZXIiLCJ0byI6ImRldmljZTpka19BQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBIiwicGVlcl9jaGFsIjoiQ0NDQ0NDQ0NDQ0NDQ0NDQ0NDQ0NDQ0NDQ0NDQ0NDQ0NDQ0NDQ0NDQ0NDQyIsImlhdCI6MTc5NTAxNzcwMH0.nO1tSgYuzgEdMQTlbMxvnj_KEwXppB5g7qNx6CB1Bl1hg-s2F0qPw7jIXw8SD_XTfdP95h8uOC9k4n-1LLpcnw",
+      "expect": {
+        "use": "answer",
+        "to": "device:dk_AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+        "peer_chal": "CCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCC"
+      },
+      "now": 1795017700,
+      "expected": {
+        "valid": false,
+        "code": "invalid_peer_proof"
+      }
+    },
+    {
+      "name": "an answer with a short challenge",
+      "proof": "eyJ0eXAiOiJkYmEtcGVlcitqd3QiLCJjaWQiOiJjcmRfVkVDVE9SUzAwMDEiLCJqd2siOnsia3R5IjoiRUMiLCJjcnYiOiJQLTI1NiIsIngiOiJGSkI1eXdJN2huNURYeFIwVnhBekNaWThWU3BkWTJINU80V2Q5QkQ1eUI4IiwieSI6IlNlWnBGdGdfcGkwQWQ0emtoNEZSd2dxTDlnQVItNXNSdGI5MXAyYk1aZWsifSwiYWxnIjoiRVMyNTYifQ.eyJ1c2UiOiJhbnN3ZXIiLCJ0byI6ImRldmljZTpka19BQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBIiwicGVlcl9jaGFsIjoiQ0NDQ0NDQ0NDQ0NDQ0NDQ0NDQ0NDQ0NDQ0NDQ0NDQ0NDQ0NDQ0NDQ0NDQyIsImNoYWwiOiJzaG9ydCIsImlhdCI6MTc5NTAxNzcwMH0.l5QAVzidj5sT7OORI5zOGGf1NTP8hSVM9APNCFOSwEAEqCA5Aa28VmvOp8V8gFjzSE95UYPswGiebQCMWsLthQ",
+      "expect": {
+        "use": "answer",
+        "to": "device:dk_AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+        "peer_chal": "CCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCC"
+      },
+      "now": 1795017700,
+      "expected": {
+        "valid": false,
+        "code": "invalid_peer_proof"
+      }
+    },
+    {
+      "name": "a finish with a challenge",
+      "proof": "eyJ0eXAiOiJkYmEtcGVlcitqd3QiLCJjaWQiOiJjcmRfVkVDVE9SUzAwMDEiLCJqd2siOnsia3R5IjoiRUMiLCJjcnYiOiJQLTI1NiIsIngiOiJGSkI1eXdJN2huNURYeFIwVnhBekNaWThWU3BkWTJINU80V2Q5QkQ1eUI4IiwieSI6IlNlWnBGdGdfcGkwQWQ0emtoNEZSd2dxTDlnQVItNXNSdGI5MXAyYk1aZWsifSwiYWxnIjoiRVMyNTYifQ.eyJ1c2UiOiJmaW5pc2giLCJ0byI6ImRldmljZTpka19BQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBIiwicGVlcl9jaGFsIjoiQ0NDQ0NDQ0NDQ0NDQ0NDQ0NDQ0NDQ0NDQ0NDQ0NDQ0NDQ0NDQ0NDQ0NDQyIsImlhdCI6MTc5NTAxNzcwMCwiY2hhbCI6IlBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFAifQ.877xUllB2n1y_iRm093omcu5YriQK44u2i4GTXosgWfb8Jdd68_c3mEOtCpR93YOPFlnQtyieJ2vyniXRCELCg",
+      "expect": {
+        "use": "finish",
+        "to": "device:dk_AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+        "peer_chal": "CCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCC"
+      },
+      "now": 1795017700,
+      "expected": {
+        "valid": false,
+        "code": "invalid_peer_proof"
+      }
+    },
+    {
+      "name": "a server proof without a URL",
+      "proof": "eyJ0eXAiOiJkYmEtcGVlcitqd3QiLCJjaWQiOiJjcmRfVkVDVE9SUzAwMDEiLCJqd2siOnsia3R5IjoiRUMiLCJjcnYiOiJQLTI1NiIsIngiOiJGSkI1eXdJN2huNURYeFIwVnhBekNaWThWU3BkWTJINU80V2Q5QkQ1eUI4IiwieSI6IlNlWnBGdGdfcGkwQWQ0emtoNEZSd2dxTDlnQVItNXNSdGI5MXAyYk1aZWsifSwiYWxnIjoiRVMyNTYifQ.eyJ1c2UiOiJzZXJ2ZXIiLCJ0byI6ImRldmljZTpka19BQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBIiwicGVlcl9jaGFsIjoiZHBvcC1wcm9vZi1pZC0wMSIsImlhdCI6MTc5NTAxNzcwMH0.mU5kLKhxva92YuKgUHVfTsWRy9x8rkCfsJBsQ69iZYxeMVyAiufuZkTiXVISY_2gtkc7N8DEmALkg9EQ0aTCSg",
+      "expect": {
+        "use": "server",
+        "to": "device:dk_AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+        "peer_chal": "dpop-proof-id-01",
+        "htu": "https://portal.example/session"
+      },
+      "now": 1795017700,
+      "expected": {
+        "valid": false,
+        "code": "invalid_peer_proof"
+      }
+    },
+    {
+      "name": "a finish with a URL",
+      "proof": "eyJ0eXAiOiJkYmEtcGVlcitqd3QiLCJjaWQiOiJjcmRfVkVDVE9SUzAwMDEiLCJqd2siOnsia3R5IjoiRUMiLCJjcnYiOiJQLTI1NiIsIngiOiJGSkI1eXdJN2huNURYeFIwVnhBekNaWThWU3BkWTJINU80V2Q5QkQ1eUI4IiwieSI6IlNlWnBGdGdfcGkwQWQ0emtoNEZSd2dxTDlnQVItNXNSdGI5MXAyYk1aZWsifSwiYWxnIjoiRVMyNTYifQ.eyJ1c2UiOiJmaW5pc2giLCJ0byI6ImRldmljZTpka19BQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBIiwicGVlcl9jaGFsIjoiQ0NDQ0NDQ0NDQ0NDQ0NDQ0NDQ0NDQ0NDQ0NDQ0NDQ0NDQ0NDQ0NDQ0NDQyIsImlhdCI6MTc5NTAxNzcwMCwiaHR1IjoiaHR0cHM6Ly9wb3J0YWwuZXhhbXBsZS9zZXNzaW9uIn0.iZ2eljcz7CqsdlKzsnAKvxHFN23jb1fbc9wARO5iB8FcY3YMdP78vhXllAJhnnlrjcIy-D0dMbcu98eGoNvSTA",
+      "expect": {
+        "use": "finish",
+        "to": "device:dk_AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+        "peer_chal": "CCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCC"
+      },
+      "now": 1795017700,
+      "expected": {
+        "valid": false,
+        "code": "invalid_peer_proof"
+      }
+    },
+    {
+      "name": "for a role",
+      "proof": "eyJ0eXAiOiJkYmEtcGVlcitqd3QiLCJjaWQiOiJjcmRfVkVDVE9SUzAwMDEiLCJqd2siOnsia3R5IjoiRUMiLCJjcnYiOiJQLTI1NiIsIngiOiJGSkI1eXdJN2huNURYeFIwVnhBekNaWThWU3BkWTJINU80V2Q5QkQ1eUI4IiwieSI6IlNlWnBGdGdfcGkwQWQ0emtoNEZSd2dxTDlnQVItNXNSdGI5MXAyYk1aZWsifSwiYWxnIjoiRVMyNTYifQ.eyJ1c2UiOiJhbnN3ZXIiLCJ0byI6InJvbGU6cm9sZV9Qb3J0YWxNb25pdG9yczEiLCJwZWVyX2NoYWwiOiJDQ0NDQ0NDQ0NDQ0NDQ0NDQ0NDQ0NDQ0NDQ0NDQ0NDQ0NDQ0NDQ0NDQ0NDIiwiY2hhbCI6IlBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFAiLCJpYXQiOjE3OTUwMTc3MDB9.Z1nkeUO27Bccu5uYBDOyv4q5NZ8HUMqKtgFOj_FbyiBLA_YCa9yWmlMhMJvgiCo-pU1faGxPrNrLlT954KZpEw",
+      "expect": {
+        "use": "answer",
+        "to": "device:dk_AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+        "peer_chal": "CCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCC"
+      },
+      "now": 1795017700,
+      "expected": {
+        "valid": false,
+        "code": "invalid_peer_proof"
+      }
+    },
+    {
+      "name": "without the challenge it answers",
+      "proof": "eyJ0eXAiOiJkYmEtcGVlcitqd3QiLCJjaWQiOiJjcmRfVkVDVE9SUzAwMDEiLCJqd2siOnsia3R5IjoiRUMiLCJjcnYiOiJQLTI1NiIsIngiOiJGSkI1eXdJN2huNURYeFIwVnhBekNaWThWU3BkWTJINU80V2Q5QkQ1eUI4IiwieSI6IlNlWnBGdGdfcGkwQWQ0emtoNEZSd2dxTDlnQVItNXNSdGI5MXAyYk1aZWsifSwiYWxnIjoiRVMyNTYifQ.eyJ1c2UiOiJhbnN3ZXIiLCJ0byI6ImRldmljZTpka19BQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBIiwiY2hhbCI6IlBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFAiLCJpYXQiOjE3OTUwMTc3MDB9.6pKCpGh6Xa76_9VtnkkZjSc2FRSN3K6nhWUbMnDSxHBsjkBqk5f2CqFQTyEYBitZMB93O0byOePBKeZrGTmJwg",
+      "expect": {
+        "use": "answer",
+        "to": "device:dk_AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+        "peer_chal": "CCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCC"
+      },
+      "now": 1795017700,
+      "expected": {
+        "valid": false,
+        "code": "invalid_peer_proof"
+      }
+    },
+    {
+      "name": "with a binding that is not a string",
+      "proof": "eyJ0eXAiOiJkYmEtcGVlcitqd3QiLCJjaWQiOiJjcmRfVkVDVE9SUzAwMDEiLCJqd2siOnsia3R5IjoiRUMiLCJjcnYiOiJQLTI1NiIsIngiOiJGSkI1eXdJN2huNURYeFIwVnhBekNaWThWU3BkWTJINU80V2Q5QkQ1eUI4IiwieSI6IlNlWnBGdGdfcGkwQWQ0emtoNEZSd2dxTDlnQVItNXNSdGI5MXAyYk1aZWsifSwiYWxnIjoiRVMyNTYifQ.eyJ1c2UiOiJhbnN3ZXIiLCJ0byI6ImRldmljZTpka19BQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBIiwicGVlcl9jaGFsIjoiQ0NDQ0NDQ0NDQ0NDQ0NDQ0NDQ0NDQ0NDQ0NDQ0NDQ0NDQ0NDQ0NDQ0NDQyIsImNoYWwiOiJQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQIiwiaWF0IjoxNzk1MDE3NzAwLCJjYiI6MX0.H5xz3hTFcVwQxXahDyPEhv-RwSq7u79g4_WIjeaobqNM4foNoR-0ZqnAhre4TNRbDSSwNvWjg_2EyOXptXIi4g",
+      "expect": {
+        "use": "answer",
+        "to": "device:dk_AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+        "peer_chal": "CCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCC"
+      },
+      "now": 1795017700,
+      "expected": {
+        "valid": false,
+        "code": "invalid_peer_proof"
+      }
+    },
+    {
+      "name": "without a time",
+      "proof": "eyJ0eXAiOiJkYmEtcGVlcitqd3QiLCJjaWQiOiJjcmRfVkVDVE9SUzAwMDEiLCJqd2siOnsia3R5IjoiRUMiLCJjcnYiOiJQLTI1NiIsIngiOiJGSkI1eXdJN2huNURYeFIwVnhBekNaWThWU3BkWTJINU80V2Q5QkQ1eUI4IiwieSI6IlNlWnBGdGdfcGkwQWQ0emtoNEZSd2dxTDlnQVItNXNSdGI5MXAyYk1aZWsifSwiYWxnIjoiRVMyNTYifQ.eyJ1c2UiOiJhbnN3ZXIiLCJ0byI6ImRldmljZTpka19BQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBIiwicGVlcl9jaGFsIjoiQ0NDQ0NDQ0NDQ0NDQ0NDQ0NDQ0NDQ0NDQ0NDQ0NDQ0NDQ0NDQ0NDQ0NDQyIsImNoYWwiOiJQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQIn0.ZB6bLhko_0CofaurDRx7ZM3LqTvt6vfnGACWiSdJwcbUf4MYIWPlGslhzq3MM7OLi9ojWf1inaV8naPdvcSKvw",
+      "expect": {
+        "use": "answer",
+        "to": "device:dk_AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+        "peer_chal": "CCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCC"
+      },
+      "now": 1795017700,
+      "expected": {
+        "valid": false,
+        "code": "invalid_peer_proof"
+      }
+    },
+    {
+      "name": "fractional time",
+      "proof": "eyJ0eXAiOiJkYmEtcGVlcitqd3QiLCJjaWQiOiJjcmRfVkVDVE9SUzAwMDEiLCJqd2siOnsia3R5IjoiRUMiLCJjcnYiOiJQLTI1NiIsIngiOiJGSkI1eXdJN2huNURYeFIwVnhBekNaWThWU3BkWTJINU80V2Q5QkQ1eUI4IiwieSI6IlNlWnBGdGdfcGkwQWQ0emtoNEZSd2dxTDlnQVItNXNSdGI5MXAyYk1aZWsifSwiYWxnIjoiRVMyNTYifQ.eyJ1c2UiOiJhbnN3ZXIiLCJ0byI6ImRldmljZTpka19BQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBIiwicGVlcl9jaGFsIjoiQ0NDQ0NDQ0NDQ0NDQ0NDQ0NDQ0NDQ0NDQ0NDQ0NDQ0NDQ0NDQ0NDQ0NDQyIsImNoYWwiOiJQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQIiwiaWF0IjoxNzk1MDE3NzAwLjV9.R-P0EaIHHDM-NHgafnq8eHBRJVwACdoouB-LTDVuLAl74E7lgnqAZo0cn0lRUZRe6hy48HyqE6fOVbeT0Ny0kw",
+      "expect": {
+        "use": "answer",
+        "to": "device:dk_AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+        "peer_chal": "CCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCC"
+      },
+      "now": 1795017700,
+      "expected": {
+        "valid": false,
+        "code": "invalid_peer_proof"
+      }
+    },
+    {
+      "name": "naming another credential",
+      "proof": "eyJ0eXAiOiJkYmEtcGVlcitqd3QiLCJjaWQiOiJjcmRfT1RIRVIwMDAwMSIsImp3ayI6eyJrdHkiOiJFQyIsImNydiI6IlAtMjU2IiwieCI6IkZKQjV5d0k3aG41RFh4UjBWeEF6Q1pZOFZTcGRZMkg1TzRXZDlCRDV5QjgiLCJ5IjoiU2VacEZ0Z19waTBBZDR6a2g0RlJ3Z3FMOWdBUi01c1J0YjkxcDJiTVplayJ9LCJhbGciOiJFUzI1NiJ9.eyJ1c2UiOiJhbnN3ZXIiLCJ0byI6ImRldmljZTpka19BQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBIiwicGVlcl9jaGFsIjoiQ0NDQ0NDQ0NDQ0NDQ0NDQ0NDQ0NDQ0NDQ0NDQ0NDQ0NDQ0NDQ0NDQ0NDQyIsImNoYWwiOiJQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQIiwiaWF0IjoxNzk1MDE3NzAwfQ.S0eF11beqQb0_m6DGRBgYW_7s5ywkAlqal23TqdXkdcb7fSpYSOR4yf9ax_ZGi-gRVGbKxilrzDf2FO_Fn-Tnw",
+      "expect": {
+        "use": "answer",
+        "to": "device:dk_AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+        "peer_chal": "CCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCC"
+      },
+      "now": 1795017700,
+      "expected": {
+        "valid": false,
+        "code": "wrong_credential"
+      }
+    },
+    {
+      "name": "signed by another key",
+      "proof": "eyJ0eXAiOiJkYmEtcGVlcitqd3QiLCJjaWQiOiJjcmRfVkVDVE9SUzAwMDEiLCJqd2siOnsia3R5IjoiRUMiLCJjcnYiOiJQLTI1NiIsIngiOiJUVHRUOEVyeE1uU1Nmb2pNUDFRT09UY2RBTEhEdXpFa3NCd2IweWVicTBvIiwieSI6IlVOOEFYYWVhNVYybGdoYzN1b1NuOC1QdjhINlVEYkZZcXJONEZBeXhOQlUifSwiYWxnIjoiRVMyNTYifQ.eyJ1c2UiOiJhbnN3ZXIiLCJ0byI6ImRldmljZTpka19BQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBIiwicGVlcl9jaGFsIjoiQ0NDQ0NDQ0NDQ0NDQ0NDQ0NDQ0NDQ0NDQ0NDQ0NDQ0NDQ0NDQ0NDQ0NDQyIsImNoYWwiOiJQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQIiwiaWF0IjoxNzk1MDE3NzAwfQ.bgW05L1IkfZmVeG2GShGSCtQa-syrv-jzPGclA_6k_iCeNzmJ96xVvk5MXgdHquIE0vOaIXeJ1fU_Dy586XFYA",
+      "expect": {
+        "use": "answer",
+        "to": "device:dk_AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+        "peer_chal": "CCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCC"
+      },
+      "now": 1795017700,
+      "expected": {
+        "valid": false,
+        "code": "key_mismatch"
+      }
+    },
+    {
+      "name": "claiming the credential key, signed by another",
+      "proof": "eyJ0eXAiOiJkYmEtcGVlcitqd3QiLCJjaWQiOiJjcmRfVkVDVE9SUzAwMDEiLCJqd2siOnsia3R5IjoiRUMiLCJjcnYiOiJQLTI1NiIsIngiOiJGSkI1eXdJN2huNURYeFIwVnhBekNaWThWU3BkWTJINU80V2Q5QkQ1eUI4IiwieSI6IlNlWnBGdGdfcGkwQWQ0emtoNEZSd2dxTDlnQVItNXNSdGI5MXAyYk1aZWsifSwiYWxnIjoiRVMyNTYifQ.eyJ1c2UiOiJhbnN3ZXIiLCJ0byI6ImRldmljZTpka19BQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBIiwicGVlcl9jaGFsIjoiQ0NDQ0NDQ0NDQ0NDQ0NDQ0NDQ0NDQ0NDQ0NDQ0NDQ0NDQ0NDQ0NDQ0NDQyIsImNoYWwiOiJQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQIiwiaWF0IjoxNzk1MDE3NzAwfQ.u9QvFYI4yzLesqeaXoyCVZfQVyKE0lDg22e6rhai8MeCz6O9XVCGrskx9Gk_LKL1wH8qRnHCQ3SGs1fr-HXvMQ",
+      "expect": {
+        "use": "answer",
+        "to": "device:dk_AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+        "peer_chal": "CCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCC"
+      },
+      "now": 1795017700,
+      "expected": {
+        "valid": false,
+        "code": "invalid_signature"
+      }
+    },
+    {
+      "name": "with a tampered payload",
+      "proof": "eyJ0eXAiOiJkYmEtcGVlcitqd3QiLCJjaWQiOiJjcmRfVkVDVE9SUzAwMDEiLCJqd2siOnsia3R5IjoiRUMiLCJjcnYiOiJQLTI1NiIsIngiOiJGSkI1eXdJN2huNURYeFIwVnhBekNaWThWU3BkWTJINU80V2Q5QkQ1eUI4IiwieSI6IlNlWnBGdGdfcGkwQWQ0emtoNEZSd2dxTDlnQVItNXNSdGI5MXAyYk1aZWsifSwiYWxnIjoiRVMyNTYifQ.eyJ1c2UiOiJhbnN3ZXIiLCJ0byI6ImRldmljZTpka19BQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBIiwicGVlcl9jaGFsIjoiQ0NDQ0NDQ0NDQ0NDQ0NDQ0NDQ0NDQ0NDQ0NDQ0NDQ0NDQ0NDQ0NDQ0NDQyIsImNoYWwiOiJFRUVFRUVFRUVFRUVFRUVFRUVFRUVFRUVFRUVFRUVFRUVFRUVFRUVFRUVFIiwiaWF0IjoxNzk1MDE3NzAwfQ.4cK9mLo-peKwCEJwTMlA-blSr8K4ATgFRRCO4GXILHiLRoyKT5o4LcywPZFDoDgrVErcS9owsMPFL-yv0pPDJA",
+      "expect": {
+        "use": "answer",
+        "to": "device:dk_AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+        "peer_chal": "CCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCC"
+      },
+      "now": 1795017700,
+      "expected": {
+        "valid": false,
+        "code": "invalid_signature"
+      }
+    },
+    {
+      "name": "without a jwk",
+      "proof": "eyJ0eXAiOiJkYmEtcGVlcitqd3QiLCJjaWQiOiJjcmRfVkVDVE9SUzAwMDEiLCJhbGciOiJFUzI1NiJ9.eyJ1c2UiOiJhbnN3ZXIiLCJ0byI6ImRldmljZTpka19BQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBIiwicGVlcl9jaGFsIjoiQ0NDQ0NDQ0NDQ0NDQ0NDQ0NDQ0NDQ0NDQ0NDQ0NDQ0NDQ0NDQ0NDQ0NDQyIsImNoYWwiOiJQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQIiwiaWF0IjoxNzk1MDE3NzAwfQ.0t86cYm0UGNY0DfP8qDgJqAR79u9dYID60HIgxVIQ48yHf2awISFjPJTg52hF2zA3U-O75PygV7RzzOjWvz_eg",
+      "expect": {
+        "use": "answer",
+        "to": "device:dk_AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+        "peer_chal": "CCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCC"
+      },
+      "now": 1795017700,
+      "expected": {
+        "valid": false,
+        "code": "invalid_peer_proof"
+      }
+    },
+    {
+      "name": "a message is not a peer proof",
+      "proof": "eyJ0eXAiOiJkYmEtbWVzc2FnZStqd3QiLCJjaWQiOiJjcmRfVkVDVE9SUzAwMDEiLCJqd2siOnsia3R5IjoiRUMiLCJjcnYiOiJQLTI1NiIsIngiOiJGSkI1eXdJN2huNURYeFIwVnhBekNaWThWU3BkWTJINU80V2Q5QkQ1eUI4IiwieSI6IlNlWnBGdGdfcGkwQWQ0emtoNEZSd2dxTDlnQVItNXNSdGI5MXAyYk1aZWsifSwiYWxnIjoiRVMyNTYifQ.eyJ1c2UiOiJhbnN3ZXIiLCJ0byI6ImRldmljZTpka19BQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBIiwicGVlcl9jaGFsIjoiQ0NDQ0NDQ0NDQ0NDQ0NDQ0NDQ0NDQ0NDQ0NDQ0NDQ0NDQ0NDQ0NDQ0NDQyIsImNoYWwiOiJQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQIiwiaWF0IjoxNzk1MDE3NzAwfQ.tY9khlQRvLSChit14pDzny1hEZi_jvUJGpP4MEJNne2_PXtEPgZa7I7Y0s5HzQh1_XAWqPGcoa9k_H-smiQTPg",
+      "expect": {
+        "use": "answer",
+        "to": "device:dk_AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+        "peer_chal": "CCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCC"
+      },
+      "now": 1795017700,
+      "expected": {
+        "valid": false,
+        "code": "wrong_type"
+      }
+    },
+    {
+      "name": "not a compact JWS",
+      "proof": "not-a-jws",
+      "expect": {
+        "use": "answer",
+        "to": "device:dk_AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+        "peer_chal": "CCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCC"
+      },
+      "now": 1795017700,
+      "expected": {
+        "valid": false,
+        "code": "invalid_format"
+      }
+    },
+    {
+      "name": "larger than 4096 characters",
+      "proof": "eyJ0eXAiOiJkYmEtcGVlcitqd3QiLCJjaWQiOiJjcmRfVkVDVE9SUzAwMDEiLCJqd2siOnsia3R5IjoiRUMiLCJjcnYiOiJQLTI1NiIsIngiOiJGSkI1eXdJN2huNURYeFIwVnhBekNaWThWU3BkWTJINU80V2Q5QkQ1eUI4IiwieSI6IlNlWnBGdGdfcGkwQWQ0emtoNEZSd2dxTDlnQVItNXNSdGI5MXAyYk1aZWsifSwiYWxnIjoiRVMyNTYifQ.eyJ1c2UiOiJhbnN3ZXIiLCJ0byI6ImRldmljZTpka19BQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBIiwicGVlcl9jaGFsIjoiQ0NDQ0NDQ0NDQ0NDQ0NDQ0NDQ0NDQ0NDQ0NDQ0NDQ0NDQ0NDQ0NDQ0NDQyIsImNoYWwiOiJQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQIiwiaWF0IjoxNzk1MDE3NzAwLCJwYWQiOiJ4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eCJ9.fIOtXE821Z8pu_88ZT8ZMI3MFmNhZp8PjZBoVvz55qaGMR-sV2oHxmr4gi9DfbVR6emr8qAVYY5BU6IEF8y4cQ",
+      "expect": {
+        "use": "answer",
+        "to": "device:dk_AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+        "peer_chal": "CCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCC"
+      },
+      "now": 1795017700,
+      "expected": {
+        "valid": false,
+        "code": "invalid_format"
+      }
+    }
+  ]
+}

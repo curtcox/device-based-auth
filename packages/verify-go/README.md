@@ -144,6 +144,9 @@ signs one. See [spec/messages.md](https://github.com/curtcox/device-based-auth/b
 `Verifier.ReadRole` reads a role, a named set of devices; grants name one in `resources`
 as `role:role_…`. See [spec/roles.md](https://github.com/curtcox/device-based-auth/blob/main/spec/roles.md).
 
+`NewPeer` is one side of a handshake in which two devices prove to each other which device they are and
+what they may do; a server proves itself over HTTP with two headers. See [spec/peers.md](https://github.com/curtcox/device-based-auth/blob/main/spec/peers.md).
+
 `Verifier.VerifyStatement` (and `CreateStatement` / `VerifyStatement` on their own) checks a device
 statement: a relying party's payload signed by the credential's device key, checked offline,
 passing the `statements` vectors in `spec/vectors/credentials.json`. See

@@ -144,30 +144,11 @@ type MessageOptions struct {
 // all of it. Codes: invalid_format, wrong_type, invalid_message, key_mismatch, invalid_signature,
 // wrong_credential, wrong_addressee, stale_message.
 func VerifyMessage(jws string, opts MessageOptions) (*DecodedJWS, error) {
-	decoded, err := decodeJWSLimit(jws, MessageMaxLength)
+	decoded, err := deviceJWS{MessageTyp, "Message", "invalid_message", MessageMaxLength}.verify(jws, opts.Credential)
 	if err != nil {
-		return nil, fail("invalid_format", "Message is not a compact JWS")
+		return nil, err
 	}
-	h, p := decoded.Header, decoded.Payload
-	typ, _ := h.Get("typ")
-	alg, _ := h.Get("alg")
-	if !strictEqual(typ, MessageTyp) || !strictEqual(alg, "ES256") {
-		return nil, fail("wrong_type", "Expected typ "+MessageTyp+" and alg ES256")
-	}
-	jwk, _ := h.Get("jwk")
-	thumbprint, err := JWKThumbprint(jwk)
-	if err != nil {
-		return nil, fail("invalid_message", "Message header jwk is not a P-256 key")
-	}
-	if opts.Credential == nil || opts.Credential.Claims.JKT == "" || thumbprint != opts.Credential.Claims.JKT {
-		return nil, fail("key_mismatch", "Message was not signed by the credential key")
-	}
-	if _, err := verifyJWSLimit(jws, jwk, MessageMaxLength); err != nil {
-		return nil, fail("invalid_signature", "Message signature does not verify")
-	}
-	if cid, _ := h.Get("cid"); !strictEqual(cid, opts.Credential.Claims.CredentialID) {
-		return nil, fail("wrong_credential", "Message names another credential")
-	}
+	p := decoded.Payload
 	if problem := messageProblem(p); problem != "" {
 		return nil, fail("invalid_message", problem)
 	}
@@ -210,11 +191,7 @@ func (v *Verifier) checkMessage(ctx context.Context, message, credential string)
 	if err != nil {
 		return nil, nil, err
 	}
-	from := memberString(cred.Payload, "dk")
-	if !deviceKeyID.MatchString(from) {
-		from = "dk_" + cred.Claims.JKT
-	}
-	return cred, &Message{Claims: decoded.Payload, Action: memberString(decoded.Payload, "act"), Resource: memberString(decoded.Payload, "res"), From: from}, nil
+	return cred, &Message{Claims: decoded.Payload, Action: memberString(decoded.Payload, "act"), Resource: memberString(decoded.Payload, "res"), From: keyIDOf(cred.Payload, cred.Claims.JKT)}, nil
 }
 
 // VerifyMessage verifies a device message (spec/messages.md), its credential (revocation included)

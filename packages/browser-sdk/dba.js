@@ -16,10 +16,11 @@ import { generateKeyPair, exportPublicJwk, signJws, decodeJws } from '../verify/
 import { createProof, inspectCredential } from '../verify/src/credential.js';
 import { createStatement } from '../verify/src/statement.js';
 import { createMessage } from '../verify/src/message.js';
+import { createPeer } from '../verify/src/peer.js';
 import { describeGrant, evaluateGrants } from '../verify/src/grants.js';
 import { serverRules, meetsServerRules, newRttChallenge, verifyRttEcho } from '../verify/src/server-net.js';
 
-export const VERSION = '1.10.0';
+export const VERSION = '1.11.0';
 const DB = 'devicebasedauth';
 const STORE = 'devices';
 
@@ -493,6 +494,15 @@ export class DBA {
     if (!this.credential) throw new DBAError('No credential; call enroll() first', 'no_credential');
     try { return { message: await createMessage({ privateKey: this.state.privateKey, publicJwk: this.state.publicJwk, credential: this.credential, act, res, to, body, body_sha256, ttl }), credential: this.credential }; }
     catch (error) { throw new DBAError(error.message, error.code || 'invalid_message'); }
+  }
+
+  /**
+   * One side of a handshake with another device (spec/peers.md): hello() and finish(), or answer() and
+   * accept(). options: { verifier (createVerifier from /lib/verify/index.js), expect, binding }.
+   */
+  peer(options) {
+    if (!this.credential) throw new DBAError('No credential; call enroll() first', 'no_credential');
+    return createPeer({ ...options, privateKey: this.state.privateKey, publicJwk: this.state.publicJwk, credential: this.credential });
   }
 
   /** Joined balances; this device needs dba:joined:read or a dashboard session. */

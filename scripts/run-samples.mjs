@@ -65,6 +65,10 @@ const SAMPLES = [
     expect: [/^Agent key for http:\/\/localhost:\d+\/mcp\/all, cap \d+ µ\$ a month$/m, /^Tools enabled for Codex: \d+$/m, /^Site token for https:\/\/cronly\.org\/mcp, 3600 s$/m, /^Tools: explain_setup .*cronly_run_job/m, /^Refused: .*"code":"agent_key_cap_reached"/m]
   },
   {
+    name: 'device-peers.mjs', command: ['node', 'docs/samples/device-peers.mjs'],
+    expect: [/^laptop calls portal: visitor says ok, host says ok\nstranger calls portal: visitor says ok, host says forbidden\nlaptop calls an impostor: visitor says wrong_peer\nanswered by the portal: true$/m]
+  },
+  {
     name: 'device-roles.mjs', command: ['node', 'docs/samples/device-roles.mjs'],
     expect: [/^add spare: role_full$/m, /^main server, laptop: LET IN\nmain server, stranger: REFUSE forbidden\nspare server, laptop: REFUSE wrong_addressee$/m]
   },

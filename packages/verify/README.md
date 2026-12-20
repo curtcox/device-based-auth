@@ -69,6 +69,8 @@ reaches you through Cloudflare (or a proxy that sets the header and strips a cli
   Set `createVerifier({ names })` to the `device:…` and `role:…` names you answer to (your audience alone, unless set).
 - `readRole(id, payload)` on a verifier reads a role, a named set of devices; grants name one in `resources`
   as `role:role_…`. See [spec/roles.md](https://github.com/curtcox/device-based-auth/blob/main/spec/roles.md).
+- `createPeer`: two devices prove to each other which device they are and what they may do; `createServerProof` and `verifyServerProof`
+  are the server's half over HTTP. See [spec/peers.md](https://github.com/curtcox/device-based-auth/blob/main/spec/peers.md).
 - `inspectCredential` (decode without verifying), `verifyCredential`, `verifyProof`,
   `verifyConfirmation`, `createProof`, `decodeStatusList`,
   `getBit`, JOSE helpers, and issuer helpers (`signCredential`, `signStatusList`) for tests.

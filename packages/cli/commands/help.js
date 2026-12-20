@@ -65,6 +65,12 @@ Use the credential:
   dba roles remove ROLE DEVICE              Remove one at once; needs no approval.
   dba who-can [ACTION] [--device dk_…] [--json]
                                             Which devices can do what with this account's credentials.
+  dba peer listen [--port N] [--host ADDRESS] [--once]
+  dba peer connect URL                      Two devices prove to each other which device they are. Say who
+                                            the other must be (--peer device:dk_…,role:role_…) or what it
+                                            must be allowed to do (--action ACTION [--res RESOURCE]);
+                                            --audience SITE is the site its credential is for. Exits 0
+                                            when accepted (spec/peers.md).
   dba message sign --act ACTION --to WHO [--res RESOURCE] [--body FILE|-] [--ttl SECONDS]
                                             Print a message: this device asking WHO (a site, device:dk_…
                                             or role:role_…) to do ACTION. It can be sent any way at all

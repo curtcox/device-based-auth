@@ -33,7 +33,7 @@ and contains a polling token; keep it private. A normal enrollment refuses to re
 while a request is pending. `--force` deliberately replaces it.
 
 Other commands: `signup` and `recover` (an account with no password or sign-in provider),
-`renew`, `certificate` (an X.509 client certificate for mTLS), `confirm`, `approvals`, `changes`, `roles`, `who-can`, `keys` and `gates`
+`renew`, `certificate` (an X.509 client certificate for mTLS), `confirm`, `approvals`, `changes`, `roles`, `who-can`, `peer`, `keys` and `gates`
 (gates and periodic confirmation), `list`, `inspect` and `import`. `dba --help` describes each.
 
 To register or change your own site, describe it in a file and run `dba audiences plan FILE`, then

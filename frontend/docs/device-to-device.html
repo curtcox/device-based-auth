@@ -9,7 +9,7 @@
 <link rel="stylesheet" href="/css/site.css">
 <script type="module" src="/js/docs.js"></script>
 <link rel="stylesheet" href="/docs-kit/kit.css">
-<script type="application/json" id="dba-docs">{"id": "dba:guide/device-to-device", "kind": "guide", "summary": "Let one device ask another to do something, through any channel: sign a device message, check it offline, and decide online when a grant needs it.", "links": {"uses": ["dba:op/post_api_v1_authorize", "dba:op/post_api_v1_roles"], "see_also": ["dba:concept/device-message", "dba:concept/role", "dba:concept/device", "dba:concept/grant"]}}</script>
+<script type="application/json" id="dba-docs">{"id": "dba:guide/device-to-device", "kind": "guide", "summary": "Let one device ask another to do something, through any channel: sign a device message, check it offline, and decide online when a grant needs it.", "links": {"uses": ["dba:op/post_api_v1_authorize", "dba:op/post_api_v1_roles"], "see_also": ["dba:concept/device-message", "dba:concept/role", "dba:concept/peer-authentication", "dba:concept/device", "dba:concept/grant"]}}</script>
 </head>
 <body>
 <a class="skip-link" href="#main">Skip to content</a>
@@ -22,6 +22,7 @@
 <li><a href="#when">When to use a message</a></li>
 <li><a href="#send">Send one</a></li>
 <li><a href="#check">Check one</a></li>
+<li><a href="#peers">Know who you are talking to</a></li>
 <li><a href="#roles">Name a role, not a device</a></li>
 <li><a href="#online">Grants that need an online check</a></li>
 </ol></nav>
@@ -50,6 +51,25 @@ if (result.allow &amp;&amp; result.action === 'portal:login:request') letIn(resu
 <li><code>dba message verify message.json --audience portal.example --as role:role_…</code> checks one by hand.</li>
 </ul>
 </section>
+<section id="peers">
+<h2>Know who you are talking to</h2>
+<p>When two devices have a live connection, each can prove to the other which device it is and what it may do. Three messages do it, over any channel, with no server in between:</p>
+<pre class="code"><code>const a = createPeer({ verifier, ...laptop, expect: { names: ['role:role_…'] } });
+const b = createPeer({ verifier, ...portal, expect: { action: 'portal:sign-in' } });
+
+const answer = await b.answer(a.hello());      // the portal says who it is first
+const portalIs = await a.finish(answer);       // allow: this is the real portal
+const laptopIs = await b.accept(portalIs.finish); // allow: this laptop may sign in</code></pre>
+<ul>
+<li><code>verifier</code> is <code>createVerifier({ audience })</code> for the site the other's credential is for. <code>expect</code> says which devices or roles the other may be, what it must be allowed to do, or both.</li>
+<li>If the laptop does not accept the portal, there is no <code>finish</code> to send, and the other side never learns who called.</li>
+<li><strong>It proves who took part, not who sends what follows.</strong> Whoever carries the messages could pass them along and then speak in between. Give both sides the same <code>binding</code> for the channel (a TLS exporter or the hash of a key exchange), or sign each later request or message.</li>
+<li>Over HTTP, requests stay as they are: the server adds <code>createServerProof(…)</code> to its answer and the client checks it with <code>verifyServerProof</code>.</li>
+</ul>
+<p>In a page, <code>dba.peer({ verifier, expect })</code> takes part as this browser. Try it with two terminals:</p>
+<pre class="code"><code>dba peer listen --port 7000 --action portal:sign-in
+dba peer connect http://127.0.0.1:7000/ --peer device:dk_…</code></pre>
+</section>
 <section id="roles">
 <h2>Name a role, not a device</h2>
 <p>A <strong>role</strong> is a named set of devices. Send to <code>role:role_…</code> when the job matters and the device doing it may change; put it in a grant's <code>resources</code> to cover every device in it, today's and tomorrow's. The devices may belong to anyone.</p>
@@ -62,7 +82,7 @@ dba who-can portal:sign-in                          # which devices can do this<
 <section id="online">
 <h2>Grants that need an online check</h2>
 <p>A grant with a usage limit or a <a href="/docs/gates.html">gate</a> answers <code>online_required</code>. Then call <code>verifyMessageOnline(message, credential)</code>, which asks <code>POST /api/v1/authorize</code> and costs one decision. While a gate waits for an answer, ask again with the same message.</p>
-<p class="small muted">A sample that runs in CI: <a href="https://github.com/curtcox/device-based-auth/blob/main/docs/samples/device-messages.mjs">device-messages.mjs</a> and <a href="https://github.com/curtcox/device-based-auth/blob/main/docs/samples/device-roles.mjs">device-roles.mjs</a>. The format and every error code: <a href="https://github.com/curtcox/device-based-auth/blob/main/spec/messages.md">spec/messages.md</a>; roles: <a href="https://github.com/curtcox/device-based-auth/blob/main/spec/roles.md">spec/roles.md</a>.</p>
+<p class="small muted">A sample that runs in CI: <a href="https://github.com/curtcox/device-based-auth/blob/main/docs/samples/device-messages.mjs">device-messages.mjs</a>, <a href="https://github.com/curtcox/device-based-auth/blob/main/docs/samples/device-roles.mjs">device-roles.mjs</a> and <a href="https://github.com/curtcox/device-based-auth/blob/main/docs/samples/device-peers.mjs">device-peers.mjs</a>. The format and every error code: <a href="https://github.com/curtcox/device-based-auth/blob/main/spec/messages.md">spec/messages.md</a>; roles: <a href="https://github.com/curtcox/device-based-auth/blob/main/spec/roles.md">spec/roles.md</a>; the handshake: <a href="https://github.com/curtcox/device-based-auth/blob/main/spec/peers.md">spec/peers.md</a>.</p>
 </section>
 </div>
 </div>

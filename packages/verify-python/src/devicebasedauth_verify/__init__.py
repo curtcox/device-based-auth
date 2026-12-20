@@ -28,6 +28,7 @@ from .address_lists import (ADDRESS_LIST_DEFAULTS, ADDRESS_LIST_TYP, AddressList
                             grant_address_lists, verify_address_list)
 from .dns import DNS_DEFAULTS, DohResolver, create_doh_resolver, grant_dns_names
 from .rtt import RTT_NONCE_MAX_AGE_MS, RTT_NONCE_PREFIX, RttChallenger, create_rtt_challenger, rtt_challenge_needed
+from .peer import PEER_MAX_LENGTH, PEER_TYP, Peer, create_peer_proof, create_server_proof, verify_peer_proof, verify_server_proof
 from .roles import ROLE_ID, ROLE_MAX_MEMBERS, ROLE_TYP, RoleResolver, role_errors
 from .message import (MESSAGE_MAX_LENGTH, MESSAGE_MAX_LIFE, MESSAGE_REPLAY_TTL, MESSAGE_TYP, create_message, is_addressee,
                       verify_message)
@@ -56,6 +57,7 @@ __all__ = [
     "STEP_UP_GATES",
     "grant_gates",
     "verify_confirmation",
+    "PEER_MAX_LENGTH", "PEER_TYP", "Peer", "create_peer_proof", "create_server_proof", "verify_peer_proof", "verify_server_proof",
     "ROLE_ID", "ROLE_MAX_MEMBERS", "ROLE_TYP", "RoleResolver", "role_errors",
     "MESSAGE_MAX_LENGTH", "MESSAGE_MAX_LIFE", "MESSAGE_REPLAY_TTL", "MESSAGE_TYP", "create_message", "is_addressee", "verify_message",
     "STATEMENT_MAX_AGE", "STATEMENT_MAX_LENGTH", "STATEMENT_TYP", "create_statement", "verify_statement",

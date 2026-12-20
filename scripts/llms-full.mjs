@@ -1,17 +1,15 @@
-// Builds frontend/llms-full.txt: llms.txt plus every API route, the conventions, the credential
-// format and the evaluation rules, in one plain-text file an agent can read in one fetch; and
-// frontend/llms-pricing.txt (the pricing sheet) and frontend/llms-evaluation.txt (the grant
-// evaluation rules), split off so the route list has room to grow.
+// Builds frontend/llms-full.txt: llms.txt plus every API route and the conventions, in one
+// plain-text file an agent can read in one fetch; and, split off so the route list has room to
+// grow, frontend/llms-credential.txt (the credential format), frontend/llms-evaluation.txt (the
+// grant evaluation rules) and frontend/llms-pricing.txt (the pricing sheet).
 // Everything comes from files that are already the source of truth, so it cannot say anything
 // they do not. scripts/llms-full.test.js fails on drift; `npm run docs:generate` rewrites it.
 import { readFileSync } from 'node:fs';
 import { API_ROUTES } from '../src/index.js';
 import { openapi } from '../src/services/openapi.js';
 
-const SOURCES = [
-  ['spec/conventions.md', 'Building across sites: shared conventions'],
-  ['spec/credential.md', 'Credential format']
-];
+const SOURCES = [['spec/conventions.md', 'Building across sites: shared conventions']];
+const CREDENTIAL = 'spec/credential.md';
 const PRICING = 'docs/business/pricing.md';
 const EVALUATION = 'spec/evaluation.md';
 
@@ -61,9 +59,15 @@ export function buildLlmsFull(read = path => readFileSync(path, 'utf8')) {
   for (const [file, title] of SOURCES) {
     parts.push('', '---', '', `<!-- ${title}: from ${file} -->`, '', absoluteLinks(read(file).trimEnd(), file));
   }
-  parts.push('', '---', '', 'Grant evaluation rules: https://devicebasedauth.org/llms-evaluation.txt');
+  parts.push('', '---', '', 'Credential format: https://devicebasedauth.org/llms-credential.txt');
+  parts.push('', 'Grant evaluation rules: https://devicebasedauth.org/llms-evaluation.txt');
   parts.push('', 'Prices, worst-case costs and why: https://devicebasedauth.org/llms-pricing.txt');
   return `${parts.join('\n')}\n`;
+}
+
+/** frontend/llms-credential.txt: the credential format with absolute links. */
+export function buildLlmsCredential(read = path => readFileSync(path, 'utf8')) {
+  return `<!-- Credential format: from ${CREDENTIAL} -->\n\n${absoluteLinks(read(CREDENTIAL).trimEnd(), CREDENTIAL)}\n`;
 }
 
 /** frontend/llms-evaluation.txt: the grant evaluation rules with absolute links. */

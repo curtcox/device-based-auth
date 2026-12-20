@@ -123,6 +123,9 @@ names you answer to (your audience alone, unless set), and `create_message` sign
 `verifier.read_role(id, payload)` reads a role, a named set of devices; grants name one in `resources`
 as `role:role_…`. See [spec/roles.md](https://github.com/curtcox/device-based-auth/blob/main/spec/roles.md).
 
+`Peer` is one side of a handshake in which two devices prove to each other which device they are and
+what they may do; a server proves itself over HTTP with two headers. See [spec/peers.md](https://github.com/curtcox/device-based-auth/blob/main/spec/peers.md).
+
 `verifier.verify_statement(statement, credential)` (and `create_statement` / `verify_statement` on
 their own) checks a device statement: a relying party's payload signed by the credential's device
 key, checked offline, passing the `statements` vectors in `spec/vectors/credentials.json`. See
