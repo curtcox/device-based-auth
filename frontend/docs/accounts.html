@@ -72,30 +72,33 @@
 <h3 id="confirm-google-github">Signed in with Google or GitHub</h3>
 <p>Signing in again is the proof: press <strong>Sign in again</strong> and use the same Google or GitHub account. You come back to the same page, and a device's request you were approving stays open.</p>
 <h3 id="confirm-device">Signed in with this device</h3>
-<p>This is every browser of an account that uses DBA alone, and any browser you pressed <strong>Use this browser as a device for the dashboard</strong> in, also when the account began with Google or GitHub. It asks one of your <a href="/docs/concepts/gate.html">gates</a>: press <strong>Confirm it is you</strong> and answer with one of these.</p>
+<p>This is every browser of an account that uses DBA alone, and any browser you pressed <strong>Use this browser as a device for the dashboard</strong> in, also when the account began with Google or GitHub.</p>
+<p><strong>If the account has a Google or GitHub sign-in</strong>, press <strong>Confirm with Google or GitHub</strong> and sign in to the account you use for DBA. The browser stays signed in as your device, and the sign-in is ended once it has proved it is you. A sign-in that opens another DBA account is refused. If you set a gate for dashboard sign-ins, a sign-in alone is not enough, and the gate is asked instead.</p>
+<p><strong>With or without one</strong>, this browser can ask one of your <a href="/docs/concepts/gate.html">gates</a>: press <strong>Confirm it is you</strong> and answer with one of these.</p>
 <ul>
 <li>A <strong>passkey or security key</strong>.</li>
 <li>An <strong>authenticator app</strong>: type the six-digit code it shows.</li>
 <li><strong>Another of your devices</strong>, where you type the two-digit number shown here. It has to be added as a gate.</li>
 </ul>
-<p>Then press <strong>Try again</strong>. If your account has no such gate, see <a href="#no-gate">the next section</a>. Paying for a new account or recovering one counts as a confirmation too, for ten minutes; a later deposit does not. In the API, this is <code>POST /api/v1/session/reverify</code>.</p>
+<p>Then make the change. If your account has no such gate, see <a href="#no-gate">the next section</a>. Paying for a new account or recovering one counts as a confirmation too, for ten minutes; a later deposit does not. In the API, this is <code>POST /api/v1/session/reverify</code>.</p>
+<h3 id="confirm-check">Check before you need it</h3>
+<p>The <a href="/app.html#account">Account page</a> has a section, <strong>Confirming it is you</strong>, that says whether this browser is ready, how it will ask, and what to set up if it is not. You can confirm there ahead of time; it lasts ten minutes. When you approve a device or allow an app, that page lists anything still missing, such as a confirmation or credit, before it offers the button. Your request and the changes you made to it are kept while you do the steps. In the API, <code>GET /api/v1/session/confirmation</code> answers without asking any gate, and <code>POST /api/v1/enrollments/readiness</code> says what approving a request still needs.</p>
 <h3 id="confirm-read-only">When no confirmation is needed</h3>
 <p>Approving a device that can only read this account (<code>dba:…:read</code> permissions, named one by one) for 24 hours or less needs no confirmation, because the signed-in browser can already read all of it. Such a device stops after 24 hours and cannot renew past that.</p>
 </section>
 <section id="no-gate">
 <h2>When nothing can confirm it is you</h2>
-<p><strong>If you have a Google or GitHub sign-in, this takes a minute and there is no 72-hour wait:</strong> use it in a private window, as the steps below say. The wait applies only to an account with no other way in.</p>
+<p><strong>If the account has a Google or GitHub sign-in, you are not stuck and there is no 72-hour wait:</strong> press <strong>Confirm with Google or GitHub</strong> in this browser. The rest of this section is for an account without one.</p>
 <p>You see this in a browser signed in as a device, when your account has no gate that can answer. Only the three kinds above count, and only once their setup is finished. This browser cannot confirm itself, and neither can other kinds of gate, such as a webhook.</p>
 <p>Adding a gate is itself a protected change, so this browser cannot add one that works at once. Getting in from a second browser window counts as a recent sign-in, and you can add the gate there:</p>
 <ol>
 <li>Keep this browser signed in. Do not sign out: that revokes it, and it may be your only way in.</li>
 <li>Open a private window or another browser profile and get into the same account there, in one of these ways:
 <ul>
-<li>Sign in on the <a href="/app.html">dashboard</a> with Google or GitHub, if the account was made that way or has that sign-in linked.</li>
 <li><a href="/recover.html">Recover the account</a> with an unused recovery code.</li>
 <li><a href="/recover.html">Recover the account</a> by email, if you verified an address here. This takes 72 hours.</li>
 </ul></li>
-<li>Check that the Account page shows the same account id in both windows. A different Google or GitHub account opens a different DBA account.</li>
+<li>Check that the Account page shows the same account id in both windows.</li>
 <li>In the second window, within ten minutes, open <a href="/app.html#gates">Gates</a> and add a passkey, a security key or an authenticator app. Save recovery codes there as well.</li>
 <li>Back in the first browser, press <strong>Check again</strong> and confirm with the gate you just added.</li>
 </ol>

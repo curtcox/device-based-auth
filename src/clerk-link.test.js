@@ -2,12 +2,15 @@ import { describe, it, expect, beforeEach, afterEach } from 'vitest';
 import { call, newDevice, enroll, setFunds } from '../test-utils/env.js';
 import { clerkFreeEnv, signUp, asDevice } from '../test-utils/signup.js';
 import { rpc } from './utils/rpc.js';
+import { inspectCredential } from '../packages/verify/src/index.js';
+import { hotp } from './services/totp.js';
 
 // Paid accounts without Clerk, phase A6 (done/clerk_free_accounts.md §3.6, task B9): an account
 // made without Clerk adds a password (Clerk) sign-in and can drop it again; a Clerk account keeps
 // working with only its devices after its Clerk user is deleted.
 
 const MINUTE = 60000;
+const unbase32 = text => { const A = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ234567'; let bits = 0; let value = 0; const out = []; for (const c of text) { value = (value << 5) | A.indexOf(c); bits += 5; if (bits >= 8) { out.push((value >>> (bits - 8)) & 255); bits -= 8; } } return new Uint8Array(out); };
 const WEBHOOK_KEY = new Uint8Array(24).fill(9);
 const WEBHOOK_SECRET = `whsec_${btoa(String.fromCharCode(...WEBHOOK_KEY))}`;
 /** A stand-in Clerk session token (the test verifier decodes base64 JSON claims). */
@@ -15,12 +18,11 @@ const session = (sub, extra = {}) => btoa(JSON.stringify({ sub, sid: `sess_${sub
 const bearer = (sub, extra) => `Bearer ${session(sub, extra)}`;
 
 let env; let tally; let clerkCalls; let clerkAnswer; const realNow = Date.now; let t;
-let account; let laptop; let as;
+let account; let credential; let laptop; let as;
 beforeEach(async () => {
   t = realNow(); Date.now = () => t;
   ({ env, tally } = await clerkFreeEnv());
   laptop = await newDevice();
-  let credential;
   ({ account, credential } = await signUp(env, tally, laptop));
   as = asDevice(env, laptop, credential);
   // Later the operator turns on password sign-in (Clerk).
@@ -51,6 +53,43 @@ describe('linking a password sign-in to an account made without Clerk (B9, phase
     expect((await call(env, 'POST', '/api/v1/keys', { auth: clerk, body: { name: 'k', scopes: ['credentials:read'] } })).status).toBe(200);
     expect((await as('GET', '/api/v1/account')).body.clerk_linked).toBe(true);
     expect((await as('GET', '/api/v1/audit')).body.items.map(e => e.type)).toContain('account.clerk_linked');
+  });
+
+  it('lets a device confirm it is you with a fresh sign-in to the same account, and no other', async () => {
+    await link();
+    t += 30 * MINUTE;
+    const confirm = (sub, extra) => as('POST', '/api/v1/session/reverify', { body: { session_token: session(sub, extra) } });
+    const makeKey = async () => (await as('POST', '/api/v1/keys', { body: { name: 'k', scopes: ['credentials:read'] } })).status;
+    expect((await as('GET', '/api/v1/session/confirmation')).body).toMatchObject({ status: 'sign_in_here', sign_in: true, gates: [] });
+    // Another person's sign-in, one whose claim the account does not name back, and an old one.
+    expect((await confirm('user_x')).body.code).toBe('other_account_sign_in');
+    expect((await confirm('user_x', { dba_account: account })).body.code).toBe('other_account_sign_in');
+    expect((await confirm('user_new', { dba_account: account, fva: [30, -1] })).body.code).toBe('reverification_required');
+    expect((await confirm('user_new', { dba_account: account, fva: undefined })).body.code).toBe('reverification_required');
+    expect(await makeKey()).toBe(403);
+    // It lasts ten minutes from the sign-in (four minutes ago), not from now.
+    expect((await confirm('user_new', { dba_account: account, fva: [4, -1] })).body).toMatchObject({ status: 'reverified', until: t + 6 * MINUTE });
+    expect(await makeKey()).toBe(200);
+    expect((await as('GET', '/api/v1/audit')).body.items.map(e => e.type)).toContain('session.reverified');
+    t += 7 * MINUTE;
+    expect(await makeKey()).toBe(403);
+  });
+
+  it('does not let a sign-in stand in for the gate a dashboard sign-in needs', async () => {
+    await link();
+    const created = (await as('POST', '/api/v1/gates', { body: { kind: 'totp', label: 'Phone' } })).body;
+    const code = await hotp(unbase32(created.setup.secret), Math.floor(t / 30000));
+    expect((await as('POST', `/api/v1/gates/${created.id}/activate`, { body: { code } })).body.state).toBe('active');
+    const gate = created.id;
+    expect((await as('POST', '/api/v1/settings/recovery-codes')).status).toBe(200);
+    expect((await call(env, 'PUT', '/api/v1/settings/sign-in-gates', { auth: bearer('user_new', { dba_account: account }), body: { dashboard: [{ any: [gate], timeout_s: 300 }] } })).status).toBe(200);
+    t += 30 * MINUTE;
+    // The gate holds this device too, until it answers.
+    expect((await as('POST', '/api/v1/session/reverify', { body: { session_token: session('user_new', { dba_account: account }) } })).body.code).toBe('sign_in_gate_required');
+    // And the account itself refuses, also to a device the gate let through.
+    expect((await rpc(env.ACCOUNTS, account, 'confirmation-status', { device_id: null })).sign_in_gated).toBe(true);
+    const { cid } = inspectCredential(credential).payload;
+    await expect(rpc(env.ACCOUNTS, account, 'session-confirm-sign-in', { account, cid, sub: 'user_new', signed_in_at: t })).rejects.toMatchObject({ code: 'sign_in_needs_gate' });
   });
 
   it('refuses a sign-in that opens another account, has its own, or comes without a recent sign-in', async () => {

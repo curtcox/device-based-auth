@@ -11,6 +11,7 @@ import { b64u, unb64u } from '/lib/verify/index.js';
 import { labeled, checkLabel, withHelp, buttonHelp, describe } from './help.js';
 import { reverifyNotice } from './dashboard-reverify.js';
 import { errorNotice } from './errors.js';
+import { watchReadiness, confirmationStep, confirmedText, stepsPanel } from './readiness.js';
 
 const PARAMS = ['client_id', 'redirect_uri', 'response_type', 'scope', 'state', 'nonce', 'code_challenge', 'code_challenge_method', 'resource', 'acr_values'];
 const MCP_PREFIX = 'dbamcp_';
@@ -232,7 +233,8 @@ async function appConsent() {
     const chosen = [...limits, ...ticked.map(o => o.limit)];
     return { ...(others.length ? { also: ticked.map(o => o.site) } : {}), ...(chosen.length ? { budgets: Object.fromEntries(chosen.map(l => [l.site, l.read()])) } : {}) };
   });
-  replace(root,
+  const ready = h('div', { id: 'readiness-box', 'aria-live': 'polite' });
+  replace(root, ready,
     h('div', { class: 'panel' },
       h('h2', { id: 'client-name' }, client.client_name),
       client.known
@@ -253,8 +255,24 @@ async function appConsent() {
       ] : null,
       cost,
       h('p', { class: 'small muted' }, 'Signed in as ', signedInLabel(), '. You will return to ', h('span', { class: 'mono', id: 'return-origin' }, new URL(request.redirect_uri).origin), '.'),
+      h('p', { id: 'approve-waiting' }, `The button to allow ${client.client_name} appears here when the step at the top of this page is done. You can cancel at any time.`),
       appButtons(client, site, decide, cost)),
     out);
+  confirmFirst(ready);
+}
+
+/** Connecting an app needs a recent confirmation: ask for it before the decision (^approve-readiness). */
+function confirmFirst(box) {
+  const allow = $('#allow'); const waitingText = $('#approve-waiting');
+  watchReadiness(box, {
+    load: async () => { const confirmation = await api('/api/v1/session/confirmation'); return { ready: confirmation.status === 'confirmed', confirmation }; },
+    draw: ({ ready, confirmation }, refresh) => {
+      if (!ready) return stepsPanel('Before you can allow this', [['Confirm it is you', h('p', {}, 'An app you allow can act on your account, so this needs proof from the last 10 minutes that it is you.'), confirmationStep(confirmation, { refresh, link: true })]]);
+      const until = confirmedText(confirmation);
+      return until ? notice('success', h('span', { id: 'readiness-done' }, `Ready to decide. ${until}`)) : null;
+    },
+    onReady: now => { allow.hidden = !now; waitingText.hidden = now; }
+  }).refresh();
 }
 
 /** The allow and cancel buttons, each with what pressing it does. */
@@ -264,7 +282,7 @@ function choice(allow, allowHelp, cancel, cancelHelp) {
 
 /** An app's allow and cancel; the note on what connecting costs and how to revoke it is part of Allow's help. */
 function appButtons(client, site, decide, cost) {
-  const allow = h('button', { type: 'button', id: 'allow', onclick: () => decide(true) }, `Allow ${client.client_name}`);
+  const allow = h('button', { type: 'button', id: 'allow', hidden: true, onclick: () => decide(true) }, `Allow ${client.client_name}`);
   const buttons = choice(allow, site
     ? `Gives ${client.client_name} the actions listed above${site.gateway ? '' : ` at ${site.site}`}${site.others?.length ? ' and at any site you ticked' : ''}, and sends you back to it. It keeps them for up to a year, refreshing its access in the background, unless you revoke it sooner.`
     : `Gives ${client.client_name} the permissions listed above, the way an API key would, and sends you back to it. It keeps them until you revoke it.`,

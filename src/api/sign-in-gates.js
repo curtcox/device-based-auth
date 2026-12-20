@@ -1,6 +1,7 @@
 import { assert, readJson } from '../utils/errors.js';
 import { rpc } from '../utils/rpc.js';
-import { requireRecentSignIn } from '../auth/reverify.js';
+import { requireRecentSignIn, factorAgeMinutes, REVERIFY_MINUTES } from '../auth/reverify.js';
+import { verifyClerkSession, clerkAccount } from '../providers/sign-in/clerk.js';
 import { validateGrant, grantGates, GATE_LIMITS } from '../../packages/verify/src/grants.js';
 import { AUDIENCE_NAME } from '../durable-objects/registry-do.js';
 import { validateNet } from '../../packages/verify/src/net.js';
@@ -132,11 +133,24 @@ function factorAnswer(body) {
  * REVERIFY_MINUTES. Send it again (with this device's own TOTP or security-key answer, or after
  * another device approved, typing the number shown) until it answers `reverified`. Browser
  * sessions sign in again with their sign-in provider instead.
+ *
+ * With { session_token } no gate is asked: it is the token of a Google or GitHub (Clerk) sign-in
+ * made in the last REVERIFY_MINUTES that opens this same account, which is what signing in again
+ * in another window proves (^confirm-by-sign-in).
  */
 export async function sessionReverify(request, env, auth) {
   assert(auth.kind === 'device' && auth.device?.dba, 'device_only', 'Only a dashboard device re-verifies through gates; a browser session signs in again', 400);
   const body = await readJson(request, 32768);
   const { payload } = auth.device;
+  if (body.session_token !== undefined) {
+    assert(env.CLERK_SECRET_KEY, 'clerk_unavailable', 'This server has no Google or GitHub sign-in', 503);
+    assert(typeof body.session_token === 'string' && body.session_token.length <= 8192, 'invalid_request', 'session_token is the Clerk session token of a sign-in that opens this account');
+    const claims = await verifyClerkSession(env, body.session_token);
+    assert(clerkAccount(claims) === auth.account, 'other_account_sign_in', 'That Google or GitHub sign-in does not open this account', 403);
+    const age = factorAgeMinutes(claims);
+    assert(age !== null && age <= REVERIFY_MINUTES, 'reverification_required', `That sign-in is more than ${REVERIFY_MINUTES} minutes old. Sign in with Google or GitHub again`, 403);
+    return rpc(env.ACCOUNTS, auth.account, 'session-confirm-sign-in', { account: auth.account, cid: payload.cid, sub: claims.sub, signed_in_at: Date.now() - age * 60000 });
+  }
   return rpc(env.ACCOUNTS, auth.account, 'session-reverify', { account: auth.account, cid: payload.cid, device_id: payload.sub, device_name: payload.device?.name ?? null, answer: factorAnswer(body) });
 }
 

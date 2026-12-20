@@ -8,7 +8,8 @@
  */
 import { initAuth, renderSignIn, preloadSdk } from './auth.js';
 import { $, replace } from './html.js';
-import { state, setViews, render, refreshStrip, clearFlash, errorBox } from './dashboard.js';
+import { state, setViews, render, refreshStrip, clearFlash, errorBox, flash, flashError } from './dashboard.js';
+import { resumeSignIn, CONFIRMED_EVENT } from './confirm-sign-in.js';
 import { lockView } from './dashboard-lock.js';
 import { netLockView } from './dashboard-net.js';
 import { credentials, credential, devices, panic } from './dashboard-credentials.js';
@@ -36,6 +37,9 @@ async function signedIn() {
   await refreshStrip();
   if (!await finishGithubInstall()) await finishVendorLink();
   await render();
+  // Back from Google or GitHub after "Confirm with Google or GitHub": the change was not made yet.
+  window.addEventListener(CONFIRMED_EVENT, ({ detail }) => { if (detail) flashError(detail); else flash('success', 'Confirmed: it is you. For the next 10 minutes this browser can make the change you were making. Make it again now.'); });
+  resumeSignIn();
 }
 
 async function boot() {

@@ -17,7 +17,7 @@
 <p class="docs-crumbs"><a href="/docs/">Docs</a> › <a href="/docs/api/">API reference</a> · <a href="/docs/concepts/">Concepts</a> · <a href="/docs/examples/">Examples</a></p>
 <h1>Enrollment</h1>
 <p class="lead">Device enrollment requests, approvals and fleet enrollment tokens.</p>
-<nav class="docs-toc" aria-label="Operations"><ul><li><a href="#post_api_v1_enrollments"><code>POST /api/v1/enrollments</code></a></li><li><a href="#post_api_v1_enrollments_describe"><code>POST /api/v1/enrollments/describe</code></a></li><li><a href="#post_api_v1_enrollments_attestation_challenge"><code>POST /api/v1/enrollments/attestation-challenge</code></a></li><li><a href="#post_api_v1_enrollments_tpm_activation"><code>POST /api/v1/enrollments/tpm-activation</code></a></li><li><a href="#get_api_v1_enrollments_id"><code>GET /api/v1/enrollments/{id}</code></a></li><li><a href="#post_api_v1_enrollments_approve"><code>POST /api/v1/enrollments/approve</code></a></li><li><a href="#post_api_v1_enrollments_deny"><code>POST /api/v1/enrollments/deny</code></a></li><li><a href="#post_api_v1_enrollments_redeem"><code>POST /api/v1/enrollments/redeem</code></a></li><li><a href="#get_api_v1_enrollment_tokens"><code>GET /api/v1/enrollment-tokens</code></a></li><li><a href="#post_api_v1_enrollment_tokens"><code>POST /api/v1/enrollment-tokens</code></a></li><li><a href="#delete_api_v1_enrollment_tokens_id"><code>DELETE /api/v1/enrollment-tokens/{id}</code></a></li></ul></nav>
+<nav class="docs-toc" aria-label="Operations"><ul><li><a href="#post_api_v1_enrollments"><code>POST /api/v1/enrollments</code></a></li><li><a href="#post_api_v1_enrollments_describe"><code>POST /api/v1/enrollments/describe</code></a></li><li><a href="#post_api_v1_enrollments_attestation_challenge"><code>POST /api/v1/enrollments/attestation-challenge</code></a></li><li><a href="#post_api_v1_enrollments_tpm_activation"><code>POST /api/v1/enrollments/tpm-activation</code></a></li><li><a href="#get_api_v1_enrollments_id"><code>GET /api/v1/enrollments/{id}</code></a></li><li><a href="#post_api_v1_enrollments_approve"><code>POST /api/v1/enrollments/approve</code></a></li><li><a href="#post_api_v1_enrollments_readiness"><code>POST /api/v1/enrollments/readiness</code></a></li><li><a href="#post_api_v1_enrollments_deny"><code>POST /api/v1/enrollments/deny</code></a></li><li><a href="#post_api_v1_enrollments_redeem"><code>POST /api/v1/enrollments/redeem</code></a></li><li><a href="#get_api_v1_enrollment_tokens"><code>GET /api/v1/enrollment-tokens</code></a></li><li><a href="#post_api_v1_enrollment_tokens"><code>POST /api/v1/enrollment-tokens</code></a></li><li><a href="#delete_api_v1_enrollment_tokens_id"><code>DELETE /api/v1/enrollment-tokens/{id}</code></a></li></ul></nav>
 <section class="docs-op" id="post_api_v1_enrollments" data-op="dba:op/post_api_v1_enrollments">
 <h2><span class="docs-method docs-method-post">POST</span> <code>/api/v1/enrollments</code></h2>
 <p>Start an enrollment with a request JWS (typ dba-enroll+jwt) signed by the new device key. Returns the approval URL and a poll URL. Optional approval_timeout_seconds (default 15 minutes; up to 96 hours) keeps the request and its later decision receipt available across interruptions. Free; nothing is stored before a decision.</p>
@@ -354,6 +354,238 @@
 <h3>Examples using this</h3>
 <p class="muted">None yet.</p>
 <p><a class="button secondary small" href="/tools/explorer.html#POST/api/v1/enrollments/approve">Try it</a></p>
+</section>
+<section class="docs-op" id="post_api_v1_enrollments_readiness" data-op="dba:op/post_api_v1_enrollments_readiness">
+<h2><span class="docs-method docs-method-post">POST</span> <code>/api/v1/enrollments/readiness</code></h2>
+<p>What approving this ticket (with your edits) still needs: needs[] of account, sites, credit, confirmation. Free; changes nothing.</p>
+<dl class="docs-facts"><dt>Access</dt><dd>Dashboard session or the dashboard device only; API keys are refused.</dd><dt>Price</dt><dd>Free</dd><dt>ID</dt><dd><code>post_api_v1_enrollments_readiness</code></dd></dl>
+<h3>Request body</h3><pre data-language="json"><code>{
+ &quot;type&quot;: &quot;object&quot;,
+ &quot;required&quot;: [
+  &quot;request&quot;
+ ],
+ &quot;properties&quot;: {
+  &quot;request&quot;: {
+   &quot;type&quot;: &quot;string&quot;,
+   &quot;description&quot;: &quot;The enr_… ticket.&quot;
+  },
+  &quot;grants&quot;: {
+   &quot;type&quot;: &quot;array&quot;,
+   &quot;items&quot;: {
+    &quot;type&quot;: &quot;object&quot;,
+    &quot;required&quot;: [
+     &quot;actions&quot;
+    ],
+    &quot;additionalProperties&quot;: false,
+    &quot;description&quot;: &quot;See spec/evaluation.md.&quot;,
+    &quot;properties&quot;: {
+     &quot;actions&quot;: {
+      &quot;type&quot;: &quot;array&quot;,
+      &quot;items&quot;: {
+       &quot;type&quot;: &quot;string&quot;,
+       &quot;pattern&quot;: &quot;^[a-z0-9-]{1,32}(:[a-z0-9_.-]{1,64})*:([a-z0-9_.-]{1,64}|\\*)$&quot;
+      }
+     },
+     &quot;resources&quot;: {
+      &quot;type&quot;: &quot;array&quot;,
+      &quot;items&quot;: {
+       &quot;type&quot;: &quot;string&quot;
+      }
+     },
+     &quot;when&quot;: {
+      &quot;type&quot;: &quot;object&quot;,
+      &quot;properties&quot;: {
+       &quot;tz&quot;: {
+        &quot;type&quot;: &quot;string&quot;
+       },
+       &quot;windows&quot;: {
+        &quot;type&quot;: &quot;array&quot;,
+        &quot;items&quot;: {
+         &quot;type&quot;: &quot;object&quot;,
+         &quot;properties&quot;: {
+          &quot;days&quot;: {
+           &quot;type&quot;: &quot;array&quot;,
+           &quot;items&quot;: {
+            &quot;enum&quot;: [
+             &quot;sun&quot;,
+             &quot;mon&quot;,
+             &quot;tue&quot;,
+             &quot;wed&quot;,
+             &quot;thu&quot;,
+             &quot;fri&quot;,
+             &quot;sat&quot;
+            ]
+           }
+          },
+          &quot;from&quot;: {
+           &quot;type&quot;: &quot;string&quot;
+          },
+          &quot;to&quot;: {
+           &quot;type&quot;: &quot;string&quot;
+          }
+         }
+        }
+       },
+       &quot;lists&quot;: {
+        &quot;type&quot;: &quot;array&quot;,
+        &quot;maxItems&quot;: 8,
+        &quot;description&quot;: &quot;Named hours lists (hrl_…)&quot;,
+        &quot;items&quot;: {
+         &quot;type&quot;: &quot;object&quot;,
+         &quot;properties&quot;: {
+          &quot;id&quot;: {
+           &quot;type&quot;: &quot;string&quot;
+          },
+          &quot;uri&quot;: {
+           &quot;type&quot;: &quot;string&quot;
+          }
+         }
+        }
+       },
+       &quot;not_before&quot;: {
+        &quot;type&quot;: &quot;integer&quot;
+       },
+       &quot;not_after&quot;: {
+        &quot;type&quot;: &quot;integer&quot;
+       }
+      }
+     },
+     &quot;where&quot;: {
+      &quot;type&quot;: &quot;object&quot;,
+      &quot;properties&quot;: {
+       &quot;source&quot;: {
+        &quot;enum&quot;: [
+         &quot;network&quot;,
+         &quot;device&quot;,
+         &quot;both&quot;
+        ]
+       },
+       &quot;countries&quot;: {
+        &quot;type&quot;: &quot;array&quot;,
+        &quot;items&quot;: {
+         &quot;type&quot;: &quot;string&quot;
+        }
+       },
+       &quot;regions&quot;: {
+        &quot;type&quot;: &quot;array&quot;,
+        &quot;items&quot;: {
+         &quot;type&quot;: &quot;string&quot;
+        }
+       },
+       &quot;areas&quot;: {
+        &quot;type&quot;: &quot;array&quot;,
+        &quot;items&quot;: {
+         &quot;type&quot;: &quot;object&quot;,
+         &quot;description&quot;: &quot;A circle (lat, lon, radius_m) or a polygon of 3–64 corners&quot;,
+         &quot;properties&quot;: {
+          &quot;lat&quot;: {
+           &quot;type&quot;: &quot;number&quot;
+          },
+          &quot;lon&quot;: {
+           &quot;type&quot;: &quot;number&quot;
+          },
+          &quot;radius_m&quot;: {
+           &quot;type&quot;: &quot;number&quot;
+          },
+          &quot;polygon&quot;: {
+           &quot;type&quot;: &quot;array&quot;,
+           &quot;minItems&quot;: 3,
+           &quot;maxItems&quot;: 64,
+           &quot;items&quot;: {
+            &quot;type&quot;: &quot;object&quot;,
+            &quot;properties&quot;: {
+             &quot;lat&quot;: {
+              &quot;type&quot;: &quot;number&quot;
+             },
+             &quot;lon&quot;: {
+              &quot;type&quot;: &quot;number&quot;
+             }
+            }
+           }
+          }
+         }
+        }
+       },
+       &quot;lists&quot;: {
+        &quot;type&quot;: &quot;array&quot;,
+        &quot;maxItems&quot;: 8,
+        &quot;description&quot;: &quot;Named area lists (arl_…)&quot;,
+        &quot;items&quot;: {
+         &quot;type&quot;: &quot;object&quot;,
+         &quot;properties&quot;: {
+          &quot;id&quot;: {
+           &quot;type&quot;: &quot;string&quot;
+          },
+          &quot;uri&quot;: {
+           &quot;type&quot;: &quot;string&quot;
+          }
+         }
+        }
+       },
+       &quot;networks&quot;: {
+        &quot;type&quot;: &quot;array&quot;,
+        &quot;items&quot;: {
+         &quot;type&quot;: &quot;string&quot;
+        }
+       }
+      }
+     },
+     &quot;limits&quot;: {
+      &quot;type&quot;: &quot;object&quot;,
+      &quot;properties&quot;: {
+       &quot;uses&quot;: {
+        &quot;type&quot;: &quot;object&quot;,
+        &quot;properties&quot;: {
+         &quot;count&quot;: {
+          &quot;type&quot;: &quot;integer&quot;
+         },
+         &quot;per&quot;: {
+          &quot;enum&quot;: [
+           &quot;minute&quot;,
+           &quot;hour&quot;,
+           &quot;day&quot;,
+           &quot;month&quot;,
+           &quot;total&quot;
+          ]
+         }
+        }
+       },
+       &quot;spend_usd_per_month&quot;: {
+        &quot;type&quot;: &quot;number&quot;
+       }
+      }
+     },
+     &quot;require&quot;: {
+      &quot;type&quot;: &quot;object&quot;,
+      &quot;properties&quot;: {
+       &quot;online&quot;: {
+        &quot;type&quot;: &quot;boolean&quot;
+       },
+       &quot;step_up&quot;: {
+        &quot;type&quot;: &quot;boolean&quot;
+       }
+      }
+     }
+    }
+   },
+   &quot;description&quot;: &quot;As they would be approved, when edited.&quot;
+  },
+  &quot;aud&quot;: {
+   &quot;type&quot;: &quot;array&quot;,
+   &quot;items&quot;: {
+    &quot;type&quot;: &quot;string&quot;
+   }
+  },
+  &quot;lifetime_seconds&quot;: {
+   &quot;type&quot;: &quot;integer&quot;
+  }
+ }
+}</code></pre>
+<h3>Errors</h3>
+<p>HTTP 401, default, each with a JSON body <code>{ error, code }</code>.</p>
+<h3>Examples using this</h3>
+<p class="muted">None yet.</p>
+<p><a class="button secondary small" href="/tools/explorer.html#POST/api/v1/enrollments/readiness">Try it</a></p>
 </section>
 <section class="docs-op" id="post_api_v1_enrollments_deny" data-op="dba:op/post_api_v1_enrollments_deny">
 <h2><span class="docs-method docs-method-post">POST</span> <code>/api/v1/enrollments/deny</code></h2>

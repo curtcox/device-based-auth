@@ -415,13 +415,16 @@ the detail.
   - [ ] One guide to registering a site, linked from everywhere people look ^audience-setup-docs needs:docs,tests
   - [ ] Say when a device credential does the job and no API key is needed ^key-or-device-docs needs:docs
   - [ ] Make a refused API key's 401 and its docs say what to fix ^invalid-auth-help needs:js,docs,tests
-  - [ ] Show whether a browser can confirm it is you, before anything needs it ^confirm-status needs:js,docs,tests
-  - [ ] Approval and consent pages check everything first, and lead through any missing setup ^approve-readiness needs:js,tests after:confirm-status
+  - [x] Show whether a browser can confirm it is you, before anything needs it ^confirm-status needs:js,docs,tests who:claude done:2026-12-19
+    GET /api/v1/session/confirmation and the Account page section; src/readiness.test.js, frontend/tests/readiness.spec.js
+  - [x] Approval and consent pages check everything first, and lead through any missing setup ^approve-readiness needs:js,tests after:confirm-status who:claude done:2026-12-19
+    POST /api/v1/enrollments/readiness shares approval's rule; approve and authorize pages list what is missing first; readiness.spec.js covers both kinds of account
   - [x] Explain the 72-hour wait and the waiting-passkey warning in the accounts guide, linked from both ^first-passkey-docs who:claude needs:docs done:2026-12-19
   - [ ] Show the 72-hour wait's reasons and end where it is offered ^first-passkey-wait-help needs:js,tests
   - [ ] Make the waiting-passkey warning say which browser added it, calmly when it is this one ^first-passkey-warning-help needs:js,tests
   - [x] Document Google or GitHub sign-in and DBA alone as equals ^both-sign-ins-docs who:claude needs:docs done:2026-12-19
-  - [ ] A browser made a device can confirm it is you by signing in with Google or GitHub, in place ^confirm-by-sign-in needs:js,tests
+  - [x] A browser made a device can confirm it is you by signing in with Google or GitHub, in place ^confirm-by-sign-in needs:js,tests who:claude done:2026-12-19
+    POST /api/v1/session/reverify { session_token }, refused for another account, an old sign-in or a gated dashboard; clerk-link.test.js, readiness.spec.js. Not tried against live Google or GitHub
   - [ ] Browser tests of every sign-in page for both kinds of account ^both-sign-ins-tests needs:js,tests
   - [ ] Should a site be able to ask for the person's name, email or GitHub login? ^sign-in-claims needs:decide who:curt
 - [x] Help on every interactive page, kept by a browser test ^page-help who:claude needs:js done:2026-12-19
@@ -489,3 +492,4 @@ parts: `^loss-budget` (L10), `^privacy-final` (L11).
   Notes in [done/tasks_notes.md](done/tasks_notes.md).
 - [x] First passkey after 72 hours when nothing can confirm the owner, and day-long read-only approvals ^first-passkey who:claude needs:js,docs,tests done:2026-12-18
   Owner 2026-12-18 (in session). account/first-passkey.js, readsOnlyForADay; src/first-passkey.test.js
+- [ ] Browser SDK: requests sent together all answer the same DPoP nonce challenge (only the first retries now) ^browser-sdk-requests who:claude needs:js,tests

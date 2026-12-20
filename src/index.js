@@ -28,6 +28,7 @@ import { accountSettings } from './api/settings.js';
 import { gates, gateRequests, gateLinks } from './api/gates.js';
 import { CIRCLE_ROUTES, circles, circleReadBudget } from './api/circles.js';
 import { CA_ROUTES, certificateAuthorities } from './api/certificate-authorities.js';
+import { sessionConfirmation, approvalReadiness } from './api/readiness.js';
 import { signInGates, dashboardSession, recoveryCodes, sessionReverify } from './api/sign-in-gates.js';
 import { pushSubscriptions, pushPublicKey } from './api/push.js';
 import { emailConfigured } from './services/email.js';
@@ -91,6 +92,7 @@ export const API_ROUTES = [
   { method: 'POST', path: `${V1}/enrollments/tpm-activation`, access: PUBLIC, handler: 'tpm-activation', free: true },
   { method: 'GET', path: `${V1}/enrollments/:id`, access: PUBLIC, handler: 'enroll-poll' },
   { method: 'POST', path: `${V1}/enrollments/approve`, access: SESSION, handler: 'enroll-approve', billable: 'issue' },
+  { method: 'POST', path: `${V1}/enrollments/readiness`, access: SESSION, handler: 'enroll-readiness' },
   { method: 'POST', path: `${V1}/enrollments/deny`, access: SESSION, handler: 'enroll-deny' },
   { method: 'POST', path: `${V1}/enrollments/redeem`, access: PUBLIC, handler: 'enroll-redeem', billable: 'issue' },
   { method: 'GET', path: `${V1}/enrollment-tokens`, access: 'credentials:issue', handler: 'enrollment-tokens' },
@@ -230,6 +232,7 @@ async function handle(route, request, env, auth) {
     case 'tpm-activation': return tpmActivation(request, env);
     case 'enroll-poll': return pollEnrollment(route, request, env);
     case 'enroll-approve': return approveEnrollment(request, env, auth);
+    case 'enroll-readiness': return approvalReadiness(request, env, auth);
     case 'enroll-deny': return denyEnrollment(request, env, auth);
     case 'enroll-redeem': return redeemEnrollmentToken(request, env);
     case 'enrollment-tokens': return enrollmentTokens(route, request, env, auth);
@@ -267,6 +270,7 @@ async function handle(route, request, env, auth) {
     case 'sign-in-gates': return signInGates(route, request, env, auth);
     case 'dashboard-session': return dashboardSession(route, request, env, auth);
     case 'recovery-codes': return recoveryCodes(request, env, auth);
+    case 'session-confirmation': return sessionConfirmation(env, auth);
     case 'session-reverify': return sessionReverify(request, env, auth);
     case 'audiences': case 'audience-usage': case 'audience-webhook-test': case 'audience-setup':
     case 'audience-domain-proof': case 'audience-domain-proof-verify': return audienceRoute(route, request, env, auth);

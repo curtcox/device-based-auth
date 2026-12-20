@@ -4,7 +4,8 @@ Status: **decided 2026-12-18.** The owner approved every open request except
 `^stale-status-reads` (not needed) for building now; G6 GS3 still waits for notjustme.us. The
 owner raised these on 2026-12-17. `^account-change-events` was raised and built on 2026-12-19. The last four sections (owner steps
 over REST and MCP, finding what DBA can do, approving without a dead end, and both ways to sign in) were raised on
-2026-12-19; of these only `^first-passkey-docs` and `^both-sign-ins-docs` are built. Task: `^owner-requests` in [TASKS.md](../TASKS.md).
+2026-12-19; of these `^first-passkey-docs`, `^both-sign-ins-docs`, `^confirm-status`, `^approve-readiness` and
+`^confirm-by-sign-in` are built. Task: `^owner-requests` in [TASKS.md](../TASKS.md).
 
 ## `^status-drift-net`: status text drift
 
@@ -306,7 +307,7 @@ the dashboard then warned that "A passkey is about to get control of this accoun
   refused, or by `POST /session/reverify`, which opens a real request and notifies the owner's gates.
 - `/authorize.html` is built the same way. The CLI prints the link with no word of what the owner will need.
 
-### `^confirm-status`: can this browser confirm it is you?
+### `^confirm-status`: can this browser confirm it is you? (built 2026-12-19, no MCP tool: only a signed-in browser has a session to ask about)
 
 - A free, read-only route (and MCP tool) for the signed-in session: confirmed until when; which active gates
   could confirm it; a waiting first passkey and when it starts; and otherwise the ways in this account has, as
@@ -315,7 +316,7 @@ the dashboard then warned that "A passkey is about to get control of this accoun
   first step to fix it. **Confirm it is you** works there at any time, not only after a refusal.
 - Signup and the Account page say what stays blocked until a gate is active.
 
-### `^approve-readiness`: check first, then ask for a decision
+### `^approve-readiness`: check first, then ask for a decision (built 2026-12-19)
 
 - On opening, and again when the grants or lifetime are edited, the approval page shows what approving needs:
   signed in, and to which account (the requested one, if named); the sites are registered; enough balance; and,
@@ -376,7 +377,7 @@ email)", although the production sign-in offers Google and GitHub and neither a 
 compares both, and covers creating, confirming, getting back in and switching for each. The home page, signup
 page, sign-in panel, Account page, error hints and `llms.txt` name Google and GitHub.
 
-### `^confirm-by-sign-in`: confirm in place
+### `^confirm-by-sign-in`: confirm in place (built 2026-12-19)
 
 Once a browser is a device, `reverifyPanel` asks only gates, also when the account has a Google or GitHub
 sign-in. With no gate, the person is sent to a private window to sign in, add a gate and come back. Let that

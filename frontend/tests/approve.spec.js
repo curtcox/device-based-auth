@@ -3,7 +3,7 @@ import { separateVisitors, signIn, fund, uniqueName, startEnrollment, enrollViaA
 
 separateVisitors();
 
-test('the approval page refuses an unfunded account with a way to add credit (402)', async ({ page, request }) => {
+test('the approval page asks an unfunded account for credit before offering Approve', async ({ page, request }) => {
   const owner = uniqueName('broke');
   const start = await startEnrollment(request, { name: 'Build server', grants: [{ actions: ['cronly:run'], where: { source: 'network', countries: ['US'] } }], aud: ['cronly.org'] });
   await signIn(page, owner);
@@ -11,11 +11,15 @@ test('the approval page refuses an unfunded account with a way to add credit (40
   await expect(page.getByRole('heading', { name: /Build server/ })).toBeVisible();
   await expect(page.locator('#grant-descriptions')).toContainText('only from US');
   await expect(page.locator('#no-spending-limit')).toContainText('No monthly spending limit.');
-  await page.getByRole('button', { name: /^Approve for/ }).click();
-  await expect(page.locator('#approve-result')).toContainText('Insufficient balance');
+  // Said before the decision: Approve is not offered until there is credit, and Deny always is.
+  await expect(page.locator('#readiness')).toContainText('Add credit');
+  await expect(page.getByRole('button', { name: /^Approve for/ })).toBeHidden();
+  await expect(page.getByRole('button', { name: 'Deny' })).toBeVisible();
   await expect(page.locator('#add-credit')).toHaveAttribute('href', '/app.html#account');
-  // Funding the account and retrying works: the request stayed open.
+  // Funding the account is enough: the request stayed open.
   await fund(request, owner);
+  await page.getByRole('button', { name: 'Check again' }).click();
+  await expect(page.locator('#readiness')).toHaveCount(0);
   await page.getByRole('button', { name: /^Approve for/ }).click();
   await expect(page.getByText('Approved — the device will pick up its credential')).toBeVisible();
 });
@@ -37,6 +41,8 @@ test('the approval page asks for sign-in first, keeps the request, and handles a
   const other = await context.newPage();
   await other.goto(`/approve.html#${start.request}`);
   await expect(other.getByRole('button', { name: /^Approve for/ })).toBeVisible();
+  // Its check of what is missing cannot run again, so the decision itself is refused.
+  await other.route('**/api/v1/enrollments/readiness', route => route.abort());
   await page.getByRole('button', { name: /^Approve for/ }).click();
   await expect(page.getByText('Approved — the device will pick up its credential')).toBeVisible();
   await other.getByRole('button', { name: /^Approve for/ }).click();

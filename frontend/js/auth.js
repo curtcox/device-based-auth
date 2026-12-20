@@ -147,7 +147,11 @@ export async function authHeaders(method, url) {
  * object that just started and asks for its DPoP nonce. True when it should be sent again.
  */
 export async function nonceChallenge(url, response) {
-  return mode === 'device' && device ? device.nonceChallenge(url, response) : false;
+  if (mode !== 'device' || !device) return false;
+  if (await device.nonceChallenge(url, response)) return true;
+  // Requests sent together are all asked for the same nonce. The SDK says yes to the first only, as
+  // it holds that nonce by then; the others were still sent without it. api() limits the tries.
+  return response.status === 401 && (await response.clone().json().catch(() => null))?.code === 'use_dpop_nonce';
 }
 
 /**
@@ -194,6 +198,29 @@ export async function clerkTokenForLinking() {
   }
   return clerk.session.getToken();
 }
+
+/**
+ * The session token of a Google or GitHub sign-in made now, to prove it is the owner at a browser
+ * signed in as a device (confirm-sign-in.js). An older session is ended first, since only a fresh
+ * one counts. Signing in may leave the page: with `fresh` false it picks up the sign-in on return.
+ */
+export async function clerkSignInToken({ fresh }) {
+  const config = await getConfig();
+  if (!config.clerk_publishable_key) throw new Error('This server has no Google or GitHub sign-in');
+  clerk ||= await loadClerk(config.clerk_publishable_key);
+  if (fresh && clerk.user) await clerk.signOut(() => {});
+  if (!clerk.user) {
+    await new Promise(resolve => {
+      let stop = null; let done = false;
+      stop = clerk.addListener(({ user }) => { if (user && !done) { done = true; stop?.(); resolve(); } });
+      if (fresh) clerk.openSignIn({ fallbackRedirectUrl: location.href, forceRedirectUrl: location.href });
+    });
+  }
+  return clerk.session.getToken();
+}
+
+/** End the sign-in that clerkSignInToken used; the device stays signed in. */
+export async function endClerkSession() { if (mode === 'device' && clerk?.user) await clerk.signOut(() => {}); }
 
 /** Sign out. A device-credential session revokes its own credential (free) and forgets the key. */
 export async function signOut() {

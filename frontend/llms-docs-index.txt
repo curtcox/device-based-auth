@@ -222,6 +222,7 @@
 - dba:op/get_api_v1_push_subscriptions: GET /api/v1/push-subscriptions https://devicebasedauth.org/docs/api/account.html#get_api_v1_push_subscriptions
 - dba:op/get_api_v1_quote: GET /api/v1/quote https://devicebasedauth.org/docs/api/discovery-2.html#get_api_v1_quote
 - dba:op/get_api_v1_session: GET /api/v1/session https://devicebasedauth.org/docs/api/account.html#get_api_v1_session
+- dba:op/get_api_v1_session_confirmation: GET /api/v1/session/confirmation https://devicebasedauth.org/docs/api/account.html#get_api_v1_session_confirmation
 - dba:op/get_api_v1_settings_sign_in_gates: GET /api/v1/settings/sign-in-gates https://devicebasedauth.org/docs/api/account.html#get_api_v1_settings_sign_in_gates
 - dba:op/get_api_v1_step_ups: GET /api/v1/step-ups https://devicebasedauth.org/docs/api/gates.html#get_api_v1_step_ups
 - dba:op/get_api_v1_transactions: GET /api/v1/transactions https://devicebasedauth.org/docs/api/account.html#get_api_v1_transactions
@@ -305,6 +306,7 @@
 - dba:op/post_api_v1_enrollments_attestation_challenge: POST /api/v1/enrollments/attestation-challenge https://devicebasedauth.org/docs/api/enrollment.html#post_api_v1_enrollments_attestation_challenge
 - dba:op/post_api_v1_enrollments_deny: POST /api/v1/enrollments/deny https://devicebasedauth.org/docs/api/enrollment.html#post_api_v1_enrollments_deny
 - dba:op/post_api_v1_enrollments_describe: POST /api/v1/enrollments/describe https://devicebasedauth.org/docs/api/enrollment.html#post_api_v1_enrollments_describe
+- dba:op/post_api_v1_enrollments_readiness: POST /api/v1/enrollments/readiness https://devicebasedauth.org/docs/api/enrollment.html#post_api_v1_enrollments_readiness
 - dba:op/post_api_v1_enrollments_redeem: POST /api/v1/enrollments/redeem https://devicebasedauth.org/docs/api/enrollment.html#post_api_v1_enrollments_redeem
 - dba:op/post_api_v1_enrollments_tpm_activation: POST /api/v1/enrollments/tpm-activation https://devicebasedauth.org/docs/api/enrollment.html#post_api_v1_enrollments_tpm_activation
 - dba:op/post_api_v1_entra_mfa_complete: POST /api/v1/entra-mfa/complete https://devicebasedauth.org/docs/api/discovery-2.html#post_api_v1_entra_mfa_complete
@@ -723,6 +725,7 @@
 - dba:error/operation_not_handed_out: operation_not_handed_out https://devicebasedauth.org/docs/api/errors-4.html#operation_not_handed_out
 - dba:error/operator_not_allowed: operator_not_allowed https://devicebasedauth.org/docs/api/errors-4.html#operator_not_allowed
 - dba:error/operator_unavailable: operator_unavailable https://devicebasedauth.org/docs/api/errors-4.html#operator_unavailable
+- dba:error/other_account_sign_in: other_account_sign_in https://devicebasedauth.org/docs/api/errors-4.html#other_account_sign_in
 - dba:error/other_way_in: other_way_in https://devicebasedauth.org/docs/api/errors-4.html#other_way_in
 - dba:error/output_limit_exceeded: output_limit_exceeded https://devicebasedauth.org/docs/api/errors-4.html#output_limit_exceeded
 - dba:error/parent_expiring: parent_expiring https://devicebasedauth.org/docs/api/errors-4.html#parent_expiring
@@ -755,7 +758,7 @@
 - dba:error/revoked: revoked https://devicebasedauth.org/docs/api/errors-4.html#revoked
 - dba:error/roster_full: roster_full https://devicebasedauth.org/docs/api/errors-4.html#roster_full
 - dba:error/roster_unavailable: roster_unavailable https://devicebasedauth.org/docs/api/errors-4.html#roster_unavailable
-- dba:error/route_limit: route_limit https://devicebasedauth.org/docs/api/errors-4.html#route_limit
+- dba:error/route_limit: route_limit https://devicebasedauth.org/docs/api/errors-5.html#route_limit
 - dba:error/rtt_nonce_invalid: rtt_nonce_invalid https://devicebasedauth.org/docs/api/errors-5.html#rtt_nonce_invalid
 - dba:error/rtt_samples_taken: rtt_samples_taken https://devicebasedauth.org/docs/api/errors-5.html#rtt_samples_taken
 - dba:error/scope_not_delegated: scope_not_delegated https://devicebasedauth.org/docs/api/errors-5.html#scope_not_delegated
@@ -767,6 +770,7 @@
 - dba:error/setup_expired: setup_expired https://devicebasedauth.org/docs/api/errors-5.html#setup_expired
 - dba:error/shard_full: shard_full https://devicebasedauth.org/docs/api/errors-5.html#shard_full
 - dba:error/sign_in_gate_required: sign_in_gate_required https://devicebasedauth.org/docs/api/errors-5.html#sign_in_gate_required
+- dba:error/sign_in_needs_gate: sign_in_needs_gate https://devicebasedauth.org/docs/api/errors-5.html#sign_in_needs_gate
 - dba:error/sigstore_not_configured: sigstore_not_configured https://devicebasedauth.org/docs/api/errors-5.html#sigstore_not_configured
 - dba:error/site_not_connected: site_not_connected https://devicebasedauth.org/docs/api/errors-5.html#site_not_connected
 - dba:error/site_unavailable: site_unavailable https://devicebasedauth.org/docs/api/errors-5.html#site_unavailable

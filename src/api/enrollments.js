@@ -84,7 +84,7 @@ export async function startEnrollment(request, env) {
   return { enrollment_id: id, approval_url: `${env.APP_ORIGIN}/approve.html#${ticket}`, request: ticket, poll_url: `${env.APP_ORIGIN}/api/v1/enrollments/${id}?poll_token=${encodeURIComponent(poll)}`, poll_token: poll, interval: POLL_INTERVAL, expires_in: approvalSeconds };
 }
 
-async function readTicket(env, ticket) {
+export async function readTicket(env, ticket) {
   const data = await verifyToken(ticket, 'enr_', env.TOKEN_SIGNING_KEY);
   assert(data, 'invalid_enrollment', 'Enrollment request is invalid or expired', 400);
   return data;
@@ -136,6 +136,18 @@ export async function describeEnrollment(request, env) {
   };
 }
 
+/**
+ * Why approving this request, with the owner's edits, needs a recent sign-in, or null when it does
+ * not. Reading the account for a day needs none (readsOnlyForADay). Approval enforces it and
+ * api/readiness.js tells the page first, so the two cannot disagree.
+ */
+export function confirmationReason(data, body) {
+  if (data.manifest) return 'approve an app with paid background budget monitoring';
+  const grants = body.grants ?? data.grants;
+  if (!hasDbaAction(grants) || readsOnlyForADay(grants, body.lifetime_seconds ?? data.lifetime)) return null;
+  return 'approve a device with permissions on devicebasedauth.org itself (dba:*)';
+}
+
 /** The account owner approves (optionally narrowing). Session only: a person must approve. */
 export async function approveEnrollment(request, env, auth) {
   const body = await readJson(request, 65536);
@@ -143,9 +155,10 @@ export async function approveEnrollment(request, env, auth) {
   const prior = await rpc(env.ENROLLMENTS, data.id, 'get');
   assert(prior.status === 'pending', 'already_decided', `This enrollment was already ${prior.status}`, 409);
   assert(!data.requested_account || data.requested_account === auth.account, 'account_mismatch', 'Sign in to the DBA account already linked to the requesting service', 409);
+  const reason = confirmationReason(data, body);
+  if (reason) requireRecentSignIn(auth, reason);
   let appOptions = {};
   if (data.manifest) {
-    requireRecentSignIn(auth, 'approve an app with paid background budget monitoring');
     const approved = approveManifest(data.manifest, data.requested_by, body);
     const action = body.app_budget_action ?? 'revoke';
     assert(action === 'revoke' || (action === 'unconfirm' && body.confirm), 'invalid_manifest', 'Choose revoke, or unconfirm with a confirmation gate');
@@ -159,7 +172,6 @@ export async function approveEnrollment(request, env, auth) {
   // must not stretch it (max_exp).
   const now = Date.now();
   const readOnly = hasDbaAction(body.grants ?? data.grants) && !recentlySignedIn(auth) && readsOnlyForADay(body.grants ?? data.grants, body.lifetime_seconds ?? data.lifetime);
-  if (hasDbaAction(body.grants ?? data.grants) && !readOnly) requireRecentSignIn(auth, 'approve a device with permissions on devicebasedauth.org itself (dba:*)');
   const issued = await reinstatingIssue(auth, reinstate => issueCredential(env, auth.account, {
     public_jwk: data.jwk, device: { ...data.device, ...(body.device_name ? { name: body.device_name } : {}) },
     aud: body.aud ?? data.aud, grants: body.grants ?? data.grants, lifetime_seconds: body.lifetime_seconds ?? data.lifetime, ...(body.confirm ? { confirm: body.confirm } : {}), ...(body.relay ? { relay: body.relay } : {})

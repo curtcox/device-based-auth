@@ -101,12 +101,20 @@ export async function enroll(profile, { options }) {
   }
 
   const start = await profile.client.request('POST', '/api/v1/enrollments', { body: { request, approval_timeout_seconds: approvalWindow(waitSeconds) } });
-  await writePrivate(profile.paths.pending, `${JSON.stringify({ kind: 'enroll', start }, null, 2)}\n`);
-  return finishEnrollment(profile, key, start, waitSeconds);
+  await writePrivate(profile.paths.pending, `${JSON.stringify({ kind: 'enroll', start: { ...start, ...(needsConfirmation(grants) ? { needs_confirmation: true } : {}) } }, null, 2)}\n`);
+  return finishEnrollment(profile, key, { ...start, needs_confirmation: needsConfirmation(grants) }, waitSeconds);
 }
+
+/** Approving a device that acts on devicebasedauth.org itself needs its owner to confirm it is them. */
+const needsConfirmation = grants => (grants || []).some(g => g.actions?.some(a => a === '*' || a.startsWith('dba:')));
 
 /** Pick up the same approval with the same key after a process or agent interruption. */
 async function finishEnrollment(profile, key, start, waitSeconds) {
+  if (start.needs_confirmation) {
+    out('Approving this device needs the owner to confirm it is them: by signing in again with Google or GitHub, or with a passkey or authenticator app.');
+    out('They can check that first on the Account page: https://devicebasedauth.org/app.html#account');
+    out('');
+  }
   out('Ask the account owner to open this link while signed in to devicebasedauth.org, check the grants and approve:');
   out('');
   out(start.approval_url);

@@ -12,13 +12,16 @@ import { validateGrants, describeGrant } from '/lib/verify/index.js';
 import { preciseAreas, coarsenGrants, PRECISE_AREA_WARNING } from './places.js';
 import { githubPagesOwner, matchesLinkedGithubLogin } from './github-pages.js';
 import { labeled, checkLabel, withHelp, buttonHelp } from './help.js';
-import { reverifyNotice } from './dashboard-reverify.js';
 import { errorDocsLink, errorNotice } from './errors.js';
+import { watchReadiness, confirmationStep, confirmedText, stepsPanel, checkAgain } from './readiness.js';
 
 const ticket = location.hash.slice(1);
 const root = $('#approve-root');
 const signInArea = $('#approve-sign-in');
 let info = null;
+let watch = null;
+/** The steps left before approving, above the request itself. */
+const readyBox = h('div', { id: 'readiness-box', 'aria-live': 'polite' });
 
 const UNITS = { minutes: 60, hours: 3600, days: 86400 };
 const COARSEN_HELP = 'Replaces each small or precise area in the grants with a circle of at least 1 km that contains it, so sites cannot tell the exact place. The device then works anywhere in the larger circle. Use it unless the device must be held to the exact spot.';
@@ -103,6 +106,38 @@ function markOwnGithubPages() {
   }).catch(() => {});
 }
 
+/** Signing in again reloads the page: what was typed is kept for this tab until the decision. */
+const DRAFT = () => `dba-approve:${info.enrollment_id}`;
+function saveDraft(form) {
+  const values = [...form.elements].filter(e => e.name && e.type !== 'submit').map(e => [e.name, e.type === 'checkbox' ? e.checked : e.value]);
+  try { sessionStorage.setItem(DRAFT(), JSON.stringify(values)); } catch { /* private mode: the edits are lost, the request is not */ }
+}
+function restoreDraft(form) {
+  let values;
+  try { values = JSON.parse(sessionStorage.getItem(DRAFT())); sessionStorage.removeItem(DRAFT()); } catch { return; }
+  for (const [name, value] of Array.isArray(values) ? values : []) {
+    const field = form.elements[name];
+    if (!field?.type) continue;
+    if (field.type === 'checkbox') field.checked = value; else if (name === 'confirm_gate') field.dataset.wanted = value; else field.value = value;
+  }
+}
+
+/** Draw what approving still needs, or that it is ready. */
+function drawReadiness(form) {
+  return (state, refresh) => {
+    const left = state.needs.map(n => ({
+      account: () => ['Use the account this request names', h('p', {}, 'It asks for ', h('span', { class: 'mono' }, n.account), ', and you are signed in to ', h('span', { class: 'mono' }, state.account), '. Open this page’s link in a private window and sign in to the other account there.')],
+      sites: () => ['The site has to register first', h('p', {}, `${n.message}. Only its owner can fix this; there is nothing for you to do here.`), checkAgain(refresh)],
+      credit: () => ['Add credit', h('p', {}, `Approving costs ${money(state.price_microdollars)} and your balance is ${money(state.balance_microdollars)}. `, h('a', { href: '/app.html#account', target: '_blank', rel: 'noopener', id: 'add-credit' }, 'Add credit on your Account page'), ', then come back here.'), checkAgain(refresh)],
+      confirmation: () => ['Confirm it is you', h('p', {}, info.manifest ? 'This app’s spending is checked in the background, so approving it needs proof from the last 10 minutes that it is you.' : 'This device asks for permissions on devicebasedauth.org itself, so approving it needs proof from the last 10 minutes that it is you.'),
+        confirmationStep(state.confirmation, { refresh, expiresAt: state.expires_at, link: true, beforeLeaving: () => saveDraft(form) })]
+    })[n.need]?.()).filter(Boolean);
+    if (left.length) return stepsPanel('Before you can approve', left);
+    const until = confirmedText(state.confirmation);
+    return until ? notice('success', h('span', { id: 'readiness-done' }, `Ready to decide. ${until}`)) : null;
+  };
+}
+
 function approvalForm() {
   const [unit, amount] = bestUnit(info.lifetime_seconds);
   const grantsText = pretty(info.grants);
@@ -152,16 +187,43 @@ function approvalForm() {
       } }, 'Use coarse areas (about 1 km)'), COARSEN_HELP)));
   };
   form.elements.grants.addEventListener('input', () => { readGrants(); checkPlaces(); });
+  restoreDraft(form);
+  if (readGrants().grants) form.querySelector('details').open = true;
   checkPlaces();
+  // What the owner's edits still need; unreadable edits are judged as the request was sent.
+  const edits = () => {
+    const { grants } = readGrants();
+    const lifetime = lifetimeSeconds(form);
+    return { ...(grants ? { grants } : {}), ...(lifetime > 0 && lifetime !== info.lifetime_seconds ? { lifetime_seconds: lifetime } : {}) };
+  };
+  let ready = false;
+  // While this page's own decision is on its way, the request may already read as decided.
+  let deciding = false;
+  const waiting = form.querySelector('#approve-waiting');
+  const approve = form.querySelector('#approve-button');
+  watch?.stop();
+  watch = watchReadiness(readyBox, {
+    load: () => api('/api/v1/enrollments/readiness', { method: 'POST', body: { request: ticket, ...edits() } }).catch(error => {
+      // Decided in another window, perhaps where the owner went to confirm it is them.
+      if (error.code === 'already_decided' && !deciding) { watch.stop(); replace(readyBox); replace(root, describe(), notice('info', h('span', { id: 'decided-elsewhere' }, `${error.message}. Nothing more to do here.`))); }
+      throw error;
+    }),
+    draw: drawReadiness(form),
+    onReady: now => { ready = now; approve.hidden = !now; waiting.hidden = now; }
+  });
+  watch.refresh();
+  let typing = null;
+  for (const name of ['grants', 'lifetime', 'unit']) form.elements[name].addEventListener('input', () => { clearTimeout(typing); typing = setTimeout(watch.refresh, 400); });
   const finish = (status, result) => {
+    watch.stop(); replace(readyBox);
     const told = tellOpener(status, result);
     replace(root, describeOutcome(status, result, told));
   };
   form.addEventListener('submit', async event => {
     event.preventDefault();
     const { grants, error } = readGrants();
-    if (error) return;
-    const lifetime = Math.round(Number(field(form, 'lifetime')) * UNITS[field(form, 'unit')]);
+    if (error || !ready) return;
+    const lifetime = lifetimeSeconds(form);
     const body = { request: ticket };
     const name = field(form, 'device_name');
     if (name && name !== info.device?.name) body.device_name = name;
@@ -171,22 +233,27 @@ function approvalForm() {
     if (confirm) body.confirm = confirm;
     try { Object.assign(body, readAppApproval(form, info, grants)); } catch (error) { replace(out, errorNotice(error)); return; }
     for (const b of form.querySelectorAll('button')) b.disabled = true;
+    deciding = true;
     try { finish('approved', await api('/api/v1/enrollments/approve', { method: 'POST', body })); }
-    catch (err) { replace(out, failure(err, () => form.requestSubmit())); for (const b of form.querySelectorAll('button')) b.disabled = false; }
+    catch (err) { replace(out, failure(err, () => form.requestSubmit())); for (const b of form.querySelectorAll('button')) b.disabled = false; deciding = false; if (err.status !== 409) watch.refresh(); }
   });
   form.querySelector('#deny-button').addEventListener('click', async () => {
+    deciding = true;
     for (const b of form.querySelectorAll('button')) b.disabled = true;
     try { finish('denied', await api('/api/v1/enrollments/deny', { method: 'POST', body: { request: ticket } })); }
-    catch (err) { replace(out, failure(err)); for (const b of form.querySelectorAll('button')) b.disabled = false; }
+    catch (err) { replace(out, failure(err)); for (const b of form.querySelectorAll('button')) b.disabled = false; deciding = false; }
   });
   return [form, out];
 }
 
-/** Approve and Deny, each with what pressing it does. */
+/** The lifetime on the form, in seconds. */
+const lifetimeSeconds = form => Math.round(Number(field(form, 'lifetime')) * UNITS[field(form, 'unit')]);
+
+/** Approve and Deny, each with what pressing it does. Approve waits until nothing is missing. */
 function decisionButtons() {
-  const approve = h('button', { type: 'submit', name: 'decision', value: 'approve', id: 'approve-button' }, `Approve for ${usd(info.price_microdollars)}`);
+  const approve = h('button', { type: 'submit', name: 'decision', value: 'approve', id: 'approve-button', hidden: true }, `Approve for ${usd(info.price_microdollars)}`);
   const deny = h('button', { type: 'button', class: 'secondary', id: 'deny-button' }, 'Deny');
-  return [h('div', { class: 'actions' }, approve, deny), buttonHelp([
+  return [h('p', { id: 'approve-waiting' }, 'Approve appears here when the steps at the top of this page are done. You can deny at any time.'), h('div', { class: 'actions' }, approve, deny), buttonHelp([
     [approve, `Issues the credential with everything shown above, including your changes, and charges ${money(info.price_microdollars)} to the signed-in account${info.manifest ? ' (this includes the first budget check; later checks are charged as they run)' : ''}. The device can then act on the listed sites until the credential expires, and renew it without asking you. To stop it later, revoke it on your dashboard's Credentials page.`],
     [deny, 'Refuses the request: no credential is issued and nothing is charged. The device is told, and must send a new request to ask again. Deny anything you did not start or do not recognize.']])];
 }
@@ -213,6 +280,7 @@ function confirmSection() {
   api('/api/v1/gates').then(({ items }) => {
     const usable = items.filter(g => (g.state ?? 'active') === 'active');
     replace(select, usable.map(g => h('option', { value: g.id }, `${g.label} (${g.kind})`)));
+    if (select.dataset.wanted) select.value = select.dataset.wanted;
     select.disabled = false;
   }, () => { replace(select, h('option', { value: '' }, 'Could not load your gates')); });
   return section;
@@ -228,9 +296,8 @@ function readConfirm(form) {
 
 /** @param {() => void} [retry] repeats the refused decision once the owner has confirmed it is them */
 function failure(error, retry) {
-  if (error.code === 'reverification_required' && retry) {
-    return reverifyNotice({ what: 'This device asks for permissions on devicebasedauth.org itself, so approving it needs a sign-in or confirmation from the last 10 minutes.', retry });
-  }
+  // The page asks first, so this is a confirmation that ran out a moment ago; the steps come back.
+  if (error.code === 'reverification_required' && retry) return notice('warn', h('strong', {}, 'Please confirm it is you again. '), 'Your confirmation ran out before you approved. Nothing has been done yet. ', h('a', { href: '#readiness', onclick: event => { event.preventDefault(); readyBox.scrollIntoView({ block: 'start' }); } }, 'Back to the steps'), '.');
   if (error.status === 402) {
     return notice('error', h('p', {}, h('strong', {}, 'Insufficient balance. '), `Approving costs ${money(error.details?.price_microdollars ?? info.price_microdollars)}`,
       error.details?.needed_microdollars ? `; you need ${money(error.details.needed_microdollars)} more` : '', '.'),
@@ -271,7 +338,7 @@ async function boot() {
   }
   // Signed out, the sign-in panel says what this page is for, so the page's own intro waits.
   const intro = $('#approve-intro');
-  const showForm = () => { replace(signInArea); intro.hidden = false; replace(root, summary, approvalForm()); markOwnGithubPages(); };
+  const showForm = () => { replace(signInArea); intro.hidden = false; replace(root, readyBox, summary, approvalForm()); markOwnGithubPages(); };
   if (mode) showForm();
   else {
     intro.hidden = true;

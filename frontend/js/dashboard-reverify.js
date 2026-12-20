@@ -10,6 +10,7 @@ import { authMode, reauthenticate } from './auth.js';
 import { h, replace, notice } from './html.js';
 import { labeled, withHelp, hint, describe } from './help.js';
 import { errorNotice, errorDocsLink } from './errors.js';
+import { signInToConfirm } from './confirm-sign-in.js';
 import { firstPasskeyOffer, firstPasskeyWait } from './first-passkey.js';
 
 /**
@@ -38,7 +39,7 @@ export function reverifyNotice({ what, retry }) {
  * add a gate, which then confirms this one.
  * @param {() => void} again asks for the confirmation once more
  */
-async function noGateHelp(again) {
+export async function noGateHelp(again) {
   const docs = errorDocsLink({ code: 'no_reverify_gate', status: 409 });
   const why = h('p', {}, h('strong', {}, 'This account has nothing set up that can confirm it is you. '),
     'This change needs proof from something other than this browser: a passkey or security key, an authenticator app, or another of your devices, added on the Gates page. None is set up and active. ', docs, '.');
@@ -74,12 +75,21 @@ async function noGateHelp(again) {
  * A panel that opens (or reads) a re-verification and polls it until a gate answers.
  * @param {{ onDone?: () => void, retry?: () => void }} options onDone runs once it is confirmed;
  *   retry, when given, is offered as a "Try again" button that repeats the refused operation
+ * @param {() => void} [options.beforeLeaving] saves what was typed, as signing in may leave the page
  * @returns {Promise<HTMLElement>}
  */
-export async function reverifyPanel({ onDone, retry } = {}) {
+export async function reverifyPanel({ onDone, retry, beforeLeaving } = {}) {
   const panel = h('div', { class: 'stack', id: 'reverify-panel' });
   let timer = null; let shown = null;
   const stop = () => { clearInterval(timer); timer = null; };
+
+  const confirmed = () => {
+    stop();
+    const again = retry ? h('button', { type: 'button', id: 'reverify-retry', onclick: () => { again.disabled = true; retry(); } }, 'Try again') : null;
+    replace(panel, notice('success', h('strong', {}, 'Confirmed. '), `For the next 10 minutes this browser can do what needs a recent sign-in. ${retry ? '' : 'Try again now.'}`),
+      again ? h('div', { class: 'actions' }, withHelp(again, 'Repeats the change that asked you to confirm, exactly as you made it.')) : null);
+    onDone?.();
+  };
 
   const ask = async answer => {
     if (!panel.isConnected && shown !== null) { stop(); return; }
@@ -94,17 +104,11 @@ export async function reverifyPanel({ onDone, retry } = {}) {
       if (answer) { replace(status, errorNotice(error)); return; }
       stop(); replace(panel, errorNotice(error)); return;
     }
-    if (result.status === 'reverified') {
-      stop();
-      const again = retry ? h('button', { type: 'button', id: 'reverify-retry', onclick: () => { again.disabled = true; retry(); } }, 'Try again') : null;
-      replace(panel, notice('success', h('strong', {}, 'Confirmed. '), `For the next 10 minutes this browser can do what needs a recent sign-in. ${retry ? '' : 'Try again now.'}`),
-        again ? h('div', { class: 'actions' }, withHelp(again, 'Repeats the change that asked you to confirm, exactly as you made it.')) : null);
-      onDone?.(); return;
-    }
+    if (result.status === 'reverified') { confirmed(); return; }
     if (result.status === 'denied') {
       stop();
       const why = hint('Opens a new request to your gates, with a new number.');
-      replace(panel, notice('error', 'Not confirmed: a gate refused, or nobody answered in time. ', describe(h('button', { type: 'button', class: 'link', onclick: () => { shown = null; ask(); } }, 'Ask again'), why), h('br'), why));
+      replace(panel, notice('error', 'Not confirmed: a gate refused, or nobody answered in time. ', describe(h('button', { type: 'button', class: 'link', onclick: () => { shown = null; ask(); } }, 'Ask again'), why), h('br'), why), signIn);
       return;
     }
     const req = result.gate_request;
@@ -129,10 +133,14 @@ export async function reverifyPanel({ onDone, retry } = {}) {
     replace(panel,
       h('p', { class: 'muted' }, 'Some changes need proof that it is really you at this browser. Confirm with one of your gates; nothing changes until you do.'),
       h('p', {}, 'Number ', h('strong', { class: 'mono', id: 'reverify-number' }, req.number), ' — whoever approves elsewhere types this number.'),
-      ...totp, keys, devices, status);
+      ...totp, keys, devices, signIn, status);
     if (!timer) timer = setInterval(() => ask(), Math.max(2, req.retry_after || 2) * 1000);
   };
   const status = h('div', { class: 'reverify-status' });
-  await ask();
+  // A Google or GitHub sign-in confirms as well as a gate, and is the way when there is no gate.
+  const how = await api('/api/v1/session/confirmation').catch(() => null);
+  const signIn = how?.sign_in ? signInToConfirm({ onDone: confirmed, beforeLeaving }) : null;
+  if (signIn && !how.gates.length) replace(panel, h('p', { class: 'muted' }, 'Some changes need proof that it is really you at this browser. Nothing changes until you confirm.'), signIn);
+  else await ask();
   return panel;
 }

@@ -18,6 +18,7 @@ export const GATE_ROUTES = [
   { method: 'GET', path: `${V1}/session`, access: SESSION, handler: 'dashboard-session' },
   { method: 'POST', path: `${V1}/session/confirm`, access: SESSION, handler: 'dashboard-session' },
   { method: 'POST', path: `${V1}/session/recover`, access: SESSION, handler: 'dashboard-session' },
+  { method: 'GET', path: `${V1}/session/confirmation`, access: SESSION, handler: 'session-confirmation' },
   { method: 'POST', path: `${V1}/session/reverify`, access: SESSION, handler: 'session-reverify' },
   { method: 'POST', path: `${V1}/settings/recovery-codes`, access: SESSION, handler: 'recovery-codes' },
   { method: 'GET', path: `${V1}/settings/sign-in-gates`, access: 'gates:read', handler: 'sign-in-gates' },

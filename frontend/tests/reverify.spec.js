@@ -124,17 +124,18 @@ test('approving a device with dba:* permissions asks to confirm it is you on the
   const start = await startEnrollment(request, { name: 'docs runner', aud: ['devicebasedauth.org'], grants: [{ actions: ['dba:credentials:read'] }] });
   await page.goto(`/approve.html#${start.request}`);
   await page.getByLabel('Device name').fill('docs runner (renamed)');
-  await page.getByRole('button', { name: /^Approve for/ }).click();
-  await expect(page.locator('#approve-result')).toContainText('Please confirm it is you');
-  await expect(page.locator('#approve-result')).not.toContainText('/api/v1/');
+  // Asked for first, naming the gate; asking for the page opened no gate request.
+  await expect(page.locator('#readiness')).toContainText('Confirm it is you');
+  await expect(page.locator('#readiness')).toContainText('“Phone app” (authenticator app)');
+  await expect(page.getByRole('button', { name: /^Approve for/ })).toBeHidden();
   await expectHelp(page);
   await page.getByRole('button', { name: 'Confirm it is you' }).click();
   await page.getByLabel('Code from Phone app').fill(await code(secret, 1));
   await page.getByRole('button', { name: 'Confirm with code' }).click();
-  await expect(page.locator('#reverify-panel')).toContainText('Confirmed.');
-  await page.getByRole('button', { name: 'Try again' }).click();
+  await expect(page.locator('#readiness-done')).toContainText('You confirmed it is you; that lasts until');
+  await page.getByRole('button', { name: /^Approve for/ }).click();
   await expect(page.getByText('Approved — the device will pick up its credential')).toBeVisible();
-  // The retry sends the form as it was, changes included.
+  // The form is sent as it was, changes included.
   const poll = await (await request.get(start.poll_url.replace(/^https?:\/\/[^/]+/, ''))).json();
   expect(poll.status).toBe('approved');
   expect(JSON.parse(atob(poll.credential.split('.')[1].replace(/-/g, '+').replace(/_/g, '/'))).device.name).toBe('docs runner (renamed)');
@@ -146,11 +147,12 @@ test('connecting an app from a dashboard device asks to confirm it is you, then 
   await page.route('https://agent.example/**', route => route.fulfill({ status: 200, contentType: 'text/plain', body: 'back at the agent' }));
   const registered = await (await request.post('/oauth/register', { data: { client_name: 'Helpful Agent', redirect_uris: [redirect] } })).json();
   await page.goto(`/authorize.html?${new URLSearchParams({ client_id: registered.client_id, redirect_uri: redirect, response_type: 'code', state: 'st', code_challenge: 'E9Melhoa2OwvFrEMTJguCHaoeK1t8URWbuGJSstw-cM', code_challenge_method: 'S256', resource: `${new URL(baseURL).origin}/mcp`, scope: 'credentials:read' })}`);
-  await page.getByRole('button', { name: /^Allow / }).click();
+  await expect(page.locator('#readiness')).toContainText('An app you allow can act on your account');
+  await expect(page.getByRole('button', { name: /^Allow / })).toBeHidden();
   await page.getByRole('button', { name: 'Confirm it is you' }).click();
   await page.getByLabel('Code from Phone app').fill(await code(secret, 1));
   await page.getByRole('button', { name: 'Confirm with code' }).click();
-  await page.getByRole('button', { name: 'Try again' }).click();
+  await page.getByRole('button', { name: /^Allow / }).click();
   await page.waitForURL(url => url.hostname === 'agent.example');
   expect(new URL(page.url()).searchParams.get('code')).toBeTruthy();
 });
