@@ -1,6 +1,7 @@
 import { checkGrantAddressListUris } from './address-lists.js';
 import { checkGrantNamedListUris } from './named-lists.js';
 import { assert } from '../utils/errors.js';
+import { acceptsGrantor } from '../../packages/verify/src/grantors.js';
 import { rpc } from '../utils/rpc.js';
 import { randomId, derivedId } from '../utils/ids.js';
 import { price } from '../utils/pricing.js';
@@ -48,6 +49,17 @@ export function cleanJwk(jwk) {
 }
 
 /**
+ * Refuse audiences whose owner lets only some accounts issue credentials naming them
+ * (grantable_by, todo/device_principals.md DP1). Naming the audience at all is refused, not only
+ * its actions: a site may accept any credential naming it to identify the account.
+ */
+export function checkGrantors(records, account) {
+  for (const record of records) {
+    assert(acceptsGrantor(record, account), 'grantor_not_accepted', `${record.name} accepts credentials only from accounts its owner chose; ask its owner to issue this device a credential (spec/grantors.md)`, 403, { audience: record.name });
+  }
+}
+
+/**
  * Validate audiences, grants and lifetime against the registry. Every action must belong to the
  * namespace of one of the credential's audiences, and must be in that audience's catalog
  * (or be a wildcard within the namespace).
@@ -81,9 +93,11 @@ function cleanConfirmNet(net) {
   return JSON.parse(JSON.stringify(net));
 }
 
-export async function validateIssue(env, { aud, grants, lifetime_seconds, confirm: request_confirm }) {
+export async function validateIssue(env, { aud, grants, lifetime_seconds, confirm: request_confirm }, account) {
+  if (typeof account !== 'string' || !account) throw new Error('validateIssue needs the issuing account');
   assert(Array.isArray(aud) && aud.length >= 1 && aud.length <= 8 && aud.every(a => typeof a === 'string'), 'invalid_audience', 'aud must list 1–8 audience names');
   const audiences = await rpc(env.REGISTRY, 'global', 'get-many', { names: [...new Set(aud)] });
+  checkGrantors(Object.values(audiences), account);
   const problems = validateGrants(grants);
   assert(!problems.length, 'invalid_grants', problems.join('; '));
   checkGrantAddressListUris(env, grants);
@@ -172,7 +186,7 @@ export async function issueCredential(env, account, request, { source, chargeId,
   const jwk = cleanJwk(request.public_jwk);
   // `attestation` comes only from a verified key attestation (services/attestation.js), never
   // from a request body: cleanDevice drops anything else the caller put in device.
-  const validated = await validateIssue(env, request);
+  const validated = await validateIssue(env, request, account);
   const { aud, lifetime, gatePolicies, confirm } = validated;
   // A relay's egress (B10 N5) is the owner's word, beside the device claim the device sent.
   const relay = cleanRelay(request.relay, validated.grants, { delegated: !!parentGrants, workload: !!workload });
@@ -232,6 +246,9 @@ export async function renewCredential(env, device, body, now = Date.now()) {
   if (device.recovery) assert(record.jws === device.credential, 'unknown_credential', 'This credential is not the one devicebasedauth.org issued; enroll the device again', 403);
   // A credential that needs confirmation renews (or rotates) only while it holds one (plan §3.4).
   assert(!record.confirm || record.confirmed_until > now, 'confirmation_required', `Confirm this credential first (POST /api/v1/credentials/${payload.cid}/confirm)`, 403);
+  // A site whose owner has since limited who may issue credentials for it (grantable_by) is not
+  // renewed for other accounts: the credential runs out at its exp.
+  checkGrantors(Object.values(await rpc(env.REGISTRY, 'global', 'get-many', { names: payload.aud })), account);
   let rotation = null; let jkt = record.jkt; let status = record.status; let deviceId = record.device_id;
   if (body.new_key_proof) {
     let decoded;
@@ -271,6 +288,7 @@ export async function exchangeToken(env, device, { audience }, now = Date.now())
   assert(typeof audience === 'string' && payload.aud.includes(audience), 'invalid_audience', 'audience must be one of the credential\'s audiences');
   const registered = await rpc(env.REGISTRY, 'global', 'get', { name: audience });
   assert(registered.accept_access_tokens !== false, 'access_tokens_refused', `${audience} does not accept access tokens`, 403);
+  checkGrantors([registered], payload.acct);
   // A token never outlives the confirmation its credential holds, so it carries no confirmation
   // requirement of its own (it has no device key to bind a confirmation to).
   const confirmedUntil = confirmationUntil(device, now);

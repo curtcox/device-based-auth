@@ -24,7 +24,7 @@ export async function enrollmentTokens(route, request, env, auth) {
   // A delegating device could otherwise mint a token wider than its own grants.
   assert(!auth.device || canAccess({ ...auth, session: false }, SESSION), 'forbidden', 'Only the account owner or an API key can create enrollment tokens', 403);
   const body = await readJson(request, 65536);
-  const { aud, grants, lifetime } = await validateIssue(env, body);
+  const { aud, grants, lifetime } = await validateIssue(env, body, auth.account);
   if (hasDbaAction(grants)) requireRecentSignIn(auth, 'create an enrollment token with permissions on devicebasedauth.org itself (dba:*)');
   requireDbaActionsWithinScopes(auth, grants);
   const maxUses = body.max_uses ?? 1;

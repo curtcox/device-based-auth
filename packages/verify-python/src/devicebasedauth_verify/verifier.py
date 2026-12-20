@@ -182,7 +182,7 @@ class Verifier:
                  accept_connector_tokens: bool = False, refuse_workloads: bool = False,
                  online_api_key: Optional[str] = None, catalog: Optional[list] = None,
                  trust_proxy_headers: bool = False, address_lists=True, dns=None, rtt: Optional[dict] = None,
-                 area_lists=True, hours_lists=True):
+                 area_lists=True, hours_lists=True, accounts: Optional[list] = None):
         if not audience:
             raise ValueError("Verifier needs an audience")
         self.audience = audience
@@ -200,6 +200,11 @@ class Verifier:
         # Workload credentials (spec/credential.md §6c, a `wl` claim) are refused with 403
         # workload_not_accepted when the site reserves its actions for people.
         self.refuse_workloads = refuse_workloads
+        # The only issuing accounts (acct) to accept, or None for any (spec/grantors.md);
+        # others are refused with 403 grantor_not_accepted.
+        if accounts is not None and not (isinstance(accounts, (list, tuple)) and accounts and all(isinstance(a, str) and a for a in accounts)):
+            raise ValueError("accounts must be a non-empty list of account ids")
+        self.accounts = list(accounts) if accounts is not None else None
         self.online_api_key = online_api_key
         # True when every request arrives through Cloudflare (or a proxy that sets CF-Connecting-IP
         # and strips a client's own): only then does the header name the client off Workers.
@@ -332,6 +337,8 @@ class Verifier:
             result = verify_credential(credential, jwks=keys, issuer=self.issuer, audience=self.audience, now=self._clock(), typ=typ)
         if self.is_revoked(result["payload"]):
             raise VerificationError("revoked", "Credential has been revoked")
+        if self.accounts is not None and result["payload"].get("acct") not in self.accounts:
+            raise VerificationError("grantor_not_accepted", f"Credentials for {self.audience} are accepted only from accounts its owner chose")
         return result
 
     def verify_statement(self, statement: str, credential: str, max_age_seconds: int = STATEMENT_MAX_AGE) -> dict:

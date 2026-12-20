@@ -144,6 +144,16 @@ class VerifierTest(unittest.TestCase):
         result = strict.verify_request(request, action="hashbin:content:write")
         self.assertEqual((result["code"], result["status"]), ("workload_not_accepted", 403))
 
+    def test_accounts(self):
+        acct = self.verifier.verify_request(self.request(), action="hashbin:content:write")["account"]
+        listed = create_verifier("hashbin.org", fetch=self.issuer.fetch, now=self.clock, accounts=[acct])
+        self.assertTrue(listed.verify_request(self.request(), action="hashbin:content:write")["allow"])
+        other = create_verifier("hashbin.org", fetch=self.issuer.fetch, now=self.clock, accounts=["acct_other"])
+        result = other.verify_request(self.request(), action="hashbin:content:write")
+        self.assertEqual((result["code"], result["status"]), ("grantor_not_accepted", 403))
+        with self.assertRaises(ValueError):
+            create_verifier("hashbin.org", accounts=[])
+
     def test_wrong_audience(self):
         other = create_verifier("cronly.org", fetch=self.issuer.fetch, now=self.clock)
         self.assertEqual(other.verify_request(self.request(), action="hashbin:content:write")["code"], "wrong_audience")

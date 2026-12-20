@@ -4,6 +4,7 @@ import { price } from '../utils/pricing.js';
 import { verifyCredential, verifyProof, VerificationError } from '../../packages/verify/src/credential.js';
 import { evaluateGrants, actionNamespace, orgRequirements, grantCaveats } from '../../packages/verify/src/grants.js';
 import { jwks, issuerName } from '../services/issuer.js';
+import { acceptsGrantor } from '../../packages/verify/src/grantors.js';
 import { resolveAddressLists } from '../services/address-lists.js';
 import { resolveNamedLists } from '../services/named-lists.js';
 import { resolveAddressWebhooks } from '../services/address-check.js';
@@ -79,6 +80,9 @@ export async function authorize(request, env, auth, binding = false) {
     if (body.service_circle && !payload.cnf) return deny('proof_required', 'Service circle decisions require a device-bound credential');
     // An audience that turned access tokens off refuses the ones issued before it did.
     if (!payload.cnf && registered.accept_access_tokens === false) return deny('access_tokens_refused', `${body.audience} does not accept access tokens`);
+    // Credentials from accounts the audience's owner does not accept (grantable_by), including
+    // ones issued before the owner limited it.
+    if (!acceptsGrantor(registered, payload.acct)) return deny('grantor_not_accepted', `${body.audience} accepts credentials only from accounts its owner chose`);
     if (payload.cnf) {
       assert(typeof body.proof === 'string' && body.request?.method && body.request?.url, 'proof_required', 'A device credential needs proof, request.method and request.url');
       proof = await verifyProof(body.proof, { method: body.request.method, url: body.request.url, credential: body.credential, jkt: payload.cnf.jkt, now });

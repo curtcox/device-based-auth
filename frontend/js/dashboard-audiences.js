@@ -69,6 +69,41 @@ function audienceWebhook(audience) {
 }
 
 /** A catalog gate policy in words (spec/evaluation.md §3.8). */
+/**
+ * Who may issue credentials naming this site (grantable_by, spec/grantors.md): any account
+ * for its own devices, only this one, or this one and listed accounts.
+ */
+function audienceGrantors(audience) {
+  const current = audience.grantable_by ?? 'any';
+  const mode = Array.isArray(current) ? 'list' : current;
+  const select = h('select', { name: 'grantable_by' },
+    h('option', { value: 'any', selected: mode === 'any' }, 'Any account, for its own devices'),
+    h('option', { value: 'owner', selected: mode === 'owner' }, 'Only this account'),
+    h('option', { value: 'list', selected: mode === 'list' }, 'This account and the accounts listed below'));
+  const accounts = h('textarea', { name: 'grantor_accounts', rows: 2, placeholder: 'acct_…, one per line or separated by commas' }, Array.isArray(current) ? current.join('\n') : '');
+  const out = h('div', {});
+  const form = h('form', { class: 'stack grantors-form' },
+    h('h4', {}, 'Who may issue credentials for this site'),
+    labeled('Issued by', select,
+      'Any account: people give their own devices your actions, and your site tells accounts apart by acct. Only this account (or listed accounts): every device that uses your site holds a credential you issued, by approving that device’s enrollment request. People can still limit which of their devices they let use your site either way.'),
+    labeled('Other accounts', accounts,
+      'Only with “this account and the accounts listed below”: up to 20 devicebasedauth.org account ids, for example a colleague who also approves devices for this site. Your own account is always included.'),
+    h('div', { class: 'actions' }, withHelp(h('button', { type: 'submit' }, `Save for ${usd(state.config.prices.audience)}`),
+      `Saves who may issue credentials for ${audience.name}. Narrowing it also stops credentials other accounts already issued: they are not renewed, get no access tokens or sign-ins, and online decisions refuse them within a minute; verifiers that load your record refuse them too. Widening it again lets them work. Charges ${usd(state.config.prices.audience)}.`)));
+  form.addEventListener('submit', event => {
+    event.preventDefault();
+    busy(form, async () => {
+      try {
+        const chosen = select.value;
+        const grantable_by = chosen === 'list' ? splitList(accounts.value) : chosen;
+        const saved = await api(`/api/v1/audiences/${enc(audience.name)}`, { method: 'PATCH', body: { grantable_by } });
+        flash('success', `Saved who may issue credentials for ${saved.name}.`); await refreshStrip(); await render();
+      } catch (error) { reveal(out, errorBox(error)); }
+    });
+  });
+  return [form, out];
+}
+
 function describeGatePolicy(policy) {
   if (!policy?.require && policy?.fail_open !== false) return '—';
   return [policy.require ? `gates required${policy.kinds ? ` (${policy.kinds.join(', ')})` : ''}` : null, policy.fail_open === false ? 'no allow by timeout' : null].filter(Boolean).join('; ');
@@ -136,7 +171,7 @@ function describeChange(field, change) {
       JSON.stringify(from.gates) === JSON.stringify(to.gates) ? null : [' (gates: ', describeGatePolicy(from.gates), ' → ', describeGatePolicy(to.gates), ')']))
   ];
   const show = value => value === null || value === undefined ? 'none' : typeof value === 'string' ? value || 'none' : Array.isArray(value) && value.every(v => typeof v === 'string') ? value.join(', ') || 'none' : JSON.stringify(value);
-  const label = { description: 'Description', redirect_uris: 'Redirect URIs', revocation_webhook: 'Revocation webhook', accept_access_tokens: 'Accepts access tokens', sign_in_gates: 'Sign-in gates', server_keys: 'Server keys', connector: 'Connector' }[field] || field;
+  const label = { description: 'Description', redirect_uris: 'Redirect URIs', revocation_webhook: 'Revocation webhook', accept_access_tokens: 'Accepts access tokens', sign_in_gates: 'Sign-in gates', server_keys: 'Server keys', connector: 'Connector', grantable_by: 'Who may issue credentials' }[field] || field;
   return h('li', {}, `${label}: `, h('span', { class: 'muted' }, show(change.from)), ' → ', show(change.to));
 }
 
@@ -246,7 +281,7 @@ export async function audiences() {
       table(['Action', 'Allows', 'Gates'], (a.catalog || []).map(c => [h('code', {}, c.action), c.description, describeGatePolicy(c.gates)])),
       a.sign_in_gates ? h('p', { class: 'small' }, 'Signing in: ', describeGatePolicy(a.sign_in_gates)) : null,
       a.redirect_uris?.length ? h('p', { class: 'small' }, 'Redirect URIs: ', a.redirect_uris.join(', ')) : null,
-      audienceUpdate(a), audienceUsage(usage[i]), audienceWebhook(a), audienceGatePolicies(a))) : h('p', { class: 'muted' }, 'You have not registered an audience.'),
+      audienceUpdate(a), audienceUsage(usage[i]), audienceWebhook(a), audienceGrantors(a), audienceGatePolicies(a))) : h('p', { class: 'muted' }, 'You have not registered an audience.'),
     h('h2', {}, 'Register an audience'),
     h('p', {}, 'Enter the domain of a site that supports devicebasedauth.org. The site supplies the rest. ', h('a', { href: '/docs/site-setup.html' }, 'How a site adds support')),
     setup, setupOut, manual,

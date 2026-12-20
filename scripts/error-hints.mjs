@@ -65,6 +65,8 @@ export const ERROR_HINTS = {
   price_changed: { hint: 'The price changed since you saw it. Read the new quote and confirm again; nothing was charged.' },
   unchanged: { hint: 'What you sent equals what is already set. Change something, or leave it.' },
   access_tokens_refused: { hint: 'Send the device credential with a DPoP proof instead of an access token.' },
+  grantor_not_accepted: { hint: 'The site\'s owner chose which accounts may issue credentials for it. Ask the owner to approve this device from their account (start an enrollment and send them the link), or, if you own the site, add the account to grantable_by.' },
+  invalid_grantable_by: { hint: 'Send "any", "owner", or a list of up to 20 different account ids.' },
   bearer_not_allowed: { hint: 'Send public_jwk to get a credential bound to a key, or allow bearer tokens in the trust policy.' },
   no_grants: { hint: 'Add a grant for that site to the trust policy, or ask for one of the sites it names.' },
   policy_mismatch: { hint: 'Compare the claims the message names with the policy\'s rule: usually the repository, branch or environment differs. Correct the policy, or run the job from what it allows.' },

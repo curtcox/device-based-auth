@@ -55,7 +55,9 @@ class VerificationError(Exception):
 
     @property
     def status(self) -> int:
-        return 503 if self.code in UNAVAILABLE_CODES else 401
+        if self.code in UNAVAILABLE_CODES:
+            return 503
+        return 403 if self.code == "grantor_not_accepted" else 401
 
 
 def inspect_credential(jws: str) -> dict:

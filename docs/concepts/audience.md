@@ -13,3 +13,12 @@ Automation can request a 15-minute proof, publish it at the exact hostname, then
 document through REST or MCP before registering. Registration checks the document again. See the
 [domain proof contract](https://github.com/curtcox/device-based-auth/blob/main/spec/domain-proof.md)
 for authentication, costs and response codes.
+
+**Who may issue credentials for it.** By default any account may give its own devices a site's
+actions, and the site tells accounts apart by the credential's `acct`. A site's owner may instead set
+`grantable_by` to `"owner"` (or a list of accounts): then every device that uses the site holds a
+credential the owner issued, by approving that device's enrollment request, whoever owns the device.
+Either way a person can still limit which of their devices they let use the site. Narrowing the
+setting stops credentials other accounts already issued from being renewed or used online, and
+verifiers that load the site's record refuse them (`403 grantor_not_accepted`). See
+[spec/grantors.md](https://github.com/curtcox/device-based-auth/blob/main/spec/grantors.md).

@@ -157,11 +157,18 @@ test('devices, API keys, audiences and the panic button', async ({ page, request
   await expect(page.locator('.audience-usage tbody tr')).toHaveCount(1);
   // Revocation webhook (B1): nothing listens on port 9, so the test event is reported undelivered.
   await page.getByLabel(/Revocation webhook/).fill('http://localhost:9/hook');
-  await page.getByRole('button', { name: /^Save for/ }).click();
+  await page.locator('.webhook-form').getByRole('button', { name: /^Save for/ }).click();
   await expect(page.locator('#flash')).toContainText(`Revocation webhook for ${owner}.localhost saved.`);
   await expect(page.getByLabel(/Revocation webhook/)).toHaveValue('http://localhost:9/hook');
   await page.getByRole('button', { name: /^Send test event/ }).click();
   await expect(page.locator('.webhook-form')).toContainText('Not delivered');
+  // Who may issue credentials for the site (DP1): this account and one other.
+  await page.getByLabel('Issued by').selectOption('list');
+  await page.getByLabel('Other accounts').fill('acct_colleague');
+  await page.locator('.grantors-form').getByRole('button', { name: /^Save for/ }).click();
+  await expect(page.locator('#flash')).toContainText(`Saved who may issue credentials for ${owner}.localhost.`);
+  await expect(page.getByLabel('Issued by')).toHaveValue('list');
+  expect((await (await request.get(`/api/v1/audiences/${owner}.localhost`)).json()).grantable_by).toEqual(['acct_colleague']);
   // Gate policies (B7): require security-key or TOTP gates for an action, and no allow by timeout on sign-in.
   await page.getByText('Gate policies').click();
   await page.getByLabel(`Require gates for ${owner}:notes:read`).check();

@@ -37,7 +37,7 @@ export async function trustPolicies(route, request, env, auth) {
     return result;
   }
   requireRecentSignIn(auth, 'add a trust policy');
-  const input = await cleanPolicy(env, await readJson(request, 64 * 1024));
+  const input = await cleanPolicy(env, await readJson(request, 64 * 1024), auth.account);
   const policyId = randomId('wtp');
   // A policy that allows the bearer form gets one service record with a status bit: its tokens
   // carry that record's cid, so deleting the policy (or revoking the record) ends them all.
@@ -47,7 +47,7 @@ export async function trustPolicies(route, request, env, auth) {
   catch (error) { await rpc(env.REGISTRY, 'global', 'trust-policy-unindex', { id: policyId, account: auth.account }); throw error; }
 }
 
-async function cleanPolicy(env, body) {
+async function cleanPolicy(env, body, account) {
   const adapter = trustAdapter(body.kind);
   assert(adapter, 'invalid_policy', `kind must be one of ${Object.keys(TRUST_ADAPTERS).join(', ')}`);
   const name = String(body.name ?? '').replace(/[\p{Cc}\p{Cf}]/gu, '').trim().slice(0, 100);
@@ -56,7 +56,7 @@ async function cleanPolicy(env, body) {
   assert(Number.isSafeInteger(lifetime) && lifetime >= WORKLOAD_LIFETIME.min && lifetime <= WORKLOAD_LIFETIME.max, 'invalid_policy', `token_lifetime_s must be ${WORKLOAD_LIFETIME.min}–${WORKLOAD_LIFETIME.max}`);
   // The grants must be issuable as they are, so a policy never fails at exchange time for a reason
   // its owner could have been told now. dba:* actions are not offered to workloads.
-  const { aud, grants } = await validateIssue(env, { aud: body.aud, grants: body.grants, lifetime_seconds: lifetime });
+  const { aud, grants } = await validateIssue(env, { aud: body.aud, grants: body.grants, lifetime_seconds: lifetime }, account);
   assert(grants.every(g => g.actions.every(a => a !== '*' && !a.startsWith('dba:'))), 'invalid_policy', 'Workloads cannot be granted devicebasedauth.org (dba:) actions');
   // A workload acts for a job, not a person: it never carries the owner's linked identities.
   assert(grants.every(g => g.require?.subject === undefined), 'invalid_policy', 'Workload grants cannot use require.subject');

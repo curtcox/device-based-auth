@@ -263,7 +263,7 @@ Access: PUBLIC needs nothing; SESSION is the dashboard (Clerk session or a DBA b
 - `GET /api/v1/gate-requests/{id}` (authenticated): See `GET /api/v1/gate-requests`.
 - `POST /api/v1/gate-requests/{id}/answer` (authenticated): See `GET /api/v1/gate-requests`.
 - `POST /api/v1/gate-requests/{id}/cancel` (authenticated): See `GET /api/v1/gate-requests`.
-- `GET /api/v1/audiences` (public): Audiences (relying parties): list, read, register (domain check, charges the audience price) and change. revocation_webhook (https on the audience domain, or null) receives signed credentials.revoked events (spec/events.md); it is only shown to the owner. account_events: true (PATCH only, recent sign-in) also sends it account.changed events, the security changes to the owner's own account by audit id and type, at the account_event price each. A catalog entry may carry a gate policy, gates: { require, kinds, fail_open } (spec/evaluation.md §3.8): grants for that action must have gates (of those kinds), and fail_open: false refuses allows by timeout; it applies at once, also to credentials issued before it. sign_in_gates: { require, kinds, fail_open } is the same policy for signing in to the site. connector: { mcp_url, default_actions } (or null) names the site's own MCP server (https on the audience domain or a subdomain, one audience per URL) and the 1–20 catalog actions a client gets when it asks for none: MCP clients then connect to it with devicebasedauth.org as the authorization server, as to the first-party sites (spec/credential.md §6d; 409 mcp_url_taken).
+- `GET /api/v1/audiences` (public): Audiences (relying parties): list, read, register (domain check, charges the audience price) and change. revocation_webhook (https on the audience domain, or null) receives signed credentials.revoked events (spec/events.md); it is only shown to the owner. account_events: true (PATCH only, recent sign-in) also sends it account.changed events, the security changes to the owner's own account by audit id and type, at the account_event price each. A catalog entry may carry a gate policy, gates: { require, kinds, fail_open } (spec/evaluation.md §3.8): grants for that action must have gates (of those kinds), and fail_open: false refuses allows by timeout; it applies at once, also to credentials issued before it. sign_in_gates: { require, kinds, fail_open } is the same policy for signing in to the site. connector: { mcp_url, default_actions } (or null) names the site's own MCP server (https on the audience domain or a subdomain, one audience per URL) and the 1–20 catalog actions a client gets when it asks for none: MCP clients then connect to it with devicebasedauth.org as the authorization server, as to the first-party sites (spec/credential.md §6d; 409 mcp_url_taken). grantable_by says who may issue credentials naming the audience: "any" (the default: any account, for its own devices), "owner", or a list of 1–20 account ids besides the owner (400 invalid_grantable_by otherwise). Tightening applies to credentials already issued: their renewal, access tokens, sign-ins and online decisions are refused with grantor_not_accepted (decisions within a minute), and verifiers that load the audience record refuse them too.
 - `POST /api/v1/audiences` (audiences:write): See `GET /api/v1/audiences`.
 - `GET /api/v1/audiences/{name}` (public): See `GET /api/v1/audiences`.
 - `PATCH /api/v1/audiences/{name}` (audiences:write): See `GET /api/v1/audiences`.
@@ -795,6 +795,11 @@ A verifier MUST:
    verified confirmation's `iat`, `exp` and `by_timeout`, and the audience's catalog entry for
    the action (evaluation.md §3.8).
 
+A verifier MAY also accept credentials only from some issuing accounts (`acct`). An audience's
+owner states this in its record as `grantable_by` ([grantors.md](https://github.com/curtcox/device-based-auth/blob/main/spec/grantors.md)); a verifier that loads the record
+(`createVerifier({ catalog: true })`) or is given `accounts` refuses any other `acct` with 403
+`grantor_not_accepted`, after step 4.
+
 Evaluation (6) comes last; the reference library checks revocation (4) together with 1–2,
 before the proof. If the JWKS or status list cannot be fetched, verifiers MUST fail closed (deny).
 
@@ -802,12 +807,17 @@ before the proof. If the JWKS or status list cannot be fetched, verifiers MUST f
 `Authorization: DBA` credential or DBA access token in the request), `access_tokens_not_accepted`
 (a verifier set to refuse them, §6), `invalid_format`, `wrong_type`,
 `unknown_kid`, `invalid_signature`, `wrong_issuer`, `invalid_claims`, `wrong_audience`,
-`not_yet_valid`, `expired` (steps 1–2); `proof_required`, `invalid_proof`, `key_mismatch`,
+`not_yet_valid`, `expired` (steps 1–2); `grantor_not_accepted` ([grantors.md](https://github.com/curtcox/device-based-auth/blob/main/spec/grantors.md)); `proof_required`, `invalid_proof`, `key_mismatch`,
 `stale_proof`, `use_dpop_nonce`, `replayed_proof` (step 3); `revoked`, `status_unavailable`
 (step 4); a confirmation's codes (§9) prefixed `confirmation_` (step 5); `jwks_unavailable` when
 the JWKS cannot be fetched, and `catalog_unavailable` when a verifier set to load the audience's
 catalog has no copy of it. Conformance vectors: `credentials` and `proofs` in
 [`vectors/credentials.json`](https://github.com/curtcox/device-based-auth/blob/main/spec/vectors/credentials.json).
+
+### 5a. Who may issue credentials for an audience
+
+An audience's owner may let only some accounts issue credentials naming it (`grantable_by`); see
+[grantors.md](https://github.com/curtcox/device-based-auth/blob/main/spec/grantors.md).
 
 **Withdrawn issuer keys.** When an issuer key is compromised the service removes it from the JWKS,
 so every credential it signed fails step 1 (`unknown_kid`) once verifier caches refresh; verifiers

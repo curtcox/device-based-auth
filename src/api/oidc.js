@@ -19,6 +19,7 @@ import { TOKEN_EXCHANGE, assertionsEnabled } from '../auth/assertions.js';
 import { exchangeAssertion, exchangeIdJag } from './assertion-exchange.js';
 import { JWT_BEARER } from '../auth/id-jag.js';
 import { checkSignInRtt, issueSignInRtt, rttChallenge, RTT_KEY } from '../auth/dba-net.js';
+import { acceptsGrantor } from '../../packages/verify/src/grantors.js';
 
 const CODE_SECONDS = 60;
 const TOKEN_SECONDS = 600;
@@ -69,6 +70,14 @@ export async function oidcAuthorize(request, env, auth) {
   assert(['https:', 'http:'].includes(redirect.protocol), 'invalid_redirect_uri', 'redirect_uri must use https', 400);
   if (body.state !== undefined) redirect.searchParams.set('state', String(body.state));
   if (!body.approve) { redirect.searchParams.set('error', 'access_denied'); redirect.searchParams.set('iss', issuerName(env)); return { redirect: redirect.toString() }; }
+  // A site whose owner chose which accounts may hold its credentials (grantable_by) takes sign-ins
+  // only from those accounts.
+  if (audience && !acceptsGrantor(audience, auth.account)) {
+    redirect.searchParams.set('error', 'access_denied');
+    redirect.searchParams.set('error_description', `${audience.name} accepts sign-ins only from accounts its owner chose`);
+    redirect.searchParams.set('iss', issuerName(env));
+    return { redirect: redirect.toString(), denied: 'grantor_not_accepted' };
+  }
   assert(body.response_type === 'code', 'unsupported_response_type', 'response_type must be code');
   // Confidential OIDC sign-in (task B17 GO11): an owner-registered confidential client with no
   // MCP resource asking only for OIDC scopes (e.g. Firebase Identity Platform) authenticates with

@@ -9,6 +9,7 @@ import { canAccess, paysForReads, deviceSpendCap } from '../auth/scopes.js';
 import { cleanWebhookUrl, signEvent, postEvent } from '../services/webhooks.js';
 import { GATE_KINDS } from '../../packages/verify/src/grants.js';
 import { publicJwk } from '../../packages/verify/src/jose.js';
+import { ACCOUNT_ID, GRANTOR_LIMIT } from '../../packages/verify/src/grantors.js';
 import { cleanAudienceConnector, clearConnectorSiteCache } from '../services/audience-connectors.js';
 import { checkDomainProof, domainProofInstructions, domainProofUrl } from '../services/domain-proof.js';
 
@@ -105,6 +106,19 @@ export function cleanServerKeys(keys) {
   return out;
 }
 
+/**
+ * Who may issue credentials naming this audience (todo/device_principals.md DP1): "any" account
+ * for its own devices (the default, stored as no setting), "owner" only, or a list of accounts
+ * besides the owner. Returns the value to store; null means "any".
+ */
+export function cleanGrantableBy(value) {
+  if (value === null || value === 'any') return null;
+  if (value === 'owner') return 'owner';
+  assert(Array.isArray(value) && value.length >= 1 && value.length <= GRANTOR_LIMIT && value.every(a => typeof a === 'string' && ACCOUNT_ID.test(a)) && new Set(value).size === value.length,
+    'invalid_grantable_by', `grantable_by must be "any", "owner", or a list of 1–${GRANTOR_LIMIT} different account ids (the owner is always included)`);
+  return [...value];
+}
+
 /** Public audience record: the webhook URL and what it receives are the owner's business. */
 function publicAudience({ revocation_webhook: _hook, account_events: _events, ...audience }) { return audience; }
 
@@ -157,6 +171,7 @@ export function newAudience(name, body, env) {
   if (body.server_keys) record.server_keys = cleanServerKeys(body.server_keys);
   if (body.revocation_webhook) record.revocation_webhook = cleanWebhookUrl(body.revocation_webhook, name, env);
   if (body.connector) record.connector = cleanAudienceConnector(body.connector, name, namespace, record.catalog);
+  if (body.grantable_by !== undefined) { const grantors = cleanGrantableBy(body.grantable_by); if (grantors) record.grantable_by = grantors; }
   return record;
 }
 
@@ -182,6 +197,9 @@ export function audienceChanges(current, body, env) {
   if (body.sign_in_gates !== undefined) changes.sign_in_gates = body.sign_in_gates === null ? null : cleanGatePolicy(body.sign_in_gates, 'sign_in_gates') ?? null;
   if (body.revocation_webhook !== undefined) changes.revocation_webhook = cleanWebhookUrl(body.revocation_webhook, current.name, env);
   if (body.server_keys !== undefined) changes.server_keys = cleanServerKeys(body.server_keys);
+  // Tightening applies to credentials already issued too: renewal and online decisions refuse
+  // them, as do verifiers that load this record.
+  if (body.grantable_by !== undefined) changes.grantable_by = cleanGrantableBy(body.grantable_by);
   // Its MCP server for connectors (audience-connectors.js), checked against the catalog it will have.
   if (body.connector !== undefined) changes.connector = cleanAudienceConnector(body.connector, current.name, current.namespace, changes.catalog ?? current.catalog);
   else if (changes.catalog && current.connector) changes.connector = cleanAudienceConnector(current.connector, current.name, current.namespace, changes.catalog);

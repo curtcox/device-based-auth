@@ -50,10 +50,14 @@ func (e *VerificationError) Error() string {
 }
 
 // HTTPStatus is the response status a relying party should send for this failure: 503 when the
-// issuer could not be reached (fail closed, but tell the client to retry), else 401.
+// issuer could not be reached (fail closed, but tell the client to retry), 403 for an issuing
+// account the verifier does not accept, else 401.
 func (e *VerificationError) HTTPStatus() int {
 	if e.Code == "jwks_unavailable" || e.Code == "status_unavailable" {
 		return 503
+	}
+	if e.Code == "grantor_not_accepted" {
+		return 403
 	}
 	return 401
 }

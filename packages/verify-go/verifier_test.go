@@ -445,6 +445,24 @@ func TestRefuseWorkloads(t *testing.T) {
 	}
 }
 
+func TestAccounts(t *testing.T) {
+	env := newTestEnv(t)
+	token := env.credential(writeGrant, 4, AccessTyp)
+	request := func() *http.Request {
+		r := httptest.NewRequest("GET", testURL, nil)
+		r.Header.Set("Authorization", "Bearer "+token)
+		return r
+	}
+	acct := "acct_go" // the test credentials' issuing account
+	if d := mustDecide(t, env.verifier(func(o *Options) { o.Accounts = []string{acct} }), request(), Check{Action: "hashbin:content:write"}); !d.Allow {
+		t.Fatalf("listed account refused: %+v", d)
+	}
+	d := mustDecide(t, env.verifier(func(o *Options) { o.Accounts = []string{"acct_other"} }), request(), Check{Action: "hashbin:content:write"})
+	if d.Allow || d.Code != "grantor_not_accepted" || d.Status != 403 {
+		t.Fatalf("unlisted account accepted: %+v", d)
+	}
+}
+
 func TestConnectorTokens(t *testing.T) {
 	env := newTestEnv(t)
 	token := env.credential(writeGrant, 4, ConnectorTyp)

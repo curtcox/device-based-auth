@@ -283,6 +283,11 @@ A verifier MUST:
    verified confirmation's `iat`, `exp` and `by_timeout`, and the audience's catalog entry for
    the action (evaluation.md §3.8).
 
+A verifier MAY also accept credentials only from some issuing accounts (`acct`). An audience's
+owner states this in its record as `grantable_by` ([grantors.md](grantors.md)); a verifier that loads the record
+(`createVerifier({ catalog: true })`) or is given `accounts` refuses any other `acct` with 403
+`grantor_not_accepted`, after step 4.
+
 Evaluation (6) comes last; the reference library checks revocation (4) together with 1–2,
 before the proof. If the JWKS or status list cannot be fetched, verifiers MUST fail closed (deny).
 
@@ -290,12 +295,17 @@ before the proof. If the JWKS or status list cannot be fetched, verifiers MUST f
 `Authorization: DBA` credential or DBA access token in the request), `access_tokens_not_accepted`
 (a verifier set to refuse them, §6), `invalid_format`, `wrong_type`,
 `unknown_kid`, `invalid_signature`, `wrong_issuer`, `invalid_claims`, `wrong_audience`,
-`not_yet_valid`, `expired` (steps 1–2); `proof_required`, `invalid_proof`, `key_mismatch`,
+`not_yet_valid`, `expired` (steps 1–2); `grantor_not_accepted` ([grantors.md](grantors.md)); `proof_required`, `invalid_proof`, `key_mismatch`,
 `stale_proof`, `use_dpop_nonce`, `replayed_proof` (step 3); `revoked`, `status_unavailable`
 (step 4); a confirmation's codes (§9) prefixed `confirmation_` (step 5); `jwks_unavailable` when
 the JWKS cannot be fetched, and `catalog_unavailable` when a verifier set to load the audience's
 catalog has no copy of it. Conformance vectors: `credentials` and `proofs` in
 [`vectors/credentials.json`](vectors/credentials.json).
+
+### 5a. Who may issue credentials for an audience
+
+An audience's owner may let only some accounts issue credentials naming it (`grantable_by`); see
+[grantors.md](grantors.md).
 
 **Withdrawn issuer keys.** When an issuer key is compromised the service removes it from the JWKS,
 so every credential it signed fails step 1 (`unknown_kid`) once verifier caches refresh; verifiers

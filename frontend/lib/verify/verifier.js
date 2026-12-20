@@ -6,6 +6,7 @@
 import { verifyJws, decodeJws } from './jose.js';
 import { verifyCredential, verifyProof, verifyConfirmation, ReplayCache, VerificationError, DEFAULT_ISSUER, STATUS_LIST_TYP, CLOCK_SKEW } from './credential.js';
 import { evaluateGrants } from './grants.js';
+import { ACCOUNT_ID, grantorAccounts } from './grantors.js';
 import { verifyStatement as checkStatement } from './statement.js';
 import { decodeStatusList, getBit } from './status-list.js';
 import { verifyEvent } from './events.js';
@@ -102,6 +103,9 @@ export function credentialFromRequest(request) {
  *   acceptConnectorTokens — true to take connector tokens (spec/credential.md §6d): bearer tokens
  *               DBA gives an MCP client (Claude, ChatGPT, …) the owner connected to your site. They
  *               carry grants like an access token, with kind "connector". Refused by default.
+ *   accounts  — issuing accounts to accept (credentials' `acct`), e.g. ["acct_…"]: others are refused
+ *               with 403 grantor_not_accepted. With catalog: true, the audience record's own
+ *               grantable_by (todo/device_principals.md DP1) is applied as well. Default: any account.
  *   refuseWorkloads — true to refuse workload credentials (spec/credential.md §6c: a GitHub Actions
  *               or Google job's credential, with a `wl` claim) with 403 workload_not_accepted, for
  *               sites or routes that reserve their actions for people. Accepted by default.
@@ -155,6 +159,10 @@ export function createVerifier(options = {}) {
   let jwksCache = null; const statusCache = new Map();
   let catalog = new Map((Array.isArray(options.catalog) ? options.catalog : []).map(entry => [entry.action, entry]));
   let catalogCache = null; let catalogFailure = null;
+  // Issuing accounts accepted (DP1): a static list, and the audience record's grantable_by when the
+  // catalog is loaded. null accepts any account.
+  if (options.accounts !== undefined && !(Array.isArray(options.accounts) && options.accounts.length && options.accounts.every(a => typeof a === 'string' && ACCOUNT_ID.test(a)))) throw new Error('accounts must be a non-empty list of account ids');
+  let recordGrantors = null;
   // Revocations pushed by webhook (handleEvent): "uri#idx" -> credential exp. Checked before the
   // cached status list, so a pushed revocation takes effect before the list's TTL runs out.
   const pushedRevocations = new Map(); const seenEvents = new Map();
@@ -248,6 +256,7 @@ export function createVerifier(options = {}) {
     }
     catalogFailure = null;
     catalog = new Map(record.catalog.map(entry => [entry.action, entry]));
+    recordGrantors = grantorAccounts(record);
     catalogCache = { expires: now + jwksTtl };
     return catalog;
   }
@@ -271,7 +280,16 @@ export function createVerifier(options = {}) {
       keys = await jwks(true); result = await verifyCredential(credential, { jwks: keys, issuer, audience: aud, now: clock(), typ });
     }
     if (await isRevoked(result.payload)) throw new VerificationError('revoked', 'Credential has been revoked');
+    if (aud === audience) await checkGrantor(result.payload);
     return result;
+  }
+
+  /** Refuse credentials from issuing accounts this audience does not accept (DP1). */
+  async function checkGrantor(payload) {
+    await loadCatalog();
+    if ((options.accounts && !options.accounts.includes(payload.acct)) || (recordGrantors && !recordGrantors.includes(payload.acct))) {
+      throw new VerificationError('grantor_not_accepted', `Credentials for ${audience} are accepted only from accounts its owner chose`);
+    }
   }
 
   /**
@@ -323,7 +341,7 @@ export function createVerifier(options = {}) {
       }
       return { ok: true, kind: found.kind, payload, proof, confirmation, credential: found.credential, clientCert: verifiedCert };
     } catch (error) {
-      if (error instanceof VerificationError) return { ok: false, status: ['jwks_unavailable', 'status_unavailable', 'catalog_unavailable'].includes(error.code) ? 503 : 401, code: error.code, message: error.message };
+      if (error instanceof VerificationError) return { ok: false, status: ['jwks_unavailable', 'status_unavailable', 'catalog_unavailable'].includes(error.code) ? 503 : error.code === 'grantor_not_accepted' ? 403 : 401, code: error.code, message: error.message };
       throw error;
     }
   }

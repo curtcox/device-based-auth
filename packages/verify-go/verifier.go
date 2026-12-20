@@ -56,6 +56,9 @@ type Options struct {
 	// RefuseWorkloads refuses workload credentials (spec/credential.md §6c, IsWorkload) with 403
 	// workload_not_accepted, for sites that reserve their actions for people.
 	RefuseWorkloads bool
+	// Accounts, when not empty, lists the only issuing accounts (the credential's acct) to accept;
+	// others are refused with 403 grantor_not_accepted (spec/grantors.md).
+	Accounts []string
 	// Now is the clock in Unix seconds; default time.Now.
 	Now func() int64
 	// PublicOrigin, e.g. "https://hashbin.org", is how clients reach this server. DPoP proofs
@@ -379,7 +382,19 @@ func (v *Verifier) Verify(ctx context.Context, credential, typ string) (*Credent
 	if revoked {
 		return nil, fail("revoked", "Credential has been revoked")
 	}
+	if len(v.opts.Accounts) > 0 && !containsString(v.opts.Accounts, result.Claims.Account) {
+		return nil, fail("grantor_not_accepted", "Credentials for "+v.opts.Audience+" are accepted only from accounts its owner chose")
+	}
 	return result, nil
+}
+
+func containsString(list []string, value string) bool {
+	for _, item := range list {
+		if item == value {
+			return true
+		}
+	}
+	return false
 }
 
 // Presented is a credential found in request headers.
