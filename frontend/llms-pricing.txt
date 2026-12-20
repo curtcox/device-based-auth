@@ -455,6 +455,11 @@ account's compaction dropping the expired entry. Renewing a linked credential re
 within renew's counts. Home rules are `trust_change`; the revocations a tightened rule makes were
 prepaid by the issues they revoke. Invitations are signed and not stored, so they are free.
 
+A credential that asks its owner to approve one change (`POST /api/v1/change-requests`) pays
+`change_request` (72 µ$, its floor; **proposed**) when it asks, whatever the answer: the request, the
+decision, carrying it out and the rows' later deletes (2 Worker requests, 12 DO requests, 30 rows,
+3 KB × 13 months). Gates it contacts and an audience change it makes are charged as they always are.
+
 ## Open questions for the owner
 
 1. Renew is 3 µ$ above its floor (22) and could go down to it (D6). Recalibrate all prices from a

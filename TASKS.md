@@ -328,7 +328,8 @@ the detail.
     Deploy cloudflare-sts in your Cloudflare account, run docs/ops/live-checks.md 2.3b, then set PROVIDER_FLAGS oidc_broker_links true
   - [x] One-click audience registration from a site's own setup file ^audience-setup needs:js,docs,tests who:claude done:2026-12-18
   - [x] Push account changes to the owner's own audiences ^account-change-events needs:js who:claude done:2026-12-19
-  - [/] Let a caller ask the owner to approve one exact account change, over REST and MCP ^owner-approved-changes needs:js,docs,tests who:claude
+  - [x] Let a caller ask the owner to approve one exact account change, over REST and MCP ^owner-approved-changes needs:js,docs,tests who:claude done:2026-12-20
+    POST /api/v1/change-requests, MCP request_change, dba changes; change-requests.test.js, changes.test.js, changes.spec.js
   - [ ] API keys over REST, MCP and the CLI, with the secret sealed to the requester ^api-keys-api needs:js,docs,tests after:owner-approved-changes
   - [ ] Add, remove and test gates from MCP and the CLI ^gates-mcp needs:js,docs,tests after:owner-approved-changes
   - [ ] Accept account_events in the audience file and its MCP tools ^account-events-apply needs:js,docs,tests after:owner-approved-changes
@@ -350,6 +351,8 @@ the detail.
   - [x] A browser made a device can confirm it is you by signing in with Google or GitHub, in place ^confirm-by-sign-in needs:js,tests who:claude done:2026-12-19
   - [ ] Browser tests of every sign-in page for both kinds of account ^both-sign-ins-tests needs:js,tests
   - [ ] Should a site be able to ask for the person's name, email or GitHub login? ^sign-in-claims needs:decide who:curt
+  - [ ] Approve the price of a change request, 72 µ$ ^change-request-price needs:decide who:curt
+    At its floor (worst-case cost 43 µ$); docs/business/pricing.md, src/utils/pricing.js
 - [x] Help on every interactive page, kept by a browser test ^page-help who:claude needs:js done:2026-12-19
 - [x] Deleting a gate named by sign-in gates locked them ^deleted-gate-lockout who:claude needs:js done:2026-12-19
 - [x] Provider links form sent kinds the Anthropic and OpenAI adapters refuse ^link-kinds-mismatch who:claude needs:js done:2026-12-19

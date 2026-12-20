@@ -139,8 +139,11 @@ export class AccountGates {
   }
 
   /** `delayed` ({ cid, device_id }): a first passkey asked for without a recent sign-in (first-passkey.js). */
-  async op_create_gate({ input, account, delayed = null }, now) {
-    const { gate, setup } = await this.tx(async tx => {
+  async op_create_gate({ input, account, delayed = null, change_id = null }, now) {
+    const { gate, setup, existing } = await this.tx(async tx => {
+      // An approved change carried out twice (its first caller died part way) adds one gate.
+      const same = change_id && [...(await tx.list({ prefix: 'gate:' })).values()].find(g => g.change_id === change_id);
+      if (same) return { gate: same, existing: true };
       if (delayed) {
         await this.assertNoOtherWay(tx, delayed);
         await this.dropUnfinishedFirstPasskeys(tx);
@@ -150,10 +153,11 @@ export class AccountGates {
         created.gate.delayed = { cid: delayed.cid, device_id: delayed.device_id };
         await tx.put(gateKey(created.gate.id), created.gate);
       }
+      if (change_id) { created.gate.change_id = change_id; await tx.put(gateKey(created.gate.id), created.gate); }
       await this.audit(tx, now, 'gate.created', { id: created.gate.id, kind: created.gate.kind, ...(created.gate.device_id ? { device_id: created.gate.device_id } : {}), ...(created.gate.url ? { url: created.gate.url } : {}), ...(created.gate.kind === 'group' ? { provider: created.gate.provider, org: created.gate.org, group: created.gate.group, n: created.gate.n } : {}) }, { security: created.gate.state === 'active' });
       return created;
     });
-    if (gate.state === 'active') await this.announceGate(gate, now);
+    if (gate.state === 'active' && !existing) await this.announceGate(gate, now);
     return { ...visibleGate(gate), ...(setup ? { setup } : {}) };
   }
 
@@ -297,6 +301,7 @@ export class AccountGates {
       assert(found && requestUntil(found) > now, 'not_found', 'Gate request not found or expired', 404);
       await answerRequest(tx, found, { entry, gate, decision, answerer, proof }, now, { env: this.env, account, failures: this.factorFailures });
       await this.audit(tx, now, decision === 'allow' ? 'gate.approved' : 'gate.refused', { id, gate, cid: found.cid, action: found.action, audience: found.audience, by: answerer.device_id ?? 'session' });
+      if (found.change && found.outcome) await this.changeAnswered(tx, found, now);
       // This answer may finish a request whose other entries passed by timeout.
       if (found.outcome === 'allow' && found.by_timeout) await this.auditSettled(tx, found, now, byTimeout);
       return found;

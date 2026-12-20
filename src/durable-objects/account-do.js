@@ -4,7 +4,7 @@ import { tallyMeter, tallyAccount, refusalError, topupUrl } from './tally.js';
 import { randomId } from '../utils/ids.js';
 import { runVia, currentVia } from '../utils/request-context.js';
 import { requestUntil } from './gate-requests.js';
-import { PAGE, scheduleCompaction, dashboardState } from './account/shared.js';
+import { PAGE, scheduleCompaction, spendWithin, dashboardState } from './account/shared.js';
 import { AccountJoined } from './account/joined.js';
 import { AccountJoinedEvents } from './account/joined-events.js';
 import { AccountAppBudgets } from './account/app-budgets.js';
@@ -18,6 +18,7 @@ import { AccountGateDelivery } from './account/gate-delivery.js';
 import { AccountSignIn } from './account/sign-in.js';
 import { AccountReverify } from './account/reverify.js';
 import { AccountFirstPasskey, visibleFirstPasskey } from './account/first-passkey.js';
+import { AccountChangeRequests } from './account/change-requests.js';
 import { AccountRecovery } from './account/recovery.js';
 import { AccountEmailAddress } from './account/email-address.js';
 import { AccountClerkLink } from './account/clerk-link.js';
@@ -296,23 +297,13 @@ export class AccountDO {
 
   async op_charge({ id, kind, amount, aggregate, detail, circle_read_budget, audience_budget }, now) {
     return this.tx(async tx => {
-      let cred, spent = 0;
-      const month = new Date(now).toISOString().slice(0, 7);
       // A device's monthly spending limit on circle reads, or on audience writes (staging,
       // done/staged_provisioning.md): counted on the credential's own record, so it ages out with it.
       const budget = circle_read_budget ?? audience_budget;
-      const field = circle_read_budget ? 'circle_read_spend' : 'audience_spend';
-      if (budget) {
-        assert(Number.isSafeInteger(budget.limit_microdollars) && budget.limit_microdollars >= 0 && (circle_read_budget ? kind === 'read' && aggregate === true && !audience_budget : kind === 'audience'), 'invalid_budget', 'Invalid credential budget');
-        cred = await tx.get(`cred:${budget.cid}`);
-        assert(cred && !cred.revoked_at && cred.exp * 1000 > now, 'revoked', 'Credential is no longer active', 401);
-        spent = cred[field]?.month === month ? cred[field].microdollars : 0;
-        assert(spent + amount <= budget.limit_microdollars, 'credential_budget_reached', circle_read_budget ? 'This device has reached its circle policy read limit for this month'
-          : "This credential has reached its grant's monthly spending limit on audience changes; the owner can make this change, or wait for the next UTC month", 402,
-        { cid: budget.cid, limit_microdollars: budget.limit_microdollars, spent_microdollars: spent, price_microdollars: amount, month });
-      }
+      if (budget) assert(Number.isSafeInteger(budget.limit_microdollars) && budget.limit_microdollars >= 0 && (circle_read_budget ? kind === 'read' && aggregate === true && !audience_budget : kind === 'audience'), 'invalid_budget', 'Invalid credential budget');
+      const spend = budget ? await spendWithin(tx, budget, circle_read_budget ? 'circle_read_spend' : 'audience_spend', amount, now, circle_read_budget ? 'This device has reached its circle policy read limit for this month' : undefined) : null;
       const paid = await charge(tx, { id, kind, amount, aggregate, detail }, now);
-      if (cred) await tx.put(`cred:${cred.cid}`, { ...cred, [field]: { month, microdollars: spent + paid.charged } });
+      await spend?.(paid.charged);
       // A charge of its own (an audience change) leaves ledger and receipt rows to age out.
       if (!aggregate && !paid.duplicate) await scheduleCompaction(tx, now);
       return paid;
@@ -406,7 +397,7 @@ export class AccountDO {
  * `this` bound to the AccountDO, as when they were written in one class: they are copied onto its
  * prototype so op_* dispatch, the alarm and tests find them on the object itself.
  */
-const OPERATION_GROUPS = [AccountAppBudgets, AccountJoined, AccountJoinedEvents, AccountKeys, AccountLeakedKeys, AccountCredentials, AccountNotices, AccountAuthorize, AccountGates, AccountGateDelivery, AccountSignIn, AccountReverify, AccountFirstPasskey, AccountRecovery, AccountEmailAddress, AccountClerkLink, AccountCompaction, AccountDormancy, AccountEmail, AccountEvents, AccountAddressLists, AccountNamedLists, AccountExport, AccountAddressCheck, AccountRelayStatus, AccountLinks, AccountClaudeLinked, AccountOperatorPayer, AccountLinkEvents, AccountTrustPolicies, AccountHomeLinks, AccountConnectors, AccountGateway, AccountMcpEvents, AccountMcpTasks, AccountOAuthClients, AccountIdentities, AccountMemberships, AccountIdentitySignals, AccountAssertionIssuers, AccountGroupInvites, AccountCircles, AccountCirclePolicyRead, AccountServiceCircles, AccountCircleChanges, AccountProviderInstalls, AccountCertificateAuthorities, AccountDashboardNet];
+const OPERATION_GROUPS = [AccountAppBudgets, AccountJoined, AccountJoinedEvents, AccountKeys, AccountLeakedKeys, AccountCredentials, AccountNotices, AccountAuthorize, AccountGates, AccountGateDelivery, AccountSignIn, AccountReverify, AccountFirstPasskey, AccountRecovery, AccountEmailAddress, AccountClerkLink, AccountCompaction, AccountDormancy, AccountEmail, AccountEvents, AccountAddressLists, AccountNamedLists, AccountExport, AccountAddressCheck, AccountRelayStatus, AccountLinks, AccountClaudeLinked, AccountOperatorPayer, AccountLinkEvents, AccountTrustPolicies, AccountHomeLinks, AccountChangeRequests, AccountConnectors, AccountGateway, AccountMcpEvents, AccountMcpTasks, AccountOAuthClients, AccountIdentities, AccountMemberships, AccountIdentitySignals, AccountAssertionIssuers, AccountGroupInvites, AccountCircles, AccountCirclePolicyRead, AccountServiceCircles, AccountCircleChanges, AccountProviderInstalls, AccountCertificateAuthorities, AccountDashboardNet];
 for (const group of OPERATION_GROUPS) {
   for (const [name, descriptor] of Object.entries(Object.getOwnPropertyDescriptors(group.prototype))) {
     if (name === 'constructor') continue;

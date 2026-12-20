@@ -1,3 +1,4 @@
+import { changeDropAt } from './change-requests.js';
 import { RECORD_RETENTION_MS, EXPIRED_VISIBLE_MS, COMPACTION_INTERVAL_MS, enrollmentTokenState } from './shared.js';
 
 const COMPACTION_PAGE = 500;
@@ -69,6 +70,10 @@ export class AccountCompaction {
     // they have been expired for 30 days; a revoked one went when its issuer said so.
     for (const [key, held] of await this.storage.list({ prefix: 'held:' })) {
       const dropAt = held.exp * 1000 + EXPIRED_VISIBLE_MS;
+      if (dropAt <= now) due.push(key); else soonest(dropAt);
+    }
+    for (const [key, change] of await this.storage.list({ prefix: 'chreq:' })) {
+      const dropAt = changeDropAt(change);
       if (dropAt <= now) due.push(key); else soonest(dropAt);
     }
     for (let i = 0; i < due.length; i += 128) await this.storage.delete(due.slice(i, i + 128));

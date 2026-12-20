@@ -507,6 +507,65 @@
         }
        },
        {
+        "name": "request_change",
+        "title": "Request an account change",
+        "description": "Ask the account owner to approve one exact change this credential may not make alone. kind account_events_on with params { audience } needs audiences:write; gate_add (params as POST /api/v1/gates, kind webhook or dba-device) and gate_remove { gate } need gates:write. Returns an id, the summary the owner sees and approve_url to show them; nothing changes until they approve. wait_seconds: 60 to 345600, default 900. Charged change_request.",
+        "inputSchema": {
+         "type": "object",
+         "properties": {
+          "kind": {
+           "type": "string"
+          },
+          "params": {
+           "type": "object"
+          },
+          "wait_seconds": {
+           "type": "integer"
+          }
+         },
+         "required": [
+          "kind",
+          "params"
+         ],
+         "additionalProperties": false
+        },
+        "annotations": {
+         "title": "Request an account change",
+         "readOnlyHint": false,
+         "destructiveHint": false,
+         "idempotentHint": false,
+         "openWorldHint": false
+        },
+        "_meta": {
+         "openai/toolInvocation/invoking": "Asking the owner…",
+         "openai/toolInvocation/invoked": "Change requested"
+        }
+       },
+       {
+        "name": "get_change_request",
+        "title": "Get change request",
+        "description": "Where a requested change stands: pending, approved, applying, applied (with result), denied, failed (with error) or expired. Poll it no more than every few seconds, or come back later with the id.",
+        "inputSchema": {
+         "type": "object",
+         "properties": {
+          "id": {
+           "type": "string"
+          }
+         },
+         "required": [
+          "id"
+         ],
+         "additionalProperties": false
+        },
+        "annotations": {
+         "title": "Get change request",
+         "readOnlyHint": true,
+         "destructiveHint": false,
+         "idempotentHint": true,
+         "openWorldHint": false
+        }
+       },
+       {
         "name": "list_gate_requests",
         "title": "List gate requests",
         "description": "Gate requests waiting for this device to answer, with answer_as: [{ entry, gate }]. Only for a device credential holding dba:approvals:answer; API keys cannot see or answer gate requests.",
@@ -809,7 +868,7 @@
  ],
  "output": [
   "Server devicebasedauth, offers tools and prompts and resources",
-  "[table] [{\"tool\":\"whoami\",\"read only\":\"yes\",\"destructive\":\"no\"},{\"tool\":\"joined_balances\",\"read only\":\"yes\",\"destructive\":\"no\"},{\"tool\":\"balance\",\"read only\":\"yes\",\"destructive\":\"no\"},{\"tool\":\"list_credentials\",\"read only\":\"yes\",\"destructive\":\"no\"},{\"tool\":\"get_credential\",\"read only\":\"yes\",\"destructive\":\"no\"},{\"tool\":\"request_enrollment\",\"read only\":\"no\",\"destructive\":\"no\"},{\"tool\":\"revoke_credential\",\"read only\":\"no\",\"destructive\":\"yes\"},{\"tool\":\"quote\",\"read only\":\"yes\",\"destructive\":\"no\"},{\"tool\":\"audience_domain_proof\",\"read only\":\"yes\",\"destructive\":\"no\"},{\"tool\":\"verify_audience_domain_proof\",\"read only\":\"no\",\"destructive\":\"no\"},{\"tool\":\"get_audience\",\"read only\":\"yes\",\"destructive\":\"no\"},{\"tool\":\"setup_audience\",\"read only\":\"no\",\"destructive\":\"yes\"},{\"tool\":\"plan_audience\",\"read only\":\"yes\",\"destructive\":\"no\"},{\"tool\":\"apply_audience\",\"read only\":\"no\",\"destructive\":\"yes\"},{\"tool\":\"inspect_credential\",\"read only\":\"yes\",\"destructive\":\"no\"},{\"tool\":\"list_gates\",\"read only\":\"yes\",\"destructive\":\"no\"},{\"tool\":\"list_gate_requests\",\"read only\":\"yes\",\"destructive\":\"no\"},{\"tool\":\"list_group_invites\",\"read only\":\"yes\",\"destructive\":\"no\"},{\"tool\":\"answer_group_invite\",\"read only\":\"no\",\"destructive\":\"no\"},{\"tool\":\"answer_gate_request\",\"read only\":\"no\",\"destructive\":\"no\"},{\"tool\":\"docs_search\",\"read only\":\"yes\",\"destructive\":\"no\"},{\"tool\":\"evaluate_grants\",\"read only\":\"yes\",\"destructive\":\"no\"}]",
+  "[table] [{\"tool\":\"whoami\",\"read only\":\"yes\",\"destructive\":\"no\"},{\"tool\":\"joined_balances\",\"read only\":\"yes\",\"destructive\":\"no\"},{\"tool\":\"balance\",\"read only\":\"yes\",\"destructive\":\"no\"},{\"tool\":\"list_credentials\",\"read only\":\"yes\",\"destructive\":\"no\"},{\"tool\":\"get_credential\",\"read only\":\"yes\",\"destructive\":\"no\"},{\"tool\":\"request_enrollment\",\"read only\":\"no\",\"destructive\":\"no\"},{\"tool\":\"revoke_credential\",\"read only\":\"no\",\"destructive\":\"yes\"},{\"tool\":\"quote\",\"read only\":\"yes\",\"destructive\":\"no\"},{\"tool\":\"audience_domain_proof\",\"read only\":\"yes\",\"destructive\":\"no\"},{\"tool\":\"verify_audience_domain_proof\",\"read only\":\"no\",\"destructive\":\"no\"},{\"tool\":\"get_audience\",\"read only\":\"yes\",\"destructive\":\"no\"},{\"tool\":\"setup_audience\",\"read only\":\"no\",\"destructive\":\"yes\"},{\"tool\":\"plan_audience\",\"read only\":\"yes\",\"destructive\":\"no\"},{\"tool\":\"apply_audience\",\"read only\":\"no\",\"destructive\":\"yes\"},{\"tool\":\"inspect_credential\",\"read only\":\"yes\",\"destructive\":\"no\"},{\"tool\":\"list_gates\",\"read only\":\"yes\",\"destructive\":\"no\"},{\"tool\":\"request_change\",\"read only\":\"no\",\"destructive\":\"no\"},{\"tool\":\"get_change_request\",\"read only\":\"yes\",\"destructive\":\"no\"},{\"tool\":\"list_gate_requests\",\"read only\":\"yes\",\"destructive\":\"no\"},{\"tool\":\"list_group_invites\",\"read only\":\"yes\",\"destructive\":\"no\"},{\"tool\":\"answer_group_invite\",\"read only\":\"no\",\"destructive\":\"no\"},{\"tool\":\"answer_gate_request\",\"read only\":\"no\",\"destructive\":\"no\"},{\"tool\":\"docs_search\",\"read only\":\"yes\",\"destructive\":\"no\"},{\"tool\":\"evaluate_grants\",\"read only\":\"yes\",\"destructive\":\"no\"}]",
   "isError: false; credential for devicebasedauth.org",
   "- May \"dba:credentials:read\", on any resource.",
   "[table] [{\"id\":\"dba:error/insufficient_balance\",\"kind\":\"error\",\"title\":\"insufficient_balance\"}]",

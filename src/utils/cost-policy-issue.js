@@ -50,3 +50,15 @@ export const ISSUE_COUNT = { workerRequests: 3, doRequests: 21, rowWrites: 28, c
  * and issue's own counts.
  */
 export const HOME_LINK_COUNT = { workerRequests: 0, doRequests: 3, rowWrites: 2, cpuMs: 1, storageKBMonths: 0.5 * 13, r2ClassA: 0 };
+
+/**
+ * change_request: asking the owner to approve one change (src/api/change-requests.js), prepaid to
+ * its end. Asking: authentication, the registry or gate list, the account (3-4 DO requests); rows
+ * are the change, its charge (balance, ledger, receipt), audit, compaction's schedule and a spending
+ * limit's count. Gates contacted are charged apart, as gate. Deciding: a Worker request,
+ * authentication, decide, claim, the change itself and finish (6 DO requests); rows are the change
+ * three times, two audits, a new gate with its own audit, the notice's email and the gate request's
+ * delete. An audience change charges audience for its own writes. Compaction later deletes the
+ * ledger, receipt, audit and change rows. ~3 KB kept 13 months; two Web Push notices.
+ */
+export const CHANGE_REQUEST_COUNT = { workerRequests: 2, doRequests: 12, rowWrites: 30, cpuMs: 40, storageKBMonths: 3 * 13, r2ClassA: 0 };

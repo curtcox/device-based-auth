@@ -1,3 +1,5 @@
+import { assert } from '../../utils/errors.js';
+
 /**
  * Constants and record helpers shared by the AccountDO (account-do.js) and its operation groups
  * in this folder. account-do.js re-exports the public ones, so importers keep using that path.
@@ -23,6 +25,21 @@ export async function scheduleCompaction(tx, now) {
   await tx.put('compaction', { next_at: at });
   const alarm = await tx.getAlarm();
   if (!alarm || alarm > at) await tx.setAlarm(at);
+}
+
+/**
+ * A credential's monthly spending limit ({ cid, limit_microdollars }), counted in `field` of its
+ * own record. Refuses when `amount` would pass it; otherwise returns a function that records what
+ * was really charged, to call in the same transaction.
+ */
+export async function spendWithin(tx, budget, field, amount, now, message = "This credential has reached its grant's monthly spending limit on audience changes; the owner can make this change, or wait for the next UTC month") {
+  const month = new Date(now).toISOString().slice(0, 7);
+  const cred = await tx.get(`cred:${budget.cid}`);
+  assert(cred && !cred.revoked_at && cred.exp * 1000 > now, 'revoked', 'Credential is no longer active', 401);
+  const spent = cred[field]?.month === month ? cred[field].microdollars : 0;
+  assert(spent + amount <= budget.limit_microdollars, 'credential_budget_reached', message, 402,
+    { cid: budget.cid, limit_microdollars: budget.limit_microdollars, spent_microdollars: spent, price_microdollars: amount, month });
+  return charged => tx.put(`cred:${cred.cid}`, { ...cred, [field]: { month, microdollars: spent + charged } });
 }
 
 /** active | expired | revoked | used_up */

@@ -125,7 +125,7 @@ export async function refreshRequest(tx, req, now) {
  * resource and audience, or a sign-in's site and requester, plus the exact gate list.
  */
 export function requestKeyFor({ purpose = 'authorize', cid, action, resource, audience, requester, signature, http }) {
-  return purpose === 'sign_in' || purpose === 'dashboard' || purpose === 'settings' || purpose === 'reverify' || purpose === 'recover'
+  return purpose === 'sign_in' || purpose === 'dashboard' || purpose === 'settings' || purpose === 'reverify' || purpose === 'recover' || purpose === 'change'
     ? [purpose, audience, requester, signature].join('\n')
     // A request bound to its HTTP digest (FK3) matches only the same method, URL and body.
     : ['authorize', cid, action, resource ?? '', audience, signature, ...(http ? [http.method, http.url, http.body_sha256] : [])].join('\n');
@@ -151,7 +151,7 @@ export async function findRequest(tx, subject, now) {
  * reach the gate ('sent' or 'failed'); `paid` false marks every gate 'unpaid' (DBA sends nothing,
  * plan §2: an entry then waits for its timeout).
  */
-export function newRequest({ cred, purpose = 'authorize', cid, action, resource, audience, requester, http = null, candidate, gates, now, delivery }) {
+export function newRequest({ cred, purpose = 'authorize', cid, action, resource, audience, requester, http = null, change = null, candidate, gates, now, delivery }) {
   const entries = candidate.gates.map(original => {
     const minWait = Math.max(original.min_wait_s || 0, ...original.any.map(id => gates.get(id)?.kind === 'circle' ? gates.get(id).min_wait_s : 0));
     const circle = original.any.some(id => gates.get(id)?.kind === 'circle');
@@ -177,7 +177,7 @@ export function newRequest({ cred, purpose = 'authorize', cid, action, resource,
     id: randomId('gtr', 16), purpose, step_up: !!candidate.step_up, cid: cid ?? null, device_id: cred.device_id ?? null, device_name: cred.device?.name ?? null,
     action, resource: resource ?? null, audience, signature: gateSignature(candidate), fail_open: candidate.fail_open !== false,
     key: requestKeyFor({ purpose, cid, action, resource, audience, requester, http, signature: gateSignature(candidate) }),
-    ...(http ? { http } : {}),
+    ...(http ? { http } : {}), ...(change ? { change } : {}),
     reuse_s: entries.some(e => e.gates.some(g => g.kind === 'circle')) ? 0 : candidate.gates_reuse_s || 0, entries, number: String(10 + Math.floor(Math.random() * 90)), created_at: now, outcome: null,
     // Security-key answers sign a challenge made from the request, entry, decision and this salt.
     salt: b64u(crypto.getRandomValues(new Uint8Array(16)))
@@ -204,7 +204,7 @@ export function howPassed(req) {
 export function visibleRequest(req, now) {
   return {
     id: req.id, purpose: req.purpose, cid: req.cid, device_id: req.device_id, device_name: req.device_name,
-    audience: req.audience, action: req.action, resource: req.resource, created_at: req.created_at, ...(req.http ? { http: req.http } : {}),
+    audience: req.audience, action: req.action, resource: req.resource, created_at: req.created_at, ...(req.http ? { http: req.http } : {}), ...(req.change ? { change: req.change } : {}),
     // A sign-in's number is shown only where the sign-in waits; approvers type it (number matching).
     ...(SIGN_IN_LIKE.has(req.purpose) ? {} : { number: req.number }),
     status: req.outcome === 'allow' ? 'allowed' : req.outcome === 'deny' ? 'denied' : 'pending',

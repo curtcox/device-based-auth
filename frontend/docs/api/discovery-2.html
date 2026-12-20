@@ -18,7 +18,69 @@
 <h1>Discovery, keys and status (2 of 3)</h1>
 <p class="lead">Public discovery documents, issuer keys, status lists, configuration and quotes.</p>
 <p>Parts: <a href="discovery.html">1</a> <strong>2</strong> <a href="discovery-3.html">3</a></p>
-<nav class="docs-toc" aria-label="Operations"><ul><li><a href="#get_well_known_dba_sites_json"><code>GET /.well-known/dba-sites.json</code></a></li><li><a href="#get_health"><code>GET /health</code></a></li><li><a href="#get_well_known_jwks_json"><code>GET /.well-known/jwks.json</code></a></li><li><a href="#get_well_known_openid_configuration"><code>GET /.well-known/openid-configuration</code></a></li><li><a href="#get_well_known_dba_ca_pem"><code>GET /.well-known/dba-ca.pem</code></a></li><li><a href="#get_status_v1_lists_shard"><code>GET /status/v1/lists/{shard}</code></a></li><li><a href="#get_status_v1_addresses_id"><code>GET /status/v1/addresses/{id}</code></a></li><li><a href="#get_api_public_config"><code>GET /api/public/config</code></a></li><li><a href="#get_api_v1_quote"><code>GET /api/v1/quote</code></a></li><li><a href="#get_api_v1_docs_feedback"><code>GET /api/v1/docs/feedback</code></a></li><li><a href="#post_api_v1_docs_feedback"><code>POST /api/v1/docs/feedback</code></a></li><li><a href="#get_api_v1_prices"><code>GET /api/v1/prices</code></a></li><li><a href="#get_api_v1_books"><code>GET /api/v1/books</code></a></li><li><a href="#get_api_v1_export"><code>GET /api/v1/export</code></a></li><li><a href="#post_api_v1_dpop_nonce"><code>POST /api/v1/dpop-nonce</code></a></li><li><a href="#get_api_v1_net_test"><code>GET /api/v1/net-test</code></a></li><li><a href="#post_api_v1_rtt"><code>POST /api/v1/rtt</code></a></li><li><a href="#get_api_v1_area_lists"><code>GET /api/v1/area-lists</code></a></li><li><a href="#post_api_v1_area_lists"><code>POST /api/v1/area-lists</code></a></li><li><a href="#get_api_v1_area_lists_id"><code>GET /api/v1/area-lists/{id}</code></a></li><li><a href="#put_api_v1_area_lists_id"><code>PUT /api/v1/area-lists/{id}</code></a></li><li><a href="#delete_api_v1_area_lists_id"><code>DELETE /api/v1/area-lists/{id}</code></a></li><li><a href="#get_api_v1_hours_lists"><code>GET /api/v1/hours-lists</code></a></li><li><a href="#post_api_v1_hours_lists"><code>POST /api/v1/hours-lists</code></a></li><li><a href="#get_api_v1_hours_lists_id"><code>GET /api/v1/hours-lists/{id}</code></a></li><li><a href="#put_api_v1_hours_lists_id"><code>PUT /api/v1/hours-lists/{id}</code></a></li><li><a href="#delete_api_v1_hours_lists_id"><code>DELETE /api/v1/hours-lists/{id}</code></a></li><li><a href="#get_status_v1_areas_id"><code>GET /status/v1/areas/{id}</code></a></li><li><a href="#get_status_v1_hours_id"><code>GET /status/v1/hours/{id}</code></a></li><li><a href="#get_well_known_oauth_authorization_server"><code>GET /.well-known/oauth-authorization-server</code></a></li><li><a href="#get_well_known_oauth_protected_resource"><code>GET /.well-known/oauth-protected-resource</code></a></li><li><a href="#get_well_known_oauth_protected_resource_mcp"><code>GET /.well-known/oauth-protected-resource/mcp</code></a></li></ul></nav>
+<nav class="docs-toc" aria-label="Operations"><ul><li><a href="#post_api_v1_change_requests"><code>POST /api/v1/change-requests</code></a></li><li><a href="#get_api_v1_change_requests_id"><code>GET /api/v1/change-requests/{id}</code></a></li><li><a href="#post_api_v1_change_requests_id_approve"><code>POST /api/v1/change-requests/{id}/approve</code></a></li><li><a href="#post_api_v1_change_requests_id_deny"><code>POST /api/v1/change-requests/{id}/deny</code></a></li><li><a href="#get_well_known_dba_site_json"><code>GET /.well-known/dba-site.json</code></a></li><li><a href="#get_well_known_dba_sites_json"><code>GET /.well-known/dba-sites.json</code></a></li><li><a href="#get_health"><code>GET /health</code></a></li><li><a href="#get_well_known_jwks_json"><code>GET /.well-known/jwks.json</code></a></li><li><a href="#get_well_known_openid_configuration"><code>GET /.well-known/openid-configuration</code></a></li><li><a href="#get_well_known_dba_ca_pem"><code>GET /.well-known/dba-ca.pem</code></a></li><li><a href="#get_status_v1_lists_shard"><code>GET /status/v1/lists/{shard}</code></a></li><li><a href="#get_status_v1_addresses_id"><code>GET /status/v1/addresses/{id}</code></a></li><li><a href="#get_api_public_config"><code>GET /api/public/config</code></a></li><li><a href="#get_api_v1_quote"><code>GET /api/v1/quote</code></a></li><li><a href="#get_api_v1_docs_feedback"><code>GET /api/v1/docs/feedback</code></a></li><li><a href="#post_api_v1_docs_feedback"><code>POST /api/v1/docs/feedback</code></a></li><li><a href="#get_api_v1_prices"><code>GET /api/v1/prices</code></a></li><li><a href="#get_api_v1_books"><code>GET /api/v1/books</code></a></li><li><a href="#get_api_v1_export"><code>GET /api/v1/export</code></a></li><li><a href="#post_api_v1_dpop_nonce"><code>POST /api/v1/dpop-nonce</code></a></li><li><a href="#get_api_v1_net_test"><code>GET /api/v1/net-test</code></a></li><li><a href="#post_api_v1_rtt"><code>POST /api/v1/rtt</code></a></li><li><a href="#get_api_v1_area_lists"><code>GET /api/v1/area-lists</code></a></li><li><a href="#post_api_v1_area_lists"><code>POST /api/v1/area-lists</code></a></li><li><a href="#get_api_v1_area_lists_id"><code>GET /api/v1/area-lists/{id}</code></a></li><li><a href="#put_api_v1_area_lists_id"><code>PUT /api/v1/area-lists/{id}</code></a></li><li><a href="#delete_api_v1_area_lists_id"><code>DELETE /api/v1/area-lists/{id}</code></a></li><li><a href="#get_api_v1_hours_lists"><code>GET /api/v1/hours-lists</code></a></li><li><a href="#post_api_v1_hours_lists"><code>POST /api/v1/hours-lists</code></a></li><li><a href="#get_api_v1_hours_lists_id"><code>GET /api/v1/hours-lists/{id}</code></a></li><li><a href="#put_api_v1_hours_lists_id"><code>PUT /api/v1/hours-lists/{id}</code></a></li><li><a href="#delete_api_v1_hours_lists_id"><code>DELETE /api/v1/hours-lists/{id}</code></a></li></ul></nav>
+<section class="docs-op" id="post_api_v1_change_requests" data-op="dba:op/post_api_v1_change_requests">
+<h2><span class="docs-method docs-method-post">POST</span> <code>/api/v1/change-requests</code></h2>
+<p>Ask the owner to approve one exact change: { kind, params, wait_seconds? (60 to 345600, default 900) }. Kinds: account_events_on { audience } (needs audiences:write), gate_add (a webhook or dba-device gate, as POST /api/v1/gates) and gate_remove { gate } (both need gates:write). For a device credential or API key holding that scope. Nothing changes until the owner approves; the approval covers this change only, once.</p>
+<dl class="docs-facts"><dt>Access</dt><dd>Any sign-in: session, API key or device credential.</dd><dt>Price</dt><dd><a href="/docs/api/prices.html#change_request">72 µ$</a> (<code>change_request</code>); <code>?dry_run=1</code> quotes it free</dd><dt>ID</dt><dd><code>post_api_v1_change_requests</code></dd></dl>
+<h3>Parameters</h3><table><thead><tr><th>Name</th><th>In</th><th>Required</th><th>Description</th></tr></thead><tbody>
+<tr><td><code>dry_run</code></td><td>query</td><td>no</td><td>1: only quote the price (the operation&#39;s x-billable op) and, for callers with account:read, the balance and whether it suffices. Nothing else happens.</td></tr>
+</tbody></table>
+<h3>Errors</h3>
+<p>HTTP 401, 402, default, each with a JSON body <code>{ error, code }</code>.</p>
+<h3>Examples using this</h3>
+<p class="muted">None yet.</p>
+<p><a class="button secondary small" href="/tools/explorer.html#POST/api/v1/change-requests">Try it</a></p>
+</section>
+<section class="docs-op" id="get_api_v1_change_requests_id" data-op="dba:op/get_api_v1_change_requests_id">
+<h2><span class="docs-method docs-method-get">GET</span> <code>/api/v1/change-requests/{id}</code></h2>
+<p>One change you asked for: status pending, approved, applying, applied (with result), denied, failed (with error) or expired. Poll it, or stop and come back.</p>
+<dl class="docs-facts"><dt>Access</dt><dd>Any sign-in: session, API key or device credential.</dd><dt>Price</dt><dd>Free</dd><dt>ID</dt><dd><code>get_api_v1_change_requests_id</code></dd></dl>
+<h3>Parameters</h3><table><thead><tr><th>Name</th><th>In</th><th>Required</th><th>Description</th></tr></thead><tbody>
+<tr><td><code>id</code></td><td>path</td><td>yes</td><td>string</td></tr>
+</tbody></table>
+<h3>Errors</h3>
+<p>HTTP 401, default, each with a JSON body <code>{ error, code }</code>.</p>
+<h3>Examples using this</h3>
+<p class="muted">None yet.</p>
+<p><a class="button secondary small" href="/tools/explorer.html#GET/api/v1/change-requests/{id}">Try it</a></p>
+</section>
+<section class="docs-op" id="post_api_v1_change_requests_id_approve" data-op="dba:op/post_api_v1_change_requests_id_approve">
+<h2><span class="docs-method docs-method-post">POST</span> <code>/api/v1/change-requests/{id}/approve</code></h2>
+<p>Approve a change and carry it out: { digest } as you read it. Needs a dashboard session with a recent sign-in, on another device than the one that asked.</p>
+<dl class="docs-facts"><dt>Access</dt><dd>Dashboard session or the dashboard device only; API keys are refused.</dd><dt>Price</dt><dd>Free</dd><dt>ID</dt><dd><code>post_api_v1_change_requests_id_approve</code></dd></dl>
+<h3>Parameters</h3><table><thead><tr><th>Name</th><th>In</th><th>Required</th><th>Description</th></tr></thead><tbody>
+<tr><td><code>id</code></td><td>path</td><td>yes</td><td>string</td></tr>
+</tbody></table>
+<h3>Errors</h3>
+<p>HTTP 401, default, each with a JSON body <code>{ error, code }</code>.</p>
+<h3>Examples using this</h3>
+<p class="muted">None yet.</p>
+<p><a class="button secondary small" href="/tools/explorer.html#POST/api/v1/change-requests/{id}/approve">Try it</a></p>
+</section>
+<section class="docs-op" id="post_api_v1_change_requests_id_deny" data-op="dba:op/post_api_v1_change_requests_id_deny">
+<h2><span class="docs-method docs-method-post">POST</span> <code>/api/v1/change-requests/{id}/deny</code></h2>
+<p>Refuse a change: { digest }. It can no longer be approved; the caller may ask again.</p>
+<dl class="docs-facts"><dt>Access</dt><dd>Dashboard session or the dashboard device only; API keys are refused.</dd><dt>Price</dt><dd>Free</dd><dt>ID</dt><dd><code>post_api_v1_change_requests_id_deny</code></dd></dl>
+<h3>Parameters</h3><table><thead><tr><th>Name</th><th>In</th><th>Required</th><th>Description</th></tr></thead><tbody>
+<tr><td><code>id</code></td><td>path</td><td>yes</td><td>string</td></tr>
+</tbody></table>
+<h3>Errors</h3>
+<p>HTTP 401, default, each with a JSON body <code>{ error, code }</code>.</p>
+<h3>Examples using this</h3>
+<p class="muted">None yet.</p>
+<p><a class="button secondary small" href="/tools/explorer.html#POST/api/v1/change-requests/{id}/deny">Try it</a></p>
+</section>
+<section class="docs-op" id="get_well_known_dba_site_json" data-op="dba:op/get_well_known_dba_site_json">
+<h2><span class="docs-method docs-method-get">GET</span> <code>/.well-known/dba-site.json</code></h2>
+<p>DBA site discovery metadata.</p>
+<dl class="docs-facts"><dt>Access</dt><dd>Public: no sign-in.</dd><dt>Price</dt><dd>Free</dd><dt>ID</dt><dd><code>get_well_known_dba_site_json</code></dd></dl>
+<h3>Errors</h3>
+<p>HTTP default, each with a JSON body <code>{ error, code }</code>.</p>
+<h3>Examples using this</h3>
+<ul><li><a href="/docs/examples/site-config.html" data-ref="dba:example/site-config">What a site or client reads before it starts</a> — The public reads a site, SDK or agent makes before any account is involved: health and the deployed version, the public configuration (issuer, audience, status origin) and the site description with its MCP and OpenAPI addresses. All free.</li></ul>
+<p><a class="button secondary small" href="/tools/explorer.html#GET/.well-known/dba-site.json">Try it</a></p>
+</section>
 <section class="docs-op" id="get_well_known_dba_sites_json" data-op="dba:op/get_well_known_dba_sites_json">
 <h2><span class="docs-method docs-method-get">GET</span> <code>/.well-known/dba-sites.json</code></h2>
 <p>Discovery metadata for all four first-party sites.</p>
@@ -336,62 +398,6 @@
 <h3>Examples using this</h3>
 <p class="muted">None yet.</p>
 <p><a class="button secondary small" href="/tools/explorer.html#DELETE/api/v1/hours-lists/{id}">Try it</a></p>
-</section>
-<section class="docs-op" id="get_status_v1_areas_id" data-op="dba:op/get_status_v1_areas_id">
-<h2><span class="docs-method docs-method-get">GET</span> <code>/status/v1/areas/{id}</code></h2>
-<p>A published named area or hours list: a signed dba-areas+jwt or dba-hours+jwt (spec/lists.md §2), the same object status.devicebasedauth.org serves.</p>
-<dl class="docs-facts"><dt>Access</dt><dd>Public: no sign-in.</dd><dt>Price</dt><dd>Free</dd><dt>ID</dt><dd><code>get_status_v1_areas_id</code></dd></dl>
-<h3>Parameters</h3><table><thead><tr><th>Name</th><th>In</th><th>Required</th><th>Description</th></tr></thead><tbody>
-<tr><td><code>id</code></td><td>path</td><td>yes</td><td>string</td></tr>
-</tbody></table>
-<h3>Errors</h3>
-<p>HTTP default, each with a JSON body <code>{ error, code }</code>.</p>
-<h3>Examples using this</h3>
-<p class="muted">None yet.</p>
-<p><a class="button secondary small" href="/tools/explorer.html#GET/status/v1/areas/{id}">Try it</a></p>
-</section>
-<section class="docs-op" id="get_status_v1_hours_id" data-op="dba:op/get_status_v1_hours_id">
-<h2><span class="docs-method docs-method-get">GET</span> <code>/status/v1/hours/{id}</code></h2>
-<p>A published named area or hours list: a signed dba-areas+jwt or dba-hours+jwt (spec/lists.md §2), the same object status.devicebasedauth.org serves.</p>
-<dl class="docs-facts"><dt>Access</dt><dd>Public: no sign-in.</dd><dt>Price</dt><dd>Free</dd><dt>ID</dt><dd><code>get_status_v1_hours_id</code></dd></dl>
-<h3>Parameters</h3><table><thead><tr><th>Name</th><th>In</th><th>Required</th><th>Description</th></tr></thead><tbody>
-<tr><td><code>id</code></td><td>path</td><td>yes</td><td>string</td></tr>
-</tbody></table>
-<h3>Errors</h3>
-<p>HTTP default, each with a JSON body <code>{ error, code }</code>.</p>
-<h3>Examples using this</h3>
-<p class="muted">None yet.</p>
-<p><a class="button secondary small" href="/tools/explorer.html#GET/status/v1/hours/{id}">Try it</a></p>
-</section>
-<section class="docs-op" id="get_well_known_oauth_authorization_server" data-op="dba:op/get_well_known_oauth_authorization_server">
-<h2><span class="docs-method docs-method-get">GET</span> <code>/.well-known/oauth-authorization-server</code></h2>
-<p>OpenID Connect discovery document; also OAuth authorization-server metadata (RFC 8414) for MCP clients.</p>
-<dl class="docs-facts"><dt>Access</dt><dd>Public: no sign-in.</dd><dt>Price</dt><dd>Free</dd><dt>ID</dt><dd><code>get_well_known_oauth_authorization_server</code></dd></dl>
-<h3>Errors</h3>
-<p>HTTP default, each with a JSON body <code>{ error, code }</code>.</p>
-<h3>Examples using this</h3>
-<ul><li><a href="/docs/examples/connect-ai-client.html" data-ref="dba:example/connect-ai-client">Connect an AI client: OAuth discovery and registration</a> — Follow the steps an AI client takes before its user sees a consent screen: the MCP server&#39;s protected resource metadata, the authorization server&#39;s metadata, dynamic client registration, and what the consent page will show about the client. All free; nothing is stored.</li></ul>
-<p><a class="button secondary small" href="/tools/explorer.html#GET/.well-known/oauth-authorization-server">Try it</a></p>
-</section>
-<section class="docs-op" id="get_well_known_oauth_protected_resource" data-op="dba:op/get_well_known_oauth_protected_resource">
-<h2><span class="docs-method docs-method-get">GET</span> <code>/.well-known/oauth-protected-resource</code></h2>
-<p>OAuth protected-resource metadata (RFC 9728) for the MCP server at /mcp.</p>
-<dl class="docs-facts"><dt>Access</dt><dd>Public: no sign-in.</dd><dt>Price</dt><dd>Free</dd><dt>ID</dt><dd><code>get_well_known_oauth_protected_resource</code></dd></dl>
-<h3>Errors</h3>
-<p>HTTP default, each with a JSON body <code>{ error, code }</code>.</p>
-<h3>Examples using this</h3>
-<p class="muted">None yet.</p>
-<p><a class="button secondary small" href="/tools/explorer.html#GET/.well-known/oauth-protected-resource">Try it</a></p>
-</section>
-<section class="docs-op" id="get_well_known_oauth_protected_resource_mcp" data-op="dba:op/get_well_known_oauth_protected_resource_mcp">
-<h2><span class="docs-method docs-method-get">GET</span> <code>/.well-known/oauth-protected-resource/mcp</code></h2>
-<p>OAuth protected-resource metadata (RFC 9728) for the MCP server at /mcp.</p>
-<dl class="docs-facts"><dt>Access</dt><dd>Public: no sign-in.</dd><dt>Price</dt><dd>Free</dd><dt>ID</dt><dd><code>get_well_known_oauth_protected_resource_mcp</code></dd></dl>
-<h3>Errors</h3>
-<p>HTTP default, each with a JSON body <code>{ error, code }</code>.</p>
-<h3>Examples using this</h3>
-<ul><li><a href="/docs/examples/connect-ai-client.html" data-ref="dba:example/connect-ai-client">Connect an AI client: OAuth discovery and registration</a> — Follow the steps an AI client takes before its user sees a consent screen: the MCP server&#39;s protected resource metadata, the authorization server&#39;s metadata, dynamic client registration, and what the consent page will show about the client. All free; nothing is stored.</li></ul>
-<p><a class="button secondary small" href="/tools/explorer.html#GET/.well-known/oauth-protected-resource/mcp">Try it</a></p>
 </section>
 </main>
 <footer class="site-footer"><div class="bar"><span>devicebasedauth.org</span><a href="/docs/">Docs</a><a href="/tools/">Developer tools</a><a href="/pricing.html">Pricing</a><a href="/app.html">Dashboard</a><a href="/openapi.json">OpenAPI</a><a href="/llms.txt">llms.txt</a><a href="/terms.html">Terms</a><a href="/privacy.html">Privacy</a><a href="/sitemap.html">Site map</a><a href="https://github.com/curtcox/device-based-auth">Source</a></div></footer>

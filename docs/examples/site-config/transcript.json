@@ -124,7 +124,8 @@
       "ca_upload": 111,
       "link_call": 17,
       "login_timed": 20,
-      "home_link": 10
+      "home_link": 10,
+      "change_request": 72
      },
      "price_table": [
       {
@@ -162,6 +163,12 @@
        "price_microdollars": 10,
        "worst_case_cost_microdollars": 5,
        "floor_microdollars": 10
+      },
+      {
+       "op": "change_request",
+       "price_microdollars": 72,
+       "worst_case_cost_microdollars": 43,
+       "floor_microdollars": 72
       },
       {
        "op": "renew",

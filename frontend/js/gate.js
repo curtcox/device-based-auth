@@ -115,6 +115,7 @@ function render(banner) {
       dl([
         ...(view.purpose === 'sign_in' ? [['Wants to', `sign in to ${view.audience}`]]
           : view.purpose === 'reverify' ? [['Wants to', 'confirm it is you, to change account settings on the dashboard']]
+          : view.purpose === 'change' ? [['Wants to', view.change.summary], ['Request number', h('strong', { class: 'mono' }, view.number)]]
           : view.purpose === 'recover' ? [['Wants to', 'get into your account after losing every device']]
           : [['Wants to', h('span', { class: 'mono' }, view.action)], ['On', view.resource ? h('span', { class: 'mono' }, view.resource) : 'any resource'], ['At', view.audience], ['Request number', h('strong', { class: 'mono' }, view.number)]]),
         ['Asked', new Date(view.created_at).toLocaleString()]

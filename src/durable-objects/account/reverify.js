@@ -10,7 +10,7 @@ export const REVERIFY_KINDS = Object.freeze(['webauthn', 'totp', 'dba-device']);
 const REVERIFY_TIMEOUT_S = 300;
 
 /** The gates that can confirm a dashboard device: active, of a kind that counts, and not the device itself. */
-const reverifyGates = (gates, device_id) => [...gates.values()].filter(g => gateActive(g) && REVERIFY_KINDS.includes(g.kind) && !(g.kind === 'dba-device' && g.device_id === device_id));
+export const reverifyGates = (gates, device_id) => [...gates.values()].filter(g => gateActive(g) && REVERIFY_KINDS.includes(g.kind) && !(g.kind === 'dba-device' && g.device_id === device_id));
 
 /**
  * Re-verifying a dashboard device through the owner's gates (done/clerk_free_accounts.md §3.4,

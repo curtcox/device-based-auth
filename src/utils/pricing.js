@@ -1,7 +1,7 @@
 import { worstCaseCost, COST_POLICY, OPERATIONS, operatorListCost } from './cost-policy.js';
 
 /** Prices in integer micro-dollars. The only place prices live. */
-export const PRICES = Object.freeze({ issue: 111, renew: 27, decision: 18, read: 12, joined_read: 17, event_token: 14, event_receipt: 14, provider_event: 20, provider_token: 20, provider_proxy: 20, provider_proxy_mib: 5, provider_watch: 366, provider_watch_event: 23, directory_sync: 43, directory_fact: 28, app_budget_check: 33, token: 12, login: 18, audience: 47, gate: 25, gate_webhook: 27, gate_vendor: 33, confirm: 17, notice: 200, account_event: 27, address_list: 245, address_list_day: 18, export: 25, address_check: 12, trust_change: 67, link_token: 20, workload_exchange: 100, group_invite: 33, identity_exchange: 19, gateway_call: 20, broker_fee: 23, provenance_sign: 12, operator_tokens: 18, operator_media: 7, moderation: 14, ca_create: 35, ca_upload: 111 , link_call: 17, login_timed: 20, home_link: 10 });
+export const PRICES = Object.freeze({ issue: 111, renew: 27, decision: 18, read: 12, joined_read: 17, event_token: 14, event_receipt: 14, provider_event: 20, provider_token: 20, provider_proxy: 20, provider_proxy_mib: 5, provider_watch: 366, provider_watch_event: 23, directory_sync: 43, directory_fact: 28, app_budget_check: 33, token: 12, login: 18, audience: 47, gate: 25, gate_webhook: 27, gate_vendor: 33, confirm: 17, notice: 200, account_event: 27, address_list: 245, address_list_day: 18, export: 25, address_check: 12, trust_change: 67, link_token: 20, workload_exchange: 100, group_invite: 33, identity_exchange: 19, gateway_call: 20, broker_fee: 23, provenance_sign: 12, operator_tokens: 18, operator_media: 7, moderation: 14, ca_create: 35, ca_upload: 111 , link_call: 17, login_timed: 20, home_link: 10, change_request: 72 });
 // audience, trust_change and identity_exchange sit at the 50% margin ceiling (PRINCIPLES.md §4.2.2;
 // owner decision 2026-12-15); the rest are at or near their floors.
 // account_event (one account change pushed to one of the owner's audiences) is a floor price
@@ -22,7 +22,8 @@ export const PRICES = Object.freeze({ issue: 111, renew: 27, decision: 18, read:
 // moderation (POST /api/v1/openai/moderations: OpenAI's free moderation in the operator's organization) is a floor price,
 // and so is operator_media (charged with broker_fee on an operator-paid call carrying inline images or documents).
 // home_link (charged with issue when a device links its home account, spec/home-links.md,
-// todo/device_principals.md DP1) is a floor price, proposed.
+// todo/device_principals.md DP1) is a floor price, proposed. So is change_request (asking the owner
+// to approve one change, api/change-requests.js).
 // operator_tokens is the fixed part of an operator-paid model call (VX10 `balance` payer), at its
 // floor: the call's price is ceil(OPERATOR_MARKUP × the vendor's list cost) + operator_tokens
 // (todo/vendor_integrations.md VX10; the D37 rule for families priced when built). 1.64 × 0.92 keeps

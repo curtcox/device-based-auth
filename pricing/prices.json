@@ -85,6 +85,14 @@
       "margin": 0.334,
       "status": "in effect"
     },
+    "change_request": {
+      "price_microdollars": 72,
+      "worst_case_cost_microdollars": 43,
+      "floor_microdollars": 72,
+      "ceiling_microdollars": 95,
+      "margin": 0.336,
+      "status": "in effect"
+    },
     "confirm": {
       "price_microdollars": 17,
       "worst_case_cost_microdollars": 9,

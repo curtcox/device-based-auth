@@ -24,10 +24,12 @@ import { caBundle, deviceCertificateFor } from './api/certificates.js';
 import { createCredential, listCredentials, getCredential, credentialDecisions, revoke, revokeSelf, renew, token, whoami, confirmCredential, unconfirmCredential } from './api/credentials.js';
 import { authorize } from './api/authorize.js';
 import { AUDIENCE_ROUTES, audienceRoute } from './api/audience-routes.js';
+import { SIGN_UP_ROUTES } from './api/sign-up-routes.js';
 import { accountSettings } from './api/settings.js';
 import { gates, gateRequests, gateLinks } from './api/gates.js';
 import { CIRCLE_ROUTES, circles, circleReadBudget } from './api/circles.js';
 import { CA_ROUTES, certificateAuthorities } from './api/certificate-authorities.js';
+import { CHANGE_REQUEST_ROUTES, changeRequests } from './api/change-requests.js';
 import { DEVICE_LINK_ROUTES, deviceLinks } from './api/device-links.js';
 import { sessionConfirmation, approvalReadiness } from './api/readiness.js';
 import { signInGates, dashboardSession, recoveryCodes, sessionReverify } from './api/sign-in-gates.js';
@@ -75,6 +77,7 @@ export const API_ROUTES = [
   ...CIRCLE_ROUTES,
   ...CA_ROUTES,
   ...DEVICE_LINK_ROUTES,
+  ...CHANGE_REQUEST_ROUTES,
   { method: 'GET', path: '/.well-known/dba-site.json', access: PUBLIC, handler: 'site-discovery' },
   { method: 'GET', path: '/.well-known/dba-sites.json', access: PUBLIC, handler: 'sites-discovery' },
   { method: 'GET', path: '/health', access: PUBLIC, handler: 'health' },
@@ -149,19 +152,7 @@ export const API_ROUTES = [
   { method: 'DELETE', path: `${V1}/keys/:id`, access: SESSION, handler: 'keys' },
   { method: 'POST', path: `${V1}/dev/deposit`, access: SESSION, handler: 'dev-deposit' },
   { method: 'POST', path: `${V1}/dev/fresh-object`, access: SESSION, handler: 'dev-fresh-object' },
-  { method: 'POST', path: `${V1}/signup`, access: PUBLIC, handler: 'signup', free: true },
-  { method: 'POST', path: `${V1}/signup/complete`, access: PUBLIC, handler: 'signup-complete', billable: 'issue' },
-  { method: 'POST', path: `${V1}/dev/signup-paid`, access: PUBLIC, handler: 'dev-signup-paid' },
-  { method: 'POST', path: `${V1}/recover`, access: PUBLIC, handler: 'recover' },
-  { method: 'POST', path: `${V1}/recover/complete`, access: PUBLIC, handler: 'recover-complete' },
-  { method: 'POST', path: `${V1}/recover/email-link`, access: PUBLIC, handler: 'recover-email-link' },
-  { method: 'POST', path: `${V1}/account/email`, access: SESSION, handler: 'account-email' },
-  { method: 'DELETE', path: `${V1}/account/email`, access: SESSION, handler: 'account-email' },
-  { method: 'POST', path: `${V1}/account/email/verify`, access: PUBLIC, handler: 'email-verify' },
-  { method: 'POST', path: `${V1}/account/clerk-link`, access: SESSION, handler: 'clerk-link' },
-  { method: 'DELETE', path: `${V1}/account/clerk-link`, access: SESSION, handler: 'clerk-link' },
-  { method: 'GET', path: `${V1}/account/recovery`, access: SESSION, handler: 'account-recovery' },
-  { method: 'POST', path: `${V1}/account/recovery`, access: SESSION, handler: 'account-recovery' },
+  ...SIGN_UP_ROUTES,
   { method: 'GET', path: '/.well-known/oauth-authorization-server', access: PUBLIC, handler: 'oidc-configuration' },
   { method: 'GET', path: '/.well-known/oauth-protected-resource', access: PUBLIC, handler: 'oauth-resource' },
   { method: 'GET', path: '/.well-known/oauth-protected-resource/mcp', access: PUBLIC, handler: 'oauth-resource' },
@@ -258,6 +249,7 @@ async function handle(route, request, env, auth) {
     case 'certificate': return deviceCertificateFor(request, env, auth);
     case 'ca-bundle': return caBundle(env);
     case 'cas': return certificateAuthorities(route, request, env, auth);
+    case 'change-requests': return changeRequests(route, request, env, auth);
     case 'device-links': return deviceLinks(route, request, env, auth);
     case 'authorize': return authorize(request, env, auth);
     case 'step-ups': return rpc(env.ACCOUNTS, auth.account, 'list-step-ups');

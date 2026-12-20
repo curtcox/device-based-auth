@@ -1,5 +1,6 @@
 import { ApiError, assert } from '../utils/errors.js';
 import { actionMatches } from '../../packages/verify/src/grants.js';
+import { SESSION, canAccess } from './scopes.js';
 import { DBA_SCOPES } from '../services/first-party.js';
 
 /** How recent a sign-in must be for account-control operations (master plan §10, task S8). */
@@ -88,10 +89,15 @@ export async function reinstatingIssue(auth, issue, { person = true } = {}) {
  * (dba:session) must have re-verified through one of the owner's gates (POST
  * /api/v1/session/reverify) or have just signed up. `what` finishes "To …, sign in again".
  * The 403 body includes Clerk's reverification hint so Clerk's client helpers can react, and for
- * a device where to re-verify.
+ * a device where to re-verify. A device that is not at a dashboard cannot re-verify; for a change
+ * its owner can approve (`change`: its kind in api/change-requests.js) it is told how to ask.
  */
-export function requireRecentSignIn(auth, what) {
+export function requireRecentSignIn(auth, what, change = null) {
   if (recentlySignedIn(auth)) return;
+  if (change && auth.kind === 'device' && !canAccess(auth, SESSION)) {
+    throw new ApiError(403, 'reverification_required', `To ${what}, ask the owner to approve this one change: POST /api/v1/change-requests with kind "${change}"`,
+      { change_request: { url: '/api/v1/change-requests', method: 'POST', kind: change } });
+  }
   const device = auth.kind === 'device';
   const message = device
     ? `To ${what}, confirm it is you first: POST /api/v1/session/reverify asks one of your gates (a passkey or security key, an authenticator app, or another of your devices); this needs a confirmation from the last ${REVERIFY_MINUTES} minutes`

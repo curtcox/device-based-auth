@@ -1,0 +1,157 @@
+import { ApiError, assert, readJson } from '../utils/errors.js';
+import { rpc } from '../utils/rpc.js';
+import { price } from '../utils/pricing.js';
+import { AUTHENTICATED, SESSION, canAccess, deviceSpendCap } from '../auth/scopes.js';
+import { requireRecentSignIn } from '../auth/reverify.js';
+import { b64u } from '../../packages/verify/src/jose.js';
+import { CHANGE_LIMITS } from '../durable-objects/account/change-requests.js';
+import { cleanGateInput } from '../durable-objects/gates.js';
+import { updateAudience } from './audiences.js';
+
+const V1 = '/api/v1';
+const access = AUTHENTICATED; const handler = 'change-requests';
+
+/**
+ * Asking the owner to approve one exact change (todo/owner_requests.md, ^owner-approved-changes),
+ * for a device credential or API key that may make it but cannot show a recent sign-in.
+ */
+export const CHANGE_REQUEST_ROUTES = [
+  { method: 'POST', path: `${V1}/change-requests`, access, handler, billable: 'change_request', summary: 'Ask the owner to approve one exact change: { kind, params, wait_seconds? (60 to 345600, default 900) }. Kinds: account_events_on { audience } (needs audiences:write), gate_add (a webhook or dba-device gate, as POST /api/v1/gates) and gate_remove { gate } (both need gates:write). For a device credential or API key holding that scope. Nothing changes until the owner approves; the approval covers this change only, once.' },
+  { method: 'GET', path: `${V1}/change-requests`, access, handler, summary: 'Changes asked for: all of the account\'s from a dashboard session, otherwise only those this credential asked for. Kept 30 days after they expire.' },
+  { method: 'GET', path: `${V1}/change-requests/:id`, access, handler, summary: 'One change you asked for: status pending, approved, applying, applied (with result), denied, failed (with error) or expired. Poll it, or stop and come back.' },
+  { method: 'POST', path: `${V1}/change-requests/:id/approve`, access: SESSION, handler, summary: 'Approve a change and carry it out: { digest } as you read it. Needs a dashboard session with a recent sign-in, on another device than the one that asked.' },
+  { method: 'POST', path: `${V1}/change-requests/:id/deny`, access: SESSION, handler, summary: 'Refuse a change: { digest }. It can no longer be approved; the caller may ask again.' }
+];
+
+const exactly = (params, names) => assert(params && typeof params === 'object' && !Array.isArray(params) && Object.keys(params).every(k => names.includes(k)), 'invalid_change', `params takes ${names.join(', ')}`);
+
+/** The audience, if this account owns it and it has the webhook account changes go to. */
+async function eventsAudience(env, account, name) {
+  const current = await rpc(env.REGISTRY, 'global', 'get', { name });
+  assert(current.owner === account, 'forbidden', 'You do not own this audience', 403);
+  assert(current.revocation_webhook, 'no_webhook', 'Set revocation_webhook on the audience first', 409);
+  return current;
+}
+
+async function findGate(env, account, id) {
+  return (await rpc(env.ACCOUNTS, account, 'list-gates')).items.find(g => g.id === id && !g.builtin);
+}
+
+/**
+ * The changes that can be asked for. `prepare` checks one against the account as it is and answers
+ * { params, summary }: everything the owner approves, in full. `apply` carries it out, and is safe
+ * to run again after an attempt that stopped part way.
+ */
+export const CHANGE_KINDS = Object.freeze({
+  account_events_on: {
+    scope: 'audiences:write', resource: params => params?.audience, spend: 'dba:audiences:write',
+    async prepare(env, account, params) {
+      exactly(params, ['audience']);
+      const current = await eventsAudience(env, account, String(params.audience ?? ''));
+      assert(!current.account_events, 'already_done', 'This audience already receives account changes', 409);
+      // The address is part of what is approved: it decides who hears about the account.
+      return { params: { audience: current.name, webhook: current.revocation_webhook }, summary: `Send your account's security changes to ${current.name}, at ${current.revocation_webhook}` };
+    },
+    async apply(env, account, params, { spend_cap }) {
+      const current = await eventsAudience(env, account, params.audience);
+      assert(current.revocation_webhook === params.webhook, 'change_outdated', 'The audience\'s webhook changed after this was approved; ask again', 409);
+      if (!current.account_events) await updateAudience(current, { account_events: true }, env, { account, spend_cap });
+      return { audience: params.audience, account_events: true };
+    }
+  },
+  gate_add: {
+    scope: 'gates:write',
+    async prepare(env, account, params) {
+      // The other kinds need a person at a page (a code, a key, a vendor) to finish setting up.
+      assert(['webhook', 'dba-device'].includes(params?.kind), 'invalid_change', 'gate_add takes a gate of kind webhook or dba-device; other kinds are set up in the dashboard');
+      const input = cleanGateInput(params, env);
+      return { params: input, summary: `Add a gate that can approve requests for you: “${input.label}”, ${input.kind === 'webhook' ? `the service at ${input.url} (${input.purpose === 'address' ? 'address checks' : 'approvals'})` : `the device ${input.device_id}`}` };
+    },
+    apply: (env, account, params, { id }) => rpc(env.ACCOUNTS, account, 'create-gate', { input: params, account, change_id: id })
+  },
+  gate_remove: {
+    scope: 'gates:write',
+    async prepare(env, account, params) {
+      exactly(params, ['gate']);
+      const gate = await findGate(env, account, params.gate);
+      assert(gate, 'not_found', 'Gate not found', 404);
+      return { params: { gate: gate.id }, summary: `Remove the gate “${gate.label}” (${gate.kind}); grants that name only it will deny` };
+    },
+    async apply(env, account, params) {
+      if (await findGate(env, account, params.gate)) await rpc(env.ACCOUNTS, account, 'delete-gate', { id: params.gate });
+      return { gate: params.gate, deleted: true };
+    }
+  }
+});
+
+/** What an approval is bound to: the account, who asks, and the change in full. */
+async function changeDigest(account, requester, { kind, params, summary }) {
+  const bytes = new TextEncoder().encode(JSON.stringify(['dba-change/1', account, requester.kind, requester.id, kind, params, summary]));
+  return b64u(new Uint8Array(await crypto.subtle.digest('SHA-256', bytes)));
+}
+
+/** The caller as a requester, or null for a signed-in person (who makes changes directly). */
+function requesterOf(auth) {
+  if (auth.kind === 'key') return { kind: 'key', id: auth.key_id, name: auth.oauth ? 'A connected app' : 'An API key' };
+  if (auth.device) return { kind: 'device', id: auth.device.payload.cid, name: auth.device.payload.device?.name ?? 'Unnamed device', device_id: auth.device.payload.sub };
+  return null;
+}
+
+/**
+ * Carry out a change its owner approved, if nobody has. Called by whatever learns of the approval
+ * first: the answer itself, the dashboard, or the caller polling. Answers the change as it now is.
+ */
+export async function settleApprovedChange(env, account, id) {
+  const claim = await rpc(env.ACCOUNTS, account, 'claim-change-request', { id });
+  if (!claim.claimed) return rpc(env.ACCOUNTS, account, 'get-change-request', { id });
+  const { change, requester, spend_cap } = claim;
+  let outcome;
+  try {
+    assert(change.digest === await changeDigest(account, requester, change), 'change_mismatch', 'The stored change is not the one that was approved', 409);
+    outcome = { result: await CHANGE_KINDS[change.kind].apply(env, account, change.params, { id, spend_cap: spend_cap ?? undefined }) };
+  } catch (error) {
+    // A refusal ends the change. A fault does not: the next caller tries again once the lease ends.
+    if (!(error instanceof ApiError) || error.status >= 500) throw error;
+    outcome = { error: { code: error.code, message: error.message } };
+  }
+  return rpc(env.ACCOUNTS, account, 'finish-change-request', { id, ...outcome });
+}
+
+/** After a gate answer: if it approved a change, carry it out. The answer stands either way. */
+export async function applyAnsweredChange(env, account, answered) {
+  if (!answered.change || answered.status !== 'allowed') return answered;
+  try { return { ...answered, change: { ...answered.change, status: (await settleApprovedChange(env, account, answered.change.id)).status } }; } catch { return answered; }
+}
+
+async function ask(request, env, auth) {
+  const body = await readJson(request, 16384);
+  const requester = requesterOf(auth);
+  assert(requester, 'change_request_not_needed', 'You are signed in: make the change directly. Change requests are for device credentials and API keys', 409);
+  assert(typeof body.kind === 'string' && Object.hasOwn(CHANGE_KINDS, body.kind), 'invalid_change', `kind must be one of ${Object.keys(CHANGE_KINDS).join(', ')}`);
+  const kind = CHANGE_KINDS[body.kind];
+  const resource = kind.resource?.(body.params);
+  assert(canAccess(auth, kind.scope, typeof resource === 'string' ? resource : undefined), 'insufficient_scope', `Asking for ${body.kind} needs ${kind.scope}`, 403);
+  const wait = body.wait_seconds ?? CHANGE_LIMITS.defaultWait;
+  assert(Number.isSafeInteger(wait) && wait >= CHANGE_LIMITS.minWait && wait <= CHANGE_LIMITS.maxWait, 'invalid_change', `wait_seconds must be ${CHANGE_LIMITS.minWait} to ${CHANGE_LIMITS.maxWait}`);
+  const change = { kind: body.kind, ...await kind.prepare(env, auth.account, body.params) };
+  const digest = await changeDigest(auth.account, requester, change);
+  const spend_cap = kind.spend ? deviceSpendCap(auth, kind.spend, resource) : undefined;
+  const { charged, ...made } = await rpc(env.ACCOUNTS, auth.account, 'change-request', { change: { ...change, digest }, requester, wait_seconds: wait, price: price('change_request'), spend_cap, account: auth.account });
+  return { ...made, cost_microdollars: charged };
+}
+
+export async function changeRequests(route, request, env, auth) {
+  const { id } = route.params;
+  if (request.method === 'GET') {
+    const requester = canAccess(auth, SESSION) && auth.kind !== 'key' ? null : requesterOf(auth);
+    if (!id) return rpc(env.ACCOUNTS, auth.account, 'list-change-requests', { requester });
+    const found = await rpc(env.ACCOUNTS, auth.account, 'get-change-request', { id, requester });
+    return ['approved', 'applying'].includes(found.status) ? settleApprovedChange(env, auth.account, id) : found;
+  }
+  if (!id) return ask(request, env, auth);
+  const approve = route.path.endsWith('/approve');
+  if (approve) requireRecentSignIn(auth, 'approve a change');
+  const { digest } = await readJson(request, 4096);
+  const decided = await rpc(env.ACCOUNTS, auth.account, 'decide-change-request', { id, digest, approve, device_id: auth.device?.payload.sub ?? null });
+  return approve ? settleApprovedChange(env, auth.account, id) : decided;
+}

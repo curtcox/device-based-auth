@@ -5,7 +5,7 @@ import { secondsOption } from '../args.js';
 import { DEFAULT_APPROVAL_WAIT_SECONDS } from '../approval-wait.js';
 import { relativeTime, autoRenewEnabled } from '../credentials.js';
 import { needsConfirmation, currentConfirmation, waitForConfirmation, formatGateList, gateInputFromOptions, describeGateRequest, answerFor } from '../gates.js';
-import { out, note, readTextFile, writePrivate, usableDevice } from './profile.js';
+import { out, note, readTextFile, writePrivate, usableDevice, accountAuth } from './profile.js';
 
 /**
  * Ask this credential's gates to confirm it, wait, and save the confirmation. Says on stderr who
@@ -51,16 +51,6 @@ export async function confirm(profile, { options }) {
   const result = await obtainConfirmation(profile, device, waitSeconds);
   out(`Confirmed ${payload.cid} until ${new Date(result.expires_at * 1000).toISOString()} (${relativeTime(result.expires_at)})${result.by_timeout ? ', by timeout (no gate answered)' : ''}.`);
   out(`Saved ${profile.paths.confirmation}; \`dba headers\` and \`dba curl\` send it as DBA-Confirmation.`);
-}
-
-/** API key from DBA_API_KEY, else this device's credential. */
-async function accountAuth(profile, scope) {
-  const apiKey = process.env.DBA_API_KEY?.trim();
-  if (apiKey) return { apiKey };
-  try { return { device: await usableDevice(profile) }; } catch (error) {
-    if (error instanceof UsageError) throw new UsageError(`${error.message} Or set DBA_API_KEY to an API key with ${scope}.`);
-    throw error;
-  }
 }
 
 /** `dba gates`: list, add, test and remove the account's gates. */

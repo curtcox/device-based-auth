@@ -2,7 +2,7 @@
 // (2026-10-24). Operation counts come from reading this repository's code; re-audit them when
 // handlers change (docs/business/pricing.md).
 import { CA_COUNTS } from './cost-policy-ca.js';
-import { ISSUE_COUNT, HOME_LINK_COUNT } from './cost-policy-issue.js';
+import { ISSUE_COUNT, HOME_LINK_COUNT, CHANGE_REQUEST_COUNT } from './cost-policy-issue.js';
 import { SECRET_LINK_COUNTS } from './cost-policy-links.js';
 import { SIGN_IN_COUNTS } from './cost-policy-sign-in.js';
 
@@ -40,6 +40,7 @@ const COUNTED = {
   ...Object.fromEntries(Object.entries({ ...CA_COUNTS, ...SECRET_LINK_COUNTS, ...SIGN_IN_COUNTS }).map(([op, o]) => [op, withNonceChallenge(o)])),
   issue: withNonceChallenge(ISSUE_COUNT),
   home_link: HOME_LINK_COUNT,
+  change_request: withNonceChallenge(CHANGE_REQUEST_COUNT),
   // Credential status (auth, with the rate limit), credential status (renew), funds check, renew; later
   // compaction deletes its ledger, receipt and audit rows; month rollover archives its summary.
   renew: withNonceChallenge({ workerRequests: 1, doRequests: 5, rowWrites: 9, cpuMs: 10, storageKBMonths: 1 * 13, r2ClassA: 0 }),

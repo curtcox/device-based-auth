@@ -6,6 +6,7 @@ import { api } from './api.js';
 import { h, replace, usd, date, relative, copyButton, badge, notice, table } from './html.js';
 import { addGateForms } from './dashboard-gate-forms.js';
 import { groupInvitesSection, groupGateForm } from './dashboard-group-gates.js';
+import { changesSection } from './dashboard-changes.js';
 import { dashboardNetSection } from './dashboard-net.js';
 import { signInNetSection } from './dashboard-signin-net.js';
 import { state, enc, flash, flashError, errorBox, confirmButton, busy, refreshStrip, render, reveal } from './dashboard.js';
@@ -17,6 +18,7 @@ import { pageIntro, labeled, withHelp, helpId, describe, hint } from './help.js'
 /** What a gate request asks for, in words. */
 function requestSubject(r) {
   switch (r.purpose) {
+    case 'change': return [h('span', {}, r.change?.summary ?? r.resource), h('div', { class: 'small muted' }, 'a change to your account; also listed under Changes below')];
     case 'authorize': return [h('span', { class: 'mono' }, r.action), h('div', { class: 'small muted' }, `on ${r.audience}${r.resource ? ` · resource ${r.resource}` : ''}`)];
     case 'confirm': return [h('span', {}, 'Confirm this credential'), h('div', { class: 'small muted' }, 'periodic confirmation: it stops working without one')];
     case 'sign_in': return [h('span', {}, `Sign in to ${r.audience}`), h('div', { class: 'small muted' }, 'with Sign in with devicebasedauth.org')];
@@ -77,8 +79,9 @@ export async function approvals(_arg, current) {
   };
   try { labels = new Map((await api('/api/v1/gates')).items.map(g => [g.id, g.label])); } catch { /* ids are shown instead */ }
   const invites = groupInvitesSection(current);
-  await Promise.all([load(), invites.load()]);
-  state.pollTimer = setInterval(() => { if (current()) { load(); invites.load(); } }, 10000);
+  const changes = changesSection(current);
+  await Promise.all([load(), changes.load(), invites.load()]);
+  state.pollTimer = setInterval(() => { if (current()) { load(); changes.load(); invites.load(); } }, 10000);
   return [
     h('h1', {}, 'Approvals'),
     pageIntro({
@@ -91,6 +94,9 @@ export async function approvals(_arg, current) {
       ]
     }),
     list,
+    h('h2', {}, 'Changes asked for'),
+    h('p', { class: 'small muted' }, 'Account changes a device or API key may not make alone, such as adding a gate. Nothing changes until you approve.'),
+    changes.box,
     h('h2', {}, 'Group invites'),
     invites.box
   ];

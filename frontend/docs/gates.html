@@ -33,6 +33,8 @@
 <pre class="code"><code>{ &quot;actions&quot;: [&quot;hashbin:content:delete&quot;],
   &quot;require&quot;: { &quot;gates&quot;: [{ &quot;any&quot;: [&quot;gate_…phone&quot;, &quot;owner&quot;], &quot;timeout_s&quot;: 120, &quot;on_timeout&quot;: &quot;deny&quot; }],
                &quot;gates_reuse_s&quot;: 300 } }</code></pre>
+<h3 id="ask">Ask the owner for the change</h3>
+<p>A device or API key holding <code>gates:write</code> but no dashboard can ask for one exact change: <code>POST /api/v1/change-requests</code> with <code>{ "kind": "gate_add", "params": { … } }</code> (or <code>gate_remove</code>; <code>account_events_on</code> for an audience), <code>dba changes request</code>, or the MCP tool <code>request_change</code>. The owner sees the change in full and approves it on the dashboard's Approvals page or with a passkey, code or another device. The approval covers that change only, is used once, and expires with the request (15 minutes by default, up to 96 hours with <code>wait_seconds</code>). <code>GET /api/v1/change-requests/{id}</code> says what became of it. The device that asked can never approve.</p>
 </section>
 <section id="waiting">
 <h2>While gates decide</h2>

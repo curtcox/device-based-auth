@@ -172,3 +172,13 @@ export async function credentialArgument(value) {
   try { inspectCredential(credential); } catch { throw new UsageError('That is not a credential (expected a compact JWS: three base64url parts separated by dots)'); }
   return credential;
 }
+
+/** API key from DBA_API_KEY, else this device's credential. */
+export async function accountAuth(profile, scope) {
+  const apiKey = process.env.DBA_API_KEY?.trim();
+  if (apiKey) return { apiKey };
+  try { return { device: await usableDevice(profile) }; } catch (error) {
+    if (error instanceof UsageError) throw new UsageError(`${error.message} Or set DBA_API_KEY to an API key with ${scope}.`);
+    throw error;
+  }
+}

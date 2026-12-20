@@ -156,7 +156,7 @@ export async function audiences(route, request, env, auth) {
   if (body.account_events !== undefined) {
     assert(typeof body.account_events === 'boolean', 'invalid_account_events', 'account_events must be true or false');
     // Not a staging credential's business: this tells a site about the whole account.
-    if (body.account_events && !current.account_events) requireRecentSignIn(auth, 'send your account changes to a site');
+    if (body.account_events && !current.account_events) requireRecentSignIn(auth, 'send your account changes to a site', 'account_events_on');
     assert(!body.account_events || (changes.revocation_webhook ?? (changes.revocation_webhook === null ? null : current.revocation_webhook)), 'no_webhook', 'Set revocation_webhook on the audience first', 409);
     changes.account_events = body.account_events;
   }
@@ -209,7 +209,7 @@ export function audienceChanges(current, body, env) {
 /** Charge for and store checked changes to an audience the caller owns. */
 export async function updateAudience(current, changes, env, auth) {
   clearConnectorSiteCache(env);
-  const paid = await rpc(env.ACCOUNTS, auth.account, 'charge', { id: `audience-${current.name}-${Date.now()}`, kind: 'audience', amount: price('audience'), audience_budget: deviceSpendCap(auth, 'dba:audiences:write', current.name) });
+  const paid = await rpc(env.ACCOUNTS, auth.account, 'charge', { id: `audience-${current.name}-${Date.now()}`, kind: 'audience', amount: price('audience'), audience_budget: auth.spend_cap ?? deviceSpendCap(auth, 'dba:audiences:write', current.name) });
   // Account changes need the webhook: removing it turns them off.
   if (current.account_events && changes.revocation_webhook === null) changes = { ...changes, account_events: false };
   const events = changes.account_events ?? !!current.account_events;

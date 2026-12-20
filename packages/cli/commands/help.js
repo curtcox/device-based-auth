@@ -146,6 +146,12 @@ Gates and confirmation:
   dba approvals allow|deny REQUEST [--entry N] [--number NN]
                                             Answer one. Sign-ins hide their number: type the one shown
                                             where the sign-in waits with --number.
+  dba changes request KIND --params JSON [--wait SECONDS]
+                                            Ask the account owner to approve one change this credential
+                                            may not make alone, and wait: account_events_on, gate_add or
+                                            gate_remove. Exits 1 when it is denied, 3 while it waits.
+  dba changes [show ID] [--wait SECONDS] [--json]
+                                            What this credential asked for, or one change (and wait for it).
   dba gates [--json]                        The account's gates (DBA_API_KEY with gates:read, or this
                                             device with dba:gates:read).
   dba gates add --kind dba-device --label TEXT --device dev_…

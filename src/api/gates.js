@@ -5,6 +5,7 @@ import { requireRecentSignIn, recentlySignedIn } from '../auth/reverify.js';
 import { cleanGateInput, signGateTest, postGateEvent } from '../durable-objects/gates.js';
 import { price } from '../utils/pricing.js';
 import { verifyToken } from '../auth/tokens.js';
+import { applyAnsweredChange } from './change-requests.js';
 import { rosterName } from '../services/rosters.js';
 
 /**
@@ -22,7 +23,7 @@ export async function gates(route, request, env, auth) {
   if (person && route.params.id && !recentlySignedIn(auth)) return finishOrCancelFirstPasskey(route, request, env, auth);
   const adding = request.method === 'POST' && !route.params.id ? await readJson(request, 8192) : null;
   if (person && adding?.delayed === true) return addFirstPasskey(adding, env, auth);
-  requireRecentSignIn(auth, 'change your gates');
+  requireRecentSignIn(auth, 'change your gates', request.method === 'DELETE' ? 'gate_remove' : ['webhook', 'dba-device'].includes(adding?.kind) ? 'gate_add' : null);
   if (request.method === 'DELETE') return rpc(env.ACCOUNTS, auth.account, 'delete-gate', { id: route.params.id });
   if (route.params.id) return rpc(env.ACCOUNTS, auth.account, 'activate-gate', { id: route.params.id, body: await readJson(request, 16384), account: auth.account });
   const input = cleanGateInput(adding, env);
@@ -134,7 +135,7 @@ export async function gateLinks(route, request, env) {
   // A webhook gate's late answer, signed with the key it registered (spec/events.md §6).
   if (new URL(request.url).pathname.endsWith('/callback')) return rpc(env.ACCOUNTS, link.a, 'webhook-gate-answer', { id: link.r, jws: await readText(request, 8192), account: link.a });
   const answer = cleanAnswer(await readJson(request, 98304));
-  return rpc(env.ACCOUNTS, link.a, 'answer-gate-request', { id: link.r, ...answer, answerer: { kind: 'link', device_id: null }, account: link.a });
+  return applyAnsweredChange(env, link.a, await rpc(env.ACCOUNTS, link.a, 'answer-gate-request', { id: link.r, ...answer, answerer: { kind: 'link', device_id: null }, account: link.a }));
 }
 
 /**
@@ -170,5 +171,5 @@ export async function gateRequests(route, request, env, auth) {
   if (request.method === 'GET' && !route.params.id) return rpc(env.ACCOUNTS, auth.account, 'list-gate-requests', { device_id, account: auth.account });
   if (request.method === 'GET') return rpc(env.ACCOUNTS, auth.account, 'get-gate-request', { id: route.params.id, device_id });
   const answer = cleanAnswer(await readJson(request, 98304));
-  return rpc(env.ACCOUNTS, auth.account, 'answer-gate-request', { id: route.params.id, ...answer, answerer: who, account: auth.account });
+  return applyAnsweredChange(env, auth.account, await rpc(env.ACCOUNTS, auth.account, 'answer-gate-request', { id: route.params.id, ...answer, answerer: who, account: auth.account }));
 }

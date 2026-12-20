@@ -198,7 +198,7 @@ enrolled device credential. What is missing (read in the code, 2026-12-19):
 Two things stay as they are. A passkey is made at the owner's authenticator, so its tool can only prepare
 the request, link to it and resume. And no tool result, log or transcript ever carries a key's secret.
 
-### `^owner-approved-changes`: approve one exact change
+### `^owner-approved-changes`: approve one exact change (built 2026-12-20: `src/api/change-requests.js`; kinds `account_events_on`, `gate_add`, `gate_remove`; CLI `dba changes request --wait`)
 
 The recent sign-in check proves a person is present in a dashboard session. A caller without one has no way
 to ask, so each step below needs a substitute that is as strong:
