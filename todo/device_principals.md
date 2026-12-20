@@ -129,8 +129,8 @@ Python and Go verifiers), CLI and SDK support, a CI-run sample and docs, as the 
 Done. As built: links are made with `prior_credential` and `link_home: true` and always name the
 account that issued the presented credential; linking is charged `home_link` (proposed, at its
 floor) on top of the issue; a home rule is one per audience with optional actions; invitations are
-signed and stored nowhere. Left for later parts: `link_home` in the CLI and browser SDK (a CLI
-profile holds one credential per key), and the samples (DP8).
+signed and stored nowhere. `link_home` in the CLI and browser
+SDK followed (`^dp-link-clients`). Left for later parts: the samples (DP8).
 
 **Site setting.** An audience gets `grantable_by`:
 

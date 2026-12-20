@@ -171,6 +171,51 @@ describe('browser SDK DPoP nonces (task D15)', () => {
     expect((await dba.fetch('https://hashbin.org/x')).status).toBe(401);
   });
 
+  it('answers the challenge for every request sent together, not only the first', async () => {
+    const { testEnv, call, newDevice, enroll, worker, ORIGIN } = await import('../../test-utils/env.js');
+    const env = await testEnv();
+    for (const who of ['alice']) await call(env, 'POST', '/api/v1/dev/deposit', { auth: who, body: { amount_microdollars: 1_000_000 } });
+    const laptop = await newDevice();
+    const credential = (await enroll(env, 'alice', laptop)).approve.body.credential;
+    vi.stubGlobal('location', { href: 'https://hashbin.org/', origin: 'https://hashbin.org', host: 'hashbin.org' });
+    vi.stubGlobal('fetch', async (input, init) => worker.fetch(new Request(input, init), env));
+    const dba = new DBA({ origin: ORIGIN });
+    dba.state = { privateKey: laptop.privateKey, publicJwk: laptop.publicJwk, credential };
+    env.ACCOUNTS.restart('alice');
+    const answers = await Promise.all(Array.from({ length: 5 }, () => dba.api('/api/v1/whoami', { auth: true })));
+    expect(answers.map(a => a.account)).toEqual(Array(5).fill('alice'));
+    // fetch() too, with a nonce an earlier answer already kept.
+    dba.nonces.clear(); env.ACCOUNTS.restart('alice');
+    const responses = await Promise.all(Array.from({ length: 5 }, () => dba.fetch(`${ORIGIN}/api/v1/whoami`)));
+    expect(responses.map(r => r.status)).toEqual(Array(5).fill(200));
+  });
+
+  it('enrolls a second slot with the first one\'s key and names its account as home (link_home)', async () => {
+    const { testEnv, call, newDevice, enroll, worker, ORIGIN } = await import('../../test-utils/env.js');
+    const { inspectCredential } = await import('../verify/src/index.js');
+    const env = await testEnv();
+    for (const who of ['alice', 'bob']) await call(env, 'POST', '/api/v1/dev/deposit', { auth: who, body: { amount_microdollars: 1_000_000 } });
+    const laptop = await newDevice();
+    const credential = (await enroll(env, 'bob', laptop, { name: 'Laptop' })).approve.body.credential;
+    vi.stubGlobal('location', { href: 'https://portal.example/', origin: 'https://portal.example', host: 'portal.example' });
+    vi.stubGlobal('window', { addEventListener() {}, removeEventListener() {} });
+    vi.stubGlobal('fetch', async (input, init) => {
+      const response = await worker.fetch(new Request(input, init), env);
+      if (init?.method !== 'POST' || input !== `${ORIGIN}/api/v1/enrollments`) return response;
+      const started = await response.json();
+      await call(env, 'POST', '/api/v1/enrollments/approve', { auth: 'alice', body: { request: started.request } });
+      return Response.json({ ...started, interval: 0.001 });
+    });
+    const home = new DBA({ origin: ORIGIN, name: 'home' }); const site = new DBA({ origin: ORIGIN, name: 'site' });
+    home.state = { privateKey: laptop.privateKey, publicJwk: laptop.publicJwk, credential };
+    for (const slot of [home, site]) { slot.save = async () => {}; slot.ready = async () => !!slot.credential; }
+    const request = { aud: ['hashbin.org'], grants: [{ actions: ['hashbin:content:write'] }] };
+    const { payload } = inspectCredential(await site.enroll({ ...request, link_home: home }, { popup: false }));
+    expect(payload).toMatchObject({ acct: 'alice', dk: home.payload.dk, home: { acct: 'bob', name: 'Laptop' } });
+    await expect(site.enroll({ ...request, link_home: site }, { popup: false })).rejects.toMatchObject({ code: 'invalid_request' });
+    await expect(site.enroll({ ...request, link_home: new DBA({ origin: ORIGIN, name: 'empty' }) }, { popup: false })).rejects.toBeInstanceOf(Error);
+  });
+
   it('answers a site\'s timed challenges at once, as many as it asks for (B10 N2)', async () => {
     const { testEnv, call, newDevice, enroll, worker, ORIGIN } = await import('../../test-utils/env.js');
     const { createVerifier } = await import('../verify/src/index.js');

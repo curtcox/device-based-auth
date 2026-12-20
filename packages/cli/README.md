@@ -35,6 +35,11 @@ Other commands: `signup` and `recover` (an account with no password or sign-in p
 `renew`, `certificate` (an X.509 client certificate for mTLS), `confirm`, `approvals` and `gates`
 (gates and periodic confirmation), `list`, `inspect` and `import`. `dba --help` describes each.
 
+To register or change your own site, describe it in a file and run `dba audiences plan FILE`, then
+`dba audiences apply FILE`; `dba audiences setup DOMAIN` uses the setup file the site publishes. An
+enrolled device is enough, with no API key: see
+[Register your site](https://devicebasedauth.org/docs/site-setup.html).
+
 In CI and cloud jobs, `dba workload token --policy wtp_…` needs no stored secret: it exchanges the
 job's own OIDC token (GitHub Actions with `permissions: id-token: write`, a Google Cloud metadata
 server with `--source google`, or `DBA_SUBJECT_TOKEN`) for a short-lived credential bound to a key

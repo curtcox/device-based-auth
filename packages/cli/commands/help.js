@@ -31,6 +31,10 @@ Enroll this machine:
   dba enroll --invitation inv_… [--name …] [--wait SECONDS]
       Enroll with an invitation an account made (POST /api/v1/invitations): the request asks for
       exactly what it offers, and only that account can approve the link.
+  dba --profile NAME enroll --link-home PROFILE …
+      Enroll this device in another account and say whose it is: uses PROFILE's key and shows
+      its credential, so the account that issued it is named as the device's home. That account
+      can then see, limit and end what this device holds from others.
 
 Create an account, or get back into one (no password or sign-in provider):
   dba signup --accept-terms [--deposit 5] [--name …] [--no-recovery-codes] [--wait SECONDS]
@@ -57,9 +61,11 @@ Use the credential:
                                             devices at /.well-known/dba-hop?ath=… (spec/relays.md).
   dba net test [--samples N] [--json]       The address and round trip devicebasedauth.org sees, and
                                             whether each grant's net.client rules pass from here.
-  dba audiences plan FILE                   An audience as FILE describes it (staging): what apply would do,
-  dba audiences apply FILE [--wait S]       the domain proof to publish and what the owner must do; apply does
-  dba audiences status FILE                 what this credential may and stops (exit 3) at the rest. Resumable.
+  dba audiences plan FILE                   What apply would do for the site FILE describes, in production
+                                            or staging, and the price. Changes nothing.
+  dba audiences apply FILE [--wait S]       Register or change that site as far as this credential may; stops
+                                            (exit 3) at the rest, such as a domain proof to publish. Resumable.
+  dba audiences status FILE                 What is done for that site and what is left.
   dba audiences setup DOMAIN [--preview]    Register a site from the setup file it publishes, or show how
                                             it differs; --digest D applies the differences shown.
   dba location sample (--inside AREA | --away) Record what devicebasedauth.org sees here, labelled with where

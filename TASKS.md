@@ -6,7 +6,7 @@ the only source of truth for what is done, in progress and left. Agents: see "Wo
 - **Last audited:** 2026-12-16
 - **Production:** live at https://devicebasedauth.org since 2026-11-22; payments open since
   2026-11-25; pushes to `main` deploy ([deployment.md](docs/ops/deployment.md)).
-- **Built and tested:** the service, verifiers (JS, Python, Go), browser SDK 1.8.0, embeddable
+- **Built and tested:** the service, verifiers (JS, Python, Go), browser SDK 1.9.0, embeddable
   frame 1.6, CLI, MCP server, OIDC provider, gates, accounts without Clerk, attestation, joined
   accounts and most of the vendor integrations (behind flags).
 - **Left:** mostly owner work — legal review (L11), an independent security review (L12),
@@ -365,7 +365,8 @@ the detail.
   - [ ] QR code, Bluetooth and local network channels ^dp-local needs:js,docs,tests after:dp-peer
   - [ ] Portal and menu-display samples, with docs ^dp-example needs:js,docs,tests after:dp-peer,dp-roles,dp-sign-in,dp-subetha
   [todo/device_principals.md](todo/device_principals.md)
-  - [/] link_home in the CLI and browser SDK ^dp-link-clients needs:js,tests who:claude
+  - [x] link_home in the CLI and browser SDK ^dp-link-clients needs:js,tests who:claude done:2026-12-20
+    SDK enroll({ link_home: slot }), dba enroll --link-home PROFILE; link-home.test.js, dba.test.js
   - [ ] Approve home_link at 10 µ$, its floor (docs/business/pricing.md) ^dp-home-link-price who:curt
   - [/] Joined examples here and in siblings: record dk ^dp-joined-rerecord needs:js who:claude
 
@@ -399,4 +400,5 @@ parts: `^loss-budget` (L10), `^privacy-final` (L11).
   - [x] The approval page says when a grant has no spending limit (§9.3) ^approve-no-limit who:claude needs:js done:2026-12-16
 - [x] Conformance suite another implementation of the service can be run against: REST API, frame, gate requests, service circles, export (§3.3.1) ^service-conformance needs:js,tests who:claude done:2026-12-18
 - [x] First passkey after 72 hours when nothing can confirm the owner, and day-long read-only approvals ^first-passkey who:claude needs:js,docs,tests done:2026-12-18
-- [/] Browser SDK: requests sent together all answer the same DPoP nonce challenge (only the first retries now) ^browser-sdk-requests who:claude needs:js,tests
+- [x] Browser SDK: requests sent together all answer the same DPoP nonce challenge (only the first retries now) ^browser-sdk-requests who:claude needs:js,tests done:2026-12-20
+  Each request compares the challenge with the nonce it sent; SDK 1.9.0 and the CLI; dba.test.js, client.test.js

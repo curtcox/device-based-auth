@@ -44,6 +44,15 @@ describe('the client against the Worker', () => {
     expect(await watched.nonceFor(device, 'https://hashbin.org/api/content')).toBeUndefined();
   });
 
+  it('answers the challenge for every request sent together, not only the first', async () => {
+    const key = await newDeviceKey();
+    const device = { key, credential: await enrolled(key) };
+    const fresh = createClient({ origin: ORIGIN, fetch: (url, init) => worker.fetch(new Request(url, init), env) });
+    env.ACCOUNTS.restart('alice');
+    const answers = await Promise.all(Array.from({ length: 5 }, () => fresh.request('GET', '/api/v1/whoami', { device })));
+    expect(answers.map(a => a.account)).toEqual(Array(5).fill('alice'));
+  });
+
   it('enrolls, reads whoami, gets an access token, renews with rotation and revokes', async () => {
     const key = await newDeviceKey();
     const credential = await enrolled(key);

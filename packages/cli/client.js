@@ -18,9 +18,11 @@ export function createClient({ origin, fetch = (...args) => globalThis.fetch(...
   const nonces = new Map();
   async function send(method, url, { body, device, apiKey }) {
     const headers = { Accept: 'application/json' };
+    // Compared below with the challenge: another request sent meanwhile may have kept a newer one.
+    const used = nonces.get(new URL(url).origin);
     if (body !== undefined) headers['Content-Type'] = 'application/json';
     if (apiKey) headers.Authorization = `ApiKey ${apiKey}`;
-    else if (device) Object.assign(headers, await deviceHeaders({ ...device, method, url, nonce: nonces.get(new URL(url).origin) }));
+    else if (device) Object.assign(headers, await deviceHeaders({ ...device, method, url, nonce: used }));
     let response;
     try { response = await fetch(url, { method, headers, body: body === undefined ? undefined : JSON.stringify(body) }); }
     catch (error) { throw new ApiError(`Could not reach ${new URL(url).origin}: ${error.cause?.message || error.message}`, 'network_error'); }
@@ -28,7 +30,7 @@ export function createClient({ origin, fetch = (...args) => globalThis.fetch(...
     let json = null;
     try { json = JSON.parse(text); } catch { /* not JSON; reported below */ }
     const nonce = response.headers.get('DPoP-Nonce') || (typeof json?.dpop_nonce === 'string' ? json.dpop_nonce : null);
-    const challenged = response.status === 401 && json?.code === 'use_dpop_nonce' && !!nonce && nonce !== nonces.get(new URL(url).origin);
+    const challenged = response.status === 401 && json?.code === 'use_dpop_nonce' && !!nonce && nonce !== used;
     if (nonce && device) nonces.set(new URL(url).origin, nonce);
     return { response, json, challenged };
   }

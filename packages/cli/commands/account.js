@@ -7,11 +7,11 @@ import { hostname } from 'node:os';
 import { inspectCredential } from '@devicebasedauth/verify';
 import { UsageError } from '../errors.js';
 import { secondsOption } from '../args.js';
-import { loadDeviceKey, keyStoreOption, forgetDeviceKey } from '../device-key.js';
+import { loadDeviceKey, keyStoreOption } from '../device-key.js';
 import { describeCredential } from '../credentials.js';
 import { depositCents, recoveryVia, startSignup, startRecovery, pollTicket, stillWaiting } from '../account.js';
 import { newSavedKey } from './enroll.js';
-import { out, note, readJsonFile, readTextFile, writePrivate, ensureDir } from './profile.js';
+import { out, note, readJsonFile, readTextFile, writePrivate, ensureDir, releaseKey } from './profile.js';
 
 /** A new key for this profile, kept before anything is asked (so a wait can be resumed). */
 async function freshKey(profile, options) {
@@ -20,7 +20,7 @@ async function freshKey(profile, options) {
   const { key, saved } = await newSavedKey(profile, keyStoreOption({ flag: options['key-store'], env: process.env }));
   await ensureDir(profile.paths.dir);
   await writePrivate(profile.paths.key, `${JSON.stringify(saved.file, null, 2)}\n`);
-  await forgetDeviceKey(previous, { secrets: profile.secrets, tpm: profile.tpm });
+  await releaseKey(profile, previous);
   await rm(profile.paths.credential, { force: true });
   await writePrivate(profile.paths.config, `${JSON.stringify({ ...profile.config, origin: profile.origin }, null, 2)}\n`);
   return { key, device: { name: options.name || hostname(), kind: options.kind || 'cli', keyProtection: saved.keyProtection } };

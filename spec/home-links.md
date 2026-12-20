@@ -27,6 +27,9 @@ enrollment tokens) carries:
 The approver sees the link before deciding (`home: { acct, name }` in
 `POST /api/v1/enrollments/describe`), and the credential issued carries it as the `home` claim
 ([credential.md](credential.md) §3): `acct` is the home account, `name` the device's name there.
+The CLI does this with `dba --profile NAME enroll --link-home PROFILE`, where PROFILE holds the home
+credential, and the browser SDK with `enroll({ …, link_home: otherSlot })`; both reuse that key.
+
 devicebasedauth.org checks, when it issues, that the presented credential is unrevoked and still
 the key's (`409 invalid_prior_credential`), and that the home rules below allow it
 (`403 home_rule_refused`, with `audience` and `dk`), both before anything is charged. Access

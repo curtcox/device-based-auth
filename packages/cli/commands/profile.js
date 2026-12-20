@@ -2,13 +2,14 @@
  * What every dba command shares: printing, the profile's private files, child processes, and
  * the device (key and credential) loaded from the profile and renewed when it is due.
  */
-import { mkdir, readFile, writeFile, rename, chmod, rmdir, rm, stat } from 'node:fs/promises';
+import { mkdir, readFile, readdir, writeFile, rename, chmod, rmdir, rm, stat } from 'node:fs/promises';
 import { spawn } from 'node:child_process';
 import { homedir } from 'node:os';
+import { dirname, join } from 'node:path';
 import { inspectCredential } from '@devicebasedauth/verify';
 import { UsageError } from '../errors.js';
 import { configPaths, resolveOrigin } from '../args.js';
-import { loadDeviceKey, osSecretStore } from '../device-key.js';
+import { loadDeviceKey, forgetDeviceKey, osSecretStore } from '../device-key.js';
 import { createClient } from '../client.js';
 import { shouldRenew, relativeTime, autoRenewEnabled, renewIfDue, issuerKeyWithdrawn } from '../credentials.js';
 import { TPM_BACKEND, TPM_NAME } from '../tpm.js';
@@ -85,6 +86,25 @@ export async function loadProfile(globals) {
   // Windows has no tpm2-tools; its TPM is reached through CNG (windows-tpm.js).
   const tpm = process.platform === 'win32' ? windowsTpm({ run: runProgram }) : { backend: TPM_BACKEND, name: TPM_NAME, open: nodeTpmSessions() };
   return { paths, config, origin, secrets, tpm, client: createClient({ origin }), autoRenew: autoRenewEnabled({ flag: globals['no-renew'], env: process.env }) };
+}
+
+/**
+ * Forget the private key `file` (a key.json's contents) names, unless another profile still uses
+ * it: `dba enroll --link-home` gives two profiles one key, and the OS store and the TPM keep one
+ * copy for both. On Windows each profile has its own sealed copy, so that one always goes.
+ */
+export async function releaseKey(profile, file) {
+  if (!file) return;
+  if (!file.key_store_account || profile.secrets?.backend !== 'windows-dpapi') {
+    const base = dirname(profile.paths.dir);
+    for (const entry of await readdir(base, { withFileTypes: true }).catch(() => [])) {
+      const dir = join(base, entry.name);
+      if (!entry.isDirectory() || dir === profile.paths.dir) continue;
+      const other = await readJsonFile(join(dir, 'key.json')).catch(() => null);
+      if (other?.public_jwk?.x === file.public_jwk?.x && other?.public_jwk?.y === file.public_jwk?.y) return;
+    }
+  }
+  await forgetDeviceKey(file, { secrets: profile.secrets, tpm: profile.tpm });
 }
 
 /** The saved key and credential; a clear message when this profile has not enrolled yet. */

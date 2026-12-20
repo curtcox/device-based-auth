@@ -1,7 +1,7 @@
 /**
  * devicebasedauth.org browser SDK.
  *
- *   import { DBA } from 'https://devicebasedauth.org/sdk/v1.7.0/dba.js';
+ *   import { DBA } from 'https://devicebasedauth.org/sdk/v1.9.0/dba.js';
  *   const dba = new DBA();
  *   if (!await dba.ready()) await dba.enroll({ aud: ['example.com'], grants: [{ actions: ['example:read'] }] });
  *   const response = await dba.fetch('https://example.com/api/things');
@@ -12,13 +12,13 @@
  * On devicebasedauth.org itself, signUp() creates an account by paying its first deposit and
  * recover() gets back into one after losing every device; finish() waits for either.
  */
-import { generateKeyPair, exportPublicJwk, signJws } from '../verify/src/jose.js';
+import { generateKeyPair, exportPublicJwk, signJws, decodeJws } from '../verify/src/jose.js';
 import { createProof, inspectCredential } from '../verify/src/credential.js';
 import { createStatement } from '../verify/src/statement.js';
 import { describeGrant, evaluateGrants } from '../verify/src/grants.js';
 import { serverRules, meetsServerRules, newRttChallenge, verifyRttEcho } from '../verify/src/server-net.js';
 
-export const VERSION = '1.8.0';
+export const VERSION = '1.9.0';
 const DB = 'devicebasedauth';
 const STORE = 'devices';
 
@@ -26,6 +26,9 @@ function approvalSeconds(timeoutMs) {
   if (!Number.isSafeInteger(timeoutMs) || timeoutMs < 1 || timeoutMs > 96 * 3600000) throw new DBAError('Approval timeout must be positive and at most 96 hours', 'invalid_timeout');
   return Math.ceil(timeoutMs / 1000);
 }
+
+/** The nonce a request's DPoP proof carried, or undefined. */
+const proofNonce = headers => headers.DPoP ? decodeJws(headers.DPoP).payload.nonce : undefined;
 
 function openDb() {
   return new Promise((resolve, reject) => {
@@ -71,35 +74,41 @@ export class DBA {
    * headers. devicebasedauth.org asks for one in the first minute after an account's object
    * starts; api(), fetch() and fetchWithGates() retry once by themselves. A timed challenge
    * (net.client.latency: the body has rtt.samples_left) returns 'timed'; those are answered at
-   * once, up to 3 times.
+   * once, up to 3 times. `sent` is the nonce the refused request carried (undefined: none), so
+   * requests sent together each answer the challenge, though the first already kept its nonce;
+   * leave it out to compare with the kept one.
    * @returns {Promise<boolean|'timed'>}
    */
-  async nonceChallenge(url, response) {
+  async nonceChallenge(url, response, ...sent) {
     const origin = new URL(url, location.href).origin;
+    const used = sent.length ? sent[0] : this.nonces.get(origin);
     const header = response.headers.get('DPoP-Nonce');
     if (response.status !== 401) { if (header) this.nonces.set(origin, header); return false; }
     const body = await response.clone().json().catch(() => null);
     const asked = body?.code === 'use_dpop_nonce' || body?.error === 'use_dpop_nonce' || /error="use_dpop_nonce"/.test(response.headers.get('WWW-Authenticate') || '');
     const nonce = header || (typeof body?.dpop_nonce === 'string' ? body.dpop_nonce : null);
-    if (!asked || !nonce || nonce === this.nonces.get(origin)) return false;
+    if (!asked || !nonce || nonce === used) return false;
     this.nonces.set(origin, nonce);
     return Number.isSafeInteger(body?.rtt?.samples_left) ? 'timed' : true;
   }
 
   /**
-   * Send again while the response is a nonce challenge (see nonceChallenge). A timed nonce is
-   * used once: kept, it would time the next request from this one.
+   * Send, and send again while the response is a nonce challenge (see nonceChallenge). A timed
+   * nonce is used once: kept, it would time the next request from this one.
+   * @param {string} url
+   * @param {() => Promise<{ response: Response, nonce?: string }>} send sends with a fresh proof,
+   *   and says which nonce that proof carried
    */
-  async answerNonces(url, response, send) {
+  async answerNonces(url, send) {
     let timed = false;
     for (let tries = 0; ; tries++) {
-      const asked = await this.nonceChallenge(url, response);
+      const { response, nonce } = await send();
+      const asked = await this.nonceChallenge(url, response, nonce);
       timed ||= asked === 'timed';
       if (!asked || tries >= (asked === 'timed' ? 5 : 1)) {
         if (timed) this.nonces.delete(new URL(url, location.href).origin);
         return response;
       }
-      response = await send();
     }
   }
 
@@ -140,9 +149,11 @@ export class DBA {
 
   async api(path, { method = 'GET', body, auth = false, confirm = true } = {}) {
     const url = `${this.origin}${path}`;
-    const send = async () => fetch(url, { method, headers: { ...(body ? { 'Content-Type': 'application/json' } : {}), ...(auth ? await this.headers(method, url, { confirm }) : {}) }, body: body ? JSON.stringify(body) : undefined });
-    let response = await send();
-    if (auth) response = await this.answerNonces(url, response, send);
+    const send = async () => {
+      const signed = auth ? await this.headers(method, url, { confirm }) : {};
+      return { response: await fetch(url, { method, headers: { ...(body ? { 'Content-Type': 'application/json' } : {}), ...signed }, body: body ? JSON.stringify(body) : undefined }), nonce: proofNonce(signed) };
+    };
+    const response = auth ? await this.answerNonces(url, send) : (await send()).response;
     const data = await response.json().catch(() => ({}));
     if (!response.ok) throw new DBAError(data.error || `HTTP ${response.status}`, data.code || 'http_error', { status: response.status, details: data });
     return data;
@@ -151,7 +162,9 @@ export class DBA {
   /**
    * Ask the account owner to approve this device. Opens the approval page in a popup (call from a
    * click handler so it is not blocked) and resolves with the credential.
-   * @param {object} request { aud: string[], grants: object[], device?: {name, kind}, lifetime_seconds? }
+   * @param {object} request { aud: string[], grants: object[], device?: {name, kind}, lifetime_seconds?, link_home? }
+   *   link_home: another DBA slot on this page holding a credential. This slot takes its key, and
+   *   the account that issued its credential is named as the device's home (spec/home-links.md).
    * @param {object} [options] { popup: true, onApprovalUrl(url), timeoutMs, enrollmentToken }
    *   timeoutMs sets both the server approval window and local wait (default 15 minutes, up to 96 hours).
    *   enrollmentToken: a dbae_… token the owner created (kiosks, fleets); the credential is issued
@@ -161,6 +174,7 @@ export class DBA {
     // A browser can enforce only server latency (net.server, B10 N7): refuse the rest up front.
     if ((request?.grants || []).some(g => g?.net?.server?.addresses || g?.net?.server?.route)) throw new DBAError('A browser cannot check server addresses or relays (net.server.addresses, net.server.route); enroll this device without them', 'server_rules_unenforceable');
     const approval_timeout_seconds = approvalSeconds(timeoutMs);
+    if (request?.link_home) await this.useKeyOf(request.link_home);
     const signed = await this.enrollmentRequest(request);
     if (enrollmentToken) {
       // Pre-approved by the owner (a kiosk or fleet): issued at once, no approval popup.
@@ -197,11 +211,21 @@ export class DBA {
     return result.credential;
   }
 
+  /** Take another slot's key, for a second credential on the same device (link_home). */
+  async useKeyOf(home) {
+    if (!(home instanceof DBA) || home.name === this.name) throw new DBAError('link_home is another DBA slot: new DBA({ name })', 'invalid_request');
+    if (!await home.ready()) throw new DBAError('The link_home slot has no working credential; enroll it first', 'no_credential');
+    await this.ready();
+    if (this.credential && this.expiresIn() > 0 && this.state.publicJwk.x !== home.state.publicJwk.x) throw new DBAError('This slot already holds a working credential for another key; use a new slot', 'already_enrolled');
+    this.state = { privateKey: home.state.privateKey, publicJwk: home.state.publicJwk, credential: this.state?.publicJwk?.x === home.state.publicJwk.x ? this.credential : null, created_at: Date.now() };
+    await this.save();
+  }
+
   /** An enrollment request (dba-enroll+jwt) signed by this slot's key. */
   async enrollmentRequest(request = {}) {
     const { privateKey, publicJwk } = await this.key();
     const device = { name: defaultDeviceName(), kind: 'browser', ...request.device, key_protection: 'webcrypto-nonextractable' };
-    return signJws({ typ: 'dba-enroll+jwt', jwk: publicJwk }, { iat: Math.floor(Date.now() / 1000), ...(request.aud ? { aud: request.aud } : {}), ...(request.grants ? { grants: request.grants } : {}), ...(request.manifest ? { manifest: request.manifest, requested_by: location.origin } : {}), device, ...(request.lifetime_seconds ? { lifetime_seconds: request.lifetime_seconds } : {}), return_origin: location.origin }, privateKey);
+    return signJws({ typ: 'dba-enroll+jwt', jwk: publicJwk }, { iat: Math.floor(Date.now() / 1000), ...(request.aud ? { aud: request.aud } : {}), ...(request.grants ? { grants: request.grants } : {}), ...(request.manifest ? { manifest: request.manifest, requested_by: location.origin } : {}), device, ...(request.lifetime_seconds ? { lifetime_seconds: request.lifetime_seconds } : {}), ...(request.link_home ? { prior_credential: request.link_home.credential, link_home: true } : {}), return_origin: location.origin }, privateKey);
   }
 
   /** A fresh key for a new identity, refusing to drop a credential that still works. */
@@ -323,10 +347,11 @@ export class DBA {
     const send = async () => {
       const request = original.clone();
       const headers = new Headers(request.headers);
-      for (const [k, v] of Object.entries(await this.headers(request.method, request.url, init.dba || {}))) headers.set(k, v);
-      return fetch(new Request(request, { headers }));
+      const signed = await this.headers(request.method, request.url, init.dba || {});
+      for (const [k, v] of Object.entries(signed)) headers.set(k, v);
+      return { response: await fetch(new Request(request, { headers })), nonce: proofNonce(signed) };
     };
-    return this.answerNonces(original.url, await send(), send);
+    return this.answerNonces(original.url, send);
   }
 
   /**

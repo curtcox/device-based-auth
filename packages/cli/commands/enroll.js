@@ -10,7 +10,7 @@ import { newDeviceKey, tpmKeyFile, windowsTpmKeyFile, loadDeviceKey, keyStoreOpt
 import { describeCredential, shouldRenew, relativeTime } from '../credentials.js';
 import { TPM_BACKEND, TPM_PROTECTION, createTpmKey, tpmAttestation, tpmAvailable } from '../tpm.js';
 import { WINDOWS_TPM_BACKEND } from '../windows-tpm.js';
-import { out, note, readJsonFile, readTextFile, writePrivate, ensureDir, requireDevice, usableDevice, keyWithdrawn, credentialArgument } from './profile.js';
+import { out, note, readJsonFile, readTextFile, writePrivate, ensureDir, loadProfile, releaseKey, requireDevice, usableDevice, keyWithdrawn, credentialArgument } from './profile.js';
 
 /**
  * A new device key, kept as `mode` says: made in the TPM for "tpm" (through tpm2-tools, or on
@@ -50,12 +50,28 @@ async function attestTpmKey(profile, key) {
   }
 }
 
+/**
+ * The key of the profile `name`, for a second profile of the same device (--link-home): its
+ * current credential proves to devicebasedauth.org whose device this is (spec/home-links.md).
+ * Returns { key, saved, prior }, saved as newSavedKey gives it.
+ */
+async function homeKey(profile, name) {
+  const home = await loadProfile({ profile: name, origin: profile.origin });
+  if (home.paths.dir === profile.paths.dir) throw new UsageError('--link-home names another profile: give the new credential its own with --profile NAME');
+  const { key, credential } = await requireDevice(home);
+  if (inspectCredential(credential).payload.exp * 1000 <= Date.now()) throw new UsageError(`The credential in profile ${name} has expired; enroll it again first.`);
+  const file = await readJsonFile(home.paths.key);
+  // Windows seals a copy for each profile directory; every other store keeps one for both.
+  if (file.key_store_account && profile.secrets?.backend === 'windows-dpapi') return { key, saved: await saveDeviceKey(key, { mode: 'os', secrets: profile.secrets }), prior: credential };
+  return { key, saved: { file, keyProtection: file.key_protection, store: null }, prior: credential };
+}
+
 /** `dba enroll`: a new key, then a credential by approval link or enrollment token. */
 export async function enroll(profile, { options }) {
   const waitSeconds = approvalWindow(secondsOption(options.wait, 'wait') ?? DEFAULT_APPROVAL_WAIT_SECONDS);
   const pending = await readJsonFile(profile.paths.pending);
   if (options.resume) {
-    if (options.force || options.token || options.invitation || options.aud?.length || options.action?.length || options.grant?.length || options.lifetime || options.name || options.kind || options['key-store'] || options['print-request']) throw new UsageError('enroll --resume reuses the saved request; only --wait may be changed.');
+    if (options.force || options.token || options.invitation || options['link-home'] || options.aud?.length || options.action?.length || options.grant?.length || options.lifetime || options.name || options.kind || options['key-store'] || options['print-request']) throw new UsageError('enroll --resume reuses the saved request; only --wait may be changed.');
     const file = await readJsonFile(profile.paths.key);
     if (pending?.kind !== 'enroll' || !file) throw new UsageError(`No pending enrollment in ${profile.paths.dir}.`);
     if (await readTextFile(profile.paths.credential)) throw new UsageError('This profile already has a credential.');
@@ -72,6 +88,8 @@ export async function enroll(profile, { options }) {
   const aud = invitation || (token && !options.aud?.length) ? undefined : audiencesFromOption(options.aud);
   const grants = invitation || (token && !options.grant?.length && !options.action?.length) ? undefined : grantsFromOptions(options);
   const lifetime = secondsOption(options.lifetime, 'lifetime');
+  const linkHome = options['link-home'];
+  if (linkHome && options['key-store']) throw new UsageError('--link-home uses the key of the profile it names; leave out --key-store');
   const keyStore = keyStoreOption({ flag: options['key-store'], env: process.env });
   // Replacing the key orphans the current credential, so never do it by accident.
   if (!options.force && await readTextFile(profile.paths.credential)) throw new UsageError(`This profile already has a credential (${profile.paths.credential}). Use --profile NAME for another device, or --force to replace it.`);
@@ -79,15 +97,16 @@ export async function enroll(profile, { options }) {
   // Keep the key before asking, so an interrupted wait can still be finished with `dba import`,
   // and so the request can say where the key lives.
   const previous = await readJsonFile(profile.paths.key);
-  const { key, saved } = await newSavedKey(profile, keyStore);
+  const { key, saved, prior } = linkHome ? await homeKey(profile, linkHome) : await newSavedKey(profile, keyStore);
   await ensureDir(profile.paths.dir);
   await writePrivate(profile.paths.key, `${JSON.stringify(saved.file, null, 2)}\n`);
-  await forgetDeviceKey(previous, { secrets: profile.secrets, tpm: profile.tpm });
+  await releaseKey(profile, previous);
   await rm(profile.paths.pending, { force: true });
   const attestation = key.tpm ? await attestTpmKey(profile, key) : undefined;
   if (key.keyName) note('dba: enrolling without attestation: dba cannot yet ask Windows to prove the key is in its TPM. Grants that require hardware attestation will deny this device.');
-  const request = await signEnrollmentRequest(key, enrollmentPayload({ aud, grants, name: options.name || hostname(), kind: options.kind, lifetime, keyProtection: saved.keyProtection, attestation, invitation }));
-  if (key.tpm || key.keyName) note(`The private key is in ${profile.tpm.name}; it cannot leave it.`);
+  const request = await signEnrollmentRequest(key, enrollmentPayload({ aud, grants, name: options.name || hostname(), kind: options.kind, lifetime, keyProtection: saved.keyProtection, attestation, invitation, prior }));
+  if (prior) note(`Using the key of profile ${linkHome}; the account that issued its credential is named as this device's home.`);
+  else if (key.tpm || key.keyName) note(`The private key is in ${profile.tpm.name}; it cannot leave it.`);
   else if (saved.store) note(`Keeping the private key in ${profile.secrets.name}.`);
   else if (keyStore === 'auto' && profile.secrets) note(`${profile.secrets.name} is not available; keeping the private key in ${profile.paths.key} (0600).`);
   await rm(profile.paths.credential, { force: true });
@@ -178,7 +197,7 @@ export async function renew(profile, { options }) {
   }
   if (saved) {
     await writePrivate(profile.paths.key, `${JSON.stringify(saved.file, null, 2)}\n`);
-    await forgetDeviceKey(previous, { secrets: profile.secrets, tpm: profile.tpm });
+    await releaseKey(profile, previous);
   }
   await writePrivate(profile.paths.credential, `${result.credential}\n`);
   out(`${result.rotated ? 'Rotated to a new key and renewed' : 'Renewed'} ${result.cid}${result.recovered ? ' (the issuer withdrew the key that signed it; no charge)' : ''} (now ${result.jti}); expires ${new Date(result.exp * 1000).toISOString()} (${relativeTime(result.exp)}).`);
@@ -196,7 +215,8 @@ export async function revoke(profile) {
     if (!['revoked', 'expired'].includes(error.code)) throw error;
     out(`${cid} was already ${error.code}.`);
   }
-  await forgetDeviceKey(await readJsonFile(profile.paths.key), { secrets: profile.secrets, tpm: profile.tpm });
+  const key = await readJsonFile(profile.paths.key);
+  await releaseKey(profile, key);
   for (const path of [profile.paths.pending, profile.paths.credential, profile.paths.confirmation, profile.paths.key, profile.paths.config, profile.paths.certificate, profile.paths.certificateKey, profile.paths.ca]) await rm(path, { force: true });
   await rmdir(profile.paths.dir).catch(() => {});
   out(`Deleted the key and credential in ${profile.paths.dir}.`);
