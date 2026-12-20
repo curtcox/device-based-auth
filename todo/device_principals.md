@@ -1,9 +1,8 @@
 # Devices as principals: devices authenticating and authorizing each other
 
-Status: **draft**. Nothing here is built. Written 2026-12-20 from a review of the code and specs at
-that date; written to be picked up cold. The owner answered §7 Q1, Q2, Q5 and Q6 on 2026-12-20; Q3
-and Q4 are still open. No tasks are in TASKS.md yet: add them (one per DP item, §5) once those two are
-answered.
+Status: **planned, not started**. Written 2026-12-20 from a review of the code and specs at that
+date; written to be picked up cold. The owner answered every question in §7 on 2026-12-20. Tasks:
+`^device-principals` and its parts DP1–DP8 in TASKS.md.
 
 ## 1. Why
 
@@ -16,6 +15,15 @@ DBA therefore needs to let:
 
 1. devices authenticate **each other**, and
 2. owners manage what each device is authorized to do, including "this device and only this one".
+
+Two rules from the owner (2026-12-20) shape every item below:
+
+- **Everyone with a say can narrow; nobody can widen what another refused.** A site's owner may
+  grant devices its actions themselves, or let any account grant its own devices; either way a
+  device's owner can still say "only this laptop logs in for me".
+- **Ownership is optional.** A device needs no owner, home account or ownership claim to be
+  authorized: "this display may show the restaurant menu" is a grant to a device and nothing more.
+  Linking a device to its owner is an extra that lets the owner see and limit what it holds.
 
 Driving example, a login to a hidden web portal:
 
@@ -82,63 +90,85 @@ same device or whose device it is.
 
 ## 4. The driving example once this plan is built
 
-Two people (owner's answer to Q1): Alice runs the portal, Bob owns the phone and the laptop. The
-portal has a DNS name Alice can prove (Q2), so it registers as an ordinary audience `portal.example`.
+Two people (§7 Q1): Alice runs the portal, Bob owns the phone and the laptop. The portal has a DNS
+name Alice can prove (Q2), so it registers as an ordinary audience `portal.example` with the actions
+`portal:sign-in` and `portal:login:request`. Its users are devices (Q4): each device that signs in is
+its own user at the portal.
 
-1. Alice sets `portal.example` so that **only her account may grant its actions** (DP1). Its catalog
-   has `portal:sign-in` and `portal:login:request`. She makes a **role** `portal-monitors` with at
-   most one member (DP5).
-2. W (Alice's portal server) holds Alice's credential: `subetha:subscribe` on her login topic; W is
-   the one member of `portal-monitors`.
-3. Bob's laptop L and phone P each ask Alice for access (DP1): each signs an enrollment request with
-   its own key, which carries a link to Bob's own credential for that device, so Alice's approval
-   page shows "Bob's laptop" and the credentials she issues say whose device it is. L gets
-   `portal:sign-in`; P gets `portal:login:request` with resource `device:<L>` and `subetha:publish`
-   on Alice's login topic.
-4. P publishes a **device message** (DP3) `{ act: "portal:login:request", res: "device:<L>",
+1. Alice makes a **role** `portal-monitors` with at most one member (DP5). W (her portal server)
+   holds her credential with `subetha:subscribe` on her login topic, and is that role's one member.
+2. Bob's laptop L gets `portal:sign-in`, and Bob's phone P gets `portal:login:request` with resource
+   `device:<L>` and `subetha:publish` on Alice's login topic. P cannot sign in: it holds no
+   `portal:sign-in`, only the right to ask that L be let in. Who grants them depends on the site's
+   setting (DP1):
+   - **`grantable_by: "owner"`.** Each device asks Alice (it signs an enrollment request with its own
+     key, from an invitation link that pins her account) and Alice approves. If Bob linked his
+     devices to his account, Alice's approval page and the credentials show "Bob's laptop", and Bob
+     can limit which of his devices may accept grants for `portal.example`.
+   - **`grantable_by: "any"`.** Bob grants them from his own account, to these two devices only, so
+     only his laptop can sign in for him.
+3. P publishes a **device message** (DP3) `{ act: "portal:login:request", res: "device:<L>",
    to: "role:portal-monitors" }`, signed by its own key, with its credential, through SubEtha. W
    checks the message itself (credential, revocation, grant, addressee, replay) and records a
    pending login for L. SubEtha only carries it (DP6). P could instead hand it to the laptop by QR
    code, Bluetooth or the local network (DP7).
-5. L opens the portal. **Peer authentication** (DP2): L proves it is L and holds `portal:sign-in`;
+4. L opens the portal. **Peer authentication** (DP2): L proves it is L and holds `portal:sign-in`;
    W proves it is the member of `portal-monitors`, so L knows it reached the real portal. W matches
-   the pending request and starts a session bound to L's credential (DP4), which ends when Alice
-   revokes it or Bob's laptop gives it up.
+   the pending request and starts a session for the user L (DP4), bound to L's credential, which
+   ends when the credential is revoked or L gives it up.
 
 ## 5. Deliverables
 
 Each item is one task, in this order; every one ships with spec text, conformance vectors (JS,
 Python and Go verifiers), CLI and SDK support, a CI-run sample and docs, as the conventions require.
 
-### DP1. Grants from the site's owner, to other people's devices
+### DP1. Who may grant a site's actions, and device identity without ownership
 
-- An audience setting `grantable_by: "owner"` (or a list of accounts): `validateIssue` then refuses
-  the audience's actions to credentials of any other account. Existing audiences keep today's
-  behaviour (`"any"`). The setting is in the audience's public record, so `createVerifier({ catalog:
-  true })` also refuses credentials whose `acct` it does not list, for credentials issued before the
+**Site setting.** An audience gets `grantable_by`:
+
+- `"any"` (default; today's behaviour): any account may grant its own devices the audience's
+  actions.
+- `"owner"`, or a list of accounts: only those accounts may. `validateIssue` refuses the actions to
+  credentials of any other account. The setting is in the audience's public record, so
+  `createVerifier({ catalog: true })` also refuses credentials of unlisted accounts issued before the
   setting changed.
-- **Device identity across accounts.** The device's key is its identity. An enrollment request may
-  carry the device's credential from its home account (signed by the same key), and the issued
-  credential then carries `home: { acct, cid, name }` checked by DBA, so sites and approvers see
-  whose device it is and that two credentials are one device. `device:<x>` references in
-  `resources`, `to` and `aud` use the key thumbprint (`cnf.jkt`), which every credential of that
-  device shares; rotation keeps working because the home `cid` is stable.
-- **The device's owner stays in control.** The home account lists the credentials its devices hold
-  from other accounts ("held from others") and can make a device give one up (self-revocation exists;
-  this adds the owner's dashboard and API for it). The device's own revocation webhook tells the
-  issuing account.
-- **Invitations.** Alice can send Bob a link that pins her account and the grants on offer (like the
-  `requested_account` pin brokers use), so a stranger's approval cannot be substituted.
-- Rent and prices: Alice's account pays for credentials it issues, as today.
-- Private audiences without a DNS name are not needed (owner's answer to Q2); add them later only if
-  a portal without a provable name appears.
+
+Both are first-class: a site picks per audience (per action if a real site needs it; start per
+audience). Neither stops narrowing by the device's side (below).
+
+**Device identity without ownership.** Every device gets a **device key id**, `dk_` + the RFC 7638
+thumbprint of the first key it enrolled with. Rotation proves both keys (spec/credential.md, renewal
+and rotation), so the id survives it, and every credential the device holds, from any account,
+carries the same `dk` claim. `device:<dk>` names a device in `resources`, `to` and `aud`. Nothing
+else is required: a device with no owner, home account or link is fully usable, and sites must not
+need one. Old verifiers ignore the new claim.
+
+**Optional link to an owner.** A device that has a credential from some account (its "home") may
+present it, signed by the same key, when it enrolls elsewhere; the new credential then carries
+`home: { acct, name }` checked by DBA. With a link:
+
+- approvers and sites see whose device it is;
+- the home account lists what its devices hold from other accounts and can make a device give any
+  of it up (self-revocation exists; this adds the owner's dashboard and API);
+- the home account may set, per audience and action, which of its devices may accept grants from
+  others; DBA then refuses issuance outside that and revokes credentials that fall outside a
+  tightened rule. This is how Bob says "only this laptop logs in" when Alice does the granting.
+
+A device without a link is outside any home account's rules, by design: an owner limits only
+devices they have claimed.
+
+**Invitations.** A site owner can send a link that pins their account and the grants on offer (like
+the `requested_account` pin brokers use), so a stranger's approval cannot be substituted.
+
+Rent and prices: the issuing account pays, as today. Private audiences without a DNS name are not
+needed (§7 Q2).
 
 ### DP2. Peer authentication (mutual, any transport)
 
 - A three-message handshake of compact JWS, `typ: dba-peer+jwt`, each signed by a device key and
   sent with that device's credential: A sends a random challenge; B answers with its credential and
   a peer proof over `{ chal_a, chal_b, aud, iat }`; A answers with its own over `chal_b`. `aud` is
-  the other side's audience, device (`device:<key thumbprint>`, DP1) or role (`role:<id>`).
+  the other side's audience, device (`device:<dk>`, DP1) or role (`role:<id>`).
 - Each side verifies the other's credential (signature, status list, `aud`), key match, both
   challenges and freshness, then evaluates the other's grants for the action it claims. Optional
   channel binding (a TLS exporter or an ECDH public key) so the result covers the channel.
@@ -151,7 +181,7 @@ Python and Go verifiers), CLI and SDK support, a CI-run sample and docs, as the 
 ### DP3. Device messages (authorization that travels through relays and queues)
 
 - `typ: dba-message+jwt`, signed by the sending device's key, header carries `cid` and `jwk` (as
-  statements do). Claims: `act`, `res?`, `to` (audience, `device:<key thumbprint>` or `role:<id>`), `iat`,
+  statements do). Claims: `act`, `res?`, `to` (audience, `device:<dk>` or `role:<id>`), `iat`,
   `exp` (at most 10 minutes later), `jti`, and `body` or `body_sha256`.
 - The receiver verifies the credential, that `to` names itself, evaluates the sender's grants for
   `act`/`res` (offline; online-only grants via `/authorize`), and keeps `jti` until `exp`
@@ -161,24 +191,29 @@ Python and Go verifiers), CLI and SDK support, a CI-run sample and docs, as the 
 - Statements stay for payloads a relying party defines; messages are DBA's own authorization
   envelope.
 
-### DP4. Device sign-in
+### DP4. Device sign-in: every device is its own user (§7 Q4)
 
-- A reserved action per audience, `<namespace>:sign-in`, that catalogs may list.
+- A reserved action per audience, `<namespace>:sign-in`, that catalogs may list. Only a device whose
+  grants allow it (with all their constraints and gates) can sign in; holding any other action, such
+  as `portal:login:request`, is not enough.
 - An OIDC client setting `subject: "device"`: sign-in then needs a device credential (no browser
-  session) whose grants allow `<namespace>:sign-in` with all its constraints and gates; the ID
-  token's `sub` is the device (a pairwise id derived from `cid`, stable across renewal and
-  rotation) and `acct` stays a claim. Clients without the setting are unchanged.
+  session), and the ID token's `sub` is the device: a pairwise id, HMAC of the client and the
+  device key id (DP1), so it is stable across renewal, rotation and the accounts that issued the
+  device's credentials, and differs per site. `acct` (the issuing account) and, when linked, `home`
+  are extra claims; sites must not use them as the subject.
+- Today's clients keep `sub` = account until they opt in. The docs recommend opting in; a later
+  task may make it the default for new clients.
 - `site` helpers in `packages/verify` for device-bound sessions (Stage B) start a session only for a
-  credential holding `sign-in`, and end it on revocation.
+  credential holding `sign-in`, key the session by device key id, and end it on revocation.
 
 ### DP5. Roles: named sets of devices, and exclusivity
 
-- An account defines roles (`role_…`): a name, members (credentials by `cid`) and
+- An account defines roles (`role_…`): a name, members (devices by device key id, DP1) and
   `max_members` (1 = exclusive). Changes are prepaid operations and audited.
 - Roles are published as signed lists beside the status lists (as address lists are,
   spec/lists.md), so verifiers resolve `role:<id>` in `aud`, `to` and `resources` offline, cached.
-- Adding a member to a full role is refused (or, if the owner chooses, replaces the old member;
-  §7 Q3).
+- Adding a member to a full role is refused (`role_full`, 409) until the owner removes one (§7 Q3).
+  A role may hold no members at all.
 - An "who can do what" view: per action and role, the devices that hold it, on the dashboard and
   `GET /api/v1/authorizations`.
 
@@ -206,6 +241,8 @@ Python and Go verifiers), CLI and SDK support, a CI-run sample and docs, as the 
 
 - `docs/samples/device-to-device/`: two accounts (Alice, Bob), three CLI devices (phone, portal,
   laptop) and a local SubEtha, run in CI.
+- A second sample with no ownership at all: a display enrolled from an invitation, granted
+  `menu:show` by the restaurant's account, with no home link.
 - A docs page "Devices that trust each other", linked from the docs index, and rewritten intro
   text in master_plan §1–2 so device-to-device is a first-class use, not an aside.
 - Service conformance cases (packages/service-conformance) for DP1, DP4 and DP5.
@@ -222,26 +259,19 @@ in `OPERATIONS` and `src/cost-counts.test.js` and must pass the price-floor test
 
 ## 7. Questions for the owner
 
-Answered 2026-12-20:
+All answered 2026-12-20:
 
 1. One owner or several? **Several**: a portal owned by one person must admit another person's
-   devices (DP1).
+   devices. Both ways of granting stay supported, and the device's side can always narrow (DP1).
 2. Does the hidden portal have a DNS name it can prove? **Yes**: it registers as an ordinary
    audience; private audiences are dropped.
+3. When a role is full? **Refuse** (DP5).
+4. Who does the sign-in name? **The device**: every device is its own user at the site (DP4). In
+   the example the phone cannot sign in at all; it may only ask that the laptop be let in.
 5. Local channels (QR, Bluetooth, local network)? **Yes** (DP7).
 6. May the plan change subetha.us? **Yes** (DP6).
 
-Still open:
-
-3. **When a role is full** (DP5: a role capped at N devices already has N), should adding another
-   device be refused until the owner removes one, or should it replace the oldest member and revoke
-   that member's place in the role?
-4. **Who the sign-in names** (DP4). After "Sign in with DBA", the site keeps the ID token's `sub` as
-   "who this is". Today it is the account that issued the credential. Once Alice issues Bob's laptop
-   a credential (DP1), that account is Alice's, so Bob's laptop would sign in to her portal *as
-   Alice*. The options: `sub` names the device (each device is its own user at the site, linked to
-   its owner by a `home` claim); `sub` names the device's home account (Bob), with a `dev` claim for
-   the device; or the site chooses per client.
+Also from the owner: authorization never requires ownership (§1, DP1).
 
 ## 8. Not in scope
 

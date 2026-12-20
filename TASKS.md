@@ -66,9 +66,9 @@ the detail.
   Playwright in CI; light/dark; phone width
 - [x] Publish `@devicebasedauth/verify` and the CLI to npm ^L14 done:2026-12-16
   - [x] Add the LICENSE file both packages name (MIT) who:claude done:2026-12-13
-    packages/verify and packages/cli carry the root MIT LICENSE; npm pack --dry-run lists it; scripts/package-licenses.test.js guards drift
+    Notes in [done/tasks_notes.md](done/tasks_notes.md).
   - [x] Publish `@devicebasedauth/verify`, then the CLI, to npm needs:ops,secrets who:curt #external done:2026-12-16
-    Published 0.1.0 of both by the owner; installed from npm in an empty folder and run, checksums match. Claude ticks it at the owner's request (told in session it would close once verified)
+    Notes in [done/tasks_notes.md](done/tasks_notes.md).
 - [x] Records do not outlive what paid for them ^L15
   `AccountDO.compact()` drops expired records after 13 months; deletes are priced in
 
@@ -95,12 +95,11 @@ the detail.
   Web Push and SES email built.
   **Left**: SES domain, IAM key and variables (deployment.md §3a); live checks
 - [x] Issuer-key compromise recovery ^S9
-  [Runbook](docs/ops/issuer-key-compromise.md).
-  Status lists re-sign within the hour of a withdrawal (^resign-withdrawn); named address lists within ~20 h
+  Notes in [done/tasks_notes.md](done/tasks_notes.md).
 - [x] Re-sign lists signed by a withdrawn issuer key within the hour, not 12 hours ^resign-withdrawn who:claude needs:js done:2026-12-16
-  republishStatusLists re-signs a shard whose recorded kid is withdrawn (src/api/status.js); src/issuer-recovery.test.js; runbook step 3. Named address lists keep their 20-hour schedule
+  Notes in [done/tasks_notes.md](done/tasks_notes.md).
 - [x] `?dry_run=1` and balance on billable routes ^S10 who:claude done:2026-12-13
-  POST/PUT /api/v1/address-lists declared billable; dry run quotes size and prepaid days (address-list-quote); test in src/address-lists.test.js
+  Notes in [done/tasks_notes.md](done/tasks_notes.md).
 - [x] CLI `dba list` ^S11
 - [/] MCP server protected by OAuth ^S12 needs:ops who:curt
   **Left**: live check with a real MCP client
@@ -227,13 +226,13 @@ the detail.
 ## Backlog
 
 - [x] Revocation webhooks to audiences ^B1
-  signed `dba-event+jwt` events ([spec/events.md](spec/events.md)); `handleEvent` in `@devicebasedauth/verify` applies them before the status-list cache expires
+  Notes in [done/tasks_notes.md](done/tasks_notes.md).
 - [x] Fleet enrollment tokens (`dbae_`) ^B2
-  pre-approved audience, grants and lifetime, ≤ 10,000 uses, ≤ 90 days; devices redeem with their own key, narrowing only
+  Notes in [done/tasks_notes.md](done/tasks_notes.md).
 - [x] X.509 client certificates for mTLS ^B3
-  ≤ 24 h over the device's own key, per-issuer-key CA at `/.well-known/dba-ca.pem`; `dba certificate`
+  Notes in [done/tasks_notes.md](done/tasks_notes.md).
 - [x] Shared replay cache for offline verifiers ^B4
-  `ReplayCacheDO` and `durableReplayCache()` in the verify library (fails closed); the Python and Go ports keep in-process caches
+  Notes in [done/tasks_notes.md](done/tasks_notes.md).
 - [/] Device attestation in `device.attestation` ^B5 needs:ops who:curt
   required by grants (`require.attestation`, `verified_boot`, `app_ids`) and checked offline by all three verifiers: Android Key Attestation, Apple App Attest, TPM 2.0 (Microsoft AIK or EK credential activation).
   **Left**: live checks on a real Android phone, iPhone app, Windows PC and physical TPM; Play Integrity waits on D10
@@ -264,7 +263,7 @@ the detail.
   **Built** behind `github_app`, `github_directory`, `github_secret_scanning`: App, token and proxy (incl. attestations read); sign-in link; Actions trust and `setup-dba`; event routes; import, provenance, Sigstore build-provenance verification (`/api/v1/github/attestations/verify`) and approval-page GitHub Pages owner display; site actions; org/team rules and reconcile; leaked keys; dev container and docs.
   **Left**: D23 registration and partner enrolment, live checks
   - [x] `cronly-job`/`subetha-notify` Actions; subetha issue, check-run and `repository_dispatch` deliveries done:2026-12-14
-    dba-actions 9135780 (cronly-job, subetha-notify, stub-dba tests in CI); subetha 5ae1c9b (as_me github_issue, github_check_run, github_dispatch)
+    Notes in [done/tasks_notes.md](done/tasks_notes.md).
   - [x] Template repositories wiring Actions, event routes and hashbin publish (plan §13), each exercised by CI ^gh-templates done:2026-12-14
     Notes in [done/tasks_notes.md](done/tasks_notes.md).
   - [x] Publish the dev container feature to GHCR (dba-actions `^ghcr-feature`) needs:ops who:curt #external done:2026-12-18
@@ -275,7 +274,7 @@ the detail.
   Message Batches `/api/v1/claude/batches`, Files API `/api/v1/claude/files*`) and site AI features, Managed Agents sessions and webhooks, `require.claude_org`, provenance.
   **Left**: live checks with Claude, D26 (OAuth app/Linked billing terms, listings)
   - [x] Move cronly prose features off the operator key onto the broker done:2026-12-14
-    cronly 1beaac8: prose uses each account's approved dba:models:invoke credential on /api/v1/claude/messages; operator ANTHROPIC_API_KEY removed; flat 500 µ$ fee
+    Notes in [done/tasks_notes.md](done/tasks_notes.md).
   - [ ] Live checks with Claude needs:ops who:curt after:D26
 - [/] OpenAI, ChatGPT and Codex integration ^B14
   OpenAI, ChatGPT and Codex ([plan](todo/openai_integration.md) §3, OA1–OA12), mostly built as B17 pieces (flags `openai_wif`, `openai_signin`, `chatgpt_mtls`, `operator_payers`): ChatGPT/Codex clients, `_meta["mcp/www_authenticate"]` and invoking/invoked strings, plugin, gateway MCP Events, links, Sign in with ChatGPT link, Responses/Batches (`/api/v1/openai/batches`)/Audio Transcriptions (`/api/v1/openai/audio/transcriptions`)/Vector Stores (`/api/v1/openai/vector_stores*`)/Realtime/moderation and site features, ingest and API webhook registration (`/api/v1/openai/webhooks`), local `dba openai login\|status\|logout\|draft` in the CLI, `require.openai_org`/`chatgpt_workspace`, agent-traffic rules.
@@ -343,7 +342,7 @@ the detail.
   - [x] Turn on circles in production? (circleGatesAvailable is local-only; HashBin needs it) ^circles-production who:curt needs:decide done:2026-12-17
     Owner 2026-12-17 in session: "Do it." (turn circles on in production)
   - [x] Serve circle gates and service circles in production, replacing the local-only circleGatesAvailable check, so HashBin activation works ^circles-production-fix who:claude needs:js,tests after:circles-production done:2026-12-17
-    circles flag (default on); config.circles drives the dashboard; tests in circle-gates and service-circles
+    Notes in [done/tasks_notes.md](done/tasks_notes.md).
 - [/] Fragment Kit Slice C ^B20 needs:ops
   frame 1.4 durable gate requests, B19 and frame 1.3 shipped, `webhook` gates for long waits bound to the request, manifests naming notjustme.us (FK4), the app origin as a credential claim (FK5) ([plan](todo/fragment_kit_slice_c.md)); requested 2026-12-06; FK1, FK2, FK3 and FK5 built and deployed; FK4 is blocked on joined spend reporting for notjustme.us
   Owner 2026-12-13: FK3 webhook gate entries may wait up to 7 days (timeout_s ≤ 604800, webhook entries only); other kinds keep 1 day
@@ -353,7 +352,7 @@ the detail.
   2026-12-15: FK4 cannot start on notjustme.us yet: its DBA audience (notjustme.us ^F5) and its balance and pricing (^PL1) are owner tasks there, and joined spend reporting needs a site that charges
 - [ ] Remove the retired checkout route (src/api/retired-routes.js) once its 410 window ends 2027-12-09 ^checkout-retire start:2027-12-09
 - [x] Network constraints follow-ups ^net-followups done:2026-12-13
-  All built 2026-12-13; history in [done/network_constraints.md](done/network_constraints.md), "Follow-up history".
+  Notes in [done/tasks_notes.md](done/tasks_notes.md).
   - [x] Dashboard editor for site sign-in network rules (addresses and latency; API only today, done/signin_latency.md §8) ^dashboard-editor-for done:2026-12-13
     Notes in [done/tasks_notes.md](done/tasks_notes.md).
 - [x] Update vendored tally client to client-v0.1.1 ^tally-client-0-1-1 needs:js who:claude done:2026-12-13
@@ -377,8 +376,7 @@ the detail.
   - [x] Cloudflare and Stripe links ^cloudflare-stripe-links needs:js done:2026-12-18
     Notes in [done/tasks_notes.md](done/tasks_notes.md).
   - [x] Polygon areas ^polygon-areas needs:js who:claude done:2026-12-18
-    Owner 2026-12-18 in session: build it now
-    spec/evaluation.md §3.4; JS/Python/Go verifiers, 28 vectors, 22 cross-checks; src/polygon-areas.test.js
+    Notes in [done/tasks_notes.md](done/tasks_notes.md).
   - [x] Location reliability tool ^location-reliability needs:js done:2026-12-18
     Notes in [done/tasks_notes.md](done/tasks_notes.md).
   - [x] Named area and time-window lists ^named-area-lists needs:js who:claude done:2026-12-18
@@ -416,15 +414,15 @@ the detail.
   - [ ] Say when a device credential does the job and no API key is needed ^key-or-device-docs needs:docs
   - [ ] Make a refused API key's 401 and its docs say what to fix ^invalid-auth-help needs:js,docs,tests
   - [x] Show whether a browser can confirm it is you, before anything needs it ^confirm-status needs:js,docs,tests who:claude done:2026-12-19
-    GET /api/v1/session/confirmation and the Account page section; src/readiness.test.js, frontend/tests/readiness.spec.js
+    Notes in [done/tasks_notes.md](done/tasks_notes.md).
   - [x] Approval and consent pages check everything first, and lead through any missing setup ^approve-readiness needs:js,tests after:confirm-status who:claude done:2026-12-19
-    POST /api/v1/enrollments/readiness shares approval's rule; approve and authorize pages list what is missing first; readiness.spec.js covers both kinds of account
+    Notes in [done/tasks_notes.md](done/tasks_notes.md).
   - [x] Explain the 72-hour wait and the waiting-passkey warning in the accounts guide, linked from both ^first-passkey-docs who:claude needs:docs done:2026-12-19
   - [ ] Show the 72-hour wait's reasons and end where it is offered ^first-passkey-wait-help needs:js,tests
   - [ ] Make the waiting-passkey warning say which browser added it, calmly when it is this one ^first-passkey-warning-help needs:js,tests
   - [x] Document Google or GitHub sign-in and DBA alone as equals ^both-sign-ins-docs who:claude needs:docs done:2026-12-19
   - [x] A browser made a device can confirm it is you by signing in with Google or GitHub, in place ^confirm-by-sign-in needs:js,tests who:claude done:2026-12-19
-    POST /api/v1/session/reverify { session_token }, refused for another account, an old sign-in or a gated dashboard; clerk-link.test.js, readiness.spec.js. Not tried against live Google or GitHub
+    Notes in [done/tasks_notes.md](done/tasks_notes.md).
   - [ ] Browser tests of every sign-in page for both kinds of account ^both-sign-ins-tests needs:js,tests
   - [ ] Should a site be able to ask for the person's name, email or GitHub login? ^sign-in-claims needs:decide who:curt
 - [x] Help on every interactive page, kept by a browser test ^page-help who:claude needs:js done:2026-12-19
@@ -439,6 +437,16 @@ the detail.
   Notes in [done/tasks_notes.md](done/tasks_notes.md).
 - [x] Offer hashbin:aliases:share ^hashbin-aliases-share who:claude done:2026-12-19
   Seed v24
+- [ ] Devices as principals: devices check each other; sites and owners authorize them ^device-principals
+  - [ ] Who may grant a site's actions; device key ids; optional owner links ^dp-grantors needs:js,docs,tests
+  - [ ] Device messages: signed requests that travel through relays ^dp-messages needs:js,docs,tests after:dp-grantors
+  - [ ] Peer authentication between two devices, any transport ^dp-peer needs:js,docs,tests after:dp-messages
+  - [ ] Roles: named sets of devices, refused when full ^dp-roles needs:js,docs,tests after:dp-grantors
+  - [ ] Device sign-in: each device its own user ^dp-sign-in needs:js,docs,tests after:dp-grantors
+  - [ ] SubEtha carries and accepts device messages ^dp-subetha needs:js,tests after:dp-messages
+  - [ ] QR code, Bluetooth and local network channels ^dp-local needs:js,docs,tests after:dp-peer
+  - [ ] Portal and menu-display samples, with docs ^dp-example needs:js,docs,tests after:dp-peer,dp-roles,dp-sign-in,dp-subetha
+  [todo/device_principals.md](todo/device_principals.md)
 
 
 ## Ecosystem principles
@@ -468,8 +476,7 @@ parts: `^loss-budget` (L10), `^privacy-final` (L11).
 - [x] Generate prices from the cost model and serve a labeled prices endpoint ^generated-prices who:claude done:2026-12-13
   Notes in [done/tasks_notes.md](done/tasks_notes.md).
 - [x] Correct the status text: README's "payments open", Stripe deposits in `docs/business/pricing.md` ^status-text who:claude done:2026-12-13
-  §13.3. Check it against L9 first.
-  README and pricing.md describe tally, not Stripe; AGENTS.md: Clerk optional, PRINCIPLES.md wins; deviation removed
+  Notes in [done/tasks_notes.md](done/tasks_notes.md).
 - [x] Fold the storage of records kept forever into a price, or charge rent (§4.1.4) ^record-rent needs:decide who:curt,claude done:2026-12-15
   Notes in [done/tasks_notes.md](done/tasks_notes.md).
 - [x] Move the first-party site list (src/services/first-party.js) into configuration for self-hosted instances ^first-party-config who:claude done:2026-12-13
@@ -482,8 +489,7 @@ parts: `^loss-budget` (L10), `^privacy-final` (L11).
   - [x] Optional monthly spending limit per site when an AI client connects; say so when there is none (§9.3) ^connector-budgets who:claude needs:js done:2026-12-16
     Notes in [done/tasks_notes.md](done/tasks_notes.md).
   - [x] The consent screen's other sites start unticked (§9.3) ^connector-untick who:claude needs:js done:2026-12-16
-    Owner 2026-12-16 (asked in session): Allow connects only the site the client asked for unless the person ticks more
-    frontend/js/authorize.js; authorize.spec.js
+    Notes in [done/tasks_notes.md](done/tasks_notes.md).
   - [x] Docs send third-party web apps to the frame; the SDK is for a site's own origin (§8.3.3) ^sdk-frame-docs who:claude needs:docs done:2026-12-16
     Notes in [done/tasks_notes.md](done/tasks_notes.md).
   - [x] The approval page says when a grant has no spending limit (§9.3) ^approve-no-limit who:claude needs:js done:2026-12-16
@@ -491,5 +497,5 @@ parts: `^loss-budget` (L10), `^privacy-final` (L11).
 - [x] Conformance suite another implementation of the service can be run against: REST API, frame, gate requests, service circles, export (§3.3.1) ^service-conformance needs:js,tests who:claude done:2026-12-18
   Notes in [done/tasks_notes.md](done/tasks_notes.md).
 - [x] First passkey after 72 hours when nothing can confirm the owner, and day-long read-only approvals ^first-passkey who:claude needs:js,docs,tests done:2026-12-18
-  Owner 2026-12-18 (in session). account/first-passkey.js, readsOnlyForADay; src/first-passkey.test.js
+  Notes in [done/tasks_notes.md](done/tasks_notes.md).
 - [ ] Browser SDK: requests sent together all answer the same DPoP nonce challenge (only the first retries now) ^browser-sdk-requests who:claude needs:js,tests

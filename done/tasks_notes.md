@@ -411,3 +411,87 @@ limit. Moved 2026-12-15; TASKS.md stays the only record of status.
 ## Update vendored tally client to client-v0.1.1 ^tally-client-0-1-1 needs:js who:claude done:2026-12-13
 
 - Combined with current main; 2083 unit tests (5 optional skips), 83 browser checks, lint, size limits and strict Tasklines pass. All five client-v0.1.1 files remain pinned; deployment tracked by tally.
+
+## Add the LICENSE file both packages name (MIT) who:claude done:2026-12-13
+
+- packages/verify and packages/cli carry the root MIT LICENSE; npm pack --dry-run lists it; scripts/package-licenses.test.js guards drift
+
+## Publish `@devicebasedauth/verify`, then the CLI, to npm needs:ops,secrets who:curt #external done:2026-12-16
+
+- Published 0.1.0 of both by the owner; installed from npm in an empty folder and run, checksums match. Claude ticks it at the owner's request (told in session it would close once verified)
+
+## Issuer-key compromise recovery ^S9
+
+- [Runbook](../docs/ops/issuer-key-compromise.md).
+- Status lists re-sign within the hour of a withdrawal (^resign-withdrawn); named address lists within ~20 h
+
+## Re-sign lists signed by a withdrawn issuer key within the hour, not 12 hours ^resign-withdrawn who:claude needs:js done:2026-12-16
+
+- republishStatusLists re-signs a shard whose recorded kid is withdrawn (src/api/status.js); src/issuer-recovery.test.js; runbook step 3. Named address lists keep their 20-hour schedule
+
+## `?dry_run=1` and balance on billable routes ^S10 who:claude done:2026-12-13
+
+- POST/PUT /api/v1/address-lists declared billable; dry run quotes size and prepaid days (address-list-quote); test in src/address-lists.test.js
+
+## Revocation webhooks to audiences ^B1
+
+- signed `dba-event+jwt` events ([spec/events.md](../spec/events.md)); `handleEvent` in `@devicebasedauth/verify` applies them before the status-list cache expires
+
+## Fleet enrollment tokens (`dbae_`) ^B2
+
+- pre-approved audience, grants and lifetime, ≤ 10,000 uses, ≤ 90 days; devices redeem with their own key, narrowing only
+
+## X.509 client certificates for mTLS ^B3
+
+- ≤ 24 h over the device's own key, per-issuer-key CA at `/.well-known/dba-ca.pem`; `dba certificate`
+
+## Shared replay cache for offline verifiers ^B4
+
+- `ReplayCacheDO` and `durableReplayCache()` in the verify library (fails closed); the Python and Go ports keep in-process caches
+
+## `cronly-job`/`subetha-notify` Actions; subetha issue, check-run and `repository_dispatch` deliveries done:2026-12-14
+
+- dba-actions 9135780 (cronly-job, subetha-notify, stub-dba tests in CI); subetha 5ae1c9b (as_me github_issue, github_check_run, github_dispatch)
+
+## Move cronly prose features off the operator key onto the broker done:2026-12-14
+
+- cronly 1beaac8: prose uses each account's approved dba:models:invoke credential on /api/v1/claude/messages; operator ANTHROPIC_API_KEY removed; flat 500 µ$ fee
+
+## Serve circle gates and service circles in production, replacing the local-only circleGatesAvailable check, so HashBin activation works ^circles-production-fix who:claude needs:js,tests after:circles-production done:2026-12-17
+
+- circles flag (default on); config.circles drives the dashboard; tests in circle-gates and service-circles
+
+## Network constraints follow-ups ^net-followups done:2026-12-13
+
+- All built 2026-12-13; history in [done/network_constraints.md](../done/network_constraints.md), "Follow-up history".
+
+## Polygon areas ^polygon-areas needs:js who:claude done:2026-12-18
+
+- Owner 2026-12-18 in session: build it now
+- spec/evaluation.md §3.4; JS/Python/Go verifiers, 28 vectors, 22 cross-checks; src/polygon-areas.test.js
+
+## Show whether a browser can confirm it is you, before anything needs it ^confirm-status needs:js,docs,tests who:claude done:2026-12-19
+
+- GET /api/v1/session/confirmation and the Account page section; src/readiness.test.js, frontend/tests/readiness.spec.js
+
+## Approval and consent pages check everything first, and lead through any missing setup ^approve-readiness needs:js,tests after:confirm-status who:claude done:2026-12-19
+
+- POST /api/v1/enrollments/readiness shares approval's rule; approve and authorize pages list what is missing first; readiness.spec.js covers both kinds of account
+
+## A browser made a device can confirm it is you by signing in with Google or GitHub, in place ^confirm-by-sign-in needs:js,tests who:claude done:2026-12-19
+
+- POST /api/v1/session/reverify { session_token }, refused for another account, an old sign-in or a gated dashboard; clerk-link.test.js, readiness.spec.js. Not tried against live Google or GitHub
+
+## Correct the status text: README's "payments open", Stripe deposits in `docs/business/pricing.md` ^status-text who:claude done:2026-12-13
+
+- §13.3. Check it against L9 first.
+- README and pricing.md describe tally, not Stripe; AGENTS.md: Clerk optional, PRINCIPLES.md wins; deviation removed
+
+## The consent screen's other sites start unticked (§9.3) ^connector-untick who:claude needs:js done:2026-12-16
+
+- Owner 2026-12-16 (asked in session): Allow connects only the site the client asked for unless the person ticks more
+- frontend/js/authorize.js; authorize.spec.js
+
+## First passkey after 72 hours when nothing can confirm the owner, and day-long read-only approvals ^first-passkey who:claude needs:js,docs,tests done:2026-12-18
+
+- Owner 2026-12-18 (in session). account/first-passkey.js, readsOnlyForADay; src/first-passkey.test.js
