@@ -397,7 +397,7 @@ the detail.
   - [x] Lint rule refusing async reads of fd 0 (readFile(0)), with a real-process stdin test for every CLI option that takes - (the shipped dba message --body - bug) ^stdin-lint who:claude needs:js,tests after:push-lessons-tools done:2026-12-20
   - [x] Test runners report child processes left running after a test or sample, and fail in CI ^leftover-procs who:claude needs:js,tests after:push-lessons-tools done:2026-12-20
 - [ ] Architecture hygiene ([plan](todo/architecture_hygiene.md)) ^arch-hygiene needs:js,tests
-  - [ ] A1 Routes carry their handler ^route-handlers needs:js,tests
+  - [/] A1 Routes carry their handler ^route-handlers needs:js,tests who:claude
   - [ ] A2 Route attributes, not name checks ^route-attributes needs:js,tests after:route-handlers
   - [ ] A3 OpenAPI from route metadata ^openapi-from-routes needs:js,docs after:route-attributes
   - [ ] A4 Time units and limits in one place ^policy-constants needs:js,tests
