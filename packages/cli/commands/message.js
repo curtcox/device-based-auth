@@ -8,7 +8,7 @@ import { UsageError } from '../errors.js';
 import { secondsOption } from '../args.js';
 import { out, usableDevice } from './profile.js';
 
-const SIGN = 'Usage: dba message sign --act ACTION --to AUDIENCE|device:dk_…|role:role_… [--res RESOURCE] [--body FILE|-] [--ttl SECONDS]';
+const SIGN = 'Usage: dba message sign --act ACTION --to AUDIENCE|device:dk_…|role:role_… [--res RESOURCE] [--via ADDRESS] [--body FILE|-] [--ttl SECONDS]';
 const VERIFY = 'Usage: dba message verify [FILE|-] --audience SITE [--as NAME,…] [--json]';
 const read = (path, readStdin) => path === '-' ? readStdin() : readFile(path, 'utf8');
 const clean = text => String(text ?? '').replace(/[\p{Cc}\p{Cf}]/gu, '');
@@ -19,7 +19,7 @@ async function sign(profile, options, readStdin) {
   if (options.body !== undefined) { try { body = JSON.parse(await read(options.body, readStdin)); } catch { throw new UsageError('--body must hold a JSON value'); } }
   const { key, credential } = await usableDevice(profile);
   try {
-    const message = await createMessage({ privateKey: key.privateKey, publicJwk: key.publicJwk, credential, act: options.act, res: options.res, to: options.to, body, ttl: secondsOption(options.ttl, 'ttl') });
+    const message = await createMessage({ privateKey: key.privateKey, publicJwk: key.publicJwk, credential, act: options.act, res: options.res, to: options.to, via: options.via, body, ttl: secondsOption(options.ttl, 'ttl') });
     out(JSON.stringify({ message, credential }));
   } catch (error) { throw error.code === 'invalid_message' ? new UsageError(error.message) : error; }
   return 0;

@@ -56,6 +56,9 @@ func messageProblem(p *Object) string {
 	if res, ok := str("res"); p.Has("res") && (!ok || jsLength(res) > 1024) {
 		return "res must be a string of at most 1024 characters"
 	}
+	if via, ok := str("via"); p.Has("via") && (!ok || via == "" || jsLength(via) > 300 || strings.Contains(via, "*")) {
+		return "via must be one address of 1 to 300 characters, without wildcards"
+	}
 	if to, ok := str("to"); !ok || !IsAddressee(to) {
 		return "to must be an audience, device:<dk_…> or role:<role_…>"
 	}
@@ -79,6 +82,7 @@ func messageProblem(p *Object) string {
 // MessageParams describe a message to sign. Act and To are required.
 type MessageParams struct {
 	Act, Res, To string
+	Via          string // the one address a carrier may publish it at on your account, or ""
 	Body         any    // any JSON-shaped value, or nil for none
 	BodySHA256   string // or the base64url SHA-256 of a body sent beside the message
 	TTL          int64  // seconds, at most (and 0 means) MessageMaxLife
@@ -110,6 +114,9 @@ func CreateMessage(key *ecdsa.PrivateKey, credential Claims, m MessageParams) (s
 		claims.Set("res", m.Res)
 	}
 	claims.Set("to", m.To)
+	if m.Via != "" {
+		claims.Set("via", m.Via)
+	}
 	claims.Set("iat", float64(m.Now))
 	claims.Set("exp", float64(m.Now+m.TTL))
 	claims.Set("jti", m.JTI)

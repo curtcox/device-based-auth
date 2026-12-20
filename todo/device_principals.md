@@ -249,6 +249,11 @@ member with a change request (`role_member_add`); the dashboard page is Roles.
 - Work happens in the subetha.us repository; this repo adds the conformance vectors it runs and a
   request note in `integrations/`.
 
+Done (`^dp-subetha`) here: a message may name, in a signed `via` claim, the one address where a carrier may
+publish it on the sender's account ([spec/messages.md](../spec/messages.md), Carriers). Without it, anyone
+who was sent a message could publish it elsewhere at the sender's cost. The subetha.us side is in that
+repository (spec §8.3, `workers/api/src/device-message.ts`).
+
 ### DP7. Local channels between nearby devices (owner's answer to Q5)
 
 - Carry DP2 handshakes and DP3 messages over a QR code (shown on one device, scanned by the other),

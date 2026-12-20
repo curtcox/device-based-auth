@@ -74,10 +74,11 @@ Use the credential:
                                             must be allowed to do (--action ACTION [--res RESOURCE]);
                                             --audience SITE is the site its credential is for. Exits 0
                                             when accepted (spec/peers.md).
-  dba message sign --act ACTION --to WHO [--res RESOURCE] [--body FILE|-] [--ttl SECONDS]
+  dba message sign --act ACTION --to WHO [--res RESOURCE] [--via ADDRESS] [--body FILE|-] [--ttl S]
                                             Print a message: this device asking WHO (a site, device:dk_…
                                             or role:role_…) to do ACTION. It can be sent any way at all
-                                            and is good for 10 minutes (spec/messages.md).
+                                            and is good for 10 minutes (spec/messages.md). With --via
+                                            subetha.us/@you/topic, posting it there needs nothing else.
   dba message verify [FILE|-] --audience SITE [--as NAME,…] [--json]
                                             Check one sent to SITE or, with --as, to those names.
   dba relay [--upstream ORIGIN] [--port N]  Run this machine as a relay (its credential needs relay egress):

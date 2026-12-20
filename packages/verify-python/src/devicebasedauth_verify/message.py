@@ -44,6 +44,9 @@ def _claims_problem(p: dict):
         return "act must be one action, without wildcards"
     if res is not _ABSENT and (not isinstance(res, str) or _js.js_len(res) > 1024):
         return "res must be a string of at most 1024 characters"
+    via = p.get("via", _ABSENT)
+    if via is not _ABSENT and (not isinstance(via, str) or not 1 <= _js.js_len(via) <= 300 or "*" in via):
+        return "via must be one address of 1 to 300 characters, without wildcards"
     if not is_addressee(p.get("to")):
         return "to must be an audience, device:<dk_...> or role:<role_...>"
     if not is_safe_integer(iat) or not is_safe_integer(exp):
@@ -58,9 +61,10 @@ def _claims_problem(p: dict):
 
 
 def create_message(*, private_key, credential: dict, act: str, to: str, res: str | None = None, ttl: int = MESSAGE_MAX_LIFE,
-                   now: int | None = None, jti: str | None = None, **body) -> str:
+                   now: int | None = None, jti: str | None = None, via: str | None = None, **body) -> str:
     """
     Sign a message with the device key (a cryptography private key) of a credential (its payload).
+    via is the one address a carrier may publish it at on your account.
     Pass body=<any JSON value> or body_sha256=<base64url digest>, or neither. Raises ValueError
     (its text starts with 'invalid_message') when it would not be well formed.
     """
@@ -70,7 +74,7 @@ def create_message(*, private_key, credential: dict, act: str, to: str, res: str
         raise ValueError("invalid_message: a device credential is required")
     now = int(time.time()) if now is None else now
     jti = base64.urlsafe_b64encode(secrets.token_bytes(16)).rstrip(b"=").decode() if jti is None else jti
-    payload = {"act": act, **({} if res is None else {"res": res}), "to": to, "iat": now, "exp": now + ttl, "jti": jti, **body}
+    payload = {"act": act, **({} if res is None else {"res": res}), "to": to, **({} if via is None else {"via": via}), "iat": now, "exp": now + ttl, "jti": jti, **body}
     problem = _claims_problem(payload)
     if problem:
         raise ValueError(f"invalid_message: {problem}")

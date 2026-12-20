@@ -42,7 +42,7 @@ dba roles remove ROLE DEVICE</code></pre></section>
 <section id="sign-in" data-ref="dba:cli/sign-in"><h2><code>sign-in</code></h2><p>Sign this device in, as itself, to a site that signs devices in.</p><pre data-language="sh"><code>dba sign-in URL [--wait S] [--json]</code></pre></section>
 <section id="peer" data-ref="dba:cli/peer"><h2><code>peer</code></h2><p>Two devices prove to each other which device they are.</p><pre data-language="sh"><code>dba peer listen [--port N] [--host ADDRESS] [--once]
 dba peer connect URL</code></pre></section>
-<section id="message" data-ref="dba:cli/message"><h2><code>message</code></h2><p>Print a message: this device asking WHO (a site, device:dk_…</p><pre data-language="sh"><code>dba message sign --act ACTION --to WHO [--res RESOURCE] [--body FILE|-] [--ttl SECONDS]
+<section id="message" data-ref="dba:cli/message"><h2><code>message</code></h2><p>Print a message: this device asking WHO (a site, device:dk_…</p><pre data-language="sh"><code>dba message sign --act ACTION --to WHO [--res RESOURCE] [--via ADDRESS] [--body FILE|-] [--ttl S]
 dba message verify [FILE|-] --audience SITE [--as NAME,…] [--json]</code></pre></section>
 <section id="certificate" data-ref="dba:cli/certificate"><h2><code>certificate</code></h2><p>(client.crt, client.key, ca.crt in the profile</p><pre data-language="sh"><code>dba certificate [--lifetime S] [--ca ID] Write an X.509 client certificate for this device&#39;s key</code></pre></section>
 <section id="renew" data-ref="dba:cli/renew"><h2><code>renew</code></h2><p>Renew the credential (--rotate: move to a new key;</p><pre data-language="sh"><code>dba renew [--rotate] [--if-due]</code></pre></section>

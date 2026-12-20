@@ -22,6 +22,7 @@ public key> }`.
 | `act` | The one action asked for, 1–300 characters, with no `*`. |
 | `res` | Optional. The resource it is for, at most 1024 characters. |
 | `to` | Who it is for: an audience (`portal.example`), a device (`device:` + its [key id](device-key-ids.md)) or a [role](roles.md) (`role:role_…`). One string. |
+| `via` | Optional. The one address a carrier may publish this message at on the sender's account, such as `subetha.us/@alice/portal`: 1–300 characters, no `*`. See [Carriers](#carriers). |
 | `iat`, `exp` | When it was signed and when it ends, 1 to 600 seconds later. Integers. |
 | `jti` | A random id, 8 to 128 characters. |
 | `body` | Optional. Any JSON value. |
@@ -62,6 +63,24 @@ device and the roles it holds, and the audience only if it is that site. A displ
 **The sender chooses `act`.** "Allowed" means the sender may do that, not that the receiver meant to:
 compare the action with the ones you carry out before acting. Holding a name is the receiver's own
 claim here; what a role means, and who is in it, is the role's definition.
+
+## Carriers
+
+Anyone may carry a message on their own account: it is data, and its receiver checks it. With `via` the
+sender lets a carrier take the message itself as the authorization to publish it, so that one signature
+both pays for delivery and asks for the action, and whoever hands it over needs no credential.
+
+A carrier that offers this publishes the JSON pair only when all of this holds, and otherwise refuses:
+
+1. The credential verifies for the **carrier's own audience** (so it must name that site as well as the
+   receiver's), and the message passes step 2 above, except that the carrier is not its addressee.
+2. `via` is the carrier's audience, `/`, and the address it is published at, character for character.
+3. The credential's grants allow the carrier's own publishing action there (for SubEtha,
+   `subetha:publish` on the topic). `act` and `res` are for the receiver; the carrier ignores them.
+4. The message was not published this way before.
+
+Without `via`, presenting a message authorizes nothing at the carrier: otherwise anyone who was sent one
+could publish it again elsewhere at the sender's expense. The receiver ignores `via`.
 
 ## Online
 

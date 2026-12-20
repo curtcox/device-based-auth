@@ -50,7 +50,7 @@ const COMMANDS = {
   'who-can': { values: ['device'], booleans: ['json'] },
   'sign-in': { values: ['wait'], booleans: ['json'] },
   peer: { values: ['port', 'host', 'peer', 'action', 'res', 'audience'], booleans: ['once', 'json'] },
-  message: { values: ['act', 'res', 'to', 'body', 'ttl', 'audience', 'as'], booleans: ['json'] },
+  message: { values: ['act', 'res', 'to', 'via', 'body', 'ttl', 'audience', 'as'], booleans: ['json'] },
   certificate: { values: ['lifetime', 'ca'] },
   renew: { booleans: ['rotate', 'if-due'] },
   revoke: {},

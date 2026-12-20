@@ -32,6 +32,7 @@ export function isAddressee(to) {
 function claimsProblem(p) {
   if (typeof p.act !== 'string' || !p.act || p.act.length > 300 || p.act.includes('*')) return 'act must be one action, without wildcards';
   if (p.res !== undefined && (typeof p.res !== 'string' || p.res.length > 1024)) return 'res must be a string of at most 1024 characters';
+  if (p.via !== undefined && (typeof p.via !== 'string' || !p.via || p.via.length > 300 || p.via.includes('*'))) return 'via must be one address of 1 to 300 characters, without wildcards';
   if (!isAddressee(p.to)) return 'to must be an audience, device:<dk_…> or role:<role_…>';
   if (!Number.isSafeInteger(p.iat) || !Number.isSafeInteger(p.exp)) return 'iat and exp must be NumericDates';
   if (p.exp <= p.iat || p.exp - p.iat > MESSAGE_MAX_LIFE) return `exp must be 1 to ${MESSAGE_MAX_LIFE} seconds after iat`;
@@ -42,15 +43,15 @@ function claimsProblem(p) {
 
 /**
  * Sign a message with the device key of a credential.
- * options: { privateKey, publicJwk, credential (compact JWS or its payload), act, res, to, body (any
- * JSON value) or body_sha256, ttl (seconds, default and at most 600), now, jti }.
+ * options: { privateKey, publicJwk, credential (compact JWS or its payload), act, res, to, via (the one
+ * address a carrier may publish it at on your account), body (any JSON value) or body_sha256, ttl (seconds, default and at most 600), now, jti }.
  * Throws an Error with code invalid_message.
  */
-export async function createMessage({ privateKey, publicJwk: jwk, credential, act, res, to, body, body_sha256, ttl = MESSAGE_MAX_LIFE, now = Math.floor(Date.now() / 1000), jti = b64u(crypto.getRandomValues(new Uint8Array(16))) }) {
+export async function createMessage({ privateKey, publicJwk: jwk, credential, act, res, to, via, body, body_sha256, ttl = MESSAGE_MAX_LIFE, now = Math.floor(Date.now() / 1000), jti = b64u(crypto.getRandomValues(new Uint8Array(16))) }) {
   const claims = typeof credential === 'string' ? decodeJws(credential).payload : credential;
   const refuse = message => { throw Object.assign(new Error(message), { code: 'invalid_message' }); };
   if (typeof claims?.cid !== 'string') refuse('A device credential is required');
-  const payload = { act, ...(res === undefined ? {} : { res }), to, iat: now, exp: now + ttl, jti, ...(body === undefined ? {} : { body }), ...(body_sha256 === undefined ? {} : { body_sha256 }) };
+  const payload = { act, ...(res === undefined ? {} : { res }), to, ...(via === undefined ? {} : { via }), iat: now, exp: now + ttl, jti, ...(body === undefined ? {} : { body }), ...(body_sha256 === undefined ? {} : { body_sha256 }) };
   const problem = claimsProblem(payload);
   if (problem) refuse(problem);
   const jws = await signJws({ typ: MESSAGE_TYP, cid: claims.cid, jwk: publicJwk(jwk) }, payload, privateKey);

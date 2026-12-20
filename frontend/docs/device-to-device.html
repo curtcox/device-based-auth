@@ -37,7 +37,8 @@
 <h2>Send one</h2>
 <p>A message names one action (<code>act</code>), optionally what it is for (<code>res</code>), and who should act (<code>to</code>): a site, a device by its <a href="/docs/concepts/device.html">key id</a>, or a role. It lasts at most 10 minutes.</p>
 <pre class="code"><code>dba message sign --act portal:login:request --res device:dk_… --to role:role_… &gt; message.json</code></pre>
-<p>In a page, <code>dba.signMessage({ act, res, to, body })</code>; in Node, Python and Go, <code>createMessage</code>, <code>create_message</code> and <code>CreateMessage</code>. Send the message with the credential that signed it: the CLI and SDK print both as <code>{ "message", "credential" }</code>. The carrier can read it, so encrypt it if it is private.</p>
+<p>In a page, <code>dba.signMessage({ act, res, to, via, body })</code>; in Node, Python and Go, <code>createMessage</code>, <code>create_message</code> and <code>CreateMessage</code>. Send the message with the credential that signed it: the CLI and SDK print both as <code>{ "message", "credential" }</code>. The carrier can read it, so encrypt it if it is private.</p>
+<p>To send one through <a href="https://subetha.us/docs/publishing.html">subetha.us</a> without a token, name the topic when you sign: <code>--via subetha.us/@you/portal</code>. Then anyone may post it to that topic, once, and your device is the publisher: its credential must also be for <code>subetha.us</code> and allow <code>subetha:publish</code> there, and your account pays. Without <code>--via</code>, whoever posts it uses their own account.</p>
 </section>
 <section id="check">
 <h2>Check one</h2>

@@ -38,3 +38,10 @@ accounts without the owner's permission.
    refused and ordinary Clerk sign-in still works.
 
 Record the outcome in S1. A public smoke check or webhook test alone does not complete it.
+
+## Device messages (subetha.us)
+
+subetha.us carries device messages ([spec/messages.md](../spec/messages.md)) like any text. It also takes
+one whose `via` is `subetha.us/<topic>` as the authorization for its own publish. Another carrier that
+offers this follows the "Carriers" section of that spec, and checks its message handling with
+`spec/vectors/messages.json`.
