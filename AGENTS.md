@@ -30,8 +30,9 @@ payments, ledger, local mode, cost policy) rather than rewriting it.
 ```
 src/                 Worker: index.js (API_ROUTES, the only dispatch table), api/ (route handlers),
                      auth/ (sessions, scopes, tokens, re-verification), durable-objects/ (AccountDO
-                     with its operations by area in account/, StatusListDO, RegistryDO, EnrollmentDO,
-                     SafetyDO, RosterDO, ProviderDO; gates.js and gate-requests.js), providers/
+                     with its operations by area in account/, declared in account/operations.js;
+                     StatusListDO, RegistryDO, EnrollmentDO, SafetyDO, RosterDO, ProviderDO; gates.js
+                     and gate-requests.js), providers/
                      (sign-in/ for optional sign-in providers such as Clerk, vendor registry, flags,
                      GitHub/Microsoft/Google/Anthropic/OpenAI adapters, links, trust policies),
                      services/ (issuance, issuer keys,

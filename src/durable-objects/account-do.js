@@ -5,6 +5,7 @@ import { randomId } from '../utils/ids.js';
 import { runVia, currentVia } from '../utils/request-context.js';
 import { requestUntil } from './gate-requests.js';
 import { PAGE, scheduleCompaction, spendWithin, dashboardState } from './account/shared.js';
+import { ACCOUNT_OPERATIONS } from './account/operations.js';
 import { AccountJoined } from './account/joined.js';
 import { AccountJoinedEvents } from './account/joined-events.js';
 import { AccountAppBudgets } from './account/app-budgets.js';
@@ -401,6 +402,30 @@ export class AccountDO {
  * prototype so op_* dispatch, the alarm and tests find them on the object itself.
  */
 const OPERATION_GROUPS = [AccountAppBudgets, AccountJoined, AccountJoinedEvents, AccountKeys, AccountLeakedKeys, AccountCredentials, AccountNotices, AccountAuthorize, AccountGates, AccountGateDelivery, AccountSignIn, AccountReverify, AccountFirstPasskey, AccountRecovery, AccountEmailAddress, AccountClerkLink, AccountCompaction, AccountDormancy, AccountEmail, AccountEvents, AccountAddressLists, AccountNamedLists, AccountRoles, AccountExport, AccountAddressCheck, AccountRelayStatus, AccountLinks, AccountClaudeLinked, AccountOperatorPayer, AccountLinkEvents, AccountTrustPolicies, AccountHomeLinks, AccountChangeRequests, AccountGateUses, AccountConnectors, AccountGateway, AccountMcpEvents, AccountMcpTasks, AccountOAuthClients, AccountIdentities, AccountMemberships, AccountIdentitySignals, AccountAssertionIssuers, AccountGroupInvites, AccountCircles, AccountCirclePolicyRead, AccountServiceCircles, AccountCircleChanges, AccountProviderInstalls, AccountCertificateAuthorities, AccountDashboardNet];
+const operationsOf = cls => Object.getOwnPropertyNames(cls.prototype).filter(name => name.startsWith('op_')).map(name => name.slice(3).replaceAll('_', '-'));
+
+/**
+ * The op_* methods of AccountDO and each group, against their declared entries in
+ * ./account/operations.js: an operation added, removed or moved without its declaration is
+ * refused at load (and so by every test), instead of surfacing as an unknown_operation request.
+ * @returns {string[]} the differences, empty when they agree
+ */
+export function operationDifferences(declared, classes) {
+  const problems = [];
+  const names = new Set(classes.map(cls => cls.name));
+  for (const group of Object.keys(declared)) if (!names.has(group)) problems.push(`${group} is declared but is not an operation group`);
+  for (const cls of classes) {
+    const want = new Set(declared[cls.name] ?? []); const have = new Set(operationsOf(cls));
+    if (!(cls.name in declared)) problems.push(`${cls.name} is not declared`);
+    for (const op of have) if (!want.has(op)) problems.push(`${cls.name} defines ${op}, not declared for it`);
+    for (const op of want) if (!have.has(op)) problems.push(`${cls.name} is declared with ${op}, which it does not define`);
+  }
+  return problems;
+}
+
+const undeclared = operationDifferences(ACCOUNT_OPERATIONS, [AccountDO, ...OPERATION_GROUPS]);
+if (undeclared.length) throw new Error(`AccountDO operations differ from account/operations.js: ${undeclared.join('; ')}`);
+
 for (const group of OPERATION_GROUPS) {
   for (const [name, descriptor] of Object.entries(Object.getOwnPropertyDescriptors(group.prototype))) {
     if (name === 'constructor') continue;
