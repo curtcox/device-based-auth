@@ -146,6 +146,14 @@ Gates and confirmation:
   dba approvals allow|deny REQUEST [--entry N] [--number NN]
                                             Answer one. Sign-ins hide their number: type the one shown
                                             where the sign-in waits with --number.
+  dba keys [list] [--json]                  The account's API keys (dba:keys:read). Most jobs need none:
+                                            this device's own credential does them.
+  dba keys create --name TEXT --scopes a,b [--out FILE] [--wait SECONDS]
+                                            Ask the owner for a key (dba:keys:write) and keep its secret in
+                                            the OS secret store, or in a new private FILE, checked whole.
+  dba keys collect CHANGE [--out FILE]      Finish a create that stopped waiting. A secret is given once.
+  dba keys secret KEY                       Print a secret kept in the OS secret store.
+  dba keys revoke KEY                       Stop a key at once; needs no approval.
   dba changes request KIND --params JSON [--wait SECONDS]
                                             Ask the account owner to approve one change this credential
                                             may not make alone, and wait: account_events_on, gate_add or

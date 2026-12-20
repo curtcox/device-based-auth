@@ -346,8 +346,9 @@
 </section>
 <section class="docs-op" id="get_api_v1_keys" data-op="dba:op/get_api_v1_keys">
 <h2><span class="docs-method docs-method-get">GET</span> <code>/api/v1/keys</code></h2>
-<p>Account API keys (dbak_…). Only the owner may call this, from a signed-in dashboard session; creating one also needs a recent sign-in, and the secret is shown once. API keys and other devices are refused. An enrolled device (dba enroll) does most jobs with no key: /docs/index.html#key-or-device.</p>
-<dl class="docs-facts"><dt>Access</dt><dd>Dashboard session or the dashboard device only; API keys are refused.</dd><dt>Price</dt><dd>Free</dd><dt>ID</dt><dd><code>get_api_v1_keys</code></dd></dl>
+<p>Account API keys (dbak_…). GET lists them (keys:read) and DELETE revokes one (keys:write). POST makes one from a dashboard session with a recent sign-in and shows its secret once; a device holding dba:keys:write asks with a change request (kind key_create) instead. No API key or connected app can hold keys:write. An enrolled device (dba enroll) does most jobs with no key: /docs/index.html#key-or-device.</p>
+<p>Requires scope <code>keys:read</code> (API key), a signed-in session, or a device credential with <code>dba:keys:read</code>.</p>
+<dl class="docs-facts"><dt>Access</dt><dd>Scope keys:read (API key), a session, or a device credential with dba:keys:read.</dd><dt>Price</dt><dd>Free</dd><dt>ID</dt><dd><code>get_api_v1_keys</code></dd></dl>
 <h3>Errors</h3>
 <p>HTTP 401, default, each with a JSON body <code>{ error, code }</code>.</p>
 <h3>Examples using this</h3>
@@ -356,8 +357,9 @@
 </section>
 <section class="docs-op" id="post_api_v1_keys" data-op="dba:op/post_api_v1_keys">
 <h2><span class="docs-method docs-method-post">POST</span> <code>/api/v1/keys</code></h2>
-<p>Account API keys (dbak_…). Only the owner may call this, from a signed-in dashboard session; creating one also needs a recent sign-in, and the secret is shown once. API keys and other devices are refused. An enrolled device (dba enroll) does most jobs with no key: /docs/index.html#key-or-device.</p>
-<dl class="docs-facts"><dt>Access</dt><dd>Dashboard session or the dashboard device only; API keys are refused.</dd><dt>Price</dt><dd>Free</dd><dt>ID</dt><dd><code>post_api_v1_keys</code></dd></dl>
+<p>Account API keys (dbak_…). GET lists them (keys:read) and DELETE revokes one (keys:write). POST makes one from a dashboard session with a recent sign-in and shows its secret once; a device holding dba:keys:write asks with a change request (kind key_create) instead. No API key or connected app can hold keys:write. An enrolled device (dba enroll) does most jobs with no key: /docs/index.html#key-or-device.</p>
+<p>Requires scope <code>keys:write</code> (API key), a signed-in session, or a device credential with <code>dba:keys:write</code>.</p>
+<dl class="docs-facts"><dt>Access</dt><dd>Scope keys:write (API key), a session, or a device credential with dba:keys:write.</dd><dt>Price</dt><dd>Free</dd><dt>ID</dt><dd><code>post_api_v1_keys</code></dd></dl>
 <h3>Request body</h3><pre data-language="json"><code>{
  &quot;type&quot;: &quot;object&quot;,
  &quot;required&quot;: [
@@ -383,8 +385,9 @@
 </section>
 <section class="docs-op" id="delete_api_v1_keys_id" data-op="dba:op/delete_api_v1_keys_id">
 <h2><span class="docs-method docs-method-delete">DELETE</span> <code>/api/v1/keys/{id}</code></h2>
-<p>Account API keys (dbak_…). Only the owner may call this, from a signed-in dashboard session; creating one also needs a recent sign-in, and the secret is shown once. API keys and other devices are refused. An enrolled device (dba enroll) does most jobs with no key: /docs/index.html#key-or-device.</p>
-<dl class="docs-facts"><dt>Access</dt><dd>Dashboard session or the dashboard device only; API keys are refused.</dd><dt>Price</dt><dd>Free</dd><dt>ID</dt><dd><code>delete_api_v1_keys_id</code></dd></dl>
+<p>Account API keys (dbak_…). GET lists them (keys:read) and DELETE revokes one (keys:write). POST makes one from a dashboard session with a recent sign-in and shows its secret once; a device holding dba:keys:write asks with a change request (kind key_create) instead. No API key or connected app can hold keys:write. An enrolled device (dba enroll) does most jobs with no key: /docs/index.html#key-or-device.</p>
+<p>Requires scope <code>keys:write</code> (API key), a signed-in session, or a device credential with <code>dba:keys:write</code>.</p>
+<dl class="docs-facts"><dt>Access</dt><dd>Scope keys:write (API key), a session, or a device credential with dba:keys:write.</dd><dt>Price</dt><dd>Free</dd><dt>ID</dt><dd><code>delete_api_v1_keys_id</code></dd></dl>
 <h3>Parameters</h3><table><thead><tr><th>Name</th><th>In</th><th>Required</th><th>Description</th></tr></thead><tbody>
 <tr><td><code>id</code></td><td>path</td><td>yes</td><td>string</td></tr>
 </tbody></table>

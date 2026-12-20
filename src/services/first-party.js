@@ -16,6 +16,8 @@ export const DBA_SCOPES = Object.freeze({
   'credentials:read': 'List and read devices, credentials and decisions.',
   'credentials:issue': 'Issue credentials (paid from the balance). A device can only issue credentials narrower than its own; an API key can grant devicebasedauth.org (dba:) actions only within its own scopes.',
   'credentials:revoke': 'Revoke credentials and devices.',
+  'keys:read': 'List the account\'s API keys and connected apps: names, scopes and dates, never secrets.',
+  'keys:write': 'Revoke API keys, and ask the owner to approve a new one (devices only: no API key or connected app can hold this).',
   'audiences:read': 'Read registered audiences.',
   'audiences:write': 'Register and change audiences you own.',
   'authorize': 'Ask for online authorization decisions for audiences you own (paid from the balance).',

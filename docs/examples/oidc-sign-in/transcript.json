@@ -97,6 +97,7 @@
       "credentials:read",
       "credentials:issue",
       "credentials:revoke",
+      "keys:read",
       "audiences:read",
       "audiences:write",
       "authorize",

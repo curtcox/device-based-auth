@@ -24,8 +24,9 @@ export async function waitForChange(client, auth, id, { waitSeconds, interval = 
 }
 
 /** Ask for a change, say where to approve it, and wait for the outcome. */
-export async function requestChange(profile, auth, { kind, params, waitSeconds = DEFAULT_APPROVAL_WAIT_SECONDS, pause }) {
+export async function requestChange(profile, auth, { kind, params, waitSeconds = DEFAULT_APPROVAL_WAIT_SECONDS, pause, onAsked }) {
   const made = await profile.client.request('POST', PATH, { ...auth, body: { kind, params, wait_seconds: Math.max(MIN_WINDOW, approvalWindow(waitSeconds)) } });
+  await onAsked?.(made);
   note(`Asked the account owner: ${made.summary}.`);
   note(`Approve it at ${made.gate_request?.approve_url ?? made.approve_url}${made.gate_request?.approve_url ? ` or ${made.approve_url}` : ''}`);
   note(`Waiting (change ${made.id}). Stop at any time; \`dba changes show ${made.id}\` says what became of it.`);

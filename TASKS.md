@@ -330,7 +330,8 @@ the detail.
   - [x] Push account changes to the owner's own audiences ^account-change-events needs:js who:claude done:2026-12-19
   - [x] Let a caller ask the owner to approve one exact account change, over REST and MCP ^owner-approved-changes needs:js,docs,tests who:claude done:2026-12-20
     POST /api/v1/change-requests, MCP request_change, dba changes; change-requests.test.js, changes.test.js, changes.spec.js
-  - [/] API keys over REST, MCP and the CLI, with the secret sealed to the requester ^api-keys-api needs:js,docs,tests after:owner-approved-changes who:claude
+  - [x] API keys over REST, MCP and the CLI, with the secret sealed to the requester ^api-keys-api needs:js,docs,tests after:owner-approved-changes who:claude done:2026-12-20
+    keys:read/keys:write; change kind key_create with a JWE-sealed secret collected once; dba keys; MCP list/create/revoke_api_key; api-keys-api.test.js, packages/cli/keys.test.js
   - [x] Add, remove and test gates from MCP and the CLI ^gates-mcp needs:js,docs,tests after:owner-approved-changes who:claude done:2026-12-20
     MCP get_gate, add_gate, remove_gate, test_gate; dba gates show|add|remove; GET /api/v1/gates/{id}; change-requests.test.js, changes.spec.js
   - [x] Accept account_events in the audience file and its MCP tools ^account-events-apply needs:js,docs,tests after:owner-approved-changes who:claude done:2026-12-20

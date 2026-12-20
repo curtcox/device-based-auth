@@ -217,7 +217,7 @@ to ask, so each step below needs a substitute that is as strong:
 Tests: an altered, replayed or expired approval is refused; a caller without the scope cannot even ask;
 pending requests are limited per credential, so a stolen one cannot flood the owner.
 
-### `^api-keys-api`: API keys without the dashboard
+### `^api-keys-api`: API keys without the dashboard (built 2026-12-20)
 
 - Scopes `keys:read` (names, scopes and dates) and `keys:write`. Creating is a change request. Revoking only
   narrows access, so it needs no approval. An API key itself never gets `keys:write`.

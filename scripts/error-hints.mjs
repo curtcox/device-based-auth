@@ -73,6 +73,8 @@ export const ERROR_HINTS = {
   own_change_request: { hint: 'Approve from another browser or device: the one that asked for a change cannot also approve it.' },
   change_mismatch: { hint: 'Read the change again (GET /api/v1/change-requests/{id}), check its summary, and send the digest it shows.' },
   change_outdated: { hint: 'What was approved no longer matches the account. Ask for the change again, so the owner sees it as it is now.' },
+  already_collected: { hint: 'A new key\'s secret is given once. If you do not have it, revoke the key and ask for another.' },
+  nothing_to_collect: { hint: 'Only an applied key_create change has a secret. Read the change (GET /api/v1/change-requests/{id}) and wait until its status is applied.' },
   already_done: { hint: 'Nothing to do: the account is already as this change would make it.' },
   home_rule_refused: { hint: 'The device is linked to its home account, whose rules let only some of its devices accept this site from other accounts. Ask that account\'s owner to add this device (its dk) to the rule in Settings, Home rules, or enroll without link_home.' },
   invalid_home_rule: { hint: 'Send { devices: [dk_…], actions?: [action…] }: up to 50 device key ids (from GET /api/v1/held or a credential\'s dk claim), and optionally the actions the rule covers; leave actions out to cover the whole audience.' },

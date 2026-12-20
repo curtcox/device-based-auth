@@ -535,6 +535,120 @@
       ]
     },
     {
+      "name": "list_api_keys",
+      "title": "List API keys",
+      "description": "The account's API keys and connected apps: names, scopes and dates, never secrets.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {},
+        "required": [],
+        "additionalProperties": false
+      },
+      "annotations": {
+        "readOnlyHint": true,
+        "destructiveHint": false,
+        "idempotentHint": true,
+        "openWorldHint": false
+      },
+      "securitySchemes": [
+        {
+          "type": "oauth2",
+          "scopes": [
+            "keys:read"
+          ]
+        }
+      ],
+      "third_party_content": [
+        "name"
+      ]
+    },
+    {
+      "name": "create_api_key",
+      "title": "Ask for an API key",
+      "description": "Ask the account owner to approve a new API key. First check that one is needed: an enrolled device credential does most jobs without. The secret never passes through this tool: it is sealed to seal_to, a one-time public P-256 JWK whose private half stays with whoever collects it, once, at POST /api/v1/change-requests/{id}/collect with this same device credential. `dba keys create` does all of this and stores the secret; prefer it where there is a shell. Show the user approve_url. Charged change_request. Device credentials only.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string"
+          },
+          "scopes": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "seal_to": {
+            "type": "object"
+          },
+          "wait_seconds": {
+            "type": "integer"
+          }
+        },
+        "required": [
+          "name",
+          "scopes",
+          "seal_to"
+        ],
+        "additionalProperties": false
+      },
+      "annotations": {
+        "readOnlyHint": false,
+        "destructiveHint": false,
+        "idempotentHint": false,
+        "openWorldHint": false
+      },
+      "securitySchemes": [
+        {
+          "type": "oauth2",
+          "scopes": [
+            "keys:write"
+          ]
+        }
+      ],
+      "third_party_content": [
+        "summary"
+      ],
+      "invoking": "Asking the owner…",
+      "invoked": "Key requested"
+    },
+    {
+      "name": "revoke_api_key",
+      "title": "Revoke an API key",
+      "description": "Stop an API key or connected app at once. It cannot be undone, and needs no approval. Device credentials only.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "id"
+        ],
+        "additionalProperties": false
+      },
+      "annotations": {
+        "readOnlyHint": false,
+        "destructiveHint": true,
+        "idempotentHint": true,
+        "openWorldHint": false
+      },
+      "securitySchemes": [
+        {
+          "type": "oauth2",
+          "scopes": [
+            "keys:write"
+          ]
+        }
+      ],
+      "third_party_content": [
+        "name"
+      ],
+      "invoking": "Revoking the key…",
+      "invoked": "Key revoked"
+    },
+    {
       "name": "request_change",
       "title": "Request an account change",
       "description": "Ask the account owner to approve one exact change this credential may not make alone. kind account_events_on with params { audience } needs audiences:write; gate_add (params as POST /api/v1/gates; see add_gate) and gate_remove { gate } need gates:write. Returns an id, the summary the owner sees and approve_url to show them; nothing changes until they approve. wait_seconds: 60 to 345600, default 900. Charged change_request.",

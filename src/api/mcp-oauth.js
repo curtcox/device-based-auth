@@ -16,7 +16,7 @@ import { assert, ApiError } from '../utils/errors.js';
 import { rpc } from '../utils/rpc.js';
 import { randomId } from '../utils/ids.js';
 import { signToken, verifyToken, digest, deriveValue } from '../auth/tokens.js';
-import { USER_SCOPES, EMA_SCOPE, EMA_SCOPE_TEXT } from '../auth/scopes.js';
+import { KEY_SCOPES, EMA_SCOPE, EMA_SCOPE_TEXT } from '../auth/scopes.js';
 import { DBA_SCOPES } from '../services/first-party.js';
 import { signJws, decodeJws, verifyJws } from '../../packages/verify/src/jose.js';
 import { activeSigner, issuerName, jwks } from '../services/issuer.js';
@@ -45,7 +45,7 @@ export const resourceMetadataUrl = env => `${env.APP_ORIGIN}/.well-known/oauth-p
 /** RFC 9728 protected-resource metadata for /mcp. */
 export function protectedResourceMetadata(env) {
   return new Response(JSON.stringify({
-    resource: mcpResource(env), authorization_servers: [issuerName(env)], scopes_supported: USER_SCOPES,
+    resource: mcpResource(env), authorization_servers: [issuerName(env)], scopes_supported: KEY_SCOPES,
     bearer_methods_supported: ['header'], resource_name: 'devicebasedauth.org MCP server', resource_documentation: `${env.APP_ORIGIN}/docs/#agents`
   }), { headers: { 'Content-Type': 'application/json', 'Cache-Control': 'public, max-age=3600', 'Access-Control-Allow-Origin': '*' } });
 }
@@ -164,7 +164,7 @@ export async function describeClient(request, env) {
   const site = asked && !gateway ? await findConnectorSite(asked, env) : null;
   // The consent page shows where the code goes, and warns when only this computer can receive it.
   const loopbackOnly = client.redirect_uris.every(r => isLoopback(new URL(r)));
-  return { kind: 'mcp', client_name: client.client_name, redirect_uris: client.redirect_uris, redirect_hosts: [...new Set(client.redirect_uris.map(r => new URL(r).host))], loopback_only: loopbackOnly, registration: client.cimd ? 'cimd' : 'dcr', confidential: Boolean(client.secret_hash), oidc_capable: Boolean(client.owner && client.secret_hash && !client.resource), known: client.known ?? null, resource: mcpResource(env), scopes: { ...Object.fromEntries(USER_SCOPES.map(s => [s, DBA_SCOPES[s]])), ...(client.known?.id === 'claude' && !site && !gateway ? { [EMA_SCOPE]: EMA_SCOPE_TEXT } : {}) }, default_scopes: MCP_DEFAULT_SCOPES, ...(site || gateway ? { resource: asked, connector: gateway ? describeGateway(env) : describeConnectorSite(site, env) } : {}) };
+  return { kind: 'mcp', client_name: client.client_name, redirect_uris: client.redirect_uris, redirect_hosts: [...new Set(client.redirect_uris.map(r => new URL(r).host))], loopback_only: loopbackOnly, registration: client.cimd ? 'cimd' : 'dcr', confidential: Boolean(client.secret_hash), oidc_capable: Boolean(client.owner && client.secret_hash && !client.resource), known: client.known ?? null, resource: mcpResource(env), scopes: { ...Object.fromEntries(KEY_SCOPES.map(s => [s, DBA_SCOPES[s]])), ...(client.known?.id === 'claude' && !site && !gateway ? { [EMA_SCOPE]: EMA_SCOPE_TEXT } : {}) }, default_scopes: MCP_DEFAULT_SCOPES, ...(site || gateway ? { resource: asked, connector: gateway ? describeGateway(env) : describeConnectorSite(site, env) } : {}) };
 }
 
 /**
@@ -184,7 +184,7 @@ export function emaClient(client, redirectUri) {
 export function mcpScopes(scope, { ema = false } = {}) {
   const asked = String(scope ?? '').split(' ').filter(s => s && s !== 'openid' && s !== 'offline_access');
   if (!asked.length) return [...MCP_DEFAULT_SCOPES];
-  assert(asked.every(s => USER_SCOPES.includes(s) || (ema && s === EMA_SCOPE)), 'invalid_scope', `scope may only list ${USER_SCOPES.join(', ')}`);
+  assert(asked.every(s => KEY_SCOPES.includes(s) || (ema && s === EMA_SCOPE)), 'invalid_scope', `scope may only list ${KEY_SCOPES.join(', ')}`);
   return [...new Set(asked)];
 }
 

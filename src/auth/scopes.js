@@ -17,9 +17,12 @@ export const USER_SCOPES = Object.freeze(Object.keys(DBA_SCOPES));
 export const EMA_SCOPE = 'ema_issuer:manage';
 export const EMA_SCOPE_TEXT = 'Let Claude register your Claude organization as a trusted sign-in issuer (Enterprise Managed Auth), so Claude can reconnect the AI clients you already connected without asking you each time.';
 
-/** Parse and deduplicate known scopes; null when any is unknown. */
+/** What an API key or connected app may hold: a leaked one must not be able to make or revoke keys. */
+export const KEY_SCOPES = Object.freeze(USER_SCOPES.filter(scope => scope !== 'keys:write'));
+
+/** Parse and deduplicate the scopes of an API key; null when any is unknown. */
 export function parseScopes(input) {
-  if (!Array.isArray(input) || input.length === 0 || input.some(scope => !USER_SCOPES.includes(scope))) return null;
+  if (!Array.isArray(input) || input.length === 0 || input.some(scope => !KEY_SCOPES.includes(scope))) return null;
   return [...new Set(input)];
 }
 
@@ -72,6 +75,7 @@ export function canAccess(auth, access, resource) {
   if (access === SESSION) return auth.session === true || deviceAllows(auth, 'dba:session');
   if (access === EMA_SCOPE) return auth.oauth === true && !!auth.scopes?.includes(EMA_SCOPE);
   if (!USER_SCOPES.includes(access)) return false;
+  if (auth.kind === 'key' && !KEY_SCOPES.includes(access)) return false;
   return auth.session === true || !!auth.scopes?.includes(access) || deviceAllows(auth, `dba:${access}`, resource) || deviceAllows(auth, 'dba:session');
 }
 

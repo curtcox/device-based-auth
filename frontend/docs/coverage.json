@@ -3,7 +3,7 @@
  "site": "dba",
  "kit": "1.0.12",
  "operations_with_examples": {
-  "total": 337,
+  "total": 338,
   "covered": 46,
   "missing": [
    "dba:op/delete_api_v1_account_clerk_link",
@@ -165,6 +165,7 @@
    "dba:op/post_api_v1_certificate",
    "dba:op/post_api_v1_change_requests",
    "dba:op/post_api_v1_change_requests_id_approve",
+   "dba:op/post_api_v1_change_requests_id_collect",
    "dba:op/post_api_v1_change_requests_id_deny",
    "dba:op/post_api_v1_circle_invitations_accept",
    "dba:op/post_api_v1_circle_invitations_inspect",
@@ -314,8 +315,8 @@
   ]
  },
  "errors_with_hints": {
-  "total": 426,
-  "covered": 180,
+  "total": 429,
+  "covered": 182,
   "missing": [
    "dba:error/account_id_too_long",
    "dba:error/analytics_incomplete",
@@ -482,6 +483,7 @@
    "dba:error/invalid_webhook",
    "dba:error/issuer_registered_elsewhere",
    "dba:error/issuer_unavailable",
+   "dba:error/key_exists",
    "dba:error/key_in_use",
    "dba:error/ledger_refused",
    "dba:error/ledger_unavailable",

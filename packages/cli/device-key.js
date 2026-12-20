@@ -125,13 +125,14 @@ export function keyStoreOption({ flag, env = {} } = {}) {
  * (code null when it could not start). The secret never goes on a command line, where other
  * users could read it from the process list: secret-tool reads it from stdin, and `security`
  * gets it inside a command typed into its interactive mode (`security -i`), also on stdin.
- * Entries are named by the key's JWK thumbprint, which is base64url and needs no quoting.
+ * Entries are named by the key's JWK thumbprint (base64url) or an API key's id; neither they nor
+ * the secrets need quoting.
  * Windows also needs `files` ({ read, write, remove } of text files, read resolving to null when
  * absent) and `dir`, where the DPAPI-sealed blobs live.
  */
 export function osSecretStore({ platform, run, files, dir }) {
-  const check = account => { if (!/^[A-Za-z0-9_-]{43}$/.test(account)) throw new Error('secret store account must be a JWK thumbprint'); };
-  const checkSecret = secret => { if (!/^[A-Za-z0-9_-]+$/.test(secret)) throw new Error('secret must be base64url'); };
+  const check = account => { if (!/^(?:[A-Za-z0-9_-]{43}|key_[A-Za-z0-9]{1,38})$/.test(account)) throw new Error('secret store account must be a JWK thumbprint or an API key id'); };
+  const checkSecret = secret => { if (!/^[A-Za-z0-9_.-]+$/.test(secret)) throw new Error('secret must be base64url, or an API key'); };
   if (platform === 'darwin') {
     return {
       backend: 'macos-keychain',

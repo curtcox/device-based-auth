@@ -26,7 +26,7 @@ function visibleChange(row, now) {
     id: row.id, kind: row.kind, params: row.params, summary: row.summary, digest: row.digest, status: statusOf(row, now),
     requester: { kind, id, name, ...(device_id ? { device_id } : {}) }, created_at: row.created_at, expires_at: row.expires_at,
     ...(row.decided_at ? { decided_at: row.decided_at, decided_by: row.decided_by } : {}),
-    ...(row.result ? { result: row.result } : {}), ...(row.error ? { error: row.error } : {})
+    ...(row.result ? { result: row.result } : {}), ...(row.sealed ? { collect: `/api/v1/change-requests/${row.id}/collect` } : {}), ...(row.error ? { error: row.error } : {})
   };
 }
 
@@ -149,13 +149,27 @@ export class AccountChangeRequests {
     });
   }
 
+  /** Hand over the secret a change made, sealed to the asker's key, and forget it. */
+  async op_collect_change_secret({ id, requester }, now) {
+    return this.tx(async tx => {
+      const row = await tx.get(changeKey(id));
+      assert(row && asked(row, requester), 'not_found', 'Change request not found', 404);
+      assert(row.status === 'applied' && row.result?.scopes, 'nothing_to_collect', `This change has no secret to collect (it is ${statusOf(row, now)})`, 409);
+      assert(row.sealed, 'already_collected', `The secret of ${row.result.id} was already collected. If you do not have it, revoke that key and ask for another`, 410);
+      const sealed_secret = row.sealed; delete row.sealed;
+      await tx.put(changeKey(id), row);
+      await this.audit(tx, now, 'key.collected', { key_id: row.result.id, requester: requester.id });
+      return { id: row.id, key_id: row.result.id, sealed_secret };
+    });
+  }
+
   /** Record how carrying it out went, and tell the owner, naming who asked. */
-  async op_finish_change_request({ id, result = null, error = null }, now) {
+  async op_finish_change_request({ id, result = null, sealed = null, error = null }, now) {
     const row = await this.tx(async tx => {
       const found = await tx.get(changeKey(id));
       assert(found?.status === 'applying', 'request_settled', 'This change is not being applied', 409);
       delete found.lease_until;
-      Object.assign(found, error ? { status: 'failed', error } : { status: 'applied', applied_at: now, result });
+      Object.assign(found, error ? { status: 'failed', error } : { status: 'applied', applied_at: now, result, ...(sealed ? { sealed } : {}) });
       await tx.put(changeKey(id), found);
       await this.audit(tx, now, error ? 'change.failed' : 'change.applied', { id, kind: found.kind, digest: found.digest, requester: found.requester.id, ...(error ? { code: error.code } : {}) });
       return found;

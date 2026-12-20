@@ -7,6 +7,8 @@ import { b64u } from '../../packages/verify/src/jose.js';
 import { CHANGE_LIMITS } from '../durable-objects/account/change-requests.js';
 import { cleanGateInput } from '../durable-objects/gates.js';
 import { updateAudience } from './audiences.js';
+import { cleanKeyInput, makeKey } from './keys.js';
+import { checkSealingKey, sealTo } from '../../packages/cli/sealed.js';
 
 const V1 = '/api/v1';
 const access = AUTHENTICATED; const handler = 'change-requests';
@@ -16,9 +18,10 @@ const access = AUTHENTICATED; const handler = 'change-requests';
  * for a device credential or API key that may make it but cannot show a recent sign-in.
  */
 export const CHANGE_REQUEST_ROUTES = [
-  { method: 'POST', path: `${V1}/change-requests`, access, handler, billable: 'change_request', summary: 'Ask the owner to approve one exact change: { kind, params, wait_seconds? (60 to 345600, default 900) }. Kinds: account_events_on { audience } (needs audiences:write), gate_add (a webhook or dba-device gate, as POST /api/v1/gates) and gate_remove { gate } (both need gates:write). For a device credential or API key holding that scope. Nothing changes until the owner approves; the approval covers this change only, once.' },
+  { method: 'POST', path: `${V1}/change-requests`, access, handler, billable: 'change_request', summary: 'Ask the owner to approve one exact change: { kind, params, wait_seconds? (60 to 345600, default 900) }. Kinds: account_events_on { audience } (needs audiences:write), gate_add (a webhook or dba-device gate, as POST /api/v1/gates) gate_remove { gate } (both need gates:write) and key_create { name, scopes, seal_to } (needs keys:write; seal_to is the public P-256 JWK its secret is sealed to). For a device credential or API key holding that scope. Nothing changes until the owner approves; the approval covers this change only, once.' },
   { method: 'GET', path: `${V1}/change-requests`, access, handler, summary: 'Changes asked for: all of the account\'s from a dashboard session, otherwise only those this credential asked for. Kept 30 days after they expire.' },
   { method: 'GET', path: `${V1}/change-requests/:id`, access, handler, summary: 'One change you asked for: status pending, approved, applying, applied (with result), denied, failed (with error) or expired. Poll it, or stop and come back.' },
+  { method: 'POST', path: `${V1}/change-requests/:id/collect`, access, handler, noStore: true, summary: 'Collect the secret a key_create change made, once, with the device credential that asked: { sealed_secret }, a compact JWE (ECDH-ES, A256GCM) sealed to the seal_to key. It is deleted as it is answered.' },
   { method: 'POST', path: `${V1}/change-requests/:id/approve`, access: SESSION, handler, summary: 'Approve a change and carry it out: { digest } as you read it. Needs a dashboard session with a recent sign-in, on another device than the one that asked.' },
   { method: 'POST', path: `${V1}/change-requests/:id/deny`, access: SESSION, handler, summary: 'Refuse a change: { digest }. It can no longer be approved; the caller may ask again.' }
 ];
@@ -86,6 +89,22 @@ export const CHANGE_KINDS = Object.freeze({
     },
     apply: (env, account, params, { id }) => rpc(env.ACCOUNTS, account, 'create-gate', { input: params, account, change_id: id })
   },
+  key_create: {
+    scope: 'keys:write',
+    async prepare(env, account, params, auth) {
+      exactly(params, ['name', 'scopes', 'seal_to']);
+      const { name, scopes } = cleanKeyInput(params);
+      let seal_to;
+      try { seal_to = await checkSealingKey(params.seal_to); } catch (error) { assert(false, 'invalid_change', `seal_to must be the public P-256 key (JWK) the secret is sealed to: ${error.message}`); }
+      // A caller may ask for more than it holds, but never without the owner seeing that.
+      const wider = scopes.filter(scope => !canAccess(auth, scope));
+      return { params: { name, scopes, seal_to }, summary: `Create an API key “${name}” that can act for your whole account with ${scopes.join(', ')}${wider.length ? `. WIDER than the asker, which does not hold ${wider.join(', ')} itself` : ''}. Only the asker can read its secret` };
+    },
+    async apply(env, account, { name, scopes, seal_to }, { id }) {
+      const { secret, ...key } = await makeKey(env, account, { name, scopes }, id.replace(/^chg_/, 'key_'));
+      return { id: key.id, name: key.name, scopes: key.scopes, sealed: await sealTo(seal_to, secret) };
+    }
+  },
   gate_remove: {
     scope: 'gates:write',
     async prepare(env, account, params) {
@@ -134,8 +153,8 @@ export async function settleApprovedChange(env, account, id) {
   let outcome; let setup;
   try {
     assert(change.digest === await changeDigest(account, requester, change), 'change_mismatch', 'The stored change is not the one that was approved', 409);
-    const { setup: forApprover, ...result } = await CHANGE_KINDS[change.kind].apply(env, account, change.params, { id, spend_cap: spend_cap ?? undefined });
-    outcome = { result }; setup = forApprover;
+    const { setup: forApprover, sealed, ...result } = await CHANGE_KINDS[change.kind].apply(env, account, change.params, { id, spend_cap: spend_cap ?? undefined });
+    outcome = { result, ...(sealed ? { sealed } : {}) }; setup = forApprover;
   } catch (error) {
     // A refusal ends the change. A fault does not: the next caller tries again once the lease ends.
     if (!(error instanceof ApiError) || error.status >= 500) throw error;
@@ -162,7 +181,7 @@ async function ask(request, env, auth) {
   assert(canAccess(auth, kind.scope, typeof resource === 'string' ? resource : undefined), 'insufficient_scope', `Asking for ${body.kind} needs ${kind.scope}`, 403);
   const wait = body.wait_seconds ?? CHANGE_LIMITS.defaultWait;
   assert(Number.isSafeInteger(wait) && wait >= CHANGE_LIMITS.minWait && wait <= CHANGE_LIMITS.maxWait, 'invalid_change', `wait_seconds must be ${CHANGE_LIMITS.minWait} to ${CHANGE_LIMITS.maxWait}`);
-  const change = { kind: body.kind, ...await kind.prepare(env, auth.account, body.params) };
+  const change = { kind: body.kind, ...await kind.prepare(env, auth.account, body.params, auth) };
   const digest = await changeDigest(auth.account, requester, change);
   const spend_cap = kind.spend ? deviceSpendCap(auth, kind.spend, resource) : undefined;
   const { charged, ...made } = await rpc(env.ACCOUNTS, auth.account, 'change-request', { change: { ...change, digest }, requester, wait_seconds: wait, price: price('change_request'), spend_cap, dashboard_only: needsDashboard(change), account: auth.account });
@@ -178,6 +197,11 @@ export async function changeRequests(route, request, env, auth) {
     return ['approved', 'applying'].includes(found.status) && !needsDashboard(found) ? settleApprovedChange(env, auth.account, id) : found;
   }
   if (!id) return ask(request, env, auth);
+  if (route.path.endsWith('/collect')) {
+    const requester = requesterOf(auth);
+    assert(requester, 'insufficient_scope', 'Only the credential that asked for a key can collect its secret', 403);
+    return rpc(env.ACCOUNTS, auth.account, 'collect-change-secret', { id, requester });
+  }
   const approve = route.path.endsWith('/approve');
   if (approve) requireRecentSignIn(auth, 'approve a change');
   const { digest } = await readJson(request, 4096);

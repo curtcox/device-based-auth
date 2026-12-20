@@ -16,14 +16,19 @@ export class AccountKeys {
    * digest of its current refresh token (src/api/mcp-oauth.js). Both count toward the 25.
    */
   async op_create_key({ id, name, scopes, hash, oauth }, now) {
+    let again = false;
     return this.tx(async tx => {
+      again = false;
+      // An approved change carried out twice (its first caller died part way) makes one key.
+      const same = await tx.get(`key:${id}`);
+      if (same) { assert(same.hash === hash, 'key_exists', 'That key id is taken', 409); again = true; return visibleKey(same); }
       const keys = await tx.list({ prefix: 'key:' });
       assert([...keys.values()].filter(k => !k.revoked_at).length < 25, 'too_many_keys', 'At most 25 active API keys and connected apps; revoke one in the dashboard');
       const key = { id, name, scopes, hash, created_at: now, ...(oauth ? { kind: 'oauth', oauth } : {}) };
       await tx.put(`key:${id}`, key); await this.audit(tx, now, oauth ? 'app.connected' : 'key.created', { key_id: id, name, scopes });
       return visibleKey(key);
     }).then(async key => {
-      await this.alert({ title: oauth ? 'App connected to your account' : 'API key created', body: `${oauth ? 'An app' : 'An API key'} “${noticeText(name)}” can now act for your devicebasedauth.org account (${scopes.join(', ')}).`, path: '#keys', tag: `key-${id}` }, now);
+      if (!again) await this.alert({ title: oauth ? 'App connected to your account' : 'API key created', body: `${oauth ? 'An app' : 'An API key'} “${noticeText(name)}” can now act for your devicebasedauth.org account (${scopes.join(', ')}).`, path: '#keys', tag: `key-${id}` }, now);
       return key;
     });
   }
