@@ -40,7 +40,7 @@ const asked = (row, requester) => requester.id === row.requester.id || (!!reques
  */
 export class AccountChangeRequests {
   /** Record a change (checked by api/change-requests.js) and ask the gates that can confirm the owner. */
-  async op_change_request({ change, requester, wait_seconds, price, spend_cap = null, account }, now) {
+  async op_change_request({ change, requester, wait_seconds, price, spend_cap = null, dashboard_only = false, account }, now) {
     let gateRequest = null;
     const row = await this.tx(async tx => {
       gateRequest = null;
@@ -53,7 +53,7 @@ export class AccountChangeRequests {
       await spent?.(paid.charged);
       const made = { id, ...change, requester, spend_cap, status: 'pending', created_at: now, expires_at: now + wait_seconds * 1000, charged: paid.charged };
       // The gates that can stand in for a recent sign-in, never the device that asks.
-      const gates = reverifyGates(await tx.list({ prefix: 'gate:' }), requester.device_id ?? null);
+      const gates = dashboard_only ? [] : reverifyGates(await tx.list({ prefix: 'gate:' }), requester.device_id ?? null);
       if (gates.length) {
         const candidate = { gates: [{ any: gates.map(g => g.id).sort(), timeout_s: wait_seconds, on_timeout: 'deny' }], fail_open: false };
         const subject = { purpose: 'change', action: change.kind, resource: change.summary, audience: 'devicebasedauth.org', requester: `change:${id}`, signature: gateSignature(candidate), change: { id, kind: change.kind, summary: change.summary, digest: change.digest } };
@@ -79,7 +79,10 @@ export class AccountChangeRequests {
   async op_get_change_request({ id, requester = null }, now) {
     const row = await this.storage.get(changeKey(id));
     assert(row && (!requester || asked(row, requester)), 'not_found', 'Change request not found', 404);
-    return visibleChange(row, now);
+    const change = visibleChange(row, now);
+    // A passkey gate is pending until it is registered: say how it is now, so a caller can poll.
+    if (row.kind === 'gate_add' && row.result?.id) change.result = { ...row.result, state: (await this.storage.get(`gate:${row.result.id}`))?.state ?? 'deleted' };
+    return change;
   }
 
   async op_list_change_requests({ requester = null }, now) {

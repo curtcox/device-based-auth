@@ -23,6 +23,19 @@ export const CHANGE_REQUEST_ROUTES = [
   { method: 'POST', path: `${V1}/change-requests/:id/deny`, access: SESSION, handler, summary: 'Refuse a change: { digest }. It can no longer be approved; the caller may ask again.' }
 ];
 
+/** The kinds of gate that can be asked for. The others need secrets or a vendor's page to set up. */
+export const REQUESTABLE_GATES = Object.freeze(['webhook', 'dba-device', 'webauthn']);
+
+const plural = (n, word) => `${n} ${word}${n === 1 ? '' : 's'}`;
+
+/** What stops working when a gate goes, in words the owner reads before approving. */
+function usesText({ credentials }) {
+  if (!credentials.length) return 'no live credential names it';
+  const sites = [...new Set(credentials.flatMap(c => c.aud))];
+  const some = (list, n) => `${list.slice(0, n).join(', ')}${list.length > n ? ` and ${list.length - n} more` : ''}`;
+  return `${plural(credentials.length, 'credential')} for ${some(sites, 3)} name${credentials.length === 1 ? 's' : ''} it (${some([...new Set(credentials.map(c => c.device_name ?? c.device_id))], 3)}): what could pass only through it will be refused`;
+}
+
 const exactly = (params, names) => assert(params && typeof params === 'object' && !Array.isArray(params) && Object.keys(params).every(k => names.includes(k)), 'invalid_change', `params takes ${names.join(', ')}`);
 
 /** The audience, if this account owns it and it has the webhook account changes go to. */
@@ -62,10 +75,14 @@ export const CHANGE_KINDS = Object.freeze({
   gate_add: {
     scope: 'gates:write',
     async prepare(env, account, params) {
-      // The other kinds need a person at a page (a code, a key, a vendor) to finish setting up.
-      assert(['webhook', 'dba-device'].includes(params?.kind), 'invalid_change', 'gate_add takes a gate of kind webhook or dba-device; other kinds are set up in the dashboard');
+      assert(REQUESTABLE_GATES.includes(params?.kind), 'invalid_change', `gate_add takes a gate of kind ${REQUESTABLE_GATES.join(', ')}; other kinds are set up in the dashboard`);
       const input = cleanGateInput(params, env);
-      return { params: input, summary: `Add a gate that can approve requests for you: “${input.label}”, ${input.kind === 'webhook' ? `the service at ${input.url} (${input.purpose === 'address' ? 'address checks' : 'approvals'})` : `the device ${input.device_id}`}` };
+      const what = {
+        webhook: () => `the service at ${input.url} (${input.purpose === 'address' ? 'address checks' : 'approvals'})`,
+        'dba-device': () => `the device ${input.device_id}`,
+        webauthn: () => 'a passkey or security key you register as you approve'
+      }[input.kind]();
+      return { params: input, summary: `Add a gate that can approve requests for you: “${input.label}”, ${what}` };
     },
     apply: (env, account, params, { id }) => rpc(env.ACCOUNTS, account, 'create-gate', { input: params, account, change_id: id })
   },
@@ -75,7 +92,10 @@ export const CHANGE_KINDS = Object.freeze({
       exactly(params, ['gate']);
       const gate = await findGate(env, account, params.gate);
       assert(gate, 'not_found', 'Gate not found', 404);
-      return { params: { gate: gate.id }, summary: `Remove the gate “${gate.label}” (${gate.kind}); grants that name only it will deny` };
+      const uses = await rpc(env.ACCOUNTS, account, 'gate-uses', { id: gate.id });
+      // Deleting it would be refused, so do not ask the owner to approve that.
+      assert(!uses.sign_in_gates.length, 'gate_in_sign_in_gates', `Your sign-in gates name this gate (${uses.sign_in_gates.join(', ')}): the owner removes it from them first, in the dashboard`, 409, { lists: uses.sign_in_gates });
+      return { params: { gate: gate.id }, summary: `Remove the gate “${gate.label}” (${gate.kind}); ${usesText(uses)}` };
     },
     async apply(env, account, params) {
       if (await findGate(env, account, params.gate)) await rpc(env.ACCOUNTS, account, 'delete-gate', { id: params.gate });
@@ -83,6 +103,12 @@ export const CHANGE_KINDS = Object.freeze({
     }
   }
 });
+
+/**
+ * A passkey is registered by the browser that approves it, so only the dashboard can, and only the
+ * approver is given the registration challenge.
+ */
+const needsDashboard = change => change.kind === 'gate_add' && change.params.kind === 'webauthn';
 
 /** What an approval is bound to: the account, who asks, and the change in full. */
 async function changeDigest(account, requester, { kind, params, summary }) {
@@ -105,16 +131,19 @@ export async function settleApprovedChange(env, account, id) {
   const claim = await rpc(env.ACCOUNTS, account, 'claim-change-request', { id });
   if (!claim.claimed) return rpc(env.ACCOUNTS, account, 'get-change-request', { id });
   const { change, requester, spend_cap } = claim;
-  let outcome;
+  let outcome; let setup;
   try {
     assert(change.digest === await changeDigest(account, requester, change), 'change_mismatch', 'The stored change is not the one that was approved', 409);
-    outcome = { result: await CHANGE_KINDS[change.kind].apply(env, account, change.params, { id, spend_cap: spend_cap ?? undefined }) };
+    const { setup: forApprover, ...result } = await CHANGE_KINDS[change.kind].apply(env, account, change.params, { id, spend_cap: spend_cap ?? undefined });
+    outcome = { result }; setup = forApprover;
   } catch (error) {
     // A refusal ends the change. A fault does not: the next caller tries again once the lease ends.
     if (!(error instanceof ApiError) || error.status >= 500) throw error;
     outcome = { error: { code: error.code, message: error.message } };
   }
-  return rpc(env.ACCOUNTS, account, 'finish-change-request', { id, ...outcome });
+  const finished = await rpc(env.ACCOUNTS, account, 'finish-change-request', { id, ...outcome });
+  // Never stored with the change: whoever asked can read that.
+  return setup ? { ...finished, setup } : finished;
 }
 
 /** After a gate answer: if it approved a change, carry it out. The answer stands either way. */
@@ -136,7 +165,7 @@ async function ask(request, env, auth) {
   const change = { kind: body.kind, ...await kind.prepare(env, auth.account, body.params) };
   const digest = await changeDigest(auth.account, requester, change);
   const spend_cap = kind.spend ? deviceSpendCap(auth, kind.spend, resource) : undefined;
-  const { charged, ...made } = await rpc(env.ACCOUNTS, auth.account, 'change-request', { change: { ...change, digest }, requester, wait_seconds: wait, price: price('change_request'), spend_cap, account: auth.account });
+  const { charged, ...made } = await rpc(env.ACCOUNTS, auth.account, 'change-request', { change: { ...change, digest }, requester, wait_seconds: wait, price: price('change_request'), spend_cap, dashboard_only: needsDashboard(change), account: auth.account });
   return { ...made, cost_microdollars: charged };
 }
 
@@ -146,7 +175,7 @@ export async function changeRequests(route, request, env, auth) {
     const requester = canAccess(auth, SESSION) && auth.kind !== 'key' ? null : requesterOf(auth);
     if (!id) return rpc(env.ACCOUNTS, auth.account, 'list-change-requests', { requester });
     const found = await rpc(env.ACCOUNTS, auth.account, 'get-change-request', { id, requester });
-    return ['approved', 'applying'].includes(found.status) ? settleApprovedChange(env, auth.account, id) : found;
+    return ['approved', 'applying'].includes(found.status) && !needsDashboard(found) ? settleApprovedChange(env, auth.account, id) : found;
   }
   if (!id) return ask(request, env, auth);
   const approve = route.path.endsWith('/approve');

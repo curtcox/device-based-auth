@@ -537,7 +537,7 @@
     {
       "name": "request_change",
       "title": "Request an account change",
-      "description": "Ask the account owner to approve one exact change this credential may not make alone. kind account_events_on with params { audience } needs audiences:write; gate_add (params as POST /api/v1/gates, kind webhook or dba-device) and gate_remove { gate } need gates:write. Returns an id, the summary the owner sees and approve_url to show them; nothing changes until they approve. wait_seconds: 60 to 345600, default 900. Charged change_request.",
+      "description": "Ask the account owner to approve one exact change this credential may not make alone. kind account_events_on with params { audience } needs audiences:write; gate_add (params as POST /api/v1/gates; see add_gate) and gate_remove { gate } need gates:write. Returns an id, the summary the owner sees and approve_url to show them; nothing changes until they approve. wait_seconds: 60 to 345600, default 900. Charged change_request.",
       "inputSchema": {
         "type": "object",
         "properties": {
@@ -604,6 +604,179 @@
       "third_party_content": [
         "summary",
         "requester.name"
+      ]
+    },
+    {
+      "name": "get_gate",
+      "title": "Get gate",
+      "description": "One gate and used_by: the live credentials, with the sites they are for, and the sign-in gates that name it. Read it before remove_gate.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "id"
+        ],
+        "additionalProperties": false
+      },
+      "annotations": {
+        "readOnlyHint": true,
+        "destructiveHint": false,
+        "idempotentHint": true,
+        "openWorldHint": false
+      },
+      "securitySchemes": [
+        {
+          "type": "oauth2",
+          "scopes": [
+            "gates:read"
+          ]
+        }
+      ],
+      "third_party_content": [
+        "label",
+        "used_by"
+      ]
+    },
+    {
+      "name": "add_gate",
+      "title": "Add a gate",
+      "description": "Ask the account owner to approve adding a gate. kind webhook: url, public_jwk (the public key only, never a private one) and purpose approval (default) or address (it answers address checks); dba-device: device_id; webauthn: a passkey or security key, which the owner registers in the browser at approve_url. Nothing is added until they approve: show them approve_url, then poll get_change_request until status is applied and result.state is active. Charged change_request.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "kind": {
+            "type": "string",
+            "enum": [
+              "webhook",
+              "dba-device",
+              "webauthn"
+            ]
+          },
+          "label": {
+            "type": "string"
+          },
+          "url": {
+            "type": "string"
+          },
+          "public_jwk": {
+            "type": "object"
+          },
+          "purpose": {
+            "type": "string",
+            "enum": [
+              "approval",
+              "address"
+            ]
+          },
+          "device_id": {
+            "type": "string"
+          },
+          "wait_seconds": {
+            "type": "integer"
+          }
+        },
+        "required": [
+          "kind",
+          "label"
+        ],
+        "additionalProperties": false
+      },
+      "annotations": {
+        "readOnlyHint": false,
+        "destructiveHint": false,
+        "idempotentHint": false,
+        "openWorldHint": false
+      },
+      "securitySchemes": [
+        {
+          "type": "oauth2",
+          "scopes": [
+            "gates:write"
+          ]
+        }
+      ],
+      "third_party_content": [
+        "summary"
+      ],
+      "invoking": "Asking the owner…",
+      "invoked": "Gate requested"
+    },
+    {
+      "name": "remove_gate",
+      "title": "Remove a gate",
+      "description": "Ask the account owner to approve removing a gate. The summary says which credentials and sites name it and will be refused: show it to the user with approve_url. Nothing changes until the owner approves; poll get_change_request. Charged change_request.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "gate": {
+            "type": "string"
+          },
+          "wait_seconds": {
+            "type": "integer"
+          }
+        },
+        "required": [
+          "gate"
+        ],
+        "additionalProperties": false
+      },
+      "annotations": {
+        "readOnlyHint": false,
+        "destructiveHint": true,
+        "idempotentHint": false,
+        "openWorldHint": false
+      },
+      "securitySchemes": [
+        {
+          "type": "oauth2",
+          "scopes": [
+            "gates:write"
+          ]
+        }
+      ],
+      "third_party_content": [
+        "summary"
+      ],
+      "invoking": "Asking the owner…",
+      "invoked": "Removal requested"
+    },
+    {
+      "name": "test_gate",
+      "title": "Test a webhook gate",
+      "description": "Send a webhook gate a signed test message now and say what its service answered. It approves nothing. Charges the read price.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "id"
+        ],
+        "additionalProperties": false
+      },
+      "annotations": {
+        "readOnlyHint": false,
+        "destructiveHint": false,
+        "idempotentHint": false,
+        "openWorldHint": true
+      },
+      "securitySchemes": [
+        {
+          "type": "oauth2",
+          "scopes": [
+            "gates:write"
+          ]
+        }
+      ],
+      "third_party_content": [
+        "decision",
+        "error"
       ]
     },
     {

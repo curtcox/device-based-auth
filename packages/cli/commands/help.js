@@ -154,12 +154,19 @@ Gates and confirmation:
                                             What this credential asked for, or one change (and wait for it).
   dba gates [--json]                        The account's gates (DBA_API_KEY with gates:read, or this
                                             device with dba:gates:read).
+  dba gates show GATE                       One gate, and the credentials and sign-in gates that name it.
   dba gates add --kind dba-device --label TEXT --device dev_…
   dba gates add --kind webhook --label TEXT --url https://… --public-jwk JSON
+                 [--purpose address]        (address: it answers address checks, not approvals)
+  dba gates add --kind passkey --label TEXT [--wait SECONDS]
+                                            The owner approves it in the dashboard, and registers the
+                                            passkey or security key in that browser.
   dba gates test GATE                       Send a webhook gate a signed test message (9 µ$).
-  dba gates remove GATE                     Changing gates needs DBA_API_KEY with gates:write (a device
-                                            cannot: that needs a recent sign-in). TOTP, security keys,
-                                            Duo and Okta Verify are set up on the dashboard's Gates page.
+  dba gates remove GATE [--wait SECONDS]    Remove one; see what names it first with show. Adding and
+                                            removing need gates:write. DBA_API_KEY makes the change at
+                                            once; a device asks the owner to approve it and waits (each
+                                            request costs the change_request price). TOTP, Duo and Okta
+                                            Verify are set up on the dashboard's Gates page.
 
 The account:
   dba balances [--json] [--fresh]   Joined balances (joined:read).

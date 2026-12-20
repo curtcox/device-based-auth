@@ -18,6 +18,7 @@ import { AccountGateDelivery } from './account/gate-delivery.js';
 import { AccountSignIn } from './account/sign-in.js';
 import { AccountReverify } from './account/reverify.js';
 import { AccountFirstPasskey, visibleFirstPasskey } from './account/first-passkey.js';
+import { AccountGateUses } from './account/gate-uses.js';
 import { AccountChangeRequests } from './account/change-requests.js';
 import { AccountRecovery } from './account/recovery.js';
 import { AccountEmailAddress } from './account/email-address.js';
@@ -397,7 +398,7 @@ export class AccountDO {
  * `this` bound to the AccountDO, as when they were written in one class: they are copied onto its
  * prototype so op_* dispatch, the alarm and tests find them on the object itself.
  */
-const OPERATION_GROUPS = [AccountAppBudgets, AccountJoined, AccountJoinedEvents, AccountKeys, AccountLeakedKeys, AccountCredentials, AccountNotices, AccountAuthorize, AccountGates, AccountGateDelivery, AccountSignIn, AccountReverify, AccountFirstPasskey, AccountRecovery, AccountEmailAddress, AccountClerkLink, AccountCompaction, AccountDormancy, AccountEmail, AccountEvents, AccountAddressLists, AccountNamedLists, AccountExport, AccountAddressCheck, AccountRelayStatus, AccountLinks, AccountClaudeLinked, AccountOperatorPayer, AccountLinkEvents, AccountTrustPolicies, AccountHomeLinks, AccountChangeRequests, AccountConnectors, AccountGateway, AccountMcpEvents, AccountMcpTasks, AccountOAuthClients, AccountIdentities, AccountMemberships, AccountIdentitySignals, AccountAssertionIssuers, AccountGroupInvites, AccountCircles, AccountCirclePolicyRead, AccountServiceCircles, AccountCircleChanges, AccountProviderInstalls, AccountCertificateAuthorities, AccountDashboardNet];
+const OPERATION_GROUPS = [AccountAppBudgets, AccountJoined, AccountJoinedEvents, AccountKeys, AccountLeakedKeys, AccountCredentials, AccountNotices, AccountAuthorize, AccountGates, AccountGateDelivery, AccountSignIn, AccountReverify, AccountFirstPasskey, AccountRecovery, AccountEmailAddress, AccountClerkLink, AccountCompaction, AccountDormancy, AccountEmail, AccountEvents, AccountAddressLists, AccountNamedLists, AccountExport, AccountAddressCheck, AccountRelayStatus, AccountLinks, AccountClaudeLinked, AccountOperatorPayer, AccountLinkEvents, AccountTrustPolicies, AccountHomeLinks, AccountChangeRequests, AccountGateUses, AccountConnectors, AccountGateway, AccountMcpEvents, AccountMcpTasks, AccountOAuthClients, AccountIdentities, AccountMemberships, AccountIdentitySignals, AccountAssertionIssuers, AccountGroupInvites, AccountCircles, AccountCirclePolicyRead, AccountServiceCircles, AccountCircleChanges, AccountProviderInstalls, AccountCertificateAuthorities, AccountDashboardNet];
 for (const group of OPERATION_GROUPS) {
   for (const [name, descriptor] of Object.entries(Object.getOwnPropertyDescriptors(group.prototype))) {
     if (name === 'constructor') continue;

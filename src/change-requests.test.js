@@ -231,3 +231,59 @@ it('fits the counts its price is floored on, with a month starting', async () =>
   expect(got.doRequests, got.ops.join(' ')).toBeLessThanOrEqual(OPERATIONS.change_request.doRequests);
   expect(got.rowWrites + 7).toBeLessThanOrEqual(OPERATIONS.change_request.rowWrites);
 });
+
+describe('gates over MCP and change requests (^gates-mcp)', () => {
+  const toolOf = as => async (name, args) => {
+    const { body } = await as('POST', '/mcp', { jsonrpc: '2.0', id: 1, method: 'tools/call', params: { name, arguments: args } });
+    return JSON.parse(body.result.content[0].text);
+  };
+  const approve = ({ id, digest }) => owner('POST', `${PATH}/${id}/approve`, { digest });
+
+  it('adds an address-check webhook from its public key, and refuses a private one', async () => {
+    const { as } = await deviceWith(['dba:gates:write', 'dba:gates:read']); const tool = toolOf(as);
+    const input = await webhookGate();
+    const refused = await tool('add_gate', { ...input, public_jwk: { ...input.public_jwk, d: 'c2VjcmV0' } });
+    expect(refused).toMatchObject({ code: 'invalid_gate', error: expect.stringContaining('private key') });
+    expect(JSON.stringify(refused)).not.toContain('c2VjcmV0');
+    const made = await tool('add_gate', { ...input, wait_seconds: 3600 });
+    expect(made).toMatchObject({ status: 'pending', kind: 'gate_add', expires_at: t + 3_600_000 });
+    await approve(made);
+    expect(await tool('get_change_request', { id: made.id })).toMatchObject({ status: 'applied', result: { kind: 'webhook', purpose: 'address', state: 'active' } });
+  });
+
+  it('gives a passkey\'s registration to the approver alone, and shows its state to who asked', async () => {
+    const { as } = await deviceWith(['dba:gates:write', 'dba:gates:read']); const tool = toolOf(as);
+    const { id: app } = (await owner('POST', '/api/v1/gates', { kind: 'totp', label: 'Phone' })).body;
+    const made = await tool('add_gate', { kind: 'webauthn', label: 'Yubikey' });
+    // No gate can approve it from elsewhere: nobody would be there to register the key.
+    expect(made.gate_request).toBeUndefined();
+    expect(made.approve_url).toContain('/app.html#approvals');
+    const approved = (await approve(made)).body;
+    expect(approved).toMatchObject({ status: 'applied', result: { kind: 'webauthn', state: 'pending' }, setup: { public_key: { challenge: expect.any(String) } } });
+    const seen = await tool('get_change_request', { id: made.id });
+    expect(seen.result.state).toBe('pending');
+    expect(JSON.stringify(seen)).not.toContain(approved.setup.public_key.challenge);
+    // Finishing it needs the owner's session, not the credential that asked.
+    expect((await as('POST', `/api/v1/gates/${approved.result.id}/activate`, { registration: {} })).body.code).toBe('reverification_required');
+    await owner('DELETE', `/api/v1/gates/${approved.result.id}`);
+    expect((await tool('get_change_request', { id: made.id })).result.state).toBe('deleted');
+    expect(app).toBeTruthy();
+  });
+
+  it('says what names a gate before removing it, and does not ask for what would be refused', async () => {
+    const gate = (await owner('POST', '/api/v1/gates', await webhookGate('Approver'))).body.id;
+    const { as } = await deviceWith(['dba:gates:write', 'dba:gates:read']); const tool = toolOf(as);
+    expect((await tool('get_gate', { id: gate })).used_by).toEqual({ credentials: [], sign_in_gates: [] });
+    await enroll(env, 'alice', await newDevice(), { aud: ['hashbin.org'], grants: [{ actions: ['hashbin:content:write'], require: { gates: [{ any: [gate] }] } }], name: 'Release bot' });
+    expect((await tool('get_gate', { id: gate })).used_by.credentials).toEqual([expect.objectContaining({ device_name: 'Release bot', aud: ['hashbin.org'] })]);
+    const made = await tool('remove_gate', { gate });
+    expect(made.summary).toContain('1 credential for hashbin.org names it (Release bot)');
+    await owner('POST', '/api/v1/settings/recovery-codes', {});
+    expect((await owner('PUT', '/api/v1/settings/sign-in-gates', { default: [{ any: [gate], timeout_s: 60, on_timeout: 'deny' }] })).status).toBe(200);
+    expect(await tool('remove_gate', { gate })).toMatchObject({ code: 'gate_in_sign_in_gates' });
+    // Approved although sign-in gates came to name it since: refused, and the gate stays.
+    await approve(made);
+    expect(await tool('get_change_request', { id: made.id })).toMatchObject({ status: 'failed', error: { code: 'gate_in_sign_in_gates' } });
+    expect((await gates()).map(g => g.id)).toContain(gate);
+  });
+});

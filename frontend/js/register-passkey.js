@@ -8,8 +8,17 @@ import { b64u, unb64u } from '/lib/verify/index.js';
  * @returns {Promise<object>} the gate as it is once registered (state `active`, or `waiting`)
  */
 export async function registerPasskey(call, options) {
+  assertPasskeys();
+  return finishPasskey(call, await call('/api/v1/gates', { method: 'POST', body: { kind: 'webauthn', ...options } }));
+}
+
+/** Throw when this browser has no passkeys: better before anything is made than after. */
+export function assertPasskeys() {
   if (!window.PublicKeyCredential) throw new Error('This browser cannot use passkeys or security keys.');
-  const gate = await call('/api/v1/gates', { method: 'POST', body: { kind: 'webauthn', ...options } });
+}
+
+/** Register the key for a pending WebAuthn gate this browser was given the `setup` of. */
+export async function finishPasskey(call, gate) {
   const publicKey = gate.setup.public_key;
   const credential = await navigator.credentials.create({
     publicKey: {

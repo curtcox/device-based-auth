@@ -8,13 +8,14 @@ import { api } from './api.js';
 import { h, replace, relative, badge, table } from './html.js';
 import { enc, flash, flashError, errorBox } from './dashboard.js';
 import { helpId, describe } from './help.js';
+import { assertPasskeys, finishPasskey } from './register-passkey.js';
 
 const OUTCOME = { approved: 'Approved, being made', applying: 'Being made', applied: 'Made', denied: 'Denied', failed: 'Approved, but it could not be made', expired: 'Expired' };
 
 export function changesSection(current) {
   const box = h('div', { id: 'change-list' });
   const item = (name, text) => h('li', { id: helpId() }, h('strong', {}, name), ': ', text);
-  const approveHelp = item('Approve change', 'makes exactly the change written in its row, at once. Approve only if you expected it from that device or key. You confirm it is you first if you have not lately, and the device that asked cannot approve it.');
+  const approveHelp = item('Approve change', 'makes exactly the change written in its row, at once. Approve only if you expected it from that device or key. For a passkey, this browser then asks you to make it. You confirm it is you first if you have not lately, and the device that asked cannot approve it.');
   const denyHelp = item('Deny change', 'refuses it for good. The device or key is told no; it can ask again, which makes a new row.');
   const load = async () => {
     let data;
@@ -35,8 +36,12 @@ export function changesSection(current) {
     ])));
   };
   const decide = async (change, verb) => {
+    const passkey = verb === 'approve' && change.params.kind === 'webauthn';
     try {
+      if (passkey) assertPasskeys();
       const done = await api(`/api/v1/change-requests/${enc(change.id)}/${verb}`, { method: 'POST', body: { digest: change.digest } });
+      // Approving a passkey registers it here: the browser asks for it now.
+      if (passkey && done.setup) await finishPasskey(api, { ...done.result, setup: done.setup });
       if (done.status === 'failed') flash('error', `Approved, but it could not be made: ${done.error.message}`);
       else flash('success', verb === 'deny' ? 'Change denied.' : `Change made: ${change.summary}.`);
     } catch (error) { flashError(error, () => decide(change, verb)); }

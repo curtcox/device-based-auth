@@ -228,7 +228,7 @@ pending requests are limited per credential, so a stolen one cannot flood the ow
   read, then reads it back and compares. macOS's `security` password prompt keeps only 128 characters of a
   141-character key, and the API answers the result with a plain `401 Invalid API key`.
 
-### `^gates-mcp`: manage gates from MCP and the CLI
+### `^gates-mcp`: manage gates from MCP and the CLI (built 2026-12-20)
 
 - Tools to add, remove and test a gate, over the existing routes and change requests. Every webhook
   `purpose` is included, so an address-check gate for `https://example.com/address-check` can be registered from

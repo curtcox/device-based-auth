@@ -185,6 +185,7 @@
 - dba:op/get_api_v1_gate_requests: GET /api/v1/gate-requests https://devicebasedauth.org/docs/api/gates.html#get_api_v1_gate_requests
 - dba:op/get_api_v1_gate_requests_id: GET /api/v1/gate-requests/{id} https://devicebasedauth.org/docs/api/gates.html#get_api_v1_gate_requests_id
 - dba:op/get_api_v1_gates: GET /api/v1/gates https://devicebasedauth.org/docs/api/gates.html#get_api_v1_gates
+- dba:op/get_api_v1_gates_id: GET /api/v1/gates/{id} https://devicebasedauth.org/docs/api/gates.html#get_api_v1_gates_id
 - dba:op/get_api_v1_gateway_policy: GET /api/v1/gateway/policy https://devicebasedauth.org/docs/api/providers.html#get_api_v1_gateway_policy
 - dba:op/get_api_v1_github_directory_installation: GET /api/v1/github/directory/{installation} https://devicebasedauth.org/docs/api/github.html#get_api_v1_github_directory_installation
 - dba:op/get_api_v1_github_install: GET /api/v1/github/install https://devicebasedauth.org/docs/api/github.html#get_api_v1_github_install
@@ -908,6 +909,7 @@
 
 ### MCP tools
 
+- dba:tool/add_gate: Add a gate https://devicebasedauth.org/docs/api/tools.html#add_gate
 - dba:tool/answer_gate_request: Answer gate request https://devicebasedauth.org/docs/api/tools.html#answer_gate_request
 - dba:tool/answer_group_invite: Answer group invite https://devicebasedauth.org/docs/api/tools.html#answer_group_invite
 - dba:tool/apply_audience: Apply an audience https://devicebasedauth.org/docs/api/tools.html#apply_audience
@@ -918,6 +920,7 @@
 - dba:tool/get_audience: Get audience https://devicebasedauth.org/docs/api/tools.html#get_audience
 - dba:tool/get_change_request: Get change request https://devicebasedauth.org/docs/api/tools.html#get_change_request
 - dba:tool/get_credential: Get credential https://devicebasedauth.org/docs/api/tools.html#get_credential
+- dba:tool/get_gate: Get gate https://devicebasedauth.org/docs/api/tools.html#get_gate
 - dba:tool/inspect_credential: Inspect credential https://devicebasedauth.org/docs/api/tools.html#inspect_credential
 - dba:tool/joined_balances: Joined balances https://devicebasedauth.org/docs/api/tools.html#joined_balances
 - dba:tool/list_credentials: List credentials https://devicebasedauth.org/docs/api/tools.html#list_credentials
@@ -926,10 +929,12 @@
 - dba:tool/list_group_invites: List group invites https://devicebasedauth.org/docs/api/tools.html#list_group_invites
 - dba:tool/plan_audience: Plan an audience https://devicebasedauth.org/docs/api/tools.html#plan_audience
 - dba:tool/quote: Quote a price https://devicebasedauth.org/docs/api/tools.html#quote
+- dba:tool/remove_gate: Remove a gate https://devicebasedauth.org/docs/api/tools.html#remove_gate
 - dba:tool/request_change: Request an account change https://devicebasedauth.org/docs/api/tools.html#request_change
 - dba:tool/request_enrollment: Request enrollment https://devicebasedauth.org/docs/api/tools.html#request_enrollment
 - dba:tool/revoke_credential: Revoke credential https://devicebasedauth.org/docs/api/tools.html#revoke_credential
 - dba:tool/setup_audience: Set up an audience from its site https://devicebasedauth.org/docs/api/tools.html#setup_audience
+- dba:tool/test_gate: Test a webhook gate https://devicebasedauth.org/docs/api/tools.html#test_gate
 - dba:tool/verify_audience_domain_proof: Verify audience domain proof https://devicebasedauth.org/docs/api/tools.html#verify_audience_domain_proof
 - dba:tool/whoami: Who am I https://devicebasedauth.org/docs/api/tools.html#whoami
 

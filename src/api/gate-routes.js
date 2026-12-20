@@ -9,6 +9,7 @@ const V1 = '/api/v1';
 export const GATE_ROUTES = [
   { method: 'GET', path: `${V1}/gates`, access: 'gates:read', handler: 'gates' },
   { method: 'POST', path: `${V1}/gates`, access: 'gates:write', handler: 'gates' },
+  { method: 'GET', path: `${V1}/gates/:id`, access: 'gates:read', handler: 'gates', summary: 'One gate, and used_by: the live credentials (with the sites they are for) and the sign-in gates that name it. Read it before removing the gate: what could pass only through it is then refused.' },
   { method: 'POST', path: `${V1}/gates/:id/activate`, access: 'gates:write', handler: 'gates' },
   { method: 'POST', path: `${V1}/gates/:id/test`, access: 'gates:write', handler: 'gates' },
   { method: 'DELETE', path: `${V1}/gates/:id`, access: 'gates:write', handler: 'gates' },

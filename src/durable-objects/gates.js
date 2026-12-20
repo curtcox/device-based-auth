@@ -124,6 +124,8 @@ export function cleanGateInput(body, env = {}) {
   if (body.kind === 'circle') return { kind: body.kind, label, ...cleanCircleInput(body, env) };
   if (body.kind === 'webhook') {
     let key;
+    // Dropping the private part quietly would leave its owner thinking it is still a secret.
+    assert(!body.public_jwk || body.public_jwk.d === undefined, 'invalid_gate', 'public_jwk holds a private key ("d"). Send only the public key, and replace this one: it has left the place it should never leave');
     try { key = publicJwk(body.public_jwk); } catch { assert(false, 'invalid_gate', 'public_jwk must be the P-256 public key (JWK) your service signs late answers with'); }
     // "address": it answers address checks (net.client.addresses.webhook, B10 N6), not gate requests.
     assert(body.purpose === undefined || WEBHOOK_PURPOSES.includes(body.purpose), 'invalid_gate', `purpose must be one of ${WEBHOOK_PURPOSES.join(', ')}`);

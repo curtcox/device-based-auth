@@ -5,7 +5,7 @@ import { requireRecentSignIn, recentlySignedIn } from '../auth/reverify.js';
 import { cleanGateInput, signGateTest, postGateEvent } from '../durable-objects/gates.js';
 import { price } from '../utils/pricing.js';
 import { verifyToken } from '../auth/tokens.js';
-import { applyAnsweredChange } from './change-requests.js';
+import { applyAnsweredChange, REQUESTABLE_GATES } from './change-requests.js';
 import { rosterName } from '../services/rosters.js';
 
 /**
@@ -17,13 +17,19 @@ import { rosterName } from '../services/rosters.js';
  * passkey still waiting cancels it without a recent sign-in.
  */
 export async function gates(route, request, env, auth) {
+  if (request.method === 'GET' && route.params.id) {
+    const gate = (await rpc(env.ACCOUNTS, auth.account, 'list-gates')).items.find(g => g.id === route.params.id && !g.builtin);
+    assert(gate, 'not_found', 'Gate not found', 404);
+    const { credentials, sign_in_gates } = await rpc(env.ACCOUNTS, auth.account, 'gate-uses', { id: gate.id });
+    return { ...gate, used_by: { credentials, sign_in_gates } };
+  }
   if (request.method === 'GET') return withRosterCounts(env, await rpc(env.ACCOUNTS, auth.account, 'list-gates'));
   if (new URL(request.url).pathname.endsWith('/test')) return testGate(route, env, auth);
   const person = auth.kind === 'device' && canAccess(auth, SESSION);
   if (person && route.params.id && !recentlySignedIn(auth)) return finishOrCancelFirstPasskey(route, request, env, auth);
   const adding = request.method === 'POST' && !route.params.id ? await readJson(request, 8192) : null;
   if (person && adding?.delayed === true) return addFirstPasskey(adding, env, auth);
-  requireRecentSignIn(auth, 'change your gates', request.method === 'DELETE' ? 'gate_remove' : ['webhook', 'dba-device'].includes(adding?.kind) ? 'gate_add' : null);
+  requireRecentSignIn(auth, 'change your gates', request.method === 'DELETE' ? 'gate_remove' : REQUESTABLE_GATES.includes(adding?.kind) ? 'gate_add' : null);
   if (request.method === 'DELETE') return rpc(env.ACCOUNTS, auth.account, 'delete-gate', { id: route.params.id });
   if (route.params.id) return rpc(env.ACCOUNTS, auth.account, 'activate-gate', { id: route.params.id, body: await readJson(request, 16384), account: auth.account });
   const input = cleanGateInput(adding, env);

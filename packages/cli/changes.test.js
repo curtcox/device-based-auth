@@ -1,7 +1,10 @@
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import { changesCommand } from './commands/changes.js';
+import { gatesCommand } from './commands/gates.js';
+import { gateInputFromOptions } from './gates.js';
 import { createClient } from './client.js';
-import { testEnv, call, worker, setFunds, ORIGIN } from '../../test-utils/env.js';
+import { ApiError } from './errors.js';
+import { testEnv, call, worker, setFunds, enroll, newDevice, ORIGIN } from '../../test-utils/env.js';
 
 // `dba changes` (^owner-approved-changes), against the real API with an API key.
 let env; let printed; let profile;
@@ -44,4 +47,40 @@ it('explains a missing kind, bad JSON and an unknown command', async () => {
   await expect(changesCommand(profile, { options: {}, positionals: ['request'] })).rejects.toThrow(/Usage/);
   await expect(changesCommand(profile, { options: { params: '{' }, positionals: ['request', 'gate_remove'] })).rejects.toThrow(/must be JSON/);
   await expect(changesCommand(profile, { options: {}, positionals: ['nope'] })).rejects.toThrow(/Unknown changes command/);
+});
+
+it('dba gates remove asks the owner from a device, and goes straight through with an API key', async () => {
+  const first = await gate();
+  expect(await gatesCommand(profile, { options: {}, positionals: ['show', first] })).toBeUndefined();
+  expect(printed.join('')).toContain('Nothing names it');
+  expect(await gatesCommand(profile, { options: {}, positionals: ['remove', first] })).toBeUndefined();
+  expect(await waiting()).toHaveLength(0);
+  await expect(gatesCommand(profile, { options: {}, positionals: ['show', first] })).rejects.toMatchObject({ code: 'not_found' });
+
+  const id = await gate();
+  const device = await newDevice();
+  const { credential } = (await enroll(env, 'alice', device, { aud: ['devicebasedauth.org'], grants: [{ actions: ['dba:gates:write'] }], name: 'Agent' })).approve.body;
+  const asDevice = { client: { request: async (method, path, { body } = {}) => {
+    const answer = await call(env, method, path, { headers: await device.headers(method, path, credential), body });
+    if (answer.status >= 400) throw new ApiError(answer.body.error, answer.body.code, answer.status, answer.body);
+    return answer.body;
+  } } };
+  const removing = gatesCommand(asDevice, { options: { wait: '30' }, positionals: ['remove', id] });
+  await vi.waitFor(async () => expect(await waiting()).toHaveLength(1));
+  expect((await waiting())[0].summary).toContain('no live credential names it');
+  await decide('approve', (await waiting())[0]);
+  expect(await removing).toBe(0);
+}, 15000);
+
+it('dba gates add --kind passkey asks even with an API key: the key is made in the owner\'s browser', async () => {
+  expect(await gatesCommand(profile, { options: { kind: 'passkey', label: 'Yubikey', wait: '1' }, positionals: ['add'] })).toBe(3);
+  expect((await waiting())[0]).toMatchObject({ kind: 'gate_add', params: { kind: 'webauthn', label: 'Yubikey' } });
+});
+
+it('dba gates add takes an address-check webhook and a passkey, and never a private key', () => {
+  const jwk = { kty: 'EC', crv: 'P-256', x: 'x', y: 'y' };
+  const webhook = extra => gateInputFromOptions({ kind: 'webhook', label: 'Checks', url: 'https://example.com/address-check', purpose: 'address', 'public-jwk': JSON.stringify({ ...jwk, ...extra }) });
+  expect(webhook()).toEqual({ kind: 'webhook', label: 'Checks', url: 'https://example.com/address-check', purpose: 'address', public_jwk: jwk });
+  expect(() => webhook({ d: 'secret' })).toThrow(/private key/);
+  expect(gateInputFromOptions({ kind: 'passkey', label: 'Key' })).toEqual({ kind: 'webauthn', label: 'Key' });
 });

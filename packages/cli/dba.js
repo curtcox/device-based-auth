@@ -48,7 +48,7 @@ const COMMANDS = {
   list: { values: ['status', 'audience', 'device'], booleans: ['all', 'json'] },
   confirm: { values: ['wait'] },
   approvals: { values: ['entry', 'number'], booleans: ['watch', 'json'] },
-  gates: { values: ['kind', 'label', 'device', 'url', 'public-jwk'], booleans: ['json'] },
+  gates: { values: ['kind', 'label', 'device', 'url', 'public-jwk', 'purpose', 'wait'], booleans: ['json'] },
   workload: { values: ['policy', 'source', 'lifetime', 'audience'], booleans: ['print', 'bearer'] },
   claude: { values: ['vault', 'resource', 'scope'], booleans: ['print', 'json'] },
   mcp: { values: ['site'], booleans: ['windows-manifest'] },

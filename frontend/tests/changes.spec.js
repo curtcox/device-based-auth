@@ -54,3 +54,19 @@ test('the approval link says what would change, and a code makes it', async ({ p
   await expect(page.locator('#gate-root')).toContainText('Approved. Thank you.');
   expect(await gates()).not.toContain(gate.id);
 });
+
+test('approving a passkey registers it in this browser', async ({ page, request }) => {
+  const owner = uniqueName('changes-key'); await fund(request, owner);
+  const headers = asLocal(owner);
+  const key = await ok(await request.post('/api/v1/keys', { headers, data: { name: 'Agent', scopes: ['gates:read', 'gates:write'] } }));
+  const made = await ok(await request.post('/api/v1/change-requests', { headers: { Authorization: `ApiKey ${key.secret}` }, data: { kind: 'gate_add', params: { kind: 'webauthn', label: 'Yubikey' } } }));
+  const cdp = await page.context().newCDPSession(page);
+  await cdp.send('WebAuthn.enable');
+  await cdp.send('WebAuthn.addVirtualAuthenticator', { options: { protocol: 'ctap2', transport: 'usb', hasUserVerification: true, isUserVerified: true } });
+  await signIn(page, owner);
+  await page.goto('/app.html#approvals');
+  await page.locator('#change-list').getByRole('button', { name: 'Approve change' }).click();
+  await expect(page.locator('#flash')).toContainText('Change made: Add a gate that can approve requests for you: “Yubikey”');
+  const seen = await ok(await request.get(`/api/v1/change-requests/${made.id}`, { headers: { Authorization: `ApiKey ${key.secret}` } }));
+  expect(seen).toMatchObject({ status: 'applied', result: { kind: 'webauthn', state: 'active' } });
+});

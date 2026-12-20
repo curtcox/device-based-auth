@@ -4,7 +4,8 @@ import { UsageError, ApiError } from '../errors.js';
 import { secondsOption } from '../args.js';
 import { DEFAULT_APPROVAL_WAIT_SECONDS } from '../approval-wait.js';
 import { relativeTime, autoRenewEnabled } from '../credentials.js';
-import { needsConfirmation, currentConfirmation, waitForConfirmation, formatGateList, gateInputFromOptions, describeGateRequest, answerFor } from '../gates.js';
+import { needsConfirmation, currentConfirmation, waitForConfirmation, formatGateList, formatGateUses, gateInputFromOptions, describeGateRequest, answerFor } from '../gates.js';
+import { requestChange, reportChange } from './changes.js';
 import { out, note, readTextFile, writePrivate, usableDevice, accountAuth } from './profile.js';
 
 /**
@@ -53,7 +54,21 @@ export async function confirm(profile, { options }) {
   out(`Saved ${profile.paths.confirmation}; \`dba headers\` and \`dba curl\` send it as DBA-Confirmation.`);
 }
 
-/** `dba gates`: list, add, test and remove the account's gates. */
+/**
+ * Make a gate change, or, when this credential may not make it alone, ask the owner to approve
+ * exactly that and wait. Answers the change's result, or the exit status once the owner was asked.
+ */
+async function changeOrAsk(profile, auth, options, { method, path, body, kind, params = body }) {
+  // A passkey is registered in the owner's browser, so there is nothing to do directly.
+  if (params?.kind !== 'webauthn') try { return await profile.client.request(method, path, { ...auth, ...(body ? { body } : {}) }); } catch (error) {
+    if (error.code !== 'reverification_required' || error.body?.change_request?.kind !== kind) throw error;
+  }
+  const change = await requestChange(profile, auth, { kind, params, waitSeconds: secondsOption(options.wait, 'wait') });
+  if (change.status === 'applied' && change.result?.state === 'pending') note('Approved. The gate is active once its passkey is registered in that browser.');
+  return reportChange(change, options);
+}
+
+/** `dba gates`: list, show, add, test and remove the account's gates. */
 export async function gatesCommand(profile, { options, positionals }) {
   const [sub = 'list', id] = positionals;
   if (sub === 'list') {
@@ -64,7 +79,9 @@ export async function gatesCommand(profile, { options, positionals }) {
   }
   if (sub === 'add') {
     const body = gateInputFromOptions(options);
-    const created = await profile.client.request('POST', '/api/v1/gates', { ...await accountAuth(profile, 'gates:write'), body });
+    const auth = await accountAuth(profile, 'gates:write');
+    const created = await changeOrAsk(profile, auth, options, { method: 'POST', path: '/api/v1/gates', body, kind: 'gate_add' });
+    if (typeof created === 'number') return created;
     if (options.json) { out(JSON.stringify(created, null, 2)); return; }
     out(`Added gate ${created.id} (${created.kind}, ${created.state ?? 'active'}). Name it in grants: "require": { "gates": [{ "any": ["${created.id}"] }] }`);
     return;
@@ -79,11 +96,21 @@ export async function gatesCommand(profile, { options, positionals }) {
   }
   if (sub === 'remove') {
     if (!id) throw new UsageError('Usage: dba gates remove GATE');
-    await profile.client.request('DELETE', `/api/v1/gates/${encodeURIComponent(id)}`, await accountAuth(profile, 'gates:write'));
+    const auth = await accountAuth(profile, 'gates:write');
+    const removed = await changeOrAsk(profile, auth, options, { method: 'DELETE', path: `/api/v1/gates/${encodeURIComponent(id)}`, kind: 'gate_remove', params: { gate: id } });
+    if (typeof removed === 'number') return removed;
     out(`Removed gate ${id}. Requests that needed only it are now denied.`);
     return;
   }
-  throw new UsageError(`Unknown gates command "${sub}" (list, add, test, remove)`);
+  if (sub === 'show') {
+    if (!id) throw new UsageError('Usage: dba gates show GATE');
+    const gate = await profile.client.request('GET', `/api/v1/gates/${encodeURIComponent(id)}`, await accountAuth(profile, 'gates:read'));
+    if (options.json) { out(JSON.stringify(gate, null, 2)); return; }
+    for (const line of formatGateList([gate])) out(line);
+    for (const line of formatGateUses(gate.used_by)) out(line);
+    return;
+  }
+  throw new UsageError(`Unknown gates command "${sub}" (list, show, add, test, remove)`);
 }
 
 /** `dba approvals`: gate requests this device can answer as a dba-device gate; allow or deny one. */

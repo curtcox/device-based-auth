@@ -67,25 +67,37 @@ export function formatGateList(items) {
   return [header, ...rows].map(row => row.map((cell, i) => (i === row.length - 1 ? cell : cell.padEnd(widths[i]))).join('  ').trimEnd());
 }
 
-export const CLI_GATE_KINDS = ['dba-device', 'webhook'];
+/** What names a gate (`used_by` of GET /api/v1/gates/{id}), for `dba gates show`. */
+export function formatGateUses({ credentials, sign_in_gates }) {
+  if (!credentials.length && !sign_in_gates.length) return ['Nothing names it: removing it refuses nothing.'];
+  return [
+    ...credentials.map(c => `  ${cleanText(c.cid)}  ${cleanText(c.device_name ?? c.device_id)}, for ${c.aud.map(cleanText).join(', ')}`),
+    ...sign_in_gates.map(name => `  sign-in gates: ${cleanText(name)} (take it out of them before removing it)`),
+    'These name it. What could pass only through it is refused once it is removed.'
+  ];
+}
+
+export const CLI_GATE_KINDS = ['dba-device', 'webhook', 'passkey'];
 
 /**
  * The body of POST /api/v1/gates from `dba gates add` options. The CLI adds the kinds that need
- * no browser: a device (--device dev_…) and a webhook (--url, --public-jwk JSON). TOTP, security
- * keys, Duo and Okta Verify are set up on the dashboard's Gates page, which shows the QR code or
+ * no page of their own: a device (--device dev_…), a webhook (--url, --public-jwk JSON, --purpose)
+ * and a passkey or security key, which the owner registers in the browser that approves it. TOTP, Duo and Okta Verify are set up on the dashboard's Gates page, which shows the QR code or
  * talks to the authenticator.
  */
-export function gateInputFromOptions({ kind, label, device, url, 'public-jwk': publicJwkText }) {
-  if (!CLI_GATE_KINDS.includes(kind)) throw new UsageError(`--kind must be one of ${CLI_GATE_KINDS.join(', ')} (set up TOTP, security keys, Duo and Okta Verify on the dashboard's Gates page)`);
+export function gateInputFromOptions({ kind, label, device, url, 'public-jwk': publicJwkText, purpose }) {
+  if (!CLI_GATE_KINDS.includes(kind)) throw new UsageError(`--kind must be one of ${CLI_GATE_KINDS.join(', ')} (set up TOTP, Duo and Okta Verify on the dashboard's Gates page)`);
   if (!label) throw new UsageError('--label is required');
   if (kind === 'dba-device') {
     if (!device) throw new UsageError('--device dev_… is required: the device that will approve (it needs a credential with dba:approvals:answer)');
     return { kind, label, device_id: device };
   }
+  if (kind === 'passkey') return { kind: 'webauthn', label };
   if (!url || !publicJwkText) throw new UsageError('A webhook gate needs --url https://… and --public-jwk \'{"kty":"EC",…}\' (the key its late answers are signed with)');
   let jwk;
   try { jwk = JSON.parse(publicJwkText); } catch { throw new UsageError('--public-jwk must be a JSON Web Key'); }
-  return { kind, label, url, public_jwk: jwk };
+  if (jwk?.d !== undefined) throw new UsageError('--public-jwk holds a private key ("d"): give only the public key. Nothing was sent.');
+  return { kind, label, url, public_jwk: jwk, ...(purpose ? { purpose } : {}) };
 }
 
 /**
