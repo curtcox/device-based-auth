@@ -1,0 +1,97 @@
+# Architecture hygiene: one declaration per behaviour, and checks that keep it so
+
+Task: `^arch-hygiene` in [TASKS.md](../TASKS.md). Written 2026-12-20 from a review of the code
+(session question: "is the architecture DRY and declarative, and robust against patching single
+problems with special cases?").
+
+## Where it stands
+
+Nothing started. Part A fixes what the review found; part B finds and adds tools that would have
+caught it, so it cannot come back. Do B1 (the survey) before adding any tool in B2–B6, together with `^push-lessons-tools` (a survey of the same kind for the sibling-push problems): record both in the same `docs/ops` page and share one lint and CI setup. Task titles in TASKS.md are short (it is near its size limit); the detail is here. and land
+each fix in A with its check from B where one exists, so the check starts at zero violations
+instead of a baseline.
+
+## What the review found
+
+Already sound, and the model to follow: the `API_ROUTES` table and its undeclared-route test;
+rates in `src/utils/cost-policy.js` and prices in `src/utils/pricing.js`, with
+`src/cost-counts.test.js` measuring what handlers really do; one evaluator (`packages/verify`)
+held to `spec/vectors/`; generated files checked for drift; the file-size ratchet.
+
+Where behaviour is procedural, repeated, or keyed on names:
+
+1. **Routes are declared twice.** `API_ROUTES` maps a route to a handler *string*, and a ~100-case
+   `switch` in `handle()` (`src/index.js`) maps the string to a function. Some areas have their own
+   dispatchers (`VENDOR_HANDLERS`, `audienceRoute`, `GATE_ROUTES`…): two styles.
+2. **Per-route behaviour keyed on handler names and paths in the pipeline** (`fetch()` in
+   `src/index.js`): `recovery: route.handler === 'renew'`; `['joined', 'app-budget-check']` exempt
+   from read metering; `route.handler === 'circles'` picks a read budget; `path === '/mcp'` for
+   CORS and `WWW-Authenticate`; `requireDashboardUnlocked(auth, route.handler)` against
+   `OPEN_OUTSIDE_NETWORK` / `UNLOCKED_WHILE_GATED` in `src/auth/scopes.js`; `route.handler ===
+   'provider-watch-lifecycle'` in `src/providers/platform/watches.js`.
+3. **OpenAPI by handler name.** `src/services/openapi.js` keeps `BROKER_HANDLERS`, ~15
+   `route.handler === …` branches, path-specific request bodies and per-handler query parameters;
+   `openapi-broker-summaries.js` is a chain of the same.
+4. **Logic and constants inline in the dispatcher**: `dev-deposit`, `quote`, the `public-config`
+   object; request limits `300`/`120`; the $100 dev-credit cap; the 02:00 UTC daily hour; the
+   cost/balance headers built twice (dry run and normal answer).
+5. **Time units scattered**: ~80 inline millisecond literals in `src/`, and 10 files each defining
+   their own `DAY`/`HOUR`/`MINUTE`.
+6. **AccountDO has no declared operation list.** 51 groups are copied onto one prototype and share
+   state through `this`; 462 `rpc(env.X, id, 'op-name')` call sites name operations by string.
+   Several `src/api/*` and `src/services/*` modules import `src/durable-objects/account/*`
+   directly instead of going through `rpc`.
+7. **Splitting by size, not by concept.** The file-size limit is met by splitting (e.g.
+   `cost-policy-*.js`, seven `openapi-*summaries*.js`); nothing says where the seams belong.
+
+## Part A: fixes
+
+- **A1 Route entries carry their handler.** Each entry (or each area's route list) names its
+  handler function; `handle()`'s switch goes. Inline handlers (`dev-deposit`, `quote`,
+  `public-config`, `health`, `jwks`, `dpop-nonce`…) move to `src/api/` modules. Keep the
+  undeclared-route test; add one that every route resolves to a function.
+- **A2 Per-route behaviour is a route attribute.** Replace every handler-name or path check in the
+  pipeline with fields on the route: e.g. `auth: { recovery: true }`, `meteredRead: false`,
+  `readBudget`, `dashboard: 'open-outside-network' | 'unlocked-while-gated'`, `cors: 'always'`,
+  `wwwAuthenticate: 'oauth-resource'`. `requireDashboardUnlocked` reads the route, not a set of
+  names. One function builds the cost/balance headers.
+- **A3 OpenAPI from route metadata.** Summary, query parameters and request body live on the route
+  (or in a schema map keyed by the route object, not by handler string); `openapi.js` has no
+  `route.handler` comparisons. `frontend/openapi.json` must not change except where it was wrong.
+- **A4 Limits and time units in one place.** A `src/utils/time.js` (or similar) with `SECOND`,
+  `MINUTE`, `HOUR`, `DAY`; a policy module (beside `cost-policy.js`) for request limits, the
+  dev-credit cap and cron hours. Replace inline literals and the local `DAY`/`HOUR` copies.
+- **A5 AccountDO's operations are declared.** One list of operation names (with the group that
+  owns each), checked at load; `rpc` callers use names from it so a typo fails a test, not a
+  request. `src/api` and `src/services` reach account code only through `rpc` (or a declared
+  shared module such as `account/shared.js`); move what they import today.
+- **A6 Write the rule down.** AGENTS.md Conventions: "Per-route behaviour is a route attribute;
+  never branch on a handler name or path outside the route table. Constants live in the policy
+  and time modules. Split a file at a concept, not at a size." Name the checks from part B.
+
+## Part B: tools in build and release
+
+Each check runs in `npm run lint` or `npm test` (so the pre-push hook and `ci.yml` run it) and in
+the deploy workflow before release. A check that starts with existing violations uses a ratchet
+like `scripts/file-size-baseline.json`: counts may only fall, and AGENTS.md's rule against
+raising baselines applies.
+
+- **B1 Survey.** Evaluate candidate tools against the seven findings above: which would have
+  flagged each, at what false-positive rate, and their cost in CI time and dependencies. Candidates
+  to try: ESLint `no-restricted-syntax` selectors and a small local plugin; `no-magic-numbers`
+  scoped to `src/`; `complexity` / `max-statements` / `eslint-plugin-sonarjs` (cognitive
+  complexity, duplicate strings, identical branches); `jscpd` (copy-paste); `dependency-cruiser`
+  or `eslint-plugin-boundaries` (module barriers); `knip` (unused exports and files); a
+  type check with `tsc --checkJs` over the JSDoc. Record results here and pick the set.
+- **B2 Name-keyed branching.** A lint rule (custom or `no-restricted-syntax`) refusing comparisons
+  of `route.handler` / `.handler` and of request paths outside the route modules; ratcheted until
+  A1–A3 finish, then zero.
+- **B3 Magic numbers and duplicated constants.** Refuse inline time and money literals outside the
+  policy/time modules; a duplication check (`jscpd` or similar) with a threshold.
+- **B4 Module boundaries.** Declared layer rules: `src/api` → `src/services`, `src/utils`,
+  `src/auth`, and `rpc` only into Durable Objects; no imports of `src/durable-objects/account/*`
+  from outside it; `packages/*` never import `src/`.
+- **B5 Complexity ratchet.** Per-function complexity and length limits with a shrinking baseline,
+  so a growing `switch` or pipeline function fails instead of passing.
+- **B6 Release gate and report.** The deploy workflow runs the same checks before
+  `wrangler deploy`; a short report of ratchet counts in the CI summary so a rise is visible.

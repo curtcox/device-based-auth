@@ -329,16 +329,11 @@ the detail.
   - [x] One-click audience registration from a site's own setup file ^audience-setup needs:js,docs,tests who:claude done:2026-12-18
   - [x] Push account changes to the owner's own audiences ^account-change-events needs:js who:claude done:2026-12-19
   - [x] Let a caller ask the owner to approve one exact account change, over REST and MCP ^owner-approved-changes needs:js,docs,tests who:claude done:2026-12-20
-    POST /api/v1/change-requests, MCP request_change, dba changes; change-requests.test.js, changes.test.js, changes.spec.js
   - [x] API keys over REST, MCP and the CLI, with the secret sealed to the requester ^api-keys-api needs:js,docs,tests after:owner-approved-changes who:claude done:2026-12-20
-    keys:read/keys:write; change kind key_create with a JWE-sealed secret collected once; dba keys; MCP list/create/revoke_api_key; api-keys-api.test.js, packages/cli/keys.test.js
   - [x] Add, remove and test gates from MCP and the CLI ^gates-mcp needs:js,docs,tests after:owner-approved-changes who:claude done:2026-12-20
-    MCP get_gate, add_gate, remove_gate, test_gate; dba gates show|add|remove; GET /api/v1/gates/{id}; change-requests.test.js, changes.spec.js
   - [x] Accept account_events in the audience file and its MCP tools ^account-events-apply needs:js,docs,tests after:owner-approved-changes who:claude done:2026-12-20
-    dba audiences plan|apply and plan_audience|apply_audience; audiences.test.js covers the key, device, denied and resumed paths
   - [ ] Should an OAuth grant be able to name the audiences it may change? ^oauth-audience-resources needs:decide who:curt
   - [x] One guide to registering a site, linked from everywhere people look ^audience-setup-docs needs:docs,tests who:claude done:2026-12-20
-    Guide /docs/site-setup.html linked from every place listed; docs-links.test.js keeps it so
   - [x] Say when a device credential does the job and no API key is needed ^key-or-device-docs needs:docs who:claude done:2026-12-20
     Table in the docs and on the API keys page, before the form
   - [x] Make a refused API key's 401 and its docs say what to fix ^invalid-auth-help needs:js,docs,tests who:claude done:2026-12-20
@@ -400,6 +395,19 @@ the detail.
   - [ ] Scheduled joined-stack run against each sibling's current main, warning when the pins lag or sibling main breaks the joined checks and examples ^pins-nightly who:claude needs:js after:push-lessons-tools
   - [ ] Lint rule refusing async reads of fd 0 (readFile(0)), with a real-process stdin test for every CLI option that takes - (the shipped dba message --body - bug) ^stdin-lint who:claude needs:js,tests after:push-lessons-tools
   - [ ] Test runners report child processes left running after a test or sample, and fail in CI ^leftover-procs who:claude needs:js,tests after:push-lessons-tools
+- [ ] Architecture hygiene ([plan](todo/architecture_hygiene.md)) ^arch-hygiene needs:js,tests
+  - [ ] A1 Routes carry their handler ^route-handlers needs:js,tests
+  - [ ] A2 Route attributes, not name checks ^route-attributes needs:js,tests after:route-handlers
+  - [ ] A3 OpenAPI from route metadata ^openapi-from-routes needs:js,docs after:route-attributes
+  - [ ] A4 Time units and limits in one place ^policy-constants needs:js,tests
+  - [ ] A5 Declared AccountDO operations ^account-ops needs:js,tests
+  - [ ] A6 Rules in AGENTS.md ^arch-rules needs:docs
+  - [ ] B1 Survey checking tools ^arch-tools-survey needs:js
+  - [ ] B2 Lint name branching ^lint-name-branching needs:js,tests after:arch-tools-survey
+  - [ ] B3 Magic numbers, duplication ^lint-constants needs:js,tests after:arch-tools-survey
+  - [ ] B4 Module boundaries ^module-boundaries needs:js,tests after:arch-tools-survey
+  - [ ] B5 Complexity ratchet ^complexity-ratchet needs:js,tests after:arch-tools-survey
+  - [ ] B6 Checks in the release gate ^arch-release-gate needs:js,ops after:arch-tools-survey
 
 
 ## Ecosystem principles
