@@ -386,7 +386,7 @@ to this account and its sign-in is recent, then records the confirmation as a ga
 signed in. A sign-in to another account is refused, naming neither account's details. The threat is the same as
 signing in again in a second window, which is already accepted.
 
-### `^both-sign-ins-tests`: test both kinds
+### `^both-sign-ins-tests`: test both kinds (built 2026-12-20)
 
 Local mode replaces the sign-in panel with account names, so no browser test sees the Google or GitHub button, its
 words, **Sign in again**, or linking. Stub Clerk's browser script in Playwright, and run signing in, approving,

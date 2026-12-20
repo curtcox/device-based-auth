@@ -9,6 +9,7 @@ import { DBA } from '/sdk/dba.js';
 import { h, $, replace, notice } from './html.js';
 import { labeled, withHelp } from './help.js';
 import { errorNotice } from './errors.js';
+import { getConfig } from './auth.js';
 
 const root = $('#recover-root');
 const dba = new DBA({ origin: location.origin, name: 'dashboard' });
@@ -30,8 +31,14 @@ const accountField = () => labeled('Account id', h('input', { name: 'account', r
   'Your account\'s id, starting acct_. It is printed on your recovery sheet and shown on the dashboard\'s Account page.');
 const device = () => ({ name: 'Recovered browser' });
 
-function choose() {
+async function choose() {
+  // Someone who signs in with Google or GitHub has lost nothing with their devices. Offered only
+  // where the server has that sign-in; a configuration that cannot be read hides no other way.
+  const { clerk_publishable_key: signIn } = await getConfig().catch(() => ({}));
   replace(root,
+    signIn ? h('section', { class: 'panel', id: 'recover-sign-in' }, h('h2', {}, 'With Google or GitHub'),
+      h('p', { class: 'muted' }, 'If you sign in to your account with Google or GitHub, or linked one of them to it, you need nothing from this page: sign in on the dashboard, then revoke the devices you lost.'),
+      h('div', { class: 'actions' }, h('a', { class: 'button', href: '/app.html' }, 'Open the dashboard to sign in'))) : null,
     method('recover-code', 'With a recovery code', 'Each code on your recovery sheet works once.',
       [accountField(), labeled('Recovery code', h('input', { name: 'code', required: true, autocomplete: 'off', placeholder: 'XXXX-XXXX-XXXX' }), 'One code from your recovery sheet that you have not used yet. After 5 wrong codes the account refuses codes for up to 15 minutes.')], 'Recover',
       'Uses up this code for good and makes this browser a device on the account at once, free. Your account is told. It does not revoke your lost devices: do that once you are in.',
@@ -59,7 +66,7 @@ async function waiting() {
         pending.approve_url ? h('p', {}, h('a', { href: pending.approve_url, target: '_blank', rel: 'noopener' }, 'Approve with a passkey or security key'), ' (opens the approval page).') : null,
         h('p', {}, 'Or approve on another of your devices.')],
     status,
-    h('p', { class: 'muted small' }, withHelp(h('button', { type: 'button', class: 'link', onclick: async () => { await dba.forget(); choose(); } }, 'Try another way'),
+    h('p', { class: 'muted small' }, withHelp(h('button', { type: 'button', class: 'link', onclick: async () => { await dba.forget(); await choose(); } }, 'Try another way'),
       'Stops waiting: this browser forgets the new key this recovery is for, so an approval or emailed link given for it will no longer let this browser in. Then pick a way again.')));
   const onPending = answer => replace(status, answer.stage === 'waiting' ? `The link was used. This browser gets in at ${when(answer.ready_at)}.` : byEmail ? 'Waiting for the emailed link to be used…' : 'Waiting for approval…');
   onPending({});
@@ -79,7 +86,7 @@ async function start() {
     await dba.ready();
     if (dba.pending?.kind?.startsWith('recover-')) return waiting();
     if (dba.credential && dba.expiresIn() > 0) return replace(root, notice('info', 'This browser is already signed in to an account. '), h('div', { class: 'actions' }, h('a', { class: 'button', href: '/app.html' }, 'Open the dashboard')));
-    choose();
+    await choose();
   } catch (error) { replace(root, errorNotice(error)); }
 }
 

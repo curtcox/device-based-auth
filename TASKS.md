@@ -349,7 +349,8 @@ the detail.
     added_by names the browser; calm in that browser, an alarm elsewhere; first-passkey.test.js, signup.spec.js
   - [x] Document Google or GitHub sign-in and DBA alone as equals ^both-sign-ins-docs who:claude needs:docs done:2026-12-19
   - [x] A browser made a device can confirm it is you by signing in with Google or GitHub, in place ^confirm-by-sign-in needs:js,tests who:claude done:2026-12-19
-  - [/] Browser tests of every sign-in page for both kinds of account ^both-sign-ins-tests needs:js,tests who:claude
+  - [x] Browser tests of every sign-in page for both kinds of account ^both-sign-ins-tests needs:js,tests who:claude done:2026-12-20
+    both-sign-ins.spec.js: sign-in, approval, linking, recovery and wording; a stand-in for Clerk in tests/google.js
   - [ ] Should a site be able to ask for the person's name, email or GitHub login? ^sign-in-claims needs:decide who:curt
   - [ ] Approve the price of a change request, 72 µ$ ^change-request-price needs:decide who:curt
     At its floor (worst-case cost 43 µ$); docs/business/pricing.md, src/utils/pricing.js
