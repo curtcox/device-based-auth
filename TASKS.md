@@ -385,6 +385,7 @@ the detail.
     SDK enroll({ link_home: slot }), dba enroll --link-home PROFILE; link-home.test.js, dba.test.js
   - [ ] Approve home_link at 10 µ$, its floor (docs/business/pricing.md) ^dp-home-link-price who:curt
   - [/] Joined examples here and in siblings: record dk ^dp-joined-rerecord needs:js who:claude
+  - [ ] Try dba peer --ble between two real computers with Bluetooth (spec/local-channels.md §4) ^dp-ble-radio who:curt
 
 
 ## Ecosystem principles
