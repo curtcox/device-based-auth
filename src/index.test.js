@@ -1,6 +1,6 @@
 import { it, expect } from 'vitest';
 import { readFileSync } from 'node:fs';
-import { API_ROUTES, matchRoute } from './index.js';
+import { API_ROUTES, HANDLERS, matchRoute } from './index.js';
 import { PUBLIC, SESSION, DEVICE, AUTHENTICATED, USER_SCOPES, EMA_SCOPE } from './auth/scopes.js';
 
 it('declares valid access for every route', () => {
@@ -15,6 +15,14 @@ it('has no duplicate routes and matches parameters', () => {
   expect(matchRoute('GET', '/api/v1/credentials/crd_1').params).toEqual({ cid: 'crd_1' });
   expect(matchRoute('GET', '/api/v1/credentials/a/b')).toBe(null);
   expect(matchRoute('GET', '/api/v1/credentials/%E0%A4%A')).toBe(null);
+});
+it('resolves every route to a handler function, and every handler to a route', () => {
+  for (const route of API_ROUTES) expect(typeof HANDLERS[route.handler], `${route.method} ${route.path} → ${route.handler}`).toBe('function');
+  const used = new Set(API_ROUTES.map(r => r.handler));
+  expect(Object.keys(HANDLERS).filter(name => !used.has(name))).toEqual([]);
+});
+it('dispatches without a switch on handler names', () => {
+  expect(readFileSync(new URL('./index.js', import.meta.url), 'utf8')).not.toMatch(/switch \(route\.handler\)/);
 });
 it('binds every exported Durable Object in both wrangler configs', async () => {
   const exported = Object.keys(await import('./index.js')).filter(name => name.endsWith('DO'));

@@ -3,7 +3,6 @@ import { requireAccess } from './auth/dba-net.js';
 import { authenticate } from './auth/middleware.js';
 import { refuseSensitiveToAgents, withAgent } from './services/agent-traffic.js';
 import { clerkWebhook } from './providers/sign-in/clerk-webhook.js';
-import { devFund, topupUrl } from './durable-objects/tally.js';
 import { startSignup, completeSignup, devSignupPaid } from './api/signup.js';
 import { recoverAccount, completeRecovery, confirmEmailRecovery, accountRecovery } from './api/recovery.js';
 import { accountEmail, verifyEmail } from './api/email-address.js';
@@ -23,7 +22,7 @@ import { enrollmentTokens, redeemEnrollmentToken } from './api/enrollment-tokens
 import { caBundle, deviceCertificateFor } from './api/certificates.js';
 import { createCredential, listCredentials, getCredential, credentialDecisions, revoke, revokeSelf, renew, token, whoami, confirmCredential, unconfirmCredential } from './api/credentials.js';
 import { authorize } from './api/authorize.js';
-import { AUDIENCE_ROUTES, audienceRoute } from './api/audience-routes.js';
+import { AUDIENCE_ROUTES, AUDIENCE_HANDLERS } from './api/audience-routes.js';
 import { SIGN_UP_ROUTES } from './api/sign-up-routes.js';
 import { accountSettings } from './api/settings.js';
 import { gates, gateRequests, gateLinks } from './api/gates.js';
@@ -34,8 +33,7 @@ import { DEVICE_LINK_ROUTES, deviceLinks } from './api/device-links.js';
 import { DEVICE_SIGN_IN_ROUTES, deviceSignIn } from './api/device-sign-in.js';
 import { sessionConfirmation, approvalReadiness } from './api/readiness.js';
 import { signInGates, dashboardSession, recoveryCodes, sessionReverify } from './api/sign-in-gates.js';
-import { pushSubscriptions, pushPublicKey } from './api/push.js';
-import { emailConfigured } from './services/email.js';
+import { pushSubscriptions } from './api/push.js';
 import { statusList, republishStatusLists, alertStatusCapacity } from './api/status.js';
 import { addressLists, publishedAddressList } from './api/address-lists.js';
 import { NAMED_LIST_ROUTES, namedLists, publishedNamedList } from './api/named-lists.js';
@@ -51,15 +49,15 @@ import { protectedResourceMetadata, registerClient, describeClient, resourceMeta
 import { siteLink } from './api/site-link.js';
 import { runCostMonitor, costMonitorDue, brakeActive } from './services/cost-monitor.js';
 import { books } from './services/books.js';
-import { jwks, issuerName, appAudience } from './services/issuer.js';
-import { money } from './durable-objects/ledger.js';
 import { errorResponse, assert, readJson } from './utils/errors.js';
 import { rpc } from './utils/rpc.js';
-import { price, priceTable, PRICES, MINIMUM_DEPOSIT_CENTS } from './utils/pricing.js';
+import { price } from './utils/pricing.js';
 import { CORS, WORKER_PATHS, answersPreflight, withCors } from './utils/cors.js';
 import { docsFeedback } from './api/docs-feedback.js';
-import { VENDOR_ROUTES, VENDOR_HANDLERS, handleVendor, requireSettledPrices } from './api/vendor-routes.js';
-import { circleGatesAvailable } from './durable-objects/circle-gates.js';
+import { VENDOR_ROUTES, VENDOR_HANDLERS, requireSettledPrices } from './api/vendor-routes.js';
+import { health, jwksResponse, publicConfig, quote, dpopNonce } from './api/service-info.js';
+import { devDeposit, devFreshObject } from './api/dev-tools.js';
+import { ACCOUNT_READ_HANDLERS } from './api/account-reads.js';
 export { AccountDO } from './durable-objects/account-do.js';
 export { StatusListDO } from './durable-objects/status-list-do.js';
 export { RegistryDO } from './durable-objects/registry-do.js';
@@ -195,135 +193,126 @@ export function matchRoute(method, path) {
  */
 const seesBalance = auth => !!auth && canAccess(auth, 'account:read');
 
-async function handle(route, request, env, auth) {
-  const url = new URL(request.url);
-  const dryRun = url.searchParams.get('dry_run') === '1';
-  if (VENDOR_HANDLERS.has(route.handler)) return handleVendor(route, request, env, auth);
-  switch (route.handler) {
-    case 'site-discovery': return siteDiscovery(FIRST_PARTY[0], env);
-    case 'sites-discovery': return sitesDiscovery(env);
-    case 'joined': return joined(request, env, auth);
-    case 'joined-events': return joinedEvents(request, env, auth);
-    case 'joined-event-token': return joinedEventToken(request, env, auth);
-    case 'joined-event-receipt': return joinedEventReceipt(request, env, auth);
-    case 'app-budget-check': return rpc(env.ACCOUNTS, auth.account, 'app-budget-check', { cid: route.params.cid });
-    case 'health': return { status: 'ok', environment: env.ENVIRONMENT, git_sha: env.GIT_SHA || 'local' };
-    case 'jwks': return new Response(JSON.stringify(jwks(env)), { headers: { 'Content-Type': 'application/json', 'Cache-Control': 'public, max-age=3600', ...CORS } });
-    case 'status-list': return statusList(route, env);
-    case 'published-address-list': return publishedAddressList(route, env);
-    case 'published-named-list': return publishedNamedList(route, env);
-    case 'public-config': return { local: env.ENVIRONMENT === 'local', environment: env.ENVIRONMENT, issuer: issuerName(env), audience: appAudience(env), app_origin: env.APP_ORIGIN, status_origin: env.STATUS_ORIGIN, clerk_publishable_key: env.CLERK_PUBLISHABLE_KEY || null, prices: PRICES, price_table: priceTable(), minimum_deposit_cents: MINIMUM_DEPOSIT_CENTS, topup_url: topupUrl(env), push_public_key: await pushPublicKey(env), security_email: emailConfigured(env), circles: circleGatesAvailable(env) };
-    case 'quote': {
-      const op = url.searchParams.get('op');
-      assert(Object.hasOwn(PRICES, op || ''), 'invalid_operation', `op must be one of ${Object.keys(PRICES).join(', ')}`);
-      return { op, quote_microdollars: price(op) };
-    }
-    case 'inspect': return inspect(request, env);
-    case 'docs-feedback': return docsFeedback(request, env, auth);
-    case 'enroll-start': return startEnrollment(request, env);
-    case 'enroll-describe': return describeEnrollment(request, env);
-    case 'attestation-challenge': return attestationChallenge(env);
-    case 'tpm-activation': return tpmActivation(request, env);
-    case 'enroll-poll': return pollEnrollment(route, request, env);
-    case 'enroll-approve': return approveEnrollment(request, env, auth);
-    case 'enroll-readiness': return approvalReadiness(request, env, auth);
-    case 'enroll-deny': return denyEnrollment(request, env, auth);
-    case 'enroll-redeem': return redeemEnrollmentToken(request, env);
-    case 'enrollment-tokens': return enrollmentTokens(route, request, env, auth);
-    case 'whoami': return whoami(env, auth);
-    case 'account': return rpc(env.ACCOUNTS, auth.account, 'account');
-    case 'transactions': return rpc(env.ACCOUNTS, auth.account, 'list', { prefix: 'ledger:', cursor: url.searchParams.get('cursor') || undefined });
-    case 'audit': return rpc(env.ACCOUNTS, auth.account, 'list', { prefix: 'audit:', cursor: url.searchParams.get('cursor') || undefined });
-    case 'credentials-list': return listCredentials(request, env, auth);
-    case 'credentials-create': return createCredential(request, env, auth);
-    case 'credentials-get': return getCredential(route, env, auth);
-    case 'credentials-decisions': return credentialDecisions(route, env, auth);
-    case 'devices-list': return rpc(env.ACCOUNTS, auth.account, 'list-devices', { cursor: url.searchParams.get('cursor') || undefined });
-    case 'devices-get': return rpc(env.ACCOUNTS, auth.account, 'get-device', { id: route.params.id });
-    case 'revoke-credential': case 'revoke-device': case 'revoke-app':
-    case 'revoke-all': return revoke(route, request, env, auth);
-    case 'revoke-self': return revokeSelf(env, auth);
-    case 'renew': return renew(route, request, env, auth);
-    case 'confirm': return confirmCredential(route, request, env, auth);
-    case 'unconfirm': return unconfirmCredential(route, env, auth);
-    case 'token': return token(request, env, auth);
-    case 'certificate': return deviceCertificateFor(request, env, auth);
-    case 'ca-bundle': return caBundle(env);
-    case 'cas': return certificateAuthorities(route, request, env, auth);
-    case 'change-requests': return changeRequests(route, request, env, auth);
-    case 'device-sign-in': return deviceSignIn(request, env, auth);
-    case 'device-links': return deviceLinks(route, request, env, auth);
-    case 'authorize': return authorize(request, env, auth);
-    case 'step-ups': return rpc(env.ACCOUNTS, auth.account, 'list-step-ups');
-    case 'step-up-decide': return rpc(env.ACCOUNTS, auth.account, 'decide-step-up', { id: route.params.id, approve: url.pathname.endsWith('/approve'), approver_device: auth.device?.payload.sub });
-    case 'address-lists': return addressLists(route, request, env, auth);
-    case 'named-lists': return namedLists(route, request, env, auth);
-    case 'net-test': return netTest(request, env, auth);
-    case 'rtt': return rttSample(request, env);
-    case 'gates': return gates(route, request, env, auth);
-    case 'circles': return circles(route, request, env, auth);
-    case 'gate-requests': return gateRequests(route, request, env, auth);
-    case 'gate-links': return gateLinks(route, request, env);
-    case 'sign-in-gates': return signInGates(route, request, env, auth);
-    case 'dashboard-session': return dashboardSession(route, request, env, auth);
-    case 'recovery-codes': return recoveryCodes(request, env, auth);
-    case 'session-confirmation': return sessionConfirmation(env, auth);
-    case 'session-reverify': return sessionReverify(request, env, auth);
-    case 'audiences': case 'audience-usage': case 'audience-webhook-test': case 'audience-setup':
-    case 'audience-domain-proof': case 'audience-domain-proof-verify': return audienceRoute(route, request, env, auth);
-    case 'account-settings': return accountSettings(route, request, env, auth);
-    case 'push-subscriptions': return pushSubscriptions(route, request, env, auth);
-    case 'keys': return keys(route, request, env, auth);
-    case 'retired': return retired(route, env);
-    case 'prices': return labeledPriceList(env);
-    case 'books': return books(request, env);
-    case 'export': return accountExport(request, env, auth);
-    case 'signup': return startSignup(request, env, dryRun);
-    case 'signup-complete': return completeSignup(request, env);
-    case 'dev-signup-paid': return devSignupPaid(request, env);
-    case 'recover': return recoverAccount(request, env);
-    case 'recover-complete': return completeRecovery(request, env);
-    case 'recover-email-link': return confirmEmailRecovery(request, env);
-    case 'account-email': return accountEmail(request, env, auth);
-    case 'email-verify': return verifyEmail(request, env);
-    case 'clerk-link': return clerkLink(request, env, auth);
-    case 'account-recovery': return accountRecovery(request, env, auth);
-    // A client that cannot retry (`dba curl`, `dba headers`) asks for the nonce first; free, and
-    // a fresh object answers it with the 401 use_dpop_nonce that carries the same nonce.
-    case 'dpop-nonce': return new Response(JSON.stringify({ dpop_nonce: auth.device.dpop_nonce, cost_microdollars: 0 }), { headers: { 'Content-Type': 'application/json', 'DPoP-Nonce': auth.device.dpop_nonce, ...CORS } });
-    // Local only: the samples harness makes the account object act just started (a nonce challenge).
-    case 'dev-fresh-object': {
-      assert(env.ENVIRONMENT === 'local', 'not_found', 'Not found', 404);
-      return rpc(env.ACCOUNTS, auth.account, 'dev-fresh-object', {});
-    }
-    case 'dev-deposit': {
-      assert(env.ENVIRONMENT === 'local', 'not_found', 'Not found', 404);
-      const body = await readJson(request); money(body.amount_microdollars);
-      assert(body.amount_microdollars <= 100_000_000, 'invalid_money', 'At most $100 of development credit at a time');
-      // Money lives in tally: fund the local tally, then re-read the allowance.
-      await rpc(env.ACCOUNTS, auth.account, 'init', { account: auth.account });
-      await devFund(env, auth.account, body.amount_microdollars, request.headers.get('Idempotency-Key') || crypto.randomUUID());
-      const { balance_microdollars } = await rpc(env.ACCOUNTS, auth.account, 'tally-refresh');
-      return { development_credit_microdollars: body.amount_microdollars, balance_microdollars, cost_microdollars: 0 };
-    }
-    case 'oidc-configuration': return oidcConfiguration(env);
-    case 'oauth-resource': return protectedResourceMetadata(env);
-    case 'oauth-register': return registerClient(request, env);
-    case 'oauth-client': return describeClient(request, env);
-    case 'oauth-site-link': return siteLink(request, env, auth);
-    case 'oidc-authorize-page': return Response.redirect(`${env.APP_ORIGIN}/authorize.html${url.search}`, 302);
-    case 'oidc-authorize': return oidcAuthorize(request, env, auth);
-    case 'oidc-token': return oidcToken(request, env);
-    case 'oidc-userinfo': return oidcUserinfo(request, env);
-    case 'mcp': return mcp(request, env, auth, (path, method, body) => {
-      const inner = new Request(new URL(path, request.url), { method, headers: forwardHeaders(request), body: body === undefined ? undefined : JSON.stringify(body) });
-      // The tool call acts as the caller already authenticated (and rate-limited) for /mcp.
-      authenticated.set(inner, auth);
-      return worker.fetch(inner, env);
-    }, API_ROUTES);
-    case 'clerk-webhook': return clerkWebhook(request, env);
+/**
+ * Handlers of the routes declared in this file, keyed by route handler name. Every handler takes
+ * `(route, request, env, auth)`; the other areas export maps of the same shape beside their routes.
+ */
+const CORE_HANDLERS = {
+  ...ACCOUNT_READ_HANDLERS,
+  'site-discovery': (route, request, env) => siteDiscovery(FIRST_PARTY[0], env),
+  'sites-discovery': (route, request, env) => sitesDiscovery(env),
+  joined: (route, request, env, auth) => joined(request, env, auth),
+  'joined-events': (route, request, env, auth) => joinedEvents(request, env, auth),
+  'joined-event-token': (route, request, env, auth) => joinedEventToken(request, env, auth),
+  'joined-event-receipt': (route, request, env, auth) => joinedEventReceipt(request, env, auth),
+  health: (route, request, env) => health(env),
+  jwks: (route, request, env) => jwksResponse(env),
+  'status-list': (route, request, env) => statusList(route, env),
+  'published-address-list': (route, request, env) => publishedAddressList(route, env),
+  'published-named-list': (route, request, env) => publishedNamedList(route, env),
+  'public-config': (route, request, env) => publicConfig(env),
+  quote: (route, request) => quote(request),
+  inspect: (route, request, env) => inspect(request, env),
+  'docs-feedback': (route, request, env, auth) => docsFeedback(request, env, auth),
+  'enroll-start': (route, request, env) => startEnrollment(request, env),
+  'enroll-describe': (route, request, env) => describeEnrollment(request, env),
+  'attestation-challenge': (route, request, env) => attestationChallenge(env),
+  'tpm-activation': (route, request, env) => tpmActivation(request, env),
+  'enroll-poll': (route, request, env) => pollEnrollment(route, request, env),
+  'enroll-approve': (route, request, env, auth) => approveEnrollment(request, env, auth),
+  'enroll-readiness': (route, request, env, auth) => approvalReadiness(request, env, auth),
+  'enroll-deny': (route, request, env, auth) => denyEnrollment(request, env, auth),
+  'enroll-redeem': (route, request, env) => redeemEnrollmentToken(request, env),
+  'enrollment-tokens': enrollmentTokens,
+  whoami: (route, request, env, auth) => whoami(env, auth),
+  'credentials-list': (route, request, env, auth) => listCredentials(request, env, auth),
+  'credentials-create': (route, request, env, auth) => createCredential(request, env, auth),
+  'credentials-get': (route, request, env, auth) => getCredential(route, env, auth),
+  'credentials-decisions': (route, request, env, auth) => credentialDecisions(route, env, auth),
+  'revoke-credential': revoke,
+  'revoke-device': revoke,
+  'revoke-app': revoke,
+  'revoke-all': revoke,
+  'revoke-self': (route, request, env, auth) => revokeSelf(env, auth),
+  renew,
+  confirm: confirmCredential,
+  unconfirm: (route, request, env, auth) => unconfirmCredential(route, env, auth),
+  token: (route, request, env, auth) => token(request, env, auth),
+  certificate: (route, request, env, auth) => deviceCertificateFor(request, env, auth),
+  'ca-bundle': (route, request, env) => caBundle(env),
+  cas: certificateAuthorities,
+  'change-requests': changeRequests,
+  'device-sign-in': (route, request, env, auth) => deviceSignIn(request, env, auth),
+  'device-links': deviceLinks,
+  authorize: (route, request, env, auth) => authorize(request, env, auth),
+  'address-lists': addressLists,
+  'named-lists': namedLists,
+  'net-test': (route, request, env, auth) => netTest(request, env, auth),
+  rtt: (route, request, env) => rttSample(request, env),
+  gates,
+  circles,
+  'gate-requests': gateRequests,
+  'gate-links': (route, request, env) => gateLinks(route, request, env),
+  'sign-in-gates': signInGates,
+  'dashboard-session': dashboardSession,
+  'recovery-codes': (route, request, env, auth) => recoveryCodes(request, env, auth),
+  'session-confirmation': (route, request, env, auth) => sessionConfirmation(env, auth),
+  'session-reverify': (route, request, env, auth) => sessionReverify(request, env, auth),
+  'account-settings': accountSettings,
+  'push-subscriptions': pushSubscriptions,
+  keys,
+  retired: (route, request, env) => retired(route, env),
+  prices: (route, request, env) => labeledPriceList(env),
+  books: (route, request, env) => books(request, env),
+  export: (route, request, env, auth) => accountExport(request, env, auth),
+  signup: (route, request, env) => startSignup(request, env, new URL(request.url).searchParams.get('dry_run') === '1'),
+  'signup-complete': (route, request, env) => completeSignup(request, env),
+  'dev-signup-paid': (route, request, env) => devSignupPaid(request, env),
+  recover: (route, request, env) => recoverAccount(request, env),
+  'recover-complete': (route, request, env) => completeRecovery(request, env),
+  'recover-email-link': (route, request, env) => confirmEmailRecovery(request, env),
+  'account-email': (route, request, env, auth) => accountEmail(request, env, auth),
+  'email-verify': (route, request, env) => verifyEmail(request, env),
+  'clerk-link': (route, request, env, auth) => clerkLink(request, env, auth),
+  'account-recovery': (route, request, env, auth) => accountRecovery(request, env, auth),
+  'dpop-nonce': (route, request, env, auth) => dpopNonce(auth),
+  'dev-fresh-object': (route, request, env, auth) => devFreshObject(env, auth),
+  'dev-deposit': (route, request, env, auth) => devDeposit(request, env, auth),
+  'oidc-configuration': (route, request, env) => oidcConfiguration(env),
+  'oauth-resource': (route, request, env) => protectedResourceMetadata(env),
+  'oauth-register': (route, request, env) => registerClient(request, env),
+  'oauth-client': (route, request, env) => describeClient(request, env),
+  'oauth-site-link': (route, request, env, auth) => siteLink(request, env, auth),
+  'oidc-authorize-page': (route, request, env) => Response.redirect(`${env.APP_ORIGIN}/authorize.html${new URL(request.url).search}`, 302),
+  'oidc-authorize': (route, request, env, auth) => oidcAuthorize(request, env, auth),
+  'oidc-token': (route, request, env) => oidcToken(request, env),
+  'oidc-userinfo': (route, request, env) => oidcUserinfo(request, env),
+  mcp: (route, request, env, auth) => mcp(request, env, auth, (path, method, body) => {
+    const inner = new Request(new URL(path, request.url), { method, headers: forwardHeaders(request), body: body === undefined ? undefined : JSON.stringify(body) });
+    // The tool call acts as the caller already authenticated (and rate-limited) for /mcp.
+    authenticated.set(inner, auth);
+    return worker.fetch(inner, env);
+  }, API_ROUTES),
+  'clerk-webhook': (route, request, env) => clerkWebhook(request, env),
+};
+
+/** Merge per-area handler maps; a handler name claimed by two areas is a load-time error. */
+function mergeHandlers(...maps) {
+  const merged = {};
+  for (const map of maps) for (const [name, fn] of Object.entries(map)) {
+    if (Object.hasOwn(merged, name)) throw new Error(`Route handler ${name} is declared twice`);
+    merged[name] = fn;
   }
-  assert(false, 'not_found', 'Not found', 404);
+  return Object.freeze(merged);
+}
+
+/** Every route's handler name resolves here (src/index.test.js checks both directions). */
+export const HANDLERS = mergeHandlers(CORE_HANDLERS, AUDIENCE_HANDLERS, VENDOR_HANDLERS);
+
+function handle(route, request, env, auth) {
+  const run = Object.hasOwn(HANDLERS, route.handler) ? HANDLERS[route.handler] : null;
+  assert(run, 'not_found', 'Not found', 404);
+  return run(route, request, env, auth);
 }
 
 // Requests made inside this Worker for an MCP tool call, mapped to the caller's authentication.
@@ -365,11 +354,11 @@ const worker = {
       await requireAccess(env, auth, route.access, route.resource ? route.params[route.resource] : route.bodyResource ? await bodyResource(request, route.bodyResource) : undefined);
       // The dashboard's network rule and its sign-in gate (task B7): see requireDashboardUnlocked.
       requireDashboardUnlocked(auth, route.handler);
+      requireSettledPrices(route, env);
       let cost = 0; let balance;
       // Authentication normally checks the caller's request limit in the same call (auth.rated).
       if (auth && !auth.rated) await rpc(env.ACCOUNTS, auth.account, 'rate-limit', { id: auth.key_id || auth.device?.payload.cid || 'session', limit: auth.session ? 300 : 120 });
       if (route.billable && url.searchParams.get('dry_run') === '1') {
-        requireSettledPrices(route, env);
         // Quote only: nothing is validated, reserved or charged. Reading the balance is a read, and
         // costs what a read costs this caller (free from the dashboard).
         const quote = await dryRunPrice(route, request, auth, env);

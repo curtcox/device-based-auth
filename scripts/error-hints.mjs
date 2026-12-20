@@ -28,6 +28,7 @@ export const ERROR_HINTS = {
   rate_limited: { summary: 'Too many requests.', hint: 'Wait for the Retry-After header and try again.' },
   agent_key_cap_reached: { summary: 'The agent key reached its monthly cap.', hint: 'Raise the cap with dba agent-key renew, or wait for next month.' },
   invalid_json: { summary: 'The request body is not a JSON object.', hint: 'Send a JSON object with Content-Type: application/json. If a page here shows this, reload it and try again.' },
+  invalid_money: { summary: 'An amount is not a whole, nonnegative number of micro-dollars, or is more than the operation allows.' },
   body_too_large: { summary: 'The request body is larger than the route accepts.', hint: 'Send less in one request: the message gives the limit. Split a list into several requests, or shorten the longest field.' },
   payload_too_large: { hint: 'Use a smaller file; the message gives the limit.' },
   not_found: { summary: 'The thing named does not exist, or is not yours.', hint: 'Check the id, and that you are signed in to the account that owns it. It may also have been deleted or have expired: reload the list to see what is there.' },

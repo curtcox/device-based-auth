@@ -6,7 +6,7 @@ problems with special cases?").
 
 ## Where it stands
 
-Nothing started. Part A fixes what the review found; part B finds and adds tools that would have
+A1 is done (2026-12-20): every area exports a handler map beside its routes (name → `(route, request, env, auth)`), `HANDLERS` in `src/index.js` merges them, and `src/index.test.js` checks that every route resolves and every handler is used. `handleProviderPlatform` still branches on handler and method inside one area; A2 can fold it into route attributes. The d37 price check now runs in the pipeline for every route. The rest is not started. Part A fixes what the review found; part B finds and adds tools that would have
 caught it, so it cannot come back. Do B1 (the survey) before adding any tool in B2–B6, together with `^push-lessons-tools` (a survey of the same kind for the sibling-push problems): record both in the same `docs/ops` page and share one lint and CI setup. Task titles in TASKS.md are short (it is near its size limit); the detail is here. and land
 each fix in A with its check from B where one exists, so the check starts at zero violations
 instead of a baseline.

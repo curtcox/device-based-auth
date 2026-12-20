@@ -329,7 +329,7 @@
  },
  "errors_with_hints": {
   "total": 434,
-  "covered": 185,
+  "covered": 186,
   "missing": [
    "dba:error/account_id_too_long",
    "dba:error/analytics_incomplete",
@@ -439,7 +439,6 @@
    "dba:error/invalid_member",
    "dba:error/invalid_membership",
    "dba:error/invalid_model",
-   "dba:error/invalid_money",
    "dba:error/invalid_name",
    "dba:error/invalid_namespace",
    "dba:error/invalid_net",

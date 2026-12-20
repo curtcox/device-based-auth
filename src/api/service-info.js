@@ -1,0 +1,42 @@
+import { assert } from '../utils/errors.js';
+import { price, priceTable, PRICES, MINIMUM_DEPOSIT_CENTS } from '../utils/pricing.js';
+import { CORS } from '../utils/cors.js';
+import { jwks, issuerName, appAudience } from '../services/issuer.js';
+import { emailConfigured } from '../services/email.js';
+import { topupUrl } from '../durable-objects/tally.js';
+import { circleGatesAvailable } from '../durable-objects/circle-gates.js';
+import { pushPublicKey } from './push.js';
+
+/** GET /health: liveness, the environment and the deployed commit. */
+export const health = env => ({ status: 'ok', environment: env.ENVIRONMENT, git_sha: env.GIT_SHA || 'local' });
+
+/** GET /.well-known/jwks.json: the issuer's public keys, cacheable for an hour. */
+export const jwksResponse = env => new Response(JSON.stringify(jwks(env)), {
+  headers: { 'Content-Type': 'application/json', 'Cache-Control': 'public, max-age=3600', ...CORS }
+});
+
+/** GET /api/public/config: what the static site needs to know about this deployment. */
+export async function publicConfig(env) {
+  return {
+    local: env.ENVIRONMENT === 'local', environment: env.ENVIRONMENT, issuer: issuerName(env), audience: appAudience(env),
+    app_origin: env.APP_ORIGIN, status_origin: env.STATUS_ORIGIN, clerk_publishable_key: env.CLERK_PUBLISHABLE_KEY || null,
+    prices: PRICES, price_table: priceTable(), minimum_deposit_cents: MINIMUM_DEPOSIT_CENTS, topup_url: topupUrl(env),
+    push_public_key: await pushPublicKey(env), security_email: emailConfigured(env), circles: circleGatesAvailable(env)
+  };
+}
+
+/** GET /api/v1/quote?op=…: the price of one operation. */
+export function quote(request) {
+  const op = new URL(request.url).searchParams.get('op');
+  assert(Object.hasOwn(PRICES, op || ''), 'invalid_operation', `op must be one of ${Object.keys(PRICES).join(', ')}`);
+  return { op, quote_microdollars: price(op) };
+}
+
+/**
+ * POST /api/v1/dpop-nonce. A client that cannot retry (`dba curl`, `dba headers`) asks for the
+ * nonce first; free, and a fresh object answers it with the 401 use_dpop_nonce that carries the
+ * same nonce.
+ */
+export const dpopNonce = auth => new Response(JSON.stringify({ dpop_nonce: auth.device.dpop_nonce, cost_microdollars: 0 }), {
+  headers: { 'Content-Type': 'application/json', 'DPoP-Nonce': auth.device.dpop_nonce, ...CORS }
+});

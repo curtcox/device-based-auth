@@ -183,83 +183,76 @@ export const VENDOR_ROUTES = [
   { method: 'POST', path: `${V1}/google/import`, access: AUTHENTICATED, handler: 'provider-import', provider: 'google', billable: 'provider_import', d37: true }
 ];
 
-export const VENDOR_HANDLERS = new Set(VENDOR_ROUTES.map(r => r.handler));
-
 /** Refuse a D37-priced route while those prices are pending (before any work or quote). */
 export function requireSettledPrices(route, env) {
   assert(!route.d37 || flagEnabled(env, 'd37_prices'), 'prices_pending', 'This operation is turned off (flag d37_prices)', 503);
 }
 
-/** Dispatch one vendor route (already authenticated and access-checked). */
-export async function handleVendor(route, request, env, auth) {
-  requireSettledPrices(route, env);
-  switch (route.handler) {
-    case 'workload-discovery': return Response.json(workloadDiscovery(env), { headers: { 'Cache-Control': 'public, max-age=3600', 'Access-Control-Allow-Origin': '*' } });
-    case 'workload-jwks': return Response.json(await workloadJwks(env), { headers: { 'Cache-Control': 'public, max-age=300', 'Access-Control-Allow-Origin': '*' } });
-    case 'entra-mfa-discovery': return Response.json(entraMfaDiscovery(env), { headers: { 'Cache-Control': 'public, max-age=3600', 'Access-Control-Allow-Origin': '*' } });
-    case 'entra-mfa-jwks': return Response.json(await entraMfaJwks(env), { headers: { 'Cache-Control': 'public, max-age=300', 'Access-Control-Allow-Origin': '*' } });
-    case 'entra-mfa-authorize': return entraMfaAuthorize(request, env);
-    case 'entra-mfa-complete': return entraMfaComplete(request, env, auth);
-    case 'workspace-addon-manifest': return Response.json(workspaceAddonManifest(env), { headers: { 'Cache-Control': 'public, max-age=3600' } });
-    case 'workspace-addon-event': return Response.json(await workspaceAddonEvent(request, env));
-    case 'google-chat-app-spaces': return chatAppSpaces(route, request, env, auth);
-    case 'google-chat-app-send': return sendChatAppMessage(route, request, env, auth);
-    case 'providers': return providerStatus(env);
-    case 'links': return links(route, request, env, auth);
-    case 'google-directory': return googleDirectory(route, request, env, auth);
-    case 'entra-directory': return entraDirectory(route, request, env, auth);
-    case 'github-directory': return githubDirectory(route, request, env, auth);
-    case 'github-secret-scanning': return githubSecretScanning(request, env);
-    case 'github-attestation-verify': return verifyGithubAttestation(request, env);
-    case 'trust-policies': return trustPolicies(route, request, env, auth);
-    case 'workload-token': return workloadToken(request, env);
-    case 'identities': return identities(route, request, env, auth);
-    case 'dev-identities': return devLinkIdentity(request, env, auth);
-    case 'identity-link': return startIdentityLink(request, env, auth);
-    case 'identity-link-finish': return finishIdentityLink(request, env, auth);
-    case 'memberships': return rpc(env.ACCOUNTS, auth.account, 'list-memberships');
-    case 'dev-roster': return devMembership(request, env);
-    case 'group-invites': return groupInvites(route, request, env, auth);
-    case 'assertion-issuers': return assertionIssuers(route, request, env, auth);
-    case 'ema-setup': return emaSetup(request, env, auth);
-    case 'gateway': return gateway(request, env);
-    case 'gateway-resource': return gatewayResourceMetadata(env);
-    case 'gateway-policy': return gatewayPolicyRoute(request);
-    case 'agent-keys': return agentKeys(route, request, env, auth);
-    case 'agent-key-exchange': return agentKeyExchange(request, env);
-    case 'oauth-clients': return oauthClients(route, request, env, auth);
-    case 'broker': return brokerCall(route, request, env, auth);
-    case 'claude-linked-billing': return claudeLinkedBilling(route, request, env, auth);
-    case 'openai-moderation': return openaiModeration(route, request, env, auth);
-    case 'openai-webhooks': return openaiWebhooks(route, request, env, auth);
-    case 'openai-audio': return openaiAudioTranscriptions(route, request, env, auth);
-    case 'broker-batches': return brokerBatches(route, request, env, auth);
-    case 'openai-vector-stores': return openaiVectorStores(route, request, env, auth);
-    case 'claude-files': return claudeFiles(route, request, env, auth);
-    case 'broker-realtime': return brokerRealtimeSecret(route, request, env, auth);
-    case 'broker-usage': return brokerClaudeUsage(route, request, env, auth);
-    case 'broker-azure-usage': return brokerAzureUsage(route, request, env, auth);
-    case 'broker-follow-up': return brokerFollowUp(route, request, env, auth);
-    case 'broker-session-create': return brokerSessionCreate(route, request, env, auth);
-    case 'broker-session-read': return brokerSessionRead(route, request, env, auth);
-    case 'provenance': return provenanceStatement(request, env, auth);
-    case 'ssf': {
-      // RFC 8935: 202 with no body, whether or not any event was about a linked identity.
-      await receiveSecurityEvent(env, route.params.provider, (await readText(request, 16384)).trim());
-      return new Response(null, { status: 202 });
-    }
-    case 'provider-install-info':
-    case 'provider-installs':
-    case 'provider-revoke-tokens':
-    case 'provider-routes':
-    case 'provider-token':
-    case 'provider-proxy':
-    case 'provider-import':
-    case 'provider-webhook':
-    case 'provider-watch':
-    case 'provider-watch-lifecycle':
-    case 'provider-pubsub':
-      return handleProviderPlatform(route, request, env, auth);
-  }
-  assert(false, 'not_found', 'Not found', 404);
-}
+/** Handlers of the vendor routes, keyed by route handler name; each is `(route, request, env, auth)`. */
+export const VENDOR_HANDLERS = {
+  'workload-discovery': (route, request, env) => Response.json(workloadDiscovery(env), { headers: { 'Cache-Control': 'public, max-age=3600', 'Access-Control-Allow-Origin': '*' } }),
+  'workload-jwks': async (route, request, env) => Response.json(await workloadJwks(env), { headers: { 'Cache-Control': 'public, max-age=300', 'Access-Control-Allow-Origin': '*' } }),
+  'entra-mfa-discovery': (route, request, env) => Response.json(entraMfaDiscovery(env), { headers: { 'Cache-Control': 'public, max-age=3600', 'Access-Control-Allow-Origin': '*' } }),
+  'entra-mfa-jwks': async (route, request, env) => Response.json(await entraMfaJwks(env), { headers: { 'Cache-Control': 'public, max-age=300', 'Access-Control-Allow-Origin': '*' } }),
+  'entra-mfa-authorize': (route, request, env) => entraMfaAuthorize(request, env),
+  'entra-mfa-complete': (route, request, env, auth) => entraMfaComplete(request, env, auth),
+  'workspace-addon-manifest': (route, request, env) => Response.json(workspaceAddonManifest(env), { headers: { 'Cache-Control': 'public, max-age=3600' } }),
+  'workspace-addon-event': async (route, request, env) => Response.json(await workspaceAddonEvent(request, env)),
+  'google-chat-app-spaces': chatAppSpaces,
+  'google-chat-app-send': sendChatAppMessage,
+  providers: (route, request, env) => providerStatus(env),
+  links,
+  'google-directory': googleDirectory,
+  'entra-directory': entraDirectory,
+  'github-directory': githubDirectory,
+  'github-secret-scanning': (route, request, env) => githubSecretScanning(request, env),
+  'github-attestation-verify': (route, request, env) => verifyGithubAttestation(request, env),
+  'trust-policies': trustPolicies,
+  'workload-token': (route, request, env) => workloadToken(request, env),
+  identities,
+  'dev-identities': (route, request, env, auth) => devLinkIdentity(request, env, auth),
+  'identity-link': (route, request, env, auth) => startIdentityLink(request, env, auth),
+  'identity-link-finish': (route, request, env, auth) => finishIdentityLink(request, env, auth),
+  memberships: (route, request, env, auth) => rpc(env.ACCOUNTS, auth.account, 'list-memberships'),
+  'dev-roster': (route, request, env) => devMembership(request, env),
+  'group-invites': groupInvites,
+  'assertion-issuers': assertionIssuers,
+  'ema-setup': (route, request, env, auth) => emaSetup(request, env, auth),
+  gateway: (route, request, env) => gateway(request, env),
+  'gateway-resource': (route, request, env) => gatewayResourceMetadata(env),
+  'gateway-policy': (route, request) => gatewayPolicyRoute(request),
+  'agent-keys': agentKeys,
+  'agent-key-exchange': (route, request, env) => agentKeyExchange(request, env),
+  'oauth-clients': oauthClients,
+  broker: brokerCall,
+  'claude-linked-billing': claudeLinkedBilling,
+  'openai-moderation': openaiModeration,
+  'openai-webhooks': openaiWebhooks,
+  'openai-audio': openaiAudioTranscriptions,
+  'broker-batches': brokerBatches,
+  'openai-vector-stores': openaiVectorStores,
+  'claude-files': claudeFiles,
+  'broker-realtime': brokerRealtimeSecret,
+  'broker-usage': brokerClaudeUsage,
+  'broker-azure-usage': brokerAzureUsage,
+  'broker-follow-up': brokerFollowUp,
+  'broker-session-create': brokerSessionCreate,
+  'broker-session-read': brokerSessionRead,
+  provenance: (route, request, env, auth) => provenanceStatement(request, env, auth),
+  'provider-install-info': handleProviderPlatform,
+  'provider-installs': handleProviderPlatform,
+  'provider-revoke-tokens': handleProviderPlatform,
+  'provider-routes': handleProviderPlatform,
+  'provider-token': handleProviderPlatform,
+  'provider-proxy': handleProviderPlatform,
+  'provider-import': handleProviderPlatform,
+  'provider-webhook': handleProviderPlatform,
+  'provider-watch': handleProviderPlatform,
+  'provider-watch-lifecycle': handleProviderPlatform,
+  'provider-pubsub': handleProviderPlatform,
+  // RFC 8935: 202 with no body, whether or not any event was about a linked identity.
+  ssf: async (route, request, env) => {
+    await receiveSecurityEvent(env, route.params.provider, (await readText(request, 16384)).trim());
+    return new Response(null, { status: 202 });
+  },
+};

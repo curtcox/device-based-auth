@@ -18,14 +18,12 @@ export const AUDIENCE_ROUTES = [
   { method: 'POST', path: `${V1}/audiences/:name/webhook-test`, access: 'audiences:write', resource: 'name', handler: 'audience-webhook-test' },
 ];
 
-/** Run the handler of an audience route. */
-export function audienceRoute(route, request, env, auth) {
-  switch (route.handler) {
-    case 'audience-usage': return audienceUsage(route, request, env, auth);
-    case 'audience-webhook-test': return audienceWebhookTest(route, request, env, auth);
-    case 'audience-setup': return audienceSetup(route, request, env, auth);
-    case 'audience-domain-proof':
-    case 'audience-domain-proof-verify': return audienceDomainProof(route, env, auth);
-    default: return audiences(route, request, env, auth);
-  }
-}
+/** Handlers of the audience routes, keyed by route handler name; each is `(route, request, env, auth)`. */
+export const AUDIENCE_HANDLERS = {
+  audiences,
+  'audience-usage': audienceUsage,
+  'audience-webhook-test': audienceWebhookTest,
+  'audience-setup': audienceSetup,
+  'audience-domain-proof': (route, request, env, auth) => audienceDomainProof(route, env, auth),
+  'audience-domain-proof-verify': (route, request, env, auth) => audienceDomainProof(route, env, auth),
+};
